@@ -158,7 +158,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 
 **影响**：打开一个不受信任的仓库并让代理跑一轮，工作区就能让 WHCode 以当前用户权限执行任意命令（CWE-829，必要时可落为 CWE-78）。攻击者不需要网络可达，只需要仓库被打开。
 
-**修复（用户批准“修订任何危险级别问题”后实施）**：
+**修复（用户批准“修订任何危险级别问题”后实施，决策记录见 `docs/adr/ADR-104-mcp-workspace-trust.md`）**：
 
 1. 新增 `crates/whcode-mcp/src/trust.rs`：信任清单存放在用户配置目录（`WHCODE_CONFIG_DIR` /
    `%APPDATA%\whcode` / `$XDG_CONFIG_HOME/whcode`），按 canonical path 比较；清单缺失、损坏或
@@ -195,6 +195,10 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `adfb372` | 三个表单输入补 `aria-label` |
 | `8596a97` | MCP 工作区信任：`trust.rs`、`whcode mcp` 子命令、Surface 登记与测试 |
 | `3a9501c` | 信任清单路径去 `\\?\` 前缀；`surface_map` 覆盖三条 MCP 命令 |
+| `1e32398` | ADR-104：MCP 工作区信任决策、与批准方案的差异、已知限制与复审触发 |
+| `211cf34` | MCP Surface 条目共享构造函数（修复 SonarCloud 新代码重复率门禁） |
+| `272ca73` | MCP 集成测试注入临时信任清单（修复 Windows CI 的默认拒绝失败） |
+| `0c18d69` | `feature-parity.md` 登记三个 MCP 面（修复四端对等契约） |
 
 `cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s；MCP 信任改动后再次通过）；`cargo fmt --all --check` 通过；`cargo test -p whcode-mcp --lib` 26 条通过（含信任与未信任不执行），`cargo test -p whcode-tests --test layering` 6 条通过，`cargo test -p whcode-cui surface_map` 4 条通过，`cargo test -p whcode-app surface::` 19 条通过；`check-workflows.py`、`check-docs-style.py`、`check-eol.py` 通过。全量 `cargo test` 未在本机运行，测试结论以 PR 的 CI 日志为准（ADR-037）。
 
