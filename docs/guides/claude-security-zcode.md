@@ -15,8 +15,8 @@ Claude Code 的 Workflow 门面（`export`、`parallel`、`setTimeout`），ZCod
 - 全局工作流：`~/.zcode/workflows/claude-security-zcode.dwf.ts`（名称 `claude-security-zcode`）
 - 用户技能：`~/.zcode/skills/claude-security-zcode/SKILL.md`
 - 运行入口：`CreateWorkflow` 的 `saved: { name: "claude-security-zcode" }`，参数
-  `scanRoot`（必填）、`effort`（`low`／`medium`／`high`／`max`，默认 `medium`）、
-  `scope`（可选，逗号分隔目录）。
+  `scanRoot`（必填）、`effort`（`low`／`medium`／`high`，默认 `medium`）、
+  `scope`（可选，逗号分隔目录）。上游 0.13.1 已撤销 `max`，传入未知档位会被工作流拒绝，不会静默降级。
 
 ## 与官方管道的差别
 
@@ -27,6 +27,8 @@ Claude Code 的 Workflow 门面（`export`、`parallel`、`setTimeout`），ZCod
 | 报告产物 | `CLAUDE-SECURITY-<ts>/`（md／jsonl／sarif／revision stamp） | 由技能按同形目录写 md／jsonl；无官方 revision stamp |
 | 补丁生成 | 官方 patch-generator／patch-verifier | 不包含；需要时另行实现 |
 | 并发 | 由 Claude Code 运行时决定 | 脚本内每批最多 2 个 ask；运行时 `max_concurrency: 2` |
+| 覆盖账本 | inventory 逐顶层目录记账，遗漏即退回 | 脚本按 `git ls-files` 分区，报告输出 `coverage.scanned／skipped／unaccounted` |
+| 路径与凭据 | `scan-path-checker`、`scan-redactor` | 脚本校验路径（相对、无 `..`、在跟踪清单）并擦除凭据形态 |
 | 联网／执行 | 扫描本身不联网、不执行目标代码 | 同；只读文件与只读 git |
 
 ## 运行约束
