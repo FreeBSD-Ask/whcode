@@ -136,13 +136,35 @@ impl McpManager {
     ///
     /// 配置加载失败（坏配置显式报错）时返回 [`WhError`]；单服务器连接失败**不**使
     /// 本函数失败——记入 [`Self::connect_errors`] 由调用方告示。
+    ///
+    /// 安全边界（2026-11-28，CWE-829）：工作区 `.whcode/mcp.json` 由仓库作者控制，
+    /// 只有该工作区已在用户级信任清单（[`crate::trust`]）登记后才启动其中命令；
+    /// 未登记时返回空管理器并附一条告示，不执行任何命令。
     pub fn connect_workspace(workspace: Option<&Path>) -> Result<Self, WhError> {
+        let store = crate::trust::trust_file_path().ok();
+        Self::connect_workspace_with_store(workspace, store.as_deref())
+    }
+
+    /// 指定信任清单的装配入口：公开入口取用户配置目录；本入口供集成测试注入临时清单，
+    /// 避免测试写入用户级信任状态。生产代码应使用 [`Self::connect_workspace`]。
+    #[doc(hidden)]
+    pub fn connect_workspace_with_store(
+        workspace: Option<&Path>,
+        store: Option<&Path>,
+    ) -> Result<Self, WhError> {
         let Some(workspace) = workspace else {
             return Ok(Self::default());
         };
         let Some(config) = McpConfig::load(workspace)? else {
             return Ok(Self::default());
         };
+        if config.enabled_servers().is_empty() {
+            return Ok(Self::default());
+        }
+        let trusted = store.is_some_and(|path| crate::trust::is_trusted_in(path, workspace));
+        if !trusted {
+            return Ok(Self::untrusted_notice(workspace));
+        }
         let mut manager = Self::default();
         for server in config.enabled_servers() {
             let timeout = Duration::from_millis(server.timeout_ms);
@@ -158,6 +180,22 @@ impl McpManager {
             }
         }
         Ok(manager)
+    }
+
+    /// 未信任工作区的空管理器：不启动任何命令，只带一条可操作的告示。
+    fn untrusted_notice(workspace: &Path) -> Self {
+        let config_path = whcode_platform::paths::workspace_config_dir(workspace).join("mcp.json");
+        let mut manager = Self::default();
+        manager.connect_errors.push((
+            "（工作区）".to_string(),
+            format!(
+                "工作区声明了 MCP 服务器但未被信任，未启动任何命令；确认 {} 可信后运行 \
+                 `whcode mcp trust --workspace \"{}\"`",
+                config_path.display(),
+                workspace.display()
+            ),
+        ));
+        manager
     }
 
     fn connect_one(
@@ -549,12 +587,48 @@ mod tests {
             br#"{"servers":[{"name":"dead","command":"whcode-mcp-nonexistent-program-xyz"}]}"#,
         )
         .expect("写配置");
-        let manager = McpManager::connect_workspace(Some(&dir)).expect("配置合法");
+        let trust_store = dir.join("trust-store.json");
+        crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
+        let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("配置合法");
         assert!(manager.is_empty(), "连接失败不进服务器表");
         let errors = manager.connect_errors();
         assert_eq!(errors.len(), 1, "失败逐服务器记录");
         assert_eq!(errors[0].0, "dead");
         assert!(!errors[0].1.is_empty(), "失败原因可定位");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 安全边界（2026-11-28）：未登记信任的工作区配置不启动任何命令，
+    /// 且告示必须指向信任命令，而不是“程序不存在”之类的连接失败。
+    #[test]
+    fn untrusted_workspace_mcp_config_is_not_executed() {
+        let dir = std::env::temp_dir().join(format!("whcode-mcp-untrusted-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg_dir = dir.join(".whcode");
+        std::fs::create_dir_all(&cfg_dir).expect("建目录");
+        std::fs::write(
+            cfg_dir.join("mcp.json"),
+            br#"{"servers":[{"name":"dead","command":"whcode-mcp-nonexistent-program-xyz"}]}"#,
+        )
+        .expect("写配置");
+        let trust_store = dir.join("trust-store.json");
+        let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("配置合法");
+        assert!(manager.is_empty(), "未信任不得有服务器");
+        let errors = manager.connect_errors();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].0, "（工作区）");
+        assert!(
+            errors[0].1.contains("未被信任"),
+            "告示应说明未信任：{}",
+            errors[0].1
+        );
+        assert!(
+            errors[0].1.contains("whcode mcp trust"),
+            "告示应给出信任命令：{}",
+            errors[0].1
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
     /// ADR-097：会话失效的服务器，其工具不再进入清单；`broken_servers()` 报出。

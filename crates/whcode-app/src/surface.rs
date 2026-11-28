@@ -286,6 +286,35 @@ const ADR032_REASON_CODES: [&str; 11] = [
     "web_settings_only",
 ];
 
+/// MCP 信任命令的四端状态：CUI 已实现，其余三端按本机管理排除。
+const MCP_FRONTENDS: [Support; 4] = [
+    Support::Implemented {
+        anchor: "whcode_bin::mcp_command",
+    },
+    Support::Excluded {
+        reason: ExclusionReason::CliLocalAdmin,
+    },
+    Support::Excluded {
+        reason: ExclusionReason::CliLocalAdmin,
+    },
+    Support::Excluded {
+        reason: ExclusionReason::CliLocalAdmin,
+    },
+];
+
+/// 构造 MCP 信任命令的 Surface 条目（2026-11-28，CWE-829）；三命令共享同一形状。
+const fn mcp_surface(id: &'static str, effect: EffectClass) -> SurfaceEntry {
+    SurfaceEntry {
+        id,
+        kind: SurfaceKind::Command,
+        capability: Capability::RuntimeManage,
+        effect,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: MCP_FRONTENDS,
+    }
+}
+
 /// 能力登记表（对等基线逐行落实；对等基线表见 ensure-frontend-parity spec）。
 pub const SURFACES: &[SurfaceEntry] = &[
     // ── session（FR-101／102；会话生命周期） ─────────────────────────────
@@ -1465,6 +1494,10 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // ── mcp（2026-11-28，CWE-829）：工作区信任清单，四端仅 CUI 提供 ─────────
+    mcp_surface("mcp.trust", EffectClass::Write),
+    mcp_surface("mcp.untrust", EffectClass::Write),
+    mcp_surface("mcp.status", EffectClass::Read),
     SurfaceEntry {
         id: "bench",
         kind: SurfaceKind::Command,

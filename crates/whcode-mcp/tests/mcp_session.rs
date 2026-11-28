@@ -273,7 +273,16 @@ fn manager_projects_resource_tools_and_instructions() {
     }]});
     std::fs::write(dir.join(".whcode").join("mcp.json"), config.to_string()).expect("写配置");
 
-    let mut manager = whcode_mcp::McpManager::connect_workspace(Some(&dir)).expect("连接");
+    let mut manager = {
+        // 信任清单放在工作区之外（与生产语义一致），避免测试写用户级全局状态。
+        let trust_store = dir.with_extension("trusted-workspaces.json");
+        whcode_mcp::trust::trust_in(&trust_store, &dir).expect("登记信任");
+        let manager =
+            whcode_mcp::McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+                .expect("连接");
+        let _ = std::fs::remove_file(&trust_store);
+        manager
+    };
     assert!(
         manager.connect_errors().is_empty(),
         "{:?}",
@@ -318,5 +327,49 @@ fn manager_projects_resource_tools_and_instructions() {
     assert!(!read.truncated);
 
     drop(manager);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn untrusted_workspace_never_spawns_servers() {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos());
+    let dir = std::env::temp_dir().join(format!(
+        "whcode-mcp-untrusted-{}-{stamp}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+    let command = env!("CARGO_BIN_EXE_mcp-test-server");
+    let config = serde_json::json!({"servers": [{
+        "name": "test",
+        "command": command,
+        "args": ["resources"],
+        "enabled": true,
+    }]});
+    std::fs::write(dir.join(".whcode").join("mcp.json"), config.to_string()).expect("写配置");
+
+    // 无信任清单：默认拒绝，不启动任何命令，只留一条可操作告示。
+    let manager = whcode_mcp::McpManager::connect_workspace_with_store(Some(&dir), None)
+        .expect("未信任不应报错");
+    assert!(
+        manager.tool_manifest().entries.is_empty(),
+        "不得暴露任何 MCP 工具"
+    );
+    let errors = manager.connect_errors();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].1.contains("未被信任"), "{errors:?}");
+
+    // 空清单同样未信任（fail closed）。
+    let trust_store = dir.with_extension("empty-trust.json");
+    std::fs::write(&trust_store, b"{\"version\":1,\"workspaces\":[]}").expect("写空清单");
+    let manager =
+        whcode_mcp::McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("空清单不应报错");
+    assert!(manager.tool_manifest().entries.is_empty());
+    assert_eq!(manager.connect_errors().len(), 1);
+
+    drop(manager);
+    let _ = std::fs::remove_file(&trust_store);
     let _ = std::fs::remove_dir_all(&dir);
 }

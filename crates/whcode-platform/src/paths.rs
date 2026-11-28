@@ -11,6 +11,89 @@ pub fn default_temp_dir() -> PathBuf {
     std::env::temp_dir()
 }
 
+/// 用户级配置目录（工作区之外的信任决策存放处）。
+///
+/// 优先级：`WHCODE_CONFIG_DIR` → 平台标准位置（Windows `%APPDATA%\whcode`，
+/// Unix `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`）。都不可用时返回 `None`，
+/// 调用方必须 fail closed——不把工作区文件当作可执行授权。
+#[must_use]
+pub fn user_config_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("WHCODE_CONFIG_DIR") {
+        let path = PathBuf::from(dir);
+        if !path.as_os_str().is_empty() {
+            return Some(path);
+        }
+    }
+    #[cfg(windows)]
+    {
+        if let Some(dir) = std::env::var_os("APPDATA") {
+            let path = PathBuf::from(dir);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("whcode"));
+            }
+        }
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            let path = PathBuf::from(home);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("AppData").join("Roaming").join("whcode"));
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Some(dir) = std::env::var_os("XDG_CONFIG_HOME") {
+            let path = PathBuf::from(dir);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("whcode"));
+            }
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            let path = PathBuf::from(home);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join(".config").join("whcode"));
+            }
+        }
+    }
+    None
+}
+
+/// 去掉 Windows canonicalize 产生的 `\\?\` 前缀，供展示与信任清单比较。
+///
+/// 只影响 Windows 的 verbatim 前缀；UNC 路径还原成 `\\server\share`。其他平台原样返回。
+#[must_use]
+pub fn display_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let raw = path.to_string_lossy();
+        if let Some(rest) = raw.strip_prefix(r"\\?\") {
+            if let Some(unc) = rest.strip_prefix("UNC\\") {
+                return PathBuf::from(format!(r"\\{unc}"));
+            }
+            let bytes = rest.as_bytes();
+            if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+                return PathBuf::from(rest);
+            }
+        }
+    }
+    path.to_path_buf()
+}
+
+/// 把工作区路径转成信任清单里的比较键。
+///
+/// Windows 路径不区分大小写，统一小写；Unix 保持原样。调用方应先 canonicalize。
+#[must_use]
+pub fn path_key(path: &Path) -> String {
+    let raw = display_path(path).to_string_lossy().into_owned();
+    #[cfg(windows)]
+    {
+        raw.to_lowercase()
+    }
+    #[cfg(not(windows))]
+    {
+        raw
+    }
+}
+
 /// 工作区配置目录：`<workspace>/.whcode`。
 ///
 /// 传入的工作区路径应为绝对路径；本函数不做存在性检查（由配置加载与 `doctor` 负责）。
@@ -109,5 +192,26 @@ mod tests {
     #[test]
     fn default_temp_dir_is_nonempty() {
         assert!(!default_temp_dir().as_os_str().is_empty());
+    }
+
+    #[test]
+    fn windows_verbatim_prefix_is_stripped_for_display_and_key() {
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                display_path(Path::new(r"\\?\C:\ws")),
+                PathBuf::from(r"C:\ws")
+            );
+            assert_eq!(
+                display_path(Path::new(r"\\?\UNC\server\share")),
+                PathBuf::from(r"\\server\share")
+            );
+            assert_eq!(path_key(Path::new(r"\\?\C:\WS")), r"c:\ws");
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(display_path(Path::new("/ws")), PathBuf::from("/ws"));
+            assert_eq!(path_key(Path::new("/WS")), "/WS");
+        }
     }
 }

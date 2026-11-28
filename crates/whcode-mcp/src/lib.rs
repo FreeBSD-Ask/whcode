@@ -21,6 +21,7 @@ pub mod config;
 pub mod manager;
 pub mod protocol;
 pub mod session;
+pub mod trust;
 
 pub use config::{McpConfig, McpServerConfig};
 pub use manager::{
