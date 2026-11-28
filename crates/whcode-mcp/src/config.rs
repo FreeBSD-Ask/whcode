@@ -7,6 +7,7 @@
 //! 不静默截断（截断类上限在投影层另有显式标记，见 [`crate::manager`]）。
 
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -15,10 +16,10 @@ use whcode_domain::{ErrorCode, WhError};
 /// 配置文件相对工作区根的路径（与技能目录 `.whcode/skills/` 同一约定前缀）。
 pub const CONFIG_PATH: &str = ".whcode/mcp.json";
 
-/// 配置文件字节上限（CWE-502：反序列化输入必须有界；读取前先查元数据）。
+/// 服务器数量上限（ADR-054 §2.3）。
+/// 配置文件字节上限（CWE-502：反序列化输入必须有界）。
 pub const MAX_CONFIG_BYTES: usize = 1024 * 1024;
 
-/// 服务器数量上限（ADR-054 §2.3）。
 pub const MAX_SERVERS: usize = 8;
 
 /// 单服务器显式 env 键数上限（ADR-054 §2.9：授权通道收口，防配置膨胀）。
@@ -106,10 +107,10 @@ impl McpConfig {
     /// 读取失败（IO）或解析/校验失败（[`ErrorCode::ParseError`]）时返回 [`WhError`]。
     pub fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
         let path = workspace.join(CONFIG_PATH);
-        // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
-        // 读取后再复核一次长度，防止元数据检查与读取之间的变化。
-        let metadata = match std::fs::metadata(&path) {
-            Ok(metadata) => metadata,
+        // 先看元数据：拒绝符号链接、设备、FIFO，并在读取前检查大小，
+        // 避免 std::fs::read 对 /dev/zero、FIFO 或超大文件挂起／耗尽内存。
+        let meta = match std::fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(err) => {
                 return Err(WhError::new(
@@ -118,22 +119,53 @@ impl McpConfig {
                 ));
             }
         };
-        if metadata.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) {
+        if !meta.file_type().is_file() {
             return Err(WhError::parse_error(format!(
-                "MCP 配置超过 {MAX_CONFIG_BYTES} 字节上限（{} 字节）：{}",
-                metadata.len(),
+                "MCP 配置不是普通文件（拒绝符号链接、设备与 FIFO）：{}",
                 path.display()
             )));
         }
-        let bytes = std::fs::read(&path).map_err(|err| {
+        if meta.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) {
+            return Err(WhError::parse_error(format!(
+                "MCP 配置超过 {} 字节上限：{}",
+                MAX_CONFIG_BYTES,
+                path.display()
+            )));
+        }
+        let handle = std::fs::File::open(&path).map_err(|err| {
             WhError::new(
                 ErrorCode::IoError,
                 format!("读取 MCP 配置失败 {}: {err}", path.display()),
             )
         })?;
+        // 打开后以句柄元数据复核，缩小检查与读取之间的竞态窗口。
+        let opened = handle.metadata().map_err(|err| {
+            WhError::new(
+                ErrorCode::IoError,
+                format!("读取 MCP 配置元数据失败 {}: {err}", path.display()),
+            )
+        })?;
+        if !opened.is_file() || opened.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) {
+            return Err(WhError::parse_error(format!(
+                "MCP 配置必须是上限内的普通文件：{}",
+                path.display()
+            )));
+        }
+        let mut bytes = Vec::new();
+        handle
+            .take(u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|err| {
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!("读取 MCP 配置失败 {}: {err}", path.display()),
+                )
+            })?;
+        // 有界读取（CWE-502 DoS 防御）：配置文件超过上限直接拒绝，不进入反序列化。
         if bytes.len() > MAX_CONFIG_BYTES {
             return Err(WhError::parse_error(format!(
-                "MCP 配置超过 {MAX_CONFIG_BYTES} 字节上限：{}",
+                "MCP 配置超过 {} 字节上限：{}",
+                MAX_CONFIG_BYTES,
                 path.display()
             )));
         }
@@ -370,25 +402,6 @@ mod tests {
     }
 
     #[test]
-    fn oversized_config_file_is_rejected_before_parse() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-big-{}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let dir = std::path::PathBuf::from(dir_checked);
-        let cfg_dir = dir.join(".whcode");
-        std::fs::create_dir_all(&cfg_dir).expect("建目录");
-        std::fs::write(cfg_dir.join("mcp.json"), vec![b' '; MAX_CONFIG_BYTES + 1])
-            .expect("写超限配置");
-        let err = McpConfig::load(&dir).expect_err("超限配置必须拒绝");
-        assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("字节上限"), "指名上限原因：{err}");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
     fn rejects_unknown_fields_duplicate_names_and_bounds() {
         let err = McpConfig::parse(br#"{"servers":[{"name":"a","command":"c","bogus":1}]}"#)
             .expect_err("未知字段拒绝");
@@ -486,5 +499,40 @@ mod tests {
         let err = McpConfig::parse(br#"{"servers":[{"name":"a","url":"ftp://example.com/mcp"}]}"#)
             .expect_err("ftp 拒绝");
         assert!(err.message.contains("非法"), "指名非法：{err}");
+    }
+
+    /// 加载层先看元数据：超大文件在读取前即拒绝，不进入反序列化。
+    #[test]
+    fn oversized_config_is_rejected_before_parse() {
+        let dir =
+            std::env::temp_dir().join(format!("whcode-mcp-config-oversize-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+        std::fs::write(
+            dir.join(".whcode").join("mcp.json"),
+            vec![b' '; MAX_CONFIG_BYTES + 1],
+        )
+        .expect("写超大配置");
+        let err = McpConfig::load(&dir).expect_err("超大配置必须拒绝");
+        assert!(err.message.contains("上限"), "指名上限：{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 加载层只接受普通文件：符号链接配置不得跟随。
+    #[cfg(unix)]
+    #[test]
+    fn symlink_config_is_rejected() {
+        use std::os::unix::fs::symlink;
+
+        let dir =
+            std::env::temp_dir().join(format!("whcode-mcp-config-symlink-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+        let target = dir.join("real.json");
+        std::fs::write(&target, br#"{"servers":[]}"#).expect("写目标");
+        symlink(&target, dir.join(".whcode").join("mcp.json")).expect("建符号链接");
+        let err = McpConfig::load(&dir).expect_err("符号链接配置必须拒绝");
+        assert!(err.message.contains("普通文件"), "指名普通文件：{err}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
