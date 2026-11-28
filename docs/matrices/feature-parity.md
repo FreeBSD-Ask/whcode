@@ -74,6 +74,9 @@ T190：新增证书库设置两行）。
 | `font.uninstall` | Command | Destructive | 已实现 | 部分 | 部分 | 部分 | FR-717；部分 cli_local_admin |
 | `serve` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-603／607；部分 cli_local_admin |
 | `doctor` | Command | Read | 已实现 | 部分 | 部分 | 部分 | §10；部分 cli_local_admin |
+| `mcp.trust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
+| `mcp.untrust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
+| `mcp.status` | Command | Read | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
 | `bench` | Command | Read | 已实现 | 部分 | 部分 | 部分 | NFR-210；部分 cli_local_admin |
 | `app.quit` | Command | Read | 不提供 | 已实现 | 已实现 | 不提供 | FR-601；— 非命令面形态 |
 | `ssh.transport` | Command | Read | 不提供 | 不提供 | 不提供 | 不提供 | FR-607／608；— transport_specific |
