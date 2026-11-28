@@ -1465,6 +1465,73 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // ── mcp（2026-11-28，CWE-829）：工作区信任清单，四端仅 CUI 提供 ─────────
+    SurfaceEntry {
+        id: "mcp.trust",
+        kind: SurfaceKind::Command,
+        capability: Capability::RuntimeManage,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode_bin::mcp_command",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
+    SurfaceEntry {
+        id: "mcp.untrust",
+        kind: SurfaceKind::Command,
+        capability: Capability::RuntimeManage,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode_bin::mcp_command",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
+    SurfaceEntry {
+        id: "mcp.status",
+        kind: SurfaceKind::Command,
+        capability: Capability::RuntimeManage,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode_bin::mcp_command",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     SurfaceEntry {
         id: "bench",
         kind: SurfaceKind::Command,

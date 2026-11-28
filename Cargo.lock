@@ -6524,6 +6524,7 @@ dependencies = [
  "whcode-gui",
  "whcode-llm",
  "whcode-lsp",
+ "whcode-mcp",
  "whcode-platform",
  "whcode-runtime",
  "whcode-ssh",

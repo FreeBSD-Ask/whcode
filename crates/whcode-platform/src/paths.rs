@@ -11,6 +11,68 @@ pub fn default_temp_dir() -> PathBuf {
     std::env::temp_dir()
 }
 
+/// 用户级配置目录（工作区之外的信任决策存放处）。
+///
+/// 优先级：`WHCODE_CONFIG_DIR` → 平台标准位置（Windows `%APPDATA%\whcode`，
+/// Unix `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`）。都不可用时返回 `None`，
+/// 调用方必须 fail closed——不把工作区文件当作可执行授权。
+#[must_use]
+pub fn user_config_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os("WHCODE_CONFIG_DIR") {
+        let path = PathBuf::from(dir);
+        if !path.as_os_str().is_empty() {
+            return Some(path);
+        }
+    }
+    #[cfg(windows)]
+    {
+        if let Some(dir) = std::env::var_os("APPDATA") {
+            let path = PathBuf::from(dir);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("whcode"));
+            }
+        }
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            let path = PathBuf::from(home);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("AppData").join("Roaming").join("whcode"));
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        if let Some(dir) = std::env::var_os("XDG_CONFIG_HOME") {
+            let path = PathBuf::from(dir);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join("whcode"));
+            }
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            let path = PathBuf::from(home);
+            if !path.as_os_str().is_empty() {
+                return Some(path.join(".config").join("whcode"));
+            }
+        }
+    }
+    None
+}
+
+/// 把工作区路径转成信任清单里的比较键。
+///
+/// Windows 路径不区分大小写，统一小写；Unix 保持原样。调用方应先 canonicalize。
+#[must_use]
+pub fn path_key(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    #[cfg(windows)]
+    {
+        raw.to_lowercase()
+    }
+    #[cfg(not(windows))]
+    {
+        raw.into_owned()
+    }
+}
+
 /// 工作区配置目录：`<workspace>/.whcode`。
 ///
 /// 传入的工作区路径应为绝对路径；本函数不做存在性检查（由配置加载与 `doctor` 负责）。

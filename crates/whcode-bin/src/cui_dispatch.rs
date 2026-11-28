@@ -28,8 +28,9 @@ use whcode_app::surface::{FrontendId, Support};
 use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, ParseOutcome,
-    RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand, parse_outcome,
+    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, McpCommand,
+    ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
+    parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -299,6 +300,8 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         Command::Session { command } => {
             session_command(command, workspace, &config, &policy, &actor, now, texts)
         }
+        // MCP 工作区信任（2026-11-28，CWE-829）：纯本地文件操作，不打开数据库。
+        Command::Mcp { command } => mcp_command(command, workspace),
         // webhook（P6.4／FR-788／ADR-079）：显式投递，无后台循环。
         Command::Webhook { command } => webhook_command(command, workspace, &policy, &actor, texts),
         // SDK（T294／ADR-071）在 dispatch_code 拦截直跑（长驻 stdio 服务，不走
@@ -711,6 +714,80 @@ fn runtime_command(
                     "{} 安装已登记（version={}；哈希比对通过，FR-703）",
                     view.name, view.version
                 ),
+            ))
+        }
+    }
+}
+
+/// `mcp trust|untrust|status`（2026-11-28，CWE-829）。
+///
+/// 工作区 `.whcode/mcp.json` 由仓库作者控制；信任决策写在用户配置目录，不在工作区内。
+/// 该命令只读写信任清单，不加载配置、不启动服务器、不打开数据库。
+fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String), WhError> {
+    let target = match command {
+        McpCommand::Trust { workspace: arg }
+        | McpCommand::Untrust { workspace: arg }
+        | McpCommand::Status { workspace: arg } => match arg {
+            Some(dir) => PathBuf::from(dir),
+            None => workspace.to_path_buf(),
+        },
+    };
+    let canonical = target.canonicalize().map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("工作区路径无法规范化：{}：{err}", target.display()),
+        )
+    })?;
+    match command {
+        McpCommand::Trust { .. } => {
+            let store = whcode_mcp::trust::trust(&canonical)?;
+            Ok((
+                json!({
+                    "trusted": true,
+                    "workspace": canonical.display().to_string(),
+                    "store": store.display().to_string(),
+                }),
+                format!(
+                    "已信任工作区：{}\n信任清单：{}\n下一轮起允许该工作区的 .whcode/mcp.json 启动服务器。",
+                    canonical.display(),
+                    store.display()
+                ),
+            ))
+        }
+        McpCommand::Untrust { .. } => {
+            let removed = whcode_mcp::trust::untrust(&canonical)?;
+            Ok((
+                json!({
+                    "trusted": false,
+                    "workspace": canonical.display().to_string(),
+                    "removed": removed,
+                }),
+                if removed {
+                    format!("已撤销信任：{}", canonical.display())
+                } else {
+                    format!("工作区本来就不在信任清单：{}", canonical.display())
+                },
+            ))
+        }
+        McpCommand::Status { .. } => {
+            let trusted = whcode_mcp::trust::is_trusted(&canonical);
+            let store = whcode_mcp::trust::trust_file_path().ok();
+            Ok((
+                json!({
+                    "trusted": trusted,
+                    "workspace": canonical.display().to_string(),
+                    "store": store.as_ref().map(|path| path.display().to_string()),
+                }),
+                if trusted {
+                    format!("已信任：{}", canonical.display())
+                } else {
+                    format!(
+                        "未信任：{}；确认其 .whcode/mcp.json 可信后运行 \
+                         `whcode mcp trust --workspace {}`",
+                        canonical.display(),
+                        canonical.display()
+                    )
+                },
             ))
         }
     }

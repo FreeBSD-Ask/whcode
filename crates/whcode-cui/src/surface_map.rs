@@ -10,8 +10,8 @@
 //! `build_snapshot`），故都映射 `spec.status`。
 
 use crate::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, RuntimeCommand,
-    SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
+    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, McpCommand,
+    RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
 };
 
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
@@ -34,6 +34,12 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Delete { .. } => "session.delete",
         },
         // llm run／cancel（T167）：CUI 经 `whcode_app::llm` 真实执行（cui_dispatch）。
+        // mcp trust／untrust／status（2026-11-28，CWE-829）：本机信任清单，四端仅 CUI 提供。
+        Command::Mcp { command } => match command {
+            McpCommand::Trust { .. } => "mcp.trust",
+            McpCommand::Untrust { .. } => "mcp.untrust",
+            McpCommand::Status { .. } => "mcp.status",
+        },
         Command::Llm { command } => match command {
             LlmCommand::Run { .. } => "llm.run",
             LlmCommand::Cancel { .. } => "llm.cancel",

@@ -22,6 +22,9 @@ whcode-gui = { path = "../whcode-gui" }
 # 真实 LLM Provider（FR-201／FR-203／FR-616、NFR-213、ADR-031）：装配根启用 `http` feature——
 # 域层与前端保持零网络依赖，网络依赖只进二进制装配（发布体积影响见 ADR-031）。
 whcode-llm = { path = "../whcode-llm", features = ["http"] }
+# MCP 工作区信任（2026-11-28，CWE-829）：CUI 的 mcp trust|untrust|status 只读写信任清单，
+# 不启动服务器；装配根在此接入信任存储。
+whcode-mcp = { path = "../whcode-mcp" }
 whcode-platform = { path = "../whcode-platform" }
 # 运行时声明与能力等级展示（ADR-024）：装配根只读取声明/探针，不加载动态库。
 whcode-runtime = { path = "../whcode-runtime" }

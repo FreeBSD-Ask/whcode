@@ -48,6 +48,12 @@ pub enum Command {
         #[command(subcommand)]
         command: LlmCommand,
     },
+    /// MCP 工作区信任（2026-11-28，CWE-829）：工作区 `.whcode/mcp.json` 只有登记信任后
+    /// 才允许启动其中的服务器命令。
+    Mcp {
+        #[command(subcommand)]
+        command: McpCommand,
+    },
     /// 出进程 SDK（FR-778；stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。
     Sdk,
     /// ACP automation-only 服务端（FR-789；stdio 上的 JSON-RPC，契约 contracts/acp.md，
@@ -164,6 +170,32 @@ pub enum LlmCommand {
         /// 请求 ID（`llm run` 输出或 `--request-id` 预置）。
         #[arg(long)]
         request: String,
+    },
+}
+
+/// MCP 工作区信任子命令（2026-11-28，CWE-829）。
+///
+/// 信任清单存放在用户配置目录（工作区之外），按 canonical path 记录；`--workspace`
+/// 省略时使用全局 `--workspace`（默认当前目录）。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum McpCommand {
+    /// 登记工作区信任（允许其 `.whcode/mcp.json` 启动服务器）。
+    Trust {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 撤销工作区信任。
+    Untrust {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 查看工作区是否已信任。
+    Status {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
     },
 }
 

@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **MCP 工作区信任（2026-11-28，CWE-829）**：工作区 `.whcode/mcp.json` 由仓库作者控制，
+  其中的服务器命令此前会在每一轮自动连接执行。现改为默认不启动：工作区需在工作区之外的
+  用户级清单中显式登记信任（`whcode mcp trust|untrust|status`），清单缺失、损坏或路径
+  无法规范化时一律 fail closed；未信任时仍加载配置但只给出可操作告示，不执行任何命令。
+  清单位于用户配置目录（Windows `%APPDATA%\whcode\trusted-workspaces.json`，Unix
+  `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`），按 canonical path 记录，上限 4096 条。
+  新增 `whcode-mcp/src/trust.rs`、`whcode mcp` 子命令与单元测试。
 - **SonarCloud 全项目分析与 CI／脚本修补（2026-11-28，用户登录后补跑）**：CLI 1.13.1 连接
   SonarCloud（org `freebsd-ask`，项目 `FreeBSD-Ask_whcode`）；既有分析 revision `e039b51`
   覆盖 316 文件、127,613 行，93 条未解决（50 vulnerabilities、35 bugs、8 code smells），
@@ -25,9 +32,10 @@
   `semgrep==1.136.0`，548 条规则跑 830 个跟踪文件，首轮 93 条、修补后 90 条。真实问题 3 条已修：
   Dependabot 两个更新项补 7 天冷却期；FreeBSD 发布步骤不再 `curl | sh.rustup.rs`，改为固定
   版本 `rustup-init` 1.29.3（FreeBSD x86_64）＋SHA256 校验后执行。其余 87 条为 INFO 级通用
-  建议或经反证的误报；主会话复核另记一条未修 high：工作区 `.whcode/mcp.json` 每轮自动连接并
-  执行其命令、无工作区信任确认（`crates/whcode-app/src/turn.rs:578`），修复需 ADR 与四端
-  确认交互。四工具覆盖与判定见 `docs/analysis/2026-11-28-multi-tool-security-scan.md`。
+  建议或经反证的误报；主会话复核另记一条 high：工作区 `.whcode/mcp.json` 每轮自动连接并
+  执行其命令、无工作区信任确认（`crates/whcode-app/src/turn.rs:578`），已由本批
+  「MCP 工作区信任」条目修复。四工具覆盖与判定见
+  `docs/analysis/2026-11-28-multi-tool-security-scan.md`。
 - **Mimosa 全量深扫与 triage（2026-11-28，用户指令）**：主密封扫描 250 文件上限之外，按目录补跑
   22 次密封扫描，覆盖工作树内全部 283 个受支持源文件（245 `.rs`、4 `.js`、34 `.py`）；去重后
   64 条唯一发现逐条判定（high 57、medium 6、low 1）。62 条为测试夹具、浏览器同源请求、本地
