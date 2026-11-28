@@ -50,6 +50,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -214,10 +215,13 @@ def scan_target() -> list[dict[str, object]]:
 
 def scan_temp(now: float) -> list[dict[str, object]]:
     items: list[dict[str, object]] = []
-    temp = pathlib.Path(os.environ.get("TEMP") or os.environ.get("TMP") or "/tmp")
+    # SonarCloud python:S5443：不直接用 TEMP／TMP 环境变量或 /tmp 字面量取目录
+    # （那会把“公开可写目录”的读取写进代码路径）；tempfile.gettempdir() 是标准库的
+    # 平台安全取法。清理目标仍是系统临时目录下的本项目残留。
+    temp = pathlib.Path(tempfile.gettempdir())
     for entry in sorted(temp.glob("whcode-*")) + sorted(temp.glob("wt-probe-*")):
-        # 共享临时目录可能被其他本机用户预置同名符号链接：不跟随、不统计、不删除
-        # （2026-11-28，SonarCloud python:S5443）。只处理真实目录与普通文件。
+        # 共享临时目录可能被其他本机用户预置同名符号链接：不跟随、不统计、不删除。
+        # 只处理真实目录与普通文件。
         if entry.is_symlink():
             continue
         if not entry.is_dir() and not entry.is_file():
