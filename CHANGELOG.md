@@ -26,7 +26,8 @@
   无法规范化时一律 fail closed；未信任时仍加载配置但只给出可操作告示，不执行任何命令。
   清单位于用户配置目录（Windows `%APPDATA%\whcode\trusted-workspaces.json`，Unix
   `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`），按 canonical path 记录，上限 4096 条。
-  新增 `whcode-mcp/src/trust.rs`、`whcode mcp` 子命令与单元测试。
+  新增 `whcode-mcp/src/trust.rs`、`whcode mcp` 子命令与单元测试；决策记录见
+  `docs/adr/ADR-104-mcp-workspace-trust.md`（含与批准方案的差异与已知限制）。
 - **SonarCloud 全项目分析与 CI／脚本修补（2026-11-28，用户登录后补跑）**：CLI 1.13.1 连接
   SonarCloud（org `freebsd-ask`，项目 `FreeBSD-Ask_whcode`）；既有分析 revision `e039b51`
   覆盖 316 文件、127,613 行，93 条未解决（50 vulnerabilities、35 bugs、8 code smells），
