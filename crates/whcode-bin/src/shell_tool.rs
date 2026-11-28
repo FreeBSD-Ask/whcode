@@ -54,6 +54,17 @@ impl ShellConfig {
     /// 结构化错误——显式 opt-in 写错必须显式失败。
     pub fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
         let path = workspace.join(CONFIG_PATH);
+        // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
+        // 读取后仍保留长度复核。元数据读取失败沿用“未配置”口径（既有行为）。
+        if let Ok(metadata) = std::fs::metadata(&path)
+            && metadata.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX)
+        {
+            return Err(WhError::invalid_state(format!(
+                "shell 配置 {} 字节超上限 {MAX_CONFIG_BYTES}：{}",
+                metadata.len(),
+                path.display()
+            )));
+        }
         let Ok(bytes) = std::fs::read(&path) else {
             return Ok(None);
         };

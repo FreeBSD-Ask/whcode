@@ -42,7 +42,8 @@ pub fn trust_file_path() -> Result<PathBuf, WhError> {
         .ok_or_else(|| {
             WhError::new(
                 ErrorCode::InvalidState,
-                "无法确定用户配置目录（可设置 WHCODE_CONFIG_DIR）；工作区 MCP 配置保持未信任",
+                "无法确定用户配置目录（WHCODE_CONFIG_DIR 必须是绝对路径；或使用平台默认的 \
+                 %APPDATA%／XDG_CONFIG_HOME）；工作区 MCP 配置保持未信任",
             )
         })
 }
@@ -98,12 +99,33 @@ fn read_store(store: &Path) -> Result<TrustFile, WhError> {
             ));
         }
     };
-    serde_json::from_slice(&bytes).map_err(|err| {
+    let file: TrustFile = serde_json::from_slice(&bytes).map_err(|err| {
         WhError::new(
             ErrorCode::ParseError,
             format!("MCP 信任清单损坏，拒绝覆盖 {}：{err}", store.display()),
         )
-    })
+    })?;
+    if file.version != 1 {
+        return Err(WhError::new(
+            ErrorCode::ParseError,
+            format!(
+                "MCP 信任清单版本 {} 不受支持，拒绝使用 {}（本版本只认 version=1）",
+                file.version,
+                store.display()
+            ),
+        ));
+    }
+    if file.workspaces.len() > MAX_TRUSTED_WORKSPACES {
+        return Err(WhError::new(
+            ErrorCode::ParseError,
+            format!(
+                "MCP 信任清单条目 {} 超过上限 {MAX_TRUSTED_WORKSPACES}，拒绝使用 {}",
+                file.workspaces.len(),
+                store.display()
+            ),
+        ));
+    }
+    Ok(file)
 }
 
 fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
@@ -255,6 +277,31 @@ mod tests {
         let missing = workspace.join("does-not-exist");
         assert!(!is_trusted_in(&store, &missing));
         assert!(trust_in(&store, &missing).is_err(), "不存在的路径不得登记");
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn unsupported_version_and_oversized_store_fail_closed() {
+        let workspace = temp_workspace("version");
+        let store = workspace.join("trust-store.json");
+        std::fs::write(&store, br#"{"version":2,"workspaces":[]}"#).expect("写新版本清单");
+        assert!(!is_trusted_in(&store, &workspace), "未知版本不得授予信任");
+        assert!(
+            trust_in(&store, &workspace).is_err(),
+            "不得静默覆盖未知版本清单"
+        );
+
+        let entries = (0..=MAX_TRUSTED_WORKSPACES)
+            .map(|index| format!("\"ws-{index}\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        let oversized = format!("{{\"version\":1,\"workspaces\":[{entries}]}}");
+        std::fs::write(&store, oversized).expect("写超限清单");
+        assert!(!is_trusted_in(&store, &workspace), "超限清单不得授予信任");
+        assert!(
+            trust_in(&store, &workspace).is_err(),
+            "超限清单不得继续写入"
+        );
         let _ = std::fs::remove_dir_all(&workspace);
     }
 }
