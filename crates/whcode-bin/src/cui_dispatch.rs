@@ -784,7 +784,7 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
                 } else {
                     format!(
                         "未信任：{}；确认其 .whcode/mcp.json 可信后运行 \
-                         `whcode mcp trust --workspace {}`",
+                         `whcode mcp trust --workspace \"{}\"`",
                         shown.display(),
                         shown.display()
                     )

@@ -22,7 +22,7 @@
 
 1. **Mimosa 完成全文件覆盖**：主扫描 250 文件上限之外补跑 22 次分区密封扫描，283 个受支持源文件全部至少进入一次扫描；去重后 64 条唯一发现逐条判定，62 条为误报或测试夹具，2 条真实问题（Python 开发依赖未固定、`AGENTS.md` 重复行）已修。详见单独报告。
 2. **Semgrep 完成全仓规则扫描**：固定 1.136.0，548 条规则，首轮 93 条、修补后 90 条。其中 3 条真实问题已修（Dependabot 缺冷却期 2 条、FreeBSD 发布步骤 `curl | sh` 1 条）；其余 87 条为 INFO 级通用建议或经反证的误报。
-3. **Claude Security 未产出发现**：其官方 `scan.js` 依赖 Claude Code 的 Workflow 门面（`export`、`parallel`、`setTimeout`），在 ZCode 编译器下无法运行；按同方法搭建的 ZCode 适配工作流在 high 档研究阶段被用户停止，停止前没有任何发现上报。按用户“不使用子代理”的指令，未恢复、未重建，也不把它计作“干净”。
+3. **Claude Security 未产出发现**：其官方 `scan.js` 依赖 Claude Code 的 Workflow 门面（`export`、`parallel`、`setTimeout`），在 ZCode 编译器下无法运行；按同方法搭建的 ZCode 适配工作流在 high 档研究阶段被用户停止，停止前没有任何发现上报。按用户“不使用子代理”的指令，本次未恢复扫描；后续已提供 ZCode 原生移植（全局工作流与用户技能，未启动运行），仍不把它计作“干净”。
 4. **SonarQube 已完成**：CLI 1.13.1 位于 `C:\Users\ykla\AppData\Local\sonarqube-cli\bin\sonar.exe`，已登录 SonarCloud
    （org `freebsd-ask`，项目 `FreeBSD-Ask_whcode`）。项目分析在 revision `e039b51` 上：316 个文件、
    127,613 行、93 条未解决（50 vulnerabilities、35 bugs、8 code smells）；PR #17 的

@@ -190,7 +190,7 @@ impl McpManager {
             "（工作区）".to_string(),
             format!(
                 "工作区声明了 MCP 服务器但未被信任，未启动任何命令；确认 {} 可信后运行 \
-                 `whcode mcp trust --workspace {}`",
+                 `whcode mcp trust --workspace \"{}\"`",
                 config_path.display(),
                 workspace.display()
             ),
