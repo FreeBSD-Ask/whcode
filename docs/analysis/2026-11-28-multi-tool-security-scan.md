@@ -200,7 +200,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `272ca73` | MCP 集成测试注入临时信任清单（修复 Windows CI 的默认拒绝失败） |
 | `0c18d69` | `feature-parity.md` 登记三个 MCP 面（修复四端对等契约） |
 
-`cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s；MCP 信任改动后再次通过）；`cargo fmt --all --check` 通过；`cargo test -p whcode-mcp --lib` 26 条通过（含信任与未信任不执行），`cargo test -p whcode-tests --test layering` 6 条通过，`cargo test -p whcode-cui surface_map` 4 条通过，`cargo test -p whcode-app surface::` 19 条通过；`check-workflows.py`、`check-docs-style.py`、`check-eol.py` 通过。全量 `cargo test` 未在本机运行，测试结论以 PR 的 CI 日志为准（ADR-037）。
+`cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s；MCP 信任改动后再次通过）；`cargo fmt --all --check` 通过；全量 `cargo test --locked --workspace` 在本机通过（66 个测试目标、1468 passed、0 failed、19 ignored）；`check-workflows.py`、`check-docs-style.py`、`check-eol.py`、`check-adr-limits.py`（新 ADR 42 份合规）通过。平台与 CI 结论仍以 PR 的 CI 日志为准（ADR-037）。
 
 ## 6. 残留风险与复审触发
 
