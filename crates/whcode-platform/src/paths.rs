@@ -57,19 +57,40 @@ pub fn user_config_dir() -> Option<PathBuf> {
     None
 }
 
+/// 去掉 Windows canonicalize 产生的 `\\?\` 前缀，供展示与信任清单比较。
+///
+/// 只影响 Windows 的 verbatim 前缀；UNC 路径还原成 `\\server\share`。其他平台原样返回。
+#[must_use]
+pub fn display_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let raw = path.to_string_lossy();
+        if let Some(rest) = raw.strip_prefix(r"\\?\") {
+            if let Some(unc) = rest.strip_prefix("UNC\\") {
+                return PathBuf::from(format!(r"\\{unc}"));
+            }
+            let bytes = rest.as_bytes();
+            if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+                return PathBuf::from(rest);
+            }
+        }
+    }
+    path.to_path_buf()
+}
+
 /// 把工作区路径转成信任清单里的比较键。
 ///
 /// Windows 路径不区分大小写，统一小写；Unix 保持原样。调用方应先 canonicalize。
 #[must_use]
 pub fn path_key(path: &Path) -> String {
-    let raw = path.to_string_lossy();
+    let raw = display_path(path).to_string_lossy().into_owned();
     #[cfg(windows)]
     {
         raw.to_lowercase()
     }
     #[cfg(not(windows))]
     {
-        raw.into_owned()
+        raw
     }
 }
 
@@ -171,5 +192,26 @@ mod tests {
     #[test]
     fn default_temp_dir_is_nonempty() {
         assert!(!default_temp_dir().as_os_str().is_empty());
+    }
+
+    #[test]
+    fn windows_verbatim_prefix_is_stripped_for_display_and_key() {
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                display_path(Path::new(r"\\?\C:\ws")),
+                PathBuf::from(r"C:\ws")
+            );
+            assert_eq!(
+                display_path(Path::new(r"\\?\UNC\server\share")),
+                PathBuf::from(r"\\server\share")
+            );
+            assert_eq!(path_key(Path::new(r"\\?\C:\WS")), r"c:\ws");
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(display_path(Path::new("/ws")), PathBuf::from("/ws"));
+            assert_eq!(path_key(Path::new("/WS")), "/WS");
+        }
     }
 }

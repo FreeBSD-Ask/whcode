@@ -738,18 +738,19 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
             format!("工作区路径无法规范化：{}：{err}", target.display()),
         )
     })?;
+    let shown = whcode_platform::paths::display_path(&canonical);
     match command {
         McpCommand::Trust { .. } => {
             let store = whcode_mcp::trust::trust(&canonical)?;
             Ok((
                 json!({
                     "trusted": true,
-                    "workspace": canonical.display().to_string(),
+                    "workspace": shown.display().to_string(),
                     "store": store.display().to_string(),
                 }),
                 format!(
                     "已信任工作区：{}\n信任清单：{}\n下一轮起允许该工作区的 .whcode/mcp.json 启动服务器。",
-                    canonical.display(),
+                    shown.display(),
                     store.display()
                 ),
             ))
@@ -759,13 +760,13 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
             Ok((
                 json!({
                     "trusted": false,
-                    "workspace": canonical.display().to_string(),
+                    "workspace": shown.display().to_string(),
                     "removed": removed,
                 }),
                 if removed {
-                    format!("已撤销信任：{}", canonical.display())
+                    format!("已撤销信任：{}", shown.display())
                 } else {
-                    format!("工作区本来就不在信任清单：{}", canonical.display())
+                    format!("工作区本来就不在信任清单：{}", shown.display())
                 },
             ))
         }
@@ -775,17 +776,17 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
             Ok((
                 json!({
                     "trusted": trusted,
-                    "workspace": canonical.display().to_string(),
+                    "workspace": shown.display().to_string(),
                     "store": store.as_ref().map(|path| path.display().to_string()),
                 }),
                 if trusted {
-                    format!("已信任：{}", canonical.display())
+                    format!("已信任：{}", shown.display())
                 } else {
                     format!(
                         "未信任：{}；确认其 .whcode/mcp.json 可信后运行 \
                          `whcode mcp trust --workspace {}`",
-                        canonical.display(),
-                        canonical.display()
+                        shown.display(),
+                        shown.display()
                     )
                 },
             ))

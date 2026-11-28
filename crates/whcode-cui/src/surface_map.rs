@@ -317,6 +317,15 @@ mod tests {
                 bind: "127.0.0.1:8080".into(),
             },
             Command::Doctor { json: false },
+            Command::Mcp {
+                command: McpCommand::Trust { workspace: None },
+            },
+            Command::Mcp {
+                command: McpCommand::Untrust { workspace: None },
+            },
+            Command::Mcp {
+                command: McpCommand::Status { workspace: None },
+            },
         ];
         for command in &commands {
             assert_mapped(command);
