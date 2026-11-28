@@ -145,8 +145,10 @@ impl McpManager {
         Self::connect_workspace_with_store(workspace, store.as_deref())
     }
 
-    /// 指定信任清单的装配入口：公开入口取用户配置目录，测试注入临时清单。
-    fn connect_workspace_with_store(
+    /// 指定信任清单的装配入口：公开入口取用户配置目录；本入口供集成测试注入临时清单，
+    /// 避免测试写入用户级信任状态。生产代码应使用 [`Self::connect_workspace`]。
+    #[doc(hidden)]
+    pub fn connect_workspace_with_store(
         workspace: Option<&Path>,
         store: Option<&Path>,
     ) -> Result<Self, WhError> {
