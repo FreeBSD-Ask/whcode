@@ -291,7 +291,7 @@ GUI 探针的实际兼容性只在 `desktop` job（`schedule`／手动触发）�
 ### 6.2 文档修复
 
 `AGENTS.md` 删除重复的“禁止用 AI 生成内容补足缺失证据”行。该文件同时被 `check-docs-style.py` 与
-`check-counts.py` 等门禁覆盖，删除后需复跑门禁。
+`check_counts.py` 等门禁覆盖，删除后需复跑门禁。
 
 ### 6.3 未改动的条目
 
