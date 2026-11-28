@@ -3302,3 +3302,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `cargo fmt --check`、`clippy -D warnings`、`cargo check --workspace --tests` 全绿；
   测试见 Check 506。**未取得**：`unsafe-deserialization` 查询无 sanitizer 建模（len 上限
   不消警，属模型限制），该类别由 threat model 范围处置并如实登记。
+  **2026-11-29 复审补充（两天内 PR 全量复审）**：上述“补字节上限”原先在 `fs::read` 之后
+  才判长度，超大文件仍会先整份读入；已改为读取前查元数据并保留读取后复核（MCP／webhook／
+  字体／LSP／shell 五处，MCP 新增超限测试）。SonarCloud `python:S5443` 两处改用
+  `tempfile.gettempdir()`；MCP 信任清单读取校验 `version=1` 与 4096 条上限；
+  `WHCODE_CONFIG_DIR` 只接受绝对路径（相对路径 fail closed）；三处 FreeBSD `rustup-init`
+  改用 `mktemp` 私有临时名。证据见 Check 506 的复审补充。

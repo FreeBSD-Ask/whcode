@@ -23,13 +23,15 @@ whcode mcp untrust --workspace <目录>   # 撤销信任，下一轮起不再启
 
 按以下顺序取用户配置目录，清单文件名为 `trusted-workspaces.json`：
 
-1. 环境变量 `WHCODE_CONFIG_DIR`（显式覆盖，测试与多配置隔离用）；
+1. 环境变量 `WHCODE_CONFIG_DIR`（显式覆盖，必须是绝对路径；相对路径或空值视为不可用，
+   所有工作区保持未信任）；
 2. Windows：`%APPDATA%\whcode`，缺失时 `%USERPROFILE%\AppData\Roaming\whcode`；
 3. Unix：`$XDG_CONFIG_HOME/whcode`，缺失时 `~/.config/whcode`；
 4. 都不可用：拒绝登记，所有工作区保持未信任（fail closed）。
 
 清单条目是 canonical path 的比较键：Windows 去 `\\?\` 前缀并小写，Unix 保持原样。
-清单损坏或不可读时视为未信任，且不会静默覆盖损坏文件。
+清单是 `version=1` 的 JSON；版本不受支持、条目超过 4096 条或文件损坏时一律视为未信任，
+且不会静默覆盖损坏文件。
 
 ## 行为与边界
 

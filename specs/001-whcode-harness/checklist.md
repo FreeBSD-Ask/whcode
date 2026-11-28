@@ -1742,6 +1742,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `cargo check`／`clippy -D warnings`／`fmt --check` 全绿（2026-11-28 本机）；
   `unsafe-deserialization` 查询无 sanitizer 建模（len 上限实测不消警），该类别由
   threat model 范围处置，真实防御以大小上限落地并如实登记。
+  **2026-11-29 复审补充（两天内 PR 全量复审）**：上述大小上限原先在 `fs::read` 之后才判，
+  超大文件仍会先整份读入；已改为读取前查元数据并保留读取后复核（MCP／webhook／字体／
+  LSP／shell），MCP 新增 `oversized_config_file_is_rejected_before_parse`。MCP 信任清单
+  读取校验 `version=1` 与 4096 条上限；`WHCODE_CONFIG_DIR` 相对路径 fail closed；
+  `clean.py` 改用 `tempfile.gettempdir()` 修复 SonarCloud `python:S5443` 两条 CRITICAL；
+  三处 FreeBSD `rustup-init` 用 `mktemp`。**本机证据（2026-11-29）**：`cargo fmt --check`、
+  clippy `-D warnings`、全量 test 全绿；**CI／SonarCloud 证据**：待推送后回填。
 
 ## 追溯缺口登记（2026-10-23）
 
