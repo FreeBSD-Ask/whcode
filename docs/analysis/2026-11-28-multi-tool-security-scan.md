@@ -28,10 +28,10 @@
    127,613 行、93 条未解决（50 vulnerabilities、35 bugs、8 code smells）；PR #17 的
    Quality Gate 为 OK（新代码 reliability／security／maintainability 均为 A，新代码 0 条）。
    8 条已修（两处 `curl | sh`、临时目录符号链接、三个表单标签），其余逐类判定见 §3.7。
-5. **主会话复核新增 1 条真实设计问题**：工作区 `.whcode/mcp.json` 在每一轮自动连接并执行其中声明的命令，没有工作区信任确认（`crates/whcode-app/src/turn.rs:578`）。该条定级 high，本次未修，原因与建议见 §4.1。
-6. **修补合计 10 项**：Python 开发依赖精确版本＋SHA256 哈希锁、Dependabot 7 天冷却期、三处 FreeBSD
-   `curl | sh` 改用固定版本校验的 rustup-init、临时目录符号链接处理、三个表单标签、`AGENTS.md`
-   去重、`.gitignore` 忽略 Mimosa 本机状态。全部改动在
+5. **主会话复核新增 1 条真实设计问题，已修**：工作区 `.whcode/mcp.json` 在每一轮自动连接并执行其中声明的命令，没有工作区信任确认（`crates/whcode-app/src/turn.rs:578`）。修复为默认拒绝＋用户级信任清单＋`whcode mcp trust|untrust|status`，见 §4.1。
+6. **修补合计 11 项**：Python 开发依赖精确版本＋SHA256 哈希锁、Dependabot 7 天冷却期、三处 FreeBSD
+   `curl | sh` 改用固定版本校验的 rustup-init、临时目录符号链接处理、三个表单标签、MCP 工作区
+   信任、`AGENTS.md` 去重、`.gitignore` 忽略 Mimosa 本机状态。全部改动在
    `security/mimosa-deep-audit-2026-11-28` 分支，未合并；两份报告与 `CHANGELOG.md` 同批提交。
 
 ## 2. 工具状态与覆盖
@@ -58,7 +58,7 @@
 - 第 76、80 行 `parallel(...)`、第 66 行 `setTimeout(...)`：ZCode 门面不存在这些名字。
 - 其余大量隐式 any 与 `Agent` 类型差异，均来自两套工作流 API 不同。
 
-按插件 job 说明书，Workflow 工具缺失时应停止并说明，不得手工替代。用户随后明确“不使用子代理”，因此适配工作流也被停止，未恢复。
+按插件 job 说明书，Workflow 工具缺失时应停止并说明，不得手工替代。用户随后明确“不使用子代理”，因此适配工作流也被停止，未恢复。之后按“联网适配 zcode”完成 ZCode 原生移植（全局工作流 `claude-security-zcode` 与用户技能，语义取自上游 0.13.1，脚本内每批最多 2 个 ask）；按“最多 2 个子代理”未启动扫描。说明见 `docs/guides/claude-security-zcode.md`。
 
 ### 2.3 SonarQube 运行口径
 
@@ -147,7 +147,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 
 ## 4. 主会话复核发现
 
-### 4.1 工作区 MCP 配置自动执行（真实，high，未修）
+### 4.1 工作区 MCP 配置自动执行（真实，high，已修）
 
 **证据链**：
 
@@ -158,14 +158,21 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 
 **影响**：打开一个不受信任的仓库并让代理跑一轮，工作区就能让 WHCode 以当前用户权限执行任意命令（CWE-829，必要时可落为 CWE-78）。攻击者不需要网络可达，只需要仓库被打开。
 
-**为什么不本次修**：修复会改变默认行为，涉及四种前端（TUI／GUI／CUI／Web）的信任确认与用户配置存放位置，属于需要 ADR 的不可逆设计决策；仓库规则要求不可逆决策设计先行并留回退证据。
+**修复（用户批准“修订任何危险级别问题”后实施）**：
 
-**建议**（供批准后实施）：
+1. 新增 `crates/whcode-mcp/src/trust.rs`：信任清单存放在用户配置目录（`WHCODE_CONFIG_DIR` /
+   `%APPDATA%\whcode` / `$XDG_CONFIG_HOME/whcode`），按 canonical path 比较；清单缺失、损坏或
+   目录不可用一律视为未信任（fail closed），损坏文件不被静默覆盖。
+2. `McpManager::connect_workspace` 先检查信任：未登记时返回空管理器并附一条 system 告示
+   （写明配置文件路径与 `whcode mcp trust --workspace ...`），**不启动任何命令**。
+3. 新增 CUI 命令 `whcode mcp trust|untrust|status --workspace <目录>`，只读写信任清单，
+   不加载配置、不启动服务器、不打开数据库；对应三个 Surface 登记为 CUI 已实现、
+   其余三端 `CliLocalAdmin` 排除。
+4. 文档：`docs/guides/mcp-workspace-trust.md`；测试覆盖默认未信任、登记／撤销、损坏清单、
+   不存在路径、未信任配置不执行。
 
-1. 在工作区之外保存“已信任工作区”清单（用户配置目录，按 canonical path），只有清单内的工区才自动连接 MCP；
-2. 首次遇到未信任工作区的 MCP 配置时，显示一次确认，列出服务器名与命令，默认拒绝；
-3. 提供 `--allow-workspace-mcp` 与 `--no-mcp` 两个显式开关，默认值可撤销、可审计；
-4. 为上述行为补 ADR 与失败路径测试（拒绝、清单损坏、路径不存在）。
+**残留边界**：信任是整份工作区配置的信任，不是逐服务器信任；登记前应阅读 `.whcode/mcp.json`
+中的命令与参数。以当前用户权限运行的服务器仍受操作系统权限约束。
 
 ### 4.2 其他高危面
 
@@ -186,14 +193,16 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `7d290ef` | `a2-diagnosis` 与 `platform-verification` 同样改用校验过的 rustup-init |
 | `20af12b` | `clean.py` 临时目录扫描跳过符号链接，删除只删链接本身 |
 | `adfb372` | 三个表单输入补 `aria-label` |
+| `8596a97` | MCP 工作区信任：`trust.rs`、`whcode mcp` 子命令、Surface 登记与测试 |
+| `3a9501c` | 信任清单路径去 `\\?\` 前缀；`surface_map` 覆盖三条 MCP 命令 |
 
-`cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s）；`cargo fmt --all --check` 通过；`check-workflows.py`、`check-docs-style.py`、`check-eol.py` 通过。`cargo test` 未在本机运行，测试结论以 PR 的 CI 日志为准（ADR-037）。
+`cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s；MCP 信任改动后再次通过）；`cargo fmt --all --check` 通过；`cargo test -p whcode-mcp --lib` 26 条通过（含信任与未信任不执行），`cargo test -p whcode-tests --test layering` 6 条通过，`cargo test -p whcode-cui surface_map` 4 条通过，`cargo test -p whcode-app surface::` 19 条通过；`check-workflows.py`、`check-docs-style.py`、`check-eol.py` 通过。全量 `cargo test` 未在本机运行，测试结论以 PR 的 CI 日志为准（ADR-037）。
 
 ## 6. 残留风险与复审触发
 
-1. **Claude Security 无结果**：官方管道与 ZCode 不兼容，适配工作流被停止。复审触发：在 Claude Code 会话中运行 `claude-security` 全仓 scan，或 ZCode 工作流门面兼容后再跑；本次不把它计作干净。
+1. **Claude Security 无结果**：官方管道与 ZCode 不兼容；已提供 ZCode 原生移植（全局工作流 `claude-security-zcode`，每批最多 2 个 ask），但按“最多 2 个子代理”未启动扫描。复审触发：用户明确要求运行时，以 `max_concurrency: 2` 跑指定目录，并按 `docs/guides/claude-security-zcode.md` 标注适配来源；本次不把它计作干净。
 2. **SonarCloud 存量 93 条**：项目分析 revision `e039b51` 的 93 条中，85 条为误报、接受边界或非安全技术债（§3.7）；未在本会话跑新的全项目扫描。复审触发：合并后在 SonarCloud 触发一次 main 分支全量分析，核对 93 条与本次判定；前端 28 条 Promise 缺陷单独立项处理。
-3. **MCP 工作区信任未修**：在 ADR 批准并落地前，打开不受信任仓库前应先检查 `.whcode/mcp.json`；已知风险接受者为本机用户。
+3. **MCP 工作区信任已改为默认拒绝**：未登记工作区的 `.whcode/mcp.json` 不再启动命令；信任清单在用户配置目录，损坏即 fail closed。复审触发：ADR-054 修订或 MCP 配置格式变化时复核信任边界，并确认四端告示可达。
 4. **Semgrep 覆盖缺口**：4 个大于 1 MB 文件与 45 个 `.semgrepignore` 匹配项未扫；其中是否含源码需按 `--verbose` 清单复核。
 5. **静态证据边界**：全部工具均为静态分析，未执行目标项目；调用图与跨文件可达性不完整，任何“未发现”都不能读作“不存在”。
 

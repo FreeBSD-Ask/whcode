@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **Claude Security 的 ZCode 适配（2026-11-28，用户指令）**：上游 `claude-security` 0.13.1 只支持
+  Claude Code 的 Workflow 门面，ZCode 编译器拒绝其 `scan.js`（`export`／`parallel`／`setTimeout`）。
+  按其 `scan-inventory`／`scan-researcher`／`scan-verifier` 语义提供 ZCode 原生移植：全局工作流
+  `~/.zcode/workflows/claude-security-zcode.dwf.ts` 与用户技能
+  `~/.zcode/skills/claude-security-zcode/SKILL.md`，脚本内每批最多 2 个 ask，运行时要求
+  `max_concurrency: 2`；报告标注 `claude-security-zcode`，不冒充官方 `verification.status`。
+  按“最多 2 个子代理”本次未启动扫描；说明见 `docs/guides/claude-security-zcode.md`。
 - **MCP 工作区信任（2026-11-28，CWE-829）**：工作区 `.whcode/mcp.json` 由仓库作者控制，
   其中的服务器命令此前会在每一轮自动连接执行。现改为默认不启动：工作区需在工作区之外的
   用户级清单中显式登记信任（`whcode mcp trust|untrust|status`），清单缺失、损坏或路径
