@@ -6,18 +6,21 @@
 未登记信任的工作区 MCP 配置：即使配置文件存在，也不会启动其中的服务器命令，只在
 下一轮对话的 system 告示里说明原因并给出信任命令。
 
-信任决策存放在工作区之外的用户配置目录，按工作区的规范化路径记录；撤销后下一轮即停止启动。
+信任决策存放在工作区之外的用户配置目录，按工作区的规范化路径与该路径下
+`.whcode/mcp.json` 的 SHA-256 记录；配置内容变化后信任自动失效，撤销后下一轮即停止启动。
 
 ## 命令
 
 ```bash
 whcode mcp status  --workspace <目录>   # 查看是否已信任（默认当前 --workspace）
-whcode mcp trust   --workspace <目录>   # 登记信任，下一轮起允许启动其 MCP 服务器
+whcode mcp trust   --workspace <目录>   # 登记信任，绑定当前 mcp.json 内容；配置变化需重新登记
 whcode mcp untrust --workspace <目录>   # 撤销信任，下一轮起不再启动
 ```
 
 `--workspace` 省略时使用全局 `--workspace`（默认当前目录）。三个命令只读写信任清单，
-不加载 MCP 配置、不启动服务器、不打开数据库。`status`／`untrust` 允许目标已删除或移动；
+不解析 MCP 配置、不启动服务器、不打开数据库；`trust`／`status` 会读取 `mcp.json`
+字节计算 SHA-256，但不进入配置解析。`trust` 要求工作区已有 `.whcode/mcp.json`；
+没有配置时没有可执行内容，拒绝登记。`status`／`untrust` 允许目标已删除或移动；
 `untrust` 按词法绝对路径移除旧条目，避免同一路径被新仓库复用后自动信任。
 
 ## 信任清单位置
@@ -30,9 +33,10 @@ whcode mcp untrust --workspace <目录>   # 撤销信任，下一轮起不再启
 3. Unix：`$XDG_CONFIG_HOME/whcode`，缺失时 `~/.config/whcode`；
 4. 都不可用：拒绝登记，所有工作区保持未信任（fail closed）。
 
-清单条目是 canonical path 的比较键：Windows 去 `\\?\` 前缀并小写，Unix 保持原样。
-清单是 `version=1` 的 JSON；版本不受支持、条目超过 4096 条或文件损坏时一律视为未信任，
-且不会静默覆盖损坏文件。
+清单条目是 canonical path＋`mcp.json` SHA-256：Windows 去 `\\?\` 前缀并小写，Unix 保持
+原样；配置内容变化即失去信任。清单是 `version=2` 的 JSON（兼容读取 `version=1`，但 v1
+条目视为未信任，首次 `trust` 自动升级）；版本不受支持、条目超过 4096 条或文件损坏时
+一律视为未信任，且不会静默覆盖损坏文件。
 
 ## 行为与边界
 

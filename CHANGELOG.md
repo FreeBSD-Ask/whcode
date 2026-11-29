@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **MCP 信任绑定配置内容（2026-11-29，复审建议）**：信任条目从仅 canonical path 升级为
+  path＋`.whcode/mcp.json` 的 SHA-256，清单升级为 `version=2`；配置内容变化（如 `git pull`
+  替换上游文件）即视为未信任，需要重新执行 `whcode mcp trust`。`version=1` 条目保留但
+  视为未信任，首次 `trust` 自动升级。`trust`／`status` 只读取配置字节计算哈希，不解析
+  配置、不启动服务器。
 - **PR 复审修正（2026-11-29）**：对 2026-11-28 合并的 #16、#17 做全量复审后的修补：
   `clean.py` 取系统临时目录改用 `tempfile.gettempdir()`，修复 SonarCloud `python:S5443`
   两条 CRITICAL（此前报告误记为已修；PR #18 SonarCloud QG 与 main 重分析 revision

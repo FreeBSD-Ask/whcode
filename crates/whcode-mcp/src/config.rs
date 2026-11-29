@@ -106,6 +106,20 @@ impl McpConfig {
     ///
     /// 读取失败（IO）或解析/校验失败（[`ErrorCode::ParseError`]）时返回 [`WhError`]。
     pub fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
+        let Some(bytes) = Self::read_bytes(workspace)? else {
+            return Ok(None);
+        };
+        Self::parse(&bytes).map(Some)
+    }
+
+    /// 有界读取工作区 MCP 配置的原始字节；文件缺失返回 `Ok(None)`。
+    ///
+    /// 信任清单的内容绑定复用本函数，保证哈希与解析读取的是同一份字节。
+    ///
+    /// # Errors
+    ///
+    /// 非普通文件（符号链接、设备、FIFO）、超过上限或读取失败时返回 [`WhError`]。
+    pub(crate) fn read_bytes(workspace: &Path) -> Result<Option<Vec<u8>>, WhError> {
         let path = workspace.join(CONFIG_PATH);
         // 先看元数据：拒绝符号链接、设备、FIFO，并在读取前检查大小，
         // 避免 std::fs::read 对 /dev/zero、FIFO 或超大文件挂起／耗尽内存。
@@ -169,7 +183,7 @@ impl McpConfig {
                 path.display()
             )));
         }
-        Self::parse(&bytes).map(Some)
+        Ok(Some(bytes))
     }
 
     /// 从字节解析并校验配置（测试与 [`Self::load`] 共用）。
