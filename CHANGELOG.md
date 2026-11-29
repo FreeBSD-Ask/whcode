@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **PR 复审修正（2026-11-29）**：对 2026-11-28 合并的 #16、#17 做全量复审后的修补：
+  `clean.py` 取系统临时目录改用 `tempfile.gettempdir()`，修复 SonarCloud `python:S5443`
+  两条 CRITICAL（此前报告误记为已修；以重分析结果为准）；MCP 信任清单读取校验
+  `version=1` 与 4096 条上限；
+  `WHCODE_CONFIG_DIR` 只接受绝对路径（相对路径 fail closed，防止清单随 cwd 落进工作区）；
+  MCP／webhook／字体／LSP／shell 配置的字节上限改为读取前查元数据，避免先整文件读入
+  再判上限（CWE-502 DoS）；三处 FreeBSD rustup-init 改用 `mktemp` 私有临时名。
+  复审记录见 `docs/analysis/2026-11-28-multi-tool-security-scan.md` §4.3。
 - **Claude Security 的 ZCode 适配（2026-11-28，用户指令）**：上游 `claude-security` 0.13.1 只支持
   Claude Code 的 Workflow 门面，ZCode 编译器拒绝其 `scan.js`（`export`／`parallel`／`setTimeout`）。
   按其 `scan-inventory`／`scan-researcher`／`scan-verifier` 语义提供 ZCode 原生移植：全局工作流

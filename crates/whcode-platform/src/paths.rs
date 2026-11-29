@@ -11,18 +11,25 @@ pub fn default_temp_dir() -> PathBuf {
     std::env::temp_dir()
 }
 
+/// 校验 `WHCODE_CONFIG_DIR` 覆盖值：只接受绝对路径。
+///
+/// 相对路径会随当前目录漂移，可能把信任清单落进工作区，让仓库文件获得自我授权
+/// （CWE-829）；空值同样不可用。非法覆盖值一律 fail closed，不回落到平台默认。
+fn config_dir_override(raw: std::ffi::OsString) -> Option<PathBuf> {
+    let path = PathBuf::from(raw);
+    if path.is_absolute() { Some(path) } else { None }
+}
+
 /// 用户级配置目录（工作区之外的信任决策存放处）。
 ///
 /// 优先级：`WHCODE_CONFIG_DIR` → 平台标准位置（Windows `%APPDATA%\whcode`，
-/// Unix `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`）。都不可用时返回 `None`，
-/// 调用方必须 fail closed——不把工作区文件当作可执行授权。
+/// Unix `$XDG_CONFIG_HOME/whcode` 或 `~/.config/whcode`）。显式覆盖必须是绝对路径；
+/// 相对路径或空值视为不可用（fail closed，不回落到平台默认）。都不可用时返回
+/// `None`，调用方必须 fail closed——不把工作区文件当作可执行授权。
 #[must_use]
 pub fn user_config_dir() -> Option<PathBuf> {
-    if let Some(dir) = std::env::var_os("WHCODE_CONFIG_DIR") {
-        let path = PathBuf::from(dir);
-        if !path.as_os_str().is_empty() {
-            return Some(path);
-        }
+    if let Some(raw) = std::env::var_os("WHCODE_CONFIG_DIR") {
+        return config_dir_override(raw);
     }
     #[cfg(windows)]
     {
@@ -192,6 +199,25 @@ mod tests {
     #[test]
     fn default_temp_dir_is_nonempty() {
         assert!(!default_temp_dir().as_os_str().is_empty());
+    }
+
+    /// 显式覆盖只接受绝对路径：相对路径会随当前目录漂移，可能把信任清单落进工作区。
+    #[test]
+    fn config_dir_override_requires_absolute_path() {
+        let absolute = if cfg!(windows) {
+            r"C:\whcode-config"
+        } else {
+            "/tmp/whcode-config"
+        };
+        assert_eq!(
+            config_dir_override(std::ffi::OsString::from(absolute)),
+            Some(PathBuf::from(absolute))
+        );
+        assert_eq!(
+            config_dir_override(std::ffi::OsString::from("relative/config")),
+            None
+        );
+        assert_eq!(config_dir_override(std::ffi::OsString::new()), None);
     }
 
     #[test]

@@ -128,7 +128,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 |---|---|---|---|
 | `secrets:S8217` | 1 | `crates/whcode-bin/src/logging.rs:182` | 误报：`Bearer abc123def456` 是脱敏测试的夹具，断言输出不含该串 |
 | `githubactions:S8482` | 3 | `a2-diagnosis.yml:74`、`platform-verification.yml:658`、`build-release.yml:245` | 已修：两处 `curl | sh` 本次改为固定版本 `rustup-init` 1.29.3＋SHA256；`build-release` 在上一提交已修，新代码在执行前校验哈希（Sonar 分析的是旧 revision） |
-| `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已修：共享临时目录扫描跳过符号链接；删除时只删链接本身，不跟随目标 |
+| `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已改（2026-11-29）：改用 `tempfile.gettempdir()` 取系统临时目录，消除对 `TEMP`／`TMP` 环境变量与 `/tmp` 字面量的命中；符号链接跳过与只删链接本身保留。以 SonarCloud 重分析结果为准，未确认前不写“已关闭” |
 | `python:S5527`、`python:S4830` | 2 | `.github/scripts/web-smoke.py:38`、`:40` | 误报：只对 `127.0.0.1` 自签证书的本地冒烟关闭校验，不承载生产流量 |
 | `githubactions:S6506` | 1 | `platform-verification.yml:1257` | 误报：`rustup_url` 为 `https://static.rust-lang.org/...`，Sonar 未解析变量 |
 | `shell:S6506` | 1 | `.github/scripts/platform-matrix/bsd-duckdb.sh:185` | 误报：`DUCKDB_URL=https://github.com/...` |
@@ -143,7 +143,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `Web:InputWithoutLabelCheck` | 3 | `chat.html:43`、`:47`、`index.html:76` | 已修：补 `aria-label` |
 | `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 误报：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
 
-合计 93 条：已修 8 条（3 个 `S8482` 中两处本轮、两处 `S5443`、三个标签），其余为误报、接受边界或非安全技术债。
+合计 93 条：6 条已由 SonarCloud 重分析确认修复（3 个 `S8482` 中两处本轮、三个标签）；`S5443` 两处于 2026-11-29 改为 `tempfile.gettempdir()`，待重分析确认；其余为误报、接受边界或非安全技术债。
 
 ## 4. 主会话复核发现
 
@@ -161,8 +161,10 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 **修复（用户批准“修订任何危险级别问题”后实施，决策记录见 `docs/adr/ADR-104-mcp-workspace-trust.md`）**：
 
 1. 新增 `crates/whcode-mcp/src/trust.rs`：信任清单存放在用户配置目录（`WHCODE_CONFIG_DIR` /
-   `%APPDATA%\whcode` / `$XDG_CONFIG_HOME/whcode`），按 canonical path 比较；清单缺失、损坏或
-   目录不可用一律视为未信任（fail closed），损坏文件不被静默覆盖。
+   `%APPDATA%\whcode` / `$XDG_CONFIG_HOME/whcode`），按 canonical path 比较；`WHCODE_CONFIG_DIR`
+   只接受绝对路径（相对路径 fail closed，防止清单随 cwd 落进工作区）；清单读取校验
+   `version=1` 与 4096 条上限；清单缺失、损坏或目录不可用一律视为未信任（fail closed），
+   损坏文件不被静默覆盖。
 2. `McpManager::connect_workspace` 先检查信任：未登记时返回空管理器并附一条 system 告示
    （写明配置文件路径与 `whcode mcp trust --workspace ...`），**不启动任何命令**。
 3. 新增 CUI 命令 `whcode mcp trust|untrust|status --workspace <目录>`，只读写信任清单，
@@ -179,6 +181,17 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 - 认证与权限：`authz.rs` 能力模型、Web 鉴权、SSH `authorized_keys`（缺失即失败）均按显式拒绝实现，未发现绕过。
 - 文件路径：工作区相对路径由 store／app 层规范化，MCP 配置与技能目录有大小上限与名字白名单。
 - 依赖：Cargo.lock 锁定；Python 开发依赖已加哈希锁；Dependabot 冷却期已加。
+
+### 4.3 配置字节上限的读取顺序（2026-11-29 复审补充，真实，medium，已修）
+
+**发现**：`McpConfig::load`、webhook `load_config`、fonts `terminal_status`、LSP `load` 与
+shell `load` 虽然声明了 `MAX_*_BYTES`，但先 `std::fs::read`／`read_to_string` 再判长度；
+`fs::read` 会按文件元数据预分配，工作区里的超大 `.whcode/*.json` 仍可在“上限检查”之前
+造成无界内存分配或读取阻塞（CWE-502 DoS），上限没有真正生效。
+
+**处置**：读取前先 `std::fs::metadata` 判断长度，超限即拒绝；读取后保留长度复核，覆盖
+元数据与读取之间的变化。MCP 配置新增超限回归测试；其余四处为同类补齐。证据：本机
+`cargo test -p whcode-mcp config` 与 CI 日志。
 
 ## 5. 修补清单（分支 `security/mimosa-deep-audit-2026-11-28`）
 

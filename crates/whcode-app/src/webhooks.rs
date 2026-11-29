@@ -167,8 +167,10 @@ impl WebhookConfig {
 /// [`WhError`]（`invalid_state`）；读取失败（非“不存在”）返回 `io_error`。
 pub fn load_config(workspace: &Path) -> Result<WebhookConfig, WhError> {
     let path = workspace.join(CONFIG_RELATIVE_PATH);
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
+    // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
+    // 读取后再复核一次长度，防止元数据检查与读取之间的变化。
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
             return Ok(WebhookConfig::empty());
         }
@@ -179,7 +181,21 @@ pub fn load_config(workspace: &Path) -> Result<WebhookConfig, WhError> {
             ));
         }
     };
-    // 有界读取（CWE-502 DoS 防御）：配置超过上限直接拒绝，不进入反序列化。
+    if metadata.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) {
+        return Err(config_err(
+            &path,
+            format!(
+                "配置超过 {MAX_CONFIG_BYTES} 字节上限（{} 字节）",
+                metadata.len()
+            ),
+        ));
+    }
+    let text = std::fs::read_to_string(&path).map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("读取 webhook 配置 {} 失败：{err}", path.display()),
+        )
+    })?;
     if text.len() > MAX_CONFIG_BYTES {
         return Err(config_err(
             &path,

@@ -272,6 +272,27 @@ fn terminal_status(env: &FontEnv) -> TerminalStatus {
             continue;
         }
         let display = path.display().to_string();
+        // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
+        // 读取后再复核一次长度，防止元数据检查与读取之间的变化。
+        let metadata = match std::fs::metadata(path) {
+            Ok(metadata) => metadata,
+            Err(err) => {
+                return TerminalStatus {
+                    settings_file: Some(display),
+                    declared_faces: Vec::new(),
+                    builtin_in_use: Vec::new(),
+                    note: Some(format!("读取失败：{err}")),
+                };
+            }
+        };
+        if metadata.len() > u64::try_from(MAX_TERMINAL_SETTINGS_BYTES).unwrap_or(u64::MAX) {
+            return TerminalStatus {
+                settings_file: Some(display),
+                declared_faces: Vec::new(),
+                builtin_in_use: Vec::new(),
+                note: Some("settings.json 超过解析上限，跳过声明检测".to_string()),
+            };
+        }
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
             Err(err) => {
@@ -283,7 +304,6 @@ fn terminal_status(env: &FontEnv) -> TerminalStatus {
                 };
             }
         };
-        // 有界读取（CWE-502 DoS 防御）：settings.json 超过上限不进入反序列化。
         if text.len() > MAX_TERMINAL_SETTINGS_BYTES {
             return TerminalStatus {
                 settings_file: Some(display),
