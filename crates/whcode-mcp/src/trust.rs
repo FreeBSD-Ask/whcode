@@ -114,14 +114,21 @@ fn lexical_absolute(path: &Path) -> Result<PathBuf, WhError> {
     Ok(normalized)
 }
 
-/// 撤销信任用的键：工作区已删除/移动时无法 canonicalize，退回词法绝对路径，
-/// 这样旧条目仍能被移除，不会因目标不存在而永久占位。
+/// 撤销信任用的键：工作区已删除/移动时无法 canonicalize 整个路径，但父目录
+/// 通常仍存在——先规范化父目录再拼回文件名，才能与登记时的 canonical 键一致
+/// （Windows 短路径、FreeBSD 临时目录符号链接都会让纯词法键与 canonical 键不同）。
 fn untrust_key(workspace: &Path) -> Result<String, WhError> {
     match workspace.canonicalize() {
         Ok(canonical) => Ok(whcode_platform::paths::path_key(&canonical)),
-        Err(_) => Ok(whcode_platform::paths::path_key(&lexical_absolute(
-            workspace,
-        )?)),
+        Err(_) => {
+            let absolute = lexical_absolute(workspace)?;
+            let resolved_parent = absolute
+                .parent()
+                .and_then(|parent| parent.canonicalize().ok())
+                .and_then(|parent| absolute.file_name().map(|name| parent.join(name)));
+            let key_path = resolved_parent.unwrap_or(absolute);
+            Ok(whcode_platform::paths::path_key(&key_path))
+        }
     }
 }
 
