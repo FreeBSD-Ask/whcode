@@ -155,13 +155,19 @@ impl McpManager {
         let Some(workspace) = workspace else {
             return Ok(Self::default());
         };
+        // 只 canonicalize 一次：配置读取与信任键使用同一个路径，避免两次解析
+        // 之间被 symlink 重定向。路径不存在时按未信任处理，不读取任何配置。
+        let canonical = match workspace.canonicalize() {
+            Ok(canonical) => canonical,
+            Err(_) => return Ok(Self::untrusted_notice_if_configured(workspace)),
+        };
         // 先判信任，再读配置：未信任仓库的 .whcode/mcp.json 不进入解析，
         // 避免符号链接、FIFO、设备文件或超大配置在授权前消耗资源。
-        let trusted = store.is_some_and(|path| crate::trust::is_trusted_in(path, workspace));
+        let trusted = store.is_some_and(|path| crate::trust::is_trusted_key_in(path, &canonical));
         if !trusted {
-            return Ok(Self::untrusted_notice_if_configured(workspace));
+            return Ok(Self::untrusted_notice_if_configured(&canonical));
         }
-        let Some(config) = McpConfig::load(workspace)? else {
+        let Some(config) = McpConfig::load(&canonical)? else {
             return Ok(Self::default());
         };
         if config.enabled_servers().is_empty() {
@@ -601,7 +607,9 @@ mod tests {
             br#"{"servers":[{"name":"dead","command":"whcode-mcp-nonexistent-program-xyz"}]}"#,
         )
         .expect("写配置");
-        let trust_store = dir.join("trust-store.json");
+        // 信任清单必须位于工作区外：仓库不能给自己授权（2026-11-29 收口）。
+        let trust_store =
+            std::env::temp_dir().join(format!("whcode-mcp-fail-store-{}.json", std::process::id()));
         crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
         let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
             .expect("配置合法");
@@ -610,6 +618,7 @@ mod tests {
         assert_eq!(errors.len(), 1, "失败逐服务器记录");
         assert_eq!(errors[0].0, "dead");
         assert!(!errors[0].1.is_empty(), "失败原因可定位");
+        let _ = std::fs::remove_file(&trust_store);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

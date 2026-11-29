@@ -48,6 +48,7 @@ import json
 import os
 import pathlib
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -213,6 +214,25 @@ def scan_target() -> list[dict[str, object]]:
     return items
 
 
+def _is_link_like(path: pathlib.Path) -> bool:
+    """symlink/junction/reparse point 一律视为链接：不统计、不跟随、只删链接本身。"""
+    try:
+        if path.is_symlink():
+            return True
+        if os.name == "nt":
+            info = path.lstat()
+            attributes = getattr(info, "st_file_attributes", 0)
+            if attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                return True
+        is_junction = getattr(os.path, "isjunction", None)
+        if is_junction is not None and is_junction(path):
+            return True
+    except OSError:
+        # 无法判断时按链接处理，宁可跳过也不跟随。
+        return True
+    return False
+
+
 def scan_temp(now: float) -> list[dict[str, object]]:
     items: list[dict[str, object]] = []
     # SonarCloud python:S5443：不直接用 TEMP／TMP 环境变量或 /tmp 字面量取目录
@@ -220,9 +240,9 @@ def scan_temp(now: float) -> list[dict[str, object]]:
     # 平台安全取法。清理目标仍是系统临时目录下的本项目残留。
     temp = pathlib.Path(tempfile.gettempdir())
     for entry in sorted(temp.glob("whcode-*")) + sorted(temp.glob("wt-probe-*")):
-        # 共享临时目录可能被其他本机用户预置同名符号链接：不跟随、不统计、不删除。
+        # 共享临时目录可能被其他本机用户预置同名符号链接/junction：不跟随、不统计、不删除。
         # 只处理真实目录与普通文件。
-        if entry.is_symlink():
+        if _is_link_like(entry):
             continue
         if not entry.is_dir() and not entry.is_file():
             continue
@@ -368,9 +388,12 @@ def build_processes_running() -> list[str]:
 def remove(item: dict[str, object]) -> str | None:
     path = pathlib.Path(str(item["path"]))
     try:
-        if path.is_symlink():
+        if _is_link_like(path):
             # 只移除链接本身，绝不跟随到目标（2026-11-28，SonarCloud python:S5443）。
-            path.unlink()
+            if path.is_dir() and not path.is_symlink():
+                path.rmdir()  # Windows junction：删除链接点，不删目标内容
+            else:
+                path.unlink()
         elif path.is_dir():
             # ignore_errors：占用/权限错误不中断整批；删除后仍存在即记失败。
             # Python 3.14 已弃用 onerror 回调（旧签名会 TypeError），不用回调。

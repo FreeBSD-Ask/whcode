@@ -732,12 +732,17 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
             None => workspace.to_path_buf(),
         },
     };
-    let canonical = target.canonicalize().map_err(|err| {
-        WhError::new(
-            ErrorCode::IoError,
-            format!("工作区路径无法规范化：{}：{err}", target.display()),
-        )
-    })?;
+    // trust 需要工作区存在；untrust/status 允许目标已删除/移动，由信任层按
+    // 词法绝对路径移除旧条目，避免同路径复用后自动信任。
+    let canonical = match command {
+        McpCommand::Trust { .. } => target.canonicalize().map_err(|err| {
+            WhError::new(
+                ErrorCode::IoError,
+                format!("工作区路径无法规范化：{}：{err}", target.display()),
+            )
+        })?,
+        McpCommand::Untrust { .. } | McpCommand::Status { .. } => target.clone(),
+    };
     let shown = whcode_platform::paths::display_path(&canonical);
     match command {
         McpCommand::Trust { .. } => {

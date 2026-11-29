@@ -6,7 +6,7 @@
 //! 不放在工作区内，避免仓库自带文件给自己授权。
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use whcode_domain::{ErrorCode, WhError};
@@ -88,6 +88,51 @@ fn canonical_key(workspace: &Path) -> Result<String, WhError> {
     Ok(whcode_platform::paths::path_key(&canonical))
 }
 
+fn lexical_absolute(path: &Path) -> Result<PathBuf, WhError> {
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map_err(|err| {
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!("无法确定当前目录以解析 {}：{err}", path.display()),
+                )
+            })?
+            .join(path)
+    };
+    let mut normalized = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normalized.pop();
+            }
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+    Ok(normalized)
+}
+
+/// 撤销信任用的键：工作区已删除/移动时无法 canonicalize，退回词法绝对路径，
+/// 这样旧条目仍能被移除，不会因目标不存在而永久占位。
+fn untrust_key(workspace: &Path) -> Result<String, WhError> {
+    match workspace.canonicalize() {
+        Ok(canonical) => Ok(whcode_platform::paths::path_key(&canonical)),
+        Err(_) => Ok(whcode_platform::paths::path_key(&lexical_absolute(
+            workspace,
+        )?)),
+    }
+}
+
+fn store_inside_workspace(store: &Path, workspace: &Path) -> bool {
+    // 两边都先取词法绝对路径，避免 target 不存在时 canonicalize 失败后
+    // 退回相对路径，导致 starts_with 比较失效。
+    let store_abs = std::path::absolute(store).unwrap_or_else(|_| store.to_path_buf());
+    let workspace_abs = std::path::absolute(workspace).unwrap_or_else(|_| workspace.to_path_buf());
+    store_abs.starts_with(workspace_abs)
+}
+
 fn read_store(store: &Path) -> Result<TrustFile, WhError> {
     let bytes = match std::fs::read(store) {
         Ok(bytes) => bytes,
@@ -143,50 +188,80 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
             format!("序列化 MCP 信任清单失败：{err}"),
         )
     })?;
-    let tmp = store.with_extension("json.tmp");
-    {
-        let mut handle = std::fs::File::create(&tmp).map_err(|err| {
-            WhError::new(
-                ErrorCode::IoError,
-                format!("写入 MCP 信任清单失败 {}：{err}", tmp.display()),
-            )
-        })?;
-        handle.write_all(&body).map_err(|err| {
-            WhError::new(
-                ErrorCode::IoError,
-                format!("写入 MCP 信任清单失败 {}：{err}", tmp.display()),
-            )
-        })?;
-        handle.flush().map_err(|err| {
-            WhError::new(
-                ErrorCode::IoError,
-                format!("刷新 MCP 信任清单失败 {}：{err}", tmp.display()),
-            )
-        })?;
-    }
-    // Windows 的 rename 不覆盖既有目标：先移除再替换；失败时清单缺失即 fail closed。
-    if store.exists() {
-        std::fs::remove_file(store).map_err(|err| {
-            WhError::new(
-                ErrorCode::IoError,
-                format!("替换 MCP 信任清单失败 {}：{err}", store.display()),
-            )
-        })?;
-    }
-    std::fs::rename(&tmp, store).map_err(|err| {
-        WhError::new(
+    let mut tmp = store.with_extension(format!("json.tmp.{}", std::process::id()));
+    let mut suffix = 0u32;
+    let mut handle = loop {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+        {
+            Ok(handle) => break handle,
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists && suffix < 32 => {
+                suffix += 1;
+                tmp = store.with_extension(format!("json.tmp.{}.{}", std::process::id(), suffix));
+            }
+            Err(err) => {
+                return Err(WhError::new(
+                    ErrorCode::IoError,
+                    format!("写入 MCP 信任清单失败 {}：{err}", tmp.display()),
+                ));
+            }
+        }
+    };
+    if let Err(err) = handle.write_all(&body).and_then(|()| handle.sync_all()) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(WhError::new(
             ErrorCode::IoError,
-            format!("落盘 MCP 信任清单失败 {}：{err}", store.display()),
-        )
-    })
+            format!("写入 MCP 信任清单失败 {}：{err}", tmp.display()),
+        ));
+    }
+    drop(handle);
+    match std::fs::rename(&tmp, store) {
+        Ok(()) => Ok(()),
+        // Windows 的 rename 不覆盖既有目标：失败时再移除替换；中间缺失即 fail closed。
+        Err(_) if store.exists() => {
+            std::fs::remove_file(store).map_err(|err| {
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!("替换 MCP 信任清单失败 {}：{err}", store.display()),
+                )
+            })?;
+            std::fs::rename(&tmp, store).map_err(|err| {
+                let _ = std::fs::remove_file(&tmp);
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!("落盘 MCP 信任清单失败 {}：{err}", store.display()),
+                )
+            })
+        }
+        Err(err) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(WhError::new(
+                ErrorCode::IoError,
+                format!("落盘 MCP 信任清单失败 {}：{err}", store.display()),
+            ))
+        }
+    }
 }
 
 /// 指定清单文件时的信任判断（测试与显式路径复用）。
 #[must_use]
 pub fn is_trusted_in(store: &Path, workspace: &Path) -> bool {
-    let Ok(key) = canonical_key(workspace) else {
+    let Ok(canonical) = workspace.canonicalize() else {
         return false;
     };
+    is_trusted_key_in(store, &canonical)
+}
+
+/// canonical workspace 已解析时的信任判断。
+#[must_use]
+pub fn is_trusted_key_in(store: &Path, canonical_workspace: &Path) -> bool {
+    // 清单位于工作区内时，仓库可以自带清单给自己授权；一律 fail closed。
+    if store_inside_workspace(store, canonical_workspace) {
+        return false;
+    }
+    let key = whcode_platform::paths::path_key(canonical_workspace);
     let Ok(file) = read_store(store) else {
         return false;
     };
@@ -200,6 +275,12 @@ pub fn is_trusted_in(store: &Path, workspace: &Path) -> bool {
 /// 与 [`trust`] 相同。
 pub fn trust_in(store: &Path, workspace: &Path) -> Result<(), WhError> {
     let key = canonical_key(workspace)?;
+    if store_inside_workspace(store, workspace) {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            "信任清单不得位于工作区内：仓库不能给自己授权",
+        ));
+    }
     let mut file = read_store(store)?;
     if file.workspaces.iter().any(|entry| entry == &key) {
         return Ok(());
@@ -221,7 +302,13 @@ pub fn trust_in(store: &Path, workspace: &Path) -> Result<(), WhError> {
 ///
 /// 与 [`untrust`] 相同。
 pub fn untrust_in(store: &Path, workspace: &Path) -> Result<bool, WhError> {
-    let key = canonical_key(workspace)?;
+    let key = untrust_key(workspace)?;
+    if store_inside_workspace(store, workspace) {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            "信任清单不得位于工作区内：拒绝从工作区内的清单撤销",
+        ));
+    }
     let mut file = read_store(store)?;
     let before = file.workspaces.len();
     file.workspaces.retain(|entry| entry != &key);
@@ -244,46 +331,88 @@ mod tests {
         dir
     }
 
+    fn temp_store(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("whcode-mcp-store-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("创建清单目录");
+        dir.join("trust-store.json")
+    }
+
+    fn cleanup_store(store: &Path) {
+        if let Some(parent) = store.parent() {
+            let _ = std::fs::remove_dir_all(parent);
+        }
+    }
+
     #[test]
     fn workspace_is_untrusted_until_explicitly_trusted() {
         let workspace = temp_workspace("roundtrip");
-        let store = workspace.join("trust-store.json");
+        let store = temp_store("roundtrip");
         assert!(!is_trusted_in(&store, &workspace), "默认必须未信任");
         trust_in(&store, &workspace).expect("登记信任");
         assert!(is_trusted_in(&store, &workspace), "登记后应信任");
         assert!(untrust_in(&store, &workspace).expect("撤销信任"));
         assert!(!is_trusted_in(&store, &workspace), "撤销后必须未信任");
         assert!(!untrust_in(&store, &workspace).expect("重复撤销不报错"));
+        cleanup_store(&store);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn untrust_succeeds_after_workspace_is_removed() {
+        let workspace = temp_workspace("removed");
+        let store = temp_store("removed");
+        trust_in(&store, &workspace).expect("登记信任");
+        std::fs::remove_dir_all(&workspace).expect("删除工作区");
+        assert!(
+            untrust_in(&store, &workspace).expect("删除后仍应能撤销旧条目"),
+            "旧条目应被移除，避免同路径复用后自动信任"
+        );
+        cleanup_store(&store);
+    }
+
+    #[test]
+    fn store_inside_workspace_is_rejected() {
+        let workspace = temp_workspace("inside");
+        let store = workspace.join("trust-store.json");
+        assert!(
+            trust_in(&store, &workspace).is_err(),
+            "工作区内的清单不得给自己授权"
+        );
+        assert!(!is_trusted_in(&store, &workspace));
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
     fn corrupt_store_fails_closed_and_is_not_overwritten() {
         let workspace = temp_workspace("corrupt");
-        let store = workspace.join("trust-store.json");
+        let store = temp_store("corrupt");
         std::fs::write(&store, b"{not json").expect("写坏清单");
         assert!(!is_trusted_in(&store, &workspace), "损坏清单不得授予信任");
         assert!(
             trust_in(&store, &workspace).is_err(),
             "不得静默覆盖损坏清单"
         );
+        cleanup_store(&store);
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
     fn missing_workspace_is_not_trusted() {
         let workspace = temp_workspace("missing");
-        let store = workspace.join("trust-store.json");
+        let store = temp_store("missing");
         let missing = workspace.join("does-not-exist");
         assert!(!is_trusted_in(&store, &missing));
         assert!(trust_in(&store, &missing).is_err(), "不存在的路径不得登记");
+        cleanup_store(&store);
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
     fn unsupported_version_and_oversized_store_fail_closed() {
         let workspace = temp_workspace("version");
-        let store = workspace.join("trust-store.json");
+        let store = temp_store("version");
         std::fs::write(&store, br#"{"version":2,"workspaces":[]}"#).expect("写新版本清单");
         assert!(!is_trusted_in(&store, &workspace), "未知版本不得授予信任");
         assert!(
@@ -302,6 +431,7 @@ mod tests {
             trust_in(&store, &workspace).is_err(),
             "超限清单不得继续写入"
         );
+        cleanup_store(&store);
         let _ = std::fs::remove_dir_all(&workspace);
     }
 }
