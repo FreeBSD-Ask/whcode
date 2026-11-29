@@ -175,8 +175,8 @@ pub enum LlmCommand {
 
 /// MCP 工作区信任子命令（2026-11-28，CWE-829）。
 ///
-/// 信任清单存放在用户配置目录（工作区之外），按 canonical path 记录；`--workspace`
-/// 省略时使用全局 `--workspace`（默认当前目录）。
+/// 信任清单存放在用户配置目录（工作区之外），按 canonical path＋`mcp.json` SHA-256
+/// 记录；`--workspace` 省略时使用全局 `--workspace`（默认当前目录）。
 #[derive(Debug, Clone, PartialEq, Subcommand)]
 pub enum McpCommand {
     /// 登记工作区信任（允许其 `.whcode/mcp.json` 启动服务器）。

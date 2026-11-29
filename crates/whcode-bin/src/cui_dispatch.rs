@@ -754,7 +754,7 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
                     "store": store.display().to_string(),
                 }),
                 format!(
-                    "已信任工作区：{}\n信任清单：{}\n下一轮起允许该工作区的 .whcode/mcp.json 启动服务器。",
+                    "已信任工作区：{}\n信任清单：{}\n配置内容未变化时，下一轮起允许该工作区的 .whcode/mcp.json 启动服务器；配置变化需重新登记。",
                     shown.display(),
                     store.display()
                 ),
