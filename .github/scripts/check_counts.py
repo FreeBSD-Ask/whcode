@@ -9,6 +9,8 @@ import pathlib
 import re
 import sys
 
+from doc_counts import declared_task_check_counts
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SPEC = ROOT / "specs" / "001-whcode-harness" / "spec.md"
 TASKS = ROOT / "specs" / "001-whcode-harness" / "tasks.md"
@@ -170,11 +172,12 @@ def main(argv: list[str] | None = None) -> int:
     expect(r"本清单 Check 1—(\d+)", checklist, "checks", "checklist Check 总数")
     expect(r"spec 全部 (\d+) 条 FR", checklist, "fr", "checklist FR 数")
 
-    for task_claim in re.findall(r"([0-9]{1,9}) 条任务", process):
-        if int(task_claim) != actual["tasks"]:
+    task_claims, check_claims = declared_task_check_counts(process)
+    for task_claim in task_claims:
+        if task_claim != actual["tasks"]:
             failures.append(f"process 任务数声明 {task_claim}，实际 {actual['tasks']}")
-    for check_claim in re.findall(r"([0-9]{1,9}) 项 Check", process):
-        if int(check_claim) != actual["checks"]:
+    for check_claim in check_claims:
+        if check_claim != actual["checks"]:
             failures.append(f"process Check 数声明 {check_claim}，实际 {actual['checks']}")
 
     expect(r"\| 验收检查点 \| Check 1—(\d+) \|", process, "checks", "process Check 总数")

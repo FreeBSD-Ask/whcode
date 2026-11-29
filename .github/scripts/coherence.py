@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from doc_counts import declared_task_check_counts
+
 ROOT = Path(__file__).resolve().parents[2]
 AXIOMS_PATH = ROOT / "specs/001-whcode-harness/coherence/axioms.toml"
 SYMBOLS_PATH = ROOT / "specs/001-whcode-harness/coherence/symbols.toml"
@@ -380,16 +382,32 @@ def pred_fr_closure(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
     return (not failures, "；".join(failures[:5]) if failures else f"{len(fr_ids)} 条 FR 均有任务与 Check")
 
 
+def fr_blocks(spec: str) -> list[tuple[str, str]]:
+    """按 `- **FR-NNN**` 头切分 spec 的 FR 段落（无回溯型正则）。"""
+    blocks: list[tuple[str, str]] = []
+    current_id: str | None = None
+    current: list[str] = []
+    for line in spec.splitlines():
+        match = re.match(r"^- \*\*(FR-\d{3})\*\*", line)
+        if match:
+            if current_id is not None:
+                blocks.append((current_id, "\n".join(current)))
+            current_id = match.group(1)
+            current = [line]
+        elif current_id is not None:
+            current.append(line)
+    if current_id is not None:
+        blocks.append((current_id, "\n".join(current)))
+    return blocks
+
+
 def pred_fr_adr_exists(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
     mapping = adr_files()
     failures: list[str] = []
-    for match in re.finditer(
-        r"(?ms)^- \*\*(FR-\d{3})\*\*:?.*?(?=(?:^- \*\*FR-\d{3}\*\*)|(?:\Z))", ctx.spec
-    ):
-        body = match.group(0)
+    for ident, body in fr_blocks(ctx.spec):
         for adr in set(re.findall(r"ADR-(\d{3})", body)):
             if int(adr) not in mapping:
-                failures.append(f"{match.group(1)} 引用的 ADR-{adr} 无文件")
+                failures.append(f"{ident} 引用的 ADR-{adr} 无文件")
     return (not failures, "；".join(failures[:5]) if failures else "FR 引用的 ADR 均在档")
 
 
@@ -945,10 +963,9 @@ def reverse_counts(ctx: Context) -> dict:
         declarations["tasks"].append(int(value))
     for value in re.findall(r"本清单 Check 1—(\d+)", ctx.checklist):
         declarations["checks"].append(int(value))
-    for task_claim in re.findall(r"([0-9]{1,9}) 条任务", ctx.text(PROCESS_PATH)):
-        declarations["tasks"].append(int(task_claim))
-    for check_claim in re.findall(r"([0-9]{1,9}) 项 Check", ctx.text(PROCESS_PATH)):
-        declarations["checks"].append(int(check_claim))
+    task_claims, check_claims = declared_task_check_counts(ctx.text(PROCESS_PATH))
+    declarations["tasks"].extend(task_claims)
+    declarations["checks"].extend(check_claims)
     disagreements: list[str] = []
     actual = {"fr": fr_actual, "tasks": tasks_actual, "checks": checks_actual}
     for key, values in declarations.items():
