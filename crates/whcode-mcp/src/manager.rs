@@ -155,15 +155,17 @@ impl McpManager {
         let Some(workspace) = workspace else {
             return Ok(Self::default());
         };
+        // 先判信任，再读配置：未信任仓库的 .whcode/mcp.json 不进入解析，
+        // 避免符号链接、FIFO、设备文件或超大配置在授权前消耗资源。
+        let trusted = store.is_some_and(|path| crate::trust::is_trusted_in(path, workspace));
+        if !trusted {
+            return Ok(Self::untrusted_notice_if_configured(workspace));
+        }
         let Some(config) = McpConfig::load(workspace)? else {
             return Ok(Self::default());
         };
         if config.enabled_servers().is_empty() {
             return Ok(Self::default());
-        }
-        let trusted = store.is_some_and(|path| crate::trust::is_trusted_in(path, workspace));
-        if !trusted {
-            return Ok(Self::untrusted_notice(workspace));
         }
         let mut manager = Self::default();
         for server in config.enabled_servers() {
@@ -183,13 +185,25 @@ impl McpManager {
     }
 
     /// 未信任工作区的空管理器：不启动任何命令，只带一条可操作的告示。
+    ///
+    /// 只在配置文件路径存在（含符号链接/设备/FIFO）时提示；不读取内容。
+    fn untrusted_notice_if_configured(workspace: &Path) -> Self {
+        let config_path = whcode_platform::paths::workspace_config_dir(workspace).join("mcp.json");
+        match std::fs::symlink_metadata(&config_path) {
+            Ok(_) => Self::untrusted_notice(workspace),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            // 权限不足等无法判断时按“存在配置”处理，保持 fail closed。
+            Err(_) => Self::untrusted_notice(workspace),
+        }
+    }
+
     fn untrusted_notice(workspace: &Path) -> Self {
         let config_path = whcode_platform::paths::workspace_config_dir(workspace).join("mcp.json");
         let mut manager = Self::default();
         manager.connect_errors.push((
             "（工作区）".to_string(),
             format!(
-                "工作区声明了 MCP 服务器但未被信任，未启动任何命令；确认 {} 可信后运行 \
+                "工作区存在 MCP 配置但未被信任，未启动任何命令；确认 {} 可信后运行 \
                  `whcode mcp trust --workspace \"{}\"`",
                 config_path.display(),
                 workspace.display()
@@ -627,6 +641,29 @@ mod tests {
         assert!(
             errors[0].1.contains("whcode mcp trust"),
             "告示应给出信任命令：{}",
+            errors[0].1
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 安全边界：未信任时先判信任，损坏配置不得进入解析（否则会以解析错误中止整轮）。
+    #[test]
+    fn untrusted_workspace_config_is_not_parsed() {
+        let dir =
+            std::env::temp_dir().join(format!("whcode-mcp-untrusted-bad-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg_dir = dir.join(".whcode");
+        std::fs::create_dir_all(&cfg_dir).expect("建目录");
+        std::fs::write(cfg_dir.join("mcp.json"), b"{ not json").expect("写坏配置");
+        let trust_store = dir.join("trust-store.json");
+        let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("未信任时不应解析配置");
+        assert!(manager.is_empty(), "未信任不得有服务器");
+        let errors = manager.connect_errors();
+        assert_eq!(errors.len(), 1);
+        assert!(
+            errors[0].1.contains("未被信任"),
+            "应返回未信任告示而非解析错误：{}",
             errors[0].1
         );
         let _ = std::fs::remove_dir_all(&dir);
