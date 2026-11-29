@@ -1748,7 +1748,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   读取校验 `version=1` 与 4096 条上限；`WHCODE_CONFIG_DIR` 相对路径 fail closed；
   `clean.py` 改用 `tempfile.gettempdir()` 修复 SonarCloud `python:S5443` 两条 CRITICAL；
   三处 FreeBSD `rustup-init` 用 `mktemp`。**本机证据（2026-11-29）**：`cargo fmt --check`、
-  clippy `-D warnings`、全量 test 全绿；**CI／SonarCloud 证据**：待推送后回填。
+  clippy `-D warnings`、全量 test 1471 passed；**CI／SonarCloud 证据（2026-11-29 回填）**：
+  PR #18 run `46202748455` attempt 2 success（platform-windows／windows-arm64）、CodeQL run
+  `46202748460` success、SonarCloud PR #18 QG passed（0 New issues、0 hotspots、0.0%
+  duplication）；main 合并（`17c486a`）后 platform-verification run `46207326963` success
+  （含 FreeBSD 硬门禁与 measurements）、CodeQL run `46207326972` success、
+  `check-code-scanning.py` GO；SonarCloud main 重分析 QG OK，`S5443` 0 条、总 issue 85。
 
 ## 追溯缺口登记（2026-10-23）
 
