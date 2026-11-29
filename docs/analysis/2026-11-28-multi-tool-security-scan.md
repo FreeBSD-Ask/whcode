@@ -153,6 +153,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 - **口径**：不用 dismiss／Accepted 替代修复；无法代码级消除的项必须先有威胁模型与证据，本次没有保留任何 Accepted／False Positive。
 - **复核（2026-11-29T06:11Z）**：PR #20 合并 `9ab91ba` 后 open 6；PR #21 合并 `fba7b3c` 后 main 重分析（2026-11-29T06:11:39Z）`sonar list issues` total=0，Quality Gate OK。
 - **复核（2026-11-29T06:46Z，重开后的代码级收口）**：main revision `3ffac6f` 重分析（2026-11-29T06:46:57Z）后，全项目 95 条全部 `CLOSED/FIXED`；`resolved=false` 返回 0，`statuses` 仅 `CLOSED=95`，`resolutions` 仅 `FIXED=95`（WONTFIX／FALSE-POSITIVE 均为 0），Quality Gate Passed。
+- **复核（2026-11-29T08:38Z，合并 PR #22 后）**：main revision `558a00d` 重分析（2026-11-29T08:38:22Z）仍为 `resolved=false` 0、95 条全 `FIXED`、QG Passed；platform-verification run `46243548914` success（Windows amd64／ARM64、FreeBSD 硬门禁、OpenBSD／DragonFly 证据通道）、CodeQL run `46243548890` success、`check-code-scanning.py` GO（0 open）。
 
 ## 4. 主会话复核发现
 
