@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **任务书 v3.1 修订与全局编程要求（2026-11-30，用户指令）**：新增
+  `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`，登记五项基线
+  变更：DuckDB 引擎与 CLI 升级到 2.0.1（`duckdb` crate `=1.20001.0`；当前仍为 2.0.0，
+  升级未实施）；数据库工具链只允许 DuckDB CLI 与 Rust，完全淘汰 Python 数据库工具；
+  CodeQL 必选 Rust（工作流现状已覆盖 rust／javascript／actions）；自有 Rust 代码零
+  `unsafe`（workspace `forbid`，分层契约测试 6/6 通过，活代码实际 unsafe 为 0）。
+  “Rust 禁止 unsafe”同时写入全局编程要求。修订书含实施拆解、验收判据与失效条件；
+  TB-01—TB-03 未完成，不得表述为已交付。
+
 - **MCP 信任绑定配置内容（2026-11-29，复审建议）**：信任条目从仅 canonical path 升级为
   path＋`.whcode/mcp.json` 的 SHA-256，清单升级为 `version=2`；配置内容变化（如 `git pull`
   替换上游文件）即视为未信任，需要重新执行 `whcode mcp trust`。`version=1` 条目保留但

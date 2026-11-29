@@ -6,6 +6,11 @@ description: “Task list for WHCode — Rust 原生 LLM 编码 Harness”
 
 **Input**: Design documents from `/specs/001-whcode-harness/`
 
+**任务书基线**：v3.0 原文＋v3.1 修订
+（`source-whcode-taskbook-v3-rev-2026-11-30.md`，TB-01—TB-05）；修订条目覆盖范围内以
+修订书为准。TB-01—TB-03（DuckDB 2.0.1、数据库工具链 CLI＋Rust、零 Python 数据库工具）
+的实施任务尚未入账，不得表述为已交付。
+
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/, quickstart.md
 
 **Tests**: 本项目的测试任务**非可选**：源文本《WHCode 技术任务书 v3.0》§15 要求每个 PR 更新正向与失败路径测试，§11 定义 31 项验收（V-001—V-307），§12.2 将测试夹具、基准脚本与稳定性报告列为交付物。

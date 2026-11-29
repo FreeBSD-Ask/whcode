@@ -8,6 +8,12 @@
 
 **Input**: User description: “根据指定文本建立工程”；源文本：`specs/001-whcode-harness/source-whcode-taskbook-v3.md`（《WHCode 技术任务书 v3.0》，2026-10-20，产品需求、架构约束、验收标准、里程碑与风险决策的统一基线）
 
+**基线修订（2026-11-30，用户指令）**：新增
+`source-whcode-taskbook-v3-rev-2026-11-30.md`（v3.1，TB-01—TB-05）：DuckDB 引擎与 CLI
+目标 2.0.1；数据库工具链只允许 DuckDB CLI 与 Rust（完全淘汰 Python 数据库工具）；
+CodeQL 必选 Rust；自有 Rust 代码零 `unsafe`。修订书 TB 条目覆盖范围内以修订书为准；
+TB-01—TB-03 尚未实施，不得表述为已交付。
+
 **范围决定**：本 spec 完整收录任务书全部需求基线（FR-101—FR-710、NFR、验收标准、里程碑 M0—M9）；用户故事按里程碑切片，M0 为建议 MVP 起步范围（须先通过 M0 风险验证，平台与性能承诺方可冻结）。实现层细节（crate 划分、表结构、批次参数）见 `plan.md`。
 
 ## User Scenarios & Testing *(mandatory)*
@@ -1062,7 +1068,7 @@ taskkill /T /F 口径）（P1）
   - NFR-212 GPU 纪律：默认不创建 GPU 上下文；视觉效果仅在显式启用时使用，最小化/不可见期间不得持有 GPU 资源（与 FR-617 配套）
   - NFR-213 安全优先：默认回环监听、追踪 `redacted`、最小权限、凭据不落日志与事件；任何放宽必须经用户批准并写入 ADR
   - NFR-214 BSD 代码兼容与工具链：平台分支仅限 `whcode-platform`；非平台 crate 保持 BSD 交叉检查通过；不使用任何 GNU 工具链（D-01 修订）；不改变 ADR-013 的验收范围
-  - NFR-215 内存安全与 Rust 实践：自有 crate 的普通 Rust 代码一律通过 workspace lints 设置 `unsafe_code = "forbid"` 并由契约测试校验继承；禁止 `mem::forget` 主动泄漏；队列、缓冲与缓存必须有界；文件、套接字、线程等句柄遵循 RAII 并有释放测试；汇编例外仅按 ADR-015 执行（独立 crate/模块、安全包装、跨平台回退与差分测试）；第三方依赖内部的 unsafe 不在自有代码承诺内，以版本锁定、依赖记录与最小特性控制风险；clippy 默认组（`all`）零告警
+  - NFR-215 内存安全与 Rust 实践（2026-11-30 升为全局编程要求，任务书 v3.1 TB-05）：自有 crate 的普通 Rust 代码一律通过 workspace lints 设置 `unsafe_code = "forbid"` 并由契约测试校验继承；禁止 `mem::forget` 主动泄漏；队列、缓冲与缓存必须有界；文件、套接字、线程等句柄遵循 RAII 并有释放测试；汇编例外仅按 ADR-015 执行（独立 crate/模块、安全包装、跨平台回退与差分测试）；第三方依赖内部的 unsafe 不在自有代码承诺内，以版本锁定、依赖记录与最小特性控制风险；clippy 默认组（`all`）零告警
   - NFR-216 并发设计先行：线程、调度、锁、无锁结构、内存序、共享缓存与异步运行时必须先有并发设计档案并通过 G2；档案含不变量、线性化点、内存序、进展保证、数据所有权、失败模式、验证计划、回退方案与文献依据；禁止以原型先行代替设计；完成判据是可判定性，不以工时衡量
   - NFR-217 性能优化与汇编例外：内存/CPU 优化必须按“测量→定位→建模→设计→实现→复测→归档”执行，报告分位数与副作用；汇编仅在测量证明热点且安全 Rust 与算法优化不足时允许，须独立 ADR、代码隔离、安全包装、跨平台回退、差分测试与安全评审
   - NFR-218 自由与退出权：用户可随时导出全部数据、离线使用核心能力、撤销默认值；不得以私有格式、隐藏导出、强制账户或强制联网制造退出成本；退出路径必须与进入路径同样可用并进入验收
@@ -1121,7 +1127,7 @@ taskkill /T /F 口径）（P1）
 - **待决策事项 D-01—D-14** 以任务书建议默认值与后续决策进入对应决策点：首版优先 x86_64（D-01）；单库单工作区（D-02）；Web 为独立 UI（D-03）；SSH 公钥+受限入口（D-04）；追踪默认 redacted（D-05，M1）；性能硬指标 M0 冻结（D-06）；运行时独立 payload（D-07，M8 前）；首版不宣称完整 Node.js（D-08，M8 前）；Python 先验证子进程协议（D-09，M8 前）；独立 db compact（D-10，M1）；默认系统分配器（D-11，M9）；P1 运行时不阻塞首个可用版本（D-12，M0）；平台承诺修订（D-13）；平台范围收敛（D-14）
 - **验收环境**：本轮只需 Windows 11 amd64 的真实构建/测试环境（已取得）；FreeBSD 现为完整平台证据通道（硬门禁，会红，不作验收结论）；NetBSD 随 CI 自动运行（仅证据、不阻断）；OpenBSD/DragonFly 仍按 ADR-013 延后（手工占位）；恢复任一平台时必须具备该平台真实环境并补齐证据，不得以交叉编译代替运行验证（G-01）
 - **D-01 修订**：Windows 验收使用 `x86_64-pc-windows-gnullvm`（ADR-073，2026-11-14 用户指令），**不使用任何 GNU 工具链**（gnullvm 的 ABI 前缀为 GCC 兼容，但工具链是 LLVM 系列：rustc ＋ llvm-mingw 的 clang／lld）；实测 rustc 1.99.1、MSVC 14.44.35207、Windows SDK 10.0.26100.0。`rust-toolchain.toml` 仅锁版本号 `1.99.1`；host triple 由各平台 runner 默认值决定，本机用目录级 `rustup override` 选 msvc（不入库）——**再修订（2026-11-14，ADR-069）**：锁定版本号升至 `1.100.0`（上游发布 2026-11-12，实测 `0ef1bc386 2026-11-09`），其余口径不变
-- **DuckDB 分发策略**：采用官方预编译动态库，不源码构建；`.github/scripts/fetch-duckdb.py` 校验 SHA256 后解包到 `vendor/duckdb/2.0.0/`，`.cargo/config.toml` 注入 `DUCKDB_LIB_DIR`，Windows 由 `crates/whcode-store/build.rs` 复制 `duckdb.dll`；运行期引擎版本实测 `v2.0.0`，crate 精确锁定 `=1.20000.0`（详见 `docs/adr/ADR-DB-BUILD.md`、`ADR-034`）
+- **DuckDB 分发策略**：采用官方预编译动态库，不源码构建；`.github/scripts/fetch-duckdb.py` 校验 SHA256 后解包到 `vendor/duckdb/2.0.0/`，`.cargo/config.toml` 注入 `DUCKDB_LIB_DIR`，Windows 由 `crates/whcode-store/build.rs` 复制 `duckdb.dll`；运行期引擎版本实测 `v2.0.0`，crate 精确锁定 `=1.20000.0`（详见 `docs/adr/ADR-DB-BUILD.md`、`ADR-034`）——**目标（v3.1 TB-01，2026-11-30 用户指令）**：引擎与 CLI 升至 2.0.1、crate `=1.20001.0`；升级未实施，当前行为仍以本段 2.0.0 为准
 - **平台范围收敛（ADR-013）**：唯一验收目标为 Windows 11 `x86_64`（`x86_64-pc-windows-gnullvm`，ADR-073）；**不考虑任何 32 位平台**；FreeBSD 为完整平台证据通道（硬门禁，2026-10-31 用户指令，不作验收结论）、NetBSD 随 CI 自动运行（仅平台证据、不阻断）、OpenBSD/DragonFly 仍延后（手工占位）——保留代码、文档与 CI 定义，但不作为验收目标，恢复须新 ADR 并补齐完整证据链（构建、数据库冒烟、依赖记录、性能分位数、客户端/服务端证据）。延后不等同于“已支持”或“已放弃”
 - **平台承诺修订（ADR-011）**：OpenBSD 与 DragonFly BSD 移出原生安装目标，改由内置 SSH 客户端（FR-611）控制；该方向仍有效，但按 ADR-013 延后，不进入本轮验收
 - **自由与安全基线**：不替用户定义善、道德或自由；退出权、完整导出、离线核心能力与默认值可撤销进入验收；安全措施按威胁模型与证据评估，不以“最佳实践/合规”结项（NFR-218/219、Task T146、Check 244—245；详见 `docs/guides/philosophy.md` §10）

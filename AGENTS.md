@@ -48,6 +48,11 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   不要求原生工具链/引擎——ADR-013 修订 2026-11-03 用户指令，DragonFly 同日追加同待遇）；
   三者代码与文档保留，不作验收结论；
 - 不使用任何 GNU 工具链；Rust 锁定 1.100.0（`rust-toolchain.toml`，2026-11-14 用户指令，ADR-069），MSRV 声明为 1.100；
+- **数据库工具链与 Rust 内存安全（2026-11-30 用户指令，任务书 v3.1 TB-01—TB-05）**：
+  DuckDB 引擎与 CLI 目标版本 2.0.1（当前实现 2.0.0，升级未完成，见
+  `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链
+  只允许 DuckDB CLI 与 Rust，完全淘汰 Python 数据库工具；SQL 外部输入必须参数绑定；
+  自有 Rust 代码一律禁止 `unsafe`（含 build.rs、测试与示例），唯一例外按 ADR-015；
 - 许可证 BSD-2-Clause，版权主体 FreeBSD 中文社区；
 - **GUI 必须原生**：禁止以内嵌浏览器引擎（WebView／WebView2、CEF、Tauri／wry、Electron、
   NW.js 等）作为桌面界面外壳；Web UI 只作独立浏览器前端（FR-603），不得充当桌面 GUI
@@ -97,6 +102,10 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 任何一条规则都不得被用来伪造证据、压制反对意见或拒绝必要工作（`docs/guides/philosophy.md` §9）。
 
 ## 2. 开工前必读（按顺序）
+
+**任务书基线**：v3 原文＋2026-11-30 修订书
+（`specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`，TB-01—TB-05）；
+两者冲突时，就修订书 TB 条目覆盖的范围以修订书为准，其余以 v3 原文为准。
 
 **先读公理**：`specs/001-whcode-harness/coherence/axioms.toml` 与
 `docs/guides/axiom-system.md` 是最高层（ADR-086）；下表其余条目是本文件维护的阅读目录，
@@ -217,9 +226,10 @@ whcode-bin     ← 装配根：配置、日志、feature 组装
   连接透传给 `whcode-app` 命令（SQL 仍只在 store，ADR-018）；新增能力先落在 `whcode-app`。
 - 新增 crate、依赖或跨层调用必须先有 ADR，再改 `Cargo.toml` 与门禁白名单。
 
-### 4.1 Rust 内存安全与资源纪律（NFR-215）
+### 4.1 Rust 内存安全与资源纪律（NFR-215，2026-11-30 升为全局编程要求）
 
-以下为当前强制基线（可复审的和解），不是普适最佳实践：
+以下为当前强制基线（可复审的和解），不是普适最佳实践。该要求适用于本仓库全部后续
+批次，包括 build.rs、测试、示例与 CI 辅助代码；不以任务类型为由豁免：
 
 - 自有 crate 的普通 Rust 禁止 `unsafe`：`workspace.lints.rust.unsafe_code = "forbid"`；契约测试
   `crates_forbid_unsafe_code_via_workspace_lints` 校验 16 个成员与 `tests` 全部继承。
@@ -281,7 +291,8 @@ whcode-bin     ← 装配根：配置、日志、feature 组装
 - **分析配置（2026-11-28 用户指令，advanced setup）**：Code Scanning 由仓库自管工作流
   `.github/workflows/codeql.yml`（`github/codeql-action` init/analyze，版本与 SHA 受 §5.1
   门禁约束），不再使用 GitHub 托管的 default setup（已 API 关闭）。语言 `rust`＋
-  `javascript`，`build-mode: none`，查询集 `security-extended`（对齐原 default setup 的
+  `javascript`＋`actions`，其中 `rust` 为**必选语言**（任务书 v3.1 TB-04；移除或替换
+  须用户批准与 ADR 修订）；`build-mode: none`，查询集 `security-extended`（对齐原 default setup 的
   `query_suite=extended`）；**威胁模型为 advanced setup 默认的 `remote`**——原 default setup
   配置为 `remote_and_local`，收窄经用户批准：`temp_dir`/`current_dir`/`env::var(_os)`/
   `fs::read` 等本地源不再作为污染源，2026-11-28 的 683 条存量告警（path 656／log 11／
