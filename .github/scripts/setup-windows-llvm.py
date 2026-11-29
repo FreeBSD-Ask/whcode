@@ -88,12 +88,18 @@ def sha256_of(path: pathlib.Path) -> str:
 
 
 def download(url: str, dest: pathlib.Path) -> None:
+    # 只允许 https 与受信 host（SonarCloud pythonsecurity:S8703）；mirror 前缀
+    # 只改变 host，路径仍指向固定 release 资产。
+    import urllib.parse
+    import urllib.request
+
+    allowed_hosts = frozenset({"github.com", "objects.githubusercontent.com", "ghfast.top"})
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in allowed_hosts:
+        raise RuntimeError(f"下载地址不在允许列表（https + 受信 host）：{url}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"下载 {url}")
-    # 只用标准库：urllib 跟随 GitHub 的 302 到 objects.githubusercontent.com。
-    import urllib.request
-
     with urllib.request.urlopen(url, timeout=600) as resp, tmp.open("wb") as handle:
         shutil.copyfileobj(resp, handle)
     tmp.replace(dest)

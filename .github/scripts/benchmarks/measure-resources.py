@@ -71,6 +71,11 @@ def _filetime_seconds(value: FILETIME) -> float:
 
 def compute_executable(target: str) -> pathlib.Path | None:
     """构建并返回测试目标的可执行文件（不运行）。"""
+    # 目标名只允许 cargo 包内测试目标的常规字符，拒绝前导 '-' 与路径分隔符
+    # （SonarCloud pythonsecurity:S8705）。
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", target):
+        print(f"测试目标名不合法：{target!r}", file=sys.stderr)
+        return None
     build = subprocess.run(
         ["cargo", "test", "--locked", "--no-run", "--test", target],
         cwd=ROOT,

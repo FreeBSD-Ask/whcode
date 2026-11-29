@@ -383,7 +383,9 @@ def pred_fr_closure(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
 def pred_fr_adr_exists(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
     mapping = adr_files()
     failures: list[str] = []
-    for match in re.finditer(r"(?ms)^- \*\*(FR-\d{3})\*\*:?.*?(?=(?:^- \*\*FR-\d{3}\*\*|\Z))", ctx.spec):
+    for match in re.finditer(
+        r"(?ms)^- \*\*(FR-\d{3})\*\*:?.*?(?=(?:^- \*\*FR-\d{3}\*\*)|(?:\Z))", ctx.spec
+    ):
         body = match.group(0)
         for adr in set(re.findall(r"ADR-(\d{3})", body)):
             if int(adr) not in mapping:
@@ -943,9 +945,9 @@ def reverse_counts(ctx: Context) -> dict:
         declarations["tasks"].append(int(value))
     for value in re.findall(r"本清单 Check 1—(\d+)", ctx.checklist):
         declarations["checks"].append(int(value))
-    for task_claim in re.findall(r"(\d+) 条任务", ctx.text(PROCESS_PATH)):
+    for task_claim in re.findall(r"([0-9]{1,9}) 条任务", ctx.text(PROCESS_PATH)):
         declarations["tasks"].append(int(task_claim))
-    for check_claim in re.findall(r"(\d+) 项 Check", ctx.text(PROCESS_PATH)):
+    for check_claim in re.findall(r"([0-9]{1,9}) 项 Check", ctx.text(PROCESS_PATH)):
         declarations["checks"].append(int(check_claim))
     disagreements: list[str] = []
     actual = {"fr": fr_actual, "tasks": tasks_actual, "checks": checks_actual}

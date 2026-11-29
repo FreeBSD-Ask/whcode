@@ -268,9 +268,18 @@ def runtime_engine_version(cargo: str | None) -> str:
     return version if isinstance(version, str) else f"{NO_EVIDENCE}：doctor 未报告引擎版本>"
 
 
+def _safe_out_dir(raw: str) -> pathlib.Path:
+    """把 CLI 输出目录限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    candidate = raw if os.path.isabs(raw) else os.path.join(REPO_ROOT, raw)
+    resolved = os.path.realpath(candidate)
+    base_dir = os.path.realpath(REPO_ROOT)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
+
+
 def main() -> int:
-    out_dir = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("artifacts")
-    out_dir = out_dir if out_dir.is_absolute() else REPO_ROOT / out_dir
+    out_dir = _safe_out_dir(sys.argv[1] if len(sys.argv) > 1 else "artifacts")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tag = platform.system().lower()

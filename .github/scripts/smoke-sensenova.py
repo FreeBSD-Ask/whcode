@@ -38,6 +38,16 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
+    """把 CLI 路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    candidate = raw if os.path.isabs(raw) else os.path.join(base, raw)
+    resolved = os.path.realpath(candidate)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
 ENV_FILE = ROOT / "local" / "sensenova.env"
 DEFAULT_URL = "https://token.sensenova.cn/v1/chat/completions"
 DEFAULT_MODEL = "sensenova-6.8-flash-lite"
@@ -80,14 +90,12 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
 
-    env_file = load_env_file(pathlib.Path(args.env_file))
+    env_file = load_env_file(_safe_path(args.env_file, ROOT))
     api_key = os.environ.get("SENSENOVA_API_KEY") or env_file.get("SENSENOVA_API_KEY", "")
     url = resolve(env_file, "SENSENOVA_CHAT_URL", DEFAULT_URL)
     model = resolve(env_file, "SENSENOVA_MODEL", DEFAULT_MODEL)
 
-    artifact = pathlib.Path(args.artifact)
-    if not artifact.is_absolute():
-        artifact = ROOT / artifact
+    artifact = _safe_path(args.artifact, ROOT)
     artifact.parent.mkdir(parents=True, exist_ok=True)
     base = {
         "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

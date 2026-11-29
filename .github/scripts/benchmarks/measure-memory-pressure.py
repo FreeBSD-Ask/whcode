@@ -42,6 +42,15 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 EXE = ROOT / "target" / "release" / "whcode.exe"
 REPORT = ROOT / "artifacts" / "memory-pressure-report.json"
+
+
+def _safe_path(raw: str, base: str) -> pathlib.Path:
+    """把 CLI 输出路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    resolved = os.path.realpath(raw)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
 POLL_SECONDS = 0.05
 
 PROCESS_QUERY_INFORMATION = 0x0400
@@ -390,6 +399,7 @@ def main() -> int:
 
     measured = [s for s in report["scenarios"] if s.get("measured")]
     report["measured_scenarios"] = len(measured)
+    args.out = _safe_path(str(args.out), str(ROOT))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",

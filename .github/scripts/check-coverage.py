@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -83,6 +84,15 @@ def crate_of(filename: str) -> str | None:
     return None
 
 
+def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
+    """把 CLI 输出路径限制在 base 内（SonarCloud pythonsecurity:S8707）。"""
+    resolved = os.path.realpath(raw)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=str(pathlib.Path(__file__).resolve().parents[2]))
@@ -126,7 +136,9 @@ def main(argv: list[str]) -> int:
         print(f"    豁免理由 {path}: {reason}")
 
     if args.json_out:
-        out = pathlib.Path(args.json_out)
+        out = _safe_path(
+            args.json_out, pathlib.Path(__file__).resolve().parents[2]
+        )
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(
             json.dumps(

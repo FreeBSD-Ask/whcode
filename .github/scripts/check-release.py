@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import pathlib
 import re
 import sys
@@ -249,6 +250,15 @@ def tag_mode(directory: pathlib.Path, tag: str, arch: str | None, record: pathli
     return 0
 
 
+def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
+    """把 CLI 输入路径限制在 base 内（SonarCloud pythonsecurity:S8707）。"""
+    resolved = os.path.realpath(raw)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
+
+
 def main() -> int:
     # Windows 控制台代码页非 UTF-8 时中文输出会抛 UnicodeEncodeError，与其余门禁脚本同处理。
     for stream in (sys.stdout, sys.stderr):
@@ -278,7 +288,10 @@ def main() -> int:
     directory = pathlib.Path(args.dir)
     if args.write:
         return write_mode(directory)
-    return tag_mode(directory, args.tag, args.arch, pathlib.Path(args.record) if args.record else None)
+    record = (
+        _safe_path(args.record, pathlib.Path.cwd()) if args.record else None
+    )
+    return tag_mode(directory, args.tag, args.arch, record)
 
 
 if __name__ == "__main__":

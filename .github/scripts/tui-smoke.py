@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -26,9 +27,21 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_EXE = REPO / "target" / "release" / "whcode.exe"
 
 
+def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
+    """把 CLI 路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    candidate = raw if os.path.isabs(raw) else os.path.join(base, raw)
+    resolved = os.path.realpath(candidate)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
+
+
 def run(args: list[str], timeout: float = 60.0) -> subprocess.CompletedProcess[str]:
+    # 程序名先做 realpath + 根目录校验，再交给 subprocess（SonarCloud S8701）。
+    argv = [str(_safe_path(args[0], REPO)), *args[1:]]
     return subprocess.run(
-        args,
+        argv,
         shell=False,
         capture_output=True,
         text=True,
@@ -44,7 +57,7 @@ def main() -> int:
     parser.add_argument("--json", default=str(REPO / "artifacts" / "tui-smoke.json"))
     args = parser.parse_args()
 
-    exe = pathlib.Path(args.exe)
+    exe = _safe_path(args.exe, REPO)
     if not exe.is_file():
         sys.exit(f"缺少可执行文件：{exe}（先 cargo build --release -p whcode-bin）")
 
@@ -118,7 +131,7 @@ def main() -> int:
         ],
         "note": "本报告只覆盖可自动化三项；manual_gaps 需真实控制台人工留证（V-003）。",
     }
-    out = pathlib.Path(args.json)
+    out = _safe_path(args.json, REPO)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for item in checks:

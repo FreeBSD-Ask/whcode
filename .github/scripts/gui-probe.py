@@ -34,6 +34,21 @@ from ctypes import wintypes
 from PIL import ImageGrab
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+
+
+def _safe_path(raw: str, *bases: pathlib.Path) -> pathlib.Path:
+    """把 CLI 路径限制在允许根内（SonarCloud pythonsecurity:S8707）。
+
+    exe/out 限定在仓库根；workspace 另允许系统临时目录（脚本自己也会在其中
+    创建临时工作区）。realpath 规范化后按 base + 分隔符前缀判定。
+    """
+    resolved = os.path.realpath(raw)
+    for base in bases:
+        base_dir = os.path.realpath(base)
+        if resolved == base_dir or resolved.startswith(base_dir + os.sep):
+            return pathlib.Path(resolved)
+    allowed = "、".join(os.path.realpath(base) for base in bases)
+    raise SystemExit(f"路径越界（必须在 {allowed} 内）：{raw}")
 THEMES = ("eink-day", "eink-night", "amoled-night", "terminal-green")
 THEME_PALETTES = {
     "eink-day": ("#FFFFFF", "#000000"),
@@ -556,14 +571,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    exe = pathlib.Path(args.exe)
-    out_dir = pathlib.Path(args.out)
+    exe = _safe_path(args.exe, REPO)
+    out_dir = _safe_path(args.out, REPO)
     if not exe.is_file():
         print(f"缺少可执行文件：{exe}（先 cargo build --release -p whcode-bin）", file=sys.stderr)
         return 2
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.workspace:
-        workspace = pathlib.Path(args.workspace)
+        workspace = _safe_path(args.workspace, REPO, pathlib.Path(tempfile.gettempdir()))
         workspace.mkdir(parents=True, exist_ok=True)
         ephemeral = False
     else:

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import socket
 import ssl
@@ -29,15 +30,40 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_EXE = REPO / "target" / "release" / "whcode.exe"
 
-# 自签证书（默认 builtin 档位）只用于回环冒烟：跳过链校验，不声称信任正确。
-SSL_CONTEXT = ssl.create_default_context()
-SSL_CONTEXT.check_hostname = False
-SSL_CONTEXT.verify_mode = ssl.CERT_NONE
+
+def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
+    """把 CLI 路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    candidate = raw if os.path.isabs(raw) else os.path.join(base, raw)
+    resolved = os.path.realpath(candidate)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return pathlib.Path(resolved)
+
+# 自签证书（默认 builtin 档位）只用于回环冒烟：把工作区内生成的
+# server-cert.pem 当作信任锚加载，hostname 与证书链校验保持开启。
+# SAN 含 localhost／127.0.0.1／::1（whcode-app cert.rs DEFAULT_SANS）。
+SSL_CONTEXT: ssl.SSLContext | None = None
+
+
+def loopback_ssl_context(workspace: pathlib.Path) -> ssl.SSLContext:
+    """加载工作区自签服务端证书作为唯一信任锚；不关闭任何 TLS 校验。"""
+    cert = workspace / ".whcode" / "certs" / "server-cert.pem"
+    deadline = time.time() + 30
+    while time.time() < deadline and not cert.is_file():
+        time.sleep(0.1)
+    if not cert.is_file():
+        raise SystemExit(f"未找到服务端自签证书：{cert}")
+    context = ssl.create_default_context(cafile=str(cert))
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+    return context
 
 
 def free_port() -> int:
@@ -47,6 +73,12 @@ def free_port() -> int:
 
 
 def get(url: str, timeout: float = 5.0) -> tuple[int, bytes, str]:
+    # 冒烟只请求本机回环：协议与主机在请求前显式校验（Mimosa SSRF 面）。
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise SystemExit(f"冒烟只允许回环 https：{url}")
+    if SSL_CONTEXT is None:
+        raise RuntimeError("TLS 信任锚尚未初始化")
     try:
         with urllib.request.urlopen(url, timeout=timeout, context=SSL_CONTEXT) as resp:
             return resp.status, resp.read(), resp.headers.get("content-type", "")
@@ -60,7 +92,7 @@ def main() -> int:
     parser.add_argument("--json", default=str(REPO / "artifacts" / "web-smoke.json"))
     args = parser.parse_args()
 
-    exe = pathlib.Path(args.exe)
+    exe = _safe_path(args.exe, REPO)
     if not exe.is_file():
         sys.exit(f"缺少可执行文件：{exe}（先 cargo build --release -p whcode-bin）")
 
@@ -88,7 +120,10 @@ def main() -> int:
         sys.exit(f"会话信封缺少 session id：{envelope}")
 
     port = free_port()
-    # 默认档位是入站 TLS（ADR-040）：用 https 访问，自签证书跳过链校验。
+    # 默认档位是入站 TLS（ADR-040）：用 https 访问；信任锚是 workspace 内
+    # seed 阶段生成的自签 server-cert.pem，hostname 与链校验保持开启。
+    global SSL_CONTEXT
+    SSL_CONTEXT = loopback_ssl_context(workspace)
     base = f"https://127.0.0.1:{port}"
     process = subprocess.Popen(
         [str(exe), "serve", "--web", "--bind", f"127.0.0.1:{port}", "--workspace", str(workspace)],
@@ -175,7 +210,7 @@ def main() -> int:
         "checks": checks,
         "failed": len(failed),
     }
-    out = pathlib.Path(args.json)
+    out = _safe_path(args.json, REPO)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for item in checks:

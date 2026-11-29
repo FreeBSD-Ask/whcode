@@ -45,6 +45,20 @@ import zipfile
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
+
+def _safe_path(raw: str, *bases: pathlib.Path) -> pathlib.Path:
+    """把 CLI 路径限制在允许根内（SonarCloud pythonsecurity:S8707）。
+
+    打包产物只允许落在仓库根；安装验证在系统临时目录解包，另行允许 TEMP。
+    """
+    resolved = os.path.realpath(raw)
+    for base in bases:
+        base_dir = os.path.realpath(base)
+        if resolved == base_dir or resolved.startswith(base_dir + os.sep):
+            return pathlib.Path(resolved)
+    allowed = "、".join(os.path.realpath(base) for base in bases)
+    raise SystemExit(f"路径越界（必须在 {allowed} 内）：{raw}")
+
 #: 目标三元组 -> 包名中的架构标识与人类可读描述（ADR-043；gnullvm 见 ADR-073）。
 SUPPORTED_TARGETS: dict[str, str] = {
     "x86_64-pc-windows-gnullvm": "amd64",
@@ -88,6 +102,7 @@ def fail(message: str) -> int:
 
 
 def sha256(path: pathlib.Path) -> str:
+    path = _safe_path(str(path), REPO_ROOT, pathlib.Path(tempfile.gettempdir()))
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
@@ -305,8 +320,11 @@ def build_package(out_dir: pathlib.Path, target: str) -> tuple[pathlib.Path, lis
 
     executable_here = can_execute_locally(target)
     if executable_here:
+        stamp_exe = _safe_path(
+            str(staging / "whcode.exe"), REPO_ROOT, pathlib.Path(tempfile.gettempdir())
+        )
         stamp = subprocess.run(
-            [str(staging / "whcode.exe"), "--version"],
+            [str(stamp_exe), "--version"],
             shell=False,
             capture_output=True,
             text=True,
@@ -396,6 +414,9 @@ def build_package(out_dir: pathlib.Path, target: str) -> tuple[pathlib.Path, lis
 
 
 def run_command(argv: list[str], cwd: pathlib.Path) -> dict[str, object]:
+    # 程序名必须落在解包目录内；参数是固定字面量或打包流程生成的内部路径
+    # （SonarCloud pythonsecurity:S8701）。
+    argv = [str(_safe_path(argv[0], cwd)), *argv[1:]]
     started = time.monotonic()
     try:
         completed = subprocess.run(
@@ -549,7 +570,7 @@ def main() -> int:
             "如只要打包，请去掉 --verify。"
         )
 
-    out_dir = pathlib.Path(args.out)
+    out_dir = _safe_path(args.out, REPO_ROOT)
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
         zip_path, entries = build_package(out_dir, target)
@@ -570,9 +591,7 @@ def main() -> int:
         label = " ".join([pathlib.Path(argv[0]).name] + argv[1:]) if argv else "（空）"
         print(f"  {label}: 退出码 {result['exit_code']} — {result.get('assertion', '未取得')}")
     if args.record:
-        record = pathlib.Path(args.record)
-        if not record.is_absolute():
-            record = REPO_ROOT / record
+        record = _safe_path(args.record, REPO_ROOT)
         write_record(record, zip_path, entries, results, target)
         print(f"验证记录：{record}")
     if failures:

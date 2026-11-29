@@ -24,14 +24,37 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.sync_api import Browser, Page, sync_playwright
+
+REPO = Path(__file__).resolve().parents[2]
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def _safe_path(raw: str, base: Path) -> Path:
+    """把 CLI 输出路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    candidate = raw if os.path.isabs(raw) else os.path.join(base, raw)
+    resolved = os.path.realpath(candidate)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return Path(resolved)
+
+
+def _safe_base_url(raw: str) -> str:
+    """只允许回环 http/https 地址（SonarCloud pythonsecurity:S8703）。"""
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in LOOPBACK_HOSTS:
+        raise SystemExit(f"BASE_URL 只允许回环 http/https：{raw}")
+    return raw
 
 
 def wait_for_server(base_url: str, timeout_secs: float = 30.0) -> None:
@@ -288,9 +311,10 @@ def main() -> int:
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--evidence", required=True)
     args = parser.parse_args()
-    evidence = Path(args.evidence)
+    evidence = _safe_path(args.evidence, REPO)
+    base_url = _safe_base_url(args.base_url)
     try:
-        return run(args.base_url, evidence)
+        return run(base_url, evidence)
     except Exception as err:  # noqa: BLE001 - 证据优先：任何失败都写成 NO-GO
         evidence.parent.mkdir(parents=True, exist_ok=True)
         payload = {

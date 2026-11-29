@@ -58,6 +58,15 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 #: 默认基线（随仓库版本化：PR 门禁必须能在无网络、无历史 artifact 的情况下判定）。
 DEFAULT_BASELINE = REPO_ROOT / "docs" / "matrices" / "perf-baseline-pr.json"
 
+
+def _safe_path(raw: str, base: Path) -> Path:
+    """把 CLI 路径限制在仓库根内（SonarCloud pythonsecurity:S8707）。"""
+    resolved = os.path.realpath(raw)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return Path(resolved)
+
 #: 构建剖面。固定为 debug：与 `perf-budget`／`measure-nfr-budgets.py` 对 NFR-207/209 的
 #: 既有口径一致，基线只需与同剖面比较；绝对量不作发布门槛（那是 ADR-025 的 dispatch 通道）。
 PROFILE = "debug"
@@ -330,7 +339,7 @@ def main() -> int:
     # 先判基线可用性再测量：runner 类别/剖面不匹配时白跑 5 分钟没有意义（仍是显式 SKIP，
     # 不是通过）。
     if not args.write_baseline:
-        baseline_path = Path(args.baseline)
+        baseline_path = _safe_path(args.baseline, REPO_ROOT)
         if not baseline_path.is_file():
             print(f"SKIP: 未找到基线 {baseline_path}；PR 门禁未判定（不声称通过）")
             return 0
@@ -377,10 +386,10 @@ def main() -> int:
         print(f"  {name}: {value:.1f} ms")
 
     if args.write_baseline:
-        write_baseline(Path(args.write_baseline), medians, args.rounds, args.tolerance, args.slack_ms)
+        write_baseline(_safe_path(args.write_baseline, REPO_ROOT), medians, args.rounds, args.tolerance, args.slack_ms)
         return 0
 
-    baseline_path = Path(args.baseline)
+    baseline_path = _safe_path(args.baseline, REPO_ROOT)
     if not baseline_path.is_file():
         print(f"SKIP: 未找到基线 {baseline_path}；PR 门禁未判定（不声称通过）")
         return 0
@@ -422,7 +431,7 @@ def main() -> int:
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
     if args.json:
-        out = Path(args.json)
+        out = _safe_path(args.json, REPO_ROOT)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"报告已写入 {out}")

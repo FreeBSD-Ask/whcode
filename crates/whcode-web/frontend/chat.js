@@ -16,6 +16,26 @@ const tools = document.getElementById("tool-cards");
 const approvals = document.getElementById("approval-list");
 const approvalStatus = document.getElementById("approval-status");
 const session = new URLSearchParams(location.search).get("session") ?? "";
+
+// 同源 API 地址构造（SonarCloud jssecurity:S8476）：路径固定，参数走
+// URLSearchParams，并显式校验 origin 未被拼入查询参数的输入改变。
+const apiUrl = (path, params = {}) => {
+  if (!path.startsWith("/api/")) {
+    throw new Error("只允许同源 API 路径");
+  }
+  const url = new URL(path, window.location.origin);
+  if (url.origin !== window.location.origin) {
+    throw new Error("跨源请求被拒绝");
+  }
+  for (const [key, value] of Object.entries(params)) {
+    const text = String(value);
+    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(text)) {
+      throw new Error("非法查询参数");
+    }
+    url.searchParams.set(key, text);
+  }
+  return url;
+};
 const deliverableSection = document.getElementById("chat-deliverables");
 const deliverableList = document.getElementById("deliverable-list");
 const deliverableNote = document.getElementById("deliverable-note");
@@ -80,9 +100,11 @@ const renderTail = (items) => {
 };
 
 const loadTail = async () => {
-  const response = await fetch(
-    `/api/chat/tail?session=${encodeURIComponent(session)}`,
-  );
+  const url = apiUrl("/api/chat/tail", { session });
+  if (url.origin !== window.location.origin) {
+    throw new Error("跨源请求被拒绝");
+  }
+  const response = await fetch(url);
   if (!response.ok) return;
   const payload = await response.json();
   renderTail(payload.items ?? []);
@@ -230,9 +252,7 @@ const renderApprovals = (requests) => {
 const loadDeliverables = async () => {
   if (!session) return;
   try {
-    const response = await fetch(
-      `/api/deliverables?session=${encodeURIComponent(session)}`,
-    );
+    const response = await fetch(apiUrl("/api/deliverables", { session }));
     if (!response.ok) return;
     const payload = await response.json();
     const items = payload.deliverables ?? [];

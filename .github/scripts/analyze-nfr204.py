@@ -158,11 +158,24 @@ def classify(ci: list[float]) -> str:
     return "无权判定"
 
 
+def _safe_path(raw: str, base: str) -> str:
+    """把 CLI 输入路径限制在 base 内（SonarCloud pythonsecurity:S8707）。
+
+    先 realpath 规范化，再按 base + 分隔符前缀判定；单独比较 base 本身，
+    避免把 base 目录自身误判为越界。返回规范化后的绝对路径。
+    """
+    resolved = os.path.realpath(raw)
+    base_dir = os.path.realpath(base)
+    if resolved != base_dir and not resolved.startswith(base_dir + os.sep):
+        raise SystemExit(f"路径越界（必须在 {base_dir} 内）：{raw}")
+    return resolved
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("用法：analyze-nfr204.py <timeseries.jsonl>", file=sys.stderr)
         return 2
-    path = sys.argv[1]
+    path = _safe_path(sys.argv[1], os.getcwd())
     samples: list[dict] = []
     summary: dict = {}
     try:
