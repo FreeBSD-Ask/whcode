@@ -111,6 +111,11 @@ P7.2 要求“turn 首 token／会话切换／历史页”三个指标进 PR 门
   的三指标中位差），不得拍脑袋放宽；
 - **测量独占**：门禁与 `perf-budget` 一样要求独占 CPU/磁盘；并行改动（未来 CI 拆分）
   不得与其它重负载步骤同跑。
+- **runner 性能漂移（2026-11-29 观察，尚未处置）**：PR #18（head `059334a`）同一提交
+  attempt 1 判红（p72 55.7ms、history 37.6、switch 9.8）、attempt 2 通过（p72 36.1ms、
+  history 22.3、switch 6.1），三项同时变化约 40%；`runner_class` 字符串相同，说明该字段
+  未覆盖 runner 硬件／负载差异。该现象命中本 ADR“同一提交两次结果互有红绿”的复审触发；
+  本 ADR 未回退、未改 tolerance／slack，待用户批准后按 §3.1 重抓基线或回退 dispatch-only。
 
 ## 7. 文献依据（标准研读记录，§1.6 口径）
 

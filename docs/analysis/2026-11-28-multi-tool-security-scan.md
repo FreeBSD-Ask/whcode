@@ -128,7 +128,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 |---|---|---|---|
 | `secrets:S8217` | 1 | `crates/whcode-bin/src/logging.rs:182` | 误报：`Bearer abc123def456` 是脱敏测试的夹具，断言输出不含该串 |
 | `githubactions:S8482` | 3 | `a2-diagnosis.yml:74`、`platform-verification.yml:658`、`build-release.yml:245` | 已修：两处 `curl | sh` 本次改为固定版本 `rustup-init` 1.29.3＋SHA256；`build-release` 在上一提交已修，新代码在执行前校验哈希（Sonar 分析的是旧 revision） |
-| `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已改（2026-11-29）：改用 `tempfile.gettempdir()` 取系统临时目录，消除对 `TEMP`／`TMP` 环境变量与 `/tmp` 字面量的命中；符号链接跳过与只删链接本身保留。以 SonarCloud 重分析结果为准，未确认前不写“已关闭” |
+| `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已修（2026-11-29）：改用 `tempfile.gettempdir()` 取系统临时目录，消除对 `TEMP`／`TMP` 环境变量与 `/tmp` 字面量的命中；符号链接跳过与只删链接本身保留。PR #18 SonarCloud QG passed（0 new issues），main 重分析 revision `17c486a`（2026-11-29T00:38Z）`S5443` 0 条 |
 | `python:S5527`、`python:S4830` | 2 | `.github/scripts/web-smoke.py:38`、`:40` | 误报：只对 `127.0.0.1` 自签证书的本地冒烟关闭校验，不承载生产流量 |
 | `githubactions:S6506` | 1 | `platform-verification.yml:1257` | 误报：`rustup_url` 为 `https://static.rust-lang.org/...`，Sonar 未解析变量 |
 | `shell:S6506` | 1 | `.github/scripts/platform-matrix/bsd-duckdb.sh:185` | 误报：`DUCKDB_URL=https://github.com/...` |
@@ -143,7 +143,7 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `Web:InputWithoutLabelCheck` | 3 | `chat.html:43`、`:47`、`index.html:76` | 已修：补 `aria-label` |
 | `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 误报：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
 
-合计 93 条：6 条已由 SonarCloud 重分析确认修复（3 个 `S8482` 中两处本轮、三个标签）；`S5443` 两处于 2026-11-29 改为 `tempfile.gettempdir()`，待重分析确认；其余为误报、接受边界或非安全技术债。
+合计 93 条：8 条已修（3 个 `S8482`、2 个 `S5443`、3 个标签），其余为误报、接受边界或非安全技术债。
 
 ## 4. 主会话复核发现
 
@@ -215,10 +215,12 @@ shell `load` 虽然声明了 `MAX_*_BYTES`，但先 `std::fs::read`／`read_to_s
 
 `cargo check --locked --workspace` 在本机 1.100.0 gnullvm 工具链下通过（2m33s；MCP 信任改动后再次通过）；`cargo fmt --all --check` 通过；全量 `cargo test --locked --workspace` 在本机通过（66 个测试目标、1468 passed、0 failed、19 ignored）；`check-workflows.py`、`check-docs-style.py`、`check-eol.py`、`check-adr-limits.py`（新 ADR 42 份合规）通过。平台与 CI 结论仍以 PR 的 CI 日志为准（ADR-037）。
 
+**2026-11-29 复审回填**：PR #18（head `059334a`）platform-verification run `46202748455` attempt 2 success（platform-windows／windows-arm64）、CodeQL run `46202748460` success、SonarCloud PR #18 QG passed（0 New issues、0 hotspots、0 duplication）；main 合并（`17c486a`）后 platform-verification run `46207326963` success（Windows amd64／ARM64、FreeBSD 硬门禁、OpenBSD、DragonFly、measurements）、CodeQL run `46207326972` success、`check-code-scanning.py` GO（0 open）；SonarCloud main 重分析 QG OK，`S5443` 0 条、总 issue 85。PR 基准门禁 attempt 1 红／attempt 2 绿（runner 漂移）已在 ADR-075 §6 登记。
+
 ## 6. 残留风险与复审触发
 
 1. **Claude Security 无结果**：官方管道与 ZCode 不兼容；已提供 ZCode 原生移植（全局工作流 `claude-security-zcode`，每批最多 2 个 ask），但按“最多 2 个子代理”未启动扫描。复审触发：用户明确要求运行时，以 `max_concurrency: 2` 跑指定目录，并按 `docs/guides/claude-security-zcode.md` 标注适配来源；本次不把它计作干净。
-2. **SonarCloud 存量 93 条**：项目分析 revision `e039b51` 的 93 条中，85 条为误报、接受边界或非安全技术债（§3.7）；未在本会话跑新的全项目扫描。复审触发：合并后在 SonarCloud 触发一次 main 分支全量分析，核对 93 条与本次判定；前端 28 条 Promise 缺陷单独立项处理。
+2. **SonarCloud 存量 93 条 → 85 条**：项目分析 revision `e039b51` 的 93 条中，8 条已修（3 个 `S8482`、2 个 `S5443`、3 个标签），其余 85 条为误报、接受边界或非安全技术债（§3.7）。2026-11-29 main 重分析（revision `17c486a`）核对：`S5443` 0 条、总数 85、QG OK。前端 28 条 Promise 缺陷单独立项处理。
 3. **MCP 工作区信任已改为默认拒绝**：未登记工作区的 `.whcode/mcp.json` 不再启动命令；信任清单在用户配置目录，损坏即 fail closed。复审触发：ADR-054 修订或 MCP 配置格式变化时复核信任边界，并确认四端告示可达。
 4. **Semgrep 覆盖缺口**：4 个大于 1 MB 文件与 45 个 `.semgrepignore` 匹配项未扫；其中是否含源码需按 `--verbose` 清单复核。
 5. **静态证据边界**：全部工具均为静态分析，未执行目标项目；调用图与跨文件可达性不完整，任何“未发现”都不能读作“不存在”。

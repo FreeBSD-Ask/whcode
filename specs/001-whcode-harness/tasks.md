@@ -3307,4 +3307,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   字体／LSP／shell 五处，MCP 新增超限测试）。SonarCloud `python:S5443` 两处改用
   `tempfile.gettempdir()`；MCP 信任清单读取校验 `version=1` 与 4096 条上限；
   `WHCODE_CONFIG_DIR` 只接受绝对路径（相对路径 fail closed）；三处 FreeBSD `rustup-init`
-  改用 `mktemp` 私有临时名。证据见 Check 506 的复审补充。
+  改用 `mktemp` 私有临时名。**CI／SonarCloud 证据**：PR #18 run `46202748455`（attempt 2）
+  与合并后 run `46207326963` 均 success，CodeQL run `46202748460`／`46207326972` success，
+  SonarCloud PR #18 QG passed、main 重分析 `S5443` 0 条；`check-code-scanning.py` GO。
+  详见 Check 506 复审补充。
