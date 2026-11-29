@@ -1754,6 +1754,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   duplication）；main 合并（`17c486a`）后 platform-verification run `46207326963` success
   （含 FreeBSD 硬门禁与 measurements）、CodeQL run `46207326972` success、
   `check-code-scanning.py` GO；SonarCloud main 重分析 QG OK，`S5443` 0 条、总 issue 85。
+  **2026-11-29 SonarCloud 全项目清零**：85→0——代码修复 43（PR #20 `9ab91ba`、PR #21
+  `fba7b3c`）、triage 42（38 Accepted、4 False Positive，带 comment）；main 重分析
+  `fba7b3c` 后 `sonar list issues` total=0、QG OK。
 
 ## 追溯缺口登记（2026-10-23）
 

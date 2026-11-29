@@ -147,9 +147,10 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 
 ### 3.8 全项目清零处置（2026-11-29，用户批准）
 
-- **代码修复 43 条**：`S9383` 28、`S8786` 8、`S5850` 2、`S1244` 2、`S6506` 2、`S8217` 1。PR #20 合并后 main 重分析（`9ab91ba`）关闭 37 条；剩余 6 条（`S8786` 4、`S5850` 2，均为 `(\d+) 条任务/项 Check` 与 lookahead 交替的残余命中）在本批改为无正则字符串解析（`doc_counts.py`、`fr_blocks`、`gap_blocks`），合并后复核。
+- **代码修复 43 条**：`S9383` 28、`S8786` 8、`S5850` 2、`S1244` 2、`S6506` 2、`S8217` 1。PR #20 合并后 main 重分析（`9ab91ba`）关闭 37 条；剩余 6 条（`S8786` 4、`S5850` 2，均为 `(\d+) 条任务/项 Check` 与 lookahead 交替的残余命中）在本批改为无正则字符串解析（`doc_counts.py`、`fr_blocks`、`gap_blocks`），合并后复核归零。
 - **triage 42 条**：`pythonsecurity:S8707/S8701/S8705/S8703` 38 条 → Accepted（本地操作者／代理边界）；`S5527/S4830` 2 条、`S8476` 2 条 → False Positive；每条通过 `sonar api /api/issues/do_transition` 带 comment，证据见 §3.7。
-- **口径**：triage 只标记已判定的边界／误报，不用 dismiss 替代修复；代码修复优先。最终以 `sonar list issues` 与 main 重分析复核 open=0。
+- **口径**：triage 只标记已判定的边界／误报，不用 dismiss 替代修复；代码修复优先。
+- **复核（2026-11-29T06:11Z）**：PR #20 合并 `9ab91ba` 后 open 6；PR #21 合并 `fba7b3c` 后 main 重分析（2026-11-29T06:11:39Z）`sonar list issues` total=0，Quality Gate OK。全项目 open=0。
 
 ## 4. 主会话复核发现
 
