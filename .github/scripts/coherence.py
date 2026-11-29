@@ -283,7 +283,7 @@ def parse_ledger(text: str) -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
     current: dict[str, str] | None = None
     for line in text.splitlines():
-        match = re.match(r"^- id[：:]\s*(.+)$", line.strip())
+        match = re.match(r"^- id[：:]\s*(\S.*)$", line.strip())
         if match:
             if current is not None:
                 entries.append(current)
@@ -291,7 +291,7 @@ def parse_ledger(text: str) -> list[dict[str, str]]:
             continue
         if current is None:
             continue
-        field_match = re.match(r"^\s+(axiom|evidence|owner|exit|status)[：:]\s*(.+)$", line)
+        field_match = re.match(r"^\s+(axiom|evidence|owner|exit|status)[：:]\s*(\S.*)$", line)
         if field_match:
             current[field_match.group(1)] = field_match.group(2).strip()
     if current is not None:
@@ -383,7 +383,7 @@ def pred_fr_closure(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
 def pred_fr_adr_exists(ctx: Context, _axioms: list[dict]) -> tuple[bool, str]:
     mapping = adr_files()
     failures: list[str] = []
-    for match in re.finditer(r"(?ms)^- \*\*(FR-\d{3})\*\*:?.*?(?=^- \*\*FR-\d{3}\*\*|\Z)", ctx.spec):
+    for match in re.finditer(r"(?ms)^- \*\*(FR-\d{3})\*\*:?.*?(?=(?:^- \*\*FR-\d{3}\*\*|\Z))", ctx.spec):
         body = match.group(0)
         for adr in set(re.findall(r"ADR-(\d{3})", body)):
             if int(adr) not in mapping:
@@ -943,8 +943,9 @@ def reverse_counts(ctx: Context) -> dict:
         declarations["tasks"].append(int(value))
     for value in re.findall(r"本清单 Check 1—(\d+)", ctx.checklist):
         declarations["checks"].append(int(value))
-    for task_claim, check_claim in re.findall(r"(\d+) 条任务、(\d+) 项 Check", ctx.text(PROCESS_PATH)):
+    for task_claim in re.findall(r"(\d+) 条任务", ctx.text(PROCESS_PATH)):
         declarations["tasks"].append(int(task_claim))
+    for check_claim in re.findall(r"(\d+) 项 Check", ctx.text(PROCESS_PATH)):
         declarations["checks"].append(int(check_claim))
     disagreements: list[str] = []
     actual = {"fr": fr_actual, "tasks": tasks_actual, "checks": checks_actual}

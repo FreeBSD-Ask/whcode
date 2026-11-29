@@ -432,7 +432,7 @@ async function loadApprovalRules() {
     revoke.type = "button";
     revoke.textContent = t("settings.approvals.revoke", "撤销");
     revoke.addEventListener("click", () => {
-      runAction("settings.approvals.revoke", "撤销", async () => {
+      void runAction("settings.approvals.revoke", "撤销", async () => {
         await postJson("/api/approvals/rules/revoke", { tool: rule.tool });
         setText(
           "approval-status",
@@ -664,41 +664,42 @@ document.addEventListener("DOMContentLoaded", () => {
   // 文本层失败不阻塞界面（内置默认文本可见）。
   loadLocale()
     .catch(() => {})
-    .then(refresh);
+    .then(refresh)
+    .catch(() => {});
 
   el("modes-save").addEventListener("click", () => {
-    runAction("settings.modes.save", "保存档位", saveModes);
+    void runAction("settings.modes.save", "保存档位", saveModes);
   });
   el("ca-builtin-save").addEventListener("click", () => {
-    runAction("settings.outbound.save_builtin", "保存内置副本", () => saveCa("builtin"));
+    void runAction("settings.outbound.save_builtin", "保存内置副本", () => saveCa("builtin"));
   });
   el("ca-builtin-reset").addEventListener("click", () => {
-    runAction("settings.outbound.reset_builtin", "恢复内置副本", () => resetCa("builtin"));
+    void runAction("settings.outbound.reset_builtin", "恢复内置副本", () => resetCa("builtin"));
   });
   el("ca-extra-save").addEventListener("click", () => {
-    runAction("settings.outbound.save_extra", "保存追加证书", () => saveCa("extra"));
+    void runAction("settings.outbound.save_extra", "保存追加证书", () => saveCa("extra"));
   });
   el("ca-extra-reset").addEventListener("click", () => {
-    runAction("settings.outbound.reset_extra", "清空追加证书", () => resetCa("extra"));
+    void runAction("settings.outbound.reset_extra", "清空追加证书", () => resetCa("extra"));
   });
   el("server-upload").addEventListener("click", () => {
-    runAction("settings.inbound.upload", "上传并切换为 external", uploadServer);
+    void runAction("settings.inbound.upload", "上传并切换为 external", uploadServer);
   });
   el("server-self-signed").addEventListener("click", () => {
-    runAction("settings.inbound.regenerate", "重新生成自签证书", regenerateServer);
+    void runAction("settings.inbound.regenerate", "重新生成自签证书", regenerateServer);
   });
   el("server-cert-download").addEventListener("click", (event) => {
     event.preventDefault();
-    runAction("settings.inbound.download", "下载公开证书（PEM）", downloadServerCert);
+    void runAction("settings.inbound.download", "下载公开证书（PEM）", downloadServerCert);
   });
   el("verify-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    runVerify();
+    void runVerify();
   });
   el("approval-rule-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    runAction("settings.approvals.save", "保存规则", saveApprovalRule);
+    void runAction("settings.approvals.save", "保存规则", saveApprovalRule);
   });
 
-  refresh();
+  refresh().catch(() => {});
 });

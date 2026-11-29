@@ -353,7 +353,7 @@ async function loadTasks() {
     item.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        openCheckpoints();
+        openCheckpoints().catch(() => {});
       }
     });
     // 写命令（FR-609）：重试/中止与 CUI `task retry|abort` 同一应用服务（仅运行中）。
@@ -370,7 +370,7 @@ async function loadTasks() {
       button.textContent = t(labelKey, fallback);
       button.dataset.task = task.id;
       button.addEventListener("click", () => {
-        runAction(t(labelKey, fallback), () => handler(task.id));
+        void runAction(t(labelKey, fallback), () => handler(task.id));
       });
       item.append(" ", button);
     }
@@ -809,8 +809,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const machine = new SuspendMachine(() => {
     // 恢复（去抖到期、单次）：从游标续拉；后续轮询由 onChange(Active) 重启。
     loadTasks().catch(() => {});
-    loadStatus();
-    pollEvents();
+    loadStatus().catch(() => {});
+    pollEvents().catch(() => {});
   });
   suspendMachine = machine;
   machine.attach(() => state.cursor);
@@ -879,9 +879,9 @@ document.addEventListener("DOMContentLoaded", () => {
       setActionStatus(t("web.session.title_required", "请输入会话标题"), true);
       return;
     }
-    runAction(t("web.session.create", "新建"), () => createSession(title)).then((ok) => {
+    void runAction(t("web.session.create", "新建"), () => createSession(title)).then((ok) => {
       if (ok) el("session-title").value = "";
-    });
+    }).catch(() => {});
   });
   el("session-rename").addEventListener("click", () => {
     const title = el("session-rename-title").value.trim();
@@ -889,32 +889,32 @@ document.addEventListener("DOMContentLoaded", () => {
       setActionStatus(t("web.session.title_required", "请输入会话标题"), true);
       return;
     }
-    runAction(t("web.session.rename", "重命名"), () => renameCurrentSession(title));
+    void runAction(t("web.session.rename", "重命名"), () => renameCurrentSession(title));
   });
   el("session-archive").addEventListener("click", () => {
-    runAction(t("web.session.archive_preview", "归档预览"), previewArchiveCurrentSession);
+    void runAction(t("web.session.archive_preview", "归档预览"), previewArchiveCurrentSession);
   });
   el("session-archive-confirm").addEventListener("click", () => {
-    runAction(t("web.session.archive_confirm", "确认归档"), confirmArchiveCurrentSession);
+    void runAction(t("web.session.archive_confirm", "确认归档"), confirmArchiveCurrentSession);
   });
   el("session-delete-preview").addEventListener("click", () => {
-    runAction(t("web.session.delete_preview", "删除预览"), previewDeleteCurrentSession);
+    void runAction(t("web.session.delete_preview", "删除预览"), previewDeleteCurrentSession);
   });
   el("session-delete-confirm").addEventListener("click", () => {
-    runAction(t("web.session.delete_confirm", "确认删除"), confirmDeleteCurrentSession);
+    void runAction(t("web.session.delete_confirm", "确认删除"), confirmDeleteCurrentSession);
   });
   el("purge-preview").addEventListener("click", () => {
-    runAction(t("web.cleanup.preview", "预览"), previewPurge);
+    void runAction(t("web.cleanup.preview", "预览"), previewPurge);
   });
   el("purge-confirm").addEventListener("click", () => {
-    runAction(t("web.cleanup.confirm", "确认清理"), confirmPurge);
+    void runAction(t("web.cleanup.confirm", "确认清理"), confirmPurge);
   });
   el("export-json").addEventListener("click", () => {
-    runAction(t("web.export.json", "导出 JSON"), () => exportEvents("json"));
+    void runAction(t("web.export.json", "导出 JSON"), () => exportEvents("json"));
   });
   el("export-jsonl").addEventListener("click", () => {
-    runAction(t("web.export.jsonl", "导出 JSONL"), () => exportEvents("jsonl"));
+    void runAction(t("web.export.jsonl", "导出 JSONL"), () => exportEvents("jsonl"));
   });
   loadRuntimes().catch(() => {});
-  pollLoop();
+  pollLoop().catch(() => {});
 });

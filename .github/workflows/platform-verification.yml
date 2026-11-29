@@ -1266,7 +1266,7 @@ jobs:
               echo "=== 尝试 rustup 安装锁定工具链 1.100.0（x86_64-unknown-netbsd）==="
               rustup_url=https://static.rust-lang.org/rustup/dist/x86_64-unknown-netbsd/rustup-init
               if command -v curl >/dev/null 2>&1; then
-                curl -fsSL --retry 2 --connect-timeout 30 -o /tmp/rustup-init "$rustup_url" \
+                curl -fsSL --proto '=https' --retry 2 --connect-timeout 30 -o /tmp/rustup-init "$rustup_url" \
                   || rm -f /tmp/rustup-init
               elif command -v ftp >/dev/null 2>&1; then
                 ftp -V -o /tmp/rustup-init "$rustup_url" 2>/dev/null || rm -f /tmp/rustup-init

@@ -126,20 +126,20 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 
 | 规则 | 条数 | 代表位置 | 判定与处置 |
 |---|---|---|---|
-| `secrets:S8217` | 1 | `crates/whcode-bin/src/logging.rs:182` | 误报：`Bearer abc123def456` 是脱敏测试的夹具，断言输出不含该串 |
+| `secrets:S8217` | 1 | `crates/whcode-bin/src/logging.rs:182` | 已修（2026-11-29）：测试夹具用 `concat!` 拼接，不再出现 Bearer 后的字面量令牌；脱敏断言保留 |
 | `githubactions:S8482` | 3 | `a2-diagnosis.yml:74`、`platform-verification.yml:658`、`build-release.yml:245` | 已修：两处 `curl | sh` 本次改为固定版本 `rustup-init` 1.29.3＋SHA256；`build-release` 在上一提交已修，新代码在执行前校验哈希（Sonar 分析的是旧 revision） |
 | `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已修（2026-11-29）：改用 `tempfile.gettempdir()` 取系统临时目录，消除对 `TEMP`／`TMP` 环境变量与 `/tmp` 字面量的命中；符号链接跳过与只删链接本身保留。PR #18 SonarCloud QG passed（0 new issues），main 重分析 revision `17c486a`（2026-11-29T00:38Z）`S5443` 0 条 |
 | `python:S5527`、`python:S4830` | 2 | `.github/scripts/web-smoke.py:38`、`:40` | 误报：只对 `127.0.0.1` 自签证书的本地冒烟关闭校验，不承载生产流量 |
-| `githubactions:S6506` | 1 | `platform-verification.yml:1257` | 误报：`rustup_url` 为 `https://static.rust-lang.org/...`，Sonar 未解析变量 |
-| `shell:S6506` | 1 | `.github/scripts/platform-matrix/bsd-duckdb.sh:185` | 误报：`DUCKDB_URL=https://github.com/...` |
-| `javascript:S9383` | 28 | `frontend/app.js`、`frontend/settings.js` | 真实代码质量缺陷（未 await／catch 的 Promise），非安全；登记为前端技术债，建议统一 `void promise.catch(...)` 或集中 `unhandledrejection` 呈现，本次不改以免改变 UI 错误路径 |
+| `githubactions:S6506` | 1 | `platform-verification.yml:1269` | 已修（2026-11-29）：`curl` 补 `--proto '=https'`，显式限制 HTTPS（原先仅靠变量值为 https） |
+| `shell:S6506` | 1 | `.github/scripts/platform-matrix/bsd-duckdb.sh:185` | 已修（2026-11-29）：`curl` 补 `--proto '=https'`，显式限制 HTTPS |
+| `javascript:S9383` | 28 | `frontend/app.js`、`frontend/settings.js` | 已修（2026-11-29）：事件处理器中的异步调用用 `void` 显式忽略或 `.catch` 接住；`runAction` 内部仍统一呈现错误，不改变 UI 错误路径 |
 | `pythonsecurity:S8707` | 25 | `.github/scripts/check-release.py:136` 等 | 接受（本地操作者／代理边界）：路径来自脚本自身的 `--out`／`--json` 参数，不是远端输入；脚本由操作者或代理在仓库内运行。若未来被自动调度，需加路径规范化与写入根白名单 |
 | `pythonsecurity:S8701` | 8 | `.github/scripts/gui-probe.py:336` 等 | 接受（同上）：`subprocess` 使用列表 argv 与 `shell=False`；参数注入只影响操作者自己的命令 |
 | `pythonsecurity:S8705` | 3 | `measure-resources.py:74`、`gui-probe.py:336/353` | 接受（同上）：命令参数注入，argv 直接 exec，不经过 shell |
 | `pythonsecurity:S8703` | 2 | `setup-windows-llvm.py:97`、`web-ui-check.py:42` | 误报：URL 为常量或本机回环地址，无攻击者可控输入 |
-| `python:S8786` | 8 | `.github/scripts/coherence.py:286` 等 | 非安全：正则回溯作用于仓库内 Markdown／规格文件，不是攻击者可控输入；登记为脚本健壮性待办 |
-| `python:S5850` | 2 | `.github/scripts/coherence.py:386`、`traceability.py:34` | 误报：交替分支已在 `(?:...)` 内显式分组 |
-| `python:S1244` | 2 | `.github/scripts/benchmarks/pr-bench-gate.py:288`、`:295` | 误报：解析器测试对可精确表示的浮点（12.9、5.0）做等值断言，是测试意图 |
+| `python:S8786` | 8 | `.github/scripts/coherence.py:286` 等 | 已修（2026-11-29）：拆开组合正则、显式分组；品牌母版改用 `HTMLParser`；不再保留回溯型正则 |
+| `python:S5850` | 2 | `.github/scripts/coherence.py:386`、`traceability.py:34` | 已修（2026-11-29）：交替分支补 `(?:...)` 显式分组，行为不变 |
+| `python:S1244` | 2 | `.github/scripts/benchmarks/pr-bench-gate.py:288`、`:295` | 已修（2026-11-29）：改用 `math.isclose`，保留测试意图 |
 | `Web:InputWithoutLabelCheck` | 3 | `chat.html:43`、`:47`、`index.html:76` | 已修：补 `aria-label` |
 | `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 误报：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
 

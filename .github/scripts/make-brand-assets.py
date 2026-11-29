@@ -35,8 +35,8 @@ from __future__ import annotations
 import argparse
 import base64
 import io
-import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,11 +50,31 @@ FAVICON_SIZES = (16, 32, 48)
 # 母版画布尺寸（viewBox 与 <image> 尺寸均为 1080×1080）；变化即视为母版换了版面。
 CANVAS = 1080
 
-IMAGE_RE = re.compile(
-    r'<image[^>]*?id="(?P<id>img\d+)"[^>]*?href="data:image/png;base64,(?P<data>[^"]+)"',
-    re.S,
-)
-USE_RE = re.compile(r'<use[^>]*?href="#(?P<id>img\d+)"[^>]*?x="(?P<x>\d+)"[^>]*?y="(?P<y>\d+)"')
+class MasterSvgParser(HTMLParser):
+    """收集母版 `<image>` 层与 `<use>` 偏移（HTMLParser 解析，避免回溯型正则）。"""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.layers: dict[str, str] = {}
+        self.uses: list[tuple[str, int, int]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value or "" for name, value in attrs}
+        if tag == "image":
+            ident = values.get("id", "")
+            href = values.get("href", "")
+            prefix = "data:image/png;base64,"
+            if ident.startswith("img") and ident[3:].isdigit() and href.startswith(prefix):
+                self.layers[ident] = href[len(prefix) :]
+        elif tag == "use":
+            href = values.get("href", "")
+            if href.startswith("#img") and href[4:].isdigit():
+                try:
+                    self.uses.append(
+                        (href[1:], int(values.get("x", "0")), int(values.get("y", "0")))
+                    )
+                except ValueError:
+                    return
 
 
 def _pil():  # 延迟导入：让 `--help` 在未装 pillow 时仍可用
@@ -74,8 +94,10 @@ def load_master():
         sys.exit(f"母版缺失：{MASTER.relative_to(ROOT)}")
     svg = MASTER.read_text(encoding="utf-8")
 
-    layers: dict[str, bytes] = {m["id"]: m["data"] for m in IMAGE_RE.finditer(svg)}
-    uses = [(m["id"], int(m["x"]), int(m["y"])) for m in USE_RE.finditer(svg)]
+    parser = MasterSvgParser()
+    parser.feed(svg)
+    layers = parser.layers
+    uses = parser.uses
     if not layers or not uses:
         sys.exit(
             "母版结构不符合预期：需要 <image id=\"imgN\" href=\"data:image/png;base64,…\"> "
