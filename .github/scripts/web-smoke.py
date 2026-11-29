@@ -52,14 +52,25 @@ def _safe_path(raw: str, base: pathlib.Path) -> pathlib.Path:
 SSL_CONTEXT: ssl.SSLContext | None = None
 
 
-def loopback_ssl_context(workspace: pathlib.Path) -> ssl.SSLContext:
-    """加载工作区自签服务端证书作为唯一信任锚；不关闭任何 TLS 校验。"""
+def loopback_ssl_context(
+    workspace: pathlib.Path, process: subprocess.Popen[str] | None = None
+) -> ssl.SSLContext:
+    """加载工作区自签服务端证书作为唯一信任锚；不关闭任何 TLS 校验。
+
+    debug 构建在 FreeBSD VM 上启动较慢，证书与监听都在启动早期准备；等待
+    上限取 120 秒，并在进程提前退出时把 stderr 带出，避免只报“文件缺失”。
+    """
     cert = workspace / ".whcode" / "certs" / "server-cert.pem"
-    deadline = time.time() + 30
-    while time.time() < deadline and not cert.is_file():
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        if cert.is_file():
+            break
+        if process is not None and process.poll() is not None:
+            out, err = process.communicate(timeout=5)
+            raise SystemExit(f"serve 提前退出（{process.returncode}）：{err or out}")
         time.sleep(0.1)
     if not cert.is_file():
-        raise SystemExit(f"未找到服务端自签证书：{cert}")
+        raise SystemExit(f"120 秒内未找到服务端自签证书：{cert}")
     context = ssl.create_default_context(cafile=str(cert))
     context.check_hostname = True
     context.verify_mode = ssl.CERT_REQUIRED
@@ -133,7 +144,7 @@ def main() -> int:
         errors="replace",
     )
     global SSL_CONTEXT
-    SSL_CONTEXT = loopback_ssl_context(workspace)
+    SSL_CONTEXT = loopback_ssl_context(workspace, process)
     checks: list[dict[str, object]] = []
     try:
         deadline = time.time() + 30
