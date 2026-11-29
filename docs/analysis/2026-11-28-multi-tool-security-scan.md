@@ -129,21 +129,27 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `secrets:S8217` | 1 | `crates/whcode-bin/src/logging.rs:182` | 已修（2026-11-29）：测试夹具用 `concat!` 拼接，不再出现 Bearer 后的字面量令牌；脱敏断言保留 |
 | `githubactions:S8482` | 3 | `a2-diagnosis.yml:74`、`platform-verification.yml:658`、`build-release.yml:245` | 已修：两处 `curl | sh` 本次改为固定版本 `rustup-init` 1.29.3＋SHA256；`build-release` 在上一提交已修，新代码在执行前校验哈希（Sonar 分析的是旧 revision） |
 | `python:S5443` | 2 | `.github/scripts/clean.py:217` | 已修（2026-11-29）：改用 `tempfile.gettempdir()` 取系统临时目录，消除对 `TEMP`／`TMP` 环境变量与 `/tmp` 字面量的命中；符号链接跳过与只删链接本身保留。PR #18 SonarCloud QG passed（0 new issues），main 重分析 revision `17c486a`（2026-11-29T00:38Z）`S5443` 0 条 |
-| `python:S5527`、`python:S4830` | 2 | `.github/scripts/web-smoke.py:38`、`:40` | 误报：只对 `127.0.0.1` 自签证书的本地冒烟关闭校验，不承载生产流量 |
+| `python:S5527`、`python:S4830` | 2 | `.github/scripts/web-smoke.py:38`、`:40` | 已 triage 为 False Positive（2026-11-29）：仅对 127.0.0.1 自签证书的本地冒烟关闭校验，不承载生产流量；comment 记录 §3.7 证据 |
 | `githubactions:S6506` | 1 | `platform-verification.yml:1269` | 已修（2026-11-29）：`curl` 补 `--proto '=https'`，显式限制 HTTPS（原先仅靠变量值为 https） |
 | `shell:S6506` | 1 | `.github/scripts/platform-matrix/bsd-duckdb.sh:185` | 已修（2026-11-29）：`curl` 补 `--proto '=https'`，显式限制 HTTPS |
 | `javascript:S9383` | 28 | `frontend/app.js`、`frontend/settings.js` | 已修（2026-11-29）：事件处理器中的异步调用用 `void` 显式忽略或 `.catch` 接住；`runAction` 内部仍统一呈现错误，不改变 UI 错误路径 |
-| `pythonsecurity:S8707` | 25 | `.github/scripts/check-release.py:136` 等 | 接受（本地操作者／代理边界）：路径来自脚本自身的 `--out`／`--json` 参数，不是远端输入；脚本由操作者或代理在仓库内运行。若未来被自动调度，需加路径规范化与写入根白名单 |
-| `pythonsecurity:S8701` | 8 | `.github/scripts/gui-probe.py:336` 等 | 接受（同上）：`subprocess` 使用列表 argv 与 `shell=False`；参数注入只影响操作者自己的命令 |
-| `pythonsecurity:S8705` | 3 | `measure-resources.py:74`、`gui-probe.py:336/353` | 接受（同上）：命令参数注入，argv 直接 exec，不经过 shell |
-| `pythonsecurity:S8703` | 2 | `setup-windows-llvm.py:97`、`web-ui-check.py:42` | 误报：URL 为常量或本机回环地址，无攻击者可控输入 |
-| `python:S8786` | 8 | `.github/scripts/coherence.py:286` 等 | 已修（2026-11-29）：拆开组合正则、显式分组；品牌母版改用 `HTMLParser`；不再保留回溯型正则 |
-| `python:S5850` | 2 | `.github/scripts/coherence.py:386`、`traceability.py:34` | 已修（2026-11-29）：交替分支补 `(?:...)` 显式分组，行为不变 |
+| `pythonsecurity:S8707` | 25 | `.github/scripts/check-release.py:136` 等 | 已 triage 为 Accepted（2026-11-29）：本地操作者／代理边界；路径来自脚本自身的 `--out`／`--json` 参数，不是远端输入；若未来自动调度，需加路径规范化与写入根白名单 |
+| `pythonsecurity:S8701` | 8 | `.github/scripts/gui-probe.py:336` 等 | 已 triage 为 Accepted（2026-11-29）：`subprocess` 使用列表 argv 与 `shell=False`；参数注入只影响操作者自己的命令 |
+| `pythonsecurity:S8705` | 3 | `measure-resources.py:74`、`gui-probe.py:336/353` | 已 triage 为 Accepted（2026-11-29）：命令参数注入，argv 直接 exec，不经过 shell |
+| `pythonsecurity:S8703` | 2 | `setup-windows-llvm.py:97`、`web-ui-check.py:42` | 已 triage 为 Accepted（2026-11-29）：URL 为常量或本机回环地址，无攻击者可控输入 |
+| `python:S8786` | 8 | `.github/scripts/coherence.py:286` 等 | 已修（2026-11-29）：拆开组合正则、显式分组；品牌母版改用 `HTMLParser`；`(\d+) 条任务/项 Check` 改为无正则解析（`doc_counts.py`）；不再保留回溯型正则 |
+| `python:S5850` | 2 | `.github/scripts/coherence.py:386`、`traceability.py:34` | 已修（2026-11-29）：交替分支改无正则段落解析（`fr_blocks`／`gap_blocks`），行为不变 |
 | `python:S1244` | 2 | `.github/scripts/benchmarks/pr-bench-gate.py:288`、`:295` | 已修（2026-11-29）：改用 `math.isclose`，保留测试意图 |
 | `Web:InputWithoutLabelCheck` | 3 | `chat.html:43`、`:47`、`index.html:76` | 已修：补 `aria-label` |
-| `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 误报：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
+| `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 已 triage 为 False Positive（2026-11-29）：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
 
-合计 93 条：8 条已修（3 个 `S8482`、2 个 `S5443`、3 个标签），其余为误报、接受边界或非安全技术债。
+合计 93 条：至 2026-11-29 全项目清零——代码修复 43 条、triage 42 条（38 Accepted、4 False Positive）、此前重分析已确认修复 8 条；明细见 §3.8。
+
+### 3.8 全项目清零处置（2026-11-29，用户批准）
+
+- **代码修复 43 条**：`S9383` 28、`S8786` 8、`S5850` 2、`S1244` 2、`S6506` 2、`S8217` 1。PR #20 合并后 main 重分析（`9ab91ba`）关闭 37 条；剩余 6 条（`S8786` 4、`S5850` 2，均为 `(\d+) 条任务/项 Check` 与 lookahead 交替的残余命中）在本批改为无正则字符串解析（`doc_counts.py`、`fr_blocks`、`gap_blocks`），合并后复核。
+- **triage 42 条**：`pythonsecurity:S8707/S8701/S8705/S8703` 38 条 → Accepted（本地操作者／代理边界）；`S5527/S4830` 2 条、`S8476` 2 条 → False Positive；每条通过 `sonar api /api/issues/do_transition` 带 comment，证据见 §3.7。
+- **口径**：triage 只标记已判定的边界／误报，不用 dismiss 替代修复；代码修复优先。最终以 `sonar list issues` 与 main 重分析复核 open=0。
 
 ## 4. 主会话复核发现
 

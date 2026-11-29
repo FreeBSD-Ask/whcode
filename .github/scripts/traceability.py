@@ -31,7 +31,6 @@ CHECK_PATTERN = re.compile(r"^- \[[ x]\] Check (\d+):", re.MULTILINE)
 CHECK_BLOCK = re.compile(
     r"(?ms)^- \[[ x]\] Check \d+:.*?(?=^(?:- \[[ x]\] |## |### |---\s*$|\Z))"
 )
-GAP_PATTERN = re.compile(r"(?ms)^- 缺口 (G-\d+)：(.*?)(?=(?:^- 缺口 |\Z))")
 # 缺口登记节：其中的 FR 引用**不构成验收覆盖**（登记 ≠ 通过），扫描覆盖时必须剔除。
 GAP_SECTION = re.compile(r"(?ms)^## 追溯缺口登记.*\Z")
 
@@ -91,12 +90,30 @@ def check_blocks(text: str) -> str:
     return "\n".join(match.group(0) for match in CHECK_BLOCK.finditer(text))
 
 
+def gap_blocks(text: str) -> list[tuple[str, str]]:
+    """按 `- 缺口 G-N：` 头切分缺口登记段（无回溯型正则）。"""
+    blocks: list[tuple[str, str]] = []
+    current_id: str | None = None
+    current: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("- 缺口 G-"):
+            if current_id is not None:
+                blocks.append((current_id, "\n".join(current)))
+            head, _, rest = line.partition("：")
+            current_id = head.removeprefix("- 缺口 ").strip()
+            current = [rest]
+        elif current_id is not None:
+            current.append(line)
+    if current_id is not None:
+        blocks.append((current_id, "\n".join(current)))
+    return blocks
+
+
 def parse_gaps(text: str) -> tuple[dict[str, str], list[str]]:
     """解析“追溯缺口登记”节：缺口编号 → 声明的 FR 列表，以及登记本身的缺陷。"""
     gaps: dict[str, str] = {}
     problems: list[str] = []
-    for match in GAP_PATTERN.finditer(text):
-        gap_id, block = match.group(1), match.group(2)
+    for gap_id, block in gap_blocks(text):
         declared = block.split("｜")[0]
         frs = re.findall(r"FR-(\d{3})", declared)
         if not frs:
