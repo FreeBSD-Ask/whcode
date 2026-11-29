@@ -3311,5 +3311,6 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   与合并后 run `46207326963` 均 success，CodeQL run `46202748460`／`46207326972` success，
   SonarCloud PR #18 QG passed、main 重分析 `S5443` 0 条；`check-code-scanning.py` GO。
   **2026-11-29 SonarCloud 全项目清零**：85→0——代码修复 43（PR #20 `9ab91ba`、PR #21
-  `fba7b3c`）、triage 42（38 Accepted、4 False Positive，带 comment）；main 重分析
-  `fba7b3c` 后 `sonar list issues` total=0、QG OK。详见 Check 506 复审补充。
+  `fba7b3c`）；42 条此前接受／误报项按用户指令全部重开并代码级收口（路径根校验、argv
+  白名单、URL 受信 host、自签证书信任锚、同源 URL 构造）；main 重分析 `3ffac6f` 后全项目
+  95 条全部 FIXED、`resolved=false` 0、WONTFIX／False Positive 各 0、QG OK。详见 Check 506 复审补充。

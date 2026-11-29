@@ -25,9 +25,11 @@
 - **SonarCloud 全项目清零（代码收口，2026-11-29）**：前端 28 处 Promise 显式 `void`／`.catch`；
   8 处回溯型正则改为线性解析（含品牌母版 `HTMLParser`）；2 处浮点等值断言改 `math.isclose`；
   2 处交替分支改无正则段落解析；两处 `curl` 补 `--proto '=https'`；Bearer 测试夹具改为运行时拼接。
-  42 条误报／接受边界已逐条 triage（38 Accepted、4 False Positive，带 comment）；main 重分析
-  `9ab91ba` 后 open 85→6，PR #21 合并 `fba7b3c` 后 main 重分析 `sonar list issues` total=0、
-  Quality Gate OK（见 `docs/analysis/2026-11-28-multi-tool-security-scan.md` §3.8）。
+  42 条此前 triage 为接受／误报的项在 2026-11-29 按用户指令全部重开并代码级收口：CLI 路径
+  `realpath` 规范化与根目录前缀校验、子进程程序名／测试目标名白名单、下载 URL 受信 host、
+  `web-smoke` 加载工作区自签证书作信任锚（校验不关闭）、`chat.js` 同源 URL 构造与 origin 校验。
+  main 重分析 `3ffac6f` 后全项目 95 条全部 `FIXED`、`resolved=false` 0、WONTFIX／
+  False Positive 各 0、Quality Gate OK（见 `docs/analysis/2026-11-28-multi-tool-security-scan.md` §3.8）。
 - **Claude Security 的 ZCode 适配（2026-11-28，用户指令）**：上游 `claude-security` 0.13.1 只支持
   Claude Code 的 Workflow 门面，ZCode 编译器拒绝其 `scan.js`（`export`／`parallel`／`setTimeout`）。
   按其 `scan-inventory`／`scan-researcher`／`scan-verifier` 语义提供 ZCode 原生移植：全局工作流

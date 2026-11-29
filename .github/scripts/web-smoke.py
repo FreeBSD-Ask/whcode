@@ -120,10 +120,8 @@ def main() -> int:
         sys.exit(f"会话信封缺少 session id：{envelope}")
 
     port = free_port()
-    # 默认档位是入站 TLS（ADR-040）：用 https 访问；信任锚是 workspace 内
-    # seed 阶段生成的自签 server-cert.pem，hostname 与链校验保持开启。
-    global SSL_CONTEXT
-    SSL_CONTEXT = loopback_ssl_context(workspace)
+    # 默认档位是入站 TLS（ADR-040）：用 https 访问；信任锚是 serve 启动时
+    # 生成在 workspace 内的自签 server-cert.pem，hostname 与链校验保持开启。
     base = f"https://127.0.0.1:{port}"
     process = subprocess.Popen(
         [str(exe), "serve", "--web", "--bind", f"127.0.0.1:{port}", "--workspace", str(workspace)],
@@ -134,6 +132,8 @@ def main() -> int:
         encoding="utf-8",
         errors="replace",
     )
+    global SSL_CONTEXT
+    SSL_CONTEXT = loopback_ssl_context(workspace)
     checks: list[dict[str, object]] = []
     try:
         deadline = time.time() + 30

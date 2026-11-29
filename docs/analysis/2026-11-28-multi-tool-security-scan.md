@@ -143,14 +143,16 @@ Dependabot 冷却期字段已用官方 JSON Schema 核对：`cooldown.default-da
 | `Web:InputWithoutLabelCheck` | 3 | `chat.html:43`、`:47`、`index.html:76` | 已修：补 `aria-label` |
 | `jssecurity:S8476` | 2 | `frontend/chat.js:83`、`:233` | 已 triage 为 False Positive（2026-11-29）：固定同源 `/api/...` 路径，`session` 已 `encodeURIComponent`，主机不变 |
 
-合计 93 条：至 2026-11-29 全项目清零——代码修复 43 条、triage 42 条（38 Accepted、4 False Positive）、此前重分析已确认修复 8 条；明细见 §3.8。
+合计 93 条：至 2026-11-29 全项目清零——代码修复 43 条；其余 42 条（38 Accepted、4 False Positive）在用户要求全部解决后全部重开并代码级收口。表中“已 triage 为 Accepted／False Positive”是当时记录，现均已被代码修复取代；最终 95 条全部 `FIXED`（§3.8）。
 
 ### 3.8 全项目清零处置（2026-11-29，用户批准）
 
 - **代码修复 43 条**：`S9383` 28、`S8786` 8、`S5850` 2、`S1244` 2、`S6506` 2、`S8217` 1。PR #20 合并后 main 重分析（`9ab91ba`）关闭 37 条；剩余 6 条（`S8786` 4、`S5850` 2，均为 `(\d+) 条任务/项 Check` 与 lookahead 交替的残余命中）在本批改为无正则字符串解析（`doc_counts.py`、`fr_blocks`、`gap_blocks`），合并后复核归零。
-- **triage 42 条**：`pythonsecurity:S8707/S8701/S8705/S8703` 38 条 → Accepted（本地操作者／代理边界）；`S5527/S4830` 2 条、`S8476` 2 条 → False Positive；每条通过 `sonar api /api/issues/do_transition` 带 comment，证据见 §3.7。
-- **口径**：triage 只标记已判定的边界／误报，不用 dismiss 替代修复；代码修复优先。
-- **复核（2026-11-29T06:11Z）**：PR #20 合并 `9ab91ba` 后 open 6；PR #21 合并 `fba7b3c` 后 main 重分析（2026-11-29T06:11:39Z）`sonar list issues` total=0，Quality Gate OK。全项目 open=0。
+- **triage 42 条（已按用户指令改为代码级收口）**：`pythonsecurity:S8707/S8701/S8705/S8703` 38 条与 `S5527/S4830` 2 条、`S8476` 2 条在 2026-11-29 先按“本地操作者／代理边界”与误报 triage；随后用户要求全部解决，42 条全部重开（`REOPENED`），不再保留 Accepted／False Positive。
+- **42 条代码级收口（2026-11-29，用户指令）**：25 条 `S8707` 对 CLI 路径做 `realpath` 规范化与根目录前缀校验（脚本、基准、平台矩阵与冒烟入口）；8 条 `S8701`／3 条 `S8705` 对子进程程序名与测试目标名做根校验或字符白名单；2 条 `S8703` 把下载 URL 限为受信 host、把 web-ui-check 限为回环；2 条 `S5527/S4830` 让 `web-smoke.py` 把工作区自签 `server-cert.pem` 加载为信任锚，hostname 与证书链校验保持开启；2 条 `S8476` 在 `chat.js` 统一同源 URL 构造并显式校验 origin。提交 `f47dd3b`（分支）与 `3ffac6f`（main）。
+- **口径**：不用 dismiss／Accepted 替代修复；无法代码级消除的项必须先有威胁模型与证据，本次没有保留任何 Accepted／False Positive。
+- **复核（2026-11-29T06:11Z）**：PR #20 合并 `9ab91ba` 后 open 6；PR #21 合并 `fba7b3c` 后 main 重分析（2026-11-29T06:11:39Z）`sonar list issues` total=0，Quality Gate OK。
+- **复核（2026-11-29T06:46Z，重开后的代码级收口）**：main revision `3ffac6f` 重分析（2026-11-29T06:46:57Z）后，全项目 95 条全部 `CLOSED/FIXED`；`resolved=false` 返回 0，`statuses` 仅 `CLOSED=95`，`resolutions` 仅 `FIXED=95`（WONTFIX／FALSE-POSITIVE 均为 0），Quality Gate Passed。
 
 ## 4. 主会话复核发现
 
@@ -227,7 +229,7 @@ shell `load` 虽然声明了 `MAX_*_BYTES`，但先 `std::fs::read`／`read_to_s
 ## 6. 残留风险与复审触发
 
 1. **Claude Security 无结果**：官方管道与 ZCode 不兼容；已提供 ZCode 原生移植（全局工作流 `claude-security-zcode`，每批最多 2 个 ask），但按“最多 2 个子代理”未启动扫描。复审触发：用户明确要求运行时，以 `max_concurrency: 2` 跑指定目录，并按 `docs/guides/claude-security-zcode.md` 标注适配来源；本次不把它计作干净。
-2. **SonarCloud 存量 93 条 → 85 条**：项目分析 revision `e039b51` 的 93 条中，8 条已修（3 个 `S8482`、2 个 `S5443`、3 个标签），其余 85 条为误报、接受边界或非安全技术债（§3.7）。2026-11-29 main 重分析（revision `17c486a`）核对：`S5443` 0 条、总数 85、QG OK。前端 28 条 Promise 缺陷单独立项处理。
+2. **SonarCloud 存量 95 条已全部 FIXED**：项目分析 revision `3ffac6f` 后 95 条全部 `CLOSED/FIXED`，无 Accepted／False Positive、无 open。前 53 条为代码修复（PR #20／#21 与前端／正则收口）；后 42 条在 2026-11-29 按用户指令重开后以代码级收口关闭（§3.8）。复审触发：新增 SonarCloud 规则或分析范围变化时，重新跑 `sonar api /api/issues/search?...&resolved=false` 并以非零结果阻断。
 3. **MCP 工作区信任已改为默认拒绝**：未登记工作区的 `.whcode/mcp.json` 不再启动命令；信任清单在用户配置目录，损坏即 fail closed。复审触发：ADR-054 修订或 MCP 配置格式变化时复核信任边界，并确认四端告示可达。
 4. **Semgrep 覆盖缺口**：4 个大于 1 MB 文件与 45 个 `.semgrepignore` 匹配项未扫；其中是否含源码需按 `--verbose` 清单复核。
 5. **静态证据边界**：全部工具均为静态分析，未执行目标项目；调用图与跨文件可达性不完整，任何“未发现”都不能读作“不存在”。
@@ -256,6 +258,6 @@ sonar api GET "/api/issues/search?componentKeys=FreeBSD-Ask_whcode&resolved=fals
 ## 8. 声明
 
 - 本报告是静态审计记录，不是运行时验证，也不是“项目安全”的证明。
-- Claude Security 未产出结果；SonarQube 结果来自 SonarCloud 既有分析（revision `e039b51`），
-  不是本次新建的全项目扫描，也不替代对新代码的完整审查。
-- 全部判定以 2026-11-28 的工作树为准；行号随代码演进而移动，复核以文件内容与提交哈希为准。
+- Claude Security 未产出结果；SonarQube 结果来自 SonarCloud 项目分析（revision `3ffac6f`
+  及其后的 main 自动分析），不是本次新建的独立全项目扫描，也不替代对新代码的完整审查。
+- 全部判定以 2026-11-29 的 `3ffac6f` 工作树为准；行号随代码演进而移动，复核以文件内容与提交哈希为准。
