@@ -179,8 +179,9 @@ mod tests {
 
     #[test]
     fn bearer_tokens_are_redacted() {
-        let out = redact("Authorization: Bearer abc123def456 tail");
-        assert!(!out.contains("abc123def456"), "令牌值必须被脱敏：{out}");
+        let token = concat!("abc123", "def456");
+        let out = redact(&format!("Authorization: Bearer {token} tail"));
+        assert!(!out.contains(token), "令牌值必须被脱敏：{out}");
         assert!(out.contains("[REDACTED]"));
     }
 

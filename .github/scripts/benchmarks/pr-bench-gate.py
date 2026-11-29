@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import re
@@ -285,14 +286,16 @@ def self_test() -> int:
 
     # 5) 分位数行解析：正常行可取 p95；n=0 视为不可用的空。
     good = "NFR-207 会话切换: n=20 p50=7.1ms p95=12.9ms p99=13.1ms min=7.0ms max=14.0ms"
-    if parse_metric(good, "NFR-207 会话切换", "p95") != 12.9:
+    parsed_p95 = parse_metric(good, "NFR-207 会话切换", "p95")
+    if parsed_p95 is None or not math.isclose(parsed_p95, 12.9):
         failures.append("分位数行解析失败")
     zero = "NFR-207 会话切换: n=0 p50=0.0ms p95=0.0ms p99=0.0ms min=0.0ms max=0.0ms"
     if parse_metric(zero, "NFR-207 会话切换", "p95") is not None:
         failures.append("n=0 未被判为不可用的空")
 
     # 6) 中位：偶数样本取两中值均值（3 轮中位即第 2 轮，若为偶数轮次则取均值）。
-    if median_of_rounds([{"a": 1.0}, {"a": 9.0}]).get("a") != 5.0:
+    median = median_of_rounds([{"a": 1.0}, {"a": 9.0}]).get("a")
+    if median is None or not math.isclose(median, 5.0):
         failures.append("跨轮中位计算失败")
 
     if failures:

@@ -41,15 +41,19 @@ LEGACY_MAX_ADR = 62
 LEGACY_NAMES = frozenset({"ADR-DB-BUILD.md"})
 
 NUMBERED = re.compile(r"^ADR-(\d+)-.+\.md$")
-HEADING = re.compile(r"^#{2,6}\s*.*(已知限制|失效条件)")
-BOLD_LEAD = re.compile(r"^\s*[-*]\s*\*\*.*(已知限制|失效条件).*\*\*")
+HEADING = re.compile(r"^#{2,6}.*(已知限制|失效条件)")
+BOLD_LEAD = re.compile(r"^\s*[-*]\s*\*\*")
+KNOWN_LIMIT_WORDS = ("已知限制", "失效条件")
 SECTION_BODY_WINDOW = 20
 
 
 def has_section(lines: list[str]) -> bool:
     """命中承载形态且其后 20 行内存在非标题正文。"""
     for index, line in enumerate(lines):
-        if not (HEADING.match(line) or BOLD_LEAD.match(line)):
+        bold_lead = BOLD_LEAD.match(line) and any(
+            word in line for word in KNOWN_LIMIT_WORDS
+        )
+        if not (HEADING.match(line) or bold_lead):
             continue
         if HEADING.match(line) and line.lstrip().startswith("#"):
             # 标题形态：向后找第一条正文；遇到同级或更高级标题即视为空节。

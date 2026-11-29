@@ -31,7 +31,7 @@ CHECK_PATTERN = re.compile(r"^- \[[ x]\] Check (\d+):", re.MULTILINE)
 CHECK_BLOCK = re.compile(
     r"(?ms)^- \[[ x]\] Check \d+:.*?(?=^(?:- \[[ x]\] |## |### |---\s*$|\Z))"
 )
-GAP_PATTERN = re.compile(r"(?ms)^- 缺口 (G-\d+)：(.*?)(?=^- 缺口 |\Z)")
+GAP_PATTERN = re.compile(r"(?ms)^- 缺口 (G-\d+)：(.*?)(?=(?:^- 缺口 |\Z))")
 # 缺口登记节：其中的 FR 引用**不构成验收覆盖**（登记 ≠ 通过），扫描覆盖时必须剔除。
 GAP_SECTION = re.compile(r"(?ms)^## 追溯缺口登记.*\Z")
 

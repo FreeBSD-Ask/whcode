@@ -22,6 +22,10 @@
   MCP／webhook／字体／LSP／shell 配置的字节上限改为读取前查元数据，避免先整文件读入
   再判上限（CWE-502 DoS）；三处 FreeBSD rustup-init 改用 `mktemp` 私有临时名。
   复审记录见 `docs/analysis/2026-11-28-multi-tool-security-scan.md` §4.3。
+- **SonarCloud 全项目清零（代码收口，2026-11-29）**：前端 28 处 Promise 显式 `void`／`.catch`；
+  8 处回溯型正则改为线性解析（含品牌母版 `HTMLParser`）；2 处浮点等值断言改 `math.isclose`；
+  2 处交替分支补 `(?:...)`；两处 `curl` 补 `--proto '=https'`；Bearer 测试夹具改为运行时拼接。
+  其余误报／接受边界逐条 triage（见 `docs/analysis/2026-11-28-multi-tool-security-scan.md` §3.7）。
 - **Claude Security 的 ZCode 适配（2026-11-28，用户指令）**：上游 `claude-security` 0.13.1 只支持
   Claude Code 的 Workflow 门面，ZCode 编译器拒绝其 `scan.js`（`export`／`parallel`／`setTimeout`）。
   按其 `scan-inventory`／`scan-researcher`／`scan-verifier` 语义提供 ZCode 原生移植：全局工作流

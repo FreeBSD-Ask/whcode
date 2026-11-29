@@ -182,7 +182,7 @@ download_archive() {
         if command -v fetch >/dev/null 2>&1; then
             fetch -q -o "$ARCHIVE" "$DUCKDB_URL" 2>>"$BUILD_LOG"
         elif command -v curl >/dev/null 2>&1; then
-            curl -fsSL --retry 2 --connect-timeout 30 -o "$ARCHIVE" "$DUCKDB_URL" \
+            curl -fsSL --proto '=https' --retry 2 --connect-timeout 30 -o "$ARCHIVE" "$DUCKDB_URL" \
                 2>>"$BUILD_LOG"
         else
             echo "无 fetch/curl，无法下载源码归档" >>"$BUILD_LOG"
