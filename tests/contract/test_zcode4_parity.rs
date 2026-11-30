@@ -132,7 +132,7 @@ fn matrix_declares_baseline_and_domains() {
         text.contains(BASELINE),
         "矩阵必须写入 ZCode 4.0 基线 commit"
     );
-    let rows = parse_rows(&section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
+    let rows = parse_rows(section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
     assert!(rows.len() >= 60, "域级矩阵行数不足：{}", rows.len());
     let domains: BTreeSet<char> = rows
         .iter()
@@ -155,7 +155,7 @@ fn matrix_declares_baseline_and_domains() {
 #[test]
 fn matrix_rows_are_complete() {
     let text = matrix_text();
-    let rows = parse_rows(&section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
+    let rows = parse_rows(section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
     let mut failures = Vec::new();
     for row in &rows {
         failures.extend(validate(row));
