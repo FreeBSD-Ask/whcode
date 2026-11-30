@@ -176,7 +176,7 @@ SSH 白名单命令输出；`surface.rs` 登记与对等契约门禁测试同步
 | T211 | 正向/失败路径测试集（§2.6 全清单），含安全与资源断言 | `tests/`（unit/integration） | T207—T210 |
 | T212 | 文档同步：spec.md FR-718—724、tasks.md 勾选、checklist.md Check、CHANGELOG、实现记录 | `specs/` `docs/` | 全部 |
 
-**门禁链**（提交前）：`fetch-duckdb.py` → `cargo build --locked --workspace` →
+**门禁链**（提交前）：`cargo run -p whcode-dev -- fetch-duckdb` → `cargo build --locked --workspace` →
 `cargo fmt --all --check` → `cargo clippy --workspace --all-targets -- -D warnings` →
 `cargo test --locked --workspace` → layering/layout 门禁 → `traceability.py` +
 `check_counts.py`（FR 计数声明同步）。

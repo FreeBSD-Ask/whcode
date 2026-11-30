@@ -2,8 +2,8 @@
 //!
 //! DuckDB schema、迁移、单写者服务、读取连接、事务、清理与导出（§4.5、§7）。
 //!
-//! DuckDB 原生依赖采用**官方预编译动态库**（非源码构建）：由 `.github/scripts/fetch-duckdb.py`
-//! 拉取并校验 SHA256，构建期经 `DUCKDB_LIB_DIR` 指向 `vendor/duckdb/<version>/`（不入库）。
+//! DuckDB 原生依赖采用**官方预编译动态库**（非源码构建）：由 `crates/whcode-dev`（不链接 DuckDB
+//! 的 Rust 构建前置）拉取并校验 SHA256，构建期经 `DUCKDB_LIB_DIR` 指向 `vendor/duckdb/<version>/`（不入库）。
 //! 平台结论见 `docs/adr/ADR-DB-BUILD.md`。表数量与 schema 版本的权威来源为 [`schema`]
 //! 的 `STORE_SCHEMA_VERSION`／`TABLE_COUNT` 常量，本处不维护状态快照。
 //!

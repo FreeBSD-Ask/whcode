@@ -20,15 +20,12 @@
 
 可复现回查（只读连接，不改数据库）：
 
-```python
-import duckdb
-con = duckdb.connect("local/sacred_sources.duckdb", read_only=True)
-for row in con.execute(
-    "SELECT file_id, block_index, block_content FROM blocks "
-    "WHERE (file_id = 22 AND block_index IN (3, 4, 8)) "
-    "OR (file_id = 41 AND block_index = 52)"
-).fetchall():
-    print(row[0], row[1], row[2][:200])
+```sh
+duckdb -readonly local/sacred_sources.duckdb -c "
+SELECT file_id, block_index, substr(block_content, 1, 200)
+FROM blocks
+WHERE (file_id = 22 AND block_index IN (3, 4, 8))
+   OR (file_id = 41 AND block_index = 52)"
 ```
 
 限定：源文“知难行易，故而‘行’也变得困难”不是“知难而行易”的乐观口号；它同时指出认知是主要困难，认知未完成时行动也会被拖入困难；本文不把“行易”理解为“行动无需理解”。

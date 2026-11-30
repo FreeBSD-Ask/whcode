@@ -83,7 +83,7 @@ pub fn open_workspace_db(workspace: &Path, config: &Config) -> Result<Connection
         .to_string()
         .replace('\\', "/")
         .replace('\'', "''");
-    // async_threads 默认 64（DuckDB 2.0.0），是空闲线程膨胀主因（ADR-042）；与 threads 同预算收敛。
+    // async_threads 默认 64（DuckDB 2.x），是空闲线程膨胀主因（ADR-042）；与 threads 同预算收敛。
     conn.execute_batch(&format!(
         "SET memory_limit = '{}MB'; SET threads = {}; SET async_threads = {}; SET temp_directory = '{}'; \
          SET autoinstall_known_extensions = false; SET autoload_known_extensions = false; \

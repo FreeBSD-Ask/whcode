@@ -8,8 +8,8 @@ description: “Task list for WHCode — Rust 原生 LLM 编码 Harness”
 
 **任务书基线**：v3.0 原文＋v3.1 修订
 （`source-whcode-taskbook-v3-rev-2026-11-30.md`，TB-01—TB-05）；修订条目覆盖范围内以
-修订书为准。TB-01—TB-03（DuckDB 2.0.1、数据库工具链 CLI＋Rust、零 Python 数据库工具）
-的实施任务尚未入账，不得表述为已交付。
+修订书为准。TB-01—TB-03 的实施任务已入账 T435—T437（2026-11-30，本地完成、CI 未运行，
+按 ADR-037 未勾选）。
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/, quickstart.md
 
@@ -3321,3 +3321,39 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   95 条全部 FIXED、`resolved=false` 0、WONTFIX／False Positive 各 0、QG OK。合并 PR #22 后
   main `558a00d` 重分析仍 0；platform-verification run `46243548914` success、CodeQL run
   `46243548890` success、`check-code-scanning.py` GO。详见 Check 506 复审补充。
+
+## Tasks（2026-11-30 追加）：任务书 v3.1 实施（DuckDB 2.0.1 与零 Python 数据库工具链）
+
+- [ ] T435（TB-01／ADR-DB-BUILD 修订）DuckDB 2.0.1 全量升级：7 个 `Cargo.toml` 锁
+  `=1.20001.0`、`Cargo.lock`；Windows amd64／arm64 shared-libs 与 CLI 以官方 Release API
+  digest＋本机复算双校验；FTS amd64／arm64 登记；`.cargo/config.toml` 与 CI vendor 路径切
+  2.0.1；FreeBSD 脚本锁 v2.0.1（提交 `8d78114e90a53823803660bf821f6073ac87da8c`）。
+  **本地完成（2026-11-30）**：`cargo build --locked --workspace`、store 201/201、doctor
+  `v2.0.1`、2026-10-24 生成的 schema v6 旧库读取／写入／自动备份后迁移到 v18；证据
+  `artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt`。**未取得**：CI 全平台回填、
+  FreeBSD／ARM64 运行证据、回退演练。
+  （开工前置：任务认知卡——方向：把引擎、crate、CLI、CI 与 BSD 构建统一到 2.0.1；
+  目标：版本一致且可复现；用户意图：全量实际升级，不停留在文档；判据：doctor `v2.0.1`、
+  store 全绿、旧库可迁移；非目标：不换后端、不改平台范围；手段：官方预编译包＋Rust
+  构建前置；2026-11-30 实施时记录）
+
+- [ ] T436（TB-02／TB-03）数据库工具链收敛到 DuckDB CLI＋Rust、零 Python：新增
+  `crates/whcode-dev`（不链接 DuckDB，ureq＋sha2＋flate2＋tar）承接下载、校验、安全解包、
+  PROVENANCE 与 FTS 分发；新增 `whcode-store` 的 `seed_fixture` 二进制；两个 benchmark
+  删除 `import duckdb` 并改调 Rust 种子；删除原 Python fetch 脚本（路径已移除）、
+  `requirements-dev.txt` 的 duckdb 包与 CI 两处 `pip install duckdb`。**本地完成
+  （2026-11-30）**：whcode-dev clippy 零告警、fetch 实测 amd64／arm64 复用缓存与 FTS、
+  seed 10 事件／3 任务实测；证据同上。**未取得**：CI 实跑。
+  （开工前置：任务认知卡——方向：数据库工具链只保留 DuckDB CLI 与 Rust；目标：删除
+  Python 驱动与 pip 依赖；用户意图：不再维护两套数据库工具语义；判据：零 Python 契约
+  通过、seed 与 fetch 实测；非目标：不迁移非数据库 Python 门禁；手段：Rust 构建前置＋
+  Rust 种子＋CLI 数据面；2026-11-30 实施时记录）
+
+- [ ] T437（TB-01／TB-03 门禁）新增契约 `test_duckdb_version_single_source`（引擎、crate、
+  vendor、CI、BSD 脚本一致）与 `test_db_toolchain_no_python`（含植入样本失败路径）；
+  spec／AGENTS／CONTRIBUTING／quickstart／ADR／matrices／CHANGELOG 同步。**本地完成
+  （2026-11-30）**：两契约分别 1/1、2/2 通过；docs-style、EOL、counts、traceability、
+  coherence pre 全绿。**未取得**：CI 门禁运行记录。
+  （开工前置：任务认知卡——方向：把版本与语言边界变成可执行门禁；目标：防止 2.0.0
+  回流与 Python 工具复活；用户意图：修订书不只停留在文字；判据：两个契约测试通过；
+  非目标：不新增第三方扫描依赖；手段：Rust 契约测试；2026-11-30 实施时记录）

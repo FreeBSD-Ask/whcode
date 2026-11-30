@@ -17,7 +17,7 @@
 > 冲突判定顺序：公理 ＞ 规则正文 ＞ 本文件；方法论只在解释与复审中使用。层级声明由公理
 > `COH-M1-06` 在 `pre` 阶段校验。
 
-**最后更新**：2026-11-17 | **适用版本**：`0.1.0`（M0 基线，未发布）
+**最后更新**：2026-11-30 | **适用版本**：`0.1.0`（M0 基线，未发布）
 
 ## 1. 项目定位与硬边界
 
@@ -49,9 +49,9 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   三者代码与文档保留，不作验收结论；
 - 不使用任何 GNU 工具链；Rust 锁定 1.100.0（`rust-toolchain.toml`，2026-11-14 用户指令，ADR-069），MSRV 声明为 1.100；
 - **数据库工具链与 Rust 内存安全（2026-11-30 用户指令，任务书 v3.1 TB-01—TB-05）**：
-  DuckDB 引擎与 CLI 目标版本 2.0.1（当前实现 2.0.0，升级未完成，见
+  DuckDB 引擎与 CLI 已锁 2.0.1、crate `=1.20001.0`（2026-11-30 实施，见
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链
-  只允许 DuckDB CLI 与 Rust，完全淘汰 Python 数据库工具；SQL 外部输入必须参数绑定；
+  只允许 DuckDB CLI 与 Rust，Python 数据库工具已淘汰；SQL 外部输入必须参数绑定；
   自有 Rust 代码一律禁止 `unsafe`（含 build.rs、测试与示例），唯一例外按 ADR-015；
 - 许可证 BSD-2-Clause，版权主体 FreeBSD 中文社区；
 - **GUI 必须原生**：禁止以内嵌浏览器引擎（WebView／WebView2、CEF、Tauri／wry、Electron、
@@ -122,7 +122,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 | 6 | `specs/001-whcode-harness/checklist.md` | 验收检查点：改了什么就要能对上哪个 Check |
 | 7 | `docs/guides/repository-layout.md` | 目录分类与根文件白名单（由测试强制） |
 | 8 | `docs/guides/software-engineering-process.md` | G0—G5 门禁、角色合并、产物映射 |
-| 9 | `docs/guides/design-principles.md`、`module-design.md` | 设计原则与 16 个 crate 的职责边界 |
+| 9 | `docs/guides/design-principles.md`、`module-design.md` | 设计原则与 17 个 crate 的职责边界 |
 | 10 | `docs/guides/ui-design.md`、`gui-suspend.md` | 主题色值、墨水屏/AMOLED、i18n/RTL、挂起规则 |
 | 11 | `docs/adr/`、`docs/matrices/` | 已批准决策与平台/能力矩阵（先看，勿重复决策） |
 | 12 | `docs/guides/test-model-sensenova.md` | 测试模型接入、图像输入、已知限制与实测记录 |
@@ -147,7 +147,7 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 
 ```powershell
 python .github/scripts/setup-windows-llvm.py                  # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN
-python .github/scripts/fetch-duckdb.py                        # 首次构建前置：拉取并校验 DuckDB（交叉／ARM64 载荷：--target aarch64-pc-windows-msvc，ADR-043；构建目标已为 gnullvm，载荷仍取 msvc 包）
+cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前置：Rust 工具拉取并校验 DuckDB（不链接 DuckDB；交叉／ARM64 载荷：--target aarch64-pc-windows-msvc，ADR-043；构建目标已为 gnullvm，载荷仍取 msvc 包）
 cargo build --locked --workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -219,6 +219,7 @@ whcode-llm / whcode-speckit / whcode-tools / whcode-runtime / whcode-mcp / whcod
 whcode-tui / whcode-cui / whcode-web / whcode-ssh ← 前端适配器：依赖 whcode-app 与 whcode-domain；
                                     不自行打开数据库（web／ssh 只透传装配根注入的 `Connection` 类型，ADR-018/030）
 whcode-bin     ← 装配根：配置、日志、feature 组装
+whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 DuckDB、不依赖内部 crate
 ```
 
 - 平台差异只能出现在 `whcode-platform`；其他 crate 出现 `cfg(target_os)` 即门禁失败。
@@ -232,7 +233,7 @@ whcode-bin     ← 装配根：配置、日志、feature 组装
 批次，包括 build.rs、测试、示例与 CI 辅助代码；不以任务类型为由豁免：
 
 - 自有 crate 的普通 Rust 禁止 `unsafe`：`workspace.lints.rust.unsafe_code = "forbid"`；契约测试
-  `crates_forbid_unsafe_code_via_workspace_lints` 校验 16 个成员与 `tests` 全部继承。
+  `crates_forbid_unsafe_code_via_workspace_lints` 校验 17 个成员与 `tests` 全部继承。
   `forbid` 不可被 `#[allow]` 覆盖；`build.rs` 与测试代码同样受约束。汇编例外仅按 ADR-015
   执行：独立 crate/模块、安全包装、跨平台回退与差分测试，不得在现有 crate 内开洞。
 - clippy 默认组（`all`）零告警；CI 以 `-D warnings` 强制，禁止用 `#[allow]` 静默绕过

@@ -19,6 +19,7 @@ whcode-store / whcode-llm / whcode-speckit / whcode-tools / whcode-runtime / whc
 whcode-tui / whcode-cui / whcode-web / whcode-ssh   （只经 app 访问状态，禁止触库）
    ↑
 whcode-bin           （装配根：配置、日志、feature）
+whcode-dev           （构建前置：DuckDB 载荷下载/校验/解包；不链接 DuckDB）
 ```
 
 TLS 的依赖落点是这条边界的特例（ADR-031／ADR-040）：**出站**信任装配在 `whcode-llm` 的

@@ -61,7 +61,7 @@ jobs:
           "STABILITY_SECONDS=$seconds" >> $env:GITHUB_ENV
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: 编译长跑夹具（release；只编译夹具所需依赖，不构建 GUI／发布壳层）
         run: cargo test --release --locked -p whcode-tests --test stability_run --no-run

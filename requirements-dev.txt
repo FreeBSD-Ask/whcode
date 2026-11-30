@@ -3,14 +3,12 @@
 #
 # - pillow：GUI 探针截图与像素统计（.github/scripts/gui-probe.py）
 # - fonttools：GUI 运行时字体子集生成（.github/scripts/subset-fonts.py；生成物入库，日常构建不需要）
-# - duckdb：NFR 夹具种子数据（.github/scripts/benchmarks/measure-nfr-budgets.py 的 10 万事件夹具）；
-#   版本与引擎对齐（DuckDB 2.0.0），只用于开发/CI 测量，产品运行期零第三方依赖
 # - pywin32：NFR-205 真实控制台 TUI 测量（measure-nfr-budgets.py 的 CreateProcess
 #   CREATE_NEW_CONSOLE + AttachConsole + WriteConsoleInput 驱动链路）；仅 Windows 有意义，
 #   环境标记限定，非 Windows 安装时跳过（否则 pip 解析失败）。
 #
 # 版本与哈希锁定（2026-11-28，Mimosa 深扫 mimosa.supply.unpinned-python-dependency）：
-# 四份依赖均固定精确版本并附 PyPI 发布文件 SHA256；pip 检测到 --hash 后进入
+# 三份依赖均固定精确版本并附 PyPI 发布文件 SHA256；pip 检测到 --hash 后进入
 # hash-checking 模式，索引侧同版本文件被替换会安装失败。升级步骤：改版本号，
 # 用 https://pypi.org/pypi/<包>/<版本>/json 的 digests.sha256 重算本文件哈希，
 # 再以 pip download --only-binary=:all: --platform win_amd64 --python-version 3.12
@@ -190,23 +188,6 @@ fonttools==4.69.1 \
     --hash=sha256:634d7302bd50476e9d4b880db62e4a97d93a1ff516b37ade75bd12d0284af50a \
     --hash=sha256:20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835 \
     --hash=sha256:d09a2ea8ed4c71ac52e789ba9313da3e26cee3f812400d7e8a8b3a38d0f98dfe
-
-duckdb==2.0.0 \
-    --hash=sha256:a3b38d8cdbef10007c64b65efc4087f799c4dc606785aa5f2a425ed13658ca01 \
-    --hash=sha256:9bcc9921be0e1b2404b96a7fb447a8b80fe2f3a919cdc976ca6c39951cc8f2f5 \
-    --hash=sha256:61a244faae9fd787e30f4c76888769ec49e79736c434f698e8178a00af8348f0 \
-    --hash=sha256:bcdf10dfbc2c1a6bdc5b2a94bba5b15481e552c5745c2af1994617b0eb6bc750 \
-    --hash=sha256:5a3601121c7cc50d0b70412995634682fafcb58a0156d5d663dfd0b3bbe30a33 \
-    --hash=sha256:a387d4907b535a4bd82ba8aede6809d0bf023dfbb21362832f3c9848aea7743c \
-    --hash=sha256:62bea9a1786be98d2906197c67a4089cc8b34d66d19e87e5543d8201e81323ad \
-    --hash=sha256:cb1cc30318397c3bcffa6b683196293698052588de3c1ba1e144ba0c72560ce9 \
-    --hash=sha256:46c7a299ff5f45be9068cfc0ceecb3fd574af9535de8cb6908ae8b52d2846cbd \
-    --hash=sha256:b5d758b53751c930e09d371230241005ea5203c8edc65a1e1fafca83fcc906ef \
-    --hash=sha256:e38daf0acbad9de7ce892d402b68409519291ee16af3c2cba85ace3b085c7eaa \
-    --hash=sha256:ab51ec57d329d6f3df37c0287b55d71c3fc07bb54b61d1afed09104f953b1431 \
-    --hash=sha256:f61c96547ed432f54dae42a717fd88563eda55cb47549715fac9f61f770c205a \
-    --hash=sha256:c5e6708efaa8647e0914a16f1914354419e529a1925929950e7d610418e45873 \
-    --hash=sha256:09de511ef0dc76a5213e8d3d87a8b89bb4d3e8a6fe73a9f60dc001269946b44f
 
 pywin32==312 ; sys_platform == "win32" \
     --hash=sha256:772235332b5d1024c696f11cea1ae4be7930f0a8b894bb43db14e3f435f1ff7e \

@@ -89,7 +89,7 @@ jobs:
             echo "rustc_version=$(rustc --version)" >> "$progress"
             echo "phase=toolchain-ok at=$(date -u +%FT%TZ)" >> "$progress"
 
-            # libduckdb.so（DuckDB 2.0.0 源码构建）是链接前置；脚本恒退出 0，读证据裁决。
+            # libduckdb.so（DuckDB 2.0.1 源码构建）是链接前置；脚本恒退出 0，读证据裁决。
             sh .github/scripts/platform-matrix/bsd-duckdb.sh
             if ! grep -q '^store_gate = GO' artifacts/store-acceptance/freebsd-store.txt; then
               echo "a2_diag_result=BLOCKED（DuckDB 构建 NO-GO，前置缺失，非崩溃结论）" >> "$progress"

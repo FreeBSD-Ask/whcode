@@ -1,8 +1,8 @@
 {
   "discipline": {
-    "generated_at": "2026-10-24T19:24:42+08:00",
-    "os": "Microsoft Windows [Version 10.0.26300.9550]",
-    "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "generated_at": "2026-11-30T07:22:12+08:00",
+    "os": "Microsoft Windows [Version 10.0.26300.9974]",
+    "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
     "build_type": "release",
     "exe": "D:\\WHCode\\target\\release\\whcode.exe",
     "sampling": "GetProcessMemoryInfo（RSS）/ GetProcessTimes（CPU），50 ms 轮询；Rust 侧 tests/stability/test_nfr_budget.rs 进程内 Instant+current_rss_bytes"
@@ -24,10 +24,10 @@
       "measured": true,
       "budget_mb": 80.0,
       "samples": 20,
-      "median_mb": 39.26,
-      "max_mb": 39.62,
+      "median_mb": 40.62,
+      "max_mb": 40.92,
       "passed": true,
-      "method": "10 万事件+1 万任务工作区，20 轮 sessions/events/tasks 读请求，GetProcessMemoryInfo 采样，判据取中位数"
+      "method": "10 万事件+1 万任务工作区，20 轮 sessions/events/tasks 读请求（--tls off 明文档位，与 ADR-025 冻结基线同夹具），GetProcessMemoryInfo 采样，判据取中位数"
     },
     {
       "nfr": "NFR-205",

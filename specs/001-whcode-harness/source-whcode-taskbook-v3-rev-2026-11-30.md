@@ -1,6 +1,6 @@
 # WHCode 技术任务书 v3.1 修订（2026-11-30）
 
-**状态**：已登记，实施未完成（用户指令，2026-11-30）
+**状态**：已登记；TB-01—TB-03 本地实施完成，CI 未回填（用户指令，2026-11-30）
 
 **基线**：`source-whcode-taskbook-v3.md`（《WHCode 技术任务书 v3.0》，2026-10-20，只读，不改写）
 
@@ -16,9 +16,9 @@ ADR-042（连接线程预算）；ADR-103（Code Scanning advanced setup）；NF
 
 | 条目 | 主题 | 当前事实 | 修订目标 |
 |---|---|---|---|
-| TB-01 | DuckDB 引擎与 CLI 版本 | 引擎 2.0.0，crate `=1.20000.0` | 引擎与 CLI 均锁 2.0.1，crate `=1.20001.0` |
-| TB-02 | 数据库工具链形态 | Python 脚本＋Python `duckdb` 模块＋少量 CLI | 只由 DuckDB CLI 与 Rust 组成；构建前置工具用 Rust |
-| TB-03 | 数据库工具链语言边界 | 允许 Python 读写 DuckDB | 数据库工具链完全淘汰 Python |
+| TB-01 | DuckDB 引擎与 CLI 版本 | 引擎、CLI、crate 已锁 2.0.1／`=1.20001.0`（2026-11-30 实施） | 保持版本一致并防止 2.0.0 回流 |
+| TB-02 | 数据库工具链形态 | 已迁移到 DuckDB CLI＋Rust（`whcode-dev`、`seed_fixture`） | 删除 Python 下载与夹具实现 |
+| TB-03 | 数据库工具链语言边界 | Python DuckDB 依赖已清零；零 Python 契约通过 | 以 Rust 契约阻止复活 |
 | TB-04 | CodeQL 语言覆盖 | 已覆盖 rust、javascript、actions | 把“Rust 必选”写成基线要求并持续取证 |
 | TB-05 | Rust 内存安全 | workspace `unsafe_code = "forbid"`，活代码零 unsafe | 升为全局编程要求；任何自有 Rust 代码禁止 unsafe |
 
@@ -33,14 +33,16 @@ ADR-042（连接线程预算）；ADR-103（Code Scanning advanced setup）；NF
 | `duckdb` crate `1.20001.0` | 2026-11-20T20:34:45Z 发布，MSRV 1.88，未 yanked | <https://crates.io/api/v1/crates/duckdb/1.20001.0> | 已核验 |
 | 官方 Windows 预编译资产名 | `duckdb-shared-libs-windows-amd64.tar.gz`、`duckdb-shared-libs-windows-arm64.tar.gz` | v2.0.1 release 资产清单 | 已核验 |
 | 官方 CLI 资产名 | `duckdb-cli-windows-amd64.tar.gz`／`.zip`、`duckdb-cli-windows-arm64.tar.gz`／`.zip` | v2.0.1 release 资产清单 | 已核验 |
-| 仓库当前引擎 | 2.0.0 | `fetch-duckdb.py`、CI `vendor/duckdb/2.0.0`、`bsd-duckdb.sh` | 已核验 |
-| 仓库当前 crate | `=1.20000.0` | 6 个 `Cargo.toml` | 已核验 |
+| 仓库当前引擎 | 2.0.1（2026-11-30 实施） | `crates/whcode-dev`、CI `vendor/duckdb/2.0.1`、`bsd-duckdb.sh` | 已核验 |
+| 仓库当前 crate | `=1.20001.0` | 7 个 `Cargo.toml`（6 个 crate＋tests） | 已核验 |
 | CodeQL 当前语言 | rust、javascript、actions；`build-mode: none`；`security-extended` | `.github/workflows/codeql.yml`、ADR-103 | 已核验 |
 | 当前 unsafe 代码 | 活代码 0 处；9 处命中均为注释 | `rg` 扫描＋`cargo test -p whcode-tests --test layering` 6/6 通过 | 已核验 |
 
-**未取得的证据**：2.0.1 各归档的 SHA256 与字节数、2.0.1 FTS 扩展哈希、2.0.0 数据库文件
-在 2.0.1 下的打开／迁移结果、FreeBSD 2.0.1 源码构建结果、去 Python 后 10 万事件夹具的
-生成耗时。以上在实施时取得前，一律标 `[待验证]`，不得写成已交付。
+**已取得的实施证据**：2.0.1 各归档的 SHA256 与字节数、2.0.1 FTS amd64／arm64 哈希、
+2.0.0 数据库文件在 2.0.1 下的打开／写入／迁移结果、Windows amd64 构建与 store 201/201、
+CLI 版本探测。**未取得的证据**：FreeBSD 2.0.1 源码构建与 CLI 运行结果、NetBSD 2.0.1
+构建、ARM64 原生运行证据、完整 FTS 建索引与排序查询、2.0.0→2.0.1 回退演练。以上在取得
+前仍标 `[待验证]`，不得写成已交付。
 
 ## 2. TB-01：DuckDB 引擎与 CLI 锁定 2.0.1
 
@@ -51,8 +53,8 @@ ADR-042（连接线程预算）；ADR-103（Code Scanning advanced setup）；NF
 2. **CLI**：项目使用的 DuckDB CLI 与引擎同版本 `2.0.1`。CLI 不是可选装饰：它是
    TB-02 数据面的执行器之一，其版本必须与引擎一致。
 3. **单一事实源**：版本号只允许在下列位置出现，且必须一致：
-   - `Cargo.toml`（workspace 依赖与 6 个使用方）；
-   - `.github/scripts/fetch-duckdb.py` 的版本常量与载荷表（实施 TB-02 后迁移到 Rust 工具）；
+   - `Cargo.toml`（workspace 依赖与 7 个使用方：6 个 crate＋`tests`）；
+   - `crates/whcode-dev/src/main.rs` 的版本常量与载荷表；
    - `.github/scripts/platform-matrix/bsd-duckdb.sh` 的标签、提交与安装前缀；
    - CI 的 `vendor/duckdb/<版本>` 路径与缓存键；
    - `PROVENANCE.txt`、`doctor --json` 的 `duckdb_engine_version`、依赖记录与发布包。
@@ -106,7 +108,7 @@ ADR-042（连接线程预算）；ADR-103（Code Scanning advanced setup）；NF
 
 ### 2.5 复审触发（绑定命令）
 
-1. `python .github/scripts/fetch-duckdb.py --check`（或其 Rust 替代）失败 ⇒ 复审版本与哈希。
+1. `cargo run -p whcode-dev -- fetch-duckdb --check` 失败 ⇒ 复审版本与哈希。
 2. `cargo tree -p whcode-store | rg 'duckdb v'` 与 `doctor --json` 版本不一致 ⇒ 复审单一事实源。
 3. DuckDB 发布 2.0.2 或 2.1 ⇒ 复审本条目，不自动跟随。
 
@@ -144,9 +146,9 @@ Rust 工具（建议名 `xtask` 或 `whcode-dev`，最终名以 ADR 为准），
 
 | 现有对象 | 现状 | 迁移后 | 备注 |
 |---|---|---|---|
-| `.github/scripts/fetch-duckdb.py` | Python 下载／校验／解包 | Rust 构建前置工具 | 删除 Python 文件，保留同等安全校验 |
-| `.github/scripts/benchmarks/measure-nfr-budgets.py` 的 `import duckdb` | Python 模块播种 10 万事件 | CLI 批量 SQL 或 Rust 夹具生成器 | 只用 CLI 时须证明耗时与内存可接受 |
-| `.github/scripts/benchmarks/measure-memory-pressure.py` 的 `import duckdb` | Python 模块播种压力夹具 | 同上 | 参数化生成，不拼接外部输入 |
+| `.github/scripts/fetch-duckdb.py` | Python 下载／校验／解包 | 已迁移到 `crates/whcode-dev`，Python 文件已删除 | 保留同等安全校验与 PROVENANCE |
+| `.github/scripts/benchmarks/measure-nfr-budgets.py` 的 `import duckdb` | Python 模块播种 10 万事件 | 已改调 `whcode-store` 的 `seed_fixture` | 参数绑定；Python 不触库 |
+| `.github/scripts/benchmarks/measure-memory-pressure.py` 的 `import duckdb` | Python 模块播种压力夹具 | 已改调 `seed_fixture` | 参数绑定；Python 不触库 |
 | `.github/scripts/platform-matrix/bsd-duckdb.sh` | Shell 源码构建 `libduckdb.so` | 保留 Shell 胶水，增加 `BUILD_SHELL=ON` 产出 CLI | 版本锁 `v2.0.1`；不作为 Python 替代品 |
 | `.github/scripts/platform-matrix/record_deps.py` | Python 读 `doctor --json` 记录依赖 | 可保留 | 它不读写 DuckDB 文件，不属数据库工具链；若后续触库则按 TB-03 处理 |
 | `requirements-dev.txt` 的 `duckdb==2.0.0` | Python wheel 依赖 | 删除 | 同步删除 CI 的 `pip install duckdb==2.0.0` 两处 |
@@ -315,11 +317,11 @@ GitHub 更改 Code Scanning 默认威胁模型。任一发生即复审本条目�
 
 ## 7. 实施拆解（建议入账，尚未改变现有计数）
 
-> 本节是执行顺序与验收映射，不是已完成任务。截至 2026-11-30，账本仍为 434 条任务、
-> 506 项 Check、186 条 FR；实施批次启动时按仓库纪律在 `tasks.md`／`checklist.md` 追加
-> 编号，并同步 `check_counts.py` 的声明。建议编号如下，最终以入账时为准。
+> 本节是执行顺序与验收映射。截至 2026-11-30 已入账 T435—T437 与 Check 507—509；当前
+> 账本为 437 条任务、509 项 Check、186 条 FR。T435—T437 在本地完成并标 `[ ]`（CI 未运行，
+> 按 ADR-037 不勾选、不以本地全绿冒充 CI 通过）。
 
-| 批次 | 建议任务 | 内容 | 前置 | 验收 | 回退 |
+| 批次 | 任务 | 内容 | 前置 | 验收 | 回退 |
 |---|---|---|---|---|---|
 | I1 版本升级 | T435 | 6 个 `Cargo.toml` 升 `=1.20001.0`；Cargo.lock；fetch 常量与哈希；CI 路径与缓存键；`bsd-duckdb.sh` 锁 v2.0.1；文档版本 | 下载 2.0.1 资产并复算哈希 | TB-01 全部判据 | 单提交回退到 2.0.0 目录与锁定 |
 | I2 工具迁移 | T436 | 新增不链接 DuckDB 的 Rust 构建前置工具；迁移 fetch；benchmark 夹具改 CLI／Rust；删除 Python duckdb 依赖与 CI 安装；BSD 构建产出 CLI | I1 的哈希与 CLI 资产 | TB-02、TB-03 判据 | 保留旧脚本一个批次，双跑对照后删除 |
@@ -341,7 +343,7 @@ GitHub 更改 Code Scanning 默认威胁模型。任一发生即复审本条目�
 | 位置 | 动作 |
 |---|---|
 | `specs/001-whcode-harness/spec.md` | 顶部注明本修订书为基线修订；实施时新增 FR 或修订既有 FR |
-| `specs/001-whcode-harness/tasks.md` | 实施批次追加任务，引用 TB 编号与验收判据 |
+| `specs/001-whcode-harness/tasks.md` | 已追加 T435—T437，引用 TB 编号与验收判据 |
 | `specs/001-whcode-harness/checklist.md` | 追加可判定 Check，更新计数声明 |
 | `AGENTS.md` | 全局编程要求与数据库工具链边界；CodeQL Rust 必选 |
 | `docs/adr/ADR-034...` | 追加 2.0.1 修订记录 |
@@ -353,16 +355,29 @@ GitHub 更改 Code Scanning 默认威胁模型。任一发生即复审本条目�
 
 | 项 | 状态 | 取得方式 |
 |---|---|---|
-| Windows 2.0.1 shared-libs 与 CLI 的 SHA256／字节数 | 未取得 | 下载后复算，写入常量 |
-| FTS 扩展 2.0.1 的 URL 与哈希（含 arm64 下载完整性） | 未取得 | 下载后复算；不完整则登记缺口 |
-| 2.0.0 数据库文件在 2.0.1 下的兼容性 | 未实测 | 用真实库副本执行打开、迁移、写入、重启 |
+| Windows 2.0.1 shared-libs 与 CLI 的 SHA256／字节数 | 已取得 | Release API digest 与本机复算一致 |
+| FTS 扩展 2.0.1 的 URL 与哈希 | 已取得（amd64／arm64） | 本机下载、gzip 校验、复算哈希 |
+| 2.0.0 数据库文件在 2.0.1 下的兼容性 | 已实测 | schema v6 旧库读取、写入、CHECKPOINT，产品入口备份后迁移到 v18 |
 | FreeBSD 2.0.1 源码构建与 CLI 产出 | 未实测 | `bsd-duckdb.sh` 实跑，读证据文件 |
 | NetBSD 2.0.1 源码构建 | 未实测 | 按 ADR-082 专项通道 |
-| 去 Python 后 10 万事件夹具的耗时与内存 | 未测 | CLI 与 Rust 两方案对照，记录命令与规模 |
+| 去 Python 后 10 万事件夹具的耗时与内存 | 未测 | `seed_fixture` 已迁移；规模耗时未记录 |
 | 第三方依赖内部 unsafe 清单 | 未审计 | `cargo tree`＋依赖审查；不承诺为零 |
 | CodeQL rust job 的最新运行号 | 已有历史证据，需回填当前 | GitHub Actions API |
 
-## 10. 参考
+## 10. 实施状态（2026-11-30）
+
+| 条目 | 状态 | 证据 | 未取得 |
+|---|---|---|---|
+| TB-01 | 本地完成，CI 未跑 | `doctor` 报 `v2.0.1`；store 201/201；旧库 schema v6→v18；`artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt` | FreeBSD／ARM64 运行证据、回退演练 |
+| TB-02 | 本地完成 | `whcode-dev` clippy 零告警；fetch amd64／arm64 与 FTS 实测；`seed_fixture` 10 事件／3 任务 | CI 实跑 |
+| TB-03 | 本地完成 | 零 Python 契约 2/2；requirements、CI 与脚本清零 | CI 实跑 |
+| TB-04 | 已实现 | CodeQL run `46250480145` success；0 条 open | 无 |
+| TB-05 | 已实现 | `layering` 6/6；活代码实际 unsafe 为 0 | 无 |
+
+账本：T435—T437 标 `[ ]`（ADR-037：CI 未运行不勾选）；Check 507—509 标 `[ ]` +
+`[present]`。本地结果只作复现证据，不冒充 CI 通过。
+
+## 11. 参考
 
 1. DuckDB v2.0.1 release：<https://github.com/duckdb/duckdb/releases/tag/v2.0.1>
 2. `duckdb` crate 1.20001.0：<https://crates.io/crates/duckdb/1.20001.0>

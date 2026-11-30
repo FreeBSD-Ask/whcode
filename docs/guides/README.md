@@ -8,7 +8,7 @@
 |---|---|
 | `project-status.md` | 带日期的项目状态快照（里程碑、未完成项、能力与门禁、CI 工作流）；权威账本仍是 tasks.md／checklist.md |
 | `philosophy.md` | 核心哲学与工程方法论（形式审查、正负和解、三重时间、0 信任） |
-| `design-principles.md`、`module-design.md` | 设计原则与 16 个 crate 的职责/依赖/失败模式 |
+| `design-principles.md`、`module-design.md` | 设计原则与 17 个 crate 的职责/依赖/失败模式 |
 | `software-engineering-process.md` | G0—G5 阶段门禁、角色合并、产物映射 |
 | `release-checklist.md` | G5 发布检查表（判据、命令、已知限制、发布后监控；v0.1.0 起） |
 | `requirements-engineering.md` | FR 模板、需求质量判据、三方追溯抽查方法、变更控制 |

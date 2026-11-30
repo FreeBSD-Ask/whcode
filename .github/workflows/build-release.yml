@@ -15,7 +15,7 @@
 #
 # 第四条 lane（ADR-083，2026-11-17 用户批准）：package-freebsd（ubuntu-latest 宿主＋
 # vmactions/freebsd-vm）——FreeBSD 在「完整平台证据通道（硬门禁）」之上扩展为构建交付
-# 目标：rustup 1.100.0＋DuckDB 2.0.0 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
+# 目标：rustup 1.100.0＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
 # → package-freebsd.sh 打包 tar.gz＋安装验证（仓库外解包三条命令）＋TUI/Web 冒烟；
 # 结论不作验收，证据身份为 vmactions QEMU（与平台通道同源）。
 #
@@ -100,9 +100,9 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # 按宿主三元组自动选择：amd64 runner 拉 amd64 载荷，windows-11-arm runner 拉 arm64 载荷
-      # （fetch-duckdb.py 的 host_target 推断，ADR-043）。
+      # （whcode-dev 的 host_target 推断，ADR-043）。
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       # ---------------- debug/amd64：依赖图可解 + 依赖记录 ----------------
       - name: 构建（锁定依赖图）
@@ -133,7 +133,7 @@ jobs:
       - name: 发布构建（arm64，gnullvm 交叉，ADR-074）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
         env:
-          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.0/aarch64-pc-windows-msvc
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
         run: cargo build --release --locked -p whcode-bin --target aarch64-pc-windows-gnullvm
 
       # 解包到仓库外临时目录运行，避免仓库内 vendor/duckdb 与 target/ 污染 DLL 搜索路径。
@@ -260,7 +260,7 @@ jobs:
             fi
             rustc -vV
             cargo -V
-            # DuckDB 2.0.0 源码构建（官方无 BSD 预编译包）：产出 libduckdb.so 与 env；
+            # DuckDB 2.0.1 源码构建（官方无 BSD 预编译包）：产出 libduckdb.so 与 env；
             # env 文件同时是版本与就绪标记（WHCODE_DUCKDB_READY）。
             sh .github/scripts/platform-matrix/bsd-duckdb.sh artifacts/release-freebsd/duckdb
             # shellcheck disable=SC1091

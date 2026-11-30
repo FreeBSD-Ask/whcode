@@ -1,7 +1,8 @@
 # WHCode — Rust 原生 LLM 编码 Harness
 #
-# 结构决策见 specs/001-whcode-harness/plan.md：单仓库 Cargo workspace，16 个成员 crate，
-# 职责边界依任务书 §6.2；依赖方向 domain → app → 各适配器，前端不得直接触库（ADR-003）。
+# 结构决策见 specs/001-whcode-harness/plan.md：单仓库 Cargo workspace，17 个成员 crate
+# （含不链接 DuckDB 的构建前置 whcode-dev），另含 tests 包；职责边界依任务书 §6.2；
+# 依赖方向 domain → app → 各适配器，前端不得直接触库（ADR-003）。
 [workspace]
 resolver = "3"
 members = [
@@ -21,6 +22,7 @@ members = [
     "crates/whcode-gui",
     "crates/whcode-platform",
     "crates/whcode-bin",
+    "crates/whcode-dev",
     "tests",
 ]
 

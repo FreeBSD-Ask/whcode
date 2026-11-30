@@ -74,7 +74,7 @@ jobs:
 
       - name: 拉取 DuckDB 载荷（仅 rust）
         if: matrix.language == 'rust'
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

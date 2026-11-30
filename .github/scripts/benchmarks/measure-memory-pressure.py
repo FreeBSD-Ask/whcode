@@ -29,6 +29,7 @@ import ctypes.wintypes as wintypes
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import platform
 import socket
@@ -41,6 +42,9 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 EXE = ROOT / "target" / "release" / "whcode.exe"
+SEED_EXE = ROOT / "target" / "release" / (
+    "seed_fixture.exe" if sys.platform == "win32" else "seed_fixture"
+)
 REPORT = ROOT / "artifacts" / "memory-pressure-report.json"
 
 
@@ -137,44 +141,25 @@ def prepare_workspace(dir_path: pathlib.Path) -> None:
 
 
 def seed_workspace(dir_path: pathlib.Path, session_id: str, events: int, tasks: int) -> None:
-    """压力夹具：`events` 条事件 + `tasks` 条任务（与 NFR-202 同表同列，规模可调）。"""
+    """压力夹具：经 Rust 种子工具写入（TB-02／TB-03：Python 不触库）。"""
     prepare_workspace(dir_path)
-    try:
-        import duckdb
-    except ImportError as err:  # 明确的依赖缺口，不静默跳过
+    if not SEED_EXE.is_file():
         raise RuntimeError(
-            "缺少 python duckdb 模块（pip install duckdb==2.0.0）：压力夹具无法播种"
-        ) from err
-
-    conn = duckdb.connect(str(dir_path / "whcode.duckdb"))
-    conn.execute(
-        "INSERT INTO sessions (id,title,created_at,last_active_at,status,stage) "
-        "VALUES (?, 'memory-pressure 夹具', epoch_ms(1), epoch_ms(1), 'active', 'plan')",
-        [session_id],
-    )
-    conn.executemany(
-        "INSERT INTO events (seq,id,session_id,kind,payload_json,ts,persistence_level) "
-        "VALUES (?,?,?,?,?,current_timestamp,'redacted')",
+            f"缺少 Rust 种子工具 {SEED_EXE}；请先执行 "
+            "cargo build --locked --release -p whcode-store --bins"
+        )
+    run_captured(
         [
-            (
-                seq,
-                f"E-{seq}",
-                session_id,
-                "StreamingChunk",
-                '{"pad":"' + "x" * 64 + '","seq":%d}' % seq,
-            )
-            for seq in range(1, events + 1)
+            str(SEED_EXE),
+            "--workspace", str(dir_path),
+            "--session", session_id,
+            "--events", str(events),
+            "--tasks", str(tasks),
+            "--title", "memory-pressure 夹具",
         ],
+        cwd=ROOT,
+        check=True,
     )
-    conn.executemany(
-        "INSERT INTO tasks (id,session_id,title,stage,status,acceptance_json,retry_count,updated_at) "
-        "VALUES (?,?,?,?,?,?,0,current_timestamp)",
-        [
-            (f"T-{index}", session_id, f"任务 {index}", "plan", "pending", "[]")
-            for index in range(1, tasks + 1)
-        ],
-    )
-    conn.close()
 
 
 def exe_fingerprint() -> dict:
@@ -353,9 +338,10 @@ def main() -> int:
         return 1
 
     if not args.skip_build:
-        print("构建 release（whcode-bin）…", flush=True)
+        print("构建 release（whcode-bin＋seed_fixture）…", flush=True)
         run_captured(
-            ["cargo", "build", "--locked", "--release", "-p", "whcode-bin"],
+            ["cargo", "build", "--locked", "--release", "-p", "whcode-bin",
+             "-p", "whcode-store", "--bins"],
             cwd=ROOT,
             check=True,
         )

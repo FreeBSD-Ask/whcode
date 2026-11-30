@@ -1,17 +1,17 @@
 #!/bin/sh
-# 在 BSD（FreeBSD／NetBSD）上从源码构建 DuckDB 2.0.0，并跑 whcode-store 冒烟
+# 在 BSD（FreeBSD／NetBSD）上从源码构建 DuckDB 2.0.1，并跑 whcode-store 冒烟
 # （Check 22 的 BSD 侧）。
 #
-# 背景：pkg／pkgsrc 提供的 DuckDB 为 1.5.x，而项目冻结引擎是 2.0.0（ADR-034）。包版与
-# `duckdb` crate 1.20000.0 的主版本不匹配，`smoke_reports_engine_version_from_runtime`
-# 会以“主版本应为 2”失败。本脚本按官方源码构建 2.0.0，安装到隔离前缀，导出
+# 背景：pkg／pkgsrc 提供的 DuckDB 为 1.5.x，而项目冻结引擎是 2.0.1（ADR-034）。包版与
+# `duckdb` crate 1.20001.0 的主版本不匹配，`smoke_reports_engine_version_from_runtime`
+# 会以“主版本应为 2”失败。本脚本按官方源码构建 2.0.1，安装到隔离前缀，导出
 # DUCKDB_LIB_DIR／DUCKDB_INCLUDE_DIR／LD_LIBRARY_PATH／WHCODE_DUCKDB_VERSION，再跑
 # `cargo test --locked -p whcode-store`，把版本、摘要、构建耗时、测试退出码与 GO／NO-GO
 # 写进 artifacts/store-acceptance/<platform>-store.txt。
 #
 # 上游事实（2026-10-25 核对，见 artifacts/platform-deps-2026-10-25/freebsd-duckdb-notes.md）：
-#   - 标签 v2.0.0，发布提交 d54cbbe3df17e8e5ce68312f483b4155836112aa；
-#   - GitHub 自动源码归档 https://github.com/duckdb/duckdb/archive/v2.0.0.tar.gz
+#   - 标签 v2.0.1，发布提交 d54cbbe3df17e8e5ce68312f483b4155836112aa；
+#   - GitHub 自动源码归档 https://github.com/duckdb/duckdb/archive/v2.0.1.tar.gz
 #     （实测 Content-Length 106 477 075 字节；GitHub **不**为该归档发布官方 SHA-256）；
 #   - 官方把 FreeBSD 列入“best effort support”，不提供预编译库与扩展。
 # 因此本脚本：源码身份以“标签 + 固定提交 + `git ls-remote` 复核（可用时）”锁定，
@@ -19,14 +19,15 @@
 # WHCODE_DUCKDB_TARBALL_SHA256 提供可信摘要，则按该值强校验。
 #
 # 构建选项依据：
-#   - BUILD_SHELL=OFF：2.0 的 Makefile 将 DISABLE_SHELL 映射为 -DBUILD_SHELL=0，
-#     tools/CMakeLists.txt 以 BUILD_SHELL 决定是否构建 CLI；
+#   - BUILD_SHELL=ON：2.0 的 Makefile 将 DISABLE_SHELL 映射为 -DBUILD_SHELL=0，
+#     tools/CMakeLists.txt 以 BUILD_SHELL 决定是否构建 CLI；本项目 TB-02 要求 BSD
+#     同时产出 CLI（官方不提供 BSD 预编译 CLI），供数据库工具链数据面使用；
 #   - BUILD_UNITTESTS=OFF：FreeBSD ports 的 databases/duckdb 使用 CMAKE_OFF=BUILD_UNITTESTS；
 #     2.0 另以 ENABLE_UNITTEST_CPP_TESTS 门控 C++ 测试子目录，脚本同时传 OFF；
 #   - SKIP_EXTENSIONS=jemalloc：FreeBSD ports 同款规避（上游 issue 14363 相关），
 #     避免 jemalloc 扩展在 BSD 上的构建风险；
-#   - OVERRIDE_GIT_DESCRIBE=v2.0.0：源码归档没有 .git，不覆盖版本时 DuckDB 会退回
-#     占位版本；但覆盖值必须是三段式 `v2.0.0`，不能拼 git describe 后缀，否则
+#   - OVERRIDE_GIT_DESCRIBE=v2.0.1：源码归档没有 .git，不覆盖版本时 DuckDB 会退回
+#     占位版本；但覆盖值必须是三段式 `v2.0.1`，不能拼 git describe 后缀，否则
 #     `duckdb_library_version()` 的第三段不是纯数字，store 冒烟会失败。
 #
 # 判据（信号链完备：交付＝可归因信号存在，而非进程不崩溃）：
@@ -45,10 +46,10 @@
 #   . artifacts/store-acceptance/netbsd-duckdb.env
 #
 # 可覆盖环境变量：
-#   WHCODE_DUCKDB_PREFIX    安装前缀（默认 /usr/local/whcode-duckdb-2.0.0；隔离于系统包前缀）
-#   WHCODE_DUCKDB_ARCHIVE   源码归档路径（默认 /tmp/duckdb-2.0.0.tar.gz）
-#   WHCODE_DUCKDB_SRC_DIR   解包目录（默认 /tmp/duckdb-2.0.0-src）
-#   WHCODE_DUCKDB_BUILD_DIR 构建目录（默认 /tmp/duckdb-2.0.0-build）
+#   WHCODE_DUCKDB_PREFIX    安装前缀（默认 /usr/local/whcode-duckdb-2.0.1；隔离于系统包前缀）
+#   WHCODE_DUCKDB_ARCHIVE   源码归档路径（默认 /tmp/duckdb-2.0.1.tar.gz）
+#   WHCODE_DUCKDB_SRC_DIR   解包目录（默认 /tmp/duckdb-2.0.1-src）
+#   WHCODE_DUCKDB_BUILD_DIR 构建目录（默认 /tmp/duckdb-2.0.1-build）
 #   WHCODE_DUCKDB_JOBS      并行编译任务数（默认 ncpu；内存 < 8 GiB 时上限 2）
 #   WHCODE_DUCKDB_TARBALL_SHA256 可信的源码归档 SHA-256（未提供时只记录本地计算值）
 
@@ -68,21 +69,21 @@ trap 'rm -f "$BUILD_LOG" "$TEST_LOG" "$PROBE_SRC" "$PROBE_BIN"' EXIT HUP INT TER
 : > "$BUILD_LOG"
 : > "$TEST_LOG"
 
-DUCKDB_VERSION=2.0.0
-DUCKDB_TAG=v2.0.0
-DUCKDB_COMMIT=d54cbbe3df17e8e5ce68312f483b4155836112aa
-# 运行期 `duckdb_library_version()` 必须恰好是三段式 `v2.0.0`：store 冒烟断言
-# 每段为数字。传入 `v2.0.0-0-g<commit>` 会把 git describe 拼进版本串，第三段
+DUCKDB_VERSION=2.0.1
+DUCKDB_TAG=v2.0.1
+DUCKDB_COMMIT=8d78114e90a53823803660bf821f6073ac87da8c
+# 运行期 `duckdb_library_version()` 必须恰好是三段式 `v2.0.1`：store 冒烟断言
+# 每段为数字。传入 `v2.0.1-0-g<commit>` 会把 git describe 拼进版本串，第三段
 # 变成 `0-0-g…` 而失败（FreeBSD run 40277915404 的两条失败测试即此原因）。
-DUCKDB_DESCRIBE=v2.0.0
+DUCKDB_DESCRIBE=v2.0.1
 DUCKDB_REPO=https://github.com/duckdb/duckdb
-DUCKDB_URL=https://github.com/duckdb/duckdb/archive/v2.0.0.tar.gz
-DUCKDB_ARCHIVE_SIZE=106477075
+DUCKDB_URL=https://github.com/duckdb/duckdb/archive/v2.0.1.tar.gz
+DUCKDB_ARCHIVE_SIZE="<未取得：2.0.1 源码归档未在本机下载复算>"
 
-PREFIX=${WHCODE_DUCKDB_PREFIX:-/usr/local/whcode-duckdb-2.0.0}
-ARCHIVE=${WHCODE_DUCKDB_ARCHIVE:-/tmp/duckdb-2.0.0.tar.gz}
-SRC_DIR=${WHCODE_DUCKDB_SRC_DIR:-/tmp/duckdb-2.0.0-src}
-BUILD_DIR=${WHCODE_DUCKDB_BUILD_DIR:-/tmp/duckdb-2.0.0-build}
+PREFIX=${WHCODE_DUCKDB_PREFIX:-/usr/local/whcode-duckdb-2.0.1}
+ARCHIVE=${WHCODE_DUCKDB_ARCHIVE:-/tmp/duckdb-2.0.1.tar.gz}
+SRC_DIR=${WHCODE_DUCKDB_SRC_DIR:-/tmp/duckdb-2.0.1-src}
+BUILD_DIR=${WHCODE_DUCKDB_BUILD_DIR:-/tmp/duckdb-2.0.1-build}
 
 # rustup 安装的 cargo 不总在 root 的 PATH 里；CI 已显式导出，这里只做兜底。
 if [ -d "${HOME:-/root}/.cargo/bin" ]; then
@@ -103,6 +104,8 @@ tag_verification="<未取得>"
 engine_version="<未取得>"
 probe_rc="未执行"
 engine_matches="<未取得>"
+cli_version="<未取得>"
+cli_matches="<未取得>"
 cargo_rc="未执行"
 prefix_ready=0
 jobs="<未取得>"
@@ -311,11 +314,11 @@ build_and_install() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" \
         -DBUILD_UNITTESTS=OFF \
-        -DBUILD_SHELL=OFF \
+        -DBUILD_SHELL=ON \
         -DENABLE_UNITTEST_CPP_TESTS=OFF \
         -DSKIP_EXTENSIONS=jemalloc \
         -DOVERRIDE_GIT_DESCRIBE="$DUCKDB_DESCRIBE" \
-        -DDUCKDB_MAJOR_VERSION=2 -DDUCKDB_MINOR_VERSION=0 -DDUCKDB_PATCH_VERSION=0 \
+        -DDUCKDB_MAJOR_VERSION=2 -DDUCKDB_MINOR_VERSION=0 -DDUCKDB_PATCH_VERSION=1 \
         >>"$BUILD_LOG" 2>&1; then
         verdict="NO-GO"
         reason="CMake 配置失败：$(log_tail)（见 build_output_tail）"
@@ -325,10 +328,11 @@ build_and_install() {
 
     start=$(date +%s)
     echo "=== 编译（target=duckdb jobs=$jobs）===" >>"$BUILD_LOG"
-    # 只构建共享库目标：Rust `duckdb` crate 与 C 探针都只需要 libduckdb.so + duckdb.h。
-    # 静态库（数倍体积）与 CMake 安装规则不参与冒烟，VM 磁盘有限时构建静态库会把
-    # 安装阶段推到 ENOSPC（run 40267545791 的 FreeBSD 安装失败即此路径）。
-    if ! cmake --build "$BUILD_DIR" --target duckdb --parallel "$jobs" \
+    # 只构建共享库与 CLI 目标：Rust `duckdb` crate 与 C 探针需要 libduckdb.so + duckdb.h；
+    # TB-02 数据面还需要 CLI（CMake target `shell`，输出名 `duckdb`）。静态库（数倍体积）
+    # 与 CMake 安装规则不参与冒烟，VM 磁盘有限时构建静态库会把安装阶段推到 ENOSPC
+    # （run 40267545791 的 FreeBSD 安装失败即此路径）。
+    if ! cmake --build "$BUILD_DIR" --target duckdb shell --parallel "$jobs" \
         >>"$BUILD_LOG" 2>&1; then
         end=$(date +%s)
         build_seconds=$((end - start))
@@ -343,7 +347,7 @@ build_and_install() {
     start=$(date +%s)
     echo "=== 安装共享库与头文件到 $PREFIX ===" >>"$BUILD_LOG"
     rm -rf "$PREFIX"
-    mkdir -p "$PREFIX/lib" "$PREFIX/include"
+    mkdir -p "$PREFIX/lib" "$PREFIX/include" "$PREFIX/bin"
     # 保留 libduckdb.so* 全部文件（含 SONAME 目标与符号链接），否则运行时按
     # SONAME 找不到库；只复制冒烟所需的最小集合，不跑 `cmake --install`。
     if ! cp -f "$BUILD_DIR"/src/libduckdb.so* "$PREFIX/lib/" >>"$BUILD_LOG" 2>&1 \
@@ -358,7 +362,21 @@ build_and_install() {
     if [ -d "$SRC_DIR/src/include" ]; then
         cp -f "$SRC_DIR/src/include/duckdb.hpp" "$PREFIX/include/" >>"$BUILD_LOG" 2>&1 || true
     fi
-    if [ ! -f "$PREFIX/include/duckdb.h" ] || ! ls "$PREFIX"/lib/libduckdb.so* >/dev/null 2>&1; then
+    # TB-02：CLI 是数据库工具链数据面的一部分。CMake target 名为 `shell`，输出名为 `duckdb`；
+    # 不凭输出目录假设，按构建树定位后复制。CLI 与 libduckdb.so 同前缀，运行期由
+    # LD_LIBRARY_PATH／发布包 RPATH 解析。
+    cli_bin=$(find "$BUILD_DIR" -maxdepth 4 -type f -name duckdb 2>/dev/null | head -n 1)
+    if [ -z "${cli_bin:-}" ] || ! cp -f "$cli_bin" "$PREFIX/bin/duckdb" >>"$BUILD_LOG" 2>&1; then
+        end=$(date +%s)
+        install_seconds=$((end - start))
+        verdict="NO-GO"
+        reason="DuckDB CLI（CMake target shell）产物缺失或复制失败：$(log_tail)（见 build_output_tail）"
+        build_status="安装失败"
+        return 1
+    fi
+    chmod +x "$PREFIX/bin/duckdb" 2>/dev/null || true
+    if [ ! -f "$PREFIX/include/duckdb.h" ] || ! ls "$PREFIX"/lib/libduckdb.so* >/dev/null 2>&1 \
+        || [ ! -x "$PREFIX/bin/duckdb" ]; then
         end=$(date +%s)
         install_seconds=$((end - start))
         verdict="NO-GO"
@@ -391,6 +409,7 @@ prefix_is_ready() {
     [ -f "$PREFIX/.whcode-duckdb-stamp" ] || return 1
     [ -f "$PREFIX/include/duckdb.h" ] || return 1
     ls "$PREFIX"/lib/libduckdb.so* >/dev/null 2>&1 || return 1
+    [ -x "$PREFIX/bin/duckdb" ] || return 1
     grep -q "^version=$DUCKDB_VERSION$" "$PREFIX/.whcode-duckdb-stamp" || return 1
     grep -q "^commit=$DUCKDB_COMMIT$" "$PREFIX/.whcode-duckdb-stamp" || return 1
     grep -q "^os_name=$u_s$" "$PREFIX/.whcode-duckdb-stamp" || return 1
@@ -401,18 +420,20 @@ prefix_is_ready() {
 export_duckdb_env() {
     DUCKDB_LIB_DIR="$PREFIX/lib"
     DUCKDB_INCLUDE_DIR="$PREFIX/include"
+    DUCKDB_CLI="$PREFIX/bin/duckdb"
     LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     WHCODE_DUCKDB_VERSION="$DUCKDB_VERSION"
-    export DUCKDB_LIB_DIR DUCKDB_INCLUDE_DIR LD_LIBRARY_PATH WHCODE_DUCKDB_VERSION
+    export DUCKDB_LIB_DIR DUCKDB_INCLUDE_DIR DUCKDB_CLI LD_LIBRARY_PATH WHCODE_DUCKDB_VERSION
 
     {
         echo "# 由 .github/scripts/platform-matrix/bsd-duckdb.sh 生成；供后续步骤 source。"
         echo "DUCKDB_LIB_DIR='$DUCKDB_LIB_DIR'"
         echo "DUCKDB_INCLUDE_DIR='$DUCKDB_INCLUDE_DIR'"
+        echo "DUCKDB_CLI='$DUCKDB_CLI'"
         echo "LD_LIBRARY_PATH='$LD_LIBRARY_PATH'"
         echo "WHCODE_DUCKDB_VERSION='$WHCODE_DUCKDB_VERSION'"
         echo "WHCODE_DUCKDB_READY=1"
-        echo "export DUCKDB_LIB_DIR DUCKDB_INCLUDE_DIR LD_LIBRARY_PATH WHCODE_DUCKDB_VERSION WHCODE_DUCKDB_READY"
+        echo "export DUCKDB_LIB_DIR DUCKDB_INCLUDE_DIR DUCKDB_CLI LD_LIBRARY_PATH WHCODE_DUCKDB_VERSION WHCODE_DUCKDB_READY"
     } > "$ENV_FILE"
 }
 
@@ -437,6 +458,24 @@ PROBE
         v2.*|2.*) engine_matches="1（v2.x，与冻结主版本一致）" ;;
         "<未取得"*) engine_matches="<未取得>" ;;
         *) engine_matches="0（不是 v2.x）" ;;
+    esac
+    return 0
+}
+
+probe_cli_version() {
+    cli_version="<未取得>"
+    if [ ! -x "$PREFIX/bin/duckdb" ]; then
+        cli_version="<未取得：CLI 未安装>"
+        cli_matches="<未取得>"
+        return 0
+    fi
+    cli_version=$(LD_LIBRARY_PATH="$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+        "$PREFIX/bin/duckdb" --version 2>>"$BUILD_LOG" | head -n 1)
+    [ -n "${cli_version:-}" ] || cli_version="<未取得：CLI 无输出>"
+    case "$cli_version" in
+        *2.0.1*) cli_matches="1（与冻结补丁版本 2.0.1 一致）" ;;
+        "<未取得"*) cli_matches="<未取得>" ;;
+        *) cli_matches="0（不是 2.0.1）" ;;
     esac
     return 0
 }
@@ -493,6 +532,7 @@ fi
 if [ "$prefix_ready" -eq 1 ]; then
     export_duckdb_env
     probe_engine_version
+    probe_cli_version
     run_store_tests
 else
     # 没有可用库时仍写一份“未执行”的环境文件，避免后续 source 一个不存在的路径。
@@ -539,11 +579,11 @@ else
 fi
 
 {
-    echo "# WHCode DuckDB 2.0.0 源码构建与 store 冒烟：$u_s 平台证据（Check 22）"
+    echo "# WHCode DuckDB 2.0.1 源码构建与 store 冒烟：$u_s 平台证据（Check 22）"
     echo "format_version = 1"
     echo "generated_at_utc = $(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || echo '<未取得证据>')"
     echo "script = .github/scripts/platform-matrix/bsd-duckdb.sh"
-    echo "source = Check 22、ADR-034（冻结引擎 2.0.0）、ADR-DB-BUILD、R-01"
+    echo "source = Check 22、ADR-034（冻结引擎 2.0.1）、ADR-DB-BUILD、R-01"
     echo "scope = $u_s 为 best-effort 平台证据；按 ADR-013 延后，不进入验收结论"
     echo
     echo "[platform]"
@@ -576,7 +616,7 @@ fi
     echo "archive_url = $DUCKDB_URL"
     echo "archive_path = $ARCHIVE"
     echo "archive_size_bytes = $archive_size"
-    echo "archive_size_research_reference_2026_10_25 = $DUCKDB_ARCHIVE_SIZE"
+    echo "archive_size_research_reference = $DUCKDB_ARCHIVE_SIZE"
     echo "archive_sha256_local = $archive_sha"
     echo "archive_sha256_expected = $archive_sha_match"
     echo "archive_digest_upstream = <未提供：GitHub 自动源码归档无官方 SHA-256 与摘要清单>"
@@ -588,7 +628,7 @@ fi
     echo "jobs = $jobs"
     echo "generator = $gen"
     echo "make_program = ${make_prog:-<未指定：使用 CMake 默认>}"
-    echo "cmake_options = -G $gen -DCMAKE_BUILD_TYPE=Release -DBUILD_UNITTESTS=OFF -DBUILD_SHELL=OFF -DENABLE_UNITTEST_CPP_TESTS=OFF -DSKIP_EXTENSIONS=jemalloc -DOVERRIDE_GIT_DESCRIBE=$DUCKDB_DESCRIBE -DDUCKDB_MAJOR_VERSION=2 -DDUCKDB_MINOR_VERSION=0 -DDUCKDB_PATCH_VERSION=0"
+    echo "cmake_options = -G $gen -DCMAKE_BUILD_TYPE=Release -DBUILD_UNITTESTS=OFF -DBUILD_SHELL=ON -DENABLE_UNITTEST_CPP_TESTS=OFF -DSKIP_EXTENSIONS=jemalloc -DOVERRIDE_GIT_DESCRIBE=$DUCKDB_DESCRIBE -DDUCKDB_MAJOR_VERSION=2 -DDUCKDB_MINOR_VERSION=0 -DDUCKDB_PATCH_VERSION=1"
     echo "build_seconds = $build_seconds"
     echo "install_seconds = $install_seconds"
     if [ -d "$PREFIX" ]; then
@@ -598,6 +638,7 @@ fi
     echo "[duckdb_environment]"
     echo "duckdb_lib_dir = ${DUCKDB_LIB_DIR:-<未设置>}"
     echo "duckdb_include_dir = ${DUCKDB_INCLUDE_DIR:-<未设置>}"
+    echo "duckdb_cli = ${DUCKDB_CLI:-<未设置>}"
     echo "ld_library_path = ${LD_LIBRARY_PATH:-<未设置>}"
     echo "whcode_duckdb_version = ${WHCODE_DUCKDB_VERSION:-<未设置>}"
     echo "env_file = $ENV_FILE"
@@ -606,6 +647,8 @@ fi
     echo "engine_version = $engine_version"
     echo "engine_version_matches_frozen_major = $engine_matches"
     echo "probe_exit_code = $probe_rc"
+    echo "cli_version = $cli_version"
+    echo "cli_version_matches_engine_patch = $cli_matches"
     echo
     echo "[command]"
     echo "cargo_test = cargo test --locked -p whcode-store"

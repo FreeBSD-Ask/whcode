@@ -13,6 +13,21 @@
 
 ### 变更
 
+- **DuckDB 2.0.1 全量升级与数据库工具链迁移（2026-11-30，用户指令）**：引擎与 CLI 由
+  2.0.0 升至 2.0.1（2026-11-20 bug fix release），`duckdb` crate 与 `libduckdb-sys` 由
+  1.20000.0 升至 1.20001.0；7 个 `Cargo.toml` 精确锁定。Windows amd64／arm64 载荷与 CLI
+  以 GitHub Release API digest 与本机复算双校验；FTS amd64／arm64 均取得完整包并登记
+  （arm64 旧下载不完整记录关闭）。新增不链接 DuckDB 的 `crates/whcode-dev` 承接下载、
+  校验与安全解包，删除 `.github/scripts/fetch-duckdb.py`；新增 `seed_fixture` 二进制，
+  两个 benchmark 删除 `import duckdb`，`requirements-dev.txt` 与 CI 删除 Python duckdb
+  依赖。新增 `test_db_toolchain_no_python` 与 `test_duckdb_version_single_source` 契约。
+  本地证据：`doctor` 报 `v2.0.1`、store 201/201、CLI `SELECT version()` 返回 `v2.0.1`、
+  schema v6 旧库读取／写入／备份后迁移到 v18；NFR-202（10 万事件）Rust 播种后 RSS 中位
+  40.62 MB ≤ 80 MB，压力通道 2 场景 recorded／0 错误；顺带修复
+  `measure-memory-pressure.py` 的 `_safe_path` 缺少 `import os` 缺陷。详见
+  `artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt`。T435—T437 与 Check 507—509 已入账并
+  标未勾选（CI 未运行，ADR-037）；FreeBSD／ARM64 运行证据与回退演练未取得。
+
 - **任务书 v3.1 修订与全局编程要求（2026-11-30，用户指令）**：新增
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`，登记五项基线
   变更：DuckDB 引擎与 CLI 升级到 2.0.1（`duckdb` crate `=1.20001.0`；当前仍为 2.0.0，

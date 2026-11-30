@@ -1,0 +1,54 @@
+DuckDB 2.0.1 全量升级与数据库工具链迁移证据
+日期：2026-11-30
+主机：Windows 11 amd64，rustc 1.100.0（x86_64-pc-windows-gnullvm），llvm-mingw 20261104
+性质：本地复现证据；按 ADR-037，CI 结论待 GitHub Actions 回填，不以本地结果冒充 CI 通过。
+
+一、版本与资产
+- 引擎目标：DuckDB 2.0.1（2026-11-20 发布，2.0.0 的 bug fix release）
+- crate：duckdb =1.20001.0，libduckdb-sys 1.20001.0（Cargo.lock 已更新）
+- 官方 Release API digest 与本机复算一致：
+  - shared-libs amd64: d51f23831423b82418ee1d5bae324484f9fbe4a2c2424fa5b6be3392453c62ce，20,136,584 字节
+  - shared-libs arm64: 8b5a2b23f78f96bcf8b22204629f02f6b49e08383717338c6b5f951874d1f09e，18,730,993 字节
+  - CLI amd64 zip: 9df372514a06e9edbdca294cc43fdfbfc4e80799c8292d0964239cfcbb8718cf，19,890,817 字节
+  - CLI arm64 zip: 484f1c0df9949f33c30dd81288ac28bbf751a01c61045e8ad2c03527d33e3634，18,511,260 字节
+- FTS 扩展（extensions.duckdb.org/v2.0.1，无官方摘要，本机下载后复算）：
+  - windows_amd64: b25483393c06b6b3f32f9749c1006ee162d7f37d58ab8ee82a772df7b614ede5，14,929,373 字节
+  - windows_arm64: 1eb7c689b9eccc8ecdbaca8a250bb738629d304852e0a1946e77da760d316373，13,992,691 字节（gzip -t 通过；2.0.0 时期“下载不完整”记录关闭）
+- 解包载荷：
+  - duckdb.dll: b20c708edfa245f313701d2a97be5c04d4c8fa1a12ae685d0db5f354fcff665d，61,957,416 字节
+  - duckdb.exe（CLI amd64）: b2b1e558a07c2a5978d01b52b1738b1573019b79b701e497a1a11631324cd924，62,862,632 字节
+
+二、构建与运行时
+- cargo build --locked --workspace：通过（dev profile，24.95 s）
+- cargo test --locked -p whcode-store：201 passed，0 failed（20.12 s）
+- whcode doctor --json：duckdb_engine_version = v2.0.1，duckdb_error = null
+- DuckDB CLI：SELECT version() 返回 v2.0.1
+
+三、2.0.0 旧库兼容性
+- 样本：local/nfr201-probe/whcode.duckdb（2026-10-24 生成，schema v6，798,720 字节）
+- 复制到 local/compat-2.0.0/ 后，2.0.1 CLI 读取：14 张表、events 0 行
+- 2.0.1 CLI 写入 compat_probe 表并 CHECKPOINT：成功
+- whcode db stats --workspace local/compat-2.0.0：自动备份（whcode.duckdb.v0006-1795992061359.bak，798,720 字节，SHA-256 c4b29bf9ed4367d9b5f8e7711305938a7816a50417eeceb6673f7a0d067b17ef），随后迁移到 schema 18，引擎 v2.0.1
+- 迁移后再次读取：compat_probe 1 行，engine v2.0.1
+- 结论：2.0.0 文件的读取、写入与迁移路径在 2.0.1 下实测可用；未声称格式降级可用。
+
+四、数据库工具链迁移
+- 新增 crates/whcode-dev（不链接 DuckDB）：下载、SHA256/字节数校验、安全解包、PROVENANCE、FTS 分发；clippy -D warnings 通过
+- 新增 crates/whcode-store/src/bin/seed_fixture.rs：以参数绑定写入事件与任务；实测 10 事件／3 任务，CLI 查询计数一致
+- 删除 .github/scripts/fetch-duckdb.py；CI 与文档命令改为 cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+- measure-nfr-budgets.py / measure-memory-pressure.py 删除 import duckdb，改调 Rust 种子工具；requirements-dev.txt 删除 duckdb 包；CI 两处 pip install duckdb 步骤删除
+- 新增契约：test_db_toolchain_no_python（2/2 通过）、test_duckdb_version_single_source（1/1 通过）
+- FreeBSD 源码构建脚本锁 v2.0.1、提交 8d78114e90a53823803660bf821f6073ac87da8c，开启 BUILD_SHELL 并产出 CLI；实跑证据待 CI 回填
+
+五、夹具与测量脚本实测
+- NFR-202（10 万事件＋1 万任务）：Rust seed_fixture 播种成功，serve RSS 中位 40.62 MB、
+  峰值 40.92 MB（预算 ≤ 80 MB，20 样本），Python 编排已不导入 DuckDB
+- 压力通道小规模：1000 事件、1 reader、2 rounds，2 场景 recorded，errors=0，峰值 41.23 MB
+- 修复既有缺陷：measure-memory-pressure.py 的 _safe_path 使用 os 但未导入，已补 import os；
+  该缺陷在迁移前也会让任何 --out 路径以 NameError 退出
+
+六、未取得
+- FreeBSD／NetBSD 的 2.0.1 源码构建与 CLI 运行证据（需 CI 或真实平台）
+- ARM64 的 2.0.1 原生运行证据（需 CI）
+- 完整 FTS 建索引与排序查询的 2.0.1 实测（扩展已就位，查询路径由既有 store 测试覆盖）
+- 2.0.0 → 2.0.1 的回退演练（保留 vendor 2.0.0 目录与 crate 锁定说明，未实际回退）

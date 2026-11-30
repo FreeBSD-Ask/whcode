@@ -129,8 +129,9 @@ C 依赖（`ring`、`aws-lc-sys`、`libduckdb-sys` 的头文件消费方）的�
 - **C 依赖新增**（新增带 C 构建的 crate）：`cargo build --workspace` 红且错误含
   `file not found`／链接器缺库——判定：该 crate 需要评估头文件／导入库可得性后再引入，
   不得以“msvc 下能编译”为由直接合入；
-- **DuckDB 官方载荷形态变化**（如只发静态库或 mingw 载荷）：`fetch-duckdb.py --verify`
-  失败或 payload 缺 `duckdb.lib`——判定：先在 gnullvm 下实测新载荷链接与运行，再改映射；
+- **DuckDB 官方载荷形态变化**（如只发静态库或 mingw 载荷）：
+  `cargo run -p whcode-dev -- fetch-duckdb --check` 失败或 payload 缺 `duckdb.lib`——判定：
+  先在 gnullvm 下实测新载荷链接与运行，再改映射；
 - **上游弃用 gnullvm 目标**（`rustup target list` 不再含之，或 rust-toolchain channel
   安装失败）：判定：触发回退方案（§7），并新开 ADR 重定方向；
 - **ARM64 后续切换**：另立修订，不在本 ADR 承诺范围内（显式缺口）。

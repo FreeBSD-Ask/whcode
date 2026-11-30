@@ -244,7 +244,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/duckdb/.cache
-          key: duckdb-2.0.0-payload-${{ matrix.platform }}
+          key: duckdb-2.0.1-payload-${{ matrix.platform }}
 
       - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
         if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
@@ -285,7 +285,7 @@ jobs:
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       # ADR-043：cargo check 只做目标代码级类型检查，不链接、不运行 arm64 二进制；
       # aws-lc-sys 等 C 依赖的目标编译仍会发生，故先拉取 arm64 载荷并覆盖 DUCKDB_LIB_DIR。
@@ -301,11 +301,11 @@ jobs:
         run: |
           $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'llvm-mingw' }) -join ';'
           rustup target add aarch64-pc-windows-msvc
-          python .github/scripts/fetch-duckdb.py --target aarch64-pc-windows-msvc
+          cargo run --locked --quiet -p whcode-dev -- fetch-duckdb --target aarch64-pc-windows-msvc
           # 绝对路径（ADR-069 修订 2026-11-14）：相对值会绕过 cargo [env] 的
           # relative=true 绝对化，link-search 注入到测试进程 PATH 后按测试进程
           # cwd 解析错位——产物缺 dll 运行期才 STATUS_DLL_NOT_FOUND（run 40691533216 同类）。
-          $env:DUCKDB_LIB_DIR = (Join-Path $env:GITHUB_WORKSPACE "vendor/duckdb/2.0.0/aarch64-pc-windows-msvc")
+          $env:DUCKDB_LIB_DIR = (Join-Path $env:GITHUB_WORKSPACE "vendor/duckdb/2.0.1/aarch64-pc-windows-msvc")
           cargo check --locked --workspace --target aarch64-pc-windows-msvc
 
       - name: 格式与静态检查（T003）
@@ -523,7 +523,7 @@ jobs:
 
       - name: 拉取并校验预编译 DuckDB（宿主推断为 arm64 载荷，ADR-043）
         if: matrix.platform == 'windows-arm64'
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: 测试（全量；gnullvm 目标，原生 ARM64 运行；extreme_scale 走周专项）
         if: matrix.platform == 'windows-arm64'
@@ -531,7 +531,7 @@ jobs:
         # 覆盖 .cargo/config.toml 的 amd64 默认值（ADR-043）。必须绝对路径
         # （ADR-069 修订 2026-11-14）：相对值在测试进程 PATH 注入后按 cwd 解析错位。
         env:
-          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.0/aarch64-pc-windows-msvc
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
         run: cargo test --locked --workspace --target aarch64-pc-windows-gnullvm -- --skip extreme_scale
 
       - name: 诊断：ARM64 target 子目录体积（有界缓存的取数依据）
@@ -553,7 +553,7 @@ jobs:
         if: matrix.platform == 'windows-arm64'
         shell: pwsh
         env:
-          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.0/aarch64-pc-windows-msvc
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
         run: |
           New-Item -ItemType Directory -Force artifacts/ssh-acceptance | Out-Null
           cargo test --locked -p whcode-ssh --target aarch64-pc-windows-gnullvm -- --nocapture 2>&1 |
@@ -580,7 +580,7 @@ jobs:
       - name: 运行时 feature 门控测试（T110／ADR-029：原生 ARM64 引擎路径）
         if: matrix.platform == 'windows-arm64'
         env:
-          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.0/aarch64-pc-windows-msvc
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
         run: cargo test --locked -p whcode-runtime --lib --features runtime-js --target aarch64-pc-windows-gnullvm
 
       - name: 产出依赖记录（V-001，ARM64 原生 runner）
@@ -703,14 +703,14 @@ jobs:
               exit 1
             fi
 
-            # DuckDB 2.0.0 源码构建必须先于后续一切链接 libduckdb 的构建与测试：pkg
-            # 无 2.0.0（ADR-034 冻结引擎），版本不匹配时 store 引擎断言必然失败。脚本
+            # DuckDB 2.0.1 源码构建必须先于后续一切链接 libduckdb 的构建与测试：pkg
+            # 无 2.0.1（ADR-034 冻结引擎），版本不匹配时 store 引擎断言必然失败。脚本
             # 只记录不判定（始终退出 0），硬门禁下由本脚本读证据文件并裁决。
-            echo "=== DuckDB 2.0.0 源码构建与 store 冒烟（Check 22／ADR-034）==="
+            echo "=== DuckDB 2.0.1 源码构建与 store 冒烟（Check 22／ADR-034）==="
             sh .github/scripts/platform-matrix/bsd-duckdb.sh
             echo "phase=duckdb-script-done at=$(date -u +%FT%TZ)" >> "$progress"
             if [ ! -f artifacts/store-acceptance/freebsd-duckdb.env ]; then
-              echo "DuckDB 2.0.0 源码构建未产出环境（freebsd-duckdb.env 缺失）：硬门禁下中止"
+              echo "DuckDB 2.0.1 源码构建未产出环境（freebsd-duckdb.env 缺失）：硬门禁下中止"
               exit 1
             fi
             # shellcheck disable=SC1091
@@ -719,7 +719,7 @@ jobs:
               echo "store 门禁 NO-GO：硬门禁下中止（详见 freebsd-store.txt）"
               exit 1
             fi
-            echo "STORE_GATE_RESULT=GO（源码构建 DuckDB 2.0.0；store 冒烟已由 bsd-duckdb.sh 执行）"
+            echo "STORE_GATE_RESULT=GO（源码构建 DuckDB 2.0.1；store 冒烟已由 bsd-duckdb.sh 执行）"
 
             echo "=== SSH 客户端＋服务端 BSD 回环验收（Check 25／96／99；V-004 仍延后）==="
             # 脚本始终退出 0，结论写在 artifacts/ssh-acceptance/<platform>-client.txt；
@@ -1384,7 +1384,7 @@ jobs:
             else
               echo "phase=compiler-missing-${cc_name:-none}-${cxx_name:-none}" >> "$progress"
             fi
-            echo "=== DuckDB 2.0.0 源码构建与 store 冒烟（Check 22／ADR-034）==="
+            echo "=== DuckDB 2.0.1 源码构建与 store 冒烟（Check 22／ADR-034）==="
             WHCODE_DUCKDB_JOBS=2 sh .github/scripts/platform-matrix/bsd-duckdb.sh
             echo "phase=duckdb-script-done at=$(date -u +%FT%TZ)" >> "$progress"
             if [ -f artifacts/store-acceptance/netbsd-duckdb.env ]; then
@@ -1405,7 +1405,7 @@ jobs:
             if [ "${WHCODE_DUCKDB_READY:-0}" = 1 ]; then
               duckdb_ready=1
               if grep -q '^store_gate = GO' artifacts/store-acceptance/netbsd-store.txt; then
-                echo "STORE_GATE_RESULT=GO（源码构建 DuckDB 2.0.0；store 冒烟已由 bsd-duckdb.sh 执行）"
+                echo "STORE_GATE_RESULT=GO（源码构建 DuckDB 2.0.1；store 冒烟已由 bsd-duckdb.sh 执行）"
               else
                 echo "STORE_GATE_RESULT=NO-GO（源码构建就绪但 store 冒烟未通过，详见 netbsd-store.txt）"
               fi
@@ -1535,7 +1535,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/duckdb/.cache
-          key: duckdb-2.0.0-payload-measurements
+          key: duckdb-2.0.1-payload-measurements
 
       - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1563,10 +1563,7 @@ jobs:
         run: python .github/scripts/check-actions.py
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
-        run: python .github/scripts/fetch-duckdb.py
-
-      - name: 安装测量夹具依赖（Python duckdb 2.0.0，与引擎对齐）
-        run: python -m pip install --disable-pip-version-check duckdb==2.0.0
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: 构建（锁定依赖图）
         run: cargo build --locked --workspace
@@ -1669,7 +1666,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/duckdb/.cache
-          key: duckdb-2.0.0-payload-${{ matrix.platform }}
+          key: duckdb-2.0.1-payload-${{ matrix.platform }}
 
       - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1703,7 +1700,7 @@ jobs:
             --rustup-target aarch64-pc-windows-gnullvm
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: extreme_scale（1M 事件夹具；验收目标 gnullvm）
         if: matrix.platform == 'windows'
@@ -1718,7 +1715,7 @@ jobs:
         if: matrix.platform == 'windows-arm64'
         shell: pwsh
         env:
-          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.0/aarch64-pc-windows-msvc
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
         run: |
           New-Item -ItemType Directory -Force artifacts/extreme-scale | Out-Null
           cargo test --locked -p whcode-tests --test extreme_scale `
@@ -1756,16 +1753,10 @@ jobs:
         run: python .github/scripts/check-workflows.py
 
       - name: 拉取并校验预编译 DuckDB
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: 构建（锁定依赖图）
         run: cargo build --locked --workspace
-
-      # 压力夹具用 python duckdb 播种（与引擎 2.0.0 对齐）；托管 runner 未预装该模块，
-      # 缺它时脚本会以"场景异常"退出 1（不静默跳过）。
-      - name: 安装压力夹具依赖（duckdb python 2.0.0）
-        shell: pwsh
-        run: python -m pip install --disable-pip-version-check duckdb==2.0.0
 
       # P7.3／FR-792：压力场景（并发读者／写入压力）没有冻结预算，本步**只记录不判定**——
       # 脚本输出 `budget_mb:null`／`verdict:recorded`，只有"零样本"才失败（未取得信号）。
@@ -1853,7 +1844,7 @@ jobs:
         run: python .github/scripts/check-workflows.py
 
       - name: 拉取并校验预编译 DuckDB
-        run: python .github/scripts/fetch-duckdb.py
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
       - name: 安装截图依赖（Pillow；requirements-dev.txt）
         run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
@@ -1935,7 +1926,7 @@ jobs:
 
       - name: 取 DuckDB 与覆盖率工具
         run: |
-          python .github/scripts/fetch-duckdb.py
+          cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
           rustup component add llvm-tools-preview
           cargo install cargo-llvm-cov --locked
 

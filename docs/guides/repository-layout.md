@@ -14,7 +14,7 @@
 
 | 目录 | 类别 | 职责 | 入库规则 |
 |---|---|---|---|
-| `crates/` | 产品代码 | 16 个成员 crate，按 §6.2 单向依赖（domain → app → 服务 → 前端适配器） | 入库 |
+| `crates/` | 产品代码 | 17 个成员 crate（含构建前置 `whcode-dev`），按 §6.2 单向依赖（domain → app → 服务 → 前端适配器） | 入库 |
 | `tests/` | 验证 | 六类测试：unit / contract / integration / crash / stability / fixtures；每类有 README | 入库 |
 | `docs/` | 治理文档 | `adr/`（决策记录）、`matrices/`（平台/能力/决策矩阵）、`guides/`（操作指南）、`analysis/`（对规则与流程的分析性审计，不承载需求承诺） | 入库 |
 | `research/` | 治理（研究证据） | 外部参照与调研证据：对照、差距登记、参照路径、存疑项、上游源码分析（如 `zcode-comparison/`、`dsh-comparison/`）；**不承载需求承诺**，研究结论转化为承诺须走 G0—G5 门禁（ADR-045） | 入库（引用的外部源码克隆不入库，仍在 `local/`，以路径+commit 指向） |
@@ -46,6 +46,7 @@ whcode-store    ← 唯一 DuckDB 链接点与写者服务
 whcode-llm / whcode-speckit / whcode-tools / whcode-runtime ← 领域服务
 whcode-tui / whcode-cui / whcode-web / whcode-ssh / whcode-gui ← 前端适配器：只依赖 whcode-app，禁止触库（`whcode-gui` 规划中，见 ADR-027／T150）
 whcode-bin      ← 装配根：配置、日志、feature 组装
+whcode-dev      ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 DuckDB、不依赖内部 crate
 ```
 
 由 `tests/contract/test_layering.rs` 可执行强制：前端不触库、domain 零内部依赖、前端互不依赖、

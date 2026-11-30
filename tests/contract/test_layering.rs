@@ -22,7 +22,7 @@ const FRONTENDS: [&str; 5] = [
 
 /// workspace 全部成员 crate（tasks.md T001；T150 新增 `whcode-gui`；T236 新增 `whcode-mcp`；
 /// T323 新增 `whcode-lsp`，ADR-078）。
-const ALL_CRATES: [&str; 16] = [
+const ALL_CRATES: [&str; 17] = [
     "whcode-domain",
     "whcode-app",
     "whcode-llm",
@@ -39,6 +39,7 @@ const ALL_CRATES: [&str; 16] = [
     "whcode-gui",
     "whcode-platform",
     "whcode-bin",
+    "whcode-dev",
 ];
 
 fn repo_root() -> PathBuf {

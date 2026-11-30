@@ -10,9 +10,9 @@
 
 **基线修订（2026-11-30，用户指令）**：新增
 `source-whcode-taskbook-v3-rev-2026-11-30.md`（v3.1，TB-01—TB-05）：DuckDB 引擎与 CLI
-目标 2.0.1；数据库工具链只允许 DuckDB CLI 与 Rust（完全淘汰 Python 数据库工具）；
-CodeQL 必选 Rust；自有 Rust 代码零 `unsafe`。修订书 TB 条目覆盖范围内以修订书为准；
-TB-01—TB-03 尚未实施，不得表述为已交付。
+2.0.1；数据库工具链只允许 DuckDB CLI 与 Rust（Python 数据库工具已淘汰）；CodeQL 必选
+Rust；自有 Rust 代码零 `unsafe`。TB-01—TB-03 已于 2026-11-30 本地实施；CI 未运行，
+按 ADR-037 不以本地结果冒充通过。
 
 **范围决定**：本 spec 完整收录任务书全部需求基线（FR-101—FR-710、NFR、验收标准、里程碑 M0—M9）；用户故事按里程碑切片，M0 为建议 MVP 起步范围（须先通过 M0 风险验证，平台与性能承诺方可冻结）。实现层细节（crate 划分、表结构、批次参数）见 `plan.md`。
 
@@ -853,7 +853,7 @@ taskkill /T /F 口径）（P1）
     `snapshot_context_breakdown_sums_to_total`；Check 493
 
 - **FR-807**: 会话全文检索（P2，ADR-099，用户批准且明确体积不设限）：fts 扩展随包分发
-  （`fetch-duckdb.py` 下载并按 sha256 校验），离线 `LOAD`；`search_messages_ranked` 在扩展
+  （`whcode-dev` 下载并按 sha256 校验），离线 `LOAD`；`search_messages_ranked` 在扩展
   可用时按 `match_bm25` 排序，否则**回退**子串检索并返回 `ranked=false`；索引以
   `fts_index_meta`（schema v17）记录时效，无新消息时零成本跳过重建
   - 依据：ADR-099；ADR-076（FTS 延后项收口）；`research/dsh-comparison` 域 L
@@ -861,7 +861,7 @@ taskkill /T /F 口径）（P1）
     Given 扩展缺失，Then 检索仍可用且 `ranked=false`（不报错、不冒充排序）；
     Given 无新消息，Then 不重建索引（meta 戳记相等即跳过）
   - 证据：`crates/whcode-store/src/search.rs`（`fts_available`／`ensure_fts_index`／
-    `search_messages_ranked`）、迁移 0017、`.github/scripts/fetch-duckdb.py`（扩展分发）；
+    `search_messages_ranked`）、迁移 0017、`crates/whcode-dev`（扩展分发）；
     Check 494
 
 - **FR-808**: turn 中途投喂（P2，ADR-100）：用户可在 turn 执行中追加至多一条消息，在下一步
@@ -1127,7 +1127,7 @@ taskkill /T /F 口径）（P1）
 - **待决策事项 D-01—D-14** 以任务书建议默认值与后续决策进入对应决策点：首版优先 x86_64（D-01）；单库单工作区（D-02）；Web 为独立 UI（D-03）；SSH 公钥+受限入口（D-04）；追踪默认 redacted（D-05，M1）；性能硬指标 M0 冻结（D-06）；运行时独立 payload（D-07，M8 前）；首版不宣称完整 Node.js（D-08，M8 前）；Python 先验证子进程协议（D-09，M8 前）；独立 db compact（D-10，M1）；默认系统分配器（D-11，M9）；P1 运行时不阻塞首个可用版本（D-12，M0）；平台承诺修订（D-13）；平台范围收敛（D-14）
 - **验收环境**：本轮只需 Windows 11 amd64 的真实构建/测试环境（已取得）；FreeBSD 现为完整平台证据通道（硬门禁，会红，不作验收结论）；NetBSD 随 CI 自动运行（仅证据、不阻断）；OpenBSD/DragonFly 仍按 ADR-013 延后（手工占位）；恢复任一平台时必须具备该平台真实环境并补齐证据，不得以交叉编译代替运行验证（G-01）
 - **D-01 修订**：Windows 验收使用 `x86_64-pc-windows-gnullvm`（ADR-073，2026-11-14 用户指令），**不使用任何 GNU 工具链**（gnullvm 的 ABI 前缀为 GCC 兼容，但工具链是 LLVM 系列：rustc ＋ llvm-mingw 的 clang／lld）；实测 rustc 1.99.1、MSVC 14.44.35207、Windows SDK 10.0.26100.0。`rust-toolchain.toml` 仅锁版本号 `1.99.1`；host triple 由各平台 runner 默认值决定，本机用目录级 `rustup override` 选 msvc（不入库）——**再修订（2026-11-14，ADR-069）**：锁定版本号升至 `1.100.0`（上游发布 2026-11-12，实测 `0ef1bc386 2026-11-09`），其余口径不变
-- **DuckDB 分发策略**：采用官方预编译动态库，不源码构建；`.github/scripts/fetch-duckdb.py` 校验 SHA256 后解包到 `vendor/duckdb/2.0.0/`，`.cargo/config.toml` 注入 `DUCKDB_LIB_DIR`，Windows 由 `crates/whcode-store/build.rs` 复制 `duckdb.dll`；运行期引擎版本实测 `v2.0.0`，crate 精确锁定 `=1.20000.0`（详见 `docs/adr/ADR-DB-BUILD.md`、`ADR-034`）——**目标（v3.1 TB-01，2026-11-30 用户指令）**：引擎与 CLI 升至 2.0.1、crate `=1.20001.0`；升级未实施，当前行为仍以本段 2.0.0 为准
+- **DuckDB 分发策略**：采用官方预编译动态库，不源码构建；`crates/whcode-dev`（不链接 DuckDB 的 Rust 构建前置）校验 SHA256 后解包到 `vendor/duckdb/2.0.1/`，`.cargo/config.toml` 注入 `DUCKDB_LIB_DIR`，Windows 由 `crates/whcode-store/build.rs` 复制 `duckdb.dll`；运行期引擎版本实测 `v2.0.1`，crate 精确锁定 `=1.20001.0`（详见 `docs/adr/ADR-DB-BUILD.md`、`ADR-034`）；数据库工具链只允许 DuckDB CLI 与 Rust，Python 数据库工具已淘汰（TB-02／TB-03，2026-11-30）
 - **平台范围收敛（ADR-013）**：唯一验收目标为 Windows 11 `x86_64`（`x86_64-pc-windows-gnullvm`，ADR-073）；**不考虑任何 32 位平台**；FreeBSD 为完整平台证据通道（硬门禁，2026-10-31 用户指令，不作验收结论）、NetBSD 随 CI 自动运行（仅平台证据、不阻断）、OpenBSD/DragonFly 仍延后（手工占位）——保留代码、文档与 CI 定义，但不作为验收目标，恢复须新 ADR 并补齐完整证据链（构建、数据库冒烟、依赖记录、性能分位数、客户端/服务端证据）。延后不等同于“已支持”或“已放弃”
 - **平台承诺修订（ADR-011）**：OpenBSD 与 DragonFly BSD 移出原生安装目标，改由内置 SSH 客户端（FR-611）控制；该方向仍有效，但按 ADR-013 延后，不进入本轮验收
 - **自由与安全基线**：不替用户定义善、道德或自由；退出权、完整导出、离线核心能力与默认值可撤销进入验收；安全措施按威胁模型与证据评估，不以“最佳实践/合规”结项（NFR-218/219、Task T146、Check 244—245；详见 `docs/guides/philosophy.md` §10）

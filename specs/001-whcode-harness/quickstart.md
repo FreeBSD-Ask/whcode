@@ -7,7 +7,7 @@
 ## 1. 前置条件
 
 - Rust 工具链：版本以 M0 锁定值为准（`rust-toolchain.toml` 固定），各原生目标分别可原生构建
-- DuckDB 原生依赖：官方预编译动态库（构建前执行 `python .github/scripts/fetch-duckdb.py`；BSD 平台按 M0 记录改用 pkg/ports 或源码构建）
+- DuckDB 原生依赖：官方预编译动态库（构建前执行 `cargo run --locked --quiet -p whcode-dev -- fetch-duckdb`；BSD 平台按 M0 记录改用 pkg/ports 或源码构建）
 - 终端：支持 resize 的本地终端（TUI 验证）；BSD 平台另需 SSH 客户端
 - 数据集夹具：`tests/fixtures/` 生成 10 万事件与 1 万任务数据集
 - 运行时验证（M8）另需：受限 JS 引擎 payload / Python 解释器 / Windows PortableGit / BSD `/bin/sh`
@@ -16,8 +16,8 @@
 
 ```bash
 # 0) 构建前置：拉取并校验 DuckDB 官方预编译动态库（未拉取时构建显式失败）
-python .github/scripts/fetch-duckdb.py
-# 预期：vendor/duckdb/2.0.0/ 就位，载荷 SHA256 与登记值一致（见 docs/adr/ADR-DB-BUILD.md）
+cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+# 预期：vendor/duckdb/2.0.1/ 就位，载荷 SHA256 与登记值一致（见 docs/adr/ADR-DB-BUILD.md）
 
 # 1) 各原生目标构建与依赖记录（每平台各执行一次）
 cargo build --locked --release

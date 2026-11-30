@@ -58,7 +58,7 @@ GNU toolchain is used anywhere.
 
 ```powershell
 # Fetch and verify the DuckDB shared library once before the first build (SHA256)
-python .github/scripts/fetch-duckdb.py
+cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
 cargo build --locked --workspace
 cargo test --locked --workspace

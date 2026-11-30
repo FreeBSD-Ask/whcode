@@ -31,7 +31,7 @@ fn read_dir_names(dir: &Path) -> Vec<String> {
     names
 }
 
-/// 只取**子目录**名：`docs/`、`.github/scripts/` 等目录允许承载根级散文件（如 `fetch-duckdb.py`），
+/// 只取**子目录**名：`docs/`、`.github/scripts/` 等目录允许承载根级散文件（如 `setup-windows-llvm.py`），
 /// 分类约束只针对“类别目录”。
 fn read_subdir_names(dir: &Path) -> Vec<String> {
     let entries = fs::read_dir(dir).unwrap_or_else(|e| panic!("读取 {} 失败：{e}", dir.display()));

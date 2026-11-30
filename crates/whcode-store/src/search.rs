@@ -99,7 +99,7 @@ pub fn snippet_around(content: &str, needle: &str) -> String {
 /// 搜索词为空/超长、`limit` 为 0 或数据库查询失败时返回 [`WhError`]。
 /// fts 扩展候选路径（ADR-099）：`vendor/duckdb/<ver>/<target>/fts.duckdb_extension`。
 ///
-/// 一次构建只对应一个平台，故取首个存在者；`/vendor` 不入库，由 `fetch-duckdb.py` 获取。
+/// 一次构建只对应一个平台，故取首个存在者；`/vendor` 不入库，由 `whcode-dev` 获取。
 fn fts_extension_candidates() -> Vec<std::path::PathBuf> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let vendor = root.join("vendor/duckdb");

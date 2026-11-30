@@ -11,7 +11,7 @@
 # gnullvm（ADR-073），而 DuckDB 官方只发布 MSVC 载荷；libduckdb 是 C ABI（duckdb.h），
 # MSVC 导入库在 lld 下可链接、运行期可加载（ADR-073 §3 实测）。改名或“就近找别的目录”
 # 都会破坏映射的可审计性，禁止。
-DUCKDB_LIB_DIR = { value = "vendor/duckdb/2.0.0/x86_64-pc-windows-msvc", relative = true }
+DUCKDB_LIB_DIR = { value = "vendor/duckdb/2.0.1/x86_64-pc-windows-msvc", relative = true }
 
 # 构建期环境（tasks.md T025）：SSH 客户端原型引入 russh → aws-lc-rs → aws-lc-sys。
 # aws-lc-sys 在 Windows x86_64 上默认调用 nasm.exe 汇编优化代码；本机未安装 NASM，

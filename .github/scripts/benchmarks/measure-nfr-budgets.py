@@ -35,6 +35,9 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 EXE = ROOT / "target" / "release" / "whcode.exe"
+SEED_EXE = ROOT / "target" / "release" / (
+    "seed_fixture.exe" if sys.platform == "win32" else "seed_fixture"
+)
 REPORT = ROOT / "artifacts" / "nfr-budget-report.json"
 
 BUDGETS_MB = {"nfr201": 36.0, "nfr202": 80.0}  # NFR-201 经 ADR-035 由 35 MB 修订为 36 MB
@@ -170,7 +173,8 @@ def run_captured(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
 
 def build_release() -> None:
     run_captured(
-        ["cargo", "build", "--locked", "--release", "-p", "whcode-bin"],
+        ["cargo", "build", "--locked", "--release", "-p", "whcode-bin",
+         "-p", "whcode-store", "--bins"],
         cwd=ROOT, check=True, capture_output=True, text=True,
     )
 
@@ -185,38 +189,24 @@ def prepare_workspace(dir_path: pathlib.Path) -> None:
 
 
 def seed_workspace(dir_path: pathlib.Path, session_id: str, events: int, tasks: int) -> None:
-    """以 10 万事件 + 1 万任务对齐 test_session_switch 同夹具口径。"""
+    """以 Rust 种子工具写入 10 万事件 + 1 万任务（TB-02／TB-03：Python 不触库）。"""
     prepare_workspace(dir_path)
-    import duckdb
-
-    conn = duckdb.connect(str(dir_path / "whcode.duckdb"))
-    conn.execute(
-        "INSERT INTO sessions (id,title,created_at,last_active_at,status,stage) "
-        "VALUES (?, 'nfr202 夹具', epoch_ms(1), epoch_ms(1), 'active', 'plan')",
-        [session_id],
-    )
-    rows = [
-        (
-            seq, f"E-{seq}", session_id, "StreamingChunk",
-            '{"pad":"' + "x" * 64 + '","seq":%d}' % seq,
+    if not SEED_EXE.is_file():
+        raise RuntimeError(
+            f"缺少 Rust 种子工具 {SEED_EXE}；请先执行 "
+            "cargo build --locked --release -p whcode-store --bins"
         )
-        for seq in range(1, events + 1)
-    ]
-    conn.executemany(
-        "INSERT INTO events (seq,id,session_id,kind,payload_json,ts,persistence_level) "
-        "VALUES (?,?,?,?,?,current_timestamp,'redacted')",
-        rows,
+    run_captured(
+        [
+            str(SEED_EXE),
+            "--workspace", str(dir_path),
+            "--session", session_id,
+            "--events", str(events),
+            "--tasks", str(tasks),
+            "--title", "nfr202 夹具",
+        ],
+        cwd=ROOT, check=True, capture_output=True, text=True,
     )
-    task_rows = [
-        (f"T-{index}", session_id, f"任务 {index}", "plan", "pending", "[]")
-        for index in range(1, tasks + 1)
-    ]
-    conn.executemany(
-        "INSERT INTO tasks (id,session_id,title,stage,status,acceptance_json,retry_count,updated_at) "
-        "VALUES (?,?,?,?,?,?,0,current_timestamp)",
-        task_rows,
-    )
-    conn.close()
 
 
 # ---------------------------------------------------------------- 测量项

@@ -50,7 +50,7 @@ M0—M6、M8 与四端对等收口已实现，M7 SSH 服务端已实现。稳定
 
 ```powershell
 # 首次构建前拉取并校验 DuckDB 动态库（SHA256）
-python .github/scripts/fetch-duckdb.py
+cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
 cargo build --locked --workspace
 cargo test --locked --workspace

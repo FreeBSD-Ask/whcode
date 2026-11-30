@@ -1,0 +1,22 @@
+[package]
+name = "whcode-dev"
+description = "WHCode 构建前置工具（不链接 DuckDB）：下载、校验与安全解包 DuckDB 载荷"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# 构建工具，不随发布包分发；不依赖任何内部 crate，也不链接 libduckdb。
+[[bin]]
+name = "whcode-dev"
+path = "src/main.rs"
+
+[dependencies]
+flate2 = "1.1.10"
+sha2 = "0.11.1"
+tar = "0.4.46"
+ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
+
+[lints]
+workspace = true
