@@ -319,8 +319,8 @@ GitHub 更改 Code Scanning 默认威胁模型。任一发生即复审本条目�
 ## 7. 实施拆解（建议入账，尚未改变现有计数）
 
 > 本节是执行顺序与验收映射。截至 2026-11-30 已入账 T435—T437 与 Check 507—509；当前
-> 账本为 437 条任务、509 项 Check、186 条 FR。T435—T437 在本地完成并标 `[ ]`（CI 未运行，
-> 按 ADR-037 不勾选、不以本地全绿冒充 CI 通过）。
+> 账本为 437 条任务、509 项 Check、186 条 FR。T435—T437 已由 run `46342166493` 回填为
+> `[x]`，Check 507—509 为 `[x]` + `[exercised]`。
 
 | 批次 | 任务 | 内容 | 前置 | 验收 | 回退 |
 |---|---|---|---|---|---|
@@ -369,14 +369,14 @@ GitHub 更改 Code Scanning 默认威胁模型。任一发生即复审本条目�
 
 | 条目 | 状态 | 证据 | 未取得 |
 |---|---|---|---|
-| TB-01 | 本地完成，CI 未跑 | `doctor` 报 `v2.0.1`；store 201/201；旧库 schema v6→v18；`artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt` | FreeBSD／ARM64 运行证据、回退演练 |
-| TB-02 | 本地完成 | `whcode-dev` clippy 零告警；fetch amd64／arm64 与 FTS 实测；`seed_fixture` 10 事件／3 任务 | CI 实跑 |
-| TB-03 | 本地完成 | 零 Python 契约 2/2；requirements、CI 与脚本清零 | CI 实跑 |
-| TB-04 | 已实现 | CodeQL run `46250480145` success；0 条 open | 无 |
+| TB-01 | 已由 CI 回填 | `doctor` 报 `v2.0.1`；store 201/201；旧库 schema v6→v18；run `46342166493` 的 Windows／ARM64／FreeBSD 全 success；`artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt` | 回退演练、NetBSD 2.0.1 构建 |
+| TB-02 | 已由 CI 回填 | `whcode-dev` clippy 零告警；Windows／ARM64 fetch 与 FreeBSD 源码 CLI 产出在 run `46342166493` success | 无 |
+| TB-03 | 已由 CI 回填 | 零 Python 契约 2/2；requirements、CI 与脚本清零；run `46342166493` 的 measurements success | 无 |
+| TB-04 | 已实现 | CodeQL run `46342166440` 三语言 success；0 条 open | 无 |
 | TB-05 | 已实现 | `layering` 6/6；活代码实际 unsafe 为 0 | 无 |
 
-账本：T435—T437 标 `[ ]`（ADR-037：CI 未运行不勾选）；Check 507—509 标 `[ ]` +
-`[present]`。本地结果只作复现证据，不冒充 CI 通过。
+账本：T435—T437 已勾选；Check 507—509 为 `[x]` + `[exercised]`，证据为 run
+`46342166493`（平台验证）与 `46342166440`（CodeQL）。本地结果与 CI 结论均已回填。
 
 ## 11. 参考
 

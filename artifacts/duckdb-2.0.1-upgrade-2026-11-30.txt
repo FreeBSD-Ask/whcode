@@ -60,9 +60,11 @@ DuckDB 2.0.1 全量升级与数据库工具链迁移证据
   - 首次 run 46333132355 的 ARM64 失败（ureq→ring 缺 assert.h）已由系统 curl 传输修复，
     本次 run 已 success。
 
-六、未取得
-- FreeBSD 2.0.1 源码构建的最终 GO（默认 all 修正待重跑）
-- NetBSD 2.0.1 源码构建（按 ADR-082 专项通道）
-- 2.0.0→2.0.1 回退演练
-- 完整 FTS 建索引与排序查询的 2.0.1 实测（扩展已就位，查询路径由既有 store 测试覆盖）
-- 第三方依赖内部 unsafe 清单（不承诺为零）
+六、CI 回填与未取得
+- platform-verification run 46342166493：platform-windows、platform-windows-arm64、
+  platform-freebsd、measurements 全 success；FreeBSD store_gate=GO、engine v2.0.1、
+  CLI v2.0.1（含验收用例 smoke_reports_engine_version_from_runtime ok）
+- CodeQL run 46342166440：analyze-rust／javascript／actions 全 success；
+  check-code-scanning.py 复核 0 条 open
+- 未取得：NetBSD 2.0.1 源码构建（ADR-082 专项）、2.0.0→2.0.1 回退演练、
+  完整 FTS 建索引与排序查询的 2.0.1 实测、第三方依赖内部 unsafe 清单
