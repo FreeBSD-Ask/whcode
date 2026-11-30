@@ -2346,6 +2346,27 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/chat/projection") => {
+            // V4 投影（T439／FR-810）：只读投影行；SessionRead 在 app 层判定。
+            let Some(session) = query_value("session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            match whcode_app::projection::projection_snapshot(
+                conn,
+                &policy,
+                actor,
+                session,
+                whcode_app::llm::MAX_CONVERSATION_TAIL,
+            ) {
+                Ok(snapshot) => match serde_json::to_value(&snapshot) {
+                    Ok(value) => HttpResponse::json(200, &value),
+                    Err(error) => {
+                        error_response(&WhError::parse_error(format!("投影序列化失败：{error}")))
+                    }
+                },
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/llm/models") => {
             // 模型目录（T286／FR-773）：只读、无网络、不含凭据与端点；选择器与 badge 的数据源。
             // 未接线／未配置剖面走结构化错误（不返回空清单冒充“没有可用模型”）。
@@ -5191,5 +5212,12 @@ mod tests {
         assert_eq!(unknown.status, 404, "未知会话必须 not_found");
         let body = String::from_utf8(unknown.body).expect("UTF-8 信封");
         assert!(body.contains("not_found"), "信封错误码必须可见：{body}");
+        let projection_missing = call(&mut conn, "/api/chat/projection");
+        assert_eq!(
+            projection_missing.status, 400,
+            "投影缺 session 必须显式报错"
+        );
+        let projection_unknown = call(&mut conn, "/api/chat/projection?session=S-NOPE");
+        assert_eq!(projection_unknown.status, 404, "投影未知会话必须 not_found");
     }
 }

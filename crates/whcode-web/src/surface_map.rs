@@ -61,6 +61,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("POST", "/api/llm/cancel") => Some("llm.cancel"),
         // ── 对话历史（T251/FR-742；view.chat Web 端为已实现） ─────────
         ("GET", "/api/chat/tail") => Some("view.chat"),
+        // ── V4 投影（T439／FR-810；同一 view.chat 读面） ───────────────
+        ("GET", "/api/chat/projection") => Some("view.chat"),
         // ── B4 高级面板（T258／T259、FR-749／750／751） ───────────────
         ("GET", "/api/subagents") => Some("settings.subagents"),
         ("GET", "/api/skills") => Some("settings.skills"),

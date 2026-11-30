@@ -3381,6 +3381,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   投影层，把事件表映射为 turn 头、用户输入、assistant 正文、reasoning、工具调用、artifact、
   子代理、hook 与 timeline marker；实现快照原子替换、增量连续、gap／epoch 重同步与迟到帧
   拒绝；写命令补 `commandId` 幂等身份；`crates/whcode-web/src/ws.rs` 接线。
+  **首批进度（2026-11-30）**：新增 `whcode-app::projection`——`ProjectionRow` 封闭标签
+  （turn_header／user_input／assistant_text／tool_call／artifact／timeline_marker）、
+  `ProjectionSnapshot` 与 `projection_snapshot`；tool Started／Finished 合并、交付物与
+  压缩／回退／计划模式标记；6/6 单测。新增 `GET /api/chat/projection`（view.chat 读面）
+  与缺参／未知会话路由测试。**未完成**：reasoning／hook／子代理专用行（无对应事件）、
+  WS snapshot／delta／gap 重同步、`commandId` 幂等、前端改用投影行；T439 不勾，
+  Check 511 保持 missing，矩阵对应行“部分”。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）

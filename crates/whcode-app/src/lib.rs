@@ -47,6 +47,7 @@ pub mod overview;
 pub mod panels;
 pub mod plan;
 pub mod preimage;
+pub mod projection;
 pub mod queue;
 pub mod replay;
 pub mod residency;
