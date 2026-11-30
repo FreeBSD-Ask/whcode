@@ -3,7 +3,8 @@
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
 //! `counts`（FR／任务／Check 计数与证据态）、`adr-limits`（ADR 失效条件承载节）、
 //! `knowing-first`（知难行易落点与任务认知卡标注）、`standards-baseline`（标准基线结构）、
-//! `traceability`（FR↔任务↔Check 三方追溯）、`python-inventory`（Python 迁移台账）。
+//! `traceability`（FR↔任务↔Check 三方追溯）、`workflows`（Actions 语义）、
+//! `python-inventory`（Python 迁移台账）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -14,6 +15,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- knowing-first
 //!   cargo run -p whcode-dev --bin whcode-xtask -- standards-baseline [--strict]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- traceability [--selftest]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- workflows
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
 
 #[path = "xtask/adr_limits.rs"]
@@ -26,6 +28,8 @@ mod knowing_first;
 mod standards_baseline;
 #[path = "xtask/traceability.rs"]
 mod traceability;
+#[path = "xtask/workflows.rs"]
+mod workflows;
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -460,10 +464,11 @@ fn main() {
         Some("traceability") => {
             traceability::gate_traceability(&root, args.iter().any(|arg| arg == "--selftest"))
         }
+        Some("workflows") => workflows::gate_workflows(&root),
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
             );
             std::process::exit(2);
         }
