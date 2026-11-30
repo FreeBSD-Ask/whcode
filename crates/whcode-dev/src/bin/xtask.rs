@@ -1,0 +1,505 @@
+//! `whcode-xtask`：Rust-only 工具链的首批门禁入口（T457／FR-828／ADR-107）。
+//!
+//! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
+//! `python-inventory`（Python 脚本迁移台账，阻止新增脚本）。
+//! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
+//!
+//! 用法：
+//!   cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
+
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const BOM: &[u8] = b"\xef\xbb\xbf";
+
+/// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
+/// 删除脚本后应从表内移除（表项过期同样提示）。
+const PYTHON_ALLOWLIST: &[&str] = &[
+    ".github/scripts/analyze-nfr204.py",
+    ".github/scripts/benchmarks/check-frontend-budget.py",
+    ".github/scripts/benchmarks/measure-memory-pressure.py",
+    ".github/scripts/benchmarks/measure-nfr-budgets.py",
+    ".github/scripts/benchmarks/measure-resources.py",
+    ".github/scripts/benchmarks/pr-bench-gate.py",
+    ".github/scripts/benchmarks/run-baseline.py",
+    ".github/scripts/check-actions.py",
+    ".github/scripts/check-adr-limits.py",
+    ".github/scripts/check-code-scanning.py",
+    ".github/scripts/check-coverage.py",
+    ".github/scripts/check-docs-style.py",
+    ".github/scripts/check-eol.py",
+    ".github/scripts/check-knowing-first.py",
+    ".github/scripts/check-release.py",
+    ".github/scripts/check-standards-baseline.py",
+    ".github/scripts/check-workflows.py",
+    ".github/scripts/check_counts.py",
+    ".github/scripts/clean.py",
+    ".github/scripts/coherence.py",
+    ".github/scripts/doc_counts.py",
+    ".github/scripts/gui-probe.py",
+    ".github/scripts/i18n-po.py",
+    ".github/scripts/make-brand-assets.py",
+    ".github/scripts/package-windows.py",
+    ".github/scripts/platform-matrix/cross-check.py",
+    ".github/scripts/platform-matrix/record_deps.py",
+    ".github/scripts/setup-windows-llvm.py",
+    ".github/scripts/smoke-sensenova.py",
+    ".github/scripts/subset-fonts.py",
+    ".github/scripts/traceability.py",
+    ".github/scripts/tui-smoke.py",
+    ".github/scripts/web-smoke.py",
+    ".github/scripts/web-ui-check.py",
+];
+
+const BANNED_WORDS: &[&str] = &["车道"];
+const STALE_STATUS_CLAIMS: &[&str] = &[
+    "当前状态：骨架",
+    "骨架阶段：",
+    "骨架，功能未实现",
+    "存储基座起步",
+    "待交付：SDD",
+    "未实现事项明确标记",
+    "只读 v1",
+];
+const AI_CLICHES: &[&str] = &[
+    "值得一提的是",
+    "值得注意的是",
+    "不难看出",
+    "众所周知",
+    "综上所述",
+    "总而言之",
+    "总的来说",
+    "极大地",
+    "显著地提升",
+    "进一步地",
+    "进行了",
+    "被广泛使用",
+    "赋能",
+    "抓手",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Violation {
+    path: String,
+    line: usize,
+    rule: &'static str,
+    detail: String,
+}
+
+struct InventoryDiff {
+    added: Vec<String>,
+    stale: Vec<String>,
+}
+
+fn repo_root() -> PathBuf {
+    if let Ok(mut dir) = std::env::current_dir() {
+        loop {
+            if dir.join("Cargo.toml").is_file() && dir.join("specs").is_dir() {
+                return dir;
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn git_ls_files(root: &Path, patterns: &[&str]) -> Result<Vec<String>, String> {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(root).arg("ls-files").arg("-z");
+    for pattern in patterns {
+        command.arg(pattern);
+    }
+    let output = command
+        .output()
+        .map_err(|err| format!("git ls-files 启动失败：{err}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "git ls-files 失败：{}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    Ok(text
+        .split('\0')
+        .filter(|item| !item.is_empty())
+        .map(str::to_string)
+        .collect())
+}
+
+fn is_binary(data: &[u8]) -> bool {
+    data.iter().take(8000).any(|byte| *byte == 0)
+}
+
+fn normalize(data: &[u8]) -> (Vec<u8>, bool, bool) {
+    let has_bom = data.starts_with(BOM);
+    let body = if has_bom { &data[BOM.len()..] } else { data };
+    let has_crlf = body.windows(2).any(|pair| pair == b"\r\n");
+    if !has_bom && !has_crlf {
+        return (data.to_vec(), false, false);
+    }
+    let mut output = Vec::with_capacity(body.len());
+    let mut index = 0;
+    while index < body.len() {
+        if body[index] == b'\r' && body.get(index + 1) == Some(&b'\n') {
+            output.push(b'\n');
+            index += 2;
+        } else {
+            output.push(body[index]);
+            index += 1;
+        }
+    }
+    (output, has_crlf, has_bom)
+}
+
+fn gate_eol(root: &Path, fix: bool) -> Result<i32, String> {
+    let files = git_ls_files(root, &[])?;
+    let mut crlf = Vec::new();
+    let mut bom = Vec::new();
+    let mut fixed = 0_usize;
+    let mut binary = 0_usize;
+    for relative in &files {
+        let path = root.join(relative);
+        if !path.is_file() {
+            continue;
+        }
+        let data = std::fs::read(&path).map_err(|err| format!("{relative}: {err}"))?;
+        if is_binary(&data) {
+            binary += 1;
+            continue;
+        }
+        let (normalized, has_crlf, has_bom) = normalize(&data);
+        if has_crlf {
+            crlf.push(relative.clone());
+        }
+        if has_bom {
+            bom.push(relative.clone());
+        }
+        if fix && (has_crlf || has_bom) {
+            std::fs::write(&path, normalized).map_err(|err| format!("{relative}: {err}"))?;
+            fixed += 1;
+        }
+    }
+    println!("跟踪文件总数：{}（跳过二进制 {binary}）", files.len());
+    println!("CRLF 违规：{}", crlf.len());
+    for name in &crlf {
+        println!("  {name}");
+    }
+    println!("BOM 违规：{}", bom.len());
+    for name in &bom {
+        println!("  {name}");
+    }
+    if fix {
+        println!("已修复：{fixed}");
+        let unique: std::collections::BTreeSet<&String> = crlf.iter().chain(bom.iter()).collect();
+        return Ok(if fixed == unique.len() { 0 } else { 1 });
+    }
+    Ok(if crlf.is_empty() && bom.is_empty() {
+        0
+    } else {
+        1
+    })
+}
+
+fn is_cjk(character: char) -> bool {
+    ('\u{4e00}'..='\u{9fff}').contains(&character)
+}
+
+fn is_emoji(character: char) -> bool {
+    matches!(
+        character,
+        '\u{fe0f}'
+            | '\u{2705}'
+            | '\u{274c}'
+            | '\u{2713}'
+            | '\u{2717}'
+            | '\u{26a0}'
+            | '\u{26d4}'
+            | '\u{2795}'
+            | '\u{23f3}'
+            | '\u{25d0}'
+            | '\u{25d1}'
+    ) || ('\u{1f000}'..='\u{1faff}').contains(&character)
+        || ('\u{2b00}'..='\u{2bff}').contains(&character)
+}
+
+fn strip_link_targets(line: &str) -> String {
+    let mut output = String::with_capacity(line.len());
+    let mut chars = line.chars().peekable();
+    while let Some(character) = chars.next() {
+        if character == ']' && chars.peek() == Some(&'(') {
+            output.push(']');
+            chars.next();
+            let mut depth = 1_usize;
+            for inner in chars.by_ref() {
+                match inner {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        } else {
+            output.push(character);
+        }
+    }
+    output
+}
+
+fn prose_parts(line: &str, in_code: &mut bool) -> String {
+    let pieces: Vec<&str> = line.split('`').collect();
+    let mut prose = String::with_capacity(line.len());
+    for (index, piece) in pieces.iter().enumerate() {
+        let outside = (index % 2 == 0) != *in_code;
+        if outside {
+            prose.push_str(piece);
+        }
+    }
+    if pieces.len().is_multiple_of(2) {
+        *in_code = !*in_code;
+    }
+    prose
+}
+
+fn check_text(path: &Path, text: &str) -> Vec<Violation> {
+    let mut violations = Vec::new();
+    let mut in_fence = false;
+    let mut in_code = false;
+    let is_markdown = path.extension().is_some_and(|ext| ext == "md");
+    let is_rust = path.extension().is_some_and(|ext| ext == "rs");
+    for (index, line) in text.lines().enumerate() {
+        let number = index + 1;
+        if is_rust && !line.trim_start().starts_with("//") {
+            continue;
+        }
+        if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let prose = strip_link_targets(&prose_parts(line, &mut in_code));
+        for word in BANNED_WORDS {
+            if prose.contains(word) {
+                violations.push(Violation {
+                    path: path.display().to_string(),
+                    line: number,
+                    rule: "禁用词",
+                    detail: (*word).to_string(),
+                });
+            }
+        }
+        if let Some(character) = prose.chars().find(|value| is_emoji(*value)) {
+            violations.push(Violation {
+                path: path.display().to_string(),
+                line: number,
+                rule: "表情符号",
+                detail: character.to_string(),
+            });
+        }
+        if is_markdown && prose.chars().any(is_cjk) && prose.contains('"') {
+            violations.push(Violation {
+                path: path.display().to_string(),
+                line: number,
+                rule: "中文直引号",
+                detail: "\"".to_string(),
+            });
+        }
+        if is_rust {
+            for claim in STALE_STATUS_CLAIMS {
+                if prose.contains(claim) {
+                    violations.push(Violation {
+                        path: path.display().to_string(),
+                        line: number,
+                        rule: "过期状态声称",
+                        detail: (*claim).to_string(),
+                    });
+                }
+            }
+        }
+        if is_markdown {
+            for cliche in AI_CLICHES {
+                if prose.contains(cliche) {
+                    violations.push(Violation {
+                        path: path.display().to_string(),
+                        line: number,
+                        rule: "套话/欧化",
+                        detail: (*cliche).to_string(),
+                    });
+                }
+            }
+        }
+    }
+    violations
+}
+
+fn gate_docs_style(root: &Path, verbose: bool) -> Result<i32, String> {
+    let files = git_ls_files(root, &["*.md", "*.yml", "*.yaml", "*.rs"])?;
+    let mut violations = Vec::new();
+    for relative in files {
+        if relative.starts_with(".specify/") {
+            continue;
+        }
+        let path = root.join(&relative);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(err) => {
+                eprintln!("读取失败：{relative}（{err}）");
+                continue;
+            }
+        };
+        violations.extend(check_text(Path::new(&relative), &text));
+    }
+    if violations.is_empty() {
+        println!("文档文风：无违规");
+        return Ok(0);
+    }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for violation in &violations {
+        *counts.entry(violation.rule).or_insert(0) += 1;
+    }
+    let summary: Vec<String> = counts
+        .iter()
+        .map(|(rule, count)| format!("{rule} {count}"))
+        .collect();
+    eprintln!("文档文风违规：{}", summary.join("，"));
+    let limit = if verbose { violations.len() } else { 40 };
+    for violation in violations.iter().take(limit) {
+        eprintln!(
+            "  {}:{}: [{}] {}",
+            violation.path, violation.line, violation.rule, violation.detail
+        );
+    }
+    if limit < violations.len() {
+        eprintln!("  ……其余 {} 处用 --verbose 查看", violations.len() - limit);
+    }
+    Ok(1)
+}
+
+fn inventory_diff(tracked: &[String], allowlist: &[&str]) -> InventoryDiff {
+    let allowed: std::collections::BTreeSet<&str> = allowlist.iter().copied().collect();
+    let tracked_set: std::collections::BTreeSet<&str> =
+        tracked.iter().map(String::as_str).collect();
+    let added = tracked
+        .iter()
+        .filter(|item| !allowed.contains(item.as_str()))
+        .cloned()
+        .collect();
+    let stale = allowlist
+        .iter()
+        .filter(|item| !tracked_set.contains(**item))
+        .map(|item| (*item).to_string())
+        .collect();
+    InventoryDiff { added, stale }
+}
+
+fn gate_python_inventory(root: &Path) -> Result<i32, String> {
+    let tracked = git_ls_files(root, &["*.py"])?;
+    let diff = inventory_diff(&tracked, PYTHON_ALLOWLIST);
+    println!(
+        "Python 脚本：跟踪 {} 个，台账 {} 个",
+        tracked.len(),
+        PYTHON_ALLOWLIST.len()
+    );
+    if diff.added.is_empty() && diff.stale.is_empty() {
+        println!("迁移台账一致：没有新增 Python 脚本");
+        return Ok(0);
+    }
+    for name in &diff.added {
+        eprintln!("新增 Python 脚本未登记：{name}");
+    }
+    for name in &diff.stale {
+        eprintln!("台账条目已不存在（请移除）：{name}");
+    }
+    Ok(1)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let root = repo_root();
+    let result = match args.first().map(String::as_str) {
+        Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
+        Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
+        Some("python-inventory") => gate_python_inventory(&root),
+        _ => {
+            eprintln!("用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|python-inventory>");
+            std::process::exit(2);
+        }
+    };
+    match result {
+        Ok(code) => std::process::exit(code),
+        Err(message) => {
+            let _ = writeln!(std::io::stderr(), "{message}");
+            std::process::exit(2);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn binary_detection_uses_first_8000_bytes() {
+        assert!(is_binary(b"abc\0def"));
+        let mut late = vec![b'a'; 9000];
+        late[8500] = 0;
+        assert!(!is_binary(&late), "8000 字节后的 NUL 不判二进制");
+    }
+
+    #[test]
+    fn normalize_strips_bom_and_crlf() {
+        let (output, crlf, bom) = normalize(b"\xef\xbb\xbfa\r\nb\r\n");
+        assert_eq!(output, b"a\nb\n");
+        assert!(crlf && bom);
+        let (same, crlf, bom) = normalize(b"a\nb\n");
+        assert_eq!(same, b"a\nb\n");
+        assert!(!crlf && !bom);
+    }
+
+    #[test]
+    fn docs_style_detects_each_rule() {
+        let violations = check_text(
+            Path::new("x.md"),
+            "这是车道。\n中文\"引号\"。\n✅\n值得注意的是\n",
+        );
+        let rules: Vec<&str> = violations.iter().map(|item| item.rule).collect();
+        assert!(rules.contains(&"禁用词"));
+        assert!(rules.contains(&"中文直引号"));
+        assert!(rules.contains(&"表情符号"));
+        assert!(rules.contains(&"套话/欧化"));
+    }
+
+    #[test]
+    fn docs_style_skips_fences_and_inline_code() {
+        let text = "```\n车道\n```\n`车道`\n正文\n";
+        let violations = check_text(Path::new("x.md"), text);
+        assert!(violations.is_empty(), "{violations:?}");
+    }
+
+    #[test]
+    fn rust_only_checks_comment_lines() {
+        let text = "fn main() { let _ = \"车道\"; }\n// 车道\n";
+        let violations = check_text(Path::new("x.rs"), text);
+        assert_eq!(violations.len(), 1);
+        assert_eq!(violations[0].line, 2);
+    }
+
+    #[test]
+    fn inventory_diff_reports_added_and_stale() {
+        let tracked = vec!["a.py".to_string(), "c.py".to_string()];
+        let diff = inventory_diff(&tracked, &["a.py", "b.py"]);
+        assert_eq!(diff.added, vec!["c.py"]);
+        assert_eq!(diff.stale, vec!["b.py"]);
+    }
+}

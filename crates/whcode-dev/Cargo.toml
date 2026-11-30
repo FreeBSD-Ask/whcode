@@ -12,6 +12,11 @@ license.workspace = true
 name = "whcode-dev"
 path = "src/main.rs"
 
+# Rust-only 门禁入口（T457／FR-828）：首批迁移 eol／docs-style／python-inventory。
+[[bin]]
+name = "whcode-xtask"
+path = "src/bin/xtask.rs"
+
 [dependencies]
 flate2 = "1.1.10"
 sha2 = "0.11.1"
