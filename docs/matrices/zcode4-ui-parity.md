@@ -1,0 +1,109 @@
+# ZCode 4.0 功能与 UI 对等矩阵（受校验产物）
+
+- **基线**：ZCode `v4.0.0`，commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`（2026-11-23）
+- **依据**：ADR-105；`docs/guides/zcode4-alignment.md`；`research/zcode4-comparison/`
+- **状态枚举**：`已对齐`／`部分`／`缺`／`有意差异`。`缺` 必须有目标 FR；`有意差异` 必须写
+  差异、代价与复审触发；“登记不排期”写在差异列，仍属 `缺`。
+- **校验**：`cargo test -p whcode-tests --test zcode4_parity`；行序、状态枚举、缺口 FR 与
+  有意差异理由缺失即失败。
+- **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
+- **最后更新**：2026-11-30（T438；T440 试点后 Web 会话布局由“缺”转“部分”）。
+
+## 1. 域级矩阵
+
+| 域 | 面 | ZCode 4.0 证据 | WHCode 锚点 | 状态 | 目标 FR／任务／Check | 复审触发 |
+|---|---|---|---|---|---|---|
+| A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
+| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | 事件表；无投影层 | 缺 | FR-810／T439／Check 511 | 协议 schema 变化 |
+| A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440 | 队列语义变化 |
+| A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447／Check 519 | Goal 协议变化 |
+| A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |
+| A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | FR-806 部分 | 缺 | FR-810／T439 | 上下文协议变化 |
+| B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
+| B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
+| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 无 | 缺 | FR-814／T443／Check 515 | 后台任务语义变化 |
+| B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 有；内联缺 | 缺 | FR-817／T446／Check 518 | diff 形态变化 |
+| B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
+| C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |
+| C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
+| C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有；yolo 缺 | 缺 | FR-813／T442／Check 514 | 模式语义变化 |
+| C 权限审批 | 工作区信任 | `docs/mcp-*`、`docs/plugin-*` | MCP 信任 ADR-104；skills／hooks 未覆盖 | 部分 | FR-820／T449 | 新执行面出现 |
+| D 分叉回滚 | 会话分叉 | `docs/v4-refactor/06-ui.md` | FR-769 | 已对齐 | 既有 FR-769 | 分叉边界变化 |
+| D 分叉回滚 | 对话剪枝／回退 | `docs/file-summary-safe-rewind.md` | FR-775 | 已对齐 | 既有 FR-775 | 回退语义变化 |
+| D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |
+| D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
+| E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
+| E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | FR-758 锚点；无面板 | 部分 | FR-816／T445 | 供应商用量变化 |
+| F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
+| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 无 | 缺 | FR-819／T448／Check 520 | 后台语义变化 |
+| F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 无 | 缺 | FR-826／T455／Check 527 | 并发模型变化 |
+| G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
+| G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
+| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
+| G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | 无 | 缺 | FR-818／T447 | 投影行变化 |
+| H 技能 | SKILL.md 与 frontmatter | `docs/skills/*` | ADR-053 | 已对齐 | 既有 FR-791 | 技能格式变化 |
+| H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；slash／`$` 缺 | 缺 | FR-820／T449／Check 521 | 目录协议变化 |
+| H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |
+| I MCP | stdio 与 HTTP 传输 | `docs/mcp-platform-boundary.md` | ADR-054／055 | 已对齐 | 既有 FR-736—738 | 传输协议变化 |
+| I MCP | resources 与 instructions | `docs/mcp-apps-resource-mime-spec.md` | FR-785 | 已对齐 | 既有 FR-785 | MCP 规范变化 |
+| I MCP | OAuth | `docs/mcp-oauth-client-auth.md` | 无 | 缺 | FR-820／T449（安全审批） | OAuth 规范变化 |
+| I MCP | 双时代版本协商 | `docs/mcp-dual-era-version-negotiation.md` | 未核对 | 部分 | FR-820／T449 | 协议版本变化 |
+| I MCP | 工具目录异步缓存 | `docs/mcp-async-tool-catalog-cache.md` | 无 | 缺 | FR-820／T449 | 目录协议变化 |
+| J Hook 与插件 | Hook 生命周期与 matcher | `docs/hooks-runtime-contract.md` | 无（webhook 是出站） | 缺 | FR-820／T449 | Hook 协议变化 |
+| J Hook 与插件 | Hook 信任审批 | `docs/hook-trust-handled-label-diagnosis.md` | 无 | 缺 | FR-820／T449 | 信任模型变化 |
+| J Hook 与插件 | 插件市场与运行期加载 | `docs/plugin-marketplace-ui-ux.md` | 无 | 有意差异 | 差异：静态分层与零 unsafe 不允许运行期加载；代价：无市场；承担者：插件需求方；复审触发：插件沙箱 ADR 批准 | 插件沙箱 ADR |
+| J Hook 与插件 | 外部 agent 配置只读导入 | `docs/external-agent-skills-import.md` | 无 | 缺 | FR-820／T449 | 外部格式变化 |
+| K 供应商 | 多协议与流式 | `packages/provider/*` | 五协议 WireProtocol | 已对齐 | 既有 FR-201—208 | 协议变化 |
+| K 供应商 | 重试与空闲超时 | `docs/model-request-output-tokens.md` | ADR-050 | 已对齐 | 既有 FR-754 批次 | 重试策略变化 |
+| K 供应商 | 模型目录与徽标 | `docs/model-provider-catalog-metadata.md` | FR-773／ADR-031 修订 | 已对齐 | 既有 FR-773 | 目录协议变化 |
+| K 供应商 | 模型解析链 | `docs/chat/model-resolution-chain-audit.md` | 未核对三路径 | 部分 | FR-823／T452／Check 524 | 发送／切换／恢复路径变化 |
+| K 供应商 | Coding Plan 与配额 | `docs/coding-plan/*` | 无（云服务） | 缺 | FR-823／T452（可选、默认关闭） | 云能力批准 |
+| K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 协议有；UI 缺 | 部分 | FR-823／T452 | 模型参数变化 |
+| L 持久化 | 事件溯源与幂等 | `docs/conversation-transcript-storage.md` | ADR-001／036 | 已对齐 | 既有 FR-201—208 | 存储协议变化 |
+| L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 无 | 缺 | FR-810／T439 | 同步协议变化 |
+| L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | FR-767 | 已对齐 | 既有 FR-767 | 迁移策略变化 |
+| L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | 会话列表有；活性缺 | 缺 | FR-813／T442／Check 514 | 索引协议变化 |
+| L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | tasks 表有；组织态缺 | 缺 | FR-813／T442 | 组织态语义变化 |
+| M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区；无右栏 | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
+| M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 无 | 缺 | FR-814／T443 | 分屏语义变化 |
+| M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | 无 | 缺 | FR-815／T444／Check 516 | 命令注册表变化 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | 无 | 缺 | FR-813／T442 | 侧栏语义变化 |
+| M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
+| M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
+| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 证书／高级面板有 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
+| M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |
+| M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
+| M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI composer 在 scrollable 外 | 缺 | FR-812／T441／Check 513 | 布局规范变化 |
+| M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代价：预览走系统浏览器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |
+| M 前端 | 登录与引导 | `docs/ui/login-page.md` | 无强制登录 | 有意差异 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 |
+| N 安全 | 鉴权与 Origin 校验 | `docs/architecture/*` | ADR-023／040 | 已对齐 | 既有 FR-606 | 安全模型变化 |
+| N 安全 | 凭据静态加密 | `docs/desktop/*` | 不落库 | 有意差异 | 差异：ADR-040 结论为不落库；代价：无本地密文库；承担者：用户；复审触发：凭据存储 ADR 修订 | 凭据策略修订 |
+| N 安全 | 日志与追踪脱敏 | `docs/monitoring/*` | 四级脱敏 | 已对齐 | 既有 FR-203 | 脱敏规则变化 |
+| N 安全 | 反馈包脱敏 | `docs/ui/feedback-*.md` | 无 | 缺 | FR-825／T454／Check 526 | 反馈格式变化 |
+| O 远程协作 | SSH 远程开发 | `docs/ui/ssh-config-alias.md` | ADR-013 | 已对齐 | 既有 FR-611 | 平台范围变化 |
+| O 远程协作 | Docker／WSL 后端 | `docs/remote/*` | 无 | 有意差异 | 差异：平台范围不含 Docker／WSL；代价：无该通道；承担者：用户；复审触发：平台范围 ADR 修订 | 平台范围修订 |
+| O 远程协作 | 会话分享 | `docs/conversation-share-v1.md` | FR-752 本地脱敏导出 | 部分 | FR-822／T451／Check 523 | 分享格式变化 |
+| O 远程协作 | 手机远控与 Bot | `docs/mobile-remote-control-android.md` | 无 | 有意差异 | 差异：需配对与最小权限 ADR；代价：无移动远控；承担者：用户；复审触发：远程安全 ADR 批准 | 远程安全 ADR |
+| O 远程协作 | 自动化与定时任务 | `docs/automation-*.md` | 无 | 缺 | FR-821／T450／Check 522 | 调度协议变化 |
+| P 工程过程 | 文件级架构约束 | `architecture-policy.yaml` | 分层／布局／clippy | 已对齐 | 既有 NFR-214／215 | 门禁变化 |
+| P 工程过程 | 净室复刻方法 | craft-anything `AGENTS.md` 规则 23—25 | ADR-105／指南已立 | 部分 | FR-809／T438 | 方法修订 |
+| P 工程过程 | 工具链 Rust-only | craft-anything `AGENTS.md` 规则 11 | 产品 Rust；门禁 Python | 部分 | FR-828／T457／Check 529 | 迁移完成 |
+
+## 2. UI 七组表面
+
+| 组 | 代表面 | 状态 | 目标 FR |
+|---|---|---|---|
+| 工作区外壳 | 三栏、侧栏、右栏、标题栏 | 部分 | FR-814 |
+| 对话区 | turn 渲染、虚拟滚动、工具卡、审批、错误横幅 | 部分 | FR-811／FR-812 |
+| Composer | 模型／思考／模式、附件、mention、slash、队列 | 部分 | FR-811／FR-823 |
+| 任务侧栏 | 分组、置顶、未读、时间线、草稿 | 缺 | FR-813 |
+| 设置 | 外观、个性化、供应商、用量、快捷键、插件／Hook | 部分 | FR-816 |
+| 预览 | 文件、代码、diff、markdown、Office／PDF／PPTX、图片 | 缺 | FR-817 |
+| 引导／分享／移动 | 登录、分享、反馈、更新、移动远控 | 部分 | FR-822／FR-825 |
+
+## 3. 统计
+
+- 数据行共 76 行；状态分布以本表为准，契约测试只校验枚举与必填项，不校验数量声明。
+- `缺` 行均指向 FR-810—FR-828；`有意差异` 行均写明差异、代价、承担者与复审触发。
+- 本矩阵不替代 `docs/matrices/feature-parity.md`：后者登记四端能力，本表登记 ZCode 对齐面。

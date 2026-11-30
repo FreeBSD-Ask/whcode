@@ -1062,7 +1062,7 @@ taskkill /T /F 口径）（P1）
   - 判据：Given 矩阵行，Then 有 ZCode 证据路径、WHCode 锚点、状态与目标 FR；Given `缺` 行，
     Then 目标 FR 在档；Given `有意差异` 行，Then 理由与复审触发非空；Given 上游 commit 变化，
     Then 复审触发可执行
-  - 证据：`docs/matrices/zcode4-ui-parity.md`（计划）、`research/zcode4-comparison/inventory.md`、
+  - 证据：`docs/matrices/zcode4-ui-parity.md`、`research/zcode4-comparison/inventory.md`、
     `ui-parity.md`；Check 510
 
 - **FR-810**: V4 会话投影协议适配：UI 按只读投影行渲染，不从平铺消息数组重新推导

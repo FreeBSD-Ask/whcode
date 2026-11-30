@@ -25,6 +25,11 @@ path = "contract/test_db_toolchain_no_python.rs"
 name = "duckdb_version_single_source"
 path = "contract/test_duckdb_version_single_source.rs"
 
+# ZCode 4.0 对等矩阵结构契约（任务书 v4 T438／FR-809／ADR-105）。
+[[test]]
+name = "zcode4_parity"
+path = "contract/test_zcode4_parity.rs"
+
 [[test]]
 name = "turn_loop"
 path = "integration/test_turn_loop.rs"

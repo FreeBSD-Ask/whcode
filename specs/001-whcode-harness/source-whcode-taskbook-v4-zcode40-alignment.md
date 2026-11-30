@@ -58,7 +58,7 @@ WHCode 对 4.0 面级矩阵（待 FR-809 产出）；GUI／TUI 布局收口（FR
    （状态机、错误语义、权限、幂等、审计）与 UI（布局、交互状态、键盘、空态、错误态）。
 3. **四态登记**：`已对齐`／`部分`／`缺`／`有意差异`；`缺` 必须有目标 FR；`有意差异`
    必须写理由、代价、承担者、复审触发；不允许未登记差距。
-4. **矩阵产物**：面级矩阵落 `docs/matrices/zcode4-ui-parity.md`（计划），由契约测试校验；
+4. **矩阵产物**：面级矩阵落 `docs/matrices/zcode4-ui-parity.md`，由契约测试校验；
    在矩阵落地前，`research/zcode4-comparison/inventory.md` 与 `ui-parity.md` 作为域级依据。
 5. **版本漂移**：上游 `HEAD` 不等于基线即复审；不自动跟随 4.1。
 6. **证据**：每条“已对齐”必须在 `tasks.md`／`checklist.md` 有任务与 Check；找不到即降为“部分”。

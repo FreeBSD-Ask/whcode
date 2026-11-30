@@ -1784,11 +1784,15 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **取证（run `46342166493`）**：platform-windows 内的计数、三方追溯与融洽性 pre 门禁
   通过；CodeQL run `46342166440` 三语言 success、0 条 open。
 
-- [ ] Check 510: [missing] ZCode 4.0 对齐基线与对等矩阵（T438／FR-809／ADR-105）：来源：
+- [x] Check 510: [exercised] ZCode 4.0 对齐基线与对等矩阵（T438／FR-809／ADR-105）：来源：
   `research/zcode4-comparison/inventory.md`、`ui-parity.md`、`docs/guides/zcode4-alignment.md`。
   判据：矩阵覆盖 16 域与 UI 七组表面；每行有 ZCode 证据路径、WHCode 锚点、四态、目标 FR；
   `缺` 行均有目标 FR；`有意差异` 行均有理由、代价、承担者与复审触发；上游 commit 写入
-  矩阵头；契约测试校验行序与状态枚举。**未取得**：面级矩阵尚未落地。
+  矩阵头；契约测试校验行序与状态枚举。**取证（2026-11-30 本地）**：新增
+  `docs/matrices/zcode4-ui-parity.md`（76 行＋UI 七组＋有意差异）；
+  `cargo test -p whcode-tests --test zcode4_parity` 4/4 通过（基线锚点、A—P 域覆盖、
+  四态枚举、缺项 FR、有意差异理由与复审触发、非法行失败路径）。**未取得**：矩阵与真实
+  实现逐面对账的自动比对（需各 FR 落地后补）。
 
 - [ ] Check 511: [missing] V4 会话投影协议（T439／FR-810／ADR-105）：来源：
   `docs/v4-refactor/02-projection.md`、`04-sync-and-recovery.md`、`10-protocol-spec.md`。

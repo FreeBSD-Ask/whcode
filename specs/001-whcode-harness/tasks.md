@@ -3364,11 +3364,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
 
 ## Tasks（2026-11-30 追加）：ZCode 4.0 功能与 UI 1:1 对齐（任务书 v4）
 
-- [ ] T438（FR-809／TB-06／ADR-105）建立 ZCode 4.0 对齐基线与对等矩阵：以
+- [x] T438（FR-809／TB-06／ADR-105）建立 ZCode 4.0 对齐基线与对等矩阵：以
   `local/zcode-src` 的 `v4.0.0`／`a4b44451` 为唯一基线；把
   `research/zcode4-comparison/inventory.md` 与 `ui-parity.md` 的域级清单收敛为面级矩阵；
   每行登记 ZCode 证据路径、WHCode 锚点、四态、目标 FR 与复审触发；新增契约测试校验行序、
   状态枚举与“缺必有 FR、有意差异必有理由”。
+  **本地完成（2026-11-30）**：新增 `docs/matrices/zcode4-ui-parity.md`（76 行域级矩阵＋
+  UI 七组＋有意差异）；新增 `tests/contract/test_zcode4_parity.rs`，4/4 通过（基线锚点、
+  A—P 域覆盖、四态枚举、缺项 FR、有意差异理由与复审触发、UI 七组；含非法行失败路径）。
+  **未取得**：矩阵与真实实现逐面对账的自动比对（需各 FR 落地后补）。
   （开工前置：任务认知卡——方向：先把目标版本与差距判据固定；目标：面级矩阵成为受校验
   产物；用户意图：1:1 对齐可逐面判定，不靠口头；判据：矩阵覆盖 16 域与 UI 七组表面、
   契约测试通过；非目标：不在本任务实现 UI；手段后置——先研究清单，再决定矩阵形态）
