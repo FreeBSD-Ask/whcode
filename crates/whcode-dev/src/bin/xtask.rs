@@ -1,13 +1,17 @@
 //! `whcode-xtask`：Rust-only 工具链的首批门禁入口（T457／FR-828／ADR-107）。
 //!
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
-//! `python-inventory`（Python 脚本迁移台账，阻止新增脚本）。
+//! `counts`（FR／任务／Check 计数与证据态）、`python-inventory`（Python 脚本迁移台账）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
 //!   cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
+
+#[path = "xtask/counts.rs"]
+mod counts;
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -430,9 +434,12 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
+        Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
-            eprintln!("用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|python-inventory>");
+            eprintln!(
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|python-inventory>"
+            );
             std::process::exit(2);
         }
     };

@@ -35,8 +35,9 @@
   私有 46 MB、线程 22、句柄 247、空闲 CPU 0.0%，截屏与按键注入因无桌面焦点未取得
   （Check 513 保持 unobserved）。T455 新增并发设计档案与 `whcode-runtime::parallel`
   （作用域线程＋`ConcurrencyGate`，上限 4），MCP 多服务器握手改为有界并行；runtime 5/5、
-  mcp 9/9。T457 新增 `whcode-xtask`，迁 `eol`／`docs-style` 并新增 `python-inventory`
-  台账（34 个脚本）；6/6，与 Python 同输入对照一致；其余 32 个脚本未迁。T439 新增
+  mcp 9/9。T457 新增 `whcode-xtask`，迁 `eol`／`docs-style`／`counts` 并新增
+  `python-inventory` 台账（34 个脚本）；10/10，与 Python 同输入对照一致（counts 均为
+  FR=206／tasks=457／checks=529 且证据态分布一致）；其余 31 个脚本未迁。T439 新增
   `whcode-app::projection`（turn 头／用户输入／assistant／工具／交付物／时间线标记）与
   `GET /api/chat/projection`；6/6 与路由测试通过；reasoning／hook／子代理行、WS delta／gap
   与前端切换未完成。上述任务均未勾选（除 T438／T441），Check 511／527／529 保持 missing。
