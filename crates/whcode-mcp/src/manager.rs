@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use whcode_domain::{ErrorCode, WhError};
+use whcode_runtime::{ConcurrencyGate, DEFAULT_MAX_CONCURRENT, run_bounded};
 
 use crate::config::McpConfig;
 use crate::protocol::{McpTool, ToolCallResult};
@@ -174,16 +175,22 @@ impl McpManager {
             return Ok(Self::default());
         }
         let mut manager = Self::default();
-        for server in config.enabled_servers() {
+        // FR-826／ADR-106：独立服务器握手有界并行（上限 4，批次结束线程全部回收）；
+        // 结果按配置索引排序，失败逐服务器记录，不静默、不改 BTreeMap 序。
+        let servers: Vec<_> = config.enabled_servers().into_iter().cloned().collect();
+        let gate = ConcurrencyGate::new(DEFAULT_MAX_CONCURRENT);
+        let results = run_bounded(servers, &gate, |server| {
+            let name = server.name.clone();
             let timeout = Duration::from_millis(server.timeout_ms);
-            match Self::connect_one(server, timeout) {
+            (name, Self::connect_one(&server, timeout))
+        });
+        for (_, (name, result)) in results {
+            match result {
                 Ok(connected) => {
-                    manager.servers.insert(server.name.clone(), connected);
+                    manager.servers.insert(name, connected);
                 }
                 Err(err) => {
-                    manager
-                        .connect_errors
-                        .push((server.name.clone(), err.to_string()));
+                    manager.connect_errors.push((name, err.to_string()));
                 }
             }
         }
@@ -652,6 +659,37 @@ mod tests {
             "告示应给出信任命令：{}",
             errors[0].1
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-826：多服务器握手并行且失败隔离——两个失败服务器都必须进入 `connect_errors`，
+    /// 不因并发完成顺序丢项；结果集合与启用集合相等。
+    #[test]
+    fn parallel_handshake_records_every_failure() {
+        let dir = std::env::temp_dir().join(format!("whcode-mcp-par-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cfg_dir = dir.join(".whcode");
+        std::fs::create_dir_all(&cfg_dir).expect("建目录");
+        std::fs::write(
+            cfg_dir.join("mcp.json"),
+            br#"{"servers":[
+                {"name":"dead-a","command":"whcode-mcp-nonexistent-a"},
+                {"name":"dead-b","command":"whcode-mcp-nonexistent-b"}
+            ]}"#,
+        )
+        .expect("写配置");
+        let trust_store =
+            std::env::temp_dir().join(format!("whcode-mcp-par-store-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&trust_store);
+        crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
+        let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("配置合法");
+        assert!(manager.is_empty(), "全部失败时服务器表为空");
+        let errors = manager.connect_errors();
+        assert_eq!(errors.len(), 2, "每个失败服务器都必须记录");
+        let names: Vec<&str> = errors.iter().map(|(name, _)| name.as_str()).collect();
+        assert!(names.contains(&"dead-a") && names.contains(&"dead-b"));
+        let _ = std::fs::remove_file(&trust_store);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

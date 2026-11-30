@@ -3505,6 +3505,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
 - [ ] T455（FR-826／TB-10／ADR-106）并发优先落地：建全局有界执行器（CPU 池与 I/O 并发
   上限）；按首批并行面（turn 独立工具、MCP、LSP、索引、检索、Web 请求、门禁、GUI 后台）
   逐面写设计档案与前后测量；补取消、超时、顺序重排与有界性测试；未并行面登记理由。
+  **首批进度（2026-11-30）**：新增 `docs/analysis/concurrency-executor-2026-11-30.md`
+  （不变量、线性化点、进展、失败模式、回退、3 篇一手文献）；`whcode-runtime::parallel`
+  提供 `run_bounded`（作用域线程＋既有 `ConcurrencyGate`，上限 `DEFAULT_MAX_CONCURRENT=4`），
+  5/5 测试（空批次、单任务同线程、最大在途 ≤3 且 ≥2、结果按索引、门限钳制）；MCP
+  `connect_workspace` 改用有界并行握手，9/9 测试（含双失败服务器逐项记录）。
+  **未完成**：turn 独立工具、LSP、索引、检索、Web、门禁、GUI 后台的接入与前后测量；
+  故不勾选，Check 527 保持 missing。
   （开工前置：任务认知卡——方向：把“能并发的并发”变成可执行约束；目标：并行有界、可测、
   可回退；用户意图：全局 Rust 并发要求；判据：档案、测量、上限、顺序；非目标：不提高
   线程预算；手段后置——先读一手文献并定执行器）

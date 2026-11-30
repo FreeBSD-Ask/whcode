@@ -35,6 +35,7 @@ pub mod checkpoint;
 pub mod errors;
 pub mod gitbash;
 pub mod js;
+pub mod parallel;
 pub mod payload;
 pub mod provider;
 pub mod providers;
@@ -46,6 +47,7 @@ pub use checkpoint::{
     Checkpoint, CheckpointPolicy, CheckpointState, CheckpointTrigger, retain_recent,
 };
 pub use errors::{UnavailableReason, requires_unavailable_runtime, runtime_unavailable};
+pub use parallel::{effective_workers, run_bounded};
 pub use payload::{PayloadMeta, SourceAllowlist, fnv64, validate};
 pub use provider::{RuntimeProvider, Script, ensure_available};
 pub use providers::{BsdShellProvider, GitBashProvider, JsProvider, PythonProvider};

@@ -46,6 +46,7 @@
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；slash／`$` 缺 | 缺 | FR-820／T449／Check 521 | 目录协议变化 |
 | H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |
 | I MCP | stdio 与 HTTP 传输 | `docs/mcp-platform-boundary.md` | ADR-054／055 | 已对齐 | 既有 FR-736—738 | 传输协议变化 |
+| I MCP | 多服务器握手并行 | `docs/v4-refactor/05-transport-and-backpressure.md`[待验证握手并行证据] | `run_bounded`＋MCP 接入（上限 4） | 部分 | FR-826／T455／Check 527 | 并发上限或测量变化 |
 | I MCP | resources 与 instructions | `docs/mcp-apps-resource-mime-spec.md` | FR-785 | 已对齐 | 既有 FR-785 | MCP 规范变化 |
 | I MCP | OAuth | `docs/mcp-oauth-client-auth.md` | 无 | 缺 | FR-820／T449（安全审批） | OAuth 规范变化 |
 | I MCP | 双时代版本协商 | `docs/mcp-dual-era-version-negotiation.md` | 未核对 | 部分 | FR-820／T449 | 协议版本变化 |
