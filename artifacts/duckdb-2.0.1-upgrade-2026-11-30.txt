@@ -33,7 +33,12 @@ DuckDB 2.0.1 全量升级与数据库工具链迁移证据
 - 结论：2.0.0 文件的读取、写入与迁移路径在 2.0.1 下实测可用；未声称格式降级可用。
 
 四、数据库工具链迁移
-- 新增 crates/whcode-dev（不链接 DuckDB）：下载、SHA256/字节数校验、安全解包、PROVENANCE、FTS 分发；clippy -D warnings 通过
+- 新增 crates/whcode-dev（不链接 DuckDB）：SHA256/字节数校验、安全解包、PROVENANCE、FTS 分发；
+  传输用系统 curl（Windows 10+ 自带），Rust 不编译 ring；clippy -D warnings 通过
+- ARM64 CI 首次失败与修正：platform-verification run 46333132355 的 platform-windows-arm64
+  在“拉取并校验预编译 DuckDB”步骤失败——ureq→ring 的 C 代码在 ARM64 runner 上找不到
+  assert.h。传输改为系统 curl 后，AMD64 本地实测 FTS 下载、SHA256 校验与解压通过；
+  ARM64 重跑待新提交回填
 - 新增 crates/whcode-store/src/bin/seed_fixture.rs：以参数绑定写入事件与任务；实测 10 事件／3 任务，CLI 查询计数一致
 - 删除 .github/scripts/fetch-duckdb.py；CI 与文档命令改为 cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 - measure-nfr-budgets.py / measure-memory-pressure.py 删除 import duckdb，改调 Rust 种子工具；requirements-dev.txt 删除 duckdb 包；CI 两处 pip install duckdb 步骤删除

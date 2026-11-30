@@ -3338,7 +3338,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   构建前置；2026-11-30 实施时记录）
 
 - [ ] T436（TB-02／TB-03）数据库工具链收敛到 DuckDB CLI＋Rust、零 Python：新增
-  `crates/whcode-dev`（不链接 DuckDB，ureq＋sha2＋flate2＋tar）承接下载、校验、安全解包、
+  `crates/whcode-dev`（不链接 DuckDB，sha2＋flate2＋tar；传输用系统 curl）承接下载、校验、安全解包、
   PROVENANCE 与 FTS 分发；新增 `whcode-store` 的 `seed_fixture` 二进制；两个 benchmark
   删除 `import duckdb` 并改调 Rust 种子；删除原 Python fetch 脚本（路径已移除）、
   `requirements-dev.txt` 的 duckdb 包与 CI 两处 `pip install duckdb`。**本地完成

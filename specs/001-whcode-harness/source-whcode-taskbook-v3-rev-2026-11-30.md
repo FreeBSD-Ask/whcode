@@ -133,7 +133,8 @@ DuckDB 载荷的下载与校验发生在链接 `libduckdb` 之前，因此**不�
 `whcode-store`／`whcode-bin` 等已链接 DuckDB 的产物。实施时新增一个不链接 DuckDB 的
 Rust 工具（建议名 `xtask` 或 `whcode-dev`，最终名以 ADR 为准），职责：
 
-1. 按固定版本、URL、SHA256、字节数下载 Windows shared-libs 与 CLI；
+1. 按固定版本、URL、SHA256、字节数取得 Windows shared-libs 与 CLI；传输由系统 `curl`
+   承担（Windows 10+ 自带），避免在 ARM64 上编译 `ring` 的 C 依赖；
 2. 拒绝绝对路径、`..`、盘符、反斜杠成员名与符号链接，安全解包；
 3. 写入 `PROVENANCE.txt`（版本、URL、哈希、字节数、成员清单）；
 4. 校验已解包目录，供 CI 与本地复用；

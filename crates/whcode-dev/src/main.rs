@@ -13,7 +13,6 @@
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Component, Path, PathBuf};
-use std::time::Duration;
 
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
@@ -106,17 +105,37 @@ fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
+fn validate_target(target: &str) -> Result<(), String> {
+    let valid = !target.is_empty()
+        && !target.contains("..")
+        && !target.contains('/')
+        && !target.contains('\\')
+        && !target.contains(':')
+        && target
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
+    if valid {
+        Ok(())
+    } else {
+        Err(format!(
+            "非法目标三元组（只允许字母、数字、-、_）：{target}"
+        ))
+    }
+}
+
 fn payload_target(requested: Option<&str>) -> Result<String, String> {
     let target = match requested {
         Some(value) if !value.is_empty() => value.to_string(),
         Some(_) => return Err("--target 不得为空".to_string()),
         None => host_target()?,
     };
-    Ok(match target.as_str() {
+    let target = match target.as_str() {
         "x86_64-pc-windows-gnullvm" => "x86_64-pc-windows-msvc".to_string(),
         "aarch64-pc-windows-gnullvm" => "aarch64-pc-windows-msvc".to_string(),
         other => other.to_string(),
-    })
+    };
+    validate_target(&target)?;
+    Ok(target)
 }
 
 fn host_target() -> Result<String, String> {
@@ -181,23 +200,39 @@ fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-fn download(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>, String> {
+fn download(url: &str) -> Result<Vec<u8>, String> {
     println!("下载 {url}");
-    let response = agent
-        .get(url)
-        .call()
-        .map_err(|error| format!("下载失败 {url}：{error}"))?;
-    let mut bytes = Vec::new();
-    response
-        .into_body()
-        .into_reader()
-        .take(MAX_ARCHIVE_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| format!("读取响应失败 {url}：{error}"))?;
-    if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
+    // 传输交给系统 curl（Windows 10+ 自带；BSD 与 CI 亦有）。工具本身仍是 Rust：校验、
+    // 安全解包与 PROVENANCE 不依赖外部程序。这样避免在 ARM64 runner 上编译 ring 的 C 代码。
+    let output = std::process::Command::new("curl")
+        .args([
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--location",
+            "--proto",
+            "=https",
+            "--tlsv1.2",
+            "--max-time",
+            "600",
+            "--url",
+            url,
+        ])
+        .output()
+        .map_err(|error| {
+            format!("需要系统 curl 才能下载 DuckDB 载荷（Windows 10+ 自带）：{error}")
+        })?;
+    if !output.status.success() {
+        return Err(format!(
+            "curl 下载失败 {url}：退出码 {:?}；stderr：{}",
+            output.status.code(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    if output.stdout.len() as u64 > MAX_ARCHIVE_BYTES {
         return Err(format!("{url} 超过 {MAX_ARCHIVE_BYTES} 字节上限"));
     }
-    Ok(bytes)
+    Ok(output.stdout)
 }
 
 fn verify(bytes: &[u8], expected_sha: &str, expected_size: u64, label: &str) -> Result<(), String> {
@@ -212,7 +247,6 @@ fn verify(bytes: &[u8], expected_sha: &str, expected_size: u64, label: &str) -> 
 }
 
 fn cached_bytes(
-    agent: &ureq::Agent,
     root: &Path,
     archive: &str,
     url: &str,
@@ -228,7 +262,7 @@ fn cached_bytes(
         }
         println!("缓存 {} 校验不匹配，重新下载", cache.display());
     }
-    let bytes = download(agent, url)?;
+    let bytes = download(url)?;
     verify(&bytes, expected_sha, expected_size, archive)?;
     let parent = cache
         .parent()
@@ -347,7 +381,7 @@ fn verify_extracted(root: &Path, target: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn fetch_fts(agent: &ureq::Agent, root: &Path, target: &str, dest: &Path) -> Result<(), String> {
+fn fetch_fts(root: &Path, target: &str, dest: &Path) -> Result<(), String> {
     let Some(extension) = fts_extension(target) else {
         eprintln!(
             "fts 扩展未登记平台 {target}；检索将回退到子串路径（ADR-099 决策 4），不阻断构建。"
@@ -362,14 +396,7 @@ fn fetch_fts(agent: &ureq::Agent, root: &Path, target: &str, dest: &Path) -> Res
         "fts-{}-{DUCKDB_VERSION}.duckdb_extension.gz",
         extension.platform
     );
-    let compressed = cached_bytes(
-        agent,
-        root,
-        &cache_name,
-        &url,
-        extension.sha256,
-        extension.size,
-    )?;
+    let compressed = cached_bytes(root, &cache_name, &url, extension.sha256, extension.size)?;
     let decoder = GzDecoder::new(Cursor::new(&compressed));
     let mut decompressed = Vec::new();
     decoder
@@ -392,7 +419,8 @@ fn fetch_fts(agent: &ureq::Agent, root: &Path, target: &str, dest: &Path) -> Res
     Ok(())
 }
 
-fn fetch_target(agent: &ureq::Agent, root: &Path, target: &str, check: bool) -> Result<(), String> {
+fn fetch_target(root: &Path, target: &str, check: bool) -> Result<(), String> {
+    validate_target(target)?;
     if check {
         return verify_extracted(root, target);
     }
@@ -400,14 +428,7 @@ fn fetch_target(agent: &ureq::Agent, root: &Path, target: &str, check: bool) -> 
     let url = RELEASE_URL
         .replace("{version}", DUCKDB_VERSION)
         .replace("{archive}", package.archive);
-    let bytes = cached_bytes(
-        agent,
-        root,
-        package.archive,
-        &url,
-        package.sha256,
-        package.size,
-    )?;
+    let bytes = cached_bytes(root, package.archive, &url, package.sha256, package.size)?;
 
     let dest = vendor_dir(root, target);
     if dest.exists() {
@@ -434,7 +455,7 @@ fn fetch_target(agent: &ureq::Agent, root: &Path, target: &str, check: bool) -> 
         target,
         &members,
     )?;
-    fetch_fts(agent, root, target, &dest)?;
+    fetch_fts(root, target, &dest)?;
     Ok(())
 }
 
@@ -478,11 +499,7 @@ fn run() -> Result<(), String> {
             "{target} 无官方预编译包：请改用系统包（pkg/ports）或以 bundled-cmake 源码构建，并在 docs/adr/ADR-DB-BUILD.md 记录结论"
         ));
     }
-    let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(600)))
-        .build()
-        .new_agent();
-    fetch_target(&agent, &root, &target, check)
+    fetch_target(&root, &target, check)
 }
 
 fn main() {

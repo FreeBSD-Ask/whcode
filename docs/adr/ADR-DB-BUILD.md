@@ -104,3 +104,10 @@ DuckDB 以**官方预编译动态库**（而非源码构建）引入，理由有
   `v2.0.1`（提交 `8d78114e90a53823803660bf821f6073ac87da8c`），并开启 CLI 构建；该平台
   实测仍待 CI 回填。验证：`doctor --json` 报 `v2.0.1`、store 201/201 通过、CLI
   `SELECT version()` 返回 `v2.0.1`。2.0.0 旧库兼容性未实测前登记为缺口，不得声称“无缝兼容”。
+
+- **2026-11-30 ARM64 CI 修正**：首次推送后 `platform-windows-arm64` 在“拉取并校验预编译
+  DuckDB”步骤失败——`whcode-dev` 的 `ureq` → `ring` C 依赖在 ARM64 runner 上找不到
+  `assert.h`（`clang --target=aarch64-pc-windows-msvc` 缺 MSVC 头路径）。传输改用系统
+  `curl`（Windows 10+ 自带；BSD 与 CI 亦有），Rust 仍负责 SHA256／字节数校验、安全解包与
+  `PROVENANCE`；ARM64 不再编译 `ring`。已知限制：运行环境必须提供 `curl`；缺失时工具以
+  可操作错误退出，不静默降级。该修正同时覆盖 x86_64 与 ARM64 两条 Windows 通道。

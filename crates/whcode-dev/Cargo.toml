@@ -16,7 +16,6 @@ path = "src/main.rs"
 flate2 = "1.1.10"
 sha2 = "0.11.1"
 tar = "0.4.46"
-ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
 
 [lints]
 workspace = true

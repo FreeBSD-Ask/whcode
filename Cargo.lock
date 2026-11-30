@@ -6554,7 +6554,6 @@ dependencies = [
  "flate2",
  "sha2 0.11.1",
  "tar",
- "ureq",
 ]
 
 [[package]]

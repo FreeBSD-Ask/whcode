@@ -18,7 +18,8 @@
   1.20000.0 升至 1.20001.0；7 个 `Cargo.toml` 精确锁定。Windows amd64／arm64 载荷与 CLI
   以 GitHub Release API digest 与本机复算双校验；FTS amd64／arm64 均取得完整包并登记
   （arm64 旧下载不完整记录关闭）。新增不链接 DuckDB 的 `crates/whcode-dev` 承接下载、
-  校验与安全解包，删除 `.github/scripts/fetch-duckdb.py`；新增 `seed_fixture` 二进制，
+  校验与安全解包；传输用系统 curl（ARM64 runner 编译 `ring` 的 C 依赖失败后修正，
+  Windows 10+ 自带 curl），删除 `.github/scripts/fetch-duckdb.py`；新增 `seed_fixture` 二进制，
   两个 benchmark 删除 `import duckdb`，`requirements-dev.txt` 与 CI 删除 Python duckdb
   依赖。新增 `test_db_toolchain_no_python` 与 `test_duckdb_version_single_source` 契约。
   本地证据：`doctor` 报 `v2.0.1`、store 201/201、CLI `SELECT version()` 返回 `v2.0.1`、
