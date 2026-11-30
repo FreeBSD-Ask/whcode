@@ -74,7 +74,7 @@
 | M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 证书／高级面板有 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
-| M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI composer 在 scrollable 外 | 缺 | FR-812／T441／Check 513 | 布局规范变化 |
+| M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 部分 | FR-812／T441／Check 513 | 布局规范变化 |
 | M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代价：预览走系统浏览器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 无强制登录 | 有意差异 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 |
 | N 安全 | 鉴权与 Origin 校验 | `docs/architecture/*` | ADR-023／040 | 已对齐 | 既有 FR-606 | 安全模型变化 |

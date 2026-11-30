@@ -128,7 +128,10 @@ fn validate(row: &Row) -> Vec<String> {
 #[test]
 fn matrix_declares_baseline_and_domains() {
     let text = matrix_text();
-    assert!(text.contains(BASELINE), "矩阵必须写入 ZCode 4.0 基线 commit");
+    assert!(
+        text.contains(BASELINE),
+        "矩阵必须写入 ZCode 4.0 基线 commit"
+    );
     let rows = parse_rows(&section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
     assert!(rows.len() >= 60, "域级矩阵行数不足：{}", rows.len());
     let domains: BTreeSet<char> = rows
@@ -157,11 +160,7 @@ fn matrix_rows_are_complete() {
     for row in &rows {
         failures.extend(validate(row));
     }
-    assert!(
-        failures.is_empty(),
-        "矩阵行不完整：{}",
-        failures.join("；")
-    );
+    assert!(failures.is_empty(), "矩阵行不完整：{}", failures.join("；"));
 }
 
 #[test]
@@ -188,10 +187,7 @@ fn validator_rejects_incomplete_rows() {
     assert!(!validate(&missing_fr).is_empty(), "缺状态无 FR 必须失败");
 
     missing_fr.state = "有意差异".to_string();
-    assert!(
-        !validate(&missing_fr).is_empty(),
-        "有意差异缺理由必须失败"
-    );
+    assert!(!validate(&missing_fr).is_empty(), "有意差异缺理由必须失败");
 
     let bad_state = Row {
         domain: "A 核心循环".to_string(),

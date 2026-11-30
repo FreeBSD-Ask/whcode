@@ -3400,9 +3400,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   用户意图：1:1 从核心对话区开始；判据：同一视口、sticky、断点、预算、无 JS 五项通过；
   非目标：不改后端、不做 GUI；手段后置——先读 ZCode 布局规范）
 
-- [ ] T441（FR-812／TB-07／ADR-105）GUI／TUI 会话区布局收口：`crates/whcode-gui/src/lib.rs`
+- [x] T441（FR-812／TB-07／ADR-105）GUI／TUI 会话区布局收口：`crates/whcode-gui/src/lib.rs`
   的 chat panel 按 FR-811 语义重排 composer 与消息区；`crates/whcode-tui/src/render.rs`
   对齐对话流与输入区；原生 GUI 不引入 WebView；跑 GUI 资源探针；未完成项在矩阵登记“部分”。
+  **本地完成（2026-11-30）**：GUI 用 `stack` 把 composer 覆盖在会话区底部，正文滚动内容
+  预留 `CHAT_DOCK_RESERVE=132px`；TUI 保持转写区在上、composer 行在下；新增
+  `zcode4_layout` 契约 3/3；`cargo test -p whcode-gui` 49/49。GUI 资源探针
+  （`artifacts/gui-run-2026-11-30-t441/summary.json`）：空闲工作集 85.5 MB、私有 46 MB、
+  线程 22、句柄 247、空闲 CPU 0.0%，均在 ADR-027 预算内。**未取得**：截屏与按键注入
+  （会话无桌面焦点，`screen grab failed`、`quit_key_delivered=false`）；Check 513 因此
+  保持 `[unobserved]`。矩阵 GUI／TUI 布局转“部分”。
   （开工前置：任务认知卡——方向：把 Web 试点语义落到原生端；目标：双端一致或显式缺口；
   用户意图：桌面主端也对齐；判据：布局行为、按键、资源探针；非目标：不换 GUI 框架；
   手段后置——先评估 iced 的滚动与粘附能力）

@@ -23,11 +23,11 @@ use iced::futures::channel::mpsc;
 use iced::futures::channel::oneshot;
 use iced::keyboard::{Key, key};
 use iced::widget::{
-    button, column, container, pick_list, rich_text, row, scrollable, span, text, text_input,
+    button, column, container, pick_list, rich_text, row, scrollable, span, stack, text, text_input,
 };
 use iced::{
-    Background, Border, Color, Element, Font, Length, Shadow, Size, Subscription, Task, Theme,
-    window,
+    Background, Border, Color, Element, Font, Length, Padding, Shadow, Size, Subscription, Task,
+    Theme, window,
 };
 use whcode_app::SessionSort;
 use whcode_app::commands::{CommandExecutor, FrontendCommand};
@@ -1658,6 +1658,10 @@ const CHAT_HISTORY_MAX: usize = 50;
 const CHAT_HISTORY_RENDER: usize = 20;
 /// 对话正文渲染行数上限（视图有界；超限以省略行“…”标注）。
 const CHAT_RENDER_MAX_LINES: usize = 400;
+/// 会话区底部 dock 预留高度（FR-812）：composer 覆盖在滚动视口底部，
+/// 正文末尾留出同等高度，滚到底时最后一条消息不被输入卡遮住。
+/// 取两行控件＋内边距的保守值；控件尺寸变化时由 GUI 冒烟复核。
+const CHAT_DOCK_RESERVE: f32 = 132.0;
 
 /// 追加流式增量到缓冲（有界：超 `CHAT_STREAMING_CAP_BYTES` 截断并忽略后续）。
 fn append_streaming(buffer: &mut String, delta: &str) {
@@ -3573,7 +3577,15 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         .height(Length::Fill)
         .into()
     } else {
-        scrollable(column(body)).height(Length::Fill).into()
+        // FR-812：composer 以 dock 形态覆盖在会话区底部；正文末尾预留 dock 高度，
+        // 滚动到底时最后一条消息不被输入卡遮住（原生端无 CSS sticky 的等价实现）。
+        scrollable(
+            container(column(body))
+                .width(Length::Fill)
+                .padding(Padding::default().bottom(CHAT_DOCK_RESERVE)),
+        )
+        .height(Length::Fill)
+        .into()
     };
     // ZCode composer：输入框与操作同在一个圆角卡片里——上为输入、下为模型与按钮，
     // 发送在最右（主操作），不再是三行分离控件。
@@ -3611,21 +3623,39 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     .padding(SP_3)
     .width(Length::Fill)
     .style(move |_theme| composer_style(composer_theme));
-    let mut stack = column![conversation];
+    // FR-812：composer 以 dock 形态覆盖在会话可视区底部（原生端对 sticky 的等价实现）；
+    // 表单等面板在 dock 之外，出现时压缩会话区高度，不遮挡正文。
+    let docked: Element<'_, Message> = stack(vec![
+        conversation,
+        container(composer)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_y(iced::Alignment::End)
+            .into(),
+    ])
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into();
+    let mut tail: Vec<Element<'_, Message>> = Vec::new();
     if state.model_form.is_some() {
-        stack = stack.push(model_form_panel(state));
+        tail.push(model_form_panel(state));
     }
     if state.file_picker.is_some() {
-        stack = stack.push(file_picker_panel(state));
+        tail.push(file_picker_panel(state));
     }
     // 保存成功后的提示（表单已关闭时也要能看到结果与路径）。
     if state.model_form.is_none()
         && let Some(status) = state.model_form_status.as_deref()
     {
-        stack = stack.push(colored_line(status, false, FONT_SM, subtle));
+        tail.push(colored_line(status, false, FONT_SM, subtle));
     }
-    stack = stack.push(composer);
-    stack.spacing(SPF_2_5).into()
+    if tail.is_empty() {
+        docked
+    } else {
+        column![docked, column(tail).spacing(SPF_2_5)]
+            .spacing(SPF_2_5)
+            .into()
+    }
 }
 
 /// 会话操作按钮行（Sessions 视图；执行器未接入时按钮显式禁用提示走反馈行）。

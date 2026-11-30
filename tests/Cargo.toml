@@ -30,6 +30,11 @@ path = "contract/test_duckdb_version_single_source.rs"
 name = "zcode4_parity"
 path = "contract/test_zcode4_parity.rs"
 
+# GUI／TUI 会话区布局结构契约（任务书 v4 T441／FR-812）。
+[[test]]
+name = "zcode4_layout"
+path = "contract/test_zcode4_layout.rs"
+
 [[test]]
 name = "turn_loop"
 path = "integration/test_turn_loop.rs"
