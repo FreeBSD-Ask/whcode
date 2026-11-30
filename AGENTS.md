@@ -185,6 +185,7 @@ python .github/scripts/smoke-sensenova.py                     # 真 API 冒烟�
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
 ```
 

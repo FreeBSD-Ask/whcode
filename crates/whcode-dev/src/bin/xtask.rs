@@ -1,15 +1,19 @@
 //! `whcode-xtask`：Rust-only 工具链的首批门禁入口（T457／FR-828／ADR-107）。
 //!
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
-//! `counts`（FR／任务／Check 计数与证据态）、`python-inventory`（Python 脚本迁移台账）。
+//! `counts`（FR／任务／Check 计数与证据态）、`adr-limits`（ADR 失效条件承载节）、
+//! `python-inventory`（Python 脚本迁移台账）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
 //!   cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
 
+#[path = "xtask/adr_limits.rs"]
+mod adr_limits;
 #[path = "xtask/counts.rs"]
 mod counts;
 
@@ -435,10 +439,13 @@ fn main() {
         Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
         Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
+        Some("adr-limits") => {
+            adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))
+        }
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|adr-limits [--verbose]|python-inventory>"
             );
             std::process::exit(2);
         }
