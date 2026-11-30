@@ -2,7 +2,7 @@
 //!
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
 //! `counts`（FR／任务／Check 计数与证据态）、`adr-limits`（ADR 失效条件承载节）、
-//! `python-inventory`（Python 脚本迁移台账）。
+//! `knowing-first`（知难行易落点与任务认知卡标注）、`python-inventory`（Python 迁移台账）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -10,12 +10,15 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- knowing-first
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
 #[path = "xtask/counts.rs"]
 mod counts;
+#[path = "xtask/knowing_first.rs"]
+mod knowing_first;
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -442,10 +445,11 @@ fn main() {
         Some("adr-limits") => {
             adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))
         }
+        Some("knowing-first") => knowing_first::gate_knowing_first(&root),
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|adr-limits [--verbose]|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|adr-limits [--verbose]|knowing-first|python-inventory>"
             );
             std::process::exit(2);
         }
