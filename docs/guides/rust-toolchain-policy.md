@@ -58,11 +58,12 @@
 | `adr-limits` | `check-adr-limits.py` | 同输入均为“新 ADR 46 份合规，存量豁免 63 份”，退出码 0 |
 | `knowing-first` | `check-knowing-first.py` | 同输入均为“18 个落点、17 个未勾选任务带认知卡标注”，退出码 0 |
 | `standards-baseline` | `check-standards-baseline.py` | 默认与 `--strict` 均通过，退出码 0 |
+| `traceability` | `traceability.py` | 均零断链；`--selftest` 四项通过，退出码 0 |
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
 
-`whcode-xtask` 有 25 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 29 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、ADR 编号与承载节、任务块
-认知卡标注、标准基线六字段与 strict 注记）。**其余 28 个 Python 脚本未迁移**，CI 仍调用 Python；
+认知卡标注、标准基线六字段与 strict 注记、FR 区间/并列与缺口解析）。**其余 27 个 Python 脚本未迁移**，CI 仍调用 Python；
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件

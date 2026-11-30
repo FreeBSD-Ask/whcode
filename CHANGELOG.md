@@ -36,11 +36,9 @@
   （Check 513 保持 unobserved）。T455 新增并发设计档案与 `whcode-runtime::parallel`
   （作用域线程＋`ConcurrencyGate`，上限 4），MCP 多服务器握手改为有界并行；runtime 5/5、
   mcp 9/9。T457 新增 `whcode-xtask`，迁 `eol`／`docs-style`／`counts`／`adr-limits`／
-  `knowing-first`／`standards-baseline` 并新增 `python-inventory` 台账（34 个脚本）；
-  25/25，与 Python 同输入对照一致（counts 均为 FR=206／tasks=457／checks=529 且证据态
-  分布一致；adr-limits 均为新 ADR 46 份合规、存量豁免 63 份；knowing-first 均为 18 个
-  落点、17 个未勾选任务带标注；standards-baseline 默认与 strict 均通过）；其余 28 个
-  脚本未迁。T439 新增
+  `knowing-first`／`standards-baseline`／`traceability` 并新增 `python-inventory` 台账
+  （34 个脚本）；29/29，与 Python 同输入对照一致（counts、adr-limits、knowing-first、
+  standards-baseline 与 traceability 的输出或退出码一致）；其余 27 个脚本未迁。T439 新增
   `whcode-app::projection`（turn 头／用户输入／assistant／工具／交付物／时间线标记）与
   `GET /api/chat/projection`；6/6 与路由测试通过；reasoning／hook／子代理行、WS delta／gap
   与前端切换未完成。上述任务均未勾选（除 T438／T441），Check 511／527／529 保持 missing。
