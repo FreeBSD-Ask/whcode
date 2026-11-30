@@ -3535,13 +3535,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   每批做旧／新输出与退出码对照；删除 `requirements-dev.txt` 与 CI 的 Python 步骤；新增
   `toolchain_no_python` 契约（含植入样本失败路径）；同步文档命令。
   **首批进度（2026-11-30）**：新增 `whcode-xtask` 二进制（同 `whcode-dev` 包，不新增
-  crate），迁 `eol`、`docs-style`、`counts`、`adr-limits`、`knowing-first`，并新增
-  `python-inventory` 迁移台账（34 个脚本，新增未登记即失败）；20/20 单测。与 Python 同输入
-  对照：eol 均为“1036 个跟踪文件、跳过二进制 132、CRLF 0、BOM 0”，docs-style 均为无违规，
-  counts 均为 FR=206／tasks=457／checks=529 且证据态分布一致（present 0／wired 0／
-  exercised 460／outcome-supported 51／missing 17／unobserved 1），adr-limits 均为“新 ADR
-  46 份合规、存量豁免 63 份”，knowing-first 均为“18 个落点、17 个未勾选任务带认知卡
-  标注”；inventory 34/34 一致。**未完成**：其余 29 个 Python 脚本、CI 切换、
+  crate），迁 `eol`、`docs-style`、`counts`、`adr-limits`、`knowing-first`、
+  `standards-baseline`，并新增 `python-inventory` 迁移台账（34 个脚本，新增未登记即失败）；
+  25/25 单测。与 Python 同输入对照：eol 均为“1036 个跟踪文件、跳过二进制 132、CRLF 0、
+  BOM 0”，docs-style 均为无违规，counts 均为 FR=206／tasks=457／checks=529 且证据态分布
+  一致（present 0／wired 0／exercised 460／outcome-supported 51／missing 17／
+  unobserved 1），adr-limits 均为“新 ADR 46 份合规、存量豁免 63 份”，knowing-first 均为
+  “18 个落点、17 个未勾选任务带认知卡标注”，standards-baseline 默认与 `--strict` 均通过；
+  inventory 34/34 一致。**未完成**：其余 28 个 Python 脚本、CI 切换、
   `toolchain_no_python` 契约、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529
   保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；

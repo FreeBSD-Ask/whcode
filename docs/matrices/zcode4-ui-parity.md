@@ -89,7 +89,7 @@
 | O 远程协作 | 自动化与定时任务 | `docs/automation-*.md` | 无 | 缺 | FR-821／T450／Check 522 | 调度协议变化 |
 | P 工程过程 | 文件级架构约束 | `architecture-policy.yaml` | 分层／布局／clippy | 已对齐 | 既有 NFR-214／215 | 门禁变化 |
 | P 工程过程 | 净室复刻方法 | craft-anything `AGENTS.md` 规则 23—25 | ADR-105／指南已立 | 部分 | FR-809／T438 | 方法修订 |
-| P 工程过程 | 工具链 Rust-only | craft-anything `AGENTS.md` 规则 11 | `whcode-xtask` 已迁 eol／docs-style／counts／adr-limits／knowing-first／inventory；其余 29 脚本仍 Python | 部分 | FR-828／T457／Check 529 | 迁移完成 |
+| P 工程过程 | 工具链 Rust-only | craft-anything `AGENTS.md` 规则 11 | `whcode-xtask` 已迁 eol／docs-style／counts／adr-limits／knowing-first／standards-baseline／inventory；其余 28 脚本仍 Python | 部分 | FR-828／T457／Check 529 | 迁移完成 |
 
 ## 2. UI 七组表面
 
