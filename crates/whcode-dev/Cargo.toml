@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
+# 新增 whcode-xtask 后仍保留 `cargo run -p whcode-dev -- fetch-duckdb` 的旧入口。
+default-run = "whcode-dev"
 
 # 构建工具，不随发布包分发；不依赖任何内部 crate，也不链接 libduckdb。
 [[bin]]

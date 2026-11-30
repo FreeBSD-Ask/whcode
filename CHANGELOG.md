@@ -28,6 +28,19 @@
   GUI／TUI 收口（FR-812）仍为 missing；本地 rustc 1.100.1（1.100.0 gnullvm 通道 404），
   CI 以 1.100.0 复核。
 
+- **ZCode 4.0 对齐推进：矩阵、GUI 布局、并发执行器、Rust 门禁与 V4 投影（2026-11-30）**：
+  T438 新增面级对等矩阵 `docs/matrices/zcode4-ui-parity.md` 与 `zcode4_parity` 契约（4/4）；
+  T441 GUI 用 iced `stack` 把 composer 覆盖在会话区底部、正文预留 132px，TUI 保持转写区
+  在上／composer 行在下，新增 `zcode4_layout` 3/3，GUI 49/49；资源探针工作集 85.5 MB、
+  私有 46 MB、线程 22、句柄 247、空闲 CPU 0.0%，截屏与按键注入因无桌面焦点未取得
+  （Check 513 保持 unobserved）。T455 新增并发设计档案与 `whcode-runtime::parallel`
+  （作用域线程＋`ConcurrencyGate`，上限 4），MCP 多服务器握手改为有界并行；runtime 5/5、
+  mcp 9/9。T457 新增 `whcode-xtask`，迁 `eol`／`docs-style` 并新增 `python-inventory`
+  台账（34 个脚本）；6/6，与 Python 同输入对照一致；其余 32 个脚本未迁。T439 新增
+  `whcode-app::projection`（turn 头／用户输入／assistant／工具／交付物／时间线标记）与
+  `GET /api/chat/projection`；6/6 与路由测试通过；reasoning／hook／子代理行、WS delta／gap
+  与前端切换未完成。上述任务均未勾选（除 T438／T441），Check 511／527／529 保持 missing。
+
 - **DuckDB 2.0.1 全量升级与数据库工具链迁移（2026-11-30，用户指令）**：引擎与 CLI 由
   2.0.0 升至 2.0.1（2026-11-20 bug fix release），`duckdb` crate 与 `libduckdb-sys` 由
   1.20000.0 升至 1.20001.0；7 个 `Cargo.toml` 精确锁定。Windows amd64／arm64 载荷与 CLI
