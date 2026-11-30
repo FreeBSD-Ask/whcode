@@ -327,12 +327,15 @@ build_and_install() {
     fi
 
     start=$(date +%s)
-    echo "=== 编译（target=duckdb jobs=$jobs）===" >>"$BUILD_LOG"
-    # 只构建共享库与 CLI 目标：Rust `duckdb` crate 与 C 探针需要 libduckdb.so + duckdb.h；
-    # TB-02 数据面还需要 CLI（CMake target `shell`，输出名 `duckdb`）。静态库（数倍体积）
-    # 与 CMake 安装规则不参与冒烟，VM 磁盘有限时构建静态库会把安装阶段推到 ENOSPC
-    # （run 40267545791 的 FreeBSD 安装失败即此路径）。
-    if ! cmake --build "$BUILD_DIR" --target duckdb shell --parallel "$jobs" \
+    echo "=== 编译（默认 all：共享库＋CLI；jobs=$jobs）===" >>"$BUILD_LOG"
+    # 构建默认 all：Rust `duckdb` crate 与 C 探针需要 libduckdb.so + duckdb.h；
+    # TB-02 数据面还需要 CLI（CMake target `shell`，输出名 `duckdb`）。
+    # 不能写 `--target duckdb shell`：BUILD_SHELL=ON 后 Ninja 把 `duckdb` 解析为
+    # CLI 可执行文件（输出名 duckdb），共享库 target 虽同名但输出 libduckdb.so，
+    # 结果只构建 CLI 与静态库（run 46336329626 实测 `cp libduckdb.so*` 失败）。
+    # 默认 all 同时包含共享库、静态库、扩展与 CLI；BUILD_UNITTESTS=OFF 已排除测试。
+    # 静态库已由 CLI 依赖构建，默认 all 只多链接共享库，不重复编译对象文件。
+    if ! cmake --build "$BUILD_DIR" --parallel "$jobs" \
         >>"$BUILD_LOG" 2>&1; then
         end=$(date +%s)
         build_seconds=$((end - start))

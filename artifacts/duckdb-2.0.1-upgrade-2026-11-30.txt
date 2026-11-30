@@ -52,8 +52,17 @@ DuckDB 2.0.1 全量升级与数据库工具链迁移证据
 - 修复既有缺陷：measure-memory-pressure.py 的 _safe_path 使用 os 但未导入，已补 import os；
   该缺陷在迁移前也会让任何 --out 路径以 NameError 退出
 
+- 2026-11-30 CI 回填（进行中）：
+  - run 46336329626：platform-windows success、platform-windows-arm64 success、measurements
+    success；platform-freebsd failure——源码构建 `cp libduckdb.so*` 失败，原因是
+    BUILD_SHELL=ON 后 Ninja 把 `--target duckdb shell` 的 `duckdb` 解析为 CLI 可执行文件，
+    共享库 target 未构建。已改为默认 `all` 构建，待新提交重跑。
+  - 首次 run 46333132355 的 ARM64 失败（ureq→ring 缺 assert.h）已由系统 curl 传输修复，
+    本次 run 已 success。
+
 六、未取得
-- FreeBSD／NetBSD 的 2.0.1 源码构建与 CLI 运行证据（需 CI 或真实平台）
-- ARM64 的 2.0.1 原生运行证据（需 CI）
+- FreeBSD 2.0.1 源码构建的最终 GO（默认 all 修正待重跑）
+- NetBSD 2.0.1 源码构建（按 ADR-082 专项通道）
+- 2.0.0→2.0.1 回退演练
 - 完整 FTS 建索引与排序查询的 2.0.1 实测（扩展已就位，查询路径由既有 store 测试覆盖）
-- 2.0.0 → 2.0.1 的回退演练（保留 vendor 2.0.0 目录与 crate 锁定说明，未实际回退）
+- 第三方依赖内部 unsafe 清单（不承诺为零）

@@ -111,3 +111,9 @@ DuckDB 以**官方预编译动态库**（而非源码构建）引入，理由有
   `curl`（Windows 10+ 自带；BSD 与 CI 亦有），Rust 仍负责 SHA256／字节数校验、安全解包与
   `PROVENANCE`；ARM64 不再编译 `ring`。已知限制：运行环境必须提供 `curl`；缺失时工具以
   可操作错误退出，不静默降级。该修正同时覆盖 x86_64 与 ARM64 两条 Windows 通道。
+
+- **2026-11-30 FreeBSD 构建修正**：run `46336329626` 的 FreeBSD 通道在源码构建后
+  `cp libduckdb.so*` 失败——`-DBUILD_SHELL=ON` 后 CLI 输出名也是 `duckdb`，Ninja 把
+  `--target duckdb shell` 的 `duckdb` 解析为 CLI 可执行文件，共享库 target 未构建。
+  改为默认 `all`（同时含共享库、静态库、扩展与 CLI），并保留 `BUILD_UNITTESTS=OFF`；
+  该平台结论待新提交 CI 回填。
