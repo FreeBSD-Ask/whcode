@@ -6,48 +6,57 @@
   <title>对话</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="chat-page">
   <header class="app-bar">
     <h1>对话</h1>
     <nav class="app-bar__nav">
       <a href="/">返回会话</a>
     </nav>
   </header>
-  <main id="chat-main">
-    <!-- WHCODE_CHAT_HISTORY -->
-    <!-- 工具调用卡（FR-743／T257）：JS 动态填充；无 JS 时为空，不影响只读历史。 -->
-    <section id="chat-tools" class="chat-panel" hidden aria-live="polite">
-      <h2 data-i18n="web.tool.title">工具调用</h2>
-      <div id="tool-cards"></div>
-    </section>
-    <!-- 四态审批（FR-745／T257）：仅在有应答者与待审批请求时显示。 -->
-    <section id="chat-approvals" class="chat-panel" hidden aria-live="polite">
-      <h2 data-i18n="web.approval.title">待审批</h2>
-      <div id="approval-list"></div>
-      <output id="approval-status" role="status"></output>
-    </section>
-    <!-- 交付物（FR-772／T285）：模型经 present_deliverables 登记的已存在文件；JS 填充，
-         无登记时保持隐藏（不显示空清单冒充"没有交付物"）。 -->
-    <section id="chat-deliverables" class="chat-panel" hidden aria-live="polite">
-      <h2 data-i18n="web.deliverables.title">交付物</h2>
-      <ul id="deliverable-list"></ul>
-      <p id="deliverable-note" data-i18n="web.deliverables.truncated" hidden>列表已截断（只显示前 200 项）</p>
-    </section>
-    <noscript><p>当前为无 JavaScript 只读视图：发送需启用脚本（历史仍完整可读）。</p></noscript>
+  <!-- 会话区（T440／FR-811）：消息区与 composer 共用同一纵向滚动视口；
+       dock 在视口内 sticky；视口外保留 16px 底部留白。 -->
+  <main id="chat-main" class="conversation" data-conversation-layout>
+    <div class="conversation__viewport" id="conversation-viewport">
+      <div class="conversation__timeline" id="chat-history">
+        <!-- WHCODE_CHAT_HISTORY -->
+        <!-- 工具调用卡（FR-743／T257）：JS 动态填充；无 JS 时为空，不影响只读历史。 -->
+        <section id="chat-tools" class="chat-panel" hidden aria-live="polite">
+          <h2 data-i18n="web.tool.title">工具调用</h2>
+          <div id="tool-cards"></div>
+        </section>
+        <!-- 四态审批（FR-745／T257）：仅在有应答者与待审批请求时显示。 -->
+        <section id="chat-approvals" class="chat-panel" hidden aria-live="polite">
+          <h2 data-i18n="web.approval.title">待审批</h2>
+          <div id="approval-list"></div>
+          <output id="approval-status" role="status"></output>
+        </section>
+        <!-- 交付物（FR-772／T285）：模型经 present_deliverables 登记的已存在文件；JS 填充，
+             无登记时保持隐藏（不显示空清单冒充“没有交付物”）。 -->
+        <section id="chat-deliverables" class="chat-panel" hidden aria-live="polite">
+          <h2 data-i18n="web.deliverables.title">交付物</h2>
+          <ul id="deliverable-list"></ul>
+          <p id="deliverable-note" data-i18n="web.deliverables.truncated" hidden>列表已截断（只显示前 200 项）</p>
+        </section>
+        <noscript><p>当前为无 JavaScript 只读视图：发送需启用脚本（历史仍完整可读）。</p></noscript>
+      </div>
+      <div class="conversation__dock" id="chat-dock">
+        <form id="chat-form" hidden>
+          <!-- 模型目录（FR-773／T286）：剖面与模型选择以 /api/llm/models 为准；
+               目录不可用时回退自由输入（默认值可见、可改、可撤销）。 -->
+          <label for="chat-provider" data-i18n="web.models.profile">剖面</label>
+          <select id="chat-provider" hidden></select>
+          <input id="chat-provider-free" type="text" aria-label="剖面名" placeholder="剖面名（必填，与 CUI/Web 同一口径）">
+          <label for="chat-model" data-i18n="web.models.model">模型</label>
+          <select id="chat-model" hidden></select>
+          <output id="chat-model-badge" role="status"></output>
+          <input id="chat-prompt" type="text" required aria-label="提示词" placeholder="提示词">
+          <button type="submit">发送</button>
+          <output id="chat-status" role="status"></output>
+        </form>
+      </div>
+    </div>
+    <div class="conversation__gap" aria-hidden="true"></div>
   </main>
-  <form id="chat-form" hidden>
-    <!-- 模型目录（FR-773／T286）：剖面与模型选择以 /api/llm/models 为准；
-         目录不可用时回退自由输入（默认值可见、可改、可撤销）。 -->
-    <label for="chat-provider" data-i18n="web.models.profile">剖面</label>
-    <select id="chat-provider" hidden></select>
-    <input id="chat-provider-free" type="text" aria-label="剖面名" placeholder="剖面名（必填，与 CUI/Web 同一口径）">
-    <label for="chat-model" data-i18n="web.models.model">模型</label>
-    <select id="chat-model" hidden></select>
-    <output id="chat-model-badge" role="status"></output>
-    <input id="chat-prompt" type="text" required aria-label="提示词" placeholder="提示词">
-    <button type="submit">发送</button>
-    <output id="chat-status" role="status"></output>
-  </form>
   <script type="module" src="/chat.js"></script>
 </body>
 </html>

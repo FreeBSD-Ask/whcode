@@ -557,3 +557,35 @@ tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
 evaluator = "direct:implies_fr"
+
+# ---------------- ZCode 4.0 对齐、并发优先与 Rust-only（2026-11-30，ADR-105—107） ----------------
+
+[[axiom]]
+id = "COH-A2-07"
+axiom = "A2"
+statement = "ZCode 4.0 对齐面无未登记差距：每面有证据、四态与目标 FR，有意差异有理由与复审触发"
+source = "docs/guides/zcode4-alignment.md :: ## 1. 对齐判据"
+tier = "IV"
+phase = ["pre", "mid", "end"]
+severity = "soft"
+evaluator = "registered:对齐是否真实成立需要逐面语义比对；当前由矩阵、Check 510—529 与人工复核承担，不可由单一结构谓词判定"
+
+[[axiom]]
+id = "COH-A5-04"
+axiom = "A5"
+statement = "并发优先只经全局有界执行器落地，且有并发设计档案与同夹具测量"
+source = "docs/guides/performance-and-concurrency.md :: ## 7. 并发优先（2026-11-30 全局要求，ADR-106）"
+tier = "IV"
+phase = ["pre", "mid", "end"]
+severity = "soft"
+evaluator = "registered:并行收益与有界性依赖运行测量与逐面档案；补偿控制是 NFR-216 档案、ADR-106 首批清单与 Check 527"
+
+[[axiom]]
+id = "COH-A6-04"
+axiom = "A6"
+statement = "工具链执行路径的语言归属可枚举：未被登记的 Python 执行者不得承担判定"
+source = "docs/guides/rust-toolchain-policy.md :: ## 1. 允许的执行者"
+tier = "IV"
+phase = ["pre", "mid", "end"]
+severity = "soft"
+evaluator = "registered:迁移期 Python 仍存在；完成后转为扫描契约 toolchain_no_python（Check 529）"

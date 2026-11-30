@@ -13,6 +13,21 @@
 
 ### 变更
 
+- **ZCode 4.0 对齐任务书 v4 与 Web 会话布局试点（2026-11-30，用户指令）**：新增
+  `specs/001-whcode-harness/source-whcode-taskbook-v4-zcode40-alignment.md`（TB-06—TB-13），
+  以 ZCode `v4.0.0`（commit `a4b44451`）为唯一对齐基线；新增 ADR-105（功能与 UI 1:1
+  对齐总纲）、ADR-106（并发优先全局要求）、ADR-107（Rust-only 工具链与 Python 禁令）、
+  ADR-108（既有代码复核与重写分级）；新增
+  `research/zcode4-comparison/`（版本锚定、craft-anything 净室方法论、16 域功能清单、
+  UI 表面对等清单）与 `docs/guides/zcode4-alignment.md`、`docs/guides/rust-toolchain-policy.md`；
+  spec 新增 FR-809—FR-828、NFR-223—NFR-225，tasks 新增 T438—T457，checklist 新增
+  Check 510—529；AGENTS 增补对齐、并发优先与工具链边界。**试点 T440／Check 512**：Web
+  对话页改为消息区与 composer 共享同一滚动视口，dock 在视口内 sticky，底部 16px 留白在
+  视口外，主列按 864／1280 断点收窄；`cargo test -p whcode-web` 85/85，前端预算通过
+  （JS gzip chat 6001 B、CSS 5719 B、DOM chat 40）。**未取得**：浏览器视觉冒烟与 CI run；
+  GUI／TUI 收口（FR-812）仍为 missing；本地 rustc 1.100.1（1.100.0 gnullvm 通道 404），
+  CI 以 1.100.0 复核。
+
 - **DuckDB 2.0.1 全量升级与数据库工具链迁移（2026-11-30，用户指令）**：引擎与 CLI 由
   2.0.0 升至 2.0.1（2026-11-20 bug fix release），`duckdb` crate 与 `libduckdb-sys` 由
   1.20000.0 升至 1.20001.0；7 个 `Cargo.toml` 精确锁定。Windows amd64／arm64 载荷与 CLI
@@ -26,8 +41,11 @@
   schema v6 旧库读取／写入／备份后迁移到 v18；NFR-202（10 万事件）Rust 播种后 RSS 中位
   40.62 MB ≤ 80 MB，压力通道 2 场景 recorded／0 错误；顺带修复
   `measure-memory-pressure.py` 的 `_safe_path` 缺少 `import os` 缺陷。详见
-  `artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt`。T435—T437 与 Check 507—509 已入账并
-  标未勾选（CI 未运行，ADR-037）；FreeBSD／ARM64 运行证据与回退演练未取得。
+  `artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt`。**CI 回填（2026-11-30）**：
+  platform-verification run `46342166493` success（platform-windows／windows-arm64／
+  freebsd／measurements）；FreeBSD `store_gate=GO`、engine 与 CLI 均为 `v2.0.1`；CodeQL
+  run `46342166440` 三语言 success、0 open。T435—T437 与 Check 507—509 已勾选；
+  未取得：回退演练、NetBSD 2.0.1 构建。
 
 - **任务书 v3.1 修订与全局编程要求（2026-11-30，用户指令）**：新增
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`，登记五项基线

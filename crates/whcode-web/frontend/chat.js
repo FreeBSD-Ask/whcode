@@ -9,7 +9,8 @@
 // 认证约束（ADR-023／ADR-058 §3.3）：浏览器无法给 WebSocket 握手附加
 // `Authorization` 头，且 token 禁止经 URL 传递。认证部署下 `/ws` 会被拒绝，
 // 此时静默回落为“发送后重拉历史”，不伪造实时，也不把失败当成功。
-const main = document.getElementById("chat-main");
+const viewport = document.getElementById("conversation-viewport");
+const timeline = document.getElementById("chat-history");
 const form = document.getElementById("chat-form");
 const status = document.getElementById("chat-status");
 const tools = document.getElementById("tool-cards");
@@ -68,9 +69,13 @@ const live = document.createElement("div");
 live.id = "chat-live";
 live.hidden = true;
 live.setAttribute("aria-live", "polite");
-main.appendChild(live);
+timeline.appendChild(live);
 
 const LIVE_LIMIT = 20_000;
+
+// 底部跟随（FR-811）：只有用户原本贴近底部时才跟随，避免打断向上翻阅。
+const isNearBottom = () =>
+  viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 48;
 
 const resetLive = () => {
   live.textContent = "";
@@ -79,13 +84,15 @@ const resetLive = () => {
 
 const appendChunk = (text) => {
   if (!text) return;
+  const follow = isNearBottom();
   live.hidden = false;
   // 有界：只保留尾部窗口，长回答不无限增长文本节点。
   live.textContent = (live.textContent + text).slice(-LIVE_LIMIT);
+  if (follow) viewport.scrollTop = viewport.scrollHeight;
 };
 
 const renderTail = (items) => {
-  main.querySelectorAll("[data-role=entry]").forEach((node) => node.remove());
+  timeline.querySelectorAll("[data-role=entry]").forEach((node) => node.remove());
   const fragment = document.createDocumentFragment();
   for (const item of items) {
     const line = document.createElement("p");
@@ -96,7 +103,8 @@ const renderTail = (items) => {
     line.appendChild(document.createTextNode(item.content));
     fragment.appendChild(line);
   }
-  main.insertBefore(fragment, main.firstChild);
+  timeline.insertBefore(fragment, timeline.firstChild);
+  viewport.scrollTop = viewport.scrollHeight;
 };
 
 const loadTail = async () => {

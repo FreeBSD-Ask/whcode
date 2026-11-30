@@ -126,3 +126,64 @@ docs/
 |---|---|---|
 | O-01 依赖面较宽 | Web/SSH 服务端 crate 选型未定（`[待验证]`），触及 C-06 边界 | 不表述为已交付；M0/M6/M7 依平台验证证据定案（research.md R-05/R-06）。复核 2026-10-25：选型已定案并关闭——Web 为自研“单线程非阻塞多路复用”服务器（`crates/whcode-bin/src/serve.rs`，无 axum）；SSH 服务端为 russh 0.64.1（ADR-030，T096—T098），BSD 平台验收按 ADR-013 延后，恢复须新 ADR |
 | O-02 范围大（M0—M9 单 feature） | 与“一个 feature 一个 spec”的常规粒度相比偏大 | 属用户明确决定的范围（全量基线 + M0 起步）；tasks.md 以里程碑为阶段边界，M0 为建议 MVP |
+
+## ZCode 4.0 对齐增量（2026-11-30，任务书 v4）
+
+本节是任务书 v4（TB-06—TB-13）与 ADR-105—108 的实施设计摘要；不替代既有 M0—M9
+里程碑，也不改变平台验收范围。
+
+### 技术路线
+
+1. **对等矩阵**：`research/zcode4-comparison/` 的域级清单收敛为面级矩阵；矩阵是受校验
+   产物，四态为已对齐／部分／缺／有意差异；每行绑定 ZCode 证据、WHCode 锚点、FR 与
+   复审触发。矩阵与 `SURFACES` 分工：前者管 ZCode 对齐面，后者管四端能力登记。
+2. **会话投影**：`whcode-app` 新增只读投影层，把事件表映射为 turn 头、用户输入、
+   assistant 正文、reasoning、工具调用、artifact、子代理、hook 与 timeline marker；
+   快照原子替换、增量连续、gap／epoch 重同步、迟到帧拒绝；`whcode-web` 的 WS 通道
+   只投递投影帧，前端不自行推导状态。
+3. **前端布局**：Web 先落地共享滚动视口＋sticky composer＋864／1280 宽度体系（T440，
+   已完成）；GUI 在 iced 中用等价布局收口（FR-812），TUI 保持行模型；不引入 WebView。
+4. **侧栏与工作台**：`whcode-store` 按批次迁移组织态字段与索引；`whcode-app` 提供
+   会话／任务组织命令与审计；GUI／Web 共用字段级 join 语义；分屏布局是前端本地状态，
+   连接按 workspace／topic 复用。
+5. **新增能力**：Goal、动态工作流、技能目录／Hook、自动化、分享扩展、供应商解析链、
+   多模态与反馈通道按 FR-818—825 分批；默认关闭、可撤销、有界；与铁律冲突的插件市场、
+   移动远控与 Bot 登记不排期。
+6. **并发执行器**：新增全局有界执行器（CPU 池＋I/O 并发上限）；turn 独立工具、MCP、
+   LSP、索引、检索、Web 请求、门禁与 GUI 后台任务按面接入；DuckDB 保持单写者；每个
+   并行面按 NFR-216 交档案、按 NFR-217 测量。
+7. **复核与重写**：17 个 crate＋`tests` 逐 crate 复核，四级结论落
+   `artifacts/crate-review-<date>.md`；重写先契约与失败路径测试，一次一个 crate／子系统，
+   可单独回退。
+8. **工具链**：新增 Rust 门禁入口（`whcode-xtask`），按 B1—B5 迁移 26 个根脚本＋8 个
+   子目录脚本；删除 `requirements-dev.txt` 与 CI 的 Python 步骤；新增
+   `toolchain_no_python` 契约。
+
+### 受影响 crate
+
+- `whcode-app`：投影层、Goal、编排、组织态命令、并发执行器接线；
+- `whcode-store`：组织态字段／索引、Goal 与自动化实体、迁移；
+- `whcode-web`：投影帧、布局（T440 已完成）、命令面板、设置与预览；
+- `whcode-gui`：布局收口、分屏、命令面板、设置与预览；
+- `whcode-tui`：输入区与对话流语义；
+- `whcode-tools`：Goal 斜杠解析、Hook／技能工具面；
+- `whcode-llm`：多模态与供应商解析链；
+- `whcode-mcp`／`whcode-lsp`：握手与查询的并行接入；
+- 新增 `whcode-xtask`：门禁与工具链统一入口（不链接 DuckDB）。
+
+### 数据与迁移
+
+- 组织态、Goal、自动化、Hook 信任等新实体按批次进入 `data-model.md` 与迁移；本计划
+  不冻结 schema 版本，避免与实施顺序耦合。
+- 现有 JSON 语义列继续按 ADR-036 使用 `VARIANT`；新列同口径。
+- 所有迁移必须先备份、可回退；不得绕过 `whcode-store` 单写者。
+
+### 风险与和解
+
+| 风险 | 和解 |
+|---|---|
+| 面级矩阵维护成本高、上游漂移 | 域级清单先行；基线 commit 绑定；上游变化触发复审 |
+| 原生 GUI 对 Web 布局的等价实现困难 | Web 试点先验证结构；GUI 按 FR-812 收口，未完成登记“部分” |
+| 并发与资源铁律冲突 | 全局有界执行器；共享写者串行；测量决定去留；不达标回退 |
+| 工具链迁移期双实现 | 分批、旧／新输出对照、契约防复活；未完成登记缺口 |
+| 重写导致行为漂移 | 先契约与失败路径测试；一次一个 crate；可单独回退 |

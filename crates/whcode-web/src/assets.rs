@@ -1060,6 +1060,49 @@ mod tests {
         );
     }
 
+    /// T440／FR-811：会话页共享滚动视口＋sticky composer＋统一主列宽度。
+    /// 结构断言只证明布局骨架存在；视觉与交互仍由浏览器冒烟与预算审计承担。
+    #[test]
+    fn chat_page_uses_shared_scroll_viewport_with_sticky_composer() {
+        let viewport = CHAT_HTML
+            .find("id=\"conversation-viewport\"")
+            .expect("缺少共享滚动视口");
+        let timeline = CHAT_HTML
+            .find("id=\"chat-history\"")
+            .expect("缺少消息时间线");
+        let dock = CHAT_HTML
+            .find("class=\"conversation__dock\"")
+            .expect("缺少 composer dock");
+        let form = CHAT_HTML.find("id=\"chat-form\"").expect("缺少发送表单");
+        assert!(viewport < timeline, "时间线必须在视口内");
+        assert!(timeline < dock, "dock 必须在时间线之后");
+        assert!(dock < form, "表单必须在 dock 内");
+        assert!(
+            CHAT_HTML.contains("data-conversation-layout"),
+            "缺少会话布局标记"
+        );
+        assert!(
+            CHAT_HTML.contains("class=\"conversation__gap\""),
+            "缺少视口外底部留白"
+        );
+        assert!(STYLES_CSS.contains(".conversation__viewport"));
+        assert!(STYLES_CSS.contains("position: sticky"));
+        assert!(STYLES_CSS.contains("bottom: 0"));
+        assert!(STYLES_CSS.contains("height: 16px"));
+        assert!(STYLES_CSS.contains("calc(100% - 96px)"));
+        assert!(STYLES_CSS.contains("calc(100% - 384px)"));
+        assert!(STYLES_CSS.contains("56rem"));
+        assert!(STYLES_CSS.contains("72rem"));
+        assert!(
+            CHAT_JS.contains("getElementById(\"chat-history\")"),
+            "实时尾必须追加到时间线"
+        );
+        assert!(
+            CHAT_JS.contains("scrollTop = viewport.scrollHeight"),
+            "底部跟随必须作用于共享视口"
+        );
+    }
+
     // ── 证书设置页（T190/FR-627） ─────────────────────────────────────────
 
     use whcode_domain::tls::{InboundMode, OutboundStatus, ServerCertStatus, TrustMode};

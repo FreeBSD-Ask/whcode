@@ -1,0 +1,62 @@
+# Rust-only 工具链政策（Python 禁令）
+
+- **日期**：2026-11-30 | **依据**：ADR-107、任务书 v3.1 TB-02／TB-03、任务书 v4 TB-11
+- **强制级**：仓库内所有构建、测试、门禁、诊断、清理、打包、发布、审计工具
+- **目标态**：仓库内没有被执行的 Python；CI 不安装 Python；本地与 CI 命令同源
+
+## 1. 允许的执行者
+
+| 类别 | 允许 | 职责 | 不允许 |
+|---|---|---|---|
+| Rust 工具面 | `whcode-dev`、`whcode-xtask`（计划）及 workspace 内二进制 | 门禁、生成、校验、打包、清理、证据落盘 | 绕过 `whcode-app`／`whcode-store` 直接写业务表 |
+| 数据面 | DuckDB CLI 2.0.1 | 建库、播种、查询校验、导入导出 | 应用 schema 语义、业务规则、权限 |
+| CI 胶水 | Shell／PowerShell | 设置环境、调用上述工具、传递退出码 | 解析数据库结果、拼接 SQL、实现判定逻辑 |
+
+## 2. 当前迁移清单
+
+`python .github/scripts/*.py` 共 26 个根脚本＋8 个子目录脚本，按批次迁移：
+
+| 批次 | 脚本（示例） | 目标子命令 | 验收 |
+|---|---|---|---|
+| B1 门禁 | `traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py` | `whcode-xtask gate traceability` 等 | 旧脚本与新子命令输出／退出码对照；CI 切换 |
+| B2 治理 | `coherence.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-coverage.py`、`check-release.py` | `whcode-xtask gate coherence` 等 | 反例、报告 JSON 与退出码等价 |
+| B3 构建与发布 | `clean.py`、`package-windows.py`、`i18n-po.py`、`make-brand-assets.py`、`subset-fonts.py`、`setup-windows-llvm.py` | `whcode-xtask clean/package/i18n/fonts/setup` | 打包产物哈希与安装验证；清理清单 |
+| B4 测量与冒烟 | `benchmarks/*.py`、`gui-probe.py`、`tui-smoke.py`、`web-smoke.py`、`web-ui-check.py`、`analyze-nfr204.py`、`smoke-sensenova.py` | `whcode-xtask bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B5 平台脚本 | `platform-matrix/*.py` | `whcode-xtask platform` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
+
+迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
+完成，不在本表。
+
+## 3. 等价性要求
+
+1. 每个脚本迁移前记录：输入、输出格式、退出码、失败路径、CI 调用点。
+2. 新 Rust 子命令必须通过“旧输出／新输出”对照测试；允许更稳定的 JSON，但判定语义不得弱化。
+3. 失败路径必须有非 0 退出码测试；不得“失败仍 exit 0”。
+4. 迁移期旧脚本只作对照，不再修改判定；切换 CI 后删除。
+5. 删除 `requirements-dev.txt`、CI 的 `setup-python`／`pip install`／Python 缓存键；
+   同步更新 `AGENTS.md`、`CONTRIBUTING.md`、`quickstart.md` 的命令示例。
+
+## 4. 防复活门禁
+
+新增 Rust 契约测试 `toolchain_no_python`：
+
+- 扫描已跟踪文件与 `.github/workflows/**`，发现被执行路径中的 `python`／`python3`／`py`／
+  `pip install` 即失败；
+- 排除历史文档、ADR、CHANGELOG 中的历史记录；
+- 植入样本验证失败路径（临时文件含 `python` 调用必须被抓到），避免“当前为空”的假绿；
+- 门禁本身用 Rust 实现，不依赖 Python。
+
+## 5. 已知限制与失效条件
+
+- 迁移完成前，Python 仍是实际执行者；“零 Python”只能写为目标态。
+- GitHub 官方 action、CodeQL CLI、SonarCloud 扫描器等外部工具不在自研工具链范围；
+  它们由 workflow 调用，不算仓库内 Python 代码。
+- Rust 重写可能改变输出格式；下游解析方必须同步，不能只改工具不改消费方。
+- 某脚本若无法在合理成本内等价迁移，登记缺口、责任人与退出条件；不得保留隐式 Python 路径。
+
+## 6. 复审触发
+
+1. `rg -n 'python|python3|pip install' .github crates docs/guides specs/001-whcode-harness` 出现新的执行路径。
+2. `toolchain_no_python` 契约失败。
+3. `whcode-xtask` 子命令与旧脚本判定不一致。
+4. 新增工具或 CI 步骤使用非 Rust 执行者。

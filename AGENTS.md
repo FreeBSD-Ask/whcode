@@ -53,6 +53,12 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链
   只允许 DuckDB CLI 与 Rust，Python 数据库工具已淘汰；SQL 外部输入必须参数绑定；
   自有 Rust 代码一律禁止 `unsafe`（含 build.rs、测试与示例），唯一例外按 ADR-015；
+- **ZCode 4.0 对齐与全仓工具链（2026-11-30 用户指令，任务书 v4／ADR-105—107）**：
+  功能与 UI 以 ZCode `v4.0.0`（commit `a4b44451`）为 1:1 对齐基线，按四态矩阵逐面登记，
+  不允许未登记差距；“无法对齐的按功能在原有基础上新增”，与铁律冲突的登记“有意差异”；
+  工具链一律 Rust，仓库内不得有被执行的 Python（迁移期按
+  `docs/guides/rust-toolchain-policy.md` 登记缺口）；能并发的并发、能多线程的多线程，
+  但受 NFR-211／216 与全局有界执行器约束；
 - 许可证 BSD-2-Clause，版权主体 FreeBSD 中文社区；
 - **GUI 必须原生**：禁止以内嵌浏览器引擎（WebView／WebView2、CEF、Tauri／wry、Electron、
   NW.js 等）作为桌面界面外壳；Web UI 只作独立浏览器前端（FR-603），不得充当桌面 GUI
@@ -67,6 +73,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
    的 clang／lld），不引入 GCC／binutils 或 GNU 工具链依赖。
 5. **内存安全**：普通 Rust 零 `unsafe`；禁止 `mem::forget`；队列/缓冲/缓存必须有界；句柄 RAII 并有释放测试；汇编仅按 ADR-015 例外（NFR-215）。
 6. **性能与并发**：内存/CPU 优化先测量；多线程禁止原型先行；设计前研读一手文献并提交并发档案；汇编仅按 ADR-015 例外（NFR-216/217）。
+7. **并发优先（2026-11-30）**：相互独立、无数据依赖、无顺序要求的工作默认并行；CPU 用固定有界线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有取消、超时、错误传播与顺序重排；不达标即回退（ADR-106／NFR-223）。
 
 ### 1.2 核心哲学（2026-10-21，2026-10-29 增补知难行易）
 
@@ -134,6 +141,8 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 | 18 | `docs/guides/standards-baseline.md` | 标准基线单一事实源：引用哪个标准、什么版本、作何判定、停用对象登记；引用标准先看这里 |
 | 19 | `docs/guides/coherence-audit.md` | 融洽性审计：Γ 规则体系与 M 仓库模型的满足关系、可判定片段、三阶段计算与反例台账 |
 | 20 | `docs/guides/axiom-system.md` | 公理体系与充分性审计：45 条公理、判定程序索引、待办充分性判据；编号与本文件及 `coherence-audit.md` 的 `COH-` 条目分开引用 |
+| 21 | `docs/guides/zcode4-alignment.md` | ZCode 4.0 功能与 UI 1:1 对齐：四态矩阵、净室流程、有意差异与验收判据 |
+| 22 | `docs/guides/rust-toolchain-policy.md` | 全仓 Rust-only 工具链：Python 禁令、迁移批次、等价性与防复活门禁 |
 
 ## 3. 环境与常用命令
 
@@ -243,6 +252,8 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
   常驻线程。
 - 文件、套接字、线程、事件句柄一律 RAII；实现 `Drop` 或显式关闭，并有释放测试。
 - 内存上限与泄漏回归：`memory_limit` 只约束 DuckDB 缓冲管理器，不代表进程 RSS；RSS 按 NFR-201—204、线程/句柄按 NFR-211 测量，长时斜率归 5.5 小时稳定性长跑（ADR-033）。
+- 并发优先（2026-11-30，ADR-106／NFR-223）：独立工作默认并行；CPU 用固定有界线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有取消、超时、错误传播与顺序重排；新增或重写的并发面按 NFR-216 交档案、按 NFR-217 测量，不达标即回退。
+- 工具链语言边界（2026-11-30，ADR-107／NFR-225）：构建、测试、门禁、诊断、清理、打包、发布与审计工具一律 Rust；仓库内不得有被执行的 Python；迁移期缺口按 `docs/guides/rust-toolchain-policy.md` 登记。
 - 第三方依赖内部的 `unsafe` 不作零承诺：以版本锁定、依赖记录与最小特性控制风险。
 
 
@@ -434,6 +445,8 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 11. **知难行易**：开工前有任务认知卡（方向/目标/用户意图/判据/非目标），手段选择晚于认知；歧义已提问或登记（`docs/guides/knowing-before-doing.md`）。
 12. **标准研读前置**：开工前完成相关标准化文献（ISO／IEEE／国标／官方文档／规范／建议）的启发式研读并落盘（`docs/guides/software-engineering-process.md` §1.6）；新标准或新域先补基线登记再开工（`docs/guides/standards-baseline.md`）。
 13. **融洽性计算**：开工前 `pre` 阶段通过（要求—检查点—手段三元组无反例）；批次提交前跑 `mid --independent`，收口跑 `end --strict`；反例全部登记到 `specs/001-whcode-harness/coherence/counterexamples.md`，未登记反例按阻断处理（`docs/guides/coherence-audit.md`、ADR-085）。完整公理清单、无程序条目与待办充分性计算方法见 `docs/guides/axiom-system.md`；两套编号（本文件的章节号、`COH-` 条目、`A01`—`G04` 公理）不得互换。
+14. **ZCode 4.0 对齐**：功能与 UI 变更须在对等矩阵登记四态并给出 ZCode 证据路径、目标 FR 与复审触发；未登记差距不得勾 Check；净室实现，不复制目标代码、品牌资产与文案（ADR-105／NFR-224）。
+15. **并发与工具链**：涉及并发的改动附设计档案与同夹具测量，默认并行且受全局有界执行器约束；新增工具一律 Rust，不得引入 Python 执行路径（ADR-106／ADR-107／NFR-223／NFR-225）。
 
 提交约定（用户已授权代理自行提交）：
 

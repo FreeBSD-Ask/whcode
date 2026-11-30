@@ -14,6 +14,14 @@
 Rust；自有 Rust 代码零 `unsafe`。TB-01—TB-03 已于 2026-11-30 本地实施；CI 未运行，
 按 ADR-037 不以本地结果冒充通过。
 
+**ZCode 4.0 对齐修订（2026-11-30，用户指令）**：新增
+`source-whcode-taskbook-v4-zcode40-alignment.md`（v4，TB-06—TB-13）：以 ZCode `v4.0.0`
+（commit `a4b44451`）为功能与 UI 1:1 对齐基线，四态矩阵、无未登记差距；无法对齐项在
+原有基础上新增或登记有意差异；并发优先（能并发的并发、能多线程的多线程，受 NFR-211／
+216 与有界执行器约束）；既有 17 crate 复核、需要重写的一律重写；工具链一律 Rust、
+禁止 Python 执行路径；DuckDB 2.0.1 基线保持不变。FR-809—FR-828、NFR-223—NFR-225 与
+ADR-105—ADR-108 已登记；试点 T440／Check 512 本地完成，其余为 missing。
+
 **范围决定**：本 spec 完整收录任务书全部需求基线（FR-101—FR-710、NFR、验收标准、里程碑 M0—M9）；用户故事按里程碑切片，M0 为建议 MVP 起步范围（须先通过 M0 风险验证，平台与性能承诺方可冻结）。实现层细节（crate 划分、表结构、批次参数）见 `plan.md`。
 
 ## User Scenarios & Testing *(mandatory)*
@@ -1044,6 +1052,197 @@ taskkill /T /F 口径）（P1）
 - 三端对等：相同业务能力、权限检查、状态迁移、错误语义和可审计性一致；不要求视觉/交互一致
 - 上下文加载器契约：返回 items + next_cursor + consumed_budget + truncated_reason
 
+### ZCode 4.0 功能与 UI 1:1 对齐（任务书 v4，2026-11-30）
+
+- **FR-809**: ZCode 4.0 对齐基线与对等矩阵：以 `local/zcode-src` 的 `v4.0.0`
+  （commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`）为唯一源码基线；建立覆盖 16 域与
+  UI 七组表面的矩阵，每面登记 `已对齐`／`部分`／`缺`／`有意差异` 四态；`缺` 必须有目标 FR，
+  `有意差异` 必须写理由、代价、承担者与复审触发；不允许未登记差距
+  - 依据：ADR-105；`research/zcode4-comparison/`；`docs/guides/zcode4-alignment.md`
+  - 判据：Given 矩阵行，Then 有 ZCode 证据路径、WHCode 锚点、状态与目标 FR；Given `缺` 行，
+    Then 目标 FR 在档；Given `有意差异` 行，Then 理由与复审触发非空；Given 上游 commit 变化，
+    Then 复审触发可执行
+  - 证据：`docs/matrices/zcode4-ui-parity.md`（计划）、`research/zcode4-comparison/inventory.md`、
+    `ui-parity.md`；Check 510
+
+- **FR-810**: V4 会话投影协议适配：UI 按只读投影行渲染，不从平铺消息数组重新推导
+  turn、时间线、结束状态或动作可用性；快照原子替换、增量连续、gap／epoch 变化触发重同步，
+  迟到帧不得覆盖新状态；写命令带 `commandId` 幂等身份与可选 `baseRevision`；投影行覆盖
+  turn 头、用户输入、assistant 正文、reasoning、工具调用、artifact、子代理、hook 与
+  timeline marker；WHCode 以事件表为事实源，新增适配层而非复制 TypeScript 实现
+  - 依据：ADR-105；`docs/v4-refactor/02-projection.md`、`04-sync-and-recovery.md`、
+    `10-protocol-spec.md`
+  - 判据：Given 快照，Then 原子替换且 UI 不自行推导状态；Given 增量 gap／epoch 变化，
+    Then 触发重同步且迟到帧被拒；Given 写命令重放，Then `commandId` 幂等；Given 投影行，
+    Then kind 与状态封闭
+  - 证据：`crates/whcode-app` 投影适配、`crates/whcode-web/src/ws.rs`；Check 511
+
+- **FR-811**: Web 端会话区布局对等（试点）：会话态消息区与 composer 共用同一纵向滚动
+  视口；composer 在视口内 sticky 到底；底部 16px 留白在视口之外；主列宽度按 864／1280
+  断点切换（`<864` 全宽；`864—1279` 为 `calc(100% - 96px)` 且最大 56rem；`≥1280` 为
+  `calc(100% - 384px)` 且最大 72rem）；消息轮次水平 16px、`md` 起 24px；dock 水平 8px；
+  无 JS 时历史完整可读；Web 预算不破
+  - 依据：ADR-105；`docs/v4-refactor/v4-chat-layout-parity.md`；
+    `research/zcode4-comparison/ui-parity.md` §2.1
+  - 判据：Given 会话页 HTML，Then 消息区与 composer 位于同一滚动视口且 dock 为 sticky；
+    Given CSS，Then 断点与宽度值存在；Given 无 JS，Then 历史可读；Given 预算审计，
+    Then JS／CSS／DOM 不超限
+  - 证据：`crates/whcode-web/frontend/chat.html`、`styles.css`、`assets.rs` 结构断言；
+    Check 512
+
+- **FR-812**: GUI／TUI 会话区布局收口：GUI 与 TUI 的 composer 与消息区关系、宽度与底部
+  留白按 FR-811 的语义收口；原生 GUI 不得引入 WebView／CEF／Tauri／Electron；TUI 保持
+  终端行模型与按键语义；未完成端在矩阵登记“部分”，不得写成已对齐
+  - 依据：ADR-105；ADR-026；ADR-027；`crates/whcode-gui`、`whcode-tui`
+  - 判据：Given GUI 会话视图，Then composer 与消息区同一可视区且滚动到底可达；Given TUI，
+    Then 对话流与输入区语义一致；Given 资源探针，Then RSS／线程／句柄／CPU 达标
+  - 证据：`crates/whcode-gui/src/lib.rs`、`crates/whcode-tui/src/render.rs`；Check 513
+
+- **FR-813**: 会话与任务侧栏对等：会话列表支持搜索、排序、归档分组、置顶、未读与时间线
+  分组；任务列表支持分组视图、任务草稿、文件变更摘要与通知路由；`sessions-index` 只提供
+  列表活性与实时摘要，`tasks` 提供持久任务行与组织态，客户端按字段级 join；组织态写入
+  有审计、可撤销、有上限
+  - 依据：ADR-105；`docs/v4-refactor/06-ui.md`、`14-sessions-index.md`；
+    `docs/ui/sidebar-task-view-switcher.md`
+  - 判据：Given 任务行，Then 置顶／归档／未读状态持久且可撤销；Given 两个索引，Then
+    客户端不复制事实源；Given 大量任务，Then 分页有界
+  - 证据：`crates/whcode-store` 迁移、`crates/whcode-app/src/task.rs`、前端侧栏；Check 514
+
+- **FR-814**: 工作区多会话分屏与 side pane：支持 1—4 个 pane、pane 布局持久化、焦点路由、
+  draft pane、session pane、关闭／拆分；side pane 支持标签、全视图、终端标签与工作区文件树；
+  同一 workspace 的连接按 topic 复用，不按 pane 新建连接；pane 关闭只释放视图，不停止会话；
+  后端不新增常驻线程
+  - 依据：ADR-105；`docs/v4-refactor/06-ui.md`；`docs/ui/side-pane-tabs.md`、
+    `terminal-sessions.md`、`workspace-file-tree.md`
+  - 判据：Given 四个 pane，Then 焦点路由唯一且快捷键作用于 focused pane；Given 布局持久化，
+    Then 重启恢复；Given pane 关闭，Then 会话仍可恢复；Given 连接，Then 按 topic 复用
+  - 证据：`crates/whcode-gui` 布局层、`crates/whcode-web` 前端；Check 515
+
+- **FR-815**: 命令面板与快捷键：提供 Cmd／Ctrl+K 命令面板，按名称、别名与来源过滤可执行
+  命令；快捷键可发现、可配置、冲突可检测；键盘焦点可见、无陷阱；命令执行走既有
+  `FrontendCommand` 与权限检查，不绕过审计
+  - 依据：ADR-105；`docs/ui/command-center-cmd-k.md`、`quickpick-command-palette.md`、
+    `docs/desktop/shortcut-settings-spec.md`
+  - 判据：Given Cmd／Ctrl+K，Then 面板打开且焦点在搜索框；Given 过滤词，Then 结果按名称与
+    来源匹配；Given 执行命令，Then 与菜单路径同一权限与审计；Given 冲突快捷键，Then 显式提示
+  - 证据：前端命令面板模块、快捷键注册表；Check 516
+
+- **FR-816**: 设置与个性化：设置页覆盖外观、个性化、模型供应商、用量统计、快捷键、
+  插件／Hook／MCP、证书与字体；设置项有默认值、可撤销、持久化位置明确；模型供应商支持
+  两栏布局与能力徽标；用量面板只读、有界、不记录会话正文
+  - 依据：ADR-105；`docs/ui/settings-*.md`；FR-626／717／773
+  - 判据：Given 设置项，Then 默认可见、可改、可撤销；Given 重启，Then 持久化；Given 用量
+    面板，Then 不含正文与凭据；Given 供应商，Then 能力徽标与目录一致
+  - 证据：`crates/whcode-web` 设置页、`crates/whcode-gui` 设置视图；Check 517
+
+- **FR-817**: 预览、文件与 diff：提供文件预览、代码查看、diff 查看、markdown 与 mermaid
+  渲染、Office／PDF／PPTX 预览与图片预览；桌面端使用原生渲染或系统应用打开，**不得**嵌入
+  浏览器引擎；预览内容有大小上限、类型白名单与路径边界；diff 与工具卡共享脱敏管线
+  - 依据：ADR-105；ADR-026；`docs/ui/file-display.md`、`diff-viewer.md`、
+    `office-file-preview.md`
+  - 判据：Given 文件类型，Then 白名单内可预览、超限拒绝；Given 路径越界，Then 拒绝；
+    Given diff，Then 脱敏且可折叠；Given 桌面端，Then 无 WebView 依赖
+  - 证据：前端预览模块、`view.diff`；Check 518
+
+- **FR-818**: 计划模式与 Goal：在既有计划模式上新增会话目标（Goal）的设置、替换、恢复、
+  只读查询、验证分界与 todo 摘要；`/goal`、`/target`、`/goal replace`、`/goal resume`
+  在发送边界分类，运行中排队而不是降级为普通提示词；目标状态由会话运行时拥有，经投影
+  暴露；退出计划模式仍需人工确认
+  - 依据：ADR-105；`docs/v4-refactor/v4-goal-command-parity-plan.md`；
+    `docs/chat/goal-*.md`；FR-774
+  - 判据：Given `/goal A`，Then 设置或替换目标而非普通消息；Given 运行中 `/goal`，
+    Then 入队且保序；Given `/goal resume`，Then 恢复目标；Given 空 `/goal`，Then 提示且不
+    创建普通提示；Given 计划模式退出，Then 人工确认
+  - 证据：`crates/whcode-app` goal 模块、`crates/whcode-tools` 命令解析；Check 519
+
+- **FR-819**: 动态工作流与子代理编排：子代理支持后台运行、join、看门狗超时、事件镜像与
+  结果摘要；动态工作流支持声明式步骤、并发上限、取消与失败传播；子代理 UI 显示颜色、
+  模型徽标与工具徽标；并发受 ADR-106 全局预算约束，不每会话新增常驻线程
+  - 依据：ADR-105；ADR-106；`docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`
+  - 判据：Given 后台子代理，Then 可 join 且超时终止；Given 工作流并发，Then 不超全局上限；
+    Given 子代理失败，Then 结构化传播；Given UI，Then 状态与徽标一致
+  - 证据：`crates/whcode-app/src/queue.rs`、`crates/whcode-tools` 子代理工具；Check 520
+
+- **FR-820**: 技能、插件与 Hook：技能目录支持生命周期、slash 建议、`$` mention 与外部
+  只读导入；Hook 支持生命周期事件、matcher 与信任审批；插件市场与运行期加载**登记不排期**
+  （与静态分层、零 unsafe 冲突），但外部 agent 配置只读导入可用；所有执行面默认拒绝、
+  显式信任、可撤销
+  - 依据：ADR-105；ADR-053；ADR-104；`docs/hooks-runtime-contract.md`、
+    `docs/plugin-marketplace-ui-ux.md`
+  - 判据：Given 技能目录，Then slash／`$` 可发现；Given 未信任 Hook，Then 不执行；
+    Given 外部配置导入，Then 只读且不执行；Given 插件市场，Then 矩阵登记“登记不排期”
+  - 证据：`crates/whcode-app/src/skills.rs`、Hook 信任模块；Check 521
+
+- **FR-821**: 自动化与定时任务：支持有界定时任务、空闲时段任务、幂等键、失败重试上限与
+  唤醒预算；默认关闭、可撤销；不得以周期定时器维持常驻线程；任务创建会话时必须有去重与
+  速率上限
+  - 依据：ADR-105；ADR-106；NFR-211；`docs/automation-*.md`、`docs/off-peak-task/*`
+  - 判据：Given 定时任务，Then 幂等创建且重试有上限；Given 空闲，Then 不常驻轮询；
+    Given 重复投递，Then 不重复建会话；Given 关闭，Then 撤销生效
+  - 证据：`crates/whcode-app` 调度模块、store 迁移；Check 522
+
+- **FR-822**: 远程、分享与移动：SSH 远程开发保持既有能力；会话分享扩展为本地脱敏导出包
+  （默认排除凭据、追踪原文与正文之外的材料），可选落地页；手机远控与 Bot Channel
+  **登记不排期**，需先有配对、最小权限与回环默认的安全 ADR
+  - 依据：ADR-105；FR-752；ADR-013；`docs/conversation-share-v1.md`、
+    `docs/mobile-remote-control-android.md`
+  - 判据：Given 分享导出，Then 凭据与敏感材料不在包内；Given SSH，Then 既有白名单与 TOFU
+    不变；Given 移动／Bot，Then 矩阵登记“登记不排期”
+  - 证据：`crates/whcode-app/src/share.rs`、SSH 前端；Check 523
+
+- **FR-823**: 模型供应商与 Coding Plan：模型目录、能力徽标与解析链对齐；发送、切换、
+  恢复三条路径使用同一解析链；Coding Plan 作为可选供应商能力，默认关闭、凭据不落库、
+  可撤销；不强制账户或联网
+  - 依据：ADR-105；ADR-031 修订；FR-773；`docs/chat/model-resolution-chain-audit.md`
+  - 判据：Given 发送／切换／恢复，Then 解析结果一致；Given 目录缺失，Then 回退自由输入；
+    Given Coding Plan 未配置，Then 核心能力可用；Given 凭据，Then 不落库
+  - 证据：`crates/whcode-app/src/llm.rs`、`crates/whcode-llm`；Check 524
+
+- **FR-824**: 多模态与设备面：图片输入、浏览器操作与计算机使用能力按“权限面单独 ADR、
+  默认关闭、显式授权、可撤销”推进；设备模拟器与外部应用控制不在默认安装内；所有外部
+  输入有大小、类型与路径上限；失败如实上报，不伪造成功
+  - 依据：ADR-105；NFR-218／219；`docs/browser-use/*`、`docs/cua/*`
+  - 判据：Given 图片输入，Then 类型与大小校验；Given 浏览器／CUA 未授权，Then 不执行；
+    Given 失败，Then 结构化错误；Given 默认安装，Then 不含设备控制组件
+  - 证据：`crates/whcode-llm` 多模态、能力注册表；Check 525
+
+- **FR-825**: 反馈、诊断与更新：提供反馈包导出、日志导出、崩溃捕获与发布说明；反馈包
+  默认脱敏、排除凭据与会话正文，用户可预览与取消；自动更新默认关闭或显式确认，不静默
+  联网；诊断信息有界、可复现
+  - 依据：ADR-105；NFR-218；`docs/ui/feedback-*.md`、`docs/desktop/auto-update-*`
+  - 判据：Given 反馈包，Then 凭据与正文不在包内；Given 用户取消，Then 不上传；Given 更新，
+    Then 显式确认；Given 诊断，Then 有界且可复现
+  - 证据：`crates/whcode-app` 诊断模块、发布脚本；Check 526
+
+- **FR-826**: 并发优先全局要求：相互独立、无数据依赖、无顺序要求的工作默认并行；CPU
+  使用固定大小工作线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、
+  每会话常驻线程、无界队列；每个并行批次有父作用域、取消、超时、错误传播与顺序重排；
+  首批并行面（turn 工具、MCP、LSP、索引、检索、Web 请求、门禁、GUI 后台任务）有设计档案
+  与同夹具前后测量；不达标即回退
+  - 依据：ADR-106；NFR-211／216／217；`docs/guides/performance-and-concurrency.md` §7
+  - 判据：Given 独立工作，Then 默认并行或有书面串行理由；Given 并行批次，Then 线程与队列
+    有界、输出顺序可判定；Given 测量，Then 吞吐与资源不回归；Given 未并行面，Then 登记理由
+  - 证据：执行器实现、并发测试、`artifacts/` 测量；Check 527
+
+- **FR-827**: 既有代码复核与重写：对 17 个成员 crate＋`tests` 全量复核，输出四级结论
+  （保持／重构／重写／退役）；重写判据为并发模型错误、串行瓶颈无法局部修复、契约不一致、
+  资源无界或无法测试；重写先写行为契约与失败路径测试，一次一个 crate／子系统，前后同夹具
+  测量，可单独回退；不得引入 `unsafe` 或降低安全、资源、平台与对等约束
+  - 依据：ADR-108；ADR-015；NFR-215／216
+  - 判据：Given 复核表，Then 17 个 crate＋`tests` 均有结论与证据；Given 重写，Then 有契约、
+    测试、测量与回退；Given 保持，Then 有回归测试；Given 退役，Then 白名单与文档更新
+  - 证据：`artifacts/crate-review-<date>.md`；Check 528
+
+- **FR-828**: 工具链 Rust-only 与 Python 禁令：构建、测试、门禁、诊断、清理、打包、发布、
+  审计工具一律 Rust；仓库内不得有被执行的 Python；CI 不安装 Python；允许 Rust 工具面、
+  DuckDB CLI 数据面与 Shell／PowerShell 胶水三类执行者；迁移按批次保持输出与退出码等价；
+  新增 `toolchain_no_python` 契约测试（含植入样本失败路径）；删除 `requirements-dev.txt`
+  与 CI 的 Python 步骤
+  - 依据：ADR-107；任务书 v3.1 TB-02／TB-03；`docs/guides/rust-toolchain-policy.md`
+  - 判据：Given 已跟踪文件与 workflow，Then 无 Python 执行路径；Given 迁移批次，Then 旧／新
+    输出与退出码对照；Given 植入样本，Then 契约失败；Given 文档命令，Then 使用 Rust 子命令
+  - 证据：`crates/whcode-xtask`（计划）、CI workflow、契约测试；Check 529
+
 ### 非功能需求（任务书 §5，摘要）
 
 - **NFR-101—107**（可移植性与可维护性）：无未经封装的平台专有假设（差异集中于平台层）；平台依赖以 feature 隔离；持久化结构有 schema 版本、迁移与降级/备份说明；崩溃恢复不静默丢失已确认关键事件；核心逻辑/数据库写入/UI 渲染/子进程运行时隔离；指标可经 CUI JSON 导出；所有不兼容行为与能力限制可查询
@@ -1076,6 +1275,9 @@ taskkill /T /F 口径）（P1）
   - NFR-220 不伪造与未知显式：工具、模型与代理不得编造命令结果、文件内容、外部事实或史料；未知、失败、不可验证必须显式标 `unknown`/`[待验证]`；工具输出须保留原始来源与可复现命令；LLM 生成内容不得作为唯一证据
   - NFR-221 反进步叙事与测量程序：不得以主流采用、星数、下载量、社区共识或版本号作为正确性/进步证据；技术演进不得写成必然进步史；性能与安全结论须来自可复现程序（环境、参数、分位数、交叉验证），程序合法性高于工具
   - NFR-222 用户友好、反苦难与文档时效：错误信息必须可操作、不责怪用户；不得以 RTFM、苦难或加班作为设计或贡献证据；默认显示进度与可取消；文档与 ADR 必须标注假设、适用范围与复审日期；知识会过时，禁止“永恒真理”式表述
+  - NFR-223 并发优先（2026-11-30 全局要求，ADR-106）：相互独立、无数据依赖、无顺序要求的工作默认并行；CPU 使用固定大小工作线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有父作用域、取消、超时、错误传播与顺序重排；新增或重写的并发面按 NFR-216 交档案，按 NFR-217 测量；不达标即回退
+  - NFR-224 净室复刻与证据（2026-11-30，ADR-105）：ZCode 4.0 对齐只采行为规格与结构证据，不复制目标代码、品牌资产与文案；每个对齐面必须有 ZCode 证据路径、WHCode 锚点、四态登记与可复现测试；未登记差距不得宣称已对齐；有意差异必须写理由、代价、承担者与复审触发
+  - NFR-225 工具链语言边界（2026-11-30，ADR-107）：构建、测试、门禁、诊断、清理、打包、发布与审计工具一律 Rust；仓库内不得有被执行的 Python；CI 不安装 Python；允许 Rust 工具面、DuckDB CLI 数据面与 Shell／PowerShell 胶水三类执行者；迁移期未完成的 Python 路径登记缺口，不得写成已实现
 
 ### Key Entities *(include if feature involves data)*
 

@@ -424,6 +424,70 @@ main {
   max-width: var(--content-max);
   margin-inline: auto;
 }
+/* 会话区（T440／FR-811）：消息区与 composer 共用同一纵向滚动视口；
+   dock 在视口内 sticky；视口外保留 16px 底部留白；主列按 864／1280 断点收窄。 */
+.conversation {
+  --conversation-width: 100%;
+  --conversation-max: none;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin-inline: 0;
+  overflow: hidden;
+}
+.conversation__viewport {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.conversation__timeline {
+  flex: 1 0 auto;
+  width: var(--conversation-width);
+  max-width: var(--conversation-max);
+  margin-inline: auto;
+  padding: var(--space-4);
+}
+.conversation__dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-3) var(--space-2);
+  background: var(--bg);
+  border-block-start: 1px solid var(--border);
+}
+.conversation__dock:has(#chat-form[hidden]) { display: none; }
+.conversation__dock form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--conversation-width);
+  max-width: var(--conversation-max);
+  margin-inline: auto;
+}
+.conversation__gap { flex: 0 0 16px; height: 16px; }
+@media (min-width: 768px) {
+  .conversation__timeline { padding-inline: var(--space-5); }
+}
+@media (min-width: 864px) {
+  .conversation {
+    --conversation-width: calc(100% - 96px);
+    --conversation-max: 56rem;
+  }
+}
+@media (min-width: 1280px) {
+  .conversation {
+    --conversation-width: calc(100% - 384px);
+    --conversation-max: 72rem;
+  }
+}
 .status-bar {
   display: flex;
   flex-wrap: wrap;
