@@ -2,9 +2,10 @@
 //!
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
 //! `counts`（FR／任务／Check 计数与证据态）、`i18n-po`（properties→PO 生成与漂移）、
-//! `adr-limits`（ADR 失效条件承载节）、`knowing-first`（知难行易落点与任务认知卡标注）、
-//! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
-//! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）。
+//! `check-actions`（CI action 固定 SHA 离线门禁）、`adr-limits`（ADR 失效条件承载节）、
+//! `knowing-first`（知难行易落点与任务认知卡标注）、`standards-baseline`（标准基线结构）、
+//! `traceability`（FR↔任务↔Check 三方追溯）、`workflows`（Actions 语义）、
+//! `python-inventory`（Python 迁移台账）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -12,6 +13,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- i18n-po [--check]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- check-actions
 //!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- knowing-first
 //!   cargo run -p whcode-dev --bin whcode-xtask -- standards-baseline [--strict]
@@ -21,10 +23,14 @@
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
+#[path = "xtask/check_actions.rs"]
+mod check_actions;
 #[path = "xtask/counts.rs"]
 mod counts;
 #[path = "xtask/i18n_po.rs"]
 mod i18n_po;
+#[path = "xtask/json.rs"]
+mod json;
 #[path = "xtask/knowing_first.rs"]
 mod knowing_first;
 #[path = "xtask/standards_baseline.rs"]
@@ -457,6 +463,11 @@ fn main() {
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
         Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
         Some("i18n-po") => i18n_po::gate_i18n_po(&root, args.iter().any(|arg| arg == "--check")),
+        Some("check-actions") => check_actions::gate_check_actions(
+            &root,
+            args.iter().any(|arg| arg == "--online"),
+            args.iter().any(|arg| arg == "--update"),
+        ),
         Some("adr-limits") => {
             adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))
         }
@@ -472,7 +483,7 @@ fn main() {
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|i18n-po [--check]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|i18n-po [--check]|check-actions [--online|--update]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
             );
             std::process::exit(2);
         }

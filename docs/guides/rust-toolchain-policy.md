@@ -56,6 +56,7 @@
 | `docs-style` | `check-docs-style.py` | 同输入均为“文档文风：无违规”，退出码 0 |
 | `counts` | `check_counts.py` | 同输入均为 FR=206／tasks=457／checks=529、证据态分布一致、退出码 0 |
 | `i18n-po` | `i18n-po.py` | `--check` 均报“PO 源文件已与内建目录同步”，退出码 0 |
+| `check-actions` | `check-actions.py` | 离线模式均报“离线 SHA 比对；清单复核日期 2026-11-28”，退出码 0；`--online`／`--update` 未迁 |
 | `adr-limits` | `check-adr-limits.py` | 同输入均为“新 ADR 46 份合规，存量豁免 63 份”，退出码 0 |
 | `knowing-first` | `check-knowing-first.py` | 同输入均为“18 个落点、17 个未勾选任务带认知卡标注”，退出码 0 |
 | `standards-baseline` | `check-standards-baseline.py` | 默认与 `--strict` 均通过，退出码 0 |
@@ -63,10 +64,12 @@
 | `workflows` | `check-workflows.py` | 同输入均为“工作流语义门禁通过”，退出码 0 |
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
 
-`whcode-xtask` 有 35 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
-代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、ADR 编号
-与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、FR 区间/并列与缺口解析、
-工作流 matrix/permissions）。**其余 25 个 Python 脚本未迁移**，CI 仍调用 Python；
+`whcode-xtask` 有 42 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
+与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
+FR 区间/并列与缺口解析、工作流 matrix/permissions）。**其余 24 个 Python 脚本未迁移**，
+CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub API 与清单写入，
+尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件
