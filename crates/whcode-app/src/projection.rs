@@ -678,6 +678,70 @@ impl ProjectionLog {
     }
 }
 
+/// 服务端投影缓存容量（会话数；有界。活跃会话通常 1—2 个，16 已覆盖并发编辑场景）。
+pub const MAX_PROJECTION_SESSIONS: usize = 16;
+
+/// 服务端投影缓存：按会话保留最近一次日志，供 WS 泵产出实时增量。
+///
+/// 单线程所有权（服务循环内使用），无锁、零新增线程；条数有界，超出淘汰最旧。
+/// 同一会话的 `epoch` 变化（进程内不会发生，防御性处理）按新快照替换并不发增量。
+#[derive(Debug, Default)]
+pub struct ProjectionCache {
+    entries: VecDeque<ProjectionLog>,
+}
+
+impl ProjectionCache {
+    /// 空缓存。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 缓存条数（有界性测试）。
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 是否为空。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// 某会话的当前日志（只读）。
+    #[must_use]
+    pub fn get(&self, session: &str) -> Option<&ProjectionLog> {
+        self.entries.iter().find(|log| log.session_id() == session)
+    }
+
+    /// 用最新快照更新缓存：已有同会话日志返回增量（无变化为 `None`），
+    /// 新会话仅建立日志（客户端仍需先取快照，故不返回增量）。
+    pub fn update(&mut self, snapshot: ProjectionSnapshot) -> Option<ProjectionDelta> {
+        if let Some(index) = self
+            .entries
+            .iter()
+            .position(|log| log.session_id() == snapshot.session_id)
+        {
+            let mut log = self.entries.remove(index).expect("刚定位的条目");
+            let delta = if log.epoch() == snapshot.epoch {
+                log.apply(snapshot.rows, snapshot.truncated)
+            } else {
+                log = ProjectionLog::from_snapshot(snapshot);
+                None
+            };
+            self.entries.push_back(log);
+            return delta;
+        }
+        self.entries
+            .push_back(ProjectionLog::from_snapshot(snapshot));
+        while self.entries.len() > MAX_PROJECTION_SESSIONS {
+            self.entries.pop_front();
+        }
+        None
+    }
+}
+
 /// 订阅端增量应用结论。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ApplyOutcome {
@@ -1023,6 +1087,38 @@ mod sync_tests {
         );
         assert_eq!(store.base(), Some(("ep-3", 30)));
         assert_eq!(store.rows().len(), 1);
+    }
+
+    /// 服务端缓存：新会话只建日志不发增量；同会话变化产出增量；条数有界。
+    #[test]
+    fn cache_emits_deltas_for_known_sessions_and_stays_bounded() {
+        let mut cache = ProjectionCache::new();
+        assert!(cache.is_empty());
+        assert!(
+            cache
+                .update(snapshot("ep-1", 5, vec![user("MSG-1", "a")]))
+                .is_none(),
+            "新会话不发增量（客户端先取快照）"
+        );
+        assert_eq!(cache.len(), 1);
+        let delta = cache
+            .update(snapshot("ep-1", 6, vec![user("MSG-1", "b")]))
+            .expect("同会话变化必须产出增量");
+        assert_eq!((delta.from_seq, delta.to_seq), (5, 6));
+        assert_eq!(cache.get("S-1").map(ProjectionLog::seq), Some(6));
+        assert!(
+            cache
+                .update(snapshot("ep-1", 6, vec![user("MSG-1", "b")]))
+                .is_none(),
+            "无变化不发增量"
+        );
+
+        for index in 0..(MAX_PROJECTION_SESSIONS + 3) {
+            let mut snap = snapshot("ep-1", 1, vec![user("MSG-1", "x")]);
+            snap.session_id = format!("S-{index}");
+            cache.update(snap);
+        }
+        assert!(cache.len() <= MAX_PROJECTION_SESSIONS, "缓存必须有界");
     }
 }
 

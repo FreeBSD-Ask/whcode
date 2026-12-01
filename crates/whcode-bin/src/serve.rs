@@ -65,12 +65,12 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use duckdb::Connection;
 use rustls::{ServerConfig, ServerConnection};
 use whcode_app::cert::{self, CertPaths, ensure_initialized, load_settings, read_server_material};
-use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
+use whcode_app::{Actor, DefaultPolicy, Policy, actor_with_all_capabilities};
 use whcode_domain::{ErrorCode, InboundMode, WhError};
 use whcode_web::api::{self, HttpResponse, Method};
 use whcode_web::assets;
 use whcode_web::bind::{BindConfig, bind};
-use whcode_web::broadcast::{self, BroadcastState, ClientId, PushResult};
+use whcode_web::broadcast::{self, BroadcastState, ClientId, ProjectionResyncRequest, PushResult};
 use whcode_web::security;
 use whcode_web::ws;
 
@@ -728,6 +728,8 @@ fn serve_loop(
         let guard = conn.lock().expect("store 连接锁中毒");
         whcode_store::query::latest_seq(&guard)?
     };
+    // 投影增量缓存（T439）：单线程所有权、会话数有界；只存投影行，不存凭据。
+    let mut projection_cache = whcode_app::projection::ProjectionCache::new();
     let mut last_poll = Instant::now();
     // 活跃 turn 槽位（ADR-058 §2.4）：请求线程原子占用、worker 退出时释放——
     // 同 tick 多请求共用陈旧计数会超发（评审 M3），所以判定与递增必须不可分割。
@@ -774,6 +776,17 @@ fn serve_loop(
             );
         }
         drain_turn_pending(&mut clients, &mut state, &mut progressed);
+        // 命令面板之外的投影面（T439）：resync 请求在同 tick 内应答（有界：每
+        // 订阅者一条，tick 内一次）；连接锁被 turn 占用时显式回 busy，不阻塞循环。
+        drain_projection_resync(
+            &mut clients,
+            &mut state,
+            conn_guard.as_deref(),
+            &policy,
+            &actor,
+            &mut projection_cache,
+            &mut progressed,
+        );
         if conn_guard.is_some() && last_poll.elapsed() >= EVENT_POLL_INTERVAL {
             last_poll = Instant::now();
             match broadcast::poll_events(
@@ -784,12 +797,29 @@ fn serve_loop(
             ) {
                 Ok(batch) => {
                     cursor = batch.cursor;
+                    let affected = batch.sessions.clone();
                     broadcast_and_flush(batch.frames, &mut clients, &mut state, &mut progressed);
+                    // 事件广播之后按受影响会话重算投影并只发增量（V4 投影，T439）：
+                    // 只对已建立 base 的订阅者扇出，gap 留给客户端 resync。
+                    broadcast_projection_deltas(
+                        ProjectionContext {
+                            conn: conn_guard.as_deref().expect("上方刚判定可用"),
+                            policy: &policy,
+                            actor: &actor,
+                        },
+                        &affected,
+                        &mut projection_cache,
+                        &mut clients,
+                        &mut state,
+                        &mut progressed,
+                    );
                 }
                 Err(err) => {
                     eprintln!("事件轮询失败：{err}");
                 }
             }
+            // 投影重算与事件广播共用 200 ms 节流；单 tick 成本已由受影响会话数上界
+            // 约束（`MAX_PROJECTION_SESSIONS`＋`POLL_BATCH_FRAMES`）。
         }
         reap(&mut clients, &mut state);
         if !progressed {
@@ -952,6 +982,216 @@ fn broadcast_and_flush(
         // 逐帧即时刷新：正常客户端当帧送达（队列不积压），慢客户端
         // 队列抬升、涨满即被断——广播延迟无劣化的落点（Check 199）。
         flush_queues(clients, state, progressed);
+    }
+}
+
+/// 解析客户端文本帧中的投影 resync 请求（T439／FR-810）。
+///
+/// 三态：`Ok(None)` = 非 resync（既有 v1 客户端文本，忽略且不改变状态）；
+/// `Ok(Some(_))` = 合法请求；`Err(reason)` = 意图是 resync 但字段非法（回显式错误帧）。
+fn parse_projection_resync(text: &str) -> Result<Option<ProjectionResyncRequest>, &'static str> {
+    let value: serde_json::Value = match serde_json::from_str(text) {
+        Ok(value) => value,
+        Err(_) => return Ok(None),
+    };
+    if value.get("type").and_then(serde_json::Value::as_str) != Some("projection.resync") {
+        return Ok(None);
+    }
+    let session = value
+        .get("session")
+        .and_then(serde_json::Value::as_str)
+        .filter(|session| !session.trim().is_empty() && session.len() <= 128)
+        .ok_or("invalid_session")?;
+    let epoch = match value.get("epoch") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(epoch)) if !epoch.is_empty() && epoch.len() <= 128 => {
+            Some(epoch.clone())
+        }
+        Some(_) => return Err("invalid_epoch"),
+    };
+    let seq = match value.get("seq") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(seq) => Some(seq.as_u64().ok_or("invalid_seq")?),
+    };
+    Ok(Some(ProjectionResyncRequest {
+        session: session.to_string(),
+        epoch,
+        seq,
+    }))
+}
+
+/// 订阅者按 id 标记断开（慢客户端／错误帧溢出；只断该连接）。
+fn kill_subscriber(clients: &mut [Client], id: ClientId) {
+    if let Some(client) = clients
+        .iter_mut()
+        .find(|candidate| matches!(&candidate.phase, Phase::Subscriber { id: existing, .. } if *existing == id))
+    {
+        client.dead = true;
+    }
+}
+
+/// 投影 resync 应答载荷（纯函数，路由与测试共用同一形状）。
+fn projection_resync_payload(
+    request: &ProjectionResyncRequest,
+    snapshot: &whcode_app::projection::ProjectionSnapshot,
+    plan: &whcode_app::projection::ResyncPlan,
+) -> serde_json::Value {
+    match plan {
+        whcode_app::projection::ResyncPlan::ResumeEmpty => serde_json::json!({
+            "type": "projection.resume",
+            "session": request.session,
+            "epoch": snapshot.epoch,
+            "seq": snapshot.seq,
+            "deltas": [],
+        }),
+        whcode_app::projection::ResyncPlan::Resume(deltas) => serde_json::json!({
+            "type": "projection.resume",
+            "session": request.session,
+            "epoch": snapshot.epoch,
+            "seq": snapshot.seq,
+            "deltas": deltas,
+        }),
+        whcode_app::projection::ResyncPlan::Snapshot { reason } => serde_json::json!({
+            "type": "projection.snapshot",
+            "session": request.session,
+            "reason": reason,
+            "snapshot": snapshot,
+        }),
+    }
+}
+
+/// 处理本 tick 内的投影 resync 请求（T439）：每订阅者至多一条，取出即消费。
+///
+/// 连接锁被 turn 工作线程占用时回 `busy`（显式、可重试），不阻塞唯一循环线程。
+/// 快照与 resume 都会把订阅者水位推进到 `snapshot.seq`；后续增量按该水位扇出。
+fn drain_projection_resync(
+    clients: &mut [Client],
+    state: &mut BroadcastState,
+    conn: Option<&Connection>,
+    policy: &dyn Policy,
+    actor: &Actor,
+    cache: &mut whcode_app::projection::ProjectionCache,
+    progressed: &mut bool,
+) {
+    for id in state.subscriber_ids() {
+        let Some(request) = state.take_resync(id) else {
+            continue;
+        };
+        *progressed = true;
+        let Some(conn) = conn else {
+            let payload = serde_json::json!({
+                "type": "projection.error",
+                "session": request.session,
+                "reason": "busy",
+                "message": "数据库连接被 turn 占用；稍后重试 resync",
+            })
+            .to_string();
+            match state.push_text(id, &payload) {
+                Ok(true) => kill_subscriber(clients, id),
+                Ok(false) => {}
+                Err(err) => eprintln!("投影忙回复超限：{err}"),
+            }
+            continue;
+        };
+        let snapshot = match whcode_app::projection::projection_snapshot_with_epoch(
+            conn,
+            policy,
+            actor,
+            &request.session,
+            whcode_app::llm::MAX_CONVERSATION_TAIL,
+            whcode_app::projection::process_epoch(),
+        ) {
+            Ok(snapshot) => snapshot,
+            Err(err) => {
+                let payload = serde_json::json!({
+                    "type": "projection.error",
+                    "session": request.session,
+                    "reason": "query_failed",
+                    "message": err.message,
+                })
+                .to_string();
+                match state.push_text(id, &payload) {
+                    Ok(true) => kill_subscriber(clients, id),
+                    Ok(false) => {}
+                    Err(err) => eprintln!("投影错误帧超限：{err}"),
+                }
+                continue;
+            }
+        };
+        // 缓存覆盖到的会话可从保留窗续传；否则由本次快照裁决（no_base／epoch 等）。
+        let plan = match cache.get(&request.session) {
+            Some(log) if log.epoch() == snapshot.epoch && log.seq() == snapshot.seq => {
+                log.resync(request.base())
+            }
+            _ => whcode_app::projection::ProjectionLog::from_snapshot(snapshot.clone())
+                .resync(request.base()),
+        };
+        // 无论回复形式，缓存与订阅者水位都推进到本次快照。
+        let _ = cache.update(snapshot.clone());
+        let payload = projection_resync_payload(&request, &snapshot, &plan).to_string();
+        match state.push_text(id, &payload) {
+            Ok(true) => {
+                kill_subscriber(clients, id);
+                continue;
+            }
+            Ok(false) => {}
+            Err(err) => {
+                eprintln!("投影回复帧超限（{id:?}）：{err}");
+                continue;
+            }
+        }
+        state.record_projection(id, &request.session, &snapshot.epoch, snapshot.seq);
+    }
+}
+
+/// 事件轮询后按受影响会话重算投影，并向已对齐的订阅者广播增量（T439）。
+///
+/// 只处理本批事件涉及的会话（≤ [`broadcast::POLL_BATCH_FRAMES`]），缓存条目有界；
+/// 无实际变化不发帧；投影计算失败只留 stderr，不影响事件广播本身。
+struct ProjectionContext<'a> {
+    conn: &'a Connection,
+    policy: &'a dyn Policy,
+    actor: &'a Actor,
+}
+
+fn broadcast_projection_deltas(
+    ctx: ProjectionContext<'_>,
+    sessions: &[String],
+    cache: &mut whcode_app::projection::ProjectionCache,
+    clients: &mut [Client],
+    state: &mut BroadcastState,
+    progressed: &mut bool,
+) {
+    for session in sessions
+        .iter()
+        .take(whcode_app::projection::MAX_PROJECTION_SESSIONS)
+    {
+        let snapshot = match whcode_app::projection::projection_snapshot_with_epoch(
+            ctx.conn,
+            ctx.policy,
+            ctx.actor,
+            session,
+            whcode_app::llm::MAX_CONVERSATION_TAIL,
+            whcode_app::projection::process_epoch(),
+        ) {
+            Ok(snapshot) => snapshot,
+            Err(err) => {
+                eprintln!("投影重算失败（{session}）：{err}");
+                continue;
+            }
+        };
+        let Some(delta) = cache.update(snapshot) else {
+            continue;
+        };
+        *progressed = true;
+        match state.broadcast_projection_delta(session, &delta) {
+            Ok(overflowed) => {
+                for slow in overflowed {
+                    kill_subscriber(clients, slow);
+                }
+            }
+            Err(err) => eprintln!("投影增量广播失败（{session}）：{err}"),
+        }
     }
 }
 
@@ -1552,14 +1792,34 @@ fn handle_client_frame(
         }
         _ => {
             // 数据帧：文本、无分片、掩码语义与 decode_client_frame 一致。
-            // v1 客户端文本不驱动任何状态（广播是单向流），合法帧静默消费。
+            // v1 事件广播是单向流；唯一被消费的客户端文本是投影 resync（T439）：
+            // 登记到该订阅者待处理槽（每订阅者一条，tick 内应答）。
             if !header.fin {
                 // 分片不支持（M6 口径），拒绝语义不变。
                 reject_subscriber(client, state, id, CLOSE_PROTOCOL_ERROR);
                 return;
             }
-            if ws::decode_client_frame(frame, security::MAX_MESSAGE_BYTES).is_err() {
-                reject_subscriber(client, state, id, CLOSE_PROTOCOL_ERROR);
+            match ws::decode_client_frame(frame, security::MAX_MESSAGE_BYTES) {
+                Ok(text) => match parse_projection_resync(&text) {
+                    Ok(Some(request)) => {
+                        state.request_resync(id, request);
+                    }
+                    Ok(None) => {}
+                    Err(reason) => {
+                        let payload = serde_json::json!({
+                            "type": "projection.error",
+                            "reason": reason,
+                            "message": "resync 请求字段非法（session 必填；epoch／seq 成对）",
+                        })
+                        .to_string();
+                        match state.push_text(id, &payload) {
+                            Ok(true) => client.dead = true,
+                            Ok(false) => {}
+                            Err(err) => eprintln!("投影请求错误帧超限：{err}"),
+                        }
+                    }
+                },
+                Err(_) => reject_subscriber(client, state, id, CLOSE_PROTOCOL_ERROR),
             }
         }
     }
@@ -2528,10 +2788,11 @@ mod tests {
     use whcode_web::ws::accept_key;
 
     use super::{
-        BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS, MAX_CLIENTS, Phase, Reply,
-        ServeApprovals, ServeCerts, ServeCli, ServeSecurity, TURN_PROGRESS_CAPACITY, TurnIntercept,
-        accept_ready, approval_rules_route, busy_or_static, drain_turn_pending, find_subsequence,
-        header_content_length, origin_allowlist, panels_route, prepare_tls, reason,
+        BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS, MAX_CLIENTS, Phase,
+        ProjectionResyncRequest, Reply, ServeApprovals, ServeCerts, ServeCli, ServeSecurity,
+        TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready, approval_rules_route, busy_or_static,
+        drain_projection_resync, drain_turn_pending, find_subsequence, header_content_length,
+        origin_allowlist, panels_route, parse_projection_resync, prepare_tls, reason,
         resolve_inbound_mode, respond, serve_approval_policy, serve_loop, serve_ssh,
         turn_intercept, turn_stream_frames,
     };
@@ -5756,5 +6017,159 @@ mod tests {
             ApprovalRule::Deny,
             "本地已存规则优先于配置与内置默认"
         );
+    }
+
+    /// 剥 WS 帧头取文本载荷（测试断言用；服务端帧不掩码）。
+    fn ws_payload(frame: &[u8]) -> String {
+        let header_len = match (frame[1] & 0x7F) as usize {
+            126 => 4,
+            127 => 10,
+            _ => 2,
+        };
+        String::from_utf8(frame[header_len..].to_vec()).expect("UTF-8 帧载荷")
+    }
+
+    /// T439：resync 帧解析——非 resync 文本忽略；字段非法给稳定原因码。
+    #[test]
+    fn projection_resync_frame_parsing_is_explicit() {
+        assert!(
+            parse_projection_resync(r#"{"type":"llm.chunk","delta":"x"}"#)
+                .expect("非 resync 忽略")
+                .is_none()
+        );
+        assert!(
+            parse_projection_resync("not json")
+                .expect("非法 JSON 忽略")
+                .is_none()
+        );
+        let request = parse_projection_resync(
+            r#"{"type":"projection.resync","session":"S-1","epoch":"ep-1","seq":3}"#,
+        )
+        .expect("合法")
+        .expect("是 resync");
+        assert_eq!(request.base(), Some(("ep-1", 3)));
+        assert_eq!(
+            parse_projection_resync(r#"{"type":"projection.resync","session":""}"#)
+                .expect_err("空 session"),
+            "invalid_session"
+        );
+        assert_eq!(
+            parse_projection_resync(r#"{"type":"projection.resync","session":"S-1","epoch":3}"#)
+                .expect_err("epoch 非字符串"),
+            "invalid_epoch"
+        );
+        assert_eq!(
+            parse_projection_resync(r#"{"type":"projection.resync","session":"S-1","seq":-1}"#)
+                .expect_err("seq 负数"),
+            "invalid_seq"
+        );
+    }
+
+    /// T439：resync 应答闭环——无 base 回快照并记录水位；同水位回空 resume；
+    /// 连接忙回显式 busy。
+    #[test]
+    fn projection_resync_replies_snapshot_and_resume() {
+        let conn = migrated_memory_conn();
+        let policy = whcode_app::DefaultPolicy;
+        let actor = actor_with_all_capabilities("t439-resync");
+        let session = whcode_app::new_session(
+            &conn,
+            &policy,
+            &actor,
+            whcode_app::NewSession {
+                title: "投影会话".to_string(),
+                model: None,
+            },
+            1_700_000_000_000,
+        )
+        .expect("会话");
+        let mut state = BroadcastState::new();
+        let id = state.register().expect("注册");
+        let mut cache = whcode_app::projection::ProjectionCache::new();
+        let mut clients: Vec<Client> = Vec::new();
+        let mut progressed = false;
+
+        // 忙碌路径：无连接 → busy（显式、可重试）。
+        assert!(state.request_resync(
+            id,
+            ProjectionResyncRequest {
+                session: session.id.clone(),
+                epoch: None,
+                seq: None,
+            }
+        ));
+        drain_projection_resync(
+            &mut clients,
+            &mut state,
+            None,
+            &policy,
+            &actor,
+            &mut cache,
+            &mut progressed,
+        );
+        let frame = state.queue_mut(id).expect("在册").pop().expect("忙回复");
+        let payload: serde_json::Value = serde_json::from_str(&ws_payload(&frame)).expect("JSON");
+        assert_eq!(payload["type"], "projection.error");
+        assert_eq!(payload["reason"], "busy");
+
+        // 无 base → 完整快照。
+        assert!(state.request_resync(
+            id,
+            ProjectionResyncRequest {
+                session: session.id.clone(),
+                epoch: None,
+                seq: None,
+            }
+        ));
+        drain_projection_resync(
+            &mut clients,
+            &mut state,
+            Some(&conn),
+            &policy,
+            &actor,
+            &mut cache,
+            &mut progressed,
+        );
+        let frame = state.queue_mut(id).expect("在册").pop().expect("快照回复");
+        let payload: serde_json::Value = serde_json::from_str(&ws_payload(&frame)).expect("JSON");
+        assert_eq!(payload["type"], "projection.snapshot");
+        assert_eq!(payload["reason"], "no_base");
+        let epoch = payload["snapshot"]["epoch"]
+            .as_str()
+            .expect("epoch")
+            .to_string();
+        let seq = payload["snapshot"]["seq"].as_u64().expect("seq");
+        assert_eq!(
+            state.projection_base(id, &session.id),
+            Some((epoch.as_str(), seq)),
+            "快照回复后必须记录订阅者水位"
+        );
+
+        // 同水位 → 空 resume。
+        assert!(state.request_resync(
+            id,
+            ProjectionResyncRequest {
+                session: session.id.clone(),
+                epoch: Some(epoch.clone()),
+                seq: Some(seq),
+            }
+        ));
+        drain_projection_resync(
+            &mut clients,
+            &mut state,
+            Some(&conn),
+            &policy,
+            &actor,
+            &mut cache,
+            &mut progressed,
+        );
+        let frame = state
+            .queue_mut(id)
+            .expect("在册")
+            .pop()
+            .expect("resume 回复");
+        let payload: serde_json::Value = serde_json::from_str(&ws_payload(&frame)).expect("JSON");
+        assert_eq!(payload["type"], "projection.resume");
+        assert_eq!(payload["deltas"].as_array().map(Vec::len), Some(0));
     }
 }

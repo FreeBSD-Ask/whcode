@@ -13,6 +13,16 @@
 
 ### 变更
 
+- **WS 投影实时增量与客户端 resync（2026-12-02，T439／FR-810）**：`ProjectionCache`
+  （≤16 会话、同会话变化才产出增量）；`whcode-web::broadcast` 每订阅者投影水位
+  （≤8 会话）与每订阅者一条 resync 请求槽，增量只发给 `epoch` 相同且
+  `base.seq == from_seq` 的订阅者（对不上者跳过，交客户端 resync）；装配根 `serve`
+  解析 `{"type":"projection.resync",…}` 并在同 tick 应答快照／resume（连接被 turn
+  占用回 `busy`），事件轮询后按受影响会话（≤8）重算并广播 `projection.delta`
+  （200 ms 节流、无变化不发帧）。app 328/328、web 90/90、bin 166/166。**未取得**：
+  前端改用投影行、Web 写路由 `commandId`、UI 负极性端到端；T439 不勾、Check 511
+  保持 missing。
+
 - **V4 投影协议核心与命令幂等（2026-12-01，T439／FR-810）**：`whcode-app::projection`
   新增行身份（`row_id`）、`DeltaOp`／`ProjectionDelta`、有界增量保留窗
   （`MAX_PROJECTION_DELTAS=64`）与 `ProjectionLog` 重同步裁决

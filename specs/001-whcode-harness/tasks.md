@@ -3405,6 +3405,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   实时 delta 帧与客户端 resync 请求（连接层接线）、前端改用投影行、Tasks／Files 搜索、
   `commandId` 接入各 HTTP 写路由（目前是 app 层入口，Web 路由仍走匿名命令）；故 T439
   不勾、Check 511 保持 missing，矩阵对应行“部分”。
+  **第三批进度（2026-12-01/02，WS 接线）**：`whcode-app::projection` 新增有界
+  `ProjectionCache`（≤16 会话，同会话变化产出增量）；`whcode-web::broadcast` 新增
+  每订阅者投影水位（≤8 会话）、每订阅者一条的 resync 请求槽、`broadcast_projection_delta`
+  （只发给 `epoch` 相同且 `base.seq == from_seq` 的订阅者，对不上者跳过等客户端 resync）。
+  装配根 `serve`：订阅者文本帧解析 `{"type":"projection.resync","session","epoch","seq"}`
+  （字段非法回稳定原因码）；每 tick 排水并以快照／resume 应答（连接被 turn 占用回
+  `busy`）；事件轮询后按批次受影响会话重算投影并广播 `projection.delta`（≤8 会话、
+  200 ms 节流、无变化不发帧）。web 90/90（广播水位／gap 跳过／有界 4 条）、bin 166/166
+  （resync 解析与快照／resume 闭环 2 条）、app 328/328。**未完成**：前端改用投影行（仍
+  平铺消息）、Web 写路由的 `commandId` 接入、UI 负极性端到端测试（投影行 kind／状态
+  契约已有单测）；故 T439 不勾、Check 511 保持 missing，矩阵“部分”。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）

@@ -11,6 +11,12 @@
 //! `session_id` 为 NULL 的事件不经会话枚举导出，v1 不广播——正式写路径均携带会话
 //! 归属，此类事件当前不存在。
 //!
+//! ## 投影通道（T439／FR-810）
+//! 事件广播之外另有投影帧：每订阅者记录 `(session, epoch, seq)` 水位；增量帧只发给
+//! 水位与该帧严丝合缝的订阅者（对不上者由客户端 `projection.resync` 收口）。每订阅者
+//! 水位条数 ≤ [`MAX_PROJECTION_SESSIONS_PER_CLIENT`]，重同步请求每订阅者只保留一条。
+//! 成本：每次增量扇出 O(订阅者数)，投影重算在装配根按受影响会话数上界执行。
+//!
 //! ## 并发设计档案（ADR-015 口径）
 //! - **选型**：单线程所有权。`BroadcastState` 只在 serve 单循环线程内访问，无内部
 //!   锁、不要求 `Sync`、零新增线程（NFR-211：不得为每连接新增常驻线程）。
@@ -28,6 +34,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use duckdb::Connection;
+use whcode_app::projection::ProjectionDelta;
 use whcode_app::{Actor, Policy};
 use whcode_domain::{TraceLevel, WhError};
 
@@ -72,10 +79,6 @@ pub struct ClientQueue {
 }
 
 impl ClientQueue {
-    fn new() -> Self {
-        Self::default()
-    }
-
     /// 入队一帧；满时返回 [`PushResult::Overflowed`]（本帧不入队，也不挤掉旧帧——
     /// 部分丢帧会让订阅者错过事件且不自知，断开重连是唯一诚实语义）。
     pub fn push(&mut self, frame: Vec<u8>) -> PushResult {
@@ -104,11 +107,52 @@ impl ClientQueue {
     }
 }
 
+/// 每订阅者跟踪的投影会话数上限（有界；多标签页并行编辑也足以覆盖）。
+pub const MAX_PROJECTION_SESSIONS_PER_CLIENT: usize = 8;
+
+/// 客户端投影重同步请求（`{"type":"projection.resync","session":…,"epoch":…,"seq":…}`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectionResyncRequest {
+    /// 目标会话。
+    pub session: String,
+    /// 客户端持有的 epoch；缺失视为无 base。
+    pub epoch: Option<String>,
+    /// 客户端已应用水位；缺失视为无 base。
+    pub seq: Option<u64>,
+}
+
+impl ProjectionResyncRequest {
+    /// base 视图（epoch 与 seq 必须同时存在）。
+    #[must_use]
+    pub fn base(&self) -> Option<(&str, u64)> {
+        match (&self.epoch, self.seq) {
+            (Some(epoch), Some(seq)) => Some((epoch.as_str(), seq)),
+            _ => None,
+        }
+    }
+}
+
+/// 每订阅者的投影水位（客户端已应用到哪一帧）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ProjectionBase {
+    session: String,
+    epoch: String,
+    seq: u64,
+}
+
+/// 单个订阅者：出站队列＋投影水位＋待处理 resync 请求。
+#[derive(Debug, Default)]
+struct Subscriber {
+    queue: ClientQueue,
+    projection: Vec<ProjectionBase>,
+    pending_resync: Option<ProjectionResyncRequest>,
+}
+
 /// 订阅者表与广播状态（单线程所有权，见模块文档并发设计档案）。
 #[derive(Debug, Default)]
 pub struct BroadcastState {
     next_id: u64,
-    subscribers: HashMap<ClientId, ClientQueue>,
+    subscribers: HashMap<ClientId, Subscriber>,
 }
 
 impl BroadcastState {
@@ -132,7 +176,7 @@ impl BroadcastState {
         }
         let id = ClientId(self.next_id);
         self.next_id = self.next_id.wrapping_add(1);
-        self.subscribers.insert(id, ClientQueue::new());
+        self.subscribers.insert(id, Subscriber::default());
         Ok(id)
     }
 
@@ -143,13 +187,23 @@ impl BroadcastState {
 
     /// 取订阅者出站队列（服务循环写 socket 时逐帧弹出）。
     pub fn queue_mut(&mut self, id: ClientId) -> Option<&mut ClientQueue> {
-        self.subscribers.get_mut(&id)
+        self.subscribers
+            .get_mut(&id)
+            .map(|subscriber| &mut subscriber.queue)
     }
 
     /// 当前订阅者数。
     #[must_use]
     pub fn subscriber_count(&self) -> usize {
         self.subscribers.len()
+    }
+
+    /// 当前订阅者 id（升序；服务循环逐订阅者处理 resync 时用，避免借用冲突）。
+    #[must_use]
+    pub fn subscriber_ids(&self) -> Vec<ClientId> {
+        let mut ids: Vec<ClientId> = self.subscribers.keys().copied().collect();
+        ids.sort_unstable();
+        ids
     }
 
     /// 慢客户端报告：出站积压达到队列容量一半即计入（诊断用；断开决策由
@@ -160,7 +214,7 @@ impl BroadcastState {
         let mut slow: Vec<ClientId> = self
             .subscribers
             .iter()
-            .filter(|(_, queue)| queue.len() >= threshold)
+            .filter(|(_, subscriber)| subscriber.queue.len() >= threshold)
             .map(|(id, _)| *id)
             .collect();
         slow.sort_unstable();
@@ -183,13 +237,128 @@ impl BroadcastState {
     /// 返回溢出的订阅者 id（升序，确定性便于测试）。
     pub fn broadcast_frame(&mut self, frame: Vec<u8>) -> Vec<ClientId> {
         let mut overflowed = Vec::new();
-        for (id, queue) in self.subscribers.iter_mut() {
-            if queue.push(frame.clone()) == PushResult::Overflowed {
+        for (id, subscriber) in self.subscribers.iter_mut() {
+            if subscriber.queue.push(frame.clone()) == PushResult::Overflowed {
                 overflowed.push(*id);
             }
         }
         overflowed.sort_unstable();
         overflowed
+    }
+
+    /// 登记一次投影重同步请求（每订阅者只保留最新一条：慢客户端重复请求不排队）。
+    /// 订阅者不存在时返回 `false`（连接已断开，调用方忽略）。
+    pub fn request_resync(&mut self, id: ClientId, request: ProjectionResyncRequest) -> bool {
+        match self.subscribers.get_mut(&id) {
+            Some(subscriber) => {
+                subscriber.pending_resync = Some(request);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// 取出待处理的 resync 请求（取出即消费；保证每 tick 至多处理一次）。
+    pub fn take_resync(&mut self, id: ClientId) -> Option<ProjectionResyncRequest> {
+        self.subscribers
+            .get_mut(&id)
+            .and_then(|subscriber| subscriber.pending_resync.take())
+    }
+
+    /// 记录订阅者已应用到的投影水位（快照或 resume 回复后调用；有界：超限淘汰最早会话）。
+    pub fn record_projection(&mut self, id: ClientId, session: &str, epoch: &str, seq: u64) {
+        let Some(subscriber) = self.subscribers.get_mut(&id) else {
+            return;
+        };
+        if let Some(base) = subscriber
+            .projection
+            .iter_mut()
+            .find(|base| base.session == session)
+        {
+            base.epoch = epoch.to_string();
+            base.seq = seq;
+            return;
+        }
+        if subscriber.projection.len() >= MAX_PROJECTION_SESSIONS_PER_CLIENT {
+            subscriber.projection.remove(0);
+        }
+        subscriber.projection.push(ProjectionBase {
+            session: session.to_string(),
+            epoch: epoch.to_string(),
+            seq,
+        });
+    }
+
+    /// 订阅者对某会话的投影水位（诊断与测试用）。
+    #[must_use]
+    pub fn projection_base(&self, id: ClientId, session: &str) -> Option<(&str, u64)> {
+        self.subscribers.get(&id).and_then(|subscriber| {
+            subscriber
+                .projection
+                .iter()
+                .find(|base| base.session == session)
+                .map(|base| (base.epoch.as_str(), base.seq))
+        })
+    }
+
+    /// 向订阅者推送一条文本载荷（大小超限 / 队列溢出时返回 `Err`/`Ok(true)`——
+    /// 溢出的连接由调用方断开，不静默丢帧）。
+    ///
+    /// # Errors
+    ///
+    /// 载荷超过 [`security::MAX_MESSAGE_BYTES`] 时返回 `invalid_state`。
+    pub fn push_text(&mut self, id: ClientId, payload: &str) -> Result<bool, WhError> {
+        security::check_message_size(payload.len())?;
+        let frame = ws::encode_text_frame(payload.as_bytes());
+        let Some(subscriber) = self.subscribers.get_mut(&id) else {
+            return Ok(false);
+        };
+        Ok(subscriber.queue.push(frame) == PushResult::Overflowed)
+    }
+
+    /// 按订阅者水位广播投影增量：只发给 base 与该帧严丝合缝的订阅者
+    /// （epoch 相同且 `base.seq == delta.from_seq`）；对不上者跳过——客户端下次
+    /// resync 会拿到快照或 resume，不在服务端猜补。
+    ///
+    /// # Errors
+    ///
+    /// 序列化失败或载荷超过 [`security::MAX_MESSAGE_BYTES`] 时返回 `invalid_state`。
+    pub fn broadcast_projection_delta(
+        &mut self,
+        session: &str,
+        delta: &ProjectionDelta,
+    ) -> Result<Vec<ClientId>, WhError> {
+        let payload = serde_json::to_string(&serde_json::json!({
+            "type": "projection.delta",
+            "session": session,
+            "epoch": delta.epoch,
+            "from_seq": delta.from_seq,
+            "to_seq": delta.to_seq,
+            "ops": delta.ops,
+        }))
+        .map_err(|err| WhError::parse_error(format!("投影增量序列化失败：{err}")))?;
+        security::check_message_size(payload.len())?;
+        let frame = ws::encode_text_frame(payload.as_bytes());
+        let mut overflowed = Vec::new();
+        for (id, subscriber) in self.subscribers.iter_mut() {
+            let Some(base) = subscriber
+                .projection
+                .iter_mut()
+                .find(|base| base.session == session)
+            else {
+                continue;
+            };
+            if base.epoch != delta.epoch || base.seq != delta.from_seq {
+                continue;
+            }
+            if subscriber.queue.push(frame.clone()) == PushResult::Overflowed {
+                overflowed.push(*id);
+                continue;
+            }
+            base.seq = delta.to_seq;
+        }
+        overflowed.sort_unstable();
+        Ok(overflowed)
     }
 }
 
@@ -198,6 +367,8 @@ impl BroadcastState {
 pub struct PollBatch {
     /// 已编码的服务端文本帧（按 `seq` 升序；空 = 无新事件，不广播）。
     pub frames: Vec<Vec<u8>>,
+    /// 本批事件涉及的会话 ID（去重、升序；投影增量只对这些会话重算）。
+    pub sessions: Vec<String>,
     /// 新游标（已消费到的最大 `seq`；调用方持久，下一轮作为 `after` 传入）。
     pub cursor: i64,
 }
@@ -227,6 +398,7 @@ pub fn poll_events(
     if sessions.is_empty() {
         return Ok(PollBatch {
             frames: Vec::new(),
+            sessions: Vec::new(),
             cursor: after,
         });
     }
@@ -239,6 +411,7 @@ pub fn poll_events(
     if latest <= after {
         return Ok(PollBatch {
             frames: Vec::new(),
+            sessions: Vec::new(),
             cursor: after,
         });
     }
@@ -274,7 +447,17 @@ pub fn poll_events(
             ),
         }
     }
-    Ok(PollBatch { frames, cursor })
+    let mut affected: Vec<String> = rows
+        .iter()
+        .filter_map(|row| row.session_id.clone())
+        .collect();
+    affected.sort();
+    affected.dedup();
+    Ok(PollBatch {
+        frames,
+        sessions: affected,
+        cursor,
+    })
 }
 
 #[cfg(test)]
@@ -506,5 +689,133 @@ mod tests {
         let batch = poll_events(&conn, &policy, &actor, 0).expect("轮询");
         assert_eq!(batch.frames.len(), 1, "超限帧被跳过（不拆帧）");
         assert_eq!(batch.cursor, 2, "游标仍越过超限事件，避免死循环");
+    }
+
+    /// T439：轮询批次带受影响会话（投影增量只重算这些会话）。
+    #[test]
+    fn poll_batch_reports_affected_sessions() {
+        let conn = migrated();
+        seed_session(&conn, "S-1");
+        seed_session(&conn, "S-2");
+        seed_event(&conn, "S-1", 1, r#"{"n":1}"#);
+        seed_event(&conn, "S-2", 2, r#"{"n":2}"#);
+        seed_event(&conn, "S-1", 3, r#"{"n":3}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let batch = poll_events(&conn, &policy, &actor, 0).expect("轮询");
+        assert_eq!(batch.sessions, vec!["S-1".to_string(), "S-2".to_string()]);
+        // 无新事件时为空（不触发投影重算）。
+        let batch = poll_events(&conn, &policy, &actor, batch.cursor).expect("轮询");
+        assert!(batch.sessions.is_empty());
+    }
+
+    /// T439：resync 请求每订阅者只保留最新一条；取出即消费。
+    #[test]
+    fn resync_requests_are_per_client_and_replaced() {
+        let mut state = BroadcastState::new();
+        let id = state.register().expect("注册");
+        let request = |seq: u64| ProjectionResyncRequest {
+            session: "S-1".to_string(),
+            epoch: Some("ep-1".to_string()),
+            seq: Some(seq),
+        };
+        assert!(state.request_resync(id, request(1)));
+        assert!(state.request_resync(id, request(2)), "重复请求覆盖旧值");
+        let taken = state.take_resync(id).expect("可取");
+        assert_eq!(taken.base(), Some(("ep-1", 2)));
+        assert!(state.take_resync(id).is_none(), "取出即消费");
+        // 未注册连接返回 false（不 panic）。
+        assert!(!state.request_resync(ClientId(999), request(3)));
+        // 无 epoch 或无 seq 视为无 base。
+        let incomplete = ProjectionResyncRequest {
+            session: "S-1".to_string(),
+            epoch: None,
+            seq: Some(3),
+        };
+        assert_eq!(incomplete.base(), None);
+    }
+
+    /// T439：投影水位按会话记录且有界；增量只发给 base 严丝合缝的订阅者，
+    /// 对不上者跳过（gap 由客户端 resync 收口）。
+    #[test]
+    fn projection_deltas_follow_subscriber_bases_and_skip_gaps() {
+        let mut state = BroadcastState::new();
+        let aligned = state.register().expect("注册");
+        let behind = state.register().expect("注册");
+        let other_session = state.register().expect("注册");
+        state.record_projection(aligned, "S-1", "ep-1", 10);
+        state.record_projection(behind, "S-1", "ep-1", 9);
+        state.record_projection(other_session, "S-2", "ep-1", 10);
+        assert_eq!(state.projection_base(aligned, "S-1"), Some(("ep-1", 10)));
+
+        let delta = ProjectionDelta {
+            epoch: "ep-1".to_string(),
+            from_seq: 10,
+            to_seq: 11,
+            ops: Vec::new(),
+        };
+        let overflowed = state
+            .broadcast_projection_delta("S-1", &delta)
+            .expect("载荷合法");
+        assert!(overflowed.is_empty());
+        assert_eq!(
+            state.projection_base(aligned, "S-1"),
+            Some(("ep-1", 11)),
+            "对齐的订阅者收到增量并推进水位"
+        );
+        assert_eq!(
+            state.projection_base(behind, "S-1"),
+            Some(("ep-1", 9)),
+            "落后的订阅者不推进（等 resync）"
+        );
+        assert_eq!(
+            state.queue_mut(aligned).expect("在册").len(),
+            1,
+            "只有对齐者收到一帧"
+        );
+        assert!(state.queue_mut(behind).expect("在册").is_empty());
+
+        // epoch 不同：任何订阅者都不收。
+        let other_epoch = ProjectionDelta {
+            epoch: "ep-2".to_string(),
+            from_seq: 10,
+            to_seq: 11,
+            ops: Vec::new(),
+        };
+        let overflowed = state
+            .broadcast_projection_delta("S-1", &other_epoch)
+            .expect("载荷合法");
+        assert!(overflowed.is_empty());
+        assert_eq!(
+            state.projection_base(aligned, "S-1"),
+            Some(("ep-1", 11)),
+            "epoch 不同不推进"
+        );
+
+        // 会话水位有界：超过上限淘汰最早的会话（不无界增长）。
+        for index in 0..(MAX_PROJECTION_SESSIONS_PER_CLIENT + 3) {
+            state.record_projection(aligned, &format!("S-extra-{index}"), "ep-1", 1);
+        }
+        assert_eq!(
+            state.projection_base(aligned, "S-1"),
+            None,
+            "最早会话被淘汰"
+        );
+    }
+
+    /// T439：投影回复推送遵守消息大小上限；未知连接安静返回 false。
+    #[test]
+    fn projection_reply_push_is_bounded() {
+        let mut state = BroadcastState::new();
+        let id = state.register().expect("注册");
+        assert!(
+            !state
+                .push_text(id, r#"{"type":"projection.resume"}"#)
+                .expect("合法")
+        );
+        assert_eq!(state.queue_mut(id).expect("在册").len(), 1);
+        let oversized = "x".repeat(security::MAX_MESSAGE_BYTES + 1);
+        assert!(state.push_text(id, &oversized).is_err(), "超限必须拒绝");
+        assert!(!state.push_text(ClientId(999), "{}").expect("未知连接"));
     }
 }

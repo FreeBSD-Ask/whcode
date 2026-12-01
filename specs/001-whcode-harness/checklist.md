@@ -1798,14 +1798,16 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/v4-refactor/02-projection.md`、`04-sync-and-recovery.md`、`10-protocol-spec.md`。
   判据：投影行 kind 与状态封闭；快照原子替换；增量 gap／epoch 触发重同步；迟到帧不覆盖；
   `commandId` 重放幂等；UI 不自行推导 turn／endedness（负极性测试）。
-  **已取得（2026-12-01，本地单测）**：行身份与 `DeltaOp`／`ProjectionDelta`；
+  **已取得（2026-12-01/02，本地单测）**：行身份与 `DeltaOp`／`ProjectionDelta`；
   `ProjectionLog` 有界保留窗与 resync 裁决（no_base／epoch_mismatch／base_ahead／
   window_exceeded）；`ProjectionStore` 快照原子替换、重复／迟到帧不覆盖、gap／epoch
   要求重同步；`CommandId`／`CommandEnvelope`／`CommandAck` 与有界 `CommandDedup`
   （stale 不执行、重放不重复执行、失败不记账）；`GET /api/chat/projection/resync`
-  与响应 `epoch`／`seq`。app 327/327、web 86/86。**未取得**：WS 泵实时 delta 与客户端
-  resync 握手、前端改用投影行、`commandId` 接入 HTTP 写路由、UI 负极性端到端测试；
-  故不勾选，矩阵对应行保持“部分”。
+  与响应 `epoch`／`seq`；WS 通道：订阅者水位（≤8 会话）、resync 请求（每订阅者一条）、
+  快照／resume 应答与 `busy` 显式错误、事件轮询后按受影响会话广播 `projection.delta`
+  （只发给 base 对齐者，gap 留给客户端 resync）、无变化不发帧。app 328/328、
+  web 90/90、bin 166/166。**未取得**：前端改用投影行（仍平铺消息）、`commandId` 接入
+  HTTP 写路由、UI 负极性端到端测试；故不勾选，矩阵对应行保持“部分”。
 
 - [x] Check 512: [exercised] Web 会话区布局试点（T440／FR-811／ADR-105）：来源：
   `docs/v4-refactor/v4-chat-layout-parity.md`。判据：会话页消息区与 composer 位于同一滚动
