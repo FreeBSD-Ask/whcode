@@ -1283,6 +1283,9 @@ msgstr "ذیلی ایجنٹ کے اجرا"
 msgid "settings.panels.title"
 msgstr "جدید پینل"
 
+msgid "settings.panels.usage.title"
+msgstr "استعمال"
+
 msgid "settings.restart_banner"
 msgstr "ان باؤنڈ سرٹیفکیٹ یا موڈ بدل گیا ہے؛ لاگو کرنے کے لیے serve --web دوبارہ شروع کریں۔"
 

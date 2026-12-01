@@ -1283,6 +1283,9 @@ msgstr "하위 에이전트 실행"
 msgid "settings.panels.title"
 msgstr "고급 패널"
 
+msgid "settings.panels.usage.title"
+msgstr "사용량"
+
 msgid "settings.restart_banner"
 msgstr "인바운드 인증서 또는 모드가 바뀌었습니다. serve --web를 다시 시작해야 적용됩니다."
 

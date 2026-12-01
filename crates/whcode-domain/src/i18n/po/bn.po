@@ -1283,6 +1283,9 @@ msgstr "সাবএজেন্ট রান"
 msgid "settings.panels.title"
 msgstr "উন্নত প্যানেল"
 
+msgid "settings.panels.usage.title"
+msgstr "ব্যবহার"
+
 msgid "settings.restart_banner"
 msgstr "ইনবাউন্ড সার্টিফিকেট বা মোড বদলেছে; প্রয়োগ করতে serve --web পুনরায় চালু করুন।"
 

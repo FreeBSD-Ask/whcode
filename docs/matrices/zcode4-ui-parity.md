@@ -33,7 +33,7 @@
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |
 | D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
-| E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | FR-758 锚点；无面板 | 部分 | FR-816／T445 | 供应商用量变化 |
+| E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无 | 部分 | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
 | F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 无 | 缺 | FR-819／T448／Check 520 | 后台语义变化 |
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |

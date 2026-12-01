@@ -1283,6 +1283,9 @@ msgstr "サブエージェント実行"
 msgid "settings.panels.title"
 msgstr "詳細パネル"
 
+msgid "settings.panels.usage.title"
+msgstr "使用量"
+
 msgid "settings.restart_banner"
 msgstr "受信側の証明書またはモードを変更しました。反映するには serve --web を再起動してください。"
 

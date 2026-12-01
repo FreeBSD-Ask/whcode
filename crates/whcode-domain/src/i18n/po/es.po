@@ -1283,6 +1283,9 @@ msgstr "Ejecuciones de subagentes"
 msgid "settings.panels.title"
 msgstr "Paneles avanzados"
 
+msgid "settings.panels.usage.title"
+msgstr "Uso"
+
 msgid "settings.restart_banner"
 msgstr "El certificado de entrada o el modo cambiaron; reinicie serve --web para aplicarlo."
 

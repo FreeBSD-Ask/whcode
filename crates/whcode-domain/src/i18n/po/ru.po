@@ -1283,6 +1283,9 @@ msgstr "Запуски субагентов"
 msgid "settings.panels.title"
 msgstr "Дополнительные панели"
 
+msgid "settings.panels.usage.title"
+msgstr "Использование"
+
 msgid "settings.restart_banner"
 msgstr "Входящий сертификат или режим изменены; для применения перезапустить serve --web."
 

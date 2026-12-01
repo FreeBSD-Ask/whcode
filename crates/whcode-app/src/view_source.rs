@@ -940,7 +940,7 @@ pub trait ViewSource {
 }
 
 /// 高级面板快照（只读纯数据；准备阶段生成，帧路径不触库）。
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PanelsSnapshot {
     /// 技能库（有界）。
     pub skills: Vec<crate::panels::SkillRow>,
@@ -956,6 +956,8 @@ pub struct PanelsSnapshot {
     pub subagents: Vec<crate::panels::SubagentRunRow>,
     /// 本地审批规则（按工具名升序）。
     pub rules: Vec<crate::approval_rules::ApprovalRuleView>,
+    /// 用量锚点（FR-816 用量面板；无实测为 `None`，不伪造）。
+    pub usage: Option<crate::panels::UsageAnchorView>,
     /// 其他读取失败的显式说明（不伪造空）。
     pub error: Option<String>,
 }

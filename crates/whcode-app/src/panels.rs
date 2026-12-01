@@ -39,6 +39,51 @@ pub const MAX_PANEL_EVENTS: usize = 200;
 /// 产出摘要字符上限（准备层截断；帧路径不再处理长文本）。
 pub const MAX_SUMMARY_CHARS: usize = 200;
 
+/// 用量锚点视图（FR-758／FR-816 用量面板数据源，供原生 GUI 展示）。
+///
+/// 来自 `usage_anchor` 单行（最近一次成功请求的实测校准）。无锚点时为 `None`
+/// ——面板据此显“暂无”，不伪造比例（0 信任）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct UsageAnchorView {
+    /// 供应商名。
+    pub provider: String,
+    /// 模型 ID。
+    pub model: String,
+    /// 供应商返回的提示 token 数。
+    pub prompt_tokens: u64,
+    /// 供应商返回的生成 token 数。
+    pub completion_tokens: u64,
+    /// 该次请求发送的字符数（比例分母）。
+    pub prompt_chars: u64,
+    /// 实测字符/token 比；分母为 0 时为 `None`（不伪造）。
+    pub chars_per_token: Option<f64>,
+    /// 写入时刻（Unix 毫秒）。
+    pub observed_at_ms: i64,
+}
+
+/// 读取用量锚点（FR-758／FR-816）：最近一次成功请求的实测校准值。
+///
+/// 只读、无网络、不含凭据；不随会话增长（单行覆盖）。无锚点返回 `None`。
+///
+/// # Errors
+///
+/// 读库失败 → [`WhError`]（io_error）。
+pub fn usage_anchor(conn: &Connection) -> Result<Option<UsageAnchorView>, WhError> {
+    let Some(anchor) = whcode_store::load_anchor(conn)? else {
+        return Ok(None);
+    };
+    let chars_per_token = anchor.chars_per_token();
+    Ok(Some(UsageAnchorView {
+        provider: anchor.provider,
+        model: anchor.model,
+        prompt_tokens: anchor.prompt_tokens,
+        completion_tokens: anchor.completion_tokens,
+        prompt_chars: anchor.prompt_chars,
+        chars_per_token,
+        observed_at_ms: anchor.ts_ms,
+    }))
+}
+
 /// 技能库一行。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillRow {
@@ -456,6 +501,38 @@ mod tests {
         let conn = Connection::open_in_memory().expect("内存库");
         apply_migrations(&conn).expect("迁移");
         conn
+    }
+
+    #[test]
+    fn usage_anchor_empty_is_none_not_fake() {
+        let conn = migrated();
+        assert!(
+            usage_anchor(&conn).expect("读取").is_none(),
+            "无锚点返回 None"
+        );
+    }
+
+    #[test]
+    fn usage_anchor_reads_last_and_derives_ratio() {
+        let conn = migrated();
+        whcode_store::save_anchor(
+            &conn,
+            &whcode_store::UsageAnchor {
+                provider: "sensenova".to_string(),
+                model: "sensenova-6.8-flash-lite".to_string(),
+                prompt_tokens: 1000,
+                completion_tokens: 200,
+                prompt_chars: 4000,
+                ts_ms: 1_700_000_000_000,
+            },
+        )
+        .expect("写入锚点");
+        let view = usage_anchor(&conn).expect("读取").expect("有锚点");
+        assert_eq!(view.provider, "sensenova");
+        assert_eq!(view.prompt_tokens, 1000);
+        assert_eq!(view.completion_tokens, 200);
+        assert_eq!(view.chars_per_token, Some(4.0));
+        assert_eq!(view.observed_at_ms, 1_700_000_000_000);
     }
 
     fn insert_event(conn: &Connection, seq: i64, kind: &str, payload: Value) {

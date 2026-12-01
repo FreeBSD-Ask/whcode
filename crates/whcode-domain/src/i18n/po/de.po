@@ -1283,6 +1283,9 @@ msgstr "Subagent-Läufe"
 msgid "settings.panels.title"
 msgstr "Erweiterte Panels"
 
+msgid "settings.panels.usage.title"
+msgstr "Nutzung"
+
 msgid "settings.restart_banner"
 msgstr "Eingehendes Zertifikat oder Modus geändert; zum Anwenden serve --web neu starten."
 

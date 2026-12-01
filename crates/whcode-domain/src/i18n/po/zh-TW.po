@@ -1283,6 +1283,9 @@ msgstr "子代理執行"
 msgid "settings.panels.title"
 msgstr "進階面板"
 
+msgid "settings.panels.usage.title"
+msgstr "用量"
+
 msgid "settings.restart_banner"
 msgstr "接收端憑證或模式已變更，請重新啟動 serve --web 後才會生效。"
 

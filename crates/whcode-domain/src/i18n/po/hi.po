@@ -1283,6 +1283,9 @@ msgstr "सबएजेंट रन"
 msgid "settings.panels.title"
 msgstr "उन्नत पैनल"
 
+msgid "settings.panels.usage.title"
+msgstr "उपयोग"
+
 msgid "settings.restart_banner"
 msgstr "इनबाउंड प्रमाण-पत्र या मोड बदल गया है; लागू करने के लिए serve --web फिर से चलाएँ।"
 

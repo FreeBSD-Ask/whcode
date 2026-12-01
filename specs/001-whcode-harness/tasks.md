@@ -3451,6 +3451,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
 - [ ] T445（FR-816／TB-08／ADR-105）设置与个性化：外观、个性化、模型供应商、用量统计、
   快捷键、插件／Hook／MCP、证书与字体；默认值可见可改可撤销；用量面板只读有界；双端
   设置页同语义。
+  **首批进度（2026-12-01，原生 GUI 口径）**：`whcode_app::panels::usage_anchor`
+  （`UsageAnchorView`）读 `usage_anchor` 单行并派生字符/token 比；`PanelsSnapshot.usage`
+  经装配根填充；原生 `panels_panel` 新增“用量”区（标题 `settings.panels.usage.title`，
+  键已入 13 语言目录并同步 PO；行内只放数据字段与数值，无锚点显正确的空）。app 320、
+  domain 90、gui 50、bin 161 全绿；不涉 Web 前端。**未完成**：外观／供应商／快捷键等其余
+  设置项、配额面板、双端同语义；故不勾选，Check 517 保持 missing。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）

@@ -4611,6 +4611,29 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         body = body.push(rich_line(status, false, FONT_CAPTION));
     }
 
+    // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
+    // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
+    body = body.push(heading("settings.panels.usage.title"));
+    match state.panels.usage.as_ref() {
+        Some(usage) => {
+            let ratio = usage
+                .chars_per_token
+                .map(|value| format!("{value:.2}"))
+                .unwrap_or_else(|| "-".to_string());
+            let line = format!(
+                "{}/{} · prompt_tokens {} · completion_tokens {} · prompt_chars {} · chars/token {}",
+                usage.provider,
+                usage.model,
+                usage.prompt_tokens,
+                usage.completion_tokens,
+                usage.prompt_chars,
+                ratio
+            );
+            body = body.push(rich_line(&line, false, FONT_SM));
+        }
+        None => body = body.push(empty()),
+    }
+
     // 子代理运行（FR-749）：状态 + 产出摘要 + 终止原因/轮数/时长。
     body = body.push(heading("settings.panels.subagents.title"));
     if state.panels.subagents.is_empty() {

@@ -1283,6 +1283,9 @@ msgstr "تشغيلات الوكيل الفرعي"
 msgid "settings.panels.title"
 msgstr "لوحات متقدمة"
 
+msgid "settings.panels.usage.title"
+msgstr "الاستخدام"
+
 msgid "settings.restart_banner"
 msgstr "تغيّرت شهادة الوارد أو الوضع؛ أعد تشغيل serve --web لتطبيق التغيير."
 

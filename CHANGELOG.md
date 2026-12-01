@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **原生 GUI 用量面板（2026-12-01，T445／FR-816）**：新增
+  `whcode_app::panels::usage_anchor`（`UsageAnchorView`，读 `usage_anchor` 单行并派生
+  字符/token 比，无锚点为 `None`）；`PanelsSnapshot.usage` 经装配根填充；原生
+  `panels_panel` 增“用量”区（标题 `settings.panels.usage.title` 已入 13 语言目录并同步
+  PO；行内只放数据字段与数值，无锚点显正确的空）。全程 iced 原生，不涉 Web HTML。
+  app 320、domain 90、gui 50、bin 161、tui 82 全绿。**未取得**：其余设置项、配额面板。
+
 - **Rust-only 工具链迁 check-coverage（2026-12-01）**：`whcode-xtask` 新增
   `coverage [--json <file>]`，等价 `.github/scripts/check-coverage.py`（FR-762／ADR-060 项 I）：
   阈值 90.0%、试点 crate `whcode-app`／`whcode-store`、crate 级 `lines.count/covered` 汇总；

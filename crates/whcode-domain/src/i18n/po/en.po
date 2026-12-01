@@ -1283,6 +1283,9 @@ msgstr "Subagent runs"
 msgid "settings.panels.title"
 msgstr "Advanced panels"
 
+msgid "settings.panels.usage.title"
+msgstr "Usage"
+
 msgid "settings.restart_banner"
 msgstr "Inbound certificate or mode changed; restart serve --web to apply."
 

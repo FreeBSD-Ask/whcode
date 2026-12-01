@@ -1283,6 +1283,9 @@ msgstr "子代理运行"
 msgid "settings.panels.title"
 msgstr "高级面板"
 
+msgid "settings.panels.usage.title"
+msgstr "用量"
+
 msgid "settings.restart_banner"
 msgstr "入站证书或档位已变更，需重启 serve --web 后生效。"
 

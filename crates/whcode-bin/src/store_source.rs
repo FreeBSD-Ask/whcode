@@ -766,6 +766,14 @@ impl ViewSource for StoreViewSource {
                 }
             }
         }
+        match whcode_app::panels::usage_anchor(&conn) {
+            Ok(usage) => snapshot.usage = usage,
+            Err(err) => {
+                if snapshot.error.is_none() {
+                    snapshot.error = Some(err.to_string());
+                }
+            }
+        }
         snapshot
     }
 
