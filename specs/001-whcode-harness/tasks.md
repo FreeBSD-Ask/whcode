@@ -3426,10 +3426,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   迁移补组织态字段与索引；`whcode-app` 补命令与审计；前端双端接线。
   **首批进度（2026-12-01，原生 GUI 口径）**：新增 `whcode-store::directory::active_session_ids`
   （只对列出 id 查未结束 turn，避免全表 GROUP BY）与 `ViewSnapshot.active_sessions`；
-  装配根 `build_sessions` 填充；GUI `session_body` 经纯函数 `session_line` 在运行中会话前
-  渲染原生 `●` 标记（文本，非 Web/HTML，遵守 ADR-026）。store 1/1、gui 1/1（`session_line`
-  的选中/活性共存）；app 318、tui 82、gui 50 全绿。**未完成**：置顶／未读（需组织态字段
-  与迁移）、任务分组视图、草稿、文件变更摘要、通知路由；故不勾选，Check 514 保持 missing。
+  装配根 `build_sessions` 填充；GUI `session_body` 经纯函数 `session_line` 与侧栏
+  `sidebar_session` 均在运行中会话前渲染原生 `●` 标记（文本，非 Web/HTML，遵守
+  ADR-026）。store 1/1、gui 1/1（`session_line` 的选中/活性共存）；app 318、tui 82、
+  gui 50 全绿。**未完成**：置顶／未读（需组织态字段与迁移）、任务分组视图、草稿、
+  文件变更摘要、通知路由；故不勾选，Check 514 保持 missing。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）

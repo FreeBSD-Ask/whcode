@@ -2972,9 +2972,19 @@ fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
         .get(index)
         .map(|row| relative_time_label(state, row.last_active_at_ms))
         .unwrap_or_default();
+    // 活泼性（FR-813）：侧栏与主视图一致，运行中会话前缀原生 ● 。
+    let active = state
+        .sidebar_sessions
+        .get(index)
+        .is_some_and(|row| state.snapshot.active_sessions.contains(&row.id));
+    let title_text = if active {
+        format!("● {title}")
+    } else {
+        title.clone()
+    };
     let body = row![
         bar,
-        container(rich_line(&title, false, FONT_BASE)).width(Length::Fill),
+        container(rich_line(&title_text, false, FONT_BASE)).width(Length::Fill),
         colored_line(&stamp, false, FONT_XS, control_colors(theme).subtle),
     ]
     .spacing(SPF_1_5)
