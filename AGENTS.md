@@ -181,10 +181,11 @@ python .github/scripts/benchmarks/check-frontend-budget.py    # 前端预算审�
 python .github/scripts/check-adr-limits.py                    # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
 python .github/scripts/check-coverage.py                      # 覆盖率试点（FR-762；app/store 行覆盖 ≥90%，CI 非阻断）
 python .github/scripts/smoke-sensenova.py                     # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）
-# Rust-only 门禁首批（T457／FR-828；先与旧 Python 同源对照，CI 切换待全部迁移完成）
+# Rust-only 门禁（T457／FR-828；先与旧 Python 同源对照，CI 切换待全部迁移完成）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits

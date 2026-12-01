@@ -3545,14 +3545,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   每批做旧／新输出与退出码对照；删除 `requirements-dev.txt` 与 CI 的 Python 步骤；新增
   `toolchain_no_python` 契约（含植入样本失败路径）；同步文档命令。
   **首批进度（2026-11-30）**：新增 `whcode-xtask` 二进制（同 `whcode-dev` 包，不新增
-  crate），迁 `eol`、`docs-style`、`counts`、`i18n-po`、`check-actions`（离线）、
+  crate），迁 `eol`、`docs-style`、`counts`、`coverage`、`i18n-po`、`check-actions`（离线）、
   `adr-limits`、`knowing-first`、`standards-baseline`、`traceability`、`workflows`，并新增
-  `python-inventory` 迁移台账（34 个脚本，新增未登记即失败）；42/42 单测。与 Python 同输入
+  `python-inventory` 迁移台账（34 个脚本，新增未登记即失败）；48/48 单测。与 Python 同输入
   对照：上述门禁的输出与退出码一致（i18n-po `--check` 均报已同步；check-actions 离线均报
-  “离线 SHA 比对；清单复核日期 2026-11-28”；traceability `--selftest` 四项通过）；
-  inventory 34/34 一致。**未完成**：其余 24 个 Python 脚本（含 `check-actions --online`／
-  `--update` 的 GitHub API 模式）、CI 切换、`toolchain_no_python` 契约、删除 requirements 与
-  CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
+  “离线 SHA 比对；清单复核日期 2026-11-28”；traceability `--selftest` 四项通过；coverage
+  阈值 90.0%、同两 crate、crate 级 `lines` 汇总，Rust 版实跑出真实 app 89.42%、store
+  89.70%——CI 非阻断，Python 版因本机 PATH 缺 `clang.exe` 未跑通，判定口径逐行核对一致）；
+  inventory 34/34 一致。**未完成**：其余 23 个 Python 脚本（含 coverage 的 CI 切换、
+  `check-actions --online`／`--update` 的 GitHub API 模式）、CI 切换、`toolchain_no_python`
+  契约、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）

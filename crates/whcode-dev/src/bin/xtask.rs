@@ -1,7 +1,8 @@
 //! `whcode-xtask`：Rust-only 工具链的首批门禁入口（T457／FR-828／ADR-107）。
 //!
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
-//! `counts`（FR／任务／Check 计数与证据态）、`i18n-po`（properties→PO 生成与漂移）、
+//! `counts`（FR／任务／Check 计数与证据态）、`coverage`（app/store 行覆盖 ≥90%）、
+//! `i18n-po`（properties→PO 生成与漂移）、
 //! `check-actions`（CI action 固定 SHA 离线门禁）、`cache`（构建体积报告与清理）、
 //! `adr-limits`（ADR 失效条件承载节）、`knowing-first`（知难行易落点与任务认知卡标注）、
 //! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
@@ -12,6 +13,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- coverage [--json <file>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- i18n-po [--check]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- check-actions
 //!   cargo run -p whcode-dev --bin whcode-xtask -- cache report
@@ -31,6 +33,8 @@ mod cache;
 mod check_actions;
 #[path = "xtask/counts.rs"]
 mod counts;
+#[path = "xtask/coverage.rs"]
+mod coverage;
 #[path = "xtask/i18n_po.rs"]
 mod i18n_po;
 #[path = "xtask/json.rs"]
@@ -466,6 +470,14 @@ fn main() {
         Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
         Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
+        Some("coverage") => {
+            let json_out = args
+                .iter()
+                .position(|arg| arg == "--json")
+                .and_then(|index| args.get(index + 1))
+                .map(String::as_str);
+            coverage::gate_coverage(&root, json_out)
+        }
         Some("i18n-po") => i18n_po::gate_i18n_po(&root, args.iter().any(|arg| arg == "--check")),
         Some("check-actions") => check_actions::gate_check_actions(
             &root,
@@ -491,7 +503,7 @@ fn main() {
         Some("python-inventory") => gate_python_inventory(&root),
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
             );
             std::process::exit(2);
         }

@@ -39,6 +39,22 @@ impl Json {
             _ => None,
         }
     }
+
+    #[must_use]
+    pub fn as_array(&self) -> Option<&[Json]> {
+        match self {
+            Self::Array(values) => Some(values),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn as_u64(&self) -> Option<u64> {
+        match self {
+            Self::Number(value) => value.parse().ok(),
+            _ => None,
+        }
+    }
 }
 
 struct Parser<'a> {

@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **Rust-only 工具链迁 check-coverage（2026-12-01）**：`whcode-xtask` 新增
+  `coverage [--json <file>]`，等价 `.github/scripts/check-coverage.py`（FR-762／ADR-060 项 I）：
+  阈值 90.0%、试点 crate `whcode-app`／`whcode-store`、crate 级 `lines.count/covered` 汇总；
+  工具缺失或 JSON 无法解析一律失败，不得假绿。实跑 `whcode-app` 17432/19494＝89.42%、
+  `whcode-store` 10506/11713＝89.70%，低于阈值退出 1（CI 非阻断，FR-762；既有真实缺口）。
+  T457 门禁由 10 增至 11，`whcode-dev` 48/48 单测，`python-inventory` 34/34 一致。
+
 - **原生 GUI 会话活泼性（2026-12-01，T442／FR-813）**：新增
   `whcode-store::directory::active_session_ids`（只对列出 id 查询未结束 turn，避免长事件表
   全表 GROUP BY）与 `ViewSnapshot.active_sessions`；装配根 `build_sessions` 填充；GUI 经纯
