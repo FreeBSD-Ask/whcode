@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **构建体积、缓存与及时清理（2026-12-01，用户指令）**：新增任务书 v4 修订
+  `source-whcode-taskbook-v4-rev-2026-12-01.md`（TB-14）、ADR-109、FR-829、NFR-226、
+  T458、Check 530；`Cargo.toml` 增加 `[profile.dev] debug = "line-tables-only"` 与
+  `[profile.release] strip = "symbols"`；新增 `whcode-xtask cache report|prune [--apply]`。
+  清理前 `target/` 64.60 GiB（debug 62.05 GiB、release 2.55 GiB、`whcode.exe` 31.40 MiB）；
+  `cargo clean`＋`clean.py --scope all --apply --record` 删除 395/401 个对象
+  （`artifacts/clean-run-20261201-102647.json`）；strip 后 release 25.44 MiB ≤ 40 MiB，
+  重建后 `target/` 3.75 GiB、debug 2.45 GiB（部分构建）。`cache prune` 通过 `cargo run`
+  调用时因 xtask 自身位于 `target/debug`，Windows 拒绝删除运行中的可执行文件；工具返回 2
+  并提示直接 `cargo clean`，本批清理据此执行。证据：`artifacts/build-cache-2026-12-01.txt`。
+  **未取得**：CI 缓存命中率、FreeBSD／ARM64 体积、发布包 zip／tar.gz 实测。
+
 - **ZCode 4.0 对齐任务书 v4 与 Web 会话布局试点（2026-11-30，用户指令）**：新增
   `specs/001-whcode-harness/source-whcode-taskbook-v4-zcode40-alignment.md`（TB-06—TB-13），
   以 ZCode `v4.0.0`（commit `a4b44451`）为唯一对齐基线；新增 ADR-105（功能与 UI 1:1

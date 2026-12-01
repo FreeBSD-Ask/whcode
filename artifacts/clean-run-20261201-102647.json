@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-01T10:26:47",
+  "mode": "APPLY",
+  "scope": "all",
+  "items": 401,
+  "skipped_active": 0,
+  "bytes_total": 1344015533,
+  "bytes_freed": 900326495,
+  "failures": [
+    {
+      "path": "C:\\Users\\ykla\\AppData\\Local\\Temp\\whcode-fix",
+      "error": "删除后仍存在（部分文件被占用）",
+      "bytes": 127952747
+    },
+    {
+      "path": "D:\\WHCode\\local\\freebsd-test.log",
+      "error": "[WinError 2] 系统找不到指定的文件。: 'D:\\\\WHCode\\\\local\\\\freebsd-test.log'",
+      "bytes": 544723
+    },
+    {
+      "path": "D:\\WHCode\\local\\full-test.log",
+      "error": "[WinError 2] 系统找不到指定的文件。: 'D:\\\\WHCode\\\\local\\\\full-test.log'",
+      "bytes": 122020
+    },
+    {
+      "path": "D:\\WHCode\\local\\test-workspace-2.0.1.log",
+      "error": "[WinError 2] 系统找不到指定的文件。: 'D:\\\\WHCode\\\\local\\\\test-workspace-2.0.1.log'",
+      "bytes": 123730
+    },
+    {
+      "path": "D:\\WHCode\\local\\win-test.log",
+      "error": "[WinError 2] 系统找不到指定的文件。: 'D:\\\\WHCode\\\\local\\\\win-test.log'",
+      "bytes": 373018
+    },
+    {
+      "path": "D:\\WHCode\\local\\codeql-win64.zip",
+      "error": "[WinError 2] 系统找不到指定的文件。: 'D:\\\\WHCode\\\\local\\\\codeql-win64.zip'",
+      "bytes": 314572800
+    }
+  ],
+  "blocked": []
+}

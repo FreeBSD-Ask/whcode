@@ -1,0 +1,39 @@
+构建体积与缓存证据（2026-12-01）
+依据：任务书 v4 修订 TB-14、ADR-109、NFR-226、FR-829。
+
+一、清理前（cache report，2026-12-01）
+- target: 64.60 GiB（69 366 705 982 字节）
+- debug: 62.05 GiB（66 624 294 569 字节）
+- release: 2.55 GiB（2 742 408 512 字节）
+- whcode.exe（未 strip 旧产物）: 31.40 MiB（32 923 136 字节）
+- clean.py dry-run: 402 个对象，65.78 GiB；其中 target 64.53 GiB、TEMP 382 个 0.60 GiB、
+  local 脚本对象 0.29 GiB、下载缓存 0.35 GiB、__pycache__ 4 个。
+
+二、配置变更
+- Cargo.toml：`[profile.dev] debug = "line-tables-only"`；
+  `[profile.release] strip = "symbols"`。
+- 新增 `whcode-xtask cache report|prune [--apply]`。
+
+三、清理执行
+- `cargo run -p whcode-dev --bin whcode-xtask -- cache prune --apply`：首次返回 2，
+  原因是 xtask 自身位于 `target/debug`，Windows 不允许删除运行中的可执行文件
+  （cargo clean 报 os error 5）。工具已改为在 target 内明确拒绝并提示直接 `cargo clean`；
+  不复制、不启动动态路径进程（Mimosa 命令注入拦截后的保守实现）。
+- 直接 `cargo clean`：成功（Cargo 报 Removed 7902 files, 3.1GiB；目录清空）。
+- `python .github/scripts/clean.py --scope all --apply --record`：401 个对象、1.25 GiB；
+  删除 395/401；失败 6：1 个目录被占用（`TEMP/whcode-fix`，“删除后仍存在”），
+  5 个为同一路径先在其他 scope 删除后重复报告的“文件不存在”，非阻塞。
+  证据：`artifacts/clean-run-20261201-102647.json`。
+
+四、清理后重建（strip 生效）
+- release `whcode.exe`: 25.44 MiB（26 670 592 字节）≤ 40 MiB 预算；旧未 strip 31.40 MiB。
+- target: 3.75 GiB（4 031 866 738 字节）
+- debug: 2.45 GiB（2 632 692 014 字节）（部分 debug 构建；全量测试后另计）
+- release: 1.30 GiB（1 399 173 151 字节）
+- 构建耗时：release 从清理后到完成约 5 分钟（本机，单次样本，不作性能结论）。
+
+五、缓存键说明（待 CI 回填）
+- Cargo 缓存：`target/`；CI 键应含 os、`rustc -Vv` 哈希、目标三元组、`Cargo.lock`
+  哈希与 feature 集。
+- DuckDB／工具链：`vendor/duckdb/.cache`、`runner.temp/whcode-toolcache`。
+- 未取得：CI 缓存命中率；FreeBSD／ARM64 体积；发布包 zip／tar.gz 实测大小。

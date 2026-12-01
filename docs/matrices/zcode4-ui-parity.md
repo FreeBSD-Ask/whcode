@@ -90,6 +90,7 @@
 | P 工程过程 | 文件级架构约束 | `architecture-policy.yaml` | 分层／布局／clippy | 已对齐 | 既有 NFR-214／215 | 门禁变化 |
 | P 工程过程 | 净室复刻方法 | craft-anything `AGENTS.md` 规则 23—25 | ADR-105／指南已立 | 部分 | FR-809／T438 | 方法修订 |
 | P 工程过程 | 工具链 Rust-only | craft-anything `AGENTS.md` 规则 11 | `whcode-xtask` 已迁 eol／docs-style／counts／i18n-po／check-actions（离线）／adr-limits／knowing-first／standards-baseline／traceability／workflows／inventory；其余 24 脚本仍 Python | 部分 | FR-828／T457／Check 529 | 迁移完成 |
+| P 工程过程 | 构建体积、缓存与清理 | Cargo Book《Profiles》《Build cache》 | profile 设置＋`cache report/prune`＋清理证据已立；CI 缓存键待回填 | 部分 | FR-829／T458／Check 530 | 体积或缓存策略变化 |
 
 ## 2. UI 七组表面
 

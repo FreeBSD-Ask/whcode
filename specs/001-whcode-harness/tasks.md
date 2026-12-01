@@ -3546,3 +3546,23 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）
+
+- [x] T458（FR-829／TB-14／ADR-109）构建体积、缓存与及时清理：`Cargo.toml` 增
+  `[profile.dev] debug = "line-tables-only"` 与 `[profile.release] strip = "symbols"`；
+  新增 `whcode-xtask cache report|prune [--apply]`；按 60 GiB／200 个临时对象阈值执行
+  清理并落 `artifacts/build-cache-2026-12-01.txt`；统一 CI 缓存键文档；release 主程序
+  ≤ 40 MiB。
+  **本批完成（2026-12-01）**：清理前 `target/` 64.60 GiB、debug 62.05 GiB、release
+  2.55 GiB、旧 `whcode.exe` 31.40 MiB；`cargo clean` 后 `clean.py --scope all --apply
+  --record` 删除 395/401 个对象（证据 `artifacts/clean-run-20261201-102647.json`）；
+  strip 后 release 25.44 MiB（26 670 592 字节）≤ 40 MiB；重建后 `target/` 3.75 GiB、
+  debug 2.45 GiB（部分构建）。`cache report` 四类体积可读；`cache prune` 默认 dry-run；
+  通过 `cargo run` 时 xtask 位于 `target/debug`，`cargo clean` 无法删除运行中的自身
+  （os error 5），工具返回 2 并提示直接 `cargo clean`；本批清理因此使用直接 `cargo clean`。
+  证据：`artifacts/build-cache-2026-12-01.txt`。**未取得**：CI 缓存命中率、
+  FreeBSD／ARM64 体积、发布包 zip／tar.gz 实测。
+  （开工前置：任务认知卡——方向：把构建体积与缓存变成可测量、可清理、可复现的约束；
+  目标：debug 体积下降、release ≤ 40 MiB、清理有工具与证据；用户意图：减少占用、及时
+  清理、统一 Rust 构建缓存；判据：profile 设置、cache report/prune、清理证据、体积预算；
+  非目标：不引入 sccache／远程缓存、不跨工作树共享 target、不改变构建确定性；手段后置——
+  先测量再选 profile，先 Rust 工具再切换 CI）

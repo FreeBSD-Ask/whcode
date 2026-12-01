@@ -70,3 +70,13 @@ mem_forget = "deny"
 # 复审条件登记于 ADR-069（连续两轮 CI 零告警后评估升 deny）。
 [workspace.lints.cargo]
 unused_dependencies = "warn"
+
+# 构建体积策略（ADR-109／任务书 v4 修订 TB-14／NFR-226）。
+# dev 只保留文件与行号（line-tables-only），去掉完整 DWARF，显著降低 target/debug；
+# 需要变量级调试时用 CARGO_PROFILE_DEV_DEBUG=2 临时覆盖。
+[profile.dev]
+debug = "line-tables-only"
+
+# release 去符号表，减小发布包；发布符号由 CI 归档保留，不在此处保留完整调试信息。
+[profile.release]
+strip = "symbols"

@@ -22,6 +22,12 @@ Rust；自有 Rust 代码零 `unsafe`。TB-01—TB-03 已于 2026-11-30 本地�
 禁止 Python 执行路径；DuckDB 2.0.1 基线保持不变。FR-809—FR-828、NFR-223—NFR-225 与
 ADR-105—ADR-108 已登记；试点 T440／Check 512 本地完成，其余为 missing。
 
+**构建体积修订（2026-12-01，用户指令）**：新增
+`source-whcode-taskbook-v4-rev-2026-12-01.md`（TB-14）：dev profile `line-tables-only`、
+release 去符号、release 主程序 ≤ 40 MiB；每个检出单一 `target/`；CI 缓存键统一；
+按阈值及时清理；`whcode-xtask cache report/prune` 为 Rust 入口。FR-829、NFR-226、
+ADR-109、T458、Check 530 已登记并本地取证；未取得 CI 缓存命中率与 BSD／ARM64 体积。
+
 **范围决定**：本 spec 完整收录任务书全部需求基线（FR-101—FR-710、NFR、验收标准、里程碑 M0—M9）；用户故事按里程碑切片，M0 为建议 MVP 起步范围（须先通过 M0 风险验证，平台与性能承诺方可冻结）。实现层细节（crate 划分、表结构、批次参数）见 `plan.md`。
 
 ## User Scenarios & Testing *(mandatory)*
@@ -1243,6 +1249,23 @@ taskkill /T /F 口径）（P1）
     输出与退出码对照；Given 植入样本，Then 契约失败；Given 文档命令，Then 使用 Rust 子命令
   - 证据：`crates/whcode-xtask`（计划）、CI workflow、契约测试；Check 529
 
+- **FR-829**: 构建体积、缓存与及时清理：`[profile.dev] debug = "line-tables-only"`、
+  `[profile.release] strip = "symbols"`；release 主程序 ≤ 40 MiB（未压缩）；每个检出只用
+  仓库根 `target/`；CI Cargo 缓存键含 `os`、`rustc -Vv` 哈希、目标三元组、`Cargo.lock`
+  哈希与 feature 集；清理阈值沿用 `target/` > 60 GiB、TEMP `whcode-*` > 200、任务收口／
+  发布前；`whcode-xtask cache report` 输出体积，`cache prune [--apply]` 默认 dry-run；
+  `--apply` 在 xtask 位于 `target/` 外时执行 `cargo clean`，位于 `target/` 内时因 Windows
+  不允许删除运行中的可执行文件而明确拒绝并提示直接 `cargo clean`（不复制、不启动动态路径
+  进程）；清理结果落证据文件
+  - 依据：ADR-109；任务书 v4 修订 TB-14；NFR-226；`docs/guides/build-cache-policy.md`
+  - 判据：Given `Cargo.toml`，Then 两个 profile 设置存在；Given release 构建，Then
+    `whcode.exe` ≤ 40 MiB；Given `cache report`，Then 四类体积可读；Given `cache prune`
+    无 `--apply`，Then 只报告不删除；Given `--apply` 且 xtask 在 `target/` 外，Then 执行
+    `cargo clean` 并报告释放量；Given xtask 在 `target/` 内，Then 返回 2 并提示直接
+    `cargo clean`；Given 清理批次，Then 证据可定位
+  - 证据：`Cargo.toml`、`crates/whcode-dev/src/bin/xtask/cache.rs`、
+    `artifacts/build-cache-2026-12-01.txt`；Check 530
+
 ### 非功能需求（任务书 §5，摘要）
 
 - **NFR-101—107**（可移植性与可维护性）：无未经封装的平台专有假设（差异集中于平台层）；平台依赖以 feature 隔离；持久化结构有 schema 版本、迁移与降级/备份说明；崩溃恢复不静默丢失已确认关键事件；核心逻辑/数据库写入/UI 渲染/子进程运行时隔离；指标可经 CUI JSON 导出；所有不兼容行为与能力限制可查询
@@ -1278,6 +1301,7 @@ taskkill /T /F 口径）（P1）
   - NFR-223 并发优先（2026-11-30 全局要求，ADR-106）：相互独立、无数据依赖、无顺序要求的工作默认并行；CPU 使用固定大小工作线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有父作用域、取消、超时、错误传播与顺序重排；新增或重写的并发面按 NFR-216 交档案，按 NFR-217 测量；不达标即回退
   - NFR-224 净室复刻与证据（2026-11-30，ADR-105）：ZCode 4.0 对齐只采行为规格与结构证据，不复制目标代码、品牌资产与文案；每个对齐面必须有 ZCode 证据路径、WHCode 锚点、四态登记与可复现测试；未登记差距不得宣称已对齐；有意差异必须写理由、代价、承担者与复审触发
   - NFR-225 工具链语言边界（2026-11-30，ADR-107）：构建、测试、门禁、诊断、清理、打包、发布与审计工具一律 Rust；仓库内不得有被执行的 Python；CI 不安装 Python；允许 Rust 工具面、DuckDB CLI 数据面与 Shell／PowerShell 胶水三类执行者；迁移期未完成的 Python 路径登记缺口，不得写成已实现
+  - NFR-226 构建体积与缓存预算（2026-12-01，ADR-109）：dev profile 使用 `line-tables-only`、release 去符号；release 主程序 ≤ 40 MiB；每个检出单一 `target/`；CI 缓存键含 rustc／三元组／`Cargo.lock`／feature；`target/` > 60 GiB、TEMP `whcode-*` > 200、任务收口或发布前必须清理；清理默认 dry-run、显式 `--apply` 并留证据；不引入未批准的缓存层
 
 ### Key Entities *(include if feature involves data)*
 

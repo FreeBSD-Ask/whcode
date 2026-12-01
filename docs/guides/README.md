@@ -25,6 +25,7 @@
 | `performance-and-concurrency.md` | 并发设计档案、一手文献门槛、测量→复测流程、并发优先全局要求 |
 | `zcode4-alignment.md` | ZCode 4.0 功能与 UI 1:1 对齐：四态矩阵、净室流程、有意差异与验收判据 |
 | `rust-toolchain-policy.md` | 全仓 Rust-only 工具链：Python 禁令、迁移批次、等价性与防复活门禁 |
+| `build-cache-policy.md` | 构建体积、`target/` 与缓存策略、清理阈值与证据 |
 | `signal-chain-completeness.md` | 信号链完备原则（T116 复盘） |
 | `test-model-sensenova.md` | 测试模型接入、图像输入与已知限制 |
 | `bsd-interface.md` | BSD 平台接口契约（FreeBSD 硬门禁证据通道，其余 BSD 延后；不作验收结论） |

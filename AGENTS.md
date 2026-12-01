@@ -192,6 +192,8 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache report
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
 ```
 
@@ -266,6 +268,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - 内存上限与泄漏回归：`memory_limit` 只约束 DuckDB 缓冲管理器，不代表进程 RSS；RSS 按 NFR-201—204、线程/句柄按 NFR-211 测量，长时斜率归 5.5 小时稳定性长跑（ADR-033）。
 - 并发优先（2026-11-30，ADR-106／NFR-223）：独立工作默认并行；CPU 用固定有界线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有取消、超时、错误传播与顺序重排；新增或重写的并发面按 NFR-216 交档案、按 NFR-217 测量，不达标即回退。
 - 工具链语言边界（2026-11-30，ADR-107／NFR-225）：构建、测试、门禁、诊断、清理、打包、发布与审计工具一律 Rust；仓库内不得有被执行的 Python；迁移期缺口按 `docs/guides/rust-toolchain-policy.md` 登记。
+- 构建体积与缓存（2026-12-01，ADR-109／NFR-226）：dev 用 `line-tables-only`、release 去符号；release 主程序 ≤ 40 MiB；每个检出只用仓库根 `target/`；CI 缓存键含 rustc／三元组／`Cargo.lock`／feature；`target/` > 60 GiB、TEMP `whcode-*` > 200、任务收口或发布前必须清理；`whcode-xtask cache report/prune` 为 Rust 入口，清理默认 dry-run、显式 `--apply` 并留证据。
 - 第三方依赖内部的 `unsafe` 不作零承诺：以版本锁定、依赖记录与最小特性控制风险。
 
 
