@@ -13,6 +13,19 @@
 
 ### 变更
 
+- **V4 投影协议核心与命令幂等（2026-12-01，T439／FR-810）**：`whcode-app::projection`
+  新增行身份（`row_id`）、`DeltaOp`／`ProjectionDelta`、有界增量保留窗
+  （`MAX_PROJECTION_DELTAS=64`）与 `ProjectionLog` 重同步裁决
+  （no_base／epoch_mismatch／base_ahead／window_exceeded／resume）；订阅端
+  `ProjectionStore` 实现快照原子替换、版本拒绝、重复／迟到帧不覆盖、gap／epoch
+  要求重同步；快照带 `epoch`（进程级）与 `seq`。写命令新增 `CommandId`、
+  `CommandEnvelope`（`baseRevision`）、`CommandAck`（accepted／duplicate／stale）
+  与有界 `CommandDedup`，`execute_envelope` 保证 stale 不执行、重放不重复执行、
+  失败不记账。Web 新增 `GET /api/chat/projection/resync`（同水位空 resume；缺 base／
+  epoch 不同／base 超前回快照并带原因码）。app 327/327、web 86/86。**未取得**：WS
+  实时 delta 泵与客户端 resync 握手、前端改用投影行、`commandId` 接入 HTTP 写路由；
+  T439 不勾、Check 511 保持 missing，矩阵“部分”。
+
 - **原生 GUI 命令面板与快捷键（2026-12-01，T444／FR-815）**：新增
   `crates/whcode-gui/src/palette.rs`（纯逻辑）：21 条命令注册表（来源分组对齐 ZCode：
   `Suggested`／`Chat`／`Navigation`／`Panels`／`Configure`／`App`）、`Shortcut` 解析与

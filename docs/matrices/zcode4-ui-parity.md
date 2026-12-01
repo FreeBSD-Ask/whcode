@@ -14,7 +14,7 @@
 | 域 | 面 | ZCode 4.0 证据 | WHCode 锚点 | 状态 | 目标 FR／任务／Check | 复审触发 |
 |---|---|---|---|---|---|---|
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
-| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection` 与 `/api/chat/projection`；前端仍平铺 | 部分 | FR-810／T439／Check 511 | 协议 schema 变化 |
+| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；前端仍平铺 | 部分 | FR-810／T439／Check 511 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440 | 队列语义变化 |
 | A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |
@@ -62,7 +62,7 @@
 | K 供应商 | Coding Plan 与配额 | `docs/coding-plan/*` | 无（云服务） | 缺 | FR-823／T452（可选、默认关闭） | 云能力批准 |
 | K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 协议有；UI 缺 | 部分 | FR-823／T452 | 模型参数变化 |
 | L 持久化 | 事件溯源与幂等 | `docs/conversation-transcript-storage.md` | ADR-001／036 | 已对齐 | 既有 FR-201—208 | 存储协议变化 |
-| L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影快照 API 已立；WS delta／gap 未接 | 部分 | FR-810／T439 | 同步协议变化 |
+| L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影 epoch／seq／delta／resync 与 `commandId` 幂等已在 app 层；WS 实时 delta 与前端改用投影未接 | 部分 | FR-810／T439 | 同步协议变化 |
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | FR-767 | 已对齐 | 既有 FR-767 | 迁移策略变化 |
 | L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | GUI 会话视图与侧栏原生 `●` 标记运行中（`ViewSnapshot.active_sessions`）；置顶／未读缺 | 部分 | FR-813／T442／Check 514 | 索引协议变化 |
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | tasks 表有；组织态缺 | 缺 | FR-813／T442 | 组织态语义变化 |

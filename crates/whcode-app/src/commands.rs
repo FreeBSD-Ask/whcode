@@ -480,6 +480,224 @@ fn now_ms_field() -> u64 {
         })
 }
 
+// ── 命令身份与幂等（T439／FR-810；对齐 ZCode `commandId` / `baseRevision`）──────
+
+/// `commandId` 长度上限（有界输入；与 ZCode 的 ID 尺寸同量级）。
+pub const MAX_COMMAND_ID_LEN: usize = 128;
+/// 幂等台账容量（进程内有界；超出按最旧淘汰——老 ID 再出现按新命令执行）。
+pub const MAX_COMMAND_DEDUP: usize = 128;
+
+/// 写命令幂等身份（`commandId`）。
+///
+/// 只接受可打印 ASCII 标识符（字母数字与 `.`／`_`／`:`／`-`）：ID 会进入 ACK 与
+/// 诊断输出，不接受空白、控制字符与非 ASCII，避免日志注入与不可见字符歧义。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandId(String);
+
+impl CommandId {
+    /// 校验并构造。
+    ///
+    /// # Errors
+    ///
+    /// 空白、超长或含不允许字符时返回 `parse_error`（错误可操作）。
+    pub fn parse(raw: &str) -> Result<Self, WhError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Err(WhError::parse_error("commandId 不得为空"));
+        }
+        if trimmed.len() > MAX_COMMAND_ID_LEN {
+            return Err(WhError::parse_error(format!(
+                "commandId 长度 {} 超过上限 {MAX_COMMAND_ID_LEN}",
+                trimmed.len()
+            )));
+        }
+        if !trimmed
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._:-".contains(character))
+        {
+            return Err(WhError::parse_error(
+                "commandId 只允许 ASCII 字母数字与 . _ : -",
+            ));
+        }
+        Ok(Self(trimmed.to_string()))
+    }
+
+    /// 原样字符串。
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// 带身份的命令信封：`commandId` 幂等身份＋可选 `baseRevision`（乐观并发）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandEnvelope {
+    /// 幂等身份；`None` 为匿名命令（既有调用路径，无重放保护）。
+    pub command_id: Option<CommandId>,
+    /// 客户端所见的投影水位（`ProjectionSnapshot.seq`）；早于当前水位即 `stale`。
+    pub base_revision: Option<u64>,
+    /// 实际命令。
+    pub command: FrontendCommand,
+}
+
+impl CommandEnvelope {
+    /// 匿名信封（与 [`execute_command`] 等价）。
+    #[must_use]
+    pub fn anonymous(command: FrontendCommand) -> Self {
+        Self {
+            command_id: None,
+            base_revision: None,
+            command,
+        }
+    }
+}
+
+/// 写命令 ACK 状态（与 ZCode ACK 口径同名；重放返回 `duplicate`，不再执行）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandAckStatus {
+    /// 本次执行成功。
+    Accepted,
+    /// `commandId` 已执行过同一命令：不重复执行。
+    Duplicate,
+    /// `baseRevision` 早于当前水位：撤回并在最新投影上重发。
+    Stale,
+}
+
+/// 写命令 ACK（与后续投影分工：ACK 只表达受理结果，状态以投影行为准）。
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct CommandAck {
+    /// 幂等身份（匿名命令为 `None`）。
+    pub command_id: Option<String>,
+    /// 受理状态。
+    pub status: CommandAckStatus,
+    /// 稳定原因码（`duplicate`／`stale` 时给出）。
+    pub reason_code: Option<String>,
+}
+
+/// 幂等台账（进程内、有界；跨重启的重放保护不在本层——重启后按新命令执行，
+/// 这与 ZCode“commandId 属于 connection epoch”的边界一致）。
+#[derive(Debug, Default)]
+pub struct CommandDedup {
+    entries: std::collections::VecDeque<(String, u64)>,
+}
+
+impl CommandDedup {
+    /// 空台账。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 已记录的指纹（同 ID 不同指纹 = 协议冲突）。
+    fn fingerprint(&self, id: &str) -> Option<u64> {
+        self.entries
+            .iter()
+            .find(|(existing, _)| existing == id)
+            .map(|(_, fingerprint)| *fingerprint)
+    }
+
+    fn record(&mut self, id: &str, fingerprint: u64) {
+        self.entries.retain(|(existing, _)| existing != id);
+        self.entries.push_back((id.to_string(), fingerprint));
+        while self.entries.len() > MAX_COMMAND_DEDUP {
+            self.entries.pop_front();
+        }
+    }
+
+    fn forget(&mut self, id: &str) {
+        self.entries.retain(|(existing, _)| existing != id);
+    }
+
+    /// 台账条目数（诊断与有界性测试）。
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 是否为空。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+/// 命令指纹（冲突检测，非安全职责：Debug 形状变化只影响“同 ID 换命令”的判定精度）。
+fn command_fingerprint(command: &FrontendCommand) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    format!("{command:?}").hash(&mut hasher);
+    hasher.finish()
+}
+
+/// 带身份执行写命令：`baseRevision` 校验 → `commandId` 重放判定 → 执行 → 记账。
+///
+/// 语义（与 ZCode ACK 对齐）：
+/// - `baseRevision < current_revision`：`stale`，**不执行**（客户端需拉最新投影重发）；
+/// - 同 `commandId` 同命令：`duplicate`，**不重复执行**；
+/// - 同 `commandId` 不同命令：显式 `invalid_state`（协议冲突，不猜哪条是原意）；
+/// - 执行失败不记账（允许同 ID 重试，失败原因不被幂等吞掉）。
+///
+/// `current_revision` 由调用方给出（通常为当前会话投影的 `seq`）；匿名命令忽略它。
+///
+/// # Errors
+///
+/// 命令本身的前置校验／权限／存储错误，或 `commandId` 复用给不同命令时返回 [`WhError`]。
+pub fn execute_envelope(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    dedup: &mut CommandDedup,
+    current_revision: u64,
+    envelope: CommandEnvelope,
+) -> Result<CommandAck, WhError> {
+    let Some(command_id) = envelope.command_id.as_ref() else {
+        execute_command(conn, policy, actor, &envelope.command)?;
+        return Ok(CommandAck {
+            command_id: None,
+            status: CommandAckStatus::Accepted,
+            reason_code: None,
+        });
+    };
+    let id = command_id.as_str();
+    if let Some(base) = envelope.base_revision
+        && base < current_revision
+    {
+        return Ok(CommandAck {
+            command_id: Some(id.to_string()),
+            status: CommandAckStatus::Stale,
+            reason_code: Some("base_revision_stale".to_string()),
+        });
+    }
+    let fingerprint = command_fingerprint(&envelope.command);
+    if let Some(previous) = dedup.fingerprint(id) {
+        if previous == fingerprint {
+            return Ok(CommandAck {
+                command_id: Some(id.to_string()),
+                status: CommandAckStatus::Duplicate,
+                reason_code: Some("command_id_replayed".to_string()),
+            });
+        }
+        return Err(WhError::invalid_state(format!(
+            "commandId {id} 已用于另一条命令（协议冲突）"
+        )));
+    }
+    match execute_command(conn, policy, actor, &envelope.command) {
+        Ok(_) => {
+            dedup.record(id, fingerprint);
+            Ok(CommandAck {
+                command_id: Some(id.to_string()),
+                status: CommandAckStatus::Accepted,
+                reason_code: None,
+            })
+        }
+        Err(err) => {
+            dedup.forget(id);
+            Err(err)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1066,5 +1284,109 @@ mod tests {
         )
         .expect_err("证书写须经装配根门面，不接受纯门面入口");
         assert_eq!(err.code, whcode_domain::ErrorCode::NotSupported);
+    }
+
+    /// T439／FR-810：`commandId` 重放幂等——同 ID 同命令只执行一次，同 ID 换命令显式
+    /// 拒绝；匿名命令保持既有行为。
+    #[test]
+    fn command_id_replay_is_idempotent() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+        let mut dedup = CommandDedup::new();
+        let command = FrontendCommand::SessionNew {
+            title: "幂等会话".to_string(),
+            model: None,
+            now_ms: 1_700_000_000_000,
+        };
+        let envelope = |title: &str| CommandEnvelope {
+            command_id: Some(CommandId::parse("cmd-1").expect("合法 ID")),
+            base_revision: None,
+            command: FrontendCommand::SessionNew {
+                title: title.to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        };
+        let first = execute_envelope(&mut conn, &policy, &me, &mut dedup, 0, envelope("幂等会话"))
+            .expect("首次执行");
+        assert_eq!(first.status, CommandAckStatus::Accepted);
+        assert_eq!(dedup.len(), 1);
+        let sessions =
+            crate::session::list_sessions(&conn, &policy, &me, false, 50).expect("列会话");
+        assert_eq!(sessions.len(), 1);
+
+        let replay = execute_envelope(&mut conn, &policy, &me, &mut dedup, 0, envelope("幂等会话"))
+            .expect("重放返回 ACK");
+        assert_eq!(replay.status, CommandAckStatus::Duplicate);
+        assert_eq!(replay.reason_code.as_deref(), Some("command_id_replayed"));
+        let sessions =
+            crate::session::list_sessions(&conn, &policy, &me, false, 50).expect("列会话");
+        assert_eq!(sessions.len(), 1, "重放不得重复执行");
+
+        // 同 ID 换命令：协议冲突，显式拒绝（不猜原意）。
+        let conflict =
+            execute_envelope(&mut conn, &policy, &me, &mut dedup, 0, envelope("另一会话"));
+        assert!(conflict.is_err(), "同 ID 不同命令必须拒绝");
+
+        // 匿名命令仍可执行（既有调用路径不变）。
+        let anonymous = execute_envelope(
+            &mut conn,
+            &policy,
+            &me,
+            &mut dedup,
+            0,
+            CommandEnvelope::anonymous(command),
+        )
+        .expect("匿名命令");
+        assert_eq!(anonymous.status, CommandAckStatus::Accepted);
+        assert_eq!(anonymous.command_id, None);
+        let sessions =
+            crate::session::list_sessions(&conn, &policy, &me, false, 50).expect("列会话");
+        assert_eq!(sessions.len(), 2);
+    }
+
+    /// T439／FR-810：`baseRevision` 早于当前水位返回 `stale` 且不执行；相等时执行。
+    #[test]
+    fn stale_base_revision_is_rejected_without_executing() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+        let mut dedup = CommandDedup::new();
+        let envelope = |base: u64| CommandEnvelope {
+            command_id: Some(CommandId::parse("cmd-stale").expect("合法 ID")),
+            base_revision: Some(base),
+            command: FrontendCommand::SessionNew {
+                title: "过期基线".to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        };
+        let stale = execute_envelope(&mut conn, &policy, &me, &mut dedup, 7, envelope(3))
+            .expect("stale 是正常 ACK");
+        assert_eq!(stale.status, CommandAckStatus::Stale);
+        assert_eq!(stale.reason_code.as_deref(), Some("base_revision_stale"));
+        let sessions =
+            crate::session::list_sessions(&conn, &policy, &me, false, 50).expect("列会话");
+        assert!(sessions.is_empty(), "stale 命令不得执行");
+        assert!(dedup.is_empty(), "stale 不记账");
+
+        let fresh = execute_envelope(&mut conn, &policy, &me, &mut dedup, 7, envelope(7))
+            .expect("基线相等可执行");
+        assert_eq!(fresh.status, CommandAckStatus::Accepted);
+        let sessions =
+            crate::session::list_sessions(&conn, &policy, &me, false, 50).expect("列会话");
+        assert_eq!(sessions.len(), 1);
+    }
+
+    /// T439／FR-810：`commandId` 是有界输入——空、超长与非法字符显式拒绝。
+    #[test]
+    fn command_id_validation_is_bounded_and_explicit() {
+        assert!(CommandId::parse("").is_err());
+        assert!(CommandId::parse("   ").is_err());
+        assert!(CommandId::parse(&"a".repeat(MAX_COMMAND_ID_LEN + 1)).is_err());
+        assert!(CommandId::parse("含中文").is_err());
+        assert!(CommandId::parse("a b").is_err());
+        assert!(CommandId::parse("cmd.1:A_B-c").is_ok());
     }
 }

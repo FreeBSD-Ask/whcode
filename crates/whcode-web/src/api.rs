@@ -2367,6 +2367,63 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/chat/projection/resync") => {
+            // V4 重同步（T439／FR-810；`04-sync-and-recovery.md` 的 resume／snapshot 二分）：
+            // 客户端带 `epoch`＋`seq` 作为 base；缺 base／epoch 不同／base 超前／超出保留窗
+            // 一律回完整快照（快照永远正确）；同水位回空 resume。
+            let Some(session) = query_value("session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            let base_epoch = query_value("epoch");
+            let base_seq = match query_value("seq") {
+                Some(raw) => match raw.parse::<u64>() {
+                    Ok(value) => Some(value),
+                    Err(_) => {
+                        return error_response(&WhError::parse_error("seq 必须为非负整数（u64）"));
+                    }
+                },
+                None => None,
+            };
+            match whcode_app::projection::projection_snapshot(
+                conn,
+                &policy,
+                actor,
+                session,
+                whcode_app::llm::MAX_CONVERSATION_TAIL,
+            ) {
+                Ok(snapshot) => {
+                    let log =
+                        whcode_app::projection::ProjectionLog::from_snapshot(snapshot.clone());
+                    let base = match (base_epoch, base_seq) {
+                        (Some(epoch), Some(seq)) => Some((epoch, seq)),
+                        _ => None,
+                    };
+                    let value = match log.resync(base) {
+                        whcode_app::projection::ResyncPlan::ResumeEmpty => serde_json::json!({
+                            "mode": "resume",
+                            "epoch": snapshot.epoch,
+                            "seq": snapshot.seq,
+                            "deltas": [],
+                        }),
+                        whcode_app::projection::ResyncPlan::Resume(deltas) => serde_json::json!({
+                            "mode": "resume",
+                            "epoch": snapshot.epoch,
+                            "seq": snapshot.seq,
+                            "deltas": deltas,
+                        }),
+                        whcode_app::projection::ResyncPlan::Snapshot { reason } => {
+                            serde_json::json!({
+                                "mode": "snapshot",
+                                "reason": reason,
+                                "snapshot": snapshot,
+                            })
+                        }
+                    };
+                    HttpResponse::json(200, &value)
+                }
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/llm/models") => {
             // 模型目录（T286／FR-773）：只读、无网络、不含凭据与端点；选择器与 badge 的数据源。
             // 未接线／未配置剖面走结构化错误（不返回空清单冒充“没有可用模型”）。
@@ -5219,5 +5276,107 @@ mod tests {
         );
         let projection_unknown = call(&mut conn, "/api/chat/projection?session=S-NOPE");
         assert_eq!(projection_unknown.status, 404, "投影未知会话必须 not_found");
+    }
+
+    /// T439／FR-810：重同步端点——缺 base／epoch 不同／base 超前回快照（带原因码），
+    /// 同水位回空 resume；缺参数与未知会话保持既有显式错误。
+    #[test]
+    fn projection_resync_returns_snapshot_or_resume_by_base() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("t439-resync");
+        let create = handle_request(
+            &mut conn,
+            false,
+            None,
+            &[],
+            &method_with_json(
+                Method::Post,
+                "/api/sessions/new",
+                &serde_json::json!({ "title": "重同步会话" }),
+            ),
+            &actor,
+        );
+        assert_eq!(create.status, 201);
+        let created: serde_json::Value =
+            serde_json::from_slice(&create.body).expect("会话 JSON 信封");
+        let session = created["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+
+        let call = |conn: &mut Connection, path: &str| {
+            handle_request(
+                conn,
+                false,
+                None,
+                &[],
+                &HttpRequest {
+                    method: Method::Get,
+                    path: path.to_string(),
+                    headers: Vec::new(),
+                    body: Vec::new(),
+                },
+                &actor_with_all_capabilities("t439-resync"),
+            )
+        };
+        let snapshot = call(
+            &mut conn,
+            &format!("/api/chat/projection?session={session}"),
+        );
+        assert_eq!(snapshot.status, 200);
+        let snapshot: serde_json::Value =
+            serde_json::from_slice(&snapshot.body).expect("投影 JSON");
+        let epoch = snapshot["epoch"].as_str().expect("epoch").to_string();
+        let seq = snapshot["seq"].as_u64().expect("seq");
+        assert!(!epoch.is_empty());
+
+        // 同水位：空 resume（不需要传快照）。
+        let resume = call(
+            &mut conn,
+            &format!("/api/chat/projection/resync?session={session}&epoch={epoch}&seq={seq}"),
+        );
+        assert_eq!(resume.status, 200);
+        let resume: serde_json::Value = serde_json::from_slice(&resume.body).expect("resync JSON");
+        assert_eq!(resume["mode"], "resume");
+        assert_eq!(resume["deltas"].as_array().map(Vec::len), Some(0));
+
+        // 无 base：快照 + no_base。
+        let no_base = call(
+            &mut conn,
+            &format!("/api/chat/projection/resync?session={session}"),
+        );
+        let no_base: serde_json::Value =
+            serde_json::from_slice(&no_base.body).expect("resync JSON");
+        assert_eq!(no_base["mode"], "snapshot");
+        assert_eq!(no_base["reason"], "no_base");
+        assert!(no_base["snapshot"]["rows"].is_array());
+
+        // epoch 不同：快照 + epoch_mismatch。
+        let other_epoch = call(
+            &mut conn,
+            &format!("/api/chat/projection/resync?session={session}&epoch=ep-other&seq=0"),
+        );
+        let other_epoch: serde_json::Value =
+            serde_json::from_slice(&other_epoch.body).expect("resync JSON");
+        assert_eq!(other_epoch["reason"], "epoch_mismatch");
+
+        // base 超前：不信任客户端水位，回快照。
+        let ahead = call(
+            &mut conn,
+            &format!(
+                "/api/chat/projection/resync?session={session}&epoch={epoch}&seq={}",
+                seq + 1
+            ),
+        );
+        let ahead: serde_json::Value = serde_json::from_slice(&ahead.body).expect("resync JSON");
+        assert_eq!(ahead["mode"], "snapshot");
+        assert_eq!(ahead["reason"], "base_ahead");
+
+        // 非法 seq：显式 parse_error，不当作 0 处理。
+        let invalid = call(
+            &mut conn,
+            &format!("/api/chat/projection/resync?session={session}&epoch={epoch}&seq=abc"),
+        );
+        assert_eq!(invalid.status, 400);
     }
 }

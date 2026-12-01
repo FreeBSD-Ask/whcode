@@ -63,6 +63,7 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("GET", "/api/chat/tail") => Some("view.chat"),
         // ── V4 投影（T439／FR-810；同一 view.chat 读面） ───────────────
         ("GET", "/api/chat/projection") => Some("view.chat"),
+        ("GET", "/api/chat/projection/resync") => Some("view.chat"),
         // ── B4 高级面板（T258／T259、FR-749／750／751） ───────────────
         ("GET", "/api/subagents") => Some("settings.subagents"),
         ("GET", "/api/skills") => Some("settings.skills"),

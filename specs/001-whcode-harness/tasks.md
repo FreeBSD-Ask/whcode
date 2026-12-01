@@ -3388,6 +3388,23 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   与缺参／未知会话路由测试。**未完成**：reasoning／hook／子代理专用行（无对应事件）、
   WS snapshot／delta／gap 重同步、`commandId` 幂等、前端改用投影行；T439 不勾，
   Check 511 保持 missing，矩阵对应行“部分”。
+  **第二批进度（2026-12-01，协议核心）**：`whcode-app::projection` 新增行身份
+  （`ProjectionRow::row_id`：turn／msg／tool／artifact／marker 稳定键）、`DeltaOp`
+  （upsert／removed）、`ProjectionDelta`（epoch／from_seq／to_seq）、`ProjectionLog`
+  （有界增量保留窗 `MAX_PROJECTION_DELTAS=64`、仅实际变化推进 seq、`resync` 裁决
+  no_base／epoch_mismatch／base_ahead／window_exceeded／ResumeEmpty／Resume）、
+  `ProjectionStore` 订阅端 reducer（快照原子替换、版本拒绝、重复／迟到帧不覆盖、
+  gap／epoch 变化要求重同步）；快照新增 `epoch`（进程级 `process_epoch`）与 `seq`
+  （会话可见事件最大序号）。写命令侧新增 `CommandId`（有界 ASCII 校验）、
+  `CommandEnvelope`（`baseRevision`）、`CommandAck`（accepted／duplicate／stale）、
+  有界台账 `CommandDedup`（128，同 ID 换命令显式冲突）与 `execute_envelope`
+  （stale 不执行、重放不重复执行、失败不记账）。Web 新增
+  `GET /api/chat/projection/resync`（同水位空 resume；缺 base／epoch 不同／base 超前回
+  快照并带原因码）；`/api/chat/projection` 响应带 `epoch`／`seq`。app 327/327（含 projection
+  同步 4 条＋命令幂等 3 条）、web 86/86（含 resync 路由 1 条）。**未完成**：WS 泵
+  实时 delta 帧与客户端 resync 请求（连接层接线）、前端改用投影行、Tasks／Files 搜索、
+  `commandId` 接入各 HTTP 写路由（目前是 app 层入口，Web 路由仍走匿名命令）；故 T439
+  不勾、Check 511 保持 missing，矩阵对应行“部分”。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）

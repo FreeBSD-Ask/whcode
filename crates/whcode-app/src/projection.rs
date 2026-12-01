@@ -8,6 +8,9 @@
 //! 压缩／回退／计划模式时间线标记。**未覆盖**（无对应事件，登记为缺口）：reasoning
 //! 增量、hook 调用、子代理专用行；这些行在事件模型补齐前不得伪造。
 
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::OnceLock;
+
 use duckdb::Connection;
 use serde::Serialize;
 use serde_json::Value;
@@ -21,9 +24,11 @@ use crate::llm::{ConversationEntry, MAX_CONVERSATION_TAIL, conversation_tail};
 pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// 投影 schema 版本（字段变化时递增，前端按版本拒绝未知形态）。
 pub const PROJECTION_SCHEMA_VERSION: u32 = 1;
+/// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
+pub const MAX_PROJECTION_DELTAS: usize = 64;
 
 /// 投影行（`kind` 为稳定标签；字段只含展示所需，不含工具参数与正文之外的载荷）。
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ProjectionRow {
     /// turn 头：turn 边界与终态由事件裁决，不由 UI 推导。
@@ -92,6 +97,25 @@ pub enum ProjectionRow {
     },
 }
 
+impl ProjectionRow {
+    /// 行身份（增量 upsert／remove 的稳定键；与展示文案无关）。
+    ///
+    /// 身份规则对齐 ZCode 的 rowId 口径：同一事实的更新（工具调用 Started→Finished、
+    /// turn 状态变化）落在同一个 rowId 上，增量只发 upsert；行消失发 remove。
+    #[must_use]
+    pub fn row_id(&self) -> String {
+        match self {
+            Self::TurnHeader { turn_id, .. } => format!("turn:{turn_id}"),
+            Self::UserInput { message_id, .. } | Self::AssistantText { message_id, .. } => {
+                format!("msg:{message_id}")
+            }
+            Self::ToolCall { tool_call_id, .. } => format!("tool:{tool_call_id}"),
+            Self::Artifact { path, ts_us } => format!("artifact:{path}:{ts_us}"),
+            Self::TimelineMarker { marker, ts_us, .. } => format!("marker:{marker}:{ts_us}"),
+        }
+    }
+}
+
 /// 投影快照：原子替换语义由调用方（Web WS／GUI）负责；本结构只承载一次读取结果。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProjectionSnapshot {
@@ -99,6 +123,10 @@ pub struct ProjectionSnapshot {
     pub schema_version: u32,
     /// 会话 ID。
     pub session_id: String,
+    /// 日志代际（进程启动时生成；跨重启不恢复旧代际——旧 base 只能快照重同步）。
+    pub epoch: String,
+    /// 快照对应的 seq（本会话可见事件的最大序号；无事件为 0）。
+    pub seq: u64,
     /// 投影行（按事件／消息序号升序）。
     pub rows: Vec<ProjectionRow>,
     /// 是否因上限截断（消息或事件任一达到上限）。
@@ -359,7 +387,21 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
     ordered.into_iter().map(|item| item.row).collect()
 }
 
-/// 构建一次投影快照。
+/// 日志代际（进程级）：不同进程启动得到不同 epoch；跨重启的旧 base 只能快照重同步。
+///
+/// 取值是启动时刻的纳秒时间戳（非随机、非秘密——epoch 只用于判定新旧，不承担安全职责）。
+#[must_use]
+pub fn process_epoch() -> &'static str {
+    static EPOCH: OnceLock<String> = OnceLock::new();
+    EPOCH.get_or_init(|| {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        format!("ep-{nanos}")
+    })
+}
+
+/// 构建一次投影快照（epoch 取进程级 [`process_epoch`]）。
 ///
 /// 权限＝`SessionRead`（由 [`conversation_tail`] 判定）；会话不存在返回 `not_found`，
 /// 存在但无消息返回空行（正确的空）。事件回扫有界，超出即 `truncated=true`。
@@ -374,6 +416,29 @@ pub fn projection_snapshot(
     session_id: &str,
     max_messages: usize,
 ) -> Result<ProjectionSnapshot, WhError> {
+    projection_snapshot_with_epoch(
+        conn,
+        policy,
+        actor,
+        session_id,
+        max_messages,
+        process_epoch(),
+    )
+}
+
+/// 同 [`projection_snapshot`]，但显式指定 epoch（重同步判定测试用，避免依赖进程状态）。
+///
+/// # Errors
+///
+/// 同 [`projection_snapshot`]。
+pub fn projection_snapshot_with_epoch(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    max_messages: usize,
+    epoch: &str,
+) -> Result<ProjectionSnapshot, WhError> {
     let max_messages = max_messages.clamp(1, MAX_CONVERSATION_TAIL);
     let messages = conversation_tail(conn, policy, actor, session_id, max_messages)?;
     let page = query::events_page(
@@ -385,13 +450,580 @@ pub fn projection_snapshot(
     )?;
     let mut events = page.items;
     events.reverse();
+    let seq = events
+        .iter()
+        .map(|event| u64::try_from(event.seq).unwrap_or(0))
+        .max()
+        .unwrap_or(0);
     let truncated = messages.len() >= max_messages || events.len() >= MAX_PROJECTION_EVENTS;
     Ok(ProjectionSnapshot {
         schema_version: PROJECTION_SCHEMA_VERSION,
         session_id: session_id.to_string(),
+        epoch: epoch.to_string(),
+        seq,
         rows: build_rows(&messages, &events),
         truncated,
     })
+}
+
+// ── 快照／增量协议（T439：sync 层）────────────────────────────────────────
+
+/// 增量操作（按行身份 upsert／remove；前端按键控插入，不重排既有行）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum DeltaOp {
+    /// 新增或替换一行（同一 rowId 的更新落在原地）。
+    Upsert {
+        /// 行身份（`ProjectionRow::row_id`）。
+        row_id: String,
+        /// 行内容。
+        row: ProjectionRow,
+    },
+    /// 删除一行（快照里不再出现该 rowId）。
+    Removed {
+        /// 行身份。
+        row_id: String,
+    },
+}
+
+/// 一帧增量：`from_seq`（不含）→ `to_seq`（含）的连续变更。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ProjectionDelta {
+    /// 日志代际（必须与订阅端当前 epoch 相同，否则触发快照重同步）。
+    pub epoch: String,
+    /// 起始 seq（客户端的已应用水位）。
+    pub from_seq: u64,
+    /// 目标 seq。
+    pub to_seq: u64,
+    /// 变更操作（有序；同一 rowId 至多出现一次）。
+    pub ops: Vec<DeltaOp>,
+}
+
+/// 重同步裁决（与 ZCode `04-sync-and-recovery.md` 的 resume／snapshot 二分对齐）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResyncPlan {
+    /// base 就是当前水位：无需传输（空 resume）。
+    ResumeEmpty,
+    /// base 在保留窗内：返回连续增量。
+    Resume(Vec<ProjectionDelta>),
+    /// 需要完整快照（无 base、epoch 变化、base 超前或超出保留窗）。
+    Snapshot {
+        /// 稳定原因码（`no_base`／`epoch_mismatch`／`base_ahead`／`window_exceeded`）。
+        reason: &'static str,
+    },
+}
+
+/// 服务端投影日志：当前快照 ＋ 有界增量保留窗（单线程所有权，供 WS 泵使用）。
+///
+/// `seq` 只在 `apply` 产生**实际变化**时递增；重复应用同一行集合不产生帧。
+#[derive(Debug)]
+pub struct ProjectionLog {
+    session_id: String,
+    epoch: String,
+    seq: u64,
+    rows: Vec<ProjectionRow>,
+    deltas: VecDeque<ProjectionDelta>,
+    truncated: bool,
+}
+
+impl ProjectionLog {
+    /// 由一次快照建立日志。
+    #[must_use]
+    pub fn from_snapshot(snapshot: ProjectionSnapshot) -> Self {
+        Self {
+            session_id: snapshot.session_id,
+            epoch: snapshot.epoch,
+            seq: snapshot.seq,
+            rows: snapshot.rows,
+            deltas: VecDeque::new(),
+            truncated: snapshot.truncated,
+        }
+    }
+
+    /// 会话 ID。
+    #[must_use]
+    pub fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
+    /// 当前 epoch。
+    #[must_use]
+    pub fn epoch(&self) -> &str {
+        &self.epoch
+    }
+
+    /// 当前水位。
+    #[must_use]
+    pub fn seq(&self) -> u64 {
+        self.seq
+    }
+
+    /// 当前行（只读）。
+    #[must_use]
+    pub fn rows(&self) -> &[ProjectionRow] {
+        &self.rows
+    }
+
+    /// 转成可传输快照（原子替换口径：调用方整帧替换旧状态）。
+    #[must_use]
+    pub fn snapshot(&self) -> ProjectionSnapshot {
+        ProjectionSnapshot {
+            schema_version: PROJECTION_SCHEMA_VERSION,
+            session_id: self.session_id.clone(),
+            epoch: self.epoch.clone(),
+            seq: self.seq,
+            rows: self.rows.clone(),
+            truncated: self.truncated,
+        }
+    }
+
+    /// 应用一次新的行集合；有变化时产生一帧增量并推进 seq，无变化返回 `None`。
+    ///
+    /// 保留窗满时丢弃最旧帧（`MAX_PROJECTION_DELTAS`）；老 base 因此自然落回快照。
+    pub fn apply(&mut self, rows: Vec<ProjectionRow>, truncated: bool) -> Option<ProjectionDelta> {
+        let old: BTreeMap<String, &ProjectionRow> =
+            self.rows.iter().map(|row| (row.row_id(), row)).collect();
+        let new: BTreeMap<String, &ProjectionRow> =
+            rows.iter().map(|row| (row.row_id(), row)).collect();
+        if old == new && truncated == self.truncated {
+            return None;
+        }
+        let mut ops: Vec<DeltaOp> = Vec::new();
+        for (row_id, row) in &new {
+            if old.get(row_id) != Some(row) {
+                ops.push(DeltaOp::Upsert {
+                    row_id: row_id.clone(),
+                    row: (*row).clone(),
+                });
+            }
+        }
+        for row_id in old.keys() {
+            if !new.contains_key(row_id) {
+                ops.push(DeltaOp::Removed {
+                    row_id: row_id.clone(),
+                });
+            }
+        }
+        // 行集合与截断标志都未变时不发帧（上面已判）；截断标志变化以空操作帧传达，
+        // 避免调用方把“无帧”误解为“未变化”。
+        let from_seq = self.seq;
+        self.seq = self.seq.saturating_add(1);
+        let delta = ProjectionDelta {
+            epoch: self.epoch.clone(),
+            from_seq,
+            to_seq: self.seq,
+            ops,
+        };
+        self.rows = rows;
+        self.truncated = truncated;
+        self.deltas.push_back(delta.clone());
+        while self.deltas.len() > MAX_PROJECTION_DELTAS {
+            self.deltas.pop_front();
+        }
+        Some(delta)
+    }
+
+    /// 重同步裁决：base 为 `(epoch, seq)`；`None` 表示客户端无 base。
+    #[must_use]
+    pub fn resync(&self, base: Option<(&str, u64)>) -> ResyncPlan {
+        let Some((epoch, seq)) = base else {
+            return ResyncPlan::Snapshot { reason: "no_base" };
+        };
+        if epoch != self.epoch {
+            return ResyncPlan::Snapshot {
+                reason: "epoch_mismatch",
+            };
+        }
+        // base 超越服务端水位：不信任（客户端可能来自别的实例或稍后被回退）。
+        if seq > self.seq {
+            return ResyncPlan::Snapshot {
+                reason: "base_ahead",
+            };
+        }
+        if seq == self.seq {
+            return ResyncPlan::ResumeEmpty;
+        }
+        // 保留窗是否覆盖 (seq, self.seq]：第一帧的 from_seq 必须 ≤ base。
+        let covered = self
+            .deltas
+            .front()
+            .is_some_and(|first| first.from_seq <= seq);
+        if !covered {
+            return ResyncPlan::Snapshot {
+                reason: "window_exceeded",
+            };
+        }
+        let deltas: Vec<ProjectionDelta> = self
+            .deltas
+            .iter()
+            .filter(|delta| delta.to_seq > seq)
+            .cloned()
+            .collect();
+        // 连续性校验：首帧必须正好从 base 接上，后续逐帧相接；否则快照。
+        let mut expected = seq;
+        for delta in &deltas {
+            if delta.from_seq != expected {
+                return ResyncPlan::Snapshot {
+                    reason: "window_exceeded",
+                };
+            }
+            expected = delta.to_seq;
+        }
+        if expected != self.seq {
+            return ResyncPlan::Snapshot {
+                reason: "window_exceeded",
+            };
+        }
+        ResyncPlan::Resume(deltas)
+    }
+}
+
+/// 订阅端增量应用结论。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApplyOutcome {
+    /// 已应用（快照或增量）。
+    Applied,
+    /// 重复／迟到帧（to_seq ≤ 已应用水位）：丢弃，不覆盖新状态。
+    Duplicate,
+    /// 缺帧（from_seq 与已应用水位不相等）：必须重同步。
+    Gap,
+    /// epoch 变化：必须快照重同步。
+    EpochMismatch,
+    /// schema 版本不认识：拒绝（前向不兼容）。
+    SchemaMismatch,
+    /// 无 base 就收到增量：必须快照重同步。
+    NoBase,
+}
+
+/// 订阅端投影 store（原子快照替换 ＋ 增量 reducer；UI 只读该状态）。
+#[derive(Debug, Default)]
+pub struct ProjectionStore {
+    schema_version: u32,
+    epoch: Option<String>,
+    seq: Option<u64>,
+    rows: Vec<ProjectionRow>,
+}
+
+impl ProjectionStore {
+    /// 空 store（尚未收到快照）。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 当前行（只读；快照应用前为空）。
+    #[must_use]
+    pub fn rows(&self) -> &[ProjectionRow] {
+        &self.rows
+    }
+
+    /// 当前水位 `(epoch, seq)`；无 base 时为 `None`。
+    #[must_use]
+    pub fn base(&self) -> Option<(&str, u64)> {
+        match (&self.epoch, self.seq) {
+            (Some(epoch), Some(seq)) => Some((epoch.as_str(), seq)),
+            _ => None,
+        }
+    }
+
+    /// 应用完整快照：版本不符拒绝；全部校验通过后一次性替换（原子替换口径）。
+    pub fn apply_snapshot(&mut self, snapshot: &ProjectionSnapshot) -> ApplyOutcome {
+        if snapshot.schema_version != PROJECTION_SCHEMA_VERSION {
+            return ApplyOutcome::SchemaMismatch;
+        }
+        // 先构建再替换：中途失败不会留下半新半旧的行集。
+        let rows = snapshot.rows.clone();
+        self.schema_version = snapshot.schema_version;
+        self.epoch = Some(snapshot.epoch.clone());
+        self.seq = Some(snapshot.seq);
+        self.rows = rows;
+        ApplyOutcome::Applied
+    }
+
+    /// 应用一帧增量：重复／迟到帧丢弃；gap／epoch 变化要求重同步。
+    pub fn apply_delta(&mut self, delta: &ProjectionDelta) -> ApplyOutcome {
+        let (Some(epoch), Some(seq)) = (self.epoch.as_deref(), self.seq) else {
+            return ApplyOutcome::NoBase;
+        };
+        if delta.epoch != epoch {
+            return ApplyOutcome::EpochMismatch;
+        }
+        // 迟到／重复帧：不覆盖新状态（判据“迟到帧不覆盖”）。
+        if delta.to_seq <= seq {
+            return ApplyOutcome::Duplicate;
+        }
+        if delta.from_seq != seq {
+            return ApplyOutcome::Gap;
+        }
+        // 先构造结果再提交：任一操作不合法即整体不应用（不留半帧）。
+        let mut rows = self.rows.clone();
+        for op in &delta.ops {
+            match op {
+                DeltaOp::Upsert { row_id, row } => {
+                    if row.row_id() != *row_id {
+                        return ApplyOutcome::Gap;
+                    }
+                    match rows
+                        .iter_mut()
+                        .find(|existing| existing.row_id() == *row_id)
+                    {
+                        Some(existing) => *existing = row.clone(),
+                        None => rows.push(row.clone()),
+                    }
+                }
+                DeltaOp::Removed { row_id } => {
+                    rows.retain(|existing| existing.row_id() != *row_id);
+                }
+            }
+        }
+        self.rows = rows;
+        self.seq = Some(delta.to_seq);
+        ApplyOutcome::Applied
+    }
+}
+
+#[cfg(test)]
+mod sync_tests {
+    use super::*;
+
+    fn user(id: &str, text: &str) -> ProjectionRow {
+        ProjectionRow::UserInput {
+            message_id: id.to_string(),
+            text: text.to_string(),
+            ts_us: 1,
+        }
+    }
+
+    fn tool(id: &str, state: &str, duration: Option<u64>) -> ProjectionRow {
+        ProjectionRow::ToolCall {
+            tool_call_id: id.to_string(),
+            tool_name: "read_file".to_string(),
+            exec_id: None,
+            state: state.to_string(),
+            duration_ms: duration,
+            error_code: None,
+            ts_us: 2,
+        }
+    }
+
+    fn snapshot(epoch: &str, seq: u64, rows: Vec<ProjectionRow>) -> ProjectionSnapshot {
+        ProjectionSnapshot {
+            schema_version: PROJECTION_SCHEMA_VERSION,
+            session_id: "S-1".to_string(),
+            epoch: epoch.to_string(),
+            seq,
+            rows,
+            truncated: false,
+        }
+    }
+
+    fn base_log(epoch: &str) -> ProjectionLog {
+        ProjectionLog::from_snapshot(snapshot(epoch, 10, vec![user("MSG-1", "问题")]))
+    }
+
+    /// 行身份稳定：同一事实的更新共享 rowId，展示字段不影响身份。
+    #[test]
+    fn row_ids_are_stable_identity_keys() {
+        assert_eq!(user("MSG-1", "a").row_id(), user("MSG-1", "b").row_id());
+        assert_ne!(user("MSG-1", "a").row_id(), user("MSG-2", "a").row_id());
+        assert_eq!(tool("TC-1", "running", None).row_id(), "tool:TC-1");
+        assert_eq!(
+            ProjectionRow::Artifact {
+                path: "a.md".to_string(),
+                ts_us: 5,
+            }
+            .row_id(),
+            "artifact:a.md:5"
+        );
+    }
+
+    /// 增量：只有实际变化才发帧；新增／更新／删除各产生正确操作。
+    #[test]
+    fn apply_emits_only_on_change_and_covers_upsert_remove() {
+        let mut log = base_log("ep-1");
+        assert_eq!(log.seq(), 10);
+        assert!(
+            log.apply(vec![user("MSG-1", "问题")], false).is_none(),
+            "无变化不得发帧"
+        );
+        let delta = log
+            .apply(
+                vec![user("MSG-1", "问题（改）"), tool("TC-1", "running", None)],
+                false,
+            )
+            .expect("有变化必须发帧");
+        assert_eq!(delta.from_seq, 10);
+        assert_eq!(delta.to_seq, 11);
+        assert_eq!(log.seq(), 11);
+        assert_eq!(delta.ops.len(), 2, "更新＋新增各一条");
+        assert!(
+            delta
+                .ops
+                .iter()
+                .any(|op| matches!(op, DeltaOp::Upsert { row_id, .. } if row_id == "msg:MSG-1"))
+        );
+        assert!(
+            delta
+                .ops
+                .iter()
+                .any(|op| matches!(op, DeltaOp::Upsert { row_id, .. } if row_id == "tool:TC-1"))
+        );
+
+        let removed = log
+            .apply(vec![tool("TC-1", "completed", Some(9))], false)
+            .expect("删除＋更新必须发帧");
+        assert!(
+            removed
+                .ops
+                .iter()
+                .any(|op| matches!(op, DeltaOp::Removed { row_id } if row_id == "msg:MSG-1"))
+        );
+        assert!(
+            removed
+                .ops
+                .iter()
+                .any(|op| matches!(op, DeltaOp::Upsert { row_id, .. } if row_id == "tool:TC-1"))
+        );
+    }
+
+    /// 重同步裁决：无 base／epoch 不同／base 超前都回快照；同水位为空 resume；
+    /// 窗口内连续 resume；超出窗口快照。
+    #[test]
+    fn resync_decides_snapshot_or_resume() {
+        let mut log = base_log("ep-1");
+        assert_eq!(log.resync(None), ResyncPlan::Snapshot { reason: "no_base" });
+        assert_eq!(
+            log.resync(Some(("ep-other", 10))),
+            ResyncPlan::Snapshot {
+                reason: "epoch_mismatch"
+            }
+        );
+        assert_eq!(
+            log.resync(Some(("ep-1", 11))),
+            ResyncPlan::Snapshot {
+                reason: "base_ahead"
+            },
+            "客户端水位超前于服务端：不信任，必须快照"
+        );
+        assert_eq!(log.resync(Some(("ep-1", 10))), ResyncPlan::ResumeEmpty);
+
+        for index in 0..3 {
+            let _ = log.apply(vec![user("MSG-1", &format!("第 {index} 版"))], false);
+        }
+        assert_eq!(log.seq(), 13);
+        let plan = log.resync(Some(("ep-1", 11)));
+        match plan {
+            ResyncPlan::Resume(deltas) => {
+                assert_eq!(deltas.len(), 2);
+                assert_eq!(deltas[0].from_seq, 11);
+                assert_eq!(deltas[0].to_seq, 12);
+                assert_eq!(deltas[1].to_seq, 13);
+            }
+            other => panic!("窗口内必须 resume：{other:?}"),
+        }
+
+        // 超出保留窗：旧 base 只能快照。
+        let mut log = base_log("ep-1");
+        for index in 0..(MAX_PROJECTION_DELTAS + 2) {
+            let _ = log.apply(vec![user("MSG-1", &format!("v{index}"))], false);
+        }
+        assert_eq!(
+            log.resync(Some(("ep-1", 10))),
+            ResyncPlan::Snapshot {
+                reason: "window_exceeded"
+            }
+        );
+    }
+
+    /// 订阅端：快照原子替换；增量连续应用；迟到帧不覆盖；gap／epoch 需重同步。
+    #[test]
+    fn store_applies_snapshot_and_rejects_late_or_gapped_frames() {
+        let mut store = ProjectionStore::new();
+        assert_eq!(
+            store.apply_delta(&ProjectionDelta {
+                epoch: "ep-1".to_string(),
+                from_seq: 0,
+                to_seq: 1,
+                ops: vec![],
+            }),
+            ApplyOutcome::NoBase,
+            "无 base 的增量必须拒绝"
+        );
+        assert_eq!(
+            store.apply_snapshot(&snapshot("ep-1", 10, vec![user("MSG-1", "a")])),
+            ApplyOutcome::Applied
+        );
+        assert_eq!(store.base(), Some(("ep-1", 10)));
+
+        // 正常增量：更新＋新增。
+        let delta = ProjectionDelta {
+            epoch: "ep-1".to_string(),
+            from_seq: 10,
+            to_seq: 11,
+            ops: vec![
+                DeltaOp::Upsert {
+                    row_id: "msg:MSG-1".to_string(),
+                    row: user("MSG-1", "b"),
+                },
+                DeltaOp::Upsert {
+                    row_id: "tool:TC-1".to_string(),
+                    row: tool("TC-1", "running", None),
+                },
+            ],
+        };
+        assert_eq!(store.apply_delta(&delta), ApplyOutcome::Applied);
+        assert_eq!(store.base(), Some(("ep-1", 11)));
+        assert_eq!(store.rows().len(), 2);
+
+        // 迟到帧（to_seq ≤ 水位）：丢弃且不覆盖。
+        let late = ProjectionDelta {
+            epoch: "ep-1".to_string(),
+            from_seq: 10,
+            to_seq: 11,
+            ops: vec![DeltaOp::Upsert {
+                row_id: "msg:MSG-1".to_string(),
+                row: user("MSG-1", "迟到旧值"),
+            }],
+        };
+        assert_eq!(store.apply_delta(&late), ApplyOutcome::Duplicate);
+        assert!(
+            matches!(&store.rows()[0], ProjectionRow::UserInput { text, .. } if text == "b"),
+            "迟到帧不得覆盖新状态"
+        );
+
+        // gap：from_seq 与水位不接 → 必须重同步。
+        let gap = ProjectionDelta {
+            epoch: "ep-1".to_string(),
+            from_seq: 12,
+            to_seq: 13,
+            ops: vec![],
+        };
+        assert_eq!(store.apply_delta(&gap), ApplyOutcome::Gap);
+        assert_eq!(store.base(), Some(("ep-1", 11)), "gap 不得推进水位");
+
+        // epoch 变化 → 必须快照。
+        let other_epoch = ProjectionDelta {
+            epoch: "ep-2".to_string(),
+            from_seq: 11,
+            to_seq: 12,
+            ops: vec![],
+        };
+        assert_eq!(store.apply_delta(&other_epoch), ApplyOutcome::EpochMismatch);
+
+        // 未知 schema → 拒绝且不替换旧状态。
+        let mut unknown = snapshot("ep-1", 20, vec![]);
+        unknown.schema_version = PROJECTION_SCHEMA_VERSION + 1;
+        assert_eq!(store.apply_snapshot(&unknown), ApplyOutcome::SchemaMismatch);
+        assert_eq!(store.rows().len(), 2, "拒绝的快照不得清空既有行");
+
+        // 快照原子替换。
+        assert_eq!(
+            store.apply_snapshot(&snapshot("ep-3", 30, vec![user("MSG-9", "新")])),
+            ApplyOutcome::Applied
+        );
+        assert_eq!(store.base(), Some(("ep-3", 30)));
+        assert_eq!(store.rows().len(), 1);
+    }
 }
 
 #[cfg(test)]
