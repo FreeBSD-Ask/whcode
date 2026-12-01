@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use whcode_gui::FileIndex;
+use whcode_runtime::{ConcurrencyGate, DEFAULT_MAX_CONCURRENT, run_bounded};
 
 /// 遍历深度上限（工作区根为 0）。
 const MAX_DEPTH: usize = 8;
@@ -47,8 +48,8 @@ impl WorkspaceFileIndex {
         Self { root: root.into() }
     }
 
-    /// 深度优先收集相对路径（有界）。
-    fn collect(&self, dir: &Path, depth: usize, out: &mut Vec<String>) {
+    /// 深度优先收集相对路径（有界）；每个子树独立收集，供并行分片复用。
+    fn collect_into(&self, dir: &Path, depth: usize, out: &mut Vec<String>) {
         if depth > MAX_DEPTH || out.len() >= MAX_ENTRIES {
             return;
         }
@@ -73,13 +74,50 @@ impl WorkspaceFileIndex {
                 if SKIPPED_DIRS.contains(&name.as_ref()) {
                     continue;
                 }
-                self.collect(&path, depth + 1, out);
+                self.collect_into(&path, depth + 1, out);
             } else if file_type.is_file()
                 && let Ok(relative) = path.strip_prefix(&self.root)
             {
                 out.push(relative.to_string_lossy().replace('\\', "/"));
             }
         }
+    }
+
+    /// 单子树收集（并行任务单元；返回有界相对路径）。
+    fn collect_subtree(&self, dir: &Path, depth: usize) -> Vec<String> {
+        let mut out = Vec::new();
+        self.collect_into(dir, depth, &mut out);
+        out
+    }
+
+    /// 顶层分片：直接文件与未跳过目录；符号链接不跟随。
+    fn top_level(&self) -> (Vec<String>, Vec<PathBuf>) {
+        let mut files = Vec::new();
+        let mut dirs = Vec::new();
+        let Ok(entries) = std::fs::read_dir(&self.root) else {
+            return (files, dirs);
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_symlink() {
+                continue;
+            }
+            if file_type.is_dir() {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if !SKIPPED_DIRS.contains(&name.as_ref()) {
+                    dirs.push(path);
+                }
+            } else if file_type.is_file()
+                && let Ok(relative) = path.strip_prefix(&self.root)
+            {
+                files.push(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
+        (files, dirs)
     }
 }
 
@@ -89,8 +127,16 @@ impl FileIndex for WorkspaceFileIndex {
         if limit == 0 {
             return Vec::new();
         }
-        let mut all = Vec::new();
-        self.collect(&self.root, 0, &mut all);
+        let (mut all, dirs) = self.top_level();
+        if !dirs.is_empty() {
+            // FR-826：顶层目录分片并行；结果按分片顺序合并，最终统一排序，输出确定。
+            let gate = ConcurrencyGate::new(DEFAULT_MAX_CONCURRENT);
+            let results = run_bounded(dirs, &gate, |dir| self.collect_subtree(&dir, 1));
+            for (_, mut paths) in results {
+                all.append(&mut paths);
+            }
+        }
+        all.truncate(MAX_ENTRIES);
         let needle = needle.trim().to_lowercase();
         let mut matched: Vec<String> = if needle.is_empty() {
             all
@@ -149,6 +195,30 @@ mod tests {
         assert!(all.len() >= 2, "空搜索词应列出文件：{all:?}");
         assert!(index.files("", 0).is_empty(), "limit=0 须返回空");
         assert!(index.files("", 1).len() <= 1, "limit 须生效");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-826／T455：顶层目录分片并行后，合并结果无重复且排序确定。
+    #[test]
+    fn parallel_subtrees_merge_without_duplicates_and_sort() {
+        let dir = temp_workspace("parallel");
+        for name in ["alpha", "beta", "gamma"] {
+            std::fs::create_dir_all(dir.join(name)).expect("建目录");
+            std::fs::write(dir.join(name).join(format!("{name}.rs")), "x").expect("写文件");
+        }
+        let index = WorkspaceFileIndex::new(&dir);
+        let all = index.files("", 20);
+        let unique: std::collections::BTreeSet<&String> = all.iter().collect();
+        assert_eq!(unique.len(), all.len(), "并行合并不得重复：{all:?}");
+        let mut sorted = all.clone();
+        sorted.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+        assert_eq!(all, sorted, "输出必须按短路径优先、同长字典序");
+        for expected in ["alpha/alpha.rs", "beta/beta.rs", "gamma/gamma.rs"] {
+            assert!(
+                all.iter().any(|path| path == expected),
+                "缺少 {expected}：{all:?}"
+            );
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

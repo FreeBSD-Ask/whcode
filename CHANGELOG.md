@@ -47,7 +47,8 @@
   私有 46 MB、线程 22、句柄 247、空闲 CPU 0.0%，截屏与按键注入因无桌面焦点未取得
   （Check 513 保持 unobserved）。T455 新增并发设计档案与 `whcode-runtime::parallel`
   （作用域线程＋`ConcurrencyGate`，上限 4），MCP 多服务器握手改为有界并行；runtime 5/5、
-  mcp 9/9。T457 新增 `whcode-xtask`，迁 `eol`／`docs-style`／`counts`／`i18n-po`／
+  mcp 9/9；工作区文件索引改为顶层目录分片并行，`file_index` 3/3（未取得时延测量）。T457 新增
+  `whcode-xtask`，迁 `eol`／`docs-style`／`counts`／`i18n-po`／
   `check-actions`（离线）／`adr-limits`／`knowing-first`／`standards-baseline`／
   `traceability`／`workflows` 并新增 `python-inventory` 台账（34 个脚本）；42/42，与 Python
   同输入对照输出与退出码一致；其余 24 个脚本未迁（含 check-actions 的联网模式）。T439 新增

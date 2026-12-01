@@ -3517,7 +3517,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   提供 `run_bounded`（作用域线程＋既有 `ConcurrencyGate`，上限 `DEFAULT_MAX_CONCURRENT=4`），
   5/5 测试（空批次、单任务同线程、最大在途 ≤3 且 ≥2、结果按索引、门限钳制）；MCP
   `connect_workspace` 改用有界并行握手，9/9 测试（含双失败服务器逐项记录）。
-  **未完成**：turn 独立工具、LSP、索引、检索、Web、门禁、GUI 后台的接入与前后测量；
+  **第二面（2026-12-01）**：工作区文件索引改为顶层目录分片并行（`run_bounded` 上限 4，
+  合并后统一截断与排序），不跟随符号链接、深度与条目上限不变；`cargo test -p whcode-bin
+  file_index` 3/3（含并行合并无重复与排序确定）；设计档案 §11 已补。**未取得**：同夹具
+  前后时延测量，故不宣称加速比。
+  **未完成**：turn 独立工具、LSP、检索、Web、门禁、GUI 后台的接入与前后测量；
   故不勾选，Check 527 保持 missing。
   （开工前置：任务认知卡——方向：把“能并发的并发”变成可执行约束；目标：并行有界、可测、
   可回退；用户意图：全局 Rust 并发要求；判据：档案、测量、上限、顺序；非目标：不提高
