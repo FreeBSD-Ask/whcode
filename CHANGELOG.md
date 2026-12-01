@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **原生 GUI 会话活泼性（2026-12-01，T442／FR-813）**：新增
+  `whcode-store::directory::active_session_ids`（只对列出 id 查询未结束 turn，避免长事件表
+  全表 GROUP BY）与 `ViewSnapshot.active_sessions`；装配根 `build_sessions` 填充；GUI 经纯
+  函数 `session_line` 在运行中会话前渲染原生 `●` 标记（iced 文本，遵守 ADR-026，不经
+  WebView／HTML）。store 1/1、gui 1/1；app 318、tui 82、gui 50 全绿。**未取得**：置顶／
+  未读（需组织态字段与迁移）、任务分组、文件变更摘要、通知路由。
+
 - **构建体积、缓存与及时清理（2026-12-01，用户指令）**：新增任务书 v4 修订
   `source-whcode-taskbook-v4-rev-2026-12-01.md`（TB-14）、ADR-109、FR-829、NFR-226、
   T458、Check 530；`Cargo.toml` 增加 `[profile.dev] debug = "line-tables-only"` 与

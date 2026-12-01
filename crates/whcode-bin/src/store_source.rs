@@ -323,6 +323,12 @@ impl StoreViewSource {
             SESSION_LIMIT,
         )?;
         let mut snapshot = ViewSnapshot::empty(ViewId::Sessions);
+        let ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
+        // 活泼性（FR-813）：只对列出 id 查未结束 turn；查询失败按“无活跃”降级（不阻断列表）。
+        snapshot.active_sessions = {
+            let conn = self.conn.lock().expect("store 连接锁中毒");
+            whcode_store::directory::active_session_ids(&conn, &ids).unwrap_or_default()
+        };
         snapshot.sessions = rows
             .into_iter()
             .map(|row| SessionRow {

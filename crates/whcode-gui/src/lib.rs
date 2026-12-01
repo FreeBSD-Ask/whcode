@@ -4114,6 +4114,18 @@ fn session_controls(state: &State) -> Element<'_, Message> {
     .into()
 }
 
+/// 会话行文本（FR-746）：选中标记 + 活性标记 + `id 标题 [阶段]`。
+///
+/// 活性标记（FR-813）：存在未结束 turn 的会话前缀 `● `（原生文本，非 Web/HTML）。
+fn session_line(session: &ViewSessionRow, selected: bool, active: bool) -> String {
+    let marker = if selected { "> " } else { "  " };
+    let dot = if active { "● " } else { "" };
+    format!(
+        "{marker}{dot}{} {} [{}]",
+        session.id, session.title, session.stage
+    )
+}
+
 /// 会话目录体（FR-746）：分组标题 + 行（选中标记与既有键盘导航一致）。
 fn session_body(state: &State) -> Element<'_, Message> {
     let mut lines: Vec<String> = Vec::new();
@@ -4130,15 +4142,9 @@ fn session_body(state: &State) -> Element<'_, Message> {
                 state.texts.resolve("gui.session.group.active").to_string()
             });
         }
-        let marker = if state.selected == Some(index) {
-            "> "
-        } else {
-            "  "
-        };
-        lines.push(format!(
-            "{marker}{} {} [{}]",
-            session.id, session.title, session.stage
-        ));
+        let selected = state.selected == Some(index);
+        let active = state.snapshot.active_sessions.contains(&session.id);
+        lines.push(session_line(session, selected, active));
     }
     if lines.is_empty() {
         return rich_line(state.texts.resolve("tui.empty"), false, FONT_LG);
@@ -5167,6 +5173,29 @@ mod tests {
             state.session_ids,
             vec!["S-3", "S-1", "S-2"],
             "最近活跃降序，归档仍排后"
+        );
+    }
+
+    /// FR-813：会话行活性标记只在给定时出现，且与选中标记共存（原生文本，非 HTML）。
+    #[test]
+    fn session_line_marks_active_session() {
+        let row = ViewSessionRow {
+            id: "S-7".to_string(),
+            title: "运行中".to_string(),
+            stage: "plan".to_string(),
+            status: "active".to_string(),
+            archived: false,
+            created_at_ms: 1,
+            last_active_at_ms: 1,
+        };
+        let idle = session_line(&row, false, false);
+        assert_eq!(idle, "  S-7 运行中 [plan]", "非活跃无圆点");
+        let active = session_line(&row, false, true);
+        assert!(active.contains("● S-7"), "活跃须带圆点：{active}");
+        let selected_active = session_line(&row, true, true);
+        assert!(
+            selected_active.starts_with("> ● "),
+            "选中与活性标记共存：{selected_active}"
         );
     }
 

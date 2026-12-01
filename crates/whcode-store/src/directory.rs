@@ -9,7 +9,7 @@
 //!
 //! 边界：只接受 [`duckdb::Connection`]；业务规则与权限判定属 `whcode-app`。
 
-use duckdb::{Connection, params};
+use duckdb::{Connection, params, params_from_iter};
 use whcode_domain::{ErrorCode, WhError};
 
 use crate::query;
@@ -204,6 +204,49 @@ pub fn list_sessions(
     Ok(sessions)
 }
 
+/// 判定给定会话中哪些存在**未结束的 turn**（活泼性，FR-813；只读）。
+///
+/// 判据：该会话 `TurnStarted` 的最大 `seq` 大于 `TurnFinished` 的最大 `seq`
+/// （最后动作是开始而非结束）。只查询传入的 `ids`（有界），不扫全表，避免长
+/// 事件表上的全量 GROUP BY（NFR-209）。
+///
+/// # Errors
+///
+/// 查询失败时返回 [`WhError`]（io_error）。
+pub fn active_session_ids(
+    conn: &Connection,
+    ids: &[String],
+) -> Result<std::collections::BTreeSet<String>, WhError> {
+    let mut active = std::collections::BTreeSet::new();
+    if ids.is_empty() {
+        return Ok(active);
+    }
+    // 占位符数量由 ids 长度决定（非用户数据），值全部参数绑定（ADR-018 参数化纪律）。
+    let placeholders = std::iter::repeat_n("?", ids.len())
+        .collect::<Vec<_>>()
+        .join(",");
+    let sql = format!(
+        "SELECT session_id FROM events WHERE session_id IN ({placeholders}) \
+         AND kind IN ('TurnStarted', 'TurnFinished') GROUP BY session_id \
+         HAVING MAX(CASE WHEN kind = 'TurnStarted' THEN seq END) > \
+                COALESCE(MAX(CASE WHEN kind = 'TurnFinished' THEN seq END), -1)"
+    );
+    let mut stmt = conn
+        .prepare(&sql)
+        .map_err(|err| dir_err("准备活跃 turn 查询", err))?;
+    let mut rows = stmt
+        .query(params_from_iter(ids.iter()))
+        .map_err(|err| dir_err("查询活跃 turn", err))?;
+    while let Some(row) = rows
+        .next()
+        .map_err(|err| dir_err("读取活跃 turn 行", err))?
+    {
+        let id: String = row.get(0).map_err(|err| dir_err("读取活跃会话 ID", err))?;
+        active.insert(id);
+    }
+    Ok(active)
+}
+
 /// 重命名会话；不存在返回 `not_found`。
 ///
 /// # Errors
@@ -381,5 +424,37 @@ mod tests {
         )
         .expect("插入事件");
         assert_eq!(event_cursor(&conn).expect("游标"), 7);
+    }
+
+    #[test]
+    fn active_session_ids_detects_open_turn_only() {
+        let conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status, stage)
+             VALUES ('S-a', '活跃', current_timestamp, current_timestamp, 'active', 'specify'),
+                    ('S-b', '已完成', current_timestamp, current_timestamp, 'active', 'specify')",
+            [],
+        )
+        .expect("建会话");
+        // S-a：只开始不结束 → 活跃。S-b：开始后结束 → 非活跃。
+        for (seq, session, kind) in [
+            (1, "S-a", "TurnStarted"),
+            (2, "S-b", "TurnStarted"),
+            (3, "S-b", "TurnFinished"),
+        ] {
+            conn.execute(
+                "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                     kind, payload_json, ts, persistence_level)
+                 VALUES (?, ?, ?, NULL, NULL, NULL, ?, CAST('{}' AS JSON)::VARIANT,
+                         current_timestamp, 'redacted')",
+                params![seq, format!("E-{seq}"), session, kind],
+            )
+            .expect("插事件");
+        }
+        let active =
+            active_session_ids(&conn, &["S-a".to_string(), "S-b".to_string()]).expect("活跃查询");
+        assert!(active.contains("S-a"), "开始未结束应为活跃");
+        assert!(!active.contains("S-b"), "开始后结束不应活跃");
+        assert!(active_session_ids(&conn, &[]).expect("空查询").is_empty());
     }
 }

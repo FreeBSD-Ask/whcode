@@ -340,6 +340,9 @@ pub struct ViewSnapshot {
     /// 当前会话是否处于计划模式（ADR-102 composer 切换器；`plan::is_active` 的只读镜像）。
     /// 无会话时为 `false`——与 `plan` 模块“从未切换过视为关闭”的口径一致。
     pub plan_active: bool,
+    /// 存在未结束 turn 的会话 ID 集合（FR-813 活泼性；图形前端据此原生标记运行中会话）。
+    /// 空集合＝无可判定活跃会话（不伪造）。
+    pub active_sessions: std::collections::BTreeSet<String>,
 }
 
 impl ViewSnapshot {
@@ -360,6 +363,7 @@ impl ViewSnapshot {
             selected_index: None,
             ledger: Vec::new(),
             plan_active: false,
+            active_sessions: std::collections::BTreeSet::new(),
         }
     }
 
@@ -983,6 +987,7 @@ impl Default for ViewSnapshot {
             selected_index: None,
             ledger: Vec::new(),
             plan_active: false,
+            active_sessions: std::collections::BTreeSet::new(),
         }
     }
 }
