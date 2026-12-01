@@ -80,4 +80,11 @@
   evidence：`python .github/scripts/coherence.py --phase mid` 报已跟踪源码注释引用 spec 不存在的 FR：`crates/whcode-llm/src/http/profile.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-210`（spec 的 FR 在 208 后跳至 718）；`event.rs:FR-808` 由 COH-CE-009 单独持有
   owner：LLM 领域维护者
   exit：三处引用改挂到实际存在的 FR 编号，或按 ADR 补立 FR-209／FR-210 并由任务与 Check 覆盖
-  status：closed（修复证据：四处测试断言消息去掉历史 FR 编号、改为描述性文案，不虚构映射；2026-11-23 `coherence.py --phase mid` 的 COH-A6-03 转 satisfied）
+  status：closed（修复证据：四处测试断言消息去掉历史 FR 编号、改为描述性文案，不虚构映射；2026-11-23 `coherence.py --phase mid` 的 COH-A6-03 转 satisfied；2026-12-02 再次出现并修复：`crates/whcode-dev/src/bin/xtask/traceability.rs` 的测试夹具与注释改用真实 FR 编号，`coherence.py --phase end --strict` 中 A6 转 satisfied）
+
+- id：COH-CE-011
+  axiom：COH-M1-04
+  evidence：`python .github/scripts/coherence.py --phase mid --independent` 反向路径二把目录级手段路径（T436 的 `crates/whcode-dev`、T439 的 `crates/whcode-app`）与 `git ls-files` 的文件集合直接比对，目录永远“未跟踪”，报 COH-IND-01 假阳性
+  owner：coherence 门禁维护者
+  exit：目录 token 以其下存在已跟踪文件判定；`--phase mid --independent` 的 disagreements 归零
+  status：closed（修复证据：`reverse_tracked_means` 增加父目录集合，2026-12-02 复跑 `--phase mid --independent` 为 paths=2 disagreements=0）

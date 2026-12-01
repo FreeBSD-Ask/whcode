@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **融洽性门禁两处缺陷修复（2026-12-02，全量复核）**：
+  1) `coherence.py --phase mid --independent` 的反向路径二把目录级手段路径
+  （`crates/whcode-app`、`crates/whcode-dev`）与 `git ls-files` 的文件集合直接比对，
+  目录永远“未跟踪”，对 T436／T439 产生 COH-IND-01 假阳性；现按“其下存在已跟踪文件”
+  判定父目录，复跑 disagreements=0。
+  2) `crates/whcode-dev/src/bin/xtask/traceability.rs` 的测试夹具与注释含幻影 FR 编号，
+  触发 COH-A6-03；夹具改用真实 FR 编号。反例台账补 COH-CE-011 并更新 COH-CE-010。
+  `coherence end --strict`：counterexample=3（均为已登记 A1 存量）、unregistered=0、退出 0。
+
 - **WS 投影实时增量与客户端 resync（2026-12-02，T439／FR-810）**：`ProjectionCache`
   （≤16 会话、同会话变化才产出增量）；`whcode-web::broadcast` 每订阅者投影水位
   （≤8 会话）与每订阅者一条 resync 请求槽，增量只发给 `epoch` 相同且

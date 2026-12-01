@@ -505,10 +505,12 @@ mod tests {
 
     #[test]
     fn check_blocks_exclude_narrative() {
-        let text = "## 记录\nFR-999 叙述\n- [x] Check 1: [exercised] FR-101\n- [ ] Check 2: FR-102\n## 下一节\nFR-998\n";
+        // 夹具只用真实 FR 编号（FR-202／203）：源码与注释里出现不存在的 FR 编号
+        // 会触发融洽性 A6 幻影引用反例（COH-A6-03）。
+        let text = "## 记录\nFR-202 叙述\n- [x] Check 1: [exercised] FR-101\n- [ ] Check 2: FR-102\n## 下一节\nFR-203\n";
         let blocks = check_blocks(text);
         assert!(blocks.contains("FR-101") && blocks.contains("FR-102"));
-        assert!(!blocks.contains("FR-999") && !blocks.contains("FR-998"));
+        assert!(!blocks.contains("FR-202") && !blocks.contains("FR-203"));
     }
 
     #[test]

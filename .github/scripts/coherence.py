@@ -979,6 +979,21 @@ def reverse_counts(ctx: Context) -> dict:
     }
 
 
+def tracked_paths(tracked: set[str]) -> tuple[set[str], set[str]]:
+    """已跟踪文件与其父目录（git 只跟踪文件；目录引用的存在性须看其下是否有文件）。
+
+    修复（2026-12-02）：此前把 ``crates/whcode-app`` 这类目录 token 直接与
+    ``git ls-files`` 的文件集合比对，目录永远“未跟踪”，使 T436／T439 等
+    合法的目录级手段路径被误报为 COH-IND-01（门禁假阳性）。
+    """
+    directories: set[str] = set()
+    for path in tracked:
+        parts = path.split("/")
+        for index in range(1, len(parts)):
+            directories.add("/".join(parts[:index]))
+    return tracked, directories
+
+
 def reverse_tracked_means(ctx: Context) -> dict:
     """反向路径二：手段路径以 git ls-files（已跟踪）为存在性来源，而非工作区 Path.exists。"""
     completed = subprocess.run(
@@ -992,12 +1007,16 @@ def reverse_tracked_means(ctx: Context) -> dict:
         check=False,
     )
     tracked = set(completed.stdout.splitlines())
+    files, directories = tracked_paths(tracked)
     disagreements: list[str] = []
     for ident, _checked, block in task_blocks(ctx.tasks):
         if int(ident[1:]) < 360:
             continue
         for token in means_tokens(block):
-            if (ROOT / token).exists() and token not in tracked:
+            if not (ROOT / token).exists():
+                continue
+            normalized = token.rstrip("/")
+            if normalized not in files and normalized not in directories:
                 disagreements.append(f"{ident} 引用的 {token} 未被版本控制")
     return {"kind": "tracked_means", "tracked": len(tracked), "disagreements": disagreements}
 
