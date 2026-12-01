@@ -851,6 +851,78 @@ msgstr "گیٹ عبور کریں"
 msgid "gui.op.spec.next"
 msgstr "اگلا مرحلہ"
 
+msgid "gui.palette.action.add_model"
+msgstr "ماڈل شامل کریں"
+
+msgid "gui.palette.action.events_export"
+msgstr "ایونٹس برآمد کریں"
+
+msgid "gui.palette.action.file_picker"
+msgstr "ورک اسپیس فائل منتخب کریں"
+
+msgid "gui.palette.action.palette"
+msgstr "کمانڈ پیلیٹ کھولیں"
+
+msgid "gui.palette.action.plan"
+msgstr "پلان موڈ تبدیل کریں"
+
+msgid "gui.palette.action.quit"
+msgstr "باہر نکلیں"
+
+msgid "gui.palette.action.refresh"
+msgstr "اسنیپ شاٹ تازہ کریں"
+
+msgid "gui.palette.action.settings"
+msgstr "ترتیبات کھولیں"
+
+msgid "gui.palette.action.theme"
+msgstr "تھیم بدلیں"
+
+msgid "gui.palette.action.view"
+msgstr "{view} کھولیں"
+
+msgid "gui.palette.busy"
+msgstr "ایک ٹرن جاری ہے؛ کمانڈز عارضی طور پر روکے گئے ہیں"
+
+msgid "gui.palette.conflict"
+msgstr "شارٹ کٹ تضاد: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "کوئی مماثل کمانڈ نہیں"
+
+msgid "gui.palette.error"
+msgstr "شارٹ کٹ ترتیب غلط ہے"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ منتخب کریں · Enter چلائیں · Esc بند کریں"
+
+msgid "gui.palette.scope.all"
+msgstr "سب"
+
+msgid "gui.palette.search"
+msgstr "کمانڈز تلاش کریں…"
+
+msgid "gui.palette.source.app"
+msgstr "ایپ"
+
+msgid "gui.palette.source.chat"
+msgstr "چیٹ"
+
+msgid "gui.palette.source.configure"
+msgstr "ترتیب"
+
+msgid "gui.palette.source.navigation"
+msgstr "نیویگیشن"
+
+msgid "gui.palette.source.panels"
+msgstr "پینلز"
+
+msgid "gui.palette.source.suggested"
+msgstr "تجویز کردہ"
+
+msgid "gui.palette.title"
+msgstr "کمانڈ پیلیٹ"
+
 msgid "gui.plan.off"
 msgstr "پلان موڈ: آف"
 

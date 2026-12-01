@@ -851,6 +851,78 @@ msgstr "গেট অতিক্রম"
 msgid "gui.op.spec.next"
 msgstr "পরবর্তী পর্যায়"
 
+msgid "gui.palette.action.add_model"
+msgstr "মডেল যোগ করুন"
+
+msgid "gui.palette.action.events_export"
+msgstr "ইভেন্ট রপ্তানি করুন"
+
+msgid "gui.palette.action.file_picker"
+msgstr "ওয়ার্কস্পেস ফাইল বাছুন"
+
+msgid "gui.palette.action.palette"
+msgstr "কমান্ড প্যালেট খুলুন"
+
+msgid "gui.palette.action.plan"
+msgstr "প্ল্যান মোড টগল করুন"
+
+msgid "gui.palette.action.quit"
+msgstr "প্রস্থান"
+
+msgid "gui.palette.action.refresh"
+msgstr "স্ন্যাপশট রিফ্রেশ করুন"
+
+msgid "gui.palette.action.settings"
+msgstr "সেটিংস খুলুন"
+
+msgid "gui.palette.action.theme"
+msgstr "থিম পরিবর্তন করুন"
+
+msgid "gui.palette.action.view"
+msgstr "{view} খুলুন"
+
+msgid "gui.palette.busy"
+msgstr "একটি টার্ন চলছে; কমান্ড সাময়িকভাবে বন্ধ"
+
+msgid "gui.palette.conflict"
+msgstr "শর্টকাট সংঘাত: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "কোনো মিলে যাওয়া কমান্ড নেই"
+
+msgid "gui.palette.error"
+msgstr "শর্টকাট কনফিগারেশন অবৈধ"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ নির্বাচন · Enter চালান · Esc বন্ধ"
+
+msgid "gui.palette.scope.all"
+msgstr "সব"
+
+msgid "gui.palette.search"
+msgstr "কমান্ড খুঁজুন…"
+
+msgid "gui.palette.source.app"
+msgstr "অ্যাপ"
+
+msgid "gui.palette.source.chat"
+msgstr "চ্যাট"
+
+msgid "gui.palette.source.configure"
+msgstr "কনফিগার"
+
+msgid "gui.palette.source.navigation"
+msgstr "নেভিগেশন"
+
+msgid "gui.palette.source.panels"
+msgstr "প্যানেল"
+
+msgid "gui.palette.source.suggested"
+msgstr "প্রস্তাবিত"
+
+msgid "gui.palette.title"
+msgstr "কমান্ড প্যালেট"
+
 msgid "gui.plan.off"
 msgstr "পরিকল্পনা মোড: বন্ধ"
 

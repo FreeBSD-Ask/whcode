@@ -14,6 +14,7 @@
 //!
 //! 渲染纪律（§5.3）：帧路径只消费准备阶段生成的纯数据快照，不反序列化 JSON、不查询数据库。
 
+pub mod palette;
 pub mod surface_map;
 
 use std::rc::Rc;
@@ -23,7 +24,8 @@ use iced::futures::channel::mpsc;
 use iced::futures::channel::oneshot;
 use iced::keyboard::{Key, key};
 use iced::widget::{
-    button, column, container, pick_list, rich_text, row, scrollable, span, stack, text, text_input,
+    button, column, container, mouse_area, pick_list, rich_text, row, scrollable, span, stack,
+    text, text_input,
 };
 use iced::{
     Background, Border, Color, Element, Font, Length, Padding, Shadow, Size, Subscription, Task,
@@ -341,6 +343,14 @@ const MAX_TOOL_CARDS: usize = 20;
 /// 完整目录仍在「会话」视图——帧路径有界，不因会话数增长拖慢重绘。
 const SIDEBAR_SESSION_ROWS: usize = 14;
 
+/// 命令面板搜索框控件 id（T444／FR-815）：打开面板时把焦点交给它
+/// （Check 516 判据之一：打开即焦点在搜索框）。
+const PALETTE_INPUT_ID: &str = "whcode-palette-input";
+/// 命令面板可见行数上限（视图有界；超出经滚动条查看，不拉长主区）。
+const PALETTE_MAX_ROWS: usize = 8;
+/// 命令面板宽度（逻辑像素；ZCode Command Center 为居中窄面板）。
+const PALETTE_WIDTH: f32 = 560.0;
+
 /// 读面详情／门禁摘要文本上限（ADR-091／FR-799）：事件详情与 Spec 门禁摘要各
 /// 200 字符（与 TUI 事件详情的 `chars().take(200)` 同口径）；超出在字符边界截断
 /// 并注明，不伪造完整内容。字段有界且无定时器（FR-714）。
@@ -470,6 +480,9 @@ pub struct RunOptions {
     pub model_editor: Option<Rc<dyn ModelEditor>>,
     /// 工作区文件索引（「@ 文件」候选；`None` = 未接入，按钮显式禁用）。
     pub file_index: Option<Rc<dyn FileIndex>>,
+    /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（来自 `ui.shortcuts`）。
+    /// 空 = 全用注册表默认值；非法项在装配期已由配置校验拒绝。
+    pub shortcuts: Vec<(String, String)>,
 }
 
 /// 添加模型表单的文本字段。
@@ -582,6 +595,21 @@ enum Message {
     // —— ADR-092／FR-800 批 2 运行时视图——
     /// 选中运行时行（按下标索引 `runtime_entries`）；随后读取其状态（probe=false）。
     RuntimeSelect(usize),
+    // —— 命令面板与快捷键（T444／FR-815）——
+    /// 平台主修饰键／Alt 组合键（`Ctrl+K` 等）；按注册表生效绑定派发。
+    Shortcut(palette::Shortcut),
+    /// 命令面板查询词。
+    PaletteQueryChanged(String),
+    /// 命令面板范围筛选（`All` ＋ 六来源）。
+    PaletteScope(palette::Scope),
+    /// 命令面板选中上／下移（`-1`／`+1`，循环）。
+    PaletteMove(i32),
+    /// 执行当前选中命令（Enter）。
+    PaletteConfirm,
+    /// 鼠标点选并执行指定行（下标对当前过滤结果）。
+    PaletteRun(usize),
+    /// 关闭命令面板（Esc／再按一次面板快捷键）。
+    PaletteClose,
     /// 字符键（门控在 update：对话视图／操作面板打开时忽略全局快捷键）。
     Key(char),
 }
@@ -697,6 +725,13 @@ struct State {
     runtime_status: Option<whcode_app::runtime_mgmt::RuntimeStatusView>,
     /// 证书库状态（ADR-092 批 3；高级面板打开时按需读取，不含私钥）。
     tls_status: Option<whcode_domain::TlsStatus>,
+    // —— 命令面板与快捷键（T444／FR-815）——
+    /// 面板状态（打开、查询、范围、选中）。
+    palette: palette::PaletteState,
+    /// 生效绑定与冲突（装配期由覆盖项构造）。
+    bindings: palette::Bindings,
+    /// 覆盖装载异常（防御性提示；正常由配置校验在装配期拦截）。
+    palette_notice: Option<String>,
 }
 
 impl State {
@@ -773,11 +808,60 @@ impl State {
             runtime_selected: None,
             runtime_status: None,
             tls_status: None,
+            palette: palette::PaletteState::default(),
+            // 默认绑定不可能解析失败（注册表单测锁定）；失败也保留空表而不是 panic。
+            bindings: palette::Bindings::resolve(&[]).unwrap_or_default(),
+            palette_notice: None,
         };
         // 初始化即走一次准备层：默认进入对话时历史缓存与侧栏目录都要就位
         // （ADR-102：不能等用户第一次点击才填内容）。
         state.prepare();
         state
+    }
+
+    /// 应用快捷键覆盖（T444／FR-815；装配根在构造后注入）。
+    ///
+    /// 正常由配置加载期校验拦截非法项；这里仍显式记录异常并从默认绑定开始——
+    /// 面板打不开比带着错误绑定静默执行更糟，因此保留默认值并提示。
+    fn set_shortcuts(&mut self, overrides: &[(String, String)]) {
+        match palette::Bindings::resolve(overrides) {
+            Ok(bindings) => {
+                self.bindings = bindings;
+                self.palette_notice = None;
+            }
+            Err(err) => {
+                self.bindings = palette::Bindings::resolve(&[]).unwrap_or_default();
+                self.palette_notice = Some(format!(
+                    "{}: {err}",
+                    self.texts.resolve("gui.palette.error")
+                ));
+            }
+        }
+    }
+
+    /// 当前面板可见命令（按查询与范围过滤）。
+    fn palette_visible(&self) -> Vec<&'static palette::Action> {
+        palette::filter(&self.texts, &self.palette, palette::registry())
+    }
+
+    /// 冲突提示串（同一快捷键多动作；面板页脚显式展示，不静默）。
+    fn palette_conflicts_text(&self) -> Option<String> {
+        if self.bindings.conflicts.is_empty() {
+            return None;
+        }
+        let pairs: Vec<String> = self
+            .bindings
+            .conflicts
+            .iter()
+            .map(|conflict| {
+                let ids: Vec<&str> = conflict.actions.clone();
+                format!("{} → {}", conflict.shortcut.display(), ids.join(" / "))
+            })
+            .collect();
+        Some(
+            self.texts
+                .resolve_fmt("gui.palette.conflict", &[("conflicts", &pairs.join("; "))]),
+        )
     }
 
     /// 目录视图重建（FR-746）：过滤 → 排序 → 分组序，并同步 `session_ids`
@@ -950,6 +1034,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
         llm_executor,
         model_editor,
         file_index,
+        shortcuts,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
     let executor_shared: Option<Rc<dyn CommandExecutor>> = command_executor.map(Rc::from);
@@ -970,6 +1055,8 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.workspace_name = workspace.clone();
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
+            // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
+            state.set_shortcuts(&shortcuts);
             state
         },
         update,
@@ -1129,11 +1216,85 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 }
             }
             Message::Resized(size) => state.size = size,
+            // 命令面板开关与浏览不触库（T444）；执行类消息在冻结门内显式提示忙碌。
+            Message::Shortcut(shortcut) => {
+                let opens = state
+                    .bindings
+                    .action_for(shortcut)
+                    .is_some_and(|action| action.effect == palette::Effect::OpenPalette);
+                if opens {
+                    state.palette.toggle();
+                    if state.palette.open {
+                        return iced::widget::operation::focus(PALETTE_INPUT_ID);
+                    }
+                    return Task::none();
+                }
+                state.palette_notice = Some(state.texts.resolve("gui.palette.busy").to_string());
+            }
+            Message::PaletteQueryChanged(query) => {
+                if state.palette.open {
+                    state.palette.set_query(query);
+                }
+            }
+            Message::PaletteScope(scope) => {
+                if state.palette.open {
+                    state.palette.set_scope(scope);
+                }
+            }
+            Message::PaletteMove(delta) => {
+                if state.palette.open {
+                    let len = state.palette_visible().len();
+                    state.palette.selected =
+                        palette::moved_selection(state.palette.selected, delta, len);
+                }
+            }
+            Message::PaletteClose => state.palette.close(),
+            Message::PaletteConfirm | Message::PaletteRun(_) => {
+                state.palette_notice = Some(state.texts.resolve("gui.palette.busy").to_string());
+            }
             _ => {}
         }
         return Task::none();
     }
     match message {
+        // —— 命令面板与快捷键（T444／FR-815）——
+        Message::Shortcut(shortcut) => return palette_shortcut(state, shortcut),
+        Message::PaletteQueryChanged(query) => {
+            if state.palette.open {
+                state.palette.set_query(query);
+            }
+            return Task::none();
+        }
+        Message::PaletteScope(scope) => {
+            if state.palette.open {
+                state.palette.set_scope(scope);
+            }
+            return Task::none();
+        }
+        Message::PaletteMove(delta) => {
+            if state.palette.open {
+                let len = state.palette_visible().len();
+                state.palette.selected =
+                    palette::moved_selection(state.palette.selected, delta, len);
+            }
+            return Task::none();
+        }
+        Message::PaletteConfirm => {
+            if state.palette.open {
+                return palette_confirm(state, None);
+            }
+            return Task::none();
+        }
+        Message::PaletteRun(index) => {
+            if state.palette.open {
+                return palette_confirm(state, Some(index));
+            }
+            return Task::none();
+        }
+        Message::PaletteClose => {
+            state.palette.close();
+            return Task::none();
+        }
         Message::ContentSearchChanged(text) => {
             state.content_query = text;
             return Task::none();
@@ -1251,6 +1412,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::Key(key) => {
+            // 命令面板打开时键盘由搜索框接管（T444）：裸字符不触发全局快捷键。
+            if state.palette.open {
+                return Task::none();
+            }
             // 面板打开时只接受 `s`（关闭）与 Esc（关闭）；其余键不穿透到视图切换。
             if state.panels_open {
                 if key == 's' {
@@ -1331,7 +1496,9 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             }
         }
         Message::EscapeKey => {
-            if state.panels_open {
+            if state.palette.open {
+                state.palette.close();
+            } else if state.panels_open {
                 state.panels_open = false;
                 state.panel_status = None;
             } else if state.op_mode.take().is_some() {
@@ -2416,6 +2583,10 @@ fn subscription(_: &State) -> Subscription<Message> {
 /// 字符键统一以 [`Message::Key`] 送入 update——全局快捷键的门控在 update 内按状态裁决
 /// （对话视图输入中／操作面板打开时停用，由文本输入控件接管键盘）；`listen_raw` 只收
 /// fn 指针，无法闭包捕获状态。
+///
+/// 命令面板（T444）：带平台主修饰键／Alt 的字符键转成 [`Message::Shortcut`]（不再进
+/// [`Message::Key`]）；上下键与回车转成面板导航消息——面板未开时 update 侧忽略，
+/// 不干扰输入控件自身的按键处理。
 fn handle_event(
     event: iced::Event,
     _status: iced::event::Status,
@@ -2430,11 +2601,103 @@ fn handle_event(
                     Some(Message::CycleView(if modifiers.shift() { -1 } else { 1 }))
                 }
                 Key::Named(key::Named::Escape) => Some(Message::EscapeKey),
-                Key::Character(character) => Some(Message::Key(character.chars().next()?)),
+                // 面板导航（T444）：面板未开时是 no-op（update 侧门控）。
+                Key::Named(key::Named::ArrowUp) => Some(Message::PaletteMove(-1)),
+                Key::Named(key::Named::ArrowDown) => Some(Message::PaletteMove(1)),
+                Key::Named(key::Named::Enter) => Some(Message::PaletteConfirm),
+                Key::Character(character) => {
+                    let key = palette::Key::from_char(character.chars().next()?)?;
+                    if modifiers.command() || modifiers.alt() {
+                        Some(Message::Shortcut(palette::Shortcut {
+                            primary: modifiers.command(),
+                            alt: modifiers.alt(),
+                            shift: modifiers.shift(),
+                            key,
+                        }))
+                    } else {
+                        Some(Message::Key(character.chars().next()?))
+                    }
+                }
                 _ => None,
             }
         }
         _ => None,
+    }
+}
+
+/// 命令效果 → 界面消息（T444／FR-815）。
+///
+/// 每个效果都落到既有消息：菜单路径怎么写，面板路径就怎么写——权限检查与审计因此
+/// 不分叉（写命令仍经 `FrontendCommand` 与执行器门控）。
+fn palette_effect_message(effect: palette::Effect) -> Option<Message> {
+    match effect {
+        palette::Effect::OpenPalette => None,
+        palette::Effect::NewSession => Some(Message::OpStart(OpMode::SessionNew)),
+        palette::Effect::Settings => Some(Message::TogglePanels),
+        palette::Effect::View(id) => ViewId::ALL
+            .iter()
+            .copied()
+            .find(|view| view.as_str() == id)
+            .map(Message::SelectView),
+        palette::Effect::Refresh => Some(Message::Refresh),
+        palette::Effect::CycleTheme => Some(Message::CycleTheme),
+        palette::Effect::TogglePlan => Some(Message::PlanToggle),
+        palette::Effect::AddModel => Some(Message::OpenModelForm),
+        palette::Effect::FilePicker => Some(Message::OpenFilePicker),
+        palette::Effect::EventsExport => Some(Message::OpStart(OpMode::EventsExport)),
+        palette::Effect::Quit => Some(Message::PaletteClose),
+    }
+}
+
+/// 执行面板选中命令（Enter 或点选；`index` 为 `None` 时取键盘选中行）。
+fn palette_confirm(state: &mut State, index: Option<usize>) -> Task<Message> {
+    let visible = state.palette_visible();
+    let action = index
+        .and_then(|index| visible.get(index).copied())
+        .or_else(|| visible.get(state.palette.selected).copied());
+    let Some(action) = action else {
+        return Task::none();
+    };
+    let effect = action.effect;
+    state.palette.close();
+    if effect == palette::Effect::Quit {
+        return iced::exit();
+    }
+    match palette_effect_message(effect) {
+        Some(message) => update(state, message),
+        None => Task::none(),
+    }
+}
+
+/// 快捷键派发（T444）：按生效绑定找动作；冲突或未绑定时不执行。
+fn palette_shortcut(state: &mut State, shortcut: palette::Shortcut) -> Task<Message> {
+    let Some(action) = state.bindings.action_for(shortcut) else {
+        if state
+            .bindings
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.shortcut == shortcut)
+        {
+            state.palette_notice = state.palette_conflicts_text();
+        }
+        return Task::none();
+    };
+    let effect = action.effect;
+    if effect == palette::Effect::OpenPalette {
+        state.palette.toggle();
+        if state.palette.open {
+            state.palette_notice = state.palette_conflicts_text();
+            return iced::widget::operation::focus(PALETTE_INPUT_ID);
+        }
+        return Task::none();
+    }
+    state.palette.close();
+    if effect == palette::Effect::Quit {
+        return iced::exit();
+    }
+    match palette_effect_message(effect) {
+        Some(message) => update(state, message),
+        None => Task::none(),
     }
 }
 
@@ -2475,7 +2738,185 @@ fn content_search_panel(state: &State) -> Element<'_, Message> {
     panel.into()
 }
 
-/// whcode 系色值解析（FR-740 单一事实源）：从 `theme_tokens` 冻结 hex 构建 iced 颜色。
+/// 命令面板覆盖层（T444／FR-815）：半透明背板（点按关闭）＋居中窄卡片。
+///
+/// 卡片只承载面板本体；背板承载“点外部关闭”，不吞卡片内的输入与按钮事件
+/// （stack 自上而下派发，卡片所在层在上）。
+fn palette_overlay(state: &State) -> Element<'_, Message> {
+    let backdrop = mouse_area(
+        container(column![])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(|_theme| container::Style {
+                background: Some(Background::Color(Color::from_rgba(0.0, 0.0, 0.0, 0.45))),
+                ..container::Style::default()
+            }),
+    )
+    .on_press(Message::PaletteClose);
+    let card = container(palette_panel(state))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::Alignment::Center)
+        .align_y(iced::Alignment::Start)
+        .padding(Padding::from([72.0, 0.0]));
+    stack(vec![backdrop.into(), card.into()])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// 命令面板本体（T444／FR-815）：搜索框 → 范围 tabs → 窗口化结果列表 → 页脚。
+///
+/// 结果列表按选中位置开窗（最多 [`PALETTE_MAX_ROWS`] 行）：选中行始终可见，
+/// 不依赖滚动条自动滚动；总数 21 行，窗口化足以覆盖全部键盘可达性。
+fn palette_panel(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let rtl = is_rtl_locale(&state.texts.locale);
+    let input = text_input(
+        state.texts.resolve("gui.palette.search"),
+        state.palette.query.as_str(),
+    )
+    .id(PALETTE_INPUT_ID)
+    .on_input(Message::PaletteQueryChanged)
+    .on_submit(Message::PaletteConfirm)
+    .padding([SP_1_5, SP_2])
+    .width(Length::Fill)
+    .style(move |_theme, status| field_style(theme, status));
+
+    // 范围 tabs：All ＋ 六来源（来源标签来自文本层；小号胶囊按钮，可横向滚动）。
+    let scope_button = |scope: palette::Scope| -> Element<'_, Message> {
+        let theme = state.theme;
+        let selected = state.palette.scope == scope;
+        button(rich_line(
+            state.texts.resolve(scope.label_key()),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::PaletteScope(scope))
+        .padding([SP_0_5, SP_1_5])
+        .style(move |_theme, status| {
+            control_button_style(
+                theme,
+                if selected {
+                    Emphasis::Secondary
+                } else {
+                    Emphasis::Ghost
+                },
+                status,
+            )
+        })
+        .into()
+    };
+    let mut tabs: Vec<Element<'_, Message>> = vec![scope_button(palette::Scope::All)];
+    tabs.extend(
+        palette::Source::ALL
+            .into_iter()
+            .map(|source| scope_button(palette::Scope::Source(source))),
+    );
+    let tabs = scrollable(row(mirrored_order(rtl, tabs)).spacing(SPF_1))
+        .direction(scrollable::Direction::Horizontal(
+            scrollable::Scrollbar::hidden(),
+        ))
+        .width(Length::Fill);
+
+    // 结果：按选中位置开窗；每行 = 名称（填充）＋来源＋快捷键。
+    let visible = state.palette_visible();
+    let len = visible.len();
+    let start = if len > PALETTE_MAX_ROWS {
+        state
+            .palette
+            .selected
+            .saturating_sub(PALETTE_MAX_ROWS / 2)
+            .min(len - PALETTE_MAX_ROWS)
+    } else {
+        0
+    };
+    let mut rows: Vec<Element<'_, Message>> = Vec::new();
+    for (offset, action) in visible
+        .iter()
+        .enumerate()
+        .skip(start)
+        .take(PALETTE_MAX_ROWS)
+    {
+        let selected = offset == state.palette.selected;
+        let shortcut = state
+            .bindings
+            .shortcut_for(action.id)
+            .map(palette::Shortcut::display)
+            .unwrap_or_default();
+        let theme = state.theme;
+        let row_children: Vec<Element<'_, Message>> = vec![
+            rich_line(&action.display_name(&state.texts), false, FONT_SM),
+            colored_line(
+                &action.source_label(&state.texts),
+                false,
+                FONT_XS,
+                control_colors(theme).subtle,
+            ),
+            colored_line(&shortcut, false, FONT_XS, control_colors(theme).subtle),
+        ];
+        rows.push(
+            button(row(mirrored_order(rtl, row_children)).spacing(SPF_2))
+                .on_press(Message::PaletteRun(offset))
+                .width(Length::Fill)
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| {
+                    control_button_style(
+                        theme,
+                        if selected {
+                            Emphasis::Secondary
+                        } else {
+                            Emphasis::Ghost
+                        },
+                        status,
+                    )
+                })
+                .into(),
+        );
+    }
+    if rows.is_empty() {
+        rows.push(colored_line(
+            state.texts.resolve("gui.palette.empty"),
+            false,
+            FONT_SM,
+            control_colors(theme).subtle,
+        ));
+    }
+
+    let mut footer: Vec<Element<'_, Message>> = vec![colored_line(
+        state.texts.resolve("gui.palette.hint"),
+        false,
+        FONT_XS,
+        control_colors(theme).subtle,
+    )];
+    if let Some(conflicts) = state.palette_conflicts_text() {
+        // 冲突提示只靠文案承载（ADR-041：不引入主题外颜色），不做颜色-only 表达。
+        footer.push(colored_line(&conflicts, false, FONT_XS, theme.colors().1));
+    }
+    if let Some(notice) = state.palette_notice.as_deref() {
+        footer.push(colored_line(
+            notice,
+            false,
+            FONT_XS,
+            control_colors(theme).subtle,
+        ));
+    }
+
+    let body = column![
+        rich_line(state.texts.resolve("gui.palette.title"), false, FONT_LG),
+        input,
+        tabs,
+        column(rows).spacing(SPF_0_5),
+        column(footer).spacing(SPF_0_5),
+    ]
+    .spacing(SPF_2);
+    container(body)
+        .width(Length::Fixed(PALETTE_WIDTH))
+        .padding(SP_3)
+        .style(move |_theme| card_style(theme))
+        .into()
+}
+
 /// 冻结值合法性由 `whcode-domain::theme_tokens` 测试保证，此处只做不可失败解析的
 /// 显式收口（失败即冻结值被改动，属编译期常量缺陷，panic 信息可定位）。
 /// 冻结色值（`#RRGGBB`）→ iced 颜色；非法值即模块不变量失败。
@@ -4566,11 +5007,20 @@ fn view(state: &State) -> Element<'_, Message> {
     } else {
         row![sidebar, main].spacing(SPF_2)
     };
-    container(shell)
+    let base: Element<'_, Message> = container(shell)
         .padding(SP_2)
         .width(Length::Fill)
         .height(Length::Fill)
-        .into()
+        .into();
+    // 命令面板（T444）：覆盖在整壳之上；关闭时零开销（不构造覆盖层）。
+    if state.palette.open {
+        stack(vec![base, palette_overlay(state)])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else {
+        base
+    }
 }
 
 /// 子代理状态词条键（稳定码 → 文本层）。
@@ -6659,5 +7109,92 @@ mod tests {
         let _ = update(&mut state, Message::SelectView(ViewId::Spec));
         let _ = update(&mut state, Message::Key('v'));
         assert!(state.spec_summary.is_some(), "Spec 视图 v 必须触发门禁摘要");
+    }
+
+    /// T444／FR-815：Cmd／Ctrl+K 打开面板，过滤与范围筛选作用于注册表，Enter 执行走
+    /// 与菜单同一消息（视图切换），Esc 只关面板不退出。
+    #[test]
+    fn palette_opens_filters_and_executes_via_menu_messages() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let open = palette::Shortcut::parse("primary+k").expect("默认面板快捷键");
+        let _ = update(&mut state, Message::Shortcut(open));
+        assert!(state.palette.open, "Ctrl/Cmd+K 必须打开面板");
+        assert!(state.palette.query.is_empty(), "打开时查询清空");
+
+        // 别名过滤（中文别名在中文文本层下同样命中）。
+        let _ = update(&mut state, Message::PaletteQueryChanged("刷新".to_string()));
+        let visible = state.palette_visible();
+        assert_eq!(visible.len(), 1);
+        assert_eq!(visible[0].id, "panel.refresh");
+
+        // 范围过滤：切到导航后只剩导航类命令。
+        let _ = update(
+            &mut state,
+            Message::PaletteScope(palette::Scope::Source(palette::Source::Navigation)),
+        );
+        let _ = update(&mut state, Message::PaletteQueryChanged(String::new()));
+        assert!(
+            state
+                .palette_visible()
+                .iter()
+                .all(|action| action.source == palette::Source::Navigation)
+        );
+
+        // Enter 执行选中项：导航首项是会话视图——与菜单同一 Message 路径。
+        state.palette.selected = 0;
+        let _ = update(&mut state, Message::PaletteConfirm);
+        assert!(!state.palette.open, "执行后面板关闭");
+        assert_eq!(state.view, ViewId::Sessions);
+
+        // Esc：只关面板（不触发退出分支）。
+        let _ = update(&mut state, Message::Shortcut(open));
+        assert!(state.palette.open);
+        let _ = update(&mut state, Message::EscapeKey);
+        assert!(!state.palette.open);
+
+        // 关闭态 Enter 是 no-op（不误执行任何命令）。
+        let _ = update(&mut state, Message::PaletteConfirm);
+        assert_eq!(state.view, ViewId::Sessions);
+    }
+
+    /// T444／FR-815：同一快捷键绑定到多个动作时，冲突显式提示且按该键不执行任何动作。
+    #[test]
+    fn palette_conflict_is_surfaced_and_not_executed() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.set_shortcuts(&[
+            ("theme.cycle".to_string(), "primary+k".to_string()),
+            ("palette.open".to_string(), "primary+k".to_string()),
+        ]);
+        assert_eq!(state.bindings.conflicts.len(), 1, "冲突必须被检测");
+        assert!(state.palette_conflicts_text().is_some(), "冲突提示必须可见");
+        let shortcut = palette::Shortcut::parse("primary+k").expect("解析");
+        let _ = update(&mut state, Message::Shortcut(shortcut));
+        assert!(!state.palette.open, "冲突快捷键不得执行任一动作");
+        assert!(state.palette_notice.is_some(), "冲突必须显式提示");
+
+        // 合法覆盖生效（不再是冲突）：面板可打开。
+        state.set_shortcuts(&[("palette.open".to_string(), "primary+shift+p".to_string())]);
+        assert!(state.bindings.conflicts.is_empty());
+        let rebound = palette::Shortcut::parse("primary+shift+p").expect("解析");
+        let _ = update(&mut state, Message::Shortcut(rebound));
+        assert!(state.palette.open, "覆盖后的快捷键必须生效");
+    }
+
+    /// T444／FR-815：面板打开时构造视图不 panic（覆盖层与结果窗口化），空结果走
+    /// 正确的空文案而不是错误。
+    #[test]
+    fn palette_view_builds_with_empty_results() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let open = palette::Shortcut::parse("primary+k").expect("解析");
+        let _ = update(&mut state, Message::Shortcut(open));
+        let _ = update(
+            &mut state,
+            Message::PaletteQueryChanged("不存在的命令词".to_string()),
+        );
+        assert!(state.palette_visible().is_empty());
+        let _element = view(&state);
     }
 }

@@ -851,6 +851,78 @@ msgstr "Forcer le passage"
 msgid "gui.op.spec.next"
 msgstr "Étape suivante"
 
+msgid "gui.palette.action.add_model"
+msgstr "Ajouter un modèle"
+
+msgid "gui.palette.action.events_export"
+msgstr "Exporter les événements"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Choisir un fichier de l’espace de travail"
+
+msgid "gui.palette.action.palette"
+msgstr "Ouvrir la palette de commandes"
+
+msgid "gui.palette.action.plan"
+msgstr "Basculer le mode plan"
+
+msgid "gui.palette.action.quit"
+msgstr "Quitter"
+
+msgid "gui.palette.action.refresh"
+msgstr "Actualiser l’instantané"
+
+msgid "gui.palette.action.settings"
+msgstr "Ouvrir les paramètres"
+
+msgid "gui.palette.action.theme"
+msgstr "Changer de thème"
+
+msgid "gui.palette.action.view"
+msgstr "Ouvrir {view}"
+
+msgid "gui.palette.busy"
+msgstr "Un tour est en cours ; les commandes sont suspendues"
+
+msgid "gui.palette.conflict"
+msgstr "Conflit de raccourcis : {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Aucune commande correspondante"
+
+msgid "gui.palette.error"
+msgstr "Configuration de raccourcis invalide"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ sélectionner · Enter exécuter · Esc fermer"
+
+msgid "gui.palette.scope.all"
+msgstr "Tout"
+
+msgid "gui.palette.search"
+msgstr "Rechercher des commandes…"
+
+msgid "gui.palette.source.app"
+msgstr "Application"
+
+msgid "gui.palette.source.chat"
+msgstr "Discussion"
+
+msgid "gui.palette.source.configure"
+msgstr "Configuration"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navigation"
+
+msgid "gui.palette.source.panels"
+msgstr "Panneaux"
+
+msgid "gui.palette.source.suggested"
+msgstr "Suggestions"
+
+msgid "gui.palette.title"
+msgstr "Palette de commandes"
+
 msgid "gui.plan.off"
 msgstr "Mode plan : désactivé"
 

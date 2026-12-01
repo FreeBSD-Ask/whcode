@@ -851,6 +851,78 @@ msgstr "強制放行"
 msgid "gui.op.spec.next"
 msgstr "推進階段"
 
+msgid "gui.palette.action.add_model"
+msgstr "新增模型"
+
+msgid "gui.palette.action.events_export"
+msgstr "匯出事件"
+
+msgid "gui.palette.action.file_picker"
+msgstr "選擇工作區檔案"
+
+msgid "gui.palette.action.palette"
+msgstr "開啟命令面板"
+
+msgid "gui.palette.action.plan"
+msgstr "切換計畫模式"
+
+msgid "gui.palette.action.quit"
+msgstr "結束"
+
+msgid "gui.palette.action.refresh"
+msgstr "重新整理快照"
+
+msgid "gui.palette.action.settings"
+msgstr "開啟設定"
+
+msgid "gui.palette.action.theme"
+msgstr "切換主題"
+
+msgid "gui.palette.action.view"
+msgstr "開啟{view}"
+
+msgid "gui.palette.busy"
+msgstr "對話進行中，指令暫不可執行"
+
+msgid "gui.palette.conflict"
+msgstr "快速鍵衝突：{conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "沒有符合的指令"
+
+msgid "gui.palette.error"
+msgstr "快速鍵設定無效"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ 選擇 · Enter 執行 · Esc 關閉"
+
+msgid "gui.palette.scope.all"
+msgstr "全部"
+
+msgid "gui.palette.search"
+msgstr "搜尋命令…"
+
+msgid "gui.palette.source.app"
+msgstr "應用程式"
+
+msgid "gui.palette.source.chat"
+msgstr "對話"
+
+msgid "gui.palette.source.configure"
+msgstr "設定"
+
+msgid "gui.palette.source.navigation"
+msgstr "導覽"
+
+msgid "gui.palette.source.panels"
+msgstr "面板"
+
+msgid "gui.palette.source.suggested"
+msgstr "建議"
+
+msgid "gui.palette.title"
+msgstr "命令面板"
+
 msgid "gui.plan.off"
 msgstr "計劃模式：關"
 

@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **原生 GUI 命令面板与快捷键（2026-12-01，T444／FR-815）**：新增
+  `crates/whcode-gui/src/palette.rs`（纯逻辑）：21 条命令注册表（来源分组对齐 ZCode：
+  `Suggested`／`Chat`／`Navigation`／`Panels`／`Configure`／`App`）、`Shortcut` 解析与
+  平台主修饰键显示、同键多动作冲突检测（冲突键不执行任一动作）。GUI 接线 `Ctrl/Cmd+K`
+  打开面板并以 `operation::focus` 聚焦搜索框，支持名称／别名／来源过滤、来源 tabs、
+  `↑/↓` 循环、`Enter` 执行既有 `Message`（与菜单同一权限与审计路径）、`Esc`／点外部
+  关闭、结果窗口化 8 行；面板页脚显式提示冲突。`ui.shortcuts`（动作 id → 绑定串）在
+  `Config::from_json` 加载期校验（未知动作、非法绑定、裸字符键、超上限显式拒绝），
+  经 `RunOptions.shortcuts` 注入。i18n 新增 24 键已入 13 套目录并同步 PO。gui 61/61、
+  domain i18n 17/17、bin config 13/13。**未取得**：实机焦点与截屏（Check 516 保持
+  `[unobserved]`）；Tasks／Files 范围搜索未实现（矩阵登记“部分”）。
+
 - **原生 GUI 用量面板（2026-12-01，T445／FR-816）**：新增
   `whcode_app::panels::usage_anchor`（`UsageAnchorView`，读 `usage_anchor` 单行并派生
   字符/token 比，无锚点为 `None`）；`PanelsSnapshot.usage` 经装配根填充；原生

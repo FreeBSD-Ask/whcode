@@ -18,8 +18,8 @@
 | 终端标签 | `docs/ui/terminal-sessions.md`、`side-pane-terminal-tabs.md` | 缺 | FR-814 |
 | 工作区文件树 | `docs/ui/workspace-file-tree.md`、`workspace-file-tree-html-browser.md` | 缺 | FR-814 |
 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | 缺 | FR-814 |
-| 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md`、`quickpick-command-palette.md` | 缺 | FR-815 |
-| 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | 部分：少量按键 | FR-815 |
+| 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md`、`quickpick-command-palette.md` | 部分：GUI 原生面板（21 命令、来源过滤、快捷键覆盖与冲突提示；无 Tasks／Files 搜索） | FR-815 |
+| 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | 部分：少量按键＋可配置注册表（`ui.shortcuts`） | FR-815 |
 | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`windows-caption-menu-button.md` | 部分：原生窗口 | FR-814 |
 | 主题与字号 | `docs/ui/settings-appearance.md`、`ui-font-tokens.md` | 已对齐六套主题；字号／个性化缺 | FR-816 |
 

@@ -851,6 +851,78 @@ msgstr "強制通過"
 msgid "gui.op.spec.next"
 msgstr "次の段階へ"
 
+msgid "gui.palette.action.add_model"
+msgstr "モデルを追加"
+
+msgid "gui.palette.action.events_export"
+msgstr "イベントをエクスポート"
+
+msgid "gui.palette.action.file_picker"
+msgstr "ワークスペースのファイルを選択"
+
+msgid "gui.palette.action.palette"
+msgstr "コマンドパレットを開く"
+
+msgid "gui.palette.action.plan"
+msgstr "プランモードを切り替え"
+
+msgid "gui.palette.action.quit"
+msgstr "終了"
+
+msgid "gui.palette.action.refresh"
+msgstr "スナップショットを更新"
+
+msgid "gui.palette.action.settings"
+msgstr "設定を開く"
+
+msgid "gui.palette.action.theme"
+msgstr "テーマを切り替え"
+
+msgid "gui.palette.action.view"
+msgstr "{view}を開く"
+
+msgid "gui.palette.busy"
+msgstr "ターン実行中のためコマンドは一時停止しています"
+
+msgid "gui.palette.conflict"
+msgstr "ショートカットの競合：{conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "一致するコマンドがありません"
+
+msgid "gui.palette.error"
+msgstr "ショートカット設定が無効です"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ 選択 · Enter 実行 · Esc 閉じる"
+
+msgid "gui.palette.scope.all"
+msgstr "すべて"
+
+msgid "gui.palette.search"
+msgstr "コマンドを検索…"
+
+msgid "gui.palette.source.app"
+msgstr "アプリ"
+
+msgid "gui.palette.source.chat"
+msgstr "チャット"
+
+msgid "gui.palette.source.configure"
+msgstr "設定"
+
+msgid "gui.palette.source.navigation"
+msgstr "ナビゲーション"
+
+msgid "gui.palette.source.panels"
+msgstr "パネル"
+
+msgid "gui.palette.source.suggested"
+msgstr "候補"
+
+msgid "gui.palette.title"
+msgstr "コマンドパレット"
+
 msgid "gui.plan.off"
 msgstr "計画モード：オフ"
 

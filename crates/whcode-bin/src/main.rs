@@ -403,6 +403,7 @@ fn launch_interactive(args: &[String]) -> ExitCode {
         source,
         executor,
         llm_executor,
+        shortcuts: _,
     } = match prepare_frontend(args) {
         Ok(prepared) => prepared,
         Err(code) => return code,
@@ -448,6 +449,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         source,
         executor,
         llm_executor,
+        shortcuts,
     } = match prepare_frontend(args) {
         Ok(prepared) => prepared,
         Err(code) => return code,
@@ -471,6 +473,8 @@ fn gui_command(args: &[String]) -> ExitCode {
         file_index: Some(std::rc::Rc::new(
             crate::file_index::WorkspaceFileIndex::new(&workspace),
         )),
+        // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
+        shortcuts,
     };
     match whcode_gui::run(source, options) {
         Ok(()) => ExitCode::SUCCESS,
@@ -493,6 +497,8 @@ struct FrontendParts {
     source: Box<dyn whcode_app::view_source::ViewSource>,
     executor: Option<store_source::TuiCommandExecutor>,
     llm_executor: Option<crate::llm_provider::TuiLlmExecutor>,
+    /// 快捷键覆盖（T444／FR-815；GUI 消费，TUI 当前不用）。
+    shortcuts: Vec<(String, String)>,
 }
 
 fn prepare_frontend(args: &[String]) -> Result<FrontendParts, ExitCode> {
@@ -580,6 +586,12 @@ fn prepare_frontend(args: &[String]) -> Result<FrontendParts, ExitCode> {
         source,
         executor,
         llm_executor,
+        shortcuts: config
+            .ui
+            .shortcuts
+            .iter()
+            .map(|(id, binding)| (id.clone(), binding.clone()))
+            .collect(),
     })
 }
 

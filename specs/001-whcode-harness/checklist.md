@@ -1830,10 +1830,16 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。**未取得**：
   布局层未实现。
 
-- [ ] Check 516: [missing] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
+- [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：
   Cmd／Ctrl+K 打开且焦点在搜索框；过滤按名称／别名／来源；执行与菜单同一权限与审计；
-  冲突快捷键显式提示；键盘无陷阱。**未取得**：命令面板未实现。
+  冲突快捷键显式提示；键盘无陷阱。**已取得（2026-12-01，本地单测）**：`palette.rs`
+  21 条命令注册表、快捷键解析／覆盖／冲突检测（冲突键不执行）；GUI 接线 `Ctrl/Cmd+K`
+  开关与 `operation::focus` 聚焦搜索框、名称／别名／来源过滤、来源 tabs、`↑/↓` 循环、
+  `Enter` 执行既有 `Message`（与菜单同一路径）、`Esc`／点外部关闭、结果窗口化 8 行；
+  `ui.shortcuts` 在加载期校验并由装配根注入。gui 61/61（面板集成 3 条＋palette 7 条）、
+  domain i18n 17/17（13 套同键）、bin config 13/13。**未取得**：实机焦点与截屏（无桌面
+  焦点环境），故不勾选；ZCode 的 Tasks／Files 范围搜索未实现（仅命令面）。
 
 - [ ] Check 517: [missing] 设置与个性化（T445／FR-816／ADR-105）：来源：
   `docs/ui/settings-*.md`。判据：设置项默认可见、可改、可撤销、可持久化；用量面板不含

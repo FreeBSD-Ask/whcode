@@ -35,6 +35,12 @@ pub struct UiConfig {
     /// 界面语言（FR-625/615）；`None` 时走 `WHCODE_UI_LOCALE` → LANG/LC_ALL → zh-CN。
     #[serde(default)]
     pub locale: Option<String>,
+    /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（如 `"palette.open": "primary+shift+p"`）。
+    ///
+    /// 默认值见 `whcode_gui::palette`；这里只存用户覆盖。非法动作、非法绑定或缺少
+    /// Ctrl／Cmd／Alt 修饰键在加载期拒绝（配置错误由人修正，不静默回落）。
+    #[serde(default)]
+    pub shortcuts: BTreeMap<String, String>,
 }
 
 /// 数据库配置基线（§5.4）。
@@ -240,6 +246,15 @@ impl Config {
             .approval
             .validate()
             .map_err(|err| WhError::parse_error(format!("审批配置非法：{err}")))?;
+        // T444／FR-815：快捷键覆盖在加载期校验（未知动作、非法绑定、裸字符键显式拒绝）。
+        let shortcuts: Vec<(String, String)> = config
+            .ui
+            .shortcuts
+            .iter()
+            .map(|(id, binding)| (id.clone(), binding.clone()))
+            .collect();
+        whcode_gui::palette::Bindings::resolve(&shortcuts)
+            .map_err(|err| WhError::parse_error(format!("快捷键配置非法：{err}")))?;
         Ok(config)
     }
 
@@ -637,5 +652,35 @@ mod tests {
         let err = Config::from_json(&bad_name).expect_err("空工具名必须拒绝");
         assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
         assert!(err.message.contains("工具名"), "{err}");
+    }
+
+    /// T444／FR-815：快捷键覆盖经配置校验——合法覆盖进入配置，未知动作与非法绑定
+    /// 在加载期显式拒绝（不静默回落，也不带错误绑定进界面）。
+    #[test]
+    fn shortcut_overrides_are_validated_at_load() {
+        let ok = BASE_JSON.replace(
+            "\"trace\"",
+            "\"ui\": { \"shortcuts\": { \"palette.open\": \"primary+shift+p\" } }, \"trace\"",
+        );
+        let config = Config::from_json(&ok).expect("合法覆盖应通过");
+        assert_eq!(
+            config.ui.shortcuts.get("palette.open").map(String::as_str),
+            Some("primary+shift+p")
+        );
+
+        let unknown = BASE_JSON.replace(
+            "\"trace\"",
+            "\"ui\": { \"shortcuts\": { \"no.such\": \"primary+k\" } }, \"trace\"",
+        );
+        let err = Config::from_json(&unknown).expect_err("未知动作必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
+        assert!(err.message.contains("快捷键"), "{err}");
+
+        let bare = BASE_JSON.replace(
+            "\"trace\"",
+            "\"ui\": { \"shortcuts\": { \"palette.open\": \"k\" } }, \"trace\"",
+        );
+        let err = Config::from_json(&bare).expect_err("裸字符键必须拒绝");
+        assert!(err.message.contains("快捷键"), "{err}");
     }
 }

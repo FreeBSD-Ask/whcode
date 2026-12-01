@@ -851,6 +851,78 @@ msgstr "Forzar avance"
 msgid "gui.op.spec.next"
 msgstr "Etapa siguiente"
 
+msgid "gui.palette.action.add_model"
+msgstr "Añadir modelo"
+
+msgid "gui.palette.action.events_export"
+msgstr "Exportar eventos"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Elegir archivo del espacio de trabajo"
+
+msgid "gui.palette.action.palette"
+msgstr "Abrir paleta de comandos"
+
+msgid "gui.palette.action.plan"
+msgstr "Alternar modo plan"
+
+msgid "gui.palette.action.quit"
+msgstr "Salir"
+
+msgid "gui.palette.action.refresh"
+msgstr "Actualizar instantánea"
+
+msgid "gui.palette.action.settings"
+msgstr "Abrir ajustes"
+
+msgid "gui.palette.action.theme"
+msgstr "Cambiar tema"
+
+msgid "gui.palette.action.view"
+msgstr "Abrir {view}"
+
+msgid "gui.palette.busy"
+msgstr "Hay un turno en curso; los comandos están en pausa"
+
+msgid "gui.palette.conflict"
+msgstr "Conflicto de atajos: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Ningún comando coincide"
+
+msgid "gui.palette.error"
+msgstr "Configuración de atajos no válida"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ seleccionar · Enter ejecutar · Esc cerrar"
+
+msgid "gui.palette.scope.all"
+msgstr "Todo"
+
+msgid "gui.palette.search"
+msgstr "Buscar comandos…"
+
+msgid "gui.palette.source.app"
+msgstr "Aplicación"
+
+msgid "gui.palette.source.chat"
+msgstr "Chat"
+
+msgid "gui.palette.source.configure"
+msgstr "Configurar"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navegación"
+
+msgid "gui.palette.source.panels"
+msgstr "Paneles"
+
+msgid "gui.palette.source.suggested"
+msgstr "Sugerencias"
+
+msgid "gui.palette.title"
+msgstr "Paleta de comandos"
+
 msgid "gui.plan.off"
 msgstr "Modo plan: desactivado"
 

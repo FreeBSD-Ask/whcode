@@ -851,6 +851,78 @@ msgstr "강제 통과"
 msgid "gui.op.spec.next"
 msgstr "다음 단계"
 
+msgid "gui.palette.action.add_model"
+msgstr "모델 추가"
+
+msgid "gui.palette.action.events_export"
+msgstr "이벤트 내보내기"
+
+msgid "gui.palette.action.file_picker"
+msgstr "작업 공간 파일 선택"
+
+msgid "gui.palette.action.palette"
+msgstr "명령 팔레트 열기"
+
+msgid "gui.palette.action.plan"
+msgstr "계획 모드 전환"
+
+msgid "gui.palette.action.quit"
+msgstr "종료"
+
+msgid "gui.palette.action.refresh"
+msgstr "스냅샷 새로 고침"
+
+msgid "gui.palette.action.settings"
+msgstr "설정 열기"
+
+msgid "gui.palette.action.theme"
+msgstr "테마 전환"
+
+msgid "gui.palette.action.view"
+msgstr "{view} 열기"
+
+msgid "gui.palette.busy"
+msgstr "턴이 실행 중이라 명령을 잠시 사용할 수 없습니다"
+
+msgid "gui.palette.conflict"
+msgstr "단축키 충돌: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "일치하는 명령이 없습니다"
+
+msgid "gui.palette.error"
+msgstr "단축키 구성이 잘못되었습니다"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ 선택 · Enter 실행 · Esc 닫기"
+
+msgid "gui.palette.scope.all"
+msgstr "전체"
+
+msgid "gui.palette.search"
+msgstr "명령 검색…"
+
+msgid "gui.palette.source.app"
+msgstr "앱"
+
+msgid "gui.palette.source.chat"
+msgstr "대화"
+
+msgid "gui.palette.source.configure"
+msgstr "구성"
+
+msgid "gui.palette.source.navigation"
+msgstr "탐색"
+
+msgid "gui.palette.source.panels"
+msgstr "패널"
+
+msgid "gui.palette.source.suggested"
+msgstr "제안"
+
+msgid "gui.palette.title"
+msgstr "명령 팔레트"
+
 msgid "gui.plan.off"
 msgstr "계획 모드: 꺼짐"
 

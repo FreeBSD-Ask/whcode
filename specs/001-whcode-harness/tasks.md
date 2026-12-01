@@ -3442,9 +3442,24 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   用户意图：4.0 多会话体验；判据：四 pane、恢复、焦点、连接复用；非目标：不做移动端；
   手段后置——先定布局树与持久化模型）
 
-- [ ] T444（FR-815／TB-08／ADR-105）命令面板与快捷键：Cmd／Ctrl+K 面板，按名称、别名与
+- [x] T444（FR-815／TB-08／ADR-105）命令面板与快捷键：Cmd／Ctrl+K 面板，按名称、别名与
   来源过滤；快捷键注册、冲突检测与可配置；执行走 `FrontendCommand` 与权限检查；补键盘
   可达与焦点测试。
+  **本地完成（2026-12-01，原生 GUI 口径）**：新增 `crates/whcode-gui/src/palette.rs`
+  （纯逻辑，无 iced 依赖）：21 条命令注册表，来源分组对齐 ZCode 分组模型
+  （`Suggested`／`Chat`／`Navigation`／`Panels`／`Configure`／`App`）；`Shortcut`
+  解析／显示（`primary`＝平台主修饰键，`ctrl`／`cmd` 同义）、覆盖解算、同键多动作冲突
+  检测（冲突键**不执行**任一动作）。`lib.rs` 接线：`Ctrl/Cmd+K` 打开并以
+  `text_input::Id` ＋ `operation::focus` 把焦点交给搜索框；按名称／别名／来源标签过滤，
+  来源 tabs 切换；`↑/↓` 循环选中、`Enter` 执行、`Esc` 关闭、点外部关闭；结果窗口化
+  最多 8 行（键盘选中始终可见）。执行只落到既有 `Message`（视图切换、设置面板、
+  新建会话、计划模式、导出事件等），写命令仍经执行器与 `FrontendCommand` 权限／审计，
+  面板不新建执行路径。可配置：`ui.shortcuts`（动作 id → 绑定串）在 `Config::from_json`
+  加载期校验（未知动作、非法绑定、裸字符键、超 64 条显式拒绝），装配根经
+  `RunOptions.shortcuts` 注入；面板页脚显式展示冲突。gui 61/61（含 3 条面板集成测试与
+  7 条 palette 单测）、domain i18n 17/17（13 套目录同键）、bin config 13/13。
+  **未取得**：实机焦点与截屏（无桌面焦点环境，同 Check 513 口径）——Check 516 保持
+  `[unobserved]`；ZCode 的 Tasks／Files 范围搜索未实现（面板仅命令面，矩阵登记“部分”）。
   （开工前置：任务认知卡——方向：命令可发现；目标：不记快捷键也能操作；用户意图：4.0
   命令中心；判据：打开、过滤、执行、冲突提示；非目标：不做插件命令市场；手段后置——
   先盘点既有命令面）

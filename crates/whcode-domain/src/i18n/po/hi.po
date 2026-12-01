@@ -851,6 +851,78 @@ msgstr "गेट पार करें"
 msgid "gui.op.spec.next"
 msgstr "अगला चरण"
 
+msgid "gui.palette.action.add_model"
+msgstr "मॉडल जोड़ें"
+
+msgid "gui.palette.action.events_export"
+msgstr "ईवेंट निर्यात करें"
+
+msgid "gui.palette.action.file_picker"
+msgstr "वर्कस्पेस फ़ाइल चुनें"
+
+msgid "gui.palette.action.palette"
+msgstr "कमांड पैलेट खोलें"
+
+msgid "gui.palette.action.plan"
+msgstr "प्लान मोड टॉगल करें"
+
+msgid "gui.palette.action.quit"
+msgstr "बाहर निकलें"
+
+msgid "gui.palette.action.refresh"
+msgstr "स्नैपशॉट ताज़ा करें"
+
+msgid "gui.palette.action.settings"
+msgstr "सेटिंग्स खोलें"
+
+msgid "gui.palette.action.theme"
+msgstr "थीम बदलें"
+
+msgid "gui.palette.action.view"
+msgstr "{view} खोलें"
+
+msgid "gui.palette.busy"
+msgstr "एक टर्न चल रहा है; कमांड अस्थायी रूप से रुके हैं"
+
+msgid "gui.palette.conflict"
+msgstr "शॉर्टकट टकराव: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "कोई मेल खाता कमांड नहीं"
+
+msgid "gui.palette.error"
+msgstr "शॉर्टकट कॉन्फ़िगरेशन अमान्य"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ चुनें · Enter चलाएँ · Esc बंद करें"
+
+msgid "gui.palette.scope.all"
+msgstr "सभी"
+
+msgid "gui.palette.search"
+msgstr "कमांड खोजें…"
+
+msgid "gui.palette.source.app"
+msgstr "ऐप"
+
+msgid "gui.palette.source.chat"
+msgstr "चैट"
+
+msgid "gui.palette.source.configure"
+msgstr "कॉन्फ़िगर"
+
+msgid "gui.palette.source.navigation"
+msgstr "नेविगेशन"
+
+msgid "gui.palette.source.panels"
+msgstr "पैनल"
+
+msgid "gui.palette.source.suggested"
+msgstr "सुझाए गए"
+
+msgid "gui.palette.title"
+msgstr "कमांड पैलेट"
+
 msgid "gui.plan.off"
 msgstr "योजना मोड: बंद"
 

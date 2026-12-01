@@ -851,6 +851,78 @@ msgstr "Force advance"
 msgid "gui.op.spec.next"
 msgstr "Next stage"
 
+msgid "gui.palette.action.add_model"
+msgstr "Add model"
+
+msgid "gui.palette.action.events_export"
+msgstr "Export events"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Pick workspace file"
+
+msgid "gui.palette.action.palette"
+msgstr "Open command palette"
+
+msgid "gui.palette.action.plan"
+msgstr "Toggle plan mode"
+
+msgid "gui.palette.action.quit"
+msgstr "Quit"
+
+msgid "gui.palette.action.refresh"
+msgstr "Refresh snapshot"
+
+msgid "gui.palette.action.settings"
+msgstr "Open settings"
+
+msgid "gui.palette.action.theme"
+msgstr "Cycle theme"
+
+msgid "gui.palette.action.view"
+msgstr "Open {view}"
+
+msgid "gui.palette.busy"
+msgstr "A turn is running; commands are paused"
+
+msgid "gui.palette.conflict"
+msgstr "Shortcut conflict: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "No matching command"
+
+msgid "gui.palette.error"
+msgstr "Invalid shortcut configuration"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ select · Enter run · Esc close"
+
+msgid "gui.palette.scope.all"
+msgstr "All"
+
+msgid "gui.palette.search"
+msgstr "Search commands…"
+
+msgid "gui.palette.source.app"
+msgstr "App"
+
+msgid "gui.palette.source.chat"
+msgstr "Chat"
+
+msgid "gui.palette.source.configure"
+msgstr "Configure"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navigation"
+
+msgid "gui.palette.source.panels"
+msgstr "Panels"
+
+msgid "gui.palette.source.suggested"
+msgstr "Suggested"
+
+msgid "gui.palette.title"
+msgstr "Command palette"
+
 msgid "gui.plan.off"
 msgstr "Plan mode: off"
 

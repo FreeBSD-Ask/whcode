@@ -851,6 +851,78 @@ msgstr "تجاوز البوابة"
 msgid "gui.op.spec.next"
 msgstr "المرحلة التالية"
 
+msgid "gui.palette.action.add_model"
+msgstr "إضافة نموذج"
+
+msgid "gui.palette.action.events_export"
+msgstr "تصدير الأحداث"
+
+msgid "gui.palette.action.file_picker"
+msgstr "اختيار ملف مساحة العمل"
+
+msgid "gui.palette.action.palette"
+msgstr "فتح لوحة الأوامر"
+
+msgid "gui.palette.action.plan"
+msgstr "تبديل وضع الخطة"
+
+msgid "gui.palette.action.quit"
+msgstr "خروج"
+
+msgid "gui.palette.action.refresh"
+msgstr "تحديث اللقطة"
+
+msgid "gui.palette.action.settings"
+msgstr "فتح الإعدادات"
+
+msgid "gui.palette.action.theme"
+msgstr "تبديل السمة"
+
+msgid "gui.palette.action.view"
+msgstr "فتح {view}"
+
+msgid "gui.palette.busy"
+msgstr "هناك دور قيد التنفيذ؛ الأوامر متوقفة مؤقتًا"
+
+msgid "gui.palette.conflict"
+msgstr "تعارض في اختصارات المفاتيح: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "لا يوجد أمر مطابق"
+
+msgid "gui.palette.error"
+msgstr "إعداد اختصارات المفاتيح غير صالح"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ اختيار · Enter تنفيذ · Esc إغلاق"
+
+msgid "gui.palette.scope.all"
+msgstr "الكل"
+
+msgid "gui.palette.search"
+msgstr "ابحث عن الأوامر…"
+
+msgid "gui.palette.source.app"
+msgstr "تطبيق"
+
+msgid "gui.palette.source.chat"
+msgstr "محادثة"
+
+msgid "gui.palette.source.configure"
+msgstr "إعداد"
+
+msgid "gui.palette.source.navigation"
+msgstr "تنقل"
+
+msgid "gui.palette.source.panels"
+msgstr "لوحات"
+
+msgid "gui.palette.source.suggested"
+msgstr "مقترحة"
+
+msgid "gui.palette.title"
+msgstr "لوحة الأوامر"
+
 msgid "gui.plan.off"
 msgstr "وضع الخطة: معطّل"
 

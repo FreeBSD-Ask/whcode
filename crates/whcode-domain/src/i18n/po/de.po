@@ -851,6 +851,78 @@ msgstr "Gate überschreiben"
 msgid "gui.op.spec.next"
 msgstr "Nächste Stufe"
 
+msgid "gui.palette.action.add_model"
+msgstr "Modell hinzufügen"
+
+msgid "gui.palette.action.events_export"
+msgstr "Ereignisse exportieren"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Datei im Arbeitsbereich wählen"
+
+msgid "gui.palette.action.palette"
+msgstr "Befehlspalette öffnen"
+
+msgid "gui.palette.action.plan"
+msgstr "Planmodus umschalten"
+
+msgid "gui.palette.action.quit"
+msgstr "Beenden"
+
+msgid "gui.palette.action.refresh"
+msgstr "Momentaufnahme aktualisieren"
+
+msgid "gui.palette.action.settings"
+msgstr "Einstellungen öffnen"
+
+msgid "gui.palette.action.theme"
+msgstr "Theme wechseln"
+
+msgid "gui.palette.action.view"
+msgstr "{view} öffnen"
+
+msgid "gui.palette.busy"
+msgstr "Ein Durchlauf läuft; Befehle sind pausiert"
+
+msgid "gui.palette.conflict"
+msgstr "Tastenkürzel-Konflikt: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Kein passender Befehl"
+
+msgid "gui.palette.error"
+msgstr "Ungültige Tastenkürzel-Konfiguration"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ auswählen · Enter ausführen · Esc schließen"
+
+msgid "gui.palette.scope.all"
+msgstr "Alle"
+
+msgid "gui.palette.search"
+msgstr "Befehle suchen…"
+
+msgid "gui.palette.source.app"
+msgstr "App"
+
+msgid "gui.palette.source.chat"
+msgstr "Chat"
+
+msgid "gui.palette.source.configure"
+msgstr "Konfigurieren"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navigation"
+
+msgid "gui.palette.source.panels"
+msgstr "Bereiche"
+
+msgid "gui.palette.source.suggested"
+msgstr "Vorschläge"
+
+msgid "gui.palette.title"
+msgstr "Befehlspalette"
+
 msgid "gui.plan.off"
 msgstr "Planmodus: aus"
 

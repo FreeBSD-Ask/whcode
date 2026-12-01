@@ -851,6 +851,78 @@ msgstr "Принудительный переход"
 msgid "gui.op.spec.next"
 msgstr "Следующий этап"
 
+msgid "gui.palette.action.add_model"
+msgstr "Добавить модель"
+
+msgid "gui.palette.action.events_export"
+msgstr "Экспортировать события"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Выбрать файл рабочей области"
+
+msgid "gui.palette.action.palette"
+msgstr "Открыть палитру команд"
+
+msgid "gui.palette.action.plan"
+msgstr "Переключить режим плана"
+
+msgid "gui.palette.action.quit"
+msgstr "Выход"
+
+msgid "gui.palette.action.refresh"
+msgstr "Обновить снимок"
+
+msgid "gui.palette.action.settings"
+msgstr "Открыть настройки"
+
+msgid "gui.palette.action.theme"
+msgstr "Сменить тему"
+
+msgid "gui.palette.action.view"
+msgstr "Открыть {view}"
+
+msgid "gui.palette.busy"
+msgstr "Идёт ход; команды временно недоступны"
+
+msgid "gui.palette.conflict"
+msgstr "Конфликт сочетаний: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Нет подходящих команд"
+
+msgid "gui.palette.error"
+msgstr "Недопустимая настройка сочетаний"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ выбор · Enter выполнить · Esc закрыть"
+
+msgid "gui.palette.scope.all"
+msgstr "Все"
+
+msgid "gui.palette.search"
+msgstr "Поиск команд…"
+
+msgid "gui.palette.source.app"
+msgstr "Приложение"
+
+msgid "gui.palette.source.chat"
+msgstr "Чат"
+
+msgid "gui.palette.source.configure"
+msgstr "Настройка"
+
+msgid "gui.palette.source.navigation"
+msgstr "Навигация"
+
+msgid "gui.palette.source.panels"
+msgstr "Панели"
+
+msgid "gui.palette.source.suggested"
+msgstr "Рекомендуемые"
+
+msgid "gui.palette.title"
+msgstr "Палитра команд"
+
 msgid "gui.plan.off"
 msgstr "Режим плана: выкл"
 
