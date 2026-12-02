@@ -3,4 +3,7 @@ code-scanning check（whcode-xtask，Rust 迁移版）
 - 2026-12-02T10:27Z push 88d30da；CodeQL run 46861399029 success
 - 2026-12-02T11:0xZ 复核 head 88d30da 分析完成后：Code Scanning 0 条 open 告警，exit 0
   命令：cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
+- 2026-12-02 11:5xZ head 5c21e3c：CodeQL run 46880686299 success；本地 Rust 门禁复核 0 条 open
+- 2026-12-02 12:0xZ 手动 dispatch run 46886206516：`code-scanning` job（Rust 入口）success，
+  证明切换后的 CI 步骤可运行；platform-verification push run 46880686241 全绿。
 说明：查询走 GitHub API（gh 只作凭据与 HTTP 适配）；0 条为 API 返回值，不是本地推断。

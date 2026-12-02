@@ -3616,9 +3616,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   可回退；用户意图：全局 Rust 并发要求；判据：档案、测量、上限、顺序；非目标：不提高
   线程预算；手段后置——先读一手文献并定执行器）
 
-- [ ] T456（FR-827／TB-11／ADR-108）既有代码复核与重写：对 17 个成员 crate＋`tests`
+- [x] T456（FR-827／TB-11／ADR-108）既有代码复核与重写：对 17 个成员 crate＋`tests`
   逐 crate 复核，输出四级结论与证据；按依赖顺序选重写批次；重写先写行为契约与失败路径
   测试，前后同夹具测量，可单独回退；“保持”项补回归测试。
+  **复核完成（2026-12-02，G5-01）**：复核表 `artifacts/crate-review-2026-12-02.md`，
+  基线 `4588f8d` 独立 worktree 全量 74 个测试二进制、1590 passed、0 failed；CI
+  `platform-verification` run 46861399086（`88d30da`）success。结论：保持 18、重构 0、
+  重写 0、退役 0；六条重写判据逐条核对均未触发，登记 3 项结构债（app／gui／bin）与
+  4 项证据缺口（覆盖率 89.42%／89.70% 低于 90%、FreeBSD／ARM64 仅平台证据、性能判据
+  缺同夹具测量、并行会话未提交改动不在范围）。本批无重写批次，故无重写契约与前后测量；
+  “保持”项以既有回归测试为证据（含失败路径）。**未取得**：T455 并发测量完成后的增量复核。
   （开工前置：任务认知卡——方向：复核既有实现，重写有判据；目标：串行瓶颈与错误并发
   模型有出口；用户意图：需要重写的一律重写；判据：复核表、契约、测量、回退；非目标：
   不为风格重写；手段后置——先做复核表再排批次）
@@ -3635,9 +3642,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   “离线 SHA 比对；清单复核日期 2026-11-28”；traceability `--selftest` 四项通过；coverage
   阈值 90.0%、同两 crate、crate 级 `lines` 汇总，Rust 版实跑出真实 app 89.42%、store
   89.70%——CI 非阻断，Python 版因本机 PATH 缺 `clang.exe` 未跑通，判定口径逐行核对一致）；
-  inventory 34/34 一致。**未完成**：其余 23 个 Python 脚本（含 coverage 的 CI 切换、
-  `check-actions --online`／`--update` 的 GitHub API 模式）、CI 切换、`toolchain_no_python`
-  契约、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
+  inventory 34/34 一致。**第二批（2026-12-02，G5-02）**：`check-code-scanning.py` 迁为
+  `whcode-xtask code-scanning`（`gh api` 分页拉取、失败 exit 2／告警 exit 1／零 open exit 0；
+  真实仓库复核“0 条 open 告警”）；`platform-verification.yml` 的 `code-scanning` job 改为
+  `cargo run … code-scanning`，不再调用 Python。`requirements-dev.txt` 的 Pillow 由 11.3.0
+  升至 13.0.0（该版本命中 60 条 Dependabot 告警：5 critical／36 high／19 medium；哈希取
+  PyPI 13.0.0 win_amd64 wheel），属安全修复而非迁移完成。**未完成**：其余 22 个 Python
+  脚本（含 coverage 的 CI 切换、`check-actions --online`／`--update` 的 GitHub API 模式）、
+  其余 CI 的 Python 步骤、`toolchain_no_python` 契约、删除 requirements 与 CI 的 Python
+  步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）
@@ -3667,8 +3680,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   G2 工作台组织态与分屏、G3 设置与预览、G4 能力面与并发、G5 收尾），G1—G4 并行、
   G5 不并行；维护文件所有权、迁移号分段与接口冻结；G5 负责全量复核、CI 回填与补遗结束。
   **立项完成（2026-12-02）**：ADR-110、任务书 v5、`specs/003-alignment-execution/`
-  spec／plan／tasks／checklist 已立；主账本协调任务与 Check 531 已登记。**未完成**：
-  五组执行与收尾证据；故不勾选，Check 531 保持 missing。
+  spec／plan／tasks／checklist 已立；主账本协调任务与 Check 531 已登记。**G5 部分执行
+  （2026-12-02）**：G5-01 完成 T456 复核表（保持 18／重写 0）；G5-02 迁 `code-scanning`
+  并切换 CI；G5-03 回填 CI run 46861399086（`88d30da`）success、Code Scanning 0 条 open，
+  Pillow 按修复版本升级；G5-04 计数与账本核对见本文件与 `checklist.md`。**未完成**：
+  G1—G4 未执行，G5 的全量门禁与补遗不能收口；故不勾选，Check 531 保持 missing。
   （开工前置：任务认知卡——方向：剩余对齐从串行转为分组并行；目标：并行不冲突、收尾可判定；
   用户意图：3—5 组并行、最后一组专做复核收尾；判据：组边界、迁移号分段、接口冻结、门禁；
   非目标：不改变验收平台与安全边界；手段后置——先定所有权与编号）

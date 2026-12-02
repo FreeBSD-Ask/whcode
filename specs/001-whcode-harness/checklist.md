@@ -1916,15 +1916,21 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   理由；CPU 池与 I/O 并发上限有界；无无界 `spawn`／每会话常驻线程／无界队列；顺序敏感
   输出重排；首批并行面有档案与前后测量且不回归。**未取得**：执行器与档案未落地。
 
-- [ ] Check 528: [missing] 既有复核与重写（T456／FR-827／ADR-108）：来源：ADR-108；
-  `artifacts/crate-review-<date>.md`（计划）。判据：17 个 crate＋`tests` 均有四级结论与
+- [x] Check 528: [exercised] 既有复核与重写（T456／FR-827／ADR-108）：来源：ADR-108；
+  `artifacts/crate-review-2026-12-02.md`。判据：17 个 crate＋`tests` 均有四级结论与
   证据；每个重写有契约、失败路径测试、测量与回退；“保持”有回归测试；“退役”更新白名单。
-  **未取得**：复核表未产出。
+  **取证（2026-12-02，G5-01）**：基线 `4588f8d` 独立 worktree 全量 74 个测试二进制、
+  1590 passed、0 failed、19 ignored；CI run 46861399086（`88d30da`）success。复核结论
+  保持 18、重构 0、重写 0、退役 0；六条重写判据逐条未触发，登记结构债 3 项与证据缺口
+  4 项（覆盖率低于 90%、平台证据范围、性能判据缺测量、并行会话改动未入范围）。无重写
+  批次，故无重写契约；保持项以既有回归测试与失败路径用例为证据。
 
 - [ ] Check 529: [missing] 工具链 Rust-only 与 Python 禁令（T457／FR-828／ADR-107）：来源：
   ADR-107；`docs/guides/rust-toolchain-policy.md`。判据：已跟踪文件与 workflow 无 Python
   执行路径；迁移批次有旧／新输出与退出码对照；`toolchain_no_python` 契约含植入样本失败
-  路径；CI 不安装 Python；文档命令为 Rust 子命令。**未取得**：迁移未完成。
+  路径；CI 不安装 Python；文档命令为 Rust 子命令。**未取得**：迁移未完成；2026-12-02 已迁
+  `code-scanning` 并切换对应 CI job、修复 Pillow 告警，其余 22 个脚本与 `toolchain_no_python`
+  契约仍未完成。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含
@@ -1946,7 +1952,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   G3 设置与预览、G4 能力面与并发）；G5 在四组合入后完成全量复核、Python 迁移余项、
   CI／Code Scanning 回填、账本与矩阵对账；`fmt`／clippy／全量测试／docs-style／
   traceability／counts／eol／i18n-po／coherence end 全绿；剩余条目勾选或登记缺口；
-  任务书状态改为“已完成”。**未取得**：五组尚未执行（仅完成立项与分组）。
+  任务书状态改为“已完成”。**部分取证（2026-12-02，G5）**：T456 复核表与 Check 528 完成；
+  `code-scanning` 门禁迁 Rust 并切换 CI；CI run 46861399086（`88d30da`）全绿；Code Scanning
+  0 条 open；Pillow 60 条 Dependabot 告警按修复版本升级。**未取得**：G1—G4 未执行，G5 的
+  全量门禁、账本对账与补遗因此不能收口；Check 531 保持 missing。
 
 ## 追溯缺口登记（2026-10-23）
 

@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **G5 收尾批次：代码复核、Code Scanning 门禁迁移与依赖修复（2026-12-02，T456／T457／
+  T459／Check 528）**：产出 `artifacts/crate-review-2026-12-02.md`，对 17 个成员 crate＋
+  `tests` 按 ADR-108 四级判据复核（基线 `4588f8d` 全量 74 个测试二进制、1590 passed、
+  0 failed；结论保持 18、重构 0、重写 0、退役 0；登记 app／gui／bin 结构债与 4 项证据
+  缺口），T456 与 Check 528 取证完成。`check-code-scanning.py` 迁为
+  `whcode-xtask code-scanning`（`gh api` 分页、阻塞 exit 2、告警 exit 1、零 open exit 0），
+  `platform-verification.yml` 的 `code-scanning` job 改为 Rust 入口；真实仓库复核 0 条
+  open 告警。`requirements-dev.txt` 的 Pillow 由 11.3.0 升至 13.0.0，修复 60 条
+  Dependabot 告警（5 critical／36 high／19 medium）。CI run 46861399086（`88d30da`）success。
+  **未取得**：其余 22 个 Python 脚本未迁、`toolchain_no_python` 契约未建；G1—G4 未执行，
+  Check 529／531 保持 missing。
+
 - **会话目标（Goal）核心面（2026-12-02，G4／T447／FR-818）**：新增 `GoalChanged`
   log-only 事件（`Critical`，最新一条即当前目标，随分叉与恢复重放）；`whcode-store::goal`
   提供整值替换原语（`record_goal`／`current_goal`，状态 `active`／`paused` 封闭校验）；
