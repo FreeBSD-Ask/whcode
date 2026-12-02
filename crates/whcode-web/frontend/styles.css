@@ -755,6 +755,62 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   font-family: ui-monospace, monospace;
 }
 
+/* ── 投影行（G1-01／FR-810）：turn 头、正文、工具、交付物、标记 ────────── */
+.projection { margin-block-end: var(--space-3); }
+.proj-turn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-2);
+}
+.proj-turn:first-child { margin-block-start: 0; border-block-start: 0; padding-block-start: 0; }
+.proj-turn__state {
+  font-size: var(--text-2xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  color: var(--fg-subtle);
+}
+.proj-turn[data-state="running"] .proj-turn__state { color: var(--fg); }
+.proj-turn[data-state="failed"] .proj-turn__state { color: var(--danger); }
+.proj-entry {
+  background: var(--bubble);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-3);
+  margin-block-end: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.proj-entry--user_input { background: var(--card); }
+.proj-tool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-3);
+  margin-block-end: var(--space-2);
+}
+.proj-tool__state {
+  font-size: var(--text-2xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  color: var(--fg-subtle);
+}
+.proj-artifact,
+.proj-marker {
+  font-size: var(--text-xs);
+  color: var(--fg-subtle);
+  margin-block-end: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.proj-marker { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
 /* ── 动效（T133/FR-613：仅 opacity；减动效时禁用） ───────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   #tabs button { transition: opacity 150ms linear; }

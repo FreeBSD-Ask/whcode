@@ -1751,6 +1751,36 @@ msgstr "मॉडल"
 msgid "web.models.profile"
 msgstr "प्रोफ़ाइल"
 
+msgid "web.projection.error"
+msgstr "प्रोजेक्शन सिंक विफल"
+
+msgid "web.projection.role_assistant"
+msgstr "सहायक"
+
+msgid "web.projection.role_user"
+msgstr "उपयोगकर्ता"
+
+msgid "web.projection.schema"
+msgstr "प्रोजेक्शन संस्करण असंगत; पृष्ठ पुनः लोड करें"
+
+msgid "web.projection.truncated"
+msgstr "प्रोजेक्शन काटा गया (सीमा पार)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "बाधित"
+
+msgid "web.projection.turn_completed_success"
+msgstr "पूर्ण"
+
+msgid "web.projection.turn_failed"
+msgstr "विफल"
+
+msgid "web.projection.turn_running"
+msgstr "चल रहा है"
+
+msgid "web.projection.turn_unknown"
+msgstr "अज्ञात"
+
 msgid "web.recovering"
 msgstr "फिर से जुड़ रहा है…"
 

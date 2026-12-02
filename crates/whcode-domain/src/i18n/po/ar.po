@@ -1751,6 +1751,36 @@ msgstr "النموذج"
 msgid "web.models.profile"
 msgstr "الملف التعريفي"
 
+msgid "web.projection.error"
+msgstr "فشل مزامنة العرض"
+
+msgid "web.projection.role_assistant"
+msgstr "المساعد"
+
+msgid "web.projection.role_user"
+msgstr "المستخدم"
+
+msgid "web.projection.schema"
+msgstr "إصدار العرض غير متوافق؛ أعد تحميل الصفحة"
+
+msgid "web.projection.truncated"
+msgstr "تم اقتطاع العرض (تجاوز الحد)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "متوقف"
+
+msgid "web.projection.turn_completed_success"
+msgstr "مكتمل"
+
+msgid "web.projection.turn_failed"
+msgstr "فشل"
+
+msgid "web.projection.turn_running"
+msgstr "قيد التشغيل"
+
+msgid "web.projection.turn_unknown"
+msgstr "غير معروف"
+
 msgid "web.recovering"
 msgstr "جارٍ الاستعادة…"
 

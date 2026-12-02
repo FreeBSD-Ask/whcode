@@ -1751,6 +1751,36 @@ msgstr "ماڈل"
 msgid "web.models.profile"
 msgstr "پروفائل"
 
+msgid "web.projection.error"
+msgstr "پروجیکشن مطابقت پذیری ناکام"
+
+msgid "web.projection.role_assistant"
+msgstr "معاون"
+
+msgid "web.projection.role_user"
+msgstr "صارف"
+
+msgid "web.projection.schema"
+msgstr "پروجیکشن ورژن غیر مطابق؛ صفحہ دوبارہ لوڈ کریں"
+
+msgid "web.projection.truncated"
+msgstr "پروجیکشن کٹ گیا (حد سے تجاوز)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "معطل"
+
+msgid "web.projection.turn_completed_success"
+msgstr "مکمل"
+
+msgid "web.projection.turn_failed"
+msgstr "ناکام"
+
+msgid "web.projection.turn_running"
+msgstr "چل رہا ہے"
+
+msgid "web.projection.turn_unknown"
+msgstr "نامعلوم"
+
 msgid "web.recovering"
 msgstr "بحالی جاری ہے…"
 

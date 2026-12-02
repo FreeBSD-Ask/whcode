@@ -7,14 +7,14 @@
 - **校验**：`cargo test -p whcode-tests --test zcode4_parity`；行序、状态枚举、缺口 FR 与
   有意差异理由缺失即失败。
 - **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
-- **最后更新**：2026-11-30（T438；T440 试点后 Web 会话布局由“缺”转“部分”）。
+- **最后更新**：2026-12-02（G3：设置与预览两域由“缺／部分”推进，新增“双端设置语义”有意差异行）。
 
 ## 1. 域级矩阵
 
 | 域 | 面 | ZCode 4.0 证据 | WHCode 锚点 | 状态 | 目标 FR／任务／Check | 复审触发 |
 |---|---|---|---|---|---|---|
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
-| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；前端仍平铺 | 部分 | FR-810／T439／Check 511 | 协议 schema 变化 |
+| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行（本地已接，缺浏览器实跑与 CI） | 部分 | FR-810／T439／Check 511 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440 | 队列语义变化 |
 | A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |
@@ -22,8 +22,8 @@
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
 | B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 无 | 缺 | FR-814／T443／Check 515 | 后台任务语义变化 |
-| B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 有；内联缺 | 缺 | FR-817／T446／Check 518 | diff 形态变化 |
-| M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI 原生只读预览（相对路径、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Web 预览与 Office／PDF 缺 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
+| B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 默认折叠长上下文（变更行与前后 3 行保留、可展开）并对行文本二次脱敏（Bearer／`sk-`／`token=` 等）；工具卡内联 diff 缺 | 部分 | FR-817／T446／Check 518 | diff 形态变化 |
+| M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
@@ -34,7 +34,7 @@
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |
 | D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
-| E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无 | 部分 | FR-816／T445 | 供应商用量变化 |
+| E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 部分 | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
 | F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 无 | 缺 | FR-819／T448／Check 520 | 后台语义变化 |
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
@@ -63,7 +63,7 @@
 | K 供应商 | Coding Plan 与配额 | `docs/coding-plan/*` | 无（云服务） | 缺 | FR-823／T452（可选、默认关闭） | 云能力批准 |
 | K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 协议有；UI 缺 | 部分 | FR-823／T452 | 模型参数变化 |
 | L 持久化 | 事件溯源与幂等 | `docs/conversation-transcript-storage.md` | ADR-001／036 | 已对齐 | 既有 FR-201—208 | 存储协议变化 |
-| L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；前端改用投影行未接 | 部分 | FR-810／T439 | 同步协议变化 |
+| L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；Web 前端 `projection.js` 消费投影行（本地已接，缺浏览器实跑与 CI） | 部分 | FR-810／T439 | 同步协议变化 |
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | FR-767 | 已对齐 | 既有 FR-767 | 迁移策略变化 |
 | L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | GUI 会话视图与侧栏原生 `●` 标记运行中（`ViewSnapshot.active_sessions`）；置顶／未读缺 | 部分 | FR-813／T442／Check 514 | 索引协议变化 |
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | tasks 表有；组织态缺 | 缺 | FR-813／T442 | 组织态语义变化 |
@@ -74,11 +74,12 @@
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
-| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 证书／高级面板（含快捷键清单、用量）；外观／供应商等缺 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
+| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 外观（六主题＋恢复默认）、供应商目录入口、字体状态、用量、快捷键、证书、MCP／技能／子代理读面；偏好落工作区 `ui.json`（可撤销、可持久化）；字号、插件／Hook 设置面缺 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
 | M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 部分 | FR-812／T441／Check 513 | 布局规范变化 |
-| M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代价：预览走系统浏览器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |
+| M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代替方案：文本直显、二进制委托系统默认应用打开；代价：无内嵌 PDF／Office 查看器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |
+| M 前端 | 双端设置语义 | `docs/ui/settings-*.md` | GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源 | 有意差异 | 差异：Web 无桌面外观与字体，GUI 不写证书库；代价：两端设置项不完全重合；承担者：双端用户；复审触发：设置面合并 ADR 批准 | 设置面合并 ADR |
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 无强制登录 | 有意差异 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 |
 | N 安全 | 鉴权与 Origin 校验 | `docs/architecture/*` | ADR-023／040 | 已对齐 | 既有 FR-606 | 安全模型变化 |
 | N 安全 | 凭据静态加密 | `docs/desktop/*` | 不落库 | 有意差异 | 差异：ADR-040 结论为不落库；代价：无本地密文库；承担者：用户；复审触发：凭据存储 ADR 修订 | 凭据策略修订 |
@@ -103,11 +104,11 @@
 | Composer | 模型／思考／模式、附件、mention、slash、队列 | 部分 | FR-811／FR-823 |
 | 任务侧栏 | 分组、置顶、未读、时间线、草稿 | 缺 | FR-813 |
 | 设置 | 外观、个性化、供应商、用量、快捷键、插件／Hook | 部分 | FR-816 |
-| 预览 | 文件、代码、diff、markdown、Office／PDF／PPTX、图片 | 缺 | FR-817 |
+| 预览 | 文件、代码、diff、markdown、Office／PDF／PPTX、图片 | 部分 | FR-817 |
 | 引导／分享／移动 | 登录、分享、反馈、更新、移动远控 | 部分 | FR-822／FR-825 |
 
 ## 3. 统计
 
-- 数据行共 76 行；状态分布以本表为准，契约测试只校验枚举与必填项，不校验数量声明。
+- 数据行共 77 行；状态分布以本表为准，契约测试只校验枚举与必填项，不校验数量声明。
 - `缺` 行均指向 FR-810—FR-828；`有意差异` 行均写明差异、代价、承担者与复审触发。
 - 本矩阵不替代 `docs/matrices/feature-parity.md`：后者登记四端能力，本表登记 ZCode 对齐面。

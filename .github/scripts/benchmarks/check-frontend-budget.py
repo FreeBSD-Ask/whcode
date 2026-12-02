@@ -132,6 +132,7 @@ def main() -> int:
         "suspend.js",
         "settings.js",
         "chat.js",
+        "projection.js",
         "index.html",
         "settings.html",
         "chat.html",
@@ -154,7 +155,7 @@ def main() -> int:
     # NFR-212：运行时路径不得创建/探测 GPU 上下文——app.js 与 settings.js 不得调用
     # getContext/probeGpu（suspend.js 的 probeGpu 是显式启用的能力探测，未被运行时路径
     # 调用；见 app.js 注释）。
-    for runtime_js in ["app.js", "settings.js", "chat.js"]:
+    for runtime_js in ["app.js", "settings.js", "chat.js", "projection.js"]:
         path = FRONTEND / runtime_js
         if not path.is_file():
             continue

@@ -1809,8 +1809,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   收口层幂等（`api::CommandLedger` ≤64 条只记 2xx，重放回原响应，非法 ID 显式 400）；
   turn 头状态封闭词表 `TURN_STATES`（未知原因记 `unknown`）＋负极性测试（无
   `TurnFinished` 时不得 completed／failed）。app 329/329、web 92/92、bin 167/167。
-  **未取得**：前端改用投影行（仍平铺消息）、UI 负极性端到端测试；故不勾选，矩阵对应
-  行保持“部分”。
+  **已取得（2026-12-02，G1 前端消费投影行，本地）**：`frontend/projection.js` 浏览器侧
+  等价 reducer（快照原子替换、schema 拒绝、迟到／重复帧丢弃、gap／epoch／无 base 要求
+  重同步、resume 续传）；`chat.js` 消费 snapshot／resume／delta 并渲染投影行，陈旧快照
+  防倒退；turn 状态只由投影行裁决（`turnStateKey` 仅 `completed_success` 映射完成）；
+  `assets` 契约测试 4 条（线格式逐字段、接线锚点、状态映射、禁推导完成态）；本地 bun
+  冒烟 31/31（`artifacts/projection-g1-bun-smoke.txt`）；前端预算 chat gzip 7975 B、
+  CSS 5959 B、DOM chat 42。**未取得**：浏览器真实 WS 视觉冒烟（未实跑 serve ＋浏览器）、
+  CI run 与 Code Scanning 回填；故仍不勾选，矩阵 A／L 两行保持“部分”。
 
 - [x] Check 512: [exercised] Web 会话区布局试点（T440／FR-811／ADR-105）：来源：
   `docs/v4-refactor/v4-chat-layout-parity.md`。判据：会话页消息区与 composer 位于同一滚动
@@ -1860,7 +1866,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/ui/settings-*.md`。判据：设置项默认可见、可改、可撤销、可持久化；用量面板不含
   正文与凭据；供应商能力徽标与目录一致；双端同语义。**已取得（2026-12-02，本地单测）**：
   高级面板含用量区与快捷键清单（全部动作名＋生效绑定＋冲突提示，13 套语言键）。
-  **未取得**：外观／供应商等其余设置项、配额面板、双端同语义；故不勾选。
+  **第三批已取得（2026-12-02，G3，本地单测）**：外观（六主题即时切换＋恢复默认）、供应商
+  目录入口、字体只读状态；偏好经装配根 `ui.json` 持久化（版本／16 KiB 上限／原子替换／
+  损坏显式报错），启动覆盖主题并可撤销；bin `ui_settings` 2/2、gui 67/67。
+  **未取得**：字号设置、插件／Hook 设置面、供应商能力徽标、配额面板（无配额数据源，
+  登记缺口）、双端同语义（按矩阵“有意差异”登记）；故不勾选。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单
@@ -1868,7 +1878,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **已取得（2026-12-02，本地单测）**：GUI 原生只读文件预览——相对路径与根内校验
   （canonicalize 前缀）、普通文件、256 KiB 上限（字符边界截断并标记）、NUL／非 UTF-8
   拒绝；入口在命令面板，面板为 iced 原生（无 WebView／HTML）；成功／失败／未接入均
-  显式。**未取得**：Web 预览、Office／PDF／PPTX、图片、内联 diff 折叠；故不勾选。
+  显式。**第二批已取得（2026-12-02，G3，本地单测）**：`whcode_app::preview` 统一 GUI／Web
+  白名单与边界；Office／PDF／PPTX、图片按类型委托系统默认应用打开（`whcode_platform::open`，
+  无内嵌查看器）；Web `GET /api/preview`（surface `view.preview`）含越界／未知类型／未注入
+  根拒绝；diff 视图默认折叠长上下文（可展开）并对行文本二次脱敏。app preview 4/4、
+  web preview 1/1、platform open 1/1、gui 67/67。
+  **未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff、Web diff 折叠；
+  故不勾选。
 
 - [ ] Check 519: [missing] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：
@@ -1902,11 +1918,6 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/chat/model-resolution-chain-audit.md`、`docs/coding-plan/*`。判据：发送／切换／
   恢复解析一致；目录缺失回退自由输入；Coding Plan 未配置时核心能力可用；凭据不落库；
   默认关闭且可撤销。**未取得**：解析链审计未完成。
-  **进度（2026-12-02，G4 批次二，不改变证据态）**：审计落
-  `docs/analysis/supplier-resolution-2026-12-02.md`（三路径收敛、未注册不回落、目录缺失
-  回退自由输入）；能力徽标闭集声明并到达 `llm.models` 与 Web 目录；Coding Plan 按剖面
-  承载（默认关闭、凭据走环境变量不落库、删剖面即撤销）。**未取得**：Web／GUI 前端徽标
-  样式消费与“未配置时核心能力可用”的端到端用例，本项维持 `[missing]`。
 
 - [ ] Check 525: [missing] 多模态与设备面（T453／FR-824／ADR-105）：来源：
   `docs/browser-use/*`、`docs/cua/*`。判据：图片类型与大小校验；浏览器／CUA 未授权不执行；

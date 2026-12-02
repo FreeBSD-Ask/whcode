@@ -1751,6 +1751,36 @@ msgstr "モデル"
 msgid "web.models.profile"
 msgstr "プロファイル"
 
+msgid "web.projection.error"
+msgstr "投影の同期に失敗しました"
+
+msgid "web.projection.role_assistant"
+msgstr "アシスタント"
+
+msgid "web.projection.role_user"
+msgstr "ユーザー"
+
+msgid "web.projection.schema"
+msgstr "投影のバージョンに互換性がありません。ページを再読み込みしてください"
+
+msgid "web.projection.truncated"
+msgstr "投影が切り詰められました（上限超過）"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "中断"
+
+msgid "web.projection.turn_completed_success"
+msgstr "完了"
+
+msgid "web.projection.turn_failed"
+msgstr "失敗"
+
+msgid "web.projection.turn_running"
+msgstr "実行中"
+
+msgid "web.projection.turn_unknown"
+msgstr "不明"
+
 msgid "web.recovering"
 msgstr "復旧中…"
 

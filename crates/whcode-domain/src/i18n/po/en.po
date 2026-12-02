@@ -1751,6 +1751,36 @@ msgstr "Model"
 msgid "web.models.profile"
 msgstr "Profile"
 
+msgid "web.projection.error"
+msgstr "Projection sync failed"
+
+msgid "web.projection.role_assistant"
+msgstr "Assistant"
+
+msgid "web.projection.role_user"
+msgstr "User"
+
+msgid "web.projection.schema"
+msgstr "Projection version incompatible; reload the page"
+
+msgid "web.projection.truncated"
+msgstr "Projection truncated (limit reached)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Interrupted"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Completed"
+
+msgid "web.projection.turn_failed"
+msgstr "Failed"
+
+msgid "web.projection.turn_running"
+msgstr "Running"
+
+msgid "web.projection.turn_unknown"
+msgstr "Unknown"
+
 msgid "web.recovering"
 msgstr "Recovering…"
 

@@ -1751,6 +1751,36 @@ msgstr "মডেল"
 msgid "web.models.profile"
 msgstr "প্রোফাইল"
 
+msgid "web.projection.error"
+msgstr "প্রজেকশন সিঙ্ক ব্যর্থ"
+
+msgid "web.projection.role_assistant"
+msgstr "সহায়ক"
+
+msgid "web.projection.role_user"
+msgstr "ব্যবহারকারী"
+
+msgid "web.projection.schema"
+msgstr "প্রজেকশন সংস্করণ অসামঞ্জস্যপূর্ণ; পৃষ্ঠাটি পুনরায় লোড করুন"
+
+msgid "web.projection.truncated"
+msgstr "প্রজেকশন ছাঁটা হয়েছে (সীমা অতিক্রম)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "বাধাগ্রস্ত"
+
+msgid "web.projection.turn_completed_success"
+msgstr "সম্পন্ন"
+
+msgid "web.projection.turn_failed"
+msgstr "ব্যর্থ"
+
+msgid "web.projection.turn_running"
+msgstr "চলছে"
+
+msgid "web.projection.turn_unknown"
+msgstr "অজানা"
+
 msgid "web.recovering"
 msgstr "পুনরুদ্ধার চলছে…"
 

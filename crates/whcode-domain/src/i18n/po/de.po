@@ -1751,6 +1751,36 @@ msgstr "Modell"
 msgid "web.models.profile"
 msgstr "Profil"
 
+msgid "web.projection.error"
+msgstr "Projektionssynchronisierung fehlgeschlagen"
+
+msgid "web.projection.role_assistant"
+msgstr "Assistent"
+
+msgid "web.projection.role_user"
+msgstr "Benutzer"
+
+msgid "web.projection.schema"
+msgstr "Projektionsversion inkompatibel; Seite neu laden"
+
+msgid "web.projection.truncated"
+msgstr "Projektion gekürzt (Obergrenze erreicht)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Unterbrochen"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Abgeschlossen"
+
+msgid "web.projection.turn_failed"
+msgstr "Fehlgeschlagen"
+
+msgid "web.projection.turn_running"
+msgstr "Läuft"
+
+msgid "web.projection.turn_unknown"
+msgstr "Unbekannt"
+
 msgid "web.recovering"
 msgstr "Wird wiederhergestellt…"
 

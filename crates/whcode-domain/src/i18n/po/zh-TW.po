@@ -1751,6 +1751,36 @@ msgstr "模型"
 msgid "web.models.profile"
 msgstr "模型"
 
+msgid "web.projection.error"
+msgstr "投影同步失敗"
+
+msgid "web.projection.role_assistant"
+msgstr "助理"
+
+msgid "web.projection.role_user"
+msgstr "使用者"
+
+msgid "web.projection.schema"
+msgstr "投影版本不相容，請重新整理頁面"
+
+msgid "web.projection.truncated"
+msgstr "投影已截斷（超出上限）"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "已中斷"
+
+msgid "web.projection.turn_completed_success"
+msgstr "已完成"
+
+msgid "web.projection.turn_failed"
+msgstr "失敗"
+
+msgid "web.projection.turn_running"
+msgstr "進行中"
+
+msgid "web.projection.turn_unknown"
+msgstr "未知"
+
 msgid "web.recovering"
 msgstr "回復中…"
 

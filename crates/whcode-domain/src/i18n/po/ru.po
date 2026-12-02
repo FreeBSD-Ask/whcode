@@ -1751,6 +1751,36 @@ msgstr "Модель"
 msgid "web.models.profile"
 msgstr "Профиль"
 
+msgid "web.projection.error"
+msgstr "Не удалось синхронизировать проекцию"
+
+msgid "web.projection.role_assistant"
+msgstr "Ассистент"
+
+msgid "web.projection.role_user"
+msgstr "Пользователь"
+
+msgid "web.projection.schema"
+msgstr "Версия проекции несовместима; перезагрузите страницу"
+
+msgid "web.projection.truncated"
+msgstr "Проекция усечена (превышен лимит)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Прервано"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Завершено"
+
+msgid "web.projection.turn_failed"
+msgstr "Ошибка"
+
+msgid "web.projection.turn_running"
+msgstr "Выполняется"
+
+msgid "web.projection.turn_unknown"
+msgstr "Неизвестно"
+
 msgid "web.recovering"
 msgstr "Восстановление…"
 

@@ -31,6 +31,8 @@ pub const SETTINGS_JS: &str = include_str!("../frontend/settings.js");
 pub const CHAT_HTML: &str = include_str!("../frontend/chat.html");
 /// 对话页脚本（原生 ESM，无构建链）。
 pub const CHAT_JS: &str = include_str!("../frontend/chat.js");
+/// 投影 reducer（G1-02／FR-810）：浏览器侧等价投影 store；chat.js 以 ESM 导入。
+pub const PROJECTION_JS: &str = include_str!("../frontend/projection.js");
 
 /// 站点图标（FR-765、ADR-061）：由 `.github/scripts/make-brand-assets.py` 从母版
 /// `assets/brand/logo.svg` 派生（16/32/48 三帧 ICO），二进制资产直接嵌入。
@@ -58,6 +60,7 @@ pub fn static_asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/settings/certs" => ("text/html; charset=utf-8", SETTINGS_HTML),
         "/chat" => ("text/html; charset=utf-8", CHAT_HTML),
         "/chat.js" => ("text/javascript; charset=utf-8", CHAT_JS),
+        "/projection.js" => ("text/javascript; charset=utf-8", PROJECTION_JS),
         "/styles.css" => ("text/css; charset=utf-8", STYLES_CSS),
         _ => return None,
     };
@@ -559,6 +562,7 @@ mod tests {
             ("/settings/certs", "text/html"),
             ("/chat", "text/html"),
             ("/chat.js", "text/javascript"),
+            ("/projection.js", "text/javascript"),
             ("/styles.css", "text/css"),
             ("/favicon.ico", "image/x-icon"),
         ] {
@@ -1101,6 +1105,169 @@ mod tests {
             CHAT_JS.contains("scrollTop = viewport.scrollHeight"),
             "底部跟随必须作用于共享视口"
         );
+    }
+
+    /// G1-01／G1-02（FR-810）：投影资产可达、会话页接入投影模块、渲染锚点在位。
+    /// 结构断言只证明接线存在；reducer 语义由 `projection.js` 的纯逻辑与 Rust
+    /// `ProjectionStore` 契约测试（同语义）共同承担。
+    #[test]
+    fn chat_page_wires_projection_module_and_renders_rows() {
+        let (content_type, body) = static_asset("/projection.js").expect("/projection.js 必须可达");
+        assert!(
+            content_type.starts_with("text/javascript"),
+            "{content_type}"
+        );
+        assert!(!body.is_empty(), "/projection.js 不得为空资产");
+        assert!(
+            CHAT_HTML.contains("id=\"chat-projection\""),
+            "会话页必须有投影行容器"
+        );
+        assert!(
+            CHAT_JS.contains("from \"./projection.js\""),
+            "chat.js 必须以 ESM 导入投影 reducer"
+        );
+        for frame in [
+            "projection.snapshot",
+            "projection.resume",
+            "projection.delta",
+            "projection.resync",
+        ] {
+            assert!(CHAT_JS.contains(frame), "chat.js 必须处理投影帧 {frame}");
+        }
+        // 投影模块导出与语义锚点：快照原子替换、迟到帧丢弃、gap／epoch 重同步。
+        for marker in [
+            "export class ProjectionStore",
+            "applySnapshot",
+            "applyDelta",
+            "applyResume",
+            "needsResync",
+            "export function turnStateKey",
+        ] {
+            assert!(
+                PROJECTION_JS.contains(marker),
+                "projection.js 缺少 {marker}"
+            );
+        }
+        assert!(
+            PROJECTION_JS.contains("to_seq <= this.seq"),
+            "projection.js 必须丢弃迟到／重复帧"
+        );
+        assert!(
+            PROJECTION_JS.contains("from_seq !== this.seq"),
+            "projection.js 必须在 gap 时要求重同步"
+        );
+        assert!(
+            PROJECTION_JS.contains("schema_version !== PROJECTION_SCHEMA_VERSION"),
+            "projection.js 必须拒绝不认识的 schema 版本"
+        );
+    }
+
+    /// G1-03 负极性（FR-810）：turn 头状态词表封闭——只有 `completed_success` 映射到
+    /// “已完成”；`running`／未知状态绝不显示完成。渲染端不做“消息齐了就已完成”的推导。
+    #[test]
+    fn projection_turn_state_only_completes_on_success_state() {
+        assert!(
+            PROJECTION_JS.contains("case \"completed_success\":")
+                && PROJECTION_JS.contains("web.projection.turn_completed_success"),
+            "只有 completed_success 映射到已完成文案"
+        );
+        assert!(
+            PROJECTION_JS.contains("case \"running\":")
+                && PROJECTION_JS.contains("web.projection.turn_running"),
+            "running 必须映射到进行中文案"
+        );
+        // 兜底分支必须是 unknown：未知状态不得落到完成文案。
+        let fallback = PROJECTION_JS
+            .rsplit("function turnStateKey")
+            .next()
+            .unwrap_or_default();
+        assert!(
+            fallback.contains("web.projection.turn_unknown"),
+            "turnStateKey 的兜底必须是 unknown"
+        );
+    }
+
+    /// G1-03 端到端（负极性）：没有 `TurnFinished` 时投影行保持 `running`，渲染
+    /// 只依据行内 `state` 字段——`chat.js` 不得出现按消息数／角色推导完成的逻辑。
+    #[test]
+    fn projection_js_does_not_infer_completion() {
+        for forbidden in [
+            "length === 0 ? \"completed",
+            "state = \"completed_success\"",
+            "state = \"completed\"",
+        ] {
+            assert!(
+                !CHAT_JS.contains(forbidden) && !PROJECTION_JS.contains(forbidden),
+                "渲染端不得推导完成态：{forbidden}"
+            );
+        }
+        assert!(
+            CHAT_JS.contains("row.state"),
+            "turn 头状态必须直接取投影行的 state 字段"
+        );
+    }
+
+    /// G1-02（FR-810）：`projection.js` 读取的线格式字段固定——快照
+    /// `schema_version`／`epoch`／`seq`／`rows[].kind`／`truncated`，增量
+    /// `epoch`／`from_seq`／`to_seq`／`ops[].op`／`row_id`／`row`。改字段名必须同步
+    /// 前端与本测试，否则先红。
+    #[test]
+    fn projection_wire_format_matches_browser_reducer() {
+        use whcode_app::projection::{DeltaOp, ProjectionDelta, ProjectionRow, ProjectionSnapshot};
+
+        let snapshot = ProjectionSnapshot {
+            schema_version: whcode_app::projection::PROJECTION_SCHEMA_VERSION,
+            session_id: "S-1".to_string(),
+            epoch: "ep-1".to_string(),
+            seq: 7,
+            rows: vec![ProjectionRow::UserInput {
+                message_id: "MSG-1".to_string(),
+                text: "你好".to_string(),
+                ts_us: 10,
+            }],
+            truncated: false,
+        };
+        let value = serde_json::to_value(&snapshot).expect("快照序列化");
+        for key in [
+            "schema_version",
+            "session_id",
+            "epoch",
+            "seq",
+            "rows",
+            "truncated",
+        ] {
+            assert!(value.get(key).is_some(), "快照缺字段 {key}");
+        }
+        assert_eq!(value["rows"][0]["kind"], "user_input");
+        assert_eq!(value["rows"][0]["message_id"], "MSG-1");
+
+        let delta = ProjectionDelta {
+            epoch: "ep-1".to_string(),
+            from_seq: 7,
+            to_seq: 8,
+            ops: vec![
+                DeltaOp::Upsert {
+                    row_id: "msg:MSG-1".to_string(),
+                    row: ProjectionRow::UserInput {
+                        message_id: "MSG-1".to_string(),
+                        text: "改".to_string(),
+                        ts_us: 11,
+                    },
+                },
+                DeltaOp::Removed {
+                    row_id: "tool:TC-1".to_string(),
+                },
+            ],
+        };
+        let value = serde_json::to_value(&delta).expect("增量序列化");
+        for key in ["epoch", "from_seq", "to_seq", "ops"] {
+            assert!(value.get(key).is_some(), "增量缺字段 {key}");
+        }
+        assert_eq!(value["ops"][0]["op"], "upsert");
+        assert_eq!(value["ops"][0]["row_id"], "msg:MSG-1");
+        assert_eq!(value["ops"][0]["row"]["kind"], "user_input");
+        assert_eq!(value["ops"][1]["op"], "removed");
+        assert_eq!(value["ops"][1]["row_id"], "tool:TC-1");
     }
 
     // ── 证书设置页（T190/FR-627） ─────────────────────────────────────────

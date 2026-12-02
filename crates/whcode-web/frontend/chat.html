@@ -19,6 +19,10 @@
     <div class="conversation__viewport" id="conversation-viewport">
       <div class="conversation__timeline" id="chat-history">
         <!-- WHCODE_CHAT_HISTORY -->
+        <!-- 投影行（G1-01／FR-810）：JS 用快照＋resume／delta 渲染投影行；无 JS 时上方服务端
+             直出历史仍可读（渐进增强，不伪造）。 -->
+        <div id="chat-projection" class="projection" aria-live="polite" hidden></div>
+        <p id="chat-projection-note" data-i18n="web.projection.truncated" hidden>投影已截断（超出上限）</p>
         <!-- 工具调用卡（FR-743／T257）：JS 动态填充；无 JS 时为空，不影响只读历史。 -->
         <section id="chat-tools" class="chat-panel" hidden aria-live="polite">
           <h2 data-i18n="web.tool.title">工具调用</h2>

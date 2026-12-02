@@ -1,14 +1,22 @@
 // 对话页（T251/FR-742）：原生 ESM，无构建链、无框架。
 //
-// 两条通道，职责分开：
-// ① 历史：服务端直出（chat.html）＋ `GET /api/chat/tail` 重拉；
-// ② 增量：turn 期间经 `/ws` 接收 `llm.chunk`，按 `session` 归属后追加到实时尾。
-// 发送仍走 `POST /api/llm/run`（同步等待完成，与 CUI/TUI 同语义）——WS 只承担
-// 呈现，不改变完成信封；无 JavaScript 时历史仍完整可读（chat.html 的 noscript）。
+// 三条通道，职责分开：
+// ① 历史：服务端直出（chat.html）——无 JS 时只读可读（渐进增强的底线）；
+// ② 投影事实源（G1-01／FR-810）：`ProjectionStore` 消费快照＋resume／delta，渲染投影行
+//    （turn 头／用户输入／assistant 正文／工具调用／交付物／时间线标记），状态只由投影裁决；
+// ③ 实时尾：turn 期间经 `/ws` 接收 `llm.chunk`，按 `session` 归属后追加到临时尾。
+// 发送仍走 `POST /api/llm/run`（同步等待完成，与 CUI/TUI 同语义）——WS 只承担呈现，
+// 不改变完成信封；无 JavaScript 时历史仍完整可读（chat.html 的 noscript）。
 //
 // 认证约束（ADR-023／ADR-058 §3.3）：浏览器无法给 WebSocket 握手附加
 // `Authorization` 头，且 token 禁止经 URL 传递。认证部署下 `/ws` 会被拒绝，
-// 此时静默回落为“发送后重拉历史”，不伪造实时，也不把失败当成功。
+// 此时静默回落为“发送后重拉投影”，不伪造实时，也不把失败当成功。
+import {
+  ProjectionStore,
+  ApplyOutcome,
+  needsResync,
+  turnStateKey,
+} from "./projection.js";
 const viewport = document.getElementById("conversation-viewport");
 const timeline = document.getElementById("chat-history");
 const form = document.getElementById("chat-form");
@@ -91,31 +99,154 @@ const appendChunk = (text) => {
   if (follow) viewport.scrollTop = viewport.scrollHeight;
 };
 
-const renderTail = (items) => {
+// ── 投影事实源（G1-01／FR-810）────────────────────────────────────────────
+// 投影行是会话结构的事实源：turn 头、用户输入、assistant 正文、工具调用、交付物、
+// 时间线标记。turn 状态只由投影裁决——G1-03 负极性：没有 TurnFinished 时投影行仍是
+// `running`，界面绝不显示“完成”，也不从消息正文推导 turn 边界。
+// 无 JS 时服务端直出历史仍在（chat.html 的 noscript），本模块只做渐进增强。
+const projection = new ProjectionStore();
+const projectionRoot = document.getElementById("chat-projection");
+const projectionNote = document.getElementById("chat-projection-note");
+
+// 服务端直出的只读历史（`[data-role=entry]`）在投影接管后让位，避免重复渲染；
+// 投影为空时不清理——保留服务端内容（正确的空 vs 读取缺失由服务端显式区分）。
+const clearServerHistory = () => {
   timeline.querySelectorAll("[data-role=entry]").forEach((node) => node.remove());
-  const fragment = document.createDocumentFragment();
-  for (const item of items) {
-    const line = document.createElement("p");
-    line.dataset.role = "entry";
-    const tag = document.createElement("strong");
-    tag.textContent = `[${item.role}] `;
-    line.appendChild(tag);
-    line.appendChild(document.createTextNode(item.content));
-    fragment.appendChild(line);
-  }
-  timeline.insertBefore(fragment, timeline.firstChild);
-  viewport.scrollTop = viewport.scrollHeight;
 };
 
-const loadTail = async () => {
-  const url = apiUrl("/api/chat/tail", { session });
-  if (url.origin !== window.location.origin) {
-    throw new Error("跨源请求被拒绝");
+const projectionRowNode = (row) => {
+  switch (row.kind) {
+    case "turn_header": {
+      const header = document.createElement("section");
+      header.className = "proj-turn";
+      header.dataset.state = row.state ?? "unknown";
+      const label = document.createElement("span");
+      label.className = "proj-turn__state";
+      label.textContent = t(turnStateKey(row.state), row.state ?? "unknown");
+      header.appendChild(label);
+      return header;
+    }
+    case "user_input":
+    case "assistant_text": {
+      const line = document.createElement("p");
+      line.className = `proj-entry proj-entry--${row.kind}`;
+      const tag = document.createElement("strong");
+      const key =
+        row.kind === "user_input"
+          ? "web.projection.role_user"
+          : "web.projection.role_assistant";
+      tag.textContent = `[${t(key, row.kind)}] `;
+      line.appendChild(tag);
+      line.appendChild(document.createTextNode(row.text ?? ""));
+      return line;
+    }
+    case "tool_call": {
+      const line = document.createElement("p");
+      line.className = "proj-tool";
+      line.dataset.state = row.state ?? "unknown";
+      const name = document.createElement("strong");
+      name.textContent = row.tool_name ?? "?";
+      const state = document.createElement("span");
+      state.className = "proj-tool__state";
+      let detail = row.state ?? "?";
+      if (row.error_code) detail += ` · ${row.error_code}`;
+      if (row.duration_ms != null) detail += ` · ${row.duration_ms}ms`;
+      state.textContent = detail;
+      line.append(name, state);
+      return line;
+    }
+    case "artifact": {
+      const line = document.createElement("p");
+      line.className = "proj-artifact";
+      line.textContent = row.path ?? "";
+      return line;
+    }
+    case "timeline_marker": {
+      const line = document.createElement("p");
+      line.className = "proj-marker";
+      line.dataset.marker = row.marker ?? "";
+      line.textContent = row.detail
+        ? `${row.marker}: ${row.detail}`
+        : (row.marker ?? "");
+      return line;
+    }
+    default:
+      return document.createComment("unknown projection row");
   }
-  const response = await fetch(url);
-  if (!response.ok) return;
-  const payload = await response.json();
-  renderTail(payload.items ?? []);
+};
+
+const renderProjection = () => {
+  if (!projectionRoot) return;
+  const follow = isNearBottom();
+  const fragment = document.createDocumentFragment();
+  for (const row of projection.rows) fragment.appendChild(projectionRowNode(row));
+  projectionRoot.replaceChildren(fragment);
+  projectionRoot.hidden = projection.rows.length === 0;
+  if (projectionNote) projectionNote.hidden = !projection.truncated;
+  if (projection.rows.length > 0) clearServerHistory();
+  if (follow) viewport.scrollTop = viewport.scrollHeight;
+};
+
+// 投影帧应用：applied→重渲染；gap／epoch／无 base→请求重同步；schema 失配显式报错
+// （不重同步，避免死循环）；duplicate（迟到帧）丢弃且不覆盖。
+const applySnapshotFrame = (snapshot) => {
+  // 陈旧快照防护：HTTP 快照与 WS 增量并发时，同 epoch 且 seq 更小的快照会把已应用的
+  // 增量倒退（Rust 单线程 store 无此竞态）。丢弃并改为续传，等值或新 epoch 才替换。
+  const base = projection.base();
+  if (base && snapshot.epoch === base.epoch && snapshot.seq < base.seq) {
+    requestResync();
+    return;
+  }
+  const outcome = projection.applySnapshot(snapshot);
+  if (outcome === ApplyOutcome.SchemaMismatch) {
+    status.textContent = t("web.projection.schema", "投影版本不兼容，请刷新页面");
+    return;
+  }
+  renderProjection();
+};
+
+const applyResumeFrame = (frame) => {
+  const outcome = projection.applyResume(frame);
+  if (outcome === ApplyOutcome.Applied) {
+    renderProjection();
+  } else if (needsResync(outcome)) {
+    requestResync();
+  }
+};
+
+const applyDeltaFrame = (delta) => {
+  const outcome = projection.applyDelta(delta);
+  if (outcome === ApplyOutcome.Applied) {
+    renderProjection();
+  } else if (outcome === ApplyOutcome.Duplicate) {
+    // 迟到／重复帧：丢弃，不覆盖更新状态。
+  } else if (needsResync(outcome)) {
+    requestResync();
+  }
+};
+
+// 请求重同步：带当前 base（epoch＋seq）续传，无 base 时由服务端回完整快照。
+const requestResync = () => {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+  const frame = { type: "projection.resync", session };
+  const base = projection.base();
+  if (base) {
+    frame.epoch = base.epoch;
+    frame.seq = base.seq;
+  }
+  socket.send(JSON.stringify(frame));
+};
+
+const loadProjectionSnapshot = async () => {
+  if (!session) return;
+  try {
+    const response = await fetch(apiUrl("/api/chat/projection", { session }));
+    if (!response.ok) return; // 失败保留服务端直出历史，不伪造空
+    applySnapshotFrame(await response.json());
+    requestResync();
+  } catch {
+    // 网络失败：同上，保留服务端历史。
+  }
 };
 
 // ── 工具调用卡（FR-743／T257）────────────────────────────────────────────
@@ -310,15 +441,21 @@ const stopApprovalWatch = () => {
   void refreshApprovals();
 };
 
+// 实时通道句柄（模块级：`requestResync` 在帧处理与表单提交后都要用）。
+let socket = null;
+
 const connectStream = () => {
   if (!session) return;
   const scheme = location.protocol === "https:" ? "wss" : "ws";
-  let socket;
   try {
     socket = new WebSocket(`${scheme}://${location.host}/ws`);
   } catch {
     return; // 浏览器禁用 WS：保持同步发送路径。
   }
+  // 连接建立即登记投影水位并请求续传（服务端在本 tick 应答 resume／snapshot）。
+  socket.addEventListener("open", () => {
+    requestResync();
+  });
   socket.addEventListener("message", (event) => {
     if (typeof event.data !== "string") return;
     let frame;
@@ -345,6 +482,24 @@ const connectStream = () => {
       return;
     }
     if (frame.session !== session) return;
+    // 投影帧（T439／FR-810）：快照／续传／增量／错误各有稳定 `type`。
+    if (frame.type === "projection.snapshot") {
+      applySnapshotFrame(frame.snapshot ?? {});
+      return;
+    }
+    if (frame.type === "projection.resume") {
+      applyResumeFrame(frame);
+      return;
+    }
+    if (frame.type === "projection.delta") {
+      applyDeltaFrame(frame);
+      return;
+    }
+    if (frame.type === "projection.error") {
+      status.textContent = t("web.projection.error", "投影同步失败") +
+        `: ${frame.reason ?? "?"}`;
+      return;
+    }
     if (frame.type === "llm.chunk") {
       appendChunk(frame.delta ?? "");
     } else if (frame.type === "llm.loss") {
@@ -438,7 +593,8 @@ form.addEventListener("submit", async (event) => {
     status.textContent = "完成";
     document.getElementById("chat-prompt").value = "";
     resetLive();
-    await loadTail();
+    // 完成后重取投影快照（turn 头状态只由投影裁决；WS 可用时再续传增量）。
+    await loadProjectionSnapshot();
     await loadDeliverables();
   } catch (error) {
     status.textContent = `失败：${error}`;
@@ -450,7 +606,7 @@ form.addEventListener("submit", async (event) => {
 if (session) {
   connectStream();
   void loadTexts();
-  void loadTail();
+  void loadProjectionSnapshot();
   void refreshApprovals();
   void loadDeliverables();
   void loadModels();

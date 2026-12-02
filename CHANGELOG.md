@@ -13,6 +13,37 @@
 
 ### 变更
 
+- **设置与预览（2026-12-02，G3／T445 剩余／T446 剩余／FR-816／817／Check 517／518 部分
+  取证）**：GUI 设置项可持久化可撤销——新增 `whcode_gui::{UiPreferences, SettingsStore,
+  FontsSource, FontRow}`，装配根 `whcode-bin::ui_settings` 以工作区配置目录 `ui.json`
+  （版本 1、16 KiB 上限、原子替换、缺失为默认、损坏／未知版本显式报错）保存主题偏好，
+  启动时覆盖配置并在失败时显式回退。高级面板新增外观（六主题即时切换＋恢复默认＋保存
+  反馈）、供应商（模型目录刷新入口）、字体（只读状态与 complete／total 摘要）三节。
+  预览统一到 `whcode_app::preview`（GUI／Web 同一白名单、根内校验与 256 KiB 上限；
+  Office／PDF／PPTX 与图片按类型委托 `whcode_platform::open` 系统打开，桌面端无 WebView）；
+  Web 新增 `GET /api/preview`（surface `view.preview`）。diff 视图默认折叠长段上下文并可
+  展开，行文本二次脱敏（Bearer／`sk-`／`token=` 等）。新增 20 个 i18n 键，13 套目录与 PO
+  同步。验证：gui 67/67、bin `ui_settings` 2/2、app preview 4/4、web preview 路由 1/1、
+  platform open 1/1。**未取得**：字号、插件／Hook 设置面、供应商能力徽标、配额面板
+  （无数据源，登记缺口）、markdown／mermaid 与应用内图片渲染、工具卡内联 diff、Web diff
+  折叠；Check 517／518 不勾，矩阵按“部分／有意差异”登记。
+
+- **Web 前端消费投影行（2026-12-02，G1／T439 第五批／FR-810／Check 511 部分取证）**：新增
+  `crates/whcode-web/frontend/projection.js`——浏览器侧等价 `ProjectionStore`（快照原子
+  替换、schema 版本拒绝、增量 upsert／removed 整帧应用、迟到／重复帧丢弃、gap／epoch／
+  无 base 要求重同步、`applyResume` 续传）与 `turnStateKey` 封闭状态映射（只有
+  `completed_success` 映射“已完成”，未知原因落 `unknown`）。`chat.js` 以 ESM 导入该模块：
+  载入即取 `GET /api/chat/projection` 快照，WS `open` 发 `projection.resync`（带
+  `epoch`＋`seq`），消费 `projection.snapshot`／`resume`／`delta`／`error` 帧并按投影行
+  渲染 turn 头（状态徽标）／用户输入／assistant 正文／工具调用／交付物／时间线标记；
+  同 `epoch` 且 seq 更小的陈旧快照到来自动改走续传（防状态倒退）；服务端直出历史在投影
+  接管后让位（无 JS 时仍可读）。`/projection.js` 进入静态资产白名单与前端预算审计
+  （chat gzip 7975 B、CSS 5959 B、DOM chat 42，均达标）；十三套目录新增 `web.projection.*`
+  共 10 键并同步 PO。新增契约测试：线格式逐字段固定、投影模块接线与语义锚点、turn 状态
+  仅成功态映射完成、渲染端不得推导完成态；本地 bun 冒烟 31/31
+  （`artifacts/projection-g1-bun-smoke.txt`）。**未取得**：浏览器真实 WS 视觉冒烟与 CI run
+  回填；T439 与 Check 511 不勾，矩阵 A／L 两行保持“部分”。
+
 - **G5 收尾批次：代码复核、Code Scanning 门禁迁移与依赖修复（2026-12-02，T456／T457／
   T459／Check 528）**：产出 `artifacts/crate-review-2026-12-02.md`，对 17 个成员 crate＋
   `tests` 按 ADR-108 四级判据复核（基线 `4588f8d` 全量 74 个测试二进制、1590 passed、

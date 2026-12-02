@@ -3421,6 +3421,21 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   字符串），并补负极性测试（无 `TurnFinished` 时 turn 不得 completed／failed）。
   web 92/92、bin 167/167、app 329/329。**未完成**：前端改用投影行（仍平铺消息）、
   UI 负极性端到端测试；故 T439 不勾、Check 511 保持 missing，矩阵“部分”。
+  **第五批进度（2026-12-02，G1 前端消费投影行）**：新增
+  `crates/whcode-web/frontend/projection.js`——浏览器侧等价 `ProjectionStore`（快照原子
+  替换、schema 版本拒绝、增量 upsert／removed 整帧应用、迟到／重复帧丢弃、gap／epoch／
+  无 base 要求重同步、`applyResume` 续传）与 `turnStateKey` 封闭状态映射（只有
+  `completed_success` 映射“已完成”，未知原因落 `unknown`）；`chat.js` 以 ESM 导入该
+  模块，载入即取 `GET /api/chat/projection` 快照、WS `open` 发 `projection.resync`
+  （带 `epoch`＋`seq`），消费 `projection.snapshot`／`resume`／`delta`／`error` 帧，
+  按投影行渲染 turn 头（状态徽标）／用户输入／assistant 正文／工具调用／交付物／时间线
+  标记；同 `epoch` 且 seq 更小的陈旧快照到来自动改走续传（防状态倒退）；服务端直出历史
+  在投影接管后让位（无 JS 时仍可读）；`/projection.js` 进静态资产白名单与前端预算审计
+  （chat gzip 7975 B、CSS 5959 B、DOM chat 42，均达标）。新增契约测试：线格式字段固定
+  （快照／增量逐字段）、投影模块接线与语义锚点、turn 状态仅成功态映射完成、渲染端不得
+  推导完成态；本地 bun 冒烟 31 项全通过（`artifacts/projection-g1-bun-smoke.txt`）。
+  **未完成**：浏览器真实 WS 视觉冒烟（需实跑 serve 与浏览器）、CI run 回填；故 T439 不勾、
+  Check 511 仍不勾（缺 CI 证据）。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）
@@ -3521,6 +3536,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   全部动作名与生效绑定（含 `ui.shortcuts` 覆盖），冲突同行提示——设置页成为快捷键的
   可发现落点（键 `settings.panels.shortcuts.title` 已入 13 语言目录并同步 PO）。
   gui 63/63；未做外观／供应商等其余设置项与配额面板。
+  **第三批进度（2026-12-02，G3-01／02／05，原生 GUI 口径）**：设置项可持久化、可撤销——
+  `whcode_gui::{UiPreferences, SettingsStore, FontsSource, FontRow}`；装配根
+  `crates/whcode-bin/src/ui_settings.rs` 落工作区配置目录 `ui.json`（版本 1、16 KiB 上限、
+  原子替换、缺失为默认、损坏／未知版本／未知主题显式报错）；启动时偏好主题覆盖配置并显式
+  回退。高级面板新增“外观”（六主题即时切换＋恢复默认＋保存反馈）、“供应商”（模型目录
+  刷新入口）、“字体”（只读状态＋{complete}/{total} 摘要＋前 8 行 complete／missing）三节；
+  新键 17 个入 13 语言目录并同步 PO。gui 67/67、bin `ui_settings` 2/2。
+  **未完成／缺口**：字号设置、插件／Hook 设置面、供应商能力徽标、配额面板（无供应商配额
+  数据源，登记为“未取得”，不伪造）——故不勾选，Check 517 保持 `missing`；双端差异按矩阵
+  “有意差异”行登记（Web 无桌面外观／字体，GUI 不写证书库）。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）
@@ -3536,6 +3561,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   全程 iced 原生，无 WebView／HTML。gui 63/63（成功／失败／未接入 1 条）、bin 168/168
   （路径越界／二进制／超限 1 条）。**未完成**：Web 预览、Office／PDF／PPTX、图片、
   内联 diff 与折叠；故不勾选，Check 518 保持 missing。
+  **第二批进度（2026-12-02，G3-03／04）**：`whcode_app::preview` 成为 GUI／Web 同一预览
+  口径（文本扩展名白名单、图片与 Office／PDF 文档分类、拒绝绝对路径／`..`／根外／非白名单／
+  超限；文本 256 KiB 截断；二进制只返回类型与元数据）。装配根 `WorkspaceFilePreview`
+  委托该实现并以 `whcode_platform::open`（Windows `cmd /C start`、其余 `xdg-open`）系统
+  打开，桌面端无 WebView。Web 新增 `GET /api/preview`（surface `view.preview`，Web 已实现；
+  未注入工作区根显式 invalid_state）；GUI 预览面板对二进制显示类型提示与“在系统打开”，
+  打开失败显式。diff 视图默认折叠长段上下文（保留变更行与前后 3 行）、可展开，行文本二次
+  脱敏（Bearer／`sk-`／`token=` 等），有折叠与脱敏单测。gui 67/67、app preview 4/4、
+  web preview 路由 1/1、platform open 1/1。**未完成／缺口**：markdown／mermaid 渲染、
+  应用内图片渲染（改为系统打开）、工具卡内联 diff、Web diff 折叠的同语义（Web 目前只读
+  `/api/diff` 平铺）——故不勾选，Check 518 保持 `missing`。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）
