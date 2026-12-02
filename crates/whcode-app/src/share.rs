@@ -388,6 +388,36 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// T451／FR-822：工具事件载荷里的嵌套凭据同样被脱敏；分享包不含敏感材料。
+    #[test]
+    fn share_bundle_redacts_nested_tool_credentials() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "工具会话", "active", 1_000).expect("创建");
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                 kind, payload_json, ts, persistence_level)
+             VALUES (1, 'E-1', 'S-1', NULL, NULL, 'call-1', 'ToolCallStarted',
+                     CAST(? AS JSON)::VARIANT, current_timestamp, 'redacted')",
+            params![
+                r#"{"tool_name":"shell","arguments":{"api_key":"sk-live-1","nested":{"password":"p@ss-1"}},"note":"普通说明"}"#
+            ],
+        )
+        .expect("插入工具事件");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("tool-redact");
+        let out = dir.join("tool.json");
+        let result =
+            export_session(&conn, &policy, &actor, "S-1", &out, 2_000).expect("导出工具会话");
+        assert!(result.redacted);
+
+        let text = std::fs::read_to_string(&out).expect("读文件");
+        assert!(!text.contains("sk-live-1"), "嵌套 api_key 不得出现");
+        assert!(!text.contains("p@ss-1"), "嵌套 password 不得出现");
+        assert!(text.contains("普通说明"), "普通正文保留");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn share_requires_session_read_capability() {
         let conn = migrated();

@@ -3613,6 +3613,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：分享与远程增强，但不扩大攻击面；目标：导出默认脱敏；
   用户意图：4.0 分享体验；判据：凭据不在包内、SSH 不变、移动／Bot 登记；非目标：不做
   Relay；手段后置——先定导出清单与脱敏规则）
+  **进度（2026-12-02，G4 批次三）**：本地脱敏导出已随 T261 交付（`session share`：redacted
+  级、自校验 sha256、事件／字节上限、不覆盖、权限 `SessionRead`；见 `whcode_app::share`
+  与 cui_dispatch 用例）。本批补嵌套工具载荷脱敏端到端用例（`api_key`／`password` 嵌套
+  字段不出现、普通正文保留）。SSH 白名单与 TOFU 未改动（`whcode-ssh::trust` 既有用例）。
+  手机远控与 Bot 已在矩阵登记“有意差异／不排期”（`docs/matrices/zcode4-ui-parity.md`）。
+  **剩余**：可选落地页未排期（任务书标注可选）。
 
 - [ ] T452（FR-823／TB-09／ADR-105）模型供应商与 Coding Plan：模型目录、能力徽标、发送／
   切换／恢复统一解析链；Coding Plan 可选、默认关闭、凭据不落库、可撤销；目录缺失回退

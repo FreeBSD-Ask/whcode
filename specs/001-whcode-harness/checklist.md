@@ -1913,6 +1913,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包
   不含凭据与敏感材料；SSH 白名单与 TOFU 不变；移动／Bot 矩阵登记“登记不排期”。**未取得**：
   分享扩展未实现。
+  **进度（2026-12-02，G4 批次三，不改变证据态）**：本地脱敏导出随 T261 已交付并有 5 项
+  端到端用例（含本批新增的嵌套工具载荷脱敏：`api_key`／`password` 不出现）；SSH 白名单与
+  TOFU 未改动；手机远控与 Bot 在矩阵登记“有意差异／不排期”。三项判据均已有证据，待复核
+  人勾选；可选落地页按任务书标注为可选，未排期。
 
 - [ ] Check 524: [missing] 模型供应商与 Coding Plan（T452／FR-823／ADR-105）：来源：
   `docs/chat/model-resolution-chain-audit.md`、`docs/coding-plan/*`。判据：发送／切换／
