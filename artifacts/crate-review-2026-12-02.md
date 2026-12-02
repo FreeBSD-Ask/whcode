@@ -75,7 +75,8 @@
 
 **证据缺口**
 
-1. `whcode-app`／`whcode-store` 行覆盖 89.42%／89.70%，低于 FR-762 的 90%（CI 非阻断）。
+1. `whcode-app`／`whcode-store` 行覆盖 89.42%／89.70%，低于 FR-762 的 90%（CI 非阻断）；
+   手动 dispatch run 46886206516 的 `coverage-pilot` job 因此退出码 1（2026-12-02 实测）。
 2. FreeBSD／ARM64 的平台复核结论只作平台证据，未进入本表判定（ADR-013／ADR-074）。
 3. 性能类判据缺同夹具测量；T455 完成后补测，再复核 `whcode-app::turn`、`whcode-bin::serve`。
 4. 本表基线为 `4588f8d`；工作树中并行会话的未提交改动不在复核范围，合入后需增量复核受影响 crate。

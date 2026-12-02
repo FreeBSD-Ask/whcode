@@ -64,10 +64,10 @@
 | `workflows` | `check-workflows.py` | 同输入均为“工作流语义门禁通过”，退出码 0 |
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
 
-`whcode-xtask` 有 42 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 50 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
-FR 区间/并列与缺口解析、工作流 matrix/permissions）。**2026-12-02（G5）**：`code-scanning`
+FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要）。**2026-12-02（G5）**：`code-scanning`
 子命令迁入（`gh api` 只作凭据与 HTTP 适配；真实仓库复核 0 条 open 告警），CI 的
 `code-scanning` job 已改为 `cargo run … code-scanning`。**其余 22 个 Python 脚本未迁移**，
 CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub API 与清单写入，

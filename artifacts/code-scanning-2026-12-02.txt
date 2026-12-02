@@ -5,5 +5,7 @@ code-scanning check（whcode-xtask，Rust 迁移版）
   命令：cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
 - 2026-12-02 11:5xZ head 5c21e3c：CodeQL run 46880686299 success；本地 Rust 门禁复核 0 条 open
 - 2026-12-02 12:0xZ 手动 dispatch run 46886206516：`code-scanning` job（Rust 入口）success，
-  证明切换后的 CI 步骤可运行；platform-verification push run 46880686241 全绿。
+  证明切换后的 CI 步骤可运行。该 dispatch 运行整体 conclusion=failure，失败 job 为
+  `coverage-pilot`（既有覆盖率通道，退出码 1；本地 app 89.42%／store 89.70% 低于 90%），
+  与本批 code-scanning 步骤无关；push run 46880686241（`5c21e3c`）全绿。
 说明：查询走 GitHub API（gh 只作凭据与 HTTP 适配）；0 条为 API 返回值，不是本地推断。

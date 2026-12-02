@@ -175,7 +175,7 @@ python .github/scripts/check-eol.py                   # LF + 无 BOM 审计
 python .github/scripts/check-docs-style.py            # 文档文风验收（禁用词/表情符号/直引号/套话）
 python .github/scripts/i18n-po.py --check             # i18n PO 源文件与内建目录同步
 python .github/scripts/check-workflows.py       # CI workflow 语义门禁（与 CI 同源）
-python .github/scripts/check-code-scanning.py   # Code Scanning 零 open 告警门禁（推送后复核；需 GitHub 凭据与网络）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning   # Code Scanning 零 open 告警门禁（Rust 入口；推送后复核，需 GitHub 凭据与网络）
 python .github/scripts/benchmarks/measure-resources.py               # 资源铁律 M1/C4：测试进程 RSS/CPU 达标
 python .github/scripts/benchmarks/check-frontend-budget.py    # 前端预算审计（涉及前端时）
 python .github/scripts/check-adr-limits.py                    # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
@@ -188,6 +188,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline
@@ -313,7 +314,8 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 ### 5.2 Code Scanning 零告警铁律（2026-10-28，用户指令）
 
 - `security/code-scanning` 必须**时刻保持 0 条 open 告警**。
-  推送后必须运行 `python .github/scripts/check-code-scanning.py` 复核；`platform-verification.yml` 的
+  推送后必须运行 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning`
+  复核（Rust 入口；Python 版仅在迁移对照期保留）；`platform-verification.yml` 的
   `code-scanning` job 在每周 schedule 与手动触发时复核。查询被阻塞（无凭据/无网络/无
   分析）时写“阻塞”并停下，不得跳过、不得以本地推断冒充通过（ADR-037）。
 - **分析配置（2026-11-28 用户指令，advanced setup）**：Code Scanning 由仓库自管工作流
@@ -345,7 +347,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - 装配期需要在“不接触密钥”的前提下校验剖面（如鉴权头重复）：用
   `AuthScheme::declared_header_names()`／`declared_query_names()` 这类**声明名**，不要先
   `inject()` 再比较——求值结果一旦进入返回值作用域，整条输出链都会被判为密钥派生。
-- 新增或修改测试后，必须在本机复跑 `.github/scripts/check-code-scanning.py`；
+- 新增或修改测试后，必须在本机复跑 `cargo run -p whcode-dev --bin whcode-xtask -- code-scanning`；
   有 open 告警必须修完再推送，不得“先推再修”。
 
 ## 6. UI 与资源纪律

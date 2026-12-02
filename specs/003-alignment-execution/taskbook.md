@@ -124,7 +124,19 @@ G5 完成且以下同时成立：
 
 ## 8. 执行状态（2026-12-02）
 
-- **总状态**：未完成。G1—G4 尚未启动；G5 部分执行，按第 7 节不得标“已完成”。
+- **总状态**：未完成。G1、G5 部分执行；G2、G4 未启动；G3 已执行并登记缺口。
+- **G3 已取得（2026-12-02，本组自验）**：
+  - G3-01：外观（六主题＋恢复默认）、供应商目录入口、字体只读状态；偏好经装配根
+    `ui.json`（版本／16 KiB／原子替换）持久化，可撤销。
+  - G3-02：用量区沿用 `usage_anchor`；配额无供应商数据源，登记“未取得”（不伪造）。
+  - G3-03：`whcode_app::preview` 统一 GUI／Web 白名单与边界；Office／PDF／PPTX 与图片
+    委托系统默认应用打开（无 WebView）；Web `GET /api/preview`（surface `view.preview`）。
+  - G3-04：diff 默认折叠长上下文并可展开，行文本二次脱敏。
+  - G3-05：双端设置差异按矩阵“有意差异”行登记。
+  - 测试：gui 67/67、bin `ui_settings` 2/2、app preview 4/4、web preview 路由 1/1、
+    platform open 1/1。
+- **G3 未取得**：字号、插件／Hook 设置面、供应商能力徽标、配额面板、markdown／mermaid
+  与应用内图片渲染、工具卡内联 diff、Web diff 折叠；Check 517／518 保持 `missing`。
 - **G5 已取得**：
   - G5-01：T456 复核表 `artifacts/crate-review-2026-12-02.md`（基线 `4588f8d`：74 个测试
     二进制、1590 passed、0 failed；结论保持 18、重构 0、重写 0、退役 0），主账本
@@ -135,9 +147,10 @@ G5 完成且以下同时成立：
     （`88d30da`）与 [46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）success；CodeQL run 46861399029／46880686299 success；手动 dispatch
     [46886206516](https://github.com/FreeBSD-Ask/whcode/actions/runs/46886206516) 的
-    `code-scanning` job（Rust 入口）success；`code-scanning` 复核 0 条 open；
-    `requirements-dev.txt` 的 Pillow 升至 13.0.0 修复 60 条 Dependabot 告警（GitHub 重扫
-    未完成，告警页面仍显示 open）。
+    `code-scanning` job（Rust 入口）success（该运行整体 failure 仅因 `coverage-pilot`
+    退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
+    `code-scanning` 复核 0 条 open；`requirements-dev.txt` 的 Pillow 升至 13.0.0 修复
+    60 条 Dependabot 告警（GitHub 重扫未完成，告警页面仍显示 open）。
 - **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节第 1、2、3、5、6 项均不能成立。
 - **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
   本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。
