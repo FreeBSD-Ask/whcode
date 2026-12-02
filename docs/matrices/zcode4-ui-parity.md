@@ -65,12 +65,12 @@
 | L 持久化 | 事件溯源与幂等 | `docs/conversation-transcript-storage.md` | ADR-001／036 | 已对齐 | 既有 FR-201—208 | 存储协议变化 |
 | L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；Web 前端 `projection.js` 消费投影行（本地已接，缺浏览器实跑与 CI） | 部分 | FR-810／T439 | 同步协议变化 |
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | FR-767 | 已对齐 | 既有 FR-767 | 迁移策略变化 |
-| L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | GUI 会话视图与侧栏原生 `●` 标记运行中（`ViewSnapshot.active_sessions`）；置顶／未读缺 | 部分 | FR-813／T442／Check 514 | 索引协议变化 |
+| L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | GUI 会话视图与侧栏原生 `●` 标记运行中；置顶（v19）与未读（v20）持久、可撤销；草稿（v21）与文件变更摘要／通知路由已接线 | 已对齐 | FR-813／T442／Check 514 | 索引协议变化 |
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | tasks 表有；组织态缺 | 缺 | FR-813／T442 | 组织态语义变化 |
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区；无右栏 | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
-| M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 无 | 缺 | FR-814／T443 | 分屏语义变化 |
+| M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；side pane 标签／终端标签／文件树仍缺 | 部分 | FR-814／T443 | 分屏语义变化 |
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
-| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（迁移 v19＋审计＋★ 标记＋置顶排序）；未读／草稿缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、草稿（v21）与通知路由；任务草稿与 sessions×tasks 字段级 join 仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |

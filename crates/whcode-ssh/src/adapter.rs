@@ -564,6 +564,9 @@ mod tests {
         include_str!("../../whcode-store/migrations/0006_events_variant.sql"),
         // v19（T442）：sessions.pinned；会话列表读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
+        include_str!("../../whcode-store/migrations/0020_sessions_read_cursor.sql"),
+        include_str!("../../whcode-store/migrations/0021_session_drafts.sql"),
+        include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
     );
 
     fn migrated_memory_conn() -> Connection {

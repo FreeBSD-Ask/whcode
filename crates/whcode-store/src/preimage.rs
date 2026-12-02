@@ -26,8 +26,20 @@ pub const MAX_PREIMAGES_PER_SESSION: usize = 50;
 /// 每会话前像内容合计上限（字节）。
 pub const MAX_PREIMAGE_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 
-/// 一条前像（读取视图）。
+/// 文件变更摘要的路径上限（T442／FR-813；有界展示，超出标记截断）。
+pub const MAX_FILE_CHANGE_PATHS: usize = 64;
+
+/// 单个文件的变更计数（文件变更摘要行）。
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChangeRow {
+    /// 工作区内相对路径。
+    pub path: String,
+    /// 该路径被写入的次数。
+    pub changes: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+/// 一条前像（读取视图）。
 pub struct PreimageRow {
     /// 行 ID（`PI-<n>`）。
     pub id: String,
@@ -41,6 +53,52 @@ pub struct PreimageRow {
     pub content: Option<String>,
     /// 跳过原因（`too_large`／`not_utf8`）；`None` 表示有内容。
     pub skipped_reason: Option<String>,
+}
+
+/// 会话的文件变更摘要（T442／FR-813）：按路径聚合前像记录，最近写入优先，有界。
+///
+/// 只返回路径与次数，不返回内容——摘要用于侧栏／对话区的“已修改文件”提示，
+/// 内容仍走前像列表（授权与截断规则不变）。
+///
+/// # Errors
+///
+/// `limit` 不在 `1..=MAX_FILE_CHANGE_PATHS`、会话不存在或数据库读取失败时返回 [`WhError`]。
+pub fn file_changes(
+    conn: &Connection,
+    session_id: &str,
+    limit: usize,
+) -> Result<Vec<FileChangeRow>, WhError> {
+    if limit == 0 || limit > MAX_FILE_CHANGE_PATHS {
+        return Err(WhError::invalid_state(format!(
+            "文件变更 limit 必须在 1..={MAX_FILE_CHANGE_PATHS}"
+        )));
+    }
+    if crate::directory::get_session(conn, session_id)?.is_none() {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在：{session_id}"),
+        ));
+    }
+    let mut stmt = conn
+        .prepare(
+            "SELECT path, count(*) AS changes, max(created_at) AS last_at
+             FROM file_preimages WHERE session_id = ?
+             GROUP BY path ORDER BY last_at DESC, path LIMIT ?",
+        )
+        .map_err(|err| store_err("读取文件变更摘要", err))?;
+    let rows = stmt
+        .query_map(params![session_id, limit as i64], |row| {
+            Ok(FileChangeRow {
+                path: row.get(0)?,
+                changes: row.get(1)?,
+            })
+        })
+        .map_err(|err| store_err("读取文件变更摘要", err))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.map_err(|err| store_err("读取文件变更摘要", err))?);
+    }
+    Ok(out)
 }
 
 /// 登记一条前像（内容或跳过原因恰有一个）。
@@ -226,6 +284,30 @@ mod tests {
         let conn = Connection::open_in_memory().expect("内存数据库");
         apply_migrations(&conn).expect("迁移");
         conn
+    }
+
+    /// T442／FR-813：文件变更摘要按路径聚合、最近写入优先、有界且不含内容。
+    #[test]
+    fn file_changes_aggregate_paths_without_content() {
+        let conn = migrated();
+        let session =
+            crate::directory::create_session(&conn, "摘要", None, "active", 1_000).expect("会话");
+        record(&conn, &session.id, "X-1", "src/b.rs", 1, Some("old"), None).expect("b");
+        record(&conn, &session.id, "X-2", "src/a.rs", 2, Some("old"), None).expect("a");
+        record(&conn, &session.id, "X-3", "src/b.rs", 2, Some("old"), None).expect("b again");
+
+        let rows = file_changes(&conn, &session.id, 64).expect("摘要");
+        assert_eq!(rows.len(), 2, "两个路径");
+        assert_eq!(rows[0].path, "src/b.rs", "最近写入优先");
+        assert_eq!(rows[0].changes, 2, "同路径计数聚合");
+        assert_eq!(rows[1].changes, 1);
+
+        let limited = file_changes(&conn, &session.id, 1).expect("limit");
+        assert_eq!(limited.len(), 1, "limit 生效");
+        let err = file_changes(&conn, &session.id, MAX_FILE_CHANGE_PATHS + 1).expect_err("超限");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        let err = file_changes(&conn, "S-missing", 8).expect_err("缺失会话");
+        assert_eq!(err.code, ErrorCode::NotFound);
     }
 
     #[test]

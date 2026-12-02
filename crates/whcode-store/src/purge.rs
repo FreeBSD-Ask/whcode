@@ -2,7 +2,7 @@
 //!
 //! 清理以**会话为根**：删除一个会话意味着删除它的全部从属行——`tasks`、`checkpoints` 与
 //! `runtime_executions`（经 `task_id` 关联）、`events`、`messages`、`stage_artifacts`、
-//! `context_windows`、`session_overview`，最后是 `sessions` 本行。以下内容**不在**清理范围：
+//! `context_windows`、`session_overview`、`session_drafts`，最后是 `sessions` 本行。以下内容**不在**清理范围：
 //!
 //! - `audit`：审计不随普通会话 TTL 自动清除（data-model.md §1、§10.3）；
 //! - `workspace_meta` / `runtime_state` / `schema_migrations`：全局状态；
@@ -43,7 +43,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use duckdb::{Connection, params, params_from_iter};
+use duckdb::{Connection, OptionalExt, params, params_from_iter};
 use serde::Serialize;
 use whcode_domain::{AuditAction, ErrorCode, WhError};
 
@@ -194,6 +194,8 @@ pub struct PurgeCounts {
     pub context_windows: i64,
     /// `session_overview` 行数。
     pub session_overview: i64,
+    /// 会话草稿行数（T442／FR-813；每会话至多一行）。
+    pub session_drafts: i64,
 }
 
 /// 清理预览（也是执行的冻结计划）。
@@ -568,6 +570,92 @@ pub fn set_pinned(
     Ok(updated)
 }
 
+/// 会话已读／未读标记（T442／FR-813）：读写游标 `sessions.last_read_seq`，可撤销。
+///
+/// `read = true` 把游标推进到该会话当前最大事件 seq；`read = false` 回到 0（撤销）。
+/// 返回新的游标值，调用方据此刷新未读计数。审计动作 `session_read_mark`。
+///
+/// # Errors
+///
+/// 会话不存在返回 [`ErrorCode::NotFound`]；数据库写入失败返回 [`WhError`]。
+pub fn set_session_read(
+    conn: &mut Connection,
+    session_id: &str,
+    read: bool,
+    actor: &str,
+) -> Result<u64, WhError> {
+    if session_id.trim().is_empty() {
+        return Err(WhError::new(ErrorCode::InvalidState, "会话标识不能为空"));
+    }
+    let tx = conn
+        .transaction()
+        .map_err(|err| db_err("开始已读事务", err))?;
+    let exists = tx
+        .query_row(
+            "SELECT 1 FROM sessions WHERE id = ?",
+            params![session_id],
+            |_| Ok(()),
+        )
+        .optional()
+        .map_err(|err| db_err("核对会话存在性", err))?;
+    if exists.is_none() {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在，已读标记未执行：{session_id}"),
+        ));
+    }
+    let cursor = if read {
+        tx.execute(
+            "UPDATE sessions SET last_read_seq = COALESCE(
+                 (SELECT max(seq) FROM events WHERE session_id = ?), 0)
+             WHERE id = ?",
+            params![session_id, session_id],
+        )
+        .map_err(|err| db_err("推进读取游标", err))?;
+        tx.query_row(
+            "SELECT COALESCE(last_read_seq, 0) FROM sessions WHERE id = ?",
+            params![session_id],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|err| db_err("读取游标", err))?
+    } else {
+        tx.execute(
+            "UPDATE sessions SET last_read_seq = 0 WHERE id = ?",
+            params![session_id],
+        )
+        .map_err(|err| db_err("撤销读取游标", err))?;
+        0
+    };
+    let cursor = u64::try_from(cursor.max(0)).unwrap_or(0);
+    let audit_id = format!(
+        "read-{}-{}",
+        if read { "on" } else { "off" },
+        checksum(session_id)
+    );
+    let detail = serde_json::json!({
+        "read": read,
+        "last_read_seq": cursor,
+        "sessions": session_list_json(&[session_id.to_string()]),
+    });
+    tx.execute(
+        "INSERT INTO audit (id, actor, action, target, detail_json, ts)
+         VALUES (?, ?, ?, ?, CAST(? AS JSON)::VARIANT, current_timestamp)",
+        params![
+            audit_id,
+            actor,
+            AuditAction::SessionReadMark.as_str(),
+            format!(
+                "session by id ({session_id}) [session] ({})",
+                if read { "read" } else { "unread" }
+            ),
+            detail.to_string(),
+        ],
+    )
+    .map_err(|err| db_err("写入已读审计", err))?;
+    tx.commit().map_err(|err| db_err("提交已读事务", err))?;
+    Ok(cursor)
+}
+
 /// 预览清理（FR-509 第 1 项）：只读地冻结清理集，不写库。
 ///
 /// 预览时点执行一次活跃会话保护检查；命中保护的会话进入 `skipped_protected`，
@@ -674,6 +762,7 @@ pub fn preview_purge(
         messages: count_by_ids(conn, "messages", "session_id", &selected)?,
         context_windows: count_by_ids(conn, "context_windows", "session_id", &selected)?,
         session_overview: count_by_ids(conn, "session_overview", "session_id", &selected)?,
+        session_drafts: count_by_ids(conn, "session_drafts", "session_id", &selected)?,
     };
 
     Ok(PurgePreview {
@@ -787,6 +876,12 @@ pub fn execute_purge(
         session_overview: rows_i64(delete_by_ids(
             &tx,
             "session_overview",
+            "session_id",
+            &final_sessions,
+        )?),
+        session_drafts: rows_i64(delete_by_ids(
+            &tx,
+            "session_drafts",
             "session_id",
             &final_sessions,
         )?),
@@ -1051,6 +1146,15 @@ mod tests {
         insert_stage_artifact(conn, "A-1", session_id);
         insert_context_window(conn, "W-1", session_id);
         insert_session_overview(conn, session_id);
+        insert_session_draft(conn, session_id);
+    }
+
+    fn insert_session_draft(conn: &Connection, session_id: &str) {
+        conn.execute(
+            "INSERT INTO session_drafts (session_id, body) VALUES (?, '草稿')",
+            params![session_id],
+        )
+        .expect("插入草稿");
     }
 
     fn audit_rows(conn: &Connection) -> i64 {
@@ -1134,6 +1238,7 @@ mod tests {
                 messages: 2,
                 context_windows: 1,
                 session_overview: 1,
+                session_drafts: 1,
             }
         );
 

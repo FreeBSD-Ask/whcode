@@ -791,6 +791,9 @@ msgstr "保存に失敗しました：{error}"
 msgid "gui.model.saved"
 msgstr "{path} に保存しました。再起動後にモデル一覧へ表示されます"
 
+msgid "gui.notice.turn"
+msgstr "セッション {session} が完了"
+
 msgid "gui.op.archive"
 msgstr "アーカイブ"
 
@@ -817,6 +820,12 @@ msgstr "パージ対象の日数"
 
 msgid "gui.op.input.title"
 msgstr "タイトル"
+
+msgid "gui.op.mark_read"
+msgstr "既読にする"
+
+msgid "gui.op.mark_unread"
+msgstr "未読にする"
 
 msgid "gui.op.new"
 msgstr "新規"
@@ -940,6 +949,9 @@ msgstr "候補"
 
 msgid "gui.palette.title"
 msgstr "コマンドパレット"
+
+msgid "gui.pane.empty"
+msgstr "空のペイン"
 
 msgid "gui.plan.off"
 msgstr "計画モード：オフ"
@@ -1096,6 +1108,12 @@ msgstr "実行中"
 
 msgid "gui.tool.title"
 msgstr "ツール呼び出し"
+
+msgid "gui.workspace.files"
+msgstr "変更ファイル {n} 件"
+
+msgid "gui.workspace.files_more"
+msgstr "変更ファイル {n} 件（他 {more} 件）"
 
 msgid "menu.context"
 msgstr "コンテキスト"

@@ -111,6 +111,21 @@ fn migrated() -> Connection {
             "../../crates/whcode-store/migrations/0019_sessions_pinned.sql"
         ))
     })
+    .and_then(|_| {
+        conn.execute_batch(include_str!(
+            "../../crates/whcode-store/migrations/0020_sessions_read_cursor.sql"
+        ))
+    })
+    .and_then(|_| {
+        conn.execute_batch(include_str!(
+            "../../crates/whcode-store/migrations/0021_session_drafts.sql"
+        ))
+    })
+    .and_then(|_| {
+        conn.execute_batch(include_str!(
+            "../../crates/whcode-store/migrations/0022_gui_layout.sql"
+        ))
+    })
     .expect("迁移");
     conn
 }

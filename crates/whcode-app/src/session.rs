@@ -316,6 +316,73 @@ pub fn set_session_pinned(
     show_session(conn, policy, actor, session_id)
 }
 
+/// 会话已读／未读标记（T442／FR-813）：可逆组织态，返回更新后的会话行。
+///
+/// 权限按 `SessionRead`：读游标是用户自己的查看状态，不改变会话内容。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在或存储失败时返回 [`WhError`]。
+pub fn set_session_read_state(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    read: bool,
+) -> Result<SessionRow, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    whcode_store::set_session_read(conn, session_id, read, &actor.id)?;
+    show_session(conn, policy, actor, session_id)
+}
+
+/// 保存会话草稿（T442／FR-813）：只有正文字节上限，不做正文改写。
+///
+/// 草稿是用户未提交的本地内容；写入留存储层审计（不记正文）。权限按 `SessionRead`。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在、正文超限或存储失败时返回 [`WhError`]。
+pub fn save_session_draft(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    body: &str,
+) -> Result<(), WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    whcode_store::save_draft(conn, session_id, body, &actor.id)
+}
+
+/// 读取会话草稿（T442／FR-813）；没有草稿时返回 `None`（不伪造空串来源）。
+///
+/// # Errors
+///
+/// 权限拒绝或存储读取失败时返回 [`WhError`]。
+pub fn load_session_draft(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+) -> Result<Option<String>, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    whcode_store::load_draft(conn, session_id)
+}
+
+/// 清空会话草稿（T442／FR-813；显式动作，返回是否确实删除）。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在或存储失败时返回 [`WhError`]。
+pub fn clear_session_draft(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+) -> Result<bool, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    whcode_store::clear_draft(conn, session_id, &actor.id)
+}
+
 /// 删除会话（FR-101 delete；破坏性命令）。
 ///
 /// 复用清理全链：预览（`confirm = false` 时可直接作为 dry-run 输出）→ 显式确认 →

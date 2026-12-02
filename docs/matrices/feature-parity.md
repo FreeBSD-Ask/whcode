@@ -86,6 +86,7 @@ T190：新增证书库设置两行）。
 | `view.events` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
 | `view.spec` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
 | `view.diff` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.preview` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-817；cui_command_surface／six_view_scope |
 | `view.chat` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-711；部分 cui_command_surface（Web 经 llm API） |
 | `view.ledger` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-787；部分 cui_command_surface（Web 经 `GET /api/ledger`，T347） |
 | `view.checkpoints` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-748；部分 cui_command_surface／six_view_scope |

@@ -248,6 +248,9 @@ pub struct SessionRow {
     /// 是否置顶（T442／FR-813；排序时置顶优先，侧栏显示原生标记）。
     #[serde(default)]
     pub pinned: bool,
+    /// 未读事件数（T442／FR-813；v20 读取游标之后的事件数）。
+    #[serde(default)]
+    pub unread: u64,
 }
 
 /// 任务条目（只读快照）。
@@ -573,6 +576,7 @@ mod tests {
             created_at_ms: 0,
             last_active_at_ms: 0,
             pinned: false,
+            unread: 0,
             id: "S-1".to_string(),
             title: "会话".to_string(),
             stage: "plan".to_string(),
@@ -664,6 +668,7 @@ mod tests {
                 created_at_ms: 0,
                 last_active_at_ms: 0,
                 pinned: false,
+                unread: 0,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -728,6 +733,7 @@ mod tests {
                 created_at_ms: 0,
                 last_active_at_ms: 0,
                 pinned: false,
+                unread: 0,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -812,6 +818,7 @@ mod tests {
                 created_at_ms: 0,
                 last_active_at_ms: 0,
                 pinned: false,
+                unread: 0,
                 id: format!("S-{index}"),
                 title: "标题".to_string(),
                 stage: "plan".to_string(),

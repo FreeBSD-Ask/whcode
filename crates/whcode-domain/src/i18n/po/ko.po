@@ -791,6 +791,9 @@ msgstr "저장 실패: {error}"
 msgid "gui.model.saved"
 msgstr "{path}에 저장했습니다. 재시작 후 모델 목록에 표시됩니다"
 
+msgid "gui.notice.turn"
+msgstr "세션 {session} 완료"
+
 msgid "gui.op.archive"
 msgstr "보관"
 
@@ -817,6 +820,12 @@ msgstr "정리 기준 일수"
 
 msgid "gui.op.input.title"
 msgstr "제목"
+
+msgid "gui.op.mark_read"
+msgstr "읽음으로 표시"
+
+msgid "gui.op.mark_unread"
+msgstr "읽지 않음으로 표시"
 
 msgid "gui.op.new"
 msgstr "새로 만들기"
@@ -940,6 +949,9 @@ msgstr "제안"
 
 msgid "gui.palette.title"
 msgstr "명령 팔레트"
+
+msgid "gui.pane.empty"
+msgstr "빈 창"
 
 msgid "gui.plan.off"
 msgstr "계획 모드: 꺼짐"
@@ -1096,6 +1108,12 @@ msgstr "실행 중"
 
 msgid "gui.tool.title"
 msgstr "도구 호출"
+
+msgid "gui.workspace.files"
+msgstr "변경 파일 {n}개"
+
+msgid "gui.workspace.files_more"
+msgstr "변경 파일 {n}개(더 {more}개)"
 
 msgid "menu.context"
 msgstr "컨텍스트"

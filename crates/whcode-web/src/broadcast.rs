@@ -488,6 +488,9 @@ mod tests {
         include_str!("../../whcode-store/migrations/0016_messages_tool_linkage.sql"),
         // v19（T442）：sessions.pinned；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
+        include_str!("../../whcode-store/migrations/0020_sessions_read_cursor.sql"),
+        include_str!("../../whcode-store/migrations/0021_session_drafts.sql"),
+        include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
     );
 
     fn migrated() -> Connection {

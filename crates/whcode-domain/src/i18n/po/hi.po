@@ -791,6 +791,9 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.model.saved"
 msgstr "{path} में सहेजा गया; पुनः आरंभ के बाद सूची में दिखेगा"
 
+msgid "gui.notice.turn"
+msgstr "सत्र {session} पूरा हुआ"
+
 msgid "gui.op.archive"
 msgstr "आर्काइव करें"
 
@@ -817,6 +820,12 @@ msgstr "सफ़ाई की दिन-सीमा"
 
 msgid "gui.op.input.title"
 msgstr "शीर्षक"
+
+msgid "gui.op.mark_read"
+msgstr "पढ़ा हुआ चिह्नित करें"
+
+msgid "gui.op.mark_unread"
+msgstr "अपठित चिह्नित करें"
 
 msgid "gui.op.new"
 msgstr "नया"
@@ -940,6 +949,9 @@ msgstr "सुझाए गए"
 
 msgid "gui.palette.title"
 msgstr "कमांड पैलेट"
+
+msgid "gui.pane.empty"
+msgstr "खाली फलक"
 
 msgid "gui.plan.off"
 msgstr "योजना मोड: बंद"
@@ -1096,6 +1108,12 @@ msgstr "चल रहा है"
 
 msgid "gui.tool.title"
 msgstr "टूल कॉल"
+
+msgid "gui.workspace.files"
+msgstr "बदलित फ़ाइलें: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "बदलित फ़ाइलें: {n} (और {more})"
 
 msgid "menu.context"
 msgstr "संदर्भ"

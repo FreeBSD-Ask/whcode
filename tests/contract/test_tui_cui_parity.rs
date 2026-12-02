@@ -114,6 +114,9 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
             include_str!("../../crates/whcode-store/migrations/0015_coherence_runs.sql"),
             include_str!("../../crates/whcode-store/migrations/0016_messages_tool_linkage.sql"),
             include_str!("../../crates/whcode-store/migrations/0019_sessions_pinned.sql"),
+            include_str!("../../crates/whcode-store/migrations/0020_sessions_read_cursor.sql"),
+            include_str!("../../crates/whcode-store/migrations/0021_session_drafts.sql"),
+            include_str!("../../crates/whcode-store/migrations/0022_gui_layout.sql"),
         ))
         .expect("迁移");
         conn

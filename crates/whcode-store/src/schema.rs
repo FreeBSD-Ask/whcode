@@ -33,15 +33,18 @@ use whcode_domain::{ErrorCode, WhError};
 /// v14 增加发现复发归因与干预台账（P2.4／FR-794／ADR-084：模式、复发计数、封闭原因码）；
 /// v15 增加任务充分性计算报告表（FR-795／ADR-085：阶段、结论、逐条计数与反例明细）；
 /// v16 增加 messages 工具链路两列（T389／FR-797）；
-/// v19 增加会话置顶组织态列（T442／FR-813：`sessions.pinned`，可空列由读取层兜底）。
+/// v19 增加会话置顶组织态列（T442／FR-813：`sessions.pinned`，可空列由读取层兜底）；
+/// v20 增加会话未读读取游标（T442／FR-813：`sessions.last_read_seq`，未读＝seq 大于游标的事件数）；
+/// v21 增加会话草稿表（T442／FR-813：每会话至多一行，正文上限由存储层校验）；
+/// v22 增加 GUI 分屏布局表（T443／FR-814：单行，窗格数 1—4 与焦点／会话／宽度）。
 ///
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 19;
+pub const STORE_SCHEMA_VERSION: u32 = 22;
 
 /// 正式表数量（含 `schema_migrations`）。
-pub const TABLE_COUNT: usize = 22;
+pub const TABLE_COUNT: usize = 24;
 
 const MIGRATION_0001: &str = include_str!("../migrations/0001_initial.sql");
 const MIGRATION_0002: &str = include_str!("../migrations/0002_event_trace_indexes.sql");
@@ -62,6 +65,9 @@ const MIGRATION_0016: &str = include_str!("../migrations/0016_messages_tool_link
 const MIGRATION_0017: &str = include_str!("../migrations/0017_fts_index_meta.sql");
 const MIGRATION_0018: &str = include_str!("../migrations/0018_fts_tokenizer_refresh.sql");
 const MIGRATION_0019: &str = include_str!("../migrations/0019_sessions_pinned.sql");
+const MIGRATION_0020: &str = include_str!("../migrations/0020_sessions_read_cursor.sql");
+const MIGRATION_0021: &str = include_str!("../migrations/0021_session_drafts.sql");
+const MIGRATION_0022: &str = include_str!("../migrations/0022_gui_layout.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -84,6 +90,9 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (17, MIGRATION_0017),
     (18, MIGRATION_0018),
     (19, MIGRATION_0019),
+    (20, MIGRATION_0020),
+    (21, MIGRATION_0021),
+    (22, MIGRATION_0022),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

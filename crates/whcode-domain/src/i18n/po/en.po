@@ -791,6 +791,9 @@ msgstr "Save failed: {error}"
 msgid "gui.model.saved"
 msgstr "Saved to {path}; appears in the model list after restart"
 
+msgid "gui.notice.turn"
+msgstr "Session {session} completed"
+
 msgid "gui.op.archive"
 msgstr "Archive"
 
@@ -817,6 +820,12 @@ msgstr "Purge cutoff days"
 
 msgid "gui.op.input.title"
 msgstr "Title"
+
+msgid "gui.op.mark_read"
+msgstr "Mark read"
+
+msgid "gui.op.mark_unread"
+msgstr "Mark unread"
 
 msgid "gui.op.new"
 msgstr "New"
@@ -940,6 +949,9 @@ msgstr "Suggested"
 
 msgid "gui.palette.title"
 msgstr "Command palette"
+
+msgid "gui.pane.empty"
+msgstr "Empty pane"
 
 msgid "gui.plan.off"
 msgstr "Plan mode: off"
@@ -1096,6 +1108,12 @@ msgstr "Running"
 
 msgid "gui.tool.title"
 msgstr "Tool call"
+
+msgid "gui.workspace.files"
+msgstr "Files changed: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Files changed: {n} (more: {more})"
 
 msgid "menu.context"
 msgstr "Context"

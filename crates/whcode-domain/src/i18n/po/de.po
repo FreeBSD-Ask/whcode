@@ -791,6 +791,9 @@ msgstr "Speichern fehlgeschlagen: {error}"
 msgid "gui.model.saved"
 msgstr "Gespeichert unter {path}; erscheint nach Neustart in der Modellliste"
 
+msgid "gui.notice.turn"
+msgstr "Sitzung {session} abgeschlossen"
+
 msgid "gui.op.archive"
 msgstr "Archivieren"
 
@@ -817,6 +820,12 @@ msgstr "Aufbewahrungstage bis zur Bereinigung"
 
 msgid "gui.op.input.title"
 msgstr "Titel"
+
+msgid "gui.op.mark_read"
+msgstr "Als gelesen markieren"
+
+msgid "gui.op.mark_unread"
+msgstr "Als ungelesen markieren"
 
 msgid "gui.op.new"
 msgstr "Neu"
@@ -940,6 +949,9 @@ msgstr "Vorschläge"
 
 msgid "gui.palette.title"
 msgstr "Befehlspalette"
+
+msgid "gui.pane.empty"
+msgstr "Leerer Bereich"
 
 msgid "gui.plan.off"
 msgstr "Planmodus: aus"
@@ -1096,6 +1108,12 @@ msgstr "Läuft"
 
 msgid "gui.tool.title"
 msgstr "Werkzeugaufruf"
+
+msgid "gui.workspace.files"
+msgstr "Geänderte Dateien: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Geänderte Dateien: {n} (weitere: {more})"
 
 msgid "menu.context"
 msgstr "Kontext"

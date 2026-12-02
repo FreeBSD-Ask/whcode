@@ -3490,6 +3490,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   标记、侧栏排序置顶优先（归档仍最后）；`session_value` 暴露 `pinned`。store 1/1、
   app 1/1、gui 2 条（排序与星标）；bin/tui 兼容修复全绿。未做未读／草稿／文件变更摘要／
   通知路由与 Web 写面。
+  **第四批进度（2026-12-03，G2 垂直切片）**：迁移 v20 `sessions.last_read_seq`
+  （未读＝游标后事件数，读取层兜底 0）、v21 `session_drafts`（每会话一行，正文上限
+  16 KiB，超出显式拒绝）。store `set_session_read`（`session_read_mark` 审计，撤销回 0）
+  与 `draft::{save,load,clear}`（`session_draft` 审计只记字节与清空标记，不记正文）；
+  app 门面 `SessionReadMark`／`DraftSave|Load|Clear`，权限 `SessionRead`；GUI 侧栏原生
+  `•N` 未读标记、顶栏“标记已读/未读”可撤销、会话切换与关闭保存并恢复草稿（F6／窗格
+  切换同样保存）、文件变更摘要（前像表聚合，最多 8 条路径）与有界通知队列（8 条，
+  焦点会话不重复提示）；Web 写面 `/api/sessions/read|draft|draft/load` 经同一命令门面，
+  commandId 幂等沿用。store 4 条、app 3 条、gui 4 条、web 1 条新用例全绿。
+  **未完成**：任务草稿、sessions×tasks 字段级 join 的完整呈现、Web 任务页；故仍不勾选。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）
@@ -3500,6 +3510,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：从单会话视图到工作台；目标：分屏不复制连接与会话；
   用户意图：4.0 多会话体验；判据：四 pane、恢复、焦点、连接复用；非目标：不做移动端；
   手段后置——先定布局树与持久化模型）
+  **G2-05 进度（2026-12-03，原生 GUI 口径）**：迁移 v22 `ui_layout` 单行布局；
+  `whcode-store::layout` 与 app `LayoutSave|LayoutLoad` 校验窗格 1—4、焦点唯一、宽度
+  归一化；GUI 状态机 `pane_count`／`pane_focus`／`pane_sessions[4]`／`pane_widths[4]`，
+  1—4 窗格并排（焦点窗格完整对话＋composer，其余窗格只读有界预览）、点击标题或 F6
+  轮转焦点、窗格数快捷条、关闭窗格不移除会话槽位也不发停止命令；启动按持久化布局
+  恢复（已删除会话槽位清空）。连接复用：GUI 仍只有装配根注入的单一执行器／数据源，
+  窗格不新建连接、不新增常驻线程。gui 3 条新用例（分屏焦点与关闭、布局恢复、通知
+  队列）全绿。**未完成**：side pane 标签／终端标签／文件树与 pane 内 draft／session
+  切换的完整形态；故 T443 仍不勾选。
 
 - [x] T444（FR-815／TB-08／ADR-105）命令面板与快捷键：Cmd／Ctrl+K 面板，按名称、别名与
   来源过滤；快捷键注册、冲突检测与可配置；执行走 `FrontendCommand` 与权限检查；补键盘

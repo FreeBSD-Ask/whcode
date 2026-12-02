@@ -791,6 +791,9 @@ msgstr "Échec de l'enregistrement : {error}"
 msgid "gui.model.saved"
 msgstr "Enregistré dans {path} ; apparaît dans la liste après redémarrage"
 
+msgid "gui.notice.turn"
+msgstr "Session {session} terminée"
+
 msgid "gui.op.archive"
 msgstr "Archiver"
 
@@ -817,6 +820,12 @@ msgstr "Jours avant purge"
 
 msgid "gui.op.input.title"
 msgstr "Titre"
+
+msgid "gui.op.mark_read"
+msgstr "Marquer comme lu"
+
+msgid "gui.op.mark_unread"
+msgstr "Marquer comme non lu"
 
 msgid "gui.op.new"
 msgstr "Nouveau"
@@ -940,6 +949,9 @@ msgstr "Suggestions"
 
 msgid "gui.palette.title"
 msgstr "Palette de commandes"
+
+msgid "gui.pane.empty"
+msgstr "Volet vide"
 
 msgid "gui.plan.off"
 msgstr "Mode plan : désactivé"
@@ -1096,6 +1108,12 @@ msgstr "En cours"
 
 msgid "gui.tool.title"
 msgstr "Appel d’outil"
+
+msgid "gui.workspace.files"
+msgstr "Fichiers modifiés : {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Fichiers modifiés : {n} (autres : {more})"
 
 msgid "menu.context"
 msgstr "Contexte"

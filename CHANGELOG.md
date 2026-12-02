@@ -13,6 +13,21 @@
 
 ### 变更
 
+- **工作台组织态与分屏（2026-12-03，G2／T442 剩余／T443 部分／FR-813／814／Check 514／515
+  部分取证）**：迁移 v20 `sessions.last_read_seq`（未读＝游标后事件数，读取层兜底 0；
+  `session_read_mark` 审计，撤销回 0）、v21 `session_drafts`（每会话一行，正文上限
+  16 KiB，超出显式拒绝；`session_draft` 审计只记字节与清空标记，不记正文；随会话删除与
+  导出清理）、v22 `ui_layout` 单行布局（窗格 1—4、焦点唯一、会话引用与宽度）。app 门面新增
+  `SessionReadMark`／`DraftSave|Load|Clear`／`LayoutSave|Load`／`FileChanges`，权限统一按
+  `SessionRead`；文件变更摘要取前像表路径聚合（最多 8 条，不含正文），通知队列 8 条有界且
+  焦点会话不重复提示。GUI（全程 iced 原生）：侧栏 `•N` 未读标记、顶栏已读／未读可撤销、
+  会话切换与窗口关闭保存并恢复草稿、1—4 窗格并排（焦点窗格完整对话，其余只读预览）、
+  点击标题／F6 轮转焦点、窗格数快捷条、关闭窗格不发停止命令、启动恢复布局。Web（仅 Web
+  产品）新增 `POST /api/sessions/read|draft|draft/load`，经同一命令门面并沿用 commandId
+  幂等；布局为 GUI 专属，登记差异。store 4 条、app 3 条、gui 4 条、web 1 条新用例全绿。
+  **未取得**：任务草稿、sessions×tasks 字段级 join 的完整呈现、Web 任务页、side pane
+  标签／终端标签／文件树；Check 514／515 不勾，T442／T443 保持进行中。
+
 - **设置与预览（2026-12-02，G3／T445 剩余／T446 剩余／FR-816／817／Check 517／518 部分
   取证）**：GUI 设置项可持久化可撤销——新增 `whcode_gui::{UiPreferences, SettingsStore,
   FontsSource, FontRow}`，装配根 `whcode-bin::ui_settings` 以工作区配置目录 `ui.json`

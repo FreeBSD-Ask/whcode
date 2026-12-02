@@ -36,6 +36,8 @@ pub struct SessionRow {
     pub stage: String,
     /// 是否置顶（v19 列；可逆组织态，排序时置顶优先）。
     pub pinned: bool,
+    /// 未读事件数（v20 读取游标之后的事件数；0 表示已读）。
+    pub unread: u64,
 }
 
 fn dir_err(context: &str, err: impl std::fmt::Display) -> WhError {
@@ -59,11 +61,14 @@ fn row_to_session(row: &duckdb::Row<'_>) -> duckdb::Result<SessionRow> {
             .get::<_, Option<String>>(7)?
             .unwrap_or_else(|| "specify".to_string()),
         pinned: row.get::<_, Option<bool>>(8)?.unwrap_or(false),
+        unread: u64::try_from(row.get::<_, i64>(9)?.max(0)).unwrap_or(0),
     })
 }
 
 const SESSION_COLUMNS: &str = "id, title, epoch_us(created_at), epoch_us(last_active_at), \
-                                model, archived, status, stage, COALESCE(pinned, FALSE)";
+                                model, archived, status, stage, COALESCE(pinned, FALSE), \
+                                (SELECT count(*) FROM events e WHERE e.session_id = sessions.id \
+                                 AND e.seq > COALESCE(sessions.last_read_seq, 0))";
 
 /// 创建会话，返回含自动分配 ID 的完整行。
 ///
@@ -103,6 +108,7 @@ pub fn create_session(
         status: status.to_string(),
         stage: "specify".to_string(),
         pinned: false,
+        unread: 0,
     })
 }
 
@@ -144,6 +150,7 @@ pub fn create_session_with_id(
         status: status.to_string(),
         stage: "specify".to_string(),
         pinned: false,
+        unread: 0,
     })
 }
 
@@ -398,6 +405,49 @@ mod tests {
         let ordered = list_sessions(&conn, false, 10).expect("列表");
         assert_eq!(ordered[0].id, newer.id, "取消置顶后恢复创建时间序");
         assert!(!ordered[1].pinned);
+    }
+
+    /// T442／FR-813：未读＝游标之后的会话事件数；标记已读推进游标，撤销回到未读。
+    #[test]
+    fn unread_counts_follow_read_cursor() {
+        let mut conn = migrated();
+        let session = create_session(&conn, "未读", None, "active", 1_000).expect("创建");
+        for seq in 1..=3 {
+            conn.execute(
+                "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                     kind, payload_json, ts, persistence_level)
+                 VALUES (?, ?, ?, NULL, NULL, NULL, 'TurnStarted', CAST('{}' AS JSON)::VARIANT,
+                         current_timestamp, 'redacted')",
+                params![seq, format!("E-{seq}"), session.id],
+            )
+            .expect("插入事件");
+        }
+        let listed = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(listed[0].unread, 3, "三条事件均未读");
+
+        let cursor = crate::set_session_read(&mut conn, &session.id, true, "tester").expect("已读");
+        assert_eq!(cursor, 3, "游标推进到最大 seq");
+        let listed = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(listed[0].unread, 0, "标记已读后未读清零");
+
+        let (action,): (String,) = conn
+            .query_row(
+                "SELECT action FROM audit WHERE target LIKE 'session by id%'",
+                [],
+                |row| Ok((row.get(0)?,)),
+            )
+            .expect("已读审计");
+        assert_eq!(action, "session_read_mark");
+
+        let cursor =
+            crate::set_session_read(&mut conn, &session.id, false, "tester").expect("撤销");
+        assert_eq!(cursor, 0, "撤销回到未读基线");
+        let listed = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(listed[0].unread, 3, "撤销后未读恢复");
+
+        let err = crate::set_session_read(&mut conn, "S-missing", true, "tester")
+            .expect_err("缺失会话必须 not_found");
+        assert_eq!(err.code, ErrorCode::NotFound);
     }
 
     #[test]

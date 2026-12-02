@@ -791,6 +791,9 @@ msgstr "Не удалось сохранить: {error}"
 msgid "gui.model.saved"
 msgstr "Сохранено в {path}; появится в списке после перезапуска"
 
+msgid "gui.notice.turn"
+msgstr "Сессия {session} завершена"
+
 msgid "gui.op.archive"
 msgstr "Архивировать"
 
@@ -817,6 +820,12 @@ msgstr "Порог очистки, дней"
 
 msgid "gui.op.input.title"
 msgstr "Заголовок"
+
+msgid "gui.op.mark_read"
+msgstr "Отметить прочитанным"
+
+msgid "gui.op.mark_unread"
+msgstr "Отметить непрочитанным"
 
 msgid "gui.op.new"
 msgstr "Создать"
@@ -940,6 +949,9 @@ msgstr "Рекомендуемые"
 
 msgid "gui.palette.title"
 msgstr "Палитра команд"
+
+msgid "gui.pane.empty"
+msgstr "Пустая панель"
 
 msgid "gui.plan.off"
 msgstr "Режим плана: выкл"
@@ -1096,6 +1108,12 @@ msgstr "Выполняется"
 
 msgid "gui.tool.title"
 msgstr "Вызов инструмента"
+
+msgid "gui.workspace.files"
+msgstr "Изменено файлов: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Изменено файлов: {n} (ещё {more})"
 
 msgid "menu.context"
 msgstr "Контекст"

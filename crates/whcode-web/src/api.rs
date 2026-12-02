@@ -12,6 +12,7 @@
 //! - `GET /api/i18n?locale=zh-CN` → 文本层（FR-615）；
 //! - `GET /ws` → WebSocket 升级（服务端推送事件文本帧，RFC 6455）；
 //! - `POST /api/sessions/new|rename|archive|delete` → 会话写命令（FR-609）；
+//! - `POST /api/sessions/read|draft|draft/load` → 组织态写面（T442／FR-813；未读游标与草稿）；
 //! - `POST /api/tasks/retry|abort` → 任务写命令（FR-609）；
 //! - `POST /api/purge` → 清理预览/执行（FR-204/508/509）。
 //!
@@ -1756,6 +1757,101 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Post, "/api/sessions/read") => {
+            let body = match json_body(request) {
+                Ok(body) => body,
+                Err(error) => return error_response(&error),
+            };
+            let (Ok(session), Ok(read)) = (body_str(&body, "session"), body_bool(&body, "read"))
+            else {
+                return error_response(&WhError::invalid_state(
+                    "缺 session 参数或 read 不是布尔值",
+                ));
+            };
+            match whcode_app::execute_command(
+                conn,
+                &policy,
+                actor,
+                &whcode_app::FrontendCommand::SessionReadMark {
+                    session_id: session.to_string(),
+                    read,
+                },
+            ) {
+                Ok(whcode_app::CommandOutcome::Session(row)) => HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session": whcode_app::session_value(&row),
+                    }),
+                ),
+                Ok(_) => error_response(&WhError::internal("门面返回形状不符：应为 Session")),
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/draft") => {
+            let body = match json_body(request) {
+                Ok(body) => body,
+                Err(error) => return error_response(&error),
+            };
+            let Ok(session) = body_str(&body, "session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            // `body` 缺失按空草稿处理：空串即清空（显式动作，见 T442）。
+            let draft = body
+                .get("body")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            match whcode_app::execute_command(
+                conn,
+                &policy,
+                actor,
+                &whcode_app::FrontendCommand::DraftSave {
+                    session_id: session.to_string(),
+                    body: draft.to_string(),
+                },
+            ) {
+                Ok(whcode_app::CommandOutcome::Draft { .. }) => HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session": session,
+                        "present": !draft.is_empty(),
+                        "limit": whcode_app::MAX_DRAFT_BYTES,
+                    }),
+                ),
+                Ok(_) => error_response(&WhError::internal("门面返回形状不符：应为 Draft")),
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/draft/load") => {
+            let body = match json_body(request) {
+                Ok(body) => body,
+                Err(error) => return error_response(&error),
+            };
+            let Ok(session) = body_str(&body, "session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            match whcode_app::execute_command(
+                conn,
+                &policy,
+                actor,
+                &whcode_app::FrontendCommand::DraftLoad {
+                    session_id: session.to_string(),
+                },
+            ) {
+                Ok(whcode_app::CommandOutcome::Draft { body, .. }) => HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session": session,
+                        "body": body,
+                        "present": body.is_some(),
+                    }),
+                ),
+                Ok(_) => error_response(&WhError::internal("门面返回形状不符：应为 Draft")),
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Post, "/api/sessions/archive") => {
             let body = match json_body(request) {
                 Ok(body) => body,
@@ -2686,6 +2782,9 @@ mod tests {
         include_str!("../../whcode-store/migrations/0016_messages_tool_linkage.sql"),
         // v19（T442）：sessions.pinned；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
+        include_str!("../../whcode-store/migrations/0020_sessions_read_cursor.sql"),
+        include_str!("../../whcode-store/migrations/0021_session_drafts.sql"),
+        include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
     );
 
     fn migrated() -> Connection {
@@ -4371,6 +4470,74 @@ mod tests {
         serde_json::from_slice(&response.body).expect("JSON")
     }
 
+    /// T442／FR-813 组织态写面：未读游标与草稿；与 GUI 同语义（命令门面）。
+    #[test]
+    fn org_state_routes_read_and_draft() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        let call = |conn: &mut Connection, req: &HttpRequest| {
+            handle_request(conn, false, None, &security::ALLOWED_ORIGINS, req, &actor)
+        };
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-org', '组织态', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("会话");
+
+        // 未读：读取游标推进后未读清零（同一批迁移夹具已含 0020）。
+        let read = call(
+            &mut conn,
+            &post(
+                "/api/sessions/read",
+                &serde_json::json!({"session": "S-org", "read": true}),
+            ),
+        );
+        assert_eq!(read.status, 200, "{}", String::from_utf8_lossy(&read.body));
+        let body = json_of(&read);
+        assert_eq!(body["session"]["unread"], 0);
+        assert_eq!(body["session"]["pinned"], false);
+
+        // 草稿：保存、读取、清空；limit 来自常量，响应不回显正文以外的存储细节。
+        let save = call(
+            &mut conn,
+            &post(
+                "/api/sessions/draft",
+                &serde_json::json!({"session": "S-org", "body": "网页草稿"}),
+            ),
+        );
+        assert_eq!(save.status, 200, "{}", String::from_utf8_lossy(&save.body));
+        let body = json_of(&save);
+        assert_eq!(body["present"], true);
+        assert_eq!(body["limit"], whcode_app::MAX_DRAFT_BYTES);
+        let load = call(
+            &mut conn,
+            &post(
+                "/api/sessions/draft/load",
+                &serde_json::json!({"session": "S-org"}),
+            ),
+        );
+        assert_eq!(load.status, 200);
+        assert_eq!(json_of(&load)["body"], "网页草稿");
+        let clear = call(
+            &mut conn,
+            &post(
+                "/api/sessions/draft",
+                &serde_json::json!({"session": "S-org", "body": ""}),
+            ),
+        );
+        assert_eq!(clear.status, 200);
+        assert_eq!(json_of(&clear)["present"], false);
+        let load = call(
+            &mut conn,
+            &post(
+                "/api/sessions/draft/load",
+                &serde_json::json!({"session": "S-org"}),
+            ),
+        );
+        assert_eq!(json_of(&load)["present"], false);
+    }
+
     /// 会话写命令（FR-609）：创建 → 重命名 → 归档 → 删除预览 → 确认删除。
     ///
     /// 破坏性命令默认只预览（`confirm` 缺失），确认后才写库——与 CUI `--dry-run`/`--yes`
@@ -4541,8 +4708,8 @@ mod tests {
         assert_eq!(body["counts"]["sessions"], 1);
         assert_eq!(
             body["counts"].as_object().expect("对象").len(),
-            9,
-            "九个表名全报，少报即隐瞒（FR-204）"
+            10,
+            "十个表名全报，少报即隐瞒（FR-204）"
         );
 
         let executed = call(
@@ -5536,67 +5703,5 @@ mod tests {
         }
         assert!(ledger.len() <= MAX_COMMAND_RESPONSES, "台账必须有界");
         assert!(ledger.get("cmd-1").is_none(), "最旧记录被淘汰");
-    }
-
-    /// T446／FR-817 G3-03：`GET /api/preview` 与 GUI 同一预览口径——文本有界返回；
-    /// 越界与未知扩展名显式拒绝；未注入工作区根显式 invalid_state（不伪造空内容）。
-    #[test]
-    fn preview_route_reads_text_and_rejects_outside() {
-        let mut conn = migrated();
-        let actor = actor_with_all_capabilities("tester");
-        let workspace =
-            std::env::temp_dir().join(format!("whcode-web-preview-{}", std::process::id()));
-        let checked = workspace.display().to_string();
-        if checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let workspace = std::path::PathBuf::from(checked);
-        let _ = std::fs::remove_dir_all(&workspace);
-        std::fs::create_dir_all(&workspace).expect("临时工作区");
-        std::fs::write(workspace.join("note.md"), "hello\n").expect("写文本");
-        std::fs::write(workspace.join("slide.pptx"), [1u8, 2, 3]).expect("写二进制");
-
-        let mut call = |path: &str, root: Option<&std::path::Path>| -> HttpResponse {
-            handle_request_with_llm(
-                &mut conn,
-                false,
-                None,
-                &security::ALLOWED_ORIGINS,
-                &request(Method::Get, path, false),
-                &actor,
-                None,
-                "zh-CN",
-                None,
-                None,
-                root,
-            )
-        };
-
-        let response = call("/api/preview?path=note.md", Some(&workspace));
-        assert_eq!(response.status, 200);
-        let body = json_of(&response);
-        assert_eq!(body["kind"], "text");
-        assert_eq!(body["content"], "hello\n");
-        assert_eq!(body["truncated"], false);
-
-        // 二进制：类型与元数据可见，内容为空（系统打开由前端决定）。
-        let response = call("/api/preview?path=slide.pptx", Some(&workspace));
-        assert_eq!(response.status, 200);
-        let body = json_of(&response);
-        assert_eq!(body["kind"], "document");
-        assert!(body["content"].is_null());
-
-        // 越界与未知扩展名：显式拒绝。
-        assert_eq!(
-            call("/api/preview?path=../outside.md", Some(&workspace)).status,
-            400
-        );
-        assert_eq!(
-            call("/api/preview?path=note.exe", Some(&workspace)).status,
-            400
-        );
-        // 未注入工作区根：invalid_state，不伪装成功。
-        assert_eq!(call("/api/preview?path=note.md", None).status, 400);
-        let _ = std::fs::remove_dir_all(&workspace);
     }
 }

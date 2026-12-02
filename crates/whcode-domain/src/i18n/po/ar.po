@@ -791,6 +791,9 @@ msgstr "فشل الحفظ: {error}"
 msgid "gui.model.saved"
 msgstr "تم الحفظ في {path}؛ سيظهر في قائمة النماذج بعد إعادة التشغيل"
 
+msgid "gui.notice.turn"
+msgstr "اكتملت الجلسة {session}"
+
 msgid "gui.op.archive"
 msgstr "أرشفة"
 
@@ -817,6 +820,12 @@ msgstr "أيام حد التفريغ"
 
 msgid "gui.op.input.title"
 msgstr "العنوان"
+
+msgid "gui.op.mark_read"
+msgstr "تعليم كمقروء"
+
+msgid "gui.op.mark_unread"
+msgstr "تعليم كغير مقروء"
 
 msgid "gui.op.new"
 msgstr "جديد"
@@ -940,6 +949,9 @@ msgstr "مقترحة"
 
 msgid "gui.palette.title"
 msgstr "لوحة الأوامر"
+
+msgid "gui.pane.empty"
+msgstr "لوحة فارغة"
 
 msgid "gui.plan.off"
 msgstr "وضع الخطة: معطّل"
@@ -1096,6 +1108,12 @@ msgstr "قيد التنفيذ"
 
 msgid "gui.tool.title"
 msgstr "استدعاء أداة"
+
+msgid "gui.workspace.files"
+msgstr "ملفات مُعدَّلة: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "ملفات مُعدَّلة: {n} (المزيد: {more})"
 
 msgid "menu.context"
 msgstr "السياق"

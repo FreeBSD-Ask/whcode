@@ -149,11 +149,10 @@ mod tests {
     use duckdb::params;
     use whcode_domain::ErrorCode;
 
-    const MIGRATIONS: &str = include_str!("../../whcode-store/migrations/0001_initial.sql");
-
     fn migrated() -> Connection {
         let conn = Connection::open_in_memory().expect("内存库");
-        conn.execute_batch(MIGRATIONS).expect("迁移");
+        // 全量迁移：清理预览会统计 v21 的 session_drafts，旧快照夹具不再适用。
+        whcode_store::apply_migrations(&conn).expect("迁移");
         conn
     }
 

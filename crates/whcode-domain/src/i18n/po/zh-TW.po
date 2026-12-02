@@ -791,6 +791,9 @@ msgstr "儲存失敗：{error}"
 msgid "gui.model.saved"
 msgstr "已儲存到 {path}；重新啟動後出現在模型清單"
 
+msgid "gui.notice.turn"
+msgstr "工作階段 {session} 已完成"
+
 msgid "gui.op.archive"
 msgstr "封存"
 
@@ -817,6 +820,12 @@ msgstr "清除截止天數"
 
 msgid "gui.op.input.title"
 msgstr "標題"
+
+msgid "gui.op.mark_read"
+msgstr "標記已讀"
+
+msgid "gui.op.mark_unread"
+msgstr "標記未讀"
 
 msgid "gui.op.new"
 msgstr "新增"
@@ -940,6 +949,9 @@ msgstr "建議"
 
 msgid "gui.palette.title"
 msgstr "命令面板"
+
+msgid "gui.pane.empty"
+msgstr "空窗格"
 
 msgid "gui.plan.off"
 msgstr "計劃模式：關"
@@ -1096,6 +1108,12 @@ msgstr "執行中"
 
 msgid "gui.tool.title"
 msgstr "工具呼叫"
+
+msgid "gui.workspace.files"
+msgstr "檔案變更 {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "檔案變更 {n}（還有 {more}）"
 
 msgid "menu.context"
 msgstr "上下文"

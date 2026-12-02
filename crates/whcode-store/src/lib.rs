@@ -41,16 +41,19 @@ pub mod checkpoints;
 pub mod coherence;
 pub mod compact;
 pub mod directory;
+pub mod draft;
 pub mod export;
 pub mod findings;
 pub mod fork;
 pub mod goal;
 pub mod indexes;
 pub mod interventions;
+pub mod layout;
 pub mod monitor;
 pub mod overview;
 pub mod plan;
 pub mod preimage;
+pub use preimage::{FileChangeRow, MAX_FILE_CHANGE_PATHS, file_changes};
 pub mod purge;
 pub mod query;
 pub mod rewind;
@@ -90,6 +93,7 @@ pub use directory::{
     MAX_LIST_LIMIT, SessionRow, create_session, create_session_with_id, event_cursor, get_session,
     list_sessions, rename_session, touch_session, update_stage,
 };
+pub use draft::{MAX_DRAFT_BYTES, clear_draft, load_draft, save_draft};
 pub use export::{
     EXCLUDED_TABLES, EXPORT_FORMAT, EXPORT_FORMAT_VERSION, EXPORT_TABLES, ExportFile,
     ExportManifest, ExportReport, ImportReport, ROWS_PER_CHUNK, export_workspace,
@@ -110,6 +114,7 @@ pub use interventions::{
     MAX_INTERVENTION_TEXT_CHARS, NewIntervention, conclude_intervention, create_intervention,
     get_intervention, list_interventions, list_interventions_for_session,
 };
+pub use layout::{LayoutRow, MAX_LAYOUT_SESSION_CHARS, MAX_PANES, load_layout, save_layout};
 pub use monitor::{
     DatabaseStats, MonitorReport, PlanRow, QueryPlan, TableStat, WalStatus, WriterStats, collect,
     database_stats, plan_query, table_stats, wal_status,
@@ -121,7 +126,7 @@ pub use overview::{
 pub use purge::{
     DEFAULT_ACTIVE_WINDOW_MS, IDS_PER_QUERY, OnProtected, PurgeCounts, PurgeCriteria,
     PurgeCriterion, PurgePreview, PurgeProtection, PurgeResult, execute_purge, preview_purge,
-    set_archived, set_pinned,
+    set_archived, set_pinned, set_session_read,
 };
 pub use search::{
     ContentHit, MAX_SEARCH_LIMIT, MAX_SEARCH_NEEDLE_CHARS, SNIPPET_CHARS, fts_available,

@@ -42,6 +42,7 @@ pub mod fonts;
 pub mod gates;
 pub mod goal;
 pub mod interventions;
+pub mod layout;
 pub mod llm;
 pub mod maintenance;
 pub mod overview;
@@ -70,6 +71,7 @@ pub mod turn;
 pub mod view_source;
 pub mod views;
 pub mod webhooks;
+pub mod workspace;
 
 pub use approval::{
     ApprovalAnswerer, ApprovalDecision, ApprovalGate, ApprovalPolicy, DEFAULT_APPROVAL_WAIT_MS,
@@ -97,6 +99,7 @@ pub use interventions::{
     DEFAULT_INTERVENTION_LIMIT, InterventionDraft, conclude_intervention, list_intervention_rows,
     list_session_interventions, record_intervention,
 };
+pub use layout::{GuiLayout, load_gui_layout, normalize_widths, save_gui_layout};
 pub use llm::{
     LlmCancelOutcome, LlmChunkView, LlmContext, LlmRunOutcome, LlmRunRequest, ModelOption,
     ProfileCatalogue, ProviderFactory, ProviderRegistry, cancel_dir_from_env, model_catalogue,
@@ -128,12 +131,14 @@ pub use spec::{
     AnalyzeView, ConvergeDifference, ConvergeView, ValidateView, WorkspaceArtifacts, analyze_view,
     converge_view, force_advance_view, next as spec_next, validate as spec_validate,
 };
+pub use workspace::FileChangeSummary;
 
 pub use session::{
     LIST_SESSIONS_LIMIT, MAX_SESSION_SEARCH_CHARS, NewSession, SWITCH_TAIL_LIMIT,
-    SessionDirectoryQuery, SessionEntry, SessionGroup, SessionSort, SessionView, delete_session,
-    list_sessions, new_session, preview_delete_session, rename_session, session_directory,
-    set_session_archived, set_session_pinned, show_session, switch_session,
+    SessionDirectoryQuery, SessionEntry, SessionGroup, SessionSort, SessionView,
+    clear_session_draft, delete_session, list_sessions, load_session_draft, new_session,
+    preview_delete_session, rename_session, save_session_draft, session_directory,
+    set_session_archived, set_session_pinned, set_session_read_state, show_session, switch_session,
 };
 pub use snapshot::{StateSnapshot, build_snapshot};
 pub use stage_role::{StageRole, role_for};
@@ -143,5 +148,6 @@ pub use task::{
 };
 pub use todo::{TodoEntry, TodoView, counts_by_status, current as current_todos};
 pub use views::{purge_counts_value, session_value, task_value};
+pub use whcode_store::MAX_DRAFT_BYTES;
 // 会话行类型（门面 `CommandOutcome::Session` 的载荷；前端据此渲染，无需依赖 store）。
 pub use whcode_store::SessionRow;

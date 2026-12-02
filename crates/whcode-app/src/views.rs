@@ -22,6 +22,7 @@ pub fn session_value(row: &SessionRow) -> Value {
         "archived": row.archived,
         "created_at_ms": row.created_at_ms,
         "pinned": row.pinned,
+        "unread": row.unread,
     })
 }
 
@@ -39,7 +40,7 @@ pub fn task_value(row: &TaskRow) -> Value {
 
 /// 清理/删除的影响行数（`counts` 对象）：预览与执行共用同一组键。
 ///
-/// 覆盖 `PurgeCounts` 的全部九个字段——少报表名等于隐瞒将被删除的数据（FR-204）。
+/// 覆盖 `PurgeCounts` 的全部十个字段——少报表名等于隐瞒将被删除的数据（FR-204）。
 #[must_use]
 pub fn purge_counts_value(counts: &PurgeCounts) -> Value {
     json!({
@@ -52,6 +53,7 @@ pub fn purge_counts_value(counts: &PurgeCounts) -> Value {
         "messages": counts.messages,
         "context_windows": counts.context_windows,
         "session_overview": counts.session_overview,
+        "session_drafts": counts.session_drafts,
     })
 }
 
@@ -94,6 +96,7 @@ mod tests {
             messages: 7,
             context_windows: 8,
             session_overview: 9,
+            session_drafts: 10,
         };
         assert_eq!(
             purge_counts_value(&counts),
@@ -107,6 +110,7 @@ mod tests {
                 "messages": 7,
                 "context_windows": 8,
                 "session_overview": 9,
+                "session_drafts": 10,
             })
         );
     }
@@ -120,6 +124,7 @@ mod tests {
             created_at_ms: 1,
             last_active_at_ms: 2,
             pinned: false,
+            unread: 0,
             model: Some("m".to_string()),
             archived: false,
             status: "active".to_string(),
@@ -142,7 +147,8 @@ mod tests {
                 "pinned",
                 "stage",
                 "status",
-                "title"
+                "title",
+                "unread"
             ]
         );
         // `model` 与 `last_active_at_ms` 不进三端会话形状（列表排序另有语义源）。

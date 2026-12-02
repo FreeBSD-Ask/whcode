@@ -1845,11 +1845,19 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   组头计数），行内动作仍按原下标执行；置顶已持久（迁移 v19 `sessions.pinned`，
   `session_pin` 审计同事务，可撤销；列表置顶优先，GUI 原生 `★` 标记）。**未取得**：
   未读／草稿的组织态字段、文件变更摘要与通知路由；故不勾选。
+  **补充（2026-12-03，G2）**：已取得未读（v20 游标＋`session_read_mark` 审计、GUI `•N`
+  与可撤销标记）、草稿（v21 每会话一行、上限 16 KiB、GUI 切换／关闭恢复、Web 写面）、
+  文件变更摘要（前像表聚合、最多 8 路径、不含正文）与通知路由（8 条有界、焦点会话
+  不重复提示）；store／app／gui／web 各有正反用例。**仍缺**：任务草稿、sessions×tasks
+  字段级 join 的完整呈现、Web 任务页；故仍不勾选。
 
 - [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
-  布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。**未取得**：
-  布局层未实现。
+  布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。
+  **补充（2026-12-03，G2）**：已取得 1—4 窗格（焦点窗格完整对话、其余只读预览）、
+  v22 布局持久化与启动恢复、焦点唯一（点击标题／F6 轮转）、关闭窗格不发停止命令、
+  单一执行器复用、无新增常驻线程；gui 3 条用例。**未取得**：side pane 标签／终端标签／
+  文件树；故仍不勾选。
 
 - [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：

@@ -342,6 +342,16 @@ const MAX_TOOL_CARDS: usize = 20;
 /// 侧栏会话列表上限（ADR-102 功能对齐）：侧栏只承载最近的一页，超出显示剩余计数，
 /// 完整目录仍在「会话」视图——帧路径有界，不因会话数增长拖慢重绘。
 const SIDEBAR_SESSION_ROWS: usize = 14;
+/// 分屏窗格数上限（T443／FR-814）。
+const MAX_PANES: u8 = 4;
+/// 非焦点窗格预览条数上限（有界渲染；完整历史只在焦点窗格读取）。
+const PANE_PREVIEW_ENTRIES: usize = 8;
+/// 文件变更摘要条数上限（G2-03；有界）。
+const FILE_CHANGES_LIMIT: usize = 8;
+/// 通知队列容量（G2-03；有界，超出丢最旧）。
+const NOTICE_QUEUE_CAP: usize = 8;
+/// 非焦点窗格单条消息渲染字符上限（防超长消息撑爆布局）。
+const PANE_PREVIEW_CHARS: usize = 240;
 
 /// 命令面板搜索框控件 id（T444／FR-815）：打开面板时把焦点交给它
 /// （Check 516 判据之一：打开即焦点在搜索框）。
@@ -670,6 +680,18 @@ enum Message {
     ToggleDiffFold,
     /// 置顶／取消置顶当前选中会话（T442／FR-813；经 FrontendCommand）。
     TogglePin,
+    /// 标记当前选中会话已读／未读（T442／FR-813；读写游标，可撤销）。
+    ToggleRead,
+    /// 窗口关闭请求：先保存草稿再关闭（T442／FR-813）。
+    WindowClose(window::Id),
+    /// 设置分屏窗格数（T443／FR-814；1—4）。
+    PaneCount(u8),
+    /// 聚焦指定窗格（T443／FR-814）。
+    PaneFocus(u8),
+    /// 关闭指定窗格（T443／FR-814；至少保留一个；不停止会话）。
+    PaneClose(u8),
+    /// 焦点移到下一窗格（T443／FR-814）。
+    FocusNextPane,
     /// 设置面板：切换到指定主题并持久化（T445）。
     ThemeSet(GuiTheme),
     /// 设置面板：恢复默认外观（撤销偏好）。
@@ -777,6 +799,26 @@ struct State {
     chat_provider: String,
     /// 对话视图：提示词输入。
     chat_input: String,
+    /// 草稿归属会话（T442）：切换会话时据此保存／恢复，避免把 A 的草稿写给 B。
+    draft_owner: Option<String>,
+    /// 上次已持久化的草稿内容；与当前输入相同则跳过写入（避免每次切换都留审计）。
+    draft_saved: Option<String>,
+    /// 当前会话文件变更摘要（T442／G2-03；最近 N 条，按路径聚合）。
+    file_changes: Option<Vec<(String, i64)>>,
+    /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
+    notices: std::collections::VecDeque<(String, String)>,
+    /// 当前 turn 的会话（完成通知路由用）。
+    active_turn_session: Option<String>,
+    /// 分屏窗格数（T443／FR-814；1—4）。
+    pane_count: u8,
+    /// 焦点窗格（0 起；`< pane_count`）。
+    pane_focus: u8,
+    /// 各窗格会话（固定 4 槽，只有前 `pane_count` 个有效）。
+    pane_sessions: [Option<String>; 4],
+    /// 各窗格宽度比例（与 `pane_count` 对应槽有效）。
+    pane_widths: [f32; 4],
+    /// 非焦点窗格的对话预览缓存（每窗格至多 `PANE_PREVIEW_ENTRIES` 条）。
+    pane_previews: [Vec<(String, String)>; 4],
     /// 模型目录摘要（T393／llm.models；`None`＝未请求）。
     model_status: Option<String>,
     /// 对话视图：最近一次结果摘要或错误（不复制模型正文）。
@@ -934,6 +976,16 @@ impl State {
             chat_history: Vec::new(),
             chat_provider,
             chat_input: String::new(),
+            draft_owner: None,
+            draft_saved: None,
+            file_changes: None,
+            notices: std::collections::VecDeque::new(),
+            active_turn_session: None,
+            pane_count: 1,
+            pane_focus: 0,
+            pane_sessions: std::array::from_fn(|_| None),
+            pane_widths: [0.25; 4],
+            pane_previews: std::array::from_fn(|_| Vec::new()),
             model_status: None,
             chat_last: None,
             op_mode: None,
@@ -970,6 +1022,13 @@ impl State {
         // 初始化即走一次准备层：默认进入对话时历史缓存与侧栏目录都要就位
         // （ADR-102：不能等用户第一次点击才填内容）。
         state.prepare();
+        // 布局只在有会话时恢复：空工作区保持单窗格，也不向执行器发无意义读取。
+        if !state.session_ids.is_empty() {
+            state.load_layout();
+            state.prepare();
+            state.restore_draft();
+            state.refresh_panes();
+        }
         state
     }
 
@@ -990,6 +1049,227 @@ impl State {
                     self.texts.resolve("gui.palette.error")
                 ));
             }
+        }
+    }
+
+    /// 加载当前会话的文件变更摘要（T442／G2-03；来源：前像表聚合，有界）。
+    fn load_file_changes(&mut self) {
+        let (Some(executor), Some(session)) = (self.executor.clone(), self.selected_session())
+        else {
+            self.file_changes = None;
+            return;
+        };
+        match executor.execute(FrontendCommand::FileChanges {
+            session_id: session,
+            limit: FILE_CHANGES_LIMIT,
+        }) {
+            Ok(whcode_app::commands::CommandOutcome::FileChanges(summary)) => {
+                self.file_changes = Some(summary.files.into_iter().zip(summary.counts).collect());
+            }
+            Ok(_) => self.file_changes = None,
+            Err(err) => {
+                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")))
+            }
+        }
+    }
+
+    /// 通知路由（T442／G2-03）：焦点会话的完成不重复提示；其他会话进有界队列。
+    fn route_notice(&mut self, session: &str, kind: &str) {
+        let focused = self.selected_session().as_deref() == Some(session);
+        if focused && self.view == ViewId::Chat {
+            return;
+        }
+        let label = match kind {
+            "turn_finished" => self
+                .texts
+                .resolve_fmt("gui.notice.turn", &[("session", session)]),
+            _ => kind.to_string(),
+        };
+        self.notices.push_back((session.to_string(), label));
+        while self.notices.len() > NOTICE_QUEUE_CAP {
+            self.notices.pop_front();
+        }
+    }
+
+    /// 把会话指派给焦点窗格（T443；单窗格时即唯一窗格）。
+    fn assign_focused_pane(&mut self, session: Option<String>) {
+        let index = usize::from(self.pane_focus).min(usize::from(self.pane_count) - 1);
+        self.pane_sessions[index] = session;
+    }
+
+    /// 设置窗格数（1—4）：等分宽度、补齐会话、校正焦点与选区，并持久化布局。
+    fn set_pane_count(&mut self, count: u8) {
+        let count = count.clamp(1, MAX_PANES);
+        if count == self.pane_count {
+            return;
+        }
+        let was = usize::from(self.pane_count);
+        self.pane_count = count;
+        let now = usize::from(count);
+        // 新窗格优先填入尚未占用的会话；没有就留空。
+        if now > was {
+            let mut used: std::collections::BTreeSet<String> = self
+                .pane_sessions
+                .iter()
+                .take(was)
+                .flatten()
+                .cloned()
+                .collect();
+            for slot in was..now {
+                let candidate = self
+                    .session_ids
+                    .iter()
+                    .find(|id| !used.contains(*id))
+                    .cloned();
+                if let Some(id) = candidate {
+                    used.insert(id.clone());
+                    self.pane_sessions[slot] = Some(id);
+                }
+            }
+        }
+        if usize::from(self.pane_focus) >= now {
+            self.pane_focus = (now - 1) as u8;
+        }
+        let share = 1.0 / f32::from(count);
+        for width in self.pane_widths.iter_mut().take(now) {
+            *width = share;
+        }
+        self.sync_selection_to_focus();
+        self.persist_layout();
+        self.refresh_panes();
+    }
+
+    /// 聚焦窗格：先保存旧焦点草稿，再从新焦点会话恢复草稿。
+    fn focus_pane(&mut self, index: u8) {
+        if index >= self.pane_count || index == self.pane_focus {
+            return;
+        }
+        self.save_draft();
+        self.pane_focus = index;
+        self.sync_selection_to_focus();
+        self.prepare();
+        self.restore_draft();
+        self.refresh_panes();
+        self.persist_layout();
+    }
+
+    /// 关闭窗格（至少保留一个）：只移除视图槽位，不向会话发任何停止命令。
+    fn close_pane(&mut self, index: u8) {
+        if self.pane_count <= 1 || index >= self.pane_count {
+            return;
+        }
+        let index = usize::from(index);
+        let count = usize::from(self.pane_count);
+        for slot in index..count - 1 {
+            self.pane_sessions[slot] = self.pane_sessions[slot + 1].take();
+            self.pane_previews[slot] = std::mem::take(&mut self.pane_previews[slot + 1]);
+        }
+        self.pane_sessions[count - 1] = None;
+        self.pane_previews[count - 1].clear();
+        self.pane_widths.copy_within(index + 1..count, index);
+        let new_count = count - 1;
+        self.pane_count = u8::try_from(new_count).unwrap_or(1);
+        if usize::from(self.pane_focus) >= new_count {
+            self.pane_focus = (new_count - 1) as u8;
+        } else if usize::from(self.pane_focus) > index {
+            self.pane_focus -= 1;
+        }
+        let share = 1.0 / f32::from(self.pane_count);
+        for width in self.pane_widths.iter_mut().take(new_count) {
+            *width = share;
+        }
+        self.sync_selection_to_focus();
+        self.prepare();
+        self.restore_draft();
+        self.refresh_panes();
+        self.persist_layout();
+    }
+
+    /// 选区跟随焦点窗格（找不到会话即清空选区；空窗格不借用别的会话）。
+    fn sync_selection_to_focus(&mut self) {
+        let session = self.pane_sessions[usize::from(self.pane_focus)].clone();
+        self.selected = session.and_then(|id| self.session_ids.iter().position(|row| *row == id));
+    }
+
+    /// 刷新非焦点窗格的预览缓存（有界；数据源返回空即空，不伪造历史）。
+    fn refresh_panes(&mut self) {
+        if self.pane_count <= 1 {
+            return;
+        }
+        for index in 0..usize::from(self.pane_count) {
+            if index == usize::from(self.pane_focus) {
+                continue;
+            }
+            let Some(session) = self.pane_sessions[index].clone() else {
+                self.pane_previews[index].clear();
+                continue;
+            };
+            self.pane_previews[index] = self
+                .source
+                .conversation_tail(&session, PANE_PREVIEW_ENTRIES);
+        }
+    }
+
+    /// 读取持久化布局（T443）：只接受已知会话标识，已删除会话的槽位清空。
+    fn load_layout(&mut self) {
+        let Some(executor) = self.executor.clone() else {
+            return;
+        };
+        match executor.execute(FrontendCommand::LayoutLoad) {
+            Ok(whcode_app::commands::CommandOutcome::Layout(Some(layout))) => {
+                self.pane_count = layout.pane_count.clamp(1, MAX_PANES);
+                self.pane_focus = layout.focus.min(self.pane_count - 1);
+                let count = usize::from(self.pane_count);
+                for index in 0..count {
+                    let session = layout
+                        .sessions
+                        .get(index)
+                        .cloned()
+                        .flatten()
+                        .filter(|id| self.session_ids.iter().any(|row| row == id));
+                    self.pane_sessions[index] = session;
+                    self.pane_widths[index] = layout
+                        .widths
+                        .get(index)
+                        .copied()
+                        .filter(|width| width.is_finite() && *width > 0.0)
+                        .unwrap_or(1.0 / f32::from(self.pane_count));
+                }
+                if self.pane_count > 1 {
+                    self.sync_selection_to_focus();
+                }
+            }
+            Ok(_) => {}
+            // 布局读取失败不阻断启动：显式提示并保持单窗格默认。
+            Err(err) => {
+                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+            }
+        }
+    }
+
+    /// 持久化布局（窗格数／焦点／会话／宽度）；仅多窗格时写库。
+    fn persist_layout(&mut self) {
+        if self.pane_count <= 1 {
+            return;
+        }
+        let Some(executor) = self.executor.clone() else {
+            return;
+        };
+        let count = usize::from(self.pane_count);
+        let widths: Vec<u16> = self
+            .pane_widths
+            .iter()
+            .take(count)
+            .map(|width| (width.clamp(0.01, 1.0) * 10_000.0).round() as u16)
+            .collect();
+        let result = executor.execute(FrontendCommand::LayoutSave {
+            pane_count: self.pane_count,
+            focus: self.pane_focus,
+            sessions: self.pane_sessions.iter().take(count).cloned().collect(),
+            widths,
+        });
+        if let Err(err) = result {
+            self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
         }
     }
 
@@ -1161,6 +1441,66 @@ impl State {
             .is_some_and(|row| row.pinned)
     }
 
+    /// 当前选中会话的未读数（T442／FR-813；0 表示已读）。
+    fn selected_unread(&self) -> u64 {
+        self.selected
+            .and_then(|index| self.sidebar_sessions.get(index))
+            .map_or(0, |row| row.unread)
+    }
+
+    /// 读取选中会话的草稿并填入输入框（T442／FR-813；无草稿即空）。
+    fn restore_draft(&mut self) {
+        let (Some(executor), Some(session)) = (self.executor.clone(), self.selected_session())
+        else {
+            return;
+        };
+        match executor.execute(FrontendCommand::DraftLoad {
+            session_id: session.clone(),
+        }) {
+            Ok(whcode_app::commands::CommandOutcome::Draft { body, .. }) => {
+                self.chat_input = body.unwrap_or_default();
+                self.draft_saved = Some(self.chat_input.clone());
+                self.draft_owner = Some(session);
+            }
+            Ok(_) => {}
+            Err(err) => {
+                self.draft_owner = Some(session);
+                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+            }
+        }
+    }
+
+    /// 保存当前会话草稿（仅在归属匹配且内容有变化时写库；空内容等价清空）。
+    ///
+    /// 失败显式提示但不阻断切换：草稿是便利状态，不是事实源。
+    fn save_draft(&mut self) {
+        let (Some(executor), Some(session)) = (self.executor.clone(), self.selected_session())
+        else {
+            return;
+        };
+        if self.draft_owner.as_deref() != Some(session.as_str()) {
+            return;
+        }
+        if self.draft_saved.as_deref() == Some(self.chat_input.as_str()) {
+            return;
+        }
+        let result = if self.chat_input.is_empty() {
+            executor.execute(FrontendCommand::DraftClear {
+                session_id: session.clone(),
+            })
+        } else {
+            executor.execute(FrontendCommand::DraftSave {
+                session_id: session.clone(),
+                body: self.chat_input.clone(),
+            })
+        };
+        if let Err(err) = result {
+            self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+        } else {
+            self.draft_saved = Some(self.chat_input.clone());
+        }
+    }
+
     /// 帧标题（与 TUI 同一词条：`tui.title`）。
     fn title(&self) -> String {
         self.texts.resolve_fmt(
@@ -1268,7 +1608,6 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
             state.file_previewer = file_previewer_shared.clone();
-            // T445／FR-816：偏好与字体状态来源（GUI 不触文件系统）。
             state.settings = settings_shared.clone();
             state.fonts_source = fonts_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
@@ -1424,6 +1763,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                     Ok(summary) => {
                         state.chat_last = Some(summary);
                         state.prepare();
+                        if let Some(session) = state.active_turn_session.clone() {
+                            state.load_file_changes();
+                            state.route_notice(&session, "turn_finished");
+                        }
                     }
                     Err(err) => {
                         state.chat_last =
@@ -1589,29 +1932,66 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::SelectSession(index) => {
             if index < state.session_ids.len() {
+                state.save_draft();
                 state.selected = Some(index);
+                state.assign_focused_pane(state.session_ids.get(index).cloned());
                 state.view = ViewId::Chat;
                 state.prepare();
+                state.restore_draft();
+                state.refresh_panes();
+                state.persist_layout();
             }
             return Task::none();
         }
         Message::NextSession => {
             if !state.session_ids.is_empty() {
+                state.save_draft();
                 state.selected = Some(
                     state
                         .selected
                         .map_or(0, |index| (index + 1).min(state.session_ids.len() - 1)),
                 );
                 state.view = ViewId::Sessions;
+                state.assign_focused_pane(state.selected_session());
                 state.prepare();
+                state.restore_draft();
+                state.refresh_panes();
+                state.persist_layout();
             }
             return Task::none();
         }
         Message::PrevSession => {
             if !state.session_ids.is_empty() {
+                state.save_draft();
                 state.selected = Some(state.selected.map_or(0, |index| index.saturating_sub(1)));
                 state.view = ViewId::Sessions;
+                state.assign_focused_pane(state.selected_session());
                 state.prepare();
+                state.restore_draft();
+                state.refresh_panes();
+                state.persist_layout();
+            }
+            return Task::none();
+        }
+        Message::WindowClose(id) => {
+            state.save_draft();
+            return iced::window::close(id);
+        }
+        Message::PaneCount(count) => {
+            state.set_pane_count(count);
+            return Task::none();
+        }
+        Message::PaneFocus(index) => {
+            state.focus_pane(index);
+            return Task::none();
+        }
+        Message::PaneClose(index) => {
+            state.close_pane(index);
+            return Task::none();
+        }
+        Message::FocusNextPane => {
+            if state.pane_count > 1 {
+                state.focus_pane((state.pane_focus + 1) % state.pane_count);
             }
             return Task::none();
         }
@@ -1621,6 +2001,39 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::CycleTheme => {
             state.theme = state.theme.next();
+            return Task::none();
+        }
+        Message::ThemeSet(theme) => {
+            state.theme = theme;
+            state.save_preferences();
+            return Task::none();
+        }
+        Message::SettingsReset => {
+            state.theme = GuiTheme::default();
+            state.save_preferences();
+            return Task::none();
+        }
+        Message::FontsRefresh => {
+            state.refresh_fonts();
+            return Task::none();
+        }
+        Message::PreviewOpen => {
+            let Some(previewer) = state.file_previewer.clone() else {
+                state.preview_status =
+                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                return Task::none();
+            };
+            let Some(preview) = state.preview.clone() else {
+                return Task::none();
+            };
+            state.preview_status = match previewer.open(&preview.path) {
+                Ok(()) => None,
+                Err(err) => Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
+                ),
+            };
             return Task::none();
         }
         Message::Resized(size) => {
@@ -1872,39 +2285,6 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.diff_expanded = !state.diff_expanded;
             return Task::none();
         }
-        Message::ThemeSet(theme) => {
-            state.theme = theme;
-            state.save_preferences();
-            return Task::none();
-        }
-        Message::SettingsReset => {
-            state.theme = GuiTheme::default();
-            state.save_preferences();
-            return Task::none();
-        }
-        Message::FontsRefresh => {
-            state.refresh_fonts();
-            return Task::none();
-        }
-        Message::PreviewOpen => {
-            let Some(previewer) = state.file_previewer.clone() else {
-                state.preview_status =
-                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
-                return Task::none();
-            };
-            let Some(preview) = state.preview.clone() else {
-                return Task::none();
-            };
-            state.preview_status = match previewer.open(&preview.path) {
-                Ok(()) => None,
-                Err(err) => Some(
-                    state
-                        .texts
-                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
-                ),
-            };
-            return Task::none();
-        }
         Message::OpInputChanged(value) => state.op_input = value,
         Message::TogglePin => {
             let Some(session) = state.selected_session() else {
@@ -1916,6 +2296,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 FrontendCommand::SessionPin {
                     session_id: session,
                     pinned: !state.selected_pinned(),
+                },
+            );
+            return Task::none();
+        }
+        Message::ToggleRead => {
+            let Some(session) = state.selected_session() else {
+                state.op_feedback = Some(state.texts.resolve("gui.chat.none").to_string());
+                return Task::none();
+            };
+            execute(
+                state,
+                FrontendCommand::SessionReadMark {
+                    session_id: session,
+                    read: state.selected_unread() > 0,
                 },
             );
             return Task::none();
@@ -2318,6 +2712,9 @@ fn chat_submit(state: &mut State) -> Task<Message> {
         state.chat_provider.trim().to_string()
     };
     let prompt = std::mem::take(&mut state.chat_input);
+    // 草稿已转为正式提示：清空持久化草稿（保留 draft_owner，后续输入继续归属本会话）。
+    state.save_draft();
+    state.active_turn_session = state.selected_session();
     // 提交前最后一次读历史（连接锁仍空闲；turn 运行期间不再触库）。
     state.refresh_chat_history();
     // ADR-087 修订：request_id 提交前预生成（确定性取消），运行中存于状态供
@@ -2843,6 +3240,16 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
         whcode_app::commands::CommandOutcome::Goal(goal) => {
             format!("goal status={} seq={}", goal.status, goal.seq)
         }
+        whcode_app::commands::CommandOutcome::Draft { session_id, body } => {
+            format!("draft session={session_id} present={}", body.is_some())
+        }
+        whcode_app::commands::CommandOutcome::Layout(layout) => match layout {
+            Some(layout) => format!("layout panes={} focus={}", layout.pane_count, layout.focus),
+            None => "layout=default".to_string(),
+        },
+        whcode_app::commands::CommandOutcome::FileChanges(summary) => {
+            format!("file_changes files={}", summary.files.len())
+        }
         whcode_app::commands::CommandOutcome::SpecAdvanced(row) => {
             format!("session={} stage={}", row.id, row.stage)
         }
@@ -2902,10 +3309,16 @@ fn subscription(_: &State) -> Subscription<Message> {
 fn handle_event(
     event: iced::Event,
     _status: iced::event::Status,
-    _window: window::Id,
+    window_id: window::Id,
 ) -> Option<Message> {
     match event {
         iced::Event::Window(window::Event::Resized(size)) => Some(Message::Resized(size)),
+        iced::Event::Window(window::Event::CloseRequested) => Some(Message::WindowClose(window_id)),
+        // F6：焦点在窗格间轮转（T443／FR-814）；单窗格时 update 侧忽略。
+        iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+            key: Key::Named(key::Named::F6),
+            ..
+        }) => Some(Message::FocusNextPane),
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) => {
             match key {
                 // ADR-102：Tab 环序切换视图（Shift+Tab 反向）；输入态由 update 侧门控拦截。
@@ -3869,7 +4282,7 @@ fn fold_diff_lines(
         }
     }
     // 首尾各保留若干上下文：全上下文 diff（无 +／-）也有可读内容，不被整段折叠。
-    for slot in keep.iter_mut().take(lines.len().min(DIFF_CONTEXT_KEEP)) {
+    for slot in keep.iter_mut().take(DIFF_CONTEXT_KEEP) {
         *slot = true;
     }
     for slot in keep
@@ -4304,6 +4717,134 @@ fn model_form_panel(state: &State) -> Element<'_, Message> {
         .into()
 }
 
+/// 分屏工作区（T443／FR-814）：1 个窗格走既有单栏；2—4 个窗格按宽度比例并排。
+///
+/// 焦点窗格沿用完整对话面板（历史＋composer），非焦点窗格只读最近若干条预览——
+/// 输入焦点唯一，避免同一份 `chat_input` 被多个窗格同时改写。关闭窗格不发会话命令，
+/// 会话继续在后台运行。
+fn chat_workspace(state: &State) -> Element<'_, Message> {
+    let workspace: Element<'_, Message> = if state.pane_count <= 1 {
+        chat_panel(state)
+    } else {
+        let mut columns: Vec<Element<'_, Message>> = Vec::new();
+        for index in 0..usize::from(state.pane_count) {
+            let focused = index == usize::from(state.pane_focus);
+            let body: Element<'_, Message> = if focused {
+                chat_panel(state)
+            } else {
+                pane_transcript(state, index)
+            };
+            let portion = (state.pane_widths[index].clamp(0.05, 1.0) * 1000.0).round() as u16;
+            columns.push(
+                container(column![pane_header(state, index, focused), body])
+                    .width(Length::FillPortion(portion))
+                    .height(Length::Fill)
+                    .into(),
+            );
+        }
+        row(columns).spacing(SPF_2).height(Length::Fill).into()
+    };
+    column![pane_count_strip(state), workspace]
+        .spacing(SPF_1)
+        .height(Length::Fill)
+        .into()
+}
+
+/// 窗格数快捷条（T443）：四个小按钮直达 1—4 窗格；当前值高亮。
+fn pane_count_strip(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let mut buttons: Vec<Element<'_, Message>> = Vec::new();
+    for count in 1..=MAX_PANES {
+        let current = state.pane_count == count;
+        let button = button(colored_line(
+            &format!("{count}"),
+            current,
+            if current { FONT_SM } else { FONT_BASE },
+            control_colors(theme).subtle,
+        ))
+        .on_press_maybe(
+            state
+                .executor
+                .is_some()
+                .then_some(Message::PaneCount(count)),
+        )
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        buttons.push(button.into());
+    }
+    container(row(buttons).spacing(SPF_1))
+        .width(Length::Fill)
+        .into()
+}
+
+/// 窗格标题栏：序号、焦点标记、会话标题与关闭按钮（焦点点击切换）。
+fn pane_header(state: &State, index: usize, focused: bool) -> Element<'_, Message> {
+    let theme = state.theme;
+    let session_id = state.pane_sessions[index].as_deref();
+    let title = session_id
+        .and_then(|id| {
+            state
+                .sidebar_sessions
+                .iter()
+                .find(|row| row.id == id)
+                .map(|row| row.title.clone())
+        })
+        .unwrap_or_else(|| state.texts.resolve("gui.pane.empty").to_string());
+    let marker = if focused { "> " } else { "  " };
+    let label = format!("{marker}{}. {title}", index + 1);
+    let focus_button = button(rich_line(&label, focused, FONT_SM))
+        .on_press(Message::PaneFocus(index as u8))
+        .padding([SP_1, SP_2])
+        .width(Length::Fill)
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let mut row_items: Vec<Element<'_, Message>> = vec![focus_button.into()];
+    if state.pane_count > 1 {
+        let close = button(colored_line(
+            "×",
+            false,
+            FONT_SM,
+            control_colors(theme).subtle,
+        ))
+        .on_press(Message::PaneClose(index as u8))
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        row_items.push(close.into());
+    }
+    container(row(row_items).spacing(SPF_1))
+        .width(Length::Fill)
+        .style(move |_theme| card_style(theme))
+        .into()
+}
+
+/// 非焦点窗格：只读对话预览（有界条数与字符数；空会话不伪造历史）。
+fn pane_transcript(state: &State, index: usize) -> Element<'_, Message> {
+    let entries = &state.pane_previews[index];
+    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+    if entries.is_empty() {
+        lines.push(colored_line(
+            state.texts.resolve("gui.pane.empty"),
+            false,
+            FONT_SM,
+            control_colors(state.theme).subtle,
+        ));
+    } else {
+        for (role, content) in entries {
+            let mut text = String::new();
+            for (count, ch) in content.chars().enumerate() {
+                if count >= PANE_PREVIEW_CHARS {
+                    text.push('…');
+                    break;
+                }
+                text.push(ch);
+            }
+            lines.push(rich_line(&format!("[{role}] {text}"), false, FONT_SM));
+        }
+    }
+    scrollable(column(lines).spacing(SPF_1))
+        .height(Length::Fill)
+        .into()
+}
+
 fn chat_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     // 模型：从注册表里选（ADR-102 修正）——此前是自由文本，用户既看不见有哪些模型，
@@ -4449,6 +4990,39 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             body.extend(md_elements(text));
         }
     }
+    // 文件变更摘要（T442／G2-03）：前像表聚合、最近 8 条；来源可定位，不含正文。
+    if let Some(changes) = state.file_changes.as_ref()
+        && !changes.is_empty()
+    {
+        let paths: Vec<String> = changes
+            .iter()
+            .take(3)
+            .map(|(path, _)| path.clone())
+            .collect();
+        let more = changes.len().saturating_sub(paths.len());
+        let label = if more > 0 {
+            state.texts.resolve_fmt(
+                "gui.workspace.files_more",
+                &[
+                    ("n", &changes.len().to_string()),
+                    ("more", &format!("+{more}")),
+                ],
+            )
+        } else {
+            state
+                .texts
+                .resolve_fmt("gui.workspace.files", &[("n", &changes.len().to_string())])
+        };
+        body.push(rich_line(&label, true, FONT_CAPTION));
+        if !paths.is_empty() {
+            body.push(colored_line(
+                &paths.join("，"),
+                false,
+                FONT_CAPTION,
+                control_colors(theme).subtle,
+            ));
+        }
+    }
     // 工具卡（T256／FR-743）：本次对话的工具调用状态、输出与实测时长。卡片数有界
     // （`MAX_TOOL_CARDS`），状态文本不依赖颜色（ui-design §3）。
     if !state.tool_cards.is_empty() {
@@ -4559,6 +5133,15 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         && state.chat_last.is_none()
         && state.chat_streaming.is_empty()
         && !state.turn_running;
+    // 通知路由（G2-03）：最新一条完成通知；队列有界，焦点会话不重复提示。
+    if let Some((_, label)) = state.notices.back() {
+        body.push(colored_line(
+            label,
+            false,
+            FONT_CAPTION,
+            control_colors(theme).tag,
+        ));
+    }
     let conversation: Element<'_, Message> = if empty {
         // ZCode 空态：居中欢迎语 + 一个可点入口，而不是左上角一行提示加大片空白。
         let chooser = button(rich_line(
@@ -5137,8 +5720,13 @@ fn session_line(session: &ViewSessionRow, selected: bool, active: bool) -> Strin
     let marker = if selected { "> " } else { "  " };
     let dot = if active { "● " } else { "" };
     let pin = if session.pinned { "★ " } else { "" };
+    let unread = if session.unread > 0 {
+        format!("•{} ", session.unread)
+    } else {
+        String::new()
+    };
     format!(
-        "{marker}{dot}{pin}{} {} [{}]",
+        "{marker}{dot}{pin}{unread}{} {} [{}]",
         session.id, session.title, session.stage
     )
 }
@@ -5458,7 +6046,7 @@ fn view(state: &State) -> Element<'_, Message> {
         panels_panel(state)
     } else {
         match state.view {
-            ViewId::Chat => chat_panel(state),
+            ViewId::Chat => chat_workspace(state),
             // 台账视图（FR-787／FR-794）：四节统一文本行，只读。
             ViewId::Ledger => read_body(state, false),
             ViewId::Sessions if state.op_mode.is_some() => {
@@ -5555,6 +6143,15 @@ fn view(state: &State) -> Element<'_, Message> {
                 "gui.op.pin"
             },
             Message::TogglePin,
+        ));
+        // 未读标记（T442）：未读 > 0 时按钮推进游标，已读时回到未读（可撤销）。
+        actions.push(quick(
+            if state.selected_unread() > 0 {
+                "gui.op.mark_read"
+            } else {
+                "gui.op.mark_unread"
+            },
+            Message::ToggleRead,
         ));
         actions.push(quick(
             "gui.op.archive",
@@ -6311,6 +6908,7 @@ mod tests {
                     created_at_ms: 1,
                     last_active_at_ms: 1,
                     pinned: false,
+                    unread: 0,
                 }];
             }
             snapshot
@@ -6391,6 +6989,7 @@ mod tests {
             created_at_ms: stamp,
             last_active_at_ms: stamp,
             pinned: false,
+            unread: 0,
         };
         state.all_sessions = vec![
             row("S-1", "Alpha", false, 10),
@@ -6439,6 +7038,7 @@ mod tests {
             created_at_ms: 1,
             last_active_at_ms: 1,
             pinned: false,
+            unread: 0,
         };
         let idle = session_line(&row, false, false);
         assert_eq!(idle, "  S-7 运行中 [plan]", "非活跃无圆点");
@@ -6452,10 +7052,277 @@ mod tests {
         // 置顶标记（T442）：原生文本前缀，与活跃圆点共存。
         let pinned_row = ViewSessionRow {
             pinned: true,
+            unread: 0,
             ..row.clone()
         };
         let pinned = session_line(&pinned_row, false, false);
         assert!(pinned.contains("★ S-7"), "置顶须带星标：{pinned}");
+        // 未读标记（T442）：原生文本计数，与置顶、活跃标记共存。
+        let unread_row = ViewSessionRow {
+            unread: 3,
+            ..row.clone()
+        };
+        let unread = session_line(&unread_row, false, false);
+        assert!(unread.contains("•3 S-7"), "未读须带计数标记：{unread}");
+        let both = ViewSessionRow {
+            pinned: true,
+            unread: 2,
+            ..row.clone()
+        };
+        let both = session_line(&both, true, true);
+        assert!(
+            both.starts_with("> ● ★ •2 S-7"),
+            "选中、活跃、置顶与未读标记须共存：{both}"
+        );
+    }
+
+    /// T442／FR-813：草稿按会话保存，重启后恢复；内容未变不重复写。
+    #[test]
+    fn draft_saves_and_restores_for_selected_session() {
+        use std::cell::RefCell;
+        struct DraftExecutor {
+            body: RefCell<Option<String>>,
+            writes: RefCell<usize>,
+        }
+        impl CommandExecutor for DraftExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                match command {
+                    FrontendCommand::DraftSave { session_id, body } => {
+                        *self.body.borrow_mut() = Some(body);
+                        *self.writes.borrow_mut() += 1;
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    FrontendCommand::DraftLoad { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: self.body.borrow().clone(),
+                        })
+                    }
+                    FrontendCommand::DraftClear { session_id } => {
+                        *self.body.borrow_mut() = None;
+                        *self.writes.borrow_mut() += 1;
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    _ => Err(WhError::invalid_state("测试只接受草稿命令")),
+                }
+            }
+        }
+        let executor = Rc::new(DraftExecutor {
+            body: RefCell::new(None),
+            writes: RefCell::new(0),
+        });
+        let executor_dyn: Rc<dyn CommandExecutor> = executor.clone();
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor_dyn),
+            None,
+        );
+        state.selected = Some(0);
+        state.restore_draft();
+        assert!(state.chat_input.is_empty(), "无草稿时输入为空");
+        state.chat_input = "半句提示词".to_string();
+        state.save_draft();
+        assert_eq!(executor.writes.borrow().clone(), 1, "内容变化须写一次");
+        assert_eq!(
+            executor.body.borrow().as_deref(),
+            Some("半句提示词"),
+            "草稿正文须持久化"
+        );
+        state.save_draft();
+        assert_eq!(executor.writes.borrow().clone(), 1, "内容未变不重复写");
+
+        // 重启：新状态从执行器读回同一草稿。
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let executor_dyn: Rc<dyn CommandExecutor> = executor.clone();
+        let mut restarted = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor_dyn),
+            None,
+        );
+        restarted.selected = Some(0);
+        restarted.restore_draft();
+        assert_eq!(restarted.chat_input, "半句提示词", "重启后草稿必须恢复");
+    }
+
+    /// T442／G2-03：通知路由抑制焦点会话、队列有界（丢最旧）。
+    #[test]
+    fn notices_are_bounded_and_suppress_focused_session() {
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.selected = Some(0);
+        state.view = ViewId::Chat;
+        state.route_notice("S-1", "turn_finished");
+        assert!(state.notices.is_empty(), "焦点会话不重复提示");
+        state.route_notice("S-2", "turn_finished");
+        assert_eq!(state.notices.len(), 1, "非焦点会话进队列");
+        state.view = ViewId::Sessions;
+        state.route_notice("S-1", "turn_finished");
+        assert_eq!(state.notices.len(), 2, "离开对话视图后即路由");
+        for index in 0..20 {
+            state.route_notice(&format!("S-x{index}"), "turn_finished");
+        }
+        assert_eq!(state.notices.len(), NOTICE_QUEUE_CAP, "队列有界");
+        assert_eq!(
+            state.notices.back().map(|item| item.0.as_str()),
+            Some("S-x19"),
+            "丢最旧、保留最新"
+        );
+    }
+
+    /// T443／FR-814：窗格增删、焦点轮转与布局持久化；关闭窗格不发会话停止命令。
+    #[test]
+    fn panes_split_focus_and_close_without_stopping_sessions() {
+        use std::cell::RefCell;
+        struct LayoutExecutor {
+            calls: Rc<RefCell<Vec<FrontendCommand>>>,
+        }
+        impl CommandExecutor for LayoutExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                self.calls.borrow_mut().push(command.clone());
+                match command {
+                    FrontendCommand::LayoutLoad => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
+                    }
+                    FrontendCommand::LayoutSave { .. } => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
+                    }
+                    FrontendCommand::DraftLoad { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    FrontendCommand::DraftSave { session_id, .. }
+                    | FrontendCommand::DraftClear { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    _ => Err(WhError::invalid_state("测试只接受布局与草稿命令")),
+                }
+            }
+        }
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let executor: Rc<dyn CommandExecutor> = Rc::new(LayoutExecutor {
+            calls: Rc::clone(&calls),
+        });
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor),
+            None,
+        );
+        let _ = update(&mut state, Message::SelectSession(0));
+        let _ = update(&mut state, Message::PaneCount(3));
+        assert_eq!(state.pane_count, 3, "窗格数须按请求设置");
+        assert_eq!(
+            state.pane_sessions[0].as_deref(),
+            Some("S-1"),
+            "首窗格保留会话"
+        );
+        let total: f32 = state.pane_widths.iter().take(3).sum();
+        assert!((total - 1.0).abs() < 0.01, "宽度须归一化：{total}");
+
+        // 焦点轮转到空窗格：不借用其他窗格的会话。
+        let _ = update(&mut state, Message::FocusNextPane);
+        assert_eq!(state.pane_focus, 1);
+        assert!(state.selected.is_none(), "空窗格无会话");
+        let _ = update(&mut state, Message::PaneFocus(0));
+        assert_eq!(state.selected, Some(0), "回到首窗格即恢复会话");
+
+        // 关闭窗格只移除视图槽位；至少保留一个。
+        let _ = update(&mut state, Message::PaneClose(2));
+        assert_eq!(state.pane_count, 2);
+        let _ = update(&mut state, Message::PaneClose(1));
+        assert_eq!(state.pane_count, 1);
+        let _ = update(&mut state, Message::PaneClose(0));
+        assert_eq!(state.pane_count, 1, "最后一个窗格不可关闭");
+        assert!(
+            calls
+                .borrow()
+                .iter()
+                .all(|command| !matches!(command, FrontendCommand::TaskAbort { .. })),
+            "关闭窗格不得发会话停止命令"
+        );
+        assert!(
+            calls
+                .borrow()
+                .iter()
+                .any(|command| matches!(command, FrontendCommand::LayoutSave { .. })),
+            "窗格变化须持久化布局"
+        );
+    }
+
+    /// T443／FR-814：持久化布局在启动时恢复（已知会话才恢复，焦点唯一）。
+    #[test]
+    fn persisted_layout_restores_on_startup() {
+        struct StoredLayoutExecutor;
+        impl CommandExecutor for StoredLayoutExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                match command {
+                    FrontendCommand::LayoutLoad => Ok(
+                        whcode_app::commands::CommandOutcome::Layout(Some(whcode_app::GuiLayout {
+                            pane_count: 2,
+                            focus: 1,
+                            sessions: vec![Some("S-1".to_string()), None],
+                            widths: vec![0.5, 0.5],
+                        })),
+                    ),
+                    FrontendCommand::LayoutSave { .. } => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
+                    }
+                    FrontendCommand::DraftLoad { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    FrontendCommand::DraftSave { session_id, .. }
+                    | FrontendCommand::DraftClear { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    _ => Err(WhError::invalid_state("测试只接受布局与草稿命令")),
+                }
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(Rc::new(StoredLayoutExecutor)),
+            None,
+        );
+        assert_eq!(state.pane_count, 2, "启动恢复窗格数");
+        assert_eq!(state.pane_focus, 1, "启动恢复焦点");
+        assert_eq!(state.pane_sessions[0].as_deref(), Some("S-1"));
+        assert_eq!(state.pane_widths[0], 0.5);
     }
 
     /// T442／FR-813：置顶会话在侧栏排序中优先（归档仍排最后）。
@@ -6472,6 +7339,7 @@ mod tests {
             created_at_ms: stamp,
             last_active_at_ms: stamp,
             pinned,
+            unread: 0,
         };
         state.all_sessions = vec![
             row("S-new", false, false, 30),
@@ -6910,6 +7778,7 @@ mod tests {
                         created_at_ms: 1,
                         last_active_at_ms: 1,
                         pinned: false,
+                        unread: 0,
                     }];
                 }
                 snapshot
@@ -7358,6 +8227,25 @@ mod tests {
                             tool,
                             removed: true,
                         })
+                    }
+                    FrontendCommand::DraftLoad { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    FrontendCommand::DraftSave { session_id, .. }
+                    | FrontendCommand::DraftClear { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    FrontendCommand::LayoutLoad => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
+                    }
+                    FrontendCommand::LayoutSave { .. } => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
                     }
                     _ => Err(WhError::invalid_state("测试不接受其他命令")),
                 }
@@ -7898,6 +8786,7 @@ mod tests {
                         created_at_ms: 1,
                         last_active_at_ms: 1,
                         pinned: false,
+                        unread: 0,
                     }];
                 }
                 if view == ViewId::Events {
@@ -8236,13 +9125,13 @@ mod tests {
                 })
             }
         }
-        // 二进制：显示类型提示与打开按钮。
         struct StubIndex;
         impl FileIndex for StubIndex {
             fn files(&self, _needle: &str, _limit: usize) -> Vec<String> {
                 vec!["deck.pptx".to_string()]
             }
         }
+        // 二进制：显示类型提示与打开按钮。
         let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
         let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
         state.file_index = Some(Rc::new(StubIndex));

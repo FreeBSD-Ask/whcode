@@ -80,13 +80,16 @@ pub const EXPORT_TABLES: &[&str] = &[
     // 审批规则（ADR-095，ADR-080 §6 缺口收口）：工作区级安全配置，导出丢失会让原本
     // deny 的工具回落到默认策略。属可选表——旧导出文件缺该表时按无规则导入。
     "approval_rules",
+    // 会话草稿（T442／FR-813）：用户未提交的本地内容，属工作区数据（退出权：可带走）。
+    // 旧版本导出没有该表，故同时列入可选表。
+    "session_drafts",
 ];
 
 /// 允许在导出文件中缺失的表（向后兼容，ADR-095）。
 ///
 /// 旧版本（v0.1.1 及更早）导出不含这些表；导入时按“无数据”处理而不是报错。
 /// **新版本导出一律包含**；既有表缺失仍视为文件损坏并报错，不得宽容。
-pub const OPTIONAL_TABLES: &[&str] = &["approval_rules"];
+pub const OPTIONAL_TABLES: &[&str] = &["approval_rules", "session_drafts"];
 
 /// 表是否允许在导出文件中缺失（ADR-095）。
 #[must_use]

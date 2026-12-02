@@ -178,6 +178,20 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
 - 约束：迁移可审计且不可重复误执行（§7.1）
 - 校验：迁移失败时数据库不得被标记为新版本（§7.4）；从上两个受支持 schema 版本可迁移（NFR-103）
 
+### 组织态与分屏（v19—v22，T442／T443）
+- `sessions.pinned BOOLEAN`（v19）：可逆置顶标记，读取层 `COALESCE(pinned, FALSE)`；
+  `session_pin` 审计与更新同事务。
+- `sessions.last_read_seq BIGINT`（v20）：最近标记已读的事件 seq；未读＝该会话内
+  `seq > 游标` 的事件数，读取层兜底 0。`session_read_mark` 审计记游标值，撤销即回到 0。
+- `session_drafts(session_id TEXT PRIMARY KEY, body TEXT, updated_at TIMESTAMP)`（v21）：
+  每会话至多一行；正文上限 `MAX_DRAFT_BYTES = 16384`，超出显式拒绝。`session_draft`
+  审计只记字节数与清空标记，不记正文；随会话删除与前像一同清理，随工作区导出
+  （旧导出缺表按可选表处理）。
+- `ui_layout(scope TEXT PRIMARY KEY CHECK scope='gui', pane_count, focus_index,
+  sessions_json VARIANT, widths_json VARIANT, updated_at)`（v22）：单行 GUI 分屏布局；
+  窗格 1—4、焦点唯一、会话引用在读取时不校验存在性（前端过滤已删除会话）。布局是
+  界面偏好，不写审计、不进事件与投影。
+
 ## 2. 状态机（§3.1 状态常量）
 
 | 状态机 | 状态集 | 约束 |

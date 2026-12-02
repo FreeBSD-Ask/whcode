@@ -28,7 +28,8 @@ use crate::authz::Actor;
 use crate::{NewSession, Policy};
 use crate::{
     abort_task, delete_session, new_session, preview_delete_session, purge_execute, purge_preview,
-    rename_session, retry_task, set_session_archived, set_session_pinned, show_session,
+    rename_session, retry_task, set_session_archived, set_session_pinned, set_session_read_state,
+    show_session,
 };
 
 /// 按 ID 删除会话的活跃窗口保护（毫秒）：0 = 不套用（用户点名 + 显式确认）。
@@ -58,6 +59,25 @@ pub enum FrontendCommand {
     },
     /// 置顶／取消置顶会话（T442／FR-813）：可逆组织态，无预览两步式。
     SessionPin { session_id: String, pinned: bool },
+    /// 标记会话已读／未读（T442／FR-813）：读写游标，可撤销。
+    SessionReadMark { session_id: String, read: bool },
+    /// 保存会话草稿（T442／FR-813）：正文有界，写入审计不记正文。
+    DraftSave { session_id: String, body: String },
+    /// 读取会话草稿（T442／FR-813）：无草稿返回 `None`。
+    DraftLoad { session_id: String },
+    /// 清空会话草稿（T442／FR-813）：显式动作，返回是否确实删除。
+    DraftClear { session_id: String },
+    /// 保存 GUI 分屏布局（T443／FR-814）：窗格数、焦点、会话与宽度（万分比，避免浮点入命令）。
+    LayoutSave {
+        pane_count: u8,
+        focus: u8,
+        sessions: Vec<Option<String>>,
+        widths: Vec<u16>,
+    },
+    /// 读取 GUI 分屏布局（T443／FR-814）；未保存返回 `None`。
+    LayoutLoad,
+    /// 读取会话文件变更摘要（T442／G2-03；前像表聚合，有界）。
+    FileChanges { session_id: String, limit: usize },
     /// 设置或替换会话目标（T447／FR-818）：空命令由应用层显式提示，不创建普通提示。
     GoalSet { session_id: String, text: String },
     /// 恢复既有会话目标（T447／FR-818）。
@@ -226,6 +246,15 @@ pub enum CommandOutcome {
     PlanSet(crate::plan::PlanView),
     /// 目标设置／恢复结果（T447／FR-818）。
     Goal(crate::GoalView),
+    /// 会话草稿结果（T442／FR-813；`body = None` 表示保存／清空已执行或没有草稿）。
+    Draft {
+        session_id: String,
+        body: Option<String>,
+    },
+    /// GUI 分屏布局结果（T443／FR-814）。
+    Layout(Option<crate::GuiLayout>),
+    /// 会话文件变更摘要结果（T442／G2-03；路径与次数，不含正文）。
+    FileChanges(crate::workspace::FileChangeSummary),
     /// SDD 阶段推进结果（FR-308；返回推进后的会话行）。
     SpecAdvanced(whcode_store::SessionRow),
     /// 运行时管理结果（T406／FR-800；声明＋探测状态合并）。
@@ -311,6 +340,60 @@ pub fn execute_command(
         FrontendCommand::GoalResume { session_id } => Ok(CommandOutcome::Goal(crate::resume_goal(
             conn, policy, actor, session_id,
         )?)),
+        FrontendCommand::SessionReadMark { session_id, read } => {
+            let row = set_session_read_state(conn, policy, actor, session_id, *read)?;
+            Ok(CommandOutcome::Session(row))
+        }
+        FrontendCommand::DraftSave { session_id, body } => {
+            crate::save_session_draft(conn, policy, actor, session_id, body)?;
+            Ok(CommandOutcome::Draft {
+                session_id: session_id.clone(),
+                body: None,
+            })
+        }
+        FrontendCommand::DraftLoad { session_id } => {
+            let body = crate::load_session_draft(conn, policy, actor, session_id)?;
+            Ok(CommandOutcome::Draft {
+                session_id: session_id.clone(),
+                body,
+            })
+        }
+        FrontendCommand::DraftClear { session_id } => {
+            crate::clear_session_draft(conn, policy, actor, session_id)?;
+            Ok(CommandOutcome::Draft {
+                session_id: session_id.clone(),
+                body: None,
+            })
+        }
+        FrontendCommand::LayoutSave {
+            pane_count,
+            focus,
+            sessions,
+            widths,
+        } => {
+            let widths: Vec<f32> = widths
+                .iter()
+                .map(|basis| f32::from(*basis) / 10_000.0)
+                .collect();
+            let widths = crate::normalize_widths(&widths, *pane_count)?;
+            let layout = crate::GuiLayout {
+                pane_count: *pane_count,
+                focus: *focus,
+                sessions: sessions.clone(),
+                widths,
+            };
+            crate::save_gui_layout(conn, policy, actor, &layout)?;
+            Ok(CommandOutcome::Layout(Some(layout)))
+        }
+        FrontendCommand::LayoutLoad => Ok(CommandOutcome::Layout(crate::load_gui_layout(
+            conn, policy, actor,
+        )?)),
+        FrontendCommand::FileChanges { session_id, limit } => {
+            let limit = if *limit == 0 { 8 } else { *limit };
+            Ok(CommandOutcome::FileChanges(
+                crate::workspace::file_change_summary(conn, policy, actor, session_id, limit)?,
+            ))
+        }
         FrontendCommand::SessionDelete {
             session_id,
             confirm,
@@ -1406,6 +1489,153 @@ mod tests {
         assert!(CommandId::parse("含中文").is_err());
         assert!(CommandId::parse("a b").is_err());
         assert!(CommandId::parse("cmd.1:A_B-c").is_ok());
+    }
+
+    /// T442／FR-813：已读标记经命令门面执行、返回更新行并留审计；撤销可逆。
+    #[test]
+    fn session_read_mark_roundtrip_through_facade() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+        let created = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionNew {
+                title: "未读会话".to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        )
+        .expect("新建");
+        let session = match created {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                 kind, payload_json, ts, persistence_level)
+             VALUES (9001, 'E-9001', ?, NULL, NULL, NULL, 'TurnStarted',
+                     CAST('{}' AS JSON)::VARIANT, current_timestamp, 'redacted')",
+            duckdb::params![session.id],
+        )
+        .expect("插入事件");
+
+        let read = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionReadMark {
+                session_id: session.id.clone(),
+                read: true,
+            },
+        )
+        .expect("标记已读");
+        let read = match read {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        assert_eq!(read.unread, 0, "标记已读后未读清零");
+
+        let unread = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionReadMark {
+                session_id: session.id.clone(),
+                read: false,
+            },
+        )
+        .expect("撤销已读");
+        let unread = match unread {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        assert_eq!(unread.unread, 1, "撤销后未读恢复");
+        let (action,): (String,) = conn
+            .query_row(
+                "SELECT action FROM audit WHERE target LIKE 'session by id%'",
+                [],
+                |row| Ok((row.get(0)?,)),
+            )
+            .expect("已读审计");
+        assert_eq!(action, "session_read_mark");
+    }
+
+    /// T442／FR-813：草稿经命令门面保存、读取与清空；写入留审计。
+    #[test]
+    fn draft_commands_roundtrip_through_facade() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+        let created = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionNew {
+                title: "草稿会话".to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        )
+        .expect("新建");
+        let session = match created {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::DraftSave {
+                session_id: session.id.clone(),
+                body: "半句".to_string(),
+            },
+        )
+        .expect("保存草稿");
+        let loaded = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::DraftLoad {
+                session_id: session.id.clone(),
+            },
+        )
+        .expect("读取草稿");
+        match loaded {
+            CommandOutcome::Draft { body, .. } => assert_eq!(body.as_deref(), Some("半句")),
+            other => panic!("应为 Draft：{other:?}"),
+        }
+        execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::DraftClear {
+                session_id: session.id.clone(),
+            },
+        )
+        .expect("清空草稿");
+        let loaded = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::DraftLoad {
+                session_id: session.id.clone(),
+            },
+        )
+        .expect("再读草稿");
+        match loaded {
+            CommandOutcome::Draft { body, .. } => assert!(body.is_none(), "清空后不得有正文"),
+            other => panic!("应为 Draft：{other:?}"),
+        }
+        let (action,): (String,) = conn
+            .query_row(
+                "SELECT action FROM audit WHERE target LIKE 'session by id%' AND action = 'session_draft'",
+                [],
+                |row| Ok((row.get(0)?,)),
+            )
+            .expect("草稿审计");
+        assert_eq!(action, "session_draft");
     }
 
     /// T442／FR-813：置顶经命令门面执行、返回更新行并留审计；取消置顶可逆。

@@ -35,6 +35,10 @@ pub enum AuditAction {
     SessionArchive,
     /// 会话置顶／取消置顶（T442／FR-813；可逆组织态元数据，同样留痕）。
     SessionPin,
+    /// 会话已读／未读标记（T442／FR-813；读取游标变化，可逆）。
+    SessionReadMark,
+    /// 会话草稿保存／清空（T442／FR-813；只记字节与清空标记，不记正文）。
+    SessionDraft,
     /// 证书库配置变更（ADR-040 决策 4；含档位、根证书与服务端证书变更）。
     TlsConfigChange,
     /// 工具审批请求（T264／FR-754／ADR-060 项 A；只记 `exec_id` 与规则，不记工具参数）。
@@ -60,6 +64,8 @@ impl AuditAction {
             Self::AuthFailureSummary => "auth_failure_summary",
             Self::SessionArchive => "session_archive",
             Self::SessionPin => "session_pin",
+            Self::SessionReadMark => "session_read_mark",
+            Self::SessionDraft => "session_draft",
             Self::TlsConfigChange => "tls_config_change",
             Self::ApprovalAsked => "approval_asked",
             Self::ApprovalDecided => "approval_decided",

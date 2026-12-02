@@ -791,6 +791,9 @@ msgstr "محفوظ ناکام: {error}"
 msgid "gui.model.saved"
 msgstr "{path} میں محفوظ؛ دوبارہ آغاز پر فہرست میں ظاہر ہوگا"
 
+msgid "gui.notice.turn"
+msgstr "سیشن {session} مکمل"
+
 msgid "gui.op.archive"
 msgstr "آرکائیو"
 
@@ -817,6 +820,12 @@ msgstr "صفائی کی آخری حد (دنوں میں)"
 
 msgid "gui.op.input.title"
 msgstr "عنوان"
+
+msgid "gui.op.mark_read"
+msgstr "پڑھا ہوا نشان زد کریں"
+
+msgid "gui.op.mark_unread"
+msgstr "نہ پڑھا ہوا نشان زد کریں"
 
 msgid "gui.op.new"
 msgstr "نیا"
@@ -940,6 +949,9 @@ msgstr "تجویز کردہ"
 
 msgid "gui.palette.title"
 msgstr "کمانڈ پیلیٹ"
+
+msgid "gui.pane.empty"
+msgstr "خالی پین"
 
 msgid "gui.plan.off"
 msgstr "پلان موڈ: آف"
@@ -1096,6 +1108,12 @@ msgstr "چل رہا ہے"
 
 msgid "gui.tool.title"
 msgstr "ٹول کال"
+
+msgid "gui.workspace.files"
+msgstr "تبدیل شدہ فائلیں: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "تبدیل شدہ فائلیں: {n} (مزید: {more})"
 
 msgid "menu.context"
 msgstr "سیاق و سباق"
