@@ -3413,9 +3413,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （字段非法回稳定原因码）；每 tick 排水并以快照／resume 应答（连接被 turn 占用回
   `busy`）；事件轮询后按批次受影响会话重算投影并广播 `projection.delta`（≤8 会话、
   200 ms 节流、无变化不发帧）。web 90/90（广播水位／gap 跳过／有界 4 条）、bin 166/166
-  （resync 解析与快照／resume 闭环 2 条）、app 328/328。**未完成**：前端改用投影行（仍
-  平铺消息）、Web 写路由的 `commandId` 接入、UI 负极性端到端测试（投影行 kind／状态
-  契约已有单测）；故 T439 不勾、Check 511 保持 missing，矩阵“部分”。
+  （resync 解析与快照／resume 闭环 2 条）、app 328/328。
+  **第四批进度（2026-12-02，复核补遗）**：写请求 `commandId` 幂等接到 Web 收口层——
+  `api::request_command_id`（有界 ASCII 校验，非法显式 400）与 `api::CommandLedger`
+  （≤64 条，只记 2xx）；`serve::respond` 命中台账回放原响应、未命中执行后记账、失败不
+  记账；投影 turn 头状态改封闭词表 `TURN_STATES`（未知终止原因记 `unknown`，不透传原
+  字符串），并补负极性测试（无 `TurnFinished` 时 turn 不得 completed／failed）。
+  web 92/92、bin 167/167、app 329/329。**未完成**：前端改用投影行（仍平铺消息）、
+  UI 负极性端到端测试；故 T439 不勾、Check 511 保持 missing，矩阵“部分”。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）

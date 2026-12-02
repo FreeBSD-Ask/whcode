@@ -270,6 +270,9 @@ struct ServeSecurity {
     llm: Arc<ServeLlm>,
     /// 审批面（T257／FR-745）：策略、等待预算与共享应答表。
     approvals: Arc<ServeApprovals>,
+    /// Web 写请求幂等台账（T439／FR-810）：同 `commandId` 重放原响应。
+    /// `Mutex` 只提供单线程循环内的内部可变性，无跨线程竞争、不新增线程。
+    dedup: Mutex<api::CommandLedger>,
 }
 
 /// Web 审批面装配：策略在启动时解析一次（配置 → 内置 shell=ask → 本地已存规则），
@@ -317,6 +320,7 @@ impl ServeSecurity {
                 wait_ms: whcode_app::approval::DEFAULT_APPROVAL_WAIT_MS,
                 answers: whcode_app::approval::InteractiveApprovals::new(),
             }),
+            dedup: Mutex::new(api::CommandLedger::new()),
         }
     }
 }
@@ -497,6 +501,7 @@ fn serve_web(
         // Arc：turn 工作线程（ADR-058）跨线程借用，ServeLlm 本体不随安全配置整体跨线程。
         llm: Arc::new(ServeLlm::from_env(workspace)?),
         approvals,
+        dedup: Mutex::new(api::CommandLedger::new()),
     };
     serve_loop(
         listener,
@@ -1971,6 +1976,10 @@ fn busy_response() -> HttpResponse {
 
 /// 路由一个请求：静态资产（GET，路由前剥离查询串）→ `/api/*`（handle_request，
 /// ADR-022 Origin 语义）。
+///
+/// 写请求的 `commandId` 幂等（T439／FR-810）在此收口：命中台账直接回放原响应，
+/// 未命中则路由，成功后记账；失败不记账（允许同 ID 重试）。非 JSON 体与无
+/// `commandId` 的请求保持原语义。
 fn respond(
     conn: &mut Connection,
     turn_conn: &Arc<Mutex<Connection>>,
@@ -1984,6 +1993,54 @@ fn respond(
         Ok(request) => request,
         Err(_) => return Reply::plain(HttpResponse::text(400, "bad request")),
     };
+    let command_id = if request.method == Method::Post {
+        match api::request_command_id(&request.body) {
+            Ok(value) => value,
+            Err(error) => return Reply::plain(api::error_response(&error)),
+        }
+    } else {
+        None
+    };
+    if let Some(command_id) = command_id.as_deref() {
+        let ledger = security.dedup.lock().expect("commandId 台账锁中毒");
+        if let Some(cached) = ledger.get(command_id) {
+            return Reply::plain(cached.clone());
+        }
+    }
+    let reply = respond_dispatch(
+        conn,
+        turn_conn,
+        &request,
+        actor,
+        security,
+        workspace_root,
+        active_turns,
+    );
+    // turn 工作线程路径的 `response` 字段未使用（完成信封由 worker 产出），
+    // 不得把它记进台账——否则同 ID 重放会拿到空 200 而不是原始结果。
+    if let Some(command_id) = command_id.as_deref()
+        && reply.turn_pending.is_none()
+        && (200..300).contains(&reply.response.status)
+    {
+        security
+            .dedup
+            .lock()
+            .expect("commandId 台账锁中毒")
+            .record(command_id, reply.response.clone());
+    }
+    reply
+}
+
+/// 路由实现（不含幂等台账；`respond` 已解析请求）。
+fn respond_dispatch(
+    conn: &mut Connection,
+    turn_conn: &Arc<Mutex<Connection>>,
+    request: &api::HttpRequest,
+    actor: &whcode_app::Actor,
+    security: &ServeSecurity,
+    workspace_root: Option<&Path>,
+    active_turns: &Arc<AtomicUsize>,
+) -> Reply {
     // 审批面（T257／FR-745）：认证与 Origin 先行，随后直接应答（不触库）。
     let route_path = request
         .path
@@ -1991,28 +2048,28 @@ fn respond(
         .next()
         .unwrap_or(request.path.as_str());
     if route_path == "/api/approvals/pending" || route_path == "/api/approvals/decide" {
-        if let Err(error) = check_request_guards(security, &request) {
+        if let Err(error) = check_request_guards(security, request) {
             return Reply::plain(api::error_response(&error));
         }
-        if let Some(reply) = approval_route(&request, security) {
+        if let Some(reply) = approval_route(request, security) {
             return reply;
         }
     }
     // 审批规则设置面（T259／FR-751）：触库路由，turn 期间由 busy 兜底 503。
     if route_path.starts_with("/api/approvals/rules") {
-        if let Err(error) = check_request_guards(security, &request) {
+        if let Err(error) = check_request_guards(security, request) {
             return Reply::plain(api::error_response(&error));
         }
-        if let Some(reply) = approval_rules_route(conn, actor, &request) {
+        if let Some(reply) = approval_rules_route(conn, actor, request) {
             return reply;
         }
     }
     // B4 高级面板（T258／T259、FR-749／FR-750）：只读、触库路由，turn 期间 503。
     if matches!(route_path, "/api/skills" | "/api/mcp" | "/api/subagents") {
-        if let Err(error) = check_request_guards(security, &request) {
+        if let Err(error) = check_request_guards(security, request) {
             return Reply::plain(api::error_response(&error));
         }
-        if let Some(reply) = panels_route(conn, actor, workspace_root, &request) {
+        if let Some(reply) = panels_route(conn, actor, workspace_root, request) {
             return reply;
         }
     }
@@ -2022,7 +2079,7 @@ fn respond(
     // 不放宽任何默认值（docs/guides/web-deployment-security.md §4.1 口径）。
     let is_llm_run =
         request.method == Method::Post && request.path.split('?').next() == Some("/api/llm/run");
-    if is_llm_run && let Err(error) = check_request_guards(security, &request) {
+    if is_llm_run && let Err(error) = check_request_guards(security, request) {
         return Reply::plain(api::error_response(&error));
     }
     // turn 工作线程拦截（ADR-058）：LLM 已接线时把 turn 移出循环线程执行——
@@ -2034,7 +2091,7 @@ fn respond(
             actor,
             security,
             workspace_root,
-            &request,
+            request,
             active_turns,
         ) {
             TurnIntercept::Pending(reply) => return reply,
@@ -2094,7 +2151,7 @@ fn respond(
         security.auth_enabled,
         security.token.as_deref(),
         &origins,
-        &request,
+        request,
         actor,
         Some(&runtime_inventory),
         &security.default_locale,
@@ -6171,5 +6228,73 @@ mod tests {
         let payload: serde_json::Value = serde_json::from_str(&ws_payload(&frame)).expect("JSON");
         assert_eq!(payload["type"], "projection.resume");
         assert_eq!(payload["deltas"].as_array().map(Vec::len), Some(0));
+    }
+
+    /// T439／FR-810：Web 写请求 `commandId` 重放回原响应且不重复执行；非法 ID 显式 400。
+    #[test]
+    fn command_id_replay_reuses_response_without_reexecuting() {
+        let mut conn = migrated_memory_conn();
+        let actor = actor_with_all_capabilities("t439-idem");
+        let security = ServeSecurity::loopback();
+        let post = |command_id: &str| {
+            let body = format!(r#"{{"title":"幂等会话","commandId":"{command_id}"}}"#);
+            raw_request(&format!(
+                "POST /api/sessions/new HTTP/1.1\r\ncontent-type: application/json\r\n\
+                 content-length: {}\r\n\r\n{body}",
+                body.len()
+            ))
+        };
+        let call = |conn: &mut Connection, raw: Vec<u8>| {
+            respond(
+                conn,
+                &dummy_turn_conn(),
+                &raw,
+                &actor,
+                &security,
+                None,
+                &turn_slots(),
+            )
+        };
+        let first = call(&mut conn, post("cmd-1"));
+        assert_eq!(
+            first.response.status,
+            201,
+            "{}",
+            String::from_utf8_lossy(&first.response.body)
+        );
+        let replayed = call(&mut conn, post("cmd-1"));
+        assert_eq!(replayed.response.status, first.response.status);
+        assert_eq!(
+            replayed.response.body, first.response.body,
+            "重放必须回原响应（不重新执行）"
+        );
+        let sessions =
+            whcode_app::list_sessions(&conn, &whcode_app::DefaultPolicy, &actor, true, 10)
+                .expect("列会话");
+        assert_eq!(sessions.len(), 1, "重放不得重复创建会话");
+
+        // 另一个 ID 是另一条命令：正常执行。
+        let other = call(&mut conn, post("cmd-2"));
+        assert_eq!(other.response.status, 201);
+        let sessions =
+            whcode_app::list_sessions(&conn, &whcode_app::DefaultPolicy, &actor, true, 10)
+                .expect("列会话");
+        assert_eq!(sessions.len(), 2);
+
+        // 非法 ID：显式 400（不静默忽略，不执行）。
+        let invalid_body = r#"{"title":"x","commandId":"a b"}"#;
+        let invalid = call(
+            &mut conn,
+            raw_request(&format!(
+                "POST /api/sessions/new HTTP/1.1\r\ncontent-type: application/json\r\n\
+                 content-length: {}\r\n\r\n{invalid_body}",
+                invalid_body.len()
+            )),
+        );
+        assert_eq!(invalid.response.status, 400, "非法 commandId 必须显式拒绝");
+        let sessions =
+            whcode_app::list_sessions(&conn, &whcode_app::DefaultPolicy, &actor, true, 10)
+                .expect("列会话");
+        assert_eq!(sessions.len(), 2, "非法 ID 不得执行");
     }
 }

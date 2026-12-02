@@ -157,14 +157,25 @@ fn payload(event: &EventRow) -> Value {
     serde_json::from_str(&event.payload_json).unwrap_or(Value::Null)
 }
 
+/// turn 头状态取值（封闭词表；未知终止原因一律 `unknown`，不把原始原因字符串
+/// 透传成新状态——否则 UI 会面对无界状态集，「状态封闭」判据失效）。
+pub const TURN_STATES: [&str; 5] = [
+    "running",
+    "completed_success",
+    "completed_interrupted",
+    "failed",
+    "unknown",
+];
+
 fn turn_state(reason: Option<&str>) -> String {
     match reason {
-        Some("model_finished") => "completed_success".to_string(),
-        Some("cancel" | "cancelled" | "cancelled_by_user") => "completed_interrupted".to_string(),
-        Some("error") => "failed".to_string(),
-        Some("budget" | "limit" | "max_iterations") => "completed_interrupted".to_string(),
-        Some(other) => other.to_string(),
         None => "running".to_string(),
+        Some("model_finished") => "completed_success".to_string(),
+        Some("error") => "failed".to_string(),
+        Some(
+            "cancel" | "cancelled" | "cancelled_by_user" | "budget" | "limit" | "max_iterations",
+        ) => "completed_interrupted".to_string(),
+        Some(_) => "unknown".to_string(),
     }
 }
 
@@ -1229,6 +1240,45 @@ mod tests {
         assert_eq!(turn_state(Some("cancel")), "completed_interrupted");
         assert_eq!(turn_state(Some("error")), "failed");
         assert_eq!(turn_state(None), "running");
+        // 状态封闭：未知终止原因不得透传成新状态。
+        assert_eq!(turn_state(Some("provider_quirk")), "unknown");
+        for reason in [
+            None,
+            Some("model_finished"),
+            Some("cancel"),
+            Some("error"),
+            Some("budget"),
+            Some("provider_quirk"),
+        ] {
+            let state = turn_state(reason);
+            assert!(
+                TURN_STATES.contains(&state.as_str()),
+                "{reason:?} 产出词表外状态 {state}"
+            );
+        }
+    }
+
+    /// 负极性（Check 511 判据）：没有 TurnFinished 时，消息与中间事件不得让 turn
+    /// 头变成 completed／failed——结束状态只能由结束事件裁决，不由 UI／消息推导。
+    #[test]
+    fn turn_outcome_requires_finish_event() {
+        let entries = vec![entry("MSG-2", "assistant", "正文", 20)];
+        let events = vec![
+            event(1, "TurnStarted", Some("r1"), None, "{}"),
+            event(
+                3,
+                "AssistantAttempt",
+                Some("r1"),
+                None,
+                r#"{"error_code":null}"#,
+            ),
+            event(4, "StreamingChunk", Some("r1"), None, r#"{"n":1}"#),
+        ];
+        let rows = build_rows(&entries, &events);
+        assert!(matches!(
+            &rows[0],
+            ProjectionRow::TurnHeader { state, .. } if state == "running"
+        ));
     }
 
     #[test]

@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **写请求 commandId 幂等与投影状态封闭（2026-12-02，T439／FR-810，复核补遗）**：
+  `api::request_command_id`（有界 ASCII 校验；非法显式 400）与 `api::CommandLedger`
+  （≤64 条、只记 2xx）；`serve::respond` 命中台账回放原响应、执行成功后记账、失败
+  不记账（允许同 ID 重试）。投影 turn 头状态改封闭词表 `TURN_STATES`——未知终止原因
+  记 `unknown`，不再透传原始字符串；补负极性测试（无 `TurnFinished` 时 turn 不得
+  completed／failed）。app 329/329、web 92/92、bin 167/167。**未取得**：前端改用投影行、
+  UI 负极性端到端；T439 不勾、Check 511 保持 missing。
+
 - **融洽性门禁两处缺陷修复（2026-12-02，全量复核）**：
   1) `coherence.py --phase mid --independent` 的反向路径二把目录级手段路径
   （`crates/whcode-app`、`crates/whcode-dev`）与 `git ls-files` 的文件集合直接比对，

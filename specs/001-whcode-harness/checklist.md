@@ -1805,9 +1805,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （stale 不执行、重放不重复执行、失败不记账）；`GET /api/chat/projection/resync`
   与响应 `epoch`／`seq`；WS 通道：订阅者水位（≤8 会话）、resync 请求（每订阅者一条）、
   快照／resume 应答与 `busy` 显式错误、事件轮询后按受影响会话广播 `projection.delta`
-  （只发给 base 对齐者，gap 留给客户端 resync）、无变化不发帧。app 328/328、
-  web 90/90、bin 166/166。**未取得**：前端改用投影行（仍平铺消息）、`commandId` 接入
-  HTTP 写路由、UI 负极性端到端测试；故不勾选，矩阵对应行保持“部分”。
+  （只发给 base 对齐者，gap 留给客户端 resync）、无变化不发帧；`commandId` 在 Web
+  收口层幂等（`api::CommandLedger` ≤64 条只记 2xx，重放回原响应，非法 ID 显式 400）；
+  turn 头状态封闭词表 `TURN_STATES`（未知原因记 `unknown`）＋负极性测试（无
+  `TurnFinished` 时不得 completed／failed）。app 329/329、web 92/92、bin 167/167。
+  **未取得**：前端改用投影行（仍平铺消息）、UI 负极性端到端测试；故不勾选，矩阵对应
+  行保持“部分”。
 
 - [x] Check 512: [exercised] Web 会话区布局试点（T440／FR-811／ADR-105）：来源：
   `docs/v4-refactor/v4-chat-layout-parity.md`。判据：会话页消息区与 composer 位于同一滚动

@@ -461,6 +461,84 @@ fn body_i64(body: &serde_json::Value, field: &str) -> Result<i64, WhError> {
         .ok_or_else(|| WhError::parse_error(format!("{field} 必须是整数")))
 }
 
+/// 从请求体提取并校验 `commandId`（T439／FR-810）。
+///
+/// 约定：写请求体顶层可选 `commandId`（camelCase，与 ZCode 一致）；非 JSON 体或
+/// 缺字段返回 `None`（由路由自身的参数校验决定是否合法）。非法 ID 显式报错，
+/// 不静默忽略——忽略会使用户以为重放受保护，而实际上没有。
+///
+/// # Errors
+///
+/// `commandId` 非字符串、空白、超长或含不允许字符时返回 `parse_error`。
+pub fn request_command_id(body: &[u8]) -> Result<Option<String>, WhError> {
+    if body.is_empty() {
+        return Ok(None);
+    }
+    let value: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(value) => value,
+        Err(_) => return Ok(None),
+    };
+    let Some(raw) = value.get("commandId") else {
+        return Ok(None);
+    };
+    let Some(raw) = raw.as_str() else {
+        return Err(WhError::parse_error("commandId 必须是字符串"));
+    };
+    let id = whcode_app::commands::CommandId::parse(raw)?;
+    Ok(Some(id.as_str().to_string()))
+}
+
+/// 幂等台账容量（条；有界。只缓存 2xx 完整响应，供同 `commandId` 重放）。
+pub const MAX_COMMAND_RESPONSES: usize = 64;
+
+/// Web 写请求的幂等响应台账（单线程服务循环持有；`Mutex` 仅提供内部可变性，
+/// 无跨线程竞争——不新增线程、不等待）。
+///
+/// 语义边界：只记录 **2xx** 响应；失败请求不记账（允许同 ID 重试，失败原因不被
+/// 幂等吞掉）。跨重启不恢复（`commandId` 属于连接代际，与 ZCode 的 epoch 边界一致）。
+#[derive(Debug, Default)]
+pub struct CommandLedger {
+    entries: std::collections::VecDeque<(String, HttpResponse)>,
+}
+
+impl CommandLedger {
+    /// 空台账。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 查到已记录的响应（命中即原样回放，不再执行命令）。
+    #[must_use]
+    pub fn get(&self, command_id: &str) -> Option<&HttpResponse> {
+        self.entries
+            .iter()
+            .find(|(id, _)| id == command_id)
+            .map(|(_, response)| response)
+    }
+
+    /// 记录一次成功响应（同 ID 旧记录被替换；超容量淘汰最旧）。
+    pub fn record(&mut self, command_id: &str, response: HttpResponse) {
+        self.entries.retain(|(id, _)| id != command_id);
+        self.entries.push_back((command_id.to_string(), response));
+        while self.entries.len() > MAX_COMMAND_RESPONSES {
+            self.entries.pop_front();
+        }
+    }
+
+    /// 已记录条数（有界性测试）。
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 是否为空。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
 /// 处理单个 HTTP 请求（T090）：认证 + Origin 检查 → 路由 → 应用服务。
 ///
 /// # Errors
@@ -5378,5 +5456,54 @@ mod tests {
             &format!("/api/chat/projection/resync?session={session}&epoch={epoch}&seq=abc"),
         );
         assert_eq!(invalid.status, 400);
+    }
+
+    /// T439／FR-810：请求体 `commandId` 提取——缺字段非 JSON 为 `None`；非法值显式报错。
+    #[test]
+    fn command_id_extraction_is_explicit() {
+        assert_eq!(request_command_id(b"").expect("空体"), None);
+        assert_eq!(
+            request_command_id(br#"{"title":"x"}"#).expect("无 commandId"),
+            None
+        );
+        assert_eq!(
+            request_command_id(br#"{"title":"x","commandId":"cmd-1"}"#).expect("合法"),
+            Some("cmd-1".to_string())
+        );
+        let err = request_command_id(br#"{"commandId":3}"#).expect_err("非字符串必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
+        let err = request_command_id(br#"{"commandId":"a b"}"#).expect_err("空白必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
+    }
+
+    /// T439／FR-810：幂等响应台账——只记 2xx（调用方判定）、同 ID 覆盖、容量有界。
+    #[test]
+    fn command_ledger_is_bounded_and_replays() {
+        let mut ledger = CommandLedger::new();
+        assert!(ledger.is_empty());
+        ledger.record(
+            "cmd-1",
+            HttpResponse::json(201, &serde_json::json!({"n": 1})),
+        );
+        let cached = ledger.get("cmd-1").expect("命中");
+        assert_eq!(cached.status, 201);
+        // 同 ID 覆盖为最新响应。
+        ledger.record(
+            "cmd-2",
+            HttpResponse::json(200, &serde_json::json!({"n": 2})),
+        );
+        ledger.record(
+            "cmd-1",
+            HttpResponse::json(200, &serde_json::json!({"n": 3})),
+        );
+        assert_eq!(ledger.get("cmd-1").map(|r| r.status), Some(200));
+        for index in 0..(MAX_COMMAND_RESPONSES + 5) {
+            ledger.record(
+                &format!("cmd-extra-{index}"),
+                HttpResponse::json(200, &serde_json::json!({})),
+            );
+        }
+        assert!(ledger.len() <= MAX_COMMAND_RESPONSES, "台账必须有界");
+        assert!(ledger.get("cmd-1").is_none(), "最旧记录被淘汰");
     }
 }
