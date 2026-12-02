@@ -1,0 +1,4 @@
+code-scanning check @ 2026-12-02T09:41:37Z
+head: 6c10627
+Code Scanning：0 条 open 告警（FreeBSD-Ask/whcode）
+exit: 0
