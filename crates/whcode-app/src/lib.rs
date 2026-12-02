@@ -127,7 +127,7 @@ pub use session::{
     LIST_SESSIONS_LIMIT, MAX_SESSION_SEARCH_CHARS, NewSession, SWITCH_TAIL_LIMIT,
     SessionDirectoryQuery, SessionEntry, SessionGroup, SessionSort, SessionView, delete_session,
     list_sessions, new_session, preview_delete_session, rename_session, session_directory,
-    set_session_archived, show_session, switch_session,
+    set_session_archived, set_session_pinned, show_session, switch_session,
 };
 pub use snapshot::{StateSnapshot, build_snapshot};
 pub use stage_role::{StageRole, role_for};

@@ -3468,6 +3468,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `blocked`→`failed`→`ready`→`pending`→`completed`→`aborted`→`interrupted`，未知状态
   按字典序并入末组，组头带计数）；分组只重排渲染，行内 retry／abort 仍按原下标执行；
   gui 63/63（分组序与原始下标 1 条）。未做置顶／未读／草稿／文件变更摘要／通知路由。
+  **第三批进度（2026-12-02，置顶垂直切片）**：迁移 v19 `sessions.pinned`（可空列，
+  读取层兜底 FALSE）；`whcode_store::set_pinned`（全有或全无＋`session_pin` 审计同事务）、
+  `SessionRow.pinned`、列表按置顶优先；`FrontendCommand::SessionPin` 经门面执行并返回
+  更新行（权限沿用 `SessionArchive`）；GUI 顶栏“置顶／取消置顶”、侧栏与主视图原生 `★`
+  标记、侧栏排序置顶优先（归档仍最后）；`session_value` 暴露 `pinned`。store 1/1、
+  app 1/1、gui 2 条（排序与星标）；bin/tui 兼容修复全绿。未做未读／草稿／文件变更摘要／
+  通知路由与 Web 写面。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）

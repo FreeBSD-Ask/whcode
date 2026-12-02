@@ -12,9 +12,10 @@
 - 校验：`schema_version` 必须与 `schema_migrations` 最大已应用版本一致
 
 ### sessions
-- 字段：`id, title, created_at, last_active_at, model, archived, status`
-- 约束：会话元数据，不含完整历史（G-04、FR-102）
-- 校验：`id` 工作区内唯一；`archived` 会话不参与活跃尾部
+- 字段：`id, title, created_at, last_active_at, model, archived, status, stage, pinned`
+- 约束：会话元数据，不含完整历史（G-04、FR-102）；`pinned` 为可逆组织态（T442／FR-813），
+  排序时置顶优先，写入留 `session_pin` 审计
+- 校验：`id` 工作区内唯一；`archived` 会话不参与活跃尾部；`pinned` 可空由读取层兜底为 FALSE
 
 ### tasks
 - 字段：`id, session_id, title, stage, status, parent_id, acceptance_json, retry_count, updated_at`

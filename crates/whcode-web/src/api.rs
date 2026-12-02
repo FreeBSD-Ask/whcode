@@ -2655,6 +2655,8 @@ mod tests {
         include_str!("../../whcode-store/migrations/0015_coherence_runs.sql"),
         // v16（T389）：messages 工具链路两列——MESSAGE_COLUMNS 引用，schema 必须同构。
         include_str!("../../whcode-store/migrations/0016_messages_tool_linkage.sql"),
+        // v19（T442）：sessions.pinned；读取列包含该列，夹具必须同构。
+        include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
     );
 
     fn migrated() -> Connection {

@@ -815,6 +815,9 @@ msgstr "Создать"
 msgid "gui.op.not_supported"
 msgstr "Исполнитель команд не подключён (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "Закрепить"
+
 msgid "gui.op.plan"
 msgstr "Режим плана"
 
@@ -850,6 +853,9 @@ msgstr "Принудительный переход"
 
 msgid "gui.op.spec.next"
 msgstr "Следующий этап"
+
+msgid "gui.op.unpin"
+msgstr "Открепить"
 
 msgid "gui.palette.action.add_model"
 msgstr "Добавить модель"

@@ -33,6 +33,8 @@ pub enum AuditAction {
     AuthFailureSummary,
     /// 会话归档／取消归档（ADR-038；可逆元数据标记，但属契约 §2-1 破坏族，须留痕）。
     SessionArchive,
+    /// 会话置顶／取消置顶（T442／FR-813；可逆组织态元数据，同样留痕）。
+    SessionPin,
     /// 证书库配置变更（ADR-040 决策 4；含档位、根证书与服务端证书变更）。
     TlsConfigChange,
     /// 工具审批请求（T264／FR-754／ADR-060 项 A；只记 `exec_id` 与规则，不记工具参数）。
@@ -57,6 +59,7 @@ impl AuditAction {
             Self::DataExport => "data_export",
             Self::AuthFailureSummary => "auth_failure_summary",
             Self::SessionArchive => "session_archive",
+            Self::SessionPin => "session_pin",
             Self::TlsConfigChange => "tls_config_change",
             Self::ApprovalAsked => "approval_asked",
             Self::ApprovalDecided => "approval_decided",

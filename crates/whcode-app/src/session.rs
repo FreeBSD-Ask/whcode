@@ -296,6 +296,26 @@ pub fn set_session_archived(
     set_archived(conn, session_ids, archived, &actor.id)
 }
 
+/// 置顶／取消置顶会话（T442／FR-813）：可逆组织态元数据。
+///
+/// 存储层在同一事务内写 `session_pin` 审计；权限沿用组织态写入（`SessionArchive`，
+/// 与归档同族，不新增能力位）。返回更新后的会话行，便于前端就地刷新。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在或存储失败时返回 [`WhError`]。
+pub fn set_session_pinned(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    pinned: bool,
+) -> Result<SessionRow, WhError> {
+    require(policy, actor, Capability::SessionArchive)?;
+    whcode_store::set_pinned(conn, &[session_id], pinned, &actor.id)?;
+    show_session(conn, policy, actor, session_id)
+}
+
 /// 删除会话（FR-101 delete；破坏性命令）。
 ///
 /// 复用清理全链：预览（`confirm = false` 时可直接作为 dry-run 输出）→ 显式确认 →

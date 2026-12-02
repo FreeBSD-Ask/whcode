@@ -471,6 +471,103 @@ pub fn set_archived(
     Ok(updated)
 }
 
+/// 置顶或取消置顶指定会话（T442／FR-813）。
+///
+/// 全部 ID 必须存在，否则返回 `not_found` 且不做任何修改（全有或全无）；更新与审计在
+/// 同一事务内完成。置顶是可逆组织态元数据，不删除数据；每次成功更新写一条
+/// `session_pin` 审计——重复请求同样留痕，不静默吞掉用户动作。
+///
+/// # Errors
+///
+/// 会话不存在、数据库查询或更新失败、审计写入失败时返回 [`WhError`]（审计失败整体回滚）。
+pub fn set_pinned(
+    conn: &mut Connection,
+    session_ids: &[&str],
+    pinned: bool,
+    actor: &str,
+) -> Result<usize, WhError> {
+    if session_ids.is_empty() {
+        return Ok(0);
+    }
+    let unique: Vec<String> = session_ids
+        .iter()
+        .map(|id| (*id).to_string())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let tx = conn
+        .transaction()
+        .map_err(|err| db_err("开始置顶事务", err))?;
+    let mut found = BTreeSet::new();
+    for chunk in unique.chunks(IDS_PER_QUERY) {
+        let placeholders = vec!["?"; chunk.len()].join(", ");
+        let sql = format!("SELECT id FROM sessions WHERE id IN ({placeholders}) ORDER BY id");
+        let mut stmt = tx
+            .prepare(&sql)
+            .map_err(|err| db_err("核对会话存在性", err))?;
+        let rows = stmt
+            .query_map(params_from_iter(chunk.iter()), |row| {
+                row.get::<_, String>(0)
+            })
+            .map_err(|err| db_err("核对会话存在性", err))?;
+        for row in rows {
+            found.insert(row.map_err(|err| db_err("核对会话存在性", err))?);
+        }
+    }
+    let missing: Vec<String> = unique
+        .iter()
+        .filter(|id| !found.contains(*id))
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在，置顶未执行：{}", missing.join(", ")),
+        ));
+    }
+    let mut updated = 0usize;
+    for chunk in unique.chunks(IDS_PER_QUERY) {
+        let placeholders = vec!["?"; chunk.len()].join(", ");
+        let flag_sql = if pinned { "TRUE" } else { "FALSE" };
+        let sql = format!("UPDATE sessions SET pinned = {flag_sql} WHERE id IN ({placeholders})");
+        let rows = tx
+            .execute(sql.as_str(), params_from_iter(chunk.iter()))
+            .map_err(|err| db_err("更新置顶标记", err))?;
+        updated += rows;
+    }
+    if updated > 0 {
+        let audit_id = format!(
+            "pin-{}-{}",
+            if pinned { "on" } else { "off" },
+            checksum(&unique.join(","))
+        );
+        let detail = serde_json::json!({
+            "pinned": pinned,
+            "updated": updated,
+            "sessions": session_list_json(&unique),
+        });
+        let target = format!(
+            "sessions by id ({}) [sessions] ({})",
+            unique.len(),
+            if pinned { "pin" } else { "unpin" }
+        );
+        tx.execute(
+            "INSERT INTO audit (id, actor, action, target, detail_json, ts)
+             VALUES (?, ?, ?, ?, CAST(? AS JSON)::VARIANT, current_timestamp)",
+            params![
+                audit_id,
+                actor,
+                AuditAction::SessionPin.as_str(),
+                target,
+                detail.to_string(),
+            ],
+        )
+        .map_err(|err| db_err("写入置顶审计", err))?;
+    }
+    tx.commit().map_err(|err| db_err("提交置顶事务", err))?;
+    Ok(updated)
+}
+
 /// 预览清理（FR-509 第 1 项）：只读地冻结清理集，不写库。
 ///
 /// 预览时点执行一次活跃会话保护检查；命中保护的会话进入 `skipped_protected`，

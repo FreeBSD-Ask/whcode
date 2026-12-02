@@ -815,6 +815,9 @@ msgstr "নতুন"
 msgid "gui.op.not_supported"
 msgstr "কমান্ড এক্সিকিউটর সংযুক্ত নয় (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "পিন করুন"
+
 msgid "gui.op.plan"
 msgstr "পরিকল্পনা মোড"
 
@@ -850,6 +853,9 @@ msgstr "গেট অতিক্রম"
 
 msgid "gui.op.spec.next"
 msgstr "পরবর্তী পর্যায়"
+
+msgid "gui.op.unpin"
+msgstr "পিন সরান"
 
 msgid "gui.palette.action.add_model"
 msgstr "মডেল যোগ করুন"

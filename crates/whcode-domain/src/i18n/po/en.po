@@ -815,6 +815,9 @@ msgstr "New"
 msgid "gui.op.not_supported"
 msgstr "Command executor not wired (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "Pin"
+
 msgid "gui.op.plan"
 msgstr "Plan mode"
 
@@ -850,6 +853,9 @@ msgstr "Force advance"
 
 msgid "gui.op.spec.next"
 msgstr "Next stage"
+
+msgid "gui.op.unpin"
+msgstr "Unpin"
 
 msgid "gui.palette.action.add_model"
 msgstr "Add model"

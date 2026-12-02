@@ -34,6 +34,8 @@ pub struct SessionRow {
     /// SDD 阶段（v5 列；稳定名由 `whcode-speckit::workflow::SddStage` 定义，M4）。
     /// v5 列为可空（DuckDB ALTER 限制），NULL 由本层兜底为 `specify`。
     pub stage: String,
+    /// 是否置顶（v19 列；可逆组织态，排序时置顶优先）。
+    pub pinned: bool,
 }
 
 fn dir_err(context: &str, err: impl std::fmt::Display) -> WhError {
@@ -56,10 +58,12 @@ fn row_to_session(row: &duckdb::Row<'_>) -> duckdb::Result<SessionRow> {
         stage: row
             .get::<_, Option<String>>(7)?
             .unwrap_or_else(|| "specify".to_string()),
+        pinned: row.get::<_, Option<bool>>(8)?.unwrap_or(false),
     })
 }
 
-const SESSION_COLUMNS: &str = "id, title, epoch_us(created_at), epoch_us(last_active_at),                                model, archived, status, stage";
+const SESSION_COLUMNS: &str = "id, title, epoch_us(created_at), epoch_us(last_active_at), \
+                                model, archived, status, stage, COALESCE(pinned, FALSE)";
 
 /// 创建会话，返回含自动分配 ID 的完整行。
 ///
@@ -98,6 +102,7 @@ pub fn create_session(
         archived: false,
         status: status.to_string(),
         stage: "specify".to_string(),
+        pinned: false,
     })
 }
 
@@ -138,6 +143,7 @@ pub fn create_session_with_id(
         archived: false,
         status: status.to_string(),
         stage: "specify".to_string(),
+        pinned: false,
     })
 }
 
@@ -193,7 +199,7 @@ pub fn list_sessions(
     };
     let sql = format!(
         "SELECT {SESSION_COLUMNS} FROM sessions{filter}
-         ORDER BY created_at DESC, id DESC LIMIT {limit}"
+         ORDER BY COALESCE(pinned, FALSE) DESC, created_at DESC, id DESC LIMIT {limit}"
     );
     let mut stmt = conn.prepare(&sql).map_err(|err| dir_err("列出会话", err))?;
     let mut rows = stmt.query([]).map_err(|err| dir_err("列出会话", err))?;
@@ -354,6 +360,44 @@ mod tests {
         assert_eq!(loaded.title, "一");
         assert_eq!(loaded.status, "active");
         assert!(!loaded.archived);
+        assert!(!loaded.pinned, "新会话默认不置顶");
+    }
+
+    /// T442／FR-813：置顶是持久组织态——置顶会话排在列表最前，取消后恢复原序。
+    #[test]
+    fn pinning_persists_and_orders_first() {
+        let mut conn = migrated();
+        let older = create_session(&conn, "旧", None, "active", 1_000).expect("创建");
+        let newer = create_session(&conn, "新", None, "active", 2_000).expect("创建");
+        let ordered = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(ordered[0].id, newer.id, "默认按创建时间倒序");
+
+        assert_eq!(
+            crate::set_pinned(&mut conn, &[older.id.as_str()], true, "tester").expect("置顶"),
+            1
+        );
+        let ordered = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(ordered[0].id, older.id, "置顶会话必须排最前");
+        assert!(ordered[0].pinned);
+        assert!(!ordered[1].pinned);
+
+        // 审计留痕（可逆动作同样记账）。
+        let (action, detail): (String, String) = conn
+            .query_row(
+                "SELECT action, CAST(detail_json AS VARCHAR) FROM audit WHERE target LIKE 'sessions by id%'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("读取置顶审计");
+        assert_eq!(action, "session_pin");
+        // VARIANT 转 VARCHAR 的键不带引号（DuckDB 结构文本），按子串判定字段与取值。
+        assert!(detail.contains("pinned"), "审计须含 pinned 字段：{detail}");
+        assert!(detail.contains("true"), "审计须记录置顶取值：{detail}");
+
+        crate::set_pinned(&mut conn, &[older.id.as_str()], false, "tester").expect("取消置顶");
+        let ordered = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(ordered[0].id, newer.id, "取消置顶后恢复创建时间序");
+        assert!(!ordered[1].pinned);
     }
 
     #[test]

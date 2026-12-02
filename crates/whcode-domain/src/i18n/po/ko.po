@@ -815,6 +815,9 @@ msgstr "새로 만들기"
 msgid "gui.op.not_supported"
 msgstr "명령 실행기가 연결되지 않았습니다(not_supported)"
 
+msgid "gui.op.pin"
+msgstr "고정"
+
 msgid "gui.op.plan"
 msgstr "계획 모드"
 
@@ -850,6 +853,9 @@ msgstr "강제 통과"
 
 msgid "gui.op.spec.next"
 msgstr "다음 단계"
+
+msgid "gui.op.unpin"
+msgstr "고정 해제"
 
 msgid "gui.palette.action.add_model"
 msgstr "모델 추가"

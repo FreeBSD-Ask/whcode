@@ -119,7 +119,7 @@ pub use overview::{
 pub use purge::{
     DEFAULT_ACTIVE_WINDOW_MS, IDS_PER_QUERY, OnProtected, PurgeCounts, PurgeCriteria,
     PurgeCriterion, PurgePreview, PurgeProtection, PurgeResult, execute_purge, preview_purge,
-    set_archived,
+    set_archived, set_pinned,
 };
 pub use search::{
     ContentHit, MAX_SEARCH_LIMIT, MAX_SEARCH_NEEDLE_CHARS, SNIPPET_CHARS, fts_available,

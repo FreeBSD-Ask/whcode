@@ -815,6 +815,9 @@ msgstr "Neu"
 msgid "gui.op.not_supported"
 msgstr "Befehls-Executor nicht angebunden (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "Anheften"
+
 msgid "gui.op.plan"
 msgstr "Planmodus"
 
@@ -850,6 +853,9 @@ msgstr "Gate überschreiben"
 
 msgid "gui.op.spec.next"
 msgstr "Nächste Stufe"
+
+msgid "gui.op.unpin"
+msgstr "Lösen"
 
 msgid "gui.palette.action.add_model"
 msgstr "Modell hinzufügen"

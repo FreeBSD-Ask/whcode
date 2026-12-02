@@ -1836,8 +1836,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/v4-refactor/06-ui.md`、`14-sessions-index.md`。判据：置顶／归档／未读／分组状态
   持久且可撤销；sessions 与 tasks 字段级 join，不复制事实源；大量任务分页有界；写入有审计。
   **已取得（2026-12-02，本地单测）**：GUI Tasks 视图按状态分组（固定序＋未知状态末组，
-  组头计数），行内动作仍按原下标执行。**未取得**：置顶／未读／草稿的组织态字段、迁移
-  与审计；故不勾选。
+  组头计数），行内动作仍按原下标执行；置顶已持久（迁移 v19 `sessions.pinned`，
+  `session_pin` 审计同事务，可撤销；列表置顶优先，GUI 原生 `★` 标记）。**未取得**：
+  未读／草稿的组织态字段、文件变更摘要与通知路由；故不勾选。
 
 - [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；

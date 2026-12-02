@@ -21,6 +21,7 @@ pub fn session_value(row: &SessionRow) -> Value {
         "status": row.status,
         "archived": row.archived,
         "created_at_ms": row.created_at_ms,
+        "pinned": row.pinned,
     })
 }
 
@@ -118,6 +119,7 @@ mod tests {
             title: "会话标题".to_string(),
             created_at_ms: 1,
             last_active_at_ms: 2,
+            pinned: false,
             model: Some("m".to_string()),
             archived: false,
             status: "active".to_string(),
@@ -137,6 +139,7 @@ mod tests {
                 "archived",
                 "created_at_ms",
                 "id",
+                "pinned",
                 "stage",
                 "status",
                 "title"

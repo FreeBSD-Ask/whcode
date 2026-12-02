@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **会话置顶组织态（2026-12-02，T442／FR-813）**：迁移 v19 增加 `sessions.pinned`
+  （可空列，读取层兜底 FALSE，`STORE_SCHEMA_VERSION=19`）；`whcode_store::set_pinned`
+  全有或全无并在同一事务写 `session_pin` 审计；列表查询按置顶优先；`SessionRow.pinned`
+  进入会话形状（`session_value`）；`FrontendCommand::SessionPin` 经门面执行（权限沿用
+  `SessionArchive`，返回更新行）；GUI 顶栏“置顶／取消置顶”、侧栏与主视图 iced 原生 `★`
+  标记、侧栏排序置顶优先（归档仍最后）。store/app/gui 各有新测试；bin/tui 兼容修复；
+  gui 64、app 330、store 204、bin 166、tui 82、web 92、cui 32 全绿。**未取得**：未读／
+  草稿、Web 写面；T442 不勾，Check 514 保持 missing。
+
 - **原生 GUI 三项 UI 功能对齐（2026-12-02，T442／T445／T446；ADR-026 铁律）**：
   1) Tasks 视图按状态分组（固定序、未知状态末组、组头计数；行内动作仍按原下标）；
   2) 设置面板新增“快捷键”节（全部动作名＋生效绑定＋冲突提示，13 套语言键）；

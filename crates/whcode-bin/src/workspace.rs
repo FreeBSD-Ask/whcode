@@ -256,6 +256,8 @@ mod tests {
             "ALTER TABLE sessions DROP COLUMN parent_id",
             "ALTER TABLE sessions DROP COLUMN forked_at_seq",
             "ALTER TABLE sessions DROP COLUMN inherited_event_count",
+            // v19（T442）：置顶列，保证迁移可重复应用。
+            "ALTER TABLE sessions DROP COLUMN pinned",
             // v16（T389）：工具链路两列与索引一起撤销，保证迁移可重复应用。
             "ALTER TABLE messages DROP COLUMN tool_call_id",
             "ALTER TABLE messages DROP COLUMN tool_calls_json",

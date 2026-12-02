@@ -596,6 +596,8 @@ enum Message {
     OpenPreviewPicker,
     /// 关闭文件预览面板。
     ClosePreview,
+    /// 置顶／取消置顶当前选中会话（T442／FR-813；经 FrontendCommand）。
+    TogglePin,
     /// 打开操作面板（新建／重命名；破坏性命令先进入预览态）。
     OpStart(OpMode),
     /// 破坏性命令：先预览（confirm=false，不写库）。
@@ -936,7 +938,7 @@ impl State {
             .cloned()
             .collect();
         rows.sort_by(|left, right| {
-            let group_rank = |row: &ViewSessionRow| u8::from(row.archived);
+            let group_rank = |row: &ViewSessionRow| (u8::from(row.archived), u8::from(!row.pinned));
             group_rank(left)
                 .cmp(&group_rank(right))
                 .then_with(|| match self.session_sort {
@@ -1008,6 +1010,13 @@ impl State {
         self.selected
             .and_then(|index| self.session_ids.get(index))
             .cloned()
+    }
+
+    /// 当前选中会话是否置顶（侧栏目录与 `session_ids` 同序）。
+    fn selected_pinned(&self) -> bool {
+        self.selected
+            .and_then(|index| self.sidebar_sessions.get(index))
+            .is_some_and(|row| row.pinned)
     }
 
     /// 帧标题（与 TUI 同一词条：`tui.title`）。
@@ -1711,6 +1720,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::OpInputChanged(value) => state.op_input = value,
+        Message::TogglePin => {
+            let Some(session) = state.selected_session() else {
+                state.op_feedback = Some(state.texts.resolve("gui.chat.none").to_string());
+                return Task::none();
+            };
+            execute(
+                state,
+                FrontendCommand::SessionPin {
+                    session_id: session,
+                    pinned: !state.selected_pinned(),
+                },
+            );
+            return Task::none();
+        }
         Message::OpStart(mode) => {
             state.op_mode = Some(mode);
             state.op_input.clear();
@@ -3517,11 +3540,19 @@ fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
         .sidebar_sessions
         .get(index)
         .is_some_and(|row| state.snapshot.active_sessions.contains(&row.id));
-    let title_text = if active {
+    // 置顶（T442）：原生文本标记，置顶行在排序中优先；不与活跃圆点混用颜色。
+    let pinned = state
+        .sidebar_sessions
+        .get(index)
+        .is_some_and(|row| row.pinned);
+    let mut title_text = if active {
         format!("● {title}")
     } else {
         title.clone()
     };
+    if pinned {
+        title_text = format!("★ {title_text}");
+    }
     let body = row![
         bar,
         container(rich_line(&title_text, false, FONT_BASE)).width(Length::Fill),
@@ -4731,8 +4762,9 @@ fn session_controls(state: &State) -> Element<'_, Message> {
 fn session_line(session: &ViewSessionRow, selected: bool, active: bool) -> String {
     let marker = if selected { "> " } else { "  " };
     let dot = if active { "● " } else { "" };
+    let pin = if session.pinned { "★ " } else { "" };
     format!(
-        "{marker}{dot}{} {} [{}]",
+        "{marker}{dot}{pin}{} {} [{}]",
         session.id, session.title, session.stage
     )
 }
@@ -5140,6 +5172,15 @@ fn view(state: &State) -> Element<'_, Message> {
         actions.push(quick(
             "gui.op.rename",
             Message::OpStart(OpMode::SessionRename),
+        ));
+        // 置顶／取消置顶（T442）：组织态写入经命令门面与审计。
+        actions.push(quick(
+            if state.selected_pinned() {
+                "gui.op.unpin"
+            } else {
+                "gui.op.pin"
+            },
+            Message::TogglePin,
         ));
         actions.push(quick(
             "gui.op.archive",
@@ -5778,6 +5819,7 @@ mod tests {
                     archived: false,
                     created_at_ms: 1,
                     last_active_at_ms: 1,
+                    pinned: false,
                 }];
             }
             snapshot
@@ -5857,6 +5899,7 @@ mod tests {
             archived,
             created_at_ms: stamp,
             last_active_at_ms: stamp,
+            pinned: false,
         };
         state.all_sessions = vec![
             row("S-1", "Alpha", false, 10),
@@ -5904,6 +5947,7 @@ mod tests {
             archived: false,
             created_at_ms: 1,
             last_active_at_ms: 1,
+            pinned: false,
         };
         let idle = session_line(&row, false, false);
         assert_eq!(idle, "  S-7 运行中 [plan]", "非活跃无圆点");
@@ -5914,6 +5958,45 @@ mod tests {
             selected_active.starts_with("> ● "),
             "选中与活性标记共存：{selected_active}"
         );
+        // 置顶标记（T442）：原生文本前缀，与活跃圆点共存。
+        let pinned_row = ViewSessionRow {
+            pinned: true,
+            ..row.clone()
+        };
+        let pinned = session_line(&pinned_row, false, false);
+        assert!(pinned.contains("★ S-7"), "置顶须带星标：{pinned}");
+    }
+
+    /// T442／FR-813：置顶会话在侧栏排序中优先（归档仍排最后）。
+    #[test]
+    fn pinned_sessions_sort_first_in_sidebar() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let row = |id: &str, pinned: bool, archived: bool, stamp: i64| ViewSessionRow {
+            id: id.to_string(),
+            title: id.to_string(),
+            stage: "plan".to_string(),
+            status: "active".to_string(),
+            archived,
+            created_at_ms: stamp,
+            last_active_at_ms: stamp,
+            pinned,
+        };
+        state.all_sessions = vec![
+            row("S-new", false, false, 30),
+            row("S-old", false, false, 10),
+            row("S-pin", true, false, 5),
+            row("S-arc", true, true, 40),
+        ];
+        state.session_show_archived = true;
+        state.session_sort = SessionSort::LastActive;
+        state.apply_session_view();
+        assert_eq!(
+            state.session_ids,
+            vec!["S-pin", "S-new", "S-old", "S-arc"],
+            "置顶优先、归档最后"
+        );
+        assert!(state.sidebar_sessions[0].pinned);
     }
 
     /// T199：窗口标题与网络层同源词条（应用名 + 视图序号），状态栏含主题名。
@@ -6335,6 +6418,7 @@ mod tests {
                         archived: false,
                         created_at_ms: 1,
                         last_active_at_ms: 1,
+                        pinned: false,
                     }];
                 }
                 snapshot
@@ -7241,6 +7325,7 @@ mod tests {
                         archived: false,
                         created_at_ms: 1,
                         last_active_at_ms: 1,
+                        pinned: false,
                     }];
                 }
                 if view == ViewId::Events {

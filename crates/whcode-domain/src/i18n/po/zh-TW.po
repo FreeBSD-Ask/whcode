@@ -815,6 +815,9 @@ msgstr "新增"
 msgid "gui.op.not_supported"
 msgstr "指令執行器尚未接線（not_supported）"
 
+msgid "gui.op.pin"
+msgstr "置頂"
+
 msgid "gui.op.plan"
 msgstr "計劃模式"
 
@@ -850,6 +853,9 @@ msgstr "強制放行"
 
 msgid "gui.op.spec.next"
 msgstr "推進階段"
+
+msgid "gui.op.unpin"
+msgstr "取消置頂"
 
 msgid "gui.palette.action.add_model"
 msgstr "新增模型"

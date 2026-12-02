@@ -815,6 +815,9 @@ msgstr "Nueva"
 msgid "gui.op.not_supported"
 msgstr "Ejecutor de comandos no conectado (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "Fijar"
+
 msgid "gui.op.plan"
 msgstr "Modo plan"
 
@@ -850,6 +853,9 @@ msgstr "Forzar avance"
 
 msgid "gui.op.spec.next"
 msgstr "Etapa siguiente"
+
+msgid "gui.op.unpin"
+msgstr "Quitar fijación"
 
 msgid "gui.palette.action.add_model"
 msgstr "Añadir modelo"

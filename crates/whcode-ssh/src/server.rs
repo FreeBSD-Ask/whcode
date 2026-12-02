@@ -736,6 +736,8 @@ mod tests {
         include_str!("../../whcode-store/migrations/0004_session_id_sequence.sql"),
         include_str!("../../whcode-store/migrations/0005_session_stage.sql"),
         include_str!("../../whcode-store/migrations/0006_events_variant.sql"),
+        // v19（T442）：sessions.pinned；会话列表读取列包含该列，夹具必须同构。
+        include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
     );
 
     fn migrated_memory_conn() -> Connection {

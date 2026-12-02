@@ -815,6 +815,9 @@ msgstr "Nouveau"
 msgid "gui.op.not_supported"
 msgstr "Exécuteur de commandes non câblé (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "Épingler"
+
 msgid "gui.op.plan"
 msgstr "Mode plan"
 
@@ -850,6 +853,9 @@ msgstr "Forcer le passage"
 
 msgid "gui.op.spec.next"
 msgstr "Étape suivante"
+
+msgid "gui.op.unpin"
+msgstr "Désépingler"
 
 msgid "gui.palette.action.add_model"
 msgstr "Ajouter un modèle"

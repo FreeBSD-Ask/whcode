@@ -815,6 +815,9 @@ msgstr "جديد"
 msgid "gui.op.not_supported"
 msgstr "منفّذ الأوامر غير موصول (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "تثبيت"
+
 msgid "gui.op.plan"
 msgstr "وضع الخطة"
 
@@ -850,6 +853,9 @@ msgstr "تجاوز البوابة"
 
 msgid "gui.op.spec.next"
 msgstr "المرحلة التالية"
+
+msgid "gui.op.unpin"
+msgstr "إلغاء التثبيت"
 
 msgid "gui.palette.action.add_model"
 msgstr "إضافة نموذج"

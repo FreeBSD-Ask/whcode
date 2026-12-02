@@ -245,6 +245,9 @@ pub struct SessionRow {
     pub created_at_ms: i64,
     /// 最近活跃时间（Unix 毫秒；排序依据）。
     pub last_active_at_ms: i64,
+    /// 是否置顶（T442／FR-813；排序时置顶优先，侧栏显示原生标记）。
+    #[serde(default)]
+    pub pinned: bool,
 }
 
 /// 任务条目（只读快照）。
@@ -569,6 +572,7 @@ mod tests {
             archived: false,
             created_at_ms: 0,
             last_active_at_ms: 0,
+            pinned: false,
             id: "S-1".to_string(),
             title: "会话".to_string(),
             stage: "plan".to_string(),
@@ -659,6 +663,7 @@ mod tests {
                 archived: false,
                 created_at_ms: 0,
                 last_active_at_ms: 0,
+                pinned: false,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -722,6 +727,7 @@ mod tests {
                 archived: false,
                 created_at_ms: 0,
                 last_active_at_ms: 0,
+                pinned: false,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -805,6 +811,7 @@ mod tests {
                 archived: false,
                 created_at_ms: 0,
                 last_active_at_ms: 0,
+                pinned: false,
                 id: format!("S-{index}"),
                 title: "标题".to_string(),
                 stage: "plan".to_string(),

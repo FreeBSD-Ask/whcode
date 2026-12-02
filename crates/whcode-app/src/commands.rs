@@ -28,7 +28,7 @@ use crate::authz::Actor;
 use crate::{NewSession, Policy};
 use crate::{
     abort_task, delete_session, new_session, preview_delete_session, purge_execute, purge_preview,
-    rename_session, retry_task, set_session_archived, show_session,
+    rename_session, retry_task, set_session_archived, set_session_pinned, show_session,
 };
 
 /// 按 ID 删除会话的活跃窗口保护（毫秒）：0 = 不套用（用户点名 + 显式确认）。
@@ -56,6 +56,8 @@ pub enum FrontendCommand {
         confirm: bool,
         now_ms: u64,
     },
+    /// 置顶／取消置顶会话（T442／FR-813）：可逆组织态，无预览两步式。
+    SessionPin { session_id: String, pinned: bool },
     /// 删除会话：`confirm = false` 为预览（不写库、无执行审计），`true` 才删除。
     SessionDelete {
         session_id: String,
@@ -291,6 +293,10 @@ pub fn execute_command(
             let ids = [session_id.as_str()];
             set_session_archived(conn, policy, actor, &ids, *archived)?;
             let row = show_session(conn, policy, actor, session_id)?;
+            Ok(CommandOutcome::Session(row))
+        }
+        FrontendCommand::SessionPin { session_id, pinned } => {
+            let row = set_session_pinned(conn, policy, actor, session_id, *pinned)?;
             Ok(CommandOutcome::Session(row))
         }
         FrontendCommand::SessionDelete {
@@ -1388,5 +1394,68 @@ mod tests {
         assert!(CommandId::parse("含中文").is_err());
         assert!(CommandId::parse("a b").is_err());
         assert!(CommandId::parse("cmd.1:A_B-c").is_ok());
+    }
+
+    /// T442／FR-813：置顶经命令门面执行、返回更新行并留审计；取消置顶可逆。
+    #[test]
+    fn session_pin_roundtrip_through_facade() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+        let created = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionNew {
+                title: "置顶会话".to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        )
+        .expect("新建");
+        let session = match created {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        assert!(!session.pinned);
+        let pinned = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionPin {
+                session_id: session.id.clone(),
+                pinned: true,
+            },
+        )
+        .expect("置顶");
+        let pinned = match pinned {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        assert!(pinned.pinned, "置顶后返回行必须反映新状态");
+        let (action,): (String,) = conn
+            .query_row(
+                "SELECT action FROM audit WHERE target LIKE 'sessions by id%'",
+                [],
+                |row| Ok((row.get(0)?,)),
+            )
+            .expect("置顶审计");
+        assert_eq!(action, "session_pin");
+
+        let unpinned = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionPin {
+                session_id: session.id.clone(),
+                pinned: false,
+            },
+        )
+        .expect("取消置顶");
+        let unpinned = match unpinned {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+        assert!(!unpinned.pinned, "取消置顶可逆");
     }
 }

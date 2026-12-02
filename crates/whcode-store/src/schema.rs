@@ -32,12 +32,13 @@ use whcode_domain::{ErrorCode, WhError};
 /// v13 增加 webhook 幂等投递表（P6.4／FR-788／ADR-079：幂等键＋去重记录＋有界重试状态）；
 /// v14 增加发现复发归因与干预台账（P2.4／FR-794／ADR-084：模式、复发计数、封闭原因码）；
 /// v15 增加任务充分性计算报告表（FR-795／ADR-085：阶段、结论、逐条计数与反例明细）；
-/// v16 增加 messages 工具链路两列（T389／FR-797）。
+/// v16 增加 messages 工具链路两列（T389／FR-797）；
+/// v19 增加会话置顶组织态列（T442／FR-813：`sessions.pinned`，可空列由读取层兜底）。
 ///
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 18;
+pub const STORE_SCHEMA_VERSION: u32 = 19;
 
 /// 正式表数量（含 `schema_migrations`）。
 pub const TABLE_COUNT: usize = 22;
@@ -60,6 +61,7 @@ const MIGRATION_0015: &str = include_str!("../migrations/0015_coherence_runs.sql
 const MIGRATION_0016: &str = include_str!("../migrations/0016_messages_tool_linkage.sql");
 const MIGRATION_0017: &str = include_str!("../migrations/0017_fts_index_meta.sql");
 const MIGRATION_0018: &str = include_str!("../migrations/0018_fts_tokenizer_refresh.sql");
+const MIGRATION_0019: &str = include_str!("../migrations/0019_sessions_pinned.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -81,6 +83,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (16, MIGRATION_0016),
     (17, MIGRATION_0017),
     (18, MIGRATION_0018),
+    (19, MIGRATION_0019),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

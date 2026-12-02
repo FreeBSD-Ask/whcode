@@ -815,6 +815,9 @@ msgstr "नया"
 msgid "gui.op.not_supported"
 msgstr "कमांड निष्पादक जोड़ा नहीं गया (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "पिन करें"
+
 msgid "gui.op.plan"
 msgstr "योजना मोड"
 
@@ -850,6 +853,9 @@ msgstr "गेट पार करें"
 
 msgid "gui.op.spec.next"
 msgstr "अगला चरण"
+
+msgid "gui.op.unpin"
+msgstr "पिन हटाएँ"
 
 msgid "gui.palette.action.add_model"
 msgstr "मॉडल जोड़ें"

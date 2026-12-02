@@ -300,6 +300,7 @@ pub fn fork_session(
             model: source_row.model,
             archived: false,
             status: "active".to_string(),
+            pinned: false,
             stage: source_row.stage,
         },
         source_session: source.to_string(),

@@ -815,6 +815,9 @@ msgstr "نیا"
 msgid "gui.op.not_supported"
 msgstr "کمانڈ ایگزیکیوٹر منسلک نہیں (not_supported)"
 
+msgid "gui.op.pin"
+msgstr "پن کریں"
+
 msgid "gui.op.plan"
 msgstr "پلان موڈ"
 
@@ -850,6 +853,9 @@ msgstr "گیٹ عبور کریں"
 
 msgid "gui.op.spec.next"
 msgstr "اگلا مرحلہ"
+
+msgid "gui.op.unpin"
+msgstr "پن ہٹائیں"
 
 msgid "gui.palette.action.add_model"
 msgstr "ماڈل شامل کریں"

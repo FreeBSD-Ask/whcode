@@ -105,6 +105,7 @@ fn web_error_envelope_matches_cui() {
         include_str!("../../crates/whcode-store/migrations/0014_learning_capture.sql"),
         include_str!("../../crates/whcode-store/migrations/0015_coherence_runs.sql"),
         include_str!("../../crates/whcode-store/migrations/0016_messages_tool_linkage.sql"),
+        include_str!("../../crates/whcode-store/migrations/0019_sessions_pinned.sql"),
     ))
     .expect("迁移");
     let actor = whcode_app::actor_with_all_capabilities("tester");

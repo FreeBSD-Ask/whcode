@@ -339,6 +339,7 @@ impl StoreViewSource {
                 archived: row.archived,
                 created_at_ms: row.created_at_ms,
                 last_active_at_ms: row.last_active_at_ms,
+                pinned: row.pinned,
             })
             .collect();
         Ok(snapshot)
