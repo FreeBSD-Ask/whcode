@@ -730,6 +730,8 @@ enum Message {
     ContentSearchSubmit,
     /// 侧栏排序键（最近活跃/创建/标题）。
     SessionSortChanged(SessionSort),
+    /// 侧栏翻页（T442／G2-06；-1 上一页，1 下一页）。
+    SessionPage(i32),
     /// 是否展示归档分段（含归档时活跃在前、归档在后）。
     SessionArchivedToggled(bool),
     /// Esc：有面板时取消面板，否则退出。
@@ -831,6 +833,8 @@ struct State {
     op_feedback: Option<String>,
     /// 侧栏搜索词（FR-746；本地过滤，不触库）。
     session_filter: String,
+    /// 侧栏分页序号（T442／G2-06；每页 `SIDEBAR_SESSION_ROWS` 条，数据源本身有上限）。
+    session_page: usize,
     /// 内容检索词（T319／FR-780；经数据源命令，最新命中优先）。
     content_query: String,
     /// 内容检索命中（有界：默认 20 条；检索失败时清空并写状态行）。
@@ -992,6 +996,7 @@ impl State {
             op_input: String::new(),
             op_feedback: None,
             session_filter: String::new(),
+            session_page: 0,
             content_query: String::new(),
             content_hits: Vec::new(),
             content_status: None,
@@ -1390,6 +1395,24 @@ impl State {
         {
             self.selected = Some(self.session_ids.len() - 1);
         }
+    }
+
+    /// 侧栏页数（至少 1；数据源本身按 `MAX_LIST_LIMIT` 有界）。
+    fn session_pages(&self) -> usize {
+        self.sidebar_sessions
+            .len()
+            .div_ceil(SIDEBAR_SESSION_ROWS)
+            .max(1)
+    }
+
+    /// 当前页的全局下标区间 `[start, end)`；越界页夹到末页。
+    fn session_page_rows(&self) -> (usize, usize) {
+        let page = self.session_page.min(self.session_pages() - 1);
+        let start = page * SIDEBAR_SESSION_ROWS;
+        (
+            start,
+            (start + SIDEBAR_SESSION_ROWS).min(self.sidebar_sessions.len()),
+        )
     }
 
     /// 以当前选择重新准备快照（准备层；帧路径不查询）。
@@ -1889,10 +1912,19 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::SessionFilterChanged(text) => {
             state.session_filter = text;
+            state.session_page = 0;
             state.apply_session_view();
             return Task::none();
         }
+        Message::SessionPage(delta) => {
+            state.session_page = state
+                .session_page
+                .saturating_add_signed(delta as isize)
+                .min(state.session_pages().saturating_sub(1));
+            return Task::none();
+        }
         Message::SessionSortChanged(sort) => {
+            state.session_page = 0;
             state.session_sort = sort;
             state.apply_session_view();
             return Task::none();
@@ -5952,19 +5984,37 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     } else {
-        let shown = state.sidebar_sessions.len().min(SIDEBAR_SESSION_ROWS);
-        for index in 0..shown {
+        // 分页（T442／G2-06）：每页固定 14 行，页数与数据源上限共同保证渲染有界。
+        let pages = state.session_pages();
+        let page = state.session_page.min(pages - 1);
+        let (start, end) = state.session_page_rows();
+        for index in start..end {
             items.push(sidebar_session(state, index));
         }
-        if state.sidebar_sessions.len() > shown {
+        if pages > 1 {
             let subtle = control_colors(state.theme).subtle;
+            let prev = button(colored_line("‹", false, FONT_SM, subtle))
+                .on_press_maybe((page > 0).then_some(Message::SessionPage(-1)))
+                .padding([SP_0_5, SP_1])
+                .style(move |_theme, status| {
+                    control_button_style(action_theme, Emphasis::Ghost, status)
+                });
+            let next = button(colored_line("›", false, FONT_SM, subtle))
+                .on_press_maybe((page + 1 < pages).then_some(Message::SessionPage(1)))
+                .padding([SP_0_5, SP_1])
+                .style(move |_theme, status| {
+                    control_button_style(action_theme, Emphasis::Ghost, status)
+                });
             items.push(
-                container(colored_line(
-                    &format!("+{}", state.sidebar_sessions.len() - shown),
-                    false,
-                    FONT_XS,
-                    subtle,
-                ))
+                container(
+                    row![
+                        prev,
+                        colored_line(&format!("{}/{}", page + 1, pages), false, FONT_XS, subtle),
+                        next,
+                    ]
+                    .spacing(SPF_1)
+                    .align_y(iced::Alignment::Center),
+                )
                 .padding([SP_0_5, SP_2])
                 .width(Length::Fill)
                 .into(),
@@ -7156,6 +7206,45 @@ mod tests {
         restarted.selected = Some(0);
         restarted.restore_draft();
         assert_eq!(restarted.chat_input, "半句提示词", "重启后草稿必须恢复");
+    }
+
+    /// T442／G2-06：侧栏分页有界——每页固定行数、末页夹紧、筛选回第一页。
+    #[test]
+    fn sidebar_pages_are_bounded_and_clamped() {
+        struct BulkSource;
+        impl ViewSource for BulkSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                let mut snapshot = ViewSnapshot::empty(view);
+                if view == ViewId::Sessions {
+                    snapshot.sessions = (0..30)
+                        .map(|index| ViewSessionRow {
+                            id: format!("S-{index:02}"),
+                            title: format!("会话 {index}"),
+                            stage: "plan".to_string(),
+                            status: "active".to_string(),
+                            archived: false,
+                            created_at_ms: 1_000 - index,
+                            last_active_at_ms: 1_000 - index,
+                            pinned: false,
+                            unread: 0,
+                        })
+                        .collect();
+                }
+                snapshot
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(BulkSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        assert_eq!(state.session_pages(), 3, "30 条按 14 行分 3 页");
+        assert_eq!(state.session_page_rows(), (0, 14));
+        let _ = update(&mut state, Message::SessionPage(1));
+        assert_eq!(state.session_page, 1);
+        assert_eq!(state.session_page_rows(), (14, 28));
+        let _ = update(&mut state, Message::SessionPage(5));
+        assert_eq!(state.session_page, 2, "越界翻页夹到末页");
+        assert_eq!(state.session_page_rows(), (28, 30), "末页只渲染余下 2 条");
+        let _ = update(&mut state, Message::SessionFilterChanged("会话 2".into()));
+        assert_eq!(state.session_page, 0, "筛选后回到第一页");
     }
 
     /// T442／G2-03：通知路由抑制焦点会话、队列有界（丢最旧）。

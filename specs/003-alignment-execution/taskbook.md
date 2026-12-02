@@ -137,9 +137,10 @@ G5 完成且以下同时成立：
     幂等沿用；布局为 GUI 专属并登记差异。
   - G2-05：v22 `ui_layout`；1—4 窗格、焦点唯一（标题点击／F6）、启动恢复、关闭窗格
     不发停止命令、单一执行器复用、无新增常驻线程。
-  - G2-06：任务草稿、sessions×tasks 字段级 join、Web 任务页、side pane 标签／终端／
-    文件树登记为剩余缺口；矩阵四态同步。
-  - 测试：store 205 条、app 336 条、gui 70 条、web 97 条（含本组新增 12 条）全绿；
+  - G2-06：侧栏分页（14 行／页、末页夹紧、筛选／排序回第一页）已落地；任务草稿、
+    sessions×tasks 字段级 join、Web 任务页、side pane 标签／终端／文件树登记为剩余缺口；
+    矩阵四态同步。
+  - 测试：store 205 条、app 336 条、gui 71 条、web 97 条（含本组新增 13 条）全绿；
     `fmt`、`clippy -D warnings`、docs-style、eol、i18n-po、counts、traceability、
     coherence pre 通过。
 - **G3 已取得（2026-12-02，本组自验）**：

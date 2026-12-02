@@ -3498,7 +3498,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `•N` 未读标记、顶栏“标记已读/未读”可撤销、会话切换与关闭保存并恢复草稿（F6／窗格
   切换同样保存）、文件变更摘要（前像表聚合，最多 8 条路径）与有界通知队列（8 条，
   焦点会话不重复提示）；Web 写面 `/api/sessions/read|draft|draft/load` 经同一命令门面，
-  commandId 幂等沿用。store 4 条、app 3 条、gui 4 条、web 1 条新用例全绿。
+  commandId 幂等沿用。store 4 条、app 3 条、gui 5 条（侧栏分页 14 行一页、末页夹紧）、web 1 条新用例全绿。
   **未完成**：任务草稿、sessions×tasks 字段级 join 的完整呈现、Web 任务页；故仍不勾选。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
