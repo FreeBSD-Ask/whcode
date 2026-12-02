@@ -26,6 +26,7 @@ mod shell_tool;
 mod store_source;
 mod tls;
 mod tool_call_text;
+mod ui_settings;
 mod webhook_sender;
 mod workspace;
 
@@ -34,6 +35,7 @@ use std::process::ExitCode;
 
 use whcode_domain::sandbox::{OsEnforcement, SandboxReport};
 use whcode_domain::{ErrorCode, SCHEMA_VERSION, WhError};
+use whcode_gui::SettingsStore;
 
 /// 二进制版本戳（精确到分钟；由 `build.rs` 注入 `WHCODE_BUILD_STAMP`）。
 ///
@@ -454,7 +456,17 @@ fn gui_command(args: &[String]) -> ExitCode {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
-    let gui_theme = whcode_gui::GuiTheme::parse(theme.as_str()).unwrap_or_default();
+    // 界面偏好（T445）：工作区 `ui.json` 的主题覆盖配置；损坏时显式告警并回退配置值。
+    let settings_store = std::rc::Rc::new(ui_settings::WorkspaceSettingsStore::new(&workspace));
+    let mut gui_theme = whcode_gui::GuiTheme::parse(theme.as_str()).unwrap_or_default();
+    match settings_store.load() {
+        Ok(preferences) => {
+            if let Some(stored) = preferences.theme {
+                gui_theme = stored;
+            }
+        }
+        Err(err) => eprintln!("界面偏好不可用（使用配置主题）：{err}"),
+    }
     // ADR-056 四端对等：GUI 与 TUI 共用同一执行器装配（写命令 + LLM）。
     let options = whcode_gui::RunOptions {
         theme: gui_theme,
@@ -477,6 +489,9 @@ fn gui_command(args: &[String]) -> ExitCode {
         file_previewer: Some(std::rc::Rc::new(
             crate::file_index::WorkspaceFilePreview::new(&workspace),
         )),
+        // T445／FR-816：偏好持久化与字体状态（GUI 不触文件系统）。
+        settings: Some(settings_store),
+        fonts: Some(std::rc::Rc::new(ui_settings::PlatformFontsSource)),
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
     };

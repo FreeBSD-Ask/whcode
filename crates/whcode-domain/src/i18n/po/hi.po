@@ -740,6 +740,15 @@ msgstr "अभी कोई विवरण नहीं"
 msgid "gui.detail.panel"
 msgstr "विवरण"
 
+msgid "gui.diff.collapse"
+msgstr "संदर्भ संक्षिप्त करें"
+
+msgid "gui.diff.expand"
+msgstr "सारा संदर्भ विस्तृत करें"
+
+msgid "gui.diff.folded"
+msgstr "{n} संदर्भ पंक्तियाँ संक्षिप्त"
+
 msgid "gui.file.at"
 msgstr "@ फ़ाइलें"
 
@@ -941,8 +950,20 @@ msgstr "योजना मोड: चालू"
 msgid "gui.preview.error"
 msgstr "पूर्वावलोकन विफल"
 
+msgid "gui.preview.kind_document"
+msgstr "दस्तावेज़ सिस्टम के डिफ़ॉल्ट ऐप में खुलेगा"
+
+msgid "gui.preview.kind_image"
+msgstr "छवि सिस्टम के डिफ़ॉल्ट व्यूअर में खुलेगी"
+
 msgid "gui.preview.no_previewer"
 msgstr "फ़ाइल पूर्वावलोकन जुड़ा नहीं है (कोई पूर्वावलोकनकर्ता नहीं)"
+
+msgid "gui.preview.open"
+msgstr "सिस्टम ऐप से खोलें"
+
+msgid "gui.preview.open_failed"
+msgstr "सिस्टम ऐप से खोलने में विफल: {error}"
 
 msgid "gui.preview.title"
 msgstr "फ़ाइल पूर्वावलोकन"
@@ -979,6 +1000,48 @@ msgstr "हालिया"
 
 msgid "gui.session.sort.title"
 msgstr "शीर्षक"
+
+msgid "gui.settings.appearance"
+msgstr "रूप-रंग"
+
+msgid "gui.settings.font_missing"
+msgstr "अनुपलब्ध"
+
+msgid "gui.settings.font_ok"
+msgstr "उपलब्ध"
+
+msgid "gui.settings.fonts"
+msgstr "फ़ॉन्ट"
+
+msgid "gui.settings.fonts_failed"
+msgstr "फ़ॉन्ट स्थिति पढ़ने में विफल: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "फ़ॉन्ट स्थिति जुड़ी नहीं है (कोई स्रोत नहीं)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "फ़ॉन्ट स्थिति ताज़ा करें"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} फ़ॉन्ट उपलब्ध"
+
+msgid "gui.settings.models_refresh"
+msgstr "मॉडल सूची ताज़ा करें"
+
+msgid "gui.settings.no_store"
+msgstr "प्राथमिकता भंडारण जुड़ा नहीं है (बदलाव केवल इस सत्र पर लागू)"
+
+msgid "gui.settings.providers"
+msgstr "प्रदाता"
+
+msgid "gui.settings.reset"
+msgstr "डिफ़ॉल्ट पर लौटाएँ"
+
+msgid "gui.settings.save_failed"
+msgstr "सहेजना विफल: {error}"
+
+msgid "gui.settings.saved"
+msgstr "सहेजा गया"
 
 msgid "gui.sidebar.collapse"
 msgstr "छिपाएँ"

@@ -740,6 +740,15 @@ msgstr "Aucun détail pour l'instant"
 msgid "gui.detail.panel"
 msgstr "Détails"
 
+msgid "gui.diff.collapse"
+msgstr "Réduire le contexte"
+
+msgid "gui.diff.expand"
+msgstr "Développer tout le contexte"
+
+msgid "gui.diff.folded"
+msgstr "{n} lignes de contexte réduites"
+
 msgid "gui.file.at"
 msgstr "@ Fichiers"
 
@@ -941,8 +950,20 @@ msgstr "Mode plan : activé"
 msgid "gui.preview.error"
 msgstr "Échec de l’aperçu"
 
+msgid "gui.preview.kind_document"
+msgstr "Le document s’ouvre avec l’application par défaut"
+
+msgid "gui.preview.kind_image"
+msgstr "L’image s’ouvre avec la visionneuse par défaut"
+
 msgid "gui.preview.no_previewer"
 msgstr "L’aperçu de fichiers n’est pas câblé (aucun visualiseur injecté)"
+
+msgid "gui.preview.open"
+msgstr "Ouvrir avec l’appli système"
+
+msgid "gui.preview.open_failed"
+msgstr "Échec de l’ouverture par le système : {error}"
 
 msgid "gui.preview.title"
 msgstr "Aperçu du fichier"
@@ -979,6 +1000,48 @@ msgstr "Récentes"
 
 msgid "gui.session.sort.title"
 msgstr "Titre"
+
+msgid "gui.settings.appearance"
+msgstr "Apparence"
+
+msgid "gui.settings.font_missing"
+msgstr "manquante"
+
+msgid "gui.settings.font_ok"
+msgstr "disponible"
+
+msgid "gui.settings.fonts"
+msgstr "Polices"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Échec de la lecture de l’état des polices : {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "L’état des polices n’est pas câblé (aucune source injectée)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Actualiser l’état des polices"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} polices disponibles"
+
+msgid "gui.settings.models_refresh"
+msgstr "Actualiser le catalogue des modèles"
+
+msgid "gui.settings.no_store"
+msgstr "Le stockage des préférences n’est pas câblé (les changements ne valent que pour cette session)"
+
+msgid "gui.settings.providers"
+msgstr "Fournisseurs"
+
+msgid "gui.settings.reset"
+msgstr "Rétablir les valeurs par défaut"
+
+msgid "gui.settings.save_failed"
+msgstr "Échec de l’enregistrement : {error}"
+
+msgid "gui.settings.saved"
+msgstr "Enregistré"
 
 msgid "gui.sidebar.collapse"
 msgstr "Masquer"

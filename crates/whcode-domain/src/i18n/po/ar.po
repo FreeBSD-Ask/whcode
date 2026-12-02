@@ -740,6 +740,15 @@ msgstr "لا توجد تفاصيل بعد"
 msgid "gui.detail.panel"
 msgstr "التفاصيل"
 
+msgid "gui.diff.collapse"
+msgstr "طي السياق"
+
+msgid "gui.diff.expand"
+msgstr "توسيع كل السياق"
+
+msgid "gui.diff.folded"
+msgstr "تم طي {n} أسطر من السياق"
+
 msgid "gui.file.at"
 msgstr "@ ملفات"
 
@@ -941,8 +950,20 @@ msgstr "وضع الخطة: مفعّل"
 msgid "gui.preview.error"
 msgstr "فشل المعاينة"
 
+msgid "gui.preview.kind_document"
+msgstr "تُفتح المستند بتطبيق المستندات الافتراضي"
+
+msgid "gui.preview.kind_image"
+msgstr "تُفتح الصورة بعارض الصور الافتراضي"
+
 msgid "gui.preview.no_previewer"
 msgstr "معاينة الملفات غير موصولة (لم يُحقن عارض)"
+
+msgid "gui.preview.open"
+msgstr "فتح بتطبيق النظام"
+
+msgid "gui.preview.open_failed"
+msgstr "فشل الفتح بتطبيق النظام: {error}"
 
 msgid "gui.preview.title"
 msgstr "معاينة الملف"
@@ -979,6 +1000,48 @@ msgstr "الأحدث"
 
 msgid "gui.session.sort.title"
 msgstr "العنوان"
+
+msgid "gui.settings.appearance"
+msgstr "المظهر"
+
+msgid "gui.settings.font_missing"
+msgstr "مفقود"
+
+msgid "gui.settings.font_ok"
+msgstr "متاح"
+
+msgid "gui.settings.fonts"
+msgstr "الخطوط"
+
+msgid "gui.settings.fonts_failed"
+msgstr "فشل قراءة حالة الخطوط: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "حالة الخطوط غير موصولة (لم يُحقن مصدر)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "تحديث حالة الخطوط"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} خطوط متاحة"
+
+msgid "gui.settings.models_refresh"
+msgstr "تحديث فهرس النماذج"
+
+msgid "gui.settings.no_store"
+msgstr "تخزين التفضيلات غير موصول (التغييرات تسري على هذه الجلسة فقط)"
+
+msgid "gui.settings.providers"
+msgstr "المزودون"
+
+msgid "gui.settings.reset"
+msgstr "استعادة الافتراضي"
+
+msgid "gui.settings.save_failed"
+msgstr "فشل الحفظ: {error}"
+
+msgid "gui.settings.saved"
+msgstr "تم الحفظ"
 
 msgid "gui.sidebar.collapse"
 msgstr "إخفاء"

@@ -740,6 +740,15 @@ msgstr "Aún no hay detalle"
 msgid "gui.detail.panel"
 msgstr "Detalle"
 
+msgid "gui.diff.collapse"
+msgstr "Contraer el contexto"
+
+msgid "gui.diff.expand"
+msgstr "Expandir todo el contexto"
+
+msgid "gui.diff.folded"
+msgstr "{n} líneas de contexto contraídas"
+
 msgid "gui.file.at"
 msgstr "@ Archivos"
 
@@ -941,8 +950,20 @@ msgstr "Modo plan: activado"
 msgid "gui.preview.error"
 msgstr "Error de vista previa"
 
+msgid "gui.preview.kind_document"
+msgstr "El documento se abre con la app predeterminada"
+
+msgid "gui.preview.kind_image"
+msgstr "La imagen se abre con el visor predeterminado"
+
 msgid "gui.preview.no_previewer"
 msgstr "La vista previa de archivos no está conectada (sin visor inyectado)"
+
+msgid "gui.preview.open"
+msgstr "Abrir con la app del sistema"
+
+msgid "gui.preview.open_failed"
+msgstr "No se pudo abrir con la app del sistema: {error}"
 
 msgid "gui.preview.title"
 msgstr "Vista previa del archivo"
@@ -979,6 +1000,48 @@ msgstr "Recientes"
 
 msgid "gui.session.sort.title"
 msgstr "Título"
+
+msgid "gui.settings.appearance"
+msgstr "Apariencia"
+
+msgid "gui.settings.font_missing"
+msgstr "faltante"
+
+msgid "gui.settings.font_ok"
+msgstr "disponible"
+
+msgid "gui.settings.fonts"
+msgstr "Fuentes"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Error al leer el estado de fuentes: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "El estado de fuentes no está conectado (sin origen inyectado)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Actualizar estado de fuentes"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} fuentes disponibles"
+
+msgid "gui.settings.models_refresh"
+msgstr "Actualizar catálogo de modelos"
+
+msgid "gui.settings.no_store"
+msgstr "El almacenamiento de preferencias no está conectado (los cambios solo se aplican a esta sesión)"
+
+msgid "gui.settings.providers"
+msgstr "Proveedores"
+
+msgid "gui.settings.reset"
+msgstr "Restablecer valores predeterminados"
+
+msgid "gui.settings.save_failed"
+msgstr "Error al guardar: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Guardado"
 
 msgid "gui.sidebar.collapse"
 msgstr "Ocultar"

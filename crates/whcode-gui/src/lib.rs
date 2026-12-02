@@ -482,6 +482,10 @@ pub struct RunOptions {
     pub file_index: Option<Rc<dyn FileIndex>>,
     /// 工作区文件只读预览（T446；`None` = 未接入，预览入口显式提示）。
     pub file_previewer: Option<Rc<dyn FilePreviewer>>,
+    /// 界面偏好读写（T445；`None` = 未接入，改动只在本次会话生效并显式提示）。
+    pub settings: Option<Rc<dyn SettingsStore>>,
+    /// 字体状态来源（T445；`None` = 未接入，字体区显式提示）。
+    pub fonts: Option<Rc<dyn FontsSource>>,
     /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（来自 `ui.shortcuts`）。
     /// 空 = 全用注册表默认值；非法项在装配期已由配置校验拒绝。
     pub shortcuts: Vec<(String, String)>,
@@ -506,6 +510,17 @@ pub trait FilePreviewer {
     /// 绝对路径、`..` 越界、文件不存在／非普通文件、超过 `max_bytes`、非 UTF-8 文本时
     /// 返回可操作错误（不伪造空内容）。
     fn preview(&self, relative_path: &str, max_bytes: usize) -> Result<FilePreview, WhError>;
+
+    /// 以系统默认应用打开文件（T446 G3-03；仅白名单类型；桌面不内嵌 WebView）。
+    ///
+    /// 默认未接入时显式拒绝（装配根提供实现）。
+    ///
+    /// # Errors
+    ///
+    /// 未接入、路径越界、非白名单类型或系统打开失败时返回 [`WhError`]。
+    fn open(&self, _relative_path: &str) -> Result<(), WhError> {
+        Err(WhError::invalid_state("未接入系统打开（装配根未提供）"))
+    }
 }
 
 /// 一次文件预览的结果（有界文本）。
@@ -513,7 +528,9 @@ pub trait FilePreviewer {
 pub struct FilePreview {
     /// 规范化后的工作区相对路径（展示用）。
     pub path: String,
-    /// 文本内容（≤ 请求上限；非 UTF-8 已在装配根拒绝）。
+    /// 预览类型（T446 G3-03；非文本类型 `content` 为空，走系统打开）。
+    pub kind: PreviewKind,
+    /// 文本内容（≤ 请求上限；非 UTF-8 已在装配根拒绝；二进制类型为空）。
     pub content: String,
     /// 是否因大小上限截断。
     pub truncated: bool,
@@ -528,10 +545,63 @@ enum FilePickerMode {
     Preview,
 }
 
+/// 预览类型（T446 G3-03）：与展示方式对应；非文本类型委托系统打开（不内嵌 WebView）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewKind {
+    /// 文本：直接展示有界内容。
+    Text,
+    /// 图片：系统打开。
+    Image,
+    /// Office/PDF 等文档：系统打开。
+    Document,
+}
+
 /// 预览文本读取上限（字节；装配根硬上限同值，超出截断并标记）。
 const PREVIEW_MAX_BYTES: usize = 256 * 1024;
 /// 预览渲染行数上限（视图有界；超出以省略行标注）。
 const PREVIEW_RENDER_LINES: usize = 400;
+
+/// 界面偏好（T445／FR-816）：只放非敏感、可逆的展示选项；不存凭据与路径。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct UiPreferences {
+    /// 主题；`None` = 沿用配置默认（不写用户偏好）。
+    pub theme: Option<GuiTheme>,
+}
+
+/// 偏好读写（装配根实现；GUI 不触文件系统）。
+pub trait SettingsStore {
+    /// 读取偏好；文件缺失返回默认值（正确的空），损坏返回可操作错误。
+    ///
+    /// # Errors
+    ///
+    /// 文件不可读、超过上限或解析失败时返回 [`WhError`]。
+    fn load(&self) -> Result<UiPreferences, WhError>;
+    /// 保存偏好（原子替换；失败必须可见）。
+    ///
+    /// # Errors
+    ///
+    /// 目录不可写或写入失败时返回 [`WhError`]。
+    fn save(&self, preferences: &UiPreferences) -> Result<(), WhError>;
+}
+
+/// 字体安装状态摘要（T445：只读、可发现；不触发安装副作用）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FontRow {
+    /// 字体族名。
+    pub family: String,
+    /// 文件与注册齐备（可被终端选用）。
+    pub complete: bool,
+}
+
+/// 字体状态来源（装配根实现，查询只读）。
+pub trait FontsSource {
+    /// 当前内置字体安装状态（顺序稳定）。
+    ///
+    /// # Errors
+    ///
+    /// 查询注册表或目录失败时返回 [`WhError`]（不伪造全缺省）。
+    fn fonts(&self) -> Result<Vec<FontRow>, WhError>;
+}
 
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
 #[derive(Debug, Clone)]
@@ -596,8 +666,18 @@ enum Message {
     OpenPreviewPicker,
     /// 关闭文件预览面板。
     ClosePreview,
+    /// diff 视图：展开全部上下文／恢复折叠（T446 G3-04）。
+    ToggleDiffFold,
     /// 置顶／取消置顶当前选中会话（T442／FR-813；经 FrontendCommand）。
     TogglePin,
+    /// 设置面板：切换到指定主题并持久化（T445）。
+    ThemeSet(GuiTheme),
+    /// 设置面板：恢复默认外观（撤销偏好）。
+    SettingsReset,
+    /// 设置面板：重新查询字体安装状态。
+    FontsRefresh,
+    /// 预览面板：以系统默认应用打开当前预览文件（T446 G3-03；仅白名单类型）。
+    PreviewOpen,
     /// 打开操作面板（新建／重命名；破坏性命令先进入预览态）。
     OpStart(OpMode),
     /// 破坏性命令：先预览（confirm=false，不写库）。
@@ -744,6 +824,17 @@ struct State {
     preview: Option<FilePreview>,
     /// 预览错误行（读取失败原因；`None` = 无）。
     preview_status: Option<String>,
+    /// diff 是否展开全部上下文（T446 G3-04；默认折叠，仅变更与邻近上下文可见）。
+    diff_expanded: bool,
+    /// 界面偏好读写（T445；`None` = 未接入）。
+    settings: Option<Rc<dyn SettingsStore>>,
+    /// 偏好保存反馈（成功后路径或失败原因；`None` = 无）。
+    settings_status: Option<String>,
+    /// 字体状态来源与上次查询结果（T445；`None` = 未接入／未查询）。
+    fonts_source: Option<Rc<dyn FontsSource>>,
+    fonts: Option<Vec<FontRow>>,
+    /// 字体查询反馈（错误或未接入说明）。
+    fonts_status: Option<String>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -827,6 +918,12 @@ impl State {
             file_previewer: None,
             preview: None,
             preview_status: None,
+            diff_expanded: false,
+            settings: None,
+            settings_status: None,
+            fonts_source: None,
+            fonts: None,
+            fonts_status: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -892,6 +989,51 @@ impl State {
                     "{}: {err}",
                     self.texts.resolve("gui.palette.error")
                 ));
+            }
+        }
+    }
+
+    /// 保存界面偏好（T445）：未接入时显式提示，失败不静默。
+    fn save_preferences(&mut self) {
+        let Some(store) = self.settings.clone() else {
+            self.settings_status = Some(self.texts.resolve("gui.settings.no_store").to_string());
+            return;
+        };
+        let preferences = UiPreferences {
+            theme: Some(self.theme),
+        };
+        self.settings_status = Some(match store.save(&preferences) {
+            Ok(()) => self.texts.resolve("gui.settings.saved").to_string(),
+            Err(err) => self
+                .texts
+                .resolve_fmt("gui.settings.save_failed", &[("error", &err.to_string())]),
+        });
+    }
+
+    /// 查询字体安装状态（T445；只读，不触发安装）。
+    fn refresh_fonts(&mut self) {
+        match self.fonts_source.clone() {
+            Some(source) => match source.fonts() {
+                Ok(rows) => {
+                    self.fonts = Some(rows);
+                    self.fonts_status = None;
+                }
+                Err(err) => {
+                    self.fonts = None;
+                    self.fonts_status =
+                        Some(self.texts.resolve_fmt(
+                            "gui.settings.fonts_failed",
+                            &[("error", &err.to_string())],
+                        ));
+                }
+            },
+            None => {
+                self.fonts = None;
+                self.fonts_status = Some(
+                    self.texts
+                        .resolve("gui.settings.fonts_no_source")
+                        .to_string(),
+                );
             }
         }
     }
@@ -1099,6 +1241,8 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
         model_editor,
         file_index,
         file_previewer,
+        settings,
+        fonts,
         shortcuts,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
@@ -1107,6 +1251,8 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
     let model_editor_shared: Option<Rc<dyn ModelEditor>> = model_editor;
     let file_index_shared: Option<Rc<dyn FileIndex>> = file_index;
     let file_previewer_shared: Option<Rc<dyn FilePreviewer>> = file_previewer;
+    let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
+    let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
 
     let mut app = iced::application(
         move || {
@@ -1122,6 +1268,9 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
             state.file_previewer = file_previewer_shared.clone();
+            // T445／FR-816：偏好与字体状态来源（GUI 不触文件系统）。
+            state.settings = settings_shared.clone();
+            state.fonts_source = fonts_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
             state
@@ -1719,6 +1868,43 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.preview_status = None;
             return Task::none();
         }
+        Message::ToggleDiffFold => {
+            state.diff_expanded = !state.diff_expanded;
+            return Task::none();
+        }
+        Message::ThemeSet(theme) => {
+            state.theme = theme;
+            state.save_preferences();
+            return Task::none();
+        }
+        Message::SettingsReset => {
+            state.theme = GuiTheme::default();
+            state.save_preferences();
+            return Task::none();
+        }
+        Message::FontsRefresh => {
+            state.refresh_fonts();
+            return Task::none();
+        }
+        Message::PreviewOpen => {
+            let Some(previewer) = state.file_previewer.clone() else {
+                state.preview_status =
+                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                return Task::none();
+            };
+            let Some(preview) = state.preview.clone() else {
+                return Task::none();
+            };
+            state.preview_status = match previewer.open(&preview.path) {
+                Ok(()) => None,
+                Err(err) => Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
+                ),
+            };
+            return Task::none();
+        }
         Message::OpInputChanged(value) => state.op_input = value,
         Message::TogglePin => {
             let Some(session) = state.selected_session() else {
@@ -1807,11 +1993,13 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.panels_open = true;
             state.panel_status = None;
             refresh_panels(state);
+            state.refresh_fonts();
             return Task::none();
         }
         Message::RefreshPanels => {
             if !state.turn_running {
                 refresh_panels(state);
+                state.refresh_fonts();
             }
             return Task::none();
         }
@@ -3591,44 +3779,196 @@ fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
 /// diff 渲染行上限（与数据面 `MAX_CONVERGE_DIFFERENCES=200` 同口径；此处截断只作防御）。
 const MAX_RENDERED_DIFF_ROWS: usize = 200;
 
+/// 折叠时保留的上下文行数（变更行前后各保留该数；行首行尾同样保留）。
+const DIFF_CONTEXT_KEEP: usize = 3;
+
+/// diff 渲染行（折叠后；T446 G3-04）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum DiffRenderRow {
+    /// 实际行（marker ＋ 已脱敏文本）。
+    Line { marker: char, text: String },
+    /// 被折叠的连续上下文行数。
+    Folded(usize),
+}
+
+/// diff 文本脱敏（T446 G3-04）：不减少既有脱敏，只在本层再拦一层。
+///
+/// 规则保守、确定性，不改动普通文本：`Bearer` 后的值、`sk-` 前缀令牌、以及
+/// `token=`／`secret=`／`password=`／`api_key=`／`apikey=`／`authorization=` 的值
+/// 统一替换为 `***`；键名与行结构保留（diff 对照仍可读）。
+fn redact_diff_text(text: &str) -> String {
+    const SECRET_KEYS: [&str; 6] = [
+        "token",
+        "secret",
+        "password",
+        "api_key",
+        "apikey",
+        "authorization",
+    ];
+    let mut out = String::with_capacity(text.len());
+    let mut mask_next = false;
+    for chunk in text.split_inclusive(char::is_whitespace) {
+        let core = chunk.trim_end();
+        let tail = &chunk[core.len()..];
+        if core.is_empty() {
+            out.push_str(chunk);
+            continue;
+        }
+        if mask_next {
+            out.push_str("***");
+            mask_next = false;
+        } else if core == "Bearer" || core == "bearer" {
+            out.push_str(core);
+            mask_next = true;
+        } else if let Some((key, _)) = core.split_once('=') {
+            let lower = key.to_ascii_lowercase();
+            if SECRET_KEYS.iter().any(|secret| lower.ends_with(secret)) {
+                out.push_str(key);
+                out.push_str("=***");
+            } else {
+                out.push_str(core);
+            }
+        } else if core.starts_with("sk-") && core.len() > 5 {
+            out.push_str("sk-***");
+        } else if core.starts_with("Bearer") && core.len() > 6 {
+            out.push_str("Bearer ***");
+        } else {
+            out.push_str(core);
+        }
+        out.push_str(tail);
+    }
+    out
+}
+
+/// 计算折叠后的 diff 行（T446 G3-04）：变更行全部保留；上下文行只保留变更前后
+/// [`DIFF_CONTEXT_KEEP`] 行与文件首尾各若干行，其余连续上下文折叠为计数行。
+///
+/// `expanded=true` 时不折叠（仍脱敏、仍受 `MAX_RENDERED_DIFF_ROWS` 限制）。
+fn fold_diff_lines(
+    lines: &[whcode_app::view_source::DiffLine],
+    expanded: bool,
+) -> Vec<DiffRenderRow> {
+    let render = |line: &whcode_app::view_source::DiffLine| DiffRenderRow::Line {
+        marker: line.marker,
+        text: redact_diff_text(&line.text),
+    };
+    if expanded {
+        return lines.iter().map(render).collect();
+    }
+    let mut keep = vec![false; lines.len()];
+    for (index, line) in lines.iter().enumerate() {
+        if line.marker == ' ' {
+            continue;
+        }
+        let start = index.saturating_sub(DIFF_CONTEXT_KEEP);
+        let end = index
+            .saturating_add(DIFF_CONTEXT_KEEP)
+            .min(lines.len().saturating_sub(1));
+        for slot in keep.iter_mut().take(end + 1).skip(start) {
+            *slot = true;
+        }
+    }
+    // 首尾各保留若干上下文：全上下文 diff（无 +／-）也有可读内容，不被整段折叠。
+    for slot in keep.iter_mut().take(lines.len().min(DIFF_CONTEXT_KEEP)) {
+        *slot = true;
+    }
+    for slot in keep
+        .iter_mut()
+        .skip(lines.len().saturating_sub(DIFF_CONTEXT_KEEP))
+    {
+        *slot = true;
+    }
+    let mut rows = Vec::with_capacity(lines.len());
+    let mut index = 0;
+    while index < lines.len() {
+        if keep[index] {
+            rows.push(render(&lines[index]));
+            index += 1;
+            continue;
+        }
+        let start = index;
+        while index < lines.len() && !keep[index] {
+            index += 1;
+        }
+        let count = index - start;
+        // 单行间隙折叠反而妨碍阅读，直接展示。
+        if count == 1 {
+            rows.push(render(&lines[start]));
+        } else {
+            rows.push(DiffRenderRow::Folded(count));
+        }
+    }
+    rows
+}
+
 /// diff 视图（T260／FR-622）：unified 文本行＋3px 内嵌左色条；`+`／`-`／上下文三态
 /// 着色，`+`／`-` 前缀始终保留（状态不只靠颜色，ui-design §3）。数据面已按 200 行
 /// 截断并显式置 `truncated`，此处不再扩展读取面。
+///
+/// T446 G3-04：默认折叠长段上下文（可展开），行文本经 [`redact_diff_text`] 脱敏；
+/// 着色与左色条只依赖 marker，折叠行用次级前景色。
 fn diff_body(state: &State) -> Element<'_, Message> {
     let rtl = is_rtl_locale(&state.texts.locale);
-    let lines: Vec<Element<'_, Message>> = state
+    let theme = state.theme;
+    let capped: Vec<whcode_app::view_source::DiffLine> = state
         .snapshot
         .diff
         .iter()
         .take(MAX_RENDERED_DIFF_ROWS)
-        .map(|line| {
-            let color = diff_line_color(state.theme, line.marker);
-            let bar: Element<'_, Message> = container("")
-                .width(Length::Fixed(3.0))
-                .height(Length::Fixed(20.0))
-                .style(move |_| container::Style {
-                    background: Some(Background::Color(color)),
-                    ..container::Style::default()
-                })
-                .into();
-            let body = colored_line(
-                &format!("{}{}", line.marker, line.text),
-                true,
-                FONT_BASE,
-                color,
-            );
-            row(mirrored_order(rtl, vec![bar, body]))
-                .spacing(SPF_2)
-                .into()
-        })
+        .cloned()
         .collect();
-    if lines.is_empty() {
+    if capped.is_empty() {
         return rich_line(state.texts.resolve("tui.empty"), true, FONT_LG);
     }
-    scrollable(column(lines).spacing(SPF_0_5))
-        .style(move |_, _| state.theme.scrollbar())
-        .height(Length::Fill)
-        .into()
+    let rows = fold_diff_lines(&capped, state.diff_expanded);
+    let lines: Vec<Element<'_, Message>> = rows
+        .into_iter()
+        .map(|render_row| match render_row {
+            DiffRenderRow::Line { marker, text } => {
+                let color = diff_line_color(theme, marker);
+                let bar: Element<'_, Message> = container("")
+                    .width(Length::Fixed(3.0))
+                    .height(Length::Fixed(20.0))
+                    .style(move |_| container::Style {
+                        background: Some(Background::Color(color)),
+                        ..container::Style::default()
+                    })
+                    .into();
+                let body = colored_line(&format!("{marker}{text}"), true, FONT_BASE, color);
+                row(mirrored_order(rtl, vec![bar, body]))
+                    .spacing(SPF_2)
+                    .into()
+            }
+            DiffRenderRow::Folded(count) => {
+                let label = state
+                    .texts
+                    .resolve_fmt("gui.diff.folded", &[("n", &count.to_string())]);
+                colored_line(&label, false, FONT_SM, control_colors(theme).subtle)
+            }
+        })
+        .collect();
+    let toggle_key = if state.diff_expanded {
+        "gui.diff.collapse"
+    } else {
+        "gui.diff.expand"
+    };
+    let toggle = button(colored_line(
+        state.texts.resolve(toggle_key),
+        false,
+        FONT_SM,
+        control_colors(theme).subtle,
+    ))
+    .on_press(Message::ToggleDiffFold)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    column![
+        toggle,
+        scrollable(column(lines).spacing(SPF_0_5))
+            .style(move |_, _| theme.scrollbar())
+            .height(Length::Fill)
+    ]
+    .spacing(SPF_1)
+    .into()
 }
 
 /// 只读正文（既有渲染路径；Chat 视图不经过这里）。
@@ -3818,13 +4158,44 @@ fn preview_panel(state: &State) -> Element<'_, Message> {
                 subtle,
             ));
         }
-        let lines: Vec<Element<'_, Message>> = preview
-            .content
-            .lines()
-            .take(PREVIEW_RENDER_LINES)
-            .map(|line| colored_line(line, true, FONT_SM, theme.colors().1))
-            .collect();
-        body = body.push(scrollable(column(lines).spacing(SPF_0_5)).height(Length::Fixed(240.0)));
+        match preview.kind {
+            PreviewKind::Text => {
+                let lines: Vec<Element<'_, Message>> = preview
+                    .content
+                    .lines()
+                    .take(PREVIEW_RENDER_LINES)
+                    .map(|line| colored_line(line, true, FONT_SM, theme.colors().1))
+                    .collect();
+                body = body
+                    .push(scrollable(column(lines).spacing(SPF_0_5)).height(Length::Fixed(240.0)));
+            }
+            // 二进制（图片/文档）：不内嵌渲染（ADR-026），给出提示与“系统打开”入口。
+            PreviewKind::Image | PreviewKind::Document => {
+                let hint_key = match preview.kind {
+                    PreviewKind::Image => "gui.preview.kind_image",
+                    PreviewKind::Document => "gui.preview.kind_document",
+                    PreviewKind::Text => unreachable!("Text 已单独处理"),
+                };
+                body = body.push(colored_line(
+                    state.texts.resolve(hint_key),
+                    false,
+                    FONT_SM,
+                    theme.colors().1,
+                ));
+                body = body.push(
+                    button(rich_line(
+                        state.texts.resolve("gui.preview.open"),
+                        false,
+                        FONT_SM,
+                    ))
+                    .on_press(Message::PreviewOpen)
+                    .padding([SP_1, SP_2_5])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Secondary, status)
+                    }),
+                );
+            }
+        }
     }
     container(body)
         .padding(SP_2_5)
@@ -5324,6 +5695,123 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         body = body.push(rich_line(status, false, FONT_CAPTION));
     }
 
+    // 外观（T445／FR-816）：六套主题直接可选，改动立即持久化；恢复默认可撤销。
+    body = body.push(heading("gui.settings.appearance"));
+    let mut themes: Vec<Element<'_, Message>> = Vec::new();
+    let theme = state.theme;
+    for candidate in [
+        GuiTheme::WhcodeNight,
+        GuiTheme::WhcodeDay,
+        GuiTheme::AmoledNight,
+        GuiTheme::TerminalGreen,
+        GuiTheme::EinkDay,
+        GuiTheme::EinkNight,
+    ] {
+        let selected = candidate == state.theme;
+        themes.push(
+            button(rich_line(candidate.name(), false, FONT_XS))
+                .on_press(Message::ThemeSet(candidate))
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| {
+                    control_button_style(
+                        theme,
+                        if selected {
+                            Emphasis::Secondary
+                        } else {
+                            Emphasis::Ghost
+                        },
+                        status,
+                    )
+                })
+                .into(),
+        );
+    }
+    themes.push(
+        button(rich_line(
+            state.texts.resolve("gui.settings.reset"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::SettingsReset)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        .into(),
+    );
+    body = body.push(row(themes).spacing(SPF_1).wrap());
+    if let Some(status) = state.settings_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+
+    // 供应商（T445）：目录摘要只读展示；刷新经既有 LLM 目录命令。
+    body = body.push(heading("gui.settings.providers"));
+    let refresh_models = button(rich_line(
+        state.texts.resolve("gui.settings.models_refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::ShowModels)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_models);
+    match state.model_status.as_deref() {
+        Some(status) => body = body.push(rich_line(status, false, FONT_SM)),
+        None => body = body.push(empty()),
+    }
+
+    // 字体（T445）：内置字体安装状态；只读查询，不触发安装。
+    body = body.push(heading("gui.settings.fonts"));
+    let refresh_fonts = button(rich_line(
+        state.texts.resolve("gui.settings.fonts_refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::FontsRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_fonts);
+    if let Some(status) = state.fonts_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.fonts.as_deref() {
+        Some(rows) if !rows.is_empty() => {
+            let complete = rows.iter().filter(|row| row.complete).count();
+            body = body.push(rich_line(
+                &state.texts.resolve_fmt(
+                    "gui.settings.fonts_summary",
+                    &[
+                        ("complete", &complete.to_string()),
+                        ("total", &rows.len().to_string()),
+                    ],
+                ),
+                false,
+                FONT_SM,
+            ));
+            for row in rows.iter().take(8) {
+                let state_label = if row.complete {
+                    state.texts.resolve("gui.settings.font_ok")
+                } else {
+                    state.texts.resolve("gui.settings.font_missing")
+                };
+                body = body.push(rich_line(
+                    &format!("{} · {}", row.family, state_label),
+                    false,
+                    FONT_XS,
+                ));
+            }
+        }
+        Some(_) | None => body = body.push(empty()),
+    }
+
     // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
     // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
     body = body.push(heading("settings.panels.usage.title"));
@@ -6644,6 +7132,87 @@ mod tests {
         );
     }
 
+    /// T446 G3-04：长段上下文默认折叠、变更行全部保留；展开态不折叠；脱敏只改
+    /// 敏感值不改普通文本与键名；折叠计数正确。
+    #[test]
+    fn diff_folding_and_redaction_are_explicit() {
+        use whcode_app::view_source::DiffLine;
+        let context = |text: &str| DiffLine {
+            marker: ' ',
+            text: text.to_string(),
+        };
+        let mut lines = Vec::new();
+        for index in 0..10 {
+            lines.push(context(&format!("ctx-{index}")));
+        }
+        lines.push(DiffLine {
+            marker: '-',
+            text: "old".to_string(),
+        });
+        lines.push(DiffLine {
+            marker: '+',
+            text: "new api_key=sk-live-123456 token=abc".to_string(),
+        });
+        for index in 0..10 {
+            lines.push(context(&format!("tail-{index}")));
+        }
+        let folded = fold_diff_lines(&lines, false);
+        assert!(
+            folded
+                .iter()
+                .any(|row| matches!(row, DiffRenderRow::Folded(_)))
+        );
+        assert_eq!(
+            folded
+                .iter()
+                .filter(|row| matches!(row, DiffRenderRow::Line { marker, .. } if *marker != ' '))
+                .count(),
+            2,
+            "变更行不得被折叠"
+        );
+        assert!(folded.len() < lines.len(), "折叠必须减少渲染行");
+        // 上下文保留：变更前后各 3 行 + 首 3 行 + 尾 3 行（去重后由折叠计数补足）。
+        let kept_context = folded
+            .iter()
+            .filter(|row| matches!(row, DiffRenderRow::Line { marker, .. } if *marker == ' '))
+            .count();
+        assert!(kept_context >= DIFF_CONTEXT_KEEP * 2);
+
+        let expanded = fold_diff_lines(&lines, true);
+        assert_eq!(expanded.len(), lines.len(), "展开态逐行渲染");
+        assert!(
+            expanded
+                .iter()
+                .all(|row| matches!(row, DiffRenderRow::Line { .. })),
+            "展开态不得出现折叠行"
+        );
+
+        let redacted =
+            redact_diff_text("auth: Bearer abc.def password=hunter2 user=alice sk-test-999");
+        assert!(redacted.contains("Bearer ***"), "{redacted}");
+        assert!(redacted.contains("password=***"), "{redacted}");
+        assert!(redacted.contains("sk-***"), "{redacted}");
+        assert!(
+            redacted.contains("user=alice"),
+            "普通文本不得改写：{redacted}"
+        );
+        assert!(!redacted.contains("hunter2"));
+        assert!(!redacted.contains("abc.def"));
+    }
+
+    /// T446 G3-04：diff 视图折叠开关走消息更新，视图可构建；空 diff 仍是正确空态。
+    #[test]
+    fn diff_fold_toggle_updates_state_and_builds_view() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.view = ViewId::Diff;
+        let _ = update(&mut state, Message::ToggleDiffFold);
+        assert!(state.diff_expanded);
+        let _ = update(&mut state, Message::ToggleDiffFold);
+        assert!(!state.diff_expanded);
+        let _element = view(&state);
+    }
+
     /// 内容检索（T319／FR-780）：命中来自数据源且状态行给出计数；非法词/空词显式报错、
     /// 命中清空；turn 运行期间显式拒绝——不伪造“无命中”。
     #[test]
@@ -7582,6 +8151,7 @@ mod tests {
                 }
                 Ok(FilePreview {
                     path: relative_path.to_string(),
+                    kind: PreviewKind::Text,
                     content: "fn main() {}".to_string(),
                     truncated: false,
                 })
@@ -7630,5 +8200,87 @@ mod tests {
         assert!(state.preview.is_none());
         assert!(state.preview_status.is_some(), "失败必须显式可见");
         let _element = view(&state);
+    }
+
+    /// T446 G3-03：二进制预览不内嵌渲染、显式提示与“系统打开”入口；打开失败显式可见；
+    /// 默认 `open` 拒绝在未接入时可见。
+    #[test]
+    fn binary_preview_shows_hint_and_open_path() {
+        struct BinaryPreviewer;
+        impl FilePreviewer for BinaryPreviewer {
+            fn preview(
+                &self,
+                relative_path: &str,
+                _max_bytes: usize,
+            ) -> Result<FilePreview, WhError> {
+                Ok(FilePreview {
+                    path: relative_path.to_string(),
+                    kind: PreviewKind::Document,
+                    content: String::new(),
+                    truncated: false,
+                })
+            }
+        }
+        struct NoopOpener;
+        impl FilePreviewer for NoopOpener {
+            fn preview(
+                &self,
+                _relative_path: &str,
+                _max_bytes: usize,
+            ) -> Result<FilePreview, WhError> {
+                Ok(FilePreview {
+                    path: "x.png".to_string(),
+                    kind: PreviewKind::Image,
+                    content: String::new(),
+                    truncated: false,
+                })
+            }
+        }
+        // 二进制：显示类型提示与打开按钮。
+        struct StubIndex;
+        impl FileIndex for StubIndex {
+            fn files(&self, _needle: &str, _limit: usize) -> Vec<String> {
+                vec!["deck.pptx".to_string()]
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.file_index = Some(Rc::new(StubIndex));
+        state.file_previewer = Some(Rc::new(BinaryPreviewer));
+        let _ = update(&mut state, Message::OpenPreviewPicker);
+        let _ = update(&mut state, Message::InsertFile("deck.pptx".to_string()));
+        assert_eq!(
+            state.preview.as_ref().map(|p| p.kind),
+            Some(PreviewKind::Document)
+        );
+        {
+            let _element = view(&state);
+        }
+
+        // 打开失败显式可见。
+        let _ = update(&mut state, Message::PreviewOpen);
+        assert!(state.preview_status.is_some(), "打开失败必须显式可见");
+
+        // 未接入预览器时打开显式提示。
+        let mut state = State::new(
+            Rc::new(whcode_app::view_source::EmptyViewSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            None,
+        );
+        let _ = update(&mut state, Message::PreviewOpen);
+        assert!(state.preview_status.is_some());
+        // 默认实现拒绝：显式错误（NoopOpener 未覆盖 open）。
+        state.file_previewer = Some(Rc::new(NoopOpener));
+        state.preview = Some(FilePreview {
+            path: "x.png".to_string(),
+            kind: PreviewKind::Image,
+            content: String::new(),
+            truncated: false,
+        });
+        state.preview_status = None;
+        let _ = update(&mut state, Message::PreviewOpen);
+        assert!(state.preview_status.is_some(), "未覆盖 open 必须显式拒绝");
     }
 }

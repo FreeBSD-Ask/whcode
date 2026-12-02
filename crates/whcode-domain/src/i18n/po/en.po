@@ -740,6 +740,15 @@ msgstr "No detail yet"
 msgid "gui.detail.panel"
 msgstr "Detail"
 
+msgid "gui.diff.collapse"
+msgstr "Collapse context"
+
+msgid "gui.diff.expand"
+msgstr "Expand all context"
+
+msgid "gui.diff.folded"
+msgstr "{n} context lines folded"
+
 msgid "gui.file.at"
 msgstr "@ Files"
 
@@ -941,8 +950,20 @@ msgstr "Plan mode: on"
 msgid "gui.preview.error"
 msgstr "Preview failed"
 
+msgid "gui.preview.kind_document"
+msgstr "Documents open with your system's default app"
+
+msgid "gui.preview.kind_image"
+msgstr "Images open with your system's default viewer"
+
 msgid "gui.preview.no_previewer"
 msgstr "File preview is not wired (no previewer injected)"
+
+msgid "gui.preview.open"
+msgstr "Open with system app"
+
+msgid "gui.preview.open_failed"
+msgstr "Failed to open with system app: {error}"
 
 msgid "gui.preview.title"
 msgstr "File preview"
@@ -979,6 +1000,48 @@ msgstr "Recent"
 
 msgid "gui.session.sort.title"
 msgstr "Title"
+
+msgid "gui.settings.appearance"
+msgstr "Appearance"
+
+msgid "gui.settings.font_missing"
+msgstr "missing"
+
+msgid "gui.settings.font_ok"
+msgstr "available"
+
+msgid "gui.settings.fonts"
+msgstr "Fonts"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Failed to read font status: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Font status is not wired (no source injected)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Refresh font status"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} fonts available"
+
+msgid "gui.settings.models_refresh"
+msgstr "Refresh model catalogue"
+
+msgid "gui.settings.no_store"
+msgstr "Preference storage is not wired (changes apply to this session only)"
+
+msgid "gui.settings.providers"
+msgstr "Providers"
+
+msgid "gui.settings.reset"
+msgstr "Reset to default"
+
+msgid "gui.settings.save_failed"
+msgstr "Save failed: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Saved"
 
 msgid "gui.sidebar.collapse"
 msgstr "Hide"

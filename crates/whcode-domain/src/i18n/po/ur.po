@@ -740,6 +740,15 @@ msgstr "ابھی کوئی تفصیل نہیں"
 msgid "gui.detail.panel"
 msgstr "تفصیلات"
 
+msgid "gui.diff.collapse"
+msgstr "سیاق سمیٹیں"
+
+msgid "gui.diff.expand"
+msgstr "تمام سیاق وسیع کریں"
+
+msgid "gui.diff.folded"
+msgstr "{n} سیاق سطریں سمیٹ دی گئیں"
+
 msgid "gui.file.at"
 msgstr "@ فائلیں"
 
@@ -941,8 +950,20 @@ msgstr "پلان موڈ: آن"
 msgid "gui.preview.error"
 msgstr "پیش منظر ناکام"
 
+msgid "gui.preview.kind_document"
+msgstr "دستاویز سسٹم کے ڈیفالٹ ایپ میں کھلے گی"
+
+msgid "gui.preview.kind_image"
+msgstr "تصویر سسٹم کے ڈیفالٹ ویور میں کھلے گی"
+
 msgid "gui.preview.no_previewer"
 msgstr "فائل پیش منظر منسلک نہیں (کوئی پیش منظر کار شامل نہیں)"
+
+msgid "gui.preview.open"
+msgstr "سسٹم ایپ سے کھولیں"
+
+msgid "gui.preview.open_failed"
+msgstr "سسٹم ایپ سے کھولنے میں ناکام: {error}"
 
 msgid "gui.preview.title"
 msgstr "فائل پیش منظر"
@@ -979,6 +1000,48 @@ msgstr "حالیہ"
 
 msgid "gui.session.sort.title"
 msgstr "عنوان"
+
+msgid "gui.settings.appearance"
+msgstr "ظاہری شکل"
+
+msgid "gui.settings.font_missing"
+msgstr "غائب"
+
+msgid "gui.settings.font_ok"
+msgstr "دستیاب"
+
+msgid "gui.settings.fonts"
+msgstr "فونٹس"
+
+msgid "gui.settings.fonts_failed"
+msgstr "فونٹ اسٹیٹس پڑھنے میں ناکامی: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "فونٹ اسٹیٹس منسلک نہیں (کوئی ماخذ شامل نہیں)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "فونٹ اسٹیٹس تازہ کریں"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} فونٹس دستیاب"
+
+msgid "gui.settings.models_refresh"
+msgstr "ماڈل کیٹلاگ تازہ کریں"
+
+msgid "gui.settings.no_store"
+msgstr "ترجیحات کا ذخیرہ منسلک نہیں (تبدیلیاں صرف اسی سیشن پر لاگو)"
+
+msgid "gui.settings.providers"
+msgstr "فراہم کنندگان"
+
+msgid "gui.settings.reset"
+msgstr "ڈیفالٹ بحال کریں"
+
+msgid "gui.settings.save_failed"
+msgstr "محفوظ کرنے میں ناکامی: {error}"
+
+msgid "gui.settings.saved"
+msgstr "محفوظ ہو گیا"
 
 msgid "gui.sidebar.collapse"
 msgstr "چھپائیں"

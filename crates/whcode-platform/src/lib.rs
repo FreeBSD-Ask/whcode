@@ -10,6 +10,7 @@
 
 pub mod fonts;
 pub mod host;
+pub mod open;
 pub mod paths;
 pub mod process;
 pub mod resources;

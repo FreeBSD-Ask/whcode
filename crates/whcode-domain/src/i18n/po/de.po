@@ -740,6 +740,15 @@ msgstr "Noch keine Details"
 msgid "gui.detail.panel"
 msgstr "Details"
 
+msgid "gui.diff.collapse"
+msgstr "Kontext einklappen"
+
+msgid "gui.diff.expand"
+msgstr "Gesamten Kontext ausklappen"
+
+msgid "gui.diff.folded"
+msgstr "{n} Kontextzeilen eingeklappt"
+
 msgid "gui.file.at"
 msgstr "@ Dateien"
 
@@ -941,8 +950,20 @@ msgstr "Planmodus: an"
 msgid "gui.preview.error"
 msgstr "Vorschau fehlgeschlagen"
 
+msgid "gui.preview.kind_document"
+msgstr "Das Dokument wird mit der Standard-App geöffnet"
+
+msgid "gui.preview.kind_image"
+msgstr "Das Bild wird mit dem Standard-Bildbetrachter geöffnet"
+
 msgid "gui.preview.no_previewer"
 msgstr "Dateivorschau ist nicht angebunden (kein Vorschau-Dienst injiziert)"
+
+msgid "gui.preview.open"
+msgstr "Mit System-App öffnen"
+
+msgid "gui.preview.open_failed"
+msgstr "Öffnen mit der System-App fehlgeschlagen: {error}"
 
 msgid "gui.preview.title"
 msgstr "Dateivorschau"
@@ -979,6 +1000,48 @@ msgstr "Zuletzt"
 
 msgid "gui.session.sort.title"
 msgstr "Titel"
+
+msgid "gui.settings.appearance"
+msgstr "Darstellung"
+
+msgid "gui.settings.font_missing"
+msgstr "fehlt"
+
+msgid "gui.settings.font_ok"
+msgstr "verfügbar"
+
+msgid "gui.settings.fonts"
+msgstr "Schriften"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Schriftstatus konnte nicht gelesen werden: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Schriftstatus ist nicht angebunden (keine Quelle injiziert)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Schriftstatus aktualisieren"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} Schriften verfügbar"
+
+msgid "gui.settings.models_refresh"
+msgstr "Modellkatalog aktualisieren"
+
+msgid "gui.settings.no_store"
+msgstr "Einstellungsspeicher ist nicht angebunden (Änderungen gelten nur für diese Sitzung)"
+
+msgid "gui.settings.providers"
+msgstr "Anbieter"
+
+msgid "gui.settings.reset"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "gui.settings.save_failed"
+msgstr "Speichern fehlgeschlagen: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Gespeichert"
 
 msgid "gui.sidebar.collapse"
 msgstr "Ausblenden"

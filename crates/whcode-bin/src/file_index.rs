@@ -11,8 +11,7 @@
 //! 另提供只读预览（T446／FR-817）：同一工作区根、路径规范化后必须仍在根内、
 //! 只读普通文件、读取有界（超限截断并在结果中标记）、拒绝 NUL 与非 UTF-8 文本。
 
-use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use whcode_domain::WhError;
 use whcode_gui::{FileIndex, FilePreview, FilePreviewer};
@@ -157,29 +156,21 @@ impl FileIndex for WorkspaceFileIndex {
     }
 }
 
-/// 预览读取硬上限（字节）：UI 请求上限与装配根硬上限取小值。
-pub const PREVIEW_HARD_CAP_BYTES: usize = 256 * 1024;
-
 /// 工作区文件只读预览（T446／FR-817）。
 ///
-/// 安全与有界口径：拒绝绝对路径与 `..`；`canonicalize` 后再校验仍以工作区根为前缀
-/// （符号链接逃逸同样被拒）；只读普通文件；最多读取 `max_bytes`（≤ 硬上限），超限
-/// 截断并按字符边界回退；含 NUL 或非 UTF-8 视为非文本，显式报错。
+/// 安全与有界口径统一在 [`whcode_app::preview`]：拒绝绝对路径与 `..`；`canonicalize`
+/// 后再校验仍以工作区根为前缀（符号链接逃逸同样被拒）；只读普通文件；最多读取
+/// `max_bytes`（≤ 硬上限），超限截断并按字符边界回退；含 NUL 或非 UTF-8 视为非文本，
+/// 显式报错。本类型只做 GUI trait 适配与系统打开。
 pub struct WorkspaceFilePreview {
     root: PathBuf,
-    canonical_root: PathBuf,
 }
 
 impl WorkspaceFilePreview {
-    /// 以工作区根构造；根不可规范化时保留字面值（预览会因越界校验失败而显式报错）。
+    /// 以工作区根构造。
     #[must_use]
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        let root = root.into();
-        let canonical_root = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
-        Self {
-            root,
-            canonical_root,
-        }
+        Self { root: root.into() }
     }
 }
 
@@ -189,63 +180,26 @@ fn preview_err(message: impl Into<String>) -> WhError {
 
 impl FilePreviewer for WorkspaceFilePreview {
     fn preview(&self, relative_path: &str, max_bytes: usize) -> Result<FilePreview, WhError> {
-        let trimmed = relative_path.trim();
-        if trimmed.is_empty() {
-            return Err(preview_err("预览路径不得为空"));
-        }
-        let candidate = Path::new(trimmed);
-        if candidate.is_absolute() {
-            return Err(preview_err("预览路径必须是工作区相对路径（拒绝绝对路径）"));
-        }
-        if candidate.components().any(|component| {
-            matches!(
-                component,
-                Component::ParentDir | Component::RootDir | Component::Prefix(_)
-            )
-        }) {
-            return Err(preview_err("预览路径不得包含 ..／根／盘符前缀"));
-        }
-        let joined = self.root.join(candidate);
-        let canonical = std::fs::canonicalize(&joined)
-            .map_err(|err| preview_err(format!("预览文件不可访问：{err}")))?;
-        if !canonical.starts_with(&self.canonical_root) {
-            return Err(preview_err("预览路径越出工作区根（拒绝）"));
-        }
-        let metadata = std::fs::metadata(&canonical)
-            .map_err(|err| preview_err(format!("读取文件元数据失败：{err}")))?;
-        if !metadata.is_file() {
-            return Err(preview_err("预览目标必须是普通文件"));
-        }
-        let requested = max_bytes.clamp(1, PREVIEW_HARD_CAP_BYTES);
-        let file = std::fs::File::open(&canonical)
-            .map_err(|err| preview_err(format!("打开预览文件失败：{err}")))?;
-        let mut buf = Vec::with_capacity(requested.saturating_add(1));
-        file.take(u64::try_from(requested.saturating_add(1)).unwrap_or(u64::MAX))
-            .read_to_end(&mut buf)
-            .map_err(|err| preview_err(format!("读取预览文件失败：{err}")))?;
-        let truncated = buf.len() > requested;
-        if truncated {
-            buf.truncate(requested);
-            // 截断点回退到字符边界（UTF-8 多字节序列不被截半）。
-            while !buf.is_empty() && std::str::from_utf8(&buf).is_err() {
-                buf.pop();
-            }
-        }
-        if buf.contains(&0) {
-            return Err(preview_err("预览目标含 NUL 字节，按二进制文件拒绝"));
-        }
-        let content = String::from_utf8(buf)
-            .map_err(|_| preview_err("预览目标不是 UTF-8 文本（拒绝按文本展示）"))?;
-        let display = canonical
-            .strip_prefix(&self.canonical_root)
-            .unwrap_or(&canonical)
-            .to_string_lossy()
-            .replace('\\', "/");
+        // 路径口径与二进制判定统一在 `whcode_app::preview`（GUI 与 Web 同一实现）。
+        let outcome =
+            whcode_app::preview::preview_workspace_file(&self.root, relative_path, max_bytes)
+                .map_err(|err| preview_err(err.to_string()))?;
+        let kind = match outcome.kind {
+            whcode_app::preview::PreviewKind::Text => whcode_gui::PreviewKind::Text,
+            whcode_app::preview::PreviewKind::Image => whcode_gui::PreviewKind::Image,
+            whcode_app::preview::PreviewKind::Document => whcode_gui::PreviewKind::Document,
+        };
         Ok(FilePreview {
-            path: display,
-            content,
-            truncated,
+            path: outcome.path,
+            kind,
+            content: outcome.content.unwrap_or_default(),
+            truncated: outcome.truncated,
         })
+    }
+
+    fn open(&self, relative_path: &str) -> Result<(), WhError> {
+        whcode_app::preview::open_workspace_file(&self.root, relative_path)
+            .map_err(|err| preview_err(err.to_string()))
     }
 }
 

@@ -740,6 +740,15 @@ msgstr "尚未查看详情"
 msgid "gui.detail.panel"
 msgstr "详情"
 
+msgid "gui.diff.collapse"
+msgstr "折叠上下文"
+
+msgid "gui.diff.expand"
+msgstr "展开全部上下文"
+
+msgid "gui.diff.folded"
+msgstr "已折叠 {n} 行上下文"
+
 msgid "gui.file.at"
 msgstr "@ 文件"
 
@@ -941,8 +950,20 @@ msgstr "计划模式：开"
 msgid "gui.preview.error"
 msgstr "预览失败"
 
+msgid "gui.preview.kind_document"
+msgstr "文档由系统默认应用打开"
+
+msgid "gui.preview.kind_image"
+msgstr "图片由系统默认应用打开"
+
 msgid "gui.preview.no_previewer"
 msgstr "文件预览未接入（装配根未注入预览器）"
+
+msgid "gui.preview.open"
+msgstr "在系统打开"
+
+msgid "gui.preview.open_failed"
+msgstr "系统打开失败：{error}"
 
 msgid "gui.preview.title"
 msgstr "文件预览"
@@ -979,6 +1000,48 @@ msgstr "最近"
 
 msgid "gui.session.sort.title"
 msgstr "标题"
+
+msgid "gui.settings.appearance"
+msgstr "外观"
+
+msgid "gui.settings.font_missing"
+msgstr "缺失"
+
+msgid "gui.settings.font_ok"
+msgstr "可用"
+
+msgid "gui.settings.fonts"
+msgstr "字体"
+
+msgid "gui.settings.fonts_failed"
+msgstr "字体状态读取失败：{error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "字体状态未接入（装配根未注入）"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "刷新字体状态"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} 套字体可用"
+
+msgid "gui.settings.models_refresh"
+msgstr "刷新模型目录"
+
+msgid "gui.settings.no_store"
+msgstr "偏好存储未接入（改动仅本次会话生效）"
+
+msgid "gui.settings.providers"
+msgstr "供应商"
+
+msgid "gui.settings.reset"
+msgstr "恢复默认"
+
+msgid "gui.settings.save_failed"
+msgstr "保存失败：{error}"
+
+msgid "gui.settings.saved"
+msgstr "已保存"
 
 msgid "gui.sidebar.collapse"
 msgstr "收起"

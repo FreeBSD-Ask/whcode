@@ -740,6 +740,15 @@ msgstr "아직 상세 내용 없음"
 msgid "gui.detail.panel"
 msgstr "상세"
 
+msgid "gui.diff.collapse"
+msgstr "컨텍스트 접기"
+
+msgid "gui.diff.expand"
+msgstr "전체 컨텍스트 펼치기"
+
+msgid "gui.diff.folded"
+msgstr "컨텍스트 {n}줄 접힘"
+
 msgid "gui.file.at"
 msgstr "@ 파일"
 
@@ -941,8 +950,20 @@ msgstr "계획 모드: 켜짐"
 msgid "gui.preview.error"
 msgstr "미리 보기 실패"
 
+msgid "gui.preview.kind_document"
+msgstr "문서는 시스템 기본 앱으로 엽니다"
+
+msgid "gui.preview.kind_image"
+msgstr "이미지는 시스템 기본 뷰어로 엽니다"
+
 msgid "gui.preview.no_previewer"
 msgstr "파일 미리 보기가 연결되지 않았습니다 (미리 보기 제공자 없음)"
+
+msgid "gui.preview.open"
+msgstr "시스템 앱으로 열기"
+
+msgid "gui.preview.open_failed"
+msgstr "시스템 앱으로 열지 못했습니다: {error}"
 
 msgid "gui.preview.title"
 msgstr "파일 미리 보기"
@@ -979,6 +1000,48 @@ msgstr "최근"
 
 msgid "gui.session.sort.title"
 msgstr "제목"
+
+msgid "gui.settings.appearance"
+msgstr "모양"
+
+msgid "gui.settings.font_missing"
+msgstr "누락"
+
+msgid "gui.settings.font_ok"
+msgstr "사용 가능"
+
+msgid "gui.settings.fonts"
+msgstr "글꼴"
+
+msgid "gui.settings.fonts_failed"
+msgstr "글꼴 상태를 읽지 못했습니다: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "글꼴 상태가 연결되지 않음 (소스 없음)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "글꼴 상태 새로 고침"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total}개 글꼴 사용 가능"
+
+msgid "gui.settings.models_refresh"
+msgstr "모델 카탈로그 새로 고침"
+
+msgid "gui.settings.no_store"
+msgstr "환경 설정 저장이 연결되지 않음 (변경은 이번 세션에만 적용)"
+
+msgid "gui.settings.providers"
+msgstr "공급자"
+
+msgid "gui.settings.reset"
+msgstr "기본값으로 복원"
+
+msgid "gui.settings.save_failed"
+msgstr "저장 실패: {error}"
+
+msgid "gui.settings.saved"
+msgstr "저장됨"
 
 msgid "gui.sidebar.collapse"
 msgstr "접기"

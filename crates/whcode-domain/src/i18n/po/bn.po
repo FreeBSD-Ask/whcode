@@ -740,6 +740,15 @@ msgstr "এখনো কোনো বিশদ নেই"
 msgid "gui.detail.panel"
 msgstr "বিশদ"
 
+msgid "gui.diff.collapse"
+msgstr "প্রসঙ্গ সংকুচিত করুন"
+
+msgid "gui.diff.expand"
+msgstr "সম্পূর্ণ প্রসঙ্গ প্রসারিত করুন"
+
+msgid "gui.diff.folded"
+msgstr "{n}টি প্রসঙ্গ লাইন সংকুচিত"
+
 msgid "gui.file.at"
 msgstr "@ ফাইল"
 
@@ -941,8 +950,20 @@ msgstr "পরিকল্পনা মোড: চালু"
 msgid "gui.preview.error"
 msgstr "পূর্বরূপ ব্যর্থ"
 
+msgid "gui.preview.kind_document"
+msgstr "নথিটি সিস্টেমের ডিফল্ট অ্যাপে খুলবে"
+
+msgid "gui.preview.kind_image"
+msgstr "ছবিটি সিস্টেমের ডিফল্ট ভিউয়ারে খুলবে"
+
 msgid "gui.preview.no_previewer"
 msgstr "ফাইল পূর্বরূপ সংযুক্ত নয় (কোনো পূর্বরূপকারী নেই)"
+
+msgid "gui.preview.open"
+msgstr "সিস্টেম অ্যাপ দিয়ে খুলুন"
+
+msgid "gui.preview.open_failed"
+msgstr "সিস্টেম অ্যাপ দিয়ে খুলতে ব্যর্থ: {error}"
 
 msgid "gui.preview.title"
 msgstr "ফাইল পূর্বরূপ"
@@ -979,6 +1000,48 @@ msgstr "সাম্প্রতিক"
 
 msgid "gui.session.sort.title"
 msgstr "শিরোনাম"
+
+msgid "gui.settings.appearance"
+msgstr "চেহারা"
+
+msgid "gui.settings.font_missing"
+msgstr "অনুপস্থিত"
+
+msgid "gui.settings.font_ok"
+msgstr "উপলব্ধ"
+
+msgid "gui.settings.fonts"
+msgstr "ফন্ট"
+
+msgid "gui.settings.fonts_failed"
+msgstr "ফন্ট স্থিতি পড়তে ব্যর্থ: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "ফন্ট স্থিতি সংযুক্ত নয় (কোনো উৎস নেই)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "ফন্ট স্থিতি রিফ্রেশ করুন"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} ফন্ট উপলব্ধ"
+
+msgid "gui.settings.models_refresh"
+msgstr "মডেল তালিকা রিফ্রেশ করুন"
+
+msgid "gui.settings.no_store"
+msgstr "পছন্দ সংরক্ষণ সংযুক্ত নয় (পরিবর্তন শুধু এই সেশনেই কার্যকর)"
+
+msgid "gui.settings.providers"
+msgstr "প্রদানকারী"
+
+msgid "gui.settings.reset"
+msgstr "ডিফল্টে ফিরুন"
+
+msgid "gui.settings.save_failed"
+msgstr "সংরক্ষণ ব্যর্থ: {error}"
+
+msgid "gui.settings.saved"
+msgstr "সংরক্ষিত"
 
 msgid "gui.sidebar.collapse"
 msgstr "লুকান"

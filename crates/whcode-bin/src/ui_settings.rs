@@ -1,0 +1,183 @@
+//! 界面偏好持久化与字体状态注入（T445／FR-816，G3）。
+//!
+//! GUI 不触文件系统：偏好读写由本模块（装配根）实现，文件位于工作区配置目录
+//! `ui.json`（与数据库、临时目录并列，不进仓库）。口径：
+//! - **有界**：读取上限 16 KiB；超限显式报错，不截断解析；
+//! - **可逆**：文件缺失返回默认值；删除或恢复默认即撤销；
+//! - **无凭据**：只存主题名等展示项，不存路径、密钥与会话内容；
+//! - **原子替换**：先写临时文件再 rename，避免半写状态。
+
+use std::path::{Path, PathBuf};
+
+use whcode_domain::{ErrorCode, WhError};
+use whcode_gui::{FontRow, FontsSource, GuiTheme, SettingsStore, UiPreferences};
+use whcode_platform::paths;
+
+/// 偏好文件读取上限（字节；正常文件远小于此）。
+pub const UI_SETTINGS_MAX_BYTES: u64 = 16 * 1024;
+
+/// 偏好文件版本（结构变化时递增；未知版本按解析错误拒绝）。
+const UI_SETTINGS_VERSION: u32 = 1;
+
+fn settings_err(context: &str, err: impl std::fmt::Display) -> WhError {
+    WhError::new(ErrorCode::InvalidState, format!("界面偏好{context}：{err}"))
+}
+
+/// 工作区界面偏好存储。
+pub struct WorkspaceSettingsStore {
+    path: PathBuf,
+}
+
+impl WorkspaceSettingsStore {
+    /// 以工作区根构造（文件位于配置目录）。
+    #[must_use]
+    pub fn new(workspace_root: &Path) -> Self {
+        Self {
+            path: paths::workspace_config_dir(workspace_root).join("ui.json"),
+        }
+    }
+}
+
+impl SettingsStore for WorkspaceSettingsStore {
+    fn load(&self) -> Result<UiPreferences, WhError> {
+        let metadata = match std::fs::metadata(&self.path) {
+            Ok(metadata) => metadata,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(UiPreferences::default());
+            }
+            Err(err) => return Err(settings_err("读取失败", err)),
+        };
+        if metadata.len() > UI_SETTINGS_MAX_BYTES {
+            return Err(settings_err(
+                "超过上限",
+                format!("{} 字节 > {UI_SETTINGS_MAX_BYTES}", metadata.len()),
+            ));
+        }
+        let raw =
+            std::fs::read_to_string(&self.path).map_err(|err| settings_err("读取失败", err))?;
+        let value: serde_json::Value =
+            serde_json::from_str(&raw).map_err(|err| settings_err("解析失败", err))?;
+        let version = value
+            .get("version")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(0);
+        if version != u64::from(UI_SETTINGS_VERSION) {
+            return Err(settings_err(
+                "版本不支持",
+                format!("{version}（期望 {UI_SETTINGS_VERSION}）"),
+            ));
+        }
+        let theme = match value.get("theme").and_then(serde_json::Value::as_str) {
+            None => None,
+            Some(raw) => Some(GuiTheme::parse(raw).ok_or_else(|| settings_err("主题未知", raw))?),
+        };
+        Ok(UiPreferences { theme })
+    }
+
+    fn save(&self, preferences: &UiPreferences) -> Result<(), WhError> {
+        if let Some(parent) = self.path.parent() {
+            std::fs::create_dir_all(parent).map_err(|err| settings_err("创建目录失败", err))?;
+        }
+        let value = serde_json::json!({
+            "version": UI_SETTINGS_VERSION,
+            "theme": preferences.theme.map(GuiTheme::name),
+        });
+        let serialized =
+            serde_json::to_string_pretty(&value).map_err(|err| settings_err("序列化失败", err))?;
+        if serialized.len() as u64 > UI_SETTINGS_MAX_BYTES {
+            return Err(settings_err("超过上限", "序列化结果超过 16 KiB"));
+        }
+        let temporary = self.path.with_extension("json.tmp");
+        std::fs::write(&temporary, serialized.as_bytes())
+            .map_err(|err| settings_err("写入失败", err))?;
+        std::fs::rename(&temporary, &self.path).map_err(|err| settings_err("替换失败", err))
+    }
+}
+
+/// 平台字体状态来源（只读查询；不触发安装/卸载副作用）。
+pub struct PlatformFontsSource;
+
+impl FontsSource for PlatformFontsSource {
+    fn fonts(&self) -> Result<Vec<FontRow>, WhError> {
+        let registry = crate::cui_dispatch::PlatformFontRegistry;
+        let env = whcode_app::fonts::FontEnv {
+            registry: &registry,
+            user_fonts_dir: whcode_platform::fonts::user_fonts_dir(),
+            terminal_settings: whcode_platform::fonts::windows_terminal_settings_paths(),
+        };
+        let report = whcode_app::fonts::status(&env);
+        Ok(report
+            .fonts
+            .into_iter()
+            .map(|font| FontRow {
+                family: font.family,
+                complete: font.complete,
+            })
+            .collect())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_workspace(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("whcode-ui-prefs-{tag}-{}", std::process::id()));
+        let checked = dir.display().to_string();
+        if checked.contains("..") {
+            panic!("临时目录路径不得包含 ..");
+        }
+        let dir = PathBuf::from(checked);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建临时工作区");
+        dir
+    }
+
+    /// T445：偏好保存后可读回；缺失为默认；主题可撤销（恢复默认即写过 None 或重写）。
+    #[test]
+    fn preferences_roundtrip_and_missing_is_default() {
+        let dir = temp_workspace("roundtrip");
+        let store = WorkspaceSettingsStore::new(&dir);
+        assert_eq!(store.load().expect("缺失为默认"), UiPreferences::default());
+        store
+            .save(&UiPreferences {
+                theme: Some(GuiTheme::EinkDay),
+            })
+            .expect("保存");
+        assert_eq!(store.load().expect("读回").theme, Some(GuiTheme::EinkDay));
+        store
+            .save(&UiPreferences {
+                theme: Some(GuiTheme::WhcodeNight),
+            })
+            .expect("覆盖");
+        assert_eq!(
+            store.load().expect("读回").theme,
+            Some(GuiTheme::WhcodeNight)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T445：损坏、未知主题、未知版本与超限都显式报错（不静默回落）。
+    #[test]
+    fn preferences_reject_corrupt_oversize_and_unknown_values() {
+        let dir = temp_workspace("invalid");
+        let store = WorkspaceSettingsStore::new(&dir);
+        let path = paths::workspace_config_dir(&dir).join("ui.json");
+        std::fs::create_dir_all(path.parent().expect("父目录")).expect("建目录");
+
+        std::fs::write(&path, b"{ not json").expect("写损坏");
+        assert!(store.load().is_err());
+
+        std::fs::write(&path, br#"{"version":1,"theme":"no-such-theme"}"#).expect("写未知主题");
+        assert!(store.load().is_err());
+
+        std::fs::write(&path, br#"{"version":99,"theme":"whcode-night"}"#).expect("写未知版本");
+        assert!(store.load().is_err());
+
+        let oversized = "x".repeat(UI_SETTINGS_MAX_BYTES as usize + 1);
+        std::fs::write(&path, oversized.as_bytes()).expect("写超限");
+        assert!(store.load().is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

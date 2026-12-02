@@ -42,6 +42,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         // ── 本变更新增读路由（Task 174 接线；当前登记为预留） ──────────
         ("GET", "/api/context") => Some("context.budget"),
         ("GET", "/api/diff") => Some("view.diff"),
+        // 工作区文件只读预览（T446／FR-817 G3-03）：同一预览口径，Web 产品能力。
+        ("GET", "/api/preview") => Some("view.preview"),
         // 充分性报告（FR-795／ADR-085）：会话最近一次计算的只读视图。
         ("GET", "/api/coherence") => Some("view.coherence"),
         ("GET", "/api/events/export") => Some("events.export"),
@@ -156,6 +158,7 @@ mod tests {
         let routes = [
             ("GET", "/api/context", "context.budget"),
             ("GET", "/api/diff", "view.diff"),
+            ("GET", "/api/preview", "view.preview"),
             ("GET", "/api/events/export", "events.export"),
             // 证书库设置（T190）：读面与写面均已在 Web 实现（ADR-040 决策 4）。
             ("GET", "/api/certs", "settings.cert.read"),

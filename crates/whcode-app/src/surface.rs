@@ -1689,6 +1689,31 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 工作区文件只读预览（T446／FR-817 G3-03）：GUI 候选面板与 `GET /api/preview` 同源；
+    // 文本直接展示，二进制（图片/Office/PDF）委托系统默认应用打开，桌面端不内嵌 WebView
+    // （ADR-026）。CUI 命令面无此视图；TUI 不在六视图面内。
+    SurfaceEntry {
+        id: "view.preview",
+        kind: SurfaceKind::View,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Excluded {
+                reason: ExclusionReason::CuiCommandSurface,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::SixViewScope,
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::State::open_panels（文件预览候选）",
+            },
+            Support::Implemented {
+                anchor: "GET /api/preview?path=",
+            },
+        ],
+    },
     SurfaceEntry {
         id: "view.chat",
         kind: SurfaceKind::View,
@@ -2340,6 +2365,7 @@ mod tests {
                 "view.events",
                 "view.spec",
                 "view.diff",
+                "view.preview",
                 "view.chat",
                 "view.ledger",
                 "view.checkpoints",

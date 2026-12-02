@@ -989,6 +989,31 @@ pub fn handle_request_with_llm(
                 }),
             )
         }
+        (Method::Get, "/api/preview") => {
+            // 工作区文件只读预览（T446／FR-817 G3-03）：与 GUI 同一 `whcode_app::preview`
+            // 口径（白名单、路径边界、大小上限）。二进制（图片/Office/PDF）返回类型与
+            // 元数据、内容为空；Web 前端按类型决定展示或委托系统打开。未注入工作区根
+            // 显式 invalid_state（不伪造空内容）。
+            let result = (|| -> Result<HttpResponse, WhError> {
+                let workspace_root = workspace_root.ok_or_else(|| {
+                    WhError::invalid_state("文件预览需要工作区根（装配根未注入 workspace_root）")
+                })?;
+                let path = query_value("path").unwrap_or("").to_string();
+                let max_bytes = query_value("max_bytes")
+                    .and_then(|value| value.parse::<usize>().ok())
+                    .unwrap_or(64 * 1024);
+                let outcome =
+                    whcode_app::preview::preview_workspace_file(workspace_root, &path, max_bytes)?;
+                Ok(HttpResponse::json(
+                    200,
+                    &serde_json::to_value(&outcome).unwrap_or_default(),
+                ))
+            })();
+            match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/coherence") => {
             // 充分性报告（FR-795／ADR-085）：会话最近一次计算的只读视图；从未计算＝
             // `report: null`（正确的空，不用 404 冒充不存在）。判定与持久化在应用层，
@@ -5511,5 +5536,67 @@ mod tests {
         }
         assert!(ledger.len() <= MAX_COMMAND_RESPONSES, "台账必须有界");
         assert!(ledger.get("cmd-1").is_none(), "最旧记录被淘汰");
+    }
+
+    /// T446／FR-817 G3-03：`GET /api/preview` 与 GUI 同一预览口径——文本有界返回；
+    /// 越界与未知扩展名显式拒绝；未注入工作区根显式 invalid_state（不伪造空内容）。
+    #[test]
+    fn preview_route_reads_text_and_rejects_outside() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        let workspace =
+            std::env::temp_dir().join(format!("whcode-web-preview-{}", std::process::id()));
+        let checked = workspace.display().to_string();
+        if checked.contains("..") {
+            panic!("临时目录路径不得包含 ..");
+        }
+        let workspace = std::path::PathBuf::from(checked);
+        let _ = std::fs::remove_dir_all(&workspace);
+        std::fs::create_dir_all(&workspace).expect("临时工作区");
+        std::fs::write(workspace.join("note.md"), "hello\n").expect("写文本");
+        std::fs::write(workspace.join("slide.pptx"), [1u8, 2, 3]).expect("写二进制");
+
+        let mut call = |path: &str, root: Option<&std::path::Path>| -> HttpResponse {
+            handle_request_with_llm(
+                &mut conn,
+                false,
+                None,
+                &security::ALLOWED_ORIGINS,
+                &request(Method::Get, path, false),
+                &actor,
+                None,
+                "zh-CN",
+                None,
+                None,
+                root,
+            )
+        };
+
+        let response = call("/api/preview?path=note.md", Some(&workspace));
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["kind"], "text");
+        assert_eq!(body["content"], "hello\n");
+        assert_eq!(body["truncated"], false);
+
+        // 二进制：类型与元数据可见，内容为空（系统打开由前端决定）。
+        let response = call("/api/preview?path=slide.pptx", Some(&workspace));
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["kind"], "document");
+        assert!(body["content"].is_null());
+
+        // 越界与未知扩展名：显式拒绝。
+        assert_eq!(
+            call("/api/preview?path=../outside.md", Some(&workspace)).status,
+            400
+        );
+        assert_eq!(
+            call("/api/preview?path=note.exe", Some(&workspace)).status,
+            400
+        );
+        // 未注入工作区根：invalid_state，不伪装成功。
+        assert_eq!(call("/api/preview?path=note.md", None).status, 400);
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 }

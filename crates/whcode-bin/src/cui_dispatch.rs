@@ -921,7 +921,7 @@ fn webhook_command(
 
 /// HKCU Fonts 键的 reg.exe 实现（glue：`whcode-platform` 提供材料，此处只接线；
 /// 应用层 [`whcode_app::fonts::FontRegistry`] 的真实实现，同 `ViewSource` 注入模式）。
-struct PlatformFontRegistry;
+pub(crate) struct PlatformFontRegistry;
 
 impl whcode_app::fonts::FontRegistry for PlatformFontRegistry {
     fn query_value(&self, value_name: &str) -> Result<Option<String>, WhError> {

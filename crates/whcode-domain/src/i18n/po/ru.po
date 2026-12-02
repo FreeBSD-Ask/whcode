@@ -740,6 +740,15 @@ msgstr "Подробностей пока нет"
 msgid "gui.detail.panel"
 msgstr "Подробности"
 
+msgid "gui.diff.collapse"
+msgstr "Свернуть контекст"
+
+msgid "gui.diff.expand"
+msgstr "Развернуть весь контекст"
+
+msgid "gui.diff.folded"
+msgstr "Свёрнуто строк контекста: {n}"
+
 msgid "gui.file.at"
 msgstr "@ Файлы"
 
@@ -941,8 +950,20 @@ msgstr "Режим плана: вкл"
 msgid "gui.preview.error"
 msgstr "Ошибка просмотра"
 
+msgid "gui.preview.kind_document"
+msgstr "Документ откроется системным приложением"
+
+msgid "gui.preview.kind_image"
+msgstr "Изображение откроется стандартным просмотрщиком"
+
 msgid "gui.preview.no_previewer"
 msgstr "Просмотр файлов не подключён (нет средства просмотра)"
+
+msgid "gui.preview.open"
+msgstr "Открыть системным приложением"
+
+msgid "gui.preview.open_failed"
+msgstr "Не удалось открыть системным приложением: {error}"
 
 msgid "gui.preview.title"
 msgstr "Просмотр файла"
@@ -979,6 +1000,48 @@ msgstr "Недавние"
 
 msgid "gui.session.sort.title"
 msgstr "По заголовку"
+
+msgid "gui.settings.appearance"
+msgstr "Внешний вид"
+
+msgid "gui.settings.font_missing"
+msgstr "отсутствует"
+
+msgid "gui.settings.font_ok"
+msgstr "доступен"
+
+msgid "gui.settings.fonts"
+msgstr "Шрифты"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Не удалось прочитать состояние шрифтов: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Состояние шрифтов не подключено (источник не внедрён)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Обновить состояние шрифтов"
+
+msgid "gui.settings.fonts_summary"
+msgstr "Доступно шрифтов: {complete}/{total}"
+
+msgid "gui.settings.models_refresh"
+msgstr "Обновить каталог моделей"
+
+msgid "gui.settings.no_store"
+msgstr "Хранилище настроек не подключено (изменения действуют только в этом сеансе)"
+
+msgid "gui.settings.providers"
+msgstr "Провайдеры"
+
+msgid "gui.settings.reset"
+msgstr "Сбросить по умолчанию"
+
+msgid "gui.settings.save_failed"
+msgstr "Не удалось сохранить: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Сохранено"
 
 msgid "gui.sidebar.collapse"
 msgstr "Скрыть"

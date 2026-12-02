@@ -740,6 +740,15 @@ msgstr "尚未查看詳情"
 msgid "gui.detail.panel"
 msgstr "詳情"
 
+msgid "gui.diff.collapse"
+msgstr "摺疊上下文"
+
+msgid "gui.diff.expand"
+msgstr "展開全部上下文"
+
+msgid "gui.diff.folded"
+msgstr "已摺疊 {n} 行上下文"
+
 msgid "gui.file.at"
 msgstr "@ 檔案"
 
@@ -941,8 +950,20 @@ msgstr "計劃模式：開"
 msgid "gui.preview.error"
 msgstr "預覽失敗"
 
+msgid "gui.preview.kind_document"
+msgstr "文件由系統預設開啟"
+
+msgid "gui.preview.kind_image"
+msgstr "圖片由系統預設開啟"
+
 msgid "gui.preview.no_previewer"
 msgstr "檔案預覽未接入（装配根未注入預覽器）"
+
+msgid "gui.preview.open"
+msgstr "在系統開啟"
+
+msgid "gui.preview.open_failed"
+msgstr "系統開啟失敗：{error}"
 
 msgid "gui.preview.title"
 msgstr "檔案預覽"
@@ -979,6 +1000,48 @@ msgstr "最近"
 
 msgid "gui.session.sort.title"
 msgstr "標題"
+
+msgid "gui.settings.appearance"
+msgstr "外觀"
+
+msgid "gui.settings.font_missing"
+msgstr "缺少"
+
+msgid "gui.settings.font_ok"
+msgstr "可用"
+
+msgid "gui.settings.fonts"
+msgstr "字型"
+
+msgid "gui.settings.fonts_failed"
+msgstr "字型狀態讀取失敗：{error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "字型狀態未接入（裝配根未注入）"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "重新整理字型狀態"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} 套字型可用"
+
+msgid "gui.settings.models_refresh"
+msgstr "重新整理模型目錄"
+
+msgid "gui.settings.no_store"
+msgstr "偏好儲存未接入（變更僅本次工作階段生效）"
+
+msgid "gui.settings.providers"
+msgstr "供應商"
+
+msgid "gui.settings.reset"
+msgstr "還原預設"
+
+msgid "gui.settings.save_failed"
+msgstr "儲存失敗：{error}"
+
+msgid "gui.settings.saved"
+msgstr "已儲存"
 
 msgid "gui.sidebar.collapse"
 msgstr "收起"
