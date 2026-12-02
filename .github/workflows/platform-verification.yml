@@ -1899,11 +1899,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # T457／ADR-107：门禁入口已迁 `whcode-xtask code-scanning`（Rust），事实源仍是
+      # GitHub API；`gh` 只作凭据与 HTTP 适配。Python 版保留到其余脚本迁移完成。
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.100.0 --profile minimal
+
       - name: 复核 open 告警为零（事实源：GitHub API，本地推断不作结论）
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 .github/scripts/check-code-scanning.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
 
   # ---------------- 覆盖率试点（FR-762／ADR-060 项 I，2027-05-07 复审） ----------------
   # 只在 schedule 与手动触发运行：cargo-llvm-cov 需安装并全量重编译，单次约数分钟；

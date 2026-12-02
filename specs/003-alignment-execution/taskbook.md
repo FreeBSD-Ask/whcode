@@ -121,3 +121,19 @@ G5 完成且以下同时成立：
 4. Python 执行路径清零或按 `docs/guides/rust-toolchain-policy.md` 登记；
 5. 矩阵无未登记差距；CHANGELOG 覆盖全部批次；
 6. 本任务书状态改为“已完成”，并在 `specs/003-alignment-execution/checklist.md` 留下证据。
+
+## 8. 执行状态（2026-12-02）
+
+- **总状态**：未完成。G1—G4 尚未启动；G5 部分执行，按第 7 节不得标“已完成”。
+- **G5 已取得**：
+  - G5-01：T456 复核表 `artifacts/crate-review-2026-12-02.md`（基线 `4588f8d`：74 个测试
+    二进制、1590 passed、0 failed；结论保持 18、重构 0、重写 0、退役 0），主账本
+    Check 528 已取证。
+  - G5-02：`whcode-xtask code-scanning` 迁入 Rust，`platform-verification.yml` 的
+    `code-scanning` job 已切换；其余 22 个 Python 脚本未迁（Check 529 保持 missing）。
+  - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
+    （`88d30da`）success；CodeQL run 46861399029 success；`code-scanning` 复核 0 条 open；
+    `requirements-dev.txt` 的 Pillow 升至 13.0.0 修复 60 条 Dependabot 告警。
+- **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节第 1、2、3、5、6 项均不能成立。
+- **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
+  本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。

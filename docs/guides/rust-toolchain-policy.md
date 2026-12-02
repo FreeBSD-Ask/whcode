@@ -67,7 +67,9 @@
 `whcode-xtask` 有 42 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
-FR 区间/并列与缺口解析、工作流 matrix/permissions）。**其余 24 个 Python 脚本未迁移**，
+FR 区间/并列与缺口解析、工作流 matrix/permissions）。**2026-12-02（G5）**：`code-scanning`
+子命令迁入（`gh api` 只作凭据与 HTTP 适配；真实仓库复核 0 条 open 告警），CI 的
+`code-scanning` job 已改为 `cargo run … code-scanning`。**其余 22 个 Python 脚本未迁移**，
 CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub API 与清单写入，
 尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
