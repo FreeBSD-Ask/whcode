@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **剩余对齐任务立项与分组执行（2026-12-02，ADR-110／T459／Check 531）**：新增
+  ADR-110（分组执行与并行边界）、任务书 v5 与 `specs/003-alignment-execution/`
+  四件套（spec／plan／tasks／checklist）。五组：G1 投影事实源收尾、G2 工作台组织态与
+  分屏、G3 设置与预览、G4 能力面与并发（G1—G4 可并行）；G5 收尾不并行，负责 T456／
+  T457 剩余、CI 回填、全量门禁与补遗结束。约定文件所有权、迁移号分段（G2 0020—／
+  G3 0030—／G4 0040—）、接口冻结与共享文件只追加。主账本新增 T459／Check 531，
+  计数声明更新为 459 任务／531 Check。`counts`、`traceability`、`docs-style`、
+  `adr-limits`、`coherence pre/end` 通过。**未取得**：五组尚未执行，Check 531 missing。
+
 - **会话置顶组织态（2026-12-02，T442／FR-813）**：迁移 v19 增加 `sessions.pinned`
   （可空列，读取层兜底 FALSE，`STORE_SCHEMA_VERSION=19`）；`whcode_store::set_pinned`
   全有或全无并在同一事务写 `session_pin` 审计；列表查询按置顶优先；`SessionRow.pinned`

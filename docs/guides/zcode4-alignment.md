@@ -85,7 +85,15 @@
 | 移动远控／Bot | Relay／Bot Channel → 登记不排期 | 回环默认、配对与最小权限未立 ADR | 远程安全 ADR |
 | 内嵌浏览器预览 | WebView → 系统浏览器／原生预览 | ADR-026；GUI 不嵌浏览器 | 预览方案 ADR |
 
-## 7. 证据与门禁
+## 7. 剩余任务的执行分组
+
+剩余对齐任务（T439 收尾、T442 剩余、T443、T445 剩余、T446 剩余、T447—T457）按 ADR-110
+分为五组：G1 投影事实源收尾、G2 工作台组织态与分屏、G3 设置与预览、G4 能力面与并发
+可并行；G5 收尾不并行，负责 T456／T457 剩余、CI 回填、全量门禁与补遗结束。任务书与
+spec／plan／tasks／checklist 见 `specs/003-alignment-execution/`；主账本仍是
+`specs/001-whcode-harness/tasks.md` 与 `checklist.md`（协调任务 T459／Check 531）。
+
+## 8. 证据与门禁
 
 - 每批最低门禁：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
   `cargo test --locked --workspace`、`check_counts.py`、`traceability.py`、`coherence.py --phase pre`；
@@ -93,7 +101,7 @@
 - CI 未运行：按 ADR-037 登记缺口；本地结果只作复现，不冒充通过。
 - 证据落 `artifacts/`；矩阵与 Check 引用同一证据路径。
 
-## 8. 复审触发
+## 9. 复审触发
 
 1. `git -C local/zcode-src log -1 --format=%H` 不等于 `a4b44451...` ⇒ 复审清单与矩阵。
 2. `python .github/scripts/traceability.py` 出现新 FR 缺任务／Check ⇒ 补账本后再实施。

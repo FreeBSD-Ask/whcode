@@ -3656,3 +3656,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   清理、统一 Rust 构建缓存；判据：profile 设置、cache report/prune、清理证据、体积预算；
   非目标：不引入 sccache／远程缓存、不跨工作树共享 target、不改变构建确定性；手段后置——
   先测量再选 profile，先 Rust 工具再切换 CI）
+
+- [ ] T459（FR-809／ADR-110）剩余对齐任务的分组执行与收尾协调：按 ADR-110 与
+  `specs/003-alignment-execution/taskbook.md` 把剩余对齐面编为五组（G1 投影事实源收尾、
+  G2 工作台组织态与分屏、G3 设置与预览、G4 能力面与并发、G5 收尾），G1—G4 并行、
+  G5 不并行；维护文件所有权、迁移号分段与接口冻结；G5 负责全量复核、CI 回填与补遗结束。
+  **立项完成（2026-12-02）**：ADR-110、任务书 v5、`specs/003-alignment-execution/`
+  spec／plan／tasks／checklist 已立；主账本协调任务与 Check 531 已登记。**未完成**：
+  五组执行与收尾证据；故不勾选，Check 531 保持 missing。
+  （开工前置：任务认知卡——方向：剩余对齐从串行转为分组并行；目标：并行不冲突、收尾可判定；
+  用户意图：3—5 组并行、最后一组专做复核收尾；判据：组边界、迁移号分段、接口冻结、门禁；
+  非目标：不改变验收平台与安全边界；手段后置——先定所有权与编号）
