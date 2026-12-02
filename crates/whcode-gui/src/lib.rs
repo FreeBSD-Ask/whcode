@@ -2652,6 +2652,9 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
         whcode_app::commands::CommandOutcome::PlanSet(plan) => {
             format!("plan_mode={}", plan.active)
         }
+        whcode_app::commands::CommandOutcome::Goal(goal) => {
+            format!("goal status={} seq={}", goal.status, goal.seq)
+        }
         whcode_app::commands::CommandOutcome::SpecAdvanced(row) => {
             format!("session={} stage={}", row.id, row.stage)
         }

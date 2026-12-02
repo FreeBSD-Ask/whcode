@@ -3546,6 +3546,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：补 4.0 的 Goal 语义；目标：斜杠命令不降级为普通提示；
   用户意图：目标驱动的长任务；判据：设置、替换、入队、恢复、空命令、退出确认；非目标：
   不做独立 Goal 设置向导；手段后置——先定目标状态机与投影行）
+  **进度（2026-12-02，G4 批次一）**：`GoalChanged` log-only 事件（Critical，可重放）、store 目标
+  原语（`record_goal`／`current_goal`）、应用层解析与权限（`/goal`／`/target`／`replace`／
+  `resume`／空命令／未支持动作分类）、命令门面 `GoalSet`／`GoalResume`、投影 `Goal` 单行、
+  turn 护栏（目标命令不降级为普通提示）已落地，正反用例随批次提交。**剩余**：运行中入队
+  保序（Check 519 判据）、计划模式退出人工确认、GUI/Web 消费端接线。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型

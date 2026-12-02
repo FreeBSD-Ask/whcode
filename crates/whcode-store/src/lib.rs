@@ -44,6 +44,7 @@ pub mod directory;
 pub mod export;
 pub mod findings;
 pub mod fork;
+pub mod goal;
 pub mod indexes;
 pub mod interventions;
 pub mod monitor;
@@ -100,6 +101,7 @@ pub use findings::{
     list_findings, record_finding_recurrence, transition_finding,
 };
 pub use fork::{ForkOutcome, MAX_FORK_EVENTS, fork_session};
+pub use goal::{GOAL_STATUSES, current_goal, record_goal};
 pub use indexes::{
     REQUIRED_INDEXES, RequiredIndex, installed_indexes, missing_indexes, verify_indexes,
 };

@@ -58,6 +58,10 @@ pub enum FrontendCommand {
     },
     /// 置顶／取消置顶会话（T442／FR-813）：可逆组织态，无预览两步式。
     SessionPin { session_id: String, pinned: bool },
+    /// 设置或替换会话目标（T447／FR-818）：空命令由应用层显式提示，不创建普通提示。
+    GoalSet { session_id: String, text: String },
+    /// 恢复既有会话目标（T447／FR-818）。
+    GoalResume { session_id: String },
     /// 删除会话：`confirm = false` 为预览（不写库、无执行审计），`true` 才删除。
     SessionDelete {
         session_id: String,
@@ -220,6 +224,8 @@ pub enum CommandOutcome {
     PreimageRestored { results: Vec<(String, String)> },
     /// 计划模式切换结果（FR-774）。
     PlanSet(crate::plan::PlanView),
+    /// 目标设置／恢复结果（T447／FR-818）。
+    Goal(crate::GoalView),
     /// SDD 阶段推进结果（FR-308；返回推进后的会话行）。
     SpecAdvanced(whcode_store::SessionRow),
     /// 运行时管理结果（T406／FR-800；声明＋探测状态合并）。
@@ -299,6 +305,12 @@ pub fn execute_command(
             let row = set_session_pinned(conn, policy, actor, session_id, *pinned)?;
             Ok(CommandOutcome::Session(row))
         }
+        FrontendCommand::GoalSet { session_id, text } => Ok(CommandOutcome::Goal(crate::set_goal(
+            conn, policy, actor, session_id, text,
+        )?)),
+        FrontendCommand::GoalResume { session_id } => Ok(CommandOutcome::Goal(crate::resume_goal(
+            conn, policy, actor, session_id,
+        )?)),
         FrontendCommand::SessionDelete {
             session_id,
             confirm,

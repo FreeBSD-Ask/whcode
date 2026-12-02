@@ -1874,6 +1874,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：
   `/goal A` 设置或替换目标；运行中入队保序；`/goal resume` 恢复；空命令提示且不创建普通
   提示；计划模式退出人工确认；目标经投影暴露。**未取得**：Goal 未实现。
+  **进度（2026-12-02，G4 批次一，不改变证据态）**：设置／替换／恢复、空命令不建普通提示、
+  目标经投影暴露已落地（`whcode-app::goal`、`whcode-store::goal`、`ProjectionRow::Goal`、
+  turn 护栏，正反用例随批次提交）；运行中入队保序与计划模式退出确认仍未取得，本项维持
+  `[missing]`。
 
 - [ ] Check 520: [missing] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可

@@ -40,6 +40,7 @@ pub mod events;
 pub mod findings;
 pub mod fonts;
 pub mod gates;
+pub mod goal;
 pub mod interventions;
 pub mod llm;
 pub mod maintenance;
@@ -87,6 +88,10 @@ pub use findings::{
     DEFAULT_FINDING_LIMIT, FindingDraft, list_finding_rows, move_finding, record_finding,
 };
 pub use gates::{ForceAdvance, TransitionContext, force_advance, request_transition};
+pub use goal::{
+    GoalView, MAX_GOAL_CHARS, ParsedGoal, current as current_goal,
+    parse_command as parse_goal_command, resume as resume_goal, set as set_goal,
+};
 pub use interventions::{
     DEFAULT_INTERVENTION_LIMIT, InterventionDraft, conclude_intervention, list_intervention_rows,
     list_session_interventions, record_intervention,

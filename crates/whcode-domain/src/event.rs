@@ -56,6 +56,8 @@ pub enum EventKind {
     DeliverablePresented,
     /// 计划模式状态变更（T287／FR-774／ADR-067；log-only：只承载开关与来源）。
     PlanModeChanged,
+    /// 会话目标状态变更（T447／FR-818；log-only：最新一条即当前目标，可重放）。
+    GoalChanged,
     /// 对话剪枝边界（T288／FR-775／ADR-068；log-only：只承载回退目标与来源）。
     SessionRewound,
     /// 重复调用提醒（T355／FR-790／ADR-044 修订；只承载工具名与次数，不含参数）。
@@ -87,6 +89,7 @@ impl EventKind {
             Self::TodoUpdated => "TodoUpdated",
             Self::DeliverablePresented => "DeliverablePresented",
             Self::PlanModeChanged => "PlanModeChanged",
+            Self::GoalChanged => "GoalChanged",
             Self::SessionRewound => "SessionRewound",
             Self::ToolCallRepeated => "ToolCallRepeated",
             Self::SteerAccepted => "SteerAccepted",
@@ -114,6 +117,7 @@ impl EventKind {
         Self::TodoUpdated,
         Self::DeliverablePresented,
         Self::PlanModeChanged,
+        Self::GoalChanged,
         Self::SessionRewound,
         Self::ToolCallRepeated,
         Self::SteerAccepted,
@@ -146,6 +150,8 @@ impl EventKind {
             | Self::DeliverablePresented
             // 计划模式状态以最新一条为当前值（ADR-067 决策 1），丢弃即丢状态。
             | Self::PlanModeChanged
+            // 会话目标同样以最新一条为当前值（T447），丢弃即丢状态。
+            | Self::GoalChanged
             // 剪枝边界决定历史派生范围（ADR-068 决策 2），丢弃即改变可见历史。
             | Self::SessionRewound => EventCriticality::Critical,
             Self::StreamingChunk | Self::ContextState | Self::CompactionSummary => {
@@ -398,7 +404,7 @@ mod tests {
     /// `ALL` 与解析：清单覆盖全部类型，稳定名往返一致（webhook 配置校验依赖它）。
     #[test]
     fn event_kind_all_covers_every_variant_and_parses_back() {
-        assert_eq!(EventKind::ALL.len(), 22, "新增事件类型必须同步 ALL");
+        assert_eq!(EventKind::ALL.len(), 23, "新增事件类型必须同步 ALL");
         for kind in EventKind::ALL {
             assert_eq!(EventKind::parse(kind.as_str()), Some(*kind));
         }

@@ -13,6 +13,17 @@
 
 ### 变更
 
+- **会话目标（Goal）核心面（2026-12-02，G4／T447／FR-818）**：新增 `GoalChanged`
+  log-only 事件（`Critical`，最新一条即当前目标，随分叉与恢复重放）；`whcode-store::goal`
+  提供整值替换原语（`record_goal`／`current_goal`，状态 `active`／`paused` 封闭校验）；
+  `whcode-app::goal` 负责命令分类（`/goal`、`/target`、`/goal replace`、`/goal resume`、
+  空命令、未支持动作 `show`／`pause`／`clear` 显式拒绝）与权限（`SessionPlan`），文本
+  上限 2000 字符；命令门面新增 `GoalSet`／`GoalResume` 与 `CommandOutcome::Goal`；投影
+  将最新目标暴露为单行 `ProjectionRow::Goal`；turn 入口加护栏，目标命令绝不降级为普通
+  提示词（负极性用例断言不产生对话事件）。app 目标用例 4 项、投影用例 1 项、turn 护栏
+  用例 1 项全绿；`clippy -D warnings` 绿。**未取得**：运行中入队保序、计划模式退出确认、
+  GUI/Web 消费端接线；T447 不勾，Check 519 保持 missing。
+
 - **剩余对齐任务立项与分组执行（2026-12-02，ADR-110／T459／Check 531）**：新增
   ADR-110（分组执行与并行边界）、任务书 v5 与 `specs/003-alignment-execution/`
   四件套（spec／plan／tasks／checklist）。五组：G1 投影事实源收尾、G2 工作台组织态与

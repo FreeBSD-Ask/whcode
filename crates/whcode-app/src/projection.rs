@@ -86,6 +86,15 @@ pub enum ProjectionRow {
         /// 时间（Unix 微秒）。
         ts_us: i64,
     },
+    /// 会话目标（T447；最新一条 `GoalChanged` 即当前目标，单行展示）。
+    Goal {
+        /// 目标文本（有界，已由应用层钳制）。
+        text: String,
+        /// 状态：`active`／`paused`。
+        status: String,
+        /// 时间（Unix 微秒）。
+        ts_us: i64,
+    },
     /// 时间线标记（压缩、回退、计划模式、失败尝试等）。
     TimelineMarker {
         /// 稳定标记名（事件 kind 的 snake_case）。
@@ -110,6 +119,7 @@ impl ProjectionRow {
                 format!("msg:{message_id}")
             }
             Self::ToolCall { tool_call_id, .. } => format!("tool:{tool_call_id}"),
+            Self::Goal { .. } => "goal".to_string(),
             Self::Artifact { path, ts_us } => format!("artifact:{path}:{ts_us}"),
             Self::TimelineMarker { marker, ts_us, .. } => format!("marker:{marker}:{ts_us}"),
         }
@@ -299,6 +309,7 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
 
     let mut tool_indexes: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
+    let mut latest_goal: Option<(i64, String, String, i64)> = None;
     for event in events {
         let value = payload(event);
         match event.kind.as_str() {
@@ -390,8 +401,29 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
                     ts_us: event.ts_us,
                 },
             }),
+            "GoalChanged" => {
+                let value = payload(event);
+                if let (Some(text), Some(status)) = (
+                    value.get("text").and_then(Value::as_str),
+                    value.get("status").and_then(Value::as_str),
+                ) {
+                    latest_goal =
+                        Some((event.seq, text.to_string(), status.to_string(), event.ts_us));
+                }
+            }
             _ => {}
         }
+    }
+    if let Some((seq, text, status, ts_us)) = latest_goal {
+        ordered.push(OrderedRow {
+            order: seq,
+            priority: 2,
+            row: ProjectionRow::Goal {
+                text,
+                status,
+                ts_us,
+            },
+        });
     }
 
     ordered.sort_by_key(|item| (item.order, item.priority));
@@ -1256,6 +1288,41 @@ mod tests {
                 "{reason:?} 产出词表外状态 {state}"
             );
         }
+    }
+
+    /// T447：GoalChanged 只暴露最新目标为单行；多次变更不产生多行。
+    #[test]
+    fn goal_changed_surfaces_latest_as_single_row() {
+        let events = vec![
+            event(
+                1,
+                "GoalChanged",
+                Some("r1"),
+                None,
+                r#"{"text":"旧目标","status":"active"}"#,
+            ),
+            event(
+                2,
+                "GoalChanged",
+                Some("r1"),
+                None,
+                r#"{"text":"新目标","status":"active"}"#,
+            ),
+        ];
+        let rows = build_rows(&[], &events);
+        let goals: Vec<&ProjectionRow> = rows
+            .iter()
+            .filter(|row| matches!(row, ProjectionRow::Goal { .. }))
+            .collect();
+        assert_eq!(goals.len(), 1, "目标只暴露最新一行");
+        match goals[0] {
+            ProjectionRow::Goal { text, status, .. } => {
+                assert_eq!(text, "新目标");
+                assert_eq!(status, "active");
+            }
+            other => panic!("应为 Goal：{other:?}"),
+        }
+        assert_eq!(goals[0].row_id(), "goal");
     }
 
     /// 负极性（Check 511 判据）：没有 TurnFinished 时，消息与中间事件不得让 turn

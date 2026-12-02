@@ -451,6 +451,16 @@ fn run_turn_inner(
     if prompt.is_empty() {
         return Err(WhError::invalid_state("llm turn 需要非空提示词"));
     }
+    // T447／FR-818：`/goal` 系列是会话状态命令，必须经应用层命令门面处理，
+    // 绝不作为普通提示词落入模型（否则 `/goal resume` 会变成一次真实生成）。
+    if !matches!(
+        crate::parse_goal_command(prompt),
+        crate::ParsedGoal::NotGoal
+    ) {
+        return Err(WhError::invalid_state(
+            "目标命令请用界面命令入口（/goal <目标>、/goal resume），不作为提示词发送",
+        ));
+    }
     let registry = context
         .registry
         .ok_or_else(|| match context.registry_error {
@@ -4755,6 +4765,41 @@ mod subagent_tests {
     fn steer_handle_drain_one_is_empty_when_unset() {
         let handle = crate::turn::SteerHandle::new();
         assert_eq!(handle.drain_one(), None, "无投喂是正确的空，不产生事件");
+    }
+
+    /// T447／FR-818：`/goal` 系列绝不作为普通提示词落入模型（负极性：命令必须
+    /// 经命令门面处理）。护栏在解析剖面之前触发，故无需可用剖面即可断言拒绝。
+    #[test]
+    fn goal_command_is_rejected_as_prompt() {
+        let (mut conn, id, _dir, context) = fixture(vec![]);
+        let actor = actor_with_all_capabilities("goal-guard");
+        let policy = DefaultPolicy;
+        for prompt in ["/goal 完成 G4", "/target 完成 G4", "/goal resume"] {
+            let err = run_turn(
+                &mut conn,
+                &policy,
+                &actor,
+                &context,
+                &request(&id, prompt, 0),
+                21,
+            )
+            .expect_err("目标命令不得作为提示词进入 turn");
+            assert_eq!(
+                err.code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{prompt}：{err}"
+            );
+            assert!(err.message.contains("目标命令"), "{prompt}：{err}");
+        }
+        // 确认未产生任何对话事件：护栏在任何写入之前返回。
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE session_id = ? AND kind = 'TurnStarted'",
+                duckdb::params![id],
+                |row| row.get(0),
+            )
+            .expect("计数");
+        assert_eq!(count, 0, "目标命令被拒后不得残留对话事件");
     }
 
     #[test]
