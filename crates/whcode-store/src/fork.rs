@@ -302,6 +302,8 @@ pub fn fork_session(
             status: "active".to_string(),
             pinned: false,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
             stage: source_row.stage,
         },
         source_session: source.to_string(),

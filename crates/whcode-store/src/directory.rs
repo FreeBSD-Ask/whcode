@@ -38,6 +38,10 @@ pub struct SessionRow {
     pub pinned: bool,
     /// 未读事件数（v20 读取游标之后的事件数；0 表示已读）。
     pub unread: u64,
+    /// 会话任务总数（读取层 join `tasks`；不复制任务事实）。
+    pub tasks_total: u64,
+    /// 进行中任务数（`running`／`ready`／`blocked`；读取层 join）。
+    pub tasks_active: u64,
 }
 
 fn dir_err(context: &str, err: impl std::fmt::Display) -> WhError {
@@ -62,13 +66,18 @@ fn row_to_session(row: &duckdb::Row<'_>) -> duckdb::Result<SessionRow> {
             .unwrap_or_else(|| "specify".to_string()),
         pinned: row.get::<_, Option<bool>>(8)?.unwrap_or(false),
         unread: u64::try_from(row.get::<_, i64>(9)?.max(0)).unwrap_or(0),
+        tasks_total: u64::try_from(row.get::<_, i64>(10)?.max(0)).unwrap_or(0),
+        tasks_active: u64::try_from(row.get::<_, i64>(11)?.max(0)).unwrap_or(0),
     })
 }
 
 const SESSION_COLUMNS: &str = "id, title, epoch_us(created_at), epoch_us(last_active_at), \
                                 model, archived, status, stage, COALESCE(pinned, FALSE), \
                                 (SELECT count(*) FROM events e WHERE e.session_id = sessions.id \
-                                 AND e.seq > COALESCE(sessions.last_read_seq, 0))";
+                                 AND e.seq > COALESCE(sessions.last_read_seq, 0)), \
+                                (SELECT count(*) FROM tasks t WHERE t.session_id = sessions.id), \
+                                (SELECT count(*) FROM tasks t WHERE t.session_id = sessions.id \
+                                 AND t.status IN ('running', 'ready', 'blocked'))";
 
 /// 创建会话，返回含自动分配 ID 的完整行。
 ///
@@ -109,6 +118,8 @@ pub fn create_session(
         stage: "specify".to_string(),
         pinned: false,
         unread: 0,
+        tasks_total: 0,
+        tasks_active: 0,
     })
 }
 
@@ -151,6 +162,8 @@ pub fn create_session_with_id(
         stage: "specify".to_string(),
         pinned: false,
         unread: 0,
+        tasks_total: 0,
+        tasks_active: 0,
     })
 }
 
@@ -448,6 +461,35 @@ mod tests {
         let err = crate::set_session_read(&mut conn, "S-missing", true, "tester")
             .expect_err("缺失会话必须 not_found");
         assert_eq!(err.code, ErrorCode::NotFound);
+    }
+
+    /// T442／FR-813：会话行的任务计数由读取层 join 派生（不复制任务状态）。
+    #[test]
+    fn session_rows_join_task_counts() {
+        let conn = migrated();
+        let session = create_session(&conn, "任务计数", None, "active", 1_000).expect("创建");
+        for (id, status) in [
+            ("T-1", "running"),
+            ("T-2", "blocked"),
+            ("T-3", "completed"),
+            ("T-4", "pending"),
+        ] {
+            conn.execute(
+                "INSERT INTO tasks (id, session_id, title, stage, status, parent_id,
+                                    acceptance_json, updated_at)
+                 VALUES (?, ?, '任务', 'implement', ?, NULL, '[]', current_timestamp)",
+                params![id, session.id, status],
+            )
+            .expect("插入任务");
+        }
+        let listed = list_sessions(&conn, false, 10).expect("列表");
+        assert_eq!(listed[0].tasks_total, 4, "任务总数含全状态");
+        assert_eq!(listed[0].tasks_active, 2, "进行中＝running／ready／blocked");
+        let loaded = get_session(&conn, &session.id)
+            .expect("读取")
+            .expect("存在");
+        assert_eq!(loaded.tasks_total, 4);
+        assert_eq!(loaded.tasks_active, 2);
     }
 
     #[test]

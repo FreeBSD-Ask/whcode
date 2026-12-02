@@ -5757,8 +5757,14 @@ fn session_line(session: &ViewSessionRow, selected: bool, active: bool) -> Strin
     } else {
         String::new()
     };
+    // 任务进度（T442／G2-06）：读取层 join 的派生计数，不复制任务状态。
+    let tasks = if session.tasks_total > 0 {
+        format!(" ·{}/{}", session.tasks_active, session.tasks_total)
+    } else {
+        String::new()
+    };
     format!(
-        "{marker}{dot}{pin}{unread}{} {} [{}]",
+        "{marker}{dot}{pin}{unread}{} {} [{}]{tasks}",
         session.id, session.title, session.stage
     )
 }
@@ -6959,6 +6965,8 @@ mod tests {
                     last_active_at_ms: 1,
                     pinned: false,
                     unread: 0,
+                    tasks_total: 0,
+                    tasks_active: 0,
                 }];
             }
             snapshot
@@ -7040,6 +7048,8 @@ mod tests {
             last_active_at_ms: stamp,
             pinned: false,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
         };
         state.all_sessions = vec![
             row("S-1", "Alpha", false, 10),
@@ -7089,6 +7099,8 @@ mod tests {
             last_active_at_ms: 1,
             pinned: false,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
         };
         let idle = session_line(&row, false, false);
         assert_eq!(idle, "  S-7 运行中 [plan]", "非活跃无圆点");
@@ -7103,6 +7115,8 @@ mod tests {
         let pinned_row = ViewSessionRow {
             pinned: true,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
             ..row.clone()
         };
         let pinned = session_line(&pinned_row, false, false);
@@ -7110,6 +7124,8 @@ mod tests {
         // 未读标记（T442）：原生文本计数，与置顶、活跃标记共存。
         let unread_row = ViewSessionRow {
             unread: 3,
+            tasks_total: 0,
+            tasks_active: 0,
             ..row.clone()
         };
         let unread = session_line(&unread_row, false, false);
@@ -7117,12 +7133,25 @@ mod tests {
         let both = ViewSessionRow {
             pinned: true,
             unread: 2,
+            tasks_total: 0,
+            tasks_active: 0,
             ..row.clone()
         };
         let both = session_line(&both, true, true);
         assert!(
             both.starts_with("> ● ★ •2 S-7"),
             "选中、活跃、置顶与未读标记须共存：{both}"
+        );
+        // 任务进度（G2-06）：读取层 join 的进行中／总数。
+        let tasked = ViewSessionRow {
+            tasks_total: 4,
+            tasks_active: 2,
+            ..row.clone()
+        };
+        let tasked = session_line(&tasked, false, false);
+        assert!(
+            tasked.ends_with("·2/4"),
+            "任务进度须按 进行中/总数 展示：{tasked}"
         );
     }
 
@@ -7227,6 +7256,8 @@ mod tests {
                             last_active_at_ms: 1_000 - index,
                             pinned: false,
                             unread: 0,
+                            tasks_total: 0,
+                            tasks_active: 0,
                         })
                         .collect();
                 }
@@ -7429,6 +7460,8 @@ mod tests {
             last_active_at_ms: stamp,
             pinned,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
         };
         state.all_sessions = vec![
             row("S-new", false, false, 30),
@@ -7868,6 +7901,8 @@ mod tests {
                         last_active_at_ms: 1,
                         pinned: false,
                         unread: 0,
+                        tasks_total: 0,
+                        tasks_active: 0,
                     }];
                 }
                 snapshot
@@ -8876,6 +8911,8 @@ mod tests {
                         last_active_at_ms: 1,
                         pinned: false,
                         unread: 0,
+                        tasks_total: 0,
+                        tasks_active: 0,
                     }];
                 }
                 if view == ViewId::Events {

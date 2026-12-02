@@ -13,6 +13,16 @@
 
 ### 变更
 
+- **G1 浏览器视觉冒烟（2026-12-03，T439 第六批／FR-810／Check 511 证据补强）**：以
+  `whcode serve --web --tls off --bind 127.0.0.1:8791 --workspace artifacts/web-demo`＋
+  Chrome 无头（CDP）加载 `/chat?session=S-OPEN-1`（含 `TurnStarted` 但无 `TurnFinished`
+  的未结束回合），端到端断言：投影容器已显示、3 条投影行（turn 头／工具调用／时间线标记）
+  已渲染、服务端直出历史已让位（`[data-role=entry]` 清零）、turn 头状态文案“进行中”且
+  `data-state=running`、未出现“已完成”文案、工具行显示 `read_file`、标记显示
+  `assistantattempt: provider_error`（9/9 全通过，`artifacts/projection-g1-browser-smoke.txt`）。
+  补强了此前“浏览器真实 WS 视觉冒烟未取得”的缺口（负极性在真实渲染链路成立）。
+  **仍未取得**：CI run 与 Code Scanning 回填；T439／Check 511 不勾，矩阵 A／L 保持“部分”。
+
 - **工作台组织态与分屏（2026-12-03，G2／T442 剩余／T443 部分／FR-813／814／Check 514／515
   部分取证）**：迁移 v20 `sessions.last_read_seq`（未读＝游标后事件数，读取层兜底 0；
   `session_read_mark` 审计，撤销回 0）、v21 `session_drafts`（每会话一行，正文上限
@@ -24,9 +34,12 @@
   会话切换与窗口关闭保存并恢复草稿、1—4 窗格并排（焦点窗格完整对话，其余只读预览）、
   点击标题／F6 轮转焦点、窗格数快捷条、关闭窗格不发停止命令、启动恢复布局。Web（仅 Web
   产品）新增 `POST /api/sessions/read|draft|draft/load`，经同一命令门面并沿用 commandId
-  幂等；布局为 GUI 专属，登记差异。store 4 条、app 3 条、gui 6 条（含侧栏分页有界）、web 1 条新用例全绿；侧栏 14 行一页、末页夹紧，筛选／排序回第一页。
-  **未取得**：任务草稿、sessions×tasks 字段级 join 的完整呈现、Web 任务页、side pane
-  标签／终端标签／文件树；Check 514／515 不勾，T442／T443 保持进行中。
+  幂等；布局为 GUI 专属，登记差异。会话行新增读取层 join 派生的 `tasks_total`／
+  `tasks_active`（`running`／`ready`／`blocked`），侧栏行尾显示 `·进行中/总数`，不复制
+  任务状态；侧栏 14 行一页、末页夹紧，筛选／排序回第一页。store 5 条、app 3 条、
+  gui 6 条、web 1 条新用例全绿。
+  **未取得**：任务草稿（草稿任务首发晋升）、Web 任务页、side pane 标签／终端标签／
+  文件树；Check 514／515 不勾，T442／T443 保持进行中。
 
 - **设置与预览（2026-12-02，G3／T445 剩余／T446 剩余／FR-816／817／Check 517／518 部分
   取证）**：GUI 设置项可持久化可撤销——新增 `whcode_gui::{UiPreferences, SettingsStore,

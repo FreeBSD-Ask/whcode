@@ -1815,8 +1815,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   防倒退；turn 状态只由投影行裁决（`turnStateKey` 仅 `completed_success` 映射完成）；
   `assets` 契约测试 4 条（线格式逐字段、接线锚点、状态映射、禁推导完成态）；本地 bun
   冒烟 31/31（`artifacts/projection-g1-bun-smoke.txt`）；前端预算 chat gzip 7975 B、
-  CSS 5959 B、DOM chat 42。**未取得**：浏览器真实 WS 视觉冒烟（未实跑 serve ＋浏览器）、
-  CI run 与 Code Scanning 回填；故仍不勾选，矩阵 A／L 两行保持“部分”。
+  CSS 5959 B、DOM chat 42。**已取得（2026-12-03，浏览器真实 WS 视觉冒烟，本地）**：以
+  `whcode serve --web --tls off` ＋ Chrome 无头（CDP）加载 `/chat?session=S-OPEN-1`
+  （含 `TurnStarted` 无 `TurnFinished` 的未结束回合），断言：投影容器已显示、投影行
+  3 条已渲染（turn 头／工具调用／时间线标记）、服务端直出历史已让位（`[data-role=entry]`
+  清零）、turn 头状态文案“进行中”且 `data-state=running`、未出现“已完成”文案、工具调用
+  行显示 `read_file`、时间线标记显示 `assistantattempt: provider_error`（9/9 全通过，
+  `artifacts/projection-g1-browser-smoke.txt`）。**未取得**：CI run 与 Code Scanning
+  回填；故仍不勾选，矩阵 A／L 两行保持“部分”。
 
 - [x] Check 512: [exercised] Web 会话区布局试点（T440／FR-811／ADR-105）：来源：
   `docs/v4-refactor/v4-chat-layout-parity.md`。判据：会话页消息区与 composer 位于同一滚动
@@ -1848,8 +1854,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **补充（2026-12-03，G2）**：已取得未读（v20 游标＋`session_read_mark` 审计、GUI `•N`
   与可撤销标记）、草稿（v21 每会话一行、上限 16 KiB、GUI 切换／关闭恢复、Web 写面）、
   文件变更摘要（前像表聚合、最多 8 路径、不含正文）与通知路由（8 条有界、焦点会话
-  不重复提示）；store／app／gui／web 各有正反用例。**仍缺**：任务草稿、sessions×tasks
-  字段级 join 的完整呈现、Web 任务页；故仍不勾选。
+  不重复提示）；store／app／gui／web 各有正反用例。**补充（2026-12-03，字段级 join）**：
+  会话行的 `tasks_total`／`tasks_active` 由读取层 join `tasks` 派生（不复制事实源），
+  `session_value` 与侧栏同步展示；store／gui 用例各 1 条。**仍缺**：任务草稿（草稿任务
+  首发晋升）、Web 任务页与 side pane 余项；故仍不勾选。
 
 - [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；

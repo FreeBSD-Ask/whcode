@@ -3434,8 +3434,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （chat gzip 7975 B、CSS 5959 B、DOM chat 42，均达标）。新增契约测试：线格式字段固定
   （快照／增量逐字段）、投影模块接线与语义锚点、turn 状态仅成功态映射完成、渲染端不得
   推导完成态；本地 bun 冒烟 31 项全通过（`artifacts/projection-g1-bun-smoke.txt`）。
-  **未完成**：浏览器真实 WS 视觉冒烟（需实跑 serve 与浏览器）、CI run 回填；故 T439 不勾、
-  Check 511 仍不勾（缺 CI 证据）。
+  **浏览器视觉冒烟（2026-12-03，本地）**：`whcode serve --web --tls off` ＋ Chrome 无头
+  （CDP）加载 `/chat?session=S-OPEN-1`（含 `TurnStarted` 无 `TurnFinished`），断言投影行
+  渲染、turn 头“进行中”（`running`）、服务端历史让位等 9/9 通过
+  （`artifacts/projection-g1-browser-smoke.txt`）。
+  **未完成**：CI run 回填；故 T439 不勾、Check 511 仍不勾（缺 CI 证据）。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）
@@ -3499,7 +3502,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   切换同样保存）、文件变更摘要（前像表聚合，最多 8 条路径）与有界通知队列（8 条，
   焦点会话不重复提示）；Web 写面 `/api/sessions/read|draft|draft/load` 经同一命令门面，
   commandId 幂等沿用。store 4 条、app 3 条、gui 6 条（侧栏分页 14 行一页、末页夹紧）、web 1 条新用例全绿。
-  **未完成**：任务草稿、sessions×tasks 字段级 join 的完整呈现、Web 任务页；故仍不勾选。
+  **第五批进度（2026-12-03，G2-06）**：sessions×tasks 字段级 join 在读取层落地——
+  `SessionRow` 增加派生 `tasks_total`／`tasks_active`（`running`／`ready`／`blocked`），
+  由 `SESSION_COLUMNS` 子查询 join `tasks` 得出，不复制任务状态；`session_value` 与
+  `ViewSessionRow` 同步暴露，GUI 侧栏行尾显示 `·进行中/总数`（0 任务不显示）。
+  store 1 条、gui 1 条断言（计数与标记），app 形状键集更新。**未完成**：任务草稿
+  （草稿任务／草稿 pane 的首发晋升语义）、Web 任务页与 side pane 余项；故仍不勾选。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）

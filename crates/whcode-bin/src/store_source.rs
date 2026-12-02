@@ -341,6 +341,8 @@ impl StoreViewSource {
                 last_active_at_ms: row.last_active_at_ms,
                 pinned: row.pinned,
                 unread: row.unread,
+                tasks_total: row.tasks_total,
+                tasks_active: row.tasks_active,
             })
             .collect();
         Ok(snapshot)

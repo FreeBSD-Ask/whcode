@@ -23,6 +23,8 @@ pub fn session_value(row: &SessionRow) -> Value {
         "created_at_ms": row.created_at_ms,
         "pinned": row.pinned,
         "unread": row.unread,
+        "tasks_total": row.tasks_total,
+        "tasks_active": row.tasks_active,
     })
 }
 
@@ -125,6 +127,8 @@ mod tests {
             last_active_at_ms: 2,
             pinned: false,
             unread: 0,
+            tasks_total: 0,
+            tasks_active: 0,
             model: Some("m".to_string()),
             archived: false,
             status: "active".to_string(),
@@ -147,6 +151,8 @@ mod tests {
                 "pinned",
                 "stage",
                 "status",
+                "tasks_active",
+                "tasks_total",
                 "title",
                 "unread"
             ]
