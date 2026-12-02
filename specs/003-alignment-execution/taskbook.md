@@ -150,7 +150,7 @@ G5 完成且以下同时成立：
     `code-scanning` job（Rust 入口）success（该运行整体 failure 仅因 `coverage-pilot`
     退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
     `code-scanning` 复核 0 条 open；`requirements-dev.txt` 的 Pillow 升至 13.0.0 修复
-    60 条 Dependabot 告警（GitHub 重扫未完成，告警页面仍显示 open）。
+    60 条 Dependabot 告警，GitHub 重扫后 open 告警 60 → 0（API 实测）。
 - **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节第 1、2、3、5、6 项均不能成立。
 - **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
   本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。
