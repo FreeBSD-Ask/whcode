@@ -155,6 +155,9 @@ G5 完成且以下同时成立：
     platform open 1/1。
 - **G3 未取得**：字号、插件／Hook 设置面、供应商能力徽标、配额面板、markdown／mermaid
   与应用内图片渲染、工具卡内联 diff、Web diff 折叠；Check 517／518 保持 `missing`。
+- **G3 组验收（2026-12-03）**：`checklist.md` C-G3 五判据已取证或登记缺口（设置项
+  可持久化可撤销、用量只读、预览白名单与边界、diff 折叠脱敏与无 WebView、双端差异
+  登记），G3 本组收口。
 - **G5 已取得**：
   - G5-01：T456 复核表 `artifacts/crate-review-2026-12-02.md`（基线 `4588f8d`：74 个测试
     二进制、1590 passed、0 failed；结论保持 18、重构 0、重写 0、退役 0），主账本
