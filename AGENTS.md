@@ -175,7 +175,6 @@ python .github/scripts/check-eol.py                   # LF + 无 BOM 审计
 python .github/scripts/check-docs-style.py            # 文档文风验收（禁用词/表情符号/直引号/套话）
 python .github/scripts/i18n-po.py --check             # i18n PO 源文件与内建目录同步
 python .github/scripts/check-workflows.py       # CI workflow 语义门禁（与 CI 同源）
-cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning   # Code Scanning 零 open 告警门禁（Rust 入口；推送后复核，需 GitHub 凭据与网络）
 python .github/scripts/benchmarks/measure-resources.py               # 资源铁律 M1/C4：测试进程 RSS/CPU 达标
 python .github/scripts/benchmarks/check-frontend-budget.py    # 前端预算审计（涉及前端时）
 python .github/scripts/check-adr-limits.py                    # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
