@@ -860,6 +860,9 @@ msgstr "Exporter les événements"
 msgid "gui.palette.action.file_picker"
 msgstr "Choisir un fichier de l’espace de travail"
 
+msgid "gui.palette.action.file_preview"
+msgstr "Prévisualiser un fichier de l’espace de travail"
+
 msgid "gui.palette.action.palette"
 msgstr "Ouvrir la palette de commandes"
 
@@ -928,6 +931,18 @@ msgstr "Mode plan : désactivé"
 
 msgid "gui.plan.on"
 msgstr "Mode plan : activé"
+
+msgid "gui.preview.error"
+msgstr "Échec de l’aperçu"
+
+msgid "gui.preview.no_previewer"
+msgstr "L’aperçu de fichiers n’est pas câblé (aucun visualiseur injecté)"
+
+msgid "gui.preview.title"
+msgstr "Aperçu du fichier"
+
+msgid "gui.preview.truncated"
+msgstr "Le contenu dépasse {limit} octets et a été tronqué"
 
 msgid "gui.session.archived"
 msgstr "Archivées"
@@ -1318,6 +1333,9 @@ msgstr "Révoquée : {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "Règles d’approbation"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Raccourcis"
 
 msgid "settings.panels.skills.empty"
 msgstr "Aucune compétence (vide correct)."

@@ -860,6 +860,9 @@ msgstr "Ereignisse exportieren"
 msgid "gui.palette.action.file_picker"
 msgstr "Datei im Arbeitsbereich wählen"
 
+msgid "gui.palette.action.file_preview"
+msgstr "Datei im Arbeitsbereich anzeigen"
+
 msgid "gui.palette.action.palette"
 msgstr "Befehlspalette öffnen"
 
@@ -928,6 +931,18 @@ msgstr "Planmodus: aus"
 
 msgid "gui.plan.on"
 msgstr "Planmodus: an"
+
+msgid "gui.preview.error"
+msgstr "Vorschau fehlgeschlagen"
+
+msgid "gui.preview.no_previewer"
+msgstr "Dateivorschau ist nicht angebunden (kein Vorschau-Dienst injiziert)"
+
+msgid "gui.preview.title"
+msgstr "Dateivorschau"
+
+msgid "gui.preview.truncated"
+msgstr "Inhalt überschreitet {limit} Bytes und wurde gekürzt"
 
 msgid "gui.session.archived"
 msgstr "Archiviert"
@@ -1318,6 +1333,9 @@ msgstr "Widerrufen: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "Genehmigungsregeln"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Tastenkürzel"
 
 msgid "settings.panels.skills.empty"
 msgstr "Keine Skills (korrekt leer)."

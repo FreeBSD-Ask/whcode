@@ -860,6 +860,9 @@ msgstr "이벤트 내보내기"
 msgid "gui.palette.action.file_picker"
 msgstr "작업 공간 파일 선택"
 
+msgid "gui.palette.action.file_preview"
+msgstr "작업 공간 파일 미리 보기"
+
 msgid "gui.palette.action.palette"
 msgstr "명령 팔레트 열기"
 
@@ -928,6 +931,18 @@ msgstr "계획 모드: 꺼짐"
 
 msgid "gui.plan.on"
 msgstr "계획 모드: 켜짐"
+
+msgid "gui.preview.error"
+msgstr "미리 보기 실패"
+
+msgid "gui.preview.no_previewer"
+msgstr "파일 미리 보기가 연결되지 않았습니다 (미리 보기 제공자 없음)"
+
+msgid "gui.preview.title"
+msgstr "파일 미리 보기"
+
+msgid "gui.preview.truncated"
+msgstr "내용이 {limit}바이트를 초과하여 잘렸습니다"
 
 msgid "gui.session.archived"
 msgstr "보관"
@@ -1318,6 +1333,9 @@ msgstr "철회했습니다: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "승인 규칙"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "단축키"
 
 msgid "settings.panels.skills.empty"
 msgstr "스킬이 없습니다(올바른 빈 상태)."

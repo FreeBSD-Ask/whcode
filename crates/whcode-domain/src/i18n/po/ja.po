@@ -860,6 +860,9 @@ msgstr "イベントをエクスポート"
 msgid "gui.palette.action.file_picker"
 msgstr "ワークスペースのファイルを選択"
 
+msgid "gui.palette.action.file_preview"
+msgstr "ワークスペースのファイルをプレビュー"
+
 msgid "gui.palette.action.palette"
 msgstr "コマンドパレットを開く"
 
@@ -928,6 +931,18 @@ msgstr "計画モード：オフ"
 
 msgid "gui.plan.on"
 msgstr "計画モード：オン"
+
+msgid "gui.preview.error"
+msgstr "プレビューに失敗しました"
+
+msgid "gui.preview.no_previewer"
+msgstr "ファイルプレビュー未接続（プレビューア未注入）"
+
+msgid "gui.preview.title"
+msgstr "ファイルプレビュー"
+
+msgid "gui.preview.truncated"
+msgstr "内容が {limit} バイトを超えたため切り詰めました"
 
 msgid "gui.session.archived"
 msgstr "アーカイブ"
@@ -1318,6 +1333,9 @@ msgstr "取り消しました：{tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "承認ルール"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "ショートカット"
 
 msgid "settings.panels.skills.empty"
 msgstr "スキルはありません（正しい空）。"

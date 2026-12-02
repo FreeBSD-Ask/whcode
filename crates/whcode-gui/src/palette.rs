@@ -280,8 +280,10 @@ pub enum Effect {
     TogglePlan,
     /// 打开添加模型表单。
     AddModel,
-    /// 打开工作区文件候选面板。
+    /// 打开工作区文件候选面板（插入提示词）。
     FilePicker,
+    /// 打开工作区文件只读预览（T446）。
+    PreviewPicker,
     /// 导出事件（写面两步式，经 `FrontendCommand`）。
     EventsExport,
     /// 退出应用。
@@ -333,7 +335,7 @@ impl Action {
 }
 
 /// 命令注册表（固定顺序；分组内按声明序展示）。
-static REGISTRY: [Action; 21] = [
+static REGISTRY: [Action; 22] = [
     // —— Suggested ——
     Action {
         id: "session.new",
@@ -474,6 +476,14 @@ static REGISTRY: [Action; 21] = [
         source: Source::Configure,
         default_binding: None,
         effect: Effect::AddModel,
+    },
+    Action {
+        id: "file.preview",
+        name: Name::Key("gui.palette.action.file_preview"),
+        aliases: &["preview", "view file", "预览", "查看文件"],
+        source: Source::Configure,
+        default_binding: None,
+        effect: Effect::PreviewPicker,
     },
     Action {
         id: "file.picker",
@@ -944,6 +954,7 @@ mod tests {
             "gui.palette.action.plan",
             "gui.palette.action.add_model",
             "gui.palette.action.file_picker",
+            "gui.palette.action.file_preview",
             "gui.palette.action.events_export",
             "gui.palette.action.palette",
             "gui.palette.action.quit",

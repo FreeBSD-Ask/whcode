@@ -860,6 +860,9 @@ msgstr "导出事件"
 msgid "gui.palette.action.file_picker"
 msgstr "选择工作区文件"
 
+msgid "gui.palette.action.file_preview"
+msgstr "预览工作区文件"
+
 msgid "gui.palette.action.palette"
 msgstr "打开命令面板"
 
@@ -928,6 +931,18 @@ msgstr "计划模式：关"
 
 msgid "gui.plan.on"
 msgstr "计划模式：开"
+
+msgid "gui.preview.error"
+msgstr "预览失败"
+
+msgid "gui.preview.no_previewer"
+msgstr "文件预览未接入（装配根未注入预览器）"
+
+msgid "gui.preview.title"
+msgstr "文件预览"
+
+msgid "gui.preview.truncated"
+msgstr "内容超过 {limit} 字节，已截断"
 
 msgid "gui.session.archived"
 msgstr "归档"
@@ -1318,6 +1333,9 @@ msgstr "已撤销：{tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "审批规则"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "快捷键"
 
 msgid "settings.panels.skills.empty"
 msgstr "没有技能（正确的空）。"

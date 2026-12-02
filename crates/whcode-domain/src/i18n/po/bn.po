@@ -860,6 +860,9 @@ msgstr "ইভেন্ট রপ্তানি করুন"
 msgid "gui.palette.action.file_picker"
 msgstr "ওয়ার্কস্পেস ফাইল বাছুন"
 
+msgid "gui.palette.action.file_preview"
+msgstr "ওয়ার্কস্পেস ফাইলের পূর্বরূপ"
+
 msgid "gui.palette.action.palette"
 msgstr "কমান্ড প্যালেট খুলুন"
 
@@ -928,6 +931,18 @@ msgstr "পরিকল্পনা মোড: বন্ধ"
 
 msgid "gui.plan.on"
 msgstr "পরিকল্পনা মোড: চালু"
+
+msgid "gui.preview.error"
+msgstr "পূর্বরূপ ব্যর্থ"
+
+msgid "gui.preview.no_previewer"
+msgstr "ফাইল পূর্বরূপ সংযুক্ত নয় (কোনো পূর্বরূপকারী নেই)"
+
+msgid "gui.preview.title"
+msgstr "ফাইল পূর্বরূপ"
+
+msgid "gui.preview.truncated"
+msgstr "বিষয়বস্তু {limit} বাইটের বেশি এবং কেটে ফেলা হয়েছে"
 
 msgid "gui.session.archived"
 msgstr "আর্কাইভকৃত"
@@ -1318,6 +1333,9 @@ msgstr "প্রত্যাহার: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "অনুমোদনের নিয়ম"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "শর্টকাট"
 
 msgid "settings.panels.skills.empty"
 msgstr "কোনো স্কিল নেই (সঠিক শূন্য)।"

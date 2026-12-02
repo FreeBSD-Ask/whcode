@@ -35,8 +35,8 @@ use whcode_app::SessionSort;
 use whcode_app::commands::{CommandExecutor, FrontendCommand};
 use whcode_app::panels::{McpStatus, SubagentState};
 use whcode_app::view_source::{
-    CheckpointItem, PanelsSnapshot, SessionRow as ViewSessionRow, VIEW_COUNT, ViewId, ViewSnapshot,
-    ViewSource,
+    CheckpointItem, PanelsSnapshot, SessionRow as ViewSessionRow, TaskRow as ViewTaskRow,
+    VIEW_COUNT, ViewId, ViewSnapshot, ViewSource,
 };
 use whcode_domain::WhError;
 use whcode_domain::i18n::{I18n, is_rtl_locale};
@@ -480,6 +480,8 @@ pub struct RunOptions {
     pub model_editor: Option<Rc<dyn ModelEditor>>,
     /// 工作区文件索引（「@ 文件」候选；`None` = 未接入，按钮显式禁用）。
     pub file_index: Option<Rc<dyn FileIndex>>,
+    /// 工作区文件只读预览（T446；`None` = 未接入，预览入口显式提示）。
+    pub file_previewer: Option<Rc<dyn FilePreviewer>>,
     /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（来自 `ui.shortcuts`）。
     /// 空 = 全用注册表默认值；非法项在装配期已由配置校验拒绝。
     pub shortcuts: Vec<(String, String)>,
@@ -493,6 +495,43 @@ enum ModelField {
     Model,
     Credential,
 }
+
+/// 工作区文件只读预览（T446／FR-817）：路径规范化、越界拒绝、大小上限与非文本判定
+/// 都在装配根实现；GUI 只请求与展示，不自行遍历或读取文件系统（分层门禁）。
+pub trait FilePreviewer {
+    /// 读取工作区**相对路径**的文本预览；返回内容、截断标记与规范化后的路径。
+    ///
+    /// # Errors
+    ///
+    /// 绝对路径、`..` 越界、文件不存在／非普通文件、超过 `max_bytes`、非 UTF-8 文本时
+    /// 返回可操作错误（不伪造空内容）。
+    fn preview(&self, relative_path: &str, max_bytes: usize) -> Result<FilePreview, WhError>;
+}
+
+/// 一次文件预览的结果（有界文本）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilePreview {
+    /// 规范化后的工作区相对路径（展示用）。
+    pub path: String,
+    /// 文本内容（≤ 请求上限；非 UTF-8 已在装配根拒绝）。
+    pub content: String,
+    /// 是否因大小上限截断。
+    pub truncated: bool,
+}
+
+/// 文件候选面板的用途（同一候选源、两种落点）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FilePickerMode {
+    /// 插入提示词（`@ 文件`）。
+    Insert,
+    /// 只读预览（T446）。
+    Preview,
+}
+
+/// 预览文本读取上限（字节；装配根硬上限同值，超出截断并标记）。
+const PREVIEW_MAX_BYTES: usize = 256 * 1024;
+/// 预览渲染行数上限（视图有界；超出以省略行标注）。
+const PREVIEW_RENDER_LINES: usize = 400;
 
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
 #[derive(Debug, Clone)]
@@ -553,6 +592,10 @@ enum Message {
     InsertFile(String),
     /// 关闭文件候选面板。
     CloseFilePicker,
+    /// 打开文件预览候选（T446：同一候选源，选中后只读预览，不插入提示词）。
+    OpenPreviewPicker,
+    /// 关闭文件预览面板。
+    ClosePreview,
     /// 打开操作面板（新建／重命名；破坏性命令先进入预览态）。
     OpStart(OpMode),
     /// 破坏性命令：先预览（confirm=false，不写库）。
@@ -691,6 +734,14 @@ struct State {
     file_index: Option<Rc<dyn FileIndex>>,
     /// 文件候选面板：过滤词与命中（`Some` = 面板打开）。
     file_picker: Option<(String, Vec<String>)>,
+    /// 候选面板用途：插入提示词或只读预览。
+    file_picker_mode: FilePickerMode,
+    /// 工作区文件只读预览（T446；`None` = 未打开或未接入）。
+    file_previewer: Option<Rc<dyn FilePreviewer>>,
+    /// 当前预览（路径／内容／截断标记；`Some` = 面板打开）。
+    preview: Option<FilePreview>,
+    /// 预览错误行（读取失败原因；`None` = 无）。
+    preview_status: Option<String>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -770,6 +821,10 @@ impl State {
             model_form_status: None,
             file_index: None,
             file_picker: None,
+            file_picker_mode: FilePickerMode::Insert,
+            file_previewer: None,
+            preview: None,
+            preview_status: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -1034,6 +1089,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
         llm_executor,
         model_editor,
         file_index,
+        file_previewer,
         shortcuts,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
@@ -1041,6 +1097,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
     let llm_shared: Option<std::sync::Arc<dyn GuiLlmExecutor>> = llm_executor;
     let model_editor_shared: Option<Rc<dyn ModelEditor>> = model_editor;
     let file_index_shared: Option<Rc<dyn FileIndex>> = file_index;
+    let file_previewer_shared: Option<Rc<dyn FilePreviewer>> = file_previewer;
 
     let mut app = iced::application(
         move || {
@@ -1055,6 +1112,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.workspace_name = workspace.clone();
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
+            state.file_previewer = file_previewer_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
             state
@@ -1589,6 +1647,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::OpenFilePicker => {
             if let Some(index) = state.file_index.clone() {
+                state.file_picker_mode = FilePickerMode::Insert;
+                state.file_picker = Some((String::new(), index.files("", 20)));
+            }
+            return Task::none();
+        }
+        Message::OpenPreviewPicker => {
+            // 预览入口（T446）：未接入预览器时显式提示，不打开一个必然失败的面板。
+            if state.file_previewer.is_none() {
+                state.op_feedback =
+                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                return Task::none();
+            }
+            if let Some(index) = state.file_index.clone() {
+                state.file_picker_mode = FilePickerMode::Preview;
                 state.file_picker = Some((String::new(), index.files("", 20)));
             }
             return Task::none();
@@ -1601,15 +1673,41 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::InsertFile(path) => {
+            state.file_picker = None;
+            if state.file_picker_mode == FilePickerMode::Preview {
+                // 只读预览：路径与大小校验在装配根；错误显式展示，不显示空内容。
+                state.preview_status = None;
+                match state.file_previewer.clone() {
+                    Some(previewer) => match previewer.preview(&path, PREVIEW_MAX_BYTES) {
+                        Ok(preview) => state.preview = Some(preview),
+                        Err(err) => {
+                            state.preview = None;
+                            state.preview_status = Some(format!(
+                                "{}: {err}",
+                                state.texts.resolve("gui.preview.error")
+                            ));
+                        }
+                    },
+                    None => {
+                        state.preview_status =
+                            Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                    }
+                }
+                return Task::none();
+            }
             if !state.chat_input.is_empty() && !state.chat_input.ends_with(' ') {
                 state.chat_input.push(' ');
             }
             state.chat_input.push_str(&path);
-            state.file_picker = None;
             return Task::none();
         }
         Message::CloseFilePicker => {
             state.file_picker = None;
+            return Task::none();
+        }
+        Message::ClosePreview => {
+            state.preview = None;
+            state.preview_status = None;
             return Task::none();
         }
         Message::OpInputChanged(value) => state.op_input = value,
@@ -2644,6 +2742,7 @@ fn palette_effect_message(effect: palette::Effect) -> Option<Message> {
         palette::Effect::TogglePlan => Some(Message::PlanToggle),
         palette::Effect::AddModel => Some(Message::OpenModelForm),
         palette::Effect::FilePicker => Some(Message::OpenFilePicker),
+        palette::Effect::PreviewPicker => Some(Message::OpenPreviewPicker),
         palette::Effect::EventsExport => Some(Message::OpStart(OpMode::EventsExport)),
         palette::Effect::Quit => Some(Message::PaletteClose),
     }
@@ -3643,6 +3742,63 @@ fn file_picker_panel(state: &State) -> Element<'_, Message> {
     .into()
 }
 
+/// 文件只读预览面板（T446／FR-817）：标题＋路径＋截断／错误行＋有界正文。
+///
+/// GUI 不读文件系统：内容由装配根 [`FilePreviewer`] 校验后给出；本面板只渲染，
+/// 行数封顶 [`PREVIEW_RENDER_LINES`]，超出以省略行标注（不伪造完整内容）。
+fn preview_panel(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let close = button(rich_line(
+        state.texts.resolve("gui.op.cancel"),
+        false,
+        FONT_SM,
+    ))
+    .on_press(Message::ClosePreview)
+    .padding([SP_1, SP_2_5])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let mut head: Vec<Element<'_, Message>> = vec![rich_line(
+        state.texts.resolve("gui.preview.title"),
+        false,
+        FONT_LG,
+    )];
+    if let Some(preview) = &state.preview {
+        head.push(colored_line(&preview.path, false, FONT_XS, subtle));
+    }
+    head.push(container(column![]).width(Length::Fill).into());
+    head.push(close.into());
+    let mut body =
+        column![row(head).spacing(SPF_1_5).align_y(iced::Alignment::Center)].spacing(SPF_1_5);
+    if let Some(status) = state.preview_status.as_deref() {
+        body = body.push(colored_line(status, false, FONT_SM, theme.colors().1));
+    }
+    if let Some(preview) = &state.preview {
+        if preview.truncated {
+            body = body.push(colored_line(
+                &state.texts.resolve_fmt(
+                    "gui.preview.truncated",
+                    &[("limit", &PREVIEW_MAX_BYTES.to_string())],
+                ),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        }
+        let lines: Vec<Element<'_, Message>> = preview
+            .content
+            .lines()
+            .take(PREVIEW_RENDER_LINES)
+            .map(|line| colored_line(line, true, FONT_SM, theme.colors().1))
+            .collect();
+        body = body.push(scrollable(column(lines).spacing(SPF_0_5)).height(Length::Fixed(240.0)));
+    }
+    container(body)
+        .padding(SP_2_5)
+        .width(Length::Fill)
+        .style(move |_theme| card_style(theme))
+        .into()
+}
+
 /// 添加模型表单（ADR-102）：名称／协议／端点／模型标识／密钥变量名，保存写
 /// `profiles.json`（由装配根的 [`ModelEditor`] 落盘，GUI 自身不触文件系统）。
 fn model_form_panel(state: &State) -> Element<'_, Message> {
@@ -4093,6 +4249,10 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     }
     if state.file_picker.is_some() {
         tail.push(file_picker_panel(state));
+    }
+    // 文件只读预览（T446）：错误行存在也渲染面板（显式失败，不留空）。
+    if state.preview.is_some() || state.preview_status.is_some() {
+        tail.push(preview_panel(state));
     }
     // 保存成功后的提示（表单已关闭时也要能看到结果与路径）。
     if state.model_form.is_none()
@@ -4614,49 +4774,98 @@ fn session_body(state: &State) -> Element<'_, Message> {
     .into()
 }
 
-/// 任务面板体（FR-747）：依赖缩进、重试计数、状态；卡片已在准备层按面板口径取全状态。
+/// 任务分组：状态稳定名的展示序（运行中→阻塞→失败→可调度→待办→完成→中止→
+/// 中断→未知；未知状态按字典序并入末组，不丢弃任何任务）。
+fn task_group_rank(status: &str) -> u8 {
+    match status {
+        "running" => 0,
+        "blocked" => 1,
+        "failed" => 2,
+        "ready" => 3,
+        "pending" => 4,
+        "completed" => 5,
+        "aborted" => 6,
+        "interrupted" => 7,
+        _ => 8,
+    }
+}
+
+/// 按状态分组任务下标（保留原始下标，供行内动作继续按原索引执行）。
+fn grouped_task_indexes(tasks: &[ViewTaskRow]) -> Vec<(String, Vec<usize>)> {
+    let mut statuses: Vec<String> = tasks.iter().map(|task| task.status.clone()).collect();
+    statuses.sort_by(|left, right| {
+        task_group_rank(left)
+            .cmp(&task_group_rank(right))
+            .then_with(|| left.cmp(right))
+    });
+    statuses.dedup();
+    statuses
+        .into_iter()
+        .map(|status| {
+            let indexes = tasks
+                .iter()
+                .enumerate()
+                .filter(|(_, task)| task.status == status)
+                .map(|(index, _)| index)
+                .collect();
+            (status, indexes)
+        })
+        .collect()
+}
+
+/// 任务面板体（FR-747／T442）：按状态分组（ZCode 任务侧栏的分组视图），组内保留
+/// 依赖缩进与重试计数；行数有界（≤50）。
 fn task_body(state: &State) -> Element<'_, Message> {
-    let mut lines: Vec<String> = Vec::new();
-    if !state.snapshot.summary.is_empty() {
-        lines.push(state.snapshot.summary.clone());
-    }
-    for task in state.snapshot.tasks.iter().take(50) {
-        let indent = if task.parent_id.is_some() {
-            "  ↳ "
-        } else {
-            ""
-        };
-        let retries = if task.retry_count > 0 {
-            format!(
-                " · {}",
-                state.texts.resolve_fmt(
-                    "gui.task.retries",
-                    &[("count", &task.retry_count.to_string())]
-                )
-            )
-        } else {
-            String::new()
-        };
-        lines.push(format!(
-            "{indent}{} {} [{}]{}",
-            task.id, task.title, task.status, retries
-        ));
-    }
     if state.snapshot.tasks.is_empty() {
         return rich_line(state.texts.resolve("tui.empty"), false, FONT_LG);
     }
-    scrollable(
-        column(
-            lines
-                .into_iter()
-                .map(|line| rich_line(&line, true, FONT_BASE))
-                .collect::<Vec<_>>(),
-        )
-        .spacing(SPF_0_5),
-    )
-    .style(move |_, _| state.theme.scrollbar())
-    .height(Length::Fill)
-    .into()
+    let mut elements: Vec<Element<'_, Message>> = Vec::new();
+    if !state.snapshot.summary.is_empty() {
+        elements.push(rich_line(&state.snapshot.summary, false, FONT_SM));
+    }
+    let shown = state.snapshot.tasks.len().min(50);
+    let groups = grouped_task_indexes(&state.snapshot.tasks[..shown]);
+    let subtle = control_colors(state.theme).subtle;
+    for (status, indexes) in groups {
+        // 组标题：状态稳定名＋计数（数据标签，不做颜色-only 表达）。
+        elements.push(colored_line(
+            &format!("— {status} ({}) —", indexes.len()),
+            false,
+            FONT_XS,
+            subtle,
+        ));
+        for index in indexes {
+            let task = &state.snapshot.tasks[index];
+            let indent = if task.parent_id.is_some() {
+                "  ↳ "
+            } else {
+                ""
+            };
+            let retries = if task.retry_count > 0 {
+                format!(
+                    " · {}",
+                    state.texts.resolve_fmt(
+                        "gui.task.retries",
+                        &[("count", &task.retry_count.to_string())]
+                    )
+                )
+            } else {
+                String::new()
+            };
+            elements.push(rich_line(
+                &format!(
+                    "{indent}{} {} [{}]{}",
+                    task.id, task.title, task.status, retries
+                ),
+                true,
+                FONT_BASE,
+            ));
+        }
+    }
+    scrollable(column(elements).spacing(SPF_0_5))
+        .style(move |_, _| state.theme.scrollbar())
+        .height(Length::Fill)
+        .into()
 }
 
 /// 任务行按钮（Tasks 视图）：每行 retry/abort（与 TUI 的 R/X 同语义，ADR-056）。
@@ -5092,6 +5301,31 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
             body = body.push(rich_line(&line, false, FONT_SM));
         }
         None => body = body.push(empty()),
+    }
+
+    // 快捷键清单（FR-815／FR-816）：默认绑定与用户覆盖都可见，冲突同行提示——
+    // 设置页是“可发现”的落点，用户不必先记住快捷键才能找到命令。
+    body = body.push(heading("settings.panels.shortcuts.title"));
+    for (id, shortcut) in &state.bindings.entries {
+        if let Some(action) = palette::action(id) {
+            body = body.push(rich_line(
+                &format!(
+                    "{} — {}",
+                    action.display_name(&state.texts),
+                    shortcut.display()
+                ),
+                false,
+                FONT_SM,
+            ));
+        }
+    }
+    if let Some(conflicts) = state.palette_conflicts_text() {
+        body = body.push(colored_line(
+            &conflicts,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
     }
 
     // 子代理运行（FR-749）：状态 + 产出摘要 + 终止原因/轮数/时长。
@@ -6570,6 +6804,8 @@ mod tests {
             "settings.panels.cert.ca.write",
             "settings.panels.cert.ca.reset",
             "settings.panels.cert.regenerate",
+            // T445／FR-816：设置面板快捷键清单标题。
+            "settings.panels.shortcuts.title",
         ];
         for (locale, _) in whcode_domain::i18n::BUILTIN_LOCALES {
             let texts = I18n::load(locale, whcode_domain::i18n::LocaleSource::Explicit);
@@ -7195,6 +7431,116 @@ mod tests {
             Message::PaletteQueryChanged("不存在的命令词".to_string()),
         );
         assert!(state.palette_visible().is_empty());
+        let _element = view(&state);
+    }
+
+    /// T442：任务分组按状态稳定序排列；未知状态并入末组；下标保留原始次序
+    /// （行内 retry／abort 仍按原索引执行）。
+    #[test]
+    fn task_grouping_is_stable_and_keeps_original_indexes() {
+        let task = |id: &str, status: &str| ViewTaskRow {
+            id: id.to_string(),
+            title: format!("任务 {id}"),
+            status: status.to_string(),
+            retry_count: 0,
+            parent_id: None,
+        };
+        let tasks = vec![
+            task("T-3", "completed"),
+            task("T-1", "running"),
+            task("T-5", "weird"),
+            task("T-2", "blocked"),
+            task("T-4", "running"),
+        ];
+        let groups = grouped_task_indexes(&tasks);
+        let order: Vec<&str> = groups.iter().map(|(status, _)| status.as_str()).collect();
+        assert_eq!(order, vec!["running", "blocked", "completed", "weird"]);
+        assert_eq!(groups[0].1, vec![1, 4], "组内保留原始下标与顺序");
+        assert_eq!(groups[1].1, vec![3]);
+        assert_eq!(groups[2].1, vec![0]);
+        assert_eq!(groups[3].1, vec![2], "未知状态不丢弃");
+        // 空列表：空分组（正确的空，不伪造分组标题）。
+        assert!(grouped_task_indexes(&[]).is_empty());
+
+        // 视图构建冒烟：Tasks 视图按分组渲染，不 panic。
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.view = ViewId::Tasks;
+        state.snapshot.tasks = tasks;
+        let _element = view(&state);
+    }
+
+    /// T446／FR-817：预览入口走同一文件候选源；成功显示有界正文，失败显式报错；
+    /// 未注入预览器时显式提示而不是打开必然失败的面板。
+    #[test]
+    fn file_preview_flow_is_explicit_and_native() {
+        struct StubIndex;
+        impl FileIndex for StubIndex {
+            fn files(&self, _needle: &str, _limit: usize) -> Vec<String> {
+                vec!["src/main.rs".to_string()]
+            }
+        }
+        struct StubPreviewer {
+            fail: bool,
+        }
+        impl FilePreviewer for StubPreviewer {
+            fn preview(
+                &self,
+                relative_path: &str,
+                _max_bytes: usize,
+            ) -> Result<FilePreview, WhError> {
+                if self.fail {
+                    return Err(WhError::invalid_state("预览路径越出工作区根"));
+                }
+                Ok(FilePreview {
+                    path: relative_path.to_string(),
+                    content: "fn main() {}".to_string(),
+                    truncated: false,
+                })
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        // 未接入：显式提示，不打开面板。
+        let _ = update(&mut state, Message::OpenPreviewPicker);
+        assert!(state.file_picker.is_none());
+        assert!(state.op_feedback.is_some(), "未接入必须显式提示");
+
+        let mut state = State::new(
+            Rc::new(whcode_app::view_source::EmptyViewSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            None,
+        );
+        state.file_index = Some(Rc::new(StubIndex));
+        state.file_previewer = Some(Rc::new(StubPreviewer { fail: false }));
+        let _ = update(&mut state, Message::OpenPreviewPicker);
+        assert!(state.file_picker.is_some(), "预览入口复用候选面板");
+        assert_eq!(state.file_picker_mode, FilePickerMode::Preview);
+        let _ = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
+        assert!(state.file_picker.is_none(), "选中后关闭候选面板");
+        let preview_path = state.preview.as_ref().map(|preview| preview.path.clone());
+        let preview_has_body = state
+            .preview
+            .as_ref()
+            .is_some_and(|preview| preview.content.contains("fn main"));
+        assert_eq!(preview_path.as_deref(), Some("src/main.rs"));
+        assert!(preview_has_body);
+        assert!(state.chat_input.is_empty(), "预览不得写入提示词");
+        {
+            // 视图借用 state；先释放再继续改状态（后续还要测失败路径）。
+            let _element = view(&state);
+        }
+        let _ = update(&mut state, Message::ClosePreview);
+        assert!(state.preview.is_none());
+
+        // 失败路径：显式错误行，preview 保持空（不显示空内容冒充成功）。
+        state.file_previewer = Some(Rc::new(StubPreviewer { fail: true }));
+        let _ = update(&mut state, Message::OpenPreviewPicker);
+        let _ = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
+        assert!(state.preview.is_none());
+        assert!(state.preview_status.is_some(), "失败必须显式可见");
         let _element = view(&state);
     }
 }

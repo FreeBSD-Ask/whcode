@@ -1835,7 +1835,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 - [ ] Check 514: [missing] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`14-sessions-index.md`。判据：置顶／归档／未读／分组状态
   持久且可撤销；sessions 与 tasks 字段级 join，不复制事实源；大量任务分页有界；写入有审计。
-  **未取得**：组织态字段与索引未实现。
+  **已取得（2026-12-02，本地单测）**：GUI Tasks 视图按状态分组（固定序＋未知状态末组，
+  组头计数），行内动作仍按原下标执行。**未取得**：置顶／未读／草稿的组织态字段、迁移
+  与审计；故不勾选。
 
 - [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
@@ -1855,12 +1857,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 
 - [ ] Check 517: [missing] 设置与个性化（T445／FR-816／ADR-105）：来源：
   `docs/ui/settings-*.md`。判据：设置项默认可见、可改、可撤销、可持久化；用量面板不含
-  正文与凭据；供应商能力徽标与目录一致；双端同语义。**未取得**：设置页未扩展。
+  正文与凭据；供应商能力徽标与目录一致；双端同语义。**已取得（2026-12-02，本地单测）**：
+  高级面板含用量区与快捷键清单（全部动作名＋生效绑定＋冲突提示，13 套语言键）。
+  **未取得**：外观／供应商等其余设置项、配额面板、双端同语义；故不勾选。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单
-  内可预览、超限拒绝；路径越界拒绝；diff 脱敏且可折叠；桌面端无 WebView 依赖。**未取得**：
-  预览模块未实现。
+  内可预览、超限拒绝；路径越界拒绝；diff 脱敏且可折叠；桌面端无 WebView 依赖。
+  **已取得（2026-12-02，本地单测）**：GUI 原生只读文件预览——相对路径与根内校验
+  （canonicalize 前缀）、普通文件、256 KiB 上限（字符边界截断并标记）、NUL／非 UTF-8
+  拒绝；入口在命令面板，面板为 iced 原生（无 WebView／HTML）；成功／失败／未接入均
+  显式。**未取得**：Web 预览、Office／PDF／PPTX、图片、内联 diff 折叠；故不勾选。
 
 - [ ] Check 519: [missing] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：

@@ -860,6 +860,9 @@ msgstr "تصدير الأحداث"
 msgid "gui.palette.action.file_picker"
 msgstr "اختيار ملف مساحة العمل"
 
+msgid "gui.palette.action.file_preview"
+msgstr "معاينة ملف مساحة العمل"
+
 msgid "gui.palette.action.palette"
 msgstr "فتح لوحة الأوامر"
 
@@ -928,6 +931,18 @@ msgstr "وضع الخطة: معطّل"
 
 msgid "gui.plan.on"
 msgstr "وضع الخطة: مفعّل"
+
+msgid "gui.preview.error"
+msgstr "فشل المعاينة"
+
+msgid "gui.preview.no_previewer"
+msgstr "معاينة الملفات غير موصولة (لم يُحقن عارض)"
+
+msgid "gui.preview.title"
+msgstr "معاينة الملف"
+
+msgid "gui.preview.truncated"
+msgstr "المحتوى يتجاوز {limit} بايت وتم اقتطاعه"
 
 msgid "gui.session.archived"
 msgstr "مؤرشفة"
@@ -1318,6 +1333,9 @@ msgstr "تم سحب القاعدة: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "قواعد الموافقة"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "اختصارات المفاتيح"
 
 msgid "settings.panels.skills.empty"
 msgstr "لا توجد مهارات (فراغ سليم)."

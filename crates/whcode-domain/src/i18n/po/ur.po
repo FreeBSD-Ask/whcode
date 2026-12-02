@@ -860,6 +860,9 @@ msgstr "ایونٹس برآمد کریں"
 msgid "gui.palette.action.file_picker"
 msgstr "ورک اسپیس فائل منتخب کریں"
 
+msgid "gui.palette.action.file_preview"
+msgstr "ورک اسپیس فائل کا پیش منظر"
+
 msgid "gui.palette.action.palette"
 msgstr "کمانڈ پیلیٹ کھولیں"
 
@@ -928,6 +931,18 @@ msgstr "پلان موڈ: آف"
 
 msgid "gui.plan.on"
 msgstr "پلان موڈ: آن"
+
+msgid "gui.preview.error"
+msgstr "پیش منظر ناکام"
+
+msgid "gui.preview.no_previewer"
+msgstr "فائل پیش منظر منسلک نہیں (کوئی پیش منظر کار شامل نہیں)"
+
+msgid "gui.preview.title"
+msgstr "فائل پیش منظر"
+
+msgid "gui.preview.truncated"
+msgstr "مواد {limit} بائٹ سے زیادہ ہے اور کاٹ دیا گیا"
 
 msgid "gui.session.archived"
 msgstr "آرکائیو شدہ"
@@ -1318,6 +1333,9 @@ msgstr "منسوخ: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "منظوری کے قواعد"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "شارٹ کٹس"
 
 msgid "settings.panels.skills.empty"
 msgstr "کوئی ہنر نہیں (درست خالی)۔"

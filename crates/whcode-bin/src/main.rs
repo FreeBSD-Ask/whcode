@@ -473,6 +473,10 @@ fn gui_command(args: &[String]) -> ExitCode {
         file_index: Some(std::rc::Rc::new(
             crate::file_index::WorkspaceFileIndex::new(&workspace),
         )),
+        // T446／FR-817：文件只读预览（路径越界／大小／非文本校验在装配根）。
+        file_previewer: Some(std::rc::Rc::new(
+            crate::file_index::WorkspaceFilePreview::new(&workspace),
+        )),
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
     };

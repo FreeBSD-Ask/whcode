@@ -7,10 +7,15 @@
 //! - **跳过构建与版本控制目录**：`.git`／`target`／`node_modules`／`vendor`／`.whcode`
 //!   等，它们的文件不是「@ 文件」的合理候选，且体量最大；
 //! - 返回**相对路径**（与提示词里引用的形式一致），匹配为大小写不敏感子串。
+//!
+//! 另提供只读预览（T446／FR-817）：同一工作区根、路径规范化后必须仍在根内、
+//! 只读普通文件、读取有界（超限截断并在结果中标记）、拒绝 NUL 与非 UTF-8 文本。
 
-use std::path::{Path, PathBuf};
+use std::io::Read;
+use std::path::{Component, Path, PathBuf};
 
-use whcode_gui::FileIndex;
+use whcode_domain::WhError;
+use whcode_gui::{FileIndex, FilePreview, FilePreviewer};
 use whcode_runtime::{ConcurrencyGate, DEFAULT_MAX_CONCURRENT, run_bounded};
 
 /// 遍历深度上限（工作区根为 0）。
@@ -152,6 +157,98 @@ impl FileIndex for WorkspaceFileIndex {
     }
 }
 
+/// 预览读取硬上限（字节）：UI 请求上限与装配根硬上限取小值。
+pub const PREVIEW_HARD_CAP_BYTES: usize = 256 * 1024;
+
+/// 工作区文件只读预览（T446／FR-817）。
+///
+/// 安全与有界口径：拒绝绝对路径与 `..`；`canonicalize` 后再校验仍以工作区根为前缀
+/// （符号链接逃逸同样被拒）；只读普通文件；最多读取 `max_bytes`（≤ 硬上限），超限
+/// 截断并按字符边界回退；含 NUL 或非 UTF-8 视为非文本，显式报错。
+pub struct WorkspaceFilePreview {
+    root: PathBuf,
+    canonical_root: PathBuf,
+}
+
+impl WorkspaceFilePreview {
+    /// 以工作区根构造；根不可规范化时保留字面值（预览会因越界校验失败而显式报错）。
+    #[must_use]
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        let root = root.into();
+        let canonical_root = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
+        Self {
+            root,
+            canonical_root,
+        }
+    }
+}
+
+fn preview_err(message: impl Into<String>) -> WhError {
+    WhError::new(whcode_domain::ErrorCode::InvalidState, message.into())
+}
+
+impl FilePreviewer for WorkspaceFilePreview {
+    fn preview(&self, relative_path: &str, max_bytes: usize) -> Result<FilePreview, WhError> {
+        let trimmed = relative_path.trim();
+        if trimmed.is_empty() {
+            return Err(preview_err("预览路径不得为空"));
+        }
+        let candidate = Path::new(trimmed);
+        if candidate.is_absolute() {
+            return Err(preview_err("预览路径必须是工作区相对路径（拒绝绝对路径）"));
+        }
+        if candidate.components().any(|component| {
+            matches!(
+                component,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        }) {
+            return Err(preview_err("预览路径不得包含 ..／根／盘符前缀"));
+        }
+        let joined = self.root.join(candidate);
+        let canonical = std::fs::canonicalize(&joined)
+            .map_err(|err| preview_err(format!("预览文件不可访问：{err}")))?;
+        if !canonical.starts_with(&self.canonical_root) {
+            return Err(preview_err("预览路径越出工作区根（拒绝）"));
+        }
+        let metadata = std::fs::metadata(&canonical)
+            .map_err(|err| preview_err(format!("读取文件元数据失败：{err}")))?;
+        if !metadata.is_file() {
+            return Err(preview_err("预览目标必须是普通文件"));
+        }
+        let requested = max_bytes.clamp(1, PREVIEW_HARD_CAP_BYTES);
+        let file = std::fs::File::open(&canonical)
+            .map_err(|err| preview_err(format!("打开预览文件失败：{err}")))?;
+        let mut buf = Vec::with_capacity(requested.saturating_add(1));
+        file.take(u64::try_from(requested.saturating_add(1)).unwrap_or(u64::MAX))
+            .read_to_end(&mut buf)
+            .map_err(|err| preview_err(format!("读取预览文件失败：{err}")))?;
+        let truncated = buf.len() > requested;
+        if truncated {
+            buf.truncate(requested);
+            // 截断点回退到字符边界（UTF-8 多字节序列不被截半）。
+            while !buf.is_empty() && std::str::from_utf8(&buf).is_err() {
+                buf.pop();
+            }
+        }
+        if buf.contains(&0) {
+            return Err(preview_err("预览目标含 NUL 字节，按二进制文件拒绝"));
+        }
+        let content = String::from_utf8(buf)
+            .map_err(|_| preview_err("预览目标不是 UTF-8 文本（拒绝按文本展示）"))?;
+        let display = canonical
+            .strip_prefix(&self.canonical_root)
+            .unwrap_or(&canonical)
+            .to_string_lossy()
+            .replace('\\', "/");
+        Ok(FilePreview {
+            path: display,
+            content,
+            truncated,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,6 +316,40 @@ mod tests {
                 "缺少 {expected}：{all:?}"
             );
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T446／FR-817：预览读取有界、路径校验与文本判定。
+    #[test]
+    fn preview_reads_bounded_text_and_rejects_escape_and_binary() {
+        let dir = temp_workspace("preview");
+        std::fs::write(dir.join("README.md"), "第一行\n第二行\n").expect("写文本");
+        let previewer = WorkspaceFilePreview::new(&dir);
+
+        let preview = previewer.preview("README.md", 1024).expect("正常预览");
+        assert_eq!(preview.path, "README.md");
+        assert!(preview.content.contains("第一行"));
+        assert!(!preview.truncated);
+
+        // 超限截断并标记（按字符边界回退，多字节字符不被截半）。
+        let small = previewer.preview("README.md", 4).expect("小上限");
+        assert!(small.truncated, "超过上限必须标记截断");
+        assert!(small.content.len() <= 4);
+        assert!(std::str::from_utf8(small.content.as_bytes()).is_ok());
+
+        // 路径越界：绝对路径与 `..` 都拒绝。
+        assert!(previewer.preview("C:/Windows/win.ini", 1024).is_err());
+        assert!(previewer.preview("../outside.txt", 1024).is_err());
+        // 目录与缺失文件：显式错误，不显示空内容。
+        assert!(previewer.preview("src", 1024).is_err());
+        assert!(previewer.preview("missing.txt", 1024).is_err());
+
+        // 二进制（NUL）与非 UTF-8：按非文本拒绝。
+        std::fs::write(dir.join("blob.bin"), [0u8, 1, 2, 3]).expect("写二进制");
+        assert!(previewer.preview("blob.bin", 1024).is_err());
+        std::fs::write(dir.join("bad.txt"), [0xFFu8, 0xFE, 0xFD]).expect("写非法 UTF-8");
+        assert!(previewer.preview("bad.txt", 1024).is_err());
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

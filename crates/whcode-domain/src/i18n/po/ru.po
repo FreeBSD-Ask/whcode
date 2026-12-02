@@ -860,6 +860,9 @@ msgstr "Экспортировать события"
 msgid "gui.palette.action.file_picker"
 msgstr "Выбрать файл рабочей области"
 
+msgid "gui.palette.action.file_preview"
+msgstr "Просмотр файла рабочей области"
+
 msgid "gui.palette.action.palette"
 msgstr "Открыть палитру команд"
 
@@ -928,6 +931,18 @@ msgstr "Режим плана: выкл"
 
 msgid "gui.plan.on"
 msgstr "Режим плана: вкл"
+
+msgid "gui.preview.error"
+msgstr "Ошибка просмотра"
+
+msgid "gui.preview.no_previewer"
+msgstr "Просмотр файлов не подключён (нет средства просмотра)"
+
+msgid "gui.preview.title"
+msgstr "Просмотр файла"
+
+msgid "gui.preview.truncated"
+msgstr "Содержимое превышает {limit} байт и было усечено"
 
 msgid "gui.session.archived"
 msgstr "Архив"
@@ -1318,6 +1333,9 @@ msgstr "Отозвано: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "Правила одобрения"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Сочетания клавиш"
 
 msgid "settings.panels.skills.empty"
 msgstr "Навыков нет (корректная пустота)."

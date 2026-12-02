@@ -860,6 +860,9 @@ msgstr "ईवेंट निर्यात करें"
 msgid "gui.palette.action.file_picker"
 msgstr "वर्कस्पेस फ़ाइल चुनें"
 
+msgid "gui.palette.action.file_preview"
+msgstr "वर्कस्पेस फ़ाइल का पूर्वावलोकन"
+
 msgid "gui.palette.action.palette"
 msgstr "कमांड पैलेट खोलें"
 
@@ -928,6 +931,18 @@ msgstr "योजना मोड: बंद"
 
 msgid "gui.plan.on"
 msgstr "योजना मोड: चालू"
+
+msgid "gui.preview.error"
+msgstr "पूर्वावलोकन विफल"
+
+msgid "gui.preview.no_previewer"
+msgstr "फ़ाइल पूर्वावलोकन जुड़ा नहीं है (कोई पूर्वावलोकनकर्ता नहीं)"
+
+msgid "gui.preview.title"
+msgstr "फ़ाइल पूर्वावलोकन"
+
+msgid "gui.preview.truncated"
+msgstr "सामग्री {limit} बाइट से अधिक है और काट दी गई"
 
 msgid "gui.session.archived"
 msgstr "आर्काइव किए गए"
@@ -1318,6 +1333,9 @@ msgstr "वापस लिया: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "स्वीकृति नियम"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "शॉर्टकट"
 
 msgid "settings.panels.skills.empty"
 msgstr "कोई कौशल नहीं (सही खाली)।"

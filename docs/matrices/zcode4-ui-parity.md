@@ -23,6 +23,7 @@
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
 | B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 无 | 缺 | FR-814／T443／Check 515 | 后台任务语义变化 |
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 有；内联缺 | 缺 | FR-817／T446／Check 518 | diff 形态变化 |
+| M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI 原生只读预览（相对路径、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Web 预览与 Office／PDF 缺 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
@@ -69,11 +70,11 @@
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区；无右栏 | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
 | M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 无 | 缺 | FR-814／T443 | 分屏语义变化 |
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
-| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | 无 | 缺 | FR-813／T442 | 侧栏语义变化 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 视图按状态分组；置顶／未读／草稿缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
-| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 证书／高级面板有 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
+| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 证书／高级面板（含快捷键清单、用量）；外观／供应商等缺 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
 | M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 部分 | FR-812／T441／Check 513 | 布局规范变化 |

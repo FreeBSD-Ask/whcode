@@ -860,6 +860,9 @@ msgstr "Export events"
 msgid "gui.palette.action.file_picker"
 msgstr "Pick workspace file"
 
+msgid "gui.palette.action.file_preview"
+msgstr "Preview workspace file"
+
 msgid "gui.palette.action.palette"
 msgstr "Open command palette"
 
@@ -928,6 +931,18 @@ msgstr "Plan mode: off"
 
 msgid "gui.plan.on"
 msgstr "Plan mode: on"
+
+msgid "gui.preview.error"
+msgstr "Preview failed"
+
+msgid "gui.preview.no_previewer"
+msgstr "File preview is not wired (no previewer injected)"
+
+msgid "gui.preview.title"
+msgstr "File preview"
+
+msgid "gui.preview.truncated"
+msgstr "Content exceeds {limit} bytes and was truncated"
 
 msgid "gui.session.archived"
 msgstr "Archived"
@@ -1318,6 +1333,9 @@ msgstr "Revoked: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "Approval rules"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Shortcuts"
 
 msgid "settings.panels.skills.empty"
 msgstr "No skills found (a correct empty)."

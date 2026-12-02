@@ -860,6 +860,9 @@ msgstr "Exportar eventos"
 msgid "gui.palette.action.file_picker"
 msgstr "Elegir archivo del espacio de trabajo"
 
+msgid "gui.palette.action.file_preview"
+msgstr "Previsualizar archivo del espacio de trabajo"
+
 msgid "gui.palette.action.palette"
 msgstr "Abrir paleta de comandos"
 
@@ -928,6 +931,18 @@ msgstr "Modo plan: desactivado"
 
 msgid "gui.plan.on"
 msgstr "Modo plan: activado"
+
+msgid "gui.preview.error"
+msgstr "Error de vista previa"
+
+msgid "gui.preview.no_previewer"
+msgstr "La vista previa de archivos no está conectada (sin visor inyectado)"
+
+msgid "gui.preview.title"
+msgstr "Vista previa del archivo"
+
+msgid "gui.preview.truncated"
+msgstr "El contenido supera {limit} bytes y se truncó"
 
 msgid "gui.session.archived"
 msgstr "Archivadas"
@@ -1318,6 +1333,9 @@ msgstr "Revocada: {tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "Reglas de aprobación"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Atajos"
 
 msgid "settings.panels.skills.empty"
 msgstr "Sin habilidades (vacío correcto)."

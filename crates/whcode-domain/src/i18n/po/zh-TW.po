@@ -860,6 +860,9 @@ msgstr "匯出事件"
 msgid "gui.palette.action.file_picker"
 msgstr "選擇工作區檔案"
 
+msgid "gui.palette.action.file_preview"
+msgstr "預覽工作區檔案"
+
 msgid "gui.palette.action.palette"
 msgstr "開啟命令面板"
 
@@ -928,6 +931,18 @@ msgstr "計劃模式：關"
 
 msgid "gui.plan.on"
 msgstr "計劃模式：開"
+
+msgid "gui.preview.error"
+msgstr "預覽失敗"
+
+msgid "gui.preview.no_previewer"
+msgstr "檔案預覽未接入（装配根未注入預覽器）"
+
+msgid "gui.preview.title"
+msgstr "檔案預覽"
+
+msgid "gui.preview.truncated"
+msgstr "內容超過 {limit} 位元組，已截斷"
 
 msgid "gui.session.archived"
 msgstr "封存"
@@ -1318,6 +1333,9 @@ msgstr "已撤銷：{tool}"
 
 msgid "settings.panels.rules.title"
 msgstr "審批規則"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "快速鍵"
 
 msgid "settings.panels.skills.empty"
 msgstr "沒有技能（正確的空）。"

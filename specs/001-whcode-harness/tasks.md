@@ -3464,6 +3464,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   ADR-026）。store 1/1、gui 1/1（`session_line` 的选中/活性共存）；app 318、tui 82、
   gui 50 全绿。**未完成**：置顶／未读（需组织态字段与迁移）、任务分组视图、草稿、
   文件变更摘要、通知路由；故不勾选，Check 514 保持 missing。
+  **第二批进度（2026-12-02，原生 GUI 口径）**：Tasks 视图按状态分组（`running`→
+  `blocked`→`failed`→`ready`→`pending`→`completed`→`aborted`→`interrupted`，未知状态
+  按字典序并入末组，组头带计数）；分组只重排渲染，行内 retry／abort 仍按原下标执行；
+  gui 63/63（分组序与原始下标 1 条）。未做置顶／未读／草稿／文件变更摘要／通知路由。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）
@@ -3506,6 +3510,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   键已入 13 语言目录并同步 PO；行内只放数据字段与数值，无锚点显正确的空）。app 320、
   domain 90、gui 50、bin 161 全绿；不涉 Web 前端。**未完成**：外观／供应商／快捷键等其余
   设置项、配额面板、双端同语义；故不勾选，Check 517 保持 missing。
+  **第二批进度（2026-12-02，原生 GUI 口径）**：高级面板新增“快捷键”节：列出注册表
+  全部动作名与生效绑定（含 `ui.shortcuts` 覆盖），冲突同行提示——设置页成为快捷键的
+  可发现落点（键 `settings.panels.shortcuts.title` 已入 13 语言目录并同步 PO）。
+  gui 63/63；未做外观／供应商等其余设置项与配额面板。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）
@@ -3513,6 +3521,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
 - [ ] T446（FR-817／TB-08／ADR-105）预览、文件与 diff：文件预览、代码查看、diff、
   markdown／mermaid、Office／PDF／PPTX、图片；桌面端原生或系统应用打开，禁 WebView；
   大小上限、类型白名单、路径边界；diff 复用脱敏管线。
+  **首批进度（2026-12-02，原生 GUI 口径）**：新增 `whcode_gui::FilePreviewer`／
+  `FilePreview` 接口与预览面板（标题、路径、截断／错误行、正文 ≤400 行滚动）；
+  命令面板新增“预览工作区文件”（复用 `@` 文件候选，选中只预览不写提示词）；装配根
+  `WorkspaceFilePreview`：拒绝绝对路径与 `..`、`canonicalize` 后必须仍在工作区根内、
+  只读普通文件、256 KiB 硬上限（超限按字符边界截断并标记）、NUL／非 UTF-8 拒绝。
+  全程 iced 原生，无 WebView／HTML。gui 63/63（成功／失败／未接入 1 条）、bin 168/168
+  （路径越界／二进制／超限 1 条）。**未完成**：Web 预览、Office／PDF／PPTX、图片、
+  内联 diff 与折叠；故不勾选，Check 518 保持 missing。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）
