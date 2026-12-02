@@ -1902,6 +1902,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/chat/model-resolution-chain-audit.md`、`docs/coding-plan/*`。判据：发送／切换／
   恢复解析一致；目录缺失回退自由输入；Coding Plan 未配置时核心能力可用；凭据不落库；
   默认关闭且可撤销。**未取得**：解析链审计未完成。
+  **进度（2026-12-02，G4 批次二，不改变证据态）**：审计落
+  `docs/analysis/supplier-resolution-2026-12-02.md`（三路径收敛、未注册不回落、目录缺失
+  回退自由输入）；能力徽标闭集声明并到达 `llm.models` 与 Web 目录；Coding Plan 按剖面
+  承载（默认关闭、凭据走环境变量不落库、删剖面即撤销）。**未取得**：Web／GUI 前端徽标
+  样式消费与“未配置时核心能力可用”的端到端用例，本项维持 `[missing]`。
 
 - [ ] Check 525: [missing] 多模态与设备面（T453／FR-824／ADR-105）：来源：
   `docs/browser-use/*`、`docs/cua/*`。判据：图片类型与大小校验；浏览器／CUA 未授权不执行；

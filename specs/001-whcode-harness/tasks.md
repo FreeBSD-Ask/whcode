@@ -3584,6 +3584,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：供应商解析链收敛；目标：三路径一致、可选云能力不强制；
   用户意图：4.0 供应商体验；判据：解析一致、回退、默认关闭、凭据不落库；非目标：不做
   账户体系；手段后置——先审计三条解析路径）
+  **进度（2026-12-02，G4 批次二）**：三条解析路径（发送／切换／恢复）审计落
+  `docs/analysis/supplier-resolution-2026-12-02.md`——均收敛到 `ProviderRegistry::find`
+  与 `profiles()`，未注册名不静默回落，目录缺失回退自由输入。能力徽标落地为闭集声明
+  （`ProfileModel.capabilities`：`tools`／`vision`／`reasoning`／`long_context`，未知与
+  重复由 `validate_models` 拒绝，未声明即空），随 `ModelOption` 进入 `llm.models` 摘要与
+  Web `/api/llm/models`；Coding Plan 按剖面承载（无剖面即关闭、凭据来自环境变量不落库、
+  删剖面即撤销），不建账户子系统。**剩余**：Web／GUI 前端徽标样式消费（当前仅数据面到达）。
 
 - [ ] T453（FR-824／TB-09／ADR-105）多模态与设备面：图片输入校验；浏览器与 CUA 权限面
   单独 ADR、默认关闭、显式授权、可撤销；设备模拟器不默认安装；外部输入大小／类型／路径

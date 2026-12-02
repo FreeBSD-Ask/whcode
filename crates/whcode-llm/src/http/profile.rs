@@ -417,7 +417,17 @@ pub struct ProfileModel {
     /// 展示文案（badge；选择器显示用。空串按 `id` 展示）。
     #[serde(default)]
     pub label: String,
+    /// 能力徽标（声明式；闭集见 [`MODEL_CAPABILITIES`]，未声明即空，前端显示“未声明”）。
+    #[serde(default)]
+    pub capabilities: Vec<String>,
 }
+
+/// 模型能力徽标闭集（稳定名；新增能力须在此登记，不得自由扩展）。
+///
+/// `tools` = 原生函数调用；`vision` = 图像输入；`reasoning` = 思考／推理参数；
+/// `long_context` = 长上下文档位。声明是**元数据**，不改变请求构造——能力未声明不等于
+/// 不可用，声明了也不等于已实测（证据以实测记录为准，NFR-222）。
+pub const MODEL_CAPABILITIES: [&str; 4] = ["tools", "vision", "reasoning", "long_context"];
 
 /// 模型目录条目上限（声明式目录随剖面文件加载，必须有界防无界增长）。
 pub const MAX_PROFILE_MODELS: usize = 32;
@@ -569,6 +579,22 @@ impl ProviderProfile {
                 return Err(WhError::invalid_state(format!(
                     "非法剖面：模型 {id} 的展示文案超过 {MAX_MODEL_LABEL_CHARS} 字符；请精简文案"
                 )));
+            }
+            let mut caps: Vec<&str> = Vec::with_capacity(entry.capabilities.len());
+            for capability in &entry.capabilities {
+                let name = capability.trim();
+                if !MODEL_CAPABILITIES.contains(&name) {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的能力徽标 {name} 不在闭集内；可用：{}",
+                        MODEL_CAPABILITIES.join("／")
+                    )));
+                }
+                if caps.contains(&name) {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的能力徽标 {name} 重复；请去重"
+                    )));
+                }
+                caps.push(name);
             }
         }
         let mut seen: Vec<&str> = Vec::with_capacity(self.models.len());
@@ -1051,10 +1077,12 @@ mod tests {
             ProfileModel {
                 id: "m-large".to_string(),
                 label: "大模型".to_string(),
+                capabilities: vec!["tools".to_string(), "vision".to_string()],
             },
             ProfileModel {
                 id: "m-fast".to_string(),
                 label: String::new(),
+                capabilities: Vec::new(),
             },
         ];
         assert!(
@@ -1069,6 +1097,7 @@ mod tests {
         outside.models = vec![ProfileModel {
             id: "m-large".to_string(),
             label: String::new(),
+            capabilities: Vec::new(),
         }];
         let err = outside.validate_models().expect_err("默认模型不在目录内");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
@@ -1083,10 +1112,12 @@ mod tests {
             ProfileModel {
                 id: "m".to_string(),
                 label: String::new(),
+                capabilities: Vec::new(),
             },
             ProfileModel {
                 id: "m".to_string(),
                 label: String::new(),
+                capabilities: Vec::new(),
             },
         ];
         let err = duplicate.validate_models().expect_err("重复标识");
@@ -1096,6 +1127,7 @@ mod tests {
         blank.models = vec![ProfileModel {
             id: "  ".to_string(),
             label: String::new(),
+            capabilities: Vec::new(),
         }];
         let err = blank.validate_models().expect_err("空白标识");
         assert!(err.message.contains("空"), "{err}");
@@ -1104,6 +1136,7 @@ mod tests {
         spaced.models = vec![ProfileModel {
             id: "m large".to_string(),
             label: String::new(),
+            capabilities: Vec::new(),
         }];
         let err = spaced.validate_models().expect_err("含空白标识");
         assert!(err.message.contains("空白"), "{err}");
@@ -1112,6 +1145,7 @@ mod tests {
         long_label.models = vec![ProfileModel {
             id: "m".to_string(),
             label: "长".repeat(MAX_MODEL_LABEL_CHARS + 1),
+            capabilities: Vec::new(),
         }];
         let err = long_label.validate_models().expect_err("超长标签");
         assert!(err.message.contains("展示文案"), "{err}");
@@ -1121,10 +1155,53 @@ mod tests {
             .map(|index| ProfileModel {
                 id: format!("m{index}"),
                 label: String::new(),
+                capabilities: Vec::new(),
             })
             .collect();
         too_many.model = "m0".to_string();
         let err = too_many.validate_models().expect_err("超条数");
         assert!(err.message.contains("上限"), "{err}");
+    }
+
+    /// T452／FR-823：能力徽标为闭集声明，未知或重复徽标必须拒绝；未声明保持空（不是伪造）。
+    #[test]
+    fn capability_badges_are_closed_set_and_optional() {
+        // 未声明：解析为空气（默认值可见、可改）。
+        let parsed: ProfileModel =
+            serde_json::from_str(r#"{"id":"m"}"#).expect("缺省字段应可反序列化");
+        assert!(parsed.capabilities.is_empty(), "未声明即空");
+
+        let mut declared = profile("https://api.example.com");
+        declared.model = "m".to_string();
+        declared.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: vec!["tools".to_string(), "vision".to_string()],
+        }];
+        assert!(
+            declared.validate_models().is_ok(),
+            "闭集内徽标必须接受：{:?}",
+            declared.validate_models()
+        );
+
+        let mut unknown = profile("https://api.example.com");
+        unknown.model = "m".to_string();
+        unknown.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: vec!["telepathy".to_string()],
+        }];
+        let err = unknown.validate_models().expect_err("闭集外徽标必须拒绝");
+        assert!(err.message.contains("闭集"), "{err}");
+
+        let mut duplicate = profile("https://api.example.com");
+        duplicate.model = "m".to_string();
+        duplicate.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: vec!["tools".to_string(), "tools".to_string()],
+        }];
+        let err = duplicate.validate_models().expect_err("重复徽标必须拒绝");
+        assert!(err.message.contains("重复"), "{err}");
     }
 }

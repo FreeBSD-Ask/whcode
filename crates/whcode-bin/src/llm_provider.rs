@@ -215,6 +215,15 @@ impl TuiLlmExecutor {
     }
 }
 
+/// 模型目录条目的展示串（T452／FR-823）：能力徽标随模型展示，未声明不加括号（不伪造）。
+fn format_catalogue_model(entry: &whcode_app::ModelOption) -> String {
+    if entry.capabilities.is_empty() {
+        entry.id.clone()
+    } else {
+        format!("{}({})", entry.id, entry.capabilities.join(","))
+    }
+}
+
 impl whcode_tui::LlmExecutor for TuiLlmExecutor {
     fn run(&self, session_id: &str, provider: &str, prompt: &str) -> Result<String, WhError> {
         let outcome = whcode_app::turn::run_turn(
@@ -279,7 +288,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
                     profile
                         .models
                         .iter()
-                        .map(|entry| entry.id.as_str())
+                        .map(format_catalogue_model)
                         .collect::<Vec<_>>()
                         .join("|")
                 };
@@ -387,7 +396,7 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
                     profile
                         .models
                         .iter()
-                        .map(|entry| entry.id.as_str())
+                        .map(format_catalogue_model)
                         .collect::<Vec<_>>()
                         .join("|")
                 };
@@ -734,5 +743,27 @@ mod tests {
             assert!(err.message.contains("http feature"), "{err}");
             assert!(!err.retryable, "装配缺失不可重试（需改配置或交付实现）");
         }
+    }
+
+    /// T452／FR-823：能力徽标并入 `llm.models` 展示串；未声明保持纯标识。
+    #[test]
+    fn catalogue_model_shows_declared_capabilities() {
+        let plain = whcode_app::ModelOption {
+            id: "m-fast".to_string(),
+            label: "快".to_string(),
+            capabilities: Vec::new(),
+        };
+        assert_eq!(format_catalogue_model(&plain), "m-fast", "未声明不加括号");
+
+        let declared = whcode_app::ModelOption {
+            id: "m-large".to_string(),
+            label: "大".to_string(),
+            capabilities: vec!["tools".to_string(), "vision".to_string()],
+        };
+        assert_eq!(
+            format_catalogue_model(&declared),
+            "m-large(tools,vision)",
+            "徽标按声明顺序展示"
+        );
     }
 }

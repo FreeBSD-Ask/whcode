@@ -355,6 +355,8 @@ pub struct ModelOption {
     pub id: String,
     /// 展示文案（badge；`label` 为空时等于 `id`）。
     pub label: String,
+    /// 能力徽标（T452／FR-823；闭集声明，空 = 未声明，不是伪造为“无能力”）。
+    pub capabilities: Vec<String>,
 }
 
 /// 一个剖面的模型目录视图（无密钥、无端点凭据）。
@@ -405,6 +407,7 @@ pub fn model_catalogue(
                 .map(|entry| ModelOption {
                     id: entry.id.clone(),
                     label: profile.model_label(&entry.id).to_string(),
+                    capabilities: entry.capabilities.clone(),
                 })
                 .collect(),
         })
@@ -1319,10 +1322,12 @@ mod tests {
             whcode_llm::http::profile::ProfileModel {
                 id: "m-large".to_string(),
                 label: "大模型".to_string(),
+                capabilities: vec!["tools".to_string(), "vision".to_string()],
             },
             whcode_llm::http::profile::ProfileModel {
                 id: "m-fast".to_string(),
                 label: String::new(),
+                capabilities: Vec::new(),
             },
         ];
         let mut plain = profile("plain");
@@ -1355,6 +1360,15 @@ mod tests {
         assert!(
             catalogue[1].models.is_empty(),
             "未声明目录＝空列表（前端回退自由输入）"
+        );
+        // T452／FR-823：能力徽标随目录透传；未声明保持空。
+        assert_eq!(
+            catalogue[0].models[0].capabilities,
+            vec!["tools".to_string(), "vision".to_string()]
+        );
+        assert!(
+            catalogue[0].models[1].capabilities.is_empty(),
+            "未声明徽标保持空"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

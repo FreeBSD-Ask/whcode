@@ -36,6 +36,15 @@
   用例 1 项全绿；`clippy -D warnings` 绿。**未取得**：运行中入队保序、计划模式退出确认、
   GUI/Web 消费端接线；T447 不勾，Check 519 保持 missing。
 
+- **供应商解析链审计与能力徽标（2026-12-02，G4／T452／FR-823）**：审计报告
+  `docs/analysis/supplier-resolution-2026-12-02.md` 确认发送／切换／恢复三条路径收敛到
+  `ProviderRegistry::find` 与 `profiles()`，未注册名不静默回落，目录缺失回退自由输入。
+  模型目录条目新增声明式能力徽标 `capabilities`（闭集 `tools`／`vision`／`reasoning`／
+  `long_context`；未知与重复由 `validate_models` 拒绝，未声明即空），随 `ModelOption`
+  进入 `llm.models` 摘要（`id(徽标,…)`）与 Web `/api/llm/models`。Coding Plan 按剖面
+  承载（无剖面即关闭、凭据来自环境变量不落库、删剖面即撤销），不建账户子系统。
+  llm／app／bin 定向用例通过。**未取得**：Web／GUI 前端徽标样式消费。
+
 - **剩余对齐任务立项与分组执行（2026-12-02，ADR-110／T459／Check 531）**：新增
   ADR-110（分组执行与并行边界）、任务书 v5 与 `specs/003-alignment-execution/`
   四件套（spec／plan／tasks／checklist）。五组：G1 投影事实源收尾、G2 工作台组织态与

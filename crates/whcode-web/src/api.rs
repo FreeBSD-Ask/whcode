@@ -2518,7 +2518,11 @@ pub fn handle_request_with_llm(
                                 "protocol": profile.protocol,
                                 "default_model": profile.default_model,
                                 "models": profile.models.iter().map(|option| {
-                                    serde_json::json!({ "id": option.id, "label": option.label })
+                                    serde_json::json!({
+                                        "id": option.id,
+                                        "label": option.label,
+                                        "capabilities": option.capabilities,
+                                    })
                                 }).collect::<Vec<_>>(),
                             })
                         })
