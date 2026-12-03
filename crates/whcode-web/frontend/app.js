@@ -160,8 +160,20 @@ async function loadSessions() {
   }
   const data = await fetchJson(`/api/sessions?${params.toString()}`);
   const sessions = data.sessions ?? [];
+  // 组织态（T442／G2-06）：未读与任务进度参与重绘签名，否则游标/任务变化不刷新。
   const signature = JSON.stringify(
-    sessions.map((s) => [s.id, s.title, s.stage, s.status, s.archived, s.group]),
+    sessions.map((s) => [
+      s.id,
+      s.title,
+      s.stage,
+      s.status,
+      s.archived,
+      s.group,
+      s.pinned,
+      s.unread,
+      s.tasks_total,
+      s.tasks_active,
+    ]),
   );
   if (signature === lastSessionsSignature) {
     updateSessionHighlight();
@@ -184,7 +196,24 @@ async function loadSessions() {
         list.append(heading);
       }
       const item = document.createElement("li");
-      item.textContent = `${session.id} ${session.title} [${session.stage}]`;
+      // 行文本（T442／G2-06）：置顶、未读、任务进度与 GUI 同源（读取层派生，不复制状态）。
+      const pin = session.pinned ? "★ " : "";
+      const unread = session.unread > 0 ? `•${session.unread} ` : "";
+      const tasks =
+        session.tasks_total > 0
+          ? ` ·${session.tasks_active}/${session.tasks_total}`
+          : "";
+      item.textContent = `${pin}${unread}${session.id} ${session.title} [${session.stage}]${tasks}`;
+      if (session.unread > 0) {
+        item.classList.add("unread");
+        item.setAttribute(
+          "aria-label",
+          t("web.session.unread", "{title}（{count} 条未读）", {
+            title: session.title,
+            count: session.unread,
+          }),
+        );
+      }
       item.dataset.session = session.id;
       item.tabIndex = 0;
       item.setAttribute("role", "button");

@@ -1130,6 +1130,12 @@ msgstr "दृश्य"
 msgid "gui.sidebar.new_session"
 msgstr "नया सत्र"
 
+msgid "gui.skill.empty"
+msgstr "कोई स्किल नहीं मिली (.whcode/skills/<name>/SKILL.md में रखें)"
+
+msgid "gui.skill.list"
+msgstr "{count} स्किल: {names}"
+
 msgid "gui.status.theme"
 msgstr "थीम: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "सत्र का शीर्षक"
 
 msgid "web.session.title_required"
 msgstr "पहले सत्र का शीर्षक लिखें"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} अपठित)"
 
 msgid "web.tab.context"
 msgstr "संदर्भ"

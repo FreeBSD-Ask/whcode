@@ -1130,6 +1130,12 @@ msgstr "ভিউ"
 msgid "gui.sidebar.new_session"
 msgstr "নতুন সেশন"
 
+msgid "gui.skill.empty"
+msgstr "কোনো স্কিল পাওয়া যায়নি (.whcode/skills/<name>/SKILL.md-এ রাখুন)"
+
+msgid "gui.skill.list"
+msgstr "{count}টি স্কিল: {names}"
+
 msgid "gui.status.theme"
 msgstr "থিম: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "সেশনের শিরোনাম"
 
 msgid "web.session.title_required"
 msgstr "আগে সেশনের শিরোনাম লিখুন"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} অপঠিত)"
 
 msgid "web.tab.context"
 msgstr "প্রসঙ্গ"

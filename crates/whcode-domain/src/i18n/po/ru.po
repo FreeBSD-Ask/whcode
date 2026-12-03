@@ -1130,6 +1130,12 @@ msgstr "Виды"
 msgid "gui.sidebar.new_session"
 msgstr "Новый сеанс"
 
+msgid "gui.skill.empty"
+msgstr "Навыки не найдены (разместите в .whcode/skills/<name>/SKILL.md)"
+
+msgid "gui.skill.list"
+msgstr "Навыков: {count}; {names}"
+
 msgid "gui.status.theme"
 msgstr "Тема: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "Заголовок сессии"
 
 msgid "web.session.title_required"
 msgstr "Сначала указать заголовок сессии"
+
+msgid "web.session.unread"
+msgstr "{title} (непрочитано: {count})"
 
 msgid "web.tab.context"
 msgstr "Контекст"

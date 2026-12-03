@@ -1130,6 +1130,12 @@ msgstr "보기"
 msgid "gui.sidebar.new_session"
 msgstr "새 세션"
 
+msgid "gui.skill.empty"
+msgstr "스킬을 찾지 못했습니다(.whcode/skills/<name>/SKILL.md에 배치)"
+
+msgid "gui.skill.list"
+msgstr "스킬 {count}개: {names}"
+
 msgid "gui.status.theme"
 msgstr "테마: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "세션 제목"
 
 msgid "web.session.title_required"
 msgstr "먼저 세션 제목을 입력하십시오"
+
+msgid "web.session.unread"
+msgstr "{title}（읽지 않음 {count}개）"
 
 msgid "web.tab.context"
 msgstr "컨텍스트"

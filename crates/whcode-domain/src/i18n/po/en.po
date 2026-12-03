@@ -1130,6 +1130,12 @@ msgstr "Views"
 msgid "gui.sidebar.new_session"
 msgstr "New session"
 
+msgid "gui.skill.empty"
+msgstr "No skills found (place them at .whcode/skills/<name>/SKILL.md)"
+
+msgid "gui.skill.list"
+msgstr "{count} skills: {names}"
+
 msgid "gui.status.theme"
 msgstr "Theme: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "Session title"
 
 msgid "web.session.title_required"
 msgstr "Enter a session title first"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} unread)"
 
 msgid "web.tab.context"
 msgstr "Context"

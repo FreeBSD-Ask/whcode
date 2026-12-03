@@ -1130,6 +1130,12 @@ msgstr "Vues"
 msgid "gui.sidebar.new_session"
 msgstr "Nouvelle session"
 
+msgid "gui.skill.empty"
+msgstr "Aucune compétence trouvée (placez-les dans .whcode/skills/<name>/SKILL.md)"
+
+msgid "gui.skill.list"
+msgstr "{count} compétences : {names}"
+
 msgid "gui.status.theme"
 msgstr "Thème : {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "Titre de la session"
 
 msgid "web.session.title_required"
 msgstr "Saisir d'abord un titre de session"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} non lu(s))"
 
 msgid "web.tab.context"
 msgstr "Contexte"

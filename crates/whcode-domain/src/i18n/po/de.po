@@ -1130,6 +1130,12 @@ msgstr "Ansichten"
 msgid "gui.sidebar.new_session"
 msgstr "Neue Sitzung"
 
+msgid "gui.skill.empty"
+msgstr "Keine Skills gefunden (unter .whcode/skills/<name>/SKILL.md ablegen)"
+
+msgid "gui.skill.list"
+msgstr "{count} Skills: {names}"
+
 msgid "gui.status.theme"
 msgstr "Design: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "Sitzungstitel"
 
 msgid "web.session.title_required"
 msgstr "Zuerst einen Sitzungstitel eingeben"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} ungelesen)"
 
 msgid "web.tab.context"
 msgstr "Kontext"

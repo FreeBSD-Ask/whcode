@@ -1130,6 +1130,12 @@ msgstr "檢視"
 msgid "gui.sidebar.new_session"
 msgstr "建立新會話"
 
+msgid "gui.skill.empty"
+msgstr "未發現技能（放在 .whcode/skills/<name>/SKILL.md）"
+
+msgid "gui.skill.list"
+msgstr "技能 {count} 項：{names}"
+
 msgid "gui.status.theme"
 msgstr "主題：{theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "工作階段標題"
 
 msgid "web.session.title_required"
 msgstr "請先輸入工作階段標題"
+
+msgid "web.session.unread"
+msgstr "{title}（{count} 則未讀）"
 
 msgid "web.tab.context"
 msgstr "上下文"

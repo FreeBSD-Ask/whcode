@@ -1130,6 +1130,12 @@ msgstr "مناظر"
 msgid "gui.sidebar.new_session"
 msgstr "نیا سیشن"
 
+msgid "gui.skill.empty"
+msgstr "کوئی مہارت نہیں ملی (.whcode/skills/<name>/SKILL.md میں رکھیں)"
+
+msgid "gui.skill.list"
+msgstr "{count} مہارتیں: {names}"
+
 msgid "gui.status.theme"
 msgstr "تھیم: {theme}"
 
@@ -2002,6 +2008,9 @@ msgstr "سیشن کا عنوان"
 
 msgid "web.session.title_required"
 msgstr "پہلے سیشن کا عنوان لکھیں"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} غیر پڑھے)"
 
 msgid "web.tab.context"
 msgstr "سیاق و سباق"
