@@ -10,6 +10,7 @@
 //! 本实现显式拒绝而不是猜语义。
 
 use duckdb::Connection;
+use serde::Serialize;
 use whcode_domain::{ErrorCode, WhError};
 
 use crate::authz::{Actor, Capability, Policy, require};
@@ -18,7 +19,7 @@ use crate::authz::{Actor, Capability, Policy, require};
 pub const MAX_GOAL_CHARS: usize = 2000;
 
 /// 目标视图（只读）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GoalView {
     /// 目标文本。
     pub text: String,

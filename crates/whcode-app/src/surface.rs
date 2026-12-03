@@ -2088,6 +2088,31 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 会话目标（T447／FR-818）：`/goal`／`/target` 设置或替换，`/goal resume` 恢复；
+    // 目标由会话运行时拥有，log-only `GoalChanged` 可重放。CUI／GUI／Web 已接线；
+    // TUI 目标面板不在六视图面内（按 ADR-032 排除）。
+    SurfaceEntry {
+        id: "session.goal",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionPlan,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session goal --session --text|--resume",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::SixViewScope,
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::handle_goal_input（/goal／/target；运行中入队保序）",
+            },
+            Support::Implemented {
+                anchor: "GET/POST /api/goal（app::current_goal／set_goal／resume_goal）",
+            },
+        ],
+    },
     // 交付物清单（T285／FR-772／ADR-048 §7.2）：Web 对话页卡片 ＋ 读取端点；
     // TUI／GUI 未排期，CUI 无视图面（命令面按 ADR-032 排除）。
     SurfaceEntry {

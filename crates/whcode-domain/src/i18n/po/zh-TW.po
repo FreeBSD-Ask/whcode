@@ -749,6 +749,12 @@ msgstr "展開全部上下文"
 msgid "gui.diff.folded"
 msgstr "已摺疊 {n} 行上下文"
 
+msgid "gui.draft.active"
+msgstr "任務草稿（未持久）"
+
+msgid "gui.draft.open"
+msgstr "新增草稿"
+
 msgid "gui.file.at"
 msgstr "@ 檔案"
 
@@ -760,6 +766,21 @@ msgstr "搜尋檔案路徑"
 
 msgid "gui.footer"
 msgstr "點擊左側或按 Tab 切換檢視  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "用法：/goal <目標> 或 /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "目標命令無效：{reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "目標命令佇列已滿（最多 {max} 條），未接收"
+
+msgid "gui.goal.queued"
+msgstr "目標命令已排隊（第 {n} 條），本輪結束後依序執行"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 協議尚無 {action} 命令載荷，已拒絕"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} 個會話"
@@ -952,6 +973,18 @@ msgstr "命令面板"
 
 msgid "gui.pane.empty"
 msgstr "空窗格"
+
+msgid "gui.plan.busy"
+msgstr "執行中無法切換計畫模式"
+
+msgid "gui.plan.exit_confirm"
+msgstr "退出計畫模式後寫入操作將恢復，確認退出？"
+
+msgid "gui.plan.exit_no"
+msgstr "保持計畫模式"
+
+msgid "gui.plan.exit_yes"
+msgstr "確認退出"
 
 msgid "gui.plan.off"
 msgstr "計劃模式：關"

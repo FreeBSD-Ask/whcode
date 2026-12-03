@@ -3510,7 +3510,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   由 `SESSION_COLUMNS` 子查询 join `tasks` 得出，不复制任务状态；`session_value` 与
   `ViewSessionRow` 同步暴露，GUI 侧栏行尾显示 `·进行中/总数`（0 任务不显示）。
   store 1 条、gui 1 条断言（计数与标记），app 形状键集更新。**未完成**：任务草稿
-  （草稿任务／草稿 pane 的首发晋升语义）、Web 任务页与 side pane 余项；故仍不勾选。
+  **第六批进度（2026-12-03，任务草稿）**：GUI 新增草稿 pane（`draft_active`）：侧栏
+  “新建草稿”打开未持久草稿，不写库、不产生 session；首发输入经 `promote_draft` 以输入
+  首行（≤60 字符）为标题创建正式会话并原地绑定，随后照常提交；关闭草稿不删除任何会话。
+  gui 1 条新用例（打开不写库、首行标题、晋升选中、关闭不删）。**未完成**：Web 任务页
+  与 side pane 余项；故仍不勾选。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）
@@ -3617,6 +3621,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `resume`／空命令／未支持动作分类）、命令门面 `GoalSet`／`GoalResume`、投影 `Goal` 单行、
   turn 护栏（目标命令不降级为普通提示）已落地，正反用例随批次提交。**剩余**：运行中入队
   保序（Check 519 判据）、计划模式退出人工确认、GUI/Web 消费端接线。
+  **第二批进度（2026-12-03，G4-01）**：GUI 消费端接线——聊天输入拦截 `/goal`／`/target`
+  （`handle_goal_input`）经 `GoalSet`／`GoalResume` 门面执行，不落模型；运行中目标命令
+  穿透冻结门进入有界 FIFO（容量 8，满则显式背压），`ChatDone` 后按提交顺序执行；计划
+  模式退出需人工确认（进入无需确认），运行中切模式显式拒绝。Web 新增
+  `GET/POST /api/goal`（读、设置／替换、`action: resume`；未知 action／缺参显式 400），
+  登记 surface `session.goal`（CUI／GUI／Web 已实现、TUI 六视图排除）；CUI 增
+  `whcode session goal --text|--resume`（互斥校验）。测试：gui 目标入队保序／满队列／
+  退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条。**Check 519 已取证（exercised）**；
+  **剩余**：Goal 验证分界／todo 摘要、TUI 目标面板；故 T447 不勾。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型

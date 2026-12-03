@@ -749,6 +749,12 @@ msgstr "Expand all context"
 msgid "gui.diff.folded"
 msgstr "{n} context lines folded"
 
+msgid "gui.draft.active"
+msgstr "Draft task (not persisted)"
+
+msgid "gui.draft.open"
+msgstr "New draft"
+
 msgid "gui.file.at"
 msgstr "@ Files"
 
@@ -760,6 +766,21 @@ msgstr "Search file path"
 
 msgid "gui.footer"
 msgstr "Click the sidebar or press Tab to switch views  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "Usage: /goal <text> or /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "Invalid goal command: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "Goal command queue is full (max {max}); not accepted"
+
+msgid "gui.goal.queued"
+msgstr "Goal command queued (#{n}); it will run after this turn"
+
+msgid "gui.goal.unsupported"
+msgstr "The v4 protocol has no {action} payload; rejected"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} sessions"
@@ -952,6 +973,18 @@ msgstr "Command palette"
 
 msgid "gui.pane.empty"
 msgstr "Empty pane"
+
+msgid "gui.plan.busy"
+msgstr "Cannot switch plan mode while running"
+
+msgid "gui.plan.exit_confirm"
+msgstr "Exiting plan mode restores write actions. Confirm exit?"
+
+msgid "gui.plan.exit_no"
+msgstr "Keep plan mode"
+
+msgid "gui.plan.exit_yes"
+msgstr "Confirm exit"
 
 msgid "gui.plan.off"
 msgstr "Plan mode: off"

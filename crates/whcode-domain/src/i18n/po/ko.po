@@ -749,6 +749,12 @@ msgstr "전체 컨텍스트 펼치기"
 msgid "gui.diff.folded"
 msgstr "컨텍스트 {n}줄 접힘"
 
+msgid "gui.draft.active"
+msgstr "작업 초안(저장되지 않음)"
+
+msgid "gui.draft.open"
+msgstr "새 초안"
+
 msgid "gui.file.at"
 msgstr "@ 파일"
 
@@ -760,6 +766,21 @@ msgstr "파일 경로 검색"
 
 msgid "gui.footer"
 msgstr "왼쪽을 클릭하거나 Tab으로 보기 전환  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "사용법: /goal <목표> 또는 /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "목표 명령이 잘못되었습니다: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "목표 명령 대기열이 가득 찼습니다(최대 {max}개). 수락하지 않았습니다"
+
+msgid "gui.goal.queued"
+msgstr "목표 명령이 대기열에 추가되었습니다({n}번째). 이번 턴 후 순서대로 실행합니다"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 프로토콜에는 {action} 페이로드가 없어 거부했습니다"
 
 msgid "gui.kpi.count"
 msgstr "세션 {sessions}개"
@@ -952,6 +973,18 @@ msgstr "명령 팔레트"
 
 msgid "gui.pane.empty"
 msgstr "빈 창"
+
+msgid "gui.plan.busy"
+msgstr "실행 중에는 계획 모드를 전환할 수 없습니다"
+
+msgid "gui.plan.exit_confirm"
+msgstr "계획 모드를 종료하면 쓰기 작업이 다시 활성화됩니다. 종료할까요?"
+
+msgid "gui.plan.exit_no"
+msgstr "계획 모드 유지"
+
+msgid "gui.plan.exit_yes"
+msgstr "종료 확인"
 
 msgid "gui.plan.off"
 msgstr "계획 모드: 꺼짐"

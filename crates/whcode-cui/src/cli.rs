@@ -289,6 +289,18 @@ pub enum SessionCommand {
         #[arg(long)]
         off: bool,
     },
+    /// 会话目标（T447／FR-818）：设置／替换、恢复或只读查询。
+    Goal {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 设置或替换目标文本（与 --resume 互斥）。
+        #[arg(long)]
+        text: Option<String>,
+        /// 恢复既有目标（与 --text 互斥）。
+        #[arg(long)]
+        resume: bool,
+    },
     /// 重命名会话。
     Rename {
         /// 会话 ID。

@@ -749,6 +749,12 @@ msgstr "توسيع كل السياق"
 msgid "gui.diff.folded"
 msgstr "تم طي {n} أسطر من السياق"
 
+msgid "gui.draft.active"
+msgstr "مسودة مهمة (غير محفوظة)"
+
+msgid "gui.draft.open"
+msgstr "مسودة جديدة"
+
 msgid "gui.file.at"
 msgstr "@ ملفات"
 
@@ -760,6 +766,21 @@ msgstr "ابحث عن مسار"
 
 msgid "gui.footer"
 msgstr "انقر على اليسار أو اضغط Tab لتبديل العرض  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "الاستخدام: /goal <الهدف> أو /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "أمر هدف غير صالح: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "قائمة أوامر الهدف ممتلئة (الحد {max})؛ لم يُقبل"
+
+msgid "gui.goal.queued"
+msgstr "تمت إضافة أمر الهدف إلى قائمة الانتظار (رقم {n})؛ وسيُنفّذ بعد هذه الجولة"
+
+msgid "gui.goal.unsupported"
+msgstr "بروتوكول v4 لا يحتوي على حمولة {action}؛ تم الرفض"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} جلسات"
@@ -952,6 +973,18 @@ msgstr "لوحة الأوامر"
 
 msgid "gui.pane.empty"
 msgstr "لوحة فارغة"
+
+msgid "gui.plan.busy"
+msgstr "لا يمكن تبديل وضع الخطة أثناء التشغيل"
+
+msgid "gui.plan.exit_confirm"
+msgstr "الخروج من وضع الخطة يعيد عمليات الكتابة. تأكيد الخروج؟"
+
+msgid "gui.plan.exit_no"
+msgstr "البقاء في وضع الخطة"
+
+msgid "gui.plan.exit_yes"
+msgstr "تأكيد الخروج"
 
 msgid "gui.plan.off"
 msgstr "وضع الخطة: معطّل"

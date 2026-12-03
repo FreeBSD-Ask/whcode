@@ -749,6 +749,12 @@ msgstr "Développer tout le contexte"
 msgid "gui.diff.folded"
 msgstr "{n} lignes de contexte réduites"
 
+msgid "gui.draft.active"
+msgstr "Brouillon de tâche (non enregistré)"
+
+msgid "gui.draft.open"
+msgstr "Nouveau brouillon"
+
 msgid "gui.file.at"
 msgstr "@ Fichiers"
 
@@ -760,6 +766,21 @@ msgstr "Rechercher un chemin"
 
 msgid "gui.footer"
 msgstr "Cliquez à gauche ou appuyez sur Tab pour changer de vue  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "Utilisation : /goal <texte> ou /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "Commande d’objectif invalide : {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "File des commandes d’objectif pleine (max {max}) ; non acceptée"
+
+msgid "gui.goal.queued"
+msgstr "Commande d’objectif mise en file (#{n}) ; elle s’exécutera après ce tour"
+
+msgid "gui.goal.unsupported"
+msgstr "Le protocole v4 n’a pas de charge utile {action} ; refusé"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} sessions"
@@ -952,6 +973,18 @@ msgstr "Palette de commandes"
 
 msgid "gui.pane.empty"
 msgstr "Volet vide"
+
+msgid "gui.plan.busy"
+msgstr "Impossible de changer le mode plan pendant l’exécution"
+
+msgid "gui.plan.exit_confirm"
+msgstr "Quitter le mode plan rétablit les écritures. Confirmer la sortie ?"
+
+msgid "gui.plan.exit_no"
+msgstr "Garder le mode plan"
+
+msgid "gui.plan.exit_yes"
+msgstr "Confirmer la sortie"
 
 msgid "gui.plan.off"
 msgstr "Mode plan : désactivé"

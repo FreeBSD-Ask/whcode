@@ -749,6 +749,12 @@ msgstr "সম্পূর্ণ প্রসঙ্গ প্রসারিত 
 msgid "gui.diff.folded"
 msgstr "{n}টি প্রসঙ্গ লাইন সংকুচিত"
 
+msgid "gui.draft.active"
+msgstr "টাস্ক খসড়া (সংরক্ষিত নয়)"
+
+msgid "gui.draft.open"
+msgstr "নতুন খসড়া"
+
 msgid "gui.file.at"
 msgstr "@ ফাইল"
 
@@ -760,6 +766,21 @@ msgstr "ফাইল পথ খুঁজুন"
 
 msgid "gui.footer"
 msgstr "বাম দিকে ক্লিক করুন বা Tab চেপে ভিউ বদলান  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "ব্যবহার: /goal <লক্ষ্য> অথবা /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "অবৈধ লক্ষ্য কমান্ড: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "লক্ষ্য কমান্ড সারি পূর্ণ (সর্বোচ্চ {max}); গ্রহণ করা হয়নি"
+
+msgid "gui.goal.queued"
+msgstr "লক্ষ্য কমান্ড সারিতে যোগ হয়েছে (#{n}); এই টার্নের পরে চলবে"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 প্রোটোকলে {action} পেলোড নেই; প্রত্যাখ্যান করা হয়েছে"
 
 msgid "gui.kpi.count"
 msgstr "{sessions}টি সেশন"
@@ -952,6 +973,18 @@ msgstr "কমান্ড প্যালেট"
 
 msgid "gui.pane.empty"
 msgstr "খালি প্যান"
+
+msgid "gui.plan.busy"
+msgstr "চলমান টার্নে প্ল্যান মোড বদলানো যাবে না"
+
+msgid "gui.plan.exit_confirm"
+msgstr "প্ল্যান মোড ছাড়লে লেখার কাজ আবার চালু হবে। ছাড়া নিশ্চিত করবেন?"
+
+msgid "gui.plan.exit_no"
+msgstr "প্ল্যান মোড রাখুন"
+
+msgid "gui.plan.exit_yes"
+msgstr "ছাড়া নিশ্চিত করুন"
 
 msgid "gui.plan.off"
 msgstr "পরিকল্পনা মোড: বন্ধ"

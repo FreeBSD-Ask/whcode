@@ -749,6 +749,12 @@ msgstr "सारा संदर्भ विस्तृत करें"
 msgid "gui.diff.folded"
 msgstr "{n} संदर्भ पंक्तियाँ संक्षिप्त"
 
+msgid "gui.draft.active"
+msgstr "कार्य ड्राफ्ट (सहेजा नहीं गया)"
+
+msgid "gui.draft.open"
+msgstr "नया ड्राफ्ट"
+
 msgid "gui.file.at"
 msgstr "@ फ़ाइलें"
 
@@ -760,6 +766,21 @@ msgstr "फ़ाइल पथ खोजें"
 
 msgid "gui.footer"
 msgstr "बाईं ओर क्लिक करें या Tab दबाकर दृश्य बदलें  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "उपयोग: /goal <लक्ष्य> या /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "अमान्य लक्ष्य कमांड: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "लक्ष्य कमांड कतार भरी है (अधिकतम {max}); स्वीकार नहीं किया"
+
+msgid "gui.goal.queued"
+msgstr "लक्ष्य कमांड कतार में जोड़ा गया (#{n}); यह इस टर्न के बाद चलेगा"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 प्रोटोकॉल में {action} पेलोड नहीं है; अस्वीकार किया"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} सत्र"
@@ -952,6 +973,18 @@ msgstr "कमांड पैलेट"
 
 msgid "gui.pane.empty"
 msgstr "खाली फलक"
+
+msgid "gui.plan.busy"
+msgstr "चल रहे टर्न के दौरान प्लान मोड नहीं बदला जा सकता"
+
+msgid "gui.plan.exit_confirm"
+msgstr "प्लान मोड छोड़ने पर लिखने की क्रियाएँ फिर सक्रिय होंगी। छोड़ना पुष्टि करें?"
+
+msgid "gui.plan.exit_no"
+msgstr "प्लान मोड बनाए रखें"
+
+msgid "gui.plan.exit_yes"
+msgstr "छोड़ना पुष्टि करें"
 
 msgid "gui.plan.off"
 msgstr "योजना मोड: बंद"

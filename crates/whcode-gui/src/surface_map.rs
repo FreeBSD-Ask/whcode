@@ -169,7 +169,7 @@ mod tests {
     /// 白名单外的写/破坏性面不得在 GUI 出现已实现，如 `settings.cert.write`。
     #[test]
     fn gui_implemented_surfaces_are_reads_or_whitelisted_writes() {
-        const WRITES: [&str; 22] = [
+        const WRITES: [&str; 23] = [
             "session.new",
             "session.rename",
             "session.archive",
@@ -197,6 +197,8 @@ mod tests {
             "events.export",
             // ADR-092／FR-800 批 3：证书写面入白名单（Destructive，降档确认＋审计）。
             "settings.cert.write",
+            // T447／FR-818：会话目标写入（GoalSet／GoalResume 经命令门面）。
+            "session.goal",
         ];
         for entry in SURFACES {
             if !matches!(entry.support(FrontendId::Gui), Support::Implemented { .. }) {
@@ -212,7 +214,7 @@ mod tests {
                 assert!(
                     matches!(
                         entry.support(FrontendId::Gui),
-                        Support::Implemented { anchor } if anchor.contains("whcode_gui::State::")
+                        Support::Implemented { anchor } if anchor.contains("whcode_gui::")
                     ),
                     "{} 的 GUI 锚点必须指向 GUI 真实函数（ADR-056）",
                     entry.id

@@ -749,6 +749,12 @@ msgstr "تمام سیاق وسیع کریں"
 msgid "gui.diff.folded"
 msgstr "{n} سیاق سطریں سمیٹ دی گئیں"
 
+msgid "gui.draft.active"
+msgstr "ٹاسک مسودہ (محفوظ نہیں)"
+
+msgid "gui.draft.open"
+msgstr "نیا مسودہ"
+
 msgid "gui.file.at"
 msgstr "@ فائلیں"
 
@@ -760,6 +766,21 @@ msgstr "فائل路径 تلاش کریں"
 
 msgid "gui.footer"
 msgstr "بائیں طرف کلک کریں یا Tab دبا کر منظر بدلیں  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "استعمال: /goal <ہدف> یا /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "غلط ہدف کمانڈ: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "ہدف کمانڈ قطار بھر گئی ہے (زیادہ سے زیادہ {max})؛ قبول نہیں کیا"
+
+msgid "gui.goal.queued"
+msgstr "ہدف کمانڈ قطار میں شامل (#{n})؛ یہ اس ٹرن کے بعد چلے گی"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 پروٹوکول میں {action} پے لوڈ نہیں ہے؛ مسترد کیا"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} سیشنز"
@@ -952,6 +973,18 @@ msgstr "کمانڈ پیلیٹ"
 
 msgid "gui.pane.empty"
 msgstr "خالی پین"
+
+msgid "gui.plan.busy"
+msgstr "چلتے ٹرن کے دوران پلان موڈ تبدیل نہیں کیا جا سکتا"
+
+msgid "gui.plan.exit_confirm"
+msgstr "پلان موڈ چھوڑنے سے تحریری کارروائیاں بحال ہوں گی۔ چھوڑنے کی تصدیق کریں؟"
+
+msgid "gui.plan.exit_no"
+msgstr "پلان موڈ برقرار رکھیں"
+
+msgid "gui.plan.exit_yes"
+msgstr "چھوڑنے کی تصدیق کریں"
 
 msgid "gui.plan.off"
 msgstr "پلان موڈ: آف"

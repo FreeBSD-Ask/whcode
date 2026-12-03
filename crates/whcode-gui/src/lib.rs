@@ -17,6 +17,7 @@
 pub mod palette;
 pub mod surface_map;
 
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 use iced::futures::StreamExt;
@@ -555,6 +556,18 @@ enum FilePickerMode {
     Preview,
 }
 
+/// 目标命令排队项（T447：运行时入队保序；回合结束后按 FIFO 执行）。
+#[derive(Debug, Clone)]
+enum PendingGoalCommand {
+    /// 设置或替换目标。
+    Set(String),
+    /// 恢复既有目标。
+    Resume,
+}
+
+/// 目标命令队列容量（T447：有界；满则显式背压提示，不丢弃）。
+const GOAL_QUEUE_CAPACITY: usize = 8;
+
 /// 预览类型（T446 G3-03）：与展示方式对应；非文本类型委托系统打开（不内嵌 WebView）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreviewKind {
@@ -665,7 +678,12 @@ enum Message {
     /// 打开文件候选面板（列出工作区文件）。
     OpenFilePicker,
     /// 切换计划模式（ADR-102 composer 切换器；读 `snapshot.plan_active` 取反）。
+    /// T447：退出计划模式需人工确认（进入无需确认）。
     PlanToggle,
+    /// T447：确认退出计划模式（写操作恢复）。
+    PlanExitConfirm,
+    /// T447：取消退出，保持计划模式。
+    PlanExitCancel,
     /// 文件候选的过滤词变更。
     FileQueryChanged(String),
     /// 把候选路径插入提示词末尾。
@@ -732,6 +750,10 @@ enum Message {
     SessionSortChanged(SessionSort),
     /// 侧栏翻页（T442／G2-06；-1 上一页，1 下一页）。
     SessionPage(i32),
+    /// 打开任务草稿（T442／G2-06；未持久 pane，首发晋升）。
+    OpenDraft,
+    /// 关闭任务草稿（T442／G2-06；不删除任何会话）。
+    CloseDraft,
     /// 是否展示归档分段（含归档时活跃在前、归档在后）。
     SessionArchivedToggled(bool),
     /// Esc：有面板时取消面板，否则退出。
@@ -772,6 +794,8 @@ struct State {
     view: ViewId,
     /// 会话选择位置（`None` = 未选择）。
     selected: Option<usize>,
+    /// 任务草稿（T442／G2-06）：草稿 pane 未持久，首次发送晋升为正式会话。
+    draft_active: bool,
     /// 会话 ID清单（准备层给出，`j`/`k` 在其中移动）。
     session_ids: Vec<String>,
     /// 当前视图快照。
@@ -870,6 +894,11 @@ struct State {
     preview: Option<FilePreview>,
     /// 预览错误行（读取失败原因；`None` = 无）。
     preview_status: Option<String>,
+    /// 目标命令待执行队列（T447／FR-818）：运行中按提交顺序排队，回合结束后依次执行；
+    /// 容量 [`GOAL_QUEUE_CAPACITY`]，满则显式拒绝（不静默丢弃）。
+    pending_goal: VecDeque<PendingGoalCommand>,
+    /// 计划模式退出确认（T447：退出需人工确认；`false` = 无待确认）。
+    plan_exit_pending: bool,
     /// diff 是否展开全部上下文（T446 G3-04；默认折叠，仅变更与邻近上下文可见）。
     diff_expanded: bool,
     /// 界面偏好读写（T445；`None` = 未接入）。
@@ -964,6 +993,8 @@ impl State {
             file_previewer: None,
             preview: None,
             preview_status: None,
+            pending_goal: VecDeque::new(),
+            plan_exit_pending: false,
             diff_expanded: false,
             settings: None,
             settings_status: None,
@@ -982,6 +1013,7 @@ impl State {
             chat_input: String::new(),
             draft_owner: None,
             draft_saved: None,
+            draft_active: false,
             file_changes: None,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
@@ -1320,6 +1352,29 @@ impl State {
                         .to_string(),
                 );
             }
+        }
+    }
+
+    /// 回合结束后按 FIFO 执行等待的目标命令（T447：入队保序）。
+    ///
+    /// 执行失败逐条显式落 `op_feedback`，不阻断后续条目；队列在取出前复制，
+    /// 避免执行期间再次提交造成顺序漂移。
+    fn drain_pending_goals(&mut self) {
+        if self.pending_goal.is_empty() {
+            return;
+        }
+        let Some(session) = self.selected_session().as_deref().map(str::to_string) else {
+            self.pending_goal.clear();
+            return;
+        };
+        if self.executor.is_none() {
+            self.pending_goal.clear();
+            self.op_feedback = Some(self.texts.resolve("gui.op.not_supported").to_string());
+            return;
+        }
+        let queued: Vec<PendingGoalCommand> = self.pending_goal.drain(..).collect();
+        for command in queued {
+            execute_goal(self, session.clone(), command);
         }
     }
 
@@ -1775,6 +1830,16 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.panels_open = false;
                 state.panel_status = None;
             }
+            // T447：目标命令穿透冻结门——只入队（不触库），回合结束后按序执行；
+            // 普通提示仍冻结并显式提示忙碌。
+            Message::ChatSubmit => {
+                let parsed = whcode_app::parse_goal_command(state.chat_input.trim());
+                if matches!(parsed, whcode_app::ParsedGoal::NotGoal) {
+                    state.chat_last = Some(state.texts.resolve("gui.palette.busy").to_string());
+                } else {
+                    handle_goal_input(state, parsed);
+                }
+            }
             Message::ChatDone(result) => {
                 state.turn_running = false;
                 state.active_request_id = None;
@@ -1796,6 +1861,8 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                             Some(format!("{}: {err}", state.texts.resolve("gui.chat.error")));
                     }
                 }
+                // T447：回合结束后按入队顺序执行等待的目标命令（保序，不丢弃）。
+                state.drain_pending_goals();
             }
             Message::Resized(size) => state.size = size,
             // 命令面板开关与浏览不触库（T444）；执行类消息在冻结门内显式提示忙碌。
@@ -1923,6 +1990,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 .min(state.session_pages().saturating_sub(1));
             return Task::none();
         }
+        Message::OpenDraft => {
+            // 切换走当前会话前先存草稿（有归属才写）。
+            state.save_draft();
+            state.draft_active = true;
+            state.selected = None;
+            state.view = ViewId::Chat;
+            state.prepare();
+            return Task::none();
+        }
+        Message::CloseDraft => {
+            state.draft_active = false;
+            state.prepare();
+            return Task::none();
+        }
         Message::SessionSortChanged(sort) => {
             state.session_page = 0;
             state.session_sort = sort;
@@ -1965,6 +2046,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::SelectSession(index) => {
             if index < state.session_ids.len() {
                 state.save_draft();
+                state.draft_active = false;
                 state.selected = Some(index);
                 state.assign_focused_pane(state.session_ids.get(index).cloned());
                 state.view = ViewId::Chat;
@@ -1978,6 +2060,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::NextSession => {
             if !state.session_ids.is_empty() {
                 state.save_draft();
+                state.draft_active = false;
                 state.selected = Some(
                     state
                         .selected
@@ -1995,6 +2078,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::PrevSession => {
             if !state.session_ids.is_empty() {
                 state.save_draft();
+                state.draft_active = false;
                 state.selected = Some(state.selected.map_or(0, |index| index.saturating_sub(1)));
                 state.view = ViewId::Sessions;
                 state.assign_focused_pane(state.selected_session());
@@ -2234,18 +2318,43 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::PlanToggle => {
+            if state.snapshot.plan_active {
+                // T447：退出计划模式恢复写操作，需人工确认；运行中拒绝。
+                if state.turn_running {
+                    state.op_feedback = Some(state.texts.resolve("gui.plan.busy").to_string());
+                    return Task::none();
+                }
+                state.plan_exit_pending = true;
+                return Task::none();
+            }
             let Some(session) = state.selected_session() else {
                 state.op_feedback = Some(state.texts.resolve("gui.chat.none").to_string());
                 return Task::none();
             };
-            let next = !state.snapshot.plan_active;
             execute(
                 state,
                 FrontendCommand::SessionPlanSet {
                     session_id: session,
-                    active: next,
+                    active: true,
                 },
             );
+            return Task::none();
+        }
+        Message::PlanExitConfirm => {
+            state.plan_exit_pending = false;
+            if let Some(session) = state.selected_session() {
+                execute(
+                    state,
+                    FrontendCommand::SessionPlanSet {
+                        session_id: session,
+                        active: false,
+                    },
+                );
+            }
+            return Task::none();
+        }
+        Message::PlanExitCancel => {
+            state.plan_exit_pending = false;
             return Task::none();
         }
         Message::OpenFilePicker => {
@@ -2692,10 +2801,131 @@ fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
 
 /// 进度经有界通道 `try_send` 送达（满即丢弃——进度是有损信号）；完成消息经 oneshot
 /// 保证送达。执行期间 `turn_running` 冻结其余交互。
+/// 草稿晋升标题（首发输入首行截断 60 字符；空输入回默认）。
+fn draft_title(input: &str) -> String {
+    let first = input.lines().next().unwrap_or_default().trim();
+    let title: String = first.chars().take(60).collect();
+    if title.trim().is_empty() {
+        "新任务".to_string()
+    } else {
+        title
+    }
+}
+
+/// T447：聊天输入中的 `/goal`／`/target` 路由——不落模型；运行时入队保序。
+fn handle_goal_input(state: &mut State, parsed: whcode_app::ParsedGoal) {
+    state.chat_input.clear();
+    match parsed {
+        whcode_app::ParsedGoal::NotGoal => {}
+        whcode_app::ParsedGoal::Empty => {
+            state.chat_last = Some(state.texts.resolve("gui.goal.empty").to_string());
+        }
+        whcode_app::ParsedGoal::Unsupported(action) => {
+            state.chat_last = Some(
+                state
+                    .texts
+                    .resolve_fmt("gui.goal.unsupported", &[("action", action)]),
+            );
+        }
+        whcode_app::ParsedGoal::Invalid(reason) => {
+            state.chat_last = Some(
+                state
+                    .texts
+                    .resolve_fmt("gui.goal.invalid", &[("reason", reason)]),
+            );
+        }
+        whcode_app::ParsedGoal::Resume => dispatch_goal(state, PendingGoalCommand::Resume),
+        whcode_app::ParsedGoal::Set { text, .. } => {
+            dispatch_goal(state, PendingGoalCommand::Set(text));
+        }
+    }
+}
+
+/// 目标命令落点：运行中入队（有界、保序），空闲直接执行。
+fn dispatch_goal(state: &mut State, command: PendingGoalCommand) {
+    eprintln!(
+        "DBG dispatch_goal selected={:?} running={} ids={:?}",
+        state.selected,
+        state.turn_running,
+        state.session_ids.len()
+    );
+    let Some(session) = state.selected_session().as_deref().map(str::to_string) else {
+        state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+        return;
+    };
+    if state.turn_running {
+        if state.pending_goal.len() >= GOAL_QUEUE_CAPACITY {
+            state.chat_last = Some(state.texts.resolve_fmt(
+                "gui.goal.queue_full",
+                &[("max", &GOAL_QUEUE_CAPACITY.to_string())],
+            ));
+            return;
+        }
+        state.pending_goal.push_back(command);
+        let position = state.pending_goal.len();
+        state.chat_last = Some(
+            state
+                .texts
+                .resolve_fmt("gui.goal.queued", &[("n", &position.to_string())]),
+        );
+        return;
+    }
+    execute_goal(state, session, command);
+}
+
+/// 经命令门面执行一条目标命令（与面板／Web 同一路径）。
+fn execute_goal(state: &mut State, session_id: String, command: PendingGoalCommand) {
+    let command = match command {
+        PendingGoalCommand::Set(text) => FrontendCommand::GoalSet { session_id, text },
+        PendingGoalCommand::Resume => FrontendCommand::GoalResume { session_id },
+    };
+    execute(state, command);
+}
+
+/// 草稿 pane 首发晋升（T442／G2-06）：创建正式会话并原地绑定；失败显式提示。
+///
+/// 返回 `false` 时调用方不继续提交（未接入执行器、门面拒绝或返回形状不符）。
+fn promote_draft(state: &mut State) -> bool {
+    let Some(executor) = state.executor.clone() else {
+        state.chat_last = Some(state.texts.resolve("gui.chat.not_supported").to_string());
+        return false;
+    };
+    let title = draft_title(&state.chat_input);
+    match executor.execute(FrontendCommand::SessionNew {
+        title,
+        model: None,
+        now_ms: now_ms(),
+    }) {
+        Ok(whcode_app::commands::CommandOutcome::Session(row)) => {
+            if let Some(index) = state.session_ids.iter().position(|id| *id == row.id) {
+                state.selected = Some(index);
+            }
+            state.draft_active = false;
+            state.assign_focused_pane(Some(row.id.clone()));
+            state.prepare();
+            true
+        }
+        Ok(_) => {
+            state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+            false
+        }
+        Err(err) => {
+            state.chat_last = Some(format!("{}: {err}", state.texts.resolve("gui.op.error")));
+            false
+        }
+    }
+}
+
 fn chat_submit(state: &mut State) -> Task<Message> {
     // 斜杠命令（ADR-102 功能对齐）：GUI 本地动作，不经模型、不写事件。
     // ZCode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
     let typed = state.chat_input.trim().to_string();
+    // T447／FR-818：`/goal`／`/target` 是会话状态命令，不落模型、不降级为普通提示。
+    let goal = whcode_app::parse_goal_command(&typed);
+    if !matches!(goal, whcode_app::ParsedGoal::NotGoal) {
+        handle_goal_input(state, goal);
+        return Task::none();
+    }
     if let Some(rest) = typed.strip_prefix('/') {
         let name = rest.split_whitespace().next().unwrap_or_default();
         let action = match name {
@@ -2734,9 +2964,23 @@ fn chat_submit(state: &mut State) -> Task<Message> {
         state.chat_last = Some(state.texts.resolve("gui.chat.empty").to_string());
         return Task::none();
     }
-    let Some(session) = state.selected_session() else {
-        state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
-        return Task::none();
+    let session = match state.selected_session() {
+        Some(session) => session,
+        None => {
+            // 任务草稿首发：未持久草稿 pane 在此刻晋升为正式会话（ZCode draft 语义）。
+            if !state.draft_active {
+                state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+                return Task::none();
+            }
+            if !promote_draft(state) {
+                return Task::none();
+            }
+            let Some(session) = state.selected_session() else {
+                state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+                return Task::none();
+            };
+            session
+        }
     };
     let provider = if state.chat_provider.trim().is_empty() {
         llm.profiles().into_iter().next().unwrap_or_default()
@@ -5218,38 +5462,73 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     // 发送在最右（主操作），不再是三行分离控件。
     let composer_theme = state.theme;
     let rtl = is_rtl_locale(&state.texts.locale);
-    let composer = container(
-        column![
-            // 第一行：输入框 + 发送（发送在输入框右端，ZCode 形态）。
-            row(mirrored_order(
-                rtl,
-                vec![container(input).width(Length::Fill).into(), send.into(),],
-            ))
-            .spacing(SPF_2)
-            .align_y(iced::Alignment::Center),
-            // 第二行：模型选择（左）与次要动作（右）。
+    let mut composer_column = column![
+        // 第一行：输入框 + 发送（发送在输入框右端，ZCode 形态）。
+        row(mirrored_order(
+            rtl,
+            vec![container(input).width(Length::Fill).into(), send.into(),],
+        ))
+        .spacing(SPF_2)
+        .align_y(iced::Alignment::Center),
+        // 第二行：模型选择（左）与次要动作（右）。
+        row(mirrored_order(
+            rtl,
+            vec![
+                colored_line(provider_label, false, FONT_XS, subtle),
+                model_picker.into(),
+                // 计划模式紧随模型选择（ZCode 权限模式同位置）。
+                plan_toggle.into(),
+                container(column![]).width(Length::Fill).into(),
+                pick_file.into(),
+                models.into(),
+                add_model.into(),
+                cancel.into(),
+            ],
+        ))
+        .spacing(SPF_1_5)
+        .align_y(iced::Alignment::Center),
+    ]
+    .spacing(SPF_2);
+    // T447：退出计划模式需人工确认（进入无需确认）。
+    if state.plan_exit_pending {
+        let yes = button(rich_line(
+            state.texts.resolve("gui.plan.exit_yes"),
+            false,
+            FONT_SM,
+        ))
+        .on_press(Message::PlanExitConfirm)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
+        let no = button(rich_line(
+            state.texts.resolve("gui.plan.exit_no"),
+            false,
+            FONT_SM,
+        ))
+        .on_press(Message::PlanExitCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        composer_column = composer_column.push(
             row(mirrored_order(
                 rtl,
                 vec![
-                    colored_line(provider_label, false, FONT_XS, subtle),
-                    model_picker.into(),
-                    // 计划模式紧随模型选择（ZCode 权限模式同位置）。
-                    plan_toggle.into(),
-                    container(column![]).width(Length::Fill).into(),
-                    pick_file.into(),
-                    models.into(),
-                    add_model.into(),
-                    cancel.into(),
+                    colored_line(
+                        state.texts.resolve("gui.plan.exit_confirm"),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ),
+                    yes.into(),
+                    no.into(),
                 ],
             ))
             .spacing(SPF_1_5)
             .align_y(iced::Alignment::Center),
-        ]
-        .spacing(SPF_2),
-    )
-    .padding(SP_3)
-    .width(Length::Fill)
-    .style(move |_theme| composer_style(composer_theme));
+        );
+    }
+    let composer = container(composer_column)
+        .padding(SP_3)
+        .width(Length::Fill)
+        .style(move |_theme| composer_style(composer_theme));
     // FR-812：composer 以 dock 形态覆盖在会话可视区底部（原生端对 sticky 的等价实现）；
     // 表单等面板在 dock 之外，出现时压缩会话区高度，不遮挡正文。
     let docked: Element<'_, Message> = stack(vec![
@@ -5974,6 +6253,48 @@ fn view(state: &State) -> Element<'_, Message> {
     .style(move |_theme, status| control_button_style(action_theme, Emphasis::Primary, status));
 
     let mut items: Vec<Element<'_, Message>> = vec![new_session.into()];
+    // 任务草稿（T442／G2-06）：未持久草稿 pane；首发才创建会话。
+    let draft_button = button(rich_line(
+        state.texts.resolve("gui.draft.open"),
+        false,
+        FONT_BASE,
+    ))
+    .on_press_maybe(state.executor.is_some().then_some(Message::OpenDraft))
+    .padding([SP_2, SP_2_5])
+    .width(Length::Fill)
+    .style(move |_theme, status| control_button_style(action_theme, Emphasis::Secondary, status));
+    items.push(draft_button.into());
+    if state.draft_active {
+        let draft_theme = state.theme;
+        let draft_close = button(colored_line(
+            "×",
+            false,
+            FONT_SM,
+            control_colors(draft_theme).subtle,
+        ))
+        .on_press(Message::CloseDraft)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(draft_theme, Emphasis::Ghost, status));
+        items.push(
+            container(
+                row![
+                    colored_line(
+                        state.texts.resolve("gui.draft.active"),
+                        true,
+                        FONT_SM,
+                        control_colors(state.theme).text,
+                    ),
+                    container(draft_close)
+                        .width(Length::Fill)
+                        .align_x(iced::alignment::Horizontal::Right),
+                ]
+                .align_y(iced::Alignment::Center),
+            )
+            .padding([SP_1, SP_2])
+            .width(Length::Fill)
+            .into(),
+        );
+    }
     // 「会话」分区：真实会话列表（ZCode 侧栏任务列表的等价物）。
     items.push(sidebar_section(state, "gui.sidebar.group.sessions"));
     if state.sidebar_sessions.is_empty() {
@@ -7276,6 +7597,83 @@ mod tests {
         assert_eq!(state.session_page_rows(), (28, 30), "末页只渲染余下 2 条");
         let _ = update(&mut state, Message::SessionFilterChanged("会话 2".into()));
         assert_eq!(state.session_page, 0, "筛选后回到第一页");
+    }
+
+    /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。
+    #[test]
+    fn draft_pane_promotes_on_first_send_and_closes() {
+        use std::cell::RefCell;
+        struct PromoteExecutor {
+            calls: RefCell<Vec<FrontendCommand>>,
+        }
+        impl CommandExecutor for PromoteExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                self.calls.borrow_mut().push(command.clone());
+                match command {
+                    FrontendCommand::SessionNew { title, .. } => Ok(
+                        whcode_app::commands::CommandOutcome::Session(whcode_app::SessionRow {
+                            id: "S-1".to_string(),
+                            title,
+                            created_at_ms: 1,
+                            last_active_at_ms: 1,
+                            model: None,
+                            archived: false,
+                            status: "active".to_string(),
+                            stage: "specify".to_string(),
+                            pinned: false,
+                            unread: 0,
+                            tasks_total: 0,
+                            tasks_active: 0,
+                        }),
+                    ),
+                    _ => Err(WhError::invalid_state("测试只接受 SessionNew")),
+                }
+            }
+        }
+        let executor = Rc::new(PromoteExecutor {
+            calls: RefCell::new(Vec::new()),
+        });
+        let executor_dyn: Rc<dyn CommandExecutor> = executor.clone();
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor_dyn),
+            None,
+        );
+        let _ = update(&mut state, Message::OpenDraft);
+        assert!(state.draft_active, "打开草稿 pane");
+        assert!(state.selected.is_none(), "草稿不绑定既有会话");
+        assert!(
+            executor
+                .calls
+                .borrow()
+                .iter()
+                .all(|command| !matches!(command, FrontendCommand::SessionNew { .. })),
+            "打开草稿不得创建会话"
+        );
+        state.chat_input = "首行标题\n正文".to_string();
+        assert!(promote_draft(&mut state), "首发必须晋升成功");
+        assert!(!state.draft_active);
+        assert_eq!(state.selected, Some(0), "晋升后选中新会话");
+        match executor
+            .calls
+            .borrow()
+            .iter()
+            .find(|command| matches!(command, FrontendCommand::SessionNew { .. }))
+        {
+            Some(FrontendCommand::SessionNew { title, .. }) => {
+                assert_eq!(title, "首行标题", "标题取输入首行");
+            }
+            other => panic!("晋升命令应为 SessionNew：{other:?}"),
+        }
+        let _ = update(&mut state, Message::OpenDraft);
+        let _ = update(&mut state, Message::CloseDraft);
+        assert!(!state.draft_active, "关闭草稿不删除会话");
     }
 
     /// T442／G2-03：通知路由抑制焦点会话、队列有界（丢最旧）。
@@ -9297,5 +9695,107 @@ mod tests {
         state.preview_status = None;
         let _ = update(&mut state, Message::PreviewOpen);
         assert!(state.preview_status.is_some(), "未覆盖 open 必须显式拒绝");
+    }
+
+    /// T447／FR-818：`/goal` 不落模型；运行中入队并按提交顺序执行；队列满显式背压；
+    /// 计划模式退出需人工确认（进入无需确认）。
+    #[test]
+    fn goal_commands_enqueue_in_order_and_plan_exit_requires_confirmation() {
+        use std::sync::Mutex;
+        struct Recorder(Mutex<Vec<String>>);
+        impl CommandExecutor for Recorder {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                let label = match command {
+                    FrontendCommand::GoalSet { text, .. } => format!("set:{text}"),
+                    FrontendCommand::GoalResume { .. } => "resume".to_string(),
+                    FrontendCommand::SessionPlanSet { active, .. } => format!("plan:{active}"),
+                    _ => "other".to_string(),
+                };
+                self.0.lock().expect("锁").push(label);
+                Ok(whcode_app::commands::CommandOutcome::Goal(
+                    whcode_app::GoalView {
+                        text: "goal".to_string(),
+                        status: "active".to_string(),
+                        seq: 1,
+                    },
+                ))
+            }
+        }
+        let recorder = Rc::new(Recorder(Mutex::new(Vec::new())));
+        let mut state = interactive_state(false);
+        state.executor = Some(recorder.clone());
+        state.turn_running = true;
+
+        for input in ["/goal 完成 G4", "/target 替换目标", "/goal resume"] {
+            state.chat_input = input.to_string();
+            let _ = update(&mut state, Message::ChatSubmit);
+        }
+        assert_eq!(state.pending_goal.len(), 3, "运行中目标命令入队");
+        assert!(
+            recorder.0.lock().expect("锁").is_empty(),
+            "运行中不得立即执行"
+        );
+
+        // 队列有界：第 9 条显式背压。
+        for index in 0..6 {
+            state.chat_input = format!("/goal 排队 {index}");
+            let _ = update(&mut state, Message::ChatSubmit);
+        }
+        assert_eq!(state.pending_goal.len(), GOAL_QUEUE_CAPACITY);
+        state.chat_input = "/goal 第九条".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert_eq!(
+            state.pending_goal.len(),
+            GOAL_QUEUE_CAPACITY,
+            "满载不得丢弃已有条目"
+        );
+        assert!(
+            state
+                .chat_last
+                .as_deref()
+                .is_some_and(|text| text.contains("队列已满") || text.contains("queue")),
+            "满载必须显式提示：{:?}",
+            state.chat_last
+        );
+
+        // 回合结束按 FIFO 执行（首 3 条 + 5 条）。
+        let _ = update(&mut state, Message::ChatDone(Ok("done".to_string())));
+        assert!(state.pending_goal.is_empty());
+        let executed = recorder.0.lock().expect("锁").clone();
+        assert_eq!(executed.len(), GOAL_QUEUE_CAPACITY);
+        assert_eq!(executed[0], "set:完成 G4");
+        assert_eq!(executed[1], "set:替换目标");
+        assert_eq!(executed[2], "resume");
+        assert_eq!(executed[3], "set:排队 0");
+
+        // 计划模式：进入直接执行；退出先确认，确认后执行 off。
+        state.snapshot.plan_active = false;
+        let _ = update(&mut state, Message::PlanToggle);
+        assert_eq!(
+            recorder.0.lock().expect("锁").last().map(String::as_str),
+            Some("plan:true")
+        );
+        state.snapshot.plan_active = true;
+        let before = recorder.0.lock().expect("锁").len();
+        let _ = update(&mut state, Message::PlanToggle);
+        assert!(state.plan_exit_pending, "退出计划模式须进入确认");
+        assert_eq!(
+            recorder.0.lock().expect("锁").len(),
+            before,
+            "确认前不得执行"
+        );
+        let _ = update(&mut state, Message::PlanExitCancel);
+        assert!(!state.plan_exit_pending);
+        assert_eq!(recorder.0.lock().expect("锁").len(), before);
+        let _ = update(&mut state, Message::PlanToggle);
+        let _ = update(&mut state, Message::PlanExitConfirm);
+        assert!(!state.plan_exit_pending);
+        assert_eq!(
+            recorder.0.lock().expect("锁").last().map(String::as_str),
+            Some("plan:false")
+        );
     }
 }

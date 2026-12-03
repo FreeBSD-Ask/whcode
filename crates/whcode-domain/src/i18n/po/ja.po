@@ -749,6 +749,12 @@ msgstr "コンテキストをすべて展開"
 msgid "gui.diff.folded"
 msgstr "{n} 行のコンテキストを折りたたみました"
 
+msgid "gui.draft.active"
+msgstr "タスク下書き（未保存）"
+
+msgid "gui.draft.open"
+msgstr "新しい下書き"
+
 msgid "gui.file.at"
 msgstr "@ ファイル"
 
@@ -760,6 +766,21 @@ msgstr "ファイルパスを検索"
 
 msgid "gui.footer"
 msgstr "左側をクリックするか Tab でビューを切り替え  |  {session}  |  {theme}"
+
+msgid "gui.goal.empty"
+msgstr "使い方：/goal <目標> または /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "目標コマンドが無効です：{reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "目標コマンドの待ち行列が満杯です（最大 {max} 件）。受け付けませんでした"
+
+msgid "gui.goal.queued"
+msgstr "目標コマンドを待ち行列に追加しました（{n} 番）。このターンの後に順に実行します"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 プロトコルに {action} のペイロードはありません。拒否しました"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} セッション"
@@ -952,6 +973,18 @@ msgstr "コマンドパレット"
 
 msgid "gui.pane.empty"
 msgstr "空のペイン"
+
+msgid "gui.plan.busy"
+msgstr "実行中はプランモードを切り替えられません"
+
+msgid "gui.plan.exit_confirm"
+msgstr "プランモードを終了すると書き込み操作が再開します。終了しますか？"
+
+msgid "gui.plan.exit_no"
+msgstr "プランモードを維持"
+
+msgid "gui.plan.exit_yes"
+msgstr "終了する"
 
 msgid "gui.plan.off"
 msgstr "計画モード：オフ"

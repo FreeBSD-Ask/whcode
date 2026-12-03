@@ -1859,8 +1859,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   文件变更摘要（前像表聚合、最多 8 路径、不含正文）与通知路由（8 条有界、焦点会话
   不重复提示）；store／app／gui／web 各有正反用例。**补充（2026-12-03，字段级 join）**：
   会话行的 `tasks_total`／`tasks_active` 由读取层 join `tasks` 派生（不复制事实源），
-  `session_value` 与侧栏同步展示；store／gui 用例各 1 条。**仍缺**：任务草稿（草稿任务
-  首发晋升）、Web 任务页与 side pane 余项；故仍不勾选。
+  `session_value` 与侧栏同步展示；store／gui 用例各 1 条。**补充（2026-12-03，任务草稿）**：
+  GUI 草稿 pane 不落库，首发输入晋升为正式会话（标题取首行、≤60 字符），关闭不删除会话；
+  gui 1 条用例。**仍缺**：Web 任务页与 side pane 余项；故仍不勾选。
 
 - [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
@@ -1905,14 +1906,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff、Web diff 折叠；
   故不勾选。
 
-- [ ] Check 519: [missing] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
+- [ ] Check 519: [exercised] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：
   `/goal A` 设置或替换目标；运行中入队保序；`/goal resume` 恢复；空命令提示且不创建普通
-  提示；计划模式退出人工确认；目标经投影暴露。**未取得**：Goal 未实现。
-  **进度（2026-12-02，G4 批次一，不改变证据态）**：设置／替换／恢复、空命令不建普通提示、
-  目标经投影暴露已落地（`whcode-app::goal`、`whcode-store::goal`、`ProjectionRow::Goal`、
-  turn 护栏，正反用例随批次提交）；运行中入队保序与计划模式退出确认仍未取得，本项维持
-  `[missing]`。
+  提示；计划模式退出人工确认；目标经投影暴露。**取证（2026-12-03，G4-01，本地单测）**：
+  `whcode-app::goal` 设置／替换／恢复与空命令分类、turn 护栏（目标命令不落模型）、
+  投影 `Goal` 单行；GUI 聊天输入拦截并运行中入队（有界 8、FIFO、满载显式背压、回合
+  结束后按序执行）与计划模式退出确认（进入无需确认、运行中拒绝）；Web `GET/POST
+  /api/goal`（未知 action／缺参 400）；CUI `whcode session goal --text|--resume`（互斥
+  校验）；surface `session.goal` 登记 CUI／GUI／Web 已实现、TUI 按六视图排除。测试：
+  gui 目标入队／退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条、app goal 2 条。
+  **未取得**：Goal 验证分界／todo 摘要（T447 其余面）与 TUI 目标面板，故 T447 不勾。
 
 - [ ] Check 520: [missing] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可

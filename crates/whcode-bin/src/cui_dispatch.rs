@@ -1287,6 +1287,32 @@ fn session_command(
                 line.to_string(),
             ))
         }
+        SessionCommand::Goal {
+            session,
+            text,
+            resume,
+        } => {
+            // 会话目标（T447／FR-818）：`--text` 设置/替换、`--resume` 恢复；二者互斥。
+            let conn = open_db(workspace, config)?;
+            let view = match (text, resume) {
+                (Some(text), false) => whcode_app::set_goal(&conn, policy, actor, session, text)?,
+                (None, true) => whcode_app::resume_goal(&conn, policy, actor, session)?,
+                _ => {
+                    return Err(whcode_domain::WhError::invalid_state(
+                        "goal 需要 --text 或 --resume（二者互斥）",
+                    ));
+                }
+            };
+            Ok((
+                json!({
+                    "session": session,
+                    "goal": view.text,
+                    "status": view.status,
+                    "seq": view.seq,
+                }),
+                format!("goal [{}] {}", view.status, view.text),
+            ))
+        }
         SessionCommand::Rename { session, title } => {
             let mut conn = open_db(workspace, config)?;
             let outcome = whcode_app::execute_command(
@@ -2487,6 +2513,74 @@ mod tests {
         .expect("关闭计划模式");
         assert_eq!(off.0["plan_mode"], false);
         assert_eq!(off.0["seq"], 2, "整值替换：每次切换一条状态事件");
+    }
+
+    /// T447／FR-818：CUI 目标命令——`--text` 设置、`--resume` 恢复，二者互斥。
+    #[test]
+    fn session_goal_sets_resumes_and_rejects_conflict() {
+        let workspace = temp_workspace("goal");
+        let create = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "目标会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("创建会话");
+        let id = create.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+
+        let set = execute(
+            &Command::Session {
+                command: SessionCommand::Goal {
+                    session: id.clone(),
+                    text: Some("完成 G4".into()),
+                    resume: false,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("设置目标");
+        assert_eq!(set.0["goal"], "完成 G4");
+        assert_eq!(set.0["status"], "active");
+
+        let resume = execute(
+            &Command::Session {
+                command: SessionCommand::Goal {
+                    session: id.clone(),
+                    text: None,
+                    resume: true,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("恢复目标");
+        assert_eq!(resume.0["goal"], "完成 G4");
+        assert!(
+            resume.0["seq"].as_i64() > set.0["seq"].as_i64(),
+            "恢复产生新事件"
+        );
+
+        let conflict = execute(
+            &Command::Session {
+                command: SessionCommand::Goal {
+                    session: id,
+                    text: Some("x".into()),
+                    resume: true,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect_err("--text 与 --resume 互斥");
+        assert!(conflict.message.contains("互斥"), "{conflict}");
     }
 
     /// 会话生命周期：new → list → rename → archive → delete（dry-run → yes）。

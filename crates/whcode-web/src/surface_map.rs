@@ -46,6 +46,9 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("GET", "/api/preview") => Some("view.preview"),
         // 充分性报告（FR-795／ADR-085）：会话最近一次计算的只读视图。
         ("GET", "/api/coherence") => Some("view.coherence"),
+        // 会话目标（T447／FR-818）：读面与写面同一登记。
+        ("GET", "/api/goal") => Some("session.goal"),
+        ("POST", "/api/goal") => Some("session.goal"),
         ("GET", "/api/events/export") => Some("events.export"),
         // ── 证书库设置（T190、ADR-040 决策 4）：读面与连通性校验 ───────
         ("GET", "/api/certs") => Some("settings.cert.read"),
