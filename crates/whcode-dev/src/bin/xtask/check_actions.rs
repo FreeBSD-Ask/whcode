@@ -307,31 +307,13 @@ fn civil_from_days(days: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-fn json_escape(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for character in value.chars() {
-        match character {
-            '"' => escaped.push_str("\\\""),
-            '\\' => escaped.push_str("\\\\"),
-            '\n' => escaped.push_str("\\n"),
-            '\r' => escaped.push_str("\\r"),
-            '\t' => escaped.push_str("\\t"),
-            control if control.is_control() => {
-                escaped.push_str(&format!("\\u{:04x}", u32::from(control)));
-            }
-            other => escaped.push(other),
-        }
-    }
-    escaped
-}
-
 /// 清单文本：与 Python `json.dumps(ensure_ascii=False, indent=2)` 同形（2 空格缩进、
 /// 键按字典序、末尾换行），ASCII 之外的字符原样保留。
 fn manifest_text(checked_at: &str, entries: &Pinned) -> String {
     let mut text = String::from("{\n");
     text.push_str(&format!(
         "  \"checked_at\": \"{}\",\n",
-        json_escape(checked_at)
+        json::escape(checked_at)
     ));
     text.push_str(
         "  \"source\": \"GitHub API releases/latest；无 release 时取最高语义化 tag；SHA 由 commits/{tag} 解析\",\n",
@@ -342,12 +324,12 @@ fn manifest_text(checked_at: &str, entries: &Pinned) -> String {
     } else {
         text.push('\n');
         for (index, (repo, (version, sha))) in entries.iter().enumerate() {
-            text.push_str(&format!("    \"{}\": {{\n", json_escape(repo)));
+            text.push_str(&format!("    \"{}\": {{\n", json::escape(repo)));
             text.push_str(&format!(
                 "      \"version\": \"{}\",\n",
-                json_escape(version)
+                json::escape(version)
             ));
-            text.push_str(&format!("      \"sha\": \"{}\"\n", json_escape(sha)));
+            text.push_str(&format!("      \"sha\": \"{}\"\n", json::escape(sha)));
             let comma = if index + 1 == entries.len() { "" } else { "," };
             text.push_str(&format!("    }}{comma}\n"));
         }

@@ -67,8 +67,9 @@
 | `workflows` | `check-workflows.py` | 同输入均为“工作流语义门禁通过”，退出码 0 |
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
 | `check-release` | `check-release.py` | 25 组对照用例（`--write`／`--tag`／`--arch` 筛选与非法值／0 字节与损坏归档／`.sha256` 字段与文件名不符／安装验证记录名·字节·摘要不符／`--record` 越界）stdout 与退出码逐字一致；夹具为真实 zip＋tar.gz |
+| `tui-smoke` | `tui-smoke.py` | 同输入（真实 `whcode.exe`）三项检查全 PASS、退出码 0；报告 JSON 结构逐字段一致（仅换行为 LF 而非 Python 在 Windows 上的 CRLF）；缺可执行文件／路径越界的提示文案与退出码一致（越界按 xtask 约定为 2） |
 
-`whcode-xtask` 有 77 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 84 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
 FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要、
@@ -91,7 +92,10 @@ lane 的前端预算步骤改用 Rust；gzip 由 `flate2` 计算，同输入比 
 `--update`：`action-audit` job 改走 `cargo run … check-actions --online`（`gh api` 作凭据与
 HTTP 适配，`releases/latest` 非语义化 tag 或 404 时退回 tags 取最高语义版本）；真实仓库
 联网复核通过（清单内全部 action 已为上游最新），`--update` 写出的 `action-versions.json`
-与 Python 版逐字节一致，复核日期随之刷新为 2026-12-03（UTC）。**其余 20 个 Python
+与 Python 版逐字节一致，复核日期随之刷新为 2026-12-03（UTC）。同批迁移 `tui-smoke`：
+`build-release.yml` 的 Windows amd64／arm64 与 FreeBSD 的 TUI 冒烟步骤改走
+`cargo run … tui-smoke`，报告 JSON 结构与 Python 版逐字段一致，四项人工缺口继续显式
+登记（V-003）。**其余 19 个 Python
 脚本未迁移**（coherence、benchmarks、GUI 探针与测量、打包脚本、平台矩阵等），CI 仍
 调用 Python。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。

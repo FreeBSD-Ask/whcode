@@ -3851,7 +3851,8 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `cargo run … check-actions --online`，真实仓库联网复核通过、`--update` 写出的清单与
   Python 版逐字节一致（复核日期刷新为 2026-12-03 UTC）；`tui-smoke` 同批迁移（真实 exe 三项
   全 PASS、报告 JSON 结构逐字段一致，仅换行按仓库 LF 口径），Windows 两档与 FreeBSD
-  的 TUI 冒烟步骤改走 `cargo run … tui-smoke`。**未完成**：其余 19 个 Python 脚本
+  的 TUI 冒烟步骤改走 `cargo run … tui-smoke`；xtask 单测增至 84/84（新增 paths 共享模块
+  与 tui-smoke 判定用例）。**未完成**：其余 19 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
   setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的
   web-smoke、build-release／codeql／long-run 的 Python 步骤、删除

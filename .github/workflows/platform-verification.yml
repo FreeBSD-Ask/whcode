@@ -850,7 +850,7 @@ jobs:
             sh .github/scripts/platform-matrix/record-deps.sh artifacts
 
             echo "=== TUI 冒烟（--version／doctor／非交互退出；功能等价证据）==="
-            python3 .github/scripts/tui-smoke.py --exe target/debug/whcode --json artifacts/tui-smoke-freebsd.json
+            cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --exe target/debug/whcode --json artifacts/tui-smoke-freebsd.json
 
             echo "=== Web 服务端冒烟（/api/status、/api/sessions、首页；功能等价证据）==="
             python3 .github/scripts/web-smoke.py --exe target/debug/whcode --json artifacts/web-smoke-freebsd.json

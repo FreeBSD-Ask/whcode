@@ -5,6 +5,27 @@
 
 use std::collections::BTreeMap;
 
+/// JSON 字符串转义（不含外层引号）：门禁写出的清单／报告与 Python
+/// `json.dumps(ensure_ascii=False)` 同形——ASCII 之外的字符原样保留，仅转义必需字符。
+#[must_use]
+pub fn escape(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '"' => escaped.push_str("\\\""),
+            '\\' => escaped.push_str("\\\\"),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            control if control.is_control() => {
+                escaped.push_str(&format!("\\u{:04x}", u32::from(control)));
+            }
+            other => escaped.push(other),
+        }
+    }
+    escaped
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Json {
     Null,

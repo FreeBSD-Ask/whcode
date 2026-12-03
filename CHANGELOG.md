@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **TUI 冒烟迁 Rust（2026-12-04，G5-02／T457／V-003）**：新增
+  `whcode-xtask tui-smoke [--exe] [--json]`，等价 `.github/scripts/tui-smoke.py`——三项
+  可自动化检查（`--version` 退出码与程序名、`doctor --json` 的 `schema_version` 与
+  `duckdb_engine_version`、stdin 不可交互时优雅退出），报告 JSON 结构与 Python 版逐字段
+  一致（换行按仓库 LF 口径，Python 在 Windows 上写 CRLF），四项真实控制台缺口继续显式
+  登记。`build-release.yml` 的 Windows amd64／arm64 与 FreeBSD 的 TUI 冒烟步骤改走 Rust；
+  三次调用统一把 stdin 接 null、超时改为显式失败项（Python 版会抛 `TimeoutExpired`）。
+  同批把 `_safe_path` 抽成共享 `paths` 模块（`check-release`／`tui-smoke` 复用，并剥离
+  Windows `\\?\` 前缀使输出文案与 Python 同形）。证据：真实 `whcode.exe` 上两版均三项
+  PASS、退出码 0，报告 JSON 结构相等；缺可执行文件与路径越界的文案与退出码一致
+  （越界按 xtask 约定为 2）。xtask 单测 84/84。
+
 - **action 版本审计迁 Rust（2026-12-03，G5-02／T457／§5.1）**：
   `whcode-xtask check-actions` 补齐 `--online` 与 `--update`——`--online` 在离线判定
   （固定 SHA、清单 SHA、版本注释）之上逐 action 复核上游最新（`releases/latest`，非语义化

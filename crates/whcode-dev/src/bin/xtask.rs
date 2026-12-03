@@ -10,7 +10,8 @@
 //! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）、
 //! `toolchain-no-python`（工作流 Python 执行路径防复活）、
 //! `frontend-budget`（前端 JS／CSS／DOM 预算与禁用面审计）、
-//! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）。
+//! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）、`tui-smoke`
+//! （TUI 可自动化三项冒烟，人工四项缺口显式登记）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -32,6 +33,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- toolchain-no-python
 //!   cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -55,12 +57,16 @@ mod i18n_po;
 mod json;
 #[path = "xtask/knowing_first.rs"]
 mod knowing_first;
+#[path = "xtask/paths.rs"]
+mod paths;
 #[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
 #[path = "xtask/toolchain_no_python.rs"]
 mod toolchain_no_python;
 #[path = "xtask/traceability.rs"]
 mod traceability;
+#[path = "xtask/tui_smoke.rs"]
+mod tui_smoke;
 #[path = "xtask/workflows.rs"]
 mod workflows;
 
@@ -520,6 +526,7 @@ fn main() {
             traceability::gate_traceability(&root, args.iter().any(|arg| arg == "--selftest"))
         }
         Some("workflows") => workflows::gate_workflows(&root),
+        Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("code-scanning") => {
@@ -532,7 +539,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]>"
             );
             std::process::exit(2);
         }

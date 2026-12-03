@@ -30,6 +30,8 @@ use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use tar::Archive;
 
+use super::paths::{native_separators, safe_path};
+
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 const EOCD_SIGNATURE: [u8; 4] = *b"PK\x05\x06";
 const EOCD_SIZE: usize = 22;
@@ -400,50 +402,6 @@ fn record_problems(record_path: &Path, package_path: &Path, digest: &str) -> Vec
         ));
     }
     problems
-}
-
-/// 与 Python `pathlib` 的构造口径一致：`/` 归一为平台分隔符，门禁输出文案因此同形
-/// （Windows 上 `--dir D:/dist` 的提示行也写作 `D:\\dist`）。
-fn native_separators(raw: &str) -> String {
-    if std::path::MAIN_SEPARATOR == '/' {
-        raw.to_string()
-    } else {
-        raw.replace('/', std::path::MAIN_SEPARATOR_STR)
-    }
-}
-
-/// 把 CLI 输入路径限制在 base 内（原 `_safe_path`，SonarCloud S8707）。
-///
-/// 已存在的路径按真实路径解析；不存在的路径把最后一个已存在的祖先目录解析后
-/// 拼回文件名，保持与基准目录同为规范化形式（Windows 下避免 `\\?\` 前缀不一致）。
-fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
-    let resolved = resolve_path(raw);
-    let base_dir = std::fs::canonicalize(base)
-        .or_else(|_| std::path::absolute(base))
-        .map_err(|err| format!("无法解析基准目录 {}：{err}", base.display()))?;
-    if resolved != base_dir && !resolved.starts_with(&base_dir) {
-        return Err(format!(
-            "路径越界（必须在 {} 内）：{raw}",
-            base_dir.display()
-        ));
-    }
-    Ok(resolved)
-}
-
-fn resolve_path(raw: &str) -> PathBuf {
-    if let Ok(resolved) = std::fs::canonicalize(raw) {
-        return resolved;
-    }
-    let path = Path::new(raw);
-    match (path.parent(), path.file_name()) {
-        (Some(parent), Some(file)) if !parent.as_os_str().is_empty() => {
-            match std::fs::canonicalize(parent) {
-                Ok(parent) => parent.join(file),
-                Err(_) => std::path::absolute(raw).unwrap_or_else(|_| path.to_path_buf()),
-            }
-        }
-        _ => std::path::absolute(raw).unwrap_or_else(|_| path.to_path_buf()),
-    }
 }
 
 fn write_mode(directory: &Path) -> Result<i32, String> {
@@ -947,16 +905,5 @@ mod tests {
         let code = tag_mode(&dir, Some("v0.1.0"), None, Some(&dir.join("absent.txt")))
             .expect("record 需与 --arch 同用");
         assert_eq!(code, 1);
-    }
-
-    #[test]
-    fn safe_path_rejects_escape_from_cwd() {
-        let dir = temp_dir("safepath");
-        let base = dir.join("base");
-        std::fs::create_dir_all(&base).expect("建 base");
-        assert!(safe_path(&dir.join("base/ok.txt").to_string_lossy(), &base).is_ok());
-        let outside = dir.join("outside.txt");
-        let error = safe_path(&outside.to_string_lossy(), &base).expect_err("越界应失败");
-        assert!(error.contains("路径越界"), "{error}");
     }
 }
