@@ -330,6 +330,37 @@ pub fn persist(conn: &mut Connection, scheduler: &AutomationScheduler) -> Result
     whcode_store::automation::replace_all(conn, &rows)
 }
 
+/// 加载 → 取到期 → 执行回调 → 记录结果 → 持久化；返回本次产出槽位。
+///
+/// 调用方（serve 循环／前端刷新）显式驱动，本函数不建线程、不轮询。回调按产出顺序
+/// 串行执行（单写者语义）；[`RunOutcome`] 决定重试计数与自动停用。执行结果与
+/// `last_slot` 在同一次持久化中落库，重启后同一槽位不会重复产出。
+///
+/// # Errors
+///
+/// 加载、校验或持久化失败时返回 [`WhError`]；回调本身不返回错误（失败即
+/// [`RunOutcome::Failed`]，由调度器累计）。
+pub fn run_due<F>(
+    conn: &mut Connection,
+    now_ms: u64,
+    idle: bool,
+    mut execute: F,
+) -> Result<Vec<DueSlot>, WhError>
+where
+    F: FnMut(&DueSlot) -> RunOutcome,
+{
+    let mut scheduler = load(conn)?;
+    let due = scheduler.tick(now_ms, idle);
+    for slot in &due {
+        let outcome = execute(slot);
+        scheduler.complete(&slot.task_id, outcome)?;
+    }
+    if !due.is_empty() {
+        persist(conn, &scheduler)?;
+    }
+    Ok(due)
+}
+
 /// 当前时间槽：未到首次时间返回 `None`；否则 `(now - first_run) / interval`。
 fn current_slot(spec: &AutomationTaskSpec, now_ms: u64) -> Option<u64> {
     if now_ms < spec.first_run_ms {
@@ -522,6 +553,69 @@ mod tests {
         assert!(
             AutomationScheduler::restore(too_many).is_err(),
             "超过总数上限必须拒绝"
+        );
+    }
+
+    #[test]
+    fn run_due_executes_once_per_slot_across_reloads() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let mut scheduler = AutomationScheduler::new();
+        scheduler.add(spec("job", 1_000, 0)).expect("添加");
+        persist(&mut conn, &scheduler).expect("写入");
+
+        let mut calls = 0;
+        let due = run_due(&mut conn, 0, true, |_| {
+            calls += 1;
+            RunOutcome::Succeeded
+        })
+        .expect("首次驱动");
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].idempotency_key, "job:0");
+        assert_eq!(calls, 1);
+
+        // 同槽再次驱动：从库重载后仍幂等，不重复执行（重复投递的安全边界）。
+        let due = run_due(&mut conn, 0, true, |_| {
+            calls += 1;
+            RunOutcome::Succeeded
+        })
+        .expect("再次驱动");
+        assert!(due.is_empty(), "同一槽位不得重复产出");
+        assert_eq!(calls, 1);
+
+        // 下一槽恢复产出。
+        let due = run_due(&mut conn, 1_000, true, |_| {
+            calls += 1;
+            RunOutcome::Succeeded
+        })
+        .expect("下一槽");
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].idempotency_key, "job:1");
+    }
+
+    #[test]
+    fn run_due_persists_failure_and_auto_disable() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let mut scheduler = AutomationScheduler::new();
+        scheduler
+            .add(AutomationTaskSpec {
+                max_retries: 1,
+                ..spec("job", 1_000, 0)
+            })
+            .expect("添加");
+        persist(&mut conn, &scheduler).expect("写入");
+
+        let due = run_due(&mut conn, 0, true, |_| RunOutcome::Failed).expect("驱动");
+        assert_eq!(due.len(), 1);
+        let reloaded = load(&conn).expect("重载");
+        assert!(!reloaded.tasks()[0].enabled, "达到重试上限必须停用");
+        assert_eq!(reloaded.tasks()[0].attempts, 1);
+        assert!(
+            run_due(&mut conn, 5_000, true, |_| RunOutcome::Failed)
+                .expect("停用后驱动")
+                .is_empty(),
+            "停用后不得再产出"
         );
     }
 }

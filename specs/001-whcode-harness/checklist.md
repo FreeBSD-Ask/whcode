@@ -1940,9 +1940,15 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   选择器、Hook 执行后端与信任持久化／审计、实际导入动作（复制／链接）、GUI 信任面板；
   插件市场已在矩阵登记“有意差异／不排期”。
 
-- [ ] Check 522: [missing] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
+- [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不
-  常驻轮询；重复投递不重复建会话；关闭后撤销生效；唤醒预算有界。**未取得**：调度未实现。
+  常驻轮询；重复投递不重复建会话；关闭后撤销生效；唤醒预算有界。**已验（部分）**：
+  `whcode-app::automation` 10 条用例（槽位幂等键、唤醒预算 4、空闲门控、重试上限停用、
+  撤销立即生效、非法/溢出拒绝、`restore` 校验、store 往返、`run_due` 同槽跨重载不重复
+  产出、失败达上限停用并落库）；迁移 v23 持久化启用位／`last_slot`／`attempts`，store
+  3 条用例（排序保真、整体替换不残留、失败不留半更新）。
+  **登记缺口（不排期）**：周期驱动调用方未接（serve／前端尚未调用 `run_due`）；
+  “重复投递不重复建会话”只到幂等键与槽位层，建会话端到端去重未取得；GUI／Web 消费端未接。
 
 - [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包
