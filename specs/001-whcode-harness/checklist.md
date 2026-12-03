@@ -1868,7 +1868,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   与 Web 同源）；side pane 含 Files（文件树懒加载、200 条／目录上限、只读预览）、Tasks
   （任务只读快照）、Diff（100 行上限、折叠与脱敏复用）与 Terminal（管道式 shell，ADR-115：
   单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）四标签；Terminal 无内嵌
-  视图属既有有意差异（ADR-026）。**未取得**：CI 运行证据与 Code Scanning 复核；故仍不勾选。
+  视图属既有有意差异（ADR-026）。**CI 回填（2026-12-03，run `47174986212`／`47174986201`）**：
+  push 路径 platform-verification success（docs-gates 通过）、codeql 三语言 success，本地
+  `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针（run `47180706520`／
+  `47191485940`）在托管 runner 上按键注入未送达（T 循环主题与 Q 退出超时，四主题截图颜色
+  与资源预算均正常），属无交互桌面前台焦点的环境阻塞，跨 `9b29525` 与 `8418b683` 两 commit
+  稳定复现，非本批代码回归；故仍不勾选。
 
 - [ ] Check 515: [exercised] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
@@ -1879,8 +1884,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   side pane 含 Files／Tasks 两标签（文件树懒加载、200 条／目录上限、只读预览；任务只读
   快照）；Diff 标签（100 行上限、折叠与脱敏复用）与 Terminal 标签（管道式 shell，
   ADR-115：单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）已落地；
-  Browser 无内嵌视图属既有有意差异（ADR-026）。**未取得**：CI 运行证据与 Code Scanning
-  复核；故仍不勾选。
+  Browser 无内嵌视图属既有有意差异（ADR-026）。**CI 回填（2026-12-03，run
+  `47174986212`／`47174986201`）**：push 路径 platform-verification success、codeql 三语言
+  success，本地 `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针
+  （run `47180706520`／`47191485940`）按键注入未送达（无交互桌面前台焦点的环境阻塞，
+  跨 `9b29525` 与 `8418b683` 稳定复现），非本批回归；故仍不勾选。
 
 - [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：

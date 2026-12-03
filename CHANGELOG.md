@@ -129,7 +129,12 @@
   标签与 Browser 等 side pane 余项（Browser 属已登记的有意差异，不内嵌浏览器引擎）；
   **GUI 置顶分区（同日追加）**：侧栏按置顶／活跃／归档三段渲染，置顶行保留 `★` 标记；
   `gui.session.group.pinned` 键 ×13 套目录与 PO 同步；gui 77/77 绿。
-  Check 514／515 不勾，T442／T443 保持进行中。
+  **CI 回填（2026-12-03，push `9b29525`）**：platform-verification run `47174986212`
+  success（docs-gates 通过）、codeql run `47174986201` 三语言 success、本地
+  `xtask code-scanning` 0 条 open 告警。Check 514／515 均为 `exercised`，因 desktop GUI
+  探针（run `47180706520`／`47191485940`）在托管 runner 上按键注入未送达（四主题截图颜色
+  与资源预算正常；属无交互桌面前台焦点的环境阻塞，跨两个 commit 稳定复现、非本批回归）
+  而未勾选；T442／T443 保持进行中。
 
 - **设置与预览（2026-12-02，G3／T445 剩余／T446 剩余／FR-816／817／Check 517／518 部分
   取证）**：GUI 设置项可持久化可撤销——新增 `whcode_gui::{UiPreferences, SettingsStore,
