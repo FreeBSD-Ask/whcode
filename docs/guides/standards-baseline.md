@@ -59,6 +59,9 @@
 | GB/T 25000.51 | **2016**（“2019 版”为误记；国际对应 25051:2021） | 现行 | 不适用（0.1.0 未发布） | —— | 同 25051 行 |
 | SWEBOK | V4.0（2024） | 现行 | 已覆盖（作知识域目录参照） | process 规范依据 | V4.1 发布 |
 | POSIX.1-2017（IEEE 1003.1；tar/ustar 容器格式） | 2017（ISO/IEC 9945:2018 同文本） | 现行 | 部分覆盖（FreeBSD 发布包容器：VM 内 bsdtar 默认 restricted pax，POSIX 一致；不解析第三方包） | `.github/scripts/package-freebsd.sh`；ADR-083 §4／§7 | 容器格式争议或改用 pkg/ports 载体时 |
+| ISO/IEC 15948（PNG） | 2004（Edition 1，2021 年确认；官方页 29581） | 现行 | 部分覆盖（只取 8 字节签名作类型嗅探；不实现编解码，不声称符合） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版发布或需要完整解码时 |
+| ITU-T T.81（JPEG；ISO/IEC 10918-1 同文本） | 1992（09/92，现行；Corrigendum 1 在行） | 现行 | 部分覆盖（只取 SOI 标记 `FF D8 FF` 作类型嗅探；不实现编解码） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版或改用其他容器（如 JPEG XL）时 |
+| RFC 9649（WebP 图像格式） | 2024-11（Informational；RIFF 容器＋`WEBP` FourCC） | 现行 | 部分覆盖（只取 `RIFF`＋`WEBP` 头作类型嗅探；不实现编解码） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | RFC 换版或容器标识变化时 |
 
 ## 已停用与负向事实登记（防讹传引用）
 

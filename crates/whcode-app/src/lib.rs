@@ -37,6 +37,7 @@ pub mod commands;
 pub mod compaction;
 pub mod context;
 pub mod deliverables;
+pub mod device_face;
 pub mod events;
 pub mod findings;
 pub mod fonts;
@@ -46,6 +47,7 @@ pub mod interventions;
 pub mod layout;
 pub mod llm;
 pub mod maintenance;
+pub mod media;
 pub mod overview;
 pub mod panels;
 pub mod plan;
@@ -88,6 +90,10 @@ pub use context::{
     load_context, load_summary_pointer,
 };
 pub use deliverables::{Deliverable, DeliverableView, list as list_deliverables};
+pub use device_face::{
+    DEFAULT_INSTALLED_DEVICE_COMPONENTS, DeviceCapability, DevicePermissions,
+    installed_device_components,
+};
 pub use events::{EventContextState, EventDetail, EventsExport, events_export, show_event};
 pub use findings::{
     DEFAULT_FINDING_LIMIT, FindingDraft, list_finding_rows, move_finding, record_finding,
@@ -110,6 +116,10 @@ pub use llm::{
 pub use maintenance::{
     PurgeCounts, PurgeCriteria, PurgePreview, PurgeProtection, PurgeResult, purge_execute,
     purge_preview,
+};
+pub use media::{
+    AttachmentError, ImageKind, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_TOTAL_ATTACHMENT_BYTES,
+    sniff_image, validate_attachments, validate_image, validate_workspace_path,
 };
 pub use overview::{TaskCard, TaskOverview, TaskPanel, task_overview, task_panel};
 pub use plan::{PlanView, current as current_plan, is_active as plan_is_active, set as set_plan};

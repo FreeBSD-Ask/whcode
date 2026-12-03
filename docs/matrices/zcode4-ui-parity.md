@@ -29,6 +29,7 @@
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
 | C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有；yolo 缺 | 缺 | FR-813／T442／Check 514 | 模式语义变化 |
 | C 权限审批 | 工作区信任 | `docs/mcp-*`、`docs/plugin-*` | MCP 信任 ADR-104；skills／hooks 未覆盖 | 部分 | FR-820／T449 | 新执行面出现 |
+| C 权限审批 | 图片输入与浏览器／CUA 设备面 | `docs/browser-use/*`、`docs/cua/*` | 图片闭集（png／jpeg／webp 魔数）、5 MiB 单件／20 MiB 总量／8 张、工作区词法路径、6 个稳定错误码；设备三能力默认拒绝／显式授权／立即撤销；默认安装不含设备控制（ADR-112）；上传与执行后端未接线 | 部分 | FR-824／T453／Check 525 | 设备执行或上传接线 |
 | D 分叉回滚 | 会话分叉 | `docs/v4-refactor/06-ui.md` | FR-769 | 已对齐 | 既有 FR-769 | 分叉边界变化 |
 | D 分叉回滚 | 对话剪枝／回退 | `docs/file-summary-safe-rewind.md` | FR-775 | 已对齐 | 既有 FR-775 | 回退语义变化 |
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |

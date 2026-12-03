@@ -1956,9 +1956,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **未取得（登记缺口，不排期）**：Coding Plan 开关 UI 面（默认关闭、按剖面承载）；GUI 思考深度／
   模式徽标消费（FR-823 协议有 UI 缺）。
 
-- [ ] Check 525: [missing] 多模态与设备面（T453／FR-824／ADR-105）：来源：
-  `docs/browser-use/*`、`docs/cua/*`。判据：图片类型与大小校验；浏览器／CUA 未授权不执行；
-  失败结构化；默认安装不含设备控制组件；外部输入有路径边界。**未取得**：权限面 ADR 未立。
+- [x] Check 525: [exercised] 多模态与设备面（T453／FR-824／ADR-105）：来源：
+  `docs/browser-use/*`、`docs/cua/*`、`docs/adr/ADR-112-multimodal-and-device-permission-face.md`。
+  判据：图片类型与大小校验；浏览器／CUA 未授权不执行；失败结构化；默认安装不含设备控制
+  组件；外部输入有路径边界。**已验**：`media.rs` 6 项测试覆盖魔数闭集、空件、单件超限、
+  总量超限、数量超限、`..`／非根前缀路径与 6 个稳定码；`device_face.rs` 5 项测试覆盖
+  三能力默认拒绝、显式授权不隐含、立即撤销、默认安装清单为空与稳定能力名。
+  **登记缺口（不排期）**：附件上传入口与浏览器／CUA 执行后端未接线；授权为进程内状态，
+  未持久化、未落审计事件。
 
 - [ ] Check 526: [missing] 反馈、诊断与更新（T454／FR-825／ADR-105）：来源：
   `docs/ui/feedback-*.md`、`docs/desktop/auto-update-*`。判据：反馈包不含凭据与正文；用户
