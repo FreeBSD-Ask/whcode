@@ -41,7 +41,7 @@ ADR 修改判据）。
 
 | 判据 | 命令／入口 | 期望 |
 |---|---|---|
-| 发布包与 SHA256 对齐 | `build-release.yml` 内 `check-release.py --tag v0.1.0 --arch amd64 --record …` | 退出 0（包名／tag／sha256／记录四方一致） |
+| 发布包与 SHA256 对齐 | `build-release.yml` 内 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --tag v0.1.0 --arch amd64 --record …`（原 `check-release.py`，T457 迁移） | 退出 0（包名／tag／sha256／记录四方一致） |
 | 安装验证（仓库外解包运行） | 同工作流 `package-windows.py --verify` | 三条命令有可归因信号、库文件生成 |
 | 本机记录（amd64 gnullvm） | `python .github/scripts/package-windows.py --target x86_64-pc-windows-gnullvm --verify --record artifacts/install-verify-windows-amd64.txt` | 记录含 `target_triple = x86_64-pc-windows-gnullvm`（第 4 行；前 3 行是标题、utc、package），且三条命令各有可归因信号 |
 | 可重现构建 | `WHCODE_BUILD_STAMP` 由 CI 从提交时间导出（ADR-047） | 同一提交全新构建字节一致 |
@@ -164,4 +164,4 @@ v0.1.0 的发布记录为历史事实，移至 §6.2，不改写。
 
 - 版本号递增后本检查表须随新版本重写（不沿用旧证据）；
 - 验收目标、硬门禁或预算口径变更（ADR 修订）后，本表判据同步修改；
-- 发布流程本身（build-release.yml 结构）变更后，`check-release.py` 与本节须同批复核。
+- 发布流程本身（build-release.yml 结构）变更后，`whcode-xtask check-release`（原 `check-release.py`）与本节须同批复核。

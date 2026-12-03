@@ -187,6 +187,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write   # 发布包 tag／版本／SHA256 四方一致（T457 迁移自 check-release.py）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first

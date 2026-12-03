@@ -3,7 +3,8 @@
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
 //! `counts`（FR／任务／Check 计数与证据态）、`coverage`（app/store 行覆盖 ≥90%）、
 //! `i18n-po`（properties→PO 生成与漂移）、
-//! `check-actions`（CI action 固定 SHA 离线门禁）、`cache`（构建体积报告与清理）、
+//! `check-actions`（CI action 固定 SHA 离线门禁）、`check-release`（发布包 tag／版本／
+//! SHA256 四方一致校验）、`cache`（构建体积报告与清理）、
 //! `adr-limits`（ADR 失效条件承载节）、`knowing-first`（知难行易落点与任务认知卡标注）、
 //! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
 //! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）、
@@ -19,6 +20,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- coverage [--json <file>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- i18n-po [--check]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- check-actions
+//!   cargo run -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write
 //!   cargo run -p whcode-dev --bin whcode-xtask -- cache report
 //!   cargo run -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
@@ -37,6 +39,8 @@ mod adr_limits;
 mod cache;
 #[path = "xtask/check_actions.rs"]
 mod check_actions;
+#[path = "xtask/check_release.rs"]
+mod check_release;
 #[path = "xtask/code_scanning.rs"]
 mod code_scanning;
 #[path = "xtask/counts.rs"]
@@ -499,6 +503,7 @@ fn main() {
             args.iter().any(|arg| arg == "--online"),
             args.iter().any(|arg| arg == "--update"),
         ),
+        Some("check-release") => check_release::gate_check_release(&root, &args[1..]),
         Some("cache") => {
             let action = args.get(1).map(String::as_str).unwrap_or_default();
             cache::gate_cache(&root, action, args.iter().any(|arg| arg == "--apply"))
@@ -527,7 +532,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]>"
             );
             std::process::exit(2);
         }

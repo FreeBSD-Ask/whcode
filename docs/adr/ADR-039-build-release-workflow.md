@@ -120,3 +120,12 @@
   `install-verify-windows-{amd64,arm64}.txt`（决策 7 的“名称保持不变”仅 amd64 保留，
   `smoke-evidence` 更名 `smoke-evidence-windows-<arch>`，属 ADR-043 批准的命名修订）。
   ARM64 结论只作平台证据，不进入验收（ADR-013 不变）。
+
+- **2026-12-04（T457／ADR-107：门禁实现迁 Rust）**：发布门禁由 `check-release.py` 迁为
+  `whcode-xtask check-release`（`whcode-dev` 包第二二进制），`build-release.yml` 的 1 处
+  `--write` 与 3 处 `--tag --arch` 步骤改走 `cargo run --locked --quiet -p whcode-dev
+  --bin whcode-xtask -- check-release …`，发布 job 补装锁定工具链。判定语义不变
+  （包名／tag／sha256／安装验证记录四方一致），归档有效性改为本地字节判定：zip 扫描
+  EOCD 记录、tar 按 gzip 魔数解压后读首个 tar 头，与 `zipfile.is_zipfile`／
+  `tarfile.is_tarfile` 同口径；25 组对照用例（含失败路径）stdout 与退出码逐字一致。
+  迁移期 `.github/scripts/check-release.py` 保留为对照，CI 不再执行。

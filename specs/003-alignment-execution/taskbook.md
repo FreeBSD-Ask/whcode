@@ -185,7 +185,12 @@ G5 完成且以下同时成立：
     全部改走 Rust 入口（纯文档推送 run 47062174315／47063425107 实跑 success）；
     `platform-windows` lane 的 9 个门禁步骤同步切到 xtask（run 47076083499 该 job
     success）；`frontend-budget` 子命令迁入（自测与预算判定绿，gzip 量值比 Python 小
-    约 1—2% 已登记）；其余 21 个 Python 脚本未迁（Check 529 保持 missing）。
+    约 1—2% 已登记）；2026-12-04 `check-release` 子命令迁入（发布包 tag／版本／SHA256／
+    安装验证记录四方一致），`build-release.yml` 的 1 处 `--write` 与 3 处 `--tag --arch`
+    步骤改走 `cargo run … check-release`，发布 job 补装锁定工具链；25 组真实 zip＋tar.gz
+    夹具对照用例（含失败路径与 `--record` 越界）stdout 与退出码逐字一致，迁移中修复
+    1 MiB 栈缓冲溢出与成功文案路径两处真实缺陷；其余 20 个 Python 脚本未迁
+    （Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）与 [47045393633](https://github.com/FreeBSD-Ask/whcode/actions/runs/47045393633)

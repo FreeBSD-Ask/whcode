@@ -3834,9 +3834,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   锁定工具链安装与 xtask 构建步骤；`docs-gates` 纯文档推送 run 47062174315／47063425107
   实跑 success。同批把 `platform-windows` lane 的 9 个门禁步骤（eol／docs-style／
   knowing-first／adr-limits／standards-baseline／counts／traceability／workflows／
-  check-actions）切换为 `cargo run … whcode-xtask`。**未完成**：其余 22 个 Python 脚本
+  check-actions）切换为 `cargo run … whcode-xtask`。**第四批（2026-12-04，G5-02）**：
+  `check-release.py` 迁为 `whcode-xtask check-release`（发布包 tag／版本／SHA256／安装
+  验证记录四方一致；zip 按 EOCD、tar 按 gzip 魔数与首个 tar 头做本地有效性判定），
+  `build-release.yml` 的 1 处 `--write` 与 3 处 `--tag --arch` 步骤改走 Rust，发布 job
+  补装锁定工具链；25 组真实 zip＋tar.gz 夹具用例（成功路径与版本不符／0 字节／损坏归档／
+  `.sha256` 字段与文件名／记录名·字节·摘要／`--record` 越界／目录缺失）stdout 与退出码
+  逐字一致，xtask 72/72 单测；迁移中修复 `sha256_file` 1 MiB 栈缓冲溢出与成功文案
+  误用完整路径两处真实缺陷。**未完成**：其余 20 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensenova／web-ui-check／frontend-budget、FreeBSD 的
+  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的
   tui-smoke／web-smoke、build-release／codeql／long-run 的 Python 步骤、
   `check-actions --online`／`--update` 的 GitHub API 模式、删除
   requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。

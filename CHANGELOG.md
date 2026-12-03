@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **发布门禁迁 Rust（2026-12-04，G5-02／T457／ADR-039 修订）**：新增
+  `whcode-xtask check-release`，等价 `.github/scripts/check-release.py`——校验发布包
+  唯一性与归档有效性（zip 扫描 EOCD、tar 按 gzip 魔数解压后读首个 tar 头）、文件名版本
+  与 tag 一致（含预发布标识）、`.sha256` 两字段与实测摘要一致、安装验证记录首部行的
+  包名／字节数／sha256 四方一致；`--record` 路径限制在 cwd 内。`build-release.yml` 的
+  1 处 `--write` 与 3 处 `--tag --arch` 步骤改走 Rust，发布 job 补装锁定工具链。
+  等价证据：25 组真实 zip＋tar.gz 夹具用例（成功路径、版本不符、0 字节与损坏归档、
+  记录字段数／文件名／包名／字节数／摘要不符、`--record` 越界、目录缺失）stdout 与
+  退出码逐字一致；xtask 单测 72/72。迁移中修复两处真实缺陷：`sha256_file` 的 1 MiB
+  栈缓冲在 Windows 主线程溢出栈（改为 64 KiB 堆缓冲），成功文案误用记录完整路径
+  （Python 只用文件名）。**未取得**：其余 20 个 Python 脚本未迁；Check 529 missing。
+
 - **前端预算门禁迁 Rust（2026-12-03，G5-02／T457／FR-618）**：新增
   `whcode-xtask frontend-budget [--selftest]`——审计 JS gzip ≤ 50 KiB、CSS gzip ≤ 20 KiB、
   DOM 起始标签 ≤ 2000/页，禁止 `innerHTML`／`outerHTML`／`insertAdjacentHTML`、视频与

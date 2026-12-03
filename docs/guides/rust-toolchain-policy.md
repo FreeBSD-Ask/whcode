@@ -66,11 +66,13 @@
 | `traceability` | `traceability.py` | 均零断链；`--selftest` 四项通过，退出码 0 |
 | `workflows` | `check-workflows.py` | 同输入均为“工作流语义门禁通过”，退出码 0 |
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
+| `check-release` | `check-release.py` | 25 组对照用例（`--write`／`--tag`／`--arch` 筛选与非法值／0 字节与损坏归档／`.sha256` 字段与文件名不符／安装验证记录名·字节·摘要不符／`--record` 越界）stdout 与退出码逐字一致；夹具为真实 zip＋tar.gz |
 
-`whcode-xtask` 有 50 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 72 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
-FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要）。**2026-12-02（G5）**：`code-scanning`
+FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要、
+发布包名解析与 tag 版本比对、zip EOCD 与 tar 头校验、安装验证记录首部行与路径边界）。**2026-12-02（G5）**：`code-scanning`
 子命令迁入（`gh api` 只作凭据与 HTTP 适配；真实仓库复核 0 条 open 告警），CI 的
 `code-scanning` job 已改为 `cargo run … code-scanning`。**2026-12-03（G5）**：
 `toolchain-no-python` 防复活门禁落地（4 个工作流登记为迁移缺口，植入样本测试通过），
@@ -81,7 +83,11 @@ web-ui-check、coherence 仍为 Python）。`frontend-budget` 子命令迁入
 （`whcode-xtask frontend-budget [--selftest]`，58 个 xtask 单测），`platform-windows`
 lane 的前端预算步骤改用 Rust；gzip 由 `flate2` 计算，同输入比 Python `gzip.compress`
 小约 1—2%（本批 app 11566 vs 11795 B、chat 7979 vs 8175 B、CSS 6004 vs 6123 B），
-预算判定与退出码一致，量值差异在证据中登记。**其余 21 个 Python
+预算判定与退出码一致，量值差异在证据中登记。**2026-12-04（G5）**：`check-release`
+子命令迁入（发布包 tag／版本／SHA256／安装验证记录四方一致校验），`build-release.yml`
+的 1 处 `--write` 与 3 处 `--tag --arch` 步骤改走 `cargo run … check-release`，
+发布 job 补装锁定工具链；迁移中发现并修复两处真实缺陷（1 MiB 栈缓冲在 Windows
+主线程溢出栈、成功文案误用完整路径而 Python 只用记录文件名）。**其余 20 个 Python
 脚本未迁移**，CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub
 API 与清单写入，尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。

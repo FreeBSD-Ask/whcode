@@ -2028,11 +2028,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `code-scanning` 并切换对应 CI job、修复 Pillow 告警；2026-12-03 新增
   `whcode-xtask toolchain-no-python`（4 个工作流登记为迁移缺口，植入样本失败路径通过），
   `docs-gates` 除 `coherence` 外全部改走 Rust 入口（纯文档 run 47062174315／47063425107
-  实跑 success）；`platform-windows` lane 的 9 个门禁步骤切换为 xtask。**未取得**：其余
-  22 个脚本、`platform-windows` 的 setup-windows-llvm／smoke-sensenova／web-ui-check／
-  frontend-budget、FreeBSD 的 tui-smoke／web-smoke 与 build-release／codeql／long-run 的
-  Python 步骤、`check-actions --online`／`--update` 未迁，CI 仍安装 Python；故 Check 529
-  保持 missing。
+  实跑 success）；`platform-windows` lane 的 9 个门禁步骤切换为 xtask，前端预算步骤改用
+  `frontend-budget`；2026-12-04 `check-release` 迁入（25 组真实 zip＋tar.gz 夹具用例
+  stdout 与退出码逐字一致），`build-release.yml` 的 4 处调用改走 Rust。**未取得**：其余
+  20 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、`platform-windows` 的
+  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的 tui-smoke／web-smoke 与
+  build-release／codeql／long-run 的 Python 步骤、`check-actions --online`／`--update`
+  未迁，CI 仍安装 Python；故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含
