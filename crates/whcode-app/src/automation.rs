@@ -10,6 +10,7 @@
 //! - **重试上限**：连续失败达到 `max_retries` 自动停用；成功清零；
 //! - **撤销**：停用/移除立即生效；重新启用跳过积压槽，不补跑历史。
 
+use duckdb::Connection;
 use whcode_domain::{ErrorCode, WhError};
 
 /// 任务总数上限。
@@ -239,6 +240,94 @@ impl AutomationScheduler {
     pub fn is_empty(&self) -> bool {
         self.tasks.is_empty()
     }
+
+    /// 从任务集合恢复调度器（校验上限、ID 唯一性与字段范围）。
+    ///
+    /// 重启后的任务以持久化状态（启用位、最后时间槽、连续失败计数）原样恢复；
+    /// 重新启用跳过积压的语义由 [`AutomationScheduler::set_enabled`] 保证。
+    ///
+    /// # Errors
+    ///
+    /// 任务超 [`MAX_TASKS`]、ID 为空/重复、间隔为 0 或重试上限越界时返回 [`WhError`]。
+    pub fn restore(tasks: impl IntoIterator<Item = AutomationTask>) -> Result<Self, WhError> {
+        let mut scheduler = Self::new();
+        for task in tasks {
+            if scheduler.tasks.len() >= MAX_TASKS {
+                return Err(automation_err(format!(
+                    "任务总数上限 {MAX_TASKS} 已达；未接收历史任务"
+                )));
+            }
+            let id = task.spec.id.trim().to_string();
+            if id.is_empty() {
+                return Err(automation_err("任务 ID 不能为空"));
+            }
+            if scheduler
+                .tasks
+                .iter()
+                .any(|existing| existing.spec.id == id)
+            {
+                return Err(automation_err(format!("任务 ID 重复：{id}")));
+            }
+            if task.spec.interval_ms == 0 {
+                return Err(automation_err("任务间隔必须大于 0"));
+            }
+            if task.spec.max_retries == 0 || task.spec.max_retries > MAX_RETRIES {
+                return Err(automation_err(format!(
+                    "重试上限必须在 1..={MAX_RETRIES} 之间"
+                )));
+            }
+            let mut spec = task.spec.clone();
+            spec.id = id;
+            scheduler.tasks.push(AutomationTask { spec, ..task });
+        }
+        Ok(scheduler)
+    }
+}
+
+/// 从数据库加载调度器（持久化配置与恢复状态）。
+///
+/// # Errors
+///
+/// 数据库读取、持久化值损坏或恢复校验失败时返回 [`WhError`]。
+pub fn load(conn: &Connection) -> Result<AutomationScheduler, WhError> {
+    let tasks = whcode_store::automation::list(conn)?
+        .into_iter()
+        .map(|row| AutomationTask {
+            spec: AutomationTaskSpec {
+                id: row.id,
+                interval_ms: row.interval_ms,
+                first_run_ms: row.first_run_ms,
+                idle_only: row.idle_only,
+                max_retries: row.max_retries,
+            },
+            enabled: row.enabled,
+            last_slot: row.last_slot,
+            attempts: row.attempts,
+        });
+    AutomationScheduler::restore(tasks)
+}
+
+/// 保存调度器（事务整体替换，保持有界）。
+///
+/// # Errors
+///
+/// 任务校验失败或数据库写入失败时返回 [`WhError`]。
+pub fn persist(conn: &mut Connection, scheduler: &AutomationScheduler) -> Result<(), WhError> {
+    let rows: Vec<whcode_store::automation::AutomationRow> = scheduler
+        .tasks()
+        .iter()
+        .map(|task| whcode_store::automation::AutomationRow {
+            id: task.spec.id.clone(),
+            interval_ms: task.spec.interval_ms,
+            first_run_ms: task.spec.first_run_ms,
+            idle_only: task.spec.idle_only,
+            max_retries: task.spec.max_retries,
+            enabled: task.enabled,
+            last_slot: task.last_slot,
+            attempts: task.attempts,
+        })
+        .collect();
+    whcode_store::automation::replace_all(conn, &rows)
 }
 
 /// 当前时间槽：未到首次时间返回 `None`；否则 `(now - first_run) / interval`。
@@ -252,6 +341,7 @@ fn current_slot(spec: &AutomationTaskSpec, now_ms: u64) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use duckdb::Connection;
 
     fn spec(id: &str, interval_ms: u64, first_run_ms: u64) -> AutomationTaskSpec {
         AutomationTaskSpec {
@@ -375,6 +465,63 @@ mod tests {
         assert!(
             scheduler.add(spec("overflow", 1_000, 0)).is_err(),
             "任务总数上限"
+        );
+    }
+
+    #[test]
+    fn persist_roundtrips_through_the_store() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+
+        let mut scheduler = AutomationScheduler::new();
+        scheduler.add(spec("nightly", 1_000, 0)).expect("添加");
+        scheduler.tick(2_000, false);
+        persist(&mut conn, &scheduler).expect("写入");
+
+        let restored = load(&conn).expect("读取");
+        assert_eq!(restored.tasks().len(), 1);
+        assert_eq!(restored.tasks()[0].spec.id, "nightly");
+        assert_eq!(
+            restored.tasks()[0].last_slot,
+            scheduler.tasks()[0].last_slot
+        );
+    }
+
+    #[test]
+    fn restore_rejects_overflow_duplicate_and_invalid_specs() {
+        assert!(
+            AutomationScheduler::restore(Vec::new()).is_ok(),
+            "空调度器可恢复"
+        );
+        let duplicate = vec![
+            AutomationTask {
+                spec: spec("dup", 1_000, 0),
+                enabled: true,
+                last_slot: None,
+                attempts: 0,
+            },
+            AutomationTask {
+                spec: spec("dup", 2_000, 0),
+                enabled: true,
+                last_slot: None,
+                attempts: 0,
+            },
+        ];
+        assert!(
+            AutomationScheduler::restore(duplicate).is_err(),
+            "重复 ID 必须拒绝"
+        );
+        let too_many = (0..=MAX_TASKS)
+            .map(|index| AutomationTask {
+                spec: spec(&format!("t{index}"), 1_000, 0),
+                enabled: true,
+                last_slot: None,
+                attempts: 0,
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            AutomationScheduler::restore(too_many).is_err(),
+            "超过总数上限必须拒绝"
         );
     }
 }

@@ -90,7 +90,7 @@
 | O 远程协作 | Docker／WSL 后端 | `docs/remote/*` | 无 | 有意差异 | 差异：平台范围不含 Docker／WSL；代价：无该通道；承担者：用户；复审触发：平台范围 ADR 修订 | 平台范围修订 |
 | O 远程协作 | 会话分享 | `docs/conversation-share-v1.md` | 本地脱敏导出包（自校验 sha256、事件／字节上限、不覆盖、嵌套凭据脱敏）；可选落地页未排期 | 已对齐 | FR-822／T451／Check 523 | 分享格式变化 |
 | O 远程协作 | 手机远控与 Bot | `docs/mobile-remote-control-android.md` | 无 | 有意差异 | 差异：需配对与最小权限 ADR；代价：无移动远控；承担者：用户；复审触发：远程安全 ADR 批准 | 远程安全 ADR |
-| O 远程协作 | 自动化与定时任务 | `docs/automation-*.md` | `whcode_app::automation` 调度状态机（幂等槽、唤醒预算 4、空闲门控、重试上限、启停撤销）；持久化与执行器接线未取 | 部分 | FR-821／T450／Check 522 | 调度协议变化 |
+| O 远程协作 | 自动化与定时任务 | `docs/automation-*.md` | `whcode_app::automation` 调度状态机（幂等槽、唤醒预算 4、空闲门控、重试上限、启停撤销）＋迁移 v23 持久化（启用位／`last_slot`／`attempts`、整体替换、随导出）；真实驱动与执行器接线未取 | 部分 | FR-821／T450／Check 522 | 调度协议变化 |
 | P 工程过程 | 文件级架构约束 | `architecture-policy.yaml` | 分层／布局／clippy | 已对齐 | 既有 NFR-214／215 | 门禁变化 |
 | P 工程过程 | 净室复刻方法 | craft-anything `AGENTS.md` 规则 23—25 | ADR-105／指南已立 | 部分 | FR-809／T438 | 方法修订 |
 | P 工程过程 | 工具链 Rust-only | craft-anything `AGENTS.md` 规则 11 | `whcode-xtask` 已迁 eol／docs-style／counts／coverage／i18n-po／check-actions（离线）／adr-limits／knowing-first／standards-baseline／traceability／workflows／code-scanning／inventory；`docs-gates` 除 coherence 外全走 Rust；`toolchain-no-python` 防复活门禁（4 个工作流登记缺口）已落；其余 22 脚本仍 Python | 部分 | FR-828／T457／Check 529 | 迁移完成 |

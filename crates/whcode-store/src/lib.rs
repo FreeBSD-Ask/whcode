@@ -36,6 +36,7 @@
 
 pub mod approval_rules;
 pub mod audit;
+pub mod automation;
 pub mod backup;
 pub mod checkpoints;
 pub mod coherence;

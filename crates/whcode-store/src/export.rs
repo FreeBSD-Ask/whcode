@@ -5,7 +5,8 @@
 //!
 //! ## 范围
 //!
-//! 导出 15 张业务表（[`EXPORT_TABLES`]）；其中 `approval_rules` 列入
+//! 导出 17 张业务表（[`EXPORT_TABLES`]）；其中 `approval_rules`、`session_drafts` 与
+//! `automation_tasks` 列入
 //! [`OPTIONAL_TABLES`]——旧导出文件缺该表时按无规则导入，不报错（ADR-095）。
 //! **不含** [`EXCLUDED_TABLES`]：
 //!
@@ -83,13 +84,16 @@ pub const EXPORT_TABLES: &[&str] = &[
     // 会话草稿（T442／FR-813）：用户未提交的本地内容，属工作区数据（退出权：可带走）。
     // 旧版本导出没有该表，故同时列入可选表。
     "session_drafts",
+    // 自动化与定时任务（T450／FR-821）：工作区级调度配置与恢复状态，属工作区数据。
+    // 旧版本导出没有该表，故同时列入可选表。
+    "automation_tasks",
 ];
 
 /// 允许在导出文件中缺失的表（向后兼容，ADR-095）。
 ///
 /// 旧版本（v0.1.1 及更早）导出不含这些表；导入时按“无数据”处理而不是报错。
 /// **新版本导出一律包含**；既有表缺失仍视为文件损坏并报错，不得宽容。
-pub const OPTIONAL_TABLES: &[&str] = &["approval_rules", "session_drafts"];
+pub const OPTIONAL_TABLES: &[&str] = &["approval_rules", "session_drafts", "automation_tasks"];
 
 /// 表是否允许在导出文件中缺失（ADR-095）。
 #[must_use]
@@ -129,6 +133,7 @@ pub const TABLE_KEY_COLUMNS: &[(&str, &[&str])] = &[
     ("context_windows", &["id"]),
     ("session_overview", &["session_id"]),
     ("approval_rules", &["tool"]),
+    ("automation_tasks", &["id"]),
 ];
 
 /// 导出文件清单。

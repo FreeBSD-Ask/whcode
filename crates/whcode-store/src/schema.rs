@@ -1,6 +1,7 @@
 //! # 存储 schema 与版本化迁移（T032、T033）
 //!
-//! 15 张表与 `data-model.md` §1 一一对应。迁移是**唯一**建表入口；其他模块不得自行
+//! 正式表与 `data-model.md` §1 一一对应（含 v19—v23 的组织态、分屏与自动化追加表）。
+//! 迁移是**唯一**建表入口；其他模块不得自行
 //! `CREATE TABLE` 正式表。迁移在一个事务内执行：SQL 失败时不写入 `schema_migrations`，
 //! 数据库不会被标记为新版本（NFR-103、§7.4）。
 //!
@@ -41,10 +42,10 @@ use whcode_domain::{ErrorCode, WhError};
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 22;
+pub const STORE_SCHEMA_VERSION: u32 = 23;
 
 /// 正式表数量（含 `schema_migrations`）。
-pub const TABLE_COUNT: usize = 24;
+pub const TABLE_COUNT: usize = 25;
 
 const MIGRATION_0001: &str = include_str!("../migrations/0001_initial.sql");
 const MIGRATION_0002: &str = include_str!("../migrations/0002_event_trace_indexes.sql");
@@ -68,6 +69,7 @@ const MIGRATION_0019: &str = include_str!("../migrations/0019_sessions_pinned.sq
 const MIGRATION_0020: &str = include_str!("../migrations/0020_sessions_read_cursor.sql");
 const MIGRATION_0021: &str = include_str!("../migrations/0021_session_drafts.sql");
 const MIGRATION_0022: &str = include_str!("../migrations/0022_gui_layout.sql");
+const MIGRATION_0023: &str = include_str!("../migrations/0023_automation_tasks.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -93,6 +95,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (20, MIGRATION_0020),
     (21, MIGRATION_0021),
     (22, MIGRATION_0022),
+    (23, MIGRATION_0023),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

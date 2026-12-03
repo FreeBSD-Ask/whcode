@@ -3803,9 +3803,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   shell 块、注释与包名放过（xtask 55/55 单测）。CI 的 `docs-gates` job 除 `coherence` 外
   全部改走 `whcode-xtask`（eol／docs-style／knowing-first／adr-limits／standards-baseline／
   counts／traceability／i18n-po／workflows／check-actions／toolchain-no-python），并新增
-  锁定工具链安装与 xtask 构建步骤。**未完成**：其余 22 个 Python 脚本（含 coherence、
-  benchmarks、GUI 探针与测量）、`platform-verification` 平台 job 与 build-release／codeql／
-  long-run 的 Python 步骤、`check-actions --online`／`--update` 的 GitHub API 模式、删除
+  锁定工具链安装与 xtask 构建步骤；`docs-gates` 纯文档推送 run 47062174315／47063425107
+  实跑 success。同批把 `platform-windows` lane 的 9 个门禁步骤（eol／docs-style／
+  knowing-first／adr-limits／standards-baseline／counts／traceability／workflows／
+  check-actions）切换为 `cargo run … whcode-xtask`。**未完成**：其余 22 个 Python 脚本
+  （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
+  setup-windows-llvm／smoke-sensenova／web-ui-check／frontend-budget、FreeBSD 的
+  tui-smoke／web-smoke、build-release／codeql／long-run 的 Python 步骤、
+  `check-actions --online`／`--update` 的 GitHub API 模式、删除
   requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
