@@ -16,7 +16,7 @@
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
 | A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过 | 已对齐 | FR-810／T439／Check 511 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440 | 队列语义变化 |
-| A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447／Check 519 | Goal 协议变化 |
+| A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | `/goal`／`/target`／`replace`／`resume` 经应用门面；GUI 输入拦截＋运行中有界 FIFO（8）保序；Web `GET/POST /api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |
 | A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | FR-806 部分 | 缺 | FR-810／T439 | 上下文协议变化 |
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
@@ -40,8 +40,8 @@
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
 | F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 无 | 缺 | FR-826／T455／Check 527 | 并发模型变化 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
-| G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
-| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
+| G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
+| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
 | G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | 无 | 缺 | FR-818／T447 | 投影行变化 |
 | H 技能 | SKILL.md 与 frontmatter | `docs/skills/*` | ADR-053 | 已对齐 | 既有 FR-791 | 技能格式变化 |
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；slash／`$` 缺 | 缺 | FR-820／T449／Check 521 | 目录协议变化 |
@@ -70,7 +70,7 @@
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区；无右栏 | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
 | M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；side pane 标签／终端标签／文件树仍缺 | 部分 | FR-814／T443 | 分屏语义变化 |
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
-| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、草稿（v21）、通知路由、侧栏分页与会话×任务字段级 join（读取层派生计数）；任务草稿与 Web 任务页仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 任务页仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
