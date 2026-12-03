@@ -76,6 +76,7 @@ pub mod turn;
 pub mod view_source;
 pub mod views;
 pub mod webhooks;
+pub mod workflow;
 pub mod workspace;
 
 pub use approval::{
@@ -167,5 +168,9 @@ pub use task::{
 pub use todo::{TodoEntry, TodoView, counts_by_status, current as current_todos};
 pub use views::{purge_counts_value, session_value, task_value};
 pub use whcode_store::MAX_DRAFT_BYTES;
+pub use workflow::{
+    MAX_PROMPT_CHARS as MAX_WORKFLOW_PROMPT_CHARS, MAX_READY_BATCH, MAX_STEPS, StepState,
+    WorkflowRun, WorkflowStep,
+};
 // 会话行类型（门面 `CommandOutcome::Session` 的载荷；前端据此渲染，无需依赖 store）。
 pub use whcode_store::SessionRow;

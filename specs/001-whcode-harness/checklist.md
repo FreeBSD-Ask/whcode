@@ -1920,10 +1920,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   gui 目标入队／退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条、app goal 2 条。
   **未取得**：Goal 验证分界／todo 摘要（T447 其余面）与 TUI 目标面板，故 T447 不勾。
 
-- [ ] Check 520: [missing] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
+- [ ] Check 520: [exercised] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可
   join 且超时终止；工作流并发不超全局上限；失败结构化传播；UI 状态与徽标一致；不每会话
-  新增常驻线程。**未取得**：编排未实现。
+  新增常驻线程。**已验（部分）**：`subagents` 状态机 5 条用例（在途 2／累计 16／深度 1、
+  看门狗超时、`join` 按提交序、取消与结构化失败）＋`workflow` 5 条用例（无环规划、就绪
+  批次 ≤2、失败只跳过传递依赖、上限与非法输入）；两者纯内存、不建线程、不触库，单写者
+  保持。**登记缺口（不排期）**：真实子 turn 后台接线与事件镜像未取；UI 颜色／模型／工具
+  徽标未接；“后台可 join”目前是状态机语义，不是端到端运行证据。
 
 - [ ] Check 521: [missing] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
   `docs/hooks-runtime-contract.md`、`docs/ui/conversation-skill-catalog-lifecycle.md`。

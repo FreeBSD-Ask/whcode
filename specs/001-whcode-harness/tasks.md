@@ -3647,9 +3647,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （queued／running／completed／failed／timed_out／cancelled，终态不可回退；在途 2、
   累计 16、深度 1；看门狗默认 120 s 可配置且有上限；`tick` 超时、`cancel_all` 取消、
   `join` 按提交顺序、结构化失败与背压）。单写者保持：只做语义，不新开线程、不触库。
-  测试 5 条（上限、重复／深度／空提示词、超时与 join 序、取消与终态）。**未取得**：
-  真实子 turn 后台接线、事件镜像、声明式工作流依赖调度、UI 颜色／模型／工具徽标；
-  Check 520 保持 missing。
+  测试 5 条（上限、重复／深度／空提示词、超时与 join 序、取消与终态）。
+  **声明式工作流（2026-12-03 续）**：新增 `whcode_app::workflow`——步骤数据描述
+  （id／依赖／提示／超时），规划期校验唯一性、依赖存在、无环（拓扑序稳定）与上限
+  （16 步、提示 4000 字符）；`WorkflowRun::ready` 返回声明序就绪批次（≤2，对齐在途
+  上限），`complete` 解锁依赖，`fail` 只把传递依赖标 `skipped`、无依赖分支继续；
+  纯内存、不写库、不建线程。测试 5 条。**登记缺口（不排期）**：真实子 turn 后台接线、
+  事件镜像、UI 颜色／模型／工具徽标；Check 520 以 `[exercised]` 记录状态机与工作流部分。
 
 - [ ] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
   `$` mention、外部 agent 配置只读导入；Hook 生命周期、matcher、信任审批；插件市场与
