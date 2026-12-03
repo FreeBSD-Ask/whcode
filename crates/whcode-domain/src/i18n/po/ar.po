@@ -1976,8 +1976,20 @@ msgstr "نشطة"
 msgid "web.session.group_archived"
 msgstr "مؤرشفة"
 
+msgid "web.session.group_pinned"
+msgstr "مثبتة"
+
 msgid "web.session.none"
 msgstr "لا توجد جلسة محددة"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "التالي"
+
+msgid "web.session.page_prev"
+msgstr "السابق"
 
 msgid "web.session.preview_required"
 msgstr "عاين قبل تأكيد الحذف"

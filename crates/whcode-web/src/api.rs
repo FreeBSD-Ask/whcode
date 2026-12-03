@@ -699,8 +699,17 @@ pub fn handle_request_with_llm(
             }
         }
         (Method::Get, "/api/sessions") => {
-            // 侧栏目录（FR-746）：搜索/排序/归档分组与 GUI 同一应用服务（session_directory）。
-            // 参数非法值回落默认（不报错）：`sort` 未知→最近活跃，`group` 未知→仅活跃。
+            // 侧栏目录（FR-746）：搜索/排序/归档/置顶分组与分页同 GUI 同一应用服务
+            // （session_directory）。参数非法值回落默认（不报错）：`sort` 未知→最近活跃，
+            // `group` 未知→仅活跃，`page`/`page_size` 非法→回落。
+            let page_size = query_value("page_size")
+                .and_then(|value| value.parse::<usize>().ok())
+                .unwrap_or(whcode_app::LIST_SESSIONS_LIMIT)
+                .clamp(1, 50);
+            let page = query_value("page")
+                .and_then(|value| value.parse::<usize>().ok())
+                .unwrap_or(1)
+                .max(1);
             let directory_query = whcode_app::SessionDirectoryQuery {
                 search: query_value("q").unwrap_or("").to_string(),
                 sort: match query_value("sort") {
@@ -710,7 +719,8 @@ pub fn handle_request_with_llm(
                 },
                 include_archived: matches!(query_value("group"), Some("all" | "archived")),
                 unread_only: matches!(query_value("unread"), Some("1" | "true")),
-                limit: whcode_app::LIST_SESSIONS_LIMIT,
+                offset: page.saturating_sub(1).saturating_mul(page_size),
+                limit: page_size,
             };
             match whcode_app::session_directory(conn, &policy, actor, &directory_query) {
                 Ok(entries) => {
@@ -723,6 +733,7 @@ pub fn handle_request_with_llm(
                                 object.insert(
                                     "group".to_string(),
                                     serde_json::json!(match entry.group {
+                                        whcode_app::SessionGroup::Pinned => "pinned",
                                         whcode_app::SessionGroup::Active => "active",
                                         whcode_app::SessionGroup::Archived => "archived",
                                     }),
@@ -731,11 +742,27 @@ pub fn handle_request_with_llm(
                             value
                         })
                         .collect();
+                    // 总数取自同一有界窗口（LIST_SESSIONS_LIMIT 封顶）：分页只在窗口内。
+                    let total = whcode_app::session_directory(
+                        conn,
+                        &policy,
+                        actor,
+                        &whcode_app::SessionDirectoryQuery {
+                            offset: 0,
+                            limit: whcode_app::LIST_SESSIONS_LIMIT,
+                            ..directory_query.clone()
+                        },
+                    )
+                    .map(|window| window.len())
+                    .unwrap_or(sessions.len());
                     HttpResponse::json(
                         200,
                         &serde_json::json!({
                             "schema_version": whcode_domain::SCHEMA_VERSION,
                             "sessions": sessions,
+                            "offset": directory_query.offset,
+                            "limit": page_size,
+                            "total": total,
                         }),
                     )
                 }
@@ -4089,6 +4116,14 @@ mod tests {
         // 非法 sort 回落默认、不报错（参数容错口径）。
         let body = fetch("/api/sessions?sort=unknown");
         assert_eq!(body["sessions"].as_array().expect("数组").len(), 2);
+
+        // 分页（T442／G2-06）：total 与分页窗口同源；越界页夹到末页由前端处理。
+        let body = fetch("/api/sessions?sort=title&group=all&page=2&page_size=2");
+        assert_eq!(body["total"], 3);
+        assert_eq!(body["offset"], 2);
+        let sessions = body["sessions"].as_array().expect("数组");
+        assert_eq!(sessions.len(), 1, "第二页只剩 1 条");
+        assert_eq!(sessions[0]["title"], "beta");
 
         // 内容检索（P3.3／ADR-076）：命中消息正文并带定长片段。
         let body = fetch("/api/search?q=wal");

@@ -50,7 +50,9 @@ pub enum SessionSort {
 /// 会话分组（侧栏分段，FR-746）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionGroup {
-    /// 未归档。
+    /// 置顶（未归档且 `pinned`）。
+    Pinned,
+    /// 未归档、未置顶。
     Active,
     /// 已归档。
     Archived,
@@ -80,6 +82,8 @@ pub struct SessionDirectoryQuery {
     pub include_archived: bool,
     /// 仅列出未读会话（T442／FR-813；SQL 层先过滤再截断）。
     pub unread_only: bool,
+    /// 分页起点（T442／FR-813；0＝从首条；封顶于读取窗口 `LIST_SESSIONS_LIMIT`）。
+    pub offset: usize,
     /// 条数上限（0 视为 1）。
     pub limit: usize,
 }
@@ -107,10 +111,12 @@ pub fn session_directory(
     let limit = query.limit.clamp(1, LIST_SESSIONS_LIMIT);
     // 归档过滤在应用层完成：一次读取两类分组，避免两条 SQL 与两次权限判定。
     // 未读过滤在 SQL 层完成（先过滤再 LIMIT），避免已读会话占满窗口。
+    // 分页在应用层完成：读取窗口固定为 LIST_SESSIONS_LIMIT（有界），排序后切
+    // [offset, offset+limit)，避免已读会话占满窗口导致分页不可达。
     let rows = if query.unread_only {
-        directory::list_unread_sessions(conn, true, limit)?
+        directory::list_unread_sessions(conn, true, LIST_SESSIONS_LIMIT)?
     } else {
-        directory::list_sessions(conn, true, limit)?
+        directory::list_sessions(conn, true, LIST_SESSIONS_LIMIT)?
     };
     let mut entries: Vec<SessionEntry> = rows
         .into_iter()
@@ -123,6 +129,8 @@ pub fn session_directory(
         .map(|session| SessionEntry {
             group: if session.archived {
                 SessionGroup::Archived
+            } else if session.pinned {
+                SessionGroup::Pinned
             } else {
                 SessionGroup::Active
             },
@@ -131,8 +139,9 @@ pub fn session_directory(
         .collect();
     entries.sort_by(|left, right| {
         let group_rank = |group: SessionGroup| match group {
-            SessionGroup::Active => 0,
-            SessionGroup::Archived => 1,
+            SessionGroup::Pinned => 0,
+            SessionGroup::Active => 1,
+            SessionGroup::Archived => 2,
         };
         group_rank(left.group)
             .cmp(&group_rank(right.group))
@@ -152,8 +161,9 @@ pub fn session_directory(
             })
             .then_with(|| left.session.id.cmp(&right.session.id))
     });
-    entries.truncate(limit);
-    Ok(entries)
+    let start = query.offset.min(entries.len());
+    let end = start.saturating_add(limit).min(entries.len());
+    Ok(entries[start..end].to_vec())
 }
 
 /// 创建会话请求。
@@ -475,7 +485,7 @@ mod tests {
     use super::*;
     use crate::authz::{DefaultPolicy, actor_with_all_capabilities};
     use duckdb::params;
-    use whcode_store::{apply_migrations, get_session};
+    use whcode_store::{apply_migrations, get_session, set_pinned};
 
     fn migrated() -> Connection {
         let conn = Connection::open_in_memory().expect("内存数据库");
@@ -523,6 +533,7 @@ mod tests {
             sort: SessionSort::Title,
             include_archived: false,
             unread_only: false,
+            offset: 0,
             limit: 10,
         };
         let entries = session_directory(&conn, &policy, &actor, &active).expect("目录");
@@ -573,6 +584,72 @@ mod tests {
         let err = session_directory(&conn, &policy, &actor, &oversized).expect_err("超长搜索词");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
         assert!(!err.retryable);
+    }
+
+    #[test]
+    fn session_directory_groups_pinned_first_and_paginates() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let a = new_session(
+            &conn,
+            &policy,
+            &actor,
+            NewSession {
+                title: "A".into(),
+                model: None,
+            },
+            1_000,
+        )
+        .expect("a");
+        let b = new_session(
+            &conn,
+            &policy,
+            &actor,
+            NewSession {
+                title: "B".into(),
+                model: None,
+            },
+            2_000,
+        )
+        .expect("b");
+        let c = new_session(
+            &conn,
+            &policy,
+            &actor,
+            NewSession {
+                title: "C".into(),
+                model: None,
+            },
+            3_000,
+        )
+        .expect("c");
+        set_pinned(&mut conn, &[b.id.as_str()], true, "directory-test").expect("置顶 B");
+
+        let base = SessionDirectoryQuery {
+            include_archived: false,
+            limit: 10,
+            ..SessionDirectoryQuery::default()
+        };
+        let all = session_directory(&conn, &policy, &actor, &base).expect("目录");
+        assert_eq!(
+            all.iter()
+                .map(|e| e.session.id.as_str())
+                .collect::<Vec<_>>(),
+            vec![b.id.as_str(), c.id.as_str(), a.id.as_str()],
+            "置顶区在前，其余按最近活跃（B 置顶且最新）"
+        );
+        assert_eq!(all[0].group, SessionGroup::Pinned);
+        assert_eq!(all[2].group, SessionGroup::Active);
+
+        let page2 = SessionDirectoryQuery {
+            offset: 2,
+            limit: 1,
+            ..SessionDirectoryQuery::default()
+        };
+        let page = session_directory(&conn, &policy, &actor, &page2).expect("第二页");
+        assert_eq!(page.len(), 1, "分页切到第三行");
+        assert_eq!(page[0].session.id, a.id);
     }
 
     #[test]

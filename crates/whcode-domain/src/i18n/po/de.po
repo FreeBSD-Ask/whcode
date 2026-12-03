@@ -1976,8 +1976,20 @@ msgstr "Aktiv"
 msgid "web.session.group_archived"
 msgstr "Archiviert"
 
+msgid "web.session.group_pinned"
+msgstr "Angeheftet"
+
 msgid "web.session.none"
 msgstr "Keine Sitzung ausgewählt"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "Weiter"
+
+msgid "web.session.page_prev"
+msgstr "Zurück"
 
 msgid "web.session.preview_required"
 msgstr "Vor dem Bestätigen der Löschung zuerst die Vorschau aufrufen"

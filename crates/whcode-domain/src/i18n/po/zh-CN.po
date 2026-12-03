@@ -1976,8 +1976,20 @@ msgstr "活跃"
 msgid "web.session.group_archived"
 msgstr "归档"
 
+msgid "web.session.group_pinned"
+msgstr "置顶"
+
 msgid "web.session.none"
 msgstr "未选择会话"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "下一页"
+
+msgid "web.session.page_prev"
+msgstr "上一页"
 
 msgid "web.session.preview_required"
 msgstr "须先预览再确认删除"

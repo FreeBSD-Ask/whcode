@@ -547,6 +547,9 @@ main {
 .rows li:last-child { border-block-end: none; }
 .rows li:hover { background: var(--surface-hover); }
 #session-list li { cursor: pointer; }
+/* 分页条（T442／G2-06）：单页时不渲染；按钮沿用工具栏样式。 */
+#session-pages { justify-content: flex-end; }
+#session-pages span { padding-inline: var(--space-2); }
 /* 未读（T442／G2-06）：仅加粗、不改色，避免与主题强调色冲突；不引入新动效。 */
 #session-list li.unread { font-weight: 600; }
 #session-list li[aria-current="true"] {

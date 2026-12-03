@@ -1976,8 +1976,20 @@ msgstr "सक्रिय"
 msgid "web.session.group_archived"
 msgstr "आर्काइव किए गए"
 
+msgid "web.session.group_pinned"
+msgstr "पिन किए गए"
+
 msgid "web.session.none"
 msgstr "कोई सत्र नहीं चुना गया"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "अगला"
+
+msgid "web.session.page_prev"
+msgstr "पिछला"
 
 msgid "web.session.preview_required"
 msgstr "हटाने की पुष्टि से पहले पूर्वावलोकन ज़रूरी है"

@@ -1976,8 +1976,20 @@ msgstr "作用中"
 msgid "web.session.group_archived"
 msgstr "已封存"
 
+msgid "web.session.group_pinned"
+msgstr "置頂"
+
 msgid "web.session.none"
 msgstr "未選取工作階段"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "下一頁"
+
+msgid "web.session.page_prev"
+msgstr "上一頁"
 
 msgid "web.session.preview_required"
 msgstr "請先預覽再確認刪除"

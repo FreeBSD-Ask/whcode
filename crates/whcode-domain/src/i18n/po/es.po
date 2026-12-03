@@ -1976,8 +1976,20 @@ msgstr "Activas"
 msgid "web.session.group_archived"
 msgstr "Archivadas"
 
+msgid "web.session.group_pinned"
+msgstr "Fijados"
+
 msgid "web.session.none"
 msgstr "Ninguna sesión seleccionada"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "Siguiente"
+
+msgid "web.session.page_prev"
+msgstr "Anterior"
 
 msgid "web.session.preview_required"
 msgstr "Previsualice antes de confirmar la eliminación"

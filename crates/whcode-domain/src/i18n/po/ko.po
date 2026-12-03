@@ -1976,8 +1976,20 @@ msgstr "진행 중"
 msgid "web.session.group_archived"
 msgstr "보관됨"
 
+msgid "web.session.group_pinned"
+msgstr "고정됨"
+
 msgid "web.session.none"
 msgstr "선택한 세션이 없습니다"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "다음"
+
+msgid "web.session.page_prev"
+msgstr "이전"
 
 msgid "web.session.preview_required"
 msgstr "삭제를 확인하기 전에 먼저 미리보십시오"

@@ -140,7 +140,11 @@ const sessionQuery = {
   sort: initialParams.get("sort") ?? "last_active",
   group: initialParams.get("group") === "all" ? "all" : "active",
   unread: initialParams.get("unread") === "1",
+  page: Number.parseInt(initialParams.get("page") ?? "1", 10) || 1,
 };
+
+/** 每页会话数（T442／G2-06；与 GUI 14 行／页同量级，服务端再封顶 50）。 */
+const SESSION_PAGE_SIZE = 20;
 
 /** 有界输入去抖：侧栏搜索不按键触发请求风暴。 */
 function debounce(fn, wait) {
@@ -155,6 +159,8 @@ async function loadSessions() {
   const params = new URLSearchParams({
     sort: sessionQuery.sort,
     group: sessionQuery.group,
+    page: String(sessionQuery.page),
+    page_size: String(SESSION_PAGE_SIZE),
   });
   if (sessionQuery.q.trim() !== "") {
     params.set("q", sessionQuery.q.trim());
@@ -196,7 +202,9 @@ async function loadSessions() {
         heading.textContent =
           group === "archived"
             ? t("web.session.group_archived", "归档")
-            : t("web.session.group_active", "活跃");
+            : group === "pinned"
+              ? t("web.session.group_pinned", "置顶")
+              : t("web.session.group_active", "活跃");
         list.append(heading);
       }
       const item = document.createElement("li");
@@ -232,9 +240,56 @@ async function loadSessions() {
     }
     updateSessionHighlight();
   }
+  renderSessionPages(data);
+  // 页码越界（筛选或删除后）：夹到末页并重取一次，避免停在空页。
+  const pages = Math.max(
+    1,
+    Math.ceil((data.total ?? sessions.length) / SESSION_PAGE_SIZE),
+  );
+  if (sessions.length === 0 && sessionQuery.page > pages) {
+    sessionQuery.page = pages;
+    loadSessions().catch(() => {});
+    return;
+  }
   if (state.session === null && sessions.length > 0) {
     selectSession(sessions[0].id); // 无 ?session= 参数时自动选中首个会话
   }
+}
+
+/** 分页条（T442／G2-06）：上一页／下一页与页码；单页时不渲染，减少噪音。 */
+function renderSessionPages(data) {
+  const bar = el("session-pages");
+  if (!bar) {
+    return;
+  }
+  bar.textContent = "";
+  const total = data.total ?? (data.sessions ?? []).length;
+  const pages = Math.max(1, Math.ceil(total / SESSION_PAGE_SIZE));
+  if (pages <= 1) {
+    return;
+  }
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.textContent = t("web.session.page_prev", "上一页");
+  prev.disabled = sessionQuery.page <= 1;
+  prev.addEventListener("click", () => {
+    sessionQuery.page = Math.max(1, sessionQuery.page - 1);
+    loadSessions().catch(() => {});
+  });
+  const label = document.createElement("span");
+  label.textContent = t("web.session.page_label", "{page}/{pages}", {
+    page: sessionQuery.page,
+    pages,
+  });
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = t("web.session.page_next", "下一页");
+  next.disabled = sessionQuery.page >= pages;
+  next.addEventListener("click", () => {
+    sessionQuery.page = Math.min(pages, sessionQuery.page + 1);
+    loadSessions().catch(() => {});
+  });
+  bar.append(prev, label, next);
 }
 
 /** 侧栏控件：搜索（去抖）/排序/含归档/仅未读；渐进增强（无 JS 时服务端直出默认列表）。 */
@@ -254,20 +309,24 @@ function wireSessionControls() {
     "input",
     debounce(() => {
       sessionQuery.q = search.value;
+      sessionQuery.page = 1;
       wireSessionControls();
 loadSessions().catch(() => {});
     }, 200),
   );
   sort.addEventListener("change", () => {
     sessionQuery.sort = sort.value;
+    sessionQuery.page = 1;
     loadSessions().catch(() => {});
   });
   archived.addEventListener("change", () => {
     sessionQuery.group = archived.checked ? "all" : "active";
+    sessionQuery.page = 1;
     loadSessions().catch(() => {});
   });
   unread.addEventListener("change", () => {
     sessionQuery.unread = unread.checked;
+    sessionQuery.page = 1;
     loadSessions().catch(() => {});
   });
 }
