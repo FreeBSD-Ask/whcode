@@ -3669,9 +3669,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `whcode_app::hooks`：四事件闭集（session_start／pre_tool／post_tool／session_end）、
   matcher（`None` 全匹配；`|` 分隔精确名或 `*`，≤8 模式，shell 元字符拒绝）、
   `ready` 把“已信任”与“待审批”分列、`trust`／`revoke` 立即生效、Hook ≤16、命令 ≤2000
-  字符；不执行命令、不建线程、不触库。5 项测试。**登记缺口（不排期）**：`$` mention
-  选择器、Hook 执行后端与信任持久化／审计、外部 agent 配置只读导入、GUI 信任审批面板；
-  Check 521 以 `[exercised]` 记录只读目录与信任门部分。
+  字符；不执行命令、不建线程、不触库。5 项测试。**外部只读导入（2026-12-03 续）**：
+  `skills::scan_external` 扫描工作区级六来源（claude／codex／opencode／trae／qwen／roo 的
+  `skills` 目录），只收录含合法 `SKILL.md` 的直接子目录，坏 frontmatter／超 1 MiB 记警告
+  跳过，总数 ≤64 截断并记警告；**不复制、不建链、不执行**。2 项测试（含只读断言）。
+  **登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与信任持久化／审计、实际导入
+  动作（复制／链接需用户显式选择与权限面）、GUI 信任审批面板；Check 521 以 `[exercised]`
+  记录只读目录、信任门与外部只读扫描部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。

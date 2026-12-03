@@ -196,8 +196,12 @@
   pre_tool／post_tool／session_end）、matcher（`None` 全匹配；竖线分隔的精确名或 `*`，
   ≤8 模式，shell 元字符拒绝）、`ready` 把已信任与待审批分列、`trust`／`revoke` 立即
   生效、Hook ≤16、命令 ≤2000 字符；不执行命令、不建线程、不触库。5 项新用例。
-  **登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与信任持久化／审计、外部
-  agent 配置只读导入、GUI 信任面板；Check 521 以 `[exercised]` 记录已取部分。
+  **外部只读扫描（同日续）**：`skills::scan_external` 只读扫描工作区级六来源
+  （claude／codex／opencode／trae／qwen／roo），只收录含合法 `SKILL.md` 的直接子目录，
+  坏 frontmatter／超 1 MiB 记警告跳过，总数 ≤64 截断并记警告；不复制、不建链、不执行，
+  2 项新用例（含只读断言）。**登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与
+  信任持久化／审计、实际导入动作（复制／链接）、用户级来源与 GUI 信任面板；Check 521 以
+  `[exercised]` 记录已取部分。
 
 - **会话分享脱敏边界补测（2026-12-02，G4／T451／FR-822）**：本地脱敏导出（`session share`，
   redacted 级、自校验 sha256、事件／字节上限、不覆盖）已随 T261 交付；本批补端到端用例，
