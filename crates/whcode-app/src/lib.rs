@@ -116,8 +116,8 @@ pub use goal_verification::{
     MAX_VERIFICATIONS, VerificationEntry, VerificationStatus, VerificationTimeline,
 };
 pub use hooks::{
-    HookDefinition, HookEvent, HookRegistry, HookSelection, MAX_HOOK_COMMAND_CHARS, MAX_HOOKS,
-    MAX_MATCHER_PATTERNS,
+    HookDefinition, HookEvent, HookRegistry, HookRunReport, HookSelection, MAX_HOOK_COMMAND_CHARS,
+    MAX_HOOKS, MAX_MATCHER_PATTERNS,
 };
 pub use interventions::{
     DEFAULT_INTERVENTION_LIMIT, InterventionDraft, conclude_intervention, list_intervention_rows,

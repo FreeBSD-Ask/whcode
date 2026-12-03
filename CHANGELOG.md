@@ -216,7 +216,9 @@
   pre_tool／post_tool／session_end）、matcher（`None` 全匹配；竖线分隔的精确名或 `*`，
   ≤8 模式，shell 元字符拒绝）、`ready` 把已信任与待审批分列、`trust`／`revoke` 立即
   生效、Hook ≤16、命令 ≤2000 字符；不执行命令、不建线程、不触库。5 项新用例。
-  **外部只读扫描（同日续）**：`skills::scan_external` 只读扫描工作区级六来源
+  **执行入口（2026-12-04 续）**：`run_ready` 只把已信任且匹配的 Hook 交给注入执行器；
+  未信任只记入待审批清单、永不调用；失败记入结构化清单并继续后续（失败隔离），撤销立即
+  生效；2 项新用例。**外部只读扫描（同日续）**：`skills::scan_external` 只读扫描工作区级六来源
   （claude／codex／opencode／trae／qwen／roo），只收录含合法 `SKILL.md` 的直接子目录，
   坏 frontmatter／超 1 MiB 记警告跳过，总数 ≤64 截断并记警告；不复制、不建链、不执行，
   2 项新用例（含只读断言）。**登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与

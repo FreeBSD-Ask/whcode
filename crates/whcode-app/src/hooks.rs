@@ -68,6 +68,25 @@ pub struct HookSelection<'a> {
     pub untrusted: Vec<&'a HookDefinition>,
 }
 
+/// 一次 Hook 批次的执行报告（结构化；不含命令输出正文）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HookRunReport {
+    /// 已执行且成功的 Hook ID（注册序）。
+    pub ran: Vec<String>,
+    /// 执行失败：Hook ID 与失败原因（调用方已脱敏）。
+    pub failed: Vec<(String, String)>,
+    /// 匹配但未信任、未执行的 Hook ID（注册序）。
+    pub untrusted: Vec<String>,
+}
+
+impl HookRunReport {
+    /// 是否全部成功且没有待审批 Hook。
+    #[must_use]
+    pub fn is_clean(&self) -> bool {
+        self.failed.is_empty() && self.untrusted.is_empty()
+    }
+}
+
 /// Hook 注册表与信任位（单线程独占；调用方串行化）。
 #[derive(Debug, Clone, Default)]
 pub struct HookRegistry {
@@ -164,6 +183,40 @@ impl HookRegistry {
     #[must_use]
     pub fn hooks(&self) -> &[HookDefinition] {
         &self.hooks
+    }
+
+    /// 执行已信任且匹配的 Hook（命令由注入的执行器运行）；未信任只记录、不执行。
+    ///
+    /// 执行器返回 `Err(reason)` 时记入失败清单并**继续后续 Hook**（失败隔离）；执行顺序
+    /// 为注册序。本方法不创建线程、不触库；真实子进程由调用方经 ADR-008 的受控执行器
+    /// 提供，未信任 Hook 永远不会到达执行器。
+    #[must_use]
+    pub fn run_ready<F>(
+        &self,
+        event: HookEvent,
+        tool_name: Option<&str>,
+        mut run: F,
+    ) -> HookRunReport
+    where
+        F: FnMut(&HookDefinition) -> Result<(), String>,
+    {
+        let selection = self.ready(event, tool_name);
+        let mut report = HookRunReport {
+            ran: Vec::with_capacity(selection.ready.len()),
+            failed: Vec::new(),
+            untrusted: selection
+                .untrusted
+                .iter()
+                .map(|hook| hook.id.clone())
+                .collect(),
+        };
+        for hook in selection.ready {
+            match run(hook) {
+                Ok(()) => report.ran.push(hook.id.clone()),
+                Err(reason) => report.failed.push((hook.id.clone(), reason)),
+            }
+        }
+        report
     }
 
     /// Hook 数。
@@ -341,5 +394,65 @@ mod tests {
         let mut oversized = hook("big", HookEvent::SessionStart, None);
         oversized.command = "x".repeat(MAX_HOOK_COMMAND_CHARS + 1);
         assert!(registry.register(oversized).is_err());
+    }
+
+    #[test]
+    fn run_ready_never_invokes_untrusted_hooks() {
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("trusted", HookEvent::PreTool, Some("write_file")))
+            .expect("注册");
+        registry
+            .register(hook("pending", HookEvent::PreTool, Some("write_file")))
+            .expect("注册");
+        registry.trust("trusted").expect("信任");
+
+        let mut invoked = Vec::new();
+        let report = registry.run_ready(HookEvent::PreTool, Some("write_file"), |hook| {
+            invoked.push(hook.id.clone());
+            Ok(())
+        });
+        assert_eq!(invoked, ["trusted"], "未信任 Hook 不得到达执行器");
+        assert_eq!(report.ran, ["trusted"]);
+        assert_eq!(report.untrusted, ["pending"]);
+        assert!(!report.is_clean(), "有待审批 Hook 不算干净");
+    }
+
+    #[test]
+    fn run_ready_isolates_failures_and_respects_revoke() {
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("first", HookEvent::PreTool, None))
+            .expect("注册");
+        registry
+            .register(hook("broken", HookEvent::PreTool, None))
+            .expect("注册");
+        registry
+            .register(hook("last", HookEvent::PreTool, None))
+            .expect("注册");
+        for id in ["first", "broken", "last"] {
+            registry.trust(id).expect("信任");
+        }
+
+        let mut invoked = Vec::new();
+        let report = registry.run_ready(HookEvent::PreTool, Some("shell"), |hook| {
+            invoked.push(hook.id.clone());
+            if hook.id == "broken" {
+                Err("exit 1".to_string())
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(invoked, ["first", "broken", "last"], "失败不阻断后续");
+        assert_eq!(report.ran, ["first", "last"]);
+        assert_eq!(
+            report.failed,
+            vec![("broken".to_string(), "exit 1".to_string())]
+        );
+
+        registry.revoke("last");
+        let report = registry.run_ready(HookEvent::PreTool, Some("shell"), |_| Ok(()));
+        assert_eq!(report.ran, ["first", "broken"], "撤销后 last 不再执行");
+        assert_eq!(report.untrusted, ["last"]);
     }
 }

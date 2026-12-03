@@ -255,10 +255,7 @@ mod tests {
             validate_image(2, b"not-an-image"),
             Err(AttachmentError::UnsupportedType { index: 2 })
         );
-        assert_eq!(
-            validate_image(3, &png()).expect("合法 png"),
-            ImageKind::Png
-        );
+        assert_eq!(validate_image(3, &png()).expect("合法 png"), ImageKind::Png);
     }
 
     #[test]
@@ -337,7 +334,12 @@ mod tests {
         let error = AttachmentError::UnsupportedType { index: 0 };
         assert_eq!(error.code(), "attachment_unsupported_type");
         assert_eq!(error.clone().into_error().code, ErrorCode::ParseError);
-        assert!(error.into_error().to_string().contains("attachment_unsupported_type"));
+        assert!(
+            error
+                .into_error()
+                .to_string()
+                .contains("attachment_unsupported_type")
+        );
         assert_eq!(
             AttachmentError::TooMany { count: 9 }.code(),
             "attachment_too_many"

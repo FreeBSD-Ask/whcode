@@ -139,7 +139,11 @@ mod tests {
             permissions.require(DeviceCapability::Cua).is_err(),
             "授权浏览器不隐含 CUA"
         );
-        assert!(permissions.require(DeviceCapability::DeviceSimulator).is_err());
+        assert!(
+            permissions
+                .require(DeviceCapability::DeviceSimulator)
+                .is_err()
+        );
     }
 
     #[test]
@@ -148,7 +152,10 @@ mod tests {
         permissions.grant(DeviceCapability::Cua, 7);
         assert!(permissions.revoke(DeviceCapability::Cua));
         assert!(permissions.require(DeviceCapability::Cua).is_err());
-        assert!(!permissions.revoke(DeviceCapability::Cua), "重复撤销返回 false");
+        assert!(
+            !permissions.revoke(DeviceCapability::Cua),
+            "重复撤销返回 false"
+        );
         assert_eq!(permissions.granted_at(DeviceCapability::Cua), None);
     }
 
