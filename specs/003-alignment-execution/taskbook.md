@@ -177,7 +177,9 @@ G5 完成且以下同时成立：
     二进制、1590 passed、0 failed；结论保持 18、重构 0、重写 0、退役 0），主账本
     Check 528 已取证。
   - G5-02：`whcode-xtask code-scanning` 迁入 Rust，`platform-verification.yml` 的
-    `code-scanning` job 已切换；其余 22 个 Python 脚本未迁（Check 529 保持 missing）。
+    `code-scanning` job 已切换；2026-12-03 新增 `toolchain-no-python` 防复活门禁
+    （4 个工作流登记为迁移缺口，植入样本测试通过），`docs-gates` 除 `coherence` 外
+    全部改走 Rust 入口；其余 22 个 Python 脚本未迁（Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）与 [46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）success；CodeQL run 46861399029／46880686299 success；手动 dispatch

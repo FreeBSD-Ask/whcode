@@ -196,6 +196,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache report
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python   # CI 工作流 Python 执行路径防复活
 ```
 
 **测试验收入口唯一（ADR-037）**：测试“通过”结论以 GitHub Actions 日志与 artifact 为准；

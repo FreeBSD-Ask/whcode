@@ -38,13 +38,16 @@
 
 ## 4. 防复活门禁
 
-新增 Rust 契约测试 `toolchain_no_python`：
+已实现 `whcode-xtask toolchain-no-python`（2026-12-03，T457）：
 
-- 扫描已跟踪文件与 `.github/workflows/**`，发现被执行路径中的 `python`／`python3`／`py`／
-  `pip install` 即失败；
-- 排除历史文档、ADR、CHANGELOG 中的历史记录；
-- 植入样本验证失败路径（临时文件含 `python` 调用必须被抓到），避免“当前为空”的假绿；
-- 门禁本身用 Rust 实现，不依赖 Python。
+- 扫描 `.github/workflows/**`，发现命令位置的 `python`／`python3`／`py`／`pip`／`pip3`
+  即失败；注释、包名（如 `pkg install python3`）与 `echo python` 不算执行；
+- 迁移期仍调用 Python 的 4 个工作流（`platform-verification`、`build-release`、
+  `codeql`、`long-run`）在工具内逐项登记原因，登记收缩需随迁移批次同步；新增未登记
+  执行即失败；
+- 植入样本验证失败路径（`run: python3 foo.py` 必须被抓到，注释与 `cargo` 命令必须
+  放过），避免“当前为空”的假绿；
+- 门禁本身用 Rust 实现，不依赖 Python；CI 的 `docs-gates` 已调用该门禁。
 
 ## 4.1 迁移进度（2026-11-30）
 
@@ -69,9 +72,11 @@
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
 FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要）。**2026-12-02（G5）**：`code-scanning`
 子命令迁入（`gh api` 只作凭据与 HTTP 适配；真实仓库复核 0 条 open 告警），CI 的
-`code-scanning` job 已改为 `cargo run … code-scanning`。**其余 22 个 Python 脚本未迁移**，
-CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub API 与清单写入，
-尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
+`code-scanning` job 已改为 `cargo run … code-scanning`。**2026-12-03（G5）**：
+`toolchain-no-python` 防复活门禁落地（4 个工作流登记为迁移缺口，植入样本测试通过），
+CI 的 `docs-gates` job 除 `coherence` 外全部改走 `whcode-xtask`。**其余 22 个 Python
+脚本未迁移**，CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub
+API 与清单写入，尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件

@@ -146,7 +146,8 @@ jobs:
           echo "docs_only=$docs_only（改动文件数 $(printf '%s\n' "$files" | grep -c . || true)，基线 ${base:0:7}）"
 
   # 纯文档推送的专项门禁：文档类判据一条不少，只是不重建五平台产物。
-  # 这些脚本都是纯文件检查（无 DuckDB／GUI 依赖），用 ubuntu-latest 更快。
+  # 这些检查都是纯文件级（无 DuckDB／GUI 依赖），用 ubuntu-latest 更快。
+  # T457：除 coherence（尚未迁移）外一律走 `whcode-xtask`（ADR-107）。
   docs-gates:
     needs: triage
     if: github.event_name == 'push' && needs.triage.outputs.docs_only == 'true'
@@ -155,38 +156,47 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.100.0 --profile minimal
+
+      - name: 构建 Rust 门禁入口（whcode-xtask）
+        run: cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
+
       - name: EOL 与编码门禁（LF / 无 BOM）
-        run: python3 .github/scripts/check-eol.py
+        run: ./target/debug/whcode-xtask eol
 
       - name: 文档文风门禁（禁用词 / 表情符号 / 直引号 / 套话）
-        run: python3 .github/scripts/check-docs-style.py
+        run: ./target/debug/whcode-xtask docs-style
 
       - name: 知难行易落点门禁（宪法原则 X）
-        run: python3 .github/scripts/check-knowing-first.py
+        run: ./target/debug/whcode-xtask knowing-first
 
       - name: ADR 已知限制门禁（FR-763）
-        run: python3 .github/scripts/check-adr-limits.py
+        run: ./target/debug/whcode-xtask adr-limits
 
       - name: 标准基线门禁（FR-779）
-        run: python3 .github/scripts/check-standards-baseline.py
+        run: ./target/debug/whcode-xtask standards-baseline
 
       - name: 计数一致性（FR/任务/Check）
-        run: python3 .github/scripts/check_counts.py
+        run: ./target/debug/whcode-xtask counts
 
       - name: 三方追溯（FR↔任务↔Check）
-        run: python3 .github/scripts/traceability.py
+        run: ./target/debug/whcode-xtask traceability
 
       - name: 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段）
         run: python3 .github/scripts/coherence.py --phase pre
 
       - name: i18n PO 源文件漂移门禁
-        run: python3 .github/scripts/i18n-po.py --check
+        run: ./target/debug/whcode-xtask i18n-po --check
 
       - name: 工作流语义门禁
-        run: python3 .github/scripts/check-workflows.py
+        run: ./target/debug/whcode-xtask workflows
 
       - name: CI action 版本门禁（离线段）
-        run: python3 .github/scripts/check-actions.py
+        run: ./target/debug/whcode-xtask check-actions
+
+      - name: Python 执行路径防复活门禁
+        run: ./target/debug/whcode-xtask toolchain-no-python
 
   platform:
     # 纯文档推送由 docs-gates 接管；schedule 不跑平台矩阵（周任务只有 CodeQL 复核、

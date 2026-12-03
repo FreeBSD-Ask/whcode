@@ -7,6 +7,7 @@
 //! `adr-limits`（ADR 失效条件承载节）、`knowing-first`（知难行易落点与任务认知卡标注）、
 //! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
 //! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）、
+//! `toolchain-no-python`（工作流 Python 执行路径防复活）、
 //! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
@@ -25,6 +26,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- traceability [--selftest]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- workflows
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
+//!   cargo run -p whcode-dev --bin whcode-xtask -- toolchain-no-python
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
 
 #[path = "xtask/adr_limits.rs"]
@@ -47,6 +49,8 @@ mod json;
 mod knowing_first;
 #[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
+#[path = "xtask/toolchain_no_python.rs"]
+mod toolchain_no_python;
 #[path = "xtask/traceability.rs"]
 mod traceability;
 #[path = "xtask/workflows.rs"]
@@ -505,6 +509,7 @@ fn main() {
         }
         Some("workflows") => workflows::gate_workflows(&root),
         Some("python-inventory") => gate_python_inventory(&root),
+        Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("code-scanning") => {
             let repo = args
                 .iter()
@@ -515,7 +520,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python>"
             );
             std::process::exit(2);
         }
