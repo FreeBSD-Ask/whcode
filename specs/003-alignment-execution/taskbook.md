@@ -196,12 +196,13 @@ G5 完成且以下同时成立：
     退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
     `code-scanning` 复核 0 条 open；`requirements-dev.txt` 的 Pillow 升至 13.0.0 修复
     60 条 Dependabot 告警，GitHub 重扫后 open 告警 60 → 0（API 实测）。
-  - **并行红项（2026-12-03，非 G5 改动）**：`ccee7cd` 的 run 47056792565 中
-    `platform-freebsd` 红于 `whcode-app/src/media.rs` 的
+  - **并行红项（2026-12-03，非 G5 改动）**：`platform-freebsd` 自 `ccee7cd`（run 47056792565）
+    起连续红于 `whcode-app/src/media.rs` 的
     `workspace_path_rejects_parent_dir_escape_and_foreign_roots`（T453 多模态提交
-    `ab3c666`，Windows 绿、FreeBSD 红，平台路径假设问题）；`measurements` 红于
-    NFR-201 RSS 峰值 36.57 MB（预算 36.0 MB，含并行 G4 代码）。两项均为并行会话
-    批次引入，不计入 G5 结论，须由其修复并复跑。
+    `ab3c666`；`f577c1e` run 47099934983 仍复现，386 passed／1 failed），系测试用
+    Windows 绝对路径 `C:/work/ws` 在 Unix 上被当相对路径，属平台假设问题；`ccee7cd`
+    的 `measurements` 曾红于 NFR-201 RSS 36.57 MB（预算 36.0），后续 run
+    47076083499／47099934983 已 success。两项均由并行会话批修复并复跑，不计入 G5 结论。
   - **docs-gates 通道**：纯文档推送 run
     [47062174315](https://github.com/FreeBSD-Ask/whcode/actions/runs/47062174315)（`fd33583`）
     的 `docs-gates` job success——切到 `whcode-xtask` 的 11 个文档门禁步骤（eol 至
