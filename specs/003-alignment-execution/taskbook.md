@@ -198,9 +198,11 @@ G5 完成且以下同时成立：
     `ab3c666`，Windows 绿、FreeBSD 红，平台路径假设问题）；`measurements` 红于
     NFR-201 RSS 峰值 36.57 MB（预算 36.0 MB，含并行 G4 代码）。两项均为并行会话
     批次引入，不计入 G5 结论，须由其修复并复跑。
-  - **docs-gates 通道**：`docs-gates` 只在纯文档推送运行；三次尝试的推送均并入并行
-    会话代码提交，triage 判为非纯文档并走完整矩阵，故该 job 的 CI 实跑证据仍未取得
-    （步骤与本地 xtask 命令同源，不作为平台通过证据）。
+  - **docs-gates 通道**：纯文档推送 run
+    [47062174315](https://github.com/FreeBSD-Ask/whcode/actions/runs/47062174315)（`fd33583`）
+    的 `docs-gates` job success——切到 `whcode-xtask` 的 11 个文档门禁步骤（eol 至
+    toolchain-no-python，coherence 仍 Python）在 ubuntu runner 实跑通过；此前两次尝试
+    因推送并入并行代码提交未触发该 job。
 - **G5-06 已登记、未执行（2026-12-03 用户指令）**：源代码与注释 `zcode` 字样清零要求
   已写入本任务书 G5 节、`tasks.md` 与 `checklist.md`；按用户指令暂不执行 G5 任务书，
   未做任何源码替换。
