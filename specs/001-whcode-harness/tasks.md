@@ -3633,8 +3633,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `GET/POST /api/goal`（读、设置／替换、`action: resume`；未知 action／缺参显式 400），
   登记 surface `session.goal`（CUI／GUI／Web 已实现、TUI 六视图排除）；CUI 增
   `whcode session goal --text|--resume`（互斥校验）。测试：gui 目标入队保序／满队列／
-  退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条。**Check 519 已取证（exercised）**；
-  **剩余**：Goal 验证分界／todo 摘要、TUI 目标面板；故 T447 不勾。
+  退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条。**Check 519 已取证（exercised）**。
+  **验证分界（2026-12-03 续）**：`goal_verification` 时间线模型——行身份
+  `goal:<target>:iteration:<n>`，同迭代 `started` 与终态共用一行；迭代只在 `start` 推进；
+  终态 `completed`／`failed_closed`／`cancelled`，`passed=true` 判定完成，`failed_closed`
+  失败开放；畸形验证按契约失败开放并保留原因；迭代上限 32（超限拒绝不回绕）。5 项测试。
+  **剩余**：todo 摘要（按迭代归属的分组视图）、TUI 目标面板；验证器后端与投影接线未取，
+  故 T447 不勾。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型

@@ -223,6 +223,14 @@
   信任持久化／审计、实际导入动作（复制／链接）、用户级来源与 GUI 信任面板；Check 521 以
   `[exercised]` 记录已取部分。
 
+- **Goal 验证分界模型（2026-12-03，G4／T447 续／FR-818）**：新增
+  `whcode-app::goal_verification`——对齐 ZCode `goal-verification-divider.md`：行身份
+  `goal:<target>:iteration:<n>`，同一迭代 started 与终态共用一行；迭代只在 `start` 推进；
+  终态 `completed`／`failed_closed`／`cancelled`，`passed=true` 判定完成，`failed_closed`
+  与畸形结果失败开放并保留原因，取消不完成；迭代上限 32、超限拒绝不回绕。纯内存、不跑
+  验证器、不写事件。5 项新用例。**登记缺口（不排期）**：todo 摘要分组视图、TUI 目标面板、
+  验证器后端与投影接线；T447 不勾，Check 519 保持 `[exercised]`。
+
 - **会话分享脱敏边界补测（2026-12-02，G4／T451／FR-822）**：本地脱敏导出（`session share`，
   redacted 级、自校验 sha256、事件／字节上限、不覆盖）已随 T261 交付；本批补端到端用例，
   断言工具事件载荷中的嵌套 `api_key`／`password` 不进入分享包、普通正文保留。SSH 白名单
