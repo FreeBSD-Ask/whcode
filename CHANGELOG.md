@@ -20,8 +20,12 @@
   新增未登记执行即失败；注释、包名与 `echo python` 不算执行；植入样本与多行 shell
   块测试覆盖，xtask 单测 55/55。CI 的 `docs-gates` job 除 `coherence` 外全部改走
   `whcode-xtask`（新增锁定工具链安装与 xtask 构建步骤），该 job 的 10 处 Python
-  调用被移除。**未取得**：其余 22 个 Python 脚本、平台 job 与 build-release／codeql／
-  long-run 的 Python 步骤、`check-actions --online`／`--update` 未迁；Check 529 missing。
+  调用被移除；`platform-windows` lane 的 9 个门禁步骤（eol／docs-style／knowing-first／
+  adr-limits／standards-baseline／counts／traceability／workflows／check-actions）同步
+  切到 xtask。**未取得**：其余 22 个 Python 脚本、`platform-windows` 的
+  setup-windows-llvm／smoke-sensenova／web-ui-check／frontend-budget、FreeBSD 的
+  tui-smoke／web-smoke 与 build-release／codeql／long-run 的 Python 步骤、
+  `check-actions --online`／`--update` 未迁；Check 529 missing。
 
 - **G1 浏览器视觉冒烟（2026-12-03，T439 第六批／FR-810／Check 511 证据补强）**：以
   `whcode serve --web --tls off --bind 127.0.0.1:8791 --workspace artifacts/web-demo`＋

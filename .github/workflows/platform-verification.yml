@@ -281,13 +281,14 @@ jobs:
         run: python .github/scripts/setup-windows-llvm.py
 
       # ---------------- Windows ----------------
+      # T457：门禁一律走 `whcode-xtask`（Rust 入口），仅未迁移脚本保留 Python。
       - name: 工作流语义门禁（job 级 if 禁用 matrix 等 GitHub 限制）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-workflows.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 
       - name: CI action 版本门禁（最新版本 + 固定 SHA）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-actions.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 
       - name: 显示锁定工具链（rust-toolchain.toml）
         if: matrix.platform == 'windows'
@@ -326,23 +327,23 @@ jobs:
 
       - name: EOL 与编码门禁（LF / 无 BOM）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-eol.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 
       - name: 文档文风门禁（禁用词 / 表情符号 / 直引号 / 套话）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-docs-style.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
 
       - name: 知难行易落点门禁（宪法原则 X）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-knowing-first.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first
 
       - name: ADR 已知限制门禁（FR-763：新 ADR 必须含失效条件承载节）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-adr-limits.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits
 
       - name: 标准基线门禁（FR-779：standards-baseline.md 结构与停用登记）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check-standards-baseline.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline
 
       - name: 真 API 冒烟（FR-764：无凭据自跳过，不记通过）
         if: matrix.platform == 'windows'
@@ -491,11 +492,11 @@ jobs:
 
       - name: 计数一致性（FR/任务/Check）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/check_counts.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
 
       - name: 三方追溯（FR↔任务↔Check，含缺口登记合规）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/traceability.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
 
       # 融洽性 pre 门禁（ADR-085）：开工前置的可判定片段计算。mid／end 由批次执行者
       # 在提交前与收口前各跑一次（记录型），不进推送路径以免重复计算同一批事实。
