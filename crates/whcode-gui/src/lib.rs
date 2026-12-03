@@ -712,6 +712,8 @@ enum Message {
     OpInputChanged(String),
     /// 模型目录（T393／llm.models）：拉取剖面×模型摘要显示在对话视图。
     ShowModels,
+    /// 技能目录（T449／FR-820）：`/skills` 只读列出工作区技能，不执行、不发送。
+    ShowSkills,
     // —— 添加模型（ADR-102 修正：让「添加模型」在界面上真实存在）——
     /// 打开添加模型表单。
     OpenModelForm,
@@ -2459,6 +2461,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             };
             return Task::none();
         }
+        Message::ShowSkills => {
+            state.chat_last = Some(skill_catalog_line(state));
+            return Task::none();
+        }
         // —— 添加模型（ADR-102）——
         Message::OpenModelForm => {
             state.model_form = Some(ModelDraft::default());
@@ -3102,6 +3108,28 @@ fn promote_draft(state: &mut State) -> bool {
     }
 }
 
+/// 技能目录摘要（T449／FR-820）：`/skills` 显式触发一次扫描；只读列出前 8 项，
+/// 不执行 Hook、不注入正文、不发送模型。
+fn skill_catalog_line(state: &State) -> String {
+    let panels = state.source.panels(state.selected_session().as_deref());
+    if panels.skills.is_empty() {
+        return state.texts.resolve("gui.skill.empty").to_string();
+    }
+    let names: Vec<String> = panels
+        .skills
+        .iter()
+        .take(8)
+        .map(|skill| format!("${}", skill.name))
+        .collect();
+    state.texts.resolve_fmt(
+        "gui.skill.list",
+        &[
+            ("count", &panels.skills.len().to_string()),
+            ("names", &names.join(" · ")),
+        ],
+    )
+}
+
 fn chat_submit(state: &mut State) -> Task<Message> {
     // 斜杠命令（ADR-102 功能对齐）：GUI 本地动作，不经模型、不写事件。
     // ZCode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
@@ -3121,6 +3149,7 @@ fn chat_submit(state: &mut State) -> Task<Message> {
             "unarchive" => Some(Message::OpStart(OpMode::SessionArchive { archived: false })),
             "delete" => Some(Message::OpStart(OpMode::SessionDelete)),
             "models" => Some(Message::ShowModels),
+            "skill" | "skills" => Some(Message::ShowSkills),
             "theme" => Some(Message::CycleTheme),
             "help" => None,
             _ => {
@@ -10243,6 +10272,66 @@ mod tests {
         assert_eq!(
             recorder.0.lock().expect("锁").last().map(String::as_str),
             Some("plan:false")
+        );
+    }
+
+    /// T449／FR-820：`/skills` 只读列出技能目录，不发送模型；空目录显式说明。
+    #[test]
+    fn skills_slash_lists_catalog_without_model_call() {
+        struct SkillSource;
+        impl ViewSource for SkillSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                ViewSnapshot::empty(view)
+            }
+            fn panels(&self, _session: Option<&str>) -> whcode_app::view_source::PanelsSnapshot {
+                let mut panels = whcode_app::view_source::PanelsSnapshot::default();
+                panels.skills.push(whcode_app::panels::SkillRow {
+                    name: "alpha".to_string(),
+                    description: "整理代码".to_string(),
+                    path: ".whcode/skills/alpha/SKILL.md".to_string(),
+                    issues: Vec::new(),
+                });
+                panels
+            }
+        }
+        let mut state = State::new(
+            Rc::new(SkillSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            None,
+        );
+        state.chat_input = "/skills".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        let line = state.chat_last.clone().unwrap_or_default();
+        assert!(line.contains("$alpha"), "技能名必须可见：{line}");
+        assert!(line.contains('1'), "计数必须可见：{line}");
+        assert!(state.chat_input.is_empty(), "命令文本不得留在输入框");
+        assert!(state.llm.is_none(), "不得依赖模型执行器");
+
+        // 空目录：正确的空说明（不是错误，也不伪造技能）。
+        struct EmptySkills;
+        impl ViewSource for EmptySkills {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                ViewSnapshot::empty(view)
+            }
+        }
+        let mut state = State::new(
+            Rc::new(EmptySkills),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            None,
+        );
+        state.chat_input = "/skill".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert!(
+            state
+                .chat_last
+                .as_deref()
+                .is_some_and(|line| line.contains("SKILL.md")),
+            "空目录必须给出放置位置：{:?}",
+            state.chat_last
         );
     }
 }

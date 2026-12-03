@@ -44,7 +44,7 @@
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
 | G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | 无 | 缺 | FR-818／T447 | 投影行变化 |
 | H 技能 | SKILL.md 与 frontmatter | `docs/skills/*` | ADR-053 | 已对齐 | 既有 FR-791 | 技能格式变化 |
-| H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；slash／`$` 缺 | 缺 | FR-820／T449／Check 521 | 目录协议变化 |
+| H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；GUI `/skills` 只读列出（前 8 项、空目录说明）；`$` mention 选择器缺 | 部分 | FR-820／T449／Check 521 | 目录协议变化 |
 | H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |
 | I MCP | stdio 与 HTTP 传输 | `docs/mcp-platform-boundary.md` | ADR-054／055 | 已对齐 | 既有 FR-736—738 | 传输协议变化 |
 | I MCP | 多服务器握手并行 | `docs/v4-refactor/05-transport-and-backpressure.md`[待验证握手并行证据] | `run_bounded`＋MCP 接入（上限 4） | 部分 | FR-826／T455／Check 527 | 并发上限或测量变化 |
