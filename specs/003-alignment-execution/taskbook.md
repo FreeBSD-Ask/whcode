@@ -152,8 +152,9 @@ G5 完成且以下同时成立：
   - G2-06：侧栏分页（14 行／页、末页夹紧、筛选／排序回第一页）、sessions×tasks 字段级
     join（读取层派生 `tasks_total`／`tasks_active`，侧栏 `·进行中/总数`）与草稿 pane
     （未持久，首发输入晋升为正式会话，关闭不删会话）已落地；Web 会话列表同源渲染
-    置顶／未读／任务进度与仅未读筛选（T442），side pane Files／Tasks／Diff 三标签与懒加载
-    文件树已落地。Web 置顶独立分区／分页与 side pane 终端标签登记为剩余缺口；矩阵四态同步。
+    置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442），side pane Files／Tasks／Diff
+    三标签与懒加载文件树已落地。GUI 置顶独立分区与 side pane 终端标签登记为剩余缺口；
+    矩阵四态同步。
   - 测试：workspace 40 个测试二进制全绿（本组新增 store 5／app 3／gui 7／web 1）；
     `fmt`、`clippy -D warnings`、docs-style、eol、i18n-po、counts、traceability、
     coherence pre 通过。
@@ -191,6 +192,15 @@ G5 完成且以下同时成立：
     退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
     `code-scanning` 复核 0 条 open；`requirements-dev.txt` 的 Pillow 升至 13.0.0 修复
     60 条 Dependabot 告警，GitHub 重扫后 open 告警 60 → 0（API 实测）。
+  - **并行红项（2026-12-03，非 G5 改动）**：`ccee7cd` 的 run 47056792565 中
+    `platform-freebsd` 红于 `whcode-app/src/media.rs` 的
+    `workspace_path_rejects_parent_dir_escape_and_foreign_roots`（T453 多模态提交
+    `ab3c666`，Windows 绿、FreeBSD 红，平台路径假设问题）；`measurements` 红于
+    NFR-201 RSS 峰值 36.57 MB（预算 36.0 MB，含并行 G4 代码）。两项均为并行会话
+    批次引入，不计入 G5 结论，须由其修复并复跑。
+  - **docs-gates 通道**：`docs-gates` 只在纯文档推送运行；三次尝试的推送均并入并行
+    会话代码提交，triage 判为非纯文档并走完整矩阵，故该 job 的 CI 实跑证据仍未取得
+    （步骤与本地 xtask 命令同源，不作为平台通过证据）。
 - **G5-06 已登记、未执行（2026-12-03 用户指令）**：源代码与注释 `zcode` 字样清零要求
   已写入本任务书 G5 节、`tasks.md` 与 `checklist.md`；按用户指令暂不执行 G5 任务书，
   未做任何源码替换。
