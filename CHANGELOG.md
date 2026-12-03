@@ -13,6 +13,17 @@
 
 ### 变更
 
+- **action 版本审计迁 Rust（2026-12-03，G5-02／T457／§5.1）**：
+  `whcode-xtask check-actions` 补齐 `--online` 与 `--update`——`--online` 在离线判定
+  （固定 SHA、清单 SHA、版本注释）之上逐 action 复核上游最新（`releases/latest`，非语义化
+  tag 或 404 时退回 `tags?per_page=100` 取最高语义版本），不一致即失败并要求 `--update`；
+  `--update` 按 workflow 引用刷新清单（版本、SHA、UTC 复核日期），输出与 Python
+  `json.dumps(indent=2, ensure_ascii=False)` 同形。`platform-verification.yml` 的
+  `action-audit` job 改走 `cargo run … check-actions --online`（`gh api` 作凭据与 HTTP
+  适配，不新增网络依赖）。证据：真实仓库联网复核通过（清单内全部 action 均为上游最新）；
+  同一 workflow 夹具上 `--update` 写出的 `action-versions.json` 与 Python 版逐字节一致；
+  xtask 单测 77/77。清单复核日期随之刷新为 2026-12-03（UTC）。
+
 - **发布门禁迁 Rust（2026-12-04，G5-02／T457／ADR-039 修订）**：新增
   `whcode-xtask check-release`，等价 `.github/scripts/check-release.py`——校验发布包
   唯一性与归档有效性（zip 扫描 EOCD、tar 按 gzip 魔数解压后读首个 tar 头）、文件名版本
@@ -230,7 +241,10 @@
   生效、Hook ≤16、命令 ≤2000 字符；不执行命令、不建线程、不触库。5 项新用例。
   **执行入口（2026-12-04 续）**：`run_ready` 只把已信任且匹配的 Hook 交给注入执行器；
   未信任只记入待审批清单、永不调用；失败记入结构化清单并继续后续（失败隔离），撤销立即
-  生效；2 项新用例。**外部只读扫描（同日续）**：`skills::scan_external` 只读扫描工作区级六来源
+  生效；2 项新用例。**`$` mention（2026-12-04 续）**：GUI composer 末尾 `$前缀` 显示技能
+  候选行（前缀过滤、≤8、大小写不敏感），点击把 token 替换为 `$name `；只看既有技能目录
+  快照，不扫描正文、不执行 Hook、不发模型，1 项新用例。**外部只读扫描（同日续）**：
+  `skills::scan_external` 只读扫描工作区级六来源
   （claude／codex／opencode／trae／qwen／roo），只收录含合法 `SKILL.md` 的直接子目录，
   坏 frontmatter／超 1 MiB 记警告跳过，总数 ≤64 截断并记警告；不复制、不建链、不执行，
   2 项新用例（含只读断言）。**登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与

@@ -363,7 +363,7 @@ const SIDE_TREE_ROWS: usize = 400;
 const SIDE_TASK_ROWS: usize = 100;
 /// side pane diff 标签渲染行数上限（有界）。
 const SIDE_DIFF_ROWS: usize = 100;
-/// 终端输出通道容量（ADR-115；读线程与 GUI 之间的有界背压）。
+/// 终端输出通道容量（ADR-114；读线程与 GUI 之间的有界背压）。
 const TERMINAL_CHANNEL_CAP: usize = 16;
 /// 终端输出缓冲行数上限（超出丢最旧并标记截断）。
 const TERMINAL_BUFFER_LINES: usize = 500;
@@ -512,7 +512,7 @@ pub trait WorkspaceTree {
     fn entries(&self, relative_dir: &str) -> Result<FileTreeListing, WhError>;
 }
 
-/// 终端输出事件（ADR-115）：一次读取的行、截断标记与进程是否已退出。
+/// 终端输出事件（ADR-114）：一次读取的行、截断标记与进程是否已退出。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalEvent {
     /// 本次新增的行（已按 UTF-8 有损解码）。
@@ -539,7 +539,7 @@ impl TerminalWake {
     }
 }
 
-/// 终端输出发送端（装配根读线程持有；ADR-115）：有界同步通道，慢消费者形成背压。
+/// 终端输出发送端（装配根读线程持有；ADR-114）：有界同步通道，慢消费者形成背压。
 #[derive(Clone)]
 pub struct TerminalSender {
     tx: std::sync::mpsc::SyncSender<TerminalEvent>,
@@ -573,7 +573,7 @@ struct TerminalChannelState {
     closed: bool,
 }
 
-/// 终端输出通道（ADR-115）：GUI 侧订阅流读取，读线程经 [`TerminalSender`] 写入。
+/// 终端输出通道（ADR-114）：GUI 侧订阅流读取，读线程经 [`TerminalSender`] 写入。
 #[derive(Clone)]
 pub struct TerminalChannel {
     id: u64,
@@ -615,7 +615,7 @@ impl std::hash::Hash for TerminalChannel {
     }
 }
 
-/// 终端输出订阅流（ADR-115）：读线程唤醒后交付；关闭且排空后结束。
+/// 终端输出订阅流（ADR-114）：读线程唤醒后交付；关闭且排空后结束。
 pub struct TerminalStream {
     channel: TerminalChannel,
 }
@@ -656,7 +656,7 @@ impl iced::futures::Stream for TerminalStream {
     }
 }
 
-/// 终端会话（ADR-115）：行输入、存活探测与关闭；实现由装配根注入。
+/// 终端会话（ADR-114）：行输入、存活探测与关闭；实现由装配根注入。
 pub trait TerminalSession {
     /// 写入一行（实现方追加平台行结束符）。
     ///
@@ -670,7 +670,7 @@ pub trait TerminalSession {
     fn close(&mut self);
 }
 
-/// 终端宿主（ADR-115）：由装配根实现进程与读线程；GUI 不触进程。
+/// 终端宿主（ADR-114）：由装配根实现进程与读线程；GUI 不触进程。
 pub trait TerminalHost {
     /// 启动一个 shell 会话；输出经 `output` 交付。
     ///
@@ -711,7 +711,7 @@ pub struct RunOptions {
     pub file_previewer: Option<Rc<dyn FilePreviewer>>,
     /// 工作区文件树（T443 side pane；`None` = 未接入，文件标签显式提示）。
     pub workspace_tree: Option<Rc<dyn WorkspaceTree>>,
-    /// 终端宿主（ADR-115；`None` = 未接入，终端标签显式提示）。
+    /// 终端宿主（ADR-114；`None` = 未接入，终端标签显式提示）。
     pub terminal_host: Option<Rc<dyn TerminalHost>>,
     /// 界面偏好读写（T445；`None` = 未接入，改动只在本次会话生效并显式提示）。
     pub settings: Option<Rc<dyn SettingsStore>>,
@@ -855,7 +855,7 @@ enum SidePaneTab {
     Tasks,
     /// 当前会话 diff（只读、有界）。
     Diff,
-    /// 管道式 shell 终端（ADR-115）。
+    /// 管道式 shell 终端（ADR-114）。
     Terminal,
 }
 
@@ -877,6 +877,8 @@ enum Message {
     ChatProviderChanged(String),
     /// 提示词输入。
     ChatInputChanged(String),
+    /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
+    SkillMentionPick(String),
     /// 提交一轮对话（Phase 2：后台线程执行 `run_turn_with_progress`，界面不冻结）。
     ChatSubmit,
     /// turn 完成（后台线程 → oneshot → `Task::stream` 送达；`turn_running` 解除）。
@@ -1001,11 +1003,11 @@ enum Message {
     SideFileOpen(String),
     /// 关闭 side pane（T443）。
     SideClose,
-    /// 终端行输入变更（ADR-115）。
+    /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
-    /// 终端执行当前行（ADR-115）。
+    /// 终端执行当前行（ADR-114）。
     TerminalSubmit,
-    /// 终端输出事件（订阅流交付；ADR-115）。
+    /// 终端输出事件（订阅流交付；ADR-114）。
     TerminalOutput(TerminalEvent),
     /// 是否展示归档分段（含归档时活跃在前、归档在后）。
     SessionArchivedToggled(bool),
@@ -1161,7 +1163,7 @@ struct State {
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
     /// side pane diff 标签的行（选中会话变化时重取；渲染层再有界）。
     side_diff: Vec<whcode_app::view_source::DiffLine>,
-    /// 终端宿主（ADR-115；`None` = 未接入）。
+    /// 终端宿主（ADR-114；`None` = 未接入）。
     terminal_host: Option<Rc<dyn TerminalHost>>,
     /// 当前终端会话（单会话上限；关闭标签或重载时回收）。
     terminal_session: Option<Box<dyn TerminalSession>>,
@@ -1453,7 +1455,7 @@ impl State {
             .diff;
     }
 
-    /// 打开终端会话（ADR-115；单会话上限）：宿主缺失、启动失败均显式提示。
+    /// 打开终端会话（ADR-114；单会话上限）：宿主缺失、启动失败均显式提示。
     fn ensure_terminal_open(&mut self) {
         if self.terminal_session.is_some() {
             return;
@@ -1478,7 +1480,7 @@ impl State {
         }
     }
 
-    /// 重载终端：先回收旧会话，再重新打开（ADR-115）。
+    /// 重载终端：先回收旧会话，再重新打开（ADR-114）。
     fn restart_terminal(&mut self) {
         self.close_terminal();
         self.ensure_terminal_open();
@@ -1493,7 +1495,7 @@ impl State {
         self.terminal_status = None;
     }
 
-    /// 追加终端输出（ADR-115）：有界，丢最旧并标记截断；退出事件显式提示。
+    /// 追加终端输出（ADR-114）：有界，丢最旧并标记截断；退出事件显式提示。
     fn append_terminal_output(&mut self, event: &TerminalEvent) {
         self.terminal_truncated |= event.truncated;
         for line in &event.lines {
@@ -2483,7 +2485,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::SideClose => {
-            // 关闭面板即回收终端（ADR-115：显式释放，不残留子进程）。
+            // 关闭面板即回收终端（ADR-114：显式释放，不残留子进程）。
             state.close_terminal();
             state.side_pane_open = false;
             return Task::none();
@@ -2763,6 +2765,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::ChatProviderChanged(value) => state.chat_provider = value,
         Message::ChatInputChanged(value) => state.chat_input = value,
+        Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
         Message::ChatSubmit => return chat_submit(state),
         Message::ChatCancel => chat_cancel(state),
         Message::ShowModels => {
@@ -3444,6 +3447,43 @@ fn skill_catalog_line(state: &State) -> String {
     )
 }
 
+/// `$` mention 查询（T449／FR-820）：取输入末尾 token；以 `$` 开头时返回其后的前缀。
+fn skill_mention_query(input: &str) -> Option<&str> {
+    input.split_whitespace().last()?.strip_prefix('$')
+}
+
+/// 按前缀过滤技能名（大小写不敏感；最多 8 项，与 `/skills` 摘要同界）。
+fn skill_mention_candidates(state: &State, query: &str) -> Vec<String> {
+    let panels = state.source.panels(state.selected_session().as_deref());
+    let lower = query.to_lowercase();
+    panels
+        .skills
+        .iter()
+        .filter(|skill| lower.is_empty() || skill.name.to_lowercase().starts_with(&lower))
+        .take(8)
+        .map(|skill| skill.name.clone())
+        .collect()
+}
+
+/// 把输入末尾的 `$query` 替换为 `$name `；末尾没有 mention 时追加（不误改历史 `$`）。
+fn apply_skill_mention(input: &mut String, name: &str) {
+    let mention = format!("${name}");
+    if let Some(pos) = input.rfind('$') {
+        let tail = &input[pos + 1..];
+        if !tail.contains(char::is_whitespace) {
+            input.truncate(pos);
+            input.push_str(&mention);
+            input.push(' ');
+            return;
+        }
+    }
+    if !input.is_empty() && !input.ends_with(' ') {
+        input.push(' ');
+    }
+    input.push_str(&mention);
+    input.push(' ');
+}
+
 fn chat_submit(state: &mut State) -> Task<Message> {
     // 斜杠命令（ADR-102 功能对齐）：GUI 本地动作，不经模型、不写事件。
     // ZCode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
@@ -4101,7 +4141,7 @@ fn now_ms() -> u64 {
 fn subscription(state: &State) -> Subscription<Message> {
     let events = iced::event::listen_raw(handle_event);
     match state.terminal_channel.as_ref() {
-        // ADR-115：终端输出由读线程唤醒订阅流，不引入定时器或轮询线程。
+        // ADR-114：终端输出由读线程唤醒订阅流，不引入定时器或轮询线程。
         Some(channel) => Subscription::batch([
             events,
             Subscription::run_with(channel.clone(), |channel: &TerminalChannel| {
@@ -5789,7 +5829,7 @@ fn side_diff(state: &State) -> Element<'_, Message> {
     .into()
 }
 
-/// 终端标签（ADR-115）：只读输出（最近 200 行）＋行输入；无 PTY、无 ANSI。
+/// 终端标签（ADR-114）：只读输出（最近 200 行）＋行输入；无 PTY、无 ANSI。
 fn side_terminal(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     let subtle = control_colors(theme).subtle;
@@ -6368,6 +6408,26 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             .spacing(SPF_1_5)
             .align_y(iced::Alignment::Center),
         );
+    }
+    // T449／FR-820：`$` 技能 mention 选择器——只把技能名插入输入框，不扫描正文、
+    // 不执行 Hook、不发送模型；候选来自既有技能目录快照，按前缀过滤且最多 8 项。
+    if let Some(query) = skill_mention_query(&state.chat_input).map(str::to_string) {
+        let candidates = skill_mention_candidates(state, &query);
+        if !candidates.is_empty() {
+            let mut chips: Vec<Element<'_, Message>> = Vec::new();
+            for name in candidates {
+                chips.push(
+                    button(rich_line(&format!("${name}"), false, FONT_SM))
+                        .on_press(Message::SkillMentionPick(name))
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        })
+                        .into(),
+                );
+            }
+            composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
+        }
     }
     let composer = container(composer_column)
         .padding(SP_3)
@@ -8586,7 +8646,7 @@ mod tests {
         let _ = side_pane(&empty);
     }
 
-    /// ADR-115：订阅流按读线程唤醒交付，关闭且排空后结束。
+    /// ADR-114：订阅流按读线程唤醒交付，关闭且排空后结束。
     #[test]
     fn terminal_stream_delivers_and_ends_after_close() {
         use iced::futures::Stream;
@@ -8620,7 +8680,7 @@ mod tests {
         ));
     }
 
-    /// ADR-115：终端标签打开会话、提交行、有界输出与关闭回收。
+    /// ADR-114：终端标签打开会话、提交行、有界输出与关闭回收。
     #[test]
     fn side_pane_terminal_opens_submits_and_closes() {
         use std::cell::{Cell, RefCell};
@@ -10969,5 +11029,52 @@ mod tests {
             "空目录必须给出放置位置：{:?}",
             state.chat_last
         );
+    }
+
+    /// T449／FR-820：`$` 技能 mention 选择器按前缀过滤，只插入文本，不发模型。
+    #[test]
+    fn skill_mention_picker_filters_and_inserts_without_model_call() {
+        struct MentionSource;
+        impl ViewSource for MentionSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                ViewSnapshot::empty(view)
+            }
+            fn panels(&self, _session: Option<&str>) -> whcode_app::view_source::PanelsSnapshot {
+                let mut panels = whcode_app::view_source::PanelsSnapshot::default();
+                for (name, description) in [("alpha", "整理代码"), ("review", "评审变更")] {
+                    panels.skills.push(whcode_app::panels::SkillRow {
+                        name: name.to_string(),
+                        description: description.to_string(),
+                        path: format!(".whcode/skills/{name}/SKILL.md"),
+                        issues: Vec::new(),
+                    });
+                }
+                panels
+            }
+        }
+        let mut state = State::new(
+            Rc::new(MentionSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            None,
+        );
+        state.chat_input = "帮我 $re".to_string();
+        assert_eq!(skill_mention_query(&state.chat_input), Some("re"));
+        assert_eq!(skill_mention_candidates(&state, "re"), ["review"]);
+        let _ = update(&mut state, Message::SkillMentionPick("review".to_string()));
+        assert_eq!(state.chat_input, "帮我 $review ");
+        assert!(state.llm.is_none(), "mention 不得依赖模型执行器");
+        assert!(state.chat_last.is_none(), "mention 不产生对话输出");
+
+        // 空前缀列出全部（有界）；非 mention 输入不触发。
+        assert_eq!(skill_mention_query("帮我 $"), Some(""));
+        assert_eq!(skill_mention_candidates(&state, "").len(), 2);
+        assert_eq!(skill_mention_query("普通提示"), None);
+
+        // 历史 `$` 不在末尾时只追加，不误替换。
+        let mut input = "$alpha 再写".to_string();
+        apply_skill_mention(&mut input, "review");
+        assert_eq!(input, "$alpha 再写 $review ");
     }
 }

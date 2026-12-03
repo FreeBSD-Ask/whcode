@@ -1946,9 +1946,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   5 条用例（默认拒绝、显式信任／立即撤销、事件与 matcher 过滤、非法模式与上限拒绝）；
   未信任 Hook 只出现在待审批清单，不进入可执行清单；`run_ready` 只把已信任 Hook 交给
   注入执行器（未信任永不调用、失败隔离并继续、撤销立即生效），2 条用例；
-  `skills::scan_external` 只读扫描六来源（坏文件警告跳过、总数 ≤64、不写入），2 条用例。
-  **登记缺口（不排期）**：`$` mention 选择器、真实子进程执行器与信任持久化／审计、
-  实际导入动作（复制／链接）、GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
+  GUI `$` mention 候选行按前缀过滤（≤8）并在点击后插入 `$name `，不扫描正文、不发模型，
+  1 条用例；`skills::scan_external` 只读扫描六来源（坏文件警告跳过、总数 ≤64、不写入），
+  2 条用例。**登记缺口（不排期）**：真实子进程执行器与信任持久化／审计、实际导入动作
+  （复制／链接）、GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不
@@ -2033,8 +2034,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   stdout 与退出码逐字一致），`build-release.yml` 的 4 处调用改走 Rust。**未取得**：其余
   20 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、`platform-windows` 的
   setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的 tui-smoke／web-smoke 与
-  build-release／codeql／long-run 的 Python 步骤、`check-actions --online`／`--update`
-  未迁，CI 仍安装 Python；故 Check 529 保持 missing。
+  build-release／codeql／long-run 的 Python 步骤未迁；`check-actions --online`／`--update`
+  已迁（联网复核与清单刷新逐字节对照，`action-audit` job 切 Rust）；CI 仍安装 Python，
+  故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

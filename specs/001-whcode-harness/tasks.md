@@ -3681,9 +3681,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **执行入口（2026-12-04 续）**：`HookRegistry::run_ready` 只把已信任且匹配的 Hook 交给
   注入执行器；未信任只记入待审批清单、永不调用；执行失败记入结构化清单并继续后续
   （失败隔离），执行顺序为注册序；撤销后立即不再执行。2 项测试。
-  **登记缺口（不排期）**：`$` mention 选择器、真实子进程执行器接线与信任持久化／审计、
-  实际导入动作（复制／链接需用户显式选择与权限面）、GUI 信任审批面板；Check 521 以
-  `[exercised]` 记录只读目录、信任门、执行入口与外部只读扫描部分。
+  **`$` mention（2026-12-04 续）**：GUI composer 末尾 `$前缀` 触发技能候选行（按前缀
+  过滤、≤8 项、大小写不敏感），点击把该 token 替换为 `$name `；只看既有技能目录快照，
+  不扫描正文、不执行 Hook、不发送模型。1 项测试（前缀过滤、插入、空前缀、历史 `$` 不误改）。
+  **登记缺口（不排期）**：真实子进程执行器接线与信任持久化／审计、实际导入动作（复制／
+  链接需用户显式选择与权限面）、GUI 信任审批面板；Check 521 以 `[exercised]` 记录只读目录、
+  信任门、执行入口、`$` mention 与外部只读扫描部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
@@ -3841,11 +3844,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   补装锁定工具链；25 组真实 zip＋tar.gz 夹具用例（成功路径与版本不符／0 字节／损坏归档／
   `.sha256` 字段与文件名／记录名·字节·摘要／`--record` 越界／目录缺失）stdout 与退出码
   逐字一致，xtask 72/72 单测；迁移中修复 `sha256_file` 1 MiB 栈缓冲溢出与成功文案
-  误用完整路径两处真实缺陷。**未完成**：其余 20 个 Python 脚本
+  误用完整路径两处真实缺陷；`check-actions --online`／`--update` 同批迁移（`gh api` 作
+  凭据与 HTTP 适配，404 或非语义化 tag 退回 tags 取最高语义版本），`action-audit` job 改走
+  `cargo run … check-actions --online`，真实仓库联网复核通过、`--update` 写出的清单与
+  Python 版逐字节一致（复核日期刷新为 2026-12-03 UTC）。**未完成**：其余 20 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
   setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的
-  tui-smoke／web-smoke、build-release／codeql／long-run 的 Python 步骤、
-  `check-actions --online`／`--update` 的 GitHub API 模式、删除
+  tui-smoke／web-smoke、build-release／codeql／long-run 的 Python 步骤、删除
   requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
