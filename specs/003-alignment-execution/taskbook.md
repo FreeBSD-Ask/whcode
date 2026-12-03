@@ -207,7 +207,10 @@ G5 完成且以下同时成立：
   1. 结构面：workspace 成员与 crate 边界、模块划分、单文件与单 crate 规模、依赖方向
      与 `test_layering` 白名单负担、公开 API 与 SemVer 稳定性；
   2. 依赖管理：依赖版本锁定与统一、重复依赖收敛、特性（feature）统一、传递依赖
-     审计（许可、供应链、安全公告）、`Cargo.lock` 策略与可复现构建；
+     审计（许可、供应链、安全公告）、`Cargo.lock` 策略与可复现构建；**SPDX 3.0.1**
+     （2026-12-03 用户指令采用最新正式版；3.1 仍为 RC1 预发布）：许可证表达式、
+     依赖许可清单与 SPDX 3.0.1 SBOM 的生成／校验归本面，验收须给出文档产物与
+     可重复命令；
   3. 构建管理：`[profile]` 设置、增量编译策略、`target/` 目录与键、CI 缓存键与命中、
      编译产物体积与符号策略、交叉编译与载荷分发；
   4. 缓存管理：构建缓存、下载缓存、运行期缓存（DuckDB 缓冲管理器、UI 缓存）与
@@ -219,7 +222,8 @@ G5 完成且以下同时成立：
 - **验收（待确认）**：每环节“目标—适用范围—验收标准”三清单；改动脚本化门禁；证据
   落 `artifacts/`；不得降低既有安全、资源、平台与对等约束。
 - **依据（待研读落盘）**：ISO/IEC 25010、ISO/IEC/IEEE 14764、GB/T 25000.51 系列、
-  Rust API Guidelines、Cargo Book、OpenSSF 供应链实践（SBOM、SLSA、依赖审计）、
+  Rust API Guidelines、Cargo Book、**SPDX 3.0.1**（2026-12-03 用户指令；登记于
+  `docs/guides/standards-baseline.md`）、OpenSSF 供应链实践（SBOM、SLSA、依赖审计）、
   本项目 ADR-018/036/106/107/109、`docs/guides/module-design.md`、`rust-toolchain-policy.md`。
 - **方法**：先启发式研读标准并落盘（宪法原则 X）→ 现状清单（含证据）→ 按 ADR-108
   四级分级 → 逐项实施与回退验证；重审不排斥重写，但每次重写须先行为契约与失败路径测试。

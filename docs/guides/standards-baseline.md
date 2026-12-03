@@ -48,6 +48,7 @@
 | ISO/IEC 27001 | 2022（Annex A 93 控制项） | 现行 | 有意偏离（不做 ISMS；技术控制同构项实质覆盖） | web-deployment-security.md；logging | 安全边界扩大（公网暴露）时 |
 | NIST SSDF（SP 800-218） | v1.1（19 实践 42 任务） | 现行 | 部分覆盖（PO／PS／PW 高覆盖；RV 组以现有承担物声明） | AGENTS §5；ADR-072 登记 | SSDF v1.2 发布 |
 | SLSA | v1.0（build L0—L3） | 现行 | 有意偏离（无签名 provenance；触发条件：发布产物被外部引用时立项） | §5.1 action 铁律（依赖面） | 发布被分发／引用 |
+| SPDX | **3.0.1**（2024-12-17 patch release，GitHub `spdx/spdx-spec` 标记 latest；3.1 仍为 RC1 预发布，不采用） | 现行 | 缺口（2026-12-03 用户指令采用 3.0.1；`license = "BSD-2-Clause"` 已是 SPDX 表达式，未生成 SPDX 3.0.1 SBOM／文档；实现归任务书 §9 任务 A，暂不执行） | `Cargo.toml` workspace license；任务书 §9.1 依赖与供应链面 | 上游 3.1 转正式版；发布产物对外分发；SBOM 生成落地 |
 | GB/T 22239（等保） | 2019 | 现行 | 不适用（非关键信息系统运营者） | —— | 产品上线运营时 |
 | ISO/IEC 5338 | 2023（AI 生命周期；集成方子集适用） | 现行 | 已覆盖（集成方视角）；缺集成方边界声明→ADR-072 登记 | 数据生命周期＝事件+脱敏+purge；持续监控＝关联+断链 | AI 集成形态变化（自训模型等） |
 | ISO/IEC 42001 | 2023（AIMS，可认证） | 现行 | 不适用（不做认证；哲学 §10 主体性条款更强） | philosophy §10 | 无 |
