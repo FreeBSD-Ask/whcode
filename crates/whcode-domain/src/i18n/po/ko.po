@@ -1025,6 +1025,9 @@ msgstr "— 진행 중 —"
 msgid "gui.session.group.archived"
 msgstr "— 보관됨 —"
 
+msgid "gui.session.group.pinned"
+msgstr "— 고정됨 —"
+
 msgid "gui.session.none"
 msgstr "선택한 세션 없음"
 

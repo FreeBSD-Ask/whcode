@@ -1025,6 +1025,9 @@ msgstr "— 活跃 —"
 msgid "gui.session.group.archived"
 msgstr "— 归档 —"
 
+msgid "gui.session.group.pinned"
+msgstr "— 置顶 —"
+
 msgid "gui.session.none"
 msgstr "未选择会话"
 

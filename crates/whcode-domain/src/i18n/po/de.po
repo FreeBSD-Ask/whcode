@@ -1025,6 +1025,9 @@ msgstr "– Aktiv –"
 msgid "gui.session.group.archived"
 msgstr "– Archiviert –"
 
+msgid "gui.session.group.pinned"
+msgstr "— Angeheftet —"
+
 msgid "gui.session.none"
 msgstr "keine Sitzung"
 

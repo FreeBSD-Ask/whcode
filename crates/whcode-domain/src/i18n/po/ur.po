@@ -1025,6 +1025,9 @@ msgstr "— فعال —"
 msgid "gui.session.group.archived"
 msgstr "— آرکائیو شدہ —"
 
+msgid "gui.session.group.pinned"
+msgstr "— پن شدہ —"
+
 msgid "gui.session.none"
 msgstr "کوئی سیشن نہیں"
 

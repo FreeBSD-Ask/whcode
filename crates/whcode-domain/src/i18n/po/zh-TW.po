@@ -1025,6 +1025,9 @@ msgstr "— 作用中 —"
 msgid "gui.session.group.archived"
 msgstr "— 已封存 —"
 
+msgid "gui.session.group.pinned"
+msgstr "— 置頂 —"
+
 msgid "gui.session.none"
 msgstr "未選取工作階段"
 

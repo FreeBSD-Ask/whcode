@@ -6535,20 +6535,40 @@ fn session_line(session: &ViewSessionRow, selected: bool, active: bool) -> Strin
     )
 }
 
-/// 会话目录体（FR-746）：分组标题 + 行（选中标记与既有键盘导航一致）。
+/// 侧栏分组（T442／G2-06）：置顶独立分区，活跃次之，归档末位（与 Web `SessionGroup` 同源）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SidebarGroup {
+    Pinned,
+    Active,
+    Archived,
+}
+
+/// 会话行所属分区：归档优先判定，其次置顶，其余为活跃。
+fn sidebar_group(session: &ViewSessionRow) -> SidebarGroup {
+    if session.archived {
+        SidebarGroup::Archived
+    } else if session.pinned {
+        SidebarGroup::Pinned
+    } else {
+        SidebarGroup::Active
+    }
+}
+
+/// 会话目录体（FR-746）：置顶／活跃／归档分组标题 + 行（T442／G2-06，与 Web 同源）。
 fn session_body(state: &State) -> Element<'_, Message> {
     let mut lines: Vec<String> = Vec::new();
-    let mut group: Option<bool> = None;
+    let mut last: Option<SidebarGroup> = None;
     for (index, session) in state.snapshot.sessions.iter().enumerate() {
-        if state.session_show_archived && group != Some(session.archived) {
-            group = Some(session.archived);
-            lines.push(if session.archived {
-                state
+        let group = sidebar_group(session);
+        if last != Some(group) {
+            last = Some(group);
+            lines.push(match group {
+                SidebarGroup::Pinned => state.texts.resolve("gui.session.group.pinned").to_string(),
+                SidebarGroup::Active => state.texts.resolve("gui.session.group.active").to_string(),
+                SidebarGroup::Archived => state
                     .texts
                     .resolve("gui.session.group.archived")
-                    .to_string()
-            } else {
-                state.texts.resolve("gui.session.group.active").to_string()
+                    .to_string(),
             });
         }
         let selected = state.selected == Some(index);
@@ -8486,6 +8506,19 @@ mod tests {
             "置顶优先、归档最后"
         );
         assert!(state.sidebar_sessions[0].pinned);
+        // 分区口径（T442／G2-06）：置顶／活跃／归档三段，与 Web `SessionGroup` 同源。
+        assert_eq!(
+            sidebar_group(&state.sidebar_sessions[0]),
+            SidebarGroup::Pinned
+        );
+        assert_eq!(
+            sidebar_group(&state.sidebar_sessions[1]),
+            SidebarGroup::Active
+        );
+        assert_eq!(
+            sidebar_group(&state.sidebar_sessions[3]),
+            SidebarGroup::Archived
+        );
     }
 
     /// T199：窗口标题与网络层同源词条（应用名 + 视图序号），状态栏含主题名。
