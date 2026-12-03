@@ -36,9 +36,9 @@
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
 | E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 部分 | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
-| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 无 | 缺 | FR-819／T448／Check 520 | 后台语义变化 |
+| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | `whcode_app::subagents` 状态机与 ADR-111（join 保序、看门狗、取消、结构化失败、上限 2／16／深度 1）；真实子 turn 接线未取 | 部分 | FR-819／T448／Check 520 | 后台语义变化 |
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
-| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 无 | 缺 | FR-826／T455／Check 527 | 并发模型变化 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器复用 `run_bounded`（顶层分片）；子代理批次接线未取 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
@@ -72,7 +72,7 @@
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
 | M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 任务页仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
-| M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 无 | 缺 | FR-814／T443 | 文件树协议变化 |
+| M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | side pane Files 标签：按需目录懒加载、200 条／目录上限、只读预览；Git 状态／搜索／拖拽未实现 | 部分 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
 | M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 外观（六主题＋恢复默认）、供应商目录入口、字体状态、用量、快捷键、证书、MCP／技能／子代理读面；偏好落工作区 `ui.json`（可撤销、可持久化）；字号、插件／Hook 设置面缺 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |

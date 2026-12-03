@@ -3515,6 +3515,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   首行（≤60 字符）为标题创建正式会话并原地绑定，随后照常提交；关闭草稿不删除任何会话。
   gui 1 条新用例（打开不写库、首行标题、晋升选中、关闭不删）。**未完成**：Web 任务页
   与 side pane 余项；故仍不勾选。
+  **第七批进度（2026-12-03，side pane）**：右侧面板（`side_pane_open`）含 Files／Tasks
+  两标签；Files 由 `WorkspaceTree` 数据源按需读单目录（装配根 `WorkspaceTreeSource`：
+  相对路径校验、canonicalize 前缀检查、不跟随符号链接、单目录 200 条上限并标记截断），
+  GUI 目录懒加载＋展开缓存、文件点击走 `FilePreviewer` 只读预览（200 行渲染上限）；
+  Tasks 按选中会话取只读快照（100 行上限）。gui 1 条、bin 1 条新用例。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）
@@ -3637,6 +3642,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：子代理从单次派生到可编排；目标：后台可 join、失败可传播；
   用户意图：4.0 多智能体体验；判据：join、超时、并发上限、结构化失败；非目标：不引入
   运行期插件；手段后置——先定编排状态机与并发模型）
+  **首批进度（2026-12-03，G4-02）**：新增 ADR-111（后台子代理编排 v2）与并发档案
+  `docs/analysis/subagent-orchestration-2026-12-03.md`；`whcode_app::subagents` 状态机
+  （queued／running／completed／failed／timed_out／cancelled，终态不可回退；在途 2、
+  累计 16、深度 1；看门狗默认 120 s 可配置且有上限；`tick` 超时、`cancel_all` 取消、
+  `join` 按提交顺序、结构化失败与背压）。单写者保持：只做语义，不新开线程、不触库。
+  测试 5 条（上限、重复／深度／空提示词、超时与 join 序、取消与终态）。**未取得**：
+  真实子 turn 后台接线、事件镜像、声明式工作流依赖调度、UI 颜色／模型／工具徽标；
+  Check 520 保持 missing。
 
 - [ ] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
   `$` mention、外部 agent 配置只读导入；Hook 生命周期、matcher、信任审批；插件市场与

@@ -146,7 +146,8 @@ G5 完成且以下同时成立：
   - G2-04：Web `POST /api/sessions/read|draft|draft/load` 经同一命令门面，commandId
     幂等沿用；布局为 GUI 专属并登记差异。
   - G2-05：v22 `ui_layout`；1—4 窗格、焦点唯一（标题点击／F6）、启动恢复、关闭窗格
-    不发停止命令、单一执行器复用、无新增常驻线程。
+    不发停止命令、单一执行器复用、无新增常驻线程；右侧 side pane 含 Files／Tasks
+    两标签（文件树懒加载＋只读预览，任务只读快照）。
   - G2-06：侧栏分页（14 行／页、末页夹紧、筛选／排序回第一页）、sessions×tasks 字段级
     join（读取层派生 `tasks_total`／`tasks_active`，侧栏 `·进行中/总数`）与草稿 pane
     （未持久，首发输入晋升为正式会话，关闭不删会话）已落地；Web 任务页、side pane

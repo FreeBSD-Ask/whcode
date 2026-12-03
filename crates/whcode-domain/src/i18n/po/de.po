@@ -1088,6 +1088,24 @@ msgstr "Speichern fehlgeschlagen: {error}"
 msgid "gui.settings.saved"
 msgstr "Gespeichert"
 
+msgid "gui.side.empty"
+msgstr "Nichts hier"
+
+msgid "gui.side.files"
+msgstr "Dateien"
+
+msgid "gui.side.no_tree"
+msgstr "Dateibaum nicht verbunden"
+
+msgid "gui.side.tasks"
+msgstr "Aufgaben"
+
+msgid "gui.side.toggle"
+msgstr "Seitenbereich"
+
+msgid "gui.side.truncated"
+msgstr "Verzeichnisliste gekürzt"
+
 msgid "gui.sidebar.collapse"
 msgstr "Ausblenden"
 

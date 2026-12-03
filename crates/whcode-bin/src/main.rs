@@ -29,6 +29,7 @@ mod tool_call_text;
 mod ui_settings;
 mod webhook_sender;
 mod workspace;
+mod workspace_tree;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -488,6 +489,9 @@ fn gui_command(args: &[String]) -> ExitCode {
         // T446／FR-817：文件只读预览（路径越界／大小／非文本校验在装配根）。
         file_previewer: Some(std::rc::Rc::new(
             crate::file_index::WorkspaceFilePreview::new(&workspace),
+        )),
+        workspace_tree: Some(std::rc::Rc::new(
+            crate::workspace_tree::WorkspaceTreeSource::new(&workspace),
         )),
         // T445／FR-816：偏好持久化与字体状态（GUI 不触文件系统）。
         settings: Some(settings_store),

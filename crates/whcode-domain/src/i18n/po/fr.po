@@ -1088,6 +1088,24 @@ msgstr "Échec de l’enregistrement : {error}"
 msgid "gui.settings.saved"
 msgstr "Enregistré"
 
+msgid "gui.side.empty"
+msgstr "Rien ici"
+
+msgid "gui.side.files"
+msgstr "Fichiers"
+
+msgid "gui.side.no_tree"
+msgstr "Arborescence non connectée"
+
+msgid "gui.side.tasks"
+msgstr "Tâches"
+
+msgid "gui.side.toggle"
+msgstr "Panneau latéral"
+
+msgid "gui.side.truncated"
+msgstr "Liste du dossier tronquée"
+
 msgid "gui.sidebar.collapse"
 msgstr "Masquer"
 

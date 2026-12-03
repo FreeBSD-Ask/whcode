@@ -351,6 +351,16 @@ const PANE_PREVIEW_ENTRIES: usize = 8;
 const FILE_CHANGES_LIMIT: usize = 8;
 /// 通知队列容量（G2-03；有界，超出丢最旧）。
 const NOTICE_QUEUE_CAP: usize = 8;
+/// side pane 固定宽度（T443；与 ZCode 右侧面板同量级）。
+const SIDE_PANE_WIDTH: f32 = 340.0;
+/// side pane 文件预览行数上限。
+const SIDE_PREVIEW_LINES: usize = 200;
+/// 文件树递归深度上限（懒加载，仅已展开路径）。
+const SIDE_TREE_DEPTH: usize = 6;
+/// 文件树一次渲染总行数上限。
+const SIDE_TREE_ROWS: usize = 400;
+/// 任务标签行数上限。
+const SIDE_TASK_ROWS: usize = 100;
 /// 非焦点窗格单条消息渲染字符上限（防超长消息撑爆布局）。
 const PANE_PREVIEW_CHARS: usize = 240;
 
@@ -521,6 +531,8 @@ pub struct RunOptions {
     pub file_index: Option<Rc<dyn FileIndex>>,
     /// 工作区文件只读预览（T446；`None` = 未接入，预览入口显式提示）。
     pub file_previewer: Option<Rc<dyn FilePreviewer>>,
+    /// 工作区文件树（T443 side pane；`None` = 未接入，文件标签显式提示）。
+    pub workspace_tree: Option<Rc<dyn WorkspaceTree>>,
     /// 界面偏好读写（T445；`None` = 未接入，改动只在本次会话生效并显式提示）。
     pub settings: Option<Rc<dyn SettingsStore>>,
     /// 字体状态来源（T445；`None` = 未接入，字体区显式提示）。
@@ -654,6 +666,15 @@ pub trait FontsSource {
     fn fonts(&self) -> Result<Vec<FontRow>, WhError>;
 }
 
+/// side pane 标签（T443）：文件树与当前任务，二者共享右侧面板。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SidePaneTab {
+    /// 工作区文件树（懒加载）。
+    Files,
+    /// 当前会话任务。
+    Tasks,
+}
+
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
 #[derive(Debug, Clone)]
 enum Message {
@@ -782,6 +803,18 @@ enum Message {
     OpenDraft,
     /// 关闭任务草稿（T442／G2-06；不删除任何会话）。
     CloseDraft,
+    /// 展开／收起右侧 side pane（T443）。
+    ToggleSidePane,
+    /// 切换 side pane 标签（T443）。
+    SideTab(SidePaneTab),
+    /// 展开／收起文件树目录（T443；懒加载）。
+    SideToggleDir(String),
+    /// 重新加载文件树根（T443）。
+    SideReload,
+    /// side pane 打开文件（T443；只读预览）。
+    SideFileOpen(String),
+    /// 关闭 side pane（T443）。
+    SideClose,
     /// 是否展示归档分段（含归档时活跃在前、归档在后）。
     SessionArchivedToggled(bool),
     /// Esc：有面板时取消面板，否则退出。
@@ -918,6 +951,22 @@ struct State {
     file_picker_mode: FilePickerMode,
     /// 工作区文件只读预览（T446；`None` = 未打开或未接入）。
     file_previewer: Option<Rc<dyn FilePreviewer>>,
+    /// 工作区文件树（T443 side pane）。
+    workspace_tree: Option<Rc<dyn WorkspaceTree>>,
+    /// 右侧面板是否展开。
+    side_pane_open: bool,
+    /// 右侧面板活动标签。
+    side_tab: SidePaneTab,
+    /// 已加载目录（key = 相对目录；空串为根）。
+    tree_entries: std::collections::BTreeMap<String, FileTreeListing>,
+    /// 已展开目录。
+    tree_expanded: std::collections::BTreeSet<String>,
+    /// 文件树状态行（加载失败等；成功时清空）。
+    tree_status: Option<String>,
+    /// side pane 内的文件预览（与对话区预览独立）。
+    side_preview: Option<FilePreview>,
+    /// side pane 任务标签的只读快照（选中会话变化时重取）。
+    side_tasks: Vec<whcode_app::view_source::TaskRow>,
     /// 当前预览（路径／内容／截断标记；`Some` = 面板打开）。
     preview: Option<FilePreview>,
     /// 预览错误行（读取失败原因；`None` = 无）。
@@ -1019,6 +1068,14 @@ impl State {
             file_picker: None,
             file_picker_mode: FilePickerMode::Insert,
             file_previewer: None,
+            workspace_tree: None,
+            side_pane_open: false,
+            side_tab: SidePaneTab::Files,
+            tree_entries: std::collections::BTreeMap::new(),
+            tree_expanded: std::collections::BTreeSet::new(),
+            tree_status: None,
+            side_preview: None,
+            side_tasks: Vec::new(),
             preview: None,
             preview_status: None,
             pending_goal: VecDeque::new(),
@@ -1153,6 +1210,72 @@ impl State {
         self.notices.push_back((session.to_string(), label));
         while self.notices.len() > NOTICE_QUEUE_CAP {
             self.notices.pop_front();
+        }
+    }
+
+    /// 确保文件树根已加载（T443；失败显式写入状态行）。
+    fn ensure_tree_root(&mut self) {
+        if self.tree_entries.contains_key("") {
+            return;
+        }
+        self.load_tree_dir("");
+    }
+
+    /// 读取当前会话任务快照（T443；只读、界面层有界渲染）。
+    fn load_side_tasks(&mut self) {
+        self.side_tasks = self
+            .source
+            .snapshot(ViewId::Tasks, self.selected_session().as_deref())
+            .tasks;
+    }
+
+    /// 懒加载一个目录（T443）；条目上限由数据源保证，错误不伪装为空目录。
+    fn load_tree_dir(&mut self, dir: &str) {
+        let Some(tree) = self.workspace_tree.clone() else {
+            self.tree_status = Some(self.texts.resolve("gui.side.no_tree").to_string());
+            return;
+        };
+        match tree.entries(dir) {
+            Ok(listing) => {
+                self.tree_entries.insert(dir.to_string(), listing);
+                self.tree_status = None;
+            }
+            Err(err) => {
+                self.tree_status = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+            }
+        }
+    }
+
+    /// 目录展开／收起：首次展开时懒加载；收起只隐藏，缓存保留。
+    fn toggle_tree_dir(&mut self, path: &str) {
+        if self.tree_expanded.contains(path) {
+            self.tree_expanded.remove(path);
+            return;
+        }
+        self.tree_expanded.insert(path.to_string());
+        if !self.tree_entries.contains_key(path) {
+            self.load_tree_dir(path);
+        }
+    }
+
+    /// side pane 只读预览：有界字节上限；失败显式写入状态行。
+    fn open_side_file(&mut self, path: &str) {
+        let Some(previewer) = self.file_previewer.clone() else {
+            self.tree_status = Some(self.texts.resolve("gui.preview.no_previewer").to_string());
+            return;
+        };
+        match previewer.preview(path, PREVIEW_MAX_BYTES) {
+            Ok(preview) => {
+                self.side_preview = Some(preview);
+                self.tree_status = None;
+            }
+            Err(err) => {
+                self.side_preview = None;
+                self.tree_status = Some(format!(
+                    "{}: {err}",
+                    self.texts.resolve("gui.preview.error")
+                ));
+            }
         }
     }
 
@@ -1687,6 +1810,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
         model_editor,
         file_index,
         file_previewer,
+        workspace_tree,
         settings,
         fonts,
         shortcuts,
@@ -1697,6 +1821,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
     let model_editor_shared: Option<Rc<dyn ModelEditor>> = model_editor;
     let file_index_shared: Option<Rc<dyn FileIndex>> = file_index;
     let file_previewer_shared: Option<Rc<dyn FilePreviewer>> = file_previewer;
+    let workspace_tree_shared: Option<Rc<dyn WorkspaceTree>> = workspace_tree;
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
 
@@ -1714,6 +1839,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
             state.file_previewer = file_previewer_shared.clone();
+            state.workspace_tree = workspace_tree_shared.clone();
             state.settings = settings_shared.clone();
             state.fonts_source = fonts_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
@@ -2030,6 +2156,44 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::CloseDraft => {
             state.draft_active = false;
             state.prepare();
+            return Task::none();
+        }
+        Message::ToggleSidePane => {
+            state.side_pane_open = !state.side_pane_open;
+            if state.side_pane_open {
+                match state.side_tab {
+                    SidePaneTab::Files => state.ensure_tree_root(),
+                    SidePaneTab::Tasks => state.load_side_tasks(),
+                }
+            }
+            return Task::none();
+        }
+        Message::SideTab(tab) => {
+            state.side_tab = tab;
+            if tab == SidePaneTab::Files {
+                state.ensure_tree_root();
+            } else {
+                state.load_side_tasks();
+            }
+            return Task::none();
+        }
+        Message::SideToggleDir(path) => {
+            state.toggle_tree_dir(&path);
+            return Task::none();
+        }
+        Message::SideReload => {
+            state.tree_entries.clear();
+            state.tree_expanded.clear();
+            state.side_preview = None;
+            state.ensure_tree_root();
+            return Task::none();
+        }
+        Message::SideFileOpen(path) => {
+            state.open_side_file(&path);
+            return Task::none();
+        }
+        Message::SideClose => {
+            state.side_pane_open = false;
             return Task::none();
         }
         Message::SessionSortChanged(sort) => {
@@ -5015,6 +5179,183 @@ fn model_form_panel(state: &State) -> Element<'_, Message> {
         .into()
 }
 
+/// 右侧 side pane（T443）：文件树与当前任务两个标签；宽度固定、内容有界。
+fn side_pane(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let tabs = row(mirrored_order(
+        is_rtl_locale(&state.texts.locale),
+        vec![
+            side_tab_button(state, SidePaneTab::Files, "gui.side.files"),
+            side_tab_button(state, SidePaneTab::Tasks, "gui.side.tasks"),
+        ],
+    ))
+    .spacing(SPF_1);
+    let refresh = button(colored_line("↻", false, FONT_SM, subtle))
+        .on_press(Message::SideReload)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let header = row![
+        tabs,
+        refresh,
+        container(
+            button(colored_line("×", false, FONT_SM, subtle))
+                .on_press(Message::SideClose)
+                .padding([SP_0_5, SP_1])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        )
+        .width(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Right),
+    ]
+    .align_y(iced::Alignment::Center)
+    .spacing(SPF_1);
+    let body: Element<'_, Message> = match state.side_tab {
+        SidePaneTab::Files => side_files(state),
+        SidePaneTab::Tasks => side_tasks(state),
+    };
+    container(column![header, hairline(theme), body].spacing(SPF_1))
+        .padding(SP_2)
+        .width(Length::Fixed(SIDE_PANE_WIDTH))
+        .height(Length::Fill)
+        .style(move |_theme| card_style(theme))
+        .into()
+}
+
+fn side_tab_button<'a>(
+    state: &'a State,
+    tab: SidePaneTab,
+    key: &'static str,
+) -> Element<'a, Message> {
+    let theme = state.theme;
+    let active = state.side_tab == tab;
+    button(rich_line(state.texts.resolve(key), active, FONT_SM))
+        .on_press(Message::SideTab(tab))
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| {
+            control_button_style(
+                theme,
+                if active {
+                    Emphasis::Secondary
+                } else {
+                    Emphasis::Ghost
+                },
+                status,
+            )
+        })
+        .into()
+}
+
+/// 文件树标签：懒加载目录 + 只读预览；错误与截断显式。
+fn side_files(state: &State) -> Element<'_, Message> {
+    let subtle = control_colors(state.theme).subtle;
+    let mut column_body = column![].spacing(SPF_0_5);
+    if let Some(status) = state.tree_status.as_deref() {
+        column_body = column_body.push(colored_line(status, false, FONT_CAPTION, subtle));
+    }
+    if state.workspace_tree.is_none() {
+        return column_body.into();
+    }
+    let mut rows: Vec<Element<'_, Message>> = Vec::new();
+    tree_rows(state, "", 0, &mut rows);
+    let tree = scrollable(column(rows).spacing(SPF_0_5)).height(Length::Fixed(260.0));
+    column_body = column_body.push(tree);
+    if let Some(preview) = state.side_preview.as_ref() {
+        column_body = column_body.push(hairline(state.theme));
+        column_body = column_body.push(rich_line(&preview.path, true, FONT_CAPTION));
+        let mut lines: Vec<Element<'_, Message>> = Vec::new();
+        for (count, line) in preview.content.lines().enumerate() {
+            if count >= SIDE_PREVIEW_LINES {
+                break;
+            }
+            lines.push(colored_line(line, false, FONT_CAPTION, subtle));
+        }
+        column_body =
+            column_body.push(scrollable(column(lines).spacing(SPF_0_5)).height(Length::Fill));
+    }
+    column_body.height(Length::Fill).into()
+}
+
+fn tree_rows<'a>(state: &'a State, dir: &str, depth: usize, out: &mut Vec<Element<'a, Message>>) {
+    if depth > SIDE_TREE_DEPTH || out.len() >= SIDE_TREE_ROWS {
+        return;
+    }
+    let Some(listing) = state.tree_entries.get(dir) else {
+        return;
+    };
+    let subtle = control_colors(state.theme).subtle;
+    let indent = "  ".repeat(depth);
+    for entry in &listing.entries {
+        if out.len() >= SIDE_TREE_ROWS {
+            return;
+        }
+        if entry.is_dir {
+            let marker = if state.tree_expanded.contains(&entry.path) {
+                "▾"
+            } else {
+                "▸"
+            };
+            let label = format!("{indent}{marker} {}", entry.name);
+            out.push(
+                button(colored_line(&label, false, FONT_SM, subtle))
+                    .on_press(Message::SideToggleDir(entry.path.clone()))
+                    .padding([SP_0_5, SP_1])
+                    .width(Length::Fill)
+                    .style(move |_theme, status| {
+                        control_button_style(state.theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+            );
+            if state.tree_expanded.contains(&entry.path) {
+                tree_rows(state, &entry.path, depth + 1, out);
+            }
+        } else {
+            let label = format!("{indent}· {}", entry.name);
+            out.push(
+                button(colored_line(&label, false, FONT_SM, subtle))
+                    .on_press(Message::SideFileOpen(entry.path.clone()))
+                    .padding([SP_0_5, SP_1])
+                    .width(Length::Fill)
+                    .style(move |_theme, status| {
+                        control_button_style(state.theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+            );
+        }
+    }
+    if listing.truncated {
+        out.push(colored_line(
+            state.texts.resolve("gui.side.truncated"),
+            false,
+            FONT_CAPTION,
+            subtle,
+        ));
+    }
+}
+
+/// 任务标签：当前会话任务（只读、有界）。
+fn side_tasks(state: &State) -> Element<'_, Message> {
+    let subtle = control_colors(state.theme).subtle;
+    let mut rows: Vec<Element<'_, Message>> = Vec::new();
+    if state.side_tasks.is_empty() {
+        rows.push(colored_line(
+            state.texts.resolve("gui.side.empty"),
+            false,
+            FONT_SM,
+            subtle,
+        ));
+    }
+    for task in state.side_tasks.iter().take(SIDE_TASK_ROWS) {
+        rows.push(rich_line(
+            &format!("[{}] {}", task.status, task.title),
+            false,
+            FONT_SM,
+        ));
+    }
+    scrollable(column(rows).spacing(SPF_0_5))
+        .height(Length::Fill)
+        .into()
+}
+
 /// 分屏工作区（T443／FR-814）：1 个窗格走既有单栏；2—4 个窗格按宽度比例并排。
 ///
 /// 焦点窗格沿用完整对话面板（历史＋composer），非焦点窗格只读最近若干条预览——
@@ -6552,6 +6893,7 @@ fn view(state: &State) -> Element<'_, Message> {
             },
             Message::ToggleRead,
         ));
+        actions.push(quick("gui.side.toggle", Message::ToggleSidePane));
         actions.push(quick(
             "gui.op.archive",
             Message::OpStart(OpMode::SessionArchive { archived: true }),
@@ -6621,8 +6963,19 @@ fn view(state: &State) -> Element<'_, Message> {
     .width(Length::Fill)
     .height(Length::Fill);
 
+    // side pane（T443）：展开时贴在主面板一侧；RTL 时整体镜像到左侧。
+    let rtl_shell = is_rtl_locale(&state.texts.locale);
+    let main: Element<'_, Message> = if state.side_pane_open {
+        if rtl_shell {
+            row![side_pane(state), main].spacing(SPF_2).into()
+        } else {
+            row![main, side_pane(state)].spacing(SPF_2).into()
+        }
+    } else {
+        main.into()
+    };
     // 外壳行序镜像（FR-766／T279）：RTL 时导航栏在右、主面板在左。
-    let shell = if is_rtl_locale(&state.texts.locale) {
+    let shell = if rtl_shell {
         row![main, sidebar].spacing(SPF_2)
     } else {
         row![sidebar, main].spacing(SPF_2)
@@ -7619,6 +7972,78 @@ mod tests {
         assert_eq!(state.session_page_rows(), (28, 30), "末页只渲染余下 2 条");
         let _ = update(&mut state, Message::SessionFilterChanged("会话 2".into()));
         assert_eq!(state.session_page, 0, "筛选后回到第一页");
+    }
+
+    /// T443：side pane 懒加载文件树与只读预览；目录按需读取、越界由数据源拒绝。
+    #[test]
+    fn side_pane_loads_tree_lazily_and_previews_files() {
+        struct Tree;
+        impl WorkspaceTree for Tree {
+            fn entries(&self, dir: &str) -> Result<FileTreeListing, WhError> {
+                match dir {
+                    "" => Ok(FileTreeListing {
+                        entries: vec![
+                            FileTreeEntry {
+                                name: "src".to_string(),
+                                path: "src".to_string(),
+                                is_dir: true,
+                            },
+                            FileTreeEntry {
+                                name: "README.md".to_string(),
+                                path: "README.md".to_string(),
+                                is_dir: false,
+                            },
+                        ],
+                        truncated: false,
+                    }),
+                    "src" => Ok(FileTreeListing {
+                        entries: vec![FileTreeEntry {
+                            name: "main.rs".to_string(),
+                            path: "src/main.rs".to_string(),
+                            is_dir: false,
+                        }],
+                        truncated: false,
+                    }),
+                    _ => Err(WhError::invalid_state("越界")),
+                }
+            }
+        }
+        struct Previewer;
+        impl FilePreviewer for Previewer {
+            fn preview(&self, relative_path: &str, _max: usize) -> Result<FilePreview, WhError> {
+                Ok(FilePreview {
+                    path: relative_path.to_string(),
+                    kind: PreviewKind::Text,
+                    content: "fn main() {}".to_string(),
+                    truncated: false,
+                })
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.workspace_tree = Some(Rc::new(Tree));
+        state.file_previewer = Some(Rc::new(Previewer));
+        let _ = update(&mut state, Message::ToggleSidePane);
+        assert!(state.side_pane_open);
+        assert_eq!(state.tree_entries.get("").map(|l| l.entries.len()), Some(2));
+        let _ = update(&mut state, Message::SideToggleDir("src".to_string()));
+        assert!(state.tree_expanded.contains("src"));
+        assert_eq!(
+            state.tree_entries.get("src").map(|l| l.entries.len()),
+            Some(1)
+        );
+        let _ = update(&mut state, Message::SideFileOpen("src/main.rs".to_string()));
+        assert_eq!(
+            state
+                .side_preview
+                .as_ref()
+                .map(|preview| preview.path.as_str()),
+            Some("src/main.rs")
+        );
+        let _ = update(&mut state, Message::SideTab(SidePaneTab::Tasks));
+        assert_eq!(state.side_tab, SidePaneTab::Tasks);
+        let _ = update(&mut state, Message::SideClose);
+        assert!(!state.side_pane_open);
     }
 
     /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。

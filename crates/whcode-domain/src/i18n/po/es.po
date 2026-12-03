@@ -1088,6 +1088,24 @@ msgstr "Error al guardar: {error}"
 msgid "gui.settings.saved"
 msgstr "Guardado"
 
+msgid "gui.side.empty"
+msgstr "Nada aquí"
+
+msgid "gui.side.files"
+msgstr "Archivos"
+
+msgid "gui.side.no_tree"
+msgstr "Árbol de archivos sin conectar"
+
+msgid "gui.side.tasks"
+msgstr "Tareas"
+
+msgid "gui.side.toggle"
+msgstr "Panel lateral"
+
+msgid "gui.side.truncated"
+msgstr "Listado del directorio truncado"
+
 msgid "gui.sidebar.collapse"
 msgstr "Ocultar"
 

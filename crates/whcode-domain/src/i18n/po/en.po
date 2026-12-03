@@ -1088,6 +1088,24 @@ msgstr "Save failed: {error}"
 msgid "gui.settings.saved"
 msgstr "Saved"
 
+msgid "gui.side.empty"
+msgstr "Nothing here"
+
+msgid "gui.side.files"
+msgstr "Files"
+
+msgid "gui.side.no_tree"
+msgstr "File tree is not wired"
+
+msgid "gui.side.tasks"
+msgstr "Tasks"
+
+msgid "gui.side.toggle"
+msgstr "Side pane"
+
+msgid "gui.side.truncated"
+msgstr "Directory listing truncated"
+
 msgid "gui.sidebar.collapse"
 msgstr "Hide"
 

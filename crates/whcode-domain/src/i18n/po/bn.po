@@ -1088,6 +1088,24 @@ msgstr "সংরক্ষণ ব্যর্থ: {error}"
 msgid "gui.settings.saved"
 msgstr "সংরক্ষিত"
 
+msgid "gui.side.empty"
+msgstr "কিছু নেই"
+
+msgid "gui.side.files"
+msgstr "ফাইল"
+
+msgid "gui.side.no_tree"
+msgstr "ফাইল ট্রি সংযুক্ত নয়"
+
+msgid "gui.side.tasks"
+msgstr "টাস্ক"
+
+msgid "gui.side.toggle"
+msgstr "পার্শ্ব প্যানেল"
+
+msgid "gui.side.truncated"
+msgstr "ডিরেক্টরি তালিকা কাটা হয়েছে"
+
 msgid "gui.sidebar.collapse"
 msgstr "লুকান"
 

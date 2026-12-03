@@ -1088,6 +1088,24 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
 
+msgid "gui.side.empty"
+msgstr "कुछ नहीं"
+
+msgid "gui.side.files"
+msgstr "फ़ाइलें"
+
+msgid "gui.side.no_tree"
+msgstr "फ़ाइल ट्री जुड़ा नहीं है"
+
+msgid "gui.side.tasks"
+msgstr "कार्य"
+
+msgid "gui.side.toggle"
+msgstr "पार्श्व पैनल"
+
+msgid "gui.side.truncated"
+msgstr "निर्देशिका सूची काटी गई"
+
 msgid "gui.sidebar.collapse"
 msgstr "छिपाएँ"
 

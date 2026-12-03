@@ -1868,8 +1868,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。
   **补充（2026-12-03，G2）**：已取得 1—4 窗格（焦点窗格完整对话、其余只读预览）、
   v22 布局持久化与启动恢复、焦点唯一（点击标题／F6 轮转）、关闭窗格不发停止命令、
-  单一执行器复用、无新增常驻线程；gui 3 条用例。**未取得**：side pane 标签／终端标签／
-  文件树；故仍不勾选。
+  单一执行器复用、无新增常驻线程；侧栏分页、草稿 pane、任务字段级 join 已落地；
+  side pane 含 Files／Tasks 两标签（文件树懒加载、200 条／目录上限、只读预览；任务只读
+  快照）；gui 4 条、bin 1 条用例。**未取得**：终端标签与 Browser／Diff 等 side pane
+  余项；故仍不勾选。
 
 - [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：

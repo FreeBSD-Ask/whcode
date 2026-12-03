@@ -1088,6 +1088,24 @@ msgstr "محفوظ کرنے میں ناکامی: {error}"
 msgid "gui.settings.saved"
 msgstr "محفوظ ہو گیا"
 
+msgid "gui.side.empty"
+msgstr "کچھ نہیں"
+
+msgid "gui.side.files"
+msgstr "فائلیں"
+
+msgid "gui.side.no_tree"
+msgstr "فائل ٹری منسلک نہیں"
+
+msgid "gui.side.tasks"
+msgstr "ٹاسک"
+
+msgid "gui.side.toggle"
+msgstr "ضمنی پینل"
+
+msgid "gui.side.truncated"
+msgstr "ڈائریکٹری فہرست کاٹ دی گئی"
+
 msgid "gui.sidebar.collapse"
 msgstr "چھپائیں"
 

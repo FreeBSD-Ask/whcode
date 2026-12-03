@@ -1088,6 +1088,24 @@ msgstr "저장 실패: {error}"
 msgid "gui.settings.saved"
 msgstr "저장됨"
 
+msgid "gui.side.empty"
+msgstr "내용 없음"
+
+msgid "gui.side.files"
+msgstr "파일"
+
+msgid "gui.side.no_tree"
+msgstr "파일 트리가 연결되지 않음"
+
+msgid "gui.side.tasks"
+msgstr "작업"
+
+msgid "gui.side.toggle"
+msgstr "사이드 패널"
+
+msgid "gui.side.truncated"
+msgstr "디렉터리 항목이 잘렸습니다"
+
 msgid "gui.sidebar.collapse"
 msgstr "접기"
 

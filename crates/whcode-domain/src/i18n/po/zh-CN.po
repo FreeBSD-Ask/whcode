@@ -1088,6 +1088,24 @@ msgstr "保存失败：{error}"
 msgid "gui.settings.saved"
 msgstr "已保存"
 
+msgid "gui.side.empty"
+msgstr "无内容"
+
+msgid "gui.side.files"
+msgstr "文件"
+
+msgid "gui.side.no_tree"
+msgstr "文件树未接线"
+
+msgid "gui.side.tasks"
+msgstr "任务"
+
+msgid "gui.side.toggle"
+msgstr "侧面板"
+
+msgid "gui.side.truncated"
+msgstr "目录条目已截断"
+
 msgid "gui.sidebar.collapse"
 msgstr "收起"
 

@@ -1088,6 +1088,24 @@ msgstr "فشل الحفظ: {error}"
 msgid "gui.settings.saved"
 msgstr "تم الحفظ"
 
+msgid "gui.side.empty"
+msgstr "لا يوجد شيء"
+
+msgid "gui.side.files"
+msgstr "الملفات"
+
+msgid "gui.side.no_tree"
+msgstr "شجرة الملفات غير موصولة"
+
+msgid "gui.side.tasks"
+msgstr "المهام"
+
+msgid "gui.side.toggle"
+msgstr "لوحة جانبية"
+
+msgid "gui.side.truncated"
+msgstr "قائمة المجلد مبتورة"
+
 msgid "gui.sidebar.collapse"
 msgstr "إخفاء"
 

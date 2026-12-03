@@ -1088,6 +1088,24 @@ msgstr "保存に失敗しました：{error}"
 msgid "gui.settings.saved"
 msgstr "保存しました"
 
+msgid "gui.side.empty"
+msgstr "内容なし"
+
+msgid "gui.side.files"
+msgstr "ファイル"
+
+msgid "gui.side.no_tree"
+msgstr "ファイルツリー未接続"
+
+msgid "gui.side.tasks"
+msgstr "タスク"
+
+msgid "gui.side.toggle"
+msgstr "サイドペイン"
+
+msgid "gui.side.truncated"
+msgstr "ディレクトリ項目を切り詰めました"
+
 msgid "gui.sidebar.collapse"
 msgstr "折りたたむ"
 

@@ -1088,6 +1088,24 @@ msgstr "Не удалось сохранить: {error}"
 msgid "gui.settings.saved"
 msgstr "Сохранено"
 
+msgid "gui.side.empty"
+msgstr "Пусто"
+
+msgid "gui.side.files"
+msgstr "Файлы"
+
+msgid "gui.side.no_tree"
+msgstr "Дерево файлов не подключено"
+
+msgid "gui.side.tasks"
+msgstr "Задачи"
+
+msgid "gui.side.toggle"
+msgstr "Боковая панель"
+
+msgid "gui.side.truncated"
+msgstr "Список каталога усечён"
+
 msgid "gui.sidebar.collapse"
 msgstr "Скрыть"
 
