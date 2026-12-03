@@ -1934,14 +1934,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不
   常驻轮询；重复投递不重复建会话；关闭后撤销生效；唤醒预算有界。**未取得**：调度未实现。
 
-- [ ] Check 523: [missing] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
+- [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包
-  不含凭据与敏感材料；SSH 白名单与 TOFU 不变；移动／Bot 矩阵登记“登记不排期”。**未取得**：
-  分享扩展未实现。
-  **进度（2026-12-02，G4 批次三，不改变证据态）**：本地脱敏导出随 T261 已交付并有 5 项
-  端到端用例（含本批新增的嵌套工具载荷脱敏：`api_key`／`password` 不出现）；SSH 白名单与
-  TOFU 未改动；手机远控与 Bot 在矩阵登记“有意差异／不排期”。三项判据均已有证据，待复核
-  人勾选；可选落地页按任务书标注为可选，未排期。
+  不含凭据与敏感材料；SSH 白名单与 TOFU 不变；移动／Bot 矩阵登记“登记不排期”。
+  **取证（2026-12-03，G4-05，本地单测）**：`whcode_app::share` 5 条用例（redacted 级、
+  自校验 sha256、事件／字节上限、不覆盖、权限；嵌套工具载荷 `api_key`／`password` 不
+  出现、普通正文保留）；`whcode-ssh` trust 6 条用例通过，白名单与 TOFU 未改动；移动／
+  Bot 在矩阵登记“有意差异／登记不排期”。可选落地页按任务书为可选项、未排期，不阻断。
 
 - [ ] Check 524: [missing] 模型供应商与 Coding Plan（T452／FR-823／ADR-105）：来源：
   `docs/chat/model-resolution-chain-audit.md`、`docs/coding-plan/*`。判据：发送／切换／
@@ -1973,9 +1972,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 - [ ] Check 529: [missing] 工具链 Rust-only 与 Python 禁令（T457／FR-828／ADR-107）：来源：
   ADR-107；`docs/guides/rust-toolchain-policy.md`。判据：已跟踪文件与 workflow 无 Python
   执行路径；迁移批次有旧／新输出与退出码对照；`toolchain_no_python` 契约含植入样本失败
-  路径；CI 不安装 Python；文档命令为 Rust 子命令。**未取得**：迁移未完成；2026-12-02 已迁
-  `code-scanning` 并切换对应 CI job、修复 Pillow 告警，其余 22 个脚本与 `toolchain_no_python`
-  契约仍未完成。
+  路径；CI 不安装 Python；文档命令为 Rust 子命令。**部分取证**：2026-12-02 已迁
+  `code-scanning` 并切换对应 CI job、修复 Pillow 告警；2026-12-03 新增
+  `whcode-xtask toolchain-no-python`（4 个工作流登记为迁移缺口，植入样本失败路径通过），
+  `docs-gates` 除 `coherence` 外全部改走 Rust 入口。**未取得**：其余 22 个脚本、平台 job
+  与 build-release／codeql／long-run 的 Python 步骤、`check-actions --online`／`--update`
+  未迁，CI 仍安装 Python；故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

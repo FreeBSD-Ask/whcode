@@ -3676,7 +3676,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **未取得**：持久化（迁移 0040 面）、真实调度驱动与执行器接线、重复投递建会话去重
   端到端、GUI/Web 消费端；Check 522 保持 missing。
 
-- [ ] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
+- [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
   本地脱敏导出包与可选落地页；手机远控与 Bot 登记不排期；补脱敏包测试与安全边界。
   （开工前置：任务认知卡——方向：分享与远程增强，但不扩大攻击面；目标：导出默认脱敏；
   用户意图：4.0 分享体验；判据：凭据不在包内、SSH 不变、移动／Bot 登记；非目标：不做
@@ -3687,6 +3687,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   字段不出现、普通正文保留）。SSH 白名单与 TOFU 未改动（`whcode-ssh::trust` 既有用例）。
   手机远控与 Bot 已在矩阵登记“有意差异／不排期”（`docs/matrices/zcode4-ui-parity.md`）。
   **剩余**：可选落地页未排期（任务书标注可选）。
+  **收口（2026-12-03，G4-05）**：三项判据复核——分享包不含凭据（app `share` 5 条用例，
+  含嵌套工具载荷脱敏）、SSH 白名单与 TOFU 未改动（`whcode-ssh` trust 6 条用例）、移动／
+  Bot 矩阵已登记“有意差异／登记不排期”。可选落地页按任务书属可选项、未排期，不阻断；
+  T451 勾选，Check 523 取证。
 
 - [ ] T452（FR-823／TB-09／ADR-105）模型供应商与 Coding Plan：模型目录、能力徽标、发送／
   切换／恢复统一解析链；Coding Plan 可选、默认关闭、凭据不落库、可撤销；目录缺失回退
@@ -3764,10 +3768,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   真实仓库复核“0 条 open 告警”）；`platform-verification.yml` 的 `code-scanning` job 改为
   `cargo run … code-scanning`，不再调用 Python。`requirements-dev.txt` 的 Pillow 由 11.3.0
   升至 13.0.0（该版本命中 60 条 Dependabot 告警：5 critical／36 high／19 medium；哈希取
-  PyPI 13.0.0 win_amd64 wheel），属安全修复而非迁移完成。**未完成**：其余 22 个 Python
-  脚本（含 coverage 的 CI 切换、`check-actions --online`／`--update` 的 GitHub API 模式）、
-  其余 CI 的 Python 步骤、`toolchain_no_python` 契约、删除 requirements 与 CI 的 Python
-  步骤；故不勾选，Check 529 保持 missing。
+  PyPI 13.0.0 win_amd64 wheel），属安全修复而非迁移完成。**第三批（2026-12-03，G5-02）**：
+  新增 `whcode-xtask toolchain-no-python` 防复活门禁——扫描 `.github/workflows/**` 命令
+  位置的 Python，4 个仍调 Python 的工作流（platform-verification／build-release／codeql／
+  long-run）逐项登记原因，新增未登记执行即失败；植入样本测试覆盖 `run: python3`、多行
+  shell 块、注释与包名放过（xtask 55/55 单测）。CI 的 `docs-gates` job 除 `coherence` 外
+  全部改走 `whcode-xtask`（eol／docs-style／knowing-first／adr-limits／standards-baseline／
+  counts／traceability／i18n-po／workflows／check-actions／toolchain-no-python），并新增
+  锁定工具链安装与 xtask 构建步骤。**未完成**：其余 22 个 Python 脚本（含 coherence、
+  benchmarks、GUI 探针与测量）、`platform-verification` 平台 job 与 build-release／codeql／
+  long-run 的 Python 步骤、`check-actions --online`／`--update` 的 GitHub API 模式、删除
+  requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）
