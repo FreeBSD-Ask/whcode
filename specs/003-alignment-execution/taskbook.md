@@ -152,8 +152,8 @@ G5 完成且以下同时成立：
   - G2-06：侧栏分页（14 行／页、末页夹紧、筛选／排序回第一页）、sessions×tasks 字段级
     join（读取层派生 `tasks_total`／`tasks_active`，侧栏 `·进行中/总数`）与草稿 pane
     （未持久，首发输入晋升为正式会话，关闭不删会话）已落地；Web 会话列表同源渲染
-    置顶／未读／任务进度（T442），side pane Files／Tasks／Diff 三标签与懒加载文件树已落地。
-    Web 按未读筛选与 side pane 终端标签登记为剩余缺口；矩阵四态同步。
+    置顶／未读／任务进度与仅未读筛选（T442），side pane Files／Tasks／Diff 三标签与懒加载
+    文件树已落地。Web 置顶独立分区／分页与 side pane 终端标签登记为剩余缺口；矩阵四态同步。
   - 测试：workspace 40 个测试二进制全绿（本组新增 store 5／app 3／gui 7／web 1）；
     `fmt`、`clippy -D warnings`、docs-style、eol、i18n-po、counts、traceability、
     coherence pre 通过。
@@ -181,8 +181,10 @@ G5 完成且以下同时成立：
     （4 个工作流登记为迁移缺口，植入样本测试通过），`docs-gates` 除 `coherence` 外
     全部改走 Rust 入口；其余 22 个 Python 脚本未迁（Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
-    （`88d30da`）与 [46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
-    （`5c21e3c`）success；CodeQL run 46861399029／46880686299 success；手动 dispatch
+    （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
+    （`5c21e3c`）与 [47045393633](https://github.com/FreeBSD-Ask/whcode/actions/runs/47045393633)
+    （`c9f985e`，含 Windows／ARM64／FreeBSD／measurements）success；CodeQL run
+    46861399029／46880686299／47045393475 success；手动 dispatch
     [46886206516](https://github.com/FreeBSD-Ask/whcode/actions/runs/46886206516) 的
     `code-scanning` job（Rust 入口）success（该运行整体 failure 仅因 `coverage-pilot`
     退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
