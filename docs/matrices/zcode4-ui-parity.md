@@ -53,8 +53,8 @@
 | I MCP | OAuth | `docs/mcp-oauth-client-auth.md` | 无 | 缺 | FR-820／T449（安全审批） | OAuth 规范变化 |
 | I MCP | 双时代版本协商 | `docs/mcp-dual-era-version-negotiation.md` | 未核对 | 部分 | FR-820／T449 | 协议版本变化 |
 | I MCP | 工具目录异步缓存 | `docs/mcp-async-tool-catalog-cache.md` | 无 | 缺 | FR-820／T449 | 目录协议变化 |
-| J Hook 与插件 | Hook 生命周期与 matcher | `docs/hooks-runtime-contract.md` | 无（webhook 是出站） | 缺 | FR-820／T449 | Hook 协议变化 |
-| J Hook 与插件 | Hook 信任审批 | `docs/hook-trust-handled-label-diagnosis.md` | 无 | 缺 | FR-820／T449 | 信任模型变化 |
+| J Hook 与插件 | Hook 生命周期与 matcher | `docs/hooks-runtime-contract.md` | `whcode-app::hooks` 四事件闭集与 matcher（`None` 全匹配；竖线分隔的精确名或 `*`，≤8 模式，shell 元字符拒绝）；执行后端未接线 | 部分 | FR-820／T449 | Hook 协议变化 |
+| J Hook 与插件 | Hook 信任审批 | `docs/hook-trust-handled-label-diagnosis.md` | 默认拒绝、显式信任、立即撤销；就绪与待审批分列（ADR-114）；信任持久化与 GUI 面板未接 | 部分 | FR-820／T449／Check 521 | 信任模型变化 |
 | J Hook 与插件 | 插件市场与运行期加载 | `docs/plugin-marketplace-ui-ux.md` | 无 | 有意差异 | 差异：静态分层与零 unsafe 不允许运行期加载；代价：无市场；承担者：插件需求方；复审触发：插件沙箱 ADR 批准 | 插件沙箱 ADR |
 | J Hook 与插件 | 外部 agent 配置只读导入 | `docs/external-agent-skills-import.md` | 无 | 缺 | FR-820／T449 | 外部格式变化 |
 | K 供应商 | 多协议与流式 | `packages/provider/*` | 五协议 WireProtocol | 已对齐 | 既有 FR-201—208 | 协议变化 |

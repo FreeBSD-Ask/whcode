@@ -191,6 +191,14 @@
   真实子 turn 后台接线、事件镜像与 UI 颜色／模型／工具徽标；Check 520 以 `[exercised]`
   记录状态机与工作流部分。
 
+- **Hook 生命周期与信任审批（2026-12-03，G4／T449 续／FR-820）**：ADR-114 立“默认拒绝、
+  显式信任、立即撤销”的 Hook 口径。`whcode-app::hooks`：四事件闭集（session_start／
+  pre_tool／post_tool／session_end）、matcher（`None` 全匹配；竖线分隔的精确名或 `*`，
+  ≤8 模式，shell 元字符拒绝）、`ready` 把已信任与待审批分列、`trust`／`revoke` 立即
+  生效、Hook ≤16、命令 ≤2000 字符；不执行命令、不建线程、不触库。5 项新用例。
+  **登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与信任持久化／审计、外部
+  agent 配置只读导入、GUI 信任面板；Check 521 以 `[exercised]` 记录已取部分。
+
 - **会话分享脱敏边界补测（2026-12-02，G4／T451／FR-822）**：本地脱敏导出（`session share`，
   redacted 级、自校验 sha256、事件／字节上限、不覆盖）已随 T261 交付；本批补端到端用例，
   断言工具事件载荷中的嵌套 `api_key`／`password` 不进入分享包、普通正文保留。SSH 白名单

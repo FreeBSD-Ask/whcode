@@ -1929,10 +1929,15 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   保持。**登记缺口（不排期）**：真实子 turn 后台接线与事件镜像未取；UI 颜色／模型／工具
   徽标未接；“后台可 join”目前是状态机语义，不是端到端运行证据。
 
-- [ ] Check 521: [missing] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
-  `docs/hooks-runtime-contract.md`、`docs/ui/conversation-skill-catalog-lifecycle.md`。
-  判据：技能 slash／`$` 可发现；未信任 Hook 不执行；外部配置只读导入且不执行；插件市场
-  矩阵登记“登记不排期”。**未取得**：Hook 与技能目录扩展未实现。
+- [ ] Check 521: [exercised] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
+  `docs/hooks-runtime-contract.md`、`docs/ui/conversation-skill-catalog-lifecycle.md`、
+  `docs/adr/ADR-114-hook-lifecycle-and-trust.md`。判据：技能 slash／`$` 可发现；未信任 Hook
+  不执行；外部配置只读导入且不执行；插件市场矩阵登记“登记不排期”。**已验（部分）**：
+  GUI `/skill`／`/skills` 只读列出工作区技能（上限 8、空目录给放置位置）；`whcode-app::hooks`
+  5 条用例（默认拒绝、显式信任／立即撤销、事件与 matcher 过滤、非法模式与上限拒绝）；
+  未信任 Hook 只出现在待审批清单，不进入可执行清单。**登记缺口（不排期）**：`$` mention
+  选择器、Hook 执行后端与信任持久化／审计、外部 agent 配置只读导入、GUI 信任面板；
+  插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [missing] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不

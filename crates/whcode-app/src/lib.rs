@@ -44,6 +44,7 @@ pub mod findings;
 pub mod fonts;
 pub mod gates;
 pub mod goal;
+pub mod hooks;
 pub mod interventions;
 pub mod layout;
 pub mod llm;
@@ -109,6 +110,10 @@ pub use gates::{ForceAdvance, TransitionContext, force_advance, request_transiti
 pub use goal::{
     GoalView, MAX_GOAL_CHARS, ParsedGoal, current as current_goal,
     parse_command as parse_goal_command, resume as resume_goal, set as set_goal,
+};
+pub use hooks::{
+    HookDefinition, HookEvent, HookRegistry, HookSelection, MAX_HOOK_COMMAND_CHARS, MAX_HOOKS,
+    MAX_MATCHER_PATTERNS,
 };
 pub use interventions::{
     DEFAULT_INTERVENTION_LIMIT, InterventionDraft, conclude_intervention, list_intervention_rows,
