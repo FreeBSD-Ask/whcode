@@ -1847,7 +1847,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `screen grab failed`、`quit_key_delivered=false`），故不勾选；键盘可达由既有 GUI
   控件测试承担，待有焦点环境复测。
 
-- [ ] Check 514: [missing] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
+- [ ] Check 514: [exercised] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`14-sessions-index.md`。判据：置顶／归档／未读／分组状态
   持久且可撤销；sessions 与 tasks 字段级 join，不复制事实源；大量任务分页有界；写入有审计。
   **已取得（2026-12-02，本地单测）**：GUI Tasks 视图按状态分组（固定序＋未知状态末组，
@@ -1861,7 +1861,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   会话行的 `tasks_total`／`tasks_active` 由读取层 join `tasks` 派生（不复制事实源），
   `session_value` 与侧栏同步展示；store／gui 用例各 1 条。**补充（2026-12-03，任务草稿）**：
   GUI 草稿 pane 不落库，首发输入晋升为正式会话（标题取首行、≤60 字符），关闭不删除会话；
-  gui 1 条用例。**仍缺**：Web 任务页与 side pane 余项；故仍不勾选。
+  gui 1 条用例。**补充（2026-12-03，Web 任务页）**：Web 会话列表同源渲染置顶 `★`、
+  未读 `•N`、任务进度 `·进行中/总数`（`session_value` 读取层派生，不复制事实源）与“仅未读”
+  筛选（`/api/sessions?unread=1`），组织态字段纳入重绘签名；app 1 条、web 1 条用例。
+  **补充（2026-12-03，side pane）**：侧栏按置顶／活跃／归档三段渲染（置顶独立分区，口径
+  与 Web 同源）；side pane 含 Files（文件树懒加载、200 条／目录上限、只读预览）、Tasks
+  （任务只读快照）、Diff（100 行上限、折叠与脱敏复用）与 Terminal（管道式 shell，ADR-115：
+  单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）四标签；Terminal 无内嵌
+  视图属既有有意差异（ADR-026）。**未取得**：CI 运行证据与 Code Scanning 复核；故仍不勾选。
 
 - [ ] Check 515: [exercised] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
@@ -1937,10 +1944,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   不执行；外部配置只读导入且不执行；插件市场矩阵登记“登记不排期”。**已验（部分）**：
   GUI `/skill`／`/skills` 只读列出工作区技能（上限 8、空目录给放置位置）；`whcode-app::hooks`
   5 条用例（默认拒绝、显式信任／立即撤销、事件与 matcher 过滤、非法模式与上限拒绝）；
-  未信任 Hook 只出现在待审批清单，不进入可执行清单；`skills::scan_external` 只读扫描六
-  来源（坏文件警告跳过、总数 ≤64、不写入），2 条用例。**登记缺口（不排期）**：`$` mention
-  选择器、Hook 执行后端与信任持久化／审计、实际导入动作（复制／链接）、GUI 信任面板；
-  插件市场已在矩阵登记“有意差异／不排期”。
+  未信任 Hook 只出现在待审批清单，不进入可执行清单；`run_ready` 只把已信任 Hook 交给
+  注入执行器（未信任永不调用、失败隔离并继续、撤销立即生效），2 条用例；
+  `skills::scan_external` 只读扫描六来源（坏文件警告跳过、总数 ≤64、不写入），2 条用例。
+  **登记缺口（不排期）**：`$` mention 选择器、真实子进程执行器与信任持久化／审计、
+  实际导入动作（复制／链接）、GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不
