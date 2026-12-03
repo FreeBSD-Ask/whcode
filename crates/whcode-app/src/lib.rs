@@ -30,6 +30,7 @@
 pub mod approval;
 pub mod approval_rules;
 pub mod authz;
+pub mod automation;
 pub mod cert;
 pub mod coherence;
 pub mod commands;
