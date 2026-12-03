@@ -33,6 +33,7 @@ pub mod cache;
 pub mod capability;
 pub mod checkpoint;
 pub mod errors;
+pub mod executor;
 pub mod gitbash;
 pub mod js;
 pub mod parallel;
@@ -47,6 +48,10 @@ pub use checkpoint::{
     Checkpoint, CheckpointPolicy, CheckpointState, CheckpointTrigger, retain_recent,
 };
 pub use errors::{UnavailableReason, requires_unavailable_runtime, runtime_unavailable};
+pub use executor::{
+    CPU_LIMIT_CAP, ExecutorLimits, IO_LIMIT, cpu_gate, cpu_limit, io_gate,
+    limits as executor_limits,
+};
 pub use parallel::{effective_workers, run_bounded};
 pub use payload::{PayloadMeta, SourceAllowlist, fnv64, validate};
 pub use provider::{RuntimeProvider, Script, ensure_available};

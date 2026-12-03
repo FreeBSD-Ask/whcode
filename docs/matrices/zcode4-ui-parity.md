@@ -39,7 +39,7 @@
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
 | F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | `whcode_app::subagents` 状态机与 ADR-111（join 保序、看门狗、取消、结构化失败、上限 2／16／深度 1）；真实子 turn 接线未取 | 部分 | FR-819／T448／Check 520 | 后台语义变化 |
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
-| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器复用 `run_bounded`（顶层分片）；子代理批次接线未取 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器 `whcode-runtime::executor`（CPU `min(核,8)`／I/O 4）复用 `run_bounded`（顶层分片）；子代理批次接线未取 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
@@ -48,7 +48,7 @@
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；GUI `/skills` 只读列出（前 8 项、空目录说明）；`$` mention 选择器缺 | 部分 | FR-820／T449／Check 521 | 目录协议变化 |
 | H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |
 | I MCP | stdio 与 HTTP 传输 | `docs/mcp-platform-boundary.md` | ADR-054／055 | 已对齐 | 既有 FR-736—738 | 传输协议变化 |
-| I MCP | 多服务器握手并行 | `docs/v4-refactor/05-transport-and-backpressure.md`[待验证握手并行证据] | `run_bounded`＋MCP 接入（上限 4） | 部分 | FR-826／T455／Check 527 | 并发上限或测量变化 |
+| I MCP | 多服务器握手并行 | `docs/v4-refactor/05-transport-and-backpressure.md`[待验证握手并行证据] | `run_bounded`＋MCP 接入共用进程级 `io_gate()`（4）；结果按配置索引；批次不可取消（启动步骤） | 部分 | FR-826／T455／Check 527 | 并发上限或测量变化 |
 | I MCP | resources 与 instructions | `docs/mcp-apps-resource-mime-spec.md` | FR-785 | 已对齐 | 既有 FR-785 | MCP 规范变化 |
 | I MCP | OAuth | `docs/mcp-oauth-client-auth.md` | 无 | 缺 | FR-820／T449（安全审批） | OAuth 规范变化 |
 | I MCP | 双时代版本协商 | `docs/mcp-dual-era-version-negotiation.md` | 未核对 | 部分 | FR-820／T449 | 协议版本变化 |
@@ -74,7 +74,7 @@
 | M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 置顶仍为 ★ 标记＋置顶优先排序，无独立分区 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | side pane Files 标签：按需目录懒加载、200 条／目录上限、只读预览；Git 状态／搜索／拖拽未实现 | 部分 | FR-814／T443 | 文件树协议变化 |
-| M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
+| M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 共用 `io_gate()`（4）；合并无重复、按索引与短路径优先排序；同夹具 48 目录×100 文件 3 轮累加 `serial=37ms bounded=16ms`（本地单次，分位数未取得） | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
 | M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 外观（六主题＋恢复默认）、供应商目录入口、字体状态、用量、快捷键、证书、MCP／技能／子代理读面；偏好落工作区 `ui.json`（可撤销、可持久化）；字号、插件／Hook 设置面缺 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐；字号缺 | 部分 | FR-816／T445 | 主题 token 变化 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
@@ -85,7 +85,7 @@
 | N 安全 | 鉴权与 Origin 校验 | `docs/architecture/*` | ADR-023／040 | 已对齐 | 既有 FR-606 | 安全模型变化 |
 | N 安全 | 凭据静态加密 | `docs/desktop/*` | 不落库 | 有意差异 | 差异：ADR-040 结论为不落库；代价：无本地密文库；承担者：用户；复审触发：凭据存储 ADR 修订 | 凭据策略修订 |
 | N 安全 | 日志与追踪脱敏 | `docs/monitoring/*` | 四级脱敏 | 已对齐 | 既有 FR-203 | 脱敏规则变化 |
-| N 安全 | 反馈包脱敏 | `docs/ui/feedback-*.md` | 无 | 缺 | FR-825／T454／Check 526 | 反馈格式变化 |
+| N 安全 | 反馈包脱敏 | `docs/ui/feedback-*.md` | `whcode-app::feedback` 诊断包（只含清单与事实行、逐行脱敏、200 行／200 字符／64 KiB 上限、预览与显式不覆盖导出）；更新默认关闭＋显式同意（ADR-113）；上传／崩溃捕获／更新后端未接线 | 部分 | FR-825／T454／Check 526 | 反馈格式变化 |
 | O 远程协作 | SSH 远程开发 | `docs/ui/ssh-config-alias.md` | ADR-013 | 已对齐 | 既有 FR-611 | 平台范围变化 |
 | O 远程协作 | Docker／WSL 后端 | `docs/remote/*` | 无 | 有意差异 | 差异：平台范围不含 Docker／WSL；代价：无该通道；承担者：用户；复审触发：平台范围 ADR 修订 | 平台范围修订 |
 | O 远程协作 | 会话分享 | `docs/conversation-share-v1.md` | 本地脱敏导出包（自校验 sha256、事件／字节上限、不覆盖、嵌套凭据脱敏）；可选落地页未排期 | 已对齐 | FR-822／T451／Check 523 | 分享格式变化 |

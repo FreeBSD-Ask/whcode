@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use whcode_domain::WhError;
 use whcode_gui::{FileIndex, FilePreview, FilePreviewer};
-use whcode_runtime::{ConcurrencyGate, DEFAULT_MAX_CONCURRENT, run_bounded};
+use whcode_runtime::{io_gate, run_bounded};
 
 /// 遍历深度上限（工作区根为 0）。
 const MAX_DEPTH: usize = 8;
@@ -133,9 +133,8 @@ impl FileIndex for WorkspaceFileIndex {
         }
         let (mut all, dirs) = self.top_level();
         if !dirs.is_empty() {
-            // FR-826：顶层目录分片并行；结果按分片顺序合并，最终统一排序，输出确定。
-            let gate = ConcurrencyGate::new(DEFAULT_MAX_CONCURRENT);
-            let results = run_bounded(dirs, &gate, |dir| self.collect_subtree(&dir, 1));
+            // FR-826：顶层目录分片并行；共用进程级 I/O 闸门（T455），结果按分片顺序合并。
+            let results = run_bounded(dirs, io_gate(), |dir| self.collect_subtree(&dir, 1));
             for (_, mut paths) in results {
                 all.append(&mut paths);
             }
@@ -270,6 +269,66 @@ mod tests {
                 "缺少 {expected}：{all:?}"
             );
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-826／T455：同夹具（同一目录树）串行门限 1 与全局 I/O 闸门的单次测量。
+    ///
+    /// 只作**本地复现**证据：单次样本不作性能结论，分位数由 Windows perf 通道另行取得。
+    /// 断言用宽松上界（4 倍＋250 ms），只拦灾难性回归，不追求速度证明。
+    #[test]
+    fn bounded_shards_do_not_regress_against_serial_on_same_fixture() {
+        use std::time::Instant;
+        use whcode_runtime::ConcurrencyGate;
+
+        let dir = temp_workspace("measure");
+        for group in 0..48 {
+            let group_dir = dir.join(format!("g{group:02}"));
+            std::fs::create_dir_all(&group_dir).expect("建目录");
+            for file in 0..100 {
+                std::fs::write(group_dir.join(format!("f{file:03}.rs")), "x").expect("写文件");
+            }
+        }
+        let index = WorkspaceFileIndex::new(&dir);
+        let (_, shards) = index.top_level();
+        assert!(shards.len() >= 8, "夹具分片不足：{}", shards.len());
+
+        // 预热文件缓存；串行在前、并行在后，冷缓存只会惩罚串行，方向安全。
+        // 同一夹具重复 3 轮累加，避免毫秒级噪声吞掉差异。
+        let _ = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
+            index.collect_subtree(&shard, 1)
+        });
+        let mut serial = Vec::new();
+        let mut bounded = Vec::new();
+        let mut serial_total = 0_u128;
+        let mut bounded_total = 0_u128;
+        for _ in 0..3 {
+            let start = Instant::now();
+            serial = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
+                index.collect_subtree(&shard, 1)
+            });
+            serial_total += start.elapsed().as_millis();
+            let start = Instant::now();
+            bounded = run_bounded(shards.clone(), io_gate(), |shard| {
+                index.collect_subtree(&shard, 1)
+            });
+            bounded_total += start.elapsed().as_millis();
+        }
+        let serial_ms = usize::try_from(serial_total).unwrap_or(usize::MAX);
+        let bounded_ms = usize::try_from(bounded_total).unwrap_or(usize::MAX);
+
+        assert_eq!(serial.len(), bounded.len(), "分片数必须一致");
+        let serial_order: Vec<usize> = serial.iter().map(|(index, _)| *index).collect();
+        let bounded_order: Vec<usize> = bounded.iter().map(|(index, _)| *index).collect();
+        assert_eq!(serial_order, bounded_order, "顺序重排必须一致");
+        eprintln!(
+            "同夹具测量（本地单次）：serial={serial_ms}ms bounded={bounded_ms}ms shards={}",
+            shards.len()
+        );
+        assert!(
+            bounded_ms <= serial_ms.saturating_mul(4).saturating_add(250),
+            "并行出现灾难性回归：serial={serial_ms}ms bounded={bounded_ms}ms"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use whcode_domain::{ErrorCode, WhError};
-use whcode_runtime::{ConcurrencyGate, DEFAULT_MAX_CONCURRENT, run_bounded};
+use whcode_runtime::{io_gate, run_bounded};
 
 use crate::config::McpConfig;
 use crate::protocol::{McpTool, ToolCallResult};
@@ -175,11 +175,10 @@ impl McpManager {
             return Ok(Self::default());
         }
         let mut manager = Self::default();
-        // FR-826／ADR-106：独立服务器握手有界并行（上限 4，批次结束线程全部回收）；
-        // 结果按配置索引排序，失败逐服务器记录，不静默、不改 BTreeMap 序。
+        // FR-826／ADR-106：独立服务器握手有界并行（共用进程级 I/O 闸门，上限 4，批次结束
+        // 线程全部回收）；结果按配置索引排序，失败逐服务器记录，不静默、不改 BTreeMap 序。
         let servers: Vec<_> = config.enabled_servers().into_iter().cloned().collect();
-        let gate = ConcurrencyGate::new(DEFAULT_MAX_CONCURRENT);
-        let results = run_bounded(servers, &gate, |server| {
+        let results = run_bounded(servers, io_gate(), |server| {
             let name = server.name.clone();
             let timeout = Duration::from_millis(server.timeout_ms);
             (name, Self::connect_one(&server, timeout))

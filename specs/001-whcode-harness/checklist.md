@@ -1965,14 +1965,26 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **登记缺口（不排期）**：附件上传入口与浏览器／CUA 执行后端未接线；授权为进程内状态，
   未持久化、未落审计事件。
 
-- [ ] Check 526: [missing] 反馈、诊断与更新（T454／FR-825／ADR-105）：来源：
-  `docs/ui/feedback-*.md`、`docs/desktop/auto-update-*`。判据：反馈包不含凭据与正文；用户
-  取消不上传；更新显式确认；诊断有界可复现。**未取得**：反馈与更新通道未实现。
+- [x] Check 526: [exercised] 反馈、诊断与更新（T454／FR-825／ADR-105）：来源：
+  `docs/ui/feedback-*.md`、`docs/desktop/auto-update-*`、
+  `docs/adr/ADR-113-feedback-diagnostics-and-update-consent.md`。判据：反馈包不含凭据与正文；
+  用户取消不上传；更新显式确认；诊断有界可复现。**已验**：`feedback.rs` 6 项测试覆盖
+  敏感键／`sk-`／`Bearer`／私钥脱敏、行数与字节上限裁尾标记、预览已脱敏、未导出不落盘、
+  不覆盖、更新默认关闭与显式同意／撤销；包内不含会话正文（构建输入只接受诊断键值）。
+  **登记缺口（不排期）**：上传通道、崩溃捕获、发布说明页面与更新后端未接线；“取消不上传”
+  当前由“无上传路径”成立，接线时须补端到端测试。
 
-- [ ] Check 527: [missing] 并发优先（T455／FR-826／ADR-106）：来源：ADR-106；
-  `docs/guides/performance-and-concurrency.md` §7。判据：独立工作默认并行或有书面串行
+- [x] Check 527: [exercised] 并发优先（T455／FR-826／ADR-106）：来源：ADR-106；
+  `docs/guides/performance-and-concurrency.md` §7、
+  `docs/analysis/concurrency-closeout-2026-12-03.md`。判据：独立工作默认并行或有书面串行
   理由；CPU 池与 I/O 并发上限有界；无无界 `spawn`／每会话常驻线程／无界队列；顺序敏感
-  输出重排；首批并行面有档案与前后测量且不回归。**未取得**：执行器与档案未落地。
+  输出重排；首批并行面有档案与前后测量且不回归。**已验**：`whcode-runtime::executor` 3 项
+  测试（CPU `1..=8`、I/O=4、进程内单例、许可归还）；`run_bounded` 5 项测试（空批次、
+  单任务同线程、在途 ≤ 门限、按索引重排、门限钳制）；MCP 握手与文件索引共用 `io_gate()`；
+  同夹具 48 目录×100 文件、3 轮累加实测 `serial=37ms bounded=16ms`，宽松回归断言通过；
+  8 个面在档案中逐面登记（2 并行、6 书面串行理由）。
+  **登记缺口（不排期）**：turn 独立工具、LSP、检索、Web 工作池、门禁与 GUI 后台的并行
+  接入；分位数与 RSS／线程／句柄测量未取得（Windows perf 通道），本地单次样本不作性能结论。
 
 - [x] Check 528: [exercised] 既有复核与重写（T456／FR-827／ADR-108）：来源：ADR-108；
   `artifacts/crate-review-2026-12-02.md`。判据：17 个 crate＋`tests` 均有四级结论与

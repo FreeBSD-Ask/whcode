@@ -62,6 +62,8 @@
 | ISO/IEC 15948（PNG） | 2004（Edition 1，2021 年确认；官方页 29581） | 现行 | 部分覆盖（只取 8 字节签名作类型嗅探；不实现编解码，不声称符合） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版发布或需要完整解码时 |
 | ITU-T T.81（JPEG；ISO/IEC 10918-1 同文本） | 1992（09/92，现行；Corrigendum 1 在行） | 现行 | 部分覆盖（只取 SOI 标记 `FF D8 FF` 作类型嗅探；不实现编解码） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版或改用其他容器（如 JPEG XL）时 |
 | RFC 9649（WebP 图像格式） | 2024-11（Informational；RIFF 容器＋`WEBP` FourCC） | 现行 | 部分覆盖（只取 `RIFF`＋`WEBP` 头作类型嗅探；不实现编解码） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | RFC 换版或容器标识变化时 |
+| ISO/IEC 29100（隐私框架） | 2024（2024-02-16 取代 2011 版及其 2018 修正） | 现行 | 部分覆盖（反馈包数据最小化与目的限定；无成文隐私计划） | `crates/whcode-app/src/feedback.rs`；ADR-113 §2 | 新版或反馈／遥测面扩大时 |
+| The Update Framework（TUF）规范 | 1.0.37（2026-10-08） | 活跃 | 不适用（更新后端未实现；接入前为签名元数据与回滚保护的前置约束） | ADR-113 §4 | 更新后端立项或接入时 |
 
 ## 已停用与负向事实登记（防讹传引用）
 

@@ -39,6 +39,7 @@ pub mod context;
 pub mod deliverables;
 pub mod device_face;
 pub mod events;
+pub mod feedback;
 pub mod findings;
 pub mod fonts;
 pub mod gates;
@@ -95,6 +96,11 @@ pub use device_face::{
     installed_device_components,
 };
 pub use events::{EventContextState, EventDetail, EventsExport, events_export, show_event};
+pub use feedback::{
+    DiagnosticLine, FEEDBACK_KIND, FEEDBACK_SCHEMA_VERSION, FeedbackBundle, FeedbackExport,
+    FeedbackInput, FeedbackPreview, MAX_FEEDBACK_BYTES, MAX_FEEDBACK_LINE_CHARS,
+    MAX_FEEDBACK_LINES, UpdatePreference, redact_text,
+};
 pub use findings::{
     DEFAULT_FINDING_LIMIT, FindingDraft, list_finding_rows, move_finding, record_finding,
 };
@@ -118,7 +124,7 @@ pub use maintenance::{
     purge_preview,
 };
 pub use media::{
-    AttachmentError, ImageKind, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_TOTAL_ATTACHMENT_BYTES,
+    AttachmentError, ImageKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES,
     sniff_image, validate_attachments, validate_image, validate_workspace_path,
 };
 pub use overview::{TaskCard, TaskOverview, TaskPanel, task_overview, task_panel};
