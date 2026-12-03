@@ -1015,6 +1015,60 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/goal") => {
+            // 会话目标读面（T447／FR-818）：从未设置＝`goal: null`（正确的空）。
+            let result = (|| -> Result<HttpResponse, WhError> {
+                let Some(session) = query_value("session") else {
+                    return Err(WhError::invalid_state("缺 session 参数"));
+                };
+                let goal = whcode_app::current_goal(conn, &policy, actor, session)?;
+                Ok(HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session_id": session,
+                        "goal": goal,
+                    }),
+                ))
+            })();
+            match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/goal") => {
+            // 会话目标写面（T447）：`text` 设置或替换；`action: "resume"` 恢复。
+            // 两者互斥，缺省显式报错；目标命令不落模型（应用层护栏同一路径）。
+            let result = (|| -> Result<HttpResponse, WhError> {
+                let body = json_body(request)?;
+                let session = body_str(&body, "session")?.to_string();
+                let action = body.get("action").and_then(serde_json::Value::as_str);
+                let goal = match action {
+                    Some("resume") => whcode_app::resume_goal(conn, &policy, actor, &session)?,
+                    Some(other) => {
+                        return Err(WhError::invalid_state(format!(
+                            "未知 action：{other}；支持 resume 或省略 action 并提供 text"
+                        )));
+                    }
+                    None => {
+                        let text = body_str(&body, "text")?.to_string();
+                        whcode_app::set_goal(conn, &policy, actor, &session, &text)?
+                    }
+                };
+                Ok(HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session_id": session,
+                        "goal": goal,
+                    }),
+                ))
+            })();
+            match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/coherence") => {
             // 充分性报告（FR-795／ADR-085）：会话最近一次计算的只读视图；从未计算＝
             // `report: null`（正确的空，不用 404 冒充不存在）。判定与持久化在应用层，
@@ -5703,5 +5757,88 @@ mod tests {
         }
         assert!(ledger.len() <= MAX_COMMAND_RESPONSES, "台账必须有界");
         assert!(ledger.get("cmd-1").is_none(), "最旧记录被淘汰");
+    }
+
+    /// T447／FR-818：`GET/POST /api/goal` 读、设置／替换、恢复；未知 action、缺
+    /// session／text 显式拒绝；从未设置时 `goal` 为 null（正确的空）。
+    #[test]
+    fn goal_routes_set_read_resume_and_reject_bad_input() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        let session = whcode_app::new_session(
+            &conn,
+            &whcode_app::DefaultPolicy,
+            &actor,
+            whcode_app::NewSession {
+                title: "目标会话".to_string(),
+                model: None,
+            },
+            1_700_000_000_000,
+        )
+        .expect("会话")
+        .id;
+        let call = |conn: &mut Connection, request: &HttpRequest| {
+            handle_request(
+                conn,
+                false,
+                None,
+                &security::ALLOWED_ORIGINS,
+                request,
+                &actor,
+            )
+        };
+
+        let response = call(
+            &mut conn,
+            &request(Method::Get, &format!("/api/goal?session={session}"), false),
+        );
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert!(body["goal"].is_null(), "从未设置必须是正确的空");
+
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({ "session": session, "text": "完成 G4" }),
+            ),
+        );
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["goal"]["text"], "完成 G4");
+        assert_eq!(body["goal"]["status"], "active");
+
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({ "session": session, "action": "resume" }),
+            ),
+        );
+        assert_eq!(response.status, 200, "恢复既有目标");
+
+        // 未知 action、缺 session、缺 text 都显式拒绝。
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({ "session": session, "action": "pause" }),
+            ),
+        );
+        assert_eq!(response.status, 400);
+        let response = call(&mut conn, &request(Method::Get, "/api/goal", false));
+        assert_eq!(response.status, 400);
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({ "session": session }),
+            ),
+        );
+        assert_eq!(response.status, 400);
     }
 }

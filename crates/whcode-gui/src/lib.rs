@@ -464,6 +464,34 @@ pub trait FileIndex {
     fn files(&self, needle: &str, limit: usize) -> Vec<String>;
 }
 
+/// 文件树单条目（相对路径；目录可继续展开）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileTreeEntry {
+    /// 显示名。
+    pub name: String,
+    /// 工作区相对路径。
+    pub path: String,
+    /// 是否目录。
+    pub is_dir: bool,
+}
+
+/// 一次目录读取结果（有界；超出条目上限时 `truncated = true`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileTreeListing {
+    /// 排序后的条目（目录优先）。
+    pub entries: Vec<FileTreeEntry>,
+    /// 是否因条目上限截断。
+    pub truncated: bool,
+}
+
+/// 工作区文件树数据源（T443 side pane）：按需读取单个目录，不递归扫描。
+pub trait WorkspaceTree {
+    /// # Errors
+    ///
+    /// 目录越界、不是目录或读取失败时返回错误（显式失败，不伪造空树）。
+    fn entries(&self, relative_dir: &str) -> Result<FileTreeListing, WhError>;
+}
+
 pub trait ModelEditor {
     /// 追加一个模型并落盘；返回写入的配置文件路径。
     ///
@@ -2843,12 +2871,6 @@ fn handle_goal_input(state: &mut State, parsed: whcode_app::ParsedGoal) {
 
 /// 目标命令落点：运行中入队（有界、保序），空闲直接执行。
 fn dispatch_goal(state: &mut State, command: PendingGoalCommand) {
-    eprintln!(
-        "DBG dispatch_goal selected={:?} running={} ids={:?}",
-        state.selected,
-        state.turn_running,
-        state.session_ids.len()
-    );
     let Some(session) = state.selected_session().as_deref().map(str::to_string) else {
         state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
         return;
