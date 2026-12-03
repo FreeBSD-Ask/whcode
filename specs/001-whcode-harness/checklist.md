@@ -1948,8 +1948,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   注入执行器（未信任永不调用、失败隔离并继续、撤销立即生效），2 条用例；
   GUI `$` mention 候选行按前缀过滤（≤8）并在点击后插入 `$name `，不扫描正文、不发模型，
   1 条用例；`skills::scan_external` 只读扫描六来源（坏文件警告跳过、总数 ≤64、不写入），
-  2 条用例。**登记缺口（不排期）**：真实子进程执行器与信任持久化／审计、实际导入动作
-  （复制／链接）、GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
+  `import_external_skill` 复制外部技能到工作区（目标已存在不覆盖、文件数 ≤256／体积
+  ≤32 MiB、跳过符号链接、坏源与非法目标名拒绝），2 条用例。
+  **登记缺口（不排期）**：真实子进程执行器与信任持久化／审计、软链导入与导入 UI、
+  GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不
@@ -2031,12 +2033,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs-gates` 除 `coherence` 外全部改走 Rust 入口（纯文档 run 47062174315／47063425107
   实跑 success）；`platform-windows` lane 的 9 个门禁步骤切换为 xtask，前端预算步骤改用
   `frontend-budget`；2026-12-04 `check-release` 迁入（25 组真实 zip＋tar.gz 夹具用例
-  stdout 与退出码逐字一致），`build-release.yml` 的 4 处调用改走 Rust。**未取得**：其余
-  20 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的 tui-smoke／web-smoke 与
-  build-release／codeql／long-run 的 Python 步骤未迁；`check-actions --online`／`--update`
-  已迁（联网复核与清单刷新逐字节对照，`action-audit` job 切 Rust）；CI 仍安装 Python，
-  故 Check 529 保持 missing。
+  stdout 与退出码逐字一致），`build-release.yml` 的 4 处调用改走 Rust；`check-actions
+  --online`／`--update` 已迁（真实仓库联网复核通过、清单刷新与 Python 逐字节一致，
+  `action-audit` job 切 Rust）；`tui-smoke` 已迁（真实 exe 三项全 PASS、报告 JSON 逐字段
+  一致，Windows 两档与 FreeBSD 的 TUI 冒烟步骤切 Rust）。**未取得**：其余 19 个脚本
+  （含 coherence、benchmarks、GUI 探针与测量、打包脚本）、`platform-windows` 的
+  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的 web-smoke 与
+  build-release／codeql／long-run 的 Python 步骤未迁；CI 仍安装 Python，故 Check 529
+  保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

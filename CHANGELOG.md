@@ -247,9 +247,11 @@
   `skills::scan_external` 只读扫描工作区级六来源
   （claude／codex／opencode／trae／qwen／roo），只收录含合法 `SKILL.md` 的直接子目录，
   坏 frontmatter／超 1 MiB 记警告跳过，总数 ≤64 截断并记警告；不复制、不建链、不执行，
-  2 项新用例（含只读断言）。**登记缺口（不排期）**：`$` mention 选择器、Hook 执行后端与
-  信任持久化／审计、实际导入动作（复制／链接）、用户级来源与 GUI 信任面板；Check 521 以
-  `[exercised]` 记录已取部分。
+  2 项新用例（含只读断言）。**外部复制导入（2026-12-04 续）**：`import_external_skill`
+  把外部技能复制到工作区（目标已存在不覆盖、文件数 ≤256／体积 ≤32 MiB、跳过符号链接、
+  坏源与非法目标名拒绝），2 项新用例。**登记缺口（不排期）**：`$` mention 选择器已落、
+  Hook 执行后端与信任持久化／审计、软链导入与导入 UI、用户级来源与 GUI 信任面板；
+  Check 521 以 `[exercised]` 记录已取部分。
 
 - **Goal 验证分界模型（2026-12-03，G4／T447 续／FR-818）**：新增
   `whcode-app::goal_verification`——对齐 ZCode `goal-verification-divider.md`：行身份

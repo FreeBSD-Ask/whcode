@@ -3684,9 +3684,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **`$` mention（2026-12-04 续）**：GUI composer 末尾 `$前缀` 触发技能候选行（按前缀
   过滤、≤8 项、大小写不敏感），点击把该 token 替换为 `$name `；只看既有技能目录快照，
   不扫描正文、不执行 Hook、不发送模型。1 项测试（前缀过滤、插入、空前缀、历史 `$` 不误改）。
-  **登记缺口（不排期）**：真实子进程执行器接线与信任持久化／审计、实际导入动作（复制／
-  链接需用户显式选择与权限面）、GUI 信任审批面板；Check 521 以 `[exercised]` 记录只读目录、
-  信任门、执行入口、`$` mention 与外部只读扫描部分。
+  **外部导入（2026-12-04 续）**：`import_external_skill` 复制外部技能到工作区（目标
+  已存在不覆盖、文件数 ≤256／体积 ≤32 MiB、跳过符号链接、坏源与非法目标名拒绝），2 条用例。
+  **登记缺口（不排期）**：真实子进程执行器接线与信任持久化／审计、软链导入与导入 UI
+  （复制已落、软链需平台 junction 协助）、GUI 信任审批面板；Check 521 以 `[exercised]`
+  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描与外部复制导入部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
@@ -3847,10 +3849,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   误用完整路径两处真实缺陷；`check-actions --online`／`--update` 同批迁移（`gh api` 作
   凭据与 HTTP 适配，404 或非语义化 tag 退回 tags 取最高语义版本），`action-audit` job 改走
   `cargo run … check-actions --online`，真实仓库联网复核通过、`--update` 写出的清单与
-  Python 版逐字节一致（复核日期刷新为 2026-12-03 UTC）。**未完成**：其余 20 个 Python 脚本
+  Python 版逐字节一致（复核日期刷新为 2026-12-03 UTC）；`tui-smoke` 同批迁移（真实 exe 三项
+  全 PASS、报告 JSON 结构逐字段一致，仅换行按仓库 LF 口径），Windows 两档与 FreeBSD
+  的 TUI 冒烟步骤改走 `cargo run … tui-smoke`。**未完成**：其余 19 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
   setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的
-  tui-smoke／web-smoke、build-release／codeql／long-run 的 Python 步骤、删除
+  web-smoke、build-release／codeql／long-run 的 Python 步骤、删除
   requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：

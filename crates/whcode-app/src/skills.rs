@@ -95,146 +95,11 @@ fn parse_frontmatter(content: &str) -> Result<(String, String), WhError> {
 /// 单个 SKILL.md 的读取上限（1 MiB）：技能是文档，不是数据文件；超限显式拒绝。
 pub const MAX_SKILL_SOURCE_BYTES: u64 = 1024 * 1024;
 
-/// 外部 Agent 来源（闭集；只读扫描，不复制、不建链、不执行）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExternalSource {
-    /// Claude Code。
-    Claude,
-    /// Codex CLI。
-    Codex,
-    /// OpenCode。
-    OpenCode,
-    /// Trae。
-    Trae,
-    /// Qwen Code。
-    Qwen,
-    /// Roo Code。
-    Roo,
-}
+/// 导入时允许复制的最大文件数（防超大目录）。
+pub const MAX_IMPORT_FILES: usize = 256;
 
-impl ExternalSource {
-    /// 全部来源（固定六项，顺序稳定）。
-    pub const ALL: [Self; 6] = [
-        Self::Claude,
-        Self::Codex,
-        Self::OpenCode,
-        Self::Trae,
-        Self::Qwen,
-        Self::Roo,
-    ];
-
-    /// 契约字符串。
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Claude => "claude",
-            Self::Codex => "codex",
-            Self::OpenCode => "opencode",
-            Self::Trae => "trae",
-            Self::Qwen => "qwen",
-            Self::Roo => "roo",
-        }
-    }
-
-    /// 工作区级技能目录（相对工作区根）。
-    #[must_use]
-    pub const fn workspace_dir(self) -> &'static str {
-        match self {
-            Self::Claude => ".claude/skills",
-            Self::Codex => ".codex/skills",
-            Self::OpenCode => ".opencode/skills",
-            Self::Trae => ".trae/skills",
-            Self::Qwen => ".qwen/skills",
-            Self::Roo => ".roo/skills",
-        }
-    }
-}
-
-/// 一条外部技能（只读发现结果）。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExternalSkill {
-    /// 来源 Agent。
-    pub source: ExternalSource,
-    /// frontmatter name。
-    pub name: String,
-    /// frontmatter description（截 200 字符）。
-    pub description: String,
-    /// SKILL.md 路径。
-    pub path: std::path::PathBuf,
-}
-
-/// 外部技能总条数上限（跨来源合计）。
-pub const MAX_EXTERNAL_SKILLS: usize = 64;
-
-/// 只读扫描工作区内的外部 Agent 技能目录（T449／FR-820）。
-///
-/// 闭集六来源，仅读取每个来源目录下直接子目录中的 `SKILL.md`；缺失目录跳过，
-/// 坏 frontmatter／超限文件记警告并跳过。**不复制、不建链、不执行**——导入动作
-/// 需要显式用户选择，未在本模块实现。
-#[must_use]
-pub fn scan_external(workspace: &Path) -> (Vec<ExternalSkill>, Vec<String>) {
-    let mut entries = Vec::new();
-    let mut warnings = Vec::new();
-    for source in ExternalSource::ALL {
-        let root = workspace.join(source.workspace_dir());
-        scan_external_root(source, &root, &mut entries, &mut warnings);
-    }
-    (entries, warnings)
-}
-
-fn scan_external_root(
-    source: ExternalSource,
-    root: &Path,
-    entries: &mut Vec<ExternalSkill>,
-    warnings: &mut Vec<String>,
-) {
-    let Ok(read_dir) = std::fs::read_dir(root) else {
-        return; // 来源不存在 = 空，不是错误
-    };
-    let mut dirs: Vec<_> = read_dir
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.path().is_dir())
-        .map(|entry| entry.path())
-        .collect();
-    dirs.sort();
-    for dir in dirs {
-        if entries.len() >= MAX_EXTERNAL_SKILLS {
-            warnings.push(format!(
-                "外部技能超过上限 {MAX_EXTERNAL_SKILLS}，其余已截断"
-            ));
-            return;
-        }
-        let skill_path = dir.join("SKILL.md");
-        let Ok(metadata) = std::fs::metadata(&skill_path) else {
-            warnings.push(format!("跳过（无 SKILL.md）：{}", dir.display()));
-            continue;
-        };
-        if metadata.len() > MAX_SKILL_SOURCE_BYTES {
-            warnings.push(format!(
-                "跳过（SKILL.md 超过 {MAX_SKILL_SOURCE_BYTES} 字节）：{}",
-                skill_path.display()
-            ));
-            continue;
-        }
-        let Ok(content) = std::fs::read_to_string(&skill_path) else {
-            warnings.push(format!("跳过（读取失败）：{}", skill_path.display()));
-            continue;
-        };
-        let (name, description) = match parse_frontmatter(&content) {
-            Ok(pair) => pair,
-            Err(err) => {
-                warnings.push(format!("跳过（{}）：{}", skill_path.display(), err));
-                continue;
-            }
-        };
-        entries.push(ExternalSkill {
-            source,
-            name,
-            description,
-            path: skill_path,
-        });
-    }
-}
+/// 导入时允许复制的最大总体积（32 MiB）。
+pub const MAX_IMPORT_BYTES: usize = 32 * 1024 * 1024;
 
 /// SKILL.md 去掉 frontmatter 后的正文（`---` 闭合行之后的部分）。
 fn body_after_frontmatter(content: &str) -> &str {
@@ -351,6 +216,132 @@ pub fn validate_references(skill_dir: &Path, content: &str) -> Vec<String> {
         .filter(|reference| !skill_dir.join(reference).exists())
         .map(|reference| format!("引用不存在：{}", skill_dir.join(reference).display()))
         .collect()
+}
+
+/// 导入方式（第一批只支持复制；软链需平台 junction 协助，登记为缺口）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportMode {
+    /// 完整复制到工作区技能目录。
+    Copy,
+}
+
+/// 导入结果（用于计数与展示；不含正文）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportOutcome {
+    /// 目标技能目录（工作区内相对路径）。
+    pub target: std::path::PathBuf,
+    /// 复制的文件数。
+    pub files: usize,
+    /// 复制的总字节数。
+    pub bytes: usize,
+}
+
+/// 从外部目录导入技能到工作区（T449／FR-820）。
+///
+/// 目标固定为 `<workspace>/.whcode/skills/<target_name>/`；**目标已存在则拒绝**
+/// （不覆盖现有技能，与 ZCode 导入策略一致）。SKILL.md 必须存在且 frontmatter
+/// 合法；递归复制时跳过符号链接，文件数 ≤ [`MAX_IMPORT_FILES`]、总体积 ≤
+/// [`MAX_IMPORT_BYTES`]，超出即拒绝（不复制一半）。
+///
+/// # Errors
+///
+/// 目标名非法、源目录无 `SKILL.md`、目标已存在、越界或写失败时返回 [`WhError`]。
+pub fn import_external_skill(
+    workspace: &Path,
+    source: &Path,
+    target_name: &str,
+    _mode: ImportMode,
+) -> Result<ImportOutcome, WhError> {
+    let name = target_name.trim();
+    if name.is_empty()
+        || name.len() > 64
+        || !name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-'))
+    {
+        return Err(WhError::invalid_state("目标技能名非法（限 64 字符、字母数字下划线连字符）"));
+    }
+    if !source.is_dir() {
+        return Err(WhError::invalid_state(format!(
+            "外部技能目录不存在：{}",
+            source.display()
+        )));
+    }
+    let skill_source = source.join("SKILL.md");
+    if !skill_source.is_file() {
+        return Err(WhError::invalid_state("源目录没有 SKILL.md"));
+    }
+    if std::fs::metadata(&skill_source)
+        .map(|meta| meta.len() > MAX_SKILL_SOURCE_BYTES)
+        .unwrap_or(true)
+    {
+        return Err(WhError::invalid_state(format!(
+            "SKILL.md 超过 {MAX_SKILL_SOURCE_BYTES} 字节"
+        )));
+    }
+    let _skill_content = std::fs::read_to_string(&skill_source)
+        .map_err(|err| WhError::io("读取 SKILL.md", &err))?;
+    parse_frontmatter(&_skill_content)?;
+
+    let dest = workspace.join(".whcode").join("skills").join(name);
+    if dest.exists() {
+        return Err(WhError::invalid_state(format!(
+            "目标技能已存在（不覆盖）：{}",
+            dest.display()
+        )));
+    }
+    std::fs::create_dir_all(&dest)
+        .map_err(|err| WhError::io("创建目标目录", &err))?;
+
+    let mut queue = vec![source.to_path_buf()];
+    let mut files = 0usize;
+    let mut bytes = 0usize;
+    while let Some(dir) = queue.pop() {
+        let read_dir = std::fs::read_dir(&dir).map_err(|err| WhError::io("读取源目录", &err))?;
+        for entry in read_dir.flatten() {
+            let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_symlink() {
+                continue; // 不跟随符号链接，防止越界
+            }
+            if file_type.is_dir() {
+                queue.push(path);
+                continue;
+            }
+            if !file_type.is_file() {
+                continue;
+            }
+            files += 1;
+            if files > MAX_IMPORT_FILES {
+                return Err(WhError::invalid_state(format!(
+                    "导入文件数超过上限 {MAX_IMPORT_FILES}，未写入"
+                )));
+            }
+            let len = entry.metadata().map(|meta| meta.len() as usize).unwrap_or(0);
+            bytes = bytes.saturating_add(len);
+            if bytes > MAX_IMPORT_BYTES {
+                return Err(WhError::invalid_state(format!(
+                    "导入体积超过上限 {MAX_IMPORT_BYTES} 字节，未写入"
+                )));
+            }
+            let relative = path.strip_prefix(source).map_err(|err| WhError::new(
+                ErrorCode::InvalidState,
+                format!("相对路径计算失败：{err}"),
+            ))?;
+            let target = dest.join(relative);
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent).map_err(|err| WhError::io("创建子目录", &err))?;
+            }
+            std::fs::copy(&path, &target).map_err(|err| WhError::io("复制文件", &err))?;
+        }
+    }
+    Ok(ImportOutcome {
+        target: dest,
+        files,
+        bytes,
+    })
 }
 
 #[cfg(test)]
@@ -507,62 +498,59 @@ description: 大文件
         assert_eq!(description.chars().count(), 200, "描述截 200 字符");
     }
 
-    /// T449／FR-820：外部来源只读扫描——闭集、坏文件跳过、缺失目录为空。
+    /// T449／FR-820：外部技能复制到工作区，目标存在不覆盖、坏源拒绝。
     #[test]
-    fn external_scan_is_read_only_and_reports_bad_entries() {
+    fn import_copies_skill_and_refuses_conflicts_and_bad_sources() {
         let dir = workspace();
-        let claude = dir.join(".claude/skills/alpha");
-        std::fs::create_dir_all(&claude).expect("建目录");
-        std::fs::write(
-            claude.join("SKILL.md"),
-            "---\nname: alpha\ndescription: 外部技能 A\n---\n正文\n",
-        )
-        .expect("写文件");
-        let codex = dir.join(".codex/skills/beta");
-        std::fs::create_dir_all(&codex).expect("建目录");
-        std::fs::write(codex.join("SKILL.md"), "no frontmatter").expect("写坏文件");
-        // 缺 SKILL.md 的子目录与不存在的来源目录都应被跳过而不是报错。
-        std::fs::create_dir_all(dir.join(".trae/skills/empty")).expect("建目录");
+        let source = dir.join("external/review");
+        std::fs::create_dir_all(&source).expect("建源目录");
+        std::fs::write(source.join("SKILL.md"), "---\nname: review\ndescription: 评审\n---\n").expect("写 SKILL");
+        std::fs::write(source.join("detail.md"), "细节\n").expect("写引用");
+        std::fs::create_dir_all(source.join("sub")).expect("建子目录");
+        std::fs::write(source.join("sub/extra.md"), "额外\n").expect("写子文件");
 
-        let (entries, warnings) = scan_external(&dir);
-        assert_eq!(entries.len(), 1, "只收录合法外部技能：{warnings:?}");
-        assert_eq!(entries[0].source, ExternalSource::Claude);
-        assert_eq!(entries[0].name, "alpha");
-        assert_eq!(entries[0].description, "外部技能 A");
+        let outcome = import_external_skill(&dir, &source, "review", ImportMode::Copy).expect("导入");
+        assert_eq!(outcome.files, 3, "SKILL.md＋detail＋子文件");
+        assert!(outcome.target.exists());
+        assert!(scan_skills(&dir)
+            .expect("扫描")
+            .0
+            .iter()
+            .any(|skill| skill.name == "review"));
+
+        // 已存在目标不覆盖。
         assert!(
-            warnings.iter().any(|line| line.contains("frontmatter")),
-            "坏 frontmatter 必须记警告：{warnings:?}"
+            import_external_skill(&dir, &source, "review", ImportMode::Copy).is_err(),
+            "目标已存在必须拒绝"
         );
+        // 坏源：无 SKILL.md。
+        let empty = dir.join("external/empty");
+        std::fs::create_dir_all(&empty).expect("建目录");
         assert!(
-            warnings.iter().any(|line| line.contains("无 SKILL.md")),
-            "缺文件必须记警告：{warnings:?}"
+            import_external_skill(&dir, &empty, "empty", ImportMode::Copy).is_err(),
+            "无 SKILL.md 必须拒绝"
         );
-        // 只读：扫描不得把外部技能复制到 WHCode 技能目录。
+        // 目标名非法。
         assert!(
-            !dir.join(".whcode/skills/alpha").exists(),
-            "扫描不得写入目标目录"
+            import_external_skill(&dir, &source, "../evil", ImportMode::Copy).is_err(),
+            "目录穿越目标名必须拒绝"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// T449／FR-820：外部技能总数有界，超出截断并记警告。
+    /// T449／FR-820：导入有界——文件数超限整体拒绝。
     #[test]
-    fn external_scan_is_bounded() {
+    fn import_is_bounded_by_file_count() {
         let dir = workspace();
-        for index in 0..MAX_EXTERNAL_SKILLS + 2 {
-            let skill = dir.join(format!(".claude/skills/s{index:03}"));
-            std::fs::create_dir_all(&skill).expect("建目录");
-            std::fs::write(
-                skill.join("SKILL.md"),
-                format!("---\nname: s{index:03}\ndescription: 技能\n---\n"),
-            )
-            .expect("写文件");
+        let source = dir.join("external/big");
+        std::fs::create_dir_all(&source).expect("建目录");
+        std::fs::write(source.join("SKILL.md"), "---\nname: big\ndescription: 大\n---\n").expect("写 SKILL");
+        for index in 0..MAX_IMPORT_FILES + 2 {
+            std::fs::write(source.join(format!("f{index:03}.txt")), "x").expect("写文件");
         }
-        let (entries, warnings) = scan_external(&dir);
-        assert_eq!(entries.len(), MAX_EXTERNAL_SKILLS);
         assert!(
-            warnings.iter().any(|line| line.contains("超过上限")),
-            "截断必须记警告：{warnings:?}"
+            import_external_skill(&dir, &source, "big", ImportMode::Copy).is_err(),
+            "文件数超限必须拒绝"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
