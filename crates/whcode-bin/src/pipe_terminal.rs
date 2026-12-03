@@ -1,6 +1,6 @@
-//! 管道式终端宿主（ADR-114／T443）：标准进程管道，无 PTY。
+//! 管道式终端宿主（ADR-115／T443）：标准进程管道，无 PTY。
 //!
-//! GUI 只声明 [`whcode_gui::TerminalHost`]，本模块由装配根注入。约束（ADR-114）：
+//! GUI 只声明 [`whcode_gui::TerminalHost`]，本模块由装配根注入。约束（ADR-115）：
 //! - 单会话上限 1；stdout／stderr 各一个读线程，最多 2 个；
 //! - 输出经有界同步通道（容量 16）交付，慢消费者形成背压；
 //! - 关闭即 `kill`＋`wait`，不持久化输出、不写事件与审计；
@@ -131,7 +131,7 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    /// ADR-114：真实 shell 执行 `echo` 并回传输出；关闭后进程回收。
+    /// ADR-115：真实 shell 执行 `echo` 并回传输出；关闭后进程回收。
     #[test]
     fn pipe_terminal_runs_command_and_closes() {
         let dir = std::env::temp_dir();

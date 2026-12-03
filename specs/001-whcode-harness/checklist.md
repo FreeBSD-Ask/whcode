@@ -1871,7 +1871,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   单一执行器复用、无新增常驻线程；侧栏分页、草稿 pane、任务字段级 join 已落地；
   side pane 含 Files／Tasks 两标签（文件树懒加载、200 条／目录上限、只读预览；任务只读
   快照）；Diff 标签（100 行上限、折叠与脱敏复用）与 Terminal 标签（管道式 shell，
-  ADR-114：单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）已落地；
+  ADR-115：单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）已落地；
   Browser 无内嵌视图属既有有意差异（ADR-026）。**未取得**：CI 运行证据与 Code Scanning
   复核；故仍不勾选。
 

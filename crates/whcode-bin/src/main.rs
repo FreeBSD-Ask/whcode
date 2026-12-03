@@ -494,7 +494,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         workspace_tree: Some(std::rc::Rc::new(
             crate::workspace_tree::WorkspaceTreeSource::new(&workspace),
         )),
-        // ADR-114：管道式终端（无 PTY；进程与读线程只在装配根）。
+        // ADR-115：管道式终端（无 PTY；进程与读线程只在装配根）。
         terminal_host: Some(std::rc::Rc::new(
             crate::pipe_terminal::PipeTerminalHost::new(&workspace),
         )),
