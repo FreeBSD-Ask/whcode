@@ -67,6 +67,15 @@
 - **判据**：全量 `cargo test --workspace`、`fmt`、`clippy -D warnings`、`docs-style`、
   `traceability`、`counts`、`eol`、`i18n-po --check`、`coherence end --strict` 全绿；
   Python 执行路径清零（或登记缺口）；CI 证据可定位；账本计数与声明一致。
+- **追加要求（2026-12-03 用户指令，暂不执行）**：仓库内**自有 Rust 源代码及其注释**
+  不得出现 `zcode` 字样（含 `zcode`／`ZCode`／`ZCODE` 与混合大小写变体），一律按原大小写
+  改为 `whcode`／`WHCode`／`WHCODE`。范围为 `crates/**/*.rs`、`tests/**/*.rs` 及构建／
+  工具源码与注释（含 `build.rs`、示例、`whcode-dev` 工具）；历史文档、ADR、CHANGELOG、
+  i18n 文案与外部基线引用不在替换范围，外部上游名称（若为真实第三方）不得改写。
+  验收：`rg -ni "zcode" crates tests` 零命中；新增 Rust 契约 `source_no_zcode`（含植入
+  样本失败路径）；替换后 `cargo fmt --all --check`／`clippy -D warnings`／全量测试全绿，
+  行为不变、无接口语义变化；证据落 `artifacts/`。**状态：未执行**（用户 2026-12-03 指令：
+  暂不执行 G5 任务书，仅登记要求）。
 - **启动条件**：G1—G4 全部合入且各自门禁通过；启动后不再接受 G1—G4 的功能变更。
 
 ## 3. 并行协议
@@ -120,7 +129,8 @@ G5 完成且以下同时成立：
 3. 全量门禁通过，CI 与 Code Scanning 证据回填（不可用则写“阻塞”）；
 4. Python 执行路径清零或按 `docs/guides/rust-toolchain-policy.md` 登记；
 5. 矩阵无未登记差距；CHANGELOG 覆盖全部批次；
-6. 本任务书状态改为“已完成”，并在 `specs/003-alignment-execution/checklist.md` 留下证据。
+6. 源代码与注释零 `zcode` 字样（G5-06，2026-12-03 用户指令），`source_no_zcode` 契约通过；
+7. 本任务书状态改为“已完成”，并在 `specs/003-alignment-execution/checklist.md` 留下证据。
 
 ## 8. 执行状态（2026-12-02）
 
@@ -173,6 +183,9 @@ G5 完成且以下同时成立：
     退出码 1，覆盖率 app 89.42%／store 89.70% 低于 90%，与本批步骤无关）；
     `code-scanning` 复核 0 条 open；`requirements-dev.txt` 的 Pillow 升至 13.0.0 修复
     60 条 Dependabot 告警，GitHub 重扫后 open 告警 60 → 0（API 实测）。
-- **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节第 1、2、3、5、6 项均不能成立。
+- **G5-06 已登记、未执行（2026-12-03 用户指令）**：源代码与注释 `zcode` 字样清零要求
+  已写入本任务书 G5 节、`tasks.md` 与 `checklist.md`；按用户指令暂不执行 G5 任务书，
+  未做任何源码替换。
+- **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节各项均不能成立。
 - **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
   本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。

@@ -59,6 +59,7 @@
 | G5-03 | CI／Code Scanning 回填 | run 链接或“阻塞”说明；零 open 告警或阻塞 | CI、Code Scanning 报告 |
 | G5-04 | 账本、计数与矩阵对账 | 计数声明与实际一致；无未登记差距 | `counts`、`traceability`、矩阵 |
 | G5-05 | 补遗结束 | 剩余条目勾选或登记缺口；任务书改“已完成”；Check 531 取证 | 主账本、Check 531 |
+| G5-06 | 源代码与注释 `zcode` 字样清零（2026-12-03 用户指令，暂不执行） | `crates/**`／`tests/**` 的 Rust 源码与注释零 `zcode`（含大小写变体），按原大小写改 `whcode`／`WHCode`／`WHCODE`；`rg -ni "zcode" crates tests` 零命中；`source_no_zcode` 契约含植入样本；`fmt`／`clippy`／全量测试全绿且行为不变 | `rg` 前后计数、契约测试、提交 |
 
 ## 依赖与顺序
 
