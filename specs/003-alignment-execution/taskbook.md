@@ -181,8 +181,8 @@ G5 完成且以下同时成立：
     `code-scanning` job 已切换；2026-12-03 新增 `toolchain-no-python` 防复活门禁
     （4 个工作流登记为迁移缺口，植入样本测试通过），`docs-gates` 除 `coherence` 外
     全部改走 Rust 入口（纯文档推送 run 47062174315／47063425107 实跑 success）；
-    `platform-windows` lane 的 9 个门禁步骤同步切到 xtask；其余 22 个 Python 脚本
-    未迁（Check 529 保持 missing）。
+    `platform-windows` lane 的 9 个门禁步骤同步切到 xtask（run 47076083499 该 job
+    success）；其余 22 个 Python 脚本未迁（Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）与 [47045393633](https://github.com/FreeBSD-Ask/whcode/actions/runs/47045393633)
