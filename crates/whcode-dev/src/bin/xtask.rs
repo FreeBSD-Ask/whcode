@@ -3,8 +3,8 @@
 //! 已迁移：`eol`（LF／BOM）、`docs-style`（禁用词／表情／中文直引号／套话）、
 //! `counts`（FR／任务／Check 计数与证据态）、`coverage`（app/store 行覆盖 ≥90%）、
 //! `i18n-po`（properties→PO 生成与漂移）、
-//! `check-actions`（CI action 固定 SHA 离线门禁）、`check-release`（发布包 tag／版本／
-//! SHA256 四方一致校验）、`cache`（构建体积报告与清理）、
+//! `check-actions`（CI action 固定 SHA、联网最新版本与清单刷新）、`check-release`（发布包
+//! tag／版本／SHA256 四方一致校验）、`cache`（构建体积报告与清理）、
 //! `adr-limits`（ADR 失效条件承载节）、`knowing-first`（知难行易落点与任务认知卡标注）、
 //! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
 //! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）、

@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-28",
+  "checked_at": "2026-12-03",
   "source": "GitHub API releases/latest；无 release 时取最高语义化 tag；SHA 由 commits/{tag} 解析",
   "actions": {
     "actions/cache": {

@@ -59,7 +59,7 @@
 | `docs-style` | `check-docs-style.py` | 同输入均为“文档文风：无违规”，退出码 0 |
 | `counts` | `check_counts.py` | 同输入均为 FR=206／tasks=457／checks=529、证据态分布一致、退出码 0 |
 | `i18n-po` | `i18n-po.py` | `--check` 均报“PO 源文件已与内建目录同步”，退出码 0 |
-| `check-actions` | `check-actions.py` | 离线模式均报“离线 SHA 比对；清单复核日期 2026-11-28”，退出码 0；`--online`／`--update` 未迁 |
+| `check-actions` | `check-actions.py` | 离线模式均报“离线 SHA 比对；清单复核日期 2026-11-28”，退出码 0；`--online` 联网复核真实仓库通过（清单内全部 action 均为上游最新）；`--update` 在同一 workflow 夹具上写出的清单与 Python 版逐字节一致 |
 | `adr-limits` | `check-adr-limits.py` | 同输入均为“新 ADR 46 份合规，存量豁免 63 份”，退出码 0 |
 | `knowing-first` | `check-knowing-first.py` | 同输入均为“18 个落点、17 个未勾选任务带认知卡标注”，退出码 0 |
 | `standards-baseline` | `check-standards-baseline.py` | 默认与 `--strict` 均通过，退出码 0 |
@@ -68,7 +68,7 @@
 | `python-inventory` | 新增 | 34 个已跟踪脚本与台账 34/34 一致；新增未登记脚本即失败 |
 | `check-release` | `check-release.py` | 25 组对照用例（`--write`／`--tag`／`--arch` 筛选与非法值／0 字节与损坏归档／`.sha256` 字段与文件名不符／安装验证记录名·字节·摘要不符／`--record` 越界）stdout 与退出码逐字一致；夹具为真实 zip＋tar.gz |
 
-`whcode-xtask` 有 72 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 77 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
 FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要、
@@ -87,9 +87,13 @@ lane 的前端预算步骤改用 Rust；gzip 由 `flate2` 计算，同输入比 
 子命令迁入（发布包 tag／版本／SHA256／安装验证记录四方一致校验），`build-release.yml`
 的 1 处 `--write` 与 3 处 `--tag --arch` 步骤改走 `cargo run … check-release`，
 发布 job 补装锁定工具链；迁移中发现并修复两处真实缺陷（1 MiB 栈缓冲在 Windows
-主线程溢出栈、成功文案误用完整路径而 Python 只用记录文件名）。**其余 20 个 Python
-脚本未迁移**，CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub
-API 与清单写入，尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
+主线程溢出栈、成功文案误用完整路径而 Python 只用记录文件名）。同批迁移 `check-actions --online`／
+`--update`：`action-audit` job 改走 `cargo run … check-actions --online`（`gh api` 作凭据与
+HTTP 适配，`releases/latest` 非语义化 tag 或 404 时退回 tags 取最高语义版本）；真实仓库
+联网复核通过（清单内全部 action 已为上游最新），`--update` 写出的 `action-versions.json`
+与 Python 版逐字节一致，复核日期随之刷新为 2026-12-03（UTC）。**其余 20 个 Python
+脚本未迁移**（coherence、benchmarks、GUI 探针与测量、打包脚本、平台矩阵等），CI 仍
+调用 Python。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件

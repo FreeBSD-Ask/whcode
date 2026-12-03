@@ -1891,10 +1891,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # T457／ADR-107：联网审计入口已迁 `whcode-xtask check-actions --online`（Rust），
+      # 事实源仍是 GitHub REST API；`gh` 只作凭据与 HTTP 适配。
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.100.0 --profile minimal
+
       - name: 联网复核 action 是否为最新版本（清单 + 固定 SHA）
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/check-actions.py --online
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions --online
 
   # ---------------- Code Scanning 零 open 告警门禁（用户指令 2026-10-28） ----------------
   # 纪律：security/code-scanning 必须时刻保持 0 条 open 告警（AGENTS.md §5.2）。

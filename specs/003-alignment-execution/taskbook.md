@@ -189,7 +189,9 @@ G5 完成且以下同时成立：
     安装验证记录四方一致），`build-release.yml` 的 1 处 `--write` 与 3 处 `--tag --arch`
     步骤改走 `cargo run … check-release`，发布 job 补装锁定工具链；25 组真实 zip＋tar.gz
     夹具对照用例（含失败路径与 `--record` 越界）stdout 与退出码逐字一致，迁移中修复
-    1 MiB 栈缓冲溢出与成功文案路径两处真实缺陷；其余 20 个 Python 脚本未迁
+    1 MiB 栈缓冲溢出与成功文案路径两处真实缺陷；`check-actions --online`／`--update` 同批
+    迁移，`action-audit` job 改走 Rust，真实仓库联网复核通过、`--update` 清单与 Python 版
+    逐字节一致；其余 20 个 Python 脚本未迁
     （Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
