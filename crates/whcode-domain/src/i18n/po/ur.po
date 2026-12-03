@@ -2015,6 +2015,9 @@ msgstr "پہلے سیشن کا عنوان لکھیں"
 msgid "web.session.unread"
 msgstr "{title} ({count} غیر پڑھے)"
 
+msgid "web.session.unread_only"
+msgstr "صرف غیر پڑھے"
+
 msgid "web.tab.context"
 msgstr "سیاق و سباق"
 

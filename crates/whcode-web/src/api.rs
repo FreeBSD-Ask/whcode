@@ -709,6 +709,7 @@ pub fn handle_request_with_llm(
                     _ => whcode_app::SessionSort::LastActive,
                 },
                 include_archived: matches!(query_value("group"), Some("all" | "archived")),
+                unread_only: matches!(query_value("unread"), Some("1" | "true")),
                 limit: whcode_app::LIST_SESSIONS_LIMIT,
             };
             match whcode_app::session_directory(conn, &policy, actor, &directory_query) {

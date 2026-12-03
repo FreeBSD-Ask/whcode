@@ -78,6 +78,8 @@ pub struct SessionDirectoryQuery {
     pub sort: SessionSort,
     /// 是否包含归档会话。
     pub include_archived: bool,
+    /// 仅列出未读会话（T442／FR-813；SQL 层先过滤再截断）。
+    pub unread_only: bool,
     /// 条数上限（0 视为 1）。
     pub limit: usize,
 }
@@ -104,7 +106,12 @@ pub fn session_directory(
     let needle = search.to_lowercase();
     let limit = query.limit.clamp(1, LIST_SESSIONS_LIMIT);
     // 归档过滤在应用层完成：一次读取两类分组，避免两条 SQL 与两次权限判定。
-    let rows = directory::list_sessions(conn, true, limit)?;
+    // 未读过滤在 SQL 层完成（先过滤再 LIMIT），避免已读会话占满窗口。
+    let rows = if query.unread_only {
+        directory::list_unread_sessions(conn, true, limit)?
+    } else {
+        directory::list_sessions(conn, true, limit)?
+    };
     let mut entries: Vec<SessionEntry> = rows
         .into_iter()
         .filter(|row| query.include_archived || !row.archived)
@@ -515,6 +522,7 @@ mod tests {
             search: String::new(),
             sort: SessionSort::Title,
             include_archived: false,
+            unread_only: false,
             limit: 10,
         };
         let entries = session_directory(&conn, &policy, &actor, &active).expect("目录");
@@ -541,6 +549,14 @@ mod tests {
             SessionGroup::Archived,
             "归档排在活跃之后"
         );
+
+        // 未读视图（T442）：无游标后事件时为空，不把已读会话算作未读。
+        let unread = SessionDirectoryQuery {
+            unread_only: true,
+            ..with_archived.clone()
+        };
+        let entries = session_directory(&conn, &policy, &actor, &unread).expect("未读目录");
+        assert!(entries.is_empty(), "无未读事件时列表为空");
 
         let searched = SessionDirectoryQuery {
             search: "gam".to_string(),

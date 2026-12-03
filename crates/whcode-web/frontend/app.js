@@ -139,6 +139,7 @@ const sessionQuery = {
   q: initialParams.get("q") ?? "",
   sort: initialParams.get("sort") ?? "last_active",
   group: initialParams.get("group") === "all" ? "all" : "active",
+  unread: initialParams.get("unread") === "1",
 };
 
 /** 有界输入去抖：侧栏搜索不按键触发请求风暴。 */
@@ -157,6 +158,9 @@ async function loadSessions() {
   });
   if (sessionQuery.q.trim() !== "") {
     params.set("q", sessionQuery.q.trim());
+  }
+  if (sessionQuery.unread) {
+    params.set("unread", "1");
   }
   const data = await fetchJson(`/api/sessions?${params.toString()}`);
   const sessions = data.sessions ?? [];
@@ -233,17 +237,19 @@ async function loadSessions() {
   }
 }
 
-/** 侧栏控件：搜索（去抖）/排序/含归档；渐进增强（无 JS 时服务端直出默认列表）。 */
+/** 侧栏控件：搜索（去抖）/排序/含归档/仅未读；渐进增强（无 JS 时服务端直出默认列表）。 */
 function wireSessionControls() {
   const search = el("session-search");
   const sort = el("session-sort");
   const archived = el("session-show-archived");
-  if (!search || !sort || !archived) {
+  const unread = el("session-unread-only");
+  if (!search || !sort || !archived || !unread) {
     return;
   }
   search.value = sessionQuery.q;
   sort.value = sessionQuery.sort;
   archived.checked = sessionQuery.group === "all";
+  unread.checked = sessionQuery.unread;
   search.addEventListener(
     "input",
     debounce(() => {
@@ -258,6 +264,10 @@ loadSessions().catch(() => {});
   });
   archived.addEventListener("change", () => {
     sessionQuery.group = archived.checked ? "all" : "active";
+    loadSessions().catch(() => {});
+  });
+  unread.addEventListener("change", () => {
+    sessionQuery.unread = unread.checked;
     loadSessions().catch(() => {});
   });
 }

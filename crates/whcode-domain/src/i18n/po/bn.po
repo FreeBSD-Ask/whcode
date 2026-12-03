@@ -2015,6 +2015,9 @@ msgstr "আগে সেশনের শিরোনাম লিখুন"
 msgid "web.session.unread"
 msgstr "{title} ({count} অপঠিত)"
 
+msgid "web.session.unread_only"
+msgstr "শুধু অপঠিত"
+
 msgid "web.tab.context"
 msgstr "প্রসঙ্গ"
 

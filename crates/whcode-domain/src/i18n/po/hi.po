@@ -2015,6 +2015,9 @@ msgstr "पहले सत्र का शीर्षक लिखें"
 msgid "web.session.unread"
 msgstr "{title} ({count} अपठित)"
 
+msgid "web.session.unread_only"
+msgstr "केवल अपठित"
+
 msgid "web.tab.context"
 msgstr "संदर्भ"
 

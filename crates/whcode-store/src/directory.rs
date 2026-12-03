@@ -230,6 +230,46 @@ pub fn list_sessions(
     Ok(sessions)
 }
 
+/// 仅未读会话（T442／FR-813；Web“按未读”视图）。
+///
+/// 未读判据与 [`SESSION_COLUMNS`] 同源：游标之后仍有事件。过滤在 SQL 层完成，
+/// 先过滤再 `LIMIT`，避免已读会话占满窗口导致未读被截掉。
+///
+/// # Errors
+///
+/// `limit` 越界或查询失败时返回 [`WhError`]。
+pub fn list_unread_sessions(
+    conn: &Connection,
+    include_archived: bool,
+    limit: usize,
+) -> Result<Vec<SessionRow>, WhError> {
+    if limit == 0 || limit > MAX_LIST_LIMIT {
+        return Err(invalid(&format!(
+            "list limit 须在 1..={MAX_LIST_LIMIT}，实际 {limit}"
+        )));
+    }
+    let unread = "(SELECT count(*) FROM events e WHERE e.session_id = sessions.id \
+                  AND e.seq > COALESCE(sessions.last_read_seq, 0)) > 0";
+    let filter = if include_archived {
+        format!(" WHERE {unread}")
+    } else {
+        format!(" WHERE archived = FALSE AND {unread}")
+    };
+    let sql = format!(
+        "SELECT {SESSION_COLUMNS} FROM sessions{filter}
+         ORDER BY COALESCE(pinned, FALSE) DESC, created_at DESC, id DESC LIMIT {limit}"
+    );
+    let mut stmt = conn
+        .prepare(&sql)
+        .map_err(|err| dir_err("列出未读会话", err))?;
+    let mut rows = stmt.query([]).map_err(|err| dir_err("列出未读会话", err))?;
+    let mut sessions = Vec::new();
+    while let Some(row) = rows.next().map_err(|err| dir_err("列出未读会话", err))? {
+        sessions.push(row_to_session(row).map_err(|err| dir_err("读取会话", err))?);
+    }
+    Ok(sessions)
+}
+
 /// 判定给定会话中哪些存在**未结束的 turn**（活泼性，FR-813；只读）。
 ///
 /// 判据：该会话 `TurnStarted` 的最大 `seq` 大于 `TurnFinished` 的最大 `seq`
@@ -523,6 +563,37 @@ mod tests {
         let err = list_sessions(&conn, true, 0).expect_err("limit=0 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         let err = list_sessions(&conn, true, MAX_LIST_LIMIT + 1).expect_err("超限必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+    }
+
+    #[test]
+    fn unread_sessions_filter_by_read_cursor() {
+        let mut conn = migrated();
+        let a = create_session(&conn, "a", None, "active", 1_000).expect("a");
+        let _b = create_session(&conn, "b", None, "active", 2_000).expect("b");
+        for (seq, id) in [(1_i64, "E-1"), (2_i64, "E-2")] {
+            conn.execute(
+                "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                     kind, payload_json, ts, persistence_level)
+                 VALUES (?, ?, ?, NULL, NULL, NULL, 'SessionStarted',
+                         CAST('{}' AS JSON)::VARIANT, current_timestamp, 'redacted')",
+                params![seq, id, a.id],
+            )
+            .expect("插入事件");
+        }
+        let unread = list_unread_sessions(&conn, true, 10).expect("未读列表");
+        assert_eq!(unread.len(), 1, "仅游标后有事件的会话");
+        assert_eq!(unread[0].id, a.id);
+        assert_eq!(unread[0].unread, 2);
+
+        crate::purge::set_session_read(&mut conn, &a.id, true, "directory-test").expect("标记已读");
+        assert!(
+            list_unread_sessions(&conn, true, 10)
+                .expect("未读列表")
+                .is_empty(),
+            "标记已读后不再出现"
+        );
+        let err = list_unread_sessions(&conn, true, 0).expect_err("limit=0 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
     }
 

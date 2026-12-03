@@ -2015,6 +2015,9 @@ msgstr "Zuerst einen Sitzungstitel eingeben"
 msgid "web.session.unread"
 msgstr "{title} ({count} ungelesen)"
 
+msgid "web.session.unread_only"
+msgstr "Nur ungelesen"
+
 msgid "web.tab.context"
 msgstr "Kontext"
 

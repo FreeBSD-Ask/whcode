@@ -2015,6 +2015,9 @@ msgstr "أدخل عنوان الجلسة أولًا"
 msgid "web.session.unread"
 msgstr "{title} ({count} غير مقروء)"
 
+msgid "web.session.unread_only"
+msgstr "غير المقروء فقط"
+
 msgid "web.tab.context"
 msgstr "السياق"
 

@@ -2015,6 +2015,9 @@ msgstr "Saisir d'abord un titre de session"
 msgid "web.session.unread"
 msgstr "{title} ({count} non lu(s))"
 
+msgid "web.session.unread_only"
+msgstr "Non lus uniquement"
+
 msgid "web.tab.context"
 msgstr "Contexte"
 
