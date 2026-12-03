@@ -62,9 +62,11 @@
   视图同一口径（`fold_diff_lines`／`redact_diff_text`），空快照显式空态；gui 77/77 绿，
   新增 1 条用例。**Web 组织态（同日追加）**：会话
   列表同源渲染置顶 `★`、未读 `•N`（`aria-label` 带未读条数）与 `·进行中/总数`，组织态
-  字段纳入重绘签名，未读行仅加粗不改色、无新动效；新增 `web.session.unread` 键 ×13 套
-  目录与 PO 同步。**未取得**：Web 按未读筛选视图、终端标签与 Browser／Diff 等 side pane
-  余项；Check 514／515 不勾，T442／T443 保持进行中。
+  字段纳入重绘签名，未读行仅加粗不改色、无新动效；新增“仅未读”筛选
+  （`/api/sessions?unread=1`，读取层先过滤再 `LIMIT`，搜索/排序/归档参数可组合）。
+  新增 `web.session.unread`／`web.session.unread_only` 键 ×13 套目录与 PO 同步。
+  **未取得**：终端标签与 Browser 等 side pane 余项（Browser 属有意差异，不内嵌浏览器
+  引擎）；Check 514／515 不勾，T442／T443 保持进行中。
 
 - **设置与预览（2026-12-02，G3／T445 剩余／T446 剩余／FR-816／817／Check 517／518 部分
   取证）**：GUI 设置项可持久化可撤销——新增 `whcode_gui::{UiPreferences, SettingsStore,
@@ -127,7 +129,11 @@
   `long_context`；未知与重复由 `validate_models` 拒绝，未声明即空），随 `ModelOption`
   进入 `llm.models` 摘要（`id(徽标,…)`）与 Web `/api/llm/models`。Coding Plan 按剖面
   承载（无剖面即关闭、凭据来自环境变量不落库、删剖面即撤销），不建账户子系统。
-  llm／app／bin 定向用例通过。**未取得**：Web／GUI 前端徽标样式消费。
+  llm／app／bin 定向用例通过。**前端消费（2026-12-03 续）**：Web `chat.js` 模型下拉与
+  badge 以闭集能力拼接展示（`label · caps`，未声明即空、不猜测）；GUI 模型摘要经
+  `format_catalogue_model` 拼入 `id(capabilities)`。Web 98 用例、前端预算（chat.js
+  gzip 8175 B ≤ 51200）通过。**未取得**：Coding Plan 开关 UI 面（默认关闭、按剖面承载，
+  登记缺口不排期）；GUI 思考深度／模式徽标消费。
 
 - **会话分享脱敏边界补测（2026-12-02，G4／T451／FR-822）**：本地脱敏导出（`session share`，
   redacted 级、自校验 sha256、事件／字节上限、不覆盖）已随 T261 交付；本批补端到端用例，

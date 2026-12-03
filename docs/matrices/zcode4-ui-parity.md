@@ -7,7 +7,7 @@
 - **校验**：`cargo test -p whcode-tests --test zcode4_parity`；行序、状态枚举、缺口 FR 与
   有意差异理由缺失即失败。
 - **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
-- **最后更新**：2026-12-03（G2：Web 会话列表渲染置顶／未读／任务进度；side pane 行改写为 Files／Tasks／Diff 三标签已落地）。
+- **最后更新**：2026-12-03（G2：Web 会话列表渲染置顶／未读／任务进度；side pane 行改写为 Files／Tasks／Diff 三标签已落地；T452：模型能力闭集徽标 Web `chat.js`／GUI `format_catalogue_model` 消费落地）。
 
 ## 1. 域级矩阵
 
@@ -58,10 +58,10 @@
 | J Hook 与插件 | 外部 agent 配置只读导入 | `docs/external-agent-skills-import.md` | 无 | 缺 | FR-820／T449 | 外部格式变化 |
 | K 供应商 | 多协议与流式 | `packages/provider/*` | 五协议 WireProtocol | 已对齐 | 既有 FR-201—208 | 协议变化 |
 | K 供应商 | 重试与空闲超时 | `docs/model-request-output-tokens.md` | ADR-050 | 已对齐 | 既有 FR-754 批次 | 重试策略变化 |
-| K 供应商 | 模型目录与徽标 | `docs/model-provider-catalog-metadata.md` | FR-773／ADR-031 修订 | 已对齐 | 既有 FR-773 | 目录协议变化 |
-| K 供应商 | 模型解析链 | `docs/chat/model-resolution-chain-audit.md` | 未核对三路径 | 部分 | FR-823／T452／Check 524 | 发送／切换／恢复路径变化 |
-| K 供应商 | Coding Plan 与配额 | `docs/coding-plan/*` | 无（云服务） | 缺 | FR-823／T452（可选、默认关闭） | 云能力批准 |
-| K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 协议有；UI 缺 | 部分 | FR-823／T452 | 模型参数变化 |
+| K 供应商 | 模型目录与徽标 | `docs/model-provider-catalog-metadata.md` | FR-773／ADR-031 修订；能力闭集随 `ModelOption` 进 `llm.models` 摘要与 Web `/api/llm/models`，Web `chat.js` 下拉／badge 与 GUI `format_catalogue_model` 均消费（未声明即空，不猜测） | 已对齐 | 既有 FR-773 | 目录协议变化 |
+| K 供应商 | 模型解析链 | `docs/chat/model-resolution-chain-audit.md` | 三路径（发送／切换／恢复）收敛 `ProviderRegistry::find`／`profiles()`；目录缺失回退自由输入；审计落 `docs/analysis/supplier-resolution-2026-12-02.md` | 部分 | FR-823／T452／Check 524 | 发送／切换／恢复路径变化 |
+| K 供应商 | Coding Plan 与配额 | `docs/coding-plan/*` | 按剖面承载（无剖面即关闭、凭据来自环境变量不落库、删剖面即撤销）；开关 UI 面缺 | 缺 | FR-823／T452（可选、默认关闭，不排期） | 云能力批准 |
+| K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 协议有；Web 徽标消费，GUI 思考深度／模式徽标缺 | 部分 | FR-823／T452 | 模型参数变化 |
 | L 持久化 | 事件溯源与幂等 | `docs/conversation-transcript-storage.md` | ADR-001／036 | 已对齐 | 既有 FR-201—208 | 存储协议变化 |
 | L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；Web 前端 `projection.js` 消费投影行；Chrome 无头视觉冒烟＋CI（47004209406／47004209404）通过 | 已对齐 | FR-810／T439 | 同步协议变化 |
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | FR-767 | 已对齐 | 既有 FR-767 | 迁移策略变化 |
@@ -70,7 +70,7 @@
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区；无右栏 | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
 | M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；side pane 含 Files（懒加载文件树）／Tasks／Diff 三标签，终端标签缺 | 部分 | FR-814／T443 | 分屏语义变化 |
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
-| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度（T442），按未读筛选视图仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度并支持仅未读筛选（T442），置顶独立分区与分页仍缺 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 无（SSH 终端是远程面） | 缺 | FR-814／T443 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | side pane Files 标签：按需目录懒加载、200 条／目录上限、只读预览；Git 状态／搜索／拖拽未实现 | 部分 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 上限 4；3/3 测试；无时延测量 | 部分 | FR-826／T455／Check 527 | 索引策略变化 |

@@ -518,6 +518,13 @@ form.hidden = false;
 // 目录不可用（未接线／默认离线／请求失败）时保持自由输入——不伪造空目录。
 let catalogue = [];
 
+// 能力徽标（T452／FR-823）：目录声明的闭集能力随模型展示；未声明即空，不猜测。
+const modelLabel = (model) => {
+  const base = model.label || model.id;
+  const capabilities = Array.isArray(model.capabilities) ? model.capabilities : [];
+  return capabilities.length > 0 ? `${base} · ${capabilities.join("/")}` : base;
+};
+
 const renderModels = () => {
   const profile = catalogue.find((item) => item.name === providerSelect.value);
   const models = profile?.models ?? [];
@@ -525,14 +532,15 @@ const renderModels = () => {
   for (const model of models) {
     const option = document.createElement("option");
     option.value = model.id;
-    option.textContent = model.label || model.id;
+    option.textContent = modelLabel(model);
     modelSelect.appendChild(option);
   }
   if (models.length > 0) {
     modelSelect.value = profile.default_model;
     modelSelect.hidden = false;
-    // badge 显示实际发送的模型标识（下拉显示的是文案，二者可能不同）。
-    modelBadge.textContent = modelSelect.value;
+    // badge 显示实际发送的模型标识与声明能力（下拉文案与发送值可能不同）。
+    const selected = models.find((model) => model.id === modelSelect.value);
+    modelBadge.textContent = selected ? modelLabel(selected) : modelSelect.value;
   } else {
     modelSelect.hidden = true;
     modelBadge.textContent = t("web.models.empty", "该剖面未声明模型目录，使用剖面默认模型");
@@ -564,7 +572,9 @@ const loadModels = async () => {
 
 providerSelect.addEventListener("change", renderModels);
 modelSelect.addEventListener("change", () => {
-  modelBadge.textContent = modelSelect.value;
+  const profile = catalogue.find((item) => item.name === providerSelect.value);
+  const selected = (profile?.models ?? []).find((model) => model.id === modelSelect.value);
+  modelBadge.textContent = selected ? modelLabel(selected) : modelSelect.value;
 });
 
 form.addEventListener("submit", async (event) => {

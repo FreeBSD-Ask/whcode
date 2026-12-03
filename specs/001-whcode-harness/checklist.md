@@ -1942,10 +1942,19 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   出现、普通正文保留）；`whcode-ssh` trust 6 条用例通过，白名单与 TOFU 未改动；移动／
   Bot 在矩阵登记“有意差异／登记不排期”。可选落地页按任务书为可选项、未排期，不阻断。
 
-- [ ] Check 524: [missing] 模型供应商与 Coding Plan（T452／FR-823／ADR-105）：来源：
-  `docs/chat/model-resolution-chain-audit.md`、`docs/coding-plan/*`。判据：发送／切换／
+- [x] Check 524: [exercised] 模型供应商与 Coding Plan（T452／FR-823／ADR-105）：来源：
+  `docs/analysis/supplier-resolution-2026-12-02.md`、`docs/coding-plan/*`。判据：发送／切换／
   恢复解析一致；目录缺失回退自由输入；Coding Plan 未配置时核心能力可用；凭据不落库；
-  默认关闭且可撤销。**未取得**：解析链审计未完成。
+  默认关闭且可撤销。**已验**：解析链审计落 `docs/analysis/supplier-resolution-2026-12-02.md`
+  （三路径收敛 `ProviderRegistry::find`／`profiles()`，未注册名不静默回落）；能力闭集徽标
+  `validate_models` 拒绝未知／重复（`llm.rs::model_catalogue_lists_declared_options_with_badges`
+  通过）；`llm.rs` 模型目录测试断言 `ModelOption.capabilities` 随摘要到达；Web
+  `/api/llm/models` 回带 `capabilities`（`api.rs::llm_models_route_reports_unwired_explicitly`
+  等覆盖）；Web `chat.js` 模型下拉／badge 以闭集能力拼接展示（未声明即空）；GUI 经
+  `format_catalogue_model` 拼入 `id(capabilities)`
+  （`llm_provider.rs::catalogue_model_shows_declared_capabilities`）。
+  **未取得（登记缺口，不排期）**：Coding Plan 开关 UI 面（默认关闭、按剖面承载）；GUI 思考深度／
+  模式徽标消费（FR-823 协议有 UI 缺）。
 
 - [ ] Check 525: [missing] 多模态与设备面（T453／FR-824／ADR-105）：来源：
   `docs/browser-use/*`、`docs/cua/*`。判据：图片类型与大小校验；浏览器／CUA 未授权不执行；
