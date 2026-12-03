@@ -82,6 +82,37 @@ pub const fn is_windows() -> bool {
     cfg!(target_os = "windows")
 }
 
+/// 交互式子进程 shell（ADR-114 管道式终端；无 PTY）：Windows `cmd /Q /K`，
+/// 类 Unix 取 `$SHELL`（缺省 `/bin/sh`）。调用方负责接管标准流。
+#[must_use]
+pub fn interactive_shell_command() -> std::process::Command {
+    #[cfg(target_os = "windows")]
+    {
+        let mut command = std::process::Command::new("cmd");
+        command.args(["/Q", "/K"]);
+        configure_child_window(&mut command);
+        command
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/sh".into());
+        std::process::Command::new(shell)
+    }
+}
+
+/// 交互式 shell 的行结束符（ADR-114）：Windows `\r\n`，类 Unix `\n`。
+#[must_use]
+pub const fn shell_line_ending() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        "\r\n"
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        "\n"
+    }
+}
+
 /// 平台 Shell 命令构造（cfg 集中于本 crate，NFR-101）：
 /// Windows 用 `cmd /C`，类 Unix 用 `sh -c`——测试与其他 crate 经此构造，不自行分支。
 #[must_use]

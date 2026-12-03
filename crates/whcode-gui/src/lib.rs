@@ -363,6 +363,14 @@ const SIDE_TREE_ROWS: usize = 400;
 const SIDE_TASK_ROWS: usize = 100;
 /// side pane diff 标签渲染行数上限（有界）。
 const SIDE_DIFF_ROWS: usize = 100;
+/// 终端输出通道容量（ADR-114；读线程与 GUI 之间的有界背压）。
+const TERMINAL_CHANNEL_CAP: usize = 16;
+/// 终端输出缓冲行数上限（超出丢最旧并标记截断）。
+const TERMINAL_BUFFER_LINES: usize = 500;
+/// 终端标签单次渲染行数上限。
+const TERMINAL_RENDER_LINES: usize = 200;
+/// 终端输入行长度上限（字符）。
+const TERMINAL_MAX_INPUT: usize = 4096;
 /// 非焦点窗格单条消息渲染字符上限（防超长消息撑爆布局）。
 const PANE_PREVIEW_CHARS: usize = 240;
 
@@ -504,6 +512,174 @@ pub trait WorkspaceTree {
     fn entries(&self, relative_dir: &str) -> Result<FileTreeListing, WhError>;
 }
 
+/// 终端输出事件（ADR-114）：一次读取的行、截断标记与进程是否已退出。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TerminalEvent {
+    /// 本次新增的行（已按 UTF-8 有损解码）。
+    pub lines: Vec<String>,
+    /// 该会话是否已发生截断（环形缓冲丢过最旧行）。
+    pub truncated: bool,
+    /// 子进程是否已退出（EOF）。
+    pub exited: bool,
+}
+
+struct TerminalWake {
+    state: std::sync::Arc<std::sync::Mutex<TerminalChannelState>>,
+}
+
+impl TerminalWake {
+    fn wake(&self) {
+        let waker = match self.state.lock() {
+            Ok(mut guard) => guard.waker.take(),
+            Err(poisoned) => poisoned.into_inner().waker.take(),
+        };
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    }
+}
+
+/// 终端输出发送端（装配根读线程持有；ADR-114）：有界同步通道，慢消费者形成背压。
+#[derive(Clone)]
+pub struct TerminalSender {
+    tx: std::sync::mpsc::SyncSender<TerminalEvent>,
+    wake: std::sync::Arc<TerminalWake>,
+}
+
+impl TerminalSender {
+    /// 发送一批输出并唤醒订阅流；接收端关闭时返回 `false`（读线程据此退出）。
+    #[must_use]
+    pub fn send(&self, event: TerminalEvent) -> bool {
+        if self.tx.send(event).is_err() {
+            return false;
+        }
+        self.wake.wake();
+        true
+    }
+
+    /// 标记会话结束并唤醒订阅流（读线程退出前调用）。
+    pub fn close(&self) {
+        match self.wake.state.lock() {
+            Ok(mut guard) => guard.closed = true,
+            Err(poisoned) => poisoned.into_inner().closed = true,
+        }
+        self.wake.wake();
+    }
+}
+
+struct TerminalChannelState {
+    rx: std::sync::mpsc::Receiver<TerminalEvent>,
+    waker: Option<std::task::Waker>,
+    closed: bool,
+}
+
+/// 终端输出通道（ADR-114）：GUI 侧订阅流读取，读线程经 [`TerminalSender`] 写入。
+#[derive(Clone)]
+pub struct TerminalChannel {
+    id: u64,
+    state: std::sync::Arc<std::sync::Mutex<TerminalChannelState>>,
+}
+
+impl TerminalChannel {
+    /// 创建一对通道；`id` 只用于订阅身份，单调递增。
+    #[must_use]
+    pub fn pair() -> (Self, TerminalSender) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = std::sync::mpsc::sync_channel(TERMINAL_CHANNEL_CAP);
+        let state = std::sync::Arc::new(std::sync::Mutex::new(TerminalChannelState {
+            rx,
+            waker: None,
+            closed: false,
+        }));
+        let wake = std::sync::Arc::new(TerminalWake {
+            state: state.clone(),
+        });
+        (Self { id, state }, TerminalSender { tx, wake })
+    }
+
+    /// 非阻塞取一条事件（宿主自检与测试用；GUI 走订阅流）。
+    #[must_use]
+    pub fn try_next(&self) -> Option<TerminalEvent> {
+        match self.state.lock() {
+            Ok(guard) => guard.rx.try_recv().ok(),
+            Err(poisoned) => poisoned.into_inner().rx.try_recv().ok(),
+        }
+    }
+}
+
+impl std::hash::Hash for TerminalChannel {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+    }
+}
+
+/// 终端输出订阅流（ADR-114）：读线程唤醒后交付；关闭且排空后结束。
+pub struct TerminalStream {
+    channel: TerminalChannel,
+}
+
+impl iced::futures::Stream for TerminalStream {
+    type Item = TerminalEvent;
+
+    fn poll_next(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Self::Item>> {
+        use std::sync::mpsc::TryRecvError;
+        use std::task::Poll;
+        let this = self.get_mut();
+        let mut state = match this.channel.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        match state.rx.try_recv() {
+            Ok(event) => Poll::Ready(Some(event)),
+            Err(TryRecvError::Empty) => {
+                if state.closed {
+                    return Poll::Ready(None);
+                }
+                state.waker = Some(cx.waker().clone());
+                // 设置 waker 前可能刚写入：再试一次，避免丢失唤醒。
+                match state.rx.try_recv() {
+                    Ok(event) => {
+                        state.waker = None;
+                        Poll::Ready(Some(event))
+                    }
+                    Err(TryRecvError::Empty) => Poll::Pending,
+                    Err(TryRecvError::Disconnected) => Poll::Ready(None),
+                }
+            }
+            Err(TryRecvError::Disconnected) => Poll::Ready(None),
+        }
+    }
+}
+
+/// 终端会话（ADR-114）：行输入、存活探测与关闭；实现由装配根注入。
+pub trait TerminalSession {
+    /// 写入一行（实现方追加平台行结束符）。
+    ///
+    /// # Errors
+    ///
+    /// 子进程已退出或写入失败时返回错误（显式失败，不静默丢弃输入）。
+    fn write_line(&mut self, line: &str) -> Result<(), WhError>;
+    /// 子进程是否仍在运行（只读探测）。
+    fn is_running(&mut self) -> bool;
+    /// 关闭会话并回收子进程（幂等）。
+    fn close(&mut self);
+}
+
+/// 终端宿主（ADR-114）：由装配根实现进程与读线程；GUI 不触进程。
+pub trait TerminalHost {
+    /// 启动一个 shell 会话；输出经 `output` 交付。
+    ///
+    /// # Errors
+    ///
+    /// shell 不可用或管道创建失败时返回可操作错误。
+    fn open(&self, output: TerminalSender) -> Result<Box<dyn TerminalSession>, WhError>;
+}
+
 pub trait ModelEditor {
     /// 追加一个模型并落盘；返回写入的配置文件路径。
     ///
@@ -535,6 +711,8 @@ pub struct RunOptions {
     pub file_previewer: Option<Rc<dyn FilePreviewer>>,
     /// 工作区文件树（T443 side pane；`None` = 未接入，文件标签显式提示）。
     pub workspace_tree: Option<Rc<dyn WorkspaceTree>>,
+    /// 终端宿主（ADR-114；`None` = 未接入，终端标签显式提示）。
+    pub terminal_host: Option<Rc<dyn TerminalHost>>,
     /// 界面偏好读写（T445；`None` = 未接入，改动只在本次会话生效并显式提示）。
     pub settings: Option<Rc<dyn SettingsStore>>,
     /// 字体状态来源（T445；`None` = 未接入，字体区显式提示）。
@@ -677,6 +855,8 @@ enum SidePaneTab {
     Tasks,
     /// 当前会话 diff（只读、有界）。
     Diff,
+    /// 管道式 shell 终端（ADR-114）。
+    Terminal,
 }
 
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
@@ -821,6 +1001,12 @@ enum Message {
     SideFileOpen(String),
     /// 关闭 side pane（T443）。
     SideClose,
+    /// 终端行输入变更（ADR-114）。
+    TerminalInputChanged(String),
+    /// 终端执行当前行（ADR-114）。
+    TerminalSubmit,
+    /// 终端输出事件（订阅流交付；ADR-114）。
+    TerminalOutput(TerminalEvent),
     /// 是否展示归档分段（含归档时活跃在前、归档在后）。
     SessionArchivedToggled(bool),
     /// Esc：有面板时取消面板，否则退出。
@@ -975,6 +1161,20 @@ struct State {
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
     /// side pane diff 标签的行（选中会话变化时重取；渲染层再有界）。
     side_diff: Vec<whcode_app::view_source::DiffLine>,
+    /// 终端宿主（ADR-114；`None` = 未接入）。
+    terminal_host: Option<Rc<dyn TerminalHost>>,
+    /// 当前终端会话（单会话上限；关闭标签或重载时回收）。
+    terminal_session: Option<Box<dyn TerminalSession>>,
+    /// 终端输出通道（订阅身份；关闭后置 `None`）。
+    terminal_channel: Option<TerminalChannel>,
+    /// 终端输出行（有界环形，渲染再有界）。
+    terminal_lines: VecDeque<String>,
+    /// 终端输出是否已截断。
+    terminal_truncated: bool,
+    /// 终端状态行（未接入／启动失败／进程退出；显式，不伪造）。
+    terminal_status: Option<String>,
+    /// 终端行输入。
+    terminal_input: String,
     /// 当前预览（路径／内容／截断标记；`Some` = 面板打开）。
     preview: Option<FilePreview>,
     /// 预览错误行（读取失败原因；`None` = 无）。
@@ -1085,6 +1285,13 @@ impl State {
             side_preview: None,
             side_tasks: Vec::new(),
             side_diff: Vec::new(),
+            terminal_host: None,
+            terminal_session: None,
+            terminal_channel: None,
+            terminal_lines: VecDeque::new(),
+            terminal_truncated: false,
+            terminal_status: None,
+            terminal_input: String::new(),
             preview: None,
             preview_status: None,
             pending_goal: VecDeque::new(),
@@ -1244,6 +1451,61 @@ impl State {
             .source
             .snapshot(ViewId::Diff, self.selected_session().as_deref())
             .diff;
+    }
+
+    /// 打开终端会话（ADR-114；单会话上限）：宿主缺失、启动失败均显式提示。
+    fn ensure_terminal_open(&mut self) {
+        if self.terminal_session.is_some() {
+            return;
+        }
+        let Some(host) = self.terminal_host.clone() else {
+            self.terminal_status = Some(self.texts.resolve("gui.chat.not_supported").to_string());
+            return;
+        };
+        let (channel, sender) = TerminalChannel::pair();
+        match host.open(sender) {
+            Ok(session) => {
+                self.terminal_session = Some(session);
+                self.terminal_channel = Some(channel);
+                self.terminal_status = None;
+                self.terminal_lines.clear();
+                self.terminal_truncated = false;
+            }
+            Err(err) => {
+                self.terminal_status =
+                    Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+            }
+        }
+    }
+
+    /// 重载终端：先回收旧会话，再重新打开（ADR-114）。
+    fn restart_terminal(&mut self) {
+        self.close_terminal();
+        self.ensure_terminal_open();
+    }
+
+    /// 回收终端会话（幂等）：关进程、断订阅通道。
+    fn close_terminal(&mut self) {
+        if let Some(mut session) = self.terminal_session.take() {
+            session.close();
+        }
+        self.terminal_channel = None;
+        self.terminal_status = None;
+    }
+
+    /// 追加终端输出（ADR-114）：有界，丢最旧并标记截断；退出事件显式提示。
+    fn append_terminal_output(&mut self, event: &TerminalEvent) {
+        self.terminal_truncated |= event.truncated;
+        for line in &event.lines {
+            self.terminal_lines.push_back(line.clone());
+            while self.terminal_lines.len() > TERMINAL_BUFFER_LINES {
+                self.terminal_lines.pop_front();
+                self.terminal_truncated = true;
+            }
+        }
+        if event.exited {
+            self.terminal_status = Some(self.texts.resolve("gui.side.terminal_exited").to_string());
+        }
     }
 
     /// 懒加载一个目录（T443）；条目上限由数据源保证，错误不伪装为空目录。
@@ -1828,6 +2090,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
         file_index,
         file_previewer,
         workspace_tree,
+        terminal_host,
         settings,
         fonts,
         shortcuts,
@@ -1839,6 +2102,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
     let file_index_shared: Option<Rc<dyn FileIndex>> = file_index;
     let file_previewer_shared: Option<Rc<dyn FilePreviewer>> = file_previewer;
     let workspace_tree_shared: Option<Rc<dyn WorkspaceTree>> = workspace_tree;
+    let terminal_host_shared: Option<Rc<dyn TerminalHost>> = terminal_host;
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
 
@@ -1857,6 +2121,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.file_index = file_index_shared.clone();
             state.file_previewer = file_previewer_shared.clone();
             state.workspace_tree = workspace_tree_shared.clone();
+            state.terminal_host = terminal_host_shared.clone();
             state.settings = settings_shared.clone();
             state.fonts_source = fonts_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
@@ -2182,6 +2447,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                     SidePaneTab::Files => state.ensure_tree_root(),
                     SidePaneTab::Tasks => state.load_side_tasks(),
                     SidePaneTab::Diff => state.load_side_diff(),
+                    SidePaneTab::Terminal => state.ensure_terminal_open(),
                 }
             }
             return Task::none();
@@ -2192,6 +2458,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 SidePaneTab::Files => state.ensure_tree_root(),
                 SidePaneTab::Tasks => state.load_side_tasks(),
                 SidePaneTab::Diff => state.load_side_diff(),
+                SidePaneTab::Terminal => state.ensure_terminal_open(),
             }
             return Task::none();
         }
@@ -2207,6 +2474,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 SidePaneTab::Files => state.ensure_tree_root(),
                 SidePaneTab::Tasks => state.load_side_tasks(),
                 SidePaneTab::Diff => state.load_side_diff(),
+                SidePaneTab::Terminal => state.restart_terminal(),
             }
             return Task::none();
         }
@@ -2215,7 +2483,33 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::SideClose => {
+            // 关闭面板即回收终端（ADR-114：显式释放，不残留子进程）。
+            state.close_terminal();
             state.side_pane_open = false;
+            return Task::none();
+        }
+        Message::TerminalInputChanged(text) => {
+            state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
+            return Task::none();
+        }
+        Message::TerminalSubmit => {
+            let line = std::mem::take(&mut state.terminal_input);
+            match state.terminal_session.as_mut() {
+                Some(session) => {
+                    if let Err(err) = session.write_line(&line) {
+                        state.terminal_status =
+                            Some(format!("{}: {err}", state.texts.resolve("gui.op.error")));
+                    }
+                }
+                None => {
+                    state.terminal_status =
+                        Some(state.texts.resolve("gui.chat.not_supported").to_string())
+                }
+            }
+            return Task::none();
+        }
+        Message::TerminalOutput(event) => {
+            state.append_terminal_output(&event);
             return Task::none();
         }
         Message::SessionSortChanged(sort) => {
@@ -3804,8 +4098,21 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-fn subscription(_: &State) -> Subscription<Message> {
-    iced::event::listen_raw(handle_event)
+fn subscription(state: &State) -> Subscription<Message> {
+    let events = iced::event::listen_raw(handle_event);
+    match state.terminal_channel.as_ref() {
+        // ADR-114：终端输出由读线程唤醒订阅流，不引入定时器或轮询线程。
+        Some(channel) => Subscription::batch([
+            events,
+            Subscription::run_with(channel.clone(), |channel: &TerminalChannel| {
+                TerminalStream {
+                    channel: channel.clone(),
+                }
+            })
+            .map(Message::TerminalOutput),
+        ]),
+        None => events,
+    }
 }
 
 /// 原始事件 → 消息。`RedrawRequested` 必须返回 `None`（否则会形成无限重绘循环）。
@@ -5238,6 +5545,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
             side_tab_button(state, SidePaneTab::Files, "gui.side.files"),
             side_tab_button(state, SidePaneTab::Tasks, "gui.side.tasks"),
             side_tab_button(state, SidePaneTab::Diff, "gui.side.diff"),
+            side_tab_button(state, SidePaneTab::Terminal, "gui.side.terminal"),
         ],
     ))
     .spacing(SPF_1);
@@ -5263,6 +5571,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
         SidePaneTab::Files => side_files(state),
         SidePaneTab::Tasks => side_tasks(state),
         SidePaneTab::Diff => side_diff(state),
+        SidePaneTab::Terminal => side_terminal(state),
     };
     container(column![header, hairline(theme), body].spacing(SPF_1))
         .padding(SP_2)
@@ -5478,6 +5787,54 @@ fn side_diff(state: &State) -> Element<'_, Message> {
             .height(Length::Fill)
     ]
     .into()
+}
+
+/// 终端标签（ADR-114）：只读输出（最近 200 行）＋行输入；无 PTY、无 ANSI。
+fn side_terminal(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let mut body = column![].spacing(SPF_1);
+    if let Some(status) = state.terminal_status.as_deref() {
+        body = body.push(colored_line(status, false, FONT_CAPTION, subtle));
+    }
+    if state.terminal_truncated {
+        body = body.push(colored_line(
+            state.texts.resolve("gui.side.terminal_truncated"),
+            false,
+            FONT_CAPTION,
+            subtle,
+        ));
+    }
+    let skip = state
+        .terminal_lines
+        .len()
+        .saturating_sub(TERMINAL_RENDER_LINES);
+    let lines: Vec<Element<'_, Message>> = state
+        .terminal_lines
+        .iter()
+        .skip(skip)
+        .map(|line| colored_line(line, true, FONT_CAPTION, subtle))
+        .collect();
+    let output = scrollable(column(lines).spacing(SPF_0_5)).height(Length::Fill);
+    let input = text_input(
+        state.texts.resolve("gui.side.terminal_input"),
+        &state.terminal_input,
+    )
+    .on_input(Message::TerminalInputChanged)
+    .on_submit(Message::TerminalSubmit)
+    .padding(SP_1)
+    .size(FONT_SM);
+    let run = button(rich_line(
+        state.texts.resolve("gui.side.terminal_run"),
+        false,
+        FONT_SM,
+    ))
+    .on_press(Message::TerminalSubmit)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
+    body.push(output)
+        .push(row![input, run].spacing(SPF_1))
+        .into()
 }
 
 /// 分屏工作区（T443／FR-814）：1 个窗格走既有单栏；2—4 个窗格按宽度比例并排。
@@ -8227,6 +8584,118 @@ mod tests {
         let _ = update(&mut empty, Message::SideTab(SidePaneTab::Diff));
         assert!(empty.side_diff.is_empty(), "无 diff 快照时为空");
         let _ = side_pane(&empty);
+    }
+
+    /// ADR-114：订阅流按读线程唤醒交付，关闭且排空后结束。
+    #[test]
+    fn terminal_stream_delivers_and_ends_after_close() {
+        use iced::futures::Stream;
+        use iced::futures::task::noop_waker;
+        use std::task::Context;
+
+        let (channel, sender) = TerminalChannel::pair();
+        let mut stream = TerminalStream {
+            channel: channel.clone(),
+        };
+        let waker = noop_waker();
+        let mut context = Context::from_waker(&waker);
+        assert!(matches!(
+            std::pin::Pin::new(&mut stream).poll_next(&mut context),
+            std::task::Poll::Pending
+        ));
+
+        assert!(sender.send(TerminalEvent {
+            lines: vec!["hello".to_string()],
+            truncated: false,
+            exited: false,
+        }));
+        match std::pin::Pin::new(&mut stream).poll_next(&mut context) {
+            std::task::Poll::Ready(Some(event)) => assert_eq!(event.lines, ["hello"]),
+            other => panic!("应交付已发送事件：{other:?}"),
+        }
+        sender.close();
+        assert!(matches!(
+            std::pin::Pin::new(&mut stream).poll_next(&mut context),
+            std::task::Poll::Ready(None)
+        ));
+    }
+
+    /// ADR-114：终端标签打开会话、提交行、有界输出与关闭回收。
+    #[test]
+    fn side_pane_terminal_opens_submits_and_closes() {
+        use std::cell::{Cell, RefCell};
+        struct FakeSession {
+            written: Rc<RefCell<Vec<String>>>,
+            closed: Rc<Cell<bool>>,
+            output: TerminalSender,
+        }
+        impl TerminalSession for FakeSession {
+            fn write_line(&mut self, line: &str) -> Result<(), WhError> {
+                self.written.borrow_mut().push(line.to_string());
+                Ok(())
+            }
+            fn is_running(&mut self) -> bool {
+                !self.closed.get()
+            }
+            fn close(&mut self) {
+                self.closed.set(true);
+                self.output.close();
+            }
+        }
+        struct FakeHost {
+            written: Rc<RefCell<Vec<String>>>,
+            closed: Rc<Cell<bool>>,
+        }
+        impl TerminalHost for FakeHost {
+            fn open(&self, output: TerminalSender) -> Result<Box<dyn TerminalSession>, WhError> {
+                Ok(Box::new(FakeSession {
+                    written: self.written.clone(),
+                    closed: self.closed.clone(),
+                    output,
+                }))
+            }
+        }
+        let written = Rc::new(RefCell::new(Vec::new()));
+        let closed = Rc::new(Cell::new(false));
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.terminal_host = Some(Rc::new(FakeHost {
+            written: written.clone(),
+            closed: closed.clone(),
+        }));
+        let _ = update(&mut state, Message::ToggleSidePane);
+        let _ = update(&mut state, Message::SideTab(SidePaneTab::Terminal));
+        assert!(state.terminal_session.is_some(), "切到终端标签即打开会话");
+        assert!(state.terminal_channel.is_some());
+
+        let _ = update(
+            &mut state,
+            Message::TerminalInputChanged("echo whcode".to_string()),
+        );
+        let _ = update(&mut state, Message::TerminalSubmit);
+        assert_eq!(written.borrow().as_slice(), ["echo whcode"]);
+        assert!(state.terminal_input.is_empty(), "提交后清空输入");
+
+        // 有界：超过缓冲上限时丢最旧并标记截断。
+        let mut event = TerminalEvent {
+            lines: (0..TERMINAL_BUFFER_LINES + 25)
+                .map(|index| format!("line {index}"))
+                .collect(),
+            truncated: false,
+            exited: false,
+        };
+        let _ = update(&mut state, Message::TerminalOutput(event.clone()));
+        assert_eq!(state.terminal_lines.len(), TERMINAL_BUFFER_LINES);
+        assert!(state.terminal_truncated, "超限必须标记截断");
+        event.lines.clear();
+        event.exited = true;
+        let _ = update(&mut state, Message::TerminalOutput(event));
+        assert!(state.terminal_status.is_some(), "退出必须显式提示");
+        let _ = side_pane(&state);
+
+        let _ = update(&mut state, Message::SideClose);
+        assert!(closed.get(), "关闭面板必须回收会话");
+        assert!(state.terminal_channel.is_none());
     }
 
     /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。

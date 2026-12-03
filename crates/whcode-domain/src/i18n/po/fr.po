@@ -1106,6 +1106,21 @@ msgstr "Arborescence non connectée"
 msgid "gui.side.tasks"
 msgstr "Tâches"
 
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Processus terminé"
+
+msgid "gui.side.terminal_input"
+msgstr "Saisir une commande puis Entrée"
+
+msgid "gui.side.terminal_run"
+msgstr "Exécuter"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Sortie tronquée (lignes anciennes supprimées)"
+
 msgid "gui.side.toggle"
 msgstr "Panneau latéral"
 

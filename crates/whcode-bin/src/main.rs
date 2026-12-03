@@ -19,6 +19,7 @@ mod file_index;
 mod llm_provider;
 mod logging;
 mod lsp_tool;
+mod pipe_terminal;
 mod runtimes;
 mod sdk;
 mod serve;
@@ -492,6 +493,10 @@ fn gui_command(args: &[String]) -> ExitCode {
         )),
         workspace_tree: Some(std::rc::Rc::new(
             crate::workspace_tree::WorkspaceTreeSource::new(&workspace),
+        )),
+        // ADR-114：管道式终端（无 PTY；进程与读线程只在装配根）。
+        terminal_host: Some(std::rc::Rc::new(
+            crate::pipe_terminal::PipeTerminalHost::new(&workspace),
         )),
         // T445／FR-816：偏好持久化与字体状态（GUI 不触文件系统）。
         settings: Some(settings_store),

@@ -1106,6 +1106,21 @@ msgstr "Dateibaum nicht verbunden"
 msgid "gui.side.tasks"
 msgstr "Aufgaben"
 
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Prozess beendet"
+
+msgid "gui.side.terminal_input"
+msgstr "Befehl eingeben und Enter"
+
+msgid "gui.side.terminal_run"
+msgstr "Ausführen"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Ausgabe gekürzt (ältere Zeilen verworfen)"
+
 msgid "gui.side.toggle"
 msgstr "Seitenbereich"
 

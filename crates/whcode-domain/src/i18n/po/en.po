@@ -1106,6 +1106,21 @@ msgstr "File tree is not wired"
 msgid "gui.side.tasks"
 msgstr "Tasks"
 
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Process exited"
+
+msgid "gui.side.terminal_input"
+msgstr "Enter a command"
+
+msgid "gui.side.terminal_run"
+msgstr "Run"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Output truncated (older lines dropped)"
+
 msgid "gui.side.toggle"
 msgstr "Side pane"
 

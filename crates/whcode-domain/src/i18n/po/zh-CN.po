@@ -1106,6 +1106,21 @@ msgstr "文件树未接线"
 msgid "gui.side.tasks"
 msgstr "任务"
 
+msgid "gui.side.terminal"
+msgstr "终端"
+
+msgid "gui.side.terminal_exited"
+msgstr "进程已退出"
+
+msgid "gui.side.terminal_input"
+msgstr "输入命令，回车执行"
+
+msgid "gui.side.terminal_run"
+msgstr "执行"
+
+msgid "gui.side.terminal_truncated"
+msgstr "输出已截断（丢弃更早的行）"
+
 msgid "gui.side.toggle"
 msgstr "侧面板"
 

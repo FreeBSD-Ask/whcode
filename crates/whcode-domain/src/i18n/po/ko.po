@@ -1106,6 +1106,21 @@ msgstr "파일 트리가 연결되지 않음"
 msgid "gui.side.tasks"
 msgstr "작업"
 
+msgid "gui.side.terminal"
+msgstr "터미널"
+
+msgid "gui.side.terminal_exited"
+msgstr "프로세스 종료됨"
+
+msgid "gui.side.terminal_input"
+msgstr "명령 입력 후 Enter"
+
+msgid "gui.side.terminal_run"
+msgstr "실행"
+
+msgid "gui.side.terminal_truncated"
+msgstr "출력이 잘렸습니다(이전 줄 삭제)"
+
 msgid "gui.side.toggle"
 msgstr "사이드 패널"
 

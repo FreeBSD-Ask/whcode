@@ -1106,6 +1106,21 @@ msgstr "फ़ाइल ट्री जुड़ा नहीं है"
 msgid "gui.side.tasks"
 msgstr "कार्य"
 
+msgid "gui.side.terminal"
+msgstr "टर्मिनल"
+
+msgid "gui.side.terminal_exited"
+msgstr "प्रक्रिया समाप्त"
+
+msgid "gui.side.terminal_input"
+msgstr "कमांड लिखें और Enter दबाएँ"
+
+msgid "gui.side.terminal_run"
+msgstr "चलाएँ"
+
+msgid "gui.side.terminal_truncated"
+msgstr "आउटपुट काटा गया (पुरानी पंक्तियाँ हटाई गईं)"
+
 msgid "gui.side.toggle"
 msgstr "पार्श्व पैनल"
 

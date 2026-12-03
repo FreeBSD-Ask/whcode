@@ -1106,6 +1106,21 @@ msgstr "ফাইল ট্রি সংযুক্ত নয়"
 msgid "gui.side.tasks"
 msgstr "টাস্ক"
 
+msgid "gui.side.terminal"
+msgstr "টার্মিনাল"
+
+msgid "gui.side.terminal_exited"
+msgstr "প্রক্রিয়া শেষ"
+
+msgid "gui.side.terminal_input"
+msgstr "কমান্ড লিখে Enter চাপুন"
+
+msgid "gui.side.terminal_run"
+msgstr "চালান"
+
+msgid "gui.side.terminal_truncated"
+msgstr "আউটপুট কেটে দেওয়া হয়েছে (পুরোনো লাইন বাদ)"
+
 msgid "gui.side.toggle"
 msgstr "পার্শ্ব প্যানেল"
 

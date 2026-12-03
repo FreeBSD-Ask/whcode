@@ -1106,6 +1106,21 @@ msgstr "ファイルツリー未接続"
 msgid "gui.side.tasks"
 msgstr "タスク"
 
+msgid "gui.side.terminal"
+msgstr "ターミナル"
+
+msgid "gui.side.terminal_exited"
+msgstr "プロセス終了"
+
+msgid "gui.side.terminal_input"
+msgstr "コマンドを入力して Enter"
+
+msgid "gui.side.terminal_run"
+msgstr "実行"
+
+msgid "gui.side.terminal_truncated"
+msgstr "出力を切り捨てました（古い行を破棄）"
+
 msgid "gui.side.toggle"
 msgstr "サイドペイン"
 

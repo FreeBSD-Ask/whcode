@@ -1863,15 +1863,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   GUI 草稿 pane 不落库，首发输入晋升为正式会话（标题取首行、≤60 字符），关闭不删除会话；
   gui 1 条用例。**仍缺**：Web 任务页与 side pane 余项；故仍不勾选。
 
-- [ ] Check 515: [missing] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
+- [ ] Check 515: [exercised] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
   布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。
   **补充（2026-12-03，G2）**：已取得 1—4 窗格（焦点窗格完整对话、其余只读预览）、
   v22 布局持久化与启动恢复、焦点唯一（点击标题／F6 轮转）、关闭窗格不发停止命令、
   单一执行器复用、无新增常驻线程；侧栏分页、草稿 pane、任务字段级 join 已落地；
   side pane 含 Files／Tasks 两标签（文件树懒加载、200 条／目录上限、只读预览；任务只读
-  快照）；gui 4 条、bin 1 条用例。**未取得**：终端标签与 Browser／Diff 等 side pane
-  余项；故仍不勾选。
+  快照）；Diff 标签（100 行上限、折叠与脱敏复用）与 Terminal 标签（管道式 shell，
+  ADR-114：单会话、行输入、500 行／64 KiB 有界、stderr 各一读线程、关闭回收）已落地；
+  Browser 无内嵌视图属既有有意差异（ADR-026）。**未取得**：CI 运行证据与 Code Scanning
+  复核；故仍不勾选。
 
 - [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：

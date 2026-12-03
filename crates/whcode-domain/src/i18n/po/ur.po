@@ -1106,6 +1106,21 @@ msgstr "فائل ٹری منسلک نہیں"
 msgid "gui.side.tasks"
 msgstr "ٹاسک"
 
+msgid "gui.side.terminal"
+msgstr "ٹرمینل"
+
+msgid "gui.side.terminal_exited"
+msgstr "عمل مکمل ہو گئی"
+
+msgid "gui.side.terminal_input"
+msgstr "کمانڈ لکھیں اور Enter دبائیں"
+
+msgid "gui.side.terminal_run"
+msgstr "چلائیں"
+
+msgid "gui.side.terminal_truncated"
+msgstr "آؤٹ پٹ مختصر (پرانی سطریں حذف)"
+
 msgid "gui.side.toggle"
 msgstr "ضمنی پینل"
 

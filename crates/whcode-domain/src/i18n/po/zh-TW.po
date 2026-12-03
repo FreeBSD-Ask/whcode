@@ -1106,6 +1106,21 @@ msgstr "檔案樹未接線"
 msgid "gui.side.tasks"
 msgstr "任務"
 
+msgid "gui.side.terminal"
+msgstr "終端"
+
+msgid "gui.side.terminal_exited"
+msgstr "進程已結束"
+
+msgid "gui.side.terminal_input"
+msgstr "輸入指令，按 Enter 執行"
+
+msgid "gui.side.terminal_run"
+msgstr "執行"
+
+msgid "gui.side.terminal_truncated"
+msgstr "輸出已截斷（丟棄較早的行）"
+
 msgid "gui.side.toggle"
 msgstr "側面板"
 

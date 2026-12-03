@@ -1106,6 +1106,21 @@ msgstr "Árbol de archivos sin conectar"
 msgid "gui.side.tasks"
 msgstr "Tareas"
 
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Proceso finalizado"
+
+msgid "gui.side.terminal_input"
+msgstr "Escriba un comando y pulse Intro"
+
+msgid "gui.side.terminal_run"
+msgstr "Ejecutar"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Salida truncada (se descartaron líneas antiguas)"
+
 msgid "gui.side.toggle"
 msgstr "Panel lateral"
 

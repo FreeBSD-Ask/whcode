@@ -36,6 +36,15 @@
   tui-smoke／web-smoke 与 build-release／codeql／long-run 的 Python 步骤、
   `check-actions --online`／`--update` 未迁；Check 529 missing。
 
+- **side pane 管道式终端（2026-12-03，G2 收口项／T443／FR-814／Check 515 部分取证／
+  ADR-114）**：GUI 声明 `TerminalHost`／`TerminalSession`（不触进程），装配根注入实现；
+  `whcode-platform` 提供交互式 shell 与行结束符（Windows `cmd /Q /K`、类 Unix `$SHELL`），
+  `whcode-bin` 以标准进程管道运行 shell：stdout／stderr 各一读线程、逐行经有界同步通道
+  （容量 16）交付、关闭即 `kill`＋`wait`。GUI Terminal 标签提供行输入与最近 200 行只读
+  输出，缓冲 500 行／64 KiB 有界并标记截断；订阅流由读线程唤醒，无定时器。明确不支持
+  PTY、ANSI 屏幕与交互式 TUI（限制与复审触发见 ADR-114）。新增 5 个 i18n 键 ×13 与 PO
+  同步；gui 2 条、bin 1 条用例；无 `unsafe`、无新增依赖。
+
 - **G1 浏览器视觉冒烟（2026-12-03，T439 第六批／FR-810／Check 511 证据补强）**：以
   `whcode serve --web --tls off --bind 127.0.0.1:8791 --workspace artifacts/web-demo`＋
   Chrome 无头（CDP）加载 `/chat?session=S-OPEN-1`（含 `TurnStarted` 但无 `TurnFinished`

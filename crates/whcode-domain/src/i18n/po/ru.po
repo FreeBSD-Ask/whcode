@@ -1106,6 +1106,21 @@ msgstr "Дерево файлов не подключено"
 msgid "gui.side.tasks"
 msgstr "Задачи"
 
+msgid "gui.side.terminal"
+msgstr "Терминал"
+
+msgid "gui.side.terminal_exited"
+msgstr "Процесс завершён"
+
+msgid "gui.side.terminal_input"
+msgstr "Введите команду и нажмите Enter"
+
+msgid "gui.side.terminal_run"
+msgstr "Выполнить"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Вывод усечён (старые строки отброшены)"
+
 msgid "gui.side.toggle"
 msgstr "Боковая панель"
 

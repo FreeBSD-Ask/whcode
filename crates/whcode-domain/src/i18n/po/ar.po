@@ -1106,6 +1106,21 @@ msgstr "شجرة الملفات غير موصولة"
 msgid "gui.side.tasks"
 msgstr "المهام"
 
+msgid "gui.side.terminal"
+msgstr "الطرفية"
+
+msgid "gui.side.terminal_exited"
+msgstr "انتهت العملية"
+
+msgid "gui.side.terminal_input"
+msgstr "أدخل أمرًا ثم اضغط Enter"
+
+msgid "gui.side.terminal_run"
+msgstr "تنفيذ"
+
+msgid "gui.side.terminal_truncated"
+msgstr "تم اقتصاص المخرجات (حُذفت الأسطر الأقدم)"
+
 msgid "gui.side.toggle"
 msgstr "لوحة جانبية"
 
