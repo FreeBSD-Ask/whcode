@@ -63,6 +63,7 @@ pub mod skills;
 pub mod snapshot;
 pub mod spec;
 pub mod stage_role;
+pub mod subagents;
 pub mod surface;
 pub mod task;
 pub mod todo;
