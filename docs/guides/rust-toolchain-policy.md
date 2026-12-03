@@ -77,7 +77,11 @@ FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning �
 CI 的 `docs-gates` job 除 `coherence` 外全部改走 `whcode-xtask`；`platform-windows` lane
 的 eol／docs-style／knowing-first／adr-limits／standards-baseline／counts／traceability／
 workflows／check-actions 共 9 步也已切换（setup-windows-llvm、smoke-sensenova、
-web-ui-check、coherence、frontend-budget 仍为 Python）。**其余 22 个 Python
+web-ui-check、coherence 仍为 Python）。`frontend-budget` 子命令迁入
+（`whcode-xtask frontend-budget [--selftest]`，58 个 xtask 单测），`platform-windows`
+lane 的前端预算步骤改用 Rust；gzip 由 `flate2` 计算，同输入比 Python `gzip.compress`
+小约 1—2%（本批 app 11566 vs 11795 B、chat 7979 vs 8175 B、CSS 6004 vs 6123 B），
+预算判定与退出码一致，量值差异在证据中登记。**其余 21 个 Python
 脚本未迁移**，CI 仍调用 Python；其中 `check-actions --online`／`--update` 需要 GitHub
 API 与清单写入，尚未迁移，遇到这两个参数返回 2 并提示继续使用 Python 模式。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。

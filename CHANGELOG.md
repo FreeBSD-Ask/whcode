@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **前端预算门禁迁 Rust（2026-12-03，G5-02／T457／FR-618）**：新增
+  `whcode-xtask frontend-budget [--selftest]`——审计 JS gzip ≤ 50 KiB、CSS gzip ≤ 20 KiB、
+  DOM 起始标签 ≤ 2000/页，禁止 `innerHTML`／`outerHTML`／`insertAdjacentHTML`、视频与
+  自动播放、第三方字体、node 构建链产物，运行时路径禁止 `getContext(`／`probeGpu(`；
+  自测覆盖 DOM 计数、注释与注入禁令。`platform-windows` lane 的前端预算步骤改用 Rust。
+  同输入对照：Rust `flate2` 的 gzip 量值比 Python `gzip.compress` 小约 1—2%
+  （app 11566 vs 11795 B、chat 7979 vs 8175 B、CSS 6004 vs 6123 B），预算判定与退出码
+  一致，差异已在工具链政策登记。**未取得**：其余 21 个 Python 脚本未迁；Check 529 missing。
+
 - **Python 防复活门禁与 docs-gates CI 切换（2026-12-03，G5-02／T457／FR-828）**：新增
   `whcode-xtask toolchain-no-python`——扫描 `.github/workflows/**` 命令位置的
   `python`／`python3`／`py`／`pip`／`pip3`，迁移期仍调用 Python 的 4 个工作流

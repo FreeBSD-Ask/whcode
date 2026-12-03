@@ -506,7 +506,7 @@ jobs:
 
       - name: 前端预算（FR-618／ADR-014）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/benchmarks/check-frontend-budget.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget
 
       # ---------------- Windows ARM64（windows-11-arm 原生；ADR-043 平台证据层） ----------------
       # 结论只作平台证据，不进验收（ADR-013：验收仅 Windows 11 amd64）；本 lane 不重复

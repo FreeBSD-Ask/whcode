@@ -8,6 +8,7 @@
 //! `standards-baseline`（标准基线结构）、`traceability`（FR↔任务↔Check 三方追溯）、
 //! `workflows`（Actions 语义）、`python-inventory`（Python 迁移台账）、
 //! `toolchain-no-python`（工作流 Python 执行路径防复活）、
+//! `frontend-budget`（前端 JS／CSS／DOM 预算与禁用面审计）、
 //! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
@@ -27,6 +28,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- workflows
 //!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
 //!   cargo run -p whcode-dev --bin whcode-xtask -- toolchain-no-python
+//!   cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
 
 #[path = "xtask/adr_limits.rs"]
@@ -41,6 +43,8 @@ mod code_scanning;
 mod counts;
 #[path = "xtask/coverage.rs"]
 mod coverage;
+#[path = "xtask/frontend_budget.rs"]
+mod frontend_budget;
 #[path = "xtask/i18n_po.rs"]
 mod i18n_po;
 #[path = "xtask/json.rs"]
@@ -478,6 +482,9 @@ fn main() {
         Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
         Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
+        Some("frontend-budget") => {
+            frontend_budget::gate_frontend_budget(&root, args.iter().any(|arg| arg == "--selftest"))
+        }
         Some("coverage") => {
             let json_out = args
                 .iter()
@@ -520,7 +527,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]>"
             );
             std::process::exit(2);
         }
