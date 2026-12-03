@@ -3377,7 +3377,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   产物；用户意图：1:1 对齐可逐面判定，不靠口头；判据：矩阵覆盖 16 域与 UI 七组表面、
   契约测试通过；非目标：不在本任务实现 UI；手段后置——先研究清单，再决定矩阵形态）
 
-- [ ] T439（FR-810／TB-07／ADR-105）V4 会话投影适配：在 `crates/whcode-app` 增加只读
+- [x] T439（FR-810／TB-07／ADR-105）V4 会话投影适配：在 `crates/whcode-app` 增加只读
   投影层，把事件表映射为 turn 头、用户输入、assistant 正文、reasoning、工具调用、artifact、
   子代理、hook 与 timeline marker；实现快照原子替换、增量连续、gap／epoch 重同步与迟到帧
   拒绝；写命令补 `commandId` 幂等身份；`crates/whcode-web/src/ws.rs` 接线。
@@ -3438,7 +3438,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （CDP）加载 `/chat?session=S-OPEN-1`（含 `TurnStarted` 无 `TurnFinished`），断言投影行
   渲染、turn 头“进行中”（`running`）、服务端历史让位等 9/9 通过
   （`artifacts/projection-g1-browser-smoke.txt`）。
-  **未完成**：CI run 回填；故 T439 不勾、Check 511 仍不勾（缺 CI 证据）。
+  **CI 回填（2026-12-03）**：推送 `a6f5573` 后 platform-verification run `47004209406`
+  success（`platform-windows`／`platform-freebsd`／`measurements` 均 success），CodeQL run
+  `47004209404` success（`analyze-rust`／`analyze-javascript`／`analyze-actions`），
+  `xtask code-scanning` 复核 0 条 open 告警。T439 勾选，Check 511 勾选（exercised）。
   （开工前置：任务认知卡——方向：UI 事实源从平铺消息改为投影行；目标：冷恢复与多端一致；
   用户意图：4.0 的 V4 架构行为对齐；判据：投影契约、gap 重同步、迟到帧拒绝测试；非目标：
   不复制 TypeScript 实现；手段后置——先定投影 schema 与事件映射）

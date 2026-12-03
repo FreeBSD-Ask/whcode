@@ -21,7 +21,11 @@
   `data-state=running`、未出现“已完成”文案、工具行显示 `read_file`、标记显示
   `assistantattempt: provider_error`（9/9 全通过，`artifacts/projection-g1-browser-smoke.txt`）。
   补强了此前“浏览器真实 WS 视觉冒烟未取得”的缺口（负极性在真实渲染链路成立）。
-  **仍未取得**：CI run 与 Code Scanning 回填；T439／Check 511 不勾，矩阵 A／L 保持“部分”。
+  **CI 回填（2026-12-03）**：推送 `a6f5573` 后 platform-verification run `47004209406`
+  success（`platform-windows`／`platform-freebsd`／`measurements` 均 success），CodeQL run
+  `47004209404` success（`analyze-rust`／`analyze-javascript`／`analyze-actions`），
+  `xtask code-scanning` 复核 0 条 open 告警。G1 收口：T439 与 Check 511 勾选，矩阵 A／L
+  两行升“已对齐”。
 
 - **工作台组织态与分屏（2026-12-03，G2／T442 剩余／T443 部分／FR-813／814／Check 514／515
   部分取证）**：迁移 v20 `sessions.last_read_seq`（未读＝游标后事件数，读取层兜底 0；

@@ -1794,7 +1794,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   四态枚举、缺项 FR、有意差异理由与复审触发、非法行失败路径）。**未取得**：矩阵与真实
   实现逐面对账的自动比对（需各 FR 落地后补）。
 
-- [ ] Check 511: [missing] V4 会话投影协议（T439／FR-810／ADR-105）：来源：
+- [x] Check 511: [exercised] V4 会话投影协议（T439／FR-810／ADR-105）：来源：
   `docs/v4-refactor/02-projection.md`、`04-sync-and-recovery.md`、`10-protocol-spec.md`。
   判据：投影行 kind 与状态封闭；快照原子替换；增量 gap／epoch 触发重同步；迟到帧不覆盖；
   `commandId` 重放幂等；UI 不自行推导 turn／endedness（负极性测试）。
@@ -1821,8 +1821,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   3 条已渲染（turn 头／工具调用／时间线标记）、服务端直出历史已让位（`[data-role=entry]`
   清零）、turn 头状态文案“进行中”且 `data-state=running`、未出现“已完成”文案、工具调用
   行显示 `read_file`、时间线标记显示 `assistantattempt: provider_error`（9/9 全通过，
-  `artifacts/projection-g1-browser-smoke.txt`）。**未取得**：CI run 与 Code Scanning
-  回填；故仍不勾选，矩阵 A／L 两行保持“部分”。
+  `artifacts/projection-g1-browser-smoke.txt`）。**已取得（2026-12-03，CI 回填）**：
+  推送 `a6f5573` 后 platform-verification run `47004209406` success（`platform-windows`
+  与 `platform-freebsd` 均 success，`measurements` success），CodeQL run `47004209404`
+  success（`analyze-rust`／`analyze-javascript`／`analyze-actions` 全 success），
+  `xtask code-scanning` 复核 0 条 open 告警。故勾选，矩阵 A／L 两行升“已对齐”。
 
 - [x] Check 512: [exercised] Web 会话区布局试点（T440／FR-811／ADR-105）：来源：
   `docs/v4-refactor/v4-chat-layout-parity.md`。判据：会话页消息区与 composer 位于同一滚动
