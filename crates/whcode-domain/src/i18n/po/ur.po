@@ -1088,6 +1088,9 @@ msgstr "محفوظ کرنے میں ناکامی: {error}"
 msgid "gui.settings.saved"
 msgstr "محفوظ ہو گیا"
 
+msgid "gui.side.diff"
+msgstr "اختلاف"
+
 msgid "gui.side.empty"
 msgstr "کچھ نہیں"
 

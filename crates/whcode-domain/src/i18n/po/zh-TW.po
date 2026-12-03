@@ -1088,6 +1088,9 @@ msgstr "儲存失敗：{error}"
 msgid "gui.settings.saved"
 msgstr "已儲存"
 
+msgid "gui.side.diff"
+msgstr "差異"
+
 msgid "gui.side.empty"
 msgstr "無內容"
 

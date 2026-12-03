@@ -1088,6 +1088,9 @@ msgstr "Save failed: {error}"
 msgid "gui.settings.saved"
 msgstr "Saved"
 
+msgid "gui.side.diff"
+msgstr "Diff"
+
 msgid "gui.side.empty"
 msgstr "Nothing here"
 

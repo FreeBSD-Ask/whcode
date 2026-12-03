@@ -1088,6 +1088,9 @@ msgstr "فشل الحفظ: {error}"
 msgid "gui.settings.saved"
 msgstr "تم الحفظ"
 
+msgid "gui.side.diff"
+msgstr "الاختلاف"
+
 msgid "gui.side.empty"
 msgstr "لا يوجد شيء"
 

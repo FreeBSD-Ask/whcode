@@ -361,6 +361,8 @@ const SIDE_TREE_DEPTH: usize = 6;
 const SIDE_TREE_ROWS: usize = 400;
 /// 任务标签行数上限。
 const SIDE_TASK_ROWS: usize = 100;
+/// side pane diff 标签渲染行数上限（有界）。
+const SIDE_DIFF_ROWS: usize = 100;
 /// 非焦点窗格单条消息渲染字符上限（防超长消息撑爆布局）。
 const PANE_PREVIEW_CHARS: usize = 240;
 
@@ -666,13 +668,15 @@ pub trait FontsSource {
     fn fonts(&self) -> Result<Vec<FontRow>, WhError>;
 }
 
-/// side pane 标签（T443）：文件树与当前任务，二者共享右侧面板。
+/// side pane 标签（T443）：文件树、任务与会话 diff，共享右侧面板。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SidePaneTab {
     /// 工作区文件树（懒加载）。
     Files,
     /// 当前会话任务。
     Tasks,
+    /// 当前会话 diff（只读、有界）。
+    Diff,
 }
 
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
@@ -969,6 +973,8 @@ struct State {
     side_preview: Option<FilePreview>,
     /// side pane 任务标签的只读快照（选中会话变化时重取）。
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
+    /// side pane diff 标签的行（选中会话变化时重取；渲染层再有界）。
+    side_diff: Vec<whcode_app::view_source::DiffLine>,
     /// 当前预览（路径／内容／截断标记；`Some` = 面板打开）。
     preview: Option<FilePreview>,
     /// 预览错误行（读取失败原因；`None` = 无）。
@@ -1078,6 +1084,7 @@ impl State {
             tree_status: None,
             side_preview: None,
             side_tasks: Vec::new(),
+            side_diff: Vec::new(),
             preview: None,
             preview_status: None,
             pending_goal: VecDeque::new(),
@@ -1229,6 +1236,14 @@ impl State {
             .source
             .snapshot(ViewId::Tasks, self.selected_session().as_deref())
             .tasks;
+    }
+
+    /// 读取当前会话 diff（T443 side pane；只读，渲染层再按 SIDE_DIFF_ROWS 有界）。
+    fn load_side_diff(&mut self) {
+        self.side_diff = self
+            .source
+            .snapshot(ViewId::Diff, self.selected_session().as_deref())
+            .diff;
     }
 
     /// 懒加载一个目录（T443）；条目上限由数据源保证，错误不伪装为空目录。
@@ -2166,16 +2181,17 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 match state.side_tab {
                     SidePaneTab::Files => state.ensure_tree_root(),
                     SidePaneTab::Tasks => state.load_side_tasks(),
+                    SidePaneTab::Diff => state.load_side_diff(),
                 }
             }
             return Task::none();
         }
         Message::SideTab(tab) => {
             state.side_tab = tab;
-            if tab == SidePaneTab::Files {
-                state.ensure_tree_root();
-            } else {
-                state.load_side_tasks();
+            match tab {
+                SidePaneTab::Files => state.ensure_tree_root(),
+                SidePaneTab::Tasks => state.load_side_tasks(),
+                SidePaneTab::Diff => state.load_side_diff(),
             }
             return Task::none();
         }
@@ -2187,7 +2203,11 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.tree_entries.clear();
             state.tree_expanded.clear();
             state.side_preview = None;
-            state.ensure_tree_root();
+            match state.side_tab {
+                SidePaneTab::Files => state.ensure_tree_root(),
+                SidePaneTab::Tasks => state.load_side_tasks(),
+                SidePaneTab::Diff => state.load_side_diff(),
+            }
             return Task::none();
         }
         Message::SideFileOpen(path) => {
@@ -5217,6 +5237,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
         vec![
             side_tab_button(state, SidePaneTab::Files, "gui.side.files"),
             side_tab_button(state, SidePaneTab::Tasks, "gui.side.tasks"),
+            side_tab_button(state, SidePaneTab::Diff, "gui.side.diff"),
         ],
     ))
     .spacing(SPF_1);
@@ -5241,6 +5262,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
     let body: Element<'_, Message> = match state.side_tab {
         SidePaneTab::Files => side_files(state),
         SidePaneTab::Tasks => side_tasks(state),
+        SidePaneTab::Diff => side_diff(state),
     };
     container(column![header, hairline(theme), body].spacing(SPF_1))
         .padding(SP_2)
@@ -5383,6 +5405,79 @@ fn side_tasks(state: &State) -> Element<'_, Message> {
     scrollable(column(rows).spacing(SPF_0_5))
         .height(Length::Fill)
         .into()
+}
+
+/// side pane diff 标签（T443）：复用当前会话 diff 快照，只读、有界（≤SIDE_DIFF_ROWS）。
+/// 折叠与脱敏沿用 Diff 视图同一口径（`fold_diff_lines`／`redact_diff_text`）。
+fn side_diff(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    if state.side_diff.is_empty() {
+        return colored_line(
+            state.texts.resolve("gui.side.empty"),
+            false,
+            FONT_SM,
+            subtle,
+        );
+    }
+    let capped: Vec<whcode_app::view_source::DiffLine> = state
+        .side_diff
+        .iter()
+        .take(SIDE_DIFF_ROWS)
+        .cloned()
+        .collect();
+    let toggle_key = if state.diff_expanded {
+        "gui.diff.collapse"
+    } else {
+        "gui.diff.expand"
+    };
+    let toggle = button(colored_line(
+        state.texts.resolve(toggle_key),
+        false,
+        FONT_SM,
+        subtle,
+    ))
+    .on_press(Message::ToggleDiffFold)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let lines: Vec<Element<'_, Message>> = fold_diff_lines(&capped, state.diff_expanded)
+        .into_iter()
+        .map(|render_row| match render_row {
+            DiffRenderRow::Line { marker, text } => {
+                let color = diff_line_color(theme, marker);
+                let bar: Element<'_, Message> = container("")
+                    .width(Length::Fixed(3.0))
+                    .height(Length::Fixed(18.0))
+                    .style(move |_| container::Style {
+                        background: Some(Background::Color(color)),
+                        ..container::Style::default()
+                    })
+                    .into();
+                let body = colored_line(&format!("{marker}{text}"), true, FONT_SM, color);
+                row(mirrored_order(
+                    is_rtl_locale(&state.texts.locale),
+                    vec![bar, body],
+                ))
+                .spacing(SPF_2)
+                .into()
+            }
+            DiffRenderRow::Folded(count) => colored_line(
+                &state
+                    .texts
+                    .resolve_fmt("gui.diff.folded", &[("n", &count.to_string())]),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ),
+        })
+        .collect();
+    column![
+        toggle,
+        scrollable(column(lines).spacing(SPF_0_5))
+            .style(move |_, _| theme.scrollbar())
+            .height(Length::Fill)
+    ]
+    .into()
 }
 
 /// 分屏工作区（T443／FR-814）：1 个窗格走既有单栏；2—4 个窗格按宽度比例并排。
@@ -8073,6 +8168,45 @@ mod tests {
         assert_eq!(state.side_tab, SidePaneTab::Tasks);
         let _ = update(&mut state, Message::SideClose);
         assert!(!state.side_pane_open);
+    }
+
+    /// T443：side pane diff 标签载入当前会话 diff 快照；空快照显式空态，渲染有界。
+    #[test]
+    fn side_pane_diff_tab_loads_bounded_snapshot() {
+        struct DiffSource;
+        impl ViewSource for DiffSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                let mut snapshot = ViewSnapshot::empty(view);
+                if view == ViewId::Diff {
+                    snapshot.diff = (0..SIDE_DIFF_ROWS + 5)
+                        .map(|index| whcode_app::view_source::DiffLine {
+                            marker: ' ',
+                            text: format!("line {index}"),
+                        })
+                        .collect();
+                }
+                snapshot
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(DiffSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let _ = update(&mut state, Message::ToggleSidePane);
+        let _ = update(&mut state, Message::SideTab(SidePaneTab::Diff));
+        assert_eq!(state.side_tab, SidePaneTab::Diff);
+        assert_eq!(
+            state.side_diff.len(),
+            SIDE_DIFF_ROWS + 5,
+            "快照全量载入，渲染时再截断"
+        );
+        let _ = side_pane(&state);
+
+        // 空快照显式空态，不 panic、不伪造。
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut empty = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let _ = update(&mut empty, Message::ToggleSidePane);
+        let _ = update(&mut empty, Message::SideTab(SidePaneTab::Diff));
+        assert!(empty.side_diff.is_empty(), "无 diff 快照时为空");
+        let _ = side_pane(&empty);
     }
 
     /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。

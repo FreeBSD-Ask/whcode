@@ -1088,6 +1088,9 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
 
+msgid "gui.side.diff"
+msgstr "अंतर"
+
 msgid "gui.side.empty"
 msgstr "कुछ नहीं"
 

@@ -1088,6 +1088,9 @@ msgstr "Échec de l’enregistrement : {error}"
 msgid "gui.settings.saved"
 msgstr "Enregistré"
 
+msgid "gui.side.diff"
+msgstr "Diff"
+
 msgid "gui.side.empty"
 msgstr "Rien ici"
 

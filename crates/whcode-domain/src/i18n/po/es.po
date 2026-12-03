@@ -1088,6 +1088,9 @@ msgstr "Error al guardar: {error}"
 msgid "gui.settings.saved"
 msgstr "Guardado"
 
+msgid "gui.side.diff"
+msgstr "Diff"
+
 msgid "gui.side.empty"
 msgstr "Nada aquí"
 

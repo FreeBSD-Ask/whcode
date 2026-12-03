@@ -146,12 +146,13 @@ G5 完成且以下同时成立：
   - G2-04：Web `POST /api/sessions/read|draft|draft/load` 经同一命令门面，commandId
     幂等沿用；布局为 GUI 专属并登记差异。
   - G2-05：v22 `ui_layout`；1—4 窗格、焦点唯一（标题点击／F6）、启动恢复、关闭窗格
-    不发停止命令、单一执行器复用、无新增常驻线程；右侧 side pane 含 Files／Tasks
-    两标签（文件树懒加载＋只读预览，任务只读快照）。
+    不发停止命令、单一执行器复用、无新增常驻线程；右侧 side pane 含 Files／Tasks／Diff
+    三标签（文件树懒加载＋只读预览，任务与会话 diff 只读快照，diff 渲染 100 行上限、
+    复用折叠与脱敏口径）。
   - G2-06：侧栏分页（14 行／页、末页夹紧、筛选／排序回第一页）、sessions×tasks 字段级
     join（读取层派生 `tasks_total`／`tasks_active`，侧栏 `·进行中/总数`）与草稿 pane
     （未持久，首发输入晋升为正式会话，关闭不删会话）已落地；Web 会话列表同源渲染
-    置顶／未读／任务进度（T442），side pane Files／Tasks 两标签与懒加载文件树已落地。
+    置顶／未读／任务进度（T442），side pane Files／Tasks／Diff 三标签与懒加载文件树已落地。
     Web 按未读筛选与 side pane 终端标签登记为剩余缺口；矩阵四态同步。
   - 测试：workspace 40 个测试二进制全绿（本组新增 store 5／app 3／gui 7／web 1）；
     `fmt`、`clippy -D warnings`、docs-style、eol、i18n-po、counts、traceability、
