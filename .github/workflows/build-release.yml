@@ -21,7 +21,7 @@
 #
 # 三条 Windows lane 的目标三元组均为 gnullvm：amd64 用 `x86_64-pc-windows-gnullvm`（ADR-073，
 # 2026-11-14），arm64 用 `aarch64-pc-windows-gnullvm`（ADR-074，2026-11-15，交叉构建）。
-# 三条 Windows lane 都先用 `setup-windows-llvm.py` 装 llvm-mingw（固定版本＋SHA256）；amd64 装的是
+# 三条 Windows lane 都先用 `whcode-xtask setup-windows-llvm` 装 llvm-mingw（固定版本＋SHA256）；amd64 装的是
 # x86_64 gnullvm 宿主工具链，arm64 装 msvc 宿主＋gnullvm 目标 std（rustup 无 aarch64 gnullvm
 # 宿主工具链），C 编译器取 llvm-mingw 包内的 aarch64-w64-mingw32-clang。FreeBSD lane 用
 # rustup 原生 1.100.0（pkg 的 rust 版本不确定，无法满足可复现要求）。
@@ -74,7 +74,7 @@ jobs:
       # ADR-073：amd64 发布链走 gnullvm（llvm-mingw ＋ rustup gnullvm 主机工具链）。
       - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw ＋ rustup gnullvm，ADR-073）
         if: matrix.arch == 'amd64'
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       # ADR-074：ARM64 交付链同样走 gnullvm，但为交叉——主机是 aarch64-pc-windows-msvc
       # （rustup 无 aarch64 gnullvm 宿主工具链），目标 aarch64-pc-windows-gnullvm；
@@ -83,7 +83,7 @@ jobs:
       - name: 安装 LLVM 系列 Windows 工具链（ARM64：msvc 主机＋gnullvm 目标，ADR-074）
         if: matrix.arch == 'arm64'
         run: |
-          python .github/scripts/setup-windows-llvm.py `
+          cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
             --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 

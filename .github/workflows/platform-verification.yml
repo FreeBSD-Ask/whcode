@@ -66,7 +66,8 @@ on:
 # Windows runner 控制台默认代码页非 UTF-8；门禁脚本含中文输出，统一强制 Python UTF-8 模式。
 env:
   PYTHONUTF8: "1"
-  # LLVM 系列工具链归档的缓存标识（版本号与 setup-windows-llvm.py 的 LLVM_MINGW_VERSION
+  # LLVM 系列工具链归档的缓存标识（版本号与 `whcode-xtask setup-windows-llvm`
+  # 的 LLVM_MINGW_VERSION
   # 同步，升级时两处一起改）。不直接写成 `key: <字面量>`：通用密钥扫描把这种形态判为疑似
   # 硬编码凭据（2026-11-28 告警），而它只是缓存标识、不含凭据。按 AGENTS §5.2 用非敏感
   # 命名收口，不做告警压制。
@@ -278,7 +279,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       # ---------------- Windows ----------------
       # T457：门禁一律走 `whcode-xtask`（Rust 入口），仅未迁移脚本保留 Python。
@@ -531,7 +532,7 @@ jobs:
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
         run: |
-          python .github/scripts/setup-windows-llvm.py `
+          cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
             --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 
@@ -1572,7 +1573,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
         run: python .github/scripts/check-workflows.py
@@ -1703,7 +1704,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 安装 LLVM 系列 Windows 工具链（ARM64：msvc 主机＋gnullvm 目标，ADR-074）
         if: matrix.platform == 'windows-arm64'
@@ -1713,7 +1714,7 @@ jobs:
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
         run: |
-          python .github/scripts/setup-windows-llvm.py `
+          cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
             --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 
@@ -1765,7 +1766,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
         run: python .github/scripts/check-workflows.py
@@ -1856,7 +1857,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
         run: python .github/scripts/check-workflows.py
@@ -1950,7 +1951,7 @@ jobs:
           # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
           # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 取 DuckDB 与覆盖率工具
         run: |
