@@ -17,11 +17,11 @@ const REGISTERED: &[(&str, &str)] = &[
     ),
     (
         "codeql.yml",
-        "setup-windows-llvm.py 与 check-workflows/check-actions 的 Python 版仍在用",
+        "check-workflows/check-actions 的 Python 版仍在用",
     ),
     (
         "platform-verification.yml",
-        "setup-windows-llvm.py、benchmarks、GUI 探针与测量脚本未迁 Rust",
+        "benchmarks、GUI 探针与测量脚本未迁 Rust",
     ),
 ];
 

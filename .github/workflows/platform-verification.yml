@@ -603,7 +603,7 @@ jobs:
 
       - name: 产出依赖记录（V-001，ARM64 原生 runner）
         if: matrix.platform == 'windows-arm64'
-        run: python .github/scripts/platform-matrix/record_deps.py artifacts
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- record-deps artifacts
 
       - name: 上传 ARM64 依赖记录
         if: matrix.platform == 'windows-arm64'

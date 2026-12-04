@@ -55,7 +55,7 @@
 | 分解编号 | 范围 | 完成判据 | 证据锚点 |
 |---|---|---|---|
 | G5-01 | 17 crate＋tests 四级复核与重写（T456） | 每 crate 有结论与复现证据；需重写者完成 | 复核记录、提交 |
-| G5-02 | Python 工具链迁移余项（T457） | 未迁脚本迁 Rust 或登记缺口；CI 切换（2026-12-05：coherence／cross-check 已迁，余 15 个） | 迁移对照、CI |
+| G5-02 | Python 工具链迁移余项（T457） | 未迁脚本迁 Rust 或登记缺口；CI 切换（2026-12-05：coherence／cross-check／clean／record-deps／setup-windows-llvm 已迁，余 12 个） | 迁移对照、CI |
 | G5-03 | CI／Code Scanning 回填 | run 链接或“阻塞”说明；零 open 告警或阻塞 | CI、Code Scanning 报告 |
 | G5-04 | 账本、计数与矩阵对账 | 计数声明与实际一致；无未登记差距 | `counts`、`traceability`、矩阵 |
 | G5-05 | 补遗结束 | 剩余条目勾选或登记缺口；任务书改“已完成”；Check 531 取证 | 主账本、Check 531 |

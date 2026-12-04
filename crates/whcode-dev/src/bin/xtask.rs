@@ -12,7 +12,10 @@
 //! `frontend-budget`（前端 JS／CSS／DOM 预算与禁用面审计）、
 //! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）、`tui-smoke`
 //! （TUI 可自动化三项冒烟，人工四项缺口显式登记）、`cross-check`（BSD 目标跨检查类型证据）、
-//! `coherence`（融洽性求值器，对可判定片段逐条计算 M ⊨ γ，ADR-085）。
+//! `coherence`（融洽性求值器，对可判定片段逐条计算 M ⊨ γ，ADR-085）、
+//! `clean`（临时文件／中间产物／垃圾文件清理，对齐 clean.py）、
+//! `record-deps`（逐平台构建前置证据记录，对齐 platform-matrix/record_deps.py）、
+//! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -25,6 +28,8 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write
 //!   cargo run -p whcode-dev --bin whcode-xtask -- cache report
 //!   cargo run -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- clean --scope <target|temp|stray|script|local|cache|download|all> [--apply] [--record] [--verbose]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- record-deps [输出目录]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- knowing-first
 //!   cargo run -p whcode-dev --bin whcode-xtask -- standards-baseline [--strict]
@@ -48,6 +53,8 @@ mod check_actions;
 mod check_release;
 #[path = "xtask/child.rs"]
 mod child;
+#[path = "xtask/clean.rs"]
+mod clean;
 #[path = "xtask/code_scanning.rs"]
 mod code_scanning;
 #[path = "xtask/coherence.rs"]
@@ -68,6 +75,10 @@ mod json;
 mod knowing_first;
 #[path = "xtask/paths.rs"]
 mod paths;
+#[path = "xtask/record_deps.rs"]
+mod record_deps;
+#[path = "xtask/setup_windows_llvm.rs"]
+mod setup_windows_llvm;
 #[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
 #[path = "xtask/toolchain_no_python.rs"]
@@ -105,12 +116,9 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/check-eol.py",
     ".github/scripts/check-release.py",
     ".github/scripts/check-workflows.py",
-    ".github/scripts/clean.py",
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
-    ".github/scripts/platform-matrix/record_deps.py",
-    ".github/scripts/setup-windows-llvm.py",
     ".github/scripts/smoke-sensenova.py",
     ".github/scripts/subset-fonts.py",
     ".github/scripts/tui-smoke.py",
@@ -517,6 +525,11 @@ fn main() {
             let action = args.get(1).map(String::as_str).unwrap_or_default();
             cache::gate_cache(&root, action, args.iter().any(|arg| arg == "--apply"))
         }
+        Some("clean") => clean::gate_clean(&root, &args[1..]),
+        Some("record-deps") => record_deps::gate_record_deps(&root, &args[1..]),
+        Some("setup-windows-llvm") => {
+            setup_windows_llvm::gate_setup_windows_llvm(&root, &args[1..])
+        }
         Some("adr-limits") => {
             adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))
         }
@@ -550,7 +563,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest"
             );
             std::process::exit(2);
         }

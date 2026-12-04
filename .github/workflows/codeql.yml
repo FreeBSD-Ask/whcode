@@ -68,7 +68,7 @@ jobs:
       # rust 的 build-mode none 无需工具链与 DuckDB 载荷；其余语言的提取也不构建。
       - name: 安装 llvm-mingw 与 gnullvm 工具链（仅 rust）
         if: matrix.language == 'rust'
-        run: python .github/scripts/setup-windows-llvm.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
