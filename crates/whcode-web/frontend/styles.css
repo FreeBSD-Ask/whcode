@@ -661,6 +661,9 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 .diff-line.ctx { color: var(--fg); }
 /* T446：折叠计数行（与 GUI diff 视图同语义），次级前景色、无左色条。 */
 .diff-line.folded { color: var(--muted, var(--fg)); font-style: italic; }
+/* T446／FR-817 跟进：diff 展开/折叠开关，次级描边按钮，复用既有控件 token，无新色值、无动画。 */
+#diff-toggle { justify-self: start; }
+#diff-toggle[hidden] { display: none; }
 
 /* ── 提示条 ─────────────────────────────────────────────────────────── */
 .banner {

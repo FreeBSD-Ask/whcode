@@ -5,6 +5,7 @@
 const state = {
   cursor: 0,
   session: null,
+  diffExpanded: false,
   backoffMs: 500,
   backoffMaxMs: 8000,
   connected: false,
@@ -772,12 +773,30 @@ async function loadContext() {
 async function loadDiff() {
   const list = el("diff-list");
   const summary = el("diff-summary");
+  const toggle = el("diff-toggle");
   if (!state.session) {
     summary.textContent = t("web.diff.no_session", "未选择会话");
     list.textContent = "";
+    if (toggle) {
+      toggle.hidden = true; // 无会话时隐藏开关
+    }
     return;
   }
-  const body = await fetchJson(`/api/diff?session=${encodeURIComponent(state.session)}`);
+  // T446／FR-817 跟进：折叠/展开开关。默认折叠（不传 expanded）；展开态加
+  // `expanded=1` 让服务端返回完整行（与 GUI diff 视图同语义）。渲染逻辑不变，
+  // 折叠态读 body.folded、展开态服务端回平铺的 differences。
+  const params = new URLSearchParams({ session: state.session });
+  if (state.diffExpanded) {
+    params.set("expanded", "1");
+  }
+  const body = await fetchJson(`/api/diff?${params.toString()}`);
+  // 切换按钮：折叠态显示「展开」，展开态显示「折叠」；复用既有 13 语言词条。
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.textContent = state.diffExpanded
+      ? t("gui.diff.collapse", "折叠")
+      : t("gui.diff.expand", "展开");
+  }
   summary.textContent = t("web.diff.summary", "任务 {total} · 通过 {pass} / 失败 {fail} / 未测 {untested}{truncated}", {
     total: body.task_count ?? 0,
     pass: body.pass_count ?? 0,
@@ -1034,6 +1053,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   el("export-jsonl").addEventListener("click", () => {
     void runAction(t("web.export.jsonl", "导出 JSONL"), () => exportEvents("jsonl"));
+  });
+  // diff 展开/折叠开关（T446／FR-817 跟进）：切换后重新拉取，保持滚动位置尽量不跳
+  // （按钮位于列表上方，重渲染 #diff-list 不影响其自身位置）。
+  el("diff-toggle").addEventListener("click", () => {
+    state.diffExpanded = !state.diffExpanded;
+    loadDiff().catch(() => {});
   });
   loadRuntimes().catch(() => {});
   pollLoop().catch(() => {});
