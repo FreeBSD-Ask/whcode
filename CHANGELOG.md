@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **Hook 信任持久化与审计（2026-12-04，G4／T449 续／FR-820／ADR-114 修订）**：信任改为绑定
+  **定义指纹**（id＋event＋matcher＋command 的 SHA-256）而非仅 ID，存于工作区库 `hook_trust`
+  （迁移 v25，`hook_id` 主键、`fingerprint` 64 位十六进制、行数 ≤64、整体替换与 upsert）；配置
+  改动、ID 不在注册表或指纹失配即回到未信任（配置不构成授权）。`whcode-app::hooks` 新增
+  `HookDefinition::fingerprint`、`apply_trust`（只恢复完全匹配行）、`apply_persisted_trust`
+  （能力 `hook.trust.read`）、`trust_persisted`／`revoke_persisted`（能力 `hook.trust.write`，
+  写清单并审计 `permission_change` / `hook:<id>`，detail 只记指纹不记命令正文，审计失败回滚
+  内存信任与清单行）。新增 `hook_trust` 3 条、hooks 4 条用例（hooks 合计 12 条）；`hook_trust`
+  随工作区导出并列为可选表。ADR-114 §2.8 与 `data-model.md` 记 v25。**登记缺口（不排期）**：
+  真实子进程执行器、软链导入与导入 UI、GUI 信任面板、与 ZCode `.zcode/config.json` 的配置
+  兼容；T449 不勾，Check 521 保持 `[exercised]`。
+
 - **定时任务动作＝提示 turn（2026-12-04，G4／T450 续／FR-821／ADR-117）**：按用户批准，
   定时任务到期动作定为提示 turn。迁移 v24 给 `automation_tasks` 增 `prompt TEXT NOT NULL
   DEFAULT ''`（空串＝尚无动作，旧行保持可用、执行侧按“仅记录”处理，不伪造提示）；

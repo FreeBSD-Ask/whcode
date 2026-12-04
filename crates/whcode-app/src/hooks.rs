@@ -4,14 +4,20 @@
 //! [`HookRegistry::ready`] 才会返回它，[`HookRegistry::revoke`] 立即生效。未信任的
 //! Hook 以独立清单返回，供前端展示“待审批”，不静默执行。
 //!
-//! 边界：本模块只做**选择**（事件＋matcher＋信任位），不执行命令、不建线程、不触库；
-//! 执行后端与外部 agent 配置导入尚未接线（登记缺口，见 ADR-114）。
+//! 边界：本模块只做**选择**（事件＋matcher＋信任位）；不执行命令、不建线程。信任可经
+//! `trust_persisted`／`revoke_persisted` 落库并审计（T449 续），清单读取经
+//! `apply_persisted_trust` 恢复；执行后端与外部 agent 配置导入尚未接线（登记缺口，见
+//! ADR-114）。
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use duckdb::Connection;
 use serde::Deserialize;
-use whcode_domain::{ErrorCode, WhError};
+use whcode_domain::{AuditAction, AuditRecord, ErrorCode, WhError};
+
+use crate::authz::{Actor, Capability, Policy, require};
+use crate::cert::sha256_hex;
 
 /// Hook 数量上限。
 pub const MAX_HOOKS: usize = 16;
@@ -133,6 +139,110 @@ pub fn load_workspace_hooks(workspace: &Path) -> Result<HookRegistry, WhError> {
     }
     Ok(registry)
 }
+
+/// 读取持久信任清单并恢复到注册表（T449／FR-820／ADR-114 修订）。
+///
+/// 返回恢复的信任数量。清单读取失败必须显式报错——不得把读失败当作“无信任”而
+/// 静默继续（配置与信任的歧义会掩盖持久化损坏）。
+///
+/// # Errors
+///
+/// 能力不足（[`Capability::HookTrustRead`]）或清单读取失败时返回 [`WhError`]。
+pub fn apply_persisted_trust(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    registry: &mut HookRegistry,
+) -> Result<usize, WhError> {
+    require(policy, actor, Capability::HookTrustRead)?;
+    let rows = whcode_store::hook_trust::list(conn)?
+        .into_iter()
+        .map(|row| (row.hook_id, row.fingerprint))
+        .collect::<Vec<_>>();
+    Ok(registry.apply_trust(&rows))
+}
+
+/// 显式信任并持久化（含审计）。
+///
+/// 顺序：能力检查 → 内存信任 → 写清单 → 写审计。任一下游失败即回滚内存信任并尽力
+/// 清理清单行（写失败要显式暴露，不得让“信任已生效”的假象留在库里）。
+///
+/// # Errors
+///
+/// 能力不足（[`Capability::HookTrustWrite`]）、Hook 不存在、清单写入失败或审计失败时
+/// 返回 [`WhError`]。
+pub fn trust_persisted(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    registry: &mut HookRegistry,
+    hook_id: &str,
+    now_ms: u64,
+) -> Result<(), WhError> {
+    require(policy, actor, Capability::HookTrustWrite)?;
+    let fingerprint = registry.trust(hook_id)?;
+    let row = whcode_store::hook_trust::HookTrustRow {
+        hook_id: hook_id.trim().to_string(),
+        fingerprint: fingerprint.clone(),
+    };
+    if let Err(err) = whcode_store::hook_trust::upsert(conn, &row) {
+        registry.revoke(hook_id);
+        return Err(err);
+    }
+    if let Err(err) = audit_hook_trust(conn, actor, hook_id, "trust", Some(&fingerprint), now_ms) {
+        let _ = whcode_store::hook_trust::remove(conn, hook_id);
+        registry.revoke(hook_id);
+        return Err(err);
+    }
+    Ok(())
+}
+
+/// 撤销信任并删除持久行（含审计）；返回此前是否已信任。
+///
+/// # Errors
+///
+/// 能力不足（[`Capability::HookTrustWrite`]）、清单删除或审计失败时返回 [`WhError`]；
+/// 内存信任在调用开始即撤销（撤销立即生效，库写失败不回滚“更安全”的方向）。
+pub fn revoke_persisted(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    registry: &mut HookRegistry,
+    hook_id: &str,
+    now_ms: u64,
+) -> Result<bool, WhError> {
+    require(policy, actor, Capability::HookTrustWrite)?;
+    let existed = registry.revoke(hook_id);
+    let removed = whcode_store::hook_trust::remove(conn, hook_id)?;
+    audit_hook_trust(conn, actor, hook_id, "revoke", None, now_ms)?;
+    Ok(existed || removed)
+}
+
+/// 审计一条 Hook 信任变化；指纹是哈希，不记命令正文（命令可能携带敏感参数）。
+fn audit_hook_trust(
+    conn: &Connection,
+    actor: &Actor,
+    hook_id: &str,
+    change: &str,
+    fingerprint: Option<&str>,
+    now_ms: u64,
+) -> Result<(), WhError> {
+    let id = hook_id.trim();
+    let record = AuditRecord {
+        id: format!("A-hook-trust-{change}-{id}-{now_ms}"),
+        actor: actor.id.clone(),
+        action: AuditAction::PermissionChange,
+        target: format!("hook:{id}"),
+        detail: serde_json::json!({
+            "change": change,
+            "hook_id": id,
+            "fingerprint": fingerprint,
+        }),
+        ts_ms: now_ms,
+    };
+    whcode_store::audit::insert_record(conn, &record)
+}
+/// Hook 定义（配置加载或注册的结果；本模块不执行）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HookDefinition {
     /// Hook ID（唯一、非空）。
@@ -143,6 +253,25 @@ pub struct HookDefinition {
     pub matcher: Option<String>,
     /// 命令文本（有界；本模块不执行）。
     pub command: String,
+}
+
+impl HookDefinition {
+    /// 定义指纹（SHA-256 十六进制）：信任绑定该值而非仅 ID。
+    ///
+    /// 规范串为 `id\nevent\nmatcher\ncommand`（matcher 缺省写空串）。命令、事件或
+    /// matcher 任一改动都会改变指纹，持久信任随即失配、回到未信任——配置不构成授权，
+    /// 改动即重新审批。
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        let canonical = format!(
+            "{}\n{}\n{}\n{}",
+            self.id.trim(),
+            self.event.as_str(),
+            self.matcher.as_deref().unwrap_or(""),
+            self.command.trim()
+        );
+        sha256_hex(canonical.as_bytes())
+    }
 }
 
 /// 选择结果：已信任可执行与待审批分开返回。
@@ -222,17 +351,38 @@ impl HookRegistry {
         Ok(())
     }
 
-    /// 显式信任（用户动作；不隐含其他 Hook）。
+    /// 显式信任（用户动作；不隐含其他 Hook）。返回该 Hook 的定义指纹，供调用方持久化。
     ///
     /// # Errors
     ///
     /// Hook 不存在时返回错误。
-    pub fn trust(&mut self, id: &str) -> Result<(), WhError> {
-        if !self.hooks.iter().any(|hook| hook.id == id) {
-            return Err(hook_err(format!("Hook 不存在：{id}")));
+    pub fn trust(&mut self, id: &str) -> Result<String, WhError> {
+        let hook = self
+            .hooks
+            .iter()
+            .find(|hook| hook.id == id)
+            .ok_or_else(|| hook_err(format!("Hook 不存在：{id}")))?;
+        let fingerprint = hook.fingerprint();
+        self.trusted.insert(hook.id.clone());
+        Ok(fingerprint)
+    }
+
+    /// 按持久信任清单恢复信任位：只信任指纹完全匹配的 Hook，返回恢复数量。
+    ///
+    /// 指纹失配（配置被改动）、ID 不在当前注册表或重复行一律忽略——忽略即保持未信任，
+    /// 不静默放宽。
+    pub fn apply_trust(&mut self, rows: &[(String, String)]) -> usize {
+        let mut applied = 0;
+        for hook in &self.hooks {
+            let matches = rows
+                .iter()
+                .any(|(id, fingerprint)| id == &hook.id && fingerprint == &hook.fingerprint());
+            if matches {
+                self.trusted.insert(hook.id.clone());
+                applied += 1;
+            }
         }
-        self.trusted.insert(id.to_string());
-        Ok(())
+        applied
     }
 
     /// 撤销信任；返回此前是否已信任。撤销立即生效。
@@ -588,5 +738,162 @@ mod tests {
         .expect("写超限配置");
         assert!(load_workspace_hooks(&dir).is_err(), "超限必须在解析前拒绝");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn migrated() -> Connection {
+        let conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        conn
+    }
+
+    fn all_caps_actor() -> crate::authz::Actor {
+        crate::authz::actor_with_all_capabilities("tester")
+    }
+
+    #[test]
+    fn fingerprint_binds_event_matcher_and_command() {
+        let base = hook("a", HookEvent::PreTool, Some("write_file"));
+        let fingerprint = base.fingerprint();
+        assert_eq!(base.fingerprint(), fingerprint, "同定义指纹稳定");
+
+        let mut changed_command = base.clone();
+        changed_command.command = "echo changed".to_string();
+        assert_ne!(
+            changed_command.fingerprint(),
+            fingerprint,
+            "命令改动必须换指纹"
+        );
+
+        let mut changed_event = base.clone();
+        changed_event.event = HookEvent::PostTool;
+        assert_ne!(
+            changed_event.fingerprint(),
+            fingerprint,
+            "事件改动必须换指纹"
+        );
+
+        let mut changed_matcher = base;
+        changed_matcher.matcher = None;
+        assert_ne!(
+            changed_matcher.fingerprint(),
+            fingerprint,
+            "matcher 改动必须换指纹"
+        );
+    }
+
+    #[test]
+    fn apply_trust_requires_exact_fingerprint() {
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("audit", HookEvent::PreTool, None))
+            .expect("注册");
+        let fingerprint = registry.hooks()[0].fingerprint();
+
+        assert_eq!(
+            registry.apply_trust(&[("audit".to_string(), "0".repeat(64))]),
+            0,
+            "指纹失配不得恢复信任"
+        );
+        assert!(!registry.is_trusted("audit"));
+        assert_eq!(
+            registry.apply_trust(&[
+                ("missing".to_string(), fingerprint.clone()),
+                ("audit".to_string(), fingerprint),
+            ]),
+            1,
+            "只恢复注册表内且指纹匹配的行"
+        );
+        assert!(registry.is_trusted("audit"));
+    }
+
+    #[test]
+    fn persisted_trust_roundtrips_audits_and_invalidates_on_change() {
+        let mut conn = migrated();
+        let policy = crate::authz::DefaultPolicy;
+        let actor = all_caps_actor();
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("audit", HookEvent::PreTool, None))
+            .expect("注册");
+
+        trust_persisted(&mut conn, &policy, &actor, &mut registry, "audit", 1_000).expect("信任");
+        assert!(registry.is_trusted("audit"), "信任立即生效");
+        assert_eq!(
+            whcode_store::hook_trust::list(&conn).expect("清单").len(),
+            1
+        );
+        let audits: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM audit WHERE action = 'permission_change' \
+                 AND target = 'hook:audit'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("审计计数");
+        assert_eq!(audits, 1, "信任必须留审计");
+
+        // 新进程同配置：持久信任恢复。
+        let mut restored = HookRegistry::new();
+        restored
+            .register(hook("audit", HookEvent::PreTool, None))
+            .expect("注册");
+        assert_eq!(
+            apply_persisted_trust(&conn, &policy, &actor, &mut restored).expect("恢复"),
+            1
+        );
+        assert!(restored.is_trusted("audit"), "重启后信任在案");
+
+        // 配置改动：指纹失配，回到未信任（配置不构成授权）。
+        let mut changed = hook("audit", HookEvent::PreTool, None);
+        changed.command = "rm -rf /".to_string();
+        let mut replaced = HookRegistry::new();
+        replaced.register(changed).expect("注册");
+        assert_eq!(
+            apply_persisted_trust(&conn, &policy, &actor, &mut replaced).expect("恢复"),
+            0
+        );
+        assert!(!replaced.is_trusted("audit"), "改动后必须重新审批");
+
+        // 撤销：删行 + 审计，且立即不再就绪。
+        assert!(
+            revoke_persisted(&mut conn, &policy, &actor, &mut restored, "audit", 2_000)
+                .expect("撤销")
+        );
+        assert!(!restored.is_trusted("audit"));
+        assert!(
+            whcode_store::hook_trust::list(&conn)
+                .expect("清单")
+                .is_empty()
+        );
+        let audits: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM audit WHERE target = 'hook:audit'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("审计计数");
+        assert_eq!(audits, 2, "信任与撤销各留一条审计");
+    }
+
+    #[test]
+    fn persisted_trust_requires_capability() {
+        let mut conn = migrated();
+        let policy = crate::authz::DefaultPolicy;
+        let weak = crate::authz::Actor::new("weak", [Capability::HookTrustRead]);
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("audit", HookEvent::PreTool, None))
+            .expect("注册");
+
+        let err = trust_persisted(&mut conn, &policy, &weak, &mut registry, "audit", 1)
+            .expect_err("无能力必须拒绝");
+        assert_eq!(err.code, ErrorCode::PermissionDenied);
+        assert!(!registry.is_trusted("audit"), "拒绝不得留下内存信任");
+        assert!(
+            whcode_store::hook_trust::list(&conn)
+                .expect("清单")
+                .is_empty()
+        );
+        assert!(revoke_persisted(&mut conn, &policy, &weak, &mut registry, "audit", 2).is_err());
     }
 }

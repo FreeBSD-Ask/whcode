@@ -47,6 +47,7 @@ pub mod export;
 pub mod findings;
 pub mod fork;
 pub mod goal;
+pub mod hook_trust;
 pub mod indexes;
 pub mod interventions;
 pub mod layout;

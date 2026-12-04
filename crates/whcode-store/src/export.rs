@@ -87,13 +87,21 @@ pub const EXPORT_TABLES: &[&str] = &[
     // 自动化与定时任务（T450／FR-821）：工作区级调度配置与恢复状态，属工作区数据。
     // 旧版本导出没有该表，故同时列入可选表。
     "automation_tasks",
+    // Hook 信任清单（T449／FR-820／ADR-114 修订）：绑定定义指纹的工作区级安全配置，
+    // 随导出以保留用户意图（导入时指纹失配自动回到未信任）。旧导出缺表按无信任导入。
+    "hook_trust",
 ];
 
 /// 允许在导出文件中缺失的表（向后兼容，ADR-095）。
 ///
 /// 旧版本（v0.1.1 及更早）导出不含这些表；导入时按“无数据”处理而不是报错。
 /// **新版本导出一律包含**；既有表缺失仍视为文件损坏并报错，不得宽容。
-pub const OPTIONAL_TABLES: &[&str] = &["approval_rules", "session_drafts", "automation_tasks"];
+pub const OPTIONAL_TABLES: &[&str] = &[
+    "approval_rules",
+    "session_drafts",
+    "automation_tasks",
+    "hook_trust",
+];
 
 /// 表是否允许在导出文件中缺失（ADR-095）。
 #[must_use]
@@ -134,6 +142,7 @@ pub const TABLE_KEY_COLUMNS: &[(&str, &[&str])] = &[
     ("session_overview", &["session_id"]),
     ("approval_rules", &["tool"]),
     ("automation_tasks", &["id"]),
+    ("hook_trust", &["hook_id"]),
 ];
 
 /// 导出文件清单。

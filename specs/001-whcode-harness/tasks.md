@@ -3691,10 +3691,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **配置加载（2026-12-04 续，用户选定先做配置）**：`load_workspace_hooks` 读取
   `.whcode/hooks.json`（≤64 KiB 解析前拒绝、未知字段忽略、`enabled:false` 不注册、
   JSON／事件名／定义非法整体拒绝）；加载的 Hook 一律未信任，配置不构成授权。1 条用例。
-  **登记缺口（不排期）**：真实子进程执行器接线与信任持久化／审计、软链导入与导入 UI
+  **信任持久化（2026-12-04 续）**：迁移 v25 `hook_trust`（hook_id＋定义指纹，行数 ≤64，
+  整体替换／upsert，指纹 64 位十六进制校验）；`HookDefinition::fingerprint`（id＋event＋
+  matcher＋command 的 SHA-256），`apply_trust` 只恢复完全匹配行；`trust_persisted`／
+  `revoke_persisted` 在能力 `hook.trust.write` 下写清单并审计（`permission_change` /
+  `hook:<id>`，不记命令正文），`apply_persisted_trust` 在 `hook.trust.read` 下恢复；
+  配置改动或 ID 不在注册表即回到未信任。store 3 条、app 4 条用例（ADR-114 §2.8）。
+  **登记缺口（不排期）**：真实子进程执行器接线与审计、软链导入与导入 UI
   （复制已落、软链需平台 junction 协助）、GUI 信任审批面板、与 ZCode `.zcode/config.json`
   的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以 `[exercised]`
-  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入与配置加载部分。
+  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载与
+  信任持久化部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。

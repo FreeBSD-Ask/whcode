@@ -178,7 +178,7 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
 - 约束：迁移可审计且不可重复误执行（§7.1）
 - 校验：迁移失败时数据库不得被标记为新版本（§7.4）；从上两个受支持 schema 版本可迁移（NFR-103）
 
-### 组织态、分屏与自动化（v19—v24，T442／T443／T450）
+### 组织态、分屏、自动化与信任（v19—v25，T442／T443／T449／T450）
 - `sessions.pinned BOOLEAN`（v19）：可逆置顶标记，读取层 `COALESCE(pinned, FALSE)`；
   `session_pin` 审计与更新同事务。
 - `sessions.last_read_seq BIGINT`（v20）：最近标记已读的事件 seq；未读＝该会话内
@@ -200,6 +200,12 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
   产出槽位与提示、不自行驱动 turn（执行侧经装配根注入回调）。任务配置属工作区数据，
   随导出（旧导出缺表按可选表处理）。调度语义（到期判定、幂等键、唤醒预算）在
   `whcode-app::automation`，本表不承担。
+- `hook_trust(hook_id TEXT PRIMARY KEY CHECK (length(hook_id) > 0), fingerprint TEXT NOT NULL
+  CHECK (length(fingerprint) = 64), trusted_at TIMESTAMP)`（v25，T449／FR-820／ADR-114
+  修订）：Hook 信任清单，行数上限 64；`fingerprint` 为定义（id＋event＋matcher＋command）
+  的 SHA-256 十六进制，配置改动后指纹失配即回到未信任（配置不构成授权）。信任／撤销经
+  `whcode-app::hooks` 的持久函数写入并审计（`permission_change`，target `hook:<id>`，
+  detail 只记指纹不记命令正文）；工作区级安全配置，随导出（旧导出缺表按无信任导入）。
 
 ## 2. 状态机（§3.1 状态常量）
 

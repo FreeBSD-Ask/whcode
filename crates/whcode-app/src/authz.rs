@@ -51,6 +51,10 @@ pub enum Capability {
     ApprovalRuleWrite,
     /// 管理可选执行运行时（T395／FR-701—710；status/enable/disable/install）。
     RuntimeManage,
+    /// 读取 Hook 信任清单与待审批（T449／FR-820／ADR-114 修订）。
+    HookTrustRead,
+    /// 修改 Hook 信任（信任／撤销；配置变动即指纹失配、回到未信任）。
+    HookTrustWrite,
 }
 
 impl Capability {
@@ -75,6 +79,8 @@ impl Capability {
             Self::ApprovalRuleRead => "approval.rule.read",
             Self::ApprovalRuleWrite => "approval.rule.write",
             Self::RuntimeManage => "runtime.manage",
+            Self::HookTrustRead => "hook.trust.read",
+            Self::HookTrustWrite => "hook.trust.write",
         }
     }
 }
@@ -166,6 +172,8 @@ pub fn actor_with_all_capabilities(id: &str) -> Actor {
             Capability::ApprovalRuleRead,
             Capability::ApprovalRuleWrite,
             Capability::RuntimeManage,
+            Capability::HookTrustRead,
+            Capability::HookTrustWrite,
         ],
     )
 }

@@ -54,7 +54,7 @@
 | I MCP | 双时代版本协商 | `docs/mcp-dual-era-version-negotiation.md` | 未核对 | 部分 | FR-820／T449 | 协议版本变化 |
 | I MCP | 工具目录异步缓存 | `docs/mcp-async-tool-catalog-cache.md` | 无 | 缺 | FR-820／T449 | 目录协议变化 |
 | J Hook 与插件 | Hook 生命周期与 matcher | `docs/hooks-runtime-contract.md` | `whcode-app::hooks` 四事件闭集与 matcher（`None` 全匹配；竖线分隔的精确名或 `*`，≤8 模式，shell 元字符拒绝）；工作区 `.whcode/hooks.json` 加载（≤64 KiB、未知字段忽略、非法整体拒绝、加载即未信任，与 ZCode `.zcode/config.json` 有意不同）；执行后端未接线 | 部分 | FR-820／T449 | Hook 协议变化 |
-| J Hook 与插件 | Hook 信任审批 | `docs/hook-trust-handled-label-diagnosis.md` | 默认拒绝、显式信任、立即撤销；就绪与待审批分列；`run_ready` 只把已信任 Hook 交给注入执行器（未信任永不调用、失败隔离）（ADR-114）；真实子进程执行器、信任持久化与 GUI 面板未接 | 部分 | FR-820／T449／Check 521 | 信任模型变化 |
+| J Hook 与插件 | Hook 信任审批 | `docs/hook-trust-handled-label-diagnosis.md` | 默认拒绝、显式信任、立即撤销；就绪与待审批分列；`run_ready` 只把已信任 Hook 交给注入执行器（未信任永不调用、失败隔离）；信任持久化绑定定义指纹（`hook_trust`，schema v25，行数 ≤64，写清单并审计，配置改动即回到未信任）（ADR-114 §2.8）；真实子进程执行器与 GUI 面板未接 | 部分 | FR-820／T449／Check 521 | 信任模型变化 |
 | J Hook 与插件 | 插件市场与运行期加载 | `docs/plugin-marketplace-ui-ux.md` | 无 | 有意差异 | 差异：静态分层与零 unsafe 不允许运行期加载；代价：无市场；承担者：插件需求方；复审触发：插件沙箱 ADR 批准 | 插件沙箱 ADR |
 | J Hook 与插件 | 外部 agent 配置只读导入 | `docs/external-agent-skills-import.md` | `skills::scan_external` 只读扫描工作区级六来源（claude／codex／opencode／trae／qwen／roo），坏文件警告跳过、总数 ≤64、不复制不建链；`import_external_skill` 复制模式导入（不覆盖、≤256 文件／32 MiB、跳过符号链接）；软链、用户级来源与导入 UI 未接 | 部分 | FR-820／T449／Check 521 | 外部格式变化 |
 | K 供应商 | 多协议与流式 | `packages/provider/*` | 五协议 WireProtocol | 已对齐 | 既有 FR-201—208 | 协议变化 |
