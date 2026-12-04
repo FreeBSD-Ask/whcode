@@ -69,6 +69,7 @@ mod toolchain_no_python;
 mod traceability;
 #[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
+#[cfg(feature = "web-smoke")]
 #[path = "xtask/web_smoke.rs"]
 mod web_smoke;
 #[path = "xtask/workflows.rs"]
@@ -531,7 +532,12 @@ fn main() {
         }
         Some("workflows") => workflows::gate_workflows(&root),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
+        #[cfg(feature = "web-smoke")]
         Some("web-smoke") => web_smoke::gate_web_smoke(&root, &args[1..]),
+        #[cfg(not(feature = "web-smoke"))]
+        Some("web-smoke") => {
+            Err("web-smoke 需要 --features web-smoke（rustls 客户端，ADR-116）".to_string())
+        }
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("code-scanning") => {

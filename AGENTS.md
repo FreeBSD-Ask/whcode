@@ -200,7 +200,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory 
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python   # CI 工作流 Python 执行路径防复活
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]   # 前端 JS／CSS／DOM 预算与禁用面（FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]   # TUI 三项可自动化冒烟（V-003，人工四项显式登记）
-cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke [--exe <路径>] [--json <路径>]   # 回环 TLS 服务端三项冒烟（FR-603／ADR-040／ADR-116）
+cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke [--exe <路径>] [--json <路径>]   # 回环 TLS 三项冒烟（FR-603／ADR-116；特性默认关闭）
 ```
 
 **测试验收入口唯一（ADR-037）**：测试“通过”结论以 GitHub Actions 日志与 artifact 为准；

@@ -21,6 +21,9 @@
 //! - 超时与等待上限沿用 Python 版常量（种子 120 s、证书 120 s、就绪 30 s、单请求 2 s）。
 //! - 环境变量 `WHCODE_WEB_SMOKE_DEBUG=1` 时打印 `/api/status` 探测失败原因（默认关闭）。
 //!
+//! 本子命令是可选特性 `web-smoke`（默认关闭）：构建与调用都需
+//! `--features web-smoke`，否则返回 2 并提示（依赖面见 ADR-116 §4）。
+//!
 //! 用法：
 //!   whcode-xtask web-smoke [--exe target/release/whcode.exe] [--json artifacts/web-smoke.json]
 

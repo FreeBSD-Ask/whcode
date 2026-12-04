@@ -360,6 +360,13 @@ jobs:
         if: matrix.platform == 'windows'
         run: cargo test --locked --workspace -- --skip extreme_scale
 
+      # 可选特性 `web-smoke`（ADR-116）的 xtask 单测：默认特性下不编译 rustls 客户端，
+      # 上面那次 workspace 测试因此覆盖不到；本步骤在 gnullvm 主机上单独构建该特性
+      # （amd64 lane 的 llvm-mingw 正是主机工具链，ring 可正常编译）。
+      - name: 可选特性单测（xtask web-smoke／ADR-116）
+        if: matrix.platform == 'windows'
+        run: cargo test --locked -p whcode-dev --features web-smoke --bin whcode-xtask
+
       # 为将来的“有界 target 缓存”取数（ADR-082 §5 撤回判据的后续动作）：只打印体积分布，
       # 不做任何缓存动作。没有这份分布，任何 target 缓存范围都是猜的。
       - name: 诊断：target 子目录体积（有界缓存的取数依据）
@@ -853,7 +860,7 @@ jobs:
             cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --exe target/debug/whcode --json artifacts/tui-smoke-freebsd.json
 
             echo "=== Web 服务端冒烟（/api/status、/api/sessions、首页；功能等价证据）==="
-            cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/debug/whcode --json artifacts/web-smoke-freebsd.json
+            cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/debug/whcode --json artifacts/web-smoke-freebsd.json
 
             echo "=== BSD 量化测量记录（ADR-025 证据通道扩展；只记录不判定，脚本恒退出 0）==="
             sh .github/scripts/platform-matrix/bsd-perf.sh

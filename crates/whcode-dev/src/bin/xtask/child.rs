@@ -15,6 +15,8 @@ pub struct Outcome {
     /// 正常退出码；被信号终止时为 `None`。
     pub code: Option<i32>,
     pub stdout: String,
+    /// 仅 `web-smoke`（会话种子失败诊断）读取；默认特性下允许未读。
+    #[cfg_attr(not(feature = "web-smoke"), allow(dead_code))]
     pub stderr: String,
     /// 超时（未能在上限内退出）。
     pub timed_out: bool,
@@ -109,10 +111,12 @@ fn collect(
 const MAX_STREAM: u64 = 4 << 20;
 
 /// 长驻进程句柄（供 `web-smoke` 轮询 `serve` 并在结束时回收）。
+#[cfg(feature = "web-smoke")]
 pub struct Daemon {
     child: Child,
 }
 
+#[cfg(feature = "web-smoke")]
 impl Daemon {
     /// 启动一个长驻子进程，stdout／stderr 各一根管道。
     pub fn spawn(exe: &Path, args: &[String]) -> Result<Self, String> {
@@ -159,6 +163,7 @@ impl Daemon {
     }
 }
 
+#[cfg(feature = "web-smoke")]
 fn exit_label(code: Option<i32>) -> String {
     code.map_or_else(|| "terminated".to_string(), |code| code.to_string())
 }

@@ -24,8 +24,16 @@ flate2 = "1.1.10"
 sha2 = "0.11.1"
 tar = "0.4.46"
 # T457／ADR-116：回环 TLS 冒烟的客户端（工作区已锁 0.23.46，只新增直接依赖边）。
-rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"] }
-rustls-pki-types = { version = "1.15.1", features = ["std"] }
+# 设为可选：ring 含 C 代码，若不门控会把 ~30 个 crate 带进每一条 `cargo run -p whcode-dev`
+# 与 arm64 lane 的主机编译（cc-rs 会选中 PATH 上 llvm-mingw 的 clang 编 msvc 目标，实测
+# `assert.h` 缺失）。默认特性不含它，只有 `web-smoke` 门禁按需 `--features web-smoke`。
+rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"], optional = true }
+rustls-pki-types = { version = "1.15.1", features = ["std"], optional = true }
+
+[features]
+default = []
+# 回环 TLS 冒烟（`whcode-xtask web-smoke`）：仅在构建该门禁时拉入 rustls 客户端。
+web-smoke = ["dep:rustls", "dep:rustls-pki-types"]
 
 [lints]
 workspace = true

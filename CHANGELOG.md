@@ -22,7 +22,9 @@
   HTTP/1.1 请求与响应解析自写（不引入 HTTP 客户端 crate）；`Connection: close` 定界下服务端
   不发 TLS close_notify，按连接关闭定界处理并在头声明 Content-Length 时校验 body 读满
   （截断即失败）；`rustls` 0.23.46（工作区已锁）按 ADR-116 引入 `whcode-dev`，启用
-  `ring` 提供者。arm64 lane 的 xtask 门禁在 msvc 主机编译，llvm-mingw 的 clang 会被 cc-rs
+  `ring` 提供者，并设为**可选特性** `web-smoke`（默认特性不编译 rustls／ring：否则任何
+  `cargo run -p whcode-dev` 与 arm64 lane 的 workspace 主机构建都会把 ring 带进来）。
+  arm64 lane 的 xtask 门禁在 msvc 主机编译，llvm-mingw 的 clang 会被 cc-rs
   截走并缺 MSVC 头（ring 的 `assert.h`，run 47238419960 实测），收尾阶段为后续步骤摘除
   llvm-mingw 并钉回 aarch64 msvc 主机工具链（与 platform-verification 的 ARM64 交叉检查
   同口径）。等价证据：真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout

@@ -28,8 +28,14 @@ workspace 内生成的自签 `server-cert.pem`，hostname 与链校验保持开�
 
 ## 2. 决策
 
-1. **客户端依赖**：`whcode-dev` 引入 `rustls` 0.23.46 与 `rustls-pki-types` 1.15.1
-   （均为 `Cargo.lock` 已锁版本，不新增供应链条目，只新增直接依赖边）。信任锚仅取
+1. **客户端依赖（可选特性 `web-smoke`）**：`whcode-dev` 引入 `rustls` 0.23.46 与
+   `rustls-pki-types` 1.15.1（均为 `Cargo.lock` 已锁版本，不新增供应链条目），并设为
+   **可选依赖**，仅 `web-smoke` 特性启用。理由：`ring` 含 C 代码，若不门控，任何
+   `cargo run -p whcode-dev`（含 `fetch-duckdb`）与 arm64 lane 的 `cargo build --workspace`
+   都会在主机上编译 ring；arm64 lane 的主机是 msvc，cc-rs 会选中 PATH 上 llvm-mingw 的
+   `clang` 编 msvc 目标并缺 MSVC 头（run 47238419960 实测 `assert.h`）。门控后只有调用
+   `web-smoke` 的步骤（Windows amd64／arm64、FreeBSD）以 `--features web-smoke` 构建；
+   该特性的单测由 CI 的“可选特性单测”步骤在 amd64 gnullvm 主机上单独覆盖。信任锚仅取
    workspace 内 `.whcode/certs/server-cert.pem` 一份，加载为 `RootCertStore` 根证书；
    hostname 与链校验保持开启（`ServerName::try_from("127.0.0.1")`＋`with_no_client_auth`），
    与 Python `ssl.create_default_context(cafile=…)` 同口径；不关闭任何校验，不加载系统根。
