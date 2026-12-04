@@ -81,6 +81,10 @@ workspace 内生成的自签 `server-cert.pem`，hostname 与链校验保持开�
 
 ## 修订记录
 
+- **2026-12-04（平台补充）**：arm64 lane 的 xtask 门禁在 msvc 主机编译，llvm-mingw 的
+  clang 会被 cc-rs 截走（`assert.h` 缺失，run 47238419960）；arm64 lane 收尾阶段为后续
+  步骤摘除 llvm-mingw 并钉回 aarch64 msvc 主机工具链（与 platform-verification 的 ARM64
+  交叉检查同口径）。
 - **2026-12-04（实现补充）**：实测 `Connection: close` 下服务端发完响应直接关闭 TCP，不发 TLS close_notify，rustls 报 `unexpected-eof`；门禁按 HTTP/1.1 连接关闭定界处理（EOF 视为响应结束），并在头声明 `Content-Length` 时校验 body 读满（不足即失败），与 curl 同口径。另新增 `WHCODE_WEB_SMOKE_DEBUG=1` 时的探测失败原因打印（默认关闭）。
 - **2026-12-04（首版）**：确立在 `whcode-dev` 引入 rustls 客户端、自写 PEM 与 HTTP/1.1、
   优雅停止判定改口径并登记、不引入外部传输工具；批准依据为用户 2026-12-04 指令。

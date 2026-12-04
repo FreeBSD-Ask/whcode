@@ -144,6 +144,19 @@ jobs:
         if: matrix.profile == 'release'
         run: python .github/scripts/package-windows.py --target ${{ matrix.target }} --verify --record artifacts/install-verify-windows-${{ matrix.arch }}.txt
 
+      # ADR-074（与 platform-verification 的 ARM64 交叉检查同口径）：arm64 lane 的 gnullvm
+      # 目标构建已完成；后续 xtask 门禁在**主机**（aarch64-pc-windows-msvc）编译，cc-rs 若
+      # 在 PATH 上找到 llvm-mingw 的 clang，会用 gnullvm 参数编 msvc 目标并缺 MSVC 头
+      # （ring 的 `assert.h`，run 47238419960 实测）。此处为后续步骤摘除 llvm-mingw 并钉回
+      # msvc 主机工具链。
+      - name: ARM64 lane 收尾环境（xtask 主机编译，摘除 llvm-mingw）
+        if: matrix.profile == 'release' && matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $clean = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'llvm-mingw' }) -join ';'
+          "PATH=$clean" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "RUSTUP_TOOLCHAIN=1.100.0-aarch64-pc-windows-msvc" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: 生成发布包 SHA256（sha256sum 兼容格式）
         if: matrix.profile == 'release'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write

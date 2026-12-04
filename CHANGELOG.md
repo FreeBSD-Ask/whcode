@@ -22,7 +22,10 @@
   HTTP/1.1 请求与响应解析自写（不引入 HTTP 客户端 crate）；`Connection: close` 定界下服务端
   不发 TLS close_notify，按连接关闭定界处理并在头声明 Content-Length 时校验 body 读满
   （截断即失败）；`rustls` 0.23.46（工作区已锁）按 ADR-116 引入 `whcode-dev`，启用
-  `ring` 提供者。等价证据：真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout
+  `ring` 提供者。arm64 lane 的 xtask 门禁在 msvc 主机编译，llvm-mingw 的 clang 会被 cc-rs
+  截走并缺 MSVC 头（ring 的 `assert.h`，run 47238419960 实测），收尾阶段为后续步骤摘除
+  llvm-mingw 并钉回 aarch64 msvc 主机工具链（与 platform-verification 的 ARM64 交叉检查
+  同口径）。等价证据：真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout
   逐字一致、报告 JSON 逐字段一致（仅换行按仓库 LF 口径，Python 在 Windows 上写 CRLF）；
   xtask 单测 91/91。**未取得**：优雅停止项只证明“可停止且无残留”（SIGTERM 无法由安全 Rust
   发出，见 ADR-116 §2.4），可优雅停止仍由 Ctrl-C 路径承担；其余 18 个 Python 脚本未迁，
