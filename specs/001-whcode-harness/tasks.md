@@ -3608,9 +3608,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   未注入工作区根显式 invalid_state）；GUI 预览面板对二进制显示类型提示与“在系统打开”，
   打开失败显式。diff 视图默认折叠长段上下文（保留变更行与前后 3 行）、可展开，行文本二次
   脱敏（Bearer／`sk-`／`token=` 等），有折叠与脱敏单测。gui 67/67、app preview 4/4、
-  web preview 路由 1/1、platform open 1/1。**未完成／缺口**：markdown／mermaid 渲染、
-  应用内图片渲染（改为系统打开）、工具卡内联 diff、Web diff 折叠的同语义（Web 目前只读
-  `/api/diff` 平铺）——故不勾选，Check 518 保持 `missing`。
+  web preview 路由 1/1、platform open 1/1。**第三批进度（2026-12-04，G4 续）**：diff 折叠纯逻辑下沉
+  `whcode-app::diff_fold`（`DIFF_CONTEXT_KEEP`／`DiffRenderRow`／`redact_diff_text`／
+  `fold_diff_lines`），GUI 与 Web 复用同一实现（消除重复）；`GET /api/diff` 增 `expanded`
+  参数并返回 `folded` 渲染行（折叠计数行／实行，与 GUI 同语义），Web `app.js` 渲染折叠
+  计数行（复用 `gui.diff.folded` 词条）。app diff_fold 3 条、web 路由断言、gui diff 3 条
+  全绿；前端预算与 PO 门禁通过。**未完成／缺口**：markdown／mermaid 渲染、
+  应用内图片渲染（改为系统打开）、工具卡内联 diff——故不勾选，Check 518 保持 `missing`。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）

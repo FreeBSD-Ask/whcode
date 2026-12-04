@@ -34,6 +34,7 @@ use iced::{
 };
 use whcode_app::SessionSort;
 use whcode_app::commands::{CommandExecutor, FrontendCommand};
+use whcode_app::diff_fold::{DiffRenderRow, fold_diff_lines};
 use whcode_app::panels::{McpStatus, SubagentState};
 use whcode_app::view_source::{
     CheckpointItem, PanelsSnapshot, SessionRow as ViewSessionRow, TaskRow as ViewTaskRow,
@@ -5050,133 +5051,11 @@ fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
 /// diff 渲染行上限（与数据面 `MAX_CONVERGE_DIFFERENCES=200` 同口径；此处截断只作防御）。
 const MAX_RENDERED_DIFF_ROWS: usize = 200;
 
-/// 折叠时保留的上下文行数（变更行前后各保留该数；行首行尾同样保留）。
-const DIFF_CONTEXT_KEEP: usize = 3;
-
-/// diff 渲染行（折叠后；T446 G3-04）。
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum DiffRenderRow {
-    /// 实际行（marker ＋ 已脱敏文本）。
-    Line { marker: char, text: String },
-    /// 被折叠的连续上下文行数。
-    Folded(usize),
-}
-
-/// diff 文本脱敏（T446 G3-04）：不减少既有脱敏，只在本层再拦一层。
-///
-/// 规则保守、确定性，不改动普通文本：`Bearer` 后的值、`sk-` 前缀令牌、以及
-/// `token=`／`secret=`／`password=`／`api_key=`／`apikey=`／`authorization=` 的值
-/// 统一替换为 `***`；键名与行结构保留（diff 对照仍可读）。
-fn redact_diff_text(text: &str) -> String {
-    const SECRET_KEYS: [&str; 6] = [
-        "token",
-        "secret",
-        "password",
-        "api_key",
-        "apikey",
-        "authorization",
-    ];
-    let mut out = String::with_capacity(text.len());
-    let mut mask_next = false;
-    for chunk in text.split_inclusive(char::is_whitespace) {
-        let core = chunk.trim_end();
-        let tail = &chunk[core.len()..];
-        if core.is_empty() {
-            out.push_str(chunk);
-            continue;
-        }
-        if mask_next {
-            out.push_str("***");
-            mask_next = false;
-        } else if core == "Bearer" || core == "bearer" {
-            out.push_str(core);
-            mask_next = true;
-        } else if let Some((key, _)) = core.split_once('=') {
-            let lower = key.to_ascii_lowercase();
-            if SECRET_KEYS.iter().any(|secret| lower.ends_with(secret)) {
-                out.push_str(key);
-                out.push_str("=***");
-            } else {
-                out.push_str(core);
-            }
-        } else if core.starts_with("sk-") && core.len() > 5 {
-            out.push_str("sk-***");
-        } else if core.starts_with("Bearer") && core.len() > 6 {
-            out.push_str("Bearer ***");
-        } else {
-            out.push_str(core);
-        }
-        out.push_str(tail);
-    }
-    out
-}
-
-/// 计算折叠后的 diff 行（T446 G3-04）：变更行全部保留；上下文行只保留变更前后
-/// [`DIFF_CONTEXT_KEEP`] 行与文件首尾各若干行，其余连续上下文折叠为计数行。
-///
-/// `expanded=true` 时不折叠（仍脱敏、仍受 `MAX_RENDERED_DIFF_ROWS` 限制）。
-fn fold_diff_lines(
-    lines: &[whcode_app::view_source::DiffLine],
-    expanded: bool,
-) -> Vec<DiffRenderRow> {
-    let render = |line: &whcode_app::view_source::DiffLine| DiffRenderRow::Line {
-        marker: line.marker,
-        text: redact_diff_text(&line.text),
-    };
-    if expanded {
-        return lines.iter().map(render).collect();
-    }
-    let mut keep = vec![false; lines.len()];
-    for (index, line) in lines.iter().enumerate() {
-        if line.marker == ' ' {
-            continue;
-        }
-        let start = index.saturating_sub(DIFF_CONTEXT_KEEP);
-        let end = index
-            .saturating_add(DIFF_CONTEXT_KEEP)
-            .min(lines.len().saturating_sub(1));
-        for slot in keep.iter_mut().take(end + 1).skip(start) {
-            *slot = true;
-        }
-    }
-    // 首尾各保留若干上下文：全上下文 diff（无 +／-）也有可读内容，不被整段折叠。
-    for slot in keep.iter_mut().take(DIFF_CONTEXT_KEEP) {
-        *slot = true;
-    }
-    for slot in keep
-        .iter_mut()
-        .skip(lines.len().saturating_sub(DIFF_CONTEXT_KEEP))
-    {
-        *slot = true;
-    }
-    let mut rows = Vec::with_capacity(lines.len());
-    let mut index = 0;
-    while index < lines.len() {
-        if keep[index] {
-            rows.push(render(&lines[index]));
-            index += 1;
-            continue;
-        }
-        let start = index;
-        while index < lines.len() && !keep[index] {
-            index += 1;
-        }
-        let count = index - start;
-        // 单行间隙折叠反而妨碍阅读，直接展示。
-        if count == 1 {
-            rows.push(render(&lines[start]));
-        } else {
-            rows.push(DiffRenderRow::Folded(count));
-        }
-    }
-    rows
-}
-
 /// diff 视图（T260／FR-622）：unified 文本行＋3px 内嵌左色条；`+`／`-`／上下文三态
 /// 着色，`+`／`-` 前缀始终保留（状态不只靠颜色，ui-design §3）。数据面已按 200 行
 /// 截断并显式置 `truncated`，此处不再扩展读取面。
 ///
-/// T446 G3-04：默认折叠长段上下文（可展开），行文本经 [`redact_diff_text`] 脱敏；
+/// T446 G3-04：默认折叠长段上下文（可展开），行文本经 `whcode_app::diff_fold::redact_diff_text` 脱敏；
 /// 着色与左色条只依赖 marker，折叠行用次级前景色。
 fn diff_body(state: &State) -> Element<'_, Message> {
     let rtl = is_rtl_locale(&state.texts.locale);
@@ -9693,74 +9572,6 @@ mod tests {
             diff_line_color(GuiTheme::WhcodeNight, ' '),
             GuiTheme::WhcodeNight.colors().1
         );
-    }
-
-    /// T446 G3-04：长段上下文默认折叠、变更行全部保留；展开态不折叠；脱敏只改
-    /// 敏感值不改普通文本与键名；折叠计数正确。
-    #[test]
-    fn diff_folding_and_redaction_are_explicit() {
-        use whcode_app::view_source::DiffLine;
-        let context = |text: &str| DiffLine {
-            marker: ' ',
-            text: text.to_string(),
-        };
-        let mut lines = Vec::new();
-        for index in 0..10 {
-            lines.push(context(&format!("ctx-{index}")));
-        }
-        lines.push(DiffLine {
-            marker: '-',
-            text: "old".to_string(),
-        });
-        lines.push(DiffLine {
-            marker: '+',
-            text: "new api_key=sk-live-123456 token=abc".to_string(),
-        });
-        for index in 0..10 {
-            lines.push(context(&format!("tail-{index}")));
-        }
-        let folded = fold_diff_lines(&lines, false);
-        assert!(
-            folded
-                .iter()
-                .any(|row| matches!(row, DiffRenderRow::Folded(_)))
-        );
-        assert_eq!(
-            folded
-                .iter()
-                .filter(|row| matches!(row, DiffRenderRow::Line { marker, .. } if *marker != ' '))
-                .count(),
-            2,
-            "变更行不得被折叠"
-        );
-        assert!(folded.len() < lines.len(), "折叠必须减少渲染行");
-        // 上下文保留：变更前后各 3 行 + 首 3 行 + 尾 3 行（去重后由折叠计数补足）。
-        let kept_context = folded
-            .iter()
-            .filter(|row| matches!(row, DiffRenderRow::Line { marker, .. } if *marker == ' '))
-            .count();
-        assert!(kept_context >= DIFF_CONTEXT_KEEP * 2);
-
-        let expanded = fold_diff_lines(&lines, true);
-        assert_eq!(expanded.len(), lines.len(), "展开态逐行渲染");
-        assert!(
-            expanded
-                .iter()
-                .all(|row| matches!(row, DiffRenderRow::Line { .. })),
-            "展开态不得出现折叠行"
-        );
-
-        let redacted =
-            redact_diff_text("auth: Bearer abc.def password=hunter2 user=alice sk-test-999");
-        assert!(redacted.contains("Bearer ***"), "{redacted}");
-        assert!(redacted.contains("password=***"), "{redacted}");
-        assert!(redacted.contains("sk-***"), "{redacted}");
-        assert!(
-            redacted.contains("user=alice"),
-            "普通文本不得改写：{redacted}"
-        );
-        assert!(!redacted.contains("hunter2"));
-        assert!(!redacted.contains("abc.def"));
     }
 
     /// T446 G3-04：diff 视图折叠开关走消息更新，视图可构建；空 diff 仍是正确空态。

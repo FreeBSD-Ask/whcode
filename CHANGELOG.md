@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **diff 折叠下沉 app 并由 Web 复用（2026-12-04，G4／T446 续／FR-817）**：把 GUI 内的纯折叠
+  逻辑（`DIFF_CONTEXT_KEEP`／`DiffRenderRow`／`redact_diff_text`／`fold_diff_lines`）下沉到
+  `whcode_app::diff_fold`，GUI 与 Web 共用同一实现（消除重复口径）；`GET /api/diff` 增
+  `expanded` 参数（缺省折叠）并返回 `folded` 渲染行（折叠计数行／实行），Web `app.js` 据此
+  渲染折叠计数行（复用 `gui.diff.folded` 词条）。app diff_fold 3 条、web 路由断言、gui diff
+  3 条全绿；前端预算（JS 11952 B / CSS 6087 B）与 PO 同步通过。**登记缺口（不排期）**：
+  markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff；T446 不勾，Check 518 保持
+  `missing`。
+
 - **Hook 信任持久化与审计（2026-12-04，G4／T449 续／FR-820／ADR-114 修订）**：信任改为绑定
   **定义指纹**（id＋event＋matcher＋command 的 SHA-256）而非仅 ID，存于工作区库 `hook_trust`
   （迁移 v25，`hook_id` 主键、`fingerprint` 64 位十六进制、行数 ≤64、整体替换与 upsert）；配置

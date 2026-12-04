@@ -786,11 +786,33 @@ async function loadDiff() {
     truncated: body.truncated ? t("web.diff.truncated", "（超限截断）") : "",
   });
   const differences = body.differences ?? [];
+  // T446／FR-817：`folded` 由服务端用 app 同一折叠函数产出（与 GUI diff 视图同语义：
+  // 变更行全留、上下文只留变更前后与首尾若干行，其余连续上下文折叠为计数行）。
+  // 缺省回退平铺 `differences`（旧服务端或展开态）。折叠计数复用 `gui.diff.folded`
+  // 词条（13 语言已覆盖，语义相同），避免重复新增同名文案。
+  const folded = Array.isArray(body.folded) ? body.folded : null;
   list.textContent = "";
   if (differences.length === 0) {
     const empty = document.createElement("li");
     empty.textContent = t("web.diff.empty", "（无差异：全部验收条件通过）");
     list.append(empty);
+    return;
+  }
+  if (folded) {
+    for (const row of folded) {
+      const li = document.createElement("li");
+      if (typeof row.folded === "number") {
+        li.className = "diff-line folded";
+        li.textContent = t("gui.diff.folded", "已折叠 {n} 行上下文", { n: row.folded });
+      } else {
+        const marker = row.marker ?? " ";
+        // T260：+ 增 / - 删 / 上下文；颜色只是增强，标记字符始终保留。
+        li.className =
+          marker === "+" ? "diff-line add" : marker === "-" ? "diff-line del" : "diff-line ctx";
+        li.textContent = `${marker}${row.text ?? ""}`;
+      }
+      list.append(li);
+    }
     return;
   }
   for (const line of differences) {

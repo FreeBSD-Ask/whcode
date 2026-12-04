@@ -659,6 +659,8 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   border-inline-start-color: var(--diff-removed, var(--fg));
 }
 .diff-line.ctx { color: var(--fg); }
+/* T446：折叠计数行（与 GUI diff 视图同语义），次级前景色、无左色条。 */
+.diff-line.folded { color: var(--muted, var(--fg)); font-style: italic; }
 
 /* ── 提示条 ─────────────────────────────────────────────────────────── */
 .banner {

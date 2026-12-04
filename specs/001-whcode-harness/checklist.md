@@ -1922,7 +1922,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   无内嵌查看器）；Web `GET /api/preview`（surface `view.preview`）含越界／未知类型／未注入
   根拒绝；diff 视图默认折叠长上下文（可展开）并对行文本二次脱敏。app preview 4/4、
   web preview 1/1、platform open 1/1、gui 67/67。
-  **未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff、Web diff 折叠；
+  **第三批已取得（2026-12-04，G4 续，本地单测）**：diff 折叠纯逻辑下沉
+  `whcode_app::diff_fold`（`DIFF_CONTEXT_KEEP`／`DiffRenderRow`／`redact_diff_text`／
+  `fold_diff_lines`），GUI 与 Web 复用同一实现；`GET /api/diff` 增 `expanded` 参数并返回
+  `folded` 渲染行（折叠计数行／实行，与 GUI 同语义），Web `app.js` 渲染折叠计数行
+  （复用 `gui.diff.folded` 词条，13 语言已覆盖）。app diff_fold 3/3、web 路由断言
+  （expanded 缺省折叠／显式展开）、gui diff 3/3；前端预算 11952 B JS / 6087 B CSS 通过，
+  PO 同步。**未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff；
   故不勾选。
 
 - [ ] Check 519: [exercised] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：

@@ -1559,26 +1559,46 @@ pub fn handle_request_with_llm(
         (Method::Get, "/api/diff") => {
             // diff 预览（FR-622／174.2）：与 TUI／GUI 同一 converge_differences 路径，
             // 有界 ≤200 行 + truncated 标记；未选会话与数据源失败按错误语义区分。
+            // 折叠（T446／FR-817）：`expanded` 缺省折叠；`folded` 复用 app 同一口径
+            // （`whcode_app::diff_fold`），与 GUI diff 视图同语义——变更行全留、
+            // 上下文只留变更前后与首尾若干行，其余连续上下文折叠为计数行。
             let Some(session) = query_value("session") else {
                 return error_response(&WhError::invalid_state("缺 session 参数"));
             };
+            let expanded = matches!(query_value("expanded"), Some("1" | "true"));
             match whcode_app::overview::converge_differences(conn, &policy, actor, session) {
-                Ok(view) => HttpResponse::json(
-                    200,
-                    &serde_json::json!({
-                        "schema_version": whcode_domain::SCHEMA_VERSION,
-                        "session_id": view.session_id,
-                        "task_count": view.task_count,
-                        "pass_count": view.pass_count,
-                        "fail_count": view.fail_count,
-                        "not_tested_count": view.not_tested_count,
-                        "truncated": view.truncated,
-                        "differences": view.differences.iter().map(|line| serde_json::json!({
-                            "marker": line.marker,
-                            "text": line.text,
-                        })).collect::<Vec<_>>(),
-                    }),
-                ),
+                Ok(view) => {
+                    let folded =
+                        whcode_app::diff_fold::fold_diff_lines(&view.differences, expanded)
+                            .iter()
+                            .map(|row| match row {
+                                whcode_app::diff_fold::DiffRenderRow::Line { marker, text } => {
+                                    serde_json::json!({ "marker": marker, "text": text })
+                                }
+                                whcode_app::diff_fold::DiffRenderRow::Folded(count) => {
+                                    serde_json::json!({ "folded": count })
+                                }
+                            })
+                            .collect::<Vec<_>>();
+                    HttpResponse::json(
+                        200,
+                        &serde_json::json!({
+                            "schema_version": whcode_domain::SCHEMA_VERSION,
+                            "session_id": view.session_id,
+                            "task_count": view.task_count,
+                            "pass_count": view.pass_count,
+                            "fail_count": view.fail_count,
+                            "not_tested_count": view.not_tested_count,
+                            "truncated": view.truncated,
+                            "expanded": expanded,
+                            "differences": view.differences.iter().map(|line| serde_json::json!({
+                                "marker": line.marker,
+                                "text": line.text,
+                            })).collect::<Vec<_>>(),
+                            "folded": folded,
+                        }),
+                    )
+                }
                 Err(error) => error_response(&error),
             }
         }
@@ -4354,6 +4374,22 @@ mod tests {
         assert_eq!(body["schema_version"], whcode_domain::SCHEMA_VERSION);
         assert_eq!(body["session_id"], "S-1");
         assert!(body["differences"].is_array());
+        // T446：缺省折叠（expanded=false），`folded` 为 app 同一口径产出的渲染行。
+        assert_eq!(body["expanded"], false);
+        assert!(body["folded"].is_array());
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &request(Method::Get, "/api/diff?session=S-1&expanded=1", false),
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let expanded_body: serde_json::Value =
+            serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(expanded_body["expanded"], true);
+        assert!(expanded_body["folded"].is_array());
         let response = handle_request(
             &mut conn,
             false,
