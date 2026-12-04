@@ -1718,6 +1718,12 @@ msgstr "(کوئی ڈیٹا نہیں)"
 msgid "tui.footer"
 msgstr "Tab/1-9 مناظر  j/k حرکت  r تازہ کریں  t تھیم  q اختتام  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "ہدف: {goal} · کام {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "ہدف: {goal}"
+
 msgid "tui.header.none"
 msgstr "کوئی سیشن نہیں"
 

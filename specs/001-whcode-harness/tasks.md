@@ -3638,8 +3638,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `goal:<target>:iteration:<n>`，同迭代 `started` 与终态共用一行；迭代只在 `start` 推进；
   终态 `completed`／`failed_closed`／`cancelled`，`passed=true` 判定完成，`failed_closed`
   失败开放；畸形验证按契约失败开放并保留原因；迭代上限 32（超限拒绝不回绕）。5 项测试。
-  **剩余**：todo 摘要（按迭代归属的分组视图）、TUI 目标面板；验证器后端与投影接线未取，
-  故 T447 不勾。
+  **TUI 目标面板（2026-12-04 续）**：`ViewSnapshot.goal_summary` 由装配根准备层生成
+  （当前 Goal 截 60 字符＋待办完成/总数，13 套 `tui.goal.*` 键本地化），TUI 对话视图顶栏
+  追加显示；读失败或无目标按空处理（不伪造）。1 项 TUI 用例（有目标显示／无目标不占位）。
+  **剩余**：todo 摘要（按迭代归属的分组视图）、验证器后端与投影接线；故 T447 不勾。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型

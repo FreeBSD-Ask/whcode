@@ -339,6 +339,9 @@ pub struct ViewSnapshot {
     pub spec_status: String,
     /// 上下文摘要（预算/游标）。
     pub context_summary: String,
+    /// 目标摘要（T447／FR-818）：当前 Goal 与待办计数，准备层本地化生成；
+    /// 空＝无目标（正确的空，不伪造摘要）。
+    pub goal_summary: String,
     /// diff 行（diff 视图）。
     pub diff: Vec<DiffLine>,
     /// 前像清单（preimages 视图，T392）。
@@ -369,6 +372,7 @@ impl ViewSnapshot {
             events: Vec::new(),
             spec_status: String::new(),
             context_summary: String::new(),
+            goal_summary: String::new(),
             diff: Vec::new(),
             preimages: Vec::new(),
             coherence_report: String::new(),
@@ -1011,6 +1015,7 @@ impl Default for ViewSnapshot {
             events: Vec::new(),
             spec_status: String::new(),
             context_summary: String::new(),
+            goal_summary: String::new(),
             diff: Vec::new(),
             preimages: Vec::new(),
             coherence_report: String::new(),

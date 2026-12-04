@@ -1718,6 +1718,12 @@ msgstr "(sin datos)"
 msgid "tui.footer"
 msgstr "Tab/1-9 vistas  j/k mover  r actualizar  t tema  q salir  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "Objetivo: {goal} · tareas {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Objetivo: {goal}"
+
 msgid "tui.header.none"
 msgstr "sin sesión"
 

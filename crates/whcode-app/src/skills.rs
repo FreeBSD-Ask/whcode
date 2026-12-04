@@ -259,7 +259,9 @@ pub fn import_external_skill(
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-'))
     {
-        return Err(WhError::invalid_state("目标技能名非法（限 64 字符、字母数字下划线连字符）"));
+        return Err(WhError::invalid_state(
+            "目标技能名非法（限 64 字符、字母数字下划线连字符）",
+        ));
     }
     if !source.is_dir() {
         return Err(WhError::invalid_state(format!(
@@ -279,8 +281,8 @@ pub fn import_external_skill(
             "SKILL.md 超过 {MAX_SKILL_SOURCE_BYTES} 字节"
         )));
     }
-    let _skill_content = std::fs::read_to_string(&skill_source)
-        .map_err(|err| WhError::io("读取 SKILL.md", &err))?;
+    let _skill_content =
+        std::fs::read_to_string(&skill_source).map_err(|err| WhError::io("读取 SKILL.md", &err))?;
     parse_frontmatter(&_skill_content)?;
 
     let dest = workspace.join(".whcode").join("skills").join(name);
@@ -290,8 +292,7 @@ pub fn import_external_skill(
             dest.display()
         )));
     }
-    std::fs::create_dir_all(&dest)
-        .map_err(|err| WhError::io("创建目标目录", &err))?;
+    std::fs::create_dir_all(&dest).map_err(|err| WhError::io("创建目标目录", &err))?;
 
     let mut queue = vec![source.to_path_buf()];
     let mut files = 0usize;
@@ -319,17 +320,19 @@ pub fn import_external_skill(
                     "导入文件数超过上限 {MAX_IMPORT_FILES}，未写入"
                 )));
             }
-            let len = entry.metadata().map(|meta| meta.len() as usize).unwrap_or(0);
+            let len = entry
+                .metadata()
+                .map(|meta| meta.len() as usize)
+                .unwrap_or(0);
             bytes = bytes.saturating_add(len);
             if bytes > MAX_IMPORT_BYTES {
                 return Err(WhError::invalid_state(format!(
                     "导入体积超过上限 {MAX_IMPORT_BYTES} 字节，未写入"
                 )));
             }
-            let relative = path.strip_prefix(source).map_err(|err| WhError::new(
-                ErrorCode::InvalidState,
-                format!("相对路径计算失败：{err}"),
-            ))?;
+            let relative = path.strip_prefix(source).map_err(|err| {
+                WhError::new(ErrorCode::InvalidState, format!("相对路径计算失败：{err}"))
+            })?;
             let target = dest.join(relative);
             if let Some(parent) = target.parent() {
                 std::fs::create_dir_all(parent).map_err(|err| WhError::io("创建子目录", &err))?;
@@ -504,19 +507,26 @@ description: 大文件
         let dir = workspace();
         let source = dir.join("external/review");
         std::fs::create_dir_all(&source).expect("建源目录");
-        std::fs::write(source.join("SKILL.md"), "---\nname: review\ndescription: 评审\n---\n").expect("写 SKILL");
+        std::fs::write(
+            source.join("SKILL.md"),
+            "---\nname: review\ndescription: 评审\n---\n",
+        )
+        .expect("写 SKILL");
         std::fs::write(source.join("detail.md"), "细节\n").expect("写引用");
         std::fs::create_dir_all(source.join("sub")).expect("建子目录");
         std::fs::write(source.join("sub/extra.md"), "额外\n").expect("写子文件");
 
-        let outcome = import_external_skill(&dir, &source, "review", ImportMode::Copy).expect("导入");
+        let outcome =
+            import_external_skill(&dir, &source, "review", ImportMode::Copy).expect("导入");
         assert_eq!(outcome.files, 3, "SKILL.md＋detail＋子文件");
         assert!(outcome.target.exists());
-        assert!(scan_skills(&dir)
-            .expect("扫描")
-            .0
-            .iter()
-            .any(|skill| skill.name == "review"));
+        assert!(
+            scan_skills(&dir)
+                .expect("扫描")
+                .0
+                .iter()
+                .any(|skill| skill.name == "review")
+        );
 
         // 已存在目标不覆盖。
         assert!(
@@ -544,7 +554,11 @@ description: 大文件
         let dir = workspace();
         let source = dir.join("external/big");
         std::fs::create_dir_all(&source).expect("建目录");
-        std::fs::write(source.join("SKILL.md"), "---\nname: big\ndescription: 大\n---\n").expect("写 SKILL");
+        std::fs::write(
+            source.join("SKILL.md"),
+            "---\nname: big\ndescription: 大\n---\n",
+        )
+        .expect("写 SKILL");
         for index in 0..MAX_IMPORT_FILES + 2 {
             std::fs::write(source.join(format!("f{index:03}.txt")), "x").expect("写文件");
         }

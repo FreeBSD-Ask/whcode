@@ -1718,6 +1718,12 @@ msgstr "（データなし）"
 msgid "tui.footer"
 msgstr "Tab/1-9 ビュー  j/k 移動  r 更新  t テーマ  q 終了  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "目標：{goal} · Todo {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "目標：{goal}"
+
 msgid "tui.header.none"
 msgstr "セッション未選択"
 

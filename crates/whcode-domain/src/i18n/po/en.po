@@ -1718,6 +1718,12 @@ msgstr "(no data)"
 msgid "tui.footer"
 msgstr "Tab/1-9 views  j/k move  r refresh  t theme  q quit  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "Goal: {goal} · todos {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Goal: {goal}"
+
 msgid "tui.header.none"
 msgstr "no session"
 

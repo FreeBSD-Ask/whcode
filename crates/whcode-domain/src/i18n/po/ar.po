@@ -1718,6 +1718,12 @@ msgstr "(لا بيانات)"
 msgid "tui.footer"
 msgstr "Tab/1-9 طرق عرض  j/k للتنقل  r للتحديث  t للسمة  q للخروج  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "الهدف: {goal} · المهام {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "الهدف: {goal}"
+
 msgid "tui.header.none"
 msgstr "لا جلسة"
 

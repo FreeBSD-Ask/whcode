@@ -1718,6 +1718,12 @@ msgstr "（暂无数据）"
 msgid "tui.footer"
 msgstr "Tab/1-9 视图  j/k 移动  r 刷新  t 主题  q 退出  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "目标：{goal} · 待办 {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "目标：{goal}"
+
 msgid "tui.header.none"
 msgstr "未选择会话"
 

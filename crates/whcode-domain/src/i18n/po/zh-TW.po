@@ -1718,6 +1718,12 @@ msgstr "（尚無資料）"
 msgid "tui.footer"
 msgstr "Tab/1-9 檢視  j/k 移動  r 重新整理  t 主題  q 結束  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "目標：{goal} · 待辦 {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "目標：{goal}"
+
 msgid "tui.header.none"
 msgstr "未選取工作階段"
 

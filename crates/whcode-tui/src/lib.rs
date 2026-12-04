@@ -2341,10 +2341,13 @@ fn draw_frame(
         ],
     );
     let session_label = session.unwrap_or_else(|| texts.resolve("tui.header.none"));
-    frame.render_widget(
-        Paragraph::new(Line::from(format!("{header}  |  {session_label}"))).style(base),
-        rows[0],
-    );
+    // T447／FR-818：对话视图在顶栏追加目标摘要（准备层本地化；空＝无目标，不占位）。
+    let mut header_line = format!("{header}  |  {session_label}");
+    if view == ViewId::Chat && !snapshot.goal_summary.is_empty() {
+        header_line.push_str("  |  ");
+        header_line.push_str(&snapshot.goal_summary);
+    }
+    frame.render_widget(Paragraph::new(Line::from(header_line)).style(base), rows[0]);
 
     // 2) 中部：导航栏 + 主面板。
     draw_content(frame, rows[1], snapshot, view, base, texts, chat);
@@ -3072,6 +3075,20 @@ mod tests {
             "键位提示栏必须是末行：{:?}",
             lines[23]
         );
+    }
+
+    /// T447／FR-818：对话视图顶栏显示目标摘要；无目标时不占位。
+    #[test]
+    fn chat_header_shows_goal_summary_only_when_present() {
+        let mut snapshot = fixture_snapshot(ViewId::Chat);
+        snapshot.goal_summary = "目标：完成 G4 · 待办 1/2".to_string();
+        let text = render_snapshot_text(&snapshot, 120, 12);
+        assert!(text.contains("完成 G4"), "目标摘要必须可见：{text}");
+
+        let empty = fixture_snapshot(ViewId::Chat);
+        assert!(empty.goal_summary.is_empty(), "夹具默认无目标");
+        let text = render_snapshot_text(&empty, 120, 12);
+        assert!(!text.contains("目标："), "无目标不得伪造摘要：{text}");
     }
 
     /// T195：CJK 标题按显示列截断——任何一行都不得越过终端列宽，超长以 `~` 收尾。

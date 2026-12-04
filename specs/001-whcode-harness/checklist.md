@@ -1935,7 +1935,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   /api/goal`（未知 action／缺参 400）；CUI `whcode session goal --text|--resume`（互斥
   校验）；surface `session.goal` 登记 CUI／GUI／Web 已实现、TUI 按六视图排除。测试：
   gui 目标入队／退出确认 1 条、web goal 路由 1 条、bin CUI goal 1 条、app goal 2 条。
-  **未取得**：Goal 验证分界／todo 摘要（T447 其余面）与 TUI 目标面板，故 T447 不勾。
+  **验证分界与 TUI 面板（同日续）**：`goal_verification` 5 条用例（行身份与迭代归属、未通过
+  继续／通过完成、`failed_closed` 失败开放、取消不完成、畸形失败开放、上限拒绝）；
+  TUI 对话视图顶栏显示 `ViewSnapshot.goal_summary`（Goal 截 60 字符＋待办计数，13 套本地化，
+  无目标不占位），1 条用例。**未取得**：todo 摘要分组视图、验证器后端与投影接线；T447 不勾。
 
 - [ ] Check 520: [exercised] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可

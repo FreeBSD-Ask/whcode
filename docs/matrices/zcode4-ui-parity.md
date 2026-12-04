@@ -43,7 +43,7 @@
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
-| G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；todo 摘要分组与投影接线未取 | 部分 | FR-818／T447 | 投影行变化 |
+| G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；TUI 对话顶栏显示 Goal＋待办计数摘要（13 套本地化）；todo 摘要分组与投影接线未取 | 部分 | FR-818／T447 | 投影行变化 |
 | H 技能 | SKILL.md 与 frontmatter | `docs/skills/*` | ADR-053 | 已对齐 | 既有 FR-791 | 技能格式变化 |
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；GUI `/skills` 只读列出（前 8 项、空目录说明）；`$` mention 候选行按前缀过滤（≤8）并插入 `$name `，不扫描正文／不发模型 | 部分 | FR-820／T449／Check 521 | 目录协议变化 |
 | H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |

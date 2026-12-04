@@ -1718,6 +1718,12 @@ msgstr "(कोई डेटा नहीं)"
 msgid "tui.footer"
 msgstr "Tab/1-9 दृश्य  j/k चलें  r ताज़ा करें  t थीम  q बाहर निकलें  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "लक्ष्य: {goal} · कार्य {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "लक्ष्य: {goal}"
+
 msgid "tui.header.none"
 msgstr "कोई सत्र नहीं"
 

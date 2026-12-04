@@ -1718,6 +1718,12 @@ msgstr "(데이터 없음)"
 msgid "tui.footer"
 msgstr "Tab/1-9 보기  j/k 이동  r 새로 고침  t 테마  q 종료  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "목표: {goal} · 할 일 {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "목표: {goal}"
+
 msgid "tui.header.none"
 msgstr "선택한 세션 없음"
 

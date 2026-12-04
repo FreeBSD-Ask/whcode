@@ -1718,6 +1718,12 @@ msgstr "(কোনো তথ্য নেই)"
 msgid "tui.footer"
 msgstr "Tab/1-9 ভিউ  j/k সরান  r রিফ্রেশ  t থিম  q প্রস্থান  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "লক্ষ্য: {goal} · কাজ {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "লক্ষ্য: {goal}"
+
 msgid "tui.header.none"
 msgstr "সেশন নেই"
 

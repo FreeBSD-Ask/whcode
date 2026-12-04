@@ -1718,6 +1718,12 @@ msgstr "(keine Daten)"
 msgid "tui.footer"
 msgstr "Tab/1-9 Ansichten  j/k bewegen  r aktualisieren  t Design  q beenden  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "Ziel: {goal} · Aufgaben {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Ziel: {goal}"
+
 msgid "tui.header.none"
 msgstr "keine Sitzung"
 

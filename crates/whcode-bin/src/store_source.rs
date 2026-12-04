@@ -34,6 +34,8 @@ const EVENT_TAIL: usize = 200;
 const CONTEXT_DISPLAY_BUDGET: usize = 4096;
 /// 事件摘要最大字符数（准备层截断；帧路径不解析 JSON）。
 const SUMMARY_CHARS: usize = 96;
+/// 目标摘要中目标文本的展示字符上限（超出截断并加省略号）。
+const GOAL_SUMMARY_CHARS: usize = 60;
 
 /// 工作区只读视图数据源。
 pub struct StoreViewSource {
@@ -584,6 +586,9 @@ impl ViewSource for StoreViewSource {
         if let Some(session) = session {
             let conn = self.conn.lock().expect("store 连接锁中毒");
             snapshot.plan_active = whcode_app::plan::is_active(&conn, session).unwrap_or(false);
+            // T447／FR-818：Goal 与待办摘要（辅助显示；读失败按空处理，不伪造）。
+            snapshot.goal_summary =
+                goal_summary_line(&conn, session, &self.policy, &self.actor, &self.texts);
         }
         snapshot
     }
@@ -970,6 +975,45 @@ fn no_session(view: ViewId, texts: &I18n) -> ViewSnapshot {
     let mut snapshot = ViewSnapshot::empty(view);
     snapshot.summary = texts.resolve("tui.no_session").to_string();
     snapshot
+}
+
+/// 目标摘要（T447／FR-818）：当前 Goal 文本（截 60 字符）与待办完成/总数。
+///
+/// 无目标或读取失败返回空串——辅助显示不阻断主流程，也不伪造“0 个目标”。
+fn goal_summary_line(
+    conn: &Connection,
+    session: &str,
+    policy: &whcode_app::DefaultPolicy,
+    actor: &whcode_app::Actor,
+    texts: &I18n,
+) -> String {
+    let Ok(Some(goal)) = whcode_app::current_goal(conn, policy, actor, session) else {
+        return String::new();
+    };
+    let mut text = goal.text.trim().to_string();
+    if text.is_empty() {
+        return String::new();
+    }
+    if text.chars().count() > GOAL_SUMMARY_CHARS {
+        text = text.chars().take(GOAL_SUMMARY_CHARS).collect();
+        text.push('…');
+    }
+    let todos = whcode_app::current_todos(conn, policy, actor, session).ok();
+    match todos {
+        Some(view) if !view.items.is_empty() => {
+            let counts = whcode_app::counts_by_status(&view.items);
+            let done = counts.get("completed").copied().unwrap_or(0);
+            texts.resolve_fmt(
+                "tui.goal.summary",
+                &[
+                    ("goal", &text),
+                    ("done", &done.to_string()),
+                    ("total", &view.items.len().to_string()),
+                ],
+            )
+        }
+        _ => texts.resolve_fmt("tui.goal.summary_no_todos", &[("goal", &text)]),
+    }
 }
 
 /// 载荷摘要：折叠空白并截断到 [`SUMMARY_CHARS`] 字符（不解析 JSON）。

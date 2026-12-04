@@ -1718,6 +1718,12 @@ msgstr "(нет данных)"
 msgid "tui.footer"
 msgstr "Tab/1-9 видов  j/k переход  r обновить  t тема  q выход  |  {cols}x{rows}"
 
+msgid "tui.goal.summary"
+msgstr "Цель: {goal} · задачи {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Цель: {goal}"
+
 msgid "tui.header.none"
 msgstr "сессия не выбрана"
 
