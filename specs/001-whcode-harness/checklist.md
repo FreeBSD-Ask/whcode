@@ -1990,8 +1990,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   CUI `whcode hook list`／`trust <id>`／`revoke <id>` 把信任持久化接成真实信号链
   （列表 → 信任 → 重载恢复 → 撤销，1 条 bin 用例；surface `hook.list`／`hook.trust`／
   `hook.revoke`）。
+  **GUI 信任审批（2026-12-05 续）**：设置面板 Hook 节每行按信任态给“信任/撤销”按钮，
+  动作经 `HooksSource::trust_hook`／`revoke_hook`（能力 `hook.trust.write`）由装配根
+  `WorkspaceHooksSource` 调 `trust_persisted`／`revoke_persisted` 落库并审计，成功后重拉
+  由真实持久态驱动展示、不在本地伪造；只读来源默认“不支持”。gui 1 条用例（信任→刷新
+  已信任、撤销→回待审批）、bin `hooks_source` 1 条用例（信任→持久化→重读已信任；撤销→
+  回待审批），不执行 Hook、不注入正文。
   **登记缺口（不排期）**：真实子进程执行器、软链导入与导入 UI、
-  GUI 信任面板、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记
+  与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记
   “有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：

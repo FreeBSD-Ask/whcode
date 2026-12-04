@@ -13,6 +13,16 @@
 
 ### 变更
 
+- **GUI Hook 信任审批（2026-12-05，T449 续／FR-820／ADR-114）**：设置面板 Hook 节在只读
+  列表上，每行按信任态给“信任/撤销”按钮——待审批行给“信任”、已信任行给“撤销”；动作经
+  `HooksSource::trust_hook`／`revoke_hook`（能力 `hook.trust.write`）由装配根
+  `WorkspaceHooksSource` 调 `whcode_app::hooks::trust_persisted`／`revoke_persisted` 落库
+  （`hook_trust`，schema v25）并审计（`permission_change`／`hook:<id>`，不记命令正文），
+  成功后重拉由真实持久态驱动展示、不在本地伪造；只读来源默认“不支持”。i18n 3 键×13＋PO，
+  hook 节 hint 改为“即时持久化并审计”。证据：clippy（gui/bin）零告警、
+  gui 84（含 `hook_trust_and_revoke`）、bin `hooks_source` 2、domain i18n 对等 17；
+  Check 521 保持 `[exercised]`（真实子进程执行器、软链导入、ZCode 配置兼容仍为缺口）。
+
 - **工具链 Rust 化：clean／record-deps 迁移（2026-12-05，G5-02／T457／FR-828／ADR-107）**：
   `clean.py` 迁为 `whcode-xtask clean`（B3），`platform-matrix/record_deps.py` 迁为
   `whcode-xtask record-deps`（B5），两脚本删除；`build-release.yml`／`platform-verification.yml`
