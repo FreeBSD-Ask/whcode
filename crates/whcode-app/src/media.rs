@@ -312,18 +312,25 @@ mod tests {
 
     #[test]
     fn workspace_path_rejects_parent_dir_escape_and_foreign_roots() {
-        let root = Path::new("C:/work/ws");
-        assert!(validate_workspace_path(root, Path::new("C:/work/ws/a.png")).is_ok());
+        // 平台无关的绝对路径：用临时目录构造 root 与候选，避免硬编码盘符（`C:/...` 在
+        // FreeBSD/Linux 上不是绝对路径，`validate_workspace_path` 会按相对路径拒绝，
+        // 使该用例在非 Windows 平台恒红——这是夹具缺陷，不是实现缺陷）。
+        let base = std::env::temp_dir();
+        let root = base.join("whcode-media-ws-root");
+        assert!(
+            validate_workspace_path(&root, &root.join("a.png")).is_ok(),
+            "工作区内绝对路径必须通过"
+        );
         assert_eq!(
-            validate_workspace_path(root, Path::new("C:/work/ws/../secret.png")),
+            validate_workspace_path(&root, &root.join("..").join("secret.png")),
             Err(AttachmentError::PathOutsideWorkspace)
         );
         assert_eq!(
-            validate_workspace_path(root, Path::new("C:/other/a.png")),
+            validate_workspace_path(&root, &base.join("whcode-media-other").join("a.png")),
             Err(AttachmentError::PathOutsideWorkspace)
         );
         assert_eq!(
-            validate_workspace_path(root, Path::new("a.png")),
+            validate_workspace_path(&root, Path::new("a.png")),
             Err(AttachmentError::PathOutsideWorkspace),
             "相对路径必须显式拒绝"
         );
