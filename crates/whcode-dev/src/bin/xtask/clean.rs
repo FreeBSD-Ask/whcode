@@ -408,22 +408,9 @@ fn is_link_like(path: &Path) -> bool {
         Err(_) => return true,
     };
     let file_type = meta.file_type();
-    if file_type.is_symlink() {
-        return true;
-    }
-    #[cfg(windows)]
-    {
-        // 安全 API（无 unsafe）：FileTypeExt 判定符号链接，MetadataExt 兜底重解析点（junction）。
-        use std::os::windows::fs::{FileTypeExt, MetadataExt};
-        if file_type.is_symlink_dir() || file_type.is_symlink_file() {
-            return true;
-        }
-        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0000_0400;
-        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            return true;
-        }
-    }
-    false
+    // `is_symlink()` 跨平台覆盖符号链接；Windows 上自 Rust 1.58 起 junction 也判定为
+    // symlink，故无需平台条件编译（NFR-101：分层门禁禁止 `whcode-platform` 之外的 cfg）。
+    file_type.is_symlink()
 }
 
 /// `git ls-files --error-unmatch`：文件是否被 git 跟踪（跟踪文件永不清理）。
@@ -728,36 +715,33 @@ fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active
 
 /// 列出正在运行的构建进程名（Windows tasklist；其他平台返回空），排序去重。
 fn build_processes_running() -> Vec<String> {
-    #[cfg(not(windows))]
-    {
-        Vec::new()
+    // 运行时判定平台（NFR-101 禁止 `whcode-platform` 之外的 cfg）；非 Windows 无 tasklist。
+    if std::env::consts::OS != "windows" {
+        return Vec::new();
     }
-    #[cfg(windows)]
-    {
-        let Ok(output) = Command::new("tasklist")
-            .args(["/FO", "CSV", "/NH"])
-            .output()
-        else {
-            return Vec::new();
-        };
-        let text = String::from_utf8_lossy(&output.stdout);
-        let mut running: Vec<String> = Vec::new();
-        for line in text.lines() {
-            // 与 Python 同口径：去空白、去首尾引号后按 `","` 切分取首列，再小写。
-            let name = line
-                .trim()
-                .trim_matches('"')
-                .split("\",\"")
-                .next()
-                .unwrap_or("")
-                .to_lowercase();
-            if BUILD_PROCESS_NAMES.contains(&name.as_str()) && !running.contains(&name) {
-                running.push(name);
-            }
+    let Ok(output) = Command::new("tasklist")
+        .args(["/FO", "CSV", "/NH"])
+        .output()
+    else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut running: Vec<String> = Vec::new();
+    for line in text.lines() {
+        // 与 Python 同口径：去空白、去首尾引号后按 `","` 切分取首列，再小写。
+        let name = line
+            .trim()
+            .trim_matches('"')
+            .split("\",\"")
+            .next()
+            .unwrap_or("")
+            .to_lowercase();
+        if BUILD_PROCESS_NAMES.contains(&name.as_str()) && !running.contains(&name) {
+            running.push(name);
         }
-        running.sort();
-        running
     }
+    running.sort();
+    running
 }
 
 /// 删除对象；链接只删链接本身、目录用 ignore-errors 语义、文件删链接。返回 None 表示成功。

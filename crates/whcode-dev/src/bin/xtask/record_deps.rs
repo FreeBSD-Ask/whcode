@@ -194,7 +194,7 @@ fn known_tool_paths(name: &str) -> Vec<PathBuf> {
 /// 在 PATH 各目录中查找可执行文件（Windows 按 PATHEXT 追加扩展名）。
 fn find_in_path(name: &str) -> Option<PathBuf> {
     let path_var = std::env::var_os("PATH")?;
-    let extensions: Vec<String> = if cfg!(windows) {
+    let extensions: Vec<String> = if std::env::consts::OS == "windows" {
         std::env::var("PATHEXT")
             .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string())
             .split(';')
@@ -209,7 +209,7 @@ fn find_in_path(name: &str) -> Option<PathBuf> {
         if direct.is_file() {
             return Some(direct);
         }
-        if cfg!(windows) {
+        if std::env::consts::OS == "windows" {
             for extension in &extensions {
                 let candidate = dir.join(format!("{name}{extension}"));
                 if candidate.is_file() {
@@ -243,9 +243,9 @@ fn home_dir() -> Option<PathBuf> {
 
 /// 平台系统名（对应 Python `platform.system()` 首字母大写口径）。
 fn os_name() -> String {
-    if cfg!(windows) {
+    if std::env::consts::OS == "windows" {
         "Windows".to_string()
-    } else if cfg!(target_os = "macos") {
+    } else if std::env::consts::OS == "macos" {
         "Darwin".to_string()
     } else {
         let uname = run(Path::new("."), "uname", &["-s".to_string()]);
@@ -260,7 +260,7 @@ fn os_name() -> String {
 
 /// 平台发布名（对应 Python `platform.release()`）。Windows 走客户端 release 映射表。
 fn os_release() -> String {
-    if !cfg!(windows) {
+    if std::env::consts::OS != "windows" {
         let uname = run(Path::new("."), "uname", &["-r".to_string()]);
         let value = first_line(&uname.merged);
         return if value.starts_with(NO_EVIDENCE) {
@@ -310,7 +310,7 @@ fn os_release() -> String {
 
 /// 平台版本号（对应 Python `platform.version()`）。Windows 取 `major.minor.build`。
 fn os_version() -> String {
-    if !cfg!(windows) {
+    if std::env::consts::OS != "windows" {
         let uname = run(Path::new("."), "uname", &["-v".to_string()]);
         let value = first_line(&uname.merged);
         return if value.starts_with(NO_EVIDENCE) {
@@ -327,7 +327,7 @@ fn os_version() -> String {
 
 /// 机器架构（对应 Python `platform.machine()`）。Windows 用 `PROCESSOR_ARCHITECTURE`。
 fn os_machine() -> String {
-    if cfg!(windows) {
+    if std::env::consts::OS == "windows" {
         return std::env::var("PROCESSOR_ARCHITECTURE").unwrap_or_default();
     }
     let uname = run(Path::new("."), "uname", &["-m".to_string()]);
@@ -341,7 +341,7 @@ fn os_machine() -> String {
 
 /// 详细平台串（对应 Python `platform.platform()`）。Windows 为 `system-release-version-csd`。
 fn os_detailed(release: &str, version: &str) -> String {
-    if cfg!(windows) {
+    if std::env::consts::OS == "windows" {
         let csd = windows_service_pack();
         format!("Windows-{release}-{version}-{csd}")
     } else {
@@ -410,7 +410,7 @@ fn windows_service_pack() -> String {
 
 /// CPU 型号（对应 Python `platform.processor()`）。取不到时如实标注缺失。
 fn cpu_model() -> String {
-    if cfg!(windows) {
+    if std::env::consts::OS == "windows" {
         if let Some(identifier) = std::env::var_os("PROCESSOR_IDENTIFIER")
             && !identifier.is_empty()
         {
@@ -418,7 +418,7 @@ fn cpu_model() -> String {
         }
         return format!("{NO_EVIDENCE}：平台未提供 CPU 型号>");
     }
-    if cfg!(target_os = "macos") {
+    if std::env::consts::OS == "macos" {
         let output = run(
             Path::new("."),
             "sysctl",
@@ -454,7 +454,7 @@ fn logical_cores() -> String {
 /// 物理内存总量（字节）。Windows 用 PowerShell 查 `Win32_ComputerSystem`；其他平台与
 /// Python 版同口径标注缺失（本迁移只实现 Windows 探测）。
 fn total_memory_bytes() -> String {
-    if !cfg!(windows) {
+    if std::env::consts::OS != "windows" {
         return format!("{NO_EVIDENCE}：本脚本只实现了 Windows 探测>");
     }
     let output = run(
@@ -614,7 +614,7 @@ fn find_windows_sdk() -> String {
 /// ADR-073：Windows 编译目标已是 gnullvm，但 DuckDB 官方只发 MSVC 载荷，故返回
 /// `*-windows-msvc` 用于在 vendor 目录挑出正确动态库。非 Windows 返回空串。
 pub fn host_triple() -> String {
-    if !cfg!(windows) {
+    if std::env::consts::OS != "windows" {
         return String::new();
     }
     match os_machine().as_str() {

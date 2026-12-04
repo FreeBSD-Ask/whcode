@@ -376,7 +376,7 @@ fn rustup_path() -> Option<PathBuf> {
 /// 在 PATH 各目录中查找可执行文件（Windows 按 PATHEXT 追加扩展名）。
 fn find_in_path(name: &str) -> Option<PathBuf> {
     let path_var = std::env::var_os("PATH")?;
-    let extensions: Vec<String> = if cfg!(windows) {
+    let extensions: Vec<String> = if std::env::consts::OS == "windows" {
         std::env::var("PATHEXT")
             .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string())
             .split(';')
@@ -391,7 +391,7 @@ fn find_in_path(name: &str) -> Option<PathBuf> {
         if direct.is_file() {
             return Some(direct);
         }
-        if cfg!(windows) {
+        if std::env::consts::OS == "windows" {
             for extension in &extensions {
                 let candidate = dir.join(format!("{name}{extension}"));
                 if candidate.is_file() {
