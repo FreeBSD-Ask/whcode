@@ -250,7 +250,9 @@ fn sha256_of_file(path: &Path) -> Result<String, String> {
     let mut file =
         fs::File::open(path).map_err(|err| format!("打开 {} 失败：{err}", path.display()))?;
     let mut hasher = Sha256::new();
-    let mut buffer = [0_u8; 1024 * 1024];
+    // 堆分配 1 MiB 分块：Windows 主线程栈仅 1 MiB，栈上的 `[0_u8; 1024 * 1024]`
+    // 会在 CI 上直接溢出（2026-12-05 CI 实测，同 check-release 历史缺陷）。
+    let mut buffer = vec![0_u8; 1024 * 1024];
     loop {
         let read = file
             .read(&mut buffer)
