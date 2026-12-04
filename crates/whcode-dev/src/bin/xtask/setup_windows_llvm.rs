@@ -52,6 +52,17 @@ pub const ALLOWED_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.co
 /// 下载／解包子进程超时（对齐 curl `--max-time 600`）。
 const TIMEOUT: Duration = Duration::from_secs(600);
 
+/// 解包用的 tar 显式解析：Windows 10+ 的 `System32\tar.exe` 是 bsdtar（libarchive，原生
+/// 支持 zip）；Git for Windows 附带的 `usr\bin\tar.exe` 是 GNU tar，**不支持 zip 且会挂死
+/// 等待 stdin**（2026-12-04 CI 实测：`tar -tf` 600s 超时）。故显式优先系统 tar。
+fn system_tar() -> PathBuf {
+    let candidate = Path::new(r"C:\Windows\System32\tar.exe");
+    if candidate.exists() {
+        return candidate.to_path_buf();
+    }
+    PathBuf::from("tar")
+}
+
 /// 下载字节上限（失控保护；双因子仍以 `ARCHIVE_SIZE` 精确匹配为准）。
 const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -378,12 +389,9 @@ fn ensure_archive(cache: &Path, mirror: Option<&str>) -> Result<PathBuf, String>
 fn safe_extract(archive: &Path, dest: &Path) -> Result<Vec<String>, String> {
     fs::create_dir_all(dest).map_err(|err| format!("创建目录 {} 失败：{err}", dest.display()))?;
     let archive_arg = archive.to_string_lossy().into_owned();
+    let tar = system_tar();
     // 第一段：列成员过安全闸（tar 解包不经 Rust 路径闸，靠“先列后解”兜住；归档已 SHA 校验）。
-    let listing = child::run(
-        Path::new("tar"),
-        &["-tf".to_string(), archive_arg.clone()],
-        TIMEOUT,
-    );
+    let listing = child::run(&tar, &["-tf".to_string(), archive_arg.clone()], TIMEOUT);
     if listing.spawn_error.is_some() {
         return Err(format!(
             "需要系统 tar（bsdtar，支持 zip）才能解包 llvm-mingw 归档：{}",
@@ -404,7 +412,7 @@ fn safe_extract(archive: &Path, dest: &Path) -> Result<Vec<String>, String> {
     }
     // 第二段：解包（成员已通过安全闸，归档已经 SHA256 校验）。
     let extract = child::run(
-        Path::new("tar"),
+        &tar,
         &[
             "-xf".to_string(),
             archive_arg,
