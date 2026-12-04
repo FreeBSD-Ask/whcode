@@ -296,6 +296,20 @@ mod tests {
         // v13 建表（索引随表删除）。
         conn.execute("DROP TABLE IF EXISTS webhook_deliveries", [])
             .expect("撤销 v13 建表");
+        // v21（T442）草稿表、v22（T443）布局表、v23/v24（T450）自动化任务表、v25（T449）
+        // 信任清单：建表与加列一并撤销。DROP automation_tasks 连 v24 的 prompt 列一起回退，
+        // 否则重开迁移会在 0024 的 `ALTER ... ADD COLUMN prompt` 处撞“列已存在”；v25 的
+        // `CREATE TABLE hook_trust` 无 IF NOT EXISTS，同样必须先撤。全部用 IF EXISTS，
+        // 在尚未含对应迁移的库上为无害空操作。
+        for table in [
+            "session_drafts",
+            "ui_layout",
+            "automation_tasks",
+            "hook_trust",
+        ] {
+            conn.execute(&format!("DROP TABLE IF EXISTS {table}"), [])
+                .expect("撤销 v21/v22/v23/v24/v25 建表");
+        }
         for index in [
             "CREATE INDEX idx_events_session_seq ON events(session_id, seq)",
             "CREATE INDEX idx_events_task ON events(task_id)",
