@@ -64,15 +64,28 @@ fn resolve_path(raw: &str) -> PathBuf {
         return strip_verbatim(resolved);
     }
     let path = Path::new(raw);
-    match (path.parent(), path.file_name()) {
-        (Some(parent), Some(file)) if !parent.as_os_str().is_empty() => {
-            match std::fs::canonicalize(parent) {
-                Ok(parent) => strip_verbatim(parent).join(file),
-                Err(_) => std::path::absolute(raw).unwrap_or_else(|_| path.to_path_buf()),
+    // 自底向上找第一个存在的祖先，canonicalize 后拼回剩余段。只解析一级 parent 不够：
+    // CI 的 Windows 临时目录常用 8.3 短名（如 `RUNNER~1`），`canonicalize(base)` 会展开为
+    // 长名，而未展开的 `target/out` 仍带短名，前缀比较会误判越界（2026-12-05 CI 实测）。
+    let mut suffix: Vec<&std::ffi::OsStr> = Vec::new();
+    let mut cursor = path;
+    loop {
+        if let Ok(resolved) = std::fs::canonicalize(cursor) {
+            let mut out = strip_verbatim(resolved);
+            for part in suffix.iter().rev() {
+                out.push(part);
             }
+            return out;
         }
-        _ => std::path::absolute(raw).unwrap_or_else(|_| path.to_path_buf()),
+        match (cursor.parent(), cursor.file_name()) {
+            (Some(parent), Some(name)) if !parent.as_os_str().is_empty() => {
+                suffix.push(name);
+                cursor = parent;
+            }
+            _ => break,
+        }
     }
+    std::path::absolute(raw).unwrap_or_else(|_| path.to_path_buf())
 }
 
 #[cfg(test)]
@@ -101,6 +114,15 @@ mod tests {
         let outside = dir.join("outside.txt");
         let error = safe_path(&outside.to_string_lossy(), &base).expect_err("越界应失败");
         assert!(error.contains("路径越界"), "{error}");
+    }
+
+    #[test]
+    fn safe_path_resolves_missing_ancestors_inside_base() {
+        let dir = temp_dir("deep");
+        let base = dir.join("base");
+        std::fs::create_dir_all(&base).expect("建 base");
+        // a／b／c 均不存在：应沿祖先链解析 base 后拼回，不得因短名展开误判越界。
+        assert!(safe_path("a/b/c/out.json", &base).is_ok());
     }
 
     #[test]
