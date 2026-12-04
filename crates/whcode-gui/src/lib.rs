@@ -90,6 +90,15 @@ const FONT_BASE: f32 = whcode_domain::theme_tokens::spec::UI_FONT_BASE as f32;
 const FONT_LG: f32 = whcode_domain::theme_tokens::spec::UI_FONT_LG as f32;
 const FONT_XL: f32 = whcode_domain::theme_tokens::spec::UI_FONT_XL as f32;
 
+/// 字号缩放默认值（百分比；T445／FR-816）。
+pub const FONT_SCALE_DEFAULT: u8 = 100;
+/// 字号缩放下限（百分比）。
+pub const FONT_SCALE_MIN: u8 = 80;
+/// 字号缩放上限（百分比）。
+pub const FONT_SCALE_MAX: u8 = 160;
+/// 字号缩放步长（减／增按钮每次的跨度，结果夹紧在 [`FONT_SCALE_MIN`]..=[`FONT_SCALE_MAX`]）。
+pub const FONT_SCALE_STEP: u8 = 10;
+
 /// 2026-11-06 用户新增并批准冻结，色值源 `whcode_domain::theme_tokens`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GuiTheme {
@@ -806,10 +815,57 @@ const PREVIEW_MAX_BYTES: usize = 256 * 1024;
 const PREVIEW_RENDER_LINES: usize = 400;
 
 /// 界面偏好（T445／FR-816）：只放非敏感、可逆的展示选项；不存凭据与路径。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UiPreferences {
     /// 主题；`None` = 沿用配置默认（不写用户偏好）。
     pub theme: Option<GuiTheme>,
+    /// 字号缩放百分比（T445）；缺省字段按 [`FONT_SCALE_DEFAULT`] 处理。
+    pub font_scale: u8,
+}
+
+impl UiPreferences {
+    /// 字号是否落在合法区间 [`FONT_SCALE_MIN`]..=[`FONT_SCALE_MAX`]。
+    #[must_use]
+    pub const fn font_scale_in_range(scale: u8) -> bool {
+        scale >= FONT_SCALE_MIN && scale <= FONT_SCALE_MAX
+    }
+
+    /// 把字号夹紧到合法区间（按钮步进用；加载路径不夹紧，越界必须显式报错）。
+    #[must_use]
+    pub const fn clamp_font_scale(scale: u8) -> u8 {
+        if scale < FONT_SCALE_MIN {
+            FONT_SCALE_MIN
+        } else if scale > FONT_SCALE_MAX {
+            FONT_SCALE_MAX
+        } else {
+            scale
+        }
+    }
+
+    /// 校验偏好（T445）：字号越界显式报错，不静默夹紧。
+    ///
+    /// # Errors
+    ///
+    /// `font_scale` 不在 [`FONT_SCALE_MIN`]..=[`FONT_SCALE_MAX`] 内时返回 [`WhError`]。
+    pub fn validate(&self) -> Result<(), WhError> {
+        if Self::font_scale_in_range(self.font_scale) {
+            Ok(())
+        } else {
+            Err(WhError::invalid_state(format!(
+                "界面偏好字号越界：{}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）",
+                self.font_scale
+            )))
+        }
+    }
+}
+
+impl Default for UiPreferences {
+    fn default() -> Self {
+        Self {
+            theme: None,
+            font_scale: FONT_SCALE_DEFAULT,
+        }
+    }
 }
 
 /// 偏好读写（装配根实现；GUI 不触文件系统）。
@@ -954,6 +1010,12 @@ enum Message {
     SettingsReset,
     /// 设置面板：重新查询字体安装状态。
     FontsRefresh,
+    /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
+    FontScaleDecrease,
+    /// 设置面板：字号增大（步长 10，夹在 80..=160；T445／FR-816）。
+    FontScaleIncrease,
+    /// 设置面板：字号恢复默认（=100；撤销偏好）。
+    FontScaleReset,
     /// 预览面板：以系统默认应用打开当前预览文件（T446 G3-03；仅白名单类型）。
     PreviewOpen,
     /// 打开操作面板（新建／重命名；破坏性命令先进入预览态）。
@@ -1047,6 +1109,8 @@ struct State {
     texts: I18n,
     /// 主题（同时用于 iced 主题与滚动条样式）。
     theme: GuiTheme,
+    /// 字号缩放百分比（T445／FR-816）：默认 100，范围 80..=160。
+    font_scale: u8,
     view: ViewId,
     /// 会话选择位置（`None` = 未选择）。
     selected: Option<usize>,
@@ -1266,6 +1330,7 @@ impl State {
             source,
             texts,
             theme,
+            font_scale: FONT_SCALE_DEFAULT,
             view: ViewId::Chat,
             selected: None,
             session_ids,
@@ -1751,6 +1816,7 @@ impl State {
         };
         let preferences = UiPreferences {
             theme: Some(self.theme),
+            font_scale: self.font_scale,
         };
         self.settings_status = Some(match store.save(&preferences) {
             Ok(()) => self.texts.resolve("gui.settings.saved").to_string(),
@@ -1758,6 +1824,12 @@ impl State {
                 .texts
                 .resolve_fmt("gui.settings.save_failed", &[("error", &err.to_string())]),
         });
+    }
+
+    /// 设置字号（T445）：夹紧到合法区间并立即持久化（与主题共用同一保存路径）。
+    fn set_font_scale(&mut self, scale: u8) {
+        self.font_scale = UiPreferences::clamp_font_scale(scale);
+        self.save_preferences();
     }
 
     /// 查询字体安装状态（T445；只读，不触发安装）。
@@ -2126,6 +2198,13 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
             state.workspace_tree = workspace_tree_shared.clone();
             state.terminal_host = terminal_host_shared.clone();
             state.settings = settings_shared.clone();
+            // 字号随 ui.json 恢复（主题已由装配根按偏好设置；字号由本层读回）。
+            // 读取失败沿用默认 100——装配根已就同一文件显式告警，这里不重复报错。
+            if let Some(store) = settings_shared.as_ref()
+                && let Ok(preferences) = store.load()
+            {
+                state.font_scale = preferences.font_scale;
+            }
             state.fonts_source = fonts_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
@@ -2172,6 +2251,14 @@ fn font_for(cjk: bool, mono: bool) -> Font {
         (true, false) => Font::with_name("JetBrains Mono"),
         (true, true) => Font::with_name("Sarasa Mono SC"),
     }
+}
+
+/// 按字号缩放百分比换算显示尺寸（T445；用于设置面板的字号预览行）。
+///
+/// 这是「部分应用」的落点：全局字号仍是 spec 七级常量，跨整棵视图树缩放需逐处
+/// 传入比例，另行推进；此处至少让字号改动在面板内立即可见，不伪造全局生效。
+fn scaled_font(base: f32, scale: u8) -> f32 {
+    base * f32::from(scale) / 100.0
 }
 
 /// 按“拉丁 / CJK”切分文本，保证每段显式使用对应字体（不依赖回退顺序）。
@@ -2642,6 +2729,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::FontsRefresh => {
             state.refresh_fonts();
+            return Task::none();
+        }
+        Message::FontScaleDecrease => {
+            let next = state.font_scale.saturating_sub(FONT_SCALE_STEP);
+            state.set_font_scale(next);
+            return Task::none();
+        }
+        Message::FontScaleIncrease => {
+            let next = state.font_scale.saturating_add(FONT_SCALE_STEP);
+            state.set_font_scale(next);
+            return Task::none();
+        }
+        Message::FontScaleReset => {
+            state.set_font_scale(FONT_SCALE_DEFAULT);
             return Task::none();
         }
         Message::PreviewOpen => {
@@ -7536,6 +7637,50 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         ));
     }
 
+    // 字号（T445／FR-816）：减／增按钮（步长 10，夹在 80..=160）与恢复默认，改动经
+    // 与主题相同的保存路径落盘。当前为「部分应用」：百分比即时作用到本段预览行，
+    // 全局字体缩放需改造全部字号常量，另行推进（注释与报告如实标注，不伪造）。
+    body = body.push(heading("gui.settings.font_scale.title"));
+    let scale = state.font_scale;
+    let font_scale_control = |label: &str, message: Message, emphasis: Emphasis| {
+        button(rich_line(label, false, FONT_XS))
+            .on_press(message)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, emphasis, status))
+    };
+    let decrease = font_scale_control(
+        state.texts.resolve("gui.settings.font_scale.decrease"),
+        Message::FontScaleDecrease,
+        Emphasis::Ghost,
+    );
+    let increase = font_scale_control(
+        state.texts.resolve("gui.settings.font_scale.increase"),
+        Message::FontScaleIncrease,
+        Emphasis::Ghost,
+    );
+    let reset = font_scale_control(
+        state.texts.resolve("gui.settings.font_scale.reset"),
+        Message::FontScaleReset,
+        Emphasis::Ghost,
+    );
+    let percent = state.texts.resolve_fmt(
+        "gui.settings.font_scale.value",
+        &[("percent", &scale.to_string())],
+    );
+    let preview = colored_line(
+        &percent,
+        false,
+        scaled_font(FONT_SM, scale),
+        control_colors(state.theme).text,
+    );
+    let controls: Vec<Element<'_, Message>> =
+        vec![decrease.into(), increase.into(), reset.into(), preview];
+    body = body.push(
+        row(controls)
+            .spacing(SPF_1)
+            .align_y(iced::Alignment::Center),
+    );
+
     // 供应商（T445）：目录摘要只读展示；刷新经既有 LLM 目录命令。
     body = body.push(heading("gui.settings.providers"));
     let refresh_models = button(rich_line(
@@ -9585,6 +9730,105 @@ mod tests {
         let _ = update(&mut state, Message::ToggleDiffFold);
         assert!(!state.diff_expanded);
         let _element = view(&state);
+    }
+
+    /// T445／FR-816：UiPreferences 默认字号 100；合法区间 80..=160；越界校验显式失败。
+    #[test]
+    fn ui_preferences_font_scale_defaults_and_validates() {
+        assert_eq!(UiPreferences::default().font_scale, 100, "默认字号 100");
+        assert!(UiPreferences::font_scale_in_range(FONT_SCALE_MIN));
+        assert!(UiPreferences::font_scale_in_range(FONT_SCALE_MAX));
+        assert!(!UiPreferences::font_scale_in_range(FONT_SCALE_MIN - 1));
+        assert!(!UiPreferences::font_scale_in_range(FONT_SCALE_MAX + 1));
+        assert!(
+            UiPreferences {
+                theme: None,
+                font_scale: 100
+            }
+            .validate()
+            .is_ok()
+        );
+        assert!(
+            UiPreferences {
+                theme: None,
+                font_scale: 79
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            UiPreferences {
+                theme: None,
+                font_scale: 161
+            }
+            .validate()
+            .is_err()
+        );
+        // 夹紧用于按钮步进（加载路径不夹紧，越界必须报错）。
+        assert_eq!(UiPreferences::clamp_font_scale(70), 80);
+        assert_eq!(UiPreferences::clamp_font_scale(170), 160);
+        assert_eq!(UiPreferences::clamp_font_scale(120), 120);
+    }
+
+    /// T445／FR-816：字号减／增／恢复默认走消息更新，夹在 80..=160，经
+    /// SettingsStore 落盘；外观节可构建（字号控件与预览行）。
+    #[test]
+    fn font_scale_controls_adjust_clamp_persist_and_build_panel() {
+        struct RecordingStore {
+            saved: std::cell::RefCell<Option<UiPreferences>>,
+        }
+        impl SettingsStore for RecordingStore {
+            fn load(&self) -> Result<UiPreferences, WhError> {
+                Ok(UiPreferences::default())
+            }
+            fn save(&self, preferences: &UiPreferences) -> Result<(), WhError> {
+                *self.saved.borrow_mut() = Some(*preferences);
+                Ok(())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.panels_open = true;
+        assert_eq!(state.font_scale, 100, "默认字号 100");
+        let store = Rc::new(RecordingStore {
+            saved: std::cell::RefCell::new(None),
+        });
+        let stored: Rc<dyn SettingsStore> = store.clone();
+        state.settings = Some(stored);
+
+        let _ = update(&mut state, Message::FontScaleIncrease);
+        assert_eq!(state.font_scale, 110);
+        assert_eq!(
+            store.saved.borrow().as_ref().map(|prefs| prefs.font_scale),
+            Some(110),
+            "增大后立即落盘"
+        );
+
+        let _ = update(&mut state, Message::FontScaleDecrease);
+        assert_eq!(state.font_scale, 100, "再减小回到 100");
+
+        // 上限夹紧：160 再增仍是 160。
+        state.font_scale = FONT_SCALE_MAX;
+        let _ = update(&mut state, Message::FontScaleIncrease);
+        assert_eq!(state.font_scale, FONT_SCALE_MAX);
+        // 下限夹紧：80 再减仍是 80。
+        state.font_scale = FONT_SCALE_MIN;
+        let _ = update(&mut state, Message::FontScaleDecrease);
+        assert_eq!(state.font_scale, FONT_SCALE_MIN);
+
+        // 恢复默认=100，可撤销。
+        state.font_scale = 140;
+        let _ = update(&mut state, Message::FontScaleReset);
+        assert_eq!(state.font_scale, 100);
+        assert_eq!(
+            store.saved.borrow().as_ref().map(|prefs| prefs.font_scale),
+            Some(100),
+            "恢复默认后落盘为 100"
+        );
+
+        // 外观节（字号控件所在）可构建，不 panic。
+        let _element = panels_panel(&state);
     }
 
     /// 内容检索（T319／FR-780）：命中来自数据源且状态行给出计数；非法词/空词显式报错、

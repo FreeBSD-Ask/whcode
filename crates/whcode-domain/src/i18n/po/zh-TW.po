@@ -1058,6 +1058,21 @@ msgstr "缺少"
 msgid "gui.settings.font_ok"
 msgstr "可用"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "減小"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "增大"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "還原預設"
+
+msgid "gui.settings.font_scale.title"
+msgstr "字號"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "字型"
 

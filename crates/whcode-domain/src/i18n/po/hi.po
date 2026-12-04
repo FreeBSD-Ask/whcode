@@ -1058,6 +1058,21 @@ msgstr "अनुपलब्ध"
 msgid "gui.settings.font_ok"
 msgstr "उपलब्ध"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "छोटा करें"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "बड़ा करें"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "आकार रीसेट करें"
+
+msgid "gui.settings.font_scale.title"
+msgstr "फ़ॉन्ट आकार"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "फ़ॉन्ट"
 

@@ -1058,6 +1058,21 @@ msgstr "غائب"
 msgid "gui.settings.font_ok"
 msgstr "دستیاب"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "چھوٹا کریں"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "بڑا کریں"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "سائز ریسیٹ کریں"
+
+msgid "gui.settings.font_scale.title"
+msgstr "فونٹ سائز"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "فونٹس"
 

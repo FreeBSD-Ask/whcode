@@ -1058,6 +1058,21 @@ msgstr "অনুপস্থিত"
 msgid "gui.settings.font_ok"
 msgstr "উপলব্ধ"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "ছোট করুন"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "বড় করুন"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "আকার রিসেট করুন"
+
+msgid "gui.settings.font_scale.title"
+msgstr "ফন্টের আকার"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "ফন্ট"
 

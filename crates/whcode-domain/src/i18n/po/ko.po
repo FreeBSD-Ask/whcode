@@ -1058,6 +1058,21 @@ msgstr "누락"
 msgid "gui.settings.font_ok"
 msgstr "사용 가능"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "작게"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "크게"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "기본값으로"
+
+msgid "gui.settings.font_scale.title"
+msgstr "글자 크기"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "글꼴"
 

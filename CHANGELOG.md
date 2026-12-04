@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **字号设置（2026-12-04，G4／T445 续／FR-816）**：`UiPreferences` 增 `font_scale`（百分比，
+  默认 100，范围 80—160，步进 10）；`ui_settings.rs` 加载缺省按 100、越界／非整数显式拒绝（不静默
+  夹紧）、保存先校验再落盘（版本 1／16 KiB／原子替换，往返保真）。GUI 外观节加字号减／增／恢复
+  默认原生控件与百分比预览，改动即时落盘并在 `run()` 启动读回偏好实现重启恢复；新增
+  `gui.settings.font_scale.*` 5 键入 13 套目录并同步 PO。**部分应用**：当前仅设置面板字号预览
+  随比例缩放，全局跨视图树字号缩放需逐处传入比例，登记为另行推进项，未伪造全局生效。证据：clippy
+  -D warnings（gui／bin）零告警；gui font_scale 2 条、bin ui_settings 3 条、domain i18n 对等
+  （`all_catalogs_define_the_same_keys`／`po_catalogs_match_properties`）通过。注：i18n-po --check
+  未能复跑（工作树含并行在途的 whcode-dev/xtask/coherence.rs，致 whcode-dev 暂不可编译，非本改动
+  所致；domain 等价测试作为替代证据）。**登记缺口**：全局字号渲染缩放、插件／Hook 设置面、供应商
+  能力徽标、配额面板；T445 不勾，Check 517 保持 `missing`。
+
 - **定时任务只读 CUI/Web 视图（2026-12-04，G4／T450 续／FR-821）**：CUI 新增 `whcode automation
   list`、Web 新增 `GET /api/automation`——均经 `whcode_app::automation::load` 纯读工作区库，列出
   任务 id／启用位／间隔／空闲门控／重试上限／`last_slot`／`attempts`／`has_prompt`；surface 登记

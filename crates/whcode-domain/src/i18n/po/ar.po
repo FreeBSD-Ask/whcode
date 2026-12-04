@@ -1058,6 +1058,21 @@ msgstr "مفقود"
 msgid "gui.settings.font_ok"
 msgstr "متاح"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "أصغر"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "أكبر"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "إعادة الحجم الافتراضي"
+
+msgid "gui.settings.font_scale.title"
+msgstr "حجم الخط"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "الخطوط"
 

@@ -1908,8 +1908,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **第三批已取得（2026-12-02，G3，本地单测）**：外观（六主题即时切换＋恢复默认）、供应商
   目录入口、字体只读状态；偏好经装配根 `ui.json` 持久化（版本／16 KiB 上限／原子替换／
   损坏显式报错），启动覆盖主题并可撤销；bin `ui_settings` 2/2、gui 67/67。
-  **未取得**：字号设置、插件／Hook 设置面、供应商能力徽标、配额面板（无配额数据源，
-  登记缺口）、双端同语义（按矩阵“有意差异”登记）；故不勾选。
+  **第四批取得（2026-12-04，G4 续，本地单测）**：字号设置——`UiPreferences.font_scale`
+  （默认 100，范围 80—160，步进 10）；`ui_settings` 越界／非整数显式拒绝、保存先校验再落盘
+  （往返保真）；GUI 外观节减／增／恢复默认原生控件＋百分比预览，即时落盘并在 `run()` 启动读回
+  偏好实现重启恢复；`gui.settings.font_scale.*` 5 键 13 套目录并同步 PO（domain `all_catalogs_
+  define_the_same_keys`／`po_catalogs_match_properties` 通过）。部分应用：当前仅设置面板预览随
+  比例缩放，全局跨视图树字号缩放为另行推进项。**未取得**：全局字号渲染缩放、插件／Hook 设置面、
+  供应商能力徽标、配额面板（无配额数据源，登记缺口）、双端同语义（按矩阵“有意差异”登记）；
+  故不勾选。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单

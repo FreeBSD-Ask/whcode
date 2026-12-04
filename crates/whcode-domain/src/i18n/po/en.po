@@ -1058,6 +1058,21 @@ msgstr "missing"
 msgid "gui.settings.font_ok"
 msgstr "available"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "Smaller"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "Larger"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "Reset size"
+
+msgid "gui.settings.font_scale.title"
+msgstr "Font size"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "Fonts"
 

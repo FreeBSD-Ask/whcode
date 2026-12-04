@@ -1058,6 +1058,21 @@ msgstr "fehlt"
 msgid "gui.settings.font_ok"
 msgstr "verfügbar"
 
+msgid "gui.settings.font_scale.decrease"
+msgstr "Kleiner"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "Größer"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "Größe zurücksetzen"
+
+msgid "gui.settings.font_scale.title"
+msgstr "Schriftgröße"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
 msgid "gui.settings.fonts"
 msgstr "Schriften"
 

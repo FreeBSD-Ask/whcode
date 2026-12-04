@@ -10,7 +10,10 @@
 use std::path::{Path, PathBuf};
 
 use whcode_domain::{ErrorCode, WhError};
-use whcode_gui::{FontRow, FontsSource, GuiTheme, SettingsStore, UiPreferences};
+use whcode_gui::{
+    FONT_SCALE_DEFAULT, FONT_SCALE_MAX, FONT_SCALE_MIN, FontRow, FontsSource, GuiTheme,
+    SettingsStore, UiPreferences,
+};
 use whcode_platform::paths;
 
 /// 偏好文件读取上限（字节；正常文件远小于此）。
@@ -71,16 +74,48 @@ impl SettingsStore for WorkspaceSettingsStore {
             None => None,
             Some(raw) => Some(GuiTheme::parse(raw).ok_or_else(|| settings_err("主题未知", raw))?),
         };
-        Ok(UiPreferences { theme })
+        // 字号（T445）：缺省字段按默认 100；非整数或越界显式报错，不静默夹紧。
+        let font_scale = match value.get("font_scale") {
+            None => FONT_SCALE_DEFAULT,
+            Some(raw) => {
+                let number = raw
+                    .as_u64()
+                    .ok_or_else(|| settings_err("字号非法", "font_scale 必须是整数百分比"))?;
+                let scale = u8::try_from(number).map_err(|_| {
+                    settings_err(
+                        "字号越界",
+                        format!("{number}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）"),
+                    )
+                })?;
+                if !UiPreferences::font_scale_in_range(scale) {
+                    return Err(settings_err(
+                        "字号越界",
+                        format!("{scale}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）"),
+                    ));
+                }
+                scale
+            }
+        };
+        Ok(UiPreferences { theme, font_scale })
     }
 
     fn save(&self, preferences: &UiPreferences) -> Result<(), WhError> {
+        if !UiPreferences::font_scale_in_range(preferences.font_scale) {
+            return Err(settings_err(
+                "字号越界",
+                format!(
+                    "{}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）",
+                    preferences.font_scale
+                ),
+            ));
+        }
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent).map_err(|err| settings_err("创建目录失败", err))?;
         }
         let value = serde_json::json!({
             "version": UI_SETTINGS_VERSION,
             "theme": preferences.theme.map(GuiTheme::name),
+            "font_scale": preferences.font_scale,
         });
         let serialized =
             serde_json::to_string_pretty(&value).map_err(|err| settings_err("序列化失败", err))?;
@@ -133,27 +168,74 @@ mod tests {
         dir
     }
 
-    /// T445：偏好保存后可读回；缺失为默认；主题可撤销（恢复默认即写过 None 或重写）。
+    /// T445：偏好保存后可读回；缺失为默认；主题与字号都可撤销（恢复默认即重写）。
     #[test]
     fn preferences_roundtrip_and_missing_is_default() {
         let dir = temp_workspace("roundtrip");
         let store = WorkspaceSettingsStore::new(&dir);
         assert_eq!(store.load().expect("缺失为默认"), UiPreferences::default());
+        assert_eq!(
+            store.load().expect("缺失字号默认").font_scale,
+            FONT_SCALE_DEFAULT,
+            "缺省 font_scale 字段按 100 处理"
+        );
         store
             .save(&UiPreferences {
                 theme: Some(GuiTheme::EinkDay),
+                font_scale: 130,
             })
             .expect("保存");
-        assert_eq!(store.load().expect("读回").theme, Some(GuiTheme::EinkDay));
+        let loaded = store.load().expect("读回");
+        assert_eq!(loaded.theme, Some(GuiTheme::EinkDay));
+        assert_eq!(loaded.font_scale, 130, "字号往返保真");
         store
             .save(&UiPreferences {
                 theme: Some(GuiTheme::WhcodeNight),
+                font_scale: FONT_SCALE_DEFAULT,
             })
             .expect("覆盖");
-        assert_eq!(
-            store.load().expect("读回").theme,
-            Some(GuiTheme::WhcodeNight)
+        let loaded = store.load().expect("读回");
+        assert_eq!(loaded.theme, Some(GuiTheme::WhcodeNight));
+        assert_eq!(loaded.font_scale, FONT_SCALE_DEFAULT, "恢复默认=100 可撤销");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T445：font_scale 缺失为 100、非整数与越界显式报错（不静默夹紧）。
+    #[test]
+    fn preferences_font_scale_defaults_and_rejects_invalid() {
+        let dir = temp_workspace("font-scale");
+        let store = WorkspaceSettingsStore::new(&dir);
+        let path = paths::workspace_config_dir(&dir).join("ui.json");
+        std::fs::create_dir_all(path.parent().expect("父目录")).expect("建目录");
+
+        // 旧文件无 font_scale 字段：缺省 100。
+        std::fs::write(&path, br#"{"version":1,"theme":"whcode-night"}"#).expect("写缺省字段");
+        assert_eq!(store.load().expect("缺省为默认").font_scale, 100);
+
+        // 非整数（字符串／小数）显式报错。
+        std::fs::write(&path, br#"{"version":1,"font_scale":"big"}"#).expect("写非整数");
+        assert!(store.load().is_err(), "非整数必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"font_scale":100.5}"#).expect("写小数");
+        assert!(store.load().is_err(), "小数必须显式报错");
+
+        // 越界（低于下限／高于上限／超出 u8 范围）显式报错。
+        std::fs::write(&path, br#"{"version":1,"font_scale":79}"#).expect("写下越界");
+        assert!(store.load().is_err(), "低于下限必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"font_scale":161}"#).expect("写上越界");
+        assert!(store.load().is_err(), "高于上限必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"font_scale":999}"#).expect("写超大");
+        assert!(store.load().is_err(), "超出 u8 必须显式报错");
+
+        // 保存越界字号被拒绝（防御性）。
+        assert!(
+            store
+                .save(&UiPreferences {
+                    theme: None,
+                    font_scale: 200,
+                })
+                .is_err()
         );
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 
