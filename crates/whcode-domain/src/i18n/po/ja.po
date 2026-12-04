@@ -1088,6 +1088,30 @@ msgstr "フォント状態を更新"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} 個のフォントが利用可能"
 
+msgid "gui.settings.hooks.empty"
+msgstr "フックがありません（.whcode/hooks.json に配置）"
+
+msgid "gui.settings.hooks.failed"
+msgstr "フック状態の読み取りに失敗しました：{error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "読み取り専用の一覧です。信頼の変更は CUI で行い、監査ログに記録されます"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "フック状態は未接続です（ソース未注入）"
+
+msgid "gui.settings.hooks.pending"
+msgstr "承認待ち"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "フック状態を更新"
+
+msgid "gui.settings.hooks.title"
+msgstr "フック"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "信頼済み"
+
 msgid "gui.settings.models_refresh"
 msgstr "モデルカタログを更新"
 

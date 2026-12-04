@@ -1088,6 +1088,30 @@ msgstr "فونٹ اسٹیٹس تازہ کریں"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} فونٹس دستیاب"
 
+msgid "gui.settings.hooks.empty"
+msgstr "کوئی ہک نہیں ملا (انہیں .whcode/hooks.json میں رکھیں)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "ہک اسٹیٹس پڑھنے میں ناکامی: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "صرف پڑھنے کی فہرست؛ اعتماد کی تبدیلیاں CUI میں ہوتی ہیں اور آڈٹ لاگ میں درج ہوتی ہیں"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "ہک اسٹیٹس منسلک نہیں (ماخذ انجیکٹ نہیں ہوا)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "منظوری کا انتظار"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "ہک اسٹیٹس تازہ کریں"
+
+msgid "gui.settings.hooks.title"
+msgstr "ہکس"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "قابل اعتماد"
+
 msgid "gui.settings.models_refresh"
 msgstr "ماڈل کیٹلاگ تازہ کریں"
 

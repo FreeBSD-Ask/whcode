@@ -3588,9 +3588,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   并在 `run()` 启动时读回偏好实现重启恢复；新增 `gui.settings.font_scale.*` 5 键入 13 套目录并
   同步 PO（domain 对等测试通过）。**部分应用**：当前仅设置面板字号预览随比例缩放，全局跨视图树
   字号缩放需逐处传入比例，登记为另行推进项，未伪造全局生效。
-  **未完成／缺口**：全局字号渲染缩放、插件／Hook 设置面、供应商能力徽标、配额面板（无供应商配额
-  数据源，登记为“未取得”，不伪造）——故不勾选，Check 517 保持 `missing`；双端差异按矩阵
-  “有意差异”行登记（Web 无桌面外观／字体，GUI 不写证书库）。
+  **Hook 设置面（2026-12-04 续）**：GUI 设置面板新增只读“Hook”节——经 `HooksSource`（GUI 侧
+  只读来源 trait）展示 `id · event · 已信任/待审批`，≤16 行（`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS`
+  同值），空目录给 `.whcode/hooks.json` 放置提示，未接入/读取失败显式；`hook_status_rows` 复用
+  `hooks::ready` 判信任态，不另立逻辑、不执行 Hook、不注入正文、无信任/撤销按钮（变更仍属 T449
+  CUI 面）。`run_with_hooks` 提供数据通路（原 `run` 委托 `None`，bin 无需改）。8 键 ×13＋PO；gui 82、
+  domain i18n 对等通过。**未完成／缺口**：Hook 节的装配根接线（bin 注入 `load_workspace_hooks`＋
+  `apply_persisted_trust`，生产 GUI 当前显“未接入”）、全局字号渲染缩放、插件市场面、供应商能力
+  徽标、配额面板（无供应商配额数据源，登记为“未取得”，不伪造）——故不勾选，Check 517 保持
+  `missing`；双端差异按矩阵“有意差异”行登记（Web 无桌面外观／字体，GUI 不写证书库）。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）

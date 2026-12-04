@@ -13,6 +13,17 @@
 
 ### 变更
 
+- **Hook 设置面（2026-12-04，G4／T445 续／FR-816）**：GUI 设置面板新增只读“Hook”节——经 `HooksSource`
+  只读来源 trait 展示 `id · event · 已信任/待审批`（≤16 行，`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS`
+  同值），`hook_status_rows` 复用 `hooks::ready` 判信任态、不另立逻辑；不执行 Hook、不注入正文、
+  无信任/撤销按钮（变更仍属 T449 CUI 面）；空目录给 `.whcode/hooks.json` 放置提示、未接入/失败显式。
+  `run_with_hooks` 提供数据通路（原 `run` 委托 `None`，bin 无需改动）。8 键 ×13 套并同步 PO。
+  证据：clippy -D warnings（gui）零告警；gui 82 全绿（含 `hooks_section_lists_trust_state_and_
+  placement_hint`）、domain i18n 对等通过。注：修正了实现中两处键名（`hooks_failed`→`hooks.failed`、
+  `hooks_no_source`→`hooks.no_source`）使错误/未接入文案可正确解析。**登记缺口**：Hook 节装配根
+  接线（生产 GUI 当前显“未接入”）、全局字号渲染缩放、插件市场面、供应商能力徽标、配额面板；
+  T445 不勾，Check 517 保持 `missing`。
+
 - **字号设置（2026-12-04，G4／T445 续／FR-816）**：`UiPreferences` 增 `font_scale`（百分比，
   默认 100，范围 80—160，步进 10）；`ui_settings.rs` 加载缺省按 100、越界／非整数显式拒绝（不静默
   夹紧）、保存先校验再落盘（版本 1／16 KiB／原子替换，往返保真）。GUI 外观节加字号减／增／恢复

@@ -903,6 +903,64 @@ pub trait FontsSource {
     fn fonts(&self) -> Result<Vec<FontRow>, WhError>;
 }
 
+/// 设置面板 Hook 行的展示上限（T445／FR-816；与 `hooks::MAX_HOOKS` 同一口径）。
+pub const MAX_HOOK_ROWS: usize = 16;
+
+/// 一条 Hook 的只读展示行（T445／FR-816／T449 关联面）。
+///
+/// 只放 `id`、触发事件与信任态——**不含命令正文**（命令可能携带敏感参数，展示面不复制）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HookStatusRow {
+    /// Hook ID（唯一、非空）。
+    pub id: String,
+    /// 契约事件名（`session_start`／`pre_tool`／`post_tool`／`session_end`）。
+    pub event: String,
+    /// 是否已信任（`true` = 已信任；`false` = 待审批）。
+    pub trusted: bool,
+}
+
+/// 由既有 [`whcode_app::hooks::HookRegistry`] 汇总只读展示行（注册序）。
+///
+/// 信任态取自 [`whcode_app::hooks::HookRegistry::ready`] 的判定结果（已信任才进入
+/// `ready`），不另立一套信任逻辑，也**不调用执行路径**。matcher 缺省时按会话级
+/// 事件查询；带 matcher 时取首个模式作为探针工具名（`*` 匹配任意工具名）。
+#[must_use]
+pub fn hook_status_rows(registry: &whcode_app::hooks::HookRegistry) -> Vec<HookStatusRow> {
+    registry
+        .hooks()
+        .iter()
+        .map(|hook| {
+            let probe = hook
+                .matcher
+                .as_deref()
+                .and_then(|matcher| matcher.split('|').map(str::trim).next());
+            let trusted = registry
+                .ready(hook.event, probe)
+                .ready
+                .iter()
+                .any(|ready| ready.id == hook.id);
+            HookStatusRow {
+                id: hook.id.clone(),
+                event: hook.event.as_str().to_string(),
+                trusted,
+            }
+        })
+        .collect()
+}
+
+/// 工作区 Hook 状态来源（装配根实现，只读；不执行、不触库）。
+///
+/// 装配根用 [`whcode_app::hooks::load_workspace_hooks`] 读出配置，再以
+/// [`hook_status_rows`]（内部经 `ready`）生成快照；GUI 只消费行数据。
+pub trait HooksSource {
+    /// 当前工作区 Hook 的只读状态（注册序；不含命令正文）。
+    ///
+    /// # Errors
+    ///
+    /// 配置读取或解析失败时返回 [`WhError`]（不伪造空列表）。
+    fn hooks(&self) -> Result<Vec<HookStatusRow>, WhError>;
+}
+
 /// side pane 标签（T443）：文件树、任务与会话 diff，共享右侧面板。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SidePaneTab {
@@ -1010,6 +1068,8 @@ enum Message {
     SettingsReset,
     /// 设置面板：重新查询字体安装状态。
     FontsRefresh,
+    /// 设置面板：重新查询工作区 Hook 状态（T445／FR-816；只读）。
+    HooksRefresh,
     /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
     FontScaleDecrease,
     /// 设置面板：字号增大（步长 10，夹在 80..=160；T445／FR-816）。
@@ -1262,6 +1322,11 @@ struct State {
     fonts: Option<Vec<FontRow>>,
     /// 字体查询反馈（错误或未接入说明）。
     fonts_status: Option<String>,
+    /// 工作区 Hook 状态来源与上次查询结果（T445／FR-816；`None` = 未接入／未查询）。
+    hooks_source: Option<Rc<dyn HooksSource>>,
+    hooks: Option<Vec<HookStatusRow>>,
+    /// Hook 查询反馈（错误或未接入说明）。
+    hooks_status: Option<String>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -1370,6 +1435,9 @@ impl State {
             fonts_source: None,
             fonts: None,
             fonts_status: None,
+            hooks_source: None,
+            hooks: None,
+            hooks_status: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -1860,6 +1928,34 @@ impl State {
         }
     }
 
+    /// 查询工作区 Hook 状态（T445／FR-816；只读，不执行任何 Hook）。
+    fn refresh_hooks(&mut self) {
+        match self.hooks_source.clone() {
+            Some(source) => match source.hooks() {
+                Ok(rows) => {
+                    self.hooks = Some(rows);
+                    self.hooks_status = None;
+                }
+                Err(err) => {
+                    self.hooks = None;
+                    self.hooks_status =
+                        Some(self.texts.resolve_fmt(
+                            "gui.settings.hooks.failed",
+                            &[("error", &err.to_string())],
+                        ));
+                }
+            },
+            None => {
+                self.hooks = None;
+                self.hooks_status = Some(
+                    self.texts
+                        .resolve("gui.settings.hooks.no_source")
+                        .to_string(),
+                );
+            }
+        }
+    }
+
     /// 回合结束后按 FIFO 执行等待的目标命令（T447：入队保序）。
     ///
     /// 执行失败逐条显式落 `op_feedback`，不阻断后续条目；队列在取出前复制，
@@ -2154,6 +2250,22 @@ impl State {
 ///
 /// 窗口创建或渲染后端初始化失败时返回 `iced::Error`。
 pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
+    run_with_hooks(source, options, None)
+}
+
+/// 启动 GUI 闭环并注入工作区 Hook 状态来源（T445／FR-816）。
+///
+/// `hooks` 为 `None` 时设置面板的 Hook 节显式显示“未接入”，不伪造空列表。装配根
+/// 接入前仍可调用 [`run`]（本参数的缺省形态），因此既有调用点无需因为本节改动而调整。
+///
+/// # Errors
+///
+/// 窗口创建或渲染后端初始化失败时返回 `iced::Error`。
+pub fn run_with_hooks(
+    source: Box<dyn ViewSource>,
+    options: RunOptions,
+    hooks: Option<Rc<dyn HooksSource>>,
+) -> iced::Result {
     let source: Rc<dyn ViewSource> = Rc::from(source);
     let RunOptions {
         theme,
@@ -2180,6 +2292,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
     let terminal_host_shared: Option<Rc<dyn TerminalHost>> = terminal_host;
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
+    let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
 
     let mut app = iced::application(
         move || {
@@ -2206,6 +2319,7 @@ pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
                 state.font_scale = preferences.font_scale;
             }
             state.fonts_source = fonts_shared.clone();
+            state.hooks_source = hooks_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
             state
@@ -2731,6 +2845,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.refresh_fonts();
             return Task::none();
         }
+        Message::HooksRefresh => {
+            state.refresh_hooks();
+            return Task::none();
+        }
         Message::FontScaleDecrease => {
             let next = state.font_scale.saturating_sub(FONT_SCALE_STEP);
             state.set_font_scale(next);
@@ -3146,12 +3264,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.panel_status = None;
             refresh_panels(state);
             state.refresh_fonts();
+            state.refresh_hooks();
             return Task::none();
         }
         Message::RefreshPanels => {
             if !state.turn_running {
                 refresh_panels(state);
                 state.refresh_fonts();
+                state.refresh_hooks();
             }
             return Task::none();
         }
@@ -7746,6 +7866,58 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         Some(_) | None => body = body.push(empty()),
     }
 
+    // Hook（T445／FR-816；“插件／Hook 设置面”登记缺口的可做部分）：只读列出工作区
+    // Hook 与信任态。不执行、不注入正文、不提供信任/撤销按钮（信任变更属 T449 CUI 面）。
+    body = body.push(heading("gui.settings.hooks.title"));
+    let refresh_hooks = button(rich_line(
+        state.texts.resolve("gui.settings.hooks.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::HooksRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_hooks);
+    if let Some(status) = state.hooks_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.hooks.as_deref() {
+        Some(rows) if !rows.is_empty() => {
+            for row in rows.iter().take(MAX_HOOK_ROWS) {
+                let trust = if row.trusted {
+                    state.texts.resolve("gui.settings.hooks.trusted")
+                } else {
+                    state.texts.resolve("gui.settings.hooks.pending")
+                };
+                body = body.push(rich_line(
+                    &format!("{} · {} · {}", row.id, row.event, trust),
+                    false,
+                    FONT_XS,
+                ));
+            }
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.hooks.hint"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        Some(_) => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.hooks.empty"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ))
+        }
+        None => body = body.push(empty()),
+    }
+
     // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
     // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
     body = body.push(heading("settings.panels.usage.title"));
@@ -9831,6 +10003,84 @@ mod tests {
         let _element = panels_panel(&state);
     }
 
+    /// T445／FR-816：Hook 节只读列出工作区 Hook 与信任态；空目录给出放置位置；
+    /// 只展示、不执行、不注入正文（展示行不含命令）。
+    #[test]
+    fn hooks_section_lists_trust_state_and_placement_hint() {
+        use whcode_app::hooks::{HookDefinition, HookEvent, HookRegistry};
+
+        assert_eq!(
+            MAX_HOOK_ROWS,
+            whcode_app::hooks::MAX_HOOKS,
+            "展示上限与注册上限同一口径（16）"
+        );
+
+        let mut registry = HookRegistry::new();
+        registry
+            .register(HookDefinition {
+                id: "fmt".to_string(),
+                event: HookEvent::PreTool,
+                matcher: Some("write_file".to_string()),
+                command: "cargo fmt --all".to_string(),
+            })
+            .expect("注册 fmt");
+        registry
+            .register(HookDefinition {
+                id: "audit".to_string(),
+                event: HookEvent::SessionEnd,
+                matcher: None,
+                command: "echo audit".to_string(),
+            })
+            .expect("注册 audit");
+        registry.trust("fmt").expect("显式信任");
+
+        // 信任态取自既有 ready 判定：已信任进 ready，未信任留在 untrusted。
+        let rows = hook_status_rows(&registry);
+        assert_eq!(rows.len(), 2, "注册序全量列出");
+        assert_eq!(rows[0].id, "fmt");
+        assert_eq!(rows[0].event, "pre_tool");
+        assert!(rows[0].trusted, "显式信任后为已信任");
+        assert_eq!(rows[1].id, "audit");
+        assert_eq!(rows[1].event, "session_end");
+        assert!(!rows[1].trusted, "未信任=待审批");
+        assert!(
+            rows.iter()
+                .all(|row| !row.id.contains("cargo") && !row.event.contains("cargo")),
+            "展示行只含 ID／事件／信任态，不含命令正文"
+        );
+
+        struct StubHooks(Vec<HookStatusRow>);
+        impl HooksSource for StubHooks {
+            fn hooks(&self) -> Result<Vec<HookStatusRow>, WhError> {
+                Ok(self.0.clone())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.panels_open = true;
+
+        // 未注入：显式“未接入”，不伪造空列表。
+        let _ = update(&mut state, Message::HooksRefresh);
+        assert!(state.hooks.is_none());
+        assert!(state.hooks_status.is_some(), "未接入必须显式说明");
+
+        // 注入只读行：仅更新展示状态，不执行任何 Hook（本用例没有执行器或线程）。
+        state.hooks_source = Some(Rc::new(StubHooks(rows)));
+        let _ = update(&mut state, Message::HooksRefresh);
+        assert_eq!(state.hooks.as_ref().map(Vec::len), Some(2));
+        assert!(state.hooks_status.is_none());
+        let _ = panels_panel(&state);
+
+        // 空目录：正确的空 + 放置位置提示（.whcode/hooks.json）。
+        state.hooks_source = Some(Rc::new(StubHooks(Vec::new())));
+        let _ = update(&mut state, Message::HooksRefresh);
+        assert_eq!(state.hooks.as_ref().map(Vec::len), Some(0));
+        let empty_hint = state.texts.resolve("gui.settings.hooks.empty");
+        assert!(empty_hint.contains(".whcode/hooks.json"), "{empty_hint}");
+        let _ = panels_panel(&state);
+    }
+
     /// 内容检索（T319／FR-780）：命中来自数据源且状态行给出计数；非法词/空词显式报错、
     /// 命中清空；turn 运行期间显式拒绝——不伪造“无命中”。
     #[test]
@@ -10099,6 +10349,16 @@ mod tests {
             "settings.panels.cert.regenerate",
             // T445／FR-816：设置面板快捷键清单标题。
             "settings.panels.shortcuts.title",
+            // T445／FR-816：设置面板 Hook 节（标题／刷新／信任态／空态／未接入／失败／
+            // 只读提示）——十三套目录均须有译文，不得回退键名。
+            "gui.settings.hooks.title",
+            "gui.settings.hooks.refresh",
+            "gui.settings.hooks.failed",
+            "gui.settings.hooks.no_source",
+            "gui.settings.hooks.empty",
+            "gui.settings.hooks.trusted",
+            "gui.settings.hooks.pending",
+            "gui.settings.hooks.hint",
         ];
         for (locale, _) in whcode_domain::i18n::BUILTIN_LOCALES {
             let texts = I18n::load(locale, whcode_domain::i18n::LocaleSource::Explicit);

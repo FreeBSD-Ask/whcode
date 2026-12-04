@@ -1088,6 +1088,30 @@ msgstr "重新整理字型狀態"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} 套字型可用"
 
+msgid "gui.settings.hooks.empty"
+msgstr "未發現 Hook（放在工作區 .whcode/hooks.json）"
+
+msgid "gui.settings.hooks.failed"
+msgstr "Hook 狀態讀取失敗：{error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "唯讀清單；信任變更在 CUI 中完成並記入稽核"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "Hook 狀態未接入（裝配根未注入）"
+
+msgid "gui.settings.hooks.pending"
+msgstr "待審批"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "重新整理 Hook 狀態"
+
+msgid "gui.settings.hooks.title"
+msgstr "Hook"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "已信任"
+
 msgid "gui.settings.models_refresh"
 msgstr "重新整理模型目錄"
 

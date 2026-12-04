@@ -1913,9 +1913,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （往返保真）；GUI 外观节减／增／恢复默认原生控件＋百分比预览，即时落盘并在 `run()` 启动读回
   偏好实现重启恢复；`gui.settings.font_scale.*` 5 键 13 套目录并同步 PO（domain `all_catalogs_
   define_the_same_keys`／`po_catalogs_match_properties` 通过）。部分应用：当前仅设置面板预览随
-  比例缩放，全局跨视图树字号缩放为另行推进项。**未取得**：全局字号渲染缩放、插件／Hook 设置面、
-  供应商能力徽标、配额面板（无配额数据源，登记缺口）、双端同语义（按矩阵“有意差异”登记）；
-  故不勾选。
+  比例缩放，全局跨视图树字号缩放为另行推进项。
+  **第五批取得（2026-12-04，G4 续，本地单测）**：GUI 设置面板只读“Hook”节——`HooksSource`
+  只读来源展示 `id · event · 已信任/待审批`（≤16 行，`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS` 同值），
+  `hook_status_rows` 复用 `hooks::ready` 判信任态，不执行/不注入正文/无信任按钮；空目录与
+  未接入/失败均显式；`gui.settings.hooks.*` 8 键 13 套并同步 PO（domain 对等通过），gui 82 全绿。
+  **未取得**：Hook 节装配根接线（bin 注入后生产 GUI 才显示真实数据，当前显“未接入”）、全局字号
+  渲染缩放、插件市场面、供应商能力徽标、配额面板（无配额数据源，登记缺口）、双端同语义（按矩阵
+  “有意差异”登记）；故不勾选。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单

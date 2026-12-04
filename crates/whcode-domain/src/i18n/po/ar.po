@@ -1088,6 +1088,30 @@ msgstr "تحديث حالة الخطوط"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} خطوط متاحة"
 
+msgid "gui.settings.hooks.empty"
+msgstr "لا توجد خطافات (ضعها في .whcode/hooks.json)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "تعذر قراءة حالة الخطافات: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "قائمة للقراءة فقط؛ يتم تغيير الثقة في واجهة CUI وتُسجل في سجل التدقيق"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "حالة الخطافات غير موصولة (لم يُحقن مصدر)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "بانتظار الموافقة"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "تحديث حالة الخطافات"
+
+msgid "gui.settings.hooks.title"
+msgstr "الخطافات"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "موثوق"
+
 msgid "gui.settings.models_refresh"
 msgstr "تحديث فهرس النماذج"
 

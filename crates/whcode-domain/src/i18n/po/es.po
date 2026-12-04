@@ -1088,6 +1088,30 @@ msgstr "Actualizar estado de fuentes"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} fuentes disponibles"
 
+msgid "gui.settings.hooks.empty"
+msgstr "No hay hooks configurados (colóquelos en .whcode/hooks.json)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "No se pudo leer el estado de los hooks: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "Lista de solo lectura; los cambios de confianza se realizan en la CUI y quedan registrados en la auditoría"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "El estado de los hooks no está conectado (sin origen inyectado)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "pendiente de aprobación"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "Actualizar estado de los hooks"
+
+msgid "gui.settings.hooks.title"
+msgstr "Hooks"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "de confianza"
+
 msgid "gui.settings.models_refresh"
 msgstr "Actualizar catálogo de modelos"
 

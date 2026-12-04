@@ -1088,6 +1088,30 @@ msgstr "फ़ॉन्ट स्थिति ताज़ा करें"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} फ़ॉन्ट उपलब्ध"
 
+msgid "gui.settings.hooks.empty"
+msgstr "कोई हुक नहीं मिला (इन्हें .whcode/hooks.json में रखें)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "हुक स्थिति पढ़ने में विफल: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "केवल पढ़ने की सूची; विश्वास परिवर्तन CUI में होते हैं और ऑडिट लॉग में दर्ज होते हैं"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "हुक स्थिति जुड़ी नहीं है (स्रोत इंजेक्ट नहीं हुआ)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "स्वीकृति लंबित"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "हुक स्थिति रीफ़्रेश करें"
+
+msgid "gui.settings.hooks.title"
+msgstr "हुक"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "विश्वसनीय"
+
 msgid "gui.settings.models_refresh"
 msgstr "मॉडल सूची ताज़ा करें"
 

@@ -1088,6 +1088,30 @@ msgstr "Schriftstatus aktualisieren"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} Schriften verfügbar"
 
+msgid "gui.settings.hooks.empty"
+msgstr "Keine Hooks konfiguriert (in .whcode/hooks.json ablegen)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "Hook-Status konnte nicht gelesen werden: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "Schreibgeschützte Liste; Vertrauensänderungen erfolgen in der CUI und werden im Auditprotokoll erfasst"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "Hook-Status nicht angebunden (keine Quelle injiziert)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "wartet auf Freigabe"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "Hook-Status aktualisieren"
+
+msgid "gui.settings.hooks.title"
+msgstr "Hooks"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "vertrauenswürdig"
+
 msgid "gui.settings.models_refresh"
 msgstr "Modellkatalog aktualisieren"
 
