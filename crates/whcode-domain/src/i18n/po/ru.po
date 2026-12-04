@@ -1052,6 +1052,45 @@ msgstr "По заголовку"
 msgid "gui.settings.appearance"
 msgstr "Внешний вид"
 
+msgid "gui.settings.automation.disabled"
+msgstr "отключена"
+
+msgid "gui.settings.automation.empty"
+msgstr "Запланированных задач нет (добавьте через whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "включена"
+
+msgid "gui.settings.automation.failed"
+msgstr "Не удалось прочитать состояние задач: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "есть приглашение"
+
+msgid "gui.settings.automation.hint"
+msgstr "Список только для чтения; этот экран не планирует и не выполняет задачи"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "только в простое"
+
+msgid "gui.settings.automation.interval"
+msgstr "интервал {ms} мс"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "без приглашения"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Состояние задач не подключено (источник не внедрён)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Обновить состояние задач"
+
+msgid "gui.settings.automation.retries"
+msgstr "предел повторов {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Автоматические задачи"
+
 msgid "gui.settings.font_missing"
 msgstr "отсутствует"
 

@@ -1052,6 +1052,45 @@ msgstr "শিরোনাম"
 msgid "gui.settings.appearance"
 msgstr "চেহারা"
 
+msgid "gui.settings.automation.disabled"
+msgstr "নিষ্ক্রিয়"
+
+msgid "gui.settings.automation.empty"
+msgstr "কোনো নির্ধারিত কাজ নেই (whcode automation দিয়ে যোগ করুন)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "সক্রিয়"
+
+msgid "gui.settings.automation.failed"
+msgstr "কাজের অবস্থা পড়তে ব্যর্থ: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "প্রম্পট আছে"
+
+msgid "gui.settings.automation.hint"
+msgstr "শুধুমাত্র পঠনযোগ্য তালিকা; এই দৃশ্য কাজ নির্ধারণ বা সম্পাদন করে না"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "কেবল নিষ্ক্রিয় সময়ে"
+
+msgid "gui.settings.automation.interval"
+msgstr "বিরতি {ms} মি.সে."
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "প্রম্পট নেই"
+
+msgid "gui.settings.automation.no_source"
+msgstr "কাজের অবস্থা সংযুক্ত নয় (উৎস ইনজেক্ট হয়নি)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "কাজের অবস্থা রিফ্রেশ করুন"
+
+msgid "gui.settings.automation.retries"
+msgstr "পুনরায় চেষ্টার সীমা {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "স্বয়ংক্রিয় কাজ"
+
 msgid "gui.settings.font_missing"
 msgstr "অনুপস্থিত"
 

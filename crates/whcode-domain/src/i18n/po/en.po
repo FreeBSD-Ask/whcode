@@ -1052,6 +1052,45 @@ msgstr "Title"
 msgid "gui.settings.appearance"
 msgstr "Appearance"
 
+msgid "gui.settings.automation.disabled"
+msgstr "disabled"
+
+msgid "gui.settings.automation.empty"
+msgstr "No scheduled tasks (add one with whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "enabled"
+
+msgid "gui.settings.automation.failed"
+msgstr "Failed to read task status: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "has prompt"
+
+msgid "gui.settings.automation.hint"
+msgstr "Read-only list; this view neither schedules nor runs tasks"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "idle only"
+
+msgid "gui.settings.automation.interval"
+msgstr "interval {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "no prompt"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Task status is not wired (no source injected)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Refresh task status"
+
+msgid "gui.settings.automation.retries"
+msgstr "max retries {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Automation tasks"
+
 msgid "gui.settings.font_missing"
 msgstr "missing"
 

@@ -1052,6 +1052,45 @@ msgstr "शीर्षक"
 msgid "gui.settings.appearance"
 msgstr "रूप-रंग"
 
+msgid "gui.settings.automation.disabled"
+msgstr "निष्क्रिय"
+
+msgid "gui.settings.automation.empty"
+msgstr "कोई निर्धारित कार्य नहीं (whcode automation से जोड़ें)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "सक्रिय"
+
+msgid "gui.settings.automation.failed"
+msgstr "कार्य स्थिति पढ़ने में विफल: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "संकेत मौजूद"
+
+msgid "gui.settings.automation.hint"
+msgstr "केवल पढ़ने की सूची; यह दृश्य कार्य निर्धारित या निष्पादित नहीं करता"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "केवल निष्क्रिय समय में"
+
+msgid "gui.settings.automation.interval"
+msgstr "अंतराल {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "संकेत नहीं"
+
+msgid "gui.settings.automation.no_source"
+msgstr "कार्य स्थिति जुड़ी नहीं है (स्रोत इंजेक्ट नहीं हुआ)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "कार्य स्थिति रीफ़्रेश करें"
+
+msgid "gui.settings.automation.retries"
+msgstr "पुनः प्रयास सीमा {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "स्वचालित कार्य"
+
 msgid "gui.settings.font_missing"
 msgstr "अनुपलब्ध"
 

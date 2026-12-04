@@ -1052,6 +1052,45 @@ msgstr "제목"
 msgid "gui.settings.appearance"
 msgstr "모양"
 
+msgid "gui.settings.automation.disabled"
+msgstr "비활성"
+
+msgid "gui.settings.automation.empty"
+msgstr "예약된 작업이 없습니다(whcode automation으로 추가)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "활성"
+
+msgid "gui.settings.automation.failed"
+msgstr "작업 상태를 읽지 못했습니다: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "프롬프트 있음"
+
+msgid "gui.settings.automation.hint"
+msgstr "읽기 전용 목록입니다. 이 화면에서는 예약도 실행도 하지 않습니다"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "유휴 시간에만"
+
+msgid "gui.settings.automation.interval"
+msgstr "간격 {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "프롬프트 없음"
+
+msgid "gui.settings.automation.no_source"
+msgstr "작업 상태가 연결되지 않았습니다(소스 미주입)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "작업 상태 새로 고침"
+
+msgid "gui.settings.automation.retries"
+msgstr "재시도 상한 {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "자동화 작업"
+
 msgid "gui.settings.font_missing"
 msgstr "누락"
 

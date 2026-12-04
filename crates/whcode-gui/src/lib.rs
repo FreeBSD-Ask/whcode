@@ -961,6 +961,42 @@ pub trait HooksSource {
     fn hooks(&self) -> Result<Vec<HookStatusRow>, WhError>;
 }
 
+/// 设置面板自动化任务行的展示上限（T450／FR-821；与 `automation::MAX_TASKS` 同值）。
+pub const MAX_AUTOMATION_ROWS: usize = 16;
+
+/// 一条定时任务的只读展示行（T450／FR-821）。
+///
+/// 只放 `id`、启用位、间隔、空闲门控、重试上限与「是否带提示」——**不含提示正文**
+/// （提示可能携带敏感内容，展示面不复制）。与 Web `GET /api/automation` 同口径。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AutomationTaskRow {
+    /// 任务 ID（唯一、非空）。
+    pub id: String,
+    /// 是否启用。
+    pub enabled: bool,
+    /// 间隔（毫秒，> 0）。
+    pub interval_ms: u64,
+    /// 是否仅在空闲时段运行。
+    pub idle_only: bool,
+    /// 连续失败上限。
+    pub max_retries: u32,
+    /// 是否已配置提示（`true` = 到期后有动作；`false` = 尚无动作）。
+    pub has_prompt: bool,
+}
+
+/// 工作区自动化任务状态来源（装配根实现，只读；不调度、不 tick、不写库）。
+///
+/// 装配根经 `whcode_app::automation::load` 读出持久化任务，再映射为展示行；
+/// GUI 只消费行数据，不接触调度器或提示正文。
+pub trait AutomationSource {
+    /// 当前工作区定时任务的只读状态（按 ID 排序；不含提示正文）。
+    ///
+    /// # Errors
+    ///
+    /// 数据库读取失败或持久化值损坏时返回 [`WhError`]（不伪造空列表）。
+    fn tasks(&self) -> Result<Vec<AutomationTaskRow>, WhError>;
+}
+
 /// side pane 标签（T443）：文件树、任务与会话 diff，共享右侧面板。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SidePaneTab {
@@ -1070,6 +1106,8 @@ enum Message {
     FontsRefresh,
     /// 设置面板：重新查询工作区 Hook 状态（T445／FR-816；只读）。
     HooksRefresh,
+    /// 设置面板：重新查询工作区定时任务（T450／FR-821；只读，不调度）。
+    AutomationRefresh,
     /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
     FontScaleDecrease,
     /// 设置面板：字号增大（步长 10，夹在 80..=160；T445／FR-816）。
@@ -1327,6 +1365,11 @@ struct State {
     hooks: Option<Vec<HookStatusRow>>,
     /// Hook 查询反馈（错误或未接入说明）。
     hooks_status: Option<String>,
+    /// 工作区自动化任务来源与上次查询结果（T450／FR-821；`None` = 未接入／未查询）。
+    automation_source: Option<Rc<dyn AutomationSource>>,
+    automation_tasks: Option<Vec<AutomationTaskRow>>,
+    /// 自动化任务查询反馈（错误或未接入说明）。
+    automation_status: Option<String>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -1438,6 +1481,9 @@ impl State {
             hooks_source: None,
             hooks: None,
             hooks_status: None,
+            automation_source: None,
+            automation_tasks: None,
+            automation_status: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -1956,6 +2002,33 @@ impl State {
         }
     }
 
+    /// 查询工作区定时任务（T450／FR-821；只读，不调度、不 tick、不写库）。
+    fn refresh_automation(&mut self) {
+        match self.automation_source.clone() {
+            Some(source) => match source.tasks() {
+                Ok(rows) => {
+                    self.automation_tasks = Some(rows);
+                    self.automation_status = None;
+                }
+                Err(err) => {
+                    self.automation_tasks = None;
+                    self.automation_status = Some(self.texts.resolve_fmt(
+                        "gui.settings.automation.failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            },
+            None => {
+                self.automation_tasks = None;
+                self.automation_status = Some(
+                    self.texts
+                        .resolve("gui.settings.automation.no_source")
+                        .to_string(),
+                );
+            }
+        }
+    }
+
     /// 回合结束后按 FIFO 执行等待的目标命令（T447：入队保序）。
     ///
     /// 执行失败逐条显式落 `op_feedback`，不阻断后续条目；队列在取出前复制，
@@ -2250,7 +2323,7 @@ impl State {
 ///
 /// 窗口创建或渲染后端初始化失败时返回 `iced::Error`。
 pub fn run(source: Box<dyn ViewSource>, options: RunOptions) -> iced::Result {
-    run_with_hooks(source, options, None)
+    run_with_automation(source, options, None, None)
 }
 
 /// 启动 GUI 闭环并注入工作区 Hook 状态来源（T445／FR-816）。
@@ -2265,6 +2338,24 @@ pub fn run_with_hooks(
     source: Box<dyn ViewSource>,
     options: RunOptions,
     hooks: Option<Rc<dyn HooksSource>>,
+) -> iced::Result {
+    run_with_automation(source, options, hooks, None)
+}
+
+/// 启动 GUI 闭环并注入工作区 Hook 与定时任务来源（T450／FR-821）。
+///
+/// `hooks` 与 `automation` 为 `None` 时，设置面板对应节显式显示“未接入”，不伪造
+/// 空列表。两者都是只读快照：GUI 不调度、不 tick、不写库。既有调用点仍可走 [`run`]
+/// 或 [`run_with_hooks`]（后者的 `automation` 缺省为 `None`）。
+///
+/// # Errors
+///
+/// 窗口创建或渲染后端初始化失败时返回 `iced::Error`。
+pub fn run_with_automation(
+    source: Box<dyn ViewSource>,
+    options: RunOptions,
+    hooks: Option<Rc<dyn HooksSource>>,
+    automation: Option<Rc<dyn AutomationSource>>,
 ) -> iced::Result {
     let source: Rc<dyn ViewSource> = Rc::from(source);
     let RunOptions {
@@ -2293,6 +2384,7 @@ pub fn run_with_hooks(
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
     let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
+    let automation_shared: Option<Rc<dyn AutomationSource>> = automation;
 
     let mut app = iced::application(
         move || {
@@ -2320,6 +2412,7 @@ pub fn run_with_hooks(
             }
             state.fonts_source = fonts_shared.clone();
             state.hooks_source = hooks_shared.clone();
+            state.automation_source = automation_shared.clone();
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
             state
@@ -2849,6 +2942,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.refresh_hooks();
             return Task::none();
         }
+        Message::AutomationRefresh => {
+            state.refresh_automation();
+            return Task::none();
+        }
         Message::FontScaleDecrease => {
             let next = state.font_scale.saturating_sub(FONT_SCALE_STEP);
             state.set_font_scale(next);
@@ -3265,6 +3362,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             refresh_panels(state);
             state.refresh_fonts();
             state.refresh_hooks();
+            state.refresh_automation();
             return Task::none();
         }
         Message::RefreshPanels => {
@@ -3272,6 +3370,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 refresh_panels(state);
                 state.refresh_fonts();
                 state.refresh_hooks();
+                state.refresh_automation();
             }
             return Task::none();
         }
@@ -7918,6 +8017,77 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         None => body = body.push(empty()),
     }
 
+    // 自动化任务（T450／FR-821）：只读列出工作区定时任务，与 CUI `automation list`／
+    // Web `GET /api/automation` 同口径。不调度、不 tick、不提供执行按钮，行内不含提示正文。
+    body = body.push(heading("gui.settings.automation.title"));
+    let refresh_automation = button(rich_line(
+        state.texts.resolve("gui.settings.automation.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::AutomationRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_automation);
+    if let Some(status) = state.automation_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.automation_tasks.as_deref() {
+        Some(rows) if !rows.is_empty() => {
+            for row in rows.iter().take(MAX_AUTOMATION_ROWS) {
+                let state_label = state.texts.resolve(if row.enabled {
+                    "gui.settings.automation.enabled"
+                } else {
+                    "gui.settings.automation.disabled"
+                });
+                let interval_ms = row.interval_ms.to_string();
+                let interval = state
+                    .texts
+                    .resolve_fmt("gui.settings.automation.interval", &[("ms", &interval_ms)]);
+                let max_retries = row.max_retries.to_string();
+                let retries = state.texts.resolve_fmt(
+                    "gui.settings.automation.retries",
+                    &[("count", &max_retries)],
+                );
+                let prompt = state.texts.resolve(if row.has_prompt {
+                    "gui.settings.automation.has_prompt"
+                } else {
+                    "gui.settings.automation.no_prompt"
+                });
+                let mut line = format!("{} · {} · {}", row.id, state_label, interval);
+                if row.idle_only {
+                    line.push_str(" · ");
+                    line.push_str(state.texts.resolve("gui.settings.automation.idle_only"));
+                }
+                line.push_str(" · ");
+                line.push_str(&retries);
+                line.push_str(" · ");
+                line.push_str(prompt);
+                body = body.push(rich_line(&line, false, FONT_XS));
+            }
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.automation.hint"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        Some(_) => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.automation.empty"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ))
+        }
+        None => body = body.push(empty()),
+    }
+
     // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
     // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
     body = body.push(heading("settings.panels.usage.title"));
@@ -10081,6 +10251,75 @@ mod tests {
         let _ = panels_panel(&state);
     }
 
+    /// T450／FR-821：自动化任务节只读列出启用位与间隔等字段；空目录给出提示；
+    /// 未注入显式“未接入”，不伪造空列表。本用例不触发任何调度或执行路径。
+    #[test]
+    fn automation_section_lists_task_state_without_prompt_body() {
+        assert_eq!(
+            MAX_AUTOMATION_ROWS,
+            whcode_app::automation::MAX_TASKS,
+            "展示上限与任务上限同一口径（16）"
+        );
+
+        let rows = vec![
+            AutomationTaskRow {
+                id: "nightly".to_string(),
+                enabled: true,
+                interval_ms: 3_000,
+                idle_only: false,
+                max_retries: 2,
+                has_prompt: true,
+            },
+            AutomationTaskRow {
+                id: "quiet".to_string(),
+                enabled: false,
+                interval_ms: 60_000,
+                idle_only: true,
+                max_retries: 3,
+                has_prompt: false,
+            },
+        ];
+
+        struct StubAutomation(Vec<AutomationTaskRow>);
+        impl AutomationSource for StubAutomation {
+            fn tasks(&self) -> Result<Vec<AutomationTaskRow>, WhError> {
+                Ok(self.0.clone())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.panels_open = true;
+
+        // 未注入：显式“未接入”，不伪造空列表。
+        let _ = update(&mut state, Message::AutomationRefresh);
+        assert!(state.automation_tasks.is_none());
+        assert!(state.automation_status.is_some(), "未接入必须显式说明");
+
+        // 注入只读行：仅更新展示状态（无执行器、无线程，不触发任何调度）。
+        state.automation_source = Some(Rc::new(StubAutomation(rows)));
+        let _ = update(&mut state, Message::AutomationRefresh);
+        assert_eq!(state.automation_tasks.as_ref().map(Vec::len), Some(2));
+        assert!(state.automation_status.is_none());
+        assert!(state.automation_tasks.as_ref().unwrap()[0].enabled);
+        assert_eq!(
+            state.automation_tasks.as_ref().unwrap()[0].interval_ms,
+            3_000
+        );
+        assert!(!state.automation_tasks.as_ref().unwrap()[1].enabled);
+        assert!(state.automation_tasks.as_ref().unwrap()[1].idle_only);
+        let _ = panels_panel(&state);
+
+        // 空目录：正确的空 + 提示。
+        state.automation_source = Some(Rc::new(StubAutomation(Vec::new())));
+        let _ = update(&mut state, Message::AutomationRefresh);
+        assert_eq!(state.automation_tasks.as_ref().map(Vec::len), Some(0));
+        let empty_hint = state.texts.resolve("gui.settings.automation.empty");
+        assert!(!empty_hint.is_empty(), "空目录须给出提示：{empty_hint}");
+        let _ = panels_panel(&state);
+    }
+
+    /// 命中清空；turn 运行期间显式拒绝——不伪造“无命中”。
     /// 内容检索（T319／FR-780）：命中来自数据源且状态行给出计数；非法词/空词显式报错、
     /// 命中清空；turn 运行期间显式拒绝——不伪造“无命中”。
     #[test]

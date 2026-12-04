@@ -11,6 +11,7 @@
 //! 本处不维护状态快照；运行时 `not_supported` 语义见各模块与 `ErrorCode::NotSupported`。
 
 mod acp;
+mod automation_source;
 mod bench;
 mod cert_probe;
 mod config;
@@ -509,13 +510,19 @@ fn gui_command(args: &[String]) -> ExitCode {
     };
     // T445／FR-816：Hook 设置面接真实数据源（配置＋持久信任；只读）。
     // 工作区库打开失败时注入 `None`——设置面板显式显示“未接入”，不伪造空列表。
-    let hooks_source: Option<std::rc::Rc<dyn whcode_gui::HooksSource>> = db.map(|db| {
+    let hooks_source: Option<std::rc::Rc<dyn whcode_gui::HooksSource>> = db.as_ref().map(|db| {
         std::rc::Rc::new(hooks_source::WorkspaceHooksSource::new(
             workspace.clone(),
-            db,
+            std::sync::Arc::clone(db),
         )) as std::rc::Rc<dyn whcode_gui::HooksSource>
     });
-    match whcode_gui::run_with_hooks(source, options, hooks_source) {
+    // T450／FR-821：定时任务只读来源（复用同一条工作区连接；库打开失败时注入 `None`——
+    // 面板显式显示“未接入”，不伪造空列表）。load 为纯读，不调度、不 tick、不写库。
+    let automation_source: Option<std::rc::Rc<dyn whcode_gui::AutomationSource>> = db.map(|db| {
+        std::rc::Rc::new(automation_source::WorkspaceAutomationSource::new(db))
+            as std::rc::Rc<dyn whcode_gui::AutomationSource>
+    });
+    match whcode_gui::run_with_automation(source, options, hooks_source, automation_source) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("GUI 运行失败：{err}");

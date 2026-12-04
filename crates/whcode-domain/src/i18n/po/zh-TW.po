@@ -1052,6 +1052,45 @@ msgstr "標題"
 msgid "gui.settings.appearance"
 msgstr "外觀"
 
+msgid "gui.settings.automation.disabled"
+msgstr "已停用"
+
+msgid "gui.settings.automation.empty"
+msgstr "未發現定時任務（用 whcode automation 新增）"
+
+msgid "gui.settings.automation.enabled"
+msgstr "已啟用"
+
+msgid "gui.settings.automation.failed"
+msgstr "任務狀態讀取失敗：{error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "有提示"
+
+msgid "gui.settings.automation.hint"
+msgstr "唯讀清單；本介面不排程也不執行任務"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "僅空閒時段"
+
+msgid "gui.settings.automation.interval"
+msgstr "間隔 {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "無提示"
+
+msgid "gui.settings.automation.no_source"
+msgstr "任務狀態未接入（裝配根未注入）"
+
+msgid "gui.settings.automation.refresh"
+msgstr "重新整理任務狀態"
+
+msgid "gui.settings.automation.retries"
+msgstr "重試上限 {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "自動化任務"
+
 msgid "gui.settings.font_missing"
 msgstr "缺少"
 

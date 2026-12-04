@@ -1052,6 +1052,45 @@ msgstr "タイトル"
 msgid "gui.settings.appearance"
 msgstr "外観"
 
+msgid "gui.settings.automation.disabled"
+msgstr "無効"
+
+msgid "gui.settings.automation.empty"
+msgstr "定期タスクがありません（whcode automation で追加）"
+
+msgid "gui.settings.automation.enabled"
+msgstr "有効"
+
+msgid "gui.settings.automation.failed"
+msgstr "タスク状態の読み取りに失敗しました：{error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "プロンプトあり"
+
+msgid "gui.settings.automation.hint"
+msgstr "読み取り専用の一覧です。この画面ではスケジュールも実行も行いません"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "アイドル時のみ"
+
+msgid "gui.settings.automation.interval"
+msgstr "間隔 {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "プロンプトなし"
+
+msgid "gui.settings.automation.no_source"
+msgstr "タスク状態は未接続です（ソース未注入）"
+
+msgid "gui.settings.automation.refresh"
+msgstr "タスク状態を更新"
+
+msgid "gui.settings.automation.retries"
+msgstr "再試行上限 {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "自動化タスク"
+
 msgid "gui.settings.font_missing"
 msgstr "不足"
 

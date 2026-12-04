@@ -1052,6 +1052,45 @@ msgstr "Titre"
 msgid "gui.settings.appearance"
 msgstr "Apparence"
 
+msgid "gui.settings.automation.disabled"
+msgstr "désactivée"
+
+msgid "gui.settings.automation.empty"
+msgstr "Aucune tâche planifiée (ajoutez-en une avec whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "activée"
+
+msgid "gui.settings.automation.failed"
+msgstr "Échec de la lecture de l’état des tâches : {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "avec invite"
+
+msgid "gui.settings.automation.hint"
+msgstr "Liste en lecture seule ; cette vue ne planifie ni n’exécute les tâches"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "uniquement au repos"
+
+msgid "gui.settings.automation.interval"
+msgstr "intervalle {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "sans invite"
+
+msgid "gui.settings.automation.no_source"
+msgstr "L’état des tâches n’est pas câblé (aucune source injectée)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Actualiser l’état des tâches"
+
+msgid "gui.settings.automation.retries"
+msgstr "plafond de tentatives {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Tâches automatisées"
+
 msgid "gui.settings.font_missing"
 msgstr "manquante"
 

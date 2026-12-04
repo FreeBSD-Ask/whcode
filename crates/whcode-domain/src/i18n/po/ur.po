@@ -1052,6 +1052,45 @@ msgstr "عنوان"
 msgid "gui.settings.appearance"
 msgstr "ظاہری شکل"
 
+msgid "gui.settings.automation.disabled"
+msgstr "غیر فعال"
+
+msgid "gui.settings.automation.empty"
+msgstr "کوئی مجدول کام نہیں (whcode automation سے شامل کریں)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "فعال"
+
+msgid "gui.settings.automation.failed"
+msgstr "کام کی حالت پڑھنے میں ناکامی: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "ہدایت موجود"
+
+msgid "gui.settings.automation.hint"
+msgstr "صرف پڑھنے کی فہرست؛ یہ منظر کام شیڈول یا انجام نہیں دیتا"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "صرف خالی وقت میں"
+
+msgid "gui.settings.automation.interval"
+msgstr "وقفہ {ms} ملی سیکنڈ"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "ہدایت نہیں"
+
+msgid "gui.settings.automation.no_source"
+msgstr "کام کی حالت منسلک نہیں (ماخذ انجیکٹ نہیں ہوا)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "کام کی حالت تازہ کریں"
+
+msgid "gui.settings.automation.retries"
+msgstr "دوبارہ کوشش کی حد {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "خودکار کام"
+
 msgid "gui.settings.font_missing"
 msgstr "غائب"
 

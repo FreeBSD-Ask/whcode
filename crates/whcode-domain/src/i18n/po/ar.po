@@ -1052,6 +1052,45 @@ msgstr "العنوان"
 msgid "gui.settings.appearance"
 msgstr "المظهر"
 
+msgid "gui.settings.automation.disabled"
+msgstr "معطّلة"
+
+msgid "gui.settings.automation.empty"
+msgstr "لا توجد مهام مجدولة (أضف واحدة عبر whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "مفعّلة"
+
+msgid "gui.settings.automation.failed"
+msgstr "تعذر قراءة حالة المهام: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "مع طلب"
+
+msgid "gui.settings.automation.hint"
+msgstr "قائمة للقراءة فقط؛ هذا العرض لا يجدول المهام ولا ينفذها"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "في وقت الخمول فقط"
+
+msgid "gui.settings.automation.interval"
+msgstr "الفاصل {ms} مللي ثانية"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "بدون طلب"
+
+msgid "gui.settings.automation.no_source"
+msgstr "حالة المهام غير موصولة (لم يُحقن مصدر)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "تحديث حالة المهام"
+
+msgid "gui.settings.automation.retries"
+msgstr "حد إعادة المحاولة {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "المهام الآلية"
+
 msgid "gui.settings.font_missing"
 msgstr "مفقود"
 

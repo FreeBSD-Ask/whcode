@@ -1052,6 +1052,45 @@ msgstr "Titel"
 msgid "gui.settings.appearance"
 msgstr "Darstellung"
 
+msgid "gui.settings.automation.disabled"
+msgstr "deaktiviert"
+
+msgid "gui.settings.automation.empty"
+msgstr "Keine geplanten Aufgaben (mit whcode automation hinzufügen)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "aktiviert"
+
+msgid "gui.settings.automation.failed"
+msgstr "Aufgabenstatus konnte nicht gelesen werden: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "mit Prompt"
+
+msgid "gui.settings.automation.hint"
+msgstr "Schreibgeschützte Liste; diese Ansicht plant und führt keine Aufgaben aus"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "nur im Leerlauf"
+
+msgid "gui.settings.automation.interval"
+msgstr "Intervall {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "ohne Prompt"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Aufgabenstatus nicht angebunden (keine Quelle injiziert)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Aufgabenstatus aktualisieren"
+
+msgid "gui.settings.automation.retries"
+msgstr "Wiederholungslimit {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Automatisierte Aufgaben"
+
 msgid "gui.settings.font_missing"
 msgstr "fehlt"
 

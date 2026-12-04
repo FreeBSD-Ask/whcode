@@ -1052,6 +1052,45 @@ msgstr "Título"
 msgid "gui.settings.appearance"
 msgstr "Apariencia"
 
+msgid "gui.settings.automation.disabled"
+msgstr "desactivada"
+
+msgid "gui.settings.automation.empty"
+msgstr "No hay tareas programadas (añada una con whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "activada"
+
+msgid "gui.settings.automation.failed"
+msgstr "No se pudo leer el estado de las tareas: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "con prompt"
+
+msgid "gui.settings.automation.hint"
+msgstr "Lista de solo lectura; esta vista no programa ni ejecuta tareas"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "solo en reposo"
+
+msgid "gui.settings.automation.interval"
+msgstr "intervalo {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "sin prompt"
+
+msgid "gui.settings.automation.no_source"
+msgstr "El estado de las tareas no está conectado (sin origen inyectado)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Actualizar estado de las tareas"
+
+msgid "gui.settings.automation.retries"
+msgstr "límite de reintentos {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Tareas automatizadas"
+
 msgid "gui.settings.font_missing"
 msgstr "faltante"
 
