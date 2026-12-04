@@ -112,7 +112,6 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/run-baseline.py",
     ".github/scripts/check-actions.py",
     ".github/scripts/check-code-scanning.py",
-    ".github/scripts/check-coverage.py",
     ".github/scripts/check-eol.py",
     ".github/scripts/check-release.py",
     ".github/scripts/check-workflows.py",

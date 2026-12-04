@@ -3931,7 +3931,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   编译目标（不匹配任何 vendor 载荷目录名，应改用宿主架构 MSVC 三元组 `host_triple()`）、
   `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留块内空行、仅剥离首尾）；并修复
   `clean.rs` 的 `render_record` 调用以 `u64` 传 `items.len()` 与一处 `\u` 转义缺括号。xtask
-  单测增至 100/100（clean_module 18、record_deps_module 24 全绿）。**未完成**：其余 15 个
+  单测增至 100/100（clean_module 18、record_deps_module 24 全绿）。**第七批（2026-12-05，
+  G5-02）**：`check-coverage.py`（B2）的 CI 收口——Rust 版 2026-12-01 已迁（`whcode-xtask
+  coverage`），本批把 `platform-verification.yml` 覆盖率步骤解释器由 Python 换成
+  `cargo run … whcode-xtask coverage`、移出 `PYTHON_ALLOWLIST`、删除脚本；判定口径不变
+  （crate 级行覆盖、阈值 90.0%，实跑 app 90.15%／store 89.30%，`coverage-pilot` 仍为非阻断
+  schedule job）；`python-inventory` 台账 20/20 一致、`toolchain-no-python` 无未登记执行、
+  `workflows` 语义门禁通过；AGENTS.md §3 命令改走 Rust。**未完成**：其余 14 个
   Python 脚本（含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
   setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql 的
   Python 步骤、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。

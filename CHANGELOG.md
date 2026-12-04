@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **工具链去 Python：覆盖率门禁 CI 收口（2026-12-05，G5-02／T457／FR-828）**：
+  `check-coverage.py` 的 Rust 等价版 2026-12-01 已迁（`whcode-xtask coverage`），本批补 CI
+  收口——`platform-verification.yml` 的覆盖率步骤解释器由 Python 换成
+  `cargo run … whcode-xtask coverage`、移出 `PYTHON_ALLOWLIST`、删除脚本；判定口径不变
+  （crate 级行覆盖、阈值 90.0%，实跑 app 90.15%／store 89.30%，`coverage-pilot` 仍为非阻断
+  schedule job）。`python-inventory` 台账 20/20 一致、`toolchain-no-python` 无未登记执行、
+  `workflows` 语义门禁通过。跟踪脚本由 21 降至 20；AGENTS.md §3 命令改走 Rust。
+  证据：`artifacts/rust-toolchain-coverage-ci-cutover-2026-12-05.md`。
 - **GUI Hook 信任审批（2026-12-05，T449 续／FR-820／ADR-114）**：设置面板 Hook 节在只读
   列表上，每行按信任态给“信任/撤销”按钮——待审批行给“信任”、已信任行给“撤销”；动作经
   `HooksSource::trust_hook`／`revoke_hook`（能力 `hook.trust.write`）由装配根

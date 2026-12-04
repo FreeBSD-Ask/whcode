@@ -1959,7 +1959,7 @@ jobs:
           cargo install cargo-llvm-cov --locked
 
       - name: 测量 app/store 行覆盖（阈值 90%）
-        run: python .github/scripts/check-coverage.py --json artifacts/coverage.json
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage --json artifacts/coverage.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
