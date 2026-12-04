@@ -102,9 +102,17 @@ HTTP 适配，`releases/latest` 非语义化 tag 或 404 时退回 tags 取最�
 为 workspace 自签证书、hostname 与链校验开启；`Connection: close` 定界下服务端不发
 TLS close_notify，按连接关闭定界并在头声明 Content-Length 时校验 body 读满）；
 `build-release.yml` Windows 两档与 FreeBSD 的 Web 冒烟步骤改走 Rust，两版报告逐字段
-一致。**其余 18 个 Python
-脚本未迁移**（coherence、benchmarks、GUI 探针与测量、打包脚本、平台矩阵等），CI 仍
-调用 Python。
+一致。`analyze-nfr204.py` 同批迁移（`whcode-xtask analyze-nfr204`，复刻 CPython MT19937
+使 bootstrap 区间逐位对齐；`long-run.yml` 三步全改 Rust 后该工作流移出缺口登记）。
+**其余 17 个 Python
+脚本未迁移**（coherence、benchmarks、setup-windows-llvm、package-windows、record_deps、
+smoke-sensenova、check-coverage，以及 `web-ui-check`／`gui-probe` 等），CI 仍
+调用 Python。其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
+`gui-probe.py`（OS 级按键注入与窗口探针）依 §5“无法在合理成本内等价迁移”条款**登记为
+缺口**：Rust 侧无等价的轻量浏览器／OS 自动化库，强行引入（`chromiumoxide`／WebDriver
+客户端）会为测试面增加远超收益的依赖面与平台假设；退出条件为“出现经安全审计的轻量
+Rust 浏览器自动化依赖，或该验收改为 JS 原生测试面”，在此之前由 `toolchain-no-python`
+的 workflow 登记承载，不伪造迁移。
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件
