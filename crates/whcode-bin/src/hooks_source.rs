@@ -1,9 +1,10 @@
-//! GUI 设置面板 Hook 只读状态来源（T445／FR-816）。
+//! GUI 设置面板 Hook 状态来源（T445／FR-816；T449／FR-820 信任审批）。
 //!
 //! 装配根职责：读取工作区 `.whcode/hooks.json`（缺失＝无 Hook；超限或非法整体拒绝），
 //! 恢复数据库中的持久信任（能力 `hook.trust.read`），再经
-//! [`whcode_gui::hook_status_rows`] 生成只读展示行。本模块**只读**：不执行 Hook、
-//! 不写库、不把命令正文注入界面。
+//! [`whcode_gui::hook_status_rows`] 生成展示行。显式信任／撤销（能力 `hook.trust.write`）
+//! 经 `whcode_app::hooks::trust_persisted`／`revoke_persisted` 落库并审计（ADR-114）。本模块
+//! **不执行 Hook**、不把命令正文注入界面。
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -13,7 +14,7 @@ use whcode_app::authz::{Actor, Capability, DefaultPolicy};
 use whcode_domain::WhError;
 use whcode_gui::{HookStatusRow, HooksSource};
 
-/// 工作区 Hook 只读状态来源（与视图数据源、写执行器共用同一条工作区连接）。
+/// 工作区 Hook 状态来源（与视图数据源、写执行器共用同一条工作区连接）。
 pub(crate) struct WorkspaceHooksSource {
     /// 工作区根（`.whcode/hooks.json` 相对其定位）。
     workspace: PathBuf,
@@ -21,6 +22,8 @@ pub(crate) struct WorkspaceHooksSource {
     connection: Arc<Mutex<Connection>>,
     /// 只读调用者：仅授予 `hook.trust.read`，`hooks()` 不做任何写操作。
     actor: Actor,
+    /// 写调用者：仅授予 `hook.trust.write`，仅用于显式信任／撤销（T449／FR-820）。
+    write_actor: Actor,
 }
 
 impl WorkspaceHooksSource {
@@ -30,8 +33,18 @@ impl WorkspaceHooksSource {
             workspace,
             connection,
             actor: Actor::new("gui-hooks", [Capability::HookTrustRead]),
+            write_actor: Actor::new("gui-hooks-trust", [Capability::HookTrustWrite]),
         }
     }
+}
+
+/// 当前毫秒时间戳（审计与信任行用；时钟回拨取 0，不 panic）。
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
 }
 
 impl HooksSource for WorkspaceHooksSource {
@@ -52,6 +65,51 @@ impl HooksSource for WorkspaceHooksSource {
         )?;
         // 展示行由 GUI 既有函数生成（信任态经 `ready` 判定，不含命令正文）。
         Ok(whcode_gui::hook_status_rows(&registry))
+    }
+
+    fn trust_hook(&self, id: &str) -> Result<(), WhError> {
+        let mut connection = self.connection.lock().map_err(|_| {
+            WhError::invalid_state("工作区数据库连接锁不可用（持有线程已中断），无法写入 Hook 信任")
+        })?;
+        // 先在当前持久态基础上重建注册表，再对目标显式信任并落库＋审计。
+        let mut registry = whcode_app::hooks::load_workspace_hooks(&self.workspace)?;
+        whcode_app::hooks::apply_persisted_trust(
+            &connection,
+            &DefaultPolicy,
+            &self.actor,
+            &mut registry,
+        )?;
+        whcode_app::hooks::trust_persisted(
+            &mut connection,
+            &DefaultPolicy,
+            &self.write_actor,
+            &mut registry,
+            id,
+            now_ms(),
+        )
+    }
+
+    fn revoke_hook(&self, id: &str) -> Result<(), WhError> {
+        let mut connection = self.connection.lock().map_err(|_| {
+            WhError::invalid_state("工作区数据库连接锁不可用（持有线程已中断），无法写入 Hook 信任")
+        })?;
+        let mut registry = whcode_app::hooks::load_workspace_hooks(&self.workspace)?;
+        whcode_app::hooks::apply_persisted_trust(
+            &connection,
+            &DefaultPolicy,
+            &self.actor,
+            &mut registry,
+        )?;
+        // 撤销返回“此前是否已信任”，此处只需是否成功；内存撤销即时生效。
+        whcode_app::hooks::revoke_persisted(
+            &mut connection,
+            &DefaultPolicy,
+            &self.write_actor,
+            &mut registry,
+            id,
+            now_ms(),
+        )?;
+        Ok(())
     }
 }
 
@@ -157,5 +215,36 @@ mod tests {
         let broken_source = make_source(&broken.path, &broken_connection);
         let err = broken_source.hooks().expect_err("坏 JSON 必须显式报错");
         assert!(err.message.contains("解析失败"), "错误须说明配置解析失败");
+    }
+
+    /// T449／FR-820：经来源显式信任→落库（含审计）→重新读取显示已信任；撤销→删除持久行
+    /// →回到待审批。验证 GUI 信任审批的真实写路径，不执行 Hook、不注入正文。
+    #[test]
+    fn hooks_source_trusts_and_revokes_persistently() {
+        let workspace = TempWorkspace::new("trustwrite");
+        workspace.write_hooks(
+            r#"{"hooks":[
+                {"id":"fmt","event":"pre_tool","matcher":"write_file","command":"cargo fmt --check"}
+            ]}"#,
+        );
+        let connection = Arc::new(Mutex::new(migrated_connection()));
+        let source = make_source(&workspace.path, &connection);
+
+        // 初始：配置存在但未授权 → 待审批。
+        assert!(!source.hooks().expect("读取")[0].trusted, "初始待审批");
+
+        // 显式信任：写持久行＋审计；重新读取（真实恢复路径）为已信任。
+        source.trust_hook("fmt").expect("显式信任");
+        assert!(
+            source.hooks().expect("读取")[0].trusted,
+            "信任后必须显示已信任"
+        );
+
+        // 撤销：删除持久行；重新读取回到待审批。
+        source.revoke_hook("fmt").expect("撤销");
+        assert!(
+            !source.hooks().expect("读取")[0].trusted,
+            "撤销后必须回到待审批"
+        );
     }
 }

@@ -959,6 +959,32 @@ pub trait HooksSource {
     ///
     /// 配置读取或解析失败时返回 [`WhError`]（不伪造空列表）。
     fn hooks(&self) -> Result<Vec<HookStatusRow>, WhError>;
+
+    /// 显式信任指定 Hook 并持久化（T449／FR-820；写操作，能力 `hook.trust.write`）。
+    ///
+    /// 默认实现返回“只读来源不支持”——只读桩无需实现本方法；装配根覆盖为真实写。
+    ///
+    /// # Errors
+    ///
+    /// 来源不支持写、能力不足或持久化失败时返回 [`WhError`]。
+    fn trust_hook(&self, _id: &str) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该 Hook 来源不支持信任变更（只读来源）",
+        ))
+    }
+
+    /// 撤销指定 Hook 的持久信任（T449／FR-820；写操作，能力 `hook.trust.write`）。
+    ///
+    /// 默认实现返回“只读来源不支持”，同 [`HooksSource::trust_hook`]。
+    ///
+    /// # Errors
+    ///
+    /// 来源不支持写或持久化失败时返回 [`WhError`]。
+    fn revoke_hook(&self, _id: &str) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该 Hook 来源不支持信任变更（只读来源）",
+        ))
+    }
 }
 
 /// 设置面板自动化任务行的展示上限（T450／FR-821；与 `automation::MAX_TASKS` 同值）。
@@ -1106,6 +1132,10 @@ enum Message {
     FontsRefresh,
     /// 设置面板：重新查询工作区 Hook 状态（T445／FR-816；只读）。
     HooksRefresh,
+    /// 设置面板：显式信任指定 Hook 并持久化（T449／FR-820；写操作，经 `HooksSource`）。
+    HookTrust(String),
+    /// 设置面板：撤销指定 Hook 的持久信任（T449／FR-820；写操作，经 `HooksSource`）。
+    HookRevoke(String),
     /// 设置面板：重新查询工作区定时任务（T450／FR-821；只读，不调度）。
     AutomationRefresh,
     /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
@@ -1998,6 +2028,41 @@ impl State {
                         .resolve("gui.settings.hooks.no_source")
                         .to_string(),
                 );
+            }
+        }
+    }
+
+    /// 显式信任指定 Hook 并持久化，成功后刷新（T449／FR-820；写操作，只经来源）。
+    ///
+    /// 失败时清空展示并给出可操作错误，不把“假信任”留在界面；成功则重新拉取，
+    /// 由来源的真实持久态决定展示，不在本地伪造。
+    fn trust_hook(&mut self, id: &str) {
+        if let Some(source) = self.hooks_source.clone() {
+            match source.trust_hook(id) {
+                Ok(()) => self.refresh_hooks(),
+                Err(err) => {
+                    self.hooks = None;
+                    self.hooks_status = Some(self.texts.resolve_fmt(
+                        "gui.settings.hooks.action_failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            }
+        }
+    }
+
+    /// 撤销指定 Hook 的持久信任，成功后刷新（T449／FR-820；写操作，只经来源）。
+    fn revoke_hook(&mut self, id: &str) {
+        if let Some(source) = self.hooks_source.clone() {
+            match source.revoke_hook(id) {
+                Ok(()) => self.refresh_hooks(),
+                Err(err) => {
+                    self.hooks = None;
+                    self.hooks_status = Some(self.texts.resolve_fmt(
+                        "gui.settings.hooks.action_failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
             }
         }
     }
@@ -2940,6 +3005,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::HooksRefresh => {
             state.refresh_hooks();
+            return Task::none();
+        }
+        Message::HookTrust(id) => {
+            state.trust_hook(&id);
+            return Task::none();
+        }
+        Message::HookRevoke(id) => {
+            state.revoke_hook(&id);
             return Task::none();
         }
         Message::AutomationRefresh => {
@@ -7965,8 +8038,9 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         Some(_) | None => body = body.push(empty()),
     }
 
-    // Hook（T445／FR-816；“插件／Hook 设置面”登记缺口的可做部分）：只读列出工作区
-    // Hook 与信任态。不执行、不注入正文、不提供信任/撤销按钮（信任变更属 T449 CUI 面）。
+    // Hook（T445／FR-816；“插件／Hook 设置面”登记缺口；T449／FR-820 信任审批）。只读列出
+    // 工作区 Hook 与信任态；每行给“信任/撤销”按钮，经由 `HooksSource` 写路径持久化并审计，
+    // 不执行 Hook、不注入正文。
     body = body.push(heading("gui.settings.hooks.title"));
     let refresh_hooks = button(rich_line(
         state.texts.resolve("gui.settings.hooks.refresh"),
@@ -7993,11 +8067,36 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
                 } else {
                     state.texts.resolve("gui.settings.hooks.pending")
                 };
-                body = body.push(rich_line(
-                    &format!("{} · {} · {}", row.id, row.event, trust),
-                    false,
-                    FONT_XS,
-                ));
+                // 已信任给“撤销”，待审批给“信任”；变更经 HooksSource 写路径，不在本地伪造。
+                let (action_label, action_msg) = if row.trusted {
+                    (
+                        state.texts.resolve("gui.settings.hooks.revoke"),
+                        Message::HookRevoke(row.id.clone()),
+                    )
+                } else {
+                    (
+                        state.texts.resolve("gui.settings.hooks.trust"),
+                        Message::HookTrust(row.id.clone()),
+                    )
+                };
+                let action = button(rich_line(action_label, false, FONT_XS))
+                    .on_press(action_msg)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    });
+                body = body.push(
+                    row![
+                        rich_line(
+                            &format!("{} · {} · {}", row.id, row.event, trust),
+                            false,
+                            FONT_XS,
+                        ),
+                        action,
+                    ]
+                    .spacing(SPF_1)
+                    .align_y(iced::Alignment::Center),
+                );
             }
             body = body.push(colored_line(
                 state.texts.resolve("gui.settings.hooks.hint"),
@@ -10248,6 +10347,75 @@ mod tests {
         assert_eq!(state.hooks.as_ref().map(Vec::len), Some(0));
         let empty_hint = state.texts.resolve("gui.settings.hooks.empty");
         assert!(empty_hint.contains(".whcode/hooks.json"), "{empty_hint}");
+        let _ = panels_panel(&state);
+    }
+
+    /// T449／FR-820：GUI 信任审批面板——待审批行给“信任”、已信任行给“撤销”，
+    /// 变更经 `HooksSource` 写路径（此处为记录桩）并刷新；成功后展示随来源更新。
+    /// 本用例不执行任何 Hook、不触库、不开线程。
+    #[test]
+    fn hook_trust_and_revoke_call_source_and_refresh() {
+        use std::cell::RefCell;
+
+        struct TrustStub {
+            rows: RefCell<Vec<HookStatusRow>>,
+        }
+        impl HooksSource for TrustStub {
+            fn hooks(&self) -> Result<Vec<HookStatusRow>, WhError> {
+                Ok(self.rows.borrow().clone())
+            }
+            fn trust_hook(&self, id: &str) -> Result<(), WhError> {
+                for row in self.rows.borrow_mut().iter_mut() {
+                    if row.id == id {
+                        row.trusted = true;
+                    }
+                }
+                Ok(())
+            }
+            fn revoke_hook(&self, id: &str) -> Result<(), WhError> {
+                for row in self.rows.borrow_mut().iter_mut() {
+                    if row.id == id {
+                        row.trusted = false;
+                    }
+                }
+                Ok(())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.panels_open = true;
+        state.hooks_source = Some(Rc::new(TrustStub {
+            rows: RefCell::new(vec![HookStatusRow {
+                id: "fmt".to_string(),
+                event: "pre_tool".to_string(),
+                trusted: false,
+            }]),
+        }));
+
+        let _ = update(&mut state, Message::HooksRefresh);
+        assert_eq!(
+            state.hooks.as_ref().map(|rows| rows[0].trusted),
+            Some(false),
+            "初始为待审批"
+        );
+
+        // 信任：经来源写路径 → 刷新为已信任，面板可构建。
+        let _ = update(&mut state, Message::HookTrust("fmt".to_string()));
+        assert_eq!(
+            state.hooks.as_ref().map(|rows| rows[0].trusted),
+            Some(true),
+            "信任后刷新为已信任"
+        );
+        let _ = panels_panel(&state);
+
+        // 撤销：回到待审批。
+        let _ = update(&mut state, Message::HookRevoke("fmt".to_string()));
+        assert_eq!(
+            state.hooks.as_ref().map(|rows| rows[0].trusted),
+            Some(false),
+            "撤销后回到待审批"
+        );
         let _ = panels_panel(&state);
     }
 

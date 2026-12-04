@@ -1127,6 +1127,9 @@ msgstr "Refresh font status"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} fonts available"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "Failed to change hook trust: {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "No hooks configured (place them at .whcode/hooks.json)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "Failed to read hook status: {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "Read-only list; trust changes happen in the CUI and are recorded in the audit log"
+msgstr "Trust changes are persisted immediately and recorded in the audit log"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "Hook status is not wired (no source injected)"
@@ -1145,8 +1148,14 @@ msgstr "pending approval"
 msgid "gui.settings.hooks.refresh"
 msgstr "Refresh hook status"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "Revoke"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hooks"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Trust"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "trusted"

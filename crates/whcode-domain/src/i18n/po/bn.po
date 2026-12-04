@@ -1127,6 +1127,9 @@ msgstr "ফন্ট স্থিতি রিফ্রেশ করুন"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} ফন্ট উপলব্ধ"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "হুক বিশ্বাস পরিবর্তন ব্যর্থ: {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "কোনো হুক পাওয়া যায়নি (.whcode/hooks.json-এ রাখুন)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "হুক অবস্থা পড়তে ব্যর্থ: {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "শুধুমাত্র পঠনযোগ্য তালিকা; বিশ্বাস পরিবর্তন CUI-তে হয় এবং অডিট লগে নথিভুক্ত হয়"
+msgstr "বিশ্বাস পরিবর্তন তাৎক্ষণিকভাবে সংরক্ষিত হয় এবং অডিট লগে নথিভুক্ত হয়"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "হুক অবস্থা সংযুক্ত নয় (উৎস ইনজেক্ট হয়নি)"
@@ -1145,8 +1148,14 @@ msgstr "অনুমোদনের অপেক্ষায়"
 msgid "gui.settings.hooks.refresh"
 msgstr "হুক অবস্থা রিফ্রেশ করুন"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "প্রত্যাহার করুন"
+
 msgid "gui.settings.hooks.title"
 msgstr "হুক"
+
+msgid "gui.settings.hooks.trust"
+msgstr "বিশ্বাস করুন"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "বিশ্বস্ত"

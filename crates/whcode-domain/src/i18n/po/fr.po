@@ -1127,6 +1127,9 @@ msgstr "Actualiser l’état des polices"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} polices disponibles"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "Échec de la modification de la confiance du hook : {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "Aucun hook configuré (placez-les dans .whcode/hooks.json)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "Échec de la lecture de l’état des hooks : {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "Liste en lecture seule ; les changements d’approbation se font dans la CUI et sont consignés dans le journal d’audit"
+msgstr "Les modifications de confiance sont enregistrées immédiatement et consignées dans le journal d'audit"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "L’état des hooks n’est pas câblé (aucune source injectée)"
@@ -1145,8 +1148,14 @@ msgstr "en attente d’approbation"
 msgid "gui.settings.hooks.refresh"
 msgstr "Actualiser l’état des hooks"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "Révoquer"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hooks"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Approuver"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "approuvé"

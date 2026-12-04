@@ -1127,6 +1127,9 @@ msgstr "Обновить состояние шрифтов"
 msgid "gui.settings.fonts_summary"
 msgstr "Доступно шрифтов: {complete}/{total}"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "Не удалось изменить доверие к хуку: {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "Хуки не найдены (разместите их в .whcode/hooks.json)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "Не удалось прочитать состояние хуков: {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "Список только для чтения; изменение доверия выполняется в CUI и записывается в журнал аудита"
+msgstr "Изменения доверия сразу сохраняются и заносятся в журнал аудита"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "Состояние хуков не подключено (источник не внедрён)"
@@ -1145,8 +1148,14 @@ msgstr "ожидает одобрения"
 msgid "gui.settings.hooks.refresh"
 msgstr "Обновить состояние хуков"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "Отозвать"
+
 msgid "gui.settings.hooks.title"
 msgstr "Хуки"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Доверять"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "доверенный"

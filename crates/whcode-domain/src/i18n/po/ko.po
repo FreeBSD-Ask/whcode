@@ -1127,6 +1127,9 @@ msgstr "글꼴 상태 새로 고침"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total}개 글꼴 사용 가능"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "훅 신뢰 변경 실패: {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "훅이 없습니다(.whcode/hooks.json에 배치)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "훅 상태를 읽지 못했습니다: {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "읽기 전용 목록입니다. 신뢰 변경은 CUI에서 수행되며 감사 로그에 기록됩니다"
+msgstr "신뢰 변경은 즉시 저장되고 감사 로그에 기록됩니다"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "훅 상태가 연결되지 않았습니다(소스 미주입)"
@@ -1145,8 +1148,14 @@ msgstr "승인 대기"
 msgid "gui.settings.hooks.refresh"
 msgstr "훅 상태 새로 고침"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "취소"
+
 msgid "gui.settings.hooks.title"
 msgstr "훅"
+
+msgid "gui.settings.hooks.trust"
+msgstr "신뢰"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "신뢰됨"

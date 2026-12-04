@@ -1127,6 +1127,9 @@ msgstr "Schriftstatus aktualisieren"
 msgid "gui.settings.fonts_summary"
 msgstr "{complete}/{total} Schriften verfügbar"
 
+msgid "gui.settings.hooks.action_failed"
+msgstr "Änderung des Hook-Vertrauens fehlgeschlagen: {error}"
+
 msgid "gui.settings.hooks.empty"
 msgstr "Keine Hooks konfiguriert (in .whcode/hooks.json ablegen)"
 
@@ -1134,7 +1137,7 @@ msgid "gui.settings.hooks.failed"
 msgstr "Hook-Status konnte nicht gelesen werden: {error}"
 
 msgid "gui.settings.hooks.hint"
-msgstr "Schreibgeschützte Liste; Vertrauensänderungen erfolgen in der CUI und werden im Auditprotokoll erfasst"
+msgstr "Vertrauensänderungen werden sofort gespeichert und im Prüfprotokoll erfasst"
 
 msgid "gui.settings.hooks.no_source"
 msgstr "Hook-Status nicht angebunden (keine Quelle injiziert)"
@@ -1145,8 +1148,14 @@ msgstr "wartet auf Freigabe"
 msgid "gui.settings.hooks.refresh"
 msgstr "Hook-Status aktualisieren"
 
+msgid "gui.settings.hooks.revoke"
+msgstr "Widerrufen"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hooks"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Vertrauen"
 
 msgid "gui.settings.hooks.trusted"
 msgstr "vertrauenswürdig"
