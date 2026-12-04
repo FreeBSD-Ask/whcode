@@ -39,8 +39,8 @@ cargo run -p whcode-dev --bin whcode-xtask -- cache report
 cargo run -p whcode-dev --bin whcode-xtask -- cache prune            # dry-run
 cargo run -p whcode-dev --bin whcode-xtask -- cache prune --apply    # xtask 在 target 外时执行 cargo clean；在 target 内会拒绝
 cargo clean                                                          # Windows 下 xtask 自身在 target 内时的显式替代
-python .github/scripts/clean.py --scope all                          # 全 scope 报告（迁移期）
-python .github/scripts/clean.py --scope all --apply --record         # 执行并落证据
+cargo run -p whcode-dev --bin whcode-xtask -- clean --scope all                          # 全 scope 报告（dry-run）
+cargo run -p whcode-dev --bin whcode-xtask -- clean --scope all --apply --record         # 执行并落证据
 ```
 
 `cache prune` 当前清理整个 `target/`（含 release）；需要只清 debug 时先扩展工具并补测试，

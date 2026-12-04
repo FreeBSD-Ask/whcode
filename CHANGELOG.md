@@ -13,6 +13,34 @@
 
 ### 变更
 
+- **工具链 Rust 化：clean／record-deps 迁移（2026-12-05，G5-02／T457／FR-828／ADR-107）**：
+  `clean.py` 迁为 `whcode-xtask clean`（B3），`platform-matrix/record_deps.py` 迁为
+  `whcode-xtask record-deps`（B5），两脚本删除；`build-release.yml`／`platform-verification.yml`
+  的清理与依赖记录步骤改走 Rust；`build-release.yml`／`platform-verification.yml`／`codeql.yml`
+  仍因 `package-windows.py`／`check-workflows.py` 等保留 `toolchain-no-python` 登记（3 个工作流，
+  本批维持）。等价性：同输入 `--scope stray`／
+  `--scope all` 的 dry-run 两版 stdout 逐行一致（仅 Windows 上 Python 输出 CRLF）、退出码 0，
+  `--record` 证据 JSON 去除运行期 `date` 字段后逐字节一致；同一 CI 作业环境（含
+  `DUCKDB_LIB_DIR`）下 `deps-windows.txt` 去除 `generated_at_utc` 时间戳后逐字节一致、退出码 0。
+  迁移中修复 `record-deps` 两处真实缺陷（`find_duckdb` 载荷偏好键误用 gnullvm 编译目标，应改用
+  宿主架构 MSVC 三元组；`merge_block` 逐行过滤丢弃 `cargo tree` 内部空行）与 `clean.rs` 的
+  `render_record` `items.len()` 类型与一处 `\u` 转义。证据：`cargo test -p whcode-dev`
+  xtask 二进制 100＋clean_module 18＋record_deps_module 24 全绿、`clippy -D warnings` 零告警、
+  rustfmt 通过、`python-inventory` 21/21 一致、`toolchain-no-python` 与 `workflows` 门禁通过；
+  Check 529 保持 `missing`（CI 仍安装 Python、其余脚本未迁）。
+
+- **工具链 Rust 化：setup-windows-llvm 迁移（2026-12-05，G5-02／T457／FR-828／ADR-107／ADR-118）**：
+  `setup-windows-llvm.py` 迁为 `whcode-xtask setup-windows-llvm`（路线 B：`curl` 下载＋Windows 系统
+  `tar`（bsdtar）两段式解包，Rust 自持 SHA256／字节双因子校验与 §1.4 路径穿越成员校验，零新依赖，
+  与 `fetch-duckdb` 同构），脚本删除；`codeql.yml`（1）、`platform-verification.yml`（8）、
+  `build-release.yml`（2）共 11 处调用改走 Rust（ARM64 形态追加 `--rustup-toolchain`／
+  `--rustup-target`），`toolchain-no-python` 的理由随登记收缩。ADR-118 立（背景／决策／后果／替代／
+  失效条件／批准记录：用户 2026-12-05 批准路线 B 与本批实施）。等价性：`--selftest` 通过；
+  `--print-env` 与 Python 版 LF 归一后逐字节一致（仅换行差异）；常量与哈希逐字搬移。证据：
+  `cargo test -p whcode-dev` setup_windows_llvm_module 18 全绿、`clippy -D warnings` 零告警、
+  `rustfmt` 通过、`toolchain-no-python` 与 `workflows` 门禁通过；Check 529 保持 `missing`（CI 仍
+  安装 Python、其余脚本未迁）。
+
 - **工具链 Rust 化收口（2026-12-05，G5-02／T457／FR-828／ADR-107）**：`coherence` 门禁迁入
   `whcode-xtask coherence`（27 个 direct 谓词、9 个 delegate 映射、16 个 registered；
   pre／mid `--independent`／end `--strict`／`--selftest`／`--ledger-check` 五模式 stdout 与
@@ -58,9 +86,14 @@
   任务 id／启用位／间隔／空闲门控／重试上限／`last_slot`／`attempts`／`has_prompt`；surface 登记
   `automation.list`（复用既有 `session.read` 能力；CUI 与 Web 均 Implemented，不新增能力）。调度器
   仍只由调用方显式 `tick` 驱动，两命令纯读不写。空工作区返回 `count:0`（正确的空）。bin 与 web
-  各 1 条用例覆盖空库与单任务字段保真。**登记缺口（不排期）**：
-  周期驱动调用方、重复投递建会话去重端到端、GUI 消费端、提示 turn 实际投递；T450 不勾，
-  Check 522 保持 `[exercised]`。
+  各 1 条用例覆盖空库与单任务字段保真。**GUI 消费端**：设置面板新增只读“自动化任务”节——
+  `AutomationSource` ＋`WorkspaceAutomationSource`（复用共享 `Arc<Mutex<Connection>>`、`automation::load`
+  纯读）经 `run_with_automation` 注入装配根，列出任务 id／启用位／间隔／空闲门控／重试上限／
+  `has_prompt`（不含 prompt 正文），≤16 行、空目录与未接入显式；`gui.settings.automation.*` 13 键
+  ×13 并同步 PO。证据：clippy -D warnings（gui/bin）零告警；gui 83（含 automation_section 用例）、
+  bin automation 3、domain i18n 对等通过；i18n-po --check、docs-style 全绿。**登记缺口（不排期）**：
+  周期驱动调用方（`Command::Serve` 未接线）、重复投递建会话去重端到端、提示 turn 实际投递；
+  T450 不勾，Check 522 保持 `[exercised]`。
 
 - **diff 折叠下沉 app 并由 Web 复用（2026-12-04，G4／T446 续／FR-817）**：把 GUI 内的纯折叠
   逻辑（`DIFF_CONTEXT_KEEP`／`DiffRenderRow`／`redact_diff_text`／`fold_diff_lines`）下沉到

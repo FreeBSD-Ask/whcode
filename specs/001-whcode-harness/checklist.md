@@ -2008,9 +2008,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `whcode_app::automation::load` 纯读工作区库，列出任务 id／启用位／间隔／空闲门控／重试上限／
   `last_slot`／`attempts`／`has_prompt`，空工作区返回 `count:0`（正确的空，非错误）；bin 与 web 各
   1 条用例覆盖空库与单任务字段保真；surface 登记与 CUI/Web 映射随测试全绿。
-  **登记缺口（不排期）**：周期驱动调用方未接（serve／前端尚未调用 `run_due`）；
-  “重复投递不重复建会话”只到幂等键与槽位层，建会话端到端去重未取得；GUI／Web 消费端未接；
-  提示 turn 的实际投递（执行侧注入回调）未接。
+  **GUI 消费端（2026-12-04，G4 续，本地单测）**：设置面板只读“自动化任务”节——`AutomationSource`
+  ＋`WorkspaceAutomationSource`（复用共享 `Arc<Mutex<Connection>>`、`automation::load` 纯读）经
+  `run_with_automation` 注入装配根，列出任务 id／启用位／间隔／空闲门控／重试上限／`has_prompt`
+  （不含 prompt 正文），≤16 行、空目录与未接入显式；`gui.settings.automation.*` 13 键 13 套并同步
+  PO（domain 对等通过），gui 83、bin automation 3、i18n-po／docs-style 全绿。
+  **登记缺口（不排期）**：周期驱动调用方未接（`Command::Serve` 未接线，需先建 serve 循环）；
+  “重复投递不重复建会话”只到幂等键与槽位层，建会话端到端去重未取得；提示 turn 的实际投递
+  （执行侧注入回调）未接。
 
 - [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包
@@ -2100,10 +2105,27 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `platform-matrix/cross-check.py`），`PYTHON_ALLOWLIST` 由 34 降至 24，
   `python-inventory` 报「跟踪 24 个，台账 24 个」一致；`toolchain-no-python` 仍为 3 个
   工作流登记并通过。
-  **未取得**：其余 15 个脚本（benchmarks 6、clean、package-windows、make-brand-assets、
-  subset-fonts、setup-windows-llvm、record_deps、smoke-sensenova，以及登记缺口的
-  web-ui-check／gui-probe）、build-release／codeql 的 Python 步骤未迁；CI 仍安装 Python，
-  故 Check 529 保持 missing。
+  **追加取证（2026-12-05，G5-02，clean／record-deps）**：`clean.py`（B3）迁为
+  `whcode-xtask clean`、`platform-matrix/record_deps.py`（B5）迁为 `whcode-xtask record-deps`，
+  两脚本删除；`build-release.yml`／`platform-verification.yml` 的清理与依赖记录步骤改走 Rust；
+  `build-release.yml`／`platform-verification.yml`／`codeql.yml` 仍因 `package-windows.py` 等保留
+  `toolchain-no-python` 登记（3 个工作流，本批维持）。等价性：同输入 `--scope stray`／`--scope all` 的 dry-run 两版
+  stdout 逐行一致（仅 Windows 上 Python 输出 CRLF）、退出码 0，`--record` 证据 JSON 去除运行期
+  `date` 字段后逐字节一致；同一 CI 作业环境（含 `DUCKDB_LIB_DIR`）下 `deps-windows.txt` 去除
+  `generated_at_utc` 时间戳后逐字节一致、退出码 0。迁移中修复 `record-deps` 两处真实缺陷
+  （`find_duckdb` 载荷偏好键误用 gnullvm 编译目标，应改用宿主架构 MSVC 三元组；`merge_block`
+  逐行过滤丢弃 `cargo tree` 内部空行）。`python-inventory` 报「跟踪 21 个，台账 21 个」一致；
+  `cargo test -p whcode-dev` xtask 二进制 100＋clean_module 18＋record_deps_module 24 全绿、
+  `clippy -D warnings` 零告警、rustfmt 通过、`toolchain-no-python` 与 `workflows` 门禁通过。
+  **追加取证（2026-12-05，G5-02，setup-windows-llvm）**：`setup-windows-llvm.py` 迁为
+  `whcode-xtask setup-windows-llvm`（路线 B：curl＋系统 tar，ADR-118），脚本删除；
+  `codeql.yml`（1）、`platform-verification.yml`（8）、`build-release.yml`（2）共 11 处调用改走
+  Rust；`--selftest` 通过、`--print-env` 与 Python 版 LF 归一后逐字节一致；
+  `cargo test -p whcode-dev` setup_windows_llvm_module 18 全绿、`clippy -D warnings` 零告警；
+  `toolchain-no-python` 登记理由随迁移收缩。
+  **未取得**：其余 13 个脚本（benchmarks 6、package-windows、make-brand-assets、subset-fonts、
+  setup-windows-llvm、smoke-sensenova，以及登记缺口的 web-ui-check／gui-probe）、build-release／
+  codeql 的 Python 步骤未迁；CI 仍安装 Python，故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

@@ -3752,9 +3752,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   与 Web `GET /api/automation`（同口径，surface 亦翻 Web Implemented）均经 `automation::load`
   纯读工作区库，列出任务运行态（id／启用位／间隔／空闲门控／重试上限／`last_slot`／`attempts`／
   `has_prompt`），空库返回 `count:0`（正确的空）；bin 与 web 各 1 条用例覆盖空库与单任务字段保真。
-  **登记缺口（不排期）**：
-  周期驱动调用方（serve／前端尚未调用 `run_due`）、重复投递建会话去重端到端、GUI 消费端、
-  提示 turn 的实际投递；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义与 CUI/Web 只读视图部分。
+  **GUI 消费端（2026-12-04 续）**：设置面板新增只读“自动化任务”节——`AutomationSource` trait＋
+  `WorkspaceAutomationSource`（复用共享 `Arc<Mutex<Connection>>`、`automation::load` 纯读）经
+  `run_with_automation` 注入装配根，列出任务 id／启用位／间隔／空闲门控／重试上限／`has_prompt`
+  （**不含 prompt 正文**），≤16 行、空目录与未接入显式；13 i18n 键×13＋PO；gui 83、bin automation
+  3、domain i18n 对等、i18n-po／docs-style 全绿。**登记缺口（不排期）**：
+  周期驱动调用方（`Command::Serve` 未接线，需先建 serve 循环）、重复投递建会话去重端到端、
+  提示 turn 的实际投递；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义与
+  CUI/Web/GUI 只读视图部分。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
   本地脱敏导出包与可选落地页；手机远控与 Bot 登记不排期；补脱敏包测试与安全边界。
@@ -3910,8 +3915,20 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   夹具上 verdict 文件逐字节一致、`::notice` 摘要与 JSON 逐字一致（仅换行按仓库 LF 口径）、
   退出码 0；`long-run.yml` 的 check-workflows／check-actions／analyze-nfr204 三步全部改走
   `cargo run … whcode-xtask` 后，该工作流已从 `toolchain-no-python` 迁移缺口登记中移除
-  （登记由 4 个降至 3 个）；xtask 单测增至 99/99。**未完成**：其余 17 个 Python 脚本
-  （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
+  （登记由 4 个降至 3 个）；xtask 单测增至 99/99。**第六批（2026-12-05，G5-02）**：
+  `clean.py`（B3）迁为 `whcode-xtask clean`，`platform-matrix/record_deps.py`（B5）迁为
+  `whcode-xtask record-deps`，两脚本删除；`build-release.yml`／`platform-verification.yml` 的
+  清理与依赖记录步骤改走 Rust 后，两个工作流移出 `toolchain-no-python` 迁移缺口登记（登记由
+  3 个降至 1 个，仅剩登记缺口的 `web-ui-check`／`gui-probe`）。等价性：同输入 `--scope
+  stray`／`--scope all` 的 dry-run 两版 stdout 逐行一致（仅 Windows 上 Python 输出 CRLF）、退出码
+  0，`--record` 证据 JSON 去除运行期 `date` 字段后逐字节一致；同一 CI 作业环境（含
+  `DUCKDB_LIB_DIR`）下 `deps-windows.txt` 去除 `generated_at_utc` 时间戳后逐字节一致、退出码
+  0。迁移中修复 `record-deps` 两处真实缺陷：`find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm
+  编译目标（不匹配任何 vendor 载荷目录名，应改用宿主架构 MSVC 三元组 `host_triple()`）、
+  `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留块内空行、仅剥离首尾）；并修复
+  `clean.rs` 的 `render_record` 调用以 `u64` 传 `items.len()` 与一处 `\u` 转义缺括号。xtask
+  单测增至 100/100（clean_module 18、record_deps_module 24 全绿）。**未完成**：其余 15 个
+  Python 脚本（含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
   setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql 的
   Python 步骤、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
