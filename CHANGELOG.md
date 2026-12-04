@@ -21,7 +21,10 @@
   （能力 `hook.trust.read`）、`trust_persisted`／`revoke_persisted`（能力 `hook.trust.write`，
   写清单并审计 `permission_change` / `hook:<id>`，detail 只记指纹不记命令正文，审计失败回滚
   内存信任与清单行）。新增 `hook_trust` 3 条、hooks 4 条用例（hooks 合计 12 条）；`hook_trust`
-  随工作区导出并列为可选表。ADR-114 §2.8 与 `data-model.md` 记 v25。**登记缺口（不排期）**：
+  随工作区导出并列为可选表；CUI 新增 `whcode hook list`／`trust <id>`／`revoke <id>`
+  （四端仅 CUI；`hook.list` 读、`hook.trust`／`hook.revoke` 写并审计），把信任持久化接成
+  真实信号链（列表 → 信任 → 重载恢复 → 撤销，1 条 bin 用例）。ADR-114 §2.8 与
+  `data-model.md` 记 v25。**登记缺口（不排期）**：
   真实子进程执行器、软链导入与导入 UI、GUI 信任面板、与 ZCode `.zcode/config.json` 的配置
   兼容；T449 不勾，Check 521 保持 `[exercised]`。
 

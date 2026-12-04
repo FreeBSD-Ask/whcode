@@ -3697,11 +3697,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `revoke_persisted` 在能力 `hook.trust.write` 下写清单并审计（`permission_change` /
   `hook:<id>`，不记命令正文），`apply_persisted_trust` 在 `hook.trust.read` 下恢复；
   配置改动或 ID 不在注册表即回到未信任。store 3 条、app 4 条用例（ADR-114 §2.8）。
+  **CUI 命令（2026-12-04 续）**：`whcode hook list`／`trust <id>`／`revoke <id>`（四端仅
+  CUI；`hook.list` 读、`hook.trust`／`hook.revoke` 写并审计），把信任持久化接成真实
+  信号链——列表 → 信任 → 重载恢复 → 撤销，1 条 bin 用例；surface 登记 `hook.list`／
+  `hook.trust`／`hook.revoke`。
   **登记缺口（不排期）**：真实子进程执行器接线与审计、软链导入与导入 UI
   （复制已落、软链需平台 junction 协助）、GUI 信任审批面板、与 ZCode `.zcode/config.json`
   的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以 `[exercised]`
-  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载与
-  信任持久化部分。
+  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
+  信任持久化与 CUI 命令部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。

@@ -54,6 +54,12 @@ pub enum Command {
         #[command(subcommand)]
         command: McpCommand,
     },
+    /// Hook 生命周期与信任（T449／FR-820／ADR-114 修订）：默认拒绝，显式信任绑定定义
+    /// 指纹，配置改动即回到待审批。
+    Hook {
+        #[command(subcommand)]
+        command: HookCommand,
+    },
     /// 出进程 SDK（FR-778；stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。
     Sdk,
     /// ACP automation-only 服务端（FR-789；stdio 上的 JSON-RPC，契约 contracts/acp.md，
@@ -193,6 +199,36 @@ pub enum McpCommand {
     },
     /// 查看工作区是否已信任。
     Status {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+}
+
+/// Hook 生命周期与信任子命令（T449／FR-820／ADR-114 修订）。
+///
+/// 信任绑定 Hook 的**定义指纹**（id＋event＋matcher＋command 的 SHA-256）；配置改动后
+/// 指纹失配、回到待审批。信任清单存工作区库并留审计。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum HookCommand {
+    /// 列出工作区 Hook 与信任状态。
+    List {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 信任某个 Hook（绑定当前定义指纹；配置改动后需重新信任）。
+    Trust {
+        /// Hook ID（`.whcode/hooks.json` 中的 `id`）。
+        id: String,
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 撤销某个 Hook 的信任。
+    Revoke {
+        /// Hook ID（`.whcode/hooks.json` 中的 `id`）。
+        id: String,
         /// 工作区目录（省略时用全局 `--workspace`）。
         #[arg(long)]
         workspace: Option<String>,

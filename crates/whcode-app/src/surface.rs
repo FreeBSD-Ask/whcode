@@ -251,7 +251,7 @@ impl SurfaceEntry {
 }
 
 /// 稳定能力白名单（`authz::Capability` 的稳定字符串；新增能力须同 PR 扩展本表）。
-const KNOWN_CAPABILITIES: [&str; 17] = [
+const KNOWN_CAPABILITIES: [&str; 19] = [
     "session.create",
     "session.read",
     "session.rename",
@@ -269,6 +269,8 @@ const KNOWN_CAPABILITIES: [&str; 17] = [
     "approval.rule.read",
     "approval.rule.write",
     "runtime.manage",
+    "hook.trust.read",
+    "hook.trust.write",
 ];
 
 /// ADR-032 理由码全表（排除登记只能引用这些码）。
@@ -311,6 +313,25 @@ const fn mcp_surface(id: &'static str, effect: EffectClass) -> SurfaceEntry {
         effect,
         confirmation: Confirmation::None,
         audited: false,
+        frontends: MCP_FRONTENDS,
+    }
+}
+
+/// 构造 Hook 信任命令的 Surface 条目（T449／FR-820／ADR-114 修订）；三命令共享
+/// 同一形状：只读用 `hook.trust.read`，写用 `hook.trust.write`，写路径留审计。
+const fn hook_surface(
+    id: &'static str,
+    capability: Capability,
+    effect: EffectClass,
+    audited: bool,
+) -> SurfaceEntry {
+    SurfaceEntry {
+        id,
+        kind: SurfaceKind::Command,
+        capability,
+        effect,
+        confirmation: Confirmation::None,
+        audited,
         frontends: MCP_FRONTENDS,
     }
 }
@@ -1498,6 +1519,25 @@ pub const SURFACES: &[SurfaceEntry] = &[
     mcp_surface("mcp.trust", EffectClass::Write),
     mcp_surface("mcp.untrust", EffectClass::Write),
     mcp_surface("mcp.status", EffectClass::Read),
+    // ── hook（T449／FR-820／ADR-114 修订）：Hook 信任清单，四端仅 CUI 提供 ───
+    hook_surface(
+        "hook.list",
+        Capability::HookTrustRead,
+        EffectClass::Read,
+        false,
+    ),
+    hook_surface(
+        "hook.trust",
+        Capability::HookTrustWrite,
+        EffectClass::Write,
+        true,
+    ),
+    hook_surface(
+        "hook.revoke",
+        Capability::HookTrustWrite,
+        EffectClass::Write,
+        true,
+    ),
     SurfaceEntry {
         id: "bench",
         kind: SurfaceKind::Command,
@@ -2353,6 +2393,8 @@ mod tests {
             Capability::ApprovalRuleRead,
             Capability::ApprovalRuleWrite,
             Capability::RuntimeManage,
+            Capability::HookTrustRead,
+            Capability::HookTrustWrite,
         ];
         assert_eq!(
             all.len(),

@@ -10,8 +10,8 @@
 //! `build_snapshot`），故都映射 `spec.status`。
 
 use crate::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, McpCommand,
-    RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
+    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
+    McpCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
 };
 
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
@@ -40,6 +40,13 @@ pub fn surface_of(command: &Command) -> &'static str {
             McpCommand::Trust { .. } => "mcp.trust",
             McpCommand::Untrust { .. } => "mcp.untrust",
             McpCommand::Status { .. } => "mcp.status",
+        },
+        // hook list／trust／revoke（T449／FR-820／ADR-114 修订）：本机信任清单，
+        // 四端仅 CUI 提供。
+        Command::Hook { command } => match command {
+            HookCommand::List { .. } => "hook.list",
+            HookCommand::Trust { .. } => "hook.trust",
+            HookCommand::Revoke { .. } => "hook.revoke",
         },
         Command::Llm { command } => match command {
             LlmCommand::Run { .. } => "llm.run",
@@ -326,6 +333,21 @@ mod tests {
             },
             Command::Mcp {
                 command: McpCommand::Status { workspace: None },
+            },
+            Command::Hook {
+                command: HookCommand::List { workspace: None },
+            },
+            Command::Hook {
+                command: HookCommand::Trust {
+                    id: "fmt".into(),
+                    workspace: None,
+                },
+            },
+            Command::Hook {
+                command: HookCommand::Revoke {
+                    id: "fmt".into(),
+                    workspace: None,
+                },
             },
         ];
         for command in &commands {

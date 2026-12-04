@@ -28,9 +28,9 @@ use whcode_app::surface::{FrontendId, Support};
 use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, LlmCommand, McpCommand,
-    ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
-    parse_outcome,
+    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
+    McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
+    WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -302,6 +302,10 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         }
         // MCP 工作区信任（2026-11-28，CWE-829）：纯本地文件操作，不打开数据库。
         Command::Mcp { command } => mcp_command(command, workspace),
+        // Hook 信任（T449／FR-820／ADR-114 修订）：工作区配置 + 工作区库信任清单。
+        Command::Hook { command } => {
+            hook_command(command, workspace, &config, &policy, &actor, now)
+        }
         // webhook（P6.4／FR-788／ADR-079）：显式投递，无后台循环。
         Command::Webhook { command } => webhook_command(command, workspace, &policy, &actor, texts),
         // SDK（T294／ADR-071）在 dispatch_code 拦截直跑（长驻 stdio 服务，不走
@@ -793,6 +797,134 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
                         shown.display(),
                         shown.display()
                     )
+                },
+            ))
+        }
+    }
+}
+
+/// Hook 信任命令（T449／FR-820／ADR-114 修订）。
+///
+/// 信任绑定定义指纹（id＋event＋matcher＋command 的 SHA-256）：配置改动后指纹失配、
+/// 回到待审批；清单存工作区库并由 `whcode-app::hooks` 写审计。
+fn hook_command(
+    command: &HookCommand,
+    workspace: &Path,
+    config: &Config,
+    policy: &DefaultPolicy,
+    actor: &Actor,
+    now_ms: u64,
+) -> Result<(Value, String), WhError> {
+    let target = match command {
+        HookCommand::List { workspace: arg }
+        | HookCommand::Trust { workspace: arg, .. }
+        | HookCommand::Revoke { workspace: arg, .. } => match arg {
+            Some(dir) => PathBuf::from(dir),
+            None => workspace.to_path_buf(),
+        },
+    };
+    let canonical = target.canonicalize().map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("工作区路径无法规范化：{}：{err}", target.display()),
+        )
+    })?;
+    let shown = whcode_platform::paths::display_path(&canonical);
+    let mut conn = open_db(&canonical, config)?;
+    let mut registry = whcode_app::hooks::load_workspace_hooks(&canonical)?;
+    let restored = whcode_app::hooks::apply_persisted_trust(&conn, policy, actor, &mut registry)?;
+    match command {
+        HookCommand::List { .. } => {
+            let hooks: Vec<Value> = registry
+                .hooks()
+                .iter()
+                .map(|hook| {
+                    json!({
+                        "id": hook.id,
+                        "event": hook.event.as_str(),
+                        "matcher": hook.matcher,
+                        "command": hook.command,
+                        "trusted": registry.is_trusted(&hook.id),
+                    })
+                })
+                .collect();
+            let trusted = hooks
+                .iter()
+                .filter(|hook| hook["trusted"] == Value::Bool(true))
+                .count();
+            let total = hooks.len();
+            let mut human = format!(
+                "Hook：{total} 个（已信任 {trusted}／待审批 {}，本次恢复信任 {restored} 条）",
+                total - trusted
+            );
+            if total == 0 {
+                human.push_str("\n（无 Hook；在 .whcode/hooks.json 登记后重新查看）");
+            }
+            for hook in &hooks {
+                let state = if hook["trusted"] == Value::Bool(true) {
+                    "trusted"
+                } else {
+                    "pending"
+                };
+                human.push_str(&format!(
+                    "\n  [{state}] {} · {} · matcher={} · {}",
+                    hook["id"].as_str().unwrap_or(""),
+                    hook["event"].as_str().unwrap_or(""),
+                    hook["matcher"].as_str().unwrap_or("*"),
+                    hook["command"].as_str().unwrap_or(""),
+                ));
+            }
+            Ok((
+                json!({
+                    "workspace": shown.display().to_string(),
+                    "restored": restored,
+                    "trusted": trusted,
+                    "pending": total - trusted,
+                    "hooks": hooks,
+                }),
+                human,
+            ))
+        }
+        HookCommand::Trust { id, .. } => {
+            whcode_app::hooks::trust_persisted(
+                &mut conn,
+                policy,
+                actor,
+                &mut registry,
+                id,
+                now_ms,
+            )?;
+            Ok((
+                json!({
+                    "workspace": shown.display().to_string(),
+                    "hook": id,
+                    "trusted": true,
+                }),
+                format!(
+                    "已信任 Hook：{id}（绑定当前定义指纹；命令／matcher／事件改动后需重新信任）"
+                ),
+            ))
+        }
+        HookCommand::Revoke { id, .. } => {
+            let removed = whcode_app::hooks::revoke_persisted(
+                &mut conn,
+                policy,
+                actor,
+                &mut registry,
+                id,
+                now_ms,
+            )?;
+            Ok((
+                json!({
+                    "workspace": shown.display().to_string(),
+                    "hook": id,
+                    "trusted": false,
+                    "removed": removed,
+                }),
+                if removed {
+                    format!("已撤销 Hook 信任：{id}")
+                } else {
+                    format!("Hook 本来就不在信任清单：{id}")
                 },
             ))
         }
@@ -2237,8 +2369,8 @@ mod tests {
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
-        Command, ContextCommand, EventsCommand, FontCommand, LlmCommand, RuntimeCommand,
-        SessionCommand, SpecCommand, TaskCommand,
+        Command, ContextCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
+        RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
     };
     use whcode_cui::output::{error_envelope, error_exit_code};
     use whcode_domain::ErrorCode;
@@ -2581,6 +2713,93 @@ mod tests {
         )
         .expect_err("--text 与 --resume 互斥");
         assert!(conflict.message.contains("互斥"), "{conflict}");
+    }
+
+    /// Hook 信任命令（T449／FR-820／ADR-114 修订）：列表 → 信任 → 重载恢复 →
+    /// 撤销 → 不存在显式拒绝。
+    #[test]
+    fn hook_trust_commands_execute() {
+        let workspace = temp_workspace("hooks");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"fmt","event":"pre_tool","matcher":"write_file","command":"cargo fmt"}]}"#,
+        )
+        .expect("写配置");
+        let texts = whcode_domain::i18n::I18n::default();
+
+        let list = execute(
+            &Command::Hook {
+                command: HookCommand::List { workspace: None },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("列表");
+        assert_eq!(list.0["pending"], 1, "配置不构成授权");
+        assert_eq!(list.0["trusted"], 0);
+        assert_eq!(list.0["hooks"][0]["trusted"], false);
+
+        let trust = execute(
+            &Command::Hook {
+                command: HookCommand::Trust {
+                    id: "fmt".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("信任");
+        assert_eq!(trust.0["trusted"], true);
+
+        // 新一次命令（新进程语义）：从库恢复信任。
+        let list = execute(
+            &Command::Hook {
+                command: HookCommand::List { workspace: None },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("列表");
+        assert_eq!(list.0["trusted"], 1, "持久信任在重启后恢复");
+        assert_eq!(list.0["restored"], 1);
+
+        let revoke = execute(
+            &Command::Hook {
+                command: HookCommand::Revoke {
+                    id: "fmt".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("撤销");
+        assert_eq!(revoke.0["removed"], true);
+        let list = execute(
+            &Command::Hook {
+                command: HookCommand::List { workspace: None },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("列表");
+        assert_eq!(list.0["pending"], 1, "撤销后回到待审批");
+
+        let missing = execute(
+            &Command::Hook {
+                command: HookCommand::Trust {
+                    id: "missing".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect_err("不存在的 Hook 必须显式拒绝");
+        assert_eq!(missing.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 
     /// 会话生命周期：new → list → rename → archive → delete（dry-run → yes）。

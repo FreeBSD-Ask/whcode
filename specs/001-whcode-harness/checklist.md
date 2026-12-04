@@ -1965,7 +1965,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `apply_trust` 只恢复完全匹配的行、`trust_persisted`／`revoke_persisted` 在能力
   `hook.trust.write` 下写 `hook_trust`（schema v25，行数 ≤64）并审计
   （`permission_change` / `hook:<id>`，不记命令正文），配置改动后指纹失配回到未信任，
-  新进程同配置恢复信任；`hook_trust` 3 条用例、hooks 新增 4 条用例（合计 12 条）。
+  新进程同配置恢复信任；`hook_trust` 3 条用例、hooks 新增 4 条用例（合计 12 条）；
+  CUI `whcode hook list`／`trust <id>`／`revoke <id>` 把信任持久化接成真实信号链
+  （列表 → 信任 → 重载恢复 → 撤销，1 条 bin 用例；surface `hook.list`／`hook.trust`／
+  `hook.revoke`）。
   **登记缺口（不排期）**：真实子进程执行器、软链导入与导入 UI、
   GUI 信任面板、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记
   “有意差异／不排期”。
