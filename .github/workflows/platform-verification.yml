@@ -184,7 +184,7 @@ jobs:
         run: ./target/debug/whcode-xtask traceability
 
       - name: 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段）
-        run: python3 .github/scripts/coherence.py --phase pre
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre
 
       - name: i18n PO 源文件漂移门禁
         run: ./target/debug/whcode-xtask i18n-po --check
@@ -509,7 +509,7 @@ jobs:
       # 在提交前与收口前各跑一次（记录型），不进推送路径以免重复计算同一批事实。
       - name: 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段）
         if: matrix.platform == 'windows'
-        run: python .github/scripts/coherence.py --phase pre
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre
 
       - name: 前端预算（FR-618／ADR-014）
         if: matrix.platform == 'windows'

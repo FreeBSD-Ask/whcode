@@ -42,7 +42,7 @@ const TOUCHPOINTS: [(&str, &[&str]); 18] = [
         &[
             "知难行易（任务认知先于手段）",
             "docs/guides/knowing-before-doing.md",
-            "check-knowing-first.py",
+            "whcode-xtask -- knowing-first",
             "任务认知卡",
         ],
     ),

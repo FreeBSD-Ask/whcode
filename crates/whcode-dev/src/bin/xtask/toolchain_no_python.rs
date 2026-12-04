@@ -21,7 +21,7 @@ const REGISTERED: &[(&str, &str)] = &[
     ),
     (
         "platform-verification.yml",
-        "setup-windows-llvm.py、coherence.py、benchmarks、GUI 探针与测量脚本未迁 Rust",
+        "setup-windows-llvm.py、benchmarks、GUI 探针与测量脚本未迁 Rust",
     ),
 ];
 

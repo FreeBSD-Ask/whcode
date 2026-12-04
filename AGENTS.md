@@ -164,20 +164,20 @@ cargo test --locked --workspace
 cargo test -p whcode-tests --test layering       # 分层/平台分支/前端不触库
 cargo test -p whcode-tests --test layout         # 目录分类门禁
 python .github/scripts/clean.py --scope all                   # 构建物/缓存清理 dry-run（--apply --record 执行，§7.2）
-python .github/scripts/traceability.py                        # FR↔任务↔Check 三方追溯（含缺口登记合规）
-python .github/scripts/check_counts.py                        # 任务/Check/FR 计数声明与实际一致
-python .github/scripts/check-knowing-first.py     # 知难行易落点门禁（宪法原则 X）
-python .github/scripts/coherence.py --phase pre   # 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段；反例即阻断）
-python .github/scripts/coherence.py --phase mid --independent   # 批次提交前：反向路径对账（记录型）
-python .github/scripts/coherence.py --phase end --strict        # 收口：未登记反例即红
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability   # FR↔任务↔Check 三方追溯（含缺口登记合规）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts         # 任务/Check/FR 计数声明与实际一致
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first  # 知难行易落点门禁（宪法原则 X）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre   # 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段；反例即阻断）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent   # 批次提交前：反向路径对账（记录型）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase end --strict        # 收口：未登记反例即红
 python .github/scripts/package-windows.py --verify --record artifacts/install-verify-windows-amd64.txt  # 发布包安装验证（交付相关改动必跑；--target aarch64-pc-windows-gnullvm 只打包，ARM64 安装验证由 CI 原生 runner 执行，ADR-074）
-python .github/scripts/check-eol.py                   # LF + 无 BOM 审计
-python .github/scripts/check-docs-style.py            # 文档文风验收（禁用词/表情符号/直引号/套话）
-python .github/scripts/i18n-po.py --check             # i18n PO 源文件与内建目录同步
-python .github/scripts/check-workflows.py       # CI workflow 语义门禁（与 CI 同源）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol                   # LF + 无 BOM 审计
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style            # 文档文风验收（禁用词/表情符号/直引号/套话）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check       # i18n PO 源文件与内建目录同步
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows             # CI workflow 语义门禁（与 CI 同源）
 python .github/scripts/benchmarks/measure-resources.py               # 资源铁律 M1/C4：测试进程 RSS/CPU 达标
 python .github/scripts/benchmarks/check-frontend-budget.py    # 前端预算审计（涉及前端时）
-python .github/scripts/check-adr-limits.py                    # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits            # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
 python .github/scripts/check-coverage.py                      # 覆盖率试点（FR-762；app/store 行覆盖 ≥90%，CI 非阻断）
 python .github/scripts/smoke-sensenova.py                     # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）
 # Rust-only 门禁（T457／FR-828；先与旧 Python 同源对照，CI 切换待全部迁移完成）
@@ -374,7 +374,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - i18n：十三套语言目录必须同时可用（`zh-CN`／`zh-TW`／`en`／`ja`／`ko`／`ru`／`fr`／`es`／
   `de`／`ar`／`hi`／`ur`／`bn`，2026-11-08 用户指令），全部随二进制内嵌；新增或修改文案必须在
   同一次提交里改齐全部目录，否则 `all_catalogs_define_the_same_keys` 失败；
-  `python .github/scripts/i18n-po.py` 同步 PO 源文件（`i18n/po/<locale>.po`），
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po` 同步 PO 源文件（`i18n/po/<locale>.po`），
   `--check` 为漂移门禁；阿拉伯语与乌尔都语为 RTL，文档语言与方向已由 Web 注入，
   镜像布局的未实现部分在 `docs/guides/ui-design.md` 登记，不得以 `dir="rtl"` 冒充已完成镜像。
 - **原生 GUI 铁律**（ADR-026）：桌面界面必须原生渲染或原生控件；禁止任何内嵌浏览器引擎的
@@ -386,9 +386,9 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 ## 7. 编码与文档规范
 
 - 源码标识符、类型名、命令名用英文；文档正文用中文；中英混排按上下文判断，不硬拆术语。
-- 文风（2026-11-08 用户指令，由 `.github/scripts/check-docs-style.py` 判定）：禁用词表
-  （当前含表示“平台流水线”的黑话词，一律改说“通道”；完整词表见脚本 `BANNED_WORDS`）；文档禁表情符号与勾叉符号；中文正文引号用“”或‘’；
-  禁套话与欧化句式（清单见脚本 `AI_CLICHES`）。翻译稿须地道、准确、去 AI 味，
+- 文风（2026-11-08 用户指令，由 `whcode-xtask docs-style` 判定）：禁用词表
+  （当前含表示“平台流水线”的黑话词，一律改说“通道”；完整词表见 `whcode-xtask` 的 `BANNED_WORDS`）；文档禁表情符号与勾叉符号；中文正文引号用“”或‘’；
+  禁套话与欧化句式（清单见 `whcode-xtask` 的 `AI_CLICHES`）。翻译稿须地道、准确、去 AI 味，
   交付前经三审三校（术语一致、语句自然、与原意等值）。
 - 中文正文（含注释）引号用“”或‘’，不用英文直引号；禁止使用“”‘’。
 - 所有文本文件 **UTF-8 无 BOM**，换行 **LF**（`.gitattributes` + `.editorconfig` + rustfmt 三重保证）。

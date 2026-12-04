@@ -11,7 +11,8 @@
 //! `toolchain-no-python`（工作流 Python 执行路径防复活）、
 //! `frontend-budget`（前端 JS／CSS／DOM 预算与禁用面审计）、
 //! `code-scanning`（Code Scanning 零 open 告警，事实源 GitHub API）、`tui-smoke`
-//! （TUI 可自动化三项冒烟，人工四项缺口显式登记）。
+//! （TUI 可自动化三项冒烟，人工四项缺口显式登记）、`cross-check`（BSD 目标跨检查类型证据）、
+//! `coherence`（融洽性求值器，对可判定片段逐条计算 M ⊨ γ，ADR-085）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -49,10 +50,14 @@ mod check_release;
 mod child;
 #[path = "xtask/code_scanning.rs"]
 mod code_scanning;
+#[path = "xtask/coherence.rs"]
+mod coherence;
 #[path = "xtask/counts.rs"]
 mod counts;
 #[path = "xtask/coverage.rs"]
 mod coverage;
+#[path = "xtask/cross_check.rs"]
+mod cross_check;
 #[path = "xtask/frontend_budget.rs"]
 mod frontend_budget;
 #[path = "xtask/i18n_po.rs"]
@@ -95,29 +100,19 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/pr-bench-gate.py",
     ".github/scripts/benchmarks/run-baseline.py",
     ".github/scripts/check-actions.py",
-    ".github/scripts/check-adr-limits.py",
     ".github/scripts/check-code-scanning.py",
     ".github/scripts/check-coverage.py",
-    ".github/scripts/check-docs-style.py",
     ".github/scripts/check-eol.py",
-    ".github/scripts/check-knowing-first.py",
     ".github/scripts/check-release.py",
-    ".github/scripts/check-standards-baseline.py",
     ".github/scripts/check-workflows.py",
-    ".github/scripts/check_counts.py",
     ".github/scripts/clean.py",
-    ".github/scripts/coherence.py",
-    ".github/scripts/doc_counts.py",
     ".github/scripts/gui-probe.py",
-    ".github/scripts/i18n-po.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
-    ".github/scripts/platform-matrix/cross-check.py",
     ".github/scripts/platform-matrix/record_deps.py",
     ".github/scripts/setup-windows-llvm.py",
     ".github/scripts/smoke-sensenova.py",
     ".github/scripts/subset-fonts.py",
-    ".github/scripts/traceability.py",
     ".github/scripts/tui-smoke.py",
     ".github/scripts/web-smoke.py",
     ".github/scripts/web-ui-check.py",
@@ -543,6 +538,8 @@ fn main() {
         }
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
+        Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),
+        Some("coherence") => coherence::gate_coherence(&root, &args[1..]),
         Some("code-scanning") => {
             let repo = args
                 .iter()
@@ -553,7 +550,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest"
             );
             std::process::exit(2);
         }

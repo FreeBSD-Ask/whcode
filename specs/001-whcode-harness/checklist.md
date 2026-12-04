@@ -2091,9 +2091,18 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   逐字节一致、`::notice` 与 JSON 逐字一致、退出码 0；复刻 CPython MT19937 使 bootstrap
   区间逐位对齐），`long-run.yml` 三步全部改走 Rust 后该工作流移出迁移缺口登记（登记由 4
   降至 3）。
-  **未取得**：其余 17 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、
-  `platform-windows` 的 setup-windows-llvm／smoke-sensova／web-ui-check、
-  build-release／codeql 的 Python 步骤未迁；CI 仍安装 Python，
+  **追加取证（2026-12-05，G5-02）**：`coherence` 迁入（27 个 direct 谓词＋9 个 delegate
+  映射＋16 个 registered；五模式 stdout 与 Python 同刻逐行一致、退出码相同，报告 JSON
+  去除 `generated_at` 后 53 条结果零差异）；`cross-check` 迁入（BSD 目标 skipped 条目与
+  JSON 结构一致，13 项测试通过）。同批删除 10 个已迁移脚本（`coherence.py`、`doc_counts.py`、
+  `traceability.py`、`check_counts.py`、`check-knowing-first.py`、`check-adr-limits.py`、
+  `check-docs-style.py`、`check-standards-baseline.py`、`i18n-po.py`、
+  `platform-matrix/cross-check.py`），`PYTHON_ALLOWLIST` 由 34 降至 24，
+  `python-inventory` 报「跟踪 24 个，台账 24 个」一致；`toolchain-no-python` 仍为 3 个
+  工作流登记并通过。
+  **未取得**：其余 15 个脚本（benchmarks 6、clean、package-windows、make-brand-assets、
+  subset-fonts、setup-windows-llvm、record_deps、smoke-sensenova，以及登记缺口的
+  web-ui-check／gui-probe）、build-release／codeql 的 Python 步骤未迁；CI 仍安装 Python，
   故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：

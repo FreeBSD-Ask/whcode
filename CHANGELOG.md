@@ -13,6 +13,20 @@
 
 ### 变更
 
+- **工具链 Rust 化收口（2026-12-05，G5-02／T457／FR-828／ADR-107）**：`coherence` 门禁迁入
+  `whcode-xtask coherence`（27 个 direct 谓词、9 个 delegate 映射、16 个 registered；
+  pre／mid `--independent`／end `--strict`／`--selftest`／`--ledger-check` 五模式 stdout 与
+  Python 同刻逐行一致、退出码相同，报告 JSON 去除 `generated_at` 后 53 条结果零差异）；
+  `cross-check` 迁入 `whcode-xtask cross-check`（BSD 目标 skipped 条目与 JSON 结构一致，
+  13 项测试通过）。同批删除 10 个已迁移脚本（`coherence.py`、`doc_counts.py`、
+  `traceability.py`、`check_counts.py`、`check-knowing-first.py`、`check-adr-limits.py`、
+  `check-docs-style.py`、`check-standards-baseline.py`、`i18n-po.py`、
+  `platform-matrix/cross-check.py`），`PYTHON_ALLOWLIST` 由 34 降至 24，
+  `toolchain-no-python` 仍为 3 个工作流登记并通过；`AGENTS.md` 与
+  `docs/guides/rust-toolchain-policy.md` 的命令示例与未迁余量同步（15 个）。证据：
+  `cargo test -p whcode-dev` 92＋13 全绿、`clippy -D warnings` 零告警、四个改动文件 rustfmt
+  通过；Check 529 保持 `missing`（CI 未全切、仍安装 Python）。
+
 - **Hook 设置面（2026-12-04，G4／T445 续／FR-816）**：GUI 设置面板新增只读“Hook”节——经 `HooksSource`
   只读来源 trait 展示 `id · event · 已信任/待审批`（≤16 行，`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS`
   同值），`hook_status_rows` 复用 `hooks::ready` 判信任态、不另立逻辑；不执行 Hook、不注入正文、
