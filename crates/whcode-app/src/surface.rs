@@ -1540,7 +1540,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
     ),
     // ── 定时任务（T450／FR-821／ADR-106） ─────────────────────────────────
     // 只读列出工作区库中的自动化任务及其运行态；调度器无后台轮询，本命令纯读。
-    // CUI 仅提供该命令面（本机工作区管理），其余三端按本机管理排除；复用既有读能力
+    // CUI 提供该命令面、Web 提供只读端点（GET /api/automation，T450 同批接线）；
+    // 其余两端按本机管理排除；复用既有读能力
     // session.read（与 db.stats／font.status 等本机只读面同口径），不新增能力。
     SurfaceEntry {
         id: "automation.list",
@@ -1559,8 +1560,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
             },
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "GET /api/automation",
             },
         ],
     },

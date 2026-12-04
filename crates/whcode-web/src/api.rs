@@ -1602,6 +1602,51 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/automation") => {
+            // 定时任务只读列表（T450／FR-821）：与 CUI `automation list` 同口径，纯读
+            // `whcode_app::automation::load`（不写不调度）。空工作区返回 `{"tasks":[],"count":0}`
+            // （FR-622“正确的空”，非错误）。surface `automation.list` 复用 `session.read` 能力；
+            // 本读面经 `show_session` 做会话存在性＋能力鉴权（与相邻只读端点同口径），
+            // 任务数据本身为工作区级、不随会话过滤。
+            let Some(session) = query_value("session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            if let Err(error) = whcode_app::show_session(conn, &policy, actor, session) {
+                return error_response(&error);
+            }
+            match whcode_app::automation::load(conn) {
+                Ok(scheduler) => {
+                    let tasks: Vec<serde_json::Value> = scheduler
+                        .tasks()
+                        .iter()
+                        .map(|task| {
+                            let spec = &task.spec;
+                            serde_json::json!({
+                                "id": spec.id,
+                                "enabled": task.enabled,
+                                "interval_ms": spec.interval_ms,
+                                "first_run_ms": spec.first_run_ms,
+                                "idle_only": spec.idle_only,
+                                "max_retries": spec.max_retries,
+                                "last_slot": task.last_slot,
+                                "attempts": task.attempts,
+                                "has_prompt": !spec.prompt.is_empty(),
+                            })
+                        })
+                        .collect();
+                    let count = tasks.len();
+                    HttpResponse::json(
+                        200,
+                        &serde_json::json!({
+                            "schema_version": whcode_domain::SCHEMA_VERSION,
+                            "tasks": tasks,
+                            "count": count,
+                        }),
+                    )
+                }
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/events/export") => {
             // 事件导出（FR-205／174.3）：复用 `events_export` 与 CUI 同一口径；
             // JSONL 首行注明追踪级别与脱敏策略（不引 CUI crate，本地渲染同形输出）。
@@ -2887,6 +2932,9 @@ mod tests {
         include_str!("../../whcode-store/migrations/0020_sessions_read_cursor.sql"),
         include_str!("../../whcode-store/migrations/0021_session_drafts.sql"),
         include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
+        // v23（T450／FR-821）：automation_tasks；v24 增 prompt 列——自动化只读端点夹具。
+        include_str!("../../whcode-store/migrations/0023_automation_tasks.sql"),
+        include_str!("../../whcode-store/migrations/0024_automation_prompt.sql"),
     );
 
     fn migrated() -> Connection {
@@ -4396,6 +4444,67 @@ mod tests {
             None,
             &security::ALLOWED_ORIGINS,
             &request(Method::Get, "/api/diff", false),
+            &actor,
+        );
+        assert_eq!(response.status, 400);
+
+        // /api/automation（T450／FR-821）：定时任务只读列表，与 CUI automation list 同口径。
+        // 空库返回 count==0（“正确的空”）；插 1 个任务后 count==1 且字段保真（has_prompt 反映 prompt）。
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &request(Method::Get, "/api/automation?session=S-1", false),
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["schema_version"], whcode_domain::SCHEMA_VERSION);
+        assert_eq!(body["count"], 0);
+        assert!(body["tasks"].as_array().expect("数组").is_empty());
+
+        // 插 1 个任务后 count==1 且字段保真（has_prompt 反映 prompt）。
+        // 直接 INSERT（whcode-web 不依赖 whcode-store，避免为测试新增依赖）。
+        conn.execute(
+            "INSERT INTO automation_tasks
+                (id, interval_ms, first_run_ms, idle_only, max_retries, prompt, enabled,
+                 last_slot, attempts)
+             VALUES ('nightly', 1000, 1700000000000, TRUE, 3, '巡检', TRUE, 7, 2)",
+            [],
+        )
+        .expect("插入任务");
+
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &request(Method::Get, "/api/automation?session=S-1", false),
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["count"], 1);
+        let tasks = body["tasks"].as_array().expect("数组");
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0]["id"], "nightly");
+        assert_eq!(tasks[0]["enabled"], true);
+        assert_eq!(tasks[0]["interval_ms"], 1_000);
+        assert_eq!(tasks[0]["first_run_ms"], 1_700_000_000_000_i64);
+        assert_eq!(tasks[0]["idle_only"], true);
+        assert_eq!(tasks[0]["max_retries"], 3);
+        assert_eq!(tasks[0]["last_slot"], 7);
+        assert_eq!(tasks[0]["attempts"], 2);
+        assert_eq!(tasks[0]["has_prompt"], true);
+
+        // 缺 session 参数 → invalid_state（与相邻只读端点同口径）。
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &request(Method::Get, "/api/automation", false),
             &actor,
         );
         assert_eq!(response.status, 400);

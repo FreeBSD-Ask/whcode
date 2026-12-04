@@ -1988,11 +1988,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   迁移 v23 持久化启用位／`last_slot`／`attempts`，store 3 条用例（排序保真、整体替换不残留、
   失败不留半更新、提示超长拒绝）；迁移 v24 增 `prompt` 列（≤4000 字符、空串＝尚无动作、
   `run_due` 回调送达提示，ADR-117）。
-  **CUI 只读视图（2026-12-04，G4 续）**：新增 `whcode automation list`（surface `automation.list`，
-  复用 `session.read` 能力，四端仅 CUI；经 `whcode_app::automation::load` 纯读工作区库，列出
-  任务 id／启用位／间隔／空闲门控／重试上限／`last_slot`／`attempts`／`has_prompt`），空工作区
-  返回 `count:0`（正确的空，非错误）；bin 用例覆盖空库与单任务字段保真；surface 登记与 CUI 映射
-  随测试全绿。
+  **CUI/Web 只读视图（2026-12-04，G4 续）**：CUI `whcode automation list`（surface `automation.list`，
+  复用 `session.read` 能力）与 Web `GET /api/automation`（同口径，surface 亦翻 Web Implemented）均经
+  `whcode_app::automation::load` 纯读工作区库，列出任务 id／启用位／间隔／空闲门控／重试上限／
+  `last_slot`／`attempts`／`has_prompt`，空工作区返回 `count:0`（正确的空，非错误）；bin 与 web 各
+  1 条用例覆盖空库与单任务字段保真；surface 登记与 CUI/Web 映射随测试全绿。
   **登记缺口（不排期）**：周期驱动调用方未接（serve／前端尚未调用 `run_due`）；
   “重复投递不重复建会话”只到幂等键与槽位层，建会话端到端去重未取得；GUI／Web 消费端未接；
   提示 turn 的实际投递（执行侧注入回调）未接。

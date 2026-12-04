@@ -87,6 +87,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("GET", "/api/preimages") => Some("view.preimages"),
         ("GET", "/api/deliverables") => Some("view.deliverables"),
         ("GET", "/api/ledger") => Some("view.ledger"),
+        // ── 定时任务只读列表（T450／FR-821）：工作区级读面，与 CUI automation list 同口径。 ──
+        ("GET", "/api/automation") => Some("automation.list"),
         // ── T394（ADR-089 批 5）：spec.* 五命令翻实现 ───────────────────
         ("GET", "/api/spec/validate") => Some("spec.validate"),
         ("GET", "/api/spec/analyze") => Some("spec.analyze"),
@@ -206,6 +208,8 @@ mod tests {
             ("POST", "/api/runtimes/enable", "runtime.enable"),
             ("POST", "/api/runtimes/disable", "runtime.disable"),
             ("POST", "/api/runtimes/install", "runtime.install"),
+            // T450（FR-821）：定时任务只读端点，与 CUI automation list 同口径。
+            ("GET", "/api/automation", "automation.list"),
         ];
         for (method, path, id) in routes {
             assert_eq!(surface_of(method, path), Some(id), "{method} {path}");
