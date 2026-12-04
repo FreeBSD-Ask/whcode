@@ -300,6 +300,7 @@ mod tests {
         child::Outcome {
             code,
             stdout: stdout.to_string(),
+            #[cfg(feature = "web-smoke")]
             stderr: String::new(),
             timed_out: false,
             spawn_error: None,
@@ -357,6 +358,7 @@ mod tests {
         let timed = child::Outcome {
             code: None,
             stdout: String::new(),
+            #[cfg(feature = "web-smoke")]
             stderr: String::new(),
             timed_out: true,
             spawn_error: None,
@@ -371,6 +373,7 @@ mod tests {
         let outcome = child::Outcome {
             code: None,
             stdout: String::new(),
+            #[cfg(feature = "web-smoke")]
             stderr: String::new(),
             timed_out: false,
             spawn_error: Some("permission denied".to_string()),

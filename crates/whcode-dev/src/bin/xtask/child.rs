@@ -15,8 +15,9 @@ pub struct Outcome {
     /// 正常退出码；被信号终止时为 `None`。
     pub code: Option<i32>,
     pub stdout: String,
-    /// 仅 `web-smoke`（会话种子失败诊断）读取；默认特性下允许未读。
-    #[cfg_attr(not(feature = "web-smoke"), allow(dead_code))]
+    /// 仅 `web-smoke`（会话种子失败诊断）读取，故随同一特性编译。不用条件属性改写 allow：
+    /// 分层门禁把该属性名一律视为平台条件写法（NFR-101）。
+    #[cfg(feature = "web-smoke")]
     pub stderr: String,
     /// 超时（未能在上限内退出）。
     pub timed_out: bool,
@@ -39,6 +40,7 @@ pub fn run(exe: &Path, args: &[String], timeout: Duration) -> Outcome {
             return Outcome {
                 code: None,
                 stdout: String::new(),
+                #[cfg(feature = "web-smoke")]
                 stderr: String::new(),
                 timed_out: false,
                 spawn_error: Some(err.to_string()),
@@ -90,17 +92,22 @@ fn collect(
     spawn_error: Option<String>,
 ) -> Outcome {
     let mut stdout = String::new();
-    let mut stderr = String::new();
     if let Some(handle) = child.stdout.as_mut() {
         let mut limited = handle.by_ref().take(MAX_STREAM);
         let _ = limited.read_to_string(&mut stdout);
     }
-    if let Some(handle) = child.stderr.as_mut() {
-        let _ = handle.by_ref().take(MAX_STREAM).read_to_string(&mut stderr);
-    }
+    #[cfg(feature = "web-smoke")]
+    let stderr = {
+        let mut text = String::new();
+        if let Some(handle) = child.stderr.as_mut() {
+            let _ = handle.by_ref().take(MAX_STREAM).read_to_string(&mut text);
+        }
+        text
+    };
     Outcome {
         code,
         stdout,
+        #[cfg(feature = "web-smoke")]
         stderr,
         timed_out,
         spawn_error,
