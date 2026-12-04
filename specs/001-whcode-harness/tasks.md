@@ -3592,11 +3592,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   只读来源 trait）展示 `id · event · 已信任/待审批`，≤16 行（`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS`
   同值），空目录给 `.whcode/hooks.json` 放置提示，未接入/读取失败显式；`hook_status_rows` 复用
   `hooks::ready` 判信任态，不另立逻辑、不执行 Hook、不注入正文、无信任/撤销按钮（变更仍属 T449
-  CUI 面）。`run_with_hooks` 提供数据通路（原 `run` 委托 `None`，bin 无需改）。8 键 ×13＋PO；gui 82、
-  domain i18n 对等通过。**未完成／缺口**：Hook 节的装配根接线（bin 注入 `load_workspace_hooks`＋
-  `apply_persisted_trust`，生产 GUI 当前显“未接入”）、全局字号渲染缩放、插件市场面、供应商能力
-  徽标、配额面板（无供应商配额数据源，登记为“未取得”，不伪造）——故不勾选，Check 517 保持
-  `missing`；双端差异按矩阵“有意差异”行登记（Web 无桌面外观／字体，GUI 不写证书库）。
+  CUI 面）。8 键 ×13＋PO；gui 82、domain i18n 对等通过。**装配根接线（2026-12-04 续）**：新建
+  `whcode-bin/src/hooks_source.rs`（`WorkspaceHooksSource` 实现 `whcode_gui::HooksSource`）——复用
+  `prepare_frontend` 的共享 `Arc<Mutex<Connection>>`（唯一连接纪律不变）、`load_workspace_hooks` 读
+  `.whcode/hooks.json`、`apply_persisted_trust`（能力 `hook.trust.read`，actor 仅此读能力）恢复持久信任、
+  `hook_status_rows` 生成行；`gui_command` 改调 `run_with_hooks`，库打开失败则注入 `None`（面板仍显
+  “未接入”，不伪造空列表）。只读不写，信任读失败/锁中毒以可读 `WhError` 返回；gui 设置面板从“未接入”
+  变为真实信任态（信号链闭合）。gui 82、bin 177、domain i18n 对等通过。**未完成／缺口**：全局字号
+  渲染缩放、插件市场面、供应商能力徽标、配额面板（无供应商配额数据源，登记为“未取得”，不伪造）——
+  故不勾选，Check 517 保持 `missing`；双端差异按矩阵“有意差异”行登记（Web 无桌面外观／字体，GUI 不写
+  证书库）。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）

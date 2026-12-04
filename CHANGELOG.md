@@ -20,9 +20,12 @@
   `run_with_hooks` 提供数据通路（原 `run` 委托 `None`，bin 无需改动）。8 键 ×13 套并同步 PO。
   证据：clippy -D warnings（gui）零告警；gui 82 全绿（含 `hooks_section_lists_trust_state_and_
   placement_hint`）、domain i18n 对等通过。注：修正了实现中两处键名（`hooks_failed`→`hooks.failed`、
-  `hooks_no_source`→`hooks.no_source`）使错误/未接入文案可正确解析。**登记缺口**：Hook 节装配根
-  接线（生产 GUI 当前显“未接入”）、全局字号渲染缩放、插件市场面、供应商能力徽标、配额面板；
-  T445 不勾，Check 517 保持 `missing`。
+  `hooks_no_source`→`hooks.no_source`）使错误/未接入文案可正确解析。**装配根接线（2026-12-04，G4 续）**：`whcode-bin/src/hooks_source.rs`
+  （`WorkspaceHooksSource` 实现 `whcode_gui::HooksSource`）复用共享 `Arc<Mutex<Connection>>`、`load_
+  workspace_hooks`＋`apply_persisted_trust`（能力 `hook.trust.read`）恢复持久信任，`gui_command`
+  改调 `run_with_hooks`，库打开失败注入 `None`（仍显未接入）。生产 GUI 从“未接入”变为真实信任态
+  （信号链闭合）；bin 177、gui 82 全绿。**登记缺口**：全局字号渲染缩放、插件市场面、供应商能力徽标、
+  配额面板；T445 不勾，Check 517 保持 `missing`。
 
 - **字号设置（2026-12-04，G4／T445 续／FR-816）**：`UiPreferences` 增 `font_scale`（百分比，
   默认 100，范围 80—160，步进 10）；`ui_settings.rs` 加载缺省按 100、越界／非整数显式拒绝（不静默

@@ -1918,9 +1918,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   只读来源展示 `id · event · 已信任/待审批`（≤16 行，`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS` 同值），
   `hook_status_rows` 复用 `hooks::ready` 判信任态，不执行/不注入正文/无信任按钮；空目录与
   未接入/失败均显式；`gui.settings.hooks.*` 8 键 13 套并同步 PO（domain 对等通过），gui 82 全绿。
-  **未取得**：Hook 节装配根接线（bin 注入后生产 GUI 才显示真实数据，当前显“未接入”）、全局字号
-  渲染缩放、插件市场面、供应商能力徽标、配额面板（无配额数据源，登记缺口）、双端同语义（按矩阵
-  “有意差异”登记）；故不勾选。
+  **装配根接线（2026-12-04，G4 续，本地单测）**：`whcode-bin/src/hooks_source.rs`
+  （`WorkspaceHooksSource` 实现 `whcode_gui::HooksSource`）复用共享 `Arc<Mutex<Connection>>`、`load_
+  workspace_hooks`＋`apply_persisted_trust`（能力 `hook.trust.read`）恢复持久信任、`hook_status_rows`
+  生成行；`gui_command` 改调 `run_with_hooks`，库打开失败注入 `None`（仍显“未接入”）。生产 GUI 从
+  “未接入”变为真实信任态（信号链闭合）。bin 177、gui 82 全绿。
+  **未取得**：全局字号渲染缩放、插件市场面、供应商能力徽标、配额面板（无配额数据源，登记缺口）、
+  双端同语义（按矩阵“有意差异”登记）；故不勾选。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单

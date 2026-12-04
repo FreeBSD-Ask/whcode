@@ -16,6 +16,7 @@ mod cert_probe;
 mod config;
 mod cui_dispatch;
 mod file_index;
+mod hooks_source;
 mod llm_provider;
 mod logging;
 mod lsp_tool;
@@ -408,6 +409,7 @@ fn launch_interactive(args: &[String]) -> ExitCode {
         executor,
         llm_executor,
         shortcuts: _,
+        db: _,
     } = match prepare_frontend(args) {
         Ok(prepared) => prepared,
         Err(code) => return code,
@@ -454,6 +456,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         executor,
         llm_executor,
         shortcuts,
+        db,
     } = match prepare_frontend(args) {
         Ok(prepared) => prepared,
         Err(code) => return code,
@@ -504,7 +507,15 @@ fn gui_command(args: &[String]) -> ExitCode {
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
     };
-    match whcode_gui::run(source, options) {
+    // T445／FR-816：Hook 设置面接真实数据源（配置＋持久信任；只读）。
+    // 工作区库打开失败时注入 `None`——设置面板显式显示“未接入”，不伪造空列表。
+    let hooks_source: Option<std::rc::Rc<dyn whcode_gui::HooksSource>> = db.map(|db| {
+        std::rc::Rc::new(hooks_source::WorkspaceHooksSource::new(
+            workspace.clone(),
+            db,
+        )) as std::rc::Rc<dyn whcode_gui::HooksSource>
+    });
+    match whcode_gui::run_with_hooks(source, options, hooks_source) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("GUI 运行失败：{err}");
@@ -527,6 +538,9 @@ struct FrontendParts {
     llm_executor: Option<crate::llm_provider::TuiLlmExecutor>,
     /// 快捷键覆盖（T444／FR-815；GUI 消费，TUI 当前不用）。
     shortcuts: Vec<(String, String)>,
+    /// 工作区数据库连接（T445／FR-816：GUI 的 Hook 状态来源复用同一连接；
+    /// 打开失败时为 `None`，界面以空数据源运行）。
+    db: Option<std::sync::Arc<std::sync::Mutex<duckdb::Connection>>>,
 }
 
 fn prepare_frontend(args: &[String]) -> Result<FrontendParts, ExitCode> {
@@ -620,6 +634,7 @@ fn prepare_frontend(args: &[String]) -> Result<FrontendParts, ExitCode> {
             .iter()
             .map(|(id, binding)| (id.clone(), binding.clone()))
             .collect(),
+        db: shared,
     })
 }
 
