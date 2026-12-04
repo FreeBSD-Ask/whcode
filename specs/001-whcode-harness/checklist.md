@@ -1960,9 +1960,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   GUI `$` mention 候选行按前缀过滤（≤8）并在点击后插入 `$name `，不扫描正文、不发模型，
   1 条用例；`skills::scan_external` 只读扫描六来源（坏文件警告跳过、总数 ≤64、不写入），
   `import_external_skill` 复制外部技能到工作区（目标已存在不覆盖、文件数 ≤256／体积
-  ≤32 MiB、跳过符号链接、坏源与非法目标名拒绝），2 条用例。
+  ≤32 MiB、跳过符号链接、坏源与非法目标名拒绝），2 条用例；`load_workspace_hooks` 读取
+  `.whcode/hooks.json`（≤64 KiB、未知字段忽略、`enabled:false` 跳过、非法整体拒绝、
+  加载即未信任），1 条用例。
   **登记缺口（不排期）**：真实子进程执行器与信任持久化／审计、软链导入与导入 UI、
-  GUI 信任面板；插件市场已在矩阵登记“有意差异／不排期”。
+  GUI 信任面板、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记
+  “有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106）：来源：
   `docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；空闲不

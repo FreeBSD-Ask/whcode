@@ -8,7 +8,9 @@
 //! 执行后端与外部 agent 配置导入尚未接线（登记缺口，见 ADR-114）。
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
+use serde::Deserialize;
 use whcode_domain::{ErrorCode, WhError};
 
 /// Hook 数量上限。
@@ -19,6 +21,12 @@ pub const MAX_HOOK_COMMAND_CHARS: usize = 2000;
 
 /// 单条 matcher 的模式数上限。
 pub const MAX_MATCHER_PATTERNS: usize = 8;
+
+/// 工作区 Hook 配置文件（相对工作区根）。
+pub const WORKSPACE_HOOKS_FILE: &str = ".whcode/hooks.json";
+
+/// 配置文件字节上限（解析前拒绝）。
+pub const MAX_HOOKS_CONFIG_BYTES: u64 = 64 * 1024;
 
 /// Hook 生命周期事件（闭集）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,9 +52,87 @@ impl HookEvent {
             Self::SessionEnd => "session_end",
         }
     }
+
+    /// 从契约字符串解析（闭集；未知事件返回 `None`，不静默降级）。
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim() {
+            "session_start" => Some(Self::SessionStart),
+            "pre_tool" => Some(Self::PreTool),
+            "post_tool" => Some(Self::PostTool),
+            "session_end" => Some(Self::SessionEnd),
+            _ => None,
+        }
+    }
 }
 
-/// Hook 定义（注册时冻结）。
+/// Hook 配置文件结构（工作区 `<workspace>/.whcode/hooks.json`）。
+///
+/// 未知字段被忽略（向前兼容）；单条 `enabled: false` 不注册（执行侧同样跳过）。
+#[derive(Debug, Deserialize)]
+struct HooksConfigFile {
+    #[serde(default)]
+    hooks: Vec<HookConfigEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct HookConfigEntry {
+    id: String,
+    event: String,
+    #[serde(default)]
+    matcher: Option<String>,
+    command: String,
+    #[serde(default)]
+    enabled: Option<bool>,
+}
+
+/// 加载工作区 Hook 配置（T449／FR-820）。
+///
+/// 配置文件缺失＝无 Hook（正确的空）；超过 [`MAX_HOOKS_CONFIG_BYTES`] 在解析前拒绝；
+/// JSON／事件名／Hook 定义任一非法即整体拒绝（不静默丢弃单条配置）。加载出的 Hook
+/// **一律未信任**——信任只能由用户显式操作，配置本身不构成授权。
+///
+/// # Errors
+///
+/// 文件读取失败、超过上限、JSON 解析失败、未知事件或 Hook 定义非法时返回 [`WhError`]。
+pub fn load_workspace_hooks(workspace: &Path) -> Result<HookRegistry, WhError> {
+    let path = workspace.join(WORKSPACE_HOOKS_FILE);
+    let metadata = match std::fs::metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(HookRegistry::new());
+        }
+        Err(err) => return Err(WhError::io("读取 hooks 配置元数据", &err)),
+    };
+    if metadata.len() > MAX_HOOKS_CONFIG_BYTES {
+        return Err(WhError::parse_error(format!(
+            "hooks 配置 {} 字节超过上限 {MAX_HOOKS_CONFIG_BYTES} 字节（解析前拒绝）",
+            metadata.len()
+        )));
+    }
+    let raw = std::fs::read_to_string(&path).map_err(|err| WhError::io("读取 hooks 配置", &err))?;
+    let file: HooksConfigFile = serde_json::from_str(&raw)
+        .map_err(|err| WhError::parse_error(format!("hooks 配置解析失败：{err}")))?;
+    let mut registry = HookRegistry::new();
+    for entry in file.hooks {
+        if entry.enabled == Some(false) {
+            continue;
+        }
+        let event = HookEvent::parse(&entry.event).ok_or_else(|| {
+            WhError::parse_error(format!(
+                "Hook {} 的事件未知：{}（支持 session_start／pre_tool／post_tool／session_end）",
+                entry.id, entry.event
+            ))
+        })?;
+        registry.register(HookDefinition {
+            id: entry.id,
+            event,
+            matcher: entry.matcher,
+            command: entry.command,
+        })?;
+    }
+    Ok(registry)
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HookDefinition {
     /// Hook ID（唯一、非空）。
@@ -454,5 +540,53 @@ mod tests {
         let report = registry.run_ready(HookEvent::PreTool, Some("shell"), |_| Ok(()));
         assert_eq!(report.ran, ["first", "broken"], "撤销后 last 不再执行");
         assert_eq!(report.untrusted, ["last"]);
+    }
+
+    #[test]
+    fn workspace_hook_config_loads_untrusted_and_skips_disabled() {
+        let dir = std::env::temp_dir().join(format!("whcode-hooks-cfg-{}", std::process::id()));
+        let dir_checked = dir.display().to_string();
+        assert!(!dir_checked.contains(".."), "临时目录路径不得包含 ..");
+        let dir = std::path::PathBuf::from(dir_checked);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+        std::fs::write(
+            dir.join(".whcode/hooks.json"),
+            r#"{"hooks":[
+                {"id":"fmt","event":"pre_tool","matcher":"write_file","command":"cargo fmt"},
+                {"id":"off","event":"post_tool","command":"echo off","enabled":false},
+                {"unknown":"field","id":"post","event":"post_tool","command":"echo ok"}
+            ]}"#,
+        )
+        .expect("写配置");
+
+        let registry = load_workspace_hooks(&dir).expect("加载");
+        assert_eq!(registry.len(), 2, "enabled:false 不注册，未知字段忽略");
+        assert!(!registry.is_trusted("fmt"), "配置本身不构成授权");
+        let selection = registry.ready(HookEvent::PreTool, Some("write_file"));
+        assert!(selection.ready.is_empty(), "默认拒绝");
+        assert_eq!(selection.untrusted.len(), 1);
+
+        // 缺文件＝无 Hook（正确的空）。
+        let empty = dir.join("empty-workspace");
+        std::fs::create_dir_all(&empty).expect("建目录");
+        assert!(load_workspace_hooks(&empty).expect("加载").is_empty());
+
+        // 坏 JSON、未知事件与超限均显式拒绝。
+        std::fs::write(dir.join(".whcode/hooks.json"), "not json").expect("写坏配置");
+        assert!(load_workspace_hooks(&dir).is_err());
+        std::fs::write(
+            dir.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"x","event":"nope","command":"c"}]}"#,
+        )
+        .expect("写配置");
+        assert!(load_workspace_hooks(&dir).is_err(), "未知事件必须拒绝");
+        std::fs::write(
+            dir.join(".whcode/hooks.json"),
+            "x".repeat((MAX_HOOKS_CONFIG_BYTES as usize) + 1),
+        )
+        .expect("写超限配置");
+        assert!(load_workspace_hooks(&dir).is_err(), "超限必须在解析前拒绝");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
