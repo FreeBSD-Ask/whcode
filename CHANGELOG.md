@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **定时任务只读 CUI 视图（2026-12-04，G4／T450 续／FR-821）**：新增 `whcode automation list`——
+  经 `whcode_app::automation::load` 纯读工作区库，列出任务 id／启用位／间隔／空闲门控／重试上限
+  ／`last_slot`／`attempts`／`has_prompt`；surface 登记 `automation.list`（复用既有 `session.read`
+  能力，四端仅 CUI，不新增能力）。调度器仍只由调用方显式 `tick` 驱动，本命令纯读不写。空工作区
+  返回 `count:0`（正确的空）。1 条 bin 用例覆盖空库与单任务字段保真。**登记缺口（不排期）**：
+  周期驱动调用方、重复投递建会话去重端到端、GUI／Web 消费端、提示 turn 实际投递；T450 不勾，
+  Check 522 保持 `[exercised]`。
+
 - **diff 折叠下沉 app 并由 Web 复用（2026-12-04，G4／T446 续／FR-817）**：把 GUI 内的纯折叠
   逻辑（`DIFF_CONTEXT_KEEP`／`DiffRenderRow`／`redact_diff_text`／`fold_diff_lines`）下沉到
   `whcode_app::diff_fold`，GUI 与 Web 共用同一实现（消除重复口径）；`GET /api/diff` 增

@@ -3730,9 +3730,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **提示 turn**——迁移 v24 增 `automation_tasks.prompt`（`TEXT NOT NULL DEFAULT ''`，空串＝
   尚无动作、不伪造），`AutomationTaskSpec.prompt` ≤4000 字符双向校验，`run_due` 回调改签
   为 `(&DueSlot, &AutomationTaskSpec)` 把提示送达执行侧（ADR-117）。store／app 各补提示往返、
-  超长拒绝、送达与往返保真用例。**登记缺口（不排期）**：周期驱动调用方（serve／前端尚未
-  调用 `run_due`）、重复投递建会话去重端到端、GUI／Web 消费端、提示 turn 的实际投递；
-  Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数与提示语义部分。
+  超长拒绝、送达与往返保真用例。**CUI 只读视图（2026-12-04 续）**：`whcode automation list`
+  （surface `automation.list`，复用 `session.read`，四端仅 CUI）经 `automation::load` 纯读工作区
+  库，列出任务运行态（id／启用位／间隔／空闲门控／重试上限／`last_slot`／`attempts`／`has_prompt`），
+  空库返回 `count:0`（正确的空）；1 条 bin 用例覆盖空库与单任务字段保真。**登记缺口（不排期）**：
+  周期驱动调用方（serve／前端尚未调用 `run_due`）、重复投递建会话去重端到端、GUI／Web 消费端、
+  提示 turn 的实际投递；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义与 CUI 只读视图部分。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
   本地脱敏导出包与可选落地页；手机远控与 Bot 登记不排期；补脱敏包测试与安全边界。

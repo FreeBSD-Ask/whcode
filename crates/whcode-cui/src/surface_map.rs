@@ -10,10 +10,10 @@
 //! `build_snapshot`），故都映射 `spec.status`。
 
 use crate::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
-    McpCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, WebhookCommand,
+    AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
+    LlmCommand, McpCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
+    WebhookCommand,
 };
-
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
 #[must_use]
 pub fn surface_of(command: &Command) -> &'static str {
@@ -47,6 +47,10 @@ pub fn surface_of(command: &Command) -> &'static str {
             HookCommand::List { .. } => "hook.list",
             HookCommand::Trust { .. } => "hook.trust",
             HookCommand::Revoke { .. } => "hook.revoke",
+        },
+        // automation list（T450／FR-821）：定时任务只读视图，四端仅 CUI 提供。
+        Command::Automation { command } => match command {
+            AutomationCommand::List { .. } => "automation.list",
         },
         Command::Llm { command } => match command {
             LlmCommand::Run { .. } => "llm.run",
@@ -348,6 +352,9 @@ mod tests {
                     id: "fmt".into(),
                     workspace: None,
                 },
+            },
+            Command::Automation {
+                command: AutomationCommand::List { workspace: None },
             },
         ];
         for command in &commands {

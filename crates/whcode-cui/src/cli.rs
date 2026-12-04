@@ -60,6 +60,11 @@ pub enum Command {
         #[command(subcommand)]
         command: HookCommand,
     },
+    /// 定时任务只读视图（T450／FR-821）：列出已配置的自动化任务及其运行态。
+    Automation {
+        #[command(subcommand)]
+        command: AutomationCommand,
+    },
     /// 出进程 SDK（FR-778；stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。
     Sdk,
     /// ACP automation-only 服务端（FR-789；stdio 上的 JSON-RPC，契约 contracts/acp.md，
@@ -229,6 +234,21 @@ pub enum HookCommand {
     Revoke {
         /// Hook ID（`.whcode/hooks.json` 中的 `id`）。
         id: String,
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+}
+
+/// 定时任务子命令（T450／FR-821）。
+///
+/// 任务定义持久化在工作区库（`whcode_app::automation`），调度器只由调用方显式
+/// `tick` 驱动，不建线程、不轮询。本命令组只读——仅列出已配置任务及其运行态，
+/// 不新增、不修改、不删除任务。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum AutomationCommand {
+    /// 列出已配置的定时任务（含启用态、间隔、重试上限与运行态）。
+    List {
         /// 工作区目录（省略时用全局 `--workspace`）。
         #[arg(long)]
         workspace: Option<String>,

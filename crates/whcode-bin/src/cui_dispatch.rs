@@ -28,8 +28,8 @@ use whcode_app::surface::{FrontendId, Support};
 use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
-    Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
-    McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
+    AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
+    LlmCommand, McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
     WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
@@ -305,6 +305,10 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         // Hook 信任（T449／FR-820／ADR-114 修订）：工作区配置 + 工作区库信任清单。
         Command::Hook { command } => {
             hook_command(command, workspace, &config, &policy, &actor, now)
+        }
+        // 定时任务只读视图（T450／FR-821）：列出工作区库中的自动化任务及其运行态。
+        Command::Automation { command } => {
+            automation_command(command, workspace, &config, &policy, &actor)
         }
         // webhook（P6.4／FR-788／ADR-079）：显式投递，无后台循环。
         Command::Webhook { command } => webhook_command(command, workspace, &policy, &actor, texts),
@@ -929,6 +933,56 @@ fn hook_command(
             ))
         }
     }
+}
+
+/// `automation list`（T450／FR-821）。
+///
+/// 只读列出工作区库中的定时任务及其运行态（定义＋启用位＋最后时间槽＋连续失败次数）。
+/// 与 `hook_command` 同口径解析工作区并打开工作区库；不新增、不修改、不删除任务，
+/// 不经应用服务写门面（纯读 `whcode_app::automation::load`）。空工作区返回
+/// `{"tasks":[],"count":0}`（FR-622“正确的空”，非错误）。
+fn automation_command(
+    command: &AutomationCommand,
+    workspace: &Path,
+    config: &Config,
+    _policy: &DefaultPolicy,
+    _actor: &Actor,
+) -> Result<(Value, String), WhError> {
+    let AutomationCommand::List { workspace: arg } = command;
+    let target = match arg {
+        Some(dir) => PathBuf::from(dir),
+        None => workspace.to_path_buf(),
+    };
+    let canonical = target.canonicalize().map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("工作区路径无法规范化：{}：{err}", target.display()),
+        )
+    })?;
+    let conn = open_db(&canonical, config)?;
+    let scheduler = whcode_app::automation::load(&conn)?;
+    let tasks: Vec<Value> = scheduler
+        .tasks()
+        .iter()
+        .map(|task| {
+            let spec = &task.spec;
+            json!({
+                "id": spec.id,
+                "enabled": task.enabled,
+                "interval_ms": spec.interval_ms,
+                "first_run_ms": spec.first_run_ms,
+                "idle_only": spec.idle_only,
+                "max_retries": spec.max_retries,
+                "last_slot": task.last_slot,
+                "attempts": task.attempts,
+                "has_prompt": !spec.prompt.is_empty(),
+            })
+        })
+        .collect();
+    let count = tasks.len();
+    let value = json!({ "tasks": tasks, "count": count });
+    let human = format!("定时任务：{count} 个");
+    Ok((value, human))
 }
 
 /// `webhook` 命令（P6.4／FR-788／ADR-079）。
@@ -2369,8 +2423,8 @@ mod tests {
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
-        Command, ContextCommand, EventsCommand, FontCommand, HookCommand, LlmCommand,
-        RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
+        AutomationCommand, Command, ContextCommand, EventsCommand, FontCommand, HookCommand,
+        LlmCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
     };
     use whcode_cui::output::{error_envelope, error_exit_code};
     use whcode_domain::ErrorCode;
@@ -2799,6 +2853,72 @@ mod tests {
         )
         .expect_err("不存在的 Hook 必须显式拒绝");
         assert_eq!(missing.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// 定时任务只读列表（T450／FR-821）：插入 1 个任务后 `automation list` 报告该任务
+    /// 且 count==1；空工作区报告 count==0（正确的空，非错误）。
+    #[test]
+    fn automation_list_reports_configured_tasks() {
+        let workspace = temp_workspace("automation");
+        let texts = whcode_domain::i18n::I18n::default();
+
+        // 空工作区：count==0，任务数组为空。
+        let empty = execute(
+            &Command::Automation {
+                command: AutomationCommand::List {
+                    workspace: Some(workspace.display().to_string()),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("空列表");
+        assert_eq!(empty.0["count"], 0, "空工作区应报告 0 个任务");
+        assert_eq!(empty.0["tasks"].as_array().map(Vec::len), Some(0));
+
+        // 插入 1 个任务后：count==1，JSON 含该 id，且字段保真。
+        let config = crate::config::Config::for_workspace(&workspace);
+        let mut conn = super::open_db(&workspace, &config).expect("打开库");
+        whcode_store::automation::replace_all(
+            &mut conn,
+            &[whcode_store::automation::AutomationRow {
+                id: "nightly".to_string(),
+                interval_ms: 1_000,
+                first_run_ms: 0,
+                idle_only: true,
+                max_retries: 2,
+                prompt: "巡检并汇报".to_string(),
+                enabled: true,
+                last_slot: Some(3),
+                attempts: 1,
+            }],
+        )
+        .expect("写入任务");
+        drop(conn);
+
+        let listed = execute(
+            &Command::Automation {
+                command: AutomationCommand::List {
+                    workspace: Some(workspace.display().to_string()),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("列表");
+        assert_eq!(listed.0["count"], 1, "应报告 1 个任务");
+        let task = &listed.0["tasks"][0];
+        assert_eq!(task["id"].as_str(), Some("nightly"));
+        assert_eq!(task["enabled"], true);
+        assert_eq!(task["idle_only"], true);
+        assert_eq!(task["max_retries"].as_u64(), Some(2));
+        assert_eq!(task["last_slot"].as_u64(), Some(3));
+        assert_eq!(task["attempts"].as_u64(), Some(1));
+        assert_eq!(
+            task["has_prompt"], true,
+            "非空 prompt 应报告 has_prompt=true"
+        );
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
