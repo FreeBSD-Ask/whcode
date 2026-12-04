@@ -22,6 +22,9 @@ pub const WAKEUP_BUDGET: usize = 4;
 /// 单任务重试上限（连续失败次数）。
 pub const MAX_RETRIES: u32 = 3;
 
+/// 单条提示字符上限（与 store 侧同值；ADR-117）。
+pub const MAX_PROMPT_CHARS: usize = 4000;
+
 /// 任务定义（添加时冻结）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AutomationTaskSpec {
@@ -35,6 +38,8 @@ pub struct AutomationTaskSpec {
     pub idle_only: bool,
     /// 连续失败上限（1..=[`MAX_RETRIES`]）。
     pub max_retries: u32,
+    /// 到期后执行的提示（T450／ADR-117；空＝尚无动作，不伪造）。
+    pub prompt: String,
 }
 
 /// 任务运行态。
@@ -122,6 +127,11 @@ impl AutomationScheduler {
         if spec.max_retries == 0 || spec.max_retries > MAX_RETRIES {
             return Err(automation_err(format!(
                 "重试上限必须在 1..={MAX_RETRIES} 之间"
+            )));
+        }
+        if spec.prompt.chars().count() > MAX_PROMPT_CHARS {
+            return Err(automation_err(format!(
+                "任务提示超过 {MAX_PROMPT_CHARS} 字符"
             )));
         }
         if self.tasks.iter().any(|task| task.spec.id == id) {
@@ -276,6 +286,11 @@ impl AutomationScheduler {
                     "重试上限必须在 1..={MAX_RETRIES} 之间"
                 )));
             }
+            if task.spec.prompt.chars().count() > MAX_PROMPT_CHARS {
+                return Err(automation_err(format!(
+                    "任务提示超过 {MAX_PROMPT_CHARS} 字符"
+                )));
+            }
             let mut spec = task.spec.clone();
             spec.id = id;
             scheduler.tasks.push(AutomationTask { spec, ..task });
@@ -299,6 +314,7 @@ pub fn load(conn: &Connection) -> Result<AutomationScheduler, WhError> {
                 first_run_ms: row.first_run_ms,
                 idle_only: row.idle_only,
                 max_retries: row.max_retries,
+                prompt: row.prompt,
             },
             enabled: row.enabled,
             last_slot: row.last_slot,
@@ -322,6 +338,7 @@ pub fn persist(conn: &mut Connection, scheduler: &AutomationScheduler) -> Result
             first_run_ms: task.spec.first_run_ms,
             idle_only: task.spec.idle_only,
             max_retries: task.spec.max_retries,
+            prompt: task.spec.prompt.clone(),
             enabled: task.enabled,
             last_slot: task.last_slot,
             attempts: task.attempts,
@@ -333,8 +350,9 @@ pub fn persist(conn: &mut Connection, scheduler: &AutomationScheduler) -> Result
 /// 加载 → 取到期 → 执行回调 → 记录结果 → 持久化；返回本次产出槽位。
 ///
 /// 调用方（serve 循环／前端刷新）显式驱动，本函数不建线程、不轮询。回调按产出顺序
-/// 串行执行（单写者语义）；[`RunOutcome`] 决定重试计数与自动停用。执行结果与
-/// `last_slot` 在同一次持久化中落库，重启后同一槽位不会重复产出。
+/// 串行执行（单写者语义），拿到槽位与该任务的完整定义（含提示词，见 ADR-117）；
+/// [`RunOutcome`] 决定重试计数与自动停用。执行结果与 `last_slot` 在同一次持久化中
+/// 落库，重启后同一槽位不会重复产出。
 ///
 /// # Errors
 ///
@@ -347,12 +365,17 @@ pub fn run_due<F>(
     mut execute: F,
 ) -> Result<Vec<DueSlot>, WhError>
 where
-    F: FnMut(&DueSlot) -> RunOutcome,
+    F: FnMut(&DueSlot, &AutomationTaskSpec) -> RunOutcome,
 {
     let mut scheduler = load(conn)?;
     let due = scheduler.tick(now_ms, idle);
     for slot in &due {
-        let outcome = execute(slot);
+        let task = scheduler
+            .tasks()
+            .iter()
+            .find(|task| task.spec.id == slot.task_id)
+            .ok_or_else(|| automation_err(format!("到期任务不存在：{}", slot.task_id)))?;
+        let outcome = execute(slot, &task.spec);
         scheduler.complete(&slot.task_id, outcome)?;
     }
     if !due.is_empty() {
@@ -381,6 +404,7 @@ mod tests {
             first_run_ms,
             idle_only: false,
             max_retries: 2,
+            prompt: String::new(),
         }
     }
 
@@ -486,6 +510,15 @@ mod tests {
                 .is_err(),
             "重试上限越界"
         );
+        assert!(
+            scheduler
+                .add(AutomationTaskSpec {
+                    prompt: "x".repeat(MAX_PROMPT_CHARS + 1),
+                    ..spec("p", 1_000, 0)
+                })
+                .is_err(),
+            "提示超长"
+        );
         scheduler.add(spec("a", 1_000, 0)).expect("添加");
         assert!(scheduler.add(spec("a", 1_000, 0)).is_err(), "重复 ID");
         for index in 1..MAX_TASKS {
@@ -505,13 +538,23 @@ mod tests {
         whcode_store::apply_migrations(&conn).expect("迁移");
 
         let mut scheduler = AutomationScheduler::new();
-        scheduler.add(spec("nightly", 1_000, 0)).expect("添加");
+        scheduler
+            .add(AutomationTaskSpec {
+                prompt: "夜巡".to_string(),
+                ..spec("nightly", 1_000, 0)
+            })
+            .expect("添加");
         scheduler.tick(2_000, false);
         persist(&mut conn, &scheduler).expect("写入");
 
         let restored = load(&conn).expect("读取");
         assert_eq!(restored.tasks().len(), 1);
         assert_eq!(restored.tasks()[0].spec.id, "nightly");
+        assert_eq!(
+            restored.tasks()[0].spec.prompt,
+            "夜巡",
+            "提示须随持久化保真"
+        );
         assert_eq!(
             restored.tasks()[0].last_slot,
             scheduler.tasks()[0].last_slot
@@ -565,7 +608,8 @@ mod tests {
         persist(&mut conn, &scheduler).expect("写入");
 
         let mut calls = 0;
-        let due = run_due(&mut conn, 0, true, |_| {
+        let due = run_due(&mut conn, 0, true, |_slot, task| {
+            assert_eq!(task.id, "job");
             calls += 1;
             RunOutcome::Succeeded
         })
@@ -575,7 +619,7 @@ mod tests {
         assert_eq!(calls, 1);
 
         // 同槽再次驱动：从库重载后仍幂等，不重复执行（重复投递的安全边界）。
-        let due = run_due(&mut conn, 0, true, |_| {
+        let due = run_due(&mut conn, 0, true, |_slot, _task| {
             calls += 1;
             RunOutcome::Succeeded
         })
@@ -584,7 +628,7 @@ mod tests {
         assert_eq!(calls, 1);
 
         // 下一槽恢复产出。
-        let due = run_due(&mut conn, 1_000, true, |_| {
+        let due = run_due(&mut conn, 1_000, true, |_slot, _task| {
             calls += 1;
             RunOutcome::Succeeded
         })
@@ -606,16 +650,40 @@ mod tests {
             .expect("添加");
         persist(&mut conn, &scheduler).expect("写入");
 
-        let due = run_due(&mut conn, 0, true, |_| RunOutcome::Failed).expect("驱动");
+        let due = run_due(&mut conn, 0, true, |_slot, _task| RunOutcome::Failed).expect("驱动");
         assert_eq!(due.len(), 1);
         let reloaded = load(&conn).expect("重载");
         assert!(!reloaded.tasks()[0].enabled, "达到重试上限必须停用");
         assert_eq!(reloaded.tasks()[0].attempts, 1);
         assert!(
-            run_due(&mut conn, 5_000, true, |_| RunOutcome::Failed)
+            run_due(&mut conn, 5_000, true, |_slot, _task| RunOutcome::Failed)
                 .expect("停用后驱动")
                 .is_empty(),
             "停用后不得再产出"
         );
+    }
+
+    #[test]
+    fn run_due_delivers_prompt_to_executor() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let mut scheduler = AutomationScheduler::new();
+        scheduler
+            .add(AutomationTaskSpec {
+                prompt: "巡检并汇报".to_string(),
+                ..spec("job", 1_000, 0)
+            })
+            .expect("添加");
+        persist(&mut conn, &scheduler).expect("写入");
+
+        // 模拟执行侧：拿到提示即视为已投递提示 turn（空串＝尚无动作）。
+        let mut delivered = String::new();
+        run_due(&mut conn, 0, true, |_slot, task| {
+            assert_eq!(task.prompt, "巡检并汇报");
+            delivered = task.prompt.clone();
+            RunOutcome::Succeeded
+        })
+        .expect("驱动");
+        assert_eq!(delivered, "巡检并汇报", "提示必须随槽位送达执行侧");
     }
 }

@@ -3711,9 +3711,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   重启后按原状态恢复。导出清单含该表并列为可选表（旧导出缺表按无任务导入）。store 3 条、
   app 2 条用例。**驱动函数（同日续）**：`run_due` 加载→取到期→回调串行执行→记录结果
   →持久化；同一槽跨重载不重复产出，失败达上限自动停用并落库。2 条用例（幂等跨重载、
-  失败停用持久化）。**登记缺口（不排期）**：周期驱动调用方（serve／前端尚未调用
-  `run_due`）、重复投递建会话去重端到端、GUI／Web 消费端；Check 522 以 `[exercised]` 记录
-  状态机、持久化与驱动函数部分。
+  失败停用持久化）。**动作语义（2026-12-04 续）**：按用户批准，定时任务到期动作定为
+  **提示 turn**——迁移 v24 增 `automation_tasks.prompt`（`TEXT NOT NULL DEFAULT ''`，空串＝
+  尚无动作、不伪造），`AutomationTaskSpec.prompt` ≤4000 字符双向校验，`run_due` 回调改签
+  为 `(&DueSlot, &AutomationTaskSpec)` 把提示送达执行侧（ADR-117）。store／app 各补提示往返、
+  超长拒绝、送达与往返保真用例。**登记缺口（不排期）**：周期驱动调用方（serve／前端尚未
+  调用 `run_due`）、重复投递建会话去重端到端、GUI／Web 消费端、提示 turn 的实际投递；
+  Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数与提示语义部分。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
   本地脱敏导出包与可选落地页；手机远控与 Bot 登记不排期；补脱敏包测试与安全边界。

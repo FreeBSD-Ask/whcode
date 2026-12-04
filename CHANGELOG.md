@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **定时任务动作＝提示 turn（2026-12-04，G4／T450 续／FR-821／ADR-117）**：按用户批准，
+  定时任务到期动作定为提示 turn。迁移 v24 给 `automation_tasks` 增 `prompt TEXT NOT NULL
+  DEFAULT ''`（空串＝尚无动作，旧行保持可用、执行侧按“仅记录”处理，不伪造提示）；
+  `AutomationTaskSpec.prompt` ≤4000 字符，`add`／`restore` 与 store `replace_all` 双向校验，
+  超限显式拒绝不留半更新。`run_due` 回调改签为 `FnMut(&DueSlot, &AutomationTaskSpec)`，把
+  槽位与该任务完整定义（含提示）送达调用方注入的执行侧；调度器仍不起 turn、不碰模型、不写
+  事件，执行经装配根注入并复用全局有界执行器（ADR-106）。store 补提示往返与排序保真、
+  app 补提示送达与往返保真用例（app automation 11 条、store 3 条全绿）。ADR-117 登记空串
+  语义、上限、并发档案、已知限制与复审触发；`data-model.md` 记 v24。**登记缺口（不排期）**：
+  serve／前端周期调用 `run_due`、提示 turn 的实际投递、重复投递建会话去重端到端、GUI／Web
+  消费端；T450 不勾，Check 522 保持 `[exercised]`。
+
 - **Web 服务端冒烟迁 Rust（2026-12-04，G5-02／T457／V-003／ADR-116）**：新增
   `whcode-xtask web-smoke [--exe] [--json]`，等价 `.github/scripts/web-smoke.py`——建会话、
   `serve --web` 起回环 https 服务（默认入站 TLS 档位），用 `rustls` 客户端把 workspace 内

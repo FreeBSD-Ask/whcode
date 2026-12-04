@@ -178,7 +178,7 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
 - 约束：迁移可审计且不可重复误执行（§7.1）
 - 校验：迁移失败时数据库不得被标记为新版本（§7.4）；从上两个受支持 schema 版本可迁移（NFR-103）
 
-### 组织态、分屏与自动化（v19—v23，T442／T443／T450）
+### 组织态、分屏与自动化（v19—v24，T442／T443／T450）
 - `sessions.pinned BOOLEAN`（v19）：可逆置顶标记，读取层 `COALESCE(pinned, FALSE)`；
   `session_pin` 审计与更新同事务。
 - `sessions.last_read_seq BIGINT`（v20）：最近标记已读的事件 seq；未读＝该会话内
@@ -192,11 +192,14 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
   窗格 1—4、焦点唯一、会话引用在读取时不校验存在性（前端过滤已删除会话）。布局是
   界面偏好，不写审计、不进事件与投影。
 - `automation_tasks(id TEXT PRIMARY KEY, interval_ms BIGINT > 0, first_run_ms BIGINT,
-  idle_only BOOLEAN, max_retries INTEGER 1—3, enabled BOOLEAN, last_slot BIGINT NULL,
-  attempts INTEGER, updated_at TIMESTAMP)`（v23，T450／FR-821）：自动化与定时任务配置
-  与恢复状态；行数上限 16（应用层与 store 双重校验），`replace_all` 事务整体替换；
-  任务配置属工作区数据，随导出（旧导出缺表按可选表处理）。调度语义（到期判定、幂等键、
-  唤醒预算）在 `whcode-app::automation`，本表不承担。
+  idle_only BOOLEAN, max_retries INTEGER 1—3, prompt TEXT NOT NULL DEFAULT '',
+  enabled BOOLEAN, last_slot BIGINT NULL, attempts INTEGER, updated_at TIMESTAMP)`（v23
+  起 T450／FR-821；v24 增 `prompt` 列，T450／ADR-117）：自动化与定时任务配置与恢复
+  状态；行数上限 16（应用层与 store 双重校验），`replace_all` 事务整体替换；`prompt`
+  为到期后执行的提示 turn 内容，≤ 4000 字符，空串＝尚无动作（不伪造），调度器只
+  产出槽位与提示、不自行驱动 turn（执行侧经装配根注入回调）。任务配置属工作区数据，
+  随导出（旧导出缺表按可选表处理）。调度语义（到期判定、幂等键、唤醒预算）在
+  `whcode-app::automation`，本表不承担。
 
 ## 2. 状态机（§3.1 状态常量）
 

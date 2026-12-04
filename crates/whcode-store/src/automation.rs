@@ -17,6 +17,9 @@ pub const MAX_TASKS: usize = 16;
 /// 任务重试上限的硬顶（与调度状态机同值）。
 pub const MAX_RETRIES_CAP: u32 = 3;
 
+/// 单条提示字符上限（与 `whcode_app::automation` 同值）。
+pub const MAX_PROMPT_CHARS: usize = 4000;
+
 /// 一行任务配置与恢复状态。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AutomationRow {
@@ -30,6 +33,8 @@ pub struct AutomationRow {
     pub idle_only: bool,
     /// 连续失败上限（1..=[`MAX_RETRIES_CAP`]）。
     pub max_retries: u32,
+    /// 到期后执行的提示（空＝尚无动作，旧行保持可用）。
+    pub prompt: String,
     /// 是否启用。
     pub enabled: bool,
     /// 已产出的最后时间槽。
@@ -63,7 +68,7 @@ pub fn list(conn: &Connection) -> Result<Vec<AutomationRow>, WhError> {
     let mut statement = conn
         .prepare(
             "SELECT id, interval_ms, first_run_ms, idle_only, max_retries, enabled,
-                    last_slot, attempts
+                    last_slot, attempts, prompt
              FROM automation_tasks ORDER BY id",
         )
         .map_err(|err| db_err("准备任务查询", err))?;
@@ -78,19 +83,30 @@ pub fn list(conn: &Connection) -> Result<Vec<AutomationRow>, WhError> {
                 row.get::<_, bool>(5)?,
                 row.get::<_, Option<i64>>(6)?,
                 row.get::<_, i64>(7)?,
+                row.get::<_, String>(8)?,
             ))
         })
         .map_err(|err| db_err("查询任务", err))?;
     let mut output = Vec::new();
     for row in rows {
-        let (id, interval_ms, first_run_ms, idle_only, max_retries, enabled, last_slot, attempts) =
-            row.map_err(|err| db_err("读取任务行", err))?;
+        let (
+            id,
+            interval_ms,
+            first_run_ms,
+            idle_only,
+            max_retries,
+            enabled,
+            last_slot,
+            attempts,
+            prompt,
+        ) = row.map_err(|err| db_err("读取任务行", err))?;
         output.push(AutomationRow {
             id,
             interval_ms: u64_of(interval_ms, "interval_ms")?,
             first_run_ms: u64_of(first_run_ms, "first_run_ms")?,
             idle_only,
             max_retries: u32_of(max_retries, "max_retries")?,
+            prompt,
             enabled,
             last_slot: last_slot
                 .map(|value| u64_of(value, "last_slot"))
@@ -131,6 +147,11 @@ pub fn replace_all(conn: &mut Connection, rows: &[AutomationRow]) -> Result<(), 
                 "任务 {id} 的重试上限必须在 1..={MAX_RETRIES_CAP} 之间"
             )));
         }
+        if row.prompt.chars().count() > MAX_PROMPT_CHARS {
+            return Err(invalid(format!(
+                "任务 {id} 的提示超过 {MAX_PROMPT_CHARS} 字符"
+            )));
+        }
     }
     let tx = conn
         .transaction()
@@ -140,15 +161,16 @@ pub fn replace_all(conn: &mut Connection, rows: &[AutomationRow]) -> Result<(), 
     for row in rows {
         tx.execute(
             "INSERT INTO automation_tasks
-                (id, interval_ms, first_run_ms, idle_only, max_retries, enabled,
+                (id, interval_ms, first_run_ms, idle_only, max_retries, prompt, enabled,
                  last_slot, attempts)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             params![
                 row.id.trim(),
                 i64::try_from(row.interval_ms).map_err(|_| invalid("interval_ms 超出 i64"))?,
                 i64::try_from(row.first_run_ms).map_err(|_| invalid("first_run_ms 超出 i64"))?,
                 row.idle_only,
                 i64::from(row.max_retries),
+                row.prompt.trim(),
                 row.enabled,
                 row.last_slot
                     .map(i64::try_from)
@@ -181,6 +203,7 @@ mod tests {
             first_run_ms: 0,
             idle_only: false,
             max_retries: 2,
+            prompt: String::new(),
             enabled: true,
             last_slot: None,
             attempts: 0,
@@ -195,6 +218,7 @@ mod tests {
         nightly.attempts = 1;
         nightly.enabled = false;
         nightly.idle_only = true;
+        nightly.prompt = "每日巡检".to_string();
         replace_all(&mut conn, &[nightly.clone(), row("hourly")]).expect("写入");
         let rows = list(&conn).expect("读取");
         assert_eq!(rows, vec![row("hourly"), nightly], "按 ID 排序并保真");
@@ -216,6 +240,10 @@ mod tests {
         let mut retries = row("retries");
         retries.max_retries = MAX_RETRIES_CAP + 1;
         assert!(replace_all(&mut conn, &[retries]).is_err(), "重试上限越界");
+
+        let mut long = row("long");
+        long.prompt = "x".repeat(MAX_PROMPT_CHARS + 1);
+        assert!(replace_all(&mut conn, &[long]).is_err(), "提示超长");
 
         assert!(
             replace_all(&mut conn, &[row("a"), row("a")]).is_err(),
