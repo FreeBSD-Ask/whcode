@@ -3853,12 +3853,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `cargo run … check-actions --online`，真实仓库联网复核通过、`--update` 写出的清单与
   Python 版逐字节一致（复核日期刷新为 2026-12-03 UTC）；`tui-smoke` 同批迁移（真实 exe 三项
   全 PASS、报告 JSON 结构逐字段一致，仅换行按仓库 LF 口径），Windows 两档与 FreeBSD
-  的 TUI 冒烟步骤改走 `cargo run … tui-smoke`；xtask 单测增至 84/84（新增 paths 共享模块
-  与 tui-smoke 判定用例）。**未完成**：其余 19 个 Python 脚本
+  的 TUI 冒烟步骤改走 `cargo run … tui-smoke`；`web-smoke` 同批迁移（ADR-116：`whcode-dev`
+  引入 rustls 客户端，信任锚为 workspace 自签证书、hostname 与链校验开启；`Connection:
+  close` 定界下服务端不发 TLS close_notify，按连接关闭定界并在头声明 Content-Length 时
+  校验 body 读满）；xtask 单测增至 91/91（新增 child 共享进程模块、rustls 客户端与自写
+  PEM／HTTP 解析用例）。**未完成**：其余 18 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的
-  web-smoke、build-release／codeql／long-run 的 Python 步骤、删除
-  requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
+  setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql／long-run 的
+  Python 步骤、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）

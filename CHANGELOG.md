@@ -13,6 +13,21 @@
 
 ### 变更
 
+- **Web 服务端冒烟迁 Rust（2026-12-04，G5-02／T457／V-003／ADR-116）**：新增
+  `whcode-xtask web-smoke [--exe] [--json]`，等价 `.github/scripts/web-smoke.py`——建会话、
+  `serve --web` 起回环 https 服务（默认入站 TLS 档位），用 `rustls` 客户端把 workspace 内
+  自签 `server-cert.pem` 作唯一信任锚，hostname 与链校验保持开启；判定 `/api/status`（信封含
+  `schema_version`）、`/api/sessions`（`sessions` 非空数组）、`/`（HTML）三项路由与停止后无
+  残留。`build-release.yml` Windows 两档与 FreeBSD 的 Web 冒烟步骤改走 Rust。实现要点：
+  HTTP/1.1 请求与响应解析自写（不引入 HTTP 客户端 crate）；`Connection: close` 定界下服务端
+  不发 TLS close_notify，按连接关闭定界处理并在头声明 Content-Length 时校验 body 读满
+  （截断即失败）；`rustls` 0.23.46（工作区已锁）按 ADR-116 引入 `whcode-dev`，启用
+  `ring` 提供者。等价证据：真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout
+  逐字一致、报告 JSON 逐字段一致（仅换行按仓库 LF 口径，Python 在 Windows 上写 CRLF）；
+  xtask 单测 91/91。**未取得**：优雅停止项只证明“可停止且无残留”（SIGTERM 无法由安全 Rust
+  发出，见 ADR-116 §2.4），可优雅停止仍由 Ctrl-C 路径承担；其余 18 个 Python 脚本未迁，
+  Check 529 保持 missing。
+
 - **TUI 冒烟迁 Rust（2026-12-04，G5-02／T457／V-003）**：新增
   `whcode-xtask tui-smoke [--exe] [--json]`，等价 `.github/scripts/tui-smoke.py`——三项
   可自动化检查（`--version` 退出码与程序名、`doctor --json` 的 `schema_version` 与

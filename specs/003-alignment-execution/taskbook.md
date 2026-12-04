@@ -192,8 +192,10 @@ G5 完成且以下同时成立：
     1 MiB 栈缓冲溢出与成功文案路径两处真实缺陷；`check-actions --online`／`--update` 同批
     迁移，`action-audit` job 改走 Rust，真实仓库联网复核通过、`--update` 清单与 Python 版
     逐字节一致；`tui-smoke` 同批迁入（真实 exe 三项全 PASS，报告 JSON 结构逐字段一致），
-    Windows amd64／arm64 与 FreeBSD 的 TUI 冒烟步骤改走 Rust；其余 19 个 Python 脚本未迁
-    （Check 529 保持 missing）。
+    Windows amd64／arm64 与 FreeBSD 的 TUI 冒烟步骤改走 Rust；`web-smoke` 同批迁入（ADR-116
+    引入 rustls 客户端，信任锚为 workspace 自签证书、hostname 与链校验开启，真实
+    `serve --web` 上两版五项全 PASS、stdout 逐字一致、报告 JSON 逐字段一致），Windows 两档
+    与 FreeBSD 的 Web 冒烟步骤改走 Rust；其余 18 个 Python 脚本未迁（Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）与 [47045393633](https://github.com/FreeBSD-Ask/whcode/actions/runs/47045393633)

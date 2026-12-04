@@ -43,6 +43,8 @@ mod cache;
 mod check_actions;
 #[path = "xtask/check_release.rs"]
 mod check_release;
+#[path = "xtask/child.rs"]
+mod child;
 #[path = "xtask/code_scanning.rs"]
 mod code_scanning;
 #[path = "xtask/counts.rs"]
@@ -67,6 +69,8 @@ mod toolchain_no_python;
 mod traceability;
 #[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
+#[path = "xtask/web_smoke.rs"]
+mod web_smoke;
 #[path = "xtask/workflows.rs"]
 mod workflows;
 
@@ -527,6 +531,7 @@ fn main() {
         }
         Some("workflows") => workflows::gate_workflows(&root),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
+        Some("web-smoke") => web_smoke::gate_web_smoke(&root, &args[1..]),
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("code-scanning") => {

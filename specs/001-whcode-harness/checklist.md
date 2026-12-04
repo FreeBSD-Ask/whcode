@@ -2046,12 +2046,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `frontend-budget`；2026-12-04 `check-release` 迁入（25 组真实 zip＋tar.gz 夹具用例
   stdout 与退出码逐字一致），`build-release.yml` 的 4 处调用改走 Rust；`check-actions
   --online`／`--update` 已迁（真实仓库联网复核通过、清单刷新与 Python 逐字节一致，
-  `action-audit` job 切 Rust）；`tui-smoke` 已迁（真实 exe 三项全 PASS、报告 JSON 逐字段
-  一致，Windows 两档与 FreeBSD 的 TUI 冒烟步骤切 Rust）。**未取得**：其余 19 个脚本
-  （含 coherence、benchmarks、GUI 探针与测量、打包脚本）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensenova／web-ui-check、FreeBSD 的 web-smoke 与
-  build-release／codeql／long-run 的 Python 步骤未迁；CI 仍安装 Python，故 Check 529
-  保持 missing。
+  `action-audit` job 切 Rust）；`tui-smoke` 已迁（真实 exe 三项全 PASS、报告 JSON 逐字段一致，Windows 两档与 FreeBSD 步骤切 Rust）；
+  `web-smoke` 已迁（ADR-116 引入 rustls 客户端，真实 `serve --web` 上两版五项全 PASS、
+  stdout 逐字一致、报告 JSON 逐字段一致，Windows 两档与 FreeBSD 步骤切 Rust）。
+  **未取得**：其余 18 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、
+  `platform-windows` 的 setup-windows-llvm／smoke-sensova／web-ui-check、
+  build-release／codeql／long-run 的 Python 步骤未迁；`check-actions --online`／`--update`
+  已迁（联网复核与清单刷新逐字节对照，`action-audit` job 切 Rust）。CI 仍安装 Python，
+  故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

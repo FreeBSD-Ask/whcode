@@ -853,7 +853,7 @@ jobs:
             cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --exe target/debug/whcode --json artifacts/tui-smoke-freebsd.json
 
             echo "=== Web 服务端冒烟（/api/status、/api/sessions、首页；功能等价证据）==="
-            python3 .github/scripts/web-smoke.py --exe target/debug/whcode --json artifacts/web-smoke-freebsd.json
+            cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/debug/whcode --json artifacts/web-smoke-freebsd.json
 
             echo "=== BSD 量化测量记录（ADR-025 证据通道扩展；只记录不判定，脚本恒退出 0）==="
             sh .github/scripts/platform-matrix/bsd-perf.sh

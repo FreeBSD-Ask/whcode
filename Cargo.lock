@@ -6552,6 +6552,8 @@ name = "whcode-dev"
 version = "0.1.1"
 dependencies = [
  "flate2",
+ "rustls",
+ "rustls-pki-types",
  "sha2 0.11.1",
  "tar",
 ]

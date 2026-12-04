@@ -17,10 +17,8 @@
 //! 用法：
 //!   whcode-xtask tui-smoke [--exe target/release/whcode.exe] [--json artifacts/tui-smoke.json]
 
-use std::io::Read;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::path::Path;
+use std::time::Duration;
 
 use super::json::{self, Json};
 use super::paths::safe_path;
@@ -34,14 +32,6 @@ const MANUAL_GAPS: [&str; 4] = [
     "强杀进程后 raw mode 残留",
 ];
 const NOTE: &str = "本报告只覆盖可自动化三项；manual_gaps 需真实控制台人工留证（V-003）。";
-
-struct RunOutcome {
-    code: Option<i32>,
-    stdout: String,
-    timed_out: bool,
-    /// 启动失败（如权限或路径错误）时的原因；此时 `code` 为 None。
-    spawn_error: Option<String>,
-}
 
 struct CheckResult {
     name: &'static str,
@@ -57,7 +47,7 @@ fn exit_label(code: Option<i32>) -> String {
     code.map_or_else(|| "signal".to_string(), |code| code.to_string())
 }
 
-fn version_check(run: &RunOutcome) -> CheckResult {
+fn version_check(run: &super::child::Outcome) -> CheckResult {
     if let Some(error) = &run.spawn_error {
         return CheckResult {
             name: "version_exit_zero",
@@ -94,7 +84,7 @@ fn scalar_display(value: &Json) -> String {
     }
 }
 
-fn doctor_check(run: &RunOutcome) -> CheckResult {
+fn doctor_check(run: &super::child::Outcome) -> CheckResult {
     if let Some(error) = &run.spawn_error {
         return CheckResult {
             name: "doctor_json_envelope",
@@ -135,7 +125,7 @@ fn doctor_check(run: &RunOutcome) -> CheckResult {
     }
 }
 
-fn graceful_check(run: &RunOutcome) -> CheckResult {
+fn graceful_check(run: &super::child::Outcome) -> CheckResult {
     if let Some(error) = &run.spawn_error {
         return CheckResult {
             name: "graceful_exit_on_closed_stdin",
@@ -161,83 +151,8 @@ fn graceful_check(run: &RunOutcome) -> CheckResult {
     }
 }
 
-fn wait_with_timeout(child: &mut Child, timeout: Duration) -> Result<Option<i32>, String> {
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status.code()),
-            Ok(None) => {
-                if started.elapsed() >= timeout {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err("timeout".to_string());
-                }
-                std::thread::sleep(Duration::from_millis(25));
-            }
-            Err(err) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(format!("等待进程失败：{err}"));
-            }
-        }
-    }
-}
-
-fn run_exe(exe: &Path, args: &[String], timeout: Duration) -> RunOutcome {
-    let mut command = Command::new(exe);
-    command
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = match command.spawn() {
-        Ok(child) => child,
-        Err(err) => {
-            return RunOutcome {
-                code: None,
-                stdout: String::new(),
-                timed_out: false,
-                spawn_error: Some(err.to_string()),
-            };
-        }
-    };
-    match wait_with_timeout(&mut child, timeout) {
-        Ok(code) => {
-            let mut stdout = String::new();
-            if let Some(handle) = child.stdout.as_mut() {
-                let _ = handle.read_to_string(&mut stdout);
-            }
-            let mut stderr = String::new();
-            if let Some(handle) = child.stderr.as_mut() {
-                let _ = handle.read_to_string(&mut stderr);
-            }
-            RunOutcome {
-                code,
-                stdout,
-                timed_out: false,
-                spawn_error: None,
-            }
-        }
-        Err(err) if err == "timeout" => RunOutcome {
-            code: None,
-            stdout: String::new(),
-            timed_out: true,
-            spawn_error: None,
-        },
-        Err(err) => RunOutcome {
-            code: None,
-            stdout: String::new(),
-            timed_out: false,
-            spawn_error: Some(err),
-        },
-    }
-}
-
-fn unique_workspace() -> PathBuf {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_nanos());
-    std::env::temp_dir().join(format!("whcode-tui-smoke-{}-{nanos}", std::process::id()))
+fn run_exe(exe: &Path, args: &[String], timeout: Duration) -> super::child::Outcome {
+    super::child::run(exe, args, timeout)
 }
 
 /// 报告文本：与 Python `json.dumps(ensure_ascii=False, indent=2)` 同形（2 空格缩进、
@@ -334,7 +249,7 @@ pub fn gate_tui_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
         root,
     )?;
 
-    let workspace = unique_workspace();
+    let workspace = super::child::temp_dir("whcode-tui-smoke");
     std::fs::create_dir_all(&workspace)
         .map_err(|err| format!("无法创建冒烟工作区 {}：{err}", workspace.display()))?;
     let workspace_arg = workspace.to_string_lossy().into_owned();
@@ -378,12 +293,14 @@ pub fn gate_tui_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::child;
     use super::*;
 
-    fn outcome(code: Option<i32>, stdout: &str) -> RunOutcome {
-        RunOutcome {
+    fn outcome(code: Option<i32>, stdout: &str) -> child::Outcome {
+        child::Outcome {
             code,
             stdout: stdout.to_string(),
+            stderr: String::new(),
             timed_out: false,
             spawn_error: None,
         }
@@ -437,9 +354,10 @@ mod tests {
     fn graceful_check_reports_timeout_and_nonzero_exit() {
         assert!(graceful_check(&outcome(Some(0), "")).ok);
         assert!(!graceful_check(&outcome(Some(3), "")).ok);
-        let timed = RunOutcome {
+        let timed = child::Outcome {
             code: None,
             stdout: String::new(),
+            stderr: String::new(),
             timed_out: true,
             spawn_error: None,
         };
@@ -450,9 +368,10 @@ mod tests {
 
     #[test]
     fn spawn_error_surfaces_as_failed_check() {
-        let outcome = RunOutcome {
+        let outcome = child::Outcome {
             code: None,
             stdout: String::new(),
+            stderr: String::new(),
             timed_out: false,
             spawn_error: Some("permission denied".to_string()),
         };

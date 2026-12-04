@@ -161,11 +161,11 @@ jobs:
 
       - name: Web 服务端冒烟（/api/status、/api/sessions、首页；amd64）
         if: matrix.profile == 'release' && matrix.arch == 'amd64'
-        run: python .github/scripts/web-smoke.py --json artifacts/web-smoke-ci.json
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --json artifacts/web-smoke-ci.json
 
       - name: Web 服务端冒烟（arm64 原生，ADR-043 平台证据）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
-        run: python .github/scripts/web-smoke.py --exe target/aarch64-pc-windows-gnullvm/release/whcode.exe --json artifacts/web-smoke-ci-arm64.json
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/aarch64-pc-windows-gnullvm/release/whcode.exe --json artifacts/web-smoke-ci-arm64.json
 
       - name: 上传发布包（zip + sha256）
         if: matrix.profile == 'release'

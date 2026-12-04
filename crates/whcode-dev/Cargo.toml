@@ -23,6 +23,9 @@ path = "src/bin/xtask.rs"
 flate2 = "1.1.10"
 sha2 = "0.11.1"
 tar = "0.4.46"
+# T457／ADR-116：回环 TLS 冒烟的客户端（工作区已锁 0.23.46，只新增直接依赖边）。
+rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"] }
+rustls-pki-types = { version = "1.15.1", features = ["std"] }
 
 [lints]
 workspace = true
