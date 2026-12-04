@@ -19,7 +19,6 @@ const REGISTERED: &[(&str, &str)] = &[
         "codeql.yml",
         "setup-windows-llvm.py 与 check-workflows/check-actions 的 Python 版仍在用",
     ),
-    ("long-run.yml", "长跑测量 analyze-nfr204.py 未迁 Rust"),
     (
         "platform-verification.yml",
         "setup-windows-llvm.py、coherence.py、benchmarks、GUI 探针与测量脚本未迁 Rust",

@@ -69,12 +69,14 @@
 | `check-release` | `check-release.py` | 25 组对照用例（`--write`／`--tag`／`--arch` 筛选与非法值／0 字节与损坏归档／`.sha256` 字段与文件名不符／安装验证记录名·字节·摘要不符／`--record` 越界）stdout 与退出码逐字一致；夹具为真实 zip＋tar.gz |
 | `tui-smoke` | `tui-smoke.py` | 同输入（真实 `whcode.exe`）三项检查全 PASS、退出码 0；报告 JSON 结构逐字段一致（仅换行为 LF 而非 Python 在 Windows 上的 CRLF）；缺可执行文件／路径越界的提示文案与退出码一致（越界按 xtask 约定为 2） |
 | `web-smoke` | `web-smoke.py` | 真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout 逐字一致、报告 JSON 逐字段一致（仅换行按仓库 LF 口径）；rustls 0.23.46 客户端信任 workspace 自签证书（ADR-116；`--features web-smoke` 可选特性，默认特性不编译 rustls，避免把 ring 带进每条 `cargo run -p whcode-dev`），hostname 与链校验开启 |
+| `analyze-nfr204` | `analyze-nfr204.py` | 同一 `timeseries.jsonl` 上两版 verdict 文件逐字节一致、`::notice` 摘要与 JSON 逐字一致（仅换行为 LF 而非 Windows 上的 CRLF）、退出码 0；复刻 CPython MT19937（`init_by_array`＋`randrange`）使 bootstrap 区间逐位对齐；`long-run.yml` 三步全部改走 xtask 后该工作流已移出迁移缺口登记 |
 
-`whcode-xtask` 有 91 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
+`whcode-xtask` 有 99 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
 与 action SHA 比对、ADR 编号与承载节、任务块认知卡标注、标准基线六字段与 strict 注记、
 FR 区间/并列与缺口解析、工作流 matrix/permissions、Code Scanning 仓库 URL 与告警摘要、
-发布包名解析与 tag 版本比对、zip EOCD 与 tar 头校验、安装验证记录首部行与路径边界）。**2026-12-02（G5）**：`code-scanning`
+发布包名解析与 tag 版本比对、zip EOCD 与 tar 头校验、安装验证记录首部行与路径边界、
+CPython MT19937 抽样序列与 OLS/无持续增长/清理周期判定）。**2026-12-02（G5）**：`code-scanning`
 子命令迁入（`gh api` 只作凭据与 HTTP 适配；真实仓库复核 0 条 open 告警），CI 的
 `code-scanning` job 已改为 `cargo run … code-scanning`。**2026-12-03（G5）**：
 `toolchain-no-python` 防复活门禁落地（4 个工作流登记为迁移缺口，植入样本测试通过），

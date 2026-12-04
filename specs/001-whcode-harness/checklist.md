@@ -2057,11 +2057,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   --online`／`--update` 已迁（真实仓库联网复核通过、清单刷新与 Python 逐字节一致，
   `action-audit` job 切 Rust）；`tui-smoke` 已迁（真实 exe 三项全 PASS、报告 JSON 逐字段一致，Windows 两档与 FreeBSD 步骤切 Rust）；
   `web-smoke` 已迁（ADR-116 引入 rustls 客户端，真实 `serve --web` 上两版五项全 PASS、
-  stdout 逐字一致、报告 JSON 逐字段一致，Windows 两档与 FreeBSD 步骤切 Rust）。
-  **未取得**：其余 18 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、
+  stdout 逐字一致、报告 JSON 逐字段一致，Windows 两档与 FreeBSD 步骤切 Rust）；
+  `analyze-nfr204` 已迁（NFR-204 组合判据；同一 `timeseries.jsonl` 夹具上 verdict 文件
+  逐字节一致、`::notice` 与 JSON 逐字一致、退出码 0；复刻 CPython MT19937 使 bootstrap
+  区间逐位对齐），`long-run.yml` 三步全部改走 Rust 后该工作流移出迁移缺口登记（登记由 4
+  降至 3）。
+  **未取得**：其余 17 个脚本（含 coherence、benchmarks、GUI 探针与测量、打包脚本）、
   `platform-windows` 的 setup-windows-llvm／smoke-sensova／web-ui-check、
-  build-release／codeql／long-run 的 Python 步骤未迁；`check-actions --online`／`--update`
-  已迁（联网复核与清单刷新逐字节对照，`action-audit` job 切 Rust）。CI 仍安装 Python，
+  build-release／codeql 的 Python 步骤未迁；CI 仍安装 Python，
   故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：

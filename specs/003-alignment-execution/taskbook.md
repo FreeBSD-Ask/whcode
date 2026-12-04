@@ -195,7 +195,11 @@ G5 完成且以下同时成立：
     Windows amd64／arm64 与 FreeBSD 的 TUI 冒烟步骤改走 Rust；`web-smoke` 同批迁入（ADR-116
     引入 rustls 客户端，信任锚为 workspace 自签证书、hostname 与链校验开启，真实
     `serve --web` 上两版五项全 PASS、stdout 逐字一致、报告 JSON 逐字段一致），Windows 两档
-    与 FreeBSD 的 Web 冒烟步骤改走 Rust；其余 18 个 Python 脚本未迁（Check 529 保持 missing）。
+    与 FreeBSD 的 Web 冒烟步骤改走 Rust；`analyze-nfr204` 同批迁入（NFR-204 组合判据；
+    同一 `timeseries.jsonl` 夹具上 verdict 文件逐字节一致、`::notice` 与 JSON 逐字一致、
+    退出码 0；复刻 CPython MT19937 使 bootstrap 区间逐位对齐），`long-run.yml` 的
+    check-workflows／check-actions／analyze-nfr204 三步全部改走 Rust 后该工作流移出迁移
+    缺口登记（登记由 4 降至 3）；其余 17 个 Python 脚本未迁（Check 529 保持 missing）。
   - G5-03：CI run [46861399086](https://github.com/FreeBSD-Ask/whcode/actions/runs/46861399086)
     （`88d30da`）、[46880686241](https://github.com/FreeBSD-Ask/whcode/actions/runs/46880686241)
     （`5c21e3c`）与 [47045393633](https://github.com/FreeBSD-Ask/whcode/actions/runs/47045393633)
@@ -212,7 +216,11 @@ G5 完成且以下同时成立：
     `ab3c666`；`f577c1e` run 47099934983 仍复现，386 passed／1 failed），系测试用
     Windows 绝对路径 `C:/work/ws` 在 Unix 上被当相对路径，属平台假设问题；`ccee7cd`
     的 `measurements` 曾红于 NFR-201 RSS 36.57 MB（预算 36.0），后续 run
-    47076083499／47099934983 已 success。两项均由并行会话批修复并复跑，不计入 G5 结论。
+    47076083499／47099934983 已 success。**2026-12-04 已修复**：将
+    `workspace_path_rejects_parent_dir_escape_and_foreign_roots` 改用
+    `std::env::temp_dir()` 构造平台无关绝对路径（root／inside／foreign 三处），
+    本地通过；该修复随 G5 推送 run 47267940134 验证平台两档 success（FreeBSD 待该修复
+    推送后复跑）。
   - **docs-gates 通道**：纯文档推送 run
     [47062174315](https://github.com/FreeBSD-Ask/whcode/actions/runs/47062174315)（`fd33583`）
     的 `docs-gates` job success——切到 `whcode-xtask` 的 11 个文档门禁步骤（eol 至

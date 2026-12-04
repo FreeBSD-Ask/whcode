@@ -3872,9 +3872,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   引入 rustls 客户端，信任锚为 workspace 自签证书、hostname 与链校验开启；`Connection:
   close` 定界下服务端不发 TLS close_notify，按连接关闭定界并在头声明 Content-Length 时
   校验 body 读满）；xtask 单测增至 91/91（新增 child 共享进程模块、rustls 客户端与自写
-  PEM／HTTP 解析用例）。**未完成**：其余 18 个 Python 脚本
+  PEM／HTTP 解析用例）。**第五批（2026-12-04，G5-02）**：`analyze-nfr204.py` 迁为
+  `whcode-xtask analyze-nfr204`（NFR-204 组合判据：预热后 OLS 斜率与 t 分布 95% CI、
+  相位对齐跨周期斜率、线程／句柄无持续增长、三态结论与冲突条款），复刻 CPython
+  `random.Random(seed)` 的 MT19937（`init_by_array` 数组播种＋`randrange` 拒绝采样）与
+  `repr(float)`／`round(x,4)` 口径，使 `ci95_bootstrap` 逐位对齐；同一 `timeseries.jsonl`
+  夹具上 verdict 文件逐字节一致、`::notice` 摘要与 JSON 逐字一致（仅换行按仓库 LF 口径）、
+  退出码 0；`long-run.yml` 的 check-workflows／check-actions／analyze-nfr204 三步全部改走
+  `cargo run … whcode-xtask` 后，该工作流已从 `toolchain-no-python` 迁移缺口登记中移除
+  （登记由 4 个降至 3 个）；xtask 单测增至 99/99。**未完成**：其余 17 个 Python 脚本
   （含 coherence、benchmarks、GUI 探针与测量）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql／long-run 的
+  setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql 的
   Python 步骤、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：

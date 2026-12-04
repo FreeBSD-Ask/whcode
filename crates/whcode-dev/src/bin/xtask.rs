@@ -37,6 +37,8 @@
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
+#[path = "xtask/analyze_nfr204.rs"]
+mod analyze_nfr204;
 #[path = "xtask/cache.rs"]
 mod cache;
 #[path = "xtask/check_actions.rs"]
@@ -515,6 +517,7 @@ fn main() {
             args.iter().any(|arg| arg == "--update"),
         ),
         Some("check-release") => check_release::gate_check_release(&root, &args[1..]),
+        Some("analyze-nfr204") => analyze_nfr204::gate_analyze_nfr204(&root, &args[1..]),
         Some("cache") => {
             let action = args.get(1).map(String::as_str).unwrap_or_default();
             cache::gate_cache(&root, action, args.iter().any(|arg| arg == "--apply"))
@@ -550,7 +553,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]>"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]>"
             );
             std::process::exit(2);
         }

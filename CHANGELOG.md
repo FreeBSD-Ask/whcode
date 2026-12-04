@@ -54,8 +54,28 @@
   同口径）。等价证据：真实 `whcode serve --web` 上两版均五项 PASS、退出码 0，stdout
   逐字一致、报告 JSON 逐字段一致（仅换行按仓库 LF 口径，Python 在 Windows 上写 CRLF）；
   xtask 单测 91/91。**未取得**：优雅停止项只证明“可停止且无残留”（SIGTERM 无法由安全 Rust
-  发出，见 ADR-116 §2.4），可优雅停止仍由 Ctrl-C 路径承担；其余 18 个 Python 脚本未迁，
+  发出，见 ADR-116 §2.4），可优雅停止仍由 Ctrl-C 路径承担；其余 17 个 Python 脚本未迁，
   Check 529 保持 missing。
+
+- **NFR-204 组合判据迁 Rust（2026-12-04，G5-02／T457／ADR-025 修订记录）**：新增
+  `whcode-xtask analyze-nfr204 <timeseries.jsonl>`，等价 `.github/scripts/analyze-nfr204.py`
+  ——读长跑夹具的 sample／summary 行，算预热后 OLS 斜率与 t 分布 95% CI、相位对齐跨周期
+  斜率、线程／句柄无持续增长、噪声带宽与三态结论（通过／违反／无权判定），写
+  `nfr204-verdict.json` 并打印 `::notice` 摘要与 JSON。等价要点：判定完全由确定性 t 区间
+  决定；bootstrap 区间为报告字段，复刻 CPython `random.Random(seed)` 的 MT19937
+  （`init_by_array` 数组播种＋`genrand_uint32`＋`randrange` 拒绝采样）与 `repr(float)`／
+  `round(x,4)` 口径，使 `ci95_bootstrap` 逐位对齐。`long-run.yml` 的 check-workflows／
+  check-actions／analyze-nfr204 三步全部改走 `cargo run … whcode-xtask`，该工作流从
+  `toolchain-no-python` 迁移缺口登记中移除（4 → 3）。等价证据：同一 `timeseries.jsonl`
+  夹具上 verdict 文件逐字节一致、`::notice` 与 JSON 逐字一致（仅换行按仓库 LF 口径）、
+  退出码 0；xtask 单测 99/99（新增 MT19937 抽样序列、t 插值、OLS、无持续增长、清理周期、
+  Python 形状渲染 8 条）。**未取得**：科学计数法区间（`<1e-4` 或 `≥1e16`）未覆盖，显式
+  登记为限制；其余 17 个 Python 脚本未迁，Check 529 保持 missing。
+
+- **FreeBSD 硬门禁 red 修复（2026-12-04，非 G5 改动）**：`whcode-app/src/media.rs` 的
+  `workspace_path_rejects_parent_dir_escape_and_foreign_roots` 硬编码 Windows 绝对路径
+  `C:/work/ws`，在 FreeBSD 上被判为相对路径而恒红（T453 多模态 `ab3c666` 引入）。改用
+  `std::env::temp_dir()` 构造平台无关的 root／inside／foreign 三个绝对路径，本地通过。
 
 - **TUI 冒烟迁 Rust（2026-12-04，G5-02／T457／V-003）**：新增
   `whcode-xtask tui-smoke [--exe] [--json]`，等价 `.github/scripts/tui-smoke.py`——三项

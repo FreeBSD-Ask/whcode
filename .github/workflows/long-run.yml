@@ -43,10 +43,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 工作流语义门禁
-        run: python .github/scripts/check-workflows.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 
       - name: CI action 版本门禁（最新版本 + 固定 SHA）
-        run: python .github/scripts/check-actions.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 
       - name: 校验运行窗口（≤ 19800 秒）
         shell: pwsh
@@ -92,7 +92,7 @@ jobs:
             Write-Output "::warning title=NFR-204::timeseries.jsonl 未落盘，判据分析跳过"
             exit 0
           }
-          python .github/scripts/analyze-nfr204.py $path
+          cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- analyze-nfr204 $path
           exit $LASTEXITCODE
 
       - name: 上传长跑时间序列与日志
