@@ -40,7 +40,7 @@ WHCode 的对应面不同：Web UI 是服务端直出＋原生 ESM（ADR-014）�
    `platform-verification.yml` 的 Windows job 临时 `pip install playwright` 并下载浏览器。
    它产出的是验收证据，不进入产品依赖，也不向用户暴露预览能力。
 3. **既有验收路径已覆盖“页面是否真的能看”**：服务端直出有 HTML 契约测试与预算审计
-   （`check-frontend-budget.py`），真实浏览器行为由 `web-ui-check.py` 定期复核。预览机制
+   （`whcode-xtask frontend-budget`），真实浏览器行为由 `web-ui-check.py` 定期复核。预览机制
    要解决的那个矛盾（“看不到页面实际渲染”）在验收通道里已经有可复现答案。
 4. **没有用户需求证据**：任务与 spec 中没有任何“在 WHCode 内预览页面”的 FR；FR-753 本身
    是评估性需求。

@@ -96,15 +96,15 @@ spec／plan／tasks／checklist 见 `specs/003-alignment-execution/`；主账本
 ## 8. 证据与门禁
 
 - 每批最低门禁：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
-  `cargo test --locked --workspace`、`check_counts.py`、`traceability.py`、`coherence.py --phase pre`；
-  涉及前端加 `check-frontend-budget.py` 与 GUI 探针；涉及布局加 `check-eol.py`、`check-docs-style.py`。
+  `cargo test --locked --workspace`、`whcode-xtask counts`、`traceability`、`coherence --phase pre`；
+  涉及前端加 `whcode-xtask frontend-budget` 与 GUI 探针；涉及布局加 `whcode-xtask eol`、`docs-style`。
 - CI 未运行：按 ADR-037 登记缺口；本地结果只作复现，不冒充通过。
 - 证据落 `artifacts/`；矩阵与 Check 引用同一证据路径。
 
 ## 9. 复审触发
 
 1. `git -C local/zcode-src log -1 --format=%H` 不等于 `a4b44451...` ⇒ 复审清单与矩阵。
-2. `python .github/scripts/traceability.py` 出现新 FR 缺任务／Check ⇒ 补账本后再实施。
-3. `python .github/scripts/check-frontend-budget.py` 或 GUI 探针失败 ⇒ 复审布局与预算。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 出现新 FR 缺任务／Check ⇒ 补账本后再实施。
+3. `whcode-xtask frontend-budget` 或 GUI 探针失败 ⇒ 复审布局与预算。
 4. 矩阵出现未登记差距 ⇒ 该批不得勾 Check。
 5. 任何“复制目标代码／资产”的证据 ⇒ 停止该批，按净室流程重做。

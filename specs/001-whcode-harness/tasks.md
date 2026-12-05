@@ -3964,8 +3964,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   按原大小写改为 `whcode`／`WHCode`／`WHCODE`，上游基线语义处改中性表述；契约测试
   `source_no_legacy_brand` 扫描并要求行级豁免带理由（3 行功能性字面量：旧目录禁令常量、
   外部参考克隆目录名、基线矩阵文档路径）；两个契约测试文件与目标更名为 `test_whcode4_*`／
-  `whcode4_*`。证据 `artifacts/source-no-legacy-brand-2026-12-05.md`。**未完成**：其余 12 个
-  Python 脚本（`benchmarks/*.py` 6 个、`package-windows.py`、`make-brand-assets.py`、
+  `whcode4_*`。证据 `artifacts/source-no-legacy-brand-2026-12-05.md`。同批补收口
+  `benchmarks/check-frontend-budget.py`：Rust 版 `whcode-xtask frontend-budget` 早已在 CI
+  使用，删除残留脚本（`PYTHON_ALLOWLIST` 12→11）与 AGENTS／ui-design／zcode4-alignment／
+  preview-evaluation 中的 Python 命令。**未完成**：其余 11 个
+  Python 脚本（`benchmarks/*.py` 5 个、`package-windows.py`、`make-brand-assets.py`、
   `subset-fonts.py`、`smoke-sensenova.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。

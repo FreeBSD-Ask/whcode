@@ -176,7 +176,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style       
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check       # i18n PO 源文件与内建目录同步
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows             # CI workflow 语义门禁（与 CI 同源）
 python .github/scripts/benchmarks/measure-resources.py               # 资源铁律 M1/C4：测试进程 RSS/CPU 达标
-python .github/scripts/benchmarks/check-frontend-budget.py    # 前端预算审计（涉及前端时）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget    # 前端预算审计（涉及前端时；FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits            # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage             # 覆盖率试点（FR-762；app/store 行覆盖 ≥90%，CI 非阻断）
 python .github/scripts/smoke-sensenova.py                     # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）

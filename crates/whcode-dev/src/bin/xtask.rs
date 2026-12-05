@@ -103,7 +103,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 /// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
 /// 删除脚本后应从表内移除（表项过期同样提示）。
 const PYTHON_ALLOWLIST: &[&str] = &[
-    ".github/scripts/benchmarks/check-frontend-budget.py",
     ".github/scripts/benchmarks/measure-memory-pressure.py",
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/benchmarks/measure-resources.py",

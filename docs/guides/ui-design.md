@@ -64,7 +64,7 @@
 - 默认主题取配置 `ui.theme`（现默认 `whcode-night`），`WHCODE_UI_THEME` 可覆盖；服务端对非法值回落 `whcode-night` 并
   在页面标注，不拒绝启动（`crates/whcode-web/src/assets.rs`）；
 - 保持无框架、无第三方字体、无 WebGL／视频；六套主题下仍须通过首屏 JS／CSS／DOM
-  预算（`.github/scripts/benchmarks/check-frontend-budget.py`，FR-618）。
+  预算（`whcode-xtask frontend-budget`，FR-618）。
 
 ## 4. 排版与尺寸
 
@@ -94,7 +94,7 @@
 | WebGL / Canvas 动画 | 0 | 禁止 |
 | 自动播放媒体 | 0 | 禁止 |
 
-校验脚本：`.github/scripts/benchmarks/check-frontend-budget.py`（T137 交付，超预算即 CI 失败）。
+校验脚本：`whcode-xtask frontend-budget`（T137 交付，超预算即 CI 失败；T457 迁 Rust）。
 
 ## 7. 国际化与 RTL
 
