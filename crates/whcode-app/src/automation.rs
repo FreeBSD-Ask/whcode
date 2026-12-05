@@ -111,6 +111,12 @@ impl AutomationScheduler {
         }
     }
 
+    /// 覆盖唤醒预算（钳制到 `1..=[WAKEUP_BUDGET]`）；供 serve 按可用 turn 槽位认领，
+    /// 避免认领多于派发而漏投（ADR-119）。
+    pub fn set_budget(&mut self, wakeup_budget: usize) {
+        self.wakeup_budget = wakeup_budget.clamp(1, WAKEUP_BUDGET);
+    }
+
     /// 添加任务。
     ///
     /// # Errors
@@ -367,21 +373,72 @@ pub fn run_due<F>(
 where
     F: FnMut(&DueSlot, &AutomationTaskSpec) -> RunOutcome,
 {
+    // 委托给认领/完成两段（ADR-119）：执行与结果仍按产出顺序串行，语义与历史一致。
+    let claims = claim_due(conn, now_ms, idle, WAKEUP_BUDGET)?;
+    for (slot, spec) in &claims {
+        let outcome = execute(slot, spec);
+        complete_due(conn, &slot.task_id, outcome)?;
+    }
+    Ok(claims.into_iter().map(|(slot, _)| slot).collect())
+}
+
+/// 认领本次到期槽位并**立即持久化推进 `last_slot`**（认领即消费，跨重启不重复），
+/// 但**不**记录执行结果——结果由 [`complete_due`] 在后台执行完成后落库。
+///
+/// 与 [`run_due`] 共用幂等键（`<task>:<slot>`）与唤醒预算（[`WAKEUP_BUDGET`]）。
+/// 把“到期判定与持久化”从“执行与完成”分离，使 serve 循环能异步派发：Reactor
+/// 的 timer 事件在循环内认领槽位，实际 turn 交 Active Object worker（ADR-119），
+/// 循环不阻塞、不重复产出。
+///
+/// 返回认领槽位与对应任务定义快照（含提示词）。
+///
+/// # Errors
+///
+/// 加载、校验、持久化或到期任务缺失时返回 [`WhError`]；回调不在调用方（由
+/// [`complete_due`] 异步完成）。
+pub fn claim_due(
+    conn: &mut Connection,
+    now_ms: u64,
+    idle: bool,
+    wakeup_budget: usize,
+) -> Result<Vec<(DueSlot, AutomationTaskSpec)>, WhError> {
     let mut scheduler = load(conn)?;
+    scheduler.set_budget(wakeup_budget);
     let due = scheduler.tick(now_ms, idle);
-    for slot in &due {
-        let task = scheduler
-            .tasks()
-            .iter()
-            .find(|task| task.spec.id == slot.task_id)
-            .ok_or_else(|| automation_err(format!("到期任务不存在：{}", slot.task_id)))?;
-        let outcome = execute(slot, &task.spec);
-        scheduler.complete(&slot.task_id, outcome)?;
+    if due.is_empty() {
+        return Ok(Vec::new());
     }
-    if !due.is_empty() {
-        persist(conn, &scheduler)?;
-    }
-    Ok(due)
+    // 先推进并落 `last_slot` 再返回：认领即消费，即便后续派发或完成失败也不会重复产出。
+    persist(conn, &scheduler)?;
+    due.iter()
+        .map(|slot| {
+            scheduler
+                .tasks()
+                .iter()
+                .find(|task| task.spec.id == slot.task_id)
+                .map(|task| (slot.clone(), task.spec.clone()))
+                .ok_or_else(|| automation_err(format!("到期任务不存在：{}", slot.task_id)))
+        })
+        .collect()
+}
+
+/// 后台执行完成后记录一次结果（成功清零、失败累计、达上限停用）并持久化。
+///
+/// 由 serve 循环在 Active Object worker 完成后调用（worker panic／完成通道断开按
+/// [`RunOutcome::Failed`]）。只更新目标任务的 `attempts`／`enabled` 并重跑一次
+/// `replace_all`，不重算到期槽位（认领时已消费）。
+///
+/// # Errors
+///
+/// 加载、任务不存在或持久化失败时返回 [`WhError`]。
+pub fn complete_due(
+    conn: &mut Connection,
+    task_id: &str,
+    outcome: RunOutcome,
+) -> Result<(), WhError> {
+    let mut scheduler = load(conn)?;
+    scheduler.complete(task_id, outcome)?;
+    persist(conn, &scheduler)
 }
 
 /// 当前时间槽：未到首次时间返回 `None`；否则 `(now - first_run) / interval`。
@@ -685,5 +742,62 @@ mod tests {
         })
         .expect("驱动");
         assert_eq!(delivered, "巡检并汇报", "提示必须随槽位送达执行侧");
+    }
+
+    /// ADR-119：认领即消费——`claim_due` 推进并落 `last_slot`、跨重载不重复，认领返回
+    /// 任务定义快照（含提示），且**不**推进 `attempts`（运行态由 `complete_due` 负责）。
+    #[test]
+    fn claim_due_consumes_slot_without_advancing_attempts_and_returns_spec() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let mut scheduler = AutomationScheduler::new();
+        scheduler
+            .add(AutomationTaskSpec {
+                prompt: "巡检".to_string(),
+                ..spec("job", 1_000, 0)
+            })
+            .expect("添加");
+        persist(&mut conn, &scheduler).expect("写入");
+
+        let claims = claim_due(&mut conn, 0, true, WAKEUP_BUDGET).expect("认领");
+        assert_eq!(claims.len(), 1);
+        assert_eq!(claims[0].0.idempotency_key, "job:0");
+        assert_eq!(claims[0].1.prompt, "巡检", "认领须带出提示");
+
+        // 认领不推进 attempts（异步完成前不动运行态）。
+        let after_claim = load(&conn).expect("重载");
+        assert_eq!(after_claim.tasks()[0].attempts, 0, "认领不得改动 attempts");
+
+        // 同槽二次认领：跨重载仍幂等，不再产出。
+        assert!(
+            claim_due(&mut conn, 0, true, WAKEUP_BUDGET)
+                .expect("二次认领")
+                .is_empty(),
+            "认领即消费"
+        );
+    }
+
+    /// ADR-119：`complete_due` 按结果落库——失败累计、达上限自动停用并持久化；成功清零。
+    #[test]
+    fn complete_due_records_outcome_persists_failure_disable() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let mut scheduler = AutomationScheduler::new();
+        scheduler.add(spec("job", 1_000, 0)).expect("添加"); // max_retries=2
+        persist(&mut conn, &scheduler).expect("写入");
+
+        complete_due(&mut conn, "job", RunOutcome::Failed).expect("失败1");
+        assert_eq!(load(&conn).expect("重载").tasks()[0].attempts, 1);
+        complete_due(&mut conn, "job", RunOutcome::Failed).expect("失败2");
+        let done = load(&conn).expect("重载");
+        let done = &done.tasks()[0];
+        assert_eq!(done.attempts, 2, "累计达上限");
+        assert!(!done.enabled, "达上限自动停用");
+
+        complete_due(&mut conn, "job", RunOutcome::Succeeded).expect("成功");
+        let revived = load(&conn).expect("重载");
+        let revived = &revived.tasks()[0];
+        assert_eq!(revived.attempts, 0, "成功清零");
+        assert!(!revived.enabled, "成功不自动重新启用（需显式 set_enabled）");
     }
 }

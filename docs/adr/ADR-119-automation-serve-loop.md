@@ -1,7 +1,6 @@
 # ADR-119：自动化 serve 循环接线（Reactor timer 事件＋Active Object 后台 turn）
 
-- **状态**：提议（Proposed；待用户批准后实施。本 ADR 属新增自主执行路径与 app 契约变更，
-  按 §1.1.1／§10 先立 ADR 再改代码）
+- **状态**：已批准（2026-12-05，用户批准 ADR-119 与“完整接线”实施；语义依据为 ADR-117）
 - **关联**：ADR-117（到期动作＝提示 turn，已批准语义）、ADR-058（turn 执行模型与单循环
   Reactor＋turn-worker 槽位）、ADR-106（并发优先与有界执行器）、ADR-114（Hook 信任）、
   ADR-096（stop 信号）、T450／FR-821／Check 522；并发档案
@@ -69,5 +68,6 @@ T450 的调度状态机、持久化、`run_due` 与只读视图（CUI／Web／GU
 
 ## 6. 批准记录
 
-- 待 2026-12-05 用户批准（ADR-117 已批准“到期动作＝提示 turn”的语义；本 ADR 是其在 serve
-  循环的具体化与 app 契约拆分）。
+- 2026-12-05：用户批准 ADR-119 与“完整接线”实施（语义依据 ADR-117 已批准“到期动作＝提示
+    turn”）。app 契约拆分 `claim_due`／`complete_due` 已落地并测试；serve 循环接线（Reactor
+   timer 事件＋Active Object 后台 turn）随之实施。
