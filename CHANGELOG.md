@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **Mimosa 封印扫描与前端同源守卫（2026-12-05，G5）**：对 `1f9d85f` 净树（`git archive` 导出，覆盖
+  complete、319 文件）运行 Mimosa `security-scan run` 并封印；28 条发现逐类判定——10 条 high 全为
+  测试夹具凭据与浏览器 `fetch` 误报（探针与依据见报告），18 条 medium 属本机 CLI／工作区配置的路径与
+  命令执行面，不接收远端输入；`fetchJson`／`postJson` 新增同源相对路径守卫，避免携带 Bearer 令牌的
+  请求发往外部主机。报告：`docs/analysis/2026-12-05-mimosa-sealed-scan.md`（seal `sha256:af606d5e…`）。
 - **安全门收口：CodeQL 12 条清零与门禁红修复（2026-12-05，G5／T457）**：
   `cui_dispatch.rs` 的 Hook 清单不再把“是否信任”命名为 `trusted` 词根（CodeQL 敏感命名启发式
   会把它当凭据派生值，污染 `execute` 返回值并波及全部输出与断言水槽，12 条

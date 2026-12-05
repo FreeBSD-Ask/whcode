@@ -80,12 +80,21 @@ const authToken = (() => {
   return token && token.trim() ? token.trim() : null;
 })();
 
+// 同源守卫：请求路径必须是同源相对路径（以 / 开头且不以 // 开头）。浏览器前端不存在
+// 服务端 SSRF，但绝对地址会把 Authorization 令牌发给外部主机，故在发出请求前显式拒绝。
+function sameOriginPath(url) {
+  if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) {
+    throw new Error("请求路径必须是同源相对路径");
+  }
+  return url;
+}
+
 async function fetchJson(url) {
   const headers = {};
   if (authToken !== null) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
-  const response = await fetch(url, { headers });
+  const response = await fetch(sameOriginPath(url), { headers });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
@@ -99,7 +108,7 @@ async function postJson(url, payload) {
   if (authToken !== null) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
-  const response = await fetch(url, {
+  const response = await fetch(sameOriginPath(url), {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
