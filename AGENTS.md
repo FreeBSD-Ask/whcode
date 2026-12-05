@@ -179,7 +179,7 @@ cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-x
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget    # 前端预算审计（涉及前端时；FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits            # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage             # 覆盖率试点（FR-762；app/store 行覆盖 ≥90%，CI 非阻断）
-python .github/scripts/smoke-sensenova.py                     # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）
+cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova          # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）
 # Rust-only 门禁（T457／FR-828；先与旧 Python 同源对照，CI 切换待全部迁移完成）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style

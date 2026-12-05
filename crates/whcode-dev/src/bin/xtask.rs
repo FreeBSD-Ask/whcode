@@ -16,6 +16,7 @@
 //! `clean`（临时文件／中间产物／垃圾文件清理，对齐 clean.py）、
 //! `record-deps`（逐平台构建前置证据记录，对齐 platform-matrix/record_deps.py）、
 //! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
+//! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
@@ -42,6 +43,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -84,6 +86,8 @@ mod paths;
 mod record_deps;
 #[path = "xtask/setup_windows_llvm.rs"]
 mod setup_windows_llvm;
+#[path = "xtask/smoke_sensenova.rs"]
+mod smoke_sensenova;
 #[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
 #[path = "xtask/toolchain_no_python.rs"]
@@ -115,7 +119,6 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
-    ".github/scripts/smoke-sensenova.py",
     ".github/scripts/subset-fonts.py",
     ".github/scripts/web-ui-check.py",
 ];
@@ -549,6 +552,7 @@ fn main() {
         Some("web-smoke") => {
             Err("web-smoke 需要 --features web-smoke（rustls 客户端，ADR-116）".to_string())
         }
+        Some("smoke-sensenova") => smoke_sensenova::gate_smoke_sensenova(&root, &args[1..]),
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),

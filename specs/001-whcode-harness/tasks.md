@@ -3975,8 +3975,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `whcode4_*`。证据 `artifacts/source-no-legacy-brand-2026-12-05.md`。同批补收口
   `benchmarks/check-frontend-budget.py`：Rust 版 `whcode-xtask frontend-budget` 早已在 CI
   使用，删除残留脚本（`PYTHON_ALLOWLIST` 12→11）与 AGENTS／ui-design／zcode4-alignment／
-  preview-evaluation 中的 Python 命令。**未完成**：其余 11 个
-  Python 脚本（`benchmarks/*.py` 5 个、`package-windows.py`、`make-brand-assets.py`、
+  preview-evaluation 中的 Python 命令。**第十一批（2026-12-05，G5-02）**：
+  `benchmarks/measure-resources.py`（B4）迁为 `whcode-xtask measure-resources`（ADR-121）：
+  新增可选依赖 `sysinfo = 0.40.5`（仅特性 `bench-measure`，默认依赖图不变），保留 50 ms
+  轮询与零样本判违规；同夹具 `session_switch` 两版均 PASS，报告键集与判定一致（峰值 RSS
+  94.9／99.4 MB、CPU 47.27／47.83 s、样本 985／936；数值差异按 ADR-121 登记为统计口径
+  差异，预算判定不受影响）；`platform-verification.yml` 测量步骤改走 Rust，脚本删除
+  （`PYTHON_ALLOWLIST` 11→10）。**未完成**：其余 10 个
+  Python 脚本（`benchmarks/*.py` 4 个、`package-windows.py`、`make-brand-assets.py`、
   `subset-fonts.py`、`smoke-sensenova.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。

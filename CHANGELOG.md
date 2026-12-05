@@ -25,6 +25,16 @@
   “大输出不死锁”回归用例——2026-12-04 `codeql.yml` 的 `analyze-rust` 红即 `tar -tf` 列表塞满
   管道、旧实现先等退出后读流而死等 600 s；`feature-parity.md` 补 `hook.run` 行，四端对等门禁
   恢复 90/90。SonarCloud main 复核：Quality Gate passed、0 条未解决 issue。
+<<<<<<< Updated upstream
+=======
+- **measure-resources 迁 Rust（2026-12-05，B4／T457／FR-828／ADR-121）**：
+  `.github/scripts/benchmarks/measure-resources.py` 迁为 `whcode-xtask measure-resources`，
+  新增可选依赖 `sysinfo`（仅特性 `bench-measure`，默认依赖图不变），保留 50 ms 轮询与
+  “零样本判未取得信号”判定；同夹具 `session_switch` 两版均 PASS、报告键集与判定一致
+  （峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s，口径差异已登记）。
+  `platform-verification.yml` 测量步骤改走 Rust，`PYTHON_ALLOWLIST` 11→10。证据：
+  `artifacts/measure-resources-parity-2026-12-05.md`。
+>>>>>>> Stashed changes
 - **Hook 真实子进程执行器（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：ADR-120 已批准并实现——
   `whcode_app::hooks::run_hook_subprocess` 把 `run_ready` 的注入执行器落地为受限子进程（工作区 cwd、
   `env_clear`＋白名单剔除密钥、超时轮询 `try_wait` 超时即 kill、v1 输出到 null、非零退出/超时＝Err），
@@ -35,8 +45,22 @@
   （含 `hook run` 1 用例，未信任不执行/未知事件拒绝/信任后执行）、cui 32、platform 31、layering/layout、
   docs-style 全绿。**`pre_tool`/`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；
   有界、失败不中断 turn、无配置即空操作），turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit`
-  验证已信任 pre/post_tool 在工具调用前后运行并写执行审计（app 410）；登记缺口：`session_start`/
-  `session_end` 自动分派（须先定会话创建/归档触发点）留作后续。
+  验证已信任 pre/post_tool 在工具调用前后运行并写执行审计（app 410）。
+- **Hook 会话生命周期自动分派（2026-12-05，T449 续／FR-820／ADR-120 §7）**：`session_start`/
+  `session_end` 自动分派落地——新增 `whcode_app::hooks::dispatch_session_lifecycle`（失败隔离、无返回
+  `Result`、不中断/回滚会话创建/归档、无配置即空操作）。触发点＝会话创建/归档路由：Web
+  `whcode-web`（`/api/sessions/new`→`session_start`、`/api/sessions/archive` `archived=true`→
+  `session_end`，取消归档不触发）与 CUI `cui_dispatch`（`SessionCommand::New`／`Archive`）经同一应用
+  门面 `execute_command(SessionNew|SessionArchive)`，在调用点成功后调用本助手。“每会话一次”由“路由是
+  创建/归档唯一入口、命中一次即一次”天然满足，无需幂等标记；`workspace_root` 由装配根在各调用点注入
+  （Web 经 `handle_request_with_llm` 参数、CUI 经 `open_db(workspace,…)`），`None` 即跳过。**GUI／TUI**：
+  GUI（iced）与 TUI 的会话创建/归档经装配根注入的 `TuiCommandExecutor::execute`（持连接与 workspace），
+  实际执行成功后（`CommandOutcome::Session`，非预览）同样调用本助手，四前端齐备。Reactor/调用线程占用
+  有界（≤15 s 超时、离散低频、触库回 503 与 turn 同口径），异步 io_gate worker 派发登记为复用项。
+  证据：app 411（含失败隔离 1 用例）、web 98、bin 186（含 CUI 2＋serve Web 路由 1＋store_source GUI/TUI 1
+  用例，审计以 `id LIKE 'A-hook-run-%'` 与信任审计区分）、layering/layout、docs-style、adr-limits、counts、
+  eol 全绿。登记缺口：异步派发（不占调用线程/Reactor，多客户端 Reactor 响应度或 GUI UI 流畅度不达标时
+  启用 io_gate worker）。
 
 - **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
   （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、

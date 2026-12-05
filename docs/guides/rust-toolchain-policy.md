@@ -21,7 +21,7 @@
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
 | B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）；仍留：`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
-| B4 测量与冒烟 | 已迁移并删除（2026-12-05）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`；仍留：`benchmarks/*.py`（测量 4 个）、`smoke-sensenova.py`，以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B4 测量与冒烟 | 已迁移并删除（2026-12-05）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`smoke-sensenova.py`；仍留：`benchmarks/*.py`（测量 4 个），以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/smoke-sensenova/bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
 迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
@@ -135,7 +135,7 @@ Rust，脚本删除（`PYTHON_ALLOWLIST` 11→10）。
 Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `record-deps` 两处真实缺陷：
 `find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm 编译目标（不匹配任何 vendor 载荷目录名，
 应改用宿主架构 MSVC 三元组）与 `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留
-块内空行、仅剥离首尾）。**当前跟踪 10 个 Python 脚本**（2026-12-05 本批再删 7 个已迁脚本后）：
+块内空行、仅剥离首尾）。**当前跟踪 9 个 Python 脚本**（2026-12-05 本批再删 7 个已迁脚本后）：
 `check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、
 `web-smoke`、`analyze-nfr204` 的 Rust 版早已落地并通过等价性对照，本批补齐收口——CI 与
 `package-freebsd.sh` 的解释器由 Python 换成 `cargo run … whcode-xtask`，移出
@@ -144,15 +144,32 @@ Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `rec
 同批删除残留脚本与文档命令。`measure-resources.py`（B4）迁为
 `whcode-xtask measure-resources`（ADR-121：`sysinfo` 可选特性 `bench-measure`，同夹具
 session_switch 两版均 PASS。峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s，口径差异已登记）。
-其余 **10 个未迁移**：`benchmarks/*.py` 4 个、
-`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`、`smoke-sensenova.py`，
-以及登记缺口的 `web-ui-check`／`gui-probe`。
+`smoke-sensenova.py`（B4）迁为 `whcode-xtask smoke-sensenova`（curl 路线 B、密钥只进临时
+`-K` 配置不进 argv；同凭据实跑两版均 PASS，记录仅时序差）。`requirements-dev.txt` 因此
+仅剩 `gui-probe.py`（Pillow）、`subset-fonts.py`（fonttools）与 `measure-nfr-budgets.py`
+的 pywin32 控制台测量需要。其余 **9 个未迁移**：`benchmarks/*.py` 4 个、
+`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，
+以及登记缺口的 `web-ui-check.py`／`gui-probe.py`。
 其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
 `gui-probe.py`（OS 级按键注入与窗口探针）依 §5“无法在合理成本内等价迁移”条款**登记为
 缺口**：Rust 侧无等价的轻量浏览器／OS 自动化库，强行引入（`chromiumoxide`／WebDriver
 客户端）会为测试面增加远超收益的依赖面与平台假设；退出条件为“出现经安全审计的轻量
 Rust 浏览器自动化依赖，或该验收改为 JS 原生测试面”，在此之前由 `toolchain-no-python`
 的 workflow 登记承载，不伪造迁移。
+另依同一条款登记三个构建侧脚本为缺口（2026-12-05，用户批准范围限 `sysinfo`，不新增
+打包／图像／字体依赖）：
+
+- `package-windows.py`（B3，zip 打包＋安装验证）：自写 zip 写入需自研 zip 编码（zip64、
+  EOCD、CRC、确定性时间戳），`flate2` 只覆盖 DEFLATE 流；系统 `tar` 不产出 zip。退出
+  条件：引入经审计的 `zip` crate（含 zip64 与确定性日期支持）并经 ADR 批准，或改由
+  `check-release` 的既有 zip 读取口径扩展为打包。
+- `make-brand-assets.py`（B3，PNG 解码＋重采样）：PNG 反过滤可用既有 `flate2` 自写，
+  但要保持入库产物与 Pillow LANCZOS 逐位一致需复刻其重采样核，等价性证据成本高。
+  退出条件：引入 `png` crate 并与 `--check` 双向对照。
+- `subset-fonts.py`（B3，TrueType 子集化）：需字体表解析、gsub／glyf 重映射与提示子集，
+  自写成本与攻击面均高。退出条件：引入经审计的字体解析 crate，或把子集化移出 CI
+  （构建期外部工具，产物入库）。
+
 因此当前只能声明“迁移台账一致、无新增脚本”，不得声明“全仓零 Python”。
 
 ## 5. 已知限制与失效条件

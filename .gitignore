@@ -21,6 +21,8 @@
 !/artifacts/source-no-legacy-brand-2026-12-05.md
 # measure-resources 迁移等价证据（2026-12-05，B4／ADR-121）。
 !/artifacts/measure-resources-parity-2026-12-05.md
+# smoke-sensenova 迁移等价证据（2026-12-05，B4／T457）。
+!/artifacts/smoke-sensenova-parity-2026-12-05.md
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
 !/artifacts/gnullvm-migration-2026-11-14.md
 # ADR-043：ARM64 安装验证记录由原生 windows-11-arm runner 产出，随仓库版本化后可复核。

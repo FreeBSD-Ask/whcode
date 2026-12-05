@@ -153,7 +153,7 @@ JSON 协议模拟或换供应商方案。
 
 ## 6.1 冒烟判据与思考通道（2026-11-17 实测）
 
-`smoke-sensenova.py`（FR-764）以“`choices[0].message.content` 非空”为通过判据。
+`whcode-xtask smoke-sensenova`（FR-764，T457 迁 Rust）以“`choices[0].message.content` 非空”为通过判据。
 2026-11-17 复测发现该判据在默认参数下**永不可能通过**，根因不是服务不可用，而是思考通道
 吃光 token 预算：
 
