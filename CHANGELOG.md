@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **工具链去 Python：EOL 门禁收口（2026-12-05，G5-02／T457／FR-828）**：
+  `check-eol.py` 的 Rust 等价版 `whcode-xtask -- eol` 早已迁且 CI 步骤已走 Rust，本批补收口——
+  移出 `PYTHON_ALLOWLIST`、删除脚本、改 CONTRIBUTING.md 命令。跟踪脚本 20→19。
+  `python-inventory` 19/19、`toolchain-no-python` 无未登记执行、`workflows` 通过、实跑 CRLF 0／BOM 0。
+  证据：`artifacts/rust-toolchain-eol-cutover-2026-12-05.md`。
 - **工具链去 Python：覆盖率门禁 CI 收口（2026-12-05，G5-02／T457／FR-828）**：
   `check-coverage.py` 的 Rust 等价版 2026-12-01 已迁（`whcode-xtask coverage`），本批补 CI
   收口——`platform-verification.yml` 的覆盖率步骤解释器由 Python 换成

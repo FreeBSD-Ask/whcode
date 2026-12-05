@@ -19,7 +19,7 @@
 | 批次 | 脚本（示例） | 目标子命令 | 验收 |
 |---|---|---|---|
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
-| B2 治理 | 已迁移并删除：`coherence.py`、`check-coverage.py`（2026-12-05）；仍留：`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence` 等 | 反例、报告 JSON 与退出码等价 |
+| B2 治理 | 已迁移并删除：`coherence.py`、`check-coverage.py`、`check-eol.py`（2026-12-05）；仍留：`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence` 等 | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）；仍留：`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
 | B4 测量与冒烟 | `benchmarks/*.py`、`gui-probe.py`、`tui-smoke.py`、`web-smoke.py`、`web-ui-check.py`、`analyze-nfr204.py`、`smoke-sensenova.py` | `whcode-xtask bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
@@ -77,6 +77,7 @@
 | `clean` | `clean.py` | 同输入（`--scope stray`／`--scope all` 的 dry-run）两版 stdout 逐行一致（仅 Windows 上 Python 输出 CRLF）、退出码 0；`--record` 证据 JSON 去除运行期 `date` 字段后逐字节一致；复刻 Python `fnmatch`、Windows junction／reparse 判定（`FileTypeExt`＋`MetadataExt`）、活跃窗口与构建进程保护；`build-release.yml`／`platform-verification.yml` 的清理步骤与 AGENTS.md §7.2 命令改走 Rust |
 | `record-deps` | `platform-matrix/record_deps.py` | 同一 CI 作业环境（含 `DUCKDB_LIB_DIR`）下两版 `deps-windows.txt` 去除 `generated_at_utc` 时间戳后逐字节一致、退出码 0；`find_duckdb` 的载荷偏好键用宿主架构 MSVC 三元组（`host_triple()`）而非 rustc 的 gnullvm 编译目标，`merge_block` 保留 `cargo tree` 内部空行与 Python 同口径；`build-release.yml`／`platform-verification.yml` 的依赖记录步骤改走 Rust，`record_deps.py` 删除后该工作流移出迁移缺口登记 |
 | `coverage`（CI 收口） | `check-coverage.py` | Rust 版 2026-12-01 已迁（crate 级行覆盖、阈值 90.0%、同两 crate），本批补 CI 收口：`platform-verification.yml` 覆盖率步骤解释器由 Python 换成 `cargo run … whcode-xtask coverage`、移出 `PYTHON_ALLOWLIST`、删除脚本；判定口径不变（实跑 app 90.15%／store 89.30%，`coverage-pilot` 仍为非阻断 schedule job）；`python-inventory` 台账 20/20 一致、`toolchain-no-python` 无未登记执行 |
+| `eol`（收口） | `check-eol.py` | Rust 版 `whcode-xtask -- eol` 早已迁（跟踪文件、跳过二进制、CRLF／BOM 违规计数），CI 步骤（`platform-verification.yml` 多处）亦已走 Rust，Python 脚本已无 CI 调用；本批移出 `PYTHON_ALLOWLIST`、删除脚本、改 CONTRIBUTING.md 命令；实跑 CRLF 0／BOM 0、`python-inventory` 台账 19/19 一致、`toolchain-no-python` 无未登记执行 |
 
 `whcode-xtask` 有 100 个单元测试（二进制判定、BOM／CRLF 归一化、四类文风规则、围栏与行内
 代码跳过、Rust 仅注释、台账增删、计数与连续性和组织行映射、properties/PO 生成、JSON 解析
@@ -120,10 +121,11 @@ TLS close_notify，按连接关闭定界并在头声明 Content-Length 时校验
 Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `record-deps` 两处真实缺陷：
 `find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm 编译目标（不匹配任何 vendor 载荷目录名，
 应改用宿主架构 MSVC 三元组）与 `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留
-块内空行、仅剥离首尾）。**当前跟踪 20 个 Python 脚本**（2026-12-05 删除 `clean.py`、
-`record_deps.py`、`setup-windows-llvm.py`、`check-coverage.py` 后）：已迁 Rust 但脚本暂留（CI 未切）
-的有 `check-actions`、`check-code-scanning`、`check-eol`、`check-release`、`check-workflows`、
-`tui-smoke`、`web-smoke`、`analyze-nfr204` 共 8 个；其余 **12 个未迁移**：`benchmarks/*.py`
+块内空行、仅剥离首尾）。**当前跟踪 19 个 Python 脚本**（2026-12-05 再删 `check-eol.py` 后）：
+`check-eol` 的 CI 步骤早已走 Rust（`whcode-xtask -- eol`），本批补收口：移出 `PYTHON_ALLOWLIST`、
+删除脚本、改 CONTRIBUTING.md 命令；已迁 Rust 但脚本暂留（CI 未切）的有 `check-actions`、
+`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、`web-smoke`、
+`analyze-nfr204` 共 7 个；其余 **12 个未迁移**：`benchmarks/*.py`
 6 个、`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`、`smoke-sensenova.py`，
 以及登记缺口的 `web-ui-check`／`gui-probe`。
 CI 仍调用 Python。其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
