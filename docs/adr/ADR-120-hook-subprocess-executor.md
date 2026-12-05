@@ -80,14 +80,36 @@ T449 的 Hook 面已落地：配置加载、信任门（默认拒绝＋显式信
   bin 1 用例，clippy／layering／docs-style 全绿。**`pre_tool`／`post_tool` 自动分派**已接入
   `turn.rs::run_turn_inner`（每次工具调用前后；有界子进程、失败不中断 turn；无配置即空操作；
   turn 在 Active Object 上不阻塞 Reactor）。
-- **剩余（事件生命周期自动分派）——接线前须先定的设计点**（登记为不排期）：
-  1. **事件语义**：`session_start` 为每会话一次（会话创建/打开时），非每 turn；`session_end` 为
-     会话关闭/归档。须先明确触发点，避免把 per-turn 误当 session_start。
-  2. **并发形态**：`session_start`／`session_end` 宜经全局 I/O 闸门
-     （`whcode_runtime::executor::io_gate`，上限 4）非阻塞派发。
-  3. **能力**：`run_hooks_for_event` 需 `HookTrustRead`；接线用携带该能力的 actor（serve `web-local`
-     为 all-capabilities）。缺能力的前端优雅跳过（不伪造执行）。
-  4. **失败面**：Hook 失败/超时不得中断 turn——逐 Hook 结果已入审计；配置/信任读取失败（Err）以限长
-     非敏感日志上报（需新增 `EventKind` 时须先走 domain 变更）。
-  5. **接线点**：会话创建（start）、会话归档（end）；`session_start`/`session_end` 与 turn 级 Hook
-     集成用例为剩余验证。
+- **已实现**：`run_hook_subprocess`（受限子进程＋审计）、`run_hooks_for_event`（加载→恢复信任→
+  `run_ready` 只跑已信任且匹配→执行）、CUI `whcode hook run <event>`（surface `hook.run`）；app 2 用例、
+  bin 1 用例，clippy／layering／docs-style 全绿。**`pre_tool`／`post_tool` 自动分派**已接入
+  `turn.rs::run_turn_inner`（每次工具调用前后；有界子进程、失败不中断 turn；无配置即空操作；
+  turn 在 Active Object 上不阻塞 Reactor）。
+- **已实现（事件生命周期自动分派，2026-12-05）**：`session_start`／`session_end` 自动分派。
+  - **触发点＝会话创建/归档路由**：所有前端（Web `whcode-web`、CUI `cui_dispatch`）的会话创建与归档
+    都经同一应用门面 `execute_command(SessionNew|SessionArchive)`；在其**调用点成功后**调用新增的
+    `whcode_app::hooks::dispatch_session_lifecycle(workspace, conn, actor, event)`。`/api/sessions/new`
+    成功→`session_start`；`/api/sessions/archive`（`archived=true`）成功→`session_end`（取消归档
+    `archived=false` 不触发）。**“每会话一次”天然满足**：路由是创建/归档的唯一入口，命中一次即一次，
+    无需额外幂等标记。
+  - **workspace 来源**：`workspace_root` 由装配根在各调用点注入（Web 经 `handle_request_with_llm` 参数、
+    CUI 经 `open_db(workspace, …)`）；`None` 即跳过（不伪造执行，与 turn 级同口径）。
+  - **失败隔离**：`dispatch_session_lifecycle` 不返回 `Result`——配置/信任/执行错误一律降级为限长
+    非敏感日志（`eprintln`，事件名静态、不含命令正文/输出/凭据/会话标识），**不**中断或回滚会话
+    创建/归档。无配置即空操作。
+  - **Reactor 占用（有界、已记录取舍）**：会话创建/归档在 serve 同步路径（Reactor 线程）处理，
+    `dispatch_session_lifecycle` 在其上同步运行受限子进程，最长 `HOOK_RUN_TIMEOUT_SECS`（15 s）。该
+    窗口内 Reactor 对触库请求回 `503 busy`（静态资产照常），与 turn 持锁回 503 的既有容忍一致；
+    会话创建/归档是离散低频用户操作。真正异步（io_gate worker 派发，不占 Reactor）登记为复用项，
+    若多客户端下会话生命周期期间的响应度实测不达标即启用（设计点 2 保留）。
+  - **能力**：`run_hooks_for_event` 需 `HookTrustRead`；接线用携带该能力的 actor。缺能力即失败隔离
+    降级（不伪造执行）。
+  - **测试**：app 1（`dispatch_session_lifecycle` 失败隔离＋无配置空操作）、CUI 2（创建→`session_start`
+    执行审计；归档→`session_end` 执行审计、取消归档不触发）、serve 1（Web 创建路由→`session_start`
+    执行审计）。审计以 `id LIKE 'A-hook-run-%'` 与信任审计（`A-hook-trust-*`）区分。app 411、web 98、
+    bin 185，clippy／layering／layout／docs-style／adr-limits／counts／eol 全绿。
+- **剩余（登记不排期）**：
+  1. **GUI 会话生命周期分派**：`whcode-gui`（iced）在 UI 线程经 `promote_draft` 同步执行
+     `SessionNew`，不能在其上跑子进程（阻塞 UI 须 ≥250 ms 去抖）；须改后台线程（或 iced executor）
+     异步派发 `session_start`，归档同理。设计点：后台派发与 UI 状态更新的衔接。
+  2. **异步 Reactor 不占用派发**：见上“Reactor 占用”——多客户端响应度实测不达标时启用 io_gate worker。

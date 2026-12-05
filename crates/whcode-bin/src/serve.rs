@@ -3354,6 +3354,66 @@ mod tests {
         );
     }
 
+    /// ADR-120 §7：Web 会话创建路由成功后自动触发 `session_start`——已信任 Hook 受限执行
+    /// 并写执行审计（可归因）；证明 web 路由层接线（`workspace_root` 经装配根注入）。
+    #[test]
+    fn web_session_new_route_dispatches_trusted_session_start_hook() {
+        let workspace =
+            std::env::temp_dir().join(format!("whcode-serve-hook-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&workspace);
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode").join("hooks.json"),
+            r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+
+        let mut conn = migrated_memory_conn();
+        // 写持久信任（指纹匹配），使 session_start Hook 进入 ready。
+        let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
+        let fingerprint = registry.hooks()[0].fingerprint();
+        whcode_store::hook_trust::upsert(
+            &mut conn,
+            &whcode_store::hook_trust::HookTrustRow {
+                hook_id: "notify".to_string(),
+                fingerprint,
+            },
+        )
+        .expect("写信任");
+
+        let actor = actor_with_all_capabilities("tester");
+        let payload = r#"{"title":"web 会话"}"#;
+        let create = respond(
+            &mut conn,
+            &dummy_turn_conn(),
+            &raw_request(&format!(
+                "POST /api/sessions/new HTTP/1.1\r\ncontent-type: application/json\r\n\
+                 content-length: {}\r\n\r\n{payload}",
+                payload.len()
+            )),
+            &actor,
+            &ServeSecurity::loopback(),
+            Some(&workspace),
+            &turn_slots(),
+        );
+        assert_eq!(
+            create.response.status,
+            201,
+            "{}",
+            String::from_utf8_lossy(&create.response.body)
+        );
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(count, 1, "web 会话创建应触发 session_start 并写执行审计");
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
     /// 认证边界（ADR-022）：启用认证时首页不注入业务数据（浏览器导航无法带 Bearer 头）。
     #[test]
     fn index_page_withholds_snapshot_when_auth_enabled() {
@@ -5912,7 +5972,7 @@ mod tests {
 
     /// 用例 10：turn 前后线程与句柄差——turn 期间线程增量 ≤ 2，结束后回到基线。
     ///
-    /// 口径与 `.github/scripts/benchmarks/measure-resources.py` 同源：进程快照取自
+    /// 口径与 `whcode-xtask measure-resources`（ADR-121）同源：进程快照取自
     /// [`whcode_platform::process_stats`]（Windows 经 `Get-Process` 读取线程数/句柄数）。
     /// 非 Windows 平台该函数返回结构化错误（不返回 0 伪装成功），此时显式打印“未取得”
     /// 并跳过：验收目标为 Windows 11 amd64（ADR-013），不把未实现平台当作通过。

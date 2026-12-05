@@ -606,6 +606,31 @@ pub fn run_hooks_for_event(
     Ok(report)
 }
 
+/// 会话生命周期事件的受限自动分派（ADR-120 §7）：在会话创建（`session_start`）/
+/// 归档（`session_end`）成功后，对工作区内**已信任且匹配**的 Hook 运行受限子进程。
+///
+/// 前端在会话创建/归档成功后调用本函数（每事件每会话一次；路由是创建/归档的唯一
+/// 入口，天然满足“每会话一次”，无需额外幂等标记）。**失败隔离**：配置加载、信任
+/// 恢复或执行错误以限长非敏感日志上报，**不**中断或回滚会话创建/归档——信号链完备
+/// （无配置即空操作，不伪造执行；执行经 [`run_hook_subprocess`] 受超时/环境脱敏约束）。
+///
+/// # Errors
+///
+/// 本函数不返回 `Result`：所有失败已隔离并降级为日志（调用方不得因 Hook 失败而
+/// 改变会话生命周期命令的结果）。
+pub fn dispatch_session_lifecycle(
+    workspace: &Path,
+    conn: &Connection,
+    actor: &Actor,
+    event: HookEvent,
+) {
+    if let Err(err) = run_hooks_for_event(workspace, conn, actor, event, None) {
+        // 非敏感：`err` 不含命令正文、输出正文或凭据派生值（ADR-120 §1.2／§5.2）；
+        // `WhError` 文案限长。事件名为静态字面量，不插值会话标识。
+        eprintln!("{event:?} Hook 未执行（不中断会话生命周期）：{err}");
+    }
+}
+
 fn validate_matcher(id: &str, matcher: Option<&str>) -> Result<(), WhError> {
     let Some(matcher) = matcher else {
         return Ok(());
@@ -1128,5 +1153,42 @@ mod tests {
         assert!(report.untrusted.is_empty());
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// ADR-120 §7：`dispatch_session_lifecycle` 失败隔离——配置缺失/损坏时降级为日志，
+    /// 不 panic、不写执行审计（调用方会话生命周期命令结果不受影响）；无配置即空操作。
+    #[test]
+    fn dispatch_session_lifecycle_isolates_failures_and_noops_without_config() {
+        let conn = migrated();
+        let actor = Actor::new("hook-lifecycle", [Capability::HookTrustRead]);
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+
+        // 无配置文件：空操作，不 panic、不写审计。
+        let empty = std::env::temp_dir().join(format!("whcode-hook-lc-empty-{stamp}"));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).expect("建空工作区");
+        dispatch_session_lifecycle(&empty, &conn, &actor, HookEvent::SessionStart);
+
+        // 配置损坏（非法 JSON）：失败隔离，不 panic、不写审计。
+        let bad = std::env::temp_dir().join(format!("whcode-hook-lc-bad-{stamp}"));
+        let _ = std::fs::remove_dir_all(&bad);
+        std::fs::create_dir_all(bad.join(".whcode")).expect("建 .whcode");
+        std::fs::write(bad.join(".whcode").join("hooks.json"), "{ not valid json")
+            .expect("写坏配置");
+        dispatch_session_lifecycle(&bad, &conn, &actor, HookEvent::SessionEnd);
+
+        let audits: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target LIKE 'hook:%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(audits, 0, "失败隔离不得产生执行审计");
+
+        let _ = std::fs::remove_dir_all(&empty);
+        let _ = std::fs::remove_dir_all(&bad);
     }
 }

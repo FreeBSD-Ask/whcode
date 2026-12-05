@@ -2001,13 +2001,20 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   执行审计（`PermissionChange`／`hook:<id>`／`change=ok|fail|timeout`，不记正文）；平台 shell 经
   `whcode_platform::process::shell_command`（cfg 集中 platform）。入口 CUI `whcode hook run <event>`
   （surface `hook.run`）。用例：app 2（退出码/空命令/审计、仅信任执行）、bin 1（未信任不执行/未知事件
-  拒绝/信任后执行）；app 409／bin 182／cui 32／platform 31／layering 全绿。**`pre_tool`/`post_tool`
+  拒绝/信任后执行）。**`pre_tool`/`post_tool`
   自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；有界、失败不中断 turn、无配置即空操作），
   且 turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit` 验证已信任 pre/post_tool 在工具调用
-  前后运行并写执行审计（app 410）。
-  **登记缺口（不排期）**：`session_start`/`session_end` 自动分派（须先定会话创建/归档触发点）、
-  软链导入与导入 UI、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在
-  矩阵登记“有意差异／不排期”。
+  前后运行并写执行审计。**`session_start`/`session_end` 自动分派（ADR-120 §7）**：触发点＝会话创建/归档
+  路由（Web `whcode-web`、CUI `cui_dispatch` 经同一门面 `execute_command`），成功后调
+  `dispatch_session_lifecycle`（失败隔离、不返回 `Result`、不中断创建/归档）；`/api/sessions/new`→
+  `session_start`、`/api/sessions/archive`（`archived=true`）→`session_end`（取消归档不触发），“每会话
+  一次”由路由唯一入口天然满足；`workspace_root` `None` 即跳过；Reactor 占用有界（≤15 s、离散低频、
+  触库回 503 与 turn 同口径）。用例：app 1（失败隔离＋无配置空操作）、CUI 2（创建→start 执行审计、
+  归档→end 执行审计、取消归档不触发）、serve 1（Web 创建路由→start 执行审计），审计以
+  `id LIKE 'A-hook-run-%'` 与信任审计区分；app 411／web 98／bin 185／layering 全绿。
+  **登记缺口（不排期）**：GUI 会话生命周期分派（iced UI 线程不能跑子进程，须后台异步派发）、异步
+  Reactor 不占用派发（多客户端响应度不达标时启用 io_gate worker）、软链导入与导入 UI、与 ZCode
+  `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：
   来源：`docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；

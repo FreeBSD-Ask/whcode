@@ -1863,13 +1863,25 @@ pub fn handle_request_with_llm(
                     now_ms: now,
                 },
             ) {
-                Ok(whcode_app::CommandOutcome::Session(row)) => HttpResponse::json(
-                    201,
-                    &serde_json::json!({
-                        "schema_version": whcode_domain::SCHEMA_VERSION,
-                        "session": whcode_app::session_value(&row),
-                    }),
-                ),
+                Ok(whcode_app::CommandOutcome::Session(row)) => {
+                    // ADR-120 §7：会话创建成功后触发 `session_start` Hook（受限、失败隔离、
+                    // 不阻塞创建结果）。无工作区根即跳过（不伪造执行，与 turn 级同口径）。
+                    if let Some(workspace) = workspace_root {
+                        whcode_app::hooks::dispatch_session_lifecycle(
+                            workspace,
+                            conn,
+                            actor,
+                            whcode_app::hooks::HookEvent::SessionStart,
+                        );
+                    }
+                    HttpResponse::json(
+                        201,
+                        &serde_json::json!({
+                            "schema_version": whcode_domain::SCHEMA_VERSION,
+                            "session": whcode_app::session_value(&row),
+                        }),
+                    )
+                }
                 Ok(_) => error_response(&WhError::internal("门面返回形状不符：应为 Session")),
                 Err(error) => error_response(&error),
             }
@@ -2065,13 +2077,26 @@ pub fn handle_request_with_llm(
                     now_ms: now,
                 },
             ) {
-                Ok(whcode_app::CommandOutcome::Session(row)) => HttpResponse::json(
-                    200,
-                    &serde_json::json!({
-                        "schema_version": whcode_domain::SCHEMA_VERSION,
-                        "session": whcode_app::session_value(&row),
-                    }),
-                ),
+                Ok(whcode_app::CommandOutcome::Session(row)) => {
+                    // ADR-120 §7：归档（`archived=true`）成功后触发 `session_end` Hook
+                    // （受限、失败隔离、不阻塞归档结果）；取消归档（`archived=false`）不是
+                    // 会话结束，不触发。无工作区根即跳过（不伪造执行）。
+                    if archived && let Some(workspace) = workspace_root {
+                        whcode_app::hooks::dispatch_session_lifecycle(
+                            workspace,
+                            conn,
+                            actor,
+                            whcode_app::hooks::HookEvent::SessionEnd,
+                        );
+                    }
+                    HttpResponse::json(
+                        200,
+                        &serde_json::json!({
+                            "schema_version": whcode_domain::SCHEMA_VERSION,
+                            "session": whcode_app::session_value(&row),
+                        }),
+                    )
+                }
                 Ok(_) => error_response(&WhError::internal("门面返回形状不符：应为 Session")),
                 Err(error) => error_response(&error),
             }
