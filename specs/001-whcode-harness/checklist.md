@@ -2010,10 +2010,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `session_start`、`/api/sessions/archive`（`archived=true`）→`session_end`（取消归档不触发），“每会话
   一次”由路由唯一入口天然满足；`workspace_root` `None` 即跳过；Reactor 占用有界（≤15 s、离散低频、
   触库回 503 与 turn 同口径）。用例：app 1（失败隔离＋无配置空操作）、CUI 2（创建→start 执行审计、
-  归档→end 执行审计、取消归档不触发）、serve 1（Web 创建路由→start 执行审计），审计以
-  `id LIKE 'A-hook-run-%'` 与信任审计区分；app 411／web 98／bin 185／layering 全绿。
-  **登记缺口（不排期）**：GUI 会话生命周期分派（iced UI 线程不能跑子进程，须后台异步派发）、异步
-  Reactor 不占用派发（多客户端响应度不达标时启用 io_gate worker）、软链导入与导入 UI、与 ZCode
+  归档→end 执行审计、取消归档不触发）、serve 1（Web 创建路由→start 执行审计）、bin 1（GUI／TUI 共用
+  `TuiCommandExecutor` 创建→start 执行审计），审计以 `id LIKE 'A-hook-run-%'` 与信任审计区分；GUI/TUI
+  经装配根注入的 `TuiCommandExecutor::execute`（持连接与 workspace），实际执行成功后在命令线程同步
+  分派（与 Web/CUI 同口径）。app 411／web 98／bin 186／layering 全绿。
+  **登记缺口（不排期）**：异步派发（不占调用线程/Reactor，io_gate worker；调用线程同步运行受限子进程
+  最长 15 s，多客户端 Reactor 响应度或 GUI UI 流畅度不达标时启用）、软链导入与导入 UI、与 ZCode
   `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：

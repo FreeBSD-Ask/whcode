@@ -106,10 +106,16 @@ T449 的 Hook 面已落地：配置加载、信任门（默认拒绝＋显式信
     降级（不伪造执行）。
   - **测试**：app 1（`dispatch_session_lifecycle` 失败隔离＋无配置空操作）、CUI 2（创建→`session_start`
     执行审计；归档→`session_end` 执行审计、取消归档不触发）、serve 1（Web 创建路由→`session_start`
+    执行审计）、bin `store_source` 1（GUI／TUI 共用的 `TuiCommandExecutor` 创建→`session_start`
     执行审计）。审计以 `id LIKE 'A-hook-run-%'` 与信任审计（`A-hook-trust-*`）区分。app 411、web 98、
-    bin 185，clippy／layering／layout／docs-style／adr-limits／counts／eol 全绿。
+    bin 186，clippy／layering／layout／docs-style／adr-limits／counts／eol 全绿。
+  - **GUI／TUI 接线（2026-12-05 续）**：GUI（iced）与 TUI 的会话创建/归档都经装配根注入的
+    `TuiCommandExecutor::execute`（持 `Arc<Mutex<Connection>>` 与注入的 `workspace`），在其
+    `execute_command(SessionNew|SessionArchive)` **实际执行成功（`CommandOutcome::Session`，非预览）后**
+    调 `dispatch_session_lifecycle`，与 Web／CUI 同口径（失败隔离、不中断命令结果）。至此四个前端
+    （Web／CUI／TUI／GUI）的会话生命周期 Hook 分派齐备。
 - **剩余（登记不排期）**：
-  1. **GUI 会话生命周期分派**：`whcode-gui`（iced）在 UI 线程经 `promote_draft` 同步执行
-     `SessionNew`，不能在其上跑子进程（阻塞 UI 须 ≥250 ms 去抖）；须改后台线程（或 iced executor）
-     异步派发 `session_start`，归档同理。设计点：后台派发与 UI 状态更新的衔接。
-  2. **异步 Reactor 不占用派发**：见上“Reactor 占用”——多客户端响应度实测不达标时启用 io_gate worker。
+  1. **异步派发（不占调用线程/Reactor）**：现会话创建/归档的生命周期 Hook 在调用线程同步运行受限
+     子进程（最长 15 s）——Web/CUI 在 Reactor 线程（触库回 503，与 turn 同口径），GUI/TUI 在命令线程
+     （即 UI 线程，会话创建/归档为离散低频用户操作）。真正异步（io_gate worker 派发、不占调用线程）
+     为复用项：多客户端 Reactor 响应度或 GUI 会话生命周期期间的 UI 流畅度实测不达标时启用。

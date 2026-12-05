@@ -960,13 +960,27 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             },
             other => other,
         };
+        // ADR-120 §7：会话创建/归档（实际执行，非预览）成功后自动触发生命周期 Hook——
+        // 与 Web／CUI 同口径（失败隔离、不中断/回滚命令结果、无配置即空操作）。
+        let lifecycle_event = match &command {
+            whcode_app::FrontendCommand::SessionNew { .. } => {
+                Some(whcode_app::hooks::HookEvent::SessionStart)
+            }
+            whcode_app::FrontendCommand::SessionArchive { archived: true, .. } => {
+                Some(whcode_app::hooks::HookEvent::SessionEnd)
+            }
+            _ => None,
+        };
+        let actor = whcode_app::actor_with_all_capabilities("tui-local");
         let mut conn = self.conn.lock().expect("store 连接锁中毒");
-        whcode_app::execute_command(
-            &mut conn,
-            &DefaultPolicy,
-            &whcode_app::actor_with_all_capabilities("tui-local"),
-            &command,
-        )
+        let outcome = whcode_app::execute_command(&mut conn, &DefaultPolicy, &actor, &command);
+        if matches!(outcome, Ok(whcode_app::CommandOutcome::Session(_)))
+            && let Some(event) = lifecycle_event
+            && let Ok(workspace) = self.workspace()
+        {
+            whcode_app::hooks::dispatch_session_lifecycle(&workspace, &conn, &actor, event);
+        }
+        outcome
     }
 }
 
@@ -1418,5 +1432,59 @@ mod tests {
             "错误写进摘要行：{}",
             missing.summary
         );
+    }
+
+    /// ADR-120 §7：GUI／TUI 共用的 `TuiCommandExecutor` 在会话创建成功后自动触发
+    /// `session_start`——已信任 Hook 受限执行并写执行审计（可归因）；证明 GUI／TUI 接线。
+    #[test]
+    fn tui_executor_dispatches_trusted_session_start_hook() {
+        use std::sync::{Arc, Mutex};
+        use whcode_app::commands::CommandExecutor;
+        let workspace =
+            std::env::temp_dir().join(format!("whcode-tui-hook-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&workspace);
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode").join("hooks.json"),
+            r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+        let conn = Arc::new(Mutex::new(migrated_conn()));
+        // 持久信任（指纹匹配），使 session_start Hook 进入 ready。
+        let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
+        let fingerprint = registry.hooks()[0].fingerprint();
+        whcode_store::hook_trust::upsert(
+            &mut conn.lock().expect("锁"),
+            &whcode_store::hook_trust::HookTrustRow {
+                hook_id: "notify".to_string(),
+                fingerprint,
+            },
+        )
+        .expect("写信任");
+
+        let executor =
+            super::TuiCommandExecutor::new(Arc::clone(&conn)).with_workspace(workspace.clone());
+        executor
+            .execute(whcode_app::FrontendCommand::SessionNew {
+                title: "tui 会话".into(),
+                model: None,
+                now_ms: 1_000,
+            })
+            .expect("创建会话");
+
+        let count: i64 = conn
+            .lock()
+            .expect("锁")
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(
+            count, 1,
+            "GUI／TUI 会话创建应触发 session_start 并写执行审计"
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 }
