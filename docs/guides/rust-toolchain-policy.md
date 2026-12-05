@@ -19,9 +19,9 @@
 | 批次 | 脚本（示例） | 目标子命令 | 验收 |
 |---|---|---|---|
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
-| B2 治理 | 已迁移并删除：`coherence.py`、`check-coverage.py`、`check-eol.py`（2026-12-05）；仍留：`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence` 等 | 反例、报告 JSON 与退出码等价 |
+| B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）；仍留：`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
-| B4 测量与冒烟 | `benchmarks/*.py`、`gui-probe.py`、`tui-smoke.py`、`web-smoke.py`、`web-ui-check.py`、`analyze-nfr204.py`、`smoke-sensenova.py` | `whcode-xtask bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B4 测量与冒烟 | 已迁移并删除（2026-12-05）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`；仍留：`benchmarks/*.py`、`smoke-sensenova.py`，以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
 迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
@@ -113,6 +113,15 @@ TLS close_notify，按连接关闭定界并在头声明 Content-Length 时校验
 `build-release.yml` Windows 两档与 FreeBSD 的 Web 冒烟步骤改走 Rust，两版报告逐字段
 一致。`analyze-nfr204.py` 同批迁移（`whcode-xtask analyze-nfr204`，复刻 CPython MT19937
 使 bootstrap 区间逐位对齐；`long-run.yml` 三步全改 Rust 后该工作流移出缺口登记）。
+**2026-12-05（G5）**：`check-actions`／`check-code-scanning`／`check-release`／
+`check-workflows`（B2）以及 `tui-smoke`／`web-smoke`／`analyze-nfr204`（B4）七个脚本的
+Rust 版早已落地并通过等价性对照，本批补收口：`platform-verification.yml`（measurements／
+perf-budget／desktop 三处语义门禁与 measurements 的 action 门禁）、`codeql.yml`（仅 rust
+job，工具链就绪后执行）、`package-freebsd.sh`（TUI／Web 冒烟）的全部解释器换成
+`cargo run … whcode-xtask`；七脚本移出 `PYTHON_ALLOWLIST` 并删除；`codeql.yml` 移出
+`toolchain-no-python` 迁移缺口登记（登记由 3 个降至 2 个）。同时 `axioms.toml` 的
+`delegate` 改为 `delegate:rust:<子命令>`，`coherence pre` 由 9 条“门禁脚本不存在”反例
+回到 0（ADR-085 修订，2026-12-05）。
 **2026-12-05（G5）**：`clean.py`（B3）迁为 `whcode-xtask clean`，`platform-matrix/record_deps.py`
 （B5）迁为 `whcode-xtask record-deps`，`check-coverage.py`（B2）迁为 `whcode-xtask coverage`；三脚本
 删除，`build-release.yml`／`platform-verification.yml` 的清理、依赖记录与覆盖率步骤改走 Rust，
@@ -121,14 +130,14 @@ TLS close_notify，按连接关闭定界并在头声明 Content-Length 时校验
 Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `record-deps` 两处真实缺陷：
 `find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm 编译目标（不匹配任何 vendor 载荷目录名，
 应改用宿主架构 MSVC 三元组）与 `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留
-块内空行、仅剥离首尾）。**当前跟踪 19 个 Python 脚本**（2026-12-05 再删 `check-eol.py` 后）：
-`check-eol` 的 CI 步骤早已走 Rust（`whcode-xtask -- eol`），本批补收口：移出 `PYTHON_ALLOWLIST`、
-删除脚本、改 CONTRIBUTING.md 命令；已迁 Rust 但脚本暂留（CI 未切）的有 `check-actions`、
-`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、`web-smoke`、
-`analyze-nfr204` 共 7 个；其余 **12 个未迁移**：`benchmarks/*.py`
-6 个、`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`、`smoke-sensenova.py`，
-以及登记缺口的 `web-ui-check`／`gui-probe`。
-CI 仍调用 Python。其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
+块内空行、仅剥离首尾）。**当前跟踪 12 个 Python 脚本**（2026-12-05 本批再删 7 个已迁脚本后）：
+`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、
+`web-smoke`、`analyze-nfr204` 的 Rust 版早已落地并通过等价性对照，本批补齐收口——CI 与
+`package-freebsd.sh` 的解释器由 Python 换成 `cargo run … whcode-xtask`，移出
+`PYTHON_ALLOWLIST`、删除脚本；`codeql.yml` 随之移出 `toolchain-no-python` 迁移缺口登记。
+其余 **12 个未迁移**：`benchmarks/*.py` 6 个、`package-windows.py`、`make-brand-assets.py`、
+`subset-fonts.py`、`smoke-sensenova.py`，以及登记缺口的 `web-ui-check`／`gui-probe`。
+其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
 `gui-probe.py`（OS 级按键注入与窗口探针）依 §5“无法在合理成本内等价迁移”条款**登记为
 缺口**：Rust 侧无等价的轻量浏览器／OS 自动化库，强行引入（`chromiumoxide`／WebDriver
 客户端）会为测试面增加远超收益的依赖面与平台假设；退出条件为“出现经安全审计的轻量

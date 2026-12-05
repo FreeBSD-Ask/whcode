@@ -1576,10 +1576,10 @@ jobs:
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
-        run: python .github/scripts/check-workflows.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 
       - name: CI action 版本门禁（最新版本 + 固定 SHA）
-        run: python .github/scripts/check-actions.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
         run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
@@ -1769,7 +1769,7 @@ jobs:
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
-        run: python .github/scripts/check-workflows.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 
       - name: 拉取并校验预编译 DuckDB
         run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
@@ -1860,7 +1860,7 @@ jobs:
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
 
       - name: 工作流语义门禁
-        run: python .github/scripts/check-workflows.py
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 
       - name: 拉取并校验预编译 DuckDB
         run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb

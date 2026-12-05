@@ -103,24 +103,17 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 /// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
 /// 删除脚本后应从表内移除（表项过期同样提示）。
 const PYTHON_ALLOWLIST: &[&str] = &[
-    ".github/scripts/analyze-nfr204.py",
     ".github/scripts/benchmarks/check-frontend-budget.py",
     ".github/scripts/benchmarks/measure-memory-pressure.py",
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/benchmarks/measure-resources.py",
     ".github/scripts/benchmarks/pr-bench-gate.py",
     ".github/scripts/benchmarks/run-baseline.py",
-    ".github/scripts/check-actions.py",
-    ".github/scripts/check-code-scanning.py",
-    ".github/scripts/check-release.py",
-    ".github/scripts/check-workflows.py",
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
     ".github/scripts/smoke-sensenova.py",
     ".github/scripts/subset-fonts.py",
-    ".github/scripts/tui-smoke.py",
-    ".github/scripts/web-smoke.py",
     ".github/scripts/web-ui-check.py",
 ];
 

@@ -13,15 +13,11 @@ use std::path::Path;
 const REGISTERED: &[(&str, &str)] = &[
     (
         "build-release.yml",
-        "发布打包与安装验证脚本（package-windows.py 等）未迁 Rust",
-    ),
-    (
-        "codeql.yml",
-        "check-workflows/check-actions 的 Python 版仍在用",
+        "发布打包、品牌／字体资产与真实 API 冒烟脚本未迁 Rust",
     ),
     (
         "platform-verification.yml",
-        "benchmarks、GUI 探针与测量脚本未迁 Rust",
+        "benchmarks 测量、GUI 探针与 web-ui-check 未迁 Rust",
     ),
 ];
 

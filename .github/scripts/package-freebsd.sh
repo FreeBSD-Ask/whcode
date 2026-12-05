@@ -11,7 +11,7 @@
 # 产出（全部落在仓库 artifacts/ 下，随 vmactions copyback 交宿主上传）：
 #   artifacts/release-freebsd/whcode-<v>-freebsd-amd64.tar.gz 与 .sha256；
 #   artifacts/release-freebsd/install-verify-freebsd-amd64.txt（安装验证记录，
-#     首部行与 package-windows.py 同 schema，供 check-release.py 交叉校验）；
+#     首部行与 package-windows.py 同 schema，供 whcode-xtask check-release 交叉校验）；
 #   artifacts/tui-smoke-freebsd-release.json 与 web-smoke-freebsd-release.json。
 #
 # 安装验证在仓库外的 /tmp 随机目录解包运行：./whcode --version、./whcode doctor、
@@ -199,7 +199,7 @@ run_cmd() {
 
 {
     echo "WHCode FreeBSD amd64 发布包"
-    # 包名写归档文件全名（含 .tar.gz）：check-release.py 的 --record 交叉校验按
+    # 包名写归档文件全名（含 .tar.gz）：whcode-xtask check-release 的 --record 交叉校验按
     # `recorded_name == 实际包文件名` 比对，与 Windows 侧 `zip_path.name` 同口径。
     echo "package = $package_name.tar.gz（$tar_bytes 字节，sha256=$tar_digest）"
     echo "version = $version"
@@ -232,7 +232,10 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 # ---------- TUI／Web 冒烟（对解包后的 release 二进制；功能等价证据） ----------
-python3 .github/scripts/tui-smoke.py --exe "$unpack/whcode" --json artifacts/tui-smoke-freebsd-release.json
-python3 .github/scripts/web-smoke.py --exe "$unpack/whcode" --json artifacts/web-smoke-freebsd-release.json
+# 冒烟与 CI 其他通道同源：whcode-xtask 的 tui-smoke／web-smoke（T457，Python 版已删除）。
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- \
+    tui-smoke --exe "$unpack/whcode" --json artifacts/tui-smoke-freebsd-release.json
+cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- \
+    web-smoke --exe "$unpack/whcode" --json artifacts/web-smoke-freebsd-release.json
 
 echo "FREEBSD_RELEASE=GO（tar.gz＋sha256＋安装验证三条 GO＋TUI/Web 冒烟；ADR-083）"

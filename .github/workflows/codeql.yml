@@ -3,7 +3,7 @@
 # 背景：default setup 由 GitHub 托管，规则与模型随 GitHub 侧推送更新（2026-11-28 一次
 # 更新批量产生 683 条 open 告警，版本与查询集不可由仓库控制）。advanced setup 把
 # CodeQL 版本收进本仓库 CI 铁律（§5.1：最新 release + 固定 commit SHA），与
-# check-actions.py／check-workflows.py 门禁同源，分析行为可审计、可复现。
+# whcode-xtask 的 workflows／check-actions 门禁同源，分析行为可审计、可复现。
 #
 # 语言对齐 default setup 的覆盖面（不缩水）：rust（主代码）＋ javascript（whcode-web
 # 前端静态资产）＋ actions（工作流安全查询）。仓库无 TypeScript 源文件，故 javascript
@@ -59,18 +59,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: 工作流语义门禁
-        run: python .github/scripts/check-workflows.py
-
-      - name: CI action 版本门禁（最新版本 + 固定 SHA）
-        run: python .github/scripts/check-actions.py
-
       # rust 的 build-mode none 无需工具链与 DuckDB 载荷；其余语言的提取也不构建。
       - name: 安装 llvm-mingw 与 gnullvm 工具链（仅 rust）
         if: matrix.language == 'rust'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 门禁在工具链就绪后只由 rust job 跑一次（同一提交的 js／actions job 不重复）。
+      - name: 工作流语义门禁（仅 rust）
+        if: matrix.language == 'rust'
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
+
+      - name: CI action 版本门禁（最新版本 + 固定 SHA，仅 rust）
+        if: matrix.language == 'rust'
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 
       - name: 拉取 DuckDB 载荷（仅 rust）
         if: matrix.language == 'rust'
