@@ -13,6 +13,24 @@
 
 ### 变更
 
+- **smoke-sensenova 迁 Rust（2026-12-05，B4／T457／FR-828）**：`smoke-sensenova.py` 迁为
+  `whcode-xtask smoke-sensenova`——TLS 与系统根证书交给系统 `curl`（ADR-118 路线 B），
+  API key 只经临时 `-K` 配置传入、不进 argv 与日志；无凭据判 `skip` 并明示“不是通过”，
+  同凭据实跑两版均 PASS、记录仅时序差；首版 payload 的 `model` 漏引号致 HTTP 400 已修复。
+  `PYTHON_ALLOWLIST` 10→9；`requirements-dev.txt` 保留（Pillow／fonttools／pywin32 仍被
+  `gui-probe`／`subset-fonts`／`measure-nfr-budgets` 需要），`package-windows`／
+  `make-brand-assets`／`subset-fonts` 按 §5 登记为缺口。证据：
+  `artifacts/smoke-sensenova-parity-2026-12-05.md`。
+- **子代理真实后台 turn 派发（2026-12-05，T448 续／FR-819／ADR-111 §2.3 修订）**：用户选定
+  “子会话策略”——子代理后台 turn 写独立子会话 `subagent:<parent>:<id>`（复用 ADR-119 自动化
+  turn-worker：turn-worker＋`Arc<Mutex<Connection>>` 连接锁，单写者保持），父 turn 在 join 据完成
+  结果落 orchestrator 终态。落地 `ensure_subagent_session`／`dispatch_subagent_turn`／
+  `subagent_result_from_outcome`（`RunOutcome`→`SubagentResult`，结构化失败不吞错），e2e
+  `subagent_turn_dispatches_in_subsession_and_completes`（stub LLM 完成整轮→槽位归还→`complete`→
+  `join` 取终态→子会话承载 turn 事件）。ADR-111 §2.3 追加修订（§2.3 原文两种落表实现：(a) 同会话
+  镜像需 `run_turn` 事件汇抽象（不可逆 seq 面）；(b) 子会话（本切片择），不改核心 turn 循环）。
+  派发原语标记 `#[allow(dead_code)]`（待 serve-loop 驱动与父 turn 工具触发 `spawn` 接入）。
+  证据：bin 187（含子代理 e2e 1 用例），clippy `-D warnings`／layering 全绿。
 - **Mimosa 封印扫描与前端同源守卫（2026-12-05，G5）**：对 `1f9d85f` 净树（`git archive` 导出，覆盖
   complete、319 文件）运行 Mimosa `security-scan run` 并封印；28 条发现逐类判定——10 条 high 全为
   测试夹具凭据与浏览器 `fetch` 误报（探针与依据见报告），18 条 medium 属本机 CLI／工作区配置的路径与
@@ -34,7 +52,6 @@
   （峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s，口径差异已登记）。
   `platform-verification.yml` 测量步骤改走 Rust，`PYTHON_ALLOWLIST` 11→10。证据：
   `artifacts/measure-resources-parity-2026-12-05.md`。
->>>>>>> Stashed changes
 - **Hook 真实子进程执行器（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：ADR-120 已批准并实现——
   `whcode_app::hooks::run_hook_subprocess` 把 `run_ready` 的注入执行器落地为受限子进程（工作区 cwd、
   `env_clear`＋白名单剔除密钥、超时轮询 `try_wait` 超时即 kill、v1 输出到 null、非零退出/超时＝Err），

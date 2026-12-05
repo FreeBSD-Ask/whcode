@@ -3981,9 +3981,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   轮询与零样本判违规；同夹具 `session_switch` 两版均 PASS，报告键集与判定一致（峰值 RSS
   94.9／99.4 MB、CPU 47.27／47.83 s、样本 985／936；数值差异按 ADR-121 登记为统计口径
   差异，预算判定不受影响）；`platform-verification.yml` 测量步骤改走 Rust，脚本删除
-  （`PYTHON_ALLOWLIST` 11→10）。**未完成**：其余 10 个
+  （`PYTHON_ALLOWLIST` 11→10）。**第十二批（2026-12-05，G5-02）**：
+  `smoke-sensenova.py`（B4）迁为 `whcode-xtask smoke-sensenova`：TLS 与系统根证书交给
+  系统 `curl`（ADR-118 路线 B），API key 只经临时 `-K` 配置传入、不进 argv 与日志；
+  无凭据判 `skip` 并明示“不是通过”，同凭据实跑两版均 PASS、记录仅时序差；首版
+  payload 的 `model` 漏引号致 HTTP 400 已修复（真实缺陷）。脚本删除
+  （`PYTHON_ALLOWLIST` 10→9）；`requirements-dev.txt` 保留（Pillow／fonttools／pywin32
+  仍被 `gui-probe`／`subset-fonts`／`measure-nfr-budgets` 需要）；`package-windows`／
+  `make-brand-assets`／`subset-fonts` 按 `rust-toolchain-policy.md` §5 登记为缺口
+  （退出条件：引入经审计的 zip／png／字体解析 crate）。证据
+  `artifacts/smoke-sensenova-parity-2026-12-05.md`。**未完成**：其余 9 个
   Python 脚本（`benchmarks/*.py` 4 个、`package-windows.py`、`make-brand-assets.py`、
-  `subset-fonts.py`、`smoke-sensenova.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
+  `subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
