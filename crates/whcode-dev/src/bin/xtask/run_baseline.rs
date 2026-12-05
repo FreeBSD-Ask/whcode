@@ -289,7 +289,7 @@ fn toolchain_fields() -> (String, String, String) {
 fn inject_discipline(
     discipline: &mut std::collections::BTreeMap<String, Json>,
     cargo: &Path,
-    out_name: &str,
+    command_line: &str,
 ) {
     let (os_version, os_release, os_platform) = os_version_fields();
     let (cpu, memory) = cpu_memory_fields();
@@ -340,12 +340,7 @@ fn inject_discipline(
         Json::String("crates/whcode-dev/src/bin/xtask/run_baseline.rs（T457 迁 Rust）".to_string()),
     );
     set("generated_at_utc", Json::String(utc_now()));
-    set(
-        "command_line",
-        Json::String(format!(
-            "cargo run --release -p whcode-bin -- bench baseline --out artifacts/{out_name}"
-        )),
-    );
+    set("command_line", Json::String(command_line.to_string()));
     set(
         "cargo_executable",
         Json::String(cargo.display().to_string()),
@@ -372,13 +367,30 @@ fn number_field(value: &Json, key: &str) -> String {
 
 /// 门禁入口：成功 0；基准命令失败返回其退出码（>0）或 2；参数错误 2。
 ///
+/// 可选 `--bench-exe <路径>`：直接运行既有基线二进制（跳过 `cargo run --release`），
+/// 仅用于本机诊断与等价对照；CI 不带该参数。
+///
 /// # Errors
 ///
-/// 无参数；出现未知参数时返回错误文本。
+/// 参数非法时返回错误文本。
 pub fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
-    if let Some(extra) = args.first() {
-        eprintln!("未知参数：{extra}");
-        return Ok(2);
+    let mut bench_exe: Option<PathBuf> = None;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--bench-exe" => {
+                let Some(value) = args.get(index + 1) else {
+                    eprintln!("--bench-exe 缺少路径参数");
+                    return Ok(2);
+                };
+                bench_exe = Some(PathBuf::from(value));
+                index += 2;
+            }
+            other => {
+                eprintln!("未知参数：{other}");
+                return Ok(2);
+            }
+        }
     }
     let artifacts = root.join("artifacts");
     std::fs::create_dir_all(&artifacts).map_err(|err| format!("创建 artifacts 失败：{err}"))?;
@@ -390,21 +402,40 @@ pub fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
         eprintln!("{NO_EVIDENCE}：cargo 不在 PATH 与已知路径；无法执行基线测量>");
         return Ok(2);
     };
-    let cargo_args = vec![
-        "run".to_string(),
-        "--release".to_string(),
-        "-p".to_string(),
-        "whcode-bin".to_string(),
-        "--".to_string(),
-        "bench".to_string(),
-        "baseline".to_string(),
-        "--out".to_string(),
-        out_file.display().to_string(),
-    ];
-    println!("执行：{} {}", cargo.display(), cargo_args.join(" "));
-    let (stdout, _stderr, code) = run_capture(&cargo, &cargo_args);
+    let using_exe = bench_exe.is_some();
+    let (bench, bench_args) = if let Some(exe) = bench_exe {
+        (
+            exe,
+            vec![
+                "bench".to_string(),
+                "baseline".to_string(),
+                "--out".to_string(),
+                out_file.display().to_string(),
+            ],
+        )
+    } else {
+        (
+            cargo.clone(),
+            vec![
+                "run".to_string(),
+                "--release".to_string(),
+                "-p".to_string(),
+                "whcode-bin".to_string(),
+                "--".to_string(),
+                "bench".to_string(),
+                "baseline".to_string(),
+                "--out".to_string(),
+                out_file.display().to_string(),
+            ],
+        )
+    };
+    println!("执行：{} {}", bench.display(), bench_args.join(" "));
+    let (stdout, stderr, code) = run_capture(&bench, &bench_args);
     if !stdout.is_empty() {
         print!("{stdout}");
+    }
+    if !stderr.is_empty() {
+        eprint!("{stderr}");
     }
     match code {
         Some(0) => {}
@@ -440,7 +471,15 @@ pub fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
         eprintln!("基准产物缺少 measurement_discipline 字段块");
         return Ok(2);
     };
-    inject_discipline(discipline, &cargo, &out_name);
+    let command_line = if using_exe {
+        format!(
+            "{} bench baseline --out artifacts/{out_name}",
+            bench.display()
+        )
+    } else {
+        format!("cargo run --release -p whcode-bin -- bench baseline --out artifacts/{out_name}")
+    };
+    inject_discipline(discipline, &cargo, &command_line);
 
     let rendered = format!("{}\n", json::to_pretty(&report));
     let mut file = std::fs::File::create(&out_file).map_err(|err| format!("写产物失败：{err}"))?;
@@ -563,7 +602,11 @@ mod tests {
             Json::String("debug".to_string()),
         );
         let cargo = Path::new("cargo");
-        inject_discipline(&mut discipline, cargo, "baseline-x.json");
+        inject_discipline(
+            &mut discipline,
+            cargo,
+            "cargo run --release -p whcode-bin -- bench baseline --out artifacts/baseline-x.json",
+        );
         for key in [
             "os_name",
             "os_version",

@@ -18,9 +18,12 @@
   CIM 取 OS、`rustc -vV` 取工具链，补齐 `measurement_discipline` 全字段（OS／CPU／内存／
   工具链／编译类型／脚本路径／UTC／命令行／cargo 路径／平台分离说明），保留夹具自报生成
   时间并在自报构建类型不一致时写说明；取不到的字段写 `<未取得证据：…>`。`cargo check`／
-  `clippy -D warnings` 通过、xtask 单测 123/123。**live 对跑未取得**：本机安全软件拒绝
-  执行新建构建产物并锁住 `target/debug/whcode-xtask.exe`（`os error 5`，默认／旁路／
-  TEMP／`-j 1`／临时第二二进制名均复现），属环境阻塞非代码失败，如实登记；脚本删除。
+  `clippy -D warnings` 通过、xtask 单测 123/123。**live 对跑（2026-12-06 补）**：新增诊断
+  参数 `--bench-exe`，以 Python 版编排所建的同一 release 产物运行——顶层与
+  `measurement_discipline` 键集完全一致、`schema_version`／`duckdb_engine_version`
+  相同、`runs` 3 次与 `db_bytes` 相同；默认 `cargo run --release` 路径仍受本机安全软件
+  锁（`os error 5`）与并行会话在途编译错误阻塞，如实登记（`--bench-exe` 仅诊断用）；
+  脚本删除。
   证据：`artifacts/run-baseline-migration-2026-12-06.md`。
 - **smoke-sensenova 迁 Rust（2026-12-05，B4／T457／FR-828）**：`smoke-sensenova.py` 迁为
   `whcode-xtask smoke-sensenova`——TLS 与系统根证书交给系统 `curl`（ADR-118 路线 B），

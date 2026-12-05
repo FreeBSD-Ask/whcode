@@ -29,7 +29,15 @@
   被拒。受影响操作：`cargo build`／`cargo test`／`cargo run` 的新产物；`cargo check`／
   `cargo clippy` 复用既有产物仍可运行（已用于上面的静态验证）。
   这不是代码缺陷，GitHub Actions runner 不受此策略影响。
-- **两版 live 对跑**因上述阻塞未做；字段语义与单元层面对齐已取得，**不声明逐字段等价**。
+- **live 对跑（2026-12-06 补）**：以既有 `target/release/whcode.exe`（Python 版编排所建
+  的同一 release 产物）加诊断参数 `--bench-exe` 完成。结果：顶层键集与
+  `measurement_discipline` 键集**完全一致**；`schema_version`／`duckdb_engine_version`
+  相同，`runs` 均为 3 次、`db_bytes` 三次均 1 847 296。Rust 本次吞吐中位
+  5 388.99 条/秒、p50／p95／p99 = 5 457.9／6 464.6／8 808.8 µs、样本 600（与 Python
+  那次 4 806.64 条/秒的差异属单机单次运行波动，R-12 不构成预算结论）。
+- **默认路径仍未恢复**：`cargo run --release -p whcode-bin` 当前被并行会话在途的
+  `serve.rs` 编译错误挡住（`subagent_spawns` 字段不匹配），不是本工具缺陷；`--bench-exe`
+  仅作诊断与等价对照，CI 不带该参数。
 - CI 实跑结论待推送后回填（ADR-037）。
 
 ## 口径差异（有意登记）

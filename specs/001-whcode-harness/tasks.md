@@ -3994,9 +3994,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `benchmarks/run-baseline.py`（B4）迁为 `whcode-xtask run-baseline`（`bench-measure`
   特性）：`sysinfo` 取 CPU／内存、PowerShell CIM 取 OS、`rustc -vV` 取工具链，补齐
   `measurement_discipline` 全字段并保留夹具自报时间；`cargo check`／`clippy -D warnings`
-  通过、xtask 单测 123/123。**live 对跑未取得**：本机安全软件拒绝执行新建构建产物与
-  锁住 `target/debug/whcode-xtask.exe`（`os error 5`，默认／旁路／TEMP／`-j 1`／临时
-  第二二进制名均复现），属环境阻塞而非代码失败，如实登记不冒充；脚本删除。
+  通过、xtask 单测 123/123。**live 对跑（2026-12-06 补）**：新增诊断参数 `--bench-exe`，
+  以 Python 版编排所建的同一 release 产物运行——顶层与 `measurement_discipline` 键集完全
+  一致、`schema_version`／`duckdb_engine_version` 相同、`runs` 3 次与 `db_bytes` 相同；
+  默认 `cargo run --release` 路径仍受本机安全软件锁（`os error 5`）与并行会话在途编译
+  错误阻塞，如实登记（`--bench-exe` 仅诊断用，CI 不带）；脚本删除。
   **未完成**：其余 8 个
   Python 脚本（`benchmarks/*.py` 3 个、`package-windows.py`、`make-brand-assets.py`、
   `subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、

@@ -149,8 +149,10 @@ session_switch 两版均 PASS。峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s�
 仅剩 `gui-probe.py`（Pillow）、`subset-fonts.py`（fonttools）与 `measure-nfr-budgets.py`
 的 pywin32 控制台测量需要。`run-baseline.py`（B4）迁为 `whcode-xtask run-baseline`
 （ADR-121 的 `bench-measure` 特性：`sysinfo` 取 CPU／内存、PowerShell CIM 取 OS、
-`rustc -vV` 取工具链；静态检查与 123/123 单测通过，**live 对跑被本机安全软件拒绝执行
-新构建产物阻塞**，如实登记不冒充）。其余 **8 个未迁移**：`benchmarks/*.py` 3 个、
+`rustc -vV` 取工具链；静态检查与 123/123 单测通过；以 `--bench-exe` 对既有 release
+产物完成 live 对跑——顶层与纪律字段键集完全一致、`runs`／`db_bytes` 相同，吞吐差异属
+单机单次波动；默认 `cargo run --release` 路径仍受本机安全软件与本机在途编译错误阻塞，
+如实登记（`--bench-exe` 仅诊断用，CI 不带））。其余 **8 个未迁移**：`benchmarks/*.py` 3 个、
 `package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，
 以及登记缺口的 `web-ui-check.py`／`gui-probe.py`。
 其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
