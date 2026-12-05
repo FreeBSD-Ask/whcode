@@ -3726,13 +3726,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   动作经 `HooksSource::trust_hook`／`revoke_hook`（能力 `hook.trust.write`）由装配根
   `WorkspaceHooksSource` 调 `trust_persisted`／`revoke_persisted` 落库并审计，成功后
   重拉由真实持久态驱动、不在本地伪造；只读来源默认“不支持”。gui 1 条、bin
-  `hooks_source` 1 条用例。**真实子进程执行器**：ADR-120（提议，设计先行＋威胁模型）已立——把
-  `run_ready` 注入执行器落地为受限子进程（仅跑已信任且匹配、工作目录限定工作区、环境剔除密钥、超时与
-  输出上限、非零退出＝Failed 失败隔离、并发交有界执行器不阻塞循环、每次执行写 `hook:<id>` 审计）；
-  待批准后实现。**剩余登记缺口（不排期）**：软链导入与导入 UI（复制已落、软链需平台 junction 协助）、
-  与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以 `[exercised]` 记录
-  只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、信任持久化、
-  CUI 命令、GUI 信任审批与子进程执行器设计部分。
+  `hooks_source` 1 条用例。**真实子进程执行器（ADR-120 已批准并实现）**：`whcode_app::hooks`
+  `run_hook_subprocess`（工作区 cwd、`env_clear`＋白名单剔除密钥、超时轮询 `try_wait` 超时即 kill、v1
+  输出到 null、非零退出/超时＝Err）＋`run_hooks_for_event`（加载→恢复信任→`run_ready` 只跑已信任且匹配）
+  ＋执行审计（`PermissionChange`／`hook:<id>`／`change=ok|fail|timeout`，不记命令/输出正文）；平台 shell
+  选择走 `whcode_platform::process::shell_command`（cfg 集中 platform，过分层门禁）。执行入口：
+  CUI `whcode hook run <event> [--tool]`（surface `hook.run`，读信任门＋副作用＋审计）——app 2 条（退出码/
+  空命令/审计、仅信任执行）、bin 1 条（未信任不执行/未知事件拒绝/信任后执行）用例。
+  **剩余登记缺口（不排期）**：事件生命周期自动分派（`session_start`／`pre_tool`／`post_tool`／`session_end`
+  在 turn 进程内自动触发 `run_hooks_for_event`）留作后续接线；软链导入与导入 UI（复制已落、软链需平台
+  junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
+  `[exercised]` 记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
+  信任持久化、CUI 命令、GUI 信任审批与真实子进程执行器部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。

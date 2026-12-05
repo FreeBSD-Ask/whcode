@@ -822,7 +822,8 @@ fn hook_command(
     let target = match command {
         HookCommand::List { workspace: arg }
         | HookCommand::Trust { workspace: arg, .. }
-        | HookCommand::Revoke { workspace: arg, .. } => match arg {
+        | HookCommand::Revoke { workspace: arg, .. }
+        | HookCommand::Run { workspace: arg, .. } => match arg {
             Some(dir) => PathBuf::from(dir),
             None => workspace.to_path_buf(),
         },
@@ -930,6 +931,41 @@ fn hook_command(
                 } else {
                     format!("Hook 本来就不在信任清单：{id}")
                 },
+            ))
+        }
+        HookCommand::Run { event, tool, .. } => {
+            // ADR-120：受限子进程执行——只跑已信任且匹配的 Hook；未知事件显式拒绝（不降级）。
+            let hook_event = whcode_app::hooks::HookEvent::parse(event.as_str()).ok_or_else(|| {
+                WhError::parse_error(format!(
+                    "未知 Hook 事件：{event}（可选 session_start／pre_tool／post_tool／session_end）"
+                ))
+            })?;
+            let report = whcode_app::hooks::run_hooks_for_event(
+                &canonical,
+                &conn,
+                actor,
+                hook_event,
+                tool.as_deref(),
+            )?;
+            let ran_len = report.ran.len();
+            let untrusted_len = report.untrusted.len();
+            let failed: Vec<Value> = report
+                .failed
+                .iter()
+                .map(|(id, reason)| json!({ "id": id, "reason": reason }))
+                .collect();
+            Ok((
+                json!({
+                    "workspace": shown.display().to_string(),
+                    "event": event,
+                    "ran": report.ran,
+                    "failed": failed,
+                    "untrusted": report.untrusted,
+                }),
+                format!(
+                    "已运行 Hook 事件 {event}：成功 {ran_len}，失败 {}，未信任 {untrusted_len}",
+                    failed.len()
+                ),
             ))
         }
     }
@@ -2853,6 +2889,64 @@ mod tests {
         )
         .expect_err("不存在的 Hook 必须显式拒绝");
         assert_eq!(missing.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// ADR-120：`hook run <event>` 受限执行——未信任不执行（进 untrusted）、未知事件显式拒绝、
+    /// 信任且命令退出 0 则执行（`ran` 含该 id）。命令用 `exit 0`（跨平台可移植）。
+    #[test]
+    fn hook_run_executes_only_trusted() {
+        let workspace = temp_workspace("hook-run");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+        let texts = whcode_domain::i18n::I18n::default();
+        let run = |event: &str| {
+            execute(
+                &Command::Hook {
+                    command: HookCommand::Run {
+                        event: event.to_string(),
+                        tool: None,
+                        workspace: None,
+                    },
+                },
+                &workspace,
+                &texts,
+            )
+        };
+
+        // 未信任：不执行，进 untrusted（正确的拒绝）。
+        let report = run("session_start").expect("运行");
+        assert_eq!(
+            report.0["ran"].as_array().map(Vec::len),
+            Some(0),
+            "未信任不得执行"
+        );
+        assert_eq!(report.0["untrusted"][0], "notify");
+
+        // 未知事件：显式拒绝（不降级）。
+        let err = run("bogus").expect_err("未知事件必须拒绝");
+        assert_eq!(err.code, ErrorCode::ParseError);
+
+        // 信任后运行：命令退出 0 → 执行，ran 含该 id。
+        execute(
+            &Command::Hook {
+                command: HookCommand::Trust {
+                    id: "notify".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("信任");
+        let report = run("session_start").expect("运行2");
+        assert_eq!(report.0["ran"][0], "notify", "已信任且匹配才执行");
+        assert_eq!(report.0["untrusted"].as_array().map(Vec::len), Some(0));
+
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

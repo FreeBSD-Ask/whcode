@@ -47,6 +47,7 @@ pub fn surface_of(command: &Command) -> &'static str {
             HookCommand::List { .. } => "hook.list",
             HookCommand::Trust { .. } => "hook.trust",
             HookCommand::Revoke { .. } => "hook.revoke",
+            HookCommand::Run { .. } => "hook.run",
         },
         // automation list（T450／FR-821）：定时任务只读视图，四端仅 CUI 提供。
         Command::Automation { command } => match command {

@@ -11,12 +11,14 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::process::Stdio;
+use std::time::{Duration, Instant};
 
 use duckdb::Connection;
 use serde::Deserialize;
 use whcode_domain::{AuditAction, AuditRecord, ErrorCode, WhError};
 
-use crate::authz::{Actor, Capability, Policy, require};
+use crate::authz::{Actor, Capability, DefaultPolicy, Policy, require};
 use crate::cert::sha256_hex;
 
 /// Hook 数量上限。
@@ -27,6 +29,23 @@ pub const MAX_HOOK_COMMAND_CHARS: usize = 2000;
 
 /// 单条 matcher 的模式数上限。
 pub const MAX_MATCHER_PATTERNS: usize = 8;
+
+/// Hook 子进程执行超时（ADR-120）：超时即 kill 并按 `Failed` 收敛。
+pub const HOOK_RUN_TIMEOUT_SECS: u64 = 15;
+
+/// Hook 子进程环境白名单（ADR-120）：`env_clear` 后仅注入这些键，剔除一切密钥派生变量。
+const HOOK_ENV_WHITELIST: &[&str] = &[
+    "System",
+    "SystemRoot",
+    "SYSTEMROOT",
+    "SystemDrive",
+    "windir",
+    "PATH",
+    "Path",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+];
 
 /// 工作区 Hook 配置文件（相对工作区根）。
 pub const WORKSPACE_HOOKS_FILE: &str = ".whcode/hooks.json";
@@ -468,6 +487,125 @@ impl HookRegistry {
     }
 }
 
+/// 当前毫秒时间戳（审计用；时钟回拨取 0，不 panic）。
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
+}
+
+/// 写一条 Hook 执行审计（ADR-120）：动作复用 `PermissionChange`、target `hook:<id>`，`change`
+/// 记 `ok`/`fail`/`timeout`——**不记命令正文与输出正文**（沿用 ADR-114 脱敏口径）。审计失败不回滚
+/// 已发生的执行（子进程已退出），仅返回错误供调用方记录，不静默吞。
+fn audit_hook_run(
+    conn: &Connection,
+    actor: &Actor,
+    hook_id: &str,
+    change: &str,
+    now_ms: u64,
+) -> Result<(), WhError> {
+    let id = hook_id.trim();
+    let record = AuditRecord {
+        id: format!("A-hook-run-{change}-{id}-{now_ms}"),
+        actor: actor.id.clone(),
+        action: AuditAction::PermissionChange,
+        target: format!("hook:{id}"),
+        detail: serde_json::json!({ "change": change, "hook_id": id }),
+        ts_ms: now_ms,
+    };
+    whcode_store::audit::insert_record(conn, &record)
+}
+
+/// 把一条 Hook 命令作为**受限子进程**运行（ADR-120），实现 `run_ready` 的 `F` 契约。
+///
+/// 约束：工作目录＝`workspace`（不逃逸）；`env_clear` 后仅注入 [`HOOK_ENV_WHITELIST`]（剔除密钥）；
+/// 有超时（[`HOOK_RUN_TIMEOUT_SECS`]）轮询 `try_wait`，超时即 `kill`；v1 输出重定向到 null（丢弃，
+/// 避免管道阻塞与内存放大，捕获留作后续增强）。退出码非零／超时＝`Err`（`Failed`，失败隔离），
+/// 成功＝`Ok`。每次执行写 [`audit_hook_run`]（不记命令/输出正文）。
+///
+/// # Errors
+///
+/// 命令为空、无法启动、等待失败、超时或非零退出时返回 `Err(String)`（调用方计入 `failed`）。
+pub fn run_hook_subprocess(
+    workspace: &Path,
+    hook: &HookDefinition,
+    conn: &Connection,
+    actor: &Actor,
+    timeout: Duration,
+) -> Result<(), String> {
+    let command = hook.command.trim();
+    if command.is_empty() {
+        return Err("Hook 命令为空".to_string());
+    }
+    let mut cmd = whcode_platform::process::shell_command(command);
+    cmd.current_dir(workspace);
+    // 环境脱敏：清空后仅注入白名单（凭据不落子进程，ADR-120／§1.2）。
+    cmd.env_clear();
+    for key in HOOK_ENV_WHITELIST {
+        if let Some(value) = std::env::var_os(key) {
+            cmd.env(key, value);
+        }
+    }
+    cmd.stdout(Stdio::null());
+    cmd.stderr(Stdio::null());
+    let mut child = cmd
+        .spawn()
+        .map_err(|err| format!("启动 Hook 失败：{err}"))?;
+    // 有超时等待（不另起线程：受调用方有界执行器约束，ADR-106／NFR-223）。
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if start.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = audit_hook_run(conn, actor, &hook.id, "timeout", now_ms());
+                    return Err("Hook 执行超时".to_string());
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(err) => return Err(format!("等待 Hook 失败：{err}")),
+        }
+    };
+    let change = if status.success() { "ok" } else { "fail" };
+    // 审计失败不回滚已发生的执行，但向上返回（调用方可记录可追溯性缺口）。
+    audit_hook_run(conn, actor, &hook.id, change, now_ms())
+        .map_err(|err| format!("Hook 执行审计失败：{err}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Hook 命令以非零退出".to_string())
+    }
+}
+
+/// 加载工作区 Hook、恢复持久信任，并对某事件运行已信任且匹配的 Hook（ADR-120 编排）。
+///
+/// 复用 [`run_ready`]：只把**已信任**的 Hook 交给 [`run_hook_subprocess`]；未信任永不执行、失败
+/// 隔离。返回执行报告（`ran`/`failed`/`untrusted`）。本函数同步运行——调用方须置于有界执行器，
+/// 不在事件循环/turn 线程同步阻塞（ADR-058／ADR-120）。
+///
+/// # Errors
+///
+/// 配置加载或信任恢复失败时返回 [`WhError`]。
+pub fn run_hooks_for_event(
+    workspace: &Path,
+    conn: &Connection,
+    actor: &Actor,
+    event: HookEvent,
+    tool_name: Option<&str>,
+) -> Result<HookRunReport, WhError> {
+    let mut registry = load_workspace_hooks(workspace)?;
+    apply_persisted_trust(conn, &DefaultPolicy, actor, &mut registry)?;
+    let timeout = Duration::from_secs(HOOK_RUN_TIMEOUT_SECS);
+    let report = registry.run_ready(event, tool_name, |hook| {
+        run_hook_subprocess(workspace, hook, conn, actor, timeout)
+    });
+    Ok(report)
+}
+
 fn validate_matcher(id: &str, matcher: Option<&str>) -> Result<(), WhError> {
     let Some(matcher) = matcher else {
         return Ok(());
@@ -895,5 +1033,100 @@ mod tests {
                 .is_empty()
         );
         assert!(revoke_persisted(&mut conn, &policy, &weak, &mut registry, "audit", 2).is_err());
+    }
+
+    /// ADR-120：受限子进程运行器——退出码转结果、空命令拒绝、每次执行写审计。
+    #[test]
+    fn run_hook_subprocess_reports_exit_and_audits() {
+        let conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let workspace = std::env::temp_dir();
+        let actor = Actor::new("hook-run", []);
+
+        let ok = HookDefinition {
+            id: "ok".to_string(),
+            event: HookEvent::SessionStart,
+            matcher: None,
+            command: "exit 0".to_string(),
+        };
+        assert!(
+            run_hook_subprocess(&workspace, &ok, &conn, &actor, Duration::from_secs(5)).is_ok(),
+            "退出 0＝成功"
+        );
+
+        let fail = HookDefinition {
+            id: "fail".to_string(),
+            event: HookEvent::SessionStart,
+            matcher: None,
+            command: "exit 1".to_string(),
+        };
+        assert!(
+            run_hook_subprocess(&workspace, &fail, &conn, &actor, Duration::from_secs(5)).is_err(),
+            "非零退出＝失败"
+        );
+
+        let empty = HookDefinition {
+            id: "empty".to_string(),
+            event: HookEvent::SessionStart,
+            matcher: None,
+            command: "   ".to_string(),
+        };
+        assert!(
+            run_hook_subprocess(&workspace, &empty, &conn, &actor, Duration::from_secs(5)).is_err(),
+            "空命令拒绝执行"
+        );
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM audit WHERE target LIKE 'hook:%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("审计计数");
+        assert!(count >= 2, "成功与失败各写一条执行审计");
+    }
+
+    /// ADR-120：事件编排只运行已信任且匹配的 Hook——未信任进 untrusted、不执行；信任后执行。
+    #[test]
+    fn run_hooks_for_event_runs_only_trusted() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let dir = std::env::temp_dir().join(format!("whcode-hook-exec-{stamp}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建 .whcode");
+        std::fs::write(
+            dir.join(".whcode").join("hooks.json"),
+            r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let actor = Actor::new("hook-event", [Capability::HookTrustRead]);
+
+        // 未信任：不执行，进 untrusted（正确的拒绝）。
+        let report =
+            run_hooks_for_event(&dir, &conn, &actor, HookEvent::SessionStart, None).expect("运行");
+        assert!(report.ran.is_empty(), "未信任 Hook 不得执行");
+        assert_eq!(report.untrusted, vec!["notify".to_string()]);
+
+        // 写指纹匹配的持久信任后再运行：执行。
+        let registry = load_workspace_hooks(&dir).expect("加载");
+        let fingerprint = registry.hooks()[0].fingerprint();
+        whcode_store::hook_trust::upsert(
+            &mut conn,
+            &whcode_store::hook_trust::HookTrustRow {
+                hook_id: "notify".to_string(),
+                fingerprint,
+            },
+        )
+        .expect("写信任");
+        let report =
+            run_hooks_for_event(&dir, &conn, &actor, HookEvent::SessionStart, None).expect("运行");
+        assert_eq!(report.ran, vec!["notify".to_string()], "已信任且匹配才执行");
+        assert!(report.untrusted.is_empty());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

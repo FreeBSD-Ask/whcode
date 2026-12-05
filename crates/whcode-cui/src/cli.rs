@@ -238,6 +238,18 @@ pub enum HookCommand {
         #[arg(long)]
         workspace: Option<String>,
     },
+    /// 运行某事件已信任且匹配的 Hook（ADR-120 受限子进程执行；手动/调试触发入口，
+    /// 自动分派接线登记为不排期缺口）。
+    Run {
+        /// 事件名（`session_start`／`pre_tool`／`post_tool`／`session_end`）。
+        event: String,
+        /// 工具名（`pre_tool`／`post_tool` 的 matcher 探针；可空）。
+        #[arg(long)]
+        tool: Option<String>,
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
 }
 
 /// 定时任务子命令（T450／FR-821）。

@@ -1996,11 +1996,15 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   由真实持久态驱动展示、不在本地伪造；只读来源默认“不支持”。gui 1 条用例（信任→刷新
   已信任、撤销→回待审批）、bin `hooks_source` 1 条用例（信任→持久化→重读已信任；撤销→
   回待审批），不执行 Hook、不注入正文。
-  **真实子进程执行器（ADR-120，提议）**：设计先行＋威胁模型已立——把 `run_ready` 注入执行器落地为
-  受限子进程（仅跑已信任且匹配、工作目录限定工作区、环境剔除密钥、超时与输出上限、非零退出＝Failed
-  失败隔离、并发交有界执行器不阻塞循环、每次执行写 `hook:<id>` 审计不记正文）；待批准后实现。
-  **登记缺口（不排期）**：软链导入与导入 UI、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在
-  矩阵登记“有意差异／不排期”。
+  **真实子进程执行器（ADR-120 已实现）**：`run_hook_subprocess`（工作区 cwd、环境剔除密钥、超时即 kill、
+  非零退出＝Err、v1 输出到 null）＋`run_hooks_for_event`（加载→恢复信任→`run_ready` 只跑已信任且匹配）＋
+  执行审计（`PermissionChange`／`hook:<id>`／`change=ok|fail|timeout`，不记正文）；平台 shell 经
+  `whcode_platform::process::shell_command`（cfg 集中 platform）。入口 CUI `whcode hook run <event>`
+  （surface `hook.run`）。用例：app 2（退出码/空命令/审计、仅信任执行）、bin 1（未信任不执行/未知事件
+  拒绝/信任后执行）；app 409／bin 182／cui 32／platform 31／layering 全绿。
+  **登记缺口（不排期）**：事件生命周期自动分派（`session_start`/`pre_tool`/`post_tool`/`session_end`
+  turn 内自动触发）、软链导入与导入 UI、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在矩阵
+  登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：
   来源：`docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；

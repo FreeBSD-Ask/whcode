@@ -13,12 +13,15 @@
 
 ### 变更
 
-- **Hook 真实子进程执行器设计（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：新增 ADR-120（提议，
-  设计先行＋威胁模型）——把 `run_ready` 的注入执行器落地为受限子进程：仅跑已信任且匹配的 Hook、工作目录
-  限定工作区、环境剔除密钥、超时与输出上限、非零退出＝Failed 失败隔离、并发交全局有界执行器不阻塞事件
-  循环、每次执行写 `hook:<id>` 审计（不记命令/输出正文）。威胁模型覆盖恶意配置（信任门化解）、已信任命令
-  （用户授权）、自动执行放大、凭据泄漏、资源耗尽；沿用 ADR-070 命令处置与 ADR-058 并发。属新增自动执行
-  面，按先威胁模型后代码须批准后实现。证据：adr-limits OK（58 合规）、docs-style 无违规。
+- **Hook 真实子进程执行器（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：ADR-120 已批准并实现——
+  `whcode_app::hooks::run_hook_subprocess` 把 `run_ready` 的注入执行器落地为受限子进程（工作区 cwd、
+  `env_clear`＋白名单剔除密钥、超时轮询 `try_wait` 超时即 kill、v1 输出到 null、非零退出/超时＝Err），
+  `run_hooks_for_event` 编排（加载→恢复信任→`run_ready` 只跑已信任且匹配），每次执行写审计
+  （`PermissionChange`／`hook:<id>`／`change=ok|fail|timeout`，不记命令/输出正文）；平台 shell 选择经
+  `whcode_platform::process::shell_command`（cfg 集中 platform，过分层门禁）。执行入口 CUI
+  `whcode hook run <event> [--tool]`（surface `hook.run`）。证据：app 409（含执行器 2 用例）、bin 182
+  （含 `hook run` 1 用例，未信任不执行/未知事件拒绝/信任后执行）、cui 32、platform 31、layering/layout、
+  docs-style 全绿。登记缺口：事件生命周期自动分派（turn 内自动触发）留作后续接线。
 
 - **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
   （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、

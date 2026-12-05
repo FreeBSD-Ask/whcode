@@ -1538,6 +1538,14 @@ pub const SURFACES: &[SurfaceEntry] = &[
         EffectClass::Write,
         true,
     ),
+    // ADR-120：运行某事件已信任的匹配 Hook（受限子进程执行）——读信任清单门、
+    // 执行属副作用、每次写审计（手动触发入口；自动分派接线登记为不排期缺口）。
+    hook_surface(
+        "hook.run",
+        Capability::HookTrustRead,
+        EffectClass::Write,
+        true,
+    ),
     // ── 定时任务（T450／FR-821／ADR-106） ─────────────────────────────────
     // 只读列出工作区库中的自动化任务及其运行态；调度器无后台轮询，本命令纯读。
     // CUI 提供该命令面、Web 提供只读端点（GET /api/automation，T450 同批接线）；
