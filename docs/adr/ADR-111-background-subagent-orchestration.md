@@ -31,9 +31,19 @@ ADR-052 v1 的子代理是**同步嵌套 turn**：父 turn 在调用点阻塞到
 2. **有界上限**：每会话在途任务 ≤ **2**（ADR-052 既有硬上限）；累计任务 ≤ **16**；
    递归深度 1（子代理不得再 spawn）；全局并发仍受 ADR-106 有界执行器约束，不新建
    常驻线程。满载返回 `backpressure`，不丢弃、不静默扩容。
-3. **单写者保持**：子代理步骤**不直接写库**；子 turn 的结果与事件由父 turn 在 join 点
-   按提交序落表（与 ADR-052 “父会话落表、request_id 关联”一致）。需要并行执行的只允许
-   **无共享写者的纯计算／纯网络读取**，经 `run_bounded` 提交。
+3. **单写者保持（2026-12-05 修订·子会话落表策略）**：子代理步骤不向**父会话**直接写库（避免与父
+   turn 交错破坏事件序）。子 turn 落在**独立子会话** `subagent:<parent>:<id>`（派生 id，
+   父侧据 parent＋子代理 id 找回产出，不另存列）——单写者经连接锁保持（复用 ADR-119 自动化
+   派发的 turn-worker 形态：`Arc<Mutex<Connection>>`，在途受 ADR-106 有界执行器约束）。子 turn
+   的**结果与事件**由该独立会话承载；父 turn 在 join 点据完成结果落 orchestrator 终态（按提交序，
+   与 ADR-052 “父会话落表、request_id 关联”一致）。需要并行执行的只允许**无共享写者的纯计算／
+   纯网络读取**，经 `run_bounded` 提交。
+   > 修订说明：§2.3 原文“子 turn 的结果与事件由父 turn 在 join 点落表”有两种实现——(a) 同会话
+   > 镜像：子 turn 不写库、父 turn join 时把子事件镜像进父会话，需为 `run_turn` 引入事件汇
+   > （sink）抽象（含 seq 顺序，不可逆面，大改）；(b) 子会话：子 turn 写独立子会话（本修订采
+   > 择）。两者都满足“有界／join／失败传播／单写者”核心；(b) 复用已批准的 ADR-119 派发基础设施，
+   > 不改核心 turn 循环的事件/seq 路径，最快交付真实后台子代理，故选择 (b)。失效条件：若真实
+   > 任务统计显示父会话需在同一时间线内联展示子代理产出，回到 (a) 并补事件汇设计。
 4. **看门狗**：每个 `running` 任务持有绝对截止时间（默认 120 000 ms，可配置且有上限）；
    `tick(now)` 将到期任务置 `timed_out` 并发出取消标记；父 turn 不因超时中断。
 5. **取消**：共享 `AtomicBool` 取消标记，任务在步骤边界检查；`cancel_all` 将未终结任务
@@ -54,13 +64,21 @@ ADR-052 v1 的子代理是**同步嵌套 turn**：父 turn 在调用点阻塞到
   写库相关步骤仍串行；超时值是启发式（需按真实任务分布复审）。
 - **承担者**：whcode-app 维护者（接线与上限）、用户（token 成本与等待时间）。
 - **和解理由**：以状态机先冻结语义，避免“先开线程再补语义”造成不可逆的事件序问题；
-  ADR-106 允许对共享写者面给出串行理由，本 ADR 将理由固化为“join 点父 turn 落表”。
+  ADR-106 允许对共享写者面给出串行理由，本 ADR 将理由固化为“子会话承载子 turn、父 turn
+  join 点据结果落 orchestrator 终态”。
+- **2026-12-05 落地（子会话派发原语）**：`dispatch_subagent_turn`／`ensure_subagent_session`／
+  `subagent_result_from_outcome`（复用 ADR-119 自动化 turn-worker，子 turn 写独立子会话
+  `subagent:<parent>:<id>`，单写者经连接锁保持）+ e2e `subagent_turn_dispatches_in_subsession_and_completes`
+  （stub LLM 完成整轮→槽位归还→`complete`→`join` 取终态→子会话承载 turn 事件），app 5／bin 187
+  全绿。**剩余（登记不排期）**：serve-loop 编排驱动（orchestrator 状态接入循环）、父 turn 经工具
+  触发 `spawn`、事件镜像与 UI 颜色／模型徽标；派发原语标记 `#[allow(dead_code)]` 待接入。
 
 ## 4. 已知限制与失效条件
 
 - 本 ADR 不改变验收平台、FreeBSD 硬门禁与 NetBSD 周证据口径。
-- 首批不交付真实子 turn 后台执行、事件镜像与 UI 颜色／模型徽标；`Check 520` 在接线
-  与实测前保持 `missing`，不得以状态机单测冒充端到端。
+- 子会话派发原语（`dispatch_subagent_turn` 等）与 e2e 已落地取证；serve-loop 编排驱动、父 turn
+  经工具触发 `spawn`、事件镜像与 UI 颜色／模型徽标仍待接入。`Check 520` 在 serve-loop 驱动与
+  实测前保持部分 `wired`，不得以状态机单测＋派发原语冒充完整端到端。
 - 看门狗默认 120 s 为当前和解；若真实任务 p95 超过 90 s 或大量误杀，触发复审。
 - 单写者约束若被后续 store 多写者设计取代（须新 ADR），本 ADR 的 join 点落表条款失效。
 

@@ -1967,8 +1967,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   新增常驻线程。**已验（部分）**：`subagents` 状态机 5 条用例（在途 2／累计 16／深度 1、
   看门狗超时、`join` 按提交序、取消与结构化失败）＋`workflow` 5 条用例（无环规划、就绪
   批次 ≤2、失败只跳过传递依赖、上限与非法输入）；两者纯内存、不建线程、不触库，单写者
-  保持。**登记缺口（不排期）**：真实子 turn 后台接线与事件镜像未取；UI 颜色／模型／工具
-  徽标未接；“后台可 join”目前是状态机语义，不是端到端运行证据。
+  保持。**真实子 turn 后台接线（ADR-111 §2.3 修订·子会话策略，2026-12-05）**：`dispatch_subagent_turn`
+  复用 ADR-119 turn-worker 在独立子会话 `subagent:<parent>:<id>` 跑真实 turn（单写者经连接锁保持），
+  e2e `subagent_turn_dispatches_in_subsession_and_completes` 验证 stub LLM 完成整轮→槽位归还→
+  `complete`→`join` 取终态→子会话承载 turn 事件；派发原语 `#[allow(dead_code)]` 待接入。
+  **登记缺口（不排期）**：serve-loop 编排驱动（orchestrator 接入循环）、父 turn 经工具触发 `spawn`、
+  事件镜像未取；UI 颜色／模型／工具徽标未接；“后台可 join”目前是状态机＋派发原语语义，
+  serve-loop 端到端驱动未取证。
 
 - [ ] Check 521: [exercised] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
   `docs/hooks-runtime-contract.md`、`docs/ui/conversation-skill-catalog-lifecycle.md`、

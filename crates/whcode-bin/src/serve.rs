@@ -2537,6 +2537,115 @@ fn ensure_automation_session(conn: &Connection, task_id: &str) -> Result<String,
     Ok(session_id)
 }
 
+/// 子代理后台 turn 的独立子会话 id（ADR-111 §2.3 修订·子会话策略）：`subagent:<parent>:<id>`。
+/// 由父会话＋子代理 id 确定派生——父 turn 在 join 点可据此找回子代理的产出（无需额外存列）。
+///
+/// 下列四个子代理派发原语（`subagent_session_id`／`ensure_subagent_session`／
+/// `dispatch_subagent_turn`／`subagent_result_from_outcome`）经 `subagent_turn_dispatches_in_subsession_and_completes`
+/// 端到端取证；serve-loop 编排驱动与父 turn 生成触发点是 T448 的剩余集成（登记不排期），
+/// 故原语标记 `#[allow(dead_code)]`（与本仓 spec.rs／config.rs 惯例一致），不静默绕过安全告警。
+#[allow(dead_code)]
+fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
+    format!("subagent:{parent_session}:{subagent_id}")
+}
+
+/// 幂等取得子代理子会话（ADR-111 §2.3 修订·子会话策略）：存在即复用、否则建一次。
+///
+/// 子 turn 落在此独立会话（单写者经连接锁保持）；父 turn 在 join 点据结果落 orchestrator 终态。
+///
+/// # Errors
+///
+/// 查询或建会话失败时返回 [`WhError`]（调用方记日志并跳过该子代理，不伪造成功）。
+#[allow(dead_code)]
+fn ensure_subagent_session(
+    conn: &Connection,
+    parent_session: &str,
+    subagent_id: &str,
+) -> Result<String, WhError> {
+    let session_id = subagent_session_id(parent_session, subagent_id);
+    let exists = matches!(
+        whcode_store::directory::get_session(conn, &session_id),
+        Ok(Some(_))
+    );
+    if !exists {
+        whcode_store::directory::create_session_with_id(
+            conn,
+            &session_id,
+            &format!("子代理 {subagent_id}"),
+            "active",
+            serve_now_ms(),
+        )?;
+    }
+    Ok(session_id)
+}
+
+/// 子代理后台 turn 派发（ADR-111 §2.3 修订·子会话策略）：在独立子会话跑一次真实 turn
+/// （复用 ADR-119 自动化 `dispatch_automation_turn` 的 turn-worker 形态，单写者经连接锁保持），
+/// 完成经 `done_tx` 回送 `(subagent_id, RunOutcome)`，由父侧据结果落 orchestrator 终态。
+/// 在途受 `active_turns` 上界约束（ADR-106）。派发失败（占槽失败/建会话失败）返回 `None`
+/// （调用方不重试、不伪造）。
+#[allow(dead_code)]
+#[allow(clippy::too_many_arguments)]
+fn dispatch_subagent_turn(
+    dispatch: &AutomationDispatch,
+    parent_session: &str,
+    subagent_id: &str,
+    prompt: &str,
+    provider: &str,
+    workspace_root: Option<&Path>,
+) -> Option<std::thread::JoinHandle<()>> {
+    let session_id = {
+        let conn = dispatch.conn.lock().expect("store 连接锁中毒");
+        match ensure_subagent_session(&conn, parent_session, subagent_id) {
+            Ok(id) => id,
+            Err(err) => {
+                eprintln!("子代理会话建立失败：{err}");
+                return None;
+            }
+        }
+    };
+    let request = whcode_app::turn::TurnRequest {
+        session_id: session_id.clone(),
+        provider: provider.to_string(),
+        prompt: prompt.to_string(),
+        model: None,
+        max_tokens: None,
+        request_id: Some(whcode_app::llm::generate_request_id(
+            &session_id,
+            provider,
+            prompt,
+            serve_now_ms(),
+        )),
+        iterations_limit: None,
+        budget_tokens: None,
+        workspace_root: workspace_root.map(std::path::Path::to_path_buf),
+        depth: 1,
+        steer: None,
+    };
+    // 复用自动化 turn-worker：done_tx 以 subagent_id 作回送键；父侧据 `(id, RunOutcome)` 落终态。
+    dispatch_automation_turn(dispatch, request, subagent_id.to_string())
+}
+
+/// 自动化完成结果 → 子代理结构化结果（ADR-111 §2.6：不吞错、不无限重试）。
+/// 成功摘要留空（产出在子会话 `subagent:<parent>:<id>`，父侧据 id 派生找回，不另存列）。
+#[allow(dead_code)]
+fn subagent_result_from_outcome(
+    outcome: whcode_app::automation::RunOutcome,
+) -> whcode_app::subagents::SubagentResult {
+    use whcode_app::automation::RunOutcome;
+    match outcome {
+        RunOutcome::Succeeded => whcode_app::subagents::SubagentResult::Completed {
+            summary: String::new(),
+        },
+        RunOutcome::Failed => {
+            whcode_app::subagents::SubagentResult::Failed(whcode_app::subagents::SubagentFailure {
+                code: "subagent_turn_failed".to_string(),
+                message: "子代理后台 turn 失败".to_string(),
+            })
+        }
+    }
+}
+
 /// 一次自动化到期 tick（ADR-119）：循环判定节流到达、连接空闲后调用——按可用 turn 槽位
 /// 认领到期任务、幂等建会话、派发后台 turn。认领即派发（不重投漏投）；空提示／无剖面即
 /// 跳过、不伪造。抽出以便对状态机与派发决策做确定性单测（不依赖 60s 节流与真实循环）。
@@ -3101,6 +3210,7 @@ mod tests {
         find_subsequence, header_content_length, origin_allowlist, panels_route,
         parse_projection_resync, prepare_tls, reason, resolve_inbound_mode, respond,
         run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
+        subagent_result_from_outcome, subagent_session_id, dispatch_subagent_turn,
         turn_intercept, turn_stream_frames,
     };
     use crate::tls;
@@ -6327,6 +6437,104 @@ mod tests {
         }
         let after = whcode_app::automation::load(&conn.lock().expect("锁")).expect("重载");
         assert_eq!(after.tasks()[0].attempts, 0, "成功后 attempts 清零");
+    }
+
+    /// ADR-111 §2.3（修订·子会话策略）端到端（确定性，stub LLM）：子代理经
+    /// `dispatch_subagent_turn` 在独立子会话 `subagent:parent:s1` 跑一次真实 turn（stub
+    /// 完成整轮）→槽位归还→回送 `(s1, Succeeded)`→`subagent_result_from_outcome`→
+    /// `orchestrator.complete`→`join` 取终态。闭合“真实子 turn 后台接线＋子会话单写者”
+    /// 信号链（T448 注册缺口的端到端收口）。
+    #[test]
+    fn subagent_turn_dispatches_in_subsession_and_completes() {
+        use whcode_app::automation::RunOutcome;
+        use whcode_app::subagents::SubagentOrchestrator;
+
+        let security = relay_security(
+            vec![whcode_llm::provider::StubStep {
+                chunks: vec!["子任务完成".to_string()],
+                finish_reason: "stop".to_string(),
+                tool_calls: Vec::new(),
+            }],
+            Duration::ZERO,
+        );
+        let actor = actor_with_all_capabilities("subagent-e2e");
+        let conn = Arc::new(Mutex::new({
+            let conn = Connection::open_in_memory().expect("内存库");
+            apply_migrations(&conn).expect("迁移");
+            conn
+        }));
+        let active_turns = Arc::new(AtomicUsize::new(0));
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let dispatch = AutomationDispatch {
+            conn: Arc::clone(&conn),
+            llm: Arc::clone(&security.llm),
+            approvals: Arc::clone(&security.approvals),
+            actor: actor.clone(),
+            active_turns: Arc::clone(&active_turns),
+            done_tx: done_tx.clone(),
+        };
+
+        // 父侧编排：受理一个子任务并开始运行。
+        let mut orch = SubagentOrchestrator::new();
+        orch.spawn("s1", "巡检并汇报", 1, 0).expect("受理");
+        orch.mark_running("s1", 0).expect("标记运行");
+
+        // 派发后台 turn（stub LLM 在子会话完成整轮；单写者经连接锁保持）。
+        let handle = dispatch_subagent_turn(&dispatch, "parent", "s1", "巡检并汇报", "p", None)
+            .expect("派发子代理 turn");
+        assert_eq!(
+            active_turns.load(Ordering::Acquire),
+            1,
+            "派发占一个 turn 槽"
+        );
+        handle.join().expect("worker 结束");
+        assert_eq!(
+            active_turns.load(Ordering::Acquire),
+            0,
+            "worker 退出归还槽位"
+        );
+
+        // 回送结果 → orchestrator 终态（结构化结果，不吞错）。
+        let (id, outcome) = done_rx.try_recv().expect("worker 回送");
+        assert_eq!(id, "s1");
+        assert_eq!(outcome, RunOutcome::Succeeded, "stub 完成整轮即成功");
+        orch.complete("s1", subagent_result_from_outcome(outcome))
+            .expect("落终态");
+
+        // join 按提交顺序取终态：成功、在途清零。
+        let (rows, pending) = orch.join();
+        assert_eq!(rows.len(), 1, "一个子任务");
+        assert_eq!(pending, 0, "无在途");
+        assert_eq!(rows[0].id, "s1");
+        assert!(
+            matches!(
+                rows[0].result,
+                Some(whcode_app::subagents::SubagentResult::Completed { .. })
+            ),
+            "成功子代理结果必须是 Completed"
+        );
+
+        // 子会话单写者：真实 turn 在子会话 `subagent:parent:s1` 落了 turn 事件（可归因）。
+        let subsession = subagent_session_id("parent", "s1");
+        let conn_guard = conn.lock().expect("锁");
+        assert!(
+            matches!(
+                whcode_store::directory::get_session(&conn_guard, &subsession),
+                Ok(Some(_))
+            ),
+            "子代理 turn 必须建立独立子会话"
+        );
+        let events: i64 = conn_guard
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE session_id = ?",
+                duckdb::params![subsession],
+                |row| row.get(0),
+            )
+            .expect("查询事件");
+        assert!(
+            events > 0,
+            "子会话必须承载子代理 turn 的事件（真实 turn 已跑）"
+        );
     }
 
     #[test]
