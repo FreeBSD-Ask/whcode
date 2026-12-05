@@ -334,7 +334,7 @@ fn post_chat(url: &str, api_key: &str, payload: &str) -> Result<(u16, String, u1
         ));
     }
     let (body, status) = split_status(&combined);
-    let status_code = u16::from_str_radix(status.trim(), 10).unwrap_or(0);
+    let status_code = status.trim().parse::<u16>().unwrap_or(0);
     if body.len() > MAX_BODY_BYTES {
         return Ok((status_code, String::new(), elapsed_ms));
     }
