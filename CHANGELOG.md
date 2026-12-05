@@ -21,7 +21,9 @@
   `whcode_platform::process::shell_command`（cfg 集中 platform，过分层门禁）。执行入口 CUI
   `whcode hook run <event> [--tool]`（surface `hook.run`）。证据：app 409（含执行器 2 用例）、bin 182
   （含 `hook run` 1 用例，未信任不执行/未知事件拒绝/信任后执行）、cui 32、platform 31、layering/layout、
-  docs-style 全绿。登记缺口：事件生命周期自动分派（turn 内自动触发）留作后续接线。
+  docs-style 全绿。**`pre_tool`/`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；
+  有界、失败不中断 turn、无配置即空操作）；登记缺口：`session_start`/`session_end` 自动分派（须先定
+  会话创建/归档触发点）与 turn 级 Hook 集成用例留作后续。
 
 - **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
   （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、

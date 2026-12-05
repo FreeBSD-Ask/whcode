@@ -1342,6 +1342,20 @@ fn run_turn_inner(
                     iteration,
                 });
             }
+            // ADR-120 自动分派：pre_tool Hook（有界子进程、失败不中断 turn；无配置即空操作）。
+            // 语义上 pre_tool 门控该工具调用，turn 在此等待其完成（turn 在 Active Object 上，
+            // 不阻塞 serve Reactor）。
+            if let Some(workspace) = request.workspace_root.as_deref()
+                && let Err(err) = crate::hooks::run_hooks_for_event(
+                    workspace,
+                    &*conn,
+                    actor,
+                    crate::hooks::HookEvent::PreTool,
+                    Some(tool_call.name.as_str()),
+                )
+            {
+                eprintln!("pre_tool Hook 未执行（不中断 turn）：{err}");
+            }
             let started_at = Instant::now();
             let (status, result_text, side_effect, output_value, error_code): (
                 RuntimeExecutionStatus,
@@ -1410,6 +1424,18 @@ fn run_turn_inner(
                 "error_code": error_code,
                 "duration_ms": duration_ms,
             );
+            // ADR-120 自动分派：post_tool Hook（工具完成后；有界、失败不中断 turn）。
+            if let Some(workspace) = request.workspace_root.as_deref()
+                && let Err(err) = crate::hooks::run_hooks_for_event(
+                    workspace,
+                    &*conn,
+                    actor,
+                    crate::hooks::HookEvent::PostTool,
+                    Some(tool_call.name.as_str()),
+                )
+            {
+                eprintln!("post_tool Hook 未执行（不中断 turn）：{err}");
+            }
             // ── 待办快照（T284／FR-771／ADR-048 修订）──────────────────────
             // 整表替换要求“每次成功调用都留下完整清单”：事件是清单的唯一持久副本
             // （工具参数不入事件载荷），故用与工具同一纯函数重新规范化，口径不分叉。

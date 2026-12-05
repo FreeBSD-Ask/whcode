@@ -72,3 +72,22 @@ T449 的 Hook 面已落地：配置加载、信任门（默认拒绝＋显式信
   频繁阻塞即另立 ADR 修订。
 - **复审触发（绑定命令）**：`cargo test -p whcode-app hooks`、`cargo test -p whcode-bin`（Hook 执行用例）、
   `code-scanning`（命令执行面告警）；命令或威胁模型失效即触发复审。
+
+## 7. 实现进度与剩余接线（2026-12-05）
+
+- **已实现**：`run_hook_subprocess`（受限子进程＋审计）、`run_hooks_for_event`（加载→恢复信任→
+  `run_ready` 只跑已信任且匹配→执行）、CUI `whcode hook run <event>`（surface `hook.run`）；app 2 用例、
+  bin 1 用例，clippy／layering／docs-style 全绿。**`pre_tool`／`post_tool` 自动分派**已接入
+  `turn.rs::run_turn_inner`（每次工具调用前后；有界子进程、失败不中断 turn；无配置即空操作；
+  turn 在 Active Object 上不阻塞 Reactor）。
+- **剩余（事件生命周期自动分派）——接线前须先定的设计点**（登记为不排期）：
+  1. **事件语义**：`session_start` 为每会话一次（会话创建/打开时），非每 turn；`session_end` 为
+     会话关闭/归档。须先明确触发点，避免把 per-turn 误当 session_start。
+  2. **并发形态**：`session_start`／`session_end` 宜经全局 I/O 闸门
+     （`whcode_runtime::executor::io_gate`，上限 4）非阻塞派发。
+  3. **能力**：`run_hooks_for_event` 需 `HookTrustRead`；接线用携带该能力的 actor（serve `web-local`
+     为 all-capabilities）。缺能力的前端优雅跳过（不伪造执行）。
+  4. **失败面**：Hook 失败/超时不得中断 turn——逐 Hook 结果已入审计；配置/信任读取失败（Err）以限长
+     非敏感日志上报（需新增 `EventKind` 时须先走 domain 变更）。
+  5. **接线点**：会话创建（start）、会话归档（end）；`session_start`/`session_end` 与 turn 级 Hook
+     集成用例为剩余验证。

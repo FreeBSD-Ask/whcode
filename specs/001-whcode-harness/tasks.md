@@ -3733,11 +3733,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   选择走 `whcode_platform::process::shell_command`（cfg 集中 platform，过分层门禁）。执行入口：
   CUI `whcode hook run <event> [--tool]`（surface `hook.run`，读信任门＋副作用＋审计）——app 2 条（退出码/
   空命令/审计、仅信任执行）、bin 1 条（未信任不执行/未知事件拒绝/信任后执行）用例。
-  **剩余登记缺口（不排期）**：事件生命周期自动分派（`session_start`／`pre_tool`／`post_tool`／`session_end`
-  在 turn 进程内自动触发 `run_hooks_for_event`）留作后续接线；软链导入与导入 UI（复制已落、软链需平台
-  junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
+  **`pre_tool`／`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（每次工具调用前后调
+  `run_hooks_for_event`；有界子进程、失败不中断 turn、无配置即空操作；turn 在 Active Object 上不阻塞
+  Reactor）。**剩余登记缺口（不排期）**：`session_start`／`session_end` 自动分派（每会话一次，须先定
+  会话创建/归档触发点与 I/O 闸门派发）、turn 级 Hook 集成用例；软链导入与导入 UI（复制已落、软链需
+  平台 junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
   `[exercised]` 记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
-  信任持久化、CUI 命令、GUI 信任审批与真实子进程执行器部分。
+  信任持久化、CUI 命令、GUI 信任审批、真实子进程执行器与 pre/post_tool 自动分派部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
