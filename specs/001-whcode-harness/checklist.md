@@ -2002,9 +2002,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `whcode_platform::process::shell_command`（cfg 集中 platform）。入口 CUI `whcode hook run <event>`
   （surface `hook.run`）。用例：app 2（退出码/空命令/审计、仅信任执行）、bin 1（未信任不执行/未知事件
   拒绝/信任后执行）；app 409／bin 182／cui 32／platform 31／layering 全绿。**`pre_tool`/`post_tool`
-  自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；有界、失败不中断 turn、无配置即空操作）。
+  自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；有界、失败不中断 turn、无配置即空操作），
+  且 turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit` 验证已信任 pre/post_tool 在工具调用
+  前后运行并写执行审计（app 410）。
   **登记缺口（不排期）**：`session_start`/`session_end` 自动分派（须先定会话创建/归档触发点）、
-  turn 级 Hook 集成用例、软链导入与导入 UI、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在
+  软链导入与导入 UI、与 ZCode `.zcode/config.json` 的配置兼容；插件市场已在
   矩阵登记“有意差异／不排期”。
 
 - [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：

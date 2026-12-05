@@ -3042,6 +3042,57 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// ADR-120：turn 内 `pre_tool`／`post_tool` 自动分派——已信任的 Hook 在工具调用前后运行并写
+    /// 执行审计（`hook:<id>`）。未信任不执行由 `hooks` 模块用例覆盖。
+    #[test]
+    fn trusted_pre_and_post_tool_hooks_run_and_audit() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-hook-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let factory = StubFactory(StubProvider::with_script(vec![
+            tool_call_step(),
+            StubStep::simple("完成", "stop"),
+        ]));
+        let dir = temp_dir("turn-hook");
+        std::fs::create_dir_all(dir.join("src")).expect("子目录");
+        std::fs::write(dir.join("src/lib.rs"), "fn wired() {}\n").expect("文件");
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建 .whcode");
+        std::fs::write(
+            dir.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"audit","event":"pre_tool","command":"exit 0"},{"id":"post","event":"post_tool","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+        // 信任两条 Hook（写指纹匹配的持久行，配置加载即未信任须显式恢复）。
+        let hooks_registry = crate::hooks::load_workspace_hooks(&dir).expect("加载");
+        for hook in hooks_registry.hooks() {
+            whcode_store::hook_trust::upsert(
+                &mut conn,
+                &whcode_store::hook_trust::HookTrustRow {
+                    hook_id: hook.id.clone(),
+                    fingerprint: hook.fingerprint(),
+                },
+            )
+            .expect("写信任");
+        }
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+        let mut req = request(&id, "读文件");
+        req.workspace_root = Some(dir.clone());
+        let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
+        assert_eq!(outcome.termination_reason, "model_finished");
+        // pre_tool（audit）与 post_tool（post）各执行一次并写执行审计。
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target IN ('hook:audit','hook:post')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("审计计数");
+        assert_eq!(count, 2, "pre_tool 与 post_tool 各写一条执行审计");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// T355／FR-790：跟踪器只提醒一次、输出变化即新指纹、条目有界。
     #[test]
     fn repeat_tracker_hints_once_and_stays_bounded() {

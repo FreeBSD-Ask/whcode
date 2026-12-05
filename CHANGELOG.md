@@ -22,8 +22,9 @@
   `whcode hook run <event> [--tool]`（surface `hook.run`）。证据：app 409（含执行器 2 用例）、bin 182
   （含 `hook run` 1 用例，未信任不执行/未知事件拒绝/信任后执行）、cui 32、platform 31、layering/layout、
   docs-style 全绿。**`pre_tool`/`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（工具调用前后；
-  有界、失败不中断 turn、无配置即空操作）；登记缺口：`session_start`/`session_end` 自动分派（须先定
-  会话创建/归档触发点）与 turn 级 Hook 集成用例留作后续。
+  有界、失败不中断 turn、无配置即空操作），turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit`
+  验证已信任 pre/post_tool 在工具调用前后运行并写执行审计（app 410）；登记缺口：`session_start`/
+  `session_end` 自动分派（须先定会话创建/归档触发点）留作后续。
 
 - **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
   （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、

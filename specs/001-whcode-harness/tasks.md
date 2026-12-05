@@ -3735,8 +3735,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   空命令/审计、仅信任执行）、bin 1 条（未信任不执行/未知事件拒绝/信任后执行）用例。
   **`pre_tool`／`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（每次工具调用前后调
   `run_hooks_for_event`；有界子进程、失败不中断 turn、无配置即空操作；turn 在 Active Object 上不阻塞
-  Reactor）。**剩余登记缺口（不排期）**：`session_start`／`session_end` 自动分派（每会话一次，须先定
-  会话创建/归档触发点与 I/O 闸门派发）、turn 级 Hook 集成用例；软链导入与导入 UI（复制已落、软链需
+  Reactor）；turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit`（信任 pre/post_tool 在工具
+  调用前后运行并写执行审计）。**剩余登记缺口（不排期）**：`session_start`／`session_end` 自动分派（每会话一次，须先定
+  会话创建/归档触发点与 I/O 闸门派发）；软链导入与导入 UI（复制已落、软链需
   平台 junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
   `[exercised]` 记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
   信任持久化、CUI 命令、GUI 信任审批、真实子进程执行器与 pre/post_tool 自动分派部分。
