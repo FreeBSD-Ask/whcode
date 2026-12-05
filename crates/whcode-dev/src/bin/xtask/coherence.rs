@@ -4,7 +4,8 @@
 //! 快照上能否判定该条款被满足”，不回答“条款在语义上是否被正确执行”。不可判定项登记为
 //! `registered`，恒返回 unknown。判定口径（任一满足即按阶段语义处理）：
 //!   - `direct:<谓词>`   —— 本模块实现的结构谓词；
-//!   - `delegate:<脚本>` —— 复用既有 Rust 子命令的退出码（0 满足，非 0 反例）；
+//!   - `delegate:rust:<子命令>` —— 脚本已迁 Rust 并删除，直接执行既有 xtask 子命令（0 满足，非 0 反例）；
+//!   - `delegate:<脚本>.py` —— 迁移期兼容形态，脚本文件必须存在再映射为子命令；
 //!   - `registered:`     —— 不可判定项，返回 unknown（不计反例，不算通过）。
 //!
 //! 阶段语义：`pre` 任一 severity=hard 反例即退出 1，元公理（COH-M1-*）失败同样退出 1；
@@ -2500,23 +2501,63 @@ fn delegate_subcommand(script: &str) -> Option<&'static str> {
     }
 }
 
+/// `delegate:rust:` 形态的 xtask 子命令白名单（脚本已迁 Rust 并删除后使用；
+/// 对应 `delegate_subcommand` 的值集合，未登记的子命令判失败，不伪造通过）。
+fn is_known_delegate_subcommand(subcmd: &str) -> bool {
+    matches!(
+        subcmd,
+        "check-actions"
+            | "adr-limits"
+            | "docs-style"
+            | "knowing-first"
+            | "standards-baseline"
+            | "workflows"
+            | "counts"
+            | "i18n-po"
+            | "traceability"
+    )
+}
+
 /// delegate 执行：映射为 xtask 子命令，取退出码与输出末 3 行（对应 Python `Context.delegate`）。
-fn delegate(ctx: &Context, script: &str, args: &[String]) -> (bool, String) {
-    if !is_valid_script_name(script) {
-        return (false, format!("门禁脚本名非法：{script}"));
+///
+/// 支持两种形态：
+/// - `delegate:rust:<子命令>`：脚本已迁 Rust 并删除，直接执行 xtask 子命令；
+/// - `delegate:<脚本>.py`：迁移期兼容形态，脚本文件必须存在，再映射为子命令。
+fn delegate(ctx: &mut Context, script: &str, args: &[String]) -> (bool, String) {
+    let label;
+    let subcmd;
+    if let Some(value) = script.strip_prefix("rust:") {
+        if !is_known_delegate_subcommand(value) {
+            return (false, format!("Rust 门禁子命令未登记：{script}"));
+        }
+        label = format!("rust:{value}");
+        subcmd = value;
+    } else {
+        if !is_valid_script_name(script) {
+            return (false, format!("门禁脚本名非法：{script}"));
+        }
+        let path = ctx.root.join(".github/scripts").join(script);
+        if !path.is_file() {
+            return (false, format!("门禁脚本不存在：.github/scripts/{script}"));
+        }
+        let value = match delegate_subcommand(script) {
+            Some(value) => value,
+            None => return (false, format!("门禁脚本未映射：{script}")),
+        };
+        label = script.to_string();
+        subcmd = value;
     }
-    let key = (script.to_string(), args.to_vec());
+    let key = (label.clone(), args.to_vec());
     if let Some(cached) = ctx.delegates.get(&key) {
         return cached.clone();
     }
-    let path = ctx.root.join(".github/scripts").join(script);
-    if !path.is_file() {
-        return (false, format!("门禁脚本不存在：.github/scripts/{script}"));
-    }
-    let subcmd = match delegate_subcommand(script) {
-        Some(value) => value,
-        None => return (false, format!("门禁脚本未映射：{script}")),
-    };
+    let result = run_delegate_subcommand(ctx, subcmd, args);
+    ctx.delegates.insert(key, result.clone());
+    result
+}
+
+/// 执行 xtask 子命令，取退出码与输出末 3 行作为判定细节。
+fn run_delegate_subcommand(ctx: &Context, subcmd: &str, args: &[String]) -> (bool, String) {
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("whcode-xtask"));
     let mut command = Command::new(&exe);
     command.arg(subcmd);
@@ -2530,7 +2571,7 @@ fn delegate(ctx: &Context, script: &str, args: &[String]) -> (bool, String) {
         .spawn()
     {
         Ok(child) => child,
-        Err(err) => return (false, format!("{script} 启动失败：{err}")),
+        Err(err) => return (false, format!("{subcmd} 启动失败：{err}")),
     };
     // 900s 超时用 try_wait 轮询。
     let deadline =
@@ -2545,12 +2586,12 @@ fn delegate(ctx: &Context, script: &str, args: &[String]) -> (bool, String) {
                     let _ = child.wait();
                     return (
                         false,
-                        format!("{script} 超时（>{DELEGATE_TIMEOUT_SECONDS}s）"),
+                        format!("{subcmd} 超时（>{DELEGATE_TIMEOUT_SECONDS}s）"),
                     );
                 }
                 std::thread::sleep(std::time::Duration::from_millis(200));
             }
-            Err(err) => return (false, format!("{script} 等待失败：{err}")),
+            Err(err) => return (false, format!("{subcmd} 等待失败：{err}")),
         }
     };
     let mut stdout = String::new();
@@ -2572,7 +2613,7 @@ fn delegate(ctx: &Context, script: &str, args: &[String]) -> (bool, String) {
         .rev()
         .filter(|line| !line.trim().is_empty())
         .collect();
-    let mut detail = format!("{script} 退出码 {code}");
+    let mut detail = format!("{subcmd} 退出码 {code}");
     if !tail.is_empty() {
         let joined = tail
             .iter()
@@ -3496,4 +3537,71 @@ fn run_selftest() -> Result<i32, String> {
     }
     println!("selftest: OK");
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        delegate, delegate_subcommand, is_known_delegate_subcommand, Context,
+    };
+
+    #[test]
+    fn rust_delegate_form_accepts_registered_subcommands() {
+        for subcmd in [
+            "traceability",
+            "counts",
+            "knowing-first",
+            "adr-limits",
+            "docs-style",
+            "i18n-po",
+            "check-actions",
+            "workflows",
+            "standards-baseline",
+        ] {
+            assert!(
+                is_known_delegate_subcommand(subcmd),
+                "delegate:rust:{subcmd} 应被登记"
+            );
+        }
+    }
+
+    #[test]
+    fn rust_delegate_form_rejects_unregistered_subcommand() {
+        assert!(!is_known_delegate_subcommand("deploy"));
+        assert!(!is_known_delegate_subcommand("check-eol"));
+    }
+
+    #[test]
+    fn legacy_delegate_mapping_is_preserved_for_script_names() {
+        assert_eq!(delegate_subcommand("check_counts.py"), Some("counts"));
+        assert_eq!(delegate_subcommand("traceability.py"), Some("traceability"));
+        assert_eq!(delegate_subcommand("check-eol.py"), None);
+    }
+
+    #[test]
+    fn rust_delegate_with_unregistered_subcommand_fails_without_spawning() {
+        let root = std::path::Path::new(".");
+        let mut ctx = Context::new(root, "pre");
+        let (ok, detail) = delegate(&mut ctx, "rust:deploy", &[]);
+        assert!(!ok);
+        assert!(detail.contains("未登记"), "detail={detail}");
+    }
+
+    #[test]
+    fn legacy_delegate_with_missing_script_fails_instead_of_passing() {
+        let root = std::path::Path::new(".");
+        let mut ctx = Context::new(root, "pre");
+        let (ok, detail) = delegate(&mut ctx, "check_counts.py", &[]);
+        assert!(!ok);
+        assert!(detail.contains("不存在"), "detail={detail}");
+    }
+
+    #[test]
+    fn legacy_delegate_rejects_illegal_script_names() {
+        let root = std::path::Path::new(".");
+        let mut ctx = Context::new(root, "pre");
+        let (ok, detail) = delegate(&mut ctx, "../evil.py", &[]);
+        assert!(!ok);
+        assert!(detail.contains("非法"), "detail={detail}");
+    }
 }

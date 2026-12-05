@@ -156,3 +156,10 @@
   `COH-A2-04`—`COH-A2-05`、`COH-A5-03` 与台账条目 `COH-CE-003`—`COH-CE-007`；求值器补
   `evidence_indexed`／`evidence_scoped`／`positive_coverage`／`polarity_declared` 四个谓词，
   台账覆盖判据兼容全编号与组号。直判条目在 `mid`／`end` 以 `soft` 运行，`pre` 不受影响。
+
+- **2026-12-05（delegate 指向 Rust 门禁，用户批准）**：门禁脚本逐批迁 `whcode-xtask` 并删除后，
+  `axioms.toml` 的 `delegate:<脚本>.py` 八条仍指向已删文件，`pre` 长期红于“门禁脚本不存在”。
+  新增 `delegate:rust:<子命令>` 形态：求值器直接执行已登记的 xtask 子命令，不要求脚本文件存在；
+  子命令白名单与既有映射值集合一致，未登记即判失败。`delegate:<脚本>.py` 保留为迁移期兼容形态，
+  仍要求文件存在。判定内容与退出码口径不变；同步 `docs/guides/coherence-audit.md`。
+  失效条件：xtask 子命令改名或退役而白名单未同步（`pre` 即报“子命令未登记”）。

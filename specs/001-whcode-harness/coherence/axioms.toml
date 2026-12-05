@@ -8,13 +8,15 @@
 #   tier        I 可判定／III 半可判定／IV 不可判定
 #   phase       参与的阶段：pre／mid／end
 #   severity    hard：pre 阶段反例即阻断；soft：只记录
-#   evaluator   direct:<谓词>／delegate:<脚本>／registered:<理由>
+#   evaluator   direct:<谓词>／delegate:rust:<子命令>／delegate:<脚本>.py ／registered:<理由>
+#               delegate:rust:<子命令> 用于脚本已迁 Rust 并删除的条目（直接执行 xtask 子命令）；
+#               delegate:<脚本>.py 为迁移期兼容形态，脚本文件必须存在再映射为子命令。
 #   args        delegate 的附加参数（可选）
 #
 # 约束（由 COH-M1-01 判定）：tier I 不得只写 registered；tier IV 只能是 registered。
 
 schema = 1
-updated = "2026-11-23"
+updated = "2026-12-05"
 
 # 规则符号命名空间（ADR-101）：本表 COH-R4/R5/R6/R8 沿用 inference 命名空间
 # （docs/analysis/software-engineering-logic-sufficiency.md §4.2 的 R1—R8 语义）。
@@ -83,7 +85,7 @@ source = "docs/analysis/software-engineering-logic-sufficiency.md :: A1 | 证据
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:traceability.py"
+evaluator = "delegate:rust:traceability"
 
 [[axiom]]
 id = "COH-A1-02"
@@ -93,7 +95,7 @@ source = "docs/analysis/software-engineering-logic-sufficiency.md :: A1 | 证据
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check_counts.py"
+evaluator = "delegate:rust:counts"
 
 [[axiom]]
 id = "COH-A1-03"
@@ -103,7 +105,7 @@ source = "docs/analysis/software-engineering-logic-sufficiency.md :: A1 | 证据
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check_counts.py"
+evaluator = "delegate:rust:counts"
 
 [[axiom]]
 id = "COH-A1-04"
@@ -177,7 +179,7 @@ source = "docs/guides/knowing-before-doing.md :: ## 4. 门禁落点"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-knowing-first.py"
+evaluator = "delegate:rust:knowing-first"
 
 [[axiom]]
 id = "COH-A3-03"
@@ -287,7 +289,7 @@ source = "docs/analysis/software-engineering-logic-sufficiency.md :: A8 | 可修
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-adr-limits.py"
+evaluator = "delegate:rust:adr-limits"
 
 [[axiom]]
 id = "COH-A8-02"
@@ -373,7 +375,7 @@ source = "AGENTS.md :: 文风（2026-11-08 用户指令"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-docs-style.py"
+evaluator = "delegate:rust:docs-style"
 
 [[axiom]]
 id = "COH-H-03"
@@ -383,7 +385,7 @@ source = "AGENTS.md :: i18n：十三套语言目录必须同时可用"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:i18n-po.py"
+evaluator = "delegate:rust:i18n-po"
 args = ["--check"]
 
 [[axiom]]
@@ -394,7 +396,7 @@ source = "AGENTS.md :: ### 5.1 CI action 版本铁律"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-actions.py"
+evaluator = "delegate:rust:check-actions"
 
 [[axiom]]
 id = "COH-H-05"
@@ -404,7 +406,7 @@ source = "AGENTS.md :: ### 5.1 CI action 版本铁律"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-workflows.py"
+evaluator = "delegate:rust:workflows"
 
 [[axiom]]
 id = "COH-H-06"
@@ -414,7 +416,7 @@ source = "AGENTS.md :: 从 `docs/guides/standards-baseline.md` 起步"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
-evaluator = "delegate:check-standards-baseline.py"
+evaluator = "delegate:rust:standards-baseline"
 
 [[axiom]]
 id = "COH-H-07"

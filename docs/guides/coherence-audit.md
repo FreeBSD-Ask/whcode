@@ -54,7 +54,8 @@ evaluator = "direct:fr_closure"  # direct:* / delegate:* / registered:*
 | 型 | 含义 | 结果来源 |
 |---|---|---|
 | `direct:<谓词>` | 求值器内实现的解析谓词 | 读文件、解析台账、比对集合 |
-| `delegate:<脚本>` | 复用既有门禁 | 子进程退出码（0 满足，非 0 反例） |
+| `delegate:rust:<子命令>` | 复用既有 Rust 门禁（脚本已迁 xtask 并删除后的形态） | 子进程退出码（0 满足，非 0 反例） |
+| `delegate:<脚本>.py` | 迁移期兼容形态，脚本文件必须存在再映射为子命令 | 子进程退出码（0 满足，非 0 反例） |
 | `registered:<理由>` | 不可判定项 | 恒为 `unknown`，必须写补偿控制 |
 
 `tier = "IV"` 的条目只能是 `registered:`，不得有 `direct:` 实现；反之 `tier = "I"` 的条目
