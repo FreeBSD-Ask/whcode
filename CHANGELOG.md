@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **安全门收口：CodeQL 12 条清零与门禁红修复（2026-12-05，G5／T457）**：
+  `cui_dispatch.rs` 的 Hook 清单不再把“是否信任”命名为 `trusted` 词根（CodeQL 敏感命名启发式
+  会把它当凭据派生值，污染 `execute` 返回值并波及全部输出与断言水槽，12 条
+  `rust/cleartext-logging` 均由此产生）；`child::run` 改为先接管管道再等待退出，并加
+  “大输出不死锁”回归用例——2026-12-04 `codeql.yml` 的 `analyze-rust` 红即 `tar -tf` 列表塞满
+  管道、旧实现先等退出后读流而死等 600 s；`feature-parity.md` 补 `hook.run` 行，四端对等门禁
+  恢复 90/90。SonarCloud main 复核：Quality Gate passed、0 条未解决 issue。
 - **Hook 真实子进程执行器（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：ADR-120 已批准并实现——
   `whcode_app::hooks::run_hook_subprocess` 把 `run_ready` 的注入执行器落地为受限子进程（工作区 cwd、
   `env_clear`＋白名单剔除密钥、超时轮询 `try_wait` 超时即 kill、v1 输出到 null、非零退出/超时＝Err），

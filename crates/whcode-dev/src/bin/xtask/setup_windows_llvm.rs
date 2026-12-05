@@ -53,9 +53,10 @@ pub const ALLOWED_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.co
 const TIMEOUT: Duration = Duration::from_secs(600);
 
 /// 解包用的 tar 显式解析：Windows 10+ 的 `System32\tar.exe` 是 bsdtar（libarchive，原生
-/// 支持 zip）；Git for Windows 附带的 `usr\bin\tar.exe` 是 GNU tar，**不支持 zip 且会挂死
-/// 等待 stdin**（2026-12-04 CI 实测：`tar -tf` 600s 超时）。故显式优先系统 tar。
-fn system_tar() -> PathBuf {
+/// 支持 zip）；Git for Windows 附带的 `usr\bin\tar.exe` 是 GNU tar，不支持 zip。故显式
+/// 优先系统 tar。2026-12-04 CI 的 `tar -tf` 600 s 超时根因在 `child::run` 的取流顺序
+/// （先等退出再读管道，大列表塞满管道后写端死等），已在 `child.rs` 修复并加回归测试。
+pub(crate) fn system_tar() -> PathBuf {
     let candidate = Path::new(r"C:\Windows\System32\tar.exe");
     if candidate.exists() {
         return candidate.to_path_buf();

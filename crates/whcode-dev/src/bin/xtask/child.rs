@@ -4,8 +4,12 @@
 //! `/dev/null`：冒烟判定不依赖交互输入，接 null 让本地与 CI（无 TTY）行为一致。
 //! 超时按 `try_wait` 轮询实现（25 ms 粒度），超时即 `kill`＋回收，不留孤儿进程
 //! （资源铁律：RAII 回收，无无界累积）。
+//!
+//! 两根管道在等待之前先交给读取线程：子进程输出超过管道容量时不会阻塞在写端。
+//! 2026-12-04 CI 实测：`tar -tf` 列出 llvm-mingw 归档的数千成员，旧实现先等退出再读流，
+//! 管道塞满后 tar 永久阻塞，600 s 预算被耗尽（codeql analyze-rust 因此判红）。
 
-use std::io::Read;
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -47,16 +51,40 @@ pub fn run(exe: &Path, args: &[String], timeout: Duration) -> Outcome {
             };
         }
     };
-    match wait_with_timeout(&mut child, timeout) {
-        Ok(code) => collect(child, code, false, None),
+    // 先接管两根管道再等待：子进程写满管道时不会被阻塞（tar -tf 大列表曾把 600 s 预算
+    // 耗成超时）。读取线程有界：保留前 MAX_STREAM 字节，其余读后丢弃，既不无界增长也不
+    // 让写端死等。读取线程随本次调用创建、随 join 回收（多为 2 个，无常驻线程）。
+    let out_pipe = child.stdout.take();
+    let err_pipe = child.stderr.take();
+    let out_reader = out_pipe.map(|mut pipe| std::thread::spawn(move || drain_bounded(&mut pipe)));
+    let err_reader = err_pipe.map(|mut pipe| std::thread::spawn(move || drain_bounded(&mut pipe)));
+    let (code, timed_out, spawn_error) = match wait_with_timeout(&mut child, timeout) {
+        Ok(code) => (code, false, None),
         Err(err) if err == TIMEOUT => {
             terminate(&mut child);
-            collect(child, None, true, None)
+            (None, true, None)
         }
         Err(err) => {
             terminate(&mut child);
-            collect(child, None, false, Some(err))
+            (None, false, Some(err))
         }
+    };
+    let stdout = out_reader
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    #[cfg(feature = "web-smoke")]
+    let stderr = err_reader
+        .and_then(|handle| handle.join().ok())
+        .unwrap_or_default();
+    #[cfg(not(feature = "web-smoke"))]
+    let _ = err_reader;
+    Outcome {
+        code,
+        stdout,
+        #[cfg(feature = "web-smoke")]
+        stderr,
+        timed_out,
+        spawn_error,
     }
 }
 
@@ -85,33 +113,26 @@ fn terminate(child: &mut Child) {
     let _ = child.wait();
 }
 
-fn collect(
-    mut child: Child,
-    code: Option<i32>,
-    timed_out: bool,
-    spawn_error: Option<String>,
-) -> Outcome {
-    let mut stdout = String::new();
-    if let Some(handle) = child.stdout.as_mut() {
-        let mut limited = handle.by_ref().take(MAX_STREAM);
-        let _ = limited.read_to_string(&mut stdout);
-    }
-    #[cfg(feature = "web-smoke")]
-    let stderr = {
-        let mut text = String::new();
-        if let Some(handle) = child.stderr.as_mut() {
-            let _ = handle.by_ref().take(MAX_STREAM).read_to_string(&mut text);
+/// 持续读取一根管道直到 EOF：保留前 `MAX_STREAM` 字节，超出部分读后丢弃
+/// （写端不因管道容量受限而阻塞，内存仍受上限约束）。无效 UTF-8 按替换字符保留。
+fn drain_bounded(pipe: &mut impl Read) -> String {
+    let limit = MAX_STREAM as usize;
+    let mut kept: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        match pipe.read(&mut buf) {
+            Ok(0) => break,
+            Ok(read) => {
+                let room = limit.saturating_sub(kept.len());
+                if room > 0 {
+                    kept.extend_from_slice(&buf[..read.min(room)]);
+                }
+            }
+            Err(err) if err.kind() == ErrorKind::Interrupted => continue,
+            Err(_) => break,
         }
-        text
-    };
-    Outcome {
-        code,
-        stdout,
-        #[cfg(feature = "web-smoke")]
-        stderr,
-        timed_out,
-        spawn_error,
     }
+    String::from_utf8_lossy(&kept).into_owned()
 }
 
 /// 单条流读取上限：冒烟输出很小，上限只作失控保护。
@@ -182,4 +203,52 @@ pub fn temp_dir(prefix: &str) -> PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |duration| duration.as_nanos());
     std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 失败路径回归：子进程输出超过管道容量时不得死等（2026-12-04 codeql analyze-rust
+    /// 因 `tar -tf` 列表塞满管道、旧实现先等退出再读流而 600 s 超时判红）。
+    ///
+    /// 用真实 tar 归档复现：1200 条长名成员 → 列表约 150 KB，超过 Windows／Unix 的管道
+    /// 容量。修复前本用例会在 30 s 超时后 `timed_out = true` 而失败；修复后正常退出。
+    #[test]
+    fn large_child_output_does_not_deadlock() {
+        let dir = temp_dir("child-pipe");
+        std::fs::create_dir_all(&dir).expect("创建临时目录");
+        for index in 0..1200 {
+            let name = format!("{index:04}-{}.txt", "a".repeat(120));
+            std::fs::write(dir.join(name), b"x").expect("写成员文件");
+        }
+        let archive = dir.join("listing.tar");
+        let tar = crate::setup_windows_llvm::system_tar();
+        let created = run(
+            &tar,
+            &[
+                "-cf".to_string(),
+                archive.display().to_string(),
+                "-C".to_string(),
+                dir.display().to_string(),
+                ".".to_string(),
+            ],
+            Duration::from_secs(60),
+        );
+        assert_eq!(created.code, Some(0), "创建归档失败：{}", created.stdout);
+
+        let listed = run(
+            &tar,
+            &["-tf".to_string(), archive.display().to_string()],
+            Duration::from_secs(30),
+        );
+        assert!(!listed.timed_out, "大输出不得因管道塞满而超时");
+        assert_eq!(listed.code, Some(0), "列成员失败：{}", listed.stdout);
+        assert!(
+            listed.stdout.len() > 64 * 1024,
+            "列表应超过管道容量（防测试空转）：{} 字节",
+            listed.stdout.len()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

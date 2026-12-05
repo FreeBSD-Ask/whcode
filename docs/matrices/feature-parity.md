@@ -80,6 +80,7 @@ T190：新增证书库设置两行）。
 | `hook.list` | Command | Read | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
 | `hook.trust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
 | `hook.revoke` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
+| `hook.run` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-120；部分 cli_local_admin（手动触发；turn 级自动分派接线为未排期缺口） |
 | `automation.list` | Command | Read | 已实现 | 部分 | 部分 | 已实现 | T450／FR-821／ADR-106；部分 cli_local_admin；Web 只读端点 GET /api/automation |
 | `bench` | Command | Read | 已实现 | 部分 | 部分 | 部分 | NFR-210；部分 cli_local_admin |
 | `app.quit` | Command | Read | 不提供 | 已实现 | 已实现 | 不提供 | FR-601；— 非命令面形态 |
