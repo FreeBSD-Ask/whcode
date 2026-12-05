@@ -29,11 +29,16 @@ tar = "0.4.46"
 # `assert.h` 缺失）。默认特性不含它，只有 `web-smoke` 门禁按需 `--features web-smoke`。
 rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"], optional = true }
 rustls-pki-types = { version = "1.15.1", features = ["std"], optional = true }
+# T457／ADR-121：进程 RSS／累计 CPU 采样（测量门禁）。精确锁版本、只开 system 特性；
+# 默认特性不含它，普通门禁的依赖图与编译面不变。
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system"], optional = true }
 
 [features]
 default = []
 # 回环 TLS 冒烟（`whcode-xtask web-smoke`）：仅在构建该门禁时拉入 rustls 客户端。
 web-smoke = ["dep:rustls", "dep:rustls-pki-types"]
+# 进程级资源测量（`whcode-xtask measure-resources`，ADR-121）：仅在构建该门禁时拉入 sysinfo。
+bench-measure = ["dep:sysinfo"]
 
 [lints]
 workspace = true

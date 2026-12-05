@@ -185,5 +185,5 @@ V-003 证据（2026-10-23）：`artifacts/tui-v003-2026-10-23/summary.json`（10
 - **游标刷新**（FR-624）：`ViewSource` 提供游标查询；TUI 空闲时低频检查游标
   （`CURSOR_CHECK_INTERVAL` = 1000 ms、测试断言；查询 O(1) 单值），仅游标推进时置脏并
   重绘一帧，游标未变零重绘；不新增常驻线程、不做周期性全量重绘（FR-613／FR-617 纪律不变）；
-  其他端产生的更改自动可见。资源复测用 `.github/scripts/benchmarks/measure-resources.py`，
+  其他端产生的更改自动可见。资源复测用 `whcode-xtask measure-resources`（ADR-121），
   结果写入 `artifacts/frontend-parity-2026-10-24/close-gates.md`。

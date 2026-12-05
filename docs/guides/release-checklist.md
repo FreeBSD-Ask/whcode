@@ -52,8 +52,8 @@ ADR 修改判据）。
 |---|---|---|
 | Code Scanning 零 open | `python .github/scripts/check-code-scanning.py` | `0 条 open 告警` |
 | 凭据不入库 | `git grep -nE "sk-[A-Za-z0-9]{16,}" -- . ':!local'` | 无命中 |
-| 依赖与 action 版本 | `python .github/scripts/check-actions.py` | 通过（最新版本＋固定 SHA） |
-| 测试进程资源 | `python .github/scripts/benchmarks/measure-resources.py` | M1/C4 达标 |
+| 依赖与 action 版本 | `whcode-xtask check-actions` | 通过（最新版本＋固定 SHA） |
+| 测试进程资源 | `whcode-xtask measure-resources --test <目标>`（`--features bench-measure`） | M1/C4 达标 |
 
 ## 5. 预算与性能
 

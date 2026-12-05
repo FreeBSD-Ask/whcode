@@ -1810,7 +1810,7 @@ jobs:
       - name: 测试进程资源铁律（session_switch RSS/CPU）
         shell: pwsh
         run: |
-          python .github/scripts/benchmarks/measure-resources.py --test session_switch 2>&1 |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources --test session_switch 2>&1 |
             Tee-Object -FilePath artifacts/perf-ci/resource_budget.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

@@ -15,6 +15,7 @@
 //! `coherence`（融洽性求值器，对可判定片段逐条计算 M ⊨ γ，ADR-085）、
 //! `clean`（临时文件／中间产物／垃圾文件清理，对齐 clean.py）、
 //! `record-deps`（逐平台构建前置证据记录，对齐 platform-matrix/record_deps.py）、
+//! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
@@ -40,6 +41,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
+//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -73,6 +75,9 @@ mod i18n_po;
 mod json;
 #[path = "xtask/knowing_first.rs"]
 mod knowing_first;
+#[cfg(feature = "bench-measure")]
+#[path = "xtask/measure_resources.rs"]
+mod measure_resources;
 #[path = "xtask/paths.rs"]
 mod paths;
 #[path = "xtask/record_deps.rs"]
@@ -105,7 +110,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-memory-pressure.py",
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
-    ".github/scripts/benchmarks/measure-resources.py",
     ".github/scripts/benchmarks/pr-bench-gate.py",
     ".github/scripts/benchmarks/run-baseline.py",
     ".github/scripts/gui-probe.py",
@@ -533,6 +537,12 @@ fn main() {
         }
         Some("workflows") => workflows::gate_workflows(&root),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
+        #[cfg(feature = "bench-measure")]
+        Some("measure-resources") => measure_resources::gate_measure_resources(&root, &args[1..]),
+        #[cfg(not(feature = "bench-measure"))]
+        Some("measure-resources") => {
+            Err("measure-resources 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
+        }
         #[cfg(feature = "web-smoke")]
         Some("web-smoke") => web_smoke::gate_web_smoke(&root, &args[1..]),
         #[cfg(not(feature = "web-smoke"))]
