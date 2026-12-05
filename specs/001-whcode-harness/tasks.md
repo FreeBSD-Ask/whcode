@@ -3760,9 +3760,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `WorkspaceAutomationSource`（复用共享 `Arc<Mutex<Connection>>`、`automation::load` 纯读）经
   `run_with_automation` 注入装配根，列出任务 id／启用位／间隔／空闲门控／重试上限／`has_prompt`
   （**不含 prompt 正文**），≤16 行、空目录与未接入显式；13 i18n 键×13＋PO；gui 83、bin automation
-  3、domain i18n 对等、i18n-po／docs-style 全绿。**登记缺口（不排期）**：
-  周期驱动调用方（`Command::Serve` 未接线，需先建 serve 循环）、重复投递建会话去重端到端、
-  提示 turn 的实际投递；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义与
+  3、domain i18n 对等、i18n-po／docs-style 全绿。
+  **serve 循环接线（2026-12-05，ADR-119 已批准）**：`automation` 契约拆 `claim_due`（按可用
+  turn 槽位认领并推进 `last_slot`、认领即消费、不推进 attempts）／`complete_due`（异步按结果落库），
+  `run_due` 委托两段；`serve_loop` 内 `AUTOMATION_TICK_INTERVAL`（60s）节流的 Reactor timer 事件，
+  仅在连接空闲且 `active_turns < MAX_ACTIVE_TURNS` 时按可用槽位认领；`dispatch_automation_turn`
+  复用 turn-worker 形态但无 HTTP 回复、共用 `MAX_ACTIVE_TUNS` 上界（SlotGuard Drop 释放、spawn
+  失败回退），turn 写事件经 `poll_events` 广播，worker 完成经 mpsc 回送 `RunOutcome`、循环空闲时
+  `complete_due` 落库，panic/断开按 `Failed` 收敛（不假成功）；`ensure_automation_session` 派生
+  `automation:<task_id>` 找或建、不重复建（重复投递不重复建会话）；空提示＝尚无动作（认领留痕不
+  派发）、无剖面即不派发（ADR-031）。登记缺口：后台 turn 经完整 serve 循环端到端（stub LLM）未直接
+  E2E（60s 间隔不便单测，派发复用既有受测 turn-worker）、同夹具资源测量（NFR-216）属 perf 通道
+  待回填；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义、serve 循环接线与
   CUI/Web/GUI 只读视图部分。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为

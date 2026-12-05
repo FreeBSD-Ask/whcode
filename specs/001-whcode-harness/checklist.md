@@ -2019,9 +2019,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `run_with_automation` 注入装配根，列出任务 id／启用位／间隔／空闲门控／重试上限／`has_prompt`
   （不含 prompt 正文），≤16 行、空目录与未接入显式；`gui.settings.automation.*` 13 键 13 套并同步
   PO（domain 对等通过），gui 83、bin automation 3、i18n-po／docs-style 全绿。
-  **登记缺口（不排期）**：周期驱动调用方未接（`Command::Serve` 未接线，需先建 serve 循环）；
-  “重复投递不重复建会话”只到幂等键与槽位层，建会话端到端去重未取得；提示 turn 的实际投递
-  （执行侧注入回调）未接。
+  **serve 循环接线（2026-12-05，ADR-119 已批准）**：`automation` 契约拆 `claim_due`（按可用 turn
+  槽位认领并推进 `last_slot`、认领即消费）／`complete_due`（异步落库），`run_due` 委托两段；
+  `serve_loop` 内 `AUTOMATION_TICK_INTERVAL`（60s）节流 Reactor timer 事件，连接空闲且
+  `active_turns < MAX_ACTIVE_TUNS` 时按可用槽位认领；`dispatch_automation_turn` 复用 turn-worker
+  形态无 HTTP 回复、共用 `MAX_ACTIVE_TUNS` 上界（SlotGuard Drop 释放、spawn 失败回退），turn 写事件经
+  `poll_events` 广播，完成经 mpsc 回送 `RunOutcome`、循环空闲时 `complete_due` 落库，panic/断开按
+  `Failed` 收敛；`ensure_automation_session` 派生 `automation:<task_id>` 找或建、不重复建；空提示认领
+  留痕不派发、无剖面不派发（ADR-031）。证据：app automation 13、bin 180（含 `ensure_automation_session`
+  幂等，既有无回归）、workspace check／clippy／layering 全绿。
+  **登记缺口（不排期）**：后台 turn 经完整 serve 循环端到端（stub LLM）未直接 E2E（60s 间隔不便单测，
+  派发复用既有受测 turn-worker）；同夹具资源测量（NFR-216）属 perf 通道待回填。
 
 - [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包

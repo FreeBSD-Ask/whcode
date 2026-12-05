@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **自动化 serve 循环接线（2026-12-05，T450 续／FR-821／ADR-117／ADR-119）**：把定时任务调度状态机
+  接进 `Command::Serve`——到期任务在真实 serve 中触发并投递提示 turn。app 契约拆 `claim_due`（按可用
+  turn 槽位认领并推进 `last_slot`、认领即消费）／`complete_due`（异步按结果落库：成功清零、失败累计
+  达上限停用），`run_due` 委托两段；`serve_loop` 内 60s 节流的 Reactor timer 事件，仅在连接空闲且
+  `active_turns < MAX_ACTIVE_TUNS` 时按可用槽位认领；`dispatch_automation_turn` 复用 turn-worker 形态
+  但无 HTTP 回复、共用 `MAX_ACTIVE_TURNS` 上界（SlotGuard Drop 释放、spawn 失败回退），turn 写事件经
+  `poll_events` 广播，完成经 mpsc 回送 `RunOutcome`、循环空闲时 `complete_due` 落库，panic/断开按
+  `Failed` 收敛（不假成功）；`ensure_automation_session` 派生 `automation:<task_id>` 找或建、不重复建。
+  证据：clippy（app/bin）零告警、`cargo test -p whcode-app automation` 13、`-p whcode-bin` 180（含
+  `ensure_automation_session` 幂等、既有无回归）、workspace check／layering 全绿。登记缺口：后台 turn
+  经完整循环端到端（stub LLM）未直接 E2E、同夹具资源测量（NFR-216）属 perf 通道待回填。
+
 - **工具链去 Python：EOL 门禁收口（2026-12-05，G5-02／T457／FR-828）**：
   `check-eol.py` 的 Rust 等价版 `whcode-xtask -- eol` 早已迁且 CI 步骤已走 Rust，本批补收口——
   移出 `PYTHON_ALLOWLIST`、删除脚本、改 CONTRIBUTING.md 命令。跟踪脚本 20→19。
