@@ -464,7 +464,7 @@ fn body_i64(body: &serde_json::Value, field: &str) -> Result<i64, WhError> {
 
 /// 从请求体提取并校验 `commandId`（T439／FR-810）。
 ///
-/// 约定：写请求体顶层可选 `commandId`（camelCase，与 ZCode 一致）；非 JSON 体或
+/// 约定：写请求体顶层可选 `commandId`（camelCase，与 whcode 一致）；非 JSON 体或
 /// 缺字段返回 `None`（由路由自身的参数校验决定是否合法）。非法 ID 显式报错，
 /// 不静默忽略——忽略会使用户以为重放受保护，而实际上没有。
 ///
@@ -496,7 +496,7 @@ pub const MAX_COMMAND_RESPONSES: usize = 64;
 /// 无跨线程竞争——不新增线程、不等待）。
 ///
 /// 语义边界：只记录 **2xx** 响应；失败请求不记账（允许同 ID 重试，失败原因不被
-/// 幂等吞掉）。跨重启不恢复（`commandId` 属于连接代际，与 ZCode 的 epoch 边界一致）。
+/// 幂等吞掉）。跨重启不恢复（`commandId` 属于连接代际，与 whcode 的 epoch 边界一致）。
 #[derive(Debug, Default)]
 pub struct CommandLedger {
     entries: std::collections::VecDeque<(String, HttpResponse)>,

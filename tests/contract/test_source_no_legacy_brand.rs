@@ -1,0 +1,150 @@
+//! 源码零上游产品名（品牌）字面量契约（G5-06／任务书 v5 §G5、T457／FR-828）。
+//!
+//! 自有 Rust 源代码与注释（`crates/**/*.rs`、`tests/**/*.rs` 及各自的 `Cargo.toml`）
+//! 不得出现上游产品名（四种大小写变体：全大写、首字母大写、全小写、混合大小写）；
+//! 一律按原大小写对应为 `whcode`／`WHCode`／`WHCODE`（2026-11-17 更名批次口径）。
+//!
+//! 历史文档（`docs/`、`CHANGELOG.md`、`research/`）、i18n 文案与外部基线文档产物名不在
+//! 替换范围；三个功能性字面量（旧工作区目录禁令常量、外部参考克隆目录名、基线矩阵
+//! 文档路径）按行登记豁免，理由写在本文件 `ALLOWLIST`，新增即失败。
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// 扫描范围：自有 Rust 源码与测试及其清单文件。
+const SCAN_ROOTS: &[&str] = &["crates", "tests"];
+
+/// 命中判定的不区分大小写特征串（避免本文件出现被扫描的字面量本身）。
+const FORBIDDEN: &str = concat!("zc", "ode");
+
+/// 旧工作区目录禁令常量的行内特征（拼接书写，避免被本契约自身命中）。
+const NEEDLE_LEGACY_DIR: &str = concat!("\".z", "code/\"");
+
+/// 外部参考克隆目录名（清理永久豁免项）。
+const NEEDLE_EXTERNAL_CLONE: &str = concat!("\"zc", "ode-src\"");
+
+/// 基线矩阵文档产物路径（`docs/` 不在源码更名范围）。
+const NEEDLE_MATRIX_DOC: &str = concat!("docs/matrices/zc", "ode4-ui-parity.md");
+
+/// 行级豁免：`(相对路径, 行内特征子串, 理由)`。特征子串须在文件中逐字出现，
+/// 豁免只覆盖包含该子串的行，不豁免整文件；理由缺失或子串未命中时测试失败。
+const ALLOWLIST: &[(&str, &str, &str)] = &[
+    (
+        "crates/whcode-domain/src/i18n.rs",
+        NEEDLE_LEGACY_DIR,
+        "旧工作区目录禁令常量：该行为迁移期识别并拒绝旧目录残留配置的判定，改名会改变行为",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/clean.rs",
+        NEEDLE_EXTERNAL_CLONE,
+        "外部参考源码克隆目录名：清理永久豁免项，该克隆为真实存在的外部参考源码",
+    ),
+    (
+        "tests/contract/test_whcode4_parity.rs",
+        NEEDLE_MATRIX_DOC,
+        "基线矩阵文档产物路径：`docs/` 不在源码更名范围",
+    ),
+];
+
+fn collect_files(dir: &Path, extensions: &[&str], out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_files(&path, extensions, out);
+        } else if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| extensions.contains(&ext))
+        {
+            out.push(path);
+        }
+    }
+}
+
+/// 返回 `(相对路径, 行号)` 形式的命中（行号从 1 开始）；豁免行不记入。
+fn violations_in_text(path: &str, text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        if !line.to_ascii_lowercase().contains(FORBIDDEN) {
+            continue;
+        }
+        if ALLOWLIST
+            .iter()
+            .any(|(file, needle, _)| *file == path && line.contains(needle))
+        {
+            continue;
+        }
+        found.push(format!("{path}:{}", index + 1));
+    }
+    found
+}
+
+#[test]
+fn source_has_no_upstream_brand_literal() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("tests crate 必须有仓库根父目录");
+    let mut files = Vec::new();
+    for scan_root in SCAN_ROOTS {
+        collect_files(&root.join(scan_root), &["rs", "toml"], &mut files);
+    }
+    let mut violations = Vec::new();
+    for path in files {
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let display = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .display()
+            .to_string()
+            .replace('\\', "/");
+        violations.extend(violations_in_text(&display, &text));
+    }
+    assert!(
+        violations.is_empty(),
+        "源码仍含上游产品名字面量（G5-06）：\n{}",
+        violations.join("\n")
+    );
+}
+
+#[test]
+fn allowlist_entries_all_exist_with_reasons() {
+    for (file, needle, reason) in ALLOWLIST {
+        assert!(!reason.is_empty(), "{file} 豁免必须写明理由");
+        assert!(!needle.is_empty(), "{file} 豁免特征不得为空");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("tests crate 必须有仓库根父目录")
+            .join(file);
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        assert!(
+            text.contains(needle),
+            "豁免条目 {file} 的特征 `{needle}` 未在文件中找到（豁免已过期）"
+        );
+    }
+}
+
+#[test]
+fn detector_flags_planted_brand_and_honors_allowlist() {
+    let planted_text = format!(
+        "//! 对照上游基线的语义\nconst A: &str = \"Z{}CODE\";\nconst B: &str = \".z{} /\";\nconst C: &str = \"whcode\";\n",
+        "CODE", "code"
+    );
+    let planted = violations_in_text("crates/fixtures/planted.rs", &planted_text);
+    assert_eq!(planted.len(), 2, "大写与含小写变体的品牌名必须都被检测到");
+
+    let allowed = violations_in_text(
+        "crates/whcode-domain/src/i18n.rs",
+        concat!(
+            "        const LEGACY_DIR: &str = \"",
+            "\".z",
+            "ode/\"",
+            " // 禁令本身\n",
+        ),
+    );
+    assert!(allowed.is_empty(), "已登记豁免的特征子串不得被计入违规");
+}

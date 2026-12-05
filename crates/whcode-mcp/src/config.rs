@@ -25,7 +25,7 @@ pub const MAX_SERVERS: usize = 8;
 /// 单服务器显式 env 键数上限（ADR-054 §2.9：授权通道收口，防配置膨胀）。
 pub const MAX_ENV_KEYS: usize = 16;
 
-/// 默认请求超时（毫秒；与 ZCode `MCP_TOOL_TIMEOUT_MS` 同口径，ADR-054 §2.5）。
+/// 默认请求超时（毫秒；与 whcode `MCP_TOOL_TIMEOUT_MS` 同口径，ADR-054 §2.5）。
 pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;
 
 /// 请求超时上限（毫秒）。

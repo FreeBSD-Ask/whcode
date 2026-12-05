@@ -4,7 +4,7 @@
 //! 分叉与恢复自动继承）。本模块负责命令分类、权限判定与视图封装；存储原语在
 //! `whcode-store::goal`。
 //!
-//! 命令语义对齐 ZCode v4：`/goal <文本>` 与 `/target <文本>` 设置或替换目标；
+//! 命令语义对齐 whcode v4：`/goal <文本>` 与 `/target <文本>` 设置或替换目标；
 //! `/goal replace <文本>` 显式替换；`/goal resume` 恢复既有目标；空 `/goal` 显式提示，
 //! **不得**降级为普通提示词。`/goal show|pause|clear` 在 v4 协议中尚无对应命令载荷，
 //! 本实现显式拒绝而不是猜语义。
@@ -139,7 +139,7 @@ pub fn current(
 
 /// 设置或替换目标。
 ///
-/// 首次设置为 `set`，已有目标为 `replace`；显式 `replace` 与普通写法同义（ZCode 的
+/// 首次设置为 `set`，已有目标为 `replace`；显式 `replace` 与普通写法同义（whcode 的
 /// `sendGoalCommand` 亦为“设置或更新”）。目标状态置 `active`。
 ///
 /// # Errors

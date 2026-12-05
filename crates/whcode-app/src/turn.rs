@@ -1302,7 +1302,7 @@ fn run_turn_inner(
             let _ = whcode_store::save_anchor(conn, &anchor);
         }
 
-        // ── 终止判定：无工具调用即完成（对齐 ZCode turn-model-step）────────
+        // ── 终止判定：无工具调用即完成（对齐 whcode turn-model-step）────────
         if step_tool_calls.is_empty() {
             break TerminationReason::ModelFinished;
         }

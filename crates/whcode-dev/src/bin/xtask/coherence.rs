@@ -3541,9 +3541,7 @@ fn run_selftest() -> Result<i32, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        delegate, delegate_subcommand, is_known_delegate_subcommand, Context,
-    };
+    use super::{Context, delegate, delegate_subcommand, is_known_delegate_subcommand};
 
     #[test]
     fn rust_delegate_form_accepts_registered_subcommands() {

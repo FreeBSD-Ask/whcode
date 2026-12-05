@@ -12,7 +12,7 @@ use duckdb::{Connection, OptionalExt, params};
 use serde::{Deserialize, Serialize};
 use whcode_domain::{ErrorCode, WhError};
 
-/// 窗格数上限（1—4，与 ZCode 分屏一致）。
+/// 窗格数上限（1—4，与 whcode 分屏一致）。
 pub const MAX_PANES: u8 = 4;
 /// 会话标识上限（字符；超出显式拒绝）。
 pub const MAX_LAYOUT_SESSION_CHARS: usize = 128;

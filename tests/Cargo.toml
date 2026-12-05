@@ -25,15 +25,15 @@ path = "contract/test_db_toolchain_no_python.rs"
 name = "duckdb_version_single_source"
 path = "contract/test_duckdb_version_single_source.rs"
 
-# ZCode 4.0 对等矩阵结构契约（任务书 v4 T438／FR-809／ADR-105）。
+# 基线 4.0 对等矩阵结构契约（任务书 v4 T438／FR-809／ADR-105）。
 [[test]]
-name = "zcode4_parity"
-path = "contract/test_zcode4_parity.rs"
+name = "whcode4_parity"
+path = "contract/test_whcode4_parity.rs"
 
 # GUI／TUI 会话区布局结构契约（任务书 v4 T441／FR-812）。
 [[test]]
-name = "zcode4_layout"
-path = "contract/test_zcode4_layout.rs"
+name = "whcode4_layout"
+path = "contract/test_whcode4_layout.rs"
 
 [[test]]
 name = "turn_loop"
@@ -191,6 +191,11 @@ workspace = true
 [[test]]
 name = "frontend_parity"
 path = "contract/test_frontend_parity.rs"
+
+# 源码零上游产品名字面量契约（任务书 v5 §G5 G5-06）。
+[[test]]
+name = "source_no_legacy_brand"
+path = "contract/test_source_no_legacy_brand.rs"
 
 # 默认不联网契约门禁（NFR-213、ADR-031 决策 4；网络栈只进 http feature 与装配根）。
 [[test]]

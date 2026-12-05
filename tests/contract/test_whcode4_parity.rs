@@ -1,4 +1,4 @@
-//! ZCode 4.0 对等矩阵结构契约（T438／FR-809／ADR-105）。
+//! 基线 4.0 对等矩阵结构契约（T438／FR-809／ADR-105）。
 //!
 //! 只校验矩阵的**结构**：基线锚点、域覆盖、状态枚举、`缺` 必有目标 FR、
 //! `有意差异` 必有差异／代价／承担者与复审触发、UI 七组齐全。
@@ -30,6 +30,7 @@ struct Row {
 }
 
 fn matrix_path() -> PathBuf {
+    // 文档产物名不在源码更名范围（`docs/` 保留基线矩阵原名），此处为外部基线路径引用。
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/matrices/zcode4-ui-parity.md")
 }
 
@@ -128,10 +129,7 @@ fn validate(row: &Row) -> Vec<String> {
 #[test]
 fn matrix_declares_baseline_and_domains() {
     let text = matrix_text();
-    assert!(
-        text.contains(BASELINE),
-        "矩阵必须写入 ZCode 4.0 基线 commit"
-    );
+    assert!(text.contains(BASELINE), "矩阵必须写入基线 commit");
     let rows = parse_rows(section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
     assert!(rows.len() >= 60, "域级矩阵行数不足：{}", rows.len());
     let domains: BTreeSet<char> = rows

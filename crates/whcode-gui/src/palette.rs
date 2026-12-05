@@ -5,7 +5,7 @@
 //! 因此权限检查与审计不因入口不同而分叉（FR-815 判据）。
 //!
 //! 设计口径：
-//! - **来源分组**对齐 ZCode `docs/ui/command-center-cmd-k.md` 的分组模型
+//! - **来源分组**对齐 whcode `docs/ui/command-center-cmd-k.md` 的分组模型
 //!   （`Suggested`／`Chat`／`Navigation`／`Panels`／`Configure`／`App`），空组不展示；
 //! - **面板快捷键**默认平台主修饰键 + `K`（macOS 为 Command，其余为 Ctrl）；
 //! - **可配置**由装配根传入覆盖（`ui.shortcuts`，动作 id → 绑定串），本模块负责
@@ -171,7 +171,7 @@ impl Shortcut {
     }
 }
 
-/// 命令来源分组（ZCode Command Center 的分组模型）。
+/// 命令来源分组（whcode Command Center 的分组模型）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     /// 建议：新建、设置。
@@ -670,7 +670,7 @@ impl Default for PaletteState {
 }
 
 impl PaletteState {
-    /// 打开并重置查询与选中（范围保留上次选择——ZCode 的范围 tab 记忆）。
+    /// 打开并重置查询与选中（范围保留上次选择——whcode 的范围 tab 记忆）。
     pub fn open(&mut self) {
         self.open = true;
         self.query.clear();
@@ -706,7 +706,7 @@ impl PaletteState {
     }
 }
 
-/// 查询归一化：去首尾空白、小写；`>` 前缀按 ZCode 语义限定命令（本面板全是命令，
+/// 查询归一化：去首尾空白、小写；`>` 前缀按 whcode 语义限定命令（本面板全是命令，
 /// 故仅剥掉前缀；`#`／`@` 的任务／文件范围未实现，按字面匹配——不伪装支持）。
 #[must_use]
 pub fn normalize_query(query: &str) -> String {

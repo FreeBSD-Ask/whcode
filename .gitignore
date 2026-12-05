@@ -17,6 +17,8 @@
 # 构建体积与清理证据（2026-12-01，ADR-109／FR-829／Check 530）。
 !/artifacts/build-cache-2026-12-01.txt
 !/artifacts/clean-run-2026*.json
+# 源码零上游产品名字面量证据（2026-12-05，G5-06／T457）。
+!/artifacts/source-no-legacy-brand-2026-12-05.md
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
 !/artifacts/gnullvm-migration-2026-11-14.md
 # ADR-043：ARM64 安装验证记录由原生 windows-11-arm runner 产出，随仓库版本化后可复核。

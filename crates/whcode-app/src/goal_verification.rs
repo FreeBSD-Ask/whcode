@@ -1,6 +1,6 @@
 //! # Goal 验证分界与迭代归属（T447／FR-818／ADR-105）
 //!
-//! 对齐 ZCode `v4.0.0` 的 `docs/chat/goal-verification-divider.md`：验证是 turn 后的
+//! 对齐 whcode `v4.0.0` 的 `docs/chat/goal-verification-divider.md`：验证是 turn 后的
 //! 合成分界，不是助手工作日志。本模块只做**状态与行身份**语义：
 //!
 //! - 行身份 `goal:<targetId>:iteration:<n>`：同一次迭代的 `started` 与终态更新同一行；

@@ -1,7 +1,7 @@
 //! V4 会话投影（FR-810／ADR-105）：事件与消息 → 只读投影行。
 //!
 //! 前端只消费投影行，不从平铺消息重新推导 turn 边界、工具状态或结束状态。本模块
-//! 是**只读**适配层：不写库、不复制 ZCode 的 TypeScript 实现，投影规则以
+//! 是**只读**适配层：不写库、不复制 whcode 的 TypeScript 实现，投影规则以
 //! `docs/v4-refactor/02-projection.md` 与 `10-protocol-spec.md` 的行为为准。
 //!
 //! 已覆盖：turn 头、用户输入、assistant 正文、工具调用（开始／结束合并）、交付物、
@@ -109,7 +109,7 @@ pub enum ProjectionRow {
 impl ProjectionRow {
     /// 行身份（增量 upsert／remove 的稳定键；与展示文案无关）。
     ///
-    /// 身份规则对齐 ZCode 的 rowId 口径：同一事实的更新（工具调用 Started→Finished、
+    /// 身份规则对齐 whcode 的 rowId 口径：同一事实的更新（工具调用 Started→Finished、
     /// turn 状态变化）落在同一个 rowId 上，增量只发 upsert；行消失发 remove。
     #[must_use]
     pub fn row_id(&self) -> String {
@@ -542,7 +542,7 @@ pub struct ProjectionDelta {
     pub ops: Vec<DeltaOp>,
 }
 
-/// 重同步裁决（与 ZCode `04-sync-and-recovery.md` 的 resume／snapshot 二分对齐）。
+/// 重同步裁决（与 whcode `04-sync-and-recovery.md` 的 resume／snapshot 二分对齐）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ResyncPlan {
     /// base 就是当前水位：无需传输（空 resume）。

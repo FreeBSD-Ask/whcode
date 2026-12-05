@@ -172,7 +172,7 @@ impl GuiTheme {
         }
     }
 
-    /// diff 增／删行色（T260／FR-622）：whcode 系取冻结终端调色板（与 ZCode 同源
+    /// diff 增／删行色（T260／FR-622）：whcode 系取冻结终端调色板（与 whcode 同源
     /// `#1e8a3e`／`#e03131`、`#46bf72`／`#ff5c5c`）；既有四套没有冻结终端调色板，
     /// 两态回落前景色——不引入主题外颜色，状态仍由 `+`／`-` 前缀判定（ui-design §3）。
     #[must_use]
@@ -361,7 +361,7 @@ const PANE_PREVIEW_ENTRIES: usize = 8;
 const FILE_CHANGES_LIMIT: usize = 8;
 /// 通知队列容量（G2-03；有界，超出丢最旧）。
 const NOTICE_QUEUE_CAP: usize = 8;
-/// side pane 固定宽度（T443；与 ZCode 右侧面板同量级）。
+/// side pane 固定宽度（T443；与 whcode 右侧面板同量级）。
 const SIDE_PANE_WIDTH: f32 = 340.0;
 /// side pane 文件预览行数上限。
 const SIDE_PREVIEW_LINES: usize = 200;
@@ -389,7 +389,7 @@ const PANE_PREVIEW_CHARS: usize = 240;
 const PALETTE_INPUT_ID: &str = "whcode-palette-input";
 /// 命令面板可见行数上限（视图有界；超出经滚动条查看，不拉长主区）。
 const PALETTE_MAX_ROWS: usize = 8;
-/// 命令面板宽度（逻辑像素；ZCode Command Center 为居中窄面板）。
+/// 命令面板宽度（逻辑像素；whcode Command Center 为居中窄面板）。
 const PALETTE_WIDTH: f32 = 560.0;
 
 /// 读面详情／门禁摘要文本上限（ADR-091／FR-799）：事件详情与 Spec 门禁摘要各
@@ -703,7 +703,7 @@ pub trait ModelEditor {
 pub struct RunOptions {
     /// 主题（FR-612）。
     pub theme: GuiTheme,
-    /// 工作区目录名（侧栏「项目」分区显示；ZCode 侧栏同样按项目组织任务）。
+    /// 工作区目录名（侧栏「项目」分区显示；whcode 侧栏同样按项目组织任务）。
     pub workspace: String,
     /// 界面文本层（FR-615）：默认 zh-CN + en 回退。
     pub texts: I18n,
@@ -1043,7 +1043,7 @@ enum Message {
     /// ADR-102：顺序切换视图（`Tab` 前进、`Shift+Tab` 后退），免记数字键。
     CycleView(i32),
     NextSession,
-    /// ADR-102 功能对齐：点击侧栏任务行直接选中该会话并进入对话（ZCode 行为）。
+    /// ADR-102 功能对齐：点击侧栏任务行直接选中该会话并进入对话（whcode 行为）。
     SelectSession(usize),
     PrevSession,
     Refresh,
@@ -1320,7 +1320,7 @@ struct State {
     /// 未过滤的会话行（目录视图的原始集合；过滤/排序只作用于快照副本）。
     all_sessions: Vec<ViewSessionRow>,
     /// 侧栏常驻会话目录（ADR-102 功能对齐）：过滤＋排序后的结果，任何视图下都在，
-    /// 与主区当前快照解耦——ZCode 的侧栏任务列表同样常驻。
+    /// 与主区当前快照解耦——whcode 的侧栏任务列表同样常驻。
     sidebar_sessions: Vec<ViewSessionRow>,
     /// 工作区目录名（侧栏「项目」分区；空串表示装配未提供）。
     workspace_name: String,
@@ -3880,7 +3880,7 @@ fn apply_skill_mention(input: &mut String, name: &str) {
 
 fn chat_submit(state: &mut State) -> Task<Message> {
     // 斜杠命令（ADR-102 功能对齐）：GUI 本地动作，不经模型、不写事件。
-    // ZCode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
+    // whcode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
     let typed = state.chat_input.trim().to_string();
     // T447／FR-818：`/goal`／`/target` 是会话状态命令，不落模型、不降级为普通提示。
     let goal = whcode_app::parse_goal_command(&typed);
@@ -3930,7 +3930,7 @@ fn chat_submit(state: &mut State) -> Task<Message> {
     let session = match state.selected_session() {
         Some(session) => session,
         None => {
-            // 任务草稿首发：未持久草稿 pane 在此刻晋升为正式会话（ZCode draft 语义）。
+            // 任务草稿首发：未持久草稿 pane 在此刻晋升为正式会话（whcode draft 语义）。
             if !state.draft_active {
                 state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
                 return Task::none();
@@ -5054,7 +5054,7 @@ fn control_colors(theme: GuiTheme) -> ControlColors {
     }
 }
 
-/// 控件圆角（`md`：按钮与输入框；ZCode 的 `--radius-md` 同档）。
+/// 控件圆角（`md`：按钮与输入框；whcode 的 `--radius-md` 同档）。
 fn control_radius() -> iced::border::Radius {
     iced::border::radius(f32::from(whcode_domain::theme_tokens::spec::RADIUS_MD))
 }
@@ -5129,7 +5129,7 @@ fn control_button_style(
 }
 
 /// 卡片容器样式（ADR-102）：`card` 底 + 1px `border` + `xl` 圆角。
-/// 不用投影：ZCode 的 elevation 在原生渲染里以边框＋底纹近似（预算中性）。
+/// 不用投影：whcode 的 elevation 在原生渲染里以边框＋底纹近似（预算中性）。
 fn card_style(theme: GuiTheme) -> container::Style {
     let colors = control_colors(theme);
     container::Style {
@@ -5145,7 +5145,7 @@ fn card_style(theme: GuiTheme) -> container::Style {
     }
 }
 
-/// 1px 分隔线（ADR-102 细粒度对齐）：ZCode 的顶栏有 `border-b`、状态栏有上边线，
+/// 1px 分隔线（ADR-102 细粒度对齐）：whcode 的顶栏有 `border-b`、状态栏有上边线，
 /// iced 的 Border 四边同宽，故用 1px 空容器画单边线。
 fn hairline<'a>(theme: GuiTheme) -> Element<'a, Message> {
     let color = control_colors(theme).border;
@@ -5161,7 +5161,7 @@ fn hairline<'a>(theme: GuiTheme) -> Element<'a, Message> {
 
 /// 主输入区外壳样式（ADR-102）：`card` 底 + 1px 边框 + `2xl` 圆角。
 ///
-/// ZCode DESIGN：普通输入是 `rounded-lg`，只有「主聊天输入壳」是获批的 `rounded-2xl` 例外。
+/// whcode DESIGN：普通输入是 `rounded-lg`，只有「主聊天输入壳」是获批的 `rounded-2xl` 例外。
 fn composer_style(theme: GuiTheme) -> container::Style {
     let colors = control_colors(theme);
     container::Style {
@@ -5177,7 +5177,7 @@ fn composer_style(theme: GuiTheme) -> container::Style {
     }
 }
 
-/// 侧栏面板样式（ADR-102）：`sidebar` 底 + 1px 边框 + `xl` 圆角——ZCode 的侧栏
+/// 侧栏面板样式（ADR-102）：`sidebar` 底 + 1px 边框 + `xl` 圆角——whcode 的侧栏
 /// 是一块独立面板，靠边框与主区分隔（四套铁律主题无边框，保持原观感）。
 fn sidebar_panel_style(theme: GuiTheme) -> container::Style {
     let colors = control_colors(theme);
@@ -5258,7 +5258,7 @@ fn badge_style(theme: GuiTheme) -> container::Style {
     }
 }
 
-/// 侧栏分组标题（ADR-102 功能对齐）：ZCode 的分区语义（任务／项目／视图），
+/// 侧栏分组标题（ADR-102 功能对齐）：whcode 的分区语义（任务／项目／视图），
 /// 用小号次级前景色，只做分组不做交互。
 fn sidebar_section<'a>(state: &'a State, key: &'static str) -> Element<'a, Message> {
     let subtle = control_colors(state.theme).subtle;
@@ -5309,7 +5309,7 @@ fn session_tabs(state: &State) -> Option<Element<'_, Message>> {
     )
 }
 
-/// 相对更新时间（侧栏任务行右侧）：与 ZCode 任务行一致显示「多久前更新」。
+/// 相对更新时间（侧栏任务行右侧）：与 whcode 任务行一致显示「多久前更新」。
 ///
 /// 只在重绘时读一次系统时间——不建定时器（FR-714）。
 fn relative_time_label(state: &State, then_ms: i64) -> String {
@@ -5349,7 +5349,7 @@ fn sidebar_title(text: &str) -> String {
 
 /// 侧栏任务行（ADR-102 功能对齐）：会话标题 + 选中竖条，点击直接进入对话。
 ///
-/// 这是 ZCode 侧栏「任务列表」的等价物——侧栏承载**真实数据**（有哪些会话），
+/// 这是 whcode 侧栏「任务列表」的等价物——侧栏承载**真实数据**（有哪些会话），
 /// 不再是内部视图的目录。
 fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
     let theme = state.theme;
@@ -6288,7 +6288,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         .padding([SP_1, SP_2])
         .text_size(FONT_SM)
         .width(Length::Fixed(210.0));
-    // 计划模式切换器（ADR-102：ZCode 把权限模式放在 composer 内，一眼可见当前态）。
+    // 计划模式切换器（ADR-102：whcode 把权限模式放在 composer 内，一眼可见当前态）。
     // 状态取自 `snapshot.plan_active`（`plan::is_active` 的只读镜像），不本地缓存，
     // 避免与命令层真实状态漂移。
     let plan_active = state.snapshot.plan_active;
@@ -6556,7 +6556,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     if let Some(models) = state.model_status.as_deref() {
         body.push(rich_line(models, true, FONT_SM));
     }
-    // ADR-102 主界面对齐（ZCode composer 形制）：对话流占满上方，输入区固定在底部；
+    // ADR-102 主界面对齐（whcode composer 形制）：对话流占满上方，输入区固定在底部；
     // 输入框满宽，发送／取消／模型在下一行——不再把输入框挤在按钮中间。
     let subtle = control_colors(state.theme).subtle;
     // 空态判定看「有没有对话内容」，不看 body 是否为空——提示行也会进 body，
@@ -6575,7 +6575,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let conversation: Element<'_, Message> = if empty {
-        // ZCode 空态：居中欢迎语 + 一个可点入口，而不是左上角一行提示加大片空白。
+        // whcode 空态：居中欢迎语 + 一个可点入口，而不是左上角一行提示加大片空白。
         let chooser = button(rich_line(
             state.texts.resolve("gui.chat.pick_session"),
             false,
@@ -6614,12 +6614,12 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         .height(Length::Fill)
         .into()
     };
-    // ZCode composer：输入框与操作同在一个圆角卡片里——上为输入、下为模型与按钮，
+    // whcode composer：输入框与操作同在一个圆角卡片里——上为输入、下为模型与按钮，
     // 发送在最右（主操作），不再是三行分离控件。
     let composer_theme = state.theme;
     let rtl = is_rtl_locale(&state.texts.locale);
     let mut composer_column = column![
-        // 第一行：输入框 + 发送（发送在输入框右端，ZCode 形态）。
+        // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
         row(mirrored_order(
             rtl,
             vec![container(input).width(Length::Fill).into(), send.into(),],
@@ -6632,7 +6632,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             vec![
                 colored_line(provider_label, false, FONT_XS, subtle),
                 model_picker.into(),
-                // 计划模式紧随模型选择（ZCode 权限模式同位置）。
+                // 计划模式紧随模型选择（whcode 权限模式同位置）。
                 plan_toggle.into(),
                 container(column![]).width(Length::Fill).into(),
                 pick_file.into(),
@@ -7320,7 +7320,7 @@ fn grouped_task_indexes(tasks: &[ViewTaskRow]) -> Vec<(String, Vec<usize>)> {
         .collect()
 }
 
-/// 任务面板体（FR-747／T442）：按状态分组（ZCode 任务侧栏的分组视图），组内保留
+/// 任务面板体（FR-747／T442）：按状态分组（whcode 任务侧栏的分组视图），组内保留
 /// 依赖缩进与重试计数；行数有界（≤50）。
 fn task_body(state: &State) -> Element<'_, Message> {
     if state.snapshot.tasks.is_empty() {
@@ -7430,7 +7430,7 @@ fn task_buttons(state: &State) -> Element<'_, Message> {
 }
 
 fn view(state: &State) -> Element<'_, Message> {
-    // ADR-102 功能对齐（ZCode 侧栏组织）：顶部「新建会话」主操作 → 「视图」分区 →
+    // ADR-102 功能对齐（whcode 侧栏组织）：顶部「新建会话」主操作 → 「视图」分区 →
     // 「设置」分区。文字是功能名，右侧数字是该功能的数据条数，不再是内部键位。
     let action_theme = state.theme;
     let new_session = button(rich_line(
@@ -7491,7 +7491,7 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     }
-    // 「会话」分区：真实会话列表（ZCode 侧栏任务列表的等价物）。
+    // 「会话」分区：真实会话列表（whcode 侧栏任务列表的等价物）。
     items.push(sidebar_section(state, "gui.sidebar.group.sessions"));
     if state.sidebar_sessions.is_empty() {
         let subtle = control_colors(state.theme).subtle;
@@ -7544,7 +7544,7 @@ fn view(state: &State) -> Element<'_, Message> {
             );
         }
     }
-    // 归档开关（ZCode 的「归档任务」等价物）。
+    // 归档开关（whcode 的「归档任务」等价物）。
     let archive_theme = state.theme;
     let archive_label = format!(
         "{}: {}",
@@ -7567,7 +7567,7 @@ fn view(state: &State) -> Element<'_, Message> {
             })
             .into(),
     );
-    // 「项目」分区：当前工作区（ZCode 侧栏按项目组织任务；本仓库单工作区，故为一行）。
+    // 「项目」分区：当前工作区（whcode 侧栏按项目组织任务；本仓库单工作区，故为一行）。
     items.push(sidebar_section(state, "gui.sidebar.group.project"));
     let project_theme = state.theme;
     let project_label = if state.workspace_name.is_empty() {
@@ -7603,7 +7603,7 @@ fn view(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| sidebar_style(panel_theme, panel_selected, status))
         .into(),
     );
-    // 固定 264（ZCode 的默认与最小宽度相同，不随窗口收窄）。
+    // 固定 264（whcode 的默认与最小宽度相同，不随窗口收窄）。
     let sidebar_theme = state.theme;
     let sidebar_width = f32::from(whcode_domain::theme_tokens::spec::SIDEBAR_WIDTH);
     let sidebar = container(column![
@@ -7680,7 +7680,7 @@ fn view(state: &State) -> Element<'_, Message> {
         }
     };
 
-    // 顶栏（ZCode 形制）：左侧当前会话标题（无会话则「开始新对话」），右侧少量动作；
+    // 顶栏（whcode 形制）：左侧当前会话标题（无会话则「开始新对话」），右侧少量动作；
     // 不再有视图标签行与 KPI 条——主区只讲当前对话这一件事。
     let main_theme = state.theme;
     let subtle = control_colors(main_theme).subtle;
@@ -7692,8 +7692,8 @@ fn view(state: &State) -> Element<'_, Message> {
     }
 
     let mut actions: Vec<Element<'_, Message>> = Vec::new();
-    // 选中会话后的行级动作（ZCode 任务行的重命名／归档／删除菜单，这里放在顶栏，
-    // 因为 iced 没有右键菜单；动作与 ZCode 同名同义）。
+    // 选中会话后的行级动作（whcode 任务行的重命名／归档／删除菜单，这里放在顶栏，
+    // 因为 iced 没有右键菜单；动作与 whcode 同名同义）。
     if state.selected.is_some() && !state.panels_open {
         let quick = |key: &'static str, message: Message| -> Element<'_, Message> {
             button(rich_line(state.texts.resolve(key), false, FONT_SM))
@@ -7752,7 +7752,7 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     }
-    // 顶栏右侧常驻「设置」入口（ZCode 也在顶栏给设置）。
+    // 顶栏右侧常驻「设置」入口（whcode 也在顶栏给设置）。
     actions.push(
         button(rich_line(
             state.texts.resolve("gui.sidebar.group.settings"),
@@ -8739,7 +8739,7 @@ mod tests {
         );
     }
 
-    /// ADR-102 主界面对齐：打开即对话（ZCode 行为），侧栏目录与主区视图解耦。
+    /// ADR-102 主界面对齐：打开即对话（whcode 行为），侧栏目录与主区视图解耦。
     #[test]
     fn defaults_to_chat_with_sidebar_sessions() {
         let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
@@ -9597,7 +9597,7 @@ mod tests {
 
     /// ADR-102：聚焦态边框换 `primary`，聚焦位置可辨。
     ///
-    /// 实测口径：ZCode `zai-dark` 的 `--color-input` 与 `--color-input-focused` 同值
+    /// 实测口径：whcode `zai-dark` 的 `--color-input` 与 `--color-input-focused` 同值
     /// （#2b2b2b），聚焦差异只由边框承担——断言按真实 token 写，不假设底色必然变化。
     #[test]
     fn field_style_marks_focus() {

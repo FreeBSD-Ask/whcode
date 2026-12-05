@@ -22,7 +22,7 @@ pub struct SkillEntry {
 
 /// 扫描工作区的 `.whcode/skills/` 目录（FR-735）。
 ///
-/// 不递归（与 ZCode 一致）；每个子目录下有 `SKILL.md` 即收录。
+/// 不递归（与 whcode 一致）；每个子目录下有 `SKILL.md` 即收录。
 /// 坏文件（无 frontmatter 或解析失败）跳过并返回 warnings。
 ///
 /// # Errors
@@ -239,7 +239,7 @@ pub struct ImportOutcome {
 /// 从外部目录导入技能到工作区（T449／FR-820）。
 ///
 /// 目标固定为 `<workspace>/.whcode/skills/<target_name>/`；**目标已存在则拒绝**
-/// （不覆盖现有技能，与 ZCode 导入策略一致）。SKILL.md 必须存在且 frontmatter
+/// （不覆盖现有技能，与 whcode 导入策略一致）。SKILL.md 必须存在且 frontmatter
 /// 合法；递归复制时跳过符号链接，文件数 ≤ [`MAX_IMPORT_FILES`]、总体积 ≤
 /// [`MAX_IMPORT_BYTES`]，超出即拒绝（不复制一半）。
 ///

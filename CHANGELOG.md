@@ -13,6 +13,22 @@
 
 ### 变更
 
+- **Hook 真实子进程执行器设计（2026-12-05，T449 续／FR-820／ADR-114／ADR-120）**：新增 ADR-120（提议，
+  设计先行＋威胁模型）——把 `run_ready` 的注入执行器落地为受限子进程：仅跑已信任且匹配的 Hook、工作目录
+  限定工作区、环境剔除密钥、超时与输出上限、非零退出＝Failed 失败隔离、并发交全局有界执行器不阻塞事件
+  循环、每次执行写 `hook:<id>` 审计（不记命令/输出正文）。威胁模型覆盖恶意配置（信任门化解）、已信任命令
+  （用户授权）、自动执行放大、凭据泄漏、资源耗尽；沿用 ADR-070 命令处置与 ADR-058 并发。属新增自动执行
+  面，按先威胁模型后代码须批准后实现。证据：adr-limits OK（58 合规）、docs-style 无违规。
+
+- **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
+  （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、
+  `web-smoke`、`analyze-nfr204`）完成 CI 与文档收口并删除：`platform-verification.yml`
+  三处语义门禁与 action 门禁、`codeql.yml` 两处门禁（移到工具链就绪后、仅 rust job）、
+  `package-freebsd.sh` 的 TUI／Web 冒烟均改走 `cargo run … whcode-xtask`；`PYTHON_ALLOWLIST`
+  19→12，`codeql.yml` 移出 `toolchain-no-python` 迁移缺口登记。同批完成 G5-06：源码与注释
+  零上游产品名字面量（`crates/**/*.rs`、`tests/**/*.rs`），新增 `source_no_legacy_brand`
+  契约（含植入样本与行级豁免理由校验），两个契约测试文件与目标更名为 `test_whcode4_*`／
+  `whcode4_*`。证据：`artifacts/source-no-legacy-brand-2026-12-05.md`。
 - **自动化 serve 循环端到端收口（2026-12-05，T450 续／ADR-119）**：抽出 `run_automation_tick`（循环仅在
   60s 节流处调用它），新增确定性端到端单测 `automation_tick_dispatches_turn_end_to_end_with_stub_llm`
   （stub LLM）——闭合 认领→幂等建会话→派发后台 turn→stub 完成整轮→槽位归还→`Succeeded`→`complete_due`

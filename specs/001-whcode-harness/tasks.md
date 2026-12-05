@@ -3726,11 +3726,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   动作经 `HooksSource::trust_hook`／`revoke_hook`（能力 `hook.trust.write`）由装配根
   `WorkspaceHooksSource` 调 `trust_persisted`／`revoke_persisted` 落库并审计，成功后
   重拉由真实持久态驱动、不在本地伪造；只读来源默认“不支持”。gui 1 条、bin
-  `hooks_source` 1 条用例。**登记缺口（不排期）**：真实子进程执行器接线与审计、软链
-  导入与导入 UI（复制已落、软链需平台 junction 协助）、与 ZCode `.zcode/config.json`
-  的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以 `[exercised]`
-  记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
-  信任持久化、CUI 命令与 GUI 信任审批部分。
+  `hooks_source` 1 条用例。**真实子进程执行器**：ADR-120（提议，设计先行＋威胁模型）已立——把
+  `run_ready` 注入执行器落地为受限子进程（仅跑已信任且匹配、工作目录限定工作区、环境剔除密钥、超时与
+  输出上限、非零退出＝Failed 失败隔离、并发交有界执行器不阻塞循环、每次执行写 `hook:<id>` 审计）；
+  待批准后实现。**剩余登记缺口（不排期）**：软链导入与导入 UI（复制已落、软链需平台 junction 协助）、
+  与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以 `[exercised]` 记录
+  只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、信任持久化、
+  CUI 命令、GUI 信任审批与子进程执行器设计部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
@@ -3950,10 +3952,23 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `workflows` 语义门禁通过；AGENTS.md §3 命令改走 Rust。**第八批（2026-12-05，G5-02）**：
   `check-eol.py`（B2）收口——Rust 版 `whcode-xtask -- eol` 早已迁且 CI 步骤已走 Rust，本批
   移出 `PYTHON_ALLOWLIST`、删除脚本、改 CONTRIBUTING.md 命令；`python-inventory` 台账 19/19
-  一致、`toolchain-no-python` 无未登记执行、实跑 CRLF 0／BOM 0。**未完成**：其余 13 个
-  Python 脚本（含 benchmarks、GUI 探针与测量）、`platform-windows` 的
-  setup-windows-llvm／smoke-sensova／web-ui-check、build-release／codeql 的
-  Python 步骤、删除 requirements 与 CI 的 Python 步骤；故不勾选，Check 529 保持 missing。
+  一致、`toolchain-no-python` 无未登记执行、实跑 CRLF 0／BOM 0。**第九批（2026-12-05，
+  G5-02）**：`check-actions`／`check-code-scanning`／`check-release`／`check-workflows`（B2）
+  与 `tui-smoke`／`web-smoke`／`analyze-nfr204`（B4）七个已迁脚本的收口——`platform-verification.yml`
+  的 measurements／perf-budget／desktop 三处语义门禁与 measurements 的 action 门禁、
+  `codeql.yml` 两处门禁（移到工具链就绪后，仅 rust job 执行）、`package-freebsd.sh` 的
+  TUI／Web 冒烟全部改走 `cargo run … whcode-xtask`；七脚本删除，`PYTHON_ALLOWLIST` 19→12，
+  `codeql.yml` 移出 `toolchain-no-python` 缺口登记（3→2）；`python-inventory` 12/12 一致、
+  `workflows`／`check-actions`／`docs-style`／`eol`／`coherence pre` 全绿。**第十批
+  （2026-12-05，G5-06）**：源码与注释零上游产品名字面量——`crates/**/*.rs`、`tests/**/*.rs`
+  按原大小写改为 `whcode`／`WHCode`／`WHCODE`，上游基线语义处改中性表述；契约测试
+  `source_no_legacy_brand` 扫描并要求行级豁免带理由（3 行功能性字面量：旧目录禁令常量、
+  外部参考克隆目录名、基线矩阵文档路径）；两个契约测试文件与目标更名为 `test_whcode4_*`／
+  `whcode4_*`。证据 `artifacts/source-no-legacy-brand-2026-12-05.md`。**未完成**：其余 12 个
+  Python 脚本（`benchmarks/*.py` 6 个、`package-windows.py`、`make-brand-assets.py`、
+  `subset-fonts.py`、`smoke-sensenova.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
+  `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
+  Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）

@@ -7,12 +7,12 @@
 //!
 //! ## 冻结依据与效力
 //!
-//! - 2026-11-06 用户批准冻结（ADR-057 决策 2：批次 R 提案表，`research/zcode-comparison/domain-M2-ui-experience.md` §7）。
-//! - 提案来源：ZCode 基线 `local/zcode-src`@`3c5b2276` 的 `.theme-zai-light`／
+//! - 2026-11-06 用户批准冻结（ADR-057 决策 2：批次 R 提案表 §7，研究记录在 `research/`）。
+//! - 提案来源：上游基线源码克隆（commit `3c5b2276`）的 `.theme-zai-light`／
 //!   `.theme-zai-dark` 块（`packages/ui/src/styles.css:513/677` 起）。
-//! - `foreground` 在 ZCode 源码内为 Tailwind 间接引用（neutral-800／neutral-300），
+//! - `foreground` 在上游基线源码内为 Tailwind 间接引用（neutral-800／neutral-300），
 //!   克隆未含 node_modules；本表按 Tailwind v4 官方默认调色板冻结
-//!   （neutral-800 = `#262626`、neutral-300 = `#d4d4d4`）。若实机对照发现 ZCode
+//!   （neutral-800 = `#262626`、neutral-300 = `#d4d4d4`）。若实机对照发现基线
 //!   渲染值不同，走 ADR-057 复审触发修订本表（当前为登记过的决策，非 `[待验证]`）。
 //!
 //! ## 铁律：既有四套主题不在本表管辖范围
@@ -63,7 +63,7 @@ pub struct ThemeTokens {
     pub ui: &'static UiPalette,
 }
 
-/// 终端 8 色调色板（冻结自 ZCode zai 块 `--color-terminal-*`；bright 系未提取，
+/// 终端 8 色调色板（冻结自上游基线 zai 块 `--color-terminal-*`；bright 系未提取，
 /// 待 B1 有消费方时随复审补齐）。
 pub struct TerminalPalette {
     pub black: &'static str,
@@ -76,10 +76,10 @@ pub struct TerminalPalette {
     pub white: &'static str,
 }
 
-/// 扩展 UI 语义色板（ADR-102，来源 ZCode `zai-light`／`zai-dark` 的 `--color-*` 核心集）。
+/// 扩展 UI 语义色板（ADR-102，来源上游基线 `zai-light`／`zai-dark` 的 `--color-*` 核心集）。
 ///
 /// 与 [`ThemeTokens`] 的 14 个基础 token 分离，避免破坏既有契约与 GUI 调用点；
-/// 值是 ZCode 原值（`color-mix(... transparent)` 已折算为等效 rgba）。
+/// 值是基线原值（`color-mix(... transparent)` 已折算为等效 rgba）。
 /// 这些 token 是“界面看得懂”的基础：卡片/输入框/菜单/浮层/状态各有独立表面色，
 /// 不再靠背景或前景色反相表达层级。
 pub struct UiPalette {
@@ -151,7 +151,7 @@ pub struct UiPalette {
     pub interaction_confirmation_foreground: &'static str,
 }
 
-/// 视觉规格常量（ADR-102，来源 ZCode `DESIGN.md`：Radius／Typography／Spacing／Elevation）。
+/// 视觉规格常量（ADR-102，来源上游基线 `DESIGN.md`：Radius／Typography／Spacing／Elevation）。
 ///
 /// 双端由同一常量派生（GUI 用像素值，Web 写为 CSS 变量并由契约测试断言），
 /// 避免“GUI 一个圆角、Web 另一个圆角”的漂移。
@@ -181,7 +181,7 @@ pub mod spec {
     /// 亚网格档（Tailwind `space-1.5`）：行内元素间的紧凑间隙。
     pub const SPACE_1_5: u16 = 6;
     pub const SPACE_2: u16 = 8;
-    /// 亚网格档（Tailwind `space-2.5`）：ZCode 侧栏条目内距 `px-2.5` 即 10。
+    /// 亚网格档（Tailwind `space-2.5`）：上游基线侧栏条目内距 `px-2.5` 即 10。
     pub const SPACE_2_5: u16 = 10;
     pub const SPACE_3: u16 = 12;
     pub const SPACE_4: u16 = 16;
@@ -200,17 +200,17 @@ pub mod spec {
     pub const SHADOW_MD: &str = "0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%)";
     pub const SHADOW_LG: &str = "0 8px 30px rgb(0 0 0 / 12%)";
 
-    /// 侧栏宽度（px）与对话阅读宽度上限（ZCode 工作区口径）。
-    /// 侧栏宽度（px）：取 ZCode `WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 264`。
+    /// 侧栏宽度（px）与对话阅读宽度上限（上游基线工作区口径）。
+    /// 侧栏宽度（px）：取上游基线 `WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 264`。
     pub const SIDEBAR_WIDTH: u16 = 264;
-    /// 侧栏最小宽度：ZCode 的 `WORKSPACE_SIDEBAR_MIN_WIDTH_PX` 同为 264（不可更窄），
+    /// 侧栏最小宽度：上游基线的 `WORKSPACE_SIDEBAR_MIN_WIDTH_PX` 同为 264（不可更窄），
     /// 故这里 `MIN == WIDTH`——窄窗口靠正文换行适应，不压缩导航。
     pub const SIDEBAR_MIN: u16 = 264;
     pub const SIDEBAR_MAX: u16 = 360;
     pub const CONTENT_MAX_WIDTH: u16 = 880;
 }
 
-/// whcode-day（← ZCode `zai-light`，浅色）。
+/// whcode-day（← 上游基线 `zai-light`，浅色）。
 pub const WHCODE_DAY: ThemeTokens = ThemeTokens {
     name: "whcode-day",
     background: "#f8f8f8",
@@ -231,7 +231,7 @@ pub const WHCODE_DAY: ThemeTokens = ThemeTokens {
     ui: &UI_DAY,
 };
 
-/// whcode-night（← ZCode `zai-dark`，深色；2026-11-06 用户批准为默认主题）。
+/// whcode-night（← 上游基线 `zai-dark`，深色；2026-11-06 用户批准为默认主题）。
 pub const WHCODE_NIGHT: ThemeTokens = ThemeTokens {
     name: "whcode-night",
     background: "#161616",
@@ -252,7 +252,7 @@ pub const WHCODE_NIGHT: ThemeTokens = ThemeTokens {
     ui: &UI_NIGHT,
 };
 
-/// whcode-day 的扩展语义色板（ZCode `zai-light` 原值；`color-mix` 折算为等效 rgba）。
+/// whcode-day 的扩展语义色板（上游基线 `zai-light` 原值；`color-mix` 折算为等效 rgba）。
 pub const UI_DAY: UiPalette = UiPalette {
     background_alt: "#ececee",
     card_selected: "#ffffff",
@@ -289,7 +289,7 @@ pub const UI_DAY: UiPalette = UiPalette {
     interaction_confirmation_foreground: "#166b32",
 };
 
-/// whcode-night 的扩展语义色板（ZCode `zai-dark` 原值；`color-mix` 折算为等效 rgba）。
+/// whcode-night 的扩展语义色板（上游基线 `zai-dark` 原值；`color-mix` 折算为等效 rgba）。
 pub const UI_NIGHT: UiPalette = UiPalette {
     background_alt: "#1a1a1a",
     card_selected: "#2b2b2b",
@@ -502,7 +502,7 @@ mod tests {
 
     /// ADR-102：扩展语义色板的冻结锚点（改动任何值须同步 ADR-102 修订记录）。
     #[test]
-    fn ui_palette_matches_zcode_zai_blocks() {
+    fn ui_palette_matches_baseline_zai_blocks() {
         assert_eq!(WHCODE_DAY.ui.card_selected, "#ffffff");
         assert_eq!(WHCODE_DAY.ui.menu_hover, "#f0f0f0");
         assert_eq!(WHCODE_DAY.ui.primary, "#000000");
@@ -571,7 +571,7 @@ mod tests {
                     theme.name
                 );
             }
-            // ZCode 的 success/confirmation surface：day 用 hex、night 用 rgba，
+            // 基线的 success/confirmation surface：day 用 hex、night 用 rgba，
             // 按原值分别断言，不强制同形态（否则 night 会被 hex 组误判）。
             let is_day = theme.name == "whcode-day";
             assert_eq!(
@@ -593,9 +593,9 @@ mod tests {
         }
     }
 
-    /// ADR-102：视觉规格常量与 ZCode `DESIGN.md` 一致（双端派生锚点）。
+    /// ADR-102：视觉规格常量与上游基线 `DESIGN.md` 一致（双端派生锚点）。
     #[test]
-    fn visual_spec_matches_zcode_design_md() {
+    fn visual_spec_matches_baseline_design_md() {
         use super::spec::*;
         assert_eq!(RADIUS_2XL, 16);
         assert_eq!(RADIUS_XL, 12);
@@ -613,7 +613,7 @@ mod tests {
             (SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5),
             (4, 8, 12, 16, 24)
         );
-        // ZCode 侧栏最小宽度即默认宽度（264），故取 `<=`。
+        // 基线侧栏最小宽度即默认宽度（264），故取 `<=`。
         assert_eq!((SIDEBAR_MIN, SIDEBAR_WIDTH, SIDEBAR_MAX), (264, 264, 360));
     }
 }

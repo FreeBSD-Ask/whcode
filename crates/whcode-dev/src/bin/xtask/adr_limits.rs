@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn numbered_adr_requires_slug_and_markdown() {
-        assert_eq!(numbered_adr("ADR-105-zcode4.md"), Some(105));
+        assert_eq!(numbered_adr("ADR-105-whcode4.md"), Some(105));
         assert_eq!(numbered_adr("ADR-62-x.md"), Some(62));
         assert_eq!(numbered_adr("ADR-1-.md"), None, "空 slug 不算编号 ADR");
         assert_eq!(numbered_adr("ADR-1-x.txt"), None);
