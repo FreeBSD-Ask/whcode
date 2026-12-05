@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **run-baseline 迁 Rust（2026-12-06，B4／T457／FR-828）**：`benchmarks/run-baseline.py` 迁为
+  `whcode-xtask run-baseline`（`bench-measure` 特性）：`sysinfo` 取 CPU／内存、PowerShell
+  CIM 取 OS、`rustc -vV` 取工具链，补齐 `measurement_discipline` 全字段（OS／CPU／内存／
+  工具链／编译类型／脚本路径／UTC／命令行／cargo 路径／平台分离说明），保留夹具自报生成
+  时间并在自报构建类型不一致时写说明；取不到的字段写 `<未取得证据：…>`。`cargo check`／
+  `clippy -D warnings` 通过、xtask 单测 123/123。**live 对跑未取得**：本机安全软件拒绝
+  执行新建构建产物并锁住 `target/debug/whcode-xtask.exe`（`os error 5`，默认／旁路／
+  TEMP／`-j 1`／临时第二二进制名均复现），属环境阻塞非代码失败，如实登记；脚本删除。
+  证据：`artifacts/run-baseline-migration-2026-12-06.md`。
 - **smoke-sensenova 迁 Rust（2026-12-05，B4／T457／FR-828）**：`smoke-sensenova.py` 迁为
   `whcode-xtask smoke-sensenova`——TLS 与系统根证书交给系统 `curl`（ADR-118 路线 B），
   API key 只经临时 `-K` 配置传入、不进 argv 与日志；无凭据判 `skip` 并明示“不是通过”，
@@ -43,8 +52,6 @@
   “大输出不死锁”回归用例——2026-12-04 `codeql.yml` 的 `analyze-rust` 红即 `tar -tf` 列表塞满
   管道、旧实现先等退出后读流而死等 600 s；`feature-parity.md` 补 `hook.run` 行，四端对等门禁
   恢复 90/90。SonarCloud main 复核：Quality Gate passed、0 条未解决 issue。
-<<<<<<< Updated upstream
-=======
 - **measure-resources 迁 Rust（2026-12-05，B4／T457／FR-828／ADR-121）**：
   `.github/scripts/benchmarks/measure-resources.py` 迁为 `whcode-xtask measure-resources`，
   新增可选依赖 `sysinfo`（仅特性 `bench-measure`，默认依赖图不变），保留 50 ms 轮询与

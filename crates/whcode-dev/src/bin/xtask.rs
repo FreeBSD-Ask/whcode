@@ -16,6 +16,7 @@
 //! `clean`（临时文件／中间产物／垃圾文件清理，对齐 clean.py）、
 //! `record-deps`（逐平台构建前置证据记录，对齐 platform-matrix/record_deps.py）、
 //! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
+//! `run-baseline`（基线基准编排与测量纪律字段补齐，可选特性 `bench-measure`，ADR-121）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
@@ -43,6 +44,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
+//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline
 //!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
 
 #[path = "xtask/adr_limits.rs"]
@@ -84,6 +86,9 @@ mod measure_resources;
 mod paths;
 #[path = "xtask/record_deps.rs"]
 mod record_deps;
+#[cfg(feature = "bench-measure")]
+#[path = "xtask/run_baseline.rs"]
+mod run_baseline;
 #[path = "xtask/setup_windows_llvm.rs"]
 mod setup_windows_llvm;
 #[path = "xtask/smoke_sensenova.rs"]
@@ -115,7 +120,6 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-memory-pressure.py",
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/benchmarks/pr-bench-gate.py",
-    ".github/scripts/benchmarks/run-baseline.py",
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
@@ -545,6 +549,12 @@ fn main() {
         #[cfg(not(feature = "bench-measure"))]
         Some("measure-resources") => {
             Err("measure-resources 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
+        }
+        #[cfg(feature = "bench-measure")]
+        Some("run-baseline") => run_baseline::gate_run_baseline(&root, &args[1..]),
+        #[cfg(not(feature = "bench-measure"))]
+        Some("run-baseline") => {
+            Err("run-baseline 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
         }
         #[cfg(feature = "web-smoke")]
         Some("web-smoke") => web_smoke::gate_web_smoke(&root, &args[1..]),

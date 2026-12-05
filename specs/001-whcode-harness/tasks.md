@@ -3990,8 +3990,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   仍被 `gui-probe`／`subset-fonts`／`measure-nfr-budgets` 需要）；`package-windows`／
   `make-brand-assets`／`subset-fonts` 按 `rust-toolchain-policy.md` §5 登记为缺口
   （退出条件：引入经审计的 zip／png／字体解析 crate）。证据
-  `artifacts/smoke-sensenova-parity-2026-12-05.md`。**未完成**：其余 9 个
-  Python 脚本（`benchmarks/*.py` 4 个、`package-windows.py`、`make-brand-assets.py`、
+  `artifacts/smoke-sensenova-parity-2026-12-05.md`。**第十三批（2026-12-06，G5-02）**：
+  `benchmarks/run-baseline.py`（B4）迁为 `whcode-xtask run-baseline`（`bench-measure`
+  特性）：`sysinfo` 取 CPU／内存、PowerShell CIM 取 OS、`rustc -vV` 取工具链，补齐
+  `measurement_discipline` 全字段并保留夹具自报时间；`cargo check`／`clippy -D warnings`
+  通过、xtask 单测 123/123。**live 对跑未取得**：本机安全软件拒绝执行新建构建产物与
+  锁住 `target/debug/whcode-xtask.exe`（`os error 5`，默认／旁路／TEMP／`-j 1`／临时
+  第二二进制名均复现），属环境阻塞而非代码失败，如实登记不冒充；脚本删除。
+  **未完成**：其余 8 个
+  Python 脚本（`benchmarks/*.py` 3 个、`package-windows.py`、`make-brand-assets.py`、
   `subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。

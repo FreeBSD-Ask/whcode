@@ -281,6 +281,74 @@ pub fn parse(text: &str) -> Result<Json, String> {
     Ok(value)
 }
 
+/// 序列化为两空格缩进、非 ASCII 原样保留的 JSON（与 Python
+/// `json.dumps(indent=2, ensure_ascii=False)` 同形；对象键按字典序输出——
+/// 本解析器的 `Object` 是 `BTreeMap`，键序在往返后会归一为字典序，值不变）。
+#[must_use]
+pub fn to_pretty(value: &Json) -> String {
+    let mut out = String::new();
+    write_value(value, 0, &mut out);
+    out
+}
+
+fn write_value(value: &Json, depth: usize, out: &mut String) {
+    match value {
+        Json::Null => out.push_str("null"),
+        Json::Bool(true) => out.push_str("true"),
+        Json::Bool(false) => out.push_str("false"),
+        Json::Number(text) => out.push_str(text),
+        Json::String(text) => {
+            out.push('"');
+            out.push_str(&escape(text));
+            out.push('"');
+        }
+        Json::Array(items) => {
+            if items.is_empty() {
+                out.push_str("[]");
+                return;
+            }
+            out.push_str("[\n");
+            for (index, item) in items.iter().enumerate() {
+                push_indent(out, depth + 1);
+                write_value(item, depth + 1, out);
+                if index + 1 < items.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            push_indent(out, depth);
+            out.push(']');
+        }
+        Json::Object(map) => {
+            if map.is_empty() {
+                out.push_str("{}");
+                return;
+            }
+            out.push_str("{\n");
+            for (index, (key, item)) in map.iter().enumerate() {
+                push_indent(out, depth + 1);
+                out.push('"');
+                out.push_str(&escape(key));
+                out.push('"');
+                out.push_str(": ");
+                write_value(item, depth + 1, out);
+                if index + 1 < map.len() {
+                    out.push(',');
+                }
+                out.push('\n');
+            }
+            push_indent(out, depth);
+            out.push('}');
+        }
+    }
+}
+
+fn push_indent(out: &mut String, depth: usize) {
+    for _ in 0..depth {
+        out.push_str("  ");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,5 +370,18 @@ mod tests {
     fn parses_unicode_escape() {
         let value = parse(r#""\u4e2d""#).expect("解析");
         assert_eq!(value.as_str(), Some("中"));
+    }
+
+    #[test]
+    fn pretty_serializer_matches_python_indent_shape() {
+        let value = parse(r#"{"b": [1, {"x": "中"}], "a": null, "c": true}"#).expect("解析");
+        let text = to_pretty(&value);
+        let expected = "{\n  \"a\": null,\n  \"b\": [\n    1,\n    {\n      \"x\": \"中\"\n    }\n  ],\n  \"c\": true\n}";
+        assert_eq!(text, expected);
+        // 空容器与非法往返不产生的键序：保证可再次解析且值不变。
+        let round = parse(&text).expect("回读");
+        assert_eq!(round, value);
+        assert_eq!(to_pretty(&Json::Array(Vec::new())), "[]");
+        assert_eq!(to_pretty(&Json::Object(BTreeMap::new())), "{}");
     }
 }

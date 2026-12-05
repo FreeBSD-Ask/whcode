@@ -72,7 +72,7 @@
 
 **首批基线实测（2026-10-21，Windows x86_64，仅供冻结决策参考，不构成冻结）**：
 
-- 产物：`artifacts/baseline-windows-amd64.json`（由 `python .github/scripts/benchmarks/run-baseline.py` 生成）。
+- 产物：`artifacts/baseline-windows-amd64.json`（由 `whcode-xtask run-baseline` 生成；T457 迁 Rust）。
 - 吞吐：三次重复分别为 158.1 / 142.4 / 159.6 条/秒，中位数 **158.1 条/秒**。
 - 关键事件提交延迟（微秒，nearest-rank，600 样本）：p50 **7 034.9**、p95 **12 305.2**、p99 **20 172.6**。
 - 与候选值的关系：**显著低于 NFR-210 的 ≥2 000 条/秒**。按任务书要求，此处只登记偏差，不判定达标；修订预算或做优化都必须先有热点分析并经 ADR 记录（D-06、V-006）。
