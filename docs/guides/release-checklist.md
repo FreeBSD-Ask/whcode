@@ -60,7 +60,7 @@ ADR 修改判据）。
 | 判据 | 入口 | 期望 |
 |---|---|---|
 | 冻结预算实测 | `perf-budget`（workflow_dispatch、`perf=true`） | 绝对预算步在参考机口径达标（托管 runner 差异按 ADR-025 登记） |
-| 压力通道（记录型） | 同 job `measure-memory-pressure.py` | 输出 `RECORDED`；无 `PASS/FAIL` |
+| 压力通道（记录型） | 同 job `whcode-xtask measure-memory-pressure` | 输出 `RECORDED`；无 `PASS/FAIL` |
 | 稳定性 | NFR-204 24 h 深检结论 `artifacts/nfr204-verdict-24h-2026-11-02.md` | `verdict=通过` |
 
 ## 6. 发布说明必须列出的已知限制

@@ -32,7 +32,7 @@ fn os_name() -> String {
     }
 }
 
-fn machine_name() -> String {
+pub(crate) fn machine_name() -> String {
     match std::env::consts::ARCH {
         "x86_64" => "AMD64".to_string(),
         "aarch64" => "ARM64".to_string(),
@@ -90,7 +90,7 @@ fn run_capture(exe: &Path, args: &[String]) -> (String, String, Option<i32>) {
     }
 }
 /// OS 版本信息：Windows 用 PowerShell CIM；其余平台给缺失标记（本工具验收面为 Windows）。
-fn os_version_fields() -> (String, String, String) {
+pub(crate) fn os_version_fields() -> (String, String, String) {
     if std::env::consts::OS != "windows" {
         let missing = marker("本工具只实现了 Windows CIM 探测");
         return (missing.clone(), missing.clone(), missing);

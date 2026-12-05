@@ -21,7 +21,7 @@
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
 | B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）；仍留：`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
-| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`smoke-sensenova.py`；仍留：`benchmarks/*.py`（测量 3 个），以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/smoke-sensenova/bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`；仍留：`benchmarks/*.py`（测量 2 个），以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/bench/*` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
 迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
@@ -135,7 +135,7 @@ Rust，脚本删除（`PYTHON_ALLOWLIST` 11→10）。
 Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `record-deps` 两处真实缺陷：
 `find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm 编译目标（不匹配任何 vendor 载荷目录名，
 应改用宿主架构 MSVC 三元组）与 `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留
-块内空行、仅剥离首尾）。**当前跟踪 8 个 Python 脚本**（2026-12-06 再删 `run-baseline.py` 后）：
+块内空行、仅剥离首尾）。**当前跟踪 7 个 Python 脚本**（2026-12-06 再删 `measure-memory-pressure.py` 后）：
 `check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、
 `web-smoke`、`analyze-nfr204` 的 Rust 版早已落地并通过等价性对照，本批补齐收口——CI 与
 `package-freebsd.sh` 的解释器由 Python 换成 `cargo run … whcode-xtask`，移出
@@ -152,7 +152,11 @@ session_switch 两版均 PASS。峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s�
 `rustc -vV` 取工具链；静态检查与 123/123 单测通过；以 `--bench-exe` 对既有 release
 产物完成 live 对跑——顶层与纪律字段键集完全一致、`runs`／`db_bytes` 相同，吞吐差异属
 单机单次波动；默认 `cargo run --release` 路径仍受本机安全软件与本机在途编译错误阻塞，
-如实登记（`--bench-exe` 仅诊断用，CI 不带））。其余 **8 个未迁移**：`benchmarks/*.py` 3 个、
+如实登记（`--bench-exe` 仅诊断用，CI 不带））。`measure-memory-pressure.py`（B4）迁为
+`whcode-xtask measure-memory-pressure`：并发读者与写入压力两场景，std `TcpStream` 回环
+HTTP＋`sysinfo` 50 ms 采样；默认规模同机对照——场景键集完全相同、RSS 中位 46.11／46.31 MB
+（读者）与 48.89／49.50 MB（写入），只记录不判定不变。其余 **7 个未迁移**：
+`benchmarks/*.py` 2 个、
 `package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，
 以及登记缺口的 `web-ui-check.py`／`gui-probe.py`。
 其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与

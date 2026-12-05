@@ -17,6 +17,7 @@
 //! `record-deps`（逐平台构建前置证据记录，对齐 platform-matrix/record_deps.py）、
 //! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
 //! `run-baseline`（基线基准编排与测量纪律字段补齐，可选特性 `bench-measure`，ADR-121）、
+//! `measure-memory-pressure`（并发读者与写入压力下的 serve RSS 记录，`bench-measure`）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
@@ -45,6 +46,7 @@
 //!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline
+//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out <路径>] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
 
 #[path = "xtask/adr_limits.rs"]
@@ -79,6 +81,9 @@ mod i18n_po;
 mod json;
 #[path = "xtask/knowing_first.rs"]
 mod knowing_first;
+#[cfg(feature = "bench-measure")]
+#[path = "xtask/measure_memory_pressure.rs"]
+mod measure_memory_pressure;
 #[cfg(feature = "bench-measure")]
 #[path = "xtask/measure_resources.rs"]
 mod measure_resources;
@@ -117,7 +122,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 /// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
 /// 删除脚本后应从表内移除（表项过期同样提示）。
 const PYTHON_ALLOWLIST: &[&str] = &[
-    ".github/scripts/benchmarks/measure-memory-pressure.py",
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/benchmarks/pr-bench-gate.py",
     ".github/scripts/gui-probe.py",
@@ -552,6 +556,14 @@ fn main() {
         }
         #[cfg(feature = "bench-measure")]
         Some("run-baseline") => run_baseline::gate_run_baseline(&root, &args[1..]),
+        #[cfg(feature = "bench-measure")]
+        Some("measure-memory-pressure") => {
+            measure_memory_pressure::gate_measure_memory_pressure(&root, &args[1..])
+        }
+        #[cfg(not(feature = "bench-measure"))]
+        Some("measure-memory-pressure") => Err(
+            "measure-memory-pressure 需要 --features bench-measure（sysinfo，ADR-121）".to_string(),
+        ),
         #[cfg(not(feature = "bench-measure"))]
         Some("run-baseline") => {
             Err("run-baseline 需要 --features bench-measure（sysinfo，ADR-121）".to_string())

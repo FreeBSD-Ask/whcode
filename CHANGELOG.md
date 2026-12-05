@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **measure-memory-pressure 迁 Rust（2026-12-06，B4／T457／FR-828）**：
+  `benchmarks/measure-memory-pressure.py` 迁为 `whcode-xtask measure-memory-pressure`
+  （`bench-measure` 特性）：并发读者（serve 回环明文＋4 线程 × 30 轮 × 3 端点）与写入
+  压力（`bench baseline`）两场景，std `TcpStream` 发 HTTP、`sysinfo` 50 ms 采样 RSS；
+  保留“只记录不判定”（`verdict=recorded`／`budget_mb=null`）与零样本判未取得信号。
+  默认规模同机对照：两场景键集与 Python 版完全相同，RSS 中位 46.11／46.31 MB（读者）与
+  48.89／49.50 MB（写入）；`platform-verification.yml` perf-budget 步骤改走 Rust，
+  `PYTHON_ALLOWLIST` 8→7。证据：`artifacts/measure-memory-pressure-parity-2026-12-06.md`。
 - **run-baseline 迁 Rust（2026-12-06，B4／T457／FR-828）**：`benchmarks/run-baseline.py` 迁为
   `whcode-xtask run-baseline`（`bench-measure` 特性）：`sysinfo` 取 CPU／内存、PowerShell
   CIM 取 OS、`rustc -vV` 取工具链，补齐 `measurement_discipline` 全字段（OS／CPU／内存／

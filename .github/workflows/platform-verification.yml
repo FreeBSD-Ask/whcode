@@ -1785,7 +1785,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/perf-ci | Out-Null
-          python .github/scripts/benchmarks/measure-memory-pressure.py 2>&1 |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure 2>&1 |
             Tee-Object -FilePath artifacts/perf-ci/memory_pressure.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

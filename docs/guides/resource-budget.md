@@ -21,7 +21,7 @@ NFR-215 有界容器纪律。D-06 预算未冻结——本文件把候选值**�
 
 | 场景 | 夹具 | 命令 | 口径 |
 |---|---|---|---|
-| 并发读者 | 2 万事件 + 2 千任务，4 线程 × 30 轮 × 3 端点 | `python .github/scripts/benchmarks/measure-memory-pressure.py` | serve 进程 WorkingSet 峰值／p95；**无冻结预算** |
+| 并发读者 | 2 万事件 + 2 千任务，4 线程 × 30 轮 × 3 端点 | `whcode-xtask measure-memory-pressure`（`--features bench-measure`） | serve 进程 RSS 峰值／p95；**无冻结预算** |
 | 写入压力 | `bench baseline --events 20000 --repeat 3`（192 MB 缓冲上限） | 同上 | 同上 |
 
 - 只记录：报告 `budget_mb: null`、`verdict: "recorded"`；零样本判“未取得信号”（退出 1），

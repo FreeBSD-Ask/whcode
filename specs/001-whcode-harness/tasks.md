@@ -3998,9 +3998,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   以 Python 版编排所建的同一 release 产物运行——顶层与 `measurement_discipline` 键集完全
   一致、`schema_version`／`duckdb_engine_version` 相同、`runs` 3 次与 `db_bytes` 相同；
   默认 `cargo run --release` 路径仍受本机安全软件锁（`os error 5`）与并行会话在途编译
-  错误阻塞，如实登记（`--bench-exe` 仅诊断用，CI 不带）；脚本删除。
-  **未完成**：其余 8 个
-  Python 脚本（`benchmarks/*.py` 3 个、`package-windows.py`、`make-brand-assets.py`、
+  错误阻塞，如实登记（`--bench-exe` 仅诊断用，CI 不带）；脚本删除。**第十四批
+  （2026-12-06，G5-02）**：`benchmarks/measure-memory-pressure.py`（B4）迁为
+  `whcode-xtask measure-memory-pressure`：并发读者（serve 回环明文＋4 线程 × 30 轮 × 3
+  端点）与写入压力（bench baseline）两场景，std `TcpStream` 发 HTTP、`sysinfo` 50 ms
+  采样 RSS；默认规模同机对照——两场景键集与 Python 版完全相同，RSS 中位 46.11／46.31 MB
+  （读者）与 48.89／49.50 MB（写入），`verdict=recorded`／`budget_mb=null` 口径不变；
+  `platform-verification.yml` perf-budget 步骤改走 Rust，脚本删除（`PYTHON_ALLOWLIST` 8→7）。
+  **未完成**：其余 7 个
+  Python 脚本（`benchmarks/*.py` 2 个、`package-windows.py`、`make-brand-assets.py`、
   `subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。
