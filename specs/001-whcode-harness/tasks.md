@@ -3769,9 +3769,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   失败回退），turn 写事件经 `poll_events` 广播，worker 完成经 mpsc 回送 `RunOutcome`、循环空闲时
   `complete_due` 落库，panic/断开按 `Failed` 收敛（不假成功）；`ensure_automation_session` 派生
   `automation:<task_id>` 找或建、不重复建（重复投递不重复建会话）；空提示＝尚无动作（认领留痕不
-  派发）、无剖面即不派发（ADR-031）。登记缺口：后台 turn 经完整 serve 循环端到端（stub LLM）未直接
-  E2E（60s 间隔不便单测，派发复用既有受测 turn-worker）、同夹具资源测量（NFR-216）属 perf 通道
-  待回填；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义、serve 循环接线与
+  派发）、无剖面即不派发（ADR-031）。抽出 `run_automation_tick`（循环仅在节流处调用）以便确定性单测：
+  `automation_tick_dispatches_turn_end_to_end_with_stub_llm`（stub LLM）端到端闭合 认领→建会话→派发
+  →stub 完成整轮→槽位归还→Succeeded→`complete_due`→attempts 0（收口端到端缺口）；登记缺口：
+  同夹具资源测量（NFR-216）属 perf 通道待回填；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义、serve 循环接线与
   CUI/Web/GUI 只读视图部分。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为

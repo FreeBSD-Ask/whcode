@@ -870,76 +870,15 @@ fn serve_loop(
                 && last_automation.elapsed() >= AUTOMATION_TICK_INTERVAL
             {
                 last_automation = Instant::now();
-                let idle = active_turns.load(Ordering::Acquire) == 0;
-                // 认领数＝可用 turn 槽位：认领即派发，避免认领多于派发而漏投（ADR-119）。
-                let capacity = MAX_ACTIVE_TURNS - active_turns.load(Ordering::Acquire);
-                match whcode_app::automation::claim_due(
+                run_automation_tick(
+                    &automation_dispatch,
                     conn_guard.as_deref_mut().expect("上方刚判定空闲"),
+                    &active_turns,
+                    &mut automation_workers,
+                    &mut progressed,
+                    workspace_root,
                     serve_now_ms(),
-                    idle,
-                    capacity,
-                ) {
-                    Ok(claims) => {
-                        let mut dispatched = 0usize;
-                        for (slot, spec) in claims {
-                            if spec.prompt.is_empty() {
-                                continue; // 空提示＝尚无动作，认领留痕、不派发、不伪造
-                            }
-                            // 无剖面即不派发（ADR-031：无剖面即无请求，默认离线）。
-                            let Some(provider) =
-                                security.llm.registry.as_ref().and_then(|registry| {
-                                    registry
-                                        .profiles()
-                                        .first()
-                                        .map(|profile| profile.name.clone())
-                                })
-                            else {
-                                continue;
-                            };
-                            // 会话幂等：由任务 id 派生 `automation:<task_id>`，找或建，不重复建。
-                            let session_id = match ensure_automation_session(
-                                conn_guard.as_deref().expect("上方刚判定空闲"),
-                                &slot.task_id,
-                            ) {
-                                Ok(id) => id,
-                                Err(err) => {
-                                    eprintln!("自动化会话建立失败：{err}");
-                                    continue;
-                                }
-                            };
-                            let request = whcode_app::turn::TurnRequest {
-                                session_id: session_id.clone(),
-                                provider: provider.clone(),
-                                prompt: spec.prompt.clone(),
-                                model: None,
-                                max_tokens: None,
-                                request_id: Some(whcode_app::llm::generate_request_id(
-                                    &session_id,
-                                    &provider,
-                                    &spec.prompt,
-                                    serve_now_ms(),
-                                )),
-                                iterations_limit: None,
-                                budget_tokens: None,
-                                workspace_root: workspace_root.map(std::path::Path::to_path_buf),
-                                depth: 0,
-                                steer: None,
-                            };
-                            if let Some(handle) = dispatch_automation_turn(
-                                &automation_dispatch,
-                                request,
-                                slot.task_id.clone(),
-                            ) {
-                                automation_workers.push(handle);
-                                dispatched += 1;
-                            }
-                        }
-                        if dispatched > 0 {
-                            progressed = true;
-                        }
-                    }
-                    Err(err) => eprintln!("自动化到期认领失败：{err}"),
-                }
+                );
             }
         }
         reap(&mut clients, &mut state);
@@ -2598,6 +2537,82 @@ fn ensure_automation_session(conn: &Connection, task_id: &str) -> Result<String,
     Ok(session_id)
 }
 
+/// 一次自动化到期 tick（ADR-119）：循环判定节流到达、连接空闲后调用——按可用 turn 槽位
+/// 认领到期任务、幂等建会话、派发后台 turn。认领即派发（不重投漏投）；空提示／无剖面即
+/// 跳过、不伪造。抽出以便对状态机与派发决策做确定性单测（不依赖 60s 节流与真实循环）。
+fn run_automation_tick(
+    dispatch: &AutomationDispatch,
+    conn: &mut Connection,
+    active_turns: &Arc<AtomicUsize>,
+    workers: &mut Vec<std::thread::JoinHandle<()>>,
+    progressed: &mut bool,
+    workspace_root: Option<&Path>,
+    now_ms: u64,
+) {
+    let active = active_turns.load(Ordering::Acquire);
+    if active >= MAX_ACTIVE_TURNS {
+        return;
+    }
+    let idle = active == 0;
+    // 认领数＝可用 turn 槽位：认领即派发，避免认领多于派发而漏投（ADR-119）。
+    let capacity = MAX_ACTIVE_TURNS - active;
+    let claims = match whcode_app::automation::claim_due(conn, now_ms, idle, capacity) {
+        Ok(claims) => claims,
+        Err(err) => {
+            eprintln!("自动化到期认领失败：{err}");
+            return;
+        }
+    };
+    let mut dispatched = 0usize;
+    for (slot, spec) in claims {
+        if spec.prompt.is_empty() {
+            continue; // 空提示＝尚无动作，认领留痕、不派发、不伪造
+        }
+        // 无剖面即不派发（ADR-031：无剖面即无请求，默认离线）。
+        let Some(provider) = dispatch.llm.registry.as_ref().and_then(|registry| {
+            registry
+                .profiles()
+                .first()
+                .map(|profile| profile.name.clone())
+        }) else {
+            continue;
+        };
+        // 会话幂等：由任务 id 派生 `automation:<task_id>`，找或建，不重复建。
+        let session_id = match ensure_automation_session(conn, &slot.task_id) {
+            Ok(id) => id,
+            Err(err) => {
+                eprintln!("自动化会话建立失败：{err}");
+                continue;
+            }
+        };
+        let request = whcode_app::turn::TurnRequest {
+            session_id: session_id.clone(),
+            provider: provider.clone(),
+            prompt: spec.prompt.clone(),
+            model: None,
+            max_tokens: None,
+            request_id: Some(whcode_app::llm::generate_request_id(
+                &session_id,
+                &provider,
+                &spec.prompt,
+                now_ms,
+            )),
+            iterations_limit: None,
+            budget_tokens: None,
+            workspace_root: workspace_root.map(std::path::Path::to_path_buf),
+            depth: 0,
+            steer: None,
+        };
+        if let Some(handle) = dispatch_automation_turn(dispatch, request, slot.task_id.clone()) {
+            workers.push(handle);
+            dispatched += 1;
+        }
+    }
+    if dispatched > 0 {
+        *progressed = true;
+    }
+}
+
 /// 审批面路由（T257／FR-745）：不触库，turn 期间仍可达（与 `/api/llm/cancel` 同口径）。
 ///
 /// 调用方必须先做认证与 Origin 校验（本函数只处理已授权的请求）。
@@ -3079,17 +3094,18 @@ mod tests {
     use whcode_web::ws::accept_key;
 
     use super::{
-        BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS, MAX_CLIENTS, Phase,
-        ProjectionResyncRequest, Reply, ServeApprovals, ServeCerts, ServeCli, ServeSecurity,
-        TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready, approval_rules_route, busy_or_static,
-        drain_projection_resync, drain_turn_pending, ensure_automation_session, find_subsequence,
-        header_content_length, origin_allowlist, panels_route, parse_projection_resync,
-        prepare_tls, reason, resolve_inbound_mode, respond, serve_approval_policy, serve_loop,
-        serve_ssh, turn_intercept, turn_stream_frames,
+        AutomationDispatch, BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS,
+        MAX_CLIENTS, Phase, ProjectionResyncRequest, Reply, ServeApprovals, ServeCerts, ServeCli,
+        ServeSecurity, TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready, approval_rules_route,
+        busy_or_static, drain_projection_resync, drain_turn_pending, ensure_automation_session,
+        find_subsequence, header_content_length, origin_allowlist, panels_route,
+        parse_projection_resync, prepare_tls, reason, resolve_inbound_mode, respond,
+        run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
+        turn_intercept, turn_stream_frames,
     };
     use crate::tls;
     use crate::workspace::WORKSPACE_DB_FILE;
-    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use whcode_app::cert::{CertPaths, load_settings};
     use whcode_app::{Actor, actor_with_all_capabilities};
@@ -6149,6 +6165,108 @@ mod tests {
         .expect("列会话")
         .len();
         assert_eq!(count, 2, "两个任务各一条会话，无重复行");
+    }
+
+    /// ADR-119 端到端（确定性，不经 60s 节流与真实循环）：到期任务经 `run_automation_tick`
+    /// 认领→幂等建会话→派发后台 turn（stub LLM 完成整轮）→槽位归还→`complete_due` 落库。
+    /// 闭合 serve 循环派发的信号链（注册缺口的端到端收口）。
+    #[test]
+    fn automation_tick_dispatches_turn_end_to_end_with_stub_llm() {
+        use whcode_app::automation::{
+            AutomationScheduler, AutomationTaskSpec, RunOutcome, persist,
+        };
+
+        let security = relay_security(
+            vec![whcode_llm::provider::StubStep {
+                chunks: vec!["完成".to_string()],
+                finish_reason: "stop".to_string(),
+                tool_calls: Vec::new(),
+            }],
+            Duration::ZERO,
+        );
+        let actor = actor_with_all_capabilities("automation-e2e");
+        let conn = Arc::new(Mutex::new({
+            let mut conn = Connection::open_in_memory().expect("内存库");
+            apply_migrations(&conn).expect("迁移");
+            // 到期任务（interval 1000、first_run 0、prompt 非空）：now=0 即到期 slot 0。
+            let mut scheduler = AutomationScheduler::new();
+            scheduler
+                .add(AutomationTaskSpec {
+                    id: "nightly".to_string(),
+                    interval_ms: 1_000,
+                    first_run_ms: 0,
+                    idle_only: false,
+                    max_retries: 2,
+                    prompt: "巡检并汇报".to_string(),
+                })
+                .expect("添加任务");
+            persist(&mut conn, &scheduler).expect("写入任务");
+            conn
+        }));
+        let active_turns = Arc::new(AtomicUsize::new(0));
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let dispatch = AutomationDispatch {
+            conn: Arc::clone(&conn),
+            llm: Arc::clone(&security.llm),
+            approvals: Arc::clone(&security.approvals),
+            actor: actor.clone(),
+            active_turns: Arc::clone(&active_turns),
+            done_tx: done_tx.clone(),
+        };
+        let mut workers = Vec::new();
+        let mut progressed = false;
+        // 认领 + 派发（持锁调用；派发后立即返回，后台 worker 待连接空闲再跑 turn）。
+        {
+            let mut guard = conn.lock().expect("连接锁");
+            run_automation_tick(
+                &dispatch,
+                &mut guard,
+                &active_turns,
+                &mut workers,
+                &mut progressed,
+                None,
+                serve_now_ms(),
+            );
+        }
+        assert!(
+            matches!(
+                whcode_store::directory::get_session(
+                    &conn.lock().expect("锁"),
+                    "automation:nightly"
+                ),
+                Ok(Some(_))
+            ),
+            "到期任务必须建立幂等会话"
+        );
+        assert_eq!(
+            active_turns.load(Ordering::Acquire),
+            1,
+            "派发占用一个 turn 槽"
+        );
+        assert!(progressed, "有派发即标记进展");
+        assert_eq!(workers.len(), 1);
+
+        // 连接空闲后 join worker：stub LLM 完成整轮，槽位归还、回送 Succeeded。
+        workers
+            .pop()
+            .expect("一个在途 worker")
+            .join()
+            .expect("worker 结束");
+        assert_eq!(
+            active_turns.load(Ordering::Acquire),
+            0,
+            "worker 退出归还槽位"
+        );
+
+        let (task_id, outcome) = done_rx.try_recv().expect("worker 回送结果");
+        assert_eq!(task_id, "nightly");
+        assert_eq!(outcome, RunOutcome::Succeeded, "stub 完成整轮即成功");
+        {
+            let mut guard = conn.lock().expect("连接锁");
+            whcode_app::automation::complete_due(&mut guard, &task_id, outcome).expect("完成落库");
+        }
+        let after = whcode_app::automation::load(&conn.lock().expect("锁")).expect("重载");
+        assert_eq!(after.tasks()[0].attempts, 0, "成功后 attempts 清零");
     }
 
     #[test]

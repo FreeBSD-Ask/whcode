@@ -2026,10 +2026,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   形态无 HTTP 回复、共用 `MAX_ACTIVE_TUNS` 上界（SlotGuard Drop 释放、spawn 失败回退），turn 写事件经
   `poll_events` 广播，完成经 mpsc 回送 `RunOutcome`、循环空闲时 `complete_due` 落库，panic/断开按
   `Failed` 收敛；`ensure_automation_session` 派生 `automation:<task_id>` 找或建、不重复建；空提示认领
-  留痕不派发、无剖面不派发（ADR-031）。证据：app automation 13、bin 180（含 `ensure_automation_session`
-  幂等，既有无回归）、workspace check／clippy／layering 全绿。
-  **登记缺口（不排期）**：后台 turn 经完整 serve 循环端到端（stub LLM）未直接 E2E（60s 间隔不便单测，
-  派发复用既有受测 turn-worker）；同夹具资源测量（NFR-216）属 perf 通道待回填。
+  留痕不派发、无剖面不派发（ADR-031）。证据：app automation 13、bin 181（含 `ensure_automation_session`
+  幂等、`automation_tick_dispatches_turn_end_to_end_with_stub_llm` 确定性 E2E：认领→建会话→派发→
+  stub 完成整轮→槽位归还→Succeeded→complete_due→attempts 0；既有无回归）、workspace check／clippy／
+  layering 全绿。
+  **登记缺口（不排期）**：同夹具资源测量（NFR-216）属 perf 通道待回填。
 
 - [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包

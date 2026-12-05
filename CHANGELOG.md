@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **自动化 serve 循环端到端收口（2026-12-05，T450 续／ADR-119）**：抽出 `run_automation_tick`（循环仅在
+  60s 节流处调用它），新增确定性端到端单测 `automation_tick_dispatches_turn_end_to_end_with_stub_llm`
+  （stub LLM）——闭合 认领→幂等建会话→派发后台 turn→stub 完成整轮→槽位归还→`Succeeded`→`complete_due`
+  →attempts 0 的完整派发信号链（收口上一批登记的端到端缺口）。bin 180→181，既有无回归。登记缺口仅余
+  同夹具资源测量（NFR-216，perf 通道待回填）。
+
 - **自动化 serve 循环接线（2026-12-05，T450 续／FR-821／ADR-117／ADR-119）**：把定时任务调度状态机
   接进 `Command::Serve`——到期任务在真实 serve 中触发并投递提示 turn。app 契约拆 `claim_due`（按可用
   turn 槽位认领并推进 `last_slot`、认领即消费）／`complete_due`（异步按结果落库：成功清零、失败累计
