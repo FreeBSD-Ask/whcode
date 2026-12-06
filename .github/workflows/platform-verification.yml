@@ -1622,7 +1622,7 @@ jobs:
       - name: NFR-201/202 真实进程测量（serve 口径；控制台类 NFR-205/206 归桌面 job）
         shell: pwsh
         run: |
-          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets --only nfr201,nfr202 --skip-build 2>&1 |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets --only nfr201,nfr202 2>&1 |
             Tee-Object -FilePath artifacts/stability-ci/nfr_real_process.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
