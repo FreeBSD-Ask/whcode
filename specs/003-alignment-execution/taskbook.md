@@ -74,8 +74,9 @@
   i18n 文案与外部基线引用不在替换范围，外部上游名称（若为真实第三方）不得改写。
   验收：`rg -ni "zcode" crates tests` 零命中；新增 Rust 契约 `source_no_zcode`（含植入
   样本失败路径）；替换后 `cargo fmt --all --check`／`clippy -D warnings`／全量测试全绿，
-  行为不变、无接口语义变化；证据落 `artifacts/`。**状态：未执行**（用户 2026-12-03 指令：
-  暂不执行 G5 任务书，仅登记要求）。
+  行为不变、无接口语义变化；证据落 `artifacts/`。**状态：已执行（2026-12-05）**——
+  `source_no_legacy_brand` 契约通过，行级豁免 3 条；前端资产（CSS/HTML）注释引用设计基线
+  不在 .rs 契约范围（详见第 8 节 G5-06）。
 - **启动条件**：G1—G4 全部合入且各自门禁通过；启动后不再接受 G1—G4 的功能变更。
 
 ## 3. 并行协议
@@ -226,10 +227,27 @@ G5 完成且以下同时成立：
     的 `docs-gates` job success——切到 `whcode-xtask` 的 11 个文档门禁步骤（eol 至
     toolchain-no-python，coherence 仍 Python）在 ubuntu runner 实跑通过；此前两次尝试
     因推送并入并行代码提交未触发该 job。
-- **G5-06 已登记、未执行（2026-12-03 用户指令）**：源代码与注释 `zcode` 字样清零要求
-  已写入本任务书 G5 节、`tasks.md` 与 `checklist.md`；按用户指令暂不执行 G5 任务书，
-  未做任何源码替换。
-- **G5 未取得**：G1—G4 的功能面与证据；因此第 7 节各项均不能成立。
+- **G5-06 已执行（2026-12-05，源码零品牌名）**：自有 Rust 源码与注释（`crates/**/*.rs`、
+  `tests/**/*.rs` 及各自 `Cargo.toml`）的 `zcode` 字样按原大小写改为 `whcode`／`WHCode`／
+  `WHCODE`；历史文档、ADR、CHANGELOG、i18n 文案与外部基线引用不在范围。契约
+  `source_no_legacy_brand`（3 项：零命中、豁免理由齐备、植入样本失败路径）通过，行级豁免
+  3 条（旧工作区目录禁令常量、外部克隆目录名、基线矩阵文档路径）。前端资产（styles.css/
+  settings.html/index.html）注释引用设计基线不在 .rs 契约范围，按基线出处保留。
+  证据 `artifacts/source-no-legacy-brand-2026-12-05.md`。
+- **G5-04（2026-12-06，T457 收尾）**：`benchmarks/pr-bench-gate.py` 迁为 `whcode-xtask
+  pr-bench-gate`（runner 类别逐字复刻 CPython `platform.platform()` 的 Windows 分支，
+  本机 Python 3.15.2 输出 `Windows-11-10.0.26300-SP0` 与 Rust 逐字一致，`--self-test`
+  六探针等价），`platform-verification.yml` 的 PR 门禁步与 perf-budget 基线步改走 Rust，
+  脚本删除；`benchmarks/measure-nfr-budgets.py` 部分迁移为 `whcode-xtask measure-nfr-budgets`
+  （nfr201/202 迁 Rust，同夹具两版判定一致；nfr205/206 需 pywin32 控制台驱动，按 §5 登记
+  局部缺口、脚本保留），CI 的 nfr201/202 步改走 Rust。`PYTHON_ALLOWLIST` 7→6、
+  `python-inventory` 6/6、`toolchain-no-python` 无未登记执行、xtask 单测 136/136、clippy
+  零告警、`coherence end --strict` exit 0（3 反例全 registered）。证据
+  `artifacts/pr-bench-gate-migration-2026-12-06.md`、
+  `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
+- **G5 未取得**：G1—G4 的功能面与证据；其余 6 个 Python 脚本（nfr205/206 局部缺口与三个
+  构建侧缺口＋web-ui-check／gui-probe 登记缺口）未迁、CI 实跑结论待推送回填（ADR-037）；
+  因此第 7 节各项均不能成立。
 - **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
   本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。
 
