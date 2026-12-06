@@ -2161,9 +2161,22 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   Rust；`--selftest` 通过、`--print-env` 与 Python 版 LF 归一后逐字节一致；
   `cargo test -p whcode-dev` setup_windows_llvm_module 18 全绿、`clippy -D warnings` 零告警；
   `toolchain-no-python` 登记理由随迁移收缩。
-  **未取得**：其余 13 个脚本（benchmarks 6、package-windows、make-brand-assets、subset-fonts、
-  setup-windows-llvm、smoke-sensenova，以及登记缺口的 web-ui-check／gui-probe）、build-release／
-  codeql 的 Python 步骤未迁；CI 仍安装 Python，故 Check 529 保持 missing。
+  **追加取证（2026-12-06，G5-02，pr-bench-gate／measure-nfr-budgets）**：
+  `benchmarks/pr-bench-gate.py` 迁为 `whcode-xtask pr-bench-gate`（runner 类别逐字复刻
+  CPython `platform.platform()` 的 Windows 分支，本机 Python 3.15.2 实测
+  `Windows-11-10.0.26300-SP0` 与 Rust 输出逐字一致；`--self-test` 六探针等价），
+  `platform-verification.yml` 的 PR 门禁步与 perf-budget 基线步改走 Rust，脚本删除；
+  `benchmarks/measure-nfr-budgets.py` **部分迁移**为 `whcode-xtask measure-nfr-budgets`
+  （nfr201/202 迁 Rust，同夹具两版判定一致；nfr205/206 需 pywin32 控制台驱动，按
+  `rust-toolchain-policy.md` §5 登记局部缺口、脚本保留、desktop job 仍调 Python），
+  `platform-verification.yml` 的 nfr201/202 步改走 Rust；`PYTHON_ALLOWLIST` 7→6、
+  `python-inventory` 报「跟踪 6 个，台账 6 个」一致、xtask 单测 136/136、clippy 零告警、
+  `toolchain-no-python` 无未登记执行。证据
+  `artifacts/pr-bench-gate-migration-2026-12-06.md`、
+  `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
+  **未取得**：其余 6 个脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、
+  `package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的
+  `web-ui-check.py`／`gui-probe.py`）、CI 仍安装 Python，故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含
