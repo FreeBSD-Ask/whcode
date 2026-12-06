@@ -448,6 +448,16 @@ pub fn body_str<'a>(body: &'a serde_json::Value, field: &str) -> Result<&'a str,
         .ok_or_else(|| WhError::invalid_state(format!("缺 {field} 参数（非空字符串）")))
 }
 
+/// `GoalView` 的 JSON 形状（T447 写面统一返回）。
+fn goal_payload(view: &whcode_app::GoalView) -> serde_json::Value {
+    serde_json::json!({
+        "text": view.text,
+        "status": view.status,
+        "seq": view.seq,
+        "verify": view.verify,
+    })
+}
+
 /// 取布尔字段（不把字符串 "true" 当布尔——显式拒绝比猜测更安全）。
 fn body_bool(body: &serde_json::Value, field: &str) -> Result<bool, WhError> {
     body.get(field)
@@ -1065,35 +1075,99 @@ pub fn handle_request_with_llm(
             }
         }
         (Method::Post, "/api/goal") => {
-            // 会话目标写面（T447）：`text` 设置或替换；`action: "resume"` 恢复。
-            // 两者互斥，缺省显式报错；目标命令不落模型（应用层护栏同一路径）。
-            let result = (|| -> Result<HttpResponse, WhError> {
+            // 会话目标写面（T447／FR-818）：`text` 设置或替换（可随 `verify` 字段设验证命令）；
+            // `action: "resume"` 恢复；`action: "verify-command"` 设/改验证命令；
+            // `action: "verify"` 立即验证（用户驱动触发，ADR-122 §2.2）。互斥由后端显式拒绝。
+            let result = (|| -> Result<serde_json::Value, WhError> {
                 let body = json_body(request)?;
                 let session = body_str(&body, "session")?.to_string();
                 let action = body.get("action").and_then(serde_json::Value::as_str);
-                let goal = match action {
-                    Some("resume") => whcode_app::resume_goal(conn, &policy, actor, &session)?,
+                let payload = match action {
+                    Some("verify") => {
+                        let governance = llm
+                            .and_then(|ctx| ctx.shell.clone())
+                            .ok_or_else(|| {
+                                WhError::invalid_state(
+                                    "验证不可用：未启用 shell 治理（.whcode/shell.json opt-in，ADR-070）",
+                                )
+                            })?;
+                        let workspace = workspace_root.ok_or_else(|| {
+                            WhError::invalid_state(
+                                "验证需要工作区根（装配根未注入 workspace_root）",
+                            )
+                        })?;
+                        let outcome = whcode_app::goal_verification::run_verification(
+                            conn,
+                            &policy,
+                            actor,
+                            &session,
+                            &governance,
+                            workspace,
+                            None,
+                        )?;
+                        let state = match outcome.status {
+                            whcode_app::goal_verification::VerificationStatus::Completed => {
+                                "completed"
+                            }
+                            whcode_app::goal_verification::VerificationStatus::FailedClosed => {
+                                "failed_closed"
+                            }
+                            whcode_app::goal_verification::VerificationStatus::Cancelled => {
+                                "cancelled"
+                            }
+                            whcode_app::goal_verification::VerificationStatus::Started => "started",
+                        };
+                        serde_json::json!({
+                            "session": session,
+                            "iteration": outcome.iteration,
+                            "passed": outcome.passed,
+                            "goal_complete": outcome.goal_complete,
+                            "state": state,
+                        })
+                    }
+                    Some("resume") => {
+                        let view = whcode_app::resume_goal(conn, &policy, actor, &session)?;
+                        goal_payload(&view)
+                    }
+                    Some("verify-command") => {
+                        let command = body_str(&body, "command")?.to_string();
+                        let view = whcode_app::set_verify_command(
+                            conn, &policy, actor, &session, &command,
+                        )?;
+                        goal_payload(&view)
+                    }
                     Some(other) => {
                         return Err(WhError::invalid_state(format!(
-                            "未知 action：{other}；支持 resume 或省略 action 并提供 text"
+                            "未知 action：{other}；支持 resume／verify／verify-command 或省略 action 并提供 text"
                         )));
                     }
                     None => {
                         let text = body_str(&body, "text")?.to_string();
-                        whcode_app::set_goal(conn, &policy, actor, &session, &text)?
+                        let verify = body
+                            .get("verify")
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_string);
+                        let view = whcode_app::set_goal_with_verify(
+                            conn,
+                            &policy,
+                            actor,
+                            &session,
+                            &text,
+                            verify.as_deref(),
+                        )?;
+                        goal_payload(&view)
                     }
                 };
-                Ok(HttpResponse::json(
+                Ok(payload)
+            })();
+            match result {
+                Ok(payload) => HttpResponse::json(
                     200,
                     &serde_json::json!({
                         "schema_version": whcode_domain::SCHEMA_VERSION,
-                        "session_id": session,
-                        "goal": goal,
+                        "goal": payload,
                     }),
-                ))
-            })();
-            match result {
-                Ok(response) => response,
+                ),
                 Err(error) => error_response(&error),
             }
         }
@@ -6024,6 +6098,56 @@ mod tests {
             ),
         );
         assert_eq!(response.status, 200, "恢复既有目标");
+
+        // 随目标设验证命令 / 单独设改 / 立即验证在未注入 shell 治理时显式拒绝。
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({
+                    "session": session,
+                    "text": "完成 G4",
+                    "verify": "cargo test"
+                }),
+            ),
+        );
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["goal"]["verify"], "cargo test");
+
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({
+                    "session": session,
+                    "action": "verify-command",
+                    "command": "cargo test --all"
+                }),
+            ),
+        );
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["goal"]["verify"], "cargo test --all");
+        assert_eq!(body["goal"]["text"], "完成 G4", "改命令不改目标文本");
+
+        let response = call(
+            &mut conn,
+            &method_with_json(
+                Method::Post,
+                "/api/goal",
+                &serde_json::json!({ "session": session, "action": "verify" }),
+            ),
+        );
+        assert_eq!(response.status, 400, "未启用 shell 治理时验证不可用");
+        assert!(
+            json_of(&response)["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("验证不可用")),
+            "错误须可操作"
+        );
 
         // 未知 action、缺 session、缺 text 都显式拒绝。
         let response = call(

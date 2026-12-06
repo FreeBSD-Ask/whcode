@@ -782,6 +782,15 @@ msgstr "목표 명령이 대기열에 추가되었습니다({n}번째). 이번 �
 msgid "gui.goal.unsupported"
 msgstr "v4 프로토콜에는 {action} 페이로드가 없어 거부했습니다"
 
+msgid "gui.goal.verify_error"
+msgstr "목표 검증 실패: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "목표 검증 실패(반복 {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "목표 검증 통과(반복 {n})"
+
 msgid "gui.kpi.count"
 msgstr "세션 {sessions}개"
 
@@ -1813,6 +1822,15 @@ msgstr "목표: {goal} · 할 일 {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "목표: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "검증 실패"
+
+msgid "tui.goal.verify_passed"
+msgstr "검증됨"
+
+msgid "tui.goal.verify_running"
+msgstr "검증 중"
 
 msgid "tui.header.none"
 msgstr "선택한 세션 없음"

@@ -982,6 +982,31 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
         }
         outcome
     }
+
+    /// 用户驱动目标验证（T447／ADR-122 §2.2）：装配根持工作区与连接，构造 shell 治理后
+    /// 调验证后端；未启用 shell 治理显式拒绝（验证不可用，不伪造通过）。
+    fn verify_goal(
+        &self,
+        session_id: &str,
+    ) -> Result<whcode_app::goal_verification::VerificationOutcome, WhError> {
+        let workspace = self.workspace()?;
+        let governance = crate::shell_tool::build_governance(&workspace)?.ok_or_else(|| {
+            WhError::invalid_state(
+                "验证不可用：未启用 shell 治理（.whcode/shell.json opt-in，ADR-070）",
+            )
+        })?;
+        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let actor = whcode_app::actor_with_all_capabilities("tui-local");
+        whcode_app::goal_verification::run_verification(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            session_id,
+            &governance,
+            &workspace,
+            None,
+        )
+    }
 }
 
 /// 未选择会话时的显式提示（正确的空：不是“暂无数据”而是“还没有选择”）。
@@ -1013,7 +1038,7 @@ fn goal_summary_line(
         text.push('…');
     }
     let todos = whcode_app::current_todos(conn, policy, actor, session).ok();
-    match todos {
+    let mut line = match todos {
         Some(view) if !view.items.is_empty() => {
             let counts = whcode_app::counts_by_status(&view.items);
             let done = counts.get("completed").copied().unwrap_or(0);
@@ -1027,7 +1052,28 @@ fn goal_summary_line(
             )
         }
         _ => texts.resolve_fmt("tui.goal.summary_no_todos", &[("goal", &text)]),
+    };
+    // 验证徽标（ADR-122 §2.7）：按事件重放取末行状态；读失败不伪造（不加徽标）。
+    if let Ok(rows) = whcode_store::goal_verification_rows(conn, session)
+        && let Ok(timeline) = whcode_app::goal_verification::from_events(session, rows)
+    {
+        let badge = if timeline.goal_complete() {
+            Some("tui.goal.verify_passed")
+        } else {
+            timeline.entries().last().map(|entry| {
+                if entry.status == whcode_app::goal_verification::VerificationStatus::Started {
+                    "tui.goal.verify_running"
+                } else {
+                    "tui.goal.verify_failed"
+                }
+            })
+        };
+        if let Some(key) = badge {
+            line.push_str(" · ");
+            line.push_str(texts.resolve(key));
+        }
     }
+    line
 }
 
 /// 载荷摘要：折叠空白并截断到 [`SUMMARY_CHARS`] 字符（不解析 JSON）。
@@ -1486,5 +1532,51 @@ mod tests {
             "GUI／TUI 会话创建应触发 session_start 并写执行审计"
         );
         let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// T447／ADR-122 §2.7：TUI 目标摘要追加验证徽标——无验证不加；started＝验证中；
+    /// 终态 passed＝验证通过；非 passed＝验证未通过。读失败或无目标不伪造。
+    #[test]
+    fn goal_summary_appends_verification_badge() {
+        let conn = migrated_conn();
+        let policy = whcode_app::DefaultPolicy;
+        let actor = whcode_app::actor_with_all_capabilities("tui-goal-test");
+        let session = whcode_app::new_session(
+            &conn,
+            &policy,
+            &actor,
+            whcode_app::NewSession {
+                title: "目标会话".to_string(),
+                model: None,
+            },
+            1_000,
+        )
+        .expect("会话")
+        .id;
+        whcode_store::record_goal(&conn, &session, "完成 G4", "active", "set", "user", None)
+            .expect("目标");
+        let texts = I18n::default();
+        let line = super::goal_summary_line(&conn, &session, &policy, &actor, &texts);
+        assert!(line.contains("完成 G4"), "{line}");
+        assert!(!line.contains("验证"), "无验证事件不得伪造徽标：{line}");
+
+        whcode_store::record_goal_verification_started(&conn, &session, &session, 1, None)
+            .expect("started");
+        let line = super::goal_summary_line(&conn, &session, &policy, &actor, &texts);
+        assert!(line.contains("验证中"), "{line}");
+
+        whcode_store::record_goal_verification_finished(
+            &conn,
+            &session,
+            &session,
+            1,
+            "completed",
+            true,
+            None,
+            Some(0),
+        )
+        .expect("finished");
+        let line = super::goal_summary_line(&conn, &session, &policy, &actor, &texts);
+        assert!(line.contains("验证通过"), "{line}");
     }
 }

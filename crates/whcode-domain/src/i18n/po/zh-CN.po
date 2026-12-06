@@ -782,6 +782,15 @@ msgstr "目标命令已排队（第 {n} 条），本轮结束后按序执行"
 msgid "gui.goal.unsupported"
 msgstr "v4 协议尚无 {action} 命令载荷，已拒绝"
 
+msgid "gui.goal.verify_error"
+msgstr "目标验证失败：{error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "目标验证未通过（迭代 {n}）"
+
+msgid "gui.goal.verify_passed"
+msgstr "目标验证通过（迭代 {n}）"
+
 msgid "gui.kpi.count"
 msgstr "{sessions} 个会话"
 
@@ -1813,6 +1822,15 @@ msgstr "目标：{goal} · 待办 {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "目标：{goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "验证未通过"
+
+msgid "tui.goal.verify_passed"
+msgstr "验证通过"
+
+msgid "tui.goal.verify_running"
+msgstr "验证中"
 
 msgid "tui.header.none"
 msgstr "未选择会话"

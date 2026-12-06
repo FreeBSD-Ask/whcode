@@ -782,6 +782,15 @@ msgstr "目標命令已排隊（第 {n} 條），本輪結束後依序執行"
 msgid "gui.goal.unsupported"
 msgstr "v4 協議尚無 {action} 命令載荷，已拒絕"
 
+msgid "gui.goal.verify_error"
+msgstr "目標驗證失敗：{error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "目標驗證未通過（迭代 {n}）"
+
+msgid "gui.goal.verify_passed"
+msgstr "目標驗證通過（迭代 {n}）"
+
 msgid "gui.kpi.count"
 msgstr "{sessions} 個會話"
 
@@ -1813,6 +1822,15 @@ msgstr "目標：{goal} · 待辦 {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "目標：{goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "驗證未通過"
+
+msgid "tui.goal.verify_passed"
+msgstr "驗證通過"
+
+msgid "tui.goal.verify_running"
+msgstr "驗證中"
 
 msgid "tui.header.none"
 msgstr "未選取工作階段"

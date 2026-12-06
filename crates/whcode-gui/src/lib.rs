@@ -835,8 +835,15 @@ enum FilePickerMode {
 /// 目标命令排队项（T447：运行时入队保序；回合结束后按 FIFO 执行）。
 #[derive(Debug, Clone)]
 enum PendingGoalCommand {
-    /// 设置或替换目标。
-    Set(String),
+    /// 设置或替换目标（可随目标一并设验证命令）。
+    Set {
+        text: String,
+        verify: Option<String>,
+    },
+    /// 单独设／改验证命令。
+    SetVerify(String),
+    /// 立即跑一次验证（用户驱动触发）。
+    Verify,
     /// 恢复既有目标。
     Resume,
 }
@@ -3874,9 +3881,13 @@ fn handle_goal_input(state: &mut State, parsed: whcode_app::ParsedGoal) {
             );
         }
         whcode_app::ParsedGoal::Resume => dispatch_goal(state, PendingGoalCommand::Resume),
-        whcode_app::ParsedGoal::Set { text, .. } => {
-            dispatch_goal(state, PendingGoalCommand::Set(text));
+        whcode_app::ParsedGoal::Set { text, verify, .. } => {
+            dispatch_goal(state, PendingGoalCommand::Set { text, verify });
         }
+        whcode_app::ParsedGoal::SetVerify { command } => {
+            dispatch_goal(state, PendingGoalCommand::SetVerify(command));
+        }
+        whcode_app::ParsedGoal::Verify => dispatch_goal(state, PendingGoalCommand::Verify),
     }
 }
 
@@ -3909,8 +3920,46 @@ fn dispatch_goal(state: &mut State, command: PendingGoalCommand) {
 /// 经命令门面执行一条目标命令（与面板／Web 同一路径）。
 fn execute_goal(state: &mut State, session_id: String, command: PendingGoalCommand) {
     let command = match command {
-        PendingGoalCommand::Set(text) => FrontendCommand::GoalSet { session_id, text },
+        PendingGoalCommand::Set { text, verify } => FrontendCommand::GoalSet {
+            session_id,
+            text,
+            verify,
+        },
+        PendingGoalCommand::SetVerify(command) => FrontendCommand::GoalVerifySet {
+            session_id,
+            command,
+        },
         PendingGoalCommand::Resume => FrontendCommand::GoalResume { session_id },
+        PendingGoalCommand::Verify => {
+            // 用户驱动验证（ADR-122 §2.2）：经装配根执行器（持连接、工作区与 shell 治理）。
+            let Some(executor) = state.executor.clone() else {
+                state.chat_last = Some(state.texts.resolve("gui.chat.not_supported").to_string());
+                return;
+            };
+            match executor.verify_goal(&session_id) {
+                Ok(outcome) => {
+                    let key = if outcome.passed {
+                        "gui.goal.verify_passed"
+                    } else {
+                        "gui.goal.verify_failed"
+                    };
+                    state.chat_last = Some(
+                        state
+                            .texts
+                            .resolve_fmt(key, &[("n", &outcome.iteration.to_string())]),
+                    );
+                }
+                Err(err) => {
+                    state.chat_last = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.goal.verify_error", &[("error", &err.to_string())]),
+                    );
+                }
+            }
+            state.prepare();
+            return;
+        }
     };
     execute(state, command);
 }

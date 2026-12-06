@@ -782,6 +782,15 @@ msgstr "Goal command queued (#{n}); it will run after this turn"
 msgid "gui.goal.unsupported"
 msgstr "The v4 protocol has no {action} payload; rejected"
 
+msgid "gui.goal.verify_error"
+msgstr "Goal verification failed: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "Goal verification failed (iteration {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "Goal verification passed (iteration {n})"
+
 msgid "gui.kpi.count"
 msgstr "{sessions} sessions"
 
@@ -1813,6 +1822,15 @@ msgstr "Goal: {goal} · todos {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "Goal: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "verification failed"
+
+msgid "tui.goal.verify_passed"
+msgstr "verified"
+
+msgid "tui.goal.verify_running"
+msgstr "verifying"
 
 msgid "tui.header.none"
 msgstr "no session"

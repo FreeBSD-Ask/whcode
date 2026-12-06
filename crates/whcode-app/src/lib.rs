@@ -112,6 +112,7 @@ pub use gates::{ForceAdvance, TransitionContext, force_advance, request_transiti
 pub use goal::{
     GoalView, MAX_GOAL_CHARS, ParsedGoal, current as current_goal,
     parse_command as parse_goal_command, resume as resume_goal, set as set_goal,
+    set_verify_command, set_with_verify as set_goal_with_verify,
 };
 pub use goal_verification::{
     MAX_VERIFICATIONS, VerificationEntry, VerificationStatus, VerificationTimeline,

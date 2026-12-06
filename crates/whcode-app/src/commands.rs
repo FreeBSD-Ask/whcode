@@ -79,7 +79,14 @@ pub enum FrontendCommand {
     /// 读取会话文件变更摘要（T442／G2-03；前像表聚合，有界）。
     FileChanges { session_id: String, limit: usize },
     /// 设置或替换会话目标（T447／FR-818）：空命令由应用层显式提示，不创建普通提示。
-    GoalSet { session_id: String, text: String },
+    /// `verify` 可随目标一并设置验证命令（ADR-122 §2.1），`None` 表示不带验证门。
+    GoalSet {
+        session_id: String,
+        text: String,
+        verify: Option<String>,
+    },
+    /// 单独设／改会话目标的验证命令（T447／FR-818／ADR-122 §2.1）。
+    GoalVerifySet { session_id: String, command: String },
     /// 恢复既有会话目标（T447／FR-818）。
     GoalResume { session_id: String },
     /// 删除会话：`confirm = false` 为预览（不写库、无执行审计），`true` 才删除。
@@ -273,6 +280,23 @@ pub trait CommandExecutor {
     ///
     /// 权限拒绝、确认缺失或存储失败时返回 [`WhError`]。
     fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError>;
+
+    /// 立即用当前目标的验证命令跑一次验证（T447／ADR-122 §2.2 用户驱动触发）。
+    ///
+    /// 默认实现显式不支持：验证需装配根注入 shell 治理与工作区，只有具备两者的端
+    /// （TUI／GUI 经装配根执行器）覆盖；不可用的端不得静默成功。
+    ///
+    /// # Errors
+    ///
+    /// 未装配验证、权限拒绝、目标未设验证命令或执行失败时返回 [`WhError`]。
+    fn verify_goal(
+        &self,
+        _session_id: &str,
+    ) -> Result<crate::goal_verification::VerificationOutcome, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配目标验证（需 shell 治理与工作区）",
+        ))
+    }
 }
 
 /// 执行写命令（FR-623 唯一入口）。
@@ -334,8 +358,23 @@ pub fn execute_command(
             let row = set_session_pinned(conn, policy, actor, session_id, *pinned)?;
             Ok(CommandOutcome::Session(row))
         }
-        FrontendCommand::GoalSet { session_id, text } => Ok(CommandOutcome::Goal(crate::set_goal(
-            conn, policy, actor, session_id, text,
+        FrontendCommand::GoalSet {
+            session_id,
+            text,
+            verify,
+        } => Ok(CommandOutcome::Goal(crate::set_goal_with_verify(
+            conn,
+            policy,
+            actor,
+            session_id,
+            text,
+            verify.as_deref(),
+        )?)),
+        FrontendCommand::GoalVerifySet {
+            session_id,
+            command,
+        } => Ok(CommandOutcome::Goal(crate::set_verify_command(
+            conn, policy, actor, session_id, command,
         )?)),
         FrontendCommand::GoalResume { session_id } => Ok(CommandOutcome::Goal(crate::resume_goal(
             conn, policy, actor, session_id,

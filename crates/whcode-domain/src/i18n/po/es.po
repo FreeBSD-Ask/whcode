@@ -782,6 +782,15 @@ msgstr "Comando de objetivo en cola (#{n}); se ejecutará tras este turno"
 msgid "gui.goal.unsupported"
 msgstr "El protocolo v4 no tiene carga útil {action}; rechazado"
 
+msgid "gui.goal.verify_error"
+msgstr "Verificación del objetivo fallida: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "Verificación del objetivo fallida (iteración {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "Verificación del objetivo superada (iteración {n})"
+
 msgid "gui.kpi.count"
 msgstr "{sessions} sesiones"
 
@@ -1813,6 +1822,15 @@ msgstr "Objetivo: {goal} · tareas {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "Objetivo: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "verificación fallida"
+
+msgid "tui.goal.verify_passed"
+msgstr "verificado"
+
+msgid "tui.goal.verify_running"
+msgstr "verificando"
 
 msgid "tui.header.none"
 msgstr "sin sesión"

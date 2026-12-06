@@ -782,6 +782,15 @@ msgstr "লক্ষ্য কমান্ড সারিতে যোগ হ�
 msgid "gui.goal.unsupported"
 msgstr "v4 প্রোটোকলে {action} পেলোড নেই; প্রত্যাখ্যান করা হয়েছে"
 
+msgid "gui.goal.verify_error"
+msgstr "লক্ষ্য যাচাই ব্যর্থ: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "লক্ষ্য যাচাই ব্যর্থ (পুনরাবৃত্তি {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "লক্ষ্য যাচাই পাস (পুনরাবৃত্তি {n})"
+
 msgid "gui.kpi.count"
 msgstr "{sessions}টি সেশন"
 
@@ -1813,6 +1822,15 @@ msgstr "লক্ষ্য: {goal} · কাজ {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "লক্ষ্য: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "যাচাই ব্যর্থ"
+
+msgid "tui.goal.verify_passed"
+msgstr "যাচাইকৃত"
+
+msgid "tui.goal.verify_running"
+msgstr "যাচাই চলছে"
 
 msgid "tui.header.none"
 msgstr "সেশন নেই"

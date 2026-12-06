@@ -45,7 +45,16 @@ pub enum ParsedGoal {
         text: String,
         /// 是否显式替换语义（否则为设置或更新）。
         replace: bool,
+        /// 随目标一并设置的验证命令（`--verify "<命令>"`；ADR-122 §2.1）。
+        verify: Option<String>,
     },
+    /// 单独设／改当前目标的验证命令（`/goal verify "<命令>"`；ADR-122 §2.1）。
+    SetVerify {
+        /// 用户显式给定的验证命令。
+        command: String,
+    },
+    /// 立即用已设验证命令跑一次验证（`/goal verify`；ADR-122 §2.2 用户驱动触发）。
+    Verify,
     /// 恢复既有目标。
     Resume,
     /// 空命令：提示用法，不创建普通提示。
@@ -76,18 +85,28 @@ pub fn parse_command(input: &str) -> ParsedGoal {
     if body.is_empty() {
         return ParsedGoal::Empty;
     }
+    // `/goal verify`：无载荷＝立即验证（用户驱动触发）；有载荷＝设／改验证命令（ADR-122）。
+    if command == "goal"
+        && let Some(after) = strip_action(body, "verify")
+    {
+        let payload = after.trim();
+        if payload.is_empty() {
+            return ParsedGoal::Verify;
+        }
+        return match parse_verify_payload(payload) {
+            Ok(command) => ParsedGoal::SetVerify { command },
+            Err(reason) => ParsedGoal::Invalid(reason),
+        };
+    }
     if command == "target" {
-        return goal_text(body, false);
+        return goal_text_with_verify(body, false);
     }
     let lower = body.to_ascii_lowercase();
     if lower == "resume" {
         return ParsedGoal::Resume;
     }
-    if lower
-        .strip_prefix("replace")
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace))
-    {
-        return goal_text(body[7..].trim(), true);
+    if let Some(after) = strip_action(body, "replace") {
+        return goal_text_with_verify(after.trim(), true);
     }
     for action in ["show", "pause", "clear"] {
         if lower == action {
@@ -98,10 +117,71 @@ pub fn parse_command(input: &str) -> ParsedGoal {
             });
         }
     }
-    goal_text(body, false)
+    goal_text_with_verify(body, false)
 }
 
-fn goal_text(text: &str, replace: bool) -> ParsedGoal {
+/// 去掉开头的一个动作词（大小写不敏感，动作词后必须是空白或结束）。
+fn strip_action<'a>(body: &'a str, action: &str) -> Option<&'a str> {
+    let head = body.get(..action.len())?;
+    if !head.eq_ignore_ascii_case(action) {
+        return None;
+    }
+    let tail = &body[action.len()..];
+    if tail.is_empty() || tail.starts_with(char::is_whitespace) {
+        Some(tail)
+    } else {
+        None
+    }
+}
+
+/// 解析 `--verify "<命令>"` 尾部旗标（ADR-122 §2.1）：旗标前是目标文本，旗标后是用户
+/// 显式给定的验证命令；命令可带一对引号，去引号后非空且不超 [`MAX_GOAL_VERIFY_CHARS`]。
+fn goal_text_with_verify(body: &str, replace: bool) -> ParsedGoal {
+    let mut flag_at = None;
+    for (index, _) in body.match_indices("--verify") {
+        let before_ok = index == 0 || body[..index].ends_with(char::is_whitespace);
+        let after = &body[index + "--verify".len()..];
+        let after_ok = after.is_empty() || after.starts_with(char::is_whitespace);
+        if before_ok && after_ok {
+            flag_at = Some(index);
+            break;
+        }
+    }
+    let Some(index) = flag_at else {
+        return goal_text(body, replace, None);
+    };
+    let text = body[..index].trim();
+    if text.is_empty() {
+        return ParsedGoal::Invalid("--verify 前缺少目标文本");
+    }
+    match parse_verify_payload(&body[index + "--verify".len()..]) {
+        Ok(command) => goal_text(text, replace, Some(command)),
+        Err(reason) => ParsedGoal::Invalid(reason),
+    }
+}
+
+/// 验证命令载荷：去首尾空白与一对匹配引号；空命令与超限显式拒绝。
+fn parse_verify_payload(raw: &str) -> Result<String, &'static str> {
+    let trimmed = raw.trim();
+    let unquoted = if trimmed.len() >= 2
+        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
+            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
+    {
+        &trimmed[1..trimmed.len() - 1]
+    } else {
+        trimmed
+    };
+    let command = unquoted.trim();
+    if command.is_empty() {
+        return Err("验证命令不能为空");
+    }
+    if command.chars().count() > MAX_GOAL_VERIFY_CHARS {
+        return Err("验证命令超过长度上限");
+    }
+    Ok(command.to_string())
+}
+
+fn goal_text(text: &str, replace: bool, verify: Option<String>) -> ParsedGoal {
     if text.is_empty() {
         return ParsedGoal::Invalid("目标文本不能为空");
     }
@@ -111,6 +191,7 @@ fn goal_text(text: &str, replace: bool) -> ParsedGoal {
     ParsedGoal::Set {
         text: text.to_string(),
         replace,
+        verify,
     }
 }
 
@@ -162,6 +243,25 @@ pub fn set(
     session_id: &str,
     text: &str,
 ) -> Result<GoalView, WhError> {
+    set_with_verify(conn, policy, actor, session_id, text, None)
+}
+
+/// 设置或替换目标，并可选一并设置验证命令（ADR-122 §2.1：`/goal <目标> --verify "<命令>"`）。
+///
+/// `verify = None` 表示新目标不带验证门（验证命令须显式给出）；`Some` 时按
+/// [`MAX_GOAL_VERIFY_CHARS`] 校验并随 `GoalChanged` 落库。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在、文本／命令为空或超限、写入失败时返回错误。
+pub fn set_with_verify(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    text: &str,
+    verify: Option<&str>,
+) -> Result<GoalView, WhError> {
     require(policy, actor, Capability::SessionPlan)?;
     if whcode_store::get_session(conn, session_id)?.is_none() {
         return Err(not_found(session_id));
@@ -175,16 +275,27 @@ pub fn set(
             "目标文本超过 {MAX_GOAL_CHARS} 字符上限"
         )));
     }
+    let verify = verify.map(str::trim);
+    if let Some(command) = verify {
+        if command.is_empty() {
+            return Err(WhError::invalid_state("验证命令不能为空"));
+        }
+        if command.chars().count() > MAX_GOAL_VERIFY_CHARS {
+            return Err(WhError::invalid_state(format!(
+                "验证命令超过 {MAX_GOAL_VERIFY_CHARS} 字符上限"
+            )));
+        }
+    }
     let existing = whcode_store::current_goal(conn, session_id)?;
     let action = if existing.is_some() { "replace" } else { "set" };
-    // 设置或替换目标即换目标：新目标默认不带验证门（验证命令须显式另设，ADR-122）。
+    // 设置或替换目标即换目标：未显式给验证命令时新目标默认不带验证门（ADR-122）。
     let (seq, _) =
-        whcode_store::record_goal(conn, session_id, trimmed, "active", action, "user", None)?;
+        whcode_store::record_goal(conn, session_id, trimmed, "active", action, "user", verify)?;
     Ok(GoalView {
         text: trimmed.to_string(),
         status: "active".to_string(),
         seq,
-        verify: None,
+        verify: verify.map(str::to_string),
     })
 }
 
@@ -289,14 +400,16 @@ mod tests {
             parse_command("/goal 完成 G4"),
             ParsedGoal::Set {
                 text: "完成 G4".to_string(),
-                replace: false
+                replace: false,
+                verify: None
             }
         );
         assert_eq!(
             parse_command("/target 完成 G4"),
             ParsedGoal::Set {
                 text: "完成 G4".to_string(),
-                replace: false
+                replace: false,
+                verify: None
             }
         );
         assert_eq!(parse_command("/goal resume"), ParsedGoal::Resume);
@@ -304,7 +417,57 @@ mod tests {
             parse_command("/goal replace 新目标"),
             ParsedGoal::Set {
                 text: "新目标".to_string(),
-                replace: true
+                replace: true,
+                verify: None
+            }
+        );
+        // --verify 与 /goal verify 命令（ADR-122 §2.1／§2.2）。
+        assert_eq!(
+            parse_command("/goal 完成 G4 --verify \"cargo test\""),
+            ParsedGoal::Set {
+                text: "完成 G4".to_string(),
+                replace: false,
+                verify: Some("cargo test".to_string())
+            }
+        );
+        assert_eq!(
+            parse_command("/target 完成 G4 --verify 'npm test'"),
+            ParsedGoal::Set {
+                text: "完成 G4".to_string(),
+                replace: false,
+                verify: Some("npm test".to_string())
+            }
+        );
+        assert_eq!(
+            parse_command("/goal replace 新目标 --verify make check"),
+            ParsedGoal::Set {
+                text: "新目标".to_string(),
+                replace: true,
+                verify: Some("make check".to_string())
+            }
+        );
+        assert_eq!(
+            parse_command("/goal verify \"cargo test\""),
+            ParsedGoal::SetVerify {
+                command: "cargo test".to_string()
+            }
+        );
+        assert_eq!(parse_command("/goal verify"), ParsedGoal::Verify);
+        assert_eq!(
+            parse_command("/goal 完成 --verify"),
+            ParsedGoal::Invalid("验证命令不能为空")
+        );
+        assert_eq!(
+            parse_command("/goal --verify \"cargo test\""),
+            ParsedGoal::Invalid("--verify 前缺少目标文本")
+        );
+        // 普通文本里的 --verify 不是旗标（词边界不成立）。
+        assert_eq!(
+            parse_command("/goal 解释 --verify-flag 的含义"),
+            ParsedGoal::Set {
+                text: "解释 --verify-flag 的含义".to_string(),
+                replace: false,
+                verify: None
             }
         );
         assert_eq!(parse_command("/goal show"), ParsedGoal::Unsupported("show"));
@@ -394,5 +557,57 @@ mod tests {
         let err = resume(&conn, &policy, &actor, &session_id).expect_err("无目标不能恢复");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("没有可恢复的目标"), "{err}");
+    }
+
+    #[test]
+    fn set_with_verify_records_and_validates_command() {
+        let conn = migrated();
+        let policy = crate::DefaultPolicy;
+        let actor = crate::actor_with_all_capabilities("goal-tester");
+        let session_id = session(&conn);
+
+        let goal = set_with_verify(
+            &conn,
+            &policy,
+            &actor,
+            &session_id,
+            "完成 G4",
+            Some("cargo test"),
+        )
+        .expect("目标＋验证命令");
+        assert_eq!(goal.verify.as_deref(), Some("cargo test"));
+        let current_goal = current(&conn, &policy, &actor, &session_id)
+            .expect("读")
+            .expect("存在");
+        assert_eq!(current_goal.verify.as_deref(), Some("cargo test"));
+
+        // 单独设／改验证命令（`/goal verify "<命令>"`）。
+        let changed = set_verify_command(&conn, &policy, &actor, &session_id, "cargo test --all")
+            .expect("改验证命令");
+        assert_eq!(changed.verify.as_deref(), Some("cargo test --all"));
+        assert_eq!(changed.text, "完成 G4", "改命令不改目标文本");
+
+        // 空命令、超限与无目标显式拒绝。
+        assert!(
+            set_with_verify(&conn, &policy, &actor, &session_id, "目标", Some("  ")).is_err(),
+            "空验证命令拒绝"
+        );
+        assert!(
+            set_with_verify(
+                &conn,
+                &policy,
+                &actor,
+                &session_id,
+                "目标",
+                Some(&"x".repeat(MAX_GOAL_VERIFY_CHARS + 1))
+            )
+            .is_err(),
+            "超限验证命令拒绝"
+        );
+        let other = session(&conn);
+        assert!(
+            set_verify_command(&conn, &policy, &actor, &other, "cargo test").is_err(),
+            "无目标不能设验证命令"
+        );
     }
 }

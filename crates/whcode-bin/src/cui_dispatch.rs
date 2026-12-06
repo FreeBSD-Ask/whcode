@@ -1525,15 +1525,68 @@ fn session_command(
             session,
             text,
             resume,
+            verify_command,
+            verify,
         } => {
-            // 会话目标（T447／FR-818）：`--text` 设置/替换、`--resume` 恢复；二者互斥。
+            // 会话目标（T447／FR-818）：`--text` 设置/替换、`--resume` 恢复、
+            // `--verify-command` 设/改验证命令、`--verify` 立即验证（ADR-122）。
             let conn = open_db(workspace, config)?;
-            let view = match (text, resume) {
-                (Some(text), false) => whcode_app::set_goal(&conn, policy, actor, session, text)?,
-                (None, true) => whcode_app::resume_goal(&conn, policy, actor, session)?,
+            if *verify {
+                if text.is_some() || *resume || verify_command.is_some() {
+                    return Err(whcode_domain::WhError::invalid_state(
+                        "--verify 与 --text／--resume／--verify-command 互斥",
+                    ));
+                }
+                let governance =
+                    crate::shell_tool::build_governance(workspace)?.ok_or_else(|| {
+                        whcode_domain::WhError::invalid_state(
+                            "验证不可用：未启用 shell 治理（.whcode/shell.json opt-in，ADR-070）",
+                        )
+                    })?;
+                let outcome = whcode_app::goal_verification::run_verification(
+                    &conn,
+                    policy,
+                    actor,
+                    session,
+                    &governance,
+                    workspace,
+                    None,
+                )?;
+                let state = match outcome.status {
+                    whcode_app::goal_verification::VerificationStatus::Completed => "completed",
+                    whcode_app::goal_verification::VerificationStatus::FailedClosed => {
+                        "failed_closed"
+                    }
+                    whcode_app::goal_verification::VerificationStatus::Cancelled => "cancelled",
+                    whcode_app::goal_verification::VerificationStatus::Started => "started",
+                };
+                return Ok((
+                    json!({
+                        "session": session,
+                        "iteration": outcome.iteration,
+                        "passed": outcome.passed,
+                        "goal_complete": outcome.goal_complete,
+                        "state": state,
+                    }),
+                    format!("verification [{state}] iteration {}", outcome.iteration),
+                ));
+            }
+            let view = match (text.as_deref(), *resume, verify_command.as_deref()) {
+                (Some(text), false, verify_command) => whcode_app::set_goal_with_verify(
+                    &conn,
+                    policy,
+                    actor,
+                    session,
+                    text,
+                    verify_command,
+                )?,
+                (None, false, Some(command)) => {
+                    whcode_app::set_verify_command(&conn, policy, actor, session, command)?
+                }
+                (None, true, None) => whcode_app::resume_goal(&conn, policy, actor, session)?,
                 _ => {
                     return Err(whcode_domain::WhError::invalid_state(
-                        "goal 需要 --text 或 --resume（二者互斥）",
+                        "goal 需要 --text、--resume、--verify-command 或 --verify（互斥）",
                     ));
                 }
             };
@@ -1543,6 +1596,7 @@ fn session_command(
                     "goal": view.text,
                     "status": view.status,
                     "seq": view.seq,
+                    "verify": view.verify,
                 }),
                 format!("goal [{}] {}", view.status, view.text),
             ))
@@ -2785,6 +2839,8 @@ mod tests {
                     session: id.clone(),
                     text: Some("完成 G4".into()),
                     resume: false,
+                    verify_command: None,
+                    verify: false,
                 },
             },
             &workspace,
@@ -2793,6 +2849,24 @@ mod tests {
         .expect("设置目标");
         assert_eq!(set.0["goal"], "完成 G4");
         assert_eq!(set.0["status"], "active");
+        assert!(set.0["verify"].is_null(), "未设验证命令");
+
+        let set_verify = execute(
+            &Command::Session {
+                command: SessionCommand::Goal {
+                    session: id.clone(),
+                    text: None,
+                    resume: false,
+                    verify_command: Some("cargo test".into()),
+                    verify: false,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("设验证命令");
+        assert_eq!(set_verify.0["verify"], "cargo test");
+        assert_eq!(set_verify.0["goal"], "完成 G4");
 
         let resume = execute(
             &Command::Session {
@@ -2800,6 +2874,8 @@ mod tests {
                     session: id.clone(),
                     text: None,
                     resume: true,
+                    verify_command: None,
+                    verify: false,
                 },
             },
             &workspace,
@@ -2812,12 +2888,31 @@ mod tests {
             "恢复产生新事件"
         );
 
+        // 立即验证（ADR-122 §2.2 用户驱动触发）：未启用 shell 治理显式拒绝。
+        let verify_now = execute(
+            &Command::Session {
+                command: SessionCommand::Goal {
+                    session: id.clone(),
+                    text: None,
+                    resume: false,
+                    verify_command: None,
+                    verify: true,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect_err("无 shell 治理时验证不可用");
+        assert!(verify_now.message.contains("验证不可用"), "{verify_now}");
+
         let conflict = execute(
             &Command::Session {
                 command: SessionCommand::Goal {
                     session: id,
                     text: Some("x".into()),
                     resume: true,
+                    verify_command: None,
+                    verify: false,
                 },
             },
             &workspace,

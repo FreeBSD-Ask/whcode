@@ -782,6 +782,15 @@ msgstr "लक्ष्य कमांड कतार में जोड़�
 msgid "gui.goal.unsupported"
 msgstr "v4 प्रोटोकॉल में {action} पेलोड नहीं है; अस्वीकार किया"
 
+msgid "gui.goal.verify_error"
+msgstr "लक्ष्य सत्यापन विफल: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "लक्ष्य सत्यापन असफल (पुनरावृत्ति {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "लक्ष्य सत्यापन पास (पुनरावृत्ति {n})"
+
 msgid "gui.kpi.count"
 msgstr "{sessions} सत्र"
 
@@ -1813,6 +1822,15 @@ msgstr "लक्ष्य: {goal} · कार्य {done}/{total}"
 
 msgid "tui.goal.summary_no_todos"
 msgstr "लक्ष्य: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "सत्यापन असफल"
+
+msgid "tui.goal.verify_passed"
+msgstr "सत्यापित"
+
+msgid "tui.goal.verify_running"
+msgstr "सत्यापन चल रहा है"
 
 msgid "tui.header.none"
 msgstr "कोई सत्र नहीं"

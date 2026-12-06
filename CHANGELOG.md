@@ -24,6 +24,12 @@
   `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
   事件，失败结构化、不中断父 turn。turn 级用例取证（模型触发→验证→回填通过＋事件落库）。
   证据：tools 59、app 416、clippy／layering 全绿。
+- **Goal 验证命令面（2026-12-07，G4 批 2 续／T447／FR-818／ADR-122）**：`/goal <目标> --verify "<命令>"`
+  与 `/goal verify "<命令>"`／`/goal verify`（立即跑一次）解析落地（引号剥离、空命令与超限显式拒绝）；
+  门面增 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／`--verify`、Web
+  `POST /api/goal` 的 `verify` 字段与 `action: verify-command|verify`（需 shell 治理与工作区，缺则显式
+  拒绝）、GUI `/goal verify` 经 `CommandExecutor::verify_goal` 落库回显；TUI 目标摘要追加验证徽标
+  （13 套 `tui.goal.verify_*`）。测试：app 417、web 99、bin 191、cui 32、domain 90 全绿。
 - **GUI 工具卡内联 diff（2026-12-06，G3／T446／FR-817）**：工具输出中的 unified diff
   由 `tool_diff_lines` 识别（`+++` 文件头与 `@@` 块头同时出现才判定），默认折叠长上下文
   可展开／折叠（`Message::ToolDiffToggle`，turn 运行期也穿透冻结门）；渲染复用

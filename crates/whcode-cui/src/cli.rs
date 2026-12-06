@@ -357,17 +357,23 @@ pub enum SessionCommand {
         #[arg(long)]
         off: bool,
     },
-    /// 会话目标（T447／FR-818）：设置／替换、恢复或只读查询。
+    /// 会话目标（T447／FR-818）：设置／替换、恢复、验证命令与立即验证。
     Goal {
         /// 会话 ID。
         #[arg(long)]
         session: String,
-        /// 设置或替换目标文本（与 --resume 互斥）。
+        /// 设置或替换目标文本（与 --resume、--verify 互斥；可与 --verify-command 同用）。
         #[arg(long)]
         text: Option<String>,
-        /// 恢复既有目标（与 --text 互斥）。
+        /// 恢复既有目标（与 --text、--verify-command、--verify 互斥）。
         #[arg(long)]
         resume: bool,
+        /// 单独设／改当前目标的验证命令（ADR-122；可与 --text 同用）。
+        #[arg(long = "verify-command")]
+        verify_command: Option<String>,
+        /// 立即用已设验证命令跑一次验证（ADR-122 §2.2；与其他动作互斥）。
+        #[arg(long)]
+        verify: bool,
     },
     /// 重命名会话。
     Rename {

@@ -3702,6 +3702,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   取证（模型触发→验证→回填通过＋事件落库）；app 416、tools 59 全绿。
   **剩余**：`/goal verify` 命令面与 `--verify` 解析、TUI `goal_summary` 验证徽标、todo 摘要
   （按迭代归属的分组视图）；故 T447 不勾。
+  **命令面与徽标（2026-12-07，批 2 续）**：`/goal <目标> --verify "<命令>"`、`/goal verify "<命令>"`
+  与 `/goal verify` 解析落地（`ParsedGoal::Set { verify }`／`SetVerify`／`Verify`；引号、空命令与
+  超限显式处理）；门面 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／
+  `--verify`（经装配根 shell 治理，无治理显式拒绝）、Web `POST /api/goal` 的 `verify` 字段与
+  `action: verify-command|verify`、GUI `/goal verify` 经 `CommandExecutor::verify_goal` 落库回显、
+  TUI `goal_summary` 验证徽标（13 套 `tui.goal.verify_*` 键）。测试：app 解析＋`set_with_verify`、
+  web 路由扩展、CUI 设命令与无治理拒绝、bin TUI 徽标各 1 条。**剩余**：todo 按迭代归属的分组视图；
+  `spawn_subagent` 未注册（T448 另案）；故 T447 不勾。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型

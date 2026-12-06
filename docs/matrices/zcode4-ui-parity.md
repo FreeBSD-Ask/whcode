@@ -16,7 +16,7 @@
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
 | A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过 | 已对齐 | FR-810／T439／Check 511 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440 | 队列语义变化 |
-| A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | `/goal`／`/target`／`replace`／`resume` 经应用门面；GUI 输入拦截＋运行中有界 FIFO（8）保序；Web `GET/POST /api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447／Check 519 | Goal 协议变化 |
+| A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | `/goal`／`/target`／`replace`／`resume` 经应用门面；GUI 输入拦截＋运行中有界 FIFO（8）保序；Web `GET/POST /api/goal`；CUI `session goal`（含 `--verify-command`／`--verify`）；TUI 未接命令面（经 GUI 目标输入） | 部分 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |
 | A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | FR-806 部分 | 缺 | FR-810／T439 | 上下文协议变化 |
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
@@ -42,8 +42,8 @@
 | F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器 `whcode-runtime::executor`（CPU `min(核,8)`／I/O 4）复用 `run_bounded`（顶层分片）；子代理批次接线未取 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
-| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI／TUI 未接 | 部分 | FR-818／T447 | Goal 协议变化 |
-| G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；TUI 对话顶栏显示 Goal＋待办计数摘要（13 套本地化）；todo 摘要分组与投影接线未取 | 部分 | FR-818／T447 | 投影行变化 |
+| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面 | 部分 | FR-818／T447 | Goal 协议变化 |
+| G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；用户触发（`/goal verify`／CUI `--verify`／Web `action: verify`）与模型触发（`verify_goal` 工具）均落事件；TUI 对话顶栏显示 Goal＋待办计数＋验证徽标（13 套本地化）；todo 摘要分组未取 | 部分 | FR-818／T447 | 投影行变化 |
 | H 技能 | SKILL.md 与 frontmatter | `docs/skills/*` | ADR-053 | 已对齐 | 既有 FR-791 | 技能格式变化 |
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 浏览有；GUI `/skills` 只读列出（前 8 项、空目录说明）；`$` mention 候选行按前缀过滤（≤8）并插入 `$name `，不扫描正文／不发模型 | 部分 | FR-820／T449／Check 521 | 目录协议变化 |
 | H 技能 | 技能锁与分发 | `skills-lock.json` | 无 | 缺 | FR-820／T449（登记不排期，供应链风险） | 供应链策略变化 |

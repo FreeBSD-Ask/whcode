@@ -157,8 +157,15 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
     取证（模型触发→验证→回填通过 + GoalVerification 事件落库）。app 416、tools 59、clippy/fmt/layering
     全绿。**关键修正**：`spawn_subagent` 未注册进工具清单（默认九件无此项，且无系统提示引导），模型实际
     看不到、不可触发——T448 存在同类「特殊工具未暴露」缺口，另案登记；`verify_goal` 已正确注册故可达。
-  - **仍待落码（登记不排期）**：`/goal verify` 命令面（app）＋ `--verify` 命令解析（需用户命令门面接线，
-    与在途 WIP 文件交织，留用户提交）、TUI `goal_summary` 验证徽标（13 套 i18n）。
+  - **命令面与 TUI 徽标（2026-12-07 已落码）**：`/goal <目标> --verify "<命令>"`、`/goal verify "<命令>"`
+    与 `/goal verify` 解析落地（`ParsedGoal::Set { verify }`／`SetVerify`／`Verify`；引号剥离、空命令与
+    超限显式拒绝）；应用门面 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／
+    `--verify`（经装配根 shell 治理，无治理显式拒绝）、Web `POST /api/goal` 的 `verify` 字段与
+    `action: verify-command|verify`（立即验证需 `llm.shell` 与 `workspace_root`）；GUI `/goal verify` 经
+    `CommandExecutor::verify_goal`（装配根执行器持连接与工作区）落库并回显结果；TUI `goal_summary` 追加
+    验证徽标（13 套 `tui.goal.verify_*` 键）。测试：app 解析与 `set_with_verify`、Web 路由扩展、CUI 设命令
+    与无治理拒绝、bin TUI 徽标。**仍登记**：todo 按迭代归属的分组视图；`spawn_subagent` 未注册缺口
+    （T448 另案）。
 
 ## 7. 0 信任校验
 
