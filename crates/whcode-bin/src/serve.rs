@@ -748,6 +748,15 @@ fn serve_loop(
     let (automation_done_tx, automation_done_rx) =
         std::sync::mpsc::channel::<(String, whcode_app::automation::RunOutcome)>();
     let mut automation_workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
+    // 子代理后台 turn 编排（ADR-111 §2.3 修订·子会话策略）：父 turn 经 `TurnOutcome::subagent_spawns`
+    // 登记派发意图 → drain 经 `subagent_spawn_tx` 送循环 → 循环占槽位派发到子会话、join 已结束
+    // worker、据完成结果把父会话 spawn 标记升级为终态。两条通道分流：完成回送带 parent_session
+    // 与 tool_call_id（终态落父会话），与自动化 `done_tx` 区分。worker 与待派列表有界（见下）。
+    let (subagent_spawn_tx, subagent_spawn_rx) =
+        std::sync::mpsc::channel::<whcode_app::turn::SubagentSpawn>();
+    let (subagent_done_tx, subagent_done_rx) = std::sync::mpsc::channel::<SubagentCompletion>();
+    let mut subagent_workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
+    let mut subagent_pending: Vec<whcode_app::turn::SubagentSpawn> = Vec::new();
     let automation_dispatch = AutomationDispatch {
         conn: Arc::clone(&conn),
         llm: Arc::clone(&security.llm),
@@ -755,6 +764,7 @@ fn serve_loop(
         actor: actor.clone(),
         active_turns: Arc::clone(&active_turns),
         done_tx: automation_done_tx.clone(),
+        subagent_done_tx: subagent_done_tx.clone(),
     };
     loop {
         // ADR-096：可选停止信号（仅测试基建注入；生产传 `None`，语义不变）。
@@ -797,7 +807,12 @@ fn serve_loop(
                 &mut progressed,
             );
         }
-        drain_turn_pending(&mut clients, &mut state, &mut progressed);
+        drain_turn_pending(
+            &mut clients,
+            &mut state,
+            &mut progressed,
+            &subagent_spawn_tx,
+        );
         // 命令面板之外的投影面（T439）：resync 请求在同 tick 内应答（有界：每
         // 订阅者一条，tick 内一次）；连接锁被 turn 占用时显式回 busy，不阻塞循环。
         drain_projection_resync(
@@ -880,6 +895,47 @@ fn serve_loop(
                     serve_now_ms(),
                 );
             }
+            // 子代理后台 turn 编排（ADR-111 §2.3 修订·子会话策略）：派发 drain 收集的派发意图、
+            // join 已结束 worker、据完成结果把父会话 spawn 标记升级为终态。连接空闲时整块进行
+            // （终态写父会话需单写者持锁）。worker 与待派列表有界（在途受 active_turns 上界约束）。
+            // 1) 派发意图：占槽满则留待下 tick（不丢弃、不静默扩容、不伪造）。
+            while let Ok(spawn) = subagent_spawn_rx.try_recv() {
+                subagent_pending.push(spawn);
+            }
+            let mut retry = Vec::new();
+            for spawn in std::mem::take(&mut subagent_pending) {
+                match dispatch_subagent_turn(
+                    &automation_dispatch,
+                    &spawn.parent_session,
+                    &spawn.tool_call_id,
+                    &spawn.subagent_id,
+                    &spawn.prompt,
+                    &spawn.provider,
+                    spawn.workspace_root.as_deref().map(std::path::Path::new),
+                ) {
+                    Some(handle) => subagent_workers.push(handle),
+                    None => retry.push(spawn),
+                }
+            }
+            subagent_pending = retry;
+            // 2) join 已结束 worker（有界：收口即移除，不无界累积）。
+            let mut sub_index = 0;
+            while sub_index < subagent_workers.len() {
+                if subagent_workers[sub_index].is_finished() {
+                    let _ = subagent_workers.swap_remove(sub_index).join();
+                } else {
+                    sub_index += 1;
+                }
+            }
+            // 3) 收完成回送、落父会话终态（连接此刻空闲可写；失败记日志、不静默）。
+            while let Ok(completion) = subagent_done_rx.try_recv() {
+                if let Err(err) = finalize_subagent_completion(
+                    conn_guard.as_deref_mut().expect("上方刚判定空闲"),
+                    &completion,
+                ) {
+                    eprintln!("子代理终态落父会话失败：{err}");
+                }
+            }
         }
         reap(&mut clients, &mut state);
         if !progressed {
@@ -933,7 +989,12 @@ fn turn_stream_frames(
 }
 
 /// 独立成函数以便对状态机做确定性单测（不依赖真实 provider）。
-fn drain_turn_pending(clients: &mut [Client], state: &mut BroadcastState, progressed: &mut bool) {
+fn drain_turn_pending(
+    clients: &mut [Client],
+    state: &mut BroadcastState,
+    progressed: &mut bool,
+    subagent_spawn_tx: &std::sync::mpsc::Sender<whcode_app::turn::SubagentSpawn>,
+) {
     // turn 增量排水与完成收敛（ADR-058）：每 tick 至多 TURN_DELTA_DRAIN_PER_TICK
     // 帧（＝出站队列容量，整批入队不溢出）；完成即组装与同步路径相同的信封并
     // join 工作线程（客户端提前断开 → 通道断开按结构化失败收敛，无泄漏）。
@@ -996,7 +1057,12 @@ fn drain_turn_pending(clients: &mut [Client], state: &mut BroadcastState, progre
             continue;
         };
         let response = match outcome {
-            Ok(outcome) => {
+            Ok(mut outcome) => {
+                // 子代理派发意图送循环编排（ADR-111 §2.3）：父 turn 已结束、连接空闲，循环据
+                // active_turns 占槽派发到子会话。发送失败＝循环已退出（进程收尾），不重试。
+                for spawn in std::mem::take(&mut outcome.subagent_spawns) {
+                    let _ = subagent_spawn_tx.send(spawn);
+                }
                 let value = serde_json::to_value(&outcome).unwrap_or_else(|err| {
                     serde_json::json!({
                         "error": {
@@ -2432,6 +2498,9 @@ struct AutomationDispatch {
     actor: Actor,
     active_turns: Arc<AtomicUsize>,
     done_tx: std::sync::mpsc::Sender<(String, whcode_app::automation::RunOutcome)>,
+    /// 子代理后台 turn 的完成回送通道（与自动化 `done_tx` 分流：回送带 parent_session，
+    /// 供循环把父会话 spawn 标记升级为终态，ADR-111 §2.3 join 点）。
+    subagent_done_tx: std::sync::mpsc::Sender<SubagentCompletion>,
 }
 
 /// 派发一次自动化后台 turn（ADR-119）：复用 `turn-worker` 形态但**无 HTTP 回复客户端**，
@@ -2579,71 +2648,194 @@ fn ensure_subagent_session(
     Ok(session_id)
 }
 
-/// 子代理后台 turn 派发（ADR-111 §2.3 修订·子会话策略）：在独立子会话跑一次真实 turn
-/// （复用 ADR-119 自动化 `dispatch_automation_turn` 的 turn-worker 形态，单写者经连接锁保持），
-/// 完成经 `done_tx` 回送 `(subagent_id, RunOutcome)`，由父侧据结果落 orchestrator 终态。
-/// 在途受 `active_turns` 上界约束（ADR-106）。派发失败（占槽失败/建会话失败）返回 `None`
-/// （调用方不重试、不伪造）。
-#[allow(dead_code)]
+/// 子代理后台 turn 派发（ADR-111 §2.3 修订·子会话策略）：在独立子会话 `subagent:<parent>:<id>`
+/// 跑一次真实 turn（turn-worker 形态，单写者经连接锁保持），完成经 `subagent_done_tx` 回送
+/// [`SubagentCompletion`]，由循环在连接空闲时 join 已结束 worker、据结果把父会话的 spawn
+/// `queued` 标记升级为终态（join 点落表，ADR-111 §2.3）。
+///
+/// **连接锁安全（关键）**：建子会话与跑子 turn 都在**工作线程内**经连接锁完成——调用方（serve
+/// 循环）此刻持有 `conn_guard`，若在本函数内 `conn.lock()` 会与其互锁而死锁。故本函数不触库，
+/// 仅占 `active_turns` 槽位并 spawn 工作线程，立即返回。
+///
+/// 在途受 `active_turns` 上界约束（ADR-106，与 HTTP／自动化 turn 共享）。占槽失败返回 `None`
+/// （调用方登记待派、下 tick 重试，不静默丢弃、不伪造）。
 #[allow(clippy::too_many_arguments)]
 fn dispatch_subagent_turn(
     dispatch: &AutomationDispatch,
     parent_session: &str,
+    tool_call_id: &str,
     subagent_id: &str,
     prompt: &str,
     provider: &str,
     workspace_root: Option<&Path>,
 ) -> Option<std::thread::JoinHandle<()>> {
-    let session_id = {
-        let conn = dispatch.conn.lock().expect("store 连接锁中毒");
-        match ensure_subagent_session(&conn, parent_session, subagent_id) {
-            Ok(id) => id,
-            Err(err) => {
-                eprintln!("子代理会话建立失败：{err}");
-                return None;
+    // 判定与递增必须不可分割（与 HTTP／自动化 turn 同口径，评审 M3）。
+    let acquired = dispatch
+        .active_turns
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            (current < MAX_ACTIVE_TURNS).then_some(current + 1)
+        })
+        .is_ok();
+    if !acquired {
+        return None;
+    }
+    // 依赖克隆给工作线程：spawn 失败时仍需用原 `active_turns` 回退释放（避免泄漏）。
+    let slot_arc = Arc::clone(&dispatch.active_turns);
+    let conn = Arc::clone(&dispatch.conn);
+    let llm = Arc::clone(&dispatch.llm);
+    let approvals = Arc::clone(&dispatch.approvals);
+    let actor = dispatch.actor.clone();
+    let done_tx = dispatch.subagent_done_tx.clone();
+    let parent_session = parent_session.to_string();
+    let tool_call_id = tool_call_id.to_string();
+    let subagent_id = subagent_id.to_string();
+    let provider = provider.to_string();
+    let prompt = prompt.to_string();
+    let workspace_root = workspace_root.map(Path::to_path_buf);
+    let worker = std::thread::Builder::new()
+        .name("subagent-turn-worker".to_string())
+        .spawn(move || {
+            // 槽位随 worker 退出释放（含 panic）：Drop 保证计数不泄漏。
+            struct SlotGuard(Arc<AtomicUsize>);
+            impl Drop for SlotGuard {
+                fn drop(&mut self) {
+                    self.0.fetch_sub(1, Ordering::AcqRel);
+                }
             }
-        }
-    };
-    let request = whcode_app::turn::TurnRequest {
-        session_id: session_id.clone(),
-        provider: provider.to_string(),
-        prompt: prompt.to_string(),
-        model: None,
-        max_tokens: None,
-        request_id: Some(whcode_app::llm::generate_request_id(
-            &session_id,
-            provider,
-            prompt,
-            serve_now_ms(),
-        )),
-        iterations_limit: None,
-        budget_tokens: None,
-        workspace_root: workspace_root.map(std::path::Path::to_path_buf),
-        depth: 1,
-        steer: None,
-    };
-    // 复用自动化 turn-worker：done_tx 以 subagent_id 作回送键；父侧据 `(id, RunOutcome)` 落终态。
-    dispatch_automation_turn(dispatch, request, subagent_id.to_string())
-}
-
-/// 自动化完成结果 → 子代理结构化结果（ADR-111 §2.6：不吞错、不无限重试）。
-/// 成功摘要留空（产出在子会话 `subagent:<parent>:<id>`，父侧据 id 派生找回，不另存列）。
-#[allow(dead_code)]
-fn subagent_result_from_outcome(
-    outcome: whcode_app::automation::RunOutcome,
-) -> whcode_app::subagents::SubagentResult {
-    use whcode_app::automation::RunOutcome;
-    match outcome {
-        RunOutcome::Succeeded => whcode_app::subagents::SubagentResult::Completed {
-            summary: String::new(),
-        },
-        RunOutcome::Failed => {
-            whcode_app::subagents::SubagentResult::Failed(whcode_app::subagents::SubagentFailure {
-                code: "subagent_turn_failed".to_string(),
-                message: "子代理后台 turn 失败".to_string(),
-            })
+            let _slot = SlotGuard(Arc::clone(&slot_arc));
+            // 建子会话 + 跑子 turn 都在本帧持锁内完成（单写者）：先释放连接再回送结果，
+            // 循环收到 completion 时连接已空闲，可立即把父会话 spawn 标记升级为终态。
+            let completion = (|| {
+                let mut connection = match conn.lock() {
+                    Ok(guard) => guard,
+                    Err(_) => {
+                        return SubagentCompletion {
+                            tool_call_id: tool_call_id.clone(),
+                            subagent_id: subagent_id.clone(),
+                            parent_session: parent_session.clone(),
+                            outcome: whcode_app::automation::RunOutcome::Failed,
+                        };
+                    }
+                };
+                // 幂等建子会话（存在即复用）；失败按结构化失败回送，不伪造成功。
+                let session_id =
+                    match ensure_subagent_session(&connection, &parent_session, &subagent_id) {
+                        Ok(id) => id,
+                        Err(err) => {
+                            eprintln!("子代理会话建立失败：{err}");
+                            return SubagentCompletion {
+                                tool_call_id: tool_call_id.clone(),
+                                subagent_id: subagent_id.clone(),
+                                parent_session: parent_session.clone(),
+                                outcome: whcode_app::automation::RunOutcome::Failed,
+                            };
+                        }
+                    };
+                let request_id = Some(whcode_app::llm::generate_request_id(
+                    &session_id,
+                    &provider,
+                    &prompt,
+                    serve_now_ms(),
+                ));
+                let request = whcode_app::turn::TurnRequest {
+                    session_id,
+                    provider: provider.clone(),
+                    prompt: prompt.clone(),
+                    model: None,
+                    max_tokens: None,
+                    request_id,
+                    iterations_limit: None,
+                    budget_tokens: None,
+                    workspace_root: workspace_root.clone(),
+                    depth: 1,
+                    steer: None,
+                };
+                let context = llm.context();
+                let mut gate = whcode_app::approval::ApprovalGate::for_store(
+                    actor.id.clone(),
+                    approvals.policy.clone(),
+                    Some(&approvals.answers),
+                    approvals.wait_ms,
+                );
+                let outcome = match whcode_app::turn::run_turn_with_approval(
+                    &mut connection,
+                    &DefaultPolicy,
+                    &actor,
+                    &context,
+                    &request,
+                    None,
+                    None,
+                    &mut gate,
+                    serve_now_ms(),
+                ) {
+                    Ok(_) => whcode_app::automation::RunOutcome::Succeeded,
+                    Err(_) => whcode_app::automation::RunOutcome::Failed,
+                };
+                SubagentCompletion {
+                    tool_call_id: tool_call_id.clone(),
+                    subagent_id: subagent_id.clone(),
+                    parent_session: parent_session.clone(),
+                    outcome,
+                }
+            })();
+            let _ = done_tx.send(completion);
+        });
+    match worker {
+        Ok(handle) => Some(handle),
+        Err(err) => {
+            dispatch.active_turns.fetch_sub(1, Ordering::AcqRel);
+            eprintln!("子代理 turn 工作线程启动失败：{err}");
+            None
         }
     }
+}
+
+/// 子代理后台 turn 的完成回送（join 点据它把父会话 spawn 标记升级为终态）。
+struct SubagentCompletion {
+    /// 父 turn 中 `spawn_subagent` 调用的工具调用 ID（终态事件据此与 `queued` 标记配对）。
+    tool_call_id: String,
+    /// 子代理稳定 id（父会话内单调）。
+    subagent_id: String,
+    /// 父会话 id（终态事件落此会话）。
+    parent_session: String,
+    /// 子 turn 结果（成功／失败，结构化不吞错）。
+    outcome: whcode_app::automation::RunOutcome,
+}
+
+/// 子代理 join 点落父会话终态（ADR-111 §2.3：父 turn 在 join 点据完成结果落 orchestrator 终态，
+/// 按提交序与 ADR-052 “父会话落表”一致）。把父 turn 已落的 `ToolCallStarted`（面板“运行中”）
+/// 升级为 `ToolCallFinished`（state=completed/failed）——面板按 `tool_call_id` 配对（panels::subagent_runs）。
+/// 产出正文在子会话 `subagent:<parent>:<id>`，父侧据 `subagent_id` 派生找回，不另存列、不重复回填。
+///
+/// # Errors
+///
+/// 写父会话事件失败时返回 [`WhError`]（调用方记日志、不静默；父会话 spawn 标记停留在“运行中”）。
+fn finalize_subagent_completion(
+    conn: &mut Connection,
+    completion: &SubagentCompletion,
+) -> Result<(), WhError> {
+    use whcode_app::automation::RunOutcome;
+    use whcode_store::turn::TurnEventDraft;
+    let state = match completion.outcome {
+        RunOutcome::Succeeded => "completed",
+        RunOutcome::Failed => "failed",
+    };
+    let event = TurnEventDraft {
+        kind: whcode_domain::EventKind::ToolCallFinished,
+        request_id: Some(completion.subagent_id.clone()),
+        tool_call_id: Some(completion.tool_call_id.clone()),
+        payload: serde_json::json!({
+            "kind": whcode_domain::EventKind::ToolCallFinished.as_str(),
+            "request_id": completion.subagent_id,
+            "tool_call_id": completion.tool_call_id,
+            "tool_name": "spawn_subagent",
+            "state": state,
+            "subagent_id": completion.subagent_id,
+        }),
+    };
+    whcode_store::turn::append_turn(conn, &completion.parent_session, &[event], &[])
+        .map(|_| ())
+        .map_err(|err| WhError::new(ErrorCode::IoError, format!("子代理终态落父会话失败：{err}")))
 }
 
 /// 一次自动化到期 tick（ADR-119）：循环判定节流到达、连接空闲后调用——按可用 turn 槽位
@@ -3205,13 +3397,13 @@ mod tests {
     use super::{
         AutomationDispatch, BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS,
         MAX_CLIENTS, Phase, ProjectionResyncRequest, Reply, ServeApprovals, ServeCerts, ServeCli,
-        ServeSecurity, TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready, approval_rules_route,
-        busy_or_static, drain_projection_resync, drain_turn_pending, ensure_automation_session,
+        ServeSecurity, SubagentCompletion, TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready,
+        approval_rules_route, busy_or_static, dispatch_subagent_turn, drain_projection_resync,
+        drain_turn_pending, ensure_automation_session, finalize_subagent_completion,
         find_subsequence, header_content_length, origin_allowlist, panels_route,
         parse_projection_resync, prepare_tls, reason, resolve_inbound_mode, respond,
         run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
-        subagent_result_from_outcome, subagent_session_id, dispatch_subagent_turn,
-        turn_intercept, turn_stream_frames,
+        subagent_session_id, turn_intercept, turn_stream_frames,
     };
     use crate::tls;
     use crate::workspace::WORKSPACE_DB_FILE;
@@ -4012,7 +4204,14 @@ mod tests {
         let mut state = BroadcastState::new();
         let mut progressed = false;
         let mut clients = [client];
-        drain_turn_pending(&mut clients, &mut state, &mut progressed);
+        let (subagent_spawn_tx, _subagent_spawn_rx) =
+            std::sync::mpsc::channel::<whcode_app::turn::SubagentSpawn>();
+        drain_turn_pending(
+            &mut clients,
+            &mut state,
+            &mut progressed,
+            &subagent_spawn_tx,
+        );
         match &clients[0].phase {
             Phase::Writing { buf, .. } => {
                 let text = String::from_utf8_lossy(buf);
@@ -5543,7 +5742,14 @@ mod tests {
                 Instant::now() < deadline,
                 "拦截路径必须在 30 s 内收敛为响应写出"
             );
-            drain_turn_pending(&mut clients, &mut state, &mut progressed);
+            let (subagent_spawn_tx, _subagent_spawn_rx) =
+                std::sync::mpsc::channel::<whcode_app::turn::SubagentSpawn>();
+            drain_turn_pending(
+                &mut clients,
+                &mut state,
+                &mut progressed,
+                &subagent_spawn_tx,
+            );
             if !matches!(&clients[0].phase, Phase::Writing { .. }) {
                 std::thread::sleep(Duration::from_millis(1));
             }
@@ -5963,7 +6169,14 @@ mod tests {
         let mut frame_buf: Vec<u8> = Vec::new();
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
-            drain_turn_pending(&mut clients, &mut state, &mut progressed);
+            let (subagent_spawn_tx, _subagent_spawn_rx) =
+                std::sync::mpsc::channel::<whcode_app::turn::SubagentSpawn>();
+            drain_turn_pending(
+                &mut clients,
+                &mut state,
+                &mut progressed,
+                &subagent_spawn_tx,
+            );
             // 正常读尽当前可读帧（不参与丢帧判定；丢帧由通道侧计数）。
             let quiet = Instant::now() + Duration::from_millis(50);
             while let Some((opcode, payload)) = read_server_frame(&mut frame_buf, &mut peer, quiet)
@@ -6382,6 +6595,7 @@ mod tests {
             actor: actor.clone(),
             active_turns: Arc::clone(&active_turns),
             done_tx: done_tx.clone(),
+            subagent_done_tx: std::sync::mpsc::channel::<SubagentCompletion>().0,
         };
         let mut workers = Vec::new();
         let mut progressed = false;
@@ -6446,9 +6660,6 @@ mod tests {
     /// 信号链（T448 注册缺口的端到端收口）。
     #[test]
     fn subagent_turn_dispatches_in_subsession_and_completes() {
-        use whcode_app::automation::RunOutcome;
-        use whcode_app::subagents::SubagentOrchestrator;
-
         let security = relay_security(
             vec![whcode_llm::provider::StubStep {
                 chunks: vec!["子任务完成".to_string()],
@@ -6464,7 +6675,8 @@ mod tests {
             conn
         }));
         let active_turns = Arc::new(AtomicUsize::new(0));
-        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let (done_tx, _done_rx) = std::sync::mpsc::channel();
+        let (subagent_done_tx, subagent_done_rx) = std::sync::mpsc::channel::<SubagentCompletion>();
         let dispatch = AutomationDispatch {
             conn: Arc::clone(&conn),
             llm: Arc::clone(&security.llm),
@@ -6472,16 +6684,13 @@ mod tests {
             actor: actor.clone(),
             active_turns: Arc::clone(&active_turns),
             done_tx: done_tx.clone(),
+            subagent_done_tx: subagent_done_tx.clone(),
         };
 
-        // 父侧编排：受理一个子任务并开始运行。
-        let mut orch = SubagentOrchestrator::new();
-        orch.spawn("s1", "巡检并汇报", 1, 0).expect("受理");
-        orch.mark_running("s1", 0).expect("标记运行");
-
-        // 派发后台 turn（stub LLM 在子会话完成整轮；单写者经连接锁保持）。
-        let handle = dispatch_subagent_turn(&dispatch, "parent", "s1", "巡检并汇报", "p", None)
-            .expect("派发子代理 turn");
+        // 派发后台 turn（stub LLM 在子会话 `subagent:parent:s1` 完成整轮；单写者经连接锁保持）。
+        let handle =
+            dispatch_subagent_turn(&dispatch, "parent", "call-1", "s1", "巡检并汇报", "p", None)
+                .expect("派发子代理 turn");
         assert_eq!(
             active_turns.load(Ordering::Acquire),
             1,
@@ -6494,24 +6703,15 @@ mod tests {
             "worker 退出归还槽位"
         );
 
-        // 回送结果 → orchestrator 终态（结构化结果，不吞错）。
-        let (id, outcome) = done_rx.try_recv().expect("worker 回送");
-        assert_eq!(id, "s1");
-        assert_eq!(outcome, RunOutcome::Succeeded, "stub 完成整轮即成功");
-        orch.complete("s1", subagent_result_from_outcome(outcome))
-            .expect("落终态");
-
-        // join 按提交顺序取终态：成功、在途清零。
-        let (rows, pending) = orch.join();
-        assert_eq!(rows.len(), 1, "一个子任务");
-        assert_eq!(pending, 0, "无在途");
-        assert_eq!(rows[0].id, "s1");
-        assert!(
-            matches!(
-                rows[0].result,
-                Some(whcode_app::subagents::SubagentResult::Completed { .. })
-            ),
-            "成功子代理结果必须是 Completed"
+        // 回送完成（带 parent_session + tool_call_id，join 点落父会话终态用）。
+        let completion = subagent_done_rx.try_recv().expect("worker 回送");
+        assert_eq!(completion.subagent_id, "s1");
+        assert_eq!(completion.parent_session, "parent");
+        assert_eq!(completion.tool_call_id, "call-1");
+        assert_eq!(
+            completion.outcome,
+            whcode_app::automation::RunOutcome::Succeeded,
+            "stub 完成整轮即成功"
         );
 
         // 子会话单写者：真实 turn 在子会话 `subagent:parent:s1` 落了 turn 事件（可归因）。
@@ -6534,6 +6734,45 @@ mod tests {
         assert!(
             events > 0,
             "子会话必须承载子代理 turn 的事件（真实 turn 已跑）"
+        );
+    }
+
+    /// join 点落父会话终态：把父 turn 委派的 `ToolCallStarted`（面板“运行中”）升级为
+    /// `ToolCallFinished`（state=completed/failed）——面板按 `tool_call_id` 配对（ADR-111 §2.3）。
+    #[test]
+    fn finalize_subagent_completion_writes_paired_terminal_to_parent() {
+        let mut conn = Connection::open_in_memory().expect("内存库");
+        apply_migrations(&conn).expect("迁移");
+        let parent = whcode_store::directory::create_session(&conn, "父会话", None, "active", 1)
+            .expect("父会话")
+            .id;
+        // 先落一个 spawn 的 ToolCallStarted（模拟父 turn 委派，面板显示“运行中”）。
+        let started = whcode_store::turn::TurnEventDraft {
+            kind: whcode_domain::EventKind::ToolCallStarted,
+            request_id: Some("req-1".to_string()),
+            tool_call_id: Some("call-9".to_string()),
+            payload: serde_json::json!({
+                "kind": "ToolCallStarted",
+                "tool_name": "spawn_subagent",
+                "tool_call_id": "call-9",
+                "subagent_id": "s1",
+            }),
+        };
+        whcode_store::turn::append_turn(&mut conn, &parent, &[started], &[]).expect("落 started");
+        // join 点据完成结果落终态（completed）。
+        let completion = SubagentCompletion {
+            tool_call_id: "call-9".to_string(),
+            subagent_id: "s1".to_string(),
+            parent_session: parent.clone(),
+            outcome: whcode_app::automation::RunOutcome::Succeeded,
+        };
+        finalize_subagent_completion(&mut conn, &completion).expect("落终态");
+        // 面板子代理行：按 tool_call_id 配对 Started/Finished，completed→Ok。
+        let rows = whcode_app::panels::subagent_runs(&conn, Some(&parent)).expect("子代理行");
+        assert_eq!(rows.len(), 1, "一个子代理行");
+        assert!(
+            matches!(rows[0].state, whcode_app::panels::SubagentState::Ok),
+            "completed 终态须映射为 Ok（面板配对成功）"
         );
     }
 

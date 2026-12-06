@@ -210,6 +210,39 @@ pub struct TurnOutcome {
     pub events: Vec<Value>,
     /// 传输只读快照（真实 Provider 提供）。
     pub transport: Option<whcode_llm::TransportSnapshot>,
+    /// 父 turn 委派的子代理派发意图（ADR-111 §2.3 修订·子会话策略）。
+    ///
+    /// 父 turn 不再内联跑子 turn（ADR-052 同步嵌套已退役）：遇到 `spawn_subagent`
+    /// 只登记一个意图（子 turn 写独立子会话 `subagent:<parent>:<id>`），由 serve 循环在
+    /// turn 边界经 [`dispatch_subagent_turn`](crate 对应 bin 原语）派发、在后续 turn 边界
+    /// join 取结果落 orchestrator 终态。空 Vec＝本轮未委派子代理（既有零行为变化）。
+    pub subagent_spawns: Vec<SubagentSpawn>,
+}
+
+/// 父 turn 委派子代理的派发意图（ADR-111 v2：父 turn 登记后立即返回，serve 循环在边界
+/// 经子会话派发并 join；不在父 turn 线程内联跑子 turn，避免单写者事件序交错）。
+///
+/// 字段是从父 turn 上下文派生的、用于重建子 turn 请求的最小集；子会话 id 由
+/// `subagent:<parent_request_id>:<subagent_id>` 派生（父侧 join 点据此找回产出，不另存列）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SubagentSpawn {
+    /// 父会话 id（子会话 id 派生 `subagent:<parent_session>:<id>`，ADR-111 §2.3 修订）。
+    pub parent_session: String,
+    /// 父 turn 的请求 ID（join 点据此把子代理结果关联回父会话）。
+    pub parent_request_id: String,
+    /// 父 turn 中 `spawn_subagent` 调用的工具调用 ID（join 点终态事件据此与
+    /// `queued` 标记配对，面板按 `tool_call_id` 配对 Started/Finished，ADR-111 §2.1）。
+    pub tool_call_id: String,
+    /// 子代理稳定 id（父会话内单调；派生子会话 id 的尾段）。
+    pub subagent_id: String,
+    /// 子任务提示词（非空，已校验）。
+    pub prompt: String,
+    /// 继承自父 turn 的剖面名（子代理不另选剖面）。
+    pub provider: String,
+    /// 继承自父 turn 的工作区根（可空）。
+    pub workspace_root: Option<String>,
+    /// 子代理迭代上限（继承父 turn 或子任务显式指定）。
+    pub iterations_limit: Option<u32>,
 }
 
 /// 活跃 turn 标记（RAII）：`turn-<session>.live` 存在即拒绝第二个 turn（FR-723）。
@@ -712,6 +745,7 @@ fn run_turn_inner(
     let mut integrity_gaps = 0u64;
     let mut compressed_once = false;
     let mut subagents_spawned: u32 = 0;
+    let mut subagent_spawns: Vec<SubagentSpawn> = Vec::new();
     let mut repeat_tracker = RepeatTracker::default();
     let mut table_pressure_observed = false;
     let mut usage = None;
@@ -1311,13 +1345,9 @@ fn run_turn_inner(
         // ADR-044 复审触发 1 兑现）——三步登记 + whcode-tools 执行 + role:tool 回填，
         // 然后继续循环（终止只由 model_finished/limit/cancel/budget/error 决定）。
         for (tool_index, tool_call) in step_tool_calls.iter().enumerate() {
-            // ── T227：spawn_subagent 特殊分支（ADR-052）──────────────────
+            // ── T227：spawn_subagent 特殊分支（ADR-111 §2.3 修订·子会话策略）──────
             if tool_call.name == SPAWN_SUBAGENT_TOOL {
                 handle_spawn_subagent(
-                    conn,
-                    policy,
-                    actor,
-                    context,
                     request,
                     &request_id,
                     &mut subagents_spawned,
@@ -1328,6 +1358,7 @@ fn run_turn_inner(
                     &mut envelope,
                     &mut messages,
                     observer,
+                    &mut subagent_spawns,
                 )?;
                 continue;
             }
@@ -1608,6 +1639,7 @@ fn run_turn_inner(
         usage,
         events: envelope,
         transport,
+        subagent_spawns,
     })
 }
 
@@ -1622,25 +1654,6 @@ fn bounded_attempt_message(message: &str) -> String {
     let mut out: String = message.chars().take(MAX_ATTEMPT_MESSAGE_CHARS).collect();
     out.push('…');
     out
-}
-
-/// spawn_subagent 结果回填的正文上限（64 KiB，与工具输出上限同源）。
-const SUB_RESULT_MAX_BYTES: usize = 64 * 1024;
-
-/// 把回填正文截断到上限（与工具输出同口径；截断显式标记）。
-fn bound_result_text(content: String) -> String {
-    if content.len() <= SUB_RESULT_MAX_BYTES {
-        return content;
-    }
-    let mut cut = SUB_RESULT_MAX_BYTES;
-    while cut > 0 && !content.is_char_boundary(cut) {
-        cut -= 1;
-    }
-    format!(
-        "{}\n[truncated: 子代理结果超过 {} 字节上限]",
-        &content[..cut],
-        SUB_RESULT_MAX_BYTES
-    )
 }
 
 /// spawn_subagent 的结构化失败回填（事件 + role:tool 消息；不中断父 turn）。
@@ -1696,15 +1709,13 @@ fn spawn_fail(
     });
 }
 
-/// spawn_subagent 执行器（T227/T228、FR-732—733、ADR-052）：深度/数量硬上限校验 →
-/// 同步嵌套 run_turn（独立 request_id/turn_id、同一会话落表）→ 终止原因与末轮正文
-/// 以 role:tool 回填父循环。任何失败结构化回填，不中断父 turn、不伪造成功。
+/// spawn_subagent 执行器（T227/T228、FR-732—733、ADR-111 v2）：深度/数量硬上限校验 →
+/// 登记后台派发意图（`SubagentSpawn`，写入 [`TurnOutcome::subagent_spawns`]）＋ ToolCallStarted/
+/// Finished（state=queued）→ serve 循环在 turn 边界经子会话 `subagent:<parent>:<id>` 派发、后续
+/// turn 边界 join 取结果。父 turn 不内联跑子 turn（ADR-052 同步嵌套已退役）。任何失败经
+/// [`spawn_fail`] 结构化回填，不中断父 turn、不伪造成功。
 #[allow(clippy::too_many_arguments)]
 fn handle_spawn_subagent(
-    conn: &mut duckdb::Connection,
-    policy: &dyn Policy,
-    actor: &Actor,
-    context: &LlmContext<'_>,
     request: &TurnRequest,
     parent_request_id: &str,
     subagents_spawned: &mut u32,
@@ -1715,8 +1726,9 @@ fn handle_spawn_subagent(
     envelope: &mut Vec<Value>,
     messages: &mut Vec<LlmMessage>,
     observer: Option<TurnObserver<'_>>,
+    subagent_spawns: &mut Vec<SubagentSpawn>,
 ) -> Result<(), WhError> {
-    // 硬上限一：递归深度（ADR-052 §2.3——子代理不得再 spawn）。
+    // 硬上限一：递归深度（ADR-111 §2.2——子代理不得再 spawn，深度 1）。
     if request.depth >= 1 {
         spawn_fail(
             pending_events,
@@ -1790,21 +1802,10 @@ fn handle_spawn_subagent(
         .or(request.iterations_limit);
 
     *subagents_spawned += 1;
-    let exec_id = format!("TX-{parent_request_id}-{iteration}-sub-{subagents_spawned}");
-    let sub_request = TurnRequest {
-        session_id: request.session_id.clone(),
-        provider: request.provider.clone(),
-        prompt: sub_prompt.to_string(),
-        model: request.model.clone(),
-        max_tokens: request.max_tokens,
-        request_id: None,
-        iterations_limit: sub_iterations,
-        budget_tokens: request.budget_tokens,
-        workspace_root: request.workspace_root.clone(),
-        depth: request.depth + 1,
-        steer: None,
-    };
-    // 运行期观察信号（T258／FR-749）：GUI 在委派期间与普通工具卡同路径显示“运行中”。
+    let subagent_id = format!("{parent_request_id}-sub-{subagents_spawned}");
+    let exec_id = format!("TX-{parent_request_id}-{iteration}-{subagent_id}");
+
+    // 运行期观察信号（T258／FR-749）：与普通工具卡同路径显示“运行中”（委派已登记）。
     if let Some(observer) = observer {
         observer(TurnSignal::ToolStarted {
             tool_call_id: tool_call.id.clone(),
@@ -1813,7 +1814,7 @@ fn handle_spawn_subagent(
             iteration,
         });
     }
-    let started_at = Instant::now();
+    // ToolCallStarted 带 state=queued（ADR-111 §2.1：spawn 立即返回、不在父 turn 线程内联跑）。
     let started = json!({
         "kind": EventKind::ToolCallStarted.as_str(),
         "turn_id": turn_id,
@@ -1822,7 +1823,9 @@ fn handle_spawn_subagent(
         "tool_call_id": tool_call.id,
         "tool_name": tool_call.name,
         "exec_id": exec_id,
-        "depth": sub_request.depth,
+        "depth": request.depth + 1,
+        "state": "queued",
+        "subagent_id": subagent_id,
     });
     pending_events.push(TurnEventDraft {
         kind: EventKind::ToolCallStarted,
@@ -1830,111 +1833,35 @@ fn handle_spawn_subagent(
         tool_call_id: Some(tool_call.id.clone()),
         payload: started.clone(),
     });
-    envelope.push(started.clone());
+    envelope.push(started);
 
-    // 同步嵌套（ADR-052 §2.2）：子 turn 复用全部既有护栏。
-    match run_turn(
-        conn,
-        policy,
-        actor,
-        context,
-        &sub_request,
-        whcode_store::query::latest_seq(conn).unwrap_or(0) as u64,
-    ) {
-        Ok(sub) => {
-            let state = if sub.termination_reason == "model_finished" {
-                "completed"
-            } else {
-                "failed"
-            };
-            let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
-            let output_summary = crate::panels::summarize(&sub.text);
-            let finished = json!({
-                "kind": EventKind::ToolCallFinished.as_str(),
-                "turn_id": turn_id,
-                "iteration": iteration,
-                "request_id": parent_request_id,
-                "tool_call_id": tool_call.id,
-                "exec_id": exec_id,
-                "state": state,
-                "sub_turn_id": sub.turn_id,
-                "sub_termination_reason": sub.termination_reason,
-                "sub_iterations": sub.iterations,
-                "output_summary": output_summary,
-                "duration_ms": duration_ms,
-            });
-            pending_events.push(TurnEventDraft {
-                kind: EventKind::ToolCallFinished,
-                request_id: Some(parent_request_id.to_string()),
-                tool_call_id: Some(tool_call.id.clone()),
-                payload: finished.clone(),
-            });
-            envelope.push(finished);
-            if let Some(observer) = observer {
-                observer(TurnSignal::ToolFinished {
-                    tool_call_id: tool_call.id.clone(),
-                    exec_id: exec_id.clone(),
-                    state: if state == "completed" {
-                        "ok".to_string()
-                    } else {
-                        "failed".to_string()
-                    },
-                    side_effect: None,
-                    output_value: Some(output_summary.clone()),
-                    error_code: None,
-                    duration_ms,
-                });
-            }
-            messages.push(LlmMessage {
-                tool_calls: Vec::new(),
-                tool_call_id: None,
-                role: Role::Tool,
-                content: bound_result_text(format!(
-                    "子代理 {} 终止（{}，{} 轮）：\n{}",
-                    sub.turn_id, sub.termination_reason, sub.iterations, sub.text
-                )),
-            });
-        }
-        Err(err) => {
-            let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
-            let error_code = err.code.as_str().to_string();
-            let finished = json!({
-                "kind": EventKind::ToolCallFinished.as_str(),
-                "turn_id": turn_id,
-                "iteration": iteration,
-                "request_id": request.request_id,
-                "tool_call_id": tool_call.id,
-                "exec_id": exec_id,
-                "state": "failed",
-                "error_code": error_code,
-                "duration_ms": duration_ms,
-            });
-            pending_events.push(TurnEventDraft {
-                kind: EventKind::ToolCallFinished,
-                request_id: Some(parent_request_id.to_string()),
-                tool_call_id: Some(tool_call.id.clone()),
-                payload: finished.clone(),
-            });
-            envelope.push(finished);
-            if let Some(observer) = observer {
-                observer(TurnSignal::ToolFinished {
-                    tool_call_id: tool_call.id.clone(),
-                    exec_id: exec_id.clone(),
-                    state: "failed".to_string(),
-                    side_effect: None,
-                    output_value: None,
-                    error_code: Some(error_code),
-                    duration_ms,
-                });
-            }
-            messages.push(LlmMessage {
-                tool_calls: Vec::new(),
-                tool_call_id: None,
-                role: Role::Tool,
-                content: format!("子代理执行失败：{err}"),
-            });
-        }
-    }
+    // 登记派发意图：serve 循环在 turn 边界经子会话 `subagent:<parent>:<id>` 派发（ADR-111 §2.3 修订），
+    // 父 turn 不内联跑子 turn——避免子 turn 与父 turn 交错写同一会话破坏事件序（单写者 ADR-001／018）。
+    subagent_spawns.push(SubagentSpawn {
+        parent_session: request.session_id.clone(),
+        parent_request_id: parent_request_id.to_string(),
+        tool_call_id: tool_call.id.clone(),
+        subagent_id: subagent_id.clone(),
+        prompt: sub_prompt.to_string(),
+        provider: request.provider.clone(),
+        workspace_root: request
+            .workspace_root
+            .as_ref()
+            .map(|path| path.to_string_lossy().into_owned()),
+        iterations_limit: sub_iterations,
+    });
+    // 异步工具语义（ADR-111 §2.1）：只落 ToolCallStarted（面板显示“运行中”），不写 queued
+    // ToolCallFinished——终态由 join 点据子会话结果落 ToolCallFinished（state=completed/failed），
+    // 面板按 tool_call_id 配对 Started/Finished（panels::subagent_runs）。
+    // role:tool 回填：告知模型子代理已登记、结果将在后续 turn 边界经 join 提供（不伪造已完成）。
+    messages.push(LlmMessage {
+        tool_calls: Vec::new(),
+        tool_call_id: None,
+        role: Role::Tool,
+        content: format!(
+            "子代理 {subagent_id} 已登记为后台任务（不在本次 turn 内联执行）；其结果将在后续 turn 经 join 提供。"
+        ),
+    });
     Ok(())
 }
 
@@ -4880,10 +4807,11 @@ mod subagent_tests {
     }
 
     #[test]
-    fn spawn_delegates_subagent_and_parent_continues() {
+    fn spawn_delegates_subagent_as_background_intent_and_parent_continues() {
+        // ADR-111 v2：父 turn 不再内联跑子 turn——spawn 只登记后台派发意图（写入
+        // TurnOutcome::subagent_spawns），子 turn 由 serve 循环在边界经子会话派发。
         let (mut conn, id, dir, context) = fixture(vec![
             spawn_step("call-spawn"),
-            StubStep::simple("子任务完成", "stop"),
             StubStep::simple("父任务完成", "stop"),
         ]);
         let actor = actor_with_all_capabilities("sub-test");
@@ -4899,11 +4827,31 @@ mod subagent_tests {
         .expect("父 turn 完成");
         assert_eq!(outcome.termination_reason, "model_finished");
         assert_eq!(outcome.iterations, 2, "父两轮（委派 + 收尾）");
-        // spawn 的 ToolCallStarted/Finished 事件落父会话（FR-733）。
-        // 注：子 turn 自身的 RequestStarted 等事件【待验证】——事件写入已确认
-        // （ToolCallFinished 存在）但子独立 request_id 的事件在本查询中计数为 0，
-        // 疑与同 conn 嵌套 append_turn 的事务/seq 交互有关，[待验证] 后修复。
-        let spawn_finished: i64 = conn
+        // 派发意图落 TurnOutcome（父不内联跑子 turn）。
+        assert_eq!(outcome.subagent_spawns.len(), 1, "一个子代理派发意图");
+        let spawn = &outcome.subagent_spawns[0];
+        assert_eq!(spawn.parent_request_id, outcome.request_id);
+        assert_eq!(spawn.parent_session, id);
+        assert_eq!(spawn.tool_call_id, "call-spawn");
+        assert!(
+            spawn.subagent_id.ends_with("-sub-1"),
+            "{}",
+            spawn.subagent_id
+        );
+        assert_eq!(spawn.prompt, "子任务描述");
+        assert_eq!(spawn.provider, "p");
+        // 异步语义：父会话只落 spawn 的 ToolCallStarted（面板“运行中”），不落 queued Finished——
+        // 终态由 serve 循环 join 点据子会话结果落 ToolCallFinished。
+        let started_events: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE session_id=? AND kind='ToolCallStarted'
+                 AND tool_call_id='call-spawn'",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("spawn 开始事件");
+        assert_eq!(started_events, 1, "spawn 的 ToolCallStarted 必须落表");
+        let finished_events: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM events WHERE session_id=? AND kind='ToolCallFinished'
                  AND tool_call_id='call-spawn'",
@@ -4911,8 +4859,8 @@ mod subagent_tests {
                 |row| row.get(0),
             )
             .expect("spawn 完成事件");
-        assert_eq!(spawn_finished, 1, "spawn 的 ToolCallFinished 必须落表");
-        // role:tool 结果含子 turn 终止信息。
+        assert_eq!(finished_events, 0, "父 turn 不写 spawn 终态（join 点才落）");
+        // role:tool 回填告知模型子代理已登记为后台任务（不伪造已完成、不含子 turn 正文）。
         let tool_msg: String = conn
             .query_row(
                 "SELECT content_ref FROM messages WHERE session_id=? AND role='tool' LIMIT 1",
@@ -4920,18 +4868,22 @@ mod subagent_tests {
                 |row| row.get(0),
             )
             .expect("tool 消息");
-        assert!(tool_msg.contains("model_finished"), "{tool_msg}");
+        assert!(tool_msg.contains("后台"), "{tool_msg}");
+        assert!(
+            !tool_msg.contains("model_finished"),
+            "不回填子 turn 终止态：{tool_msg}"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
     fn quota_and_depth_limits_reject_structurally() {
-        // 数量上限：3 个成功后第 4、5 次拒绝（脚本 spawn/stop 交替使子 turn 快速终止，
-        // 父可继续委派直至触及配额）。
+        // 数量上限：前 2 次 spawn 登记意图，第 3、4 次 quota_exceeded（ADR-111 §2.2 每会话在途
+        // ≤2；此处父 turn 内 per-turn 上限 MAX_SUBAGENTS_PER_TURN=2）。父 turn 不内联跑子 turn，
+        // 故脚本只需 spawn 步＋收尾步，不再穿插子 turn 的 stop 步。
         let mut script = Vec::new();
-        for i in 1..=5 {
+        for i in 1..=4 {
             script.push(spawn_step(&format!("call-{i}")));
-            script.push(StubStep::simple(format!("子任务 {i} 完成"), "stop"));
         }
         script.push(StubStep::simple("收尾", "stop"));
         let (mut conn, id, dir, context) = fixture(script);

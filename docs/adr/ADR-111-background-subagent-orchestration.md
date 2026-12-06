@@ -72,6 +72,19 @@ ADR-052 v1 的子代理是**同步嵌套 turn**：父 turn 在调用点阻塞到
   （stub LLM 完成整轮→槽位归还→`complete`→`join` 取终态→子会话承载 turn 事件），app 5／bin 187
   全绿。**剩余（登记不排期）**：serve-loop 编排驱动（orchestrator 状态接入循环）、父 turn 经工具
   触发 `spawn`、事件镜像与 UI 颜色／模型徽标；派发原语标记 `#[allow(dead_code)]` 待接入。
+- **2026-12-06 落地（serve-loop 编排驱动＋父 turn 工具触发，ADR-111 §2.2/§2.3）**：把 ADR-052 v1
+  同步嵌套 `handle_spawn_subagent` 替换为后台＋子会话——父 turn 遇 `spawn_subagent` 不再内联跑子
+  turn，只登记 `SubagentSpawn` 派发意图（写 `ToolCallStarted`，面板“运行中”）写入
+  `TurnOutcome::subagent_spawns`；`drain_turn_pending` 经通道把意图送 serve 循环，循环占
+  `active_turns` 槽位派发到子会话（**连接锁安全**：建子会话与跑子 turn 都在工作线程内经锁完成，
+  调用方不触库、不与循环 `conn_guard` 死锁），join 已结束 worker 后经 `finalize_subagent_completion`
+  把父会话 spawn 标记升级为 `ToolCallFinished`（state=completed/failed，join 点落表，面板按
+  `tool_call_id` 配对）。`dispatch_subagent_turn` 去掉 `#[allow(dead_code)]`，新增 e2e
+  `subagent_turn_dispatches_in_subsession_and_completes`（异步 worker 派发→子会话承载 turn 事件）+
+  `finalize_subagent_completion_writes_paired_terminal_to_parent`（终态落父会话、面板映射 Ok）。
+  app 411／bin 188、clippy `-D warnings`、fmt、layering 全绿。T448 父 turn 后台子代理接线收口；
+  **剩余（登记不排期）**：事件镜像（子代理产出内联回父会话时间线，ADR-111 §2.3 (a) 方案）、
+  UI 颜色／模型徽标；模型经工具触发 `spawn` 现为真实后台链路。
 
 ## 4. 已知限制与失效条件
 
@@ -79,6 +92,10 @@ ADR-052 v1 的子代理是**同步嵌套 turn**：父 turn 在调用点阻塞到
 - 子会话派发原语（`dispatch_subagent_turn` 等）与 e2e 已落地取证；serve-loop 编排驱动、父 turn
   经工具触发 `spawn`、事件镜像与 UI 颜色／模型徽标仍待接入。`Check 520` 在 serve-loop 驱动与
   实测前保持部分 `wired`，不得以状态机单测＋派发原语冒充完整端到端。
+- **2026-12-06 更新**：serve-loop 编排驱动与父 turn 经工具触发 `spawn` 已落地（见 §3 落地）；
+  `Check 520` 的“serve-loop 驱动与父 turn 触发”部分转为 `wired`（真实后台派发＋子会话单写者＋
+  join 点终态落父会话，e2e 取证）。**仍待接入**：事件镜像（子代理产出内联回父会话时间线）与
+  UI 颜色／模型徽标——这两项未落地前 `Check 520` 不得整体勾 `wired`。
 - 看门狗默认 120 s 为当前和解；若真实任务 p95 超过 90 s 或大量误杀，触发复审。
 - 单写者约束若被后续 store 多写者设计取代（须新 ADR），本 ADR 的 join 点落表条款失效。
 
