@@ -75,8 +75,8 @@
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | side pane Terminal 标签：管道式 shell（标准进程管道，无 PTY；单会话、行输入、500 行／64 KiB 有界输出，stderr 各一读线程；交互式 TUI 与 ANSI 屏幕明确不支持，ADR-115）；SSH 终端仍是远程面 | 部分 | FR-814／T443／Check 515 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | side pane Files 标签：按需目录懒加载、200 条／目录上限、只读预览；Git 状态／搜索／拖拽未实现 | 部分 | FR-814／T443 | 文件树协议变化 |
 | M 前端 | 工作区文件索引并行 | ADR-106／T455 | 顶层目录分片＋`run_bounded` 共用 `io_gate()`（4）；合并无重复、按索引与短路径优先排序；同夹具 48 目录×100 文件 3 轮累加 `serial=37ms bounded=16ms`（本地单次，分位数未取得） | 部分 | FR-826／T455／Check 527 | 索引策略变化 |
-| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 外观（六主题＋恢复默认）、供应商目录入口、字体状态、用量、快捷键、证书、MCP／技能／子代理读面与 Hook 只读信任面；偏好落工作区 `ui.json`（可撤销、可持久化）；字号可设可存但仅面板预览缩放，全局跨视图缩放与配额面板（无供应商数据源）缺，插件市场不排期 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
-| M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐（六主题 token 精确色值）；字号设置 80—160 可持久化并重启恢复，但全局渲染缩放未落地（仅设置面板预览随比例） | 部分 | FR-816／T445 | 主题 token 变化 |
+| M 前端 | 设置页全量 | `docs/ui/settings-*.md` | 外观（六主题＋恢复默认）、供应商目录入口、字体状态、用量、快捷键、证书、MCP／技能／子代理读面与 Hook 只读信任面；偏好落工作区 `ui.json`（可撤销、可持久化）；字号 80—160 可设可存并经文本汇聚点全局缩放；配额面板（无供应商数据源）与上下文窗口徽标（无输入窗口上限）缺，插件市场不排期 | 部分 | FR-816／T445／Check 517 | 设置项变化 |
+| M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | FR-739／740 已对齐（六主题 token 精确色值）；字号设置 80—160 可持久化、重启恢复，且经 `rich_line`／`colored_line`／`md_elements` 汇聚点全局缩放 | 已对齐 | FR-816／T445 | 主题 token 变化 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | T440／Check 512 已完成 | 部分 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 |
 | M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 部分 | FR-812／T441／Check 513 | 布局规范变化 |
 | M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代替方案：文本直显、二进制委托系统默认应用打开；代价：无内嵌 PDF／Office 查看器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |

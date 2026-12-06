@@ -19,6 +19,7 @@ pub mod surface_map;
 
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use iced::futures::StreamExt;
 use iced::futures::channel::mpsc;
@@ -2007,6 +2008,7 @@ impl State {
     /// 设置字号（T445）：夹紧到合法区间并立即持久化（与主题共用同一保存路径）。
     fn set_font_scale(&mut self, scale: u8) {
         self.font_scale = UiPreferences::clamp_font_scale(scale);
+        set_font_scale_percent(self.font_scale);
         self.save_preferences();
     }
 
@@ -2508,6 +2510,7 @@ pub fn run_with_automation(
                 && let Ok(preferences) = store.load()
             {
                 state.font_scale = preferences.font_scale;
+                set_font_scale_percent(preferences.font_scale);
             }
             state.fonts_source = fonts_shared.clone();
             state.hooks_source = hooks_shared.clone();
@@ -2559,12 +2562,31 @@ fn font_for(cjk: bool, mono: bool) -> Font {
     }
 }
 
-/// 按字号缩放百分比换算显示尺寸（T445；用于设置面板的字号预览行）。
-///
-/// 这是「部分应用」的落点：全局字号仍是 spec 七级常量，跨整棵视图树缩放需逐处
-/// 传入比例，另行推进；此处至少让字号改动在面板内立即可见，不伪造全局生效。
+/// 按字号缩放百分比换算显示尺寸（T445；设置面板字号预览行显式用）。
 fn scaled_font(base: f32, scale: u8) -> f32 {
     base * f32::from(scale) / 100.0
+}
+
+/// 进程级字号百分比（T445 全局渲染缩放）：所有视图文本经此换算。
+///
+/// GUI 视图在单一主线程构建；字号设置消息与启动恢复在改动时写入，渲染时读取。
+/// 默认 100（不缩放）。测试不断言渲染尺寸，故静态取值不造成断言污染；需要尺寸的
+/// 测试在末尾复位，避免跨用例串扰。
+static FONT_SCALE_PERCENT: AtomicU32 = AtomicU32::new(FONT_SCALE_DEFAULT as u32);
+
+/// 读取当前全局字号百分比。
+fn current_font_scale_percent() -> u32 {
+    FONT_SCALE_PERCENT.load(Ordering::Relaxed)
+}
+
+/// 同步进程级字号缩放（字号设置消息与启动恢复调用）。
+fn set_font_scale_percent(scale: u8) {
+    FONT_SCALE_PERCENT.store(u32::from(scale), Ordering::Relaxed);
+}
+
+/// 全局渲染缩放后的文本字号（T445；跨整棵视图树生效，默认不缩放）。
+fn scaled_size(base: f32) -> f32 {
+    base * current_font_scale_percent() as f32 / 100.0
 }
 
 /// 按“拉丁 / CJK”切分文本，保证每段显式使用对应字体（不依赖回退顺序）。
@@ -2594,7 +2616,11 @@ fn split_runs(line: &str) -> Vec<(bool, &str)> {
 fn rich_line(line: &str, mono: bool, size: f32) -> Element<'static, Message> {
     let spans: Vec<text::Span<'static, (), Font>> = split_runs(line)
         .into_iter()
-        .map(|(cjk, run)| span(run.to_string()).font(font_for(cjk, mono)).size(size))
+        .map(|(cjk, run)| {
+            span(run.to_string())
+                .font(font_for(cjk, mono))
+                .size(scaled_size(size))
+        })
         .collect();
     rich_text(spans).into()
 }
@@ -2606,7 +2632,7 @@ fn colored_line(line: &str, mono: bool, size: f32, color: Color) -> Element<'sta
         .map(|(cjk, run)| {
             span(run.to_string())
                 .font(font_for(cjk, mono))
-                .size(size)
+                .size(scaled_size(size))
                 .color(color)
         })
         .collect();
@@ -3716,10 +3742,10 @@ fn md_project(text: &str) -> Vec<MdLine> {
 fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
     let mut elements = Vec::new();
     for line in md_project(text).into_iter().take(CHAT_RENDER_MAX_LINES) {
-        let size = match line.kind {
+        let size = scaled_size(match line.kind {
             MdLineKind::Heading => 18.0,
             _ => 14.0,
-        };
+        });
         let mut spans: Vec<text::Span<'static, (), Font>> = Vec::new();
         if line.kind == MdLineKind::Bullet {
             spans.push(
@@ -10433,6 +10459,31 @@ mod tests {
 
         // 外观节（字号控件所在）可构建，不 panic。
         let _element = panels_panel(&state);
+    }
+
+    /// T445／FR-816：全局字号缩放——文本汇聚点按比例换算，默认 100 不缩放；
+    /// 设置消息同步进程级比例，复位回到 100。
+    #[test]
+    fn global_font_scale_scales_text_sizes() {
+        assert_eq!(current_font_scale_percent(), 100, "默认不缩放");
+        assert_eq!(scaled_size(14.0), 14.0);
+
+        set_font_scale_percent(150);
+        assert!((scaled_size(14.0) - 21.0).abs() < f32::EPSILON, "150% 放大");
+
+        set_font_scale_percent(FONT_SCALE_MIN);
+        assert!((scaled_size(20.0) - 16.0).abs() < 0.001, "80% 缩小");
+
+        // 经消息设置时同步进程级比例（不依赖视图构建）。
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let _ = update(&mut state, Message::FontScaleIncrease);
+        assert_eq!(current_font_scale_percent(), 110);
+        assert!((scaled_size(10.0) - 11.0).abs() < f32::EPSILON);
+
+        // 复位，避免静态比例跨用例残留。
+        set_font_scale_percent(FONT_SCALE_DEFAULT);
+        assert_eq!(current_font_scale_percent(), 100);
     }
 
     /// T445／FR-816：Hook 节只读列出工作区 Hook 与信任态；空目录给出放置位置；
