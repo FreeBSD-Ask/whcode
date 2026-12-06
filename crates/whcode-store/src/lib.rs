@@ -107,7 +107,11 @@ pub use findings::{
     list_findings, record_finding_recurrence, transition_finding,
 };
 pub use fork::{ForkOutcome, MAX_FORK_EVENTS, fork_session};
-pub use goal::{GOAL_STATUSES, current_goal, record_goal};
+pub use goal::{
+    GOAL_STATUSES, GOAL_VERIFICATION_FINISHED, GOAL_VERIFICATION_STARTED, GoalVerificationEvent,
+    current_goal, goal_verification_rows, record_goal, record_goal_verification_finished,
+    record_goal_verification_started,
+};
 pub use indexes::{
     REQUIRED_INDEXES, RequiredIndex, installed_indexes, missing_indexes, verify_indexes,
 };

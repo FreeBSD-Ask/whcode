@@ -94,6 +94,10 @@ pub enum ProjectionRow {
         status: String,
         /// 时间（Unix 微秒）。
         ts_us: i64,
+        /// 最近验证状态（ADR-122：`running`／`passed`／`failed`；无验证为 `None`）。
+        verify_state: Option<String>,
+        /// 目标是否已据验证判定完成（末行 `passed=true` 且无进行中）。
+        goal_complete: bool,
     },
     /// 时间线标记（压缩、回退、计划模式、失败尝试等）。
     TimelineMarker {
@@ -310,6 +314,9 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
     let mut tool_indexes: std::collections::BTreeMap<String, usize> =
         std::collections::BTreeMap::new();
     let mut latest_goal: Option<(i64, String, String, i64)> = None;
+    // 目标验证状态（ADR-122）：最近一条验证的终态与是否有进行中迭代（事件驱动，无需 i18n）。
+    let mut verify_state: Option<String> = None;
+    let mut verify_running = false;
     for event in events {
         let value = payload(event);
         match event.kind.as_str() {
@@ -411,10 +418,27 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
                         Some((event.seq, text.to_string(), status.to_string(), event.ts_us));
                 }
             }
+            whcode_store::GOAL_VERIFICATION_STARTED => {
+                verify_running = true;
+                verify_state = Some("running".to_string());
+            }
+            whcode_store::GOAL_VERIFICATION_FINISHED => {
+                verify_running = false;
+                let passed = payload(event)
+                    .get("passed")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                verify_state = Some(if passed {
+                    "passed".to_string()
+                } else {
+                    "failed".to_string()
+                });
+            }
             _ => {}
         }
     }
     if let Some((seq, text, status, ts_us)) = latest_goal {
+        let goal_complete = !verify_running && verify_state.as_deref() == Some("passed");
         ordered.push(OrderedRow {
             order: seq,
             priority: 2,
@@ -422,6 +446,8 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
                 text,
                 status,
                 ts_us,
+                verify_state,
+                goal_complete,
             },
         });
     }
@@ -1323,6 +1349,79 @@ mod tests {
             other => panic!("应为 Goal：{other:?}"),
         }
         assert_eq!(goals[0].row_id(), "goal");
+    }
+
+    /// ADR-122：目标行据验证事件暴露最近验证状态与 goal_complete。
+    #[test]
+    fn goal_row_surfaces_verification_status() {
+        let events = vec![
+            event(
+                1,
+                "GoalChanged",
+                Some("r1"),
+                None,
+                r#"{"text":"目标","status":"active"}"#,
+            ),
+            event(
+                2,
+                whcode_store::GOAL_VERIFICATION_STARTED,
+                Some("r1"),
+                None,
+                r#"{"target_id":"s","iteration":1}"#,
+            ),
+            event(
+                3,
+                whcode_store::GOAL_VERIFICATION_FINISHED,
+                Some("r1"),
+                None,
+                r#"{"target_id":"s","iteration":1,"state":"completed","passed":false}"#,
+            ),
+        ];
+        let rows = build_rows(&[], &events);
+        let goal = rows
+            .iter()
+            .find_map(|row| match row {
+                ProjectionRow::Goal {
+                    verify_state,
+                    goal_complete,
+                    ..
+                } => Some((verify_state.clone(), *goal_complete)),
+                _ => None,
+            })
+            .expect("目标行");
+        assert_eq!(goal.0.as_deref(), Some("failed"), "未通过验证 -> failed");
+        assert!(!goal.1, "未通过不得判定完成");
+
+        // 再补一条通过的验证 -> passed + goal_complete。
+        let mut events2 = events;
+        events2.push(event(
+            4,
+            whcode_store::GOAL_VERIFICATION_STARTED,
+            Some("r1"),
+            None,
+            r#"{"target_id":"s","iteration":2}"#,
+        ));
+        events2.push(event(
+            5,
+            whcode_store::GOAL_VERIFICATION_FINISHED,
+            Some("r1"),
+            None,
+            r#"{"target_id":"s","iteration":2,"state":"completed","passed":true}"#,
+        ));
+        let rows2 = build_rows(&[], &events2);
+        let goal2 = rows2
+            .iter()
+            .find_map(|row| match row {
+                ProjectionRow::Goal {
+                    verify_state,
+                    goal_complete,
+                    ..
+                } => Some((verify_state.clone(), *goal_complete)),
+                _ => None,
+            })
+            .expect("目标行");
+        assert_eq!(goal2.0.as_deref(), Some("passed"));
+        assert!(goal2.1, "末行通过即判定完成");
     }
 
     /// 负极性（Check 511 判据）：没有 TurnFinished 时，消息与中间事件不得让 turn

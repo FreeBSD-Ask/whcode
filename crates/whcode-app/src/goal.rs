@@ -18,6 +18,9 @@ use crate::authz::{Actor, Capability, Policy, require};
 /// 目标文本上限（字符数；超出显式拒绝，不静默截断）。
 pub const MAX_GOAL_CHARS: usize = 2000;
 
+/// 验证命令上限（字符数；与脚本体量同纪律，超出显式拒绝，ADR-122）。
+pub const MAX_GOAL_VERIFY_CHARS: usize = 4096;
+
 /// 目标视图（只读）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GoalView {
@@ -27,6 +30,8 @@ pub struct GoalView {
     pub status: String,
     /// 决定当前状态的事件序号。
     pub seq: i64,
+    /// 验证命令（ADR-122：用户显式给定；`None` 表示目标未设验证门）。
+    pub verify: Option<String>,
 }
 
 /// 命令分类结果。
@@ -132,7 +137,12 @@ pub fn current(
         return Err(not_found(session_id));
     }
     match whcode_store::current_goal(conn, session_id)? {
-        Some((seq, text, status)) => Ok(Some(GoalView { text, status, seq })),
+        Some((seq, text, status, verify)) => Ok(Some(GoalView {
+            text,
+            status,
+            seq,
+            verify,
+        })),
         None => Ok(None),
     }
 }
@@ -167,11 +177,64 @@ pub fn set(
     }
     let existing = whcode_store::current_goal(conn, session_id)?;
     let action = if existing.is_some() { "replace" } else { "set" };
-    let (seq, _) = whcode_store::record_goal(conn, session_id, trimmed, "active", action, "user")?;
+    // 设置或替换目标即换目标：新目标默认不带验证门（验证命令须显式另设，ADR-122）。
+    let (seq, _) =
+        whcode_store::record_goal(conn, session_id, trimmed, "active", action, "user", None)?;
     Ok(GoalView {
         text: trimmed.to_string(),
         status: "active".to_string(),
         seq,
+        verify: None,
+    })
+}
+
+/// 设/改当前目标的验证命令（ADR-122：用户显式给定，不开放模型合成）。
+///
+/// 在目标已设的前提下，以新命令重记一条 `GoalChanged`（文本不变、`verify` 更新）；
+/// 目标不存在时显式报错（先设目标）。命令非空、不超 [`MAX_GOAL_VERIFY_CHARS`]。
+///
+/// # Errors
+///
+/// 权限拒绝、会话不存在、无当前目标、命令为空或超限、写入失败时返回错误。
+pub fn set_verify_command(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    command: &str,
+) -> Result<GoalView, WhError> {
+    require(policy, actor, Capability::SessionPlan)?;
+    if whcode_store::get_session(conn, session_id)?.is_none() {
+        return Err(not_found(session_id));
+    }
+    let trimmed = command.trim();
+    if trimmed.is_empty() {
+        return Err(WhError::invalid_state("验证命令不能为空"));
+    }
+    if trimmed.chars().count() > MAX_GOAL_VERIFY_CHARS {
+        return Err(WhError::invalid_state(format!(
+            "验证命令超过 {MAX_GOAL_VERIFY_CHARS} 字符上限"
+        )));
+    }
+    let Some((_seq, text, _status, _verify)) = whcode_store::current_goal(conn, session_id)? else {
+        return Err(WhError::invalid_state(
+            "当前会话没有可设置验证命令的目标；先用 /goal <目标> 设置",
+        ));
+    };
+    let (seq, _) = whcode_store::record_goal(
+        conn,
+        session_id,
+        &text,
+        "active",
+        "verify",
+        "user",
+        Some(trimmed),
+    )?;
+    Ok(GoalView {
+        text,
+        status: "active".to_string(),
+        seq,
+        verify: Some(trimmed.to_string()),
     })
 }
 
@@ -190,16 +253,25 @@ pub fn resume(
     if whcode_store::get_session(conn, session_id)?.is_none() {
         return Err(not_found(session_id));
     }
-    let Some((_seq, text, _status)) = whcode_store::current_goal(conn, session_id)? else {
+    let Some((_seq, text, _status, verify)) = whcode_store::current_goal(conn, session_id)? else {
         return Err(WhError::invalid_state(
             "当前会话没有可恢复的目标；先用 /goal <目标> 设置",
         ));
     };
-    let (seq, _) = whcode_store::record_goal(conn, session_id, &text, "active", "resume", "user")?;
+    let (seq, _) = whcode_store::record_goal(
+        conn,
+        session_id,
+        &text,
+        "active",
+        "resume",
+        "user",
+        verify.as_deref(),
+    )?;
     Ok(GoalView {
         text,
         status: "active".to_string(),
         seq,
+        verify,
     })
 }
 

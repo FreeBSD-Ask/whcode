@@ -1,6 +1,7 @@
 # ADR-122：T447 计划模式 Goal 验证器后端（命令验证、事件溯源时间线与投影）
 
-- **状态**：草案（待用户批准；**未实施**——批准后按 §6 分批落码）
+- **状态**：已批准（2026-12-06 用户“继续”授权批 1）；**批 1 已落码**（后端核心＋V4 投影），
+  批 2（触发接线／TUI 徽标）登记不排期
 - **关联**：FR-818／TB-09／ADR-105（ZCode 4.0 对齐）、ADR-070（安全敏感执行路径先威胁模型后代码）、
   ADR-048（工具治理）、ADR-018（SQL 只在 store）、ADR-058（turn 流）、`crates/whcode-app/src/goal_verification.rs`
   （已落地纯内存时间线模型）、`crates/whcode-app/src/goal.rs`、`crates/whcode-tools/src/shell.rs`
@@ -127,19 +128,29 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
 4. shell 治理（白名单／上限）变化 ⇒ 同步修订 §2.3／§2.8。
 5. 看门狗／迭代上限（32）在真实任务下过紧或浪费 ⇒ 复审 §2.8。
 
-## 6. 实施摘要（批准后分批；本 ADR 当前未落码）
+## 6. 实施摘要（2026-12-06 批 1 已落码；批 2 登记不排期）
 
-- **批 1（后端核心）**：
-  - `goal.rs`：`GoalView` 增 `verify: Option<String>`；`parse_command` 识别 `--verify`／`/goal verify`；
-    `record_goal` 落 `verify` 入 `GoalChanged` 载荷；`current_goal` 读出。
-  - `store/goal.rs`：`record_goal` 增可选 `verify` 参数；新增 `record_goal_verification_started`／`_finished`
-    与验证时间线查询（事件溯源）。
-  - `goal_verification.rs`：新增 `from_events`（从事务日志重建时间线）与 `run_verification` 后端
-    （`start` → 经 shell 治理执行 → `complete`／`failed_closed` → 落事件）。
-  - `panels.rs`：Goal 投影行追加验证状态徽标。
-  - 测试：设/读验证命令、命令通过/失败/无法执行三态落库与时间线、`goal_complete` 判定、投影徽标、白名单拒绝。
-- **批 2（触发接线，登记不排期）**：`/goal verify` 命令面（app）、`verify_goal` 工具（whcode-tools，
-  治理面内，每 turn 限一次）、模型驱动迭代。
+- **批 1（后端核心，已落码）**：
+  - `store/goal.rs`：`record_goal` 增可选 `verify`（落 `GoalChanged` 载荷）；`current_goal` 读出 4 元组
+    `CurrentGoal (seq, text, status, verify)`；新增 `record_goal_verification_started`／`_finished`
+    （`GoalVerificationStarted`／`Finished` 事件，`critical` 可重放）与 `goal_verification_rows` 查询。
+  - `app/goal.rs`：`GoalView` 增 `verify: Option<String>`；`set` 换目标清验证门、`resume` 保留验证命令；
+    新增 `set_verify_command`（设/改验证命令，`MAX_GOAL_VERIFY_CHARS` 上限，目标须先设）。
+  - `app/goal_verification.rs`：新增 `from_events`（按 seq 回放重建时间线）与 `run_verification` 后端
+    （载目标验证命令 → 白名单校验 → 经治理化 shell 执行 → 退出码映射 completed/failed_closed →
+    落 Started/Finished 事件 → 返回 `VerificationOutcome`）；`VerificationOutcome { iteration, passed,
+    goal_complete, status }`。
+  - `app/projection.rs`：V4 投影 `ProjectionRow::Goal` 增 `verify_state`（running/passed/failed）与
+    `goal_complete`，据 `GoalVerification*` 事件派生（结构化投影，无需 i18n）。
+  - 测试：`from_events_reconstructs_timeline_in_order`（两迭代 + 事件重建）、`command_not_in_whitelist_fails_closed`
+    （T2 fail-closed）、`timeout_and_missing_command_are_handled`、`goal_row_surfaces_verification_status`
+    （投影徽标）。app 415、bin 188、clippy `-D warnings`、fmt、layering 全绿。
+  - **差异说明**：原拟「`panels.rs`（TUI `goal_summary`）追加验证徽标」未在批 1 落地——TUI 摘要徽标需
+    13 套语言键同步（i18n 门禁），成本高于核心后端；验证状态已由 V4 投影（结构化、事件驱动）暴露，
+    TUI 徽标转批 2 随触发接线一并做。`--verify` 命令解析与 `/goal verify` 命令面同属触发接线（批 2），
+    批 1 经 `set_verify_command` 直接落验证命令（测试直接调用，非死码）。
+- **批 2（触发接线，登记不排期）**：`/goal verify` 命令面（app）、`--verify` 命令解析、`verify_goal` 工具
+  （whcode-tools，治理面内，每 turn 限一次）、模型驱动迭代、TUI `goal_summary` 验证徽标（13 套 i18n）。
 
 ## 7. 0 信任校验
 
