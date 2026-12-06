@@ -723,6 +723,9 @@ pub fn registry_with_optional_tools(
     let mut registry = default_registry()?;
     if let Some(governance) = shell {
         registry.register(std::sync::Arc::new(crate::shell::Shell::new(governance)))?;
+        // ADR-122：验证需治理化 shell（白名单＋有界执行），故随 shell 一并注册；无 shell
+        // 治理时验证不可用，模型亦不应看到 verify_goal（不在清单）。
+        registry.register(std::sync::Arc::new(crate::verify::VerifyGoal))?;
     }
     if let Some(executor) = lsp {
         for kind in [
@@ -914,8 +917,33 @@ mod tests {
             allowed_commands: Vec::new(),
         });
         let registry = registry_with_shell(governance).expect("带 shell 注册表");
-        assert_eq!(registry.len(), 10);
+        // 9 默认 + shell + verify_goal（ADR-122：验证需 shell 治理，随 shell 一并注册）。
+        assert_eq!(registry.len(), 11);
         assert!(registry.get("shell").is_some(), "shell 应已注册");
+        assert!(
+            registry.get("verify_goal").is_some(),
+            "verify_goal 应已注册"
+        );
+    }
+
+    #[test]
+    fn registry_with_optional_tools_appends_verify_goal_when_shell_present() {
+        // ADR-122：verify_goal 随 shell 一并注册（验证需治理化 shell）；无 shell 不注册。
+        let governance = std::sync::Arc::new(crate::shell::ShellGovernance {
+            executor: std::sync::Arc::new(crate::shell::tests_support::NullExecutor),
+            allowed_commands: Vec::new(),
+        });
+        let with_shell =
+            registry_with_optional_tools(Some(governance), None, None).expect("带 shell");
+        assert!(
+            with_shell.get("verify_goal").is_some(),
+            "有 shell 时 verify_goal 应注册"
+        );
+        let without_shell = registry_with_optional_tools(None, None, None).expect("无 shell");
+        assert!(
+            without_shell.get("verify_goal").is_none(),
+            "无 shell 治理时 verify_goal 不暴露（验证不可用）"
+        );
     }
 
     #[test]

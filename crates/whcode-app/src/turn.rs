@@ -54,6 +54,9 @@ pub const MAX_SUBAGENTS_PER_TURN: u32 = 2;
 /// spawn_subagent 工具稳定名（ADR-052 §2.1）。
 pub const SPAWN_SUBAGENT_TOOL: &str = "spawn_subagent";
 
+/// 每 turn 目标验证次数上限（ADR-122 §2.2/§2.8：防命令风暴，至多一次）。
+pub const MAX_VERIFICATIONS_PER_TURN: u32 = 1;
+
 /// 终止原因稳定名（FR-718／plan-p0-1 §2.2）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TerminationReason {
@@ -746,6 +749,7 @@ fn run_turn_inner(
     let mut compressed_once = false;
     let mut subagents_spawned: u32 = 0;
     let mut subagent_spawns: Vec<SubagentSpawn> = Vec::new();
+    let mut verifications_run: u32 = 0;
     let mut repeat_tracker = RepeatTracker::default();
     let mut table_pressure_observed = false;
     let mut usage = None;
@@ -1362,6 +1366,26 @@ fn run_turn_inner(
                 )?;
                 continue;
             }
+            // ── T447／ADR-122：verify_goal 特殊分支（模型触发目标验证）──────────
+            if tool_call.name == whcode_tools::VERIFY_GOAL_TOOL {
+                handle_verify_goal(
+                    conn,
+                    policy,
+                    actor,
+                    context,
+                    request,
+                    &request_id,
+                    &mut verifications_run,
+                    tool_call,
+                    &turn_id,
+                    iterations,
+                    &mut pending_events,
+                    &mut envelope,
+                    &mut messages,
+                    observer,
+                )?;
+                continue;
+            }
             let exec_id = format!("TX-{request_id}-{iteration}-{tool_index}");
             // 运行期观察信号（T256／FR-743）：Started 在调用前送达，前端据此显示
             // “运行中”；落表事件仍按原位置批量 flush（字段相同，时序不同）。
@@ -1862,6 +1886,231 @@ fn handle_spawn_subagent(
             "子代理 {subagent_id} 已登记为后台任务（不在本次 turn 内联执行）；其结果将在后续 turn 经 join 提供。"
         ),
     });
+    Ok(())
+}
+
+/// verify_goal 执行器（T447／FR-818／ADR-122）：模型触发对当前目标跑一次用户所附的验证命令。
+///
+/// 载命令、白名单校验、治理化 shell 执行与落事件由 [`crate::goal_verification::run_verification`]
+/// 承接（它直接写 `GoalVerification*` 事件）；本函数负责 turn 侧的护栏与回填：每 turn 至多一次
+/// （§2.8）、需 shell 治理与工作区、结构化失败不中断父 turn。
+///
+/// **事件顺序说明**：`run_verification` 在 turn 内直接落 `GoalVerification*`（seq 取当时 MAX+1），
+/// 本函数的 `ToolCallStarted`／`Finished` 经 turn 批量 flush（seq 更晚）——日志中验证事件先于
+/// 工具卡事件，属显示顺序细节，非正确性问题（全局 seq 单调、可重放；投影按 seq 取末条验证态）。
+#[allow(clippy::too_many_arguments)]
+fn handle_verify_goal(
+    conn: &mut duckdb::Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    context: &LlmContext<'_>,
+    request: &TurnRequest,
+    parent_request_id: &str,
+    verifications_run: &mut u32,
+    tool_call: &LlmToolCall,
+    turn_id: &str,
+    iteration: u32,
+    pending_events: &mut Vec<TurnEventDraft>,
+    envelope: &mut Vec<Value>,
+    messages: &mut Vec<LlmMessage>,
+    observer: Option<TurnObserver<'_>>,
+) -> Result<(), WhError> {
+    // 每 turn 至多一次（防命令风暴，ADR-122 §2.8）。
+    if *verifications_run >= MAX_VERIFICATIONS_PER_TURN {
+        spawn_fail(
+            pending_events,
+            envelope,
+            messages,
+            tool_call,
+            parent_request_id,
+            turn_id,
+            iteration,
+            "verification_quota_exceeded",
+            &format!("每 turn 至多验证 {MAX_VERIFICATIONS_PER_TURN} 次"),
+        );
+        return Ok(());
+    }
+    // 验证需治理化 shell（白名单＋有界执行）与工作区锚点。
+    let Some(governance) = context.shell.as_deref() else {
+        spawn_fail(
+            pending_events,
+            envelope,
+            messages,
+            tool_call,
+            parent_request_id,
+            turn_id,
+            iteration,
+            "verification_unavailable",
+            "验证不可用：本装配未启用 shell 治理（.whcode/shell.json opt-in，ADR-070）",
+        );
+        return Ok(());
+    };
+    let Some(workspace) = request.workspace_root.as_deref() else {
+        spawn_fail(
+            pending_events,
+            envelope,
+            messages,
+            tool_call,
+            parent_request_id,
+            turn_id,
+            iteration,
+            "verification_unavailable",
+            "验证不可用：当前 turn 无工作区（无法执行验证命令）",
+        );
+        return Ok(());
+    };
+
+    *verifications_run += 1;
+    let exec_id = format!("TX-{parent_request_id}-{iteration}-verify-{verifications_run}");
+    if let Some(observer) = observer {
+        observer(TurnSignal::ToolStarted {
+            tool_call_id: tool_call.id.clone(),
+            tool_name: tool_call.name.clone(),
+            exec_id: exec_id.clone(),
+            iteration,
+        });
+    }
+    let started = json!({
+        "kind": EventKind::ToolCallStarted.as_str(),
+        "turn_id": turn_id,
+        "iteration": iteration,
+        "request_id": parent_request_id,
+        "tool_call_id": tool_call.id,
+        "tool_name": tool_call.name,
+        "exec_id": exec_id,
+    });
+    pending_events.push(TurnEventDraft {
+        kind: EventKind::ToolCallStarted,
+        request_id: Some(parent_request_id.to_string()),
+        tool_call_id: Some(tool_call.id.clone()),
+        payload: started.clone(),
+    });
+    envelope.push(started);
+
+    // 真实后端（载用户验证命令 → 白名单 → 治理化 shell → 落事件）。
+    let started_at = Instant::now();
+    let result = crate::goal_verification::run_verification(
+        conn,
+        policy,
+        actor,
+        &request.session_id,
+        governance,
+        workspace,
+        Some(turn_id),
+    );
+
+    match result {
+        Ok(outcome) => {
+            let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let finished = json!({
+                "kind": EventKind::ToolCallFinished.as_str(),
+                "turn_id": turn_id,
+                "iteration": iteration,
+                "request_id": parent_request_id,
+                "tool_call_id": tool_call.id,
+                "exec_id": exec_id,
+                "state": if outcome.passed { "completed" } else { "failed" },
+                "passed": outcome.passed,
+                "goal_complete": outcome.goal_complete,
+                "verification_iteration": outcome.iteration,
+                "duration_ms": duration_ms,
+            });
+            pending_events.push(TurnEventDraft {
+                kind: EventKind::ToolCallFinished,
+                request_id: Some(parent_request_id.to_string()),
+                tool_call_id: Some(tool_call.id.clone()),
+                payload: finished.clone(),
+            });
+            envelope.push(finished);
+            if let Some(observer) = observer {
+                observer(TurnSignal::ToolFinished {
+                    tool_call_id: tool_call.id.clone(),
+                    exec_id,
+                    state: if outcome.passed {
+                        "ok".to_string()
+                    } else {
+                        "failed".to_string()
+                    },
+                    side_effect: None,
+                    output_value: Some(format!(
+                        "迭代 {}：{}（目标{}）",
+                        outcome.iteration,
+                        if outcome.passed {
+                            "通过"
+                        } else {
+                            "未通过"
+                        },
+                        if outcome.goal_complete {
+                            "已达成"
+                        } else {
+                            "未达成"
+                        },
+                    )),
+                    error_code: None,
+                    duration_ms,
+                });
+            }
+            messages.push(LlmMessage {
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                role: Role::Tool,
+                content: format!(
+                    "目标验证（迭代 {}）：{}；目标{}。",
+                    outcome.iteration,
+                    if outcome.passed {
+                        "验证命令退出 0，判定通过"
+                    } else {
+                        "验证未通过（退出码非零或无法执行）"
+                    },
+                    if outcome.goal_complete {
+                        "已达成"
+                    } else {
+                        "未达成"
+                    },
+                ),
+            });
+        }
+        Err(err) => {
+            // 后端错误（无验证命令／权限／迭代上限／事件写入失败）→ 结构化失败，不中断父 turn。
+            let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let error_code = err.code.as_str().to_string();
+            let finished = json!({
+                "kind": EventKind::ToolCallFinished.as_str(),
+                "turn_id": turn_id,
+                "iteration": iteration,
+                "request_id": parent_request_id,
+                "tool_call_id": tool_call.id,
+                "exec_id": exec_id,
+                "state": "failed",
+                "error_code": error_code,
+                "duration_ms": duration_ms,
+            });
+            pending_events.push(TurnEventDraft {
+                kind: EventKind::ToolCallFinished,
+                request_id: Some(parent_request_id.to_string()),
+                tool_call_id: Some(tool_call.id.clone()),
+                payload: finished.clone(),
+            });
+            envelope.push(finished);
+            if let Some(observer) = observer {
+                observer(TurnSignal::ToolFinished {
+                    tool_call_id: tool_call.id.clone(),
+                    exec_id,
+                    state: "failed".to_string(),
+                    side_effect: None,
+                    output_value: None,
+                    error_code: Some(error_code),
+                    duration_ms,
+                });
+            }
+            messages.push(LlmMessage {
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                role: Role::Tool,
+                content: format!("目标验证失败：{err}"),
+            });
+        }
+    }
     Ok(())
 }
 
@@ -4959,6 +5208,95 @@ mod subagent_tests {
             )
             .expect("tool 消息");
         assert!(tool_msg.contains("prompt"), "{tool_msg}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// ADR-122：模型经 verify_goal 触发对当前目标的验证命令，结果回填 role:tool，
+    /// `GoalVerification*` 事件落库（批 2 触发接线）。
+    #[test]
+    fn verify_goal_turn_runs_verification_and_reports() {
+        struct FakeExec;
+        impl whcode_tools::ShellExecutor for FakeExec {
+            fn execute(
+                &self,
+                _request: whcode_tools::ShellRequest,
+            ) -> Result<whcode_tools::ShellOutcome, WhError> {
+                Ok(whcode_tools::ShellOutcome {
+                    exit_code: Some(0),
+                    stdout_tail: String::new(),
+                    stderr_tail: String::new(),
+                    stdout_truncated: false,
+                    stderr_truncated: false,
+                    timed_out: false,
+                    script_hash: "fake".to_string(),
+                    runtime_fingerprint: "fake".to_string(),
+                    workdir_policy: "workspace".to_string(),
+                })
+            }
+        }
+        let (mut conn, id, dir, context) = fixture(vec![
+            StubStep {
+                chunks: vec!["验证".to_string()],
+                finish_reason: "tool_call".to_string(),
+                tool_calls: vec![LlmToolCall {
+                    id: "call-verify".to_string(),
+                    name: "verify_goal".to_string(),
+                    arguments: "{}".to_string(),
+                }],
+            },
+            StubStep::simple("完成", "stop"),
+        ]);
+        let actor = actor_with_all_capabilities("sub-test");
+        let policy = DefaultPolicy;
+        crate::goal::set(&conn, &policy, &actor, &id, "完成目标").expect("设目标");
+        crate::goal::set_verify_command(&conn, &policy, &actor, &id, "cargo test")
+            .expect("设验证命令");
+        // 用 shell 治理（fake 执行器退出 0）重建 context：verify_goal 需 shell 治理与工作区。
+        let LlmContext {
+            registry,
+            registry_error,
+            factory,
+            cancel_dir,
+            shell: _,
+            lsp,
+        } = context;
+        let shell = std::sync::Arc::new(whcode_tools::ShellGovernance {
+            executor: std::sync::Arc::new(FakeExec),
+            allowed_commands: vec!["cargo".to_string()],
+        });
+        let context = LlmContext {
+            registry,
+            registry_error,
+            factory,
+            cancel_dir,
+            shell: Some(shell),
+            lsp,
+        };
+        let mut req = request(&id, "跑一次验证", 0);
+        req.workspace_root = Some(dir.to_path_buf());
+        let outcome = run_turn(&mut conn, &policy, &actor, &context, &req, 21).expect("turn 完成");
+        assert_eq!(outcome.termination_reason, "model_finished");
+        // role:tool 回填验证结论（通过）。
+        let tool_msg: String = conn
+            .query_row(
+                "SELECT content_ref FROM messages WHERE session_id=? AND role='tool' LIMIT 1",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("tool 消息");
+        assert!(
+            tool_msg.contains("验证") && tool_msg.contains("通过"),
+            "{tool_msg}"
+        );
+        // 验证事件落库（Started + Finished）。
+        let finished: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE session_id=? AND kind='GoalVerificationFinished'",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("验证事件");
+        assert_eq!(finished, 1, "一次验证落一条终态事件");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

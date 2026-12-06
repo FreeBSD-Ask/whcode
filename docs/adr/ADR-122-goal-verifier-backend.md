@@ -149,8 +149,16 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
     13 套语言键同步（i18n 门禁），成本高于核心后端；验证状态已由 V4 投影（结构化、事件驱动）暴露，
     TUI 徽标转批 2 随触发接线一并做。`--verify` 命令解析与 `/goal verify` 命令面同属触发接线（批 2），
     批 1 经 `set_verify_command` 直接落验证命令（测试直接调用，非死码）。
-- **批 2（触发接线，登记不排期）**：`/goal verify` 命令面（app）、`--verify` 命令解析、`verify_goal` 工具
-  （whcode-tools，治理面内，每 turn 限一次）、模型驱动迭代、TUI `goal_summary` 验证徽标（13 套 i18n）。
+- **批 2（触发接线）**：
+  - **`verify_goal` 工具（2026-12-06 已落码）**：`whcode-tools::VerifyGoal`（无参、不接受命令——
+    模型只触发不撰写，§2.4 T4）随 shell 治理一并注册（无 shell 则不暴露，验证不可用）；`whcode-app::turn`
+    `handle_verify_goal` 拦截分支：每 turn 至多一次（§2.8）、需 shell 治理与工作区、调 `run_verification`
+    落事件、回填 role:tool 与工具卡事件。turn 级用例 `verify_goal_turn_runs_verification_and_reports`
+    取证（模型触发→验证→回填通过 + GoalVerification 事件落库）。app 416、tools 59、clippy/fmt/layering
+    全绿。**关键修正**：`spawn_subagent` 未注册进工具清单（默认九件无此项，且无系统提示引导），模型实际
+    看不到、不可触发——T448 存在同类「特殊工具未暴露」缺口，另案登记；`verify_goal` 已正确注册故可达。
+  - **仍待落码（登记不排期）**：`/goal verify` 命令面（app）＋ `--verify` 命令解析（需用户命令门面接线，
+    与在途 WIP 文件交织，留用户提交）、TUI `goal_summary` 验证徽标（13 套 i18n）。
 
 ## 7. 0 信任校验
 

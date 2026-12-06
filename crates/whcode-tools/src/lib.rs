@@ -21,6 +21,7 @@ pub mod registry;
 pub mod shell;
 pub mod skill;
 pub mod todo;
+pub mod verify;
 
 /// 工具输出正文上限（64 KiB；超限截断并显式标记，FR-728/R-05 对策）。
 pub const MAX_TOOL_OUTPUT_BYTES: usize = 64 * 1024;
@@ -56,3 +57,4 @@ pub use skill::{
     SkillCatalog, SkillDocument, SkillSummary, SkillTool,
 };
 pub use todo::{MAX_TODO_CONTENT_CHARS, MAX_TODO_ITEMS, TODO_WRITE_TOOL, snapshot_from_arguments};
+pub use verify::{VERIFY_GOAL_TOOL, VerifyGoal};
