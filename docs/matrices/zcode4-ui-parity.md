@@ -22,7 +22,7 @@
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
 | B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 无 | 缺 | FR-814／T443／Check 515 | 后台任务语义变化 |
-| B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 默认折叠长上下文（变更行与前后 3 行保留、可展开）并对行文本二次脱敏（Bearer／`sk-`／`token=` 等）；工具卡内联 diff 缺 | 部分 | FR-817／T446／Check 518 | diff 形态变化 |
+| B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 默认折叠长上下文（变更行与前后 3 行保留、可展开）并对行文本二次脱敏（Bearer／`sk-`／`token=` 等）；工具卡输出中的 unified diff 同样识别、折叠／展开并复用同一脱敏口径（120 行上限） | 部分 | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |

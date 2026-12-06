@@ -18,6 +18,21 @@
   进程级百分比换算，标题、正文、面板、工具卡与 side pane 一并缩放；比例用 `AtomicU32`
   保存（与既有进程级静态同模式），字号步进／复位与启动恢复同步写入。gui 86/86
   （新增换算与消息同步用例）；`font_sizes_come_only_from_spec_scale` 保持通过。
+- **Goal 验证触发工具（2026-12-06，G4 批 2／T447／FR-818／ADR-122）**：`verify_goal`
+  工具（无参，模型只触发、不撰写命令）随 shell 治理一并注册（无 shell 则不暴露）；`whcode-app::turn`
+  的 `handle_verify_goal` 拦截分支：每 turn 至多一次、需 shell 治理与工作区，调
+  `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
+  事件，失败结构化、不中断父 turn。turn 级用例取证（模型触发→验证→回填通过＋事件落库）。
+  证据：tools 59、app 416、clippy／layering 全绿。
+- **GUI 工具卡内联 diff（2026-12-06，G3／T446／FR-817）**：工具输出中的 unified diff
+  由 `tool_diff_lines` 识别（`+++` 文件头与 `@@` 块头同时出现才判定），默认折叠长上下文
+  可展开／折叠（`Message::ToolDiffToggle`，turn 运行期也穿透冻结门）；渲染复用
+  `whcode-app::diff_fold` 的折叠与二次脱敏口径，120 行有界上限；非 diff 输出保持纯文本。
+  gui 86/86。矩阵“内联 diff 与 patch”描述同步。
+- **会话生命周期 Hook 补齐 CUI 接线（2026-12-06，T449 续／FR-820／ADR-120 §7）**：
+  先前条目声称 CUI 已接线，但代码当时未落入 `cui_dispatch.rs`（登记值先于实现）。本次补齐
+  `SessionCommand::New`／`Archive`（`archived=true`）成功后的 `dispatch_session_lifecycle`
+  调用与 2 条 CUI 用例（创建→start、归档→end、取消归档不触发），bin 全量 190 用例通过。
 - **窗格内会话切换（2026-12-06，G2-05／T443／FR-814）**：GUI 多窗格标题栏新增原生
   `pick_list` 会话选择器，直接改目标窗格绑定而不移动焦点；焦点窗格切换沿用草稿
   保存／恢复与主选区同步，非焦点窗格只换绑定并刷新有界预览；越界窗格号与未知会话
@@ -125,10 +140,10 @@
   GUI（iced）与 TUI 的会话创建/归档经装配根注入的 `TuiCommandExecutor::execute`（持连接与 workspace），
   实际执行成功后（`CommandOutcome::Session`，非预览）同样调用本助手，四前端齐备。Reactor/调用线程占用
   有界（≤15 s 超时、离散低频、触库回 503 与 turn 同口径），异步 io_gate worker 派发登记为复用项。
-  证据：app 411（含失败隔离 1 用例）、web 98、bin 186（含 CUI 2＋serve Web 路由 1＋store_source GUI/TUI 1
-  用例，审计以 `id LIKE 'A-hook-run-%'` 与信任审计区分）、layering/layout、docs-style、adr-limits、counts、
-  eol 全绿。登记缺口：异步派发（不占调用线程/Reactor，多客户端 Reactor 响应度或 GUI UI 流畅度不达标时
-  启用 io_gate worker）。
+  证据：app 411（含失败隔离 1 用例）、web 98、bin 190（含 CUI 2 于 2026-12-06 补齐、serve Web 路由
+  1、store_source GUI/TUI 1 用例，审计以 `id LIKE 'A-hook-run-%'` 与信任审计区分）、layering/layout、
+  docs-style、adr-limits、counts、eol 全绿。登记缺口：异步派发（不占调用线程/Reactor，多客户端
+  Reactor 响应度或 GUI UI 流畅度不达标时启用 io_gate worker）。
 
 - **G5-02／G5-06 收口（2026-12-05，T457／FR-828）**：七个已迁 Rust 的 Python 脚本
   （`check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、

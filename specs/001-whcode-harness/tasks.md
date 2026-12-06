@@ -3656,8 +3656,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   模块渲染，用户输入仍为纯文本；`styles.css` 补 `.proj-md` 样式；资产路由与前端预算清单
   加入 `/markdown.js`。契约测试 1 条（资产可达、ESM 接线、规则锚点、无 HTML 拼接、无
   第三方渲染库），web 99/99；前端预算通过（chat gzip 8061 B、CSS 6321 B）；bun 冒烟 9/9
-  （`artifacts/t446-markdown-bun-smoke.txt`）。**未完成**：mermaid 图形语法与工具卡内联
-  diff 仍缺（前者不引入渲染库，登记缺口），故 T446 不勾选，Check 518 保持 `missing`。
+  （`artifacts/t446-markdown-bun-smoke.txt`）。
+  **工具卡内联 diff（2026-12-06，G3）**：`tool_diff_lines` 从工具输出识别 unified diff
+  （`+++` 文件头与 `@@` 块头同时出现才判定，避免把普通输出误判为 diff），工具卡默认折叠
+  长上下文并可展开／折叠（`Message::ToolDiffToggle`，只改视图状态，turn 运行期也穿透冻结门）；
+  渲染经 `whcode-app::diff_fold::{fold_diff_lines, redact_diff_text}` 复用 GUI／Web 同一
+  折叠与二次脱敏口径，行数上限 120（有界，不随工具输出增长）；非 diff 输出保持纯文本，
+  未知 `tool_call_id` 不改状态。gui 86/86（新增 1 条）。**未完成**：mermaid 图形语法
+  （不引入渲染库，登记缺口），故 T446 不勾选，Check 518 保持 `missing`。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）
@@ -3688,7 +3694,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **TUI 目标面板（2026-12-04 续）**：`ViewSnapshot.goal_summary` 由装配根准备层生成
   （当前 Goal 截 60 字符＋待办完成/总数，13 套 `tui.goal.*` 键本地化），TUI 对话视图顶栏
   追加显示；读失败或无目标按空处理（不伪造）。1 项 TUI 用例（有目标显示／无目标不占位）。
-  **剩余**：todo 摘要（按迭代归属的分组视图）、验证器后端与投影接线；故 T447 不勾。
+  **验证触发工具（2026-12-06，批 2）**：`whcode-tools::VerifyGoal`（无参；模型只触发、
+  不撰写命令）随 shell 治理一并注册（无 shell 则不暴露、验证不可用）；`turn.rs::handle_verify_goal`
+  拦截分支：每 turn 至多一次（ADR-122 §2.8）、需 shell 治理与工作区，调
+  `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
+  事件；失败结构化、不中断父 turn。turn 级用例 `verify_goal_turn_runs_verification_and_reports`
+  取证（模型触发→验证→回填通过＋事件落库）；app 416、tools 59 全绿。
+  **剩余**：`/goal verify` 命令面与 `--verify` 解析、TUI `goal_summary` 验证徽标、todo 摘要
+  （按迭代归属的分组视图）；故 T447 不勾。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型
@@ -3706,8 +3719,17 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （id／依赖／提示／超时），规划期校验唯一性、依赖存在、无环（拓扑序稳定）与上限
   （16 步、提示 4000 字符）；`WorkflowRun::ready` 返回声明序就绪批次（≤2，对齐在途
   上限），`complete` 解锁依赖，`fail` 只把传递依赖标 `skipped`、无依赖分支继续；
-  纯内存、不写库、不建线程。测试 5 条。**登记缺口（不排期）**：真实子 turn 后台接线、
-  事件镜像、UI 颜色／模型／工具徽标；Check 520 以 `[exercised]` 记录状态机与工作流部分。
+  纯内存、不写库、不建线程。测试 5 条。
+  **真实子 turn 后台接线（2026-12-05 续，ADR-111 §2.3 修订·子会话策略）**：用户选定子会话策略
+  ——子代理后台 turn 写独立子会话 `subagent:<parent>:<id>`（复用 ADR-119 自动化 turn-worker，单写者
+  经连接锁保持），父 turn 在 join 据完成结果落 orchestrator 终态。落地 `dispatch_subagent_turn`／
+  `ensure_subagent_session`／`subagent_result_from_outcome`（RunOutcome→`SubagentResult`）＋ e2e
+  `subagent_turn_dispatches_in_subsession_and_completes`（stub LLM 完成整轮→槽位归还→complete→
+  join 取终态→子会话承载 turn 事件）；派发原语标记 `#[allow(dead_code)]` 待接入（serve-loop 驱动与
+  父 turn 工具触发 `spawn` 为本切片登记的剩余集成）。bin 187 全绿。
+  **登记缺口（不排期）**：serve-loop 编排驱动（orchestrator 接入循环）、父 turn 经工具触发 `spawn`、
+  事件镜像、UI 颜色／模型／工具徽标；Check 520 以 `[exercised]`/`wired` 记录状态机、工作流与
+  子会话派发原语部分。
 
 - [ ] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
   `$` mention、外部 agent 配置只读导入；Hook 生命周期、matcher、信任审批；插件市场与
@@ -3762,11 +3784,25 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **`pre_tool`／`post_tool` 自动分派**已接入 `turn.rs::run_turn_inner`（每次工具调用前后调
   `run_hooks_for_event`；有界子进程、失败不中断 turn、无配置即空操作；turn 在 Active Object 上不阻塞
   Reactor）；turn 级用例 `trusted_pre_and_post_tool_hooks_run_and_audit`（信任 pre/post_tool 在工具
-  调用前后运行并写执行审计）。**剩余登记缺口（不排期）**：`session_start`／`session_end` 自动分派（每会话一次，须先定
-  会话创建/归档触发点与 I/O 闸门派发）；软链导入与导入 UI（复制已落、软链需
-  平台 junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
+  调用前后运行并写执行审计）。
+  **`session_start`／`session_end` 自动分派（2026-12-05 续，ADR-120 §7）**：触发点＝会话创建/归档
+  路由——所有前端（Web `whcode-web`、CUI `cui_dispatch`）经同一应用门面 `execute_command(SessionNew|
+  SessionArchive)`，在调用点成功后调新增的 `whcode_app::hooks::dispatch_session_lifecycle(workspace,
+  conn, actor, event)`（失败隔离、无返回 `Result`、不中断/回滚创建/归档）。`/api/sessions/new` 成功→
+  `session_start`；`/api/sessions/archive`（`archived=true`）成功→`session_end`（取消归档不触发）；
+  “每会话一次”由“路由是唯一入口、命中一次即一次”天然满足，无需幂等标记。`workspace_root` 由各调用点
+  注入（Web 经 `handle_request_with_llm` 参数、CUI 经 `open_db(workspace,…)`），`None` 即跳过。Reactor
+  占用有界（≤15 s 超时、离散低频、触库回 503 与 turn 同口径），异步 io_gate 派发登记为复用项。
+  测试：app 1（失败隔离＋无配置空操作）、CUI 2（创建→start 执行审计、归档→end 执行审计、取消归档不触发）、
+  serve 1（Web 创建路由→start 执行审计）、bin 1（GUI／TUI 共用 `TuiCommandExecutor` 创建→start 执行审计），
+  审计以 `id LIKE 'A-hook-run-%'` 与信任审计区分。**GUI／TUI 接线（2026-12-05 续）**：GUI（iced）与 TUI 的
+  会话创建/归档经装配根注入的 `TuiCommandExecutor::execute`（持连接与 workspace），实际执行成功后
+  （`CommandOutcome::Session`，非预览）调 `dispatch_session_lifecycle`，四前端（Web／CUI／TUI／GUI）齐备。
+  **剩余登记缺口（不排期）**：异步派发（不占调用线程/Reactor，io_gate worker；调用线程同步运行受限子进程
+  最长 15 s，多客户端 Reactor 响应度或 GUI UI 流畅度不达标时启用）；软链导入与导入 UI（复制已落、
+  软链需平台 junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
   `[exercised]` 记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
-  信任持久化、CUI 命令、GUI 信任审批、真实子进程执行器与 pre/post_tool 自动分派部分。
+  信任持久化、CUI 命令、GUI 信任审批、真实子进程执行器、pre/post_tool 与 session_start/session_end 自动分派部分。
 
 - [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
