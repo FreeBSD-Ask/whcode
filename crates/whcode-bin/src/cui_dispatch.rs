@@ -1318,6 +1318,14 @@ fn session_command(
                     "门面返回形状不符：应为 Session",
                 ));
             };
+            // ADR-120 §7：会话创建成功后触发 `session_start` Hook（受限、失败隔离、
+            // 不阻塞创建结果；无配置即空操作，不伪造执行）。
+            whcode_app::hooks::dispatch_session_lifecycle(
+                workspace,
+                &conn,
+                actor,
+                whcode_app::hooks::HookEvent::SessionStart,
+            );
             Ok((session_json(&row), row_line(&row)))
         }
         SessionCommand::List { all } => {
@@ -1619,6 +1627,16 @@ fn session_command(
                     "门面返回形状不符：应为 Session",
                 ));
             };
+            // ADR-120 §7：归档（`archived=true`）成功后触发 `session_end` Hook（受限、
+            // 失败隔离、不阻塞归档结果）；取消归档不是会话结束，不触发。无配置即空操作。
+            if archived {
+                whcode_app::hooks::dispatch_session_lifecycle(
+                    workspace,
+                    &conn,
+                    actor,
+                    whcode_app::hooks::HookEvent::SessionEnd,
+                );
+            }
             let key = if archived {
                 "cui.archived"
             } else {
@@ -2951,6 +2969,146 @@ mod tests {
         assert_eq!(report.0["ran"][0], "notify", "已信任且匹配才执行");
         assert_eq!(report.0["untrusted"].as_array().map(Vec::len), Some(0));
 
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// ADR-120 §7：会话创建成功后自动触发 `session_start`——已信任且匹配的 Hook 经受限
+    /// 子进程执行并写 `hook:<id>` 执行审计（可归因）；未配置工作区即空操作（不伪造执行）。
+    #[test]
+    fn session_new_auto_dispatches_trusted_session_start_hook() {
+        let workspace = temp_workspace("session-start");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+        let texts = whcode_domain::i18n::I18n::default();
+        // 默认拒绝→显式信任（ADR-114）。
+        execute(
+            &Command::Hook {
+                command: HookCommand::Trust {
+                    id: "notify".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("信任");
+        // 创建会话：自动分派 session_start，受限执行 exit 0 并写执行审计。
+        execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "带 Hook 的会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("创建会话");
+        // 执行审计可归因：hook:notify 有一条执行审计（id `A-hook-run-*`，排除信任审计）。
+        let config = crate::config::Config::for_workspace(&workspace);
+        let conn = super::open_db(&workspace, &config).expect("打开库");
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(count, 1, "session_start Hook 应写一条执行审计");
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// ADR-120 §7：归档（`archived=true`）成功后自动触发 `session_end`——已信任 Hook 执行
+    /// 并写执行审计；取消归档（`unarchive`）不是会话结束，不触发（无审计）。
+    #[test]
+    fn session_archive_auto_dispatches_trusted_session_end_hook() {
+        let workspace = temp_workspace("session-end");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"bye","event":"session_end","command":"exit 0"}]}"#,
+        )
+        .expect("写配置");
+        let texts = whcode_domain::i18n::I18n::default();
+        execute(
+            &Command::Hook {
+                command: HookCommand::Trust {
+                    id: "bye".into(),
+                    workspace: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("信任");
+        let created = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "待归档".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("创建会话");
+        let id = created.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+        // 取消归档（unarchive=true）：不触发 session_end，无审计。
+        execute(
+            &Command::Session {
+                command: SessionCommand::Archive {
+                    session: id.clone(),
+                    unarchive: true,
+                    dry_run: false,
+                    yes: true,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("取消归档");
+        let config = crate::config::Config::for_workspace(&workspace);
+        let conn = super::open_db(&workspace, &config).expect("打开库");
+        let before: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target = 'hook:bye' AND id LIKE 'A-hook-run-%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(before, 0, "取消归档不得触发 session_end");
+        drop(conn);
+        // 真正归档（archived=true）：触发 session_end，写一条执行审计。
+        execute(
+            &Command::Session {
+                command: SessionCommand::Archive {
+                    session: id,
+                    unarchive: false,
+                    dry_run: false,
+                    yes: true,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("归档");
+        let config = crate::config::Config::for_workspace(&workspace);
+        let conn = super::open_db(&workspace, &config).expect("打开库");
+        let after: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit WHERE target = 'hook:bye' AND id LIKE 'A-hook-run-%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("查询审计");
+        assert_eq!(after, 1, "归档应触发 session_end 并写一条执行审计");
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
