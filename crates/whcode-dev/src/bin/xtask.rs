@@ -18,7 +18,10 @@
 //! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
 //! `run-baseline`（基线基准编排与测量纪律字段补齐，可选特性 `bench-measure`，ADR-121）、
 //! `measure-memory-pressure`（并发读者与写入压力下的 serve RSS 记录，`bench-measure`）、
+//! `measure-nfr-budgets`（真实产品进程 NFR-201/202 冻结预算测量，`bench-measure`；
+//! NFR-205/206 局部缺口待控制台驱动方案）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
+//! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
@@ -47,7 +50,9 @@
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out <路径>] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
+//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
+//!   cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline <路径>] [--write-baseline <路径>] [--json <路径>] [--tolerance N] [--slack-ms N] [--self-test]
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -85,10 +90,15 @@ mod knowing_first;
 #[path = "xtask/measure_memory_pressure.rs"]
 mod measure_memory_pressure;
 #[cfg(feature = "bench-measure")]
+#[path = "xtask/measure_nfr_budgets.rs"]
+mod measure_nfr_budgets;
+#[cfg(feature = "bench-measure")]
 #[path = "xtask/measure_resources.rs"]
 mod measure_resources;
 #[path = "xtask/paths.rs"]
 mod paths;
+#[path = "xtask/pr_bench_gate.rs"]
+mod pr_bench_gate;
 #[path = "xtask/record_deps.rs"]
 mod record_deps;
 #[cfg(feature = "bench-measure")]
@@ -123,7 +133,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 /// 删除脚本后应从表内移除（表项过期同样提示）。
 const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
-    ".github/scripts/benchmarks/pr-bench-gate.py",
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
     ".github/scripts/package-windows.py",
@@ -564,6 +573,14 @@ fn main() {
         Some("measure-memory-pressure") => Err(
             "measure-memory-pressure 需要 --features bench-measure（sysinfo，ADR-121）".to_string(),
         ),
+        #[cfg(feature = "bench-measure")]
+        Some("measure-nfr-budgets") => {
+            measure_nfr_budgets::gate_measure_nfr_budgets(&root, &args[1..])
+        }
+        #[cfg(not(feature = "bench-measure"))]
+        Some("measure-nfr-budgets") => {
+            Err("measure-nfr-budgets 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
+        }
         #[cfg(not(feature = "bench-measure"))]
         Some("run-baseline") => {
             Err("run-baseline 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
@@ -575,6 +592,7 @@ fn main() {
             Err("web-smoke 需要 --features web-smoke（rustls 客户端，ADR-116）".to_string())
         }
         Some("smoke-sensenova") => smoke_sensenova::gate_smoke_sensenova(&root, &args[1..]),
+        Some("pr-bench-gate") => pr_bench_gate::gate_pr_bench_gate(&root, &args[1..]),
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),
@@ -589,7 +607,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]"
             );
             std::process::exit(2);
         }

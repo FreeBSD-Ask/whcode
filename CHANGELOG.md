@@ -13,6 +13,22 @@
 
 ### 变更
 
+- **pr-bench-gate 与 measure-nfr-budgets 部分迁移（2026-12-06，B4／T457／FR-828）**：
+  `benchmarks/pr-bench-gate.py` 迁为 `whcode-xtask pr-bench-gate`——runner 类别**逐字复刻**
+  CPython `platform.platform()` 的 Windows 分支（CIM `Version`／`ProductType`／
+  `ServicePackMajorVersion`，客户端／服务器发行名同表、取不超过当前版本的最大键），
+  本机 Python 3.15.2 实测 `Windows-11-10.0.26300-SP0` 与 Rust 输出逐字一致；`--self-test`
+  六探针（抖动放行／回归拦截／缺指标拒绝／绝对兜底／分位数解析／跨轮中位）等价；
+  `platform-verification.yml` 的 PR 门禁步与 perf-budget 基线步改走 Rust，脚本删除
+  （`PYTHON_ALLOWLIST` 7→6）。`benchmarks/measure-nfr-budgets.py` **部分迁移**为
+  `whcode-xtask measure-nfr-budgets`（`bench-measure` 特性）：nfr201/202（serve 空载与
+  10 万事件活跃 RSS）迁 Rust，同夹具两版判定一致（NFR-201 均临界 FAIL 35.07／36.18 MB、
+  NFR-202 均 PASS 40.62／41.99 MB）；nfr205/206（pywin32 控制台驱动）按
+  `rust-toolchain-policy.md` §5 登记局部缺口，脚本保留、desktop job 仍调 Python；
+  `platform-verification.yml` 的 nfr201/202 步改走 Rust。合并语义按条目 `nfr` 字段去重
+  （修复旧 Python 条目与 Rust 条目并存的缺陷）。证据：
+  `artifacts/pr-bench-gate-migration-2026-12-06.md`、
+  `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
 - **measure-memory-pressure 迁 Rust（2026-12-06，B4／T457／FR-828）**：
   `benchmarks/measure-memory-pressure.py` 迁为 `whcode-xtask measure-memory-pressure`
   （`bench-measure` 特性）：并发读者（serve 回环明文＋4 线程 × 30 轮 × 3 端点）与写入

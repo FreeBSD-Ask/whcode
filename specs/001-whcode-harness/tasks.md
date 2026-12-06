@@ -4005,9 +4005,24 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   采样 RSS；默认规模同机对照——两场景键集与 Python 版完全相同，RSS 中位 46.11／46.31 MB
   （读者）与 48.89／49.50 MB（写入），`verdict=recorded`／`budget_mb=null` 口径不变；
   `platform-verification.yml` perf-budget 步骤改走 Rust，脚本删除（`PYTHON_ALLOWLIST` 8→7）。
-  **未完成**：其余 7 个
-  Python 脚本（`benchmarks/*.py` 2 个、`package-windows.py`、`make-brand-assets.py`、
-  `subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
+  **第十五批（2026-12-06，G5-02）**：`benchmarks/pr-bench-gate.py`（B4）迁为
+  `whcode-xtask pr-bench-gate`：runner 类别**逐字复刻** CPython `platform.platform()` 的
+  Windows 分支（CIM `Version`／`ProductType`／`ServicePackMajorVersion`，客户端／服务器
+  发行名同表取不超过当前版本的最大键），本机 Python 3.15.2 实测
+  `Windows-11-10.0.26300-SP0` 与 Rust 输出逐字一致；`--self-test` 六探针等价；
+  `platform-verification.yml` 的 PR 门禁步与 perf-budget 基线步改走 Rust，脚本删除
+  （`PYTHON_ALLOWLIST` 7→6）。`benchmarks/measure-nfr-budgets.py`（B4）**部分迁移**为
+  `whcode-xtask measure-nfr-budgets`（`bench-measure` 特性）：nfr201/202（serve 空载与
+  10 万事件活跃 RSS）迁 Rust，同夹具两版判定一致（NFR-201 均临界 FAIL 35.07／36.18 MB、
+  NFR-202 均 PASS 40.62／41.99 MB）；nfr205/206（pywin32 控制台驱动）按
+  `rust-toolchain-policy.md` §5 登记局部缺口，脚本保留、desktop job 仍调 Python；
+  `platform-verification.yml` 的 nfr201/202 步改走 Rust；合并语义按条目 `nfr` 字段去重
+  （修复旧 Python 条目与 Rust 条目并存缺陷）。证据
+  `artifacts/pr-bench-gate-migration-2026-12-06.md`、
+  `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
+  **未完成**：其余 5 个
+  Python 脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、`package-windows.py`、
+  `make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；

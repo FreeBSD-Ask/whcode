@@ -116,6 +116,16 @@ P7.2 要求“turn 首 token／会话切换／历史页”三个指标进 PR 门
   history 22.3、switch 6.1），三项同时变化约 40%；`runner_class` 字符串相同，说明该字段
   未覆盖 runner 硬件／负载差异。该现象命中本 ADR“同一提交两次结果互有红绿”的复审触发；
   本 ADR 未回退、未改 tolerance／slack，待用户批准后按 §3.1 重抓基线或回退 dispatch-only。
+- **runner_class 计算口径迁 Rust（2026-12-06，B4／T457）**：`pr-bench-gate.py` 迁为
+  `whcode-xtask pr-bench-gate`，runner 类别**逐字复刻** CPython `platform.platform()` 的
+  Windows 分支（CIM `Version`／`ProductType`／`ServicePackMajorVersion`，客户端／服务器
+  发行名同 CPython `_WIN32_CLIENT_RELEASES`／`_WIN32_SERVER_RELEASES` 表、取不超过当前
+  版本的最大键）。本机 Python 3.15.2 实测 `Windows-11-10.0.26300-SP0` 与 Rust 输出逐字
+  一致；托管 runner 基线 `Windows-2025Server-10.0.26100-SP0` 由同一逻辑在
+  ProductType≠1＋build 26100 还原。**注意**：CIM `CSDVersion` 在 Win11 上为 `null`，
+  与 WMI `ServicePackMajorVersion=0` 不同源——误用 `CSDVersion` 会丢 SP 段；Rust 侧查
+  `ServicePackMajorVersion`。该口径变化不改基线串（同名同构），故既有基线继续可用；
+  基线漂移与重抓规则（§6）不变。证据 `artifacts/pr-bench-gate-migration-2026-12-06.md`。
 
 ## 7. 文献依据（标准研读记录，§1.6 口径）
 

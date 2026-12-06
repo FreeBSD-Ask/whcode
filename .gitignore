@@ -27,6 +27,10 @@
 !/artifacts/run-baseline-migration-2026-12-06.md
 # measure-memory-pressure 迁移等价证据（2026-12-06，B4／T457）。
 !/artifacts/measure-memory-pressure-parity-2026-12-06.md
+# pr-bench-gate 迁移等价证据（2026-12-06，B4／T457）。
+!/artifacts/pr-bench-gate-migration-2026-12-06.md
+# measure-nfr-budgets 拆分迁移等价证据（2026-12-06，B4／T457；nfr205/206 局部缺口）。
+!/artifacts/measure-nfr-budgets-migration-2026-12-06.md
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
 !/artifacts/gnullvm-migration-2026-11-14.md
 # ADR-043：ARM64 安装验证记录由原生 windows-11-arm runner 产出，随仓库版本化后可复核。
