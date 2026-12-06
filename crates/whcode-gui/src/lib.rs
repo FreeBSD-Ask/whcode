@@ -346,6 +346,51 @@ struct ToolCard {
     output: Option<String>,
     error_code: Option<String>,
     duration_ms: Option<u64>,
+    /// 工具输出被识别为 diff 时是否展开全文（默认折叠长上下文，与 side pane 同口径）。
+    diff_expanded: bool,
+}
+
+/// 工具卡内联 diff 行数上限（T446；与 side pane 的 100 行同量级）。
+const TOOL_DIFF_ROWS: usize = 120;
+
+/// 从工具输出识别 unified diff 并投影为有界行列表（T446）。
+///
+/// 判据要求**同时**出现文件头（`+++ `）与块头（`@@`），避免把普通输出误判为
+/// diff；非 diff 输出返回 `None`，调用方保持既有纯文本渲染。最多
+/// [`TOOL_DIFF_ROWS`] 行，超出截断（有界，不随工具输出增长）。脱敏由渲染侧
+/// `redact_diff_text` 负责，此函数不改内容。
+fn tool_diff_lines(output: &str) -> Option<Vec<whcode_app::view_source::DiffLine>> {
+    let mut saw_header = false;
+    let mut saw_hunk = false;
+    let mut lines: Vec<whcode_app::view_source::DiffLine> = Vec::new();
+    for raw in output.lines() {
+        if raw.starts_with("+++ ") {
+            saw_header = true;
+        }
+        if raw.starts_with("@@") {
+            saw_hunk = true;
+        }
+        let (marker, text) = if raw.starts_with("--- ")
+            || raw.starts_with("+++ ")
+            || raw.starts_with("diff --git ")
+            || raw.starts_with("index ")
+        {
+            (' ', raw.to_string())
+        } else if let Some(rest) = raw.strip_prefix('+') {
+            ('+', rest.to_string())
+        } else if let Some(rest) = raw.strip_prefix('-') {
+            ('-', rest.to_string())
+        } else if let Some(rest) = raw.strip_prefix(' ') {
+            (' ', rest.to_string())
+        } else {
+            (' ', raw.to_string())
+        };
+        lines.push(whcode_app::view_source::DiffLine { marker, text });
+        if lines.len() >= TOOL_DIFF_ROWS {
+            break;
+        }
+    }
+    (saw_header && saw_hunk).then_some(lines)
 }
 
 /// 工具卡上限（视图有界；超出移除最早的一张）。
@@ -1127,6 +1172,8 @@ enum Message {
     PaneClose(u8),
     /// 焦点移到下一窗格（T443／FR-814）。
     FocusNextPane,
+    /// 工具卡内联 diff 展开／折叠（T446；按 tool_call_id 定位卡片）。
+    ToolDiffToggle(String),
     /// 设置面板：切换到指定主题并持久化（T445）。
     ThemeSet(GuiTheme),
     /// 设置面板：恢复默认外观（撤销偏好）。
@@ -2675,6 +2722,8 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             }
             // 工具信号与审批必须照常处理：turn 线程可能正阻塞等待决定。
             Message::ToolSignal(signal) => apply_tool_signal(state, signal),
+            // 工具卡内联 diff 展开／折叠只改视图状态、不触库，运行期也须可达（T446）。
+            Message::ToolDiffToggle(id) => toggle_tool_diff(state, &id),
             // 取消必须穿透冻结门：取消经标记目录跨线程生效（不触库、不取连接锁）；
             // ADR-087 修订前该消息被冻结吞掉，运行中取消按钮实际不可达。
             Message::ChatCancel => chat_cancel(state),
@@ -3037,6 +3086,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::PaneClose(index) => {
             state.close_pane(index);
+            return Task::none();
+        }
+        Message::ToolDiffToggle(id) => {
+            toggle_tool_diff(state, &id);
             return Task::none();
         }
         Message::FocusNextPane => {
@@ -3558,6 +3611,18 @@ fn refresh_panels(state: &mut State) {
     state.tls_status = state.source.tls_status().ok();
 }
 
+/// 工具卡内联 diff 展开／折叠（T446；按 tool_call_id 定位，未知 id 不改状态）。
+/// 只改视图状态、不触库，因此在 turn 冻结门内外都可达。
+fn toggle_tool_diff(state: &mut State, tool_call_id: &str) {
+    if let Some(card) = state
+        .tool_cards
+        .iter_mut()
+        .find(|card| card.tool_call_id == tool_call_id)
+    {
+        card.diff_expanded = !card.diff_expanded;
+    }
+}
+
 /// 工具信号 → 卡片状态（T256／FR-743）。Started 建卡（“运行中”），Finished 落终态、
 /// 输出、错误码与实测时长。信号有损：丢掉的 Finished 只留下“运行中”的卡，不伪造完成。
 fn apply_tool_signal(state: &mut State, signal: whcode_app::turn::TurnSignal) {
@@ -3580,6 +3645,7 @@ fn apply_tool_signal(state: &mut State, signal: whcode_app::turn::TurnSignal) {
                 output: None,
                 error_code: None,
                 duration_ms: None,
+                diff_expanded: false,
             });
         }
         TurnSignal::ToolFinished {
@@ -6570,9 +6636,47 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             body.push(rich_line(&line, true, FONT_SM));
             body.push(rich_line(&card.exec_id, true, FONT_XS));
             if let Some(output) = card.output.as_deref() {
-                // 输出有界：卡片只呈现前 200 字符（完整结果在事件表与 tool 消息里）。
-                let shown: String = output.chars().take(200).collect();
-                body.push(rich_line(&shown, false, FONT_XS));
+                if let Some(diff) = tool_diff_lines(output) {
+                    // 工具卡内联 diff（T446）：折叠长上下文、行文本二次脱敏，与 side pane 同口径。
+                    let toggle_key = if card.diff_expanded {
+                        "gui.diff.collapse"
+                    } else {
+                        "gui.diff.expand"
+                    };
+                    body.push(
+                        button(rich_line(state.texts.resolve(toggle_key), false, FONT_XS))
+                            .on_press(Message::ToolDiffToggle(card.tool_call_id.clone()))
+                            .padding([SP_1, SP_2])
+                            .style(move |_theme, status| {
+                                control_button_style(theme, Emphasis::Ghost, status)
+                            })
+                            .into(),
+                    );
+                    for render_row in fold_diff_lines(&diff, card.diff_expanded) {
+                        match render_row {
+                            DiffRenderRow::Line { marker, text } => {
+                                body.push(colored_line(
+                                    &format!("{marker}{text}"),
+                                    true,
+                                    FONT_XS,
+                                    diff_line_color(theme, marker),
+                                ));
+                            }
+                            DiffRenderRow::Folded(count) => body.push(colored_line(
+                                &state
+                                    .texts
+                                    .resolve_fmt("gui.diff.folded", &[("n", &count.to_string())]),
+                                false,
+                                FONT_XS,
+                                control_colors(theme).subtle,
+                            )),
+                        }
+                    }
+                } else {
+                    // 输出有界：卡片只呈现前 200 字符（完整结果在事件表与 tool 消息里）。
+                    let shown: String = output.chars().take(200).collect();
+                    body.push(rich_line(&shown, false, FONT_XS));
+                }
             }
         }
     }
@@ -10264,6 +10368,62 @@ mod tests {
         );
     }
 
+    /// T446：工具卡输出是 unified diff 时按 diff 渲染（折叠、脱敏、可展开）；
+    /// 非 diff 输出保持纯文本；未知 id 不改状态。
+    #[test]
+    fn tool_card_renders_unified_diff_and_toggles_fold() {
+        let diff_text = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n 上下文\n-旧行\n+新行\n+新行2\n";
+        let lines = tool_diff_lines(diff_text).expect("含文件头与块头应识别为 diff");
+        assert!(lines.iter().any(|line| line.marker == '+'), "保留新增行");
+        assert!(lines.iter().any(|line| line.marker == '-'), "保留删除行");
+        assert!(
+            tool_diff_lines("普通输出\n没有块头").is_none(),
+            "非 diff 输出不得误判"
+        );
+
+        let mut state = interactive_state(false);
+        // 工具信号只在 turn 运行期进入（既有用例同口径；非运行期消息被冻结）。
+        state.turn_running = true;
+        let _ = update(
+            &mut state,
+            Message::ToolSignal(whcode_app::turn::TurnSignal::ToolStarted {
+                tool_call_id: "call-1".to_string(),
+                tool_name: "apply_patch".to_string(),
+                exec_id: "TX-1".to_string(),
+                iteration: 0,
+            }),
+        );
+        let _ = update(
+            &mut state,
+            Message::ToolSignal(whcode_app::turn::TurnSignal::ToolFinished {
+                tool_call_id: "call-1".to_string(),
+                exec_id: "TX-1".to_string(),
+                state: "completed".to_string(),
+                side_effect: None,
+                output_value: Some(diff_text.to_string()),
+                error_code: None,
+                duration_ms: 12,
+            }),
+        );
+        assert!(!state.tool_cards[0].diff_expanded, "默认折叠");
+        let _ = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
+        assert!(state.tool_cards[0].diff_expanded);
+        let _ = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
+        assert!(!state.tool_cards[0].diff_expanded);
+        let unknown = state.tool_cards[0].diff_expanded;
+        let _ = update(&mut state, Message::ToolDiffToggle("nope".to_string()));
+        assert_eq!(
+            state.tool_cards[0].diff_expanded, unknown,
+            "未知 id 不改状态"
+        );
+        // 渲染不 panic（折叠与展开两态）。
+        let element = chat_panel(&state);
+        drop(element);
+        state.tool_cards[0].diff_expanded = true;
+        let element = chat_panel(&state);
+        drop(element);
+    }
+
     /// T256／FR-745：四态决定经审批面回传等待中的 turn 线程；已结算后不残留对话框。
     #[test]
     fn approval_decision_reaches_waiting_turn_thread() {
@@ -10417,6 +10577,10 @@ mod tests {
             }
         }
 
+        // 全局渲染缩放与控件同测：同一进程级比例，串行断言避免多用例并行改写。
+        assert_eq!(current_font_scale_percent(), 100, "默认不缩放");
+        assert_eq!(scaled_size(14.0), 14.0);
+
         let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
         let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
         state.panels_open = true;
@@ -10429,6 +10593,8 @@ mod tests {
 
         let _ = update(&mut state, Message::FontScaleIncrease);
         assert_eq!(state.font_scale, 110);
+        assert_eq!(current_font_scale_percent(), 110, "消息同步全局比例");
+        assert!((scaled_size(10.0) - 11.0).abs() < f32::EPSILON);
         assert_eq!(
             store.saved.borrow().as_ref().map(|prefs| prefs.font_scale),
             Some(110),
@@ -10459,29 +10625,12 @@ mod tests {
 
         // 外观节（字号控件所在）可构建，不 panic。
         let _element = panels_panel(&state);
-    }
 
-    /// T445／FR-816：全局字号缩放——文本汇聚点按比例换算，默认 100 不缩放；
-    /// 设置消息同步进程级比例，复位回到 100。
-    #[test]
-    fn global_font_scale_scales_text_sizes() {
-        assert_eq!(current_font_scale_percent(), 100, "默认不缩放");
-        assert_eq!(scaled_size(14.0), 14.0);
-
+        // 比例换算边界：150% 放大、80% 缩小；末尾复位，避免跨用例残留。
         set_font_scale_percent(150);
         assert!((scaled_size(14.0) - 21.0).abs() < f32::EPSILON, "150% 放大");
-
         set_font_scale_percent(FONT_SCALE_MIN);
         assert!((scaled_size(20.0) - 16.0).abs() < 0.001, "80% 缩小");
-
-        // 经消息设置时同步进程级比例（不依赖视图构建）。
-        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
-        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-        let _ = update(&mut state, Message::FontScaleIncrease);
-        assert_eq!(current_font_scale_percent(), 110);
-        assert!((scaled_size(10.0) - 11.0).abs() < f32::EPSILON);
-
-        // 复位，避免静态比例跨用例残留。
         set_font_scale_percent(FONT_SCALE_DEFAULT);
         assert_eq!(current_font_scale_percent(), 100);
     }
