@@ -3641,6 +3641,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   计数行（复用 `gui.diff.folded` 词条）。app diff_fold 3 条、web 路由断言、gui diff 3 条
   全绿；前端预算与 PO 门禁通过。**未完成／缺口**：markdown／mermaid 渲染、
   应用内图片渲染（改为系统打开）、工具卡内联 diff——故不勾选，Check 518 保持 `missing`。
+  **Web markdown 最小集（2026-12-06，G3）**：新增 `crates/whcode-web/frontend/markdown.js`
+  ——与 GUI `md_project` 同规则（标题 1—6、无序列表、代码围栏、行内码，其余按普通文本），
+  纯函数 `projectMarkdown`／`splitInlineCode` 与 DOM 片段 `markdownNodes`（只用
+  `createElement`／`textContent`，不拼 HTML 字符串）；`chat.js` 的 assistant 正文改经该
+  模块渲染，用户输入仍为纯文本；`styles.css` 补 `.proj-md` 样式；资产路由与前端预算清单
+  加入 `/markdown.js`。契约测试 1 条（资产可达、ESM 接线、规则锚点、无 HTML 拼接、无
+  第三方渲染库），web 99/99；前端预算通过（chat gzip 8061 B、CSS 6321 B）；bun 冒烟 9/9
+  （`artifacts/t446-markdown-bun-smoke.txt`）。**未完成**：mermaid 图形语法与工具卡内联
+  diff 仍缺（前者不引入渲染库，登记缺口），故 T446 不勾选，Check 518 保持 `missing`。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）

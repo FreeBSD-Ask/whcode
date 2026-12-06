@@ -33,6 +33,8 @@ pub const CHAT_HTML: &str = include_str!("../frontend/chat.html");
 pub const CHAT_JS: &str = include_str!("../frontend/chat.js");
 /// 投影 reducer（G1-02／FR-810）：浏览器侧等价投影 store；chat.js 以 ESM 导入。
 pub const PROJECTION_JS: &str = include_str!("../frontend/projection.js");
+/// 对话正文 markdown 最小集（T446／FR-817）：与 GUI `md_project` 同规则，零依赖。
+pub const MARKDOWN_JS: &str = include_str!("../frontend/markdown.js");
 
 /// 站点图标（FR-765、ADR-061）：由 `.github/scripts/make-brand-assets.py` 从母版
 /// `assets/brand/logo.svg` 派生（16/32/48 三帧 ICO），二进制资产直接嵌入。
@@ -61,6 +63,7 @@ pub fn static_asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/chat" => ("text/html; charset=utf-8", CHAT_HTML),
         "/chat.js" => ("text/javascript; charset=utf-8", CHAT_JS),
         "/projection.js" => ("text/javascript; charset=utf-8", PROJECTION_JS),
+        "/markdown.js" => ("text/javascript; charset=utf-8", MARKDOWN_JS),
         "/styles.css" => ("text/css; charset=utf-8", STYLES_CSS),
         _ => return None,
     };
@@ -1204,6 +1207,48 @@ mod tests {
         assert!(
             CHAT_JS.contains("row.state"),
             "turn 头状态必须直接取投影行的 state 字段"
+        );
+    }
+
+    /// T446／FR-817：markdown 最小集资产可达、chat.js 接入、规则与 GUI 同口径，
+    /// 且只用 textContent 构造节点（模型正文不可信，禁止 innerHTML）。
+    #[test]
+    fn chat_page_renders_assistant_markdown_minimal_set() {
+        let (content_type, body) = static_asset("/markdown.js").expect("/markdown.js 必须可达");
+        assert!(
+            content_type.starts_with("text/javascript"),
+            "{content_type}"
+        );
+        assert!(!body.is_empty(), "/markdown.js 不得为空资产");
+        assert!(
+            CHAT_JS.contains("from \"./markdown.js\""),
+            "chat.js 必须以 ESM 导入 markdown 最小集"
+        );
+        assert!(
+            CHAT_JS.contains("markdownNodes(row.text ?? \"\")"),
+            "assistant 正文必须经 markdown 渲染"
+        );
+        for marker in [
+            "export const splitInlineCode",
+            "export const projectMarkdown",
+            "export const markdownNodes",
+            "inFence",
+            "startsWith(\"```\")",
+            "startsWith(\"- \")",
+            "startsWith(\"* \")",
+        ] {
+            assert!(
+                MARKDOWN_JS.contains(marker),
+                "markdown.js 缺少锚点：{marker}"
+            );
+        }
+        assert!(
+            !MARKDOWN_JS.contains("innerHTML"),
+            "只允许 textContent 构造节点，禁止拼接 innerHTML"
+        );
+        assert!(
+            !MARKDOWN_JS.contains("mermaid.render") && !MARKDOWN_JS.contains("import mermaid"),
+            "mermaid 不在最小集内，不得引入渲染库"
         );
     }
 

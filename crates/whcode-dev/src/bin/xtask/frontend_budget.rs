@@ -23,9 +23,16 @@ const JS_FILES: &[&str] = &[
     "settings.js",
     "chat.js",
     "projection.js",
+    "markdown.js",
 ];
 const HTML_FILES: &[&str] = &["index.html", "settings.html", "chat.html"];
-const RUNTIME_JS: &[&str] = &["app.js", "settings.js", "chat.js", "projection.js"];
+const RUNTIME_JS: &[&str] = &[
+    "app.js",
+    "settings.js",
+    "chat.js",
+    "projection.js",
+    "markdown.js",
+];
 
 fn gzip_size(data: &[u8]) -> Result<usize, String> {
     let mut encoder = GzEncoder::new(Vec::new(), Compression::best());

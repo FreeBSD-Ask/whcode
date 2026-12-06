@@ -33,6 +33,8 @@
 !/artifacts/measure-nfr-budgets-migration-2026-12-06.md
 # G5 全量 workspace 门禁证据（2026-12-06，T457／G5 §7.3）。
 !/artifacts/g5-full-gate-2026-12-06.md
+# T446：Web markdown 最小集的 bun 冒烟证据（2026-12-06，FR-817）。
+!/artifacts/t446-markdown-bun-smoke.txt
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
 !/artifacts/gnullvm-migration-2026-11-14.md
 # ADR-043：ARM64 安装验证记录由原生 windows-11-arm runner 产出，随仓库版本化后可复核。

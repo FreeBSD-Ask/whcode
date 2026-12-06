@@ -17,6 +17,7 @@ import {
   needsResync,
   turnStateKey,
 } from "./projection.js";
+import { markdownNodes } from "./markdown.js";
 const viewport = document.getElementById("conversation-viewport");
 const timeline = document.getElementById("chat-history");
 const form = document.getElementById("chat-form");
@@ -126,18 +127,23 @@ const projectionRowNode = (row) => {
       header.appendChild(label);
       return header;
     }
-    case "user_input":
-    case "assistant_text": {
+    case "user_input": {
       const line = document.createElement("p");
       line.className = `proj-entry proj-entry--${row.kind}`;
       const tag = document.createElement("strong");
-      const key =
-        row.kind === "user_input"
-          ? "web.projection.role_user"
-          : "web.projection.role_assistant";
-      tag.textContent = `[${t(key, row.kind)}] `;
+      tag.textContent = `[${t("web.projection.role_user", "用户")}] `;
       line.appendChild(tag);
       line.appendChild(document.createTextNode(row.text ?? ""));
+      return line;
+    }
+    case "assistant_text": {
+      const line = document.createElement("div");
+      line.className = `proj-entry proj-entry--${row.kind}`;
+      const tag = document.createElement("strong");
+      tag.textContent = `[${t("web.projection.role_assistant", "助手")}] `;
+      line.appendChild(tag);
+      // 正文走 markdown 最小集（T446／FR-817）；节点由 textContent 构造，不拼 HTML 字符串。
+      line.appendChild(markdownNodes(row.text ?? ""));
       return line;
     }
     case "tool_call": {

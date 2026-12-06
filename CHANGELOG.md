@@ -13,6 +13,18 @@
 
 ### 变更
 
+- **窗格内会话切换（2026-12-06，G2-05／T443／FR-814）**：GUI 多窗格标题栏新增原生
+  `pick_list` 会话选择器，直接改目标窗格绑定而不移动焦点；焦点窗格切换沿用草稿
+  保存／恢复与主选区同步，非焦点窗格只换绑定并刷新有界预览；越界窗格号与未知会话
+  显式忽略，切换成功持久化布局。文案 `gui.pane.select` 入 13 套目录并同步 PO；
+  gui 85/85（新增 1 条）。矩阵“三栏工作区／多会话分屏”描述同步修正。
+- **Web 对话正文 markdown 最小集（2026-12-06，T446／FR-817）**：新增零依赖
+  `markdown.js`（与 GUI `md_project` 同规则：标题、无序列表、代码围栏、行内码），
+  assistant 正文经其渲染；节点只用 `textContent` 构造，不拼 HTML，模型正文按不可信
+  数据处理。资产路由与预算清单加入 `/markdown.js`；web 99/99、前端预算通过、
+  bun 冒烟 9/9（`artifacts/t446-markdown-bun-smoke.txt`）。mermaid 与工具卡内联 diff
+  仍登记为缺口。
+
 - **pr-bench-gate 与 measure-nfr-budgets 部分迁移（2026-12-06，B4／T457／FR-828）**：
   `benchmarks/pr-bench-gate.py` 迁为 `whcode-xtask pr-bench-gate`——runner 类别**逐字复刻**
   CPython `platform.platform()` 的 Windows 分支（CIM `Version`／`ProductType`／

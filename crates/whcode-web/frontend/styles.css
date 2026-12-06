@@ -795,6 +795,22 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   overflow-wrap: anywhere;
 }
 .proj-entry--user_input { background: var(--card); }
+/* T446／FR-817：assistant 正文 markdown 最小集（与 GUI `md_project` 同规则）。 */
+.proj-md { white-space: normal; margin: 0; }
+.proj-md + .proj-md { margin-block-start: var(--space-1); }
+.proj-md--heading { font-weight: 600; }
+.proj-md--bullet { padding-inline-start: 1em; text-indent: -1em; }
+.proj-md--code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.proj-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 0.2em;
+}
 .proj-tool {
   display: flex;
   flex-wrap: wrap;
