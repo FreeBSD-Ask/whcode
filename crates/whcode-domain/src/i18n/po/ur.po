@@ -974,6 +974,9 @@ msgstr "کمانڈ پیلیٹ"
 msgid "gui.pane.empty"
 msgstr "خالی پین"
 
+msgid "gui.pane.select"
+msgstr "سیشن منتخب کریں"
+
 msgid "gui.plan.busy"
 msgstr "چلتے ٹرن کے دوران پلان موڈ تبدیل نہیں کیا جا سکتا"
 

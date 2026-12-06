@@ -974,6 +974,9 @@ msgstr "কমান্ড প্যালেট"
 msgid "gui.pane.empty"
 msgstr "খালি প্যান"
 
+msgid "gui.pane.select"
+msgstr "সেশন বেছে নিন"
+
 msgid "gui.plan.busy"
 msgstr "চলমান টার্নে প্ল্যান মোড বদলানো যাবে না"
 

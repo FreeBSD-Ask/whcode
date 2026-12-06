@@ -974,6 +974,9 @@ msgstr "لوحة الأوامر"
 msgid "gui.pane.empty"
 msgstr "لوحة فارغة"
 
+msgid "gui.pane.select"
+msgstr "اختر جلسة"
+
 msgid "gui.plan.busy"
 msgstr "لا يمكن تبديل وضع الخطة أثناء التشغيل"
 

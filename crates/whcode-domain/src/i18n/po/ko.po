@@ -974,6 +974,9 @@ msgstr "명령 팔레트"
 msgid "gui.pane.empty"
 msgstr "빈 창"
 
+msgid "gui.pane.select"
+msgstr "세션 선택"
+
 msgid "gui.plan.busy"
 msgstr "실행 중에는 계획 모드를 전환할 수 없습니다"
 

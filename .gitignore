@@ -31,6 +31,8 @@
 !/artifacts/pr-bench-gate-migration-2026-12-06.md
 # measure-nfr-budgets 拆分迁移等价证据（2026-12-06，B4／T457；nfr205/206 局部缺口）。
 !/artifacts/measure-nfr-budgets-migration-2026-12-06.md
+# G5 全量 workspace 门禁证据（2026-12-06，T457／G5 §7.3）。
+!/artifacts/g5-full-gate-2026-12-06.md
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
 !/artifacts/gnullvm-migration-2026-11-14.md
 # ADR-043：ARM64 安装验证记录由原生 windows-11-arm runner 产出，随仓库版本化后可复核。

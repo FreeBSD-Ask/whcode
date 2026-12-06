@@ -974,6 +974,9 @@ msgstr "कमांड पैलेट"
 msgid "gui.pane.empty"
 msgstr "खाली फलक"
 
+msgid "gui.pane.select"
+msgstr "सत्र चुनें"
+
 msgid "gui.plan.busy"
 msgstr "चल रहे टर्न के दौरान प्लान मोड नहीं बदला जा सकता"
 

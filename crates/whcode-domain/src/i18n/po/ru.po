@@ -974,6 +974,9 @@ msgstr "Палитра команд"
 msgid "gui.pane.empty"
 msgstr "Пустая панель"
 
+msgid "gui.pane.select"
+msgstr "Выбрать сеанс"
+
 msgid "gui.plan.busy"
 msgstr "Во время выполнения нельзя переключить режим плана"
 

@@ -974,6 +974,9 @@ msgstr "コマンドパレット"
 msgid "gui.pane.empty"
 msgstr "空のペイン"
 
+msgid "gui.pane.select"
+msgstr "セッションを選択"
+
 msgid "gui.plan.busy"
 msgstr "実行中はプランモードを切り替えられません"
 

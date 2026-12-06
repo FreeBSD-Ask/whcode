@@ -974,6 +974,9 @@ msgstr "Befehlspalette"
 msgid "gui.pane.empty"
 msgstr "Leerer Bereich"
 
+msgid "gui.pane.select"
+msgstr "Sitzung wählen"
+
 msgid "gui.plan.busy"
 msgstr "Der Planmodus kann während der Ausführung nicht umgeschaltet werden"
 

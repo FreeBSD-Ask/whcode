@@ -974,6 +974,9 @@ msgstr "命令面板"
 msgid "gui.pane.empty"
 msgstr "空窗格"
 
+msgid "gui.pane.select"
+msgstr "选择会话"
+
 msgid "gui.plan.busy"
 msgstr "运行中无法切换计划模式"
 

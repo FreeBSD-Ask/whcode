@@ -974,6 +974,9 @@ msgstr "Command palette"
 msgid "gui.pane.empty"
 msgstr "Empty pane"
 
+msgid "gui.pane.select"
+msgstr "Select session"
+
 msgid "gui.plan.busy"
 msgstr "Cannot switch plan mode while running"
 

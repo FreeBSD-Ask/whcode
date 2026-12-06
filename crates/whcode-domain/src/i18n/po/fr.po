@@ -974,6 +974,9 @@ msgstr "Palette de commandes"
 msgid "gui.pane.empty"
 msgstr "Volet vide"
 
+msgid "gui.pane.select"
+msgstr "Choisir une session"
+
 msgid "gui.plan.busy"
 msgstr "Impossible de changer le mode plan pendant l’exécution"
 

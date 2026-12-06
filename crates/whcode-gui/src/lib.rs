@@ -1120,6 +1120,8 @@ enum Message {
     PaneCount(u8),
     /// 聚焦指定窗格（T443／FR-814）。
     PaneFocus(u8),
+    /// 把会话分配给指定窗格（T443／FR-814；窗格内切换，不移动焦点）。
+    PaneSelect(u8, Option<String>),
     /// 关闭指定窗格（T443／FR-814；至少保留一个；不停止会话）。
     PaneClose(u8),
     /// 焦点移到下一窗格（T443／FR-814）。
@@ -1774,6 +1776,38 @@ impl State {
     fn assign_focused_pane(&mut self, session: Option<String>) {
         let index = usize::from(self.pane_focus).min(usize::from(self.pane_count) - 1);
         self.pane_sessions[index] = session;
+    }
+
+    /// 把会话分配给指定窗格（T443；窗格内切换）。
+    ///
+    /// 焦点窗格走既有选中／草稿流程（切换前保存、切换后恢复）；非焦点窗格只替换
+    /// 绑定并刷新有界预览。越界窗格号或不存在的会话标识显式忽略，不改任何状态。
+    fn assign_pane(&mut self, index: u8, session: Option<String>) -> bool {
+        let slot = usize::from(index);
+        if slot >= usize::from(self.pane_count) {
+            return false;
+        }
+        if let Some(id) = session.as_deref()
+            && !self.session_ids.iter().any(|row| row == id)
+        {
+            return false;
+        }
+        if slot == usize::from(self.pane_focus) {
+            self.save_draft();
+            self.draft_active = false;
+            self.selected = session
+                .as_deref()
+                .and_then(|id| self.session_ids.iter().position(|row| row == id));
+            self.pane_sessions[slot] = session;
+            self.view = ViewId::Chat;
+            self.prepare();
+            self.restore_draft();
+        } else {
+            self.pane_sessions[slot] = session;
+        }
+        self.refresh_panes();
+        self.persist_layout();
+        true
     }
 
     /// 设置窗格数（1—4）：等分宽度、补齐会话、校正焦点与选区，并持久化布局。
@@ -2969,6 +3003,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::PaneFocus(index) => {
             state.focus_pane(index);
+            return Task::none();
+        }
+        Message::PaneSelect(index, session) => {
+            state.assign_pane(index, session);
             return Task::none();
         }
         Message::PaneClose(index) => {
@@ -6210,6 +6248,19 @@ fn pane_count_strip(state: &State) -> Element<'_, Message> {
 }
 
 /// 窗格标题栏：序号、焦点标记、会话标题与关闭按钮（焦点点击切换）。
+/// 窗格会话选择项（T443）：显示标题，值保持稳定会话标识。
+#[derive(Clone, PartialEq, Eq)]
+struct PaneChoice {
+    id: String,
+    title: String,
+}
+
+impl std::fmt::Display for PaneChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.title)
+    }
+}
+
 fn pane_header(state: &State, index: usize, focused: bool) -> Element<'_, Message> {
     let theme = state.theme;
     let session_id = state.pane_sessions[index].as_deref();
@@ -6231,6 +6282,24 @@ fn pane_header(state: &State, index: usize, focused: bool) -> Element<'_, Messag
         .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     let mut row_items: Vec<Element<'_, Message>> = vec![focus_button.into()];
     if state.pane_count > 1 {
+        // 窗格内切换会话（T443）：选择器直接改本窗格绑定，不先移动焦点。
+        let choices: Vec<PaneChoice> = state
+            .sidebar_sessions
+            .iter()
+            .map(|row| PaneChoice {
+                id: row.id.clone(),
+                title: row.title.clone(),
+            })
+            .collect();
+        let selected =
+            session_id.and_then(|id| choices.iter().find(|choice| choice.id == id).cloned());
+        let selector = pick_list(choices, selected, move |choice: PaneChoice| {
+            Message::PaneSelect(index as u8, Some(choice.id))
+        })
+        .text_size(FONT_XS)
+        .width(Length::Fixed(110.0))
+        .placeholder(state.texts.resolve("gui.pane.select"));
+        row_items.push(selector.into());
         let close = button(colored_line(
             "×",
             false,
@@ -9415,6 +9484,100 @@ mod tests {
         );
     }
 
+    /// T443／FR-814：窗格内切换会话——只改目标窗格绑定，不移动焦点；越界与未知会话显式忽略。
+    #[test]
+    fn pane_session_selector_switches_without_moving_focus() {
+        use std::cell::RefCell;
+        struct TwoSessionSource;
+        impl ViewSource for TwoSessionSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                let mut snapshot = ViewSnapshot::empty(view);
+                if view == ViewId::Sessions {
+                    let row = |id: &str, title: &str| ViewSessionRow {
+                        id: id.to_string(),
+                        title: title.to_string(),
+                        stage: "specify".to_string(),
+                        status: "active".to_string(),
+                        archived: false,
+                        created_at_ms: 1,
+                        last_active_at_ms: 1,
+                        pinned: false,
+                        unread: 0,
+                        tasks_total: 0,
+                        tasks_active: 0,
+                    };
+                    snapshot.sessions = vec![row("S-1", "一号会话"), row("S-2", "二号会话")];
+                }
+                snapshot
+            }
+        }
+        struct RecordingExecutor {
+            calls: Rc<RefCell<Vec<FrontendCommand>>>,
+        }
+        impl CommandExecutor for RecordingExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                self.calls.borrow_mut().push(command.clone());
+                match command {
+                    FrontendCommand::LayoutLoad | FrontendCommand::LayoutSave { .. } => {
+                        Ok(whcode_app::commands::CommandOutcome::Layout(None))
+                    }
+                    FrontendCommand::DraftLoad { session_id }
+                    | FrontendCommand::DraftSave { session_id, .. }
+                    | FrontendCommand::DraftClear { session_id } => {
+                        Ok(whcode_app::commands::CommandOutcome::Draft {
+                            session_id,
+                            body: None,
+                        })
+                    }
+                    _ => Err(WhError::invalid_state("测试只接受布局与草稿命令")),
+                }
+            }
+        }
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let executor: Rc<dyn CommandExecutor> = Rc::new(RecordingExecutor {
+            calls: Rc::clone(&calls),
+        });
+        let source: Rc<dyn ViewSource> = Rc::new(TwoSessionSource);
+        let mut state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor),
+            None,
+        );
+        let _ = update(&mut state, Message::SelectSession(0));
+        let _ = update(&mut state, Message::PaneCount(2));
+        assert_eq!(state.pane_count, 2);
+        assert_eq!(state.pane_sessions[1].as_deref(), Some("S-2"));
+
+        // 非焦点窗格切到 S-1：焦点与主选区都不动，绑定与持久化更新。
+        let saves_before = calls
+            .borrow()
+            .iter()
+            .filter(|command| matches!(command, FrontendCommand::LayoutSave { .. }))
+            .count();
+        let _ = update(&mut state, Message::PaneSelect(1, Some("S-1".into())));
+        assert_eq!(state.pane_focus, 0, "窗格内切换不得移动焦点");
+        assert_eq!(state.selected, Some(0), "主选区保持焦点窗格会话");
+        assert_eq!(state.pane_sessions[1].as_deref(), Some("S-1"));
+        let saves_after = calls
+            .borrow()
+            .iter()
+            .filter(|command| matches!(command, FrontendCommand::LayoutSave { .. }))
+            .count();
+        assert!(saves_after > saves_before, "切换后须持久化布局");
+
+        // 越界窗格号与未知会话标识显式忽略。
+        let before = state.pane_sessions.clone();
+        let _ = update(&mut state, Message::PaneSelect(9, Some("S-1".into())));
+        let _ = update(&mut state, Message::PaneSelect(1, Some("S-404".into())));
+        assert_eq!(state.pane_sessions, before, "非法选择不得改绑定");
+        assert_eq!(state.pane_focus, 0);
+    }
+
     /// T443／FR-814：持久化布局在启动时恢复（已知会话才恢复，焦点唯一）。
     #[test]
     fn persisted_layout_restores_on_startup() {
@@ -11614,6 +11777,7 @@ mod tests {
                         text: "goal".to_string(),
                         status: "active".to_string(),
                         seq: 1,
+                        verify: None,
                     },
                 ))
             }
