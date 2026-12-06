@@ -120,7 +120,7 @@ fn within_root(raw: &str, root: &Path) -> Result<PathBuf, String> {
     };
     let normalized = normalize(&candidate);
     let base = normalize(root);
-    if normalized == base || normalized.starts_with(format!("{}\\", base.display())) {
+    if normalized.starts_with(base.as_path()) {
         Ok(normalized)
     } else {
         Err(format!("路径越界（必须在 {} 内）：{raw}", base.display()))
@@ -721,12 +721,7 @@ fn merge_results(root: &Path, results: &[(String, BTreeMap<String, Json>)]) -> V
     // 不参与去重，否则同名条目会并存（旧 Python 条目 budget_mb=35.0 与 Rust 条目 "36"）。
     let measured: std::collections::BTreeSet<String> = results
         .iter()
-        .filter_map(|(_, entry)| {
-            entry
-                .get("nfr")
-                .and_then(Json::as_str)
-                .map(str::to_string)
-        })
+        .filter_map(|(_, entry)| entry.get("nfr").and_then(Json::as_str).map(str::to_string))
         .collect();
     let mut merged: Vec<Json> = Vec::new();
     if let Ok(text) = std::fs::read_to_string(&report_path)

@@ -101,7 +101,7 @@ fn within_root(raw: &str, root: &Path) -> Result<PathBuf, String> {
     };
     let normalized = normalize(&candidate);
     let base = normalize(root);
-    if normalized == base || normalized.starts_with(format!("{}\\", base.display())) {
+    if normalized.starts_with(base.as_path()) {
         Ok(normalized)
     } else {
         Err(format!("路径越界（必须在 {} 内）：{raw}", base.display()))
