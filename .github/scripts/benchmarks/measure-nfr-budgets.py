@@ -25,6 +25,7 @@ import ctypes
 import ctypes.wintypes as wintypes
 import datetime
 import json
+import os
 import pathlib
 import socket
 import subprocess
@@ -414,19 +415,45 @@ def measure_nfr206() -> dict:
     if build.returncode != 0:
         return {"nfr": "NFR-206", "measured": False, "passed": False,
                 "reason": "测试目标构建失败（未取得信号）"}
-    candidates = sorted(
-        (ROOT / "target" / "debug" / "deps").glob("nfr_budget-*.exe"),
-        key=lambda path: path.stat().st_mtime,
-    )
-    if not candidates:
+    # cargo 1.100 的构建目录布局把测试可执行文件放在 build/<pkg>/<hash>/out/ 下，
+    # 旧口径 target/debug/deps/nfr_budget-*.exe 已不成立（2026-12-08 CI 实测为空）。
+    # cargo 把 `Executable <测试名> (<路径>)` 写在 stderr：两路输出合并后取括号内路径；
+    # 旧布局再回落 deps 通配。
+    test_exe = None
+    combined = (build.stdout or "") + "\n" + (build.stderr or "")
+    for line in combined.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("Executable "):
+            continue
+        rest = stripped[len("Executable "):].strip()
+        if rest.endswith(")") and "(" in rest:
+            rest = rest[rest.rfind("(") + 1:-1].strip()
+        candidate = ROOT / rest
+        if candidate.is_file():
+            test_exe = str(candidate)
+            break
+    if test_exe is None:
+        candidates = sorted(
+            (ROOT / "target" / "debug" / "deps").glob("nfr_budget-*.exe"),
+            key=lambda path: path.stat().st_mtime,
+        )
+        if candidates:
+            test_exe = str(candidates[-1])
+    if test_exe is None:
         return {"nfr": "NFR-206", "measured": False, "passed": False,
                 "reason": "未找到测试可执行文件（未取得信号）"}
-    test_exe = str(candidates[-1])
 
     def run_case(filter_name: str) -> tuple[subprocess.Popen, str]:
+        # 测试 exe 不在 profile/deps 目录：DuckDB 的 build.rs 只把 duckdb.dll 放进
+        # whcode-store 自己的 profile／deps／OUT_DIR，而测试 exe 在
+        # build/whcode-tests/<hash>/out/。cargo 运行测试时会自行把 deps 加进 PATH，
+        # 直接 Popen 则不会——显式前置 profile 目录，避免 STATUS_DLL_NOT_FOUND。
+        env = dict(os.environ)
+        env["PATH"] = str(ROOT / "target" / "debug") + os.pathsep + env.get("PATH", "")
         process = subprocess.Popen(
             [test_exe, filter_name, "--ignored", "--exact", "--nocapture"],
-            cwd=ROOT, shell=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            cwd=ROOT, shell=False, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True,
         )
         handle = open_process(process.pid)
         counters = PROCESS_MEMORY_COUNTERS()
