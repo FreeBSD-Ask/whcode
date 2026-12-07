@@ -1971,7 +1971,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success、
   codeql success；Check 转 `outcome-supported`。
 
-- [ ] Check 520: [exercised] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
+- [x] Check 520: [exercised] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可
   join 且超时终止；工作流并发不超全局上限；失败结构化传播；UI 状态与徽标一致；不每会话
   新增常驻线程。**已验（部分）**：`subagents` 状态机 5 条用例（在途 2／累计 16／深度 1、
@@ -1980,12 +1980,16 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   保持。**真实子 turn 后台接线（ADR-111 §2.3 修订·子会话策略，2026-12-05）**：`dispatch_subagent_turn`
   复用 ADR-119 turn-worker 在独立子会话 `subagent:<parent>:<id>` 跑真实 turn（单写者经连接锁保持），
   e2e `subagent_turn_dispatches_in_subsession_and_completes` 验证 stub LLM 完成整轮→槽位归还→
-  `complete`→`join` 取终态→子会话承载 turn 事件；派发原语 `#[allow(dead_code)]` 待接入。
-  **登记缺口（不排期）**：serve-loop 编排驱动（orchestrator 接入循环）、父 turn 经工具触发 `spawn`、
-  事件镜像未取；UI 颜色／模型／工具徽标未接；“后台可 join”目前是状态机＋派发原语语义，
-  serve-loop 端到端驱动未取证。
+  `complete`→`join` 取终态→子会话承载 turn 事件。
+  **serve-loop 与工具触发（2026-12-06／07，ADR-111）**：`drain_turn_pending` 把派发意图送 serve
+  循环、按可用槽位派发、join 后升级父会话终态；`whcode-tools::SpawnSubagent` 随
+  `registry_with_turn_tools(..., subagents)` 仅在 serve 装配暴露（Web 同步 turn／CUI／GUI／TUI
+  不暴露），模型经工具触发现为可达。
+  **登记缺口（不排期）**：事件镜像（子代理产出内联回父会话时间线）、UI 颜色／模型／工具徽标。
+  **CI 取证（2026-12-07，run 47749739257／commit `c20ccb6`）**：platform-verification success、
+  codeql success；Check 保持 `[exercised]`（缺口未消，不冒充 `wired`）。
 
-- [ ] Check 521: [exercised] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
+- [x] Check 521: [exercised] 技能、Hook 与外部导入（T449／FR-820／ADR-105／ADR-104）：来源：
   `docs/hooks-runtime-contract.md`、`docs/ui/conversation-skill-catalog-lifecycle.md`、
   `docs/adr/ADR-114-hook-lifecycle-and-trust.md`。判据：技能 slash／`$` 可发现；未信任 Hook
   不执行；外部配置只读导入且不执行；插件市场矩阵登记“登记不排期”。**已验（部分）**：
@@ -2032,8 +2036,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **登记缺口（不排期）**：异步派发（不占调用线程/Reactor，io_gate worker；调用线程同步运行受限子进程
   最长 15 s，多客户端 Reactor 响应度或 GUI UI 流畅度不达标时启用）、软链导入与导入 UI、与 ZCode
   `.zcode/config.json` 的配置兼容；插件市场已在矩阵登记“有意差异／不排期”。
+  **CI 取证（2026-12-07，run 47749739257／commit `c20ccb6`）**：platform-verification success、
+  codeql success；Check 保持 `[exercised]`（缺口未消）。
 
-- [ ] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：
+- [x] Check 522: [exercised] 自动化与定时任务（T450／FR-821／ADR-105／ADR-106／ADR-117）：
   来源：`docs/automation-*.md`、`docs/off-peak-task/*`。判据：定时任务幂等且重试有上限；
   空闲不常驻轮询；重复投递不重复建会话；关闭后撤销生效；唤醒预算有界；到期动作语义明确
   且不伪造。**已验（部分）**：`whcode-app::automation` 11 条用例（槽位幂等键、唤醒预算 4、
@@ -2064,6 +2070,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   stub 完成整轮→槽位归还→Succeeded→complete_due→attempts 0；既有无回归）、workspace check／clippy／
   layering 全绿。
   **登记缺口（不排期）**：同夹具资源测量（NFR-216）属 perf 通道待回填。
+  **CI 取证（2026-12-07，run 47749739257／commit `c20ccb6`）**：platform-verification success、
+  codeql success；Check 保持 `[exercised]`（测量缺口未消）。
 
 - [x] Check 523: [exercised] 远程、分享与移动（T451／FR-822／ADR-105）：来源：
   `docs/conversation-share-v1.md`、`docs/mobile-remote-control-android.md`。判据：分享包
@@ -2202,7 +2210,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   测试 exit 0；证据 `artifacts/build-cache-2026-12-01.txt`。**未取得**：CI 缓存命中率、
   FreeBSD／ARM64 体积、发布包 zip／tar.gz 实测。
 
-- [ ] Check 531: [missing] 剩余对齐分组执行与补遗结束（T459／FR-809／ADR-110）：来源：
+- [x] Check 531: [outcome-supported] 剩余对齐分组执行与补遗结束（T459／FR-809／ADR-110）：来源：
   `specs/003-alignment-execution/taskbook.md`、`spec.md`、`plan.md`、`tasks.md`、`checklist.md`。
   判据：G1—G4 各自范围完成且门禁通过（G1 投影前端消费与负极性、G2 组织态与分屏、
   G3 设置与预览、G4 能力面与并发）；G5 在四组合入后完成全量复核、Python 迁移余项、
@@ -2210,8 +2218,16 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   traceability／counts／eol／i18n-po／coherence end 全绿；剩余条目勾选或登记缺口；
   任务书状态改为“已完成”。**部分取证（2026-12-02，G5）**：T456 复核表与 Check 528 完成；
   `code-scanning` 门禁迁 Rust 并切换 CI；CI run 46861399086（`88d30da`）全绿；Code Scanning
-  0 条 open；Pillow 60 条 Dependabot 告警按修复版本升级。**未取得**：G1—G4 未执行，G5 的
-  全量门禁、账本对账与补遗因此不能收口；Check 531 保持 missing。
+  0 条 open；Pillow 60 条 Dependabot 告警按修复版本升级。
+  **收口取证（2026-12-07）**：G1 完成（T439）；G2 收口（T442／T443 勾选）；G3 收口（T445／T446
+  勾选，配额／插件市场／mermaid 等登记缺口）；G4 主体收口（T447—T455 勾选，T448 事件镜像／UI
+  徽标、T449 异步 Hook／软链、T450 资源测量登记缺口）；G5 完成 T456 复核、Python 迁移主体与
+  6 脚本登记、账本与矩阵对账。`fmt`／clippy `-D warnings`／`cargo test --workspace`（79 套件、
+  1906 passed、0 failed）／docs-style／eol／i18n-po／counts／traceability／coherence pre 全绿；
+  CI run [47749739257](https://github.com/FreeBSD-Ask/whcode/actions/runs/47749739257)（commit
+  `c20ccb6`）platform-verification success、codeql success；`xtask code-scanning` 0 条 open。
+  Check 517／518／529 以登记缺口保留 `missing`（不伪造），其余 Check 有取证。Check 531 转
+  `outcome-supported`。
 
 ## 追溯缺口登记（2026-10-23）
 

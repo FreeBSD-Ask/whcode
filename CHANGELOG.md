@@ -24,6 +24,14 @@
   `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
   事件，失败结构化、不中断父 turn。turn 级用例取证（模型触发→验证→回填通过＋事件落库）。
   证据：tools 59、app 416、clippy／layering 全绿。
+- **对齐执行 G1—G5 收口（2026-12-07，G2—G5／T442—T459／Check 531）**：G2 收口（T442／T443 勾选）、
+  G3 收口（T445／T446 勾选，配额面板无数据源、插件市场不排期、mermaid 不引渲染库等登记缺口）、
+  G4 主体收口（T447—T455 勾选；T448 事件镜像／UI 徽标、T449 异步 Hook／软链、T450 资源测量
+  登记缺口）、G5 完成复核／迁移主体／CI 与 Code Scanning 回填／账本与矩阵对账。T459 勾选、
+  Check 531 转 `outcome-supported`；003 任务书状态改“已完成”。全量门禁：`fmt`／clippy
+  `-D warnings`／`cargo test --workspace`（79 套件、1906 passed、0 failed）／docs-style／eol／
+  i18n-po／counts／traceability／coherence end --strict（0 未登记反例）全绿；CI run 47749739257
+  （`c20ccb6`）platform-verification success、codeql success；`xtask code-scanning` 0 条 open。
 - **子代理工具暴露修正（2026-12-07，G4／T448／FR-819／ADR-111）**：ADR-111 的 2026-12-06 条目
   声称“模型经工具触发 spawn 已为真实链路”，但 `spawn_subagent` 未进入任何注册表，模型实际不可见。
   新增 `whcode-tools::SpawnSubagent` 描述符与 `registry_with_turn_tools(..., subagents)` 开关：

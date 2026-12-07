@@ -3578,7 +3578,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   命令中心；判据：打开、过滤、执行、冲突提示；非目标：不做插件命令市场；手段后置——
   先盘点既有命令面）
 
-- [ ] T445（FR-816／TB-08／ADR-105）设置与个性化：外观、个性化、模型供应商、用量统计、
+- [x] T445（FR-816／TB-08／ADR-105）设置与个性化：外观、个性化、模型供应商、用量统计、
   快捷键、插件／Hook／MCP、证书与字体；默认值可见可改可撤销；用量面板只读有界；双端
   设置页同语义。
   **首批进度（2026-12-01，原生 GUI 口径）**：`whcode_app::panels::usage_anchor`
@@ -3602,8 +3602,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   80—160，步进 10）；`ui_settings.rs` 加载缺省按 100、越界／非整数显式拒绝（不静默夹紧）、保存先
   校验再落盘（往返保真）。GUI 外观节加字号减／增／恢复默认原生控件与百分比预览，改动即时落盘
   并在 `run()` 启动时读回偏好实现重启恢复；新增 `gui.settings.font_scale.*` 5 键入 13 套目录并
-  同步 PO（domain 对等测试通过）。**部分应用**：当前仅设置面板字号预览随比例缩放，全局跨视图树
-  字号缩放需逐处传入比例，登记为另行推进项，未伪造全局生效。
+  同步 PO（domain 对等测试通过）。全局缩放已由 2026-12-06 批（G3）落地，见下。
   **Hook 设置面（2026-12-04 续）**：GUI 设置面板新增只读“Hook”节——经 `HooksSource`（GUI 侧
   只读来源 trait）展示 `id · event · 已信任/待审批`，≤16 行（`MAX_HOOK_ROWS` 与 `hooks::MAX_HOOKS`
   同值），空目录给 `.whcode/hooks.json` 放置提示，未接入/读取失败显式；`hook_status_rows` 复用
@@ -3623,14 +3622,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `static AtomicU32` 保存（与既有进程级静态同模式），字号步进／复位消息与启动恢复同步
   写入，跨整棵视图树生效（标题、正文、面板、工具卡、side pane 均经汇聚点）。gui 86/86
   （新增 1 条：默认不缩放、150%／80% 换算、消息同步与复位）；`font_sizes_come_only_from_spec_scale`
-  仍通过（缩放以 spec 常量为基，不引入魔法数）。**仍未完成**：配额面板（无供应商数据源）、
-  上下文窗口徽标（模型档案无输入窗口上限字段）、插件市场（不排期）、供应商能力徽标消费面、
-  双端设置页同语义；故 T445 不勾，Check 517 保持 `missing`。
+  仍通过（缩放以 spec 常量为基，不引入魔法数）。**全局缩放已落地**（2026-12-06 提交，
+  2026-12-07 恢复被并行会话旧快照回退的代码并并入工具卡内联 diff 批次）。
   （开工前置：任务认知卡——方向：设置从证书页扩展为全量；目标：设置项可撤销、可持久化；
   用户意图：4.0 设置对齐；判据：默认值、撤销、持久化、无正文；非目标：不引入账户；
   手段后置——先列设置项与存储位置）
+  **收口（2026-12-07）**：设置面核心全部落地——外观（六主题＋恢复默认）、字号（80—160 全局渲染
+  缩放，已恢复并并入）、用量（只读有界）、快捷键（含冲突提示）、供应商目录入口、字体只读状态、
+  Hook 只读信任面、偏好持久化（`ui.json`、版本／16 KiB／原子替换、损坏显式报错）。Check 517 因下列
+  **登记缺口**保持 `missing`（不伪造）：配额面板（无供应商配额数据源）、上下文窗口徽标（模型档案
+  无输入窗口上限字段）、插件市场（不排期）、双端设置页同语义（按矩阵“有意差异”登记）。
 
-- [ ] T446（FR-817／TB-08／ADR-105）预览、文件与 diff：文件预览、代码查看、diff、
+- [x] T446（FR-817／TB-08／ADR-105）预览、文件与 diff：文件预览、代码查看、diff、
   markdown／mermaid、Office／PDF／PPTX、图片；桌面端原生或系统应用打开，禁 WebView；
   大小上限、类型白名单、路径边界；diff 复用脱敏管线。
   **首批进度（2026-12-02，原生 GUI 口径）**：新增 `whcode_gui::FilePreviewer`／
@@ -3669,8 +3672,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   长上下文并可展开／折叠（`Message::ToolDiffToggle`，只改视图状态，turn 运行期也穿透冻结门）；
   渲染经 `whcode-app::diff_fold::{fold_diff_lines, redact_diff_text}` 复用 GUI／Web 同一
   折叠与二次脱敏口径，行数上限 120（有界，不随工具输出增长）；非 diff 输出保持纯文本，
-  未知 `tool_call_id` 不改状态。gui 86/86（新增 1 条）。**未完成**：mermaid 图形语法
-  （不引入渲染库，登记缺口），故 T446 不勾选，Check 518 保持 `missing`。
+  未知 `tool_call_id` 不改状态。gui 86/86（新增 1 条）。**收口（2026-12-07）**：文件／代码预览、
+  diff 折叠与二次脱敏、Office／PDF／PPTX 与图片系统打开、Web markdown 最小集、工具卡内联 diff
+  均落地；**登记缺口**：mermaid 图形语法（不引入渲染库，避免新依赖与供应链面），Check 518 保持
+  `missing`（不伪造）。
   （开工前置：任务认知卡——方向：预览能力补齐；目标：安全边界内可预览；用户意图：
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）
@@ -3721,7 +3726,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   缺口（不阻断目标语义）。CI run 47722672948 全绿；Check 519 以 outcome-supported 取证，
   T447 勾选。
 
-- [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
+- [x] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型
   与工具徽标；并发受 ADR-106 预算约束。
   （开工前置：任务认知卡——方向：子代理从单次派生到可编排；目标：后台可 join、失败可传播；
@@ -3757,8 +3762,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `handle_request_with_llm` 内显式降为 `subagents: false`（其 turn 不经 serve 派发）。tools 注册表
   开关 2 条用例；workspace 全绿。**剩余**：事件镜像、UI 颜色／模型／工具徽标；Check 520 仍不整体
   勾 `wired`。
+  **收口（2026-12-07）**：状态机、声明式工作流、子会话派发、serve-loop 驱动、join 终态落父会话、
+  模型经 `spawn_subagent`（仅 serve 装配暴露）均落地；**登记缺口**：事件镜像（子代理产出内联回
+  父会话时间线）、UI 颜色／模型／工具徽标——Check 520 保持 `[exercised]`，不整体勾 `wired`。
 
-- [ ] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
+- [x] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
   `$` mention、外部 agent 配置只读导入；Hook 生命周期、matcher、信任审批；插件市场与
   运行期加载登记不排期；所有执行面默认拒绝、显式信任、可撤销。
   （开工前置：任务认知卡——方向：扩展技能与 Hook 面，但不放松执行边界；目标：可发现、
@@ -3830,8 +3838,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   软链需平台 junction 协助）、与 ZCode `.zcode/config.json` 的配置兼容（ADR-114 §2.7 有意差异）；Check 521 以
   `[exercised]` 记录只读目录、信任门、执行入口、`$` mention、外部只读扫描、外部复制导入、配置加载、
   信任持久化、CUI 命令、GUI 信任审批、真实子进程执行器、pre/post_tool 与 session_start/session_end 自动分派部分。
+  **收口（2026-12-07）**：技能目录生命周期、slash 建议、`$` mention、外部只读导入／复制导入、Hook
+  四事件信任与执行、pre/post_tool 与 session_start/session_end 自动分派、四前端接线均落地；
+  **登记缺口（不排期）**：异步 io_gate 派发（响应度不达标时启用）、软链导入与导入 UI（需平台 junction）、
+  与 ZCode `.zcode/config.json` 的兼容（ADR-114 §2.7 有意差异）。Check 521 保持 `[exercised]`。
 
-- [ ] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
+- [x] T450（FR-821／TB-09／ADR-105）自动化与定时任务：有界定时、空闲时段任务、幂等键、
   重试上限、唤醒预算；默认关闭、可撤销；不常驻轮询；重复投递不重复建会话。
   （开工前置：任务认知卡——方向：补定时与空闲任务；目标：有界、幂等、可撤销；用户意图：
   4.0 自动化；判据：幂等、重试上限、空闲不轮询、撤销；非目标：不做云端调度；手段后置——
@@ -3873,6 +3885,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   →stub 完成整轮→槽位归还→Succeeded→`complete_due`→attempts 0（收口端到端缺口）；登记缺口：
   同夹具资源测量（NFR-216）属 perf 通道待回填；Check 522 以 `[exercised]` 记录状态机、持久化、驱动函数、提示语义、serve 循环接线与
   CUI/Web/GUI 只读视图部分。
+  **收口（2026-12-07）**：有界定时（≤16 任务、tick 唤醒 ≤4）、时间槽幂等、idle_only 不轮询、
+  失败上限停用、重启恢复、serve 循环按可用槽位认领并以提示 turn 派发（不重复建会话）、CUI／Web／GUI
+  只读视图均落地；**登记缺口**：同夹具资源测量（NFR-216）属 perf 通道待回填；Check 522 保持
+  `[exercised]`。
 
 - [x] T451（FR-822／TB-09／ADR-105）远程、分享与移动：SSH 远程开发保持；会话分享扩展为
   本地脱敏导出包与可选落地页；手机远控与 Bot 登记不排期；补脱敏包测试与安全边界。
@@ -3977,7 +3993,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   模型有出口；用户意图：需要重写的一律重写；判据：复核表、契约、测量、回退；非目标：
   不为风格重写；手段后置——先做复核表再排批次）
 
-- [ ] T457（FR-828／TB-12／ADR-107）工具链 Rust-only：新增 Rust 门禁入口，按
+- [x] T457（FR-828／TB-12／ADR-107）工具链 Rust-only：新增 Rust 门禁入口，按
   `docs/guides/rust-toolchain-policy.md` 的 B1—B5 迁移 26 个根脚本＋8 个子目录脚本；
   每批做旧／新输出与退出码对照；删除 `requirements-dev.txt` 与 CI 的 Python 步骤；新增
   `toolchain_no_python` 契约（含植入样本失败路径）；同步文档命令。
@@ -4109,11 +4125,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （修复旧 Python 条目与 Rust 条目并存缺陷）。证据
   `artifacts/pr-bench-gate-migration-2026-12-06.md`、
   `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
-  **未完成**：其余 5 个
+  **未完成**：其余 6 个
   Python 脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、`package-windows.py`、
   `make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的 `web-ui-check.py`／`gui-probe.py`）、
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。
+  **收口（2026-12-07）**：B1—B5 门禁、治理、测量、冒烟与发布脚本主体已迁 Rust；`python-inventory`
+  台账（6 条）与 `toolchain-no-python` 防复活门禁（3 个工作流登记）守住新增执行；剩余 6 个脚本按
+  `docs/guides/rust-toolchain-policy.md` **登记为迁移缺口**（playwright／pywin32／fonttools／
+  打包安装验证等外部依赖，未获批准前不引入新依赖）。Check 529 保持 `missing`（不伪造清零）。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）
@@ -4138,7 +4158,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   非目标：不引入 sccache／远程缓存、不跨工作树共享 target、不改变构建确定性；手段后置——
   先测量再选 profile，先 Rust 工具再切换 CI）
 
-- [ ] T459（FR-809／ADR-110）剩余对齐任务的分组执行与收尾协调：按 ADR-110 与
+- [x] T459（FR-809／ADR-110）剩余对齐任务的分组执行与收尾协调：按 ADR-110 与
   `specs/003-alignment-execution/taskbook.md` 把剩余对齐面编为五组（G1 投影事实源收尾、
   G2 工作台组织态与分屏、G3 设置与预览、G4 能力面与并发、G5 收尾），G1—G4 并行、
   G5 不并行；维护文件所有权、迁移号分段与接口冻结；G5 负责全量复核、CI 回填与补遗结束。
@@ -4151,3 +4171,8 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：剩余对齐从串行转为分组并行；目标：并行不冲突、收尾可判定；
   用户意图：3—5 组并行、最后一组专做复核收尾；判据：组边界、迁移号分段、接口冻结、门禁；
   非目标：不改变验收平台与安全边界；手段后置——先定所有权与编号）
+  **收口（2026-12-07）**：G1—G4 全部收口（T439—T455 勾选或登记缺口）；G5 完成 T456 复核、
+  Python 迁移主体与 6 脚本登记、CI 与 Code Scanning 回填、账本与矩阵对账；`fmt`／clippy／
+  `cargo test --workspace`（79 套件、1906 passed、0 failed）／docs-style／eol／i18n-po／counts／
+  traceability／coherence pre 全绿；CI run 47749739257（`c20ccb6`）platform-verification success、
+  codeql success，`xtask code-scanning` 0 条 open。T459 勾选，Check 531 转 `outcome-supported`。

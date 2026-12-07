@@ -135,9 +135,12 @@ G5 完成且以下同时成立：
 
 ## 8. 执行状态（2026-12-02）
 
-- **总状态**：未完成（G5 收尾中）。G1 完成；G2 已收口（T442／T443 勾选，Check 514／515
-  `outcome-supported`）；G3 已执行并登记缺口（T445／T446 未勾，Check 517／518 `missing`）；
-  G4 主体完成（T447 勾选、 T451—T455 勾选；T448／T449／T450 仍有登记缺口）；G5 部分执行。
+- **总状态**：**已完成（2026-12-07 收口）**。G1 完成；G2 收口（T442／T443 勾选，
+  Check 514／515 `outcome-supported`）；G3 收口（T445／T446 勾选，Check 517／518 保留
+  `missing` 的登记缺口：配额面板无数据源、插件市场不排期、mermaid 不引渲染库）；G4 主体
+  收口（T447—T455 勾选；T448 事件镜像／UI 徽标、T449 异步 Hook／软链、T450 资源测量登记
+  缺口）；G5 完成 T456 复核、Python 迁移主体与 6 脚本登记、CI／Code Scanning 回填、账本与
+  矩阵对账。T459 勾选、Check 531 `outcome-supported`。
 - **G2／T447 收口（2026-12-07）**：CI run
   [47722672948](https://github.com/FreeBSD-Ask/whcode/actions/runs/47722672948)（commit `ac50ec8`）
   platform-verification success——platform-windows、platform-freebsd（硬门禁）、Windows ARM64、

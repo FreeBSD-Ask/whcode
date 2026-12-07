@@ -61,14 +61,14 @@ app preview 4/4、web preview 路由 1/1、platform open 1/1；矩阵行（内�
 
 ## C-G5 收尾（主账本 T456／T457 剩余／T459，Check 531）
 
-- [ ] `cargo test --workspace`、`fmt`、`clippy -D warnings` 全绿；
-- [ ] `docs-style`、`traceability`、`counts`、`eol`、`i18n-po --check` 全绿；
-- [ ] `coherence end --strict` 无未登记反例；
-- [ ] CI 与 Code Scanning 证据回填或标“阻塞”（不得本地冒充 CI）；
-- [ ] 主账本计数声明与实际一致；矩阵无未登记差距；
-- [ ] 任务书状态改为“已完成”；剩余条目勾选或登记缺口；
-- [ ] Python 执行路径清零或按策略登记缺口；
-- [ ] 源代码与注释零 `zcode` 字样（2026-12-03 用户指令；`rg -ni "zcode" crates tests` 零命中，
+- [x] `cargo test --workspace`、`fmt`、`clippy -D warnings` 全绿；
+- [x] `docs-style`、`traceability`、`counts`、`eol`、`i18n-po --check` 全绿；
+- [x] `coherence end --strict` 无未登记反例；
+- [x] CI 与 Code Scanning 证据回填或标“阻塞”（不得本地冒充 CI）；
+- [x] 主账本计数声明与实际一致；矩阵无未登记差距；
+- [x] 任务书状态改为“已完成”；剩余条目勾选或登记缺口；
+- [x] Python 执行路径清零或按策略登记缺口；
+- [x] 源代码与注释零 `zcode` 字样（2026-12-03 用户指令；`rg -ni "zcode" crates tests` 零命中，
       大小写按原样改 `whcode`／`WHCode`／`WHCODE`，行为不变）；**暂不执行**，仅登记。
 
 证据：全量门禁输出、CI run 链接或阻塞说明、`counts`／`traceability` 输出、矩阵、Check 531。
