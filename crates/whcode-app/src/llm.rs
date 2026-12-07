@@ -304,6 +304,10 @@ pub struct LlmContext<'a> {
     /// （默认构建恒为 `None`）。四个工具只读；服务器命令与参数来自用户配置文件
     /// （`.whcode/lsp.json`），模型不能指定——这是与 shell 的审批口径差异所在。
     pub lsp: Option<std::sync::Arc<dyn whcode_tools::LspQueryExecutor>>,
+    /// 子代理派发能力（T448／FR-819／ADR-111 §2.3）：`true` 仅当调用方（serve 循环）会在
+    /// turn 边界消费 `TurnOutcome::subagent_spawns` 并派发后端子 turn。为 `false` 时
+    /// `spawn_subagent` 不进入工具清单（否则模型可见但无人消费，卡片永远“运行中”）。
+    pub subagents: bool,
 }
 
 /// 环境变量 [`PROFILES_ENV`] 指向的剖面路径。
@@ -1004,6 +1008,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("reject");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1046,6 +1051,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("stream");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1086,6 +1092,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("cap");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1120,6 +1127,7 @@ mod tests {
         let factory = PendingFactory;
         let dir = temp_dir("pending");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1143,6 +1151,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("cancel");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1178,6 +1187,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("cancelled-run");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1214,6 +1224,7 @@ mod tests {
         let registry = ProviderRegistry::from_profiles(vec![with_auth]).expect("注册表");
         let factory = StubFactory;
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1240,6 +1251,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("denied");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1337,6 +1349,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("catalogue");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,
@@ -1380,6 +1393,7 @@ mod tests {
         let factory = StubFactory;
         let dir = temp_dir("catalogue-absent");
         let unconfigured = LlmContext {
+            subagents: false,
             registry: None,
             registry_error: Some("未设置 WHCODE_LLM_PROFILES"),
             factory: &factory,
@@ -1394,6 +1408,7 @@ mod tests {
 
         let registry = registry("p");
         let context = LlmContext {
+            subagents: false,
             registry: Some(&registry),
             registry_error: None,
             factory: &factory,

@@ -720,6 +720,23 @@ pub fn registry_with_optional_tools(
     lsp: Option<std::sync::Arc<dyn crate::lsp::LspQueryExecutor>>,
     skill: Option<std::sync::Arc<dyn crate::skill::SkillCatalog>>,
 ) -> Result<crate::registry::ToolRegistry, WhError> {
+    registry_with_turn_tools(shell, lsp, skill, false)
+}
+
+/// 默认注册表 ＋ 可选 shell／LSP／技能 ＋ 子代理派发开关（T448／ADR-111 §2.3）。
+///
+/// `subagents = true` 仅由会消费 `TurnOutcome::subagent_spawns` 的装配（serve 循环）传入；
+/// 其余前端传 `false`，模型看不到 `spawn_subagent`（避免无人派发的悬空卡片）。
+///
+/// # Errors
+///
+/// 注册冲突（不应发生：稳定名互异）返回错误。
+pub fn registry_with_turn_tools(
+    shell: Option<std::sync::Arc<crate::shell::ShellGovernance>>,
+    lsp: Option<std::sync::Arc<dyn crate::lsp::LspQueryExecutor>>,
+    skill: Option<std::sync::Arc<dyn crate::skill::SkillCatalog>>,
+    subagents: bool,
+) -> Result<crate::registry::ToolRegistry, WhError> {
     let mut registry = default_registry()?;
     if let Some(governance) = shell {
         registry.register(std::sync::Arc::new(crate::shell::Shell::new(governance)))?;
@@ -742,6 +759,10 @@ pub fn registry_with_optional_tools(
     }
     if let Some(catalog) = skill {
         registry.register(std::sync::Arc::new(crate::skill::SkillTool::new(catalog)))?;
+    }
+    if subagents {
+        // ADR-111 §2.3：只有 serve 循环会在 turn 边界派发 subagent_spawns；其余装配不暴露。
+        registry.register(std::sync::Arc::new(crate::subagent::SpawnSubagent))?;
     }
     Ok(registry)
 }
@@ -944,6 +965,23 @@ mod tests {
             without_shell.get("verify_goal").is_none(),
             "无 shell 治理时 verify_goal 不暴露（验证不可用）"
         );
+    }
+
+    #[test]
+    fn registry_with_turn_tools_exposes_spawn_subagent_only_when_enabled() {
+        // ADR-111 §2.3：只有会在 turn 边界派发 subagent_spawns 的装配（serve）才暴露。
+        let with = registry_with_turn_tools(None, None, None, true).expect("带子代理");
+        assert!(
+            with.get("spawn_subagent").is_some(),
+            "serve 装配应暴露 spawn_subagent"
+        );
+        assert_eq!(with.len(), 10, "默认九件＋spawn_subagent");
+        let without = registry_with_turn_tools(None, None, None, false).expect("无子代理");
+        assert!(
+            without.get("spawn_subagent").is_none(),
+            "无派发能力的端不得暴露 spawn_subagent"
+        );
+        assert_eq!(without.len(), 9, "其余装配仍为默认九件");
     }
 
     #[test]

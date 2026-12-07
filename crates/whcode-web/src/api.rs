@@ -655,6 +655,19 @@ pub fn handle_request_with_llm(
     llm: Option<&whcode_app::llm::LlmContext<'_>>,
     workspace_root: Option<&std::path::Path>,
 ) -> HttpResponse {
+    // Web 的同步 turn 路径不消费 `TurnOutcome::subagent_spawns`（只有 serve 循环在 turn
+    // 边界派发）；屏蔽 spawn_subagent，避免模型看到却无人派发。verify_goal 所需的 shell
+    // 治理保留（只改 subagents 位）。
+    let llm_context = llm.map(|ctx| whcode_app::llm::LlmContext {
+        registry: ctx.registry,
+        registry_error: ctx.registry_error,
+        factory: ctx.factory,
+        cancel_dir: ctx.cancel_dir,
+        shell: ctx.shell.clone(),
+        lsp: ctx.lsp.clone(),
+        subagents: false,
+    });
+    let llm = llm_context.as_ref();
     // 认证 + Origin（§10.2、V-110）。
     if let Err(error) = security::check_auth(auth_enabled, token, request.header("authorization")) {
         return error_response(&error);

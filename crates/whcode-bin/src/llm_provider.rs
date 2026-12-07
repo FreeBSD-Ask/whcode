@@ -123,6 +123,9 @@ pub struct ServeLlm {
     /// LSP 查询执行器（P5.3b／FR-783／ADR-078）：`None`＝未配置服务器
     /// （`.whcode/lsp.json` 缺失，FR-704 口径不注册四工具）；配置写错在构造期显式失败。
     pub lsp: Option<Arc<dyn whcode_tools::LspQueryExecutor>>,
+    /// 子代理派发能力（T448／ADR-111 §2.3）：只有 serve 循环会在 turn 边界消费并派发
+    /// `subagent_spawns`；其余前端保持 `false`（不向模型暴露 `spawn_subagent`）。
+    pub subagents: bool,
 }
 
 impl ServeLlm {
@@ -160,7 +163,16 @@ impl ServeLlm {
             shell: crate::shell_tool::build_governance(workspace)?,
             // 同口径：未配置 `.whcode/lsp.json` 为 None，坏配置构造期报错。
             lsp: crate::lsp_tool::build_executor(workspace)?,
+            // 默认不带子代理派发；serve 循环经 [`Self::with_subagents`] 显式启用。
+            subagents: false,
         })
+    }
+
+    /// 启用子代理派发（仅 serve 循环调用：它消费并在 turn 边界派发 `subagent_spawns`）。
+    #[must_use]
+    pub fn with_subagents(mut self) -> Self {
+        self.subagents = true;
+        self
     }
 
     /// 构造应用层上下文（借用本结构；每次请求即时构造，不长期持有）。
@@ -173,6 +185,7 @@ impl ServeLlm {
             cancel_dir: &self.cancel_dir,
             shell: self.shell.clone(),
             lsp: self.lsp.clone(),
+            subagents: self.subagents,
         }
     }
 }

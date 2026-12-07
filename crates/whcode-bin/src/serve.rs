@@ -316,6 +316,7 @@ impl ServeSecurity {
                 cancel_dir: whcode_app::llm::cancel_dir_from_env(),
                 shell: None,
                 lsp: None,
+                subagents: true,
             }),
             approvals: Arc::new(ServeApprovals {
                 // 测试装配默认全 allow：既有用例行为不变；需要审批的用例显式注入策略。
@@ -502,7 +503,7 @@ fn serve_web(
         }),
         // LLM 面（T167）：启动时解析剖面与出站信任（不做网络请求；无剖面即无请求）。
         // Arc：turn 工作线程（ADR-058）跨线程借用，ServeLlm 本体不随安全配置整体跨线程。
-        llm: Arc::new(ServeLlm::from_env(workspace)?),
+        llm: Arc::new(ServeLlm::from_env(workspace)?.with_subagents()),
         approvals,
         dedup: Mutex::new(api::CommandLedger::new()),
     };
@@ -3436,6 +3437,7 @@ mod tests {
                 cancel_dir: whcode_app::llm::cancel_dir_from_env(),
                 shell: None,
                 lsp: None,
+                subagents: true,
             }),
             ..ServeSecurity::loopback()
         }
@@ -5357,6 +5359,7 @@ mod tests {
                 cancel_dir: whcode_app::llm::cancel_dir_from_env(),
                 shell: None,
                 lsp: None,
+                subagents: true,
             }),
             ..ServeSecurity::loopback()
         }

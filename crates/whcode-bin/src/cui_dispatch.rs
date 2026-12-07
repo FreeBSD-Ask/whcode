@@ -450,6 +450,7 @@ fn llm_command(
     // LSP 执行器（P5.3b／ADR-078）：未配置 `.whcode/lsp.json` 为 None；坏配置显式失败。
     let lsp = crate::lsp_tool::build_executor(workspace)?;
     let context = whcode_app::llm::LlmContext {
+        subagents: false,
         registry: registry.as_ref(),
         registry_error: registry_error.as_deref(),
         factory: &factory,

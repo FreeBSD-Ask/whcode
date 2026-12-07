@@ -87,6 +87,7 @@ fn request(session_id: &str, prompt: &str) -> TurnRequest {
 fn turn_persists_monotonic_events_threaded_by_turn_id_and_rebuildable_messages() {
     let (mut conn, id, dir, registry, factory) = fixture();
     let context = LlmContext {
+        subagents: false,
         registry: Some(&registry),
         registry_error: None,
         factory: &factory,
@@ -190,6 +191,7 @@ fn tool_call_executes_and_returns_result_to_model() {
     std::fs::create_dir_all(dir.join("src")).expect("工作区子目录");
     std::fs::write(dir.join("src/lib.rs"), "fn itest() {}\n").expect("工作区文件");
     let context = LlmContext {
+        subagents: false,
         registry: Some(&registry),
         registry_error: None,
         factory: &factory,
@@ -235,6 +237,7 @@ fn tool_call_executes_and_returns_result_to_model() {
 fn conversation_tail_rebuilds_history_and_rejects_unknown_session() {
     let (mut conn, id, dir, registry, factory) = fixture();
     let context = LlmContext {
+        subagents: false,
         registry: Some(&registry),
         registry_error: None,
         factory: &factory,

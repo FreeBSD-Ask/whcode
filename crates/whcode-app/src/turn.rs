@@ -612,10 +612,11 @@ fn run_turn_inner(
             std::sync::Arc::new(crate::skills::WorkspaceSkillCatalog)
                 as std::sync::Arc<dyn whcode_tools::SkillCatalog>
         });
-    let tool_registry = whcode_tools::registry_with_optional_tools(
+    let tool_registry = whcode_tools::registry_with_turn_tools(
         shell_governance.map(std::sync::Arc::clone),
         context.lsp.clone(),
         skill_catalog,
+        context.subagents,
     )
     .map_err(|err| WhError::internal(format!("工具注册表构造失败：{err}")))?;
     // FR-736/737、ADR-054：MCP 服务器 per-turn 连接（无配置 = 空管理器，功能关闭）；
@@ -2995,6 +2996,7 @@ mod tests {
             cancel_dir: dir,
             shell: None,
             lsp: None,
+            subagents: false,
         }
     }
 
@@ -4962,6 +4964,7 @@ mod subagent_tests {
             cancel_dir: dir,
             shell: None,
             lsp: None,
+            subagents: false,
         };
         (conn, id, dir, context)
     }
@@ -5259,6 +5262,7 @@ mod subagent_tests {
             cancel_dir,
             shell: _,
             lsp,
+            subagents,
         } = context;
         let shell = std::sync::Arc::new(whcode_tools::ShellGovernance {
             executor: std::sync::Arc::new(FakeExec),
@@ -5271,6 +5275,7 @@ mod subagent_tests {
             cancel_dir,
             shell: Some(shell),
             lsp,
+            subagents,
         };
         let mut req = request(&id, "跑一次验证", 0);
         req.workspace_root = Some(dir.to_path_buf());

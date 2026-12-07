@@ -20,6 +20,7 @@ pub mod present;
 pub mod registry;
 pub mod shell;
 pub mod skill;
+pub mod subagent;
 pub mod todo;
 pub mod verify;
 
@@ -28,7 +29,7 @@ pub const MAX_TOOL_OUTPUT_BYTES: usize = 64 * 1024;
 
 pub use builtins::{
     EDIT_FILE_TOOL, WRITE_FILE_TOOL, default_registry, registry_with_optional_tools,
-    registry_with_shell, registry_with_shell_and_lsp,
+    registry_with_shell, registry_with_shell_and_lsp, registry_with_turn_tools,
 };
 pub use lsp::{
     DiagnosticView, LSP_DEFINITION_TOOL, LSP_DIAGNOSTICS_TOOL, LSP_HOVER_TOOL, LSP_REFERENCES_TOOL,
@@ -56,5 +57,6 @@ pub use skill::{
     MAX_SKILL_BODY_BYTES, MAX_SKILL_NAME_CHARS, MAX_SKILL_REFERENCES, MAX_SKILLS, SKILL_TOOL,
     SkillCatalog, SkillDocument, SkillSummary, SkillTool,
 };
+pub use subagent::{SPAWN_SUBAGENT_TOOL, SpawnSubagent};
 pub use todo::{MAX_TODO_CONTENT_CHARS, MAX_TODO_ITEMS, TODO_WRITE_TOOL, snapshot_from_arguments};
 pub use verify::{VERIFY_GOAL_TOOL, VerifyGoal};

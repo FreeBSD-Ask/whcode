@@ -379,6 +379,7 @@ fn p72_turn_first_token_latency() {
         tool_calls: Vec::new(),
     }]));
     let context = LlmContext {
+        subagents: false,
         registry: Some(&registry),
         registry_error: None,
         factory: &factory,
