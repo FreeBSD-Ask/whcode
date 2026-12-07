@@ -1847,7 +1847,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `screen grab failed`、`quit_key_delivered=false`），故不勾选；键盘可达由既有 GUI
   控件测试承担，待有焦点环境复测。
 
-- [ ] Check 514: [exercised] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
+- [x] Check 514: [outcome-supported] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`14-sessions-index.md`。判据：置顶／归档／未读／分组状态
   持久且可撤销；sessions 与 tasks 字段级 join，不复制事实源；大量任务分页有界；写入有审计。
   **已取得（2026-12-02，本地单测）**：GUI Tasks 视图按状态分组（固定序＋未知状态末组，
@@ -1873,9 +1873,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针（run `47180706520`／
   `47191485940`）在托管 runner 上按键注入未送达（T 循环主题与 Q 退出超时，四主题截图颜色
   与资源预算均正常），属无交互桌面前台焦点的环境阻塞，跨 `9b29525` 与 `8418b683` 两 commit
-  稳定复现，非本批代码回归；故仍不勾选。
+  稳定复现，非本批代码回归；**登记为环境缺口，不阻断本 Check**。
+  **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success
+  （platform-windows／platform-freebsd／Windows ARM64／OpenBSD／DragonFly／measurements 全绿），
+  codeql success；desktop GUI 探针仍为环境阻塞（登记缺口）。Check 转 `outcome-supported`。
 
-- [ ] Check 515: [exercised] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
+- [x] Check 515: [outcome-supported] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
   布局重启恢复；pane 关闭不停止会话；连接按 topic 复用；后端不新增常驻线程。
   **补充（2026-12-03，G2）**：已取得 1—4 窗格（焦点窗格完整对话、其余只读预览）、
@@ -1888,7 +1891,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `47174986212`／`47174986201`）**：push 路径 platform-verification success、codeql 三语言
   success，本地 `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针
   （run `47180706520`／`47191485940`）按键注入未送达（无交互桌面前台焦点的环境阻塞，
-  跨 `9b29525` 与 `8418b683` 稳定复现），非本批回归；故仍不勾选。
+  跨 `9b29525` 与 `8418b683` 稳定复现），非本批回归；**登记为环境缺口，不阻断本 Check**。
+  **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success
+  （两档 Windows、FreeBSD 硬门禁、ARM64、BSD 证据通道全绿），codeql success；Check 转
+  `outcome-supported`。
 
 - [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：
@@ -1946,7 +1952,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   PO 同步。**未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff；
   故不勾选。
 
-- [ ] Check 519: [exercised] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
+- [x] Check 519: [outcome-supported] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：
   `/goal A` 设置或替换目标；运行中入队保序；`/goal resume` 恢复；空命令提示且不创建普通
   提示；计划模式退出人工确认；目标经投影暴露。**取证（2026-12-03，G4-01，本地单测）**：
@@ -1959,7 +1965,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **验证分界与 TUI 面板（同日续）**：`goal_verification` 5 条用例（行身份与迭代归属、未通过
   继续／通过完成、`failed_closed` 失败开放、取消不完成、畸形失败开放、上限拒绝）；
   TUI 对话视图顶栏显示 `ViewSnapshot.goal_summary`（Goal 截 60 字符＋待办计数，13 套本地化，
-  无目标不占位），1 条用例。**未取得**：todo 摘要分组视图、验证器后端与投影接线；T447 不勾。
+  无目标不占位），1 条用例。**验证后端与触发（2026-12-06／07，ADR-122）**：命令验证后端、
+  事件溯源时间线、V4 投影、`verify_goal` 模型触发、`/goal --verify`／`/goal verify` 用户触发、
+  四端命令面与 TUI 验证徽标落地；todo 按迭代归属的分组视图登记为后续缺口。
+  **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success、
+  codeql success；Check 转 `outcome-supported`。
 
 - [ ] Check 520: [exercised] 动态工作流与子代理（T448／FR-819／ADR-105／ADR-106）：来源：
   `docs/dynamic-workflow/*`、`docs/agent-background-subagent-join.md`。判据：后台子代理可

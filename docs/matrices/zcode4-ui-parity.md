@@ -37,9 +37,9 @@
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
 | E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 部分 | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
-| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | `whcode_app::subagents` 状态机与 ADR-111（join 保序、看门狗、取消、结构化失败、上限 2／16／深度 1）＋`workflow` 声明式依赖调度（无环、就绪批次 ≤2、失败只跳过传递依赖）；真实子 turn 接线未取 | 部分 | FR-819／T448／Check 520 | 后台语义变化 |
-| F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有 | 部分 | FR-819／T448 | UI 规范变化 |
-| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器 `whcode-runtime::executor`（CPU `min(核,8)`／I/O 4）复用 `run_bounded`（顶层分片）；子代理批次接线未取 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
+| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | `whcode_app::subagents` 状态机与 ADR-111（join 保序、看门狗、取消、结构化失败、上限 2／16／深度 1）＋`workflow` 声明式依赖调度（无环、就绪批次 ≤2、失败只跳过传递依赖）；serve 循环派发真实子 turn（子会话 `subagent:<parent>:<id>`）、模型经 `spawn_subagent`（仅 serve 装配暴露）；事件镜像与 UI 徽标未取 | 部分 | FR-819／T448／Check 520 | 后台语义变化 |
+| F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-*.md` | 运行视图有；颜色／模型／工具徽标未取 | 部分 | FR-819／T448 | UI 规范变化 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 编排状态机硬上限（在途 2、累计 16、深度 1）与 ADR-111；全局有界执行器 `whcode-runtime::executor`（CPU `min(核,8)`／I/O 4）复用 `run_bounded`（顶层分片）；子代理派发占 `active_turns` 槽位、join 后归还 | 部分 | FR-826／T455／Check 527 | 并发模型变化 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | FR-774 | 已对齐 | 既有 FR-774 | 计划语义变化 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 部分 | FR-818／T447 | 审批语义变化 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面 | 部分 | FR-818／T447 | Goal 协议变化 |

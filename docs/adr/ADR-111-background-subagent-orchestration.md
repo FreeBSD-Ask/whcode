@@ -85,6 +85,13 @@ ADR-052 v1 的子代理是**同步嵌套 turn**：父 turn 在调用点阻塞到
   app 411／bin 188、clippy `-D warnings`、fmt、layering 全绿。T448 父 turn 后台子代理接线收口；
   **剩余（登记不排期）**：事件镜像（子代理产出内联回父会话时间线，ADR-111 §2.3 (a) 方案）、
   UI 颜色／模型徽标；模型经工具触发 `spawn` 现为真实后台链路。
+- **2026-12-07 修正（工具暴露）**：上条“模型经工具触发 `spawn` 现为真实后台链路”不成立——
+  `spawn_subagent` 当时未进入任何注册表（默认九件无此项），模型看不到、不可触发（ADR-122 复核
+  指出）。现补 `whcode-tools::SpawnSubagent` 描述符与 `registry_with_turn_tools(..., subagents)`
+  开关：只有会消费 `TurnOutcome::subagent_spawns` 的 serve 装配置 `true`（`ServeLlm::with_subagents`），
+  Web 同步 turn、CUI／GUI／TUI 保持 `false`（不暴露，避免无人派发的悬空卡片）。Web 在
+  `handle_request_with_llm` 内显式把上下文降为 `subagents: false`（其同步 turn 不经过 serve 派发）。
+  测试：tools 注册表开关（10／9 件）、workspace 全绿。
 
 ## 4. 已知限制与失效条件
 

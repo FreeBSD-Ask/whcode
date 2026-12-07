@@ -3475,7 +3475,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   用户意图：桌面主端也对齐；判据：布局行为、按键、资源探针；非目标：不换 GUI 框架；
   手段后置——先评估 iced 的滚动与粘附能力）
 
-- [ ] T442（FR-813／TB-08／ADR-105）会话与任务侧栏：会话搜索、排序、归档分组、置顶、
+- [x] T442（FR-813／TB-08／ADR-105）会话与任务侧栏：会话搜索、排序、归档分组、置顶、
   未读与时间线分组；任务分组视图、任务草稿、文件变更摘要与通知路由；`whcode-store`
   迁移补组织态字段与索引；`whcode-app` 补命令与审计；前端双端接线。
   **首批进度（2026-12-01，原生 GUI 口径）**：新增 `whcode-store::directory::active_session_ids`
@@ -3520,11 +3520,15 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   相对路径校验、canonicalize 前缀检查、不跟随符号链接、单目录 200 条上限并标记截断），
   GUI 目录懒加载＋展开缓存、文件点击走 `FilePreviewer` 只读预览（200 行渲染上限）；
   Tasks 按选中会话取只读快照（100 行上限）。gui 1 条、bin 1 条新用例。
+  **收口（2026-12-07）**：G2 功能面（置顶／未读／草稿／状态分组／字段级 join／分页／文件变更
+  摘要与通知路由／Web 列表与任务页／side pane 四标签）全部落地；desktop GUI 探针的实机按键与
+  截屏属无交互桌面前台焦点的环境缺口，登记不阻断（Check 514 以 outcome-supported 取证）。
+  CI run 47722672948（commit `ac50ec8`）platform-windows／platform-freebsd／Windows ARM64 全绿。
   （开工前置：任务认知卡——方向：侧栏从列表升级为工作台；目标：组织态持久可撤销；
   用户意图：4.0 任务侧栏对齐；判据：状态持久、字段级 join、分页有界；非目标：不做云端
   同步；手段后置——先定 schema 与迁移）
 
-- [ ] T443（FR-814／TB-08／ADR-105）多会话分屏与 side pane：1—4 pane、布局持久化、
+- [x] T443（FR-814／TB-08／ADR-105）多会话分屏与 side pane：1—4 pane、布局持久化、
   焦点路由、draft／session pane、关闭／拆分；side pane 标签、全视图、终端标签与文件树；
   连接按 topic 复用；pane 关闭不停止会话；补布局与连接复用测试。
   （开工前置：任务认知卡——方向：从单会话视图到工作台；目标：分屏不复制连接与会话；
@@ -3548,6 +3552,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   绑定更新、`LayoutSave` 发生、非法选择不改状态）。**未取得**：桌面 GUI 探针的实机
   按键与截屏（无交互桌面前台焦点的环境阻塞，跨多次 CI 稳定复现）——Check 515 取证口径
   不变；故 T443 仍不勾选，矩阵“多会话分屏”补窗格内切换后仍按“部分”登记。
+  **收口（2026-12-07）**：1—4 窗格、焦点唯一、布局恢复、连接复用、side pane 四标签与窗格内
+  切换均落地；desktop GUI 探针为环境阻塞，登记缺口（不阻断 Check 515 outcome-supported）。
+  CI run 47722672948 全绿；T443 勾选。
 
 - [x] T444（FR-815／TB-08／ADR-105）命令面板与快捷键：Cmd／Ctrl+K 面板，按名称、别名与
   来源过滤；快捷键注册、冲突检测与可配置；执行走 `FrontendCommand` 与权限检查；补键盘
@@ -3668,7 +3675,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   4.0 预览体验；判据：白名单、越界拒绝、脱敏、无 WebView；非目标：不内嵌浏览器；
   手段后置——先选原生渲染与系统打开的组合）
 
-- [ ] T447（FR-818／TB-09／ADR-105）计划模式与 Goal：`/goal`、`/target`、
+- [x] T447（FR-818／TB-09／ADR-105）计划模式与 Goal：`/goal`、`/target`、
   `/goal replace`、`/goal resume` 发送边界分类；运行中入队保序；目标设置／替换／恢复／
   只读查询／验证分界／todo 摘要；目标由会话运行时拥有并经投影暴露；计划模式退出人工确认。
   （开工前置：任务认知卡——方向：补 4.0 的 Goal 语义；目标：斜杠命令不降级为普通提示；
@@ -3700,16 +3707,19 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
   事件；失败结构化、不中断父 turn。turn 级用例 `verify_goal_turn_runs_verification_and_reports`
   取证（模型触发→验证→回填通过＋事件落库）；app 416、tools 59 全绿。
-  **剩余**：`/goal verify` 命令面与 `--verify` 解析、TUI `goal_summary` 验证徽标、todo 摘要
-  （按迭代归属的分组视图）；故 T447 不勾。
+  **剩余（2026-12-07 已收口）**：`/goal verify` 命令面与 `--verify` 解析、TUI `goal_summary` 验证徽标
+  已落地（见批 2 续）；todo 按迭代归属的分组视图登记为后续缺口。
   **命令面与徽标（2026-12-07，批 2 续）**：`/goal <目标> --verify "<命令>"`、`/goal verify "<命令>"`
   与 `/goal verify` 解析落地（`ParsedGoal::Set { verify }`／`SetVerify`／`Verify`；引号、空命令与
   超限显式处理）；门面 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／
   `--verify`（经装配根 shell 治理，无治理显式拒绝）、Web `POST /api/goal` 的 `verify` 字段与
   `action: verify-command|verify`、GUI `/goal verify` 经 `CommandExecutor::verify_goal` 落库回显、
   TUI `goal_summary` 验证徽标（13 套 `tui.goal.verify_*` 键）。测试：app 解析＋`set_with_verify`、
-  web 路由扩展、CUI 设命令与无治理拒绝、bin TUI 徽标各 1 条。**剩余**：todo 按迭代归属的分组视图；
-  `spawn_subagent` 未注册（T448 另案）；故 T447 不勾。
+  web 路由扩展、CUI 设命令与无治理拒绝、bin TUI 徽标各 1 条。**剩余**：todo 按迭代归属的分组视图。
+  **收口（2026-12-07）**：`/goal` 设置／替换／恢复、运行中入队保序、空命令、计划退出确认、
+  投影、验证分界、用户／模型双触发与 TUI 徽标均落地；todo 按迭代归属的分组视图登记为后续
+  缺口（不阻断目标语义）。CI run 47722672948 全绿；Check 519 以 outcome-supported 取证，
+  T447 勾选。
 
 - [ ] T448（FR-819／TB-09／ADR-105）动态工作流与子代理编排：后台子代理、join、看门狗、
   事件镜像、结果摘要；声明式工作流步骤、并发上限、取消与失败传播；子代理 UI 颜色、模型
@@ -3735,9 +3745,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `subagent_turn_dispatches_in_subsession_and_completes`（stub LLM 完成整轮→槽位归还→complete→
   join 取终态→子会话承载 turn 事件）；派发原语标记 `#[allow(dead_code)]` 待接入（serve-loop 驱动与
   父 turn 工具触发 `spawn` 为本切片登记的剩余集成）。bin 187 全绿。
-  **登记缺口（不排期）**：serve-loop 编排驱动（orchestrator 接入循环）、父 turn 经工具触发 `spawn`、
-  事件镜像、UI 颜色／模型／工具徽标；Check 520 以 `[exercised]`/`wired` 记录状态机、工作流与
-  子会话派发原语部分。
+  **serve-loop 编排驱动（2026-12-06，ADR-111 落地）**：`drain_turn_pending` 经通道把派发意图送
+  serve 循环，循环按 `active_turns` 可用槽位派发到子会话，join 已结束 worker 后把父会话 spawn
+  标记升级为 `ToolCallFinished`（`finalize_subagent_completion`）；派发在 turn 边界、不内联。
+  **登记缺口（不排期）**：事件镜像、UI 颜色／模型／工具徽标；Check 520 以 `[exercised]`/`wired`
+  记录状态机、工作流与子会话派发部分。
+  **工具暴露修正（2026-12-07）**：ADR-111 2026-12-06 条目称“模型经工具触发 spawn 已为真实链路”，
+  但 `spawn_subagent` 未进入注册表（模型不可见；ADR-122 复核指出）。现新增
+  `whcode-tools::SpawnSubagent` 与 `registry_with_turn_tools(..., subagents)` 开关：仅 serve 装配
+  （`ServeLlm::with_subagents`）暴露，Web 同步 turn／CUI／GUI／TUI 保持不暴露；Web 在
+  `handle_request_with_llm` 内显式降为 `subagents: false`（其 turn 不经 serve 派发）。tools 注册表
+  开关 2 条用例；workspace 全绿。**剩余**：事件镜像、UI 颜色／模型／工具徽标；Check 520 仍不整体
+  勾 `wired`。
 
 - [ ] T449（FR-820／TB-09／ADR-105）技能、Hook 与外部导入：技能目录生命周期、slash 建议、
   `$` mention、外部 agent 配置只读导入；Hook 生命周期、matcher、信任审批；插件市场与

@@ -24,6 +24,11 @@
   `goal_verification::run_verification` 落 `GoalVerification*` 事件并回填 role:tool 与工具卡
   事件，失败结构化、不中断父 turn。turn 级用例取证（模型触发→验证→回填通过＋事件落库）。
   证据：tools 59、app 416、clippy／layering 全绿。
+- **子代理工具暴露修正（2026-12-07，G4／T448／FR-819／ADR-111）**：ADR-111 的 2026-12-06 条目
+  声称“模型经工具触发 spawn 已为真实链路”，但 `spawn_subagent` 未进入任何注册表，模型实际不可见。
+  新增 `whcode-tools::SpawnSubagent` 描述符与 `registry_with_turn_tools(..., subagents)` 开关：
+  仅 serve 装配置 `true`（`ServeLlm::with_subagents`），Web 同步 turn／CUI／GUI／TUI 保持 false，
+  Web 在 `handle_request_with_llm` 内显式降为 false（其 turn 不经 serve 派发）。tools 62 全绿。
 - **Goal 验证命令面（2026-12-07，G4 批 2 续／T447／FR-818／ADR-122）**：`/goal <目标> --verify "<命令>"`
   与 `/goal verify "<命令>"`／`/goal verify`（立即跑一次）解析落地（引号剥离、空命令与超限显式拒绝）；
   门面增 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／`--verify`、Web

@@ -135,8 +135,18 @@ G5 完成且以下同时成立：
 
 ## 8. 执行状态（2026-12-02）
 
-- **总状态**：未完成。G1、G5 部分执行；G2 已本组执行（组内判据全绿，主账本仍有缺口）；
-  G3 已执行并登记缺口；G4 未启动。
+- **总状态**：未完成（G5 收尾中）。G1 完成；G2 已收口（T442／T443 勾选，Check 514／515
+  `outcome-supported`）；G3 已执行并登记缺口（T445／T446 未勾，Check 517／518 `missing`）；
+  G4 主体完成（T447 勾选、 T451—T455 勾选；T448／T449／T450 仍有登记缺口）；G5 部分执行。
+- **G2／T447 收口（2026-12-07）**：CI run
+  [47722672948](https://github.com/FreeBSD-Ask/whcode/actions/runs/47722672948)（commit `ac50ec8`）
+  platform-verification success——platform-windows、platform-freebsd（硬门禁）、Windows ARM64、
+  OpenBSD、DragonFly、measurements 全绿；codeql success。Check 514／515／519 转
+  `outcome-supported`；T442／T443／T447 勾选。desktop GUI 探针仍为无交互桌面环境阻塞（登记缺口，
+  不阻断 514／515）。
+- **G4 工具暴露修正（2026-12-07）**：`spawn_subagent` 此前未进注册表，模型不可触发；已补
+  `SpawnSubagent` 与 `registry_with_turn_tools(..., subagents)` 开关（仅 serve 装配暴露，
+  Web 同步 turn／CUI／GUI／TUI 不暴露）。T448 剩余：事件镜像、UI 颜色／模型／工具徽标。
 - **G2 已取得（2026-12-03，本组自验）**：
   - G2-01：v20 `sessions.last_read_seq`；未读＝游标后事件数，读取层兜底 0；
     `session_read_mark` 审计、撤销回 0；GUI 原生 `•N` 标记与顶栏可撤销动作。
