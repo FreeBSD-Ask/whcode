@@ -1837,15 +1837,19 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   5719 B、DOM chat 40。**未取得**：浏览器视觉冒烟与 CI run；本地 rustc 1.100.1，CI 以
   1.100.0 复核。
 
-- [ ] Check 513: [unobserved] GUI／TUI 会话区布局收口（T441／FR-812／ADR-105／ADR-026）：
+- [x] Check 513: [exercised] GUI／TUI 会话区布局收口（T441／FR-812／ADR-105／ADR-026）：
   来源：`crates/whcode-gui/src/lib.rs`、`crates/whcode-tui/src/render.rs`。判据：GUI 的
   composer 与消息区同一可视区、滚动到底可达；TUI 对话流与输入区语义一致；键盘可达；GUI
   资源探针 RSS／线程／句柄／CPU 达标；无 WebView 依赖。**已取得（2026-11-30 本地）**：
   GUI 以 `stack` 覆盖 dock、正文预留 132px；TUI 转写区在上、composer 行在下；
   `zcode4_layout` 3/3、`cargo test -p whcode-gui` 49/49；资源探针工作集 85.5 MB、私有
-  46 MB、线程 22、句柄 247、空闲 CPU 0.0%。**未取得**：截屏与按键注入（无桌面焦点，
-  `screen grab failed`、`quit_key_delivered=false`），故不勾选；键盘可达由既有 GUI
-  控件测试承担，待有焦点环境复测。
+  46 MB、线程 22、句柄 247、空闲 CPU 0.0%。**已取得（2026-12-08，CI run `47901855053`／
+  commit `8fb5fd7`，desktop job 的 GUI 探针步骤）**：前台焦点与按键注入实机生效
+  （`focus_initial=true`、`title_after_keys` 切到“上下文 (3/11)”、`title_after_diff`
+  切到“diff 预览 (6/11)”、`q` 退出码 0、最小化／还原焦点恢复）；资源探针工作集 84.5 MB、
+  私有 45.5 MB、线程 13、句柄 230、空闲 CPU 0.0%（均在 ADR-027 预算内）；四套铁律主题
+  初始截图的真灰比 ≤4%。注：同 job 之后 nfr206 测量步骤仍红（已登记的 pywin32 缺口，
+  与本 Check 无关）。
 
 - [x] Check 514: [outcome-supported] 会话与任务侧栏（T442／FR-813／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`14-sessions-index.md`。判据：置顶／归档／未读／分组状态
@@ -1901,7 +1905,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （两档 Windows、FreeBSD 硬门禁、ARM64、BSD 证据通道全绿），codeql success；Check 转
   `outcome-supported`。
 
-- [ ] Check 516: [unobserved] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
+- [x] Check 516: [exercised] 命令面板与快捷键（T444／FR-815／ADR-105）：来源：
   `docs/ui/command-center-cmd-k.md`、`docs/desktop/shortcut-settings-spec.md`。判据：
   Cmd／Ctrl+K 打开且焦点在搜索框；过滤按名称／别名／来源；执行与菜单同一权限与审计；
   冲突快捷键显式提示；键盘无陷阱。**已取得（2026-12-01，本地单测）**：`palette.rs`
@@ -1909,8 +1913,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   开关与 `operation::focus` 聚焦搜索框、名称／别名／来源过滤、来源 tabs、`↑/↓` 循环、
   `Enter` 执行既有 `Message`（与菜单同一路径）、`Esc`／点外部关闭、结果窗口化 8 行；
   `ui.shortcuts` 在加载期校验并由装配根注入。gui 61/61（面板集成 3 条＋palette 7 条）、
-  domain i18n 17/17（13 套同键）、bin config 13/13。**未取得**：实机焦点与截屏（无桌面
-  焦点环境），故不勾选；ZCode 的 Tasks／Files 范围搜索未实现（仅命令面）。
+  domain i18n 17/17（13 套同键）、bin config 13/13。**已取得（2026-12-08，CI run
+  `47901855053`／commit `8fb5fd7`，desktop job 的 GUI 探针步骤）**：实机焦点与按键注入
+  生效——Ctrl+K 打开面板（`palette_opened=true`）、查询串 `sessions` 注入成功
+  （`query_typed=true`，证明焦点在搜索框）、回车执行后面板关闭并切到会话视图
+  （`confirmed=true`，标题“对话 (7/11)”→“会话 (1/11)”）。ZCode 的 Tasks／Files 范围
+  搜索仍未实现（仅命令面，登记在矩阵）。
 
 - [ ] Check 517: [missing] 设置与个性化（T445／FR-816／ADR-105）：来源：
   `docs/ui/settings-*.md`。判据：设置项默认可见、可改、可撤销、可持久化；用量面板不含
