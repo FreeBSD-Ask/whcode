@@ -4131,9 +4131,16 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `platform-windows` 的 smoke-sensenova／web-ui-check、删除 requirements 与 CI 的
   Python 步骤；故不勾选，Check 529 保持 missing。
   **收口（2026-12-07）**：B1—B5 门禁、治理、测量、冒烟与发布脚本主体已迁 Rust；`python-inventory`
-  台账（6 条）与 `toolchain-no-python` 防复活门禁（3 个工作流登记）守住新增执行；剩余 6 个脚本按
-  `docs/guides/rust-toolchain-policy.md` **登记为迁移缺口**（playwright／pywin32／fonttools／
-  打包安装验证等外部依赖，未获批准前不引入新依赖）。Check 529 保持 `missing`（不伪造清零）。
+  台账（5 条）与 `toolchain-no-python` 防复活门禁（1 个工作流登记）守住新增执行；剩余 5 个脚本按
+  `docs/guides/rust-toolchain-policy.md` **登记为迁移缺口**（playwright／pywin32／fonttools 等
+  外部依赖，未获批准前不引入新依赖）。Check 529 保持 `missing`（不伪造清零）。
+  **第十六批（2026-12-07，G5-02）**：`package-windows.py`（B3）迁为
+  `whcode-xtask package-windows`（白名单打包、`SOURCE_DATE_EPOCH` 驱动确定性 zip、内置 ZIP
+  读取器的仓库外安装验证与记录；`--target`／`--out`／`--verify`／`--record` 同名同义），
+  `build-release.yml` 打包步改走 Rust、脚本删除（`PYTHON_ALLOWLIST` 6→5，
+  `toolchain-no-python` 登记 2→1）。同 `SOURCE_DATE_EPOCH` 两次打包字节一致；真实安装验证
+  三条命令退出码 0、记录与 `check-release --write` 四方一致。迁移中修三处真实缺陷（DOS 1980
+  起点常量、路径校验返回相对路径、zip 条目展平），详见 Check 529 与 ADR-047 修订记录。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）

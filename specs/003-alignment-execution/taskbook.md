@@ -139,7 +139,8 @@ G5 完成且以下同时成立：
   Check 514／515 `outcome-supported`）；G3 收口（T445／T446 勾选，Check 517／518 保留
   `missing` 的登记缺口：配额面板无数据源、插件市场不排期、mermaid 不引渲染库）；G4 主体
   收口（T447—T455 勾选；T448 事件镜像／UI 徽标、T449 异步 Hook／软链、T450 资源测量登记
-  缺口）；G5 完成 T456 复核、Python 迁移主体与 6 脚本登记、CI／Code Scanning 回填、账本与
+  缺口）；G5 完成 T456 复核、Python 迁移主体与 5 脚本登记（`package-windows.py` 于
+  2026-12-07 迁为 `whcode-xtask package-windows` 后删除）、CI／Code Scanning 回填、账本与
   矩阵对账。T459 勾选、Check 531 `outcome-supported`。
 - **G2／T447 收口（2026-12-07）**：CI run
   [47722672948](https://github.com/FreeBSD-Ask/whcode/actions/runs/47722672948)（commit `ac50ec8`）
@@ -261,6 +262,11 @@ G5 完成且以下同时成立：
 - **G5 未取得**：G1—G4 的功能面与证据；其余 6 个 Python 脚本（nfr205/206 局部缺口与三个
   构建侧缺口＋web-ui-check／gui-probe 登记缺口）未迁、CI 实跑结论待推送回填（ADR-037）；
   因此第 7 节各项均不能成立。
+- **G5 打包器迁移（2026-12-07）**：`package-windows.py` 迁为
+  `whcode-xtask package-windows`（白名单打包、确定性 zip、仓库外安装验证与记录），
+  `build-release.yml` 切换后删除脚本；`PYTHON_ALLOWLIST` 6→5，`toolchain-no-python`
+  登记 2→1。同 `SOURCE_DATE_EPOCH` 两次打包字节一致；真实安装验证三条命令退出 0，
+  `check-release --write` 四方一致。剩余 5 个脚本仍按 `rust-toolchain-policy.md` 登记。
 - **并行说明**：执行期间另一会话在同一工作树有未提交改动（Goal、未读游标、设置等），
   本组未触碰其文件；复核基线取已提交的 `4588f8d`，其改动合入后需增量复核。
 

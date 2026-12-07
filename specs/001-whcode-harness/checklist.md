@@ -2192,8 +2192,23 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `toolchain-no-python` 无未登记执行。证据
   `artifacts/pr-bench-gate-migration-2026-12-06.md`、
   `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
-  **未取得**：其余 6 个脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、
-  `package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的
+  **追加取证（2026-12-07，G5-02，package-windows）**：`package-windows.py` 迁为
+  `whcode-xtask package-windows`（白名单打包、`SOURCE_DATE_EPOCH` 驱动的确定性 zip、
+  内置 ZIP 读取器的仓库外安装验证、记录落盘；`--target`／`--out`／`--verify`／`--record`
+  同名同义），`build-release.yml` 打包步改走 Rust 后脚本删除；`PYTHON_ALLOWLIST` 6→5、
+  `python-inventory` 报「跟踪 5 个，台账 5 个」一致；`toolchain-no-python` 的
+  `build-release.yml` 登记移除（该工作流已无 Python 执行，登记由 2 降至 1）。
+  等价性与实测：同 `SOURCE_DATE_EPOCH` 两次打包 SHA256 相同
+  （`63621781733c3d2bd2d1d1c8b0793bd8d06f5029e37de273a0f9be643d49e77a`）；真实安装验证
+  三条命令退出码 0（`--version` 版本串、`doctor --json` 含 schema／引擎版本、`db stats`
+  生成库文件），记录 `artifacts/install-verify-windows-amd64.txt`（包 33 313 135 字节，
+  sha256 `ab8e1083…`）与 `check-release --write` 四方一致。迁移中修三处真实缺陷：
+  DOS 1980 起点常量放大 10 倍（单测抓出，原本会把 2025 年时间戳钳到 2069 年）、
+  路径校验剥盘符后返回相对路径导致 `--verify` 启动 exe 失败（实跑抓出，改用
+  `paths::safe_path`）、旧脚本 zip 条目取 basename 展平（字体许可与 `PACKAGE-INFO.txt`
+  引用不符，改为保留包内相对路径，ADR-047 修订记录）。
+  **未取得**：其余 5 个脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、
+  `make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的
   `web-ui-check.py`／`gui-probe.py`）、CI 仍安装 Python，故 Check 529 保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：

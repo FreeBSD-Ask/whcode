@@ -20,7 +20,7 @@
 |---|---|---|---|
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
 | B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
-| B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）；仍留：`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
+| B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）、`package-windows.py`（2026-12-07，含安装验证记录与确定性 zip）；仍留：`make-brand-assets.py`、`subset-fonts.py` | `whcode-xtask clean/package-windows/fonts/setup` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118） |
 | B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`；部分迁移：`benchmarks/pr-bench-gate.py`（逐字复刻 `platform.platform()` 的 runner_class）与 `benchmarks/measure-nfr-budgets.py` 的 nfr201/202（nfr205/206 局部缺口保留）；以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/pr-bench-gate/measure-nfr-budgets` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
@@ -165,23 +165,23 @@ HTTP＋`sysinfo` 50 ms 采样；默认规模同机对照——场景键集完全
 `whcode-xtask measure-nfr-budgets`：nfr201/202（serve 空载与 10 万事件活跃 RSS）迁 Rust，
 同夹具两版判定一致（NFR-201 均临界 FAIL 35.07／36.18 MB、NFR-202 均 PASS
 40.62／41.99 MB）；nfr205/206（pywin32 控制台驱动）按 §5 登记局部缺口，脚本保留、
-desktop job 仍调 Python；CI 的 nfr201/202 步改走 Rust。其余 **5 个未迁移**：
-`measure-nfr-budgets.py`（nfr205/206 局部缺口）、
-`package-windows.py`、`make-brand-assets.py`、`subset-fonts.py`，
-以及登记缺口的 `web-ui-check.py`／`gui-probe.py`。
+desktop job 仍调 Python；CI 的 nfr201/202 步改走 Rust。2026-12-07 再迁移并删除
+`package-windows.py`（`whcode-xtask package-windows`：白名单打包、确定性 zip、
+仓库外安装验证与记录；与旧脚本同夹具对照：包内白名单一致、同 `SOURCE_DATE_EPOCH`
+两次打包字节一致、安装验证三条命令通过、`check-release --write` 四方一致）。
+其余 **5 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205/206 局部缺口）、
+`make-brand-assets.py`、`subset-fonts.py`、`web-ui-check.py`、`gui-probe.py`。
 其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）与
 `gui-probe.py`（OS 级按键注入与窗口探针）依 §5“无法在合理成本内等价迁移”条款**登记为
 缺口**：Rust 侧无等价的轻量浏览器／OS 自动化库，强行引入（`chromiumoxide`／WebDriver
 客户端）会为测试面增加远超收益的依赖面与平台假设；退出条件为“出现经安全审计的轻量
 Rust 浏览器自动化依赖，或该验收改为 JS 原生测试面”，在此之前由 `toolchain-no-python`
 的 workflow 登记承载，不伪造迁移。
-另依同一条款登记三个构建侧脚本为缺口（2026-12-05，用户批准范围限 `sysinfo`，不新增
-打包／图像／字体依赖）：
+另依同一条款登记构建侧脚本为缺口（2026-12-05，用户批准范围限 `sysinfo`，不新增
+打包／图像／字体依赖）。`package-windows.py` 已于 2026-12-07 迁移（`whcode-xtask
+package-windows`）：zip 写入与读取用既有 `flate2` 自写（局部头／中央目录／EOCD、CRC-32、
+确定性时间戳），未引入新依赖。仍登记两个：
 
-- `package-windows.py`（B3，zip 打包＋安装验证）：自写 zip 写入需自研 zip 编码（zip64、
-  EOCD、CRC、确定性时间戳），`flate2` 只覆盖 DEFLATE 流；系统 `tar` 不产出 zip。退出
-  条件：引入经审计的 `zip` crate（含 zip64 与确定性日期支持）并经 ADR 批准，或改由
-  `check-release` 的既有 zip 读取口径扩展为打包。
 - `make-brand-assets.py`（B3，PNG 解码＋重采样）：PNG 反过滤可用既有 `flate2` 自写，
   但要保持入库产物与 Pillow LANCZOS 逐位一致需复刻其重采样核，等价性证据成本高。
   退出条件：引入 `png` crate 并与 `--check` 双向对照。

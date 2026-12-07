@@ -106,3 +106,14 @@
   同一提交在同一构建环境内，无论谁在何时重建，发布包字节相同。
 
 - 2026-11-14 **gnullvm 目标（ADR-073）**：Windows 验收目标换 `x86_64-pc-windows-gnullvm` 后，链接器由 MSVC link.exe 换为 lld。lld 默认不写 PE 时间戳（确定性输出），故不为 gnullvm 传 `/Brepro`；`/Brepro` 只保留在 `[target.x86_64-pc-windows-msvc]`／`[target.aarch64-pc-windows-msvc]`（回退通道与 ARM64 交付链）。实测：release 产物删除后重链两次，`whcode.exe` SHA256 一致（`f64f8ebbb30535a803f3bca7360e3e576a805e003207fcda90d6139c631f0f71`）。发布链是否端到端字节一致仍以同一提交两次 CI 发布运行比对为准，本修订只是把“链接器确定性”这一环换成 lld 的实测。
+
+- 2026-12-07 **打包器迁移 Rust（T457／ADR-107）**：`package-windows.py` 迁移为
+  `whcode-xtask package-windows`，责任人中的脚本名改指该子命令；确定性口径不变
+  （`SOURCE_DATE_EPOCH` 决定条目时间戳、条目按包内路径排序、外部属性 `0o644 << 16`、
+  `create_system = 0`、deflate 级别固定）。同夹具实测：固定 `SOURCE_DATE_EPOCH`
+  两次打包 SHA256 相同（`63621781733c3d2bd2d1d1c8b0793bd8d06f5029e37de273a0f9be643d49e77a`）。
+  另修旧脚本一处缺陷：zip 条目改为保留包内相对路径（旧实现取 basename 展平，字体许可
+  落在包根，与 `PACKAGE-INFO.txt` 的 `assets/fonts/…` 引用不符）；`PACKAGE-INFO.txt` 的
+  `python` 行改为“不适用”并新增 `packager = whcode-xtask`。跨语言（zlib vs flate2）
+  压缩字节不要求逐字节相同，判定以本 ADR 的三源确定性（包内清单、条目时间戳、文件内容）
+  为准。

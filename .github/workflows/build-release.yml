@@ -128,7 +128,7 @@ jobs:
 
       # ARM64 的发布构建是**交叉**（ADR-074）：主机 aarch64-pc-windows-msvc，目标
       # aarch64-pc-windows-gnullvm，产物落 `target/aarch64-pc-windows-gnullvm/release/`，
-      # 与 package-windows.py 的 binary_path（target≠host 时取 target/<三元组>/release/）一致。
+      # 与 `whcode-xtask package-windows` 的 binary_path（target≠host 时取 target/<三元组>/release/）一致。
       # 链接用 arm64 载荷：必须导出**绝对** DUCKDB_LIB_DIR（ADR-069 修订：相对值会绕过 cargo
       # [env] 的 relative=true 绝对化，测试/运行期按错误 cwd 解析）。
       - name: 发布构建（arm64，gnullvm 交叉，ADR-074）
@@ -142,7 +142,7 @@ jobs:
       # arm64 lane 在原生 ARM64 runner 上验，真实运行证据（ADR-043）。
       - name: 打包并安装验证（T118）
         if: matrix.profile == 'release'
-        run: python .github/scripts/package-windows.py --target ${{ matrix.target }} --verify --record artifacts/install-verify-windows-${{ matrix.arch }}.txt
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- package-windows --target ${{ matrix.target }} --verify --record artifacts/install-verify-windows-${{ matrix.arch }}.txt
 
       - name: 生成发布包 SHA256（sha256sum 兼容格式）
         if: matrix.profile == 'release'

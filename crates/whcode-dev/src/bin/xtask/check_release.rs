@@ -308,7 +308,7 @@ fn tar_header_checksum_ok(header: &[u8; 512]) -> bool {
     unsigned == stored || signed_matches
 }
 
-/// 安装验证记录首部行（package-windows.py／package-freebsd.sh 的 write_record() 决定此格式）。
+/// 安装验证记录首部行（`whcode-xtask package-windows`／`package-freebsd.sh` 的 write_record() 决定此格式）。
 struct RecordLine {
     name: String,
     bytes: u64,

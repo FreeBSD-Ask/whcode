@@ -42,15 +42,15 @@ ADR 修改判据）。
 | 判据 | 命令／入口 | 期望 |
 |---|---|---|
 | 发布包与 SHA256 对齐 | `build-release.yml` 内 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --tag v0.1.0 --arch amd64 --record …`（原 `check-release.py`，T457 迁移） | 退出 0（包名／tag／sha256／记录四方一致） |
-| 安装验证（仓库外解包运行） | 同工作流 `package-windows.py --verify` | 三条命令有可归因信号、库文件生成 |
-| 本机记录（amd64 gnullvm） | `python .github/scripts/package-windows.py --target x86_64-pc-windows-gnullvm --verify --record artifacts/install-verify-windows-amd64.txt` | 记录含 `target_triple = x86_64-pc-windows-gnullvm`（第 4 行；前 3 行是标题、utc、package），且三条命令各有可归因信号 |
+| 安装验证（仓库外解包运行） | 同工作流 `whcode-xtask package-windows --verify` | 三条命令有可归因信号、库文件生成 |
+| 本机记录（amd64 gnullvm） | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- package-windows --target x86_64-pc-windows-gnullvm --verify --record artifacts/install-verify-windows-amd64.txt` | 记录含 `target_triple = x86_64-pc-windows-gnullvm`（第 4 行；前 3 行是标题、utc、package），且三条命令各有可归因信号 |
 | 可重现构建 | `WHCODE_BUILD_STAMP` 由 CI 从提交时间导出（ADR-047） | 同一提交全新构建字节一致 |
 
 ## 4. 安全与告警
 
 | 判据 | 命令 | 期望 |
 |---|---|---|
-| Code Scanning 零 open | `python .github/scripts/check-code-scanning.py` | `0 条 open 告警` |
+| Code Scanning 零 open | `whcode-xtask code-scanning` | `0 条 open 告警` |
 | 凭据不入库 | `git grep -nE "sk-[A-Za-z0-9]{16,}" -- . ':!local'` | 无命中 |
 | 依赖与 action 版本 | `whcode-xtask check-actions` | 通过（最新版本＋固定 SHA） |
 | 测试进程资源 | `whcode-xtask measure-resources --test <目标>`（`--features bench-measure`） | M1/C4 达标 |
@@ -128,14 +128,17 @@ ADR 修改判据）。
   `docs-gates` success，其余 skipped（ADR-082 分流口径成立） |
 | Code Scanning | 0 条 open（2026-11-21 复核）；CI 每周复核保持 |
 | 安装验证（CI） | `build-release` 的 `package-amd64-release` job 内含
-  `package-windows.py --target … --verify --record`，job success ⇒ CI 侧验证通过；
+  `whcode-xtask package-windows --target … --verify --record`，job success ⇒ CI 侧验证通过；
   记录在 runner artifact `install-verify-windows-amd64.txt` |
 | 本机安装验证 | `artifacts/install-verify-windows-amd64.txt`（2026-11-22T13:29:18Z，
   gnullvm，三条命令退出 0、临时工作区库文件 798720 字节实际生成）。**口径说明**：
-  `package-windows.py --verify` 会先由本机重新打包（`build_package`）再验证，故记录中的
+  `whcode-xtask package-windows --verify` 会先由本机重新打包（`build_package`）再验证，故记录中的
   zip 为 34,720,301 B／sha256 `8500d1ba…`；CI Release 产物为 33,690,627 B／sha256 见
   `whcode-0.1.1-windows-amd64.zip.sha256`，两者不是同一字节流。本机记录证明**本机构建路径
   可安装**，CI 产物的安装验证以 CI job 为准，不混用两份证据 |
+| 本机安装验证（打包器迁 Rust 后） | 同文件 2026-12-07T13:41:43Z 记录：`whcode-xtask
+  package-windows --target x86_64-pc-windows-gnullvm --verify --record …`，包 33,313,135 B／
+  sha256 `ab8e1083…`，三条命令退出 0，与 `check-release --write` 四方一致 |
 
 v0.1.0 的发布记录为历史事实，移至 §6.2，不改写。
 

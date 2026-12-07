@@ -95,6 +95,8 @@ mod measure_nfr_budgets;
 #[cfg(feature = "bench-measure")]
 #[path = "xtask/measure_resources.rs"]
 mod measure_resources;
+#[path = "xtask/package_windows.rs"]
+mod package_windows;
 #[path = "xtask/paths.rs"]
 mod paths;
 #[path = "xtask/pr_bench_gate.rs"]
@@ -135,7 +137,6 @@ const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/gui-probe.py",
     ".github/scripts/make-brand-assets.py",
-    ".github/scripts/package-windows.py",
     ".github/scripts/subset-fonts.py",
     ".github/scripts/web-ui-check.py",
 ];
@@ -534,6 +535,7 @@ fn main() {
             args.iter().any(|arg| arg == "--update"),
         ),
         Some("check-release") => check_release::gate_check_release(&root, &args[1..]),
+        Some("package-windows") => package_windows::gate_package_windows(&root, &args[1..]),
         Some("analyze-nfr204") => analyze_nfr204::gate_analyze_nfr204(&root, &args[1..]),
         Some("cache") => {
             let action = args.get(1).map(String::as_str).unwrap_or_default();
@@ -607,7 +609,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]"
             );
             std::process::exit(2);
         }

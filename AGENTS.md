@@ -170,7 +170,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first  # 
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre   # 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段；反例即阻断）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent   # 批次提交前：反向路径对账（记录型）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase end --strict        # 收口：未登记反例即红
-python .github/scripts/package-windows.py --verify --record artifacts/install-verify-windows-amd64.txt  # 发布包安装验证（交付相关改动必跑；--target aarch64-pc-windows-gnullvm 只打包，ARM64 安装验证由 CI 原生 runner 执行，ADR-074）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- package-windows --verify --record artifacts/install-verify-windows-amd64.txt  # 发布包安装验证（交付相关改动必跑；--target aarch64-pc-windows-gnullvm 只打包，ARM64 安装验证由 CI 原生 runner 执行，ADR-074）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol                   # LF + 无 BOM 审计
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style            # 文档文风验收（禁用词/表情符号/直引号/套话）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check       # i18n PO 源文件与内建目录同步

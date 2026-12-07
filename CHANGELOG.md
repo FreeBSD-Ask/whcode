@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **打包器迁移 Rust（2026-12-07，G5／T457／FR-828／ADR-107）**：`package-windows.py` 迁为
+  `whcode-xtask package-windows`（白名单打包、`SOURCE_DATE_EPOCH` 驱动的确定性 zip、
+  内置 ZIP 读取器的仓库外安装验证、记录落盘；参数 `--target`／`--out`／`--verify`／
+  `--record` 同名同义），`build-release.yml` 打包步切换后删除脚本；`PYTHON_ALLOWLIST`
+  6→5，`toolchain-no-python` 登记 2→1。同 `SOURCE_DATE_EPOCH` 两次打包字节一致；真实
+  安装验证三条命令退出 0（记录 `artifacts/install-verify-windows-amd64.txt`），
+  `check-release --write` 四方一致。迁移中修三处缺陷：DOS 1980 起点常量、路径校验返回
+  相对路径、zip 条目展平（ADR-047 修订记录）。
 - **GUI 全局字号缩放（2026-12-06，G3／T445／FR-816）**：字号设置 80—160 从“仅面板
   预览”改为全局生效——`rich_line`／`colored_line`／`md_elements` 三个文本汇聚点统一按
   进程级百分比换算，标题、正文、面板、工具卡与 side pane 一并缩放；比例用 `AtomicU32`
