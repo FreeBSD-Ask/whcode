@@ -360,15 +360,42 @@ def color_ratios(image, colors: tuple[str, ...]) -> dict[str, float]:  # noqa: A
 
 
 def classify_theme(image) -> tuple[str | None, dict[str, float]]:  # noqa: ANN001
-    """按调色板把截图归到四套主题之一：取「背景占比 + 前景占比」最高的主题。
+    """按调色板把截图归到六套主题之一：取「背景占比 + 前景占比」最高的主题。
 
-    四套主题的 (bg, fg) 互不相同（eink-day 白底黑字／eink-night 黑底白字／
+    四套铁律主题的 (bg, fg) 互不相同（eink-day 白底黑字／eink-night 黑底白字／
     amoled-night 黑底 #E6E6E6／terminal-green 黑底 #00FF00），用两色占比之和即可
     唯一识别，且对背景比例不敏感（前景像素少也能识别）。
+
+    whcode-day／whcode-night 例外：GUI 的升起面板占画面大部分，主题背景 token 只占
+    5.9%／27.8%（2026-12-08 CI 实测），「背景占主导」的判据不适用。两者改用**主题专属
+    色合计**识别（背景 token＋升起面板色＋正文色，来自 theme_tokens 的表面层级），
+    命中即判；未命中再回落到四套铁律主题的判据。
     """
     detail: dict[str, float] = {}
     scores: dict[str, float] = {}
+    # 主题专属色：{背景, 升起面板, 正文}。合计 ≥20% 即判该主题（实测 27.9%／93.4%），
+    # 其余主题在这些颜色上的占比接近 0，不会误判。
+    whcode_surfaces = {
+        "whcode-day": ("#F8F8F8", "#F0F0F0", "#262626"),
+        "whcode-night": ("#161616", "#2B2B2B", "#D4D4D4"),
+    }
+    all_colors = tuple(
+        dict.fromkeys(
+            color
+            for pair in THEME_PALETTES.values()
+            for color in pair
+        )
+    ) + tuple(
+        dict.fromkeys(color for colors in whcode_surfaces.values() for color in colors)
+    )
+    ratios_all = color_ratios(image, all_colors)
+    detail.update(ratios_all)
+    for theme, colors in whcode_surfaces.items():
+        if sum(ratios_all[color] for color in colors) >= 0.2:
+            return theme, detail
     for theme, (background, foreground) in THEME_PALETTES.items():
+        if theme.startswith("whcode-"):
+            continue
         ratios = color_ratios(image, (background, foreground))
         detail.update({f"{theme}:{color}": ratio for color, ratio in ratios.items()})
         # eink-day 与 eink-night 共用 {#FFFFFF, #000000} 两色，仅靠「两色之和」无法区分
