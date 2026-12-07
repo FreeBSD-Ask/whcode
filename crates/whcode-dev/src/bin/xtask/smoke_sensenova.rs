@@ -475,12 +475,10 @@ mod tests {
         assert!(within_root("artifacts/x.json", root).is_ok());
         assert!(within_root("../evil.json", root).is_err());
         assert!(within_root("D:/WHCode/artifacts/x.json", root).is_ok());
-        // 盘符路径只在 Windows 上是绝对路径；Unix 上 `D:/...` 是相对路径（落根内），
-        // 越界用例改用绝对 Unix 路径（平台假设修正，FreeBSD 门禁）。
-        #[cfg(windows)]
-        assert!(within_root("D:/elsewhere/x.json", root).is_err());
-        #[cfg(not(windows))]
-        assert!(within_root("/elsewhere/x.json", root).is_err());
+        // 平台无关的绝对越界路径：临时目录在根外（Windows／Unix 均为绝对路径）。
+        // 不用盘符路径——`D:/...` 只在 Windows 上是绝对路径（FreeBSD 门禁）。
+        let outside = std::env::temp_dir().join("whcode-smoke-elsewhere.json");
+        assert!(within_root(outside.to_str().expect("UTF-8"), root).is_err());
     }
 
     #[test]
