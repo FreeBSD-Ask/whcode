@@ -534,4 +534,81 @@ mod tests {
         .expect("分叉后追加 turn");
         assert_eq!(report.seqs.len(), 2, "事件与消息各占一个序号");
     }
+
+    #[test]
+    fn fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes() {
+        // ZCode `goal-session-fork-state.md` 的行为语义：子会话继承分叉点之前的
+        // goal 状态与已封闭的 verifier 记录；父会话之后的目标／验证不得进入子会话；
+        // 空分叉不继承任何目标（正确的空）。
+        let mut conn = db();
+        event(&conn, 1, "TurnStarted");
+        crate::goal::record_goal(&conn, "S-9001", "完成 A", "active", "set", "user", None)
+            .expect("设置目标");
+        crate::goal::record_goal_verification_started(&conn, "S-9001", "G-1", 1, Some("T-1"))
+            .expect("验证开始");
+        crate::goal::record_goal_verification_finished(
+            &conn,
+            "S-9001",
+            "G-1",
+            1,
+            "completed",
+            true,
+            None,
+            Some(0),
+        )
+        .expect("验证结束");
+        event(&conn, 5, "TurnFinished");
+        message(&conn, 6, "assistant", "回复");
+
+        let empty = fork_session(&mut conn, "S-9001", 0, "空分叉", 1500).expect("空分叉");
+        assert!(
+            crate::goal::current_goal(&conn, &empty.session.id)
+                .expect("读目标")
+                .is_none(),
+            "空分叉不继承目标"
+        );
+
+        let outcome = fork_session(&mut conn, "S-9001", 5, "分叉目标", 2000).expect("分叉");
+        let child = crate::goal::current_goal(&conn, &outcome.session.id)
+            .expect("读目标")
+            .expect("子会话继承目标");
+        assert_eq!((child.1.as_str(), child.2.as_str()), ("完成 A", "active"));
+        let child_rows =
+            crate::goal::goal_verification_rows(&conn, &outcome.session.id).expect("验证行");
+        assert_eq!(child_rows.len(), 2, "封闭的验证迭代一并继承");
+        assert_eq!(child_rows[1].state.as_deref(), Some("completed"));
+
+        // 父会话在分叉点之后继续演进。
+        crate::goal::record_goal(&conn, "S-9001", "完成 B", "paused", "replace", "user", None)
+            .expect("替换目标");
+        crate::goal::record_goal_verification_started(&conn, "S-9001", "G-2", 1, None)
+            .expect("开始");
+        crate::goal::record_goal_verification_finished(
+            &conn,
+            "S-9001",
+            "G-2",
+            1,
+            "completed",
+            true,
+            None,
+            Some(0),
+        )
+        .expect("结束");
+
+        let child = crate::goal::current_goal(&conn, &outcome.session.id)
+            .expect("读目标")
+            .expect("子会话仍有目标");
+        assert_eq!(child.1, "完成 A", "父会话之后的目标变更不得进入子会话");
+        assert_eq!(
+            crate::goal::goal_verification_rows(&conn, &outcome.session.id)
+                .expect("验证行")
+                .len(),
+            2,
+            "父会话之后的验证不得进入子会话"
+        );
+        let parent = crate::goal::current_goal(&conn, "S-9001")
+            .expect("读父目标")
+            .expect("父会话有目标");
+        assert_eq!(parent.1, "完成 B", "父会话自身保持最新状态");
+    }
 }
