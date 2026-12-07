@@ -142,6 +142,9 @@ G5 完成且以下同时成立：
   缺口）；G5 完成 T456 复核、Python 迁移主体与 5 脚本登记（`package-windows.py` 于
   2026-12-07 迁为 `whcode-xtask package-windows` 后删除）、CI／Code Scanning 回填、账本与
   矩阵对账。T459 勾选、Check 531 `outcome-supported`。
+- **T455 并发测量补证（2026-12-08）**：同夹具 11 轮样本 serial p50＝19 ms／bounded p50＝7 ms
+  （中位比约 2.7×）；p95／p99 与资源指标未取得、端到端回退未验证，003 清单 C-G4 的 T455 项
+  保持未勾（证据 `artifacts/concurrency-t455-2026-12-08.md`）。
 - **G2／T447 收口（2026-12-07）**：CI run
   [47722672948](https://github.com/FreeBSD-Ask/whcode/actions/runs/47722672948)（commit `ac50ec8`）
   platform-verification success——platform-windows、platform-freebsd（硬门禁）、Windows ARM64、

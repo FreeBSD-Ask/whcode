@@ -33,6 +33,8 @@
 !/artifacts/measure-nfr-budgets-migration-2026-12-06.md
 # G5 全量 workspace 门禁证据（2026-12-06，T457／G5 §7.3）。
 !/artifacts/g5-full-gate-2026-12-06.md
+# T455 并发面同夹具测量证据（2026-12-08，FR-826／ADR-106）。
+!/artifacts/concurrency-t455-2026-12-08.md
 # T446：Web markdown 最小集的 bun 冒烟证据（2026-12-06，FR-817）。
 !/artifacts/t446-markdown-bun-smoke.txt
 # ADR-073：gnullvm 迁移的本机实测证据（构建／测试／确定性／运行），ADR 的失效条件依赖它可复核。
