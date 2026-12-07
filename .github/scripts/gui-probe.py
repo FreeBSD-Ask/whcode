@@ -3,7 +3,8 @@
 
 判据（见 `specs/001-whcode-harness/spec.md` FR-712／FR-713／FR-714）：
 - 四套主题的客户端区域只出现该主题的精确色值（另计中间灰比例；真灰口径见 pixel_stats）；
-- 按键 `3` 切视图（窗口标题随之变化）、`t` 循环四套主题（不重启）、`q` 退出码 0；
+- 先经命令面板离开默认对话视图（该视图内全局字符快捷键被门控），再验证
+  按键 `3` 切视图（窗口标题随之变化）、`t` 循环六套主题（不重启）、`q` 退出码 0；
 - 空闲 10 s 的 RSS／私有内存／线程／句柄／CPU 落盘，供 Check 252 判定；
 - 最小化 10 s 的 CPU 增量（停绘）与还原后的标题／画面（FR-714）。
 
@@ -50,11 +51,25 @@ def _safe_path(raw: str, *bases: pathlib.Path) -> pathlib.Path:
     allowed = "、".join(os.path.realpath(base) for base in bases)
     raise SystemExit(f"路径越界（必须在 {allowed} 内）：{raw}")
 THEMES = ("eink-day", "eink-night", "amoled-night", "terminal-green")
+# 主题环序＝GuiTheme::next 的真实顺序（crates/whcode-gui/src/lib.rs）：四套铁律
+# 主题之后是 whcode-day／whcode-night（FR-739／FR-740）。循环断言必须按六拍
+# 计算，否则第三拍起会落到调色板之外而被判 None（2026-11-23 CI 实测）。
+CYCLE_ORDER = (
+    "eink-day",
+    "eink-night",
+    "amoled-night",
+    "terminal-green",
+    "whcode-day",
+    "whcode-night",
+)
 THEME_PALETTES = {
     "eink-day": ("#FFFFFF", "#000000"),
     "eink-night": ("#000000", "#FFFFFF"),
     "amoled-night": ("#000000", "#E6E6E6"),
     "terminal-green": ("#000000", "#00FF00"),
+    # whcode 系色值与 whcode_domain::theme_tokens 冻结值一致（单一事实源）。
+    "whcode-day": ("#F8F8F8", "#262626"),
+    "whcode-night": ("#161616", "#D4D4D4"),
 }
 
 # 坐标口径统一为物理像素：否则 GetClientRect 返回的是 DPI 虚拟化后的逻辑像素，
@@ -101,11 +116,16 @@ user32.SetWindowPos.argtypes = [
 user32.GetDpiForWindow.argtypes = [wintypes.HWND]
 user32.GetDpiForWindow.restype = ctypes.c_uint
 user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_size_t]
+user32.VkKeyScanW.argtypes = [wintypes.WCHAR]
+user32.VkKeyScanW.restype = ctypes.c_short
 
 VK_3 = 0x33
 VK_6 = 0x36
+VK_CONTROL = 0x11
+VK_K = 0x4B
 VK_Q = 0x51
 VK_R = 0x52
+VK_RETURN = 0x0D
 VK_T = 0x54
 SW_MINIMIZE = 6
 SW_RESTORE = 9
@@ -236,6 +256,61 @@ def press(vk: int, hwnd: int) -> bool:
     user32.keybd_event(vk, 0, 0x0002, 0)
     time.sleep(0.2)
     return True
+
+
+def press_combo(modifier: int, vk: int, hwnd: int) -> bool:
+    """注入一次「修饰键＋键」组合（Ctrl+K 打开命令面板）；窗口须在前台。"""
+    if not focus(hwnd):
+        return False
+    user32.keybd_event(modifier, 0, 0, 0)
+    user32.keybd_event(vk, 0, 0, 0)
+    time.sleep(0.05)
+    user32.keybd_event(vk, 0, 0x0002, 0)
+    user32.keybd_event(modifier, 0, 0x0002, 0)
+    time.sleep(0.3)
+    return True
+
+
+def type_text(text: str, hwnd: int) -> bool:
+    """向已聚焦的文本输入逐字符注入文本（命令面板查询串）。
+
+    字符经 `VkKeyScanW` 取虚拟键码；面板查询匹配 `palette.rs` 的英文别名，
+    与界面语言无关（中文语言下英文别名同样可匹配，见 palette.rs 单测）。
+    """
+    if not focus(hwnd):
+        return False
+    for character in text:
+        vk = user32.VkKeyScanW(character) & 0xFF
+        user32.keybd_event(vk, 0, 0, 0)
+        user32.keybd_event(vk, 0, 0x0002, 0)
+        time.sleep(0.05)
+    time.sleep(0.3)
+    return True
+
+
+def leave_chat_view(hwnd: int) -> dict[str, object]:
+    """从默认对话视图切到会话视图，返回导航证据。
+
+    对话视图内全局字符快捷键被整组门控（`state.view == ViewId::Chat`：
+    `t`／`q`／数字键是输入内容而非命令，见 crates/whcode-gui/src/lib.rs），
+    按键断言必须先离开该视图。命令面板（Ctrl+K）不受该门控；查询串
+    `sessions` 命中会话视图命令的唯一英文别名（palette.rs REGISTRY）。
+    """
+    before = window_title(hwnd)
+    opened = press_combo(VK_CONTROL, VK_K, hwnd)
+    time.sleep(0.5)
+    typed = type_text("sessions", hwnd)
+    confirmed = press(VK_RETURN, hwnd)
+    time.sleep(0.8)
+    after = window_title(hwnd)
+    return {
+        "title_before": before,
+        "title_after": after,
+        "palette_opened": opened,
+        "query_typed": typed,
+        "confirmed": confirmed,
+        "ok": after != before,
+    }
 
 
 def sample(pid: int) -> dict[str, float]:
@@ -443,6 +518,10 @@ def run_theme(
                 "idle_cpu_single_core_pct": round((second["cpu"] - first["cpu"]) / 10.0 * 100, 3),
             }
 
+        # 默认视图是对话（第 7 视图）：全局字符快捷键在该视图被整组门控，
+        # 先经命令面板切到会话视图，再验证 `3`／`r`／`6`／`t`／`q`。
+        result["view_navigation"] = leave_chat_view(hwnd)
+
         press(VK_3, hwnd)
         press(VK_R, hwnd)
         press(VK_R, hwnd)
@@ -460,21 +539,22 @@ def run_theme(
         press(VK_3, hwnd)
         time.sleep(0.5)
 
-        # FR-713：`t` 键循环四套主题，切换不重启（四步后回到起始主题）。
+        # FR-713：`t` 键循环主题，切换不重启（六步后回到起始主题）。
         # 判定口径（2026-11-03 修正）：按**调色板归主题**，而非 top-2 精确色值——文字
         # 抗锯齿的混合色像素数往往多于原色（amoled-night 的 #E6E6E6 仅占 1.1%，被
         # #EEEEEE 挤出前三，旧口径必然误判）；切换后轮询至画面稳定（软件光栅 + WM
         # 重绘有延迟，固定 0.4s 会拍到上一帧）。
-        start = THEMES.index(theme)
+        start = CYCLE_ORDER.index(theme)
         expected_themes = [
-            THEMES[(start + step) % len(THEMES)] for step in range(1, len(THEMES) + 1)
+            CYCLE_ORDER[(start + step) % len(CYCLE_ORDER)]
+            for step in range(1, len(CYCLE_ORDER) + 1)
         ]
         actual_themes: list[str | None] = []
         observed: list[dict[str, float]] = []
         if not screenshots:
-            # 资源专用模式：仍按四次 `t` 走完主题循环（验证按键不使应用退出），
+            # 资源专用模式：仍按六次 `t` 走完主题循环（验证按键不使应用退出），
             # 但不做像素归类——主题色值断言需像素证据，此处显式 skip，不冒充通过。
-            delivered = [press(VK_T, hwnd) for _ in range(len(THEMES))]
+            delivered = [press(VK_T, hwnd) for _ in range(len(CYCLE_ORDER))]
             time.sleep(0.5)
             result["theme_cycle"] = {
                 "skipped": True,
@@ -483,7 +563,7 @@ def run_theme(
                 "title_after_cycle": window_title(hwnd),
             }
         else:
-            for step in range(1, len(THEMES) + 1):
+            for step in range(1, len(CYCLE_ORDER) + 1):
                 if not press(VK_T, hwnd):
                     actual_themes.append(None)
                     observed.append({})

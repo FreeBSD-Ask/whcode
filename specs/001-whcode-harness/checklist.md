@@ -1871,12 +1871,16 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   视图属既有有意差异（ADR-026）。**CI 回填（2026-12-03，run `47174986212`／`47174986201`）**：
   push 路径 platform-verification success（docs-gates 通过）、codeql 三语言 success，本地
   `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针（run `47180706520`／
-  `47191485940`）在托管 runner 上按键注入未送达（T 循环主题与 Q 退出超时，四主题截图颜色
-  与资源预算均正常），属无交互桌面前台焦点的环境阻塞，跨 `9b29525` 与 `8418b683` 两 commit
-  稳定复现，非本批代码回归；**登记为环境缺口，不阻断本 Check**。
+  `47191485940`）按键与主题循环断言未通过（四主题截图颜色与资源预算均正常）。**归因更正
+  （2026-12-08）**：不是无交互桌面前台焦点的环境阻塞——2026-11-23 的 run `45179914252` 在默认
+  视图为会话时按键注入生效（标题切到“上下文 (3/11)”、`q` 退出码 0）；此后默认视图改为对话
+  （`ad82b81`），对话视图整组门控全局字符快捷键，且主题循环已扩为六套（whcode-day／
+  whcode-night）而探针仍按四拍断言。`gui-probe.py` 已改为先经命令面板离开对话视图、按六拍
+  断言，待 CI 复跑回填；**不再登记为环境缺口**。
   **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success
   （platform-windows／platform-freebsd／Windows ARM64／OpenBSD／DragonFly／measurements 全绿），
-  codeql success；desktop GUI 探针仍为环境阻塞（登记缺口）。Check 转 `outcome-supported`。
+  codeql success；desktop GUI 探针待修复后的复跑证据（见上，非环境阻塞）。Check 转
+  `outcome-supported`。
 
 - [x] Check 515: [outcome-supported] 多会话分屏与 side pane（T443／FR-814／ADR-105）：来源：
   `docs/v4-refactor/06-ui.md`、`docs/ui/side-pane-tabs.md`。判据：1—4 pane；焦点路由唯一；
@@ -1890,8 +1894,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   Browser 无内嵌视图属既有有意差异（ADR-026）。**CI 回填（2026-12-03，run
   `47174986212`／`47174986201`）**：push 路径 platform-verification success、codeql 三语言
   success，本地 `xtask code-scanning` 0 条 open 告警。**未取得**：desktop GUI 探针
-  （run `47180706520`／`47191485940`）按键注入未送达（无交互桌面前台焦点的环境阻塞，
-  跨 `9b29525` 与 `8418b683` 稳定复现），非本批回归；**登记为环境缺口，不阻断本 Check**。
+  （run `47180706520`／`47191485940`）；归因更正（2026-12-08）为探针口径过期（默认对话视图
+  门控全局字符快捷键＋六套主题循环按四拍断言），不是环境阻塞，证据与修复见 Check 514；
+  探针已修，待 CI 复跑回填。
   **CI 取证（2026-12-07，run 47722672948／commit `ac50ec8`）**：platform-verification success
   （两档 Windows、FreeBSD 硬门禁、ARM64、BSD 证据通道全绿），codeql success；Check 转
   `outcome-supported`。
