@@ -113,3 +113,63 @@ pub fn set_installed(
         .map(|_| ())
         .map_err(|err| rt_err("写安装", err))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::apply_migrations;
+
+    fn fixture() -> Connection {
+        let conn = Connection::open_in_memory().expect("内存数据库");
+        apply_migrations(&conn).expect("迁移");
+        conn
+    }
+
+    #[test]
+    fn missing_row_is_default_off() {
+        let conn = fixture();
+        assert_eq!(get(&conn, "python").expect("读取"), None, "无行＝默认关闭");
+        assert!(list(&conn).expect("列表").is_empty());
+    }
+
+    #[test]
+    fn enable_and_install_upserts_preserve_each_other() {
+        let conn = fixture();
+        set_enabled(&conn, "python", true).expect("启用");
+        let row = get(&conn, "python").expect("读取").expect("有行");
+        assert!(row.enabled);
+        assert_eq!(row.backend, "python", "enable 写运行时名为后端标识");
+        assert_eq!(row.version, "", "未安装版本为空串");
+        assert_eq!(row.payload_path, None);
+
+        set_installed(&conn, "python", "python-3", "3.13", "C:/rt/python").expect("安装");
+        let row = get(&conn, "python").expect("读取").expect("有行");
+        assert!(row.enabled, "install 不得清除 enabled 位");
+        assert_eq!(
+            (row.backend.as_str(), row.version.as_str()),
+            ("python-3", "3.13")
+        );
+        assert_eq!(row.payload_path.as_deref(), Some("C:/rt/python"));
+
+        set_enabled(&conn, "python", false).expect("停用");
+        let row = get(&conn, "python").expect("读取").expect("有行");
+        assert!(!row.enabled);
+        assert_eq!(row.version, "3.13", "disable 不得清除安装信息");
+        assert_eq!(row.payload_path.as_deref(), Some("C:/rt/python"));
+        assert_eq!(row.backend, "python", "停用时后端标识归一为运行时名");
+    }
+
+    #[test]
+    fn list_is_sorted_by_name() {
+        let conn = fixture();
+        for name in ["zeta", "alpha", "mid"] {
+            set_enabled(&conn, name, true).expect("启用");
+        }
+        let names: Vec<String> = list(&conn)
+            .expect("列表")
+            .into_iter()
+            .map(|row| row.name)
+            .collect();
+        assert_eq!(names, ["alpha", "mid", "zeta"], "清单按名字稳定排序");
+    }
+}

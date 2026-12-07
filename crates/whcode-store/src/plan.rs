@@ -82,3 +82,88 @@ pub fn current_mode(conn: &Connection, session_id: &str) -> Result<Option<(i64, 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {
     WhError::new(ErrorCode::IoError, format!("{context}失败：{err}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::apply_migrations;
+
+    fn fixture() -> Connection {
+        let conn = Connection::open_in_memory().expect("内存数据库");
+        apply_migrations(&conn).expect("迁移");
+        conn
+    }
+
+    #[test]
+    fn record_mode_validates_inputs() {
+        let conn = fixture();
+        assert_eq!(
+            record_mode(&conn, " ", true, "user", None)
+                .expect_err("空会话")
+                .code,
+            ErrorCode::InvalidState
+        );
+        let err = record_mode(&conn, "S-1", true, "system", None).expect_err("非法来源");
+        assert!(
+            err.message.contains("user 或 model"),
+            "消息须列出合法值：{}",
+            err.message
+        );
+    }
+
+    #[test]
+    fn current_mode_tracks_latest_and_tool_call() {
+        let conn = fixture();
+        assert_eq!(current_mode(&conn, "S-1").expect("空会话"), None);
+        let (seq, id) = record_mode(&conn, "S-1", true, "user", Some("TC-1")).expect("开启");
+        assert!(id.starts_with("EV-"));
+        assert_eq!(current_mode(&conn, "S-1").expect("读取"), Some((seq, true)));
+
+        let payload: String = conn
+            .query_row(
+                "SELECT CAST(CAST(payload_json AS JSON) AS VARCHAR) FROM events WHERE id = ?",
+                params![id],
+                |row| row.get(0),
+            )
+            .expect("载荷");
+        let value: serde_json::Value = serde_json::from_str(&payload).expect("解析");
+        assert_eq!(value["tool_call_id"], "TC-1", "工具调用标识随载荷落表");
+
+        let (seq2, _) = record_mode(&conn, "S-1", false, "model", None).expect("关闭");
+        assert_eq!(
+            current_mode(&conn, "S-1").expect("读取"),
+            Some((seq2, false)),
+            "最新一条即当前状态"
+        );
+    }
+
+    #[test]
+    fn current_mode_rejects_unreadable_payload() {
+        let conn = fixture();
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, kind, payload_json, ts, persistence_level)
+             VALUES (1, 'EV-1', 'S-1', 'PlanModeChanged', CAST(? AS JSON)::VARIANT,
+                     current_timestamp, 'redacted')",
+            params![r#"{"source":"user"}"#],
+        )
+        .expect("缺 active");
+        let err = current_mode(&conn, "S-1").expect_err("缺 active 必须报错");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("active"),
+            "消息须点名缺失字段：{}",
+            err.message
+        );
+
+        conn.execute(
+            "UPDATE events SET payload_json = CAST('{\"active\":\"yes\"}' AS JSON)::VARIANT \
+             WHERE id = 'EV-1'",
+            [],
+        )
+        .expect("active 非布尔");
+        assert_eq!(
+            current_mode(&conn, "S-1").expect_err("非布尔必须报错").code,
+            ErrorCode::InvalidState
+        );
+    }
+}

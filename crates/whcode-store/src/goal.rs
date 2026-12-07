@@ -286,3 +286,247 @@ fn insert_event(
 fn store_err(context: &str, err: duckdb::Error) -> WhError {
     WhError::new(ErrorCode::IoError, format!("{context}失败：{err}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::apply_migrations;
+
+    fn fixture() -> Connection {
+        let conn = Connection::open_in_memory().expect("内存数据库");
+        apply_migrations(&conn).expect("迁移");
+        conn
+    }
+
+    #[test]
+    fn record_goal_validates_every_field() {
+        let conn = fixture();
+        let err = record_goal(&conn, "  ", "目标", "active", "set", "user", None)
+            .expect_err("空会话必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        let err = record_goal(&conn, "S-1", "  ", "active", "set", "user", None)
+            .expect_err("空文本必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        let err = record_goal(&conn, "S-1", "目标", "done", "set", "user", None)
+            .expect_err("非法状态必须拒绝");
+        assert!(
+            err.message.contains("active／paused"),
+            "消息须列出合法值：{}",
+            err.message
+        );
+        let err = record_goal(&conn, "S-1", "目标", "active", "drop", "user", None)
+            .expect_err("非法动作必须拒绝");
+        assert!(
+            err.message.contains("set／replace／resume／verify"),
+            "消息须列出合法值：{}",
+            err.message
+        );
+        let err = record_goal(&conn, "S-1", "目标", "active", "set", "system", None)
+            .expect_err("非法来源必须拒绝");
+        assert!(
+            err.message.contains("user 或 model"),
+            "消息须列出合法值：{}",
+            err.message
+        );
+    }
+
+    #[test]
+    fn goal_roundtrip_tracks_latest_value_and_verify() {
+        let conn = fixture();
+        assert_eq!(
+            current_goal(&conn, "S-1").expect("空会话"),
+            None,
+            "从未设置＝正确的空"
+        );
+        let (seq, id) = record_goal(
+            &conn,
+            "S-1",
+            "修好测试",
+            "active",
+            "set",
+            "user",
+            Some("  cargo test  "),
+        )
+        .expect("登记");
+        assert!(id.starts_with("EV-"));
+        assert_eq!(
+            current_goal(&conn, "S-1").expect("读取"),
+            Some((
+                seq,
+                "修好测试".to_string(),
+                "active".to_string(),
+                Some("cargo test".to_string())
+            )),
+            "验证命令去空白后落载荷"
+        );
+        let (seq2, _) = record_goal(
+            &conn,
+            "S-1",
+            "暂停一下",
+            "paused",
+            "replace",
+            "model",
+            Some("   "),
+        )
+        .expect("整值替换");
+        assert!(seq2 > seq, "序号全局递增");
+        let current = current_goal(&conn, "S-1").expect("读取").expect("有值");
+        assert_eq!(current.1, "暂停一下");
+        assert_eq!(current.2, "paused");
+        assert_eq!(current.3, None, "空白验证命令不落载荷");
+        assert_eq!(current_goal(&conn, "S-2").expect("其他会话"), None);
+    }
+
+    #[test]
+    fn current_goal_rejects_unreadable_payloads() {
+        let conn = fixture();
+        insert_event(
+            &conn,
+            "S-1",
+            "GoalChanged",
+            &serde_json::json!({"status": "active"}),
+        )
+        .expect("缺 text");
+        let err = current_goal(&conn, "S-1").expect_err("缺 text 必须报错");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("text"),
+            "消息须点名缺失字段：{}",
+            err.message
+        );
+
+        insert_event(
+            &conn,
+            "S-2",
+            "GoalChanged",
+            &serde_json::json!({"text": "目标"}),
+        )
+        .expect("缺 status");
+        let err = current_goal(&conn, "S-2").expect_err("缺 status 必须报错");
+        assert!(
+            err.message.contains("status"),
+            "消息须点名缺失字段：{}",
+            err.message
+        );
+
+        insert_event(
+            &conn,
+            "S-3",
+            "GoalChanged",
+            &serde_json::json!({"text": "目标", "status": "done"}),
+        )
+        .expect("非法状态");
+        let err = current_goal(&conn, "S-3").expect_err("非法状态必须报错");
+        assert!(
+            err.message.contains("非法"),
+            "消息须说明取值非法：{}",
+            err.message
+        );
+
+        insert_event(&conn, "S-4", "GoalChanged", &serde_json::json!(42)).expect("非对象载荷");
+        assert_eq!(
+            current_goal(&conn, "S-4").expect_err("非对象必须报错").code,
+            ErrorCode::InvalidState
+        );
+    }
+
+    #[test]
+    fn verification_events_validate_and_rebuild_rows() {
+        let conn = fixture();
+        assert_eq!(
+            record_goal_verification_started(&conn, " ", "G-1", 1, None)
+                .expect_err("空会话")
+                .code,
+            ErrorCode::InvalidState
+        );
+        assert_eq!(
+            record_goal_verification_started(&conn, "S-1", "G-1", 0, None)
+                .expect_err("迭代从 1 起")
+                .code,
+            ErrorCode::InvalidState
+        );
+        let started = record_goal_verification_started(&conn, "S-1", "G-1", 1, Some("T-9"))
+            .expect("开始事件");
+        assert_eq!(
+            record_goal_verification_finished(&conn, "S-1", "G-1", 1, "done", true, None, None)
+                .expect_err("非法终态")
+                .code,
+            ErrorCode::InvalidState
+        );
+        assert_eq!(
+            record_goal_verification_finished(&conn, " ", "G-1", 1, "completed", true, None, None)
+                .expect_err("空会话")
+                .code,
+            ErrorCode::InvalidState
+        );
+        assert_eq!(
+            record_goal_verification_finished(
+                &conn,
+                "S-1",
+                "G-1",
+                0,
+                "completed",
+                true,
+                None,
+                None
+            )
+            .expect_err("迭代从 1 起")
+            .code,
+            ErrorCode::InvalidState
+        );
+        let finished = record_goal_verification_finished(
+            &conn,
+            "S-1",
+            "G-1",
+            1,
+            "completed",
+            true,
+            Some("全部通过"),
+            Some(0),
+        )
+        .expect("终态事件");
+        assert!(finished > started, "终态排在开始之后");
+
+        let rows = goal_verification_rows(&conn, "S-1").expect("重建时间线");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].kind, GOAL_VERIFICATION_STARTED);
+        assert_eq!(rows[0].target_id, "G-1");
+        assert_eq!(rows[0].iteration, 1);
+        assert_eq!(rows[0].anchor_turn_id.as_deref(), Some("T-9"));
+        assert_eq!(rows[0].state, None);
+        assert_eq!(rows[1].kind, GOAL_VERIFICATION_FINISHED);
+        assert_eq!(rows[1].state.as_deref(), Some("completed"));
+        assert_eq!(rows[1].passed, Some(true));
+        assert!(rows[1].anchor_turn_id.is_none(), "终态行不带锚定 turn");
+        assert!(
+            goal_verification_rows(&conn, "S-404")
+                .expect("无记录")
+                .is_empty(),
+            "无记录＝正确的空"
+        );
+    }
+
+    #[test]
+    fn verification_rows_default_missing_fields() {
+        let conn = fixture();
+        insert_event(
+            &conn,
+            "S-1",
+            GOAL_VERIFICATION_STARTED,
+            &serde_json::json!({}),
+        )
+        .expect("空载荷");
+        insert_event(
+            &conn,
+            "S-1",
+            GOAL_VERIFICATION_FINISHED,
+            &serde_json::json!({"iteration": 5_000_000_000_u64, "target_id": 7}),
+        )
+        .expect("越界迭代");
+        let rows = goal_verification_rows(&conn, "S-1").expect("读取");
+        assert_eq!(rows[0].target_id, "", "缺 target_id 用默认值");
+        assert_eq!(rows[0].iteration, 0);
+        assert_eq!(rows[1].iteration, 0, "超出 u32 的迭代按默认 0");
+        assert_eq!(rows[1].passed, None);
+    }
+}
