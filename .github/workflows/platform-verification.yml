@@ -351,7 +351,7 @@ jobs:
         continue-on-error: true
         env:
           SENSENOVA_API_KEY: ${{ secrets.SENSENOVA_API_KEY }}
-        run: python .github/scripts/smoke-sensenova.py --artifact artifacts/sensenova-smoke.json
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- smoke-sensenova --artifact artifacts/sensenova-smoke.json
 
       # extreme_scale（1M 事件，单次 8.78 分钟＝本次测试运行时间的 78%）不在此路径运行：
       # 它断言的是 O(1) 内存与翻页不变量，不随每次推送的代码差异改变，改由每周 schedule
