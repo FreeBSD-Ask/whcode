@@ -3348,6 +3348,23 @@ fn settings_response(security: &ServeSecurity) -> HttpResponse {
     }
 }
 
+/// 统一安全响应头（纵深防御；L-3）。
+///
+/// 默认回环监听、Bearer 头认证、无 cookie 已限制了攻击面，但 HTML／JSON 响应仍应防
+/// MIME 嗅探、点击劫持与 Referer 泄漏。CSP 只允许同源脚本／样式与同源（含 ws）连接，
+/// 不含 `unsafe-inline`；前端资源全部为同源外部文件（无内联脚本／样式）。
+const SECURITY_HEADERS: [(&str, &str); 4] = [
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    (
+        "content-security-policy",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
+         connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; \
+         form-action 'self'; frame-ancestors 'none'",
+    ),
+];
+
 /// 渲染响应字节：状态行 + 头 + 体。101 不带 Content-Length 与 `connection: close`
 /// （RFC 7230：升级后连接保持——订阅复用，不再立即关闭）。
 fn render_response(response: &HttpResponse) -> Vec<u8> {
@@ -3360,6 +3377,16 @@ fn render_response(response: &HttpResponse) -> Vec<u8> {
         head.push_str(&format!("{name}: {value}\r\n"));
     }
     if response.status != 101 {
+        // 安全头统一追加；响应已显式设置同名头时不重复（后者优先）。
+        for (name, value) in SECURITY_HEADERS {
+            if !response
+                .headers
+                .iter()
+                .any(|(existing, _)| existing.eq_ignore_ascii_case(name))
+            {
+                head.push_str(&format!("{name}: {value}\r\n"));
+            }
+        }
         head.push_str(&format!("content-length: {}\r\n", response.body.len()));
         head.push_str("connection: close\r\n");
     }
@@ -3402,8 +3429,8 @@ mod tests {
         approval_rules_route, busy_or_static, dispatch_subagent_turn, drain_projection_resync,
         drain_turn_pending, ensure_automation_session, finalize_subagent_completion,
         find_subsequence, header_content_length, origin_allowlist, panels_route,
-        parse_projection_resync, prepare_tls, reason, resolve_inbound_mode, respond,
-        run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
+        parse_projection_resync, prepare_tls, reason, render_response, resolve_inbound_mode,
+        respond, run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
         subagent_session_id, turn_intercept, turn_stream_frames,
     };
     use crate::tls;
@@ -7184,5 +7211,42 @@ mod tests {
             whcode_app::list_sessions(&conn, &whcode_app::DefaultPolicy, &actor, true, 10)
                 .expect("列会话");
         assert_eq!(sessions.len(), 2, "非法 ID 不得执行");
+    }
+
+    /// L-3：普通响应统一携带安全头；101 升级响应不带（升级后不是 HTTP 消息）。
+    #[test]
+    fn responses_carry_security_headers_except_upgrade() {
+        let response = api::HttpResponse {
+            status: 200,
+            headers: vec![("content-type".to_string(), "text/html".to_string())],
+            body: b"x".to_vec(),
+        };
+        let rendered = String::from_utf8(render_response(&response)).expect("UTF-8 头");
+        let lowered = rendered.to_ascii_lowercase();
+        for name in [
+            "x-content-type-options: nosniff",
+            "x-frame-options: deny",
+            "referrer-policy: no-referrer",
+            "content-security-policy:",
+        ] {
+            assert!(lowered.contains(name), "缺少安全头 {name}：{rendered}");
+        }
+        // 显式同名头优先，不重复追加。
+        let custom = api::HttpResponse {
+            status: 200,
+            headers: vec![("x-frame-options".to_string(), "SAMEORIGIN".to_string())],
+            body: Vec::new(),
+        };
+        let rendered = String::from_utf8(render_response(&custom)).expect("UTF-8 头");
+        assert_eq!(rendered.matches("x-frame-options").count(), 1, "{rendered}");
+        assert!(rendered.contains("SAMEORIGIN"), "{rendered}");
+
+        let upgrade = api::HttpResponse {
+            status: 101,
+            headers: vec![("upgrade".to_string(), "websocket".to_string())],
+            body: Vec::new(),
+        };
+        let rendered = String::from_utf8(render_response(&upgrade)).expect("UTF-8 头");
+        assert!(!rendered.contains("content-security-policy"), "{rendered}");
     }
 }

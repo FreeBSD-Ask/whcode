@@ -20,6 +20,8 @@ tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
 rand = "0.10"
 whcode-app = { path = "../whcode-app" }
 whcode-domain = { path = "../whcode-domain" }
+# 私钥落盘后的最小权限收紧（restrict_private_file；平台差异收敛在该 crate，NFR-101／ADR-123）。
+whcode-platform = { path = "../whcode-platform" }
 # 仅使用 `duckdb::Connection` 类型（适配器签名透传装配根注入的唯一连接，分层不变；
 # 连接管理在装配根/执行线程）。同 whcode-web 的既有先例。
 duckdb = { version = "=1.20001.0", default-features = false }

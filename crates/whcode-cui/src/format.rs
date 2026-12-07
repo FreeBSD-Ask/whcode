@@ -12,6 +12,8 @@
 
 use std::io::IsTerminal;
 
+use whcode_domain::strip_terminal_controls;
+
 /// 标签列宽（显示列；CJK 记 2 列）。
 pub const LABEL_WIDTH: usize = 12;
 
@@ -96,22 +98,25 @@ impl Styler {
     pub fn record(self, title: Option<&str>, rows: &[(&str, &str)]) -> String {
         let mut lines: Vec<String> = Vec::with_capacity(rows.len() + usize::from(title.is_some()));
         if let Some(title) = title {
-            lines.push(self.bold(title));
+            // 内容先剥离终端控制字符再加样式（样式只由本模块生成，内容永不携带）。
+            lines.push(self.bold(&strip_terminal_controls(title)));
         }
         for (label, value) in rows {
+            let label = strip_terminal_controls(label);
+            let value = strip_terminal_controls(value);
             if label.is_empty() {
-                lines.push((*value).to_string());
+                lines.push(value);
                 continue;
             }
             if value.is_empty() {
-                lines.push(label.to_string());
+                lines.push(label);
                 continue;
             }
             lines.push(if self.rtl {
                 // RTL：值在前，标签贴右缘，保持列宽对齐。
-                format!("{}{}", value, pad_left(label, LABEL_WIDTH))
+                format!("{}{}", value, pad_left(&label, LABEL_WIDTH))
             } else {
-                format!("{}{}", pad_right(label, LABEL_WIDTH), value)
+                format!("{}{}", pad_right(&label, LABEL_WIDTH), value)
             });
         }
         lines.join("\n")
@@ -126,8 +131,21 @@ impl Styler {
         if columns == 0 {
             return String::new();
         }
+        // 单元格是不可信内容：先剥离终端控制字符，再计算显示宽度与排版。
+        let headers: Vec<String> = headers
+            .iter()
+            .map(|header| strip_terminal_controls(header))
+            .collect();
+        let rows: Vec<Vec<String>> = rows
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|cell| strip_terminal_controls(cell))
+                    .collect()
+            })
+            .collect();
         let mut widths: Vec<usize> = headers.iter().map(|header| display_width(header)).collect();
-        for row in rows {
+        for row in &rows {
             for (index, cell) in row.iter().enumerate().take(columns) {
                 if let Some(width) = widths.get_mut(index) {
                     *width = (*width).max(display_width(cell));
@@ -143,7 +161,7 @@ impl Styler {
         };
         let widths_ordered: Vec<usize> = order.iter().map(|index| widths[*index]).collect();
         let mut lines: Vec<String> = Vec::with_capacity(rows.len() + 1);
-        let header_cells: Vec<&str> = order.iter().map(|index| headers[*index]).collect();
+        let header_cells: Vec<&str> = order.iter().map(|index| headers[*index].as_str()).collect();
         lines.push(self.bold(&join_row(&header_cells, &widths_ordered)));
         for row in rows {
             let cells: Vec<&str> = order

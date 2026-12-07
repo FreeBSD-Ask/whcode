@@ -19,7 +19,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use whcode_domain::WhError;
 
-use crate::paths::resolve_in_workspace;
+use crate::paths::{ensure_within_workspace, resolve_in_workspace};
 use crate::registry::{
     ParamType, SideEffectScope, Tool, ToolDescriptor, ToolOutput, ToolParameter, validate_arguments,
 };
@@ -71,6 +71,7 @@ pub fn entries_from_arguments(workspace: &Path, arguments: &Value) -> Result<Vec
             )));
         }
         let resolved = resolve_in_workspace(workspace, trimmed)?;
+        ensure_within_workspace(workspace, &resolved)?;
         let metadata = resolved
             .metadata()
             .map_err(|err| invalid(format!("交付物路径无法访问：{trimmed}（{err}）")))?;

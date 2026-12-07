@@ -22,7 +22,7 @@ use std::time::Instant;
 use serde_json::Value;
 use whcode_domain::{ErrorCode, WhError};
 
-use crate::paths::resolve_in_workspace;
+use crate::paths::{ensure_within_workspace, resolve_in_workspace};
 use crate::registry::{
     ParamType, SideEffectScope, Tool, ToolDescriptor, ToolOutput, ToolParameter, bound_output,
     validate_arguments,
@@ -181,6 +181,7 @@ impl LspTool {
             .and_then(Value::as_str)
             .ok_or_else(|| WhError::invalid_state("参数 path 必须为字符串".to_string()))?;
         let path = resolve_in_workspace(workspace, raw_path)?;
+        ensure_within_workspace(workspace, &path)?;
         let (line, character) = if self.kind.needs_position() {
             (
                 one_based(arguments, "line")?,

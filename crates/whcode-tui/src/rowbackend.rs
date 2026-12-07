@@ -408,7 +408,14 @@ impl<W: Write> Backend for RowBackend<W> {
             if x >= self.size.width || y >= self.size.height {
                 continue;
             }
-            self.rows[usize::from(y)][usize::from(x)] = cell.clone();
+            // L-5：单元格文本来自不可信内容（模型/工具/文件），写入缓冲前剥离终端控制
+            // 字符；样式由 widget 生成，内容永不携带转义序列。
+            let mut cell = cell.clone();
+            if cell.symbol().chars().any(char::is_control) {
+                let cleaned = whcode_domain::strip_terminal_controls(cell.symbol());
+                cell.set_symbol(&cleaned);
+            }
+            self.rows[usize::from(y)][usize::from(x)] = cell;
             dirty.insert(y);
         }
         // 先实测本帧新出现的字形宽度，再按实测值写行；校准会擦掉末行，故由它把该行

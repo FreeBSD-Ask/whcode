@@ -17,6 +17,7 @@ pub mod gate;
 pub mod i18n;
 pub mod sandbox;
 pub mod state;
+pub mod text;
 pub mod theme_tokens;
 pub mod tls;
 pub mod trace;
@@ -46,6 +47,7 @@ pub use sandbox::{
     TOOL_CONTROLS,
 };
 pub use state::{LlmRequestStatus, RuntimeExecutionStatus, SddStage, TaskStatus};
+pub use text::strip_terminal_controls;
 pub use tls::{
     BUILTIN_CA_FILE, CA_BUNDLE_MAX_BYTES, CERT_JSON_MAX_BYTES, CERT_RENEW_WARN_DAYS,
     CERT_VALIDITY_DAYS, CertFileStatus, EXTRA_CA_FILE, InboundMode, MAX_CERT_COUNT, OutboundStatus,

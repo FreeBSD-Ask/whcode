@@ -47,6 +47,56 @@ pub fn resolve_in_workspace(workspace: &Path, raw: &str) -> Result<PathBuf, WhEr
     Ok(resolved)
 }
 
+/// 对 [`resolve_in_workspace`] 的结果做符号链接逃逸检查（纵深防御，FR-729）。
+///
+/// 词法绑定不知道链接目标：工作区内一个 `notes.txt -> ~/.ssh/id_rsa` 的符号链接
+/// 仍会通过前缀检查。本函数沿路径向上找第一个可判定的组件：
+///
+/// - 已存在（含符号链接）：`canonicalize` 后必须仍以规范化的工作区根为前缀；
+/// - 断链符号链接：`canonicalize` 失败即拒绝（fail closed，不猜测目标）；
+/// - 尚不存在的尾部组件：对最近的已存在祖先做同样检查（写路径的目标可能不存在）。
+///
+/// # Errors
+///
+/// 路径逃逸工作区、断链符号链接或文件系统访问失败时返回 [`ErrorCode::InvalidState`]。
+pub fn ensure_within_workspace(workspace: &Path, resolved: &Path) -> Result<(), WhError> {
+    let root = std::fs::canonicalize(workspace).map_err(|err| {
+        WhError::invalid_state(format!("无法规范化工作区根 {}：{err}", workspace.display()))
+    })?;
+    let mut cursor = resolved;
+    loop {
+        match cursor.symlink_metadata() {
+            Ok(_) => {
+                let canonical = std::fs::canonicalize(cursor).map_err(|err| {
+                    WhError::invalid_state(format!(
+                        "路径 {} 含无法解析的符号链接（断链或目标不可读）：{err}",
+                        cursor.display()
+                    ))
+                })?;
+                let inside = canonical.starts_with(&root);
+                return if inside {
+                    Ok(())
+                } else {
+                    Err(WhError::invalid_state(format!(
+                        "拒绝符号链接逃逸：{} 解析到工作区外的 {}",
+                        cursor.display(),
+                        canonical.display()
+                    )))
+                };
+            }
+            Err(_) => match cursor.parent() {
+                Some(parent) => cursor = parent,
+                None => {
+                    return Err(WhError::invalid_state(format!(
+                        "路径 {} 无法绑定到工作区",
+                        resolved.display()
+                    )));
+                }
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,5 +135,43 @@ mod tests {
         assert_eq!(ok, Path::new("D:/WHCode").join("src/lib.rs"));
         let dotted = resolve_in_workspace(workspace, "./src/lib.rs").expect("CurDir 分量剔除");
         assert_eq!(dotted, Path::new("D:/WHCode").join("src/lib.rs"));
+    }
+
+    /// 唯一临时目录（真实文件系统；不依赖平台分支）。
+    fn fixture(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "whcode-paths-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("workspace")).expect("建工作区");
+        std::fs::create_dir_all(dir.join("outside")).expect("建工作区外目录");
+        std::fs::write(dir.join("workspace/inside.txt"), b"ok").expect("写工作区内文件");
+        std::fs::write(dir.join("outside/secret.txt"), b"secret").expect("写工作区外文件");
+        dir
+    }
+
+    #[test]
+    fn symlink_guard_accepts_inside_and_new_paths_rejects_outside() {
+        let dir = fixture("guard");
+        let workspace = dir.join("workspace");
+        // 工作区内已存在文件与尚不存在的新文件（写路径）都放行。
+        ensure_within_workspace(&workspace, &workspace.join("inside.txt")).expect("工作区内文件");
+        ensure_within_workspace(&workspace, &workspace.join("sub/new.txt")).expect("新写路径");
+        // 工作区外已存在文件（等价于符号链接解析到外部）必须拒绝。
+        let err = ensure_within_workspace(&workspace, &dir.join("outside/secret.txt"))
+            .expect_err("工作区外目标必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("逃逸"), "{err}");
+        // 前缀相似但不相同的兄弟目录同样拒绝（不是字符串前缀比较）。
+        std::fs::create_dir_all(dir.join("workspace-evil")).expect("建相似目录");
+        std::fs::write(dir.join("workspace-evil/x.txt"), b"x").expect("写相似目录文件");
+        ensure_within_workspace(&workspace, &dir.join("workspace-evil/x.txt"))
+            .expect_err("相似前缀目录必须拒绝");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

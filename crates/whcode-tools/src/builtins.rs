@@ -17,7 +17,7 @@ use std::time::Instant;
 use serde_json::Value;
 use whcode_domain::WhError;
 
-use crate::paths::resolve_in_workspace;
+use crate::paths::{ensure_within_workspace, resolve_in_workspace};
 use crate::registry::{
     DEFAULT_TOOL_TIMEOUT_MS, ParamType, SideEffectScope, Tool, ToolDescriptor, ToolOutput,
     ToolParameter, bound_output, validate_arguments,
@@ -172,6 +172,7 @@ impl Tool for ReadFile {
         validate_arguments(&descriptor, arguments)?;
         let raw = string_argument(arguments, "path")?;
         let path = resolve_in_workspace(workspace, raw)?;
+        ensure_within_workspace(workspace, &path)?;
         let (content, _) = read_bounded(&path)?;
         Ok(bound_output(content))
     }
@@ -219,6 +220,7 @@ impl Tool for WriteFile {
         let raw = string_argument(arguments, "path")?;
         let content = string_argument(arguments, "content")?;
         let path = resolve_in_workspace(workspace, raw)?;
+        ensure_within_workspace(workspace, &path)?;
         let existed = path.exists();
         let old_text = if existed {
             read_bounded(&path)?.0
@@ -293,6 +295,7 @@ impl Tool for EditFile {
             return Err(invalid("expected_count 须为正整数".to_string()));
         }
         let path = resolve_in_workspace(workspace, raw)?;
+        ensure_within_workspace(workspace, &path)?;
         let (old_text, _) = read_bounded(&path)?;
         let occurrences = old_text.matches(old_string).count();
         if occurrences != expected {
@@ -336,6 +339,7 @@ impl Tool for ListDir {
         validate_arguments(&descriptor, arguments)?;
         let raw = arguments.get("path").and_then(Value::as_str).unwrap_or(".");
         let path = resolve_in_workspace(workspace, raw)?;
+        ensure_within_workspace(workspace, &path)?;
         let mut names: Vec<String> = Vec::new();
         for entry in fs::read_dir(&path).map_err(|err| invalid(format!("读目录失败：{err}")))?
         {

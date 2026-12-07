@@ -77,6 +77,9 @@ pub fn open_workspace_db(workspace: &Path, config: &Config) -> Result<Connection
             format!("打开数据库失败（{}）：{err}", db_path.display()),
         )
     })?;
+    // 数据库含全部会话与事件正文：Unix 收紧到 0600（Windows 继承工作区 ACL，
+    // ADR-040 同一信任边界）。失败即拒绝启动，不带着过宽权限继续。
+    whcode_platform::restrict_private_file(&db_path)?;
     // DuckDB 接受正斜杠路径；单引号按 SQL 字面量规则转义（路径含 `'` 的极端情形）。
     let temp_literal = temp_directory
         .display()

@@ -118,6 +118,8 @@ pub fn load_or_create_host_key(workspace: &Path) -> Result<HostKey, WhError> {
             format!("写入主机密钥失败（{}）：{err}", tmp.display()),
         )
     })?;
+    // 私钥最小权限：Unix 0600（rename 保留权限）；Windows 继承工作区 ACL（ADR-040 威胁模型）。
+    whcode_platform::restrict_private_file(&tmp)?;
     std::fs::rename(&tmp, &path).map_err(|err| {
         let _ = std::fs::remove_file(&tmp);
         WhError::new(

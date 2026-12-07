@@ -13,6 +13,16 @@
 
 ### 变更
 
+- **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
+  可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
+  5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0
+  （RUSTSEC-2026-0442）；工具路径新增符号链接逃逸与断链拒绝（`ensure_within_workspace`，
+  覆盖内建文件工具、交付物登记与 LSP 查询）；Web 响应统一安全头（CSP／nosniff／
+  X-Frame-Options／Referrer-Policy）；SSH 主机私钥与工作区数据库在 Unix 上收紧为 0600；
+  TUI 绘制与 CUI 排版统一剥离终端控制序列（`strip_terminal_controls`）。`lru` 0.16.4
+  复核为不可达（上游 `cryoglyph` 不调用 `pop`），`chrono`／`pin-utils`／`ttf-parser`
+  的 unmaintained 标记跟踪上游。全量测试、clippy `-D warnings`、契约测试与 Code Scanning
+  查询全绿；`cargo audit` 因 GitHub 不可达，依赖查询以 OSV API 完成。
 - **打包器迁移 Rust（2026-12-07，G5／T457／FR-828／ADR-107）**：`package-windows.py` 迁为
   `whcode-xtask package-windows`（白名单打包、`SOURCE_DATE_EPOCH` 驱动的确定性 zip、
   内置 ZIP 读取器的仓库外安装验证、记录落盘；参数 `--target`／`--out`／`--verify`／
