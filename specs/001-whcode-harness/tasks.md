@@ -4198,6 +4198,25 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：以可复现证据判定全仓安全状态；目标：审计报告＋全部可修复项
   落地；用户意图：不计成本解决所有问题；判据：门禁全绿、依赖 advisory 清零或登记、纵深项有测试；
   非目标：不改变验收平台与既有威胁模型；手段后置——先复核可达性再选修复方式）
+  **第二轮（2026-12-08 人工全量审计，不使用 CodeQL 等既有工具）**：按用户指令对全部非文档／
+  非数据库文件做人工静态审计（323 个 `.rs`、24 个 TOML、7 个工作流、25 个迁移 SQL、前端资产与
+  CI 脚本；方法论：OWASP ASVS 5.0／WSTG／Secure Code Review Cheat Sheet、ANSSI Secure Rust
+  Guidelines、CWE-829 等），发现 10 项（1 严重、2 高、3 中、4 低），全部收口：
+  ① `whcode-app::workspace_trust` 统一工作区信任清单（`profiles`／`lsp`／`webhooks`／`shell`
+  四类，用户配置目录 `whcode-trust.json`，内容 SHA-256 绑定，`whcode trust grant|revoke|status`），
+  工作区 `profiles.json` 未信任不加载，`CredentialRef::File` 强制仓库外绝对路径；
+  ② LSP 装配按信任门禁注册；③ webhook 真实投递按信任门禁且 `token_env` 限
+  `WHCODE_WEBHOOK_` 前缀；④ shell 免审批白名单改由用户级 `WHCODE_SHELL_ALLOWLIST`／
+  `shell-allowlist.json` 提供，工作区文件只作 opt-in；⑤ SSH 会话主体改为公钥指纹
+  （`ssh:SHA256:…`），用户名只进审计；⑥ Hook 指纹纳入入口脚本 SHA-256 与绑定失败原因；
+  ⑦ CSP `connect-src` 按实际监听来源展开、不再使用 `ws:`／`wss:` scheme 源；
+  ⑧ HTTP 解析拒绝 `Transfer-Encoding` 与重复／非法 `Content-Length`，体只取声明长度；
+  ⑨ `runtime.install` 加 256 MiB 载荷上限并澄清 FNV64 只作完整性；⑩ 前像捕获／恢复补
+  `ensure_within_workspace`。证据：`docs/adr/ADR-125-workspace-config-trust-and-audit-hardening.md`、
+  `docs/adr/ADR-126-ssh-principal-binds-key-fingerprint.md`、`local/security-audit-2026-12-08.md`
+  （本机报告，不入库）；新增测试覆盖信任未登记／内容变化失配／清单在工作区内拒绝、token 前缀、
+  脚本内容换指纹、CSP 来源、请求边界、载荷上限与 SSH 主体。**未取得**：动态渗透与 fuzz、
+  依赖 CVE 复核（按要求未运行 cargo-audit）、Windows ACL 实测。
 
 ## Tasks（2026-12-08 追加）：ZCode 4.2.0 功能与 UI 1:1 对齐（任务书 v6）
 

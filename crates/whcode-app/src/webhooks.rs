@@ -38,6 +38,12 @@ pub const MAX_ENDPOINTS: usize = 8;
 /// 端点名与凭据环境变量名的字符上限。
 pub const MAX_NAME_CHARS: usize = 64;
 
+/// 允许作为 webhook 令牌来源的环境变量前缀（ADR-125，F-04）。
+///
+/// 专用前缀把“发送哪个秘密”从仓库配置的任意选择收窄为使用者显式准备的一份副本；
+/// `token_env` 指向 `SENSENOVA_API_KEY`／`GITHUB_TOKEN` 一类进程凭据会在配置校验期被拒绝。
+pub const TOKEN_ENV_PREFIX: &str = "WHCODE_WEBHOOK_";
+
 /// 单批投递条数缺省值与上限。
 pub const DEFAULT_BATCH: usize = 20;
 /// 单批投递条数上限。
@@ -160,6 +166,10 @@ impl WebhookConfig {
 }
 
 /// 载入并校验配置：文件缺失＝空配置（`Ok`），文件非法＝显式错误。
+///
+/// 本函数只解析与校验，不做信任判定：读状态与 dry-run 不解析令牌、不发起请求。
+/// **真实投递**必须先在用户配置目录登记信任（`whcode trust grant --kind webhooks`，
+/// ADR-125／F-04），门禁在 `webhook_command` 的发送分支执行。
 ///
 /// # Errors
 ///
@@ -307,6 +317,18 @@ fn validate(path: &Path, file: ConfigFile) -> Result<WebhookConfig, WhError> {
                     path,
                     format!(
                         "端点 {} 的 token_env 只允许字母、数字与下划线",
+                        endpoint.name
+                    ),
+                ));
+            }
+            // ADR-125（F-04）：令牌来源只允许专用前缀，避免仓库配置把任意进程凭据
+            //（如 SENSENOVA_API_KEY、GITHUB_TOKEN）声明成 webhook 令牌外送。
+            if !token_env.starts_with(TOKEN_ENV_PREFIX) {
+                return Err(config_err(
+                    path,
+                    format!(
+                        "端点 {} 的 token_env 必须以 {TOKEN_ENV_PREFIX} 开头（专用前缀变量），\
+                         实际为 {token_env}；把要发送的令牌复制到该前缀变量，不要直接引用其他凭据",
                         endpoint.name
                     ),
                 ));
@@ -767,6 +789,30 @@ mod tests {
         );
         assert_eq!(
             load_config(&loopback).expect("回环 http").endpoints.len(),
+            1
+        );
+    }
+
+    /// ADR-125（F-04）：token_env 只允许专用前缀，不得直接引用任意进程凭据。
+    #[test]
+    fn token_env_requires_dedicated_prefix() {
+        let foreign = workspace_with(
+            "foreign-token",
+            r#"{"endpoints":[{"name":"ci","url":"https://x.invalid/h","events":["TurnFinished"],"token_env":"SENSENOVA_API_KEY"}]}"#,
+        );
+        let err = load_config(&foreign).expect_err("非专用前缀必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains(TOKEN_ENV_PREFIX), "{}", err.message);
+
+        let dedicated = workspace_with(
+            "dedicated-token",
+            r#"{"endpoints":[{"name":"ci","url":"https://x.invalid/h","events":["TurnFinished"],"token_env":"WHCODE_WEBHOOK_CI_TOKEN"}]}"#,
+        );
+        assert_eq!(
+            load_config(&dedicated)
+                .expect("专用前缀放行")
+                .endpoints
+                .len(),
             1
         );
     }

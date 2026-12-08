@@ -709,6 +709,8 @@ struct Client {
     last_active: Instant,
     /// 标记待回收：tick 末统一移除并注销（[`reap`]）。
     dead: bool,
+    /// 本连接响应使用的 CSP（按启动时实际监听来源生成；F-07）。
+    csp: String,
 }
 
 /// 服务循环：单线程非阻塞多路复用（结构、正负与失效条件见模块文档并发设计档案）。
@@ -730,6 +732,8 @@ fn serve_loop(
     let policy = DefaultPolicy;
     let mut state = BroadcastState::new();
     let mut clients: Vec<Client> = Vec::new();
+    // 每连接响应共享同一 CSP（按实际监听来源生成；F-07）。
+    let csp = security_policy(&security.origins);
     // 游标起点 = 启动时工作区最大 seq（与 build_snapshot().event_cursor 同一底层
     // `query::latest_seq`；直接取它是因为快照还要求已存在会话，空库会 NotFound）。
     // v1 只广播启动后的新事件；历史经 /api/events 补拉（FR-202/605）。
@@ -775,7 +779,7 @@ fn serve_loop(
             return Ok(());
         }
         let mut progressed = false;
-        accept_ready(&listener, &mut clients, &mut progressed, tls.as_ref());
+        accept_ready(&listener, &mut clients, &mut progressed, tls.as_ref(), &csp);
         // 连接槽（ADR-058）：turn 工作线程持锁时为 `None`——静态资产照常服务，
         // 触库请求显式 503 busy（不静默阻塞唯一循环线程）；事件轮询跳过，
         // turn 结束后批次自然补齐（实时流量由 delta 帧承载）。
@@ -1332,6 +1336,7 @@ fn accept_ready(
     clients: &mut Vec<Client>,
     progressed: &mut bool,
     tls: Option<&Arc<ServerConfig>>,
+    csp: &str,
 ) {
     loop {
         match listener.accept() {
@@ -1366,6 +1371,7 @@ fn accept_ready(
                     },
                     last_active: Instant::now(),
                     dead: false,
+                    csp: csp.to_string(),
                 });
             }
             Err(err) if err.kind() == ErrorKind::WouldBlock => return,
@@ -1564,7 +1570,7 @@ fn route_reply(client: &mut Client, reply: Reply, state: &mut BroadcastState) {
     match state.register() {
         Ok(id) => enter_writing(client, &reply, Some(id)),
         Err(_) => {
-            let mut bytes = render_response(&reply.response);
+            let mut bytes = render_response(&reply.response, &client.csp);
             bytes.extend_from_slice(&close_frame(CLOSE_TRY_AGAIN_LATER));
             enter_writing_bytes(client, bytes, None);
         }
@@ -1573,7 +1579,7 @@ fn route_reply(client: &mut Client, reply: Reply, state: &mut BroadcastState) {
 
 /// 进入响应写出阶段（`pos: 0`；写停滞计时从此刻起）。
 fn enter_writing(client: &mut Client, reply: &Reply, become_subscriber: Option<ClientId>) {
-    let bytes = render_response(&reply.response);
+    let bytes = render_response(&reply.response, &client.csp);
     enter_writing_bytes(client, bytes, become_subscriber);
 }
 
@@ -3363,26 +3369,46 @@ fn settings_response(security: &ServeSecurity) -> HttpResponse {
     }
 }
 
-/// 统一安全响应头（纵深防御；L-3）。
+/// 统一安全响应头（纵深防御；L-3）。CSP 按实际监听来源单独生成（见
+/// [`security_policy`]），不放在本表里。
 ///
 /// 默认回环监听、Bearer 头认证、无 cookie 已限制了攻击面，但 HTML／JSON 响应仍应防
-/// MIME 嗅探、点击劫持与 Referer 泄漏。CSP 只允许同源脚本／样式与同源（含 ws）连接，
-/// 不含 `unsafe-inline`；前端资源全部为同源外部文件（无内联脚本／样式）。
-const SECURITY_HEADERS: [(&str, &str); 4] = [
+/// MIME 嗅探、点击劫持与 Referer 泄漏。前端资源全部为同源外部文件（无内联脚本／样式）。
+const SECURITY_HEADERS: [(&str, &str); 3] = [
     ("x-content-type-options", "nosniff"),
     ("x-frame-options", "DENY"),
     ("referrer-policy", "no-referrer"),
-    (
-        "content-security-policy",
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
-         connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; \
-         form-action 'self'; frame-ancestors 'none'",
-    ),
 ];
+
+/// 生成 CSP：`connect-src` 只允许同源与**本进程实际监听来源**的 WebSocket（F-07）。
+///
+/// 不用 scheme 源 `ws:`／`wss:`——按 CSP3 它会放行任意主机的 WebSocket，与“只允许同源
+/// 连接”的声明不符。也不能只写 `'self'`：各浏览器对 `'self'` 是否覆盖 ws 方案并不一致
+/// （MDN connect-src 注记、w3c/webappsec-csp#7）。因此按启动时的 Origin 允许集逐个展开
+/// `ws://host:port`（TLS 档位为 `wss://host:port`），实际监听地址之外一律不放行。
+#[must_use]
+fn security_policy(origins: &[String]) -> String {
+    let mut connect = vec!["'self'".to_string()];
+    for origin in origins {
+        if let Some(authority) = origin.strip_prefix("https://") {
+            connect.push(format!("wss://{authority}"));
+        } else if let Some(authority) = origin.strip_prefix("http://") {
+            connect.push(format!("ws://{authority}"));
+        }
+    }
+    connect.sort();
+    connect.dedup();
+    format!(
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; \
+         connect-src {}; object-src 'none'; base-uri 'none'; form-action 'self'; \
+         frame-ancestors 'none'",
+        connect.join(" ")
+    )
+}
 
 /// 渲染响应字节：状态行 + 头 + 体。101 不带 Content-Length 与 `connection: close`
 /// （RFC 7230：升级后连接保持——订阅复用，不再立即关闭）。
-fn render_response(response: &HttpResponse) -> Vec<u8> {
+fn render_response(response: &HttpResponse, csp: &str) -> Vec<u8> {
     let mut head = format!(
         "HTTP/1.1 {} {}\r\n",
         response.status,
@@ -3401,6 +3427,13 @@ fn render_response(response: &HttpResponse) -> Vec<u8> {
             {
                 head.push_str(&format!("{name}: {value}\r\n"));
             }
+        }
+        if !response
+            .headers
+            .iter()
+            .any(|(existing, _)| existing.eq_ignore_ascii_case("content-security-policy"))
+        {
+            head.push_str(&format!("content-security-policy: {csp}\r\n"));
         }
         head.push_str(&format!("content-length: {}\r\n", response.body.len()));
         head.push_str("connection: close\r\n");
@@ -4416,6 +4449,7 @@ mod tests {
             },
             last_active: Instant::now(),
             dead: false,
+            csp: super::security_policy(&[]),
         }
     }
 
@@ -4439,7 +4473,13 @@ mod tests {
         let mut progressed = false;
         let deadline = Instant::now() + Duration::from_secs(2);
         while !progressed && Instant::now() < deadline {
-            accept_ready(&listener, &mut clients, &mut progressed, Some(&config));
+            accept_ready(
+                &listener,
+                &mut clients,
+                &mut progressed,
+                Some(&config),
+                &super::security_policy(&[]),
+            );
             if !progressed {
                 std::thread::sleep(Duration::from_millis(10));
             }
@@ -5560,6 +5600,7 @@ mod tests {
                 },
                 last_active: Instant::now(),
                 dead: false,
+                csp: super::security_policy(&[]),
             },
             peer,
         )
@@ -6560,11 +6601,14 @@ mod tests {
         );
         let bad = busy_or_static(bad_raw.as_bytes(), &security, &actor);
         assert_eq!(bad.response.status, 400);
-        let missing = busy_or_static(
-            decide_raw.replace("AR-ROUTE", "AR-MISSING").as_bytes(),
-            &security,
-            &actor,
+        // 未知请求 id：体长度按实际内容重算（请求边界只取声明长度）。
+        let missing_body = decide_body.replace("AR-ROUTE", "AR-MISSING");
+        let missing_raw = format!(
+            "POST /api/approvals/decide HTTP/1.1\r\nhost: 127.0.0.1\r\n\
+             content-type: application/json\r\ncontent-length: {}\r\n\r\n{missing_body}",
+            missing_body.len()
         );
+        let missing = busy_or_static(missing_raw.as_bytes(), &security, &actor);
         assert_eq!(missing.response.status, 404);
     }
 
@@ -7236,8 +7280,17 @@ mod tests {
             headers: vec![("content-type".to_string(), "text/html".to_string())],
             body: b"x".to_vec(),
         };
-        let rendered = String::from_utf8(render_response(&response)).expect("UTF-8 头");
+        let csp = super::security_policy(&["http://127.0.0.1:8080".to_string()]);
+        let rendered = String::from_utf8(render_response(&response, &csp)).expect("UTF-8 头");
         let lowered = rendered.to_ascii_lowercase();
+        assert!(
+            lowered.contains("connect-src 'self' ws://127.0.0.1:8080"),
+            "CSP 必须只放行实际监听来源的 ws 来源（F-07）：{rendered}"
+        );
+        assert!(
+            !lowered.contains("connect-src 'self' ws: wss:"),
+            "不得再用 scheme 源放行任意主机：{rendered}"
+        );
         for name in [
             "x-content-type-options: nosniff",
             "x-frame-options: deny",
@@ -7252,7 +7305,7 @@ mod tests {
             headers: vec![("x-frame-options".to_string(), "SAMEORIGIN".to_string())],
             body: Vec::new(),
         };
-        let rendered = String::from_utf8(render_response(&custom)).expect("UTF-8 头");
+        let rendered = String::from_utf8(render_response(&custom, &csp)).expect("UTF-8 头");
         assert_eq!(rendered.matches("x-frame-options").count(), 1, "{rendered}");
         assert!(rendered.contains("SAMEORIGIN"), "{rendered}");
 
@@ -7261,7 +7314,7 @@ mod tests {
             headers: vec![("upgrade".to_string(), "websocket".to_string())],
             body: Vec::new(),
         };
-        let rendered = String::from_utf8(render_response(&upgrade)).expect("UTF-8 头");
+        let rendered = String::from_utf8(render_response(&upgrade, &csp)).expect("UTF-8 头");
         assert!(!rendered.contains("content-security-policy"), "{rendered}");
     }
 }

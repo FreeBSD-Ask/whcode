@@ -254,6 +254,18 @@ impl AuthScheme {
         }
     }
 
+    /// 凭据来源声明（**不求值**；装配期做“凭据文件必须在仓库外”等路径约束校验用，
+    /// ADR-031 决策 6／ADR-125）。无鉴权方案返回 `None`。
+    #[must_use]
+    pub fn credential(&self) -> Option<&CredentialRef> {
+        match self {
+            Self::None => None,
+            Self::Bearer { credential }
+            | Self::Header { credential, .. }
+            | Self::Query { credential, .. } => Some(credential),
+        }
+    }
+
     /// 按方案求值凭据并生成注入项（T162；FR-203／NFR-213）。
     ///
     /// `prefix` 原样拼接在密钥之前（需要空格时请显式包含，例如 `Bearer `）。

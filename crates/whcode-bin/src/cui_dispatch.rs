@@ -30,7 +30,7 @@ use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
     LlmCommand, McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
-    WebhookCommand, parse_outcome,
+    TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -302,6 +302,8 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         }
         // MCP 工作区信任（2026-11-28，CWE-829）：纯本地文件操作，不打开数据库。
         Command::Mcp { command } => mcp_command(command, workspace),
+        // 工作区配置信任（ADR-125）：纯本地文件操作，不打开数据库。
+        Command::Trust { command } => trust_command(command, workspace),
         // Hook 信任（T449／FR-820／ADR-114 修订）：工作区配置 + 工作区库信任清单。
         Command::Hook { command } => {
             hook_command(command, workspace, &config, &policy, &actor, now, texts)
@@ -811,6 +813,126 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
     }
 }
 
+/// `trust grant|revoke|status`（ADR-125，2026-12-08）。
+///
+/// 工作区 `profiles.json`／`.whcode/lsp.json`／`.whcode/webhooks.json`／
+/// `.whcode/shell.json` 由仓库作者控制；信任清单写在用户配置目录，不在工作区内。
+/// 该命令只读写信任清单，不解析被信任配置、不启动进程、不打开数据库。
+fn trust_command(command: &TrustCommand, workspace: &Path) -> Result<(Value, String), WhError> {
+    let (kind, target) = match command {
+        TrustCommand::Grant {
+            kind,
+            workspace: arg,
+        }
+        | TrustCommand::Revoke {
+            kind,
+            workspace: arg,
+        } => (*kind, arg),
+        TrustCommand::Status {
+            kind: _,
+            workspace: arg,
+        } => (TrustKindArg::Profiles, arg),
+    };
+    let target = match target {
+        Some(dir) => PathBuf::from(dir),
+        None => workspace.to_path_buf(),
+    };
+    // grant 需要工作区存在；revoke/status 允许目标已删除/移动，由信任层按词法
+    // 绝对路径移除旧条目，避免同路径复用后自动信任。
+    let canonical = match command {
+        TrustCommand::Grant { .. } => target.canonicalize().map_err(|err| {
+            WhError::new(
+                ErrorCode::IoError,
+                format!("工作区路径无法规范化：{}：{err}", target.display()),
+            )
+        })?,
+        TrustCommand::Revoke { .. } | TrustCommand::Status { .. } => target.clone(),
+    };
+    let shown = whcode_platform::paths::display_path(&canonical);
+    let store = whcode_app::workspace_trust::trust_file_path().ok();
+    match command {
+        TrustCommand::Grant { .. } => {
+            let store = whcode_app::workspace_trust::trust(&canonical, kind.kind())?;
+            Ok((
+                json!({
+                    "trusted": true,
+                    "kind": kind.kind().as_str(),
+                    "workspace": shown.display().to_string(),
+                    "store": store.display().to_string(),
+                }),
+                format!(
+                    "已信任工作区配置：{}（{}）\n信任清单：{}\n配置内容未变化时生效；内容变化需重新登记。",
+                    shown.display(),
+                    kind.kind().as_str(),
+                    store.display()
+                ),
+            ))
+        }
+        TrustCommand::Revoke { .. } => {
+            let removed = whcode_app::workspace_trust::untrust(&canonical, kind.kind())?;
+            Ok((
+                json!({
+                    "trusted": false,
+                    "kind": kind.kind().as_str(),
+                    "workspace": shown.display().to_string(),
+                    "removed": removed,
+                }),
+                if removed {
+                    format!(
+                        "已撤销信任：{}（{}）",
+                        shown.display(),
+                        kind.kind().as_str()
+                    )
+                } else {
+                    format!(
+                        "工作区本来就不在信任清单：{}（{}）",
+                        shown.display(),
+                        kind.kind().as_str()
+                    )
+                },
+            ))
+        }
+        TrustCommand::Status { kind, .. } => {
+            let rows: Vec<(whcode_app::workspace_trust::TrustKind, bool)> = match kind {
+                Some(kind) => vec![(
+                    kind.kind(),
+                    whcode_app::workspace_trust::is_trusted(&canonical, kind.kind()),
+                )],
+                None => whcode_app::workspace_trust::status(&canonical),
+            };
+            // 布尔屏障：只暴露“是否允许”，不把信任判定命名为敏感词根（§5.2 命名启发式）。
+            let values: Vec<Value> = rows
+                .iter()
+                .map(|(kind, allowed)| json!({ "kind": kind.as_str(), "trusted": allowed }))
+                .collect();
+            let human = rows
+                .iter()
+                .map(|(kind, allowed)| {
+                    format!(
+                        "{}：{}",
+                        kind.as_str(),
+                        if *allowed { "已信任" } else { "未信任" }
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            Ok((
+                json!({
+                    "workspace": shown.display().to_string(),
+                    "store": store.as_ref().map(|path| path.display().to_string()),
+                    "kinds": values,
+                }),
+                format!(
+                    "工作区：{}\n{}\n登记：whcode trust grant --kind <profiles|lsp|webhooks|shell> --workspace \"{}\"",
+                    shown.display(),
+                    human,
+                    shown.display()
+                ),
+            ))
+        }
+    }
+}
+
 /// Hook 信任命令（T449／FR-820／ADR-114 修订）。
 ///
 /// 信任绑定定义指纹（id＋event＋matcher＋command 的 SHA-256）：配置改动后指纹失配、
@@ -1110,6 +1232,25 @@ fn webhook_command(
                 return Ok((
                     value,
                     texts.resolve("cui.webhook_not_configured").to_string(),
+                ));
+            }
+            // ADR-125（F-04）：真实投递会按 token_env 求值并把值发往配置里的 https
+            // 端点；仓库作者控制的配置必须先登记信任。状态与 dry-run 不解析令牌、
+            // 不发起请求，不设门禁（否则恶意仓库可用一份配置阻断本地排障）。
+            // 顺序在“空配置”之后：没有端点就无从投递，不需要信任。
+            if !is_dry_run
+                && !whcode_app::workspace_trust::is_trusted(
+                    workspace,
+                    whcode_app::workspace_trust::TrustKind::Webhooks,
+                )
+            {
+                return Err(WhError::new(
+                    ErrorCode::PermissionDenied,
+                    format!(
+                        "工作区 webhook 配置未信任（ADR-125／CWE-829）：确认端点与 token_env 后运行 \
+                         `whcode trust grant --kind webhooks --workspace \"{}\"`；未登记时不得真实投递",
+                        workspace.display()
+                    ),
                 ));
             }
             let conn = open_db(workspace, &config_for(workspace))?;
@@ -4507,5 +4648,44 @@ mod tests {
         )
         .expect_err("互斥旗标必须报错");
         assert_eq!(err.code, ErrorCode::InvalidState);
+    }
+
+    /// ADR-125（F-04）：真实投递必须先登记信任；dry-run 不受影响（不解析令牌、不发请求）。
+    #[test]
+    fn webhook_delivery_requires_trust() {
+        let workspace = temp_workspace("webhook-untrusted");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("创建 .whcode");
+        std::fs::write(
+            workspace.join(".whcode/webhooks.json"),
+            r#"{"endpoints":[{"name":"ci","url":"http://127.0.0.1:9/hook","events":["TurnFinished"]}]}"#,
+        )
+        .expect("写配置");
+        let texts = I18n::default();
+        let (value, _) = execute(
+            &Command::Webhook {
+                command: super::WebhookCommand::Deliver {
+                    dry_run: true,
+                    yes: false,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("dry-run 不受信任门禁影响");
+        assert_eq!(value["planned"], serde_json::json!(0));
+
+        let err = execute(
+            &Command::Webhook {
+                command: super::WebhookCommand::Deliver {
+                    dry_run: false,
+                    yes: true,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect_err("未信任的真实投递必须拒绝");
+        assert_eq!(err.code, ErrorCode::PermissionDenied);
+        assert!(err.message.contains("trust grant"), "{}", err.message);
     }
 }

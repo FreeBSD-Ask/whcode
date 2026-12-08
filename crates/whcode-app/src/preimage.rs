@@ -34,6 +34,9 @@ pub enum PreimageCapture {
 /// 路径解析失败或元数据不可读时返回可操作错误。
 pub fn capture(workspace: &std::path::Path, raw_path: &str) -> Result<PreimageCapture, WhError> {
     let resolved = whcode_tools::resolve_in_workspace(workspace, raw_path)?;
+    // F-10：符号链接逃逸检查——工作区内一个指向 ~/.ssh/id_rsa 的链接会把私钥内容
+    // 读进前像（随后进入事件与模型上下文），必须在读取前拒绝。
+    whcode_tools::ensure_within_workspace(workspace, &resolved)?;
     let Ok(metadata) = resolved.metadata() else {
         // 不存在＝新建；没有“改前内容”可登记。
         return Ok(PreimageCapture::Absent);
@@ -198,6 +201,7 @@ pub fn restore(
     let mut results: Vec<(String, String)> = Vec::with_capacity(rows.len());
     for row in rows {
         let resolved = whcode_tools::resolve_in_workspace(workspace, &row.path)?;
+        whcode_tools::ensure_within_workspace(workspace, &resolved)?;
         let outcome = match (&row.content, row.skipped_reason.as_deref()) {
             (Some(text), _) => match std::fs::write(&resolved, text) {
                 Ok(()) => "restored".to_string(),

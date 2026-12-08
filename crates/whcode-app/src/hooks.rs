@@ -149,12 +149,17 @@ pub fn load_workspace_hooks(workspace: &Path) -> Result<HookRegistry, WhError> {
                 entry.id, entry.event
             ))
         })?;
-        registry.register(HookDefinition {
-            id: entry.id,
-            event,
-            matcher: entry.matcher,
-            command: entry.command,
-        })?;
+        registry.register(bind_script_digest(
+            HookDefinition {
+                id: entry.id,
+                event,
+                matcher: entry.matcher,
+                command: entry.command,
+                script_sha256: None,
+                script_problem: None,
+            },
+            workspace,
+        ))?;
     }
     Ok(registry)
 }
@@ -272,34 +277,71 @@ pub struct HookDefinition {
     pub matcher: Option<String>,
     /// 命令文本（有界；本模块不执行）。
     pub command: String,
+    /// 入口脚本内容的 SHA-256（加载时按工作区绑定；`None`＝命令不引用可识别脚本）。
+    ///
+    /// ADR-125（F-06）：命令首词是相对脚本路径时，信任必须覆盖脚本内容——否则
+    /// 信任一次后 `git pull` 换掉脚本内容即可执行未审批的新代码。
+    pub script_sha256: Option<String>,
+    /// 入口脚本绑定失败原因（缺失／不可读／越界）。`Some` 时指纹含该原因，
+    /// 任何既有信任都会失配，回到未信任（fail closed）。
+    pub script_problem: Option<String>,
 }
 
 impl HookDefinition {
     /// 定义指纹（SHA-256 十六进制）：信任绑定该值而非仅 ID。
     ///
-    /// 规范串为 `id\nevent\nmatcher\ncommand`（matcher 缺省写空串）。命令、事件或
-    /// matcher 任一改动都会改变指纹，持久信任随即失配、回到未信任——配置不构成授权，
-    /// 改动即重新审批。
+    /// 规范串为 `id\nevent\nmatcher\ncommand\nscript_sha256\nscript_problem`
+    /// （缺省写空串）。命令、事件、matcher、入口脚本内容或脚本绑定状态任一改动都会
+    /// 改变指纹，持久信任随即失配、回到未信任——配置不构成授权，改动即重新审批。
     #[must_use]
     pub fn fingerprint(&self) -> String {
         let canonical = format!(
-            "{}\n{}\n{}\n{}",
+            "{}\n{}\n{}\n{}\n{}\n{}",
             self.id.trim(),
             self.event.as_str(),
             self.matcher.as_deref().unwrap_or(""),
-            self.command.trim()
+            self.command.trim(),
+            self.script_sha256.as_deref().unwrap_or(""),
+            self.script_problem.as_deref().unwrap_or("")
         );
         sha256_hex(canonical.as_bytes())
     }
 
     /// 入口脚本是否可识别（FR-842／TB-19）。
     ///
-    /// 命令首词是相对脚本路径时，信任可覆盖到该脚本内容；否则信任只绑定命令文本，
-    /// 前端应显示“未绑定”说明。
+    /// 命令首词是相对脚本路径时，[`Self::fingerprint`] 已绑定脚本内容；
+    /// 否则信任只绑定命令文本，前端应显示“未绑定”说明。
     #[must_use]
     pub fn script_unbound(&self) -> bool {
         script_entry(&self.command).is_none()
     }
+}
+
+/// 把入口脚本内容绑定进 Hook 定义（ADR-125，F-06）。
+///
+/// 只处理 [`script_entry`] 能识别的“首词即相对脚本路径”写法；路径必须全部是普通
+/// 分量（拒绝 `..`／根／盘符），脚本必须可读。失败写入 `script_problem`，使指纹
+/// 与任何既有信任记录失配（fail closed），而不是按“无脚本”静默放行。
+fn bind_script_digest(mut hook: HookDefinition, workspace: &Path) -> HookDefinition {
+    let Some(script) = script_entry(&hook.command) else {
+        return hook;
+    };
+    let relative = Path::new(script);
+    if relative
+        .components()
+        .any(|component| !matches!(component, std::path::Component::Normal(_)))
+    {
+        hook.script_problem = Some(format!("入口脚本路径必须是工作区内相对路径：{script}"));
+        return hook;
+    }
+    let path = workspace.join(relative);
+    match std::fs::read(&path) {
+        Ok(bytes) => hook.script_sha256 = Some(sha256_hex(&bytes)),
+        Err(err) => {
+            hook.script_problem = Some(format!("入口脚本不可读：{}：{err}", path.display()));
+        }
+    }
+    hook
 }
 
 /// 可识别为入口脚本的扩展名（小写比较）。
@@ -722,6 +764,8 @@ mod tests {
             event,
             matcher: matcher.map(str::to_string),
             command: "echo ok".to_string(),
+            script_sha256: None,
+            script_problem: None,
         }
     }
 
@@ -1016,6 +1060,67 @@ mod tests {
     }
 
     #[test]
+    fn fingerprint_binds_entry_script_content() {
+        let dir = std::env::temp_dir().join(format!(
+            "whcode-hook-script-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("scripts")).expect("建脚本目录");
+        let script = dir.join("scripts/fmt.sh");
+        std::fs::write(&script, "echo one\n").expect("写脚本");
+
+        let definition = HookDefinition {
+            id: "fmt".to_string(),
+            event: HookEvent::PreTool,
+            matcher: None,
+            command: "scripts/fmt.sh".to_string(),
+            script_sha256: None,
+            script_problem: None,
+        };
+        let bound = bind_script_digest(definition.clone(), &dir);
+        assert!(bound.script_sha256.is_some(), "可读脚本必须绑定内容哈希");
+        assert!(bound.script_problem.is_none());
+        let fingerprint = bound.fingerprint();
+
+        // 脚本内容变化（git pull 换掉脚本）必须换指纹——既有信任随即失配。
+        std::fs::write(&script, "echo two\n").expect("改脚本");
+        let changed = bind_script_digest(definition.clone(), &dir);
+        assert_ne!(
+            changed.fingerprint(),
+            fingerprint,
+            "入口脚本内容变化必须换指纹"
+        );
+
+        // 脚本缺失：记 problem，指纹与已信任值不同（fail closed，不按“无脚本”放行）。
+        std::fs::remove_file(&script).expect("删脚本");
+        let missing = bind_script_digest(definition.clone(), &dir);
+        assert!(missing.script_problem.is_some(), "缺失脚本必须显式记录");
+        assert_ne!(missing.fingerprint(), fingerprint);
+
+        // 越界脚本路径（..）不得读取工作区外内容。
+        let escape = HookDefinition {
+            command: "../outside.sh".to_string(),
+            ..definition
+        };
+        let escaped = bind_script_digest(escape, &dir);
+        assert!(escaped.script_sha256.is_none());
+        assert!(
+            escaped
+                .script_problem
+                .as_deref()
+                .is_some_and(|reason| reason.contains("相对路径")),
+            "{:?}",
+            escaped.script_problem
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn apply_trust_requires_exact_fingerprint() {
         let mut registry = HookRegistry::new();
         registry
@@ -1144,6 +1249,8 @@ mod tests {
             event: HookEvent::SessionStart,
             matcher: None,
             command: "exit 0".to_string(),
+            script_sha256: None,
+            script_problem: None,
         };
         assert!(
             run_hook_subprocess(&workspace, &ok, &conn, &actor, Duration::from_secs(5)).is_ok(),
@@ -1155,6 +1262,8 @@ mod tests {
             event: HookEvent::SessionStart,
             matcher: None,
             command: "exit 1".to_string(),
+            script_sha256: None,
+            script_problem: None,
         };
         assert!(
             run_hook_subprocess(&workspace, &fail, &conn, &actor, Duration::from_secs(5)).is_err(),
@@ -1166,6 +1275,8 @@ mod tests {
             event: HookEvent::SessionStart,
             matcher: None,
             command: "   ".to_string(),
+            script_sha256: None,
+            script_problem: None,
         };
         assert!(
             run_hook_subprocess(&workspace, &empty, &conn, &actor, Duration::from_secs(5)).is_err(),

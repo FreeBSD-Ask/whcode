@@ -318,6 +318,19 @@ const fn mcp_surface(id: &'static str, effect: EffectClass) -> SurfaceEntry {
     }
 }
 
+/// 构造工作区配置信任命令的 Surface 条目（ADR-125，2026-12-08）；三命令共享同一形状。
+const fn workspace_trust_surface(id: &'static str, effect: EffectClass) -> SurfaceEntry {
+    SurfaceEntry {
+        id,
+        kind: SurfaceKind::Command,
+        capability: Capability::RuntimeManage,
+        effect,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: MCP_FRONTENDS,
+    }
+}
+
 /// 构造 Hook 信任命令的 Surface 条目（T449／FR-820／ADR-114 修订）；三命令共享
 /// 同一形状：只读用 `hook.trust.read`，写用 `hook.trust.write`，写路径留审计。
 const fn hook_surface(
@@ -1520,6 +1533,11 @@ pub const SURFACES: &[SurfaceEntry] = &[
     mcp_surface("mcp.trust", EffectClass::Write),
     mcp_surface("mcp.untrust", EffectClass::Write),
     mcp_surface("mcp.status", EffectClass::Read),
+    // ── workspace trust（ADR-125）：profiles／lsp／webhooks／shell 配置信任清单，
+    //    四端仅 CUI 提供 ───────────────────────────────────────────────────────
+    workspace_trust_surface("trust.grant", EffectClass::Write),
+    workspace_trust_surface("trust.revoke", EffectClass::Write),
+    workspace_trust_surface("trust.status", EffectClass::Read),
     // ── hook（T449／FR-820／ADR-114 修订）：Hook 信任清单，四端仅 CUI 提供 ───
     hook_surface(
         "hook.list",

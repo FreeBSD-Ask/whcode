@@ -137,17 +137,36 @@ impl ServeLlm {
     pub fn from_env(workspace: &Path) -> Result<Self, WhError> {
         let (registry, registry_error) = match profiles_path_from_env() {
             Ok(path) => match ProviderRegistry::load(&path) {
-                Ok(registry) => (Some(registry), None),
+                Ok(registry) => validated_registry(registry, workspace),
                 Err(err) => (None, Some(err.message)),
             },
             Err(err) => {
-                // 回落（ADR-102）：工作区根下的 `profiles.json` 也可直接生效——
-                // GUI 的「添加模型」写的就是这个文件，否则加完永远加载不到。
+                // 回落（ADR-102）：工作区根下的 `profiles.json` 也可生效——GUI 的
+                // 「添加模型」写的就是这个文件，否则加完永远加载不到。
+                //
+                // ADR-125（F-01）：该文件由仓库作者控制，必须先在用户配置目录显式登记
+                // 信任才加载；未登记一律 fail closed，不让仓库自带配置决定端点与凭据来源。
                 let fallback = workspace.join(PROFILES_FILE);
                 if fallback.is_file() {
-                    match ProviderRegistry::load(&fallback) {
-                        Ok(registry) => (Some(registry), None),
-                        Err(load_err) => (None, Some(load_err.message)),
+                    if whcode_app::workspace_trust::is_trusted(
+                        workspace,
+                        whcode_app::workspace_trust::TrustKind::Profiles,
+                    ) {
+                        match ProviderRegistry::load(&fallback) {
+                            Ok(registry) => validated_registry(registry, workspace),
+                            Err(load_err) => (None, Some(load_err.message)),
+                        }
+                    } else {
+                        (
+                            None,
+                            Some(format!(
+                                "工作区 profiles.json 未信任（ADR-125／CWE-829）：确认其端点与凭据来源后运行 \
+                             `whcode trust grant --kind profiles --workspace \"{}\"`；\
+                             未登记时该配置不生效（{}）",
+                                workspace.display(),
+                                err.message
+                            )),
+                        )
                     }
                 } else {
                     (None, Some(err.message))
@@ -187,6 +206,20 @@ impl ServeLlm {
             lsp: self.lsp.clone(),
             subagents: self.subagents,
         }
+    }
+}
+
+/// 剖面注册表加载后统一做凭据路径校验（ADR-031 决策 6／ADR-125）。
+///
+/// 校验失败时**不启用**注册表，把可操作原因放进 `registry_error`（注册表按“未接线”
+/// 语义对外，请求期返回同一错误）；不静默丢弃单条剖面。
+fn validated_registry(
+    registry: ProviderRegistry,
+    workspace: &Path,
+) -> (Option<ProviderRegistry>, Option<String>) {
+    match registry.validate_credential_paths(workspace) {
+        Ok(()) => (Some(registry), None),
+        Err(err) => (None, Some(err.message)),
     }
 }
 

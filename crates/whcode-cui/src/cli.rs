@@ -54,6 +54,12 @@ pub enum Command {
         #[command(subcommand)]
         command: McpCommand,
     },
+    /// 工作区配置信任（ADR-125，2026-12-08）：`profiles.json`／`.whcode/lsp.json`／
+    /// `.whcode/webhooks.json`／`.whcode/shell.json` 由仓库作者控制，登记信任后才生效。
+    Trust {
+        #[command(subcommand)]
+        command: TrustCommand,
+    },
     /// Hook 生命周期与信任（T449／FR-820／ADR-114 修订）：默认拒绝，显式信任绑定定义
     /// 指纹，配置改动即回到待审批。
     Hook {
@@ -204,6 +210,67 @@ pub enum McpCommand {
     },
     /// 查看工作区是否已信任。
     Status {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+}
+
+/// 工作区配置信任种类（ADR-125，2026-12-08）。
+///
+/// 四类配置都由仓库作者控制：模型剖面（端点与凭据来源）、LSP（命令与参数）、
+/// webhook（出站端点与令牌变量名）、shell（执行面 opt-in）。未登记信任时一律不生效。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum TrustKindArg {
+    /// 工作区根 `profiles.json`。
+    Profiles,
+    /// `.whcode/lsp.json`。
+    Lsp,
+    /// `.whcode/webhooks.json`。
+    Webhooks,
+    /// `.whcode/shell.json`。
+    Shell,
+}
+
+impl TrustKindArg {
+    /// 映射到应用层信任种类。
+    #[must_use]
+    pub fn kind(self) -> whcode_app::workspace_trust::TrustKind {
+        match self {
+            Self::Profiles => whcode_app::workspace_trust::TrustKind::Profiles,
+            Self::Lsp => whcode_app::workspace_trust::TrustKind::Lsp,
+            Self::Webhooks => whcode_app::workspace_trust::TrustKind::Webhooks,
+            Self::Shell => whcode_app::workspace_trust::TrustKind::Shell,
+        }
+    }
+}
+
+/// 工作区配置信任子命令（ADR-125）。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum TrustCommand {
+    /// 登记信任：绑定当前配置内容的 SHA-256（内容变化后需重新登记）。
+    Grant {
+        /// 配置种类。
+        #[arg(long, value_enum)]
+        kind: TrustKindArg,
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 撤销信任（立即生效）。
+    Revoke {
+        /// 配置种类。
+        #[arg(long, value_enum)]
+        kind: TrustKindArg,
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+    },
+    /// 查看信任状态（省略 kind 时列出四类）。
+    Status {
+        /// 配置种类。
+        #[arg(long, value_enum)]
+        kind: Option<TrustKindArg>,
         /// 工作区目录（省略时用全局 `--workspace`）。
         #[arg(long)]
         workspace: Option<String>,

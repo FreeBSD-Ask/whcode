@@ -13,6 +13,20 @@
 
 ### 变更
 
+- **工作区配置统一信任与审计加固（2026-12-08，T480 第二轮／ADR-125／ADR-126）**：人工全量
+  安全审计（不使用 CodeQL 等既有工具）发现 10 项并全部收口。新增
+  `whcode_app::workspace_trust`：`profiles.json`／`.whcode/lsp.json`／
+  `.whcode/webhooks.json`／`.whcode/shell.json` 四类仓库作者控制的配置，只有在用户配置目录
+  `whcode-trust.json` 显式登记（内容 SHA-256 绑定）后才生效；CLI `whcode trust
+  grant|revoke|status --kind <…>`。模型剖面：工作区回落未信任不加载，`CredentialRef::File`
+  强制仓库外绝对路径（ADR-031 决策 6 落地）。LSP 装配按信任门禁注册；webhook 真实投递按
+  信任门禁且 `token_env` 只允许 `WHCODE_WEBHOOK_` 前缀；shell 免审批白名单改由用户级
+  `WHCODE_SHELL_ALLOWLIST`／`shell-allowlist.json` 提供，工作区文件只作 opt-in；SSH 会话
+  主体改为公钥指纹（`ssh:SHA256:…`，用户名只进审计）；Hook 指纹纳入入口脚本内容 SHA-256；
+  CSP `connect-src` 按实际监听来源展开（不再用 `ws:`／`wss:` scheme 源）；HTTP 解析拒绝
+  `Transfer-Encoding` 与重复／非法 `Content-Length`；`runtime.install` 加 256 MiB 载荷上限；
+  前像捕获／恢复补符号链接守卫。证据：ADR-125／ADR-126、`local/security-audit-2026-12-08.md`
+  （本机报告，不入库）；新增 14 项测试。
 - **yolo 权限模式（2026-12-08，G2／T442／FR-813／ADR-064 修订）**：会话级权限模式
   `ask`（默认）／`yolo` 落为 log-only 的 `PermissionModeChanged` 事件（可重放、分叉继承、
   可立即撤销），只允许用户切换（模型无切换工具）。`yolo` 下审批闸门把 `ask` 规则自动

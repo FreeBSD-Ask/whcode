@@ -47,7 +47,7 @@ pub enum Method {
     Post,
 }
 
-/// 最小 HTTP 请求（M6 口径：请求行 + 头 + 体；分块传输不支持——收到即 411）。
+/// 最小 HTTP 请求（M6 口径：请求行 + 头 + 体；分块传输不支持——声明即 400 拒绝）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpRequest {
     /// 方法。
@@ -165,12 +165,43 @@ pub fn parse_request(bytes: &[u8]) -> Result<HttpRequest, WhError> {
     };
     let path = parts.next().unwrap_or("/").to_string();
     let mut headers = Vec::new();
+    let mut content_lengths: Vec<String> = Vec::new();
     for line in lines {
-        if let Some((key, value)) = line.split_once(':') {
-            headers.push((key.trim().to_ascii_lowercase(), value.trim().to_string()));
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
+        let key = key.trim().to_ascii_lowercase();
+        let value = value.trim().to_string();
+        // F-08：本服务不实现分块传输；声明 `Transfer-Encoding` 一律拒绝，避免
+        // “代理按分块转发、本服务按无体处理”的语义差（CL.TE 走私的温床）。
+        if key == "transfer-encoding" {
+            return Err(WhError::parse_error(
+                "不支持分块传输（Transfer-Encoding）：请用 Content-Length 发送请求体",
+            ));
         }
+        if key == "content-length" {
+            content_lengths.push(value.clone());
+        }
+        headers.push((key, value));
     }
-    let body = bytes[header_end + 4..].to_vec();
+    // F-08：重复 Content-Length 一律拒绝（RFC 7230 §3.3.2：发送方不得发送多个）。
+    if content_lengths.len() > 1 {
+        return Err(WhError::parse_error(
+            "重复的 Content-Length：请求边界有歧义，拒绝解析",
+        ));
+    }
+    let declared_length = match content_lengths.first() {
+        Some(raw) => Some(
+            raw.parse::<usize>()
+                .map_err(|_| WhError::parse_error(format!("Content-Length 非十进制整数：{raw}")))?,
+        ),
+        None => None,
+    };
+    // 只消费声明的字节数（多出的字节属于流水线请求，本服务不支持——直接丢弃）。
+    let body_end = declared_length.map_or(bytes.len(), |len| {
+        (header_end + 4).saturating_add(len).min(bytes.len())
+    });
+    let body = bytes[header_end + 4..body_end].to_vec();
     security::check_message_size(body.len())?;
     Ok(HttpRequest {
         method,
@@ -4804,6 +4835,29 @@ mod tests {
         assert_eq!(parsed.method, Method::Get);
         assert_eq!(parsed.path, "/api/sessions");
         assert_eq!(parsed.header("Origin"), Some("http://127.0.0.1"));
+    }
+
+    /// F-08：分块传输与重复／非法 Content-Length 一律拒绝；体只取声明长度。
+    #[test]
+    fn request_boundaries_are_unambiguous() {
+        let chunked = b"POST /api/llm/run HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n";
+        let err = parse_request(chunked).expect_err("分块传输必须拒绝");
+        assert!(err.message.contains("Transfer-Encoding"), "{}", err.message);
+
+        let duplicated =
+            b"POST /api/llm/run HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 3\r\n\r\n{}";
+        let err = parse_request(duplicated).expect_err("重复 Content-Length 必须拒绝");
+        assert!(err.message.contains("重复"), "{}", err.message);
+
+        let malformed = b"POST /api/llm/run HTTP/1.1\r\nContent-Length: abc\r\n\r\n{}";
+        let err = parse_request(malformed).expect_err("非法 Content-Length 必须拒绝");
+        assert!(err.message.contains("Content-Length"), "{}", err.message);
+
+        // 只消费声明字节：多出的字节属于流水线请求，不得混入当前体。
+        let pipelined =
+            b"POST /api/llm/run HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}GET /next HTTP/1.1\r\n\r\n";
+        let parsed = parse_request(pipelined).expect("解析");
+        assert_eq!(parsed.body, b"{}");
     }
 
     /// POST 请求：写命令一律 JSON 体（§8.1）。

@@ -22,12 +22,45 @@ use whcode_tools::{
 
 /// 构造 LSP 执行器：未配置服务器时返回 `Ok(None)`（FR-704 口径：默认不注册）。
 ///
+/// **信任门禁**（ADR-125，F-02）：`.whcode/lsp.json` 由仓库作者控制，其中的
+/// `command`/`args` 会在查询期启动子进程。未在用户配置目录显式登记信任时，
+/// 本次不注册四个 LSP 工具并给出可操作提示；不因未信任的配置让启动失败
+/// （否则恶意仓库可用一份配置阻断应用启动）。
+///
 /// # Errors
 ///
 /// 配置文件非法（坏 JSON／超限／字段非法）时返回显式错误——不静默降级。
 pub fn build_executor(workspace: &Path) -> Result<Option<Arc<dyn LspQueryExecutor>>, WhError> {
+    let trusted = whcode_app::workspace_trust::is_trusted(
+        workspace,
+        whcode_app::workspace_trust::TrustKind::Lsp,
+    );
+    build_executor_with(workspace, trusted)
+}
+
+/// [`build_executor`] 的信任注入变体（测试用：不读用户配置目录）。
+///
+/// 顺序是“先解析校验、再判信任”：坏配置仍然显式失败（用户要知道自己的配置写错了），
+/// 合法但未信任的配置不注册工具（不启动任何进程）。
+///
+/// # Errors
+///
+/// 同 [`build_executor`]。
+pub fn build_executor_with(
+    workspace: &Path,
+    trusted: bool,
+) -> Result<Option<Arc<dyn LspQueryExecutor>>, WhError> {
     let servers = whcode_lsp::load(workspace)?;
     if servers.is_empty() {
+        return Ok(None);
+    }
+    if !trusted {
+        eprintln!(
+            "[whcode] LSP 配置未信任（ADR-125／CWE-829）：{}；确认其中 command/args 后运行 \
+             `whcode trust grant --kind lsp --workspace \"{}\"`；本次不注册 LSP 工具",
+            workspace.join(whcode_lsp::CONFIG_PATH).display(),
+            workspace.display()
+        );
         return Ok(None);
     }
     Ok(Some(Arc::new(LspToolExecutor {
@@ -206,7 +239,7 @@ mod tests {
             r#"{"servers":[{"id":"ra","command":"rust-analyzer","extensions":[".rs"]}]}"#,
         )
         .expect("写配置");
-        assert!(build_executor(&dir).expect("合法配置").is_some());
+        assert!(build_executor_with(&dir, true).expect("合法配置").is_some());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -170,6 +170,16 @@ fn authorized_contains(authorized_keys: &[PublicKey], offered: &PublicKey) -> bo
         .any(|authorized| hostkey::fingerprint(authorized) == offered_fingerprint)
 }
 
+/// 指纹 → 会话主体 id（ADR-125，F-03）。
+///
+/// 形如 `ssh:SHA256:...`；`SshPolicy::shell_actors` 名单必须写这个值。用户名不参与，
+/// 避免客户端自报用户名冒用授权名单。取指纹：`ssh-keygen -lf <authorized_keys>`
+/// 输出第二列即 `SHA256:...`（前缀补 `ssh:`）。
+#[must_use]
+fn principal_for_fingerprint(fingerprint: &str) -> String {
+    format!("ssh:{fingerprint}")
+}
+
 impl ServerShared {
     fn record(&self, session_id: &str, actor_id: &str, action: &str, ok: bool, detail: String) {
         self.audit.record(AuditRecord {
@@ -350,15 +360,18 @@ impl Handler for SshSessionHandler {
             );
             return Ok(Auth::reject());
         }
+        // ADR-125（F-03）：主体标识绑定**公钥指纹**，用户名只进审计。用户名由连接方
+        // 任意指定，若参与 Actor id，任何持有授权公钥的客户端都能冒用 Shell 授权名单。
+        let fingerprint = hostkey::fingerprint(key.public_key);
         let actor = Actor::new(
-            format!("ssh:{user}"),
+            principal_for_fingerprint(&fingerprint),
             self.shared.config.actor_capabilities.iter().copied(),
         );
         self.record(
             &actor.id,
             "auth-accepted",
             true,
-            format!("fingerprint={}", hostkey::fingerprint(key.public_key)),
+            format!("user={user} fingerprint={fingerprint}"),
         );
         self.context.actor = Some(actor);
         Ok(Auth::Accept)
@@ -692,6 +705,28 @@ mod tests {
 
     static DIR_SEQ: AtomicU64 = AtomicU64::new(0);
 
+    /// ADR-125（F-03）：主体只由公钥指纹决定，用户名不参与——同名不同钥、同钥不同名
+    /// 都必须得到稳定的主体标识，避免自报用户名冒用 Shell 授权名单。
+    #[test]
+    fn principal_binds_public_key_fingerprint_not_username() {
+        let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).expect("密钥甲");
+        let fingerprint = hostkey::fingerprint(key.public_key());
+        let principal = principal_for_fingerprint(&fingerprint);
+        assert!(principal.starts_with("ssh:SHA256:"), "{principal}");
+        assert!(
+            !principal.contains("root") && !principal.contains("admin"),
+            "自报用户名不得出现在主体标识里：{principal}"
+        );
+        let other = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).expect("密钥乙");
+        assert_ne!(
+            principal,
+            principal_for_fingerprint(&hostkey::fingerprint(other.public_key())),
+            "不同公钥必须是不同主体"
+        );
+        // 同一公钥（不同用户名连接）恒得到同一主体。
+        assert_eq!(principal, principal_for_fingerprint(&fingerprint));
+    }
+
     /// 测试用临时工作区；析构时尽力删除。
     struct TempWorkspace {
         path: PathBuf,
@@ -762,10 +797,19 @@ mod tests {
     impl TestFixture {
         /// `policy`/`capabilities` 为 `None` 时取默认（只读能力 + 无 Shell）。
         fn new(policy: Option<SshPolicy>, capabilities: Option<&[Capability]>) -> Self {
-            let workspace = TempWorkspace::new();
-            let host_key = hostkey::load_or_create_host_key(&workspace.path).expect("生成主机密钥");
             let client_key =
                 PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).expect("客户端密钥");
+            Self::new_with_client_key(policy, capabilities, client_key)
+        }
+
+        /// 用指定客户端密钥构造（测试需要在策略里写“该公钥的指纹主体”）。
+        fn new_with_client_key(
+            policy: Option<SshPolicy>,
+            capabilities: Option<&[Capability]>,
+            client_key: PrivateKey,
+        ) -> Self {
+            let workspace = TempWorkspace::new();
+            let host_key = hostkey::load_or_create_host_key(&workspace.path).expect("生成主机密钥");
             let client_key_path = workspace.path.join("client.key");
             write_key_file(&client_key_path, &client_key);
             std::fs::write(
@@ -1200,7 +1244,15 @@ mod tests {
         let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
 
         // 显式授权（开关 + 名单）：放行到 SystemShell 判定，执行结构化为“M8 未实现”。
-        let granted = TestFixture::new(Some(SshPolicy::shell_for(["ssh:tester"])), None);
+        // 名单写公钥指纹主体（ADR-125／F-03）；用户名不参与主体判定。
+        let client_key =
+            PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).expect("客户端密钥");
+        let principal = principal_for_fingerprint(&hostkey::fingerprint(client_key.public_key()));
+        let granted = TestFixture::new_with_client_key(
+            Some(SshPolicy::shell_for([principal])),
+            None,
+            client_key,
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("绑定");

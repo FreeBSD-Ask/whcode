@@ -124,6 +124,11 @@ pub fn enable_policy(name: &str) -> (bool, &'static str) {
     }
 }
 
+/// 安装载荷字节上限（F-09）：先查元数据再整读，避免任意大文件撑爆内存。
+///
+/// 256 MiB 覆盖 Python 嵌入式包与 Git Bash 载荷；超出部分不是合法运行时载荷。
+pub const MAX_PAYLOAD_BYTES: usize = 256 * 1024 * 1024;
+
 /// enable/install 的结构化拒绝（js／bsdshell 不交付执行面，不伪造启用）。
 fn ensure_installable(name: &str) -> Result<(), WhError> {
     match name {
@@ -228,7 +233,8 @@ pub fn disable(
 ///
 /// `payload_path` 指向**本地已取得**的 payload 文件（本命令不做网络下载）；
 /// 内容哈希在本地计算（[`fnv64`]）与调用方声明的 `hash` 比对——不一致即拒绝
-/// （校验先于登记）。来源白名单与平台兼容性的完整执行面校验随 M8 执行链路
+/// （校验先于登记）。该哈希只用于**完整性**（发现截断/串包），不提供真实性
+/// （FNV64 不抗构造，不能替代签名）；载荷大小先按 [`MAX_PAYLOAD_BYTES`] 限制。来源白名单与平台兼容性的完整执行面校验随 M8 执行链路
 /// （ADR-089 已知限制 2）。
 ///
 /// # Errors
@@ -248,6 +254,23 @@ pub fn install(
 ) -> Result<RuntimeStatusView, WhError> {
     require(policy, actor, Capability::RuntimeManage)?;
     ensure_installable(name)?;
+    // F-09：先查元数据再整读——调用方指定的路径可能是任意大文件，不能无界读入内存。
+    let metadata = std::fs::metadata(payload_path).map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!(
+                "读取本地 payload 元数据失败（{}）：{err}",
+                payload_path.display()
+            ),
+        )
+    })?;
+    if metadata.len() > u64::try_from(MAX_PAYLOAD_BYTES).unwrap_or(u64::MAX) {
+        return Err(WhError::invalid_state(format!(
+            "payload {} 为 {} 字节，超过上限 {MAX_PAYLOAD_BYTES} 字节；请改用较小的安装载荷",
+            payload_path.display(),
+            metadata.len()
+        )));
+    }
     let bytes = std::fs::read(payload_path).map_err(|err| {
         WhError::new(
             ErrorCode::IoError,
@@ -371,6 +394,45 @@ mod tests {
         let err =
             enable(&conn, &policy, &actor, "no-such", 3_000).expect_err("未登记必须 not_found");
         assert_eq!(err.code, ErrorCode::NotFound);
+    }
+
+    /// F-09：载荷大小先按上限拒绝（元数据判定，不整读超大文件）。
+    #[test]
+    fn install_rejects_oversized_payload_before_reading() {
+        let conn = migrated();
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let payload = std::env::temp_dir().join(format!(
+            "whcode-rt-oversize-{}-{}.bin",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_nanos())
+                .unwrap_or(0)
+        ));
+        let payload_checked = payload.display().to_string();
+        if payload_checked.contains("..") {
+            panic!("临时目录路径不得包含 ..");
+        }
+        let payload = std::path::PathBuf::from(payload_checked);
+        let file = std::fs::File::create(&payload).expect("建载荷");
+        file.set_len(u64::try_from(MAX_PAYLOAD_BYTES).expect("上限") + 1)
+            .expect("设置稀疏长度");
+        drop(file);
+        let err = install(
+            &conn,
+            &policy,
+            &actor,
+            "gitbash",
+            "2.50",
+            "fnv1a64:0",
+            &payload,
+            1_000,
+        )
+        .expect_err("超限载荷必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("超过上限"), "{}", err.message);
+        let _ = std::fs::remove_file(&payload);
     }
 
     /// T395：install 哈希比对先于登记（FR-703）；哈希不一致拒绝。

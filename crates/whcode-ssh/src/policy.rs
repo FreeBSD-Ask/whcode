@@ -31,6 +31,9 @@ pub struct SshPolicy {
     /// 是否允许“显式授权的系统 Shell 请求”。`false`（默认）时任何 Shell 请求都被拒。
     pub allow_shell: bool,
     /// 被显式授予 Shell 权限的调用者（Actor id）名单。开关打开时名单之外同样拒绝。
+    ///
+    /// Actor id 由**公钥指纹**决定（`ssh:SHA256:...`，ADR-125／F-03），不使用客户端
+    /// 自报用户名——否则任何持有授权公钥的客户端都能以名单内用户名连接而冒用授权。
     pub shell_actors: BTreeSet<String>,
 }
 

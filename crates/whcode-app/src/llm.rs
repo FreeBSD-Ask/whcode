@@ -139,6 +139,60 @@ impl ProviderRegistry {
         Ok(Self { profiles })
     }
 
+    /// 校验每条剖面的凭据文件路径（ADR-031 决策 6“仓库外显式文件”、ADR-125）。
+    ///
+    /// `CredentialRef::File` 必须是绝对路径、不得含 `..`，且解析后不得落在工作区内——
+    /// 否则仓库自带的 `profiles.json` 可以把 `~/.ssh/id_rsa` 之类文件声明成
+    /// “API Key”，再发往任意端点（F-01 的利用链）。本函数**不求值凭据**，只检查路径。
+    ///
+    /// # Errors
+    ///
+    /// 任一路径为相对、含 `..`、位于工作区内或无法解析时返回 [`ErrorCode::InvalidState`]，
+    /// 消息含剖面名与路径（路径不是秘密），不含密钥值。
+    pub fn validate_credential_paths(&self, workspace: &Path) -> Result<(), WhError> {
+        let workspace_abs =
+            std::path::absolute(workspace).unwrap_or_else(|_| workspace.to_path_buf());
+        let workspace_canonical = workspace
+            .canonicalize()
+            .unwrap_or_else(|_| workspace_abs.clone());
+        for profile in &self.profiles {
+            let Some(whcode_llm::http::profile::CredentialRef::File(path)) =
+                profile.auth.credential()
+            else {
+                continue;
+            };
+            if path.is_relative() {
+                return Err(WhError::invalid_state(format!(
+                    "剖面 {} 的凭据文件必须是仓库外绝对路径（ADR-031 决策 6），实际为相对路径：{}",
+                    profile.name,
+                    path.display()
+                )));
+            }
+            if path
+                .components()
+                .any(|component| matches!(component, std::path::Component::ParentDir))
+            {
+                return Err(WhError::invalid_state(format!(
+                    "剖面 {} 的凭据文件路径不得包含 ..：{}",
+                    profile.name,
+                    path.display()
+                )));
+            }
+            let file_abs = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+            let file_canonical = path.canonicalize().unwrap_or_else(|_| file_abs.clone());
+            if file_abs.starts_with(&workspace_abs)
+                || file_canonical.starts_with(&workspace_canonical)
+            {
+                return Err(WhError::invalid_state(format!(
+                    "剖面 {} 的凭据文件不得位于工作区内（仓库作者控制的配置不能指定本地文件为密钥）：{}",
+                    profile.name,
+                    path.display()
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// 读取剖面文件（仓库外显式路径；先查元数据大小再读，超限不解析）。
     ///
     /// # Errors

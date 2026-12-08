@@ -2270,6 +2270,18 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `pop`）；`chrono`／`pin-utils`／`ttf-parser` unmaintained 跟踪；`cargo audit` 因 GitHub
   不可达，依赖查询以 OSV API 完成（RustSec 同一数据源）。**未取得**：CodeQL 重新分析
   （沿用 `xtask code-scanning` 查询结果）；FreeBSD／ARM64 平台实测。
+  **第二轮（2026-12-08 人工全量审计，ADR-125／ADR-126）**：不使用 CodeQL 等既有工具，覆盖
+  323 个 `.rs` 与配置／CI／前端／迁移全量；10 项发现全部收口：工作区四类配置统一信任清单
+  （`whcode_app::workspace_trust`，`whcode trust grant|revoke|status`）、工作区
+  `profiles.json` 未信任不加载、`CredentialRef::File` 仓库外约束、LSP 信任门禁、
+  webhook 投递信任门禁与 `token_env` 专用前缀、shell 白名单用户级来源、SSH 主体绑定公钥指纹、
+  Hook 指纹纳入脚本内容、CSP 按监听来源收窄、HTTP 请求边界拒绝分块与重复长度、运行时载荷
+  上限、前像符号链接守卫。测试：`workspace_trust` 7 项、`hooks::fingerprint_binds_entry_script_content`、
+  `token_env_requires_dedicated_prefix`、`request_boundaries_are_unambiguous`、
+  `responses_carry_security_headers_except_upgrade`（CSP 来源断言）、
+  `install_rejects_oversized_payload_before_reading`、
+  `principal_binds_public_key_fingerprint_not_username`；`cargo test` 相关 crate 全绿。
+  **未取得**：动态渗透与 fuzz；依赖 CVE 复核（按要求未运行 cargo-audit）。
 
 ## 第八十层：ZCode 4.2.0 对齐增量（2026-12-08，Task T460—T479／FR-830—849，ADR-123）
 

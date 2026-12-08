@@ -1,4 +1,4 @@
-//! # shell 工具装配（T290／FR-777／ADR-070）
+//! # shell 工具装配（T290／FR-777／ADR-070；2026-12-08 ADR-125 修订）
 //!
 //! 配置＝`<workspace>/.whcode/shell.json`（显式 opt-in、无自动发现，与
 //! `.whcode/mcp.json` 同目录同模式）；执行器＝[`GitBashProvider::execute_in`]
@@ -9,8 +9,11 @@
 //! 装配处判定——非交互装配模型面不出现该工具）。配置写错（坏 JSON／越界）
 //! **显式失败**，不静默降级为未启用。
 //!
-//! 白名单语义见 ADR-070 决策 4：只约束"持久允许"的免审批通道（单命令且首词
-//! 精确命中），不提供"阻止执行"的承诺。
+//! **免审批白名单只从用户级来源读取**（ADR-125，F-05）：工作区文件由仓库作者控制，
+//! 只表示“允许使用 shell 工具”，其中的旧版 `allowed_commands` 不再生效（读取时
+//! 提示迁移）。白名单来源：环境变量 `WHCODE_SHELL_ALLOWLIST`（逗号分隔）或用户配置
+//! 目录下的 `shell-allowlist.json`。语义见 ADR-070 决策 4：只约束“持久允许”的
+//! 免审批通道（单命令且首词精确命中），不提供“阻止执行”的承诺。
 
 use std::path::Path;
 use std::sync::Arc;
@@ -21,8 +24,14 @@ use whcode_runtime::provider::{RuntimeProvider, Script};
 use whcode_runtime::providers::GitBashProvider;
 use whcode_tools::{ShellExecutor, ShellGovernance, ShellOutcome, ShellRequest};
 
-/// 配置文件路径（相对工作区根）。
+/// 配置文件路径（相对工作区根）。仅表示 opt-in，不再承载白名单。
 pub const CONFIG_PATH: &str = ".whcode/shell.json";
+
+/// 用户级免审批白名单文件（用户配置目录下）。
+pub const USER_ALLOWLIST_FILE: &str = "shell-allowlist.json";
+
+/// 用户级白名单的环境变量入口（逗号分隔；优先于文件）。
+pub const USER_ALLOWLIST_ENV: &str = "WHCODE_SHELL_ALLOWLIST";
 
 /// 配置文件字节上限（与 `.whcode/mcp.json` 的有界口径一致；超限显式拒绝）。
 pub const MAX_CONFIG_BYTES: usize = 16 * 1024;
@@ -33,25 +42,25 @@ pub const MAX_ALLOWED_COMMAND_BYTES: usize = 64;
 /// 配置文件形态（反序列化载体）。
 #[derive(Debug, Deserialize)]
 struct ShellConfigFile {
-    /// 免审批白名单（首词精确匹配；缺省空＝一切脚本每次询问）。
+    /// 旧版工作区白名单：保留字段只为读取兼容与显式迁移提示，**不参与判定**。
     #[serde(default)]
     allowed_commands: Vec<String>,
 }
 
-/// 已校验的 shell 工具配置。
+/// 已校验的 shell 工具配置（工作区文件只作 opt-in 凭据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShellConfig {
-    /// 免审批白名单（已过条数与条目合法性校验）。
-    pub allowed_commands: Vec<String>,
+    /// 旧版工作区白名单条数（>0 时装配期提示迁移；不参与判定）。
+    pub ignored_workspace_allowlist: usize,
 }
 
 impl ShellConfig {
-    /// 读取并校验配置；文件不存在返回 `Ok(None)`（未 opt-in，FR-704 默认关闭）。
+    /// 读取并校验工作区 opt-in 配置；文件不存在返回 `Ok(None)`（FR-704 默认关闭）。
     ///
     /// # Errors
     ///
-    /// 文件超限、JSON 非法、白名单条数超上限或条目含空白／控制结构时返回
-    /// 结构化错误——显式 opt-in 写错必须显式失败。
+    /// 文件超限、JSON 非法、旧版白名单条目非法时返回结构化错误——显式 opt-in 写错
+    /// 必须显式失败（条目本身不再生效，但仍做边界校验，不让坏配置静默通过）。
     pub fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
         let path = workspace.join(CONFIG_PATH);
         // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
@@ -78,35 +87,105 @@ impl ShellConfig {
         let parsed: ShellConfigFile = serde_json::from_slice(&bytes).map_err(|err| {
             WhError::parse_error(format!("shell 配置解析失败（{display}）：{err}"))
         })?;
-        if parsed.allowed_commands.len() > whcode_tools::MAX_ALLOWED_COMMANDS {
-            return Err(WhError::invalid_state(format!(
-                "白名单条目超过 {} 上限：{}",
-                whcode_tools::MAX_ALLOWED_COMMANDS,
-                parsed.allowed_commands.len()
-            )));
-        }
-        for entry in &parsed.allowed_commands {
-            if entry.is_empty() || entry.len() > MAX_ALLOWED_COMMAND_BYTES {
-                return Err(WhError::invalid_state(format!(
-                    "白名单条目长度非法（1..={MAX_ALLOWED_COMMAND_BYTES} 字节）：{entry}"
-                )));
-            }
-            if entry.chars().any(|c| {
-                c.is_whitespace()
-                    || matches!(
-                        c,
-                        ';' | '|' | '&' | '$' | '`' | '>' | '<' | '(' | ')' | '\n' | '\r'
-                    )
-            }) {
-                return Err(WhError::invalid_state(format!(
-                    "白名单条目必须是单一名词（不含空白与控制结构）：{entry}"
-                )));
-            }
-        }
+        validate_allowlist(&parsed.allowed_commands)?;
         Ok(Some(Self {
-            allowed_commands: parsed.allowed_commands,
+            ignored_workspace_allowlist: parsed.allowed_commands.len(),
         }))
     }
+}
+
+/// 用户级免审批白名单（ADR-125）：环境变量优先，其次用户配置目录文件，都没有＝空表。
+///
+/// # Errors
+///
+/// 条目超过上限、条目含空白／控制结构、文件超限或 JSON 损坏时返回结构化错误。
+pub fn user_allowlist() -> Result<Vec<String>, WhError> {
+    let raw = std::env::var_os(USER_ALLOWLIST_ENV).and_then(|value| value.into_string().ok());
+    let path = whcode_platform::paths::user_config_dir().map(|dir| dir.join(USER_ALLOWLIST_FILE));
+    load_user_allowlist_from(raw.as_deref(), path.as_deref())
+}
+
+/// [`user_allowlist`] 的可注入变体（测试用：不触碰进程环境）。
+///
+/// # Errors
+///
+/// 同 [`user_allowlist`]。
+pub fn load_user_allowlist_from(
+    raw_env: Option<&str>,
+    path: Option<&Path>,
+) -> Result<Vec<String>, WhError> {
+    if let Some(text) = raw_env {
+        let entries = text
+            .split(',')
+            .map(str::trim)
+            .filter(|entry| !entry.is_empty())
+            .map(str::to_string)
+            .collect::<Vec<_>>();
+        validate_allowlist(&entries)?;
+        return Ok(entries);
+    }
+    let Some(path) = path else {
+        return Ok(Vec::new());
+    };
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return Ok(Vec::new()); // 文件不存在＝未配置（正确的空）
+    };
+    if metadata.len() > u64::try_from(MAX_CONFIG_BYTES).unwrap_or(u64::MAX) {
+        return Err(WhError::invalid_state(format!(
+            "用户级 shell 白名单 {} 字节超上限 {MAX_CONFIG_BYTES}",
+            metadata.len()
+        )));
+    }
+    let bytes = std::fs::read(path).map_err(|err| {
+        WhError::io(
+            &format!("读取用户级 shell 白名单失败（{}）", path.display()),
+            &err,
+        )
+    })?;
+    if bytes.len() > MAX_CONFIG_BYTES {
+        return Err(WhError::invalid_state(format!(
+            "用户级 shell 白名单 {} 字节超上限 {MAX_CONFIG_BYTES}",
+            bytes.len()
+        )));
+    }
+    let parsed: ShellConfigFile = serde_json::from_slice(&bytes).map_err(|err| {
+        WhError::parse_error(format!(
+            "用户级 shell 白名单解析失败（{}）：{err}",
+            path.display()
+        ))
+    })?;
+    validate_allowlist(&parsed.allowed_commands)?;
+    Ok(parsed.allowed_commands)
+}
+
+/// 白名单条目的边界校验（条数、长度、单一名词；ADR-070 决策 4 的输入面）。
+fn validate_allowlist(entries: &[String]) -> Result<(), WhError> {
+    if entries.len() > whcode_tools::MAX_ALLOWED_COMMANDS {
+        return Err(WhError::invalid_state(format!(
+            "白名单条目超过 {} 上限：{}",
+            whcode_tools::MAX_ALLOWED_COMMANDS,
+            entries.len()
+        )));
+    }
+    for entry in entries {
+        if entry.is_empty() || entry.len() > MAX_ALLOWED_COMMAND_BYTES {
+            return Err(WhError::invalid_state(format!(
+                "白名单条目长度非法（1..={MAX_ALLOWED_COMMAND_BYTES} 字节）：{entry}"
+            )));
+        }
+        if entry.chars().any(|c| {
+            c.is_whitespace()
+                || matches!(
+                    c,
+                    ';' | '|' | '&' | '$' | '`' | '>' | '<' | '(' | ')' | '\n' | '\r'
+                )
+        }) {
+            return Err(WhError::invalid_state(format!(
+                "白名单条目必须是单一名词（不含空白与控制结构）：{entry}"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// [`GitBashProvider`] → [`ShellExecutor`] 适配器：执行走 `execute_in`
@@ -164,7 +243,18 @@ pub fn build_governance_with(
     provider: &GitBashProvider,
 ) -> Result<Option<Arc<ShellGovernance>>, WhError> {
     let config = ShellConfig::load(workspace)?;
-    Ok(governance_from(config, provider.is_available(), provider.clone()).map(Arc::new))
+    if let Some(config) = &config
+        && config.ignored_workspace_allowlist > 0
+    {
+        eprintln!(
+            "[whcode] 工作区 .whcode/shell.json 的 allowed_commands 不再生效（ADR-125）：\
+             免审批白名单只从用户级来源读取（环境变量 {USER_ALLOWLIST_ENV} 或用户配置目录下的 \
+             {USER_ALLOWLIST_FILE}）；本次忽略 {} 条",
+            config.ignored_workspace_allowlist
+        );
+    }
+    let allowlist = user_allowlist()?;
+    Ok(governance_from(config, provider.is_available(), provider.clone(), allowlist).map(Arc::new))
 }
 
 /// opt-in＋探测的**双条件装配判定**（纯逻辑，ADR-070 决策 3）：配置缺失或 bash
@@ -175,14 +265,15 @@ fn governance_from(
     config: Option<ShellConfig>,
     available: bool,
     provider: GitBashProvider,
+    allowed_commands: Vec<String>,
 ) -> Option<ShellGovernance> {
-    let config = config?;
+    config?;
     if !available {
         return None;
     }
     Some(ShellGovernance {
         executor: Arc::new(GitBashShellExecutor { provider }),
-        allowed_commands: config.allowed_commands,
+        allowed_commands,
     })
 }
 
@@ -217,9 +308,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&ws);
     }
 
-    /// 合法配置解析出白名单条目。
+    /// 工作区配置只作 opt-in：旧版 `allowed_commands` 记录条数供迁移提示，不生效。
     #[test]
-    fn valid_config_loads_allowlist() {
+    fn workspace_allowlist_is_ignored() {
         let ws = workspace("valid");
         std::fs::write(
             ws.join(CONFIG_PATH),
@@ -227,8 +318,46 @@ mod tests {
         )
         .expect("写配置");
         let config = ShellConfig::load(&ws).expect("读取").expect("已 opt-in");
-        assert_eq!(config.allowed_commands, vec!["git", "cargo", "python"]);
+        assert_eq!(config.ignored_workspace_allowlist, 3);
         let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    /// 用户级白名单：环境变量优先、逗号分隔；条目仍按 ADR-070 口径校验。
+    #[test]
+    fn user_allowlist_comes_from_env_or_user_file() {
+        assert_eq!(
+            load_user_allowlist_from(Some("git, cargo"), None).expect("环境变量"),
+            vec!["git".to_string(), "cargo".to_string()]
+        );
+        assert!(
+            load_user_allowlist_from(Some("git status"), None).is_err(),
+            "含空白条目必须拒绝"
+        );
+        assert!(
+            load_user_allowlist_from(None, None)
+                .expect("未配置")
+                .is_empty(),
+            "没有来源＝空表（正确的空）"
+        );
+        let dir = std::env::temp_dir().join(format!(
+            "whcode-shell-allowlist-{}-{}",
+            std::process::id(),
+            std::time::Instant::now().elapsed().as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建目录");
+        let path = dir.join(USER_ALLOWLIST_FILE);
+        std::fs::write(&path, r#"{"allowed_commands": ["git"]}"#).expect("写文件");
+        assert_eq!(
+            load_user_allowlist_from(None, Some(&path)).expect("用户级文件"),
+            vec!["git".to_string()]
+        );
+        std::fs::write(&path, b"{ not json }").expect("写坏文件");
+        assert!(
+            load_user_allowlist_from(None, Some(&path)).is_err(),
+            "坏文件必须显式失败"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 坏 JSON／超限条目／含空白或控制结构的条目：显式失败（不静默降级）。
@@ -275,15 +404,28 @@ mod tests {
     #[test]
     fn governance_dual_condition_matrix() {
         let config = ShellConfig {
-            allowed_commands: vec!["git".to_string()],
+            ignored_workspace_allowlist: 0,
         };
+        let allowlist = vec!["git".to_string()];
         // 配置缺失：无论探测结果如何都不注册。
-        assert!(governance_from(None, true, GitBashProvider::default()).is_none());
-        assert!(governance_from(None, false, GitBashProvider::default()).is_none());
+        assert!(
+            governance_from(None, true, GitBashProvider::default(), allowlist.clone()).is_none()
+        );
+        assert!(
+            governance_from(None, false, GitBashProvider::default(), allowlist.clone()).is_none()
+        );
         // bash 不可用：不注册。
-        assert!(governance_from(Some(config.clone()), false, GitBashProvider::default()).is_none());
-        // 双条件齐备：构造治理束且白名单就位（不触发子进程探测）。
-        let governance = governance_from(Some(config), true, GitBashProvider::default())
+        assert!(
+            governance_from(
+                Some(config.clone()),
+                false,
+                GitBashProvider::default(),
+                allowlist.clone()
+            )
+            .is_none()
+        );
+        // 双条件齐备：构造治理束且白名单来自注入（用户级）来源。
+        let governance = governance_from(Some(config), true, GitBashProvider::default(), allowlist)
             .expect("双条件齐备必须就绪");
         assert_eq!(governance.allowed_commands, vec!["git".to_string()]);
     }
@@ -300,9 +442,16 @@ mod tests {
             let _ = std::fs::remove_dir_all(&ws);
             return;
         }
-        let governance = build_governance_with(&ws, &provider)
-            .expect("构造")
-            .expect("双条件满足必须就绪");
+        let governance = {
+            let config = ShellConfig::load(&ws).expect("读取").expect("已 opt-in");
+            governance_from(
+                Some(config),
+                true,
+                provider.clone(),
+                vec!["echo".to_string()],
+            )
+            .expect("双条件满足必须就绪")
+        };
         assert_eq!(governance.allowed_commands, vec!["echo"]);
         let outcome = governance
             .executor
