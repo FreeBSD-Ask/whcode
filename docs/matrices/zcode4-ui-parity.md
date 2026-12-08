@@ -26,7 +26,7 @@
 | A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | FR-806 部分 | 缺 | FR-810／T439 | 上下文协议变化 |
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
-| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 无 | 部分 | FR-814／T443／Check 515；增量 FR-832／T462／Check 534 | 后台任务语义变化 |
+| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | `shell` 的 `run_in_background`（立即返回任务 id）＋`task_output`（8 KiB 有界尾读）／`task_stop`（幂等）；进程内共享任务表（在途上限 4、终态保留 16、满额 Backpressure、8 MiB／任务有界输出、Drop 全量回收，`GitBashShellExecutor`）；真实进程测试与单次资源测量（线程 10／句柄 164／RSS 10.7 MB）。缺：bash 输出的 side pane 标签页与暂停跟随等 UI、超时自动转后台、Job Object 级进程树收口 | 部分 | FR-814／T443／Check 515；增量 FR-832／T462／Check 534；设计档案 `docs/analysis/background-shell-tasks-design-2026-12-08.md` | 后台任务语义变化 |
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 默认折叠长上下文（变更行与前后 3 行保留、可展开）并对行文本二次脱敏（Bearer／`sk-`／`token=` 等）；工具卡输出中的 unified diff 同样识别、折叠／展开并复用同一脱敏口径（120 行上限） | 部分 | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
@@ -34,13 +34,13 @@
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
 | C 权限审批 | 审批卡与记住规则 | `docs/ui/confirm-dialog.md` | GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认） | 部分 | FR-745／T256 | 审批语义或规则存储变化 |
-| C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有；yolo 缺 | 缺 | FR-813／T442／Check 514 | 模式语义变化 |
+| C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有（独立维度）；yolo：会话级 `PermissionModeChanged`（只许用户切换、可撤销）、审批闸门自动批准 ask 规则并成对审计（deny 与 fail-closed 不变）、CUI `session permission-mode` 与 TUI `K` 切换。缺：Composer 菜单、启用前的风险确认框与勾选、GUI／Web 开关 | 部分 | FR-813／T442／Check 514 | 模式语义变化 |
 | C 权限审批 | 工作区信任 | `docs/mcp-*`、`docs/plugin-*` | MCP 信任 ADR-104；skills／hooks 未覆盖 | 部分 | FR-820／T449 | 新执行面出现 |
 | C 权限审批 | 图片输入与浏览器／CUA 设备面 | `docs/browser-use/*`、`docs/cua/*` | 图片闭集（png／jpeg／webp 魔数）、5 MiB 单件／20 MiB 总量／10 张（ADR-112 §7 修订）、工作区词法路径、6 个稳定错误码；设备三能力默认拒绝／显式授权／立即撤销；默认安装不含设备控制（ADR-112）；上传与执行后端未接线 | 部分 | FR-824／T453／Check 525 | 设备执行或上传接线 |
 | D 分叉回滚 | 会话分叉 | `docs/v4-refactor/06-ui.md` | FR-769 | 已对齐 | 既有 FR-769 | 分叉边界变化 |
 | D 分叉回滚 | 对话剪枝／回退 | `docs/file-summary-safe-rewind.md` | FR-775 | 部分 | 既有 FR-775；增量 FR-833／T463 | 回退语义变化 |
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |
-| D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 无 | 缺 | FR-818／T447 | Goal 协议变化 |
+| D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 分叉按事件前缀复制：子会话继承分叉点前的目标与已封闭验证，空分叉不继承，父会话之后的变更不进入子会话（`fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes`）；目标以整值事件＋验证事件表达，activity 计时器等运行字段本就不持久化 | 已对齐 | FR-818／T447 | Goal 协议变化 |
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 无 | 缺 | FR-816／T445／Check 517 | 用量协议变化 |
 | E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 部分 | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | ADR-052 | 已对齐 | 既有 FR-749 | 子代理协议变化 |
@@ -128,7 +128,7 @@
 | M 前端 | 会话摘要四类胶囊（Goal／Todo／Changes／后台活动） | `docs/ui/chat-summary-panel.md`、`docs/v4-refactor/02-projection.md` | `whcode-app::projection` 有投影行；GUI 状态栏仅键位提示、窗口尺寸与主题，无输入框上方四类胶囊与详情浮层 | 缺 | FR-832／T462／Check 534 | 摘要面板规范变化 |
 | M 前端 | 附件预览落点（草稿与已发送行） | `docs/ui/chat-file-attachments.md` | `whcode-app::media` 仅图片魔数与路径校验；无附件卡片、PDF 查看器落点与已发送附件预览 | 缺 | FR-833／T463／Check 535 | 附件预览规范变化 |
 | M 前端 | 轮次导航 rail 与 user row 纯文本 | `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md` | 无左侧 query rail；GUI user row 有分叉／回退入口，无 `canEdit` 投影裁决与编辑态占位 | 缺 | FR-834／T464／Check 536 | 导航或 user row 规范变化 |
-| M 前端 | Changes 浮层与独立 Git 区域 | `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md` | GUI 顶栏无任务／项目二级结构；无顶部目录 Git 浮层与 Changes 展开层 Git 区域；文件变更摘要为既有 store 聚合 | 缺 | FR-835／T465／Check 537 | 工作区顶栏或 Git 浮层规范变化 |
+| M 前端 | Changes 浮层与独立 Git 区域 | `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md` | GUI 顶栏无任务／项目二级结构；Changes 浮层已落（T465／Check 537）：Composer 行开关＋浮层内 Agent 文件区（既有 `file_changes`，≤8 行＋总数）与独立 Git 区（既有 `side_diff`，≤12 行），空态显式，不新增查询；顶部目录 Git 浮层与二级顶栏未接 | 部分 | FR-835／T465／Check 537 | 工作区顶栏或 Git 浮层规范变化 |
 | D 分叉回滚 | worktree 任务 | `docs/git/worktree.md` | 无 worktree 创建、任务隔离与设置页按设备管理；`whcode-tools` 仅按工作区根执行 | 缺 | FR-836／T466／Check 538 | worktree 规范变化 |
 | O 远程协作 | 远程项目五态导航 | `docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md` | 无远程项目模型；SSH 仅作开发通道（ADR-013），项目列表与设备状态不入库 | 缺 | FR-837／T467／Check 539 | 远程项目导航规范变化 |
 | K 供应商 | Google 原生协议与新增模型 | `docs/builtin-provider-maintenance/gemini-4.md`、`docs/builtin-provider-maintenance/glm-5-4.md`、`docs/builtin-provider-maintenance/minimax-m4.md`、`docs/builtin-provider-maintenance/tokenhub-aggregator.md` | 五协议 WireProtocol 有 OpenAI 兼容；无 Google 原生协议与 TokenHub 聚合，模型目录不含 Gemini 4／GLM-5.4／MiniMax M4 | 缺 | FR-838／T468／Check 540 | 供应商目录或协议变化 |
@@ -156,8 +156,9 @@
 
 ## 3. 统计
 
-- 域级数据行共 123 行（2026-12-08 基线 4.2.0 重判后实测；重判前 107 行）：已对齐 26、
-  部分 60、缺 28、有意差异 9。契约测试只校验枚举与必填项，不校验数量声明，故数量以复核命令为准：
+- 域级数据行共 123 行（2026-12-09 复核实测；4.2.0 重判时曾写 26／60／28／9，与实测不符，
+  已按下方命令重算）：已对齐 27、部分 65、缺 23、有意差异 8。契约测试只校验枚举与必填项，
+  不校验数量声明，故数量以复核命令为准：
   `awk -F'|' '/^\| [A-P] /{n++} END{print n}' docs/matrices/zcode4-ui-parity.md`。
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
@@ -185,7 +186,7 @@
 | 子代理卡片 | F 子代理 UI 徽标 | 行内写明运行视图有、颜色／模型／工具徽标未取。 |
 | 会话分享落地页 | O 会话分享 | 行内写明可选落地页未排期。 |
 | 模型／思考／协作模式 | K Composer 思考深度与模式／C 权限模式 | 模型参数行与权限模式行分别覆盖；Web 徽标、GUI 徽标缺口已登记。 |
-| 计划／权限切换 | C 权限模式（ask／plan／yolo）／G 计划模式软引导 | 计划开关与模式语义由两行承载；yolo 缺已在 C 行登记。 |
+| 计划／权限切换 | C 权限模式（ask／plan／yolo）／G 计划模式软引导 | 计划开关与模式语义由两行承载；yolo 已落（C 行），前端开关缺口在 C 行写明。 |
 | 队列与停止／入队双钮 | A 中途投喂（steer） | 行内写明 FR-808 单条 steer、无 UI 队列。 |
 | 外观／个性化 | M 六套主题与字号／设置页全量 | 主题、字号与外观设置已由两行覆盖；个性化无独立面。 |
 | 用量统计 | E 用量与配额面板 | 行内写明 `usage_anchor` 用量区与配额缺口。 |
