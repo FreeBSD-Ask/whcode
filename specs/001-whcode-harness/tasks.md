@@ -4371,8 +4371,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `resolve_builtin_model`：默认规则在 Coding Plan 且父模型为 GLM-5.4／GLM-5.3（大小写不敏感）时
   切同供应商 GLM-5.3-Flash 并补声明列表最高档，Flash 不在目录时静默回退继承；显式覆盖校验模型在
   目录且档位已声明，否则分别 `ModelNotInCatalogue`／`ReasoningLevelMissing`；非内置代理
-  `AgentNotBuiltin`。6 项测试全绿。**未取得**：设置持久化、运行期接线、`parked`／`lost` 会话目录
-  与 UI；故不勾选。
+  `AgentNotBuiltin`。6 项测试全绿。编排器运行态：`SubagentRecord.parked`／`JoinRow.parked`、
+  `mark_parked`（仅 running，不改变在途计数）、`SubagentPhase::Lost` 与 `mark_orphans_lost`
+  （父运行时登记表缺失即终态、释放槽位、结果码 `subagent_lost`）；2 项新测试，子代理 7 项全绿。
+  **未取得**：设置持久化、事件镜像、会话目录与 UI；故不勾选。
 
 - [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError

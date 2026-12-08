@@ -6,6 +6,8 @@
 //!
 //! 并发档案：`docs/analysis/subagent-orchestration-2026-12-03.md`。
 
+use std::collections::BTreeSet;
+
 use whcode_domain::{ErrorCode, WhError};
 
 /// 每会话在途任务上限（ADR-052 既有硬上限）。
@@ -41,6 +43,8 @@ pub enum SubagentPhase {
     TimedOut,
     /// 取消。
     Cancelled,
+    /// 父会话当前运行时登记表里已没有该后台任务（上一代运行时遗留）。
+    Lost,
 }
 
 impl SubagentPhase {
@@ -54,6 +58,7 @@ impl SubagentPhase {
             Self::Failed => "failed",
             Self::TimedOut => "timed_out",
             Self::Cancelled => "cancelled",
+            Self::Lost => "lost",
         }
     }
 
@@ -62,7 +67,7 @@ impl SubagentPhase {
     pub const fn is_terminal(self) -> bool {
         matches!(
             self,
-            Self::Completed | Self::Failed | Self::TimedOut | Self::Cancelled
+            Self::Completed | Self::Failed | Self::TimedOut | Self::Cancelled | Self::Lost
         )
     }
 }
@@ -103,6 +108,8 @@ pub struct SubagentRecord {
     pub deadline_ms: Option<u64>,
     /// 终态结果（仅 completed／failed）。
     pub result: Option<SubagentResult>,
+    /// 是否在等待自己的后台工作（只在 `running` 阶段有意义；不是新的阶段值）。
+    pub parked: bool,
 }
 
 /// join 行（按提交顺序）。
@@ -114,6 +121,8 @@ pub struct JoinRow {
     pub phase: SubagentPhase,
     /// 结果（终态且成功／失败时有值）。
     pub result: Option<SubagentResult>,
+    /// 是否在等待自己的后台工作（`running` 加可选字段，旧消费方忽略即按运行中处理）。
+    pub parked: bool,
 }
 
 fn subagent_err(message: impl Into<String>) -> WhError {
@@ -211,6 +220,7 @@ impl SubagentOrchestrator {
             phase: SubagentPhase::Queued,
             deadline_ms: None,
             result: None,
+            parked: false,
         });
         Ok(self.records.len() - 1)
     }
@@ -260,7 +270,55 @@ impl SubagentOrchestrator {
         };
         record.deadline_ms = None;
         record.result = Some(result);
+        record.parked = false;
         Ok(())
+    }
+
+    /// 标记运行中的任务是否在等待自己的后台工作（`parked`）。
+    ///
+    /// `parked` 不是新的阶段值：阶段仍是 `running`，在途计数不变。旧消费方忽略该字段即按
+    /// 运行中处理。
+    ///
+    /// # Errors
+    ///
+    /// 任务不存在或不是 `running` 阶段时返回错误。
+    pub fn mark_parked(&mut self, id: &str, parked: bool) -> Result<(), WhError> {
+        let record = self
+            .records
+            .iter_mut()
+            .find(|record| record.id == id)
+            .ok_or_else(|| subagent_err(format!("子任务不存在：{id}")))?;
+        if record.phase != SubagentPhase::Running {
+            return Err(subagent_err(format!(
+                "子任务 {id} 非 running 阶段（当前 {}），不能设置 parked",
+                record.phase.as_str()
+            )));
+        }
+        record.parked = parked;
+        Ok(())
+    }
+
+    /// 把当前运行时登记表里已不存在的运行中任务判为 `lost`（上一代运行时遗留），
+    /// 返回被标记的任务 ID（按提交顺序）。
+    ///
+    /// `alive` 是父会话当前运行时仍登记的后台任务 ID 集合；只影响 `running` 记录，
+    /// 已终结记录保持原终态。`lost` 是终态，立即释放槽位。
+    pub fn mark_orphans_lost(&mut self, alive: &BTreeSet<String>) -> Vec<String> {
+        let mut lost = Vec::new();
+        for record in &mut self.records {
+            if record.phase != SubagentPhase::Running || alive.contains(&record.id) {
+                continue;
+            }
+            record.phase = SubagentPhase::Lost;
+            record.deadline_ms = None;
+            record.parked = false;
+            record.result = Some(SubagentResult::Failed(SubagentFailure {
+                code: "subagent_lost".to_string(),
+                message: "父会话当前运行时登记表里已没有该后台任务".to_string(),
+            }));
+            lost.push(record.id.clone());
+        }
+        lost
     }
 
     /// 看门狗推进：把到达截止时间的 `running` 任务置 `timed_out`，返回被终止的任务 ID
@@ -277,6 +335,7 @@ impl SubagentOrchestrator {
             {
                 record.phase = SubagentPhase::TimedOut;
                 record.deadline_ms = None;
+                record.parked = false;
                 timed_out.push(record.id.clone());
             }
         }
@@ -292,6 +351,7 @@ impl SubagentOrchestrator {
             }
             record.phase = SubagentPhase::Cancelled;
             record.deadline_ms = None;
+            record.parked = false;
             cancelled.push(record.id.clone());
         }
         cancelled
@@ -328,6 +388,7 @@ impl SubagentOrchestrator {
                 id: record.id.clone(),
                 phase: record.phase,
                 result: record.result.clone(),
+                parked: record.parked,
             })
             .collect();
         (rows, self.in_flight())
@@ -468,5 +529,61 @@ mod tests {
         assert_eq!(SubagentPhase::Failed.as_str(), "failed");
         assert_eq!(SubagentPhase::TimedOut.as_str(), "timed_out");
         assert_eq!(SubagentPhase::Cancelled.as_str(), "cancelled");
+        assert_eq!(SubagentPhase::Lost.as_str(), "lost");
+        assert!(SubagentPhase::Lost.is_terminal());
+    }
+
+    #[test]
+    fn parked_is_running_only_and_clears_on_completion() {
+        let mut orchestrator = SubagentOrchestrator::new();
+        orchestrator.spawn("a", "探索", 1, 0).expect("受理");
+        assert!(
+            orchestrator.mark_parked("a", true).is_err(),
+            "排队阶段不能 parked"
+        );
+        orchestrator.mark_running("a", 0).expect("开始");
+        orchestrator.mark_parked("a", true).expect("等待后台");
+        assert_eq!(orchestrator.in_flight(), 1, "parked 不改变在途计数");
+        let (rows, _) = orchestrator.join();
+        assert!(rows[0].parked, "join 行带 parked 字段");
+        assert_eq!(rows[0].phase, SubagentPhase::Running);
+
+        orchestrator
+            .complete(
+                "a",
+                SubagentResult::Completed {
+                    summary: "ok".to_string(),
+                },
+            )
+            .expect("完成");
+        let (rows, _) = orchestrator.join();
+        assert!(!rows[0].parked, "终态清除 parked");
+        assert!(orchestrator.mark_parked("a", true).is_err(), "终态不可再设");
+    }
+
+    #[test]
+    fn orphans_are_lost_and_release_slots() {
+        let mut orchestrator = SubagentOrchestrator::new();
+        orchestrator.spawn("a", "保留", 1, 0).expect("受理");
+        orchestrator.spawn("b", "遗留", 1, 0).expect("受理");
+        orchestrator.mark_running("a", 0).expect("开始 a");
+        orchestrator.mark_running("b", 0).expect("开始 b");
+        orchestrator.mark_parked("b", true).expect("b 等待中");
+
+        let alive: BTreeSet<String> = ["a".to_string()].into_iter().collect();
+        assert_eq!(orchestrator.mark_orphans_lost(&alive), vec!["b"]);
+        assert_eq!(orchestrator.in_flight(), 1, "lost 是终态，释放槽位");
+        let (rows, _) = orchestrator.join();
+        let lost = rows.iter().find(|row| row.id == "b").expect("b 行");
+        assert_eq!(lost.phase, SubagentPhase::Lost);
+        assert!(!lost.parked);
+        assert!(matches!(
+            &lost.result,
+            Some(SubagentResult::Failed(failure)) if failure.code == "subagent_lost"
+        ));
+        assert!(
+            orchestrator.mark_orphans_lost(&alive).is_empty(),
+            "已判 lost 的不重复处理"
+        );
     }
 }

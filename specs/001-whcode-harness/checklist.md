@@ -2354,7 +2354,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   回退继承；parked 复用 running 加可选字段，lost 按父 runtime 登记表判定，不新增轮询。（来源：任务书 v6 TB-18；ADR-123）
   **部分取证（2026-12-08）**：`subagent_model` 三态互斥与清除、Flash 默认规则（大小写不敏感、
   最高档）、Flash 缺失回退、显式覆盖缺模型／缺档位结构化错误、非内置代理拒绝；6 项单测通过。
-  **未取得**：设置持久化、运行期接线、parked／lost 会话目录与 UI；故不勾选。
+  编排器运行态：`parked` 只在 running 阶段可设、不改变在途计数、终态清除；`lost` 为终态，
+  `mark_orphans_lost` 只处理父运行时登记表缺失的运行项并释放槽位，join 行带 `parked`；
+  2 项新测试，子代理 7 项全绿。
+  **未取得**：设置持久化、事件镜像、会话目录与 UI；故不勾选。
 
 - [ ] Check 543: [missing] 技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
   来源：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`。判据：根目录失败记一条
