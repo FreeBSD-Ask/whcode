@@ -53,6 +53,7 @@ pub mod interventions;
 pub mod layout;
 pub mod monitor;
 pub mod overview;
+pub mod permission_mode;
 pub mod plan;
 pub mod preimage;
 pub use preimage::{FileChangeRow, MAX_FILE_CHANGE_PATHS, file_changes};
