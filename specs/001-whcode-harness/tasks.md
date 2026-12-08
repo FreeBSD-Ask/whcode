@@ -4335,6 +4335,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：让子代理的模型选择显式可控、失败可见；目标：覆盖可回退、状态
   可查；用户意图：知道子代理在忙还是丢了；判据：三态语义闭合、Flash 规则与回退、两态判定有据；
   非目标：不改变子代理权限面、不新增轮询；手段后置——先定三态与判定规则，再接目录同步）
+  **部分完成（2026-12-08）**：新增 `crates/whcode-app/src/subagent_model.rs` 纯裁决模块——
+  `BuiltinModelSettings` 三态互斥（set_explicit／set_inherit_parent／set_default 互相清除）、
+  `resolve_builtin_model`：默认规则在 Coding Plan 且父模型为 GLM-5.4／GLM-5.3（大小写不敏感）时
+  切同供应商 GLM-5.3-Flash 并补声明列表最高档，Flash 不在目录时静默回退继承；显式覆盖校验模型在
+  目录且档位已声明，否则分别 `ModelNotInCatalogue`／`ReasoningLevelMissing`；非内置代理
+  `AgentNotBuiltin`。6 项测试全绿。**未取得**：设置持久化、运行期接线、`parked`／`lost` 会话目录
+  与 UI；故不勾选。
 
 - [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError
