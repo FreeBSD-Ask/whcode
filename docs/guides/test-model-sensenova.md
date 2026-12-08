@@ -89,8 +89,7 @@ SenseNova 6.8 Flash Lite（`sensenova-6.8-flash-lite`）是轻量级**原生多�
 
 ## 6. 实测记录（2026-10-21）
 
-用 `local/probe_sensenova_schema.py`、`local/probe_thinking.py` 与
-`local/test_sensenova_vision.py` 在本机验证，凭据来自 `local/sensenova.env`：
+用一次性本机探针（不入库，按本节参数复现）验证，凭据来自 `local/sensenova.env`：
 
 | 用例 | 结果 |
 |---|---|
@@ -108,7 +107,7 @@ SenseNova 6.8 Flash Lite（`sensenova-6.8-flash-lite`）是轻量级**原生多�
 
 ### 6.1 函数调用实测（2026-10-29）
 
-用 `local/probe_sensenova_tools.py`（探针不入库）验证，凭据来自 `local/sensenova.env`，
+用一次性本机探针（不入库，按本节参数复现）验证，凭据来自 `local/sensenova.env`，
 双工具定义（`read_file`/`list_dir`），全部 OpenAI 兼容请求形态：
 
 | 用例 | effort | 结果 |
@@ -124,7 +123,7 @@ JSON 协议模拟或换供应商方案。
 
 ### 6.2 函数调用补遗（2026-11-05，长线计划 B1）
 
-用 `local/probe_sensenova_b1.py`（探针不入库）补三场景 + thinking 开关对照：
+用一次性本机探针（不入库，按本节参数复现）补三场景 + thinking 开关对照：
 
 | 用例 | tool_choice | thinking | 结果 |
 |---|---|---|---|

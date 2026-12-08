@@ -234,8 +234,8 @@ TLS 的依赖落点是这条边界的特例（ADR-031／ADR-040）：**出站**�
 - **失败模式**：stdin 非交互时**不得**进入事件循环（Check 226）；Drop 中恢复失败不 panic；
   最小化探测失败按“未知”处理（不伪装最小化状态，见 ADR-021 修订）。
 - **测试**：内联 41 例（含六视图固定尺寸帧、帧预算归档、脚本化门控/零重绘证据——
-  `run_scripted_steps` 与真实循环共用 `LoopCore`）+ 真实控制台取证
-  `local/tui_views_smoke.py`（六视图帧落盘 artifacts/）。
+  `run_scripted_steps` 与真实循环共用 `LoopCore`）+ 真实控制台取证（一次性本机探针，
+  已随 local 清理移除；六视图帧落盘 artifacts/）。
 
 ### whcode-cui
 

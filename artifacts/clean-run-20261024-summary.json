@@ -20,7 +20,7 @@
     },
     {
       "round": 3,
-      "outcome": "验证：target/ 归零；TEMP 残留 2516→30（全部为 30 分钟活跃保护窗口内的并行测试工作目录）；script/ 150→11（恰为 KEEP_ALWAYS 清单成员）；dry-run 复核记录 artifacts/clean-run-20261024-092532.json"
+      "outcome": "验证：target/ 归零；TEMP 残留 2516→30（全部为 30 分钟活跃保护窗口内的并行测试工作目录）；script/ 150→11（恰为 KEEP_ALWAYS 清单成员）；dry-run 复核记录（2026-10-24 09:25:32，9 个对象 35,487,744 字节，无失败；记录文件按 2026-12-08 决定不入库、不保留）"
     }
   ],
   "bytes_freed_estimate": 55900000000,

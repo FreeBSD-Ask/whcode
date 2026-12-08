@@ -54,9 +54,9 @@
 
 ### 可配置性验证（决策第 3 条的先行证据）
 
-用官方 CLI 2.0.0（`local/duckdb-cli-2.0.0`）枚举 `duckdb_settings()` 并逐步设置后数线程
-（脚本与输出：`local/duckdb_thread_config_probe.py`、
-`local/duckdb-thread-config-probe-2026-10-26.txt`）：
+用官方 CLI 2.0.0（当时置于 `local/duckdb-cli-2.0.0`，现工具链为 2.0.1）枚举
+`duckdb_settings()` 并逐步设置后数线程（探针为一次性本机脚本、已随 local 清理移除；
+输出保留在 `local/duckdb-thread-config-probe-2026-10-26.txt`）：
 
 - DuckDB 2.0.0 受支持的线程配置项共 7 项：`threads`（= `worker_threads`）、
   **`async_threads`（默认 64，“tasks like I/O”）**、`external_threads`（默认 1）、

@@ -14,9 +14,9 @@
 !/artifacts/progress-review-2026-10-23.md
 # 发布包安装验证与 quickstart 全流程留证属验收证据（Check 118／124），随仓库版本化。
 !/artifacts/install-verify-windows-amd64.txt
-# 构建体积与清理证据（2026-12-01，ADR-109／FR-829／Check 530）。
+# 构建体积证据（2026-12-01，ADR-109／FR-829／Check 530）。
 !/artifacts/build-cache-2026-12-01.txt
-!/artifacts/clean-run-2026*.json
+# clean-run 记录按 2026-12-08 用户决定不入库（仅本机保留，不随仓库版本化）。
 # 源码零上游产品名字面量证据（2026-12-05，G5-06／T457）。
 !/artifacts/source-no-legacy-brand-2026-12-05.md
 # measure-resources 迁移等价证据（2026-12-05，B4／ADR-121）。
