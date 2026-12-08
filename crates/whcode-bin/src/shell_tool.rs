@@ -189,10 +189,13 @@ fn validate_allowlist(entries: &[String]) -> Result<(), WhError> {
 }
 
 /// [`GitBashProvider`] → [`ShellExecutor`] 适配器：执行走 `execute_in`
-/// （cwd 固定工作区根，`workdir_policy = "workspace"`），检查点要素随结果透传。
+/// （cwd 固定工作区根，`workdir_policy = "workspace"`），检查点要素随结果透传；
+/// 后台任务由进程内有界任务表托管（FR-814／T443）。
 #[derive(Debug, Default, Clone)]
 pub struct GitBashShellExecutor {
     provider: GitBashProvider,
+    /// 共享后台任务表（克隆间同一份；最后一个持有者析构时全量回收）。
+    tasks: Arc<BackgroundTasks>,
 }
 
 impl ShellExecutor for GitBashShellExecutor {
@@ -221,6 +224,372 @@ impl ShellExecutor for GitBashShellExecutor {
             workdir_policy: checkpoint.workdir_policy,
         })
     }
+
+    fn supports_background(&self) -> bool {
+        true
+    }
+
+    fn spawn_background(
+        &self,
+        request: ShellRequest,
+    ) -> Result<whcode_tools::TaskSnapshot, WhError> {
+        let bash = whcode_runtime::gitbash::locate_bash(self.provider.git_path.as_deref())
+            .ok_or_else(|| {
+                WhError::new(
+                    whcode_domain::ErrorCode::RuntimeUnavailable,
+                    "bash 未定位：无法启动后台任务".to_string(),
+                )
+            })?;
+        let mut tasks = self
+            .tasks
+            .tasks
+            .lock()
+            .map_err(|_| WhError::internal("后台任务表锁中毒"))?;
+        // 懒回收：刷新状态，超限任务被终止；终态条目按总上限淘汰（保留最近结果）。
+        for task in tasks.values_mut() {
+            task.refresh();
+        }
+        let running = tasks
+            .values()
+            .filter(|task| task.status() == whcode_tools::TaskStatus::Running)
+            .count();
+        if running >= MAX_BACKGROUND_TASKS {
+            return Err(WhError::new(
+                whcode_domain::ErrorCode::Backpressure,
+                format!("后台任务已达上限 {MAX_BACKGROUND_TASKS}：先停止或等待完成"),
+            ));
+        }
+        if tasks.len() >= MAX_RETAINED_TASKS {
+            let terminal: Vec<String> = tasks
+                .iter()
+                .filter(|(_, task)| task.status() != whcode_tools::TaskStatus::Running)
+                .map(|(id, _)| id.clone())
+                .collect();
+            for id in terminal {
+                if tasks.len() < MAX_RETAINED_TASKS {
+                    break;
+                }
+                if let Some(mut task) = tasks.remove(&id) {
+                    join_readers_bounded(std::mem::take(&mut task.readers));
+                }
+            }
+        }
+        // 与同步执行同一治理链：最小环境、凭据剥离、进程组、窗口抑制。
+        let mut command = std::process::Command::new(&bash);
+        command
+            .arg("-c")
+            .arg(&request.script)
+            .current_dir(&request.workdir);
+        let _ = whcode_runtime::worker::apply_minimal_env(&mut command);
+        let _ = whcode_runtime::worker::strip_credentials(&mut command);
+        whcode_platform::process::configure_child_process_group(&mut command);
+        whcode_platform::process::configure_child_window(&mut command);
+        command
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        let mut child = command.spawn().map_err(|err| {
+            WhError::new(
+                whcode_domain::ErrorCode::IoError,
+                format!("启动后台子进程失败：{err}"),
+            )
+        })?;
+        let stdout = Arc::new(std::sync::Mutex::new(TailBuffer::default()));
+        let stderr = Arc::new(std::sync::Mutex::new(TailBuffer::default()));
+        let mut readers = Vec::new();
+        if let Some(pipe) = child.stdout.take() {
+            readers.push(spawn_reader(pipe, Arc::clone(&stdout)));
+        }
+        if let Some(pipe) = child.stderr.take() {
+            readers.push(spawn_reader(pipe, Arc::clone(&stderr)));
+        }
+        let task_id = format!(
+            "BG-{}",
+            self.tasks
+                .next
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        );
+        let started_ms = now_ms();
+        let task = BackgroundTask {
+            child,
+            stdout,
+            stderr,
+            readers,
+            started_ms,
+            finished_ms: None,
+            exit_code: None,
+            stopped: false,
+        };
+        let snapshot = task.snapshot(&task_id, whcode_tools::MAX_TASK_TAIL_BYTES);
+        tasks.insert(task_id, task);
+        Ok(snapshot)
+    }
+
+    fn task_output(
+        &self,
+        task_id: &str,
+        max_bytes: usize,
+    ) -> Result<whcode_tools::TaskSnapshot, WhError> {
+        let mut tasks = self
+            .tasks
+            .tasks
+            .lock()
+            .map_err(|_| WhError::internal("后台任务表锁中毒"))?;
+        let task = tasks.get_mut(task_id).ok_or_else(|| {
+            WhError::new(
+                whcode_domain::ErrorCode::NotFound,
+                format!("后台任务不存在：{task_id}"),
+            )
+        })?;
+        task.refresh();
+        Ok(task.snapshot(task_id, max_bytes))
+    }
+
+    fn task_stop(&self, task_id: &str) -> Result<whcode_tools::TaskSnapshot, WhError> {
+        let readers = {
+            let mut tasks = self
+                .tasks
+                .tasks
+                .lock()
+                .map_err(|_| WhError::internal("后台任务表锁中毒"))?;
+            let task = tasks.get_mut(task_id).ok_or_else(|| {
+                WhError::new(
+                    whcode_domain::ErrorCode::NotFound,
+                    format!("后台任务不存在：{task_id}"),
+                )
+            })?;
+            task.refresh();
+            if task.status() == whcode_tools::TaskStatus::Running {
+                task.terminate();
+                task.stopped = true;
+            }
+            std::mem::take(&mut task.readers)
+        };
+        // 管道随进程结束关闭，读线程在锁外有界 join（不阻塞任务表；见函数说明）。
+        join_readers_bounded(readers);
+        self.task_output(task_id, whcode_tools::MAX_TASK_TAIL_BYTES)
+    }
+}
+
+/// 后台任务上限（进程内全局）：与 I/O 并发上限同量级（设计档案 §3.3）。
+pub const MAX_BACKGROUND_TASKS: usize = 4;
+
+/// 终态条目保留上限（总数）：防止长会话里已结束任务无限累积。
+pub const MAX_RETAINED_TASKS: usize = 16;
+
+/// 每任务输出缓冲上限（字节）：超出丢弃最旧字节并标记截断（有界，不随输出增长）。
+pub const MAX_TASK_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
+
+/// 后台任务总时长上限（毫秒）：查询／停止时惰性判定，超限即杀树。
+pub const MAX_BACKGROUND_TASK_LIFETIME_MS: u64 = 60 * 60 * 1000;
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
+        .unwrap_or(0)
+}
+
+/// 有界输出环形缓冲（只保留尾部，内存不随输出增长）。
+#[derive(Default)]
+struct TailBuffer {
+    bytes: std::collections::VecDeque<u8>,
+    dropped: bool,
+}
+
+impl std::fmt::Debug for TailBuffer {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("TailBuffer")
+            .field("len", &self.bytes.len())
+            .field("dropped", &self.dropped)
+            .finish()
+    }
+}
+
+impl TailBuffer {
+    fn push(&mut self, chunk: &[u8]) {
+        for &byte in chunk {
+            if self.bytes.len() == MAX_TASK_OUTPUT_BYTES {
+                self.bytes.pop_front();
+                self.dropped = true;
+            }
+            self.bytes.push_back(byte);
+        }
+    }
+
+    /// 尾部 `max_bytes` 字节（UTF-8 有损解码）；返回（文本，是否截断）。
+    fn tail(&self, max_bytes: usize) -> (String, bool) {
+        let take = self.bytes.len().min(max_bytes);
+        let skip = self.bytes.len() - take;
+        let bytes: Vec<u8> = self.bytes.iter().skip(skip).copied().collect();
+        (
+            String::from_utf8_lossy(&bytes).into_owned(),
+            self.dropped || skip > 0,
+        )
+    }
+}
+
+/// 单个后台任务：子进程＋有界输出＋读线程（随任务生灭，不常驻）。
+#[derive(Debug)]
+struct BackgroundTask {
+    child: std::process::Child,
+    stdout: Arc<std::sync::Mutex<TailBuffer>>,
+    stderr: Arc<std::sync::Mutex<TailBuffer>>,
+    readers: Vec<std::thread::JoinHandle<()>>,
+    started_ms: u64,
+    finished_ms: Option<u64>,
+    exit_code: Option<i32>,
+    stopped: bool,
+}
+
+impl BackgroundTask {
+    /// 刷新运行状态（`try_wait` 回收已退出进程；不阻塞）。超过总时长上限即杀树。
+    fn refresh(&mut self) {
+        if self.finished_ms.is_some() {
+            return;
+        }
+        match self.child.try_wait() {
+            Ok(Some(status)) => {
+                self.exit_code = status.code();
+                self.finished_ms = Some(now_ms());
+            }
+            Ok(None) => {
+                if now_ms().saturating_sub(self.started_ms) > MAX_BACKGROUND_TASK_LIFETIME_MS {
+                    self.terminate();
+                }
+            }
+            Err(_) => self.terminate(),
+        }
+    }
+
+    /// 终止进程树（平台层；失败退回 `kill`）并回收子进程。
+    fn terminate(&mut self) {
+        if self.finished_ms.is_some() {
+            return;
+        }
+        if whcode_platform::process::terminate_tree(self.child.id()).is_err() {
+            let _ = self.child.kill();
+        }
+        let _ = self.child.wait();
+        self.finished_ms = Some(now_ms());
+    }
+
+    fn status(&self) -> whcode_tools::TaskStatus {
+        match (self.finished_ms, self.stopped) {
+            (None, _) => whcode_tools::TaskStatus::Running,
+            (Some(_), true) => whcode_tools::TaskStatus::Stopped,
+            (Some(_), false) => whcode_tools::TaskStatus::Exited,
+        }
+    }
+
+    /// 有界快照：stdout 优先，stderr 用剩余预算，总长不超过 `max_bytes`。
+    fn snapshot(&self, task_id: &str, max_bytes: usize) -> whcode_tools::TaskSnapshot {
+        let (stdout, stdout_truncated) = self
+            .stdout
+            .lock()
+            .map(|buffer| buffer.tail(max_bytes))
+            .unwrap_or_else(|_| (String::new(), true));
+        let remaining = max_bytes.saturating_sub(stdout.len()).max(1);
+        let (stderr, stderr_truncated) = self
+            .stderr
+            .lock()
+            .map(|buffer| buffer.tail(remaining))
+            .unwrap_or_else(|_| (String::new(), true));
+        let output_tail = if stderr.is_empty() {
+            stdout
+        } else {
+            format!("{stdout}\n[stderr]\n{stderr}")
+        };
+        whcode_tools::TaskSnapshot {
+            task_id: task_id.to_string(),
+            status: self.status(),
+            exit_code: self.exit_code,
+            output_tail,
+            truncated: stdout_truncated || stderr_truncated,
+            started_ms: self.started_ms,
+            finished_ms: self.finished_ms,
+        }
+    }
+}
+
+/// 进程内后台任务表（有界；`Drop` 全量回收；无每会话常驻线程）。
+struct BackgroundTasks {
+    tasks: std::sync::Mutex<std::collections::BTreeMap<String, BackgroundTask>>,
+    next: std::sync::atomic::AtomicUsize,
+}
+
+impl Default for BackgroundTasks {
+    fn default() -> Self {
+        Self {
+            tasks: std::sync::Mutex::new(std::collections::BTreeMap::new()),
+            next: std::sync::atomic::AtomicUsize::new(1),
+        }
+    }
+}
+
+impl std::fmt::Debug for BackgroundTasks {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("BackgroundTasks")
+            .finish_non_exhaustive()
+    }
+}
+
+impl Drop for BackgroundTasks {
+    fn drop(&mut self) {
+        let tasks = self
+            .tasks
+            .get_mut()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        for (_, mut task) in std::mem::take(tasks) {
+            task.terminate();
+            join_readers_bounded(std::mem::take(&mut task.readers));
+        }
+    }
+}
+
+/// 有界等待读线程退出：进程树已终止时通常立即返回。
+///
+/// Windows 上 Git Bash 的 `sleep` 等孙进程可能脱离 `taskkill /T` 的进程树（MSYS 的
+/// 派发模型），并继续持有管道写端直到自然结束；此时无限 join 会把停止操作拖到脚本
+/// 结束。超过宽限仍存活的线程**分离**，随管道关闭自行退出（线程数有界：
+/// ≤2×任务上限，不常驻）。
+fn join_readers_bounded(readers: Vec<std::thread::JoinHandle<()>>) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut pending = readers;
+    while !pending.is_empty() && std::time::Instant::now() < deadline {
+        pending.retain(|reader| !reader.is_finished());
+        if pending.is_empty() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    for reader in pending {
+        if reader.is_finished() {
+            let _ = reader.join();
+        }
+        // 未就绪的直接放弃句柄（分离），不阻塞调用方。
+    }
+}
+
+fn spawn_reader(
+    mut pipe: impl std::io::Read + Send + 'static,
+    buffer: Arc<std::sync::Mutex<TailBuffer>>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let mut chunk = [0u8; 8192];
+        loop {
+            match pipe.read(&mut chunk) {
+                Ok(0) | Err(_) => break,
+                Ok(read) => {
+                    if let Ok(mut guard) = buffer.lock() {
+                        guard.push(&chunk[..read]);
+                    }
+                }
+            }
+        }
+    })
 }
 
 /// 构造治理束（装配根调用）：配置 opt-in ＋ bash 可用探测，双条件缺一返回
@@ -272,7 +641,10 @@ fn governance_from(
         return None;
     }
     Some(ShellGovernance {
-        executor: Arc::new(GitBashShellExecutor { provider }),
+        executor: Arc::new(GitBashShellExecutor {
+            provider,
+            tasks: Arc::new(BackgroundTasks::default()),
+        }),
         allowed_commands,
     })
 }
@@ -470,6 +842,100 @@ mod tests {
         assert!(ws.join("marker.txt").exists(), "cwd 必须固定在工作区");
         assert_eq!(outcome.workdir_policy, "workspace");
         assert!(outcome.runtime_fingerprint.starts_with("gitbash/"));
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    /// 后台任务：真实进程启动、增量输出可读、停止幂等且终态保持。
+    #[test]
+    fn background_task_spawns_reads_output_and_stops() {
+        let ws = workspace("background");
+        std::fs::write(ws.join(CONFIG_PATH), "{}").expect("写配置");
+        let governance = build_governance(&ws).expect("构造").expect("已启用");
+        assert!(
+            governance.executor.supports_background(),
+            "真实适配器必须声明后台能力"
+        );
+        let started = governance
+            .executor
+            .spawn_background(ShellRequest {
+                script: "printf 'first\\n'; sleep 3; printf 'second\\n'".to_string(),
+                workdir: ws.clone(),
+                timeout: std::time::Duration::from_secs(30),
+                max_output_bytes: whcode_tools::MAX_TOOL_OUTPUT_BYTES,
+            })
+            .expect("后台启动");
+        assert_eq!(started.status, whcode_tools::TaskStatus::Running);
+        let mut observed = started.clone();
+        for _ in 0..100 {
+            observed = governance
+                .executor
+                .task_output(&started.task_id, whcode_tools::MAX_TASK_TAIL_BYTES)
+                .expect("查询");
+            if observed.output_tail.contains("first") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(
+            observed.output_tail.contains("first"),
+            "增量输出必须可读：{observed:?}"
+        );
+        assert!(!observed.output_tail.contains("second"), "任务仍在运行");
+
+        let stopped = governance
+            .executor
+            .task_stop(&started.task_id)
+            .expect("停止");
+        assert_eq!(stopped.status, whcode_tools::TaskStatus::Stopped);
+        let again = governance
+            .executor
+            .task_stop(&started.task_id)
+            .expect("幂等停止");
+        assert_eq!(again.status, whcode_tools::TaskStatus::Stopped, "终态保持");
+        // 停止必须真的结束进程树：后续输出不得再出现（读线程也未空等到脚本自然结束）。
+        assert!(
+            !again.output_tail.contains("second"),
+            "停止后仍有后续输出，说明进程未被终止：{again:?}"
+        );
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    /// 后台任务有界：在途满额后显式 `Backpressure`，未知 id 为 `not_found`。
+    #[test]
+    fn background_tasks_are_bounded_and_unknown_ids_are_explicit() {
+        let ws = workspace("background-bounded");
+        std::fs::write(ws.join(CONFIG_PATH), "{}").expect("写配置");
+        let governance = build_governance(&ws).expect("构造").expect("已启用");
+        let mut ids = Vec::new();
+        for _ in 0..MAX_BACKGROUND_TASKS {
+            let snapshot = governance
+                .executor
+                .spawn_background(ShellRequest {
+                    script: "sleep 30".to_string(),
+                    workdir: ws.clone(),
+                    timeout: std::time::Duration::from_secs(60),
+                    max_output_bytes: 4096,
+                })
+                .expect("容量内启动");
+            ids.push(snapshot.task_id);
+        }
+        let over = governance
+            .executor
+            .spawn_background(ShellRequest {
+                script: "sleep 30".to_string(),
+                workdir: ws.clone(),
+                timeout: std::time::Duration::from_secs(60),
+                max_output_bytes: 4096,
+            })
+            .expect_err("超限必须拒绝");
+        assert_eq!(over.code, ErrorCode::Backpressure);
+        let unknown = governance
+            .executor
+            .task_output("BG-404", 1024)
+            .expect_err("未知任务");
+        assert_eq!(unknown.code, ErrorCode::NotFound);
+        // 治理束析构即回收全部在途任务（进程内任务表 Drop）。
+        drop(governance);
         let _ = std::fs::remove_dir_all(&ws);
     }
 }

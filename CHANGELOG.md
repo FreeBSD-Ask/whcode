@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **后台 shell 任务：真实进程执行器与有界任务表（2026-12-08，T443／FR-814 第 2 阶段）**：
+  `GitBashShellExecutor` 实现后台三方法：进程内有界任务表（在途上限 4、终态条目保留上限
+  16、满额 `Backpressure`）、每任务 8 MiB 有界环形输出、8 KiB 尾读、1 小时总时长上限
+  （查询／停止时惰性判定）、`Drop` 全量回收；与同步执行同一治理链（最小环境、凭据剥离、
+  进程组、窗口抑制）。Windows 上 Git Bash 孙进程可能脱离 `taskkill /T`，读线程采用 2 s
+  有界 join（超时分离，线程数有界且不常驻），已记入设计档案。真实进程测试：启动／增量
+  输出／停止幂等／终态保持、满额 backpressure、未知 id `not_found`；whcode-bin 195 项全绿。
 - **工作区配置统一信任与审计加固（2026-12-08，T480 第二轮／ADR-125／ADR-126）**：人工全量
   安全审计（不使用 CodeQL 等既有工具）发现 10 项并全部收口。新增
   `whcode_app::workspace_trust`：`profiles.json`／`.whcode/lsp.json`／
