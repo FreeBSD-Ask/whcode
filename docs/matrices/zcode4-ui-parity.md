@@ -117,7 +117,7 @@
 | N 安全 | 反馈包脱敏 | `docs/ui/feedback-*.md` | `whcode-app::feedback` 诊断包（只含清单与事实行、逐行脱敏、200 行／200 字符／64 KiB 上限、预览与显式不覆盖导出）；更新默认关闭＋显式同意（ADR-113）；上传／崩溃捕获／更新后端未接线 | 部分 | FR-825／T454／Check 526；增量 FR-845／T475／Check 547 | 反馈格式变化 |
 | O 远程协作 | SSH 远程开发 | `docs/ui/ssh-config-alias.md` | ADR-013 | 已对齐 | 既有 FR-611 | 平台范围变化 |
 | O 远程协作 | Docker／WSL 后端 | `docs/remote/*` | 无 | 有意差异 | 差异：平台范围不含 Docker／WSL；代价：无该通道；承担者：用户；复审触发：平台范围 ADR 修订 | 平台范围修订 |
-| O 远程协作 | 会话分享 | `docs/conversation-share-v1.md` | 本地脱敏导出包（自校验 sha256、事件／字节上限、不覆盖、嵌套凭据脱敏）；可选落地页未排期 | 部分 | FR-822／T451／Check 523；增量 FR-844／T474／Check 546 | 分享格式变化 |
+| O 远程协作 | 会话分享 | `docs/conversation-share-v1.md` | 本地脱敏导出包（自校验 sha256、事件／字节上限、不覆盖、嵌套凭据脱敏）；可选落地页未排期；降级摘要（T474／Check 546）：两类分组（未上传文件／简化显示）、文件类在前、全局最多 5 条并计 omitted，导出结果带 degraded 计数；二次确认 UI 未接 | 部分 | FR-822／T451／Check 523；FR-844／T474／Check 546 | 分享格式变化 |
 | O 远程协作 | 手机远控与 Bot | `docs/mobile-remote-control-android.md` | 无 | 有意差异 | 差异：需配对与最小权限 ADR；代价：无移动远控；承担者：用户；复审触发：远程安全 ADR 批准 | 远程安全 ADR |
 | O 远程协作 | 自动化与定时任务 | `docs/automation-*.md` | `whcode_app::automation` 调度状态机（幂等槽、唤醒预算 4、空闲门控、重试上限、启停撤销）＋迁移 v23 持久化（启用位／`last_slot`／`attempts`、整体替换、随导出）＋`run_due` 驱动函数（同槽跨重载不重复、失败停用落库）＋v24 `prompt` 列与提示 turn 动作语义（ADR-117，空串＝尚无动作、回调送达执行侧）；周期调用方、提示投递与建会话去重未接 | 部分 | FR-821／T450／Check 522 | 调度协议或动作语义变化 |
 | P 工程过程 | 文件级架构约束 | `architecture-policy.yaml` | 分层／布局／clippy | 已对齐 | 既有 NFR-214／215 | 门禁变化 |

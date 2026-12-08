@@ -34,6 +34,153 @@ pub const SHARE_SCHEMA_VERSION: u32 = 1;
 pub const MAX_SHARE_EVENTS: usize = 2_000;
 /// 分享包字节上限（规范 JSON 主体；超限拒绝写盘，不静默截断）。
 pub const MAX_SHARE_BYTES: usize = 16 * 1024 * 1024;
+/// 降级摘要最多列出的条目数（跨分组共享；其余只计数量）。
+pub const MAX_SHARE_ISSUES: usize = 5;
+
+/// 分享降级问题类别；枚举顺序即分组展示顺序（文件类在前）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShareIssueKind {
+    /// 文件没有进入分享包（只有引用）。
+    UnuploadedFile,
+    /// 内容仍在包内，但以简化形式显示（已脱敏）。
+    SimplifiedDisplay,
+}
+
+impl ShareIssueKind {
+    /// 稳定字符串（JSON 与展示共用）。
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::UnuploadedFile => "unuploaded_file",
+            Self::SimplifiedDisplay => "simplified_display",
+        }
+    }
+}
+
+/// 一条降级问题（只写事件序号与类别，不复述文件路径或正文）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareIssue {
+    /// 类别。
+    pub kind: ShareIssueKind,
+    /// 有界说明（不含凭据与正文）。
+    pub detail: String,
+}
+
+/// 一个降级分组（空组不生成）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShareIssueGroup {
+    /// 分组类别。
+    pub kind: &'static str,
+    /// 该组总条数（可能大于 `items`）。
+    pub count: usize,
+    /// 本组列出的条目（受全局上限约束）。
+    pub items: Vec<String>,
+}
+
+/// 跨文件／文件的降级摘要：最多 [`MAX_SHARE_ISSUES`] 条，其余只计数量。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ShareIssueSummary {
+    /// 非空分组，按文件类在前排列。
+    pub groups: Vec<ShareIssueGroup>,
+    /// 因上限未列出的条数。
+    pub omitted: usize,
+}
+
+impl ShareIssueSummary {
+    /// 摘要里的总问题数（含未列出项）。
+    #[must_use]
+    pub fn total(&self) -> usize {
+        self.groups.iter().map(|group| group.count).sum()
+    }
+}
+
+/// 汇总降级问题：按类别分组、文件类在前、全局最多 5 条，其余计入 `omitted`。
+#[must_use]
+pub fn summarize_share_issues(issues: &[ShareIssue]) -> ShareIssueSummary {
+    let mut ordered: Vec<&ShareIssue> = issues.iter().collect();
+    ordered.sort_by_key(|issue| issue.kind);
+    let mut groups: Vec<ShareIssueGroup> = Vec::new();
+    let mut slots = MAX_SHARE_ISSUES;
+    for issue in ordered {
+        if let Some(group) = groups
+            .iter_mut()
+            .find(|group| group.kind == issue.kind.as_str())
+        {
+            group.count += 1;
+            if slots > 0 {
+                group.items.push(issue.detail.clone());
+                slots -= 1;
+            }
+        } else if slots > 0 {
+            groups.push(ShareIssueGroup {
+                kind: issue.kind.as_str(),
+                count: 1,
+                items: vec![issue.detail.clone()],
+            });
+            slots -= 1;
+        } else {
+            groups.push(ShareIssueGroup {
+                kind: issue.kind.as_str(),
+                count: 1,
+                items: Vec::new(),
+            });
+        }
+    }
+    let total: usize = groups.iter().map(|group| group.count).sum();
+    let listed: usize = groups.iter().map(|group| group.items.len()).sum();
+    ShareIssueSummary {
+        groups,
+        omitted: total - listed,
+    }
+}
+
+/// 从已脱敏的导出事件收集降级问题：出现 `[REDACTED]` 记简化显示；
+/// `artifact`／`attachment` 键的非空引用记未上传文件。每个事件每类只记一条。
+#[must_use]
+pub fn collect_share_issues(events: &[Value]) -> Vec<ShareIssue> {
+    let mut issues = Vec::new();
+    for event in events {
+        let seq = event["seq"].as_i64().unwrap_or(0);
+        let mut kinds = std::collections::BTreeSet::new();
+        scan_payload(&event["payload"], &mut kinds);
+        for kind in kinds {
+            let detail = match kind {
+                ShareIssueKind::UnuploadedFile => {
+                    format!("事件 {seq} 引用的文件未随包上传")
+                }
+                ShareIssueKind::SimplifiedDisplay => {
+                    format!("事件 {seq} 的部分内容已脱敏，以简化形式显示")
+                }
+            };
+            issues.push(ShareIssue { kind, detail });
+        }
+    }
+    issues
+}
+
+fn scan_payload(value: &Value, kinds: &mut std::collections::BTreeSet<ShareIssueKind>) {
+    match value {
+        Value::Object(map) => {
+            for (key, item) in map {
+                let lower = key.to_ascii_lowercase();
+                if (lower.contains("artifact") || lower.contains("attachment")) && !item.is_null() {
+                    kinds.insert(ShareIssueKind::UnuploadedFile);
+                }
+                scan_payload(item, kinds);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                scan_payload(item, kinds);
+            }
+        }
+        Value::String(text) if text == "[REDACTED]" => {
+            kinds.insert(ShareIssueKind::SimplifiedDisplay);
+        }
+        _ => {}
+    }
+}
 
 /// 导出结果（写盘后的可核验摘要）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -54,6 +201,8 @@ pub struct ShareExport {
     pub redacted: bool,
     /// 追踪级别（固定 `redacted`）。
     pub trace_level: String,
+    /// 降级问题总数（文件未上传／简化显示；0 表示无降级）。
+    pub degraded: usize,
 }
 
 /// 导出会话分享包到本地文件。
@@ -89,6 +238,9 @@ pub fn export_session(
 
     let (events, truncated) = collect_events(conn, policy, actor, session_id)?;
     let tasks = collect_tasks(conn, session_id)?;
+    let issues = collect_share_issues(&events);
+    let degraded_total = issues.len();
+    let degraded = summarize_share_issues(&issues);
     let body = json!({
         "kind": "whcode-session-share",
         "share_schema_version": SHARE_SCHEMA_VERSION,
@@ -108,6 +260,7 @@ pub fn export_session(
         },
         "tasks": tasks,
         "events": events,
+        "degraded": degraded,
         "counts": {
             "tasks": tasks.len(),
             "events": events.len(),
@@ -137,6 +290,7 @@ pub fn export_session(
         truncated,
         redacted: true,
         trace_level: TraceLevel::Redacted.as_str().to_string(),
+        degraded: degraded_total,
     })
 }
 
@@ -435,6 +589,92 @@ mod tests {
         )
         .expect_err("缺能力必须拒绝");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-844：降级按两类分组、文件类在前、全局最多 5 条，其余计 omitted。
+    #[test]
+    fn degraded_summary_groups_file_first_and_caps_at_five() {
+        let mut issues = Vec::new();
+        for index in 0..3 {
+            issues.push(ShareIssue {
+                kind: ShareIssueKind::SimplifiedDisplay,
+                detail: format!("简化 {index}"),
+            });
+        }
+        for index in 0..4 {
+            issues.push(ShareIssue {
+                kind: ShareIssueKind::UnuploadedFile,
+                detail: format!("文件 {index}"),
+            });
+        }
+        let summary = summarize_share_issues(&issues);
+        assert_eq!(summary.total(), 7);
+        assert_eq!(summary.groups.len(), 2);
+        assert_eq!(summary.groups[0].kind, "unuploaded_file", "文件类在前");
+        assert_eq!(summary.groups[0].count, 4);
+        assert_eq!(summary.groups[0].items.len(), 4);
+        assert_eq!(summary.groups[1].kind, "simplified_display");
+        assert_eq!(summary.groups[1].count, 3);
+        assert_eq!(summary.groups[1].items.len(), 1, "全局上限 5 条");
+        assert_eq!(summary.omitted, 2);
+    }
+
+    /// FR-844：空组不生成；单类问题只出现一个分组。
+    #[test]
+    fn degraded_summary_hides_empty_groups() {
+        let summary = summarize_share_issues(&[ShareIssue {
+            kind: ShareIssueKind::SimplifiedDisplay,
+            detail: "一条".to_string(),
+        }]);
+        assert_eq!(summary.groups.len(), 1);
+        assert_eq!(summary.groups[0].kind, "simplified_display");
+        assert_eq!(summary.omitted, 0);
+        assert!(summarize_share_issues(&[]).groups.is_empty());
+    }
+
+    /// FR-844：导出时从真实事件派生两类降级并写入包；干净事件无降级。
+    #[test]
+    fn share_export_reports_degraded_groups() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "降级会话", "active", 1_000).expect("创建");
+        insert_event(
+            &conn,
+            1,
+            "S-1",
+            r#"{"artifact":"report.md","api_key":"sk-live-2","note":"普通说明"}"#,
+        );
+        insert_event(&conn, 2, "S-1", r#"{"answer":"没有问题"}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("degraded");
+        let out = dir.join("share.json");
+        let result = export_session(&conn, &policy, &actor, "S-1", &out, 2_000).expect("导出");
+        assert_eq!(result.degraded, 2, "一条未上传文件＋一条简化显示");
+        let text = std::fs::read_to_string(&out).expect("读文件");
+        assert!(!text.contains("sk-live-2"), "凭据不得出现在分享包");
+        assert!(text.contains("\"kind\": \"unuploaded_file\""), "{text}");
+        assert!(text.contains("\"kind\": \"simplified_display\""), "{text}");
+        assert!(text.contains("\"omitted\": 0"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-844：没有降级时摘要为空且不伪造条目。
+    #[test]
+    fn share_export_without_degradation_is_empty() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "干净会话", "active", 1_000).expect("创建");
+        insert_event(&conn, 1, "S-1", r#"{"answer":"普通回答"}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("clean");
+        let out = dir.join("share.json");
+        let result = export_session(&conn, &policy, &actor, "S-1", &out, 2_000).expect("导出");
+        assert_eq!(result.degraded, 0);
+        let document: Value =
+            serde_json::from_str(&std::fs::read_to_string(&out).expect("读文件")).expect("解析");
+        assert_eq!(document["body"]["degraded"]["groups"], json!([]));
+        assert_eq!(document["body"]["degraded"]["omitted"], 0);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

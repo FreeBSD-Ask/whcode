@@ -2361,6 +2361,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/conversation-share-v1.md`。判据：非阻断降级按“未上传的文件／以简化形式显示”两类分组、
   最多 5 条且文件类优先；发布成功不写数量；分享、撤销与删除均二次确认并按服务端 TTL 告知附件
   可下载时长；默认排除凭据、会话标识与证书派生值；取消不生成文件、无残留。（来源：任务书 v6 TB-19；ADR-123／NFR-218）
+  **部分取证（2026-12-08）**：两类分组与全局 5 条上限（文件类在前、其余计 `omitted`、空组不生成）
+  已实现并有 2 项单测；导出主体含 `degraded` 分组、结果带降级总数，真实事件派生两类各 1 条的
+  集成测试与“无降级为空”测试通过；凭据仍不出现。**未取得**：二次确认 UI（无生产分享入口）、
+  撤销／删除确认、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
 
 - [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前

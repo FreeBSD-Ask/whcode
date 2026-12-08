@@ -4388,6 +4388,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：让分享的材料范围在导出前可见可否决；目标：默认最小化披露；
   用户意图：分享不带出凭据与正文；判据：两类分组与上限、二次确认、取消无残留；非目标：不新增
   落地页与账号体系；手段后置——先定分组与降级规则，再接确认流程）
+  **部分完成（2026-12-08）**：`ShareIssueKind`（未上传文件／简化显示）、`ShareIssue`、
+  `ShareIssueGroup`、`ShareIssueSummary`（文件类在前、全局 5 条、其余计 `omitted`、空组不生成）；
+  `collect_share_issues` 从已脱敏事件派生（`[REDACTED]` 记简化显示，`artifact`／`attachment`
+  非空引用记未上传文件，每事件每类一条，只写序号不复述路径）；导出主体新增 `degraded` 分组，
+  `ShareExport.degraded` 给出总数。测试 4 项（分组排序与上限、空组、导出两类派生、无降级为空）。
+  **未取得**：二次确认 UI（当前无生产分享入口）、撤销／删除确认、服务端 TTL 告知（本地导出无签名
+  URL，不适用）、CI 回填；故不勾选。
 
 - [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
