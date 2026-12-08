@@ -4283,6 +4283,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   编辑可回退；用户意图：长文档可分页引用、误编辑可撤销；判据：上限 10、PDF 分支、预览路由、
   无内嵌浏览器壳；非目标：不改追踪级别与既有消息不可变约束；手段后置——先定校验与上限，再接
   预览落点与 rewind）
+  **部分完成（2026-12-08）**：附件数量上限 8→10（ADR-112 §7 修订，总量 20 MiB 仍为实际约束）；
+  `media::classify_attachment`（魔数优先，扩展名／MIME 兜底）、`media::preview_target`（图片
+  对话框；文本／PDF／视频有右侧面板进 tab、移动壳弹窗；Office 仅桌面；其它不可预览）与
+  `media::normalize_composer_mime`（`.ts`／`.mts`／`.cts` 遇 `video/*` 按文本）。4 项新测试，
+  media 共 12 项全绿。**未取得**：附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、编辑态
+  rewind、上传接线；故不勾选。
 
 - [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。

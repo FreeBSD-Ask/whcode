@@ -12,8 +12,8 @@ use std::path::{Component, Path};
 
 use whcode_domain::{ErrorCode, WhError};
 
-/// 单条消息的图片附件数量上限。
-pub const MAX_ATTACHMENTS: usize = 8;
+/// 单条消息的图片附件数量上限（ZCode 4.2 Composer 上限 10；ADR-112 修订 2026-12-08）。
+pub const MAX_ATTACHMENTS: usize = 10;
 
 /// 单张图片字节上限（5 MiB）。
 pub const MAX_ATTACHMENT_BYTES: usize = 5 * 1024 * 1024;
@@ -181,6 +181,119 @@ where
         kinds.push(validate_image(index, bytes)?);
     }
     Ok(kinds)
+}
+
+/// 附件种类（闭集；决定预览落点）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttachmentKind {
+    /// 图片（魔数嗅探结果）。
+    Image(ImageKind),
+    /// 文本／代码。
+    Text,
+    /// PDF。
+    Pdf,
+    /// 视频。
+    Video,
+    /// Office／PPTX。
+    Office,
+    /// 其它（不可预览）。
+    Other,
+}
+
+/// 附件预览落点。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewTarget {
+    /// 图片预览对话框。
+    ImageDialog,
+    /// 右侧面板的附件预览 tab。
+    SidePane,
+    /// 无右侧面板的移动壳：文本、PDF、视频弹窗。
+    MobileDialog,
+    /// 不可预览（不提供点击语义）。
+    None,
+}
+
+/// 文本／代码扩展名（小写比较）。
+const TEXT_EXTENSIONS: [&str; 32] = [
+    "md", "txt", "json", "csv", "yaml", "yml", "toml", "ini", "conf", "log", "xml", "html", "sql",
+    "rs", "ts", "tsx", "js", "jsx", "mjs", "py", "sh", "ps1", "go", "java", "c", "h", "cpp", "hpp",
+    "rb", "php", "css", "scss",
+];
+/// Office／PPTX 扩展名（旧版 doc／ppt 不在内，按不可预览处理）。
+const OFFICE_EXTENSIONS: [&str; 5] = ["docx", "xlsx", "xls", "xlsm", "pptx"];
+
+fn extension(name: &str) -> Option<String> {
+    Path::new(name)
+        .extension()
+        .and_then(std::ffi::OsStr::to_str)
+        .map(str::to_ascii_lowercase)
+}
+
+/// 归一化 Composer 的 MIME（FR-833）。
+///
+/// `.ts`／`.mts`／`.cts` 既是 TypeScript 源码也是 MPEG-TS 视频扩展名，Chromium 会按
+/// 系统类型表给出 `video/*`；这三个扩展名遇到 `video/*` 时丢弃浏览器类型，改按文本／
+/// 代码处理（与 `.tsx` 一致）。其它情况原样返回。
+#[must_use]
+pub fn normalize_composer_mime(name: &str, mime: Option<&str>) -> Option<String> {
+    let ext = extension(name);
+    if let (Some(ext), Some(mime)) = (ext.as_deref(), mime)
+        && matches!(ext, "ts" | "mts" | "cts")
+        && mime.starts_with("video/")
+    {
+        return Some("text/plain".to_string());
+    }
+    mime.map(str::to_string)
+}
+
+/// 按魔数（图片优先）与扩展名／MIME 分类附件（FR-833 的只读判定层）。
+#[must_use]
+pub fn classify_attachment(name: &str, mime: Option<&str>, bytes: &[u8]) -> AttachmentKind {
+    if let Some(kind) = sniff_image(bytes) {
+        return AttachmentKind::Image(kind);
+    }
+    let normalized = normalize_composer_mime(name, mime);
+    let mime = normalized.as_deref();
+    match extension(name).as_deref() {
+        Some("pdf") => return AttachmentKind::Pdf,
+        Some("mp4" | "m4v" | "mov" | "webm") => return AttachmentKind::Video,
+        Some(ext) if OFFICE_EXTENSIONS.contains(&ext) => return AttachmentKind::Office,
+        Some(ext) if TEXT_EXTENSIONS.contains(&ext) => return AttachmentKind::Text,
+        _ => {}
+    }
+    match mime {
+        Some("application/pdf") => AttachmentKind::Pdf,
+        Some(mime) if mime.starts_with("video/") => AttachmentKind::Video,
+        Some(mime) if mime.starts_with("text/") => AttachmentKind::Text,
+        Some(mime) if mime.contains("wordprocessingml") || mime.contains("spreadsheetml") => {
+            AttachmentKind::Office
+        }
+        _ => AttachmentKind::Other,
+    }
+}
+
+/// 预览落点（FR-833）：有右侧面板时统一进 side pane；移动壳只弹文本／PDF／视频，
+/// Office 与其它类型没有移动预览。
+#[must_use]
+pub fn preview_target(kind: AttachmentKind, has_side_pane: bool) -> PreviewTarget {
+    match kind {
+        AttachmentKind::Image(_) => PreviewTarget::ImageDialog,
+        AttachmentKind::Text | AttachmentKind::Pdf | AttachmentKind::Video => {
+            if has_side_pane {
+                PreviewTarget::SidePane
+            } else {
+                PreviewTarget::MobileDialog
+            }
+        }
+        AttachmentKind::Office => {
+            if has_side_pane {
+                PreviewTarget::SidePane
+            } else {
+                PreviewTarget::None
+            }
+        }
+        AttachmentKind::Other => PreviewTarget::None,
+    }
 }
 
 /// 校验外部路径落在工作区根内（词法判定：拒绝 `..`、要求绝对路径且以根为前缀）。
@@ -351,5 +464,116 @@ mod tests {
             AttachmentError::TooMany { count: 9 }.code(),
             "attachment_too_many"
         );
+    }
+
+    #[test]
+    fn classifies_attachment_kinds_by_magic_extension_and_mime() {
+        // 魔数优先：扩展名看似文本也按图片处理。
+        assert_eq!(
+            classify_attachment("a.txt", None, &png()),
+            AttachmentKind::Image(ImageKind::Png)
+        );
+        assert_eq!(
+            classify_attachment("doc.pdf", None, b""),
+            AttachmentKind::Pdf
+        );
+        assert_eq!(
+            classify_attachment("clip.mp4", None, b""),
+            AttachmentKind::Video
+        );
+        assert_eq!(
+            classify_attachment("report.docx", None, b""),
+            AttachmentKind::Office
+        );
+        assert_eq!(
+            classify_attachment("notes.md", None, b""),
+            AttachmentKind::Text
+        );
+        assert_eq!(
+            classify_attachment("archive.zip", None, b""),
+            AttachmentKind::Other,
+            "旧版 doc／zip 等不可预览"
+        );
+        // 无扩展名时用 MIME 兜底。
+        assert_eq!(
+            classify_attachment("data.bin", Some("application/pdf"), b""),
+            AttachmentKind::Pdf
+        );
+        assert_eq!(
+            classify_attachment("data.bin", Some("text/plain"), b""),
+            AttachmentKind::Text
+        );
+    }
+
+    #[test]
+    fn normalizes_typescript_extension_over_video_mime() {
+        assert_eq!(
+            normalize_composer_mime("main.ts", Some("video/mp2t")).as_deref(),
+            Some("text/plain"),
+            ".ts 遇 video/* 按代码处理"
+        );
+        assert_eq!(
+            normalize_composer_mime("main.mts", Some("video/mp2t")).as_deref(),
+            Some("text/plain")
+        );
+        assert_eq!(
+            normalize_composer_mime("main.ts", Some("text/plain")).as_deref(),
+            Some("text/plain"),
+            "非 video 类型不改写"
+        );
+        assert_eq!(
+            normalize_composer_mime("main.tsx", Some("video/mp2t")).as_deref(),
+            Some("video/mp2t"),
+            "只处理 ts／mts／cts"
+        );
+        assert_eq!(
+            classify_attachment("main.ts", Some("video/mp2t"), b""),
+            AttachmentKind::Text
+        );
+    }
+
+    #[test]
+    fn preview_target_routes_by_kind_and_side_pane() {
+        let image = AttachmentKind::Image(ImageKind::Png);
+        assert_eq!(preview_target(image, true), PreviewTarget::ImageDialog);
+        assert_eq!(preview_target(image, false), PreviewTarget::ImageDialog);
+        for kind in [
+            AttachmentKind::Text,
+            AttachmentKind::Pdf,
+            AttachmentKind::Video,
+        ] {
+            assert_eq!(preview_target(kind, true), PreviewTarget::SidePane);
+            assert_eq!(preview_target(kind, false), PreviewTarget::MobileDialog);
+        }
+        assert_eq!(
+            preview_target(AttachmentKind::Office, true),
+            PreviewTarget::SidePane
+        );
+        assert_eq!(
+            preview_target(AttachmentKind::Office, false),
+            PreviewTarget::None,
+            "移动壳没有 Office 预览"
+        );
+        assert_eq!(
+            preview_target(AttachmentKind::Other, true),
+            PreviewTarget::None
+        );
+    }
+
+    #[test]
+    fn attachment_count_cap_matches_zcode_4_2() {
+        assert_eq!(MAX_ATTACHMENTS, 10, "ZCode 4.2 Composer 上限");
+        let ten = vec![png(); MAX_ATTACHMENTS];
+        let refs: Vec<&[u8]> = ten.iter().map(Vec::as_slice).collect();
+        assert_eq!(
+            validate_attachments(refs).expect("10 个合法").len(),
+            MAX_ATTACHMENTS
+        );
+        let eleven = vec![png(); MAX_ATTACHMENTS + 1];
+        let refs: Vec<&[u8]> = eleven.iter().map(Vec::as_slice).collect();
+        assert!(matches!(
+            validate_attachments(refs),
+            Err(AttachmentError::TooMany { .. })
+        ));
     }
 }

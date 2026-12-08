@@ -2314,6 +2314,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`。判据：附件上限 10 并逐类
   校验；PDF 超 10 页转引用文字并提示分页读取；附件预览按类型路由到图片预览或右侧面板 tab；
   `workspaceMode=rewind` 只在勾选且发送时提交、冲突时文件与对话均不变。（来源：任务书 v6 TB-17；ADR-123／ADR-026）
+  **部分取证（2026-12-08）**：数量上限 10（10 个通过、11 个拒绝，ADR-112 §7）；附件分类与
+  预览落点判定、TypeScript 扩展名的视频 MIME 归一有单元测试；media 12 项全绿。**未取得**：
+  附件选择／拖拽 UI、PDF 页数分支、编辑态 rewind、上传接线；故不勾选。
 
 - [ ] Check 536: [missing] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在

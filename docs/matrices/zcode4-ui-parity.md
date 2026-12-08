@@ -36,7 +36,7 @@
 | C 权限审批 | 审批卡与记住规则 | `docs/ui/confirm-dialog.md` | GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认） | 部分 | FR-745／T256 | 审批语义或规则存储变化 |
 | C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有；yolo 缺 | 缺 | FR-813／T442／Check 514 | 模式语义变化 |
 | C 权限审批 | 工作区信任 | `docs/mcp-*`、`docs/plugin-*` | MCP 信任 ADR-104；skills／hooks 未覆盖 | 部分 | FR-820／T449 | 新执行面出现 |
-| C 权限审批 | 图片输入与浏览器／CUA 设备面 | `docs/browser-use/*`、`docs/cua/*` | 图片闭集（png／jpeg／webp 魔数）、5 MiB 单件／20 MiB 总量／8 张、工作区词法路径、6 个稳定错误码；设备三能力默认拒绝／显式授权／立即撤销；默认安装不含设备控制（ADR-112）；上传与执行后端未接线 | 部分 | FR-824／T453／Check 525 | 设备执行或上传接线 |
+| C 权限审批 | 图片输入与浏览器／CUA 设备面 | `docs/browser-use/*`、`docs/cua/*` | 图片闭集（png／jpeg／webp 魔数）、5 MiB 单件／20 MiB 总量／10 张（ADR-112 §7 修订）、工作区词法路径、6 个稳定错误码；设备三能力默认拒绝／显式授权／立即撤销；默认安装不含设备控制（ADR-112）；上传与执行后端未接线 | 部分 | FR-824／T453／Check 525 | 设备执行或上传接线 |
 | D 分叉回滚 | 会话分叉 | `docs/v4-refactor/06-ui.md` | FR-769 | 已对齐 | 既有 FR-769 | 分叉边界变化 |
 | D 分叉回滚 | 对话剪枝／回退 | `docs/file-summary-safe-rewind.md` | FR-775 | 部分 | 既有 FR-775；增量 FR-833／T463 | 回退语义变化 |
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | FR-776 | 已对齐 | 既有 FR-776 | 前像策略变化 |
@@ -99,7 +99,7 @@
 | M 前端 | Mermaid 与表格滚动 | `docs/chat/mermaid-rendering.md`、`docs/markdown-table-scroll-mode-toggle.md` | 无；`markdown.js` 明确登记 mermaid 不在最小集 | 缺 | FR-817／T446／Check 518 | 渲染规范变化 |
 | M 前端 | 错误横幅 | `docs/chat/error-banner-restore-dismissal.md` | GUI `chat_last`／`op_feedback`、Web 状态行、TUI 状态行；无横幅恢复与关闭语义 | 部分 | FR-812／T441／Check 513 | 错误呈现规范变化 |
 | M 前端 | 会话查找 | `docs/ui/chat-find-placement.md`、`task-find-dialog.md` | GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤；Web 仅会话列表过滤；TUI 无检索 | 部分 | FR-815／T444／Check 516 | 检索范围变化 |
-| M 前端 | Composer 附件 | `docs/ui/chat-file-attachments.md`、`chat-long-paste-text-attachment.md` | 仅有 `whcode-app::media` 图片校验（魔数闭集、5 MiB／20 MiB／8 张、工作区路径）；无附件选择、拖拽、长文本折叠与上传接线 | 部分 | FR-811／T440／Check 512 | 附件协议变化 |
+| M 前端 | Composer 附件 | `docs/ui/chat-file-attachments.md`、`chat-long-paste-text-attachment.md` | `whcode-app::media` 校验与判定（魔数闭集、5 MiB／20 MiB／10 张、工作区路径）；分类 `classify_attachment`（魔数优先、扩展名／MIME 兜底）、预览落点 `preview_target`（图片对话框／右侧面板 tab／移动弹窗／不可预览）与 `.ts` 系列 MIME 归一；无附件选择、拖拽、长文本折叠、PDF 页数分支与上传接线 | 部分 | FR-811／T440／Check 512；FR-833／T463／Check 535 | 附件协议变化 |
 | M 前端 | Composer mention（@ 文件／# 会话） | `docs/ui/mention-panel-layout.md`、`mention-node-tokens.md` | GUI `@` 文件候选面板插入提示词；`$` 技能 mention 见 H 域行；`#` 会话 mention 无；Web／TUI 无 mention 面 | 部分 | FR-811／T440／Check 512 | mention 协议变化 |
 | M 前端 | slash 命令目录 | `docs/ui/slash-command-skill-suggestions.md` | GUI 本地斜杠命令最小集（new／rename／archive／models／skill／theme／help／goal）；无候选目录与描述；Web／TUI 无 | 部分 | FR-815／T444／Check 516 | 命令目录变化 |
 | M 前端 | 草稿持久化与 prompt 历史 | `docs/ui/composer-text-draft-persistence.md`、`composer-prompt-history.md` | GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化 | 部分 | FR-811／T440／Check 512 | 草稿或历史语义变化 |

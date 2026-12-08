@@ -59,6 +59,9 @@
   GLM-5.3-Flash 并补最高档，Flash 缺失回退继承，显式覆盖缺模型／档位报错）；持久化与运行态未接。
   FR-831 部分落地：投影快照新增可缺席的 `latest_file_changes`（成功完成的 write_file／edit_file、
   按轮次开始序取最近、迟到旧轮不抢占、去重且 ≤32；schema v2 与前端常量同步）；其余三项字段缺。
+  FR-833 部分落地：附件上限 8→10（ADR-112 §7）、附件分类与预览落点判定
+  （`classify_attachment`／`preview_target`）与 `.ts` 系列 MIME 归一；选择 UI、PDF 页数分支与
+  编辑态 rewind 未接。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0
