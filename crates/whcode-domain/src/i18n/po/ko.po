@@ -1163,6 +1163,9 @@ msgstr "훅 상태 새로 고침"
 msgid "gui.settings.hooks.revoke"
 msgstr "취소"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "이 훅은 명령 텍스트만 신뢰하며 호출하는 스크립트는 검사하지 않습니다. 스크립트를 수정해도 다시 신뢰할 필요가 없습니다"
+
 msgid "gui.settings.hooks.title"
 msgstr "훅"
 
@@ -1291,6 +1294,9 @@ msgstr "변경 파일 {n}개"
 
 msgid "gui.workspace.files_more"
 msgstr "변경 파일 {n}개(더 {more}개)"
+
+msgid "hook.script_unbound.advice"
+msgstr "작업 공간 스크립트를 상대 경로로 직접 호출하세요(Windows에서는 process 형식)."
 
 msgid "menu.context"
 msgstr "컨텍스트"

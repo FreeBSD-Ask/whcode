@@ -1,11 +1,15 @@
-# ZCode 4.0 功能清单与 WHCode 处置
+# ZCode 4.2 功能清单与 WHCode 处置
 
-- **ZCode 基线**：`local/zcode-src` `v4.0.0`，commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`。
-- **WHCode 基线**：`specs/001-whcode-harness/spec.md`（FR-808）、`tasks.md`（T437）、
-  `checklist.md`（Check 509），2026-11-30 门禁实测。
+- **ZCode 基线**：`local/zcode-src` `4.2.0`，commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`
+  （2026-12-07；该 commit 无 tag，基线以 commit 固定）。
+- **历史基线**：`v4.0.0`，commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`（2026-11-23）；
+  4.0.0 结论作为历史保留。
+- **WHCode 基线**：`specs/001-whcode-harness/spec.md`（FR-830）、`tasks.md`（T460）、
+  `checklist.md`（Check 532），2026-12-08；任务书 v6 条目 TB-15—TB-20。
 - **判定口径**：已对齐＝行为与 UI 都有 WHCode 锚点；部分＝有后端或单端，缺另一维；
   缺＝无可运行锚点；有意差异＝与 WHCode 铁律冲突且已批准；待验证＝克隆内证据不足。
-- **处置**：保持／新增／重写／登记不排期。所有“新增／重写”须在任务书 v4 与主账本立项后实施。
+- **处置**：保持／新增／重写／登记不排期。所有“新增／重写”须在任务书 v6 与主账本立项后实施。
+- **刷新与复审**：2026-12-08 刷新；上游 4.3 出现即复审。
 
 ## 0. 4.0 的结构性变化
 
@@ -187,7 +191,35 @@
 
 ## 17. 统计与复审
 
-- 本清单是**域级**清单；面级明细见 [ui-parity.md](ui-parity.md)。面级对等矩阵在任务书 v4
-  的 FR-809 落地后成为受校验产物，届时以矩阵为准。
+- 本清单是**域级**清单；面级明细见 [ui-parity.md](ui-parity.md)。面级对等矩阵已是受校验产物
+  （`docs/matrices/zcode4-ui-parity.md`，FR-809），判定以矩阵为准。
 - 任何“已对齐”判定必须能在 `tasks.md`／`checklist.md` 找到任务与 Check；找不到即降为“部分”。
 - 复审触发：ZCode 基线变化；WHCode 账本新增相关任务；本表与源码证据冲突。
+
+## 4.2.0 增量清单
+
+按 FR-830—FR-849 逐条列；处置只取“新增／对齐／有意差异／登记不排期”。全部条目**未实施**，
+立项见任务书 v6（TB-15—TB-20），验收见主账本 T460—T479 与 Check 532—551。
+
+| FR | 能力 | ZCode 4.2 证据 | WHCode 现状 | 处置 |
+|---|---|---|---|---|
+| FR-830 | 基线与四态重判 | `docs/v4-refactor/02-projection.md`、上游 `82a618d4` | 矩阵与指南已按 4.2.0 重判；研究与账本同步 | 对齐（未实施：仅管理与研究面） |
+| FR-831 | V4 投影增量：`latestFileChanges`／`completedActivityCount`／`activeInputClientId`／`replacementKind` | `docs/v4-refactor/02-projection.md`、`docs/v4-refactor/10-protocol-spec.md`、`docs/v4-refactor/16-timeline-authority-plan.md` | `whcode-app::projection` 有行身份与 delta；四个增量字段缺 | 新增（未实施） |
+| FR-832 | 会话摘要四类胶囊（Goal／Todo／Changes／后台活动） | `docs/ui/chat-summary-panel.md` | 无输入框上方胶囊与详情浮层 | 新增（未实施） |
+| FR-833 | Composer：附件上限 10、PDF 超 10 页引用、附件预览落点、编辑态 rewind | `docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`、`docs/v4-refactor/m5-composer-parity.md` | 图片魔数与路径校验有；附件卡片、PDF 引用、预览落点与 rewind 缺 | 新增（未实施） |
+| FR-834 | 轮次导航 rail、user row 纯文本与 `canEdit` | `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md` | 无 rail；user row 无 `canEdit` 投影裁决 | 新增（未实施） |
+| FR-835 | 工作区顶栏、Changes 浮层、独立 Git 区域 | `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md` | 无任务／项目二级顶栏与 Git 浮层 | 新增（未实施） |
+| FR-836 | worktree 任务与设置页按设备管理 | `docs/git/worktree.md`、`docs/remote/data-sync.md` | 无 worktree 创建与按设备配置 | 新增（未实施） |
+| FR-837 | 远程项目五态图标与自动恢复 | `docs/remote/project-first-remote-navigation-spec.md` | 无远程项目模型；SSH 仅作开发通道 | 新增（未实施） |
+| FR-838 | Gemini 4 Google 原生协议、GLM-5.4、MiniMax M4、TokenHub 聚合 | `docs/builtin-provider-maintenance/gemini-4.md`、`docs/builtin-provider-maintenance/glm-5-4.md`、`docs/builtin-provider-maintenance/minimax-m4.md`、`docs/builtin-provider-maintenance/tokenhub-aggregator.md` | 五协议 WireProtocol 有；无 Google 原生协议、聚合入口与新模型 | 新增（未实施） |
+| FR-839 | API Key 输入 `min-h-9`、Think 滑杆与补档 | `docs/settings-model-provider-api-key-input.md`、`docs/composer-model-thinking.md` | 思考深度字段有；API Key 输入面与滑杆补档缺；FR-839 把明文切换收窄为脱敏形态 | 新增（未实施） |
+| FR-840 | 子代理内置模型覆盖三态、parked／lost | `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md` | 状态机与 join 有；三态覆盖与会话目录缺 | 新增（未实施） |
+| FR-841 | 技能实时目录分级诊断、node-repl 裸引用提醒 | `docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md` | `/skills` 只读列出前 8 项 | 新增（未实施） |
+| FR-842 | Hook 未绑定脚本提示 | `docs/specs/workspace-hook-trust.md` | 信任与撤销有；未绑定脚本提示缺 | 新增（未实施） |
+| FR-843 | Chrome 扩展 backend、本机 HTML 预览边界 | `docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、`docs/browser-use/local-html-preview.md` | 无设备浏览器 backend；本机 HTML 预览边界未落；ADR-026 与 ADR-112 约束 | 登记不排期（仅设备浏览器 backend）；本机 HTML 预览边界按新增（未实施） |
+| FR-844 | 分享降级分组与二次确认 | `docs/conversation-share-v1.md` | 本地脱敏导出有；降级分组与二次确认缺 | 对齐（未实施） |
+| FR-845 | 反馈当前模型上报、日志脱敏计数白名单 | `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md` | 诊断包有；模型字段与计数键白名单缺 | 对齐（未实施） |
+| FR-846 | 桌面文件关联、数据目录迁移、更新签名 | `docs/desktop/open-file-with-zcode.md`、`docs/desktop/configurable-data-directory.md` | 无系统文件关联、目录迁移与签名校验链 | 新增（未实施） |
+| FR-847 | 移动远控一键更新、事件推送 | `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md` | 无移动远控 | 登记不排期（未实施） |
+| FR-848 | i18n 语言集（10 语言，无阿拉伯语） | `docs/i18n/ui-locales.md` | 十三套含阿拉伯语与 RTL；ZCode 十套无阿拉伯语 | 对齐（未实施） |
+| FR-849 | 自动化主视图顶栏与安全区 | `docs/automations-main-window-drag-region.md` | 调度状态机有；GUI 无自动化主视图 | 新增（未实施） |

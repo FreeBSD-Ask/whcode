@@ -1163,6 +1163,9 @@ msgstr "Actualiser l’état des hooks"
 msgid "gui.settings.hooks.revoke"
 msgstr "Révoquer"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Ce hook ne fait confiance qu'au texte de la commande ; le script appelé n'est pas vérifié et sa modification n'exige pas une nouvelle approbation"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hooks"
 
@@ -1291,6 +1294,9 @@ msgstr "Fichiers modifiés : {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Fichiers modifiés : {n} (autres : {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "Appelez le script de l'espace de travail par chemin relatif (forme process sous Windows)"
 
 msgid "menu.context"
 msgstr "Contexte"

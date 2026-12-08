@@ -1163,6 +1163,9 @@ msgstr "Обновить состояние хуков"
 msgid "gui.settings.hooks.revoke"
 msgstr "Отозвать"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Этот хук доверяет только тексту команды; вызываемый скрипт не проверяется, и его изменение не требует повторного доверия"
+
 msgid "gui.settings.hooks.title"
 msgstr "Хуки"
 
@@ -1291,6 +1294,9 @@ msgstr "Изменено файлов: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Изменено файлов: {n} (ещё {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "Вызывайте скрипт рабочей области по относительному пути (в Windows — в форме process)"
 
 msgid "menu.context"
 msgstr "Контекст"

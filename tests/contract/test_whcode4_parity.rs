@@ -1,13 +1,15 @@
-//! 基线 4.0 对等矩阵结构契约（T438／FR-809／ADR-105）。
+//! 基线 4.2.0 对等矩阵结构契约（T438／FR-809／ADR-105／ADR-123）。
 //!
 //! 只校验矩阵的**结构**：基线锚点、域覆盖、状态枚举、`缺` 必有目标 FR、
 //! `有意差异` 必有差异／代价／承担者与复审触发、UI 七组齐全。
 //! 不校验“对齐是否真实成立”——那由各面的行为测试、预算与 Check 承担。
+//!
+//! 矩阵基线随 ADR-123 升到 4.2.0，结构校验规则不变。
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-const BASELINE: &str = "a4b4445141eb7d3b3e99eada9292775383bfc44e";
+const BASELINE: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
 const STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "未知"];
 const VALID_STATES: [&str; 4] = ["已对齐", "部分", "缺", "有意差异"];
 const UI_GROUPS: [&str; 7] = [
@@ -130,6 +132,7 @@ fn validate(row: &Row) -> Vec<String> {
 fn matrix_declares_baseline_and_domains() {
     let text = matrix_text();
     assert!(text.contains(BASELINE), "矩阵必须写入基线 commit");
+    assert!(text.contains("4.2.0"), "矩阵头必须写 4.2.0 基线版本");
     let rows = parse_rows(section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
     assert!(rows.len() >= 60, "域级矩阵行数不足：{}", rows.len());
     let domains: BTreeSet<char> = rows

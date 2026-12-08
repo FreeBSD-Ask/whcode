@@ -1,12 +1,17 @@
-# ZCode 4.0 UI 表面对等清单
+# ZCode 4.2 UI 表面对等清单
 
-- **ZCode 基线**：`local/zcode-src` `v4.0.0`（`a4b44451`）。
-- **证据范围**：`docs/ui/**`（约 150 篇）、`docs/chat/**`、`docs/desktop/**`、
-  `docs/v4-refactor/06-ui.md` 与 `v4-chat-layout-parity.md`、`packages/ui/src/v4/**`。
+- **ZCode 基线**：`local/zcode-src` `4.2.0`（`82a618d43999f50b22115cfba5d602ec2c6b9e8b`，
+  2026-12-07；无 tag，基线以 commit 固定）。
+- **历史基线**：`v4.0.0`（`a4b44451`，2026-11-23）；4.0 结论作为历史保留。
+- **证据范围**：`docs/ui/**`、`docs/chat/**`、`docs/desktop/**`、`docs/git/**`、`docs/remote/**`、
+  `docs/web-remote-control/**`、`docs/v4-refactor/06-ui.md` 与 `v4-chat-layout-parity.md`、
+  `packages/ui/src/v4/**`；4.2 增量以 `docs/ui/chat-summary-panel.md`、`chat-file-attachments.md`、
+  `composer-edit-mode.md`、`conversation-turn-navigator.md`、`workspace-header-structure.md` 为首要证据。
 - **状态**：已对齐／部分／缺／有意差异／待验证。判定以 WHCode 真实前端锚点为准，
   不以文档声明为准。
-- **目标**：给任务书 v4 的 FR-811—817 提供面级清单；面级矩阵在 FR-809 落地后成为
-  受校验产物。
+- **目标**：给任务书 v6 的 FR-830—FR-849 提供面级清单；面级矩阵以
+  `docs/matrices/zcode4-ui-parity.md` 为准。
+- **刷新与复审**：2026-12-08 刷新；上游 4.3 出现即复审。
 
 ## 1. 工作区外壳
 
@@ -121,3 +126,21 @@
 - **预算**：Web 首屏 JS ≤ 50 KB gzip、CSS ≤ 20 KB gzip、DOM ≤ 2000 节点；GUI 空闲
   RSS ≤ 96 MB、线程 ≤ 24、句柄 ≤ 256、CPU ≤ 0.2% 单核。
 - **差距**：每个“缺”都必须有目标 FR；每个“有意差异”必须写理由、代价与复审触发。
+
+## 4.2.0 增量表面
+
+下表是研究证据，不是需求承诺；实施与验收以任务书 v6（TB-15—TB-20）和主账本为准。
+
+| 面 | ZCode 4.2 证据 | WHCode 现状 | 状态 |
+|---|---|---|---|
+| 会话摘要四类胶囊（Goal／Todo／Changes／后台活动） | `docs/ui/chat-summary-panel.md` | 无输入框上方胶囊与详情浮层；GUI 状态栏仅键位提示、窗口尺寸与主题 | 缺 |
+| 附件预览落点（草稿与已发送行） | `docs/ui/chat-file-attachments.md` | 无附件卡片、PDF 查看器落点与已发送附件预览 | 缺 |
+| 轮次导航 rail | `docs/ui/conversation-turn-navigator.md` | 无左侧 query rail 与完整目录补齐 | 缺 |
+| user row 纯文本与 `canEdit` | `docs/ui/user-message-plain-text.md` | GUI user row 有分叉／回退入口；无 `canEdit` 投影裁决与编辑态占位 | 缺 |
+| Changes 浮层与独立 Git 区域 | `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md` | 无顶部目录 Git 浮层与 Changes 展开层 Git 区域 | 缺 |
+| worktree 任务与设置页按设备管理 | `docs/git/worktree.md`、`docs/remote/data-sync.md` | 无 worktree 创建、任务隔离与按设备配置 | 缺 |
+| 远程项目五态图标与自动恢复 | `docs/remote/project-first-remote-navigation-spec.md` | 无远程项目模型与五态图标 | 缺 |
+| Think 滑杆与 API Key 输入 | `docs/composer-model-thinking.md`、`docs/settings-model-provider-api-key-input.md` | 思考深度字段有；滑杆补档与 `min-h-9` 输入面缺 | 缺 |
+| 浏览器扩展 backend 与本机 HTML 预览 | `docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、`docs/browser-use/local-html-preview.md` | 无设备浏览器 backend；ADR-026 禁内嵌浏览器，ADR-112 默认不含设备控制 | 缺（登记不排期：仅设备浏览器 backend） |
+| 自动化主视图顶栏与安全区 | `docs/automations-main-window-drag-region.md` | 调度状态机有；GUI 无自动化主视图与 48px 拖拽顶栏 | 缺 |
+| i18n 语言集 | `docs/i18n/ui-locales.md` | 十三套含阿拉伯语与 RTL；ZCode 十套无阿拉伯语 | 部分 |

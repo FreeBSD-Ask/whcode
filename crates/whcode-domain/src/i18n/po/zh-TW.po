@@ -1163,6 +1163,9 @@ msgstr "重新整理 Hook 狀態"
 msgid "gui.settings.hooks.revoke"
 msgstr "撤銷"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "只信任這條命令本身，不檢查它呼叫的腳本；腳本改動不會要求重新信任"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hook"
 
@@ -1291,6 +1294,9 @@ msgstr "檔案變更 {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "檔案變更 {n}（還有 {more}）"
+
+msgid "hook.script_unbound.advice"
+msgstr "建議以相對路徑直接呼叫工作區腳本（Windows 上使用 process 寫法）"
 
 msgid "menu.context"
 msgstr "上下文"

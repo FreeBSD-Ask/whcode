@@ -1163,6 +1163,9 @@ msgstr "Actualizar estado de los hooks"
 msgid "gui.settings.hooks.revoke"
 msgstr "Revocar"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Este hook solo confía en el texto del comando; el script al que llama no se verifica y modificarlo no exige volver a confiar"
+
 msgid "gui.settings.hooks.title"
 msgstr "Hooks"
 
@@ -1291,6 +1294,9 @@ msgstr "Archivos modificados: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Archivos modificados: {n} (más: {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "Llama al script del espacio de trabajo por ruta relativa (forma process en Windows)"
 
 msgid "menu.context"
 msgstr "Contexto"

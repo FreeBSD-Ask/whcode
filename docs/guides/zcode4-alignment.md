@@ -1,9 +1,12 @@
-# ZCode 4.0 对齐操作指南
+# ZCode 4.2.0 对齐操作指南
 
-- **日期**：2026-11-30 | **依据**：ADR-105、ADR-106、ADR-107、ADR-108 | **强制级**：
-  所有 ZCode 4.0 对齐批次必须按本指南登记与验收
-- **基线**：ZCode `v4.0.0`，commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`
-  （`local/zcode-src`）；研究清单见 `research/zcode4-comparison/`
+- **日期**：2026-12-08 | **依据**：ADR-105、ADR-106、ADR-107、ADR-108、ADR-123 | **强制级**：
+  所有 ZCode 4.2.0 对齐批次必须按本指南登记与验收
+- **基线**：ZCode `4.2.0`，commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`
+  （2026-12-07；该 commit 无 tag，基线以 commit 固定；`local/zcode-src`）；研究清单见
+  `research/zcode4-comparison/`
+- **旧基线**：`v4.0.0`，commit `a4b4445141eb7d3b3e99eada9292775383bfc44e`（2026-11-23）；
+  4.0.0 结论作为历史证据保留
 - **性质**：操作指南，不替代 ADR 与主账本；冲突时以 ADR、`spec.md`、`tasks.md`、
   `checklist.md` 为准
 
@@ -11,13 +14,15 @@
 
 一个面登记为“已对齐”，必须同时满足：
 
-1. **行为**：状态机、错误语义、权限检查、幂等与可审计性与 ZCode 4.0 行为规格一致；
+1. **行为**：状态机、错误语义、权限检查、幂等与可审计性与 ZCode 4.2.0 行为规格一致；
 2. **UI**：布局结构、交互状态、键盘可达、空态与错误态一致；视觉 token 来自
    `whcode_domain::theme_tokens`，不复制目标资产；
 3. **四端**：`whcode-app::surface::SURFACES` 的状态与真实锚点一致；不提供的端有理由码；
 4. **证据**：正向与失败路径测试、预算审计、`traceability`／`check_counts`／`coherence`
    通过；CI run 或 artifact 可定位；
-5. **差距**：矩阵无未登记差距；有意差异有理由、代价、承担者与复审触发。
+5. **差距**：矩阵无未登记差距；有意差异有理由、代价、承担者与复审触发；
+6. **重判**：4.0 已对齐面若被 4.2 增量触及，必须按 4.2 证据重新判定并补目标 FR／任务／Check，
+   不得沿用旧结论；矩阵 `已对齐` 相应降为 `部分`。
 
 只满足行为或只满足 UI，登记为“部分”。
 
@@ -68,6 +73,9 @@
 | P2 | 预览、计划与 Goal、动态工作流、技能／插件、自动化 | FR-817—821 |
 | P3 | 远程／分享、供应商、多模态、反馈与更新 | FR-822—825 |
 | 横向 | 并发优先、复核重写、Rust-only 工具链 | FR-826—828 |
+| P4 | 4.2.0 增量面 | FR-830—FR-849 |
+
+P4 只立项，实施待排期；任务编号 T460—T479，Check 532—551，任务书条目 TB-15—TB-20。
 
 试点判据（FR-811／T440／Check 512）：Web 对话页的会话态消息区与 composer 位于同一滚动
 视口；composer 在该视口内 sticky 到底；底部 16px 留白在视口之外；主列宽度按 864／1280
@@ -82,16 +90,17 @@
 | 前端构建 | Vite／打包器 → 服务端直出＋ESM | ADR-014；50 KB JS 预算 | 预算或前端架构修订 |
 | 账户与云 | 登录／Coding Plan／云分享 → 可选、本地优先 | NFR-218；不强制账户与联网 | 用户批准云能力 |
 | 运行期插件 | 市场＋运行期加载 → 静态分层、登记不排期 | 零 unsafe、分层与供应链约束 | 插件沙箱 ADR |
-| 移动远控／Bot | Relay／Bot Channel → 登记不排期 | 回环默认、配对与最小权限未立 ADR | 远程安全 ADR |
+| 移动远控／Bot（含一键更新与事件推送） | Relay／Bot Channel／远端主机一键更新／离线事件推送 → 登记不排期 | 回环默认、配对、最小权限与推送凭据未立 ADR | 远程安全 ADR |
 | 内嵌浏览器预览 | WebView → 系统浏览器／原生预览 | ADR-026；GUI 不嵌浏览器 | 预览方案 ADR |
+| 浏览器扩展 backend | Chrome／Edge 扩展驱动用户浏览器 → 不做设备浏览器 backend，本机 HTML 不内嵌预览 | 扩展 backend 与 WHCode 设备面无对应；ADR-026 禁内嵌浏览器；ADR-112 默认不含设备控制 | ADR-026 修订或设备浏览器 ADR 批准 |
 
 ## 7. 剩余任务的执行分组
 
-剩余对齐任务（T439 收尾、T442 剩余、T443、T445 剩余、T446 剩余、T447—T457）按 ADR-110
-分为五组：G1 投影事实源收尾、G2 工作台组织态与分屏、G3 设置与预览、G4 能力面与并发
-可并行；G5 收尾不并行，负责 T456／T457 剩余、CI 回填、全量门禁与补遗结束。任务书与
-spec／plan／tasks／checklist 见 `specs/003-alignment-execution/`；主账本仍是
-`specs/001-whcode-harness/tasks.md` 与 `checklist.md`（协调任务 T459／Check 531）。
+G1—G5 已于 2026-12-07 收口。4.2.0 增量面由 P4 立项（FR-830—FR-849、T460—T479、
+Check 532—551），实施待排期；任务书见
+`specs/001-whcode-harness/source-whcode-taskbook-v6-zcode420-alignment.md`（TB-15—TB-20），
+后续批次的编排与验收见 `specs/003-alignment-execution/`；主账本仍是
+`specs/001-whcode-harness/tasks.md` 与 `checklist.md`。
 
 ## 8. 证据与门禁
 
@@ -103,8 +112,8 @@ spec／plan／tasks／checklist 见 `specs/003-alignment-execution/`；主账本
 
 ## 9. 复审触发
 
-1. `git -C local/zcode-src log -1 --format=%H` 不等于 `a4b44451...` ⇒ 复审清单与矩阵。
+1. `git -C local/zcode-src log -1 --format=%H` 不等于 `82a618d4...` ⇒ 复审清单与矩阵。
 2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 出现新 FR 缺任务／Check ⇒ 补账本后再实施。
-3. `whcode-xtask frontend-budget` 或 GUI 探针失败 ⇒ 复审布局与预算。
+3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 或 GUI 探针失败 ⇒ 复审布局与预算。
 4. 矩阵出现未登记差距 ⇒ 该批不得勾 Check。
 5. 任何“复制目标代码／资产”的证据 ⇒ 停止该批，按净室流程重做。

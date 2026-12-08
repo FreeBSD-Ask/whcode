@@ -1163,6 +1163,9 @@ msgstr "হুক অবস্থা রিফ্রেশ করুন"
 msgid "gui.settings.hooks.revoke"
 msgstr "প্রত্যাহার করুন"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "এই হুক শুধু কমান্ডের পাঠে বিশ্বাস করে; এটি যে স্ক্রিপ্ট ডাকে তা যাচাই হয় না এবং স্ক্রিপ্ট বদলালে আবার বিশ্বাস দেওয়ার দরকার হয় না"
+
 msgid "gui.settings.hooks.title"
 msgstr "হুক"
 
@@ -1291,6 +1294,9 @@ msgstr "পরিবর্তিত ফাইল: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "পরিবর্তিত ফাইল: {n} (আরও: {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "ওয়ার্কস্পেস স্ক্রিপ্টটি আপেক্ষিক পথে সরাসরি কল করুন (Windows-এ process রূপে)"
 
 msgid "menu.context"
 msgstr "প্রসঙ্গ"

@@ -1163,6 +1163,9 @@ msgstr "フック状態を更新"
 msgid "gui.settings.hooks.revoke"
 msgstr "取り消し"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "このフックはコマンド文字列だけを信頼し、呼び出すスクリプトは検査しません。スクリプトを変更しても再信頼は不要です"
+
 msgid "gui.settings.hooks.title"
 msgstr "フック"
 
@@ -1291,6 +1294,9 @@ msgstr "変更ファイル {n} 件"
 
 msgid "gui.workspace.files_more"
 msgstr "変更ファイル {n} 件（他 {more} 件）"
+
+msgid "hook.script_unbound.advice"
+msgstr "ワークスペースのスクリプトを相対パスで直接呼び出す形にしてください（Windows では process 形式）"
 
 msgid "menu.context"
 msgstr "コンテキスト"

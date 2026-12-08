@@ -30,6 +30,18 @@ ADR-109、T458、Check 530 已登记并本地取证；未取得 CI 缓存命中�
 
 **范围决定**：本 spec 完整收录任务书全部需求基线（FR-101—FR-710、NFR、验收标准、里程碑 M0—M9）；用户故事按里程碑切片，M0 为建议 MVP 起步范围（须先通过 M0 风险验证，平台与性能承诺方可冻结）。实现层细节（crate 划分、表结构、批次参数）见 `plan.md`。
 
+**ZCode 4.2.0 对齐增量（2026-12-08，用户指令）**：新增
+`source-whcode-taskbook-v6-zcode420-alignment.md`（v6，TB-15—TB-19）：功能与 UI 的 1:1 对齐基线
+由 `v4.0.0`（commit `a4b44451`）改为 `4.2.0`（commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`，
+2026-12-07，无 tag），覆盖会话摘要、Composer 附件与编辑态、轮次导航、工作区顶栏与 Changes 浮层、
+worktree 设备视图、远程项目五态导航、供应商扩展、子代理模型覆盖、技能目录诊断、Hook 未绑定提示、
+浏览器扩展与本机 HTML 预览边界、分享降级、反馈上报、桌面文件关联与数据目录迁移、i18n 语言集收敛与
+自动化顶栏等二十个面。与 WHCode 铁律冲突的面（Chrome 扩展运行期加载、云端加油包、手机远控）登记为
+可选默认关闭或登记不排期，不承诺默认开启（ADR-123、NFR-218）；净室复刻只采行为规格与结构证据，
+不复制目标代码、品牌资产与文案（NFR-224）；既有安全、资源、零 unsafe、SQL 只在 store 与前端预算
+约束一律不变。FR-830—FR-849、T460—T479、Check 532—551 已登记；本批只立项不实施，判据引用的
+ZCode 4.2.0 证据位于 `local/zcode-src/` 下的源码与文档对照（引用按现有惯例省略前缀）。
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
@@ -1265,6 +1277,244 @@ taskkill /T /F 口径）（P1）
     `cargo clean`；Given 清理批次，Then 证据可定位
   - 证据：`Cargo.toml`、`crates/whcode-dev/src/bin/xtask/cache.rs`、
     `artifacts/build-cache-2026-12-01.txt`；Check 530
+
+- **FR-830**: ZCode 4.2.0 对齐基线与四态重判：以 `4.2.0`（commit
+  `82a618d43999f50b22115cfba5d602ec2c6b9e8b`，2026-12-07）为唯一功能与 UI 1:1 对齐基线，把
+  `docs/matrices/zcode4-ui-parity.md` 的面级清单按新 commit 逐域重判四态（已实现／部分／有意差异／
+  未登记差距），未登记差距不得宣称已对齐，重判结果与复审触发随矩阵受校验
+  - 依据：ADR-123；任务书 v6 TB-15；`docs/guides/zcode4-alignment.md`
+  - 判据：Given 基线 commit 与旧基线 `a4b44451`，Then 矩阵每行记录 4.2.0 证据路径、WHCode 锚点、
+    目标 FR 与复审触发；Given 四态判定，Then 每面有 ZCode 证据路径、四态取值与差异理由；Given
+    与 WHCode 铁律冲突的面，Then 登记为可选默认关闭或登记不排期并写明理由与代价
+  - 证据：`docs/matrices/zcode4-ui-parity.md`、`whcode-xtask counts`／`traceability`；Check 532
+
+- **FR-831**: V4 投影与会话摘要字段增量：投影快照与增量帧补齐 `latestFileChanges`（最近有文件
+  修改的轮次引用，additive、可缺席，迟到旧轮不得抢占新轮）与 `completedActivityCount`（当前批次
+  独立子代理与已完成 Workflow 的成功数），会话摘要补齐 `activeInputClientId`（取自当前执行输入
+  命令信封的 `clientId`，仅执行中且输入带该字段时出现），`editUserQuery` 补齐 `replacementKind`；
+  全部只读、有界，随快照原子替换与增量推送，无数据时为显式缺省值而非缺键
+  - 依据：ADR-123；任务书 v6 TB-16；`docs/v4-refactor/02-projection.md`、
+    `docs/v4-refactor/10-protocol-spec.md`、`docs/v4-refactor/14-sessions-index.md`、
+    `docs/v4-refactor/16-timeline-authority-plan.md`
+  - 判据：Given 会话投影响应，Then 四类字段存在时返回、缺席时给显式缺省与缺省原因；Given 迟到旧轮
+    文件变更，Then 不覆盖当前轮选择；Given `completedActivityCount`，Then 只计当前批次成功、
+    排除历史与 Workflow 内部重复计数；Given `replacementKind` 未知值，Then 回 `unknown` 并保留
+    原因码、不透传原文
+  - 证据：`crates/whcode-app/src/projection.rs`（计划）、`crates/whcode-web/src/ws.rs`（计划）、
+    `docs/v4-refactor/02-projection.md`；Check 533
+
+- **FR-832**: 会话摘要四类胶囊：输入框上方摘要固定顺序为 Goal、Todo、Changes、后台活动，各类
+  有内容才显示、无内容不占位；收起态给短目标与计数，展开态给完整清单；Changes 只展示当前会话
+  最近一个有文件修改的轮次（读取 Agent 写入记录与保存的 Diff，不读 Git 暂存区、不扫描工作区、
+  不解析模型正文推测归属），Git 分支与提交入口位于浮层下方独立区域且不混合计数；后台活动胶囊
+  合并终端、子代理与 Workflow，按当前批次成功与失败计为“已结束 N”，停止只在详情展示
+  - 依据：任务书 v6 TB-16；`docs/ui/chat-summary-panel.md`；NFR-218
+  - 判据：Given 四类同时出现或任意子集，Then 顺序固定、无空占位、无重复旧入口；Given 会话无文件
+    修改轮次，Then Changes 缺省而 Git 区域仍可用；Given 上一批次已收起，Then 新的真实输入接纳后
+    旧结束明细不复活、数字保留至首次新活动；Given 桌面与手机，Then 消费同一 snapshot／delta、
+    不新增轮询或第二份状态源
+  - 证据：`docs/ui/chat-summary-panel.md`、`crates/whcode-app/src/summary.rs`（计划）；Check 534
+
+- **FR-833**: Composer 附件与编辑态：附件上限 10 个并逐类校验类型与字节上限；PDF 以页区间与文本
+  锚点引用，不内嵌渲染引擎；附件预览统一走既有原生预览面或系统默认应用（无内嵌浏览器壳，
+  ADR-026）；编辑态可回滚（rewind）到编辑前快照，回滚事件与原因可查询
+  - 依据：任务书 v6 TB-17；`docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`；
+    ADR-026；NFR-215
+  - 判据：Given 添加第 11 个附件，Then 结构化拒绝并提示上限 10；Given PDF 页数超过 10 且模型可按页
+    读取，Then 不发送 PDF 数据、PDF 块位置换成引用文字并提示用 Read 的 pages 参数分页（路径须以
+    `.pdf` 结尾，页数未知则照常整份发送）；Given 附件点击，Then 图片走图片预览，文本／PDF／视频／
+    Office 走右侧面板附件预览 tab（无右侧面板的移动壳走弹窗），其它类型不可点；Given 编辑态勾选
+    “同时重置文件”，Then 发送时才提交 `workspaceMode=rewind`，文件冲突时文件与对话均不变
+  - 证据：`docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`、
+    `crates/whcode-app/src/composer.rs`（计划）；Check 535
+
+- **FR-834**: 轮次导航 rail 与用户消息纯文本：左侧 rail 仅在存在两个及以上可导航 query 且会话容器
+  宽度达到 800px 时显示，低于阈值隐藏且不预留占位，高峰与圆点位置与该 turn 对齐，支持
+  `prefers-reduced-motion`；V4 user row 以纯文本与附件呈现并提供复制与编辑入口，`actions.canEdit`
+  由 CLI 投影裁决，编辑在底部 composer 完成、原消息保留占位，发送时才提交 `editUserQuery`
+  - 依据：任务书 v6 TB-17；`docs/ui/conversation-turn-navigator.md`、
+    `docs/ui/user-message-plain-text.md`
+  - 判据：Given 多轮会话且宽度达到 800px，Then rail 条目与 turn 头一一对应且跳转定位正确；Given
+    宽度低于 800px，Then rail 隐藏且不触发高成本历史补拉；Given 不可编辑行，Then 不显示编辑入口；
+    Given 编辑提交，Then 原消息与编辑后文本并存、游标不漂移、事件表无改写
+  - 证据：`docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`、
+    `crates/whcode-tui`／`crates/whcode-gui`（计划）；Check 536
+
+- **FR-835**: 工作区顶栏、Changes 浮层与 Git 区域：顶栏显示工作区路径、分支与变更计数；Changes
+  浮层列出变更文件并支持打开与复制引用；Git 区域提供状态、暂存与提交入口，全部经应用服务命令
+  完成（SQL 只在 store，ADR-018），前端不直连数据库
+  - 依据：任务书 v6 TB-17；`docs/ui/workspace-header-structure.md`、
+    `docs/ui/task-file-change-summary.md`
+  - 判据：Given 工作区有未提交变更，Then 顶栏计数与浮层条目一致且刷新有界；Given 打开文件请求，
+    Then 走既有工作区命令并返回可显示路径；Given 非 Git 目录，Then Git 区域显式空态而非报错
+  - 证据：`docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`、
+    `crates/whcode-app/src/workspace.rs`；Check 537
+
+- **FR-836**: worktree 任务与设置页按设备管理：worktree 只作为会话 cwd（旧“每个 worktree 一个
+  工作区”模型已推翻），任务行的 workspace key 仍取项目；设置在设置页按设备统一管理 ZCode 创建的
+  worktree（查看、打开、逐个异步删除，删除不阻塞其他操作），不提供自动清理、批量删除与自定义根
+  目录；手机与 Web 远控隐藏创建入口与设置页分区，已有 worktree 任务照常使用；远程项目
+  （SSH／WSL／Docker）与本地行为相同，操作由所在设备的 Host 执行
+  - 依据：任务书 v6 TB-17；`docs/git/worktree.md`
+  - 判据：Given 多设备 worktree，Then 按设备分组且创建记录归属于执行设备的 Host；Given 删除请求，
+    Then 异步执行、失败可重试、中断后残留状态可判定（无任务或删除未完成）；Given 远端设备不支持
+    `managedWorktrees` 能力，Then 入口按“当前 Agent 版本不支持”禁用而非报错
+  - 证据：`docs/git/worktree.md`、`crates/whcode-app/src/worktree.rs`（计划）；Check 538
+
+- **FR-837**: 远程项目导航五态与自动恢复：导航状态机为已连接、已断开、重连中、失败、未知五态，
+  断连后按事件游标自动恢复并保留最后可见位置；状态可查询，恢复失败给结构化原因码，未知态显式
+  标注而非推测
+  - 依据：任务书 v6 TB-17；`docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md`；
+    ADR-013
+  - 判据：Given 连接中断，Then 进入重连中并记录原因；Given 恢复成功，Then 事件按游标补齐、无重复
+    无遗漏且可见位置保持；Given 恢复失败，Then 停在失败态、可重试且不静默丢帧
+  - 证据：`docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md`、
+    `crates/whcode-app/src/remote.rs`（计划）；Check 539
+
+- **FR-838**: 供应商扩展目录：内置目录补齐 Gemini 4、GLM-5.4、MiniMax M4 与 TokenHub 聚合入口，
+  均按既有能力徽标与解析链呈现；TokenHub 与海外加油包为可选能力，默认关闭，凭据不落库与日志、
+  可撤销，不强制账户或联网；目录缺失时回退自由输入
+  - 依据：任务书 v6 TB-18；`docs/builtin-provider-maintenance/gemini-4.md`、`glm-5-4.md`、
+    `minimax-m4.md`、`tokenhub-aggregator.md`、
+    `docs/coding-plan/overseas-credits-pack-prototype.md`；NFR-218
+  - 判据：Given 目录条目，Then 能力徽标与实测能力一致、发送／切换／恢复解析一致；Given TokenHub
+    未配置，Then 核心能力可用且不发起外部请求；Given 凭据输入，Then 不入库、不进日志与事件
+  - 证据：`docs/builtin-provider-maintenance/*.md`、`crates/whcode-llm`（计划）；Check 540
+
+- **FR-839**: API Key 输入与思考档位 UI：API Key 输入默认遮蔽，点眼睛图标显式查看明文，全部字符（含
+  下划线）在任何界面缩放与系统显示缩放下不被裁剪，输入框用最小高度而非固定高度（默认 36px），
+  密钥不落库、不进日志与事件；思考档位为按模型声明档位的离散滑杆，档位为空时显示占位提示而非
+  伪选中，新建任务且无文字草稿时按 Recent 校验补同模型最高档，已有会话的失效档位留空不补
+  - 依据：任务书 v6 TB-18；`docs/settings-model-provider-api-key-input.md`、
+    `docs/composer-model-thinking.md`
+  - 判据：Given 打开明文查看，Then 任意缩放档位下所有字符可见、框高不低于 36px；Given 密钥输入与
+    错误提示，Then 错误文案不含密钥片段、密钥不入库与日志；Given 档位选择，Then 按模型声明的
+    `reasoningLevel.values` 顺序逐格选择、非法值拒绝；Given 已有会话档位失效，Then 留空并提示、
+    不静默改成第一档
+  - 证据：`docs/settings-model-provider-api-key-input.md`、`docs/composer-model-thinking.md`、
+    `crates/whcode-app/src/llm.rs`；Check 541
+
+- **FR-840**: 子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore 支持三态（默认、跟随
+  主模型、指定模型），默认规则在 Coding Plan 下父模型为 GLM-5.4／GLM-5.3 时改用同 Provider 的
+  GLM-5.3-Flash 并按最高档补档位，Flash 不可用时退回继承主模型且不报错，显式覆盖缺档位则报错；
+  运行态中 parked 复用 running 加可选字段 `parked: true`，lost 按父会话当前 runtime 登记表判定，
+  不新增轮询、计时器或第二份状态源
+  - 依据：任务书 v6 TB-18；`docs/subagents-built-in-model-overrides.md`、
+    `docs/subagent-session-directory.md`
+  - 判据：Given 三态切换，Then 生效范围与恢复默认路径一致、覆盖与跟随主模型互斥；Given Coding Plan
+    下 GLM-5.4／5.3 父模型，Then 子任务用 GLM-5.3-Flash 且补最高档，Flash 不在目录时回退继承；
+    Given 上一代 runtime 遗留子代理，Then 判为 ended 并按终态显示 success／failed／cancelled／
+    lost，不静默丢弃
+  - 证据：`docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`、
+    `crates/whcode-app/src/subagents.rs`（计划）；Check 542
+
+- **FR-841**: 技能实时目录扫描失败分级与 node-repl 裸引用提醒：技能根目录自身不可读时记一条根级
+  `skill_scan_failed` 且该根结果为空；单个直接子条目不可读时跳过该条目并记条目级警告，同根其他
+  技能照常加载；ENOENT 与 ENOTDIR 属常态缺失不报诊断，插件来源的根保持整根失败；监听关闭后迟到的
+  报错不再抛出（chokidar 补丁）；node-repl 每次调用都是新 kernel，仅当结果为 ReferenceError 且
+  消息匹配 `agent`／`tab`／`browser`／`app` 的 `is not defined` 时在结果尾部追加常量提醒，不认
+  TypeError、不按 turn 计数
+  - 依据：任务书 v6 TB-19；`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`
+  - 判据：Given 根目录 stat 失败，Then 根级诊断一条且结果为空；Given 单个条目权限错误，Then 跳过
+    该条目、同根其余可用并记条目级警告；Given 上次采纳已有同一诊断且内容未变，Then 不重复记 warn；
+    Given 裸引用错误，Then 追加一次常量提醒且成功路径不变；Given TypeError 或其它错误，Then 不追加
+  - 证据：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`、`crates/whcode-tools`
+    ／`crates/whcode-speckit`（计划）；Check 543
+
+- **FR-842**: Hook 未绑定入口脚本提示：没有可识别 scriptEntry 的项目 Hook，在 Hook 来源面板命令
+  下方显示一行说明——只信任这条命令本身、不检查它调用的脚本，脚本被修改不会要求重新信任，建议
+  改成按相对路径直接调用工作区脚本（Windows 上用 process 写法）；提示由配置快照的
+  `scriptUnbound` 派生，不新增按钮、审核状态或 Trust 字段，也不改变 Admission；有 scriptEntry
+  （含入口不可用）的条目不显示该提示
+  - 依据：任务书 v6 TB-19；`docs/specs/workspace-hook-trust.md`、
+    `docs/workspace-hook-trust-user-guide.md`；ADR-114
+  - 判据：Given 无 scriptEntry 的命令式 Hook，Then 显示未绑定说明且信任前后都显示；Given 已绑定
+    入口脚本的 Hook，Then 不显示该说明；Given 提示渲染，Then 行内按钮数量不变、不新增 Trust 字段、
+    信任状态与执行路径不变
+  - 证据：`docs/specs/workspace-hook-trust.md`、`crates/whcode-app/src/hooks.rs`（计划）；Check 544
+
+- **FR-843**: 浏览器扩展后端与本机 HTML 预览边界：Chrome 扩展运行期加载为可选能力，默认关闭，
+  需显式授权与组件签名校验；本机 HTML 预览只经回环服务与白名单目录、有大小上限，不内嵌浏览器
+  引擎作为桌面壳（ADR-026），不执行未沙箱化的第三方脚本
+  - 依据：任务书 v6 TB-19；`docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、
+    `docs/browser-use/local-html-preview.md`；ADR-026；NFR-218／219
+  - 判据：Given 扩展未授权，Then 不加载运行期组件；Given HTML 预览请求，Then 仅回环与白名单目录、
+    超限拒绝；Given 预览渲染实现，Then 不新增内嵌浏览器壳依赖、进程与句柄不越预算
+  - 证据：`docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、
+    `docs/browser-use/local-html-preview.md`、`crates/whcode-platform`（计划）；Check 545
+
+- **FR-844**: 会话分享降级分组与二次确认：分享导出按材料分组并显式提示降级范围（追踪级别决定
+  正文与工具输出是否入包），导出前二次确认；默认排除凭据、会话标识与证书材料派生值；取消则不
+  生成包、无残留
+  - 依据：任务书 v6 TB-19；`docs/conversation-share-v1.md`；NFR-218
+  - 判据：Given 追踪为 redacted，Then 包内不含凭据与正文敏感段；Given 导出请求，Then 分组清单
+    与二次确认前置；Given 取消，Then 不生成文件、无可恢复残留
+  - 证据：`docs/conversation-share-v1.md`、`crates/whcode-app/src/share.rs`；Check 546
+
+- **FR-845**: 反馈当前模型上报与日志脱敏计数白名单：反馈单携带用户提交那一刻所在会话正在用的模型
+  （provider／modelId、推理档位、模型来源），来源是会话窗格而非 workspace 配置，拿不到时写“未上报”
+  并给出原因（没有打开的会话／所指任务未打开／会话尚未选择模型），有模型时不出现“未上报”；日志与
+  诊断导出的脱敏按 token 计数键名白名单放行计数（计数词前缀与显式 CLI 计数键，大小写与连字符不敏感），
+  `refresh_tokens`／`session_tokens`／`refreshTokens` 与任意 `*_tokens` 仍脱敏，`public_key`、
+  `tokenizer`、`author`、`build_snapshot` 不算计数
+  - 依据：任务书 v6 TB-19；`docs/feedback-simplified-flow.md`、
+    `docs/desktop/log-export-retention.md`、`docs/feedback-log-export-alignment.md`；AGENTS §5.2
+  - 判据：Given 会话装有模型，Then 反馈含 provider／modelId 与推理档位；Given 无可用会话，Then 写
+    未上报与原因、不写空模型名；Given 计数键（如 `cache_read_input_tokens`、`usageInputTokens`），
+    Then 值保留；Given `refresh_tokens` 或任意未登记 `*_tokens`，Then 值脱敏
+  - 证据：`docs/feedback-simplified-flow.md`、`crates/whcode-app/src/feedback.rs`（计划）；
+    Check 547
+
+- **FR-846**: 桌面文件关联、数据目录迁移与更新签名：文件关联注册与注销为用户可选、可撤销；
+  数据目录迁移带迁移前自动备份、版本校验与失败回滚；自动更新带签名校验，签名不符拒绝安装；
+  自动更新默认关闭或显式确认，不静默联网
+  - 依据：任务书 v6 TB-19；`docs/desktop/log-export-retention.md`、
+    `docs/desktop/open-file-with-zcode.md`、`docs/desktop/configurable-data-directory.md`；NFR-218
+  - 判据：Given 关联注册或注销，Then 无残留且可恢复；Given 迁移失败，Then 回滚到原目录且备份
+    可查询；Given 更新包签名不符，Then 拒绝安装并提示
+  - 证据：`docs/desktop/log-export-retention.md`、`docs/desktop/open-file-with-zcode.md`、
+    `docs/desktop/configurable-data-directory.md`、`crates/whcode-platform`（计划）；Check 548
+
+- **FR-847**: 手机远控一键更新远端与事件推送：远端 ZCode Server 过旧（`upgradeTarget: "server"`）时，
+  手机可经 `remote-projects.updateHost({id, force?, expectedTarget?})` 触发与桌面设置页同一条更新链；
+  远端有运行中任务时返回 `running-tasks` 与 `expectedTarget`，用户确认后以 `force: true` 加同一
+  `expectedTarget` 重试；目录新增 `canUpdateServer` 与 `errorCode` 能力声明，旧桌面缺字段按不支持
+  处理；移动远控与云端能力为可选、默认关闭，登记不排期，不进入验收结论
+  [polarity=conditional；登记不排期，验收判据为“未启用不开放监听端口、不进入验收结论”，见 Check 549]
+  - 依据：任务书 v6 TB-19；`docs/web-remote-control/mobile-remote-host-update.md`、
+    `docs/web-remote-control/mobile-event-push.md`；ADR-013；NFR-218
+  - 判据：Given 远端有运行中任务且未确认，Then 更新被守卫拒绝并返回 `running-tasks`；Given 同一
+    `expectedTarget` 确认重试，Then 更新完成并重新连接；Given Host 非远端过旧或已移除，Then 分别
+    回 `update-unavailable` 与 `host-not-found`；Given 远控未启用，Then 不开放监听端口且既有通道
+    保持回环默认
+  - 证据：`docs/web-remote-control/mobile-remote-host-update.md`、
+    `docs/web-remote-control/mobile-event-push.md`、`crates/whcode-ssh`／`crates/whcode-web`
+    （计划）；Check 549
+
+- **FR-848**: i18n 语言集收敛：在既有十三套基础上补齐 ZCode 4.2 十套中 WHCode 缺的 pt-BR、id-ID、
+  tr-TR 三套，键集与既有目录一致；系统语言归并规则对齐（`zh*` 归 zh-CN、`pt`／`pt-BR` 归 pt-BR
+  而 `pt-PT` 归 en、`id*`／`in*` 归 id-ID，其余落 en）；ZCode 暂不提供阿拉伯语，WHCode 既有的
+  ar／ur／bn 与 RTL 保留为有意的超集，不因对齐而删除
+  - 依据：任务书 v6 TB-19；`docs/i18n/ui-locales.md`；NFR-218
+  - 判据：Given 新增三套，Then 十六套目录同键同步、`i18n-po --check` 通过；Given 系统语言为 pt-PT，
+    Then 解析为 en 而非 pt-BR；Given 阿拉伯语与 RTL，Then 既有镜像与方向注入不回退
+  - 证据：`docs/i18n/ui-locales.md`、`crates/whcode-domain` i18n 模块（计划）；Check 550
+
+- **FR-849**: 自动化与插件市场主视图顶栏：这两个主视图复用同一条 48px 顶栏且不渲染工作区顶栏，
+  面包屑在左、按钮区在右并标 `no-drag`（其余区域可拖动）；桌面三个平台都显示帮助按钮，Windows
+  与 Linux 另显示自绘窗控（最小化、最大化／还原、关闭），macOS 由系统绘制红绿灯不显示自绘窗控；
+  侧栏收起时按统一函数让出左上角浮层安全区；Web 与手机远控不渲染这条顶栏
+  - 依据：任务书 v6 TB-19；`docs/automations-main-window-drag-region.md`
+  - 判据：Given 自动化或插件市场主视图，Then 顶栏存在且窗控可最小化、最大化与关闭；Given 侧栏
+    收起，Then 面包屑让出安全区且不压住浮层；Given Web 或手机远控，Then 不渲染该顶栏与该组按钮
+  - 证据：`docs/automations-main-window-drag-region.md`、`crates/whcode-gui`（计划）；Check 551
+  - 依据：任务书 v6 TB-19；`docs/automations-main-window-drag-region.md`、
+    `docs/coding-plan/overseas-credits-pack-prototype.md`；NFR-218／219
+  - 判据：Given 主视图，Then 顶栏摘要与实测运行态一致且刷新不阻塞交互；Given 危险动作，Then
+    显式确认并落审计记录；Given 云端能力未启用，Then 不发起外部请求
+  - 证据：`docs/automations-main-window-drag-region.md`、
+    `docs/coding-plan/overseas-credits-pack-prototype.md`、`crates/whcode-app`（计划）；
+    Check 551
 
 ### 非功能需求（任务书 §5，摘要）
 

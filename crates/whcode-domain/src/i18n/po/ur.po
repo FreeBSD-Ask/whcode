@@ -1163,6 +1163,9 @@ msgstr "ہک اسٹیٹس تازہ کریں"
 msgid "gui.settings.hooks.revoke"
 msgstr "منسوخ کریں"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "یہ ہک صرف کمانڈ کے متن پر اعتماد کرتا ہے؛ جو اسکرپٹ یہ کال کرتا ہے اس کی جانچ نہیں ہوتی اور اسے بدلنے پر دوبارہ اعتماد دینے کی ضرورت نہیں"
+
 msgid "gui.settings.hooks.title"
 msgstr "ہکس"
 
@@ -1291,6 +1294,9 @@ msgstr "تبدیل شدہ فائلیں: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "تبدیل شدہ فائلیں: {n} (مزید: {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "ورک اسپیس اسکرپٹ کو نسبتاً راستے سے براہِ راست کال کریں (Windows پر process شکل میں)"
 
 msgid "menu.context"
 msgstr "سیاق و سباق"

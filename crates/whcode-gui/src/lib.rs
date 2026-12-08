@@ -970,6 +970,9 @@ pub struct HookStatusRow {
     pub event: String,
     /// 是否已信任（`true` = 已信任；`false` = 待审批）。
     pub trusted: bool,
+    /// 入口脚本是否未绑定（FR-842）：命令首词不是可识别的相对脚本路径时为 `true`，
+    /// 展示面据此提示“只信任命令本身”。
+    pub script_unbound: bool,
 }
 
 /// 由既有 [`whcode_app::hooks::HookRegistry`] 汇总只读展示行（注册序）。
@@ -996,6 +999,7 @@ pub fn hook_status_rows(registry: &whcode_app::hooks::HookRegistry) -> Vec<HookS
                 id: hook.id.clone(),
                 event: hook.event.as_str().to_string(),
                 trusted,
+                script_unbound: hook.script_unbound(),
             }
         })
         .collect()
@@ -8345,6 +8349,14 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
                     .spacing(SPF_1)
                     .align_y(iced::Alignment::Center),
                 );
+                if row.script_unbound {
+                    body = body.push(colored_line(
+                        state.texts.resolve("gui.settings.hooks.script_unbound"),
+                        false,
+                        FONT_CAPTION,
+                        control_colors(state.theme).subtle,
+                    ));
+                }
             }
             body = body.push(colored_line(
                 state.texts.resolve("gui.settings.hooks.hint"),
@@ -10725,6 +10737,24 @@ mod tests {
         assert_eq!(rows[1].event, "session_end");
         assert!(!rows[1].trusted, "未信任=待审批");
         assert!(
+            rows.iter().all(|row| row.script_unbound),
+            "命令式写法两条都视为未绑定入口脚本"
+        );
+        let mut bound = registry.clone();
+        bound
+            .register(HookDefinition {
+                id: "bound".to_string(),
+                event: HookEvent::PreTool,
+                matcher: None,
+                command: "./scripts/fmt.ps1".to_string(),
+            })
+            .expect("注册 bound");
+        let bound_row = hook_status_rows(&bound)
+            .into_iter()
+            .find(|row| row.id == "bound")
+            .expect("含 bound 行");
+        assert!(!bound_row.script_unbound, "相对脚本路径视为已绑定入口脚本");
+        assert!(
             rows.iter()
                 .all(|row| !row.id.contains("cargo") && !row.event.contains("cargo")),
             "展示行只含 ID／事件／信任态，不含命令正文"
@@ -10802,6 +10832,7 @@ mod tests {
                 id: "fmt".to_string(),
                 event: "pre_tool".to_string(),
                 trusted: false,
+                script_unbound: true,
             }]),
         }));
 
@@ -11178,6 +11209,10 @@ mod tests {
             "gui.settings.hooks.trusted",
             "gui.settings.hooks.pending",
             "gui.settings.hooks.hint",
+            // FR-842／TB-19：未绑定入口脚本提示（十三套目录均须有译文）。
+            "gui.settings.hooks.script_unbound",
+            // 未绑定提示的绑定建议（CUI hook list 复用，十三套目录均须有译文）。
+            "hook.script_unbound.advice",
         ];
         for (locale, _) in whcode_domain::i18n::BUILTIN_LOCALES {
             let texts = I18n::load(locale, whcode_domain::i18n::LocaleSource::Explicit);

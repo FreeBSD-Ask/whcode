@@ -304,7 +304,7 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         Command::Mcp { command } => mcp_command(command, workspace),
         // Hook 信任（T449／FR-820／ADR-114 修订）：工作区配置 + 工作区库信任清单。
         Command::Hook { command } => {
-            hook_command(command, workspace, &config, &policy, &actor, now)
+            hook_command(command, workspace, &config, &policy, &actor, now, texts)
         }
         // 定时任务只读视图（T450／FR-821）：列出工作区库中的自动化任务及其运行态。
         Command::Automation { command } => {
@@ -820,6 +820,7 @@ fn hook_command(
     policy: &DefaultPolicy,
     actor: &Actor,
     now_ms: u64,
+    texts: &I18n,
 ) -> Result<(Value, String), WhError> {
     let target = match command {
         HookCommand::List { workspace: arg }
@@ -861,6 +862,7 @@ fn hook_command(
                         "matcher": hook.matcher,
                         "command": hook.command,
                         "trusted": registry.is_trusted(&hook.id),
+                        "script_unbound": hook.script_unbound(),
                     })
                 })
                 .collect();
@@ -883,6 +885,12 @@ fn hook_command(
                     hook["matcher"].as_str().unwrap_or("*"),
                     hook["command"].as_str().unwrap_or(""),
                 ));
+                if spec.script_unbound() {
+                    human.push_str("\n    ");
+                    human.push_str(texts.resolve("gui.settings.hooks.script_unbound"));
+                    human.push_str("\n    ");
+                    human.push_str(texts.resolve("hook.script_unbound.advice"));
+                }
             }
             Ok((
                 json!({
@@ -3007,6 +3015,37 @@ mod tests {
         )
         .expect_err("不存在的 Hook 必须显式拒绝");
         assert_eq!(missing.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// FR-842／TB-19：`hook list` 对未绑定入口脚本的命令给出提示，已绑定相对脚本的条目不显示；
+    /// 提示只影响展示，不改变信任判定与执行集合。
+    #[test]
+    fn hook_list_reports_script_unbound_hint() {
+        let workspace = temp_workspace("hook-script");
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        std::fs::write(
+            workspace.join(".whcode/hooks.json"),
+            r#"{"hooks":[{"id":"inline","event":"pre_tool","command":"cargo fmt"},{"id":"script","event":"pre_tool","command":"./scripts/fmt.ps1"}]}"#,
+        )
+        .expect("写配置");
+        let texts = whcode_domain::i18n::I18n::default();
+
+        let list = execute(
+            &Command::Hook {
+                command: HookCommand::List { workspace: None },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("列表");
+        assert_eq!(list.0["pending"], 2, "配置不构成授权");
+        assert_eq!(list.0["hooks"][0]["script_unbound"], true);
+        assert_eq!(list.0["hooks"][1]["script_unbound"], false);
+        let hint = texts.resolve("gui.settings.hooks.script_unbound");
+        let advice = texts.resolve("hook.script_unbound.advice");
+        assert_eq!(list.1.matches(hint).count(), 1, "仅未绑定条目提示一次");
+        assert_eq!(list.1.matches(advice).count(), 1, "仅未绑定条目给建议");
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

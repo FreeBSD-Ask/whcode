@@ -291,6 +291,49 @@ impl HookDefinition {
         );
         sha256_hex(canonical.as_bytes())
     }
+
+    /// 入口脚本是否可识别（FR-842／TB-19）。
+    ///
+    /// 命令首词是相对脚本路径时，信任可覆盖到该脚本内容；否则信任只绑定命令文本，
+    /// 前端应显示“未绑定”说明。
+    #[must_use]
+    pub fn script_unbound(&self) -> bool {
+        script_entry(&self.command).is_none()
+    }
+}
+
+/// 可识别为入口脚本的扩展名（小写比较）。
+const SCRIPT_ENTRY_EXTENSIONS: [&str; 5] = ["ps1", "sh", "cmd", "bat", "py"];
+
+/// 从命令文本识别入口脚本（命令首词为相对脚本路径）。
+///
+/// 只识别“首词就是相对脚本路径”的写法：解释器优先（`powershell -File x.ps1`）、绝对
+/// 路径、盘符路径、引号包裹与 shell 操作符前缀一律返回 `None`（未绑定）。识别规则
+/// 不放宽——它只用于提示，不改变信任判定与执行集合。
+#[must_use]
+pub fn script_entry(command: &str) -> Option<&str> {
+    let first = command.split_whitespace().next()?;
+    if first.starts_with('&')
+        || first.starts_with('-')
+        || first.starts_with('"')
+        || first.starts_with('\'')
+        || first.starts_with('/')
+        || first.starts_with('\\')
+    {
+        return None;
+    }
+    let bytes = first.as_bytes();
+    if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
+        return None;
+    }
+    let (stem, ext) = first.rsplit_once('.')?;
+    if stem.is_empty() {
+        return None;
+    }
+    let lower = ext.to_ascii_lowercase();
+    SCRIPT_ENTRY_EXTENSIONS
+        .contains(&lower.as_str())
+        .then_some(first)
 }
 
 /// 选择结果：已信任可执行与待审批分开返回。
@@ -680,6 +723,34 @@ mod tests {
             matcher: matcher.map(str::to_string),
             command: "echo ok".to_string(),
         }
+    }
+
+    #[test]
+    fn script_entry_binds_relative_script_only() {
+        // 相对路径＋脚本扩展名：绑定。
+        assert_eq!(script_entry("./scripts/fmt.ps1"), Some("./scripts/fmt.ps1"));
+        assert_eq!(
+            script_entry("scripts\\fmt.cmd more"),
+            Some("scripts\\fmt.cmd")
+        );
+        assert_eq!(script_entry("tools/check.sh"), Some("tools/check.sh"));
+        // 解释器优先、绝对路径、盘符、引号与操作符：未绑定。
+        assert_eq!(script_entry("powershell -File scripts/fmt.ps1"), None);
+        assert_eq!(script_entry("/opt/tools/fmt.sh"), None);
+        assert_eq!(script_entry("C:\\tools\\fmt.ps1"), None);
+        assert_eq!(script_entry("\"scripts/fmt.ps1\""), None);
+        assert_eq!(script_entry("& .\\fmt.ps1"), None);
+        // 非脚本扩展名与无扩展名：未绑定。
+        assert_eq!(script_entry("cargo fmt"), None);
+        assert_eq!(script_entry("make"), None);
+        assert_eq!(script_entry("notes.txt"), None);
+
+        let mut bound = hook("bound", HookEvent::PreTool, None);
+        bound.command = "./scripts/fmt.ps1".to_string();
+        assert!(!bound.script_unbound(), "相对脚本路径应视为已绑定");
+        let mut unbound = hook("unbound", HookEvent::PreTool, None);
+        unbound.command = "powershell -File scripts/fmt.ps1".to_string();
+        assert!(unbound.script_unbound(), "解释器写法视为未绑定");
     }
 
     #[test]

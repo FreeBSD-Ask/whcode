@@ -53,8 +53,8 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链
   只允许 DuckDB CLI 与 Rust，Python 数据库工具已淘汰；SQL 外部输入必须参数绑定；
   自有 Rust 代码一律禁止 `unsafe`（含 build.rs、测试与示例），唯一例外按 ADR-015；
-- **ZCode 4.0 对齐与全仓工具链（2026-11-30 用户指令，任务书 v4／ADR-105—107）**：
-  功能与 UI 以 ZCode `v4.0.0`（commit `a4b44451`）为 1:1 对齐基线，按四态矩阵逐面登记，
+- **ZCode 4.2.0 对齐与全仓工具链（2026-11-30 用户指令，任务书 v4／v6；ADR-105—107、ADR-123）**：
+  功能与 UI 以 ZCode `4.2.0`（commit `82a618d4`）为 1:1 对齐基线，按四态矩阵逐面登记，
   不允许未登记差距；“无法对齐的按功能在原有基础上新增”，与铁律冲突的登记“有意差异”；
   工具链一律 Rust，仓库内不得有被执行的 Python（迁移期按
   `docs/guides/rust-toolchain-policy.md` 登记缺口）；能并发的并发、能多线程的多线程，

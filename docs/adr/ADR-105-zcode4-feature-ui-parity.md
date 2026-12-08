@@ -81,3 +81,9 @@ Goal 命令、动态工作流、插件市场、移动远控等面。既有研究
 3. `python .github/scripts/coherence.py --phase pre` 出现未登记反例 ⇒ 停止该批，登记或修复。
 4. `docs/guides/zcode4-alignment.md` 的矩阵出现未登记差距 ⇒ 该批不得勾 Check。
 5. `python .github/scripts/check-frontend-budget.py` 或 GUI 探针失败 ⇒ 复审布局实现与预算。
+
+## 7. 修订记录
+
+- **2026-12-08（ADR-123）**：对齐基线由 ZCode `v4.0.0`／`a4b44451` 修订为 `4.2.0`／`82a618d4`。
+  4.0 已对齐面在 4.2 增量处按“部分”重判，新增差距登记在任务书 v6（TB-15—TB-20／FR-830—849）。
+  ADR-105 的决策、铁律与失效条件不变；基线单一事实源改由 ADR-123 承担。

@@ -4183,3 +4183,262 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `cargo test --workspace`（79 套件、1906 passed、0 failed）／docs-style／eol／i18n-po／counts／
   traceability／coherence pre 全绿；CI run 47749739257（`c20ccb6`）platform-verification success、
   codeql success，`xtask code-scanning` 0 条 open。T459 勾选，Check 531 转 `outcome-supported`。
+
+- [x] T480（NFR-215／NFR-219／FR-729／ADR-124）全量安全审计与加固：按用户指令对项目做十面
+  审计（unsafe、依赖、SQL、凭据、路径、网络／TLS／SSH／Web、工具执行、前端、文件权限、CI
+  供应链），并“复核后解决所有问题”。**修复（2026-12-08）**：`serde_json` 1.0.154→1.0.157
+  （RUSTSEC-2026-0649／0650）、`curve25519-dalek` 5.0.0→5.1.0（RUSTSEC-2026-0620）、
+  `rustix` 1.1.5→1.1.6（RUSTSEC-2026-0486）、全部 `arrow-*` 60.0.0→60.2.0
+  （RUSTSEC-2026-0442）；工具路径新增 `ensure_within_workspace`（符号链接逃逸与断链拒绝，
+  覆盖 builtins／交付物／LSP）；Web 响应统一安全头（CSP／nosniff／DENY／no-referrer）；
+  SSH 主机私钥与工作区数据库 Unix 0600；`strip_terminal_controls` 接入 TUI 绘制与 CUI 排版。
+  `lru` 0.16.4 复核为不可达（`cryoglyph` 不调用 `pop`），登记跟踪；`chrono`／`pin-utils`／
+  `ttf-parser` unmaintained 跟踪。证据：`docs/adr/ADR-124-security-audit-hardening-2026-12-08.md`；
+  `cargo test --workspace` 全绿、clippy `-D warnings`、契约测试、Code Scanning 0 条 open。
+  （开工前置：任务认知卡——方向：以可复现证据判定全仓安全状态；目标：审计报告＋全部可修复项
+  落地；用户意图：不计成本解决所有问题；判据：门禁全绿、依赖 advisory 清零或登记、纵深项有测试；
+  非目标：不改变验收平台与既有威胁模型；手段后置——先复核可达性再选修复方式）
+
+## Tasks（2026-12-08 追加）：ZCode 4.2.0 功能与 UI 1:1 对齐（任务书 v6）
+
+- [x] T460（FR-830／TB-15／ADR-123）建立 4.2.0 对齐基线与四态重判：把
+  `source-whcode-taskbook-v6-zcode420-alignment.md` 的 TB-15—TB-19 转为主账本的 FR-830—FR-849、
+  T460—T479、Check 532—551，并把 `docs/matrices/zcode4-ui-parity.md` 的面级清单按
+  `4.2.0`（commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`）重判四态；每面登记 ZCode 证据
+  路径、WHCode 锚点、四态取值、目标 FR 与复审触发，与铁律冲突的面写明理由与代价。
+  **落点**：`docs/matrices/zcode4-ui-parity.md`（新增 4.2.0 段）、`specs/001-whcode-harness/
+  spec.md`、`tasks.md`、`checklist.md`；契约测试校验行序、四态枚举与“缺必有 FR、有意差异必有
+  理由”。**验收证据形态**：矩阵行全部受校验、`whcode-xtask counts` 与 `traceability` 可解析、
+  与 v4 基线 `a4b44451` 的差异逐域可回溯。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把对齐基线从 4.0.0 升到 4.2.0 并把差距判据固定；目标：四态
+  矩阵成为受校验的单一事实源；用户意图：1:1 对齐可逐面判定，未登记差距不得宣称已交付；
+  判据：基线 commit 记录、四态枚举受校验、冲突面登记理由；非目标：不在本任务实现任何 UI 或
+  后端；手段后置——先重判再决定实现顺序）
+  **本地完成（2026-12-08）**：`local/zcode-src` 快进至 `82a618d4`；任务书 v6、ADR-123、
+  FR-830—849／T460—479／Check 532—551 已登记；矩阵基线改 4.2.0、13 处置信面重判、新增 16 行
+  （域级 123 行）；指南与研究清单同步；`whcode4_parity` 4/4、`counts`（227／480／552）、
+  `traceability` 零断链、`knowing-first` 20 项认知卡、`docs-style`／`eol`／`i18n-po`／
+  `adr-limits`／`coherence pre` 全绿。**未取得**：CI 回填；4.2.0 无 tag，基线以 commit 固定。
+
+- [ ] T461（FR-831／TB-16／ADR-123）V4 投影与会话摘要字段增量：在 `crates/whcode-app` 的投影层补
+  `latestFileChanges` 与 `completedActivityCount`，在会话摘要补 `activeInputClientId`，在
+  `editUserQuery` 补 `replacementKind`，统一经快照原子替换与既有增量帧推送，缺字段给显式缺省与
+  原因码。
+  **落点**：`crates/whcode-app/src/projection.rs`（新增只读行与字段）、`crates/whcode-web/src/ws.rs`
+  （接线）、`tests/contract` 与 `tests/unit` 单测。**验收证据形态**：正例（字段存在时返回）与反例
+  （未知枚举与缺省路径）测试、迟到旧轮不抢占测试、`frontend-budget` 与 clippy 通过。**状态**：未
+  实施，登记待排期。
+  （开工前置：任务认知卡——方向：把 ZCode 4.2.0 的投影与会话摘要新字段变成可判定的只读契约；
+  目标：客户端无需猜字段即可渲染；用户意图：状态栏与摘要与源数据一致、不闪烁；判据：四类字段
+  有缺省语义、迟到旧轮不覆盖、批次计数不重复；非目标：不改事件表 schema 与写命令幂等规则；
+  手段后置——先定字段形态与缺省原因码，再接入 ws 推送）
+
+- [ ] T462（FR-832／TB-16／ADR-123）会话摘要四类胶囊：输入框上方按 Goal、Todo、Changes、后台活动
+  固定顺序显示胶囊，有内容才占位；Changes 只读最近有修改轮次与保存的 Diff，Git 入口独立；活动胶囊
+  按当前批次成功与失败计“已结束 N”，停止只在详情。
+  **落点**：`crates/whcode-app/src/summary.rs`（新增）、`crates/whcode-domain` 的摘要条目类型、
+  `crates/whcode-tui`／`crates/whcode-gui`／`crates/whcode-web` 的渲染接线、
+  `docs/ui/chat-summary-panel.md` 的证据登记。**验收证据形态**：顺序与空占位测试、批次计数与
+  停止不计入测试、迟到旧轮不抢占测试、桌面与手机同一 snapshot／delta 对照。**状态**：未实施，
+  登记待排期。
+  （开工前置：任务认知卡——方向：把会话概览做成四类有序胶囊；目标：一屏看清目标、进度与文件
+  变化且不占预算；用户意图：摘要与源数据一致、不复活已收起明细；判据：顺序固定、Changes 不读
+  Git 暂存区、活动按批次计数；非目标：不引入新的摘要模型调用；手段后置——先定条目类型与上限，
+  再接各端渲染）
+
+- [ ] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
+  校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、
+  编辑态勾选“同时重置文件”才在发送时提交 `workspaceMode=rewind`。
+  **落点**：`crates/whcode-app/src/composer.rs`（新增附件与编辑态状态）、`crates/whcode-platform`
+  的既有打开入口、`crates/whcode-gui`／`crates/whcode-tui`／`crates/whcode-web` 的输入接线、
+  `docs/ui/chat-file-attachments.md` 与 `docs/ui/composer-edit-mode.md` 证据登记。**验收证据形态**：
+  超限拒绝、PDF 页数分支、预览路由、rewind 冲突不改文件与对话的正反例测试；前端预算通过。
+  **状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把附件与编辑回滚做成可判定的输入契约；目标：附件不越权、
+  编辑可回退；用户意图：长文档可分页引用、误编辑可撤销；判据：上限 10、PDF 分支、预览路由、
+  无内嵌浏览器壳；非目标：不改追踪级别与既有消息不可变约束；手段后置——先定校验与上限，再接
+  预览落点与 rewind）
+
+- [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
+  到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
+  **落点**：`crates/whcode-tui` 与 `crates/whcode-gui` 的 rail 组件、`crates/whcode-app` 的锚点
+  定位服务、`crates/whcode-web` 的对等渲染、`docs/ui/conversation-turn-navigator.md` 与
+  `docs/ui/user-message-plain-text.md` 证据登记。**验收证据形态**：rail 条目与 turn 头一致的测试、
+  跳转定位测试、编辑并存与游标不漂移测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让长会话可逐轮回溯且用户文本不被解释执行；目标：导航可预测、
+  编辑可回退；用户意图：回看上下文不丢原意；判据：rail 顺序与 turn 一致、纯文本渲染、事件表
+  无改写；非目标：不新增搜索与索引能力；手段后置——先接投影锚点，再做 rail 与编辑态）
+
+- [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
+  变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部
+  经应用服务命令。
+  **落点**：`crates/whcode-app/src/workspace.rs` 的状态与命令面、`crates/whcode-gui` 顶栏与浮层
+  组件、`crates/whcode-web` 对等路由、`docs/ui/workspace-header-structure.md` 与
+  `docs/ui/task-file-change-summary.md` 证据登记。**验收证据形态**：计数一致与刷新有界测试、非 Git
+  目录空态测试、前端不直连数据库的约束测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把工作区状态做成可扫描的原生界面；目标：变更可见、操作有界；
+  用户意图：少切界面即可处理变更；判据：顶栏与浮层计数一致、Git 区走应用命令、非仓库空态显式；
+  非目标：不新增合并与变基能力；手段后置——先接状态查询，再做浮层与 Git 区域）
+
+- [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
+  设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，
+  手机与 Web 隐藏创建入口。
+  **落点**：`crates/whcode-app/src/worktree.rs` 的设备分组与异步删除命令、`crates/whcode-gui` 与
+  `crates/whcode-web` 的设置页、`docs/git/worktree.md` 证据登记。**验收证据形态**：任务 key 取
+  项目测试、设备分组与创建记录归属测试、异步删除与中断残留判定测试、能力缺失入口禁用测试。
+  **状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让多设备 worktree 的归属与删除可判定；目标：不误删、中断可
+  恢复；用户意图：删除不阻塞其他操作；判据：分组可判定、删除异步、残留状态可识别；非目标：不
+  新增自动清理、批量删除与自定义根目录；手段后置——先定设备归属字段，再接删除与设置页）
+
+- [ ] T467（FR-837／TB-17／ADR-123）远程项目导航五态与自动恢复：状态机五态（已连接、已断开、
+  重连中、失败、未知），断连后按事件游标自动恢复并保持最后可见位置。
+  **落点**：`crates/whcode-app/src/remote.rs` 的状态机与恢复、`crates/whcode-ssh`／`crates/whcode-web`
+  的通道接线、`docs/remote/project-first-remote-navigation-spec.md` 与 `docs/remote/data-sync.md`
+  证据登记。**验收证据形态**：断连进入重连中、恢复按游标补齐、失败可重试、未知态显式标注的正反例
+  测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把远程导航的不确定状态显式化；目标：断连不丢帧、失败不静默；
+  用户意图：远程开发可长期挂着；判据：五态可判定、游标补齐、可见位置保持；非目标：不改既有
+  SSH 白名单与回环默认；手段后置——先定状态机与原因码，再接恢复路径）
+
+- [ ] T468（FR-838／TB-18／ADR-123）供应商扩展目录：内置目录补齐 Gemini 4（新增
+  `google-interactions`／`google-generative-ai` 两种 `api.type`）、GLM-5.4（上下文 500 000）、
+  MiniMax M4 与 TokenHub 聚合入口（中国站与国际站 Key 不通用）；TokenHub 与海外加油包为可选、
+  默认关闭、凭据不落库与日志。
+  **落点**：`crates/whcode-llm` 的目录与解析链、`crates/whcode-app/src/llm.rs`、
+  `docs/builtin-provider-maintenance/*.md` 证据登记、TokenHub 能力面按 ADR-123 登记为可选默认
+  关闭。**验收证据形态**：目录条目与能力徽标一致测试、发送／切换／恢复解析一致测试、未配置时
+  核心能力可用且不发起外部请求测试、凭据不入库不进日志测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：扩展目录而不扩展信任面；目标：新增供应商可用但可控；用户意图：
+  不被迫联网或注册账号；判据：目录与能力一致、TokenHub 默认关闭、凭据生命周期闭合；非目标：
+  不实现加油包计费与云端权益；手段后置——先登记证据与默认策略，再接解析链）
+
+- [ ] T469（FR-839／TB-18／ADR-123）API Key 输入与思考档位 UI：API Key 默认遮蔽、点眼睛图标显式
+  查看明文且任何缩放下字符不被裁剪，密钥不入库与日志；思考档位为按模型声明档位的离散滑杆，
+  失效档位留空不补。
+  **落点**：`crates/whcode-app/src/llm.rs` 的凭据处理与档位枚举、`crates/whcode-gui` 与
+  `crates/whcode-web` 的输入控件、`docs/settings-model-provider-api-key-input.md` 与
+  `docs/composer-model-thinking.md` 证据登记。**验收证据形态**：缩放档位下字符可见与框高测试、
+  错误文案无密钥片段测试、档位顺序与失效留空测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把敏感输入与推理强度做成显式可控项；目标：查看可控、档位可
+  解释；用户意图：换模型与调强度不暴露凭据；判据：显式查看、不裁剪、失效档位不伪选；非目标：
+  不新增并行协议字段；手段后置——先定查看与档位规则，再接控件）
+
+- [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
+  支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并
+  补最高档、Flash 缺失回退继承；parked 复用 running 加可选字段，lost 按父 runtime 登记表判定，
+  不新增轮询或第二状态源。
+  **落点**：`crates/whcode-app/src/subagents.rs`（新增）、`crates/whcode-runtime` 的子代理执行面、
+  `docs/subagents-built-in-model-overrides.md` 与 `docs/subagent-session-directory.md` 证据登记。
+  **验收证据形态**：三态互斥与恢复默认测试、Flash 默认规则与回退测试、parked／lost 判定测试、
+  空闲态资源不随会话数增长测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让子代理的模型选择显式可控、失败可见；目标：覆盖可回退、状态
+  可查；用户意图：知道子代理在忙还是丢了；判据：三态语义闭合、Flash 规则与回退、两态判定有据；
+  非目标：不改变子代理权限面、不新增轮询；手段后置——先定三态与判定规则，再接目录同步）
+
+- [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
+  诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError
+  匹配 `agent`／`tab`／`browser`／`app` 时追加一次常量提醒。
+  **落点**：`crates/whcode-tools`／`crates/whcode-speckit` 的技能目录诊断、`crates/whcode-mcp`
+  的 node-repl 引用面、`docs/skills-live-catalog.md` 与 `docs/mcp-stateless-node-repl.md` 证据
+  登记。**验收证据形态**：根级与条目级分支测试、ENOENT／ENOTDIR 放过测试、同一诊断不重复记
+  测试、裸引用与 TypeError 分支测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把技能可用性变成可诊断的实时状态；目标：失败分级、同根可用
+  项不受牵连；用户意图：技能坏了知道为什么；判据：分级正确、诊断不重复、裸引用只此一类触发；
+  非目标：不自动修复技能；手段后置——先定诊断分级字段，再接提醒）
+
+- [x] T472（FR-842／TB-19／ADR-123）Hook 未绑定入口脚本提示：无可识别 scriptEntry 的项目 Hook，
+  在来源面板命令下方显示一行说明（只信任命令本身、不检查其调用脚本，脚本改动不要求重新信任；
+  建议改用相对路径直接调用工作区脚本），提示由 `scriptUnbound` 派生，不改 Admission、不新增按钮
+  或 Trust 字段；有 scriptEntry 的条目不显示。
+  **落点**：`crates/whcode-app/src/hooks.rs` 的 `script_entry` 识别与 `script_unbound` 派生、
+  `crates/whcode-cui` 的 `hook list` 与 `crates/whcode-gui` 的设置只读节渲染、
+  `crates/whcode-domain` 的 13 套文案、`docs/specs/workspace-hook-trust.md` 证据登记。
+  **验收证据形态**：相对脚本路径识别与绝对路径／无脚本的边界测试；未绑定行显示、已绑定不显示；
+  信任前后同一显示；执行器不因提示改变调用集合。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把“信任只绑定命令文本”这一事实告知用户；目标：不误以为脚本
+  内容已被校验；用户意图：知道信任边界在哪；判据：识别规则不放宽、提示不改状态、行内控件不变；
+  非目标：不新增 Trust 字段与审核流程；手段后置——先定识别规则，再接入 CUI／GUI 渲染）
+  **本地完成（2026-12-08）**：`hooks::script_entry`（相对路径＋ps1／sh／cmd／bat／py；解释器、
+  绝对路径、盘符、引号与操作符前缀视为未绑定）＋`HookDefinition::script_unbound`；CUI
+  `hook list` 输出 `script_unbound` 字段与两行提示（13 套文案），GUI 设置只读节在未绑定行下
+  渲染提示；未新增按钮／Trust 字段，Admission 与执行集合不变（ADR-114 §7）。测试：
+  `script_entry_binds_relative_script_only`、`hook_list_reports_script_unbound_hint`、
+  `hooks_section_lists_trust_state_and_placement_hint` 均通过（app 418、gui 86、bin 190 全绿）。
+  **未取得**：GUI 侧异步执行接线（沿用既有缺口）；CI 回填。
+
+- [ ] T473（FR-843／TB-19／ADR-123）浏览器扩展后端与本机 HTML 预览边界：Chrome 扩展运行期
+  加载为可选默认关闭并需授权与签名校验，本机 HTML 预览只经回环与白名单目录、有大小上限、不内嵌
+  浏览器壳。
+  **落点**：`crates/whcode-platform` 的授权与组件校验、`crates/whcode-app/src/preview.rs` 的白名单
+  复用、`docs/browser-use/2026-11-18-chrome-extension-backend-spec.md` 与
+  `docs/browser-use/local-html-preview.md` 证据登记。**验收证据形态**：未授权不加载测试、预览越界
+  与超限拒绝测试、无内嵌浏览器壳依赖的依赖与预算核对。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把浏览器扩展与本机预览关进同一权限边界；目标：默认零暴露、
+  预览不外泄；用户意图：本地预览不变成远程入口；判据：默认关闭、回环与白名单、依赖不越预算；
+  非目标：不实现云端浏览器与扩展市场；手段后置——先定授权与白名单，再接预览）
+
+- [ ] T474（FR-844／TB-19／ADR-123）会话分享降级分组与二次确认：分享导出把非阻断降级按两类
+  分组（未上传的文件、以简化形式显示）并最多列 5 条（文件类优先，其余计为“另有 N 个未列出”），
+  导出与撤销、删除均二次确认并按服务端 TTL 告知附件可下载时长；默认排除凭据、会话标识与证书
+  派生值，取消不生成包。
+  **落点**：`crates/whcode-app/src/share.rs` 的分组、排序与确认、既有分享导出面（FR-822 延伸）、
+  `docs/conversation-share-v1.md` 证据登记。**验收证据形态**：两类分组与 5 条上限测试、二次确认
+  前置测试、取消无残留测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让分享的材料范围在导出前可见可否决；目标：默认最小化披露；
+  用户意图：分享不带出凭据与正文；判据：两类分组与上限、二次确认、取消无残留；非目标：不新增
+  落地页与账号体系；手段后置——先定分组与降级规则，再接确认流程）
+
+- [ ] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
+  （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
+  放行，`refresh_tokens` 与未登记 `*_tokens` 仍脱敏。
+  **落点**：`crates/whcode-app/src/feedback.rs`（模型块与计数白名单）、`crates/whcode-xtask` 的
+  code-scanning 复核、`docs/feedback-simplified-flow.md` 与 `docs/desktop/log-export-retention.md`
+  证据登记。**验收证据形态**：有模型与未上报两分支测试、计数键保留与敏感键脱敏对照测试、
+  `public_key`／`tokenizer` 不算计数测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让反馈可定位模型问题而不带秘密；目标：上报有用、脱敏不误伤
+  计数；用户意图：反馈能定位模型；判据：两分支、白名单边界、敏感键仍脱敏；非目标：不改追踪
+  级别默认值；手段后置——先定字段与白名单边界，再接导出）
+
+- [ ] T476（FR-846／TB-19／ADR-123）桌面文件关联、数据目录迁移与更新签名：文件关联注册与
+  注销可撤销，数据目录迁移带迁移前备份、版本校验与失败回滚，自动更新带签名校验且默认关闭或
+  显式确认。
+  **落点**：`crates/whcode-platform` 的关联注册与迁移、发布与更新签名校验面、
+  `docs/desktop/log-export-retention.md`、`docs/desktop/open-file-with-zcode.md`、
+  `docs/desktop/configurable-data-directory.md` 证据登记。**验收证据形态**：注册注销无残留测试、
+  迁移失败回滚与备份可查询测试、签名不符拒绝安装测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把桌面集成与迁移做成可回退、可验证的操作；目标：用户换目录不
+  丢数据、更新不被篡改；用户意图：桌面入口可控、升级可信；判据：双步确认、备份可查询、签名
+  校验；非目标：不引入强制联网更新；手段后置——先定迁移与签名校验，再接关联注册）
+
+- [ ] T477（FR-847／TB-19／ADR-123）手机远控一键更新远端与事件推送：远端 Server 过旧时经
+  `remote-projects.updateHost` 触发与桌面同一更新链，运行中任务回 `running-tasks` 并需确认后以
+  同一 `expectedTarget` 重试；目录新增 `canUpdateServer` 与 `errorCode`；登记不排期。
+  **落点**：`crates/whcode-ssh`／`crates/whcode-web` 的更新入口与能力声明（默认 feature 关闭）、
+  `docs/web-remote-control/mobile-remote-host-update.md` 与
+  `docs/web-remote-control/mobile-event-push.md` 证据登记。**验收证据形态**：守卫拒绝与确认重试
+  测试、`update-unavailable`／`host-not-found` 分支测试、未启用不开放端口测试。**状态**：未实施，
+  登记待排期。
+  （开工前置：任务认知卡——方向：把远端更新做成手机可触发但需确认的通道；目标：默认零暴露、
+  中断可控；用户意图：不必回到电脑也能更新远端；判据：守卫与确认、错误码分支、默认关闭且不进
+  验收结论；非目标：不实现云端账号与加油包权益；手段后置——先定契约与错误码，再接通道）
+
+- [ ] T478（FR-848／TB-19／ADR-123）i18n 语言集收敛：在十三套基础上补齐 pt-BR、id-ID、tr-TR 三套
+  并保持键集一致；系统语言归并规则对齐（`pt-PT` 归 en、`id*` 归 id-ID）；既有阿拉伯语与 RTL
+  保留为超集。
+  **落点**：`crates/whcode-domain` 的 i18n 模块与 `i18n/po/*.po`、`whcode-xtask i18n-po` 同步
+  面、`docs/i18n/ui-locales.md` 证据登记。**验收证据形态**：`i18n-po --check` 通过、十六套同键
+  测试、归并规则分支测试、阿拉伯语与 RTL 不回退测试。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：把语言集做成可校验的单一事实源；目标：覆盖 ZCode 4.2 语言而
+  不丢既有语言；用户意图：切换语言不出现半中半英；判据：十六套同键、归并正确、RTL 不回退；
+  非目标：不为对齐删除阿拉伯语；手段后置——先定键集与归并表，再接翻译与门禁）
+
+- [ ] T479（FR-849／TB-19／ADR-123）自动化与插件市场主视图顶栏：两视图复用 48px 顶栏且不渲染
+  工作区顶栏，面包屑在左、按钮区在右并标 no-drag；桌面三平台显示帮助按钮，Windows 与 Linux 另
+  显示自绘窗控，macOS 不显示；侧栏收起时让出左上角安全区；Web 与手机远控不渲染该顶栏。
+  **落点**：`crates/whcode-gui` 的主视图顶栏与安全区函数、`docs/automations-main-window-drag-region.md`
+  证据登记。**验收证据形态**：窗控三按钮可达且不阻塞拖动测试、侧栏收起与展开的安全区对照测试、
+  Web／手机不渲染的负例测试、前端预算通过。**状态**：未实施，登记待排期。
+  （开工前置：任务认知卡——方向：让两个主视图在无工作区顶栏时仍可操作窗口；目标：窗控与安全区
+  不丢；用户意图：不因换页失去最小化与关闭；判据：按钮区 no-drag、窗控按平台分支、安全区统一
+  函数；非目标：不实现云端编排与加油包权益；手段后置——先定顶栏槽位与安全区函数，再接两视图）

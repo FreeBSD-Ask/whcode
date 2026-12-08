@@ -1163,6 +1163,9 @@ msgstr "تحديث حالة الخطافات"
 msgid "gui.settings.hooks.revoke"
 msgstr "إلغاء"
 
+msgid "gui.settings.hooks.script_unbound"
+msgstr "يثق هذا الخطاف بنص الأمر فقط؛ لا يُفحص البرنامج النصي الذي يستدعيه، وتعديله لا يتطلب منح الثقة مرة أخرى"
+
 msgid "gui.settings.hooks.title"
 msgstr "الخطافات"
 
@@ -1291,6 +1294,9 @@ msgstr "ملفات مُعدَّلة: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "ملفات مُعدَّلة: {n} (المزيد: {more})"
+
+msgid "hook.script_unbound.advice"
+msgstr "استدعِ برنامج مساحة العمل النصي عبر مسار نسبي (بصيغة process على Windows)"
 
 msgid "menu.context"
 msgstr "السياق"
