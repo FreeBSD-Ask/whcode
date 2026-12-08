@@ -4659,6 +4659,9 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
         whcode_app::commands::CommandOutcome::PlanSet(plan) => {
             format!("plan_mode={}", plan.active)
         }
+        whcode_app::commands::CommandOutcome::PermissionModeSet(mode) => {
+            format!("permission_mode={}", mode.mode)
+        }
         whcode_app::commands::CommandOutcome::Goal(goal) => {
             format!("goal status={} seq={}", goal.status, goal.seq)
         }
@@ -10715,6 +10718,8 @@ mod tests {
                 event: HookEvent::PreTool,
                 matcher: Some("write_file".to_string()),
                 command: "cargo fmt --all".to_string(),
+                script_sha256: None,
+                script_problem: None,
             })
             .expect("注册 fmt");
         registry
@@ -10723,6 +10728,8 @@ mod tests {
                 event: HookEvent::SessionEnd,
                 matcher: None,
                 command: "echo audit".to_string(),
+                script_sha256: None,
+                script_problem: None,
             })
             .expect("注册 audit");
         registry.trust("fmt").expect("显式信任");
@@ -10747,6 +10754,8 @@ mod tests {
                 event: HookEvent::PreTool,
                 matcher: None,
                 command: "./scripts/fmt.ps1".to_string(),
+                script_sha256: None,
+                script_problem: None,
             })
             .expect("注册 bound");
         let bound_row = hook_status_rows(&bound)

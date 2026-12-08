@@ -128,6 +128,9 @@ pub enum FrontendCommand {
     },
     /// 切换计划模式（T391／FR-774／ADR-067）：软引导，不经审批，落 `PlanModeChanged`。
     SessionPlanSet { session_id: String, active: bool },
+    /// 切换权限模式（T442／FR-813／ADR-064 修订）：用户即决策者，落
+    /// `PermissionModeChanged`；`yolo` 自动批准 `ask` 规则、`deny` 仍拒绝。
+    SessionPermissionModeSet { session_id: String, mode: String },
     /// SDD 阶段推进（T394／FR-307/308）：`to` 缺省沿状态机后继；门禁输入由
     /// 工作区 specs/ 产物解析提供（app::spec）。`workspace` 由执行器注入（TUI）。
     SpecNext {
@@ -251,6 +254,8 @@ pub enum CommandOutcome {
     PreimageRestored { results: Vec<(String, String)> },
     /// 计划模式切换结果（FR-774）。
     PlanSet(crate::plan::PlanView),
+    /// 权限模式切换结果（T442／FR-813）。
+    PermissionModeSet(crate::permission_mode::PermissionModeView),
     /// 目标设置／恢复结果（T447／FR-818）。
     Goal(crate::GoalView),
     /// 会话草稿结果（T442／FR-813；`body = None` 表示保存／清空已执行或没有草稿）。
@@ -539,6 +544,10 @@ pub fn execute_command(
         FrontendCommand::SessionPlanSet { session_id, active } => {
             let view = crate::set_plan(conn, policy, actor, session_id, *active)?;
             Ok(CommandOutcome::PlanSet(view))
+        }
+        FrontendCommand::SessionPermissionModeSet { session_id, mode } => {
+            let view = crate::set_permission_mode(conn, policy, actor, session_id, mode)?;
+            Ok(CommandOutcome::PermissionModeSet(view))
         }
         FrontendCommand::SpecNext {
             session_id,
@@ -1239,6 +1248,21 @@ mod tests {
         };
         assert!(plan.active, "计划模式已开启");
 
+        let switched = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionPermissionModeSet {
+                session_id: source.clone(),
+                mode: "yolo".to_string(),
+            },
+        )
+        .expect("权限模式");
+        let CommandOutcome::PermissionModeSet(mode) = switched else {
+            panic!("应为 PermissionModeSet");
+        };
+        assert!(mode.yolo, "yolo 权限模式已开启");
+
         // 无能力调用者同码拒绝（FR-604 与端无关）。
         for command in [
             FrontendCommand::SessionFork {
@@ -1254,6 +1278,10 @@ mod tests {
             FrontendCommand::SessionPlanSet {
                 session_id: source.clone(),
                 active: false,
+            },
+            FrontendCommand::SessionPermissionModeSet {
+                session_id: source.clone(),
+                mode: "yolo".to_string(),
             },
             FrontendCommand::SessionRestore {
                 session_id: source.clone(),

@@ -53,6 +53,8 @@ pub enum TuiAction {
     SessionRestore,
     /// 计划模式切换（T392／FR-774：on/off 单行输入）。
     SessionPlanSet,
+    /// 权限模式切换（T442／FR-813：ask／yolo 单行输入）。
+    SessionPermissionModeSet,
     /// 单事件详情（T392／events.show：选中事件按 ID 查询）。
     EventDetail,
     /// 模型目录（T392／llm.models：剖面×模型摘要）。
@@ -91,6 +93,7 @@ pub fn surface_of(action: TuiAction) -> &'static str {
         TuiAction::SessionRewind => "session.rewind",
         TuiAction::SessionRestore => "session.restore",
         TuiAction::SessionPlanSet => "session.plan",
+        TuiAction::SessionPermissionModeSet => "session.permission_mode",
         TuiAction::EventDetail => "events.show",
         TuiAction::ModelCatalogue => "llm.models",
         TuiAction::SpecNext => "spec.next",
@@ -153,6 +156,7 @@ mod tests {
             TuiAction::SessionRewind,
             TuiAction::SessionRestore,
             TuiAction::SessionPlanSet,
+            TuiAction::SessionPermissionModeSet,
             TuiAction::EventDetail,
             TuiAction::ModelCatalogue,
             // T392：新视图切换（前像＝9、充分性＝0）。
@@ -183,6 +187,7 @@ mod tests {
             TuiAction::SessionRewind,
             TuiAction::SessionRestore,
             TuiAction::SessionPlanSet,
+            TuiAction::SessionPermissionModeSet,
             TuiAction::EventDetail,
             TuiAction::ModelCatalogue,
             TuiAction::ViewSwitch(ViewId::Preimages),

@@ -2197,8 +2197,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
             // 与 MCP／Hook 信任同口径：安全类本地管理命令仅 CUI 提供（ADR-032 理由码）；
             // 模式本身在审批闸门对所有端生效。
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "LoopCore::on_key_normal（K → FrontendCommand::SessionPermissionModeSet）",
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,

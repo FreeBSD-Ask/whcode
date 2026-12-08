@@ -560,6 +560,8 @@ enum TextKind {
     RestoreExec,
     /// 计划模式切换：显式 on/off（T392／FR-774）。
     PlanSet,
+    /// 权限模式切换：显式 ask／yolo（T442／FR-813）。
+    PermissionModeSet,
     /// 强制放行理由（T394／FR-312：reason 必填；暂存目标阶段）。
     SpecForceReason,
     /// 强制放行目标阶段（T394：第一步输入）。
@@ -1098,6 +1100,29 @@ impl<'a> LoopCore<'a> {
                             );
                             return;
                         }
+                        TextKind::PermissionModeSet => {
+                            // 权限模式切换（T442／FR-813）：显式 ask／yolo，不猜测当前态。
+                            let Some(session_id) = self.selected_session.clone() else {
+                                self.status = "权限模式：未选择会话".to_string();
+                                return;
+                            };
+                            let mode = match buffer.trim().to_ascii_lowercase().as_str() {
+                                "ask" => "ask",
+                                "yolo" => "yolo",
+                                _ => {
+                                    self.status = "权限模式：请输入 ask 或 yolo".to_string();
+                                    return;
+                                }
+                            };
+                            self.execute(
+                                FrontendCommand::SessionPermissionModeSet {
+                                    session_id,
+                                    mode: mode.to_string(),
+                                },
+                                "权限模式",
+                            );
+                            return;
+                        }
                         TextKind::SpecTarget => {
                             // 强制放行第一步：暂存目标阶段于状态行，进入 reason 输入。
                             let target = buffer.trim().to_string();
@@ -1407,6 +1432,19 @@ impl<'a> LoopCore<'a> {
                     self.status = "计划模式（on／off）：_".to_string();
                 } else {
                     self.status = "计划模式：未选择会话".to_string();
+                }
+            }
+            UiEvent::Key('K') if self.state.view() != ViewId::Chat => {
+                // 权限模式切换（T442／FR-813）：ask／yolo 单行输入（yolo 自动批准
+                // ask 规则、deny 仍拒绝；可立即撤销）。
+                if self.selected_session.is_some() {
+                    self.input_mode = InputMode::Text {
+                        kind: TextKind::PermissionModeSet,
+                        buffer: String::new(),
+                    };
+                    self.status = "权限模式（ask／yolo）：_".to_string();
+                } else {
+                    self.status = "权限模式：未选择会话".to_string();
                 }
             }
             UiEvent::Key('e') if self.state.view() == ViewId::Events => {
