@@ -251,12 +251,13 @@ impl SurfaceEntry {
 }
 
 /// 稳定能力白名单（`authz::Capability` 的稳定字符串；新增能力须同 PR 扩展本表）。
-const KNOWN_CAPABILITIES: [&str; 19] = [
+const KNOWN_CAPABILITIES: [&str; 20] = [
     "session.create",
     "session.read",
     "session.rename",
     "session.archive",
     "session.plan",
+    "session.permission_mode",
     "session.rewind",
     "session.restore",
     "session.delete",
@@ -2163,6 +2164,32 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 权限模式切换（T442／FR-813／ADR-064 修订）：`yolo` 自动批准 `ask` 规则、
+    // `deny` 仍拒绝，仍成对审计、可撤销；模型无切换工具。
+    SurfaceEntry {
+        id: "session.permission_mode",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionPermissionMode,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session permission-mode --session [--mode ask|yolo]",
+            },
+            // 与 MCP／Hook 信任同口径：安全类本地管理命令仅 CUI 提供（ADR-032 理由码）；
+            // 模式本身在审批闸门对所有端生效。
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     // 会话目标（T447／FR-818）：`/goal`／`/target` 设置或替换，`/goal resume` 恢复；
     // 目标由会话运行时拥有，log-only `GoalChanged` 可重放。CUI／GUI／Web 已接线；
     // TUI 目标面板不在六视图面内（按 ADR-032 排除）。
@@ -2416,6 +2443,7 @@ mod tests {
             Capability::SessionRename,
             Capability::SessionArchive,
             Capability::SessionPlan,
+            Capability::SessionPermissionMode,
             Capability::SessionRewind,
             Capability::SessionRestore,
             Capability::SessionDelete,

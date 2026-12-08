@@ -488,6 +488,15 @@ msgstr "غير مسجَّل"
 msgid "cui.indexes_ok"
 msgstr "الفهارس مكتملة"
 
+msgid "cui.permission_mode.ask"
+msgstr "تمت العودة إلى وضع الأذونات ask: تُؤكَّد استدعاءات الأدوات واحدًا تلو الآخر مجددًا."
+
+msgid "cui.permission_mode.status"
+msgstr "وضع الأذونات الحالي: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "تم تفعيل وضع الأذونات yolo: تُعتمد قواعد ask تلقائيًا (مع استمرار التدقيق المزدوج)، وتبقى قواعد deny مرفوضة."
+
 msgid "cui.plan.off"
 msgstr "وضع التخطيط متوقف."
 

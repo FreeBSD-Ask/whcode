@@ -529,7 +529,9 @@ fn llm_command(
                 approval_policy,
                 None,
                 1_000,
-            );
+            )
+            // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+            .with_yolo(whcode_app::permission_mode_is_yolo(&conn, session).unwrap_or(false));
             let request = whcode_app::turn::TurnRequest {
                 session_id: session.clone(),
                 provider: provider.clone(),
@@ -1525,6 +1527,28 @@ fn session_command(
                 json!({
                     "session": session,
                     "plan_mode": view.active,
+                    "seq": view.seq,
+                }),
+                line.to_string(),
+            ))
+        }
+        SessionCommand::PermissionMode { session, mode } => {
+            // 权限模式（T442／FR-813／ADR-064 修订）：用户即决策者，切换不经审批；
+            // 仍落 `PermissionModeChanged`（可重放、可撤销、成对审计）。
+            let conn = open_db(workspace, config)?;
+            let view = match mode {
+                Some(mode) => whcode_app::set_permission_mode(&conn, policy, actor, session, mode)?,
+                None => whcode_app::current_permission_mode(&conn, policy, actor, session)?,
+            };
+            let line = match mode {
+                Some(_) if view.yolo => texts.resolve("cui.permission_mode.yolo").to_string(),
+                Some(_) => texts.resolve("cui.permission_mode.ask").to_string(),
+                None => texts.resolve_fmt("cui.permission_mode.status", &[("mode", &view.mode)]),
+            };
+            Ok((
+                json!({
+                    "session": session,
+                    "permission_mode": view.mode,
                     "seq": view.seq,
                 }),
                 line.to_string(),

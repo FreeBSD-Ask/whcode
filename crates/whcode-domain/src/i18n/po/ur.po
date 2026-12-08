@@ -488,6 +488,15 @@ msgstr "رجسٹرڈ نہیں"
 msgid "cui.indexes_ok"
 msgstr "انڈیکسز مکمل ہیں"
 
+msgid "cui.permission_mode.ask"
+msgstr "ask اجازت موڈ پر واپس: ٹول کالز دوبارہ ایک ایک کر کے تصدیق ہوں گی۔"
+
+msgid "cui.permission_mode.status"
+msgstr "موجودہ اجازت موڈ: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "yolo اجازت موڈ فعال: ask قواعد خودکار منظور ہوتے ہیں (آڈٹ جوڑوں میں جاری)، deny قواعد اب بھی مسترد کرتے ہیں۔"
+
 msgid "cui.plan.off"
 msgstr "پلان موڈ بند ہے۔"
 

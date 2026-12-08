@@ -488,6 +488,15 @@ msgstr "nicht registriert"
 msgid "cui.indexes_ok"
 msgstr "Indizes vollständig"
 
+msgid "cui.permission_mode.ask"
+msgstr "Ask-Berechtigungsmodus ist aktiv: Tool-Aufrufe werden wieder einzeln bestätigt."
+
+msgid "cui.permission_mode.status"
+msgstr "Aktueller Berechtigungsmodus: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Yolo-Berechtigungsmodus ist aktiv: ask-Regeln werden automatisch genehmigt (weiterhin paarweise auditiert); deny-Regeln lehnen weiterhin ab."
+
 msgid "cui.plan.off"
 msgstr "Planmodus ist aus."
 

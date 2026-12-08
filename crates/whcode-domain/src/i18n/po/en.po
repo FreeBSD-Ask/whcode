@@ -488,6 +488,15 @@ msgstr "not registered"
 msgid "cui.indexes_ok"
 msgstr "indexes complete"
 
+msgid "cui.permission_mode.ask"
+msgstr "Ask permission mode is on: tool calls are confirmed one by one again."
+
+msgid "cui.permission_mode.status"
+msgstr "Current permission mode: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Yolo permission mode is on: ask rules are auto-approved (still audited in pairs); deny rules still reject."
+
 msgid "cui.plan.off"
 msgstr "Plan mode is off."
 

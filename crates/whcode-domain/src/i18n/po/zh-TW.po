@@ -488,6 +488,15 @@ msgstr "未登錄"
 msgid "cui.indexes_ok"
 msgstr "索引完整"
 
+msgid "cui.permission_mode.ask"
+msgstr "已切回 ask 權限模式：工具呼叫重新逐次確認"
+
+msgid "cui.permission_mode.status"
+msgstr "目前權限模式：{mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "已切到 yolo 權限模式：ask 規則自動批准（仍成對審計），deny 規則仍拒絕"
+
 msgid "cui.plan.off"
 msgstr "已關閉計畫模式"
 

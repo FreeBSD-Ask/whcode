@@ -488,6 +488,15 @@ msgstr "रजिस्टर नहीं"
 msgid "cui.indexes_ok"
 msgstr "इंडेक्स पूरे हैं"
 
+msgid "cui.permission_mode.ask"
+msgstr "ask अनुमति मोड पर वापस: टूल कॉल फिर से एक-एक करके पुष्टि होंगे।"
+
+msgid "cui.permission_mode.status"
+msgstr "वर्तमान अनुमति मोड: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "yolo अनुमति मोड चालू: ask नियम स्वतः स्वीकृत होते हैं (ऑडिट जोड़े में जारी), deny नियम अभी भी अस्वीकार करते हैं।"
+
 msgid "cui.plan.off"
 msgstr "योजना मोड बंद है।"
 

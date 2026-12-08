@@ -27,6 +27,7 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Share { .. } => "session.share",
             SessionCommand::Fork { .. } => "session.fork",
             SessionCommand::Plan { .. } => "session.plan",
+            SessionCommand::PermissionMode { .. } => "session.permission_mode",
             SessionCommand::Goal { .. } => "session.goal",
             SessionCommand::Rewind { .. } => "session.rewind",
             SessionCommand::Restore { .. } => "session.restore",

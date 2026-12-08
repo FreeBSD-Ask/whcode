@@ -488,6 +488,15 @@ msgstr "non inscrit"
 msgid "cui.indexes_ok"
 msgstr "index complets"
 
+msgid "cui.permission_mode.ask"
+msgstr "Mode de permission ask rétabli : les appels d'outils sont de nouveau confirmés un par un."
+
+msgid "cui.permission_mode.status"
+msgstr "Mode de permission actuel : {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Mode de permission yolo activé : les règles ask sont approuvées automatiquement (toujours auditées par paires) ; les règles deny refusent toujours."
+
 msgid "cui.plan.off"
 msgstr "Le mode plan est désactivé."
 

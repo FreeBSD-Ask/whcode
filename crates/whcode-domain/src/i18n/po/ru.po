@@ -488,6 +488,15 @@ msgstr "не зарегистрирована"
 msgid "cui.indexes_ok"
 msgstr "все индексы на месте"
 
+msgid "cui.permission_mode.ask"
+msgstr "Режим разрешений ask восстановлен: вызовы инструментов снова подтверждаются по одному."
+
+msgid "cui.permission_mode.status"
+msgstr "Текущий режим разрешений: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Режим разрешений yolo включён: правила ask одобряются автоматически (аудит по-прежнему ведётся парами), правила deny по-прежнему отклоняются."
+
 msgid "cui.plan.off"
 msgstr "Режим планирования выключен."
 

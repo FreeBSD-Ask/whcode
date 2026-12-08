@@ -581,6 +581,8 @@ pub struct ApprovalGate<'a> {
     wait_ms: u64,
     /// 本回合已被“批准（回合）”放行的工具：不再询问，也不重复落审批审计。
     turn_allowed: BTreeSet<String>,
+    /// yolo 权限模式（ADR-064 修订）：`ask` 规则自动批准，仍成对落审计；`deny` 不受影响。
+    yolo: bool,
 }
 
 impl<'a> ApprovalGate<'a> {
@@ -611,6 +613,7 @@ impl<'a> ApprovalGate<'a> {
             broker: ApprovalBroker::new(actor),
             wait_ms: wait_ms.clamp(1, MAX_APPROVAL_WAIT_MS),
             turn_allowed: BTreeSet::new(),
+            yolo: false,
         }
     }
 
@@ -634,7 +637,18 @@ impl<'a> ApprovalGate<'a> {
             broker: ApprovalBroker::new(actor),
             wait_ms: wait_ms.clamp(1, MAX_APPROVAL_WAIT_MS),
             turn_allowed: BTreeSet::new(),
+            yolo: false,
         }
+    }
+
+    /// 开启／关闭 yolo 权限模式（T442／FR-813／ADR-064 修订）。
+    ///
+    /// 模式由装配根从会话状态（`PermissionModeChanged`）读出后注入；`deny` 规则与
+    /// “无应答者＝unavailable”的失败语义不因 yolo 改变。
+    #[must_use]
+    pub fn with_yolo(mut self, yolo: bool) -> Self {
+        self.yolo = yolo;
+        self
     }
 
     /// 注入“记住规则”的持久化端口（T256／T257）；未注入时记住类应答按不可用处理。
@@ -798,6 +812,9 @@ impl<'a> ApprovalGate<'a> {
             .request(sink, exec_id, tool, rule, display_reason, now_ms)?;
         let (answer, note) = match rule {
             ApprovalRule::Deny => (None, Some("rule_deny".to_string())),
+            // yolo 权限模式（ADR-064 修订）：ask 规则自动批准，但仍成对落审计
+            // （approval_asked／approval_decided），备注是静态标记，便于事后追责。
+            _ if self.yolo => (Some(ApprovalAnswer::Approve), Some("auto_yolo".to_string())),
             _ => self.ask(&request),
         };
         // 记住规则：在**执行线程**、登记与执行之前落库；失败阻断执行（无法留痕的授权
@@ -1232,6 +1249,70 @@ mod tests {
             Some("TX-OK"),
             "请求只带 exec_id 关联已展示的调用"
         );
+    }
+
+    #[test]
+    fn yolo_auto_approves_ask_with_paired_audit() {
+        let sink = CollectingAuditSink::new();
+        let mut gate = ApprovalGate::new(
+            "S-1",
+            policy_with("shell", ApprovalRule::Ask),
+            &sink,
+            None, // 无人可问：非 yolo 时应 unavailable
+            1_000,
+        )
+        .with_yolo(true);
+        let decision = gate
+            .authorize("TX-Y", "shell", SideEffectScope::ProcessSpawn, 1)
+            .expect("判定");
+        assert_eq!(decision.rule, ApprovalRule::Ask);
+        assert_eq!(decision.outcome, ApprovalOutcome::AllowedOnce);
+        assert!(decision.is_allowed());
+        let records = sink.records();
+        assert_eq!(records.len(), 2, "自动批准也必须成对留痕");
+        assert_eq!(records[0].action, AuditAction::ApprovalAsked);
+        assert_eq!(records[1].action, AuditAction::ApprovalDecided);
+        assert_eq!(
+            records[1]
+                .detail
+                .get("outcome")
+                .and_then(|value| value.as_str()),
+            Some("allowed_once")
+        );
+        assert_eq!(gate.pending_len(), 0, "判定后不得残留待审批");
+    }
+
+    #[test]
+    fn yolo_does_not_bypass_deny_or_change_failure_semantics() {
+        // deny 规则在 yolo 下仍拒绝（yolo 只放宽 ask，不放宽硬拒绝）。
+        let sink = CollectingAuditSink::new();
+        let mut gate = ApprovalGate::new(
+            "S-1",
+            policy_with("shell", ApprovalRule::Deny),
+            &sink,
+            None,
+            1_000,
+        )
+        .with_yolo(true);
+        let decision = gate
+            .authorize("TX-D", "shell", SideEffectScope::ProcessSpawn, 1)
+            .expect("判定");
+        assert_eq!(decision.outcome, ApprovalOutcome::Rejected);
+
+        // 未开 yolo：无人应答仍是 unavailable（fail-closed），不被静默放行。
+        let sink = CollectingAuditSink::new();
+        let mut gate = ApprovalGate::new(
+            "S-1",
+            policy_with("shell", ApprovalRule::Ask),
+            &sink,
+            None,
+            1_000,
+        );
+        let decision = gate
+            .authorize("TX-N", "shell", SideEffectScope::ProcessSpawn, 1)
+            .expect("判定");
+        assert_eq!(decision.outcome, ApprovalOutcome::Unavailable);
+        assert!(!decision.is_allowed());
     }
 
     #[test]

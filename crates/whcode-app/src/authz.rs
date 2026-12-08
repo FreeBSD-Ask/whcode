@@ -27,6 +27,9 @@ pub enum Capability {
     SessionArchive,
     /// 切换会话计划模式（T287／FR-774／ADR-067；只改引导状态，不产生门禁效力）。
     SessionPlan,
+    /// 切换会话权限模式（T442／FR-813／ADR-064 修订；`yolo` 自动批准 `ask` 规则，
+    /// `deny` 规则仍拒绝）。
+    SessionPermissionMode,
     /// 回退对话到 turn 边界（T288／FR-775／ADR-068；只落边界，不删历史）。
     SessionRewind,
     /// 恢复文件前像（T289／FR-776／ADR-068；破坏族：预览→确认→审计）。
@@ -67,6 +70,7 @@ impl Capability {
             Self::SessionRename => "session.rename",
             Self::SessionArchive => "session.archive",
             Self::SessionPlan => "session.plan",
+            Self::SessionPermissionMode => "session.permission_mode",
             Self::SessionRewind => "session.rewind",
             Self::SessionRestore => "session.restore",
             Self::SessionDelete => "session.delete",
@@ -160,6 +164,7 @@ pub fn actor_with_all_capabilities(id: &str) -> Actor {
             Capability::SessionRename,
             Capability::SessionArchive,
             Capability::SessionPlan,
+            Capability::SessionPermissionMode,
             Capability::SessionRewind,
             Capability::SessionRestore,
             Capability::SessionDelete,

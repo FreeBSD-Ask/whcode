@@ -272,3 +272,15 @@ ADR-060 §2.2 的“A 的接线冻结”**只在本 ADR 决策 1—6 的范围�
   - 未闭环：CUI／TUI／SSH 应答面与 `[approval]` 生效路径、设置页规则撤销入口
     （T258／T259，Check 356）、CUI／TUI 工具卡结构化文本（Check 348 的四端判据）。
 
+
+## 修订记录
+
+- **2026-12-08（yolo 权限模式，T442／FR-813）**：用户批准（“全部批准，推进”）。
+  新增会话级权限模式 `ask`（默认）／`yolo`：`yolo` 下审批闸门把 `ask` 规则自动批准，
+  但仍成对落 `approval_asked`／`approval_decided` 审计（备注静态标记 `auto_yolo`），
+  `deny` 规则与“无应答者＝unavailable”的失败语义不变；模式是 log-only 的
+  `PermissionModeChanged` 事件（可重放、分叉继承、可立即撤销），只允许用户切换
+  （`source=user`，模型无切换工具），切换需 `session.permission_mode` 能力。
+  CUI 命令面 `session permission-mode --session [--mode ask|yolo]`；TUI 指示、GUI 设置
+  与 Web 路由登记为后续（`surface::SURFACES` 的 `session.permission_mode` 条目）。
+  证据：`whcode-app::permission_mode` 与 `approval::tests::yolo_*`。

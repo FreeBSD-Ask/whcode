@@ -351,7 +351,9 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
             policy,
             approvals,
             self.approval.wait_ms,
-        );
+        )
+        // yolo 权限模式（ADR-064 修订）：会话状态在连接内读取；读取失败按 ask 处理（fail-safe）。
+        .with_yolo(whcode_app::permission_mode_is_yolo(&guard, session_id).unwrap_or(false));
         let outcome = whcode_app::turn::run_turn_with_approval(
             &mut guard,
             &whcode_app::DefaultPolicy,
@@ -445,7 +447,9 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
             policy,
             None,
             self.approval.wait_ms,
-        );
+        )
+        // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+        .with_yolo(whcode_app::permission_mode_is_yolo(&guard, session_id).unwrap_or(false));
         let outcome = whcode_app::turn::run_turn_with_approval(
             &mut guard,
             &whcode_app::DefaultPolicy,

@@ -488,6 +488,15 @@ msgstr "নিবন্ধিত নয়"
 msgid "cui.indexes_ok"
 msgstr "ইনডেক্স সম্পূর্ণ"
 
+msgid "cui.permission_mode.ask"
+msgstr "ask অনুমতি মোডে ফিরে: টুল কল আবার একে একে নিশ্চিত হবে।"
+
+msgid "cui.permission_mode.status"
+msgstr "বর্তমান অনুমতি মোড: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "yolo অনুমতি মোড চালু: ask নিয়ম স্বয়ংক্রিয়ভাবে অনুমোদিত হয় (অডিট জোড়ায় চলমান), deny নিয়ম এখনও প্রত্যাখ্যান করে।"
+
 msgid "cui.plan.off"
 msgstr "পরিকল্পনা মোড বন্ধ।"
 

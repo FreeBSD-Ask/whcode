@@ -357,6 +357,15 @@ pub enum SessionCommand {
         #[arg(long)]
         off: bool,
     },
+    /// 切换权限模式（ask／yolo；yolo 自动批准 ask 规则，deny 仍拒绝；FR-813）。
+    PermissionMode {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 目标模式（ask／yolo）；省略时只显示当前模式。
+        #[arg(long)]
+        mode: Option<String>,
+    },
     /// 会话目标（T447／FR-818）：设置／替换、恢复、验证命令与立即验证。
     Goal {
         /// 会话 ID。

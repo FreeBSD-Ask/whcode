@@ -54,6 +54,7 @@ pub mod maintenance;
 pub mod media;
 pub mod overview;
 pub mod panels;
+pub mod permission_mode;
 pub mod plan;
 pub mod preimage;
 pub mod preview;
@@ -141,6 +142,10 @@ pub use media::{
     sniff_image, validate_attachments, validate_image, validate_workspace_path,
 };
 pub use overview::{TaskCard, TaskOverview, TaskPanel, task_overview, task_panel};
+pub use permission_mode::{
+    DEFAULT_PERMISSION_MODE, PermissionModeView, current as current_permission_mode,
+    is_yolo as permission_mode_is_yolo, set as set_permission_mode,
+};
 pub use plan::{PlanView, current as current_plan, is_active as plan_is_active, set as set_plan};
 pub use preimage::{
     MAX_PREIMAGE_LIST, PreimageCapture, capture as capture_preimage, list as list_preimages,

@@ -385,7 +385,9 @@ impl AcpGateway for AppAcpGateway {
         // 应答器恒为 None——规则为 ask 的调用 approval_unavailable，绝不静默放行。
         let policy = automation_policy(&guard, &self.config.approval)?;
         let mut gate =
-            ApprovalGate::for_store("acp-local", policy, None, self.config.approval.wait_ms);
+            ApprovalGate::for_store("acp-local", policy, None, self.config.approval.wait_ms)
+                // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+                .with_yolo(whcode_app::permission_mode_is_yolo(&guard, session).unwrap_or(false));
         let outcome = run_turn_with_approval(
             &mut guard,
             &whcode_app::DefaultPolicy,

@@ -488,6 +488,15 @@ msgstr "등록 안 됨"
 msgid "cui.indexes_ok"
 msgstr "인덱스 정상"
 
+msgid "cui.permission_mode.ask"
+msgstr "ask 권한 모드로 되돌렸습니다: 도구 호출은 다시 매번 확인합니다"
+
+msgid "cui.permission_mode.status"
+msgstr "현재 권한 모드: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "yolo 권한 모드로 전환했습니다: ask 규칙은 자동 승인(감사는 쌍으로 기록), deny 규칙은 계속 거부합니다"
+
 msgid "cui.plan.off"
 msgstr "계획 모드를 껐습니다."
 

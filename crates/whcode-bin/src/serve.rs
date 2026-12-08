@@ -2445,6 +2445,11 @@ fn turn_intercept(
                 approvals.policy.clone(),
                 Some(&approvals.answers),
                 approvals.wait_ms,
+            )
+            // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+            .with_yolo(
+                whcode_app::permission_mode_is_yolo(&connection, &turn_request.session_id)
+                    .unwrap_or(false),
             );
             let outcome = whcode_app::turn::run_turn_with_approval(
                 &mut connection,
@@ -2554,6 +2559,11 @@ fn dispatch_automation_turn(
                     approvals.policy.clone(),
                     Some(&approvals.answers),
                     approvals.wait_ms,
+                )
+                // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+                .with_yolo(
+                    whcode_app::permission_mode_is_yolo(&connection, &request.session_id)
+                        .unwrap_or(false),
                 );
                 match whcode_app::turn::run_turn_with_approval(
                     &mut connection,
@@ -2757,6 +2767,11 @@ fn dispatch_subagent_turn(
                     approvals.policy.clone(),
                     Some(&approvals.answers),
                     approvals.wait_ms,
+                )
+                // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
+                .with_yolo(
+                    whcode_app::permission_mode_is_yolo(&connection, &request.session_id)
+                        .unwrap_or(false),
                 );
                 let outcome = match whcode_app::turn::run_turn_with_approval(
                     &mut connection,

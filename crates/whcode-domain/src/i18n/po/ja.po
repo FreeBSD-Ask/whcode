@@ -488,6 +488,15 @@ msgstr "未登録"
 msgid "cui.indexes_ok"
 msgstr "インデックスは揃っています"
 
+msgid "cui.permission_mode.ask"
+msgstr "ask 権限モードに戻しました：ツール呼び出しは再び毎回確認します"
+
+msgid "cui.permission_mode.status"
+msgstr "現在の権限モード：{mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "yolo 権限モードを有効にしました：ask ルールは自動承認（監査は成対で記録）、deny ルールは引き続き拒否します"
+
 msgid "cui.plan.off"
 msgstr "プランモードを無効にしました。"
 
