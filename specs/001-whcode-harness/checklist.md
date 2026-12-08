@@ -2362,11 +2362,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   最多 5 条且文件类优先；发布成功不写数量；分享、撤销与删除均二次确认并按服务端 TTL 告知附件
   可下载时长；默认排除凭据、会话标识与证书派生值；取消不生成文件、无残留。（来源：任务书 v6 TB-19；ADR-123／NFR-218）
 
-- [ ] Check 547: [missing] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
+- [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前
   会话的 provider／modelId 与推理档位，无可用会话时写未上报与原因；计数键值保留、
   `refresh_tokens` 与任意未登记 `*_tokens` 仍脱敏；`public_key`／`tokenizer` 等不算计数。
   （来源：任务书 v6 TB-19；ADR-123）
+  **本地取证（2026-12-08）**：`FeedbackModel` 与清单 `model.status` 两分支（reported／
+  unreported＋reason）；`is_token_count_key_name` 白名单（计数词组合≥2 段＋5 个显式 CLI 计数键），
+  `cache_read_input_tokens`／`maxOutputTokens`／`usageInputTokens` 等保留，`refresh_tokens`／
+  `session_tokens`／`refreshTokens`／`api_key` 仍脱敏，裸 `token` 仍脱敏；`public_key`／
+  `tokenizer`／`author`／`build_snapshot` 不判为计数。测试 8/8，clippy 零告警。**未取得**：
+  生产反馈入口接线（无调用方）；CodeQL 重新分析；CI 回填。
 
 - [ ] Check 548: [missing] 桌面文件关联、数据目录迁移、更新签名（FR-846／Task T476）：来源：
   `docs/desktop/log-export-retention.md`、`docs/desktop/open-file-with-zcode.md`、

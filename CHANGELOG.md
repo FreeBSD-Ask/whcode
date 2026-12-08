@@ -20,7 +20,10 @@
   coherence pre／knowing-first／docs-style／eol／i18n-po／adr-limits／whcode4_parity 4/4）。
   FR-842 首批落地：Hook 未绑定入口脚本提示（`script_entry`／`script_unbound`；CUI `hook list`
   与 GUI 设置只读节各显示一行说明与相对路径建议，不改 Admission、不新增按钮或 Trust 字段；
-  文案 2 键 13 套并同步 PO；ADR-114 §7）。FR-830 基线任务与 Check 532 本地取证勾选。
+  文案 2 键 13 套并同步 PO；ADR-114 §7）。FR-845 落地：反馈清单支持
+  `FeedbackModel`（reported／unreported＋原因），脱敏新增 token 计数键白名单
+  （`is_token_count_key_name`；`refresh_tokens` 与未登记 `*_tokens` 仍脱敏）。FR-830 基线任务
+  与 Check 532 本地取证勾选。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0

@@ -4389,7 +4389,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   用户意图：分享不带出凭据与正文；判据：两类分组与上限、二次确认、取消无残留；非目标：不新增
   落地页与账号体系；手段后置——先定分组与降级规则，再接确认流程）
 
-- [ ] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
+- [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
   放行，`refresh_tokens` 与未登记 `*_tokens` 仍脱敏。
   **落点**：`crates/whcode-app/src/feedback.rs`（模型块与计数白名单）、`crates/whcode-xtask` 的
@@ -4399,6 +4399,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：让反馈可定位模型问题而不带秘密；目标：上报有用、脱敏不误伤
   计数；用户意图：反馈能定位模型；判据：两分支、白名单边界、敏感键仍脱敏；非目标：不改追踪
   级别默认值；手段后置——先定字段与白名单边界，再接导出）
+  **本地完成（2026-12-08）**：`FeedbackModel`（provider／model／display／reasoning／source）
+  与 `FeedbackInput.model`／`model_unreported_reason`；清单写 `model.status=reported` 或
+  `unreported`＋原因，未上报不写空模型名。`is_token_count_key_name`：显式 CLI 计数键＋计数词
+  组合（至少两段，裸 `token` 仍脱敏）；`is_secret_key` 先判计数白名单，`refresh_tokens`／
+  `session_tokens`／`refreshTokens` 仍脱敏。测试 `token_count_keys_are_allowlisted_and_secrets_
+  still_redacted`、`model_reporting_has_reported_and_unreported_branches` 与既有 6 项共 8/8 通过；
+  clippy `-D warnings` 零告警。**未取得**：生产反馈入口接线（当前无调用方，登记缺口）；CodeQL
+  重新分析；CI 回填。
 
 - [ ] T476（FR-846／TB-19／ADR-123）桌面文件关联、数据目录迁移与更新签名：文件关联注册与
   注销可撤销，数据目录迁移带迁移前备份、版本校验与失败回滚，自动更新带签名校验且默认关闭或

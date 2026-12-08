@@ -7,6 +7,10 @@
 //! 关键口径：
 //! - **默认脱敏**：`api_key`／`token`／`secret`／`password`／`authorization`／
 //!   `credential` 键与 `sk-` 前缀、`Bearer` 后续词一律换 `[REDACTED]`；
+//!   例外是 token 计数键（[`is_token_count_key_name`]）：按计数词白名单放行，
+//!   `refresh_tokens`／`session_tokens`／任意未登记 `*_tokens` 仍然脱敏（FR-845）；
+//! - **模型上报**：可选 [`FeedbackModel`] 随包写出当前会话模型与档位；缺席时写
+//!   `unreported` 与原因，不写空模型名（FR-845）；
 //! - **有界**：诊断行 ≤ [`MAX_FEEDBACK_LINES`]，每行 ≤ [`MAX_FEEDBACK_LINE_CHARS`]，
 //!   整包 ≤ [`MAX_FEEDBACK_BYTES`]；超限裁尾并标记 `truncated`，不静默放大；
 //! - **可预览**：导出前返回已脱敏的预览，用户看到的就是将写入的内容；
@@ -47,6 +51,96 @@ const SECRET_KEYS: [&str; 6] = [
     "credential",
 ];
 
+/// 计数键里允许出现的词（按分隔符与驼峰切分后逐词匹配，小写）。
+const COUNT_WORDS: [&str; 26] = [
+    "accepted",
+    "audio",
+    "budget",
+    "cache",
+    "cached",
+    "completion",
+    "count",
+    "creation",
+    "details",
+    "image",
+    "input",
+    "limit",
+    "max",
+    "min",
+    "output",
+    "prompt",
+    "read",
+    "reasoning",
+    "rejected",
+    "remaining",
+    "text",
+    "token",
+    "tokens",
+    "total",
+    "used",
+    "write",
+];
+
+/// 显式登记的 CLI 计数键（归一化后比较：小写、去 `_` 与 `-`）。
+const CLI_COUNT_KEYS: [&str; 5] = [
+    "usageinputtokens",
+    "providerbasetokencount",
+    "estimatedtokencount",
+    "inputbudgettokens",
+    "inputtokendetails",
+];
+
+/// 键名是否为 token 计数（脱敏白名单，FR-845）。
+///
+/// 规则与 ZCode 4.2 的 `isTokenCountKeyName` 同口径：显式 CLI 计数键，或
+/// “切分后每个词都是计数词且至少含 `token`／`tokens`／`count` 之一”。
+/// `refresh_tokens`、`session_tokens`、`refreshTokens` 因 `refresh`/`session` 不是
+/// 计数词而仍然脱敏；`public_key`、`tokenizer`、`author`、`build_snapshot` 也不算计数。
+#[must_use]
+pub fn is_token_count_key_name(key: &str) -> bool {
+    let normalized: String = key
+        .chars()
+        .filter(|character| *character != '_' && *character != '-')
+        .flat_map(char::to_lowercase)
+        .collect();
+    if CLI_COUNT_KEYS.contains(&normalized.as_str()) {
+        return true;
+    }
+    let words = split_key_words(key);
+    if words.is_empty() {
+        return false;
+    }
+    let has_token_word = words
+        .iter()
+        .any(|word| matches!(word.as_str(), "token" | "tokens" | "count"));
+    // 至少两段：裸 `token`／`tokens` 仍是秘密，不能因计数词表而放行。
+    words.len() >= 2
+        && has_token_word
+        && words
+            .iter()
+            .all(|word| COUNT_WORDS.contains(&word.as_str()))
+}
+
+/// 把键名切成小写词：按 `_`／`-`／空白切分，再把驼峰与连续大写拆开。
+fn split_key_words(key: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    for chunk in key.split(|character: char| !character.is_alphanumeric()) {
+        let mut current = String::new();
+        let mut previous_lower = false;
+        for character in chunk.chars() {
+            if character.is_uppercase() && previous_lower && !current.is_empty() {
+                words.push(std::mem::take(&mut current).to_lowercase());
+            }
+            previous_lower = character.is_lowercase() || character.is_ascii_digit();
+            current.push(character);
+        }
+        if !current.is_empty() {
+            words.push(current.to_lowercase());
+        }
+    }
+    words
+}
+
 /// 一条诊断（键＋值，均为单行文本）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DiagnosticLine {
@@ -54,6 +148,21 @@ pub struct DiagnosticLine {
     pub name: String,
     /// 诊断值（脱敏后）。
     pub value: String,
+}
+
+/// 当前会话模型（FR-845）：只放可展示的标识，不含凭据与请求参数。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FeedbackModel {
+    /// 供应商 ID（如 `zai`）。
+    pub provider: String,
+    /// 模型 ID（如 `GLM-5.4`）。
+    pub model: String,
+    /// 展示名；空时以模型 ID 代替。
+    pub display: String,
+    /// 推理档位（可选）。
+    pub reasoning: Option<String>,
+    /// 模型来源（可选，如 `session`／`composer`／`recent`）。
+    pub source: Option<String>,
 }
 
 /// 构建输入（调用方只提供事实，不提供会话正文）。
@@ -67,6 +176,11 @@ pub struct FeedbackInput {
     pub schema_version: i64,
     /// 诊断行（未脱敏原文；构建时统一脱敏）。
     pub diagnostics: Vec<DiagnosticLine>,
+    /// 当前会话模型；`None` 时写未上报。
+    pub model: Option<FeedbackModel>,
+    /// 未上报原因（`model` 为 `None` 时使用；如 `no_session`／`task_not_open`／
+    /// `model_not_selected`）。
+    pub model_unreported_reason: Option<String>,
 }
 
 /// 导出前预览（内容已脱敏，可展示给用户确认）。
@@ -152,6 +266,11 @@ pub fn redact_text(input: &str) -> String {
 }
 
 fn is_secret_key(key: &str) -> bool {
+    // 计数键先放行：`cache_read_input_tokens` 之类的用量字段不是秘密（FR-845）。
+    // 白名单只认计数词组合，`refresh_tokens`／`session_tokens` 仍走下面的脱敏。
+    if is_token_count_key_name(key) {
+        return false;
+    }
     let lower = key.to_ascii_lowercase();
     SECRET_KEYS.iter().any(|secret| lower.contains(secret)) || lower.contains("authorization")
 }
@@ -187,6 +306,23 @@ impl FeedbackBundle {
             .collect();
 
         loop {
+            let model = match &input.model {
+                Some(model) => serde_json::json!({
+                    "status": "reported",
+                    "agent_model": sanitize_meta(&format!("{}/{}", model.provider, model.model)),
+                    "agent_model_display": sanitize_meta(if model.display.is_empty() {
+                        &model.model
+                    } else {
+                        &model.display
+                    }),
+                    "reasoning": model.reasoning.as_deref().map(sanitize_meta),
+                    "source": model.source.as_deref().map(sanitize_meta),
+                }),
+                None => serde_json::json!({
+                    "status": "unreported",
+                    "reason": sanitize_meta(input.model_unreported_reason.as_deref().unwrap_or("no_session")),
+                }),
+            };
             let manifest = serde_json::json!({
                 "kind": FEEDBACK_KIND,
                 "feedback_schema_version": FEEDBACK_SCHEMA_VERSION,
@@ -195,6 +331,7 @@ impl FeedbackBundle {
                 "platform": sanitize_meta(&input.platform),
                 "trace_level": "redacted",
                 "redacted": true,
+                "model": model,
                 "diagnostics": &diagnostics,
             });
             let bytes = serde_json::to_vec_pretty(&manifest).map_err(|err| {
@@ -342,6 +479,8 @@ mod tests {
             app_version: "0.1.0".to_string(),
             platform: "windows-amd64".to_string(),
             schema_version: 22,
+            model: None,
+            model_unreported_reason: None,
             diagnostics: vec![
                 line("api_key", "sk-live-1"),
                 line("rustc", "1.100.0"),
@@ -373,6 +512,8 @@ mod tests {
             app_version: "0.1.0".to_string(),
             platform: "windows-amd64".to_string(),
             schema_version: 22,
+            model: None,
+            model_unreported_reason: None,
             diagnostics,
         })
         .expect("构建");
@@ -395,6 +536,8 @@ mod tests {
             app_version: "0.1.0".to_string(),
             platform: "windows-amd64".to_string(),
             schema_version: 22,
+            model: None,
+            model_unreported_reason: None,
             diagnostics,
         })
         .expect("构建");
@@ -410,6 +553,8 @@ mod tests {
             app_version: "0.1.0".to_string(),
             platform: "windows-amd64".to_string(),
             schema_version: 22,
+            model: None,
+            model_unreported_reason: None,
             diagnostics: vec![line("session", "S-1")],
         })
         .expect("构建");
@@ -426,6 +571,99 @@ mod tests {
         let again = bundle.write(&out).expect_err("不覆盖");
         assert_eq!(again.code, ErrorCode::InvalidState);
         assert!(again.to_string().contains("不覆盖"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn token_count_keys_are_allowlisted_and_secrets_still_redacted() {
+        // 计数键：用量与预算字段放行（不脱敏）。
+        for key in [
+            "cache_read_input_tokens",
+            "max_completion_tokens",
+            "prompt_tokens_details",
+            "maxOutputTokens",
+            "usageInputTokens",
+            "providerBaseTokenCount",
+            "estimatedTokenCount",
+            "inputBudgetTokens",
+            "inputTokenDetails",
+            "output_tokens",
+        ] {
+            assert!(is_token_count_key_name(key), "计数键应放行：{key}");
+            assert_eq!(
+                redact_text(&format!("{key}=42")),
+                format!("{key}=42"),
+                "计数键值不得被脱敏：{key}"
+            );
+        }
+        // 非计数：即使含 token 字样也不得误判为计数键。
+        for key in [
+            "refresh_tokens",
+            "session_tokens",
+            "refreshTokens",
+            "api_key",
+            "public_key",
+            "tokenizer",
+            "author",
+            "build_snapshot",
+        ] {
+            assert!(!is_token_count_key_name(key), "不得误判为计数键：{key}");
+        }
+        // 真正的秘密键仍走脱敏；公开键与普通键沿用既有规则（不在本 FR 收窄）。
+        for key in [
+            "refresh_tokens",
+            "session_tokens",
+            "refreshTokens",
+            "api_key",
+        ] {
+            assert_eq!(
+                redact_text(&format!("{key}=secret-value")),
+                format!("{key}=[REDACTED]"),
+                "秘密键必须脱敏：{key}"
+            );
+        }
+    }
+
+    #[test]
+    fn model_reporting_has_reported_and_unreported_branches() {
+        let dir = temp_dir("model");
+        let reported = FeedbackBundle::build(FeedbackInput {
+            app_version: "0.1.0".to_string(),
+            platform: "windows-amd64".to_string(),
+            schema_version: 22,
+            model: Some(FeedbackModel {
+                provider: "zai".to_string(),
+                model: "GLM-5.4".to_string(),
+                display: "GLM-5.4".to_string(),
+                reasoning: Some("max".to_string()),
+                source: Some("session".to_string()),
+            }),
+            model_unreported_reason: None,
+            diagnostics: Vec::new(),
+        })
+        .expect("构建");
+        let out = dir.join("reported.json");
+        reported.write(&out).expect("导出");
+        let text = std::fs::read_to_string(&out).expect("读回");
+        assert!(text.contains("\"status\": \"reported\""), "{text}");
+        assert!(text.contains("\"agent_model\": \"zai/GLM-5.4\""), "{text}");
+        assert!(text.contains("\"reasoning\": \"max\""), "{text}");
+
+        let unreported = FeedbackBundle::build(FeedbackInput {
+            app_version: "0.1.0".to_string(),
+            platform: "windows-amd64".to_string(),
+            schema_version: 22,
+            model: None,
+            model_unreported_reason: Some("task_not_open".to_string()),
+            diagnostics: Vec::new(),
+        })
+        .expect("构建");
+        let out = dir.join("unreported.json");
+        unreported.write(&out).expect("导出");
+        let text = std::fs::read_to_string(&out).expect("读回");
+        assert!(text.contains("\"status\": \"unreported\""), "{text}");
+        assert!(text.contains("\"reason\": \"task_not_open\""), "{text}");
+        assert!(!text.contains("agent_model_display"), "未上报不写空模型名");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

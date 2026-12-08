@@ -102,8 +102,8 @@ pub use device_face::{
 pub use events::{EventContextState, EventDetail, EventsExport, events_export, show_event};
 pub use feedback::{
     DiagnosticLine, FEEDBACK_KIND, FEEDBACK_SCHEMA_VERSION, FeedbackBundle, FeedbackExport,
-    FeedbackInput, FeedbackPreview, MAX_FEEDBACK_BYTES, MAX_FEEDBACK_LINE_CHARS,
-    MAX_FEEDBACK_LINES, UpdatePreference, redact_text,
+    FeedbackInput, FeedbackModel, FeedbackPreview, MAX_FEEDBACK_BYTES, MAX_FEEDBACK_LINE_CHARS,
+    MAX_FEEDBACK_LINES, UpdatePreference, is_token_count_key_name, redact_text,
 };
 pub use findings::{
     DEFAULT_FINDING_LIMIT, FindingDraft, list_finding_rows, move_finding, record_finding,
