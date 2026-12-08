@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes() {
-        // ZCode `goal-session-fork-state.md` 的行为语义：子会话继承分叉点之前的
+        // 目标会话分叉规格（goal-session-fork-state）的行为语义：子会话继承分叉点之前的
         // goal 状态与已封闭的 verifier 记录；父会话之后的目标／验证不得进入子会话；
         // 空分叉不继承任何目标（正确的空）。
         let mut conn = db();
