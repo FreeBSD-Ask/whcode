@@ -92,7 +92,7 @@ const CLI_COUNT_KEYS: [&str; 5] = [
 
 /// 键名是否为 token 计数（脱敏白名单，FR-845）。
 ///
-/// 规则与 ZCode 4.2 的 `isTokenCountKeyName` 同口径：显式 CLI 计数键，或
+/// 规则与 4.2 基线（ADR-123）的 `isTokenCountKeyName` 同口径：显式 CLI 计数键，或
 /// “切分后每个词都是计数词且至少含 `token`／`tokens`／`count` 之一”。
 /// `refresh_tokens`、`session_tokens`、`refreshTokens` 因 `refresh`/`session` 不是
 /// 计数词而仍然脱敏；`public_key`、`tokenizer`、`author`、`build_snapshot` 也不算计数。
