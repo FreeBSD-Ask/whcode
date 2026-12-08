@@ -20,37 +20,110 @@ pub struct SkillEntry {
     pub path: std::path::PathBuf,
 }
 
-/// 扫描工作区的 `.whcode/skills/` 目录（FR-735）。
+/// 扫描诊断上限（去重后；其余只计数量，不无限累积）。
+pub const MAX_SCAN_DIAGNOSTICS: usize = 32;
+
+/// 扫描诊断收集器：去重、保序、有界。
+#[derive(Default)]
+struct Diagnostics {
+    seen: std::collections::BTreeSet<String>,
+    list: Vec<String>,
+    suppressed: usize,
+}
+
+impl Diagnostics {
+    fn push(&mut self, message: String) {
+        if !self.seen.insert(message.clone()) {
+            return;
+        }
+        if self.list.len() < MAX_SCAN_DIAGNOSTICS {
+            self.list.push(message);
+        } else {
+            self.suppressed += 1;
+        }
+    }
+
+    fn finish(mut self) -> Vec<String> {
+        if self.suppressed > 0 {
+            self.list
+                .push(format!("另有 {} 条诊断未列出", self.suppressed));
+        }
+        self.list
+    }
+}
+
+/// 常态缺失：不存在或不是目录（与 ZCode 4.2 同口径，不记诊断）。
+fn is_normal_absence(kind: std::io::ErrorKind) -> bool {
+    matches!(
+        kind,
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+    )
+}
+
+/// 扫描工作区的 `.whcode/skills/` 目录（FR-735；诊断分级 FR-841）。
 ///
 /// 不递归（与 whcode 一致）；每个子目录下有 `SKILL.md` 即收录。
 /// 坏文件（无 frontmatter 或解析失败）跳过并返回 warnings。
+/// 根目录不存在不记诊断；根目录其它读取失败记一条根级诊断且结果为空；
+/// 单个条目失败只跳过该条目并记条目级诊断，同根其余技能照常加载。
 ///
 /// # Errors
 ///
 /// 工作区不存在时返回 [`WhError`]（目录缺失返回空列表，不是错误）。
 pub fn scan_skills(workspace: &Path) -> Result<(Vec<SkillEntry>, Vec<String>), WhError> {
     let mut entries = Vec::new();
-    let mut warnings = Vec::new();
+    let mut diagnostics = Diagnostics::default();
     let skills_dir = workspace.join(".whcode").join("skills");
-    let Ok(read_dir) = std::fs::read_dir(&skills_dir) else {
-        return Ok((entries, warnings)); // 无技能目录 = 空列表，不是错误
+    let read_dir = match std::fs::read_dir(&skills_dir) {
+        Ok(read_dir) => read_dir,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Ok((entries, Vec::new()));
+        }
+        Err(err) => {
+            diagnostics.push(format!(
+                "技能根目录扫描失败（{}）：{err}",
+                skills_dir.display()
+            ));
+            return Ok((entries, diagnostics.finish()));
+        }
     };
-    let mut dirs: Vec<_> = read_dir
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.path().is_dir())
-        .map(|entry| entry.path())
-        .collect();
+    let mut dirs: Vec<_> = Vec::new();
+    for entry in read_dir {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(err) => {
+                diagnostics.push(format!("技能条目读取失败：{err}"));
+                continue;
+            }
+        };
+        match entry.file_type() {
+            Ok(file_type) if file_type.is_dir() => dirs.push(entry.path()),
+            Ok(_) => {}
+            Err(err) if is_normal_absence(err.kind()) => {}
+            Err(err) => diagnostics.push(format!(
+                "技能条目不可读（{}）：{err}",
+                entry.path().display()
+            )),
+        }
+    }
     dirs.sort();
     for dir in dirs {
         let skill_path = dir.join("SKILL.md");
-        let Ok(content) = std::fs::read_to_string(&skill_path) else {
-            warnings.push(format!("跳过（无 SKILL.md）：{}", dir.display()));
-            continue;
+        let content = match std::fs::read_to_string(&skill_path) {
+            Ok(content) => content,
+            Err(err) if is_normal_absence(err.kind()) => {
+                diagnostics.push(format!("跳过（无 SKILL.md）：{}", dir.display()));
+                continue;
+            }
+            Err(err) => {
+                diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
+                continue;
+            }
         };
         let (name, description) = match parse_frontmatter(&content) {
             Ok(pair) => pair,
             Err(err) => {
-                warnings.push(format!("跳过（{}）：{}", skill_path.display(), err));
+                diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
                 continue;
             }
         };
@@ -60,7 +133,7 @@ pub fn scan_skills(workspace: &Path) -> Result<(Vec<SkillEntry>, Vec<String>), W
             path: skill_path,
         });
     }
-    Ok((entries, warnings))
+    Ok((entries, diagnostics.finish()))
 }
 
 /// 解析 SKILL.md frontmatter：`---\nname: X\ndescription: Y\n---`。
@@ -567,5 +640,57 @@ description: 大文件
             "文件数超限必须拒绝"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-841：常态缺失不记诊断；非目录根记一条根级诊断且结果为空。
+    #[test]
+    fn scan_grades_root_failures() {
+        assert!(is_normal_absence(std::io::ErrorKind::NotFound));
+        assert!(is_normal_absence(std::io::ErrorKind::NotADirectory));
+        assert!(!is_normal_absence(std::io::ErrorKind::PermissionDenied));
+        assert!(!is_normal_absence(std::io::ErrorKind::Other));
+
+        let dir = std::env::temp_dir().join(format!("whcode-skills-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+        // skills 是普通文件而非目录：根级失败必须可见，而不是静默空列表。
+        std::fs::write(dir.join(".whcode/skills"), "not a dir").expect("写文件");
+        let (entries, warnings) = scan_skills(&dir).expect("扫描");
+        assert!(entries.is_empty());
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("技能根目录扫描失败"), "{warnings:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // 完全不存在的技能根：正确的空，不记诊断。
+        let missing =
+            std::env::temp_dir().join(format!("whcode-skills-missing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&missing);
+        std::fs::create_dir_all(&missing).expect("建目录");
+        let (entries, warnings) = scan_skills(&missing).expect("扫描");
+        assert!(entries.is_empty());
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let _ = std::fs::remove_dir_all(&missing);
+    }
+
+    /// FR-841：诊断去重、保序、有界；普通文件条目被静默忽略。
+    #[test]
+    fn scan_diagnostics_are_deduped_and_bounded() {
+        let mut diagnostics = Diagnostics::default();
+        diagnostics.push("重复".to_string());
+        diagnostics.push("重复".to_string());
+        for index in 0..MAX_SCAN_DIAGNOSTICS + 3 {
+            diagnostics.push(format!("条目 {index}"));
+        }
+        let list = diagnostics.finish();
+        assert_eq!(list.len(), MAX_SCAN_DIAGNOSTICS + 1);
+        assert_eq!(list[0], "重复");
+        assert!(list[MAX_SCAN_DIAGNOSTICS].contains("另有 4 条诊断未列出"));
+
+        let ws = workspace();
+        std::fs::write(ws.join(".whcode/skills/note.txt"), "普通文件").expect("写文件");
+        let (entries, warnings) = scan_skills(&ws).expect("扫描");
+        assert_eq!(entries.len(), 1);
+        assert!(warnings.is_empty(), "普通文件不是技能条目，不记诊断");
+        let _ = std::fs::remove_dir_all(&ws);
     }
 }

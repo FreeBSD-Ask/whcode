@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **yolo 权限模式（2026-12-08，G2／T442／FR-813／ADR-064 修订）**：会话级权限模式
+  `ask`（默认）／`yolo` 落为 log-only 的 `PermissionModeChanged` 事件（可重放、分叉继承、
+  可立即撤销），只允许用户切换（模型无切换工具）。`yolo` 下审批闸门把 `ask` 规则自动
+  批准，仍成对落 `approval_asked`／`approval_decided` 审计（静态标记 `auto_yolo`），
+  `deny` 规则与无应答者 fail-closed 语义不变。CUI 命令面
+  `session permission-mode --session [--mode ask|yolo]`；七处生产闸门装配从会话状态读取。
+  TUI 指示、GUI 设置与 Web 路由按矩阵登记为后续。store 3 单测、app 3 单测、
+  approval 2 单测。
 - **未跟踪物与 local 清理（2026-12-08，用户指令）**：`local/` 顶层非数据库文件 349 → 76
   （3.65 GB → 3.27 GB），删除 277 个一次性脚本／旧日志／API 转储／已合入 HEAD 的补丁与备份，
   以及 32 个旧实验与下载目录；保留数据库、凭据、`KEEP_ALWAYS`、源码克隆与工具链、被跟踪文件
@@ -31,7 +39,8 @@
   （`is_token_count_key_name`；`refresh_tokens` 与未登记 `*_tokens` 仍脱敏）。FR-830 基线任务
   与 Check 532 本地取证勾选。FR-844 部分落地：分享包新增降级摘要（两类分组、文件类在前、
   全局最多 5 条、其余计 omitted、空组不生成），`ShareExport.degraded` 给出总数；二次确认 UI
-  与撤销／删除确认未接。
+  与撤销／删除确认未接。FR-841 部分落地：技能扫描改为分级诊断（根级失败一条且结果为空、
+  条目级失败只跳过该条目、ENOENT／ENOTDIR 不记诊断、去重保序且 ≤32 条）；node-repl 面缺。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0

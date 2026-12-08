@@ -4346,6 +4346,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：把技能可用性变成可诊断的实时状态；目标：失败分级、同根可用
   项不受牵连；用户意图：技能坏了知道为什么；判据：分级正确、诊断不重复、裸引用只此一类触发；
   非目标：不自动修复技能；手段后置——先定诊断分级字段，再接提醒）
+  **部分完成（2026-12-08）**：`scan_skills`（`crates/whcode-app/src/skills.rs`）改为分级诊断——
+  根目录仅 ENOENT 静默，其它读取失败记一条根级诊断且结果为空；条目 `file_type` 失败只跳过该
+  条目并记条目级诊断，ENOENT／ENOTDIR 为常态缺失；`SKILL.md` 读取失败区分缺失与错误；
+  `Diagnostics` 去重保序、上限 `MAX_SCAN_DIAGNOSTICS=32`、其余计未列出。测试
+  `scan_grades_root_failures`、`scan_diagnostics_are_deduped_and_bounded` 与既有 11 项通过。
+  **未取得**：node-repl 面（WHCode 无该工具，裸引用提醒无落点）；文件监听；故不勾选。
 
 - [x] T472（FR-842／TB-19／ADR-123）Hook 未绑定入口脚本提示：无可识别 scriptEntry 的项目 Hook，
   在来源面板命令下方显示一行说明（只信任命令本身、不检查其调用脚本，脚本改动不要求重新信任；
