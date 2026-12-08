@@ -19,7 +19,7 @@
 | 域 | 面 | ZCode 4.2 证据 | WHCode 锚点 | 状态 | 目标 FR／任务／Check | 复审触发 |
 |---|---|---|---|---|---|---|
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | ADR-044／T204—T212 | 已对齐 | 既有 FR-718—724 | 上游 turn 协议变化 |
-| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过 | 部分 | 既有 FR-810／T439／Check 511；增量 FR-831／T461／Check 533 | 协议 schema 变化 |
+| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过；`latest_file_changes` 已落（T461／Check 533：只认成功完成的 write_file／edit_file、按轮次开始序取最近、迟到旧轮不抢占、规范路径去重且 ≤32；schema v2），`completedActivityCount`／`activeInputClientId`／`replacementKind` 未落 | 部分 | 既有 FR-810／T439／Check 511；增量 FR-831／T461／Check 533 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `docs/ui/chat-message-queue.md` | FR-808 单条 steer；无 UI 队列 | 部分 | FR-811／T440；增量 FR-833／T463 | 队列语义变化 |
 | A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | `/goal`／`/target`／`replace`／`resume` 经应用门面；GUI 输入拦截＋运行中有界 FIFO（8）保序；Web `GET/POST /api/goal`；CUI `session goal`（含 `--verify-command`／`--verify`）；TUI 未接命令面（经 GUI 目标输入） | 部分 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/chat/chat-summary-panel.md` | FR-755 | 已对齐 | 既有 FR-755 | 摘要策略变化 |

@@ -4251,6 +4251,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   目标：客户端无需猜字段即可渲染；用户意图：状态栏与摘要与源数据一致、不闪烁；判据：四类字段
   有缺省语义、迟到旧轮不覆盖、批次计数不重复；非目标：不改事件表 schema 与写命令幂等规则；
   手段后置——先定字段形态与缺省原因码，再接入 ws 推送）
+  **部分完成（2026-12-08）**：`ProjectionSnapshot.latest_file_changes`（`TurnFileChanges`，
+  additive、可缺席）已落——只认成功完成的 `write_file`／`edit_file`，按轮次开始序取最近，
+  迟到完成的旧轮不抢占，规范路径去重且 ≤32 条；schema 升至 v2，Rust 与 `projection.js` 常量同步，
+  `ProjectionLog` 跨增量保留快照值。4 项新测试（最近轮、失败与非文件工具、迟到旧轮、去重上限）
+  与 21 项投影测试全绿。**未取得**：`completedActivityCount`、`activeInputClientId`、
+  `editUserQuery.replacementKind`（WHCode 缺对应事件／命令）；故不勾选。
 
 - [ ] T462（FR-832／TB-16／ADR-123）会话摘要四类胶囊：输入框上方按 Goal、Todo、Changes、后台活动
   固定顺序显示胶囊，有内容才占位；Changes 只读最近有修改轮次与保存的 Diff，Git 入口独立；活动胶囊

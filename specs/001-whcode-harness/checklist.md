@@ -2300,6 +2300,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `completedActivityCount` 有缺省语义且迟到旧轮不抢占新轮；`activeInputClientId` 仅执行中
   且输入带 `clientId` 时出现；`editUserQuery.replacementKind` 未知值回 `unknown` 并带原因码。
   （来源：任务书 v6 TB-16；ADR-123）
+  **部分取证（2026-12-08）**：`ProjectionSnapshot.latest_file_changes` 已落（schema v2，Rust／JS
+  常量同步）——只认成功完成的 `write_file`／`edit_file`、按轮次开始序取最近、迟到旧轮不抢占、
+  去重且 ≤32；4 项新测试与 21 项投影测试通过。**未取得**：`completedActivityCount`、
+  `activeInputClientId`、`replacementKind`（WHCode 缺对应事件／命令）；故不勾选。
 
 - [ ] Check 534: [missing] 会话摘要四类胶囊（FR-832／Task T462）：来源：
   `docs/ui/chat-summary-panel.md`。判据：四类顺序固定为 Goal、Todo、Changes、后台活动且有内容才

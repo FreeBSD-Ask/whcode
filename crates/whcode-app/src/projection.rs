@@ -23,7 +23,9 @@ use crate::llm::{ConversationEntry, MAX_CONVERSATION_TAIL, conversation_tail};
 /// 投影快照的事件回扫上限（有界；与消息上限同量级）。
 pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// 投影 schema 版本（字段变化时递增，前端按版本拒绝未知形态）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 1;
+///
+/// v2：快照新增可缺席的 `latest_file_changes`（FR-831，additive；旧字段语义不变）。
+pub const PROJECTION_SCHEMA_VERSION: u32 = 2;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -130,6 +132,22 @@ impl ProjectionRow {
     }
 }
 
+/// 最近有文件修改的轮次摘要（FR-831）：轻量引用与摘要，不含文件内容或 patch。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TurnFileChanges {
+    /// 轮次 ID（与 `TurnHeader` 的 `turn_id` 相同）。
+    pub turn_id: String,
+    /// 该轮实际写入的文件路径（规范路径去重、有界）。
+    pub files: Vec<String>,
+}
+
+/// `latest_file_changes` 最多列出的文件数（有界；超出静默截断，计数由 `files.len()` 之外的
+/// 调用方不承诺）。
+pub const MAX_LATEST_FILE_CHANGES: usize = 32;
+
+/// 文件写入类工具（只有它们的成功完成才产生文件修改）。
+const FILE_WRITE_TOOLS: [&str; 2] = ["write_file", "edit_file"];
+
 /// 投影快照：原子替换语义由调用方（Web WS／GUI）负责；本结构只承载一次读取结果。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProjectionSnapshot {
@@ -145,6 +163,11 @@ pub struct ProjectionSnapshot {
     pub rows: Vec<ProjectionRow>,
     /// 是否因上限截断（消息或事件任一达到上限）。
     pub truncated: bool,
+    /// 最近有文件修改的轮次（additive、可缺席：旧快照缺字段即能力缺席，不伪造）。
+    ///
+    /// 只由成功完成的 `write_file`／`edit_file` 派生；`Bash` 等外部工具不统计，
+    /// 不扫描 Git 工作区、不解析模型正文。迟到完成的旧轮不会抢占更新轮次。
+    pub latest_file_changes: Option<TurnFileChanges>,
 }
 
 #[derive(Debug)]
@@ -227,6 +250,89 @@ fn turn_spans(events: &[EventRow]) -> Vec<TurnSpan> {
         }
     }
     spans
+}
+
+/// 最近有文件修改的轮次（FR-831）：只认成功完成的 `write_file`／`edit_file`。
+///
+/// 轮次按事件顺序归并；迟到完成的旧轮只更新自己的条目，不会抢占更新轮次的选择。
+fn latest_file_changes(events: &[EventRow]) -> Option<TurnFileChanges> {
+    let mut current_turn: Option<String> = None;
+    let mut turn_order: Vec<String> = Vec::new();
+    let mut pending: BTreeMap<String, (String, String)> = BTreeMap::new();
+    let mut per_turn: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for event in events {
+        let value = payload(event);
+        match event.kind.as_str() {
+            "TurnStarted" => {
+                let turn = event
+                    .request_id
+                    .clone()
+                    .unwrap_or_else(|| format!("turn-{}", event.seq));
+                if !turn_order.contains(&turn) {
+                    turn_order.push(turn.clone());
+                }
+                current_turn = Some(turn);
+            }
+            "ToolCallStarted" => {
+                let tool = value.get("tool_name").and_then(Value::as_str).unwrap_or("");
+                let Some(turn) = current_turn.clone() else {
+                    continue;
+                };
+                if !FILE_WRITE_TOOLS.contains(&tool) {
+                    continue;
+                }
+                let path = value
+                    .get("arguments")
+                    .and_then(|arguments| arguments.get("path"))
+                    .and_then(Value::as_str)
+                    .or_else(|| value.get("path").and_then(Value::as_str));
+                let Some(path) = path else {
+                    continue;
+                };
+                let id = event
+                    .tool_call_id
+                    .clone()
+                    .or_else(|| {
+                        value
+                            .get("tool_call_id")
+                            .and_then(Value::as_str)
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_else(|| format!("tool-{}", event.seq));
+                pending.insert(id, (turn, path.to_string()));
+            }
+            "ToolCallFinished" => {
+                let id = event.tool_call_id.clone().or_else(|| {
+                    value
+                        .get("tool_call_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                });
+                let Some(id) = id else {
+                    continue;
+                };
+                let Some((turn, path)) = pending.remove(&id) else {
+                    continue;
+                };
+                let failed = value.get("error_code").is_some()
+                    || value.get("state").and_then(Value::as_str) == Some("failed");
+                if failed {
+                    continue;
+                }
+                per_turn.entry(turn).or_default().push(path);
+            }
+            _ => {}
+        }
+    }
+    // 按轮次开始顺序取最近一个有修改的轮次：迟到完成的旧轮不抢占新轮。
+    let (turn_id, mut files) = turn_order
+        .iter()
+        .rev()
+        .find_map(|turn| per_turn.remove(turn).map(|files| (turn.clone(), files)))?;
+    let mut seen = std::collections::BTreeSet::new();
+    files.retain(|file| seen.insert(file.clone()));
+    files.truncate(MAX_LATEST_FILE_CHANGES);
+    Some(TurnFileChanges { turn_id, files })
 }
 
 fn marker_detail(event: &EventRow) -> Option<String> {
@@ -532,6 +638,7 @@ pub fn projection_snapshot_with_epoch(
         seq,
         rows: build_rows(&messages, &events),
         truncated,
+        latest_file_changes: latest_file_changes(&events),
     })
 }
 
@@ -593,6 +700,7 @@ pub struct ProjectionLog {
     rows: Vec<ProjectionRow>,
     deltas: VecDeque<ProjectionDelta>,
     truncated: bool,
+    latest_file_changes: Option<TurnFileChanges>,
 }
 
 impl ProjectionLog {
@@ -606,6 +714,7 @@ impl ProjectionLog {
             rows: snapshot.rows,
             deltas: VecDeque::new(),
             truncated: snapshot.truncated,
+            latest_file_changes: snapshot.latest_file_changes,
         }
     }
 
@@ -643,6 +752,7 @@ impl ProjectionLog {
             seq: self.seq,
             rows: self.rows.clone(),
             truncated: self.truncated,
+            latest_file_changes: self.latest_file_changes.clone(),
         }
     }
 
@@ -947,6 +1057,7 @@ mod sync_tests {
             seq,
             rows,
             truncated: false,
+            latest_file_changes: None,
         }
     }
 
@@ -1474,5 +1585,166 @@ mod tests {
             &rows[0],
             ProjectionRow::TurnHeader { state, .. } if state == "unknown"
         ));
+    }
+
+    #[test]
+    fn latest_file_changes_tracks_last_successful_write_turn() {
+        let events = vec![
+            event(1, "TurnStarted", Some("turn-a"), None, "{}"),
+            event(
+                2,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some("call-1"),
+                r#"{"tool_name":"write_file","arguments":{"path":"a.md"}}"#,
+            ),
+            event(
+                3,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("call-1"),
+                r#"{"state":"completed"}"#,
+            ),
+            event(4, "TurnStarted", Some("turn-b"), None, "{}"),
+            event(
+                5,
+                "ToolCallStarted",
+                Some("turn-b"),
+                Some("call-2"),
+                r#"{"tool_name":"edit_file","arguments":{"path":"b.md"}}"#,
+            ),
+            event(
+                6,
+                "ToolCallFinished",
+                Some("turn-b"),
+                Some("call-2"),
+                r#"{"state":"completed"}"#,
+            ),
+        ];
+        let latest = latest_file_changes(&events).expect("有修改轮次");
+        assert_eq!(latest.turn_id, "turn-b");
+        assert_eq!(latest.files, vec!["b.md".to_string()]);
+    }
+
+    #[test]
+    fn latest_file_changes_ignores_failed_and_non_file_tools() {
+        let events = vec![
+            event(1, "TurnStarted", Some("turn-a"), None, "{}"),
+            event(
+                2,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some("call-bash"),
+                r#"{"tool_name":"shell","arguments":{"path":"x.sh"}}"#,
+            ),
+            event(
+                3,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("call-bash"),
+                "{}",
+            ),
+            event(
+                4,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some("call-write"),
+                r#"{"tool_name":"write_file","arguments":{"path":"failed.md"}}"#,
+            ),
+            event(
+                5,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("call-write"),
+                r#"{"state":"failed","error_code":"io_error"}"#,
+            ),
+        ];
+        assert_eq!(latest_file_changes(&events), None, "失败与非文件工具不统计");
+    }
+
+    #[test]
+    fn latest_file_changes_keeps_newer_turn_when_older_turn_finishes_late() {
+        let events = vec![
+            event(1, "TurnStarted", Some("turn-a"), None, "{}"),
+            event(
+                2,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some("call-old"),
+                r#"{"tool_name":"write_file","arguments":{"path":"old.md"}}"#,
+            ),
+            event(3, "TurnStarted", Some("turn-b"), None, "{}"),
+            event(
+                4,
+                "ToolCallStarted",
+                Some("turn-b"),
+                Some("call-new"),
+                r#"{"tool_name":"write_file","arguments":{"path":"new.md"}}"#,
+            ),
+            event(
+                5,
+                "ToolCallFinished",
+                Some("turn-b"),
+                Some("call-new"),
+                "{}",
+            ),
+            event(
+                6,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("call-old"),
+                "{}",
+            ),
+        ];
+        let latest = latest_file_changes(&events).expect("有修改轮次");
+        assert_eq!(latest.turn_id, "turn-b", "迟到旧轮不抢占新轮");
+        assert_eq!(latest.files, vec!["new.md".to_string()]);
+    }
+
+    #[test]
+    fn latest_file_changes_dedups_and_caps() {
+        let mut events = vec![event(1, "TurnStarted", Some("turn-a"), None, "{}")];
+        let mut seq = 2;
+        for index in 0..MAX_LATEST_FILE_CHANGES + 3 {
+            let id = format!("call-{index}");
+            events.push(event(
+                seq,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some(&id),
+                &format!(r#"{{"tool_name":"write_file","arguments":{{"path":"f{index}.md"}}}}"#),
+            ));
+            events.push(event(
+                seq + 1,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some(&id),
+                "{}",
+            ));
+            seq += 2;
+        }
+        // 同一路径重复写入只保留一次。
+        events.push(event(
+            seq,
+            "ToolCallStarted",
+            Some("turn-a"),
+            Some("call-dup"),
+            r#"{"tool_name":"write_file","arguments":{"path":"f0.md"}}"#,
+        ));
+        events.push(event(
+            seq + 1,
+            "ToolCallFinished",
+            Some("turn-a"),
+            Some("call-dup"),
+            "{}",
+        ));
+        let latest = latest_file_changes(&events).expect("有修改轮次");
+        assert_eq!(latest.files.len(), MAX_LATEST_FILE_CHANGES, "有界");
+        assert_eq!(latest.files[0], "f0.md");
+        assert_eq!(
+            latest.files.iter().filter(|file| *file == "f0.md").count(),
+            1,
+            "规范路径去重"
+        );
     }
 }

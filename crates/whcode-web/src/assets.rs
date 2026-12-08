@@ -1271,6 +1271,7 @@ mod tests {
                 ts_us: 10,
             }],
             truncated: false,
+            latest_file_changes: None,
         };
         let value = serde_json::to_value(&snapshot).expect("快照序列化");
         for key in [
