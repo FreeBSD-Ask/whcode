@@ -743,7 +743,18 @@ pub fn registry_with_turn_tools(
 ) -> Result<crate::registry::ToolRegistry, WhError> {
     let mut registry = default_registry()?;
     if let Some(governance) = shell {
-        registry.register(std::sync::Arc::new(crate::shell::Shell::new(governance)))?;
+        // 后台能力可用时才注册 task_output／task_stop（FR-814／T443）：执行器不支持时
+        // 注册只会给模型悬空工具（调用必失败），故按能力暴露。
+        let supports_background = governance.executor.supports_background();
+        registry.register(std::sync::Arc::new(crate::shell::Shell::new(
+            std::sync::Arc::clone(&governance),
+        )))?;
+        if supports_background {
+            registry.register(std::sync::Arc::new(crate::shell::TaskOutput::new(
+                std::sync::Arc::clone(&governance),
+            )))?;
+            registry.register(std::sync::Arc::new(crate::shell::TaskStop::new(governance)))?;
+        }
         // ADR-122：验证需治理化 shell（白名单＋有界执行），故随 shell 一并注册；无 shell
         // 治理时验证不可用，模型亦不应看到 verify_goal（不在清单）。
         registry.register(std::sync::Arc::new(crate::verify::VerifyGoal))?;
@@ -949,6 +960,38 @@ mod tests {
             registry.get("verify_goal").is_some(),
             "verify_goal 应已注册"
         );
+    }
+
+    #[test]
+    fn registry_exposes_background_task_tools_only_when_supported() {
+        // FR-814／T443：执行器声明后台能力时才注册 task_output／task_stop；
+        // 不支持时不得给模型悬空工具（调用必失败）。
+        let governance = std::sync::Arc::new(crate::shell::ShellGovernance {
+            executor: std::sync::Arc::new(crate::shell::tests_support::BackgroundSupportExecutor),
+            allowed_commands: Vec::new(),
+        });
+        let registry = registry_with_shell(governance).expect("带后台能力");
+        assert!(
+            registry.get("task_output").is_some(),
+            "后台能力可用时应暴露 task_output"
+        );
+        assert!(
+            registry.get("task_stop").is_some(),
+            "后台能力可用时应暴露 task_stop"
+        );
+        assert_eq!(
+            registry.len(),
+            13,
+            "9 默认＋shell＋verify_goal＋task_output＋task_stop"
+        );
+
+        let governance = std::sync::Arc::new(crate::shell::ShellGovernance {
+            executor: std::sync::Arc::new(crate::shell::tests_support::NullExecutor),
+            allowed_commands: Vec::new(),
+        });
+        let registry = registry_with_shell(governance).expect("无后台能力");
+        assert!(registry.get("task_output").is_none(), "无后台能力不得暴露");
+        assert!(registry.get("task_stop").is_none());
     }
 
     #[test]

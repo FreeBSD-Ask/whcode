@@ -36,7 +36,7 @@ pub use lsp::{
     LSP_TOOL_TIMEOUT_MS, LocationView, LspQueryExecutor, LspQueryKind, LspQueryOutcome,
     LspQueryRequest, LspQueryResult, LspTool,
 };
-pub use paths::resolve_in_workspace;
+pub use paths::{ensure_within_workspace, resolve_in_workspace};
 pub use plan::{
     MAX_PLAN_GUIDANCE_CHARS, PLAN_GUIDANCE, PLAN_MODE_EXIT_RULE, PLAN_MODE_TOOL,
     plan_active_from_arguments,
@@ -50,8 +50,9 @@ pub use registry::{
     ToolOutput, ToolParameter, ToolRegistry, effective_deadline, validate_arguments,
 };
 pub use shell::{
-    MAX_ALLOWED_COMMANDS, SHELL_MAX_SCRIPT_BYTES, SHELL_TOOL, Shell, ShellExecutor,
-    ShellGovernance, ShellOutcome, ShellRequest, whitelist_allows,
+    MAX_ALLOWED_COMMANDS, MAX_TASK_TAIL_BYTES, SHELL_MAX_SCRIPT_BYTES, SHELL_TOOL, Shell,
+    ShellExecutor, ShellGovernance, ShellOutcome, ShellRequest, TASK_OUTPUT_TOOL, TASK_STOP_TOOL,
+    TaskOutput, TaskSnapshot, TaskStatus, TaskStop, whitelist_allows,
 };
 pub use skill::{
     MAX_SKILL_BODY_BYTES, MAX_SKILL_NAME_CHARS, MAX_SKILL_REFERENCES, MAX_SKILLS, SKILL_TOOL,
