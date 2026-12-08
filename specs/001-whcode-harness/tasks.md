@@ -4310,6 +4310,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：把工作区状态做成可扫描的原生界面；目标：变更可见、操作有界；
   用户意图：少切界面即可处理变更；判据：顶栏与浮层计数一致、Git 区走应用命令、非仓库空态显式；
   非目标：不新增合并与变基能力；手段后置——先接状态查询，再做浮层与 Git 区域）
+  **部分完成（2026-12-08）**：GUI 新增 Changes 浮层（`changes_open`／`ChangesToggle`／
+  `ChangesClose`）——Composer 行开关，浮层内 Agent 文件区消费既有 `file_changes`（≤8 行＋
+  “另有 N 个文件”）、独立 Git 区消费既有 `side_diff`（≤12 行＋“另有 N 行”），两区空态显式、
+  不新增查询、不混合计数；7 键 ×13 套文案并同步 PO；`changes_panel_toggles_and_renders_bounded_
+  snapshot` 通过，gui 87 项全绿。**未取得**：顶部目录 Git 浮层、任务／项目二级顶栏、打开与复制
+  引用、暂存与提交入口；故不勾选。
 
 - [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，

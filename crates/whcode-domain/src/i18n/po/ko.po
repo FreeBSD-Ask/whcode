@@ -638,6 +638,27 @@ msgstr "승인 대기"
 msgid "gui.approval.tool"
 msgstr "도구"
 
+msgid "gui.changes.close"
+msgstr "닫기"
+
+msgid "gui.changes.empty"
+msgstr "이 세션에는 파일 변경이 없습니다"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "표시할 diff가 없습니다"
+
+msgid "gui.changes.git_more"
+msgstr "{n}줄 더 있음(미표시)"
+
+msgid "gui.changes.more"
+msgstr "{n}개 파일 더 있음(미표시)"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "대화로 돌아가기"
 

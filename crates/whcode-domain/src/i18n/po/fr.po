@@ -638,6 +638,27 @@ msgstr "Approbation en attente"
 msgid "gui.approval.tool"
 msgstr "Outil"
 
+msgid "gui.changes.close"
+msgstr "Fermer"
+
+msgid "gui.changes.empty"
+msgstr "Aucune modification de fichier dans cette session"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "Aucun diff à afficher"
+
+msgid "gui.changes.git_more"
+msgstr "{n} lignes de plus non affichées"
+
+msgid "gui.changes.more"
+msgstr "{n} fichiers de plus non affichés"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "Retour au chat"
 

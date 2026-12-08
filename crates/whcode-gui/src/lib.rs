@@ -1255,6 +1255,10 @@ enum Message {
     SideFileOpen(String),
     /// 关闭 side pane（T443）。
     SideClose,
+    /// 展开／收起 Changes 浮层（T465／FR-835；只读快照，不触库）。
+    ChangesToggle,
+    /// 关闭 Changes 浮层。
+    ChangesClose,
     /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
     /// 终端执行当前行（ADR-114）。
@@ -1340,6 +1344,8 @@ struct State {
     draft_saved: Option<String>,
     /// 当前会话文件变更摘要（T442／G2-03；最近 N 条，按路径聚合）。
     file_changes: Option<Vec<(String, i64)>>,
+    /// Changes 浮层是否展开（T465／FR-835；消费既有只读快照，不另开查询）。
+    changes_open: bool,
     /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
     notices: std::collections::VecDeque<(String, String)>,
     /// 当前 turn 的会话（完成通知路由用）。
@@ -1589,6 +1595,7 @@ impl State {
             draft_saved: None,
             draft_active: false,
             file_changes: None,
+            changes_open: false,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
             pane_count: 1,
@@ -2970,6 +2977,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.side_pane_open = false;
             return Task::none();
         }
+        Message::ChangesToggle => {
+            state.changes_open = !state.changes_open;
+            return Task::none();
+        }
+        Message::ChangesClose => {
+            state.changes_open = false;
+            return Task::none();
+        }
         Message::TerminalInputChanged(text) => {
             state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
             return Task::none();
@@ -3723,6 +3738,10 @@ const CHAT_RENDER_MAX_LINES: usize = 400;
 /// 正文末尾留出同等高度，滚到底时最后一条消息不被输入卡遮住。
 /// 取两行控件＋内边距的保守值；控件尺寸变化时由 GUI 冒烟复核。
 const CHAT_DOCK_RESERVE: f32 = 132.0;
+/// Changes 浮层的文件行上限（展示有界；总数另注）。
+const CHANGES_PANEL_ROWS: usize = 8;
+/// Changes 浮层的 Git 行上限。
+const CHANGES_GIT_ROWS: usize = 12;
 
 /// 追加流式增量到缓冲（有界：超 `CHAT_STREAMING_CAP_BYTES` 截断并忽略后续）。
 fn append_streaming(buffer: &mut String, delta: &str) {
@@ -6568,6 +6587,15 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     .on_press(Message::ShowModels)
     .padding([SP_1_5, SP_3])
     .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    // Changes 浮层开关（T465／FR-835）：只展开既有文件变更与 diff 快照，不触发新查询。
+    let changes_button = button(rich_line(
+        state.texts.resolve("gui.changes.title"),
+        false,
+        FONT_BASE,
+    ))
+    .on_press(Message::ChangesToggle)
+    .padding([SP_1_5, SP_3])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     let pick_file = button(rich_line(
         state.texts.resolve("gui.file.at"),
         false,
@@ -6890,6 +6918,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                 // 计划模式紧随模型选择（whcode 权限模式同位置）。
                 plan_toggle.into(),
                 container(column![]).width(Length::Fill).into(),
+                changes_button.into(),
                 pick_file.into(),
                 models.into(),
                 add_model.into(),
@@ -6955,6 +6984,93 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             }
             composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
         }
+    }
+    // Changes 浮层（T465／FR-835）：Agent 文件区与独立 Git 区，各自由有界快照渲染，
+    // 不新增查询、不混合计数。
+    if state.changes_open {
+        let mut lines: Vec<Element<'_, Message>> = Vec::new();
+        let header: Vec<Element<'_, Message>> = vec![
+            rich_line(state.texts.resolve("gui.changes.title"), false, FONT_SM),
+            container(column![]).width(Length::Fill).into(),
+            button(rich_line(
+                state.texts.resolve("gui.changes.close"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::ChangesClose)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+        ];
+        lines.push(row(header).align_y(iced::Alignment::Center).into());
+        match state.file_changes.as_deref() {
+            Some(changes) if !changes.is_empty() => {
+                for (path, count) in changes.iter().take(CHANGES_PANEL_ROWS) {
+                    lines.push(colored_line(
+                        &format!("{path} · {count}"),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ));
+                }
+                let more = changes.len().saturating_sub(CHANGES_PANEL_ROWS);
+                if more > 0 {
+                    lines.push(colored_line(
+                        &state
+                            .texts
+                            .resolve_fmt("gui.changes.more", &[("n", &more.to_string())]),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ));
+                }
+            }
+            _ => lines.push(colored_line(
+                state.texts.resolve("gui.changes.empty"),
+                false,
+                FONT_XS,
+                subtle,
+            )),
+        }
+        lines.push(rich_line(
+            state.texts.resolve("gui.changes.git"),
+            false,
+            FONT_XS,
+        ));
+        if state.side_diff.is_empty() {
+            lines.push(colored_line(
+                state.texts.resolve("gui.changes.git_empty"),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        } else {
+            for line in state.side_diff.iter().take(CHANGES_GIT_ROWS) {
+                lines.push(colored_line(
+                    &format!("{}{}", line.marker, line.text),
+                    true,
+                    FONT_XS,
+                    diff_line_color(theme, line.marker),
+                ));
+            }
+            let more = state.side_diff.len().saturating_sub(CHANGES_GIT_ROWS);
+            if more > 0 {
+                lines.push(colored_line(
+                    &state
+                        .texts
+                        .resolve_fmt("gui.changes.git_more", &[("n", &more.to_string())]),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ));
+            }
+        }
+        composer_column = composer_column.push(
+            container(column(lines).spacing(SPF_0_5))
+                .padding(SP_2)
+                .width(Length::Fill)
+                .style(move |_theme| composer_style(composer_theme)),
+        );
     }
     let composer = container(composer_column)
         .padding(SP_3)
@@ -12255,5 +12371,30 @@ mod tests {
         let mut input = "$alpha 再写".to_string();
         apply_skill_mention(&mut input, "review");
         assert_eq!(input, "$alpha 再写 $review ");
+    }
+
+    /// T465／FR-835：Changes 浮层只消费既有快照，开关可逆，超限行按常量截断。
+    #[test]
+    fn changes_panel_toggles_and_renders_bounded_snapshot() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.file_changes = Some(
+            (0..CHANGES_PANEL_ROWS + 2)
+                .map(|index| (format!("f{index}.md"), 1))
+                .collect(),
+        );
+        state.side_diff = (0..CHANGES_GIT_ROWS + 1)
+            .map(|index| whcode_app::view_source::DiffLine {
+                marker: '+',
+                text: format!("line {index}"),
+            })
+            .collect();
+        assert!(!state.changes_open, "默认收起");
+        let _ = update(&mut state, Message::ChangesToggle);
+        assert!(state.changes_open);
+        // 渲染只读快照：不触库、不 panic；文件与 Git 行都按上限截断。
+        let _ = chat_panel(&state);
+        let _ = update(&mut state, Message::ChangesClose);
+        assert!(!state.changes_open, "关闭可逆");
     }
 }

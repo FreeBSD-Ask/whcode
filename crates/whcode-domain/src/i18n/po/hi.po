@@ -638,6 +638,27 @@ msgstr "स्वीकृति लंबित"
 msgid "gui.approval.tool"
 msgstr "टूल"
 
+msgid "gui.changes.close"
+msgstr "बंद करें"
+
+msgid "gui.changes.empty"
+msgstr "इस सत्र में कोई फ़ाइल परिवर्तन नहीं"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "दिखाने के लिए कोई diff नहीं"
+
+msgid "gui.changes.git_more"
+msgstr "{n} और पंक्तियाँ नहीं दिखाई गईं"
+
+msgid "gui.changes.more"
+msgstr "{n} और फ़ाइलें नहीं दिखाई गईं"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "चैट पर लौटें"
 

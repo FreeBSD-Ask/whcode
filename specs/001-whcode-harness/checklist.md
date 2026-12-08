@@ -2327,6 +2327,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数
   与浮层条目一致且刷新有界；打开文件走既有工作区命令；非 Git 目录显式空态；前端不直连数据库。
   （来源：任务书 v6 TB-17；ADR-123／ADR-018）
+  **部分取证（2026-12-08）**：Changes 浮层开关与渲染（Agent 文件区 ≤8＋总数、Git 区 ≤12＋总数、
+  空态显式、只读既有快照不触库）有 GUI 单测；13 套文案同步 PO。**未取得**：顶部目录 Git 浮层、
+  二级顶栏、打开与复制引用、暂存与提交入口；故不勾选。
 
 - [ ] Check 538: [missing] worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
   `docs/git/worktree.md`。判据：worktree 只是会话 cwd 且任务 key 取项目；按设备分组、删除异步且

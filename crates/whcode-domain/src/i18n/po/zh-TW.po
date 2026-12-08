@@ -638,6 +638,27 @@ msgstr "待審批"
 msgid "gui.approval.tool"
 msgstr "工具"
 
+msgid "gui.changes.close"
+msgstr "關閉"
+
+msgid "gui.changes.empty"
+msgstr "本工作階段沒有檔案變更"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "沒有可顯示的 diff"
+
+msgid "gui.changes.git_more"
+msgstr "另有 {n} 行未顯示"
+
+msgid "gui.changes.more"
+msgstr "另有 {n} 個檔案未顯示"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "返回對話"
 

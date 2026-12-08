@@ -638,6 +638,27 @@ msgstr "Ожидает одобрения"
 msgid "gui.approval.tool"
 msgstr "Инструмент"
 
+msgid "gui.changes.close"
+msgstr "Закрыть"
+
+msgid "gui.changes.empty"
+msgstr "В этой сессии нет изменений файлов"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "Нет diff для отображения"
+
+msgid "gui.changes.git_more"
+msgstr "Ещё {n} строк не показано"
+
+msgid "gui.changes.more"
+msgstr "Ещё {n} файлов не показано"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "Назад к диалогу"
 

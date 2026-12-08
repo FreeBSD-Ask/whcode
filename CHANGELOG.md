@@ -71,6 +71,8 @@
   FR-833 部分落地：附件上限 8→10（ADR-112 §7）、附件分类与预览落点判定
   （`classify_attachment`／`preview_target`）与 `.ts` 系列 MIME 归一；选择 UI、PDF 页数分支与
   编辑态 rewind 未接。
+  FR-835 部分落地：GUI Changes 浮层（Composer 行开关；Agent 文件区 ≤8 行＋总数、独立 Git 区
+  ≤12 行、空态显式、只读既有快照；7 键 ×13 套文案）；顶部目录 Git 浮层与二级顶栏未接。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0

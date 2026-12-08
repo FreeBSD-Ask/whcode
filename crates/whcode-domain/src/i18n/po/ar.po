@@ -638,6 +638,27 @@ msgstr "بانتظار الموافقة"
 msgid "gui.approval.tool"
 msgstr "الأداة"
 
+msgid "gui.changes.close"
+msgstr "إغلاق"
+
+msgid "gui.changes.empty"
+msgstr "لا توجد تغييرات ملفات في هذه الجلسة"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "لا يوجد diff للعرض"
+
+msgid "gui.changes.git_more"
+msgstr "لم تُعرض {n} من الأسطر الإضافية"
+
+msgid "gui.changes.more"
+msgstr "لم يُعرض {n} من الملفات الإضافية"
+
+msgid "gui.changes.title"
+msgstr "Changes"
+
 msgid "gui.chat.back"
 msgstr "العودة إلى المحادثة"
 
