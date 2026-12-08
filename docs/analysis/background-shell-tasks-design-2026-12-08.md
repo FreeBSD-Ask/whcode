@@ -129,7 +129,18 @@ turn 结束／会话关闭 ──▶ 注册表 Drop ──▶ 全部终止
 - 句柄在任务结束后回到基线；
 - 不达标即回退（缩小输出上限或任务数），在 ADR 里记录回退。
 
-**当前未取得**：上述测量要等实现后才有；本文只定义夹具与判据。
+### 4.4 实测记录（2026-12-08，单次）
+
+- 夹具：`whcode-bin` 的 `background_tasks_are_bounded_and_unknown_ids_are_explicit`
+  （4 个在途 `sleep 30` 任务）。
+- 方法：直接运行测试 exe（`target/debug/build/whcode-bin/<hash>/out/whcode-<hash>.exe`，
+  PATH 前置 `target/debug` 以加载 `duckdb.dll`），PowerShell 每 40 ms 采样 `Get-Process`
+  的线程／句柄／工作集，取峰值。
+- 结果：峰值线程 10、句柄 164、工作集 10.7 MB；用例 0.87 s 通过（exit 0）。读线程＝2×4，
+  与上限一致；RSS 远低于 34 MB 判据。
+- **未取得**：Drop 后线程／句柄回到基线的进程内证据（进程随即退出，需进程内断言）；
+  多轮样本与 CPU 分位数；`measure-resources` 只接受集成测试 target 名，无法直接测 bin
+  单元测试，故用上述外部采样。
 
 ## 5. 正负和解
 
