@@ -4356,6 +4356,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：把远程导航的不确定状态显式化；目标：断连不丢帧、失败不静默；
   用户意图：远程开发可长期挂着；判据：五态可判定、游标补齐、可见位置保持；非目标：不改既有
   SSH 白名单与回环默认；手段后置——先定状态机与原因码，再接恢复路径）
+  **部分完成（2026-12-08）**：新增 `crates/whcode-app/src/remote.rs` 五态状态机——断连进入
+  reconnecting 并保留游标／可见位置，失败计数达上限转 failed 并给实际次数摘要，成功清零，
+  手动重试只允许 failed／unknown／disconnected 且重新计数，原因文本单行有界，事件游标单调。
+  4 项测试全绿，app 467 项全绿。**未取得**：项目目录与设备状态入库、SSH／Server 通道接线、
+  五态图标与设置页；故不勾选。
 
 - [ ] T468（FR-838／TB-18／ADR-123）供应商扩展目录：内置目录补齐 Gemini 4（新增
   `google-interactions`／`google-generative-ai` 两种 `api.type`）、GLM-5.4（上下文 500 000）、

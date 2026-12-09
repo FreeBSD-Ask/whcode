@@ -2351,6 +2351,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md`。判据：五态
   可判定；断连进入重连中并记录原因；恢复按游标补齐、无重复无遗漏且可见位置保持；失败可重试、
   未知态显式标注。（来源：任务书 v6 TB-17；ADR-123／ADR-013）
+  **部分取证（2026-12-08）**：`whcode-app::remote` 五态码、断连保留游标与位置、恢复计数耗尽转
+  失败并给实际次数、成功清零、手动重试重置、原因单行有界；4 项单测，app 467 项全绿。
+  **未取得**：项目目录与设备状态、SSH／Server 通道接线、五态图标与设置页；故不勾选。
 
 - [ ] Check 540: [missing] 供应商扩展（FR-838／Task T468）：来源：
   `docs/builtin-provider-maintenance/gemini-4.md`、`glm-5-4.md`、`minimax-m4.md`、

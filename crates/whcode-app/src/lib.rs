@@ -60,6 +60,7 @@ pub mod preimage;
 pub mod preview;
 pub mod projection;
 pub mod queue;
+pub mod remote;
 pub mod replay;
 pub mod residency;
 pub mod rewind;

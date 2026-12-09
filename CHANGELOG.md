@@ -80,6 +80,7 @@
   FR-834 部分落地：GUI 历史 user 消息纯文本渲染并附复制按钮（剪贴板 Task），assistant／tool
   仍走 markdown；轮次 rail、`canEdit` 与编辑态未接。
   FR-836 部分落地：`whcode-app::worktree` 离线模型（porcelain 解析有界、受管根四类、创建计划只收单一普通分量、删除计划拒绝主检出／根外／锁定）；git 执行与设置页未接。
+  FR-837 部分落地：`whcode-app::remote` 五态状态机（断连保留游标与位置、恢复计数耗尽转失败并给实际次数、手动重试重置、原因单行有界）；通道接线与设置页未接。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0
