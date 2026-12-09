@@ -50,38 +50,72 @@ fn valid_target(target: &str) -> bool {
             .all(|character| character.is_ascii_alphanumeric() || character == '_')
 }
 
-fn parse_targets(args: &[String]) -> Result<Vec<String>, String> {
+fn parse_targets(args: &[String]) -> Result<Vec<TargetSpec>, String> {
     let mut targets = Vec::new();
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
-            "--test" => {
+            "--test" | "--bin" => {
+                let is_bin = args[index] == "--bin";
+                let flag = if is_bin { "--bin" } else { "--test" };
                 let value = args
                     .get(index + 1)
-                    .ok_or_else(|| "--test 缺少目标名".to_string())?;
-                targets.push(value.clone());
+                    .ok_or_else(|| format!("{flag} 缺少目标名"))?;
+                targets.push(TargetSpec {
+                    name: value.clone(),
+                    bin: is_bin,
+                });
                 index += 2;
             }
             other => return Err(format!("未知参数：{other}")),
         }
     }
     if targets.is_empty() {
-        targets.push("session_switch".to_string());
+        targets.push(TargetSpec {
+            name: "session_switch".to_string(),
+            bin: false,
+        });
     }
     for target in &targets {
-        if !valid_target(target) {
+        if !valid_target(&target.name) {
             return Err(format!(
-                "非法测试目标名：{target:?}（只允许字母、数字与下划线）"
+                "非法测试目标名：{:?}（只允许字母、数字与下划线）",
+                target.name
             ));
         }
     }
     Ok(targets)
 }
 
+/// 一个测量目标：集成测试目标或 bin 目标（bin 的单测在 cargo 1.100 布局下
+/// 位于 build/<pkg>/<hash>/out/，只能按 bin 名构建）。
+#[derive(Debug, Clone, PartialEq)]
+struct TargetSpec {
+    name: String,
+    bin: bool,
+}
+
+impl TargetSpec {
+    /// 报告与提示用的标签（bin 加前缀，避免与同名集成测试混淆）。
+    fn label(&self) -> String {
+        if self.bin {
+            format!("bin:{}", self.name)
+        } else {
+            self.name.clone()
+        }
+    }
+}
+
 /// 构建测试目标并取最新可执行文件；构建失败返回 None。
-fn build_executable(root: &Path, target: &str) -> Option<PathBuf> {
-    let status = Command::new("cargo")
-        .args(["test", "--locked", "--no-run", "--test", target])
+fn build_executable(root: &Path, target: &TargetSpec) -> Option<PathBuf> {
+    let mut command = Command::new("cargo");
+    command.args(["test", "--locked", "--no-run"]);
+    if target.bin {
+        command.args(["--bin", &target.name]);
+    } else {
+        command.args(["--test", &target.name]);
+    }
+    let status = command
         .current_dir(root)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -91,7 +125,7 @@ fn build_executable(root: &Path, target: &str) -> Option<PathBuf> {
         return None;
     }
     let debug = root.join("target").join("debug");
-    let mut candidates = matching_files(&debug.join("deps"), target);
+    let mut candidates = matching_files(&debug.join("deps"), &target.name);
     if candidates.is_empty() {
         // 回退布局：target/debug/build/<pkg>/<hash>/out/<target>-<hash>.exe。
         let build = debug.join("build");
@@ -105,7 +139,7 @@ fn build_executable(root: &Path, target: &str) -> Option<PathBuf> {
                     for hash in hashes.flatten() {
                         let out = hash.path().join("out");
                         if out.is_dir() {
-                            candidates.extend(matching_files(&out, target));
+                            candidates.extend(matching_files(&out, &target.name));
                         }
                     }
                 }
@@ -137,10 +171,10 @@ fn matching_files(directory: &Path, target: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-fn measure(root: &Path, target: &str) -> ResultEntry {
+fn measure(root: &Path, target: &TargetSpec) -> ResultEntry {
     let Some(executable) = build_executable(root, target) else {
         return ResultEntry {
-            target: target.to_string(),
+            target: target.label(),
             measured: false,
             passed: false,
             wall_s: 0.0,
@@ -173,7 +207,7 @@ fn measure(root: &Path, target: &str) -> ResultEntry {
         Ok(child) => child,
         Err(err) => {
             return ResultEntry {
-                target: target.to_string(),
+                target: target.label(),
                 measured: false,
                 passed: false,
                 wall_s: 0.0,
@@ -194,7 +228,7 @@ fn measure(root: &Path, target: &str) -> ResultEntry {
             let _ = child.kill();
             let _ = child.wait();
             return ResultEntry {
-                target: target.to_string(),
+                target: target.label(),
                 measured: false,
                 passed: false,
                 wall_s: 0.0,
@@ -268,7 +302,7 @@ fn measure(root: &Path, target: &str) -> ResultEntry {
             )
     };
     ResultEntry {
-        target: target.to_string(),
+        target: target.label(),
         measured,
         passed,
         wall_s: round1(wall_s),
@@ -424,7 +458,7 @@ pub fn gate_measure_resources(root: &Path, args: &[String]) -> Result<i32, Strin
     };
     let mut results = Vec::new();
     for target in &targets {
-        println!("测量 {target} …");
+        println!("测量 {} …", target.label());
         results.push(measure(root, target));
     }
     let report = render_report(&results);
@@ -476,7 +510,13 @@ mod tests {
 
     #[test]
     fn parse_targets_defaults_and_repeats() {
-        assert_eq!(parse_targets(&[]).unwrap(), vec!["session_switch"]);
+        assert_eq!(
+            parse_targets(&[]).unwrap(),
+            vec![TargetSpec {
+                name: "session_switch".to_string(),
+                bin: false,
+            }]
+        );
         let args = vec![
             "--test".to_string(),
             "extreme_scale".to_string(),
@@ -485,7 +525,16 @@ mod tests {
         ];
         assert_eq!(
             parse_targets(&args).unwrap(),
-            vec!["extreme_scale", "session_switch"]
+            vec![
+                TargetSpec {
+                    name: "extreme_scale".to_string(),
+                    bin: false,
+                },
+                TargetSpec {
+                    name: "session_switch".to_string(),
+                    bin: false,
+                },
+            ]
         );
         assert!(parse_targets(&["--test".to_string()]).is_err());
         assert!(parse_targets(&["--bogus".to_string()]).is_err());
@@ -553,6 +602,26 @@ mod tests {
         assert!(report.ends_with("}\n"));
         // 结构与 Python `json.dumps(indent=2)` 同形：两空格缩进、键序稳定。
         assert!(report.contains("  \"results\": [\n    {\n"));
+    }
+
+    #[test]
+    fn bin_targets_parse_and_label() {
+        let args = vec!["--bin".to_string(), "whcode".to_string()];
+        let targets = parse_targets(&args).expect("解析");
+        assert_eq!(
+            targets,
+            vec![TargetSpec {
+                name: "whcode".to_string(),
+                bin: true,
+            }]
+        );
+        assert_eq!(targets[0].label(), "bin:whcode");
+        let defaults = parse_targets(&[]).expect("默认");
+        assert_eq!(defaults[0].label(), "session_switch", "默认仍是集成测试");
+        assert!(
+            parse_targets(&["--bin".to_string(), "bad name".to_string()]).is_err(),
+            "非法目标名必须拒绝"
+        );
     }
 
     #[test]
