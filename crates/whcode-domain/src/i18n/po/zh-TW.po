@@ -662,6 +662,9 @@ msgstr "工具"
 msgid "gui.changes.close"
 msgstr "關閉"
 
+msgid "gui.changes.count"
+msgstr "Changes（{n}）"
+
 msgid "gui.changes.empty"
 msgstr "本工作階段沒有檔案變更"
 

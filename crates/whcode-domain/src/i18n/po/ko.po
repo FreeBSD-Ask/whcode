@@ -662,6 +662,9 @@ msgstr "도구"
 msgid "gui.changes.close"
 msgstr "닫기"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "이 세션에는 파일 변경이 없습니다"
 

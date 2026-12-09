@@ -662,6 +662,9 @@ msgstr "ٹول"
 msgid "gui.changes.close"
 msgstr "بند کریں"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "اس سیشن میں کوئی فائل تبدیلی نہیں"
 

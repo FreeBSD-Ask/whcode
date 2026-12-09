@@ -662,6 +662,9 @@ msgstr "ツール"
 msgid "gui.changes.close"
 msgstr "閉じる"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "このセッションにファイル変更はありません"
 

@@ -6625,9 +6625,8 @@ fn pane_transcript(state: &State, index: usize) -> Element<'_, Message> {
 /// Activity 胶囊与详情（T462／FR-832）：主数字与失败数分列，停止只在详情。
 ///
 /// 只读 `tool_cards` 快照；详情行数有界（[`ACTIVITY_PANEL_ROWS`]），超出注总数。
-fn activity_capsule(state: &State, activity: ActivitySummary) -> Element<'_, Message> {
-    let theme = state.theme;
-    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+/// Activity 胶囊文案（T462／FR-832）：有运行项显示运行数，否则显示已结束数；失败单独追加。
+fn activity_label(state: &State, activity: ActivitySummary) -> String {
     let base = match activity.primary() {
         Some(number) if activity.running > 0 => state
             .texts
@@ -6637,7 +6636,7 @@ fn activity_capsule(state: &State, activity: ActivitySummary) -> Element<'_, Mes
             .resolve_fmt("gui.activity.finished", &[("n", &number.to_string())]),
         None => state.texts.resolve("gui.activity.title").to_string(),
     };
-    let label = if activity.failed > 0 {
+    if activity.failed > 0 {
         format!(
             "{base} · {}",
             state.texts.resolve_fmt(
@@ -6647,65 +6646,88 @@ fn activity_capsule(state: &State, activity: ActivitySummary) -> Element<'_, Mes
         )
     } else {
         base
-    };
-    lines.push(
-        button(rich_line(&label, false, FONT_XS))
-            .on_press(Message::ActivityToggle)
-            .padding([SP_1, SP_2])
-            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
-            .into(),
-    );
-    if state.activity_open {
-        let header: Vec<Element<'_, Message>> = vec![
-            rich_line(state.texts.resolve("gui.activity.title"), false, FONT_XS),
-            container(column![]).width(Length::Fill).into(),
-            button(rich_line(
-                state.texts.resolve("gui.activity.close"),
-                false,
-                FONT_XS,
-            ))
-            .on_press(Message::ActivityClose)
-            .padding([SP_1, SP_2])
-            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
-            .into(),
-        ];
-        lines.push(row(header).align_y(iced::Alignment::Center).into());
-        if state.tool_cards.is_empty() {
+    }
+}
+
+/// 会话摘要的胶囊顺序与文案（T462／FR-832）：Goal（Todo 计数并入其文案）→ Changes →
+/// Activity。空类别不占位，顺序固定。
+fn summary_capsule_labels(state: &State) -> Vec<(&'static str, String)> {
+    let mut labels = Vec::new();
+    if !state.snapshot.goal_summary.is_empty() {
+        labels.push(("goal", state.snapshot.goal_summary.clone()));
+    }
+    if let Some(changes) = state
+        .file_changes
+        .as_deref()
+        .filter(|changes| !changes.is_empty())
+    {
+        labels.push((
+            "changes",
+            state
+                .texts
+                .resolve_fmt("gui.changes.count", &[("n", &changes.len().to_string())]),
+        ));
+    }
+    let activity = activity_summary(&state.tool_cards);
+    if activity.is_visible() {
+        labels.push(("activity", activity_label(state, activity)));
+    }
+    labels
+}
+
+/// Activity 详情（T462／FR-832）：头部＋有界列表，只在展开时调用。
+fn activity_details(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+    let header: Vec<Element<'_, Message>> = vec![
+        rich_line(state.texts.resolve("gui.activity.title"), false, FONT_XS),
+        container(column![]).width(Length::Fill).into(),
+        button(rich_line(
+            state.texts.resolve("gui.activity.close"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ActivityClose)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        .into(),
+    ];
+    lines.push(row(header).align_y(iced::Alignment::Center).into());
+    if state.tool_cards.is_empty() {
+        lines.push(colored_line(
+            state.texts.resolve("gui.activity.empty"),
+            false,
+            FONT_XS,
+            control_colors(theme).subtle,
+        ));
+    } else {
+        for card in state.tool_cards.iter().take(ACTIVITY_PANEL_ROWS) {
+            let status = card
+                .state
+                .as_deref()
+                .unwrap_or(state.texts.resolve("gui.tool.running"));
+            let suffix = card
+                .error_code
+                .as_deref()
+                .map(|code| format!(" · {code}"))
+                .unwrap_or_default();
             lines.push(colored_line(
-                state.texts.resolve("gui.activity.empty"),
+                &format!("{} [{status}]{suffix}", card.tool_name),
                 false,
                 FONT_XS,
                 control_colors(theme).subtle,
             ));
-        } else {
-            for card in state.tool_cards.iter().take(ACTIVITY_PANEL_ROWS) {
-                let status = card
-                    .state
-                    .as_deref()
-                    .unwrap_or(state.texts.resolve("gui.tool.running"));
-                let suffix = card
-                    .error_code
-                    .as_deref()
-                    .map(|code| format!(" · {code}"))
-                    .unwrap_or_default();
-                lines.push(colored_line(
-                    &format!("{} [{status}]{suffix}", card.tool_name),
-                    false,
-                    FONT_XS,
-                    control_colors(theme).subtle,
-                ));
-            }
-            let more = state.tool_cards.len().saturating_sub(ACTIVITY_PANEL_ROWS);
-            if more > 0 {
-                lines.push(colored_line(
-                    &state
-                        .texts
-                        .resolve_fmt("gui.activity.more", &[("n", &more.to_string())]),
-                    false,
-                    FONT_XS,
-                    control_colors(theme).subtle,
-                ));
-            }
+        }
+        let more = state.tool_cards.len().saturating_sub(ACTIVITY_PANEL_ROWS);
+        if more > 0 {
+            lines.push(colored_line(
+                &state
+                    .texts
+                    .resolve_fmt("gui.activity.more", &[("n", &more.to_string())]),
+                false,
+                FONT_XS,
+                control_colors(theme).subtle,
+            ));
         }
     }
     container(column(lines).spacing(SPF_0_5))
@@ -7102,10 +7124,35 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     let composer_theme = state.theme;
     let rtl = is_rtl_locale(&state.texts.locale);
     let mut composer_column = column![].spacing(SPF_2);
-    // Activity 胶囊（T462／FR-832）：有可展示活动才出现；详情复用工具卡快照。
-    let activity = activity_summary(&state.tool_cards);
-    if activity.is_visible() {
-        composer_column = composer_column.push(activity_capsule(state, activity));
+    // 摘要胶囊（T462／FR-832）：Goal（含 Todo 计数）→ Changes → Activity，空类别不占位。
+    let capsules = summary_capsule_labels(state);
+    if !capsules.is_empty() {
+        let mut items: Vec<Element<'_, Message>> = Vec::new();
+        for (kind, label) in capsules {
+            items.push(match kind {
+                "changes" => button(rich_line(&label, false, FONT_XS))
+                    .on_press(Message::ChangesToggle)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+                "activity" => button(rich_line(&label, false, FONT_XS))
+                    .on_press(Message::ActivityToggle)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+                _ => container(rich_line(&label, false, FONT_XS))
+                    .padding([SP_1, SP_2])
+                    .into(),
+            });
+        }
+        composer_column = composer_column.push(row(items).spacing(SPF_1_5));
+    }
+    if state.activity_open {
+        composer_column = composer_column.push(activity_details(state));
     }
     composer_column = composer_column.push(
         // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
@@ -12765,5 +12812,30 @@ mod tests {
         let _ = chat_panel(&state);
         let _ = update(&mut state, Message::ActivityClose);
         assert!(!state.activity_open, "关闭可逆");
+    }
+
+    /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。
+    #[test]
+    fn summary_capsule_labels_keep_order_and_skip_empty() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        assert!(summary_capsule_labels(&state).is_empty(), "全空不占位");
+
+        state.snapshot.goal_summary = "目标：对齐 · 待办 1/3".to_string();
+        state.file_changes = Some(vec![("a.md".to_string(), 2)]);
+        state.tool_cards = vec![tool_card("shell", None, None)];
+        let labels = summary_capsule_labels(&state);
+        let kinds: Vec<&str> = labels.iter().map(|(kind, _)| *kind).collect();
+        assert_eq!(kinds, vec!["goal", "changes", "activity"], "顺序固定");
+        assert_eq!(labels[0].1, "目标：对齐 · 待办 1/3");
+        assert!(labels[1].1.contains('1'), "Changes 计数：{}", labels[1].1);
+
+        // 只有停止项时 Activity 不出现，其它类别仍在。
+        state.tool_cards = vec![tool_card("shell", Some("cancelled"), None)];
+        let kinds: Vec<&str> = summary_capsule_labels(&state)
+            .iter()
+            .map(|(kind, _)| *kind)
+            .collect();
+        assert_eq!(kinds, vec!["goal", "changes"]);
     }
 }

@@ -662,6 +662,9 @@ msgstr "Werkzeug"
 msgid "gui.changes.close"
 msgstr "Schließen"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "Keine Dateiänderungen in dieser Sitzung"
 

@@ -662,6 +662,9 @@ msgstr "الأداة"
 msgid "gui.changes.close"
 msgstr "إغلاق"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "لا توجد تغييرات ملفات في هذه الجلسة"
 

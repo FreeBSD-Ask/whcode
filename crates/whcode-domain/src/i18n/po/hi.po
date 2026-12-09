@@ -662,6 +662,9 @@ msgstr "टूल"
 msgid "gui.changes.close"
 msgstr "बंद करें"
 
+msgid "gui.changes.count"
+msgstr "Changes ({n})"
+
 msgid "gui.changes.empty"
 msgstr "इस सत्र में कोई फ़ाइल परिवर्तन नहीं"
 
