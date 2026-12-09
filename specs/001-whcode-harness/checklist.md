@@ -2342,6 +2342,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 - [ ] Check 538: [missing] worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
   `docs/git/worktree.md`。判据：worktree 只是会话 cwd 且任务 key 取项目；按设备分组、删除异步且
   失败可重试；中断残留可判定；不支持 `managedWorktrees` 的设备入口禁用而非报错。（来源：任务书 v6 TB-17；ADR-123）
+  **部分取证（2026-12-08）**：`whcode-app::worktree` 的 porcelain 解析（有界、未知键报错）、
+  受管根四类分类、创建计划（单一普通分量）、删除计划（拒绝主检出／根外／锁定）；4 项单测，
+  app 463 项全绿。**未取得**：git 执行、会话 cwd、设备分组与设置页、异步删除、能力缺失入口；
+  故不勾选。
 
 - [ ] Check 539: [missing] 远程项目导航五态与自动恢复（FR-837／Task T467）：来源：
   `docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md`。判据：五态

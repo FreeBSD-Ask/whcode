@@ -84,6 +84,7 @@ pub mod webhooks;
 pub mod workflow;
 pub mod workspace;
 pub mod workspace_trust;
+pub mod worktree;
 
 pub use approval::{
     ApprovalAnswerer, ApprovalDecision, ApprovalGate, ApprovalPolicy, DEFAULT_APPROVAL_WAIT_MS,
