@@ -689,6 +689,9 @@ msgstr "대화로 돌아가기"
 msgid "gui.chat.cancel"
 msgstr "취소"
 
+msgid "gui.chat.copy"
+msgstr "복사"
+
 msgid "gui.chat.empty"
 msgstr "프롬프트가 비어 있습니다"
 

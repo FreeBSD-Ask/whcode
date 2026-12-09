@@ -689,6 +689,9 @@ msgstr "Назад к диалогу"
 msgid "gui.chat.cancel"
 msgstr "Отменить"
 
+msgid "gui.chat.copy"
+msgstr "Копировать"
+
 msgid "gui.chat.empty"
 msgstr "Запрос пуст"
 

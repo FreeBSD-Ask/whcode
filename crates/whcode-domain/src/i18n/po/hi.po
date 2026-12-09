@@ -689,6 +689,9 @@ msgstr "चैट पर लौटें"
 msgid "gui.chat.cancel"
 msgstr "रद्द करें"
 
+msgid "gui.chat.copy"
+msgstr "कॉपी करें"
+
 msgid "gui.chat.empty"
 msgstr "प्रॉम्प्ट खाली है"
 

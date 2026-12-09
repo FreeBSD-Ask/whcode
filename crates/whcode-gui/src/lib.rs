@@ -399,6 +399,21 @@ fn activity_summary(cards: &[ToolCard]) -> ActivitySummary {
     summary
 }
 
+/// 历史条目渲染形态（T464／FR-834）：用户消息纯文本，其余走 markdown。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HistoryKind {
+    Plain,
+    Markdown,
+}
+
+fn history_role_kind(role: &str) -> HistoryKind {
+    if role == "user" {
+        HistoryKind::Plain
+    } else {
+        HistoryKind::Markdown
+    }
+}
+
 /// 从工具输出识别 unified diff 并投影为有界行列表（T446）。
 ///
 /// 判据要求**同时**出现文件头（`+++ `）与块头（`@@`），避免把普通输出误判为
@@ -1159,6 +1174,8 @@ enum Message {
     ChatProviderChanged(String),
     /// 提示词输入。
     ChatInputChanged(String),
+    /// 复制一段文本到剪贴板（T464／FR-834：用户消息的复制入口）。
+    CopyText(String),
     /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
     SkillMentionPick(String),
     /// 提交一轮对话（Phase 2：后台线程执行 `run_turn_with_progress`，界面不冻结）。
@@ -3368,6 +3385,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::ChatProviderChanged(value) => state.chat_provider = value,
         Message::ChatInputChanged(value) => state.chat_input = value,
+        Message::CopyText(text) => return iced::clipboard::write(text),
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
         Message::ChatSubmit => return chat_submit(state),
         Message::ChatCancel => chat_cancel(state),
@@ -6852,12 +6870,27 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let history_start = state.chat_history.len().saturating_sub(CHAT_HISTORY_RENDER);
-    let mut history_text = String::new();
     for (role, content) in state.chat_history.iter().skip(history_start) {
-        history_text.push_str(&format!("[{role}] {content}\n"));
-    }
-    if !history_text.is_empty() {
-        body.extend(md_elements(history_text.as_str()));
+        let line = format!("[{role}] {content}");
+        match history_role_kind(role) {
+            HistoryKind::Plain => {
+                body.push(rich_line(&line, false, FONT_SM));
+                body.push(
+                    button(rich_line(
+                        state.texts.resolve("gui.chat.copy"),
+                        false,
+                        FONT_XS,
+                    ))
+                    .on_press(Message::CopyText(content.clone()))
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+                );
+            }
+            HistoryKind::Markdown => body.extend(md_elements(&line)),
+        }
     }
     if state.turn_running {
         // ADR-087 修订：轮头行（请求短码）——与 TUI 对话流同一词条，四端口径一致。
@@ -12837,5 +12870,13 @@ mod tests {
             .map(|(kind, _)| *kind)
             .collect();
         assert_eq!(kinds, vec!["goal", "changes"]);
+    }
+
+    /// T464／FR-834：用户消息纯文本渲染，assistant／tool 仍走 markdown。
+    #[test]
+    fn history_roles_render_plain_for_user_only() {
+        assert_eq!(history_role_kind("user"), HistoryKind::Plain);
+        assert_eq!(history_role_kind("assistant"), HistoryKind::Markdown);
+        assert_eq!(history_role_kind("tool"), HistoryKind::Markdown);
     }
 }

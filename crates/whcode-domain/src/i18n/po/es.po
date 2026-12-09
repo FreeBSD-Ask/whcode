@@ -689,6 +689,9 @@ msgstr "Volver al chat"
 msgid "gui.chat.cancel"
 msgstr "Cancelar"
 
+msgid "gui.chat.copy"
+msgstr "Copiar"
+
 msgid "gui.chat.empty"
 msgstr "El mensaje está vacío"
 

@@ -2327,6 +2327,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在
   两个及以上可导航 query 且宽度达 800px 时显示、低于阈值不预留占位；`actions.canEdit` 由投影
   裁决；编辑提交保留原消息与游标、事件表无改写。（来源：任务书 v6 TB-17；ADR-123）
+  **部分取证（2026-12-08）**：user 历史消息纯文本渲染并带复制按钮（剪贴板 Task，
+  `history_role_kind` 单测），assistant／tool 仍 markdown；13 套文案同步 PO；gui 92 项全绿。
+  **未取得**：轮次 rail 与 800px 阈值、跳转、`canEdit` 裁决、编辑态提交；故不勾选。
 
 - [ ] Check 537: [missing] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数

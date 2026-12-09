@@ -689,6 +689,9 @@ msgstr "চ্যাটে ফিরুন"
 msgid "gui.chat.cancel"
 msgstr "বাতিল"
 
+msgid "gui.chat.copy"
+msgstr "কপি করুন"
+
 msgid "gui.chat.empty"
 msgstr "প্রম্পট খালি"
 

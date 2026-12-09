@@ -689,6 +689,9 @@ msgstr "چیٹ پر واپس"
 msgid "gui.chat.cancel"
 msgstr "منسوخ کریں"
 
+msgid "gui.chat.copy"
+msgstr "نقل کریں"
+
 msgid "gui.chat.empty"
 msgstr "پرامپٹ خالی ہے"
 

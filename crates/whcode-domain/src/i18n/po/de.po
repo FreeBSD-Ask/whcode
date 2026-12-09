@@ -689,6 +689,9 @@ msgstr "Zurück zum Chat"
 msgid "gui.chat.cancel"
 msgstr "Abbrechen"
 
+msgid "gui.chat.copy"
+msgstr "Kopieren"
+
 msgid "gui.chat.empty"
 msgstr "Prompt ist leer"
 

@@ -76,6 +76,8 @@
   FR-832 部分落地：GUI Activity 胶囊（运行／成功／失败分列，停止只在详情，详情 ≤8 行＋总数，
   只有停止项时隐藏；7 键 ×13 套文案）；摘要行扩为 Goal（含 Todo 计数）→ Changes → Activity
   有序胶囊，空类别不占位；Todo 独立胶囊与统一状态栏未接。
+  FR-834 部分落地：GUI 历史 user 消息纯文本渲染并附复制按钮（剪贴板 Task），assistant／tool
+  仍走 markdown；轮次 rail、`canEdit` 与编辑态未接。
 - **全量安全审计与加固（2026-12-08，T480／Check 552／ADR-124）**：十面审计后修复全部
   可行动项——依赖 `serde_json` 1.0.157（RUSTSEC-2026-0649／0650）、`curve25519-dalek`
   5.1.0（RUSTSEC-2026-0620）、`rustix` 1.1.6（RUSTSEC-2026-0486）、`arrow-*` 60.2.0

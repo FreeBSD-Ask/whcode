@@ -689,6 +689,9 @@ msgstr "Retour au chat"
 msgid "gui.chat.cancel"
 msgstr "Annuler"
 
+msgid "gui.chat.copy"
+msgstr "Copier"
+
 msgid "gui.chat.empty"
 msgstr "L'invite est vide"
 

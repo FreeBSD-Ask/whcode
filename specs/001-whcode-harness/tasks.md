@@ -4308,6 +4308,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：让长会话可逐轮回溯且用户文本不被解释执行；目标：导航可预测、
   编辑可回退；用户意图：回看上下文不丢原意；判据：rail 顺序与 turn 一致、纯文本渲染、事件表
   无改写；非目标：不新增搜索与索引能力；手段后置——先接投影锚点，再做 rail 与编辑态）
+  **部分完成（2026-12-08）**：GUI 历史按角色分渲染——user 消息纯文本（不经 markdown）并附复制
+  按钮（`Message::CopyText` → `iced::clipboard::write`），assistant／tool 保持 markdown；
+  `history_role_kind` 单测通过，`gui.chat.copy` 键 ×13 套并同步 PO，gui 92 项全绿。
+  **未取得**：左侧轮次 rail 与跳转、`canEdit` 投影裁决、编辑态占位与提交；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

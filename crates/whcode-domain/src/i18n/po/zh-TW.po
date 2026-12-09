@@ -689,6 +689,9 @@ msgstr "返回對話"
 msgid "gui.chat.cancel"
 msgstr "取消"
 
+msgid "gui.chat.copy"
+msgstr "複製"
+
 msgid "gui.chat.empty"
 msgstr "提示詞為空"
 

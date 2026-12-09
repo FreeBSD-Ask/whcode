@@ -689,6 +689,9 @@ msgstr "会話に戻る"
 msgid "gui.chat.cancel"
 msgstr "キャンセル"
 
+msgid "gui.chat.copy"
+msgstr "コピー"
+
 msgid "gui.chat.empty"
 msgstr "プロンプトが空です"
 
