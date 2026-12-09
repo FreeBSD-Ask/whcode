@@ -2432,6 +2432,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/desktop/log-export-retention.md`、`docs/desktop/open-file-with-zcode.md`、
   `docs/desktop/configurable-data-directory.md`。判据：关联注册与注销无残留且可恢复；迁移失败
   回滚且备份可查询；更新包签名不符拒绝安装；自动更新默认关闭或显式确认。（来源：任务书 v6 TB-19；ADR-123／NFR-218）
+  **部分取证（2026-12-08）**：`file_association` 的登记类型闭集、启动参数分类与附件计数、
+  最近聚焦主窗口选择有 4 项单测。**未取得**：系统注册与注销、投递到运行中实例、数据目录迁移与
+  回滚、更新签名校验链；故不勾选。
 
 - [ ] Check 549: [missing] 手机远控一键更新远端与事件推送（FR-847／Task T477）：来源：
   `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md`。

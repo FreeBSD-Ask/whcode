@@ -139,7 +139,7 @@
 | N 安全 | 反馈模型上报与脱敏计数白名单 | `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md` | `whcode-app::feedback` 诊断包逐行脱敏、上限与显式导出（T475／Check 547）：`FeedbackModel`＋清单 `model.status`（reported／unreported＋原因）；`is_token_count_key_name` 计数白名单（`cache_read_input_tokens` 等保留，`refresh_tokens`／未登记 `*_tokens` 仍脱敏）；生产反馈入口无调用方、CodeQL 重新分析未取 | 部分 | FR-845／T475／Check 547 | 反馈字段或脱敏白名单变化 |
 | O 远程协作 | 移动远控一键更新与事件推送 | `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md` | 无移动远控（登记不排期）；无远端主机更新命令与事件推送通道 | 有意差异 | FR-847／T477／Check 549（登记不排期）；差异：需配对、最小权限与推送凭据，移动远控登记不排期；代价：无手机一键更新与离线通知；承担者：移动远控需求方；复审触发：远程安全 ADR 批准 | 远程安全 ADR |
 | M 前端 | i18n 语言集 | `docs/i18n/ui-locales.md` | `whcode-domain::i18n::BUILTIN_LOCALES` 十三套（zh-CN／zh-TW／en／ja／ko／ru／fr／es／de／ar／hi／ur／bn），含阿拉伯语与 RTL；ZCode 4.2 为十套（zh-CN／en-US／ja-JP／ko-KR／es-ES／pt-BR／ru-RU／id-ID／hi-IN／tr-TR），无阿拉伯语 | 部分 | FR-848／T478／Check 550 | 语言集或 RTL 规范变化 |
-| M 前端 | 桌面文件关联、数据目录迁移与更新签名 | `docs/desktop/open-file-with-zcode.md`、`docs/desktop/configurable-data-directory.md`、`docs/desktop/log-export-retention.md` | 安装包无系统文件关联；数据目录固定为装配根路径，无迁移向导；更新无签名校验链 | 缺 | FR-846／T476／Check 548 | 安装或数据目录规范变化 |
+| M 前端 | 桌面文件关联、数据目录迁移与更新签名 | `docs/desktop/open-file-with-zcode.md`、`docs/desktop/configurable-data-directory.md`、`docs/desktop/log-export-retention.md` | `whcode-platform::file_association` 已有纯模型（24 个登记类型及类别、启动参数分类、附件上限 10 与超出计数、最近聚焦主窗口选择）；安装包无系统注册；数据目录固定为装配根路径，无迁移向导；更新无签名校验链 | 部分 | FR-846／T476／Check 548 | 安装或数据目录规范变化 |
 | M 前端 | 自动化主视图顶栏与安全区 | `docs/automations-main-window-drag-region.md` | `whcode-app::automation` 有调度状态机；GUI 无自动化主视图、48px 拖拽顶栏与侧栏收起安全区 | 缺 | FR-849／T479／Check 551 | 自动化主视图规范变化 |
 
 ## 2. UI 七组表面
