@@ -1253,6 +1253,9 @@ msgstr "সংরক্ষণ ব্যর্থ: {error}"
 msgid "gui.settings.saved"
 msgstr "সংরক্ষিত"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "পার্থক্য"
 

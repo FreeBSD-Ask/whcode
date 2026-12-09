@@ -1253,6 +1253,9 @@ msgstr "محفوظ کرنے میں ناکامی: {error}"
 msgid "gui.settings.saved"
 msgstr "محفوظ ہو گیا"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "اختلاف"
 

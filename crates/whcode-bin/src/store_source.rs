@@ -1090,6 +1090,39 @@ fn summarize_payload(payload: &str) -> String {
     summary
 }
 
+/// 后台 shell 任务只读来源（FR-814／T443）：复用 turn 同一条治理束与任务表。
+///
+/// 只读：`task_list` 刷新状态并做有界尾读，不启动／停止任务。
+pub struct ShellBackgroundTasks {
+    governance: Arc<whcode_tools::ShellGovernance>,
+}
+
+impl ShellBackgroundTasks {
+    /// 由 shell 治理束构造（与 LLM 执行器同一实例，任务表因此同源）。
+    #[must_use]
+    pub fn new(governance: Arc<whcode_tools::ShellGovernance>) -> Self {
+        Self { governance }
+    }
+}
+
+impl whcode_gui::BackgroundTaskSource for ShellBackgroundTasks {
+    fn tasks(&self) -> Result<Vec<whcode_gui::BackgroundTaskRow>, WhError> {
+        Ok(self
+            .governance
+            .executor
+            .task_list()?
+            .into_iter()
+            .map(|task| whcode_gui::BackgroundTaskRow {
+                task_id: task.task_id,
+                status: task.status.as_str().to_string(),
+                exit_code: task.exit_code,
+                output_tail: task.output_tail,
+                truncated: task.truncated,
+            })
+            .collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{StoreViewSource, summarize_payload};

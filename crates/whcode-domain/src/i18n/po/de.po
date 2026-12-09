@@ -1253,6 +1253,9 @@ msgstr "Speichern fehlgeschlagen: {error}"
 msgid "gui.settings.saved"
 msgstr "Gespeichert"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "Diff"
 

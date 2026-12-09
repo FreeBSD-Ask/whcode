@@ -473,6 +473,15 @@ fn gui_command(args: &[String]) -> ExitCode {
         }
         Err(err) => eprintln!("界面偏好不可用（使用配置主题）：{err}"),
     }
+    // FR-814／T443：side pane 的后台 Bash 标签与 turn 共用同一份任务表（同一治理束）。
+    let background_tasks: Option<std::rc::Rc<dyn whcode_gui::BackgroundTaskSource>> = llm_executor
+        .as_ref()
+        .and_then(|executor| executor.shell_governance())
+        .map(|governance| {
+            std::rc::Rc::new(store_source::ShellBackgroundTasks::new(
+                std::sync::Arc::clone(&governance),
+            )) as std::rc::Rc<dyn whcode_gui::BackgroundTaskSource>
+        });
     // ADR-056 四端对等：GUI 与 TUI 共用同一执行器装配（写命令 + LLM）。
     let options = whcode_gui::RunOptions {
         theme: gui_theme,
@@ -502,6 +511,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         terminal_host: Some(std::rc::Rc::new(
             crate::pipe_terminal::PipeTerminalHost::new(&workspace),
         )),
+        background_tasks,
         // T445／FR-816：偏好持久化与字体状态（GUI 不触文件系统）。
         settings: Some(settings_store),
         fonts: Some(std::rc::Rc::new(ui_settings::PlatformFontsSource)),

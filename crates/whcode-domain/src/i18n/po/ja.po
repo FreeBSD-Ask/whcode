@@ -1253,6 +1253,9 @@ msgstr "保存に失敗しました：{error}"
 msgid "gui.settings.saved"
 msgstr "保存しました"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "差分"
 

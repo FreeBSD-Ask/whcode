@@ -1253,6 +1253,9 @@ msgstr "저장 실패: {error}"
 msgid "gui.settings.saved"
 msgstr "저장됨"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "차이"
 

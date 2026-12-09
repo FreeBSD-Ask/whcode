@@ -1253,6 +1253,9 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "अंतर"
 

@@ -478,6 +478,10 @@ const SIDE_TREE_DEPTH: usize = 6;
 const SIDE_TREE_ROWS: usize = 400;
 /// 任务标签行数上限。
 const SIDE_TASK_ROWS: usize = 100;
+/// side pane 后台任务最多展示条数（有界）。
+const SIDE_BACKGROUND_ROWS: usize = 8;
+/// 每个后台任务最多展示的输出尾部行数（有界）。
+const SIDE_BACKGROUND_LINES: usize = 3;
 /// side pane diff 标签渲染行数上限（有界）。
 const SIDE_DIFF_ROWS: usize = 100;
 /// 终端输出通道容量（ADR-114；读线程与 GUI 之间的有界背压）。
@@ -799,6 +803,31 @@ pub trait TerminalHost {
     fn open(&self, output: TerminalSender) -> Result<Box<dyn TerminalSession>, WhError>;
 }
 
+/// 后台 shell 任务只读来源（FR-814／T443）：装配根注入，GUI 不触进程与任务表。
+pub trait BackgroundTaskSource {
+    /// 列出任务（运行中在前；每项尾部有界）。
+    ///
+    /// # Errors
+    ///
+    /// 任务表不可读时返回错误（不伪造空列表）。
+    fn tasks(&self) -> Result<Vec<BackgroundTaskRow>, WhError>;
+}
+
+/// 后台任务只读行（界面快照；不含命令行全文）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackgroundTaskRow {
+    /// 任务 id。
+    pub task_id: String,
+    /// 状态稳定名（running／exited／stopped／failed）。
+    pub status: String,
+    /// 退出码（终态可能有）。
+    pub exit_code: Option<i32>,
+    /// 有界输出尾部。
+    pub output_tail: String,
+    /// 尾部是否截断。
+    pub truncated: bool,
+}
+
 pub trait ModelEditor {
     /// 追加一个模型并落盘；返回写入的配置文件路径。
     ///
@@ -832,6 +861,8 @@ pub struct RunOptions {
     pub workspace_tree: Option<Rc<dyn WorkspaceTree>>,
     /// 终端宿主（ADR-114；`None` = 未接入，终端标签显式提示）。
     pub terminal_host: Option<Rc<dyn TerminalHost>>,
+    /// 后台 shell 任务只读来源（FR-814／T443）；`None`＝标签显示未接入。
+    pub background_tasks: Option<Rc<dyn BackgroundTaskSource>>,
     /// 界面偏好读写（T445；`None` = 未接入，改动只在本次会话生效并显式提示）。
     pub settings: Option<Rc<dyn SettingsStore>>,
     /// 字体状态来源（T445；`None` = 未接入，字体区显式提示）。
@@ -1154,6 +1185,8 @@ enum SidePaneTab {
     Diff,
     /// 管道式 shell 终端（ADR-114）。
     Terminal,
+    /// 后台 shell 任务（FR-814／T443）：只读状态与有界尾部。
+    Bash,
 }
 
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
@@ -1496,6 +1529,10 @@ struct State {
     side_preview: Option<FilePreview>,
     /// side pane 任务标签的只读快照（选中会话变化时重取）。
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
+    /// 后台 shell 任务行与最近一次读取错误（FR-814／T443）。
+    background_tasks: Vec<BackgroundTaskRow>,
+    background_error: Option<String>,
+    background_source: Option<Rc<dyn BackgroundTaskSource>>,
     /// side pane diff 标签的行（选中会话变化时重取；渲染层再有界）。
     side_diff: Vec<whcode_app::view_source::DiffLine>,
     /// 终端宿主（ADR-114；`None` = 未接入）。
@@ -1634,6 +1671,9 @@ impl State {
             tree_status: None,
             side_preview: None,
             side_tasks: Vec::new(),
+            background_tasks: Vec::new(),
+            background_error: None,
+            background_source: None,
             side_diff: Vec::new(),
             terminal_host: None,
             terminal_session: None,
@@ -1802,6 +1842,27 @@ impl State {
             .source
             .snapshot(ViewId::Tasks, self.selected_session().as_deref())
             .tasks;
+    }
+
+    /// 读取后台 shell 任务（FR-814／T443；只读，渲染层有界）。
+    ///
+    /// 来源未注入时显式置空并记错误，不伪造“没有任务”。
+    fn load_background_tasks(&mut self) {
+        let Some(source) = &self.background_source else {
+            self.background_tasks.clear();
+            self.background_error = Some(self.texts.resolve("gui.chat.not_supported").to_string());
+            return;
+        };
+        match source.tasks() {
+            Ok(tasks) => {
+                self.background_tasks = tasks;
+                self.background_error = None;
+            }
+            Err(err) => {
+                self.background_tasks.clear();
+                self.background_error = Some(format!("背景任务读取失败：{err}"));
+            }
+        }
     }
 
     /// 读取当前会话 diff（T443 side pane；只读，渲染层再按 SIDE_DIFF_ROWS 有界）。
@@ -2614,6 +2675,7 @@ pub fn run_with_automation(
         file_previewer,
         workspace_tree,
         terminal_host,
+        background_tasks,
         settings,
         fonts,
         shortcuts,
@@ -2626,6 +2688,7 @@ pub fn run_with_automation(
     let file_previewer_shared: Option<Rc<dyn FilePreviewer>> = file_previewer;
     let workspace_tree_shared: Option<Rc<dyn WorkspaceTree>> = workspace_tree;
     let terminal_host_shared: Option<Rc<dyn TerminalHost>> = terminal_host;
+    let background_tasks_shared: Option<Rc<dyn BackgroundTaskSource>> = background_tasks;
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
     let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
@@ -2647,6 +2710,7 @@ pub fn run_with_automation(
             state.file_previewer = file_previewer_shared.clone();
             state.workspace_tree = workspace_tree_shared.clone();
             state.terminal_host = terminal_host_shared.clone();
+            state.background_source = background_tasks_shared.clone();
             state.settings = settings_shared.clone();
             // 字号随 ui.json 恢复（主题已由装配根按偏好设置；字号由本层读回）。
             // 读取失败沿用默认 100——装配根已就同一文件显式告警，这里不重复报错。
@@ -3016,6 +3080,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                     SidePaneTab::Tasks => state.load_side_tasks(),
                     SidePaneTab::Diff => state.load_side_diff(),
                     SidePaneTab::Terminal => state.ensure_terminal_open(),
+                    SidePaneTab::Bash => state.load_background_tasks(),
                 }
             }
             return Task::none();
@@ -3027,6 +3092,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 SidePaneTab::Tasks => state.load_side_tasks(),
                 SidePaneTab::Diff => state.load_side_diff(),
                 SidePaneTab::Terminal => state.ensure_terminal_open(),
+                SidePaneTab::Bash => state.load_background_tasks(),
             }
             return Task::none();
         }
@@ -3043,6 +3109,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 SidePaneTab::Tasks => state.load_side_tasks(),
                 SidePaneTab::Diff => state.load_side_diff(),
                 SidePaneTab::Terminal => state.restart_terminal(),
+                SidePaneTab::Bash => state.load_background_tasks(),
             }
             return Task::none();
         }
@@ -6190,6 +6257,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
             side_tab_button(state, SidePaneTab::Tasks, "gui.side.tasks"),
             side_tab_button(state, SidePaneTab::Diff, "gui.side.diff"),
             side_tab_button(state, SidePaneTab::Terminal, "gui.side.terminal"),
+            side_tab_button(state, SidePaneTab::Bash, "gui.side.bash"),
         ],
     ))
     .spacing(SPF_1);
@@ -6216,6 +6284,7 @@ fn side_pane(state: &State) -> Element<'_, Message> {
         SidePaneTab::Tasks => side_tasks(state),
         SidePaneTab::Diff => side_diff(state),
         SidePaneTab::Terminal => side_terminal(state),
+        SidePaneTab::Bash => side_bash(state),
     };
     container(column![header, hairline(theme), body].spacing(SPF_1))
         .padding(SP_2)
@@ -6358,6 +6427,49 @@ fn side_tasks(state: &State) -> Element<'_, Message> {
     scrollable(column(rows).spacing(SPF_0_5))
         .height(Length::Fill)
         .into()
+}
+
+/// side pane 后台 Bash 标签（FR-814／T443）：任务状态与有界尾部，只读。
+fn side_bash(state: &State) -> Element<'_, Message> {
+    let subtle = control_colors(state.theme).subtle;
+    let mut rows: Vec<Element<'_, Message>> = Vec::new();
+    if let Some(error) = &state.background_error {
+        rows.push(colored_line(error, false, FONT_SM, subtle));
+    }
+    if state.background_tasks.is_empty() {
+        rows.push(colored_line(
+            state.texts.resolve("gui.side.empty"),
+            false,
+            FONT_SM,
+            subtle,
+        ));
+    }
+    for task in state.background_tasks.iter().take(SIDE_BACKGROUND_ROWS) {
+        let exit = task
+            .exit_code
+            .map(|code| format!(" · {code}"))
+            .unwrap_or_default();
+        rows.push(rich_line(
+            &format!("{} [{}]{}", task.task_id, task.status, exit),
+            false,
+            FONT_SM,
+        ));
+        for line in tail_lines(&task.output_tail, SIDE_BACKGROUND_LINES) {
+            rows.push(colored_line(&line, false, FONT_XS, subtle));
+        }
+    }
+    scrollable(column(rows).spacing(SPF_0_5))
+        .height(Length::Fill)
+        .into()
+}
+
+/// 取文本尾部最多 `max` 行（有界；不复制全文）。
+fn tail_lines(text: &str, max: usize) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(max)..]
+        .iter()
+        .map(|line| (*line).to_string())
+        .collect()
 }
 
 /// side pane diff 标签（T443）：复用当前会话 diff 快照，只读、有界（≤SIDE_DIFF_ROWS）。
@@ -12878,5 +12990,46 @@ mod tests {
         assert_eq!(history_role_kind("user"), HistoryKind::Plain);
         assert_eq!(history_role_kind("assistant"), HistoryKind::Markdown);
         assert_eq!(history_role_kind("tool"), HistoryKind::Markdown);
+    }
+
+    /// FR-814／T443：后台 Bash 标签从注入来源读取，渲染取有界尾部；失败显式。
+    #[test]
+    fn background_bash_tab_loads_bounded_rows() {
+        struct FakeSource;
+        impl BackgroundTaskSource for FakeSource {
+            fn tasks(&self) -> Result<Vec<BackgroundTaskRow>, WhError> {
+                Ok(vec![BackgroundTaskRow {
+                    task_id: "BG-1".to_string(),
+                    status: "running".to_string(),
+                    exit_code: None,
+                    output_tail: "一\n二\n三\n四\n五".to_string(),
+                    truncated: true,
+                }])
+            }
+        }
+        struct FailingSource;
+        impl BackgroundTaskSource for FailingSource {
+            fn tasks(&self) -> Result<Vec<BackgroundTaskRow>, WhError> {
+                Err(WhError::internal("不可读".to_string()))
+            }
+        }
+        let mut state = interactive_state(false);
+        state.background_source = Some(Rc::new(FakeSource));
+        state.load_background_tasks();
+        assert_eq!(state.background_tasks.len(), 1);
+        assert!(state.background_error.is_none());
+        assert_eq!(
+            tail_lines(
+                &state.background_tasks[0].output_tail,
+                SIDE_BACKGROUND_LINES
+            ),
+            vec!["三", "四", "五"],
+            "只保留尾部且有界"
+        );
+
+        state.background_source = Some(Rc::new(FailingSource));
+        state.load_background_tasks();
+        assert!(state.background_tasks.is_empty());
+        assert!(state.background_error.is_some(), "失败显式，不伪造空列表");
     }
 }

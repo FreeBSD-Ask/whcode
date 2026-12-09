@@ -1253,6 +1253,9 @@ msgstr "Не удалось сохранить: {error}"
 msgid "gui.settings.saved"
 msgstr "Сохранено"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "Изменения"
 

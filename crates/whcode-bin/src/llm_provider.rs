@@ -253,6 +253,12 @@ impl TuiLlmExecutor {
         })
     }
 
+    /// shell 治理束（与 turn 同一实例；side pane 的后台任务视图据此共享任务表）。
+    #[must_use]
+    pub fn shell_governance(&self) -> Option<Arc<whcode_tools::ShellGovernance>> {
+        self.llm.shell.clone()
+    }
+
     /// 注入审批配置（T256／FR-745）：GUI 的 turn 走交互口径（内置 `shell = ask`）。
     #[must_use]
     pub fn with_approval(mut self, approval: crate::config::ApprovalConfig) -> Self {

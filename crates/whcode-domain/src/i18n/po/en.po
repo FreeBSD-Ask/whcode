@@ -1253,6 +1253,9 @@ msgstr "Save failed: {error}"
 msgid "gui.settings.saved"
 msgstr "Saved"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "Diff"
 

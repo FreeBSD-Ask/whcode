@@ -1253,6 +1253,9 @@ msgstr "Échec de l’enregistrement : {error}"
 msgid "gui.settings.saved"
 msgstr "Enregistré"
 
+msgid "gui.side.bash"
+msgstr "Bash"
+
 msgid "gui.side.diff"
 msgstr "Diff"
 
