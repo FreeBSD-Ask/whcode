@@ -608,6 +608,27 @@ msgstr "Data source error: {error}"
 msgid "error.permission_denied"
 msgstr "Permission denied"
 
+msgid "gui.activity.active"
+msgstr "Active {n}"
+
+msgid "gui.activity.close"
+msgstr "Close"
+
+msgid "gui.activity.empty"
+msgstr "No activity"
+
+msgid "gui.activity.failed"
+msgstr "Failed {n}"
+
+msgid "gui.activity.finished"
+msgstr "Finished {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} more items not shown"
+
+msgid "gui.activity.title"
+msgstr "Activity"
+
 msgid "gui.approval.approve_once"
 msgstr "Just this once"
 
@@ -892,6 +913,9 @@ msgstr "New"
 
 msgid "gui.op.not_supported"
 msgstr "Command executor not wired (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Permission mode (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "Pin"
@@ -1324,6 +1348,15 @@ msgstr "Files changed: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Files changed: {n} (more: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "Cancel"
+
+msgid "gui.yolo.confirm"
+msgstr "In yolo, ask rules are auto-approved (still audited); deny rules still reject. Enable only when you trust the task content; switch back to ask anytime."
+
+msgid "gui.yolo.enable"
+msgstr "Confirm enable"
 
 msgid "hook.script_unbound.advice"
 msgstr "Call the workspace script by relative path instead (use the process form on Windows)"

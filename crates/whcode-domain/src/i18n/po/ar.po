@@ -608,6 +608,27 @@ msgstr "خطأ في مصدر البيانات: {error}"
 msgid "error.permission_denied"
 msgstr "تم رفض الإذن"
 
+msgid "gui.activity.active"
+msgstr "نشط {n}"
+
+msgid "gui.activity.close"
+msgstr "إغلاق"
+
+msgid "gui.activity.empty"
+msgstr "لا يوجد نشاط"
+
+msgid "gui.activity.failed"
+msgstr "فشل {n}"
+
+msgid "gui.activity.finished"
+msgstr "منتهٍ {n}"
+
+msgid "gui.activity.more"
+msgstr "لم تُعرض {n} من العناصر الإضافية"
+
+msgid "gui.activity.title"
+msgstr "النشاط"
+
 msgid "gui.approval.approve_once"
 msgstr "هذه المرة فقط"
 
@@ -892,6 +913,9 @@ msgstr "جديد"
 
 msgid "gui.op.not_supported"
 msgstr "منفّذ الأوامر غير موصول (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "وضع الأذونات (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "تثبيت"
@@ -1324,6 +1348,15 @@ msgstr "ملفات مُعدَّلة: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "ملفات مُعدَّلة: {n} (المزيد: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "إلغاء"
+
+msgid "gui.yolo.confirm"
+msgstr "في وضع yolo تُعتمد قواعد ask تلقائيًا (مع استمرار التدقيق)، وتبقى قواعد deny مرفوضة. فعّله فقط إذا كنت تثق بمحتوى المهمة، ويمكنك العودة إلى ask في أي وقت."
+
+msgid "gui.yolo.enable"
+msgstr "تأكيد التفعيل"
 
 msgid "hook.script_unbound.advice"
 msgstr "استدعِ برنامج مساحة العمل النصي عبر مسار نسبي (بصيغة process على Windows)"

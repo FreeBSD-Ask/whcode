@@ -608,6 +608,27 @@ msgstr "ڈیٹا ماخذ میں خرابی: {error}"
 msgid "error.permission_denied"
 msgstr "اجازت نہیں ہے"
 
+msgid "gui.activity.active"
+msgstr "فعال {n}"
+
+msgid "gui.activity.close"
+msgstr "بند کریں"
+
+msgid "gui.activity.empty"
+msgstr "کوئی سرگرمی نہیں"
+
+msgid "gui.activity.failed"
+msgstr "ناکام {n}"
+
+msgid "gui.activity.finished"
+msgstr "مکمل {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} مزید آئٹمز نہیں دکھائے گئے"
+
+msgid "gui.activity.title"
+msgstr "سرگرمی"
+
 msgid "gui.approval.approve_once"
 msgstr "صرف اس بار"
 
@@ -892,6 +913,9 @@ msgstr "نیا"
 
 msgid "gui.op.not_supported"
 msgstr "کمانڈ ایگزیکیوٹر منسلک نہیں (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "اجازت موڈ (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "پن کریں"
@@ -1324,6 +1348,15 @@ msgstr "تبدیل شدہ فائلیں: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "تبدیل شدہ فائلیں: {n} (مزید: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "منسوخ کریں"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo میں ask قواعد خودکار منظور ہوتے ہیں (آڈٹ جاری)، deny قواعد اب بھی مسترد ہوتے ہیں۔ صرف اس وقت فعال کریں جب آپ ٹاسک کے مواد پر بھروسا کریں؛ کسی بھی وقت ask پر واپس آ سکتے ہیں۔"
+
+msgid "gui.yolo.enable"
+msgstr "فعال کرنے کی تصدیق کریں"
 
 msgid "hook.script_unbound.advice"
 msgstr "ورک اسپیس اسکرپٹ کو نسبتاً راستے سے براہِ راست کال کریں (Windows پر process شکل میں)"

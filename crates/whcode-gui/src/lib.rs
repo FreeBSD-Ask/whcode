@@ -353,6 +353,52 @@ struct ToolCard {
 /// 工具卡内联 diff 行数上限（T446；与 side pane 的 100 行同量级）。
 const TOOL_DIFF_ROWS: usize = 120;
 
+/// Activity 胶囊的详情行上限（展示有界；总数另注）。
+const ACTIVITY_PANEL_ROWS: usize = 8;
+
+/// 当前批次的活动摘要（T462／FR-832）。
+///
+/// 口径：运行中＝无终态；失败＝终态带错误码或 `failed`／`timed_out`；停止＝`cancelled`
+/// （只在详情展示，不进入胶囊数字）；其余终态计成功。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct ActivitySummary {
+    running: usize,
+    succeeded: usize,
+    failed: usize,
+    stopped: usize,
+}
+
+impl ActivitySummary {
+    /// 胶囊主数字：有运行项显示运行数，否则显示本批已结束数（成功＋失败）。
+    fn primary(&self) -> Option<usize> {
+        if self.running > 0 {
+            Some(self.running)
+        } else if self.succeeded + self.failed > 0 {
+            Some(self.succeeded + self.failed)
+        } else {
+            None
+        }
+    }
+
+    /// 是否有任何可展示状态（停止项单独存在时不算，胶囊隐藏）。
+    fn is_visible(&self) -> bool {
+        self.primary().is_some()
+    }
+}
+
+fn activity_summary(cards: &[ToolCard]) -> ActivitySummary {
+    let mut summary = ActivitySummary::default();
+    for card in cards {
+        match (card.state.as_deref(), card.error_code.as_deref()) {
+            (None, _) => summary.running += 1,
+            (Some("cancelled"), _) => summary.stopped += 1,
+            (Some("failed" | "timed_out"), _) | (Some(_), Some(_)) => summary.failed += 1,
+            (Some(_), None) => summary.succeeded += 1,
+        }
+    }
+    summary
+}
+
 /// 从工具输出识别 unified diff 并投影为有界行列表（T446）。
 ///
 /// 判据要求**同时**出现文件头（`+++ `）与块头（`@@`），避免把普通输出误判为
@@ -476,6 +522,8 @@ enum OpMode {
     SessionRestore { exec_id: String },
     /// 计划模式（T393／FR-774）：输入即 on／off。
     SessionPlanSet,
+    /// 权限模式（T442／FR-813）：输入即 ask／yolo；切到 yolo 先进入风险确认。
+    SessionPermissionModeSet,
     /// SDD 阶段推进（ADR-092／FR-800）：`spec.next`，无预览，输入为目标阶段
     /// （空＝沿状态机后继）；经命令门面执行。
     SpecNext,
@@ -1153,6 +1201,10 @@ enum Message {
     PlanToggle,
     /// T447：确认退出计划模式（写操作恢复）。
     PlanExitConfirm,
+    /// 风险确认后启用 yolo 权限模式（T442／FR-813）。
+    YoloEnableConfirm,
+    /// 取消启用 yolo（保持 ask）。
+    YoloEnableCancel,
     /// T447：取消退出，保持计划模式。
     PlanExitCancel,
     /// 文件候选的过滤词变更。
@@ -1259,6 +1311,10 @@ enum Message {
     ChangesToggle,
     /// 关闭 Changes 浮层。
     ChangesClose,
+    /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
+    ActivityToggle,
+    /// 关闭 Activity 详情。
+    ActivityClose,
     /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
     /// 终端执行当前行（ADR-114）。
@@ -1346,6 +1402,8 @@ struct State {
     file_changes: Option<Vec<(String, i64)>>,
     /// Changes 浮层是否展开（T465／FR-835；消费既有只读快照，不另开查询）。
     changes_open: bool,
+    /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
+    activity_open: bool,
     /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
     notices: std::collections::VecDeque<(String, String)>,
     /// 当前 turn 的会话（完成通知路由用）。
@@ -1446,6 +1504,8 @@ struct State {
     pending_goal: VecDeque<PendingGoalCommand>,
     /// 计划模式退出确认（T447：退出需人工确认；`false` = 无待确认）。
     plan_exit_pending: bool,
+    /// 权限模式切到 yolo 的风险确认待决（确认前不执行，可取消）。
+    yolo_pending: bool,
     /// diff 是否展开全部上下文（T446 G3-04；默认折叠，仅变更与邻近上下文可见）。
     diff_expanded: bool,
     /// 界面偏好读写（T445；`None` = 未接入）。
@@ -1569,6 +1629,7 @@ impl State {
             preview_status: None,
             pending_goal: VecDeque::new(),
             plan_exit_pending: false,
+            yolo_pending: false,
             diff_expanded: false,
             settings: None,
             settings_status: None,
@@ -1596,6 +1657,7 @@ impl State {
             draft_active: false,
             file_changes: None,
             changes_open: false,
+            activity_open: false,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
             pane_count: 1,
@@ -2985,6 +3047,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.changes_open = false;
             return Task::none();
         }
+        Message::ActivityToggle => {
+            state.activity_open = !state.activity_open;
+            return Task::none();
+        }
+        Message::ActivityClose => {
+            state.activity_open = false;
+            return Task::none();
+        }
         Message::TerminalInputChanged(text) => {
             state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
             return Task::none();
@@ -3403,6 +3473,23 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::PlanExitCancel => {
             state.plan_exit_pending = false;
+            return Task::none();
+        }
+        Message::YoloEnableConfirm => {
+            state.yolo_pending = false;
+            if let Some(session) = state.selected_session() {
+                execute(
+                    state,
+                    FrontendCommand::SessionPermissionModeSet {
+                        session_id: session,
+                        mode: "yolo".to_string(),
+                    },
+                );
+            }
+            return Task::none();
+        }
+        Message::YoloEnableCancel => {
+            state.yolo_pending = false;
             return Task::none();
         }
         Message::OpenFilePicker => {
@@ -4286,6 +4373,7 @@ fn op_preview(state: &mut State) {
         | OpMode::SessionFork
         | OpMode::SessionRewind
         | OpMode::SessionPlanSet
+        | OpMode::SessionPermissionModeSet
         | OpMode::SpecNext
         | OpMode::RuntimeEnable { .. }
         | OpMode::RuntimeDisable { .. }
@@ -4424,6 +4512,27 @@ fn op_confirm(state: &mut State) {
             FrontendCommand::SessionPlanSet {
                 session_id: state.selected_session().unwrap_or_default(),
                 active,
+            }
+        }
+        OpMode::SessionPermissionModeSet => {
+            let mode_input = std::mem::take(&mut state.op_input);
+            match mode_input.trim().to_ascii_lowercase().as_str() {
+                // 进入 yolo 是提权：先进入风险确认，确认前不执行（与上游确认框同语义）。
+                "yolo" => {
+                    state.op_mode = None;
+                    state.yolo_pending = true;
+                    return;
+                }
+                // 降回 ask 是收紧，无需确认。
+                "ask" => FrontendCommand::SessionPermissionModeSet {
+                    session_id: state.selected_session().unwrap_or_default(),
+                    mode: "ask".to_string(),
+                },
+                _ => {
+                    state.op_mode = None;
+                    state.op_feedback = Some("权限模式：请输入 ask 或 yolo".to_string());
+                    return;
+                }
             }
         }
         // ADR-092／FR-800：spec.next 经门面推进（输入为空＝沿状态机后继）。
@@ -6513,6 +6622,97 @@ fn pane_transcript(state: &State, index: usize) -> Element<'_, Message> {
         .into()
 }
 
+/// Activity 胶囊与详情（T462／FR-832）：主数字与失败数分列，停止只在详情。
+///
+/// 只读 `tool_cards` 快照；详情行数有界（[`ACTIVITY_PANEL_ROWS`]），超出注总数。
+fn activity_capsule(state: &State, activity: ActivitySummary) -> Element<'_, Message> {
+    let theme = state.theme;
+    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+    let base = match activity.primary() {
+        Some(number) if activity.running > 0 => state
+            .texts
+            .resolve_fmt("gui.activity.active", &[("n", &number.to_string())]),
+        Some(number) => state
+            .texts
+            .resolve_fmt("gui.activity.finished", &[("n", &number.to_string())]),
+        None => state.texts.resolve("gui.activity.title").to_string(),
+    };
+    let label = if activity.failed > 0 {
+        format!(
+            "{base} · {}",
+            state.texts.resolve_fmt(
+                "gui.activity.failed",
+                &[("n", &activity.failed.to_string())]
+            )
+        )
+    } else {
+        base
+    };
+    lines.push(
+        button(rich_line(&label, false, FONT_XS))
+            .on_press(Message::ActivityToggle)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+    );
+    if state.activity_open {
+        let header: Vec<Element<'_, Message>> = vec![
+            rich_line(state.texts.resolve("gui.activity.title"), false, FONT_XS),
+            container(column![]).width(Length::Fill).into(),
+            button(rich_line(
+                state.texts.resolve("gui.activity.close"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::ActivityClose)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+        ];
+        lines.push(row(header).align_y(iced::Alignment::Center).into());
+        if state.tool_cards.is_empty() {
+            lines.push(colored_line(
+                state.texts.resolve("gui.activity.empty"),
+                false,
+                FONT_XS,
+                control_colors(theme).subtle,
+            ));
+        } else {
+            for card in state.tool_cards.iter().take(ACTIVITY_PANEL_ROWS) {
+                let status = card
+                    .state
+                    .as_deref()
+                    .unwrap_or(state.texts.resolve("gui.tool.running"));
+                let suffix = card
+                    .error_code
+                    .as_deref()
+                    .map(|code| format!(" · {code}"))
+                    .unwrap_or_default();
+                lines.push(colored_line(
+                    &format!("{} [{status}]{suffix}", card.tool_name),
+                    false,
+                    FONT_XS,
+                    control_colors(theme).subtle,
+                ));
+            }
+            let more = state.tool_cards.len().saturating_sub(ACTIVITY_PANEL_ROWS);
+            if more > 0 {
+                lines.push(colored_line(
+                    &state
+                        .texts
+                        .resolve_fmt("gui.activity.more", &[("n", &more.to_string())]),
+                    false,
+                    FONT_XS,
+                    control_colors(theme).subtle,
+                ));
+            }
+        }
+    }
+    container(column(lines).spacing(SPF_0_5))
+        .width(Length::Fill)
+        .into()
+}
+
 fn chat_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     // 模型：从注册表里选（ADR-102 修正）——此前是自由文本，用户既看不见有哪些模型，
@@ -6901,14 +7101,22 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     // 发送在最右（主操作），不再是三行分离控件。
     let composer_theme = state.theme;
     let rtl = is_rtl_locale(&state.texts.locale);
-    let mut composer_column = column![
+    let mut composer_column = column![].spacing(SPF_2);
+    // Activity 胶囊（T462／FR-832）：有可展示活动才出现；详情复用工具卡快照。
+    let activity = activity_summary(&state.tool_cards);
+    if activity.is_visible() {
+        composer_column = composer_column.push(activity_capsule(state, activity));
+    }
+    composer_column = composer_column.push(
         // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
         row(mirrored_order(
             rtl,
-            vec![container(input).width(Length::Fill).into(), send.into(),],
+            vec![container(input).width(Length::Fill).into(), send.into()],
         ))
         .spacing(SPF_2)
         .align_y(iced::Alignment::Center),
+    );
+    composer_column = composer_column.push(
         // 第二行：模型选择（左）与次要动作（右）。
         row(mirrored_order(
             rtl,
@@ -6927,8 +7135,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         ))
         .spacing(SPF_1_5)
         .align_y(iced::Alignment::Center),
-    ]
-    .spacing(SPF_2);
+    );
     // T447：退出计划模式需人工确认（进入无需确认）。
     if state.plan_exit_pending {
         let yes = button(rich_line(
@@ -6953,6 +7160,42 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                 vec![
                     colored_line(
                         state.texts.resolve("gui.plan.exit_confirm"),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ),
+                    yes.into(),
+                    no.into(),
+                ],
+            ))
+            .spacing(SPF_1_5)
+            .align_y(iced::Alignment::Center),
+        );
+    }
+    // T442／FR-813：切到 yolo 前先做风险确认（确认前不执行，可取消）。
+    if state.yolo_pending {
+        let yes = button(rich_line(
+            state.texts.resolve("gui.yolo.enable"),
+            false,
+            FONT_SM,
+        ))
+        .on_press(Message::YoloEnableConfirm)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
+        let no = button(rich_line(
+            state.texts.resolve("gui.yolo.cancel"),
+            false,
+            FONT_SM,
+        ))
+        .on_press(Message::YoloEnableCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        composer_column = composer_column.push(
+            row(mirrored_order(
+                rtl,
+                vec![
+                    colored_line(
+                        state.texts.resolve("gui.yolo.confirm"),
                         false,
                         FONT_XS,
                         subtle,
@@ -7186,6 +7429,10 @@ fn op_buttons(state: &State) -> Element<'_, Message> {
                 state.texts.resolve("gui.op.plan"),
                 Message::OpStart(OpMode::SessionPlanSet),
             ),
+            item(
+                state.texts.resolve("gui.op.permission"),
+                Message::OpStart(OpMode::SessionPermissionModeSet),
+            ),
         ],
     ))
     .spacing(SPF_1_5);
@@ -7382,6 +7629,7 @@ fn op_panel(state: &State) -> Element<'_, Message> {
             | OpMode::SessionRewind
             | OpMode::SessionRestore { .. }
             | OpMode::SessionPlanSet
+            | OpMode::SessionPermissionModeSet
             | OpMode::SpecNext
             | OpMode::SpecForceAdvance { .. }
             | OpMode::RuntimeInstall { .. }
@@ -12163,6 +12411,70 @@ mod tests {
         assert!(state.preview_status.is_some(), "未覆盖 open 必须显式拒绝");
     }
 
+    /// T442／FR-813：切到 yolo 必须风险确认（确认前不执行、可取消）；切回 ask 直接执行。
+    #[test]
+    fn yolo_enable_requires_risk_confirmation() {
+        use std::sync::Mutex;
+        struct Recorder(Mutex<Vec<String>>);
+        impl CommandExecutor for Recorder {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                let label = match command {
+                    FrontendCommand::SessionPermissionModeSet { mode, .. } => {
+                        format!("mode:{mode}")
+                    }
+                    _ => "other".to_string(),
+                };
+                self.0.lock().expect("锁").push(label);
+                Ok(whcode_app::commands::CommandOutcome::PermissionModeSet(
+                    whcode_app::PermissionModeView {
+                        mode: "yolo".to_string(),
+                        seq: Some(1),
+                        yolo: true,
+                    },
+                ))
+            }
+        }
+        let recorder = Rc::new(Recorder(Mutex::new(Vec::new())));
+        let mut state = interactive_state(false);
+        state.executor = Some(recorder.clone());
+
+        // 输入 yolo：先进入风险确认，不执行。
+        state.op_mode = Some(OpMode::SessionPermissionModeSet);
+        state.op_input = "yolo".to_string();
+        let _ = update(&mut state, Message::OpConfirm);
+        assert!(state.yolo_pending, "启用 yolo 须进入风险确认");
+        assert!(recorder.0.lock().expect("锁").is_empty(), "确认前不得执行");
+
+        // 取消：保持原状。
+        let _ = update(&mut state, Message::YoloEnableCancel);
+        assert!(!state.yolo_pending);
+        assert!(recorder.0.lock().expect("锁").is_empty());
+
+        // 再次输入并确认：执行 yolo。
+        state.op_mode = Some(OpMode::SessionPermissionModeSet);
+        state.op_input = "yolo".to_string();
+        let _ = update(&mut state, Message::OpConfirm);
+        let _ = update(&mut state, Message::YoloEnableConfirm);
+        assert!(!state.yolo_pending);
+        assert_eq!(
+            recorder.0.lock().expect("锁").last().map(String::as_str),
+            Some("mode:yolo")
+        );
+
+        // 切回 ask：收紧权限，无需确认。
+        state.op_mode = Some(OpMode::SessionPermissionModeSet);
+        state.op_input = "ask".to_string();
+        let _ = update(&mut state, Message::OpConfirm);
+        assert!(!state.yolo_pending, "收紧权限不需确认");
+        assert_eq!(
+            recorder.0.lock().expect("锁").last().map(String::as_str),
+            Some("mode:ask")
+        );
+    }
+
     /// T447／FR-818：`/goal` 不落模型；运行中入队并按提交顺序执行；队列满显式背压；
     /// 计划模式退出需人工确认（进入无需确认）。
     #[test]
@@ -12396,5 +12708,62 @@ mod tests {
         let _ = chat_panel(&state);
         let _ = update(&mut state, Message::ChangesClose);
         assert!(!state.changes_open, "关闭可逆");
+    }
+
+    fn tool_card(name: &str, state: Option<&str>, error: Option<&str>) -> ToolCard {
+        ToolCard {
+            tool_call_id: format!("call-{name}"),
+            tool_name: name.to_string(),
+            exec_id: format!("exec-{name}"),
+            state: state.map(str::to_string),
+            output: None,
+            error_code: error.map(str::to_string),
+            duration_ms: None,
+            diff_expanded: false,
+        }
+    }
+
+    /// T462／FR-832：活动计数按状态分列；停止只在详情，不进入胶囊数字。
+    #[test]
+    fn activity_summary_counts_states_and_hides_stopped() {
+        let cards = vec![
+            tool_card("a", None, None),
+            tool_card("b", Some("completed"), None),
+            tool_card("c", Some("failed"), None),
+            tool_card("d", Some("completed"), Some("io_error")),
+            tool_card("e", Some("cancelled"), None),
+            tool_card("f", Some("timed_out"), None),
+        ];
+        let summary = activity_summary(&cards);
+        assert_eq!(summary.running, 1);
+        assert_eq!(summary.succeeded, 1);
+        assert_eq!(summary.failed, 3, "failed＋错误码＋timed_out");
+        assert_eq!(summary.stopped, 1);
+        assert_eq!(summary.primary(), Some(1), "有运行项显示运行数");
+        assert!(summary.is_visible());
+
+        let ended = activity_summary(&[
+            tool_card("b", Some("completed"), None),
+            tool_card("c", Some("failed"), None),
+        ]);
+        assert_eq!(ended.primary(), Some(2), "无运行项显示已结束数");
+
+        let stopped_only = activity_summary(&[tool_card("e", Some("cancelled"), None)]);
+        assert_eq!(stopped_only.primary(), None);
+        assert!(!stopped_only.is_visible(), "只有停止项时胶囊隐藏");
+    }
+
+    /// T462／FR-832：胶囊开关可逆，详情渲染只读工具卡快照。
+    #[test]
+    fn activity_capsule_toggles_details() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.tool_cards = vec![tool_card("shell", None, None)];
+        assert!(!state.activity_open, "默认收起");
+        let _ = update(&mut state, Message::ActivityToggle);
+        assert!(state.activity_open);
+        let _ = chat_panel(&state);
+        let _ = update(&mut state, Message::ActivityClose);
+        assert!(!state.activity_open, "关闭可逆");
     }
 }

@@ -608,6 +608,27 @@ msgstr "Ошибка источника данных: {error}"
 msgid "error.permission_denied"
 msgstr "Доступ запрещён"
 
+msgid "gui.activity.active"
+msgstr "Выполняется {n}"
+
+msgid "gui.activity.close"
+msgstr "Закрыть"
+
+msgid "gui.activity.empty"
+msgstr "Активности нет"
+
+msgid "gui.activity.failed"
+msgstr "Ошибок {n}"
+
+msgid "gui.activity.finished"
+msgstr "Завершено {n}"
+
+msgid "gui.activity.more"
+msgstr "Ещё {n} элементов не показано"
+
+msgid "gui.activity.title"
+msgstr "Активность"
+
 msgid "gui.approval.approve_once"
 msgstr "Только этот раз"
 
@@ -892,6 +913,9 @@ msgstr "Создать"
 
 msgid "gui.op.not_supported"
 msgstr "Исполнитель команд не подключён (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Режим разрешений (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "Закрепить"
@@ -1324,6 +1348,15 @@ msgstr "Изменено файлов: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Изменено файлов: {n} (ещё {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "Отмена"
+
+msgid "gui.yolo.confirm"
+msgstr "В режиме yolo правила ask одобряются автоматически (аудит продолжается), правила deny по-прежнему отклоняются. Включайте только если доверяете содержимому задачи; в ask можно вернуться в любой момент."
+
+msgid "gui.yolo.enable"
+msgstr "Подтвердить включение"
 
 msgid "hook.script_unbound.advice"
 msgstr "Вызывайте скрипт рабочей области по относительному пути (в Windows — в форме process)"

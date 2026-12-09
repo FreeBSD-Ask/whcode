@@ -608,6 +608,27 @@ msgstr "資料來源錯誤：{error}"
 msgid "error.permission_denied"
 msgstr "權限不足"
 
+msgid "gui.activity.active"
+msgstr "活躍中 {n}"
+
+msgid "gui.activity.close"
+msgstr "關閉"
+
+msgid "gui.activity.empty"
+msgstr "沒有活動"
+
+msgid "gui.activity.failed"
+msgstr "失敗 {n}"
+
+msgid "gui.activity.finished"
+msgstr "已結束 {n}"
+
+msgid "gui.activity.more"
+msgstr "另有 {n} 項未顯示"
+
+msgid "gui.activity.title"
+msgstr "活動"
+
 msgid "gui.approval.approve_once"
 msgstr "僅本次"
 
@@ -892,6 +913,9 @@ msgstr "新增"
 
 msgid "gui.op.not_supported"
 msgstr "指令執行器尚未接線（not_supported）"
+
+msgid "gui.op.permission"
+msgstr "權限模式（ask／yolo）"
 
 msgid "gui.op.pin"
 msgstr "置頂"
@@ -1324,6 +1348,15 @@ msgstr "檔案變更 {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "檔案變更 {n}（還有 {more}）"
+
+msgid "gui.yolo.cancel"
+msgstr "取消"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo 下 ask 規則自動批准（仍審計），deny 仍拒絕；僅在信任任務內容時啟用，可隨時切回 ask"
+
+msgid "gui.yolo.enable"
+msgstr "確認啟用"
 
 msgid "hook.script_unbound.advice"
 msgstr "建議以相對路徑直接呼叫工作區腳本（Windows 上使用 process 寫法）"

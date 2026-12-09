@@ -4270,6 +4270,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   变化且不占预算；用户意图：摘要与源数据一致、不复活已收起明细；判据：顺序固定、Changes 不读
   Git 暂存区、活动按批次计数；非目标：不引入新的摘要模型调用；手段后置——先定条目类型与上限，
   再接各端渲染）
+  **部分完成（2026-12-08）**：GUI Activity 胶囊——`ActivitySummary` 按工具卡状态分运行／成功／
+  失败／停止，停止不进入胶囊数字，失败单独计数；有运行项显示运行数、否则显示已结束数，只有
+  停止项时隐藏；点击展开详情（≤8 行＋“另有 N 项”，停止项只在详情），再点关闭；7 键 ×13 套文案
+  并同步 PO；`activity_summary_counts_states_and_hides_stopped`、
+  `activity_capsule_toggles_details` 通过，gui 90 项全绿。**未取得**：Goal／Todo／Changes 胶囊、
+  统一状态栏顺序、批次收起边界、历史目录与手机同源对照；故不勾选。
 
 - [ ] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
   校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、

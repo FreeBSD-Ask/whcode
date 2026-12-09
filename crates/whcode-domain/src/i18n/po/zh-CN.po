@@ -608,6 +608,27 @@ msgstr "数据源错误：{error}"
 msgid "error.permission_denied"
 msgstr "权限不足"
 
+msgid "gui.activity.active"
+msgstr "活跃中 {n}"
+
+msgid "gui.activity.close"
+msgstr "关闭"
+
+msgid "gui.activity.empty"
+msgstr "没有活动"
+
+msgid "gui.activity.failed"
+msgstr "失败 {n}"
+
+msgid "gui.activity.finished"
+msgstr "已结束 {n}"
+
+msgid "gui.activity.more"
+msgstr "另有 {n} 项未显示"
+
+msgid "gui.activity.title"
+msgstr "活动"
+
 msgid "gui.approval.approve_once"
 msgstr "仅本次"
 
@@ -892,6 +913,9 @@ msgstr "新建"
 
 msgid "gui.op.not_supported"
 msgstr "写执行器未接入（not_supported）"
+
+msgid "gui.op.permission"
+msgstr "权限模式（ask／yolo）"
 
 msgid "gui.op.pin"
 msgstr "置顶"
@@ -1324,6 +1348,15 @@ msgstr "文件变更 {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "文件变更 {n}（还有 {more}）"
+
+msgid "gui.yolo.cancel"
+msgstr "取消"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo 下 ask 规则自动批准（仍审计），deny 仍拒绝；仅在信任任务内容时启用，可随时切回 ask"
+
+msgid "gui.yolo.enable"
+msgstr "确认启用"
 
 msgid "hook.script_unbound.advice"
 msgstr "建议按相对路径直接调用工作区脚本（Windows 上使用 process 写法）"

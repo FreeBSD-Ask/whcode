@@ -2309,6 +2309,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/ui/chat-summary-panel.md`。判据：四类顺序固定为 Goal、Todo、Changes、后台活动且有内容才
   显示；Changes 只读最近有修改轮次、不读 Git 暂存区；活动胶囊按当前批次成功与失败计“已结束 N”，
   停止只在详情；桌面与手机消费同一 snapshot／delta。（来源：任务书 v6 TB-16；ADR-123）
+  **部分取证（2026-12-08）**：GUI Activity 胶囊与详情（运行／成功／失败分列、停止只在详情、
+  详情 ≤8 行＋总数、只有停止项时隐藏）有 2 项单测，gui 90 项全绿；13 套文案同步 PO。
+  **未取得**：Goal／Todo／Changes 胶囊、统一状态栏顺序、批次收起边界、历史目录、桌面与手机
+  同源对照；故不勾选。
 
 - [ ] Check 535: [missing] Composer 附件与编辑态（FR-833／Task T463）：来源：
   `docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`。判据：附件上限 10 并逐类

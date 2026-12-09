@@ -608,6 +608,27 @@ msgstr "ডেটা সোর্সে ত্রুটি: {error}"
 msgid "error.permission_denied"
 msgstr "অনুমতি নেই"
 
+msgid "gui.activity.active"
+msgstr "সক্রিয় {n}"
+
+msgid "gui.activity.close"
+msgstr "বন্ধ করুন"
+
+msgid "gui.activity.empty"
+msgstr "কোনো কার্যকলাপ নেই"
+
+msgid "gui.activity.failed"
+msgstr "ব্যর্থ {n}"
+
+msgid "gui.activity.finished"
+msgstr "সমাপ্ত {n}"
+
+msgid "gui.activity.more"
+msgstr "আরও {n}টি আইটেম দেখানো হয়নি"
+
+msgid "gui.activity.title"
+msgstr "কার্যকলাপ"
+
 msgid "gui.approval.approve_once"
 msgstr "শুধু এইবার"
 
@@ -892,6 +913,9 @@ msgstr "নতুন"
 
 msgid "gui.op.not_supported"
 msgstr "কমান্ড এক্সিকিউটর সংযুক্ত নয় (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "অনুমতি মোড (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "পিন করুন"
@@ -1324,6 +1348,15 @@ msgstr "পরিবর্তিত ফাইল: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "পরিবর্তিত ফাইল: {n} (আরও: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "বাতিল করুন"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo-তে ask নিয়ম স্বয়ংক্রিয়ভাবে অনুমোদিত হয় (অডিট চলমান), deny নিয়ম এখনও প্রত্যাখ্যাত হয়। কেবল কাজের বিষয়বস্তুতে বিশ্বাস থাকলে সক্রিয় করুন; যেকোনো সময় ask-এ ফেরা যায়।"
+
+msgid "gui.yolo.enable"
+msgstr "সক্রিয়করণ নিশ্চিত করুন"
 
 msgid "hook.script_unbound.advice"
 msgstr "ওয়ার্কস্পেস স্ক্রিপ্টটি আপেক্ষিক পথে সরাসরি কল করুন (Windows-এ process রূপে)"

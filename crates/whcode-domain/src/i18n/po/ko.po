@@ -608,6 +608,27 @@ msgstr "데이터 원본 오류: {error}"
 msgid "error.permission_denied"
 msgstr "권한이 없습니다"
 
+msgid "gui.activity.active"
+msgstr "진행 중 {n}"
+
+msgid "gui.activity.close"
+msgstr "닫기"
+
+msgid "gui.activity.empty"
+msgstr "활동 없음"
+
+msgid "gui.activity.failed"
+msgstr "실패 {n}"
+
+msgid "gui.activity.finished"
+msgstr "종료됨 {n}"
+
+msgid "gui.activity.more"
+msgstr "{n}개 항목 더 있음(미표시)"
+
+msgid "gui.activity.title"
+msgstr "활동"
+
 msgid "gui.approval.approve_once"
 msgstr "이번만"
 
@@ -892,6 +913,9 @@ msgstr "새로 만들기"
 
 msgid "gui.op.not_supported"
 msgstr "명령 실행기가 연결되지 않았습니다(not_supported)"
+
+msgid "gui.op.permission"
+msgstr "권한 모드 (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "고정"
@@ -1324,6 +1348,15 @@ msgstr "변경 파일 {n}개"
 
 msgid "gui.workspace.files_more"
 msgstr "변경 파일 {n}개(더 {more}개)"
+
+msgid "gui.yolo.cancel"
+msgstr "취소"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo에서는 ask 규칙이 자동 승인되며(감사 계속) deny 규칙은 그대로 거부됩니다. 작업 내용을 신뢰할 때만 활성화하고 언제든 ask로 되돌릴 수 있습니다."
+
+msgid "gui.yolo.enable"
+msgstr "활성화 확인"
 
 msgid "hook.script_unbound.advice"
 msgstr "작업 공간 스크립트를 상대 경로로 직접 호출하세요(Windows에서는 process 형식)."

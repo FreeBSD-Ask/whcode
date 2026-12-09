@@ -608,6 +608,27 @@ msgstr "Error del origen de datos: {error}"
 msgid "error.permission_denied"
 msgstr "Permiso denegado"
 
+msgid "gui.activity.active"
+msgstr "En curso {n}"
+
+msgid "gui.activity.close"
+msgstr "Cerrar"
+
+msgid "gui.activity.empty"
+msgstr "Sin actividad"
+
+msgid "gui.activity.failed"
+msgstr "Fallos {n}"
+
+msgid "gui.activity.finished"
+msgstr "Finalizado {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} elementos más sin mostrar"
+
+msgid "gui.activity.title"
+msgstr "Actividad"
+
 msgid "gui.approval.approve_once"
 msgstr "Solo esta vez"
 
@@ -892,6 +913,9 @@ msgstr "Nueva"
 
 msgid "gui.op.not_supported"
 msgstr "Ejecutor de comandos no conectado (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Modo de permiso (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "Fijar"
@@ -1324,6 +1348,15 @@ msgstr "Archivos modificados: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Archivos modificados: {n} (más: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "Cancelar"
+
+msgid "gui.yolo.confirm"
+msgstr "En yolo, las reglas ask se aprueban automáticamente (siguen auditadas); las reglas deny siguen rechazando. Actívalo solo si confías en el contenido de la tarea; vuelve a ask cuando quieras."
+
+msgid "gui.yolo.enable"
+msgstr "Confirmar activación"
 
 msgid "hook.script_unbound.advice"
 msgstr "Llama al script del espacio de trabajo por ruta relativa (forma process en Windows)"

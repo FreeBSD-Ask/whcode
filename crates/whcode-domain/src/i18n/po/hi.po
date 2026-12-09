@@ -608,6 +608,27 @@ msgstr "डेटा स्रोत की त्रुटि: {error}"
 msgid "error.permission_denied"
 msgstr "अनुमति नहीं मिली"
 
+msgid "gui.activity.active"
+msgstr "सक्रिय {n}"
+
+msgid "gui.activity.close"
+msgstr "बंद करें"
+
+msgid "gui.activity.empty"
+msgstr "कोई गतिविधि नहीं"
+
+msgid "gui.activity.failed"
+msgstr "विफल {n}"
+
+msgid "gui.activity.finished"
+msgstr "समाप्त {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} और आइटम नहीं दिखाए गए"
+
+msgid "gui.activity.title"
+msgstr "गतिविधि"
+
 msgid "gui.approval.approve_once"
 msgstr "केवल इस बार"
 
@@ -892,6 +913,9 @@ msgstr "नया"
 
 msgid "gui.op.not_supported"
 msgstr "कमांड निष्पादक जोड़ा नहीं गया (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "अनुमति मोड (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "पिन करें"
@@ -1324,6 +1348,15 @@ msgstr "बदलित फ़ाइलें: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "बदलित फ़ाइलें: {n} (और {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "रद्द करें"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo में ask नियम स्वतः स्वीकृत होते हैं (ऑडिट जारी), deny नियम अभी भी अस्वीकार होते हैं। केवल तभी सक्षम करें जब आप कार्य सामग्री पर भरोसा करते हों; कभी भी ask पर लौट सकते हैं।"
+
+msgid "gui.yolo.enable"
+msgstr "सक्षम करने की पुष्टि करें"
 
 msgid "hook.script_unbound.advice"
 msgstr "कार्यस्थान की स्क्रिप्ट को सापेक्ष पथ से सीधे कॉल करें (Windows पर process रूप में)"

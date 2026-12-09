@@ -608,6 +608,27 @@ msgstr "データソースエラー：{error}"
 msgid "error.permission_denied"
 msgstr "権限がありません"
 
+msgid "gui.activity.active"
+msgstr "実行中 {n}"
+
+msgid "gui.activity.close"
+msgstr "閉じる"
+
+msgid "gui.activity.empty"
+msgstr "アクティビティはありません"
+
+msgid "gui.activity.failed"
+msgstr "失敗 {n}"
+
+msgid "gui.activity.finished"
+msgstr "終了 {n}"
+
+msgid "gui.activity.more"
+msgstr "他に {n} 件を非表示"
+
+msgid "gui.activity.title"
+msgstr "アクティビティ"
+
 msgid "gui.approval.approve_once"
 msgstr "今回のみ"
 
@@ -892,6 +913,9 @@ msgstr "新規"
 
 msgid "gui.op.not_supported"
 msgstr "コマンド実行器が未接続です（not_supported）"
+
+msgid "gui.op.permission"
+msgstr "権限モード（ask／yolo）"
 
 msgid "gui.op.pin"
 msgstr "ピン留め"
@@ -1324,6 +1348,15 @@ msgstr "変更ファイル {n} 件"
 
 msgid "gui.workspace.files_more"
 msgstr "変更ファイル {n} 件（他 {more} 件）"
+
+msgid "gui.yolo.cancel"
+msgstr "キャンセル"
+
+msgid "gui.yolo.confirm"
+msgstr "yolo では ask ルールを自動承認（監査は継続）、deny ルールは引き続き拒否。タスク内容を信頼できる場合のみ有効化し、いつでも ask に戻せます。"
+
+msgid "gui.yolo.enable"
+msgstr "有効化を確認"
 
 msgid "hook.script_unbound.advice"
 msgstr "ワークスペースのスクリプトを相対パスで直接呼び出す形にしてください（Windows では process 形式）"

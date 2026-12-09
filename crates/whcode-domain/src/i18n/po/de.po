@@ -608,6 +608,27 @@ msgstr "Fehler der Datenquelle: {error}"
 msgid "error.permission_denied"
 msgstr "Zugriff verweigert"
 
+msgid "gui.activity.active"
+msgstr "Aktiv {n}"
+
+msgid "gui.activity.close"
+msgstr "Schließen"
+
+msgid "gui.activity.empty"
+msgstr "Keine Aktivität"
+
+msgid "gui.activity.failed"
+msgstr "Fehlgeschlagen {n}"
+
+msgid "gui.activity.finished"
+msgstr "Beendet {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} weitere Einträge nicht angezeigt"
+
+msgid "gui.activity.title"
+msgstr "Aktivität"
+
 msgid "gui.approval.approve_once"
 msgstr "Nur dieses Mal"
 
@@ -892,6 +913,9 @@ msgstr "Neu"
 
 msgid "gui.op.not_supported"
 msgstr "Befehls-Executor nicht angebunden (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Berechtigungsmodus (ask/yolo)"
 
 msgid "gui.op.pin"
 msgstr "Anheften"
@@ -1324,6 +1348,15 @@ msgstr "Geänderte Dateien: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Geänderte Dateien: {n} (weitere: {more})"
+
+msgid "gui.yolo.cancel"
+msgstr "Abbrechen"
+
+msgid "gui.yolo.confirm"
+msgstr "In yolo werden ask-Regeln automatisch genehmigt (weiterhin auditiert); deny-Regeln lehnen weiter ab. Nur aktivieren, wenn du dem Aufgabeninhalt vertraust; jederzeit zurück zu ask."
+
+msgid "gui.yolo.enable"
+msgstr "Aktivieren bestätigen"
 
 msgid "hook.script_unbound.advice"
 msgstr "Rufe das Skript des Arbeitsbereichs über einen relativen Pfad auf (unter Windows die process-Form)"
