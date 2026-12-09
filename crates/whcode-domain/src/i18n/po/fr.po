@@ -1328,6 +1328,21 @@ msgstr "Thème : {theme}"
 msgid "gui.task.abort"
 msgstr "Interrompre"
 
+msgid "gui.task.bucket.earlier"
+msgstr "Plus ancien"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "Dernières 24 heures"
+
+msgid "gui.task.bucket.week"
+msgstr "7 derniers jours"
+
+msgid "gui.task.group_status"
+msgstr "Grouper par statut"
+
+msgid "gui.task.group_timeline"
+msgstr "Grouper par chronologie"
+
 msgid "gui.task.retries"
 msgstr "Tentatives {count}"
 

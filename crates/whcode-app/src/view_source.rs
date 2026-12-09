@@ -274,6 +274,8 @@ pub struct TaskRow {
     pub retry_count: i64,
     /// 直接父任务（层级依赖；`None` 表示无父）。
     pub parent_id: Option<String>,
+    /// 最近更新时间（Unix 毫秒；时间线分组用）。
+    pub updated_at_ms: i64,
 }
 
 /// 检查点条目（FR-748；任务面板内嵌浏览）。
@@ -781,6 +783,7 @@ mod tests {
             title: "构建".to_string(),
             status: "failed".to_string(),
             retry_count: 2,
+            updated_at_ms: 0,
         });
         tasks.selected_index = Some(0);
         let task_rows = tasks.render_columns_limited(10);

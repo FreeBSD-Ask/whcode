@@ -1253,6 +1253,8 @@ enum Message {
     PlanExitConfirm,
     /// 风险确认后启用 yolo 权限模式（T442／FR-813）。
     YoloEnableConfirm,
+    /// 任务视图在“按状态／按时间线”分组间切换（T442／FR-813）。
+    TaskGroupToggle,
     /// 取消启用 yolo（保持 ask）。
     YoloEnableCancel,
     /// T447：取消退出，保持计划模式。
@@ -1529,6 +1531,8 @@ struct State {
     side_preview: Option<FilePreview>,
     /// side pane 任务标签的只读快照（选中会话变化时重取）。
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
+    /// 任务视图是否按时间线分组（false＝按状态；T442／FR-813）。
+    task_timeline: bool,
     /// 后台 shell 任务行与最近一次读取错误（FR-814／T443）。
     background_tasks: Vec<BackgroundTaskRow>,
     background_error: Option<String>,
@@ -1671,6 +1675,7 @@ impl State {
             tree_status: None,
             side_preview: None,
             side_tasks: Vec::new(),
+            task_timeline: false,
             background_tasks: Vec::new(),
             background_error: None,
             background_source: None,
@@ -3575,6 +3580,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::YoloEnableCancel => {
             state.yolo_pending = false;
+            return Task::none();
+        }
+        Message::TaskGroupToggle => {
+            state.task_timeline = !state.task_timeline;
             return Task::none();
         }
         Message::OpenFilePicker => {
@@ -8131,6 +8140,34 @@ fn grouped_task_indexes(tasks: &[ViewTaskRow]) -> Vec<(String, Vec<usize>)> {
         .collect()
 }
 
+/// 按最近更新时间分桶（近 24 小时／近 7 天／更早；组内保持原索引顺序）。
+///
+/// 时间取任务行的 `updated_at_ms`；`now_ms` 由调用方给出（测试可固定）。
+fn timeline_task_indexes(tasks: &[ViewTaskRow], now_ms: i64) -> Vec<(String, Vec<usize>)> {
+    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+    let mut buckets: [(&str, Vec<usize>); 3] = [
+        ("recent24h", Vec::new()),
+        ("week", Vec::new()),
+        ("earlier", Vec::new()),
+    ];
+    for (index, task) in tasks.iter().enumerate() {
+        let age = now_ms.saturating_sub(task.updated_at_ms);
+        let slot = if age <= DAY_MS {
+            0
+        } else if age <= 7 * DAY_MS {
+            1
+        } else {
+            2
+        };
+        buckets[slot].1.push(index);
+    }
+    buckets
+        .into_iter()
+        .filter(|(_, indexes)| !indexes.is_empty())
+        .map(|(bucket, indexes)| (bucket.to_string(), indexes))
+        .collect()
+}
+
 /// 任务面板体（FR-747／T442）：按状态分组（whcode 任务侧栏的分组视图），组内保留
 /// 依赖缩进与重试计数；行数有界（≤50）。
 fn task_body(state: &State) -> Element<'_, Message> {
@@ -8142,12 +8179,45 @@ fn task_body(state: &State) -> Element<'_, Message> {
         elements.push(rich_line(&state.snapshot.summary, false, FONT_SM));
     }
     let shown = state.snapshot.tasks.len().min(50);
-    let groups = grouped_task_indexes(&state.snapshot.tasks[..shown]);
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0);
+    let groups = if state.task_timeline {
+        timeline_task_indexes(&state.snapshot.tasks[..shown], now_ms)
+    } else {
+        grouped_task_indexes(&state.snapshot.tasks[..shown])
+    };
     let subtle = control_colors(state.theme).subtle;
+    // 分组口径切换（状态 ↔ 时间线）：一个可逆的视图选项，不改数据。
+    elements.push(
+        button(colored_line(
+            state.texts.resolve(if state.task_timeline {
+                "gui.task.group_timeline"
+            } else {
+                "gui.task.group_status"
+            }),
+            false,
+            FONT_XS,
+            subtle,
+        ))
+        .on_press(Message::TaskGroupToggle)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(state.theme, Emphasis::Ghost, status))
+        .into(),
+    );
     for (status, indexes) in groups {
-        // 组标题：状态稳定名＋计数（数据标签，不做颜色-only 表达）。
+        // 组标题：分组名＋计数（数据标签，不做颜色-only 表达）。
+        let label = if state.task_timeline {
+            state
+                .texts
+                .resolve(&format!("gui.task.bucket.{status}"))
+                .to_string()
+        } else {
+            status.clone()
+        };
         elements.push(colored_line(
-            &format!("— {status} ({}) —", indexes.len()),
+            &format!("— {label} ({}) —", indexes.len()),
             false,
             FONT_XS,
             subtle,
@@ -12420,6 +12490,7 @@ mod tests {
             status: status.to_string(),
             retry_count: 0,
             parent_id: None,
+            updated_at_ms: 0,
         };
         let tasks = vec![
             task("T-3", "completed"),
@@ -12990,6 +13061,34 @@ mod tests {
         assert_eq!(history_role_kind("user"), HistoryKind::Plain);
         assert_eq!(history_role_kind("assistant"), HistoryKind::Markdown);
         assert_eq!(history_role_kind("tool"), HistoryKind::Markdown);
+    }
+
+    /// T442／FR-813：时间线分组按更新时间分桶，边界与空组正确。
+    #[test]
+    fn timeline_grouping_buckets_by_age_with_fixed_now() {
+        let now = 1_000_000_000_000i64;
+        let day = 24 * 60 * 60 * 1000i64;
+        let task = |id: &str, updated: i64| ViewTaskRow {
+            id: id.to_string(),
+            title: id.to_string(),
+            status: "pending".to_string(),
+            retry_count: 0,
+            parent_id: None,
+            updated_at_ms: updated,
+        };
+        let tasks = vec![
+            task("fresh", now - day / 2),
+            task("edge", now - day),
+            task("week", now - 3 * day),
+            task("old", now - 30 * day),
+        ];
+        let groups = timeline_task_indexes(&tasks, now);
+        let names: Vec<&str> = groups.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, vec!["recent24h", "week", "earlier"]);
+        assert_eq!(groups[0].1, vec![0, 1], "24 小时边界含在最近组");
+        assert_eq!(groups[1].1, vec![2]);
+        assert_eq!(groups[2].1, vec![3]);
+        assert!(timeline_task_indexes(&[], now).is_empty(), "空输入无组");
     }
 
     /// FR-814／T443：后台 Bash 标签从注入来源读取，渲染取有界尾部；失败显式。

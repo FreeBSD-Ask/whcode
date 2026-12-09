@@ -87,6 +87,8 @@ pub struct TaskCard {
     pub status: TaskStatus,
     /// 重试计数（原行值，不做推断）。
     pub retry_count: i64,
+    /// 最近更新时间（Unix 毫秒；时间线分组用）。
+    pub updated_at_ms: i64,
     /// 直接父任务（层级依赖，FR-406）。
     pub parent_id: Option<String>,
     /// 从近到远的祖先链（父依赖）；环或超过 [`MAX_TASK_DEPTH`] 时截断。
@@ -148,6 +150,7 @@ pub fn task_panel(
                 stage: row.stage,
                 status: row.status,
                 retry_count: row.retry_count,
+                updated_at_ms: row.updated_at_ms,
                 parent_id: row.parent_id,
                 depends_on,
             }

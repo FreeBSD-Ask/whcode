@@ -1328,6 +1328,21 @@ msgstr "تھیم: {theme}"
 msgid "gui.task.abort"
 msgstr "روکیں"
 
+msgid "gui.task.bucket.earlier"
+msgstr "اس سے پہلے"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "گزشتہ 24 گھنٹے"
+
+msgid "gui.task.bucket.week"
+msgstr "گزشتہ 7 دن"
+
+msgid "gui.task.group_status"
+msgstr "حالت کے مطابق گروپ کریں"
+
+msgid "gui.task.group_timeline"
+msgstr "ٹائم لائن کے مطابق گروپ کریں"
+
 msgid "gui.task.retries"
 msgstr "دوبارہ کوششیں {count}"
 

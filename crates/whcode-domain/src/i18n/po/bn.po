@@ -1328,6 +1328,21 @@ msgstr "থিম: {theme}"
 msgid "gui.task.abort"
 msgstr "থামান"
 
+msgid "gui.task.bucket.earlier"
+msgstr "তার আগে"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "গত 24 ঘণ্টা"
+
+msgid "gui.task.bucket.week"
+msgstr "গত 7 দিন"
+
+msgid "gui.task.group_status"
+msgstr "স্ট্যাটাস অনুযায়ী দলবদ্ধ করুন"
+
+msgid "gui.task.group_timeline"
+msgstr "টাইমলাইন অনুযায়ী দলবদ্ধ করুন"
+
 msgid "gui.task.retries"
 msgstr "পুনরায় চেষ্টা {count} বার"
 

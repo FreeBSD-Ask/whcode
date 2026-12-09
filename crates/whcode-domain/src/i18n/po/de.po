@@ -1328,6 +1328,21 @@ msgstr "Design: {theme}"
 msgid "gui.task.abort"
 msgstr "Abbrechen"
 
+msgid "gui.task.bucket.earlier"
+msgstr "Älter"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "Letzte 24 Stunden"
+
+msgid "gui.task.bucket.week"
+msgstr "Letzte 7 Tage"
+
+msgid "gui.task.group_status"
+msgstr "Nach Status gruppieren"
+
+msgid "gui.task.group_timeline"
+msgstr "Nach Zeitachse gruppieren"
+
 msgid "gui.task.retries"
 msgstr "Wiederholungen {count}"
 

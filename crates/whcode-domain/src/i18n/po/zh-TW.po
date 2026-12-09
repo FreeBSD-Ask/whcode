@@ -1328,6 +1328,21 @@ msgstr "主題：{theme}"
 msgid "gui.task.abort"
 msgstr "中止"
 
+msgid "gui.task.bucket.earlier"
+msgstr "更早"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "近 24 小時"
+
+msgid "gui.task.bucket.week"
+msgstr "近 7 天"
+
+msgid "gui.task.group_status"
+msgstr "按狀態分組"
+
+msgid "gui.task.group_timeline"
+msgstr "按時間線分組"
+
 msgid "gui.task.retries"
 msgstr "已重試 {count} 次"
 

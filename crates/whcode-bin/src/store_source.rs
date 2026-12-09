@@ -382,6 +382,7 @@ impl StoreViewSource {
                 status: card.status.as_str().to_string(),
                 retry_count: card.retry_count,
                 parent_id: card.parent_id,
+                updated_at_ms: card.updated_at_ms,
             })
             .collect();
         Ok(snapshot)

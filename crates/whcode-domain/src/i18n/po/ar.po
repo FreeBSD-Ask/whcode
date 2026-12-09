@@ -1328,6 +1328,21 @@ msgstr "السمة: {theme}"
 msgid "gui.task.abort"
 msgstr "إيقاف"
 
+msgid "gui.task.bucket.earlier"
+msgstr "أقدم"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "آخر 24 ساعة"
+
+msgid "gui.task.bucket.week"
+msgstr "آخر 7 أيام"
+
+msgid "gui.task.group_status"
+msgstr "تجميع حسب الحالة"
+
+msgid "gui.task.group_timeline"
+msgstr "تجميع حسب الخط الزمني"
+
 msgid "gui.task.retries"
 msgstr "محاولات {count}"
 

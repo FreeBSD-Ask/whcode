@@ -1328,6 +1328,21 @@ msgstr "Tema: {theme}"
 msgid "gui.task.abort"
 msgstr "Abortar"
 
+msgid "gui.task.bucket.earlier"
+msgstr "Más antiguo"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "Últimas 24 horas"
+
+msgid "gui.task.bucket.week"
+msgstr "Últimos 7 días"
+
+msgid "gui.task.group_status"
+msgstr "Agrupar por estado"
+
+msgid "gui.task.group_timeline"
+msgstr "Agrupar por cronología"
+
 msgid "gui.task.retries"
 msgstr "Reintentos {count}"
 
