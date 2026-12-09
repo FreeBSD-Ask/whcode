@@ -59,8 +59,9 @@
   `FeedbackModel`（reported／unreported＋原因），脱敏新增 token 计数键白名单
   （`is_token_count_key_name`；`refresh_tokens` 与未登记 `*_tokens` 仍脱敏）。FR-830 基线任务
   与 Check 532 本地取证勾选。FR-844 部分落地：分享包新增降级摘要（两类分组、文件类在前、
-  全局最多 5 条、其余计 omitted、空组不生成），`ShareExport.degraded` 给出总数；二次确认 UI
-  与撤销／删除确认未接。FR-841 部分落地：技能扫描改为分级诊断（根级失败一条且结果为空、
+  全局最多 5 条、其余计 omitted、空组不生成），`ShareExport.degraded` 给出总数；`plan_session`
+  预检令牌与 `export_session_confirmed` 二次确认（材料变化即拒绝且不写盘）；分享包不写会话标识；
+  二次确认 UI 与撤销／删除确认未接。FR-841 部分落地：技能扫描改为分级诊断（根级失败一条且结果为空、
   条目级失败只跳过该条目、ENOENT／ENOTDIR 不记诊断、去重保序且 ≤32 条）；node-repl 面缺。
   FR-840 部分落地：`subagent_model` 三态互斥设置与裁决（Coding Plan 下 GLM-5.4／5.3 切
   GLM-5.3-Flash 并补最高档，Flash 缺失回退继承，显式覆盖缺模型／档位报错）；编排器补 `parked`

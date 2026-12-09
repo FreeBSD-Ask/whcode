@@ -4458,6 +4458,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `collect_share_issues` 从已脱敏事件派生（`[REDACTED]` 记简化显示，`artifact`／`attachment`
   非空引用记未上传文件，每事件每类一条，只写序号不复述路径）；导出主体新增 `degraded` 分组，
   `ShareExport.degraded` 给出总数。测试 4 项（分组排序与上限、空组、导出两类派生、无降级为空）。
+  **续（2026-12-08）**：新增 `plan_session`（材料计数＋降级摘要＋确认令牌）与
+  `export_session_confirmed`（重新收集材料并比对令牌，不符或材料变化即拒绝且不写盘）；分享包不再
+  写入会话 ID（默认排除会话标识）。测试 2 项（令牌随材料变化、错误／过期令牌拒绝且无残留、
+  重新预检后可导出）。
   **未取得**：二次确认 UI（当前无生产分享入口）、撤销／删除确认、服务端 TTL 告知（本地导出无签名
   URL，不适用）、CI 回填；故不勾选。
 

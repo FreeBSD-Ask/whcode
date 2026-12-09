@@ -211,62 +211,171 @@ pub struct ShareExport {
 ///
 /// 缺 [`Capability::SessionRead`]、会话不存在、目标已存在/路径非法、超过字节上限
 /// 或读写失败时返回 [`WhError`]。
-pub fn export_session(
+/// 分享预检计划（二次确认的前置结果；不含正文与凭据）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SharePlan {
+    /// 会话 ID（仅本地返回，不写入分享包）。
+    pub session_id: String,
+    /// 将导出的事件数。
+    pub events: usize,
+    /// 将导出的任务数。
+    pub tasks: usize,
+    /// 事件是否因上限截断。
+    pub truncated: bool,
+    /// 降级摘要（两类分组、最多 5 条、其余计 omitted）。
+    pub degraded: ShareIssueSummary,
+    /// 确认令牌：材料（会话、事件、任务、截断、降级）变化即失配。
+    pub confirmation: String,
+}
+
+/// 一次分享导出的材料（预检与确认共用同一收集路径）。
+struct ShareMaterials {
+    session: whcode_store::SessionRow,
+    events: Vec<Value>,
+    tasks: Vec<Value>,
+    truncated: bool,
+    issues: Vec<ShareIssue>,
+}
+
+impl ShareMaterials {
+    /// 确认令牌：对材料规范 JSON 求 SHA-256；不写入分享包。
+    fn confirmation(&self) -> Result<String, WhError> {
+        let issues: Vec<(&str, &str)> = self
+            .issues
+            .iter()
+            .map(|issue| (issue.kind.as_str(), issue.detail.as_str()))
+            .collect();
+        let canonical = canonicalize(&json!({
+            "session": self.session.id,
+            "events": self.events,
+            "tasks": self.tasks,
+            "truncated": self.truncated,
+            "issues": issues,
+        }));
+        let bytes = serde_json::to_vec(&canonical).map_err(|err| {
+            WhError::new(ErrorCode::Internal, format!("分享材料序列化失败：{err}"))
+        })?;
+        Ok(crate::cert::sha256_hex(&bytes))
+    }
+
+    /// 分享包主体：会话元数据（不含会话 ID）、任务、事件、降级摘要与计数。
+    fn body(&self, now_ms: u64) -> Value {
+        json!({
+            "kind": "whcode-session-share",
+            "share_schema_version": SHARE_SCHEMA_VERSION,
+            "schema_version": whcode_domain::SCHEMA_VERSION,
+            "created_at_ms": now_ms,
+            "trace_level": TraceLevel::Redacted.as_str(),
+            "redacted": true,
+            "session": {
+                "title": self.session.title,
+                "created_at_ms": self.session.created_at_ms,
+                "last_active_at_ms": self.session.last_active_at_ms,
+                "model": self.session.model,
+                "archived": self.session.archived,
+                "status": self.session.status,
+                "stage": self.session.stage,
+            },
+            "tasks": self.tasks,
+            "events": self.events,
+            "degraded": summarize_share_issues(&self.issues),
+            "counts": {
+                "tasks": self.tasks.len(),
+                "events": self.events.len(),
+                "truncated": self.truncated,
+            },
+        })
+    }
+}
+
+fn collect_materials(
     conn: &Connection,
     policy: &dyn Policy,
     actor: &Actor,
     session_id: &str,
-    out: &Path,
-    now_ms: u64,
-) -> Result<ShareExport, WhError> {
-    require(policy, actor, Capability::SessionRead)?;
-    if out.as_os_str().is_empty() {
-        return Err(WhError::invalid_state("分享导出必须给出目标文件路径"));
-    }
+) -> Result<ShareMaterials, WhError> {
     let session = whcode_store::get_session(conn, session_id)?.ok_or_else(|| {
         WhError::new(
             ErrorCode::NotFound,
             format!("会话不存在：{session_id}；用 session list 查看现存会话，或核对会话 ID 后重试"),
         )
     })?;
+    let (events, truncated) = collect_events(conn, policy, actor, session_id)?;
+    let tasks = collect_tasks(conn, session_id)?;
+    let issues = collect_share_issues(&events);
+    Ok(ShareMaterials {
+        session,
+        events,
+        tasks,
+        truncated,
+        issues,
+    })
+}
+
+/// 导出前的预检：材料计数、降级摘要与确认令牌；不写盘。
+///
+/// # Errors
+///
+/// 缺 [`Capability::SessionRead`]、会话不存在或读取失败时返回 [`WhError`]。
+pub fn plan_session(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+) -> Result<SharePlan, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    let materials = collect_materials(conn, policy, actor, session_id)?;
+    Ok(SharePlan {
+        session_id: materials.session.id.clone(),
+        events: materials.events.len(),
+        tasks: materials.tasks.len(),
+        truncated: materials.truncated,
+        degraded: summarize_share_issues(&materials.issues),
+        confirmation: materials.confirmation()?,
+    })
+}
+
+/// 带二次确认的导出：`confirmation` 必须等于本次重新收集材料算出的令牌。
+///
+/// 预检后材料发生变化（新事件、任务变化、降级变化）或令牌不符时拒绝且不写盘。
+///
+/// # Errors
+///
+/// 缺能力、会话不存在、目标已存在／路径非法、确认不符、超过字节上限或读写失败。
+pub fn export_session_confirmed(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    out: &Path,
+    now_ms: u64,
+    confirmation: &str,
+) -> Result<ShareExport, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    if out.as_os_str().is_empty() {
+        return Err(WhError::invalid_state("分享导出必须给出目标文件路径"));
+    }
     if out.exists() {
         return Err(WhError::invalid_state(format!(
             "目标文件已存在：{}（不覆盖；换一个路径或先移除）",
             out.display()
         )));
     }
+    let materials = collect_materials(conn, policy, actor, session_id)?;
+    if materials.confirmation()? != confirmation {
+        return Err(WhError::invalid_state(
+            "分享材料在预检后已变化（或确认令牌不符）：请重新预检并确认",
+        ));
+    }
+    write_materials(&materials, out, now_ms)
+}
 
-    let (events, truncated) = collect_events(conn, policy, actor, session_id)?;
-    let tasks = collect_tasks(conn, session_id)?;
-    let issues = collect_share_issues(&events);
-    let degraded_total = issues.len();
-    let degraded = summarize_share_issues(&issues);
-    let body = json!({
-        "kind": "whcode-session-share",
-        "share_schema_version": SHARE_SCHEMA_VERSION,
-        "schema_version": whcode_domain::SCHEMA_VERSION,
-        "created_at_ms": now_ms,
-        "trace_level": TraceLevel::Redacted.as_str(),
-        "redacted": true,
-        "session": {
-            "id": session.id,
-            "title": session.title,
-            "created_at_ms": session.created_at_ms,
-            "last_active_at_ms": session.last_active_at_ms,
-            "model": session.model,
-            "archived": session.archived,
-            "status": session.status,
-            "stage": session.stage,
-        },
-        "tasks": tasks,
-        "events": events,
-        "degraded": degraded,
-        "counts": {
-            "tasks": tasks.len(),
-            "events": events.len(),
-            "truncated": truncated,
-        },
-    });
+fn write_materials(
+    materials: &ShareMaterials,
+    out: &Path,
+    now_ms: u64,
+) -> Result<ShareExport, WhError> {
+    let body = materials.body(now_ms);
     let canonical = canonicalize(&body);
     let body_bytes = serde_json::to_vec(&canonical)
         .map_err(|err| WhError::new(ErrorCode::Internal, format!("分享包序列化失败：{err}")))?;
@@ -285,13 +394,42 @@ pub fn export_session(
         path: out.display().to_string(),
         sha256: digest,
         bytes: file_bytes.len(),
-        events: body["counts"]["events"].as_u64().unwrap_or(0) as usize,
-        tasks: body["counts"]["tasks"].as_u64().unwrap_or(0) as usize,
-        truncated,
+        events: materials.events.len(),
+        tasks: materials.tasks.len(),
+        truncated: materials.truncated,
         redacted: true,
         trace_level: TraceLevel::Redacted.as_str().to_string(),
-        degraded: degraded_total,
+        degraded: materials.issues.len(),
     })
+}
+
+/// 导出会话分享包到本地文件（显式调用即用户确认；UI 流程用
+/// [`plan_session`]＋[`export_session_confirmed`]）。
+///
+/// # Errors
+///
+/// 缺 [`Capability::SessionRead`]、会话不存在、目标已存在/路径非法、超过字节上限
+/// 或读写失败时返回 [`WhError`]。
+pub fn export_session(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    out: &Path,
+    now_ms: u64,
+) -> Result<ShareExport, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    if out.as_os_str().is_empty() {
+        return Err(WhError::invalid_state("分享导出必须给出目标文件路径"));
+    }
+    if out.exists() {
+        return Err(WhError::invalid_state(format!(
+            "目标文件已存在：{}（不覆盖；换一个路径或先移除）",
+            out.display()
+        )));
+    }
+    let materials = collect_materials(conn, policy, actor, session_id)?;
+    write_materials(&materials, out, now_ms)
 }
 
 /// 分页读取事件并按 `redacted` 级脱敏；返回（事件值，是否截断）。
@@ -675,6 +813,82 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(&out).expect("读文件")).expect("解析");
         assert_eq!(document["body"]["degraded"]["groups"], json!([]));
         assert_eq!(document["body"]["degraded"]["omitted"], 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// FR-844：预检给材料计数与确认令牌，材料变化即换令牌。
+    #[test]
+    fn plan_reports_materials_and_confirmation_tracks_content() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "预检会话", "active", 1_000).expect("创建");
+        insert_event(&conn, 1, "S-1", r#"{"note":"第一段"}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let first = plan_session(&conn, &policy, &actor, "S-1").expect("预检");
+        assert_eq!(first.session_id, "S-1");
+        assert_eq!(first.events, 1);
+        assert_eq!(first.tasks, 0);
+        assert!(!first.truncated);
+
+        insert_event(&conn, 2, "S-1", r#"{"note":"第二段"}"#);
+        let second = plan_session(&conn, &policy, &actor, "S-1").expect("预检");
+        assert_eq!(second.events, 2);
+        assert_ne!(first.confirmation, second.confirmation, "材料变化即换令牌");
+    }
+
+    /// FR-844：确认令牌不符或材料在预检后变化时拒绝且不写盘；重新预检后可导出。
+    #[test]
+    fn confirmed_export_rejects_stale_confirmation_and_writes_nothing() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "确认会话", "active", 1_000).expect("创建");
+        insert_event(&conn, 1, "S-1", r#"{"note":"第一段"}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("confirm");
+        let out = dir.join("share.json");
+        let plan = plan_session(&conn, &policy, &actor, "S-1").expect("预检");
+
+        let wrong = export_session_confirmed(
+            &conn,
+            &policy,
+            &actor,
+            "S-1",
+            &out,
+            2_000,
+            "0000000000000000000000000000000000000000000000000000000000000000",
+        )
+        .expect_err("错误令牌必须拒绝");
+        assert!(wrong.to_string().contains("重新预检"), "{wrong}");
+        assert!(!out.exists(), "拒绝不得留下半成品");
+
+        insert_event(&conn, 2, "S-1", r#"{"note":"预检后新增"}"#);
+        let stale = export_session_confirmed(
+            &conn,
+            &policy,
+            &actor,
+            "S-1",
+            &out,
+            2_000,
+            &plan.confirmation,
+        )
+        .expect_err("预检后材料变化必须拒绝");
+        assert!(stale.to_string().contains("重新预检"), "{stale}");
+        assert!(!out.exists());
+
+        let plan = plan_session(&conn, &policy, &actor, "S-1").expect("重新预检");
+        let exported = export_session_confirmed(
+            &conn,
+            &policy,
+            &actor,
+            "S-1",
+            &out,
+            2_000,
+            &plan.confirmation,
+        )
+        .expect("确认后导出");
+        assert_eq!(exported.events, 2);
+        let text = std::fs::read_to_string(&out).expect("读文件");
+        assert!(!text.contains("S-1"), "分享包不写会话标识");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
