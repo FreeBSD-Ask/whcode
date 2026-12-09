@@ -4311,7 +4311,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **部分完成（2026-12-08）**：GUI 历史按角色分渲染——user 消息纯文本（不经 markdown）并附复制
   按钮（`Message::CopyText` → `iced::clipboard::write`），assistant／tool 保持 markdown；
   `history_role_kind` 单测通过，`gui.chat.copy` 键 ×13 套并同步 PO，gui 92 项全绿。
-  **未取得**：左侧轮次 rail 与跳转、`canEdit` 投影裁决、编辑态占位与提交；故不勾选。
+  **续（2026-12-09）**：左侧 query rail——≥2 个 query 且宽度 ≥800px 才显示，低于阈值隐藏且不预留
+  占位；条宽基准 8px、悬停峰值 24px、相邻 20.4／15px；点击经滚动区 ID＋`snap_to` 相对偏移跳转；
+  2 项新测试（阈值与山峰宽度、query 下标与偏移），gui 96 项全绿。
+  **未取得**：`canEdit` 投影裁决、编辑态占位与提交；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

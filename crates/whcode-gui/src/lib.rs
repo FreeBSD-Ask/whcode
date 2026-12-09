@@ -414,6 +414,44 @@ fn history_role_kind(role: &str) -> HistoryKind {
     }
 }
 
+/// 轮次导航 rail 是否显示（T464／FR-834）：至少两个可导航 query 且宽度达
+/// [`RAIL_MIN_WIDTH`]；低于阈值隐藏且不预留占位。
+fn rail_visible(width: f32, queries: usize) -> bool {
+    queries >= 2 && width >= RAIL_MIN_WIDTH
+}
+
+/// 可导航 query 在历史中的下标（user 消息即一轮的起点）。
+fn query_indexes(history: &[(String, String)]) -> Vec<usize> {
+    history
+        .iter()
+        .enumerate()
+        .filter(|(_, (role, _))| role == "user")
+        .map(|(index, _)| index)
+        .collect()
+}
+
+/// 单个导航条宽度：基准 8px；hover 峰值 24px，相邻两级 20.4px 与 15px。
+fn rail_bar_width(index: usize, hovered: Option<usize>) -> f32 {
+    let base = 8.0;
+    let Some(hovered) = hovered else {
+        return base;
+    };
+    match index.abs_diff(hovered) {
+        0 => RAIL_HOT_ZONE,
+        1 => 20.4,
+        2 => 15.0,
+        _ => base,
+    }
+}
+
+/// 跳转到第 `position` 个 query 的相对偏移（0 顶、1 底；无 query 时为 0）。
+fn rail_offset(position: usize, queries: usize) -> f32 {
+    if queries == 0 {
+        return 0.0;
+    }
+    (position as f32 / queries as f32).clamp(0.0, 1.0)
+}
+
 /// 从工具输出识别 unified diff 并投影为有界行列表（T446）。
 ///
 /// 判据要求**同时**出现文件头（`+++ `）与块头（`@@`），避免把普通输出误判为
@@ -1367,6 +1405,10 @@ enum Message {
     ActivityToggle,
     /// 关闭 Activity 详情。
     ActivityClose,
+    /// 轮次导航 rail 悬停（T464／FR-834；`None` = 离开）。
+    RailHover(Option<usize>),
+    /// 跳转到第 n 个 query（按相对偏移滚动）。
+    RailJump(usize),
     /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
     /// 终端执行当前行（ADR-114）。
@@ -1456,6 +1498,8 @@ struct State {
     changes_open: bool,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
     activity_open: bool,
+    /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
+    rail_hover: Option<usize>,
     /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
     notices: std::collections::VecDeque<(String, String)>,
     /// 当前 turn 的会话（完成通知路由用）。
@@ -1720,6 +1764,7 @@ impl State {
             file_changes: None,
             changes_open: false,
             activity_open: false,
+            rail_hover: None,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
             pane_count: 1,
@@ -3144,6 +3189,21 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.activity_open = false;
             return Task::none();
         }
+        Message::RailHover(position) => {
+            state.rail_hover = position;
+            return Task::none();
+        }
+        Message::RailJump(position) => {
+            let queries = query_indexes(&state.chat_history).len();
+            let fraction = rail_offset(position, queries);
+            return iced::widget::operation::snap_to(
+                iced::widget::Id::new(CHAT_SCROLL_ID),
+                iced::widget::operation::RelativeOffset::<Option<f32>> {
+                    x: None,
+                    y: Some(fraction),
+                },
+            );
+        }
         Message::TerminalInputChanged(text) => {
             state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
             return Task::none();
@@ -3923,6 +3983,12 @@ const CHAT_DOCK_RESERVE: f32 = 132.0;
 const CHANGES_PANEL_ROWS: usize = 8;
 /// Changes 浮层的 Git 行上限。
 const CHANGES_GIT_ROWS: usize = 12;
+/// 轮次导航 rail 的显示阈值（ZCode 4.2：会话容器 ≥800px 且至少两个可导航 query）。
+const RAIL_MIN_WIDTH: f32 = 800.0;
+/// rail 的点击热区宽度（山峰峰值）。
+const RAIL_HOT_ZONE: f32 = 24.0;
+/// 对话滚动区 ID（rail 跳转目标）。
+const CHAT_SCROLL_ID: &str = "chat-transcript";
 
 /// 追加流式增量到缓冲（有界：超 `CHAT_STREAMING_CAP_BYTES` 截断并忽略后续）。
 fn append_streaming(buffer: &mut String, delta: &str) {
@@ -5582,6 +5648,23 @@ fn composer_style(theme: GuiTheme) -> container::Style {
         },
         shadow: Shadow::default(),
         snap: true,
+    }
+}
+
+/// 轮次导航条样式（T464／FR-834）：悬停峰值用主文字色，其余用次级色。
+fn rail_segment_style(theme: GuiTheme, active: bool) -> container::Style {
+    let colors = control_colors(theme);
+    container::Style {
+        background: Some(Background::Color(if active {
+            colors.primary
+        } else {
+            colors.subtle
+        })),
+        border: Border {
+            radius: iced::border::radius(2.0),
+            ..Border::default()
+        },
+        ..container::Style::default()
     }
 }
 
@@ -7265,13 +7348,49 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     } else {
         // FR-812：composer 以 dock 形态覆盖在会话区底部；正文末尾预留 dock 高度，
         // 滚动到底时最后一条消息不被输入卡遮住（原生端无 CSS sticky 的等价实现）。
-        scrollable(
+        let transcript = scrollable(
             container(column(body))
                 .width(Length::Fill)
                 .padding(Padding::default().bottom(CHAT_DOCK_RESERVE)),
         )
-        .height(Length::Fill)
-        .into()
+        .id(iced::widget::Id::new(CHAT_SCROLL_ID))
+        .height(Length::Fill);
+        // 轮次导航 rail（T464／FR-834）：≥2 个 query 且宽度达阈值才出现；
+        // 低于阈值完全隐藏，不预留 48px 占位。
+        let queries = query_indexes(&state.chat_history);
+        if rail_visible(state.size.width, queries.len()) {
+            let mut bars: Vec<Element<'_, Message>> = Vec::new();
+            for position in 0..queries.len() {
+                let width = rail_bar_width(position, state.rail_hover);
+                let active = state.rail_hover == Some(position);
+                bars.push(
+                    mouse_area(
+                        container(column![])
+                            .width(Length::Fixed(width))
+                            .height(Length::FillPortion(1))
+                            .style(move |_theme| rail_segment_style(theme, active)),
+                    )
+                    .on_enter(Message::RailHover(Some(position)))
+                    .on_exit(Message::RailHover(None))
+                    .on_press(Message::RailJump(position))
+                    .into(),
+                );
+            }
+            row![
+                container(column(bars).spacing(SPF_1).align_x(iced::Alignment::Center))
+                    .width(Length::Fixed(RAIL_HOT_ZONE))
+                    .height(Length::Fill)
+                    .padding(
+                        Padding::default()
+                            .top(f32::from(SP_2))
+                            .bottom(CHAT_DOCK_RESERVE),
+                    ),
+                transcript,
+            ]
+            .into()
+        } else {
+            transcript.into()
+        }
     };
     // whcode composer：输入框与操作同在一个圆角卡片里——上为输入、下为模型与按钮，
     // 发送在最右（主操作），不再是三行分离控件。
@@ -13130,5 +13249,34 @@ mod tests {
         state.load_background_tasks();
         assert!(state.background_tasks.is_empty());
         assert!(state.background_error.is_some(), "失败显式，不伪造空列表");
+    }
+
+    /// T464／FR-834：rail 阈值与条宽山峰。
+    #[test]
+    fn rail_visibility_and_peak_widths() {
+        assert!(!rail_visible(799.0, 3), "低于 800px 隐藏");
+        assert!(rail_visible(800.0, 2), "达阈值且两个 query");
+        assert!(!rail_visible(1200.0, 1), "单个 query 不需要导航");
+        assert_eq!(rail_bar_width(0, None), 8.0, "无悬停为基准宽");
+        assert_eq!(rail_bar_width(3, Some(3)), RAIL_HOT_ZONE);
+        assert_eq!(rail_bar_width(2, Some(3)), 20.4);
+        assert_eq!(rail_bar_width(4, Some(3)), 20.4);
+        assert_eq!(rail_bar_width(1, Some(3)), 15.0);
+        assert_eq!(rail_bar_width(0, Some(3)), 8.0, "两级之外回到基准");
+    }
+
+    /// T464／FR-834：query 下标与跳转偏移有界。
+    #[test]
+    fn rail_query_indexes_and_offsets() {
+        let history = vec![
+            ("user".to_string(), "a".to_string()),
+            ("assistant".to_string(), "b".to_string()),
+            ("user".to_string(), "c".to_string()),
+        ];
+        assert_eq!(query_indexes(&history), vec![0, 2]);
+        assert_eq!(rail_offset(0, 3), 0.0);
+        assert!((rail_offset(1, 3) - 1.0 / 3.0).abs() < f32::EPSILON);
+        assert!((rail_offset(2, 3) - 2.0 / 3.0).abs() < f32::EPSILON);
+        assert_eq!(rail_offset(9, 0), 0.0, "无 query 不除零");
     }
 }
