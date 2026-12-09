@@ -179,6 +179,17 @@ pub trait ShellExecutor: Send + Sync {
         let _ = task_id;
         Err(background_unsupported())
     }
+
+    /// 列出全部任务快照（运行中在前，其后按 id；每项尾部有界）。
+    ///
+    /// 供前端任务视图使用（不经模型工具暴露）；默认不支持。
+    ///
+    /// # Errors
+    ///
+    /// 执行器不支持或读取失败时返回错误。
+    fn task_list(&self) -> Result<Vec<TaskSnapshot>, WhError> {
+        Err(background_unsupported())
+    }
 }
 
 fn background_unsupported() -> WhError {

@@ -369,6 +369,30 @@ impl ShellExecutor for GitBashShellExecutor {
         join_readers_bounded(readers);
         self.task_output(task_id, whcode_tools::MAX_TASK_TAIL_BYTES)
     }
+
+    fn task_list(&self) -> Result<Vec<whcode_tools::TaskSnapshot>, WhError> {
+        let mut tasks = self
+            .tasks
+            .tasks
+            .lock()
+            .map_err(|_| WhError::internal("后台任务表锁中毒"))?;
+        let mut snapshots: Vec<whcode_tools::TaskSnapshot> = tasks
+            .iter_mut()
+            .map(|(id, task)| {
+                task.refresh();
+                task.snapshot(id, whcode_tools::MAX_TASK_TAIL_BYTES)
+            })
+            .collect();
+        // 运行中在前，其余按 id（稳定顺序，便于界面扫描）。
+        snapshots.sort_by(|left, right| {
+            let left_running = left.status == whcode_tools::TaskStatus::Running;
+            let right_running = right.status == whcode_tools::TaskStatus::Running;
+            right_running
+                .cmp(&left_running)
+                .then_with(|| left.task_id.cmp(&right.task_id))
+        });
+        Ok(snapshots)
+    }
 }
 
 /// 后台任务上限（进程内全局）：与 I/O 并发上限同量级（设计档案 §3.3）。
@@ -934,6 +958,23 @@ mod tests {
             .task_output("BG-404", 1024)
             .expect_err("未知任务");
         assert_eq!(unknown.code, ErrorCode::NotFound);
+        // 列表：全部任务可见，运行中在前；停止后仍在列表里（终态保留）。
+        let listed = governance.executor.task_list().expect("任务列表");
+        assert_eq!(listed.len(), MAX_BACKGROUND_TASKS);
+        assert!(
+            listed
+                .iter()
+                .all(|task| task.status == whcode_tools::TaskStatus::Running),
+            "在途任务全部为运行中"
+        );
+        governance.executor.task_stop(&ids[0]).expect("停止第一个");
+        let listed = governance.executor.task_list().expect("任务列表");
+        assert_eq!(listed.len(), MAX_BACKGROUND_TASKS, "终态任务保留");
+        assert_eq!(
+            listed.last().map(|task| task.status),
+            Some(whcode_tools::TaskStatus::Stopped),
+            "运行中在前、终态在后"
+        );
         // 治理束析构即回收全部在途任务（进程内任务表 Drop）。
         drop(governance);
         let _ = std::fs::remove_dir_all(&ws);
