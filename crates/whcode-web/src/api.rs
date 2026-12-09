@@ -1404,6 +1404,46 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/permission-mode") => {
+            // 权限模式状态（T442／FR-813／ADR-064 修订）：最新一条 `PermissionModeChanged`
+            // 即当前值；从未切换＝ask 且 `seq` 为 null（正确的空，不用 404 冒充不存在）。
+            let Some(session) = query_value("session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            match whcode_app::current_permission_mode(conn, &policy, actor, session) {
+                Ok(view) => HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session_id": session,
+                        "mode": view.mode,
+                        "yolo": view.yolo,
+                        "seq": view.seq,
+                    }),
+                ),
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/permission-mode") => {
+            // 用户侧切换：用户即决策者，落 `PermissionModeChanged`（source=user，可撤销）。
+            let result = (|| -> Result<serde_json::Value, WhError> {
+                let body = json_body(request)?;
+                let session = body_str(&body, "session")?.to_string();
+                let mode = body_str(&body, "mode")?.to_string();
+                let view = whcode_app::set_permission_mode(conn, &policy, actor, &session, &mode)?;
+                Ok(serde_json::json!({
+                    "schema_version": whcode_domain::SCHEMA_VERSION,
+                    "session_id": session,
+                    "mode": view.mode,
+                    "yolo": view.yolo,
+                    "seq": view.seq,
+                }))
+            })();
+            match result {
+                Ok(value) => HttpResponse::json(200, &value),
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/preimages") => {
             // 前像清单（T289／FR-776／ADR-068）：新→旧、有界；跳过行只带原因不带内容。
             let Some(session) = query_value("session") else {
@@ -4059,6 +4099,99 @@ mod tests {
 
     /// 对话剪枝路由（T288／FR-775／ADR-068）：从未回退＝两字段 null；非法边界 400；
     /// 缺失会话 404；回退后状态可读回。
+    #[test]
+    fn permission_mode_route_reports_state_and_user_toggle() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-Y', '权限', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("创建");
+
+        let req = request(Method::Get, "/api/permission-mode?session=S-Y", false);
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &req,
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["mode"], "ask", "从未切换＝默认 ask");
+        assert_eq!(body["seq"], serde_json::Value::Null, "正确的空：无状态事件");
+
+        let toggle = method_with_json(
+            Method::Post,
+            "/api/permission-mode",
+            &serde_json::json!({ "session": "S-Y", "mode": "yolo" }),
+        );
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &toggle,
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["mode"], "yolo");
+        assert_eq!(body["yolo"], true);
+        assert!(body["seq"].is_number(), "切换后有序号");
+
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &req,
+            &actor,
+        );
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["mode"], "yolo", "状态可读回");
+
+        let missing_param = request(Method::Get, "/api/permission-mode", false);
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &missing_param,
+            &actor,
+        );
+        assert_eq!(response.status, 400, "缺 session 参数");
+
+        let missing_session = request(Method::Get, "/api/permission-mode?session=S-404", false);
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &missing_session,
+            &actor,
+        );
+        assert_eq!(response.status, 404, "不存在的会话");
+
+        let invalid_mode = method_with_json(
+            Method::Post,
+            "/api/permission-mode",
+            &serde_json::json!({ "session": "S-Y", "mode": "auto" }),
+        );
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &invalid_mode,
+            &actor,
+        );
+        assert_eq!(response.status, 400, "非法模式显式拒绝");
+    }
+
     #[test]
     fn rewind_route_reports_boundary_and_rejects_invalid_targets() {
         let mut conn = migrated();

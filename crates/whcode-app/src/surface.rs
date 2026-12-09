@@ -2203,8 +2203,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
             },
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "GET/POST /api/permission-mode（app::current_permission_mode／set_permission_mode）",
             },
         ],
     },
