@@ -11,7 +11,7 @@
 - **校验**：`cargo test -p whcode-tests --test whcode4_parity`；行序、状态枚举、缺口 FR 与
   有意差异理由缺失即失败。
 - **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
-- **最后更新**：2026-12-08（基线 4.2.0 重判：上游增量触及的既有面由 `已对齐` 降为 `部分` 并补
+- **最后更新**：2026-12-09（权限模式的 Web 路由与 GUI 风险确认、后台任务列表接口回填；基线 4.2.0 行不变）。：上游增量触及的既有面由 `已对齐` 降为 `部分` 并补
   FR-831—849／T461—479／Check 533—551；新增 16 行；统计见 §3）。
 
 ## 1. 域级矩阵
@@ -26,7 +26,7 @@
 | A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | FR-806 部分 | 缺 | FR-810／T439 | 上下文协议变化 |
 | B 工具系统 | 内建工具全家桶 | `docs/tools/*.md` | ADR-048／T213—T219 | 已对齐 | 既有 FR-725—729 | 工具目录变化 |
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | FR-743／T256—T257 | 已对齐 | 既有 FR-743 | 卡片状态机变化 |
-| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | `shell` 的 `run_in_background`（立即返回任务 id）＋`task_output`（8 KiB 有界尾读）／`task_stop`（幂等）；进程内共享任务表（在途上限 4、终态保留 16、满额 Backpressure、8 MiB／任务有界输出、Drop 全量回收，`GitBashShellExecutor`）；真实进程测试与单次资源测量（线程 10／句柄 164／RSS 10.7 MB）。缺：bash 输出的 side pane 标签页与暂停跟随等 UI、超时自动转后台、Job Object 级进程树收口 | 部分 | FR-814／T443／Check 515；增量 FR-832／T462／Check 534；设计档案 `docs/analysis/background-shell-tasks-design-2026-12-08.md` | 后台任务语义变化 |
+| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | `shell` 的 `run_in_background`（立即返回任务 id）＋`task_output`（8 KiB 有界尾读）／`task_stop`（幂等）／`task_list`（前端任务视图，不经模型工具暴露）；进程内共享任务表（在途上限 4、终态保留 16、满额 Backpressure、8 MiB／任务有界输出、Drop 全量回收，`GitBashShellExecutor`）；真实进程测试与单次资源测量（线程 10／句柄 164／RSS 10.7 MB）。缺：bash 输出的 side pane 标签页与暂停跟随等 UI、超时自动转后台、Job Object 级进程树收口 | 部分 | FR-814／T443／Check 515；增量 FR-832／T462／Check 534；设计档案 `docs/analysis/background-shell-tasks-design-2026-12-08.md` | 后台任务语义变化 |
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | `view.diff` 默认折叠长上下文（变更行与前后 3 行保留、可展开）并对行文本二次脱敏（Bearer／`sk-`／`token=` 等）；工具卡输出中的 unified diff 同样识别、折叠／展开并复用同一脱敏口径（120 行上限） | 部分 | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 部分 | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 64 KiB 截断 | 已对齐 | 既有 FR-757 | 预算修订 |
@@ -34,7 +34,7 @@
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts` | FR-754／ADR-064 | 已对齐 | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | FR-803 | 已对齐 | 既有 FR-803 | 规则存储变化 |
 | C 权限审批 | 审批卡与记住规则 | `docs/ui/confirm-dialog.md` | GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认） | 部分 | FR-745／T256 | 审批语义或规则存储变化 |
-| C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有（独立维度）；yolo：会话级 `PermissionModeChanged`（只许用户切换、可撤销）、审批闸门自动批准 ask 规则并成对审计（deny 与 fail-closed 不变）、CUI `session permission-mode` 与 TUI `K` 切换。缺：Composer 菜单、启用前的风险确认框与勾选、GUI／Web 开关 | 部分 | FR-813／T442／Check 514 | 模式语义变化 |
+| C 权限审批 | 权限模式（ask／plan／yolo） | `docs/ui/yolo-mode-confirmation.md` | 计划模式有（独立维度）；yolo：会话级 `PermissionModeChanged`（只许用户切换、可撤销）、审批闸门自动批准 ask 规则并成对审计（deny 与 fail-closed 不变）、CUI `session permission-mode`、TUI `K`、GUI 操作面板（切 yolo 前有风险确认行，可取消）与 Web `GET/POST /api/permission-mode`。缺：Composer 菜单化、勾选式风险确认、Web／GUI 的前端控件与当前模式展示 | 部分 | FR-813／T442／Check 514 | 模式语义变化 |
 | C 权限审批 | 工作区信任 | `docs/mcp-*`、`docs/plugin-*` | MCP 信任 ADR-104；skills／hooks 未覆盖 | 部分 | FR-820／T449 | 新执行面出现 |
 | C 权限审批 | 图片输入与浏览器／CUA 设备面 | `docs/browser-use/*`、`docs/cua/*` | 图片闭集（png／jpeg／webp 魔数）、5 MiB 单件／20 MiB 总量／10 张（ADR-112 §7 修订）、工作区词法路径、6 个稳定错误码；设备三能力默认拒绝／显式授权／立即撤销；默认安装不含设备控制（ADR-112）；上传与执行后端未接线 | 部分 | FR-824／T453／Check 525 | 设备执行或上传接线 |
 | D 分叉回滚 | 会话分叉 | `docs/v4-refactor/06-ui.md` | FR-769 | 已对齐 | 既有 FR-769 | 分叉边界变化 |
