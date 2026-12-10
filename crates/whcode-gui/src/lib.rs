@@ -1894,6 +1894,22 @@ impl State {
             .tasks;
     }
 
+    /// 应用窗口尺寸并执行自动收起策略（FR-814／T443；上游
+    /// workspace-resize-auto-collapse 的策略）：只在**变窄**时触发；side pane 只隐藏
+    /// 容器，不清标签与内容；窗口放大后不自动恢复（由用户手动打开）。
+    /// 对话区宽度按实际面板宽度计算（侧栏固定宽＋side pane 固定宽）。
+    fn apply_window_size(&mut self, size: iced::Size) {
+        let narrowed = size.width < self.size.width;
+        self.size = size;
+        if narrowed && self.side_pane_open {
+            let sidebar = f32::from(whcode_domain::theme_tokens::spec::SIDEBAR_WIDTH);
+            let conversation = size.width - sidebar - SIDE_PANE_WIDTH;
+            if conversation < 480.0 {
+                self.side_pane_open = false;
+            }
+        }
+    }
+
     /// 读取后台 shell 任务（FR-814／T443；只读，渲染层有界）。
     ///
     /// 来源未注入时显式置空并记错误，不伪造“没有任务”。
@@ -2982,7 +2998,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 // T447：回合结束后按入队顺序执行等待的目标命令（保序，不丢弃）。
                 state.drain_pending_goals();
             }
-            Message::Resized(size) => state.size = size,
+            Message::Resized(size) => state.apply_window_size(size),
             // 命令面板开关与浏览不触库（T444）；执行类消息在冻结门内显式提示忙碌。
             Message::Shortcut(shortcut) => {
                 let opens = state
@@ -3415,7 +3431,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::Resized(size) => {
-            state.size = size;
+            state.apply_window_size(size);
             return Task::none();
         }
         Message::Key(key) => {
@@ -13180,6 +13196,27 @@ mod tests {
         assert_eq!(history_role_kind("user"), HistoryKind::Plain);
         assert_eq!(history_role_kind("assistant"), HistoryKind::Markdown);
         assert_eq!(history_role_kind("tool"), HistoryKind::Markdown);
+    }
+
+    /// FR-814／T443：窗口变窄时自动收起 side pane；放大不自动恢复，手动打开后保持。
+    #[test]
+    fn narrowing_window_auto_collapses_side_pane_without_restoring() {
+        let mut state = interactive_state(false);
+        state.size = iced::Size::new(1400.0, 900.0);
+        state.side_pane_open = true;
+        // 1400 - 264 - 340 = 796 ≥ 480：不变。
+        let _ = update(&mut state, Message::Resized(iced::Size::new(1200.0, 900.0)));
+        assert!(state.side_pane_open, "对话区仍宽，不收起");
+        // 1200 - 264 - 340 = 596；再窄到 1000 → 396 < 480：收起。
+        let _ = update(&mut state, Message::Resized(iced::Size::new(1000.0, 900.0)));
+        assert!(!state.side_pane_open, "变窄且对话区 <480 必须收起");
+        // 放大不自动恢复。
+        let _ = update(&mut state, Message::Resized(iced::Size::new(1400.0, 900.0)));
+        assert!(!state.side_pane_open, "放大不自动恢复（用户手动打开）");
+        // 手动打开后在足够宽的窗口保持。
+        state.side_pane_open = true;
+        let _ = update(&mut state, Message::Resized(iced::Size::new(1300.0, 900.0)));
+        assert!(state.side_pane_open, "足够宽时手动打开的面保持");
     }
 
     /// T442／FR-813：时间线分组按更新时间分桶，边界与空组正确。
