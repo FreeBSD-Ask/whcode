@@ -518,8 +518,10 @@ const SIDE_TREE_ROWS: usize = 400;
 const SIDE_TASK_ROWS: usize = 100;
 /// side pane 后台任务最多展示条数（有界）。
 const SIDE_BACKGROUND_ROWS: usize = 8;
-/// 每个后台任务最多展示的输出尾部行数（有界）。
+/// 每个后台任务收起时最多展示的输出尾部行数（有界）。
 const SIDE_BACKGROUND_LINES: usize = 3;
+/// 展开详情时最多展示的输出尾部行数（有界；来源尾部本身 ≤8 KiB）。
+const SIDE_BACKGROUND_DETAIL_LINES: usize = 64;
 /// side pane diff 标签渲染行数上限（有界）。
 const SIDE_DIFF_ROWS: usize = 100;
 /// 终端输出通道容量（ADR-114；读线程与 GUI 之间的有界背压）。
@@ -1293,6 +1295,8 @@ enum Message {
     YoloEnableConfirm,
     /// 任务视图在“按状态／按时间线”分组间切换（T442／FR-813）。
     TaskGroupToggle,
+    /// 展开／收起某个后台任务的输出详情（FR-814／T443；同一任务再按即收起）。
+    BackgroundExpand(String),
     /// 取消启用 yolo（保持 ask）。
     YoloEnableCancel,
     /// T447：取消退出，保持计划模式。
@@ -1577,6 +1581,8 @@ struct State {
     side_tasks: Vec<whcode_app::view_source::TaskRow>,
     /// 任务视图是否按时间线分组（false＝按状态；T442／FR-813）。
     task_timeline: bool,
+    /// 已展开详情的后台任务 id（`None`＝全部收起）。
+    background_expanded: Option<String>,
     /// 后台 shell 任务行与最近一次读取错误（FR-814／T443）。
     background_tasks: Vec<BackgroundTaskRow>,
     background_error: Option<String>,
@@ -1720,6 +1726,7 @@ impl State {
             side_preview: None,
             side_tasks: Vec::new(),
             task_timeline: false,
+            background_expanded: None,
             background_tasks: Vec::new(),
             background_error: None,
             background_source: None,
@@ -3660,6 +3667,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::TaskGroupToggle => {
             state.task_timeline = !state.task_timeline;
+            return Task::none();
+        }
+        Message::BackgroundExpand(task_id) => {
+            state.background_expanded = if state.background_expanded.as_deref() == Some(&task_id) {
+                None
+            } else {
+                Some(task_id)
+            };
             return Task::none();
         }
         Message::OpenFilePicker => {
@@ -6557,12 +6572,31 @@ fn side_bash(state: &State) -> Element<'_, Message> {
             .exit_code
             .map(|code| format!(" · {code}"))
             .unwrap_or_default();
-        rows.push(rich_line(
-            &format!("{} [{}]{}", task.task_id, task.status, exit),
-            false,
-            FONT_SM,
-        ));
-        for line in tail_lines(&task.output_tail, SIDE_BACKGROUND_LINES) {
+        let expanded = state.background_expanded.as_deref() == Some(task.task_id.as_str());
+        // 标题即展开开关（同一任务再按收起）；行数始终有界。
+        rows.push(
+            button(rich_line(
+                &format!(
+                    "{}{} [{}]{}",
+                    if expanded { "▾ " } else { "▸ " },
+                    task.task_id,
+                    task.status,
+                    exit
+                ),
+                false,
+                FONT_SM,
+            ))
+            .on_press(Message::BackgroundExpand(task.task_id.clone()))
+            .padding([SP_0_5, SP_1])
+            .style(move |_theme, status| control_button_style(state.theme, Emphasis::Ghost, status))
+            .into(),
+        );
+        let limit = if expanded {
+            SIDE_BACKGROUND_DETAIL_LINES
+        } else {
+            SIDE_BACKGROUND_LINES
+        };
+        for line in tail_lines(&task.output_tail, limit) {
             rows.push(colored_line(&line, false, FONT_XS, subtle));
         }
     }
@@ -13196,6 +13230,22 @@ mod tests {
         assert_eq!(history_role_kind("user"), HistoryKind::Plain);
         assert_eq!(history_role_kind("assistant"), HistoryKind::Markdown);
         assert_eq!(history_role_kind("tool"), HistoryKind::Markdown);
+    }
+
+    /// FR-814／T443：后台任务详情展开是单任务、可逆的。
+    #[test]
+    fn background_detail_expansion_is_single_and_reversible() {
+        let mut state = interactive_state(false);
+        let _ = update(&mut state, Message::BackgroundExpand("BG-1".to_string()));
+        assert_eq!(state.background_expanded.as_deref(), Some("BG-1"));
+        let _ = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
+        assert_eq!(
+            state.background_expanded.as_deref(),
+            Some("BG-2"),
+            "同一时刻只展开一个"
+        );
+        let _ = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
+        assert_eq!(state.background_expanded, None, "再按即收起");
     }
 
     /// FR-814／T443：窗口变窄时自动收起 side pane；放大不自动恢复，手动打开后保持。
