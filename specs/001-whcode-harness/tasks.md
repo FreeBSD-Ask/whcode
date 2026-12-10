@@ -4255,7 +4255,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   additive、可缺席）已落——只认成功完成的 `write_file`／`edit_file`，按轮次开始序取最近，
   迟到完成的旧轮不抢占，规范路径去重且 ≤32 条；schema 升至 v2，Rust 与 `projection.js` 常量同步，
   `ProjectionLog` 跨增量保留快照值。4 项新测试（最近轮、失败与非文件工具、迟到旧轮、去重上限）
-  与 21 项投影测试全绿。**未取得**：`completedActivityCount`、`activeInputClientId`、
+  与 21 项投影测试全绿。**续（2026-12-10）**：`ProjectionSnapshot.completed_activity_count` 已落——
+  `completed_activity_count(&events)` 按 turn 归并，只计成功完成的工具调用；空轮保留最近一个有
+  活动的轮次，失败／超时／停止与拒绝的候选不计入，计数不受预览条数限制（第 101 个成功同样发布）；
+  schema 升至 v3，`projection.js` 常量同步为 3 并在注释登记字段；两项新测试（最近活动轮与回滚、
+  101 边界）通过，投影 20 项、web 101 项全绿。**未取得**：`activeInputClientId`、
   `editUserQuery.replacementKind`（WHCode 缺对应事件／命令）；故不勾选。
 
 - [ ] T462（FR-832／TB-16／ADR-123）会话摘要四类胶囊：输入框上方按 Goal、Todo、Changes、后台活动

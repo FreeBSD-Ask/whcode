@@ -7,12 +7,13 @@
 //
 // 线格式（与 Rust `Serialize` 一致，字段名 snake_case）：
 //   快照：{schema_version, session_id, epoch, seq, rows:[{kind,...}], truncated,
-//          latest_file_changes?}（v2 起可缺席的轮次文件摘要；本 reducer 不消费它）
+//          latest_file_changes?, completed_activity_count}（v2 起可缺席的轮次文件摘要；
+//          v3 起带当前批次已结束活动数；本 reducer 只透传，不自行推导）
 //   增量：{epoch, from_seq, to_seq, ops:[{op:"upsert",row_id,row} | {op:"removed",row_id}]}
 //   重同步帧：projection.snapshot（带 snapshot）／projection.resume（epoch,seq,deltas）／
 //            projection.delta（epoch,from_seq,to_seq,ops）／projection.error。
 
-export const PROJECTION_SCHEMA_VERSION = 2;
+export const PROJECTION_SCHEMA_VERSION = 3;
 
 // 应用结论：与 Rust `ApplyOutcome` 一一对应（含 `schema_mismatch`）。
 export const ApplyOutcome = Object.freeze({

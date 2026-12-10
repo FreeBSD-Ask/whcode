@@ -1272,6 +1272,7 @@ mod tests {
             }],
             truncated: false,
             latest_file_changes: None,
+            completed_activity_count: 0,
         };
         let value = serde_json::to_value(&snapshot).expect("快照序列化");
         for key in [
@@ -1281,6 +1282,7 @@ mod tests {
             "seq",
             "rows",
             "truncated",
+            "completed_activity_count",
         ] {
             assert!(value.get(key).is_some(), "快照缺字段 {key}");
         }

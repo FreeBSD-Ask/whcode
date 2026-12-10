@@ -25,7 +25,8 @@ pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// 投影 schema 版本（字段变化时递增，前端按版本拒绝未知形态）。
 ///
 /// v2：快照新增可缺席的 `latest_file_changes`（FR-831，additive；旧字段语义不变）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 2;
+/// v3：快照新增 `completed_activity_count`（T461，additive）。
+pub const PROJECTION_SCHEMA_VERSION: u32 = 3;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -168,6 +169,11 @@ pub struct ProjectionSnapshot {
     /// 只由成功完成的 `write_file`／`edit_file` 派生；`Bash` 等外部工具不统计，
     /// 不扫描 Git 工作区、不解析模型正文。迟到完成的旧轮不会抢占更新轮次。
     pub latest_file_changes: Option<TurnFileChanges>,
+    /// 当前批次已结束的独立活动数（T461／FR-831）：只计成功完成的工具调用。
+    ///
+    /// 批次按 turn 归并；空轮不切换计数（最近一个有活动的轮次保留），失败与停止不计入，
+    /// 拒绝的候选随失败回滚。计数不受预览条数限制（第 101 个成功同样发布）。
+    pub completed_activity_count: usize,
 }
 
 #[derive(Debug)]
@@ -333,6 +339,55 @@ fn latest_file_changes(events: &[EventRow]) -> Option<TurnFileChanges> {
     files.retain(|file| seen.insert(file.clone()));
     files.truncate(MAX_LATEST_FILE_CHANGES);
     Some(TurnFileChanges { turn_id, files })
+}
+
+/// 当前批次已结束的独立活动数（T461／FR-831）：只计成功完成的工具调用。
+///
+/// 空轮保留最近一个有活动的轮次；失败／超时／停止不计入（拒绝的候选随失败回滚）；
+/// 计数不受预览条数限制。
+fn completed_activity_count(events: &[EventRow]) -> usize {
+    let mut current_turn: Option<String> = None;
+    let mut turn_order: Vec<String> = Vec::new();
+    let mut active: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut succeeded: BTreeMap<String, usize> = BTreeMap::new();
+    for event in events {
+        let value = payload(event);
+        match event.kind.as_str() {
+            "TurnStarted" => {
+                let turn = event
+                    .request_id
+                    .clone()
+                    .unwrap_or_else(|| format!("turn-{}", event.seq));
+                if !turn_order.contains(&turn) {
+                    turn_order.push(turn.clone());
+                }
+                current_turn = Some(turn);
+            }
+            "ToolCallStarted" => {
+                if let Some(turn) = current_turn.clone() {
+                    active.insert(turn);
+                }
+            }
+            "ToolCallFinished" => {
+                let Some(turn) = current_turn.clone() else {
+                    continue;
+                };
+                active.insert(turn.clone());
+                let state = value.get("state").and_then(Value::as_str);
+                let failed = value.get("error_code").is_some()
+                    || matches!(state, Some("failed" | "timed_out" | "cancelled"));
+                if !failed {
+                    *succeeded.entry(turn).or_default() += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    turn_order
+        .iter()
+        .rev()
+        .find(|turn| active.contains(*turn))
+        .map_or(0, |turn| succeeded.get(turn).copied().unwrap_or(0))
 }
 
 fn marker_detail(event: &EventRow) -> Option<String> {
@@ -639,6 +694,7 @@ pub fn projection_snapshot_with_epoch(
         rows: build_rows(&messages, &events),
         truncated,
         latest_file_changes: latest_file_changes(&events),
+        completed_activity_count: completed_activity_count(&events),
     })
 }
 
@@ -701,6 +757,7 @@ pub struct ProjectionLog {
     deltas: VecDeque<ProjectionDelta>,
     truncated: bool,
     latest_file_changes: Option<TurnFileChanges>,
+    completed_activity_count: usize,
 }
 
 impl ProjectionLog {
@@ -715,6 +772,7 @@ impl ProjectionLog {
             deltas: VecDeque::new(),
             truncated: snapshot.truncated,
             latest_file_changes: snapshot.latest_file_changes,
+            completed_activity_count: snapshot.completed_activity_count,
         }
     }
 
@@ -753,6 +811,7 @@ impl ProjectionLog {
             rows: self.rows.clone(),
             truncated: self.truncated,
             latest_file_changes: self.latest_file_changes.clone(),
+            completed_activity_count: self.completed_activity_count,
         }
     }
 
@@ -1058,6 +1117,7 @@ mod sync_tests {
             rows,
             truncated: false,
             latest_file_changes: None,
+            completed_activity_count: 0,
         }
     }
 
@@ -1556,6 +1616,78 @@ mod tests {
             &rows[0],
             ProjectionRow::TurnHeader { state, .. } if state == "running"
         ));
+    }
+
+    /// T461／FR-831：活动计数只取最近一个仍有活动的轮次；新空轮不把计数清零，
+    /// 失败／拒绝的候选随失败回滚（不计入）。
+    #[test]
+    fn completed_activity_count_counts_latest_active_turn_only() {
+        let events = vec![
+            event(1, "TurnStarted", Some("turn-a"), None, "{}"),
+            event(2, "ToolCallStarted", Some("turn-a"), Some("t1"), "{}"),
+            event(
+                3,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("t1"),
+                r#"{"state":"completed"}"#,
+            ),
+            event(4, "ToolCallStarted", Some("turn-a"), Some("t2"), "{}"),
+            event(
+                5,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some("t2"),
+                r#"{"state":"completed"}"#,
+            ),
+            event(6, "TurnStarted", Some("turn-b"), None, "{}"),
+            event(7, "ToolCallStarted", Some("turn-b"), Some("t3"), "{}"),
+            event(
+                8,
+                "ToolCallFinished",
+                Some("turn-b"),
+                Some("t3"),
+                r#"{"state":"completed"}"#,
+            ),
+            event(
+                9,
+                "ToolCallFinished",
+                Some("turn-b"),
+                Some("t4"),
+                r#"{"state":"failed","error_code":"denied"}"#,
+            ),
+            event(10, "TurnStarted", Some("turn-c"), None, "{}"),
+        ];
+        assert_eq!(
+            completed_activity_count(&events),
+            1,
+            "新空轮保留上一批计数；失败与拒绝不计入"
+        );
+    }
+
+    /// T461／FR-831：计数不受预览条数限制——第 101 个成功同样计入。
+    #[test]
+    fn completed_activity_count_is_not_capped_by_preview_window() {
+        let mut events = vec![event(1, "TurnStarted", Some("turn-a"), None, "{}")];
+        for index in 0..101 {
+            let id = format!("t{index}");
+            let started = 2 + index * 2;
+            events.push(event(
+                started,
+                "ToolCallStarted",
+                Some("turn-a"),
+                Some(&id),
+                "{}",
+            ));
+            events.push(event(
+                started + 1,
+                "ToolCallFinished",
+                Some("turn-a"),
+                Some(&id),
+                r#"{"state":"completed"}"#,
+            ));
+        }
+        assert_eq!(completed_activity_count(&events), 101);
     }
 
     #[test]
