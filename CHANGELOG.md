@@ -24,7 +24,9 @@
   ——`apply_edit` 先按回退边界新到旧恢复被回退轮次的前像，再回退对话，文件恢复失败即中止不写回退
   事件（装配根 `CommandExecutor::edit_replace` 接入）；GUI 编辑状态条加默认关闭、发送后复位的开关。
   `completed_activity_count` 按轮次归并成功完成的工具调用，空轮保留上一批计数、失败与拒绝不计、不受
-  预览条数限制（投影 schema 升 v3，前端 reducer 常量同步）。app 475、gui 104、web 101 全绿。
+  预览条数限制（投影 schema 升 v3，前端 reducer 常量同步）。可编辑性收敛为
+  `edit::can_edit_user_message` 单一裁决（最后一条用户消息且无进行中回合），GUI 删除本地规则。
+  app 476、gui 104、web 101 全绿。
 
 - **后台 shell 任务：真实进程执行器与有界任务表（2026-12-08，T443／FR-814 第 2 阶段）**：
   `GitBashShellExecutor` 实现后台三方法：进程内有界任务表（在途上限 4、终态条目保留上限

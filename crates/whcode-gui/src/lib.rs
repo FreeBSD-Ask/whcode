@@ -7449,13 +7449,12 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let history_start = state.chat_history.len().saturating_sub(CHAT_HISTORY_RENDER);
-    // 编辑只开放给最后一条用户消息，且 turn 不在运行（回退需要连接锁）。
-    let last_user_ordinal = state
+    // canEdit 由 `whcode_app::edit` 单一裁决（T464／FR-834）：最后一条用户消息、无进行中回合。
+    let user_count = state
         .chat_history
         .iter()
         .filter(|(role, _)| role == "user")
-        .count()
-        .checked_sub(1);
+        .count();
     let mut user_ordinal = state.chat_history[..history_start]
         .iter()
         .filter(|(role, _)| role == "user")
@@ -7478,7 +7477,11 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                     })
                     .into(),
                 ];
-                if Some(user_ordinal) == last_user_ordinal && !state.turn_running {
+                if whcode_app::edit::can_edit_user_message(
+                    user_ordinal,
+                    user_count,
+                    state.turn_running,
+                ) {
                     actions.push(
                         button(rich_line(
                             state.texts.resolve("gui.chat.edit"),

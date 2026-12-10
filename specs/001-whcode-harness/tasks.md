@@ -4341,7 +4341,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   2 项 GUI 测试（预填／取消、回退命令先于重发），gui 100、bin 195 全绿。
   **续（2026-12-11，编辑文件重置）**：编辑状态条新增“重置文件”开关（默认关），勾选时提交经
   `CommandExecutor::edit_replace` 先写回被回退轮次前像再回退（见 T463）；开关发送后复位，
-  未勾选行为不变。**未取得**：`canEdit` 由投影裁决（当前为 GUI 本地规则）；故不勾选。
+  未勾选行为不变。**续（2026-12-11，canEdit 单一裁决）**：`whcode_app::edit::can_edit_user_message`
+  成为可编辑性的唯一裁决点（最后一条用户消息且无进行中回合），GUI 渲染改用该函数、删除本地
+  `last_user_ordinal` 规则；1 项 app 测试（最后一条／进行中／无消息）通过，app 476、gui 104
+  全绿。**未取得**：投影行 `actions.can_edit` 字段与 Web／CUI 同源接线；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

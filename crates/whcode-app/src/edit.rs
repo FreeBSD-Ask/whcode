@@ -23,6 +23,19 @@ pub const MAX_EDIT_SCAN_EVENTS: usize = 2_000;
 /// 单页条数。
 const PAGE_LIMIT: usize = 200;
 
+/// 用户消息是否可编辑（T464／FR-834；与上游 CLI 投影 `actions.canEdit` 同口径的
+/// **单一裁决点**：只开放给最后一条用户消息，且当前无进行中的回合）。
+///
+/// 前端不得另立规则：本函数是 `canEdit` 的唯一来源，GUI／CUI／Web 均按它决定。
+#[must_use]
+pub fn can_edit_user_message(
+    user_ordinal: usize,
+    total_user_messages: usize,
+    turn_running: bool,
+) -> bool {
+    total_user_messages > 0 && user_ordinal + 1 == total_user_messages && !turn_running
+}
+
 /// 编辑计划：目标消息、回退边界与草稿正文。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditPlan {
@@ -396,6 +409,16 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
         assert!(first >= 0);
+    }
+
+    /// T464／FR-834：canEdit 单一裁决点——最后一条用户消息、无进行中回合。
+    #[test]
+    fn can_edit_user_message_requires_last_message_and_idle_turn() {
+        assert!(can_edit_user_message(2, 3, false));
+        assert!(!can_edit_user_message(1, 3, false), "非最后一条不可编辑");
+        assert!(!can_edit_user_message(2, 3, true), "回合进行中不可编辑");
+        assert!(!can_edit_user_message(0, 0, false), "无用户消息不可编辑");
+        assert!(!can_edit_user_message(0, 1, true));
     }
 
     /// 回退区内没有工具执行时不恢复文件，只回退（不伪造改动）。
