@@ -2333,7 +2333,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   占位；悬停山峰宽度与跳转相对偏移有 2 项单测；gui 96 项全绿。
   **续（2026-12-10）**：`plan_edit` 裁决（权限、会话、有效区、用户角色、前一 turn 边界、有界扫描）
   有 3 项单测。
-  **未取得**：`canEdit` 裁决、GUI 编辑态与回退后重发；故不勾选。
+  **续（2026-12-10，GUI）**：编辑入口只在最后一条用户消息且 turn 未运行时出现；预填草稿、编辑
+  状态条、可取消；提交先 `SessionRewind` 再重发，失败不发送；2 项 GUI 测试，gui 100、bin 195 全绿。
+  **未取得**：`canEdit` 由投影裁决（当前 GUI 本地规则）、文件同时重置；故不勾选。
 
 - [ ] Check 537: [missing] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数

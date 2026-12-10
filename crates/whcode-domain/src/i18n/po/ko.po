@@ -692,6 +692,18 @@ msgstr "취소"
 msgid "gui.chat.copy"
 msgstr "복사"
 
+msgid "gui.chat.edit"
+msgstr "편집"
+
+msgid "gui.chat.edit_cancel"
+msgstr "편집 취소"
+
+msgid "gui.chat.edit_failed"
+msgstr "편집 실패(대상 위치를 찾거나 되돌릴 수 없음)"
+
+msgid "gui.chat.editing"
+msgstr "메시지 편집 중"
+
 msgid "gui.chat.empty"
 msgstr "프롬프트가 비어 있습니다"
 

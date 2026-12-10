@@ -692,6 +692,18 @@ msgstr "Отменить"
 msgid "gui.chat.copy"
 msgstr "Копировать"
 
+msgid "gui.chat.edit"
+msgstr "Изменить"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Отменить редактирование"
+
+msgid "gui.chat.edit_failed"
+msgstr "Не удалось изменить (не найдена цель или откат)"
+
+msgid "gui.chat.editing"
+msgstr "Редактирование сообщения"
+
 msgid "gui.chat.empty"
 msgstr "Запрос пуст"
 

@@ -692,6 +692,18 @@ msgstr "रद्द करें"
 msgid "gui.chat.copy"
 msgstr "कॉपी करें"
 
+msgid "gui.chat.edit"
+msgstr "संपादित करें"
+
+msgid "gui.chat.edit_cancel"
+msgstr "संपादन रद्द करें"
+
+msgid "gui.chat.edit_failed"
+msgstr "संपादन विफल (लक्ष्य नहीं मिला या वापस नहीं जा सका)"
+
+msgid "gui.chat.editing"
+msgstr "संदेश संपादित हो रहा है"
+
 msgid "gui.chat.empty"
 msgstr "प्रॉम्प्ट खाली है"
 

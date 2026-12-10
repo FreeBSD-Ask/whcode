@@ -692,6 +692,18 @@ msgstr "Annuler"
 msgid "gui.chat.copy"
 msgstr "Copier"
 
+msgid "gui.chat.edit"
+msgstr "Modifier"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Annuler la modification"
+
+msgid "gui.chat.edit_failed"
+msgstr "Échec de la modification (cible introuvable ou retour impossible)"
+
+msgid "gui.chat.editing"
+msgstr "Modification du message"
+
 msgid "gui.chat.empty"
 msgstr "L'invite est vide"
 

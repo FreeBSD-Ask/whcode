@@ -879,6 +879,14 @@ pub trait ViewSource {
         Vec::new()
     }
 
+    /// 第 `user_index` 条用户消息（从 0 起）的编辑计划（T464／FR-834）。
+    ///
+    /// 返回回退边界与草稿；不支持或读取失败返回 `None`（与 `conversation_tail` 的
+    /// 尽力而为口径一致，错误可见性由命令面承担）。
+    fn edit_plan(&self, _session_id: &str, _user_index: usize) -> Option<crate::edit::EditPlan> {
+        None
+    }
+
     /// 任务检查点（FR-748）：默认空——不提供该能力的视图源返回空向量。
     /// 回滚能力不在此接口：后端未实现，GUI/Web 由命令面显式降级。
     fn checkpoints(&self, _task: &str) -> Vec<CheckpointItem> {

@@ -692,6 +692,18 @@ msgstr "Cancel"
 msgid "gui.chat.copy"
 msgstr "Copy"
 
+msgid "gui.chat.edit"
+msgstr "Edit"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Cancel edit"
+
+msgid "gui.chat.edit_failed"
+msgstr "Edit failed (cannot locate target or rewind)"
+
+msgid "gui.chat.editing"
+msgstr "Editing message"
+
 msgid "gui.chat.empty"
 msgstr "Prompt is empty"
 

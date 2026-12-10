@@ -721,6 +721,24 @@ impl ViewSource for StoreViewSource {
         .unwrap_or_default()
     }
 
+    fn edit_plan(&self, session_id: &str, user_index: usize) -> Option<whcode_app::edit::EditPlan> {
+        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let entries = whcode_app::llm::conversation_tail(
+            &conn,
+            &self.policy,
+            &self.actor,
+            session_id,
+            whcode_app::llm::MAX_CONVERSATION_TAIL,
+        )
+        .ok()?;
+        let user = entries
+            .iter()
+            .filter(|entry| entry.role == "user")
+            .nth(user_index)?;
+        let seq = whcode_app::rewind::message_seq(&user.id)?;
+        whcode_app::edit::plan_edit(&conn, &self.policy, &self.actor, session_id, seq).ok()
+    }
+
     fn checkpoints(&self, task: &str) -> Vec<CheckpointItem> {
         // FR-748：检查点浏览。读取失败返回空（与 cursor／conversation_tail 同口径的
         // “尽力而为”契约）；回滚能力不在此接口——后端未实现，由命令面显式降级。

@@ -692,6 +692,18 @@ msgstr "منسوخ کریں"
 msgid "gui.chat.copy"
 msgstr "نقل کریں"
 
+msgid "gui.chat.edit"
+msgstr "ترمیم کریں"
+
+msgid "gui.chat.edit_cancel"
+msgstr "ترمیم منسوخ کریں"
+
+msgid "gui.chat.edit_failed"
+msgstr "ترمیم ناکام (ہدف نہیں ملا یا واپس نہیں جا سکا)"
+
+msgid "gui.chat.editing"
+msgstr "پیغام میں ترمیم ہو رہی ہے"
+
 msgid "gui.chat.empty"
 msgstr "پرامپٹ خالی ہے"
 

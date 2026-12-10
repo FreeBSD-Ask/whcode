@@ -692,6 +692,18 @@ msgstr "Cancelar"
 msgid "gui.chat.copy"
 msgstr "Copiar"
 
+msgid "gui.chat.edit"
+msgstr "Editar"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Cancelar edición"
+
+msgid "gui.chat.edit_failed"
+msgstr "Error al editar (no se pudo ubicar el objetivo o revertir)"
+
+msgid "gui.chat.editing"
+msgstr "Editando mensaje"
+
 msgid "gui.chat.empty"
 msgstr "El mensaje está vacío"
 

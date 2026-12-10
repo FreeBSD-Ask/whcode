@@ -692,6 +692,18 @@ msgstr "বাতিল"
 msgid "gui.chat.copy"
 msgstr "কপি করুন"
 
+msgid "gui.chat.edit"
+msgstr "সম্পাদনা করুন"
+
+msgid "gui.chat.edit_cancel"
+msgstr "সম্পাদনা বাতিল করুন"
+
+msgid "gui.chat.edit_failed"
+msgstr "সম্পাদনা ব্যর্থ (লক্ষ্য পাওয়া যায়নি বা ফিরে যাওয়া যায়নি)"
+
+msgid "gui.chat.editing"
+msgstr "বার্তা সম্পাদনা হচ্ছে"
+
 msgid "gui.chat.empty"
 msgstr "প্রম্পট খালি"
 

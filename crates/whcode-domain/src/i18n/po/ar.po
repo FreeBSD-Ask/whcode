@@ -692,6 +692,18 @@ msgstr "إلغاء"
 msgid "gui.chat.copy"
 msgstr "نسخ"
 
+msgid "gui.chat.edit"
+msgstr "تعديل"
+
+msgid "gui.chat.edit_cancel"
+msgstr "إلغاء التعديل"
+
+msgid "gui.chat.edit_failed"
+msgstr "فشل التعديل (تعذر تحديد الهدف أو التراجع)"
+
+msgid "gui.chat.editing"
+msgstr "يتم تعديل الرسالة"
+
 msgid "gui.chat.empty"
 msgstr "الطلب فارغ"
 

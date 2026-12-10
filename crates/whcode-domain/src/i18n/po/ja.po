@@ -692,6 +692,18 @@ msgstr "キャンセル"
 msgid "gui.chat.copy"
 msgstr "コピー"
 
+msgid "gui.chat.edit"
+msgstr "編集"
+
+msgid "gui.chat.edit_cancel"
+msgstr "編集をキャンセル"
+
+msgid "gui.chat.edit_failed"
+msgstr "編集に失敗しました（対象の特定または巻き戻しができません）"
+
+msgid "gui.chat.editing"
+msgstr "メッセージを編集中"
+
 msgid "gui.chat.empty"
 msgstr "プロンプトが空です"
 

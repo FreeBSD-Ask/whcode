@@ -4318,7 +4318,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   会话存在、目标在有效对话区且 role=user；回退边界取目标之前最近的 `TurnFinished`（首轮为 0），
   返回草稿正文；扫描有界（消息 1000／事件 2000）。3 项测试（边界、非用户与已回退拒绝、权限与
   会话缺失）。
-  **未取得**：`canEdit` 投影裁决、GUI 编辑态占位与“回退后重发”接线；故不勾选。
+  **续（2026-12-10，GUI 接线）**：`ViewSource::edit_plan`（默认 `None`，装配根经
+  `conversation_tail` 取用户消息序号后调 `plan_edit`）；最后一条用户消息在有编辑按钮
+  （turn 运行中不开放），点击预填草稿并显示编辑状态条，可取消；提交时先执行
+  `SessionRewind { to_seq: rewind_to_seq }`，成功后退出编辑态并复用普通发送，失败不发送。
+  2 项 GUI 测试（预填／取消、回退命令先于重发），gui 100、bin 195 全绿。
+  **未取得**：`canEdit` 由投影裁决（当前为 GUI 本地规则）、文件同时重置（`workspaceMode=rewind`）；
+  故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

@@ -430,6 +430,15 @@ fn query_indexes(history: &[(String, String)]) -> Vec<usize> {
         .collect()
 }
 
+/// 第 `ordinal` 条用户消息正文（从 0 起；与 `edit_plan` 的用户消息序号同一口径）。
+fn user_message(history: &[(String, String)], ordinal: usize) -> Option<&str> {
+    history
+        .iter()
+        .filter(|(role, _)| role == "user")
+        .nth(ordinal)
+        .map(|(_, content)| content.as_str())
+}
+
 /// 单个导航条宽度：基准 8px；hover 峰值 24px，相邻两级 20.4px 与 15px。
 fn rail_bar_width(index: usize, hovered: Option<usize>) -> f32 {
     let base = 8.0;
@@ -1413,6 +1422,10 @@ enum Message {
     RailHover(Option<usize>),
     /// 跳转到第 n 个 query（按相对偏移滚动）。
     RailJump(usize),
+    /// 开始编辑第 n 条用户消息（预填草稿并显示编辑状态条）。
+    EditStart(usize),
+    /// 取消编辑（不发送、不写库）。
+    EditCancel,
     /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
     /// 终端执行当前行（ADR-114）。
@@ -1504,6 +1517,8 @@ struct State {
     activity_open: bool,
     /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
     rail_hover: Option<usize>,
+    /// 正在编辑的用户消息序号（从 0 起；`None` = 普通发送；T464／FR-834）。
+    editing_user: Option<usize>,
     /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
     notices: std::collections::VecDeque<(String, String)>,
     /// 当前 turn 的会话（完成通知路由用）。
@@ -1772,6 +1787,7 @@ impl State {
             changes_open: false,
             activity_open: false,
             rail_hover: None,
+            editing_user: None,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
             pane_count: 1,
@@ -3227,6 +3243,17 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 },
             );
         }
+        Message::EditStart(ordinal) => {
+            if let Some(text) = user_message(&state.chat_history, ordinal) {
+                state.editing_user = Some(ordinal);
+                state.chat_input = text.to_string();
+            }
+            return Task::none();
+        }
+        Message::EditCancel => {
+            state.editing_user = None;
+            return Task::none();
+        }
         Message::TerminalInputChanged(text) => {
             state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
             return Task::none();
@@ -3542,7 +3569,12 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChatInputChanged(value) => state.chat_input = value,
         Message::CopyText(text) => return iced::clipboard::write(text),
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
-        Message::ChatSubmit => return chat_submit(state),
+        Message::ChatSubmit => {
+            return match state.editing_user {
+                Some(ordinal) => edit_submit(state, ordinal),
+                None => chat_submit(state),
+            };
+        }
         Message::ChatCancel => chat_cancel(state),
         Message::ShowModels => {
             state.model_status = match state.llm.as_ref() {
@@ -4356,6 +4388,42 @@ fn apply_skill_mention(input: &mut String, name: &str) {
     }
     input.push_str(&mention);
     input.push(' ');
+}
+
+/// 编辑提交（T464／FR-834）：先按编辑计划回退到目标轮次之前，再重发新文本。
+///
+/// 回退失败不发送、不勾销编辑态；回退成功后清空编辑态并复用普通发送。
+fn edit_submit(state: &mut State, ordinal: usize) -> Task<Message> {
+    let Some(session) = state.selected_session() else {
+        state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+        return Task::none();
+    };
+    let Some(plan) = state.source.edit_plan(&session, ordinal) else {
+        state.chat_last = Some(state.texts.resolve("gui.chat.edit_failed").to_string());
+        return Task::none();
+    };
+    let Some(executor) = state.executor.clone() else {
+        state.chat_last = Some(state.texts.resolve("gui.op.not_supported").to_string());
+        return Task::none();
+    };
+    match executor.execute(FrontendCommand::SessionRewind {
+        session_id: session,
+        to_seq: plan.rewind_to_seq,
+    }) {
+        Ok(outcome) => {
+            state.op_feedback = Some(op_outcome_text(&outcome));
+            state.editing_user = None;
+            state.prepare();
+            chat_submit(state)
+        }
+        Err(err) => {
+            state.chat_last = Some(format!(
+                "{}: {err}",
+                state.texts.resolve("gui.chat.edit_failed")
+            ));
+            Task::none()
+        }
+    }
 }
 
 fn chat_submit(state: &mut State) -> Task<Message> {
@@ -7124,12 +7192,23 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let history_start = state.chat_history.len().saturating_sub(CHAT_HISTORY_RENDER);
+    // 编辑只开放给最后一条用户消息，且 turn 不在运行（回退需要连接锁）。
+    let last_user_ordinal = state
+        .chat_history
+        .iter()
+        .filter(|(role, _)| role == "user")
+        .count()
+        .checked_sub(1);
+    let mut user_ordinal = state.chat_history[..history_start]
+        .iter()
+        .filter(|(role, _)| role == "user")
+        .count();
     for (role, content) in state.chat_history.iter().skip(history_start) {
         let line = format!("[{role}] {content}");
         match history_role_kind(role) {
             HistoryKind::Plain => {
                 body.push(rich_line(&line, false, FONT_SM));
-                body.push(
+                let mut actions: Vec<Element<'_, Message>> = vec![
                     button(rich_line(
                         state.texts.resolve("gui.chat.copy"),
                         false,
@@ -7141,7 +7220,24 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                         control_button_style(theme, Emphasis::Ghost, status)
                     })
                     .into(),
-                );
+                ];
+                if Some(user_ordinal) == last_user_ordinal && !state.turn_running {
+                    actions.push(
+                        button(rich_line(
+                            state.texts.resolve("gui.chat.edit"),
+                            false,
+                            FONT_XS,
+                        ))
+                        .on_press(Message::EditStart(user_ordinal))
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        })
+                        .into(),
+                    );
+                }
+                body.push(row(actions).spacing(SPF_1_5).into());
+                user_ordinal += 1;
             }
             HistoryKind::Markdown => body.extend(md_elements(&line)),
         }
@@ -7476,6 +7572,30 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     }
     if state.activity_open {
         composer_column = composer_column.push(activity_details(state));
+    }
+    // 编辑状态条（T464／FR-834）：说明正在编辑哪条消息，可取消；发送时先回退再重发。
+    if state.editing_user.is_some() {
+        composer_column = composer_column.push(
+            row(vec![
+                colored_line(
+                    state.texts.resolve("gui.chat.editing"),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ),
+                button(rich_line(
+                    state.texts.resolve("gui.chat.edit_cancel"),
+                    false,
+                    FONT_XS,
+                ))
+                .on_press(Message::EditCancel)
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+                .into(),
+            ])
+            .spacing(SPF_1_5)
+            .align_y(iced::Alignment::Center),
+        );
     }
     composer_column = composer_column.push(
         // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
@@ -13365,5 +13485,105 @@ mod tests {
         assert!((rail_offset(1, 3) - 1.0 / 3.0).abs() < f32::EPSILON);
         assert!((rail_offset(2, 3) - 2.0 / 3.0).abs() < f32::EPSILON);
         assert_eq!(rail_offset(9, 0), 0.0, "无 query 不除零");
+    }
+
+    /// T464／FR-834：编辑入口预填最后一条用户消息，取消不改历史。
+    #[test]
+    fn edit_start_prefills_and_cancel_clears() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.chat_history = vec![
+            ("user".to_string(), "旧文本".to_string()),
+            ("assistant".to_string(), "回答".to_string()),
+        ];
+        assert_eq!(user_message(&state.chat_history, 0), Some("旧文本"));
+        assert_eq!(user_message(&state.chat_history, 1), None);
+
+        let _ = update(&mut state, Message::EditStart(0));
+        assert_eq!(state.editing_user, Some(0));
+        assert_eq!(state.chat_input, "旧文本");
+
+        let _ = update(&mut state, Message::EditCancel);
+        assert_eq!(state.editing_user, None);
+        assert_eq!(state.chat_history.len(), 2, "取消不改历史");
+    }
+
+    /// T464／FR-834：编辑提交先回退到计划边界，再走普通发送。
+    #[test]
+    fn edit_submit_rewinds_before_resending() {
+        use std::cell::RefCell;
+
+        struct EditSource;
+        impl ViewSource for EditSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                ViewSnapshot::empty(view)
+            }
+            fn edit_plan(
+                &self,
+                _session_id: &str,
+                user_index: usize,
+            ) -> Option<whcode_app::edit::EditPlan> {
+                (user_index == 0).then(|| whcode_app::edit::EditPlan {
+                    message_seq: 5,
+                    rewind_to_seq: 3,
+                    draft: "旧文本".to_string(),
+                })
+            }
+        }
+        struct RewindExecutor {
+            calls: Rc<RefCell<Vec<FrontendCommand>>>,
+        }
+        impl CommandExecutor for RewindExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                self.calls.borrow_mut().push(command.clone());
+                match command {
+                    FrontendCommand::SessionRewind { .. } => {
+                        Ok(whcode_app::commands::CommandOutcome::SessionRewound(
+                            whcode_app::rewind::RewindView {
+                                target_seq: Some(3),
+                                rewind_seq: Some(4),
+                            },
+                        ))
+                    }
+                    _ => Err(WhError::invalid_state("测试只接受回退命令")),
+                }
+            }
+        }
+
+        let llm = std::sync::Arc::new(StubLlm {
+            fail: false,
+            sent_requests: std::sync::Mutex::new(Vec::new()),
+            cancels: std::sync::Mutex::new(Vec::new()),
+        });
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let executor: Rc<dyn CommandExecutor> = Rc::new(RewindExecutor {
+            calls: Rc::clone(&calls),
+        });
+        let mut state = State::new(
+            Rc::new(whcode_app::view_source::EmptyViewSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor),
+            Some(llm),
+        );
+        state.session_ids = vec!["S-1".to_string()];
+        state.selected = Some(0);
+        state.source = Rc::new(EditSource);
+        state.chat_history = vec![
+            ("user".to_string(), "旧文本".to_string()),
+            ("assistant".to_string(), "回答".to_string()),
+        ];
+        let _ = update(&mut state, Message::EditStart(0));
+        let _ = update(&mut state, Message::ChatSubmit);
+        let calls = calls.borrow();
+        assert_eq!(calls.len(), 1, "只发一条回退命令");
+        assert!(matches!(
+            calls[0],
+            FrontendCommand::SessionRewind { to_seq: 3, .. }
+        ));
+        assert_eq!(state.editing_user, None, "回退成功后退出编辑态");
     }
 }

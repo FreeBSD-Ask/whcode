@@ -692,6 +692,18 @@ msgstr "取消"
 msgid "gui.chat.copy"
 msgstr "复制"
 
+msgid "gui.chat.edit"
+msgstr "编辑"
+
+msgid "gui.chat.edit_cancel"
+msgstr "取消编辑"
+
+msgid "gui.chat.edit_failed"
+msgstr "编辑失败（无法定位目标或回退）"
+
+msgid "gui.chat.editing"
+msgstr "正在编辑消息"
+
 msgid "gui.chat.empty"
 msgstr "提示词为空"
 

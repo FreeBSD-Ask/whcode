@@ -692,6 +692,18 @@ msgstr "Abbrechen"
 msgid "gui.chat.copy"
 msgstr "Kopieren"
 
+msgid "gui.chat.edit"
+msgstr "Bearbeiten"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Bearbeitung abbrechen"
+
+msgid "gui.chat.edit_failed"
+msgstr "Bearbeiten fehlgeschlagen (Ziel nicht gefunden oder Rücksetzen fehlgeschlagen)"
+
+msgid "gui.chat.editing"
+msgstr "Nachricht wird bearbeitet"
+
 msgid "gui.chat.empty"
 msgstr "Prompt ist leer"
 
