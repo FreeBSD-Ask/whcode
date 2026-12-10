@@ -2331,7 +2331,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `history_role_kind` 单测），assistant／tool 仍 markdown；13 套文案同步 PO；gui 92 项全绿。
   **续（2026-12-09）**：query rail 只在 ≥2 个 query 且宽度 ≥800px 时显示，低于阈值隐藏不预留
   占位；悬停山峰宽度与跳转相对偏移有 2 项单测；gui 96 项全绿。
-  **未取得**：`canEdit` 裁决、编辑态提交；故不勾选。
+  **续（2026-12-10）**：`plan_edit` 裁决（权限、会话、有效区、用户角色、前一 turn 边界、有界扫描）
+  有 3 项单测。
+  **未取得**：`canEdit` 裁决、GUI 编辑态与回退后重发；故不勾选。
 
 - [ ] Check 537: [missing] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数

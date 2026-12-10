@@ -39,6 +39,7 @@ pub mod context;
 pub mod deliverables;
 pub mod device_face;
 pub mod diff_fold;
+pub mod edit;
 pub mod events;
 pub mod feedback;
 pub mod findings;
