@@ -49,6 +49,7 @@ struct ToolAccumulator {
     id: Option<String>,
     name: Option<String>,
     arguments: String,
+    thought_signature: Option<String>,
 }
 
 impl ToolAccumulator {
@@ -58,6 +59,10 @@ impl ToolAccumulator {
         }
         if self.name.is_none() {
             self.name.clone_from(&fragment.name);
+        }
+        if self.thought_signature.is_none() {
+            self.thought_signature
+                .clone_from(&fragment.thought_signature);
         }
         self.arguments.push_str(&fragment.arguments_delta);
     }
@@ -70,6 +75,7 @@ impl ToolAccumulator {
             id,
             name,
             arguments: self.arguments.clone(),
+            thought_signature: self.thought_signature.clone(),
         })
     }
 }
@@ -377,6 +383,7 @@ mod tests {
                 id: id.map(str::to_string),
                 name: name.map(str::to_string),
                 arguments_delta: args.to_string(),
+                thought_signature: None,
             };
         // 首片：id＋name＋半截参数（无正文——纯工具帧不得产出空 chunk）。
         match normalizer.push(DecodeOutcome::Delta {

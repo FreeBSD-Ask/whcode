@@ -58,6 +58,8 @@ pub struct ToolCallFragment {
     pub name: Option<String>,
     /// 参数 JSON 增量（跨片段拼接）。
     pub arguments_delta: String,
+    /// Google 思考签名（仅 Gemini；其他协议为 `None`，原样回传不解释）。
+    pub thought_signature: Option<String>,
 }
 
 /// 线协议契约（ADR-031；实现为无状态对象，注册表按协议枚举分派）。
@@ -349,7 +351,12 @@ fn gemini_contents(request: &LlmRequest) -> (Option<Value>, Value) {
                 for call in &m.tool_calls {
                     let args = serde_json::from_str::<Value>(&call.arguments)
                         .unwrap_or_else(|_| Value::Object(serde_json::Map::new()));
-                    parts.push(json!({ "functionCall": { "name": call.name, "args": args } }));
+                    let mut part = json!({ "functionCall": { "name": call.name, "args": args } });
+                    // 无状态模式必须原样回传签名（缺签名时当前轮 functionCall 会被 400 拒绝）。
+                    if let Some(signature) = call.thought_signature.as_deref() {
+                        part["thoughtSignature"] = json!(signature);
+                    }
+                    parts.push(part);
                 }
             }
             _ => parts.push(json!({ "text": m.content })),
@@ -490,6 +497,7 @@ impl WireProtocol for OpenAi {
                                 .and_then(Value::as_str)
                                 .unwrap_or_default()
                                 .to_string(),
+                            thought_signature: None,
                         }
                     })
                     .collect()
@@ -608,6 +616,7 @@ impl WireProtocol for Anthropic {
                         id: (!id.is_empty()).then_some(id),
                         name: (!name.is_empty()).then_some(name),
                         arguments_delta: String::new(),
+                        thought_signature: None,
                     }],
                 }
             }
@@ -632,6 +641,7 @@ impl WireProtocol for Anthropic {
                             id: None,
                             name: None,
                             arguments_delta: partial,
+                            thought_signature: None,
                         });
                     }
                 }
@@ -772,6 +782,11 @@ impl WireProtocol for Gemini {
                     id: Some(name.to_string()),
                     name: Some(name.to_string()),
                     arguments_delta: args.to_string(),
+                    // Gemini 的签名随 functionCall／文字 part 返回；无状态模式下必须原样回传。
+                    thought_signature: part
+                        .get("thoughtSignature")
+                        .and_then(Value::as_str)
+                        .map(str::to_string),
                 })
             })
             .collect::<Vec<_>>();
@@ -904,6 +919,7 @@ impl WireProtocol for Ollama {
                             id: Some(name.clone()),
                             name: Some(name),
                             arguments_delta,
+                            thought_signature: None,
                         })
                     })
                     .collect::<Vec<_>>()
@@ -1226,6 +1242,7 @@ mod tests {
                     id: "toolu_9".to_string(),
                     name: "read_file".to_string(),
                     arguments: r#"{"path":"a.txt"}"#.to_string(),
+                    thought_signature: None,
                 }],
             ));
         multi
@@ -1262,13 +1279,18 @@ mod tests {
     #[test]
     fn gemini_function_call_decode_and_function_response_request() {
         let frame = Gemini.decode(&frame(
-            r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"read_file","args":{"path":"a.txt"}}}]}}],"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":3}}"#,
+            r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"read_file","args":{"path":"a.txt"}},"thoughtSignature":"sig-1"}]}}],"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":3}}"#,
         ));
         match frame {
             DecodeOutcome::DeltaAndFinish { tool_fragments, .. } => {
                 assert_eq!(tool_fragments.len(), 1, "functionCall 必须产出片段");
                 assert_eq!(tool_fragments[0].id.as_deref(), Some("read_file"));
                 assert_eq!(tool_fragments[0].name.as_deref(), Some("read_file"));
+                assert_eq!(
+                    tool_fragments[0].thought_signature.as_deref(),
+                    Some("sig-1"),
+                    "Gemini 签名随片段带出"
+                );
             }
             other => panic!("functionCall 帧不得为空：{other:?}"),
         }
@@ -1301,6 +1323,50 @@ mod tests {
         assert_eq!(
             response["parts"][0]["functionResponse"]["response"]["result"],
             "文件内容"
+        );
+
+        // 请求侧：assistant 工具调用带签名时原样回传，缺签名时不写该键。
+        let mut signed = multi_message_request();
+        signed
+            .messages
+            .push(crate::provider::LlmMessage::assistant_with_tool_calls(
+                "",
+                vec![crate::provider::LlmToolCall {
+                    id: "read_file".to_string(),
+                    name: "read_file".to_string(),
+                    arguments: r#"{"path":"a.txt"}"#.to_string(),
+                    thought_signature: Some("sig-1".to_string()),
+                }],
+            ));
+        let body = Gemini
+            .request_body(&signed, &profile(Protocol::Gemini))
+            .expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        let signed_part = value["contents"]
+            .as_array()
+            .expect("contents")
+            .iter()
+            .flat_map(|content| content["parts"].as_array().into_iter().flatten())
+            .find(|part| part.get("functionCall").is_some())
+            .expect("functionCall part");
+        assert_eq!(signed_part["thoughtSignature"], "sig-1");
+
+        let mut unsigned = signed;
+        unsigned.messages.last_mut().expect("assistant").tool_calls[0].thought_signature = None;
+        let body = Gemini
+            .request_body(&unsigned, &profile(Protocol::Gemini))
+            .expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        let unsigned_part = value["contents"]
+            .as_array()
+            .expect("contents")
+            .iter()
+            .flat_map(|content| content["parts"].as_array().into_iter().flatten())
+            .find(|part| part.get("functionCall").is_some())
+            .expect("functionCall part");
+        assert!(
+            unsigned_part.get("thoughtSignature").is_none(),
+            "无签名不得写该键"
         );
     }
 

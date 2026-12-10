@@ -152,6 +152,10 @@ pub struct LlmToolCall {
     pub name: String,
     /// 参数（JSON 字符串，与供应商线格式一致）。
     pub arguments: String,
+    /// Google 思考签名（FR-838；其他供应商为 `None`）。随工具调用落 `tool_calls_json`，
+    /// 下一轮原样回传；旧数据缺字段反序列化为 `None`，`None` 时不写出该键。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thought_signature: Option<String>,
 }
 
 /// 模型调用请求。
@@ -537,6 +541,7 @@ mod tests {
                     id: "call_1".to_string(),
                     name: "read_file".to_string(),
                     arguments: r#"{"path":"src/main.rs"}"#.to_string(),
+                    thought_signature: None,
                 }],
             },
             StubStep::simple("完成", "stop"),
@@ -628,5 +633,33 @@ mod tests {
             .execute(&req, &CancelToken::default())
             .expect_err("空模型标识必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
+    }
+
+    /// FR-838：思考签名随工具调用序列化；旧 JSON 缺字段反序列化为 `None`。
+    #[test]
+    fn tool_call_signature_roundtrips_and_old_json_is_compatible() {
+        let signed = LlmToolCall {
+            id: "call_1".to_string(),
+            name: "read_file".to_string(),
+            arguments: "{}".to_string(),
+            thought_signature: Some("sig-1".to_string()),
+        };
+        let json = serde_json::to_value(&signed).expect("序列化");
+        assert_eq!(json["thought_signature"], "sig-1");
+        let back: LlmToolCall = serde_json::from_value(json).expect("反序列化");
+        assert_eq!(back, signed);
+
+        let unsigned = LlmToolCall {
+            thought_signature: None,
+            ..signed
+        };
+        let json = serde_json::to_value(&unsigned).expect("序列化");
+        assert!(
+            json.get("thought_signature").is_none(),
+            "None 不写出该键（旧形态不变）"
+        );
+        let old: LlmToolCall =
+            serde_json::from_str(r#"{"id":"c","name":"n","arguments":"{}"}"#).expect("旧数据");
+        assert_eq!(old.thought_signature, None);
     }
 }

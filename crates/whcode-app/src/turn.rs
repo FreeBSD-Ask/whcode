@@ -3008,6 +3008,7 @@ mod tests {
                 id: "call-1".to_string(),
                 name: "read_file".to_string(),
                 arguments: r#"{"path":"src/lib.rs"}"#.to_string(),
+                thought_signature: None,
             }],
         }
     }
@@ -3321,6 +3322,7 @@ mod tests {
                     id: format!("call-{index}"),
                     name: "read_file".to_string(),
                     arguments: r#"{"path":"src/lib.rs"}"#.to_string(),
+                    thought_signature: None,
                 }],
             })
             .collect();
@@ -3403,6 +3405,7 @@ mod tests {
                     id: "call-1".to_string(),
                     name: "skill".to_string(),
                     arguments: r#"{"name":"guide"}"#.to_string(),
+                    thought_signature: None,
                 }],
             },
             StubStep::simple("完成", "stop"),
@@ -3450,6 +3453,7 @@ description: 指南
                 id: id.to_string(),
                 name: whcode_tools::TODO_WRITE_TOOL.to_string(),
                 arguments: arguments.to_string(),
+                thought_signature: None,
             }],
         }
     }
@@ -3560,6 +3564,7 @@ description: 指南
                 id: id.to_string(),
                 name: whcode_tools::PRESENT_DELIVERABLES_TOOL.to_string(),
                 arguments: format!(r#"{{"paths":{paths}}}"#),
+                thought_signature: None,
             }],
         };
         let factory = StubFactory(StubProvider::with_script(vec![
@@ -3727,6 +3732,7 @@ description: 指南
                 id: "call-1".to_string(),
                 name: "read_file".to_string(),
                 arguments: r#"{"path":"no-such-file"}"#.to_string(),
+                thought_signature: None,
             }],
         }
     }
@@ -4190,6 +4196,7 @@ description: 指南
                 id: id.to_string(),
                 name: whcode_tools::PLAN_MODE_TOOL.to_string(),
                 arguments: format!(r#"{{"active":{active}}}"#),
+                thought_signature: None,
             }],
         }
     }
@@ -4211,6 +4218,7 @@ description: 指南
                 id: id.to_string(),
                 name: whcode_tools::WRITE_FILE_TOOL.to_string(),
                 arguments: format!(r#"{{"path":"{path}","content":"{content}"}}"#),
+                thought_signature: None,
             }],
         };
         let factory = StubFactory(StubProvider::with_script(vec![
@@ -4286,6 +4294,7 @@ description: 指南
                             id: "call-1".to_string(),
                             name: "read_file".to_string(),
                             arguments: r#"{"path":"src/lib.rs"}"#.to_string(),
+                            thought_signature: None,
                         }],
                     },
                     StubStep::simple("读完了", "stop"),
@@ -4977,6 +4986,7 @@ mod subagent_tests {
                 id: id.to_string(),
                 name: "spawn_subagent".to_string(),
                 arguments: r#"{"prompt":"子任务描述"}"#.to_string(),
+                thought_signature: None,
             }],
         }
     }
@@ -5187,6 +5197,7 @@ mod subagent_tests {
                     id: "call-bad".to_string(),
                     name: "spawn_subagent".to_string(),
                     arguments: r#"{"no_prompt": true}"#.to_string(),
+                    thought_signature: None,
                 }],
             },
             StubStep::simple("收尾", "stop"),
@@ -5245,6 +5256,7 @@ mod subagent_tests {
                     id: "call-verify".to_string(),
                     name: "verify_goal".to_string(),
                     arguments: "{}".to_string(),
+                    thought_signature: None,
                 }],
             },
             StubStep::simple("完成", "stop"),

@@ -4382,7 +4382,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **落点**：`crates/whcode-llm` 的目录与解析链、`crates/whcode-app/src/llm.rs`、
   `docs/builtin-provider-maintenance/*.md` 证据登记、TokenHub 能力面按 ADR-123 登记为可选默认
   关闭。**验收证据形态**：目录条目与能力徽标一致测试、发送／切换／恢复解析一致测试、未配置时
-  核心能力可用且不发起外部请求测试、凭据不入库不进日志测试。**状态**：未实施，登记待排期。
+  核心能力可用且不发起外部请求测试、凭据不入库不进日志测试。**部分完成（2026-12-10）**：Gemini
+  思考签名往返——`LlmToolCall.thought_signature`（可选，旧 JSON 缺字段反序列化为 `None`，`None`
+  不写出该键）随 `tool_calls_json` 落库；`ToolCallFragment` 与流式累积器带回签名；Gemini 请求侧
+  在 `functionCall` part 原样回传 `thoughtSignature`（缺签名不写键），解码侧从 part 读出。llm 76
+  项、app 470 项全绿（新增签名往返、请求带／不带签名与解码 3 项）。**未取得**：`google-interactions`
+  与 `google-generative-ai` 两个 `api.type` 的协议入口与别名、内置目录（Gemini 4、GLM-5.4、
+  MiniMax M4、TokenHub）与 revision／上下文参数、默认关闭策略；故不勾选。
   （开工前置：任务认知卡——方向：扩展目录而不扩展信任面；目标：新增供应商可用但可控；用户意图：
   不被迫联网或注册账号；判据：目录与能力一致、TokenHub 默认关闭、凭据生命周期闭合；非目标：
   不实现加油包计费与云端权益；手段后置——先登记证据与默认策略，再接解析链）
