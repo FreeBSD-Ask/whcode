@@ -1,6 +1,7 @@
 # WHCode 技术任务书 v6：ZCode 4.2.0 功能与 UI 1:1 对齐
 
-**状态**：已登记（2026-12-08 用户指令）；本批只立项与登记，实施批次待排期
+**状态**：合并修订（2026-12-10 用户指令）：任务书 v4（ZCode 4.0 对齐）的遗留范围并入本文件，
+本文件成为 ZCode 对齐的单一执行任务书；TB-15 已实施，其余批次按 §11.4 执行序推进
 
 **基线**：
 - `specs/001-whcode-harness/source-whcode-taskbook-v3.md`（《WHCode 技术任务书 v3.0》，2026-10-20，只读）；
@@ -8,9 +9,10 @@
   数据库工具链零 Python、CodeQL Rust、零 unsafe）；
 - `specs/001-whcode-harness/source-whcode-taskbook-v4-zcode40-alignment.md`（v4，TB-06—TB-13，ZCode
   `v4.0.0`／`a4b44451`）；
-- `specs/001-whcode-harness/source-whcode-taskbook-v5-003-execution.md`（003 执行任务书 v5）；
-- 本文件（v6）只覆盖 TB-15—TB-20 直接涉及的条款；未覆盖范围仍以 v3／v3.1／v4／v5 与 `spec.md`
-  为准。四者冲突时，就本文件覆盖范围以本文件为准。
+- `specs/001-whcode-harness/source-whcode-taskbook-v5-003-execution.md`（003 执行任务书 v5；
+  **未入档**：2026-12-10 核验该路径不存在，相关条款不参与判定，登记为缺口）；
+- 本文件（v6）只覆盖 TB-15—TB-20 直接涉及的条款，并在 §11 并入 v4 的遗留范围；未覆盖范围仍以
+  v3／v3.1／v4 与 `spec.md` 为准。冲突时，就本文件覆盖范围以本文件为准。
 
 **依据**：用户 2026-12-08 指令（把 zcode 源代码更新到最新，刷新 zcode 对齐任务书，撰写新的
 zcode 4.2.0 对齐任务书）；ADR-105—ADR-108、ADR-110；ADR-123；`local/zcode-src` commit
@@ -399,3 +401,68 @@ TB-20 无新 FR／无新任务／无新 Check，沿用既有编号与约束。
 - 不以“对齐”为由放宽资源、安全、零 unsafe 与分层约束；
 - 不承诺 4.3 及以上版本或未登记的上游能力；
 - 不承诺 ZCode 服务端行为兼容。
+
+## 11. 合并修订（2026-12-10）：v4 遗留范围并入
+
+### 11.1 合并规则
+
+1. **单一执行本**：v4 与 v6 面向同一目标（ZCode 功能与 UI 1:1 对齐），v6 以 4.2.0 为基线并已继承
+   v4 的横向要求。自本修订起，v4 只作历史与证据引用，其未收口范围并入本文件执行；两本不再并行
+   排期。
+2. **编号沿用**：v4 遗留项沿用既有编号（FR-816／FR-817／FR-828、T445／T446／T457、
+   Check 517／518／529），不为合并重复建号。确需新增时从 FR-850／T481／Check 553 起编，并按
+   台账四声明（FR／任务／Check／计数）同步；未同步不得提交。
+3. **状态口径**：`tasks.md` 勾选与 `checklist.md` 的 Check 分开计分，不以任务勾选代替 Check 取证；
+   `[missing]` 只有两种出口——实施后取证，或按 ADR-105 登记“有意差异／登记不排期”（写理由、代价、
+   承担者、复审触发）。两种都不做而保持 `missing`，该批不得勾选、不得宣称完成。
+4. **证据纪律**：CI 未实际运行即登记缺口（ADR-037）；本地绿只作复现证据。
+
+### 11.2 账面状态（2026-12-10 核验）
+
+| 任务书 | 基线 | 任务 | Check | 剩余 |
+|---|---|---|---|---|
+| v4（ZCode 4.0） | `v4.0.0`／`a4b44451` | 20／20（T438—T457） | 17／20 | Check 517、518、529 |
+| v6（ZCode 4.2.0） | commit `82a618d4`，版本 4.2.0（无 tag） | 3／20（T460、T472、T475） | 3／20（Check 532、544、547） | 17 任务、17 Check |
+
+v6 已部分实现但未勾选：T461、T462、T463、T464、T465、T466、T467、T470。
+v6 未开工：T468、T469、T471、T473、T474、T476、T477、T478、T479。
+
+### 11.3 v4 遗留项与关闭路径
+
+| Check | 范围 | 剩余工作 | 关闭路径 |
+|---|---|---|---|
+| 517（FR-816／T445） | 设置与个性化 | 配额面板无供应商数据源；上下文窗口徽标缺模型档案字段；插件市场未排期；双端设置页同语义 | 有数据源的三项按缺口登记“未取得”；插件市场与双端差异转入矩阵“有意差异”行并写复审触发；其余设置项已有取证 |
+| 518（FR-817／T446） | 预览、文件与 diff | mermaid 图形语法未实现（不引入渲染库）；应用内图片渲染改为系统打开 | mermaid 登记“有意差异”（供应链面与预算理由）；其余预览、折叠、脱敏已取证 |
+| 529（FR-828／T457） | 工具链 Rust-only | 仍有 Python 脚本与工作流安装／调用；`toolchain-no-python` 有登记缺口 | 逐批迁移到 `whcode-xtask`，每批留旧／新输出与退出码对照；迁移完成且契约无缺口后取证 |
+
+### 11.4 合并后执行序
+
+1. **P0 在途收口**：T468 供应商扩展（Gemini 思考签名已实现，补目录、默认策略与验收）。
+2. **P1 v4 遗留**：Check 529（Rust-only 收尾）→ Check 517／518（实施或转有意差异登记）。
+3. **P2 TB-16**：T461（投影与会话摘要字段）→ T462（摘要四类胶囊）。
+4. **P3 TB-17**：T463 → T464 → T465 → T466 → T467。
+5. **P4 TB-18**：T469 → T470（T468 已在 P0）。
+6. **P5 TB-19**：T471 → T473 → T474 → T476 → T477 → T478 → T479；T472／T475 已勾选，
+   后续批次保持回归。
+
+顺序理由：在途批次先收口，避免半成品跨批次漂移；v4 遗留含仓库级硬约束（Rust-only），先于
+新能力面；TB-16 的字段是 TB-17 与摘要面的输入，先字段后界面；TB-19 多项依赖桌面与远控能力，
+放在最后。
+
+### 11.5 批次边界与回退
+
+- 每批独立提交，可单独回退；提交信息写“为什么”，正文列出取证命令与缺口。
+- 每批收口跑 fmt／clippy／test 与相关门禁（`counts`、`traceability`、`coherence --phase pre`、
+  前台批次加 `frontend-budget`）；新增行为必须有正向与失败路径测试。
+- 未与 `tasks.md`／`checklist.md` 同步的代码不得勾 Check；未取得证据写“未取得／阻塞”。
+
+### 11.6 复核命令
+
+```text
+git -C local/zcode-src log -1 --format=%H
+grep -n "^- \[[ x]\] T4" specs/001-whcode-harness/tasks.md
+grep -n "^- \[[ x]\] Check 5" specs/001-whcode-harness/checklist.md
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre
+```
