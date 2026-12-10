@@ -4,9 +4,8 @@
 //! 系统注册表／LaunchServices 的注册与注销、向运行中实例投递附件属于平台接线
 //! （未取得，登记在 T476）；本模块不写注册表、不启动进程、不读文件系统。
 //!
-//! 附件数量上限与 `whcode-app::media::MAX_ATTACHMENTS` 同口径（10）。ZCode 4.2 的
-//! `open-file-with-zcode.md` 仍写 8，两者存在文档口径差，标 `[待验证]`，以实际附件
-//! 校验上限为准。
+//! 附件数量上限与 `whcode-app::media::MAX_ATTACHMENTS` 同口径（10）。4.2.0 上游的
+//! 文件打开文档仍写 8，两者存在文档口径差，标 `[待验证]`，以实际附件校验上限为准。
 
 use std::path::{Path, PathBuf};
 

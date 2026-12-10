@@ -4145,7 +4145,7 @@ const CHAT_DOCK_RESERVE: f32 = 132.0;
 const CHANGES_PANEL_ROWS: usize = 8;
 /// Changes 浮层的 Git 行上限。
 const CHANGES_GIT_ROWS: usize = 12;
-/// 轮次导航 rail 的显示阈值（ZCode 4.2：会话容器 ≥800px 且至少两个可导航 query）。
+/// 轮次导航 rail 的显示阈值（4.2.0 上游：会话容器 ≥800px 且至少两个可导航 query）。
 const RAIL_MIN_WIDTH: f32 = 800.0;
 /// rail 的点击热区宽度（山峰峰值）。
 const RAIL_HOT_ZONE: f32 = 24.0;

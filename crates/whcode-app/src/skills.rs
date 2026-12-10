@@ -52,7 +52,7 @@ impl Diagnostics {
     }
 }
 
-/// 常态缺失：不存在或不是目录（与 ZCode 4.2 同口径，不记诊断）。
+/// 常态缺失：不存在或不是目录（与 4.2.0 上游同口径，不记诊断）。
 fn is_normal_absence(kind: std::io::ErrorKind) -> bool {
     matches!(
         kind,

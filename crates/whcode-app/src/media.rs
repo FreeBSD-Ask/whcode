@@ -12,7 +12,7 @@ use std::path::{Component, Path};
 
 use whcode_domain::{ErrorCode, WhError};
 
-/// 单条消息的图片附件数量上限（ZCode 4.2 Composer 上限 10；ADR-112 修订 2026-12-08）。
+/// 单条消息的图片附件数量上限（4.2.0 上游 Composer 上限 10；ADR-112 修订 2026-12-08）。
 pub const MAX_ATTACHMENTS: usize = 10;
 
 /// 单张图片字节上限（5 MiB）。
@@ -561,8 +561,8 @@ mod tests {
     }
 
     #[test]
-    fn attachment_count_cap_matches_zcode_4_2() {
-        assert_eq!(MAX_ATTACHMENTS, 10, "ZCode 4.2 Composer 上限");
+    fn attachment_count_cap_matches_upstream_4_2() {
+        assert_eq!(MAX_ATTACHMENTS, 10, "4.2.0 上游 Composer 上限");
         let ten = vec![png(); MAX_ATTACHMENTS];
         let refs: Vec<&[u8]> = ten.iter().map(Vec::as_slice).collect();
         assert_eq!(
