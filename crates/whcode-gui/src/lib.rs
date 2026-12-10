@@ -547,6 +547,20 @@ const PANE_PREVIEW_CHARS: usize = 240;
 /// 命令面板搜索框控件 id（T444／FR-815）：打开面板时把焦点交给它
 /// （Check 516 判据之一：打开即焦点在搜索框）。
 const PALETTE_INPUT_ID: &str = "whcode-palette-input";
+
+/// 动态范围项（`#` 任务／`@` 文件）单次返回上限（有界；渲染另有 PALETTE_MAX_ROWS）。
+const PALETTE_DYNAMIC_LIMIT: usize = 200;
+
+/// 面板条目：静态命令，或 `#` 任务／`@` 文件动态范围项（T444 续／FR-815）。
+#[derive(Debug, Clone)]
+enum PaletteEntry {
+    /// 注册表命令。
+    Action(&'static palette::Action),
+    /// 当前会话任务（展示行；确认后跳到任务视图）。
+    Task { label: String },
+    /// 工作区文件（相对路径）。
+    File { path: String },
+}
 /// 命令面板可见行数上限（视图有界；超出经滚动条查看，不拉长主区）。
 const PALETTE_MAX_ROWS: usize = 8;
 /// 命令面板宽度（逻辑像素；whcode Command Center 为居中窄面板）。
@@ -2447,9 +2461,44 @@ impl State {
         }
     }
 
-    /// 当前面板可见命令（按查询与范围过滤）。
-    fn palette_visible(&self) -> Vec<&'static palette::Action> {
+    /// 当前面板可见条目（按查询与范围过滤）。
+    ///
+    /// `#` 前缀检索当前会话任务、`@` 前缀检索工作区文件（T444 续／FR-815）；
+    /// 两者都是有界的动态范围项，来源缺失时是正确的空。其余查询走命令注册表。
+    fn palette_visible(&self) -> Vec<PaletteEntry> {
+        let query = self.palette.query.trim();
+        if let Some(needle) = query.strip_prefix('#') {
+            let needle = needle.trim().to_lowercase();
+            return self
+                .snapshot
+                .tasks
+                .iter()
+                .enumerate()
+                .filter(|(_, task)| {
+                    needle.is_empty()
+                        || task.title.to_lowercase().contains(&needle)
+                        || task.id.to_lowercase().contains(&needle)
+                })
+                .take(PALETTE_DYNAMIC_LIMIT)
+                .map(|(_, task)| PaletteEntry::Task {
+                    label: format!("{} {}", task.id, task.title),
+                })
+                .collect();
+        }
+        if let Some(needle) = query.strip_prefix('@') {
+            let Some(index) = &self.file_index else {
+                return Vec::new();
+            };
+            return index
+                .files(needle.trim(), PALETTE_DYNAMIC_LIMIT)
+                .into_iter()
+                .map(|path| PaletteEntry::File { path })
+                .collect();
+        }
         palette::filter(&self.texts, &self.palette, palette::registry())
+            .into_iter()
+            .map(PaletteEntry::Action)
+            .collect()
     }
 
     /// 冲突提示串（同一快捷键多动作；面板页脚显式展示，不静默）。
@@ -5203,20 +5252,35 @@ fn palette_effect_message(effect: palette::Effect) -> Option<Message> {
 /// 执行面板选中命令（Enter 或点选；`index` 为 `None` 时取键盘选中行）。
 fn palette_confirm(state: &mut State, index: Option<usize>) -> Task<Message> {
     let visible = state.palette_visible();
-    let action = index
-        .and_then(|index| visible.get(index).copied())
-        .or_else(|| visible.get(state.palette.selected).copied());
-    let Some(action) = action else {
+    let entry = index
+        .and_then(|index| visible.get(index).cloned())
+        .or_else(|| visible.get(state.palette.selected).cloned());
+    let Some(entry) = entry else {
         return Task::none();
     };
-    let effect = action.effect;
     state.palette.close();
-    if effect == palette::Effect::Quit {
-        return iced::exit();
-    }
-    match palette_effect_message(effect) {
-        Some(message) => update(state, message),
-        None => Task::none(),
+    match entry {
+        PaletteEntry::Action(action) => {
+            let effect = action.effect;
+            if effect == palette::Effect::Quit {
+                return iced::exit();
+            }
+            match palette_effect_message(effect) {
+                Some(message) => update(state, message),
+                None => Task::none(),
+            }
+        }
+        // 任务项：跳到任务视图（同一选中会话的任务已在快照里，不重查）。
+        PaletteEntry::Task { .. } => update(state, Message::SelectView(ViewId::Tasks)),
+        // 文件项：与 @ mention 同语义，只把路径插入输入框，不读文件、不发模型。
+        PaletteEntry::File { path } => {
+            if !state.chat_input.is_empty() && !state.chat_input.ends_with(' ') {
+                state.chat_input.push(' ');
+            }
+            state.chat_input.push_str(&format!("@{path} "));
+            state.view = ViewId::Chat;
+            Task::none()
+        }
     }
 }
 
@@ -5383,27 +5447,30 @@ fn palette_panel(state: &State) -> Element<'_, Message> {
         0
     };
     let mut rows: Vec<Element<'_, Message>> = Vec::new();
-    for (offset, action) in visible
+    for (offset, entry) in visible
         .iter()
         .enumerate()
         .skip(start)
         .take(PALETTE_MAX_ROWS)
     {
         let selected = offset == state.palette.selected;
-        let shortcut = state
-            .bindings
-            .shortcut_for(action.id)
-            .map(palette::Shortcut::display)
-            .unwrap_or_default();
+        let (label, tag, shortcut) = match entry {
+            PaletteEntry::Action(action) => (
+                action.display_name(&state.texts),
+                action.source_label(&state.texts),
+                state
+                    .bindings
+                    .shortcut_for(action.id)
+                    .map(palette::Shortcut::display)
+                    .unwrap_or_default(),
+            ),
+            PaletteEntry::Task { label } => (label.clone(), "#".to_string(), String::new()),
+            PaletteEntry::File { path } => (path.clone(), "@".to_string(), String::new()),
+        };
         let theme = state.theme;
         let row_children: Vec<Element<'_, Message>> = vec![
-            rich_line(&action.display_name(&state.texts), false, FONT_SM),
-            colored_line(
-                &action.source_label(&state.texts),
-                false,
-                FONT_XS,
-                control_colors(theme).subtle,
-            ),
+            rich_line(&label, false, FONT_SM),
+            colored_line(&tag, false, FONT_XS, control_colors(theme).subtle),
             colored_line(&shortcut, false, FONT_XS, control_colors(theme).subtle),
         ];
         rows.push(
@@ -12697,7 +12764,10 @@ mod tests {
         let _ = update(&mut state, Message::PaletteQueryChanged("刷新".to_string()));
         let visible = state.palette_visible();
         assert_eq!(visible.len(), 1);
-        assert_eq!(visible[0].id, "panel.refresh");
+        match &visible[0] {
+            PaletteEntry::Action(action) => assert_eq!(action.id, "panel.refresh"),
+            other => panic!("应为命令条目：{other:?}"),
+        }
 
         // 范围过滤：切到导航后只剩导航类命令。
         let _ = update(
@@ -12705,12 +12775,10 @@ mod tests {
             Message::PaletteScope(palette::Scope::Source(palette::Source::Navigation)),
         );
         let _ = update(&mut state, Message::PaletteQueryChanged(String::new()));
-        assert!(
-            state
-                .palette_visible()
-                .iter()
-                .all(|action| action.source == palette::Source::Navigation)
-        );
+        assert!(state.palette_visible().iter().all(|entry| matches!(
+            entry,
+            PaletteEntry::Action(action) if action.source == palette::Source::Navigation
+        )));
 
         // Enter 执行选中项：导航首项是会话视图——与菜单同一 Message 路径。
         state.palette.selected = 0;
@@ -12767,6 +12835,71 @@ mod tests {
         );
         assert!(state.palette_visible().is_empty());
         let _element = view(&state);
+    }
+
+    /// T444 续／FR-815：`#` 检索任务、`@` 检索文件；有界，来源缺失时是正确的空。
+    #[test]
+    fn palette_searches_tasks_and_files_by_prefix() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.snapshot.tasks = vec![
+            ViewTaskRow {
+                id: "T-1".to_string(),
+                title: "构建".to_string(),
+                status: "pending".to_string(),
+                retry_count: 0,
+                parent_id: None,
+                updated_at_ms: 0,
+            },
+            ViewTaskRow {
+                id: "T-2".to_string(),
+                title: "测试".to_string(),
+                status: "ready".to_string(),
+                retry_count: 0,
+                parent_id: None,
+                updated_at_ms: 0,
+            },
+        ];
+        state.palette.open();
+        state.palette.set_query("#测试".to_string());
+        let visible = state.palette_visible();
+        assert_eq!(visible.len(), 1);
+        match &visible[0] {
+            PaletteEntry::Task { label } => assert!(label.contains("T-2"), "{label}"),
+            other => panic!("应为任务条目：{other:?}"),
+        }
+        // 选中任务后确认：跳到任务视图。
+        state.palette.selected = 0;
+        let _ = update(&mut state, Message::PaletteConfirm);
+        assert_eq!(state.view, ViewId::Tasks);
+
+        // 无文件来源：正确的空，不是错误。
+        state.palette.open();
+        state.palette.set_query("@main".to_string());
+        assert!(state.palette_visible().is_empty(), "无文件索引时返回空");
+        // 有来源时按子串检索，选中后插入 @ 路径并回到对话视图。
+        struct FakeIndex;
+        impl FileIndex for FakeIndex {
+            fn files(&self, needle: &str, limit: usize) -> Vec<String> {
+                vec!["src/main.rs".to_string()]
+                    .into_iter()
+                    .filter(|path| path.contains(needle))
+                    .take(limit)
+                    .collect()
+            }
+        }
+        state.file_index = Some(Rc::new(FakeIndex));
+        let visible = state.palette_visible();
+        assert_eq!(visible.len(), 1);
+        assert!(matches!(&visible[0], PaletteEntry::File { path } if path == "src/main.rs"));
+        state.palette.selected = 0;
+        let _ = update(&mut state, Message::PaletteConfirm);
+        assert!(
+            state.chat_input.contains("@src/main.rs"),
+            "{}",
+            state.chat_input
+        );
+        assert_eq!(state.view, ViewId::Chat);
     }
 
     /// T442：任务分组按状态稳定序排列；未知状态并入末组；下标保留原始次序
