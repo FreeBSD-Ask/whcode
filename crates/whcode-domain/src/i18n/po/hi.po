@@ -662,6 +662,12 @@ msgstr "टूल"
 msgid "gui.changes.close"
 msgstr "बंद करें"
 
+msgid "gui.changes.copied"
+msgstr "पथ कॉपी हो गया"
+
+msgid "gui.changes.copy"
+msgstr "पथ कॉपी करें"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "{n} और पंक्तियाँ नहीं दिखाई ग�
 
 msgid "gui.changes.more"
 msgstr "{n} और फ़ाइलें नहीं दिखाई गईं"
+
+msgid "gui.changes.open"
+msgstr "खोलें"
+
+msgid "gui.changes.opened"
+msgstr "खोला गया"
 
 msgid "gui.changes.title"
 msgstr "Changes"

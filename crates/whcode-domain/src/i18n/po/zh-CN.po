@@ -662,6 +662,12 @@ msgstr "工具"
 msgid "gui.changes.close"
 msgstr "关闭"
 
+msgid "gui.changes.copied"
+msgstr "已复制路径"
+
+msgid "gui.changes.copy"
+msgstr "复制路径"
+
 msgid "gui.changes.count"
 msgstr "Changes（{n}）"
 
@@ -679,6 +685,12 @@ msgstr "另有 {n} 行未显示"
 
 msgid "gui.changes.more"
 msgstr "另有 {n} 个文件未显示"
+
+msgid "gui.changes.open"
+msgstr "打开"
+
+msgid "gui.changes.opened"
+msgstr "已打开"
 
 msgid "gui.changes.title"
 msgstr "Changes"

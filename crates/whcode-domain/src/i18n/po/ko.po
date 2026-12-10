@@ -662,6 +662,12 @@ msgstr "도구"
 msgid "gui.changes.close"
 msgstr "닫기"
 
+msgid "gui.changes.copied"
+msgstr "경로를 복사했습니다"
+
+msgid "gui.changes.copy"
+msgstr "경로 복사"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "{n}줄 더 있음(미표시)"
 
 msgid "gui.changes.more"
 msgstr "{n}개 파일 더 있음(미표시)"
+
+msgid "gui.changes.open"
+msgstr "열기"
+
+msgid "gui.changes.opened"
+msgstr "열었습니다"
 
 msgid "gui.changes.title"
 msgstr "Changes"

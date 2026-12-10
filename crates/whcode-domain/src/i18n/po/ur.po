@@ -662,6 +662,12 @@ msgstr "ٹول"
 msgid "gui.changes.close"
 msgstr "بند کریں"
 
+msgid "gui.changes.copied"
+msgstr "راستہ نقل ہو گیا"
+
+msgid "gui.changes.copy"
+msgstr "راستہ نقل کریں"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "{n} مزید سطریں نہیں دکھائی گئیں"
 
 msgid "gui.changes.more"
 msgstr "{n} مزید فائلیں نہیں دکھائی گئیں"
+
+msgid "gui.changes.open"
+msgstr "کھولیں"
+
+msgid "gui.changes.opened"
+msgstr "کھول دیا گیا"
 
 msgid "gui.changes.title"
 msgstr "Changes"

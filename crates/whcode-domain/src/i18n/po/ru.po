@@ -662,6 +662,12 @@ msgstr "Инструмент"
 msgid "gui.changes.close"
 msgstr "Закрыть"
 
+msgid "gui.changes.copied"
+msgstr "Путь скопирован"
+
+msgid "gui.changes.copy"
+msgstr "Копировать путь"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "Ещё {n} строк не показано"
 
 msgid "gui.changes.more"
 msgstr "Ещё {n} файлов не показано"
+
+msgid "gui.changes.open"
+msgstr "Открыть"
+
+msgid "gui.changes.opened"
+msgstr "Открыто"
 
 msgid "gui.changes.title"
 msgstr "Changes"

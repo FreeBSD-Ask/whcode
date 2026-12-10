@@ -1431,6 +1431,10 @@ enum Message {
     ChangesToggle,
     /// 关闭 Changes 浮层。
     ChangesClose,
+    /// 在系统默认应用打开变更文件（T465／FR-835；不内嵌浏览器）。
+    ChangesOpenFile(String),
+    /// 复制变更文件的相对路径引用（T465／FR-835）。
+    ChangesCopyPath(String),
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
     ActivityToggle,
     /// 关闭 Activity 详情。
@@ -3309,6 +3313,26 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChangesClose => {
             state.changes_open = false;
             return Task::none();
+        }
+        Message::ChangesOpenFile(path) => {
+            let Some(previewer) = state.file_previewer.clone() else {
+                state.op_feedback =
+                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                return Task::none();
+            };
+            state.op_feedback = match previewer.open(&path) {
+                Ok(()) => Some(state.texts.resolve("gui.changes.opened").to_string()),
+                Err(err) => Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
+                ),
+            };
+            return Task::none();
+        }
+        Message::ChangesCopyPath(path) => {
+            state.op_feedback = Some(state.texts.resolve("gui.changes.copied").to_string());
+            return iced::clipboard::write(path);
         }
         Message::ActivityToggle => {
             state.activity_open = !state.activity_open;
@@ -7951,12 +7975,43 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         match state.file_changes.as_deref() {
             Some(changes) if !changes.is_empty() => {
                 for (path, count) in changes.iter().take(CHANGES_PANEL_ROWS) {
-                    lines.push(colored_line(
-                        &format!("{path} · {count}"),
-                        false,
-                        FONT_XS,
-                        subtle,
-                    ));
+                    lines.push(
+                        row(vec![
+                            container(colored_line(
+                                &format!("{path} · {count}"),
+                                false,
+                                FONT_XS,
+                                subtle,
+                            ))
+                            .width(Length::Fill)
+                            .into(),
+                            button(rich_line(
+                                state.texts.resolve("gui.changes.open"),
+                                false,
+                                FONT_XS,
+                            ))
+                            .on_press(Message::ChangesOpenFile(path.clone()))
+                            .padding([SP_0_5, SP_1])
+                            .style(move |_theme, status| {
+                                control_button_style(theme, Emphasis::Ghost, status)
+                            })
+                            .into(),
+                            button(rich_line(
+                                state.texts.resolve("gui.changes.copy"),
+                                false,
+                                FONT_XS,
+                            ))
+                            .on_press(Message::ChangesCopyPath(path.clone()))
+                            .padding([SP_0_5, SP_1])
+                            .style(move |_theme, status| {
+                                control_button_style(theme, Emphasis::Ghost, status)
+                            })
+                            .into(),
+                        ])
+                        .spacing(SPF_1_5)
+                        .align_y(iced::Alignment::Center)
+                        .into(),
+                    );
                 }
                 let more = changes.len().saturating_sub(CHANGES_PANEL_ROWS);
                 if more > 0 {
@@ -13538,6 +13593,57 @@ mod tests {
         let _ = chat_panel(&state);
         let _ = update(&mut state, Message::ChangesClose);
         assert!(!state.changes_open, "关闭可逆");
+    }
+
+    /// T465／FR-835：变更行可系统打开与复制引用；未接入预览器时显式提示，
+    /// 不静默成功。
+    #[test]
+    fn changes_rows_open_in_system_and_copy_reference() {
+        use std::cell::Cell;
+        struct CountingOpener(Rc<Cell<usize>>);
+        impl FilePreviewer for CountingOpener {
+            fn preview(&self, _path: &str, _max: usize) -> Result<FilePreview, WhError> {
+                Err(WhError::invalid_state("测试不提供预览"))
+            }
+            fn open(&self, _path: &str) -> Result<(), WhError> {
+                self.0.set(self.0.get() + 1);
+                Ok(())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let opened = Rc::new(Cell::new(0));
+        state.file_previewer = Some(Rc::new(CountingOpener(Rc::clone(&opened))));
+
+        let _ = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
+        assert_eq!(opened.get(), 1, "打开交给装配根，不由 GUI 读文件");
+        assert!(
+            state
+                .op_feedback
+                .as_deref()
+                .is_some_and(|text| text.contains("已打开")),
+            "打开成功有可读反馈"
+        );
+
+        let _ = update(&mut state, Message::ChangesCopyPath("a.md".to_string()));
+        assert!(
+            state
+                .op_feedback
+                .as_deref()
+                .is_some_and(|text| text.contains("已复制路径")),
+            "复制引用有可读反馈"
+        );
+
+        state.file_previewer = None;
+        let _ = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
+        assert!(
+            state
+                .op_feedback
+                .as_deref()
+                .is_some_and(|text| text.contains("未接入")),
+            "未接入预览器必须显式提示"
+        );
     }
 
     fn tool_card(name: &str, state: Option<&str>, error: Option<&str>) -> ToolCard {

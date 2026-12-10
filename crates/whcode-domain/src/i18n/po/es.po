@@ -662,6 +662,12 @@ msgstr "Herramienta"
 msgid "gui.changes.close"
 msgstr "Cerrar"
 
+msgid "gui.changes.copied"
+msgstr "Ruta copiada"
+
+msgid "gui.changes.copy"
+msgstr "Copiar ruta"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "{n} líneas más sin mostrar"
 
 msgid "gui.changes.more"
 msgstr "{n} archivos más sin mostrar"
+
+msgid "gui.changes.open"
+msgstr "Abrir"
+
+msgid "gui.changes.opened"
+msgstr "Abierto"
 
 msgid "gui.changes.title"
 msgstr "Changes"

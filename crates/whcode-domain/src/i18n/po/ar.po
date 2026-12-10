@@ -662,6 +662,12 @@ msgstr "الأداة"
 msgid "gui.changes.close"
 msgstr "إغلاق"
 
+msgid "gui.changes.copied"
+msgstr "تم نسخ المسار"
+
+msgid "gui.changes.copy"
+msgstr "نسخ المسار"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "لم تُعرض {n} من الأسطر الإضافية"
 
 msgid "gui.changes.more"
 msgstr "لم يُعرض {n} من الملفات الإضافية"
+
+msgid "gui.changes.open"
+msgstr "فتح"
+
+msgid "gui.changes.opened"
+msgstr "تم الفتح"
 
 msgid "gui.changes.title"
 msgstr "Changes"

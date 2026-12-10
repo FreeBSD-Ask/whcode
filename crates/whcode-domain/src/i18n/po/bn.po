@@ -662,6 +662,12 @@ msgstr "টুল"
 msgid "gui.changes.close"
 msgstr "বন্ধ করুন"
 
+msgid "gui.changes.copied"
+msgstr "পথ কপি হয়েছে"
+
+msgid "gui.changes.copy"
+msgstr "পথ কপি করুন"
+
 msgid "gui.changes.count"
 msgstr "Changes ({n})"
 
@@ -679,6 +685,12 @@ msgstr "আরও {n}টি লাইন দেখানো হয়নি"
 
 msgid "gui.changes.more"
 msgstr "আরও {n}টি ফাইল দেখানো হয়নি"
+
+msgid "gui.changes.open"
+msgstr "খুলুন"
+
+msgid "gui.changes.opened"
+msgstr "খোলা হয়েছে"
 
 msgid "gui.changes.title"
 msgstr "Changes"

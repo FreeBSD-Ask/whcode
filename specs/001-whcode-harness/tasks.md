@@ -4351,8 +4351,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `ChangesClose`）——Composer 行开关，浮层内 Agent 文件区消费既有 `file_changes`（≤8 行＋
   “另有 N 个文件”）、独立 Git 区消费既有 `side_diff`（≤12 行＋“另有 N 行”），两区空态显式、
   不新增查询、不混合计数；7 键 ×13 套文案并同步 PO；`changes_panel_toggles_and_renders_bounded_
-  snapshot` 通过，gui 87 项全绿。**未取得**：顶部目录 Git 浮层、任务／项目二级顶栏、打开与复制
-  引用、暂存与提交入口；故不勾选。
+  snapshot` 通过，gui 87 项全绿。**续（2026-12-11）**：变更行增加两个原生动作——`ChangesOpenFile`
+  经装配根 `FilePreviewer::open` 交系统默认应用打开（不读文件、不内嵌浏览器，未接入或失败显式
+  提示），`ChangesCopyPath` 复制相对路径引用并给反馈；4 键 ×13 套文案并同步 PO；测试
+  `changes_rows_open_in_system_and_copy_reference`（打开计数、复制反馈、未接入显式）通过，
+  gui 103、domain 92 全绿。**未取得**：顶部目录 Git 浮层、任务／项目二级顶栏、暂存与提交
+  入口；故不勾选。
 
 - [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，
