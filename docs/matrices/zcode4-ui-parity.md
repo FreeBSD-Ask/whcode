@@ -90,7 +90,7 @@
 | M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 无 | 有意差异 | 差异：ADR-026 禁 WebView；代替方案：文本直显、二进制委托系统默认应用打开；代价：无内嵌 PDF／Office 查看器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 |
 | M 前端 | 双端设置语义 | `docs/ui/settings-*.md` | GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源 | 有意差异 | 差异：Web 无桌面外观与字体，GUI 不写证书库；代价：两端设置项不完全重合；承担者：双端用户；复审触发：设置面合并 ADR 批准 | 设置面合并 ADR |
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 无强制登录 | 有意差异 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 |
-| M 前端 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | GUI 侧栏与 side pane 固定宽度（`SIDE_PANE_WIDTH`），窗格宽度无可调入口、按窗格数等分并持久化；无拖拽调整与自动折叠 | 缺 | FR-814／T443／Check 515 | 布局规范变化 |
+| M 前端 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | GUI side pane 变窄自动收起已落（`apply_window_size`：只在变窄时、对话区 <480 px 收起容器且保留标签与内容、不自动恢复）。缺：拖拽调整宽度（侧栏与 side pane 仍固定）、sidebar 的 360 px 收起规则（GUI 无侧栏开合状态） | 部分 | FR-814／T443／Check 515 | 布局规范变化 |
 | M 前端 | 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表 | 部分 | FR-815／T444／Check 516 | 快捷键规范变化 |
 | M 前端 | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`windows-caption-menu-button.md` | 原生窗口默认装饰（`window::Settings::default`）；无应用内标题栏菜单 | 缺 | FR-814／T443／Check 515 | 窗口外壳规范变化 |
 | M 前端 | 虚拟滚动与回到底部 | `docs/ui/chat-virtual-scroll.md`、`chat-scroll-bottom-pinning.md` | TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder` | 部分 | FR-812／T441／Check 513 | 滚动模型变化 |
@@ -156,7 +156,7 @@
 
 ## 3. 统计
 
-- 域级数据行共 123 行（2026-12-10 复核实测）：已对齐 27、部分 71、缺 17、
+- 域级数据行共 123 行（2026-12-10 复核实测）：已对齐 27、部分 72、缺 16、
   有意差异 8。契约测试只校验枚举与必填项，不校验数量声明，故数量以复核命令为准：
   不校验数量声明，故数量以复核命令为准：
   `awk -F'|' '/^\| [A-P] /{n++} END{print n}' docs/matrices/zcode4-ui-parity.md`。
