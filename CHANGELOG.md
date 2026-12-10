@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **4.2.0 对齐增量：Gemini 思考签名与会话摘要 Todo 胶囊（2026-12-10，T468／T462 部分）**：
+  `LlmToolCall.thought_signature`（可选，旧 JSON 缺字段反序列化为 `None`，`None` 不写出该键）
+  随 `tool_calls_json` 落库；Gemini 请求侧在 `functionCall` part 原样回传签名，解码侧从 part
+  读出（llm 76 项）。新增 `FrontendCommand::Todos`（`todo::current`：无快照为正确空、缺失会话
+  `not_found`）与 `CommandOutcome::Todos`；GUI 摘要行顺序改为 Goal → Todo → Changes → Activity，
+  Todo 胶囊展开有界详情（≤8 行＋“另有 N 项”，三态文案走目录，未知状态原样显示），8 键 ×13
+  套文案并同步 PO（app 471、gui 102、domain 92 全绿）。
+
 - **后台 shell 任务：真实进程执行器与有界任务表（2026-12-08，T443／FR-814 第 2 阶段）**：
   `GitBashShellExecutor` 实现后台三方法：进程内有界任务表（在途上限 4、终态条目保留上限
   16、满额 `Backpressure`）、每任务 8 MiB 有界环形输出、8 KiB 尾读、1 小时总时长上限
