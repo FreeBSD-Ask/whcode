@@ -104,7 +104,7 @@
 | M 前端 | slash 命令目录 | `docs/ui/slash-command-skill-suggestions.md` | GUI 本地斜杠命令最小集（new／rename／archive／models／skill／theme／help／goal）；无候选目录与描述；Web／TUI 无 | 部分 | FR-815／T444／Check 516 | 命令目录变化 |
 | M 前端 | 草稿持久化与 prompt 历史 | `docs/ui/composer-text-draft-persistence.md`、`composer-prompt-history.md` | GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化 | 部分 | FR-811／T440／Check 512 | 草稿或历史语义变化 |
 | M 前端 | 空态问候与建议提示 | `docs/ui/chat-empty-time-greeting.md`、`conversation-draft-suggested-prompts.md` | GUI 空态欢迎块与选会话入口；建议提示词缺；Web／TUI 仅空数据文案 | 部分 | FR-812／T441／Check 513 | 空态规范变化 |
-| M 前端 | 任务时间线分组 | `docs/ui/sidebar-task-timeline-groups.md` | 任务按状态分组（`grouped_task_indexes`）；无时间线分组 | 缺 | FR-813／T442／Check 514 | 侧栏语义变化 |
+| M 前端 | 任务时间线分组 | `docs/ui/sidebar-task-timeline-groups.md` | 任务按状态分组（`grouped_task_indexes`）＋GUI 可逆的“按状态／按时间线”切换；时间线按近 24 小时／近 7 天／更早分桶（`timeline_task_indexes`，组内保留原索引，边界含在最近组）。缺：上游的今天／昨天／2—3 天前／本周／上周／本月／上月九级阶梯与按 UI 语言的自然周起点（需本地时区与 locale 周规则） | 部分 | FR-813／T442／Check 514 | 侧栏语义变化 |
 | M 前端 | Markdown／Mermaid 预览 | `docs/ui/markdown-preview-renderers.md` | GUI／Web 最小 markdown 渲染；无 mermaid、表格与预览专用渲染器 | 部分 | FR-817／T446／Check 518 | 渲染规范变化 |
 | M 前端 | 设置外壳、二级导航与搜索 | `docs/ui/settings-sidebar-layout.md`、`settings-secondary-navigation.md`、`settings-search-input.md` | GUI `panels_panel` 单页分节与 Web 证书设置页；无二级导航与设置搜索 | 部分 | FR-816／T445／Check 517 | 设置结构变化 |
 | M 前端 | 模型供应商两栏 | `docs/ui/settings-model-provider-two-column-layout.md` | GUI 供应商剖面选择与模型目录列表，Web 设置页无供应商面；无两栏布局 | 部分 | FR-816／FR-823／T445 | 供应商设置变化 |
@@ -156,8 +156,8 @@
 
 ## 3. 统计
 
-- 域级数据行共 123 行（2026-12-09 复核实测；4.2.0 重判时曾写 26／60／28／9，与实测不符，
-  已按下方命令重算）：已对齐 27、部分 65、缺 23、有意差异 8。契约测试只校验枚举与必填项，
+- 域级数据行共 123 行（2026-12-10 复核实测）：已对齐 27、部分 71、缺 17、
+  有意差异 8。契约测试只校验枚举与必填项，不校验数量声明，故数量以复核命令为准：
   不校验数量声明，故数量以复核命令为准：
   `awk -F'|' '/^\| [A-P] /{n++} END{print n}' docs/matrices/zcode4-ui-parity.md`。
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
