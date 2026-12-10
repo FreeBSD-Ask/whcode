@@ -5162,7 +5162,11 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
             format!("file_changes files={}", summary.files.len())
         }
         whcode_app::commands::CommandOutcome::Todos(view) => {
-            format!("todos items={} seq={}", view.items.len(), view.seq.is_some())
+            format!(
+                "todos items={} seq={}",
+                view.items.len(),
+                view.seq.is_some()
+            )
         }
         whcode_app::commands::CommandOutcome::SpecAdvanced(row) => {
             format!("session={} stage={}", row.id, row.stage)

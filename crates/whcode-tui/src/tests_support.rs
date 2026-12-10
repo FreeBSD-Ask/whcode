@@ -113,6 +113,7 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                     title: "补齐索引".into(),
                     status: "running".into(),
                     retry_count: 0,
+                    updated_at_ms: 1_700_000_000_000,
                 },
                 TaskRow {
                     parent_id: None,
@@ -120,6 +121,7 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                     title: "重试导出".into(),
                     status: "failed".into(),
                     retry_count: 2,
+                    updated_at_ms: 1_700_000_060_000,
                 },
             ];
         }

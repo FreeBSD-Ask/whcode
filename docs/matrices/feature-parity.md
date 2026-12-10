@@ -111,7 +111,7 @@ T190：新增证书库设置两行）。
 | `session.restore` | Command | Destructive | 已实现 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；T391 Web／T392 TUI／T393 GUI 预览→确认 |
 | `view.preimages` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；部分 cui_command_surface；T392 键 9、T393 GUI 视图 |
 | `session.plan` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-774／ADR-067；T392 TUI on/off、T393 GUI OpMode |
-| `session.permission_mode` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T442／FR-813／ADR-064 修订；部分 cli_local_admin |
+| `session.permission_mode` | Command | Write | 已实现 | 已实现 | 部分 | 已实现 | T442／FR-813／ADR-064 修订；TUI K 键、Web `/api/permission-mode` 已接，GUI 按 cli_local_admin 排除 |
 | `session.goal` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-818；tui six_view_scope（TUI 目标面板未排期） |
 | `view.deliverables` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-772／ADR-048 §7.2；部分 cui_command_surface；T392/T393 台账交付物节 |
 | `view.coherence` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-795／ADR-085；部分 cui_command_surface；T392 键 0、T393 GUI 视图 |

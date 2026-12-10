@@ -184,6 +184,7 @@ fn tool_call_executes_and_returns_result_to_model() {
                 id: "call-itest".to_string(),
                 name: "read_file".to_string(),
                 arguments: r#"{"path":"src/lib.rs"}"#.to_string(),
+                thought_signature: None,
             }],
         },
         StubStep::simple("结果已回填", "stop"),
