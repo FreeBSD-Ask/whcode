@@ -1373,6 +1373,30 @@ msgstr "{n} мин назад"
 msgid "gui.time.now"
 msgstr "только что"
 
+msgid "gui.todo.close"
+msgstr "Закрыть"
+
+msgid "gui.todo.completed"
+msgstr "Готово"
+
+msgid "gui.todo.count"
+msgstr "Задачи {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "Задач нет"
+
+msgid "gui.todo.in_progress"
+msgstr "В работе"
+
+msgid "gui.todo.more"
+msgstr "Ещё {n} не показано"
+
+msgid "gui.todo.pending"
+msgstr "Ожидает"
+
+msgid "gui.todo.title"
+msgstr "Задачи"
+
 msgid "gui.tool.running"
 msgstr "Выполняется"
 

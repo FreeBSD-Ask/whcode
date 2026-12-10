@@ -1373,6 +1373,30 @@ msgstr "{n}분 전"
 msgid "gui.time.now"
 msgstr "방금"
 
+msgid "gui.todo.close"
+msgstr "닫기"
+
+msgid "gui.todo.completed"
+msgstr "완료"
+
+msgid "gui.todo.count"
+msgstr "할 일 {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "할 일 없음"
+
+msgid "gui.todo.in_progress"
+msgstr "진행 중"
+
+msgid "gui.todo.more"
+msgstr "{n}개 더 있음"
+
+msgid "gui.todo.pending"
+msgstr "대기"
+
+msgid "gui.todo.title"
+msgstr "할 일"
+
 msgid "gui.tool.running"
 msgstr "실행 중"
 

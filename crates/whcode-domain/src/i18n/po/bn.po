@@ -1373,6 +1373,30 @@ msgstr "{n} মিনিট আগে"
 msgid "gui.time.now"
 msgstr "এইমাত্র"
 
+msgid "gui.todo.close"
+msgstr "বন্ধ করুন"
+
+msgid "gui.todo.completed"
+msgstr "সম্পন্ন"
+
+msgid "gui.todo.count"
+msgstr "কাজ {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "কোনো কাজ নেই"
+
+msgid "gui.todo.in_progress"
+msgstr "চলমান"
+
+msgid "gui.todo.more"
+msgstr "আরও {n}টি দেখানো হয়নি"
+
+msgid "gui.todo.pending"
+msgstr "অপেক্ষমাণ"
+
+msgid "gui.todo.title"
+msgstr "কাজ"
+
 msgid "gui.tool.running"
 msgstr "চলছে"
 

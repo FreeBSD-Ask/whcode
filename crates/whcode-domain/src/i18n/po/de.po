@@ -1373,6 +1373,30 @@ msgstr "vor {n} Min."
 msgid "gui.time.now"
 msgstr "gerade eben"
 
+msgid "gui.todo.close"
+msgstr "Schließen"
+
+msgid "gui.todo.completed"
+msgstr "Erledigt"
+
+msgid "gui.todo.count"
+msgstr "Aufgaben {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "Keine Aufgaben"
+
+msgid "gui.todo.in_progress"
+msgstr "In Arbeit"
+
+msgid "gui.todo.more"
+msgstr "{n} weitere nicht angezeigt"
+
+msgid "gui.todo.pending"
+msgstr "Offen"
+
+msgid "gui.todo.title"
+msgstr "Aufgaben"
+
 msgid "gui.tool.running"
 msgstr "Läuft"
 

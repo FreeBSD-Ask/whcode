@@ -1373,6 +1373,30 @@ msgstr "{n} 分鐘前"
 msgid "gui.time.now"
 msgstr "剛剛"
 
+msgid "gui.todo.close"
+msgstr "關閉"
+
+msgid "gui.todo.completed"
+msgstr "已完成"
+
+msgid "gui.todo.count"
+msgstr "待辦 {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "沒有待辦"
+
+msgid "gui.todo.in_progress"
+msgstr "進行中"
+
+msgid "gui.todo.more"
+msgstr "另有 {n} 項未顯示"
+
+msgid "gui.todo.pending"
+msgstr "待處理"
+
+msgid "gui.todo.title"
+msgstr "待辦"
+
 msgid "gui.tool.running"
 msgstr "執行中"
 

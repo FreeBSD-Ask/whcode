@@ -78,6 +78,8 @@ pub enum FrontendCommand {
     LayoutLoad,
     /// 读取会话文件变更摘要（T442／G2-03；前像表聚合，有界）。
     FileChanges { session_id: String, limit: usize },
+    /// 读取会话当前待办（T462／FR-832；最近一次整表快照，有界）。
+    Todos { session_id: String },
     /// 设置或替换会话目标（T447／FR-818）：空命令由应用层显式提示，不创建普通提示。
     /// `verify` 可随目标一并设置验证命令（ADR-122 §2.1），`None` 表示不带验证门。
     GoalSet {
@@ -267,6 +269,8 @@ pub enum CommandOutcome {
     Layout(Option<crate::GuiLayout>),
     /// 会话文件变更摘要结果（T442／G2-03；路径与次数，不含正文）。
     FileChanges(crate::workspace::FileChangeSummary),
+    /// 会话待办视图结果（T462／FR-832；最近一次整表快照）。
+    Todos(crate::todo::TodoView),
     /// SDD 阶段推进结果（FR-308；返回推进后的会话行）。
     SpecAdvanced(whcode_store::SessionRow),
     /// 运行时管理结果（T406／FR-800；声明＋探测状态合并）。
@@ -438,6 +442,9 @@ pub fn execute_command(
                 crate::workspace::file_change_summary(conn, policy, actor, session_id, limit)?,
             ))
         }
+        FrontendCommand::Todos { session_id } => Ok(CommandOutcome::Todos(crate::todo::current(
+            conn, policy, actor, session_id,
+        )?)),
         FrontendCommand::SessionDelete {
             session_id,
             confirm,
@@ -1766,5 +1773,97 @@ mod tests {
             other => panic!("应为 Session：{other:?}"),
         };
         assert!(!unpinned.pinned, "取消置顶可逆");
+    }
+
+    /// T462／FR-832：待办读取走命令面；无快照是正确的空，有快照返回最新整表，
+    /// 缺失会话按 `not_found` 报错而不是伪装空。
+    #[test]
+    fn todos_command_distinguishes_snapshot_empty_and_missing_session() {
+        use duckdb::params;
+        use whcode_domain::ErrorCode;
+
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let me = actor();
+
+        let missing = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::Todos {
+                session_id: "S-404".to_string(),
+            },
+        )
+        .expect_err("缺失会话必须报错");
+        assert_eq!(missing.code, ErrorCode::NotFound);
+
+        let created = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::SessionNew {
+                title: "待办命令".to_string(),
+                model: None,
+                now_ms: 1_700_000_000_000,
+            },
+        )
+        .expect("新建会话");
+        let session = match created {
+            CommandOutcome::Session(row) => row,
+            other => panic!("应为 Session：{other:?}"),
+        };
+
+        let empty = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::Todos {
+                session_id: session.id.clone(),
+            },
+        )
+        .expect("无待办");
+        match empty {
+            CommandOutcome::Todos(view) => {
+                assert_eq!(view.seq, None, "从未写过待办");
+                assert!(view.items.is_empty());
+                assert!(!view.truncated);
+            }
+            other => panic!("应为 Todos：{other:?}"),
+        }
+
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                 kind, payload_json, ts, persistence_level)
+             VALUES (1, 'EV-1', ?, NULL, NULL, NULL, 'TodoUpdated',
+                     CAST(? AS JSON)::VARIANT, current_timestamp, 'redacted')",
+            params![
+                session.id,
+                r#"{"items":[{"content":"写测试","status":"completed"}],"pending":0,"in_progress":0,"completed":1}"#
+            ],
+        )
+        .expect("插入待办快照");
+
+        let read = execute_command(
+            &mut conn,
+            &policy,
+            &me,
+            &FrontendCommand::Todos {
+                session_id: session.id.clone(),
+            },
+        )
+        .expect("读取快照");
+        match read {
+            CommandOutcome::Todos(view) => {
+                assert_eq!(view.seq, Some(1));
+                assert_eq!(
+                    view.items,
+                    vec![crate::todo::TodoEntry {
+                        content: "写测试".to_string(),
+                        status: "completed".to_string(),
+                    }]
+                );
+            }
+            other => panic!("应为 Todos：{other:?}"),
+        }
     }
 }

@@ -1373,6 +1373,30 @@ msgstr "{n} 分前"
 msgid "gui.time.now"
 msgstr "たった今"
 
+msgid "gui.todo.close"
+msgstr "閉じる"
+
+msgid "gui.todo.completed"
+msgstr "完了"
+
+msgid "gui.todo.count"
+msgstr "タスク {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "タスクなし"
+
+msgid "gui.todo.in_progress"
+msgstr "進行中"
+
+msgid "gui.todo.more"
+msgstr "他 {n} 件非表示"
+
+msgid "gui.todo.pending"
+msgstr "未着手"
+
+msgid "gui.todo.title"
+msgstr "タスク"
+
 msgid "gui.tool.running"
 msgstr "実行中"
 

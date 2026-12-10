@@ -1373,6 +1373,30 @@ msgstr "{n}m ago"
 msgid "gui.time.now"
 msgstr "just now"
 
+msgid "gui.todo.close"
+msgstr "Close"
+
+msgid "gui.todo.completed"
+msgstr "Completed"
+
+msgid "gui.todo.count"
+msgstr "To-dos {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "No to-dos"
+
+msgid "gui.todo.in_progress"
+msgstr "In progress"
+
+msgid "gui.todo.more"
+msgstr "{n} more not shown"
+
+msgid "gui.todo.pending"
+msgstr "Pending"
+
+msgid "gui.todo.title"
+msgstr "To-dos"
+
 msgid "gui.tool.running"
 msgstr "Running"
 

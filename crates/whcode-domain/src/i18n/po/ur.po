@@ -1373,6 +1373,30 @@ msgstr "{n} منٹ پہلے"
 msgid "gui.time.now"
 msgstr "ابھی"
 
+msgid "gui.todo.close"
+msgstr "بند کریں"
+
+msgid "gui.todo.completed"
+msgstr "مکمل"
+
+msgid "gui.todo.count"
+msgstr "کام {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "کوئی کام نہیں"
+
+msgid "gui.todo.in_progress"
+msgstr "جاری"
+
+msgid "gui.todo.more"
+msgstr "مزید {n} نہیں دکھائے گئے"
+
+msgid "gui.todo.pending"
+msgstr "زیر التواء"
+
+msgid "gui.todo.title"
+msgstr "کام"
+
 msgid "gui.tool.running"
 msgstr "چل رہا ہے"
 

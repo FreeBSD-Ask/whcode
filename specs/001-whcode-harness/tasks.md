@@ -4278,7 +4278,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **续（2026-12-08）**：摘要行改为有序胶囊 Goal（含 Todo 计数文案）→ Changes → Activity，空类别
   不占位；Changes 胶囊打开既有浮层、Activity 胶囊切换详情；`gui.changes.count` 键 ×13 套；
   `summary_capsule_labels_keep_order_and_skip_empty` 通过，gui 91 项全绿。
-  **未取得**：Todo 独立胶囊与权威清单、批次收起边界、历史目录与手机同源对照；故不勾选。
+  **续（2026-12-10）**：Todo 独立胶囊——新增 `FrontendCommand::Todos`（`whcode-app::todo::current`，
+  无快照为 `seq = None` 的正确空，缺失会话 `not_found`）与 `CommandOutcome::Todos`；GUI 在会话
+  切换与 turn 完成后加载，摘要行顺序改为 Goal → Todo → Changes → Activity，Todo 文案为
+  `待办 {done}/{total}`，空清单不占位；点击展开详情（≤8 行＋“另有 N 项”，三态文案走目录，
+  未知状态原样显示），再点关闭；`gui.todo.*` 8 键 ×13 套并同步 PO。测试
+  `todos_command_distinguishes_snapshot_empty_and_missing_session`、
+  `todo_capsule_toggles_details_and_labels_statuses` 与更新后的顺序测试通过；app 471、gui 102、
+  domain 92 全绿。**未取得**：批次收起边界（历史活动排除）、历史目录与手机同源对照；故不勾选。
 
 - [ ] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
   校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、

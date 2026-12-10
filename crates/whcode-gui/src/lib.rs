@@ -356,6 +356,9 @@ const TOOL_DIFF_ROWS: usize = 120;
 /// Activity 胶囊的详情行上限（展示有界；总数另注）。
 const ACTIVITY_PANEL_ROWS: usize = 8;
 
+/// Todo 胶囊的详情行上限（展示有界；总数另注）。
+const TODO_PANEL_ROWS: usize = 8;
+
 /// 当前批次的活动摘要（T462／FR-832）。
 ///
 /// 口径：运行中＝无终态；失败＝终态带错误码或 `failed`／`timed_out`；停止＝`cancelled`
@@ -1432,6 +1435,10 @@ enum Message {
     ActivityToggle,
     /// 关闭 Activity 详情。
     ActivityClose,
+    /// 展开／收起 Todo 胶囊详情（T462／FR-832；只读待办快照）。
+    TodoToggle,
+    /// 关闭 Todo 详情。
+    TodoClose,
     /// 轮次导航 rail 悬停（T464／FR-834；`None` = 离开）。
     RailHover(Option<usize>),
     /// 跳转到第 n 个 query（按相对偏移滚动）。
@@ -1525,6 +1532,10 @@ struct State {
     draft_saved: Option<String>,
     /// 当前会话文件变更摘要（T442／G2-03；最近 N 条，按路径聚合）。
     file_changes: Option<Vec<(String, i64)>>,
+    /// 当前会话待办快照（T462／FR-832；最近一次整表替换，有界）。
+    todos: Option<whcode_app::todo::TodoView>,
+    /// Todo 胶囊详情是否展开（T462／FR-832；只读快照）。
+    todo_open: bool,
     /// Changes 浮层是否展开（T465／FR-835；消费既有只读快照，不另开查询）。
     changes_open: bool,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
@@ -1798,6 +1809,8 @@ impl State {
             draft_saved: None,
             draft_active: false,
             file_changes: None,
+            todos: None,
+            todo_open: false,
             changes_open: false,
             activity_open: false,
             rail_hover: None,
@@ -1893,6 +1906,33 @@ impl State {
             Ok(_) => self.file_changes = None,
             Err(err) => {
                 self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")))
+            }
+        }
+    }
+
+    /// 加载当前会话待办（T462／FR-832；最近一次整表快照，有界）。
+    ///
+    /// 无快照是正确的空（`seq = None`），与读取失败区分：失败保留 `None` 并给出提示，
+    /// 不把“读不到”伪装成“没有待办”。
+    fn load_todos(&mut self) {
+        let (Some(executor), Some(session)) = (self.executor.clone(), self.selected_session())
+        else {
+            self.todos = None;
+            return;
+        };
+        match executor.execute(FrontendCommand::Todos {
+            session_id: session,
+        }) {
+            Ok(whcode_app::commands::CommandOutcome::Todos(view)) => {
+                if view.items.is_empty() {
+                    self.todo_open = false;
+                }
+                self.todos = Some(view);
+            }
+            Ok(_) => self.todos = None,
+            Err(err) => {
+                self.todos = None;
+                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
             }
         }
     }
@@ -3059,6 +3099,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                         state.prepare();
                         if let Some(session) = state.active_turn_session.clone() {
                             state.load_file_changes();
+                            state.load_todos();
                             state.route_notice(&session, "turn_finished");
                         }
                     }
@@ -3277,6 +3318,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.activity_open = false;
             return Task::none();
         }
+        Message::TodoToggle => {
+            state.todo_open = !state.todo_open;
+            return Task::none();
+        }
+        Message::TodoClose => {
+            state.todo_open = false;
+            return Task::none();
+        }
         Message::RailHover(position) => {
             state.rail_hover = position;
             return Task::none();
@@ -3374,6 +3423,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.assign_focused_pane(state.session_ids.get(index).cloned());
                 state.view = ViewId::Chat;
                 state.prepare();
+                state.load_todos();
                 state.restore_draft();
                 state.refresh_panes();
                 state.persist_layout();
@@ -5110,6 +5160,9 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
         },
         whcode_app::commands::CommandOutcome::FileChanges(summary) => {
             format!("file_changes files={}", summary.files.len())
+        }
+        whcode_app::commands::CommandOutcome::Todos(view) => {
+            format!("todos items={} seq={}", view.items.len(), view.seq.is_some())
         }
         whcode_app::commands::CommandOutcome::SpecAdvanced(row) => {
             format!("session={} stage={}", row.id, row.stage)
@@ -7056,12 +7109,26 @@ fn activity_label(state: &State, activity: ActivitySummary) -> String {
     }
 }
 
-/// 会话摘要的胶囊顺序与文案（T462／FR-832）：Goal（Todo 计数并入其文案）→ Changes →
-/// Activity。空类别不占位，顺序固定。
+/// 会话摘要的胶囊顺序与文案（T462／FR-832）：Goal → Todo → Changes → Activity。
+/// 空类别不占位，顺序固定；Todo 只读最近一次整表快照。
 fn summary_capsule_labels(state: &State) -> Vec<(&'static str, String)> {
     let mut labels = Vec::new();
     if !state.snapshot.goal_summary.is_empty() {
         labels.push(("goal", state.snapshot.goal_summary.clone()));
+    }
+    if let Some(view) = state.todos.as_ref().filter(|view| !view.items.is_empty()) {
+        let counts = whcode_app::counts_by_status(&view.items);
+        let done = counts.get("completed").copied().unwrap_or(0);
+        labels.push((
+            "todo",
+            state.texts.resolve_fmt(
+                "gui.todo.count",
+                &[
+                    ("done", &done.to_string()),
+                    ("total", &view.items.len().to_string()),
+                ],
+            ),
+        ));
     }
     if let Some(changes) = state
         .file_changes
@@ -7136,6 +7203,70 @@ fn activity_details(state: &State) -> Element<'_, Message> {
                 control_colors(theme).subtle,
             ));
         }
+    }
+    container(column(lines).spacing(SPF_0_5))
+        .width(Length::Fill)
+        .into()
+}
+
+/// 待办状态文案（T462／FR-832）：三态翻译，未知状态原样显示（有界，不丢信息）。
+fn todo_status_label(state: &State, status: &str) -> String {
+    match status {
+        "pending" => state.texts.resolve("gui.todo.pending").to_string(),
+        "in_progress" => state.texts.resolve("gui.todo.in_progress").to_string(),
+        "completed" => state.texts.resolve("gui.todo.completed").to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Todo 详情（T462／FR-832）：头部＋有界列表，只在展开时调用。
+fn todo_details(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+    let header: Vec<Element<'_, Message>> = vec![
+        rich_line(state.texts.resolve("gui.todo.title"), false, FONT_XS),
+        container(column![]).width(Length::Fill).into(),
+        button(rich_line(
+            state.texts.resolve("gui.todo.close"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::TodoClose)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        .into(),
+    ];
+    lines.push(row(header).align_y(iced::Alignment::Center).into());
+    let items = state.todos.as_ref().map(|view| &view.items);
+    match items {
+        Some(items) if !items.is_empty() => {
+            for item in items.iter().take(TODO_PANEL_ROWS) {
+                let status = todo_status_label(state, &item.status);
+                lines.push(colored_line(
+                    &format!("[{status}] {}", item.content.replace(['\n', '\r'], " ")),
+                    false,
+                    FONT_XS,
+                    control_colors(theme).subtle,
+                ));
+            }
+            let more = items.len().saturating_sub(TODO_PANEL_ROWS);
+            if more > 0 {
+                lines.push(colored_line(
+                    &state
+                        .texts
+                        .resolve_fmt("gui.todo.more", &[("n", &more.to_string())]),
+                    false,
+                    FONT_XS,
+                    control_colors(theme).subtle,
+                ));
+            }
+        }
+        _ => lines.push(colored_line(
+            state.texts.resolve("gui.todo.empty"),
+            false,
+            FONT_XS,
+            control_colors(theme).subtle,
+        )),
     }
     container(column(lines).spacing(SPF_0_5))
         .width(Length::Fill)
@@ -7610,12 +7741,19 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     let composer_theme = state.theme;
     let rtl = is_rtl_locale(&state.texts.locale);
     let mut composer_column = column![].spacing(SPF_2);
-    // 摘要胶囊（T462／FR-832）：Goal（含 Todo 计数）→ Changes → Activity，空类别不占位。
+    // 摘要胶囊（T462／FR-832）：Goal → Todo → Changes → Activity，空类别不占位。
     let capsules = summary_capsule_labels(state);
     if !capsules.is_empty() {
         let mut items: Vec<Element<'_, Message>> = Vec::new();
         for (kind, label) in capsules {
             items.push(match kind {
+                "todo" => button(rich_line(&label, false, FONT_XS))
+                    .on_press(Message::TodoToggle)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
                 "changes" => button(rich_line(&label, false, FONT_XS))
                     .on_press(Message::ChangesToggle)
                     .padding([SP_1, SP_2])
@@ -7639,6 +7777,9 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     }
     if state.activity_open {
         composer_column = composer_column.push(activity_details(state));
+    }
+    if state.todo_open {
+        composer_column = composer_column.push(todo_details(state));
     }
     // 编辑状态条（T464／FR-834）：说明正在编辑哪条消息，可取消；发送时先回退再重发。
     if state.editing_user.is_some() {
@@ -13459,14 +13600,37 @@ mod tests {
         let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
         assert!(summary_capsule_labels(&state).is_empty(), "全空不占位");
 
-        state.snapshot.goal_summary = "目标：对齐 · 待办 1/3".to_string();
+        state.snapshot.goal_summary = "目标：对齐".to_string();
+        state.todos = Some(whcode_app::todo::TodoView {
+            seq: Some(1),
+            items: vec![
+                whcode_app::todo::TodoEntry {
+                    content: "写 ADR".to_string(),
+                    status: "completed".to_string(),
+                },
+                whcode_app::todo::TodoEntry {
+                    content: "补测试".to_string(),
+                    status: "in_progress".to_string(),
+                },
+            ],
+            truncated: false,
+        });
         state.file_changes = Some(vec![("a.md".to_string(), 2)]);
         state.tool_cards = vec![tool_card("shell", None, None)];
         let labels = summary_capsule_labels(&state);
         let kinds: Vec<&str> = labels.iter().map(|(kind, _)| *kind).collect();
-        assert_eq!(kinds, vec!["goal", "changes", "activity"], "顺序固定");
-        assert_eq!(labels[0].1, "目标：对齐 · 待办 1/3");
-        assert!(labels[1].1.contains('1'), "Changes 计数：{}", labels[1].1);
+        assert_eq!(
+            kinds,
+            vec!["goal", "todo", "changes", "activity"],
+            "顺序固定：Goal → Todo → Changes → Activity"
+        );
+        assert_eq!(labels[0].1, "目标：对齐");
+        assert!(
+            labels[1].1.contains("1/2"),
+            "Todo 完成计数：{}",
+            labels[1].1
+        );
+        assert!(labels[2].1.contains('1'), "Changes 计数：{}", labels[2].1);
 
         // 只有停止项时 Activity 不出现，其它类别仍在。
         state.tool_cards = vec![tool_card("shell", Some("cancelled"), None)];
@@ -13474,7 +13638,36 @@ mod tests {
             .iter()
             .map(|(kind, _)| *kind)
             .collect();
-        assert_eq!(kinds, vec!["goal", "changes"]);
+        assert_eq!(kinds, vec!["goal", "todo", "changes"]);
+    }
+
+    /// T462／FR-832：Todo 胶囊可展开／关闭；三态文案走目录，未知状态原样显示。
+    #[test]
+    fn todo_capsule_toggles_details_and_labels_statuses() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        assert!(!state.todo_open, "默认收起");
+
+        let _ = update(&mut state, Message::TodoToggle);
+        assert!(state.todo_open);
+        let _ = update(&mut state, Message::TodoClose);
+        assert!(!state.todo_open);
+
+        let in_progress = state.texts.resolve("gui.todo.in_progress").to_string();
+        assert_eq!(todo_status_label(&state, "in_progress"), in_progress);
+        assert_eq!(todo_status_label(&state, "unknown"), "unknown");
+
+        state.todos = Some(whcode_app::todo::TodoView {
+            seq: Some(7),
+            items: Vec::new(),
+            truncated: false,
+        });
+        assert!(
+            summary_capsule_labels(&state)
+                .iter()
+                .all(|(kind, _)| *kind != "todo"),
+            "空清单不占位"
+        );
     }
 
     /// T464／FR-834：用户消息纯文本渲染，assistant／tool 仍走 markdown。

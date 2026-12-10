@@ -1373,6 +1373,30 @@ msgstr "قبل {n} دقيقة"
 msgid "gui.time.now"
 msgstr "الآن"
 
+msgid "gui.todo.close"
+msgstr "إغلاق"
+
+msgid "gui.todo.completed"
+msgstr "مكتملة"
+
+msgid "gui.todo.count"
+msgstr "المهام {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "لا مهام"
+
+msgid "gui.todo.in_progress"
+msgstr "قيد التنفيذ"
+
+msgid "gui.todo.more"
+msgstr "{n} أخرى غير معروضة"
+
+msgid "gui.todo.pending"
+msgstr "قيد الانتظار"
+
+msgid "gui.todo.title"
+msgstr "المهام"
+
 msgid "gui.tool.running"
 msgstr "قيد التنفيذ"
 
