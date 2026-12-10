@@ -78,7 +78,7 @@
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | tasks 表有；组织态缺 | 缺 | FR-813／T442 | 组织态语义变化 |
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | GUI 侧栏＋主区＋可开关右栏（side pane：Files／Tasks／Diff／Terminal）；右栏切换与内容有界 | 部分 | FR-814／T443／Check 515；增量 FR-835／T465／Check 537 | 布局规范变化 |
 | M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；窗格标题原生 `pick_list` 可在窗格内切换会话（不移动焦点）；side pane 含 Files（懒加载文件树）／Tasks／Diff／Terminal 四标签（终端为管道式，ADR-115） | 部分 | FR-814／T443 | 分屏语义变化 |
-| M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；无 Tasks／Files 范围搜索 | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
+| M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；`#` 任务／`@` 文件范围搜索已接（前缀式：任务跳转、文件插入 mention，动态结果有界） | 部分 | FR-815／T444／Check 516 | 命令注册表变化 |
 | M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 与 Web 均有置顶独立分区 | 部分 | FR-813／T442 | 侧栏语义变化 |
 | M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | side pane Terminal 标签：管道式 shell（标准进程管道，无 PTY；单会话、行输入、500 行／64 KiB 有界输出，stderr 各一读线程；交互式 TUI 与 ANSI 屏幕明确不支持，ADR-115）；SSH 终端仍是远程面 | 部分 | FR-814／T443／Check 515 | 终端模型变化 |
 | M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | side pane Files 标签：按需目录懒加载、200 条／目录上限、只读预览；Git 状态／搜索／拖拽未实现 | 部分 | FR-814／T443 | 文件树协议变化 |
