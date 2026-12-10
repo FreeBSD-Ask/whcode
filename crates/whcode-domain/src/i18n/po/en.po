@@ -713,6 +713,15 @@ msgstr "Cancel edit"
 msgid "gui.chat.edit_failed"
 msgstr "Edit failed (cannot locate target or rewind)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "Reset files (off)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Reset files (on)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Rewound, {n} files reset"
+
 msgid "gui.chat.editing"
 msgstr "Editing message"
 

@@ -713,6 +713,15 @@ msgstr "Cancelar edición"
 msgid "gui.chat.edit_failed"
 msgstr "Error al editar (no se pudo ubicar el objetivo o revertir)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "Restablecer archivos (desactivado)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Restablecer archivos (activado)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Revertido: {n} archivos restablecidos"
+
 msgid "gui.chat.editing"
 msgstr "Editando mensaje"
 

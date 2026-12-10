@@ -713,6 +713,15 @@ msgstr "সম্পাদনা বাতিল করুন"
 msgid "gui.chat.edit_failed"
 msgstr "সম্পাদনা ব্যর্থ (লক্ষ্য পাওয়া যায়নি বা ফিরে যাওয়া যায়নি)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "ফাইল রিসেট (বন্ধ)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "ফাইল রিসেট (চালু)"
+
+msgid "gui.chat.edit_restored"
+msgstr "ফেরত: {n}টি ফাইল রিসেট"
+
 msgid "gui.chat.editing"
 msgstr "বার্তা সম্পাদনা হচ্ছে"
 

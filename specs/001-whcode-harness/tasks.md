@@ -4307,8 +4307,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `media::classify_attachment`（魔数优先，扩展名／MIME 兜底）、`media::preview_target`（图片
   对话框；文本／PDF／视频有右侧面板进 tab、移动壳弹窗；Office 仅桌面；其它不可预览）与
   `media::normalize_composer_mime`（`.ts`／`.mts`／`.cts` 遇 `video/*` 按文本）。4 项新测试，
-  media 共 12 项全绿。**未取得**：附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、编辑态
-  rewind、上传接线；故不勾选。
+  media 共 12 项全绿。**续（2026-12-11）**：编辑态可选重置文件——`whcode_app::edit::apply_edit`
+  先按回退边界收集 `ToolCallStarted` 的 `exec_id`（新到旧、去重、有界扫描），对已有前像的执行
+  逐个写回，再回退对话；文件恢复失败即中止、不产生回退事件，逐文件结果由调用方上报。装配根
+  `CommandExecutor::edit_replace`（默认显式不支持）接工作区；GUI 编辑状态条新增“重置文件”开关
+  （默认关，发送后复位），勾选走 `edit_replace`、未勾选保持原回退。3 项 app 测试（前像写回、
+  未勾选不动文件、无工具只回退）与 1 项 GUI 测试（开关与命令分派）通过；app 475、gui 104
+  全绿。**未取得**：附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、上传接线；故不勾选。
 
 - [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
@@ -4334,8 +4339,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （turn 运行中不开放），点击预填草稿并显示编辑状态条，可取消；提交时先执行
   `SessionRewind { to_seq: rewind_to_seq }`，成功后退出编辑态并复用普通发送，失败不发送。
   2 项 GUI 测试（预填／取消、回退命令先于重发），gui 100、bin 195 全绿。
-  **未取得**：`canEdit` 由投影裁决（当前为 GUI 本地规则）、文件同时重置（`workspaceMode=rewind`）；
-  故不勾选。
+  **续（2026-12-11，编辑文件重置）**：编辑状态条新增“重置文件”开关（默认关），勾选时提交经
+  `CommandExecutor::edit_replace` 先写回被回退轮次前像再回退（见 T463）；开关发送后复位，
+  未勾选行为不变。**未取得**：`canEdit` 由投影裁决（当前为 GUI 本地规则）；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

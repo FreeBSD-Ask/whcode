@@ -20,6 +20,11 @@
   `not_found`）与 `CommandOutcome::Todos`；GUI 摘要行顺序改为 Goal → Todo → Changes → Activity，
   Todo 胶囊展开有界详情（≤8 行＋“另有 N 项”，三态文案走目录，未知状态原样显示），8 键 ×13
   套文案并同步 PO（app 471、gui 102、domain 92 全绿）。
+- **编辑重置文件与投影活动计数（2026-12-11，T463／T464 续、T461 续）**：编辑可选“同时重置文件”
+  ——`apply_edit` 先按回退边界新到旧恢复被回退轮次的前像，再回退对话，文件恢复失败即中止不写回退
+  事件（装配根 `CommandExecutor::edit_replace` 接入）；GUI 编辑状态条加默认关闭、发送后复位的开关。
+  `completed_activity_count` 按轮次归并成功完成的工具调用，空轮保留上一批计数、失败与拒绝不计、不受
+  预览条数限制（投影 schema 升 v3，前端 reducer 常量同步）。app 475、gui 104、web 101 全绿。
 
 - **后台 shell 任务：真实进程执行器与有界任务表（2026-12-08，T443／FR-814 第 2 阶段）**：
   `GitBashShellExecutor` 实现后台三方法：进程内有界任务表（在途上限 4、终态条目保留上限

@@ -713,6 +713,15 @@ msgstr "編集をキャンセル"
 msgid "gui.chat.edit_failed"
 msgstr "編集に失敗しました（対象の特定または巻き戻しができません）"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "ファイルをリセット（オフ）"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "ファイルをリセット（オン）"
+
+msgid "gui.chat.edit_restored"
+msgstr "巻き戻し、{n} 件のファイルをリセット"
+
 msgid "gui.chat.editing"
 msgstr "メッセージを編集中"
 

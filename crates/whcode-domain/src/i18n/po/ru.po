@@ -713,6 +713,15 @@ msgstr "Отменить редактирование"
 msgid "gui.chat.edit_failed"
 msgstr "Не удалось изменить (не найдена цель или откат)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "Сброс файлов (выкл.)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Сброс файлов (вкл.)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Откат: сброшено файлов: {n}"
+
 msgid "gui.chat.editing"
 msgstr "Редактирование сообщения"
 

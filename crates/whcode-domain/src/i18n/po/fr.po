@@ -713,6 +713,15 @@ msgstr "Annuler la modification"
 msgid "gui.chat.edit_failed"
 msgstr "Échec de la modification (cible introuvable ou retour impossible)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "Réinitialiser les fichiers (désactivé)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Réinitialiser les fichiers (activé)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Retour arrière : {n} fichiers réinitialisés"
+
 msgid "gui.chat.editing"
 msgstr "Modification du message"
 

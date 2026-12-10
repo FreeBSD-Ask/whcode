@@ -713,6 +713,15 @@ msgstr "Bearbeitung abbrechen"
 msgid "gui.chat.edit_failed"
 msgstr "Bearbeiten fehlgeschlagen (Ziel nicht gefunden oder Rücksetzen fehlgeschlagen)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "Dateien nicht zurücksetzen"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Dateien zurücksetzen (an)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Zurückgesetzt: {n} Dateien zurückgesetzt"
+
 msgid "gui.chat.editing"
 msgstr "Nachricht wird bearbeitet"
 

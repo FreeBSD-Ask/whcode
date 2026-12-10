@@ -713,6 +713,15 @@ msgstr "संपादन रद्द करें"
 msgid "gui.chat.edit_failed"
 msgstr "संपादन विफल (लक्ष्य नहीं मिला या वापस नहीं जा सका)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "फ़ाइलें रीसेट नहीं"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "फ़ाइलें रीसेट करें (चालू)"
+
+msgid "gui.chat.edit_restored"
+msgstr "वापस लौटाया: {n} फ़ाइलें रीसेट"
+
 msgid "gui.chat.editing"
 msgstr "संदेश संपादित हो रहा है"
 

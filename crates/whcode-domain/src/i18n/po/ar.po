@@ -713,6 +713,15 @@ msgstr "إلغاء التعديل"
 msgid "gui.chat.edit_failed"
 msgstr "فشل التعديل (تعذر تحديد الهدف أو التراجع)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "إعادة ضبط الملفات (معطّل)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "إعادة ضبط الملفات (مفعّل)"
+
+msgid "gui.chat.edit_restored"
+msgstr "تم الرجوع وإعادة ضبط {n} ملفات"
+
 msgid "gui.chat.editing"
 msgstr "يتم تعديل الرسالة"
 

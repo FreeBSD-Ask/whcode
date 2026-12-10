@@ -713,6 +713,15 @@ msgstr "편집 취소"
 msgid "gui.chat.edit_failed"
 msgstr "편집 실패(대상 위치를 찾거나 되돌릴 수 없음)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "파일 초기화 (끔)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "파일 초기화 (켬)"
+
+msgid "gui.chat.edit_restored"
+msgstr "되돌린 후 파일 {n}개 초기화"
+
 msgid "gui.chat.editing"
 msgstr "메시지 편집 중"
 

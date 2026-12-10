@@ -1451,6 +1451,8 @@ enum Message {
     EditStart(usize),
     /// 取消编辑（不发送、不写库）。
     EditCancel,
+    /// 切换“编辑时同时重置文件”（T463／FR-833；默认关闭）。
+    EditResetToggle,
     /// 终端行输入变更（ADR-114）。
     TerminalInputChanged(String),
     /// 终端执行当前行（ADR-114）。
@@ -1548,6 +1550,8 @@ struct State {
     rail_hover: Option<usize>,
     /// 正在编辑的用户消息序号（从 0 起；`None` = 普通发送；T464／FR-834）。
     editing_user: Option<usize>,
+    /// 编辑时是否同时重置被回退轮次改过的文件（T463／FR-833；默认只回退对话）。
+    edit_reset_files: bool,
     /// 有界通知队列（T442／G2-03；最多 8 条，超出丢最旧）。
     notices: std::collections::VecDeque<(String, String)>,
     /// 当前 turn 的会话（完成通知路由用）。
@@ -1819,6 +1823,7 @@ impl State {
             activity_open: false,
             rail_hover: None,
             editing_user: None,
+            edit_reset_files: false,
             notices: std::collections::VecDeque::new(),
             active_turn_session: None,
             pane_count: 1,
@@ -3376,6 +3381,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.editing_user = None;
             return Task::none();
         }
+        Message::EditResetToggle => {
+            state.edit_reset_files = !state.edit_reset_files;
+            return Task::none();
+        }
         Message::TerminalInputChanged(text) => {
             state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
             return Task::none();
@@ -4529,24 +4538,46 @@ fn edit_submit(state: &mut State, ordinal: usize) -> Task<Message> {
         state.chat_last = Some(state.texts.resolve("gui.op.not_supported").to_string());
         return Task::none();
     };
-    match executor.execute(FrontendCommand::SessionRewind {
-        session_id: session,
-        to_seq: plan.rewind_to_seq,
-    }) {
-        Ok(outcome) => {
-            state.op_feedback = Some(op_outcome_text(&outcome));
-            state.editing_user = None;
-            state.prepare();
-            chat_submit(state)
+    // T463／FR-833：勾选“同时重置文件”走装配根的先恢复后回退；未勾选保持原回退。
+    let reset_files = state.edit_reset_files;
+    let outcome = if reset_files {
+        match executor.edit_replace(&session, plan.message_seq, true) {
+            Ok(applied) => Some(format!(
+                "{}：{}",
+                state.texts.resolve("gui.chat.edited"),
+                state.texts.resolve_fmt(
+                    "gui.chat.edit_restored",
+                    &[("n", &applied.restored_files.to_string())],
+                )
+            )),
+            Err(err) => {
+                state.chat_last = Some(format!(
+                    "{}: {err}",
+                    state.texts.resolve("gui.chat.edit_failed")
+                ));
+                return Task::none();
+            }
         }
-        Err(err) => {
-            state.chat_last = Some(format!(
-                "{}: {err}",
-                state.texts.resolve("gui.chat.edit_failed")
-            ));
-            Task::none()
+    } else {
+        match executor.execute(FrontendCommand::SessionRewind {
+            session_id: session,
+            to_seq: plan.rewind_to_seq,
+        }) {
+            Ok(rewound) => Some(op_outcome_text(&rewound)),
+            Err(err) => {
+                state.chat_last = Some(format!(
+                    "{}: {err}",
+                    state.texts.resolve("gui.chat.edit_failed")
+                ));
+                return Task::none();
+            }
         }
-    }
+    };
+    state.op_feedback = outcome;
+    state.editing_user = None;
+    state.edit_reset_files = false;
+    state.prepare();
+    chat_submit(state)
 }
 
 fn chat_submit(state: &mut State) -> Task<Message> {
@@ -7810,6 +7841,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         composer_column = composer_column.push(todo_details(state));
     }
     // 编辑状态条（T464／FR-834）：说明正在编辑哪条消息，可取消；发送时先回退再重发。
+    // 勾选“同时重置文件”才把被回退轮次改过的文件写回（T463／FR-833；默认只回退对话）。
     if state.editing_user.is_some() {
         composer_column = composer_column.push(
             row(vec![
@@ -7819,6 +7851,19 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                     FONT_XS,
                     subtle,
                 ),
+                button(rich_line(
+                    if state.edit_reset_files {
+                        state.texts.resolve("gui.chat.edit_reset_on")
+                    } else {
+                        state.texts.resolve("gui.chat.edit_reset_off")
+                    },
+                    false,
+                    FONT_XS,
+                ))
+                .on_press(Message::EditResetToggle)
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+                .into(),
                 button(rich_line(
                     state.texts.resolve("gui.chat.edit_cancel"),
                     false,
@@ -14021,5 +14066,126 @@ mod tests {
             FrontendCommand::SessionRewind { to_seq: 3, .. }
         ));
         assert_eq!(state.editing_user, None, "回退成功后退出编辑态");
+    }
+
+    /// T463／FR-833：勾选“同时重置文件”时编辑提交走装配根的 `edit_replace`，
+    /// 未勾选时保持回退命令；切换可逆、发送前自动复位。
+    #[test]
+    fn edit_submit_resets_files_only_when_toggled() {
+        use std::cell::RefCell;
+
+        struct ResetExecutor {
+            calls: Rc<RefCell<Vec<String>>>,
+        }
+        impl CommandExecutor for ResetExecutor {
+            fn execute(
+                &self,
+                command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                match command {
+                    FrontendCommand::SessionRewind { .. } => {
+                        self.calls.borrow_mut().push("rewind".to_string());
+                        Ok(whcode_app::commands::CommandOutcome::SessionRewound(
+                            whcode_app::rewind::RewindView {
+                                target_seq: Some(3),
+                                rewind_seq: Some(4),
+                            },
+                        ))
+                    }
+                    other => {
+                        self.calls.borrow_mut().push(format!("command:{other:?}"));
+                        Err(WhError::invalid_state("测试只接受回退命令"))
+                    }
+                }
+            }
+            fn edit_replace(
+                &self,
+                session_id: &str,
+                _message_seq: i64,
+                _reset_files: bool,
+            ) -> Result<whcode_app::edit::EditApplied, WhError> {
+                self.calls
+                    .borrow_mut()
+                    .push(format!("edit-replace:{session_id}"));
+                Ok(whcode_app::edit::EditApplied {
+                    rewind: whcode_app::rewind::RewindView {
+                        target_seq: Some(3),
+                        rewind_seq: Some(5),
+                    },
+                    restored_files: 2,
+                })
+            }
+        }
+
+        struct EditSource;
+        impl ViewSource for EditSource {
+            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+                ViewSnapshot::empty(view)
+            }
+            fn edit_plan(
+                &self,
+                _session_id: &str,
+                user_index: usize,
+            ) -> Option<whcode_app::edit::EditPlan> {
+                (user_index == 0).then(|| whcode_app::edit::EditPlan {
+                    message_seq: 5,
+                    rewind_to_seq: 3,
+                    draft: "旧文本".to_string(),
+                })
+            }
+        }
+
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let executor: Rc<dyn CommandExecutor> = Rc::new(ResetExecutor {
+            calls: Rc::clone(&calls),
+        });
+        let mut state = State::new(
+            Rc::new(whcode_app::view_source::EmptyViewSource),
+            I18n::default(),
+            GuiTheme::EinkDay,
+            Some(executor),
+            None,
+        );
+        state.session_ids = vec!["S-1".to_string()];
+        state.selected = Some(0);
+        state.source = Rc::new(EditSource);
+        state.chat_history = vec![
+            ("user".to_string(), "旧文本".to_string()),
+            ("assistant".to_string(), "回答".to_string()),
+        ];
+
+        let _ = update(&mut state, Message::EditStart(0));
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert_eq!(
+            calls.borrow().as_slice(),
+            &["rewind".to_string()],
+            "默认不勾选：只回退对话"
+        );
+        assert!(!state.edit_reset_files, "发送后复位");
+        assert_eq!(state.editing_user, None);
+
+        // 第一次提交后的 `prepare()` 用空视图源刷新目录与历史；第二轮重新填充。
+        state.session_ids = vec!["S-1".to_string()];
+        state.selected = Some(0);
+        state.chat_history = vec![
+            ("user".to_string(), "旧文本".to_string()),
+            ("assistant".to_string(), "回答".to_string()),
+        ];
+        let _ = update(&mut state, Message::EditStart(0));
+        assert_eq!(state.editing_user, Some(0), "第二次进入编辑态");
+        let _ = update(&mut state, Message::EditResetToggle);
+        assert!(state.edit_reset_files, "切换可开");
+        assert!(!state.turn_running, "编辑期间 turn 未运行");
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert_eq!(
+            state.editing_user, None,
+            "编辑提交已执行（未执行则仍停留在编辑态）"
+        );
+        assert_eq!(
+            calls.borrow().as_slice(),
+            &["rewind".to_string(), "edit-replace:S-1".to_string()],
+            "勾选时走装配根的编辑重置"
+        );
+        assert!(!state.edit_reset_files, "发送后复位");
     }
 }

@@ -88,6 +88,101 @@ pub fn plan_edit(
     })
 }
 
+/// 编辑执行结果（T463／FR-833）：回退视图与被重置的文件数。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditApplied {
+    /// 回退视图（边界与回退事件序号）。
+    pub rewind: rewind::RewindView,
+    /// 按前像写回的文件数（含恢复、删除与跳过行；`0` 表示没有可重置文件）。
+    pub restored_files: usize,
+}
+
+/// 执行编辑：先按需重置被回退轮次改过的文件，再回退对话到目标边界。
+///
+/// 顺序固定为“先文件、后对话”：文件恢复失败即中止，不产生回退事件（对话保持原样）；
+/// 已写入的文件保留在逐文件结果里，由调用方显式上报（不做静默回滚）。
+/// 未勾选重置文件时与 [`plan_edit`] ＋回退同语义。
+///
+/// # Errors
+///
+/// 权限拒绝（重置文件另需 `session.restore`）、会话不存在、目标不可编辑、扫描超限、
+/// 前像恢复失败（写入中止）或回退写入失败时返回 [`WhError`]。
+pub fn apply_edit(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    message_seq: i64,
+    reset_files: bool,
+    workspace: &std::path::Path,
+) -> Result<EditApplied, WhError> {
+    let plan = plan_edit(conn, policy, actor, session_id, message_seq)?;
+    let mut restored_files = 0_usize;
+    if reset_files {
+        require(policy, actor, Capability::SessionRestore)?;
+        // 新到旧：先撤销最新的写入，避免同一路径多次写到中间态。
+        for exec_id in exec_ids_after(conn, session_id, plan.rewind_to_seq)? {
+            if whcode_store::preimage::by_exec(conn, session_id, &exec_id)?.is_empty() {
+                continue;
+            }
+            let rows =
+                crate::preimage::restore(conn, policy, actor, session_id, workspace, &exec_id)?;
+            restored_files += rows.len();
+        }
+    }
+    let rewind = crate::rewind_session(conn, policy, actor, session_id, plan.rewind_to_seq)?;
+    Ok(EditApplied {
+        rewind,
+        restored_files,
+    })
+}
+
+/// 回退边界之后产生过工具执行的执行 ID（新到旧，去重，有界扫描）。
+fn exec_ids_after(
+    conn: &Connection,
+    session_id: &str,
+    boundary: i64,
+) -> Result<Vec<String>, WhError> {
+    let mut cursor = None;
+    let mut scanned = 0_usize;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut exec_ids: Vec<String> = Vec::new();
+    loop {
+        let EventPage { items, next } =
+            query::events_page(conn, session_id, Direction::Backward, cursor, PAGE_LIMIT)?;
+        if items.is_empty() {
+            break;
+        }
+        for event in items {
+            if event.seq <= boundary {
+                return Ok(exec_ids);
+            }
+            scanned += 1;
+            if event.kind != "ToolCallStarted" {
+                continue;
+            }
+            let value: serde_json::Value =
+                serde_json::from_str(&event.payload_json).unwrap_or(serde_json::Value::Null);
+            let Some(exec_id) = value.get("exec_id").and_then(serde_json::Value::as_str) else {
+                continue;
+            };
+            if seen.insert(exec_id.to_string()) {
+                exec_ids.push(exec_id.to_string());
+            }
+        }
+        if scanned >= MAX_EDIT_SCAN_EVENTS {
+            return Err(edit_err(format!(
+                "查找回退区工具执行超过 {MAX_EDIT_SCAN_EVENTS} 条事件上限；请先手工回退再编辑"
+            )));
+        }
+        match next {
+            Some(next) => cursor = Some(next),
+            None => break,
+        }
+    }
+    Ok(exec_ids)
+}
+
 fn find_message(
     conn: &Connection,
     session_id: &str,
@@ -241,6 +336,91 @@ mod tests {
         whcode_store::rewind::record_rewind(&conn, "S-1", boundary, "user").expect("回退");
         let err = plan_edit(&conn, &policy, &actor, "S-1", second).expect_err("已回退消息");
         assert!(err.to_string().contains("有效对话区"), "{err}");
+    }
+
+    /// T463／FR-833：勾选“同时重置文件”时先写回被回退轮次的前像，再回退对话；
+    /// 未勾选时文件不动，只回退。
+    #[test]
+    fn apply_edit_resets_files_before_rewind() {
+        use std::path::PathBuf;
+
+        let dir: PathBuf =
+            std::env::temp_dir().join(format!("whcode-edit-apply-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("临时工作区");
+        let file = dir.join("a.txt");
+        let mut conn = migrated();
+        create_session_with_id(&conn, "S-1", "编辑会话", "active", 1_000).expect("创建");
+        let first = seed_turn(&mut conn, "req-1", "第一轮", "user");
+        let second = seed_turn(&mut conn, "req-2", "第二轮", "user");
+        whcode_store::preimage::record(
+            &conn,
+            "S-1",
+            "TX-1",
+            "a.txt",
+            "旧内容".len() as i64,
+            Some("旧内容"),
+            None,
+        )
+        .expect("前像");
+        append_turn(
+            &mut conn,
+            "S-1",
+            &[whcode_store::turn::TurnEventDraft {
+                kind: EventKind::ToolCallStarted,
+                request_id: Some("req-2".to_string()),
+                tool_call_id: Some("TC-1".to_string()),
+                payload: json!({"tool_name": "write_file", "exec_id": "TX-1"}),
+            }],
+            &[],
+        )
+        .expect("工具开始");
+        std::fs::write(&file, "新内容").expect("写入");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+
+        let applied = apply_edit(&conn, &policy, &actor, "S-1", second, true, &dir).expect("执行");
+        assert!(applied.rewind.rewind_seq.is_some(), "回退事件已落");
+        assert_eq!(applied.restored_files, 1, "一次前像恢复");
+        assert_eq!(
+            std::fs::read_to_string(&file).expect("读回"),
+            "旧内容",
+            "被回退轮次写入的文件已写回前像"
+        );
+
+        let keep =
+            apply_edit(&conn, &policy, &actor, "S-1", first, false, &dir).expect("不勾选重置");
+        assert_eq!(keep.restored_files, 0);
+        assert_eq!(std::fs::read_to_string(&file).expect("读回"), "旧内容");
+        assert!(keep.rewind.rewind_seq.is_some());
+
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(first >= 0);
+    }
+
+    /// 回退区内没有工具执行时不恢复文件，只回退（不伪造改动）。
+    #[test]
+    fn apply_edit_without_tool_calls_only_rewinds() {
+        let dir: std::path::PathBuf =
+            std::env::temp_dir().join(format!("whcode-edit-apply-empty-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut conn = migrated();
+        create_session_with_id(&conn, "S-1", "编辑会话", "active", 1_000).expect("创建");
+        let first = seed_turn(&mut conn, "req-1", "第一轮", "user");
+        let second = seed_turn(&mut conn, "req-2", "第二轮", "user");
+        let applied = apply_edit(
+            &conn,
+            &DefaultPolicy,
+            &actor_with_all_capabilities("tester"),
+            "S-1",
+            second,
+            true,
+            &dir,
+        )
+        .expect("执行");
+        assert_eq!(applied.restored_files, 0);
+        assert!(applied.rewind.rewind_seq.is_some());
+        let _ = first;
     }
 
     #[test]

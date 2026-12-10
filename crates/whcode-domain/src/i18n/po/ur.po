@@ -713,6 +713,15 @@ msgstr "ترمیم منسوخ کریں"
 msgid "gui.chat.edit_failed"
 msgstr "ترمیم ناکام (ہدف نہیں ملا یا واپس نہیں جا سکا)"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "فائلیں ری سیٹ بند"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "فائلیں ری سیٹ (چالو)"
+
+msgid "gui.chat.edit_restored"
+msgstr "واپس کیا گیا: {n} فائلیں ری سیٹ"
+
 msgid "gui.chat.editing"
 msgstr "پیغام میں ترمیم ہو رہی ہے"
 

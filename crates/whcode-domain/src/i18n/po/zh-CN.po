@@ -713,6 +713,15 @@ msgstr "取消编辑"
 msgid "gui.chat.edit_failed"
 msgstr "编辑失败（无法定位目标或回退）"
 
+msgid "gui.chat.edit_reset_off"
+msgstr "重置文件（关）"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "重置文件（开）"
+
+msgid "gui.chat.edit_restored"
+msgstr "已回退，重置 {n} 个文件"
+
 msgid "gui.chat.editing"
 msgstr "正在编辑消息"
 

@@ -306,6 +306,24 @@ pub trait CommandExecutor {
             "此端未装配目标验证（需 shell 治理与工作区）",
         ))
     }
+
+    /// 编辑用户消息并按需重置被回退轮次改过的文件（T463／FR-833）。
+    ///
+    /// 装配根提供工作区；未接线的端（无工作区上下文）默认显式不支持。
+    ///
+    /// # Errors
+    ///
+    /// 未装配工作区、权限拒绝、编辑不可用或文件恢复中断时返回 [`WhError`]。
+    fn edit_replace(
+        &self,
+        _session_id: &str,
+        _message_seq: i64,
+        _reset_files: bool,
+    ) -> Result<crate::edit::EditApplied, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配编辑重置（需工作区上下文）",
+        ))
+    }
 }
 
 /// 执行写命令（FR-623 唯一入口）。

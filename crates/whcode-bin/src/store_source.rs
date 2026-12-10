@@ -1026,6 +1026,27 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             None,
         )
     }
+
+    /// 编辑并可选重置文件（T463／FR-833）：装配根持有工作区与连接，先恢复后回退。
+    fn edit_replace(
+        &self,
+        session_id: &str,
+        message_seq: i64,
+        reset_files: bool,
+    ) -> Result<whcode_app::edit::EditApplied, WhError> {
+        let workspace = self.workspace()?;
+        let actor = whcode_app::actor_with_all_capabilities("tui-local");
+        let conn = self.conn.lock().expect("store 连接锁中毒");
+        whcode_app::edit::apply_edit(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            session_id,
+            message_seq,
+            reset_files,
+            &workspace,
+        )
+    }
 }
 
 /// 未选择会话时的显式提示（正确的空：不是“暂无数据”而是“还没有选择”）。
