@@ -163,6 +163,7 @@ mod tests {
                 command: SessionCommand::Share {
                     session: "S".into(),
                     out: "share.json".into(),
+                    confirm: None,
                 },
             },
             Command::Session {

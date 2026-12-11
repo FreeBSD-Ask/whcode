@@ -1556,21 +1556,42 @@ fn session_command(
             );
             Ok((value, human))
         }
-        SessionCommand::Share { session, out } => {
+        SessionCommand::Share {
+            session,
+            out,
+            confirm,
+        } => {
             let conn = open_db(workspace, config)?;
-            let export = whcode_app::share::export_session(
-                &conn,
-                policy,
-                actor,
-                session,
-                Path::new(out),
-                now,
-            )?;
-            let human = format!(
-                "share path={} sha256={} events={} tasks={} truncated={}",
-                export.path, export.sha256, export.events, export.tasks, export.truncated
-            );
-            Ok((report_value(&export)?, human))
+            // T474／FR-844：缺省只预检（不写盘、不生成包），带令牌才导出；
+            // 令牌绑定材料（事件、任务、截断、降级），材料变化即拒绝。
+            if let Some(token) = confirm {
+                let export = whcode_app::share::export_session_confirmed(
+                    &conn,
+                    policy,
+                    actor,
+                    session,
+                    Path::new(out),
+                    now,
+                    token,
+                )?;
+                let human = format!(
+                    "share path={} sha256={} events={} tasks={} truncated={}",
+                    export.path, export.sha256, export.events, export.tasks, export.truncated
+                );
+                Ok((report_value(&export)?, human))
+            } else {
+                let plan = whcode_app::share::plan_session(&conn, policy, actor, session)?;
+                let human = format!(
+                    "share-preview events={} tasks={} truncated={} degraded={} omitted={} confirm={}",
+                    plan.events,
+                    plan.tasks,
+                    plan.truncated,
+                    plan.degraded.total(),
+                    plan.degraded.omitted,
+                    plan.confirmation
+                );
+                Ok((report_value(&plan)?, human))
+            }
         }
         SessionCommand::Fork {
             session,
@@ -3616,14 +3637,36 @@ mod tests {
             .expect("会话 ID")
             .to_string();
         let out = workspace.join("share.json");
+        let preview = Command::Session {
+            command: SessionCommand::Share {
+                session: id.clone(),
+                out: out.display().to_string(),
+                confirm: None,
+            },
+        };
+        // 两段式：缺省只预检，不写盘、不生成包。
+        let (value, human) = execute(&preview, &workspace, &whcode_domain::i18n::I18n::default())
+            .expect("预检分享材料");
+        assert!(human.starts_with("share-preview"), "{human}");
+        assert_eq!(
+            value["confirmation"].as_str().map(str::len),
+            Some(64),
+            "确认令牌为 SHA-256 十六进制"
+        );
+        assert!(!out.exists(), "预检不得写盘");
+        let token = value["confirmation"]
+            .as_str()
+            .expect("确认令牌")
+            .to_string();
         let command = Command::Session {
             command: SessionCommand::Share {
                 session: id.clone(),
                 out: out.display().to_string(),
+                confirm: Some(token),
             },
         };
         let (value, human) = execute(&command, &workspace, &whcode_domain::i18n::I18n::default())
-            .expect("导出分享包");
+            .expect("带令牌导出分享包");
         assert_eq!(value["redacted"], true);
         assert_eq!(value["trace_level"], "redacted");
         assert_eq!(
@@ -3639,6 +3682,18 @@ mod tests {
 
         let err = execute(&command, &workspace, &whcode_domain::i18n::I18n::default())
             .expect_err("目标已存在必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+
+        // 令牌不符（材料变化）必须拒绝且不写盘。
+        let stale = Command::Session {
+            command: SessionCommand::Share {
+                session: id,
+                out: out.display().to_string(),
+                confirm: Some("0".repeat(64)),
+            },
+        };
+        let err = execute(&stale, &workspace, &whcode_domain::i18n::I18n::default())
+            .expect_err("令牌不符必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         let _ = std::fs::remove_dir_all(&workspace);
     }

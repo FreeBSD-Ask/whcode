@@ -374,6 +374,9 @@ pub enum SessionCommand {
         session: String,
     },
     /// 导出会话分享包（本地脱敏文件，无上传）。
+    ///
+    /// 两段式（T474／FR-844）：缺省只预检材料与降级摘要并给出确认令牌；
+    /// 带 `--confirm <令牌>` 才真正写盘（材料变化即拒绝）。
     Share {
         /// 会话 ID。
         #[arg(long)]
@@ -381,6 +384,9 @@ pub enum SessionCommand {
         /// 目标文件路径（不得已存在）。
         #[arg(long)]
         out: String,
+        /// 二次确认令牌（上一步预检输出）；缺省只预检、不写文件。
+        #[arg(long)]
+        confirm: Option<String>,
     },
     /// 分叉会话（在 turn 结束边界复制对话历史前缀到新会话，FR-769）。
     Fork {
