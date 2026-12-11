@@ -1424,11 +1424,29 @@ msgstr "実行中"
 msgid "gui.tool.title"
 msgstr "ツール呼び出し"
 
+msgid "gui.workspace.detached"
+msgstr "切り離された HEAD"
+
+msgid "gui.workspace.error"
+msgstr "ワークスペースの状態を取得できません：{error}"
+
 msgid "gui.workspace.files"
 msgstr "変更ファイル {n} 件"
 
 msgid "gui.workspace.files_more"
 msgstr "変更ファイル {n} 件（他 {more} 件）"
+
+msgid "gui.workspace.not_repo"
+msgstr "Git ワークスペースではありません：{path}"
+
+msgid "gui.workspace.refresh"
+msgstr "更新"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · 変更 {changed} 件（ステージ済み {staged}／未ステージ {unstaged}／未追跡 {untracked}）"
+
+msgid "gui.workspace.unavailable"
+msgstr "ワークスペースの状態を取得できません（Git チャネル未接続）"
 
 msgid "gui.yolo.cancel"
 msgstr "キャンセル"

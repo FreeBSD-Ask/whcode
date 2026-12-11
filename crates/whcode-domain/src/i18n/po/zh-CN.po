@@ -1424,11 +1424,29 @@ msgstr "运行中"
 msgid "gui.tool.title"
 msgstr "工具调用"
 
+msgid "gui.workspace.detached"
+msgstr "分离头指针"
+
+msgid "gui.workspace.error"
+msgstr "工作区状态不可用：{error}"
+
 msgid "gui.workspace.files"
 msgstr "文件变更 {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "文件变更 {n}（还有 {more}）"
+
+msgid "gui.workspace.not_repo"
+msgstr "非 Git 工作区：{path}"
+
+msgid "gui.workspace.refresh"
+msgstr "刷新"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · 变更 {changed}（已暂存 {staged}／未暂存 {unstaged}／未跟踪 {untracked}）"
+
+msgid "gui.workspace.unavailable"
+msgstr "工作区状态不可用（未接入 Git 通道）"
 
 msgid "gui.yolo.cancel"
 msgstr "取消"

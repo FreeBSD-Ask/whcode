@@ -4366,8 +4366,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   经装配根 `FilePreviewer::open` 交系统默认应用打开（不读文件、不内嵌浏览器，未接入或失败显式
   提示），`ChangesCopyPath` 复制相对路径引用并给反馈；4 键 ×13 套文案并同步 PO；测试
   `changes_rows_open_in_system_and_copy_reference`（打开计数、复制反馈、未接入显式）通过，
-  gui 103、domain 92 全绿。**未取得**：顶部目录 Git 浮层、任务／项目二级顶栏、暂存与提交
-  入口；故不勾选。
+  gui 103、domain 92 全绿。**续（2026-12-12，顶栏状态）**：新增 `workspace::WorkspaceStatus`
+  （路径、分支、已暂存／未暂存／未跟踪计数）与 `parse_porcelain_v2` 有界解析（≤20 000 行、
+  单行 ≤4 096 字符、NUL 拒绝、分离头指针无分支、未知记录前向兼容）；装配根 `workspace_status`
+  受控子进程执行 `git rev-parse --is-inside-work-tree` 与 `git status --porcelain=v2 --branch`，
+  非 Git 工作区返回显式空态；GUI 顶栏加状态行（显式刷新＋启动读取，非 Git 与未接线显式），
+  6 键 ×13 套文案并同步 PO。app 4、gui 107（新增 2 项）、bin 195 全绿。**未取得**：顶部目录
+  Git 浮层、任务／项目二级顶栏、暂存与提交入口；故不勾选。
 
 - [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，

@@ -1424,11 +1424,29 @@ msgstr "실행 중"
 msgid "gui.tool.title"
 msgstr "도구 호출"
 
+msgid "gui.workspace.detached"
+msgstr "분리된 HEAD"
+
+msgid "gui.workspace.error"
+msgstr "작업 공간 상태를 사용할 수 없습니다: {error}"
+
 msgid "gui.workspace.files"
 msgstr "변경 파일 {n}개"
 
 msgid "gui.workspace.files_more"
 msgstr "변경 파일 {n}개(더 {more}개)"
+
+msgid "gui.workspace.not_repo"
+msgstr "Git 작업 공간이 아닙니다: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "새로 고침"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · 변경 {changed}개(스테이지 {staged}／미스테이지 {unstaged}／미추적 {untracked})"
+
+msgid "gui.workspace.unavailable"
+msgstr "작업 공간 상태를 사용할 수 없습니다(Git 채널 미연결)"
 
 msgid "gui.yolo.cancel"
 msgstr "취소"

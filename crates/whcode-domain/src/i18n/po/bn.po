@@ -1424,11 +1424,29 @@ msgstr "চলছে"
 msgid "gui.tool.title"
 msgstr "টুল কল"
 
+msgid "gui.workspace.detached"
+msgstr "বিচ্ছিন্ন HEAD"
+
+msgid "gui.workspace.error"
+msgstr "কর্মক্ষেত্রের অবস্থা উপলব্ধ নয়: {error}"
+
 msgid "gui.workspace.files"
 msgstr "পরিবর্তিত ফাইল: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "পরিবর্তিত ফাইল: {n} (আরও: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "এটি Git কর্মক্ষেত্র নয়: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "রিফ্রেশ"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} পরিবর্তন ({staged} স্টেজ করা / {unstaged} স্টেজ না করা / {untracked} ট্র্যাক না করা)"
+
+msgid "gui.workspace.unavailable"
+msgstr "কর্মক্ষেত্রের অবস্থা উপলব্ধ নয় (Git চ্যানেল সংযুক্ত নয়)"
 
 msgid "gui.yolo.cancel"
 msgstr "বাতিল করুন"

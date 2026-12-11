@@ -1424,11 +1424,29 @@ msgstr "Выполняется"
 msgid "gui.tool.title"
 msgstr "Вызов инструмента"
 
+msgid "gui.workspace.detached"
+msgstr "Отсоединённый HEAD"
+
+msgid "gui.workspace.error"
+msgstr "Состояние рабочей области недоступно: {error}"
+
 msgid "gui.workspace.files"
 msgstr "Изменено файлов: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Изменено файлов: {n} (ещё {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Не рабочая копия Git: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Обновить"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · изменений {changed} (в индексе {staged} / вне индекса {unstaged} / неотслеживаемых {untracked})"
+
+msgid "gui.workspace.unavailable"
+msgstr "Состояние рабочей области недоступно (канал Git не подключён)"
 
 msgid "gui.yolo.cancel"
 msgstr "Отмена"

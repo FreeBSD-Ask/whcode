@@ -1047,6 +1047,41 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             &workspace,
         )
     }
+
+    /// 工作区 Git 状态（T465／FR-835）：受控子进程执行固定命令，经应用层有界解析；
+    /// 非 Git 工作区返回显式空态，其余失败照常报错（不冒充零变更）。
+    fn workspace_status(&self) -> Result<whcode_app::workspace::WorkspaceStatus, WhError> {
+        let workspace = self.workspace()?;
+        let runtime = whcode_runtime::GitBashProvider::default();
+        let run = |script: &str| -> Result<whcode_runtime::WorkerResult, WhError> {
+            let request = whcode_runtime::provider::Script {
+                script: script.to_string(),
+                input: String::new(),
+                timeout: std::time::Duration::from_secs(10),
+            };
+            let checkpoint = runtime.execute_in(&request, &workspace)?;
+            checkpoint
+                .result
+                .ok_or_else(|| WhError::invalid_state("工作区状态命令无结果"))
+        };
+        let root = workspace.display().to_string();
+        let inside = run("git rev-parse --is-inside-work-tree")?;
+        if inside.exit_code != Some(0) {
+            return Ok(whcode_app::workspace::WorkspaceStatus::not_a_repository(
+                &root,
+            ));
+        }
+        let status = run("git status --porcelain=v2 --branch")?;
+        if status.exit_code != Some(0) {
+            return Err(WhError::invalid_state(format!(
+                "git status 执行失败（退出码 {:?}）",
+                status.exit_code
+            )));
+        }
+        let mut view = whcode_app::workspace::parse_porcelain_v2(&status.stdout_tail)?;
+        view.root = root;
+        Ok(view)
+    }
 }
 
 /// 未选择会话时的显式提示（正确的空：不是“暂无数据”而是“还没有选择”）。

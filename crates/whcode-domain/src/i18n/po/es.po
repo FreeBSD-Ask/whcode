@@ -1424,11 +1424,29 @@ msgstr "En ejecución"
 msgid "gui.tool.title"
 msgstr "Llamada de herramienta"
 
+msgid "gui.workspace.detached"
+msgstr "HEAD desacoplado"
+
+msgid "gui.workspace.error"
+msgstr "Estado del espacio de trabajo no disponible: {error}"
+
 msgid "gui.workspace.files"
 msgstr "Archivos modificados: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Archivos modificados: {n} (más: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Espacio de trabajo no Git: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Actualizar"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} cambios ({staged} preparados / {unstaged} sin preparar / {untracked} sin seguimiento)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Estado del espacio de trabajo no disponible (canal Git no conectado)"
 
 msgid "gui.yolo.cancel"
 msgstr "Cancelar"

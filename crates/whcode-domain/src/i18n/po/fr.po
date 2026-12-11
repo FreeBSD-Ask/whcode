@@ -1424,11 +1424,29 @@ msgstr "En cours"
 msgid "gui.tool.title"
 msgstr "Appel d’outil"
 
+msgid "gui.workspace.detached"
+msgstr "HEAD détaché"
+
+msgid "gui.workspace.error"
+msgstr "État de l’espace de travail indisponible : {error}"
+
 msgid "gui.workspace.files"
 msgstr "Fichiers modifiés : {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Fichiers modifiés : {n} (autres : {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Espace de travail non Git : {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Actualiser"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} modifications ({staged} indexées / {unstaged} non indexées / {untracked} non suivies)"
+
+msgid "gui.workspace.unavailable"
+msgstr "État de l’espace de travail indisponible (canal Git non connecté)"
 
 msgid "gui.yolo.cancel"
 msgstr "Annuler"

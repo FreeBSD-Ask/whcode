@@ -1424,11 +1424,29 @@ msgstr "قيد التنفيذ"
 msgid "gui.tool.title"
 msgstr "استدعاء أداة"
 
+msgid "gui.workspace.detached"
+msgstr "HEAD منفصل"
+
+msgid "gui.workspace.error"
+msgstr "حالة مساحة العمل غير متاحة: {error}"
+
 msgid "gui.workspace.files"
 msgstr "ملفات مُعدَّلة: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "ملفات مُعدَّلة: {n} (المزيد: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "مساحة عمل غير Git: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "تحديث"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} تغييرات ({staged} في الفهرس / {unstaged} خارج الفهرس / {untracked} غير متتبعة)"
+
+msgid "gui.workspace.unavailable"
+msgstr "حالة مساحة العمل غير متاحة (قناة Git غير موصولة)"
 
 msgid "gui.yolo.cancel"
 msgstr "إلغاء"

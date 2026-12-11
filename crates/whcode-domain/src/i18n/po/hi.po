@@ -1424,11 +1424,29 @@ msgstr "चल रहा है"
 msgid "gui.tool.title"
 msgstr "टूल कॉल"
 
+msgid "gui.workspace.detached"
+msgstr "अलग HEAD"
+
+msgid "gui.workspace.error"
+msgstr "कार्यस्थान की स्थिति उपलब्ध नहीं: {error}"
+
 msgid "gui.workspace.files"
 msgstr "बदलित फ़ाइलें: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "बदलित फ़ाइलें: {n} (और {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "यह Git कार्यस्थान नहीं है: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "रीफ़्रेश करें"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} बदलाव ({staged} स्टेज किए गए / {unstaged} स्टेज नहीं किए गए / {untracked} ट्रैक नहीं किए गए)"
+
+msgid "gui.workspace.unavailable"
+msgstr "कार्यस्थान की स्थिति उपलब्ध नहीं (Git चैनल जुड़ा नहीं है)"
 
 msgid "gui.yolo.cancel"
 msgstr "रद्द करें"

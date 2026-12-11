@@ -324,6 +324,21 @@ pub trait CommandExecutor {
             "此端未装配编辑重置（需工作区上下文）",
         ))
     }
+
+    /// 工作区 Git 状态（T465／FR-835）：分支、已暂存／未暂存／未跟踪计数。
+    ///
+    /// 装配根以受控子进程执行 `git status --porcelain=v2 --branch`，经
+    /// [`crate::workspace::parse_porcelain_v2`] 有界解析；非 Git 工作区返回显式空态。
+    /// 未接线的端默认显式不支持，不得伪造“零变更”。
+    ///
+    /// # Errors
+    ///
+    /// 未装配 Git 通道、进程执行失败或输出超限时返回 [`WhError`]。
+    fn workspace_status(&self) -> Result<crate::workspace::WorkspaceStatus, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配工作区状态（需 git 通道与工作区）",
+        ))
+    }
 }
 
 /// 执行写命令（FR-623 唯一入口）。

@@ -1435,6 +1435,8 @@ enum Message {
     ChangesOpenFile(String),
     /// 复制变更文件的相对路径引用（T465／FR-835）。
     ChangesCopyPath(String),
+    /// 刷新工作区顶栏状态（T465／FR-835；显式刷新，无定时器）。
+    WorkspaceStatusRefresh,
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
     ActivityToggle,
     /// 关闭 Activity 详情。
@@ -1597,6 +1599,10 @@ struct State {
     sidebar_sessions: Vec<ViewSessionRow>,
     /// 工作区目录名（侧栏「项目」分区；空串表示装配未提供）。
     workspace_name: String,
+    /// 工作区 Git 状态（T465／FR-835；显式刷新，`None` = 尚未取得）。
+    workspace_status: Option<whcode_app::workspace::WorkspaceStatus>,
+    /// 工作区状态失败原因（未接线或进程失败；与快照互斥）。
+    workspace_status_error: Option<String>,
     /// 模型配置写面（`None` = 未接入，保存时显式提示）。
     model_editor: Option<Rc<dyn ModelEditor>>,
     /// 添加模型表单（`Some` = 表单打开）。
@@ -1758,6 +1764,8 @@ impl State {
             snapshot,
             sidebar_sessions,
             workspace_name: String::new(),
+            workspace_status: None,
+            workspace_status_error: None,
             model_editor: None,
             model_form: None,
             model_form_status: None,
@@ -2910,6 +2918,18 @@ pub fn run_with_automation(
             state.fonts_source = fonts_shared.clone();
             state.hooks_source = hooks_shared.clone();
             state.automation_source = automation_shared.clone();
+            // 工作区顶栏状态（T465／FR-835）：启动读一次；git 不可用不阻断启动，
+            // 顶栏显示显式失败原因（零变更与“未取得”不混淆）。
+            match executor_shared.as_ref() {
+                Some(executor) => match executor.workspace_status() {
+                    Ok(view) => state.workspace_status = Some(view),
+                    Err(error) => state.workspace_status_error = Some(error.to_string()),
+                },
+                None => {
+                    state.workspace_status_error =
+                        Some(state.texts.resolve("gui.workspace.unavailable").to_string())
+                }
+            }
             // 快捷键覆盖（T444）：非法项已在配置加载期拒绝；这里仍走一次显式解算。
             state.set_shortcuts(&shortcuts);
             state
@@ -3338,6 +3358,25 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChangesCopyPath(path) => {
             state.op_feedback = Some(state.texts.resolve("gui.changes.copied").to_string());
             return iced::clipboard::write(path);
+        }
+        Message::WorkspaceStatusRefresh => {
+            let status = match state.executor.as_ref() {
+                Some(executor) => executor.workspace_status(),
+                None => Err(whcode_domain::WhError::invalid_state(
+                    state.texts.resolve("gui.workspace.unavailable").to_string(),
+                )),
+            };
+            match status {
+                Ok(view) => {
+                    state.workspace_status = Some(view);
+                    state.workspace_status_error = None;
+                }
+                Err(error) => {
+                    state.workspace_status = None;
+                    state.workspace_status_error = Some(error.to_string());
+                }
+            }
+            return Task::none();
         }
         Message::ActivityToggle => {
             state.activity_open = !state.activity_open;
@@ -8914,6 +8953,72 @@ fn task_buttons(state: &State) -> Element<'_, Message> {
     scrollable(rows.height(Length::Fill)).into()
 }
 
+/// 工作区顶栏状态行（T465／FR-835）：路径、分支与变更计数；非 Git 与失败都显式。
+///
+/// 只消费执行器返回的快照（不触库、不执行命令）；刷新是显式按钮，无定时器。
+fn workspace_bar(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let refresh = button(rich_line(
+        state.texts.resolve("gui.workspace.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::WorkspaceStatusRefresh)
+    .padding([SP_0_5, SP_1_5])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+
+    let label = match (
+        state.workspace_status.as_ref(),
+        state.workspace_status_error.as_deref(),
+    ) {
+        (Some(view), _) if !view.is_repository => state.texts.resolve_fmt(
+            "gui.workspace.not_repo",
+            &[("path", &short_path(&view.root))],
+        ),
+        (Some(view), _) => {
+            let branch = view.branch.as_deref().map_or_else(
+                || state.texts.resolve("gui.workspace.detached").to_string(),
+                str::to_string,
+            );
+            state.texts.resolve_fmt(
+                "gui.workspace.summary",
+                &[
+                    ("path", &short_path(&view.root)),
+                    ("branch", &branch),
+                    ("changed", &view.changed().to_string()),
+                    ("staged", &view.staged.to_string()),
+                    ("unstaged", &view.unstaged.to_string()),
+                    ("untracked", &view.untracked.to_string()),
+                ],
+            )
+        }
+        (None, Some(error)) => state
+            .texts
+            .resolve_fmt("gui.workspace.error", &[("error", error)]),
+        (None, None) => state.texts.resolve("gui.workspace.unavailable").to_string(),
+    };
+    row![
+        container(colored_line(&label, false, FONT_XS, subtle)).width(Length::Fill),
+        refresh,
+    ]
+    .spacing(SPF_1)
+    .align_y(iced::Alignment::Center)
+    .into()
+}
+
+/// 路径展示截断（保留尾部；只影响显示，不改变任何判定）。
+fn short_path(path: &str) -> String {
+    const MAX_CHARS: usize = 80;
+    let count = path.chars().count();
+    if count <= MAX_CHARS {
+        path.to_string()
+    } else {
+        let tail: String = path.chars().skip(count - MAX_CHARS).collect();
+        format!("…{tail}")
+    }
+}
+
 fn view(state: &State) -> Element<'_, Message> {
     // ADR-102 功能对齐（whcode 侧栏组织）：顶部「新建会话」主操作 → 「视图」分区 →
     // 「设置」分区。文字是功能名，右侧数字是该功能的数据条数，不再是内部键位。
@@ -9263,7 +9368,7 @@ fn view(state: &State) -> Element<'_, Message> {
         None => body,
     };
     let card = container(
-        column![header, hairline(main_theme), body]
+        column![workspace_bar(state), header, hairline(main_theme), body]
             .spacing(SPF_3)
             .height(Length::Fill),
     )
@@ -13708,6 +13813,72 @@ mod tests {
                 .is_some_and(|text| text.contains("未接入")),
             "未接入预览器必须显式提示"
         );
+    }
+
+    /// T465／FR-835：顶栏状态来自执行器快照；未接线与非 Git 都显式，不冒充零变更。
+    #[test]
+    fn workspace_status_refresh_reads_executor_and_marks_non_repo() {
+        struct StatusExecutor(whcode_app::workspace::WorkspaceStatus);
+        impl CommandExecutor for StatusExecutor {
+            fn execute(
+                &self,
+                _command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                Err(WhError::invalid_state("测试不执行写命令"))
+            }
+            fn workspace_status(&self) -> Result<whcode_app::workspace::WorkspaceStatus, WhError> {
+                Ok(self.0.clone())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let status = whcode_app::workspace::WorkspaceStatus {
+            root: "D:/ws".to_string(),
+            is_repository: true,
+            branch: Some("main".to_string()),
+            staged: 1,
+            unstaged: 2,
+            untracked: 3,
+        };
+        state.executor = Some(Rc::new(StatusExecutor(status)));
+        let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+        let view = state.workspace_status.as_ref().expect("状态已取得");
+        assert_eq!(view.branch.as_deref(), Some("main"));
+        assert_eq!(view.changed(), 6, "计数口径：已暂存＋未暂存＋未跟踪");
+        assert!(state.workspace_status_error.is_none());
+
+        let non_repo = whcode_app::workspace::WorkspaceStatus::not_a_repository("D:/plain");
+        state.executor = Some(Rc::new(StatusExecutor(non_repo)));
+        let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+        assert!(
+            state
+                .workspace_status
+                .as_ref()
+                .is_some_and(|view| !view.is_repository),
+            "非 Git 工作区是显式空态"
+        );
+
+        state.executor = None;
+        let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+        assert!(state.workspace_status.is_none());
+        assert!(
+            state
+                .workspace_status_error
+                .as_deref()
+                .is_some_and(|error| error.contains("不可用")),
+            "未接线必须显式失败"
+        );
+    }
+
+    /// T465／FR-835：长路径显示保留尾部且不改变判定。
+    #[test]
+    fn short_path_keeps_tail_and_bounds_display() {
+        assert_eq!(short_path("D:/ws"), "D:/ws");
+        let long = format!("D:/{}/tail", "x".repeat(200));
+        let shown = short_path(&long);
+        assert!(shown.chars().count() <= 81, "显示有界");
+        assert!(shown.starts_with('…') && shown.ends_with("tail"));
     }
 
     fn tool_card(name: &str, state: Option<&str>, error: Option<&str>) -> ToolCard {

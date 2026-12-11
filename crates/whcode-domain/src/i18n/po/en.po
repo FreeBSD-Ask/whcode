@@ -1424,11 +1424,29 @@ msgstr "Running"
 msgid "gui.tool.title"
 msgstr "Tool call"
 
+msgid "gui.workspace.detached"
+msgstr "Detached HEAD"
+
+msgid "gui.workspace.error"
+msgstr "Workspace status unavailable: {error}"
+
 msgid "gui.workspace.files"
 msgstr "Files changed: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Files changed: {n} (more: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Not a Git workspace: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Refresh"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} changes ({staged} staged / {unstaged} unstaged / {untracked} untracked)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Workspace status unavailable (Git channel not wired)"
 
 msgid "gui.yolo.cancel"
 msgstr "Cancel"

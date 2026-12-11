@@ -1424,11 +1424,29 @@ msgstr "چل رہا ہے"
 msgid "gui.tool.title"
 msgstr "ٹول کال"
 
+msgid "gui.workspace.detached"
+msgstr "الگ HEAD"
+
+msgid "gui.workspace.error"
+msgstr "ورک اسپیس کی حالت دستیاب نہیں: {error}"
+
 msgid "gui.workspace.files"
 msgstr "تبدیل شدہ فائلیں: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "تبدیل شدہ فائلیں: {n} (مزید: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "یہ Git ورک اسپیس نہیں ہے: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "تازہ کریں"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} تبدیلیاں ({staged} اسٹیج شدہ / {unstaged} غیر اسٹیج شدہ / {untracked} غیر ٹریک شدہ)"
+
+msgid "gui.workspace.unavailable"
+msgstr "ورک اسپیس کی حالت دستیاب نہیں (Git چینل منسلک نہیں)"
 
 msgid "gui.yolo.cancel"
 msgstr "منسوخ کریں"

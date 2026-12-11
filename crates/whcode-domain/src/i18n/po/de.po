@@ -1424,11 +1424,29 @@ msgstr "Läuft"
 msgid "gui.tool.title"
 msgstr "Werkzeugaufruf"
 
+msgid "gui.workspace.detached"
+msgstr "Losgelöster HEAD"
+
+msgid "gui.workspace.error"
+msgstr "Arbeitsbereichsstatus nicht verfügbar: {error}"
+
 msgid "gui.workspace.files"
 msgstr "Geänderte Dateien: {n}"
 
 msgid "gui.workspace.files_more"
 msgstr "Geänderte Dateien: {n} (weitere: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Kein Git-Arbeitsbereich: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Aktualisieren"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} Änderungen ({staged} bereitgestellt / {unstaged} nicht bereitgestellt / {untracked} nicht verfolgt)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Arbeitsbereichsstatus nicht verfügbar (Git-Kanal nicht angebunden)"
 
 msgid "gui.yolo.cancel"
 msgstr "Abbrechen"
