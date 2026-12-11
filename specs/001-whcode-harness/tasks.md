@@ -4442,6 +4442,18 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：把敏感输入与推理强度做成显式可控项；目标：查看可控、档位可
   解释；用户意图：换模型与调强度不暴露凭据；判据：显式查看、不裁剪、失效档位不伪选；非目标：
   不新增并行协议字段；手段后置——先定查看与档位规则，再接控件）
+  **部分完成（2026-12-12）**：思考档位按模型声明——`ProfileModel.thought_levels`
+  （`{value,label}` 列表，顺序即选择顺序，≤16 条、取值 ≤32 字符且禁空白／控制字符、去重）与
+  `thought_level_default`（必须是声明成员，未声明档位时不得设置）；`ProviderProfile::thought_levels(id)`
+  未声明返回 `None`。目录视图 `ModelOption` 透传档位，新增
+  `llm::resolve_thought_level`（声明内生效；失效值留空不补、不回退默认；未请求取已校验默认；
+  未声明时任何取值都不生效）。Web `GET /api/llm/models` 输出 `thought_levels` 与
+  `thought_level_default`；TUI/GUI 目录摘要在有默认档位时附 ` @<档位>`，未声明不伪造。
+  测试：llm 11 项（含新 `thought_levels_are_declared_per_model_and_validated`）、app 14 项
+  （含新 `resolve_thought_level_leaves_invalid_selection_empty`）、bin 5 项、web 路由 1 项。
+  **未取得**：GUI 思考档位滑杆与 Web 档位控件（请求侧尚无档位参数，落到请求体需协议层设计）、
+  API Key 输入面（当前剖面凭据只走环境变量，无输入控件，明文查看与掩码形态待设）、缩放档位
+  可读性与框高测试；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

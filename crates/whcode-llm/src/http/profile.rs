@@ -432,6 +432,24 @@ pub struct ProfileModel {
     /// 能力徽标（声明式；闭集见 [`MODEL_CAPABILITIES`]，未声明即空，前端显示“未声明”）。
     #[serde(default)]
     pub capabilities: Vec<String>,
+    /// 思考档位（声明式；空 = 未声明，控件不出现，不伪造默认档）。
+    ///
+    /// 顺序即选择顺序；请求的档位不在声明内时**留空不补**（T469／FR-839）。
+    #[serde(default)]
+    pub thought_levels: Vec<ThoughtLevel>,
+    /// 默认档位（必须是 `thought_levels` 成员；未声明档位时不得设置）。
+    #[serde(default)]
+    pub thought_level_default: Option<String>,
+}
+
+/// 思考档位条目（T469／FR-839；按模型声明）。
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct ThoughtLevel {
+    /// 档位取值（请求侧稳定名，如 `low`／`medium`／`high`）。
+    pub value: String,
+    /// 展示文案（空串按 `value` 展示）。
+    #[serde(default)]
+    pub label: String,
 }
 
 /// 模型能力徽标闭集（稳定名；新增能力须在此登记，不得自由扩展）。
@@ -440,6 +458,12 @@ pub struct ProfileModel {
 /// `long_context` = 长上下文档位。声明是**元数据**，不改变请求构造——能力未声明不等于
 /// 不可用，声明了也不等于已实测（证据以实测记录为准，NFR-222）。
 pub const MODEL_CAPABILITIES: [&str; 4] = ["tools", "vision", "reasoning", "long_context"];
+
+/// 单个模型可声明的思考档位上限（有界，防稠密滑杆与菜单溢出）。
+pub const MAX_THOUGHT_LEVELS: usize = 16;
+
+/// 单个思考档位取值的字符上限。
+pub const MAX_THOUGHT_LEVEL_VALUE_CHARS: usize = 32;
 
 /// 模型目录条目上限（声明式目录随剖面文件加载，必须有界防无界增长）。
 pub const MAX_PROFILE_MODELS: usize = 32;
@@ -608,6 +632,59 @@ impl ProviderProfile {
                 }
                 caps.push(name);
             }
+            if entry.thought_levels.len() > MAX_THOUGHT_LEVELS {
+                return Err(WhError::invalid_state(format!(
+                    "非法剖面：模型 {id} 声明了 {} 个思考档位，上限 {MAX_THOUGHT_LEVELS}；请精简档位",
+                    entry.thought_levels.len()
+                )));
+            }
+            let mut levels: Vec<&str> = Vec::with_capacity(entry.thought_levels.len());
+            for level in &entry.thought_levels {
+                let value = level.value.trim();
+                if value.is_empty() {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的思考档位取值不得为空；请补齐 value 或删除该档位"
+                    )));
+                }
+                if value.chars().count() > MAX_THOUGHT_LEVEL_VALUE_CHARS {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的思考档位取值超过 {MAX_THOUGHT_LEVEL_VALUE_CHARS} 字符：{value}"
+                    )));
+                }
+                if level
+                    .value
+                    .chars()
+                    .any(|ch| ch.is_control() || ch.is_whitespace())
+                {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的思考档位取值 {value} 含空白或控制字符；档位名不得跨行或带空格"
+                    )));
+                }
+                if level.label.chars().count() > MAX_MODEL_LABEL_CHARS {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的思考档位 {value} 展示文案超过 {MAX_MODEL_LABEL_CHARS} 字符；请精简文案"
+                    )));
+                }
+                if levels.contains(&value) {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的思考档位 {value} 重复；滑杆无法区分同名档位，请去重"
+                    )));
+                }
+                levels.push(value);
+            }
+            if let Some(default) = entry.thought_level_default.as_deref() {
+                if entry.thought_levels.is_empty() {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 未声明思考档位却设置了默认档位；请先声明档位或删除默认值"
+                    )));
+                }
+                if !levels.contains(&default.trim()) {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 的默认思考档位 {} 不在声明内；默认值必须是已声明档位",
+                        default.trim()
+                    )));
+                }
+            }
         }
         let mut seen: Vec<&str> = Vec::with_capacity(self.models.len());
         for entry in &self.models {
@@ -639,6 +716,17 @@ impl ProviderProfile {
                 label => label,
             })
             .unwrap_or(id)
+    }
+
+    /// 指定模型声明的思考档位（顺序即选择顺序；未声明返回 `None`，不伪造档位）。
+    #[must_use]
+    pub fn thought_levels(&self, id: &str) -> Option<&[ThoughtLevel]> {
+        self.models
+            .iter()
+            .find(|entry| entry.id == id)
+            .and_then(|entry| {
+                (!entry.thought_levels.is_empty()).then_some(entry.thought_levels.as_slice())
+            })
     }
 
     /// 完整时限三元组（FR-201／FR-616：连接/读取/总时限显式）。
@@ -804,6 +892,20 @@ mod tests {
             read_timeout_ms: 1_000,
             total_timeout_ms: 1_000,
             max_tokens: 64,
+        }
+    }
+
+    /// 测试用目录条目（未声明思考档位；档位用例单独设置）。
+    fn model(id: &str, label: &str, capabilities: &[&str]) -> ProfileModel {
+        ProfileModel {
+            id: id.to_string(),
+            label: label.to_string(),
+            capabilities: capabilities
+                .iter()
+                .map(|name| (*name).to_string())
+                .collect(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
         }
     }
 
@@ -1086,16 +1188,8 @@ mod tests {
         let mut declared = profile("https://api.example.com");
         declared.model = "m-large".to_string();
         declared.models = vec![
-            ProfileModel {
-                id: "m-large".to_string(),
-                label: "大模型".to_string(),
-                capabilities: vec!["tools".to_string(), "vision".to_string()],
-            },
-            ProfileModel {
-                id: "m-fast".to_string(),
-                label: String::new(),
-                capabilities: Vec::new(),
-            },
+            model("m-large", "大模型", &["tools", "vision"]),
+            model("m-fast", "", &[]),
         ];
         assert!(
             declared.validate_models().is_ok(),
@@ -1106,11 +1200,7 @@ mod tests {
 
         let mut outside = profile("https://api.example.com");
         outside.model = "other".to_string();
-        outside.models = vec![ProfileModel {
-            id: "m-large".to_string(),
-            label: String::new(),
-            capabilities: Vec::new(),
-        }];
+        outside.models = vec![model("m-large", "", &[])];
         let err = outside.validate_models().expect_err("默认模型不在目录内");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
         assert!(err.message.contains("目录"), "{err}");
@@ -1120,55 +1210,28 @@ mod tests {
     #[test]
     fn malformed_catalogues_are_rejected() {
         let mut duplicate = profile("https://api.example.com");
-        duplicate.models = vec![
-            ProfileModel {
-                id: "m".to_string(),
-                label: String::new(),
-                capabilities: Vec::new(),
-            },
-            ProfileModel {
-                id: "m".to_string(),
-                label: String::new(),
-                capabilities: Vec::new(),
-            },
-        ];
+        duplicate.models = vec![model("m", "", &[]), model("m", "", &[])];
         let err = duplicate.validate_models().expect_err("重复标识");
         assert!(err.message.contains("重复"), "{err}");
 
         let mut blank = profile("https://api.example.com");
-        blank.models = vec![ProfileModel {
-            id: "  ".to_string(),
-            label: String::new(),
-            capabilities: Vec::new(),
-        }];
+        blank.models = vec![model("  ", "", &[])];
         let err = blank.validate_models().expect_err("空白标识");
         assert!(err.message.contains("空"), "{err}");
 
         let mut spaced = profile("https://api.example.com");
-        spaced.models = vec![ProfileModel {
-            id: "m large".to_string(),
-            label: String::new(),
-            capabilities: Vec::new(),
-        }];
+        spaced.models = vec![model("m large", "", &[])];
         let err = spaced.validate_models().expect_err("含空白标识");
         assert!(err.message.contains("空白"), "{err}");
 
         let mut long_label = profile("https://api.example.com");
-        long_label.models = vec![ProfileModel {
-            id: "m".to_string(),
-            label: "长".repeat(MAX_MODEL_LABEL_CHARS + 1),
-            capabilities: Vec::new(),
-        }];
+        long_label.models = vec![model("m", &"长".repeat(MAX_MODEL_LABEL_CHARS + 1), &[])];
         let err = long_label.validate_models().expect_err("超长标签");
         assert!(err.message.contains("展示文案"), "{err}");
 
         let mut too_many = profile("https://api.example.com");
         too_many.models = (0..=MAX_PROFILE_MODELS)
-            .map(|index| ProfileModel {
-                id: format!("m{index}"),
-                label: String::new(),
-                capabilities: Vec::new(),
-            })
+            .map(|index| model(&format!("m{index}"), "", &[]))
             .collect();
         too_many.model = "m0".to_string();
         let err = too_many.validate_models().expect_err("超条数");
@@ -1185,11 +1248,7 @@ mod tests {
 
         let mut declared = profile("https://api.example.com");
         declared.model = "m".to_string();
-        declared.models = vec![ProfileModel {
-            id: "m".to_string(),
-            label: String::new(),
-            capabilities: vec!["tools".to_string(), "vision".to_string()],
-        }];
+        declared.models = vec![model("m", "", &["tools", "vision"])];
         assert!(
             declared.validate_models().is_ok(),
             "闭集内徽标必须接受：{:?}",
@@ -1198,22 +1257,125 @@ mod tests {
 
         let mut unknown = profile("https://api.example.com");
         unknown.model = "m".to_string();
-        unknown.models = vec![ProfileModel {
-            id: "m".to_string(),
-            label: String::new(),
-            capabilities: vec!["telepathy".to_string()],
-        }];
+        unknown.models = vec![model("m", "", &["telepathy"])];
         let err = unknown.validate_models().expect_err("闭集外徽标必须拒绝");
         assert!(err.message.contains("闭集"), "{err}");
 
         let mut duplicate = profile("https://api.example.com");
         duplicate.model = "m".to_string();
-        duplicate.models = vec![ProfileModel {
-            id: "m".to_string(),
-            label: String::new(),
-            capabilities: vec!["tools".to_string(), "tools".to_string()],
-        }];
+        duplicate.models = vec![model("m", "", &["tools", "tools"])];
         let err = duplicate.validate_models().expect_err("重复徽标必须拒绝");
         assert!(err.message.contains("重复"), "{err}");
+    }
+
+    /// T469／FR-839：思考档位按模型声明，顺序保留；未声明为 `None`；默认档位必须
+    /// 是声明成员；空值、重复、超长、超条数与未声明档位却设默认值必须拒绝。
+    #[test]
+    fn thought_levels_are_declared_per_model_and_validated() {
+        let parsed: ProfileModel = serde_json::from_str(r#"{"id":"m"}"#).expect("缺省字段");
+        assert!(parsed.thought_levels.is_empty(), "未声明档位即空");
+        assert!(parsed.thought_level_default.is_none());
+
+        let mut declared = profile("https://api.example.com");
+        declared.model = "m".to_string();
+        let mut entry = model("m", "", &["reasoning"]);
+        entry.thought_levels = vec![
+            ThoughtLevel {
+                value: "low".to_string(),
+                label: "快速".to_string(),
+            },
+            ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            },
+        ];
+        entry.thought_level_default = Some("high".to_string());
+        declared.models = vec![entry];
+        assert!(declared.validate_models().is_ok());
+        let levels = declared.thought_levels("m").expect("已声明档位");
+        assert_eq!(
+            levels
+                .iter()
+                .map(|level| level.value.as_str())
+                .collect::<Vec<_>>(),
+            vec!["low", "high"],
+            "顺序即选择顺序"
+        );
+        assert!(
+            declared.thought_levels("other").is_none(),
+            "未声明模型为 None"
+        );
+
+        let mut undeclared = profile("https://api.example.com");
+        undeclared.model = "m".to_string();
+        undeclared.models = vec![model("m", "", &[])];
+        assert!(
+            undeclared.thought_levels("m").is_none(),
+            "空档位列表返回 None，不伪造档位"
+        );
+
+        let cases: Vec<(&str, ProfileModel)> = vec![
+            ("空值", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_levels = vec![ThoughtLevel {
+                    value: " ".to_string(),
+                    label: String::new(),
+                }];
+                entry
+            }),
+            ("含空白", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_levels = vec![ThoughtLevel {
+                    value: "hi gh".to_string(),
+                    label: String::new(),
+                }];
+                entry
+            }),
+            ("重复", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_levels = vec![
+                    ThoughtLevel {
+                        value: "high".to_string(),
+                        label: String::new(),
+                    },
+                    ThoughtLevel {
+                        value: "high".to_string(),
+                        label: String::new(),
+                    },
+                ];
+                entry
+            }),
+            ("超条数", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_levels = (0..=MAX_THOUGHT_LEVELS)
+                    .map(|index| ThoughtLevel {
+                        value: format!("l{index}"),
+                        label: String::new(),
+                    })
+                    .collect();
+                entry
+            }),
+            ("默认值不在声明内", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_levels = vec![ThoughtLevel {
+                    value: "low".to_string(),
+                    label: String::new(),
+                }];
+                entry.thought_level_default = Some("high".to_string());
+                entry
+            }),
+            ("未声明档位却设默认值", {
+                let mut entry = model("m", "", &[]);
+                entry.thought_level_default = Some("low".to_string());
+                entry
+            }),
+        ];
+        for (name, entry) in cases {
+            let mut broken = profile("https://api.example.com");
+            broken.model = "m".to_string();
+            broken.models = vec![entry];
+            let err = broken.validate_models().expect_err(name);
+            assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{name}");
+        }
     }
 }

@@ -2371,6 +2371,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/settings-model-provider-api-key-input.md`、`docs/composer-model-thinking.md`。判据：明文
   查看时任意缩放档位下全部字符可见、框高不低于 36px；错误文案不含密钥片段、密钥不入库与日志；
   档位按模型声明顺序选择、失效档位留空不补。（来源：任务书 v6 TB-18；ADR-123）
+  **部分取证（2026-12-12，本地单测）**：档位规则已落——`ProfileModel.thought_levels`
+  按模型声明（顺序即选择顺序，≤16 条、取值 ≤32 字符、禁空白／控制字符、去重），
+  `thought_level_default` 必须是成员且未声明档位时不得设置；`resolve_thought_level`
+  对声明内请求值生效、失效值留空不补（不回退默认）、未请求取已校验默认、未声明时不生效；
+  目录视图与 `GET /api/llm/models` 透传档位，TUI/GUI 摘要附默认档位。llm 11、app 14、
+  bin 5、web 1 项通过。**未取得**：API Key 输入面（无控件、无掩码／明文查看与缩放测试）、
+  GUI/Web 滑杆控件、请求侧档位参数（需协议层设计）；故不勾选。
 
 - [ ] Check 542: [missing] 子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态

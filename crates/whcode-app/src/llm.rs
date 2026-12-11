@@ -30,7 +30,7 @@ use std::time::Instant;
 use serde::Serialize;
 use serde_json::{Value, json};
 use whcode_domain::{ErrorCode, EventKind, WhError};
-use whcode_llm::http::profile::ProviderProfile;
+use whcode_llm::http::profile::{ProviderProfile, ThoughtLevel};
 use whcode_llm::{CancelToken, LlmRequest, Provider, TransportSnapshot, Usage};
 
 use crate::authz::{Actor, Capability, Policy, require};
@@ -415,6 +415,31 @@ pub struct ModelOption {
     pub label: String,
     /// 能力徽标（T452／FR-823；闭集声明，空 = 未声明，不是伪造为“无能力”）。
     pub capabilities: Vec<String>,
+    /// 思考档位（T469／FR-839；顺序即选择顺序，空 = 未声明）。
+    pub thought_levels: Vec<ThoughtLevel>,
+    /// 默认思考档位（已裁剪；未声明或非成员为 `None`）。
+    pub thought_level_default: Option<String>,
+}
+
+/// 思考档位裁决（T469／FR-839）：请求值在声明内才生效；失效值**留空不补**，
+/// 不回退到默认档位，也不凭空造档位。未请求时取已校验的默认档位（没有则为 `None`）。
+#[must_use]
+pub fn resolve_thought_level(
+    levels: &[ThoughtLevel],
+    default: Option<&str>,
+    requested: Option<&str>,
+) -> Option<String> {
+    let member = |value: &str| {
+        let value = value.trim();
+        levels
+            .iter()
+            .find(|level| level.value == value)
+            .map(|level| level.value.clone())
+    };
+    match requested {
+        Some(value) => member(value),
+        None => default.and_then(member),
+    }
 }
 
 /// 一个剖面的模型目录视图（无密钥、无端点凭据）。
@@ -466,6 +491,8 @@ pub fn model_catalogue(
                     id: entry.id.clone(),
                     label: profile.model_label(&entry.id).to_string(),
                     capabilities: entry.capabilities.clone(),
+                    thought_levels: entry.thought_levels.clone(),
+                    thought_level_default: entry.thought_level_default.clone(),
                 })
                 .collect(),
         })
@@ -1389,11 +1416,24 @@ mod tests {
                 id: "m-large".to_string(),
                 label: "大模型".to_string(),
                 capabilities: vec!["tools".to_string(), "vision".to_string()],
+                thought_levels: vec![
+                    whcode_llm::http::profile::ThoughtLevel {
+                        value: "low".to_string(),
+                        label: "快速".to_string(),
+                    },
+                    whcode_llm::http::profile::ThoughtLevel {
+                        value: "high".to_string(),
+                        label: String::new(),
+                    },
+                ],
+                thought_level_default: Some("high".to_string()),
             },
             whcode_llm::http::profile::ProfileModel {
                 id: "m-fast".to_string(),
                 label: String::new(),
                 capabilities: Vec::new(),
+                thought_levels: Vec::new(),
+                thought_level_default: None,
             },
         ];
         let mut plain = profile("plain");
@@ -1437,7 +1477,65 @@ mod tests {
             catalogue[0].models[1].capabilities.is_empty(),
             "未声明徽标保持空"
         );
+        // T469／FR-839：思考档位随目录透传，顺序保留；未声明为空且无默认。
+        assert_eq!(
+            catalogue[0].models[0]
+                .thought_levels
+                .iter()
+                .map(|level| level.value.as_str())
+                .collect::<Vec<_>>(),
+            vec!["low", "high"]
+        );
+        assert_eq!(
+            catalogue[0].models[0].thought_level_default.as_deref(),
+            Some("high")
+        );
+        assert!(
+            catalogue[0].models[1].thought_levels.is_empty()
+                && catalogue[0].models[1].thought_level_default.is_none(),
+            "未声明档位不伪造默认"
+        );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T469／FR-839：失效档位留空不补（不回退默认、不造值）；未请求时取已校验默认。
+    #[test]
+    fn resolve_thought_level_leaves_invalid_selection_empty() {
+        let levels = vec![
+            ThoughtLevel {
+                value: "low".to_string(),
+                label: String::new(),
+            },
+            ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            },
+        ];
+        assert_eq!(
+            resolve_thought_level(&levels, Some("high"), Some("low")).as_deref(),
+            Some("low"),
+            "声明内取值生效"
+        );
+        assert_eq!(
+            resolve_thought_level(&levels, Some("high"), Some("ultra")),
+            None,
+            "失效档位留空不补，不回退默认"
+        );
+        assert_eq!(
+            resolve_thought_level(&levels, Some("high"), None).as_deref(),
+            Some("high"),
+            "未请求时取默认档位"
+        );
+        assert_eq!(
+            resolve_thought_level(&levels, None, None),
+            None,
+            "无默认且未请求＝留空"
+        );
+        assert_eq!(
+            resolve_thought_level(&[], Some("high"), Some("high")),
+            None,
+            "未声明档位时任何取值都不生效"
+        );
     }
 
     /// T286／FR-773：装配根未接线与权限不足都必须显式失败，不返回空清单冒充可用。

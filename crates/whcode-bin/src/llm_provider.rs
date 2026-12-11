@@ -269,11 +269,23 @@ impl TuiLlmExecutor {
 
 /// 模型目录条目的展示串（T452／FR-823）：能力徽标随模型展示，未声明不加括号（不伪造）。
 fn format_catalogue_model(entry: &whcode_app::ModelOption) -> String {
-    if entry.capabilities.is_empty() {
+    let mut text = if entry.capabilities.is_empty() {
         entry.id.clone()
     } else {
         format!("{}({})", entry.id, entry.capabilities.join(","))
+    };
+    // T469／FR-839：已声明思考档位时附默认档位（如 `@high`）；未声明不伪造。
+    if let Some(default) = entry
+        .thought_level_default
+        .as_deref()
+        .filter(|_| !entry.thought_levels.is_empty())
+        .map(str::trim)
+        .filter(|default| !default.is_empty())
+    {
+        text.push_str(" @");
+        text.push_str(default);
     }
+    text
 }
 
 impl whcode_tui::LlmExecutor for TuiLlmExecutor {
@@ -808,6 +820,8 @@ mod tests {
             id: "m-fast".to_string(),
             label: "快".to_string(),
             capabilities: Vec::new(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
         };
         assert_eq!(format_catalogue_model(&plain), "m-fast", "未声明不加括号");
 
@@ -815,11 +829,30 @@ mod tests {
             id: "m-large".to_string(),
             label: "大".to_string(),
             capabilities: vec!["tools".to_string(), "vision".to_string()],
+            thought_levels: Vec::new(),
+            thought_level_default: None,
         };
         assert_eq!(
             format_catalogue_model(&declared),
             "m-large(tools,vision)",
             "徽标按声明顺序展示"
         );
+
+        let with_levels = whcode_app::ModelOption {
+            id: "m-deep".to_string(),
+            label: "深".to_string(),
+            capabilities: Vec::new(),
+            thought_levels: vec![whcode_llm::http::profile::ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            }],
+            thought_level_default: Some("high".to_string()),
+        };
+        assert_eq!(
+            format_catalogue_model(&with_levels),
+            "m-deep @high",
+            "已声明档位展示默认档位；未声明不加 @"
+        );
+        assert_eq!(format_catalogue_model(&plain), "m-fast", "未声明档位不加 @");
     }
 }

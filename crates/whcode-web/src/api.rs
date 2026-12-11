@@ -2973,6 +2973,13 @@ pub fn handle_request_with_llm(
                                         "id": option.id,
                                         "label": option.label,
                                         "capabilities": option.capabilities,
+                                        "thought_levels": option.thought_levels.iter().map(|level| {
+                                            serde_json::json!({
+                                                "value": level.value,
+                                                "label": level.label,
+                                            })
+                                        }).collect::<Vec<_>>(),
+                                        "thought_level_default": option.thought_level_default,
                                     })
                                 }).collect::<Vec<_>>(),
                             })

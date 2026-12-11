@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **思考档位按模型声明与失效留空（2026-12-12，T469 部分）**：剖面模型可声明
+  `thought_levels`（`{value,label}` 列表，顺序即选择顺序，≤16 条、取值 ≤32 字符、禁空白／
+  控制字符、去重）与 `thought_level_default`（须为声明成员，未声明档位时不得设置）；目录视图与
+  `GET /api/llm/models` 透传档位，新增 `llm::resolve_thought_level`——声明内生效、失效值留空
+  不补（不回退默认）、未请求取已校验默认、未声明时任何取值都不生效；TUI/GUI 目录摘要在有默认
+  档位时附 ` @<档位>`。llm 11、app 14、bin 5、web 1 项通过。GUI/Web 滑杆与 API Key 输入面未取得。
 - **4.2.0 对齐增量：Gemini 思考签名与会话摘要 Todo 胶囊（2026-12-10，T468／T462 部分）**：
   `LlmToolCall.thought_signature`（可选，旧 JSON 缺字段反序列化为 `None`，`None` 不写出该键）
   随 `tool_calls_json` 落库；Gemini 请求侧在 `functionCall` part 原样回传签名，解码侧从 part
