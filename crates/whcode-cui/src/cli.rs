@@ -390,6 +390,15 @@ pub enum SessionCommand {
     },
     /// 列出工作区受管 worktree（只读，T466／FR-836；无创建与删除）。
     Worktrees,
+    /// 删除一个受管 worktree（破坏族：默认预览，`--yes` 执行并审计；T466／FR-836）。
+    WorktreeRemove {
+        /// 目标 worktree 路径（必须命中列表条目且位于受管根内）。
+        #[arg(long)]
+        path: String,
+        /// 显式确认执行；缺省只输出预览（不写、不审计）。
+        #[arg(long)]
+        yes: bool,
+    },
     /// 分叉会话（在 turn 结束边界复制对话历史前缀到新会话，FR-769）。
     Fork {
         /// 源会话 ID。

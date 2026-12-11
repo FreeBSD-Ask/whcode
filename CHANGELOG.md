@@ -31,7 +31,11 @@
   批次收起边界补回归测试（提交即清空工具卡），gui 105。新增 CUI `session worktrees`：经 gitbash
   运行时执行固定的 `git worktree list --porcelain`，按受管根分类输出（主检出／受管／遗留／根外）
   与分支、锁定、可清理标记；面登记 `worktree.list`（CUI 只读，其余三端排除），无创建／删除与
-  用户参数。app／cui／bin 与面契约全绿。
+  用户参数。app／cui／bin 与面契约全绿。续：新增 CUI `session worktree-remove`（T466）——经
+  `plan_remove` 校验拒绝主检出／根外／锁定，缺省只预览、`--yes` 才执行；执行前拒绝不安全字符
+  路径、`require(workspace.manage)` 能力、审计先行（新动作 `worktree_remove`，失败不执行），
+  执行后重新列清单报告残留；面登记 `worktree.remove`（Destructive／PreviewConfirm／audited）。
+  app worktree 5、cui 32、bin 195、前端对等 10 全绿。
 
 - **后台 shell 任务：真实进程执行器与有界任务表（2026-12-08，T443／FR-814 第 2 阶段）**：
   `GitBashShellExecutor` 实现后台三方法：进程内有界任务表（在途上限 4、终态条目保留上限

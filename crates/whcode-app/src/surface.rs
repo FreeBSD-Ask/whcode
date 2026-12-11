@@ -251,7 +251,7 @@ impl SurfaceEntry {
 }
 
 /// 稳定能力白名单（`authz::Capability` 的稳定字符串；新增能力须同 PR 扩展本表）。
-const KNOWN_CAPABILITIES: [&str; 20] = [
+const KNOWN_CAPABILITIES: [&str; 21] = [
     "session.create",
     "session.read",
     "session.rename",
@@ -272,6 +272,7 @@ const KNOWN_CAPABILITIES: [&str; 20] = [
     "runtime.manage",
     "hook.trust.read",
     "hook.trust.write",
+    "workspace.manage",
 ];
 
 /// ADR-032 理由码全表（排除登记只能引用这些码）。
@@ -2329,6 +2330,30 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 受管 worktree 删除（T466／FR-836）：破坏族——默认预览，`--yes` 执行并审计；
+    // 只允许删除受管根内的非主条目（锁定条目拒绝）。
+    SurfaceEntry {
+        id: "worktree.remove",
+        kind: SurfaceKind::Command,
+        capability: Capability::WorkspaceManage,
+        effect: EffectClass::Destructive,
+        confirmation: Confirmation::PreviewConfirm,
+        audited: true,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session worktree-remove --path（默认预览，--yes 执行）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
 ];
 
 /// 按 SurfaceId 查找登记条目。
@@ -2501,6 +2526,7 @@ mod tests {
             Capability::RuntimeManage,
             Capability::HookTrustRead,
             Capability::HookTrustWrite,
+            Capability::WorkspaceManage,
         ];
         assert_eq!(
             all.len(),

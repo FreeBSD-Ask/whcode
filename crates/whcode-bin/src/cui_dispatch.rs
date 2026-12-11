@@ -1442,6 +1442,32 @@ fn report_value<T: serde::Serialize>(report: &T) -> Result<Value, WhError> {
         .map_err(|err| WhError::new(ErrorCode::Internal, format!("报告序列化失败：{err}")))
 }
 
+/// 经 gitbash 运行 `git worktree list --porcelain` 并按受管根分类（T466／FR-836）。
+///
+/// 未安装 bash 或 git 非零退出时返回结构化错误，不以空列表冒充“没有 worktree”。
+fn worktree_rows(workspace: &Path) -> Result<Vec<whcode_app::worktree::WorktreeRow>, WhError> {
+    let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
+    let runtime = whcode_runtime::GitBashProvider::default();
+    let script = whcode_runtime::provider::Script {
+        script: "git worktree list --porcelain".to_string(),
+        input: String::new(),
+        timeout: std::time::Duration::from_secs(10),
+    };
+    let checkpoint = runtime.execute_in(&script, workspace)?;
+    let result = checkpoint
+        .result
+        .ok_or_else(|| WhError::invalid_state("git worktree 清单执行无结果"))?;
+    if result.exit_code != Some(0) {
+        return Err(WhError::invalid_state(format!(
+            "git worktree list 失败：exit={:?} stderr={}",
+            result.exit_code,
+            result.stderr_tail.trim()
+        )));
+    }
+    let entries = whcode_app::worktree::parse_worktree_list(&result.stdout_tail)?;
+    Ok(whcode_app::worktree::rows(entries, &managed_root))
+}
+
 fn session_command(
     command: &SessionCommand,
     workspace: &Path,
@@ -1594,31 +1620,10 @@ fn session_command(
             }
         }
         SessionCommand::Worktrees => {
-            // T466／FR-836：只读列出并分类受管 worktree（主检出／受管／遗留／根外）。
-            // 固定命令、无用户参数，经 gitbash 运行时执行；未安装 bash 时结构化拒绝。
             let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
-            let runtime = whcode_runtime::GitBashProvider::default();
-            let script = whcode_runtime::provider::Script {
-                script: "git worktree list --porcelain".to_string(),
-                input: String::new(),
-                timeout: std::time::Duration::from_secs(10),
-            };
-            let checkpoint = runtime.execute_in(&script, workspace)?;
-            let result = checkpoint
-                .result
-                .ok_or_else(|| WhError::invalid_state("git worktree 清单执行无结果"))?;
-            if result.exit_code != Some(0) {
-                return Err(WhError::invalid_state(format!(
-                    "git worktree list 失败：exit={:?} stderr={}",
-                    result.exit_code,
-                    result.stderr_tail.trim()
-                )));
-            }
-            let entries = whcode_app::worktree::parse_worktree_list(&result.stdout_tail)?;
-            let rows = whcode_app::worktree::rows(entries, &managed_root);
+            let rows = worktree_rows(workspace)?;
             let value = json!({
                 "managed_root": managed_root.display().to_string(),
-                "truncated": result.stdout_truncated,
                 "worktrees": rows.iter().map(|row| json!({
                     "path": row.entry.path.display().to_string(),
                     "kind": row.kind.as_str(),
@@ -1634,6 +1639,87 @@ fn session_command(
                 "worktrees n={} managed_root={}",
                 rows.len(),
                 managed_root.display()
+            );
+            Ok((value, human))
+        }
+        SessionCommand::WorktreeRemove { path, yes } => {
+            // T466／FR-836：删除受管 worktree（破坏族）。路径必须先命中已解析的
+            // `git worktree list` 条目且位于受管根内（主检出／锁定／根外由
+            // `plan_remove` 拒绝），审计先行、执行在后，未确认只预览。
+            let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
+            let rows = worktree_rows(workspace)?;
+            let entries: Vec<whcode_app::worktree::WorktreeEntry> =
+                rows.iter().map(|row| row.entry.clone()).collect();
+            let target =
+                whcode_app::worktree::plan_remove(&entries, &managed_root, Path::new(path))?;
+            if !yes {
+                let value = json!({
+                    "dry_run": true,
+                    "action": "remove",
+                    "target": target.display().to_string(),
+                });
+                return Ok((
+                    value,
+                    format!(
+                        "worktree remove plan target={} dry_run=true（--yes 执行）",
+                        target.display()
+                    ),
+                ));
+            }
+            let script_path = target.to_string_lossy();
+            if script_path.contains(['\'', '"', '`', '$'])
+                || script_path.chars().any(char::is_control)
+            {
+                return Err(WhError::invalid_state(
+                    "worktree 路径含脚本不安全字符，拒绝执行",
+                ));
+            }
+            let actor = actor_with_all_capabilities("tui-local");
+            whcode_app::authz::require(
+                &DefaultPolicy,
+                &actor,
+                whcode_app::Capability::WorkspaceManage,
+            )?;
+            let conn = open_db(workspace, config)?;
+            whcode_store::insert_record(
+                &conn,
+                &whcode_domain::AuditRecord {
+                    id: format!("A-worktree-remove-{}", now),
+                    actor: actor.id.clone(),
+                    action: whcode_domain::AuditAction::WorktreeRemove,
+                    target: format!("worktree:{}", target.display()),
+                    detail: json!({"path": target.display().to_string()}),
+                    ts_ms: now,
+                },
+            )?;
+            let runtime = whcode_runtime::GitBashProvider::default();
+            let script = whcode_runtime::provider::Script {
+                script: format!("git worktree remove '{}'", script_path),
+                input: String::new(),
+                timeout: std::time::Duration::from_secs(30),
+            };
+            let checkpoint = runtime.execute_in(&script, workspace)?;
+            let result = checkpoint
+                .result
+                .ok_or_else(|| WhError::invalid_state("git worktree remove 执行无结果"))?;
+            if result.exit_code != Some(0) {
+                return Err(WhError::invalid_state(format!(
+                    "git worktree remove 失败：exit={:?} stderr={}",
+                    result.exit_code,
+                    result.stderr_tail.trim()
+                )));
+            }
+            let remaining = worktree_rows(workspace)?;
+            let value = json!({
+                "dry_run": false,
+                "removed": target.display().to_string(),
+                "remaining": remaining.len(),
+                "stdout_truncated": result.stdout_truncated,
+            });
+            let human = format!(
+                "worktree removed target={} remaining={}",
+                target.display(),
+                remaining.len()
             );
             Ok((value, human))
         }

@@ -47,6 +47,8 @@ pub enum AuditAction {
     ApprovalDecided,
     /// 文件前像恢复（T289／FR-776／ADR-068；破坏族，审计失败即不执行）。
     PreimageRestore,
+    /// 删除受管 worktree（T466／FR-836；破坏族，审计失败即不执行）。
+    WorktreeRemove,
 }
 
 impl AuditAction {
@@ -70,6 +72,7 @@ impl AuditAction {
             Self::ApprovalAsked => "approval_asked",
             Self::ApprovalDecided => "approval_decided",
             Self::PreimageRestore => "preimage_restore",
+            Self::WorktreeRemove => "worktree_remove",
         }
     }
 }

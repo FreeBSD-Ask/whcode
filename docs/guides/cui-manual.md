@@ -33,7 +33,13 @@ whcode session rename --session S-1 --title "新标题"
 whcode session archive --session S-1 [--unarchive] [--dry-run] [--yes]
 whcode session delete --session S-1 [--dry-run] [--yes]   # 破坏性：默认只预览
 whcode session worktrees                       # 只读列出受管 worktree 并分类（无创建/删除）
+whcode session worktree-remove <path> [--yes]  # 破坏性：默认只预览；拒绝主检出/根外/锁定
 ```
+
+`session worktree-remove` 属破坏族：缺省只回报 `plan_remove` 判定（拒绝主检出、根外条目与
+锁定 worktree），`--yes` 才执行；执行前校验路径字符、要求 `workspace.manage` 能力、先写
+`worktree_remove` 审计（审计失败不执行），经 gitbash 运行时执行 `git worktree remove` 后
+重新列清单报告残留。无批量删除与自动清理（T466 未取得项）。
 
 归档属契约 §2-1 破坏族（ADR-038）：默认只输出 dry-run（`dry_run=true`、`current_archived`、
 `archived`、`changed`），`--yes` 才执行并写 `session_archive` 审计；`--dry-run` 与 `--yes`

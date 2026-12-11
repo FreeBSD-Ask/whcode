@@ -58,6 +58,8 @@ pub enum Capability {
     HookTrustRead,
     /// 修改 Hook 信任（信任／撤销；配置变动即指纹失配、回到未信任）。
     HookTrustWrite,
+    /// 管理工作区受管 worktree（T466／FR-836；只删除受管根内条目，主检出与锁定拒绝）。
+    WorkspaceManage,
 }
 
 impl Capability {
@@ -85,6 +87,7 @@ impl Capability {
             Self::RuntimeManage => "runtime.manage",
             Self::HookTrustRead => "hook.trust.read",
             Self::HookTrustWrite => "hook.trust.write",
+            Self::WorkspaceManage => "workspace.manage",
         }
     }
 }
