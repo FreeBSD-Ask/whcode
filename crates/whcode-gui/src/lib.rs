@@ -11604,6 +11604,22 @@ mod tests {
         );
     }
 
+    /// T462／FR-832：批次收起边界——提交即清空工具卡，历史活动不混入当前批次计数。
+    #[test]
+    fn turn_submit_clears_tool_cards_batch_boundary() {
+        let mut state = interactive_state(false);
+        state.tool_cards = vec![
+            tool_card("shell", None, None),
+            tool_card("read_file", Some("completed"), None),
+        ];
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert!(state.turn_running, "提交后进入运行态");
+        assert!(
+            state.tool_cards.is_empty(),
+            "提交即开启新批次：旧卡必须清空，活动胶囊只计新批"
+        );
+    }
+
     /// T256／FR-743：工具信号建卡与落终态；卡片数有界（旧卡先移除）。
     #[test]
     fn tool_signals_build_and_settle_bounded_cards() {

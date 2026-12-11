@@ -4289,7 +4289,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   未知状态原样显示），再点关闭；`gui.todo.*` 8 键 ×13 套并同步 PO。测试
   `todos_command_distinguishes_snapshot_empty_and_missing_session`、
   `todo_capsule_toggles_details_and_labels_statuses` 与更新后的顺序测试通过；app 471、gui 102、
-  domain 92 全绿。**未取得**：批次收起边界（历史活动排除）、历史目录与手机同源对照；故不勾选。
+  domain 92 全绿。**续（2026-12-11）**：批次收起边界已落——提交即清空工具卡
+  （`turn_submit_clears_tool_cards_batch_boundary`），历史活动不混入当前批次计数。**未取得**：历史目录
+  与手机同源对照（手机端为登记不排期，见 T477）；故不勾选。
 
 - [ ] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
   校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、
