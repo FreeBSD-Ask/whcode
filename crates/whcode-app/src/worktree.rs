@@ -52,6 +52,19 @@ pub enum WorktreeKind {
     Other,
 }
 
+impl WorktreeKind {
+    /// 稳定标签（JSON 与展示共用；新增分类须同步扩展）。
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Main => "main",
+            Self::Managed => "managed",
+            Self::Legacy => "legacy",
+            Self::Other => "outer",
+        }
+    }
+}
+
 fn worktree_err(message: impl Into<String>) -> WhError {
     WhError::new(ErrorCode::InvalidState, message.into())
 }
@@ -159,6 +172,32 @@ pub fn classify(index: usize, path: &Path, managed_root: &Path) -> WorktreeKind 
     }
 }
 
+/// 一条 worktree 行：条目与受管分类（T466／FR-836；设置页按设备分组的输入）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorktreeRow {
+    /// 原始条目（路径、HEAD、分支、锁定与可清理标记）。
+    pub entry: WorktreeEntry,
+    /// 受管分类（主检出／受管／遗留／根外）。
+    pub kind: WorktreeKind,
+}
+
+/// 把 `git worktree list --porcelain` 的解析结果按受管根分类成行（有界）。
+///
+/// 顺序与 porcelain 输出一致（主检出在最前）；条目超过 [`MAX_WORKTREES`] 时截断，
+/// 解析层已拒绝超限，这里是防御性收口。
+#[must_use]
+pub fn rows(entries: Vec<WorktreeEntry>, managed_root: &Path) -> Vec<WorktreeRow> {
+    entries
+        .into_iter()
+        .take(MAX_WORKTREES)
+        .enumerate()
+        .map(|(index, entry)| WorktreeRow {
+            kind: classify(index, &entry.path, managed_root),
+            entry,
+        })
+        .collect()
+}
+
 /// 创建一个受管 worktree 的目标路径计划：`<managed_root>/<bucket>`。
 ///
 /// `bucket` 必须是单个普通路径分量（随机目录名由调用方生成），不得含分隔符、
@@ -254,6 +293,19 @@ mod tests {
             .map(|index| format!("worktree /w{index}\n\n"))
             .collect();
         assert!(parse_worktree_list(&many).is_err(), "条目超限必须拒绝");
+    }
+
+    /// T466／FR-836：列表行保持 porcelain 顺序并逐条分类（设置页按设备分组的输入）。
+    #[test]
+    fn rows_keep_order_and_classification() {
+        let root = Path::new("/repo/.whcode/worktrees");
+        let rows = rows(entries(), root);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].kind, WorktreeKind::Main);
+        assert_eq!(rows[1].kind, WorktreeKind::Managed);
+        assert_eq!(rows[2].kind, WorktreeKind::Legacy);
+        assert_eq!(rows[1].kind.as_str(), "managed");
+        assert_eq!(rows[1].entry.branch.as_deref(), Some("refs/heads/feat"));
     }
 
     #[test]

@@ -4383,8 +4383,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   列表解析（worktree／HEAD／branch／bare／detached／locked／prunable，未知键报错，≤64 条、
   路径 ≤4096 字符）、受管根分类（主检出／受管 bucket／遗留深层布局／根外）、创建计划
   （单一普通分量目录名，拒绝分隔符、盘符与 `..`）、删除计划（拒绝主检出、根外条目与锁定
-  worktree）。4 项测试全绿，app 463 项全绿。**未取得**：`git worktree add/remove` 执行、
-  会话 cwd 切换、按设备分组与设置页、异步删除与中断残留、能力缺失入口；故不勾选。
+  worktree）。4 项测试全绿，app 463 项全绿。**续（2026-12-11，只读执行面）**：新增
+  `WorktreeRow`／`rows`（保持 porcelain 顺序逐条分类）与 CUI `session worktrees`——固定命令
+  `git worktree list --porcelain` 经 gitbash 运行时在装配根执行，解析后输出分类行（主检出／受管／
+  遗留／根外）、分支、锁定与可清理标记，无用户参数、无写操作；面登记 `worktree.list`（Command／Read；
+  CUI 已实现，其余三端按 cli_local_admin 排除），feature-parity 矩阵同步。测试：
+  `rows_keep_order_and_classification`、面自洽与前端对等契约、bin 195 全绿。**未取得**：
+  `git worktree add/remove` 执行、会话 cwd 切换、按设备分组与设置页、异步删除与中断残留、
+  能力缺失入口、真实 git 执行的 CI 冒烟；故不勾选。
 
 - [ ] T467（FR-837／TB-17／ADR-123）远程项目导航五态与自动恢复：状态机五态（已连接、已断开、
   重连中、失败、未知），断连后按事件游标自动恢复并保持最后可见位置。

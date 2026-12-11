@@ -25,6 +25,7 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Show { .. } => "session.show",
             SessionCommand::Switch { .. } => "session.switch",
             SessionCommand::Share { .. } => "session.share",
+            SessionCommand::Worktrees => "worktree.list",
             SessionCommand::Fork { .. } => "session.fork",
             SessionCommand::Plan { .. } => "session.plan",
             SessionCommand::PermissionMode { .. } => "session.permission_mode",
@@ -165,6 +166,9 @@ mod tests {
                     out: "share.json".into(),
                     confirm: None,
                 },
+            },
+            Command::Session {
+                command: SessionCommand::Worktrees,
             },
             Command::Session {
                 command: SessionCommand::Rename {

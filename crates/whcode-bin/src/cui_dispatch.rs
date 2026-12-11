@@ -1593,6 +1593,50 @@ fn session_command(
                 Ok((report_value(&plan)?, human))
             }
         }
+        SessionCommand::Worktrees => {
+            // T466／FR-836：只读列出并分类受管 worktree（主检出／受管／遗留／根外）。
+            // 固定命令、无用户参数，经 gitbash 运行时执行；未安装 bash 时结构化拒绝。
+            let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
+            let runtime = whcode_runtime::GitBashProvider::default();
+            let script = whcode_runtime::provider::Script {
+                script: "git worktree list --porcelain".to_string(),
+                input: String::new(),
+                timeout: std::time::Duration::from_secs(10),
+            };
+            let checkpoint = runtime.execute_in(&script, workspace)?;
+            let result = checkpoint
+                .result
+                .ok_or_else(|| WhError::invalid_state("git worktree 清单执行无结果"))?;
+            if result.exit_code != Some(0) {
+                return Err(WhError::invalid_state(format!(
+                    "git worktree list 失败：exit={:?} stderr={}",
+                    result.exit_code,
+                    result.stderr_tail.trim()
+                )));
+            }
+            let entries = whcode_app::worktree::parse_worktree_list(&result.stdout_tail)?;
+            let rows = whcode_app::worktree::rows(entries, &managed_root);
+            let value = json!({
+                "managed_root": managed_root.display().to_string(),
+                "truncated": result.stdout_truncated,
+                "worktrees": rows.iter().map(|row| json!({
+                    "path": row.entry.path.display().to_string(),
+                    "kind": row.kind.as_str(),
+                    "head": row.entry.head,
+                    "branch": row.entry.branch,
+                    "bare": row.entry.bare,
+                    "detached": row.entry.detached,
+                    "locked": row.entry.locked,
+                    "prunable": row.entry.prunable,
+                })).collect::<Vec<_>>(),
+            });
+            let human = format!(
+                "worktrees n={} managed_root={}",
+                rows.len(),
+                managed_root.display()
+            );
+            Ok((value, human))
+        }
         SessionCommand::Fork {
             session,
             at_seq,

@@ -2304,6 +2304,31 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 受管 worktree 清单（T466／FR-836）：只读列出并分类（主检出／受管／遗留／根外）；
+    // CUI 经 gitbash 运行时执行 `git worktree list --porcelain`；其余三端待设置页，
+    // 按本机管理命令口径排除（与 MCP／Hook 信任清单同形）。
+    SurfaceEntry {
+        id: "worktree.list",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session worktrees（git worktree list --porcelain）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
 ];
 
 /// 按 SurfaceId 查找登记条目。

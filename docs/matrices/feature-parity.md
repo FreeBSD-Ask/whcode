@@ -116,6 +116,7 @@ T190：新增证书库设置两行）。
 | `view.deliverables` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-772／ADR-048 §7.2；部分 cui_command_surface；T392/T393 台账交付物节 |
 | `view.coherence` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-795／ADR-085；部分 cui_command_surface；T392 键 0、T393 GUI 视图 |
 | `view.runtime` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-800／ADR-092 批 2；部分 cui_command_surface；T406 第 11 视图，清单经 ViewSource 按需读取 |
+| `worktree.list` | Command | Read | 已实现 | 部分 | 部分 | 部分 | T466／FR-836；CUI `session worktrees` 经 gitbash 执行 `git worktree list --porcelain` 并分类；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
 
 **权限**：全部命令经 `whcode-app::authz` 统一判定（拒绝 `permission_denied` 不可重试，
 FR-604）；四端不得自行推断权限。

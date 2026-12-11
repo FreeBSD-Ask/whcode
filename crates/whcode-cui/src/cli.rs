@@ -388,6 +388,8 @@ pub enum SessionCommand {
         #[arg(long)]
         confirm: Option<String>,
     },
+    /// 列出工作区受管 worktree（只读，T466／FR-836；无创建与删除）。
+    Worktrees,
     /// 分叉会话（在 turn 结束边界复制对话历史前缀到新会话，FR-769）。
     Fork {
         /// 源会话 ID。

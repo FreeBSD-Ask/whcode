@@ -32,6 +32,7 @@ whcode session show --session S-1              # 元数据
 whcode session rename --session S-1 --title "新标题"
 whcode session archive --session S-1 [--unarchive] [--dry-run] [--yes]
 whcode session delete --session S-1 [--dry-run] [--yes]   # 破坏性：默认只预览
+whcode session worktrees                       # 只读列出受管 worktree 并分类（无创建/删除）
 ```
 
 归档属契约 §2-1 破坏族（ADR-038）：默认只输出 dry-run（`dry_run=true`、`current_archived`、
