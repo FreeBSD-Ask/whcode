@@ -2760,6 +2760,7 @@ fn dispatch_subagent_turn(
                     prompt: prompt.clone(),
                     model: None,
                     max_tokens: None,
+                    thinking_level: None,
                     request_id,
                     iterations_limit: None,
                     budget_tokens: None,
@@ -2914,6 +2915,7 @@ fn run_automation_tick(
             prompt: spec.prompt.clone(),
             model: None,
             max_tokens: None,
+            thinking_level: None,
             request_id: Some(whcode_app::llm::generate_request_id(
                 &session_id,
                 &provider,

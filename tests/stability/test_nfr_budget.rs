@@ -261,6 +261,7 @@ fn nfr206_llm_stream_paced_realistic_rate() {
         max_tokens: 0,
         timeout: None,
         tools: None,
+        thinking_level: None,
     };
     const RATE_CHUNKS_PER_SEC: u64 = 25;
     let started = Instant::now();
@@ -302,6 +303,7 @@ fn nfr206_llm_stream_full_feed_capacity() {
         max_tokens: 0,
         timeout: None,
         tools: None,
+        thinking_level: None,
     };
     let started = Instant::now();
     let mut total_chunks = 0u64;
@@ -395,6 +397,7 @@ fn p72_turn_first_token_latency() {
         prompt: "首 token 夹具".to_string(),
         model: None,
         max_tokens: None,
+        thinking_level: None,
         request_id: None,
         iterations_limit: None,
         budget_tokens: None,

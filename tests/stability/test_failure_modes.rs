@@ -56,6 +56,7 @@ fn request() -> LlmRequest {
         max_tokens: 16,
         timeout: None,
         tools: None,
+        thinking_level: None,
     }
 }
 

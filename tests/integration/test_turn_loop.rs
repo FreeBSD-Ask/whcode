@@ -74,6 +74,7 @@ fn request(session_id: &str, prompt: &str) -> TurnRequest {
         prompt: prompt.to_string(),
         model: None,
         max_tokens: None,
+        thinking_level: None,
         request_id: None,
         iterations_limit: None,
         budget_tokens: None,

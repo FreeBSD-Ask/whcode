@@ -145,6 +145,7 @@ pub fn summarize(
         max_tokens: COMPACTION_SUMMARY_MAX_TOKENS,
         timeout,
         tools: None,
+        thinking_level: None,
     };
     let started = Instant::now();
     let stream = provider.execute(&request, cancel)?;

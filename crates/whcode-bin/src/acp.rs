@@ -399,6 +399,7 @@ impl AcpGateway for AppAcpGateway {
                 prompt: prompt.to_string(),
                 model: None,
                 max_tokens: None,
+                thinking_level: None,
                 request_id: Some(request_id.to_string()),
                 iterations_limit: None,
                 budget_tokens: None,

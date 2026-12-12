@@ -403,6 +403,7 @@ mod tests {
                 prompt: "hello".into(),
                 model: None,
                 max_tokens: None,
+                thinking_level: None,
                 request_id: None,
                 trace_level: "redacted".into(),
                 approve: Vec::new(),

@@ -266,6 +266,8 @@ pub struct LlmRunRequest {
     pub model: Option<String>,
     /// `max_tokens` 覆盖（`None` 用剖面值）。
     pub max_tokens: Option<u64>,
+    /// 思考档位（T469／FR-839；`None` = 由协议层取模型默认档位）。
+    pub thinking_level: Option<String>,
     /// 预置请求 ID（供 `llm cancel` 在同机另一进程使用；`None` 自动生成）。
     pub request_id: Option<String>,
 }
@@ -442,6 +444,60 @@ pub fn resolve_thought_level(
     }
 }
 
+/// 显式思考档位校验（T469／FR-839）：用户显式给定档位时，模型必须声明该档位；
+/// 未声明档位、模型不在目录或取值不在声明内都**显式报错**（显式输入不得静默丢弃，
+/// 与 UI 的“失效值留空不补”区分——后者是选择器状态，前者是用户明确意图）。
+///
+/// # Errors
+///
+/// 模型未在剖面目录声明、模型未声明档位、取值不在声明内时返回 [`WhError`]。
+pub fn validate_thinking_level(
+    profile: &ProviderProfile,
+    model: &str,
+    requested: Option<&str>,
+) -> Result<Option<String>, WhError> {
+    let Some(requested) = requested.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let entry = profile
+        .models
+        .iter()
+        .find(|entry| entry.id == model)
+        .or_else(|| {
+            profile
+                .models
+                .iter()
+                .find(|entry| entry.id == profile.model)
+        })
+        .ok_or_else(|| {
+            WhError::invalid_state(format!(
+                "模型 {model} 未在剖面 {} 的目录声明，不能选择思考档位",
+                profile.name
+            ))
+        })?;
+    if entry.thought_levels.is_empty() {
+        return Err(WhError::invalid_state(format!(
+            "模型 {model} 未声明思考档位；请更新剖面目录或省略档位选择"
+        )));
+    }
+    if !entry
+        .thought_levels
+        .iter()
+        .any(|level| level.value == requested)
+    {
+        let available: Vec<&str> = entry
+            .thought_levels
+            .iter()
+            .map(|level| level.value.as_str())
+            .collect();
+        return Err(WhError::invalid_state(format!(
+            "思考档位 {requested} 不在模型 {model} 的声明内；可用：{}",
+            available.join("／")
+        )));
+    }
+    Ok(Some(requested.to_string()))
+}
+
 /// 一个剖面的模型目录视图（无密钥、无端点凭据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProfileCatalogue {
@@ -559,6 +615,8 @@ pub fn run(
         ));
     }
     let max_tokens = request.max_tokens.unwrap_or(profile.max_tokens);
+    let thinking_level =
+        validate_thinking_level(profile, &model, request.thinking_level.as_deref())?;
     let request_id = request
         .request_id
         .as_deref()
@@ -587,6 +645,7 @@ pub fn run(
         max_tokens,
         timeout: Some(total),
         tools: None,
+        thinking_level,
     };
     let started = Instant::now();
     let stream = provider.execute(&llm_request, &cancel)?;
@@ -1038,6 +1097,7 @@ mod tests {
             prompt: prompt.to_string(),
             model: None,
             max_tokens: None,
+            thinking_level: None,
             request_id: None,
         }
     }
@@ -1538,6 +1598,51 @@ mod tests {
             None,
             "未声明档位时任何取值都不生效"
         );
+    }
+
+    /// T469／FR-839：显式档位选择必须可解释——未声明、取值越界与缺目录都显式报错；
+    /// 未给定档位保持 `None`（协议层随后取已校验默认）。
+    #[test]
+    fn explicit_thinking_level_is_validated_against_declaration() {
+        let mut profile = profile("provider");
+        profile.model = "m".to_string();
+        let mut entry = whcode_llm::http::profile::ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
+            thinking_level_map: None,
+        };
+        profile.models = vec![entry.clone()];
+        assert_eq!(
+            validate_thinking_level(&profile, "m", None).expect("未给定"),
+            None
+        );
+        let err = validate_thinking_level(&profile, "m", Some("high")).expect_err("未声明档位");
+        assert!(err.message.contains("未声明思考档位"), "{err}");
+
+        entry.thought_levels = vec![
+            whcode_llm::http::profile::ThoughtLevel {
+                value: "low".to_string(),
+                label: String::new(),
+            },
+            whcode_llm::http::profile::ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            },
+        ];
+        profile.models = vec![entry];
+        assert_eq!(
+            validate_thinking_level(&profile, "m", Some("high")).expect("声明内"),
+            Some("high".to_string())
+        );
+        let err = validate_thinking_level(&profile, "m", Some("ultra")).expect_err("越界");
+        assert!(err.message.contains("可用：low／high"), "{err}");
+
+        profile.models.clear();
+        let err = validate_thinking_level(&profile, "m", Some("high")).expect_err("缺目录");
+        assert!(err.message.contains("未在剖面"), "{err}");
     }
 
     /// T286／FR-773：装配根未接线与权限不足都必须显式失败，不返回空清单冒充可用。

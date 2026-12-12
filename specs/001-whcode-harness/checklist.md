@@ -2383,7 +2383,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   bin 5、web 1 项通过。**续（2026-12-12）**：选项地图 DSL 已落——`option_map` 复刻上游受限 CEL
   子集，档位值求值为 JSON 对象补丁（Qwen `enable_thinking`、Kimi `thinking.type` 两类上游形状
   有测试）；剖面加载期编译并对每个声明档位求值，非对象／语法错误／未声明档位却设地图均拒绝；
-  OpenAI 兼容请求体在模型声明默认档位时应用补丁（失效默认／无地图／未声明不补丁）；llm 91
+  OpenAI 兼容请求体在模型声明默认档位时应用补丁（失效默认／无地图／未声明不补丁）；
+  llm 91 全绿。**续（2026-12-12）**：显式档位选择贯通——`LlmRequest.thinking_level` 经
+  `TurnRequest`／`LlmRunRequest` 到协议层（失效值留空不补、未请求取默认），CUI
+  `llm run --thinking-level` 可用，越界／未声明显式报错；app 15、llm protocols 24、bin 195
   全绿。**未取得**：显式档位选择与 turn 贯通（`LlmRequest` 档位字段）、非 OpenAI 兼容协议
   档位形状、GUI/Web 滑杆控件、API Key 输入面（无控件、无掩码／明文查看与缩放测试）；故不勾选。
 

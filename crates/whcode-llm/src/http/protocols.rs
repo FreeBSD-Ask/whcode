@@ -148,33 +148,53 @@ fn body_string(value: Value) -> Result<String, WhError> {
 
 /// 按剖面模型声明应用思考档位地图（T469／FR-839）。
 ///
-/// 口径与 [`crate::http::option_map`] 一致：未声明地图、无默认档位或默认档位不在声明内
-/// 时**不补丁**（留空不补，不伪造字段）；地图在剖面加载期已按每个声明档位校验，这里
-/// 仅对实际默认档位求值并做顶层合并。仅 OpenAI 兼容请求体应用（其余协议的档位形状待接线）。
+/// 档位取值口径：显式请求值在声明内才生效；失效请求值**留空不补**（不回退默认）；
+/// 未请求时取已校验默认档位；无地图或默认不在声明内时不补丁。地图在剖面加载期已按
+/// 每个声明档位校验，这里仅对实际档位求值并做顶层合并。仅 OpenAI 兼容请求体应用
+/// （其余协议的档位形状待接线）。
 fn apply_thinking_level_map(
     mut body: Value,
     profile: &ProviderProfile,
     model: &str,
+    requested: Option<&str>,
 ) -> Result<Value, WhError> {
-    let Some(entry) = profile.models.iter().find(|entry| entry.id == model) else {
+    let Some(entry) = profile
+        .models
+        .iter()
+        .find(|entry| entry.id == model)
+        .or_else(|| {
+            profile
+                .models
+                .iter()
+                .find(|entry| entry.id == profile.model)
+        })
+    else {
         return Ok(body);
     };
     let Some(source) = entry.thinking_level_map.as_deref() else {
         return Ok(body);
     };
-    let Some(default) = entry.thought_level_default.as_deref() else {
-        return Ok(body);
+    let declared = |value: &str| {
+        entry
+            .thought_levels
+            .iter()
+            .any(|level| level.value == value)
     };
-    let default = default.trim();
-    if !entry
-        .thought_levels
-        .iter()
-        .any(|level| level.value == default)
-    {
-        return Ok(body);
-    }
+    let level = match requested {
+        Some(level) => {
+            let level = level.trim();
+            if !declared(level) {
+                return Ok(body);
+            }
+            level.to_string()
+        }
+        None => match entry.thought_level_default.as_deref().map(str::trim) {
+            Some(default) if declared(default) => default.to_string(),
+            _ => return Ok(body),
+        },
+    };
     let map = crate::http::option_map::ReasoningLevelMap::compile(source)?;
-    let patch = map.evaluate(default)?;
+    let patch = map.evaluate(&level)?;
     crate::http::option_map::merge_into_body(&mut body, patch);
     Ok(body)
 }
@@ -457,7 +477,12 @@ impl WireProtocol for OpenAi {
             body["tools"] = tools.clone();
         }
         body = merge_extra(body, &profile.extra_body)?;
-        body = apply_thinking_level_map(body, profile, &profile.model)?;
+        body = apply_thinking_level_map(
+            body,
+            profile,
+            &request.model,
+            request.thinking_level.as_deref(),
+        )?;
         body_string(body)
     }
 
@@ -1111,6 +1136,7 @@ mod tests {
             max_tokens: 64,
             timeout: None,
             tools: None,
+            thinking_level: None,
         }
     }
 
@@ -1140,6 +1166,7 @@ mod tests {
             max_tokens: 64,
             timeout: None,
             tools: None,
+            thinking_level: None,
         }
     }
 

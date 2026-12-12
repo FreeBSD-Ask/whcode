@@ -161,6 +161,8 @@ pub struct TurnRequest {
     pub model: Option<String>,
     /// `max_tokens` 覆盖（`None` 用剖面值）。
     pub max_tokens: Option<u64>,
+    /// 思考档位（T469／FR-839；`None` = 由协议层取模型默认档位）。
+    pub thinking_level: Option<String>,
     /// 预置请求 ID（贯穿 turn 内全部模型 step；`None` 自动生成）。
     pub request_id: Option<String>,
     /// 迭代上限（只可调低 [`MAX_TURN_ITERATIONS`]）。
@@ -539,6 +541,10 @@ fn run_turn_inner(
         )));
     }
     let max_tokens = request.max_tokens.unwrap_or(profile.max_tokens);
+    // T469／FR-839：显式档位在 turn 入口校验（未声明／越界报错），每步请求携带同一档位；
+    // `None` 表示未选择，由协议层取模型默认档位。
+    let thinking_level =
+        crate::llm::validate_thinking_level(profile, &model, request.thinking_level.as_deref())?;
     let request_id = request
         .request_id
         .as_deref()
@@ -1115,6 +1121,7 @@ fn run_turn_inner(
             tools: Some(step_manifest),
             max_tokens,
             timeout: Some(total),
+            thinking_level: thinking_level.clone(),
         };
         // 锚点比例的分母：本次请求实际发送的字符数（与供应商 prompt_tokens 配对测量）。
         let request_chars: u64 = llm_request
@@ -2975,6 +2982,7 @@ mod tests {
             prompt: prompt.to_string(),
             model: None,
             max_tokens: None,
+            thinking_level: None,
             request_id: None,
             iterations_limit: None,
             budget_tokens: None,
@@ -4998,6 +5006,7 @@ mod subagent_tests {
             prompt: prompt.to_string(),
             model: None,
             max_tokens: None,
+            thinking_level: None,
             request_id: None,
             iterations_limit: None,
             budget_tokens: None,

@@ -177,6 +177,10 @@ pub struct LlmRequest {
     pub timeout: Option<Duration>,
     /// 工具清单（FR-734：provider_manifest 的 JSON 数组；`None` = 无工具）。
     pub tools: Option<serde_json::Value>,
+    /// 思考档位（T469／FR-839：用户显式选择；`None` = 由协议层取模型默认档位）。
+    ///
+    /// 取值必须是模型声明档位之一；未声明或失效的档位由协议层**留空不补**。
+    pub thinking_level: Option<String>,
 }
 
 impl LlmRequest {
@@ -497,6 +501,7 @@ mod tests {
             max_tokens: 128,
             timeout: None,
             tools: None,
+            thinking_level: None,
         }
     }
 

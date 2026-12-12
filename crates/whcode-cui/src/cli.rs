@@ -170,6 +170,9 @@ pub enum LlmCommand {
         /// 覆盖剖面 `max_tokens`。
         #[arg(long)]
         max_tokens: Option<u64>,
+        /// 思考档位（T469／FR-839：必须是所选模型声明的档位；缺省用模型默认档位）。
+        #[arg(long, value_name = "LEVEL")]
+        thinking_level: Option<String>,
         /// 预置请求 ID（`llm cancel` 的键；缺省按参数生成）。
         #[arg(long)]
         request_id: Option<String>,

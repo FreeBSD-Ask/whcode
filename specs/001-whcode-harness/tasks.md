@@ -4465,9 +4465,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `merge_into_body` 顶层合并。`ProfileModel.thinking_level_map` 在剖面加载期编译并对每个声明
   档位求值（非对象、语法错误、未声明档位却设地图均拒绝）。llm 91 项全绿（option_map 12 项、
   剖面校验 1 项、OpenAI 请求体应用 1 项：默认档位补丁、失效默认／无地图／未声明不补丁）。
-  **未取得**：显式档位选择（`LlmRequest` 档位字段与 turn／GUI／Web 贯通，下一批）、
-  非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini 的档位形状）、GUI/Web 滑杆与 API Key
-  输入面；故不勾选。
+  **续（2026-12-12，显式档位贯通）**：`LlmRequest.thinking_level` 经 `TurnRequest` 与
+  `LlmRunRequest` 贯通协议层；OpenAI 请求体升级为「显式档位在声明内生效、失效留空不补、
+  未请求取模型默认」；CUI `llm run --thinking-level <档位>` 可用，
+  `validate_thinking_level` 对未声明模型／未声明档位／越界显式报错（显式输入不静默丢弃）；
+  Web 请求体接受 `thinking_level`。app 15、llm protocols 24、bin 195 全绿。
+  **未取得**：GUI/Web 滑杆控件、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini
+  的档位形状）；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

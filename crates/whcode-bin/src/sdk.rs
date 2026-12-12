@@ -415,6 +415,7 @@ impl SdkGateway for AppSdkGateway {
                 prompt: prompt.to_string(),
                 model: None,
                 max_tokens,
+                thinking_level: None,
                 request_id: Some(request_id.to_string()),
                 iterations_limit: None,
                 budget_tokens: None,

@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **思考档位显式选择贯通（2026-12-12，T469 续）**：`LlmRequest.thinking_level` 经
+  `TurnRequest`／`LlmRunRequest` 贯通到协议层；OpenAI 兼容请求体按「显式档位在声明内生效、
+  失效留空不补、未请求取模型默认」求值（`apply_thinking_level_map` 升级）。CUI
+  `llm run --thinking-level` 可用；`validate_thinking_level` 对未声明模型、未声明档位与越界
+  取值显式报错（显式输入不静默丢弃）。Web 请求体接受 `thinking_level` 字段。app 15、llm 24
+  （protocols）、bin 195 全绿。GUI/Web 滑杆控件与非 OpenAI 协议形状未取得。
 - **思考档位选项地图 DSL（2026-12-12，T469 续）**：新增 `whcode-llm::http::option_map`
   ——对齐 ZCode 4.2.0 `model-option-map` 的受限 CEL 子集（字面量／`reasoningLevel` 变量／
   数组／对象／一元与算术／比较／逻辑／三元；无成员访问、无函数调用），把档位值求值为 JSON

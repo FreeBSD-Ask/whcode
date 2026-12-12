@@ -3066,6 +3066,7 @@ pub fn turn_request_from_body(
         prompt: body_str(body, "prompt")?.to_string(),
         model: optional_body_str(body, "model").map(str::to_string),
         max_tokens: body.get("max_tokens").and_then(serde_json::Value::as_u64),
+        thinking_level: optional_body_str(body, "thinking_level").map(str::to_string),
         request_id: optional_body_str(body, "request_id").map(str::to_string),
         iterations_limit: None,
         budget_tokens: None,
