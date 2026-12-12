@@ -1,4 +1,4 @@
-//! 受限 CEL 选项地图（T469／FR-839；对齐 ZCode 4.2.0 `packages/model-option-map`）。
+//! 受限 CEL 选项地图（T469／FR-839；对齐 4.2.0 上游 `packages/model-option-map`）。
 //!
 //! 上游把思考档位值经**受限 CEL 子集**编译为 JSON 对象补丁（如 `reasoningLevel →
 //! {"enable_thinking": true}`），再按序合并进请求体。本模块逐条复刻其词法／文法／求值
