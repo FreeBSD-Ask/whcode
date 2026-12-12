@@ -4463,9 +4463,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `reasoningLevel` 变量、数组、对象、一元／算术／比较／逻辑／三元；成员访问与函数调用拒绝；
   数字须 JSON 安全；对象键须字符串字面量且去重；源码 ≤512 字符），档位值求值为 JSON 对象补丁，
   `merge_into_body` 顶层合并。`ProfileModel.thinking_level_map` 在剖面加载期编译并对每个声明
-  档位求值（非对象、语法错误、未声明档位却设地图均拒绝）。llm 90 项全绿（option_map 12 项、
-  剖面校验 1 项）。**未取得**：`LlmRequest` 档位字段与 turn／GUI／Web 贯通（下一批）、
-  非 OpenAI 兼容协议的档位形状、GUI/Web 滑杆与 API Key 输入面；故不勾选。
+  档位求值（非对象、语法错误、未声明档位却设地图均拒绝）。llm 91 项全绿（option_map 12 项、
+  剖面校验 1 项、OpenAI 请求体应用 1 项：默认档位补丁、失效默认／无地图／未声明不补丁）。
+  **未取得**：显式档位选择（`LlmRequest` 档位字段与 turn／GUI／Web 贯通，下一批）、
+  非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini 的档位形状）、GUI/Web 滑杆与 API Key
+  输入面；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

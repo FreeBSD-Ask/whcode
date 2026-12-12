@@ -2383,8 +2383,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   bin 5、web 1 项通过。**续（2026-12-12）**：选项地图 DSL 已落——`option_map` 复刻上游受限 CEL
   子集，档位值求值为 JSON 对象补丁（Qwen `enable_thinking`、Kimi `thinking.type` 两类上游形状
   有测试）；剖面加载期编译并对每个声明档位求值，非对象／语法错误／未声明档位却设地图均拒绝；
-  llm 90 全绿。**未取得**：`LlmRequest` 档位字段与 turn 贯通、GUI/Web 滑杆控件、API Key 输入面
-  （无控件、无掩码／明文查看与缩放测试）；故不勾选。
+  OpenAI 兼容请求体在模型声明默认档位时应用补丁（失效默认／无地图／未声明不补丁）；llm 91
+  全绿。**未取得**：显式档位选择与 turn 贯通（`LlmRequest` 档位字段）、非 OpenAI 兼容协议
+  档位形状、GUI/Web 滑杆控件、API Key 输入面（无控件、无掩码／明文查看与缩放测试）；故不勾选。
 
 - [ ] Check 542: [missing] 子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态

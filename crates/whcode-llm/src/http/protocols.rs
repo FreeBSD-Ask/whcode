@@ -146,6 +146,39 @@ fn body_string(value: Value) -> Result<String, WhError> {
         .map_err(|err| whcode_domain::WhError::invalid_state(format!("请求体序列化失败：{err}")))
 }
 
+/// 按剖面模型声明应用思考档位地图（T469／FR-839）。
+///
+/// 口径与 [`crate::http::option_map`] 一致：未声明地图、无默认档位或默认档位不在声明内
+/// 时**不补丁**（留空不补，不伪造字段）；地图在剖面加载期已按每个声明档位校验，这里
+/// 仅对实际默认档位求值并做顶层合并。仅 OpenAI 兼容请求体应用（其余协议的档位形状待接线）。
+fn apply_thinking_level_map(
+    mut body: Value,
+    profile: &ProviderProfile,
+    model: &str,
+) -> Result<Value, WhError> {
+    let Some(entry) = profile.models.iter().find(|entry| entry.id == model) else {
+        return Ok(body);
+    };
+    let Some(source) = entry.thinking_level_map.as_deref() else {
+        return Ok(body);
+    };
+    let Some(default) = entry.thought_level_default.as_deref() else {
+        return Ok(body);
+    };
+    let default = default.trim();
+    if !entry
+        .thought_levels
+        .iter()
+        .any(|level| level.value == default)
+    {
+        return Ok(body);
+    }
+    let map = crate::http::option_map::ReasoningLevelMap::compile(source)?;
+    let patch = map.evaluate(default)?;
+    crate::http::option_map::merge_into_body(&mut body, patch);
+    Ok(body)
+}
+
 /// OpenAI 兼容扁平消息数组（FR-720：openai/ollama/cohere 直映，role 稳定名）。
 fn messages_flat(request: &LlmRequest) -> Value {
     Value::Array(
@@ -424,6 +457,7 @@ impl WireProtocol for OpenAi {
             body["tools"] = tools.clone();
         }
         body = merge_extra(body, &profile.extra_body)?;
+        body = apply_thinking_level_map(body, profile, &profile.model)?;
         body_string(body)
     }
 
@@ -1130,6 +1164,57 @@ mod tests {
             OpenAi.request_path(&profile(Protocol::OpenAi)),
             "/v1/chat/completions"
         );
+    }
+
+    /// T469／FR-839：声明档位地图与默认档位的模型在 OpenAI 兼容请求体合并补丁；
+    /// 无地图、无默认或默认不在声明内时不补丁（留空不补）。
+    #[test]
+    fn openai_request_body_applies_thinking_level_map_default() {
+        let mut declared = profile(Protocol::OpenAi);
+        declared.model = "qwen3.5-plus".to_string();
+        declared.models = vec![crate::http::profile::ProfileModel {
+            id: "qwen3.5-plus".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: vec![
+                crate::http::profile::ThoughtLevel {
+                    value: "enabled".to_string(),
+                    label: String::new(),
+                },
+                crate::http::profile::ThoughtLevel {
+                    value: "disabled".to_string(),
+                    label: String::new(),
+                },
+            ],
+            thought_level_default: Some("enabled".to_string()),
+            thinking_level_map: Some(
+                "{ \"enable_thinking\": reasoningLevel == \"enabled\" }".to_string(),
+            ),
+        }];
+        let body = OpenAi.request_body(&request(), &declared).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(value["enable_thinking"], json!(true), "默认档位补丁生效");
+
+        // 默认档位不在声明内：防御性跳过，不伪造字段。
+        let mut drifted = declared.clone();
+        drifted.models[0].thought_level_default = Some("ultra".to_string());
+        let body = OpenAi.request_body(&request(), &drifted).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert!(value.get("enable_thinking").is_none(), "失效默认不补丁");
+
+        // 有档位但无地图：不发补丁（显示层能力，不伪装成请求能力）。
+        let mut no_map = declared.clone();
+        no_map.models[0].thinking_level_map = None;
+        let body = OpenAi.request_body(&request(), &no_map).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert!(value.get("enable_thinking").is_none(), "无地图不补丁");
+
+        // 未声明目录：请求体保持原样。
+        let body = OpenAi
+            .request_body(&request(), &profile(Protocol::OpenAi))
+            .expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert!(value.get("enable_thinking").is_none(), "未声明不补丁");
     }
 
     #[test]
