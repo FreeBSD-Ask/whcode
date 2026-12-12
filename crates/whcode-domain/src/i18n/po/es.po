@@ -1847,6 +1847,12 @@ msgstr "Inactivo"
 msgid "status.running"
 msgstr "En ejecución"
 
+msgid "subagent.models"
+msgstr "Sustituciones de modelos de subagentes"
+
+msgid "subagent.models_reset"
+msgstr "Modelos de subagentes restablecidos"
+
 msgid "summary.context"
 msgstr "Sesión {session} · presupuesto {budget} · usado {used} · elementos {items}{truncated}"
 

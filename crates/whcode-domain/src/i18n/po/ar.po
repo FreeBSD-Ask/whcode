@@ -1847,6 +1847,12 @@ msgstr "خامل"
 msgid "status.running"
 msgstr "قيد التشغيل"
 
+msgid "subagent.models"
+msgstr "تجاوزات نماذج الوكلاء الفرعيين"
+
+msgid "subagent.models_reset"
+msgstr "تمت إعادة نماذج الوكلاء الفرعيين إلى الافتراضي"
+
 msgid "summary.context"
 msgstr "الجلسة {session} · الميزانية {budget} · المستخدم {used} · العناصر {items}{truncated}"
 

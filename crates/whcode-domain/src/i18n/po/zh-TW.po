@@ -1847,6 +1847,12 @@ msgstr "閒置"
 msgid "status.running"
 msgstr "執行中"
 
+msgid "subagent.models"
+msgstr "子代理模型覆蓋"
+
+msgid "subagent.models_reset"
+msgstr "子代理模型：已恢復全部預設"
+
 msgid "summary.context"
 msgstr "工作階段 {session} · 預算 {budget} · 已用 {used} · 項目 {items}{truncated}"
 

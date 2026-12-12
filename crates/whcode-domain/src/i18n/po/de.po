@@ -1847,6 +1847,12 @@ msgstr "Leerlauf"
 msgid "status.running"
 msgstr "Läuft"
 
+msgid "subagent.models"
+msgstr "Modellüberschreibungen für Subagenten"
+
+msgid "subagent.models_reset"
+msgstr "Subagentenmodelle auf Standard zurückgesetzt"
+
 msgid "summary.context"
 msgstr "Sitzung {session} · Budget {budget} · genutzt {used} · Einträge {items}{truncated}"
 

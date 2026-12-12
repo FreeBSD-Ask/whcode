@@ -1847,6 +1847,12 @@ msgstr "Au repos"
 msgid "status.running"
 msgstr "En cours"
 
+msgid "subagent.models"
+msgstr "Remplacements de modèles des sous-agents"
+
+msgid "subagent.models_reset"
+msgstr "Modèles des sous-agents réinitialisés"
+
 msgid "summary.context"
 msgstr "Session {session} · budget {budget} · utilisé {used} · éléments {items}{truncated}"
 

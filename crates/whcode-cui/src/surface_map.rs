@@ -11,8 +11,8 @@
 
 use crate::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand, TrustCommand,
-    WebhookCommand,
+    LlmCommand, McpCommand, RuntimeCommand, SessionCommand, SpecCommand, SubagentCommand,
+    TaskCommand, TrustCommand, WebhookCommand,
 };
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
 #[must_use]
@@ -61,6 +61,10 @@ pub fn surface_of(command: &Command) -> &'static str {
         // automation list（T450／FR-821）：定时任务只读视图，四端仅 CUI 提供。
         Command::Automation { command } => match command {
             AutomationCommand::List { .. } => "automation.list",
+        },
+        // subagent models（T470／FR-840）：用户级子代理模型覆盖，四端仅 CUI 提供。
+        Command::Subagent { command } => match command {
+            SubagentCommand::Models { .. } => "subagent.models",
         },
         Command::Llm { command } => match command {
             LlmCommand::Run { .. } => "llm.run",

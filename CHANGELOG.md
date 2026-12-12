@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **子代理模型覆盖持久化（2026-12-13，T470 续）**：`PersistedBuiltinModels`（schema v1）与裁决
+  设置同源往返，版本／闭集／冲突／空值／超长显式拒绝；`SubagentModelStore` 存放于**用户级配置
+  目录**（工作区之外，ADR-125 同类信任边界；`WHCODE_CONFIG_DIR` 可重定向），缺失＝全默认、
+  损坏＝显式错误、写入原子（tmp＋rename）、读取 ≤64 KiB；CUI `subagent models [--reset]`
+  列出三态并恢复默认（面 `subagent.models`），2 键 ×13 套文案。app 7、bin 5、前端对等 10
+  全绿。事件镜像、会话目录与 GUI 三态控件未取得。
 - **思考档位显式选择贯通（2026-12-12，T469 续）**：`LlmRequest.thinking_level` 经
   `TurnRequest`／`LlmRunRequest` 贯通到协议层；OpenAI 兼容请求体按「显式档位在声明内生效、
   失效留空不补、未请求取模型默认」求值（`apply_thinking_level_map` 升级）。CUI

@@ -1847,6 +1847,12 @@ msgstr "Ожидание"
 msgid "status.running"
 msgstr "Выполняется"
 
+msgid "subagent.models"
+msgstr "Переопределения моделей субагентов"
+
+msgid "subagent.models_reset"
+msgstr "Настройки моделей субагентов сброшены"
+
 msgid "summary.context"
 msgstr "Сессия {session} · бюджет {budget} · использовано {used} · элементов {items}{truncated}"
 

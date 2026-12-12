@@ -1847,6 +1847,12 @@ msgstr "নিষ্ক্রিয়"
 msgid "status.running"
 msgstr "চলছে"
 
+msgid "subagent.models"
+msgstr "সাবএজেন্ট মডেল ওভাররাইড"
+
+msgid "subagent.models_reset"
+msgstr "সাবএজেন্ট মডেল ডিফল্টে রিসেট হয়েছে"
+
 msgid "summary.context"
 msgstr "সেশন {session} · বাজেট {budget} · ব্যবহৃত {used} · আইটেম {items}{truncated}"
 

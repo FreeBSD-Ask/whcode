@@ -1847,6 +1847,12 @@ msgstr "निष्क्रिय"
 msgid "status.running"
 msgstr "चल रहा है"
 
+msgid "subagent.models"
+msgstr "सबएजेंट मॉडल ओवरराइड"
+
+msgid "subagent.models_reset"
+msgstr "सबएजेंट मॉडल डिफ़ॉल्ट पर रीसेट हो गए"
+
 msgid "summary.context"
 msgstr "सत्र {session} · बजट {budget} · प्रयुक्त {used} · आइटम {items}{truncated}"
 

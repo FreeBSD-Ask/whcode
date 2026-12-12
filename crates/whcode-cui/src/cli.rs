@@ -71,6 +71,11 @@ pub enum Command {
         #[command(subcommand)]
         command: AutomationCommand,
     },
+    /// 子代理内置模型覆盖（T470／FR-840；用户级配置目录，工作区之外）。
+    Subagent {
+        #[command(subcommand)]
+        command: SubagentCommand,
+    },
     /// 出进程 SDK（FR-778；stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。
     Sdk,
     /// ACP automation-only 服务端（FR-789；stdio 上的 JSON-RPC，契约 contracts/acp.md，
@@ -334,6 +339,19 @@ pub enum AutomationCommand {
         /// 工作区目录（省略时用全局 `--workspace`）。
         #[arg(long)]
         workspace: Option<String>,
+    },
+}
+
+/// 子代理内置模型覆盖子命令（T470／FR-840）。
+///
+/// 存储在用户级配置目录（工作区之外，仓库作者不可控），与会话无关——不打开数据库。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum SubagentCommand {
+    /// 列出内置子代理的模型覆盖三态（默认／跟随主模型／指定模型）。
+    Models {
+        /// 恢复全部默认（删除用户级设置文件）。
+        #[arg(long)]
+        reset: bool,
     },
 }
 

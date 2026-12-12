@@ -29,8 +29,8 @@ use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
-    TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
+    LlmCommand, McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand,
+    SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -312,6 +312,8 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         Command::Automation { command } => {
             automation_command(command, workspace, &config, &policy, &actor)
         }
+        // 子代理内置模型覆盖（T470／FR-840）：用户级配置目录，不打开数据库。
+        Command::Subagent { command } => subagent_command(command, texts),
         // webhook（P6.4／FR-788／ADR-079）：显式投递，无后台循环。
         Command::Webhook { command } => webhook_command(command, workspace, &policy, &actor, texts),
         // SDK（T294／ADR-071）在 dispatch_code 拦截直跑（长驻 stdio 服务，不走
@@ -1158,6 +1160,59 @@ fn automation_command(
     let value = json!({ "tasks": tasks, "count": count });
     let human = format!("定时任务：{count} 个");
     Ok((value, human))
+}
+
+/// `subagent` 命令（T470／FR-840）：用户级子代理模型覆盖，不打开数据库。
+fn subagent_command(command: &SubagentCommand, _texts: &I18n) -> Result<(Value, String), WhError> {
+    let store = crate::subagent_models::SubagentModelStore::for_user_config()?;
+    match command {
+        SubagentCommand::Models { reset } => {
+            if *reset {
+                store.reset()?;
+                let value = json!({
+                    "schema_version": whcode_domain::SCHEMA_VERSION,
+                    "reset": true,
+                    "path": store.path().display().to_string(),
+                });
+                let human = _texts.resolve("subagent.models_reset").to_string();
+                return Ok((value, human));
+            }
+            let persisted = store.load()?;
+            let settings = persisted.to_settings()?;
+            let mut rows: Vec<Value> = Vec::new();
+            for agent in whcode_app::subagent_model::BUILTIN_AGENTS {
+                let row = match settings.state(agent) {
+                    whcode_app::subagent_model::BuiltinModelState::Default => {
+                        json!({ "agent": agent, "state": "default" })
+                    }
+                    whcode_app::subagent_model::BuiltinModelState::InheritParent => {
+                        json!({ "agent": agent, "state": "inherit_parent" })
+                    }
+                    whcode_app::subagent_model::BuiltinModelState::Explicit(selection) => json!({
+                        "agent": agent,
+                        "state": "explicit",
+                        "provider": selection.provider,
+                        "model": selection.model,
+                        "thought": selection.thought,
+                    }),
+                };
+                rows.push(row);
+            }
+            let count = rows.len();
+            let value = json!({
+                "schema_version": whcode_domain::SCHEMA_VERSION,
+                "models": rows,
+                "count": count,
+                "path": store.path().display().to_string(),
+            });
+            let human = format!(
+                "{}：{} 个内置代理",
+                _texts.resolve("subagent.models"),
+                count
+            );
+            Ok((value, human))
+        }
+    }
 }
 
 /// `webhook` 命令（P6.4／FR-788／ADR-079）。

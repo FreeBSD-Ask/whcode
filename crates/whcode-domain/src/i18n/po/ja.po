@@ -1847,6 +1847,12 @@ msgstr "待機中"
 msgid "status.running"
 msgstr "実行中"
 
+msgid "subagent.models"
+msgstr "サブエージェントのモデル上書き"
+
+msgid "subagent.models_reset"
+msgstr "サブエージェントモデルを既定値に戻しました"
+
 msgid "summary.context"
 msgstr "セッション {session} · 予算 {budget} · 使用済み {used} · 項目 {items}{truncated}"
 

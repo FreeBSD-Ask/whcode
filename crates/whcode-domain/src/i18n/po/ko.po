@@ -1847,6 +1847,12 @@ msgstr "대기"
 msgid "status.running"
 msgstr "실행 중"
 
+msgid "subagent.models"
+msgstr "하위 에이전트 모델 재정의"
+
+msgid "subagent.models_reset"
+msgstr "하위 에이전트 모델을 기본값으로 재설정했습니다"
+
 msgid "summary.context"
 msgstr "세션 {session} · 예산 {budget} · 사용 {used} · 항목 {items}{truncated}"
 

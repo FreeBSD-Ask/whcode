@@ -4492,7 +4492,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `AgentNotBuiltin`。6 项测试全绿。编排器运行态：`SubagentRecord.parked`／`JoinRow.parked`、
   `mark_parked`（仅 running，不改变在途计数）、`SubagentPhase::Lost` 与 `mark_orphans_lost`
   （父运行时登记表缺失即终态、释放槽位、结果码 `subagent_lost`）；2 项新测试，子代理 7 项全绿。
-  **未取得**：设置持久化、事件镜像、会话目录与 UI；故不勾选。
+  **续（2026-12-13，持久化）**：`PersistedBuiltinModels`（schema v1，与裁决设置同源往返；
+  版本／闭集／冲突／空值／超长显式拒绝）；`whcode-bin::subagent_models::SubagentModelStore`
+  落在**用户级配置目录**（工作区之外，ADR-125 同类信任边界；`WHCODE_CONFIG_DIR` 可重定向），
+  缺失＝全默认、损坏＝显式错误、写入原子（tmp＋rename）、读取 ≤64 KiB；CUI
+  `subagent models [--reset]`（面 `subagent.models`，其余三端按 cli_local_admin 排除），
+  2 键 ×13 套文案并同步 PO。测试：app 7（新增持久化往返/校验 1 项）、bin 5（新增存储 3 项）、
+  前端对等 10。**未取得**：事件镜像、会话目录与 GUI 设置面板三态控件；故不勾选。
 
 - [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError

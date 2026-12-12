@@ -1847,6 +1847,12 @@ msgstr "Idle"
 msgid "status.running"
 msgstr "Running"
 
+msgid "subagent.models"
+msgstr "Subagent model overrides"
+
+msgid "subagent.models_reset"
+msgstr "Subagent models reset to defaults"
+
 msgid "summary.context"
 msgstr "Session {session} · budget {budget} · used {used} · items {items}{truncated}"
 

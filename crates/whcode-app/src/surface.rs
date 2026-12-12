@@ -1593,6 +1593,30 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 子代理内置模型覆盖（T470／FR-840）：用户级配置目录（工作区之外，仓库作者
+    // 不可控，ADR-125 同类），只读列出三态与 `--reset` 恢复默认。
+    SurfaceEntry {
+        id: "subagent.models",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode_bin::subagent_command",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     SurfaceEntry {
         id: "bench",
         kind: SurfaceKind::Command,

@@ -1847,6 +1847,12 @@ msgstr "بیکار"
 msgid "status.running"
 msgstr "چل رہا ہے"
 
+msgid "subagent.models"
+msgstr "ذیلی ایجنٹ ماڈل اوور رائیڈز"
+
+msgid "subagent.models_reset"
+msgstr "ذیلی ایجنٹ ماڈلز ڈیفالٹ پر بحال ہو گئے"
+
 msgid "summary.context"
 msgstr "سیشن {session} · بجٹ {budget} · استعمال شدہ {used} · آئٹمز {items}{truncated}"
 

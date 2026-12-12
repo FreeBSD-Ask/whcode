@@ -2399,7 +2399,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   编排器运行态：`parked` 只在 running 阶段可设、不改变在途计数、终态清除；`lost` 为终态，
   `mark_orphans_lost` 只处理父运行时登记表缺失的运行项并释放槽位，join 行带 `parked`；
   2 项新测试，子代理 7 项全绿。
-  **未取得**：设置持久化、事件镜像、会话目录与 UI；故不勾选。
+  **续（2026-12-13）**：设置持久化已落——`PersistedBuiltinModels`（schema v1，往返保真；
+  版本／闭集／冲突／空值／超长显式拒绝），存储位于用户级配置目录（工作区之外，ADR-125
+  同类信任边界），缺失＝全默认、损坏＝显式错误、写入原子、读取 ≤64 KiB；CUI
+  `subagent models [--reset]` 列出三态并恢复默认（面 `subagent.models`）。app 7、bin 5、
+  前端对等 10 全绿，2 键 ×13 套文案同步 PO。**未取得**：事件镜像、会话目录与 GUI 三态
+  设置控件；故不勾选。
 
 - [ ] Check 543: [missing] 技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
   来源：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`。判据：根目录失败记一条

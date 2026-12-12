@@ -27,6 +27,7 @@ mod sdk;
 mod serve;
 mod shell_tool;
 mod store_source;
+mod subagent_models;
 mod tls;
 mod tool_call_text;
 mod ui_settings;

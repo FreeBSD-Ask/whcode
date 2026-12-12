@@ -12,6 +12,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
+use whcode_domain::WhError;
+
 /// 支持三态覆盖的内置子代理（闭集）。
 pub const BUILTIN_AGENTS: [&str; 2] = ["general-purpose", "Explore"];
 
@@ -195,9 +198,225 @@ pub fn resolve_builtin_model(
     }
 }
 
+/// 持久化文件 schema 版本（T470；用户级配置目录，工作区之外）。
+pub const PERSIST_SCHEMA_VERSION: u32 = 1;
+
+/// 持久化文件字节上限（声明式偏好；损坏或超限显式报错，不静默丢弃）。
+pub const MAX_PERSIST_FILE_BYTES: usize = 64 * 1024;
+
+/// 单个标识（provider／model）字符上限（与目录标识同口径）。
+pub const MAX_PERSIST_ID_CHARS: usize = 128;
+
+/// 持久化的指定模型三元组（稳定字段名，供用户级配置文件）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistedSelection {
+    /// 供应商 ID。
+    pub provider: String,
+    /// 模型 ID。
+    pub model: String,
+    /// 思考档位（可空）。
+    #[serde(default)]
+    pub thought: Option<String>,
+}
+
+/// 三态设置的持久化形态（T470；与裁决模块同源，不另造规则）。
+///
+/// 存放位置是**用户级配置目录**（`whcode_platform::paths::user_config_dir`），不放在
+/// 工作区内：工作区文件可被仓库作者控制，用它决定子代理模型属于供应链面（ADR-125 同类）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersistedBuiltinModels {
+    /// 文件 schema 版本。
+    pub schema_version: u32,
+    /// 跟随主模型的子代理（闭集成员，去重）。
+    #[serde(default)]
+    pub inherit: Vec<String>,
+    /// 指定模型覆盖（agent → 三元组）。
+    #[serde(default)]
+    pub explicit: BTreeMap<String, PersistedSelection>,
+}
+
+impl PersistedBuiltinModels {
+    /// 空设置（全部默认态）。
+    #[must_use]
+    pub fn empty() -> Self {
+        Self {
+            schema_version: PERSIST_SCHEMA_VERSION,
+            inherit: Vec::new(),
+            explicit: BTreeMap::new(),
+        }
+    }
+
+    /// 从裁决设置生成持久化形态（互斥已由 set 方法保证）。
+    #[must_use]
+    pub fn from_settings(settings: &BuiltinModelSettings) -> Self {
+        Self {
+            schema_version: PERSIST_SCHEMA_VERSION,
+            inherit: settings.inherit_parent.iter().cloned().collect(),
+            explicit: settings
+                .explicit
+                .iter()
+                .map(|(agent, selection)| {
+                    (
+                        agent.clone(),
+                        PersistedSelection {
+                            provider: selection.provider.clone(),
+                            model: selection.model.clone(),
+                            thought: selection.thought.clone(),
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    /// 转回裁决设置并校验（版本、闭集、重复、长度、空值都显式报错）。
+    ///
+    /// # Errors
+    ///
+    /// schema 版本不符、代理不在闭集、同一代理同时出现在两种覆盖、标识为空或超长、
+    /// 档位超长、条目数超闭集上限时返回 [`WhError`]。
+    pub fn to_settings(&self) -> Result<BuiltinModelSettings, WhError> {
+        if self.schema_version != PERSIST_SCHEMA_VERSION {
+            return Err(WhError::invalid_state(format!(
+                "子代理模型设置版本 {} 不受支持（当前 {PERSIST_SCHEMA_VERSION}）；请升级或删除该文件",
+                self.schema_version
+            )));
+        }
+        if self.inherit.len() > BUILTIN_AGENTS.len() || self.explicit.len() > BUILTIN_AGENTS.len() {
+            return Err(WhError::invalid_state(format!(
+                "子代理模型设置条目超过内置代理数（{}）；请检查文件",
+                BUILTIN_AGENTS.len()
+            )));
+        }
+        let mut settings = BuiltinModelSettings::default();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for agent in &self.inherit {
+            validate_agent(agent)?;
+            if !seen.insert(agent.clone()) {
+                return Err(WhError::invalid_state(format!(
+                    "子代理模型设置重复：{agent}；请去重"
+                )));
+            }
+            settings.set_inherit_parent(agent);
+        }
+        for (agent, selection) in &self.explicit {
+            validate_agent(agent)?;
+            if !seen.insert(agent.clone()) {
+                return Err(WhError::invalid_state(format!(
+                    "子代理模型设置冲突：{agent} 同时设为跟随主模型与指定模型；请保留一种"
+                )));
+            }
+            validate_id(&selection.provider, "provider")?;
+            validate_id(&selection.model, "model")?;
+            if let Some(thought) = selection.thought.as_deref() {
+                let thought = thought.trim();
+                if thought.is_empty()
+                    || thought.chars().count() > MAX_PERSIST_ID_CHARS
+                    || thought.chars().any(char::is_control)
+                {
+                    return Err(WhError::invalid_state(format!(
+                        "子代理模型设置 {agent} 的思考档位为空、超长或含控制字符"
+                    )));
+                }
+            }
+            settings.set_explicit(
+                agent,
+                ModelSelection {
+                    provider: selection.provider.clone(),
+                    model: selection.model.clone(),
+                    thought: selection.thought.clone(),
+                },
+            );
+        }
+        Ok(settings)
+    }
+}
+
+fn validate_agent(agent: &str) -> Result<(), WhError> {
+    if !BUILTIN_AGENTS.contains(&agent) {
+        return Err(WhError::invalid_state(format!(
+            "子代理模型设置包含非内置代理 {agent}；可用：{}",
+            BUILTIN_AGENTS.join("／")
+        )));
+    }
+    Ok(())
+}
+
+fn validate_id(value: &str, field: &str) -> Result<(), WhError> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > MAX_PERSIST_ID_CHARS {
+        return Err(WhError::invalid_state(format!(
+            "子代理模型设置的 {field} 为空或超过 {MAX_PERSIST_ID_CHARS} 字符"
+        )));
+    }
+    if value
+        .chars()
+        .any(|ch| ch.is_control() || ch.is_whitespace())
+    {
+        return Err(WhError::invalid_state(format!(
+            "子代理模型设置的 {field} 含空白或控制字符"
+        )));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// T470：持久化形态往返保真；版本／闭集／冲突／空值显式拒绝（不静默丢弃）。
+    #[test]
+    fn persisted_builtin_models_roundtrip_and_validate() {
+        let mut settings = BuiltinModelSettings::default();
+        settings.set_inherit_parent("Explore");
+        settings.set_explicit(
+            "general-purpose",
+            ModelSelection {
+                provider: "zai".to_string(),
+                model: "GLM-5.4".to_string(),
+                thought: Some("high".to_string()),
+            },
+        );
+        let persisted = PersistedBuiltinModels::from_settings(&settings);
+        assert_eq!(persisted.to_settings().expect("还原"), settings);
+        assert_eq!(
+            PersistedBuiltinModels::empty()
+                .to_settings()
+                .expect("空设置"),
+            BuiltinModelSettings::default()
+        );
+
+        let mut bad_version = PersistedBuiltinModels::empty();
+        bad_version.schema_version = PERSIST_SCHEMA_VERSION + 1;
+        assert!(bad_version.to_settings().is_err(), "版本不符拒绝");
+
+        let mut bad_agent = PersistedBuiltinModels::empty();
+        bad_agent.inherit = vec!["other".to_string()];
+        assert!(bad_agent.to_settings().is_err(), "非内置代理拒绝");
+
+        let mut conflict = PersistedBuiltinModels::empty();
+        conflict.inherit = vec!["Explore".to_string()];
+        conflict.explicit.insert(
+            "Explore".to_string(),
+            PersistedSelection {
+                provider: "p".to_string(),
+                model: "m".to_string(),
+                thought: None,
+            },
+        );
+        assert!(conflict.to_settings().is_err(), "同一代理两种覆盖拒绝");
+
+        let mut empty_id = PersistedBuiltinModels::empty();
+        empty_id.explicit.insert(
+            "Explore".to_string(),
+            PersistedSelection {
+                provider: " ".to_string(),
+                model: "m".to_string(),
+                thought: None,
+            },
+        );
+        assert!(empty_id.to_settings().is_err(), "空 provider 拒绝");
+    }
 
     fn parent(model: &str) -> ModelSelection {
         ModelSelection {
