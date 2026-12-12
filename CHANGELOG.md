@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **思考档位选项地图 DSL（2026-12-12，T469 续）**：新增 `whcode-llm::http::option_map`
+  ——对齐 ZCode 4.2.0 `model-option-map` 的受限 CEL 子集（字面量／`reasoningLevel` 变量／
+  数组／对象／一元与算术／比较／逻辑／三元；无成员访问、无函数调用），把档位值求值为 JSON
+  对象补丁；`ProfileModel.thinking_level_map` 在剖面加载期编译并对每个声明档位求值（非对象、
+  语法错误、未声明档位却设地图均拒绝），`merge_into_body` 提供请求体合并。llm 90 项全绿
+  （新增 option_map 12 项与剖面校验 1 项）。请求侧接线（`LlmRequest` 档位字段与 turn 贯通）未取得。
 - **工作区顶栏状态行（2026-12-12，T465 部分）**：新增 `workspace::WorkspaceStatus`（路径、分支、
   已暂存／未暂存／未跟踪计数）与 `parse_porcelain_v2` 有界解析（≤20 000 行、单行 ≤4 096 字符、
   NUL 拒绝、分离头指针无分支）；装配根经受控子进程执行 `git status --porcelain=v2 --branch`，

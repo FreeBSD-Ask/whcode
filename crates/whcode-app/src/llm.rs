@@ -1427,6 +1427,7 @@ mod tests {
                     },
                 ],
                 thought_level_default: Some("high".to_string()),
+                thinking_level_map: None,
             },
             whcode_llm::http::profile::ProfileModel {
                 id: "m-fast".to_string(),
@@ -1434,6 +1435,7 @@ mod tests {
                 capabilities: Vec::new(),
                 thought_levels: Vec::new(),
                 thought_level_default: None,
+                thinking_level_map: None,
             },
         ];
         let mut plain = profile("plain");

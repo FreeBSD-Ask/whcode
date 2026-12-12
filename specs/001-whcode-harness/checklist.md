@@ -2380,8 +2380,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `thought_level_default` 必须是成员且未声明档位时不得设置；`resolve_thought_level`
   对声明内请求值生效、失效值留空不补（不回退默认）、未请求取已校验默认、未声明时不生效；
   目录视图与 `GET /api/llm/models` 透传档位，TUI/GUI 摘要附默认档位。llm 11、app 14、
-  bin 5、web 1 项通过。**未取得**：API Key 输入面（无控件、无掩码／明文查看与缩放测试）、
-  GUI/Web 滑杆控件、请求侧档位参数（需协议层设计）；故不勾选。
+  bin 5、web 1 项通过。**续（2026-12-12）**：选项地图 DSL 已落——`option_map` 复刻上游受限 CEL
+  子集，档位值求值为 JSON 对象补丁（Qwen `enable_thinking`、Kimi `thinking.type` 两类上游形状
+  有测试）；剖面加载期编译并对每个声明档位求值，非对象／语法错误／未声明档位却设地图均拒绝；
+  llm 90 全绿。**未取得**：`LlmRequest` 档位字段与 turn 贯通、GUI/Web 滑杆控件、API Key 输入面
+  （无控件、无掩码／明文查看与缩放测试）；故不勾选。
 
 - [ ] Check 542: [missing] 子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态

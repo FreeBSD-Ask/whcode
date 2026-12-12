@@ -440,6 +440,13 @@ pub struct ProfileModel {
     /// 默认档位（必须是 `thought_levels` 成员；未声明档位时不得设置）。
     #[serde(default)]
     pub thought_level_default: Option<String>,
+    /// 思考档位请求体地图（受限 CEL 源码；T469／FR-839 对齐上游 `model-option-map`）。
+    ///
+    /// 把档位值（变量 `reasoningLevel`）求值为 JSON 对象补丁，合并进请求体（如
+    /// `{ "enable_thinking": reasoningLevel == "enabled" }`）。必须与 `thought_levels` 同时
+    /// 声明；未声明档位而设地图是配置错误。
+    #[serde(default)]
+    pub thinking_level_map: Option<String>,
 }
 
 /// 思考档位条目（T469／FR-839；按模型声明）。
@@ -685,6 +692,27 @@ impl ProviderProfile {
                     )));
                 }
             }
+            if let Some(source) = entry.thinking_level_map.as_deref() {
+                if entry.thought_levels.is_empty() {
+                    return Err(WhError::invalid_state(format!(
+                        "非法剖面：模型 {id} 设了思考档位地图却未声明档位；请声明档位或删除地图"
+                    )));
+                }
+                let map = crate::http::option_map::ReasoningLevelMap::compile(source).map_err(
+                    |error| {
+                        WhError::invalid_state(format!(
+                            "非法剖面：模型 {id} 的思考档位地图：{error}"
+                        ))
+                    },
+                )?;
+                for value in &levels {
+                    map.evaluate(value).map_err(|error| {
+                        WhError::invalid_state(format!(
+                            "非法剖面：模型 {id} 的思考档位地图在档位 {value} 上：{error}"
+                        ))
+                    })?;
+                }
+            }
         }
         let mut seen: Vec<&str> = Vec::with_capacity(self.models.len());
         for entry in &self.models {
@@ -906,6 +934,7 @@ mod tests {
                 .collect(),
             thought_levels: Vec::new(),
             thought_level_default: None,
+            thinking_level_map: None,
         }
     }
 
@@ -1377,5 +1406,69 @@ mod tests {
             let err = broken.validate_models().expect_err(name);
             assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{name}");
         }
+    }
+
+    /// T469／FR-839：思考档位地图在加载期编译并对每个声明档位求值；无档位却设地图、
+    /// 编译错误与档位求值非对象都拒绝。
+    #[test]
+    fn thinking_level_map_is_compiled_and_validated() {
+        let mut ok = profile("https://api.example.com");
+        ok.model = "m".to_string();
+        let mut entry = model("m", "", &[]);
+        entry.thought_levels = vec![ThoughtLevel {
+            value: "enabled".to_string(),
+            label: String::new(),
+        }];
+        entry.thinking_level_map =
+            Some("{ \"enable_thinking\": reasoningLevel == \"enabled\" }".to_string());
+        ok.models = vec![entry];
+        assert!(ok.validate_models().is_ok(), "合法地图必须接受");
+
+        let mut no_levels = profile("https://api.example.com");
+        no_levels.model = "m".to_string();
+        no_levels.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
+            thinking_level_map: Some("{ }".to_string()),
+        }];
+        let err = no_levels.validate_models().expect_err("无档位却设地图");
+        assert!(err.message.contains("未声明档位"), "{err}");
+
+        let mut bad_syntax = profile("https://api.example.com");
+        bad_syntax.model = "m".to_string();
+        bad_syntax.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: vec![ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            }],
+            thought_level_default: None,
+            thinking_level_map: Some("{ \"x\": reasoningLevel.".to_string()),
+        }];
+        let err = bad_syntax.validate_models().expect_err("语法错误必须拒绝");
+        assert!(err.message.contains("档位地图"), "{err}");
+
+        let mut non_object = profile("https://api.example.com");
+        non_object.model = "m".to_string();
+        non_object.models = vec![ProfileModel {
+            id: "m".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: vec![ThoughtLevel {
+                value: "high".to_string(),
+                label: String::new(),
+            }],
+            thought_level_default: None,
+            thinking_level_map: Some("reasoningLevel == \"high\"".to_string()),
+        }];
+        let err = non_object
+            .validate_models()
+            .expect_err("非对象结果必须拒绝");
+        assert!(err.message.contains("档位地图"), "{err}");
     }
 }

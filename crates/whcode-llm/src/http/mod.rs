@@ -11,6 +11,7 @@ pub mod chunks;
 pub mod client;
 pub mod errors;
 pub mod frames;
+pub mod option_map;
 pub mod profile;
 pub mod protocols;
 #[cfg(feature = "http")]
