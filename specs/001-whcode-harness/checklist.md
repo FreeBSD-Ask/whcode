@@ -2377,6 +2377,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `tokenhub-aggregator.md`、`docs/coding-plan/overseas-credits-pack-prototype.md`。判据：目录条目
   与能力徽标一致、发送／切换／解析一致；TokenHub 与加油包默认关闭；凭据不入库、不进日志与
   事件；目录缺失回退自由输入。（来源：任务书 v6 TB-18；ADR-123／NFR-218）
+  **部分取证（2026-12-14）**：四份供应商登记文档已落（`docs/builtin-provider-maintenance/`），
+  写明 WHCode 无内置目录、目录只来自用户级剖面；Gemini 思考签名往返已有测试；TokenHub 若配置
+  则默认关闭、凭据只经环境变量且追踪 `redacted`。**未取得**：目录条目与能力徽标一致测试、
+  发送／切换／解析一致测试（无内置目录）、两个 `api.type` 入口；故不勾选。
 
 - [ ] Check 541: [missing] API Key 输入与思考档位 UI（FR-839／Task T469）：来源：
   `docs/settings-model-provider-api-key-input.md`、`docs/composer-model-thinking.md`。判据：明文

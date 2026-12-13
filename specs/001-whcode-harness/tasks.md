@@ -4449,6 +4449,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   项、app 470 项全绿（新增签名往返、请求带／不带签名与解码 3 项）。**未取得**：`google-interactions`
   与 `google-generative-ai` 两个 `api.type` 的协议入口与别名、内置目录（Gemini 4、GLM-5.4、
   MiniMax M4、TokenHub）与 revision／上下文参数、默认关闭策略；故不勾选。
+  **续（2026-12-14，目录差异登记）**：`docs/builtin-provider-maintenance/` 四份文档登记
+  WHCode 口径——供应商目录只来自用户级 `profiles.json`（ADR-031），仓库不内置模型名／
+  revision／上下文参数；Gemini 协议与思考签名往返已实现但只有 `gemini` 一个 `api.type`；
+  TokenHub 若由用户配置则默认关闭、中国站／国际站 Key 不通用且凭据只经环境变量，不落库
+  不进日志。复审触发绑定命令。**未取得**：内置目录与能力徽标一致测试（无内置目录）、两个
+  `api.type` 入口；故不勾选。
   （开工前置：任务认知卡——方向：扩展目录而不扩展信任面；目标：新增供应商可用但可控；用户意图：
   不被迫联网或注册账号；判据：目录与能力一致、TokenHub 默认关闭、凭据生命周期闭合；非目标：
   不实现加油包计费与云端权益；手段后置——先登记证据与默认策略，再接解析链）

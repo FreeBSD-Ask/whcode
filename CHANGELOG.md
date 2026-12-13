@@ -13,6 +13,10 @@
 
 ### 变更
 
+- **供应商目录差异登记（2026-12-14，T468 续）**：`docs/builtin-provider-maintenance/` 四份文档
+  与 `docs/coding-plan/` 一份文档登记 WHCode 口径——供应商目录只来自用户级剖面（ADR-031），
+  不内置模型名、revision 或上下文参数；Gemini 只有 `gemini` 一个 `api.type`；TokenHub／海外
+  加油包默认关闭、凭据只经环境变量且不落库不进日志。内置目录与两个 `api.type` 入口未取得。
 - **Web 对话面思考档位下拉（2026-12-14，T469 续）**：档位选项来自 `/api/llm/models` 的
   `thought_levels`（声明顺序，“自动”为空值不请求，默认取 `thought_level_default`，未声明
   即隐藏），提交时非空档位写入 `thinking_level`；静态断言测试覆盖控件、目录字段与请求字段，
