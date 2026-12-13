@@ -1645,6 +1645,8 @@ enum Message {
     ShareConfirm,
     /// 取消分享（不生成包、无残留）。
     ShareCancel,
+    /// 收起／展开侧栏（T479；收起时主区占满，主视图顶栏让出安全区）。
+    SidebarToggle,
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
     ActivityToggle,
     /// 关闭 Activity 详情。
@@ -1919,6 +1921,8 @@ struct State {
     aux_help: bool,
     /// 主视图顶栏配置（窗控风格由装配根注入；当前窗口有系统装饰，故不画自绘窗控）。
     main_chrome: main_window::Chrome,
+    /// 侧栏是否收起（T479；收起后主区占满，顶栏左侧让出安全区）。
+    sidebar_collapsed: bool,
     /// 子代理模型覆盖来源与上次查询结果（T470／FR-840；`None` = 未接入／未查询）。
     subagent_source: Option<Rc<dyn SubagentModelSource>>,
     subagent_rows: Option<Vec<SubagentModelRow>>,
@@ -2061,6 +2065,7 @@ impl State {
             aux_view: None,
             aux_help: false,
             main_chrome: main_window::Chrome::desktop(main_window::WindowControls::System),
+            sidebar_collapsed: false,
             subagent_source: None,
             subagent_rows: None,
             subagent_status: None,
@@ -3923,6 +3928,12 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ShareCancel => {
             state.share_plan = None;
             state.share_status = None;
+            return Task::none();
+        }
+        Message::SidebarToggle => {
+            state.sidebar_collapsed = !state.sidebar_collapsed;
+            // 顶栏安全区与布局同源：收起时左侧让出浮层区域。
+            state.main_chrome.sidebar_collapsed = state.sidebar_collapsed;
             return Task::none();
         }
         Message::ChangesOpenFile(path) => {
@@ -10510,6 +10521,22 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     }
+    // T479：侧栏收起／展开（收起后主区占满，主视图顶栏左侧让出安全区）。
+    actions.push(
+        button(rich_line(
+            state.texts.resolve(if state.sidebar_collapsed {
+                "gui.sidebar.expand"
+            } else {
+                "gui.sidebar.collapse"
+            }),
+            false,
+            FONT_CAPTION,
+        ))
+        .on_press(Message::SidebarToggle)
+        .padding([5, SP_2_5])
+        .style(move |_theme, status| control_button_style(main_theme, Emphasis::Ghost, status))
+        .into(),
+    );
     // 顶栏右侧常驻「设置」入口（whcode 也在顶栏给设置）。
     actions.push(
         button(rich_line(
@@ -10575,7 +10602,10 @@ fn view(state: &State) -> Element<'_, Message> {
         main.into()
     };
     // 外壳行序镜像（FR-766／T279）：RTL 时导航栏在右、主面板在左。
-    let shell = if rtl_shell {
+    // T479：侧栏收起时只渲染主区（不预留 264px 占位）。
+    let shell = if state.sidebar_collapsed {
+        row![main]
+    } else if rtl_shell {
         row![main, sidebar].spacing(SPF_2)
     } else {
         row![sidebar, main].spacing(SPF_2)
@@ -16279,6 +16309,34 @@ mod tests {
                 .as_deref()
                 .is_some_and(|text| text.contains("abc")),
             "导出结果可读"
+        );
+    }
+
+    /// T479：侧栏收起后主视图顶栏安全区生效，切换可逆且视图可构建。
+    #[test]
+    fn sidebar_toggle_syncs_safe_area_and_is_reversible() {
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        assert!(!state.sidebar_collapsed, "默认展开");
+        assert_eq!(
+            main_window::leading_inset(state.main_chrome.sidebar_collapsed),
+            0.0
+        );
+
+        let _ = update(&mut state, Message::SidebarToggle);
+        assert!(state.sidebar_collapsed, "收起");
+        assert_eq!(
+            main_window::leading_inset(state.main_chrome.sidebar_collapsed),
+            main_window::TOP_OVERLAY_WIDTH,
+            "收起时顶栏让出安全区"
+        );
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::SidebarToggle);
+        assert!(!state.sidebar_collapsed, "展开可逆");
+        assert_eq!(
+            main_window::leading_inset(state.main_chrome.sidebar_collapsed),
+            0.0
         );
     }
 }

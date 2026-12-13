@@ -4710,5 +4710,8 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `window::oldest()` 接 iced 窗口命令。4 键 ×13 套文案并同步 PO。测试：main_window 5 项
   （安全区对照、Web／手机负例、按钮区与拖动区互斥、macOS 形态、窄窗口饱和）、platform 1 项、
   GUI 新增 2 项（打开／帮助／返回复位、选视图离开辅助视图），gui 117 项全绿；前端预算通过。
-  **未取得**：无边框窗口与自绘窗控的实际启用（主窗口保留系统装饰，有意差异）、侧栏收起入口、
-  插件市场数据源、真实窗口拖动 e2e；故不勾选。
+  与 21 项投影测试全绿。**续（2026-12-14，侧栏收起）**：GUI 顶栏“隐藏／显示”切换侧栏，
+  收起时不渲染侧栏、不预留 264px，`main_chrome.sidebar_collapsed` 同步使主视图顶栏左侧让出
+  120px 安全区，展开归零；`sidebar_toggle_syncs_safe_area_and_is_reversible` 通过，gui 120
+  全绿。**未取得**：无边框窗口与自绘窗控的实际启用（主窗口保留系统装饰，有意差异）、插件
+  市场数据源、真实窗口拖动 e2e；故不勾选。
