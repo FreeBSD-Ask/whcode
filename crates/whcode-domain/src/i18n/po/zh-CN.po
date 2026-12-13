@@ -1286,8 +1286,38 @@ msgstr "保存失败：{error}"
 msgid "gui.settings.saved"
 msgstr "已保存"
 
+msgid "gui.settings.subagent.act_default"
+msgstr "默认"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "指定模型"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "跟随主模型"
+
 msgid "gui.settings.subagent.failed"
 msgstr "读取失败：{error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "取消"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "模型"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "供应商"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "保存"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "思考档位"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "指定模型"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "指定模型需要非空的供应商与模型"
 
 msgid "gui.settings.subagent.no_source"
 msgstr "未接入（装配根未注入子代理模型设置）"
@@ -1312,6 +1342,9 @@ msgstr "跟随主模型"
 
 msgid "gui.settings.subagent.title"
 msgstr "子代理模型覆盖"
+
+msgid "gui.settings.subagent.updated"
+msgstr "已保存"
 
 msgid "gui.side.bash"
 msgstr "Bash"

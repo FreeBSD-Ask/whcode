@@ -1286,8 +1286,38 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
 
+msgid "gui.settings.subagent.act_default"
+msgstr "डिफ़ॉल्ट"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "स्पष्ट"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "मुख्य उत्तरित"
+
 msgid "gui.settings.subagent.failed"
 msgstr "पढ़ने में विफल: {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "रद्द करें"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "मॉडल"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "प्रदाता"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "सहेजें"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "सोच स्तर"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "मॉडल चुनें"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "स्पष्ट मॉडल के लिए प्रदाता और मॉडल आवश्यक हैं"
 
 msgid "gui.settings.subagent.no_source"
 msgstr "जुड़ा नहीं है (सबएजेंट मॉडल सेटिंग इंजेक्ट नहीं)"
@@ -1312,6 +1342,9 @@ msgstr "मूल मॉडल का अनुसरण"
 
 msgid "gui.settings.subagent.title"
 msgstr "सबएजेंट मॉडल ओवरराइड"
+
+msgid "gui.settings.subagent.updated"
+msgstr "सहेजा गया"
 
 msgid "gui.side.bash"
 msgstr "Bash"

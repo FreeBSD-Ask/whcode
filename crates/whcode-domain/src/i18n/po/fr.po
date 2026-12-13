@@ -1286,8 +1286,38 @@ msgstr "Échec de l’enregistrement : {error}"
 msgid "gui.settings.saved"
 msgstr "Enregistré"
 
+msgid "gui.settings.subagent.act_default"
+msgstr "Par défaut"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "Explicite"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "Hériter du parent"
+
 msgid "gui.settings.subagent.failed"
 msgstr "Échec de lecture : {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "Annuler"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "Modèle"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "Fournisseur"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "Enregistrer"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "Niveau de raisonnement"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "Spécifier un modèle"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "Un modèle explicite exige un fournisseur et un modèle non vides"
 
 msgid "gui.settings.subagent.no_source"
 msgstr "Non connecté (paramètres des sous-agents non injectés)"
@@ -1312,6 +1342,9 @@ msgstr "Suivre le modèle parent"
 
 msgid "gui.settings.subagent.title"
 msgstr "Remplacements de modèles des sous-agents"
+
+msgid "gui.settings.subagent.updated"
+msgstr "Enregistré"
 
 msgid "gui.side.bash"
 msgstr "Bash"

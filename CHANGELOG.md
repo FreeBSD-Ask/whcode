@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **GUI 子代理模型三态编辑表单（2026-12-13，T470 续）**：`SubagentModelSource` 增
+  `set_default`／`set_inherit_parent`／`set_explicit`（默认实现显式报“只读来源”），
+  `SubagentModelStore` 以读—改—写（load→to_settings→变更→save）落盘；设置面板每行三按钮
+  （默认／跟随主模型／指定模型），指定模型打开 provider／model／thought 三输入表单
+  （保存／取消，指定态预填、空白档位按 None），GUI 先拒绝空标识、来源失败显式且表单保留。
+  10＋1 键 ×13 套文案并同步 PO。gui 109（新增三态编辑写通来源 1 项）全绿。
+  事件镜像、会话目录与运行态接线未取得。
 - **GUI 子代理模型覆盖设置面板（2026-12-13，T470 续）**：GUI 注入 `SubagentModelSource`
   （装配根以同一 `SubagentModelStore` 实现），设置面板新增“子代理模型覆盖”节——刷新三态行
   （默认／跟随主模型／指定 provider/model@档位）、恢复默认（写入后回读，失败保留错误）、

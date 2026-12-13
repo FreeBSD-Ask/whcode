@@ -4502,8 +4502,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （`RunOptions.subagent_models`，装配根以同一 `SubagentModelStore` 实现），设置面板新增
   “子代理模型覆盖”节——刷新三态行（默认／跟随主模型／指定 provider/model@档位）、
   恢复默认（写入后回读，失败保留错误）、未接入显式；9 键 ×13 套文案并同步 PO。
-  gui 108（新增刷新/重置/未接入 1 项）全绿。**未取得**：事件镜像、会话目录与三态编辑表单
-  （当前只读＋恢复默认，指定模型表单未接）；故不勾选。
+  gui 108（新增刷新/重置/未接入 1 项）全绿。
+  **续（2026-12-13，三态编辑表单）**：`SubagentModelSource` 增 `set_default`／
+  `set_inherit_parent`／`set_explicit`（默认实现显式报“只读来源”），`SubagentModelStore`
+  以读—改—写（load→to_settings→变更→save）实现；设置面板每行三按钮（默认／跟随主模型／
+  指定模型），指定模型打开 provider／model／thought 三输入表单（保存／取消，指定态预填），
+  GUI 先校验空标识再调来源，失败显式且表单保留；10＋1 键 ×13 套文案并同步 PO。
+  gui 109（新增三态编辑写通来源 1 项）全绿。**未取得**：事件镜像、会话目录与 Coding Plan
+  Flash 规则之外的运行态接线；故不勾选。
 
 - [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError

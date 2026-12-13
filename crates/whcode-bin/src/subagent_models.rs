@@ -116,6 +116,16 @@ impl SubagentModelStore {
     pub fn reset(&self) -> Result<(), WhError> {
         self.save(&PersistedBuiltinModels::empty())
     }
+
+    /// 读—改—写（T470 三态编辑）：先读回裁决设置并校验，再原子落盘。
+    fn mutate(
+        &self,
+        change: impl FnOnce(&mut whcode_app::subagent_model::BuiltinModelSettings),
+    ) -> Result<(), WhError> {
+        let mut settings = self.load()?.to_settings()?;
+        change(&mut settings);
+        self.save(&PersistedBuiltinModels::from_settings(&settings))
+    }
 }
 
 /// GUI 侧只读来源（T470／FR-840）：三态行与恢复默认，全部经同一存储。
@@ -147,6 +157,41 @@ impl whcode_gui::SubagentModelSource for SubagentModelStore {
 
     fn reset(&self) -> Result<(), WhError> {
         SubagentModelStore::reset(self)
+    }
+
+    fn set_default(&self, agent: &str) -> Result<(), WhError> {
+        self.mutate(|settings| settings.set_default(agent))
+    }
+
+    fn set_inherit_parent(&self, agent: &str) -> Result<(), WhError> {
+        self.mutate(|settings| settings.set_inherit_parent(agent))
+    }
+
+    fn set_explicit(
+        &self,
+        agent: &str,
+        provider: &str,
+        model: &str,
+        thought: Option<&str>,
+    ) -> Result<(), WhError> {
+        let provider = provider.trim();
+        let model = model.trim();
+        if provider.is_empty() || model.is_empty() {
+            return Err(WhError::invalid_state(
+                "指定模型需要非空的 provider 与 model",
+            ));
+        }
+        let thought = thought.map(str::trim).filter(|value| !value.is_empty());
+        self.mutate(|settings| {
+            settings.set_explicit(
+                agent,
+                whcode_app::subagent_model::ModelSelection {
+                    provider: provider.to_string(),
+                    model: model.to_string(),
+                    thought: thought.map(str::to_string),
+                },
+            )
+        })
     }
 }
 

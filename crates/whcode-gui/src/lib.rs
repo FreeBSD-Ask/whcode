@@ -1251,6 +1251,39 @@ pub struct SubagentModelRow {
     pub state: SubagentModelState,
 }
 
+/// 指定模型表单的字段（T470；三态编辑的“指定模型”臂）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubagentFormField {
+    /// 供应商标识。
+    Provider,
+    /// 模型标识。
+    Model,
+    /// 思考档位（可空）。
+    Thought,
+}
+
+/// 指定模型表单（T470；保存时经来源写入用户级设置）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubagentForm {
+    /// 目标代理。
+    pub agent: String,
+    /// 供应商标识。
+    pub provider: String,
+    /// 模型标识。
+    pub model: String,
+    /// 思考档位（可空）。
+    pub thought: String,
+}
+
+/// 两态即时编辑动作（T470；指定模型走表单）。
+#[derive(Debug, Clone, Copy)]
+enum SubagentEdit {
+    /// 恢复默认态。
+    Default,
+    /// 跟随主模型。
+    InheritParent,
+}
+
 /// 内置子代理模型覆盖的三态（GUI 视图，无生命周期参数）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SubagentModelState {
@@ -1286,6 +1319,45 @@ pub trait SubagentModelSource {
     ///
     /// 写入失败时返回 [`WhError`]。
     fn reset(&self) -> Result<(), WhError>;
+
+    /// 把某内置代理设为默认态（T470；写回用户级设置文件）。
+    ///
+    /// # Errors
+    ///
+    /// 代理不在闭集或写入失败时返回 [`WhError`]。
+    fn set_default(&self, _agent: &str) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该子代理模型来源不支持编辑（只读来源）",
+        ))
+    }
+
+    /// 把某内置代理设为跟随主模型（与指定模型互斥）。
+    ///
+    /// # Errors
+    ///
+    /// 代理不在闭集或写入失败时返回 [`WhError`]。
+    fn set_inherit_parent(&self, _agent: &str) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该子代理模型来源不支持编辑（只读来源）",
+        ))
+    }
+
+    /// 把某内置代理设为指定模型（与跟随主模型互斥）。
+    ///
+    /// # Errors
+    ///
+    /// 代理不在闭集、标识为空或写入失败时返回 [`WhError`]。
+    fn set_explicit(
+        &self,
+        _agent: &str,
+        _provider: &str,
+        _model: &str,
+        _thought: Option<&str>,
+    ) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该子代理模型来源不支持编辑（只读来源）",
+        ))
+    }
 }
 
 /// side pane 标签（T443）：文件树、任务与会话 diff，共享右侧面板。
@@ -1423,6 +1495,18 @@ enum Message {
     SubagentRefresh,
     /// 设置面板：恢复子代理模型覆盖为全部默认（T470／FR-840；写用户级配置）。
     SubagentReset,
+    /// 设置面板：把某内置代理设为默认态（T470）。
+    SubagentSetDefault(String),
+    /// 设置面板：把某内置代理设为跟随主模型（T470）。
+    SubagentSetInherit(String),
+    /// 设置面板：打开某内置代理的“指定模型”表单（T470）。
+    SubagentFormOpen(String),
+    /// 设置面板：指定模型表单字段变更（T470）。
+    SubagentFormField(SubagentFormField, String),
+    /// 设置面板：保存指定模型表单（T470；写入用户级配置）。
+    SubagentFormSave,
+    /// 设置面板：取消指定模型表单（T470）。
+    SubagentFormCancel,
     /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
     FontScaleDecrease,
     /// 设置面板：字号增大（步长 10，夹在 80..=160；T445／FR-816）。
@@ -1744,8 +1828,10 @@ struct State {
     /// 子代理模型覆盖来源与上次查询结果（T470／FR-840；`None` = 未接入／未查询）。
     subagent_source: Option<Rc<dyn SubagentModelSource>>,
     subagent_rows: Option<Vec<SubagentModelRow>>,
-    /// 子代理模型覆盖反馈（错误、未接入或重置结果）。
+    /// 子代理模型覆盖的来源反馈（错误、未接入或重置结果）。
     subagent_status: Option<String>,
+    /// 指定模型表单（T470；`None` = 关闭）。
+    subagent_form: Option<SubagentForm>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -1871,6 +1957,7 @@ impl State {
             subagent_source: None,
             subagent_rows: None,
             subagent_status: None,
+            subagent_form: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -2594,12 +2681,121 @@ impl State {
         };
         match source.reset() {
             Ok(()) => {
-                // 先回读（读取失败时保留错误状态），成功才标注重置完成。
+                // 先回读（失败时保留错误状态），成功才标注重置完成。
                 self.refresh_subagent_models();
                 if self.subagent_status.is_none() {
                     self.subagent_status = Some(
                         self.texts
                             .resolve("gui.settings.subagent.reset_done")
+                            .to_string(),
+                    );
+                }
+            }
+            Err(err) => {
+                self.subagent_status = Some(self.texts.resolve_fmt(
+                    "gui.settings.subagent.failed",
+                    &[("error", &err.to_string())],
+                ));
+            }
+        }
+    }
+
+    /// 把某代理切到默认／跟随主模型（T470；即时写回用户级配置）。
+    fn set_subagent_state(&mut self, agent: &str, edit: SubagentEdit) {
+        let Some(source) = self.subagent_source.clone() else {
+            self.subagent_status = Some(
+                self.texts
+                    .resolve("gui.settings.subagent.no_source")
+                    .to_string(),
+            );
+            return;
+        };
+        let result = match edit {
+            SubagentEdit::Default => source.set_default(agent),
+            SubagentEdit::InheritParent => source.set_inherit_parent(agent),
+        };
+        match result {
+            Ok(()) => {
+                self.subagent_form = None;
+                self.refresh_subagent_models();
+                if self.subagent_status.is_none() {
+                    self.subagent_status = Some(
+                        self.texts
+                            .resolve("gui.settings.subagent.updated")
+                            .to_string(),
+                    );
+                }
+            }
+            Err(err) => {
+                self.subagent_status = Some(self.texts.resolve_fmt(
+                    "gui.settings.subagent.failed",
+                    &[("error", &err.to_string())],
+                ));
+            }
+        }
+    }
+
+    /// 打开指定模型表单（T470）；若当前为指定模型，预填其值。
+    fn open_subagent_form(&mut self, agent: &str) {
+        let (provider, model, thought) = self
+            .subagent_rows
+            .as_ref()
+            .and_then(|rows| rows.iter().find(|row| row.agent == agent))
+            .and_then(|row| match &row.state {
+                SubagentModelState::Explicit {
+                    provider,
+                    model,
+                    thought,
+                } => Some((provider.clone(), model.clone(), thought.clone())),
+                _ => None,
+            })
+            .unwrap_or_default();
+        self.subagent_form = Some(SubagentForm {
+            agent: agent.to_string(),
+            provider,
+            model,
+            thought: thought.unwrap_or_default(),
+        });
+    }
+
+    /// 保存指定模型表单（T470）：空标识显式报错，成功后回读并关闭表单。
+    fn save_subagent_form(&mut self) {
+        let Some(form) = self.subagent_form.clone() else {
+            return;
+        };
+        if form.provider.trim().is_empty() || form.model.trim().is_empty() {
+            self.subagent_status = Some(
+                self.texts
+                    .resolve("gui.settings.subagent.need_ids")
+                    .to_string(),
+            );
+            return;
+        }
+        let Some(source) = self.subagent_source.clone() else {
+            self.subagent_status = Some(
+                self.texts
+                    .resolve("gui.settings.subagent.no_source")
+                    .to_string(),
+            );
+            return;
+        };
+        match source.set_explicit(
+            &form.agent,
+            &form.provider,
+            &form.model,
+            if form.thought.trim().is_empty() {
+                None
+            } else {
+                Some(form.thought.as_str())
+            },
+        ) {
+            Ok(()) => {
+                self.subagent_form = None;
+                self.refresh_subagent_models();
+                if self.subagent_status.is_none() {
+                    self.subagent_status = Some(
+                        self.texts
+                            .resolve("gui.settings.subagent.updated")
                             .to_string(),
                     );
                 }
@@ -3733,6 +3929,36 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::SubagentReset => {
             state.reset_subagent_models();
+            return Task::none();
+        }
+        Message::SubagentSetDefault(agent) => {
+            state.set_subagent_state(&agent, SubagentEdit::Default);
+            return Task::none();
+        }
+        Message::SubagentSetInherit(agent) => {
+            state.set_subagent_state(&agent, SubagentEdit::InheritParent);
+            return Task::none();
+        }
+        Message::SubagentFormOpen(agent) => {
+            state.open_subagent_form(&agent);
+            return Task::none();
+        }
+        Message::SubagentFormField(field, value) => {
+            if let Some(form) = state.subagent_form.as_mut() {
+                match field {
+                    SubagentFormField::Provider => form.provider = value,
+                    SubagentFormField::Model => form.model = value,
+                    SubagentFormField::Thought => form.thought = value,
+                }
+            }
+            return Task::none();
+        }
+        Message::SubagentFormSave => {
+            state.save_subagent_form();
+            return Task::none();
+        }
+        Message::SubagentFormCancel => {
+            state.subagent_form = None;
             return Task::none();
         }
         Message::FontScaleDecrease => {
@@ -9977,10 +10203,95 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
                     }
                 }
                 body = body.push(rich_line(&line, false, FONT_XS));
+                let actionable = state.subagent_source.is_some();
+                let set_default = button(rich_line(
+                    state.texts.resolve("gui.settings.subagent.act_default"),
+                    false,
+                    FONT_XS,
+                ))
+                .on_press_maybe(
+                    actionable.then_some(Message::SubagentSetDefault(row.agent.clone())),
+                )
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+                let set_inherit = button(rich_line(
+                    state.texts.resolve("gui.settings.subagent.act_inherit"),
+                    false,
+                    FONT_XS,
+                ))
+                .on_press_maybe(
+                    actionable.then_some(Message::SubagentSetInherit(row.agent.clone())),
+                )
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+                let set_explicit = button(rich_line(
+                    state.texts.resolve("gui.settings.subagent.act_explicit"),
+                    false,
+                    FONT_XS,
+                ))
+                .on_press_maybe(actionable.then_some(Message::SubagentFormOpen(row.agent.clone())))
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| {
+                    control_button_style(theme, Emphasis::Secondary, status)
+                });
+                body = body.push(row![set_default, set_inherit, set_explicit].spacing(SPF_1));
             }
         }
         Some(_) => body = body.push(empty()),
         None => body = body.push(empty()),
+    }
+
+    // 指定模型表单（T470）：provider／model／thought 三输入＋保存／取消。
+    if let Some(form) = state.subagent_form.as_ref() {
+        body = body.push(rich_line(
+            state.texts.resolve("gui.settings.subagent.form_title"),
+            false,
+            FONT_XS,
+        ));
+        let provider = text_input(
+            state.texts.resolve("gui.settings.subagent.form_provider"),
+            form.provider.as_str(),
+        )
+        .on_input(|value| Message::SubagentFormField(SubagentFormField::Provider, value))
+        .padding([SP_1_5, SP_2])
+        .width(Length::Fill)
+        .style(move |_theme, status| field_style(theme, status));
+        let model = text_input(
+            state.texts.resolve("gui.settings.subagent.form_model"),
+            form.model.as_str(),
+        )
+        .on_input(|value| Message::SubagentFormField(SubagentFormField::Model, value))
+        .padding([SP_1_5, SP_2])
+        .width(Length::Fill)
+        .style(move |_theme, status| field_style(theme, status));
+        let thought = text_input(
+            state.texts.resolve("gui.settings.subagent.form_thought"),
+            form.thought.as_str(),
+        )
+        .on_input(|value| Message::SubagentFormField(SubagentFormField::Thought, value))
+        .padding([SP_1_5, SP_2])
+        .width(Length::Fill)
+        .style(move |_theme, status| field_style(theme, status));
+        body = body.push(provider);
+        body = body.push(model);
+        body = body.push(thought);
+        let save = button(rich_line(
+            state.texts.resolve("gui.settings.subagent.form_save"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::SubagentFormSave)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
+        let cancel = button(rich_line(
+            state.texts.resolve("gui.settings.subagent.form_cancel"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::SubagentFormCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(row![save, cancel].spacing(SPF_1));
     }
 
     // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
@@ -14157,6 +14468,192 @@ mod tests {
                 .is_some_and(|text| text.contains("未接入")),
             "未接线必须显式"
         );
+    }
+
+    /// T470／FR-840：三态编辑——即时切换（默认／跟随）与指定模型表单都由来源写入，
+    /// 成功后回读，空标识显式报错，取消可逆。
+    #[test]
+    fn subagent_three_state_edit_writes_through_source() {
+        use std::cell::{Cell, RefCell};
+        struct EditSource {
+            rows: RefCell<Vec<SubagentModelRow>>,
+            log: RefCell<Vec<String>>,
+            fail_explicit: Cell<bool>,
+        }
+        impl SubagentModelSource for EditSource {
+            fn rows(&self) -> Result<Vec<SubagentModelRow>, WhError> {
+                Ok(self.rows.borrow().clone())
+            }
+            fn reset(&self) -> Result<(), WhError> {
+                self.rows.borrow_mut().clear();
+                Ok(())
+            }
+            fn set_default(&self, agent: &str) -> Result<(), WhError> {
+                self.log.borrow_mut().push(format!("default:{agent}"));
+                self.rows.borrow_mut().retain(|row| row.agent != agent);
+                self.rows.borrow_mut().push(SubagentModelRow {
+                    agent: agent.to_string(),
+                    state: SubagentModelState::Default,
+                });
+                Ok(())
+            }
+            fn set_inherit_parent(&self, agent: &str) -> Result<(), WhError> {
+                self.log.borrow_mut().push(format!("inherit:{agent}"));
+                self.rows.borrow_mut().retain(|row| row.agent != agent);
+                self.rows.borrow_mut().push(SubagentModelRow {
+                    agent: agent.to_string(),
+                    state: SubagentModelState::InheritParent,
+                });
+                Ok(())
+            }
+            fn set_explicit(
+                &self,
+                agent: &str,
+                provider: &str,
+                model: &str,
+                thought: Option<&str>,
+            ) -> Result<(), WhError> {
+                if self.fail_explicit.get() {
+                    return Err(WhError::invalid_state("测试拒绝写入"));
+                }
+                self.log.borrow_mut().push(format!(
+                    "explicit:{agent}:{provider}:{model}:{}",
+                    thought.unwrap_or_default()
+                ));
+                self.rows.borrow_mut().retain(|row| row.agent != agent);
+                self.rows.borrow_mut().push(SubagentModelRow {
+                    agent: agent.to_string(),
+                    state: SubagentModelState::Explicit {
+                        provider: provider.to_string(),
+                        model: model.to_string(),
+                        thought: thought.map(str::to_string),
+                    },
+                });
+                Ok(())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let edit = Rc::new(EditSource {
+            rows: RefCell::new(vec![SubagentModelRow {
+                agent: "general-purpose".to_string(),
+                state: SubagentModelState::InheritParent,
+            }]),
+            log: RefCell::new(Vec::new()),
+            fail_explicit: Cell::new(false),
+        });
+        state.subagent_source = Some(edit.clone());
+        let _ = update(&mut state, Message::SubagentRefresh);
+
+        // 即时切到默认：来源写入并回读为默认态。
+        let _ = update(
+            &mut state,
+            Message::SubagentSetDefault("general-purpose".to_string()),
+        );
+        assert_eq!(
+            edit.log.borrow().last().map(String::as_str),
+            Some("default:general-purpose")
+        );
+        assert_eq!(
+            state.subagent_rows.as_ref().and_then(|rows| rows.first()),
+            Some(&SubagentModelRow {
+                agent: "general-purpose".to_string(),
+                state: SubagentModelState::Default,
+            }),
+            "写入后回读默认态"
+        );
+
+        // 即时切到跟随主模型。
+        let _ = update(
+            &mut state,
+            Message::SubagentSetInherit("general-purpose".to_string()),
+        );
+        assert_eq!(
+            edit.log.borrow().last().map(String::as_str),
+            Some("inherit:general-purpose")
+        );
+
+        // 打开指定模型表单：非指定态不带预填值。
+        let _ = update(
+            &mut state,
+            Message::SubagentFormOpen("general-purpose".to_string()),
+        );
+        let form = state.subagent_form.as_ref().expect("表单已打开");
+        assert_eq!(form.agent, "general-purpose");
+        assert!(form.provider.is_empty() && form.model.is_empty() && form.thought.is_empty());
+
+        // 填写后保存：来源收到去空思考档位。
+        let _ = update(
+            &mut state,
+            Message::SubagentFormField(SubagentFormField::Provider, "zai".to_string()),
+        );
+        let _ = update(
+            &mut state,
+            Message::SubagentFormField(SubagentFormField::Model, "GLM-5.4".to_string()),
+        );
+        let _ = update(
+            &mut state,
+            Message::SubagentFormField(SubagentFormField::Thought, "  ".to_string()),
+        );
+        let _ = update(&mut state, Message::SubagentFormSave);
+        assert_eq!(
+            edit.log.borrow().last().map(String::as_str),
+            Some("explicit:general-purpose:zai:GLM-5.4:"),
+            "空白思考档位按 None 传给来源"
+        );
+        assert!(state.subagent_form.is_none(), "保存成功后关闭表单");
+
+        // 重开指定模型表单：预填既有值。
+        let _ = update(
+            &mut state,
+            Message::SubagentFormOpen("general-purpose".to_string()),
+        );
+        let form = state.subagent_form.as_ref().expect("表单已打开");
+        assert_eq!(form.provider, "zai");
+        assert_eq!(form.model, "GLM-5.4");
+        assert!(form.thought.is_empty(), "无思考档位则预填空");
+
+        // 空标识显式报错，不落来源、不关闭表单。
+        let calls_before = edit.log.borrow().len();
+        state.subagent_form = Some(SubagentForm {
+            agent: "general-purpose".to_string(),
+            provider: "  ".to_string(),
+            model: "GLM-5.4".to_string(),
+            thought: String::new(),
+        });
+        let _ = update(&mut state, Message::SubagentFormSave);
+        assert_eq!(edit.log.borrow().len(), calls_before, "空标识不写来源");
+        assert!(state.subagent_form.is_some(), "失败不关闭表单");
+        assert!(
+            state
+                .subagent_status
+                .as_deref()
+                .is_some_and(|text| text.contains("指定模型需要")),
+            "空标识必须显式报错"
+        );
+
+        // 来源失败：状态显式、表单保留。
+        edit.fail_explicit.set(true);
+        state.subagent_form = Some(SubagentForm {
+            agent: "general-purpose".to_string(),
+            provider: "zai".to_string(),
+            model: "GLM-5.4".to_string(),
+            thought: String::new(),
+        });
+        let _ = update(&mut state, Message::SubagentFormSave);
+        assert!(
+            state
+                .subagent_status
+                .as_deref()
+                .is_some_and(|text| text.contains("测试拒绝写入")),
+            "来源失败必须显式"
+        );
+        assert!(state.subagent_form.is_some(), "失败不关闭表单");
+
+        // 取消可逆。
+        let _ = update(&mut state, Message::SubagentFormCancel);
+        assert!(state.subagent_form.is_none(), "取消关闭表单");
     }
 
     fn tool_card(name: &str, state: Option<&str>, error: Option<&str>) -> ToolCard {

@@ -1286,8 +1286,38 @@ msgstr "保存に失敗しました：{error}"
 msgid "gui.settings.saved"
 msgstr "保存しました"
 
+msgid "gui.settings.subagent.act_default"
+msgstr "既定"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "明示"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "親モデルを継承"
+
 msgid "gui.settings.subagent.failed"
 msgstr "読み取り失敗：{error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "キャンセル"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "モデル"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "プロバイダ"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "保存"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "思考レベル"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "モデル指定"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "明示モデルにはプロバイダとモデルが必要です"
 
 msgid "gui.settings.subagent.no_source"
 msgstr "未接続（サブエージェントモデル設定が注入されていません）"
@@ -1312,6 +1342,9 @@ msgstr "親モデルを継承"
 
 msgid "gui.settings.subagent.title"
 msgstr "サブエージェントのモデル上書き"
+
+msgid "gui.settings.subagent.updated"
+msgstr "保存しました"
 
 msgid "gui.side.bash"
 msgstr "Bash"

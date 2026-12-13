@@ -1286,8 +1286,38 @@ msgstr "সংরক্ষণ ব্যর্থ: {error}"
 msgid "gui.settings.saved"
 msgstr "সংরক্ষিত"
 
+msgid "gui.settings.subagent.act_default"
+msgstr "ডিফল্ট"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "স্পষ্ট"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "প্রধান উত্তরণ"
+
 msgid "gui.settings.subagent.failed"
 msgstr "পড়তে ব্যর্থ: {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "বাতিল"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "মডেল"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "প্রদানকারী"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "সংরক্ষণ"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "চিন্তা স্তর"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "মডেল নির্দিষ্ট"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "স্পষ্ট মডেলের জন্য প্রদানকারী ও মডেল প্রয়োজন"
 
 msgid "gui.settings.subagent.no_source"
 msgstr "সংযুক্ত নয় (সাবএজেন্ট মডেল সেটিং ইনজেক্ট হয়নি)"
@@ -1312,6 +1342,9 @@ msgstr "মূল মডেল অনুসরণ"
 
 msgid "gui.settings.subagent.title"
 msgstr "সাবএজেন্ট মডেল ওভাররাইড"
+
+msgid "gui.settings.subagent.updated"
+msgstr "সংরক্ষিত"
 
 msgid "gui.side.bash"
 msgstr "Bash"
