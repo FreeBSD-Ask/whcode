@@ -2397,8 +2397,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   全绿。**续（2026-12-13）**：GUI 对话面已有模型级选择与按声明顺序的档位按钮组（自动＝
   不请求；换模型未声明档位失效留空；换剖面清空选择并重读目录）；`GuiLlmExecutor` 增目录
   读取与提交参数透传，gui 110（新增选择流 1 项）、app 483、llm 124、bin 198 全绿。
-  **未取得**：Web 档位控件、非 OpenAI 兼容协议档位形状、API Key 输入面（无控件、无掩码／
-  明文查看与缩放测试）；故不勾选。
+  **续（2026-12-14）**：Web 对话面档位下拉已落（选项来自 `/api/llm/models` 的
+  `thought_levels`，“自动”为空值，默认取 `thought_level_default`，未声明即隐藏；提交写
+  `thinking_level`），静态断言测试通过，web 101 全绿。
+  **未取得**：非 OpenAI 兼容协议档位形状、API Key 输入面（无控件、无掩码／明文查看与缩放
+  测试）；故不勾选。
 
 - [ ] Check 542: [missing] 子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态

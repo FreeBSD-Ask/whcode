@@ -52,6 +52,7 @@ const deliverableNote = document.getElementById("deliverable-note");
 const providerSelect = document.getElementById("chat-provider");
 const providerFree = document.getElementById("chat-provider-free");
 const modelSelect = document.getElementById("chat-model");
+const thinkingSelect = document.getElementById("chat-thinking");
 const modelBadge = document.getElementById("chat-model-badge");
 
 // 文本层（FR-615）：与首页共用 `/api/i18n`；缺失键回退中文静态文案（不显示键名）。
@@ -547,10 +548,35 @@ const renderModels = () => {
     // badge 显示实际发送的模型标识与声明能力（下拉文案与发送值可能不同）。
     const selected = models.find((model) => model.id === modelSelect.value);
     modelBadge.textContent = selected ? modelLabel(selected) : modelSelect.value;
+    renderThinking(selected);
   } else {
     modelSelect.hidden = true;
+    renderThinking(undefined);
     modelBadge.textContent = t("web.models.empty", "该剖面未声明模型目录，使用剖面默认模型");
   }
+};
+
+// 思考档位（T469／FR-839）：只列模型声明的档位，顺序即声明顺序；
+// “自动”为空值（不请求档位）。未声明档位时隐藏，不伪造选项。
+const renderThinking = (model) => {
+  const levels = Array.isArray(model?.thought_levels) ? model.thought_levels : [];
+  thinkingSelect.textContent = "";
+  if (levels.length === 0) {
+    thinkingSelect.hidden = true;
+    return;
+  }
+  const auto = document.createElement("option");
+  auto.value = "";
+  auto.textContent = t("gui.chat.thinking.auto", "自动");
+  thinkingSelect.appendChild(auto);
+  for (const level of levels) {
+    const option = document.createElement("option");
+    option.value = level.value;
+    option.textContent = level.label || level.value;
+    thinkingSelect.appendChild(option);
+  }
+  thinkingSelect.value = model?.thought_level_default ?? "";
+  thinkingSelect.hidden = false;
 };
 
 const loadModels = async () => {
@@ -581,6 +607,7 @@ modelSelect.addEventListener("change", () => {
   const profile = catalogue.find((item) => item.name === providerSelect.value);
   const selected = (profile?.models ?? []).find((model) => model.id === modelSelect.value);
   modelBadge.textContent = selected ? modelLabel(selected) : modelSelect.value;
+  renderThinking(selected);
 });
 
 form.addEventListener("submit", async (event) => {
@@ -589,16 +616,21 @@ form.addEventListener("submit", async (event) => {
     ? providerFree.value.trim()
     : providerSelect.value;
   const model = modelSelect.hidden ? "" : modelSelect.value;
+  // 思考档位（T469／FR-839）：空值为“自动”，不向请求体写字段。
+  const thinking = thinkingSelect.hidden ? "" : thinkingSelect.value;
   const prompt = document.getElementById("chat-prompt").value.trim();
   if (!provider || !prompt || !session) return;
   status.textContent = "生成中…";
   resetLive();
   startApprovalWatch();
   try {
+    const body = { session, provider, prompt };
+    if (model) body.model = model;
+    if (thinking) body.thinking_level = thinking;
     const response = await fetch("/api/llm/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(model ? { session, provider, prompt, model } : { session, provider, prompt }),
+      body: JSON.stringify(body),
     });
     const payload = await response.json();
     if (!response.ok) {

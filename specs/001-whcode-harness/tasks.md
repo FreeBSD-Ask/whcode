@@ -4492,8 +4492,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   声明顺序的档位按钮组（“自动”＝不请求，其余取声明值），换模型时未声明档位失效留空，
   换剖面清空模型与档位选择并重读目录；`whcode_app::llm` 再导出 `ThoughtLevel` 保持前端
   分层。app 483、llm 124、gui 110（新增模型与档位选择流 1 项）、bin 198 全绿。
-  **未取得**：Web 档位控件、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini
-  的档位形状）、API Key 输入面；故不勾选。
+  **续（2026-12-14，Web 档位控件）**：Web 对话面在模型选择后显示思考档位下拉
+  （`chat-thinking`，选项来自 `/api/llm/models` 的 `thought_levels`，顺序即声明顺序，
+  “自动”为空值不请求；默认取 `thought_level_default`，未声明档位时隐藏不伪造），提交时
+  非空档位写入 `thinking_level`；`chat_frontend_exposes_thinking_level_control` 静态断言
+  控件、目录字段与请求字段，web 101 项全绿。**未取得**：API Key 输入面、非 OpenAI 兼容协议
+  （Ollama／Cohere 与 Anthropic／Gemini）的档位形状；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

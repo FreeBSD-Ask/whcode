@@ -919,7 +919,9 @@ mod tests {
             ("ur-PK", "ur", "rtl"),
             ("zh-HK", "zh-TW", "ltr"),
             ("ja-JP", "ja", "ltr"),
-            ("pt-BR", "en", "ltr"),
+            // T478：pt-BR 已是内建目录；pt-PT 等非巴西区域仍归英语。
+            ("pt-BR", "pt-BR", "ltr"),
+            ("pt-PT", "en", "ltr"),
         ] {
             let html = with_direction(INDEX_HTML.to_string(), locale);
             assert!(
@@ -927,6 +929,14 @@ mod tests {
                 "{locale} 应注入 lang={lang} dir={dir}"
             );
         }
+    }
+
+    /// T469／FR-839：Web 对话面提供按模型声明的思考档位，并在提交时携带 `thinking_level`。
+    #[test]
+    fn chat_frontend_exposes_thinking_level_control() {
+        assert!(CHAT_HTML.contains("id=\"chat-thinking\""), "档位控件存在");
+        assert!(CHAT_JS.contains("thought_levels"), "档位来自目录声明");
+        assert!(CHAT_JS.contains("thinking_level"), "选中档位进入请求体");
     }
 
     /// 服务端默认主题注入（T175）：合法值原样、非法值回落 whcode-night（默认主题，
