@@ -2432,8 +2432,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   表单已落——来源接口增 `set_default`／`set_inherit_parent`／`set_explicit`（只读实现显式
   拒绝），存储以读—改—写落盘；每行三按钮即时切换，指定模型表单三输入＋保存／取消，
   指定态预填，空标识先由 GUI 拒绝、来源失败显式且表单保留；10＋1 键 ×13 套文案同步 PO，
-  gui 109（新增三态编辑写通来源 1 项）全绿。**未取得**：事件镜像、会话目录与运行态接线；
-  故不勾选。
+  gui 109（新增三态编辑写通来源 1 项）全绿。**续（2026-12-14）**：会话目录差异文档
+  `docs/subagent-session-directory.md` 已落（无独立目录，运行记录只在父运行时登记表）。
+  **未取得**：事件镜像、会话目录与运行态接线；故不勾选。
 
 - [ ] Check 543: [missing] 技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
   来源：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`。判据：根目录失败记一条

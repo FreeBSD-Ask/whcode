@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **子代理会话目录登记（2026-12-14，T470 续）**：`docs/subagent-session-directory.md` 登记
+  WHCode 无独立子代理会话目录（运行记录只在父运行时登记表，模型覆盖在用户级配置），含差异
+  理由、将来最小约束与复审触发。
 - **node-repl 登记（2026-12-14，T471 续）**：`docs/mcp-stateless-node-repl.md` 登记 WHCode 无
   node-repl 工具面、裸引用提醒无落点及将来引入的最小约束；技能扫描分级诊断不变。
 - **数据目录迁移计划（2026-12-14，T476 续）**：`whcode_app::data_directory` 纯裁决——源与目标

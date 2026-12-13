@@ -4549,8 +4549,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   以读—改—写（load→to_settings→变更→save）实现；设置面板每行三按钮（默认／跟随主模型／
   指定模型），指定模型打开 provider／model／thought 三输入表单（保存／取消，指定态预填），
   GUI 先校验空标识再调来源，失败显式且表单保留；10＋1 键 ×13 套文案并同步 PO。
-  gui 109（新增三态编辑写通来源 1 项）全绿。**未取得**：事件镜像、会话目录与 Coding Plan
-  Flash 规则之外的运行态接线；故不勾选。
+  gui 109（新增三态编辑写通来源 1 项）全绿。**续（2026-12-14）**：
+  `docs/subagent-session-directory.md` 登记 WHCode 无子代理会话目录——运行记录只在父运行时
+  内存登记表，模型覆盖在用户级配置；给出差异理由、将来最小约束与复审触发。**未取得**：
+  事件镜像、会话目录与 Coding Plan Flash 规则之外的运行态接线；故不勾选。
 
 - [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError
