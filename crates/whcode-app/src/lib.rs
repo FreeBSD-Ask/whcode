@@ -36,6 +36,7 @@ pub mod coherence;
 pub mod commands;
 pub mod compaction;
 pub mod context;
+pub mod data_directory;
 pub mod deliverables;
 pub mod device_face;
 pub mod diff_fold;
