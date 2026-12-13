@@ -2313,7 +2313,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   详情 ≤8 行＋总数、只有停止项时隐藏）有 2 项单测，gui 90 项全绿；13 套文案同步 PO。续：摘要行
   为 Goal（含 Todo 计数）→ Changes → Activity 的有序胶囊，空类别不占位，Changes 打开浮层；
   `summary_capsule_labels_keep_order_and_skip_empty` 通过，gui 91 项全绿。
-  **未取得**：Todo 独立胶囊与权威清单、批次收起边界、历史目录、桌面与手机同源对照；故不勾选。
+  **续（2026-12-14）**：摘要面文档 `docs/ui/chat-summary-panel.md` 已落，登记已落项与差异。
+  **未取得**：历史目录、桌面与手机同源对照（手机端不排期）；故不勾选。
 
 - [ ] Check 535: [missing] Composer 附件与编辑态（FR-833／Task T463）：来源：
   `docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`。判据：附件上限 10 并逐类
