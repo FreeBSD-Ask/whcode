@@ -1382,6 +1382,36 @@ msgstr "Переопределения моделей субагентов"
 msgid "gui.settings.subagent.updated"
 msgstr "Сохранено"
 
+msgid "gui.share.cancel"
+msgstr "Отмена"
+
+msgid "gui.share.confirm"
+msgstr "Подтвердить экспорт"
+
+msgid "gui.share.degraded"
+msgstr "Сокращённых элементов {n} (незагруженные файлы / упрощённый показ)"
+
+msgid "gui.share.done"
+msgstr "Экспортировано: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Не удалось поделиться: {error}"
+
+msgid "gui.share.materials"
+msgstr "События {events} · задачи {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Сначала выберите сессию"
+
+msgid "gui.share.no_source"
+msgstr "Обмен не подключён (источник обмена не внедрён)"
+
+msgid "gui.share.title"
+msgstr "Поделиться сессией"
+
+msgid "gui.share.truncated"
+msgstr "Событий больше предела; экспорт будет усечён"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

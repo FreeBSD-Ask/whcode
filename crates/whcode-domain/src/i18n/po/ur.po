@@ -1382,6 +1382,36 @@ msgstr "ذیلی ایجنٹ ماڈل اوور رائیڈز"
 msgid "gui.settings.subagent.updated"
 msgstr "محفوظ ہو گیا"
 
+msgid "gui.share.cancel"
+msgstr "منسوخ کریں"
+
+msgid "gui.share.confirm"
+msgstr "ایکسپورٹ کی تصدیق کریں"
+
+msgid "gui.share.degraded"
+msgstr "کم تر آئٹمز {n} (اپ لوڈ نہ ہوئی فائلیں / آسان نمائش)"
+
+msgid "gui.share.done"
+msgstr "ایکسپورٹ ہو گیا: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "شیئر کرنا ناکام: {error}"
+
+msgid "gui.share.materials"
+msgstr "ایونٹس {events} · ٹاسکس {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "پہلے ایک سیشن منتخب کریں"
+
+msgid "gui.share.no_source"
+msgstr "شیئر کرنا منسلک نہیں ہے (شیئر ماخذ فراہم نہیں ہوا)"
+
+msgid "gui.share.title"
+msgstr "سیشن شیئر کریں"
+
+msgid "gui.share.truncated"
+msgstr "ایونٹس حد سے زیادہ ہیں؛ ایکسپورٹ کاٹا جائے گا"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

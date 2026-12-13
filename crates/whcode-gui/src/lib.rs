@@ -956,6 +956,32 @@ pub struct RunOptions {
     /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（来自 `ui.shortcuts`）。
     /// 空 = 全用注册表默认值；非法项在装配期已由配置校验拒绝。
     pub shortcuts: Vec<(String, String)>,
+    /// 会话分享预检与确认导出（T474／FR-844；`None` = 未接入，入口显式提示）。
+    pub share_source: Option<Rc<dyn ShareSource>>,
+}
+
+/// 会话分享预检与确认导出（T474／FR-844）：装配根实现，GUI 只展示与确认。
+///
+/// 预检不写盘；导出必须携带预检返回的确认令牌，材料变化即拒绝。
+pub trait ShareSource {
+    /// 预检：材料计数、降级摘要与确认令牌。
+    ///
+    /// # Errors
+    ///
+    /// 会话不存在、权限拒绝或读取失败时返回 [`WhError`]。
+    fn plan(&self, session_id: &str) -> Result<whcode_app::share::SharePlan, WhError>;
+
+    /// 带令牌导出到工作区内相对路径；目标已存在或令牌不符即拒绝。
+    ///
+    /// # Errors
+    ///
+    /// 路径越界或已存在、令牌不符、写入失败时返回 [`WhError`]。
+    fn export(
+        &self,
+        session_id: &str,
+        out: &str,
+        confirmation: &str,
+    ) -> Result<whcode_app::share::ShareExport, WhError>;
 }
 
 /// 添加模型表单的文本字段。
@@ -1613,6 +1639,12 @@ enum Message {
     GitToggle,
     /// 关闭顶部 Git 浮层。
     GitClose,
+    /// 分享预检：材料计数与确认令牌（T474／FR-844；不写盘）。
+    SharePlanStart,
+    /// 确认导出（携带预检令牌；材料变化即拒绝）。
+    ShareConfirm,
+    /// 取消分享（不生成包、无残留）。
+    ShareCancel,
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
     ActivityToggle,
     /// 关闭 Activity 详情。
@@ -1732,6 +1764,12 @@ struct State {
     changes_open: bool,
     /// 顶部 Git 浮层是否展开（T465 续；列出 porcelain 变更条目，只读）。
     git_open: bool,
+    /// 分享来源（T474／FR-844；`None` = 未接入）。
+    share_source: Option<Rc<dyn ShareSource>>,
+    /// 分享预检结果（材料计数、降级摘要与确认令牌；`None` = 未预检）。
+    share_plan: Option<whcode_app::share::SharePlan>,
+    /// 分享反馈（预检失败、导出结果或未接入说明）。
+    share_status: Option<String>,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
     activity_open: bool,
     /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
@@ -2049,6 +2087,9 @@ impl State {
             todo_open: false,
             changes_open: false,
             git_open: false,
+            share_source: None,
+            share_plan: None,
+            share_status: None,
             activity_open: false,
             rail_hover: None,
             editing_user: None,
@@ -3339,6 +3380,7 @@ pub fn run_with_automation(
         fonts,
         subagent_models,
         shortcuts,
+        share_source,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
     let executor_shared: Option<Rc<dyn CommandExecutor>> = command_executor.map(Rc::from);
@@ -3354,6 +3396,7 @@ pub fn run_with_automation(
     let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
     let automation_shared: Option<Rc<dyn AutomationSource>> = automation;
     let subagent_shared: Option<Rc<dyn SubagentModelSource>> = subagent_models;
+    let share_shared: Option<Rc<dyn ShareSource>> = share_source;
 
     let mut app = iced::application(
         move || {
@@ -3385,6 +3428,7 @@ pub fn run_with_automation(
             state.hooks_source = hooks_shared.clone();
             state.automation_source = automation_shared.clone();
             state.subagent_source = subagent_shared.clone();
+            state.share_source = share_shared.clone();
             // 子代理模型覆盖（T470）：启动读一次；用户级配置损坏不阻断启动，设置区显式提示。
             if subagent_shared.is_some() {
                 state.refresh_subagent_models();
@@ -3820,6 +3864,65 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::GitClose => {
             state.git_open = false;
+            return Task::none();
+        }
+        // T474／FR-844：分享预检 → 确认导出两段式；取消不生成包。
+        Message::SharePlanStart => {
+            let Some(source) = state.share_source.clone() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_source").to_string());
+                return Task::none();
+            };
+            let Some(session_id) = state.selected_session() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_session").to_string());
+                return Task::none();
+            };
+            match source.plan(&session_id) {
+                Ok(plan) => {
+                    state.share_plan = Some(plan);
+                    state.share_status = None;
+                }
+                Err(error) => {
+                    state.share_plan = None;
+                    state.share_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.share.failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::ShareConfirm => {
+            let Some(plan) = state.share_plan.clone() else {
+                return Task::none();
+            };
+            let Some(source) = state.share_source.clone() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_source").to_string());
+                return Task::none();
+            };
+            // 固定工作区内相对路径；装配根负责目录创建、越界拒绝与不覆盖。
+            let out = format!(".whcode/share/{}.json", plan.session_id);
+            match source.export(&plan.session_id, &out, &plan.confirmation) {
+                Ok(export) => {
+                    state.share_plan = None;
+                    state.share_status = Some(state.texts.resolve_fmt(
+                        "gui.share.done",
+                        &[("path", &export.path), ("hash", &export.sha256)],
+                    ));
+                }
+                Err(error) => {
+                    state.share_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.share.failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::ShareCancel => {
+            state.share_plan = None;
+            state.share_status = None;
             return Task::none();
         }
         Message::ChangesOpenFile(path) => {
@@ -9952,6 +10055,87 @@ fn marketplace_main_view(state: &State) -> Element<'_, Message> {
     .into()
 }
 
+/// 分享预检与确认面板（T474／FR-844）：先预览材料与降级，再凭令牌导出。
+///
+/// 取消不生成包；导出路径固定在工作区内，由装配根拒绝越界与覆盖。
+fn share_panel(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let close = button(colored_line("×", false, FONT_SM, subtle))
+        .on_press(Message::ShareCancel)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let mut body = column![
+        row![
+            rich_line(state.texts.resolve("gui.share.title"), false, FONT_BASE),
+            container(close)
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Right),
+        ]
+        .align_y(iced::Alignment::Center),
+    ]
+    .spacing(SPF_0_5);
+
+    if let Some(plan) = state.share_plan.as_ref() {
+        let events = plan.events.to_string();
+        let tasks = plan.tasks.to_string();
+        body = body.push(colored_line(
+            &state.texts.resolve_fmt(
+                "gui.share.materials",
+                &[("events", &events), ("tasks", &tasks)],
+            ),
+            false,
+            FONT_XS,
+            subtle,
+        ));
+        if plan.truncated {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.share.truncated"),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        }
+        let degraded = plan.degraded.total();
+        if degraded > 0 {
+            let count = degraded.to_string();
+            body = body.push(colored_line(
+                &state
+                    .texts
+                    .resolve_fmt("gui.share.degraded", &[("n", &count)]),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        }
+        let confirm = button(rich_line(
+            state.texts.resolve("gui.share.confirm"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShareConfirm)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
+        let cancel = button(rich_line(
+            state.texts.resolve("gui.share.cancel"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShareCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(row![confirm, cancel].spacing(SPF_1));
+    }
+    if let Some(status) = state.share_status.as_deref() {
+        body = body.push(colored_line(status, false, FONT_XS, subtle));
+    }
+    container(body)
+        .padding(SP_2)
+        .width(Length::Fill)
+        .style(move |_theme| card_style(theme))
+        .into()
+}
+
 /// 路径展示截断（保留尾部；只影响显示，不改变任何判定）。
 fn short_path(path: &str) -> String {
     const MAX_CHARS: usize = 80;
@@ -10312,6 +10496,20 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     }
+    // T474／FR-844：分享入口只在选中会话时出现；预检→确认两段式。
+    if state.selected.is_some() && !state.panels_open {
+        actions.push(
+            button(rich_line(
+                state.texts.resolve("gui.share.title"),
+                false,
+                FONT_CAPTION,
+            ))
+            .on_press(Message::SharePlanStart)
+            .padding([5, SP_2_5])
+            .style(move |_theme, status| control_button_style(main_theme, Emphasis::Ghost, status))
+            .into(),
+        );
+    }
     // 顶栏右侧常驻「设置」入口（whcode 也在顶栏给设置）。
     actions.push(
         button(rich_line(
@@ -10345,6 +10543,9 @@ fn view(state: &State) -> Element<'_, Message> {
     let mut card_body = column![top];
     if state.git_open {
         card_body = card_body.push(git_panel(state));
+    }
+    if state.share_plan.is_some() || state.share_status.is_some() {
+        card_body = card_body.push(share_panel(state));
     }
     card_body = card_body.push(hairline(main_theme)).push(body);
     let card = container(card_body.spacing(SPF_3).height(Length::Fill))
@@ -16008,5 +16209,76 @@ mod tests {
         assert_eq!(state.aux_view, Some(main_window::AuxView::Marketplace));
         let _ = update(&mut state, Message::SelectView(ViewId::Chat));
         assert!(state.aux_view.is_none());
+    }
+
+    /// T474／FR-844：分享预检→确认两段式；取消清空且不导出。
+    #[test]
+    fn share_plan_then_confirm_exports_and_cancel_clears() {
+        use std::cell::RefCell;
+        struct StubShare {
+            exports: RefCell<Vec<String>>,
+        }
+        impl ShareSource for StubShare {
+            fn plan(&self, session_id: &str) -> Result<whcode_app::share::SharePlan, WhError> {
+                Ok(whcode_app::share::SharePlan {
+                    session_id: session_id.to_string(),
+                    events: 2,
+                    tasks: 1,
+                    truncated: false,
+                    degraded: whcode_app::share::ShareIssueSummary::default(),
+                    confirmation: "token-1".to_string(),
+                })
+            }
+            fn export(
+                &self,
+                _session_id: &str,
+                out: &str,
+                confirmation: &str,
+            ) -> Result<whcode_app::share::ShareExport, WhError> {
+                assert_eq!(confirmation, "token-1", "确认令牌原样回传");
+                self.exports.borrow_mut().push(out.to_string());
+                Ok(whcode_app::share::ShareExport {
+                    path: out.to_string(),
+                    sha256: "abc".to_string(),
+                    bytes: 1,
+                    events: 2,
+                    tasks: 1,
+                    truncated: false,
+                    redacted: true,
+                    trace_level: "redacted".to_string(),
+                    degraded: 0,
+                })
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let share = Rc::new(StubShare {
+            exports: RefCell::new(Vec::new()),
+        });
+        state.share_source = Some(share.clone());
+        state.selected = Some(0);
+
+        let _ = update(&mut state, Message::SharePlanStart);
+        let plan = state.share_plan.as_ref().expect("预检结果");
+        assert_eq!(plan.events, 2);
+        assert!(state.share_status.is_none());
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::ShareCancel);
+        assert!(state.share_plan.is_none(), "取消清空");
+        assert!(share.exports.borrow().is_empty(), "取消不导出");
+
+        let _ = update(&mut state, Message::SharePlanStart);
+        let _ = update(&mut state, Message::ShareConfirm);
+        assert!(state.share_plan.is_none(), "确认后清空");
+        assert_eq!(share.exports.borrow().len(), 1, "确认后导出一次");
+        assert!(
+            state
+                .share_status
+                .as_deref()
+                .is_some_and(|text| text.contains("abc")),
+            "导出结果可读"
+        );
     }
 }

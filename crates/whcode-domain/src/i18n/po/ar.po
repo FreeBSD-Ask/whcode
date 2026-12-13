@@ -1382,6 +1382,36 @@ msgstr "تجاوزات نماذج الوكلاء الفرعيين"
 msgid "gui.settings.subagent.updated"
 msgstr "تم الحفظ"
 
+msgid "gui.share.cancel"
+msgstr "إلغاء"
+
+msgid "gui.share.confirm"
+msgstr "تأكيد التصدير"
+
+msgid "gui.share.degraded"
+msgstr "عناصر مختزلة {n} (ملفات لم تُرفع / عرض مبسّط)"
+
+msgid "gui.share.done"
+msgstr "تم التصدير: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "فشلت المشاركة: {error}"
+
+msgid "gui.share.materials"
+msgstr "الأحداث {events} · المهام {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "اختر جلسة أولاً"
+
+msgid "gui.share.no_source"
+msgstr "المشاركة غير موصولة (لم يُحقن مصدر المشاركة)"
+
+msgid "gui.share.title"
+msgstr "مشاركة الجلسة"
+
+msgid "gui.share.truncated"
+msgstr "الأحداث تتجاوز الحد؛ سيتم اقتطاع التصدير"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

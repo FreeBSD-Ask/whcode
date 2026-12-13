@@ -1382,6 +1382,36 @@ msgstr "Penimpaan model subagen"
 msgid "gui.settings.subagent.updated"
 msgstr "Disimpan"
 
+msgid "gui.share.cancel"
+msgstr "Batal"
+
+msgid "gui.share.confirm"
+msgstr "Konfirmasi ekspor"
+
+msgid "gui.share.degraded"
+msgstr "Item terdegradasi {n} (berkas belum diunggah / tampilan disederhanakan)"
+
+msgid "gui.share.done"
+msgstr "Diekspor: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Gagal membagikan: {error}"
+
+msgid "gui.share.materials"
+msgstr "Peristiwa {events} · tugas {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Pilih sesi terlebih dahulu"
+
+msgid "gui.share.no_source"
+msgstr "Berbagi belum tersambung (sumber berbagi tidak disuntikkan)"
+
+msgid "gui.share.title"
+msgstr "Bagikan sesi"
+
+msgid "gui.share.truncated"
+msgstr "Peristiwa melebihi batas; ekspor akan dipotong"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

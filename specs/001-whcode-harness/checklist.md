@@ -2462,8 +2462,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   已实现并有 2 项单测；导出主体含 `degraded` 分组、结果带降级总数，真实事件派生两类各 1 条的
   集成测试与“无降级为空”测试通过；凭据仍不出现。续：`plan_session` 预检令牌＋
   `export_session_confirmed` 二次确认（材料变化或令牌不符即拒绝且不写盘，2 项测试）；分享包不写
-  会话标识。**未取得**：二次确认 UI（无生产分享入口）、撤销／删除确认、服务端 TTL 告知（本地导出
-  无签名 URL，不适用）；故不勾选。
+  会话标识。**续（2026-12-14）**：GUI 两段式确认已落——`ShareSource` 由装配根实现，顶栏分享
+  入口只在选中会话时出现；确认面板显示事件／任务计数、截断与降级条数，确认才凭令牌导出、取消
+  不生成包；导出路径固定为工作区相对路径，越界／绝对路径／已存在目标均拒绝。gui 119（新增
+  预检／确认／取消 1 项）、bin 201、domain 92 通过；10 键 ×16 套文案同步 PO。
+  **未取得**：Web 分享确认路由、撤销／删除确认、服务端 TTL 告知（本地导出无签名 URL，不适用）；
+  故不勾选。
 
 - [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前

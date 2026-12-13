@@ -1382,6 +1382,36 @@ msgstr "Alt ajan model geçersiz kılmaları"
 msgid "gui.settings.subagent.updated"
 msgstr "Kaydedildi"
 
+msgid "gui.share.cancel"
+msgstr "İptal"
+
+msgid "gui.share.confirm"
+msgstr "Dışa aktarımı onayla"
+
+msgid "gui.share.degraded"
+msgstr "Kısıtlanmış öğeler {n} (yüklenmemiş dosyalar / sadeleştirilmiş görünüm)"
+
+msgid "gui.share.done"
+msgstr "Dışa aktarıldı: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Paylaşım başarısız: {error}"
+
+msgid "gui.share.materials"
+msgstr "Olaylar {events} · görevler {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Önce bir oturum seçin"
+
+msgid "gui.share.no_source"
+msgstr "Paylaşım bağlı değil (paylaşım kaynağı enjekte edilmedi)"
+
+msgid "gui.share.title"
+msgstr "Oturumu paylaş"
+
+msgid "gui.share.truncated"
+msgstr "Olaylar sınırı aşıyor; dışa aktarım kırpılacak"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

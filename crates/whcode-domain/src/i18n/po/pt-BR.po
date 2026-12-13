@@ -1382,6 +1382,36 @@ msgstr "Substituições de modelo de subagente"
 msgid "gui.settings.subagent.updated"
 msgstr "Salvo"
 
+msgid "gui.share.cancel"
+msgstr "Cancelar"
+
+msgid "gui.share.confirm"
+msgstr "Confirmar exportação"
+
+msgid "gui.share.degraded"
+msgstr "Itens degradados {n} (arquivos não enviados / exibição simplificada)"
+
+msgid "gui.share.done"
+msgstr "Exportado: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Falha ao compartilhar: {error}"
+
+msgid "gui.share.materials"
+msgstr "Eventos {events} · tarefas {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Selecione uma sessão primeiro"
+
+msgid "gui.share.no_source"
+msgstr "Compartilhamento não conectado (nenhuma fonte injetada)"
+
+msgid "gui.share.title"
+msgstr "Compartilhar sessão"
+
+msgid "gui.share.truncated"
+msgstr "Os eventos excedem o limite; a exportação será truncada"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

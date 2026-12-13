@@ -2103,8 +2103,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
             },
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "whcode_gui 顶栏分享（预检→确认，工作区内路径）",
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,

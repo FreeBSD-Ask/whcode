@@ -1382,6 +1382,36 @@ msgstr "সাবএজেন্ট মডেল ওভাররাইড"
 msgid "gui.settings.subagent.updated"
 msgstr "সংরক্ষিত"
 
+msgid "gui.share.cancel"
+msgstr "বাতিল"
+
+msgid "gui.share.confirm"
+msgstr "এক্সপোর্ট নিশ্চিত করুন"
+
+msgid "gui.share.degraded"
+msgstr "অবনমিত আইটেম {n} (আপলোড না হওয়া ফাইল / সরলীকৃত প্রদর্শন)"
+
+msgid "gui.share.done"
+msgstr "এক্সপোর্ট হয়েছে: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "শেয়ার ব্যর্থ: {error}"
+
+msgid "gui.share.materials"
+msgstr "ইভেন্ট {events} · কাজ {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "আগে একটি সেশন নির্বাচন করুন"
+
+msgid "gui.share.no_source"
+msgstr "শেয়ার সংযুক্ত নয় (শেয়ার উৎস ইনজেক্ট হয়নি)"
+
+msgid "gui.share.title"
+msgstr "সেশন শেয়ার করুন"
+
+msgid "gui.share.truncated"
+msgstr "ইভেন্ট সীমা ছাড়িয়েছে; এক্সপোর্ট কাটা হবে"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

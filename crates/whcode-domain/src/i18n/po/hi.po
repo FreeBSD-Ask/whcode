@@ -1382,6 +1382,36 @@ msgstr "सबएजेंट मॉडल ओवरराइड"
 msgid "gui.settings.subagent.updated"
 msgstr "सहेजा गया"
 
+msgid "gui.share.cancel"
+msgstr "रद्द करें"
+
+msgid "gui.share.confirm"
+msgstr "निर्यात की पुष्टि करें"
+
+msgid "gui.share.degraded"
+msgstr "अवनत आइटम {n} (अपलोड न हुई फ़ाइलें / सरलीकृत प्रदर्शन)"
+
+msgid "gui.share.done"
+msgstr "निर्यात हो गया: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "साझा करना विफल: {error}"
+
+msgid "gui.share.materials"
+msgstr "ईवेंट {events} · कार्य {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "पहले एक सत्र चुनें"
+
+msgid "gui.share.no_source"
+msgstr "साझा करना जुड़ा नहीं है (साझा स्रोत इंजेक्ट नहीं हुआ)"
+
+msgid "gui.share.title"
+msgstr "सत्र साझा करें"
+
+msgid "gui.share.truncated"
+msgstr "ईवेंट सीमा से अधिक हैं; निर्यात काटा जाएगा"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

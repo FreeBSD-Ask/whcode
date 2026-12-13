@@ -26,6 +26,7 @@ mod remote_projects;
 mod runtimes;
 mod sdk;
 mod serve;
+mod share_source;
 mod shell_tool;
 mod store_source;
 mod subagent_models;
@@ -485,6 +486,13 @@ fn gui_command(args: &[String]) -> ExitCode {
             )) as std::rc::Rc<dyn whcode_gui::BackgroundTaskSource>
         });
     // ADR-056 四端对等：GUI 与 TUI 共用同一执行器装配（写命令 + LLM）。
+    // T474／FR-844：分享预检与确认导出来源（同一工作区连接；库打开失败时未接入）。
+    let share_source: Option<std::rc::Rc<dyn whcode_gui::ShareSource>> = db.as_ref().map(|db| {
+        std::rc::Rc::new(share_source::WorkspaceShareSource::new(
+            workspace.clone(),
+            std::sync::Arc::clone(db),
+        )) as std::rc::Rc<dyn whcode_gui::ShareSource>
+    });
     let options = whcode_gui::RunOptions {
         theme: gui_theme,
         texts,
@@ -525,6 +533,7 @@ fn gui_command(args: &[String]) -> ExitCode {
             }),
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
+        share_source,
     };
     // T445／FR-816：Hook 设置面接真实数据源（配置＋持久信任；只读）。
     // 工作区库打开失败时注入 `None`——设置面板显式显示“未接入”，不伪造空列表。

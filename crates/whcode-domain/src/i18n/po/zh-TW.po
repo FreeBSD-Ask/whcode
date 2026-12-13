@@ -1382,6 +1382,36 @@ msgstr "子代理模型覆蓋"
 msgid "gui.settings.subagent.updated"
 msgstr "已儲存"
 
+msgid "gui.share.cancel"
+msgstr "取消"
+
+msgid "gui.share.confirm"
+msgstr "確認匯出"
+
+msgid "gui.share.degraded"
+msgstr "降級 {n} 項（未上傳檔案／簡化顯示）"
+
+msgid "gui.share.done"
+msgstr "已匯出：{path}（SHA-256 {hash}）"
+
+msgid "gui.share.failed"
+msgstr "分享失敗：{error}"
+
+msgid "gui.share.materials"
+msgstr "事件 {events} · 任務 {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "請先選擇一個工作階段"
+
+msgid "gui.share.no_source"
+msgstr "分享尚未接入（組裝根未提供）"
+
+msgid "gui.share.title"
+msgstr "分享工作階段"
+
+msgid "gui.share.truncated"
+msgstr "事件超過上限，匯出將截斷"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

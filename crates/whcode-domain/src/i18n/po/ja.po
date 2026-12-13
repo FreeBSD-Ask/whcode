@@ -1382,6 +1382,36 @@ msgstr "サブエージェントのモデル上書き"
 msgid "gui.settings.subagent.updated"
 msgstr "保存しました"
 
+msgid "gui.share.cancel"
+msgstr "キャンセル"
+
+msgid "gui.share.confirm"
+msgstr "エクスポートを確認"
+
+msgid "gui.share.degraded"
+msgstr "縮退 {n} 件（未アップロードのファイル／簡略表示）"
+
+msgid "gui.share.done"
+msgstr "エクスポート済み：{path}（SHA-256 {hash}）"
+
+msgid "gui.share.failed"
+msgstr "共有に失敗しました：{error}"
+
+msgid "gui.share.materials"
+msgstr "イベント {events} · タスク {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "先にセッションを選択してください"
+
+msgid "gui.share.no_source"
+msgstr "共有は未接続です（共有ソースが注入されていません）"
+
+msgid "gui.share.title"
+msgstr "セッションを共有"
+
+msgid "gui.share.truncated"
+msgstr "イベントが上限を超えたため、エクスポートは切り詰められます"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

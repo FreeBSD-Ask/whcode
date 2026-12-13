@@ -1382,6 +1382,36 @@ msgstr "하위 에이전트 모델 재정의"
 msgid "gui.settings.subagent.updated"
 msgstr "저장됨"
 
+msgid "gui.share.cancel"
+msgstr "취소"
+
+msgid "gui.share.confirm"
+msgstr "내보내기 확인"
+
+msgid "gui.share.degraded"
+msgstr "저하 항목 {n}개(업로드되지 않은 파일/간략 표시)"
+
+msgid "gui.share.done"
+msgstr "내보냄: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "공유 실패: {error}"
+
+msgid "gui.share.materials"
+msgstr "이벤트 {events} · 작업 {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "먼저 세션을 선택하세요"
+
+msgid "gui.share.no_source"
+msgstr "공유가 연결되지 않았습니다(공유 소스가 주입되지 않음)"
+
+msgid "gui.share.title"
+msgstr "세션 공유"
+
+msgid "gui.share.truncated"
+msgstr "이벤트가 한도를 초과하여 내보내기가 잘립니다"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

@@ -1382,6 +1382,36 @@ msgstr "Subagent model overrides"
 msgid "gui.settings.subagent.updated"
 msgstr "Saved"
 
+msgid "gui.share.cancel"
+msgstr "Cancel"
+
+msgid "gui.share.confirm"
+msgstr "Confirm export"
+
+msgid "gui.share.degraded"
+msgstr "Degraded items {n} (unuploaded files / simplified)"
+
+msgid "gui.share.done"
+msgstr "Exported: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Share failed: {error}"
+
+msgid "gui.share.materials"
+msgstr "Events {events} · tasks {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Select a session first"
+
+msgid "gui.share.no_source"
+msgstr "Sharing is not wired (no share source injected)"
+
+msgid "gui.share.title"
+msgstr "Share session"
+
+msgid "gui.share.truncated"
+msgstr "Events exceed the limit; the export will be truncated"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

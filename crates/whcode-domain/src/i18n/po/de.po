@@ -1382,6 +1382,36 @@ msgstr "Modellüberschreibungen für Subagenten"
 msgid "gui.settings.subagent.updated"
 msgstr "Gespeichert"
 
+msgid "gui.share.cancel"
+msgstr "Abbrechen"
+
+msgid "gui.share.confirm"
+msgstr "Export bestätigen"
+
+msgid "gui.share.degraded"
+msgstr "Reduzierte Einträge {n} (nicht hochgeladene Dateien / vereinfachte Anzeige)"
+
+msgid "gui.share.done"
+msgstr "Exportiert: {path} (SHA-256 {hash})"
+
+msgid "gui.share.failed"
+msgstr "Teilen fehlgeschlagen: {error}"
+
+msgid "gui.share.materials"
+msgstr "Ereignisse {events} · Aufgaben {tasks}"
+
+msgid "gui.share.no_session"
+msgstr "Wähle zuerst eine Sitzung"
+
+msgid "gui.share.no_source"
+msgstr "Teilen ist nicht angebunden (keine Quelle eingebunden)"
+
+msgid "gui.share.title"
+msgstr "Sitzung teilen"
+
+msgid "gui.share.truncated"
+msgstr "Ereignisse überschreiten das Limit; der Export wird gekürzt"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 
