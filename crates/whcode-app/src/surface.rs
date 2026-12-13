@@ -1234,7 +1234,7 @@ pub const SURFACES: &[SurfaceEntry] = &[
                 anchor: "TuiAction::LlmRun（剖面名→提示词两步输入 → llm_provider::TuiLlmExecutor::run）",
             },
             Support::Implemented {
-                anchor: "whcode_gui::State::submit_chat（对话视图，ADR-056）",
+                anchor: "whcode_gui::State::submit_chat（对话视图，ADR-056；模型与思考档位经 model_catalogue 选择，T469）",
             },
             Support::Implemented {
                 anchor: "POST /api/llm/run（handle_request_with_llm → whcode_app::turn::run_turn，FR-718）",

@@ -782,6 +782,12 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
 
+msgid "gui.chat.thinking"
+msgstr "مستوى التفكير"
+
+msgid "gui.chat.thinking.auto"
+msgstr "تلقائي"
+
 msgid "gui.checkpoints.degraded"
 msgstr "التراجع غير منفَّذ (التصفح فقط)"
 

@@ -384,6 +384,8 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
         &self,
         session_id: &str,
         provider: &str,
+        model: Option<&str>,
+        thinking_level: Option<&str>,
         prompt: &str,
         request_id: &str,
         progress: whcode_app::turn::TurnProgress<'_>,
@@ -415,9 +417,9 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
                 session_id: session_id.to_string(),
                 provider: provider.to_string(),
                 prompt: prompt.to_string(),
-                model: None,
+                model: model.map(str::to_string),
                 max_tokens: None,
-                thinking_level: None,
+                thinking_level: thinking_level.map(str::to_string),
                 request_id: Some(request_id.to_string()),
                 iterations_limit: None,
                 budget_tokens: None,
@@ -472,6 +474,14 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
             })
             .collect();
         Ok(parts.join(" · "))
+    }
+
+    fn model_catalogue(&self) -> Result<Vec<whcode_app::llm::ProfileCatalogue>, WhError> {
+        whcode_app::llm::model_catalogue(
+            &whcode_app::DefaultPolicy,
+            &whcode_app::actor_with_all_capabilities("gui-local"),
+            &self.llm.context(),
+        )
     }
 }
 

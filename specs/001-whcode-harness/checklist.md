@@ -2387,8 +2387,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   llm 91 全绿。**续（2026-12-12）**：显式档位选择贯通——`LlmRequest.thinking_level` 经
   `TurnRequest`／`LlmRunRequest` 到协议层（失效值留空不补、未请求取默认），CUI
   `llm run --thinking-level` 可用，越界／未声明显式报错；app 15、llm protocols 24、bin 195
-  全绿。**未取得**：显式档位选择与 turn 贯通（`LlmRequest` 档位字段）、非 OpenAI 兼容协议
-  档位形状、GUI/Web 滑杆控件、API Key 输入面（无控件、无掩码／明文查看与缩放测试）；故不勾选。
+  全绿。**续（2026-12-13）**：GUI 对话面已有模型级选择与按声明顺序的档位按钮组（自动＝
+  不请求；换模型未声明档位失效留空；换剖面清空选择并重读目录）；`GuiLlmExecutor` 增目录
+  读取与提交参数透传，gui 110（新增选择流 1 项）、app 483、llm 124、bin 198 全绿。
+  **未取得**：Web 档位控件、非 OpenAI 兼容协议档位形状、API Key 输入面（无控件、无掩码／
+  明文查看与缩放测试）；故不勾选。
 
 - [ ] Check 542: [missing] 子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态

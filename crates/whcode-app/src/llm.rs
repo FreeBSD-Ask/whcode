@@ -30,8 +30,12 @@ use std::time::Instant;
 use serde::Serialize;
 use serde_json::{Value, json};
 use whcode_domain::{ErrorCode, EventKind, WhError};
-use whcode_llm::http::profile::{ProviderProfile, ThoughtLevel};
+use whcode_llm::http::profile::ProviderProfile;
 use whcode_llm::{CancelToken, LlmRequest, Provider, TransportSnapshot, Usage};
+
+/// 思考档位类型再导出（T469／FR-839）：前端经 `whcode-app` 取得声明档位，
+/// 不直接依赖 `whcode-llm`（保持前端只依赖 app／domain 的分层，ADR-018 同类）。
+pub use whcode_llm::http::profile::ThoughtLevel;
 
 use crate::authz::{Actor, Capability, Policy, require};
 use crate::session::show_session;

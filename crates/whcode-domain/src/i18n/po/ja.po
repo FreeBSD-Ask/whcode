@@ -782,6 +782,12 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
 
+msgid "gui.chat.thinking"
+msgstr "思考レベル"
+
+msgid "gui.chat.thinking.auto"
+msgstr "自動"
+
 msgid "gui.checkpoints.degraded"
 msgstr "ロールバックは未実装です（参照のみ）"
 

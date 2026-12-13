@@ -782,6 +782,12 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
 
+msgid "gui.chat.thinking"
+msgstr "사고 수준"
+
+msgid "gui.chat.thinking.auto"
+msgstr "자동"
+
 msgid "gui.checkpoints.degraded"
 msgstr "롤백 미구현(조회만 가능)"
 

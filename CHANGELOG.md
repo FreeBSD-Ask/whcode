@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **GUI 模型级选择与思考档位控件（2026-12-13，T469 续）**：`GuiLlmExecutor` 增
+  `model_catalogue`（默认显式不支持）与 `run_with_progress` 的 `model`／`thinking_level`
+  参数，装配根把两者透传 `TurnRequest`；GUI 对话面在剖面选择后增加模型选择（目录来自当前
+  剖面）与按模型声明顺序的档位按钮组（“自动”＝不请求），换模型时未声明档位失效留空，
+  换剖面清空模型与档位并重读目录；`whcode_app::llm` 再导出 `ThoughtLevel` 保持前端分层。
+  2 键 ×13 套文案并同步 PO。gui 110（新增选择流 1 项）、app 483、llm 124、bin 198 全绿。
+  Web 档位控件、非 OpenAI 兼容协议档位形状与 API Key 输入面未取得。
 - **GUI 子代理模型三态编辑表单（2026-12-13，T470 续）**：`SubagentModelSource` 增
   `set_default`／`set_inherit_parent`／`set_explicit`（默认实现显式报“只读来源”），
   `SubagentModelStore` 以读—改—写（load→to_settings→变更→save）落盘；设置面板每行三按钮

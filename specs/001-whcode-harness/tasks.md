@@ -4470,8 +4470,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   未请求取模型默认」；CUI `llm run --thinking-level <档位>` 可用，
   `validate_thinking_level` 对未声明模型／未声明档位／越界显式报错（显式输入不静默丢弃）；
   Web 请求体接受 `thinking_level`。app 15、llm protocols 24、bin 195 全绿。
-  **未取得**：GUI/Web 滑杆控件、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini
-  的档位形状）；故不勾选。
+  **续（2026-12-13，GUI 模型级选择与档位控件）**：`GuiLlmExecutor` 增 `model_catalogue`
+  （默认显式不支持）与 `run_with_progress` 的 `model`／`thinking_level` 参数，装配根实现
+  透传 `TurnRequest`；GUI 对话面在剖面选择后增加模型选择（目录来自当前剖面）与按模型
+  声明顺序的档位按钮组（“自动”＝不请求，其余取声明值），换模型时未声明档位失效留空，
+  换剖面清空模型与档位选择并重读目录；`whcode_app::llm` 再导出 `ThoughtLevel` 保持前端
+  分层。app 483、llm 124、gui 110（新增模型与档位选择流 1 项）、bin 198 全绿。
+  **未取得**：Web 档位控件、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini
+  的档位形状）、API Key 输入面；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

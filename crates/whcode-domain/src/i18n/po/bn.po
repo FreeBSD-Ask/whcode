@@ -782,6 +782,12 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
 
+msgid "gui.chat.thinking"
+msgstr "চিন্তা স্তর"
+
+msgid "gui.chat.thinking.auto"
+msgstr "স্বয়ংক্রিয়"
+
 msgid "gui.checkpoints.degraded"
 msgstr "rollback তৈরি হয়নি (কেবল দেখা যায়)"
 

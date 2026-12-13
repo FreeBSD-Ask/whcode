@@ -782,6 +782,12 @@ msgstr "可用命令：/new /rename /archive /unarchive /delete /models /theme /
 msgid "gui.chat.slash.unknown"
 msgstr "未知命令：/{name}"
 
+msgid "gui.chat.thinking"
+msgstr "思考档位"
+
+msgid "gui.chat.thinking.auto"
+msgstr "自动"
+
 msgid "gui.checkpoints.degraded"
 msgstr "回滚未实现（仅浏览）"
 

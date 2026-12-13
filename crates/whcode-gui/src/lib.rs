@@ -245,6 +245,7 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// 发起一次真实调用（**阻塞至 turn 完成**；在调用方的后台线程上执行，不冻结界面）。
     /// 会话取 GUI 当前选中会话；`request_id` 由调用方预生成并传入（确定性取消，
     /// ADR-087 修订：与 TUI/CUI 显式 `--request-id` 同口径，取消不再从摘要反解析）；
+    /// `model` 与 `thinking_level` 为会话级选择（T469／FR-839；`None` = 剖面默认／自动档位），
     /// `progress` 逐块回调累计块数（回调必须非阻塞、有损可接受）。
     ///
     /// # Errors
@@ -255,6 +256,8 @@ pub trait GuiLlmExecutor: Send + Sync {
         &self,
         session_id: &str,
         provider: &str,
+        model: Option<&str>,
+        thinking_level: Option<&str>,
         prompt: &str,
         request_id: &str,
         progress: whcode_app::turn::TurnProgress<'_>,
@@ -271,6 +274,20 @@ pub trait GuiLlmExecutor: Send + Sync {
 
     /// 可选剖面名清单（注册表顺序；对话视图显示与默认选择用）。
     fn profiles(&self) -> Vec<String>;
+
+    /// 剖面模型目录（T469／FR-839）：按剖面给出模型与声明档位，前端据此渲染
+    /// 模型选择与思考档位控件。默认显式不支持——未接线时错误可见（FR-620），
+    /// 不伪造目录。
+    ///
+    /// # Errors
+    ///
+    /// 剖面未注册或装配未接线时返回 [`WhError`]。
+    fn model_catalogue(&self) -> Result<Vec<whcode_app::llm::ProfileCatalogue>, WhError> {
+        Err(WhError::new(
+            whcode_domain::ErrorCode::NotSupported,
+            "未注入 LLM 执行器：模型目录不可用（装配根未接线）",
+        ))
+    }
 
     /// 模型目录摘要（T393／llm.models）：剖面 × 默认模型 × 可选模型清单。
     /// 默认显式不支持——未接线时错误可见（FR-620），不伪造目录。
@@ -1391,6 +1408,10 @@ enum Message {
     // —— 对话（ADR-056）——
     /// 剖面名输入。
     ChatProviderChanged(String),
+    /// 模型选择（T469／FR-839；取值来自当前剖面的模型目录）。
+    ChatModelChanged(String),
+    /// 思考档位选择（T469／FR-839；`None` = 自动，由协议层取模型默认档位）。
+    ChatThinkingChanged(Option<String>),
     /// 提示词输入。
     ChatInputChanged(String),
     /// 复制一段文本到剪贴板（T464／FR-834：用户消息的复制入口）。
@@ -1668,6 +1689,14 @@ struct State {
     chat_history: Vec<(String, String)>,
     /// 对话视图：剖面名（默认取执行器剖面清单首项）。
     chat_provider: String,
+    /// 对话视图：模型覆盖（T469／FR-839；`None` = 剖面默认模型）。
+    chat_model: Option<String>,
+    /// 对话视图：思考档位（T469／FR-839；`None` = 自动，由协议层取模型默认档位）。
+    chat_thinking: Option<String>,
+    /// 剖面模型目录缓存（T469／FR-839；`None` = 未读取或读取失败，错误另存）。
+    chat_catalogue: Option<Vec<whcode_app::llm::ProfileCatalogue>>,
+    /// 模型目录读取失败文案（未接线／剖面不可用时显式，不伪造目录）。
+    chat_catalogue_error: Option<String>,
     /// 对话视图：提示词输入。
     chat_input: String,
     /// 草稿归属会话（T442）：切换会话时据此保存／恢复，避免把 A 的草稿写给 B。
@@ -1896,6 +1925,15 @@ impl State {
             .as_ref()
             .and_then(|llm| llm.profiles().into_iter().next())
             .unwrap_or_default();
+        // T469／FR-839：模型目录在装配时读一次（内存注册表，无网络）；失败显式留错，
+        // 选择器不渲染伪造目录。
+        let (chat_catalogue, chat_catalogue_error) = match llm.as_ref() {
+            Some(llm) => match llm.model_catalogue() {
+                Ok(catalogue) => (Some(catalogue), None),
+                Err(err) => (None, Some(err.to_string())),
+            },
+            None => (None, None),
+        };
         let mut state = Self {
             source,
             texts,
@@ -1967,6 +2005,10 @@ impl State {
             chat_streaming: String::new(),
             chat_history: Vec::new(),
             chat_provider,
+            chat_model: None,
+            chat_thinking: None,
+            chat_catalogue,
+            chat_catalogue_error,
             chat_input: String::new(),
             draft_owner: None,
             draft_saved: None,
@@ -3100,6 +3142,82 @@ impl State {
             .unwrap_or_default()
     }
 
+    /// 重读剖面模型目录（T469；内存注册表，无网络）；失败显式留错并清空旧目录，
+    /// 不让过期目录冒充当前状态。
+    fn refresh_chat_catalogue(&mut self) {
+        let Some(llm) = self.llm.clone() else {
+            self.chat_catalogue = None;
+            self.chat_catalogue_error = None;
+            return;
+        };
+        match llm.model_catalogue() {
+            Ok(catalogue) => {
+                self.chat_catalogue = Some(catalogue);
+                self.chat_catalogue_error = None;
+            }
+            Err(err) => {
+                self.chat_catalogue = None;
+                self.chat_catalogue_error = Some(err.to_string());
+            }
+        }
+    }
+
+    /// 当前剖面的模型目录项（剖面名为空时取首项，与提交口径一致）。
+    fn current_profile_catalogue(&self) -> Option<&whcode_app::llm::ProfileCatalogue> {
+        let catalogue = self.chat_catalogue.as_ref()?;
+        let name = self.chat_provider.trim();
+        if name.is_empty() {
+            catalogue.first()
+        } else {
+            catalogue.iter().find(|entry| entry.name == name)
+        }
+    }
+
+    /// 当前生效模型（会话级选择；未选择时为剖面默认模型）。
+    fn effective_chat_model(&self) -> Option<String> {
+        self.chat_model.clone().or_else(|| {
+            self.current_profile_catalogue()
+                .map(|profile| profile.default_model.clone())
+        })
+    }
+
+    /// 当前生效模型声明的思考档位（T469；空 = 未声明，不渲染档位控件）。
+    fn current_thought_levels(&self) -> Vec<whcode_app::llm::ThoughtLevel> {
+        let Some(profile) = self.current_profile_catalogue() else {
+            return Vec::new();
+        };
+        let model = self.chat_model.as_deref().unwrap_or(&profile.default_model);
+        profile
+            .models
+            .iter()
+            .find(|option| option.id == model)
+            .map(|option| option.thought_levels.clone())
+            .unwrap_or_default()
+    }
+
+    /// 切换剖面（T469）：模型与档位选择随剖面失效（新目录可能不含旧模型），
+    /// 目录重读；旧的显式选择不跨剖面沿用，避免把 A 的模型名发给 B。
+    fn set_chat_provider(&mut self, value: String) {
+        self.chat_provider = value;
+        self.chat_model = None;
+        self.chat_thinking = None;
+        self.refresh_chat_catalogue();
+    }
+
+    /// 切换模型（T469）：新模型未声明当前档位时失效留空（不补默认、不改写值）。
+    fn set_chat_model(&mut self, value: String) {
+        self.chat_model = Some(value);
+        if let Some(selected) = self.chat_thinking.as_deref() {
+            let declared = self
+                .current_thought_levels()
+                .iter()
+                .any(|level| level.value == selected);
+            if !declared {
+                self.chat_thinking = None;
+            }
+        }
+    }
+
     fn current_session_title(&self) -> String {
         self.selected
             .and_then(|index| self.sidebar_sessions.get(index))
@@ -4095,7 +4213,9 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 return iced::exit();
             }
         }
-        Message::ChatProviderChanged(value) => state.chat_provider = value,
+        Message::ChatProviderChanged(value) => state.set_chat_provider(value),
+        Message::ChatModelChanged(value) => state.set_chat_model(value),
+        Message::ChatThinkingChanged(value) => state.chat_thinking = value,
         Message::ChatInputChanged(value) => state.chat_input = value,
         Message::CopyText(text) => return iced::clipboard::write(text),
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
@@ -5050,6 +5170,20 @@ fn chat_submit(state: &mut State) -> Task<Message> {
     } else {
         state.chat_provider.trim().to_string()
     };
+    // T469／FR-839：模型与思考档位取提交时快照（None = 剖面默认／自动档位）；
+    // 后台线程只持有这两个字符串，不再读界面状态。
+    let model = state
+        .chat_model
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    let thinking_level = state
+        .chat_thinking
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
     let prompt = std::mem::take(&mut state.chat_input);
     // 草稿已转为正式提示：清空持久化草稿（保留 draft_owner，后续输入继续归属本会话）。
     state.save_draft();
@@ -5089,6 +5223,8 @@ fn chat_submit(state: &mut State) -> Task<Message> {
         let result = llm.run_with_progress(
             &session,
             &provider,
+            model.as_deref(),
+            thinking_level.as_deref(),
             &prompt,
             &request_id,
             &progress,
@@ -7741,6 +7877,78 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         .padding([SP_1, SP_2])
         .text_size(FONT_SM)
         .width(Length::Fixed(210.0));
+    // 模型级选择（T469／FR-839）：当前剖面的模型目录；未声明目录时不渲染，
+    // 不伪造空清单。选中值未选择时显示剖面默认模型（与提交口径一致）。
+    let profile_models: Vec<String> = state
+        .current_profile_catalogue()
+        .map(|profile| {
+            profile
+                .models
+                .iter()
+                .map(|option| option.id.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let chat_model_selected = state
+        .effective_chat_model()
+        .filter(|id| profile_models.contains(id));
+    let chat_model_picker = (!profile_models.is_empty()).then(|| {
+        pick_list(
+            profile_models,
+            chat_model_selected,
+            Message::ChatModelChanged,
+        )
+        .placeholder(state.texts.resolve("gui.chat.model.choose"))
+        .padding([SP_1, SP_2])
+        .text_size(FONT_SM)
+        .width(Length::Fixed(180.0))
+    });
+    // 思考档位（T469／FR-839）：只渲染当前模型声明的档位（顺序即声明顺序）；
+    // “自动”= 未请求（协议层取模型默认）；失效档位已在状态切换时留空，不在此补。
+    let thought_levels = state.current_thought_levels();
+    let thinking_chip = |value: Option<String>, label: String| {
+        let active = state.chat_thinking == value;
+        button(rich_line(&label, false, FONT_XS))
+            .on_press_maybe(
+                (!state.turn_running).then_some(Message::ChatThinkingChanged(value.clone())),
+            )
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| {
+                control_button_style(
+                    theme,
+                    if active {
+                        Emphasis::Secondary
+                    } else {
+                        Emphasis::Ghost
+                    },
+                    status,
+                )
+            })
+    };
+    let mut thinking_chips: Vec<Element<'_, Message>> = Vec::new();
+    if !thought_levels.is_empty() {
+        thinking_chips.push(colored_line(
+            state.texts.resolve("gui.chat.thinking"),
+            false,
+            FONT_XS,
+            control_colors(theme).subtle,
+        ));
+        thinking_chips.push(
+            thinking_chip(
+                None,
+                state.texts.resolve("gui.chat.thinking.auto").to_string(),
+            )
+            .into(),
+        );
+        for level in &thought_levels {
+            let label = if level.label.trim().is_empty() {
+                level.value.clone()
+            } else {
+                level.label.clone()
+            };
+            thinking_chips.push(thinking_chip(Some(level.value.clone()), label).into());
+        }
+    }
     // 计划模式切换器（ADR-102：whcode 把权限模式放在 composer 内，一眼可见当前态）。
     // 状态取自 `snapshot.plan_active`（`plan::is_active` 的只读镜像），不本地缓存，
     // 避免与命令层真实状态漂移。
@@ -8290,11 +8498,17 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     );
     composer_column = composer_column.push(
         // 第二行：模型选择（左）与次要动作（右）。
-        row(mirrored_order(
-            rtl,
-            vec![
+        row(mirrored_order(rtl, {
+            let mut items: Vec<Element<'_, Message>> = vec![
                 colored_line(provider_label, false, FONT_XS, subtle),
                 model_picker.into(),
+            ];
+            // T469／FR-839：模型覆盖与思考档位紧随剖面选择；未声明不渲染。
+            if let Some(picker) = chat_model_picker {
+                items.push(picker.into());
+            }
+            items.append(&mut thinking_chips);
+            items.extend([
                 // 计划模式紧随模型选择（whcode 权限模式同位置）。
                 plan_toggle.into(),
                 container(column![]).width(Length::Fill).into(),
@@ -8303,8 +8517,9 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                 models.into(),
                 add_model.into(),
                 cancel.into(),
-            ],
-        ))
+            ]);
+            items
+        }))
         .spacing(SPF_1_5)
         .align_y(iced::Alignment::Center),
     );
@@ -11852,6 +12067,8 @@ mod tests {
             &self,
             _session_id: &str,
             _provider: &str,
+            _model: Option<&str>,
+            _thinking_level: Option<&str>,
             _prompt: &str,
             request_id: &str,
             progress: whcode_app::turn::TurnProgress<'_>,
@@ -11969,6 +12186,148 @@ mod tests {
         );
         assert!(!state.turn_running, "完成后解除运行态");
         assert!(state.active_request_id.is_none(), "完成后必须复位请求 ID");
+    }
+
+    /// T469／FR-839：模型级选择与思考档位——目录来自执行器；换模型时未声明档位
+    /// 失效留空；提交把模型与档位透传给执行器；换剖面清空旧选择。
+    #[test]
+    fn chat_model_and_thinking_selection_flow() {
+        use std::sync::Mutex;
+
+        struct CatalogueLlm {
+            catalogue: Vec<whcode_app::llm::ProfileCatalogue>,
+            captured: Mutex<Vec<(Option<String>, Option<String>)>>,
+        }
+        impl GuiLlmExecutor for CatalogueLlm {
+            fn run_with_progress(
+                &self,
+                _session_id: &str,
+                _provider: &str,
+                model: Option<&str>,
+                thinking_level: Option<&str>,
+                _prompt: &str,
+                _request_id: &str,
+                _progress: whcode_app::turn::TurnProgress<'_>,
+                _observer: Option<whcode_app::turn::TurnObserver<'_>>,
+                _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
+            ) -> Result<String, WhError> {
+                self.captured.lock().expect("锁").push((
+                    model.map(str::to_string),
+                    thinking_level.map(str::to_string),
+                ));
+                Ok("provider=stub completed=true".to_string())
+            }
+            fn cancel(&self, _request_id: &str) -> Result<String, WhError> {
+                Ok(String::new())
+            }
+            fn profiles(&self) -> Vec<String> {
+                self.catalogue
+                    .iter()
+                    .map(|profile| profile.name.clone())
+                    .collect()
+            }
+            fn model_catalogue(&self) -> Result<Vec<whcode_app::llm::ProfileCatalogue>, WhError> {
+                Ok(self.catalogue.clone())
+            }
+        }
+
+        let level = |value: &str| whcode_app::llm::ThoughtLevel {
+            value: value.to_string(),
+            label: String::new(),
+        };
+        let model =
+            |id: &str, levels: Vec<whcode_app::llm::ThoughtLevel>| whcode_app::llm::ModelOption {
+                id: id.to_string(),
+                label: id.to_string(),
+                capabilities: Vec::new(),
+                thought_level_default: levels.first().map(|level| level.value.clone()),
+                thought_levels: levels,
+            };
+        let llm = std::sync::Arc::new(CatalogueLlm {
+            catalogue: vec![
+                whcode_app::llm::ProfileCatalogue {
+                    name: "zai".to_string(),
+                    protocol: "openai".to_string(),
+                    default_model: "GLM-5.4".to_string(),
+                    models: vec![
+                        model("GLM-5.4", vec![level("low"), level("high")]),
+                        model("GLM-5.3", vec![level("low")]),
+                    ],
+                },
+                whcode_app::llm::ProfileCatalogue {
+                    name: "other".to_string(),
+                    protocol: "openai".to_string(),
+                    default_model: "plain".to_string(),
+                    models: vec![model("plain", Vec::new())],
+                },
+            ],
+            captured: Mutex::new(Vec::new()),
+        });
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(
+            source,
+            I18n::default(),
+            GuiTheme::EinkDay,
+            None,
+            Some(llm.clone()),
+        );
+        state.selected = Some(0);
+        state.chat_input = "提示词".to_string();
+        // 目录在装配时读入；默认模型声明 low／high 两档。
+        assert_eq!(state.chat_provider, "zai");
+        assert_eq!(state.effective_chat_model().as_deref(), Some("GLM-5.4"));
+        assert_eq!(
+            state
+                .current_thought_levels()
+                .iter()
+                .map(|level| level.value.as_str())
+                .collect::<Vec<_>>(),
+            ["low", "high"]
+        );
+
+        // 选档后切到只声明 low 的模型：high 失效留空（不补默认）。
+        let _ = update(
+            &mut state,
+            Message::ChatThinkingChanged(Some("high".to_string())),
+        );
+        let _ = update(&mut state, Message::ChatModelChanged("GLM-5.3".to_string()));
+        assert_eq!(state.chat_thinking, None, "新模型未声明 high，失效留空");
+        // 选新模型声明内的档位后提交：模型与档位透传执行器。
+        let _ = update(
+            &mut state,
+            Message::ChatThinkingChanged(Some("low".to_string())),
+        );
+        let _ = update(&mut state, Message::ChatSubmit);
+        let mut captured = None;
+        for _ in 0..100 {
+            let guard = llm.captured.lock().expect("锁");
+            if let Some(item) = guard.first() {
+                captured = Some(item.clone());
+                break;
+            }
+            drop(guard);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(
+            captured,
+            Some((Some("GLM-5.3".to_string()), Some("low".to_string()))),
+            "提交必须携带会话级模型与档位"
+        );
+        // 单测不执行 Task：手动派发 ChatDone 解除运行态（运行期其余消息被冻结门挡住）。
+        let _ = update(
+            &mut state,
+            Message::ChatDone(Ok("provider=stub completed=true".to_string())),
+        );
+
+        // 换剖面：模型与档位选择作废，目录重读（新剖面无档位声明）。
+        let _ = update(
+            &mut state,
+            Message::ChatProviderChanged("other".to_string()),
+        );
+        assert_eq!(state.chat_model, None, "换剖面清空模型选择");
+        assert_eq!(state.chat_thinking, None, "换剖面清空档位选择");
+        assert_eq!(state.effective_chat_model().as_deref(), Some("plain"));
+        assert!(state.current_thought_levels().is_empty());
     }
 
     /// Phase 2：ChatDone 正确解除 turn_running 并落结果（成功路径）。

@@ -782,6 +782,12 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
 
+msgid "gui.chat.thinking"
+msgstr "سوچ سطح"
+
+msgid "gui.chat.thinking.auto"
+msgstr "خودکار"
+
 msgid "gui.checkpoints.degraded"
 msgstr "رول بیک ابھی نہیں بنایا گیا (صرف براؤزنگ)"
 
