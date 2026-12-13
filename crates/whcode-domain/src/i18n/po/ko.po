@@ -1286,6 +1286,33 @@ msgstr "저장 실패: {error}"
 msgid "gui.settings.saved"
 msgstr "저장됨"
 
+msgid "gui.settings.subagent.failed"
+msgstr "읽기 실패: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "미연결(하위 에이전트 모델 설정이 주입되지 않음)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "상태 새로 고침"
+
+msgid "gui.settings.subagent.reset"
+msgstr "기본값으로 재설정"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "기본값으로 재설정했습니다"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "기본(기본 규칙)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "모델 지정"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "상위 모델 따르기"
+
+msgid "gui.settings.subagent.title"
+msgstr "하위 에이전트 모델 재정의"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

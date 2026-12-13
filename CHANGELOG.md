@@ -13,6 +13,10 @@
 
 ### 变更
 
+- **GUI 子代理模型覆盖设置面板（2026-12-13，T470 续）**：GUI 注入 `SubagentModelSource`
+  （装配根以同一 `SubagentModelStore` 实现），设置面板新增“子代理模型覆盖”节——刷新三态行
+  （默认／跟随主模型／指定 provider/model@档位）、恢复默认（写入后回读，失败保留错误）、
+  未接入显式；9 键 ×13 套文案并同步 PO。gui 108 全绿。事件镜像、会话目录与三态编辑表单未取得。
 - **子代理模型覆盖持久化（2026-12-13，T470 续）**：`PersistedBuiltinModels`（schema v1）与裁决
   设置同源往返，版本／闭集／冲突／空值／超长显式拒绝；`SubagentModelStore` 存放于**用户级配置
   目录**（工作区之外，ADR-125 同类信任边界；`WHCODE_CONFIG_DIR` 可重定向），缺失＝全默认、

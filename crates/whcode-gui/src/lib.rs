@@ -933,6 +933,8 @@ pub struct RunOptions {
     pub settings: Option<Rc<dyn SettingsStore>>,
     /// 字体状态来源（T445；`None` = 未接入，字体区显式提示）。
     pub fonts: Option<Rc<dyn FontsSource>>,
+    /// 子代理模型覆盖来源（T470／FR-840；`None` = 未接入，设置区显式提示）。
+    pub subagent_models: Option<Rc<dyn SubagentModelSource>>,
     /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（来自 `ui.shortcuts`）。
     /// 空 = 全用注册表默认值；非法项在装配期已由配置校验拒绝。
     pub shortcuts: Vec<(String, String)>,
@@ -1240,6 +1242,52 @@ pub trait AutomationSource {
     fn tasks(&self) -> Result<Vec<AutomationTaskRow>, WhError>;
 }
 
+/// 一条内置子代理的模型覆盖状态行（T470／FR-840；只读，不含凭据）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubagentModelRow {
+    /// 内置代理名（`general-purpose`／`Explore`）。
+    pub agent: String,
+    /// 三态之一。
+    pub state: SubagentModelState,
+}
+
+/// 内置子代理模型覆盖的三态（GUI 视图，无生命周期参数）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SubagentModelState {
+    /// 未设置，走默认规则。
+    Default,
+    /// 跟随主模型。
+    InheritParent,
+    /// 指定模型。
+    Explicit {
+        /// 供应商。
+        provider: String,
+        /// 模型。
+        model: String,
+        /// 思考档位（可空）。
+        thought: Option<String>,
+    },
+}
+
+/// 子代理模型覆盖来源（装配根实现；用户级配置目录，工作区之外）。
+///
+/// GUI 只消费三态行与执行重置，不自行读写文件系统（分层门禁）。
+pub trait SubagentModelSource {
+    /// 两个内置代理的三态（顺序固定为注册表顺序）。
+    ///
+    /// # Errors
+    ///
+    /// 配置读取或校验失败时返回 [`WhError`]（不伪造全默认）。
+    fn rows(&self) -> Result<Vec<SubagentModelRow>, WhError>;
+
+    /// 恢复全部默认（删除用户级设置文件）。
+    ///
+    /// # Errors
+    ///
+    /// 写入失败时返回 [`WhError`]。
+    fn reset(&self) -> Result<(), WhError>;
+}
+
 /// side pane 标签（T443）：文件树、任务与会话 diff，共享右侧面板。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SidePaneTab {
@@ -1371,6 +1419,10 @@ enum Message {
     HookRevoke(String),
     /// 设置面板：重新查询工作区定时任务（T450／FR-821；只读，不调度）。
     AutomationRefresh,
+    /// 设置面板：重新查询子代理模型覆盖三态（T470／FR-840；读用户级配置）。
+    SubagentRefresh,
+    /// 设置面板：恢复子代理模型覆盖为全部默认（T470／FR-840；写用户级配置）。
+    SubagentReset,
     /// 设置面板：字号减小（步长 10，夹在 80..=160；T445／FR-816）。
     FontScaleDecrease,
     /// 设置面板：字号增大（步长 10，夹在 80..=160；T445／FR-816）。
@@ -1689,6 +1741,11 @@ struct State {
     automation_tasks: Option<Vec<AutomationTaskRow>>,
     /// 自动化任务查询反馈（错误或未接入说明）。
     automation_status: Option<String>,
+    /// 子代理模型覆盖来源与上次查询结果（T470／FR-840；`None` = 未接入／未查询）。
+    subagent_source: Option<Rc<dyn SubagentModelSource>>,
+    subagent_rows: Option<Vec<SubagentModelRow>>,
+    /// 子代理模型覆盖反馈（错误、未接入或重置结果）。
+    subagent_status: Option<String>,
     /// 最近一次查看的检查点（FR-748；空＝尚未查看）。
     checkpoints: Vec<CheckpointItem>,
     /// 检查点所属任务。
@@ -1811,6 +1868,9 @@ impl State {
             automation_source: None,
             automation_tasks: None,
             automation_status: None,
+            subagent_source: None,
+            subagent_rows: None,
+            subagent_status: None,
             size: WINDOW_SIZE,
             executor,
             llm,
@@ -2495,6 +2555,64 @@ impl State {
         }
     }
 
+    /// 刷新内置子代理的模型覆盖三态（T470／FR-840；读用户级配置，不触库）。
+    fn refresh_subagent_models(&mut self) {
+        match self.subagent_source.clone() {
+            Some(source) => match source.rows() {
+                Ok(rows) => {
+                    self.subagent_rows = Some(rows);
+                    self.subagent_status = None;
+                }
+                Err(err) => {
+                    self.subagent_rows = None;
+                    self.subagent_status = Some(self.texts.resolve_fmt(
+                        "gui.settings.subagent.failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            },
+            None => {
+                self.subagent_rows = None;
+                self.subagent_status = Some(
+                    self.texts
+                        .resolve("gui.settings.subagent.no_source")
+                        .to_string(),
+                );
+            }
+        }
+    }
+
+    /// 恢复全部默认（T470／FR-840）：写入后立即回读，状态行给出可读结果。
+    fn reset_subagent_models(&mut self) {
+        let Some(source) = self.subagent_source.clone() else {
+            self.subagent_status = Some(
+                self.texts
+                    .resolve("gui.settings.subagent.no_source")
+                    .to_string(),
+            );
+            return;
+        };
+        match source.reset() {
+            Ok(()) => {
+                // 先回读（读取失败时保留错误状态），成功才标注重置完成。
+                self.refresh_subagent_models();
+                if self.subagent_status.is_none() {
+                    self.subagent_status = Some(
+                        self.texts
+                            .resolve("gui.settings.subagent.reset_done")
+                            .to_string(),
+                    );
+                }
+            }
+            Err(err) => {
+                self.subagent_status = Some(self.texts.resolve_fmt(
+                    "gui.settings.subagent.failed",
+                    &[("error", &err.to_string())],
+                ));
+            }
+        }
+    }
+
     /// 回合结束后按 FIFO 执行等待的目标命令（T447：入队保序）。
     ///
     /// 执行失败逐条显式落 `op_feedback`，不阻断后续条目；队列在取出前复制，
@@ -2873,6 +2991,7 @@ pub fn run_with_automation(
         background_tasks,
         settings,
         fonts,
+        subagent_models,
         shortcuts,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
@@ -2888,6 +3007,7 @@ pub fn run_with_automation(
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
     let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
     let automation_shared: Option<Rc<dyn AutomationSource>> = automation;
+    let subagent_shared: Option<Rc<dyn SubagentModelSource>> = subagent_models;
 
     let mut app = iced::application(
         move || {
@@ -2918,6 +3038,11 @@ pub fn run_with_automation(
             state.fonts_source = fonts_shared.clone();
             state.hooks_source = hooks_shared.clone();
             state.automation_source = automation_shared.clone();
+            state.subagent_source = subagent_shared.clone();
+            // 子代理模型覆盖（T470）：启动读一次；用户级配置损坏不阻断启动，设置区显式提示。
+            if subagent_shared.is_some() {
+                state.refresh_subagent_models();
+            }
             // 工作区顶栏状态（T465／FR-835）：启动读一次；git 不可用不阻断启动，
             // 顶栏显示显式失败原因（零变更与“未取得”不混淆）。
             match executor_shared.as_ref() {
@@ -3600,6 +3725,14 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::AutomationRefresh => {
             state.refresh_automation();
+            return Task::none();
+        }
+        Message::SubagentRefresh => {
+            state.refresh_subagent_models();
+            return Task::none();
+        }
+        Message::SubagentReset => {
+            state.reset_subagent_models();
             return Task::none();
         }
         Message::FontScaleDecrease => {
@@ -9785,6 +9918,71 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
         None => body = body.push(empty()),
     }
 
+    // 子代理模型覆盖（T470／FR-840）：用户级配置目录（工作区之外），只读三态；重置写回默认。
+    body = body.push(heading("gui.settings.subagent.title"));
+    let refresh_subagent = button(rich_line(
+        state.texts.resolve("gui.settings.subagent.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::SubagentRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let reset_subagent = button(rich_line(
+        state.texts.resolve("gui.settings.subagent.reset"),
+        false,
+        FONT_XS,
+    ))
+    .on_press_maybe(
+        state
+            .subagent_source
+            .is_some()
+            .then_some(Message::SubagentReset),
+    )
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(row![refresh_subagent, reset_subagent].spacing(SPF_1));
+    if let Some(status) = state.subagent_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.subagent_rows.as_deref() {
+        Some(rows) if !rows.is_empty() => {
+            for row in rows
+                .iter()
+                .take(whcode_app::subagent_model::BUILTIN_AGENTS.len())
+            {
+                let mut line = format!("{} · ", row.agent);
+                match &row.state {
+                    SubagentModelState::Default => {
+                        line.push_str(state.texts.resolve("gui.settings.subagent.state_default"));
+                    }
+                    SubagentModelState::InheritParent => {
+                        line.push_str(state.texts.resolve("gui.settings.subagent.state_inherit"));
+                    }
+                    SubagentModelState::Explicit {
+                        provider,
+                        model,
+                        thought,
+                    } => {
+                        line.push_str(state.texts.resolve("gui.settings.subagent.state_explicit"));
+                        line.push_str(&format!(" {provider}/{model}"));
+                        if let Some(thought) = thought.as_deref() {
+                            line.push_str(&format!(" @{thought}"));
+                        }
+                    }
+                }
+                body = body.push(rich_line(&line, false, FONT_XS));
+            }
+        }
+        Some(_) => body = body.push(empty()),
+        None => body = body.push(empty()),
+    }
+
     // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
     // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
     body = body.push(heading("settings.panels.usage.title"));
@@ -13879,6 +14077,86 @@ mod tests {
         let shown = short_path(&long);
         assert!(shown.chars().count() <= 81, "显示有界");
         assert!(shown.starts_with('…') && shown.ends_with("tail"));
+    }
+
+    /// T470／FR-840：子代理三态刷新与恢复默认都显式；未接入不得冒充全默认。
+    #[test]
+    fn subagent_settings_refresh_and_reset_are_explicit() {
+        use std::cell::{Cell, RefCell};
+        struct StubSource {
+            rows: RefCell<Vec<SubagentModelRow>>,
+            resets: Cell<usize>,
+        }
+        impl SubagentModelSource for StubSource {
+            fn rows(&self) -> Result<Vec<SubagentModelRow>, WhError> {
+                Ok(self.rows.borrow().clone())
+            }
+            fn reset(&self) -> Result<(), WhError> {
+                self.resets.set(self.resets.get() + 1);
+                self.rows.borrow_mut().clear();
+                Ok(())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let stub = Rc::new(StubSource {
+            rows: RefCell::new(vec![
+                SubagentModelRow {
+                    agent: "general-purpose".to_string(),
+                    state: SubagentModelState::InheritParent,
+                },
+                SubagentModelRow {
+                    agent: "Explore".to_string(),
+                    state: SubagentModelState::Explicit {
+                        provider: "zai".to_string(),
+                        model: "GLM-5.4".to_string(),
+                        thought: Some("high".to_string()),
+                    },
+                },
+            ]),
+            resets: Cell::new(0),
+        });
+        state.subagent_source = Some(stub.clone());
+        let _ = update(&mut state, Message::SubagentRefresh);
+        assert_eq!(
+            state.subagent_rows.as_ref().map(Vec::len),
+            Some(2),
+            "三态行来自来源"
+        );
+        assert_eq!(
+            state.subagent_rows.as_ref().and_then(|rows| rows.first()),
+            Some(&SubagentModelRow {
+                agent: "general-purpose".to_string(),
+                state: SubagentModelState::InheritParent,
+            })
+        );
+
+        let _ = update(&mut state, Message::SubagentReset);
+        assert_eq!(stub.resets.get(), 1, "恢复默认由来源执行");
+        assert!(
+            state
+                .subagent_status
+                .as_deref()
+                .is_some_and(|text| text.contains("已恢复全部默认")),
+            "重置有可读反馈"
+        );
+        assert_eq!(
+            state.subagent_rows.as_ref().map(Vec::len),
+            Some(0),
+            "重置后回读为空（来源语义）"
+        );
+
+        state.subagent_source = None;
+        let _ = update(&mut state, Message::SubagentRefresh);
+        assert!(state.subagent_rows.is_none());
+        assert!(
+            state
+                .subagent_status
+                .as_deref()
+                .is_some_and(|text| text.contains("未接入")),
+            "未接线必须显式"
+        );
     }
 
     fn tool_card(name: &str, state: Option<&str>, error: Option<&str>) -> ToolCard {

@@ -1286,6 +1286,33 @@ msgstr "Save failed: {error}"
 msgid "gui.settings.saved"
 msgstr "Saved"
 
+msgid "gui.settings.subagent.failed"
+msgstr "Read failed: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Not wired (subagent model settings not injected)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Refresh status"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Reset to defaults"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Reset to defaults done"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Default (rules)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Explicit model"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Inherit parent model"
+
+msgid "gui.settings.subagent.title"
+msgstr "Subagent model overrides"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

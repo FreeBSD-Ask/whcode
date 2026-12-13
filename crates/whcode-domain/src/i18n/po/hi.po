@@ -1286,6 +1286,33 @@ msgstr "सहेजना विफल: {error}"
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
 
+msgid "gui.settings.subagent.failed"
+msgstr "पढ़ने में विफल: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "जुड़ा नहीं है (सबएजेंट मॉडल सेटिंग इंजेक्ट नहीं)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "स्थिति रीफ़्रेश करें"
+
+msgid "gui.settings.subagent.reset"
+msgstr "डिफ़ॉल्ट पर लौटाएँ"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "डिफ़ॉल्ट पर लौटा दिया गया"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "डिफ़ॉल्ट (नियम)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "निर्दिष्ट मॉडल"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "मूल मॉडल का अनुसरण"
+
+msgid "gui.settings.subagent.title"
+msgstr "सबएजेंट मॉडल ओवरराइड"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

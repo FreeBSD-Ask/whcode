@@ -118,6 +118,38 @@ impl SubagentModelStore {
     }
 }
 
+/// GUI 侧只读来源（T470／FR-840）：三态行与恢复默认，全部经同一存储。
+impl whcode_gui::SubagentModelSource for SubagentModelStore {
+    fn rows(&self) -> Result<Vec<whcode_gui::SubagentModelRow>, WhError> {
+        let settings = SubagentModelStore::load(self)?.to_settings()?;
+        Ok(whcode_app::subagent_model::BUILTIN_AGENTS
+            .iter()
+            .map(|agent| whcode_gui::SubagentModelRow {
+                agent: (*agent).to_string(),
+                state: match settings.state(agent) {
+                    whcode_app::subagent_model::BuiltinModelState::Default => {
+                        whcode_gui::SubagentModelState::Default
+                    }
+                    whcode_app::subagent_model::BuiltinModelState::InheritParent => {
+                        whcode_gui::SubagentModelState::InheritParent
+                    }
+                    whcode_app::subagent_model::BuiltinModelState::Explicit(selection) => {
+                        whcode_gui::SubagentModelState::Explicit {
+                            provider: selection.provider.clone(),
+                            model: selection.model.clone(),
+                            thought: selection.thought.clone(),
+                        }
+                    }
+                },
+            })
+            .collect())
+    }
+
+    fn reset(&self) -> Result<(), WhError> {
+        SubagentModelStore::reset(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

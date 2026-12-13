@@ -1609,8 +1609,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
             },
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "whcode_gui 设置面板「子代理模型覆盖」（刷新三态／恢复默认）",
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,

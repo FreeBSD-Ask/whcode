@@ -1286,6 +1286,33 @@ msgstr "Échec de l’enregistrement : {error}"
 msgid "gui.settings.saved"
 msgstr "Enregistré"
 
+msgid "gui.settings.subagent.failed"
+msgstr "Échec de lecture : {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Non connecté (paramètres des sous-agents non injectés)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Actualiser"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Réinitialiser"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Réinitialisé aux valeurs par défaut"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Par défaut (règles)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Modèle explicite"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Suivre le modèle parent"
+
+msgid "gui.settings.subagent.title"
+msgstr "Remplacements de modèles des sous-agents"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

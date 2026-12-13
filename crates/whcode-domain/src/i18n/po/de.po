@@ -1286,6 +1286,33 @@ msgstr "Speichern fehlgeschlagen: {error}"
 msgid "gui.settings.saved"
 msgstr "Gespeichert"
 
+msgid "gui.settings.subagent.failed"
+msgstr "Lesen fehlgeschlagen: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Nicht angebunden (Subagenten-Einstellungen nicht injiziert)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Status aktualisieren"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Zurücksetzen"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Auf Standard zurückgesetzt"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Standard (Regeln)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Modell angeben"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Elternmodell folgen"
+
+msgid "gui.settings.subagent.title"
+msgstr "Modellüberschreibungen für Subagenten"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

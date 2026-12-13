@@ -1286,6 +1286,33 @@ msgstr "保存に失敗しました：{error}"
 msgid "gui.settings.saved"
 msgstr "保存しました"
 
+msgid "gui.settings.subagent.failed"
+msgstr "読み取り失敗：{error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "未接続（サブエージェントモデル設定が注入されていません）"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "状態を更新"
+
+msgid "gui.settings.subagent.reset"
+msgstr "既定値に戻す"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "既定値に戻しました"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "既定（既定ルール）"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "モデルを指定"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "親モデルを継承"
+
+msgid "gui.settings.subagent.title"
+msgstr "サブエージェントのモデル上書き"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

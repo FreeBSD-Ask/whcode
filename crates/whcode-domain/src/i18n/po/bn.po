@@ -1286,6 +1286,33 @@ msgstr "সংরক্ষণ ব্যর্থ: {error}"
 msgid "gui.settings.saved"
 msgstr "সংরক্ষিত"
 
+msgid "gui.settings.subagent.failed"
+msgstr "পড়তে ব্যর্থ: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "সংযুক্ত নয় (সাবএজেন্ট মডেল সেটিং ইনজেক্ট হয়নি)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "অবস্থা রিফ্রেশ করুন"
+
+msgid "gui.settings.subagent.reset"
+msgstr "ডিফল্টে ফিরুন"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "ডিফল্টে ফিরে গেছে"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "ডিফল্ট (নিয়ম)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "নির্দিষ্ট মডেল"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "মূল মডেল অনুসরণ"
+
+msgid "gui.settings.subagent.title"
+msgstr "সাবএজেন্ট মডেল ওভাররাইড"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

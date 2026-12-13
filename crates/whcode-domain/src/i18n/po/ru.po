@@ -1286,6 +1286,33 @@ msgstr "Не удалось сохранить: {error}"
 msgid "gui.settings.saved"
 msgstr "Сохранено"
 
+msgid "gui.settings.subagent.failed"
+msgstr "Ошибка чтения: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Не подключено (настройки моделей субагентов не внедрены)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Обновить состояние"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Сбросить настройки"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Настройки по умолчанию восстановлены"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "По умолчанию (правила)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Указать модель"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Наследовать модель родителя"
+
+msgid "gui.settings.subagent.title"
+msgstr "Переопределения моделей субагентов"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

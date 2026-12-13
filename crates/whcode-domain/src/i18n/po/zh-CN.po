@@ -1286,6 +1286,33 @@ msgstr "保存失败：{error}"
 msgid "gui.settings.saved"
 msgstr "已保存"
 
+msgid "gui.settings.subagent.failed"
+msgstr "读取失败：{error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "未接入（装配根未注入子代理模型设置）"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "刷新状态"
+
+msgid "gui.settings.subagent.reset"
+msgstr "恢复默认"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "已恢复全部默认"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "默认（按默认规则）"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "指定模型"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "跟随主模型"
+
+msgid "gui.settings.subagent.title"
+msgstr "子代理模型覆盖"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

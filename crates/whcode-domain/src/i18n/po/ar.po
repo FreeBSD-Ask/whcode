@@ -1286,6 +1286,33 @@ msgstr "فشل الحفظ: {error}"
 msgid "gui.settings.saved"
 msgstr "تم الحفظ"
 
+msgid "gui.settings.subagent.failed"
+msgstr "فشل القراءة: {error}"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "غير موصول (إعدادات نماذج الوكلاء الفرعيين غير محقونة)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "تحديث الحالة"
+
+msgid "gui.settings.subagent.reset"
+msgstr "إعادة إلى الافتراضي"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "تمت إعادة الإعدادات إلى الافتراضي"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "الافتراضي (القواعد)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "نموذج محدد"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "اتباع نموذج الأصل"
+
+msgid "gui.settings.subagent.title"
+msgstr "تجاوزات نماذج الوكلاء الفرعيين"
+
 msgid "gui.side.bash"
 msgstr "Bash"
 

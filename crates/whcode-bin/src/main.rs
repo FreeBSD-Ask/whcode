@@ -516,6 +516,12 @@ fn gui_command(args: &[String]) -> ExitCode {
         // T445／FR-816：偏好持久化与字体状态（GUI 不触文件系统）。
         settings: Some(settings_store),
         fonts: Some(std::rc::Rc::new(ui_settings::PlatformFontsSource)),
+        // T470／FR-840：子代理模型覆盖来源（用户级配置目录；不可定位时注入 None，面板显式提示）。
+        subagent_models: crate::subagent_models::SubagentModelStore::for_user_config()
+            .ok()
+            .map(|store| {
+                std::rc::Rc::new(store) as std::rc::Rc<dyn whcode_gui::SubagentModelSource>
+            }),
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
     };

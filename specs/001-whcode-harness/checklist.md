@@ -2403,8 +2403,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   版本／闭集／冲突／空值／超长显式拒绝），存储位于用户级配置目录（工作区之外，ADR-125
   同类信任边界），缺失＝全默认、损坏＝显式错误、写入原子、读取 ≤64 KiB；CUI
   `subagent models [--reset]` 列出三态并恢复默认（面 `subagent.models`）。app 7、bin 5、
-  前端对等 10 全绿，2 键 ×13 套文案同步 PO。**未取得**：事件镜像、会话目录与 GUI 三态
-  设置控件；故不勾选。
+  前端对等 10 全绿，2 键 ×13 套文案同步 PO。**续（2026-12-13）**：GUI 设置面板“子代理模型覆盖”节已落——
+  `SubagentModelSource` 注入（同一存储实现），刷新三态行、恢复默认（写入后回读、失败保留
+  错误）、未接入显式；9 键 ×13 套文案同步 PO，gui 108 全绿。**未取得**：事件镜像、会话
+  目录与三态编辑表单（当前只读＋恢复默认）；故不勾选。
 
 - [ ] Check 543: [missing] 技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
   来源：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`。判据：根目录失败记一条
