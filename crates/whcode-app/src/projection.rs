@@ -26,7 +26,8 @@ pub const MAX_PROJECTION_EVENTS: usize = 500;
 ///
 /// v2：快照新增可缺席的 `latest_file_changes`（FR-831，additive；旧字段语义不变）。
 /// v3：快照新增 `completed_activity_count`（T461，additive）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 3;
+/// v4：用户输入行新增 `can_edit`（T464，additive；规则见 `edit::can_edit_user_message`）。
+pub const PROJECTION_SCHEMA_VERSION: u32 = 4;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -53,6 +54,8 @@ pub enum ProjectionRow {
         text: String,
         /// 时间（Unix 微秒）。
         ts_us: i64,
+        /// 是否可编辑（最后一条用户输入且无进行中回合；T464／FR-834）。
+        can_edit: bool,
     },
     /// assistant 正文。
     AssistantText {
@@ -456,6 +459,8 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
                 message_id: entry.id.clone(),
                 text: entry.content.clone(),
                 ts_us: entry.ts_us,
+                // 由 build_rows 结束后统一标记（需要全体行与 turn 状态）。
+                can_edit: false,
             },
             "assistant" => ProjectionRow::AssistantText {
                 message_id: entry.id.clone(),
@@ -614,7 +619,34 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
     }
 
     ordered.sort_by_key(|item| (item.order, item.priority));
-    ordered.into_iter().map(|item| item.row).collect()
+    let mut rows: Vec<ProjectionRow> = ordered.into_iter().map(|item| item.row).collect();
+    mark_can_edit(&mut rows);
+    rows
+}
+
+/// 标记可编辑的用户输入（T464／FR-834）：最后一条用户输入且无进行中回合。
+///
+/// 裁决规则只来自 [`crate::edit::can_edit_user_message`]，投影不复制规则。
+fn mark_can_edit(rows: &mut [ProjectionRow]) {
+    let total_user = rows
+        .iter()
+        .filter(|row| matches!(row, ProjectionRow::UserInput { .. }))
+        .count();
+    let turn_running = rows
+        .iter()
+        .rev()
+        .find_map(|row| match row {
+            ProjectionRow::TurnHeader { state, .. } => Some(state == "running"),
+            _ => None,
+        })
+        .unwrap_or(false);
+    let mut ordinal = 0;
+    for row in rows.iter_mut() {
+        if let ProjectionRow::UserInput { can_edit, .. } = row {
+            *can_edit = crate::edit::can_edit_user_message(ordinal, total_user, turn_running);
+            ordinal += 1;
+        }
+    }
 }
 
 /// 日志代际（进程级）：不同进程启动得到不同 epoch；跨重启的旧 base 只能快照重同步。
@@ -1093,6 +1125,7 @@ mod sync_tests {
             message_id: id.to_string(),
             text: text.to_string(),
             ts_us: 1,
+            can_edit: false,
         }
     }
 
@@ -1461,6 +1494,40 @@ mod tests {
             &rows[0],
             ProjectionRow::TurnHeader { state, .. } if state == "running"
         ));
+    }
+
+    /// T464／FR-834：只有最后一条用户输入可编辑；进行中的回合全部不可编辑。
+    #[test]
+    fn can_edit_marks_only_last_user_input_without_running_turn() {
+        let entries = vec![
+            entry("MSG-1", "user", "第一问", 10),
+            entry("MSG-2", "assistant", "答", 15),
+            entry("MSG-3", "user", "第二问", 20),
+        ];
+        let flags = |rows: &[ProjectionRow]| -> Vec<bool> {
+            rows.iter()
+                .filter_map(|row| match row {
+                    ProjectionRow::UserInput { can_edit, .. } => Some(*can_edit),
+                    _ => None,
+                })
+                .collect()
+        };
+        let finished = vec![
+            event(1, "TurnStarted", Some("r1"), None, "{}"),
+            event(
+                5,
+                "TurnFinished",
+                Some("r1"),
+                None,
+                r#"{"termination_reason":"model_finished"}"#,
+            ),
+        ];
+        let rows = build_rows(&entries, &finished);
+        assert_eq!(flags(&rows), vec![false, true], "只有最后一条可编辑");
+
+        let running = vec![event(1, "TurnStarted", Some("r1"), None, "{}")];
+        let rows = build_rows(&entries, &running);
+        assert_eq!(flags(&rows), vec![false, false], "进行中回合不可编辑");
     }
 
     #[test]

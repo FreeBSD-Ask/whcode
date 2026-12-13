@@ -2335,7 +2335,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   有 3 项单测。
   **续（2026-12-10，GUI）**：编辑入口只在最后一条用户消息且 turn 未运行时出现；预填草稿、编辑
   状态条、可取消；提交先 `SessionRewind` 再重发，失败不发送；2 项 GUI 测试，gui 100、bin 195 全绿。
-  **未取得**：`canEdit` 由投影裁决（当前 GUI 本地规则）、文件同时重置；故不勾选。
+  **续（2026-12-14）**：投影用户输入行带 `can_edit`（schema v4，additive），规则只来自
+  `can_edit_user_message`；2 项投影测试（最后一条可编辑、进行中不可编辑）通过，app 491 全绿。
+  **未取得**：Web／CUI 编辑入口消费该字段；故不勾选。
 
 - [ ] Check 537: [missing] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数

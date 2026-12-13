@@ -4346,7 +4346,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   未勾选行为不变。**续（2026-12-11，canEdit 单一裁决）**：`whcode_app::edit::can_edit_user_message`
   成为可编辑性的唯一裁决点（最后一条用户消息且无进行中回合），GUI 渲染改用该函数、删除本地
   `last_user_ordinal` 规则；1 项 app 测试（最后一条／进行中／无消息）通过，app 476、gui 104
-  全绿。**未取得**：投影行 `actions.can_edit` 字段与 Web／CUI 同源接线；故不勾选。
+  全绿。**续（2026-12-14，投影 can_edit）**：投影用户输入行新增 `can_edit`（schema v4，
+  additive），由 `edit::can_edit_user_message` 单一裁决：最后一条用户输入且无进行中回合为真；
+  `projection.js` 常量同步为 4。2 项测试（最后一条／进行中）与 app 491 全绿。**未取得**：
+  Web／CUI 的编辑入口消费该字段；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

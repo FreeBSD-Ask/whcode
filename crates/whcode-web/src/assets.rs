@@ -1279,6 +1279,7 @@ mod tests {
                 message_id: "MSG-1".to_string(),
                 text: "你好".to_string(),
                 ts_us: 10,
+                can_edit: true,
             }],
             truncated: false,
             latest_file_changes: None,
@@ -1310,6 +1311,7 @@ mod tests {
                         message_id: "MSG-1".to_string(),
                         text: "改".to_string(),
                         ts_us: 11,
+                        can_edit: false,
                     },
                 },
                 DeltaOp::Removed {
