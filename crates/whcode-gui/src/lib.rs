@@ -1609,6 +1609,10 @@ enum Message {
     ChangesCopyPath(String),
     /// 刷新工作区顶栏状态（T465／FR-835；显式刷新，无定时器）。
     WorkspaceStatusRefresh,
+    /// 展开／收起顶部 Git 浮层（T465 续；只读条目，不执行 git 写操作）。
+    GitToggle,
+    /// 关闭顶部 Git 浮层。
+    GitClose,
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
     ActivityToggle,
     /// 关闭 Activity 详情。
@@ -1726,6 +1730,8 @@ struct State {
     todo_open: bool,
     /// Changes 浮层是否展开（T465／FR-835；消费既有只读快照，不另开查询）。
     changes_open: bool,
+    /// 顶部 Git 浮层是否展开（T465 续；列出 porcelain 变更条目，只读）。
+    git_open: bool,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
     activity_open: bool,
     /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
@@ -2042,6 +2048,7 @@ impl State {
             todos: None,
             todo_open: false,
             changes_open: false,
+            git_open: false,
             activity_open: false,
             rail_hover: None,
             editing_user: None,
@@ -3801,6 +3808,18 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::ChangesClose => {
             state.changes_open = false;
+            return Task::none();
+        }
+        Message::GitToggle => {
+            state.git_open = !state.git_open;
+            if state.git_open && state.workspace_status.is_none() {
+                // 首次打开若无快照，显式读一次（与顶栏刷新同源）。
+                let _ = update(state, Message::WorkspaceStatusRefresh);
+            }
+            return Task::none();
+        }
+        Message::GitClose => {
+            state.git_open = false;
             return Task::none();
         }
         Message::ChangesOpenFile(path) => {
@@ -9629,13 +9648,108 @@ fn workspace_bar(state: &State) -> Element<'_, Message> {
             .resolve_fmt("gui.workspace.error", &[("error", error)]),
         (None, None) => state.texts.resolve("gui.workspace.unavailable").to_string(),
     };
+    let git = button(rich_line(
+        state.texts.resolve("gui.git.title"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::GitToggle)
+    .padding([SP_0_5, SP_1_5])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     row![
         container(colored_line(&label, false, FONT_XS, subtle)).width(Length::Fill),
         refresh,
+        git,
     ]
     .spacing(SPF_1)
     .align_y(iced::Alignment::Center)
     .into()
+}
+
+/// 顶部 Git 浮层（T465 续）：列 porcelain 变更条目（≤12 行＋其余计数），只读。
+///
+/// 不执行暂存／提交等写操作（登记为未取得）；条目路径来自有界解析，不在日志或事件中落盘。
+fn git_panel(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let close = button(colored_line("×", false, FONT_SM, subtle))
+        .on_press(Message::GitClose)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let mut body = column![
+        row![
+            rich_line(state.texts.resolve("gui.git.title"), false, FONT_BASE),
+            container(close)
+                .width(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Right),
+        ]
+        .align_y(iced::Alignment::Center),
+    ]
+    .spacing(SPF_0_5);
+
+    match (
+        state.workspace_status.as_ref(),
+        state.workspace_status_error.as_deref(),
+    ) {
+        (Some(view), _) if !view.is_repository => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.git.not_repo"),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        }
+        (Some(view), _) => {
+            if view.entries.is_empty() {
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.git.empty"),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ));
+            } else {
+                const MAX_GIT_ROWS: usize = 12;
+                for entry in view.entries.iter().take(MAX_GIT_ROWS) {
+                    let mut line = format!("{}  {}", entry.code(), entry.path);
+                    if entry.conflicted {
+                        line.push_str(" · ");
+                        line.push_str(state.texts.resolve("gui.git.conflicted"));
+                    }
+                    if let Some(orig) = entry.orig_path.as_deref() {
+                        line.push_str(" ← ");
+                        line.push_str(orig);
+                    }
+                    body = body.push(rich_line(&line, false, FONT_XS));
+                }
+                let rest = view.entries.len().saturating_sub(MAX_GIT_ROWS);
+                if rest > 0 {
+                    let count = rest.to_string();
+                    body = body.push(colored_line(
+                        &state.texts.resolve_fmt("gui.git.more", &[("n", &count)]),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ));
+                }
+            }
+        }
+        (None, Some(error)) => {
+            body = body.push(colored_line(error, false, FONT_XS, subtle));
+        }
+        (None, None) => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.git.unavailable"),
+                false,
+                FONT_XS,
+                subtle,
+            ));
+        }
+    }
+    container(body)
+        .padding(SP_2)
+        .width(Length::Fill)
+        .style(move |_theme| card_style(theme))
+        .into()
 }
 
 /// 主视图 48px 顶栏（T479／FR-849）：面包屑在左、按钮区在右；按钮区不参与拖动。
@@ -10228,15 +10342,16 @@ fn view(state: &State) -> Element<'_, Message> {
         Some(aux) => main_view_header(state, aux),
         None => column![workspace_bar(state), header].spacing(SPF_3).into(),
     };
-    let card = container(
-        column![top, hairline(main_theme), body]
-            .spacing(SPF_3)
-            .height(Length::Fill),
-    )
-    .padding(SP_4)
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .style(move |_theme| card_style(main_theme));
+    let mut card_body = column![top];
+    if state.git_open {
+        card_body = card_body.push(git_panel(state));
+    }
+    card_body = card_body.push(hairline(main_theme)).push(body);
+    let card = container(card_body.spacing(SPF_3).height(Length::Fill))
+        .padding(SP_4)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |_theme| card_style(main_theme));
 
     let main = column![
         card,
@@ -14995,6 +15110,7 @@ mod tests {
             staged: 1,
             unstaged: 2,
             untracked: 3,
+            entries: Vec::new(),
         };
         state.executor = Some(Rc::new(StatusExecutor(status)));
         let _ = update(&mut state, Message::WorkspaceStatusRefresh);
@@ -15024,6 +15140,62 @@ mod tests {
                 .is_some_and(|error| error.contains("不可用")),
             "未接线必须显式失败"
         );
+    }
+
+    /// T465 续：Git 浮层可开可关；首次打开时若无快照会显式读取一次。
+    #[test]
+    fn git_panel_toggles_and_reads_status_when_missing() {
+        struct StatusExecutor(whcode_app::workspace::WorkspaceStatus);
+        impl CommandExecutor for StatusExecutor {
+            fn execute(
+                &self,
+                _command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                Err(WhError::invalid_state("测试不执行写命令"))
+            }
+            fn workspace_status(&self) -> Result<whcode_app::workspace::WorkspaceStatus, WhError> {
+                Ok(self.0.clone())
+            }
+        }
+
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let status = whcode_app::workspace::WorkspaceStatus {
+            root: "D:/ws".to_string(),
+            is_repository: true,
+            branch: Some("main".to_string()),
+            staged: 1,
+            unstaged: 0,
+            untracked: 1,
+            entries: vec![
+                whcode_app::workspace::GitEntry {
+                    path: "src/app.rs".to_string(),
+                    index: '.',
+                    worktree: 'M',
+                    conflicted: false,
+                    orig_path: None,
+                },
+                whcode_app::workspace::GitEntry {
+                    path: "new.rs".to_string(),
+                    index: '?',
+                    worktree: '?',
+                    conflicted: false,
+                    orig_path: None,
+                },
+            ],
+        };
+        state.executor = Some(Rc::new(StatusExecutor(status)));
+        assert!(!state.git_open, "默认收起");
+
+        let _ = update(&mut state, Message::GitToggle);
+        assert!(state.git_open, "打开");
+        assert!(state.workspace_status.is_some(), "首次打开读取状态");
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::GitClose);
+        assert!(!state.git_open, "关闭可逆");
+        let _ = update(&mut state, Message::GitToggle);
+        assert!(state.git_open, "再次打开");
     }
 
     /// T465／FR-835：长路径显示保留尾部且不改变判定。

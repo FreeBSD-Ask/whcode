@@ -28,6 +28,31 @@ pub struct WorkspaceStatus {
     pub unstaged: usize,
     /// 未跟踪条目数。
     pub untracked: usize,
+    /// 变更条目（有界；按 porcelain 输出顺序，供 Git 浮层展示）。
+    pub entries: Vec<GitEntry>,
+}
+
+/// 一条 Git 变更条目（T465 续；只读展示，不含文件内容）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitEntry {
+    /// 相对工作区根的路径（重命名取新路径）。
+    pub path: String,
+    /// 索引侧状态字符（`.` 表示无变化；未跟踪为 `?`）。
+    pub index: char,
+    /// 工作树侧状态字符（未跟踪为 `?`）。
+    pub worktree: char,
+    /// 未解决冲突（porcelain 记录 `u`）。
+    pub conflicted: bool,
+    /// 重命名／复制前的路径。
+    pub orig_path: Option<String>,
+}
+
+impl GitEntry {
+    /// 状态码（形如 `M.`、`.M`、`??`），供界面单行展示。
+    #[must_use]
+    pub fn code(&self) -> String {
+        format!("{}{}", self.index, self.worktree)
+    }
 }
 
 impl WorkspaceStatus {
@@ -55,6 +80,9 @@ pub const MAX_STATUS_LINES: usize = 20_000;
 
 /// 分支名长度上限（展示有界）。
 pub const MAX_BRANCH_CHARS: usize = 256;
+
+/// 变更条目上限（T465 续；超出显式拒绝，不静默截断）。
+pub const MAX_STATUS_ENTRIES: usize = 4096;
 
 /// 解析 `git status --porcelain=v2 --branch` 输出（T465／FR-835）。
 ///
@@ -101,7 +129,7 @@ pub fn parse_porcelain_v2(stdout: &str) -> Result<WorkspaceStatus, WhError> {
             continue;
         }
         match line.as_bytes().first() {
-            Some(b'1') | Some(b'2') | Some(b'u') => {
+            Some(kind @ (b'1' | b'2' | b'u')) => {
                 // `1 XY ...`／`2 XY ...`／`u XY ...`：类型后一个空格，XY 在第 2、3 字节。
                 let mut chars = line.chars().skip(2);
                 let x = chars.next().unwrap_or('.');
@@ -112,8 +140,60 @@ pub fn parse_porcelain_v2(stdout: &str) -> Result<WorkspaceStatus, WhError> {
                 if y != '.' && y != ' ' {
                     status.unstaged += 1;
                 }
+                // 路径是记录中最后一个字段（前面字段数固定）：
+                // `1` 8 个、`2` 9 个、`u` 10 个。`2` 的路径后跟 TAB 与原路径。
+                let path_field = match kind {
+                    b'1' => line.splitn(9, ' ').nth(8),
+                    b'2' => line.splitn(10, ' ').nth(9),
+                    _ => line.splitn(11, ' ').nth(10),
+                };
+                let (path, orig_path) = match path_field {
+                    Some(field) if *kind == b'2' => match field.split_once('\t') {
+                        Some((path, orig)) => (path, Some(orig.to_string())),
+                        None => (field, None),
+                    },
+                    Some(field) => (field, None),
+                    None => {
+                        return Err(WhError::invalid_state(
+                            "git status 变更记录缺少路径字段；输出不是 porcelain v2",
+                        ));
+                    }
+                };
+                let path = path.trim();
+                if path.is_empty() {
+                    return Err(WhError::invalid_state("git status 变更记录路径为空"));
+                }
+                if status.entries.len() >= MAX_STATUS_ENTRIES {
+                    return Err(WhError::invalid_state(format!(
+                        "git status 变更条目超过 {MAX_STATUS_ENTRIES} 条；请缩窄工作区后再刷新"
+                    )));
+                }
+                status.entries.push(GitEntry {
+                    path: path.to_string(),
+                    index: x,
+                    worktree: y,
+                    conflicted: *kind == b'u',
+                    orig_path,
+                });
             }
-            Some(b'?') => status.untracked += 1,
+            Some(b'?') => {
+                status.untracked += 1;
+                let path = line[1..].trim();
+                if !path.is_empty() {
+                    if status.entries.len() >= MAX_STATUS_ENTRIES {
+                        return Err(WhError::invalid_state(format!(
+                            "git status 变更条目超过 {MAX_STATUS_ENTRIES} 条；请缩窄工作区后再刷新"
+                        )));
+                    }
+                    status.entries.push(GitEntry {
+                        path: path.to_string(),
+                        index: '?',
+                        worktree: '?',
+                        conflicted: false,
+                        orig_path: None,
+                    });
+                }
+            }
             _ => {
                 // 未知记录类型前向兼容（git 可在新版本扩展），不影响已知计数。
             }
@@ -208,8 +288,40 @@ mod tests {
         );
         let long = format!("1 .M {}\n", "x".repeat(MAX_STATUS_LINE_CHARS + 1));
         assert!(parse_porcelain_v2(&long).is_err(), "超长单行拒绝");
-        let many = "1 .M\n".repeat(MAX_STATUS_LINES + 1);
+        // 忽略项不产生条目，确保命中的是行数上限而不是条目上限。
+        let many = "! ignored\n".repeat(MAX_STATUS_LINES + 1);
         assert!(parse_porcelain_v2(&many).is_err(), "超行数拒绝");
+    }
+
+    /// T465 续：变更条目保留状态码、重命名原路径、冲突与未跟踪标记；忽略项不入列。
+    #[test]
+    fn parse_porcelain_v2_keeps_bounded_entries() {
+        let stdout = "\
+1 .M N... 100644 100644 100644 a1 b2 src/app.rs
+1 M. N... 100644 100644 100644 c3 d4 README.md
+2 R. N... 100644 100644 100644 g7 h8 R100 new.rs\told.rs
+u UU N... 100644 100644 100644 100644 a b c d conflict.rs
+? new_file.rs
+! ignored.log
+";
+        let status = parse_porcelain_v2(stdout).expect("解析");
+        assert_eq!(status.entries.len(), 5, "五条变更，忽略项不入列");
+        assert_eq!(status.entries[0].code(), ".M");
+        assert_eq!(status.entries[0].path, "src/app.rs");
+        assert_eq!(status.entries[1].code(), "M.");
+        assert_eq!(status.entries[2].path, "new.rs");
+        assert_eq!(status.entries[2].orig_path.as_deref(), Some("old.rs"));
+        assert!(status.entries[3].conflicted, "u 记录是冲突");
+        assert_eq!(status.entries[4].code(), "??");
+        assert_eq!(status.entries[4].path, "new_file.rs");
+    }
+
+    /// T465 续：条目超过上限显式拒绝，不静默截断。
+    #[test]
+    fn entries_are_rejected_past_the_cap() {
+        let stdout = "? f.rs\n".repeat(MAX_STATUS_ENTRIES + 1);
+        let err = parse_porcelain_v2(&stdout).expect_err("超限拒绝");
+        assert!(err.message.contains("变更条目"), "{}", err.message);
     }
 
     /// T442／G2-03：摘要按最近写入优先、只含路径与次数、不含正文。

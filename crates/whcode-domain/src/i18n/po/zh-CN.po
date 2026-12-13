@@ -869,6 +869,24 @@ msgstr "搜索文件路径"
 msgid "gui.footer"
 msgstr "点击左侧或按 Tab 切换视图  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "冲突"
+
+msgid "gui.git.empty"
+msgstr "没有变更"
+
+msgid "gui.git.more"
+msgstr "另有 {n} 项"
+
+msgid "gui.git.not_repo"
+msgstr "当前目录不是 Git 工作区"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git 状态未取得"
+
 msgid "gui.goal.empty"
 msgstr "用法：/goal <目标> 或 /goal resume"
 

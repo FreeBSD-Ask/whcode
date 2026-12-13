@@ -2347,7 +2347,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   --branch` 受控子进程取得，应用层 `parse_porcelain_v2` 有界解析（超行数／超长行／NUL 拒绝、分离
   头指针与初始仓库分支为空）；GUI 顶栏显式刷新＋启动读取，非 Git 与未接线均显式空态；打开文件与
   复制引用已落并走装配根 `FilePreviewer`；app 4、gui 107（新增 2 项）、bin 195 全绿，6 键 ×13
-  套文案同步 PO。**未取得**：顶部目录 Git 浮层、任务／项目二级顶栏、暂存／提交入口；故不勾选。
+  套文案同步 PO。**续（2026-12-14）**：顶部目录 Git 浮层已落——`WorkspaceStatus.entries` 有界
+  变更条目（普通／重命名／冲突／未跟踪，忽略项不入列，上限 4096 超出拒绝），GUI Git 按钮打开
+  ≤12 条＋其余计数，非仓库／未取得显式空态；app workspace 6、gui 118（新增 1 项）通过，6 键
+  ×13 套同步 PO。**未取得**：任务／项目二级顶栏、暂存／提交入口（写面）；故不勾选。
 
 - [ ] Check 538: [missing] worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
   `docs/git/worktree.md`。判据：worktree 只是会话 cwd 且任务 key 取项目；按设备分组、删除异步且

@@ -869,6 +869,24 @@ msgstr "파일 경로 검색"
 msgid "gui.footer"
 msgstr "왼쪽을 클릭하거나 Tab으로 보기 전환  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "충돌"
+
+msgid "gui.git.empty"
+msgstr "변경 없음"
+
+msgid "gui.git.more"
+msgstr "추가 {n}개"
+
+msgid "gui.git.not_repo"
+msgstr "Git 작업 공간이 아닙니다"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git 상태를 가져올 수 없습니다"
+
 msgid "gui.goal.empty"
 msgstr "사용법: /goal <목표> 또는 /goal resume"
 

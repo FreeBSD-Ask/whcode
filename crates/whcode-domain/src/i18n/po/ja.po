@@ -869,6 +869,24 @@ msgstr "ファイルパスを検索"
 msgid "gui.footer"
 msgstr "左側をクリックするか Tab でビューを切り替え  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "競合"
+
+msgid "gui.git.empty"
+msgstr "変更なし"
+
+msgid "gui.git.more"
+msgstr "ほか {n} 件"
+
+msgid "gui.git.not_repo"
+msgstr "Git ワークスペースではありません"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git の状態を取得できません"
+
 msgid "gui.goal.empty"
 msgstr "使い方：/goal <目標> または /goal resume"
 

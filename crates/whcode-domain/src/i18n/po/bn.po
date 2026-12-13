@@ -869,6 +869,24 @@ msgstr "ফাইল পথ খুঁজুন"
 msgid "gui.footer"
 msgstr "বাম দিকে ক্লিক করুন বা Tab চেপে ভিউ বদলান  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "দ্বন্দ্ব"
+
+msgid "gui.git.empty"
+msgstr "কোনো পরিবর্তন নেই"
+
+msgid "gui.git.more"
+msgstr "আরও {n}"
+
+msgid "gui.git.not_repo"
+msgstr "এটি Git কর্মক্ষেত্র নয়"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git অবস্থা পাওয়া যায়নি"
+
 msgid "gui.goal.empty"
 msgstr "ব্যবহার: /goal <লক্ষ্য> অথবা /goal resume"
 

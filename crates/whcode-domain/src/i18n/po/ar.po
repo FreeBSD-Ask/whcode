@@ -869,6 +869,24 @@ msgstr "ابحث عن مسار"
 msgid "gui.footer"
 msgstr "انقر على اليسار أو اضغط Tab لتبديل العرض  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "تعارض"
+
+msgid "gui.git.empty"
+msgstr "لا تغييرات"
+
+msgid "gui.git.more"
+msgstr "{n} إضافية"
+
+msgid "gui.git.not_repo"
+msgstr "ليس مساحة عمل Git"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "حالة Git غير متاحة"
+
 msgid "gui.goal.empty"
 msgstr "الاستخدام: /goal <الهدف> أو /goal resume"
 

@@ -869,6 +869,24 @@ msgstr "فائل路径 تلاش کریں"
 msgid "gui.footer"
 msgstr "بائیں طرف کلک کریں یا Tab دبا کر منظر بدلیں  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "تصادم"
+
+msgid "gui.git.empty"
+msgstr "کوئی تبدیلی نہیں"
+
+msgid "gui.git.more"
+msgstr "مزید {n}"
+
+msgid "gui.git.not_repo"
+msgstr "یہ Git ورک اسپیس نہیں ہے"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git کی حالت دستیاب نہیں"
+
 msgid "gui.goal.empty"
 msgstr "استعمال: /goal <ہدف> یا /goal resume"
 

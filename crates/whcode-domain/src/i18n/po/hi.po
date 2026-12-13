@@ -869,6 +869,24 @@ msgstr "फ़ाइल पथ खोजें"
 msgid "gui.footer"
 msgstr "बाईं ओर क्लिक करें या Tab दबाकर दृश्य बदलें  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "टकराव"
+
+msgid "gui.git.empty"
+msgstr "कोई बदलाव नहीं"
+
+msgid "gui.git.more"
+msgstr "{n} और"
+
+msgid "gui.git.not_repo"
+msgstr "यह Git कार्यक्षेत्र नहीं है"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git स्थिति उपलब्ध नहीं"
+
 msgid "gui.goal.empty"
 msgstr "उपयोग: /goal <लक्ष्य> या /goal resume"
 

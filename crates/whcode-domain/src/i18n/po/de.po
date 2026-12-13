@@ -869,6 +869,24 @@ msgstr "Dateipfad suchen"
 msgid "gui.footer"
 msgstr "Links klicken oder Tab drücken, um Ansichten zu wechseln  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "Konflikt"
+
+msgid "gui.git.empty"
+msgstr "Keine Änderungen"
+
+msgid "gui.git.more"
+msgstr "{n} weitere"
+
+msgid "gui.git.not_repo"
+msgstr "Kein Git-Arbeitsbereich"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git-Status nicht verfügbar"
+
 msgid "gui.goal.empty"
 msgstr "Verwendung: /goal <Ziel> oder /goal resume"
 

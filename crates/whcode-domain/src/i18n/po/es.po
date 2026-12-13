@@ -869,6 +869,24 @@ msgstr "Buscar ruta"
 msgid "gui.footer"
 msgstr "Haga clic a la izquierda o pulse Tab para cambiar de vista  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "Conflicto"
+
+msgid "gui.git.empty"
+msgstr "Sin cambios"
+
+msgid "gui.git.more"
+msgstr "{n} más"
+
+msgid "gui.git.not_repo"
+msgstr "No es un espacio de trabajo Git"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Estado de Git no disponible"
+
 msgid "gui.goal.empty"
 msgstr "Uso: /goal <texto> o /goal resume"
 

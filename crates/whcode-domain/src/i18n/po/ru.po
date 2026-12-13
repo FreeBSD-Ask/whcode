@@ -869,6 +869,24 @@ msgstr "Поиск пути"
 msgid "gui.footer"
 msgstr "Нажмите слева или Tab, чтобы переключить вид  |  {session}  |  {theme}"
 
+msgid "gui.git.conflicted"
+msgstr "Конфликт"
+
+msgid "gui.git.empty"
+msgstr "Нет изменений"
+
+msgid "gui.git.more"
+msgstr "Ещё {n}"
+
+msgid "gui.git.not_repo"
+msgstr "Это не рабочая копия Git"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Состояние Git недоступно"
+
 msgid "gui.goal.empty"
 msgstr "Использование: /goal <текст> или /goal resume"
 
