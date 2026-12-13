@@ -4567,7 +4567,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   条目并记条目级诊断，ENOENT／ENOTDIR 为常态缺失；`SKILL.md` 读取失败区分缺失与错误；
   `Diagnostics` 去重保序、上限 `MAX_SCAN_DIAGNOSTICS=32`、其余计未列出。测试
   `scan_grades_root_failures`、`scan_diagnostics_are_deduped_and_bounded` 与既有 11 项通过。
-  **未取得**：node-repl 面（WHCode 无该工具，裸引用提醒无落点）；文件监听；故不勾选。
+  **续（2026-12-14）**：`docs/mcp-stateless-node-repl.md` 登记 WHCode 无 node-repl 工具面、
+  裸引用提醒无落点，以及若引入时的最小约束；技能分级诊断不变。**未取得**：node-repl 面、
+  文件监听；故不勾选。
 
 - [x] T472（FR-842／TB-19／ADR-123）Hook 未绑定入口脚本提示：无可识别 scriptEntry 的项目 Hook，
   在来源面板命令下方显示一行说明（只信任命令本身、不检查其调用脚本，脚本改动不要求重新信任；

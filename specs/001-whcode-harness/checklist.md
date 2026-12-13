@@ -2443,7 +2443,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **部分取证（2026-12-08）**：根级失败（`skills` 为普通文件）记一条诊断且结果为空，根不存在静默；
   条目级失败只跳过该条目；ENOENT／ENOTDIR 归常态缺失（`is_normal_absence` 单测）；诊断去重、
   保序、上限 32 并计未列出；普通文件条目不记诊断。`scan_grades_root_failures`、
-  `scan_diagnostics_are_deduped_and_bounded` 与既有 11 项通过。**未取得**：node-repl 面
+  `scan_diagnostics_are_deduped_and_bounded` 与既有 11 项通过。**续（2026-12-14）**：
+  `docs/mcp-stateless-node-repl.md` 已落，登记无 node-repl 面与最小约束。**未取得**：node-repl 面
   （WHCode 无该工具，裸引用提醒无落点）；文件监听；故不勾选。
 
 - [x] Check 544: [exercised] Hook 未绑定入口脚本提示（FR-842／Task T472）：来源：
