@@ -1544,6 +1544,12 @@ msgstr "स्पेक"
 msgid "menu.tasks"
 msgstr "कार्य"
 
+msgid "remote.projects"
+msgstr "दूरस्थ प्रोजेक्ट"
+
+msgid "remote.projects.empty"
+msgstr "कोई सहेजा गया दूरस्थ प्रोजेक्ट नहीं"
+
 msgid "settings.action.done"
 msgstr "पूरा हुआ: {label}"
 

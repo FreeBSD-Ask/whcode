@@ -1544,6 +1544,12 @@ msgstr "規格"
 msgid "menu.tasks"
 msgstr "任務"
 
+msgid "remote.projects"
+msgstr "遠端專案"
+
+msgid "remote.projects.empty"
+msgstr "尚無已儲存的遠端專案"
+
 msgid "settings.action.done"
 msgstr "完成：{label}"
 

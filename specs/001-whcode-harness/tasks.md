@@ -4416,8 +4416,19 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **部分完成（2026-12-08）**：新增 `crates/whcode-app/src/remote.rs` 五态状态机——断连进入
   reconnecting 并保留游标／可见位置，失败计数达上限转 failed 并给实际次数摘要，成功清零，
   手动重试只允许 failed／unknown／disconnected 且重新计数，原因文本单行有界，事件游标单调。
-  4 项测试全绿，app 467 项全绿。**未取得**：项目目录与设备状态入库、SSH／Server 通道接线、
-  五态图标与设置页；故不勾选。
+  4 项测试全绿，app 467 项全绿。**续（2026-12-13，项目／设备注册表）**：ADR-127 批准并落地
+  `remote` 注册表裁决面——`ProjectKey`（通道＋主机指纹＋规范化路径，展示名不参与判等）、
+  `RemoteProjectEntry`／`RemoteDeviceEntry` 有界校验（数量 128／64、名称 128、路径 1024、
+  指纹 128 字符、远程必须有指纹、本地不得携带、路径禁 `..`）、`RemoteProjectRegistry`
+  （身份键去重幂等、稀疏顺序稳定、设备同指纹替换、只删条目不删远端）与
+  `PersistedRemoteProjects`（schema v1 版本校验）；五态保持内存运行态，不落库。装配根
+  `whcode-bin::remote_projects::RemoteProjectStore` 落在用户级配置目录
+  （`remote-projects.json`，`WHCODE_CONFIG_DIR` 可重定向；缺失＝正确的空、损坏显式错误、
+  ≤64 KiB、临时文件＋rename 原子写）；CUI `remote projects` 只读列举（面 `remote.projects`，
+  其余三端按 cli_local_admin 排除），`remote.projects`／`remote.projects.empty` 2 键 ×13 套
+  并同步 PO。测试：app remote 8 项（新增身份去重、顺序稳定、非法拒绝、持久化往返 4 项）、
+  bin 存储 3 项、cui 32、frontend_parity 10；app 487、bin 201 全绿。**未取得**：SSH／Server
+  通道接线、项目行与五态图标、设置页设备管理、真实恢复 e2e；故不勾选。
 
 - [ ] T468（FR-838／TB-18／ADR-123）供应商扩展目录：内置目录补齐 Gemini 4（新增
   `google-interactions`／`google-generative-ai` 两种 `api.type`）、GLM-5.4（上下文 500 000）、

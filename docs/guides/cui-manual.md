@@ -123,7 +123,7 @@ whcode doctor [--json]              # 环境与配置自检
 `spec status/next/validate/analyze/converge/force-advance`、
 `db stats/check/purge/compact/checkpoint/restore/archive/explain`、
 `font install/status/uninstall`、`webhook status/deliver`、`llm run`／`llm cancel`、
-`subagent models [--reset]`、`sdk serve`／`acp serve`（机器面）、`serve`／`doctor`（由主入口处理）。
+`subagent models [--reset]`、`remote projects`、`sdk serve`／`acp serve`（机器面）、`serve`／`doctor`（由主入口处理）。
 `llm run`／`cancel` 的真实 HTTP 仅在启用 `http` feature 的构建中装配，关闭时返回
 `not_supported`；四端均已接线（T162—T167＋ADR-056），不再有「TUI／GUI 仍为 Reserved」
 的保留面。`llm run --thinking-level <档位>`（T469／FR-839）选择思考档位：缺省用模型
@@ -133,6 +133,11 @@ whcode doctor [--json]              # 环境与配置自检
 `subagent models [--reset]`（T470／FR-840）列出内置子代理的模型覆盖三态（默认／跟随
 主模型／指定模型），`--reset` 恢复全部默认。设置存于**用户级配置目录**（工作区之外，
 仓库作者不可控；`WHCODE_CONFIG_DIR` 可重定向），缺失按全默认读取，损坏显式报错。
+
+`remote projects`（T467／FR-837／ADR-127）只读列出用户级远程项目注册表中的项目与设备
+（身份键含主机密钥指纹，展示名不参与判等），不打开数据库、不连接远端；注册表同样位于
+用户级配置目录（`remote-projects.json`），缺失为空，损坏或超限显式报错。SSH／Server
+通道与项目行界面尚未取得。
 
 `not_supported`（退出码 `55` + `not_supported` 信封，不静默成功）**机制保留为 tripwire**：
 命令所映射的登记面若在本端登记为预留或不适用，即由此路径拒绝——details 由登记表

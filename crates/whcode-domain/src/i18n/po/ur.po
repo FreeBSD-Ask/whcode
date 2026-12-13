@@ -1544,6 +1544,12 @@ msgstr "اسپیک"
 msgid "menu.tasks"
 msgstr "ٹاسک"
 
+msgid "remote.projects"
+msgstr "دور دراز منصوبے"
+
+msgid "remote.projects.empty"
+msgstr "کوئی محفوظ دور دراز منصوبہ نہیں"
+
 msgid "settings.action.done"
 msgstr "مکمل: {label}"
 

@@ -2363,7 +2363,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   未知态显式标注。（来源：任务书 v6 TB-17；ADR-123／ADR-013）
   **部分取证（2026-12-08）**：`whcode-app::remote` 五态码、断连保留游标与位置、恢复计数耗尽转
   失败并给实际次数、成功清零、手动重试重置、原因单行有界；4 项单测，app 467 项全绿。
-  **未取得**：项目目录与设备状态、SSH／Server 通道接线、五态图标与设置页；故不勾选。
+  **续（2026-12-13）**：项目／设备注册表（ADR-127）——身份键含主机指纹、展示名不参与判等、
+  幂等去重、顺序稳定、数量与字段上限显式拒绝、schema v1、五态不落库；用户级
+  `remote-projects.json` 存储（缺失＝空、损坏显式、原子写）与 CUI `remote projects` 只读列举；
+  app remote 8、bin 存储 3、cui 32、frontend_parity 10 通过。
+  **未取得**：SSH／Server 通道接线、项目行与五态图标、设置页设备管理、真实恢复 e2e；故不勾选。
 
 - [ ] Check 540: [missing] 供应商扩展（FR-838／Task T468）：来源：
   `docs/builtin-provider-maintenance/gemini-4.md`、`glm-5-4.md`、`minimax-m4.md`、

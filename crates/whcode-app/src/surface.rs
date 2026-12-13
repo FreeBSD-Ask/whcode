@@ -1610,7 +1610,31 @@ pub const SURFACES: &[SurfaceEntry] = &[
                 reason: ExclusionReason::CliLocalAdmin,
             },
             Support::Implemented {
-                anchor: "whcode_gui 设置面板「子代理模型覆盖」（刷新三态／恢复默认）",
+                anchor: "whcode_gui 设置面板“子代理模型覆盖”（刷新三态／恢复默认／逐行编辑）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
+    // 远程项目注册表（T467／ADR-127）：用户级配置目录的只读列举；项目行与通道接线未取得，
+    // GUI／TUI／Web 按局部管理面排除，待项目行批次再翻转。
+    SurfaceEntry {
+        id: "remote.projects",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode_bin::remote_command（remote projects，ADR-127）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,

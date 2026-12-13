@@ -1544,6 +1544,12 @@ msgstr "স্পেক"
 msgid "menu.tasks"
 msgstr "কাজ"
 
+msgid "remote.projects"
+msgstr "দূরবর্তী প্রকল্প"
+
+msgid "remote.projects.empty"
+msgstr "কোনো সংরক্ষিত দূরবর্তী প্রকল্প নেই"
+
 msgid "settings.action.done"
 msgstr "সম্পন্ন: {label}"
 

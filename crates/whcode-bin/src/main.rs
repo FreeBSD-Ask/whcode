@@ -22,6 +22,7 @@ mod llm_provider;
 mod logging;
 mod lsp_tool;
 mod pipe_terminal;
+mod remote_projects;
 mod runtimes;
 mod sdk;
 mod serve;

@@ -1544,6 +1544,12 @@ msgstr "仕様"
 msgid "menu.tasks"
 msgstr "タスク"
 
+msgid "remote.projects"
+msgstr "リモートプロジェクト"
+
+msgid "remote.projects.empty"
+msgstr "保存されたリモートプロジェクトはありません"
+
 msgid "settings.action.done"
 msgstr "完了：{label}"
 

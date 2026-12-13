@@ -1544,6 +1544,12 @@ msgstr "Спецификация"
 msgid "menu.tasks"
 msgstr "Задачи"
 
+msgid "remote.projects"
+msgstr "Удалённые проекты"
+
+msgid "remote.projects.empty"
+msgstr "Нет сохранённых удалённых проектов"
+
 msgid "settings.action.done"
 msgstr "готово: {label}"
 

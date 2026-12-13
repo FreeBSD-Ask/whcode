@@ -29,8 +29,9 @@ use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, ParseOutcome, RuntimeCommand, SessionCommand, SpecCommand,
-    SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
+    LlmCommand, McpCommand, ParseOutcome, RemoteCommand, RuntimeCommand, SessionCommand,
+    SpecCommand, SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand,
+    parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -314,6 +315,8 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         }
         // 子代理内置模型覆盖（T470／FR-840）：用户级配置目录，不打开数据库。
         Command::Subagent { command } => subagent_command(command, texts),
+        // 远程项目注册表（T467／ADR-127）：用户级配置目录，不打开数据库、不连接远端。
+        Command::Remote { command } => remote_command(command, texts),
         // webhook（P6.4／FR-788／ADR-079）：显式投递，无后台循环。
         Command::Webhook { command } => webhook_command(command, workspace, &policy, &actor, texts),
         // SDK（T294／ADR-071）在 dispatch_code 拦截直跑（长驻 stdio 服务，不走
@@ -1210,6 +1213,68 @@ fn subagent_command(command: &SubagentCommand, _texts: &I18n) -> Result<(Value, 
                 _texts.resolve("subagent.models"),
                 count
             );
+            Ok((value, human))
+        }
+    }
+}
+
+/// `remote` 命令（T467／ADR-127）：只读列出用户级注册表，不打开数据库、不连接远端。
+///
+/// 缺失＝空注册表（正确的空）；损坏／超限／字段非法是显式错误（不静默重置）。
+fn remote_command(command: &RemoteCommand, texts: &I18n) -> Result<(Value, String), WhError> {
+    let store = crate::remote_projects::RemoteProjectStore::for_user_config()?;
+    match command {
+        RemoteCommand::Projects => {
+            let persisted = store.load()?;
+            let registry = persisted.to_registry()?;
+            let projects: Vec<Value> = registry
+                .projects()
+                .iter()
+                .map(|entry| {
+                    json!({
+                        "id": entry.id,
+                        "name": entry.name,
+                        "kind": entry.kind.as_str(),
+                        "host_fingerprint": entry.host_fingerprint,
+                        "path": entry.path,
+                        "order": entry.order,
+                        "last_opened_us": entry.last_opened_us,
+                        "last_seen_us": entry.last_seen_us,
+                    })
+                })
+                .collect();
+            let devices: Vec<Value> = registry
+                .devices()
+                .iter()
+                .map(|device| {
+                    json!({
+                        "kind": device.kind.as_str(),
+                        "host_fingerprint": device.host_fingerprint,
+                        "name": device.name,
+                        "last_seen_us": device.last_seen_us,
+                    })
+                })
+                .collect();
+            let project_count = projects.len();
+            let device_count = devices.len();
+            let value = json!({
+                "schema_version": whcode_domain::SCHEMA_VERSION,
+                "projects": projects,
+                "devices": devices,
+                "project_count": project_count,
+                "device_count": device_count,
+                "path": store.path().display().to_string(),
+            });
+            let human = if project_count == 0 {
+                texts.resolve("remote.projects.empty").to_string()
+            } else {
+                format!(
+                    "{}：{} 个项目 · {} 台设备",
+                    texts.resolve("remote.projects"),
+                    project_count,
+                    device_count
+                )
+            };
             Ok((value, human))
         }
     }

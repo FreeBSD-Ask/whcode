@@ -1544,6 +1544,12 @@ msgstr "规格"
 msgid "menu.tasks"
 msgstr "任务"
 
+msgid "remote.projects"
+msgstr "远程项目"
+
+msgid "remote.projects.empty"
+msgstr "尚无已保存的远程项目"
+
 msgid "settings.action.done"
 msgstr "完成：{label}"
 

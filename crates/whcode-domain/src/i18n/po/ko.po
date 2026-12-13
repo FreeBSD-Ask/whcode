@@ -1544,6 +1544,12 @@ msgstr "명세"
 msgid "menu.tasks"
 msgstr "작업"
 
+msgid "remote.projects"
+msgstr "원격 프로젝트"
+
+msgid "remote.projects.empty"
+msgstr "저장된 원격 프로젝트가 없습니다"
+
 msgid "settings.action.done"
 msgstr "완료: {label}"
 

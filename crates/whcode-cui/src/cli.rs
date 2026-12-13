@@ -76,6 +76,11 @@ pub enum Command {
         #[command(subcommand)]
         command: SubagentCommand,
     },
+    /// 远程项目注册表（T467／ADR-127；用户级配置目录，工作区之外）。
+    Remote {
+        #[command(subcommand)]
+        command: RemoteCommand,
+    },
     /// 出进程 SDK（FR-778；stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。
     Sdk,
     /// ACP automation-only 服务端（FR-789；stdio 上的 JSON-RPC，契约 contracts/acp.md，
@@ -353,6 +358,15 @@ pub enum SubagentCommand {
         #[arg(long)]
         reset: bool,
     },
+}
+
+/// 远程项目注册表子命令（T467／ADR-127）。
+///
+/// 存储同样在用户级配置目录；本命令只读列出条目，不打开数据库、不连接远端。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum RemoteCommand {
+    /// 列出已保存的项目与设备（身份键含主机指纹，展示名不参与判等）。
+    Projects,
 }
 
 /// 会话子命令（FR-101）。

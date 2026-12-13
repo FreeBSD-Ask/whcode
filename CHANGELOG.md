@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **远程项目注册表与导航状态存储边界（2026-12-13，T467 续）**：ADR-127 批准并落地
+  `whcode-app::remote` 的项目／设备注册表裁决面——身份键＝通道＋主机指纹＋规范化路径
+  （展示名不参与判等）、有界字段校验、幂等去重、稀疏顺序稳定、schema v1；五态连接状态保持
+  内存运行态、不落库。装配根新增用户级 `remote-projects.json` 存储
+  （`WHCODE_CONFIG_DIR` 可重定向；缺失＝空、损坏显式、≤64 KiB、原子写）与 CUI
+  `remote projects` 只读列举（面 `remote.projects`，其余三端按 cli_local_admin 排除），
+  2 键 ×13 套文案并同步 PO。app remote 8、bin 存储 3、cui 32、frontend_parity 10 通过。
+  SSH／Server 通道接线、项目行 UI 与设置页设备管理未取得。
 - **GUI 模型级选择与思考档位控件（2026-12-13，T469 续）**：`GuiLlmExecutor` 增
   `model_catalogue`（默认显式不支持）与 `run_with_progress` 的 `model`／`thinking_level`
   参数，装配根把两者透传 `TurnRequest`；GUI 对话面在剖面选择后增加模型选择（目录来自当前

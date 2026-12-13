@@ -1544,6 +1544,12 @@ msgstr "المواصفة"
 msgid "menu.tasks"
 msgstr "المهام"
 
+msgid "remote.projects"
+msgstr "مشاريع بعيدة"
+
+msgid "remote.projects.empty"
+msgstr "لا توجد مشاريع بعيدة محفوظة"
+
 msgid "settings.action.done"
 msgstr "تم: {label}"
 

@@ -1544,6 +1544,12 @@ msgstr "Spezifikation"
 msgid "menu.tasks"
 msgstr "Aufgaben"
 
+msgid "remote.projects"
+msgstr "Remote-Projekte"
+
+msgid "remote.projects.empty"
+msgstr "Keine gespeicherten Remote-Projekte"
+
 msgid "settings.action.done"
 msgstr "Abgeschlossen: {label}"
 

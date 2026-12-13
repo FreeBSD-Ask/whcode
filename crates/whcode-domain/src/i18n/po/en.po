@@ -1544,6 +1544,12 @@ msgstr "Spec"
 msgid "menu.tasks"
 msgstr "Tasks"
 
+msgid "remote.projects"
+msgstr "Remote projects"
+
+msgid "remote.projects.empty"
+msgstr "No saved remote projects"
+
 msgid "settings.action.done"
 msgstr "done: {label}"
 
