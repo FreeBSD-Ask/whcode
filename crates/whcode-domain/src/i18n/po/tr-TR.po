@@ -1,0 +1,2497 @@
+# tr-TR translation catalog for WHCode (FR-615).
+# Generated from i18n/tr-TR.properties by .github/scripts/i18n-po.py; do not edit by hand.
+# Edit the properties file instead, then regenerate — a contract test fails on drift.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: whcode 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/FreeBSD-Ask/whcode/issues\n"
+"Language: tr-TR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "app.title"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.about"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.context.about"
+msgstr "Bağlam bütçesi görünümü (FR-105/108; contracts/cui-cli.md §1)."
+
+msgid "cli.context.budget.about"
+msgstr "Bütçe görünümü: geçerli bütçe, yüklenen kaynaklar, kırpma nedeni ve imleç (`whcode_app::load_context` üzerinden)."
+
+msgid "cli.context.budget.budget"
+msgstr "Token cinsinden bütçe; varsayılan görüntüleme temeli (4096, TUI bağlam görünümüyle aynı)."
+
+msgid "cli.context.budget.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.db.about"
+msgstr "Veritabanı bakımı ve temizliği (FR-507—510)."
+
+msgid "cli.db.archive.about"
+msgstr "Çalışma alanını dışa aktar."
+
+msgid "cli.db.archive.export"
+msgstr "Çıktı yolu."
+
+msgid "cli.db.check.about"
+msgstr "Gerekli dizinleri denetle."
+
+msgid "cli.db.checkpoint.about"
+msgstr "Açık kontrol noktası (FR-510; isteğe bağlı olarak WAL politikası geçersiz kılmalarını uygular, disaster-recovery §5)."
+
+msgid "cli.db.checkpoint.autocheckpoint"
+msgstr "wal_autocheckpoint değerini geçersiz kıl (örn. 1MB; verilmezse değişmez)."
+
+msgid "cli.db.checkpoint.threshold"
+msgstr "WAL otomatik kontrol noktası eşiğini geçersiz kıl (örn. 16MB; verilmezse değişmez)."
+
+msgid "cli.db.compact.about"
+msgstr "Veritabanını diskte sıkıştır (kopyala—doğrula—değiştir, FR-510; varsayılan deneme)."
+
+msgid "cli.db.compact.dry-run"
+msgstr "Yalnızca önizleme (varsayılan)."
+
+msgid "cli.db.compact.yes"
+msgstr "Yürütmeyi onayla."
+
+msgid "cli.db.explain.about"
+msgstr "Sorgu planı analizi (salt okunur sorgular, sözleşme §2-2)."
+
+msgid "cli.db.explain.query"
+msgstr "Salt okunur SQL (SELECT/WITH ile başlar)."
+
+msgid "cli.db.purge.about"
+msgstr "Yaşa göre temizle (FR-508/509; varsayılan deneme)."
+
+msgid "cli.db.purge.before"
+msgstr "Kesme zamanı (Unix milisaniye)."
+
+msgid "cli.db.purge.dry-run"
+msgstr "Yalnızca önizleme (varsayılan)."
+
+msgid "cli.db.purge.yes"
+msgstr "Yürütmeyi onayla."
+
+msgid "cli.db.restore.about"
+msgstr "Bir dışa aktarımı boş çalışma alanına geri yükle (`db archive`'ın tersi; açık onay, önizleme yok)."
+
+msgid "cli.db.restore.from"
+msgstr "Dışa aktarım dosyası yolu (whcode-export biçimi)."
+
+msgid "cli.db.restore.yes"
+msgstr "Yürütmeyi onayla (geri yükleme yazar; hedef veritabanı boş olmalı)."
+
+msgid "cli.db.stats.about"
+msgstr "Veritabanı istatistikleri (FR-507)."
+
+msgid "cli.doctor.about"
+msgstr "Ortam ve yapılandırma öz denetimi (M0)."
+
+msgid "cli.doctor.json"
+msgstr "JSON üret."
+
+msgid "cli.events.about"
+msgstr "Olay sorguları ve dışa aktarma (FR-202/205)."
+
+msgid "cli.events.export.about"
+msgstr "Dışa aktar (sansürleme politikası dışa aktarımda belirtilir, FR-205)."
+
+msgid "cli.events.export.after"
+msgstr "Başlangıç imleci."
+
+msgid "cli.events.export.format"
+msgstr "Çıktı biçimi (json/jsonl)."
+
+msgid "cli.events.export.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.events.list.about"
+msgstr "Olayları listele (imlece göre artımlı)."
+
+msgid "cli.events.list.after"
+msgstr "Başlangıç imleci (hariç)."
+
+msgid "cli.events.list.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.events.show.about"
+msgstr "Bir olayın ayrıntıları."
+
+msgid "cli.events.show.event"
+msgstr "Olay kimliği."
+
+msgid "cli.font.about"
+msgstr "Gömülü yazı tipi kurulumu ve terminal bildirimi denetimi (FR-717; yerel kaynak komutu, veritabanı ve çalışma alanı yok)."
+
+msgid "cli.font.install.about"
+msgstr "Dört gömülü yazı tipini kullanıcı yazı tipi dizinine kur ve HKCU kaydını yaz (üzerine kopyalama semantiği, yeniden çalıştırmak güvenli)."
+
+msgid "cli.font.install.dry-run"
+msgstr "Sistemi değiştirmeden çalıştırılacak eylemleri bildir."
+
+msgid "cli.font.install.from"
+msgstr "Yazı tipi kaynak dizini (düz düzen veya depo `source/<family>/` düzeni); varsayılan: çalıştırılabilir dosyanın yanını yokla, sonra geçerli dizinde `assets/fonts/source` (ADR-028 revizyon 1)."
+
+msgid "cli.font.status.about"
+msgstr "Yazı tipi kurulum durumunu ve terminal bildirimini bildir (salt okunur)."
+
+msgid "cli.font.uninstall.about"
+msgstr "Gömülü yazı tiplerini kaldır: kaydı sil ve dosyaları kullanıcı yazı tipi dizininden sil (en iyi çaba, öğe öğe bildirilir)."
+
+msgid "cli.font.uninstall.dry-run"
+msgstr "Sistemi değiştirmeden çalıştırılacak eylemleri bildir."
+
+msgid "cli.hint.no_console"
+msgstr "whcode {version} — etkileşimli konsol yok, arayüz başlatılmadı"
+
+msgid "cli.hint.options"
+msgstr "Kullanılabilir: --tui (terminal arayüzü), --cli <subcommand>, --lang <locale>, --help"
+
+msgid "cli.json"
+msgstr "JSON üret (schema_version zarfı, FR-602); herhangi bir alt komuttan önce veya sonra kabul edilir."
+
+msgid "cli.lang"
+msgstr "Arayüz metni dili (örn. zh-CN, en; LANG/LC_ALL'ı geçersiz kılar, FR-615)."
+
+msgid "cli.llm.about"
+msgstr "Model çağrısı (FR-201; `llm run` ve `llm cancel`, contracts/cui-cli.md §1)."
+
+msgid "cli.llm.cancel.about"
+msgstr "Bu makinede çalışan bir çağrıyı iptal et (sonraki parçadan önce etkili olur)."
+
+msgid "cli.llm.cancel.request"
+msgstr "İstek kimliği (`llm run` yazdırır veya `--request-id` ile ayarlanır)."
+
+msgid "cli.llm.run.about"
+msgstr "Tek gerçek çağrı yap (eşzamanlı; akış artışları sonunda sınırlı dizi olarak verilir)."
+
+msgid "cli.llm.run.max-tokens"
+msgstr "Profilin `max_tokens` değerini geçersiz kıl."
+
+msgid "cli.llm.run.model"
+msgstr "Profilin model tanımlayıcısını geçersiz kıl."
+
+msgid "cli.llm.run.prompt"
+msgstr "Komut metni (asla olaylara veya günlüklere yazılmaz)."
+
+msgid "cli.llm.run.provider"
+msgstr "Profil adı (açık seçim, ADR-031 karar 4)."
+
+msgid "cli.llm.run.request-id"
+msgstr "Önceden ayarlanmış istek kimliği (`llm cancel` için anahtar; aksi hâlde çağrıdan üretilir)."
+
+msgid "cli.llm.run.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.llm.run.trace-level"
+msgstr "İz düzeyi (off/metadata/redacted/full)."
+
+msgid "cli.runtime.about"
+msgstr "Çalışma ortamı yönetimi (FR-701—710; M8)."
+
+msgid "cli.runtime.disable.about"
+msgstr "Bir çalışma ortamını devre dışı bırak."
+
+msgid "cli.runtime.disable.name"
+msgstr "Çalışma ortamı adı."
+
+msgid "cli.runtime.enable.about"
+msgstr "Bir çalışma ortamını etkinleştir."
+
+msgid "cli.runtime.enable.name"
+msgstr "Çalışma ortamı adı."
+
+msgid "cli.runtime.install.about"
+msgstr "Bir yük kur."
+
+msgid "cli.runtime.install.name"
+msgstr "Çalışma ortamı adı."
+
+msgid "cli.runtime.list.about"
+msgstr "Çalışma ortamlarını listele."
+
+msgid "cli.runtime.status.about"
+msgstr "Çalışma ortamı durumu."
+
+msgid "cli.runtime.status.name"
+msgstr "Çalışma ortamı adı."
+
+msgid "cli.sdk.about"
+msgstr "Süreç dışı SDK (stdio üzerinden JSON-RPC; sözleşme contracts/sdk-jsonrpc.md, ADR-071)."
+
+msgid "cli.serve.about"
+msgstr "Taşıma giriş noktaları (M6/M7)."
+
+msgid "cli.serve.bind"
+msgstr "Bağlama adresi (varsayılan yalnızca geri döngü, FR-606)."
+
+msgid "cli.serve.ssh"
+msgstr "SSH giriş noktası (M7, ertelendi)."
+
+msgid "cli.serve.web"
+msgstr "Web giriş noktası (M6)."
+
+msgid "cli.session.about"
+msgstr "Oturum yaşam döngüsü (FR-101)."
+
+msgid "cli.session.archive.about"
+msgstr "Arşivle veya geri yükle (sözleşme §2-1 gereği yıkıcı aile: varsayılan deneme, `--yes` yürütür)."
+
+msgid "cli.session.archive.dry-run"
+msgstr "Yalnızca önizleme (varsayılan)."
+
+msgid "cli.session.archive.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.session.archive.unarchive"
+msgstr "Arşivlenen oturumu geri yükle."
+
+msgid "cli.session.archive.yes"
+msgstr "Yürütmeyi onayla (--dry-run ile çelişir, §8.1)."
+
+msgid "cli.session.delete.about"
+msgstr "Bir oturumu sil (yıkıcı; varsayılan deneme, FR-509)."
+
+msgid "cli.session.delete.dry-run"
+msgstr "Yalnızca önizleme (varsayılan)."
+
+msgid "cli.session.delete.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.session.delete.yes"
+msgstr "Yürütmeyi onayla (--dry-run ile çelişir, §8.1)."
+
+msgid "cli.session.fork.about"
+msgstr "Bir oturumu tur sınırında çatalla, sohbet geçmişi önekini yeni oturuma kopyala."
+
+msgid "cli.session.fork.at-seq"
+msgstr "Çatallama noktası: 0 boş çatal demektir; 0'dan büyük bir değer bir TurnFinished olayının sıra numarası olmalıdır."
+
+msgid "cli.session.fork.session"
+msgstr "Kaynak oturum kimliği."
+
+msgid "cli.session.fork.title"
+msgstr "Yeni oturumun başlığı (varsayılan: kaynak başlık artı (fork) soneki)."
+
+msgid "cli.session.list.about"
+msgstr "Oturumları listele."
+
+msgid "cli.session.list.all"
+msgstr "Arşivlenen oturumları dahil et."
+
+msgid "cli.session.new.about"
+msgstr "Bir oturum oluştur."
+
+msgid "cli.session.new.model"
+msgstr "Model (isteğe bağlı)."
+
+msgid "cli.session.new.title"
+msgstr "Başlık."
+
+msgid "cli.session.rename.about"
+msgstr "Bir oturumu yeniden adlandır."
+
+msgid "cli.session.rename.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.session.rename.title"
+msgstr "Yeni başlık."
+
+msgid "cli.session.search.about"
+msgstr "Oturum içeriğinde ara (mesaj gövdelerinde anahtar sözcük, P3.3/ADR-076)."
+
+msgid "cli.session.search.limit"
+msgstr "En fazla sonuç sayısı."
+
+msgid "cli.session.search.query"
+msgstr "Anahtar sözcük (1-128 karakter)."
+
+msgid "cli.session.share.about"
+msgstr "Sansürlenmiş oturum paketini yerel bir dosyaya aktar (yükleme yok)."
+
+msgid "cli.session.share.out"
+msgstr "Hedef dosya yolu (mevcut olmamalı)."
+
+msgid "cli.session.share.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.session.show.about"
+msgstr "Bir oturumu göster."
+
+msgid "cli.session.show.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.about"
+msgstr "SDD aşamaları ve geçitleri (FR-307—312)."
+
+msgid "cli.spec.analyze.about"
+msgstr "Analiz denetimi (FR-306)."
+
+msgid "cli.spec.analyze.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.converge.about"
+msgstr "Yakınsama denetimi (FR-310/311)."
+
+msgid "cli.spec.converge.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.force-advance.about"
+msgstr "Geçidi elle geç (FR-312; gerekçe zorunlu, sözleşme §2-3)."
+
+msgid "cli.spec.force-advance.reason"
+msgstr "Geçidi zorlama gerekçesi (zorunlu, FR-312)."
+
+msgid "cli.spec.force-advance.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.force-advance.to"
+msgstr "Hedef aşama."
+
+msgid "cli.spec.next.about"
+msgstr "Sonraki aşama."
+
+msgid "cli.spec.next.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.status.about"
+msgstr "Geçerli aşama durumu (FR-314)."
+
+msgid "cli.spec.status.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.spec.validate.about"
+msgstr "Eserleri doğrula."
+
+msgid "cli.spec.validate.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.status.about"
+msgstr "Durum anlık görüntüsü (FR-314)."
+
+msgid "cli.status.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.task.abort.about"
+msgstr "Bir görevi durdur (FR-408)."
+
+msgid "cli.task.abort.task"
+msgstr "Görev kimliği."
+
+msgid "cli.task.about"
+msgstr "Görev inceleme ve denetimi (FR-401/408)."
+
+msgid "cli.task.list.about"
+msgstr "Görevleri listele."
+
+msgid "cli.task.list.session"
+msgstr "Oturum kimliği."
+
+msgid "cli.task.retry.about"
+msgstr "Bir görevi yeniden dene (FR-401)."
+
+msgid "cli.task.retry.task"
+msgstr "Görev kimliği."
+
+msgid "cli.task.show.about"
+msgstr "Görev ayrıntıları (FR-104'ün beş bilgi sınıfı)."
+
+msgid "cli.task.show.task"
+msgstr "Görev kimliği."
+
+msgid "cli.workspace"
+msgstr "Çalışma alanı dizini (yapılandırılmışsa, yoksa geçerli dizin; `<workspace>/whcode.duckdb` konumunu bulur)."
+
+msgid "cui.archive_dry_run"
+msgstr "deneme: {session} oturumu arşivlenirdi — yürütmek için --yes verin (geri almak için --unarchive)"
+
+msgid "cui.archived"
+msgstr "Oturum arşivlendi {session}"
+
+msgid "cui.checkpoint_done"
+msgstr "kontrol noktası tamam: WAL {before} → {after}"
+
+msgid "cui.compact_done"
+msgstr "sıkıştırma tamamlandı (switched={switched})"
+
+msgid "cui.compact_dry_run"
+msgstr "deneme: dosya {file} B, WAL {wal} B — sıkıştırmak için --yes verin (boyut küçülmesi vaat edilmez)"
+
+msgid "cui.created"
+msgstr "Oturum oluşturuldu {session}"
+
+msgid "cui.delete_dry_run"
+msgstr "deneme: {session} oturumu silinirdi ({events} olay, {tasks} görev; {skipped} korunan atlandı) — yürütmek için --yes verin"
+
+msgid "cui.deleted"
+msgstr "Oturum silindi {session}"
+
+msgid "cui.empty"
+msgstr "(kayıt yok)"
+
+msgid "cui.exported"
+msgstr "{path} konumuna dışa aktarıldı (hash {hash})"
+
+msgid "cui.font.deleted"
+msgstr "silindi"
+
+msgid "cui.font.dry_run"
+msgstr "[deneme]"
+
+msgid "cui.font.install.header"
+msgstr "{dry_run}Gömülü yazı tiplerini kur: {source} -> {dir}"
+
+msgid "cui.font.install.line"
+msgstr "{family}: {source} -> {target} kopyala, kayıt {reg_state}"
+
+msgid "cui.font.installed"
+msgstr "kurulu"
+
+msgid "cui.font.missing"
+msgstr "eksik"
+
+msgid "cui.font.reg_pending"
+msgstr "beklemede"
+
+msgid "cui.font.registered"
+msgstr "kayıtlı"
+
+msgid "cui.font.removed"
+msgstr "kayıt kaldırıldı"
+
+msgid "cui.font.status.header"
+msgstr "Gömülü yazı tipi durumu (kullanıcı dizini: {dir})"
+
+msgid "cui.font.status.line"
+msgstr "{family} ({file}): dosya {file_state}, kayıt {reg_state}"
+
+msgid "cui.font.terminal.found"
+msgstr "Terminal bildirimi: {file} (yüzler: {faces}; gömülü eşleşmeler: {hits})"
+
+msgid "cui.font.terminal.none"
+msgstr "Terminal bildirimi: Windows Terminal ayarı bulunamadı (hata değil)"
+
+msgid "cui.font.uninstall.header"
+msgstr "{dry_run}Gömülü yazı tiplerini kaldır"
+
+msgid "cui.font.uninstall.line"
+msgstr "{family}: kayıt {unreg_state}, dosya {file_state}"
+
+msgid "cui.font.unregistered"
+msgstr "kayıtlı değil"
+
+msgid "cui.indexes_ok"
+msgstr "dizinler tamam"
+
+msgid "cui.permission_mode.ask"
+msgstr "Ask izin modu açık: araç çağrıları yeniden tek tek onaylanır."
+
+msgid "cui.permission_mode.status"
+msgstr "Geçerli izin modu: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Yolo izin modu açık: ask kuralları otomatik onaylanır (yine çiftler hâlinde denetlenir); deny kuralları yine reddeder."
+
+msgid "cui.plan.off"
+msgstr "Plan modu kapalı."
+
+msgid "cui.plan.on"
+msgstr "Plan modu açık (yumuşak yönlendirme: araç çağrıları engellenmez)."
+
+msgid "cui.plan_rows"
+msgstr "{rows} plan satırı (analyze=false, sorgu yürütülmedi)"
+
+msgid "cui.purge_dry_run"
+msgstr "deneme: {sessions} oturum / {events} olay temizlenirdi ({skipped} korunan atlandı) — yürütmek için --yes verin"
+
+msgid "cui.purged"
+msgstr "{events} olay temizlendi"
+
+msgid "cui.record.archived"
+msgstr "Arşivlendi"
+
+msgid "cui.record.artifacts"
+msgstr "Eserler"
+
+msgid "cui.record.budget"
+msgstr "Bütçe"
+
+msgid "cui.record.checkpoints"
+msgstr "Kontrol noktaları"
+
+msgid "cui.record.cursor"
+msgstr "İmleç"
+
+msgid "cui.record.failure"
+msgstr "Hata"
+
+msgid "cui.record.items"
+msgstr "Öğeler"
+
+msgid "cui.record.model"
+msgstr "Model"
+
+msgid "cui.record.no"
+msgstr "hayır"
+
+msgid "cui.record.session"
+msgstr "Oturum {session}"
+
+msgid "cui.record.task"
+msgstr "Görev {task}"
+
+msgid "cui.record.truncated"
+msgstr "Kırpıldı"
+
+msgid "cui.record.used"
+msgstr "Kullanılan"
+
+msgid "cui.record.yes"
+msgstr "evet"
+
+msgid "cui.renamed"
+msgstr "Oturum yeniden adlandırıldı {session}"
+
+msgid "cui.restore.done"
+msgstr "Ön görüntülerden {count} girdi geri yüklendi (denetlendi)."
+
+msgid "cui.restore.preview"
+msgstr "Geri yükleme önizlemesi (yürütülmedi): girdiler uygulanacak; --yes ile onaylayın."
+
+msgid "cui.restore_done"
+msgstr "geri yükleme tamam: {source} kaynağından"
+
+msgid "cui.rewind.done"
+msgstr "Sohbet tur sınırına {seq} geri sarıldı (olaylar ve mesajlar korunur; yalnızca model bağlamında artık yer almazlar)."
+
+msgid "cui.spec_status"
+msgstr "Oturum {session}: aşama {stage} · imleç {cursor}"
+
+msgid "cui.status_line"
+msgstr "{session} {title} [{stage}] durum={status} imleç={cursor}"
+
+msgid "cui.task_aborted"
+msgstr "{task} durduruldu → {status}"
+
+msgid "cui.task_retried"
+msgstr "{task} yeniden denendi (retry={retry}) → {status}"
+
+msgid "cui.tasks_summary"
+msgstr "Oturum {session}: toplam {total} · bitti {done} · engelli {blocked} · etkin {active}"
+
+msgid "cui.unarchive_dry_run"
+msgstr "deneme: {session} oturumu arşivden çıkarılırdı — yürütmek için --yes verin"
+
+msgid "cui.unarchived"
+msgstr "Oturum arşivden çıkarıldı {session}"
+
+msgid "cui.webhook_delivered"
+msgstr "Teslimat tamam: denenen {attempted} · teslim {delivered} · yeniden denenebilir {retryable} · kalıcı {permanent}"
+
+msgid "cui.webhook_dry_run"
+msgstr "Önizleme: {planned} bekleyen teslimat (çalıştırmak için --yes ekleyin)"
+
+msgid "cui.webhook_not_configured"
+msgstr "Yapılandırılmış uç nokta yok: .whcode/webhooks.json eksik veya boş — sıfır uç nokta sıfır istek demektir"
+
+msgid "cui.webhook_status"
+msgstr "Uç noktalar {endpoints} (etkin {enabled}) · Bekleyen {claimed} · Teslim edilen {delivered} · Başarısız {failed}"
+
+msgid "error.datasource"
+msgstr "Veri kaynağı hatası: {error}"
+
+msgid "error.permission_denied"
+msgstr "İzin reddedildi"
+
+msgid "gui.activity.active"
+msgstr "Etkin {n}"
+
+msgid "gui.activity.close"
+msgstr "Kapat"
+
+msgid "gui.activity.empty"
+msgstr "Etkinlik yok"
+
+msgid "gui.activity.failed"
+msgstr "Başarısız {n}"
+
+msgid "gui.activity.finished"
+msgstr "Bitti {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} öğe daha gösterilmiyor"
+
+msgid "gui.activity.title"
+msgstr "Etkinlik"
+
+msgid "gui.approval.approve_once"
+msgstr "Yalnızca bu sefer"
+
+msgid "gui.approval.approve_turn"
+msgstr "Bu tur için onayla"
+
+msgid "gui.approval.decided"
+msgstr "Karar verildi"
+
+msgid "gui.approval.exec"
+msgstr "Yürütme"
+
+msgid "gui.approval.failed"
+msgstr "Onay başarısız"
+
+msgid "gui.approval.reason"
+msgstr "Gerekçe"
+
+msgid "gui.approval.reject"
+msgstr "Reddet"
+
+msgid "gui.approval.remember"
+msgstr "Kuralı hatırla"
+
+msgid "gui.approval.title"
+msgstr "Onay bekliyor"
+
+msgid "gui.approval.tool"
+msgstr "Araç"
+
+msgid "gui.aux.automations"
+msgstr "Otomasyonlar"
+
+msgid "gui.aux.marketplace"
+msgstr "Eklenti pazarı"
+
+msgid "gui.changes.close"
+msgstr "Kapat"
+
+msgid "gui.changes.copied"
+msgstr "Yol kopyalandı"
+
+msgid "gui.changes.copy"
+msgstr "Yolu kopyala"
+
+msgid "gui.changes.count"
+msgstr "Değişiklikler ({n})"
+
+msgid "gui.changes.empty"
+msgstr "Bu oturumda dosya değişikliği yok"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "Gösterilecek diff yok"
+
+msgid "gui.changes.git_more"
+msgstr "{n} satır daha gösterilmiyor"
+
+msgid "gui.changes.more"
+msgstr "{n} dosya daha gösterilmiyor"
+
+msgid "gui.changes.open"
+msgstr "Aç"
+
+msgid "gui.changes.opened"
+msgstr "Açıldı"
+
+msgid "gui.changes.title"
+msgstr "Değişiklikler"
+
+msgid "gui.chat.back"
+msgstr "Sohbete dön"
+
+msgid "gui.chat.cancel"
+msgstr "İptal"
+
+msgid "gui.chat.copy"
+msgstr "Kopyala"
+
+msgid "gui.chat.edit"
+msgstr "Düzenle"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Düzenlemeyi iptal et"
+
+msgid "gui.chat.edit_failed"
+msgstr "Düzenleme başarısız (hedef bulunamadı veya geri sarılamadı)"
+
+msgid "gui.chat.edit_reset_off"
+msgstr "Dosyaları sıfırla (kapalı)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Dosyaları sıfırla (açık)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Geri sarıldı, {n} dosya sıfırlandı"
+
+msgid "gui.chat.editing"
+msgstr "Mesaj düzenleniyor"
+
+msgid "gui.chat.empty"
+msgstr "Komut boş"
+
+msgid "gui.chat.error"
+msgstr "Sohbet başarısız"
+
+msgid "gui.chat.hint"
+msgstr "Bir oturum seçip komut yazın; gönderim tamamlanana kadar engeller (TUI ile aynı)"
+
+msgid "gui.chat.history.hint"
+msgstr "Tur olayları kalıcıdır - tam geçmiş için Olaylar görünümüne bakın"
+
+msgid "gui.chat.last"
+msgstr "Son sonuç: {summary}"
+
+msgid "gui.chat.model.choose"
+msgstr "Model seç"
+
+msgid "gui.chat.models"
+msgstr "Modeller"
+
+msgid "gui.chat.new"
+msgstr "Yeni sohbet"
+
+msgid "gui.chat.no_request"
+msgstr "İptal edilecek istek kimliği yok (önce bir tur gönderin)"
+
+msgid "gui.chat.none"
+msgstr "Oturum seçilmedi - Oturumlar görünümünden birini seçin (j/k)"
+
+msgid "gui.chat.not_supported"
+msgstr "LLM yürütücüsü bağlı değil (not_supported)"
+
+msgid "gui.chat.pick_session"
+msgstr "Bir oturum seçin"
+
+msgid "gui.chat.progress"
+msgstr "Üretiliyor: {chunks} parça…"
+
+msgid "gui.chat.prompt.placeholder"
+msgstr "Komut yazın, göndermek için Enter"
+
+msgid "gui.chat.provider"
+msgstr "Model"
+
+msgid "gui.chat.provider.placeholder"
+msgstr "profil adı"
+
+msgid "gui.chat.send"
+msgstr "Gönder"
+
+msgid "gui.chat.slash.help"
+msgstr "Komutlar: /new /rename /archive /unarchive /delete /models /theme /help"
+
+msgid "gui.chat.slash.unknown"
+msgstr "Bilinmeyen komut: /{name}"
+
+msgid "gui.chat.thinking"
+msgstr "Düşünme düzeyi"
+
+msgid "gui.chat.thinking.auto"
+msgstr "Otomatik"
+
+msgid "gui.checkpoints.degraded"
+msgstr "Geri alma uygulanmadı (yalnızca gezinme)"
+
+msgid "gui.checkpoints.empty"
+msgstr "Bu görev için kontrol noktası yok"
+
+msgid "gui.checkpoints.hint"
+msgstr "Görev satırında Kontrol noktaları'na basın"
+
+msgid "gui.checkpoints.open"
+msgstr "Kontrol noktaları"
+
+msgid "gui.checkpoints.title"
+msgstr "Kontrol noktaları"
+
+msgid "gui.content.empty_query"
+msgstr "Arama metni boş"
+
+msgid "gui.content.hits"
+msgstr "{count} sonuç, en yeni önce"
+
+msgid "gui.content.placeholder"
+msgstr "Mesaj gövdelerinde ara… (çalıştırmak için Enter)"
+
+msgid "gui.content.run"
+msgstr "Ara"
+
+msgid "gui.detail.failed"
+msgstr "Ayrıntı okunamadı"
+
+msgid "gui.detail.hint.events"
+msgstr "Bir satır seçin veya olay ayrıntısı için e'ye basın"
+
+msgid "gui.detail.hint.spec"
+msgstr "Geçit özeti için v validate / z analyze / o converge tuşlarına basın"
+
+msgid "gui.detail.index_out_of_range"
+msgstr "Seçim aralık dışında"
+
+msgid "gui.detail.no_session"
+msgstr "Oturum seçilmedi"
+
+msgid "gui.detail.none"
+msgstr "Henüz ayrıntı yok"
+
+msgid "gui.detail.panel"
+msgstr "Ayrıntı"
+
+msgid "gui.diff.collapse"
+msgstr "Bağlamı daralt"
+
+msgid "gui.diff.expand"
+msgstr "Tüm bağlamı genişlet"
+
+msgid "gui.diff.folded"
+msgstr "{n} bağlam satırı katlandı"
+
+msgid "gui.draft.active"
+msgstr "Taslak görev (kalıcı değil)"
+
+msgid "gui.draft.open"
+msgstr "Yeni taslak"
+
+msgid "gui.file.at"
+msgstr "@ Dosyalar"
+
+msgid "gui.file.empty"
+msgstr "Eşleşen dosya yok"
+
+msgid "gui.file.filter"
+msgstr "Dosya yolu ara"
+
+msgid "gui.footer"
+msgstr "Görünüm değiştirmek için kenar çubuğuna tıklayın veya Tab'a basın  |  {session}  |  {theme}"
+
+msgid "gui.git.conflicted"
+msgstr "Çakışma"
+
+msgid "gui.git.empty"
+msgstr "Değişiklik yok"
+
+msgid "gui.git.more"
+msgstr "{n} daha"
+
+msgid "gui.git.not_repo"
+msgstr "Git çalışma alanı değil"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Git durumu kullanılamıyor"
+
+msgid "gui.goal.empty"
+msgstr "Kullanım: /goal <metin> veya /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "Geçersiz hedef komutu: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "Hedef komut kuyruğu dolu (en fazla {max}); kabul edilmedi"
+
+msgid "gui.goal.queued"
+msgstr "Hedef komutu kuyruğa alındı (#{n}); bu turdan sonra çalışacak"
+
+msgid "gui.goal.unsupported"
+msgstr "v4 protokolünde {action} yükü yok; reddedildi"
+
+msgid "gui.goal.verify_error"
+msgstr "Hedef doğrulaması başarısız: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "Hedef doğrulaması başarısız (yineleme {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "Hedef doğrulaması geçti (yineleme {n})"
+
+msgid "gui.kpi.count"
+msgstr "{sessions} oturum"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px üst çubuk: gezinme yolu solda, düğmeler sağda; düğme alanı pencereyi sürüklemez."
+
+msgid "gui.marketplace.unavailable"
+msgstr "Eklenti pazarı veri kaynağı henüz bağlı değil."
+
+msgid "gui.model.add"
+msgstr "Model ekle"
+
+msgid "gui.model.base_url"
+msgstr "Uç nokta (https://...)"
+
+msgid "gui.model.credential"
+msgstr "API anahtarı ortam değişkeni"
+
+msgid "gui.model.model_id"
+msgstr "Model kimliği"
+
+msgid "gui.model.name"
+msgstr "Ad"
+
+msgid "gui.model.no_editor"
+msgstr "Model düzenleyici bağlı değil (not_supported)"
+
+msgid "gui.model.save"
+msgstr "Kaydet"
+
+msgid "gui.model.save_failed"
+msgstr "Kaydetme başarısız: {error}"
+
+msgid "gui.model.saved"
+msgstr "{path} konumuna kaydedildi; yeniden başlatınca model listesinde görünür"
+
+msgid "gui.notice.turn"
+msgstr "Oturum {session} tamamlandı"
+
+msgid "gui.op.archive"
+msgstr "Arşivle"
+
+msgid "gui.op.cancel"
+msgstr "İptal"
+
+msgid "gui.op.confirm"
+msgstr "Onayla"
+
+msgid "gui.op.delete"
+msgstr "Sil"
+
+msgid "gui.op.error"
+msgstr "İşlem başarısız"
+
+msgid "gui.op.export"
+msgstr "Olayları dışa aktar"
+
+msgid "gui.op.fork"
+msgstr "Oturumu çatalla"
+
+msgid "gui.op.input.days"
+msgstr "Temizleme eşiği (gün)"
+
+msgid "gui.op.input.title"
+msgstr "Başlık"
+
+msgid "gui.op.mark_read"
+msgstr "Okundu işaretle"
+
+msgid "gui.op.mark_unread"
+msgstr "Okunmadı işaretle"
+
+msgid "gui.op.new"
+msgstr "Yeni"
+
+msgid "gui.op.not_supported"
+msgstr "Komut yürütücüsü bağlı değil (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "İzin modu (ask/yolo)"
+
+msgid "gui.op.pin"
+msgstr "Sabitle"
+
+msgid "gui.op.plan"
+msgstr "Plan modu"
+
+msgid "gui.op.preimage"
+msgstr "Ön görüntüyü geri yükle"
+
+msgid "gui.op.preview"
+msgstr "Önizle"
+
+msgid "gui.op.purge"
+msgstr "Temizle (30 günden eski)"
+
+msgid "gui.op.rename"
+msgstr "Yeniden adlandır"
+
+msgid "gui.op.restore"
+msgstr "Geri yükle"
+
+msgid "gui.op.rewind"
+msgstr "Sohbeti geri sar"
+
+msgid "gui.op.runtime.disable"
+msgstr "Devre dışı bırak"
+
+msgid "gui.op.runtime.enable"
+msgstr "Etkinleştir"
+
+msgid "gui.op.runtime.install"
+msgstr "Yükü kur"
+
+msgid "gui.op.spec.force"
+msgstr "Zorla ilerlet"
+
+msgid "gui.op.spec.next"
+msgstr "Sonraki aşama"
+
+msgid "gui.op.unpin"
+msgstr "Sabitlemeyi kaldır"
+
+msgid "gui.palette.action.add_model"
+msgstr "Model ekle"
+
+msgid "gui.palette.action.events_export"
+msgstr "Olayları dışa aktar"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Çalışma alanı dosyası seç"
+
+msgid "gui.palette.action.file_preview"
+msgstr "Çalışma alanı dosyasını önizle"
+
+msgid "gui.palette.action.palette"
+msgstr "Komut paletini aç"
+
+msgid "gui.palette.action.plan"
+msgstr "Plan modunu değiştir"
+
+msgid "gui.palette.action.quit"
+msgstr "Çık"
+
+msgid "gui.palette.action.refresh"
+msgstr "Anlık görüntüyü yenile"
+
+msgid "gui.palette.action.settings"
+msgstr "Ayarları aç"
+
+msgid "gui.palette.action.theme"
+msgstr "Temayı değiştir"
+
+msgid "gui.palette.action.view"
+msgstr "{view} aç"
+
+msgid "gui.palette.busy"
+msgstr "Bir tur çalışıyor; komutlar duraklatıldı"
+
+msgid "gui.palette.conflict"
+msgstr "Kısayol çakışması: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Eşleşen komut yok"
+
+msgid "gui.palette.error"
+msgstr "Geçersiz kısayol yapılandırması"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ seç · Enter çalıştır · Esc kapat"
+
+msgid "gui.palette.scope.all"
+msgstr "Tümü"
+
+msgid "gui.palette.search"
+msgstr "Komut ara…"
+
+msgid "gui.palette.source.app"
+msgstr "Uygulama"
+
+msgid "gui.palette.source.chat"
+msgstr "Sohbet"
+
+msgid "gui.palette.source.configure"
+msgstr "Yapılandır"
+
+msgid "gui.palette.source.navigation"
+msgstr "Gezinme"
+
+msgid "gui.palette.source.panels"
+msgstr "Paneller"
+
+msgid "gui.palette.source.suggested"
+msgstr "Önerilen"
+
+msgid "gui.palette.title"
+msgstr "Komut paleti"
+
+msgid "gui.pane.empty"
+msgstr "Boş bölme"
+
+msgid "gui.pane.select"
+msgstr "Oturum seç"
+
+msgid "gui.plan.busy"
+msgstr "Çalışırken plan modu değiştirilemez"
+
+msgid "gui.plan.exit_confirm"
+msgstr "Plan modundan çıkmak yazma eylemlerini geri getirir. Çıkış onaylansın mı?"
+
+msgid "gui.plan.exit_no"
+msgstr "Plan modunda kal"
+
+msgid "gui.plan.exit_yes"
+msgstr "Çıkışı onayla"
+
+msgid "gui.plan.off"
+msgstr "Plan modu: kapalı"
+
+msgid "gui.plan.on"
+msgstr "Plan modu: açık"
+
+msgid "gui.preview.error"
+msgstr "Önizleme başarısız"
+
+msgid "gui.preview.kind_document"
+msgstr "Belgeler sistemin varsayılan uygulamasında açılır"
+
+msgid "gui.preview.kind_image"
+msgstr "Görüntüler sistemin varsayılan görüntüleyicisinde açılır"
+
+msgid "gui.preview.no_previewer"
+msgstr "Dosya önizlemesi bağlı değil (görüntüleyici enjekte edilmedi)"
+
+msgid "gui.preview.open"
+msgstr "Sistem uygulamasıyla aç"
+
+msgid "gui.preview.open_failed"
+msgstr "Sistem uygulamasıyla açılamadı: {error}"
+
+msgid "gui.preview.title"
+msgstr "Dosya önizlemesi"
+
+msgid "gui.preview.truncated"
+msgstr "İçerik {limit} baytı aşıyor ve kırpıldı"
+
+msgid "gui.session.archived"
+msgstr "Arşivlenen"
+
+msgid "gui.session.group.active"
+msgstr "— Etkin —"
+
+msgid "gui.session.group.archived"
+msgstr "— Arşivlenen —"
+
+msgid "gui.session.group.pinned"
+msgstr "— Sabitlenen —"
+
+msgid "gui.session.none"
+msgstr "oturum yok"
+
+msgid "gui.session.off"
+msgstr "gizli"
+
+msgid "gui.session.on"
+msgstr "gösteriliyor"
+
+msgid "gui.session.search"
+msgstr "Başlık veya kimlik ara"
+
+msgid "gui.session.sort.created"
+msgstr "Oluşturulma"
+
+msgid "gui.session.sort.recent"
+msgstr "Son"
+
+msgid "gui.session.sort.title"
+msgstr "Başlık"
+
+msgid "gui.settings.appearance"
+msgstr "Görünüm"
+
+msgid "gui.settings.automation.disabled"
+msgstr "devre dışı"
+
+msgid "gui.settings.automation.empty"
+msgstr "Zamanlanmış görev yok (whcode automation ile ekleyin)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "etkin"
+
+msgid "gui.settings.automation.failed"
+msgstr "Görev durumu okunamadı: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "komutu var"
+
+msgid "gui.settings.automation.hint"
+msgstr "Salt okunur liste; bu görünüm görevleri zamanlamaz veya çalıştırmaz"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "yalnızca boştayken"
+
+msgid "gui.settings.automation.interval"
+msgstr "aralık {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "komutu yok"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Görev durumu bağlı değil (kaynak enjekte edilmedi)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Görev durumunu yenile"
+
+msgid "gui.settings.automation.retries"
+msgstr "en fazla yeniden deneme {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Otomasyon görevleri"
+
+msgid "gui.settings.font_missing"
+msgstr "eksik"
+
+msgid "gui.settings.font_ok"
+msgstr "kullanılabilir"
+
+msgid "gui.settings.font_scale.decrease"
+msgstr "Daha küçük"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "Daha büyük"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "Boyutu sıfırla"
+
+msgid "gui.settings.font_scale.title"
+msgstr "Yazı tipi boyutu"
+
+msgid "gui.settings.font_scale.value"
+msgstr "%{percent}"
+
+msgid "gui.settings.fonts"
+msgstr "Yazı tipleri"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Yazı tipi durumu okunamadı: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Yazı tipi durumu bağlı değil (kaynak enjekte edilmedi)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Yazı tipi durumunu yenile"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} yazı tipi kullanılabilir"
+
+msgid "gui.settings.hooks.action_failed"
+msgstr "Kanca güveni değiştirilemedi: {error}"
+
+msgid "gui.settings.hooks.empty"
+msgstr "Yapılandırılmış kanca yok (.whcode/hooks.json konumuna koyun)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "Kanca durumu okunamadı: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "Güven değişiklikleri hemen kalıcılaşır ve denetim günlüğüne yazılır"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "Kanca durumu bağlı değil (kaynak enjekte edilmedi)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "onay bekliyor"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "Kanca durumunu yenile"
+
+msgid "gui.settings.hooks.revoke"
+msgstr "İptal et"
+
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Bu kanca yalnızca komut metnine güvenir; çağırdığı betik denetlenmez ve betiği düzenlemek yeniden güven gerektirmez"
+
+msgid "gui.settings.hooks.title"
+msgstr "Kancalar"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Güven"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "güvenilir"
+
+msgid "gui.settings.models_refresh"
+msgstr "Model kataloğunu yenile"
+
+msgid "gui.settings.no_store"
+msgstr "Tercih deposu bağlı değil (değişiklikler yalnızca bu oturumda geçerli)"
+
+msgid "gui.settings.providers"
+msgstr "Sağlayıcılar"
+
+msgid "gui.settings.reset"
+msgstr "Varsayılana dön"
+
+msgid "gui.settings.save_failed"
+msgstr "Kaydetme başarısız: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Kaydedildi"
+
+msgid "gui.settings.subagent.act_default"
+msgstr "Varsayılan"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "Açık"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "Üstten devral"
+
+msgid "gui.settings.subagent.failed"
+msgstr "Okuma başarısız: {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "İptal"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "Model"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "Sağlayıcı"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "Kaydet"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "Düşünme düzeyi"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "Model belirt"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "Açık model için sağlayıcı ve model boş olmamalı"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Bağlı değil (alt ajan model ayarları enjekte edilmedi)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Durumu yenile"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Varsayılana dön"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Varsayılana dönüş tamamlandı"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Varsayılan (kurallar)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Açık model"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Üst modeli devral"
+
+msgid "gui.settings.subagent.title"
+msgstr "Alt ajan model geçersiz kılmaları"
+
+msgid "gui.settings.subagent.updated"
+msgstr "Kaydedildi"
+
+msgid "gui.side.bash"
+msgstr "Bash"
+
+msgid "gui.side.diff"
+msgstr "Diff"
+
+msgid "gui.side.empty"
+msgstr "Burada bir şey yok"
+
+msgid "gui.side.files"
+msgstr "Dosyalar"
+
+msgid "gui.side.no_tree"
+msgstr "Dosya ağacı bağlı değil"
+
+msgid "gui.side.tasks"
+msgstr "Görevler"
+
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Süreç sona erdi"
+
+msgid "gui.side.terminal_input"
+msgstr "Bir komut girin"
+
+msgid "gui.side.terminal_run"
+msgstr "Çalıştır"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Çıktı kırpıldı (eski satırlar atıldı)"
+
+msgid "gui.side.toggle"
+msgstr "Yan panel"
+
+msgid "gui.side.truncated"
+msgstr "Dizin listesi kırpıldı"
+
+msgid "gui.sidebar.collapse"
+msgstr "Gizle"
+
+msgid "gui.sidebar.empty"
+msgstr "Henüz oturum yok"
+
+msgid "gui.sidebar.expand"
+msgstr "Göster"
+
+msgid "gui.sidebar.group.project"
+msgstr "Proje"
+
+msgid "gui.sidebar.group.sessions"
+msgstr "Oturumlar"
+
+msgid "gui.sidebar.group.settings"
+msgstr "Ayarlar"
+
+msgid "gui.sidebar.group.views"
+msgstr "Görünümler"
+
+msgid "gui.sidebar.new_session"
+msgstr "Yeni oturum"
+
+msgid "gui.skill.empty"
+msgstr "Yetenek bulunamadı (.whcode/skills/<name>/SKILL.md konumuna koyun)"
+
+msgid "gui.skill.list"
+msgstr "{count} yetenek: {names}"
+
+msgid "gui.status.theme"
+msgstr "Tema: {theme}"
+
+msgid "gui.task.abort"
+msgstr "Dur"
+
+msgid "gui.task.bucket.earlier"
+msgstr "Daha önce"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "Son 24 saat"
+
+msgid "gui.task.bucket.week"
+msgstr "Son 7 gün"
+
+msgid "gui.task.group_status"
+msgstr "Duruma göre grupla"
+
+msgid "gui.task.group_timeline"
+msgstr "Zaman çizelgesine göre grupla"
+
+msgid "gui.task.retries"
+msgstr "Deneme {count}"
+
+msgid "gui.task.retry"
+msgstr "Yeniden dene"
+
+msgid "gui.time.days"
+msgstr "{n} gün önce"
+
+msgid "gui.time.hours"
+msgstr "{n} sa önce"
+
+msgid "gui.time.minutes"
+msgstr "{n} dk önce"
+
+msgid "gui.time.now"
+msgstr "az önce"
+
+msgid "gui.todo.close"
+msgstr "Kapat"
+
+msgid "gui.todo.completed"
+msgstr "Tamamlandı"
+
+msgid "gui.todo.count"
+msgstr "Yapılacaklar {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "Yapılacak yok"
+
+msgid "gui.todo.in_progress"
+msgstr "Sürüyor"
+
+msgid "gui.todo.more"
+msgstr "{n} daha gösterilmiyor"
+
+msgid "gui.todo.pending"
+msgstr "Bekliyor"
+
+msgid "gui.todo.title"
+msgstr "Yapılacaklar"
+
+msgid "gui.tool.running"
+msgstr "Çalışıyor"
+
+msgid "gui.tool.title"
+msgstr "Araç çağrısı"
+
+msgid "gui.workspace.detached"
+msgstr "Ayrık HEAD"
+
+msgid "gui.workspace.error"
+msgstr "Çalışma alanı durumu kullanılamıyor: {error}"
+
+msgid "gui.workspace.files"
+msgstr "Değişen dosyalar: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Değişen dosyalar: {n} (daha fazla: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Git çalışma alanı değil: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Yenile"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} değişiklik ({staged} hazırlanan / {unstaged} hazırlanmayan / {untracked} izlenmeyen)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Çalışma alanı durumu kullanılamıyor (Git kanalı bağlı değil)"
+
+msgid "gui.yolo.cancel"
+msgstr "İptal"
+
+msgid "gui.yolo.confirm"
+msgstr "Yolo modunda ask kuralları otomatik onaylanır (yine denetlenir); deny kuralları yine reddeder. Yalnızca görev içeriğine güveniyorsanız etkinleştirin; istediğiniz zaman ask moduna dönün."
+
+msgid "gui.yolo.enable"
+msgstr "Etkinleştirmeyi onayla"
+
+msgid "hook.script_unbound.advice"
+msgstr "Çalışma alanı betiğini göreli yolla çağırın (Windows'ta süreç biçimini kullanın)"
+
+msgid "menu.context"
+msgstr "Bağlam"
+
+msgid "menu.diff"
+msgstr "Diff"
+
+msgid "menu.events"
+msgstr "Olaylar"
+
+msgid "menu.sessions"
+msgstr "Oturumlar"
+
+msgid "menu.spec"
+msgstr "Spec"
+
+msgid "menu.tasks"
+msgstr "Görevler"
+
+msgid "remote.projects"
+msgstr "Uzak projeler"
+
+msgid "remote.projects.empty"
+msgstr "Kayıtlı uzak proje yok"
+
+msgid "settings.action.done"
+msgstr "tamam: {label}"
+
+msgid "settings.action.failed"
+msgstr "eylem başarısız ({label}): {code} {message}"
+
+msgid "settings.action.running"
+msgstr "çalışıyor: {label}"
+
+msgid "settings.approvals.empty"
+msgstr "Yerel kural yok (doğru şekilde boş: henüz bir şey hatırlanmadı)."
+
+msgid "settings.approvals.failed"
+msgstr "Onay kuralları okunamadı: {code} {message}"
+
+msgid "settings.approvals.hint"
+msgstr "Buradaki kurallar sohbette hatırlama veya reddetmeden gelir, elle de ayarlanabilir; iptal etmek yapılandırılmış varsayılana döner."
+
+msgid "settings.approvals.revoke"
+msgstr "İptal et"
+
+msgid "settings.approvals.revoked"
+msgstr "İptal edildi: {tool}"
+
+msgid "settings.approvals.rule"
+msgstr "Kural"
+
+msgid "settings.approvals.save"
+msgstr "Kuralı kaydet"
+
+msgid "settings.approvals.saved"
+msgstr "Kaydedildi: {tool} = {rule}"
+
+msgid "settings.approvals.title"
+msgstr "Araç onay kuralları"
+
+msgid "settings.approvals.tool"
+msgstr "Araç adı"
+
+msgid "settings.back"
+msgstr "Ana sayfaya dön"
+
+msgid "settings.confirm.builtin_empty"
+msgstr "Bu, gömülü kök kopyayı temizler (yerleşik temel artık katılmaz). Devam edilsin mi?"
+
+msgid "settings.confirm.external_key"
+msgstr "Bu, harici sertifikayı ve özel anahtarı kaydeder ve gelen modunu external yapar. Devam edilsin mi?"
+
+msgid "settings.confirm.inbound_off"
+msgstr "Bu, gelen TLS'i kapatır (düz HTTP'ye döner) ve serve --web yeniden başlatılınca geçerli olur. Devam edilsin mi?"
+
+msgid "settings.confirm.regenerate"
+msgstr "Bu, kendinden imzalı sunucu sertifikasını yeniden üretir (mevcut parmak izi geçersiz olur). Devam edilsin mi?"
+
+msgid "settings.confirm.reset_builtin"
+msgstr "Bu, gömülü kök kopyayı gönderilen varlığa geri yükler. Devam edilsin mi?"
+
+msgid "settings.confirm.reset_extra"
+msgstr "Bu, ek kökleri temizler. Devam edilsin mi?"
+
+msgid "settings.error.bad_port"
+msgstr "Bağlantı noktası 1..=65535 aralığında tam sayı olmalı"
+
+msgid "settings.error.generic"
+msgstr "eylem başarısız"
+
+msgid "settings.error.load"
+msgstr "Sertifika durumu okunamadı: {code} {message}"
+
+msgid "settings.error.missing_host"
+msgstr "Önce bir ana makine adı veya IP doldurun"
+
+msgid "settings.error.missing_pem"
+msgstr "Önce sertifika zincirini ve özel anahtarı (PEM) doldurun"
+
+msgid "settings.field.count"
+msgstr "adet: {value}"
+
+msgid "settings.field.modified"
+msgstr "değiştirildi: {value}"
+
+msgid "settings.field.newer"
+msgstr "daha yeni gömülü sürüm: {value}"
+
+msgid "settings.field.path"
+msgstr "yol: {value}"
+
+msgid "settings.field.sha256"
+msgstr "SHA-256: {value}"
+
+msgid "settings.inbound.builtin"
+msgstr "Gömülü kendinden imzalı sertifika (builtin)"
+
+msgid "settings.inbound.builtin_hint"
+msgstr "Çalışma alanı başına ECDSA P-256 kendinden imzalı sertifika üretir (397 gün); SAN localhost, 127.0.0.1, ::1 ve ana makine adını kapsar."
+
+msgid "settings.inbound.cert_pem_label"
+msgstr "Sertifika zincirini yükle (PEM)"
+
+msgid "settings.inbound.days_remaining"
+msgstr "kalan gün: {value}"
+
+msgid "settings.inbound.download"
+msgstr "Genel sertifikayı indir (PEM)"
+
+msgid "settings.inbound.external"
+msgstr "Harici sertifika (external)"
+
+msgid "settings.inbound.external_hint"
+msgstr "Yüklediğiniz PEM sertifika zincirini ve şifresiz özel anahtarı kullanır; özel anahtar yalnızca yazılabilir."
+
+msgid "settings.inbound.key_pem_label"
+msgstr "Özel anahtarı yükle (şifresiz PEM, gönderimden sonra temizlenir)"
+
+msgid "settings.inbound.key_saved"
+msgstr "Özel anahtar kaydedildi; artık gösterilmiyor (alan temizlendi)."
+
+msgid "settings.inbound.legend"
+msgstr "Mod"
+
+msgid "settings.inbound.material"
+msgstr "sertifika var: {cert} · özel anahtar var: {key}"
+
+msgid "settings.inbound.no_material"
+msgstr "Henüz sunucu sertifika malzemesi yok (bir zincir yükleyin veya kendinden imzalı sertifikayı yeniden üretin)"
+
+msgid "settings.inbound.not_after"
+msgstr "geçerlilik sonu: {value}"
+
+msgid "settings.inbound.off"
+msgstr "TLS kapalı (off)"
+
+msgid "settings.inbound.off_hint"
+msgstr "Düz HTTP'ye döner (ADR-023); açık onay gerektirir ve asla sessizce geri alınmaz."
+
+msgid "settings.inbound.regenerate"
+msgstr "Kendinden imzalı sertifikayı yeniden üret"
+
+msgid "settings.inbound.sans"
+msgstr "SAN: {value}"
+
+msgid "settings.inbound.sha256"
+msgstr "parmak izi SHA-256: {value}"
+
+msgid "settings.inbound.subject"
+msgstr "konu: {value}"
+
+msgid "settings.inbound.title"
+msgstr "Gelen TLS (serve --web)"
+
+msgid "settings.inbound.upload"
+msgstr "Yükle ve external moduna geç"
+
+msgid "settings.link"
+msgstr "Sertifika ayarları"
+
+msgid "settings.local_mode"
+msgstr "Yerel ayarlar sayfası"
+
+msgid "settings.modes.save"
+msgstr "Modları kaydet"
+
+msgid "settings.notes.none"
+msgstr "Ek not yok"
+
+msgid "settings.notes.title"
+msgstr "Notlar"
+
+msgid "settings.outbound.builtin"
+msgstr "Gömülü kopya (builtin)"
+
+msgid "settings.outbound.builtin_hint"
+msgstr "Çalışma alanının gömülü kök kopyasını temel alır; ek kökler sonuna eklenir."
+
+msgid "settings.outbound.builtin_pem_label"
+msgstr "Gömülü kök kopyası (PEM, düzenlenebilir)"
+
+msgid "settings.outbound.effective_line"
+msgstr "etkin kök sertifikalar: {value}"
+
+msgid "settings.outbound.empty_extra"
+msgstr "Yapılandırılmış ek kök yok (doğru şekilde boş: dosyada sertifika yok)"
+
+msgid "settings.outbound.extra_pem_label"
+msgstr "Ek kökler (PEM, iki modda da uygulanır)"
+
+msgid "settings.outbound.hint"
+msgstr "Hiçbir mod zincir veya ana makine adı doğrulamasını devre dışı bırakmaz; doğrulamayı atlama anahtarı yoktur."
+
+msgid "settings.outbound.legend"
+msgstr "Güven deposu modu"
+
+msgid "settings.outbound.missing_builtin"
+msgstr "Gömülü kopya eksik: durum dosyayı bildirmedi"
+
+msgid "settings.outbound.reset_builtin"
+msgstr "Gömülü kopyayı geri yükle"
+
+msgid "settings.outbound.reset_extra"
+msgstr "Ek kökleri temizle"
+
+msgid "settings.outbound.save_builtin"
+msgstr "Gömülü kopyayı kaydet"
+
+msgid "settings.outbound.save_extra"
+msgstr "Ek kökleri kaydet"
+
+msgid "settings.outbound.system"
+msgstr "İşletim sistemi deposu (system)"
+
+msgid "settings.outbound.system_hint"
+msgstr "İşletim sisteminin kök deposunu temel alır; ek kökler de eklenir. Boş sistem deposu hatadır ve asla gömülü kopyaya dönmez."
+
+msgid "settings.outbound.system_na"
+msgstr "geçerli değil (mevcut mod sistem deposunu okumaz)"
+
+msgid "settings.outbound.system_roots_line"
+msgstr "sistem kök sertifikaları: {value}"
+
+msgid "settings.outbound.title"
+msgstr "Giden HTTPS güveni"
+
+msgid "settings.panels.cert.ca.reset"
+msgstr "Yerleşik CA'yı sıfırla"
+
+msgid "settings.panels.cert.ca.write"
+msgstr "Ek CA yaz"
+
+msgid "settings.panels.cert.modes"
+msgstr "Modları ayarla"
+
+msgid "settings.panels.cert.regenerate"
+msgstr "Sunucu sertifikasını yeniden üret"
+
+msgid "settings.panels.cert.title"
+msgstr "Sertifikalar"
+
+msgid "settings.panels.empty"
+msgstr "Burada bir şey yok (doğru şekilde boş)."
+
+msgid "settings.panels.failed"
+msgstr "Okunamadı: {code} {message}"
+
+msgid "settings.panels.mcp.configured"
+msgstr "Yapılandırıldı, henüz çağrı yok"
+
+msgid "settings.panels.mcp.disabled"
+msgstr "Devre dışı"
+
+msgid "settings.panels.mcp.empty"
+msgstr "Etkin MCP sunucusu yok (doğru şekilde boş)."
+
+msgid "settings.panels.mcp.hint"
+msgstr "Bağlantılar her turun içinde açılır; bu panel yapılandırmayı ve son pencerede görülen çağrıları ve araçları gösterir."
+
+msgid "settings.panels.mcp.observed_ok"
+msgstr "Son çağrı başarılı"
+
+msgid "settings.panels.mcp.timeout"
+msgstr "zaman aşımı {ms} ms, çıktı sınırı {bytes} B"
+
+msgid "settings.panels.mcp.title"
+msgstr "MCP sunucuları"
+
+msgid "settings.panels.mcp.tools"
+msgstr "Gözlenen araçlar: {tools}"
+
+msgid "settings.panels.mcp.unconfigured"
+msgstr ".whcode/mcp.json yok (MCP kapalı)."
+
+msgid "settings.panels.open"
+msgstr "Paneller"
+
+msgid "settings.panels.refresh"
+msgstr "Yenile"
+
+msgid "settings.panels.rules.failed"
+msgstr "Onay kuralları değiştirilemedi"
+
+msgid "settings.panels.rules.missing"
+msgstr "{tool} için iptal edilecek kural yok"
+
+msgid "settings.panels.rules.revoked"
+msgstr "İptal edildi: {tool}"
+
+msgid "settings.panels.rules.title"
+msgstr "Onay kuralları"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Kısayollar"
+
+msgid "settings.panels.skills.empty"
+msgstr "Yetenek bulunamadı (doğru şekilde boş)."
+
+msgid "settings.panels.skills.hint"
+msgstr "Çalışma alanındaki .whcode/skills/ taranır; eksik başvurular yetenek başına listelenir."
+
+msgid "settings.panels.skills.issues"
+msgstr "{count} eksik başvuru"
+
+msgid "settings.panels.skills.title"
+msgstr "Yetenekler"
+
+msgid "settings.panels.state.failed"
+msgstr "başarısız"
+
+msgid "settings.panels.state.ok"
+msgstr "tamamlandı"
+
+msgid "settings.panels.state.running"
+msgstr "çalışıyor"
+
+msgid "settings.panels.subagents.empty"
+msgstr "Alt ajan çalıştırması yok (doğru şekilde boş)."
+
+msgid "settings.panels.subagents.hint"
+msgstr "Son 200 olaydan oluşturulur; çalışıyor demek bitiş olayı olmayan başlangıç olayı demektir."
+
+msgid "settings.panels.subagents.iterations"
+msgstr "{n} yineleme"
+
+msgid "settings.panels.subagents.title"
+msgstr "Alt ajan çalıştırmaları"
+
+msgid "settings.panels.title"
+msgstr "Gelişmiş paneller"
+
+msgid "settings.panels.usage.title"
+msgstr "Kullanım"
+
+msgid "settings.restart_banner"
+msgstr "Gelen sertifika veya mod değişti; uygulamak için serve --web'i yeniden başlatın."
+
+msgid "settings.status.no"
+msgstr "hayır"
+
+msgid "settings.status.unknown"
+msgstr "bilinmiyor"
+
+msgid "settings.status.yes"
+msgstr "evet"
+
+msgid "settings.title"
+msgstr "Sertifika ayarları"
+
+msgid "settings.verify.button"
+msgstr "Denetle"
+
+msgid "settings.verify.failed"
+msgstr "Denetim başarısız: {error}"
+
+msgid "settings.verify.host"
+msgstr "Ana makine"
+
+msgid "settings.verify.ok"
+msgstr "Denetim başarılı: konu {subject} · geçerlilik sonu {not_after} · parmak izi {sha256} · {tls_version}"
+
+msgid "settings.verify.port"
+msgstr "Bağlantı noktası"
+
+msgid "settings.verify.title"
+msgstr "Giden bağlantı kontrolü"
+
+msgid "status.idle"
+msgstr "Boşta"
+
+msgid "status.running"
+msgstr "Çalışıyor"
+
+msgid "subagent.models"
+msgstr "Alt ajan model geçersiz kılmaları"
+
+msgid "subagent.models_reset"
+msgstr "Alt ajan modelleri varsayılana döndürüldü"
+
+msgid "summary.context"
+msgstr "Oturum {session} · bütçe {budget} · kullanılan {used} · öğe {items}{truncated}"
+
+msgid "summary.context_truncated"
+msgstr "· kırpıldı: {reason}"
+
+msgid "summary.diff"
+msgstr "Oturum {session} · görevler {total} · geçen {pass} / kalan {fail} / test edilmeyen {untested}{truncated}"
+
+msgid "summary.diff.truncated"
+msgstr "· fark listesi kırpıldı"
+
+msgid "summary.events"
+msgstr "Oturum {session} · imleç {from}..{to} (kuyruk ≤ {limit})"
+
+msgid "summary.none"
+msgstr "yok"
+
+msgid "summary.preimages"
+msgstr "Ön görüntüler {session} · {count} öğe"
+
+msgid "summary.spec"
+msgstr "Oturum {session} · aşama {stage} · imleç {cursor} · etkin görev {task}"
+
+msgid "summary.tasks"
+msgstr "Oturum {session} · toplam {total} · bitti {done} · engelli {blocked}"
+
+msgid "tool.call.error"
+msgstr "hata={error}"
+
+msgid "tool.call.finished"
+msgstr "{tool} · çağrı bitti · state={state} · exec={exec} · call={call} · {duration} ms"
+
+msgid "tool.call.output"
+msgstr "çıktı={output}"
+
+msgid "tool.call.started"
+msgstr "{tool} · çağrı başladı · exec={exec} · call={call} · yineleme {iteration}"
+
+msgid "tui.chat.composer.hint"
+msgstr "i komut yaz · Enter gönder · P profil · Esc geri"
+
+msgid "tui.chat.composer.running"
+msgstr "çalışıyor · Esc iptal · giriş donduruldu"
+
+msgid "tui.chat.reason.budget"
+msgstr "bütçe sınırına ulaşıldı"
+
+msgid "tui.chat.reason.cancel"
+msgstr "iptal edildi"
+
+msgid "tui.chat.reason.error"
+msgstr "hata"
+
+msgid "tui.chat.reason.limit"
+msgstr "yineleme sınırına ulaşıldı"
+
+msgid "tui.chat.reason.model_finished"
+msgstr "model tamamlandı"
+
+msgid "tui.chat.role.assistant"
+msgstr "Asistan"
+
+msgid "tui.chat.role.tool"
+msgstr "Araç"
+
+msgid "tui.chat.role.user"
+msgstr "Siz"
+
+msgid "tui.chat.status.busy"
+msgstr "chat: bir tur zaten çalışıyor (iptal için Esc)"
+
+msgid "tui.chat.status.cancel_failed"
+msgstr "iptal başarısız: {err}"
+
+msgid "tui.chat.status.cancel_requested"
+msgstr "iptal istendi: {request}"
+
+msgid "tui.chat.status.empty"
+msgstr "chat: komut boş"
+
+msgid "tui.chat.status.error"
+msgstr "sohbet başarısız: {err}"
+
+msgid "tui.chat.status.no_provider"
+msgstr "chat: kullanılabilir profil yok"
+
+msgid "tui.chat.status.no_session"
+msgstr "chat: oturum seçilmedi (oturum görünümünde j/k)"
+
+msgid "tui.chat.status.not_supported"
+msgstr "chat: yürütücü enjekte edilmedi (not_supported)"
+
+msgid "tui.chat.tool.output"
+msgstr "çıktı: {output}"
+
+msgid "tui.chat.turn.footer"
+msgstr "── tur sonu · {reason} · {duration} ms"
+
+msgid "tui.chat.turn.header"
+msgstr "── tur başlangıcı · {request}"
+
+msgid "tui.col.id"
+msgstr "Kimlik"
+
+msgid "tui.col.kind"
+msgstr "Tür"
+
+msgid "tui.col.retry"
+msgstr "Deneme"
+
+msgid "tui.col.role"
+msgstr "Rol"
+
+msgid "tui.col.seq"
+msgstr "Sıra"
+
+msgid "tui.col.stage"
+msgstr "Aşama"
+
+msgid "tui.col.status"
+msgstr "Durum"
+
+msgid "tui.col.summary"
+msgstr "Özet"
+
+msgid "tui.col.title"
+msgstr "Başlık"
+
+msgid "tui.diff_unwired"
+msgstr "(diff kaynağı henüz bağlı değil: yakınsama diff'i beklemede; hiçbir şey uydurulmaz)"
+
+msgid "tui.empty"
+msgstr "(veri yok)"
+
+msgid "tui.footer"
+msgstr "Tab/1-9 görünümler  j/k gezin  r yenile  t tema  q çık  |  {cols}x{rows}"
+
+msgid "tui.goal.summary"
+msgstr "Hedef: {goal} · görevler {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Hedef: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "doğrulama başarısız"
+
+msgid "tui.goal.verify_passed"
+msgstr "doğrulandı"
+
+msgid "tui.goal.verify_running"
+msgstr "doğrulanıyor"
+
+msgid "tui.header.none"
+msgstr "oturum yok"
+
+msgid "tui.ledger.deliverable"
+msgstr "Teslimat"
+
+msgid "tui.ledger.finding"
+msgstr "Bulgu"
+
+msgid "tui.ledger.intervention"
+msgstr "Müdahale"
+
+msgid "tui.ledger.summary"
+msgstr "Yapılacaklar {todo} · Teslimatlar {deliverables} · Bulgular {findings} · Müdahaleler {interventions}"
+
+msgid "tui.ledger.todo"
+msgstr "Yapılacaklar"
+
+msgid "tui.no_session"
+msgstr "(oturum seçilmedi — j/k tuşlarına basın)"
+
+msgid "tui.runtimes"
+msgstr "Çalışma ortamları: {list}"
+
+msgid "tui.title"
+msgstr "{app}  |  {view} ({index}/{count})"
+
+msgid "view.chat"
+msgstr "Sohbet"
+
+msgid "view.coherence"
+msgstr "Tutarlılık"
+
+msgid "view.context"
+msgstr "Bağlam"
+
+msgid "view.diff"
+msgstr "Diff önizlemesi"
+
+msgid "view.events"
+msgstr "Olaylar"
+
+msgid "view.ledger"
+msgstr "Defter"
+
+msgid "view.preimages"
+msgstr "Ön görüntüler"
+
+msgid "view.runtime"
+msgstr "Çalışma ortamları"
+
+msgid "view.sessions"
+msgstr "Oturumlar"
+
+msgid "view.spec"
+msgstr "Spec durumu"
+
+msgid "view.tasks"
+msgstr "Görevler"
+
+msgid "web.action.failed"
+msgstr "Eylem başarısız ({label}): {error}"
+
+msgid "web.approval.approve_once"
+msgstr "Yalnızca bu sefer"
+
+msgid "web.approval.approve_turn"
+msgstr "Bu tur için onayla"
+
+msgid "web.approval.decided"
+msgstr "Karar verildi"
+
+msgid "web.approval.exec"
+msgstr "Yürütme"
+
+msgid "web.approval.failed"
+msgstr "Onay başarısız"
+
+msgid "web.approval.reason"
+msgstr "Gerekçe"
+
+msgid "web.approval.reject"
+msgstr "Reddet"
+
+msgid "web.approval.remember"
+msgstr "Kuralı hatırla"
+
+msgid "web.approval.title"
+msgstr "Onay bekliyor"
+
+msgid "web.approval.tool"
+msgstr "Araç"
+
+msgid "web.checkpoints.degraded"
+msgstr "Geri alma uygulanmadı (açık kısıtlama): yalnızca gezinme ve delta özetleri"
+
+msgid "web.checkpoints.empty"
+msgstr "Bu görev için kontrol noktası yok"
+
+msgid "web.checkpoints.failed"
+msgstr "Kontrol noktaları yüklenemedi: {error}"
+
+msgid "web.checkpoints.hint"
+msgstr "Kontrol noktalarını ve delta özetlerini görmek için bir görev seçin"
+
+msgid "web.checkpoints.ready"
+msgstr "Geri alma kullanılabilir"
+
+msgid "web.checkpoints.refs"
+msgstr "{count} eser başvurusu"
+
+msgid "web.checkpoints.title"
+msgstr "Kontrol noktaları"
+
+msgid "web.checkpoints.truncated"
+msgstr "Kontrol noktaları sınırı aştı; liste kırpıldı"
+
+msgid "web.cleanup.bad_days"
+msgstr "Saklama günü en az 1 olmalı"
+
+msgid "web.cleanup.confirm"
+msgstr "Temizliği onayla"
+
+msgid "web.cleanup.days"
+msgstr "Saklama günü"
+
+msgid "web.cleanup.done"
+msgstr "{sessions} oturum temizlendi"
+
+msgid "web.cleanup.preview"
+msgstr "Önizle"
+
+msgid "web.cleanup.preview_required"
+msgstr "Temizliği onaylamadan önce önizleyin"
+
+msgid "web.cleanup.preview_result"
+msgstr "{sessions} oturum temizlenirdi"
+
+msgid "web.conn.connected"
+msgstr "Bağlı"
+
+msgid "web.conn.disconnected"
+msgstr "Bağlantı kesildi"
+
+msgid "web.context.empty"
+msgstr "(doğru şekilde boş: bütçeye hiçbir şey sığmıyor)"
+
+msgid "web.context.no_session"
+msgstr "Oturum seçilmedi"
+
+msgid "web.context.summary"
+msgstr "Bütçe {consumed}/{budget} · kaynak {sources} · kırpıldı {truncated}"
+
+msgid "web.cursor"
+msgstr "İmleç {n}"
+
+msgid "web.deliverables.title"
+msgstr "Teslimatlar"
+
+msgid "web.deliverables.truncated"
+msgstr "Liste kırpıldı (yalnızca ilk 200 girdi gösteriliyor)."
+
+msgid "web.diff.empty"
+msgstr "(fark yok: tüm kabul ölçütleri geçiyor)"
+
+msgid "web.diff.no_session"
+msgstr "Oturum seçilmedi"
+
+msgid "web.diff.summary"
+msgstr "Görevler {total} · geçen {pass} / kalan {fail} / test edilmeyen {untested}{truncated}"
+
+msgid "web.diff.truncated"
+msgstr "(kırpıldı)"
+
+msgid "web.export.done"
+msgstr "Dışa aktarma tamamlandı"
+
+msgid "web.export.json"
+msgstr "JSON dışa aktar"
+
+msgid "web.export.jsonl"
+msgstr "JSONL dışa aktar"
+
+msgid "web.models.empty"
+msgstr "Bu profil model kataloğu bildirmiyor; profilin varsayılanı kullanılır."
+
+msgid "web.models.model"
+msgstr "Model"
+
+msgid "web.models.profile"
+msgstr "Profil"
+
+msgid "web.projection.error"
+msgstr "Projeksiyon eşitlemesi başarısız"
+
+msgid "web.projection.role_assistant"
+msgstr "Asistan"
+
+msgid "web.projection.role_user"
+msgstr "Kullanıcı"
+
+msgid "web.projection.schema"
+msgstr "Projeksiyon sürümü uyumsuz; sayfayı yeniden yükleyin"
+
+msgid "web.projection.truncated"
+msgstr "Projeksiyon kırpıldı (sınıra ulaşıldı)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Kesildi"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Tamamlandı"
+
+msgid "web.projection.turn_failed"
+msgstr "Başarısız"
+
+msgid "web.projection.turn_running"
+msgstr "Çalışıyor"
+
+msgid "web.projection.turn_unknown"
+msgstr "Bilinmiyor"
+
+msgid "web.recovering"
+msgstr "Kurtarılıyor…"
+
+msgid "web.runtimes"
+msgstr "Çalışma ortamları"
+
+msgid "web.runtimes.available"
+msgstr "kullanılabilir"
+
+msgid "web.runtimes.unavailable"
+msgstr "kullanılamaz"
+
+msgid "web.runtimes.unknown"
+msgstr "yoklanmadı"
+
+msgid "web.runtimes.unwired"
+msgstr "Çalışma ortamı envanteri bağlı değil"
+
+msgid "web.session.archive_confirm"
+msgstr "Arşivi onayla"
+
+msgid "web.session.archive_preview"
+msgstr "Arşiv önizlemesi"
+
+msgid "web.session.archive_preview_required"
+msgstr "Arşivi onaylamadan önce önizleyin"
+
+msgid "web.session.archive_preview_result"
+msgstr "{session} oturumu arşivlenirdi — yürütmek için onaylayın"
+
+msgid "web.session.archived"
+msgstr "Oturum arşivlendi {session}"
+
+msgid "web.session.create"
+msgstr "Oluştur"
+
+msgid "web.session.delete_confirm"
+msgstr "Silmeyi onayla"
+
+msgid "web.session.delete_preview"
+msgstr "Silme önizlemesi"
+
+msgid "web.session.delete_preview_result"
+msgstr "Silinecek: olay {events} · görev {tasks}"
+
+msgid "web.session.deleted"
+msgstr "{n} oturum silindi"
+
+msgid "web.session.group_active"
+msgstr "Etkin"
+
+msgid "web.session.group_archived"
+msgstr "Arşivlenen"
+
+msgid "web.session.group_pinned"
+msgstr "Sabitlenen"
+
+msgid "web.session.none"
+msgstr "Oturum seçilmedi"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "Sonraki"
+
+msgid "web.session.page_prev"
+msgstr "Önceki"
+
+msgid "web.session.preview_required"
+msgstr "Silmeyi onaylamadan önce önizleyin"
+
+msgid "web.session.rename"
+msgstr "Yeniden adlandır"
+
+msgid "web.session.rename_placeholder"
+msgstr "Yeni başlık"
+
+msgid "web.session.search"
+msgstr "Başlık veya kimlik ara"
+
+msgid "web.session.show_archived"
+msgstr "Arşivlenenleri dahil et"
+
+msgid "web.session.sort"
+msgstr "Sırala"
+
+msgid "web.session.sort.created"
+msgstr "Oluşturulma"
+
+msgid "web.session.sort.last_active"
+msgstr "Son etkin"
+
+msgid "web.session.sort.title"
+msgstr "Başlık"
+
+msgid "web.session.title"
+msgstr "Oturum başlığı"
+
+msgid "web.session.title_required"
+msgstr "Önce bir oturum başlığı girin"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} okunmamış)"
+
+msgid "web.session.unread_only"
+msgstr "Yalnızca okunmamış"
+
+msgid "web.tab.context"
+msgstr "Bağlam"
+
+msgid "web.tab.diff"
+msgstr "diff"
+
+msgid "web.tab.history"
+msgstr "Geçmiş"
+
+msgid "web.tab.maintenance"
+msgstr "Bakım"
+
+msgid "web.tab.sessions"
+msgstr "Oturumlar"
+
+msgid "web.tab.spec"
+msgstr "SDD"
+
+msgid "web.tab.tasks"
+msgstr "Görevler"
+
+msgid "web.task.abort"
+msgstr "Dur"
+
+msgid "web.task.depends"
+msgstr "Bağlı olduğu: {depends}"
+
+msgid "web.task.progress"
+msgstr "Bitti {done}/{total} · engelli {blocked}"
+
+msgid "web.task.retries"
+msgstr "Deneme {count}"
+
+msgid "web.task.retry"
+msgstr "Yeniden dene"
+
+msgid "web.task.truncated"
+msgstr "Görev kartları sınırı aştı ve kırpıldı (özet sayıları tamdır)"
+
+msgid "web.tasks_summary"
+msgstr "toplam {total} · bitti {done} · engelli {blocked}"
+
+msgid "web.theme.default"
+msgstr "Varsayılan"
+
+msgid "web.theme.label"
+msgstr "Tema"
+
+msgid "web.tool.exec"
+msgstr "Yürütme"
+
+msgid "web.tool.running"
+msgstr "Çalışıyor"
+
+msgid "web.tool.title"
+msgstr "Araç çağrısı"
+

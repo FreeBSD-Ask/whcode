@@ -2488,13 +2488,13 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   端口；远控登记不排期、不进验收结论 [polarity=negative；登记不排期，验收只判定“不开放端口、
   不进结论”]。（来源：任务书 v6 TB-19；ADR-123／ADR-013／NFR-218）
 
-- [ ] Check 550: [missing] i18n 语言集收敛（FR-848／Task T478）：来源：`docs/i18n/ui-locales.md`。
+- [x] Check 550: [exercised] i18n 语言集收敛（FR-848／Task T478）：来源：`docs/i18n/ui-locales.md`。
   判据：新增 pt-BR／id-ID／tr-TR 后十六套目录同键同步（`i18n-po --check` 通过）；`pt-PT` 归 en、
   `id*` 归 id-ID；既有阿拉伯语与 RTL 不回退。（来源：任务书 v6 TB-19；ADR-123）
-  **部分取证（2026-12-14）**：pt-BR 完整目录并入内建表（十四套），与英语同键同占位符；
-  `normalize_locale` 的 `pt-BR` 命中与 `pt-PT → en` 规则有测试；PO 同源生成且
-  `i18n-po --check` 通过；阿拉伯语与 RTL 判定未回退。**未取得**：id-ID、tr-TR 两套目录与
-  `id*` 归并落点；故不勾选。
+  **取证（2026-12-14）**：`BUILTIN_LOCALES` 十六套（pt-BR／id-ID／tr-TR 各 828 键完整目录）；
+  `normalize_locale` 覆盖 `pt-BR` 命中、`pt-PT → en`、`id* → id-ID`、`tr* → tr-TR`；
+  `all_catalogs_define_the_same_keys`（键集与占位符）、`po_catalogs_match_properties`、
+  `rtl_locales_cover_arabic_and_urdu_only` 等 17 项 i18n 测试通过，`i18n-po --check` 通过。
 
 - [ ] Check 551: [missing] 自动化与插件市场主视图顶栏（FR-849／Task T479）：来源：
   `docs/automations-main-window-drag-region.md`。判据：两视图复用 48px 顶栏且不渲染工作区顶栏；

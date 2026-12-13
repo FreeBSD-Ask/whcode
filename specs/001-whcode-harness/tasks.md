@@ -4652,7 +4652,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   中断可控；用户意图：不必回到电脑也能更新远端；判据：守卫与确认、错误码分支、默认关闭且不进
   验收结论；非目标：不实现云端账号与加油包权益；手段后置——先定契约与错误码，再接通道）
 
-- [ ] T478（FR-848／TB-19／ADR-123）i18n 语言集收敛：在十三套基础上补齐 pt-BR、id-ID、tr-TR 三套
+- [x] T478（FR-848／TB-19／ADR-123）i18n 语言集收敛：在十三套基础上补齐 pt-BR、id-ID、tr-TR 三套
   并保持键集一致；系统语言归并规则对齐（`pt-PT` 归 en、`id*` 归 id-ID）；既有阿拉伯语与 RTL
   保留为超集。
   **落点**：`crates/whcode-domain` 的 i18n 模块与 `i18n/po/*.po`、`whcode-xtask i18n-po` 同步
@@ -4661,12 +4661,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：把语言集做成可校验的单一事实源；目标：覆盖 ZCode 4.2 语言而
   不丢既有语言；用户意图：切换语言不出现半中半英；判据：十六套同键、归并正确、RTL 不回退；
   非目标：不为对齐删除阿拉伯语；手段后置——先定键集与归并表，再接翻译与门禁）
-  **部分完成（2026-12-14）**：巴西葡萄牙语（pt-BR）完整目录 828 键并入 `BUILTIN_LOCALES`
-  （十四套），与英语同键、同占位符；`normalize_locale` 落葡萄牙语区域规则（`pt-BR`／`pt_br`
-  命中，`pt-PT` 等归 en）；PO 由 xtask 同源生成（`i18n-po` 语言清单同步扩到 14）。
-  证据：`all_catalogs_define_the_same_keys`、`po_catalogs_match_properties` 等 17 项
-  i18n 测试全绿；`docs/i18n/ui-locales.md` 登记语言集与归并表。**未取得**：id-ID、tr-TR
-  两套目录（选择时回退英语）与界面语言选择器排序证据；故不勾选。
+  **完成（2026-12-14）**：三套目录各 828 键并入 `BUILTIN_LOCALES`（十六套）：pt-BR、id-ID、
+  tr-TR，与英语同键、同占位符；`normalize_locale` 落区域规则（`pt-BR`／`pt_br` 命中，
+  `pt-PT` 等归 en，`id*` 归 id-ID，`tr*` 归 tr-TR）；PO 由 xtask 同源生成（`i18n-po` 语言
+  清单同步扩到 16）。证据：`all_catalogs_define_the_same_keys`、`po_catalogs_match_properties`、
+  `locale_tags_normalize_to_builtin_catalogs`、`rtl_locales_cover_arabic_and_urdu_only` 等
+  17 项 i18n 测试全绿，`i18n-po --check` 通过；`docs/i18n/ui-locales.md` 登记语言集、归并表
+  与证据。
 
 - [ ] T479（FR-849／TB-19／ADR-123）自动化与插件市场主视图顶栏：两视图复用 48px 顶栏且不渲染
   工作区顶栏，面包屑在左、按钮区在右并标 no-drag；桌面三平台显示帮助按钮，Windows 与 Linux 另

@@ -6,8 +6,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const LOCALES: [&str; 14] = [
+const LOCALES: [&str; 16] = [
     "zh-CN", "zh-TW", "en", "ja", "ko", "ru", "fr", "es", "de", "ar", "hi", "ur", "bn", "pt-BR",
+    "id-ID", "tr-TR",
 ];
 
 fn header(locale: &str) -> String {

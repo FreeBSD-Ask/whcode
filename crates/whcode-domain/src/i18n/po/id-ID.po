@@ -1,0 +1,2497 @@
+# id-ID translation catalog for WHCode (FR-615).
+# Generated from i18n/id-ID.properties by .github/scripts/i18n-po.py; do not edit by hand.
+# Edit the properties file instead, then regenerate — a contract test fails on drift.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: whcode 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/FreeBSD-Ask/whcode/issues\n"
+"Language: id-ID\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "app.title"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.about"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.context.about"
+msgstr "Tampilan anggaran konteks (FR-105/108; contracts/cui-cli.md §1)."
+
+msgid "cli.context.budget.about"
+msgstr "Tampilan anggaran: anggaran saat ini, sumber termuat, alasan pemotongan dan kursor (via `whcode_app::load_context`)."
+
+msgid "cli.context.budget.budget"
+msgstr "Anggaran dalam token; bawaan adalah basis tampilan (4096, sama dengan tampilan konteks TUI)."
+
+msgid "cli.context.budget.session"
+msgstr "ID sesi."
+
+msgid "cli.db.about"
+msgstr "Pemeliharaan dan pembersihan basis data (FR-507—510)."
+
+msgid "cli.db.archive.about"
+msgstr "Ekspor ruang kerja."
+
+msgid "cli.db.archive.export"
+msgstr "Jalur keluaran."
+
+msgid "cli.db.check.about"
+msgstr "Periksa indeks wajib."
+
+msgid "cli.db.checkpoint.about"
+msgstr "Checkpoint eksplisit (FR-510; opsional menerapkan penimpaan kebijakan WAL, disaster-recovery §5)."
+
+msgid "cli.db.checkpoint.autocheckpoint"
+msgstr "Timpa wal_autocheckpoint (mis. 1MB; tidak berubah bila dihilangkan)."
+
+msgid "cli.db.checkpoint.threshold"
+msgstr "Timpa ambang checkpoint otomatis WAL (mis. 16MB; tidak berubah bila dihilangkan)."
+
+msgid "cli.db.compact.about"
+msgstr "Padatkan basis data di disk (salin—verifikasi—tukar, FR-510; simulasi bawaan)."
+
+msgid "cli.db.compact.dry-run"
+msgstr "Hanya pratinjau (bawaan)."
+
+msgid "cli.db.compact.yes"
+msgstr "Konfirmasi eksekusi."
+
+msgid "cli.db.explain.about"
+msgstr "Analisis rencana kueri (kueri hanya baca, kontrak §2-2)."
+
+msgid "cli.db.explain.query"
+msgstr "SQL hanya baca (diawali SELECT/WITH)."
+
+msgid "cli.db.purge.about"
+msgstr "Bersihkan menurut usia (FR-508/509; simulasi bawaan)."
+
+msgid "cli.db.purge.before"
+msgstr "Waktu batas (milidetik Unix)."
+
+msgid "cli.db.purge.dry-run"
+msgstr "Hanya pratinjau (bawaan)."
+
+msgid "cli.db.purge.yes"
+msgstr "Konfirmasi eksekusi."
+
+msgid "cli.db.restore.about"
+msgstr "Pulihkan ekspor ke ruang kerja kosong (kebalikan `db archive`; konfirmasi eksplisit, tanpa pratinjau)."
+
+msgid "cli.db.restore.from"
+msgstr "Jalur berkas ekspor (format whcode-export)."
+
+msgid "cli.db.restore.yes"
+msgstr "Konfirmasi eksekusi (pemulihan menulis; basis data tujuan harus kosong)."
+
+msgid "cli.db.stats.about"
+msgstr "Statistik basis data (FR-507)."
+
+msgid "cli.doctor.about"
+msgstr "Pemeriksaan mandiri lingkungan dan konfigurasi (M0)."
+
+msgid "cli.doctor.json"
+msgstr "Keluarkan JSON."
+
+msgid "cli.events.about"
+msgstr "Kueri dan ekspor peristiwa (FR-202/205)."
+
+msgid "cli.events.export.about"
+msgstr "Ekspor (kebijakan penyuntingan dinyatakan dalam ekspor, FR-205)."
+
+msgid "cli.events.export.after"
+msgstr "Kursor awal."
+
+msgid "cli.events.export.format"
+msgstr "Format keluaran (json/jsonl)."
+
+msgid "cli.events.export.session"
+msgstr "ID sesi."
+
+msgid "cli.events.list.about"
+msgstr "Daftar peristiwa (inkremental per kursor)."
+
+msgid "cli.events.list.after"
+msgstr "Kursor awal (eksklusif)."
+
+msgid "cli.events.list.session"
+msgstr "ID sesi."
+
+msgid "cli.events.show.about"
+msgstr "Detail satu peristiwa."
+
+msgid "cli.events.show.event"
+msgstr "ID peristiwa."
+
+msgid "cli.font.about"
+msgstr "Pemasangan font bawaan dan pemeriksaan deklarasi terminal (FR-717; perintah sumber daya lokal, tanpa basis data dan tanpa ruang kerja)."
+
+msgid "cli.font.install.about"
+msgstr "Pasang empat font bawaan ke direktori font pengguna dan tulis registrasi HKCU (semantik salin-timpa, aman diulang)."
+
+msgid "cli.font.install.dry-run"
+msgstr "Laporkan tindakan yang akan dijalankan tanpa mengubah sistem."
+
+msgid "cli.font.install.from"
+msgstr "Direktori sumber font (tata letak datar atau tata letak repositori `source/<family>/`); bawaan: probe di samping executable lalu `assets/fonts/source` di direktori saat ini (ADR-028 revisi 1)."
+
+msgid "cli.font.status.about"
+msgstr "Laporkan keadaan pemasangan font dan deklarasi terminal (hanya baca)."
+
+msgid "cli.font.uninstall.about"
+msgstr "Copot pemasangan font bawaan: hapus registrasi dan berkas dari direktori font pengguna (upaya terbaik, dilaporkan per item)."
+
+msgid "cli.font.uninstall.dry-run"
+msgstr "Laporkan tindakan yang akan dijalankan tanpa mengubah sistem."
+
+msgid "cli.hint.no_console"
+msgstr "whcode {version} — tidak ada konsol interaktif, tidak ada antarmuka dimulai"
+
+msgid "cli.hint.options"
+msgstr "Tersedia: --tui (antarmuka terminal), --cli <subcommand>, --lang <locale>, --help"
+
+msgid "cli.json"
+msgstr "Keluarkan JSON (amplop schema_version, FR-602); diterima sebelum atau sesudah subperintah apa pun."
+
+msgid "cli.lang"
+msgstr "Bahasa teks antarmuka (mis. zh-CN, en; menimpa LANG/LC_ALL, FR-615)."
+
+msgid "cli.llm.about"
+msgstr "Pemanggilan model (FR-201; `llm run` dan `llm cancel`, contracts/cui-cli.md §1)."
+
+msgid "cli.llm.cancel.about"
+msgstr "Batalkan panggilan yang berjalan di mesin ini (berlaku sebelum potongan berikutnya)."
+
+msgid "cli.llm.cancel.request"
+msgstr "ID permintaan (dicetak oleh `llm run` atau prasetel via `--request-id`)."
+
+msgid "cli.llm.run.about"
+msgstr "Lakukan satu panggilan nyata (sinkron; penambahan stream dikeluarkan sebagai urutan terbatas di akhir)."
+
+msgid "cli.llm.run.max-tokens"
+msgstr "Timpa `max_tokens` profil."
+
+msgid "cli.llm.run.model"
+msgstr "Timpa pengenal model profil."
+
+msgid "cli.llm.run.prompt"
+msgstr "Teks permintaan (tidak pernah ditulis ke peristiwa atau log)."
+
+msgid "cli.llm.run.provider"
+msgstr "Nama profil (pilihan eksplisit, ADR-031 keputusan 4)."
+
+msgid "cli.llm.run.request-id"
+msgstr "ID permintaan prasetel (kunci untuk `llm cancel`; dibuat dari panggilan bila tidak)."
+
+msgid "cli.llm.run.session"
+msgstr "ID sesi."
+
+msgid "cli.llm.run.trace-level"
+msgstr "Tingkat jejak (off/metadata/redacted/full)."
+
+msgid "cli.runtime.about"
+msgstr "Manajemen runtime (FR-701—710; M8)."
+
+msgid "cli.runtime.disable.about"
+msgstr "Nonaktifkan runtime."
+
+msgid "cli.runtime.disable.name"
+msgstr "Nama runtime."
+
+msgid "cli.runtime.enable.about"
+msgstr "Aktifkan runtime."
+
+msgid "cli.runtime.enable.name"
+msgstr "Nama runtime."
+
+msgid "cli.runtime.install.about"
+msgstr "Pasang payload."
+
+msgid "cli.runtime.install.name"
+msgstr "Nama runtime."
+
+msgid "cli.runtime.list.about"
+msgstr "Daftar runtime."
+
+msgid "cli.runtime.status.about"
+msgstr "Keadaan runtime."
+
+msgid "cli.runtime.status.name"
+msgstr "Nama runtime."
+
+msgid "cli.sdk.about"
+msgstr "SDK luar proses (JSON-RPC di stdio; kontrak contracts/sdk-jsonrpc.md, ADR-071)."
+
+msgid "cli.serve.about"
+msgstr "Titik masuk transport (M6/M7)."
+
+msgid "cli.serve.bind"
+msgstr "Alamat bind (hanya loopback secara bawaan, FR-606)."
+
+msgid "cli.serve.ssh"
+msgstr "Titik masuk SSH (M7, ditunda)."
+
+msgid "cli.serve.web"
+msgstr "Titik masuk Web (M6)."
+
+msgid "cli.session.about"
+msgstr "Daur hidup sesi (FR-101)."
+
+msgid "cli.session.archive.about"
+msgstr "Arsipkan atau pulihkan (keluarga destruktif menurut kontrak §2-1: simulasi bawaan, `--yes` menjalankan)."
+
+msgid "cli.session.archive.dry-run"
+msgstr "Hanya pratinjau (bawaan)."
+
+msgid "cli.session.archive.session"
+msgstr "ID sesi."
+
+msgid "cli.session.archive.unarchive"
+msgstr "Pulihkan sesi yang diarsipkan."
+
+msgid "cli.session.archive.yes"
+msgstr "Konfirmasi eksekusi (bertentangan dengan --dry-run, §8.1)."
+
+msgid "cli.session.delete.about"
+msgstr "Hapus sesi (destruktif; simulasi bawaan, FR-509)."
+
+msgid "cli.session.delete.dry-run"
+msgstr "Hanya pratinjau (bawaan)."
+
+msgid "cli.session.delete.session"
+msgstr "ID sesi."
+
+msgid "cli.session.delete.yes"
+msgstr "Konfirmasi eksekusi (bertentangan dengan --dry-run, §8.1)."
+
+msgid "cli.session.fork.about"
+msgstr "Cabangkan sesi pada batas giliran, menyalin awalan riwayat obrolan ke sesi baru."
+
+msgid "cli.session.fork.at-seq"
+msgstr "Titik cabang: 0 berarti cabang kosong; nilai di atas 0 harus nomor urut peristiwa TurnFinished."
+
+msgid "cli.session.fork.session"
+msgstr "ID sesi sumber."
+
+msgid "cli.session.fork.title"
+msgstr "Judul sesi baru (bawaan: judul sumber plus sufiks (fork))."
+
+msgid "cli.session.list.about"
+msgstr "Daftar sesi."
+
+msgid "cli.session.list.all"
+msgstr "Sertakan sesi yang diarsipkan."
+
+msgid "cli.session.new.about"
+msgstr "Buat sesi."
+
+msgid "cli.session.new.model"
+msgstr "Model (opsional)."
+
+msgid "cli.session.new.title"
+msgstr "Judul."
+
+msgid "cli.session.rename.about"
+msgstr "Ganti nama sesi."
+
+msgid "cli.session.rename.session"
+msgstr "ID sesi."
+
+msgid "cli.session.rename.title"
+msgstr "Judul baru."
+
+msgid "cli.session.search.about"
+msgstr "Cari isi sesi (kata kunci pada isi pesan, P3.3/ADR-076)."
+
+msgid "cli.session.search.limit"
+msgstr "Jumlah maksimum hasil."
+
+msgid "cli.session.search.query"
+msgstr "Kata kunci (1-128 karakter)."
+
+msgid "cli.session.share.about"
+msgstr "Ekspor bundel sesi tersunting ke berkas lokal (tanpa unggah)."
+
+msgid "cli.session.share.out"
+msgstr "Jalur berkas tujuan (tidak boleh ada)."
+
+msgid "cli.session.share.session"
+msgstr "ID sesi."
+
+msgid "cli.session.show.about"
+msgstr "Tampilkan satu sesi."
+
+msgid "cli.session.show.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.about"
+msgstr "Tahap dan gerbang SDD (FR-307—312)."
+
+msgid "cli.spec.analyze.about"
+msgstr "Pemeriksaan analisis (FR-306)."
+
+msgid "cli.spec.analyze.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.converge.about"
+msgstr "Pemeriksaan konvergensi (FR-310/311)."
+
+msgid "cli.spec.converge.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.force-advance.about"
+msgstr "Lewati gerbang secara manual (FR-312; alasan wajib, kontrak §2-3)."
+
+msgid "cli.spec.force-advance.reason"
+msgstr "Justifikasi memaksa gerbang (wajib, FR-312)."
+
+msgid "cli.spec.force-advance.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.force-advance.to"
+msgstr "Tahap tujuan."
+
+msgid "cli.spec.next.about"
+msgstr "Tahap berikutnya."
+
+msgid "cli.spec.next.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.status.about"
+msgstr "Keadaan tahap saat ini (FR-314)."
+
+msgid "cli.spec.status.session"
+msgstr "ID sesi."
+
+msgid "cli.spec.validate.about"
+msgstr "Validasi artefak."
+
+msgid "cli.spec.validate.session"
+msgstr "ID sesi."
+
+msgid "cli.status.about"
+msgstr "Cuplikan keadaan (FR-314)."
+
+msgid "cli.status.session"
+msgstr "ID sesi."
+
+msgid "cli.task.abort.about"
+msgstr "Batalkan tugas (FR-408)."
+
+msgid "cli.task.abort.task"
+msgstr "ID tugas."
+
+msgid "cli.task.about"
+msgstr "Inspeksi dan kendali tugas (FR-401/408)."
+
+msgid "cli.task.list.about"
+msgstr "Daftar tugas."
+
+msgid "cli.task.list.session"
+msgstr "ID sesi."
+
+msgid "cli.task.retry.about"
+msgstr "Ulangi tugas (FR-401)."
+
+msgid "cli.task.retry.task"
+msgstr "ID tugas."
+
+msgid "cli.task.show.about"
+msgstr "Detail tugas (lima kelas informasi FR-104)."
+
+msgid "cli.task.show.task"
+msgstr "ID tugas."
+
+msgid "cli.workspace"
+msgstr "Direktori ruang kerja (dikonfigurasi, jika tidak direktori saat ini; menemukan `<workspace>/whcode.duckdb`)."
+
+msgid "cui.archive_dry_run"
+msgstr "simulasi: akan mengarsipkan sesi {session} — berikan --yes untuk menjalankan (gunakan --unarchive untuk membalik)"
+
+msgid "cui.archived"
+msgstr "Sesi diarsipkan {session}"
+
+msgid "cui.checkpoint_done"
+msgstr "checkpoint selesai: WAL {before} → {after}"
+
+msgid "cui.compact_done"
+msgstr "pemadatan selesai (switched={switched})"
+
+msgid "cui.compact_dry_run"
+msgstr "simulasi: berkas {file} B, WAL {wal} B — berikan --yes untuk memadatkan (tidak menjanjikan pengurangan ukuran)"
+
+msgid "cui.created"
+msgstr "Sesi dibuat {session}"
+
+msgid "cui.delete_dry_run"
+msgstr "simulasi: akan menghapus sesi {session} ({events} peristiwa, {tasks} tugas; {skipped} dilindungi dilewati) — berikan --yes untuk menjalankan"
+
+msgid "cui.deleted"
+msgstr "Sesi dihapus {session}"
+
+msgid "cui.empty"
+msgstr "(tanpa catatan)"
+
+msgid "cui.exported"
+msgstr "Diekspor ke {path} (hash {hash})"
+
+msgid "cui.font.deleted"
+msgstr "dihapus"
+
+msgid "cui.font.dry_run"
+msgstr "[simulasi]"
+
+msgid "cui.font.install.header"
+msgstr "{dry_run}Pasang font bawaan: {source} -> {dir}"
+
+msgid "cui.font.install.line"
+msgstr "{family}: salin {source} -> {target}, registrasi {reg_state}"
+
+msgid "cui.font.installed"
+msgstr "terpasang"
+
+msgid "cui.font.missing"
+msgstr "tidak ada"
+
+msgid "cui.font.reg_pending"
+msgstr "tertunda"
+
+msgid "cui.font.registered"
+msgstr "terdaftar"
+
+msgid "cui.font.removed"
+msgstr "registrasi dihapus"
+
+msgid "cui.font.status.header"
+msgstr "Status font bawaan (direktori pengguna: {dir})"
+
+msgid "cui.font.status.line"
+msgstr "{family} ({file}): berkas {file_state}, registrasi {reg_state}"
+
+msgid "cui.font.terminal.found"
+msgstr "Deklarasi terminal: {file} (muka: {faces}; kecocokan bawaan: {hits})"
+
+msgid "cui.font.terminal.none"
+msgstr "Deklarasi terminal: pengaturan Windows Terminal tidak ditemukan (bukan kesalahan)"
+
+msgid "cui.font.uninstall.header"
+msgstr "{dry_run}Copot pemasangan font bawaan"
+
+msgid "cui.font.uninstall.line"
+msgstr "{family}: registrasi {unreg_state}, berkas {file_state}"
+
+msgid "cui.font.unregistered"
+msgstr "tidak terdaftar"
+
+msgid "cui.indexes_ok"
+msgstr "indeks lengkap"
+
+msgid "cui.permission_mode.ask"
+msgstr "Mode izin ask aktif: panggilan alat dikonfirmasi satu per satu lagi."
+
+msgid "cui.permission_mode.status"
+msgstr "Mode izin saat ini: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "Mode izin yolo aktif: aturan ask disetujui otomatis (tetap diaudit berpasangan); aturan deny tetap menolak."
+
+msgid "cui.plan.off"
+msgstr "Mode rencana nonaktif."
+
+msgid "cui.plan.on"
+msgstr "Mode rencana aktif (panduan lunak: panggilan alat tidak diblokir)."
+
+msgid "cui.plan_rows"
+msgstr "{rows} baris rencana (analyze=false, kueri tidak dijalankan)"
+
+msgid "cui.purge_dry_run"
+msgstr "simulasi: {sessions} sesi / {events} peristiwa akan dibersihkan ({skipped} dilindungi dilewati) — berikan --yes untuk menjalankan"
+
+msgid "cui.purged"
+msgstr "{events} peristiwa dibersihkan"
+
+msgid "cui.record.archived"
+msgstr "Diarsipkan"
+
+msgid "cui.record.artifacts"
+msgstr "Artefak"
+
+msgid "cui.record.budget"
+msgstr "Anggaran"
+
+msgid "cui.record.checkpoints"
+msgstr "Titik pemeriksaan"
+
+msgid "cui.record.cursor"
+msgstr "Kursor"
+
+msgid "cui.record.failure"
+msgstr "Kegagalan"
+
+msgid "cui.record.items"
+msgstr "Item"
+
+msgid "cui.record.model"
+msgstr "Model"
+
+msgid "cui.record.no"
+msgstr "tidak"
+
+msgid "cui.record.session"
+msgstr "Sesi {session}"
+
+msgid "cui.record.task"
+msgstr "Tugas {task}"
+
+msgid "cui.record.truncated"
+msgstr "Dipotong"
+
+msgid "cui.record.used"
+msgstr "Terpakai"
+
+msgid "cui.record.yes"
+msgstr "ya"
+
+msgid "cui.renamed"
+msgstr "Sesi diganti nama {session}"
+
+msgid "cui.restore.done"
+msgstr "{count} entri dipulihkan dari pra-gambar (diaudit)."
+
+msgid "cui.restore.preview"
+msgstr "Pratinjau pemulihan (tidak dijalankan): entri akan diterapkan; konfirmasi dengan --yes."
+
+msgid "cui.restore_done"
+msgstr "pemulihan selesai: dari {source}"
+
+msgid "cui.rewind.done"
+msgstr "Obrolan dimundurkan ke batas giliran {seq} (peristiwa dan pesan tetap disimpan; hanya tidak lagi berada di konteks model)."
+
+msgid "cui.spec_status"
+msgstr "Sesi {session}: tahap {stage} · kursor {cursor}"
+
+msgid "cui.status_line"
+msgstr "{session} {title} [{stage}] status={status} kursor={cursor}"
+
+msgid "cui.task_aborted"
+msgstr "{task} dibatalkan → {status}"
+
+msgid "cui.task_retried"
+msgstr "{task} diulang (retry={retry}) → {status}"
+
+msgid "cui.tasks_summary"
+msgstr "Sesi {session}: total {total} · selesai {done} · terblokir {blocked} · aktif {active}"
+
+msgid "cui.unarchive_dry_run"
+msgstr "simulasi: akan memulihkan sesi {session} dari arsip — berikan --yes untuk menjalankan"
+
+msgid "cui.unarchived"
+msgstr "Sesi dipulihkan dari arsip {session}"
+
+msgid "cui.webhook_delivered"
+msgstr "Pengiriman selesai: dicoba {attempted} · terkirim {delivered} · dapat diulang {retryable} · permanen {permanent}"
+
+msgid "cui.webhook_dry_run"
+msgstr "Pratinjau: {planned} pengiriman tertunda (tambahkan --yes untuk menjalankan)"
+
+msgid "cui.webhook_not_configured"
+msgstr "Tidak ada endpoint dikonfigurasi: .whcode/webhooks.json tidak ada atau kosong — nol endpoint berarti nol permintaan"
+
+msgid "cui.webhook_status"
+msgstr "Endpoint {endpoints} (aktif {enabled}) · Tertunda {claimed} · Terkirim {delivered} · Gagal {failed}"
+
+msgid "error.datasource"
+msgstr "Kesalahan sumber data: {error}"
+
+msgid "error.permission_denied"
+msgstr "Izin ditolak"
+
+msgid "gui.activity.active"
+msgstr "Aktif {n}"
+
+msgid "gui.activity.close"
+msgstr "Tutup"
+
+msgid "gui.activity.empty"
+msgstr "Tidak ada aktivitas"
+
+msgid "gui.activity.failed"
+msgstr "Gagal {n}"
+
+msgid "gui.activity.finished"
+msgstr "Selesai {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} item lagi tidak ditampilkan"
+
+msgid "gui.activity.title"
+msgstr "Aktivitas"
+
+msgid "gui.approval.approve_once"
+msgstr "Hanya kali ini"
+
+msgid "gui.approval.approve_turn"
+msgstr "Setujui untuk giliran ini"
+
+msgid "gui.approval.decided"
+msgstr "Diputuskan"
+
+msgid "gui.approval.exec"
+msgstr "Eksekusi"
+
+msgid "gui.approval.failed"
+msgstr "Persetujuan gagal"
+
+msgid "gui.approval.reason"
+msgstr "Alasan"
+
+msgid "gui.approval.reject"
+msgstr "Tolak"
+
+msgid "gui.approval.remember"
+msgstr "Ingat aturan"
+
+msgid "gui.approval.title"
+msgstr "Persetujuan tertunda"
+
+msgid "gui.approval.tool"
+msgstr "Alat"
+
+msgid "gui.aux.automations"
+msgstr "Otomasi"
+
+msgid "gui.aux.marketplace"
+msgstr "Pasar plugin"
+
+msgid "gui.changes.close"
+msgstr "Tutup"
+
+msgid "gui.changes.copied"
+msgstr "Jalur disalin"
+
+msgid "gui.changes.copy"
+msgstr "Salin jalur"
+
+msgid "gui.changes.count"
+msgstr "Perubahan ({n})"
+
+msgid "gui.changes.empty"
+msgstr "Tidak ada perubahan berkas di sesi ini"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "Tidak ada diff untuk ditampilkan"
+
+msgid "gui.changes.git_more"
+msgstr "{n} baris lagi tidak ditampilkan"
+
+msgid "gui.changes.more"
+msgstr "{n} berkas lagi tidak ditampilkan"
+
+msgid "gui.changes.open"
+msgstr "Buka"
+
+msgid "gui.changes.opened"
+msgstr "Dibuka"
+
+msgid "gui.changes.title"
+msgstr "Perubahan"
+
+msgid "gui.chat.back"
+msgstr "Kembali ke obrolan"
+
+msgid "gui.chat.cancel"
+msgstr "Batal"
+
+msgid "gui.chat.copy"
+msgstr "Salin"
+
+msgid "gui.chat.edit"
+msgstr "Edit"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Batal edit"
+
+msgid "gui.chat.edit_failed"
+msgstr "Edit gagal (tidak dapat menemukan target atau memundurkan)"
+
+msgid "gui.chat.edit_reset_off"
+msgstr "Atur ulang berkas (nonaktif)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Atur ulang berkas (aktif)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Dimundurkan, {n} berkas diatur ulang"
+
+msgid "gui.chat.editing"
+msgstr "Mengedit pesan"
+
+msgid "gui.chat.empty"
+msgstr "Permintaan kosong"
+
+msgid "gui.chat.error"
+msgstr "Obrolan gagal"
+
+msgid "gui.chat.hint"
+msgstr "Pilih sesi dan ketik permintaan; pengiriman memblokir sampai selesai (sama seperti TUI)"
+
+msgid "gui.chat.history.hint"
+msgstr "Peristiwa giliran disimpan - lihat tampilan Peristiwa untuk riwayat lengkap"
+
+msgid "gui.chat.last"
+msgstr "Hasil terakhir: {summary}"
+
+msgid "gui.chat.model.choose"
+msgstr "Pilih model"
+
+msgid "gui.chat.models"
+msgstr "Model"
+
+msgid "gui.chat.new"
+msgstr "Obrolan baru"
+
+msgid "gui.chat.no_request"
+msgstr "Tidak ada ID permintaan untuk dibatalkan (kirim giliran dulu)"
+
+msgid "gui.chat.none"
+msgstr "Tidak ada sesi dipilih - pilih satu di tampilan Sesi (j/k)"
+
+msgid "gui.chat.not_supported"
+msgstr "Eksekutor LLM belum tersambung (not_supported)"
+
+msgid "gui.chat.pick_session"
+msgstr "Pilih sesi"
+
+msgid "gui.chat.progress"
+msgstr "Menghasilkan: {chunks} potongan…"
+
+msgid "gui.chat.prompt.placeholder"
+msgstr "Ketik permintaan, Enter untuk mengirim"
+
+msgid "gui.chat.provider"
+msgstr "Model"
+
+msgid "gui.chat.provider.placeholder"
+msgstr "nama profil"
+
+msgid "gui.chat.send"
+msgstr "Kirim"
+
+msgid "gui.chat.slash.help"
+msgstr "Perintah: /new /rename /archive /unarchive /delete /models /theme /help"
+
+msgid "gui.chat.slash.unknown"
+msgstr "Perintah tidak dikenal: /{name}"
+
+msgid "gui.chat.thinking"
+msgstr "Tingkat pemikiran"
+
+msgid "gui.chat.thinking.auto"
+msgstr "Otomatis"
+
+msgid "gui.checkpoints.degraded"
+msgstr "Pengembalian tidak diterapkan (hanya jelajah)"
+
+msgid "gui.checkpoints.empty"
+msgstr "Tidak ada titik pemeriksaan untuk tugas ini"
+
+msgid "gui.checkpoints.hint"
+msgstr "Tekan Titik pemeriksaan pada baris tugas"
+
+msgid "gui.checkpoints.open"
+msgstr "Titik pemeriksaan"
+
+msgid "gui.checkpoints.title"
+msgstr "Titik pemeriksaan"
+
+msgid "gui.content.empty_query"
+msgstr "Teks pencarian kosong"
+
+msgid "gui.content.hits"
+msgstr "{count} hasil, terbaru dulu"
+
+msgid "gui.content.placeholder"
+msgstr "Cari isi pesan… (Enter untuk menjalankan)"
+
+msgid "gui.content.run"
+msgstr "Cari"
+
+msgid "gui.detail.failed"
+msgstr "Gagal membaca detail"
+
+msgid "gui.detail.hint.events"
+msgstr "Pilih baris atau tekan e untuk detail peristiwa"
+
+msgid "gui.detail.hint.spec"
+msgstr "Tekan v validate / z analyze / o converge untuk ringkasan gerbang"
+
+msgid "gui.detail.index_out_of_range"
+msgstr "Pilihan di luar rentang"
+
+msgid "gui.detail.no_session"
+msgstr "Tidak ada sesi dipilih"
+
+msgid "gui.detail.none"
+msgstr "Belum ada detail"
+
+msgid "gui.detail.panel"
+msgstr "Detail"
+
+msgid "gui.diff.collapse"
+msgstr "Lipat konteks"
+
+msgid "gui.diff.expand"
+msgstr "Bentangkan semua konteks"
+
+msgid "gui.diff.folded"
+msgstr "{n} baris konteks dilipat"
+
+msgid "gui.draft.active"
+msgstr "Tugas draf (tidak disimpan)"
+
+msgid "gui.draft.open"
+msgstr "Draf baru"
+
+msgid "gui.file.at"
+msgstr "@ Berkas"
+
+msgid "gui.file.empty"
+msgstr "Tidak ada berkas cocok"
+
+msgid "gui.file.filter"
+msgstr "Cari jalur berkas"
+
+msgid "gui.footer"
+msgstr "Klik bilah samping atau tekan Tab untuk berganti tampilan  |  {session}  |  {theme}"
+
+msgid "gui.git.conflicted"
+msgstr "Konflik"
+
+msgid "gui.git.empty"
+msgstr "Tidak ada perubahan"
+
+msgid "gui.git.more"
+msgstr "{n} lagi"
+
+msgid "gui.git.not_repo"
+msgstr "Bukan ruang kerja Git"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Status Git tidak tersedia"
+
+msgid "gui.goal.empty"
+msgstr "Penggunaan: /goal <teks> atau /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "Perintah tujuan tidak valid: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "Antrean perintah tujuan penuh (maks {max}); tidak diterima"
+
+msgid "gui.goal.queued"
+msgstr "Perintah tujuan diantrekan (#{n}); akan berjalan setelah giliran ini"
+
+msgid "gui.goal.unsupported"
+msgstr "Protokol v4 tidak punya payload {action}; ditolak"
+
+msgid "gui.goal.verify_error"
+msgstr "Verifikasi tujuan gagal: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "Verifikasi tujuan gagal (iterasi {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "Verifikasi tujuan lulus (iterasi {n})"
+
+msgid "gui.kpi.count"
+msgstr "{sessions} sesi"
+
+msgid "gui.main_view.help.hint"
+msgstr "Header 48px: remah di kiri, tombol di kanan; area tombol tidak menyeret jendela."
+
+msgid "gui.marketplace.unavailable"
+msgstr "Sumber data pasar plugin belum tersambung."
+
+msgid "gui.model.add"
+msgstr "Tambah model"
+
+msgid "gui.model.base_url"
+msgstr "Endpoint (https://...)"
+
+msgid "gui.model.credential"
+msgstr "Variabel lingkungan kunci API"
+
+msgid "gui.model.model_id"
+msgstr "ID model"
+
+msgid "gui.model.name"
+msgstr "Nama"
+
+msgid "gui.model.no_editor"
+msgstr "Editor model belum tersambung (not_supported)"
+
+msgid "gui.model.save"
+msgstr "Simpan"
+
+msgid "gui.model.save_failed"
+msgstr "Gagal menyimpan: {error}"
+
+msgid "gui.model.saved"
+msgstr "Disimpan ke {path}; muncul di daftar model setelah mulai ulang"
+
+msgid "gui.notice.turn"
+msgstr "Sesi {session} selesai"
+
+msgid "gui.op.archive"
+msgstr "Arsipkan"
+
+msgid "gui.op.cancel"
+msgstr "Batal"
+
+msgid "gui.op.confirm"
+msgstr "Konfirmasi"
+
+msgid "gui.op.delete"
+msgstr "Hapus"
+
+msgid "gui.op.error"
+msgstr "Operasi gagal"
+
+msgid "gui.op.export"
+msgstr "Ekspor peristiwa"
+
+msgid "gui.op.fork"
+msgstr "Cabangkan sesi"
+
+msgid "gui.op.input.days"
+msgstr "Hari batas pembersihan"
+
+msgid "gui.op.input.title"
+msgstr "Judul"
+
+msgid "gui.op.mark_read"
+msgstr "Tandai dibaca"
+
+msgid "gui.op.mark_unread"
+msgstr "Tandai belum dibaca"
+
+msgid "gui.op.new"
+msgstr "Baru"
+
+msgid "gui.op.not_supported"
+msgstr "Eksekutor perintah belum tersambung (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Mode izin (ask/yolo)"
+
+msgid "gui.op.pin"
+msgstr "Sematkan"
+
+msgid "gui.op.plan"
+msgstr "Mode rencana"
+
+msgid "gui.op.preimage"
+msgstr "Pulihkan pra-gambar"
+
+msgid "gui.op.preview"
+msgstr "Pratinjau"
+
+msgid "gui.op.purge"
+msgstr "Bersihkan (lebih dari 30 hari)"
+
+msgid "gui.op.rename"
+msgstr "Ganti nama"
+
+msgid "gui.op.restore"
+msgstr "Pulihkan"
+
+msgid "gui.op.rewind"
+msgstr "Mundurkan obrolan"
+
+msgid "gui.op.runtime.disable"
+msgstr "Nonaktifkan"
+
+msgid "gui.op.runtime.enable"
+msgstr "Aktifkan"
+
+msgid "gui.op.runtime.install"
+msgstr "Pasang payload"
+
+msgid "gui.op.spec.force"
+msgstr "Paksa maju"
+
+msgid "gui.op.spec.next"
+msgstr "Tahap berikutnya"
+
+msgid "gui.op.unpin"
+msgstr "Lepas sematan"
+
+msgid "gui.palette.action.add_model"
+msgstr "Tambah model"
+
+msgid "gui.palette.action.events_export"
+msgstr "Ekspor peristiwa"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Pilih berkas ruang kerja"
+
+msgid "gui.palette.action.file_preview"
+msgstr "Pratinjau berkas ruang kerja"
+
+msgid "gui.palette.action.palette"
+msgstr "Buka palet perintah"
+
+msgid "gui.palette.action.plan"
+msgstr "Alihkan mode rencana"
+
+msgid "gui.palette.action.quit"
+msgstr "Keluar"
+
+msgid "gui.palette.action.refresh"
+msgstr "Segarkan cuplikan"
+
+msgid "gui.palette.action.settings"
+msgstr "Buka pengaturan"
+
+msgid "gui.palette.action.theme"
+msgstr "Ganti tema"
+
+msgid "gui.palette.action.view"
+msgstr "Buka {view}"
+
+msgid "gui.palette.busy"
+msgstr "Giliran berjalan; perintah dijeda"
+
+msgid "gui.palette.conflict"
+msgstr "Konflik pintasan: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Tidak ada perintah cocok"
+
+msgid "gui.palette.error"
+msgstr "Konfigurasi pintasan tidak valid"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ pilih · Enter jalankan · Esc tutup"
+
+msgid "gui.palette.scope.all"
+msgstr "Semua"
+
+msgid "gui.palette.search"
+msgstr "Cari perintah…"
+
+msgid "gui.palette.source.app"
+msgstr "Aplikasi"
+
+msgid "gui.palette.source.chat"
+msgstr "Obrolan"
+
+msgid "gui.palette.source.configure"
+msgstr "Konfigurasi"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navigasi"
+
+msgid "gui.palette.source.panels"
+msgstr "Panel"
+
+msgid "gui.palette.source.suggested"
+msgstr "Disarankan"
+
+msgid "gui.palette.title"
+msgstr "Palet perintah"
+
+msgid "gui.pane.empty"
+msgstr "Panel kosong"
+
+msgid "gui.pane.select"
+msgstr "Pilih sesi"
+
+msgid "gui.plan.busy"
+msgstr "Tidak dapat mengganti mode rencana saat berjalan"
+
+msgid "gui.plan.exit_confirm"
+msgstr "Keluar dari mode rencana memulihkan tindakan tulis. Konfirmasi keluar?"
+
+msgid "gui.plan.exit_no"
+msgstr "Tetap di mode rencana"
+
+msgid "gui.plan.exit_yes"
+msgstr "Konfirmasi keluar"
+
+msgid "gui.plan.off"
+msgstr "Mode rencana: nonaktif"
+
+msgid "gui.plan.on"
+msgstr "Mode rencana: aktif"
+
+msgid "gui.preview.error"
+msgstr "Pratinjau gagal"
+
+msgid "gui.preview.kind_document"
+msgstr "Dokumen dibuka di aplikasi bawaan sistem"
+
+msgid "gui.preview.kind_image"
+msgstr "Gambar dibuka di penampil bawaan sistem"
+
+msgid "gui.preview.no_previewer"
+msgstr "Pratinjau berkas belum tersambung (tidak ada penampil disuntikkan)"
+
+msgid "gui.preview.open"
+msgstr "Buka dengan aplikasi sistem"
+
+msgid "gui.preview.open_failed"
+msgstr "Gagal membuka dengan aplikasi sistem: {error}"
+
+msgid "gui.preview.title"
+msgstr "Pratinjau berkas"
+
+msgid "gui.preview.truncated"
+msgstr "Isi melebihi {limit} byte dan dipotong"
+
+msgid "gui.session.archived"
+msgstr "Diarsipkan"
+
+msgid "gui.session.group.active"
+msgstr "— Aktif —"
+
+msgid "gui.session.group.archived"
+msgstr "— Diarsipkan —"
+
+msgid "gui.session.group.pinned"
+msgstr "— Disematkan —"
+
+msgid "gui.session.none"
+msgstr "tanpa sesi"
+
+msgid "gui.session.off"
+msgstr "disembunyikan"
+
+msgid "gui.session.on"
+msgstr "ditampilkan"
+
+msgid "gui.session.search"
+msgstr "Cari judul atau ID"
+
+msgid "gui.session.sort.created"
+msgstr "Dibuat"
+
+msgid "gui.session.sort.recent"
+msgstr "Terbaru"
+
+msgid "gui.session.sort.title"
+msgstr "Judul"
+
+msgid "gui.settings.appearance"
+msgstr "Tampilan"
+
+msgid "gui.settings.automation.disabled"
+msgstr "nonaktif"
+
+msgid "gui.settings.automation.empty"
+msgstr "Tidak ada tugas terjadwal (tambahkan dengan whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "aktif"
+
+msgid "gui.settings.automation.failed"
+msgstr "Gagal membaca status tugas: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "punya prompt"
+
+msgid "gui.settings.automation.hint"
+msgstr "Daftar hanya baca; tampilan ini tidak menjadwalkan atau menjalankan tugas"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "hanya saat menganggur"
+
+msgid "gui.settings.automation.interval"
+msgstr "interval {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "tanpa prompt"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Status tugas belum tersambung (tidak ada sumber disuntikkan)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Segarkan status tugas"
+
+msgid "gui.settings.automation.retries"
+msgstr "maksimum ulangan {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Tugas otomasi"
+
+msgid "gui.settings.font_missing"
+msgstr "tidak ada"
+
+msgid "gui.settings.font_ok"
+msgstr "tersedia"
+
+msgid "gui.settings.font_scale.decrease"
+msgstr "Lebih kecil"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "Lebih besar"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "Atur ulang ukuran"
+
+msgid "gui.settings.font_scale.title"
+msgstr "Ukuran font"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
+msgid "gui.settings.fonts"
+msgstr "Font"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Gagal membaca status font: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Status font belum tersambung (tidak ada sumber disuntikkan)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Segarkan status font"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} font tersedia"
+
+msgid "gui.settings.hooks.action_failed"
+msgstr "Gagal mengubah kepercayaan hook: {error}"
+
+msgid "gui.settings.hooks.empty"
+msgstr "Tidak ada hook dikonfigurasi (letakkan di .whcode/hooks.json)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "Gagal membaca status hook: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "Perubahan kepercayaan langsung disimpan dan dicatat di log audit"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "Status hook belum tersambung (tidak ada sumber disuntikkan)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "menunggu persetujuan"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "Segarkan status hook"
+
+msgid "gui.settings.hooks.revoke"
+msgstr "Cabut"
+
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Hook ini hanya memercayai teks perintah; skrip yang dipanggil tidak diperiksa, dan mengedit skrip tidak memerlukan kepercayaan ulang"
+
+msgid "gui.settings.hooks.title"
+msgstr "Hook"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Percayai"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "dipercaya"
+
+msgid "gui.settings.models_refresh"
+msgstr "Segarkan katalog model"
+
+msgid "gui.settings.no_store"
+msgstr "Penyimpanan preferensi belum tersambung (perubahan berlaku hanya di sesi ini)"
+
+msgid "gui.settings.providers"
+msgstr "Penyedia"
+
+msgid "gui.settings.reset"
+msgstr "Kembalikan ke bawaan"
+
+msgid "gui.settings.save_failed"
+msgstr "Gagal menyimpan: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Disimpan"
+
+msgid "gui.settings.subagent.act_default"
+msgstr "Bawaan"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "Eksplisit"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "Warisi induk"
+
+msgid "gui.settings.subagent.failed"
+msgstr "Gagal membaca: {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "Batal"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "Model"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "Penyedia"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "Simpan"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "Tingkat pemikiran"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "Tentukan model"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "Model eksplisit memerlukan penyedia dan model tidak kosong"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Belum tersambung (pengaturan model subagen tidak disuntikkan)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Segarkan status"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Kembalikan ke bawaan"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Pengembalian ke bawaan selesai"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Bawaan (aturan)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Model eksplisit"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Warisi model induk"
+
+msgid "gui.settings.subagent.title"
+msgstr "Penimpaan model subagen"
+
+msgid "gui.settings.subagent.updated"
+msgstr "Disimpan"
+
+msgid "gui.side.bash"
+msgstr "Bash"
+
+msgid "gui.side.diff"
+msgstr "Diff"
+
+msgid "gui.side.empty"
+msgstr "Tidak ada apa-apa"
+
+msgid "gui.side.files"
+msgstr "Berkas"
+
+msgid "gui.side.no_tree"
+msgstr "Pohon berkas belum tersambung"
+
+msgid "gui.side.tasks"
+msgstr "Tugas"
+
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Proses berakhir"
+
+msgid "gui.side.terminal_input"
+msgstr "Masukkan perintah"
+
+msgid "gui.side.terminal_run"
+msgstr "Jalankan"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Keluaran dipotong (baris lama dibuang)"
+
+msgid "gui.side.toggle"
+msgstr "Panel samping"
+
+msgid "gui.side.truncated"
+msgstr "Daftar direktori dipotong"
+
+msgid "gui.sidebar.collapse"
+msgstr "Sembunyikan"
+
+msgid "gui.sidebar.empty"
+msgstr "Belum ada sesi"
+
+msgid "gui.sidebar.expand"
+msgstr "Tampilkan"
+
+msgid "gui.sidebar.group.project"
+msgstr "Proyek"
+
+msgid "gui.sidebar.group.sessions"
+msgstr "Sesi"
+
+msgid "gui.sidebar.group.settings"
+msgstr "Pengaturan"
+
+msgid "gui.sidebar.group.views"
+msgstr "Tampilan"
+
+msgid "gui.sidebar.new_session"
+msgstr "Sesi baru"
+
+msgid "gui.skill.empty"
+msgstr "Tidak ada keterampilan ditemukan (letakkan di .whcode/skills/<name>/SKILL.md)"
+
+msgid "gui.skill.list"
+msgstr "{count} keterampilan: {names}"
+
+msgid "gui.status.theme"
+msgstr "Tema: {theme}"
+
+msgid "gui.task.abort"
+msgstr "Batalkan"
+
+msgid "gui.task.bucket.earlier"
+msgstr "Lebih awal"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "24 jam terakhir"
+
+msgid "gui.task.bucket.week"
+msgstr "7 hari terakhir"
+
+msgid "gui.task.group_status"
+msgstr "Kelompokkan menurut status"
+
+msgid "gui.task.group_timeline"
+msgstr "Kelompokkan menurut waktu"
+
+msgid "gui.task.retries"
+msgstr "Ulangan {count}"
+
+msgid "gui.task.retry"
+msgstr "Ulangi"
+
+msgid "gui.time.days"
+msgstr "{n} hari lalu"
+
+msgid "gui.time.hours"
+msgstr "{n} jam lalu"
+
+msgid "gui.time.minutes"
+msgstr "{n} menit lalu"
+
+msgid "gui.time.now"
+msgstr "baru saja"
+
+msgid "gui.todo.close"
+msgstr "Tutup"
+
+msgid "gui.todo.completed"
+msgstr "Selesai"
+
+msgid "gui.todo.count"
+msgstr "Tugas {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "Tidak ada tugas"
+
+msgid "gui.todo.in_progress"
+msgstr "Dikerjakan"
+
+msgid "gui.todo.more"
+msgstr "{n} lagi tidak ditampilkan"
+
+msgid "gui.todo.pending"
+msgstr "Tertunda"
+
+msgid "gui.todo.title"
+msgstr "Tugas"
+
+msgid "gui.tool.running"
+msgstr "Berjalan"
+
+msgid "gui.tool.title"
+msgstr "Panggilan alat"
+
+msgid "gui.workspace.detached"
+msgstr "HEAD terlepas"
+
+msgid "gui.workspace.error"
+msgstr "Status ruang kerja tidak tersedia: {error}"
+
+msgid "gui.workspace.files"
+msgstr "Berkas berubah: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Berkas berubah: {n} (lagi: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Bukan ruang kerja Git: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Segarkan"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} perubahan ({staged} siap / {unstaged} belum siap / {untracked} tak terlacak)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Status ruang kerja tidak tersedia (kanal Git belum tersambung)"
+
+msgid "gui.yolo.cancel"
+msgstr "Batal"
+
+msgid "gui.yolo.confirm"
+msgstr "Dalam mode yolo, aturan ask disetujui otomatis (tetap diaudit); aturan deny tetap menolak. Aktifkan hanya bila Anda memercayai isi tugas; kembali ke ask kapan saja."
+
+msgid "gui.yolo.enable"
+msgstr "Konfirmasi aktifkan"
+
+msgid "hook.script_unbound.advice"
+msgstr "Panggil skrip ruang kerja lewat jalur relatif (di Windows gunakan bentuk proses)"
+
+msgid "menu.context"
+msgstr "Konteks"
+
+msgid "menu.diff"
+msgstr "Diff"
+
+msgid "menu.events"
+msgstr "Peristiwa"
+
+msgid "menu.sessions"
+msgstr "Sesi"
+
+msgid "menu.spec"
+msgstr "Spec"
+
+msgid "menu.tasks"
+msgstr "Tugas"
+
+msgid "remote.projects"
+msgstr "Proyek jarak jauh"
+
+msgid "remote.projects.empty"
+msgstr "Belum ada proyek jarak jauh tersimpan"
+
+msgid "settings.action.done"
+msgstr "selesai: {label}"
+
+msgid "settings.action.failed"
+msgstr "tindakan gagal ({label}): {code} {message}"
+
+msgid "settings.action.running"
+msgstr "berjalan: {label}"
+
+msgid "settings.approvals.empty"
+msgstr "Tidak ada aturan lokal (kosong dengan benar: belum ada yang diingat)."
+
+msgid "settings.approvals.failed"
+msgstr "Tidak dapat membaca aturan persetujuan: {code} {message}"
+
+msgid "settings.approvals.hint"
+msgstr "Aturan di sini berasal dari mengingat atau menolak di obrolan, dan juga dapat diatur manual; mencabut kembali ke bawaan yang dikonfigurasi."
+
+msgid "settings.approvals.revoke"
+msgstr "Cabut"
+
+msgid "settings.approvals.revoked"
+msgstr "Dicabut: {tool}"
+
+msgid "settings.approvals.rule"
+msgstr "Aturan"
+
+msgid "settings.approvals.save"
+msgstr "Simpan aturan"
+
+msgid "settings.approvals.saved"
+msgstr "Disimpan: {tool} = {rule}"
+
+msgid "settings.approvals.title"
+msgstr "Aturan persetujuan alat"
+
+msgid "settings.approvals.tool"
+msgstr "Nama alat"
+
+msgid "settings.back"
+msgstr "Kembali ke beranda"
+
+msgid "settings.confirm.builtin_empty"
+msgstr "Ini menghapus salinan akar bawaan (dasar internal tidak lagi ikut). Lanjutkan?"
+
+msgid "settings.confirm.external_key"
+msgstr "Ini menyimpan sertifikat eksternal dan kunci privat lalu mengubah mode masuk ke external. Lanjutkan?"
+
+msgid "settings.confirm.inbound_off"
+msgstr "Ini menonaktifkan TLS masuk (kembali ke HTTP biasa) dan berlaku setelah serve --web dimulai ulang. Lanjutkan?"
+
+msgid "settings.confirm.regenerate"
+msgstr "Ini membuat ulang sertifikat self-signed server (sidik jari saat ini menjadi tidak valid). Lanjutkan?"
+
+msgid "settings.confirm.reset_builtin"
+msgstr "Ini memulihkan salinan akar bawaan ke aset yang dikirim. Lanjutkan?"
+
+msgid "settings.confirm.reset_extra"
+msgstr "Ini menghapus akar tambahan. Lanjutkan?"
+
+msgid "settings.error.bad_port"
+msgstr "Port harus bilangan bulat 1..=65535"
+
+msgid "settings.error.generic"
+msgstr "tindakan gagal"
+
+msgid "settings.error.load"
+msgstr "Tidak dapat membaca status sertifikat: {code} {message}"
+
+msgid "settings.error.missing_host"
+msgstr "Isi nama host atau literal IP terlebih dahulu"
+
+msgid "settings.error.missing_pem"
+msgstr "Isi rantai sertifikat dan kunci privat (PEM) terlebih dahulu"
+
+msgid "settings.field.count"
+msgstr "jumlah: {value}"
+
+msgid "settings.field.modified"
+msgstr "diubah: {value}"
+
+msgid "settings.field.newer"
+msgstr "versi bawaan lebih baru: {value}"
+
+msgid "settings.field.path"
+msgstr "jalur: {value}"
+
+msgid "settings.field.sha256"
+msgstr "SHA-256: {value}"
+
+msgid "settings.inbound.builtin"
+msgstr "Sertifikat self-signed bawaan (builtin)"
+
+msgid "settings.inbound.builtin_hint"
+msgstr "Membuat sertifikat self-signed ECDSA P-256 per ruang kerja (397 hari); SAN mencakup localhost, 127.0.0.1, ::1 dan nama host."
+
+msgid "settings.inbound.cert_pem_label"
+msgstr "Unggah rantai sertifikat (PEM)"
+
+msgid "settings.inbound.days_remaining"
+msgstr "hari tersisa: {value}"
+
+msgid "settings.inbound.download"
+msgstr "Unduh sertifikat publik (PEM)"
+
+msgid "settings.inbound.external"
+msgstr "Sertifikat eksternal (external)"
+
+msgid "settings.inbound.external_hint"
+msgstr "Memakai rantai PEM dan kunci privat tanpa enkripsi yang Anda unggah; kunci privat hanya-baca-tulis."
+
+msgid "settings.inbound.key_pem_label"
+msgstr "Unggah kunci privat (PEM tanpa enkripsi, dibersihkan setelah kirim)"
+
+msgid "settings.inbound.key_saved"
+msgstr "Kunci privat disimpan; tidak lagi ditampilkan (bidang dibersihkan)."
+
+msgid "settings.inbound.legend"
+msgstr "Mode"
+
+msgid "settings.inbound.material"
+msgstr "sertifikat ada: {cert} · kunci privat ada: {key}"
+
+msgid "settings.inbound.no_material"
+msgstr "Belum ada materi sertifikat server (unggah rantai atau buat ulang sertifikat self-signed)"
+
+msgid "settings.inbound.not_after"
+msgstr "berlaku hingga: {value}"
+
+msgid "settings.inbound.off"
+msgstr "TLS nonaktif (off)"
+
+msgid "settings.inbound.off_hint"
+msgstr "Kembali ke HTTP biasa (ADR-023); memerlukan konfirmasi eksplisit dan tidak pernah dibalik diam-diam."
+
+msgid "settings.inbound.regenerate"
+msgstr "Buat ulang sertifikat self-signed"
+
+msgid "settings.inbound.sans"
+msgstr "SAN: {value}"
+
+msgid "settings.inbound.sha256"
+msgstr "sidik jari SHA-256: {value}"
+
+msgid "settings.inbound.subject"
+msgstr "subjek: {value}"
+
+msgid "settings.inbound.title"
+msgstr "TLS masuk (serve --web)"
+
+msgid "settings.inbound.upload"
+msgstr "Unggah dan beralih ke external"
+
+msgid "settings.link"
+msgstr "Pengaturan sertifikat"
+
+msgid "settings.local_mode"
+msgstr "Halaman pengaturan lokal"
+
+msgid "settings.modes.save"
+msgstr "Simpan mode"
+
+msgid "settings.notes.none"
+msgstr "Tidak ada catatan tambahan"
+
+msgid "settings.notes.title"
+msgstr "Catatan"
+
+msgid "settings.outbound.builtin"
+msgstr "Salinan bawaan (builtin)"
+
+msgid "settings.outbound.builtin_hint"
+msgstr "Memakai salinan akar bawaan ruang kerja sebagai dasar; akar tambahan ditambahkan."
+
+msgid "settings.outbound.builtin_pem_label"
+msgstr "Salinan akar bawaan (PEM, dapat diedit)"
+
+msgid "settings.outbound.effective_line"
+msgstr "sertifikat akar efektif: {value}"
+
+msgid "settings.outbound.empty_extra"
+msgstr "Tidak ada akar tambahan dikonfigurasi (kosong dengan benar: tidak ada sertifikat di berkas)"
+
+msgid "settings.outbound.extra_pem_label"
+msgstr "Akar tambahan (PEM, diterapkan di kedua mode)"
+
+msgid "settings.outbound.hint"
+msgstr "Tidak ada mode yang menonaktifkan verifikasi rantai atau nama host; tidak ada sakelar untuk melewati verifikasi."
+
+msgid "settings.outbound.legend"
+msgstr "Mode penyimpanan kepercayaan"
+
+msgid "settings.outbound.missing_builtin"
+msgstr "Salinan bawaan tidak ada: status tidak melaporkan berkas"
+
+msgid "settings.outbound.reset_builtin"
+msgstr "Pulihkan salinan bawaan"
+
+msgid "settings.outbound.reset_extra"
+msgstr "Hapus akar tambahan"
+
+msgid "settings.outbound.save_builtin"
+msgstr "Simpan salinan bawaan"
+
+msgid "settings.outbound.save_extra"
+msgstr "Simpan akar tambahan"
+
+msgid "settings.outbound.system"
+msgstr "Penyimpanan sistem operasi (system)"
+
+msgid "settings.outbound.system_hint"
+msgstr "Memakai penyimpanan akar sistem operasi sebagai dasar; akar tambahan juga ditambahkan. Penyimpanan sistem kosong adalah kesalahan dan tidak pernah kembali ke salinan bawaan."
+
+msgid "settings.outbound.system_na"
+msgstr "tidak berlaku (mode saat ini tidak membaca penyimpanan sistem)"
+
+msgid "settings.outbound.system_roots_line"
+msgstr "sertifikat akar sistem: {value}"
+
+msgid "settings.outbound.title"
+msgstr "Kepercayaan HTTPS keluar"
+
+msgid "settings.panels.cert.ca.reset"
+msgstr "Atur ulang CA bawaan"
+
+msgid "settings.panels.cert.ca.write"
+msgstr "Tulis CA tambahan"
+
+msgid "settings.panels.cert.modes"
+msgstr "Atur mode"
+
+msgid "settings.panels.cert.regenerate"
+msgstr "Buat ulang sertifikat server"
+
+msgid "settings.panels.cert.title"
+msgstr "Sertifikat"
+
+msgid "settings.panels.empty"
+msgstr "Tidak ada apa-apa di sini (kosong dengan benar)."
+
+msgid "settings.panels.failed"
+msgstr "Tidak dapat membaca: {code} {message}"
+
+msgid "settings.panels.mcp.configured"
+msgstr "Dikonfigurasi, belum ada panggilan"
+
+msgid "settings.panels.mcp.disabled"
+msgstr "Dinonaktifkan"
+
+msgid "settings.panels.mcp.empty"
+msgstr "Tidak ada server MCP aktif (kosong dengan benar)."
+
+msgid "settings.panels.mcp.hint"
+msgstr "Koneksi dibuka di dalam setiap giliran; ini menampilkan konfigurasi plus panggilan dan alat yang terlihat di jendela terbaru."
+
+msgid "settings.panels.mcp.observed_ok"
+msgstr "Panggilan terakhir berhasil"
+
+msgid "settings.panels.mcp.timeout"
+msgstr "batas waktu {ms} ms, batas keluaran {bytes} B"
+
+msgid "settings.panels.mcp.title"
+msgstr "Server MCP"
+
+msgid "settings.panels.mcp.tools"
+msgstr "Alat teramati: {tools}"
+
+msgid "settings.panels.mcp.unconfigured"
+msgstr "Tidak ada .whcode/mcp.json (MCP nonaktif)."
+
+msgid "settings.panels.open"
+msgstr "Panel"
+
+msgid "settings.panels.refresh"
+msgstr "Segarkan"
+
+msgid "settings.panels.rules.failed"
+msgstr "Tidak dapat mengubah aturan persetujuan"
+
+msgid "settings.panels.rules.missing"
+msgstr "Tidak ada aturan untuk dicabut pada {tool}"
+
+msgid "settings.panels.rules.revoked"
+msgstr "Dicabut: {tool}"
+
+msgid "settings.panels.rules.title"
+msgstr "Aturan persetujuan"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Pintasan"
+
+msgid "settings.panels.skills.empty"
+msgstr "Tidak ada keterampilan ditemukan (kosong dengan benar)."
+
+msgid "settings.panels.skills.hint"
+msgstr "Memindai .whcode/skills/ di ruang kerja; referensi yang hilang dicantumkan per keterampilan."
+
+msgid "settings.panels.skills.issues"
+msgstr "{count} referensi hilang"
+
+msgid "settings.panels.skills.title"
+msgstr "Keterampilan"
+
+msgid "settings.panels.state.failed"
+msgstr "gagal"
+
+msgid "settings.panels.state.ok"
+msgstr "selesai"
+
+msgid "settings.panels.state.running"
+msgstr "berjalan"
+
+msgid "settings.panels.subagents.empty"
+msgstr "Tidak ada eksekusi subagen (kosong dengan benar)."
+
+msgid "settings.panels.subagents.hint"
+msgstr "Disusun dari 200 peristiwa terakhir; berjalan berarti peristiwa mulai tanpa peristiwa selesai."
+
+msgid "settings.panels.subagents.iterations"
+msgstr "{n} iterasi"
+
+msgid "settings.panels.subagents.title"
+msgstr "Eksekusi subagen"
+
+msgid "settings.panels.title"
+msgstr "Panel lanjutan"
+
+msgid "settings.panels.usage.title"
+msgstr "Penggunaan"
+
+msgid "settings.restart_banner"
+msgstr "Sertifikat masuk atau mode berubah; mulai ulang serve --web untuk menerapkan."
+
+msgid "settings.status.no"
+msgstr "tidak"
+
+msgid "settings.status.unknown"
+msgstr "tidak diketahui"
+
+msgid "settings.status.yes"
+msgstr "ya"
+
+msgid "settings.title"
+msgstr "Pengaturan sertifikat"
+
+msgid "settings.verify.button"
+msgstr "Periksa"
+
+msgid "settings.verify.failed"
+msgstr "Pemeriksaan gagal: {error}"
+
+msgid "settings.verify.host"
+msgstr "Host"
+
+msgid "settings.verify.ok"
+msgstr "Pemeriksaan berhasil: subjek {subject} · berlaku hingga {not_after} · sidik jari {sha256} · {tls_version}"
+
+msgid "settings.verify.port"
+msgstr "Port"
+
+msgid "settings.verify.title"
+msgstr "Pemeriksaan konektivitas keluar"
+
+msgid "status.idle"
+msgstr "Menganggur"
+
+msgid "status.running"
+msgstr "Berjalan"
+
+msgid "subagent.models"
+msgstr "Penimpaan model subagen"
+
+msgid "subagent.models_reset"
+msgstr "Model subagen dikembalikan ke bawaan"
+
+msgid "summary.context"
+msgstr "Sesi {session} · anggaran {budget} · terpakai {used} · item {items}{truncated}"
+
+msgid "summary.context_truncated"
+msgstr "· dipotong: {reason}"
+
+msgid "summary.diff"
+msgstr "Sesi {session} · tugas {total} · lulus {pass} / gagal {fail} / belum diuji {untested}{truncated}"
+
+msgid "summary.diff.truncated"
+msgstr "· daftar selisih dipotong"
+
+msgid "summary.events"
+msgstr "Sesi {session} · kursor {from}..{to} (ekor ≤ {limit})"
+
+msgid "summary.none"
+msgstr "tidak ada"
+
+msgid "summary.preimages"
+msgstr "Pra-gambar {session} · {count} item"
+
+msgid "summary.spec"
+msgstr "Sesi {session} · tahap {stage} · kursor {cursor} · tugas aktif {task}"
+
+msgid "summary.tasks"
+msgstr "Sesi {session} · total {total} · selesai {done} · terblokir {blocked}"
+
+msgid "tool.call.error"
+msgstr "kesalahan={error}"
+
+msgid "tool.call.finished"
+msgstr "{tool} · panggilan selesai · state={state} · exec={exec} · call={call} · {duration} ms"
+
+msgid "tool.call.output"
+msgstr "keluaran={output}"
+
+msgid "tool.call.started"
+msgstr "{tool} · panggilan dimulai · exec={exec} · call={call} · iterasi {iteration}"
+
+msgid "tui.chat.composer.hint"
+msgstr "i ketik permintaan · Enter kirim · P profil · Esc kembali"
+
+msgid "tui.chat.composer.running"
+msgstr "berjalan · Esc batal · masukan dibekukan"
+
+msgid "tui.chat.reason.budget"
+msgstr "batas anggaran tercapai"
+
+msgid "tui.chat.reason.cancel"
+msgstr "dibatalkan"
+
+msgid "tui.chat.reason.error"
+msgstr "kesalahan"
+
+msgid "tui.chat.reason.limit"
+msgstr "batas iterasi tercapai"
+
+msgid "tui.chat.reason.model_finished"
+msgstr "model selesai"
+
+msgid "tui.chat.role.assistant"
+msgstr "Asisten"
+
+msgid "tui.chat.role.tool"
+msgstr "Alat"
+
+msgid "tui.chat.role.user"
+msgstr "Anda"
+
+msgid "tui.chat.status.busy"
+msgstr "chat: giliran sudah berjalan (Esc untuk membatalkan)"
+
+msgid "tui.chat.status.cancel_failed"
+msgstr "pembatalan gagal: {err}"
+
+msgid "tui.chat.status.cancel_requested"
+msgstr "pembatalan diminta: {request}"
+
+msgid "tui.chat.status.empty"
+msgstr "chat: permintaan kosong"
+
+msgid "tui.chat.status.error"
+msgstr "obrolan gagal: {err}"
+
+msgid "tui.chat.status.no_provider"
+msgstr "chat: tidak ada profil tersedia"
+
+msgid "tui.chat.status.no_session"
+msgstr "chat: tidak ada sesi dipilih (j/k di tampilan sesi)"
+
+msgid "tui.chat.status.not_supported"
+msgstr "chat: eksekutor tidak disuntikkan (not_supported)"
+
+msgid "tui.chat.tool.output"
+msgstr "keluaran: {output}"
+
+msgid "tui.chat.turn.footer"
+msgstr "── akhir giliran · {reason} · {duration} ms"
+
+msgid "tui.chat.turn.header"
+msgstr "── awal giliran · {request}"
+
+msgid "tui.col.id"
+msgstr "ID"
+
+msgid "tui.col.kind"
+msgstr "Jenis"
+
+msgid "tui.col.retry"
+msgstr "Ulang"
+
+msgid "tui.col.role"
+msgstr "Peran"
+
+msgid "tui.col.seq"
+msgstr "Seq"
+
+msgid "tui.col.stage"
+msgstr "Tahap"
+
+msgid "tui.col.status"
+msgstr "Status"
+
+msgid "tui.col.summary"
+msgstr "Ringkasan"
+
+msgid "tui.col.title"
+msgstr "Judul"
+
+msgid "tui.diff_unwired"
+msgstr "(sumber diff belum tersambung: diff konvergensi tertunda; tidak ada yang dibuat-buat)"
+
+msgid "tui.empty"
+msgstr "(tanpa data)"
+
+msgid "tui.footer"
+msgstr "Tab/1-9 tampilan  j/k gerak  r segarkan  t tema  q keluar  |  {cols}x{rows}"
+
+msgid "tui.goal.summary"
+msgstr "Tujuan: {goal} · tugas {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Tujuan: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "verifikasi gagal"
+
+msgid "tui.goal.verify_passed"
+msgstr "terverifikasi"
+
+msgid "tui.goal.verify_running"
+msgstr "memverifikasi"
+
+msgid "tui.header.none"
+msgstr "tanpa sesi"
+
+msgid "tui.ledger.deliverable"
+msgstr "Hasil"
+
+msgid "tui.ledger.finding"
+msgstr "Temuan"
+
+msgid "tui.ledger.intervention"
+msgstr "Intervensi"
+
+msgid "tui.ledger.summary"
+msgstr "Tugas {todo} · Hasil {deliverables} · Temuan {findings} · Intervensi {interventions}"
+
+msgid "tui.ledger.todo"
+msgstr "Tugas"
+
+msgid "tui.no_session"
+msgstr "(tidak ada sesi dipilih — tekan j/k)"
+
+msgid "tui.runtimes"
+msgstr "Runtime: {list}"
+
+msgid "tui.title"
+msgstr "{app}  |  {view} ({index}/{count})"
+
+msgid "view.chat"
+msgstr "Obrolan"
+
+msgid "view.coherence"
+msgstr "Koherensi"
+
+msgid "view.context"
+msgstr "Konteks"
+
+msgid "view.diff"
+msgstr "Pratinjau diff"
+
+msgid "view.events"
+msgstr "Peristiwa"
+
+msgid "view.ledger"
+msgstr "Buku besar"
+
+msgid "view.preimages"
+msgstr "Pra-gambar"
+
+msgid "view.runtime"
+msgstr "Runtime"
+
+msgid "view.sessions"
+msgstr "Sesi"
+
+msgid "view.spec"
+msgstr "Status Spec"
+
+msgid "view.tasks"
+msgstr "Tugas"
+
+msgid "web.action.failed"
+msgstr "Tindakan gagal ({label}): {error}"
+
+msgid "web.approval.approve_once"
+msgstr "Hanya kali ini"
+
+msgid "web.approval.approve_turn"
+msgstr "Setujui untuk giliran ini"
+
+msgid "web.approval.decided"
+msgstr "Diputuskan"
+
+msgid "web.approval.exec"
+msgstr "Eksekusi"
+
+msgid "web.approval.failed"
+msgstr "Persetujuan gagal"
+
+msgid "web.approval.reason"
+msgstr "Alasan"
+
+msgid "web.approval.reject"
+msgstr "Tolak"
+
+msgid "web.approval.remember"
+msgstr "Ingat aturan"
+
+msgid "web.approval.title"
+msgstr "Persetujuan tertunda"
+
+msgid "web.approval.tool"
+msgstr "Alat"
+
+msgid "web.checkpoints.degraded"
+msgstr "Pengembalian tidak diterapkan (degradasi eksplisit): hanya penjelajahan dan ringkasan delta"
+
+msgid "web.checkpoints.empty"
+msgstr "Tidak ada titik pemeriksaan untuk tugas ini"
+
+msgid "web.checkpoints.failed"
+msgstr "Gagal memuat titik pemeriksaan: {error}"
+
+msgid "web.checkpoints.hint"
+msgstr "Pilih tugas untuk melihat titik pemeriksaan dan ringkasan delta"
+
+msgid "web.checkpoints.ready"
+msgstr "Pengembalian tersedia"
+
+msgid "web.checkpoints.refs"
+msgstr "{count} referensi artefak"
+
+msgid "web.checkpoints.title"
+msgstr "Titik pemeriksaan"
+
+msgid "web.checkpoints.truncated"
+msgstr "Titik pemeriksaan melebihi batas; daftar dipotong"
+
+msgid "web.cleanup.bad_days"
+msgstr "Hari retensi minimal 1"
+
+msgid "web.cleanup.confirm"
+msgstr "Konfirmasi pembersihan"
+
+msgid "web.cleanup.days"
+msgstr "Hari retensi"
+
+msgid "web.cleanup.done"
+msgstr "{sessions} sesi dibersihkan"
+
+msgid "web.cleanup.preview"
+msgstr "Pratinjau"
+
+msgid "web.cleanup.preview_required"
+msgstr "Lakukan pratinjau sebelum mengonfirmasi pembersihan"
+
+msgid "web.cleanup.preview_result"
+msgstr "Akan membersihkan {sessions} sesi"
+
+msgid "web.conn.connected"
+msgstr "Tersambung"
+
+msgid "web.conn.disconnected"
+msgstr "Terputus"
+
+msgid "web.context.empty"
+msgstr "(kosong dengan benar: tidak ada yang muat dalam anggaran)"
+
+msgid "web.context.no_session"
+msgstr "Tidak ada sesi dipilih"
+
+msgid "web.context.summary"
+msgstr "Anggaran {consumed}/{budget} · sumber {sources} · dipotong {truncated}"
+
+msgid "web.cursor"
+msgstr "Kursor {n}"
+
+msgid "web.deliverables.title"
+msgstr "Hasil kerja"
+
+msgid "web.deliverables.truncated"
+msgstr "Daftar dipotong (hanya menampilkan 200 entri pertama)."
+
+msgid "web.diff.empty"
+msgstr "(tanpa selisih: semua kriteria penerimaan lulus)"
+
+msgid "web.diff.no_session"
+msgstr "Tidak ada sesi dipilih"
+
+msgid "web.diff.summary"
+msgstr "Tugas {total} · lulus {pass} / gagal {fail} / belum diuji {untested}{truncated}"
+
+msgid "web.diff.truncated"
+msgstr "(dipotong)"
+
+msgid "web.export.done"
+msgstr "Ekspor selesai"
+
+msgid "web.export.json"
+msgstr "Ekspor JSON"
+
+msgid "web.export.jsonl"
+msgstr "Ekspor JSONL"
+
+msgid "web.models.empty"
+msgstr "Profil ini tidak menyatakan katalog model; bawaan profil dipakai."
+
+msgid "web.models.model"
+msgstr "Model"
+
+msgid "web.models.profile"
+msgstr "Profil"
+
+msgid "web.projection.error"
+msgstr "Sinkronisasi proyeksi gagal"
+
+msgid "web.projection.role_assistant"
+msgstr "Asisten"
+
+msgid "web.projection.role_user"
+msgstr "Pengguna"
+
+msgid "web.projection.schema"
+msgstr "Versi proyeksi tidak kompatibel; muat ulang halaman"
+
+msgid "web.projection.truncated"
+msgstr "Proyeksi dipotong (batas tercapai)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Terputus"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Selesai"
+
+msgid "web.projection.turn_failed"
+msgstr "Gagal"
+
+msgid "web.projection.turn_running"
+msgstr "Berjalan"
+
+msgid "web.projection.turn_unknown"
+msgstr "Tidak diketahui"
+
+msgid "web.recovering"
+msgstr "Memulihkan…"
+
+msgid "web.runtimes"
+msgstr "Runtime"
+
+msgid "web.runtimes.available"
+msgstr "tersedia"
+
+msgid "web.runtimes.unavailable"
+msgstr "tidak tersedia"
+
+msgid "web.runtimes.unknown"
+msgstr "belum diprobe"
+
+msgid "web.runtimes.unwired"
+msgstr "Inventaris runtime belum tersambung"
+
+msgid "web.session.archive_confirm"
+msgstr "Konfirmasi arsip"
+
+msgid "web.session.archive_preview"
+msgstr "Pratinjau arsip"
+
+msgid "web.session.archive_preview_required"
+msgstr "Lakukan pratinjau sebelum mengonfirmasi arsip"
+
+msgid "web.session.archive_preview_result"
+msgstr "Akan mengarsipkan sesi {session} — konfirmasi untuk menjalankan"
+
+msgid "web.session.archived"
+msgstr "Sesi diarsipkan {session}"
+
+msgid "web.session.create"
+msgstr "Buat"
+
+msgid "web.session.delete_confirm"
+msgstr "Konfirmasi hapus"
+
+msgid "web.session.delete_preview"
+msgstr "Pratinjau hapus"
+
+msgid "web.session.delete_preview_result"
+msgstr "Akan menghapus: peristiwa {events} · tugas {tasks}"
+
+msgid "web.session.deleted"
+msgstr "{n} sesi dihapus"
+
+msgid "web.session.group_active"
+msgstr "Aktif"
+
+msgid "web.session.group_archived"
+msgstr "Diarsipkan"
+
+msgid "web.session.group_pinned"
+msgstr "Disematkan"
+
+msgid "web.session.none"
+msgstr "Tidak ada sesi dipilih"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "Berikutnya"
+
+msgid "web.session.page_prev"
+msgstr "Sebelumnya"
+
+msgid "web.session.preview_required"
+msgstr "Lakukan pratinjau sebelum mengonfirmasi penghapusan"
+
+msgid "web.session.rename"
+msgstr "Ganti nama"
+
+msgid "web.session.rename_placeholder"
+msgstr "Judul baru"
+
+msgid "web.session.search"
+msgstr "Cari judul atau ID"
+
+msgid "web.session.show_archived"
+msgstr "Sertakan yang diarsipkan"
+
+msgid "web.session.sort"
+msgstr "Urutkan"
+
+msgid "web.session.sort.created"
+msgstr "Dibuat"
+
+msgid "web.session.sort.last_active"
+msgstr "Aktif terakhir"
+
+msgid "web.session.sort.title"
+msgstr "Judul"
+
+msgid "web.session.title"
+msgstr "Judul sesi"
+
+msgid "web.session.title_required"
+msgstr "Isi judul sesi terlebih dahulu"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} belum dibaca)"
+
+msgid "web.session.unread_only"
+msgstr "Hanya belum dibaca"
+
+msgid "web.tab.context"
+msgstr "Konteks"
+
+msgid "web.tab.diff"
+msgstr "diff"
+
+msgid "web.tab.history"
+msgstr "Riwayat"
+
+msgid "web.tab.maintenance"
+msgstr "Pemeliharaan"
+
+msgid "web.tab.sessions"
+msgstr "Sesi"
+
+msgid "web.tab.spec"
+msgstr "SDD"
+
+msgid "web.tab.tasks"
+msgstr "Tugas"
+
+msgid "web.task.abort"
+msgstr "Batalkan"
+
+msgid "web.task.depends"
+msgstr "Bergantung pada {depends}"
+
+msgid "web.task.progress"
+msgstr "Selesai {done}/{total} · terblokir {blocked}"
+
+msgid "web.task.retries"
+msgstr "Ulangan {count}"
+
+msgid "web.task.retry"
+msgstr "Ulangi"
+
+msgid "web.task.truncated"
+msgstr "Kartu tugas melebihi batas dan dipotong (hitungan ringkasan tetap lengkap)"
+
+msgid "web.tasks_summary"
+msgstr "total {total} · selesai {done} · terblokir {blocked}"
+
+msgid "web.theme.default"
+msgstr "Bawaan"
+
+msgid "web.theme.label"
+msgstr "Tema"
+
+msgid "web.tool.exec"
+msgstr "Eksekusi"
+
+msgid "web.tool.running"
+msgstr "Berjalan"
+
+msgid "web.tool.title"
+msgstr "Panggilan alat"
+

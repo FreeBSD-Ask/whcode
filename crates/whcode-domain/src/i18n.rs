@@ -79,6 +79,12 @@ pub const BN: &str = include_str!("i18n/bn.properties");
 /// 编译期嵌入的巴西葡萄牙语资源（T478／FR-848）。
 pub const PT_BR: &str = include_str!("i18n/pt-BR.properties");
 
+/// 编译期嵌入的印尼语资源（T478／FR-848）。
+pub const ID_ID: &str = include_str!("i18n/id-ID.properties");
+
+/// 编译期嵌入的土耳其语资源（T478／FR-848）。
+pub const TR_TR: &str = include_str!("i18n/tr-TR.properties");
+
 /// 内建语言表：`(语言标识, 内嵌目录文本)`；顺序即文档与界面的展示顺序。
 pub const BUILTIN_LOCALES: &[(&str, &str)] = &[
     ("zh-CN", ZH_CN),
@@ -95,6 +101,8 @@ pub const BUILTIN_LOCALES: &[(&str, &str)] = &[
     ("ur", UR),
     ("bn", BN),
     ("pt-BR", PT_BR),
+    ("id-ID", ID_ID),
+    ("tr-TR", TR_TR),
 ];
 
 /// 运行时 PO 资源子目录（`<root>/i18n/po/<locale>.po`，FR-615）。
@@ -172,6 +180,12 @@ pub fn normalize_locale(locale: &str) -> &'static str {
         } else {
             "en"
         };
+    }
+    if primary == "id" {
+        return "id-ID";
+    }
+    if primary == "tr" {
+        return "tr-TR";
     }
     BUILTIN_LOCALES
         .iter()
@@ -766,6 +780,10 @@ mod tests {
         assert_eq!(normalize_locale("ja-JP"), "ja");
         assert_eq!(normalize_locale("pt-BR"), "pt-BR");
         assert_eq!(normalize_locale("pt-PT"), "en", "非巴西区域回退英语");
+        assert_eq!(normalize_locale("id-ID"), "id-ID");
+        assert_eq!(normalize_locale("id"), "id-ID", "主语言标签同样命中");
+        assert_eq!(normalize_locale("tr-TR"), "tr-TR");
+        assert_eq!(normalize_locale("tr"), "tr-TR");
         // 繁体请求必须拿到繁体目录，而不是简体。
         let traditional = I18n::load("zh-TW", LocaleSource::Explicit);
         let simplified = I18n::load("zh-CN", LocaleSource::Explicit);

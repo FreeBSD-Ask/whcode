@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **印尼语与土耳其语目录补齐（2026-12-14，T478 收口）**：id-ID、tr-TR 各 828 键并入
+  `BUILTIN_LOCALES`（十六套），与英语同键同占位符；`normalize_locale` 增 `id* → id-ID`、
+  `tr* → tr-TR`；`i18n-po` 语言清单同步到 16 并生成对应 PO。至此 T478／Check 550 判据全部
+  取得：十六套同键、`pt-PT` 归 en、`id*` 归 id-ID、阿拉伯语与 RTL 不回退，i18n 17 项测试
+  全绿、`i18n-po --check` 通过。
 - **巴西葡萄牙语目录并入内建语言集（2026-12-14，T478 续）**：pt-BR 完整 828 键目录加入
   `BUILTIN_LOCALES`（十四套），与英语同键同占位符；`normalize_locale` 落葡萄牙语区域规则
   （`pt-BR` 命中、`pt-PT` 等归 en）；`i18n-po` 语言清单同步到 14 并生成 pt-BR.po；

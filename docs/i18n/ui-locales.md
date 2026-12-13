@@ -1,17 +1,18 @@
 # 界面语言集与归并规则（FR-848／T478）
 
-- **状态**：部分实现（2026-12-14）。内建目录十四套，巴西葡萄牙语已交付；印尼语（id-ID）
-  与土耳其语（tr-TR）尚未交付，选择时回退英语。
+- **状态**：已实现（2026-12-14）。内建目录十六套：既有十三套加 pt-BR、id-ID、tr-TR，
+  与上游 ZCode 4.2 的十套全部对应（并保留繁体中文、阿拉伯语、乌尔都语、孟加拉语、
+  法语、德语）。
 - **上游依据**：ZCode `82a618d4` 的界面语言集（zh-CN、en-US、ja-JP、ko-KR、es-ES、pt-BR、
-  ru-RU、id-ID、hi-IN、tr-TR 十套）。WHCode 保留既有十三套（含繁体中文、阿拉伯语、
-  乌尔都语、孟加拉语、法语、德语）并逐步并入上游新增语言，是超集而不是缩减。
+  ru-RU、id-ID、hi-IN、tr-TR 十套）。WHCode 在既有十三套之上并入上游新增语言，是超集
+  而不是缩减。
 
 ## 1. 当前内建目录
 
 `whcode_domain::i18n::BUILTIN_LOCALES`（顺序即界面展示顺序）：
 
 `zh-CN`、`zh-TW`、`en`、`ja`、`ko`、`ru`、`fr`、`es`、`de`、`ar`、`hi`、`ur`、`bn`、
-`pt-BR`。
+`pt-BR`、`id-ID`、`tr-TR`。
 
 阿拉伯语与乌尔都语为 RTL；其余为 LTR。每套目录必须与英语键集、占位符集合完全一致
 （契约测试 `all_catalogs_define_the_same_keys`），PO 源文件由
@@ -27,14 +28,17 @@
 | 其余 `zh-*` | `zh-CN` | 简体默认 |
 | `pt-BR`／`pt_br` | `pt-BR` | 上游只提供巴西区域 |
 | 其它 `pt-*`（如 `pt-PT`） | `en` | 上游规则：非巴西区域归英语 |
-| `id*` | 待 `id-ID` 目录交付 | 当前回退英语 |
-| `tr*` | 待 `tr-TR` 目录交付 | 当前回退英语 |
+| `id*` | `id-ID` | 上游印尼语标签 |
+| `tr*` | `tr-TR` | 上游土耳其语标签 |
 | 其它 | 主语言子标签，未内建则 `en` | 不返回键名 |
 
-## 3. 未取得
+## 3. 证据
 
-- `id-ID`、`tr-TR` 两套完整目录（828 键）与对应 PO。
-- 上游十套之外的界面语言选择器排序证据。
+- 契约测试 `all_catalogs_define_the_same_keys`：十六套键集与占位符集合一致。
+- 契约测试 `po_catalogs_match_properties`：PO 与 properties 同源。
+- `locale_tags_normalize_to_builtin_catalogs`：`pt-BR`／`pt-PT`／`id`／`tr` 等归并分支。
+- `rtl_locales_cover_arabic_and_urdu_only`：阿拉伯语与乌尔都语 RTL 判定不回退。
+- `cargo run -p whcode-dev --bin whcode-xtask -- i18n-po --check` 通过。
 
 ## 4. 复审触发
 
