@@ -2449,6 +2449,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、`docs/browser-use/local-html-preview.md`。
   判据：扩展未授权不加载运行期组件；HTML 预览仅回环与白名单目录、超限拒绝；不新增内嵌浏览器壳
   依赖、进程与句柄不越预算。（来源：任务书 v6 TB-19；ADR-123／ADR-026／NFR-218）
+  **部分取证（2026-12-14）**：HTML 按文本源码预览（不渲染、不内嵌浏览器），路径规范化＋工作区
+  前缀校验、白名单、≤256 KiB、NUL／非 UTF-8 拒绝，新增专项测试；两份边界文档登记扩展 backend
+  不排期与 HTML 预览口径。**未取得**：扩展授权／签名校验运行期（需设备浏览器 ADR）、回环 HTML
+  预览服务；故不勾选。
 
 - [ ] Check 546: [missing] 会话分享降级分组与二次确认（FR-844／Task T474）：来源：
   `docs/conversation-share-v1.md`。判据：非阻断降级按“未上传的文件／以简化形式显示”两类分组、

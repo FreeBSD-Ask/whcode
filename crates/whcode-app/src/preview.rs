@@ -352,4 +352,15 @@ mod tests {
         assert!(outcome.truncated);
         let _ = std::fs::remove_dir_all(&workspace);
     }
+
+    /// T473／FR-843：HTML 按文本源码预览（不渲染、不内嵌浏览器壳）。
+    #[test]
+    fn html_previews_as_source_text_without_rendering() {
+        let workspace = temp_workspace("html");
+        std::fs::write(workspace.join("page.html"), "<h1>hi</h1>\n").expect("写 HTML");
+        let outcome = preview_workspace_file(&workspace, "page.html", 1024).expect("HTML 预览");
+        assert_eq!(outcome.kind, PreviewKind::Text, "HTML 不进入渲染路径");
+        assert_eq!(outcome.content.as_deref(), Some("<h1>hi</h1>\n"));
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
 }

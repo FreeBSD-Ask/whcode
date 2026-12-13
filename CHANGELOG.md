@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **本机 HTML 预览边界取证（2026-12-14，T473 续）**：HTML 确认按文本源码预览（不渲染、
+  不内嵌浏览器），路径规范化＋工作区前缀校验、白名单、≤256 KiB、NUL／非 UTF-8 拒绝，
+  新增 `html_previews_as_source_text_without_rendering`；`docs/browser-use/` 两份文档登记
+  HTML 预览口径与 Chrome 扩展 backend 不排期（需设备浏览器 ADR）。回环 HTML 预览服务与扩展
+  授权运行期未取得。
 - **印尼语与土耳其语目录补齐（2026-12-14，T478 收口）**：id-ID、tr-TR 各 828 键并入
   `BUILTIN_LOCALES`（十六套），与英语同键同占位符；`normalize_locale` 增 `id* → id-ID`、
   `tr* → tr-TR`；`i18n-po` 语言清单同步到 16 并生成对应 PO。至此 T478／Check 550 判据全部
