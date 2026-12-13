@@ -76,6 +76,9 @@ pub const UR: &str = include_str!("i18n/ur.properties");
 /// 编译期嵌入的孟加拉语资源。
 pub const BN: &str = include_str!("i18n/bn.properties");
 
+/// 编译期嵌入的巴西葡萄牙语资源（T478／FR-848）。
+pub const PT_BR: &str = include_str!("i18n/pt-BR.properties");
+
 /// 内建语言表：`(语言标识, 内嵌目录文本)`；顺序即文档与界面的展示顺序。
 pub const BUILTIN_LOCALES: &[(&str, &str)] = &[
     ("zh-CN", ZH_CN),
@@ -91,6 +94,7 @@ pub const BUILTIN_LOCALES: &[(&str, &str)] = &[
     ("hi", HI),
     ("ur", UR),
     ("bn", BN),
+    ("pt-BR", PT_BR),
 ];
 
 /// 运行时 PO 资源子目录（`<root>/i18n/po/<locale>.po`，FR-615）。
@@ -143,10 +147,12 @@ impl Catalog {
     }
 }
 
-/// 语言标签归一：区域后缀剥离后取内建语言，`zh-*` 按文字系统区分简繁。
+/// 语言标签归一：区域后缀剥离后取内建语言，`zh-*` 按文字系统区分简繁，
+/// 葡萄牙语只认巴西区域（`pt-PT` 等回退英语，T478）。
 ///
 /// - `zh-TW`／`zh-HK`／`zh-MO`／`zh-Hant` 及带区域的形式 → `zh-TW`（繁体）；
 /// - 其余 `zh-*` → `zh-CN`（简体）；
+/// - `pt-BR`／`pt_br` → `pt-BR`（内建目录）；其它 `pt-*` → `en`（上游规则）；
 /// - 其他语言取主语言子标签（`ja-JP` → `ja`）。
 #[must_use]
 pub fn normalize_locale(locale: &str) -> &'static str {
@@ -158,7 +164,15 @@ pub fn normalize_locale(locale: &str) -> &'static str {
             .any(|suffix| rest.starts_with(suffix));
         return if traditional { "zh-TW" } else { "zh-CN" };
     }
-    let primary = lower.split(['-', '_']).next().unwrap_or_default();
+    let mut parts = lower.split(['-', '_']);
+    let primary = parts.next().unwrap_or_default();
+    if primary == "pt" {
+        return if parts.next() == Some("br") {
+            "pt-BR"
+        } else {
+            "en"
+        };
+    }
     BUILTIN_LOCALES
         .iter()
         .map(|(tag, _)| *tag)
@@ -750,7 +764,8 @@ mod tests {
         assert_eq!(normalize_locale("zh-HK"), "zh-TW");
         assert_eq!(normalize_locale("zh-Hant"), "zh-TW");
         assert_eq!(normalize_locale("ja-JP"), "ja");
-        assert_eq!(normalize_locale("pt-BR"), "en");
+        assert_eq!(normalize_locale("pt-BR"), "pt-BR");
+        assert_eq!(normalize_locale("pt-PT"), "en", "非巴西区域回退英语");
         // 繁体请求必须拿到繁体目录，而不是简体。
         let traditional = I18n::load("zh-TW", LocaleSource::Explicit);
         let simplified = I18n::load("zh-CN", LocaleSource::Explicit);
@@ -760,7 +775,7 @@ mod tests {
             "繁体与简体应是不同目录"
         );
         // 未内建的语言回退英语（不返回键名）。
-        let unknown = I18n::load("pt-BR", LocaleSource::Explicit);
+        let unknown = I18n::load("pt-PT", LocaleSource::Explicit);
         assert_eq!(unknown.resolve("menu.sessions"), "Sessions");
     }
 

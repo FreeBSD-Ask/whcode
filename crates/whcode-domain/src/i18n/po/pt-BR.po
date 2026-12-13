@@ -1,0 +1,2497 @@
+# pt-BR translation catalog for WHCode (FR-615).
+# Generated from i18n/pt-BR.properties by .github/scripts/i18n-po.py; do not edit by hand.
+# Edit the properties file instead, then regenerate — a contract test fails on drift.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: whcode 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/FreeBSD-Ask/whcode/issues\n"
+"Language: pt-BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "app.title"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.about"
+msgstr "WHCode Coding Harness"
+
+msgid "cli.context.about"
+msgstr "Visão do orçamento de contexto (FR-105/108; contracts/cui-cli.md §1)."
+
+msgid "cli.context.budget.about"
+msgstr "Visão do orçamento: orçamento atual, fontes carregadas, motivo de truncamento e cursor (via `whcode_app::load_context`)."
+
+msgid "cli.context.budget.budget"
+msgstr "Orçamento em tokens; padrão é a base de exibição (4096, igual à visão de contexto do TUI)."
+
+msgid "cli.context.budget.session"
+msgstr "ID da sessão."
+
+msgid "cli.db.about"
+msgstr "Manutenção e limpeza do banco de dados (FR-507—510)."
+
+msgid "cli.db.archive.about"
+msgstr "Exportar o espaço de trabalho."
+
+msgid "cli.db.archive.export"
+msgstr "Caminho de saída."
+
+msgid "cli.db.check.about"
+msgstr "Verificar índices obrigatórios."
+
+msgid "cli.db.checkpoint.about"
+msgstr "Checkpoint explícito (FR-510; opcionalmente aplica substituições da política de WAL, disaster-recovery §5)."
+
+msgid "cli.db.checkpoint.autocheckpoint"
+msgstr "Substituir wal_autocheckpoint (ex.: 1MB; inalterado se omitido)."
+
+msgid "cli.db.checkpoint.threshold"
+msgstr "Substituir o limite de checkpoint automático do WAL (ex.: 16MB; inalterado se omitido)."
+
+msgid "cli.db.compact.about"
+msgstr "Compactar o banco em disco (copiar—verificar—trocar, FR-510; simulação por padrão)."
+
+msgid "cli.db.compact.dry-run"
+msgstr "Apenas prévia (padrão)."
+
+msgid "cli.db.compact.yes"
+msgstr "Confirmar execução."
+
+msgid "cli.db.explain.about"
+msgstr "Análise do plano de consulta (consultas somente leitura, contrato §2-2)."
+
+msgid "cli.db.explain.query"
+msgstr "SQL somente leitura (começando com SELECT/WITH)."
+
+msgid "cli.db.purge.about"
+msgstr "Limpar por idade (FR-508/509; simulação por padrão)."
+
+msgid "cli.db.purge.before"
+msgstr "Momento de corte (milissegundos Unix)."
+
+msgid "cli.db.purge.dry-run"
+msgstr "Apenas prévia (padrão)."
+
+msgid "cli.db.purge.yes"
+msgstr "Confirmar execução."
+
+msgid "cli.db.restore.about"
+msgstr "Restaurar uma exportação em um espaço de trabalho vazio (inverso de `db archive`; confirmação explícita, sem prévia)."
+
+msgid "cli.db.restore.from"
+msgstr "Caminho do arquivo de exportação (formato whcode-export)."
+
+msgid "cli.db.restore.yes"
+msgstr "Confirmar execução (a restauração escreve; o banco de destino deve estar vazio)."
+
+msgid "cli.db.stats.about"
+msgstr "Estatísticas do banco (FR-507)."
+
+msgid "cli.doctor.about"
+msgstr "Autoverificação de ambiente e configuração (M0)."
+
+msgid "cli.doctor.json"
+msgstr "Emitir JSON."
+
+msgid "cli.events.about"
+msgstr "Consultas e exportação de eventos (FR-202/205)."
+
+msgid "cli.events.export.about"
+msgstr "Exportar (a política de redação é declarada na exportação, FR-205)."
+
+msgid "cli.events.export.after"
+msgstr "Cursor inicial."
+
+msgid "cli.events.export.format"
+msgstr "Formato de saída (json/jsonl)."
+
+msgid "cli.events.export.session"
+msgstr "ID da sessão."
+
+msgid "cli.events.list.about"
+msgstr "Listar eventos (incremental por cursor)."
+
+msgid "cli.events.list.after"
+msgstr "Cursor inicial (exclusivo)."
+
+msgid "cli.events.list.session"
+msgstr "ID da sessão."
+
+msgid "cli.events.show.about"
+msgstr "Detalhes de um evento."
+
+msgid "cli.events.show.event"
+msgstr "ID do evento."
+
+msgid "cli.font.about"
+msgstr "Instalação das fontes embutidas e verificação da declaração do terminal (FR-717; comando de recurso local, sem banco e sem espaço de trabalho)."
+
+msgid "cli.font.install.about"
+msgstr "Instalar as quatro fontes embutidas no diretório de fontes do usuário e gravar o registro HKCU (semântica de cópia sobre, seguro repetir)."
+
+msgid "cli.font.install.dry-run"
+msgstr "Relatar as ações que seriam executadas sem alterar o sistema."
+
+msgid "cli.font.install.from"
+msgstr "Diretório de origem das fontes (layout plano ou o layout do repositório `source/<family>/`); padrão: sondar ao lado do executável e depois `assets/fonts/source` no diretório atual (ADR-028 revisão 1)."
+
+msgid "cli.font.status.about"
+msgstr "Relatar o estado da instalação das fontes e a declaração do terminal (somente leitura)."
+
+msgid "cli.font.uninstall.about"
+msgstr "Desinstalar as fontes embutidas: remover o registro e excluir os arquivos do diretório de fontes do usuário (melhor esforço, relatado item a item)."
+
+msgid "cli.font.uninstall.dry-run"
+msgstr "Relatar as ações que seriam executadas sem alterar o sistema."
+
+msgid "cli.hint.no_console"
+msgstr "whcode {version} — nenhum console interativo disponível, nenhuma interface iniciada"
+
+msgid "cli.hint.options"
+msgstr "Disponível: --tui (interface de terminal), --cli <subcommand>, --lang <locale>, --help"
+
+msgid "cli.json"
+msgstr "Emitir JSON (envelope schema_version, FR-602); aceito antes ou depois de qualquer subcomando."
+
+msgid "cli.lang"
+msgstr "Idioma do texto da interface (ex.: zh-CN, en; substitui LANG/LC_ALL, FR-615)."
+
+msgid "cli.llm.about"
+msgstr "Invocação de modelo (FR-201; `llm run` e `llm cancel`, contracts/cui-cli.md §1)."
+
+msgid "cli.llm.cancel.about"
+msgstr "Cancelar uma chamada em execução nesta máquina (vale antes do próximo trecho)."
+
+msgid "cli.llm.cancel.request"
+msgstr "ID da requisição (impresso por `llm run` ou predefinido via `--request-id`)."
+
+msgid "cli.llm.run.about"
+msgstr "Fazer uma chamada real (síncrona; incrementos transmitidos são emitidos como sequência limitada no final)."
+
+msgid "cli.llm.run.max-tokens"
+msgstr "Substituir o `max_tokens` do perfil."
+
+msgid "cli.llm.run.model"
+msgstr "Substituir o identificador de modelo do perfil."
+
+msgid "cli.llm.run.prompt"
+msgstr "Texto do pedido (nunca gravado em eventos ou logs)."
+
+msgid "cli.llm.run.provider"
+msgstr "Nome do perfil (escolha explícita, ADR-031 decisão 4)."
+
+msgid "cli.llm.run.request-id"
+msgstr "ID de requisição predefinido (chave para `llm cancel`; gerado a partir da chamada caso contrário)."
+
+msgid "cli.llm.run.session"
+msgstr "ID da sessão."
+
+msgid "cli.llm.run.trace-level"
+msgstr "Nível de rastreamento (off/metadata/redacted/full)."
+
+msgid "cli.runtime.about"
+msgstr "Gerenciamento de runtimes (FR-701—710; M8)."
+
+msgid "cli.runtime.disable.about"
+msgstr "Desativar um runtime."
+
+msgid "cli.runtime.disable.name"
+msgstr "Nome do runtime."
+
+msgid "cli.runtime.enable.about"
+msgstr "Ativar um runtime."
+
+msgid "cli.runtime.enable.name"
+msgstr "Nome do runtime."
+
+msgid "cli.runtime.install.about"
+msgstr "Instalar um payload."
+
+msgid "cli.runtime.install.name"
+msgstr "Nome do runtime."
+
+msgid "cli.runtime.list.about"
+msgstr "Listar runtimes."
+
+msgid "cli.runtime.status.about"
+msgstr "Estado do runtime."
+
+msgid "cli.runtime.status.name"
+msgstr "Nome do runtime."
+
+msgid "cli.sdk.about"
+msgstr "SDK fora do processo (JSON-RPC sobre stdio; contrato contracts/sdk-jsonrpc.md, ADR-071)."
+
+msgid "cli.serve.about"
+msgstr "Pontos de entrada de transporte (M6/M7)."
+
+msgid "cli.serve.bind"
+msgstr "Endereço de escuta (somente loopback por padrão, FR-606)."
+
+msgid "cli.serve.ssh"
+msgstr "Ponto de entrada SSH (M7, adiado)."
+
+msgid "cli.serve.web"
+msgstr "Ponto de entrada Web (M6)."
+
+msgid "cli.session.about"
+msgstr "Ciclo de vida da sessão (FR-101)."
+
+msgid "cli.session.archive.about"
+msgstr "Arquivar ou restaurar (família destrutiva pelo contrato §2-1: simulação por padrão, `--yes` executa)."
+
+msgid "cli.session.archive.dry-run"
+msgstr "Apenas prévia (padrão)."
+
+msgid "cli.session.archive.session"
+msgstr "ID da sessão."
+
+msgid "cli.session.archive.unarchive"
+msgstr "Restaurar uma sessão arquivada."
+
+msgid "cli.session.archive.yes"
+msgstr "Confirmar execução (conflita com --dry-run, §8.1)."
+
+msgid "cli.session.delete.about"
+msgstr "Excluir uma sessão (destrutivo; simulação por padrão, FR-509)."
+
+msgid "cli.session.delete.dry-run"
+msgstr "Apenas prévia (padrão)."
+
+msgid "cli.session.delete.session"
+msgstr "ID da sessão."
+
+msgid "cli.session.delete.yes"
+msgstr "Confirmar execução (conflita com --dry-run, §8.1)."
+
+msgid "cli.session.fork.about"
+msgstr "Bifurcar uma sessão em um limite de turno, copiando o prefixo do histórico da conversa para uma nova sessão."
+
+msgid "cli.session.fork.at-seq"
+msgstr "Ponto de bifurcação: 0 significa bifurcação vazia; um valor maior que 0 deve ser o número de sequência de um evento TurnFinished."
+
+msgid "cli.session.fork.session"
+msgstr "ID da sessão de origem."
+
+msgid "cli.session.fork.title"
+msgstr "Título da nova sessão (padrão: o título de origem mais o sufixo (fork))."
+
+msgid "cli.session.list.about"
+msgstr "Listar sessões."
+
+msgid "cli.session.list.all"
+msgstr "Incluir sessões arquivadas."
+
+msgid "cli.session.new.about"
+msgstr "Criar uma sessão."
+
+msgid "cli.session.new.model"
+msgstr "Modelo (opcional)."
+
+msgid "cli.session.new.title"
+msgstr "Título."
+
+msgid "cli.session.rename.about"
+msgstr "Renomear uma sessão."
+
+msgid "cli.session.rename.session"
+msgstr "ID da sessão."
+
+msgid "cli.session.rename.title"
+msgstr "Novo título."
+
+msgid "cli.session.search.about"
+msgstr "Buscar no conteúdo da sessão (palavra-chave nos corpos das mensagens, P3.3/ADR-076)."
+
+msgid "cli.session.search.limit"
+msgstr "Número máximo de resultados."
+
+msgid "cli.session.search.query"
+msgstr "Palavra-chave (1-128 caracteres)."
+
+msgid "cli.session.share.about"
+msgstr "Exportar um pacote de sessão com dados sensíveis removidos para um arquivo local (sem upload)."
+
+msgid "cli.session.share.out"
+msgstr "Caminho do arquivo de destino (não deve existir)."
+
+msgid "cli.session.share.session"
+msgstr "ID da sessão."
+
+msgid "cli.session.show.about"
+msgstr "Mostrar uma sessão."
+
+msgid "cli.session.show.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.about"
+msgstr "Estágios e portões do SDD (FR-307—312)."
+
+msgid "cli.spec.analyze.about"
+msgstr "Verificação de análise (FR-306)."
+
+msgid "cli.spec.analyze.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.converge.about"
+msgstr "Verificação de convergência (FR-310/311)."
+
+msgid "cli.spec.converge.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.force-advance.about"
+msgstr "Avançar um portão manualmente (FR-312; motivo obrigatório, contrato §2-3)."
+
+msgid "cli.spec.force-advance.reason"
+msgstr "Justificativa para forçar o portão (obrigatória, FR-312)."
+
+msgid "cli.spec.force-advance.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.force-advance.to"
+msgstr "Estágio de destino."
+
+msgid "cli.spec.next.about"
+msgstr "Próximo estágio."
+
+msgid "cli.spec.next.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.status.about"
+msgstr "Estado do estágio atual (FR-314)."
+
+msgid "cli.spec.status.session"
+msgstr "ID da sessão."
+
+msgid "cli.spec.validate.about"
+msgstr "Validar artefatos."
+
+msgid "cli.spec.validate.session"
+msgstr "ID da sessão."
+
+msgid "cli.status.about"
+msgstr "Instantâneo do estado (FR-314)."
+
+msgid "cli.status.session"
+msgstr "ID da sessão."
+
+msgid "cli.task.abort.about"
+msgstr "Abortar uma tarefa (FR-408)."
+
+msgid "cli.task.abort.task"
+msgstr "ID da tarefa."
+
+msgid "cli.task.about"
+msgstr "Inspeção e controle de tarefas (FR-401/408)."
+
+msgid "cli.task.list.about"
+msgstr "Listar tarefas."
+
+msgid "cli.task.list.session"
+msgstr "ID da sessão."
+
+msgid "cli.task.retry.about"
+msgstr "Repetir uma tarefa (FR-401)."
+
+msgid "cli.task.retry.task"
+msgstr "ID da tarefa."
+
+msgid "cli.task.show.about"
+msgstr "Detalhes da tarefa (as cinco classes de informação da FR-104)."
+
+msgid "cli.task.show.task"
+msgstr "ID da tarefa."
+
+msgid "cli.workspace"
+msgstr "Diretório do espaço de trabalho (configurado, senão o diretório atual; localiza `<workspace>/whcode.duckdb`)."
+
+msgid "cui.archive_dry_run"
+msgstr "simulação: arquivaria a sessão {session} — passe --yes para executar (use --unarchive para reverter)"
+
+msgid "cui.archived"
+msgstr "Sessão arquivada {session}"
+
+msgid "cui.checkpoint_done"
+msgstr "checkpoint concluído: WAL {before} → {after}"
+
+msgid "cui.compact_done"
+msgstr "compactação concluída (switched={switched})"
+
+msgid "cui.compact_dry_run"
+msgstr "simulação: arquivo {file} B, WAL {wal} B — passe --yes para compactar (nenhuma redução de tamanho prometida)"
+
+msgid "cui.created"
+msgstr "Sessão criada {session}"
+
+msgid "cui.delete_dry_run"
+msgstr "simulação: excluiria a sessão {session} ({events} eventos, {tasks} tarefas; {skipped} protegidos ignorados) — passe --yes para executar"
+
+msgid "cui.deleted"
+msgstr "Sessão excluída {session}"
+
+msgid "cui.empty"
+msgstr "(sem registros)"
+
+msgid "cui.exported"
+msgstr "Exportado para {path} (hash {hash})"
+
+msgid "cui.font.deleted"
+msgstr "excluída"
+
+msgid "cui.font.dry_run"
+msgstr "[simulação]"
+
+msgid "cui.font.install.header"
+msgstr "{dry_run}Instalar fontes embutidas: {source} -> {dir}"
+
+msgid "cui.font.install.line"
+msgstr "{family}: copiar {source} -> {target}, registro {reg_state}"
+
+msgid "cui.font.installed"
+msgstr "instalada"
+
+msgid "cui.font.missing"
+msgstr "ausente"
+
+msgid "cui.font.reg_pending"
+msgstr "pendente"
+
+msgid "cui.font.registered"
+msgstr "registrada"
+
+msgid "cui.font.removed"
+msgstr "registro removido"
+
+msgid "cui.font.status.header"
+msgstr "Estado das fontes embutidas (diretório do usuário: {dir})"
+
+msgid "cui.font.status.line"
+msgstr "{family} ({file}): arquivo {file_state}, registro {reg_state}"
+
+msgid "cui.font.terminal.found"
+msgstr "Declaração do terminal: {file} (faces: {faces}; acertos embutidos: {hits})"
+
+msgid "cui.font.terminal.none"
+msgstr "Declaração do terminal: nenhuma configuração do Windows Terminal encontrada (não é erro)"
+
+msgid "cui.font.uninstall.header"
+msgstr "{dry_run}Desinstalar fontes embutidas"
+
+msgid "cui.font.uninstall.line"
+msgstr "{family}: registro {unreg_state}, arquivo {file_state}"
+
+msgid "cui.font.unregistered"
+msgstr "não registrada"
+
+msgid "cui.indexes_ok"
+msgstr "índices completos"
+
+msgid "cui.permission_mode.ask"
+msgstr "O modo de permissão ask está ativado: as chamadas de ferramenta voltam a ser confirmadas uma a uma."
+
+msgid "cui.permission_mode.status"
+msgstr "Modo de permissão atual: {mode}"
+
+msgid "cui.permission_mode.yolo"
+msgstr "O modo de permissão yolo está ativado: regras ask são aprovadas automaticamente (ainda auditadas em pares); regras deny continuam rejeitando."
+
+msgid "cui.plan.off"
+msgstr "O modo de plano está desativado."
+
+msgid "cui.plan.on"
+msgstr "O modo de plano está ativado (orientação leve: chamadas de ferramenta não são bloqueadas)."
+
+msgid "cui.plan_rows"
+msgstr "{rows} linhas de plano (analyze=false, consulta não executada)"
+
+msgid "cui.purge_dry_run"
+msgstr "simulação: {sessions} sessões / {events} eventos seriam limpos ({skipped} protegidos ignorados) — passe --yes para executar"
+
+msgid "cui.purged"
+msgstr "{events} eventos limpos"
+
+msgid "cui.record.archived"
+msgstr "Arquivada"
+
+msgid "cui.record.artifacts"
+msgstr "Artefatos"
+
+msgid "cui.record.budget"
+msgstr "Orçamento"
+
+msgid "cui.record.checkpoints"
+msgstr "Pontos de verificação"
+
+msgid "cui.record.cursor"
+msgstr "Cursor"
+
+msgid "cui.record.failure"
+msgstr "Falha"
+
+msgid "cui.record.items"
+msgstr "Itens"
+
+msgid "cui.record.model"
+msgstr "Modelo"
+
+msgid "cui.record.no"
+msgstr "não"
+
+msgid "cui.record.session"
+msgstr "Sessão {session}"
+
+msgid "cui.record.task"
+msgstr "Tarefa {task}"
+
+msgid "cui.record.truncated"
+msgstr "Truncado"
+
+msgid "cui.record.used"
+msgstr "Usado"
+
+msgid "cui.record.yes"
+msgstr "sim"
+
+msgid "cui.renamed"
+msgstr "Sessão renomeada {session}"
+
+msgid "cui.restore.done"
+msgstr "{count} entradas restauradas a partir das pré-imagens (auditado)."
+
+msgid "cui.restore.preview"
+msgstr "Prévia de restauração (não executada): as entradas serão aplicadas; confirme com --yes."
+
+msgid "cui.restore_done"
+msgstr "restauração concluída: de {source}"
+
+msgid "cui.rewind.done"
+msgstr "Conversa rebobinada até o limite do turno {seq} (eventos e mensagens são mantidos; apenas deixam de estar no contexto do modelo)."
+
+msgid "cui.spec_status"
+msgstr "Sessão {session}: estágio {stage} · cursor {cursor}"
+
+msgid "cui.status_line"
+msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
+
+msgid "cui.task_aborted"
+msgstr "{task} abortada → {status}"
+
+msgid "cui.task_retried"
+msgstr "{task} repetida (retry={retry}) → {status}"
+
+msgid "cui.tasks_summary"
+msgstr "Sessão {session}: total {total} · concluídas {done} · bloqueadas {blocked} · ativas {active}"
+
+msgid "cui.unarchive_dry_run"
+msgstr "simulação: desarquivaria a sessão {session} — passe --yes para executar"
+
+msgid "cui.unarchived"
+msgstr "Sessão desarquivada {session}"
+
+msgid "cui.webhook_delivered"
+msgstr "Entrega concluída: tentadas {attempted} · entregues {delivered} · repetíveis {retryable} · permanentes {permanent}"
+
+msgid "cui.webhook_dry_run"
+msgstr "Prévia: {planned} entregas pendentes (adicione --yes para executar)"
+
+msgid "cui.webhook_not_configured"
+msgstr "Nenhum endpoint configurado: .whcode/webhooks.json está ausente ou vazio — zero endpoints significa zero requisições"
+
+msgid "cui.webhook_status"
+msgstr "Endpoints {endpoints} (ativos {enabled}) · Pendentes {claimed} · Entregues {delivered} · Falhos {failed}"
+
+msgid "error.datasource"
+msgstr "Erro na fonte de dados: {error}"
+
+msgid "error.permission_denied"
+msgstr "Permissão negada"
+
+msgid "gui.activity.active"
+msgstr "Ativas {n}"
+
+msgid "gui.activity.close"
+msgstr "Fechar"
+
+msgid "gui.activity.empty"
+msgstr "Nenhuma atividade"
+
+msgid "gui.activity.failed"
+msgstr "Falhas {n}"
+
+msgid "gui.activity.finished"
+msgstr "Concluídas {n}"
+
+msgid "gui.activity.more"
+msgstr "{n} itens a mais não mostrados"
+
+msgid "gui.activity.title"
+msgstr "Atividade"
+
+msgid "gui.approval.approve_once"
+msgstr "Apenas desta vez"
+
+msgid "gui.approval.approve_turn"
+msgstr "Aprovar neste turno"
+
+msgid "gui.approval.decided"
+msgstr "Decidido"
+
+msgid "gui.approval.exec"
+msgstr "Execução"
+
+msgid "gui.approval.failed"
+msgstr "Falha na aprovação"
+
+msgid "gui.approval.reason"
+msgstr "Motivo"
+
+msgid "gui.approval.reject"
+msgstr "Rejeitar"
+
+msgid "gui.approval.remember"
+msgstr "Lembrar regra"
+
+msgid "gui.approval.title"
+msgstr "Aprovação pendente"
+
+msgid "gui.approval.tool"
+msgstr "Ferramenta"
+
+msgid "gui.aux.automations"
+msgstr "Automações"
+
+msgid "gui.aux.marketplace"
+msgstr "Mercado de plugins"
+
+msgid "gui.changes.close"
+msgstr "Fechar"
+
+msgid "gui.changes.copied"
+msgstr "Caminho copiado"
+
+msgid "gui.changes.copy"
+msgstr "Copiar caminho"
+
+msgid "gui.changes.count"
+msgstr "Alterações ({n})"
+
+msgid "gui.changes.empty"
+msgstr "Nenhuma alteração de arquivo nesta sessão"
+
+msgid "gui.changes.git"
+msgstr "Git"
+
+msgid "gui.changes.git_empty"
+msgstr "Nenhum diff para mostrar"
+
+msgid "gui.changes.git_more"
+msgstr "{n} linhas a mais não mostradas"
+
+msgid "gui.changes.more"
+msgstr "{n} arquivos a mais não mostrados"
+
+msgid "gui.changes.open"
+msgstr "Abrir"
+
+msgid "gui.changes.opened"
+msgstr "Aberto"
+
+msgid "gui.changes.title"
+msgstr "Alterações"
+
+msgid "gui.chat.back"
+msgstr "Voltar à conversa"
+
+msgid "gui.chat.cancel"
+msgstr "Cancelar"
+
+msgid "gui.chat.copy"
+msgstr "Copiar"
+
+msgid "gui.chat.edit"
+msgstr "Editar"
+
+msgid "gui.chat.edit_cancel"
+msgstr "Cancelar edição"
+
+msgid "gui.chat.edit_failed"
+msgstr "Falha na edição (não foi possível localizar o alvo ou rebobinar)"
+
+msgid "gui.chat.edit_reset_off"
+msgstr "Redefinir arquivos (desativado)"
+
+msgid "gui.chat.edit_reset_on"
+msgstr "Redefinir arquivos (ativado)"
+
+msgid "gui.chat.edit_restored"
+msgstr "Rebobinado, {n} arquivos redefinidos"
+
+msgid "gui.chat.editing"
+msgstr "Editando mensagem"
+
+msgid "gui.chat.empty"
+msgstr "O pedido está vazio"
+
+msgid "gui.chat.error"
+msgstr "Falha na conversa"
+
+msgid "gui.chat.hint"
+msgstr "Selecione uma sessão e digite um pedido; o envio bloqueia até terminar (igual ao TUI)"
+
+msgid "gui.chat.history.hint"
+msgstr "Os eventos do turno são persistidos - veja a visão Eventos para o histórico completo"
+
+msgid "gui.chat.last"
+msgstr "Último resultado: {summary}"
+
+msgid "gui.chat.model.choose"
+msgstr "Escolher modelo"
+
+msgid "gui.chat.models"
+msgstr "Modelos"
+
+msgid "gui.chat.new"
+msgstr "Nova conversa"
+
+msgid "gui.chat.no_request"
+msgstr "Nenhum ID de requisição para cancelar (envie um turno primeiro)"
+
+msgid "gui.chat.none"
+msgstr "Nenhuma sessão selecionada - selecione uma na visão Sessões (j/k)"
+
+msgid "gui.chat.not_supported"
+msgstr "Executor de LLM não ligado (not_supported)"
+
+msgid "gui.chat.pick_session"
+msgstr "Escolha uma sessão"
+
+msgid "gui.chat.progress"
+msgstr "Gerando: {chunks} trechos…"
+
+msgid "gui.chat.prompt.placeholder"
+msgstr "Digite um pedido e pressione Enter para enviar"
+
+msgid "gui.chat.provider"
+msgstr "Modelo"
+
+msgid "gui.chat.provider.placeholder"
+msgstr "nome do perfil"
+
+msgid "gui.chat.send"
+msgstr "Enviar"
+
+msgid "gui.chat.slash.help"
+msgstr "Comandos: /new /rename /archive /unarchive /delete /models /theme /help"
+
+msgid "gui.chat.slash.unknown"
+msgstr "Comando desconhecido: /{name}"
+
+msgid "gui.chat.thinking"
+msgstr "Nível de raciocínio"
+
+msgid "gui.chat.thinking.auto"
+msgstr "Automático"
+
+msgid "gui.checkpoints.degraded"
+msgstr "Reversão não implementada (somente navegação)"
+
+msgid "gui.checkpoints.empty"
+msgstr "Nenhum ponto de verificação para esta tarefa"
+
+msgid "gui.checkpoints.hint"
+msgstr "Pressione Pontos de verificação em uma linha de tarefa"
+
+msgid "gui.checkpoints.open"
+msgstr "Pontos de verificação"
+
+msgid "gui.checkpoints.title"
+msgstr "Pontos de verificação"
+
+msgid "gui.content.empty_query"
+msgstr "O texto de busca está vazio"
+
+msgid "gui.content.hits"
+msgstr "{count} resultado(s), mais recente primeiro"
+
+msgid "gui.content.placeholder"
+msgstr "Buscar nos corpos das mensagens… (Enter para executar)"
+
+msgid "gui.content.run"
+msgstr "Buscar"
+
+msgid "gui.detail.failed"
+msgstr "Falha ao ler o detalhe"
+
+msgid "gui.detail.hint.events"
+msgstr "Selecione uma linha ou pressione e para o detalhe do evento"
+
+msgid "gui.detail.hint.spec"
+msgstr "Pressione v validate / z analyze / o converge para o resumo do portão"
+
+msgid "gui.detail.index_out_of_range"
+msgstr "Seleção fora do intervalo"
+
+msgid "gui.detail.no_session"
+msgstr "Nenhuma sessão selecionada"
+
+msgid "gui.detail.none"
+msgstr "Nenhum detalhe ainda"
+
+msgid "gui.detail.panel"
+msgstr "Detalhe"
+
+msgid "gui.diff.collapse"
+msgstr "Recolher contexto"
+
+msgid "gui.diff.expand"
+msgstr "Expandir todo o contexto"
+
+msgid "gui.diff.folded"
+msgstr "{n} linhas de contexto recolhidas"
+
+msgid "gui.draft.active"
+msgstr "Tarefa em rascunho (não persistida)"
+
+msgid "gui.draft.open"
+msgstr "Novo rascunho"
+
+msgid "gui.file.at"
+msgstr "@ Arquivos"
+
+msgid "gui.file.empty"
+msgstr "Nenhum arquivo correspondente"
+
+msgid "gui.file.filter"
+msgstr "Buscar caminho de arquivo"
+
+msgid "gui.footer"
+msgstr "Clique na barra lateral ou pressione Tab para trocar de visão  |  {session}  |  {theme}"
+
+msgid "gui.git.conflicted"
+msgstr "Conflito"
+
+msgid "gui.git.empty"
+msgstr "Sem alterações"
+
+msgid "gui.git.more"
+msgstr "mais {n}"
+
+msgid "gui.git.not_repo"
+msgstr "Não é um espaço de trabalho Git"
+
+msgid "gui.git.title"
+msgstr "Git"
+
+msgid "gui.git.unavailable"
+msgstr "Estado do Git indisponível"
+
+msgid "gui.goal.empty"
+msgstr "Uso: /goal <texto> ou /goal resume"
+
+msgid "gui.goal.invalid"
+msgstr "Comando de objetivo inválido: {reason}"
+
+msgid "gui.goal.queue_full"
+msgstr "A fila de comandos de objetivo está cheia (máx. {max}); não aceito"
+
+msgid "gui.goal.queued"
+msgstr "Comando de objetivo enfileirado (#{n}); será executado após este turno"
+
+msgid "gui.goal.unsupported"
+msgstr "O protocolo v4 não tem payload {action}; rejeitado"
+
+msgid "gui.goal.verify_error"
+msgstr "Verificação do objetivo falhou: {error}"
+
+msgid "gui.goal.verify_failed"
+msgstr "Verificação do objetivo falhou (iteração {n})"
+
+msgid "gui.goal.verify_passed"
+msgstr "Verificação do objetivo aprovada (iteração {n})"
+
+msgid "gui.kpi.count"
+msgstr "{sessions} sessões"
+
+msgid "gui.main_view.help.hint"
+msgstr "Cabeçalho de 48px: trilha à esquerda, botões à direita; a área dos botões não arrasta a janela."
+
+msgid "gui.marketplace.unavailable"
+msgstr "A origem de dados do mercado de plugins ainda não está conectada."
+
+msgid "gui.model.add"
+msgstr "Adicionar modelo"
+
+msgid "gui.model.base_url"
+msgstr "Endpoint (https://...)"
+
+msgid "gui.model.credential"
+msgstr "Variável de ambiente da chave de API"
+
+msgid "gui.model.model_id"
+msgstr "ID do modelo"
+
+msgid "gui.model.name"
+msgstr "Nome"
+
+msgid "gui.model.no_editor"
+msgstr "Editor de modelos não ligado (not_supported)"
+
+msgid "gui.model.save"
+msgstr "Salvar"
+
+msgid "gui.model.save_failed"
+msgstr "Falha ao salvar: {error}"
+
+msgid "gui.model.saved"
+msgstr "Salvo em {path}; aparece na lista de modelos após reiniciar"
+
+msgid "gui.notice.turn"
+msgstr "Sessão {session} concluída"
+
+msgid "gui.op.archive"
+msgstr "Arquivar"
+
+msgid "gui.op.cancel"
+msgstr "Cancelar"
+
+msgid "gui.op.confirm"
+msgstr "Confirmar"
+
+msgid "gui.op.delete"
+msgstr "Excluir"
+
+msgid "gui.op.error"
+msgstr "Falha na operação"
+
+msgid "gui.op.export"
+msgstr "Exportar eventos"
+
+msgid "gui.op.fork"
+msgstr "Bifurcar sessão"
+
+msgid "gui.op.input.days"
+msgstr "Dias de corte para limpeza"
+
+msgid "gui.op.input.title"
+msgstr "Título"
+
+msgid "gui.op.mark_read"
+msgstr "Marcar como lida"
+
+msgid "gui.op.mark_unread"
+msgstr "Marcar como não lida"
+
+msgid "gui.op.new"
+msgstr "Novo"
+
+msgid "gui.op.not_supported"
+msgstr "Executor de comandos não ligado (not_supported)"
+
+msgid "gui.op.permission"
+msgstr "Modo de permissão (ask/yolo)"
+
+msgid "gui.op.pin"
+msgstr "Fixar"
+
+msgid "gui.op.plan"
+msgstr "Modo de plano"
+
+msgid "gui.op.preimage"
+msgstr "Restaurar pré-imagem"
+
+msgid "gui.op.preview"
+msgstr "Pré-visualizar"
+
+msgid "gui.op.purge"
+msgstr "Limpar (mais de 30 dias)"
+
+msgid "gui.op.rename"
+msgstr "Renomear"
+
+msgid "gui.op.restore"
+msgstr "Restaurar"
+
+msgid "gui.op.rewind"
+msgstr "Rebobinar conversa"
+
+msgid "gui.op.runtime.disable"
+msgstr "Desativar"
+
+msgid "gui.op.runtime.enable"
+msgstr "Ativar"
+
+msgid "gui.op.runtime.install"
+msgstr "Instalar payload"
+
+msgid "gui.op.spec.force"
+msgstr "Forçar avanço"
+
+msgid "gui.op.spec.next"
+msgstr "Próximo estágio"
+
+msgid "gui.op.unpin"
+msgstr "Desafixar"
+
+msgid "gui.palette.action.add_model"
+msgstr "Adicionar modelo"
+
+msgid "gui.palette.action.events_export"
+msgstr "Exportar eventos"
+
+msgid "gui.palette.action.file_picker"
+msgstr "Escolher arquivo do espaço de trabalho"
+
+msgid "gui.palette.action.file_preview"
+msgstr "Pré-visualizar arquivo do espaço de trabalho"
+
+msgid "gui.palette.action.palette"
+msgstr "Abrir paleta de comandos"
+
+msgid "gui.palette.action.plan"
+msgstr "Alternar modo de plano"
+
+msgid "gui.palette.action.quit"
+msgstr "Sair"
+
+msgid "gui.palette.action.refresh"
+msgstr "Atualizar instantâneo"
+
+msgid "gui.palette.action.settings"
+msgstr "Abrir configurações"
+
+msgid "gui.palette.action.theme"
+msgstr "Alternar tema"
+
+msgid "gui.palette.action.view"
+msgstr "Abrir {view}"
+
+msgid "gui.palette.busy"
+msgstr "Um turno está em execução; comandos pausados"
+
+msgid "gui.palette.conflict"
+msgstr "Conflito de atalho: {conflicts}"
+
+msgid "gui.palette.empty"
+msgstr "Nenhum comando correspondente"
+
+msgid "gui.palette.error"
+msgstr "Configuração de atalhos inválida"
+
+msgid "gui.palette.hint"
+msgstr "↑↓ selecionar · Enter executar · Esc fechar"
+
+msgid "gui.palette.scope.all"
+msgstr "Tudo"
+
+msgid "gui.palette.search"
+msgstr "Buscar comandos…"
+
+msgid "gui.palette.source.app"
+msgstr "Aplicativo"
+
+msgid "gui.palette.source.chat"
+msgstr "Conversa"
+
+msgid "gui.palette.source.configure"
+msgstr "Configurar"
+
+msgid "gui.palette.source.navigation"
+msgstr "Navegação"
+
+msgid "gui.palette.source.panels"
+msgstr "Painéis"
+
+msgid "gui.palette.source.suggested"
+msgstr "Sugeridos"
+
+msgid "gui.palette.title"
+msgstr "Paleta de comandos"
+
+msgid "gui.pane.empty"
+msgstr "Painel vazio"
+
+msgid "gui.pane.select"
+msgstr "Selecionar sessão"
+
+msgid "gui.plan.busy"
+msgstr "Não é possível alternar o modo de plano em execução"
+
+msgid "gui.plan.exit_confirm"
+msgstr "Sair do modo de plano restaura as ações de escrita. Confirmar saída?"
+
+msgid "gui.plan.exit_no"
+msgstr "Manter modo de plano"
+
+msgid "gui.plan.exit_yes"
+msgstr "Confirmar saída"
+
+msgid "gui.plan.off"
+msgstr "Modo de plano: desativado"
+
+msgid "gui.plan.on"
+msgstr "Modo de plano: ativado"
+
+msgid "gui.preview.error"
+msgstr "Falha na prévia"
+
+msgid "gui.preview.kind_document"
+msgstr "Documentos abrem no aplicativo padrão do sistema"
+
+msgid "gui.preview.kind_image"
+msgstr "Imagens abrem no visualizador padrão do sistema"
+
+msgid "gui.preview.no_previewer"
+msgstr "Prévia de arquivo não ligada (nenhum visualizador injetado)"
+
+msgid "gui.preview.open"
+msgstr "Abrir com o aplicativo do sistema"
+
+msgid "gui.preview.open_failed"
+msgstr "Falha ao abrir com o aplicativo do sistema: {error}"
+
+msgid "gui.preview.title"
+msgstr "Prévia do arquivo"
+
+msgid "gui.preview.truncated"
+msgstr "O conteúdo excede {limit} bytes e foi truncado"
+
+msgid "gui.session.archived"
+msgstr "Arquivadas"
+
+msgid "gui.session.group.active"
+msgstr "— Ativas —"
+
+msgid "gui.session.group.archived"
+msgstr "— Arquivadas —"
+
+msgid "gui.session.group.pinned"
+msgstr "— Fixadas —"
+
+msgid "gui.session.none"
+msgstr "sem sessão"
+
+msgid "gui.session.off"
+msgstr "ocultas"
+
+msgid "gui.session.on"
+msgstr "exibidas"
+
+msgid "gui.session.search"
+msgstr "Buscar título ou ID"
+
+msgid "gui.session.sort.created"
+msgstr "Criadas"
+
+msgid "gui.session.sort.recent"
+msgstr "Recentes"
+
+msgid "gui.session.sort.title"
+msgstr "Título"
+
+msgid "gui.settings.appearance"
+msgstr "Aparência"
+
+msgid "gui.settings.automation.disabled"
+msgstr "desativada"
+
+msgid "gui.settings.automation.empty"
+msgstr "Nenhuma tarefa agendada (adicione uma com whcode automation)"
+
+msgid "gui.settings.automation.enabled"
+msgstr "ativa"
+
+msgid "gui.settings.automation.failed"
+msgstr "Falha ao ler o estado das tarefas: {error}"
+
+msgid "gui.settings.automation.has_prompt"
+msgstr "tem prompt"
+
+msgid "gui.settings.automation.hint"
+msgstr "Lista somente leitura; esta visão não agenda nem executa tarefas"
+
+msgid "gui.settings.automation.idle_only"
+msgstr "somente ocioso"
+
+msgid "gui.settings.automation.interval"
+msgstr "intervalo {ms} ms"
+
+msgid "gui.settings.automation.no_prompt"
+msgstr "sem prompt"
+
+msgid "gui.settings.automation.no_source"
+msgstr "Estado das tarefas não ligado (nenhuma origem injetada)"
+
+msgid "gui.settings.automation.refresh"
+msgstr "Atualizar estado das tarefas"
+
+msgid "gui.settings.automation.retries"
+msgstr "máximo de repetições {count}"
+
+msgid "gui.settings.automation.title"
+msgstr "Tarefas de automação"
+
+msgid "gui.settings.font_missing"
+msgstr "ausente"
+
+msgid "gui.settings.font_ok"
+msgstr "disponível"
+
+msgid "gui.settings.font_scale.decrease"
+msgstr "Menor"
+
+msgid "gui.settings.font_scale.increase"
+msgstr "Maior"
+
+msgid "gui.settings.font_scale.reset"
+msgstr "Restaurar tamanho"
+
+msgid "gui.settings.font_scale.title"
+msgstr "Tamanho da fonte"
+
+msgid "gui.settings.font_scale.value"
+msgstr "{percent}%"
+
+msgid "gui.settings.fonts"
+msgstr "Fontes"
+
+msgid "gui.settings.fonts_failed"
+msgstr "Falha ao ler o estado das fontes: {error}"
+
+msgid "gui.settings.fonts_no_source"
+msgstr "Estado das fontes não ligado (nenhuma origem injetada)"
+
+msgid "gui.settings.fonts_refresh"
+msgstr "Atualizar estado das fontes"
+
+msgid "gui.settings.fonts_summary"
+msgstr "{complete}/{total} fontes disponíveis"
+
+msgid "gui.settings.hooks.action_failed"
+msgstr "Falha ao alterar a confiança do hook: {error}"
+
+msgid "gui.settings.hooks.empty"
+msgstr "Nenhum hook configurado (coloque-os em .whcode/hooks.json)"
+
+msgid "gui.settings.hooks.failed"
+msgstr "Falha ao ler o estado dos hooks: {error}"
+
+msgid "gui.settings.hooks.hint"
+msgstr "As mudanças de confiança são persistidas imediatamente e registradas no log de auditoria"
+
+msgid "gui.settings.hooks.no_source"
+msgstr "Estado dos hooks não ligado (nenhuma origem injetada)"
+
+msgid "gui.settings.hooks.pending"
+msgstr "aguardando aprovação"
+
+msgid "gui.settings.hooks.refresh"
+msgstr "Atualizar estado dos hooks"
+
+msgid "gui.settings.hooks.revoke"
+msgstr "Revogar"
+
+msgid "gui.settings.hooks.script_unbound"
+msgstr "Este hook confia apenas no texto do comando; o script chamado não é verificado, e editar o script não exige nova confiança"
+
+msgid "gui.settings.hooks.title"
+msgstr "Hooks"
+
+msgid "gui.settings.hooks.trust"
+msgstr "Confiar"
+
+msgid "gui.settings.hooks.trusted"
+msgstr "confiável"
+
+msgid "gui.settings.models_refresh"
+msgstr "Atualizar catálogo de modelos"
+
+msgid "gui.settings.no_store"
+msgstr "Armazenamento de preferências não ligado (as mudanças valem só nesta sessão)"
+
+msgid "gui.settings.providers"
+msgstr "Provedores"
+
+msgid "gui.settings.reset"
+msgstr "Restaurar padrão"
+
+msgid "gui.settings.save_failed"
+msgstr "Falha ao salvar: {error}"
+
+msgid "gui.settings.saved"
+msgstr "Salvo"
+
+msgid "gui.settings.subagent.act_default"
+msgstr "Padrão"
+
+msgid "gui.settings.subagent.act_explicit"
+msgstr "Explícito"
+
+msgid "gui.settings.subagent.act_inherit"
+msgstr "Herdar pai"
+
+msgid "gui.settings.subagent.failed"
+msgstr "Falha na leitura: {error}"
+
+msgid "gui.settings.subagent.form_cancel"
+msgstr "Cancelar"
+
+msgid "gui.settings.subagent.form_model"
+msgstr "Modelo"
+
+msgid "gui.settings.subagent.form_provider"
+msgstr "Provedor"
+
+msgid "gui.settings.subagent.form_save"
+msgstr "Salvar"
+
+msgid "gui.settings.subagent.form_thought"
+msgstr "Nível de raciocínio"
+
+msgid "gui.settings.subagent.form_title"
+msgstr "Especificar modelo"
+
+msgid "gui.settings.subagent.need_ids"
+msgstr "Modelo explícito exige provedor e modelo não vazios"
+
+msgid "gui.settings.subagent.no_source"
+msgstr "Não ligado (configurações de modelo de subagente não injetadas)"
+
+msgid "gui.settings.subagent.refresh"
+msgstr "Atualizar estado"
+
+msgid "gui.settings.subagent.reset"
+msgstr "Restaurar padrões"
+
+msgid "gui.settings.subagent.reset_done"
+msgstr "Restauração ao padrão concluída"
+
+msgid "gui.settings.subagent.state_default"
+msgstr "Padrão (regras)"
+
+msgid "gui.settings.subagent.state_explicit"
+msgstr "Modelo explícito"
+
+msgid "gui.settings.subagent.state_inherit"
+msgstr "Herdar modelo pai"
+
+msgid "gui.settings.subagent.title"
+msgstr "Substituições de modelo de subagente"
+
+msgid "gui.settings.subagent.updated"
+msgstr "Salvo"
+
+msgid "gui.side.bash"
+msgstr "Bash"
+
+msgid "gui.side.diff"
+msgstr "Diff"
+
+msgid "gui.side.empty"
+msgstr "Nada aqui"
+
+msgid "gui.side.files"
+msgstr "Arquivos"
+
+msgid "gui.side.no_tree"
+msgstr "Árvore de arquivos não ligada"
+
+msgid "gui.side.tasks"
+msgstr "Tarefas"
+
+msgid "gui.side.terminal"
+msgstr "Terminal"
+
+msgid "gui.side.terminal_exited"
+msgstr "Processo encerrado"
+
+msgid "gui.side.terminal_input"
+msgstr "Digite um comando"
+
+msgid "gui.side.terminal_run"
+msgstr "Executar"
+
+msgid "gui.side.terminal_truncated"
+msgstr "Saída truncada (linhas antigas descartadas)"
+
+msgid "gui.side.toggle"
+msgstr "Painel lateral"
+
+msgid "gui.side.truncated"
+msgstr "Listagem de diretório truncada"
+
+msgid "gui.sidebar.collapse"
+msgstr "Ocultar"
+
+msgid "gui.sidebar.empty"
+msgstr "Ainda não há sessões"
+
+msgid "gui.sidebar.expand"
+msgstr "Mostrar"
+
+msgid "gui.sidebar.group.project"
+msgstr "Projeto"
+
+msgid "gui.sidebar.group.sessions"
+msgstr "Sessões"
+
+msgid "gui.sidebar.group.settings"
+msgstr "Configurações"
+
+msgid "gui.sidebar.group.views"
+msgstr "Visões"
+
+msgid "gui.sidebar.new_session"
+msgstr "Nova sessão"
+
+msgid "gui.skill.empty"
+msgstr "Nenhuma habilidade encontrada (coloque em .whcode/skills/<name>/SKILL.md)"
+
+msgid "gui.skill.list"
+msgstr "{count} habilidades: {names}"
+
+msgid "gui.status.theme"
+msgstr "Tema: {theme}"
+
+msgid "gui.task.abort"
+msgstr "Abortar"
+
+msgid "gui.task.bucket.earlier"
+msgstr "Anteriores"
+
+msgid "gui.task.bucket.recent24h"
+msgstr "Últimas 24 horas"
+
+msgid "gui.task.bucket.week"
+msgstr "Últimos 7 dias"
+
+msgid "gui.task.group_status"
+msgstr "Agrupar por estado"
+
+msgid "gui.task.group_timeline"
+msgstr "Agrupar por linha do tempo"
+
+msgid "gui.task.retries"
+msgstr "Repetições {count}"
+
+msgid "gui.task.retry"
+msgstr "Repetir"
+
+msgid "gui.time.days"
+msgstr "há {n} d"
+
+msgid "gui.time.hours"
+msgstr "há {n} h"
+
+msgid "gui.time.minutes"
+msgstr "há {n} min"
+
+msgid "gui.time.now"
+msgstr "agora mesmo"
+
+msgid "gui.todo.close"
+msgstr "Fechar"
+
+msgid "gui.todo.completed"
+msgstr "Concluída"
+
+msgid "gui.todo.count"
+msgstr "Tarefas {done}/{total}"
+
+msgid "gui.todo.empty"
+msgstr "Nenhuma tarefa"
+
+msgid "gui.todo.in_progress"
+msgstr "Em andamento"
+
+msgid "gui.todo.more"
+msgstr "{n} a mais não mostradas"
+
+msgid "gui.todo.pending"
+msgstr "Pendente"
+
+msgid "gui.todo.title"
+msgstr "Tarefas"
+
+msgid "gui.tool.running"
+msgstr "Em execução"
+
+msgid "gui.tool.title"
+msgstr "Chamada de ferramenta"
+
+msgid "gui.workspace.detached"
+msgstr "HEAD destacado"
+
+msgid "gui.workspace.error"
+msgstr "Estado do espaço de trabalho indisponível: {error}"
+
+msgid "gui.workspace.files"
+msgstr "Arquivos alterados: {n}"
+
+msgid "gui.workspace.files_more"
+msgstr "Arquivos alterados: {n} (mais: {more})"
+
+msgid "gui.workspace.not_repo"
+msgstr "Não é um espaço de trabalho Git: {path}"
+
+msgid "gui.workspace.refresh"
+msgstr "Atualizar"
+
+msgid "gui.workspace.summary"
+msgstr "{path} · {branch} · {changed} alterações ({staged} preparadas / {unstaged} não preparadas / {untracked} não rastreadas)"
+
+msgid "gui.workspace.unavailable"
+msgstr "Estado do espaço de trabalho indisponível (canal Git não ligado)"
+
+msgid "gui.yolo.cancel"
+msgstr "Cancelar"
+
+msgid "gui.yolo.confirm"
+msgstr "No modo yolo, as regras ask são aprovadas automaticamente (ainda auditadas); as regras deny continuam rejeitando. Ative apenas quando confiar no conteúdo da tarefa; volte para ask a qualquer momento."
+
+msgid "gui.yolo.enable"
+msgstr "Confirmar ativação"
+
+msgid "hook.script_unbound.advice"
+msgstr "Chame o script do espaço de trabalho por caminho relativo (no Windows use a forma de processo)"
+
+msgid "menu.context"
+msgstr "Contexto"
+
+msgid "menu.diff"
+msgstr "Diff"
+
+msgid "menu.events"
+msgstr "Eventos"
+
+msgid "menu.sessions"
+msgstr "Sessões"
+
+msgid "menu.spec"
+msgstr "Spec"
+
+msgid "menu.tasks"
+msgstr "Tarefas"
+
+msgid "remote.projects"
+msgstr "Projetos remotos"
+
+msgid "remote.projects.empty"
+msgstr "Nenhum projeto remoto salvo"
+
+msgid "settings.action.done"
+msgstr "concluído: {label}"
+
+msgid "settings.action.failed"
+msgstr "falha na ação ({label}): {code} {message}"
+
+msgid "settings.action.running"
+msgstr "executando: {label}"
+
+msgid "settings.approvals.empty"
+msgstr "Nenhuma regra local (vazio correto: nada lembrado ainda)."
+
+msgid "settings.approvals.failed"
+msgstr "Não foi possível ler as regras de aprovação: {code} {message}"
+
+msgid "settings.approvals.hint"
+msgstr "As regras aqui vêm de lembrar ou rejeitar em uma conversa e também podem ser definidas à mão; revogar volta ao padrão configurado."
+
+msgid "settings.approvals.revoke"
+msgstr "Revogar"
+
+msgid "settings.approvals.revoked"
+msgstr "Revogada: {tool}"
+
+msgid "settings.approvals.rule"
+msgstr "Regra"
+
+msgid "settings.approvals.save"
+msgstr "Salvar regra"
+
+msgid "settings.approvals.saved"
+msgstr "Salva: {tool} = {rule}"
+
+msgid "settings.approvals.title"
+msgstr "Regras de aprovação de ferramentas"
+
+msgid "settings.approvals.tool"
+msgstr "Nome da ferramenta"
+
+msgid "settings.back"
+msgstr "Voltar ao início"
+
+msgid "settings.confirm.builtin_empty"
+msgstr "Isto limpa a cópia raiz embutida (a base interna deixa de participar). Continuar?"
+
+msgid "settings.confirm.external_key"
+msgstr "Isto salva o certificado externo e a chave privada e muda o modo de entrada para external. Continuar?"
+
+msgid "settings.confirm.inbound_off"
+msgstr "Isto desativa o TLS de entrada (volta ao HTTP simples) e vale após reiniciar serve --web. Continuar?"
+
+msgid "settings.confirm.regenerate"
+msgstr "Isto regenera o certificado autoassinado do servidor (a impressão digital atual se torna inválida). Continuar?"
+
+msgid "settings.confirm.reset_builtin"
+msgstr "Isto restaura a cópia raiz embutida para o recurso distribuído. Continuar?"
+
+msgid "settings.confirm.reset_extra"
+msgstr "Isto limpa as raízes extras. Continuar?"
+
+msgid "settings.error.bad_port"
+msgstr "A porta deve ser um inteiro em 1..=65535"
+
+msgid "settings.error.generic"
+msgstr "falha na ação"
+
+msgid "settings.error.load"
+msgstr "Não foi possível ler o estado do certificado: {code} {message}"
+
+msgid "settings.error.missing_host"
+msgstr "Preencha primeiro um nome de host ou IP literal"
+
+msgid "settings.error.missing_pem"
+msgstr "Preencha primeiro a cadeia de certificados e a chave privada (PEM)"
+
+msgid "settings.field.count"
+msgstr "quantidade: {value}"
+
+msgid "settings.field.modified"
+msgstr "modificado: {value}"
+
+msgid "settings.field.newer"
+msgstr "versão embutida mais nova: {value}"
+
+msgid "settings.field.path"
+msgstr "caminho: {value}"
+
+msgid "settings.field.sha256"
+msgstr "SHA-256: {value}"
+
+msgid "settings.inbound.builtin"
+msgstr "Certificado autoassinado embutido (builtin)"
+
+msgid "settings.inbound.builtin_hint"
+msgstr "Gera um certificado autoassinado ECDSA P-256 por espaço de trabalho (397 dias); o SAN cobre localhost, 127.0.0.1, ::1 e o nome do host."
+
+msgid "settings.inbound.cert_pem_label"
+msgstr "Enviar cadeia de certificados (PEM)"
+
+msgid "settings.inbound.days_remaining"
+msgstr "dias restantes: {value}"
+
+msgid "settings.inbound.download"
+msgstr "Baixar certificado público (PEM)"
+
+msgid "settings.inbound.external"
+msgstr "Certificado externo (external)"
+
+msgid "settings.inbound.external_hint"
+msgstr "Usa a cadeia PEM e a chave privada sem criptografia que você enviar; a chave privada é somente escrita."
+
+msgid "settings.inbound.key_pem_label"
+msgstr "Enviar chave privada (PEM sem criptografia, limpa após o envio)"
+
+msgid "settings.inbound.key_saved"
+msgstr "Chave privada salva; ela não é mais exibida (o campo foi limpo)."
+
+msgid "settings.inbound.legend"
+msgstr "Modo"
+
+msgid "settings.inbound.material"
+msgstr "certificado presente: {cert} · chave privada presente: {key}"
+
+msgid "settings.inbound.no_material"
+msgstr "Ainda não há material de certificado do servidor (envie uma cadeia ou regenere o certificado autoassinado)"
+
+msgid "settings.inbound.not_after"
+msgstr "válido até: {value}"
+
+msgid "settings.inbound.off"
+msgstr "TLS desativado (off)"
+
+msgid "settings.inbound.off_hint"
+msgstr "Volta ao HTTP simples (ADR-023); exige confirmação explícita e nunca é revertido em silêncio."
+
+msgid "settings.inbound.regenerate"
+msgstr "Regenerar certificado autoassinado"
+
+msgid "settings.inbound.sans"
+msgstr "SAN: {value}"
+
+msgid "settings.inbound.sha256"
+msgstr "impressão digital SHA-256: {value}"
+
+msgid "settings.inbound.subject"
+msgstr "assunto: {value}"
+
+msgid "settings.inbound.title"
+msgstr "TLS de entrada (serve --web)"
+
+msgid "settings.inbound.upload"
+msgstr "Enviar e mudar para external"
+
+msgid "settings.link"
+msgstr "Configurações de certificado"
+
+msgid "settings.local_mode"
+msgstr "Página de configurações local"
+
+msgid "settings.modes.save"
+msgstr "Salvar modos"
+
+msgid "settings.notes.none"
+msgstr "Nenhuma nota adicional"
+
+msgid "settings.notes.title"
+msgstr "Notas"
+
+msgid "settings.outbound.builtin"
+msgstr "Cópia embutida (builtin)"
+
+msgid "settings.outbound.builtin_hint"
+msgstr "Usa a cópia raiz embutida do espaço de trabalho como base; raízes extras são anexadas."
+
+msgid "settings.outbound.builtin_pem_label"
+msgstr "Cópia raiz embutida (PEM, editável)"
+
+msgid "settings.outbound.effective_line"
+msgstr "certificados raiz efetivos: {value}"
+
+msgid "settings.outbound.empty_extra"
+msgstr "Nenhuma raiz extra configurada (corretamente vazio: nenhum certificado no arquivo)"
+
+msgid "settings.outbound.extra_pem_label"
+msgstr "Raízes extras (PEM, aplicadas nos dois modos)"
+
+msgid "settings.outbound.hint"
+msgstr "Nenhum modo desativa a verificação de cadeia ou de nome de host; não há chave para ignorar a verificação."
+
+msgid "settings.outbound.legend"
+msgstr "Modo do repositório de confiança"
+
+msgid "settings.outbound.missing_builtin"
+msgstr "Cópia embutida ausente: o estado não informou o arquivo"
+
+msgid "settings.outbound.reset_builtin"
+msgstr "Restaurar cópia embutida"
+
+msgid "settings.outbound.reset_extra"
+msgstr "Limpar raízes extras"
+
+msgid "settings.outbound.save_builtin"
+msgstr "Salvar cópia embutida"
+
+msgid "settings.outbound.save_extra"
+msgstr "Salvar raízes extras"
+
+msgid "settings.outbound.system"
+msgstr "Repositório do sistema operacional (system)"
+
+msgid "settings.outbound.system_hint"
+msgstr "Usa o repositório raiz do sistema operacional como base; raízes extras também são anexadas. Um repositório de sistema vazio é erro e nunca volta para a cópia embutida."
+
+msgid "settings.outbound.system_na"
+msgstr "não se aplica (o modo atual não lê o repositório do sistema)"
+
+msgid "settings.outbound.system_roots_line"
+msgstr "certificados raiz do sistema: {value}"
+
+msgid "settings.outbound.title"
+msgstr "Confiança HTTPS de saída"
+
+msgid "settings.panels.cert.ca.reset"
+msgstr "Restaurar CA embutida"
+
+msgid "settings.panels.cert.ca.write"
+msgstr "Gravar CA extra"
+
+msgid "settings.panels.cert.modes"
+msgstr "Definir modos"
+
+msgid "settings.panels.cert.regenerate"
+msgstr "Regerar certificado do servidor"
+
+msgid "settings.panels.cert.title"
+msgstr "Certificados"
+
+msgid "settings.panels.empty"
+msgstr "Nada aqui (vazio correto)."
+
+msgid "settings.panels.failed"
+msgstr "Não foi possível ler: {code} {message}"
+
+msgid "settings.panels.mcp.configured"
+msgstr "Configurado, sem chamadas ainda"
+
+msgid "settings.panels.mcp.disabled"
+msgstr "Desativado"
+
+msgid "settings.panels.mcp.empty"
+msgstr "Nenhum servidor MCP ativo (vazio correto)."
+
+msgid "settings.panels.mcp.hint"
+msgstr "As conexões abrem dentro de cada turno; isto mostra a configuração mais as chamadas e ferramentas vistas na janela recente."
+
+msgid "settings.panels.mcp.observed_ok"
+msgstr "Última chamada bem-sucedida"
+
+msgid "settings.panels.mcp.timeout"
+msgstr "tempo limite {ms} ms, limite de saída {bytes} B"
+
+msgid "settings.panels.mcp.title"
+msgstr "Servidores MCP"
+
+msgid "settings.panels.mcp.tools"
+msgstr "Ferramentas observadas: {tools}"
+
+msgid "settings.panels.mcp.unconfigured"
+msgstr "Sem .whcode/mcp.json (MCP desligado)."
+
+msgid "settings.panels.open"
+msgstr "Painéis"
+
+msgid "settings.panels.refresh"
+msgstr "Atualizar"
+
+msgid "settings.panels.rules.failed"
+msgstr "Não foi possível alterar as regras de aprovação"
+
+msgid "settings.panels.rules.missing"
+msgstr "Nenhuma regra para revogar em {tool}"
+
+msgid "settings.panels.rules.revoked"
+msgstr "Revogada: {tool}"
+
+msgid "settings.panels.rules.title"
+msgstr "Regras de aprovação"
+
+msgid "settings.panels.shortcuts.title"
+msgstr "Atalhos"
+
+msgid "settings.panels.skills.empty"
+msgstr "Nenhuma habilidade encontrada (vazio correto)."
+
+msgid "settings.panels.skills.hint"
+msgstr "Examina .whcode/skills/ no espaço de trabalho; referências ausentes são listadas por habilidade."
+
+msgid "settings.panels.skills.issues"
+msgstr "{count} referências ausentes"
+
+msgid "settings.panels.skills.title"
+msgstr "Habilidades"
+
+msgid "settings.panels.state.failed"
+msgstr "falhou"
+
+msgid "settings.panels.state.ok"
+msgstr "concluído"
+
+msgid "settings.panels.state.running"
+msgstr "em execução"
+
+msgid "settings.panels.subagents.empty"
+msgstr "Nenhuma execução de subagente (vazio correto)."
+
+msgid "settings.panels.subagents.hint"
+msgstr "Montado a partir dos últimos 200 eventos; em execução significa um evento de início sem evento de fim."
+
+msgid "settings.panels.subagents.iterations"
+msgstr "{n} iterações"
+
+msgid "settings.panels.subagents.title"
+msgstr "Execuções de subagentes"
+
+msgid "settings.panels.title"
+msgstr "Painéis avançados"
+
+msgid "settings.panels.usage.title"
+msgstr "Uso"
+
+msgid "settings.restart_banner"
+msgstr "O certificado de entrada ou o modo mudou; reinicie serve --web para aplicar."
+
+msgid "settings.status.no"
+msgstr "não"
+
+msgid "settings.status.unknown"
+msgstr "desconhecido"
+
+msgid "settings.status.yes"
+msgstr "sim"
+
+msgid "settings.title"
+msgstr "Configurações de certificado"
+
+msgid "settings.verify.button"
+msgstr "Verificar"
+
+msgid "settings.verify.failed"
+msgstr "Verificação falhou: {error}"
+
+msgid "settings.verify.host"
+msgstr "Host"
+
+msgid "settings.verify.ok"
+msgstr "Verificação bem-sucedida: assunto {subject} · válido até {not_after} · impressão digital {sha256} · {tls_version}"
+
+msgid "settings.verify.port"
+msgstr "Porta"
+
+msgid "settings.verify.title"
+msgstr "Verificação de conectividade de saída"
+
+msgid "status.idle"
+msgstr "Ocioso"
+
+msgid "status.running"
+msgstr "Em execução"
+
+msgid "subagent.models"
+msgstr "Substituições de modelo de subagente"
+
+msgid "subagent.models_reset"
+msgstr "Modelos de subagente restaurados ao padrão"
+
+msgid "summary.context"
+msgstr "Sessão {session} · orçamento {budget} · usado {used} · itens {items}{truncated}"
+
+msgid "summary.context_truncated"
+msgstr "· truncado: {reason}"
+
+msgid "summary.diff"
+msgstr "Sessão {session} · tarefas {total} · passou {pass} / falhou {fail} / não testado {untested}{truncated}"
+
+msgid "summary.diff.truncated"
+msgstr "· lista de diferenças truncada"
+
+msgid "summary.events"
+msgstr "Sessão {session} · cursor {from}..{to} (cauda ≤ {limit})"
+
+msgid "summary.none"
+msgstr "nenhum"
+
+msgid "summary.preimages"
+msgstr "Pré-imagens {session} · {count} itens"
+
+msgid "summary.spec"
+msgstr "Sessão {session} · estágio {stage} · cursor {cursor} · tarefa ativa {task}"
+
+msgid "summary.tasks"
+msgstr "Sessão {session} · total {total} · concluídas {done} · bloqueadas {blocked}"
+
+msgid "tool.call.error"
+msgstr "erro={error}"
+
+msgid "tool.call.finished"
+msgstr "{tool} · chamada concluída · state={state} · exec={exec} · call={call} · {duration} ms"
+
+msgid "tool.call.output"
+msgstr "saída={output}"
+
+msgid "tool.call.started"
+msgstr "{tool} · chamada iniciada · exec={exec} · call={call} · iteração {iteration}"
+
+msgid "tui.chat.composer.hint"
+msgstr "i digite um pedido · Enter enviar · P perfil · Esc voltar"
+
+msgid "tui.chat.composer.running"
+msgstr "em execução · Esc cancelar · entrada congelada"
+
+msgid "tui.chat.reason.budget"
+msgstr "limite de orçamento atingido"
+
+msgid "tui.chat.reason.cancel"
+msgstr "cancelado"
+
+msgid "tui.chat.reason.error"
+msgstr "erro"
+
+msgid "tui.chat.reason.limit"
+msgstr "limite de iterações atingido"
+
+msgid "tui.chat.reason.model_finished"
+msgstr "modelo concluído"
+
+msgid "tui.chat.role.assistant"
+msgstr "Assistente"
+
+msgid "tui.chat.role.tool"
+msgstr "Ferramenta"
+
+msgid "tui.chat.role.user"
+msgstr "Você"
+
+msgid "tui.chat.status.busy"
+msgstr "chat: um turno já está em execução (Esc para cancelar)"
+
+msgid "tui.chat.status.cancel_failed"
+msgstr "falha ao cancelar: {err}"
+
+msgid "tui.chat.status.cancel_requested"
+msgstr "cancelamento solicitado: {request}"
+
+msgid "tui.chat.status.empty"
+msgstr "chat: pedido vazio"
+
+msgid "tui.chat.status.error"
+msgstr "falha na conversa: {err}"
+
+msgid "tui.chat.status.no_provider"
+msgstr "chat: nenhum perfil disponível"
+
+msgid "tui.chat.status.no_session"
+msgstr "chat: nenhuma sessão selecionada (j/k na visão de sessões)"
+
+msgid "tui.chat.status.not_supported"
+msgstr "chat: executor não injetado (not_supported)"
+
+msgid "tui.chat.tool.output"
+msgstr "saída: {output}"
+
+msgid "tui.chat.turn.footer"
+msgstr "── fim do turno · {reason} · {duration} ms"
+
+msgid "tui.chat.turn.header"
+msgstr "── início do turno · {request}"
+
+msgid "tui.col.id"
+msgstr "ID"
+
+msgid "tui.col.kind"
+msgstr "Tipo"
+
+msgid "tui.col.retry"
+msgstr "Repetição"
+
+msgid "tui.col.role"
+msgstr "Papel"
+
+msgid "tui.col.seq"
+msgstr "Seq"
+
+msgid "tui.col.stage"
+msgstr "Estágio"
+
+msgid "tui.col.status"
+msgstr "Estado"
+
+msgid "tui.col.summary"
+msgstr "Resumo"
+
+msgid "tui.col.title"
+msgstr "Título"
+
+msgid "tui.diff_unwired"
+msgstr "(origem do diff ainda não ligada: diff de convergência pendente; nada é inventado)"
+
+msgid "tui.empty"
+msgstr "(sem dados)"
+
+msgid "tui.footer"
+msgstr "Tab/1-9 visões  j/k mover  r atualizar  t tema  q sair  |  {cols}x{rows}"
+
+msgid "tui.goal.summary"
+msgstr "Objetivo: {goal} · tarefas {done}/{total}"
+
+msgid "tui.goal.summary_no_todos"
+msgstr "Objetivo: {goal}"
+
+msgid "tui.goal.verify_failed"
+msgstr "verificação falhou"
+
+msgid "tui.goal.verify_passed"
+msgstr "verificado"
+
+msgid "tui.goal.verify_running"
+msgstr "verificando"
+
+msgid "tui.header.none"
+msgstr "sem sessão"
+
+msgid "tui.ledger.deliverable"
+msgstr "Entregável"
+
+msgid "tui.ledger.finding"
+msgstr "Achado"
+
+msgid "tui.ledger.intervention"
+msgstr "Intervenção"
+
+msgid "tui.ledger.summary"
+msgstr "Tarefas {todo} · Entregáveis {deliverables} · Achados {findings} · Intervenções {interventions}"
+
+msgid "tui.ledger.todo"
+msgstr "Tarefa"
+
+msgid "tui.no_session"
+msgstr "(nenhuma sessão selecionada — pressione j/k)"
+
+msgid "tui.runtimes"
+msgstr "Runtimes: {list}"
+
+msgid "tui.title"
+msgstr "{app}  |  {view} ({index}/{count})"
+
+msgid "view.chat"
+msgstr "Conversa"
+
+msgid "view.coherence"
+msgstr "Coerência"
+
+msgid "view.context"
+msgstr "Contexto"
+
+msgid "view.diff"
+msgstr "Prévia do diff"
+
+msgid "view.events"
+msgstr "Eventos"
+
+msgid "view.ledger"
+msgstr "Registro"
+
+msgid "view.preimages"
+msgstr "Pré-imagens"
+
+msgid "view.runtime"
+msgstr "Runtimes"
+
+msgid "view.sessions"
+msgstr "Sessões"
+
+msgid "view.spec"
+msgstr "Estado do Spec"
+
+msgid "view.tasks"
+msgstr "Tarefas"
+
+msgid "web.action.failed"
+msgstr "Falha na ação ({label}): {error}"
+
+msgid "web.approval.approve_once"
+msgstr "Apenas desta vez"
+
+msgid "web.approval.approve_turn"
+msgstr "Aprovar neste turno"
+
+msgid "web.approval.decided"
+msgstr "Decidido"
+
+msgid "web.approval.exec"
+msgstr "Execução"
+
+msgid "web.approval.failed"
+msgstr "Falha na aprovação"
+
+msgid "web.approval.reason"
+msgstr "Motivo"
+
+msgid "web.approval.reject"
+msgstr "Rejeitar"
+
+msgid "web.approval.remember"
+msgstr "Lembrar regra"
+
+msgid "web.approval.title"
+msgstr "Aprovação pendente"
+
+msgid "web.approval.tool"
+msgstr "Ferramenta"
+
+msgid "web.checkpoints.degraded"
+msgstr "A reversão não está implementada (degradação explícita): apenas navegação e resumos de delta"
+
+msgid "web.checkpoints.empty"
+msgstr "Nenhum ponto de verificação para esta tarefa"
+
+msgid "web.checkpoints.failed"
+msgstr "Falha ao carregar pontos de verificação: {error}"
+
+msgid "web.checkpoints.hint"
+msgstr "Selecione uma tarefa para ver pontos de verificação e resumos de delta"
+
+msgid "web.checkpoints.ready"
+msgstr "Reversão disponível"
+
+msgid "web.checkpoints.refs"
+msgstr "{count} referências de artefato"
+
+msgid "web.checkpoints.title"
+msgstr "Pontos de verificação"
+
+msgid "web.checkpoints.truncated"
+msgstr "Os pontos de verificação excedem o limite; lista truncada"
+
+msgid "web.cleanup.bad_days"
+msgstr "Os dias de retenção devem ser pelo menos 1"
+
+msgid "web.cleanup.confirm"
+msgstr "Confirmar limpeza"
+
+msgid "web.cleanup.days"
+msgstr "Dias de retenção"
+
+msgid "web.cleanup.done"
+msgstr "{sessions} sessão(ões) limpa(s)"
+
+msgid "web.cleanup.preview"
+msgstr "Pré-visualizar"
+
+msgid "web.cleanup.preview_required"
+msgstr "Faça a prévia antes de confirmar a limpeza"
+
+msgid "web.cleanup.preview_result"
+msgstr "Limparia {sessions} sessão(ões)"
+
+msgid "web.conn.connected"
+msgstr "Conectado"
+
+msgid "web.conn.disconnected"
+msgstr "Desconectado"
+
+msgid "web.context.empty"
+msgstr "(corretamente vazio: nada cabe no orçamento)"
+
+msgid "web.context.no_session"
+msgstr "Nenhuma sessão selecionada"
+
+msgid "web.context.summary"
+msgstr "Orçamento {consumed}/{budget} · fontes {sources} · truncado {truncated}"
+
+msgid "web.cursor"
+msgstr "Cursor {n}"
+
+msgid "web.deliverables.title"
+msgstr "Entregáveis"
+
+msgid "web.deliverables.truncated"
+msgstr "Lista truncada (mostrando apenas as primeiras 200 entradas)."
+
+msgid "web.diff.empty"
+msgstr "(sem diferenças: todos os critérios de aceitação passam)"
+
+msgid "web.diff.no_session"
+msgstr "Nenhuma sessão selecionada"
+
+msgid "web.diff.summary"
+msgstr "Tarefas {total} · passou {pass} / falhou {fail} / não testado {untested}{truncated}"
+
+msgid "web.diff.truncated"
+msgstr "(truncado)"
+
+msgid "web.export.done"
+msgstr "Exportação concluída"
+
+msgid "web.export.json"
+msgstr "Exportar JSON"
+
+msgid "web.export.jsonl"
+msgstr "Exportar JSONL"
+
+msgid "web.models.empty"
+msgstr "Este perfil não declara catálogo de modelos; o padrão do perfil é usado."
+
+msgid "web.models.model"
+msgstr "Modelo"
+
+msgid "web.models.profile"
+msgstr "Perfil"
+
+msgid "web.projection.error"
+msgstr "Falha na sincronização da projeção"
+
+msgid "web.projection.role_assistant"
+msgstr "Assistente"
+
+msgid "web.projection.role_user"
+msgstr "Usuário"
+
+msgid "web.projection.schema"
+msgstr "Versão da projeção incompatível; recarregue a página"
+
+msgid "web.projection.truncated"
+msgstr "Projeção truncada (limite atingido)"
+
+msgid "web.projection.turn_completed_interrupted"
+msgstr "Interrompido"
+
+msgid "web.projection.turn_completed_success"
+msgstr "Concluído"
+
+msgid "web.projection.turn_failed"
+msgstr "Falhou"
+
+msgid "web.projection.turn_running"
+msgstr "Em execução"
+
+msgid "web.projection.turn_unknown"
+msgstr "Desconhecido"
+
+msgid "web.recovering"
+msgstr "Recuperando…"
+
+msgid "web.runtimes"
+msgstr "Runtimes"
+
+msgid "web.runtimes.available"
+msgstr "disponível"
+
+msgid "web.runtimes.unavailable"
+msgstr "indisponível"
+
+msgid "web.runtimes.unknown"
+msgstr "não sondado"
+
+msgid "web.runtimes.unwired"
+msgstr "O inventário de runtimes não está ligado"
+
+msgid "web.session.archive_confirm"
+msgstr "Confirmar arquivamento"
+
+msgid "web.session.archive_preview"
+msgstr "Prévia do arquivamento"
+
+msgid "web.session.archive_preview_required"
+msgstr "Faça a prévia antes de confirmar o arquivamento"
+
+msgid "web.session.archive_preview_result"
+msgstr "Arquivaria a sessão {session} — confirme para executar"
+
+msgid "web.session.archived"
+msgstr "Sessão arquivada {session}"
+
+msgid "web.session.create"
+msgstr "Criar"
+
+msgid "web.session.delete_confirm"
+msgstr "Confirmar exclusão"
+
+msgid "web.session.delete_preview"
+msgstr "Prévia da exclusão"
+
+msgid "web.session.delete_preview_result"
+msgstr "Será excluído: eventos {events} · tarefas {tasks}"
+
+msgid "web.session.deleted"
+msgstr "{n} sessão(ões) excluída(s)"
+
+msgid "web.session.group_active"
+msgstr "Ativas"
+
+msgid "web.session.group_archived"
+msgstr "Arquivadas"
+
+msgid "web.session.group_pinned"
+msgstr "Fixadas"
+
+msgid "web.session.none"
+msgstr "Nenhuma sessão selecionada"
+
+msgid "web.session.page_label"
+msgstr "{page}/{pages}"
+
+msgid "web.session.page_next"
+msgstr "Próxima"
+
+msgid "web.session.page_prev"
+msgstr "Anterior"
+
+msgid "web.session.preview_required"
+msgstr "Faça a prévia antes de confirmar a exclusão"
+
+msgid "web.session.rename"
+msgstr "Renomear"
+
+msgid "web.session.rename_placeholder"
+msgstr "Novo título"
+
+msgid "web.session.search"
+msgstr "Buscar título ou ID"
+
+msgid "web.session.show_archived"
+msgstr "Incluir arquivadas"
+
+msgid "web.session.sort"
+msgstr "Ordenar"
+
+msgid "web.session.sort.created"
+msgstr "Criadas"
+
+msgid "web.session.sort.last_active"
+msgstr "Ativas recentemente"
+
+msgid "web.session.sort.title"
+msgstr "Título"
+
+msgid "web.session.title"
+msgstr "Título da sessão"
+
+msgid "web.session.title_required"
+msgstr "Informe um título de sessão primeiro"
+
+msgid "web.session.unread"
+msgstr "{title} ({count} não lidas)"
+
+msgid "web.session.unread_only"
+msgstr "Somente não lidas"
+
+msgid "web.tab.context"
+msgstr "Contexto"
+
+msgid "web.tab.diff"
+msgstr "diff"
+
+msgid "web.tab.history"
+msgstr "Histórico"
+
+msgid "web.tab.maintenance"
+msgstr "Manutenção"
+
+msgid "web.tab.sessions"
+msgstr "Sessões"
+
+msgid "web.tab.spec"
+msgstr "SDD"
+
+msgid "web.tab.tasks"
+msgstr "Tarefas"
+
+msgid "web.task.abort"
+msgstr "Abortar"
+
+msgid "web.task.depends"
+msgstr "Depende de {depends}"
+
+msgid "web.task.progress"
+msgstr "Concluídas {done}/{total} · bloqueadas {blocked}"
+
+msgid "web.task.retries"
+msgstr "Repetições {count}"
+
+msgid "web.task.retry"
+msgstr "Repetir"
+
+msgid "web.task.truncated"
+msgstr "Os cartões de tarefa excedem o limite e foram truncados (as contagens do resumo estão completas)"
+
+msgid "web.tasks_summary"
+msgstr "total {total} · concluídas {done} · bloqueadas {blocked}"
+
+msgid "web.theme.default"
+msgstr "Padrão"
+
+msgid "web.theme.label"
+msgstr "Tema"
+
+msgid "web.tool.exec"
+msgstr "Execução"
+
+msgid "web.tool.running"
+msgstr "Em execução"
+
+msgid "web.tool.title"
+msgstr "Chamada de ferramenta"
+

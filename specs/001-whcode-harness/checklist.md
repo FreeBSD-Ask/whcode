@@ -2491,6 +2491,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 - [ ] Check 550: [missing] i18n 语言集收敛（FR-848／Task T478）：来源：`docs/i18n/ui-locales.md`。
   判据：新增 pt-BR／id-ID／tr-TR 后十六套目录同键同步（`i18n-po --check` 通过）；`pt-PT` 归 en、
   `id*` 归 id-ID；既有阿拉伯语与 RTL 不回退。（来源：任务书 v6 TB-19；ADR-123）
+  **部分取证（2026-12-14）**：pt-BR 完整目录并入内建表（十四套），与英语同键同占位符；
+  `normalize_locale` 的 `pt-BR` 命中与 `pt-PT → en` 规则有测试；PO 同源生成且
+  `i18n-po --check` 通过；阿拉伯语与 RTL 判定未回退。**未取得**：id-ID、tr-TR 两套目录与
+  `id*` 归并落点；故不勾选。
 
 - [ ] Check 551: [missing] 自动化与插件市场主视图顶栏（FR-849／Task T479）：来源：
   `docs/automations-main-window-drag-region.md`。判据：两视图复用 48px 顶栏且不渲染工作区顶栏；
