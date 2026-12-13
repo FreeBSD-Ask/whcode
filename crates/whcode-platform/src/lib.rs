@@ -17,6 +17,7 @@ pub mod process;
 pub mod resources;
 pub mod sandbox;
 pub mod term;
+pub mod window;
 
 pub use host::{hostname, restrict_private_file};
 pub use paths::{default_temp_dir, workspace_certs_dir, workspace_config_dir, workspace_temp_dir};
@@ -30,3 +31,4 @@ pub use resources::{
     memory_limit_defaults, process_rss_bytes, process_stats, thread_budget,
 };
 pub use term::{is_window_minimized, stdin_is_interactive, terminal_size};
+pub use window::{WindowControlsStyle, window_controls_style};

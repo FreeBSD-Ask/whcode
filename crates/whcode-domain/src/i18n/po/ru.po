@@ -659,6 +659,12 @@ msgstr "Ожидает одобрения"
 msgid "gui.approval.tool"
 msgstr "Инструмент"
 
+msgid "gui.aux.automations"
+msgstr "Автоматизация"
+
+msgid "gui.aux.marketplace"
+msgstr "Магазин плагинов"
+
 msgid "gui.changes.close"
 msgstr "Закрыть"
 
@@ -889,6 +895,12 @@ msgstr "Проверка цели пройдена (итерация {n})"
 
 msgid "gui.kpi.count"
 msgstr "Сеансов: {sessions}"
+
+msgid "gui.main_view.help.hint"
+msgstr "Заголовок 48px: навигационная цепочка слева, кнопки справа; область кнопок не перетаскивает окно."
+
+msgid "gui.marketplace.unavailable"
+msgstr "Источник данных магазина плагинов ещё не подключён."
 
 msgid "gui.model.add"
 msgstr "Добавить модель"

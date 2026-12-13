@@ -2493,6 +2493,12 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/automations-main-window-drag-region.md`。判据：两视图复用 48px 顶栏且不渲染工作区顶栏；
   桌面显示帮助按钮，Windows／Linux 另显示自绘窗控、macOS 不显示；侧栏收起让出安全区；Web 与
   手机远控不渲染该顶栏。（来源：任务书 v6 TB-19；ADR-123）
+  **部分取证（2026-12-14）**：`whcode-gui::main_window` 的 48px 顶栏、`leading_inset` 安全区
+  （收起 120／展开 0）、`Chrome` 表面与窗控判定、`header_layout` 按钮区与拖动区互斥；两主视图
+  共用 `main_view_header` 并替代工作区顶栏；帮助按钮桌面显示，Web／手机负例；平台窗控风格由
+  `whcode-platform` 注入。main_window 5、platform 1、GUI 新增 2 项通过，gui 117 全绿，前端预算
+  通过。**未取得**：自绘窗控的实际启用（主窗口保留系统装饰）、侧栏收起入口、插件市场数据源、
+  真实窗口拖动 e2e；故不勾选。
 
 ## 追溯缺口登记（2026-10-23）
 

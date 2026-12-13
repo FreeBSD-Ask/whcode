@@ -659,6 +659,12 @@ msgstr "Approbation en attente"
 msgid "gui.approval.tool"
 msgstr "Outil"
 
+msgid "gui.aux.automations"
+msgstr "Automatisations"
+
+msgid "gui.aux.marketplace"
+msgstr "Place de marché des plugins"
+
 msgid "gui.changes.close"
 msgstr "Fermer"
 
@@ -889,6 +895,12 @@ msgstr "Vérification de l'objectif réussie (itération {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} sessions"
+
+msgid "gui.main_view.help.hint"
+msgstr "En-tête de 48 px : fil d'Ariane à gauche, boutons à droite ; la zone des boutons ne déplace pas la fenêtre."
+
+msgid "gui.marketplace.unavailable"
+msgstr "La source de données de la place de marché n'est pas encore connectée."
 
 msgid "gui.model.add"
 msgstr "Ajouter un modèle"

@@ -14,6 +14,7 @@
 //!
 //! 渲染纪律（§5.3）：帧路径只消费准备阶段生成的纯数据快照，不反序列化 JSON、不查询数据库。
 
+pub mod main_window;
 pub mod palette;
 pub mod surface_map;
 
@@ -1486,6 +1487,20 @@ enum Message {
     ToggleRead,
     /// 窗口关闭请求：先保存草稿再关闭（T442／FR-813）。
     WindowClose(window::Id),
+    /// 打开辅助主视图（自动化／插件市场；T479／FR-849）。
+    OpenAux(main_window::AuxView),
+    /// 从辅助主视图返回工作区视图（T479）。
+    CloseAux,
+    /// 自绘窗控：最小化主窗口（T479；无边框窗口下使用，当前窗口有系统装饰）。
+    WindowMinimize,
+    /// 自绘窗控：最大化／还原主窗口（T479）。
+    WindowToggleMaximize,
+    /// 自绘窗控：请求关闭主窗口（T479；与 [`Message::WindowClose`] 同一保存路径）。
+    WindowControlsClose,
+    /// 拖动主视图顶栏（T479；仅无边框窗口的拖动区触发）。
+    WindowDrag,
+    /// 主视图顶栏的帮助提示展开／收起（T479）。
+    AuxHelpToggle,
     /// 设置分屏窗格数（T443／FR-814；1—4）。
     PaneCount(u8),
     /// 聚焦指定窗格（T443／FR-814）。
@@ -1854,6 +1869,12 @@ struct State {
     automation_tasks: Option<Vec<AutomationTaskRow>>,
     /// 自动化任务查询反馈（错误或未接入说明）。
     automation_status: Option<String>,
+    /// 辅助主视图（自动化／插件市场；T479／FR-849）：`None`＝工作区视图。
+    aux_view: Option<main_window::AuxView>,
+    /// 主视图顶栏帮助提示是否展开（T479）。
+    aux_help: bool,
+    /// 主视图顶栏配置（窗控风格由装配根注入；当前窗口有系统装饰，故不画自绘窗控）。
+    main_chrome: main_window::Chrome,
     /// 子代理模型覆盖来源与上次查询结果（T470／FR-840；`None` = 未接入／未查询）。
     subagent_source: Option<Rc<dyn SubagentModelSource>>,
     subagent_rows: Option<Vec<SubagentModelRow>>,
@@ -1992,6 +2013,10 @@ impl State {
             automation_source: None,
             automation_tasks: None,
             automation_status: None,
+            // T479：默认工作区视图；窗口保留系统装饰，故顶栏不画自绘窗控。
+            aux_view: None,
+            aux_help: false,
+            main_chrome: main_window::Chrome::desktop(main_window::WindowControls::System),
             subagent_source: None,
             subagent_rows: None,
             subagent_status: None,
@@ -3904,6 +3929,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         // 迟到的工具/审批消息：turn 已结束，不留下悬挂对话框。
         Message::ToolSignal(_) | Message::ApprovalPending(_) | Message::ApprovalDecide(_) => {}
         Message::SelectView(view) => {
+            state.aux_view = None;
             state.view = view;
             state.prepare();
             return Task::none();
@@ -3930,6 +3956,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             if index < state.session_ids.len() {
                 state.save_draft();
                 state.draft_active = false;
+                state.aux_view = None;
                 state.selected = Some(index);
                 state.assign_focused_pane(state.session_ids.get(index).cloned());
                 state.view = ViewId::Chat;
@@ -3976,6 +4003,36 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::WindowClose(id) => {
             state.save_draft();
             return iced::window::close(id);
+        }
+        // T479：辅助主视图（自动化／插件市场）与主视图顶栏。
+        Message::OpenAux(aux) => {
+            state.aux_view = Some(aux);
+            if aux == main_window::AuxView::Automations {
+                state.refresh_automation();
+            }
+            return Task::none();
+        }
+        Message::CloseAux => {
+            state.aux_view = None;
+            state.aux_help = false;
+            return Task::none();
+        }
+        Message::AuxHelpToggle => {
+            state.aux_help = !state.aux_help;
+            return Task::none();
+        }
+        Message::WindowDrag => {
+            return iced::window::oldest().and_then(iced::window::drag);
+        }
+        Message::WindowMinimize => {
+            return iced::window::oldest().and_then(|id| iced::window::minimize(id, true));
+        }
+        Message::WindowToggleMaximize => {
+            return iced::window::oldest().and_then(iced::window::toggle_maximize);
+        }
+        Message::WindowControlsClose => {
+            state.save_draft();
+            return iced::window::oldest().and_then(iced::window::close);
         }
         Message::PaneCount(count) => {
             state.set_pane_count(count);
@@ -9581,6 +9638,206 @@ fn workspace_bar(state: &State) -> Element<'_, Message> {
     .into()
 }
 
+/// 主视图 48px 顶栏（T479／FR-849）：面包屑在左、按钮区在右；按钮区不参与拖动。
+///
+/// 与上游一致：自动化与插件市场两个主视图共用这条顶栏，且不渲染工作区顶栏。
+/// 差异：WHCode 主窗口保留系统装饰，`main_chrome` 为 [`main_window::WindowControls::System`]，
+/// 故当前不画自绘窗控；无边框窗口批次注入 `Inline` 后，同一顶栏即渲染三按钮与拖动区
+/// （`docs/automations-main-window-drag-region.md`）。
+fn main_view_header(state: &State, aux: main_window::AuxView) -> Element<'_, Message> {
+    let theme = state.theme;
+    let chrome = state.main_chrome;
+    let subtle = control_colors(theme).subtle;
+    // 侧栏收起时左侧让出左上角浮层；展开时面包屑紧贴内容区左缘。
+    let leading = main_window::leading_inset(chrome.sidebar_collapsed);
+
+    let breadcrumb = container(
+        button(rich_line(
+            state.texts.resolve(aux.title_key()),
+            false,
+            FONT_SM,
+        ))
+        .on_press(Message::CloseAux)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status)),
+    )
+    .padding(Padding::ZERO.left(leading));
+
+    // 拖动区只在无边框窗口（内联窗控）时需要；按钮区永远在它之外。
+    let drag: Element<'_, Message> = if chrome.shows_window_controls() {
+        mouse_area(
+            container(colored_line("", false, FONT_XS, subtle))
+                .width(Length::Fill)
+                .height(Length::Fill),
+        )
+        .on_press(Message::WindowDrag)
+        .into()
+    } else {
+        container("")
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    };
+
+    let mut buttons: Vec<Element<'_, Message>> = Vec::new();
+    if chrome.shows_help() {
+        buttons.push(
+            button(colored_line(
+                "?",
+                false,
+                FONT_SM,
+                control_colors(theme).text,
+            ))
+            .on_press(Message::AuxHelpToggle)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+        );
+    }
+    if chrome.shows_window_controls() {
+        let control = |label: &'static str, message: Message| -> Element<'_, Message> {
+            button(colored_line(
+                label,
+                false,
+                FONT_SM,
+                control_colors(theme).text,
+            ))
+            .on_press(message)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into()
+        };
+        buttons.push(control("–", Message::WindowMinimize));
+        buttons.push(control("□", Message::WindowToggleMaximize));
+        buttons.push(control("×", Message::WindowControlsClose));
+    }
+
+    let header = container(
+        row![
+            breadcrumb,
+            drag,
+            row(buttons)
+                .spacing(SPF_0_5)
+                .align_y(iced::Alignment::Center),
+        ]
+        .align_y(iced::Alignment::Center),
+    )
+    .padding([SP_0_5, SP_1])
+    .height(Length::Fixed(main_window::HEADER_HEIGHT))
+    .width(Length::Fill)
+    .style(move |_theme| card_style(theme));
+
+    if state.aux_help {
+        column![
+            header,
+            colored_line(
+                state.texts.resolve("gui.main_view.help.hint"),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ),
+        ]
+        .spacing(SPF_1)
+        .into()
+    } else {
+        header.into()
+    }
+}
+
+/// 辅助主视图正文（T479）：自动化复用既有只读任务快照；插件市场显式未接入。
+fn aux_body(state: &State, aux: main_window::AuxView) -> Element<'_, Message> {
+    match aux {
+        main_window::AuxView::Automations => automation_main_view(state),
+        main_window::AuxView::Marketplace => marketplace_main_view(state),
+    }
+}
+
+/// 自动化主视图：与设置面板同源的只读任务列表（不调度、不 tick、无执行按钮）。
+fn automation_main_view(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let refresh = button(rich_line(
+        state.texts.resolve("gui.settings.automation.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::AutomationRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+
+    let mut body = column![
+        rich_line(state.texts.resolve("gui.aux.automations"), false, FONT_LG),
+        refresh,
+    ]
+    .spacing(SPF_1_5);
+    if let Some(status) = state.automation_status.as_deref() {
+        body = body.push(colored_line(status, false, FONT_XS, subtle));
+    }
+    match state.automation_tasks.as_deref() {
+        Some(rows) if !rows.is_empty() => {
+            for row in rows.iter().take(MAX_AUTOMATION_ROWS) {
+                let state_label = state.texts.resolve(if row.enabled {
+                    "gui.settings.automation.enabled"
+                } else {
+                    "gui.settings.automation.disabled"
+                });
+                let interval_ms = row.interval_ms.to_string();
+                let interval = state
+                    .texts
+                    .resolve_fmt("gui.settings.automation.interval", &[("ms", &interval_ms)]);
+                let mut line = format!("{} · {} · {}", row.id, state_label, interval);
+                if row.idle_only {
+                    line.push_str(" · ");
+                    line.push_str(state.texts.resolve("gui.settings.automation.idle_only"));
+                }
+                body = body.push(rich_line(&line, false, FONT_XS));
+            }
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.automation.hint"),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ));
+        }
+        Some(_) => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.automation.empty"),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ))
+        }
+        None => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.marketplace.unavailable"),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ))
+        }
+    }
+    scrollable(body)
+        .style(move |_, _| state.theme.scrollbar())
+        .height(Length::Fill)
+        .into()
+}
+
+/// 插件市场主视图：数据源尚未接入，显式说明而不是伪造列表。
+fn marketplace_main_view(state: &State) -> Element<'_, Message> {
+    let subtle = control_colors(state.theme).subtle;
+    column![
+        rich_line(state.texts.resolve("gui.aux.marketplace"), false, FONT_LG),
+        colored_line(
+            state.texts.resolve("gui.marketplace.unavailable"),
+            false,
+            FONT_CAPTION,
+            subtle,
+        ),
+    ]
+    .spacing(SPF_1_5)
+    .into()
+}
+
 /// 路径展示截断（保留尾部；只影响显示，不改变任何判定）。
 fn short_path(path: &str) -> String {
     const MAX_CHARS: usize = 80;
@@ -9751,6 +10008,28 @@ fn view(state: &State) -> Element<'_, Message> {
         .into(),
     );
 
+    // 主视图入口（T479）：自动化与插件市场不渲染工作区顶栏，用 48px 主视图顶栏。
+    items.push(sidebar_section(state, "gui.sidebar.group.views"));
+    for aux in [
+        main_window::AuxView::Automations,
+        main_window::AuxView::Marketplace,
+    ] {
+        let selected = state.aux_view == Some(aux);
+        let aux_theme = state.theme;
+        items.push(
+            button(rich_line(
+                state.texts.resolve(aux.title_key()),
+                false,
+                FONT_BASE,
+            ))
+            .on_press(Message::OpenAux(aux))
+            .width(Length::Fill)
+            .padding([7, SP_2])
+            .style(move |_theme, status| sidebar_style(aux_theme, selected, status))
+            .into(),
+        );
+    }
+
     items.push(sidebar_section(state, "gui.sidebar.group.settings"));
 
     let panel_selected = state.panels_open;
@@ -9781,6 +10060,9 @@ fn view(state: &State) -> Element<'_, Message> {
 
     let body: Element<'_, Message> = if state.panels_open {
         panels_panel(state)
+    } else if let Some(aux) = state.aux_view {
+        // T479：辅助主视图（自动化／插件市场）不渲染工作区顶栏与诊断标签。
+        aux_body(state, aux)
     } else {
         match state.view {
             ViewId::Chat => chat_workspace(state),
@@ -9941,8 +10223,13 @@ fn view(state: &State) -> Element<'_, Message> {
         Some(tabs) => column![tabs, body].spacing(SPF_2_5).into(),
         None => body,
     };
+    // T479：两个辅助主视图用 48px 主视图顶栏替代工作区顶栏与常规标题行。
+    let top: Element<'_, Message> = match state.aux_view {
+        Some(aux) => main_view_header(state, aux),
+        None => column![workspace_bar(state), header].spacing(SPF_3).into(),
+    };
     let card = container(
-        column![workspace_bar(state), header, hairline(main_theme), body]
+        column![top, hairline(main_theme), body]
             .spacing(SPF_3)
             .height(Length::Fill),
     )
@@ -15511,5 +15798,43 @@ mod tests {
             "勾选时走装配根的编辑重置"
         );
         assert!(!state.edit_reset_files, "发送后复位");
+    }
+
+    /// T479：辅助主视图可打开、展开帮助并返回；两视图都走主视图顶栏且可构建。
+    #[test]
+    fn aux_view_opens_with_main_header_and_closes() {
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        assert!(state.aux_view.is_none(), "默认是工作区视图");
+
+        let _ = update(
+            &mut state,
+            Message::OpenAux(main_window::AuxView::Automations),
+        );
+        assert_eq!(state.aux_view, Some(main_window::AuxView::Automations));
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::AuxHelpToggle);
+        assert!(state.aux_help, "帮助提示可展开");
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::CloseAux);
+        assert!(state.aux_view.is_none(), "返回工作区视图");
+        assert!(!state.aux_help, "返回时帮助提示复位");
+        let _ = view(&state);
+    }
+
+    /// T479：选择工作区视图或会话都会离开辅助主视图，避免顶栏与正文错位。
+    #[test]
+    fn selecting_workspace_view_leaves_aux_view() {
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let _ = update(
+            &mut state,
+            Message::OpenAux(main_window::AuxView::Marketplace),
+        );
+        assert_eq!(state.aux_view, Some(main_window::AuxView::Marketplace));
+        let _ = update(&mut state, Message::SelectView(ViewId::Chat));
+        assert!(state.aux_view.is_none());
     }
 }

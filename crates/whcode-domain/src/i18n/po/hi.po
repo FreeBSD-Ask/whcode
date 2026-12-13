@@ -659,6 +659,12 @@ msgstr "स्वीकृति लंबित"
 msgid "gui.approval.tool"
 msgstr "टूल"
 
+msgid "gui.aux.automations"
+msgstr "ऑटोमेशन"
+
+msgid "gui.aux.marketplace"
+msgstr "प्लगइन मार्केटप्लेस"
+
 msgid "gui.changes.close"
 msgstr "बंद करें"
 
@@ -889,6 +895,12 @@ msgstr "लक्ष्य सत्यापन पास (पुनराव�
 
 msgid "gui.kpi.count"
 msgstr "{sessions} सत्र"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px हेडर: ब्रेडक्रंब बाएँ, बटन क्षेत्र दाएँ; बटन क्षेत्र विंडो को नहीं खींचता।"
+
+msgid "gui.marketplace.unavailable"
+msgstr "प्लगइन मार्केटप्लेस डेटा स्रोत अभी जुड़ा नहीं है।"
 
 msgid "gui.model.add"
 msgstr "मॉडल जोड़ें"

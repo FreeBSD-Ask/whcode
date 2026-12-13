@@ -659,6 +659,12 @@ msgstr "بانتظار الموافقة"
 msgid "gui.approval.tool"
 msgstr "الأداة"
 
+msgid "gui.aux.automations"
+msgstr "الأتمتة"
+
+msgid "gui.aux.marketplace"
+msgstr "سوق الإضافات"
+
 msgid "gui.changes.close"
 msgstr "إغلاق"
 
@@ -889,6 +895,12 @@ msgstr "اجتياز التحقق من الهدف (التكرار {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} جلسات"
+
+msgid "gui.main_view.help.hint"
+msgstr "شريط علوي بارتفاع 48 بكسل: مسار التنقل على اليسار وأزرار على اليمين؛ منطقة الأزرار لا تسحب النافذة."
+
+msgid "gui.marketplace.unavailable"
+msgstr "مصدر بيانات سوق الإضافات غير موصول بعد."
 
 msgid "gui.model.add"
 msgstr "إضافة نموذج"

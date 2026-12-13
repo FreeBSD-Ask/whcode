@@ -659,6 +659,12 @@ msgstr "승인 대기"
 msgid "gui.approval.tool"
 msgstr "도구"
 
+msgid "gui.aux.automations"
+msgstr "자동화"
+
+msgid "gui.aux.marketplace"
+msgstr "플러그인 마켓"
+
 msgid "gui.changes.close"
 msgstr "닫기"
 
@@ -889,6 +895,12 @@ msgstr "목표 검증 통과(반복 {n})"
 
 msgid "gui.kpi.count"
 msgstr "세션 {sessions}개"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px 헤더: 탐색 경로는 왼쪽, 버튼 영역은 오른쪽. 버튼 영역은 창 드래그에 참여하지 않습니다."
+
+msgid "gui.marketplace.unavailable"
+msgstr "플러그인 마켓 데이터 소스가 아직 연결되지 않았습니다."
 
 msgid "gui.model.add"
 msgstr "모델 추가"

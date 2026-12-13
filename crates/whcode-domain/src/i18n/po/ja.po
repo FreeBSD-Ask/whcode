@@ -659,6 +659,12 @@ msgstr "承認待ち"
 msgid "gui.approval.tool"
 msgstr "ツール"
 
+msgid "gui.aux.automations"
+msgstr "自動化"
+
+msgid "gui.aux.marketplace"
+msgstr "プラグインマーケット"
+
 msgid "gui.changes.close"
 msgstr "閉じる"
 
@@ -889,6 +895,12 @@ msgstr "目標の検証が通過しました（反復 {n}）"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} セッション"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px ヘッダー：パンくずは左、ボタン領域は右。ボタン領域はウィンドウのドラッグに参加しません。"
+
+msgid "gui.marketplace.unavailable"
+msgstr "プラグインマーケットのデータソースは未接続です。"
 
 msgid "gui.model.add"
 msgstr "モデルを追加"

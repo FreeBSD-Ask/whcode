@@ -659,6 +659,12 @@ msgstr "Aprobación pendiente"
 msgid "gui.approval.tool"
 msgstr "Herramienta"
 
+msgid "gui.aux.automations"
+msgstr "Automatizaciones"
+
+msgid "gui.aux.marketplace"
+msgstr "Mercado de complementos"
+
 msgid "gui.changes.close"
 msgstr "Cerrar"
 
@@ -889,6 +895,12 @@ msgstr "Verificación del objetivo superada (iteración {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} sesiones"
+
+msgid "gui.main_view.help.hint"
+msgstr "Cabecera de 48 px: ruta de navegación a la izquierda, botones a la derecha; el área de botones no arrastra la ventana."
+
+msgid "gui.marketplace.unavailable"
+msgstr "La fuente de datos del mercado de complementos aún no está conectada."
 
 msgid "gui.model.add"
 msgstr "Añadir modelo"

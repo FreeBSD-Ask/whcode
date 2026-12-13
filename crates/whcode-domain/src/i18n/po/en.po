@@ -659,6 +659,12 @@ msgstr "Pending approval"
 msgid "gui.approval.tool"
 msgstr "Tool"
 
+msgid "gui.aux.automations"
+msgstr "Automations"
+
+msgid "gui.aux.marketplace"
+msgstr "Plugin marketplace"
+
 msgid "gui.changes.close"
 msgstr "Close"
 
@@ -889,6 +895,12 @@ msgstr "Goal verification passed (iteration {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} sessions"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px header: breadcrumb on the left, buttons on the right; the button area does not drag the window."
+
+msgid "gui.marketplace.unavailable"
+msgstr "Plugin marketplace data source is not connected yet."
 
 msgid "gui.model.add"
 msgstr "Add model"

@@ -659,6 +659,12 @@ msgstr "منظوری زیر التوا"
 msgid "gui.approval.tool"
 msgstr "ٹول"
 
+msgid "gui.aux.automations"
+msgstr "خودکار کام"
+
+msgid "gui.aux.marketplace"
+msgstr "پلگ ان مارکیٹ"
+
 msgid "gui.changes.close"
 msgstr "بند کریں"
 
@@ -889,6 +895,12 @@ msgstr "ہدف کی تصدیق پاس (دہراو {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} سیشنز"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px ہیڈر: نیویگیشن بائیں، بٹن علاقہ دائیں؛ بٹن علاقہ ونڈو کو نہیں کھینچتا۔"
+
+msgid "gui.marketplace.unavailable"
+msgstr "پلگ ان مارکیٹ کا ڈیٹا ماخذ ابھی منسلک نہیں ہے۔"
 
 msgid "gui.model.add"
 msgstr "ماڈل شامل کریں"

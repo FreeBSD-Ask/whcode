@@ -659,6 +659,12 @@ msgstr "অনুমোদন অপেক্ষমাণ"
 msgid "gui.approval.tool"
 msgstr "টুল"
 
+msgid "gui.aux.automations"
+msgstr "অটোমেশন"
+
+msgid "gui.aux.marketplace"
+msgstr "প্লাগইন মার্কেটপ্লেস"
+
 msgid "gui.changes.close"
 msgstr "বন্ধ করুন"
 
@@ -889,6 +895,12 @@ msgstr "লক্ষ্য যাচাই পাস (পুনরাবৃত�
 
 msgid "gui.kpi.count"
 msgstr "{sessions}টি সেশন"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px হেডার: ব্রেডক্রাম্ব বাঁয়ে, বোতাম অঞ্চল ডানে; বোতাম অঞ্চল জানালা টানে না।"
+
+msgid "gui.marketplace.unavailable"
+msgstr "প্লাগইন মার্কেটপ্লেসের ডেটা উৎস এখনও সংযুক্ত নয়।"
 
 msgid "gui.model.add"
 msgstr "মডেল যোগ করুন"

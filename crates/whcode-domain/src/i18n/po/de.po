@@ -659,6 +659,12 @@ msgstr "Genehmigung ausstehend"
 msgid "gui.approval.tool"
 msgstr "Werkzeug"
 
+msgid "gui.aux.automations"
+msgstr "Automatisierungen"
+
+msgid "gui.aux.marketplace"
+msgstr "Plugin-Marktplatz"
+
 msgid "gui.changes.close"
 msgstr "Schließen"
 
@@ -889,6 +895,12 @@ msgstr "Zielverifizierung bestanden (Iteration {n})"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} Sitzungen"
+
+msgid "gui.main_view.help.hint"
+msgstr "48-px-Kopfzeile: Breadcrumb links, Schaltflächen rechts; der Schaltflächenbereich zieht das Fenster nicht."
+
+msgid "gui.marketplace.unavailable"
+msgstr "Die Datenquelle des Plugin-Marktplatzes ist noch nicht angebunden."
 
 msgid "gui.model.add"
 msgstr "Modell hinzufügen"

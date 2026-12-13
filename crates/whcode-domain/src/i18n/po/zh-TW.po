@@ -659,6 +659,12 @@ msgstr "待審批"
 msgid "gui.approval.tool"
 msgstr "工具"
 
+msgid "gui.aux.automations"
+msgstr "自動化"
+
+msgid "gui.aux.marketplace"
+msgstr "外掛市集"
+
 msgid "gui.changes.close"
 msgstr "關閉"
 
@@ -889,6 +895,12 @@ msgstr "目標驗證通過（迭代 {n}）"
 
 msgid "gui.kpi.count"
 msgstr "{sessions} 個會話"
+
+msgid "gui.main_view.help.hint"
+msgstr "48px 頂欄：麵包屑在左、按鈕區在右；按鈕區不參與視窗拖曳。"
+
+msgid "gui.marketplace.unavailable"
+msgstr "外掛市集資料來源尚未接入。"
 
 msgid "gui.model.add"
 msgstr "新增模型"
