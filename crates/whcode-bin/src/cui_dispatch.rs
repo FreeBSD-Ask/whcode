@@ -1590,6 +1590,29 @@ fn worktree_rows(workspace: &Path) -> Result<Vec<whcode_app::worktree::WorktreeR
     Ok(whcode_app::worktree::rows(entries, &managed_root))
 }
 
+/// worktree 分支名 / 新分支名的执行前校验（T466／FR-836）。
+///
+/// 名称会进入受控 shell 脚本，因此拒绝引号、命令替换、空白与控制字符；
+/// `-` 开头会被 git 当成选项，`..` 违反 ref 规则。
+fn validate_worktree_branch(branch: &str) -> Result<(), WhError> {
+    let trimmed = branch.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 200 {
+        return Err(WhError::invalid_state(
+            "worktree 分支名为空或超长（≤200 字符）",
+        ));
+    }
+    if trimmed.starts_with('-')
+        || trimmed.contains("..")
+        || trimmed.contains(['\'', '"', '`', '$', ' ', '\t', '\n', '\\'])
+        || trimmed.chars().any(char::is_control)
+    {
+        return Err(WhError::invalid_state(
+            "worktree 分支名含不安全字符（引号、空白、$、..、控制字符或 - 开头），拒绝执行",
+        ));
+    }
+    Ok(())
+}
+
 fn session_command(
     command: &SessionCommand,
     workspace: &Path,
@@ -1761,6 +1784,116 @@ fn session_command(
                 "worktrees n={} managed_root={}",
                 rows.len(),
                 managed_root.display()
+            );
+            Ok((value, human))
+        }
+        SessionCommand::WorktreeAdd { name, branch, yes } => {
+            // T466／FR-836：创建受管 worktree（写面）。目录名须为单个普通分量，
+            // 目标已存在即拒绝；审计先行、执行在后，未确认只预览。
+            let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
+            let target = whcode_app::worktree::plan_create(&managed_root, name)?;
+            if target.exists() {
+                return Err(WhError::invalid_state(format!(
+                    "worktree 目标已存在：{}（换一个目录名或先移除）",
+                    target.display()
+                )));
+            }
+            let checkout_branch = match branch {
+                Some(existing) => {
+                    validate_worktree_branch(existing)?;
+                    Some(existing.clone())
+                }
+                None => {
+                    // 目录名同时是新分支名。
+                    validate_worktree_branch(name)?;
+                    None
+                }
+            };
+            let branch_label = checkout_branch.clone().unwrap_or_else(|| name.clone());
+            if !yes {
+                let value = json!({
+                    "dry_run": true,
+                    "action": "add",
+                    "target": target.display().to_string(),
+                    "branch": branch_label,
+                    "create_branch": checkout_branch.is_none(),
+                });
+                return Ok((
+                    value,
+                    format!(
+                        "worktree add plan target={} branch={} dry_run=true（--yes 执行）",
+                        target.display(),
+                        branch_label
+                    ),
+                ));
+            }
+            let script_path = target.to_string_lossy();
+            if script_path.contains(['\'', '"', '`', '$'])
+                || script_path.chars().any(char::is_control)
+            {
+                return Err(WhError::invalid_state(
+                    "worktree 路径含脚本不安全字符，拒绝执行",
+                ));
+            }
+            let actor = actor_with_all_capabilities("tui-local");
+            whcode_app::authz::require(
+                &DefaultPolicy,
+                &actor,
+                whcode_app::Capability::WorkspaceManage,
+            )?;
+            let conn = open_db(workspace, config)?;
+            whcode_store::insert_record(
+                &conn,
+                &whcode_domain::AuditRecord {
+                    id: format!("A-worktree-add-{}", now),
+                    actor: actor.id.clone(),
+                    action: whcode_domain::AuditAction::WorktreeAdd,
+                    target: format!("worktree:{}", target.display()),
+                    detail: json!({
+                        "path": target.display().to_string(),
+                        "branch": branch_label,
+                        "create_branch": checkout_branch.is_none(),
+                    }),
+                    ts_ms: now,
+                },
+            )?;
+            std::fs::create_dir_all(&managed_root).map_err(|err| {
+                WhError::invalid_state(format!("创建受管 worktree 根失败：{err}"))
+            })?;
+            let script_text = match checkout_branch {
+                Some(existing) => format!("git worktree add '{}' '{}'", script_path, existing),
+                None => format!("git worktree add -b '{}' '{}'", name, script_path),
+            };
+            let runtime = whcode_runtime::GitBashProvider::default();
+            let script = whcode_runtime::provider::Script {
+                script: script_text,
+                input: String::new(),
+                timeout: std::time::Duration::from_secs(60),
+            };
+            let checkpoint = runtime.execute_in(&script, workspace)?;
+            let result = checkpoint
+                .result
+                .ok_or_else(|| WhError::invalid_state("git worktree add 执行无结果"))?;
+            if result.exit_code != Some(0) {
+                return Err(WhError::invalid_state(format!(
+                    "git worktree add 失败：exit={:?} stderr={}",
+                    result.exit_code,
+                    result.stderr_tail.trim()
+                )));
+            }
+            let rows = worktree_rows(workspace)?;
+            let value = json!({
+                "dry_run": false,
+                "created": target.display().to_string(),
+                "branch": branch_label,
+                "total": rows.len(),
+                "stdout_truncated": result.stdout_truncated,
+            });
+            let human = format!(
+                "worktree added target={} branch={} total={}",
+                target.display(),
+                branch_label,
+                rows.len()
             );
             Ok((value, human))
         }

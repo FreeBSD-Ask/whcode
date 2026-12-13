@@ -4408,8 +4408,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   gitbash 运行时执行 `git worktree remove '<path>'` 并重新列清单报告残留；面登记 `worktree.remove`
   （Command／Destructive、PreviewConfirm、audited；CUI 已实现，其余三端按 cli_local_admin 排除），
   feature-parity 矩阵同步。测试：app worktree 5 项、cui 32 项、bin 195 项、前端对等 10 项全绿。
-  **未取得**：
-  `git worktree add` 执行与 `worktree.remove` 的真机 e2e 证据、会话 cwd 切换、按设备分组与设置页、
+  **续（2026-12-14，创建执行面）**：新增 CUI `session worktree-add <name> [--branch <分支>] [--yes]`
+  ——目录名经 `plan_create` 校验为单个普通分量、目标已存在即拒绝；分支名执行前校验
+  （引号／空白／`$`／`..`／控制字符／`-` 开头拒绝）；缺省只预览、`--yes` 才执行；
+  `require(WorkspaceManage)`、审计先行（新动作 `AuditAction::WorktreeAdd`＝`worktree_add`）、
+  创建受管根后经 gitbash 运行时执行 `git worktree add`（无 `--branch` 时 `-b <name>` 建新
+  分支），成功后重列清单。面登记 `worktree.add`（Command／Write、PreviewConfirm、audited；
+  CUI 已实现，其余三端按 cli_local_admin 排除），feature-parity 矩阵同步。**未取得**：
+  `worktree.add`／`worktree.remove` 的真机 e2e 证据、会话 cwd 切换、按设备分组与设置页、
   异步删除与中断残留、能力缺失入口、真实 git 执行的 CI 冒烟；故不勾选。
 
 - [ ] T467（FR-837／TB-17／ADR-123）远程项目导航五态与自动恢复：状态机五态（已连接、已断开、

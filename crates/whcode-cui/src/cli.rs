@@ -425,6 +425,17 @@ pub enum SessionCommand {
     },
     /// 列出工作区受管 worktree（只读，T466／FR-836；无创建与删除）。
     Worktrees,
+    /// 创建一个受管 worktree（默认预览，`--yes` 执行并审计；T466／FR-836）。
+    WorktreeAdd {
+        /// 目录名（单个普通路径分量，落在受管根内）。
+        name: String,
+        /// 检出的已有分支；缺省以目录名创建新分支。
+        #[arg(long)]
+        branch: Option<String>,
+        /// 显式确认执行；缺省只输出预览（不写、不审计）。
+        #[arg(long)]
+        yes: bool,
+    },
     /// 删除一个受管 worktree（破坏族：默认预览，`--yes` 执行并审计；T466／FR-836）。
     WorktreeRemove {
         /// 目标 worktree 路径（必须命中列表条目且位于受管根内）。

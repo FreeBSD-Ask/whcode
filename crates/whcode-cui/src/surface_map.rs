@@ -26,6 +26,7 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Switch { .. } => "session.switch",
             SessionCommand::Share { .. } => "session.share",
             SessionCommand::Worktrees => "worktree.list",
+            SessionCommand::WorktreeAdd { .. } => "worktree.add",
             SessionCommand::WorktreeRemove { .. } => "worktree.remove",
             SessionCommand::Fork { .. } => "session.fork",
             SessionCommand::Plan { .. } => "session.plan",
@@ -178,6 +179,13 @@ mod tests {
             },
             Command::Session {
                 command: SessionCommand::Worktrees,
+            },
+            Command::Session {
+                command: SessionCommand::WorktreeAdd {
+                    name: "abc".into(),
+                    branch: None,
+                    yes: false,
+                },
             },
             Command::Session {
                 command: SessionCommand::WorktreeRemove {

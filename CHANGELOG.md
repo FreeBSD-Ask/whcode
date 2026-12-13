@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **受管 worktree 创建执行面（2026-12-14，T466 续）**：CUI `session worktree-add <name>
+  [--branch <分支>] [--yes]`——目录名单个普通分量、目标已存在拒绝、分支名脚本安全校验、
+  默认预览、`--yes` 执行；`workspace.manage` 能力、审计先行（`worktree_add`）、gitbash 运行时
+  执行 `git worktree add`，成功后重列清单。面 `worktree.add` 登记，矩阵同步；
+  `docs/git/worktree.md` 记录限制。bin 201、cui 32、domain 92、frontend_parity 10 通过。
+  会话 cwd、设备分组设置页与异步删除未取得。
 - **投影用户输入行带 can_edit（2026-12-14，T464 续）**：投影 schema 升至 v4，用户输入行新增
   `can_edit`（additive），由 `edit::can_edit_user_message` 单一裁决——最后一条用户输入且无
   进行中回合为真；`projection.js` 常量同步。2 项投影测试（最后一条／进行中）与 app 491、

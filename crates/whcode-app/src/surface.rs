@@ -2378,6 +2378,30 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 受管 worktree 创建（T466／FR-836）：写面——默认预览，`--yes` 执行并审计；
+    // 目录名必须是单个普通分量，目标已存在即拒绝。
+    SurfaceEntry {
+        id: "worktree.add",
+        kind: SurfaceKind::Command,
+        capability: Capability::WorkspaceManage,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::PreviewConfirm,
+        audited: true,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session worktree-add <name>（默认预览，--yes 执行）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     // 受管 worktree 删除（T466／FR-836）：破坏族——默认预览，`--yes` 执行并审计；
     // 只允许删除受管根内的非主条目（锁定条目拒绝）。
     SurfaceEntry {

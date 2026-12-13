@@ -49,6 +49,8 @@ pub enum AuditAction {
     PreimageRestore,
     /// 删除受管 worktree（T466／FR-836；破坏族，审计失败即不执行）。
     WorktreeRemove,
+    /// 创建受管 worktree（T466／FR-836；写面，审计失败即不执行）。
+    WorktreeAdd,
 }
 
 impl AuditAction {
@@ -73,6 +75,7 @@ impl AuditAction {
             Self::ApprovalDecided => "approval_decided",
             Self::PreimageRestore => "preimage_restore",
             Self::WorktreeRemove => "worktree_remove",
+            Self::WorktreeAdd => "worktree_add",
         }
     }
 }
