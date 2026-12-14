@@ -4352,7 +4352,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `last_user_ordinal` 规则；1 项 app 测试（最后一条／进行中／无消息）通过，app 476、gui 104
   全绿。**续（2026-12-14，投影 can_edit）**：投影用户输入行新增 `can_edit`（schema v4，
   additive），由 `edit::can_edit_user_message` 单一裁决：最后一条用户输入且无进行中回合为真；
-  `projection.js` 常量同步为 4。2 项测试（最后一条／进行中）与 app 491 全绿。**未取得**：
+  `projection.js` 常量同步为 4。2 项测试（最后一条／进行中）与 app 491 全绿。**续（2026-12-14，
+  文档）**：`docs/ui/conversation-turn-navigator.md` 与 `docs/ui/user-message-plain-text.md`
+  登记 rail 阈值／几何、纯文本渲染、编辑计划、单一裁决点与回退语义。**未取得**：
   Web／CUI 的编辑入口消费该字段；故不勾选。
 
 - [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与

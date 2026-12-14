@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **轮次导航与用户消息面登记（2026-12-14，T464 续）**：`docs/ui/conversation-turn-navigator.md`
+  与 `docs/ui/user-message-plain-text.md` 登记 rail 阈值／几何、用户消息纯文本渲染、编辑计划、
+  `can_edit` 单一裁决点与回退不改写事件的语义。
 - **Composer 附件面登记（2026-12-14，T463 续）**：`docs/ui/chat-file-attachments.md` 登记附件上限
   10、类型分类、预览路由、MIME 规范化与编辑重置的已落行为，以及选择 UI／上传接线／PDF 页数
   分支的缺口。
