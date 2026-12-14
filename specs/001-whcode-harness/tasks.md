@@ -4317,7 +4317,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `CommandExecutor::edit_replace`（默认显式不支持）接工作区；GUI 编辑状态条新增“重置文件”开关
   （默认关，发送后复位），勾选走 `edit_replace`、未勾选保持原回退。3 项 app 测试（前像写回、
   未勾选不动文件、无工具只回退）与 1 项 GUI 测试（开关与命令分派）通过；app 475、gui 104
-  全绿。**未取得**：附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、上传接线；故不勾选。
+  全绿。**续（2026-12-14）**：`docs/ui/chat-file-attachments.md` 登记分类、预览路由、MIME
+  规范化与编辑重置的已落行为，以及选择 UI／上传接线／PDF 页数分支的缺口。**未取得**：
+  附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、上传接线；故不勾选。
 
 - [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。

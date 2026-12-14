@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **Composer 附件面登记（2026-12-14，T463 续）**：`docs/ui/chat-file-attachments.md` 登记附件上限
+  10、类型分类、预览路由、MIME 规范化与编辑重置的已落行为，以及选择 UI／上传接线／PDF 页数
+  分支的缺口。
 - **会话摘要面板登记（2026-12-14，T462 续）**：`docs/ui/chat-summary-panel.md` 登记四类胶囊
   顺序、Changes 与 Git 分离、Activity 批次计数与停止只在详情、Todo 快照与批次边界，以及
   手机端不排期的差异。
