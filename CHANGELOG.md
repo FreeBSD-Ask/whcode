@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **V4 协议规范文档（2026-12-14，T461 续）**：`docs/v4-refactor/10-protocol-spec.md` 登记快照／
+  增量／恢复／错误四类帧、六种应用结论（applied／duplicate／gap／epoch_mismatch／
+  schema_mismatch／no_base）、版本与行身份口径，以及多端并发订阅的缺口。
 - **手机远控边界登记（2026-12-14，T477）**：`docs/web-remote-control/` 两份文档登记远端主机
   一键更新与事件推送的边界（默认关闭、不新增公网监听、推送非事实源、确认后同目标重试），
   明确不排期、不进入验收。
