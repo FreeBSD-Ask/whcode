@@ -4318,8 +4318,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （默认关，发送后复位），勾选走 `edit_replace`、未勾选保持原回退。3 项 app 测试（前像写回、
   未勾选不动文件、无工具只回退）与 1 项 GUI 测试（开关与命令分派）通过；app 475、gui 104
   全绿。**续（2026-12-14）**：`docs/ui/chat-file-attachments.md` 登记分类、预览路由、MIME
-  规范化与编辑重置的已落行为，以及选择 UI／上传接线／PDF 页数分支的缺口。**未取得**：
-  附件选择／拖拽 UI、PDF 页数分支（需 pdfinfo）、上传接线；故不勾选。
+  规范化与编辑重置的已落行为，以及选择 UI／上传接线／PDF 页数分支的缺口。**续（2026-12-14，
+  GUI 选择 UI）**：`whcode-gui` 新增附件选择面板——候选与 `@ 文件` 同源取 `FileIndex`，
+  未接入索引时显式提示而非伪造候选；按路径去重，数量上限 10 超限拒绝并给出上限反馈；选中后由
+  `media::classify_attachment` 归类，chip 显示文件名与类别并可移除。11 个 `gui.attachment.*`
+  键 ×16 套文案并同步 PO。2 项 gui 测试（第 11 项拒绝且计数不变、移除后计数下降且视图可构建）
+  通过。**未取得**：拖拽 UI、上传字节接线、PDF 页数分支（需 pdfinfo）、附件预览跳转；
+  故不勾选。
 
 - [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
@@ -4652,9 +4657,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   导出固定到工作区相对路径（装配根拒绝绝对路径／`..`／越界、创建父目录、不覆盖既有文件）。
   `WorkspaceShareSource` 复用同一工作区连接，确认令牌原样回传。10 键 ×16 套文案并同步 PO。
   gui 119（新增预检／确认／取消 1 项）、bin 201、domain 92 全绿。**续（2026-12-14，文档）**：
-  `docs/conversation-share-v1.md` 登记包格式、脱敏边界、降级分组与两段式确认。**未取得**：
-  Web 分享确认路由、撤销／删除确认（本地导出无签名 URL 与服务端 TTL，告知时长不适用）；
-  故不勾选。
+  `docs/conversation-share-v1.md` 登记包格式、脱敏边界、降级分组与两段式确认。**续（2026-12-14，
+  Web 两段式）**：`whcode-web` 新增 `POST /api/sessions/share/plan` 与
+  `POST /api/sessions/share/export`：预检返回材料计数、降级摘要与确认令牌而不写盘；导出携带
+  `confirm_token`，命中工作区内相对路径白名单后才写盘，绝对路径、`..`、越界与令牌不符一律拒绝。
+  登记表 `session.share` 的 Web 列翻为已实现、`Confirmation` 置 `PreviewConfirm`；两条路由入
+  `surface_map` 与契约测试。矩阵 `session.share` 行四端同步为“已实现｜部分｜已实现｜已实现”。
+  3 项 web 测试（预检不写盘、错误确认令牌拒绝无残留、越界路径拒绝）通过。**未取得**：
+  撤销／删除确认（本地导出无签名 URL 与服务端 TTL，告知时长不适用）；故不勾选。
 
 - [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
@@ -4691,8 +4701,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   迁移计划）**：新增 `whcode_app::data_directory` 纯裁决——源／目标非空且不得相同、不得互相
   包含（防递归复制与覆盖源）、源版本必须匹配 `MIGRATION_SCHEMA_VERSION`；给出有序步骤
   （校验源→备份→复制→校验目标→切换）、备份路径与失败回滚计划（恢复备份到源、清理半成品
-  目标）。3 项测试（步骤与回滚同源、同目录／嵌套拒绝、版本与空路径拒绝）通过。**未取得**：
-  系统注册表／LaunchServices 注册与注销、向运行中实例投递、迁移的真实执行与回滚证据、
+  目标）。3 项测试（步骤与回滚同源、同目录／嵌套拒绝、版本与空路径拒绝）通过。**续
+  （2026-12-14，关联命令计划）**：`file_association` 推进到可执行命令计划——
+  `registration_plan(scope, executable)` 只为登记类型生成 `Register` 动作（空／相对路径返回空
+  计划而非猜路径，作用域不进入计划内容），`windows_commands`／`windows_commands_for` 展开为
+  `reg.exe` 逐段 argv（`HKCU`／`HKLM` 双根键），扩展名限 ASCII 字母数字、执行文件路径禁控制字符
+  与双引号，非法条目跳过不修正；两者只构造参数，不启动进程、不写注册表。6 项测试（计划闭集、
+  空执行文件、单段 argv 与引号、注销同源、注入字符跳过、作用域换根键）通过。**未取得**：
+  系统注册表／LaunchServices 的实际执行与回滚、向运行中实例投递、迁移的真实执行与回滚证据、
   更新签名校验链；故不勾选。
 
 - [ ] T477（FR-847／TB-19／ADR-123）手机远控一键更新远端与事件推送：远端 Server 过旧时经

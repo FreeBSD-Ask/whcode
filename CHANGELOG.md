@@ -13,6 +13,17 @@
 
 ### 变更
 
+- **GUI 附件选择面板（2026-12-14，T463 续）**：`whcode-gui` 新增附件入口与选择面板，候选与
+  `@ 文件` 同源（未接入索引时显式提示），按路径去重、上限 10 超限拒绝并反馈、类别 chip 可移除；
+  11 个 `gui.attachment.*` 键 ×16 套文案并同步 PO。gui 123（新增 2 项）通过。拖拽、上传字节、
+  PDF 页数分支与预览跳转未取得。
+- **Web 会话分享两段式（2026-12-14，T474 续）**：`POST /api/sessions/share/plan|export` 接线，
+  预检不写盘、携带 `confirm_token` 才导出且限定工作区相对路径；登记表 Web 列翻实现并置
+  `PreviewConfirm`，矩阵同步。3 项 web 测试通过。撤销／删除确认与服务端 TTL 告知未取得。
+- **文件关联命令计划（2026-12-14，T476 续）**：`whcode-platform::file_association` 新增
+  `registration_plan` 与 `windows_commands`／`_for`，把登记／注销动作展开为 `reg.exe` 逐段
+  argv（HKCU／HKLM），字符集校验后跳过非法条目；只构造参数、不执行。6 项测试通过。实际注册
+  执行、单实例投递、更新签名链未取得。
 - **会话详情二级顶栏（2026-12-14，T465 续）**：会话详情顶部显示“项目 › 当前视图”面包屑，
   点项目名保存草稿、清除选中并回到会话列表。gui 121（新增 1 项）通过。暂存／提交写面未取得。
 - **Composer 编辑态文档（2026-12-14，T464 续）**：`docs/ui/composer-edit-mode.md` 登记可编辑性
@@ -22,7 +33,8 @@
 - **数据目录文档（2026-12-14，T476 续）**：`docs/desktop/configurable-data-directory.md` 登记当前
   目录口径、迁移计划的路径互斥／版本校验／备份回滚，以及真实执行与配置入口的缺口。
 - **文件关联面文档（2026-12-14，T476 续）**：`docs/desktop/open-file-with-zcode.md` 登记关联纯
-  模型（类型闭集、启动参数有界、最近聚焦窗口）与未取得的系统注册／注销、单实例投递。
+  模型（类型闭集、启动参数有界、最近聚焦窗口）、`registration_plan`／`windows_commands` 命令
+  计划与字符集校验，以及未取得的注册执行、单实例投递。
 - **会话索引文档（2026-12-14，T461 续）**：`docs/v4-refactor/14-sessions-index.md` 登记索引
   字段、过滤／排序／分页／内容检索行为与投影绑定，列出手机对照与增量更新的缺口。
 - **时间线权威文档（2026-12-14，T461 续）**：`docs/v4-refactor/16-timeline-authority-plan.md`

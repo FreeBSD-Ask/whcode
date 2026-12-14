@@ -2323,8 +2323,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **部分取证（2026-12-08）**：数量上限 10（10 个通过、11 个拒绝，ADR-112 §7）；附件分类与
   预览落点判定、TypeScript 扩展名的视频 MIME 归一有单元测试；media 12 项全绿。
   **续（2026-12-14）**：编辑态“同时重置文件”已落（先写回前像再回退，失败中止，GUI 开关）；
-  `docs/ui/chat-file-attachments.md` 登记已落行为与缺口。**未取得**：
-  附件选择／拖拽 UI、PDF 页数分支、上传接线；故不勾选。
+  `docs/ui/chat-file-attachments.md` 登记已落行为与缺口。**续（2026-12-14，GUI 选择 UI）**：
+  附件选择面板与 `@ 文件` 同源（未接入索引显式提示）、去重与上限 10 拒绝、类别 chip 可移除，
+  11 键 ×16 文案同步。**未取得**：
+  拖拽 UI、上传字节接线、PDF 页数分支、附件预览跳转；故不勾选。
 
 - [ ] Check 536: [missing] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在
@@ -2483,9 +2485,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   会话标识。**续（2026-12-14）**：GUI 两段式确认已落——`ShareSource` 由装配根实现，顶栏分享
   入口只在选中会话时出现；确认面板显示事件／任务计数、截断与降级条数，确认才凭令牌导出、取消
   不生成包；导出路径固定为工作区相对路径，越界／绝对路径／已存在目标均拒绝。gui 119（新增
-  预检／确认／取消 1 项）、bin 201、domain 92 通过；10 键 ×16 套文案同步 PO。
-  **未取得**：Web 分享确认路由、撤销／删除确认、服务端 TTL 告知（本地导出无签名 URL，不适用）；
-  故不勾选。
+  预检／确认／取消 1 项）、bin 201、domain 92 通过；10 键 ×16 套文案同步 PO。**续
+  （2026-12-14，Web 两段式）**：`POST /api/sessions/share/plan|export` 已接线，预检不写盘、
+  携带 `confirm_token` 才导出，工作区相对路径白名单外的目标与错误令牌一律拒绝；登记表 Web 列
+  翻实现并置 `PreviewConfirm`，3 项 web 测试通过。**未取得**：
+  撤销／删除确认、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
 
 - [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前
@@ -2505,8 +2509,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   回滚且备份可查询；更新包签名不符拒绝安装；自动更新默认关闭或显式确认。（来源：任务书 v6 TB-19；ADR-123／NFR-218）
   **部分取证（2026-12-08）**：`file_association` 的登记类型闭集、启动参数分类与附件计数、
   最近聚焦主窗口选择有 4 项单测。**续（2026-12-14）**：`whcode_app::data_directory` 迁移计划
-  （路径互斥、版本校验、有序步骤、备份与回滚计划）3 项单测通过。**未取得**：系统注册与注销、
-  投递到运行中实例、迁移的真实执行与回滚、更新签名校验链；故不勾选。
+  （路径互斥、版本校验、有序步骤、备份与回滚计划）3 项单测通过。**续（2026-12-14，关联命令
+  计划）**：`registration_plan` 只为登记类型出 `Register`，`windows_commands`／`_for` 展开
+  `reg.exe` 逐段 argv（HKCU／HKLM），非法扩展名与路径跳过；6 项测试（闭集、空执行文件、argv
+  形态、注销同源、注入跳过、换根键）。**未取得**：注册与注销的实际执行、投递到运行中实例、
+  迁移的真实执行与回滚、更新签名校验链；故不勾选。
 
 - [ ] Check 549: [missing] 手机远控一键更新远端与事件推送（FR-847／Task T477）：来源：
   `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md`。
