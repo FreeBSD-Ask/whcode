@@ -17,6 +17,8 @@
 //! 已知限制（威胁模型见 ADR-057）：标题、任务标题与验收条件、事件正文属自由文本，
 //! 脱敏只识别字段名与已知令牌模式；自由文本中的秘密需分享者自行复核。
 
+use std::fs::File;
+use std::io::Read;
 use std::path::Path;
 
 use duckdb::Connection;
@@ -36,6 +38,8 @@ pub const MAX_SHARE_EVENTS: usize = 2_000;
 pub const MAX_SHARE_BYTES: usize = 16 * 1024 * 1024;
 /// 降级摘要最多列出的条目数（跨分组共享；其余只计数量）。
 pub const MAX_SHARE_ISSUES: usize = 5;
+/// 分享包文件字节上限（含外层 `sha256` 包装与排版；撤销时读取同口径）。
+pub const MAX_SHARE_FILE_BYTES: usize = 32 * 1024 * 1024;
 
 /// 分享降级问题类别；枚举顺序即分组展示顺序（文件类在前）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -430,6 +434,141 @@ pub fn export_session(
     }
     let materials = collect_materials(conn, policy, actor, session_id)?;
     write_materials(&materials, out, now_ms)
+}
+
+/// 撤销（删除）本地分享包的预检结果：绑定具体文件的自校验和。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShareRevokePlan {
+    /// 待删除文件路径（原样回显）。
+    pub path: String,
+    /// 文件字节数。
+    pub bytes: usize,
+    /// 确认令牌＝文件内 body 的规范 JSON SHA-256。
+    pub confirmation: String,
+}
+
+/// 撤销（删除）本地分享包的确认结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShareRevoke {
+    /// 已删除文件路径（原样回显）。
+    pub path: String,
+    /// 被删除文件字节数。
+    pub bytes: usize,
+}
+
+/// 读取并校验分享包文件：返回（文件字节数，原 body，自校验和）。
+///
+/// 只接受本仓库导出格式（`kind = whcode-session-share` 且 sha256 与 body 重算一致），
+/// 其它 JSON、被改动或损坏的文件一律拒绝，避免把撤销入口变成任意文件删除。
+fn read_share_document(path: &Path) -> Result<(usize, Value, String), WhError> {
+    let file = File::open(path).map_err(|err| {
+        WhError::new(
+            ErrorCode::NotFound,
+            format!("分享包不存在或不可读：{}（{err}）", path.display()),
+        )
+    })?;
+    let declared = file
+        .metadata()
+        .map_err(|err| WhError::new(ErrorCode::IoError, format!("读取分享包元数据失败：{err}")))?
+        .len();
+    if declared > MAX_SHARE_FILE_BYTES as u64 {
+        return Err(WhError::invalid_state(format!(
+            "分享包文件超过读取上限 {MAX_SHARE_FILE_BYTES} 字节：拒绝撤销"
+        )));
+    }
+    let mut reader = file.take(MAX_SHARE_FILE_BYTES as u64 + 1);
+    let mut bytes = Vec::new();
+    reader
+        .read_to_end(&mut bytes)
+        .map_err(|err| WhError::new(ErrorCode::IoError, format!("读取分享包失败：{err}")))?;
+    if bytes.len() > MAX_SHARE_FILE_BYTES {
+        return Err(WhError::invalid_state(format!(
+            "分享包文件超过读取上限 {MAX_SHARE_FILE_BYTES} 字节：拒绝撤销"
+        )));
+    }
+    let document: Value = serde_json::from_slice(&bytes)
+        .map_err(|_| WhError::invalid_state("目标不是有效的分享包 JSON，拒绝删除"))?;
+    let stored = document
+        .get("sha256")
+        .and_then(Value::as_str)
+        .ok_or_else(|| WhError::invalid_state("目标缺少 sha256，拒绝删除"))?;
+    let body = document
+        .get("body")
+        .ok_or_else(|| WhError::invalid_state("目标缺少 body，拒绝删除"))?;
+    if body.get("kind").and_then(Value::as_str) != Some("whcode-session-share") {
+        return Err(WhError::invalid_state(
+            "目标不是 WHCode 会话分享包，拒绝删除",
+        ));
+    }
+    let canonical = canonicalize(body);
+    let canonical_bytes = serde_json::to_vec(&canonical)
+        .map_err(|err| WhError::new(ErrorCode::Internal, format!("分享包序列化失败：{err}")))?;
+    let digest = crate::cert::sha256_hex(&canonical_bytes);
+    if digest != stored {
+        return Err(WhError::invalid_state(
+            "分享包自校验和不符（文件被改动或损坏），拒绝删除",
+        ));
+    }
+    Ok((bytes.len(), canonical, digest))
+}
+
+/// 撤销分享包前的预检：校验文件确为分享包并给出确认令牌；不删除文件。
+///
+/// # Errors
+///
+/// 缺 [`Capability::SessionRead`]、路径为空、文件不存在／超限／不是本仓库分享包或
+/// 自校验和不符时返回 [`WhError`]。
+pub fn plan_revoke(
+    policy: &dyn Policy,
+    actor: &Actor,
+    path: &Path,
+) -> Result<ShareRevokePlan, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    if path.as_os_str().is_empty() {
+        return Err(WhError::invalid_state("撤销分享必须给出文件路径"));
+    }
+    let (bytes, _body, confirmation) = read_share_document(path)?;
+    Ok(ShareRevokePlan {
+        path: path.display().to_string(),
+        bytes,
+        confirmation,
+    })
+}
+
+/// 带二次确认的撤销（删除）：令牌必须等于当前文件重算的自校验和。
+///
+/// 预检后文件被替换或改动时拒绝且不删除；只删除通过分享包校验的文件。
+///
+/// # Errors
+///
+/// 缺能力、路径为空、文件不存在／超限／不是分享包、令牌不符或删除失败时返回
+/// [`WhError`]。
+pub fn revoke_export_confirmed(
+    policy: &dyn Policy,
+    actor: &Actor,
+    path: &Path,
+    confirmation: &str,
+) -> Result<ShareRevoke, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    if path.as_os_str().is_empty() {
+        return Err(WhError::invalid_state("撤销分享必须给出文件路径"));
+    }
+    let (bytes, _body, digest) = read_share_document(path)?;
+    if digest != confirmation {
+        return Err(WhError::invalid_state(
+            "分享包在预检后已变化（或确认令牌不符）：请重新预检并确认",
+        ));
+    }
+    std::fs::remove_file(path).map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("删除分享包失败：{}（{err}）", path.display()),
+        )
+    })?;
+    Ok(ShareRevoke {
+        path: path.display().to_string(),
+        bytes,
+    })
 }
 
 /// 分页读取事件并按 `redacted` 级脱敏；返回（事件值，是否截断）。
@@ -889,6 +1028,51 @@ mod tests {
         assert_eq!(exported.events, 2);
         let text = std::fs::read_to_string(&out).expect("读文件");
         assert!(!text.contains("S-1"), "分享包不写会话标识");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T474：撤销须先预检取令牌；令牌不符不删除，匹配才删除。
+    #[test]
+    fn revoke_requires_matching_confirmation_and_deletes_only_share_bundle() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-1", "撤销会话", "active", 1_000).expect("创建");
+        insert_event(&conn, 1, "S-1", r#"{"prompt":"你好"}"#);
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("revoke");
+        let out = dir.join("share.json");
+        export_session(&conn, &policy, &actor, "S-1", &out, 2_000).expect("导出");
+
+        let plan = plan_revoke(&policy, &actor, &out).expect("撤销预检");
+        assert!(plan.bytes > 0);
+        assert!(out.exists(), "预检不删除文件");
+
+        let wrong = revoke_export_confirmed(&policy, &actor, &out, "not-the-token")
+            .expect_err("令牌不符必须拒绝");
+        assert!(wrong.to_string().contains("重新预检"), "{wrong}");
+        assert!(out.exists(), "令牌不符不得删除");
+
+        let revoked =
+            revoke_export_confirmed(&policy, &actor, &out, &plan.confirmation).expect("确认后删除");
+        assert_eq!(revoked.bytes, plan.bytes);
+        assert!(!out.exists(), "确认后文件删除");
+
+        let missing = plan_revoke(&policy, &actor, &out).expect_err("已删除文件不可再预检");
+        assert!(missing.to_string().contains("不存在"), "{missing}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T474：撤销入口只删除符合分享包格式与自校验和的文件，普通 JSON 显式拒绝。
+    #[test]
+    fn revoke_rejects_non_share_files() {
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let dir = temp_dir("revoke-guard");
+        let plain = dir.join("plain.json");
+        std::fs::write(&plain, r#"{"kind":"other","note":"keep"}"#).expect("写入");
+        let rejected = plan_revoke(&policy, &actor, &plain).expect_err("非分享包必须拒绝");
+        assert!(rejected.to_string().contains("拒绝删除"), "{rejected}");
+        assert!(plain.exists(), "拒绝后不得删除");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
