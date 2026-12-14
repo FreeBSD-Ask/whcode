@@ -136,3 +136,19 @@
 
 复审触发维持原口径；本轮教训（cargo 1.100 布局 + 相对 env + 静默复制）登记
 `whcode-verification-and-gotchas` 记忆第 63 条。
+
+## 修订记录（2026-12-14，补丁版 1.100.0 → 1.100.1）
+
+- **触发**：用户指令“所有软件、工具都使用最新版本，严禁非显式降级”（2026-12-14 全量复核）。
+  上游 rust-lang/rust 最新 release 为 `1.100.1`（2026-11-27 发布），本仓 `rust-toolchain.toml`
+  仍锁 `1.100.0`；本机目录 override 指向 `stable`（1.100.1），形成“仓库锁 A、本机跑 B”的漂移。
+- **决策**：`rust-toolchain.toml` `channel` 改为 `1.100.1`；CI 全部 `--default-toolchain` 与
+  `RUSTUP_TOOLCHAIN` 同步；workspace `rust-version` 维持 `1.100`（MSRV 只声明主次版本，
+  补丁版不改变下限）；README／CONTRIBUTING／AGENTS／宪法中的当前锁定值同步。
+- **证据**：本机 `rustc -vV` 为 `1.100.1 (20ddd0171 2026-11-25)`；`1.100.1-x86_64-pc-windows-gnullvm`
+  与 `1.100.1-aarch64-pc-windows-msvc` 工具链均可由 rustup 安装；全量构建、clippy、测试与
+  xtask 门禁在本提交复跑（CI 结论仍以 Actions 日志为准，ADR-037）。
+- **代价与和解**：补丁版升级会失效 rustc／clippy 相关构建缓存（一次性重建）；不升级则保留
+  已知漂移，违反用户指令与可复现性。选择升级。
+- **失效条件**：上游 1.100.2 或更高补丁发布后，本记录即过时；复审触发为
+  `rustup check` 报出锁定的 1.100.1 有新补丁。

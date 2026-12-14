@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **工具链与依赖更新（2026-12-14，全量复核）**：Rust 1.100.0 → 1.100.1（ADR-069 追加修订
+  记录）；`cargo update` 升级 semver 兼容依赖（rustls 0.23.49、tokio 1.54.2、serde 1.0.230
+  等）；rustls 加密提供者由 ring 切换为 aws-lc-rs（0.23.48 起 ring 提供者因缺少后量子算法
+  被弃用，aws-lc-rs 已由 russh 带入工作区）；CI action 清单刷新（codeql-action v4.39.6、
+  freebsd-vm v1.6.1，工作流 SHA 与版本注释同步）；doctor 的
+  `max_temp_directory_size_mb` 默认 512 MiB，并移除日志中的假 API Key 字面量。
+
 - **GUI 附件拖拽与预览（2026-12-14，T463 续）**：窗口 `FileDropped` 按注入的工作区根归一为
   相对路径后入附件（越界／未注入根显式反馈）；附件标签按落点进只读预览面板，不可预览类型与
   未接入预览器显式反馈；`media::read_attachment_bytes` 做工作区校验与单件上限（超限不截断）。

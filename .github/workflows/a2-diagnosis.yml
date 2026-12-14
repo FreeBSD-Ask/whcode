@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: 在 FreeBSD VM 中构建测试二进制并回环取证
         id: a2_vm
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           # 只写主版本：action 自动取最新 15.x 点版本（与 platform 矩阵同款）。
           release: "15"
@@ -83,7 +83,7 @@ jobs:
                 exit 1
               fi
               chmod +x "$rustup_init"
-              "$rustup_init" -y --profile minimal --default-toolchain 1.100.0
+              "$rustup_init" -y --profile minimal --default-toolchain 1.100.1
               rm -f "$rustup_init"
             fi
             echo "rustc_version=$(rustc --version)" >> "$progress"

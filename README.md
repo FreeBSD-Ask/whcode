@@ -45,8 +45,9 @@ M0—M6、M8 与四端对等收口已实现，M7 SSH 服务端已实现。稳定
 
 ## 构建与运行
 
-需要 Rust 1.100.0（`rust-toolchain.toml` 已锁定）、LLVM 系列工具链（rustc gnullvm ＋ llvm-mingw，安装见 `python .github/scripts/setup-windows-llvm.py`）与 Python 3；
-不使用任何 GNU 工具链。
+需要 Rust 1.100.1（`rust-toolchain.toml` 已锁定）与 LLVM 系列工具链（rustc gnullvm ＋ llvm-mingw，
+安装见 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm`）；
+仓库工具链一律 Rust，不依赖 Python 或 Node.js；不使用任何 GNU 工具链。
 
 ```powershell
 # 首次构建前拉取并校验 DuckDB 动态库（SHA256）

@@ -4541,7 +4541,7 @@ mod tests {
         let mut roots = rustls::RootCertStore::empty();
         roots.add(cert.clone()).expect("加入信任根");
         let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_protocol_versions(rustls::DEFAULT_VERSIONS)
         .expect("客户端协议版本")
@@ -5190,7 +5190,7 @@ mod tests {
         let mut roots = rustls::RootCertStore::empty();
         roots.add(server.cert.clone()).expect("加入信任根");
         let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
+            rustls::crypto::aws_lc_rs::default_provider(),
         ))
         .with_protocol_versions(rustls::DEFAULT_VERSIONS)
         .expect("客户端协议版本")

@@ -782,10 +782,7 @@ fn doctor(args: &[String]) {
         );
     }
 
-    logger.log(
-        logging::Level::Info,
-        "doctor 完成（api_key=sk-do-not-leak-123 已在日志路径脱敏）",
-    );
+    logger.log(logging::Level::Info, "doctor 完成（凭据已在日志路径脱敏）");
     // 调试级诊断（仅 `--verbose` 时可见）——同时是 `Debug` 门限的实际使用路径。
     if args.iter().any(|a| a == "--verbose") {
         logger.log(

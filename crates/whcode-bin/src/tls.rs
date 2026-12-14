@@ -62,24 +62,26 @@ const _: () = assert!(TLS_READ_CHUNK <= MAX_TLS_CIPHERTEXT);
 pub fn server_config(cert_pem: &str, key_pem: &str) -> Result<Arc<ServerConfig>, WhError> {
     let chain = parse_certificate_chain(cert_pem)?;
     let key = parse_private_key(key_pem)?;
-    // 显式使用 ring 提供者：不依赖“进程默认提供者”的安装顺序，也避免
+    // 显式使用 aws-lc-rs 提供者：不依赖“进程默认提供者”的安装顺序，也避免
     // `ServerConfig::builder()` 在无法解析提供者时 panic（ADR-040 决策 5 的单一提供者）。
-    let config =
-        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_protocol_versions(rustls::DEFAULT_VERSIONS)
-            .map_err(|err| {
-                WhError::parse_error(format!(
-                    "入站 TLS 协议版本不可用：{err}；请确认构建启用了 ring 提供者与 TLS 1.2／1.3"
-                ))
-            })?
-            .with_no_client_auth()
-            .with_single_cert(chain, key)
-            .map_err(|err| {
-                WhError::parse_error(format!(
-                    "构造入站 TLS 服务端配置失败：{err}；请确认证书链与私钥匹配（同一密钥对），\
+    // 0.23.48 起 ring 提供者因缺少后量子算法被弃用；aws-lc-rs 已由 `whcode-app` 带入工作区。
+    let config = ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(rustls::DEFAULT_VERSIONS)
+    .map_err(|err| {
+        WhError::parse_error(format!(
+            "入站 TLS 协议版本不可用：{err}；请确认构建启用了 aws-lc-rs 提供者与 TLS 1.2／1.3"
+        ))
+    })?
+    .with_no_client_auth()
+    .with_single_cert(chain, key)
+    .map_err(|err| {
+        WhError::parse_error(format!(
+            "构造入站 TLS 服务端配置失败：{err}；请确认证书链与私钥匹配（同一密钥对），\
              且私钥为未加密的 PKCS#8／PKCS#1／SEC1 PEM（ADR-040 决策 3）"
-                ))
-            })?;
+        ))
+    })?;
     Ok(Arc::new(config))
 }
 
@@ -499,7 +501,7 @@ mod tests {
             .expect("加入信任根");
         Arc::new(
             rustls::ClientConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
+                rustls::crypto::aws_lc_rs::default_provider(),
             ))
             .with_protocol_versions(rustls::DEFAULT_VERSIONS)
             .expect("客户端协议版本")

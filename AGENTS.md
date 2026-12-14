@@ -47,7 +47,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   DragonFly 仅支持 SSH 远程开发**（作为被 Windows/FreeBSD 内置 SSH 客户端连入的目标，
   不要求原生工具链/引擎——ADR-013 修订 2026-11-03 用户指令，DragonFly 同日追加同待遇）；
   三者代码与文档保留，不作验收结论；
-- 不使用任何 GNU 工具链；Rust 锁定 1.100.0（`rust-toolchain.toml`，2026-11-14 用户指令，ADR-069），MSRV 声明为 1.100；
+- 不使用任何 GNU 工具链；Rust 锁定 1.100.1（`rust-toolchain.toml`，2026-11-14 用户指令，ADR-069），MSRV 声明为 1.100；
 - **数据库工具链与 Rust 内存安全（2026-11-30 用户指令，任务书 v3.1 TB-01—TB-05）**：
   DuckDB 引擎与 CLI 已锁 2.0.1、crate `=1.20001.0`（2026-11-30 实施，见
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链

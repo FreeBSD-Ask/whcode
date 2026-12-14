@@ -334,9 +334,13 @@ fn client_config(roots: &[Vec<u8>]) -> Result<rustls::ClientConfig, WhError> {
             "生效信任根为 0 份：不得以空信任集发起 TLS 握手（ADR-040 决策 2）",
         ));
     }
-    Ok(rustls::ClientConfig::builder()
-        .with_root_certificates(store)
-        .with_no_client_auth())
+    Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|err| WhError::invalid_state(format!("出站 TLS 协议版本不可用：{err}")))?
+    .with_root_certificates(store)
+    .with_no_client_auth())
 }
 
 /// 以给定信任根完成一次握手（`probe` 的实体；测试经此注入系统库根集合）。
@@ -613,10 +617,14 @@ mod tests {
 
     impl TestServer {
         fn start(chain: Vec<CertificateDer<'static>>, key: Vec<u8>) -> Self {
-            let config = rustls::ServerConfig::builder()
-                .with_no_client_auth()
-                .with_single_cert(chain, PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key)))
-                .expect("测试服务端 TLS 配置");
+            let config = rustls::ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::aws_lc_rs::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .expect("测试服务端 TLS 协议版本")
+            .with_no_client_auth()
+            .with_single_cert(chain, PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key)))
+            .expect("测试服务端 TLS 配置");
             let ipv4 = TcpListener::bind(("127.0.0.1", 0)).expect("绑定回环测试端口");
             let port = ipv4.local_addr().expect("读取本地端口").port();
             let mut listeners = vec![ipv4];

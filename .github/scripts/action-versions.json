@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-03",
+  "checked_at": "2026-12-14",
   "source": "GitHub API releases/latest；无 release 时取最高语义化 tag；SHA 由 commits/{tag} 解析",
   "actions": {
     "actions/cache": {
@@ -23,12 +23,12 @@
       "sha": "30cde56b87a128507bebea9531205087890ee360"
     },
     "github/codeql-action": {
-      "version": "v4.39.5",
-      "sha": "915412ff23e8b7659517e607487dbeae018f2934"
+      "version": "v4.39.6",
+      "sha": "819595899d1cfe1cc8699600736abce75d59edb3"
     },
     "vmactions/freebsd-vm": {
-      "version": "v1.6.0",
-      "sha": "811efaaac0668df8bfb8308c3ec997b5ab50037b"
+      "version": "v1.6.1",
+      "sha": "ce0e1b31d546d0c27ad43c9ec18f10bca2487915"
     },
     "vmactions/netbsd-vm": {
       "version": "v1.5.3",

@@ -27,7 +27,7 @@ tar = "0.4.46"
 # 设为可选：ring 含 C 代码，若不门控会把 ~30 个 crate 带进每一条 `cargo run -p whcode-dev`
 # 与 arm64 lane 的主机编译（cc-rs 会选中 PATH 上 llvm-mingw 的 clang 编 msvc 目标，实测
 # `assert.h` 缺失）。默认特性不含它，只有 `web-smoke` 门禁按需 `--features web-smoke`。
-rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"], optional = true }
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs", "logging"], optional = true }
 rustls-pki-types = { version = "1.15.1", features = ["std"], optional = true }
 # T457／ADR-121：进程 RSS／累计 CPU 采样（测量门禁）。精确锁版本、只开 system 特性；
 # 默认特性不含它，普通门禁的依赖图与编译面不变。

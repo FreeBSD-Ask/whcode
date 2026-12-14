@@ -36,7 +36,7 @@ edition = "2024"
 #     （BSD 移出验收范围）实质削弱：BSD 延后期间 MSRV 跟随锁定工具链，解锁 MSRV
 #     受限依赖的新版本（uuid ≥1.29 等）。复审触发：ADR-013 范围恢复时，按当时
 #     pkg/pkgsrc rust 版本重新评估下限。
-#   - 可复现构建 = `rust-toolchain.toml` 锁定的 1.100.0（rustup 自动配给）。
+#   - 可复现构建 = `rust-toolchain.toml` 锁定的 1.100.1（rustup 自动配给）。
 # MSRV 与锁定工具链一致；构建与验收一律以锁定工具链为准。
 rust-version = "1.100"
 publish = false

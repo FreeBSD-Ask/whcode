@@ -53,8 +53,10 @@ Performance percentiles currently come from the Windows channel only. See
 
 ## Build and run
 
-You need Rust 1.100.0 (pinned in `rust-toolchain.toml`), the LLVM-series toolchain (rustc gnullvm + llvm-mingw, installed via `python .github/scripts/setup-windows-llvm.py`) and Python 3. No
-GNU toolchain is used anywhere.
+You need Rust 1.100.1 (pinned in `rust-toolchain.toml`) and the LLVM-series toolchain (rustc gnullvm
++ llvm-mingw, installed via `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask --
+setup-windows-llvm`). The repository toolchain is Rust-only and does not require Python or Node.js;
+no GNU toolchain is used anywhere.
 
 ```powershell
 # Fetch and verify the DuckDB shared library once before the first build (SHA256)

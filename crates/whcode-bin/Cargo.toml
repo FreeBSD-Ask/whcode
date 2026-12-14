@@ -38,9 +38,10 @@ whcode-lsp = { path = "../whcode-lsp" }
 whcode-tui = { path = "../whcode-tui" }
 # `serve --web` 装配（contracts/cui-cli.md §1）：静态前端 + `/api/*` 路由与安全判定。
 whcode-web = { path = "../whcode-web" }
-# 入站 TLS 握手状态机（T189、ADR-040 决策 3）：与 `whcode-llm`／`ureq` 同版本、共用 ring
-# 提供者；不启用默认特性（默认会拉入 aws-lc-rs，形成第二加密提供者），不引入异步 TLS。
-rustls = { version = "0.23.46", default-features = false, features = ["std", "tls12", "ring", "logging"] }
+# 入站 TLS 握手状态机（T189、ADR-040 决策 3）：与 `whcode-llm`／`ureq` 同版本、共用 aws-lc-rs
+# 提供者；不启用默认特性，不引入异步 TLS。aws-lc-rs 已由 `whcode-app`（russh）带入工作区，
+# 此处不新增第三方依赖面。
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12", "aws_lc_rs", "logging"] }
 # 与 rustls 同源的证书／私钥 PEM 解析类型；不另造封装（ADR-040 决策 5）。
 rustls-pki-types = { version = "1.15.1", features = ["std"] }
 serde.workspace = true

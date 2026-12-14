@@ -15,7 +15,7 @@
 #
 # 第四条 lane（ADR-083，2026-11-17 用户批准）：package-freebsd（ubuntu-latest 宿主＋
 # vmactions/freebsd-vm）——FreeBSD 在「完整平台证据通道（硬门禁）」之上扩展为构建交付
-# 目标：rustup 1.100.0＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
+# 目标：rustup 1.100.1＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
 # → package-freebsd.sh 打包 tar.gz＋安装验证（仓库外解包三条命令）＋TUI/Web 冒烟；
 # 结论不作验收，证据身份为 vmactions QEMU（与平台通道同源）。
 #
@@ -24,7 +24,7 @@
 # 三条 Windows lane 都先用 `whcode-xtask setup-windows-llvm` 装 llvm-mingw（固定版本＋SHA256）；amd64 装的是
 # x86_64 gnullvm 宿主工具链，arm64 装 msvc 宿主＋gnullvm 目标 std（rustup 无 aarch64 gnullvm
 # 宿主工具链），C 编译器取 llvm-mingw 包内的 aarch64-w64-mingw32-clang。FreeBSD lane 用
-# rustup 原生 1.100.0（pkg 的 rust 版本不确定，无法满足可复现要求）。
+# rustup 原生 1.100.1（pkg 的 rust 版本不确定，无法满足可复现要求）。
 #
 # 权限：顶层只读；仅 tag 发布 job 提升为 contents: write，且只用 GITHUB_TOKEN，
 # 不引入其他凭据（最小权限，AGENTS.md §1.1）。
@@ -84,7 +84,7 @@ jobs:
         if: matrix.arch == 'arm64'
         run: |
           cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
-            --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
+            --rustup-toolchain 1.100.1-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 
       # 确定性构建基准（ADR-047）：用 HEAD 提交时间导出 SOURCE_DATE_EPOCH（打包基准）
@@ -172,7 +172,7 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'llvm-mingw' }) -join ';'
-          $env:RUSTUP_TOOLCHAIN = '1.100.0-aarch64-pc-windows-msvc'
+          $env:RUSTUP_TOOLCHAIN = '1.100.1-aarch64-pc-windows-msvc'
           cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/aarch64-pc-windows-gnullvm/release/whcode.exe --json artifacts/web-smoke-ci-arm64.json
 
       - name: 上传发布包（zip + sha256）
@@ -224,7 +224,7 @@ jobs:
       - name: 在 FreeBSD VM 中构建、打包、安装验证与冒烟（ADR-083）
         id: freebsd_pkg
         # 与 platform-verification.yml 平台通道同一份 pin（action 版本铁律，§5.1）。
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           # 只写主版本：action 自动取最新 15.x 点版本。
           release: "15"
@@ -264,7 +264,7 @@ jobs:
                 exit 1
               fi
               chmod +x "$rustup_init"
-              "$rustup_init" -y --profile minimal --default-toolchain 1.100.0
+              "$rustup_init" -y --profile minimal --default-toolchain 1.100.1
               rm -f "$rustup_init"
             fi
             rustc -vV
@@ -347,7 +347,7 @@ jobs:
       # T457／ADR-107：发布门禁已迁 `whcode-xtask check-release`（Rust）；本 job 不构建
       # 工作区，只需锁定工具链即可编译该二进制的三方依赖（纯 Rust，无 C 依赖）。
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
-        run: rustup toolchain install 1.100.0 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
 
       - name: 下载 amd64 发布包 artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

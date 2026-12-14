@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
-        run: rustup toolchain install 1.100.0 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
 
       - name: 构建 Rust 门禁入口（whcode-xtask）
         run: cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
@@ -309,7 +309,7 @@ jobs:
       - name: ARM64 交叉构建检查（ADR-043：代码级可构建性，不作平台结论）
         if: matrix.platform == 'windows'
         env:
-          RUSTUP_TOOLCHAIN: 1.100.0-x86_64-pc-windows-msvc
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
         run: |
           $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'llvm-mingw' }) -join ';'
           rustup target add aarch64-pc-windows-msvc
@@ -533,7 +533,7 @@ jobs:
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
         run: |
           cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
-            --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
+            --rustup-toolchain 1.100.1-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 
       - name: 显示锁定工具链（rust-toolchain.toml）
@@ -622,7 +622,7 @@ jobs:
         # 全量构建（含 whcode-gui／whcode-bin）、全量测试、三门（进程组／store／SSH）
         # 与 TUI/Web 冒烟任一失败即红。唯一验收目标仍是 Windows 11 amd64；FreeBSD
         # 结论继续标注平台证据身份，不进入验收结论。
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           # 只写主版本：action 自动取最新 15.x 点版本。
           release: "15"
@@ -686,7 +686,7 @@ jobs:
                 exit 1
               fi
               chmod +x "$rustup_init"
-              "$rustup_init" -y --profile minimal --default-toolchain 1.100.0
+              "$rustup_init" -y --profile minimal --default-toolchain 1.100.1
               rm -f "$rustup_init"
             fi
             rustc -vV
@@ -1282,7 +1282,7 @@ jobs:
             # 由下面的 MSRV 闸门显式 SKIP，不得用旧工具链冒充通过。
             export HOME=${HOME:-/root}
             if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
-              echo "=== 尝试 rustup 安装锁定工具链 1.100.0（x86_64-unknown-netbsd）==="
+              echo "=== 尝试 rustup 安装锁定工具链 1.100.1（x86_64-unknown-netbsd）==="
               rustup_url=https://static.rust-lang.org/rustup/dist/x86_64-unknown-netbsd/rustup-init
               if command -v curl >/dev/null 2>&1; then
                 curl -fsSL --proto '=https' --retry 2 --connect-timeout 30 -o /tmp/rustup-init "$rustup_url" \
@@ -1292,7 +1292,7 @@ jobs:
               fi
               if [ -s /tmp/rustup-init ]; then
                 chmod +x /tmp/rustup-init
-                if /tmp/rustup-init -y --profile minimal --default-toolchain 1.100.0 \
+                if /tmp/rustup-init -y --profile minimal --default-toolchain 1.100.1 \
                   >/tmp/rustup-init.log 2>&1; then
                   echo "rustup 安装完成"
                 else
@@ -1715,7 +1715,7 @@ jobs:
           WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
         run: |
           cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
-            --rustup-toolchain 1.100.0-aarch64-pc-windows-msvc `
+            --rustup-toolchain 1.100.1-aarch64-pc-windows-msvc `
             --rustup-target aarch64-pc-windows-gnullvm
 
       - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
@@ -1902,7 +1902,7 @@ jobs:
       # T457／ADR-107：联网审计入口已迁 `whcode-xtask check-actions --online`（Rust），
       # 事实源仍是 GitHub REST API；`gh` 只作凭据与 HTTP 适配。
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
-        run: rustup toolchain install 1.100.0 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
 
       - name: 联网复核 action 是否为最新版本（清单 + 固定 SHA）
         env:
@@ -1926,7 +1926,7 @@ jobs:
       # T457／ADR-107：门禁入口已迁 `whcode-xtask code-scanning`（Rust），事实源仍是
       # GitHub API；`gh` 只作凭据与 HTTP 适配。Python 版保留到其余脚本迁移完成。
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
-        run: rustup toolchain install 1.100.0 --profile minimal
+        run: rustup toolchain install 1.100.1 --profile minimal
 
       - name: 复核 open 告警为零（事实源：GitHub API，本地推断不作结论）
         env:

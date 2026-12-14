@@ -19,6 +19,15 @@ use whcode_tui::Theme;
 pub const DEFAULT_MEMORY_LIMIT_MB: u32 = 192;
 /// DuckDB 缓冲管理器候选最大内存上限（MiB），§5.4。
 pub const CANDIDATE_MAX_MEMORY_LIMIT_MB: u32 = 384;
+/// 临时目录空间默认上限（MiB，2026-12-14 用户批准）：显式上限避免临时文件无界增长；
+/// 用户可在配置中改为其他值（`0` 表示不限）。
+pub const DEFAULT_MAX_TEMP_DIRECTORY_MB: u64 = 512;
+
+/// `max_temp_directory_size_mb` 的 serde 默认值：缺省键与新建配置同口径。
+#[must_use]
+pub const fn default_max_temp_directory_mb() -> Option<u64> {
+    Some(DEFAULT_MAX_TEMP_DIRECTORY_MB)
+}
 
 /// DuckDB 连接线程预算（ADR-093，ADR-042 A′ 路径）：默认 `threads`／`async_threads`
 /// 恒为 1，使 GUI 空闲线程由 28 收敛至 FR-712 的 ≤24。仅约束 DB 连接；
@@ -55,7 +64,11 @@ pub struct DbConfig {
     /// `temp_directory`：工作区专用临时目录，启动时须检查可写性与磁盘余量。
     pub temp_directory: PathBuf,
     /// `max_temp_directory_size`（MiB）：显式上限；超限须返回明确错误并保护一致性。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// 缺省为 [`DEFAULT_MAX_TEMP_DIRECTORY_MB`]；`0` 表示不限。
+    #[serde(
+        default = "default_max_temp_directory_mb",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub max_temp_directory_size_mb: Option<u64>,
 }
 
@@ -217,7 +230,7 @@ impl Config {
                 max_memory_limit_mb: CANDIDATE_MAX_MEMORY_LIMIT_MB,
                 threads: DB_CONNECTION_THREAD_BUDGET,
                 temp_directory: paths::workspace_temp_dir(&workspace_path),
-                max_temp_directory_size_mb: None,
+                max_temp_directory_size_mb: default_max_temp_directory_mb(),
             },
             trace: TraceConfig::default(),
             ui: UiConfig::default(),
@@ -350,7 +363,10 @@ mod tests {
         assert_eq!(config.db.threads, 1);
         assert_eq!(config.trace.default_level, TraceLevel::Redacted);
         assert_eq!(config.db.temp_directory, PathBuf::from("D:/ws").join("tmp"));
-        assert_eq!(config.db.max_temp_directory_size_mb, None);
+        assert_eq!(
+            config.db.max_temp_directory_size_mb,
+            Some(DEFAULT_MAX_TEMP_DIRECTORY_MB)
+        );
         assert_eq!(
             config.ui.theme,
             Theme::WhcodeNight,
