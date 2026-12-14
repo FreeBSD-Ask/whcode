@@ -4,6 +4,10 @@
 //! 系统注册表／LaunchServices 的注册与注销、向运行中实例投递附件属于平台接线
 //! （未取得，登记在 T476）；本模块不写注册表、不启动进程、不读文件系统。
 //!
+//! 注册与注销在此推进到**可执行的命令计划**： [`registration_plan`] 给出纯数据动作，
+//! [`windows_commands`] 把动作展开为 `reg.exe` 的 argv（逐段参数，不经过 shell）。
+//! 两者都不执行——真正的调用与回滚接线仍未取得，命令只供调用方审阅后自行执行。
+//!
 //! 附件数量上限与 `whcode-app::media::MAX_ATTACHMENTS` 同口径（10）。4.2.0 上游的
 //! 文件打开文档仍写 8，两者存在文档口径差，标 `[待验证]`，以实际附件校验上限为准。
 
@@ -158,6 +162,158 @@ pub fn path_is_registered(path: &Path) -> bool {
         .is_some_and(|ext| association_category(ext).is_some())
 }
 
+/// 关联注册的作用域。
+///
+/// 只决定随后构造的 argv 根键（`HKCU`／`HKLM`），不进入 [`registration_plan`] 的
+/// 计划内容：计划描述“登记哪些扩展名”，作用域是执行时的授权范围，先审后执行，
+/// 两者分开。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssociationScope {
+    /// 当前用户（`HKCU`，不需要管理员）。
+    CurrentUser,
+    /// 本机全部用户（`HKLM`，需要管理员）。
+    AllUsers,
+}
+
+impl AssociationScope {
+    /// 该作用域对应的注册表根键。
+    #[must_use]
+    pub fn registry_root(self) -> &'static str {
+        match self {
+            AssociationScope::CurrentUser => "HKCU",
+            AssociationScope::AllUsers => "HKLM",
+        }
+    }
+}
+
+/// 一条关联操作，纯数据、不含平台字段。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AssociationAction {
+    /// 登记扩展名，并把打开命令指向 `executable`。
+    Register {
+        /// 小写、无点的扩展名（如 `pdf`）。
+        extension: String,
+        /// 构建时确定的绝对可执行文件路径。
+        executable: PathBuf,
+    },
+    /// 注销扩展名与所属 ProgID。
+    Unregister {
+        /// 小写、无点的扩展名（如 `pdf`）。
+        extension: String,
+    },
+}
+
+/// 生成注册计划：只为 [`FILE_ASSOCIATIONS`] 中的扩展名生成 [`AssociationAction::Register`]。
+///
+/// `executable` 为空或不是绝对路径时返回空计划：调用方据此拒绝注册，而不是猜一个
+/// 路径。作用域不进入计划内容（见 [`AssociationScope`]），由命令构造阶段决定 argv
+/// 根键；参数保留使调用方在计划阶段就明确目标作用域。
+#[must_use]
+pub fn registration_plan(scope: AssociationScope, executable: &Path) -> Vec<AssociationAction> {
+    // 作用域只决定 argv 根键，不进入计划；显式忽略以免误读为计划差异。
+    let _ = scope;
+    if !is_usable_executable(executable) {
+        return Vec::new();
+    }
+    FILE_ASSOCIATIONS
+        .iter()
+        .map(|(extension, _)| AssociationAction::Register {
+            extension: (*extension).to_string(),
+            executable: executable.to_path_buf(),
+        })
+        .collect()
+}
+
+/// 把计划展开为 Windows `reg.exe` 的 argv 列表（每条命令一个字符串数组）。
+///
+/// 默认使用当前用户作用域（`HKCU`，无需管理员）；全部用户见
+/// [`windows_commands_for`]。只构造参数，不启动进程、不写注册表。`reg.exe`
+/// 直接接收 argv，不经过 shell；仍做字符集校验防注入：扩展名只允许 ASCII 字母
+/// 数字，路径不得含控制字符或双引号。非法条目被跳过，不猜测修正。
+#[must_use]
+pub fn windows_commands(plan: &[AssociationAction]) -> Vec<Vec<String>> {
+    windows_commands_for(AssociationScope::CurrentUser, plan)
+}
+
+/// 与 [`windows_commands`] 相同，但显式指定作用域的注册表根键（`HKCU`／`HKLM`）。
+#[must_use]
+pub fn windows_commands_for(
+    scope: AssociationScope,
+    plan: &[AssociationAction],
+) -> Vec<Vec<String>> {
+    let root = scope.registry_root();
+    let mut commands = Vec::new();
+    for action in plan {
+        match action {
+            AssociationAction::Register {
+                extension,
+                executable,
+            } => {
+                if !is_safe_extension(extension) || !is_usable_executable(executable) {
+                    continue;
+                }
+                let extension_key = format!(r"{root}\Software\Classes\.{extension}");
+                let progid = format!("WHCode.{extension}");
+                let command_key = format!(r"{root}\Software\Classes\{progid}\shell\open\command");
+                let command_data = format!("\"{}\" \"%1\"", executable.to_string_lossy());
+                commands.push(vec![
+                    "reg".to_string(),
+                    "add".to_string(),
+                    extension_key,
+                    "/ve".to_string(),
+                    "/d".to_string(),
+                    progid,
+                    "/f".to_string(),
+                ]);
+                commands.push(vec![
+                    "reg".to_string(),
+                    "add".to_string(),
+                    command_key,
+                    "/ve".to_string(),
+                    "/d".to_string(),
+                    command_data,
+                    "/f".to_string(),
+                ]);
+            }
+            AssociationAction::Unregister { extension } => {
+                if !is_safe_extension(extension) {
+                    continue;
+                }
+                let extension_key = format!(r"{root}\Software\Classes\.{extension}");
+                let progid_key = format!(r"{root}\Software\Classes\WHCode.{extension}");
+                commands.push(vec![
+                    "reg".to_string(),
+                    "delete".to_string(),
+                    extension_key,
+                    "/f".to_string(),
+                ]);
+                commands.push(vec![
+                    "reg".to_string(),
+                    "delete".to_string(),
+                    progid_key,
+                    "/f".to_string(),
+                ]);
+            }
+        }
+    }
+    commands
+}
+
+/// 扩展名只允许 ASCII 字母数字：无点、无空白、无 shell 元字符，可安全拼进键路径。
+fn is_safe_extension(extension: &str) -> bool {
+    !extension.is_empty() && extension.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+/// 可执行路径必须绝对、非空，且不含控制字符或双引号（后者会破坏命令行引号形态）。
+fn is_usable_executable(executable: &Path) -> bool {
+    executable.is_absolute()
+        && !executable.as_os_str().is_empty()
+        && executable
+            .to_string_lossy()
+            .chars()
+            .all(|ch| !ch.is_control() && ch != '"')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +413,152 @@ mod tests {
             },
         ];
         assert_eq!(pick_target_window(&tie).map(|w| w.id), Some(4));
+    }
+
+    #[test]
+    fn registration_plan_covers_exactly_the_registered_extensions() {
+        let executable = std::env::temp_dir().join("WHCode").join("whcode.exe");
+        let plan = registration_plan(AssociationScope::CurrentUser, &executable);
+        assert_eq!(plan.len(), FILE_ASSOCIATIONS.len());
+        for (action, (extension, _)) in plan.iter().zip(FILE_ASSOCIATIONS.iter()) {
+            match action {
+                AssociationAction::Register {
+                    extension: planned,
+                    executable: planned_executable,
+                } => {
+                    assert_eq!(planned.as_str(), *extension);
+                    assert_eq!(planned_executable, &executable);
+                }
+                AssociationAction::Unregister { .. } => panic!("计划只应包含 Register"),
+            }
+        }
+        for excluded in ["ts", "js", "py", "mkv", "avi", "zip"] {
+            assert!(
+                plan.iter().all(|action| !matches!(
+                    action,
+                    AssociationAction::Register { extension, .. } if extension == excluded
+                )),
+                "{excluded} 不在计划中"
+            );
+        }
+    }
+
+    #[test]
+    fn empty_or_relative_executable_yields_empty_plan() {
+        for scope in [AssociationScope::CurrentUser, AssociationScope::AllUsers] {
+            assert!(registration_plan(scope, Path::new("")).is_empty());
+            assert!(registration_plan(scope, Path::new("whcode.exe")).is_empty());
+            assert!(registration_plan(scope, Path::new(r"bin\whcode.exe")).is_empty());
+        }
+        let absolute = std::env::temp_dir().join("whcode.exe");
+        assert!(!registration_plan(AssociationScope::CurrentUser, &absolute).is_empty());
+    }
+
+    #[test]
+    fn register_commands_are_single_argv_elements_with_quoted_path() {
+        let executable = std::env::temp_dir().join("WH Code").join("whcode.exe");
+        let plan = vec![AssociationAction::Register {
+            extension: "pdf".to_string(),
+            executable: executable.clone(),
+        }];
+        let commands = windows_commands(&plan);
+        assert_eq!(commands.len(), 2);
+        assert_eq!(
+            commands[0],
+            vec![
+                "reg".to_string(),
+                "add".to_string(),
+                r"HKCU\Software\Classes\.pdf".to_string(),
+                "/ve".to_string(),
+                "/d".to_string(),
+                "WHCode.pdf".to_string(),
+                "/f".to_string(),
+            ]
+        );
+        assert_eq!(
+            commands[1][2],
+            r"HKCU\Software\Classes\WHCode.pdf\shell\open\command"
+        );
+        assert_eq!(
+            commands[1][5],
+            format!("\"{}\" \"%1\"", executable.display())
+        );
+        assert_eq!(commands[1][6], "/f");
+        for command in &commands {
+            for argument in command {
+                assert!(!argument.starts_with('&'), "argv 不得以 & 起头");
+                assert!(!argument.starts_with('|'), "argv 不得以 | 起头");
+                assert!(!argument.starts_with(';'), "argv 不得以 ; 起头");
+            }
+        }
+    }
+
+    #[test]
+    fn unregister_mirrors_the_register_keys() {
+        let executable = std::env::temp_dir().join("whcode.exe");
+        let register = windows_commands(&[AssociationAction::Register {
+            extension: "md".to_string(),
+            executable,
+        }]);
+        let unregister = windows_commands(&[AssociationAction::Unregister {
+            extension: "md".to_string(),
+        }]);
+        assert_eq!(unregister.len(), 2);
+        assert_eq!(unregister[0][2], register[0][2]);
+        assert_eq!(
+            register[1][2].strip_suffix(r"\shell\open\command"),
+            Some(unregister[1][2].as_str()),
+            "注销键与登记键同源"
+        );
+        assert_eq!(unregister[0][3], "/f");
+        assert_eq!(unregister[1][3], "/f");
+    }
+
+    #[test]
+    fn unsafe_extensions_and_paths_are_skipped_not_sanitized() {
+        for extension in [
+            "", ".pdf", "p df", "pdf&calc", "pdf|calc", "pdf;calc", "pédf",
+        ] {
+            let plan = [AssociationAction::Unregister {
+                extension: extension.to_string(),
+            }];
+            assert!(
+                windows_commands(&plan).is_empty(),
+                "扩展名 {extension:?} 应被跳过"
+            );
+        }
+        let control = std::env::temp_dir().join("bad\nname.exe");
+        let quote = std::env::temp_dir().join("bad\"name.exe");
+        for executable in [control, quote] {
+            let plan = [AssociationAction::Register {
+                extension: "pdf".to_string(),
+                executable,
+            }];
+            assert!(windows_commands(&plan).is_empty(), "非法路径应被跳过");
+        }
+    }
+
+    #[test]
+    fn all_users_scope_switches_registry_root() {
+        let executable = std::env::temp_dir().join("whcode.exe");
+        let plan = registration_plan(AssociationScope::AllUsers, &executable);
+        assert_eq!(
+            plan,
+            registration_plan(AssociationScope::CurrentUser, &executable),
+            "作用域不进入计划内容"
+        );
+        let all_users = windows_commands_for(AssociationScope::AllUsers, &plan);
+        assert!(!all_users.is_empty());
+        assert!(
+            all_users
+                .iter()
+                .all(|command| command[2].starts_with(r"HKLM\Software\Classes\"))
+        );
+        let current = windows_commands(&plan);
+        assert!(
+            current
+                .iter()
+                .all(|command| command[2].starts_with(r"HKCU\Software\Classes\"))
+        );
     }
 }

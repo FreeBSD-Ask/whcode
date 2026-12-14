@@ -19,6 +19,9 @@ pub mod sandbox;
 pub mod term;
 pub mod window;
 
+pub use file_association::{
+    AssociationAction, AssociationScope, registration_plan, windows_commands, windows_commands_for,
+};
 pub use host::{hostname, restrict_private_file};
 pub use paths::{default_temp_dir, workspace_certs_dir, workspace_config_dir, workspace_temp_dir};
 pub use process::{
