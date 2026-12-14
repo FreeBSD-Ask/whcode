@@ -78,6 +78,8 @@ fn web_routes_resolve_to_implemented_surfaces() {
         // T474（FR-844）：分享预检与令牌导出（Web 两段式确认）。
         ("POST", "/api/sessions/share/plan"),
         ("POST", "/api/sessions/share/export"),
+        ("POST", "/api/sessions/share/revoke/plan"),
+        ("POST", "/api/sessions/share/revoke"),
     ];
     for (method, path) in routes {
         let id = whcode_web::surface_map::surface_of(method, path)

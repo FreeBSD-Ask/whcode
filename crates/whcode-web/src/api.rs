@@ -621,7 +621,55 @@ fn share_export_response(
     ))
 }
 
-/// 从请求体提取并校验 `commandId`（T439／FR-810）。
+/// 分享撤销预检（T474／FR-844）：校验目标确为分享包并给出确认令牌；不删除文件。
+fn share_revoke_plan_response(
+    policy: &dyn Policy,
+    actor: &Actor,
+    workspace_root: Option<&Path>,
+    body: &serde_json::Value,
+) -> Result<HttpResponse, WhError> {
+    let raw = body_str(body, "path")?.to_string();
+    let workspace_root = workspace_root.ok_or_else(|| {
+        WhError::invalid_state("分享撤销需要工作区根（装配根未注入 workspace_root）")
+    })?;
+    let path = resolve_share_out(workspace_root, &raw)?;
+    let plan = whcode_app::share::plan_revoke(policy, actor, &path)?;
+    Ok(HttpResponse::json(
+        200,
+        &serde_json::json!({
+            "schema_version": whcode_domain::SCHEMA_VERSION,
+            "dry_run": true,
+            "path": plan.path,
+            "bytes": plan.bytes,
+            "confirmation": plan.confirmation,
+        }),
+    ))
+}
+
+/// 分享撤销（T474／FR-844）：`confirmation` 必须等于当前文件重算的自校验和；
+/// 不符即拒绝且不删除。`path` 为工作区相对路径（同导出越界口径）。
+fn share_revoke_response(
+    policy: &dyn Policy,
+    actor: &Actor,
+    workspace_root: Option<&Path>,
+    body: &serde_json::Value,
+) -> Result<HttpResponse, WhError> {
+    let raw = body_str(body, "path")?.to_string();
+    let confirmation = body_str(body, "confirmation")?.to_string();
+    let workspace_root = workspace_root.ok_or_else(|| {
+        WhError::invalid_state("分享撤销需要工作区根（装配根未注入 workspace_root）")
+    })?;
+    let path = resolve_share_out(workspace_root, &raw)?;
+    let revoked = whcode_app::share::revoke_export_confirmed(policy, actor, &path, &confirmation)?;
+    Ok(HttpResponse::json(
+        200,
+        &serde_json::json!({
+            "schema_version": whcode_domain::SCHEMA_VERSION,
+            "path": revoked.path,
+            "bytes": revoked.bytes,
+        }),
+    ))
+}
 ///
 /// 约定：写请求体顶层可选 `commandId`（camelCase，与 whcode 一致）；非 JSON 体或
 /// 缺字段返回 `None`（由路由自身的参数校验决定是否合法）。非法 ID 显式报错，
@@ -2537,6 +2585,24 @@ pub fn handle_request_with_llm(
             // 带确认令牌才写盘；`out` 必须是工作区相对路径（拒绝绝对路径与 .. 越界）。
             match json_body(request)
                 .and_then(|body| share_export_response(conn, &policy, actor, workspace_root, &body))
+            {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/share/revoke/plan") => {
+            // 撤销预检：只校验分享包并给令牌，不删除。
+            match json_body(request)
+                .and_then(|body| share_revoke_plan_response(&policy, actor, workspace_root, &body))
+            {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/share/revoke") => {
+            // 带确认令牌才删除；只接受通过分享包格式与自校验和校验的文件。
+            match json_body(request)
+                .and_then(|body| share_revoke_response(&policy, actor, workspace_root, &body))
             {
                 Ok(response) => response,
                 Err(error) => error_response(&error),
@@ -5531,6 +5597,87 @@ mod tests {
         .expect_err("未注入工作区根必须拒绝");
         assert_eq!(no_workspace.code, ErrorCode::InvalidState);
         assert!(!dir.join("share.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T474／FR-844：撤销预检不删除；令牌不符拒绝；确认后删除；越界路径拒绝。
+    #[test]
+    fn share_revoke_previews_then_deletes_only_confirmed_bundle() {
+        let conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-SHARE', '撤销会话', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("创建会话");
+        let actor = actor_with_all_capabilities("tester");
+        let dir = share_temp_workspace("revoke");
+        let plan = share_plan_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &serde_json::json!({ "session": "S-SHARE" }),
+        )
+        .expect("预检");
+        let export_token = json_of(&plan)["confirmation"]
+            .as_str()
+            .expect("令牌")
+            .to_string();
+        let _ = share_export_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({
+                "session": "S-SHARE",
+                "out": "share.json",
+                "confirmation": export_token,
+            }),
+        )
+        .expect("导出");
+        let out = dir.join("share.json");
+        assert!(out.exists());
+
+        let preview = share_revoke_plan_response(
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({ "path": "share.json" }),
+        )
+        .expect("撤销预检");
+        let revoke_token = json_of(&preview)["confirmation"]
+            .as_str()
+            .expect("撤销令牌")
+            .to_string();
+        assert!(out.exists(), "预检不得删除");
+
+        let wrong = share_revoke_response(
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({ "path": "share.json", "confirmation": "0".repeat(64) }),
+        )
+        .expect_err("令牌不符必须拒绝");
+        assert_eq!(wrong.code, ErrorCode::InvalidState);
+        assert!(out.exists(), "令牌不符不得删除");
+
+        let outside = share_revoke_plan_response(
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({ "path": "../escape.json" }),
+        )
+        .expect_err("越界路径必须拒绝");
+        assert_eq!(outside.code, ErrorCode::InvalidState);
+
+        let _ = share_revoke_response(
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({ "path": "share.json", "confirmation": revoke_token }),
+        )
+        .expect("确认撤销");
+        assert!(!out.exists(), "确认后删除");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

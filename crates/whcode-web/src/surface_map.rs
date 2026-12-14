@@ -41,6 +41,9 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         // 会话分享（T474／FR-844）：预检→令牌导出两段式；Web 面状态随登记表翻转。
         ("POST", "/api/sessions/share/plan") => Some("session.share"),
         ("POST", "/api/sessions/share/export") => Some("session.share"),
+        // 撤销同样两段式：预检校验分享包并给令牌，带令牌才删除。
+        ("POST", "/api/sessions/share/revoke/plan") => Some("session.share"),
+        ("POST", "/api/sessions/share/revoke") => Some("session.share"),
         ("POST", "/api/tasks/retry") => Some("task.retry"),
         ("POST", "/api/tasks/abort") => Some("task.abort"),
         ("POST", "/api/purge") => Some("db.purge"),
@@ -237,6 +240,8 @@ mod tests {
             // T474（FR-844）：分享预检与令牌导出两条路由，Web 已实现。
             ("POST", "/api/sessions/share/plan", "session.share"),
             ("POST", "/api/sessions/share/export", "session.share"),
+            ("POST", "/api/sessions/share/revoke/plan", "session.share"),
+            ("POST", "/api/sessions/share/revoke", "session.share"),
         ];
         for (method, path, id) in routes {
             assert_eq!(surface_of(method, path), Some(id), "{method} {path}");
