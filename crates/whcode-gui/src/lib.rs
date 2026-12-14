@@ -927,6 +927,8 @@ pub struct RunOptions {
     pub theme: GuiTheme,
     /// 工作区目录名（侧栏「项目」分区显示；whcode 侧栏同样按项目组织任务）。
     pub workspace: String,
+    /// 工作区根目录（T463 拖拽附件按根归一为相对路径；`None` = 未注入，拖拽显式拒绝）。
+    pub workspace_root: Option<std::path::PathBuf>,
     /// 界面文本层（FR-615）：默认 zh-CN + en 回退。
     pub texts: I18n,
     /// 写命令执行器（FR-623/ADR-056）：`Some` 时会话/任务/清理写操作可用；`None` 时
@@ -1525,8 +1527,12 @@ enum Message {
     AttachmentQueryChanged(String),
     /// 把候选路径加入附件（按文件数上限拒绝，可读反馈走 i18n 键）。
     AttachmentAdd(String),
+    /// 拖拽文件到窗口（T463）：按工作区根归一为相对路径后加入附件。
+    AttachmentDropped(std::path::PathBuf),
     /// 从 Composer 移除指定序号的附件。
     AttachmentRemove(usize),
+    /// 打开附件预览（T463）：按预览落点路由；不可预览或未接入时显式反馈。
+    AttachmentPreview(usize),
     /// 关闭附件选择面板。
     CloseAttachmentPicker,
     /// 打开文件预览候选（T446：同一候选源，选中后只读预览，不插入提示词）。
@@ -1853,6 +1859,8 @@ struct State {
     sidebar_sessions: Vec<ViewSessionRow>,
     /// 工作区目录名（侧栏「项目」分区；空串表示装配未提供）。
     workspace_name: String,
+    /// 工作区根目录（T463 拖拽附件归一化；`None` = 未注入，拖拽显式拒绝）。
+    workspace_root: Option<std::path::PathBuf>,
     /// 工作区 Git 状态（T465／FR-835；显式刷新，`None` = 尚未取得）。
     workspace_status: Option<whcode_app::workspace::WorkspaceStatus>,
     /// 工作区状态失败原因（未接线或进程失败；与快照互斥）。
@@ -2048,6 +2056,7 @@ impl State {
             snapshot,
             sidebar_sessions,
             workspace_name: String::new(),
+            workspace_root: None,
             workspace_status: None,
             workspace_status_error: None,
             model_editor: None,
@@ -3410,6 +3419,7 @@ pub fn run_with_automation(
         theme,
         texts,
         workspace,
+        workspace_root,
         command_executor,
         llm_executor,
         model_editor,
@@ -3433,6 +3443,8 @@ pub fn run_with_automation(
     let workspace_tree_shared: Option<Rc<dyn WorkspaceTree>> = workspace_tree;
     let terminal_host_shared: Option<Rc<dyn TerminalHost>> = terminal_host;
     let background_tasks_shared: Option<Rc<dyn BackgroundTaskSource>> = background_tasks;
+    // 拖拽附件的工作区根（T463）：随 RunOptions 注入，不在 GUI 内探测目录。
+    let workspace_root_shared: Option<std::path::PathBuf> = workspace_root;
     let settings_shared: Option<Rc<dyn SettingsStore>> = settings;
     let fonts_shared: Option<Rc<dyn FontsSource>> = fonts;
     let hooks_shared: Option<Rc<dyn HooksSource>> = hooks;
@@ -3451,6 +3463,7 @@ pub fn run_with_automation(
             );
             // 侧栏项目名与模型写面在构造后注入（State::new 签名不变，测试不动）。
             state.workspace_name = workspace.clone();
+            state.workspace_root = workspace_root_shared.clone();
             state.model_editor = model_editor_shared.clone();
             state.file_index = file_index_shared.clone();
             state.file_previewer = file_previewer_shared.clone();
@@ -4678,29 +4691,70 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::AttachmentAdd(path) => {
             state.attachment_picker = None;
-            // 同一路径去重：重复添加不改变计数（保持有界与稳定序号）。
-            if state
-                .attachments
-                .iter()
-                .any(|item| item.name.as_str() == path.as_str())
-            {
-                state.attachment_feedback = None;
-                return Task::none();
-            }
-            // 数量上限：超限拒绝，计数不变；反馈带实际上限。
-            if state.attachments.len() >= whcode_app::media::MAX_ATTACHMENTS {
-                let max = whcode_app::media::MAX_ATTACHMENTS.to_string();
+            push_composer_attachment(state, path);
+            return Task::none();
+        }
+        Message::AttachmentDropped(path) => {
+            // 拖拽路径是系统给的绝对路径；必须落在注入的工作区根内，再归一为相对路径。
+            let Some(root) = state.workspace_root.as_deref() else {
                 state.attachment_feedback = Some(
                     state
                         .texts
-                        .resolve_fmt("gui.attachment.limit", &[("max", &max)]),
+                        .resolve("gui.attachment.outside_workspace")
+                        .to_string(),
+                );
+                return Task::none();
+            };
+            let Ok(relative) = path.strip_prefix(root) else {
+                state.attachment_feedback = Some(
+                    state
+                        .texts
+                        .resolve("gui.attachment.outside_workspace")
+                        .to_string(),
+                );
+                return Task::none();
+            };
+            let name = relative.to_string_lossy().replace('\\', "/");
+            if name.is_empty() {
+                state.attachment_feedback = Some(
+                    state
+                        .texts
+                        .resolve("gui.attachment.outside_workspace")
+                        .to_string(),
                 );
                 return Task::none();
             }
-            let kind = whcode_app::media::classify_attachment(&path, None, &[]);
-            state
-                .attachments
-                .push(ComposerAttachment { name: path, kind });
+            push_composer_attachment(state, name);
+            return Task::none();
+        }
+        Message::AttachmentPreview(index) => {
+            use whcode_app::media::{PreviewTarget, preview_target};
+            let Some(item) = state.attachments.get(index).cloned() else {
+                return Task::none();
+            };
+            // 图片对话框在 GUI 未实现；不可预览类型与图片都显式告知，不打开必然失败的面板。
+            if matches!(
+                preview_target(item.kind, true),
+                PreviewTarget::None | PreviewTarget::ImageDialog
+            ) {
+                state.attachment_feedback =
+                    Some(state.texts.resolve("gui.attachment.no_preview").to_string());
+                return Task::none();
+            }
+            let Some(previewer) = state.file_previewer.clone() else {
+                state.attachment_feedback =
+                    Some(state.texts.resolve("gui.preview.no_previewer").to_string());
+                return Task::none();
+            };
+            state.preview_status = None;
+            match previewer.preview(&item.name, PREVIEW_MAX_BYTES) {
+                Ok(preview) => state.preview = Some(preview),
+                Err(err) => {
+                    state.preview = None;
+                    state.preview_status =
+                        Some(format!("{}: {err}", state.texts.resolve("gui.op.error")));
+                }
+            }
             state.attachment_feedback = None;
             return Task::none();
         }
@@ -6128,6 +6182,10 @@ fn handle_event(
 ) -> Option<Message> {
     match event {
         iced::Event::Window(window::Event::Resized(size)) => Some(Message::Resized(size)),
+        // T463：系统拖拽落下的文件按工作区根归一后加入附件（越界显式拒绝）。
+        iced::Event::Window(window::Event::FileDropped(path)) => {
+            Some(Message::AttachmentDropped(path))
+        }
         iced::Event::Window(window::Event::CloseRequested) => Some(Message::WindowClose(window_id)),
         // F6：焦点在窗格间轮转（T443／FR-814）；单窗格时 update 侧忽略。
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
@@ -7258,6 +7316,35 @@ fn file_picker_panel(state: &State) -> Element<'_, Message> {
 }
 
 /// 附件类别的短标签（T463／FR-833）：类别名走文本层，十六套目录同键。
+/// 把工作区相对路径加入 Composer 附件（选择面板与拖拽共用，T463／FR-833）。
+///
+/// 同路径去重、数量上限拒绝（反馈带实际上限）、类别按 `media::classify_attachment`
+/// 判定；三者与既有选择面板口径一致，不因入口不同而分叉。
+fn push_composer_attachment(state: &mut State, path: String) {
+    if state
+        .attachments
+        .iter()
+        .any(|item| item.name.as_str() == path.as_str())
+    {
+        state.attachment_feedback = None;
+        return;
+    }
+    if state.attachments.len() >= whcode_app::media::MAX_ATTACHMENTS {
+        let max = whcode_app::media::MAX_ATTACHMENTS.to_string();
+        state.attachment_feedback = Some(
+            state
+                .texts
+                .resolve_fmt("gui.attachment.limit", &[("max", &max)]),
+        );
+        return;
+    }
+    let kind = whcode_app::media::classify_attachment(&path, None, &[]);
+    state
+        .attachments
+        .push(ComposerAttachment { name: path, kind });
+    state.attachment_feedback = None;
+}
+
 fn attachment_kind_label(
     texts: &whcode_domain::i18n::I18n,
     kind: whcode_app::media::AttachmentKind,
@@ -8874,7 +8961,8 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         for (index, item) in state.attachments.iter().enumerate() {
             chips.push(
                 row(vec![
-                    colored_line(
+                    // 标签即预览入口（T463）：按落点路由；不可预览时 update 侧显式反馈。
+                    button(colored_line(
                         &format!(
                             "{} · {}",
                             item.name,
@@ -8883,7 +8971,13 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                         false,
                         FONT_XS,
                         subtle,
-                    ),
+                    ))
+                    .on_press(Message::AttachmentPreview(index))
+                    .padding([SP_0_5, SP_0_5])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
                     button(rich_line(
                         state.texts.resolve("gui.attachment.remove"),
                         false,
@@ -15188,6 +15282,90 @@ mod tests {
         assert_eq!(state.attachments.len(), 2, "两个不同路径均加入");
         let _ = update(&mut state, Message::AttachmentRemove(0));
         assert_eq!(state.attachments.len(), 1, "移除后计数下降");
+        let _ = view(&state);
+    }
+
+    /// T463／FR-833：拖拽文件按工作区根归一为相对路径；越界与未注入根时显式拒绝。
+    #[test]
+    fn dropped_attachment_relativizes_and_rejects_outside() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let root = std::env::temp_dir().join(format!("whcode-gui-drop-{}", std::process::id()));
+        state.workspace_root = Some(root.clone());
+        let _ = update(
+            &mut state,
+            Message::AttachmentDropped(root.join("src").join("main.rs")),
+        );
+        assert_eq!(state.attachments.len(), 1);
+        assert_eq!(state.attachments[0].name, "src/main.rs", "归一为相对路径");
+        // 重复拖拽同一文件不改变计数。
+        let _ = update(
+            &mut state,
+            Message::AttachmentDropped(root.join("src").join("main.rs")),
+        );
+        assert_eq!(state.attachments.len(), 1);
+        // 工作区外的绝对路径显式拒绝且不加入。
+        let outside = std::env::temp_dir().join(format!(
+            "whcode-gui-drop-outside-{}.txt",
+            std::process::id()
+        ));
+        let _ = update(&mut state, Message::AttachmentDropped(outside));
+        assert_eq!(state.attachments.len(), 1);
+        assert!(state.attachment_feedback.is_some(), "越界必须可读反馈");
+        // 未注入工作区根：同样显式拒绝，不猜目录。
+        state.workspace_root = None;
+        let _ = update(
+            &mut state,
+            Message::AttachmentDropped(root.join("docs").join("spec.md")),
+        );
+        assert_eq!(state.attachments.len(), 1);
+        assert!(state.attachment_feedback.is_some(), "未注入根必须可读反馈");
+    }
+
+    /// T463／FR-833：附件标签按落点路由到只读预览；不可预览类型与未接入预览器显式反馈。
+    #[test]
+    fn attachment_preview_routes_and_feedback_on_unsupported() {
+        struct AnyPreviewer;
+        impl FilePreviewer for AnyPreviewer {
+            fn preview(
+                &self,
+                relative_path: &str,
+                _max_bytes: usize,
+            ) -> Result<FilePreview, WhError> {
+                Ok(FilePreview {
+                    path: relative_path.to_string(),
+                    kind: PreviewKind::Text,
+                    content: "body".to_string(),
+                    truncated: false,
+                })
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.file_previewer = Some(Rc::new(AnyPreviewer));
+        let _ = update(
+            &mut state,
+            Message::AttachmentAdd("src/main.rs".to_string()),
+        );
+        let _ = update(
+            &mut state,
+            Message::AttachmentAdd("archive.zip".to_string()),
+        );
+        assert_eq!(state.attachments.len(), 2);
+        // 文本进只读预览。
+        let _ = update(&mut state, Message::AttachmentPreview(0));
+        assert_eq!(
+            state.preview.as_ref().map(|preview| preview.path.as_str()),
+            Some("src/main.rs")
+        );
+        assert!(state.attachment_feedback.is_none());
+        // 不可预览类型：不开面板、给出显式反馈。
+        let _ = update(&mut state, Message::AttachmentPreview(1));
+        assert!(state.attachment_feedback.is_some(), "不可预览必须显式反馈");
+        // 未接入预览器：同样显式反馈，不静默。
+        state.file_previewer = None;
+        let _ = update(&mut state, Message::AttachmentPreview(0));
+        assert!(state.attachment_feedback.is_some(), "未接入必须显式反馈");
         let _ = view(&state);
     }
 

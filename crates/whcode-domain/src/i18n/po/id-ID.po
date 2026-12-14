@@ -686,6 +686,12 @@ msgstr "Maksimal {max} lampiran"
 msgid "gui.attachment.no_index"
 msgstr "Indeks berkas belum terhubung; pratinjau tidak tersedia"
 
+msgid "gui.attachment.no_preview"
+msgstr "Pratinjau tidak didukung untuk jenis ini"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "Berkas yang dilepas berada di luar ruang kerja"
+
 msgid "gui.attachment.remove"
 msgstr "Hapus"
 

@@ -497,6 +497,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         theme: gui_theme,
         texts,
         workspace: workspace_name,
+        workspace_root: Some(workspace.clone()),
         model_editor: Some(std::rc::Rc::new(
             crate::llm_provider::StoreModelEditor::for_workspace(&workspace),
         )),

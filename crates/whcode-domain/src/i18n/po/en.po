@@ -686,6 +686,12 @@ msgstr "At most {max} attachments"
 msgid "gui.attachment.no_index"
 msgstr "File index is not connected; preview unavailable"
 
+msgid "gui.attachment.no_preview"
+msgstr "Preview is not supported for this type"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "Dropped file is outside the workspace"
+
 msgid "gui.attachment.remove"
 msgstr "Remove"
 

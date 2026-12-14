@@ -686,6 +686,12 @@ msgstr "अधिकतम {max} अनुलग्नक"
 msgid "gui.attachment.no_index"
 msgstr "फ़ाइल सूचकांक जुड़ा नहीं है, पूर्वावलोकन उपलब्ध नहीं"
 
+msgid "gui.attachment.no_preview"
+msgstr "इस प्रकार का पूर्वावलोकन समर्थित नहीं है"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "छोड़ी गई फ़ाइल कार्यस्थान के बाहर है"
+
 msgid "gui.attachment.remove"
 msgstr "हटाएँ"
 

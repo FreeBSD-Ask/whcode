@@ -686,6 +686,12 @@ msgstr "زیادہ سے زیادہ {max} منسلکات"
 msgid "gui.attachment.no_index"
 msgstr "فائل انڈیکس منسلک نہیں، پیش نظارہ دستیاب نہیں"
 
+msgid "gui.attachment.no_preview"
+msgstr "اس قسم کا پیش نظارہ معاون نہیں"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "گرائی گئی فائل ورک اسپیس سے باہر ہے"
+
 msgid "gui.attachment.remove"
 msgstr "ہٹائیں"
 

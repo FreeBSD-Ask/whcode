@@ -686,6 +686,12 @@ msgstr "{max} مرفقات كحد أقصى"
 msgid "gui.attachment.no_index"
 msgstr "فهرس الملفات غير متصل، المعاينة غير متاحة"
 
+msgid "gui.attachment.no_preview"
+msgstr "المعاينة غير مدعومة لهذا النوع"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "الملف المسحوب خارج مساحة العمل"
+
 msgid "gui.attachment.remove"
 msgstr "إزالة"
 

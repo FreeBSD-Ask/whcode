@@ -8,6 +8,8 @@
 //! 执行接线尚未取得（登记缺口，见 ADR-112）。
 
 use std::fmt;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Component, Path};
 
 use whcode_domain::{ErrorCode, WhError};
@@ -69,6 +71,8 @@ pub enum AttachmentError {
     TooMany { count: usize },
     /// 路径越出工作区（含 `..` 或非工作区绝对路径）。
     PathOutsideWorkspace,
+    /// 读取失败（不存在、无权限等）。
+    ReadFailed,
 }
 
 impl AttachmentError {
@@ -82,6 +86,7 @@ impl AttachmentError {
             Self::TotalTooLarge { .. } => "attachment_total_too_large",
             Self::TooMany { .. } => "attachment_too_many",
             Self::PathOutsideWorkspace => "attachment_path_outside_workspace",
+            Self::ReadFailed => "attachment_read_failed",
         }
     }
 
@@ -112,6 +117,7 @@ impl fmt::Display for AttachmentError {
                 write!(f, "附件数量 {count} 超过上限 {MAX_ATTACHMENTS}")
             }
             Self::PathOutsideWorkspace => write!(f, "路径越出工作区"),
+            Self::ReadFailed => write!(f, "附件读取失败"),
         }
     }
 }
@@ -316,6 +322,51 @@ pub fn validate_workspace_path(root: &Path, candidate: &Path) -> Result<(), Atta
         return Err(AttachmentError::PathOutsideWorkspace);
     }
     Ok(())
+}
+
+/// 读取工作区内附件的字节（T463 上传接线的取证步骤）。
+///
+/// 路径按工作区词法校验（同 [`validate_workspace_path`]），单件不超过 `max_bytes`：
+/// 先看文件元数据，再以 `take(max_bytes + 1)` 兜住读取期间变大的竞态。超限直接报错，
+/// **不截断**（截断会静默改变内容）。真正把字节送进模型请求的接线仍未取得。
+///
+/// # Errors
+///
+/// 路径越界、文件读取失败或字节数超过上限时返回对应 [`AttachmentError`]。
+pub fn read_attachment_bytes(
+    root: &Path,
+    relative: &Path,
+    max_bytes: usize,
+) -> Result<Vec<u8>, AttachmentError> {
+    let candidate = if relative.is_absolute() {
+        relative.to_path_buf()
+    } else {
+        root.join(relative)
+    };
+    validate_workspace_path(root, &candidate)?;
+    let file = File::open(&candidate).map_err(|_| AttachmentError::ReadFailed)?;
+    let declared = file
+        .metadata()
+        .map_err(|_| AttachmentError::ReadFailed)?
+        .len();
+    if declared > max_bytes as u64 {
+        return Err(AttachmentError::TooLarge {
+            index: 0,
+            bytes: usize::try_from(declared).unwrap_or(usize::MAX),
+        });
+    }
+    let mut reader = file.take(max_bytes as u64 + 1);
+    let mut bytes = Vec::new();
+    reader
+        .read_to_end(&mut bytes)
+        .map_err(|_| AttachmentError::ReadFailed)?;
+    if bytes.len() > max_bytes {
+        return Err(AttachmentError::TooLarge {
+            index: 0,
+            bytes: bytes.len(),
+        });
+    }
+    Ok(bytes)
 }
 
 #[cfg(test)]
@@ -575,5 +626,59 @@ mod tests {
             validate_attachments(refs),
             Err(AttachmentError::TooMany { .. })
         ));
+    }
+
+    fn temp_root(tag: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("whcode-media-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("创建临时根");
+        root
+    }
+
+    #[test]
+    fn attachment_bytes_read_stays_within_workspace() {
+        let root = temp_root("read");
+        std::fs::create_dir_all(root.join("docs")).expect("子目录");
+        std::fs::write(root.join("docs/a.txt"), b"hello").expect("写入");
+        let bytes = read_attachment_bytes(&root, Path::new("docs/a.txt"), 16).expect("读取");
+        assert_eq!(bytes, b"hello");
+        assert_eq!(
+            read_attachment_bytes(&root, Path::new("../escape.txt"), 16),
+            Err(AttachmentError::PathOutsideWorkspace)
+        );
+        let outside = std::env::temp_dir().join("whcode-media-outside.txt");
+        assert_eq!(
+            read_attachment_bytes(&root, &outside, 16),
+            Err(AttachmentError::PathOutsideWorkspace)
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn attachment_bytes_reject_oversize_without_truncation() {
+        let root = temp_root("oversize");
+        std::fs::write(root.join("big.bin"), b"12345").expect("写入");
+        assert_eq!(
+            read_attachment_bytes(&root, Path::new("big.bin"), 4),
+            Err(AttachmentError::TooLarge { index: 0, bytes: 5 })
+        );
+        // 超限不写回、不截断：源文件仍是 5 字节。
+        assert_eq!(
+            std::fs::metadata(root.join("big.bin"))
+                .expect("元数据")
+                .len(),
+            5
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn missing_attachment_reports_read_failed() {
+        let root = temp_root("missing");
+        assert_eq!(
+            read_attachment_bytes(&root, Path::new("nope.txt"), 16),
+            Err(AttachmentError::ReadFailed)
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

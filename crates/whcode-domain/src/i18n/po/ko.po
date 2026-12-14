@@ -686,6 +686,12 @@ msgstr "첨부는 최대 {max}개"
 msgid "gui.attachment.no_index"
 msgstr "파일 인덱스가 연결되지 않아 미리 볼 수 없습니다"
 
+msgid "gui.attachment.no_preview"
+msgstr "이 형식은 미리보기를 지원하지 않습니다"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "끌어온 파일이 워크스페이스 밖에 있습니다"
+
 msgid "gui.attachment.remove"
 msgstr "제거"
 

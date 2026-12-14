@@ -686,6 +686,12 @@ msgstr "Не более {max} вложений"
 msgid "gui.attachment.no_index"
 msgstr "Индекс файлов не подключён, предпросмотр недоступен"
 
+msgid "gui.attachment.no_preview"
+msgstr "Предпросмотр для этого типа не поддерживается"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "Файл вне рабочей области"
+
 msgid "gui.attachment.remove"
 msgstr "Удалить"
 

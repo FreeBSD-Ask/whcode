@@ -686,6 +686,12 @@ msgstr "En fazla {max} ek"
 msgid "gui.attachment.no_index"
 msgstr "Dosya dizini bağlı değil; önizleme kullanılamıyor"
 
+msgid "gui.attachment.no_preview"
+msgstr "Bu tür için önizleme desteklenmiyor"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "Bırakılan dosya çalışma alanının dışında"
+
 msgid "gui.attachment.remove"
 msgstr "Kaldır"
 

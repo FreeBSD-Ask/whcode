@@ -686,6 +686,12 @@ msgstr "添付は最大 {max} 件"
 msgid "gui.attachment.no_index"
 msgstr "ファイル索引が未接続のためプレビューできません"
 
+msgid "gui.attachment.no_preview"
+msgstr "この種類はプレビューに対応していません"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "ドロップしたファイルはワークスペース外です"
+
 msgid "gui.attachment.remove"
 msgstr "削除"
 

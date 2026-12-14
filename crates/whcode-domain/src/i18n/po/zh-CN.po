@@ -686,6 +686,12 @@ msgstr "附件最多 {max} 项"
 msgid "gui.attachment.no_index"
 msgstr "文件索引尚未接入，无法预览"
 
+msgid "gui.attachment.no_preview"
+msgstr "该类型暂不支持预览"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "拖入的文件不在工作区内"
+
 msgid "gui.attachment.remove"
 msgstr "移除"
 

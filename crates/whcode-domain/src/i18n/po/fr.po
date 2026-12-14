@@ -686,6 +686,12 @@ msgstr "Au plus {max} pièces jointes"
 msgid "gui.attachment.no_index"
 msgstr "Index des fichiers non connecté ; aperçu indisponible"
 
+msgid "gui.attachment.no_preview"
+msgstr "Aperçu non pris en charge pour ce type"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "Le fichier déposé est hors de l’espace de travail"
+
 msgid "gui.attachment.remove"
 msgstr "Retirer"
 

@@ -686,6 +686,12 @@ msgstr "সর্বোচ্চ {max}টি সংযুক্তি"
 msgid "gui.attachment.no_index"
 msgstr "ফাইল সূচি সংযুক্ত নয়, পূর্বরূপ অনুপলব্ধ"
 
+msgid "gui.attachment.no_preview"
+msgstr "এই ধরনের পূর্বরূপ সমর্থিত নয়"
+
+msgid "gui.attachment.outside_workspace"
+msgstr "ফেলে দেওয়া ফাইলটি ওয়ার্কস্পেসের বাইরে"
+
 msgid "gui.attachment.remove"
 msgstr "সরান"
 
