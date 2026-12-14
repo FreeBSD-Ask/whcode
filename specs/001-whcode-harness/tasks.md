@@ -4519,8 +4519,11 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （`chat-thinking`，选项来自 `/api/llm/models` 的 `thought_levels`，顺序即声明顺序，
   “自动”为空值不请求；默认取 `thought_level_default`，未声明档位时隐藏不伪造），提交时
   非空档位写入 `thinking_level`；`chat_frontend_exposes_thinking_level_control` 静态断言
-  控件、目录字段与请求字段，web 101 项全绿。**未取得**：API Key 输入面、非 OpenAI 兼容协议
-  （Ollama／Cohere 与 Anthropic／Gemini）的档位形状；故不勾选。
+  控件、目录字段与请求字段，web 101 项全绿。**续（2026-12-14，文档）**：
+  `docs/settings-model-provider-api-key-input.md` 登记凭据只引用环境变量与将来输入面的最小
+  约束；`docs/composer-model-thinking.md` 登记档位声明、解析、选项地图、请求贯通与两端控件。
+  **未取得**：API Key 输入面、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini）的
+  档位形状；故不勾选。
 
 - [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并

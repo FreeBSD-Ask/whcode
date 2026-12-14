@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **思考档位与 API Key 输入面登记（2026-12-14，T469 续）**：`docs/composer-model-thinking.md`
+  登记档位声明顺序、失效留空、选项地图与两端控件；`docs/settings-model-provider-api-key-input.md`
+  登记凭据只引用环境变量及将来输入面的最小约束（默认遮蔽、显式查看、不裁剪、错误不含密钥）。
 - **工作区顶栏与文件变更摘要面登记（2026-12-14，T465 续）**：`docs/ui/workspace-header-structure.md`
   与 `docs/ui/task-file-change-summary.md` 登记顶栏状态行、Changes／Git 浮层、变更条目上限与
   前端不直连数据库的结构，并列二级顶栏与暂存／提交的缺口。
