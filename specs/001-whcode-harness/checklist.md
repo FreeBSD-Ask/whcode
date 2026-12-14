@@ -2346,7 +2346,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `can_edit_user_message`；2 项投影测试（最后一条可编辑、进行中不可编辑）通过，app 491 全绿。
   两份来源文档（rail、用户消息纯文本）已落。**未取得**：Web／CUI 编辑入口消费该字段；故不勾选。
 
-- [ ] Check 537: [missing] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
+- [x] Check 537: [exercised] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数
   与浮层条目一致且刷新有界；打开文件走既有工作区命令；非 Git 目录显式空态；前端不直连数据库。
   （来源：任务书 v6 TB-17；ADR-123／ADR-018）
@@ -2359,7 +2359,15 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   套文案同步 PO。**续（2026-12-14）**：顶部目录 Git 浮层已落——`WorkspaceStatus.entries` 有界
   变更条目（普通／重命名／冲突／未跟踪，忽略项不入列，上限 4096 超出拒绝），GUI Git 按钮打开
   ≤12 条＋其余计数，非仓库／未取得显式空态；app workspace 6、gui 118（新增 1 项）通过，6 键
-  ×13 套同步 PO。**未取得**：任务／项目二级顶栏、暂存／提交入口（写面）；故不勾选。
+  ×13 套同步 PO。**续（2026-12-15）**：暂存与提交写面四端落地——应用层 `stage_paths`／`commit`
+  校验→审计→固定脚本（数据走 stdin）；GUI 浮层逐条暂存与说明→确认两段式、Web
+  `GET /api/workspace/status`＋`POST /api/workspace/git/stage|commit`（提交缺 `confirm` 只预览）、
+  TUI `g`／`G`／`c`（`y` 确认）、CUI `session git-stage|git-commit`（`--yes` 执行）；面
+  `workspace.git.stage`／`workspace.git.commit` 四端已实现，`docs/matrices/feature-parity.md` 两行
+  同步。取证：计数一致与刷新有界（GUI 单测断言一次写动作恰好一次状态读取、`changed` 与条目数一致）、
+  非 Git 空态（`workspace_status_refresh_reads_executor_and_marks_non_repo`、TUI `g` 非仓库提示）、
+  前端不直连库（`test_layering`）、app 504／gui 126／web 108／bin 203／tui 84／domain 92 全绿、
+  16 套目录同步 PO。**未取得**：任务／项目二级顶栏（与任务同口径，随任务其余部分登记）；故勾选。
 
 - [ ] Check 538: [missing] worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
   `docs/git/worktree.md`。判据：worktree 只是会话 cwd 且任务 key 取项目；按设备分组、删除异步且

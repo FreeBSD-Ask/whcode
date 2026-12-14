@@ -4366,7 +4366,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   登记 rail 阈值／几何、纯文本渲染、编辑计划、单一裁决点与回退语义。**未取得**：
   Web／CUI 的编辑入口消费该字段；故不勾选。
 
-- [ ] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
+- [x] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部
   经应用服务命令。
   **落点**：`crates/whcode-app/src/workspace.rs` 的状态与命令面、`crates/whcode-gui` 顶栏与浮层
@@ -4399,7 +4399,22 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   登记顶栏状态行、Changes／Git 浮层、条目上限与“前端不直连数据库”的结构。**续（2026-12-14，
   二级顶栏）**：会话详情顶上加“项目 › 当前视图”二级面包屑，点项目名保存草稿、清除选中并回到
   会话列表（`BackToProject`）；`project_subheader_returns_to_sessions` 通过，gui 121 全绿。
-  **未取得**：暂存与提交入口（写面）；故不勾选。
+  **续（2026-12-15，写面四端）**：写面下沉应用层——`whcode_app::workspace::stage_paths`／
+  `commit` 先校验（路径：工作区相对、无控制字符、≤256 条排序去重；说明：≤200 字符、仅换行与
+  制表符），审计先于执行（`git_stage`／`git_commit`，提交说明只记长度），固定脚本经 stdin
+  收数据（`git add --pathspec-from-file=-`、`git restore --staged --pathspec-from-file=-`、
+  `git commit -F -`），不拼 shell；状态查询同口径下沉 `query_status`。四端入口：GUI 顶部 Git
+  浮层（逐条暂存／取消、说明→确认两段式、写后刷新一次）、Web
+  `GET /api/workspace/status`＋`POST /api/workspace/git/stage|commit`（Diff 视图 Git 区，
+  提交缺 `confirm` 只预览）、TUI `g`／`G` 路径与 `c` 说明 `y` 确认（输入前显示一次状态摘要）、
+  CUI `session git-stage|git-commit`（提交默认预览、`--yes` 执行）；面
+  `workspace.git.stage`／`workspace.git.commit` 四端已实现，矩阵同步。**回归发现**：`actor_with_all_capabilities`
+  漏 `WorkspaceManage` 会让本地写面运行期必然权限拒绝（CUI `worktree-add` 同受影响），已补并加断言。
+  证据：app workspace 6 项（预览不审计、校验先于审计）、gui 126 项（暂存与提交经执行器、刷新有界
+  与计数一致）、web 108 项（预览与非法输入拒绝、路由映射）、bin 203 项（CUI 提交预览与路径校验拒绝）、
+  tui 84 项（`g`／`G`／`c` 经门面、`y` 确认后执行、状态读两次）、domain 92 项（16 套目录同步）。**未取得**：任务／项目二级顶栏；
+  ZCode 形态的分支切换／Pending sync／Commit & Push 外部对话框（有意差异，见 `docs/ui/task-file-change-
+  summary.md` §2）。故勾选。
 
 - [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，
