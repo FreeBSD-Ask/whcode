@@ -13,6 +13,8 @@
 
 ### 变更
 
+- **会话索引文档（2026-12-14，T461 续）**：`docs/v4-refactor/14-sessions-index.md` 登记索引
+  字段、过滤／排序／分页／内容检索行为与投影绑定，列出手机对照与增量更新的缺口。
 - **时间线权威文档（2026-12-14，T461 续）**：`docs/v4-refactor/16-timeline-authority-plan.md`
   登记“事件是权威、终态映射封闭、空轮保留、迟到旧轮不抢占、停止不算完成”的规则与缺口。
 - **Composer 对等文档（2026-12-14，M5 域）**：`docs/v4-refactor/m5-composer-parity.md` 按能力
