@@ -1423,6 +1423,8 @@ enum SidePaneTab {
 #[derive(Debug, Clone)]
 enum Message {
     SelectView(ViewId),
+    /// 从会话详情返回项目视图（T465 二级顶栏；清除选中并回到会话列表）。
+    BackToProject,
     /// ADR-102：顺序切换视图（`Tab` 前进、`Shift+Tab` 后退），免记数字键。
     CycleView(i32),
     NextSession,
@@ -4064,6 +4066,13 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::SelectView(view) => {
             state.aux_view = None;
             state.view = view;
+            state.prepare();
+            return Task::none();
+        }
+        Message::BackToProject => {
+            state.save_draft();
+            state.selected = None;
+            state.view = ViewId::Sessions;
             state.prepare();
             return Task::none();
         }
@@ -10147,6 +10156,31 @@ fn share_panel(state: &State) -> Element<'_, Message> {
         .into()
 }
 
+/// 任务／项目二级顶栏（T465）：项目名 › 当前视图；点项目名返回会话列表。
+///
+/// 只在选中会话且设置面板关闭时出现（与诊断标签同一条件），不占未选会话时的空间。
+fn project_subheader(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let project = button(colored_line(&state.workspace_name, false, FONT_SM, subtle))
+        .on_press(Message::BackToProject)
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    row![
+        project,
+        colored_line("›", false, FONT_SM, subtle),
+        colored_line(
+            state.texts.resolve(state.view.title_key()),
+            false,
+            FONT_SM,
+            subtle,
+        ),
+    ]
+    .spacing(SPF_0_5)
+    .align_y(iced::Alignment::Center)
+    .into()
+}
+
 /// 路径展示截断（保留尾部；只影响显示，不改变任何判定）。
 fn short_path(path: &str) -> String {
     const MAX_CHARS: usize = 80;
@@ -10559,7 +10593,10 @@ fn view(state: &State) -> Element<'_, Message> {
     .align_y(iced::Alignment::Center);
 
     let body = match session_tabs(state) {
-        Some(tabs) => column![tabs, body].spacing(SPF_2_5).into(),
+        // T465 二级顶栏：项目 › 当前视图，位于诊断标签之上。
+        Some(tabs) => column![project_subheader(state), tabs, body]
+            .spacing(SPF_2_5)
+            .into(),
         None => body,
     };
     // T479：两个辅助主视图用 48px 主视图顶栏替代工作区顶栏与常规标题行。
@@ -16338,5 +16375,20 @@ mod tests {
             main_window::leading_inset(state.main_chrome.sidebar_collapsed),
             0.0
         );
+    }
+
+    /// T465：二级顶栏返回项目视图——清除选中并回到会话列表，视图可重建。
+    #[test]
+    fn project_subheader_returns_to_sessions() {
+        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        state.selected = Some(0);
+        state.view = ViewId::Chat;
+        let _ = view(&state);
+
+        let _ = update(&mut state, Message::BackToProject);
+        assert!(state.selected.is_none(), "返回项目后不保留选中");
+        assert_eq!(state.view, ViewId::Sessions);
+        let _ = view(&state);
     }
 }

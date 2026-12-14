@@ -4387,8 +4387,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   ＋“另有 N 项”，非仓库与未取得显式空态，6 键 ×13 套并同步 PO）。app workspace 6 项
   （新增条目保真与超限拒绝）、gui 118（新增浮层开关与首次读取 1 项）全绿。**续（2026-12-14，
   文档）**：`docs/ui/workspace-header-structure.md` 与 `docs/ui/task-file-change-summary.md`
-  登记顶栏状态行、Changes／Git 浮层、条目上限与“前端不直连数据库”的结构。
-  **未取得**：任务／项目二级顶栏、暂存与提交入口（写面）；故不勾选。
+  登记顶栏状态行、Changes／Git 浮层、条目上限与“前端不直连数据库”的结构。**续（2026-12-14，
+  二级顶栏）**：会话详情顶上加“项目 › 当前视图”二级面包屑，点项目名保存草稿、清除选中并回到
+  会话列表（`BackToProject`）；`project_subheader_returns_to_sessions` 通过，gui 121 全绿。
+  **未取得**：暂存与提交入口（写面）；故不勾选。
 
 - [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，
