@@ -13,6 +13,8 @@
 
 ### 变更
 
+- **日志导出与保留文档（2026-12-14，T475 续）**：`docs/desktop/log-export-retention.md` 登记已落的
+  脱敏与追踪级别，以及已取得的保留策略、导出界面缺口和将来最小约束。
 - **数据目录文档（2026-12-14，T476 续）**：`docs/desktop/configurable-data-directory.md` 登记当前
   目录口径、迁移计划的路径互斥／版本校验／备份回滚，以及真实执行与配置入口的缺口。
 - **文件关联面文档（2026-12-14，T476 续）**：`docs/desktop/open-file-with-zcode.md` 登记关联纯
