@@ -1715,6 +1715,112 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/workspace/status") => {
+            // 工作区 Git 状态（T465／FR-835）：与 GUI 顶栏同一应用层查询（有界解析），
+            // 非 Git 工作区返回 `is_repository=false` 的显式空态，不冒充零变更。
+            let Some(workspace_root) = workspace_root else {
+                return error_response(&WhError::invalid_state(
+                    "工作区状态需要工作区根路径（装配根未注入 workspace_root）",
+                ));
+            };
+            match whcode_app::workspace::query_status(workspace_root) {
+                Ok(status) => {
+                    HttpResponse::json(200, &serde_json::to_value(&status).unwrap_or_default())
+                }
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/workspace/git/stage") => {
+            // 工作区暂存／取消暂存（T465／FR-835）：可逆写面——应用层校验路径（工作区
+            // 相对、无控制字符、有界）、审计先于执行，固定脚本经 stdin 收路径。
+            let result = (|| -> Result<HttpResponse, WhError> {
+                let body = json_body(request)?;
+                let stage = match body.get("stage") {
+                    Some(_) => body_bool(&body, "stage")?,
+                    None => true,
+                };
+                let raw = body
+                    .get("paths")
+                    .and_then(|value| value.as_array())
+                    .ok_or_else(|| {
+                        WhError::invalid_state("缺 paths 数组（工作区相对路径，最多 256 条）")
+                    })?;
+                if raw.is_empty() {
+                    return Err(WhError::invalid_state("paths 不得为空"));
+                }
+                let mut paths = Vec::with_capacity(raw.len());
+                for value in raw {
+                    let Some(path) = value.as_str() else {
+                        return Err(WhError::invalid_state("paths 的每一项必须是字符串"));
+                    };
+                    paths.push(path.to_string());
+                }
+                let Some(workspace_root) = workspace_root else {
+                    return Err(WhError::invalid_state(
+                        "Git 暂存需要工作区根路径（装配根未注入 workspace_root）",
+                    ));
+                };
+                let outcome = whcode_app::workspace::stage_paths(
+                    conn,
+                    &policy,
+                    actor,
+                    workspace_root,
+                    &paths,
+                    stage,
+                )?;
+                Ok(HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "staged": outcome.staged,
+                        "paths": outcome.paths,
+                    }),
+                ))
+            })();
+            match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/workspace/git/commit") => {
+            // 工作区提交（T465／FR-835；确认写面）：缺 confirm 或 false 只校验并预览，
+            // 不审计、不执行；confirm=true 审计（只记说明长度）后才执行 `git commit -F -`。
+            let result = (|| -> Result<HttpResponse, WhError> {
+                let body = json_body(request)?;
+                let message = body_str(&body, "message")?;
+                let confirm = body
+                    .get("confirm")
+                    .map(|_| body_bool(&body, "confirm"))
+                    .transpose()?
+                    .unwrap_or(false);
+                let Some(workspace_root) = workspace_root else {
+                    return Err(WhError::invalid_state(
+                        "Git 提交需要工作区根路径（装配根未注入 workspace_root）",
+                    ));
+                };
+                let outcome = whcode_app::workspace::commit(
+                    conn,
+                    &policy,
+                    actor,
+                    workspace_root,
+                    message,
+                    confirm,
+                )?;
+                Ok(HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "dry_run": !outcome.committed,
+                        "committed": outcome.committed,
+                        "message": outcome.message,
+                    }),
+                ))
+            })();
+            match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/rewind") => {
             // 对话剪枝状态（T288／FR-775／ADR-068）：从未回退时两个字段均为 null。
             let Some(session) = query_value("session") else {
@@ -4400,6 +4506,97 @@ mod tests {
             &actor,
         );
         assert_eq!(response.status, 400, "非法模式显式拒绝");
+    }
+
+    /// T465／FR-835：工作区 Git 写面——提交缺 confirm 只预览（不审计、不执行）；
+    /// 未注入工作区根、缺 paths 或非法路径一律 400（不猜测 cwd，不伪造成功）。
+    #[test]
+    fn workspace_git_routes_preview_and_reject_bad_input() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        let call = |conn: &mut Connection, req: &HttpRequest, root: Option<&std::path::Path>| {
+            handle_request_with_llm(
+                conn,
+                false,
+                None,
+                &security::ALLOWED_ORIGINS,
+                req,
+                &actor,
+                None,
+                "zh-CN",
+                None,
+                None,
+                root,
+            )
+        };
+        // 未注入工作区根：显式拒绝，不回退到本机同路径。
+        let response = call(
+            &mut conn,
+            &post(
+                "/api/workspace/git/commit",
+                &serde_json::json!({ "message": "预览" }),
+            ),
+            None,
+        );
+        assert_eq!(response.status, 400, "未注入 workspace_root 必须显式拒绝");
+
+        let temp = std::env::temp_dir().join("whcode-web-git-test");
+        let temp_checked = temp.display().to_string();
+        if temp_checked.contains("..") {
+            panic!("临时目录路径不得包含 ..");
+        }
+        let temp = std::path::PathBuf::from(temp_checked);
+        let _ = std::fs::remove_dir_all(&temp);
+        std::fs::create_dir_all(&temp).expect("临时工作区");
+
+        // 预览：200、dry_run=true、committed=false，不写审计、不执行 git。
+        let response = call(
+            &mut conn,
+            &post(
+                "/api/workspace/git/commit",
+                &serde_json::json!({ "message": "  修复预览  " }),
+            ),
+            Some(&temp),
+        );
+        assert_eq!(response.status, 200);
+        let body = json_of(&response);
+        assert_eq!(body["dry_run"], true);
+        assert_eq!(body["committed"], false);
+        assert_eq!(body["message"], "修复预览", "预览返回校验后的说明");
+        let audited: i64 = conn
+            .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
+            .expect("审计计数");
+        assert_eq!(audited, 0, "预览不审计");
+
+        // 空说明：400（与 GUI 同一应用层校验）。
+        let response = call(
+            &mut conn,
+            &post(
+                "/api/workspace/git/commit",
+                &serde_json::json!({ "message": "   " }),
+            ),
+            Some(&temp),
+        );
+        assert_eq!(response.status, 400, "空说明显式拒绝");
+
+        // 暂存缺 paths 与非法路径：400；不写审计。
+        for body in [
+            serde_json::json!({}),
+            serde_json::json!({ "paths": [] }),
+            serde_json::json!({ "paths": ["../escape.rs"] }),
+            serde_json::json!({ "paths": ["/etc/passwd"] }),
+        ] {
+            let response = call(
+                &mut conn,
+                &post("/api/workspace/git/stage", &body),
+                Some(&temp),
+            );
+            assert_eq!(response.status, 400, "非法暂存请求必须拒绝：{body}");
+        }
+        let audited: i64 = conn
+            .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
+            .expect("审计计数");
+        assert_eq!(audited, 0, "校验失败不得留下审计记录");
     }
 
     #[test]

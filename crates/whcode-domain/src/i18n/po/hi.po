@@ -485,6 +485,18 @@ msgstr "{family}: रजिस्ट्री {unreg_state}, फ़ाइल {fi
 msgid "cui.font.unregistered"
 msgstr "रजिस्टर नहीं"
 
+msgid "cui.git.commit_done"
+msgstr "कमिट पूर्ण"
+
+msgid "cui.git.commit_preview"
+msgstr "कमिट पूर्वावलोकन (--yes से निष्पादित करें)"
+
+msgid "cui.git.stage"
+msgstr "स्टेज किया गया"
+
+msgid "cui.git.unstage"
+msgstr "स्टेज हटाया गया"
+
 msgid "cui.indexes_ok"
 msgstr "इंडेक्स पूरे हैं"
 
@@ -908,6 +920,21 @@ msgstr "फ़ाइल पथ खोजें"
 msgid "gui.footer"
 msgstr "बाईं ओर क्लिक करें या Tab दबाकर दृश्य बदलें  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "कमिट करें"
+
+msgid "gui.git.commit_confirm"
+msgstr "कमिट की पुष्टि “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "कमिट हो गया: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "कमिट विफल: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "कमिट संदेश"
+
 msgid "gui.git.conflicted"
 msgstr "टकराव"
 
@@ -920,11 +947,23 @@ msgstr "{n} और"
 msgid "gui.git.not_repo"
 msgstr "यह Git कार्यक्षेत्र नहीं है"
 
+msgid "gui.git.stage"
+msgstr "स्टेज करें"
+
+msgid "gui.git.stage_done"
+msgstr "स्टेज स्थिति अपडेट हुई"
+
+msgid "gui.git.stage_failed"
+msgstr "स्टेज विफल: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git स्थिति उपलब्ध नहीं"
+
+msgid "gui.git.unstage"
+msgstr "स्टेज हटाएँ"
 
 msgid "gui.goal.empty"
 msgstr "उपयोग: /goal <लक्ष्य> या /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(कोई डेटा नहीं)"
 msgid "tui.footer"
 msgstr "Tab/1-9 दृश्य  j/k चलें  r ताज़ा करें  t थीम  q बाहर निकलें  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "कमिट “{message}” की पुष्टि: y से निष्पादित करें, अन्य कुंजी रद्द करती है"
+
+msgid "tui.git.commit_prompt"
+msgstr "कमिट संदेश: _ (Enter से समीक्षा, Esc से रद्द करें)"
+
+msgid "tui.git.not_repo"
+msgstr "यह Git वर्कस्पेस नहीं है: स्टेजिंग उपलब्ध नहीं"
+
+msgid "tui.git.stage_prompt"
+msgstr "स्टेज करने का सापेक्ष पथ: _ (Enter से भेजें, Esc से रद्द करें)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · स्टेज्ड {staged} · अनस्टेज्ड {unstaged} · अनट्रैक्ड {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "वर्कस्पेस स्थिति पढ़ने में विफल: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git लेखन उपलब्ध नहीं: कमांड निष्पादक इंजेक्ट नहीं किया गया"
+
+msgid "tui.git.unstage_prompt"
+msgstr "स्टेज हटाने का सापेक्ष पथ: _ (Enter से भेजें, Esc से रद्द करें)"
+
 msgid "tui.goal.summary"
 msgstr "लक्ष्य: {goal} · कार्य {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON निर्यात करें"
 
 msgid "web.export.jsonl"
 msgstr "JSONL निर्यात करें"
+
+msgid "web.git.commit_changed"
+msgstr "संदेश बदला: फिर पूर्वावलोकन करें"
+
+msgid "web.git.commit_confirm"
+msgstr "कमिट की पुष्टि करें"
+
+msgid "web.git.commit_done"
+msgstr "कमिट पूर्ण"
+
+msgid "web.git.commit_planned"
+msgstr "पूर्वावलोकन उत्तीर्ण ({n} वर्ण); निष्पादन के लिए पुष्टि करें"
+
+msgid "web.git.commit_preview"
+msgstr "कमिट पूर्वावलोकन"
+
+msgid "web.git.detached"
+msgstr "अलग HEAD"
+
+msgid "web.git.empty"
+msgstr "(वर्किंग ट्री साफ़ है)"
+
+msgid "web.git.error"
+msgstr "वर्कस्पेस स्थिति पढ़ने में विफल: {error}"
+
+msgid "web.git.message"
+msgstr "कमिट संदेश"
+
+msgid "web.git.not_repo"
+msgstr "यह Git वर्कस्पेस नहीं है: {path}"
+
+msgid "web.git.refresh"
+msgstr "रीफ़्रेश"
+
+msgid "web.git.refreshed"
+msgstr "रीफ़्रेश हुआ"
+
+msgid "web.git.rest"
+msgstr "{n} और आइटम सूचीबद्ध नहीं"
+
+msgid "web.git.stage"
+msgstr "स्टेज करें"
+
+msgid "web.git.stage_done"
+msgstr "इंडेक्स अपडेट हुआ"
+
+msgid "web.git.summary"
+msgstr "शाखा {branch} · स्टेज्ड {staged} · अनस्टेज्ड {unstaged} · अनट्रैक्ड {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "वर्कस्पेस स्थिति लोड नहीं हुई"
+
+msgid "web.git.unstage"
+msgstr "स्टेज हटाएँ"
 
 msgid "web.models.empty"
 msgstr "यह प्रोफ़ाइल कोई मॉडल सूची घोषित नहीं करती; प्रोफ़ाइल का डिफ़ॉल्ट मॉडल उपयोग होता है।"

@@ -485,6 +485,18 @@ msgstr "{family}：登錄{unreg_state}，檔案{file_state}"
 msgid "cui.font.unregistered"
 msgstr "未登錄"
 
+msgid "cui.git.commit_done"
+msgstr "提交完成"
+
+msgid "cui.git.commit_preview"
+msgstr "提交預覽（加 --yes 執行）"
+
+msgid "cui.git.stage"
+msgstr "已暫存"
+
+msgid "cui.git.unstage"
+msgstr "已取消暫存"
+
 msgid "cui.indexes_ok"
 msgstr "索引完整"
 
@@ -908,6 +920,21 @@ msgstr "搜尋檔案路徑"
 msgid "gui.footer"
 msgstr "點擊左側或按 Tab 切換檢視  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "提交"
+
+msgid "gui.git.commit_confirm"
+msgstr "確認提交「{message}」"
+
+msgid "gui.git.commit_done"
+msgstr "已提交：{message}"
+
+msgid "gui.git.commit_failed"
+msgstr "提交失敗：{error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "提交說明"
+
 msgid "gui.git.conflicted"
 msgstr "衝突"
 
@@ -920,11 +947,23 @@ msgstr "另有 {n} 項"
 msgid "gui.git.not_repo"
 msgstr "目前目錄不是 Git 工作區"
 
+msgid "gui.git.stage"
+msgstr "暫存"
+
+msgid "gui.git.stage_done"
+msgstr "暫存狀態已更新"
+
+msgid "gui.git.stage_failed"
+msgstr "暫存失敗：{error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git 狀態未取得"
+
+msgid "gui.git.unstage"
+msgstr "取消暫存"
 
 msgid "gui.goal.empty"
 msgstr "用法：/goal <目標> 或 /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "（尚無資料）"
 msgid "tui.footer"
 msgstr "Tab/1-9 檢視  j/k 移動  r 重新整理  t 主題  q 結束  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "確認提交「{message}」：按 y 執行，其它鍵取消"
+
+msgid "tui.git.commit_prompt"
+msgstr "提交說明：_（Enter 進入確認，Esc 取消）"
+
+msgid "tui.git.not_repo"
+msgstr "非 Git 工作區：暫存不可用"
+
+msgid "tui.git.stage_prompt"
+msgstr "待暫存的工作區相對路徑：_（Enter 提交，Esc 取消）"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · 已暫存 {staged} · 未暫存 {unstaged} · 未追蹤 {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "工作區狀態讀取失敗：{error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git 寫面不可用：未注入寫命令執行器"
+
+msgid "tui.git.unstage_prompt"
+msgstr "待取消暫存的工作區相對路徑：_（Enter 提交，Esc 取消）"
+
 msgid "tui.goal.summary"
 msgstr "目標：{goal} · 待辦 {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "匯出 JSON"
 
 msgid "web.export.jsonl"
 msgstr "匯出 JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "說明已改動：請重新預覽"
+
+msgid "web.git.commit_confirm"
+msgstr "確認提交"
+
+msgid "web.git.commit_done"
+msgstr "已提交"
+
+msgid "web.git.commit_planned"
+msgstr "預覽通過（{n} 字元）；確認後執行"
+
+msgid "web.git.commit_preview"
+msgstr "提交預覽"
+
+msgid "web.git.detached"
+msgstr "分離頭指標"
+
+msgid "web.git.empty"
+msgstr "（工作區乾淨）"
+
+msgid "web.git.error"
+msgstr "工作區狀態讀取失敗：{error}"
+
+msgid "web.git.message"
+msgstr "提交說明"
+
+msgid "web.git.not_repo"
+msgstr "非 Git 工作區：{path}"
+
+msgid "web.git.refresh"
+msgstr "重新整理"
+
+msgid "web.git.refreshed"
+msgstr "已重新整理"
+
+msgid "web.git.rest"
+msgstr "另有 {n} 項未列出"
+
+msgid "web.git.stage"
+msgstr "暫存"
+
+msgid "web.git.stage_done"
+msgstr "已更新索引"
+
+msgid "web.git.summary"
+msgstr "分支 {branch} · 已暫存 {staged} · 未暫存 {unstaged} · 未追蹤 {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "工作區狀態未讀取"
+
+msgid "web.git.unstage"
+msgstr "取消暫存"
 
 msgid "web.models.empty"
 msgstr "此模型未宣告模型清單，使用預設模型"

@@ -1999,6 +1999,43 @@ fn session_command(
             );
             Ok((value, human))
         }
+        SessionCommand::GitStage { path, unstage } => {
+            // T465／FR-835：可逆写面——路径经应用层校验（工作区相对、无控制字符、
+            // 有界），审计先于执行；脚本固定、路径走 stdin（不拼 shell）。
+            let conn = open_db(workspace, config)?;
+            let stage = !*unstage;
+            let outcome =
+                whcode_app::workspace::stage_paths(&conn, policy, actor, workspace, path, stage)?;
+            let action = texts.resolve(if stage {
+                "cui.git.stage"
+            } else {
+                "cui.git.unstage"
+            });
+            let human = format!("{action} n={}", outcome.paths.len());
+            let value = json!({
+                "staged": outcome.staged,
+                "paths": outcome.paths,
+            });
+            Ok((value, human))
+        }
+        SessionCommand::GitCommit { message, yes } => {
+            // T465／FR-835：确认写面——缺省只校验并预览（不审计、不执行），
+            // --yes 才审计（只记长度）并执行 `git commit -F -`。
+            let conn = open_db(workspace, config)?;
+            let outcome =
+                whcode_app::workspace::commit(&conn, policy, actor, workspace, message, *yes)?;
+            let human = texts.resolve(if outcome.committed {
+                "cui.git.commit_done"
+            } else {
+                "cui.git.commit_preview"
+            });
+            let value = json!({
+                "dry_run": !outcome.committed,
+                "committed": outcome.committed,
+                "message_chars": outcome.message.chars().count(),
+            });
+            Ok((value, human.to_string()))
+        }
         SessionCommand::Fork {
             session,
             at_seq,
@@ -3159,6 +3196,55 @@ mod tests {
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|item| (*item).to_string()).collect()
+    }
+
+    /// T465／FR-835：`session git-commit` 缺省只预览（不审计、不执行）；非法说明与
+    /// 非法暂存路径在命令层即显式拒绝（应用层同一校验）。
+    #[test]
+    fn git_commit_previews_and_git_stage_rejects_unsafe_paths() {
+        let workspace = temp_workspace("git-write");
+        let texts = whcode_domain::i18n::I18n::default();
+        let (value, human) = execute(
+            &Command::Session {
+                command: SessionCommand::GitCommit {
+                    message: "  预览提交  ".into(),
+                    yes: false,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("提交预览");
+        assert_eq!(value["dry_run"], true);
+        assert_eq!(value["committed"], false);
+        assert_eq!(value["message_chars"], 4, "说明已去首尾空白");
+        assert!(!human.is_empty(), "预览必须有可读反馈");
+
+        let empty = execute(
+            &Command::Session {
+                command: SessionCommand::GitCommit {
+                    message: "   ".into(),
+                    yes: false,
+                },
+            },
+            &workspace,
+            &texts,
+        );
+        assert!(empty.is_err(), "空说明在预览阶段即拒绝");
+
+        for bad in ["../escape.rs", "/etc/passwd", "a\nb.rs"] {
+            let result = execute(
+                &Command::Session {
+                    command: SessionCommand::GitStage {
+                        path: vec![bad.into()],
+                        unstage: false,
+                    },
+                },
+                &workspace,
+                &texts,
+            );
+            assert!(result.is_err(), "{bad:?} 必须拒绝");
+        }
     }
 
     /// 文件前像恢复（T289／FR-776／ADR-068）：默认 dry-run；--yes 恢复并写审计。

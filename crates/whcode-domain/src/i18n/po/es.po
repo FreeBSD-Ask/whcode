@@ -485,6 +485,18 @@ msgstr "{family}: registro {unreg_state}, archivo {file_state}"
 msgid "cui.font.unregistered"
 msgstr "sin registrar"
 
+msgid "cui.git.commit_done"
+msgstr "commit realizado"
+
+msgid "cui.git.commit_preview"
+msgstr "vista previa del commit (--yes para ejecutar)"
+
+msgid "cui.git.stage"
+msgstr "preparado"
+
+msgid "cui.git.unstage"
+msgstr "quitado de preparación"
+
 msgid "cui.indexes_ok"
 msgstr "índices completos"
 
@@ -908,6 +920,21 @@ msgstr "Buscar ruta"
 msgid "gui.footer"
 msgstr "Haga clic a la izquierda o pulse Tab para cambiar de vista  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Confirmar cambios"
+
+msgid "gui.git.commit_confirm"
+msgstr "Confirmar commit «{message}»"
+
+msgid "gui.git.commit_done"
+msgstr "Confirmado: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Error al confirmar: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Mensaje de commit"
+
 msgid "gui.git.conflicted"
 msgstr "Conflicto"
 
@@ -920,11 +947,23 @@ msgstr "{n} más"
 msgid "gui.git.not_repo"
 msgstr "No es un espacio de trabajo Git"
 
+msgid "gui.git.stage"
+msgstr "Preparar"
+
+msgid "gui.git.stage_done"
+msgstr "Índice actualizado"
+
+msgid "gui.git.stage_failed"
+msgstr "Error al preparar: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Estado de Git no disponible"
+
+msgid "gui.git.unstage"
+msgstr "Quitar del índice"
 
 msgid "gui.goal.empty"
 msgstr "Uso: /goal <texto> o /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(sin datos)"
 msgid "tui.footer"
 msgstr "Tab/1-9 vistas  j/k mover  r actualizar  t tema  q salir  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Confirmar commit «{message}»: y para ejecutar, cualquier otra tecla cancela"
+
+msgid "tui.git.commit_prompt"
+msgstr "Mensaje de commit: _ (Enter para revisar, Esc para cancelar)"
+
+msgid "tui.git.not_repo"
+msgstr "No es un espacio de trabajo Git: la preparación no está disponible"
+
+msgid "tui.git.stage_prompt"
+msgstr "Ruta relativa para preparar: _ (Enter para enviar, Esc para cancelar)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · preparado {staged} · sin preparar {unstaged} · sin seguimiento {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "No se pudo leer el estado del espacio de trabajo: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Escritura Git no disponible: no se inyectó un ejecutor de comandos"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Ruta relativa para quitar de preparación: _ (Enter para enviar, Esc para cancelar)"
+
 msgid "tui.goal.summary"
 msgstr "Objetivo: {goal} · tareas {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "Exportar JSON"
 
 msgid "web.export.jsonl"
 msgstr "Exportar JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "Mensaje modificado: repita la vista previa"
+
+msgid "web.git.commit_confirm"
+msgstr "Confirmar commit"
+
+msgid "web.git.commit_done"
+msgstr "Commit realizado"
+
+msgid "web.git.commit_planned"
+msgstr "Vista previa superada ({n} caracteres); confirme para ejecutar"
+
+msgid "web.git.commit_preview"
+msgstr "Vista previa del commit"
+
+msgid "web.git.detached"
+msgstr "HEAD separada"
+
+msgid "web.git.empty"
+msgstr "(árbol de trabajo limpio)"
+
+msgid "web.git.error"
+msgstr "No se pudo leer el estado del espacio de trabajo: {error}"
+
+msgid "web.git.message"
+msgstr "Mensaje de commit"
+
+msgid "web.git.not_repo"
+msgstr "No es un espacio de trabajo Git: {path}"
+
+msgid "web.git.refresh"
+msgstr "Actualizar"
+
+msgid "web.git.refreshed"
+msgstr "Actualizado"
+
+msgid "web.git.rest"
+msgstr "{n} elementos más sin listar"
+
+msgid "web.git.stage"
+msgstr "Preparar"
+
+msgid "web.git.stage_done"
+msgstr "Índice actualizado"
+
+msgid "web.git.summary"
+msgstr "Rama {branch} · preparado {staged} · sin preparar {unstaged} · sin seguimiento {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Estado del espacio de trabajo sin cargar"
+
+msgid "web.git.unstage"
+msgstr "Quitar preparación"
 
 msgid "web.models.empty"
 msgstr "Este perfil no declara un catálogo de modelos; se usa el modelo predeterminado del perfil."

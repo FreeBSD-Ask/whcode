@@ -485,6 +485,18 @@ msgstr "{family}: kayıt {unreg_state}, dosya {file_state}"
 msgid "cui.font.unregistered"
 msgstr "kayıtlı değil"
 
+msgid "cui.git.commit_done"
+msgstr "commit tamamlandı"
+
+msgid "cui.git.commit_preview"
+msgstr "commit önizlemesi (--yes ile çalıştır)"
+
+msgid "cui.git.stage"
+msgstr "hazırlandı"
+
+msgid "cui.git.unstage"
+msgstr "hazırlıktan çıkarıldı"
+
 msgid "cui.indexes_ok"
 msgstr "dizinler tamam"
 
@@ -908,6 +920,21 @@ msgstr "Dosya yolu ara"
 msgid "gui.footer"
 msgstr "Görünüm değiştirmek için kenar çubuğuna tıklayın veya Tab'a basın  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Commit'le"
+
+msgid "gui.git.commit_confirm"
+msgstr "Commit'i onayla “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "Commit'lendi: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Commit başarısız: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Commit mesajı"
+
 msgid "gui.git.conflicted"
 msgstr "Çakışma"
 
@@ -920,11 +947,23 @@ msgstr "{n} daha"
 msgid "gui.git.not_repo"
 msgstr "Git çalışma alanı değil"
 
+msgid "gui.git.stage"
+msgstr "Sahnele"
+
+msgid "gui.git.stage_done"
+msgstr "Sahneleme güncellendi"
+
+msgid "gui.git.stage_failed"
+msgstr "Sahneleme başarısız: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git durumu kullanılamıyor"
+
+msgid "gui.git.unstage"
+msgstr "Sahneden çıkar"
 
 msgid "gui.goal.empty"
 msgstr "Kullanım: /goal <metin> veya /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(veri yok)"
 msgid "tui.footer"
 msgstr "Tab/1-9 görünümler  j/k gezin  r yenile  t tema  q çık  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "“{message}” commit’ini onayla: y çalıştırır, başka tuş iptal eder"
+
+msgid "tui.git.commit_prompt"
+msgstr "Commit mesajı: _ (Enter incele, Esc iptal)"
+
+msgid "tui.git.not_repo"
+msgstr "Bu bir Git çalışma alanı değil: hazırlama kullanılamıyor"
+
+msgid "tui.git.stage_prompt"
+msgstr "Hazırlanacak göreli yol: _ (Enter gönder, Esc iptal)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · hazırlanan {staged} · hazırlanmayan {unstaged} · izlenmeyen {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Çalışma alanı durumu okunamadı: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git yazımı kullanılamıyor: komut yürütücü enjekte edilmedi"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Hazırlıktan çıkarılacak göreli yol: _ (Enter gönder, Esc iptal)"
+
 msgid "tui.goal.summary"
 msgstr "Hedef: {goal} · görevler {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON dışa aktar"
 
 msgid "web.export.jsonl"
 msgstr "JSONL dışa aktar"
+
+msgid "web.git.commit_changed"
+msgstr "Mesaj değişti: yeniden önizleyin"
+
+msgid "web.git.commit_confirm"
+msgstr "Commit’i onayla"
+
+msgid "web.git.commit_done"
+msgstr "Commit tamamlandı"
+
+msgid "web.git.commit_planned"
+msgstr "Önizleme geçti ({n} karakter); çalıştırmak için onaylayın"
+
+msgid "web.git.commit_preview"
+msgstr "Commit önizle"
+
+msgid "web.git.detached"
+msgstr "ayrık HEAD"
+
+msgid "web.git.empty"
+msgstr "(çalışma ağacı temiz)"
+
+msgid "web.git.error"
+msgstr "Çalışma alanı durumu okunamadı: {error}"
+
+msgid "web.git.message"
+msgstr "Commit mesajı"
+
+msgid "web.git.not_repo"
+msgstr "Bu bir Git çalışma alanı değil: {path}"
+
+msgid "web.git.refresh"
+msgstr "Yenile"
+
+msgid "web.git.refreshed"
+msgstr "Yenilendi"
+
+msgid "web.git.rest"
+msgstr "{n} öğe daha listelenmedi"
+
+msgid "web.git.stage"
+msgstr "Hazırla"
+
+msgid "web.git.stage_done"
+msgstr "Dizin güncellendi"
+
+msgid "web.git.summary"
+msgstr "Dal {branch} · hazırlanan {staged} · hazırlanmayan {unstaged} · izlenmeyen {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Çalışma alanı durumu yüklenmedi"
+
+msgid "web.git.unstage"
+msgstr "Hazırlıktan çıkar"
 
 msgid "web.models.empty"
 msgstr "Bu profil model kataloğu bildirmiyor; profilin varsayılanı kullanılır."

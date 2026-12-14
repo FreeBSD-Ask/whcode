@@ -485,6 +485,18 @@ msgstr "{family}：レジストリは{unreg_state}、ファイルは{file_state}
 msgid "cui.font.unregistered"
 msgstr "未登録"
 
+msgid "cui.git.commit_done"
+msgstr "コミットしました"
+
+msgid "cui.git.commit_preview"
+msgstr "コミットのプレビュー（--yes で実行）"
+
+msgid "cui.git.stage"
+msgstr "ステージしました"
+
+msgid "cui.git.unstage"
+msgstr "ステージを取り消しました"
+
 msgid "cui.indexes_ok"
 msgstr "インデックスは揃っています"
 
@@ -908,6 +920,21 @@ msgstr "ファイルパスを検索"
 msgid "gui.footer"
 msgstr "左側をクリックするか Tab でビューを切り替え  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "コミット"
+
+msgid "gui.git.commit_confirm"
+msgstr "コミットを確認「{message}」"
+
+msgid "gui.git.commit_done"
+msgstr "コミットしました：{message}"
+
+msgid "gui.git.commit_failed"
+msgstr "コミット失敗：{error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "コミットメッセージ"
+
 msgid "gui.git.conflicted"
 msgstr "競合"
 
@@ -920,11 +947,23 @@ msgstr "ほか {n} 件"
 msgid "gui.git.not_repo"
 msgstr "Git ワークスペースではありません"
 
+msgid "gui.git.stage"
+msgstr "ステージ"
+
+msgid "gui.git.stage_done"
+msgstr "ステージ状態を更新しました"
+
+msgid "gui.git.stage_failed"
+msgstr "ステージ失敗：{error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git の状態を取得できません"
+
+msgid "gui.git.unstage"
+msgstr "ステージ解除"
 
 msgid "gui.goal.empty"
 msgstr "使い方：/goal <目標> または /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "（データなし）"
 msgid "tui.footer"
 msgstr "Tab/1-9 ビュー  j/k 移動  r 更新  t テーマ  q 終了  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "コミット「{message}」を確認：y で実行、他のキーで取消"
+
+msgid "tui.git.commit_prompt"
+msgstr "コミットメッセージ：_（Enter で確認へ、Esc で取消）"
+
+msgid "tui.git.not_repo"
+msgstr "Git リポジトリではありません：ステージ操作は利用できません"
+
+msgid "tui.git.stage_prompt"
+msgstr "ステージする相対パス：_（Enter で確定、Esc で取消）"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · ステージ済み {staged} · 未ステージ {unstaged} · 未追跡 {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "ワークスペース状態の取得に失敗しました：{error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git 書き込みは利用できません：コマンド実行者が未注入です"
+
+msgid "tui.git.unstage_prompt"
+msgstr "ステージを取り消す相対パス：_（Enter で確定、Esc で取消）"
+
 msgid "tui.goal.summary"
 msgstr "目標：{goal} · Todo {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON をエクスポート"
 
 msgid "web.export.jsonl"
 msgstr "JSONL をエクスポート"
+
+msgid "web.git.commit_changed"
+msgstr "メッセージが変更されました：再プレビューしてください"
+
+msgid "web.git.commit_confirm"
+msgstr "コミットを確定"
+
+msgid "web.git.commit_done"
+msgstr "コミットしました"
+
+msgid "web.git.commit_planned"
+msgstr "プレビュー通過（{n} 文字）。確定で実行します"
+
+msgid "web.git.commit_preview"
+msgstr "コミットをプレビュー"
+
+msgid "web.git.detached"
+msgstr "分離 HEAD"
+
+msgid "web.git.empty"
+msgstr "（作業ツリーはクリーンです）"
+
+msgid "web.git.error"
+msgstr "ワークスペース状態の取得に失敗しました：{error}"
+
+msgid "web.git.message"
+msgstr "コミットメッセージ"
+
+msgid "web.git.not_repo"
+msgstr "Git リポジトリではありません：{path}"
+
+msgid "web.git.refresh"
+msgstr "更新"
+
+msgid "web.git.refreshed"
+msgstr "更新しました"
+
+msgid "web.git.rest"
+msgstr "他 {n} 件は未表示です"
+
+msgid "web.git.stage"
+msgstr "ステージ"
+
+msgid "web.git.stage_done"
+msgstr "インデックスを更新しました"
+
+msgid "web.git.summary"
+msgstr "ブランチ {branch} · ステージ済み {staged} · 未ステージ {unstaged} · 未追跡 {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "ワークスペース状態は未取得です"
+
+msgid "web.git.unstage"
+msgstr "ステージ取消"
 
 msgid "web.models.empty"
 msgstr "このプロファイルにはモデル一覧の宣言がありません。プロファイル既定のモデルを使用します。"

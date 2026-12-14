@@ -485,6 +485,18 @@ msgstr "{family}: registrasi {unreg_state}, berkas {file_state}"
 msgid "cui.font.unregistered"
 msgstr "tidak terdaftar"
 
+msgid "cui.git.commit_done"
+msgstr "commit selesai"
+
+msgid "cui.git.commit_preview"
+msgstr "pratinjau commit (--yes untuk menjalankan)"
+
+msgid "cui.git.stage"
+msgstr "ter-stage"
+
+msgid "cui.git.unstage"
+msgstr "stage dibatalkan"
+
 msgid "cui.indexes_ok"
 msgstr "indeks lengkap"
 
@@ -908,6 +920,21 @@ msgstr "Cari jalur berkas"
 msgid "gui.footer"
 msgstr "Klik bilah samping atau tekan Tab untuk berganti tampilan  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Commit"
+
+msgid "gui.git.commit_confirm"
+msgstr "Konfirmasi commit “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "Dikomit: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Commit gagal: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Pesan commit"
+
 msgid "gui.git.conflicted"
 msgstr "Konflik"
 
@@ -920,11 +947,23 @@ msgstr "{n} lagi"
 msgid "gui.git.not_repo"
 msgstr "Bukan ruang kerja Git"
 
+msgid "gui.git.stage"
+msgstr "Stage"
+
+msgid "gui.git.stage_done"
+msgstr "Stage diperbarui"
+
+msgid "gui.git.stage_failed"
+msgstr "Stage gagal: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Status Git tidak tersedia"
+
+msgid "gui.git.unstage"
+msgstr "Batal stage"
 
 msgid "gui.goal.empty"
 msgstr "Penggunaan: /goal <teks> atau /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(tanpa data)"
 msgid "tui.footer"
 msgstr "Tab/1-9 tampilan  j/k gerak  r segarkan  t tema  q keluar  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Konfirmasi commit “{message}”: y untuk menjalankan, tombol lain membatalkan"
+
+msgid "tui.git.commit_prompt"
+msgstr "Pesan commit: _ (Enter tinjau, Esc batal)"
+
+msgid "tui.git.not_repo"
+msgstr "Ini bukan ruang kerja Git: staging tidak tersedia"
+
+msgid "tui.git.stage_prompt"
+msgstr "Path relatif untuk di-stage: _ (Enter kirim, Esc batal)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · staged {staged} · belum staged {unstaged} · belum dilacak {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Gagal membaca status ruang kerja: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Penulisan Git tidak tersedia: eksekutor perintah belum disuntikkan"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Path relatif untuk batal stage: _ (Enter kirim, Esc batal)"
+
 msgid "tui.goal.summary"
 msgstr "Tujuan: {goal} · tugas {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "Ekspor JSON"
 
 msgid "web.export.jsonl"
 msgstr "Ekspor JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "Pesan berubah: pratinjau ulang"
+
+msgid "web.git.commit_confirm"
+msgstr "Konfirmasi commit"
+
+msgid "web.git.commit_done"
+msgstr "Commit selesai"
+
+msgid "web.git.commit_planned"
+msgstr "Pratinjau lolos ({n} karakter); konfirmasi untuk menjalankan"
+
+msgid "web.git.commit_preview"
+msgstr "Pratinjau commit"
+
+msgid "web.git.detached"
+msgstr "HEAD terlepas"
+
+msgid "web.git.empty"
+msgstr "(pohon kerja bersih)"
+
+msgid "web.git.error"
+msgstr "Gagal membaca status ruang kerja: {error}"
+
+msgid "web.git.message"
+msgstr "Pesan commit"
+
+msgid "web.git.not_repo"
+msgstr "Ini bukan ruang kerja Git: {path}"
+
+msgid "web.git.refresh"
+msgstr "Segarkan"
+
+msgid "web.git.refreshed"
+msgstr "Disegarkan"
+
+msgid "web.git.rest"
+msgstr "{n} item lain tidak ditampilkan"
+
+msgid "web.git.stage"
+msgstr "Stage"
+
+msgid "web.git.stage_done"
+msgstr "Indeks diperbarui"
+
+msgid "web.git.summary"
+msgstr "Cabang {branch} · staged {staged} · belum staged {unstaged} · belum dilacak {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Status ruang kerja belum dimuat"
+
+msgid "web.git.unstage"
+msgstr "Batal stage"
 
 msgid "web.models.empty"
 msgstr "Profil ini tidak menyatakan katalog model; bawaan profil dipakai."

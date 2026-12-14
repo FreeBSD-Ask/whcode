@@ -485,6 +485,18 @@ msgstr "{family}: السجل {unreg_state}، الملف {file_state}"
 msgid "cui.font.unregistered"
 msgstr "غير مسجَّل"
 
+msgid "cui.git.commit_done"
+msgstr "تم الإيداع"
+
+msgid "cui.git.commit_preview"
+msgstr "معاينة الإيداع (أضف --yes للتنفيذ)"
+
+msgid "cui.git.stage"
+msgstr "تم التهيئة"
+
+msgid "cui.git.unstage"
+msgstr "أُلغي التهيئة"
+
 msgid "cui.indexes_ok"
 msgstr "الفهارس مكتملة"
 
@@ -908,6 +920,21 @@ msgstr "ابحث عن مسار"
 msgid "gui.footer"
 msgstr "انقر على اليسار أو اضغط Tab لتبديل العرض  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "إيداع"
+
+msgid "gui.git.commit_confirm"
+msgstr "تأكيد الإيداع «{message}»"
+
+msgid "gui.git.commit_done"
+msgstr "تم الإيداع: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "فشل الإيداع: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "رسالة الإيداع"
+
 msgid "gui.git.conflicted"
 msgstr "تعارض"
 
@@ -920,11 +947,23 @@ msgstr "{n} إضافية"
 msgid "gui.git.not_repo"
 msgstr "ليس مساحة عمل Git"
 
+msgid "gui.git.stage"
+msgstr "تجهيز"
+
+msgid "gui.git.stage_done"
+msgstr "تم تحديث التجهيز"
+
+msgid "gui.git.stage_failed"
+msgstr "فشل التجهيز: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "حالة Git غير متاحة"
+
+msgid "gui.git.unstage"
+msgstr "إلغاء التجهيز"
 
 msgid "gui.goal.empty"
 msgstr "الاستخدام: /goal <الهدف> أو /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(لا بيانات)"
 msgid "tui.footer"
 msgstr "Tab/1-9 طرق عرض  j/k للتنقل  r للتحديث  t للسمة  q للخروج  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "تأكيد الإيداع «{message}»: اضغط y للتنفيذ، أي مفتاح آخر يلغي"
+
+msgid "tui.git.commit_prompt"
+msgstr "رسالة الإيداع: _ (Enter للمراجعة، Esc للإلغاء)"
+
+msgid "tui.git.not_repo"
+msgstr "ليس مساحة عمل Git: التهيئة غير متاحة"
+
+msgid "tui.git.stage_prompt"
+msgstr "المسار النسبي للتهيئة: _ (Enter للإرسال، Esc للإلغاء)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · مُهيأ {staged} · غير مُهيأ {unstaged} · غير متتبع {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "تعذّر قراءة حالة مساحة العمل: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "الكتابة إلى Git غير متاحة: لم يُحقن منفّذ أوامر"
+
+msgid "tui.git.unstage_prompt"
+msgstr "المسار النسبي لإلغاء التهيئة: _ (Enter للإرسال، Esc للإلغاء)"
+
 msgid "tui.goal.summary"
 msgstr "الهدف: {goal} · المهام {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "تصدير JSON"
 
 msgid "web.export.jsonl"
 msgstr "تصدير JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "تغيّرت الرسالة: أعد المعاينة"
+
+msgid "web.git.commit_confirm"
+msgstr "تأكيد الإيداع"
+
+msgid "web.git.commit_done"
+msgstr "تم الإيداع"
+
+msgid "web.git.commit_planned"
+msgstr "اجتازت المعاينة ({n} حرفًا)؛ أكّد للتنفيذ"
+
+msgid "web.git.commit_preview"
+msgstr "معاينة الإيداع"
+
+msgid "web.git.detached"
+msgstr "HEAD منفصل"
+
+msgid "web.git.empty"
+msgstr "(شجرة العمل نظيفة)"
+
+msgid "web.git.error"
+msgstr "تعذّر قراءة حالة مساحة العمل: {error}"
+
+msgid "web.git.message"
+msgstr "رسالة الإيداع"
+
+msgid "web.git.not_repo"
+msgstr "ليست مساحة عمل Git: {path}"
+
+msgid "web.git.refresh"
+msgstr "تحديث"
+
+msgid "web.git.refreshed"
+msgstr "تم التحديث"
+
+msgid "web.git.rest"
+msgstr "{n} عناصر أخرى غير مدرجة"
+
+msgid "web.git.stage"
+msgstr "تهيئة"
+
+msgid "web.git.stage_done"
+msgstr "تم تحديث الفهرس"
+
+msgid "web.git.summary"
+msgstr "الفرع {branch} · مُهيأ {staged} · غير مُهيأ {unstaged} · غير متتبع {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "لم تُقرأ حالة مساحة العمل"
+
+msgid "web.git.unstage"
+msgstr "إلغاء التهيئة"
 
 msgid "web.models.empty"
 msgstr "لا يعلن هذا الملف التعريفي أي كتالوج نماذج؛ يُستخدم النموذج الافتراضي للملف."

@@ -485,6 +485,18 @@ msgstr "{family}：注册{unreg_state}，文件{file_state}"
 msgid "cui.font.unregistered"
 msgstr "未注册"
 
+msgid "cui.git.commit_done"
+msgstr "提交完成"
+
+msgid "cui.git.commit_preview"
+msgstr "提交预览（加 --yes 执行）"
+
+msgid "cui.git.stage"
+msgstr "已暂存"
+
+msgid "cui.git.unstage"
+msgstr "已取消暂存"
+
 msgid "cui.indexes_ok"
 msgstr "索引完整"
 
@@ -908,6 +920,21 @@ msgstr "搜索文件路径"
 msgid "gui.footer"
 msgstr "点击左侧或按 Tab 切换视图  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "提交"
+
+msgid "gui.git.commit_confirm"
+msgstr "确认提交“{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "已提交：{message}"
+
+msgid "gui.git.commit_failed"
+msgstr "提交失败：{error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "提交说明"
+
 msgid "gui.git.conflicted"
 msgstr "冲突"
 
@@ -920,11 +947,23 @@ msgstr "另有 {n} 项"
 msgid "gui.git.not_repo"
 msgstr "当前目录不是 Git 工作区"
 
+msgid "gui.git.stage"
+msgstr "暂存"
+
+msgid "gui.git.stage_done"
+msgstr "暂存状态已更新"
+
+msgid "gui.git.stage_failed"
+msgstr "暂存失败：{error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git 状态未取得"
+
+msgid "gui.git.unstage"
+msgstr "取消暂存"
 
 msgid "gui.goal.empty"
 msgstr "用法：/goal <目标> 或 /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "（暂无数据）"
 msgid "tui.footer"
 msgstr "Tab/1-9 视图  j/k 移动  r 刷新  t 主题  q 退出  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "确认提交“{message}”：按 y 执行，其它键取消"
+
+msgid "tui.git.commit_prompt"
+msgstr "提交说明：_（Enter 进入确认，Esc 取消）"
+
+msgid "tui.git.not_repo"
+msgstr "非 Git 工作区：暂存不可用"
+
+msgid "tui.git.stage_prompt"
+msgstr "待暂存的工作区相对路径：_（Enter 提交，Esc 取消）"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · 已暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "工作区状态读取失败：{error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git 写面不可用：未注入写命令执行器"
+
+msgid "tui.git.unstage_prompt"
+msgstr "待取消暂存的工作区相对路径：_（Enter 提交，Esc 取消）"
+
 msgid "tui.goal.summary"
 msgstr "目标：{goal} · 待办 {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "导出 JSON"
 
 msgid "web.export.jsonl"
 msgstr "导出 JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "说明已改动：请重新预览"
+
+msgid "web.git.commit_confirm"
+msgstr "确认提交"
+
+msgid "web.git.commit_done"
+msgstr "已提交"
+
+msgid "web.git.commit_planned"
+msgstr "预览通过（{n} 字符）；确认后执行"
+
+msgid "web.git.commit_preview"
+msgstr "提交预览"
+
+msgid "web.git.detached"
+msgstr "分离头指针"
+
+msgid "web.git.empty"
+msgstr "（工作区干净）"
+
+msgid "web.git.error"
+msgstr "工作区状态读取失败：{error}"
+
+msgid "web.git.message"
+msgstr "提交说明"
+
+msgid "web.git.not_repo"
+msgstr "非 Git 工作区：{path}"
+
+msgid "web.git.refresh"
+msgstr "刷新"
+
+msgid "web.git.refreshed"
+msgstr "已刷新"
+
+msgid "web.git.rest"
+msgstr "另有 {n} 项未列出"
+
+msgid "web.git.stage"
+msgstr "暂存"
+
+msgid "web.git.stage_done"
+msgstr "已更新索引"
+
+msgid "web.git.summary"
+msgstr "分支 {branch} · 已暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "工作区状态未读取"
+
+msgid "web.git.unstage"
+msgstr "取消暂存"
 
 msgid "web.models.empty"
 msgstr "该模型未声明模型列表，使用默认模型"

@@ -485,6 +485,18 @@ msgstr "{family}: 레지스트리 {unreg_state}, 파일 {file_state}"
 msgid "cui.font.unregistered"
 msgstr "등록 안 됨"
 
+msgid "cui.git.commit_done"
+msgstr "커밋 완료"
+
+msgid "cui.git.commit_preview"
+msgstr "커밋 미리보기 (--yes로 실행)"
+
+msgid "cui.git.stage"
+msgstr "스테이지됨"
+
+msgid "cui.git.unstage"
+msgstr "스테이지 취소됨"
+
 msgid "cui.indexes_ok"
 msgstr "인덱스 정상"
 
@@ -908,6 +920,21 @@ msgstr "파일 경로 검색"
 msgid "gui.footer"
 msgstr "왼쪽을 클릭하거나 Tab으로 보기 전환  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "커밋"
+
+msgid "gui.git.commit_confirm"
+msgstr "커밋 확인 “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "커밋됨: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "커밋 실패: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "커밋 메시지"
+
 msgid "gui.git.conflicted"
 msgstr "충돌"
 
@@ -920,11 +947,23 @@ msgstr "추가 {n}개"
 msgid "gui.git.not_repo"
 msgstr "Git 작업 공간이 아닙니다"
 
+msgid "gui.git.stage"
+msgstr "스테이지"
+
+msgid "gui.git.stage_done"
+msgstr "스테이지 상태가 갱신되었습니다"
+
+msgid "gui.git.stage_failed"
+msgstr "스테이지 실패: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git 상태를 가져올 수 없습니다"
+
+msgid "gui.git.unstage"
+msgstr "스테이지 해제"
 
 msgid "gui.goal.empty"
 msgstr "사용법: /goal <목표> 또는 /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(데이터 없음)"
 msgid "tui.footer"
 msgstr "Tab/1-9 보기  j/k 이동  r 새로 고침  t 테마  q 종료  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "커밋 “{message}” 확인: y 실행, 다른 키 취소"
+
+msgid "tui.git.commit_prompt"
+msgstr "커밋 메시지: _ (Enter 확인, Esc 취소)"
+
+msgid "tui.git.not_repo"
+msgstr "Git 작업 공간이 아닙니다: 스테이지 작업을 사용할 수 없습니다"
+
+msgid "tui.git.stage_prompt"
+msgstr "스테이지할 상대 경로: _ (Enter 제출, Esc 취소)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · 스테이지됨 {staged} · 스테이지 안 됨 {unstaged} · 추적 안 됨 {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "작업 공간 상태를 읽지 못했습니다: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git 쓰기를 사용할 수 없습니다: 명령 실행기가 주입되지 않았습니다"
+
+msgid "tui.git.unstage_prompt"
+msgstr "스테이지를 취소할 상대 경로: _ (Enter 제출, Esc 취소)"
+
 msgid "tui.goal.summary"
 msgstr "목표: {goal} · 할 일 {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON 내보내기"
 
 msgid "web.export.jsonl"
 msgstr "JSONL 내보내기"
+
+msgid "web.git.commit_changed"
+msgstr "메시지가 변경되었습니다: 다시 미리보기하세요"
+
+msgid "web.git.commit_confirm"
+msgstr "커밋 확인"
+
+msgid "web.git.commit_done"
+msgstr "커밋했습니다"
+
+msgid "web.git.commit_planned"
+msgstr "미리보기 통과({n}자). 확인하면 실행합니다"
+
+msgid "web.git.commit_preview"
+msgstr "커밋 미리보기"
+
+msgid "web.git.detached"
+msgstr "분리된 HEAD"
+
+msgid "web.git.empty"
+msgstr "(작업 트리가 깨끗합니다)"
+
+msgid "web.git.error"
+msgstr "작업 공간 상태를 읽지 못했습니다: {error}"
+
+msgid "web.git.message"
+msgstr "커밋 메시지"
+
+msgid "web.git.not_repo"
+msgstr "Git 작업 공간이 아닙니다: {path}"
+
+msgid "web.git.refresh"
+msgstr "새로 고침"
+
+msgid "web.git.refreshed"
+msgstr "새로 고침됨"
+
+msgid "web.git.rest"
+msgstr "{n}개 항목은 표시되지 않았습니다"
+
+msgid "web.git.stage"
+msgstr "스테이지"
+
+msgid "web.git.stage_done"
+msgstr "인덱스를 업데이트했습니다"
+
+msgid "web.git.summary"
+msgstr "브랜치 {branch} · 스테이지됨 {staged} · 스테이지 안 됨 {unstaged} · 추적 안 됨 {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "작업 공간 상태를 아직 읽지 않았습니다"
+
+msgid "web.git.unstage"
+msgstr "스테이지 취소"
 
 msgid "web.models.empty"
 msgstr "이 프로필에는 모델 목록이 선언되어 있지 않아 프로필 기본 모델을 사용합니다."

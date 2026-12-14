@@ -13,6 +13,27 @@
 
 ### 变更
 
+- **开源治理与供应链（2026-12-15）**：新增 `CODE_OF_CONDUCT.md`（Contributor Covenant 2.1）；
+  新增 `deny.toml`（cargo-deny：advisory／license／bans／sources；许可白名单＋两条带理由的
+  Linux 开发期 copyleft 例外），CI 新增 `supply-chain` job；修复 26 处 rustdoc 断链／
+  私有项链接与 HTML 标签解析问题，为 `RUSTDOCFLAGS=-D warnings` 文档门禁铺路。
+  `cargo deny check` 本地实跑：advisories／bans／licenses／sources 全通过。
+- **工作区 Git 写面四端落地（2026-12-15，T465 续／FR-835）**：暂存与提交写面下沉应用层
+  ——`whcode_app::workspace::stage_paths`／`commit` 先校验（路径：工作区相对、无控制字符、
+  ≤256 条排序去重；说明：≤200 字符、仅换行与制表符），审计先于执行（`git_stage`／`git_commit`，
+  提交说明只记长度），固定脚本经 stdin 收数据（`git add --pathspec-from-file=-`、
+  `git restore --staged --pathspec-from-file=-`、`git commit -F -`），不拼 shell；状态查询同口径
+  下沉 `query_status`。四端入口：GUI 顶部 Git 浮层（逐条暂存／取消、说明→确认两段式、写后刷新
+  一次）、Web `GET /api/workspace/status`＋`POST /api/workspace/git/stage|commit`（Diff 视图
+  Git 区，提交缺 `confirm` 只预览）、TUI `g`／`G` 输入路径、`c` 输入说明后 `y` 确认（输入前
+  显示一次状态摘要）、CUI `session git-stage|git-commit`（提交默认预览、`--yes` 执行）；面
+  `workspace.git.stage`／`workspace.git.commit` 四端已实现，`docs/matrices/feature-parity.md`
+  两行与 `docs/matrices/zcode4-ui-parity.md` 同步，`docs/ui/workspace-header-structure.md`、
+  `docs/ui/task-file-change-summary.md` 登记入口与复审触发。**回归发现**：`actor_with_all_capabilities`
+  漏 `WorkspaceManage` 会让本地写面运行期必然权限拒绝（CUI `worktree-add` 同受影响），已补并加
+  断言。取证：app 504／gui 126／web 108／bin 203／tui 84／domain 92 全绿，`frontend-parity`、
+  `layering`、`tui-cui-parity` 契约通过，16 套语言目录同步 PO，前端预算达标。T465／Check 537
+  勾选。
 - **Python 迁移：品牌资产与字体子集（2026-12-14，T457／FR-828）**：新增 `whcode-xtask
   brand-assets` 与 `subset-fonts`（`--features assets`：image／ico／roxmltree；allsorts
   原生 CFF 子集保 OTF 格式，ttf-parser 做字符→字形映射，自校验断言字符集全部保留），

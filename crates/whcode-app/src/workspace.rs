@@ -5,11 +5,16 @@
 //! 不含正文——正文仍走前像列表的授权与截断规则。所有读取都按 `SessionRead` 授权。
 //!
 //! Git 状态（[`WorkspaceStatus`]）只解析 `git status --porcelain=v2 --branch` 的输出，
-//! 由装配根经受控子进程取得；本模块不执行进程、不读磁盘，只做有界计数与分支解析。
+//! 由装配根经受控子进程取得；本模块不读磁盘，只做有界计数与分支解析。
+//! 暂存与提交写面（[`stage_paths`]／[`commit`]）经 `whcode-runtime` 受控子进程执行固定
+//! 脚本，路径与说明只走 stdin；两者都先审计后执行（审计失败即不执行）。
+
+use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
 use serde::Serialize;
-use whcode_domain::WhError;
+use whcode_domain::{AuditAction, AuditRecord, WhError};
 
 use crate::authz::{Actor, Capability, Policy, require};
 
@@ -70,6 +75,298 @@ impl WorkspaceStatus {
     pub const fn changed(&self) -> usize {
         self.staged + self.unstaged + self.untracked
     }
+}
+
+/// 单次暂存／取消暂存最多接受的路径数。
+pub const MAX_STAGE_PATHS: usize = 256;
+/// 单条暂存路径字符上限。
+pub const MAX_STAGE_PATH_CHARS: usize = 512;
+/// 提交说明字符上限。
+pub const MAX_COMMIT_MESSAGE_CHARS: usize = 200;
+
+/// 暂存／取消暂存结果（路径已归一为 `/` 分隔、排序去重）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StageOutcome {
+    /// `true` = 暂存，`false` = 取消暂存。
+    pub staged: bool,
+    /// 实际处理的路径。
+    pub paths: Vec<String>,
+}
+
+/// 提交结果。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CommitOutcome {
+    /// 已校验的说明（去除首尾空白后的原文）。
+    pub message: String,
+    /// 是否真正执行了提交（`false` = 只预览校验，未审计、未执行）。
+    pub committed: bool,
+}
+
+/// 校验暂存路径（T465／FR-835）：工作区相对、非空、无控制字符、有界，随后排序去重。
+///
+/// 装配根把结果按行写入 `--pathspec-from-file=-` 的 stdin（换行分隔），因此控制字符
+/// （含换行）必须拒绝；不拼接 shell 脚本。
+///
+/// # Errors
+///
+/// 路径为空、绝对路径、含 `..`／根／盘符前缀、含控制字符或超出上限时返回 [`WhError`]。
+pub fn validate_stage_paths(paths: &[String]) -> Result<Vec<String>, WhError> {
+    use std::path::{Component, Path};
+    if paths.is_empty() {
+        return Err(WhError::invalid_state("暂存路径不得为空"));
+    }
+    if paths.len() > MAX_STAGE_PATHS {
+        return Err(WhError::invalid_state(format!(
+            "一次最多暂存 {MAX_STAGE_PATHS} 条路径，实际 {}",
+            paths.len()
+        )));
+    }
+    let mut normalized = Vec::with_capacity(paths.len());
+    for raw in paths {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Err(WhError::invalid_state("暂存路径不得为空"));
+        }
+        if trimmed.chars().count() > MAX_STAGE_PATH_CHARS {
+            return Err(WhError::invalid_state(format!(
+                "暂存路径超过 {MAX_STAGE_PATH_CHARS} 字符上限"
+            )));
+        }
+        if trimmed.chars().any(char::is_control) {
+            return Err(WhError::invalid_state("暂存路径不得含控制字符（含换行）"));
+        }
+        let path = Path::new(trimmed);
+        if path.is_absolute()
+            || path.components().any(|component| {
+                matches!(
+                    component,
+                    Component::ParentDir | Component::RootDir | Component::Prefix(_)
+                )
+            })
+        {
+            return Err(WhError::invalid_state(format!(
+                "暂存路径必须是工作区相对路径（拒绝绝对路径与 ..）：{trimmed}"
+            )));
+        }
+        normalized.push(trimmed.replace('\\', "/"));
+    }
+    normalized.sort();
+    normalized.dedup();
+    Ok(normalized)
+}
+
+/// 校验提交说明（T465／FR-835）：去首尾空白后非空、≤200 字符、仅允许换行与制表符控制字符。
+///
+/// # Errors
+///
+/// 说明为空、超长或含 NUL 等控制字符时返回 [`WhError`]。
+pub fn validate_commit_message(message: &str) -> Result<String, WhError> {
+    let trimmed = message.trim();
+    if trimmed.is_empty() {
+        return Err(WhError::invalid_state("提交说明不得为空"));
+    }
+    if trimmed.chars().count() > MAX_COMMIT_MESSAGE_CHARS {
+        return Err(WhError::invalid_state(format!(
+            "提交说明超过 {MAX_COMMIT_MESSAGE_CHARS} 字符上限"
+        )));
+    }
+    if trimmed
+        .chars()
+        .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
+    {
+        return Err(WhError::invalid_state(
+            "提交说明不得含 NUL 等控制字符（保留换行与制表符）",
+        ));
+    }
+    Ok(trimmed.to_string())
+}
+
+/// 查询工作区 Git 状态（T465／FR-835）：受控子进程跑 `git rev-parse` 与
+/// `git status --porcelain=v2 --branch`，应用层有界解析。
+///
+/// 非 Git 工作区返回显式空态（[`WorkspaceStatus::not_a_repository`]），不冒充
+/// “零变更”；`git status` 非零退出按执行失败上报（不猜结果）。
+///
+/// # Errors
+///
+/// 子进程不可用或 `git status` 非零退出时返回 [`WhError`]。
+pub fn query_status(workspace: &Path) -> Result<WorkspaceStatus, WhError> {
+    let run = |script: &str| -> Result<whcode_runtime::WorkerResult, WhError> {
+        let request = whcode_runtime::provider::Script {
+            script: script.to_string(),
+            input: String::new(),
+            timeout: Duration::from_secs(STATUS_TIMEOUT_SECS),
+        };
+        let checkpoint =
+            whcode_runtime::GitBashProvider::default().execute_in(&request, workspace)?;
+        checkpoint
+            .result
+            .ok_or_else(|| WhError::invalid_state("工作区状态命令无结果"))
+    };
+    let root = workspace.display().to_string();
+    let inside = run("git rev-parse --is-inside-work-tree")?;
+    if inside.exit_code != Some(0) {
+        return Ok(WorkspaceStatus::not_a_repository(&root));
+    }
+    let status = run("git status --porcelain=v2 --branch")?;
+    if status.exit_code != Some(0) {
+        return Err(WhError::invalid_state(format!(
+            "git status 执行失败（退出码 {:?}）",
+            status.exit_code
+        )));
+    }
+    let mut view = parse_porcelain_v2(&status.stdout_tail)?;
+    view.root = root;
+    Ok(view)
+}
+
+/// 工作区状态查询超时（秒）。
+const STATUS_TIMEOUT_SECS: u64 = 10;
+
+/// 暂存／取消暂存（T465／FR-835）：校验 → 审计 → 固定脚本执行。
+///
+/// 脚本固定在代码里，路径按行写入 stdin（`--pathspec-from-file=-`），不拼接 shell；
+/// 执行经 `whcode-runtime` 的 GitBash 提供者，超时有界。审计写入失败即不执行。
+///
+/// # Errors
+///
+/// 权限拒绝、路径非法、审计失败或 git 非零退出时返回 [`WhError`]。
+pub fn stage_paths(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    workspace: &Path,
+    paths: &[String],
+    stage: bool,
+) -> Result<StageOutcome, WhError> {
+    require(policy, actor, Capability::WorkspaceManage)?;
+    let normalized = validate_stage_paths(paths)?;
+    audit_git(
+        conn,
+        actor,
+        workspace,
+        AuditAction::GitStage,
+        "A-git-stage",
+        serde_json::json!({ "stage": stage, "count": normalized.len() }),
+    )?;
+    let script = if stage {
+        "git add --pathspec-from-file=-"
+    } else {
+        "git restore --staged --pathspec-from-file=-"
+    };
+    run_git(
+        workspace,
+        script,
+        format!("{}\n", normalized.join("\n")),
+        STAGE_TIMEOUT_SECS,
+    )?;
+    Ok(StageOutcome {
+        staged: stage,
+        paths: normalized,
+    })
+}
+
+/// 提交工作区已暂存变更（T465／FR-835）：校验 →（确认时）审计 → `git commit -F -`。
+///
+/// `confirm=false` 只做校验并返回预览，不审计、不执行；确认语义由调用端承担
+/// （GUI 两段式确认、Web `confirm` 字段）。说明从 stdin 传入，不拼接 shell；
+/// 审计只记说明长度，不复述正文。
+///
+/// # Errors
+///
+/// 权限拒绝、说明非法、审计失败或 git 非零退出时返回 [`WhError`]。
+pub fn commit(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    workspace: &Path,
+    message: &str,
+    confirm: bool,
+) -> Result<CommitOutcome, WhError> {
+    require(policy, actor, Capability::WorkspaceManage)?;
+    let message = validate_commit_message(message)?;
+    if !confirm {
+        return Ok(CommitOutcome {
+            message,
+            committed: false,
+        });
+    }
+    audit_git(
+        conn,
+        actor,
+        workspace,
+        AuditAction::GitCommit,
+        "A-git-commit",
+        // 只记长度，不复述说明正文（可能含用户敏感内容）。
+        serde_json::json!({ "message_chars": message.chars().count() }),
+    )?;
+    run_git(
+        workspace,
+        "git commit -F -",
+        format!("{message}\n"),
+        COMMIT_TIMEOUT_SECS,
+    )?;
+    Ok(CommitOutcome {
+        message,
+        committed: true,
+    })
+}
+
+/// 暂存／取消暂存命令超时（秒）。
+const STAGE_TIMEOUT_SECS: u64 = 30;
+/// 提交命令超时（秒）。
+const COMMIT_TIMEOUT_SECS: u64 = 60;
+
+/// 写 Git 审计（审计先于执行；失败即不执行）。
+fn audit_git(
+    conn: &Connection,
+    actor: &Actor,
+    workspace: &Path,
+    action: AuditAction,
+    id_prefix: &str,
+    detail: serde_json::Value,
+) -> Result<(), WhError> {
+    let ts_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0);
+    whcode_store::insert_record(
+        conn,
+        &AuditRecord {
+            id: format!("{id_prefix}-{ts_ms}"),
+            actor: actor.id.clone(),
+            action,
+            target: format!("workspace:{}", workspace.display()),
+            detail,
+            ts_ms,
+        },
+    )
+}
+
+/// 以固定脚本执行 Git 写命令（stdin 传数据，不拼 shell）。
+fn run_git(
+    workspace: &Path,
+    script: &str,
+    input: String,
+    timeout_secs: u64,
+) -> Result<(), WhError> {
+    let request = whcode_runtime::provider::Script {
+        script: script.to_string(),
+        input,
+        timeout: Duration::from_secs(timeout_secs),
+    };
+    let checkpoint = whcode_runtime::GitBashProvider::default().execute_in(&request, workspace)?;
+    let result = checkpoint
+        .result
+        .ok_or_else(|| WhError::invalid_state(format!("{script} 执行无结果")))?;
+    if result.exit_code != Some(0) {
+        return Err(WhError::invalid_state(format!(
+            "{script} 失败：exit={:?} stderr={}",
+            result.exit_code,
+            result.stderr_tail.trim()
+        )));
+    }
+    Ok(())
 }
 
 /// 单行状态记录的长度上限（防御性有界；porcelain v2 路径可含空格与制表符）。
@@ -352,5 +649,85 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
         let clamped = file_change_summary(&conn, &policy, &actor, &session.id, 1).expect("上限");
         assert_eq!(clamped.files, vec!["src/b.rs"]);
         assert!(file_change_summary(&conn, &policy, &actor, "S-missing", 8).is_err());
+    }
+
+    /// T465：暂存路径必须工作区相对、无控制字符、有界；结果排序去重并统一分隔符。
+    #[test]
+    fn stage_paths_are_normalized_and_reject_unsafe_input() {
+        let normalized = validate_stage_paths(&[
+            "src\\b.rs".to_string(),
+            "src/a.rs".to_string(),
+            "src/a.rs".to_string(),
+        ])
+        .expect("合法路径");
+        assert_eq!(normalized, vec!["src/a.rs", "src/b.rs"]);
+        assert!(validate_stage_paths(&[]).is_err());
+        for bad in ["/etc/passwd", "../escape.rs", "a\nb.rs", "a\0b.rs", ""] {
+            assert!(
+                validate_stage_paths(&[bad.to_string()]).is_err(),
+                "{bad:?} 必须拒绝"
+            );
+        }
+        let too_many = vec!["a".to_string(); MAX_STAGE_PATHS + 1];
+        assert!(validate_stage_paths(&too_many).is_err());
+    }
+
+    /// T465：提交说明去空白后非空、有界、允许换行与制表符但拒绝其它控制字符。
+    #[test]
+    fn commit_message_is_trimmed_and_bounded() {
+        assert_eq!(
+            validate_commit_message("  修复暂存写面  ").expect("合法"),
+            "修复暂存写面"
+        );
+        assert_eq!(
+            validate_commit_message("标题\n\n正文\t细节").expect("允许换行与制表"),
+            "标题\n\n正文\t细节"
+        );
+        assert!(validate_commit_message("   ").is_err());
+        assert!(validate_commit_message("a\0b").is_err());
+        let long = "字".repeat(MAX_COMMIT_MESSAGE_CHARS + 1);
+        assert!(validate_commit_message(&long).is_err());
+    }
+
+    /// T465：提交预览只校验——不审计、不执行；非法说明同样在预览阶段拒绝。
+    #[test]
+    fn commit_preview_validates_without_audit() {
+        let conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let workspace = Path::new("D:/ws");
+        let preview =
+            commit(&conn, &policy, &actor, workspace, "  修复暂存写面  ", false).expect("预览");
+        assert_eq!(preview.message, "修复暂存写面", "预览返回校验后的说明");
+        assert!(!preview.committed, "预览不得执行");
+        let audited: i64 = conn
+            .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
+            .expect("审计计数");
+        assert_eq!(audited, 0, "预览不写审计");
+        assert!(
+            commit(&conn, &policy, &actor, workspace, "   ", false).is_err(),
+            "空说明在预览阶段即拒绝"
+        );
+    }
+
+    /// T465：暂存路径校验先于审计——非法路径不留下审计记录。
+    #[test]
+    fn stage_rejects_unsafe_paths_before_audit() {
+        let conn = Connection::open_in_memory().expect("内存库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let workspace = Path::new("D:/ws");
+        for bad in ["../escape.rs", "/etc/passwd", "a\nb.rs"] {
+            assert!(
+                stage_paths(&conn, &policy, &actor, workspace, &[bad.to_string()], true).is_err(),
+                "{bad:?} 必须拒绝"
+            );
+        }
+        let audited: i64 = conn
+            .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
+            .expect("审计计数");
+        assert_eq!(audited, 0, "校验失败不得审计（审计先于执行，执行前先校验）");
     }
 }

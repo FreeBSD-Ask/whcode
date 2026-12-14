@@ -128,6 +128,20 @@ pub enum FrontendCommand {
         workspace: std::path::PathBuf,
         confirm: bool,
     },
+    /// 暂存／取消暂存工作区路径（T465／FR-835；可逆写面）：路径在校验后按行进 stdin，
+    /// 审计先于执行。`workspace` 由执行器注入（工作区相对路径的解析根）。
+    GitStage {
+        paths: Vec<String>,
+        stage: bool,
+        workspace: std::path::PathBuf,
+    },
+    /// 提交已暂存变更（T465／FR-835；确认写面）：`confirm = false` 只校验并预览，
+    /// `true` 才审计并执行。`workspace` 由执行器注入。
+    GitCommit {
+        message: String,
+        workspace: std::path::PathBuf,
+        confirm: bool,
+    },
     /// 切换计划模式（T391／FR-774／ADR-067）：软引导，不经审批，落 `PlanModeChanged`。
     SessionPlanSet { session_id: String, active: bool },
     /// 切换权限模式（T442／FR-813／ADR-064 修订）：用户即决策者，落
@@ -254,6 +268,10 @@ pub enum CommandOutcome {
     PreimageRestorePreview(Vec<whcode_store::preimage::PreimageRow>),
     /// 前像恢复执行结果（路径 → 动作，FR-776）。
     PreimageRestored { results: Vec<(String, String)> },
+    /// 工作区暂存／取消暂存结果（T465／FR-835）。
+    GitStaged(crate::workspace::StageOutcome),
+    /// 工作区提交结果（T465／FR-835；`committed = false` 表示只预览）。
+    GitCommitted(crate::workspace::CommitOutcome),
     /// 计划模式切换结果（FR-774）。
     PlanSet(crate::plan::PlanView),
     /// 权限模式切换结果（T442／FR-813）。
@@ -337,6 +355,39 @@ pub trait CommandExecutor {
     fn workspace_status(&self) -> Result<crate::workspace::WorkspaceStatus, WhError> {
         Err(WhError::invalid_state(
             "此端未装配工作区状态（需 git 通道与工作区）",
+        ))
+    }
+
+    /// 暂存或取消暂存工作区路径（T465／FR-835；写面，审计先于执行）。
+    ///
+    /// 装配根以受控子进程执行 `git add`／`git restore --staged`，路径经
+    /// [`crate::workspace::validate_stage_paths`] 校验后按行写入 stdin（不拼 shell）。
+    /// 未接线的端默认显式不支持。
+    ///
+    /// # Errors
+    ///
+    /// 未装配 Git 写通道、权限拒绝、路径非法或执行失败时返回 [`WhError`]。
+    fn git_stage(
+        &self,
+        _paths: &[String],
+        _stage: bool,
+    ) -> Result<crate::workspace::StageOutcome, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配 Git 暂存写面（需 git 通道与工作区）",
+        ))
+    }
+
+    /// 提交工作区已暂存变更（T465／FR-835；写面，审计先于执行）。
+    ///
+    /// 说明经 [`crate::workspace::validate_commit_message`] 校验后按 stdin 传给
+    /// `git commit -F -`（不拼 shell）。未接线的端默认显式不支持。
+    ///
+    /// # Errors
+    ///
+    /// 未装配 Git 写通道、权限拒绝、说明非法、无已暂存变更或执行失败时返回 [`WhError`]。
+    fn git_commit(&self, _message: &str) -> Result<crate::workspace::CommitOutcome, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配 Git 提交写面（需 git 通道与工作区）",
         ))
     }
 }
@@ -581,6 +632,18 @@ pub fn execute_command(
                 crate::preimage::restore(conn, policy, actor, session_id, workspace, exec_id)?;
             Ok(CommandOutcome::PreimageRestored { results })
         }
+        FrontendCommand::GitStage {
+            paths,
+            stage,
+            workspace,
+        } => crate::workspace::stage_paths(conn, policy, actor, workspace, paths, *stage)
+            .map(CommandOutcome::GitStaged),
+        FrontendCommand::GitCommit {
+            message,
+            workspace,
+            confirm,
+        } => crate::workspace::commit(conn, policy, actor, workspace, message, *confirm)
+            .map(CommandOutcome::GitCommitted),
         FrontendCommand::SessionPlanSet { session_id, active } => {
             let view = crate::set_plan(conn, policy, actor, session_id, *active)?;
             Ok(CommandOutcome::PlanSet(view))

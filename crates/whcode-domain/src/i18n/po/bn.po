@@ -485,6 +485,18 @@ msgstr "{family}: রেজিস্ট্রি {unreg_state}, ফাইল {fi
 msgid "cui.font.unregistered"
 msgstr "নিবন্ধিত নয়"
 
+msgid "cui.git.commit_done"
+msgstr "কমিট সম্পন্ন"
+
+msgid "cui.git.commit_preview"
+msgstr "কমিট প্রিভিউ (--yes দিলে চলে)"
+
+msgid "cui.git.stage"
+msgstr "স্টেজ হয়েছে"
+
+msgid "cui.git.unstage"
+msgstr "স্টেজ সরানো হয়েছে"
+
 msgid "cui.indexes_ok"
 msgstr "ইনডেক্স সম্পূর্ণ"
 
@@ -908,6 +920,21 @@ msgstr "ফাইল পথ খুঁজুন"
 msgid "gui.footer"
 msgstr "বাম দিকে ক্লিক করুন বা Tab চেপে ভিউ বদলান  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "কমিট করুন"
+
+msgid "gui.git.commit_confirm"
+msgstr "কমিট নিশ্চিত করুন “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "কমিট হয়েছে: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "কমিট ব্যর্থ: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "কমিট বার্তা"
+
 msgid "gui.git.conflicted"
 msgstr "দ্বন্দ্ব"
 
@@ -920,11 +947,23 @@ msgstr "আরও {n}"
 msgid "gui.git.not_repo"
 msgstr "এটি Git কর্মক্ষেত্র নয়"
 
+msgid "gui.git.stage"
+msgstr "স্টেজ করুন"
+
+msgid "gui.git.stage_done"
+msgstr "স্টেজ আপডেট হয়েছে"
+
+msgid "gui.git.stage_failed"
+msgstr "স্টেজ ব্যর্থ: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git অবস্থা পাওয়া যায়নি"
+
+msgid "gui.git.unstage"
+msgstr "স্টেজ সরান"
 
 msgid "gui.goal.empty"
 msgstr "ব্যবহার: /goal <লক্ষ্য> অথবা /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(কোনো তথ্য নেই)"
 msgid "tui.footer"
 msgstr "Tab/1-9 ভিউ  j/k সরান  r রিফ্রেশ  t থিম  q প্রস্থান  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "কমিট “{message}” নিশ্চিত করুন: y চালাতে, অন্য যেকোনো কী বাতিল করে"
+
+msgid "tui.git.commit_prompt"
+msgstr "কমিট বার্তা: _ (Enter পর্যালোচনায়, Esc বাতিলে)"
+
+msgid "tui.git.not_repo"
+msgstr "এটি Git ওয়ার্কস্পেস নয়: স্টেজিং উপলব্ধ নয়"
+
+msgid "tui.git.stage_prompt"
+msgstr "স্টেজ করার আপেক্ষিক পথ: _ (Enter পাঠাতে, Esc বাতিল করতে)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · স্টেজড {staged} · আনস্টেজড {unstaged} · আনট্র্যাকড {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "ওয়ার্কস্পেস অবস্থা পড়া যায়নি: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git লেখা উপলব্ধ নয়: কমান্ড এক্সিকিউটর ইনজেক্ট করা হয়নি"
+
+msgid "tui.git.unstage_prompt"
+msgstr "স্টেজ সরানোর আপেক্ষিক পথ: _ (Enter পাঠাতে, Esc বাতিল করতে)"
+
 msgid "tui.goal.summary"
 msgstr "লক্ষ্য: {goal} · কাজ {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON এক্সপোর্ট"
 
 msgid "web.export.jsonl"
 msgstr "JSONL এক্সপোর্ট"
+
+msgid "web.git.commit_changed"
+msgstr "বার্তা বদলেছে: আবার প্রিভিউ করুন"
+
+msgid "web.git.commit_confirm"
+msgstr "কমিট নিশ্চিত করুন"
+
+msgid "web.git.commit_done"
+msgstr "কমিট সম্পন্ন"
+
+msgid "web.git.commit_planned"
+msgstr "প্রিভিউ উত্তীর্ণ ({n} অক্ষর); চালাতে নিশ্চিত করুন"
+
+msgid "web.git.commit_preview"
+msgstr "কমিট প্রিভিউ"
+
+msgid "web.git.detached"
+msgstr "বিচ্ছিন্ন HEAD"
+
+msgid "web.git.empty"
+msgstr "(ওয়ার্কিং ট্রি পরিষ্কার)"
+
+msgid "web.git.error"
+msgstr "ওয়ার্কস্পেস অবস্থা পড়া যায়নি: {error}"
+
+msgid "web.git.message"
+msgstr "কমিট বার্তা"
+
+msgid "web.git.not_repo"
+msgstr "এটি Git ওয়ার্কস্পেস নয়: {path}"
+
+msgid "web.git.refresh"
+msgstr "রিফ্রেশ"
+
+msgid "web.git.refreshed"
+msgstr "রিফ্রেশ হয়েছে"
+
+msgid "web.git.rest"
+msgstr "আরও {n} আইটেম তালিকাভুক্ত নয়"
+
+msgid "web.git.stage"
+msgstr "স্টেজ"
+
+msgid "web.git.stage_done"
+msgstr "ইনডেক্স হালনাগাদ হয়েছে"
+
+msgid "web.git.summary"
+msgstr "শাখা {branch} · স্টেজড {staged} · আনস্টেজড {unstaged} · আনট্র্যাকড {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "ওয়ার্কস্পেস অবস্থা লোড হয়নি"
+
+msgid "web.git.unstage"
+msgstr "স্টেজ সরান"
 
 msgid "web.models.empty"
 msgstr "এই প্রোফাইলে কোনো মডেল তালিকা ঘোষিত নেই; প্রোফাইলের ডিফল্ট মডেল ব্যবহৃত হয়।"

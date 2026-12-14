@@ -485,6 +485,18 @@ msgstr "{family}: رجسٹری {unreg_state}، فائل {file_state}"
 msgid "cui.font.unregistered"
 msgstr "رجسٹرڈ نہیں"
 
+msgid "cui.git.commit_done"
+msgstr "کمٹ مکمل"
+
+msgid "cui.git.commit_preview"
+msgstr "کمٹ پیش منظر (--yes سے چلائیں)"
+
+msgid "cui.git.stage"
+msgstr "اسٹیج ہو گیا"
+
+msgid "cui.git.unstage"
+msgstr "اسٹیج ہٹا دیا گیا"
+
 msgid "cui.indexes_ok"
 msgstr "انڈیکسز مکمل ہیں"
 
@@ -908,6 +920,21 @@ msgstr "فائل路径 تلاش کریں"
 msgid "gui.footer"
 msgstr "بائیں طرف کلک کریں یا Tab دبا کر منظر بدلیں  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "کمٹ کریں"
+
+msgid "gui.git.commit_confirm"
+msgstr "کمٹ کی تصدیق “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "کمٹ ہو گیا: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "کمٹ ناکام: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "کمٹ پیغام"
+
 msgid "gui.git.conflicted"
 msgstr "تصادم"
 
@@ -920,11 +947,23 @@ msgstr "مزید {n}"
 msgid "gui.git.not_repo"
 msgstr "یہ Git ورک اسپیس نہیں ہے"
 
+msgid "gui.git.stage"
+msgstr "اسٹیج کریں"
+
+msgid "gui.git.stage_done"
+msgstr "اسٹیج اپ ڈیٹ ہو گئی"
+
+msgid "gui.git.stage_failed"
+msgstr "اسٹیج ناکام: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git کی حالت دستیاب نہیں"
+
+msgid "gui.git.unstage"
+msgstr "اسٹیج ہٹائیں"
 
 msgid "gui.goal.empty"
 msgstr "استعمال: /goal <ہدف> یا /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(کوئی ڈیٹا نہیں)"
 msgid "tui.footer"
 msgstr "Tab/1-9 مناظر  j/k حرکت  r تازہ کریں  t تھیم  q اختتام  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "کمٹ “{message}” کی تصدیق: y سے چلائیں، کوئی اور کلید منسوخ کرتی ہے"
+
+msgid "tui.git.commit_prompt"
+msgstr "کمٹ پیغام: _ (Enter سے جائزہ، Esc سے منسوخ کریں)"
+
+msgid "tui.git.not_repo"
+msgstr "یہ Git ورک اسپیس نہیں ہے: اسٹیجنگ دستیاب نہیں"
+
+msgid "tui.git.stage_prompt"
+msgstr "اسٹیج کرنے کا نسبتاً راستہ: _ (Enter سے بھیجیں، Esc سے منسوخ کریں)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · اسٹیج شدہ {staged} · غیر اسٹیج شدہ {unstaged} · غیر ٹریک شدہ {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "ورک اسپیس حالت پڑھنے میں ناکامی: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git تحریر دستیاب نہیں: کمانڈ ایگزیکیوٹر انجیکٹ نہیں ہوا"
+
+msgid "tui.git.unstage_prompt"
+msgstr "اسٹیج ہٹانے کا نسبتاً راستہ: _ (Enter سے بھیجیں، Esc سے منسوخ کریں)"
+
 msgid "tui.goal.summary"
 msgstr "ہدف: {goal} · کام {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON ایکسپورٹ کریں"
 
 msgid "web.export.jsonl"
 msgstr "JSONL ایکسپورٹ کریں"
+
+msgid "web.git.commit_changed"
+msgstr "پیغام بدل گیا: دوبارہ پیش منظر کریں"
+
+msgid "web.git.commit_confirm"
+msgstr "کمٹ کی تصدیق"
+
+msgid "web.git.commit_done"
+msgstr "کمٹ مکمل"
+
+msgid "web.git.commit_planned"
+msgstr "پیش منظر کامیاب ({n} حروف)؛ چلانے کے لیے تصدیق کریں"
+
+msgid "web.git.commit_preview"
+msgstr "کمٹ پیش منظر"
+
+msgid "web.git.detached"
+msgstr "علیحدہ HEAD"
+
+msgid "web.git.empty"
+msgstr "(ورکنگ ٹری صاف ہے)"
+
+msgid "web.git.error"
+msgstr "ورک اسپیس حالت پڑھنے میں ناکامی: {error}"
+
+msgid "web.git.message"
+msgstr "کمٹ پیغام"
+
+msgid "web.git.not_repo"
+msgstr "یہ Git ورک اسپیس نہیں ہے: {path}"
+
+msgid "web.git.refresh"
+msgstr "تازہ کریں"
+
+msgid "web.git.refreshed"
+msgstr "تازہ ہو گیا"
+
+msgid "web.git.rest"
+msgstr "{n} مزید آئٹمز درج نہیں"
+
+msgid "web.git.stage"
+msgstr "اسٹیج کریں"
+
+msgid "web.git.stage_done"
+msgstr "انڈیکس اپ ڈیٹ ہو گیا"
+
+msgid "web.git.summary"
+msgstr "برانچ {branch} · اسٹیج شدہ {staged} · غیر اسٹیج شدہ {unstaged} · غیر ٹریک شدہ {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "ورک اسپیس حالت لوڈ نہیں ہوئی"
+
+msgid "web.git.unstage"
+msgstr "اسٹیج ہٹائیں"
 
 msgid "web.models.empty"
 msgstr "یہ پروفائل کوئی ماڈل فہرست ظاہر نہیں کرتا؛ پروفائل کا طے شدہ ماڈل استعمال ہوتا ہے۔"

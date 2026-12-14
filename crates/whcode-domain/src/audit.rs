@@ -51,6 +51,10 @@ pub enum AuditAction {
     WorktreeRemove,
     /// 创建受管 worktree（T466／FR-836；写面，审计失败即不执行）。
     WorktreeAdd,
+    /// 暂存或取消暂存工作区路径（T465／FR-835；写面，审计失败即不执行）。
+    GitStage,
+    /// 提交工作区变更（T465／FR-835；写面，审计失败即不执行）。
+    GitCommit,
 }
 
 impl AuditAction {
@@ -76,6 +80,8 @@ impl AuditAction {
             Self::PreimageRestore => "preimage_restore",
             Self::WorktreeRemove => "worktree_remove",
             Self::WorktreeAdd => "worktree_add",
+            Self::GitStage => "git_stage",
+            Self::GitCommit => "git_commit",
         }
     }
 }

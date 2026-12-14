@@ -9,6 +9,8 @@ const state = {
   backoffMs: 500,
   backoffMaxMs: 8000,
   connected: false,
+  // 工作区 Git（T465／FR-835）：提交两段式的预览说明；改输入即失效。
+  gitConfirm: null,
 };
 
 // T136/FR-617：只接线挂起状态机；`probeGpu` 不被运行时路径调用——
@@ -853,6 +855,123 @@ async function loadDiff() {
   }
 }
 
+// 工作区 Git（T465／FR-835）：状态与条目来自应用层有界解析（与 GUI 顶栏同源）；
+// 暂存可逆、提交两段确认（先预览，说明未改动才可确认）。非 Git 与失败都显式。
+const GIT_LIST_LIMIT = 50;
+
+async function loadGit() {
+  const summary = el("git-summary");
+  const list = el("git-list");
+  let status;
+  try {
+    status = await fetchJson("/api/workspace/status");
+  } catch (error) {
+    summary.textContent = t("web.git.error", "工作区状态读取失败：{error}", {
+      error: error.message,
+    });
+    list.textContent = "";
+    return;
+  }
+  if (!status.is_repository) {
+    summary.textContent = t("web.git.not_repo", "非 Git 工作区：{path}", {
+      path: status.root || "",
+    });
+    list.textContent = "";
+    return;
+  }
+  const branch = status.branch || t("web.git.detached", "分离头指针");
+  summary.textContent = t(
+    "web.git.summary",
+    "分支 {branch} · 已暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}",
+    {
+      branch,
+      staged: status.staged ?? 0,
+      unstaged: status.unstaged ?? 0,
+      untracked: status.untracked ?? 0,
+    },
+  );
+  list.textContent = "";
+  const entries = Array.isArray(status.entries) ? status.entries : [];
+  if (entries.length === 0) {
+    const empty = document.createElement("li");
+    empty.textContent = t("web.git.empty", "（工作区干净）");
+    list.append(empty);
+    return;
+  }
+  for (const entry of entries.slice(0, GIT_LIST_LIMIT)) {
+    const item = document.createElement("li");
+    const code = document.createElement("code");
+    code.textContent = entry.code || "";
+    const pathText = document.createElement("span");
+    pathText.textContent = entry.path || "";
+    item.append(code, pathText);
+    // 冲突条目不提供单边动作（需先解决冲突），与 GUI 同口径。
+    if (!entry.conflicted) {
+      const staged = entry.index && entry.index !== "." && entry.index !== "?";
+      const label = staged ? t("web.git.unstage", "取消暂存") : t("web.git.stage", "暂存");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = staged ? "ghost" : "";
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        void runAction(label, async () => {
+          await postJson("/api/workspace/git/stage", {
+            paths: [entry.path],
+            stage: !staged,
+          });
+          await loadGit();
+          return t("web.git.stage_done", "已更新索引");
+        });
+      });
+      item.append(button);
+    }
+    list.append(item);
+  }
+  const rest = entries.length - GIT_LIST_LIMIT;
+  if (rest > 0) {
+    const more = document.createElement("li");
+    more.textContent = t("web.git.rest", "另有 {n} 项未列出", { n: rest });
+    list.append(more);
+  }
+}
+
+/** 接线 Git 区域：刷新、暂存（逐条）、提交预览→确认（说明未改动才可确认）。 */
+function wireGit() {
+  el("git-refresh").addEventListener("click", () => {
+    void runAction(t("web.git.refresh", "刷新"), async () => {
+      await loadGit();
+      return t("web.git.refreshed", "已刷新");
+    });
+  });
+  el("git-commit-preview").addEventListener("click", () => {
+    const message = el("git-message").value;
+    void runAction(t("web.git.commit_preview", "提交预览"), async () => {
+      const body = await postJson("/api/workspace/git/commit", { message });
+      state.gitConfirm = message;
+      el("git-commit-confirm").disabled = false;
+      return t("web.git.commit_planned", "预览通过（{n} 字符）；确认后执行", {
+        n: body.message_chars ?? 0,
+      });
+    });
+  });
+  el("git-commit-confirm").addEventListener("click", () => {
+    const message = el("git-message").value;
+    if (state.gitConfirm !== message) {
+      setActionStatus(t("web.git.commit_changed", "说明已改动：请重新预览"), true);
+      return;
+    }
+    void runAction(t("web.git.commit_confirm", "确认提交"), async () => {
+      await postJson("/api/workspace/git/commit", { message, confirm: true });
+      state.gitConfirm = null;
+      el("git-commit-confirm").disabled = true;
+      el("git-message").value = "";
+      await loadGit();
+      return t("web.git.commit_done", "已提交");
+    });
+  });
+  loadGit().catch(() => {});
+}
+
 // 事件导出（FR-205）：/api/events/export 复用与 CUI 同一脱敏口径，下载为文件。
 async function exportEvents(format) {
   if (!state.session) {
@@ -909,6 +1028,7 @@ function selectTab(name, options = {}) {
     loadContext().catch(() => {});
   } else if (name === "diff") {
     loadDiff().catch(() => {});
+    loadGit().catch(() => {});
   }
   if (animationsEnabled) {
     // 仅 opacity（GPU 合成友好，T133）；reduced-motion 时无动效。
@@ -1069,6 +1189,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.diffExpanded = !state.diffExpanded;
     loadDiff().catch(() => {});
   });
+  wireGit();
   loadRuntimes().catch(() => {});
   pollLoop().catch(() => {});
 });

@@ -2426,6 +2426,54 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 工作区 Git 暂存（T465／FR-835）：四端写面——路径经工作区相对校验，审计先于执行。
+    // CUI 为命令面（`git-stage`），TUI 为 Diff 视图内 `g`／`G` 输入路径。
+    SurfaceEntry {
+        id: "workspace.git.stage",
+        kind: SurfaceKind::Command,
+        capability: Capability::WorkspaceManage,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: true,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session git-stage --path（--unstage 取消暂存）",
+            },
+            Support::Implemented {
+                anchor: "LoopCore::on_key_normal（g／G → GitStage，路径输入）",
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::git_panel（暂存／取消暂存→git_stage）",
+            },
+            Support::Implemented {
+                anchor: "POST /api/workspace/git/stage",
+            },
+        ],
+    },
+    // 工作区 Git 提交（T465／FR-835）：四端写面——说明校验后进入确认态，确认才提交；
+    // 审计先于执行，提交说明只记长度不记正文。
+    SurfaceEntry {
+        id: "workspace.git.commit",
+        kind: SurfaceKind::Command,
+        capability: Capability::WorkspaceManage,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::PreviewConfirm,
+        audited: true,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session git-commit --message（默认预览，--yes 执行）",
+            },
+            Support::Implemented {
+                anchor: "LoopCore::on_key_normal（c → GitCommit 确认，y 执行）",
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::git_panel（提交说明→确认→git_commit）",
+            },
+            Support::Implemented {
+                anchor: "POST /api/workspace/git/commit（confirm=false 只预览）",
+            },
+        ],
+    },
 ];
 
 /// 按 SurfaceId 查找登记条目。

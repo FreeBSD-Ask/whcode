@@ -180,6 +180,9 @@ pub fn actor_with_all_capabilities(id: &str) -> Actor {
             Capability::ApprovalRuleRead,
             Capability::ApprovalRuleWrite,
             Capability::RuntimeManage,
+            // 工作区写面（T465／FR-835 Git 暂存与提交；T466 worktree 增删）：
+            // 名称承诺“全能力”，漏项会让本地写面在运行期必然权限拒绝。
+            Capability::WorkspaceManage,
             Capability::HookTrustRead,
             Capability::HookTrustWrite,
         ],
@@ -201,6 +204,22 @@ mod tests {
         assert!(err.to_string().contains("session.delete"));
 
         require(&policy, &actor, Capability::SessionRead).expect("已授予必须放行");
+    }
+
+    #[test]
+    fn local_all_capabilities_actor_covers_every_surface_capability() {
+        // 回归（T465 发现）：本地装配根用该构造器执行工作区写面；漏项即运行期
+        // permission_denied（GUI 暂存／提交、CUI worktree 增删都走这里）。
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("local");
+        for capability in [
+            Capability::WorkspaceManage,
+            Capability::SessionCreate,
+            Capability::RuntimeManage,
+            Capability::HookTrustWrite,
+        ] {
+            require(&policy, &actor, capability).expect("本地全能力调用者必须放行");
+        }
     }
 
     #[test]

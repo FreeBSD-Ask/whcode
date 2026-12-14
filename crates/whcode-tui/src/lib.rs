@@ -566,6 +566,12 @@ enum TextKind {
     SpecForceReason,
     /// 强制放行目标阶段（T394：第一步输入）。
     SpecTarget,
+    /// 工作区暂存：单条工作区相对路径（T465／FR-835）。
+    GitStagePath,
+    /// 工作区取消暂存：单条工作区相对路径（T465／FR-835）。
+    GitUnstagePath,
+    /// 工作区提交：提交说明（T465／FR-835；Enter 后进入确认）。
+    GitCommitMessage,
 }
 
 /// TUI 游标检查间隔（FR-624 量化判据）：≥1000 ms，低频有界。
@@ -1193,6 +1199,36 @@ impl<'a> LoopCore<'a> {
                             self.chat_submit(buffer.trim());
                             return;
                         }
+                        TextKind::GitStagePath | TextKind::GitUnstagePath => {
+                            // 工作区 Git 暂存（T465／FR-835）：可逆写面直接执行；
+                            // 路径由应用层校验（工作区相对、无控制字符、有界）。
+                            let stage = matches!(kind, TextKind::GitStagePath);
+                            self.execute(
+                                FrontendCommand::GitStage {
+                                    paths: vec![buffer.trim().to_string()],
+                                    stage,
+                                    workspace: std::path::PathBuf::new(),
+                                },
+                                "工作区暂存",
+                            );
+                            return;
+                        }
+                        TextKind::GitCommitMessage => {
+                            // 提交是确认写面：先进入确认，`y` 才审计并执行。
+                            let message = buffer.trim().to_string();
+                            self.input_mode = InputMode::Confirm {
+                                command: FrontendCommand::GitCommit {
+                                    message: message.clone(),
+                                    workspace: std::path::PathBuf::new(),
+                                    confirm: true,
+                                },
+                                label: format!("提交：{message}"),
+                            };
+                            self.status = self
+                                .texts
+                                .resolve_fmt("tui.git.commit_confirm", &[("message", &message)]);
+                            return;
+                        }
                     };
                     self.execute(command, "会话写入");
                 }
@@ -1374,6 +1410,21 @@ impl<'a> LoopCore<'a> {
                 };
                 self.status = "llm.cancel 请求 ID：_（Enter 提交，Esc 取消）".to_string();
             }
+            // 工作区 Git 写面（T465／FR-835）：g／G 暂存与取消暂存，c 提交（确认后执行）。
+            // Chat 视图的字母属于 Composer，不在此消费。
+            UiEvent::Key('g') if self.state.view() != ViewId::Chat => {
+                self.start_git_input(true);
+            }
+            UiEvent::Key('G') if self.state.view() != ViewId::Chat => {
+                self.start_git_input(false);
+            }
+            UiEvent::Key('c') if self.state.view() != ViewId::Chat => {
+                self.input_mode = InputMode::Text {
+                    kind: TextKind::GitCommitMessage,
+                    buffer: String::new(),
+                };
+                self.status = self.texts.resolve("tui.git.commit_prompt").to_string();
+            }
             UiEvent::Key('R') if self.state.view() == ViewId::Tasks => {
                 self.task_action(false);
             }
@@ -1549,6 +1600,53 @@ impl<'a> LoopCore<'a> {
                 }
             }
         }
+    }
+
+    /// 工作区 Git 输入入口（T465／FR-835）：准备层做一次有界状态查询，把摘要与输入
+    /// 提示写进状态行；未注入执行器、非仓库与读取失败都显式，不冒充零变更。
+    fn start_git_input(&mut self, stage: bool) {
+        let Some(executor) = self.executor else {
+            self.status = self.texts.resolve("tui.git.unavailable").to_string();
+            return;
+        };
+        let summary = match executor.workspace_status() {
+            Ok(status) if status.is_repository => {
+                let branch = status.branch.as_deref().unwrap_or("(detached)");
+                self.texts.resolve_fmt(
+                    "tui.git.status",
+                    &[
+                        ("branch", branch),
+                        ("staged", &status.staged.to_string()),
+                        ("unstaged", &status.unstaged.to_string()),
+                        ("untracked", &status.untracked.to_string()),
+                    ],
+                )
+            }
+            Ok(_) => {
+                self.status = self.texts.resolve("tui.git.not_repo").to_string();
+                return;
+            }
+            Err(error) => {
+                self.status = self
+                    .texts
+                    .resolve_fmt("tui.git.status_error", &[("error", &error.to_string())]);
+                return;
+            }
+        };
+        let prompt = self.texts.resolve(if stage {
+            "tui.git.stage_prompt"
+        } else {
+            "tui.git.unstage_prompt"
+        });
+        self.status = format!("{summary} · {prompt}");
+        self.input_mode = InputMode::Text {
+            kind: if stage {
+                TextKind::GitStagePath
+            } else {
+                TextKind::GitUnstagePath
+            },
+            buffer: String::new(),
+        };
     }
 
     /// SDD 门禁读面（T394）：validate／analyze／converge 经数据源摘要。
@@ -2825,6 +2923,117 @@ mod tests {
             "确认后才执行：{:?}",
             sent[1]
         );
+        assert!(
+            !report.status.contains("not_supported"),
+            "有执行器时不得报不可用"
+        );
+    }
+
+    /// T465／FR-835：`g`／`G` 暂存与 `c` 提交（`y` 确认）都经命令门面；
+    /// 进入输入前先读一次工作区状态（准备层有界查询，不触库）。
+    #[test]
+    fn git_keys_stage_unstage_and_commit_through_facade() {
+        use std::cell::{Cell, RefCell};
+        use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};
+        use whcode_app::workspace::{CommitOutcome, StageOutcome, WorkspaceStatus};
+        use whcode_domain::WhError;
+
+        struct GitExecutor {
+            sent: RefCell<Vec<FrontendCommand>>,
+            status_reads: Cell<usize>,
+        }
+        impl CommandExecutor for GitExecutor {
+            fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError> {
+                let outcome = match &command {
+                    FrontendCommand::GitStage { paths, stage, .. } => {
+                        CommandOutcome::GitStaged(StageOutcome {
+                            staged: *stage,
+                            paths: paths.clone(),
+                        })
+                    }
+                    FrontendCommand::GitCommit { message, .. } => {
+                        CommandOutcome::GitCommitted(CommitOutcome {
+                            message: message.clone(),
+                            committed: true,
+                        })
+                    }
+                    other => panic!("Git 流程不应执行其他命令：{other:?}"),
+                };
+                self.sent.borrow_mut().push(command);
+                Ok(outcome)
+            }
+            fn workspace_status(&self) -> Result<WorkspaceStatus, WhError> {
+                self.status_reads.set(self.status_reads.get() + 1);
+                Ok(WorkspaceStatus {
+                    root: "D:/ws".to_string(),
+                    is_repository: true,
+                    branch: Some("main".to_string()),
+                    staged: 0,
+                    unstaged: 1,
+                    untracked: 0,
+                    entries: Vec::new(),
+                })
+            }
+        }
+
+        let executor = GitExecutor {
+            sent: RefCell::new(Vec::new()),
+            status_reads: Cell::new(0),
+        };
+        let options = RunOptions {
+            command_executor: Some(&executor),
+            ..RunOptions::default()
+        };
+        let report = run_scripted_steps(
+            &EmptyViewSource,
+            &[
+                // g → 路径输入 → Enter（暂存）。
+                ScriptStep::Input(UiEvent::Key('g')),
+                ScriptStep::Input(UiEvent::Key('s')),
+                ScriptStep::Input(UiEvent::Key('r')),
+                ScriptStep::Input(UiEvent::Key('c')),
+                ScriptStep::Input(UiEvent::Key('/')),
+                ScriptStep::Input(UiEvent::Key('a')),
+                ScriptStep::Input(UiEvent::Enter),
+                // G → 路径输入 → Enter（取消暂存）。
+                ScriptStep::Input(UiEvent::Key('G')),
+                ScriptStep::Input(UiEvent::Key('s')),
+                ScriptStep::Input(UiEvent::Key('r')),
+                ScriptStep::Input(UiEvent::Key('c')),
+                ScriptStep::Input(UiEvent::Key('/')),
+                ScriptStep::Input(UiEvent::Key('b')),
+                ScriptStep::Input(UiEvent::Enter),
+                // c → 说明输入 → Enter（确认态）→ y（执行）。
+                ScriptStep::Input(UiEvent::Key('c')),
+                ScriptStep::Input(UiEvent::Key('m')),
+                ScriptStep::Input(UiEvent::Key('s')),
+                ScriptStep::Input(UiEvent::Key('g')),
+                ScriptStep::Input(UiEvent::Enter),
+                ScriptStep::Input(UiEvent::Key('y')),
+            ],
+            &options,
+        );
+        let sent = executor.sent.borrow();
+        assert_eq!(sent.len(), 3, "两次暂存与一次提交：恰好三步");
+        assert!(
+            matches!(&sent[0], FrontendCommand::GitStage { paths, stage, .. }
+                if *stage && paths == &["src/a".to_string()]),
+            "g 必须暂存输入路径：{:?}",
+            sent[0]
+        );
+        assert!(
+            matches!(&sent[1], FrontendCommand::GitStage { paths, stage, .. }
+                if !*stage && paths == &["src/b".to_string()]),
+            "G 必须取消暂存输入路径：{:?}",
+            sent[1]
+        );
+        assert!(
+            matches!(&sent[2], FrontendCommand::GitCommit { message, confirm, .. }
+                if *confirm && message == "msg"),
+            "c 必须在 y 确认后才提交：{:?}",
+            sent[2]
+        );
+        assert_eq!(executor.status_reads.get(), 2, "每次输入前读一次状态");
         assert!(
             !report.status.contains("not_supported"),
             "有执行器时不得报不可用"

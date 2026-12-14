@@ -1687,10 +1687,23 @@ enum Message {
     ChangesCopyPath(String),
     /// 刷新工作区顶栏状态（T465／FR-835；显式刷新，无定时器）。
     WorkspaceStatusRefresh,
-    /// 展开／收起顶部 Git 浮层（T465 续；只读条目，不执行 git 写操作）。
+    /// 展开／收起顶部 Git 浮层（T465 续；条目只读，暂存／提交走写面）。
     GitToggle,
     /// 关闭顶部 Git 浮层。
     GitClose,
+    /// 暂存／取消暂存一条路径（T465／FR-835；写面，审计先于执行）。
+    GitStageToggle {
+        path: String,
+        stage: bool,
+    },
+    /// Git 提交说明输入变化。
+    GitCommitInputChanged(String),
+    /// 准备提交：校验说明进入确认态（不执行）。
+    GitCommitPrepare,
+    /// 确认提交（审计→`git commit -F -`→刷新状态）。
+    GitCommitConfirm,
+    /// 取消提交确认（保留输入）。
+    GitCommitCancel,
     /// 分享预检：材料计数与确认令牌（T474／FR-844；不写盘）。
     SharePlanStart,
     /// 确认导出（携带预检令牌；材料变化即拒绝）。
@@ -1893,6 +1906,12 @@ struct State {
     workspace_status: Option<whcode_app::workspace::WorkspaceStatus>,
     /// 工作区状态失败原因（未接线或进程失败；与快照互斥）。
     workspace_status_error: Option<String>,
+    /// Git 提交说明输入（T465／FR-835；提交确认后清空）。
+    git_commit_message: String,
+    /// 已校验待确认的提交说明（`Some` = 确认态；不等于输入即重新准备）。
+    git_commit_confirm: Option<String>,
+    /// Git 写面反馈（暂存／提交结果或失败原因）。
+    git_write_status: Option<String>,
     /// 模型配置写面（`None` = 未接入，保存时显式提示）。
     model_editor: Option<Rc<dyn ModelEditor>>,
     /// 添加模型表单（`Some` = 表单打开）。
@@ -2087,6 +2106,9 @@ impl State {
             workspace_root: None,
             workspace_status: None,
             workspace_status_error: None,
+            git_commit_message: String::new(),
+            git_commit_confirm: None,
+            git_write_status: None,
             model_editor: None,
             model_form: None,
             model_form_status: None,
@@ -4116,6 +4138,87 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                     state.workspace_status_error = Some(error.to_string());
                 }
             }
+            return Task::none();
+        }
+        Message::GitStageToggle { path, stage } => {
+            let result = match state.executor.as_ref() {
+                Some(executor) => executor.git_stage(std::slice::from_ref(&path), stage),
+                None => Err(whcode_domain::WhError::invalid_state(
+                    state.texts.resolve("gui.workspace.unavailable").to_string(),
+                )),
+            };
+            match result {
+                Ok(_) => {
+                    state.git_write_status =
+                        Some(state.texts.resolve("gui.git.stage_done").to_string());
+                    // 暂存与取消暂存都会改变索引侧计数，统一刷新一次。
+                    let _ = update(state, Message::WorkspaceStatusRefresh);
+                }
+                Err(error) => {
+                    state.git_write_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.git.stage_failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::GitCommitInputChanged(value) => {
+            state.git_commit_message = value;
+            state.git_commit_confirm = None;
+            return Task::none();
+        }
+        Message::GitCommitPrepare => {
+            match whcode_app::workspace::validate_commit_message(&state.git_commit_message) {
+                Ok(message) => {
+                    state.git_commit_confirm = Some(message);
+                    state.git_write_status = None;
+                }
+                Err(error) => {
+                    state.git_commit_confirm = None;
+                    state.git_write_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.git.commit_failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::GitCommitConfirm => {
+            let Some(message) = state.git_commit_confirm.clone() else {
+                return Task::none();
+            };
+            let result = match state.executor.as_ref() {
+                Some(executor) => executor.git_commit(&message),
+                None => Err(whcode_domain::WhError::invalid_state(
+                    state.texts.resolve("gui.workspace.unavailable").to_string(),
+                )),
+            };
+            match result {
+                Ok(outcome) => {
+                    state.git_commit_confirm = None;
+                    state.git_commit_message.clear();
+                    state.git_write_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.git.commit_done", &[("message", &outcome.message)]),
+                    );
+                    let _ = update(state, Message::WorkspaceStatusRefresh);
+                }
+                Err(error) => {
+                    state.git_write_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.git.commit_failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::GitCommitCancel => {
+            state.git_commit_confirm = None;
             return Task::none();
         }
         Message::ActivityToggle => {
@@ -6172,6 +6275,17 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
         }
         whcode_app::commands::CommandOutcome::PreimageRestored { results } => {
             format!("restored: files={}", results.len())
+        }
+        // T465／FR-835：工作区 Git 写面结果（路径数与是否真正提交，不回显说明正文）。
+        whcode_app::commands::CommandOutcome::GitStaged(outcome) => {
+            format!(
+                "git staged={} paths={}",
+                outcome.staged,
+                outcome.paths.len()
+            )
+        }
+        whcode_app::commands::CommandOutcome::GitCommitted(outcome) => {
+            format!("git committed={}", outcome.committed)
         }
         whcode_app::commands::CommandOutcome::PlanSet(plan) => {
             format!("plan_mode={}", plan.active)
@@ -10254,7 +10368,35 @@ fn git_panel(state: &State) -> Element<'_, Message> {
                         line.push_str(" ← ");
                         line.push_str(orig);
                     }
-                    body = body.push(rich_line(&line, false, FONT_XS));
+                    let mut row_items: Vec<Element<'_, Message>> =
+                        vec![rich_line(&line, false, FONT_XS)];
+                    // 暂存写面（T465／FR-835）：有索引变化给“取消暂存”，否则给“暂存”；
+                    // 冲突条目不提供单边动作（需先解决冲突）。
+                    if !entry.conflicted {
+                        let staged = entry.index != '.' && entry.index != '?';
+                        let key = if staged {
+                            "gui.git.unstage"
+                        } else {
+                            "gui.git.stage"
+                        };
+                        row_items.push(
+                            button(rich_line(state.texts.resolve(key), false, FONT_XS))
+                                .on_press(Message::GitStageToggle {
+                                    path: entry.path.clone(),
+                                    stage: !staged,
+                                })
+                                .padding([SP_0_5, SP_1])
+                                .style(move |_theme, status| {
+                                    control_button_style(theme, Emphasis::Ghost, status)
+                                })
+                                .into(),
+                        );
+                    }
+                    body = body.push(
+                        row(row_items)
+                            .spacing(SPF_1)
+                            .align_y(iced::Alignment::Center),
+                    );
                 }
                 let rest = view.entries.len().saturating_sub(MAX_GIT_ROWS);
                 if rest > 0 {
@@ -10279,6 +10421,57 @@ fn git_panel(state: &State) -> Element<'_, Message> {
                 subtle,
             ));
         }
+    }
+    // 提交写面（T465／FR-835）：输入→校验确认→提交；确认态与输入分离，改输入即撤销确认。
+    body = body.push(
+        text_input(
+            state.texts.resolve("gui.git.commit_placeholder"),
+            &state.git_commit_message,
+        )
+        .on_input(Message::GitCommitInputChanged)
+        .padding([SP_1, SP_2])
+        .size(FONT_XS),
+    );
+    if let Some(message) = state.git_commit_confirm.as_deref() {
+        body = body.push(colored_line(
+            &state
+                .texts
+                .resolve_fmt("gui.git.commit_confirm", &[("message", message)]),
+            false,
+            FONT_XS,
+            subtle,
+        ));
+        let confirm = button(rich_line(
+            state.texts.resolve("gui.git.commit"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::GitCommitConfirm)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
+        let cancel = button(rich_line(
+            state.texts.resolve("gui.share.cancel"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::GitCommitCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(row![confirm, cancel].spacing(SPF_1));
+    } else {
+        body = body.push(
+            button(rich_line(
+                state.texts.resolve("gui.git.commit"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::GitCommitPrepare)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status)),
+        );
+    }
+    if let Some(status) = state.git_write_status.as_deref() {
+        body = body.push(colored_line(status, false, FONT_XS, subtle));
     }
     container(body)
         .padding(SP_2)
@@ -16048,6 +16241,163 @@ mod tests {
         assert!(!state.git_open, "关闭可逆");
         let _ = update(&mut state, Message::GitToggle);
         assert!(state.git_open, "再次打开");
+    }
+
+    /// T465／FR-835：暂存与提交都经执行器；提交需先校验确认，改输入撤销确认。
+    #[test]
+    fn git_stage_and_commit_go_through_executor_with_confirmation() {
+        use std::cell::RefCell;
+
+        struct GitExecutor {
+            staged: RefCell<Vec<(String, bool)>>,
+            committed: RefCell<Vec<String>>,
+            status_reads: RefCell<usize>,
+        }
+        impl CommandExecutor for GitExecutor {
+            fn execute(
+                &self,
+                _command: FrontendCommand,
+            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
+                Err(WhError::invalid_state("测试不执行写命令"))
+            }
+            fn workspace_status(&self) -> Result<whcode_app::workspace::WorkspaceStatus, WhError> {
+                *self.status_reads.borrow_mut() += 1;
+                Ok(whcode_app::workspace::WorkspaceStatus {
+                    root: "D:/ws".to_string(),
+                    is_repository: true,
+                    branch: Some("main".to_string()),
+                    staged: 1,
+                    unstaged: 0,
+                    untracked: 0,
+                    entries: vec![whcode_app::workspace::GitEntry {
+                        path: "src/app.rs".to_string(),
+                        index: 'M',
+                        worktree: '.',
+                        conflicted: false,
+                        orig_path: None,
+                    }],
+                })
+            }
+            fn git_stage(
+                &self,
+                paths: &[String],
+                stage: bool,
+            ) -> Result<whcode_app::workspace::StageOutcome, WhError> {
+                for path in paths {
+                    self.staged.borrow_mut().push((path.clone(), stage));
+                }
+                Ok(whcode_app::workspace::StageOutcome {
+                    staged: stage,
+                    paths: paths.to_vec(),
+                })
+            }
+            fn git_commit(
+                &self,
+                message: &str,
+            ) -> Result<whcode_app::workspace::CommitOutcome, WhError> {
+                self.committed.borrow_mut().push(message.to_string());
+                Ok(whcode_app::workspace::CommitOutcome {
+                    message: message.to_string(),
+                    committed: true,
+                })
+            }
+        }
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let executor = Rc::new(GitExecutor {
+            staged: RefCell::new(Vec::new()),
+            committed: RefCell::new(Vec::new()),
+            status_reads: RefCell::new(0),
+        });
+        state.executor = Some(executor.clone());
+        state.workspace_status = Some(whcode_app::workspace::WorkspaceStatus {
+            root: "D:/ws".to_string(),
+            is_repository: true,
+            branch: Some("main".to_string()),
+            staged: 0,
+            unstaged: 1,
+            untracked: 0,
+            entries: vec![whcode_app::workspace::GitEntry {
+                path: "src/app.rs".to_string(),
+                index: '.',
+                worktree: 'M',
+                conflicted: false,
+                orig_path: None,
+            }],
+        });
+        state.git_open = true;
+        let _ = view(&state);
+
+        let _ = update(
+            &mut state,
+            Message::GitStageToggle {
+                path: "src/app.rs".to_string(),
+                stage: true,
+            },
+        );
+        assert_eq!(
+            executor.staged.borrow().as_slice(),
+            [("src/app.rs".to_string(), true)]
+        );
+        assert!(state.git_write_status.is_some(), "暂存结果可读");
+        // 刷新有界：一次写动作触发恰好一次状态读取（无定时器、无重复刷新），
+        // 顶栏计数与条目来自同一快照（changed = staged + unstaged + untracked）。
+        assert_eq!(*executor.status_reads.borrow(), 1, "暂存后只刷新一次");
+        let refreshed = state.workspace_status.as_ref().expect("刷新后状态在");
+        assert_eq!(
+            refreshed.changed(),
+            refreshed.staged + refreshed.unstaged + refreshed.untracked,
+            "计数口径一致"
+        );
+        assert_eq!(
+            refreshed.changed(),
+            refreshed.entries.len(),
+            "计数与条目一致"
+        );
+
+        // 空说明不进入确认态。
+        let _ = update(
+            &mut state,
+            Message::GitCommitInputChanged("   ".to_string()),
+        );
+        let _ = update(&mut state, Message::GitCommitPrepare);
+        assert!(state.git_commit_confirm.is_none());
+        assert!(state.git_write_status.is_some(), "空说明必须显式拒绝");
+
+        let _ = update(
+            &mut state,
+            Message::GitCommitInputChanged("修复暂存写面".to_string()),
+        );
+        let _ = update(&mut state, Message::GitCommitPrepare);
+        assert_eq!(
+            state.git_commit_confirm.as_deref(),
+            Some("修复暂存写面"),
+            "校验后进入确认态"
+        );
+        // 改输入即撤销确认。
+        let _ = update(&mut state, Message::GitCommitInputChanged("改".to_string()));
+        assert!(state.git_commit_confirm.is_none());
+
+        let _ = update(
+            &mut state,
+            Message::GitCommitInputChanged("修复暂存写面".to_string()),
+        );
+        let _ = update(&mut state, Message::GitCommitPrepare);
+        let _ = update(&mut state, Message::GitCommitConfirm);
+        assert_eq!(
+            executor.committed.borrow().as_slice(),
+            ["修复暂存写面".to_string()]
+        );
+        assert!(state.git_commit_message.is_empty(), "提交后清空输入");
+        assert!(state.git_commit_confirm.is_none());
+        assert_eq!(*executor.status_reads.borrow(), 2, "提交后只刷新一次");
+        assert!(
+            state
+                .git_write_status
+                .as_deref()
+                .is_some_and(|text| !text.is_empty()),
+            "提交结果可读"
+        );
     }
 
     /// T465／FR-835：长路径显示保留尾部且不改变判定。

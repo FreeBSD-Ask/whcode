@@ -485,6 +485,18 @@ msgstr "{family}: регистрация {unreg_state}, файл {file_state}"
 msgid "cui.font.unregistered"
 msgstr "не зарегистрирована"
 
+msgid "cui.git.commit_done"
+msgstr "коммит выполнен"
+
+msgid "cui.git.commit_preview"
+msgstr "предварительный просмотр коммита (--yes для выполнения)"
+
+msgid "cui.git.stage"
+msgstr "проиндексировано"
+
+msgid "cui.git.unstage"
+msgstr "снято с индекса"
+
 msgid "cui.indexes_ok"
 msgstr "все индексы на месте"
 
@@ -908,6 +920,21 @@ msgstr "Поиск пути"
 msgid "gui.footer"
 msgstr "Нажмите слева или Tab, чтобы переключить вид  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Коммит"
+
+msgid "gui.git.commit_confirm"
+msgstr "Подтвердить коммит «{message}»"
+
+msgid "gui.git.commit_done"
+msgstr "Коммит выполнен: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Коммит не выполнен: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Сообщение коммита"
+
 msgid "gui.git.conflicted"
 msgstr "Конфликт"
 
@@ -920,11 +947,23 @@ msgstr "Ещё {n}"
 msgid "gui.git.not_repo"
 msgstr "Это не рабочая копия Git"
 
+msgid "gui.git.stage"
+msgstr "В индекс"
+
+msgid "gui.git.stage_done"
+msgstr "Индекс обновлён"
+
+msgid "gui.git.stage_failed"
+msgstr "Не удалось обновить индекс: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Состояние Git недоступно"
+
+msgid "gui.git.unstage"
+msgstr "Из индекса"
 
 msgid "gui.goal.empty"
 msgstr "Использование: /goal <текст> или /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(нет данных)"
 msgid "tui.footer"
 msgstr "Tab/1-9 видов  j/k переход  r обновить  t тема  q выход  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Подтвердить коммит «{message}»: y — выполнить, любая другая клавиша — отмена"
+
+msgid "tui.git.commit_prompt"
+msgstr "Сообщение коммита: _ (Enter — к подтверждению, Esc — отмена)"
+
+msgid "tui.git.not_repo"
+msgstr "Это не рабочий каталог Git: индексация недоступна"
+
+msgid "tui.git.stage_prompt"
+msgstr "Относительный путь для индексации: _ (Enter — принять, Esc — отмена)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · в индексе {staged} · вне индекса {unstaged} · неотслеживаемых {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Не удалось прочитать состояние рабочего каталога: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Запись Git недоступна: исполнитель команд не подключён"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Относительный путь для снятия с индекса: _ (Enter — принять, Esc — отмена)"
+
 msgid "tui.goal.summary"
 msgstr "Цель: {goal} · задачи {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "Экспорт JSON"
 
 msgid "web.export.jsonl"
 msgstr "Экспорт JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "Сообщение изменено: повторите предпросмотр"
+
+msgid "web.git.commit_confirm"
+msgstr "Подтвердить коммит"
+
+msgid "web.git.commit_done"
+msgstr "Коммит выполнен"
+
+msgid "web.git.commit_planned"
+msgstr "Предпросмотр пройден ({n} символов); подтвердите для выполнения"
+
+msgid "web.git.commit_preview"
+msgstr "Предпросмотр коммита"
+
+msgid "web.git.detached"
+msgstr "отделённый HEAD"
+
+msgid "web.git.empty"
+msgstr "(рабочее дерево чистое)"
+
+msgid "web.git.error"
+msgstr "Не удалось прочитать состояние рабочего каталога: {error}"
+
+msgid "web.git.message"
+msgstr "Сообщение коммита"
+
+msgid "web.git.not_repo"
+msgstr "Это не рабочий каталог Git: {path}"
+
+msgid "web.git.refresh"
+msgstr "Обновить"
+
+msgid "web.git.refreshed"
+msgstr "Обновлено"
+
+msgid "web.git.rest"
+msgstr "Ещё {n} элементов не показано"
+
+msgid "web.git.stage"
+msgstr "Индексировать"
+
+msgid "web.git.stage_done"
+msgstr "Индекс обновлён"
+
+msgid "web.git.summary"
+msgstr "Ветка {branch} · в индексе {staged} · вне индекса {unstaged} · неотслеживаемых {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Состояние рабочего каталога не загружено"
+
+msgid "web.git.unstage"
+msgstr "Снять с индекса"
 
 msgid "web.models.empty"
 msgstr "В профиле не объявлен каталог моделей; используется модель по умолчанию."

@@ -977,6 +977,21 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
                 reason,
                 workspace: self.workspace()?,
             },
+            // 工作区 Git 写面（T465／FR-835）：工作区根由执行器注入，前端不传路径。
+            whcode_app::FrontendCommand::GitStage { paths, stage, .. } => {
+                whcode_app::FrontendCommand::GitStage {
+                    paths,
+                    stage,
+                    workspace: self.workspace()?,
+                }
+            }
+            whcode_app::FrontendCommand::GitCommit {
+                message, confirm, ..
+            } => whcode_app::FrontendCommand::GitCommit {
+                message,
+                workspace: self.workspace()?,
+                confirm,
+            },
             other => other,
         };
         // ADR-120 §7：会话创建/归档（实际执行，非预览）成功后自动触发生命周期 Hook——
@@ -1052,35 +1067,34 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
     /// 非 Git 工作区返回显式空态，其余失败照常报错（不冒充零变更）。
     fn workspace_status(&self) -> Result<whcode_app::workspace::WorkspaceStatus, WhError> {
         let workspace = self.workspace()?;
-        let runtime = whcode_runtime::GitBashProvider::default();
-        let run = |script: &str| -> Result<whcode_runtime::WorkerResult, WhError> {
-            let request = whcode_runtime::provider::Script {
-                script: script.to_string(),
-                input: String::new(),
-                timeout: std::time::Duration::from_secs(10),
-            };
-            let checkpoint = runtime.execute_in(&request, &workspace)?;
-            checkpoint
-                .result
-                .ok_or_else(|| WhError::invalid_state("工作区状态命令无结果"))
-        };
-        let root = workspace.display().to_string();
-        let inside = run("git rev-parse --is-inside-work-tree")?;
-        if inside.exit_code != Some(0) {
-            return Ok(whcode_app::workspace::WorkspaceStatus::not_a_repository(
-                &root,
-            ));
-        }
-        let status = run("git status --porcelain=v2 --branch")?;
-        if status.exit_code != Some(0) {
-            return Err(WhError::invalid_state(format!(
-                "git status 执行失败（退出码 {:?}）",
-                status.exit_code
-            )));
-        }
-        let mut view = whcode_app::workspace::parse_porcelain_v2(&status.stdout_tail)?;
-        view.root = root;
-        Ok(view)
+        whcode_app::workspace::query_status(&workspace)
+    }
+
+    /// 暂存／取消暂存（T465／FR-835）：委托应用层（校验 → 审计 → 固定脚本执行），
+    /// 装配根只负责注入工作区、连接与本地调用者。
+    fn git_stage(
+        &self,
+        paths: &[String],
+        stage: bool,
+    ) -> Result<whcode_app::workspace::StageOutcome, WhError> {
+        let workspace = self.workspace()?;
+        let actor = actor_with_all_capabilities("gui-local");
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| WhError::invalid_state("store 连接锁中毒"))?;
+        whcode_app::workspace::stage_paths(&conn, &DefaultPolicy, &actor, &workspace, paths, stage)
+    }
+
+    /// 提交（T465／FR-835）：委托应用层；GUI 已在确认态之后才调用，故这里即执行。
+    fn git_commit(&self, message: &str) -> Result<whcode_app::workspace::CommitOutcome, WhError> {
+        let workspace = self.workspace()?;
+        let actor = actor_with_all_capabilities("gui-local");
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|_| WhError::invalid_state("store 连接锁中毒"))?;
+        whcode_app::workspace::commit(&conn, &DefaultPolicy, &actor, &workspace, message, true)
     }
 }
 

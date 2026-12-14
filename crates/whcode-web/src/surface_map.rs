@@ -47,6 +47,10 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("POST", "/api/tasks/retry") => Some("task.retry"),
         ("POST", "/api/tasks/abort") => Some("task.abort"),
         ("POST", "/api/purge") => Some("db.purge"),
+        // 工作区 Git 暂存与提交（T465／FR-835）：可逆写面与确认写面，Web 面随登记表翻转。
+        ("GET", "/api/workspace/status") => Some("view.changes"),
+        ("POST", "/api/workspace/git/stage") => Some("workspace.git.stage"),
+        ("POST", "/api/workspace/git/commit") => Some("workspace.git.commit"),
         // ── 本变更新增读路由（Task 174 接线；当前登记为预留） ──────────
         ("GET", "/api/context") => Some("context.budget"),
         ("GET", "/api/diff") => Some("view.diff"),
@@ -242,6 +246,10 @@ mod tests {
             ("POST", "/api/sessions/share/export", "session.share"),
             ("POST", "/api/sessions/share/revoke/plan", "session.share"),
             ("POST", "/api/sessions/share/revoke", "session.share"),
+            // T465（FR-835）：工作区 Git 暂存与提交，Web 已实现（提交缺 confirm 只预览）。
+            ("GET", "/api/workspace/status", "view.changes"),
+            ("POST", "/api/workspace/git/stage", "workspace.git.stage"),
+            ("POST", "/api/workspace/git/commit", "workspace.git.commit"),
         ];
         for (method, path, id) in routes {
             assert_eq!(surface_of(method, path), Some(id), "{method} {path}");

@@ -485,6 +485,18 @@ msgstr "{family}: registry {unreg_state}, file {file_state}"
 msgid "cui.font.unregistered"
 msgstr "not registered"
 
+msgid "cui.git.commit_done"
+msgstr "commit done"
+
+msgid "cui.git.commit_preview"
+msgstr "commit preview (add --yes to execute)"
+
+msgid "cui.git.stage"
+msgstr "staged"
+
+msgid "cui.git.unstage"
+msgstr "unstaged"
+
 msgid "cui.indexes_ok"
 msgstr "indexes complete"
 
@@ -908,6 +920,21 @@ msgstr "Search file path"
 msgid "gui.footer"
 msgstr "Click the sidebar or press Tab to switch views  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Commit"
+
+msgid "gui.git.commit_confirm"
+msgstr "Confirm commit “{message}”"
+
+msgid "gui.git.commit_done"
+msgstr "Committed: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Commit failed: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Commit message"
+
 msgid "gui.git.conflicted"
 msgstr "Conflict"
 
@@ -920,11 +947,23 @@ msgstr "{n} more"
 msgid "gui.git.not_repo"
 msgstr "Not a Git workspace"
 
+msgid "gui.git.stage"
+msgstr "Stage"
+
+msgid "gui.git.stage_done"
+msgstr "Staging updated"
+
+msgid "gui.git.stage_failed"
+msgstr "Staging failed: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git status unavailable"
+
+msgid "gui.git.unstage"
+msgstr "Unstage"
 
 msgid "gui.goal.empty"
 msgstr "Usage: /goal <text> or /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(no data)"
 msgid "tui.footer"
 msgstr "Tab/1-9 views  j/k move  r refresh  t theme  q quit  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Confirm commit “{message}”: press y to execute, any other key cancels"
+
+msgid "tui.git.commit_prompt"
+msgstr "Commit message: _ (Enter to review, Esc to cancel)"
+
+msgid "tui.git.not_repo"
+msgstr "Not a Git workspace: staging is unavailable"
+
+msgid "tui.git.stage_prompt"
+msgstr "Relative path to stage: _ (Enter to submit, Esc to cancel)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · staged {staged} · unstaged {unstaged} · untracked {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Git status failed: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git writes unavailable: no command executor injected"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Relative path to unstage: _ (Enter to submit, Esc to cancel)"
+
 msgid "tui.goal.summary"
 msgstr "Goal: {goal} · todos {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "Export JSON"
 
 msgid "web.export.jsonl"
 msgstr "Export JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "Message changed: preview again"
+
+msgid "web.git.commit_confirm"
+msgstr "Confirm commit"
+
+msgid "web.git.commit_done"
+msgstr "Committed"
+
+msgid "web.git.commit_planned"
+msgstr "Preview passed ({n} chars); confirm to execute"
+
+msgid "web.git.commit_preview"
+msgstr "Preview commit"
+
+msgid "web.git.detached"
+msgstr "detached HEAD"
+
+msgid "web.git.empty"
+msgstr "(working tree clean)"
+
+msgid "web.git.error"
+msgstr "Workspace status failed: {error}"
+
+msgid "web.git.message"
+msgstr "Commit message"
+
+msgid "web.git.not_repo"
+msgstr "Not a Git workspace: {path}"
+
+msgid "web.git.refresh"
+msgstr "Refresh"
+
+msgid "web.git.refreshed"
+msgstr "Refreshed"
+
+msgid "web.git.rest"
+msgstr "{n} more items not listed"
+
+msgid "web.git.stage"
+msgstr "Stage"
+
+msgid "web.git.stage_done"
+msgstr "Index updated"
+
+msgid "web.git.summary"
+msgstr "Branch {branch} · staged {staged} · unstaged {unstaged} · untracked {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Workspace status not loaded"
+
+msgid "web.git.unstage"
+msgstr "Unstage"
 
 msgid "web.models.empty"
 msgstr "This profile declares no model catalogue; the profile default is used."

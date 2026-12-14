@@ -485,6 +485,18 @@ msgstr "{family} : registre {unreg_state}, fichier {file_state}"
 msgid "cui.font.unregistered"
 msgstr "non inscrit"
 
+msgid "cui.git.commit_done"
+msgstr "commit effectué"
+
+msgid "cui.git.commit_preview"
+msgstr "aperçu du commit (--yes pour exécuter)"
+
+msgid "cui.git.stage"
+msgstr "indexé"
+
+msgid "cui.git.unstage"
+msgstr "désindexé"
+
 msgid "cui.indexes_ok"
 msgstr "index complets"
 
@@ -908,6 +920,21 @@ msgstr "Rechercher un chemin"
 msgid "gui.footer"
 msgstr "Cliquez à gauche ou appuyez sur Tab pour changer de vue  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Committer"
+
+msgid "gui.git.commit_confirm"
+msgstr "Confirmer le commit « {message} »"
+
+msgid "gui.git.commit_done"
+msgstr "Validé : {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Échec du commit : {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Message de commit"
+
 msgid "gui.git.conflicted"
 msgstr "Conflit"
 
@@ -920,11 +947,23 @@ msgstr "{n} de plus"
 msgid "gui.git.not_repo"
 msgstr "Ce n'est pas un espace de travail Git"
 
+msgid "gui.git.stage"
+msgstr "Indexer"
+
+msgid "gui.git.stage_done"
+msgstr "Index mis à jour"
+
+msgid "gui.git.stage_failed"
+msgstr "Échec de l’indexation : {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "État Git indisponible"
+
+msgid "gui.git.unstage"
+msgstr "Désindexer"
 
 msgid "gui.goal.empty"
 msgstr "Utilisation : /goal <texte> ou /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(aucune donnée)"
 msgid "tui.footer"
 msgstr "Tab/1-9 vues  j/k déplacer  r actualiser  t thème  q quitter  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Confirmer le commit « {message} » : y pour exécuter, toute autre touche annule"
+
+msgid "tui.git.commit_prompt"
+msgstr "Message de commit : _ (Entrée pour vérifier, Échap pour annuler)"
+
+msgid "tui.git.not_repo"
+msgstr "Ce n’est pas un espace Git : l’indexation est indisponible"
+
+msgid "tui.git.stage_prompt"
+msgstr "Chemin relatif à indexer : _ (Entrée pour valider, Échap pour annuler)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · indexé {staged} · non indexé {unstaged} · non suivi {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Échec de lecture de l’état de l’espace : {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Écriture Git indisponible : aucun exécuteur de commandes injecté"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Chemin relatif à désindexer : _ (Entrée pour valider, Échap pour annuler)"
+
 msgid "tui.goal.summary"
 msgstr "Objectif : {goal} · tâches {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "Exporter en JSON"
 
 msgid "web.export.jsonl"
 msgstr "Exporter en JSONL"
+
+msgid "web.git.commit_changed"
+msgstr "Message modifié : refaites l’aperçu"
+
+msgid "web.git.commit_confirm"
+msgstr "Confirmer le commit"
+
+msgid "web.git.commit_done"
+msgstr "Commit effectué"
+
+msgid "web.git.commit_planned"
+msgstr "Aperçu validé ({n} caractères) ; confirmez pour exécuter"
+
+msgid "web.git.commit_preview"
+msgstr "Aperçu du commit"
+
+msgid "web.git.detached"
+msgstr "HEAD détachée"
+
+msgid "web.git.empty"
+msgstr "(arbre de travail propre)"
+
+msgid "web.git.error"
+msgstr "Échec de lecture de l’état de l’espace : {error}"
+
+msgid "web.git.message"
+msgstr "Message de commit"
+
+msgid "web.git.not_repo"
+msgstr "Ce n’est pas un espace Git : {path}"
+
+msgid "web.git.refresh"
+msgstr "Actualiser"
+
+msgid "web.git.refreshed"
+msgstr "Actualisé"
+
+msgid "web.git.rest"
+msgstr "{n} autres éléments non affichés"
+
+msgid "web.git.stage"
+msgstr "Indexer"
+
+msgid "web.git.stage_done"
+msgstr "Index mis à jour"
+
+msgid "web.git.summary"
+msgstr "Branche {branch} · indexé {staged} · non indexé {unstaged} · non suivi {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "État de l’espace non chargé"
+
+msgid "web.git.unstage"
+msgstr "Désindexer"
 
 msgid "web.models.empty"
 msgstr "Ce profil ne déclare aucun catalogue de modèles ; le modèle par défaut du profil est utilisé."

@@ -29,6 +29,9 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Worktrees => "worktree.list",
             SessionCommand::WorktreeAdd { .. } => "worktree.add",
             SessionCommand::WorktreeRemove { .. } => "worktree.remove",
+            // 工作区 Git 写面（T465／FR-835）：暂存可逆、提交需 --yes 确认。
+            SessionCommand::GitStage { .. } => "workspace.git.stage",
+            SessionCommand::GitCommit { .. } => "workspace.git.commit",
             SessionCommand::Fork { .. } => "session.fork",
             SessionCommand::Plan { .. } => "session.plan",
             SessionCommand::PermissionMode { .. } => "session.permission_mode",
@@ -197,6 +200,18 @@ mod tests {
             Command::Session {
                 command: SessionCommand::WorktreeRemove {
                     path: "/repo/.whcode/worktrees/abc".into(),
+                    yes: false,
+                },
+            },
+            Command::Session {
+                command: SessionCommand::GitStage {
+                    path: vec!["src/app.rs".into()],
+                    unstage: false,
+                },
+            },
+            Command::Session {
+                command: SessionCommand::GitCommit {
+                    message: "修复".into(),
                     yes: false,
                 },
             },

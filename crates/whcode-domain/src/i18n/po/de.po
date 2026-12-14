@@ -485,6 +485,18 @@ msgstr "{family}: Registrierung {unreg_state}, Datei {file_state}"
 msgid "cui.font.unregistered"
 msgstr "nicht registriert"
 
+msgid "cui.git.commit_done"
+msgstr "Commit abgeschlossen"
+
+msgid "cui.git.commit_preview"
+msgstr "Commit-Vorschau (--yes zum Ausführen)"
+
+msgid "cui.git.stage"
+msgstr "bereitgestellt"
+
+msgid "cui.git.unstage"
+msgstr "zurückgenommen"
+
 msgid "cui.indexes_ok"
 msgstr "Indizes vollständig"
 
@@ -908,6 +920,21 @@ msgstr "Dateipfad suchen"
 msgid "gui.footer"
 msgstr "Links klicken oder Tab drücken, um Ansichten zu wechseln  |  {session}  |  {theme}"
 
+msgid "gui.git.commit"
+msgstr "Committen"
+
+msgid "gui.git.commit_confirm"
+msgstr "Commit bestätigen „{message}“"
+
+msgid "gui.git.commit_done"
+msgstr "Committet: {message}"
+
+msgid "gui.git.commit_failed"
+msgstr "Commit fehlgeschlagen: {error}"
+
+msgid "gui.git.commit_placeholder"
+msgstr "Commit-Nachricht"
+
 msgid "gui.git.conflicted"
 msgstr "Konflikt"
 
@@ -920,11 +947,23 @@ msgstr "{n} weitere"
 msgid "gui.git.not_repo"
 msgstr "Kein Git-Arbeitsbereich"
 
+msgid "gui.git.stage"
+msgstr "Vormerken"
+
+msgid "gui.git.stage_done"
+msgstr "Vormerkung aktualisiert"
+
+msgid "gui.git.stage_failed"
+msgstr "Vormerkung fehlgeschlagen: {error}"
+
 msgid "gui.git.title"
 msgstr "Git"
 
 msgid "gui.git.unavailable"
 msgstr "Git-Status nicht verfügbar"
+
+msgid "gui.git.unstage"
+msgstr "Vormerkung aufheben"
 
 msgid "gui.goal.empty"
 msgstr "Verwendung: /goal <Ziel> oder /goal resume"
@@ -2174,6 +2213,30 @@ msgstr "(keine Daten)"
 msgid "tui.footer"
 msgstr "Tab/1-9 Ansichten  j/k bewegen  r aktualisieren  t Design  q beenden  |  {cols}x{rows}"
 
+msgid "tui.git.commit_confirm"
+msgstr "Commit „{message}“ bestätigen: y zum Ausführen, jede andere Taste bricht ab"
+
+msgid "tui.git.commit_prompt"
+msgstr "Commit-Nachricht: _ (Enter zur Prüfung, Esc zum Abbrechen)"
+
+msgid "tui.git.not_repo"
+msgstr "Kein Git-Arbeitsbereich: Bereitstellen nicht verfügbar"
+
+msgid "tui.git.stage_prompt"
+msgstr "Relativer Pfad zum Bereitstellen: _ (Enter zum Senden, Esc zum Abbrechen)"
+
+msgid "tui.git.status"
+msgstr "Git {branch} · bereitgestellt {staged} · nicht bereitgestellt {unstaged} · nicht verfolgt {untracked}"
+
+msgid "tui.git.status_error"
+msgstr "Arbeitsbereichsstatus konnte nicht gelesen werden: {error}"
+
+msgid "tui.git.unavailable"
+msgstr "Git-Schreiben nicht verfügbar: kein Befehlsausführer injiziert"
+
+msgid "tui.git.unstage_prompt"
+msgstr "Relativer Pfad zum Zurücknehmen: _ (Enter zum Senden, Esc zum Abbrechen)"
+
 msgid "tui.goal.summary"
 msgstr "Ziel: {goal} · Aufgaben {done}/{total}"
 
@@ -2371,6 +2434,60 @@ msgstr "JSON exportieren"
 
 msgid "web.export.jsonl"
 msgstr "JSONL exportieren"
+
+msgid "web.git.commit_changed"
+msgstr "Nachricht geändert: Vorschau erneut ausführen"
+
+msgid "web.git.commit_confirm"
+msgstr "Commit bestätigen"
+
+msgid "web.git.commit_done"
+msgstr "Commit abgeschlossen"
+
+msgid "web.git.commit_planned"
+msgstr "Vorschau bestanden ({n} Zeichen); zum Ausführen bestätigen"
+
+msgid "web.git.commit_preview"
+msgstr "Commit-Vorschau"
+
+msgid "web.git.detached"
+msgstr "losgelöster HEAD"
+
+msgid "web.git.empty"
+msgstr "(Arbeitsbaum sauber)"
+
+msgid "web.git.error"
+msgstr "Arbeitsbereichsstatus konnte nicht gelesen werden: {error}"
+
+msgid "web.git.message"
+msgstr "Commit-Nachricht"
+
+msgid "web.git.not_repo"
+msgstr "Kein Git-Arbeitsbereich: {path}"
+
+msgid "web.git.refresh"
+msgstr "Aktualisieren"
+
+msgid "web.git.refreshed"
+msgstr "Aktualisiert"
+
+msgid "web.git.rest"
+msgstr "{n} weitere Einträge nicht gelistet"
+
+msgid "web.git.stage"
+msgstr "Bereitstellen"
+
+msgid "web.git.stage_done"
+msgstr "Index aktualisiert"
+
+msgid "web.git.summary"
+msgstr "Zweig {branch} · bereitgestellt {staged} · nicht bereitgestellt {unstaged} · nicht verfolgt {untracked}"
+
+msgid "web.git.unavailable"
+msgstr "Arbeitsbereichsstatus nicht geladen"
+
+msgid "web.git.unstage"
+msgstr "Zurücknehmen"
 
 msgid "web.models.empty"
 msgstr "Dieses Profil deklariert keinen Modellkatalog; es wird das Standardmodell des Profils verwendet."

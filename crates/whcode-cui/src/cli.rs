@@ -456,6 +456,24 @@ pub enum SessionCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// 暂存工作区路径（T465／FR-835；可逆写面，审计先于执行）。
+    GitStage {
+        /// 工作区相对路径（可重复，最多 256 条；拒绝绝对路径与 ..）。
+        #[arg(long = "path", required = true, value_name = "PATH")]
+        path: Vec<String>,
+        /// 取消暂存而不是暂存。
+        #[arg(long)]
+        unstage: bool,
+    },
+    /// 提交已暂存变更（T465／FR-835；默认预览，--yes 执行并审计）。
+    GitCommit {
+        /// 提交说明（≤200 字符；只记长度进审计，不复述正文）。
+        #[arg(long, value_name = "MESSAGE")]
+        message: String,
+        /// 显式确认执行；缺省只校验并输出预览（不写、不审计）。
+        #[arg(long)]
+        yes: bool,
+    },
     /// 分叉会话（在 turn 结束边界复制对话历史前缀到新会话，FR-769）。
     Fork {
         /// 源会话 ID。

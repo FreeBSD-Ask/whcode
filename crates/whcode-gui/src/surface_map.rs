@@ -38,6 +38,10 @@ pub enum GuiAction {
     SessionRewind,
     /// 前像恢复（T393／FR-776：执行 ID 输入→预览→确认）。
     SessionRestore,
+    /// 工作区 Git 暂存／取消暂存（T465／FR-835；写面，审计先于执行）。
+    GitStage,
+    /// 工作区 Git 提交（T465／FR-835；说明校验后确认才执行）。
+    GitCommit,
     /// 计划模式切换（T393／FR-774：on／off 输入面板）。
     SessionPlanSet,
     /// 模型目录（T393／llm.models：对话视图按钮）。
@@ -65,6 +69,8 @@ pub fn surface_of(action: GuiAction) -> &'static str {
         GuiAction::SessionFork => "session.fork",
         GuiAction::SessionRewind => "session.rewind",
         GuiAction::SessionRestore => "session.restore",
+        GuiAction::GitStage => "workspace.git.stage",
+        GuiAction::GitCommit => "workspace.git.commit",
         GuiAction::SessionPlanSet => "session.plan",
         GuiAction::ModelCatalogue => "llm.models",
         GuiAction::EventDetail => "events.show",
@@ -118,6 +124,8 @@ mod tests {
             GuiAction::SessionFork,
             GuiAction::SessionRewind,
             GuiAction::SessionRestore,
+            GuiAction::GitStage,
+            GuiAction::GitCommit,
             GuiAction::SessionPlanSet,
             GuiAction::ModelCatalogue,
             GuiAction::EventDetail,
@@ -169,7 +177,7 @@ mod tests {
     /// 白名单外的写/破坏性面不得在 GUI 出现已实现，如 `settings.cert.write`。
     #[test]
     fn gui_implemented_surfaces_are_reads_or_whitelisted_writes() {
-        const WRITES: [&str; 23] = [
+        const WRITES: [&str; 25] = [
             "session.new",
             "session.rename",
             "session.archive",
@@ -199,6 +207,9 @@ mod tests {
             "settings.cert.write",
             // T447／FR-818：会话目标写入（GoalSet／GoalResume 经命令门面）。
             "session.goal",
+            // T465／FR-835：工作区 Git 暂存与提交写面（审计先于执行，提交需确认）。
+            "workspace.git.stage",
+            "workspace.git.commit",
         ];
         for entry in SURFACES {
             if !matches!(entry.support(FrontendId::Gui), Support::Implemented { .. }) {
