@@ -22,7 +22,9 @@
 //! NFR-205/206 局部缺口待控制台驱动方案）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
-//! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）。
+//! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）、
+//! `brand-assets`（品牌图标派生，`--features assets`）、
+//! `subset-fonts`（GUI 字体子集，`--features assets`）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法：
@@ -53,11 +55,16 @@
 //!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
 //!   cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline <路径>] [--write-baseline <路径>] [--json <路径>] [--tolerance N] [--slack-ms N] [--self-test]
+//!   cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]
+//!   cargo run --features assets -p whcode-dev --bin whcode-xtask -- subset-fonts [--out <目录>] [--check]
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
 #[path = "xtask/analyze_nfr204.rs"]
 mod analyze_nfr204;
+#[cfg(feature = "assets")]
+#[path = "xtask/brand_assets.rs"]
+mod brand_assets;
 #[path = "xtask/cache.rs"]
 mod cache;
 #[path = "xtask/check_actions.rs"]
@@ -108,6 +115,9 @@ mod record_deps;
 mod run_baseline;
 #[path = "xtask/setup_windows_llvm.rs"]
 mod setup_windows_llvm;
+#[cfg(feature = "assets")]
+#[path = "xtask/subset_fonts.rs"]
+mod subset_fonts;
 #[path = "xtask/smoke_sensenova.rs"]
 mod smoke_sensenova;
 #[path = "xtask/standards_baseline.rs"]
@@ -136,8 +146,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/gui-probe.py",
-    ".github/scripts/make-brand-assets.py",
-    ".github/scripts/subset-fonts.py",
     ".github/scripts/web-ui-check.py",
 ];
 
@@ -545,6 +553,18 @@ fn main() {
         Some("record-deps") => record_deps::gate_record_deps(&root, &args[1..]),
         Some("setup-windows-llvm") => {
             setup_windows_llvm::gate_setup_windows_llvm(&root, &args[1..])
+        }
+        #[cfg(feature = "assets")]
+        Some("brand-assets") => brand_assets::run(&root, &args[1..]),
+        #[cfg(not(feature = "assets"))]
+        Some("brand-assets") => {
+            Err("brand-assets 需要 --features assets（image／ico／roxmltree）".to_string())
+        }
+        #[cfg(feature = "assets")]
+        Some("subset-fonts") => subset_fonts::run(&root, &args[1..]),
+        #[cfg(not(feature = "assets"))]
+        Some("subset-fonts") => {
+            Err("subset-fonts 需要 --features assets（fontcull／encoding_rs）".to_string())
         }
         Some("adr-limits") => {
             adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))

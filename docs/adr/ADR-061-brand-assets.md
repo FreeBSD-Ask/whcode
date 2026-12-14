@@ -33,7 +33,8 @@
 
 ### 2. 位图派生：生成期完成，产物入库
 
-`.github/scripts/make-brand-assets.py` 从母版派生两种二进制形态，**运行期零解码依赖**：
+`whcode-xtask brand-assets --check`（2026-12-14 迁移自 `.github/scripts/make-brand-assets.py`；
+`--features assets`：image／ico／roxmltree）从母版派生两种二进制形态，**运行期零解码依赖**：
 
 | 产物 | 消费方 | 形态 |
 |---|---|---|
@@ -91,8 +92,9 @@
 
 ## 复审触发（绑定命令＋判定）
 
-1. `python .github/scripts/make-brand-assets.py --check` 非零退出 → 产物与母版漂移，
-   复审本 ADR 与 `assets/brand/SOURCES.md`（判定：是母版变更还是 pillow 版本变化）。
+1. `cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets --check` 非零
+   退出 → 产物与母版漂移，复审本 ADR 与 `assets/brand/SOURCES.md`
+   （判定：是母版变更还是派生实现变化）。
 2. `cargo test -p whcode-domain brand::` 失败 → 字标尺寸契约（47 列 × 8 行）被破坏，
    复审 TUI 空态与本文档的尺寸声明。
 3. `cargo test -p whcode-web assets::` 失败 → favicon 路由白名单与断言不一致。

@@ -22,7 +22,7 @@
 | `.specify/` | 治理（工具配置） | spec-kit 集成声明与特性配置（用户工作流依赖；隐藏目录不入布局门禁检查范围，2026-10-24 登记） | 入库 |
 | `specs/` | 治理（需求基线） | 规格、计划、任务、清单、契约；`source-*.md` 为只读源基线 | 入库（源基线禁改） |
 | `artifacts/` | 交付产物 | 依赖记录、基准报告、M0 报告等运行期证据 | **默认忽略**；治理报告（如 `m0-report.md`）经 `.gitignore` 放行后入库 |
-| `assets/` | 交付（资源） | 可再分发的内置资源：`fonts/`（完整 OFL 字体、许可原文、`SOURCES.md`）；`certs/`（内置 Mozilla 根证书包 `ca-bundle.pem`、MPL-2.0 许可原文与 `SOURCES.md`，ADR-040）；`brand/`（品牌母版 `logo.svg` 与 `SOURCES.md`；窗口图标／favicon 由 `.github/scripts/make-brand-assets.py` 派生并入库，ADR-061） | 入库（仅允许 OFL 等可再分发许可；新增资源类型需 ADR） |
+| `assets/` | 交付（资源） | 可再分发的内置资源：`fonts/`（完整 OFL 字体、许可原文、`SOURCES.md`）；`certs/`（内置 Mozilla 根证书包 `ca-bundle.pem`、MPL-2.0 许可原文与 `SOURCES.md`，ADR-040）；`brand/`（品牌母版 `logo.svg` 与 `SOURCES.md`；窗口图标／favicon 由 `whcode-xtask brand-assets` 派生并入库，ADR-061） | 入库（仅允许 OFL 等可再分发许可；新增资源类型需 ADR） |
 | `vendor/` | 交付（二进制） | 预编译 DuckDB（SHA256 校验后解包，PROVENANCE 留证） | **忽略**（可再生成） |
 | `local/` | 本地 | 临时脚本、探测脚本、运行日志、下载缓存与旧发布目录（不出库；一次性脚本与日志由 `whcode-xtask clean --scope script` 回收，下载缓存与旧发布目录由 `--scope download` 回收） | **忽略** |
 | `target/` | 本地 | Rust 构建产物（含 `git worktree list` 登记工作树的 `target/`；由 `whcode-xtask clean --scope target` 回收） | **忽略** |
@@ -60,7 +60,7 @@ whcode-dev      ← 构建前置：DuckDB 载荷下载/校验/解包；不链接
 - 新外部参照/调研证据进 `research/<主题>/`（如 `research/zcode-comparison/`、`research/dsh-comparison/`），按域拆分、
   以路径+commit 指向外部克隆；研究结论转化为承诺须走 G0—G5 门禁并落 `specs/` 或 ADR（ADR-045）；
 - 新内置资源进 `assets/<类型>/`：只放可再分发许可的文件，逐项在 `SOURCES.md`（或同级说明）
-  记录上游、版本、许可与 SHA-256；完整字体的运行子集由 `.github/scripts/subset-fonts.py` 生成，不手工改；
+  记录上游、版本、许可与 SHA-256；完整字体的运行子集由 `whcode-xtask subset-fonts` 生成，不手工改；
 - 运行期证据写 `artifacts/`（不入库），要版本化的治理结论写 `docs/` 或放行清单中的 artifacts 文件；
 - 临时/探测脚本一律放 `local/`（不入库；一次性脚本与运行日志由 `whcode-xtask clean --scope script`
   回收，

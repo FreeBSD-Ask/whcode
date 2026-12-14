@@ -21,14 +21,16 @@ ADR-027 落地时因系统字体不可再分发，字体走“按族名使用系
 
    | 用途 | 字体 | 完整文件 | 运行子集 |
    |---|---|---|---|
-   | 英语比例 | Inter Regular | 0.39 MiB | 0.15 MiB |
-   | 简中比例 | Noto Sans CJK SC Regular | 15.68 MiB | 3.40 MiB |
-   | 英语等宽 | JetBrains Mono Regular | 0.26 MiB | 0.14 MiB |
-   | 简中等宽 | Sarasa Mono SC Regular | 24.43 MiB | 3.98 MiB |
+   | 英语比例 | Inter Regular | 0.39 MiB | 0.09 MiB |
+   | 简中比例 | Noto Sans CJK SC Regular | 15.68 MiB | 2.04 MiB |
+   | 英语等宽 | JetBrains Mono Regular | 0.26 MiB | 0.08 MiB |
+   | 简中等宽 | Sarasa Mono SC Regular | 24.43 MiB | 4.02 MiB |
 
 2. **入库形态**：新增顶层资源目录 `assets/fonts/`，保存四份**完整字体**与上游许可原文；
    `SOURCES.md` 记录上游、版本、下载日期与 SHA-256。完整字体不嵌入可执行文件。
-3. **运行形态**：GUI 只加载由 `ci/subset-fonts.py` 生成的子集（合计 7.68 MiB），
+3. **运行形态**：GUI 只加载由 `whcode-xtask subset-fonts`（2026-12-14 迁移自
+   `ci/subset-fonts.py`；`--features assets`：allsorts 原生 CFF 子集保 OTF 格式）生成的子集
+   （合计 6.24 MiB，字符集 10567 码位），
    字符集 = ASCII/Latin + 通用标点与符号 + GB2312 全量 + 仓库文本实际字符；
    子集外的生僻字由系统字体栈回退，并在文档标注覆盖范围。子集随可执行文件编译进去，
    发布包不新增外部文件。
@@ -61,7 +63,8 @@ ADR-027 落地时因系统字体不可再分发，字体走“按族名使用系
 - 新增顶层目录 `assets/`：同步 `tests/contract/test_layout.rs` 白名单与
   `docs/guides/repository-layout.md`；新增目录本身由本条 ADR 授权。
 - 新增 FR-716／FR-717、任务 T153—T155、Check 253—255，计数随之更新。
-- `ci/subset-fonts.py` 依赖 `fonttools`（仅生成子集时需要；日常构建不需要）。
+- 子集生成迁为 `whcode-xtask subset-fonts`（Rust；allsorts 原生 CFF，保 OTF 格式；字体生成期依赖
+  `fontcull` 路线不可行会转轮廓并膨胀，故改用 allsorts，2026-12-14 迁移并删除 Python 脚本）。
 - GUI 的字体候选常量由“系统族名”改为“内置子集 + 固定族名”，
   `docs/guides/module-design.md` 同步。
 - 打包脚本的包内清单增加字体许可与 `SOURCES.md`（若选择随包分发完整文件）。

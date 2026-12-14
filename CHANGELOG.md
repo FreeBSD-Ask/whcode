@@ -13,6 +13,13 @@
 
 ### 变更
 
+- **Python 迁移：品牌资产与字体子集（2026-12-14，T457／FR-828）**：新增 `whcode-xtask
+  brand-assets` 与 `subset-fonts`（`--features assets`：image／ico／roxmltree；allsorts
+  原生 CFF 子集保 OTF 格式，ttf-parser 做字符→字形映射，自校验断言字符集全部保留），
+  删除 `.github/scripts/make-brand-assets.py` 与 `subset-fonts.py`；字体子集由 7.68 MiB
+  （8958 码位）降至 6.24 MiB（10567 码位），`brand-assets --check` 与 `subset-fonts --check`
+  均报告一致。隔离树复验：`whcode-gui` 125 通过、`whcode-web` 107 通过、python-inventory
+  台账一致。`requirements-dev.txt` 移除 fonttools。
 - **工具链与依赖更新（2026-12-14，全量复核）**：Rust 1.100.0 → 1.100.1（ADR-069 追加修订
   记录）；`cargo update` 升级 semver 兼容依赖（rustls 0.23.49、tokio 1.54.2、serde 1.0.230
   等）；rustls 加密提供者由 ring 切换为 aws-lc-rs（0.23.48 起 ring 提供者因缺少后量子算法
