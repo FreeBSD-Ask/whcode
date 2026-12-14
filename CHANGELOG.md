@@ -13,6 +13,8 @@
 
 ### 变更
 
+- **时间线权威文档（2026-12-14，T461 续）**：`docs/v4-refactor/16-timeline-authority-plan.md`
+  登记“事件是权威、终态映射封闭、空轮保留、迟到旧轮不抢占、停止不算完成”的规则与缺口。
 - **Composer 对等文档（2026-12-14，M5 域）**：`docs/v4-refactor/m5-composer-parity.md` 按能力
   对照 GUI／Web／TUI 的 composer（输入、取消、模型、档位、计划／权限模式、@ 文件、附件、
   编辑、草稿），登记差异理由与复审触发。
