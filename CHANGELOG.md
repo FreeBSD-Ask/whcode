@@ -18,8 +18,9 @@
   未接入预览器显式反馈；`media::read_attachment_bytes` 做工作区校验与单件上限（超限不截断）。
   2 项 gui 与 3 项 app 测试通过。上传进模型请求、PDF 页数分支与图片对话框预览未取得。
 - **分享撤销两段式（2026-12-14，T474 续）**：`plan_revoke`＋`revoke_export_confirmed` 只删除
-  `kind = whcode-session-share` 且自校验和匹配的文件，令牌不符或文件改动即拒绝；2 项 app 测试
-  通过。撤销入口的前端接线与服务端 TTL 未取得。
+  `kind = whcode-session-share` 且自校验和匹配的文件，令牌不符或文件改动即拒绝；CUI
+  `session share-revoke` 接入同一两段式。2 项 app 与 1 项 CUI 测试通过。GUI／Web 撤销入口与
+  服务端 TTL 未取得。
 - **文件关联注销与执行器（2026-12-14，T476 续）**：新增 `unregistration_plan`、
   `CommandRunner`／`apply_commands`／`StdCommandRunner`（顺序执行、首条失败即停、不经 shell、
   空 argv 拒绝）；3 项测试通过。真实注册执行与回滚证据、单实例投递未取得。

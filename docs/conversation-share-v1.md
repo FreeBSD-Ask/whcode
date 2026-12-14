@@ -30,11 +30,12 @@
 - `plan_revoke`：只接受 `kind = whcode-session-share` 且重算 sha256 与文件内记录一致的
   分享包，返回确认令牌（＝自校验和）；不删除文件。
 - `revoke_export_confirmed`：令牌不符、文件被改动或不是分享包即拒绝且不删除。
-- CUI／GUI／Web 的撤销入口尚未接线（登记缺口）。
+- CUI：`session share-revoke` 缺省只预检，`--confirm <令牌>` 才删除。
+- GUI／Web 的撤销入口尚未接线（登记缺口）。
 
 ## 4. 未取得
 
-- 撤销入口的前端接线；
+- 撤销入口的 GUI／Web 接线；
 - 服务端 TTL 与附件可下载时长：本地导出没有签名 URL，时长不适用（登记而非伪造）。
 
 ## 5. 复审触发
