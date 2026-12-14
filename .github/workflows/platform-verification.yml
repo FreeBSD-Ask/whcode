@@ -1909,6 +1909,9 @@ jobs:
       - name: 依赖供应链门禁（cargo-deny：advisory／license／bans／sources）
         run: cargo deny check
 
+      - name: rustdoc 断链门禁（-D warnings）
+        run: RUSTDOCFLAGS='-D warnings' cargo doc --locked --workspace --no-deps
+
   # ---------------- action 版本联网审计（仅 schedule） ----------------
   action-audit:
     if: github.event_name == 'schedule'
