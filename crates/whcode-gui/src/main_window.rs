@@ -1,6 +1,6 @@
 //! 主视图 48px 顶栏与左侧安全区（T479／FR-849）。
 //!
-//! 上游依据：ZCode `82a618d4` 的 `docs/automations-main-window-drag-region.md`。
+//! 上游依据：4.2.0 基线提交 `82a618d4` 的 `docs/automations-main-window-drag-region.md`。
 //! 自动化与插件市场两个主视图不渲染工作区顶栏，而是共用这条 48px 顶栏：面包屑在左、
 //! 按钮区在右；按钮区不参与窗口拖动，其余部分可拖动。
 //!

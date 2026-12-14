@@ -1,7 +1,7 @@
 //! 桌面窗口装饰风格（T479／FR-849）。
 //!
 //! 平台差异必须收敛在本 crate（NFR-101）：GUI 顶栏不判断平台或 UA，只消费这里注入的
-//! 风格。上游 ZCode 的规则是 Windows／Linux 主窗口无边框、自绘窗控，macOS 用系统红绿灯；
+//! 风格。上游 4.2.0 的规则是 Windows／Linux 主窗口无边框、自绘窗控，macOS 用系统红绿灯；
 //! WHCode 当前 GUI 窗口保留系统装饰（`window::Settings` 默认），因此装配根注入的风格
 //! 如实反映“系统绘制窗控”，自绘窗控只在无装饰窗口下启用（见
 //! `docs/automations-main-window-drag-region.md` 的差异登记）。
