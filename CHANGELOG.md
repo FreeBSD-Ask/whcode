@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **Composer 对等文档（2026-12-14，M5 域）**：`docs/v4-refactor/m5-composer-parity.md` 按能力
+  对照 GUI／Web／TUI 的 composer（输入、取消、模型、档位、计划／权限模式、@ 文件、附件、
+  编辑、草稿），登记差异理由与复审触发。
 - **V4 协议规范文档（2026-12-14，T461 续）**：`docs/v4-refactor/10-protocol-spec.md` 登记快照／
   增量／恢复／错误四类帧、六种应用结论（applied／duplicate／gap／epoch_mismatch／
   schema_mismatch／no_base）、版本与行身份口径，以及多端并发订阅的缺口。
