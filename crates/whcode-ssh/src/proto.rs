@@ -66,7 +66,7 @@ pub struct SshTarget {
     pub private_key_path: PathBuf,
     /// 在远端执行的命令（由远端 shell 解释，因此需由调用方保证参数转义）。
     ///
-    /// 默认入口只允许远端 `whcode` 命令（见 [`validate_target`]）；任意系统 Shell 属
+    /// 默认入口只允许远端 `whcode` 命令（见 `validate_target`）；任意系统 Shell 属
     /// **显式独立权限**，必须把 [`SshTarget::allow_shell`] 置为 `true` 并留审计（FR-608/611）。
     pub command: String,
     /// 是否允许执行任意远端命令（默认 `false`）。
@@ -212,9 +212,9 @@ impl ExecRegistry for CollectingExecRegistry {
 ///   `report.status` 表达（规则 3、4）。
 ///
 /// # Errors
-/// 目标校验失败返回 [`ErrorCode::InvalidState`](whcode_domain::ErrorCode::InvalidState)，
+/// 目标校验失败返回 [`whcode_domain::ErrorCode::InvalidState`]，
 /// 命令策略拒绝（默认入口的任意系统 Shell）返回
-/// [`ErrorCode::PermissionDenied`](whcode_domain::ErrorCode::PermissionDenied)；两者均不可重试。
+/// [`whcode_domain::ErrorCode::PermissionDenied`]；两者均不可重试。
 /// 登记失败返回登记实现方给出的错误。
 pub async fn run_command(
     target: &SshTarget,

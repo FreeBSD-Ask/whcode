@@ -4,7 +4,7 @@
 //!
 //! 边界（ADR-003/005/018）：TUI、CUI、Web、SSH **只**经本层的命令／快照／事件访问
 //! 状态，不得直接触库；本 crate 不依赖任何前端，且**不内嵌 SQL**——存储访问一律经
-//! [`whcode-store`] 的公共 API（ADR-018）。
+//! 存储访问一律经 `whcode-store` 的公共 API（ADR-018）。
 //!
 //! 已交付（M3，T060/T061/T065/T066）：
 //! - [`context`]：上下文加载器契约（`items + next_cursor + consumed_budget +

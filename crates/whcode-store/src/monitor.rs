@@ -4,7 +4,7 @@
 //! 1. **数据库统计**：引擎版本、schema 版本、库名/大小、块统计、内存占用与上限；
 //! 2. **表规模**：`main` schema 下各表精确行数；
 //! 3. **WAL 状态**：WAL 大小、自动 checkpoint 阈值、checkpoint 阈值；
-//! 4. **写者队列**：排队深度与容量（由调用方从 [`WriterService`](crate::WriterService) 读取后传入）。
+//! 4. **写者队列**：排队深度与容量（由调用方从 [`WriterService`] 读取后传入）。
 //!
 //! 另提供 [`plan_query`]：对**只读**查询执行 `EXPLAIN` 或 `EXPLAIN ANALYZE`，供
 //! `db explain` 与诊断使用。`EXPLAIN ANALYZE` 会实际执行查询，因此写语句一律拒绝

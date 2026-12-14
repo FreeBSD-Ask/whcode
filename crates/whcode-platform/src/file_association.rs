@@ -94,7 +94,7 @@ fn is_deep_link(arg: &str) -> bool {
     lower.contains("://") || lower.starts_with("whcode:")
 }
 
-/// 解析启动参数：跳过 argv[0]、开关参数（`-`／`--` 前缀），把登记类型的绝对路径
+/// 解析启动参数：跳过 `argv[0]`、开关参数（`-`／`--` 前缀），把登记类型的绝对路径
 /// 归为附件，deep link 单列，其余归入 `others`。
 #[must_use]
 pub fn classify_launch_args(args: &[String]) -> LaunchRequest {

@@ -57,7 +57,7 @@ pub fn available_physical_cores() -> u32 {
 ///
 /// # Errors
 ///
-/// 查询工具不可用、PID 不存在或输出无法解析时返回 [`WhError`]
+/// 查询工具不可用、PID 不存在或输出无法解析时返回 [`whcode_domain::WhError`]
 /// （`io_error` / `not_found` / `parse_error`）。
 pub fn process_rss_bytes(pid: u32) -> Result<u64, whcode_domain::WhError> {
     #[cfg(target_os = "windows")]

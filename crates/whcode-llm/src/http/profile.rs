@@ -94,7 +94,7 @@ impl CredentialRef {
     ///
     /// # Errors
     ///
-    /// 环境变量缺失/为空或文件不可读/为空时返回 [`ErrorCode::InvalidState`]。
+    /// 环境变量缺失/为空或文件不可读/为空时返回 [`whcode_domain::ErrorCode::InvalidState`]。
     pub fn resolve(&self) -> Result<Secret, WhError> {
         match self {
             Self::Env(name) => {
@@ -545,7 +545,7 @@ impl ProviderProfile {
     ///
     /// # Errors
     ///
-    /// 非法端点返回 [`ErrorCode::InvalidState`]，消息可操作。
+    /// 非法端点返回 [`whcode_domain::ErrorCode::InvalidState`]，消息可操作。
     pub fn validate_endpoint(&self) -> Result<(), WhError> {
         let parts = split_endpoint(&self.base_url)?;
         let (host, port) = split_authority(parts.authority)?;
@@ -588,7 +588,7 @@ impl ProviderProfile {
     ///
     /// # Errors
     ///
-    /// 任一结构约束不满足或 `model` 不在目录内时返回 [`ErrorCode::InvalidState`]。
+    /// 任一结构约束不满足或 `model` 不在目录内时返回 [`whcode_domain::ErrorCode::InvalidState`]。
     pub fn validate_models(&self) -> Result<(), WhError> {
         if self.models.len() > MAX_PROFILE_MODELS {
             return Err(WhError::invalid_state(format!(

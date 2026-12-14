@@ -440,7 +440,7 @@ pub fn list_interventions_for_session(
     Ok(out)
 }
 
-/// 结论一条干预（乐观锁）：`recurrences_after` 按 [`recurrence_total`] 重算，`outcome`
+/// 结论一条干预（乐观锁）：`recurrences_after` 按 `recurrence_total` 重算，`outcome`
 /// 自动判定——窗口内同模式复发计数无增长即 `effective`，否则 `not_effective`。人工不得
 /// 指定结论（ADR-084 决策 4 的防自证）。
 ///

@@ -831,7 +831,7 @@ pub enum WebhookCommand {
 pub enum FontCommand {
     /// 安装四份内置字体到用户字体目录并写 HKCU 注册（复制为覆盖语义，可重跑）。
     Install {
-        /// 字体来源目录（平铺或仓库 source/<family>/ 布局）；缺省按序探测
+        /// 字体来源目录（平铺或仓库 `source/<family>/` 布局）；缺省按序探测
         /// 可执行文件旁与当前目录的 `assets/fonts/source`（ADR-028 修订 1）。
         #[arg(long)]
         from: Option<String>,

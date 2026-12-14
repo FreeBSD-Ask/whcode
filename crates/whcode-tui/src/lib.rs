@@ -8,7 +8,7 @@
 //! 经 [`ViewSource`] 准备层供给
 //! 只读快照；[`Renderer`] 脏标记门控重绘（空闲期零重绘，T129）；窗口最小化探测
 //! （[`RunOptions::minimize_probe`]，T135/ADR-021）在最小化期间跳过绘制、还原后
-//! 单次全量重绘；主题精确色值（[`theme`]，FR-612）经 [`RunOptions::theme`] 应用。
+//! 单次全量重绘；主题精确色值（`theme`，FR-612）经 [`RunOptions::theme`] 应用。
 //!
 //! 渲染纪律（§5.3）：渲染线程只读取不可变快照或轻量状态，**不**执行 LLM 网络 I/O、阻塞
 //! 数据库查询或长时间工具调用；以脏标记或事件驱动触发重绘；不在渲染帧路径反序列化完整
@@ -20,7 +20,7 @@
 //! “暂无数据”。
 //!
 //! 渲染后端（2026-10-23）：不用 crossterm 后端的逐格绝对定位，改用
-//! [`rowbackend::RowBackend`] 的**整行连续输出**。原因是 V-003 实测发现 Windows 控制台
+//! `rowbackend::RowBackend` 的**整行连续输出**。原因是 V-003 实测发现 Windows 控制台
 //! 把 East Asian Ambiguous 宽度字符（`·`、`×`、`—` 等）渲染为 2 格，而 `unicode-width`
 //! 判为 1 格，逐格定位会把后续字符写进尾格而擦掉整字（界面上“按键”显示成“键”）。
 //! 详见 `docs/guides/tui.md` §7 与 `artifacts/tui-v003-2026-10-23/`。
@@ -679,7 +679,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
     Ok(())
 }
 
-/// 无终端重放的一个步骤（供自动化证据；与真实循环共用 [`LoopCore`] 逻辑）。
+/// 无终端重放的一个步骤（供自动化证据；与真实循环共用 `LoopCore` 逻辑）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScriptStep {
     /// 输入事件（键盘/resize；收到输入即证明窗口可见，直接置脏绘制且不触发探测）。
@@ -692,7 +692,7 @@ pub enum ScriptStep {
 
 /// 无终端重放：按步骤驱动与真实循环相同的核心逻辑，返回最终报告（供自动化证据）。
 ///
-/// 时间模型：初始时刻为创建时，每步前进 [`SCRIPT_STEP`]（1s）；每步之后执行
+/// 时间模型：初始时刻为创建时，每步前进 `SCRIPT_STEP`（1s）；每步之后执行
 /// “最小化探测判断 → 渲染判断”，与真实循环的循环体顺序一致。`quit` 置位后
 /// 不再消费剩余步骤（与真实循环“退出即停”语义一致）。
 #[must_use]

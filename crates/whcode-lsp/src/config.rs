@@ -95,8 +95,8 @@ struct ServerEntry {
 ///
 /// # Errors
 ///
-/// 文件超限、JSON 非法、任一条目违反上限或取值非法时返回 [`ErrorCode::ParseError`]／
-/// [`ErrorCode::InvalidState`]，消息含路径与补救方向。
+/// 文件超限、JSON 非法、任一条目违反上限或取值非法时返回 [`whcode_domain::ErrorCode::ParseError`]／
+/// [`whcode_domain::ErrorCode::InvalidState`]，消息含路径与补救方向。
 pub fn load(workspace: &Path) -> Result<Vec<ServerConfig>, WhError> {
     let path = workspace.join(CONFIG_PATH);
     // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；

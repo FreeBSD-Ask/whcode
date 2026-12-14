@@ -11,7 +11,7 @@
 //!
 //! ## 安全与有界
 //!
-//! 无 IO、无线程；每 turn 至多 [`crate::MAX_SUBAGENTS_PER_TURN`](whcode_app 侧的常量在 turn 层)
+//! 无 IO、无线程；每 turn 至多 `MAX_SUBAGENTS_PER_TURN`（常量在 whcode_app 的 turn 层）
 //! 由 turn 循环校验；本工具只提供描述符与防御性 `execute`。
 
 use std::path::Path;

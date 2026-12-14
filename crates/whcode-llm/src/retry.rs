@@ -5,7 +5,7 @@
 //! 重新发起请求；重试的总时长与次数有界（[`StreamRetryPolicy`]），退避睡眠**取消感知**
 //! （每个 50 ms 切片检查取消标记），429 的 `retry_after_ms`（错误 details）优先于固定退避。
 //!
-//! **safe_to_retry 判据**（BH 契约语义与 [`crate::provider::WhError::retryable`] 的合并，
+//! **safe_to_retry 判据**（BH 契约语义与 `WhError` 的 `retryable` 字段的合并，
 //! ADR-050 §2.2）：只有当调用方尚未消费任何成功 chunk 时才允许重放——此时重放不会
 //! 产生重复事件/重复正文（幂等充分条件）；一旦有 chunk 已发射，任何失败都原样上抛
 //! （调用方已持有部分输出，重放必然重复计费与事件）。
@@ -253,7 +253,7 @@ impl Iterator for RetryStream {
 /// # Errors
 ///
 /// 策略字段非法（max_delay < base_delay 且 max_retries > 0）时返回
-/// [`ErrorCode::InvalidState`]。
+/// [`whcode_domain::ErrorCode::InvalidState`]。
 pub fn validate_policy(policy: &StreamRetryPolicy) -> Result<(), WhError> {
     if policy.max_retries > 0 && policy.max_delay < policy.base_delay {
         return Err(WhError::invalid_state(

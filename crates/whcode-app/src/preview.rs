@@ -204,7 +204,7 @@ fn extension_of(path: &Path) -> Option<String> {
 
 /// 工作区文件只读预览（T446 G3-03）。
 ///
-/// 路径口径与 [`WorkspaceFilePreview`]（GUI 既有文本预览）一致：拒绝绝对路径与 `..`，
+/// 路径口径与 `WorkspaceFilePreview`（GUI 既有文本预览）一致：拒绝绝对路径与 `..`，
 /// `canonicalize` 后再校验仍以工作区根为前缀（符号链接逃逸同样被拒），只读普通文件，
 /// 最多读取 `max_bytes`（≤ 硬上限）。文本类型要求 UTF-8；二进制类型返回类型与元数据，
 /// 内容留空（由系统打开，见 [`open_workspace_file`]）。

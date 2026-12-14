@@ -9,7 +9,7 @@
 //! - **无上传、无联网**：只读库＋`std::fs` 原子写盘，不调用任何网络栈；
 //! - **自校验和**：`sha256` 覆盖 `body` 的规范 JSON（键按字典序、紧凑编码）；
 //!   校验时对 `body` 重新规范化后求值，与文件排版无关；
-//! - **有界**：事件 ≤ [`MAX_SHARE_EVENTS`]、任务 ≤ [`MAX_SESSION_TASKS`]、
+//! - **有界**：事件 ≤ [`MAX_SHARE_EVENTS`]、任务 ≤ `MAX_SESSION_TASKS`、
 //!   文件 ≤ [`MAX_SHARE_BYTES`]；超限显式 `truncated`（事件）或拒绝写盘（字节）；
 //! - **不覆盖**：目标已存在即拒绝；原子写盘沿用证书落盘口径（同目录临时文件＋
 //!   `sync_all`＋`rename`）。

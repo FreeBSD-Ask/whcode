@@ -15,7 +15,7 @@
 
 use whcode_app::view_source::ViewId;
 
-/// GUI 读动作（与 [`crate::handle_event`] 的既有键位一一对应；无任何写动作）。
+/// GUI 读动作（与 `crate::handle_event` 的既有键位一一对应；无任何写动作）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuiAction {
     /// 视图切换（`1`—`6`）。

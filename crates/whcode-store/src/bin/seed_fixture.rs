@@ -6,7 +6,7 @@
 //! `whcode db stats --workspace <dir>` 完成。
 //!
 //! 用法：
-//!   seed_fixture --workspace <dir> --session <id> [--events N] [--tasks N] [--title TEXT]
+//!   `seed_fixture --workspace <dir> --session <id> [--events N] [--tasks N] [--title TEXT]`
 //!
 //! 退出码：0 成功；非 0 参数错误、数据库缺失或写入失败。成功时输出一行 JSON。
 

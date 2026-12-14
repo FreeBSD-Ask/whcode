@@ -70,9 +70,6 @@ fn top_level_entries_follow_layout() {
         // 可移植工程准则（供其他项目复制；不依赖本项目代码）。
         "engineering-doctrine",
         "local",
-        // 过渡期登记：script/ 已更名 local/（2026-10-24），双忽略 + 本地提示防并行复建；
-        // 并行会话迁移完成后可删除本条与目录。
-        "script",
         "specs",
         "target",
         "tests",
@@ -92,6 +89,10 @@ fn top_level_entries_follow_layout() {
         "README.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
+        // 社区行为准则（Contributor Covenant 2.1；2026-12-15 开源治理补齐）。
+        "CODE_OF_CONDUCT.md",
+        // 依赖供应链策略（cargo-deny：advisory／license／bans／sources；2026-12-15）。
+        "deny.toml",
         // 变更记录（版本标记；见 CHANGELOG.md 的版本约定）。
         "CHANGELOG.md",
         // 代理协作约定（Claude/Codex 等 AI 代理的仓库级入口；见文件自身说明）。

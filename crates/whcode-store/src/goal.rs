@@ -195,7 +195,7 @@ pub struct GoalVerificationEvent {
     pub passed: Option<bool>,
 }
 
-/// 读取会话全部验证事件（按 `seq` 升序），供 [`whcode_app::goal_verification::from_events`] 重建时间线。
+/// 读取会话全部验证事件（按 `seq` 升序），供 `whcode_app::goal_verification::from_events` 重建时间线。
 ///
 /// # Errors
 ///

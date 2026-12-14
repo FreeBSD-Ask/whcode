@@ -5,7 +5,7 @@
 //! §10.3 强制清单）——**审计失败时变更不得视为成功**（AuditSink 契约）。
 //!
 //! 对"应该可用"类不可验证条款，登记为 `mandatory`（强制约束，V-201 门禁依据）；
-//! 门禁校验属 [`crate::analyze`] 与应用服务（T074）。
+//! 门禁校验属 `crate::analyze` 与应用服务（T074）。
 
 use whcode_domain::{AuditAction, AuditRecord, AuditSink, WhError};
 

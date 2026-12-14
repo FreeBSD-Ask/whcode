@@ -60,7 +60,7 @@ fn gitbash_gate() -> &'static worker::ConcurrencyGate {
 /// 校验 PortableGit payload 归档字节（ADR-024 决策 3：来源白名单 + 版本 + 哈希 + 平台四重）。
 ///
 /// 面向**单个 payload 归档文件**的字节（PortableGit 以 zip/7z 分发）；目录形式不做。
-/// 预期平台固定为 [`EXPECTED_PLATFORM`]。哈希算法沿用 [`crate::payload::fnv64`]：
+/// 预期平台固定为 `EXPECTED_PLATFORM`。哈希算法沿用 [`crate::payload::fnv64`]：
 /// 定位是意外损坏检测、非密码学；失效条件——无法防主动篡改，防篡改须外部签名校验。
 ///
 /// # Errors
@@ -130,7 +130,7 @@ fn verify_bash_candidate(path: &Path) -> bool {
     result.exit_code == Some(0) && result.stdout_tail.contains("bash")
 }
 
-/// 定位本机 Git Bash（V-304）：依次实测候选（见 [`bash_candidates`]），返回首个
+/// 定位本机 Git Bash（V-304）：依次实测候选（见 `bash_candidates`），返回首个
 /// `--version` 输出含 “bash” 者；全部失败返回 `None`。未配置 `git_path` 时仅查 PATH
 /// 回退——需要确定性时显式配置（见模块文档失效条件）。
 ///

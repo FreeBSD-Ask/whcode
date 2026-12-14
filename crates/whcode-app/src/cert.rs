@@ -12,7 +12,7 @@
 //!   握手与信任装配属 `whcode-llm`／`whcode-bin`（ADR-040）。
 //! - **不泄漏秘密**：状态、审计与错误消息都不含 PEM 正文与私钥内容；私钥只进不出。
 //! - **有界**：字节上限在解析前判定（[`CA_BUNDLE_MAX_BYTES`] 等），份数上限为
-//!   [`MAX_CERT_COUNT`]，读取经 [`read_limited`] 截断到 `上限 + 1`，不无界累积。
+//!   [`MAX_CERT_COUNT`]，读取经 `read_limited` 截断到 `上限 + 1`，不无界累积。
 //! - **原子**：同目录临时文件 + `sync_all` + `rename`；失败清理临时文件；审计失败或
 //!   替换失败时恢复原字节，不产生半完成配置。
 
@@ -56,7 +56,7 @@ pub const SEED_MANIFEST_SCHEMA_VERSION: u32 = 1;
 pub const SETTINGS_MAX_BYTES: usize = 16 * 1024;
 /// `ca-builtin.json` 上限（ADR-040 决策 1 增补的设计上限）。
 pub const SEED_MANIFEST_MAX_BYTES: usize = 16 * 1024;
-/// 自签证书默认 SAN（ADR-040 决策 3；调用方未提供的项由 [`effective_sans`] 补齐）。
+/// 自签证书默认 SAN（ADR-040 决策 3；调用方未提供的项由 `effective_sans` 补齐）。
 pub const DEFAULT_SANS: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 
 /// 工作区证书库路径集合（唯一落点 `<workspace>/.whcode/certs/`）。
@@ -228,7 +228,7 @@ impl CertAudit for StoreAudit {
 /// - `ca-builtin.pem` 缺失时从 [`BUILTIN_CA_BUNDLE`] 种入并写清单；`ca-extra.pem` 缺失写空文件。
 /// - 保真刷新：副本哈希等于清单 `seeded_sha256` 且与内置资产不同时原子刷新并记录旧／新
 ///   哈希；副本已被修改则保留并提示，绝不覆盖；清单缺失／损坏时不覆盖用户文件。
-/// - 入站 `builtin` 时确保证书存在、未过期且 SAN 覆盖 [`effective_sans`]；否则重新生成。
+/// - 入站 `builtin` 时确保证书存在、未过期且 SAN 覆盖 `effective_sans`；否则重新生成。
 ///
 /// # Errors
 ///
@@ -795,7 +795,7 @@ pub fn write_server_cert(
 ///
 /// `confirm` 为 API 形状统一参数：重新生成不属降档操作（ADR-040 决策 4 只要求
 /// 入站 `off`、空内置根与外部私钥确认），因此不改变行为。SAN 为去重后的
-/// [`effective_sans`]；入站材料替换需重启，返回状态 `restart_required = true`。
+/// `effective_sans`；入站材料替换需重启，返回状态 `restart_required = true`。
 ///
 /// # Errors
 ///
@@ -854,7 +854,7 @@ pub fn validate_server_pair(cert_pem: &str, key_pem: &str) -> Result<(), WhError
 /// 入站自签证书的默认 SAN 集合（[`DEFAULT_SANS`] + 本机名；已去重）。
 ///
 /// 供 Web 端“重新生成自签证书”合并现有 SAN 使用：生成逻辑仍由
-/// [`regenerate_server_cert`] 的 [`effective_sans`] 统一补齐与去重（T190）。
+/// [`regenerate_server_cert`] 的 `effective_sans` 统一补齐与去重（T190）。
 #[must_use]
 pub fn default_sans() -> Vec<String> {
     let mut sans = Vec::new();

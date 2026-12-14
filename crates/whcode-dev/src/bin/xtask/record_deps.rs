@@ -9,7 +9,7 @@
 //!   `GlobalMemoryStatusEx`），语义等价（物理内存总量），实现路径不同；
 //! - OS 五元组用 `std::env::consts`＋PowerShell 子进程重建 Python `platform` 模块的推导口径
 //!   （含客户端 release 映射表 `10.0.26300 → 11`、`SP<major>` 服务包标记），取不到时写缺失标记；
-//! - 子进程统一经 [`run`]／[`capture`] 执行，强制禁色环境变量，退出码／超时按 Python 同形标记。
+//! - 子进程统一经 `run`／`Capture` 执行，强制禁色环境变量，退出码／超时按 Python 同形标记。
 //!
 //! 分层以便测试：探测（子进程／文件系统）与渲染（纯字符串）分离，渲染层
 //! [`render`] 只吃一个 [`Snapshot`]，单元测试覆盖纯解析与字段行生成，不真跑
@@ -164,7 +164,7 @@ fn hex_lower(bytes: &[u8]) -> String {
 
 /// 在 PATH 与已知工具位置中定位可执行文件（对应 Python `locate`）。
 ///
-/// 先查 PATH（按平台追加可执行扩展名），再查 [`KNOWN_TOOL_PATHS`] 里的常见位置。
+/// 先查 PATH（按平台追加可执行扩展名），再查 `known_tool_paths` 里的常见位置。
 fn locate(name: &str) -> Option<PathBuf> {
     if let Some(hit) = find_in_path(name) {
         return Some(hit);

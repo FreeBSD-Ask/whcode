@@ -15,7 +15,7 @@ use whcode_domain::WhError;
 ///
 /// # Errors
 ///
-/// 绝对路径、包含 `..` 分量或空路径返回 [`ErrorCode::InvalidState`]。
+/// 绝对路径、包含 `..` 分量或空路径返回 [`whcode_domain::ErrorCode::InvalidState`]。
 pub fn resolve_in_workspace(workspace: &Path, raw: &str) -> Result<PathBuf, WhError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -58,7 +58,7 @@ pub fn resolve_in_workspace(workspace: &Path, raw: &str) -> Result<PathBuf, WhEr
 ///
 /// # Errors
 ///
-/// 路径逃逸工作区、断链符号链接或文件系统访问失败时返回 [`ErrorCode::InvalidState`]。
+/// 路径逃逸工作区、断链符号链接或文件系统访问失败时返回 [`whcode_domain::ErrorCode::InvalidState`]。
 pub fn ensure_within_workspace(workspace: &Path, resolved: &Path) -> Result<(), WhError> {
     let root = std::fs::canonicalize(workspace).map_err(|err| {
         WhError::invalid_state(format!("无法规范化工作区根 {}：{err}", workspace.display()))

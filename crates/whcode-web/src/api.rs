@@ -22,7 +22,7 @@
 //! 与 CUI 的 `--dry-run`/`--yes` 同语义（FR-604）。
 //!
 //! 每个请求经 [`crate::security`] 认证 + Origin 检查（§10.2）；请求体有界
-//! （[`MAX_MESSAGE_BYTES`]）。`whcode` 是**原生 Web UI**，不是 TUI 的 PTY 镜像
+//! （`MAX_MESSAGE_BYTES`）。`whcode` 是**原生 Web UI**，不是 TUI 的 PTY 镜像
 //! （ADR-004）。
 
 use std::path::{Component, Path, PathBuf};

@@ -391,7 +391,7 @@ impl ToolRegistry {
     ///
     /// # Errors
     ///
-    /// 重名时返回 [`ErrorCode::InvalidState`]。
+    /// 重名时返回 [`whcode_domain::ErrorCode::InvalidState`]。
     pub fn register(&mut self, tool: Arc<dyn Tool>) -> Result<(), WhError> {
         let name = tool.descriptor().name;
         if self.tools.contains_key(name) {
@@ -450,7 +450,7 @@ impl ToolRegistry {
 ///
 /// # Errors
 ///
-/// 任一判据不满足返回 [`ErrorCode::InvalidInput`] 语义的 [`WhError`]。
+/// 任一判据不满足返回 `invalid_state` 语义的 [`WhError`]。
 pub fn validate_arguments(descriptor: &ToolDescriptor, arguments: &Value) -> Result<(), WhError> {
     let Some(object) = arguments.as_object() else {
         return Err(WhError::invalid_state("工具参数必须是 JSON 对象"));

@@ -232,7 +232,7 @@ pub fn list_sessions(
 
 /// 仅未读会话（T442／FR-813；Web“按未读”视图）。
 ///
-/// 未读判据与 [`SESSION_COLUMNS`] 同源：游标之后仍有事件。过滤在 SQL 层完成，
+/// 未读判据与 `SESSION_COLUMNS` 同源：游标之后仍有事件。过滤在 SQL 层完成，
 /// 先过滤再 `LIMIT`，避免已读会话占满窗口导致未读被截掉。
 ///
 /// # Errors

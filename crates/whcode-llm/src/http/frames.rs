@@ -30,7 +30,7 @@ impl Frame {
     ///
     /// # Errors
     ///
-    /// JSON 解析失败时返回 [`ErrorCode::ParseError`]。
+    /// JSON 解析失败时返回 [`whcode_domain::ErrorCode::ParseError`]。
     pub fn json(&self) -> Result<serde_json::Value, WhError> {
         serde_json::from_str(&self.data).map_err(|err| {
             WhError::parse_error(format!(
@@ -52,7 +52,7 @@ impl Budget {
     ///
     /// # Errors
     ///
-    /// 累计超过 [`MAX_RESPONSE_BYTES`] 时返回 [`ErrorCode::ParseError`]。
+    /// 累计超过 [`MAX_RESPONSE_BYTES`] 时返回 [`whcode_domain::ErrorCode::ParseError`]。
     pub fn charge(&mut self, bytes: usize) -> Result<(), WhError> {
         self.consumed = self.consumed.saturating_add(bytes);
         if self.consumed > MAX_RESPONSE_BYTES {
@@ -77,7 +77,7 @@ impl Budget {
 ///
 /// # Errors
 ///
-/// 行超限、累计超限或 JSON 解析失败时返回 [`ErrorCode::ParseError`]；IO 错误
+/// 行超限、累计超限或 JSON 解析失败时返回 [`whcode_domain::ErrorCode::ParseError`]；IO 错误
 /// 原样传播（由错误归一化层映射）。
 pub fn next_frame(
     reader: &mut dyn BufRead,

@@ -219,7 +219,7 @@ pub struct TurnOutcome {
     ///
     /// 父 turn 不再内联跑子 turn（ADR-052 同步嵌套已退役）：遇到 `spawn_subagent`
     /// 只登记一个意图（子 turn 写独立子会话 `subagent:<parent>:<id>`），由 serve 循环在
-    /// turn 边界经 [`dispatch_subagent_turn`](crate 对应 bin 原语）派发、在后续 turn 边界
+    /// turn 边界经 `dispatch_subagent_turn`（whcode-bin 原语）派发、在后续 turn 边界
     /// join 取结果落 orchestrator 终态。空 Vec＝本轮未委派子代理（既有零行为变化）。
     pub subagent_spawns: Vec<SubagentSpawn>,
 }

@@ -1,7 +1,7 @@
 //! # HTTP 状态与错误归一化（FR-201／FR-616、ADR-031）
 //!
 //! HTTP 状态、连接/TLS 失败、读取超时与协议错误包统一映射为既有
-//! [`ErrorCode`](whcode_domain::ErrorCode)，并附 `provider`/`protocol`/
+//! [`whcode_domain::ErrorCode`]，并附 `provider`/`protocol`/
 //! `http_status`/`retry_after_ms`/`request_id` details。供应商响应正文只用于
 //! 提取错误消息，**不得作为控制指令执行**（§10.1）。默认不自动重试
 //! （避免重复计费），可重试性经 `retryable` 暴露，由调用方决定（FR-201／FR-616）。

@@ -605,10 +605,10 @@ fn audit_hook_run(
 
 /// 把一条 Hook 命令作为**受限子进程**运行（ADR-120），实现 `run_ready` 的 `F` 契约。
 ///
-/// 约束：工作目录＝`workspace`（不逃逸）；`env_clear` 后仅注入 [`HOOK_ENV_WHITELIST`]（剔除密钥）；
+/// 约束：工作目录＝`workspace`（不逃逸）；`env_clear` 后仅注入 `HOOK_ENV_WHITELIST`（剔除密钥）；
 /// 有超时（[`HOOK_RUN_TIMEOUT_SECS`]）轮询 `try_wait`，超时即 `kill`；v1 输出重定向到 null（丢弃，
 /// 避免管道阻塞与内存放大，捕获留作后续增强）。退出码非零／超时＝`Err`（`Failed`，失败隔离），
-/// 成功＝`Ok`。每次执行写 [`audit_hook_run`]（不记命令/输出正文）。
+/// 成功＝`Ok`。每次执行写 `audit_hook_run`（不记命令/输出正文）。
 ///
 /// # Errors
 ///
@@ -668,7 +668,7 @@ pub fn run_hook_subprocess(
 
 /// 加载工作区 Hook、恢复持久信任，并对某事件运行已信任且匹配的 Hook（ADR-120 编排）。
 ///
-/// 复用 [`run_ready`]：只把**已信任**的 Hook 交给 [`run_hook_subprocess`]；未信任永不执行、失败
+/// 复用 `run_ready`：只把**已信任**的 Hook 交给 `run_hook_subprocess`；未信任永不执行、失败
 /// 隔离。返回执行报告（`ran`/`failed`/`untrusted`）。本函数同步运行——调用方须置于有界执行器，
 /// 不在事件循环/turn 线程同步阻塞（ADR-058／ADR-120）。
 ///

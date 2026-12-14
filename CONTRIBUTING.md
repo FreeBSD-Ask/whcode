@@ -3,6 +3,7 @@
 感谢关注 WHCode。本项目是规格驱动（spec-driven）工程：需求先入基线，实现可追溯，
 验收有判据。提交 PR 前请完整阅读本页；提交即表示同意以
 [BSD-2-Clause](./LICENSE) 授权本项目，版权主体为 FreeBSD 中文社区（FreeBSD Chinese Community）。
+参与本项目还须遵守 [社区行为准则](./CODE_OF_CONDUCT.md)（Contributor Covenant 2.1）。
 
 ## 1. 环境前置
 

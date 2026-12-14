@@ -1,0 +1,61 @@
+# cargo-deny 配置（2026-12-14，开源供应链治理；决策 6／ADR 草案）
+#
+# 运行：cargo deny check（CI 在 platform-verification 的 supply-chain 步骤执行）。
+# 失效条件：新依赖引入未列许可（CI 即红）；`cargo update` 改变锁定版本后需复核本清单。
+# 许可策略：仅允许宽松许可；copyleft（GPL/LGPL）仅以带理由的例外承载，且仅限
+# 目标平台（Windows gnullvm）不参与编译的 Linux/Wayland 开发期依赖。
+
+[graph]
+# 只检查 workspace 直接/传递依赖；不检查目标平台未编译的依赖时改用 target-specific 配置。
+all-features = false
+
+[output]
+feature-depth = 1
+
+[advisories]
+yanked = "deny"
+# 无已知未处理 advisory 时保持 deny；新增 advisory 由 Dependabot security update 触发。
+ignore = []
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+# 内部 crate 以 path 依赖、publish = false，按 Cargo 语义不需要版本号；
+# 该开关只放行“纯 path、无 registry 版本”的依赖，不放松对 registry 通配符的禁止。
+allow-wildcard-paths = true
+deny = []
+
+[licenses]
+# 宽松许可白名单（含本项目自身的 BSD-2-Clause）。
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+# 带理由的例外（copyleft 仅限 Windows gnullvm 目标不参与编译的路径）：
+# - self_cell：GPL-2.0-only，Wayland 剪贴板（Linux 开发期依赖；Windows 验收目标不编译）。
+# - r-efi：LGPL-2.1-or-later，同上 Wayland 栈（Linux 开发期依赖）。
+[[licenses.exceptions]]
+crate = "self_cell"
+allow = ["GPL-2.0-only"]
+
+[[licenses.exceptions]]
+crate = "r-efi"
+allow = ["LGPL-2.1-or-later"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

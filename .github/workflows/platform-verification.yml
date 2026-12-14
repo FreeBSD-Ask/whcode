@@ -1891,6 +1891,24 @@ jobs:
           if-no-files-found: warn
           path: artifacts/gui-run-ci/
 
+  # ---------------- 依赖供应链门禁（advisory／license／bans／sources） ----------------
+  supply-chain:
+    needs: triage
+    if: always() && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.100.1 --profile minimal
+
+      - name: 安装 cargo-deny（固定版本 0.22.2）
+        run: cargo install --locked cargo-deny --version 0.22.2
+
+      - name: 依赖供应链门禁（cargo-deny：advisory／license／bans／sources）
+        run: cargo deny check
+
   # ---------------- action 版本联网审计（仅 schedule） ----------------
   action-audit:
     if: github.event_name == 'schedule'

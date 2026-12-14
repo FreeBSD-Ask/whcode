@@ -7,8 +7,8 @@
 //! ## 生命周期与线程
 //!
 //! 客户端按“查询期”存在（构造 → initialize → 查询 → Drop），**不是会话常驻资源**。读取由
-//! 单个 reader 线程完成：响应走有界阻塞通道（容量 [`RESPONSE_CAPACITY`]），通知走有界
-//! 非阻塞通道（容量 [`NOTIFICATION_CAPACITY`]，满则丢弃——通知可丢，响应不可丢）。Drop 时
+//! 单个 reader 线程完成：响应走有界阻塞通道（容量 `RESPONSE_CAPACITY`），通知走有界
+//! 非阻塞通道（容量 `NOTIFICATION_CAPACITY`，满则丢弃——通知可丢，响应不可丢）。Drop 时
 //! 先发 `shutdown`／`exit`，再 kill 子进程，最后 join reader（ADO-071 的“全线程 join、
 //! 无常驻泄漏”口径）。
 //!

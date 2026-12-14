@@ -16,7 +16,7 @@
 //!
 //! [`TransitionContext`] 的三个输入全部来自解析产物，不从历史文本推断：
 //! 未解决高优澄清项来自 `spec.md` 的 `[priority: high]` 未勾选澄清；
-//! Analyze 通过性来自 [`analyze`] 的五类缺陷检出；Constitution 满足性 v1
+//! Analyze 通过性来自 `analyze` 的五类缺陷检出；Constitution 满足性 v1
 //! 只验存在性（深度校验待 ADR，见模块文档与 ADR-089 限制 3）。
 
 use std::path::Path;

@@ -1,7 +1,7 @@
 //! # 四端能力登记表（单一事实源；FR-619—FR-621、ADR-032、Task 169）
 //!
 //! 本模块是 CUI／TUI／GUI／Web 四端能力面的**唯一定义**（ADR-032 判据 2）：每条
-//! [`SurfaceEntry`] 登记一个稳定 [`SurfaceId`] 的类别、所需 [`Capability`]、效果类别、
+//! [`SurfaceEntry`] 登记一个稳定 `SurfaceId` 的类别、所需 [`Capability`]、效果类别、
 //! 确认与审计要求，以及四端状态 [`Support`]。前端只声明到 `SurfaceId` 的映射
 //! （各端 `surface_map`），不得各自定义“支持什么”；`docs/matrices/feature-parity.md`
 //! 由登记表校验（Task 171），手工漂移即对等门禁失败。

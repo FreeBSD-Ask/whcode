@@ -27,36 +27,36 @@
 //! `subset-fonts`（GUI 字体子集，`--features assets`）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
-//! 用法：
-//!   cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- coverage [--json <file>]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- i18n-po [--check]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- check-actions
-//!   cargo run -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write
-//!   cargo run -p whcode-dev --bin whcode-xtask -- cache report
-//!   cargo run -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- clean --scope <target|temp|stray|script|local|cache|download|all> [--apply] [--record] [--verbose]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- record-deps [输出目录]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- knowing-first
-//!   cargo run -p whcode-dev --bin whcode-xtask -- standards-baseline [--strict]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- traceability [--selftest]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- workflows
-//!   cargo run -p whcode-dev --bin whcode-xtask -- python-inventory
-//!   cargo run -p whcode-dev --bin whcode-xtask -- toolchain-no-python
-//!   cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]
-//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test <名称>]
-//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline
-//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out <路径>] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
-//!   cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202] [--skip-build] [--exe <路径>] [--seed-exe <路径>]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact <路径>] [--env-file <路径>]
-//!   cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline <路径>] [--write-baseline <路径>] [--json <路径>] [--tolerance N] [--slack-ms N] [--self-test]
-//!   cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]
-//!   cargo run --features assets -p whcode-dev --bin whcode-xtask -- subset-fonts [--out <目录>] [--check]
+//! 用法（每条命令用反引号包起，避免 `<路径>` 被当作 HTML 标签解析）：
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- docs-style [--verbose]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- counts [--json]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- coverage [--json 文件]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- i18n-po [--check]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- check-actions`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- cache report`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- cache prune [--apply]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- clean --scope <target|temp|stray|script|local|cache|download|all> [--apply] [--record] [--verbose]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- record-deps 输出目录`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- knowing-first`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- standards-baseline [--strict]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- traceability [--selftest]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- workflows`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- python-inventory`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- toolchain-no-python`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe 路径] [--json 路径]`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test 名称]`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out 路径] [--skip-build] [--exe 路径] [--seed-exe 路径]`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202] [--skip-build] [--exe 路径] [--seed-exe 路径]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact 路径] [--env-file 路径]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline 路径] [--write-baseline 路径] [--json 路径] [--tolerance N] [--slack-ms N] [--self-test]`
+//! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]`
+//! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- subset-fonts [--out 目录] [--check]`
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -115,13 +115,13 @@ mod record_deps;
 mod run_baseline;
 #[path = "xtask/setup_windows_llvm.rs"]
 mod setup_windows_llvm;
-#[cfg(feature = "assets")]
-#[path = "xtask/subset_fonts.rs"]
-mod subset_fonts;
 #[path = "xtask/smoke_sensenova.rs"]
 mod smoke_sensenova;
 #[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
+#[cfg(feature = "assets")]
+#[path = "xtask/subset_fonts.rs"]
+mod subset_fonts;
 #[path = "xtask/toolchain_no_python.rs"]
 mod toolchain_no_python;
 #[path = "xtask/traceability.rs"]

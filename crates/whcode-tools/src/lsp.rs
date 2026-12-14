@@ -13,7 +13,7 @@
 //! 传入执行器前转成 LSP 的 **0 基**；`0` 视为参数错误——避免“差一行”的静默错误。
 //!
 //! 有界性：结果条数上限由执行器保证（`whcode-lsp` 侧 ≤100 条），文本再由
-//! [`crate::bound_output`] 截断；任一截断都显式标注，不冒充完整结果。
+//! [`crate::registry::bound_output`] 截断；任一截断都显式标注，不冒充完整结果。
 
 use std::path::PathBuf;
 use std::sync::Arc;

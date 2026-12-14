@@ -3,10 +3,10 @@
 //! 破坏性命令（delete/archive/purge/compact/force-advance）必须支持 dry-run 或
 //! 确认机制（§8.1、app-service 契约 §2-1）。[`Confirm`] 显式表达确认状态：
 //!
-//! - [`Confirm::dry_run`]：只预览，不执行——预览输出与实际执行影响集一致
+//! - `Confirm::dry_run`：只预览，不执行——预览输出与实际执行影响集一致
 //!   （Check 86，由各命令的 preview/execute 双路径保证，如 purge 的
 //!   `preview_purge`/`execute_purge`）；
-//! - [`Confirm::yes`]：显式确认执行（无隐式默认，FR-509 第 2 项同源语义）。
+//! - `Confirm::yes`：显式确认执行（无隐式默认，FR-509 第 2 项同源语义）。
 //!
 //! 边界：本模块只表达确认语义；交互式确认输入属命令树（T084）。
 

@@ -37,7 +37,7 @@ pub fn hostname() -> Option<String> {
 ///
 /// # Errors
 ///
-/// Unix 上读取元数据或设置权限失败时返回 [`ErrorCode::IoError`]，消息含文件路径与
+/// Unix 上读取元数据或设置权限失败时返回 [`whcode_domain::ErrorCode::IoError`]，消息含文件路径与
 /// 补救方向（检查文件是否仍存在、当前用户是否为文件所有者）。
 pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
     #[cfg(unix)]

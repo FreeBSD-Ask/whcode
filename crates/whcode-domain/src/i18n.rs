@@ -17,7 +17,7 @@
 //! ## 区域检测与回退链
 //!
 //! [`detect_locale`] 从显式配置 → 环境变量（`LANG`/`LC_ALL`）→ 默认 `zh-CN`；
-//! [`Catalog::resolve`] 回退链：`zh-CN → zh → en`（请求的语言缺键时回退 en，
+//! [`I18n::resolve`] 回退链：`zh-CN → zh → en`（请求的语言缺键时回退 en，
 //! 再缺则返回键名本身——不伪造文本）。
 //!
 //! ## PO 源文件（翻译者入口）
@@ -126,7 +126,7 @@ pub enum LocaleSource {
     Default,
 }
 
-/// 已加载的文本目录（键 → 译文；缺键回退见 [`Catalog::resolve`]）。
+/// 已加载的文本目录（键 → 译文；缺键回退见 [`I18n::resolve`]）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Catalog {
     /// 语言标识（`zh-CN` / `en`）。
