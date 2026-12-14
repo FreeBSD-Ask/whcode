@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **工作区顶栏与文件变更摘要面登记（2026-12-14，T465 续）**：`docs/ui/workspace-header-structure.md`
+  与 `docs/ui/task-file-change-summary.md` 登记顶栏状态行、Changes／Git 浮层、变更条目上限与
+  前端不直连数据库的结构，并列二级顶栏与暂存／提交的缺口。
 - **轮次导航与用户消息面登记（2026-12-14，T464 续）**：`docs/ui/conversation-turn-navigator.md`
   与 `docs/ui/user-message-plain-text.md` 登记 rail 阈值／几何、用户消息纯文本渲染、编辑计划、
   `can_edit` 单一裁决点与回退不改写事件的语义。
