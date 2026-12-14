@@ -1764,6 +1764,27 @@ fn session_command(
                 Ok((report_value(&plan)?, human))
             }
         }
+        SessionCommand::ShareRevoke { path, confirm } => {
+            // T474／FR-844：缺省只预检（不删除、给确认令牌）；带令牌才删除，
+            // 令牌绑定文件自校验和，文件被替换或改动即拒绝。
+            if let Some(token) = confirm {
+                let revoked = whcode_app::share::revoke_export_confirmed(
+                    policy,
+                    actor,
+                    Path::new(&path),
+                    token,
+                )?;
+                let human = format!("share revoke path={} bytes={}", revoked.path, revoked.bytes);
+                Ok((report_value(&revoked)?, human))
+            } else {
+                let plan = whcode_app::share::plan_revoke(policy, actor, Path::new(&path))?;
+                let human = format!(
+                    "share-revoke-preview path={} bytes={} confirm={}",
+                    plan.path, plan.bytes, plan.confirmation
+                );
+                Ok((report_value(&plan)?, human))
+            }
+        }
         SessionCommand::Worktrees => {
             let managed_root = workspace.join(whcode_app::worktree::MANAGED_WORKTREE_DIR);
             let rows = worktree_rows(workspace)?;
@@ -4080,6 +4101,107 @@ mod tests {
         let err = execute(&stale, &workspace, &whcode_domain::i18n::I18n::default())
             .expect_err("令牌不符必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// T474／FR-844：`session share-revoke` 缺省只预检；令牌不符不删除，匹配才删除。
+    #[test]
+    fn session_share_revoke_previews_then_deletes() {
+        let workspace = temp_workspace("share-revoke");
+        let created = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "撤销会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("创建会话");
+        let id = created.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+        let out = workspace.join("share.json");
+        let preview = execute(
+            &Command::Session {
+                command: SessionCommand::Share {
+                    session: id.clone(),
+                    out: out.display().to_string(),
+                    confirm: None,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("预检分享");
+        let export_token = preview.0["confirmation"]
+            .as_str()
+            .expect("预检令牌")
+            .to_string();
+        execute(
+            &Command::Session {
+                command: SessionCommand::Share {
+                    session: id.clone(),
+                    out: out.display().to_string(),
+                    confirm: Some(export_token),
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("确认导出");
+        assert!(out.exists());
+
+        let revoke_preview = execute(
+            &Command::Session {
+                command: SessionCommand::ShareRevoke {
+                    path: out.display().to_string(),
+                    confirm: None,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("撤销预检");
+        assert!(
+            revoke_preview.1.starts_with("share-revoke-preview"),
+            "{:?}",
+            revoke_preview.1
+        );
+        assert!(out.exists(), "预检不得删除");
+        let revoke_token = revoke_preview.0["confirmation"]
+            .as_str()
+            .expect("撤销令牌")
+            .to_string();
+
+        let err = execute(
+            &Command::Session {
+                command: SessionCommand::ShareRevoke {
+                    path: out.display().to_string(),
+                    confirm: Some("0".repeat(64)),
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect_err("令牌不符必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(out.exists(), "令牌不符不得删除");
+
+        execute(
+            &Command::Session {
+                command: SessionCommand::ShareRevoke {
+                    path: out.display().to_string(),
+                    confirm: Some(revoke_token),
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("确认撤销");
+        assert!(!out.exists(), "确认后删除");
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

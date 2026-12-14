@@ -423,6 +423,17 @@ pub enum SessionCommand {
         #[arg(long)]
         confirm: Option<String>,
     },
+    /// 撤销（删除）本地分享包（T474／FR-844）。
+    ///
+    /// 缺省只校验文件确为分享包并给出确认令牌；带 `--confirm <令牌>` 才删除。
+    ShareRevoke {
+        /// 分享包文件路径。
+        #[arg(long)]
+        path: String,
+        /// 二次确认令牌（上一步预检输出）；缺省只预检、不删除。
+        #[arg(long)]
+        confirm: Option<String>,
+    },
     /// 列出工作区受管 worktree（只读，T466／FR-836；无创建与删除）。
     Worktrees,
     /// 创建一个受管 worktree（默认预览，`--yes` 执行并审计；T466／FR-836）。
