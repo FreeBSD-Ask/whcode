@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **手机远控边界登记（2026-12-14，T477）**：`docs/web-remote-control/` 两份文档登记远端主机
+  一键更新与事件推送的边界（默认关闭、不新增公网监听、推送非事实源、确认后同目标重试），
+  明确不排期、不进入验收。
 - **V4 投影面文档（2026-12-14，T461 续）**：`docs/v4-refactor/02-projection.md` 登记投影行类型、
   快照／增量协议（schema v4）、轮次文件摘要、批次活动计数与 `can_edit`，列出
   `activeInputClientId`／`replacementKind` 缺口与两端 schema 同步的复审触发。
