@@ -659,6 +659,39 @@ msgstr "स्वीकृति लंबित"
 msgid "gui.approval.tool"
 msgstr "टूल"
 
+msgid "gui.attachment.add"
+msgstr "फ़ाइल संलग्न करें"
+
+msgid "gui.attachment.kind_image"
+msgstr "चित्र"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "अन्य"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "पाठ"
+
+msgid "gui.attachment.kind_video"
+msgstr "वीडियो"
+
+msgid "gui.attachment.limit"
+msgstr "अधिकतम {max} अनुलग्नक"
+
+msgid "gui.attachment.no_index"
+msgstr "फ़ाइल सूचकांक जुड़ा नहीं है, पूर्वावलोकन उपलब्ध नहीं"
+
+msgid "gui.attachment.remove"
+msgstr "हटाएँ"
+
+msgid "gui.attachment.title"
+msgstr "अनुलग्नक"
+
 msgid "gui.aux.automations"
 msgstr "ऑटोमेशन"
 

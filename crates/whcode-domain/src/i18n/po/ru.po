@@ -659,6 +659,39 @@ msgstr "Ожидает одобрения"
 msgid "gui.approval.tool"
 msgstr "Инструмент"
 
+msgid "gui.attachment.add"
+msgstr "Прикрепить файл"
+
+msgid "gui.attachment.kind_image"
+msgstr "Изображение"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Другое"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Текст"
+
+msgid "gui.attachment.kind_video"
+msgstr "Видео"
+
+msgid "gui.attachment.limit"
+msgstr "Не более {max} вложений"
+
+msgid "gui.attachment.no_index"
+msgstr "Индекс файлов не подключён, предпросмотр недоступен"
+
+msgid "gui.attachment.remove"
+msgstr "Удалить"
+
+msgid "gui.attachment.title"
+msgstr "Вложения"
+
 msgid "gui.aux.automations"
 msgstr "Автоматизация"
 

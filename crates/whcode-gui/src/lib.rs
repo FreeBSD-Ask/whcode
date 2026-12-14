@@ -1038,6 +1038,21 @@ enum FilePickerMode {
     Preview,
 }
 
+/// Composer 附件条目（T463／FR-833）。
+///
+/// GUI 不读文件系统：类别由 `whcode_app::media::classify_attachment` 按文件名／MIME
+/// 判定（此处只传文件名与空字节）；数量上限沿用 `whcode_app::media::MAX_ATTACHMENTS`。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ComposerAttachment {
+    /// 工作区相对路径（显示为文件名＋类别）。
+    name: String,
+    /// 分类（沿用 `whcode_app::media::AttachmentKind`，决定预览落点）。
+    kind: whcode_app::media::AttachmentKind,
+}
+
+/// 附件候选面板单次命中上限（与 `@ 文件` 同源的有界 `FileIndex` 查询）。
+const ATTACHMENT_PICKER_LIMIT: usize = 20;
+
 /// 目标命令排队项（T447：运行时入队保序；回合结束后按 FIFO 执行）。
 #[derive(Debug, Clone)]
 enum PendingGoalCommand {
@@ -1503,6 +1518,17 @@ enum Message {
     InsertFile(String),
     /// 关闭文件候选面板。
     CloseFilePicker,
+    // —— 附件选择面板（T463／FR-833）——
+    /// 打开附件选择面板（候选与 `@ 文件` 同源，未接入索引时显式提示）。
+    OpenAttachmentPicker,
+    /// 附件候选的过滤词变更。
+    AttachmentQueryChanged(String),
+    /// 把候选路径加入附件（按文件数上限拒绝，可读反馈走 i18n 键）。
+    AttachmentAdd(String),
+    /// 从 Composer 移除指定序号的附件。
+    AttachmentRemove(usize),
+    /// 关闭附件选择面板。
+    CloseAttachmentPicker,
     /// 打开文件预览候选（T446：同一候选源，选中后只读预览，不插入提示词）。
     OpenPreviewPicker,
     /// 关闭文件预览面板。
@@ -1843,6 +1869,12 @@ struct State {
     file_picker: Option<(String, Vec<String>)>,
     /// 候选面板用途：插入提示词或只读预览。
     file_picker_mode: FilePickerMode,
+    /// Composer 附件（T463／FR-833；有界，最多 `whcode_app::media::MAX_ATTACHMENTS`）。
+    attachments: Vec<ComposerAttachment>,
+    /// 附件选择面板：过滤词与候选路径（`Some` = 面板打开）。
+    attachment_picker: Option<(String, Vec<String>)>,
+    /// 附件操作反馈行（超限拒绝／未接入；`None` = 无反馈）。
+    attachment_feedback: Option<String>,
     /// 工作区文件只读预览（T446；`None` = 未打开或未接入）。
     file_previewer: Option<Rc<dyn FilePreviewer>>,
     /// 工作区文件树（T443 side pane）。
@@ -2024,6 +2056,9 @@ impl State {
             file_index: None,
             file_picker: None,
             file_picker_mode: FilePickerMode::Insert,
+            attachments: Vec::new(),
+            attachment_picker: None,
+            attachment_feedback: None,
             file_previewer: None,
             workspace_tree: None,
             side_pane_open: false,
@@ -4618,6 +4653,67 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.file_picker = None;
             return Task::none();
         }
+        Message::OpenAttachmentPicker => {
+            // 候选与 `@ 文件` 同源；未接入索引时显式提示，不伪造候选。
+            match state.file_index.clone() {
+                Some(index) => {
+                    state.attachment_feedback = None;
+                    state.attachment_picker =
+                        Some((String::new(), index.files("", ATTACHMENT_PICKER_LIMIT)));
+                }
+                None => {
+                    state.attachment_picker = None;
+                    state.attachment_feedback =
+                        Some(state.texts.resolve("gui.attachment.no_index").to_string());
+                }
+            }
+            return Task::none();
+        }
+        Message::AttachmentQueryChanged(query) => {
+            if let Some(index) = state.file_index.clone() {
+                let hits = index.files(&query, ATTACHMENT_PICKER_LIMIT);
+                state.attachment_picker = Some((query, hits));
+            }
+            return Task::none();
+        }
+        Message::AttachmentAdd(path) => {
+            state.attachment_picker = None;
+            // 同一路径去重：重复添加不改变计数（保持有界与稳定序号）。
+            if state
+                .attachments
+                .iter()
+                .any(|item| item.name.as_str() == path.as_str())
+            {
+                state.attachment_feedback = None;
+                return Task::none();
+            }
+            // 数量上限：超限拒绝，计数不变；反馈带实际上限。
+            if state.attachments.len() >= whcode_app::media::MAX_ATTACHMENTS {
+                let max = whcode_app::media::MAX_ATTACHMENTS.to_string();
+                state.attachment_feedback = Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.attachment.limit", &[("max", &max)]),
+                );
+                return Task::none();
+            }
+            let kind = whcode_app::media::classify_attachment(&path, None, &[]);
+            state
+                .attachments
+                .push(ComposerAttachment { name: path, kind });
+            state.attachment_feedback = None;
+            return Task::none();
+        }
+        Message::AttachmentRemove(index) => {
+            if index < state.attachments.len() {
+                state.attachments.remove(index);
+            }
+            return Task::none();
+        }
+        Message::CloseAttachmentPicker => {
+            state.attachment_picker = None;
+            return Task::none();
+        }
         Message::ClosePreview => {
             state.preview = None;
             state.preview_status = None;
@@ -7161,6 +7257,81 @@ fn file_picker_panel(state: &State) -> Element<'_, Message> {
     .into()
 }
 
+/// 附件类别的短标签（T463／FR-833）：类别名走文本层，十六套目录同键。
+fn attachment_kind_label(
+    texts: &whcode_domain::i18n::I18n,
+    kind: whcode_app::media::AttachmentKind,
+) -> &str {
+    use whcode_app::media::AttachmentKind;
+    let key = match kind {
+        AttachmentKind::Image(_) => "gui.attachment.kind_image",
+        AttachmentKind::Text => "gui.attachment.kind_text",
+        AttachmentKind::Pdf => "gui.attachment.kind_pdf",
+        AttachmentKind::Video => "gui.attachment.kind_video",
+        AttachmentKind::Office => "gui.attachment.kind_office",
+        AttachmentKind::Other => "gui.attachment.kind_other",
+    };
+    texts.resolve(key)
+}
+
+/// 附件选择面板（T463／FR-833）：与 `@ 文件` 同源的 `FileIndex` 候选；选中即加入附件，
+/// 分类由 `whcode_app::media::classify_attachment` 判定，数量上限由 `MAX_ATTACHMENTS` 拒绝。
+fn attachment_picker_panel(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let (query, hits) = state.attachment_picker.clone().unwrap_or_default();
+    let input = text_input(state.texts.resolve("gui.file.filter"), query.as_str())
+        .on_input(Message::AttachmentQueryChanged)
+        .padding([SP_1_5, SP_2])
+        .width(Length::Fill)
+        .style(move |_theme, status| field_style(theme, status));
+    let mut list = column![].spacing(SPF_0_5);
+    if hits.is_empty() {
+        list = list.push(colored_line(
+            state.texts.resolve("gui.file.empty"),
+            false,
+            FONT_SM,
+            control_colors(theme).subtle,
+        ));
+    }
+    for hit in hits {
+        let label = hit.clone();
+        list = list.push(
+            button(rich_line(&label, true, FONT_SM))
+                .on_press(Message::AttachmentAdd(hit))
+                .width(Length::Fill)
+                .padding([3, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status)),
+        );
+    }
+    let close = button(rich_line(
+        state.texts.resolve("gui.op.cancel"),
+        false,
+        FONT_SM,
+    ))
+    .on_press(Message::CloseAttachmentPicker)
+    .padding([SP_1, SP_2_5])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    let header: Vec<Element<'_, Message>> = vec![
+        colored_line(
+            state.texts.resolve("gui.attachment.title"),
+            false,
+            FONT_SM,
+            control_colors(theme).subtle,
+        ),
+        container(column![]).width(Length::Fill).into(),
+        close.into(),
+    ];
+    let header = row(header)
+        .spacing(SPF_1_5)
+        .align_y(iced::Alignment::Center);
+    container(
+        column![header, input, scrollable(list).height(Length::Fixed(170.0))].spacing(SPF_1_5),
+    )
+    .padding(SP_2_5)
+    .width(Length::Fill)
+    .style(move |_theme| card_style(theme))
+    .into()
+}
 /// 文件只读预览面板（T446／FR-817）：标题＋路径＋截断／错误行＋有界正文。
 ///
 /// GUI 不读文件系统：内容由装配根 [`FilePreviewer`] 校验后给出；本面板只渲染，
@@ -8233,6 +8404,16 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     )
     .padding([SP_1_5, SP_3])
     .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    // 附件入口（T463／FR-833）：与 `@ 文件` 同源；索引未接入时打开给出显式提示，
+    // 故按钮始终可点（不以禁用掩盖未接入）。
+    let attach = button(rich_line(
+        state.texts.resolve("gui.attachment.add"),
+        false,
+        FONT_BASE,
+    ))
+    .on_press(Message::OpenAttachmentPicker)
+    .padding([SP_1_5, SP_3])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     let add_model = button(rich_line(
         state.texts.resolve("gui.model.add"),
         false,
@@ -8686,6 +8867,42 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             .align_y(iced::Alignment::Center),
         );
     }
+    // 附件条目（T463／FR-833）：已添加项按“文件名 · 类别”展示，可逐个移除；
+    // 数量受 `MAX_ATTACHMENTS` 约束，超限拒绝的反馈行在 dock 之外单独呈现。
+    if !state.attachments.is_empty() {
+        let mut chips: Vec<Element<'_, Message>> = Vec::new();
+        for (index, item) in state.attachments.iter().enumerate() {
+            chips.push(
+                row(vec![
+                    colored_line(
+                        &format!(
+                            "{} · {}",
+                            item.name,
+                            attachment_kind_label(&state.texts, item.kind)
+                        ),
+                        false,
+                        FONT_XS,
+                        subtle,
+                    ),
+                    button(rich_line(
+                        state.texts.resolve("gui.attachment.remove"),
+                        false,
+                        FONT_XS,
+                    ))
+                    .on_press(Message::AttachmentRemove(index))
+                    .padding([SP_0_5, SP_1])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+                ])
+                .spacing(SPF_0_5)
+                .align_y(iced::Alignment::Center)
+                .into(),
+            );
+        }
+        composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
+    }
     composer_column = composer_column.push(
         // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
         row(mirrored_order(
@@ -8713,6 +8930,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                 container(column![]).width(Length::Fill).into(),
                 changes_button.into(),
                 pick_file.into(),
+                attach.into(),
                 models.into(),
                 add_model.into(),
                 cancel.into(),
@@ -8956,6 +9174,9 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     if state.file_picker.is_some() {
         tail.push(file_picker_panel(state));
     }
+    if state.attachment_picker.is_some() {
+        tail.push(attachment_picker_panel(state));
+    }
     // 文件只读预览（T446）：错误行存在也渲染面板（显式失败，不留空）。
     if state.preview.is_some() || state.preview_status.is_some() {
         tail.push(preview_panel(state));
@@ -8965,6 +9186,10 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
         && let Some(status) = state.model_form_status.as_deref()
     {
         tail.push(colored_line(status, false, FONT_SM, subtle));
+    }
+    // 附件反馈（超限拒绝／未接入）：与面板并存也显式可见，不静默丢弃。
+    if let Some(feedback) = state.attachment_feedback.as_deref() {
+        tail.push(colored_line(feedback, false, FONT_SM, subtle));
     }
     if tail.is_empty() {
         docked
@@ -14919,6 +15144,54 @@ mod tests {
         assert!(state.preview.is_none());
         assert!(state.preview_status.is_some(), "失败必须显式可见");
         let _element = view(&state);
+    }
+
+    /// T463／FR-833：附件数量受 `MAX_ATTACHMENTS` 约束；添加第 11 个被拒且计数不变，
+    /// 并给出可读反馈。
+    #[test]
+    fn attachment_limit_rejects_eleventh_and_keeps_count() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        for i in 0..whcode_app::media::MAX_ATTACHMENTS {
+            let _ = update(
+                &mut state,
+                Message::AttachmentAdd(format!("src/file{i}.txt")),
+            );
+        }
+        assert_eq!(
+            state.attachments.len(),
+            whcode_app::media::MAX_ATTACHMENTS,
+            "上限内逐个加入"
+        );
+        let _ = update(
+            &mut state,
+            Message::AttachmentAdd("src/overflow.txt".to_string()),
+        );
+        assert_eq!(
+            state.attachments.len(),
+            whcode_app::media::MAX_ATTACHMENTS,
+            "超限后计数不变"
+        );
+        assert!(state.attachment_feedback.is_some(), "超限必须给可读反馈");
+    }
+
+    /// T463／FR-833：移除附件后计数下降，且视图仍可构建（不 panic）。
+    #[test]
+    fn attachment_remove_lowers_count_and_view_builds() {
+        let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+        let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+        let _ = update(
+            &mut state,
+            Message::AttachmentAdd("src/main.rs".to_string()),
+        );
+        let _ = update(
+            &mut state,
+            Message::AttachmentAdd("docs/spec.pdf".to_string()),
+        );
+        assert_eq!(state.attachments.len(), 2, "两个不同路径均加入");
+        let _ = update(&mut state, Message::AttachmentRemove(0));
+        assert_eq!(state.attachments.len(), 1, "移除后计数下降");
+        let _ = view(&state);
     }
 
     /// T446 G3-03：二进制预览不内嵌渲染、显式提示与“系统打开”入口；打开失败显式可见；

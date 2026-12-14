@@ -659,6 +659,39 @@ msgstr "Aprobación pendiente"
 msgid "gui.approval.tool"
 msgstr "Herramienta"
 
+msgid "gui.attachment.add"
+msgstr "Adjuntar archivo"
+
+msgid "gui.attachment.kind_image"
+msgstr "Imagen"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Otro"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Texto"
+
+msgid "gui.attachment.kind_video"
+msgstr "Vídeo"
+
+msgid "gui.attachment.limit"
+msgstr "Como máximo {max} adjuntos"
+
+msgid "gui.attachment.no_index"
+msgstr "El índice de archivos no está conectado; vista previa no disponible"
+
+msgid "gui.attachment.remove"
+msgstr "Quitar"
+
+msgid "gui.attachment.title"
+msgstr "Adjuntos"
+
 msgid "gui.aux.automations"
 msgstr "Automatizaciones"
 

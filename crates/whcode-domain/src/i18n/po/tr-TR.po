@@ -659,6 +659,39 @@ msgstr "Onay bekliyor"
 msgid "gui.approval.tool"
 msgstr "Araç"
 
+msgid "gui.attachment.add"
+msgstr "Dosya ekle"
+
+msgid "gui.attachment.kind_image"
+msgstr "Görsel"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Diğer"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Metin"
+
+msgid "gui.attachment.kind_video"
+msgstr "Video"
+
+msgid "gui.attachment.limit"
+msgstr "En fazla {max} ek"
+
+msgid "gui.attachment.no_index"
+msgstr "Dosya dizini bağlı değil; önizleme kullanılamıyor"
+
+msgid "gui.attachment.remove"
+msgstr "Kaldır"
+
+msgid "gui.attachment.title"
+msgstr "Ekler"
+
 msgid "gui.aux.automations"
 msgstr "Otomasyonlar"
 

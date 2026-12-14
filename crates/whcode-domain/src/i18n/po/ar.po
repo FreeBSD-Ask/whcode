@@ -659,6 +659,39 @@ msgstr "بانتظار الموافقة"
 msgid "gui.approval.tool"
 msgstr "الأداة"
 
+msgid "gui.attachment.add"
+msgstr "إرفاق ملف"
+
+msgid "gui.attachment.kind_image"
+msgstr "صورة"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "أخرى"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "نص"
+
+msgid "gui.attachment.kind_video"
+msgstr "فيديو"
+
+msgid "gui.attachment.limit"
+msgstr "{max} مرفقات كحد أقصى"
+
+msgid "gui.attachment.no_index"
+msgstr "فهرس الملفات غير متصل، المعاينة غير متاحة"
+
+msgid "gui.attachment.remove"
+msgstr "إزالة"
+
+msgid "gui.attachment.title"
+msgstr "المرفقات"
+
 msgid "gui.aux.automations"
 msgstr "الأتمتة"
 

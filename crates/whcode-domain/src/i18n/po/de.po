@@ -659,6 +659,39 @@ msgstr "Genehmigung ausstehend"
 msgid "gui.approval.tool"
 msgstr "Werkzeug"
 
+msgid "gui.attachment.add"
+msgstr "Datei anhängen"
+
+msgid "gui.attachment.kind_image"
+msgstr "Bild"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Sonstiges"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Text"
+
+msgid "gui.attachment.kind_video"
+msgstr "Video"
+
+msgid "gui.attachment.limit"
+msgstr "Höchstens {max} Anhänge"
+
+msgid "gui.attachment.no_index"
+msgstr "Dateiindex nicht verbunden, Vorschau nicht verfügbar"
+
+msgid "gui.attachment.remove"
+msgstr "Entfernen"
+
+msgid "gui.attachment.title"
+msgstr "Anhänge"
+
 msgid "gui.aux.automations"
 msgstr "Automatisierungen"
 

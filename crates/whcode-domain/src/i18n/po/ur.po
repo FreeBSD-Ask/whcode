@@ -659,6 +659,39 @@ msgstr "منظوری زیر التوا"
 msgid "gui.approval.tool"
 msgstr "ٹول"
 
+msgid "gui.attachment.add"
+msgstr "فائل منسلک کریں"
+
+msgid "gui.attachment.kind_image"
+msgstr "تصویر"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "دیگر"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "متن"
+
+msgid "gui.attachment.kind_video"
+msgstr "ویڈیو"
+
+msgid "gui.attachment.limit"
+msgstr "زیادہ سے زیادہ {max} منسلکات"
+
+msgid "gui.attachment.no_index"
+msgstr "فائل انڈیکس منسلک نہیں، پیش نظارہ دستیاب نہیں"
+
+msgid "gui.attachment.remove"
+msgstr "ہٹائیں"
+
+msgid "gui.attachment.title"
+msgstr "منسلکات"
+
 msgid "gui.aux.automations"
 msgstr "خودکار کام"
 

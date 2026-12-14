@@ -659,6 +659,39 @@ msgstr "Aprovação pendente"
 msgid "gui.approval.tool"
 msgstr "Ferramenta"
 
+msgid "gui.attachment.add"
+msgstr "Anexar arquivo"
+
+msgid "gui.attachment.kind_image"
+msgstr "Imagem"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Outro"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Texto"
+
+msgid "gui.attachment.kind_video"
+msgstr "Vídeo"
+
+msgid "gui.attachment.limit"
+msgstr "No máximo {max} anexos"
+
+msgid "gui.attachment.no_index"
+msgstr "Índice de arquivos não conectado; visualização indisponível"
+
+msgid "gui.attachment.remove"
+msgstr "Remover"
+
+msgid "gui.attachment.title"
+msgstr "Anexos"
+
 msgid "gui.aux.automations"
 msgstr "Automações"
 

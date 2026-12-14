@@ -659,6 +659,39 @@ msgstr "승인 대기"
 msgid "gui.approval.tool"
 msgstr "도구"
 
+msgid "gui.attachment.add"
+msgstr "파일 첨부"
+
+msgid "gui.attachment.kind_image"
+msgstr "이미지"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "기타"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "텍스트"
+
+msgid "gui.attachment.kind_video"
+msgstr "동영상"
+
+msgid "gui.attachment.limit"
+msgstr "첨부는 최대 {max}개"
+
+msgid "gui.attachment.no_index"
+msgstr "파일 인덱스가 연결되지 않아 미리 볼 수 없습니다"
+
+msgid "gui.attachment.remove"
+msgstr "제거"
+
+msgid "gui.attachment.title"
+msgstr "첨부 파일"
+
 msgid "gui.aux.automations"
 msgstr "자동화"
 

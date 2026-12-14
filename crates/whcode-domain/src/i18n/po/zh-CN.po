@@ -659,6 +659,39 @@ msgstr "待审批"
 msgid "gui.approval.tool"
 msgstr "工具"
 
+msgid "gui.attachment.add"
+msgstr "添加附件"
+
+msgid "gui.attachment.kind_image"
+msgstr "图片"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "其他"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "文本"
+
+msgid "gui.attachment.kind_video"
+msgstr "视频"
+
+msgid "gui.attachment.limit"
+msgstr "附件最多 {max} 项"
+
+msgid "gui.attachment.no_index"
+msgstr "文件索引尚未接入，无法预览"
+
+msgid "gui.attachment.remove"
+msgstr "移除"
+
+msgid "gui.attachment.title"
+msgstr "附件"
+
 msgid "gui.aux.automations"
 msgstr "自动化"
 

@@ -659,6 +659,39 @@ msgstr "承認待ち"
 msgid "gui.approval.tool"
 msgstr "ツール"
 
+msgid "gui.attachment.add"
+msgstr "ファイルを添付"
+
+msgid "gui.attachment.kind_image"
+msgstr "画像"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "その他"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "テキスト"
+
+msgid "gui.attachment.kind_video"
+msgstr "動画"
+
+msgid "gui.attachment.limit"
+msgstr "添付は最大 {max} 件"
+
+msgid "gui.attachment.no_index"
+msgstr "ファイル索引が未接続のためプレビューできません"
+
+msgid "gui.attachment.remove"
+msgstr "削除"
+
+msgid "gui.attachment.title"
+msgstr "添付ファイル"
+
 msgid "gui.aux.automations"
 msgstr "自動化"
 

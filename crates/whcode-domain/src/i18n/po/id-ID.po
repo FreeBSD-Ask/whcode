@@ -659,6 +659,39 @@ msgstr "Persetujuan tertunda"
 msgid "gui.approval.tool"
 msgstr "Alat"
 
+msgid "gui.attachment.add"
+msgstr "Lampirkan berkas"
+
+msgid "gui.attachment.kind_image"
+msgstr "Gambar"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Lainnya"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Teks"
+
+msgid "gui.attachment.kind_video"
+msgstr "Video"
+
+msgid "gui.attachment.limit"
+msgstr "Maksimal {max} lampiran"
+
+msgid "gui.attachment.no_index"
+msgstr "Indeks berkas belum terhubung; pratinjau tidak tersedia"
+
+msgid "gui.attachment.remove"
+msgstr "Hapus"
+
+msgid "gui.attachment.title"
+msgstr "Lampiran"
+
 msgid "gui.aux.automations"
 msgstr "Otomasi"
 

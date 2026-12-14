@@ -659,6 +659,39 @@ msgstr "অনুমোদন অপেক্ষমাণ"
 msgid "gui.approval.tool"
 msgstr "টুল"
 
+msgid "gui.attachment.add"
+msgstr "ফাইল সংযুক্ত করুন"
+
+msgid "gui.attachment.kind_image"
+msgstr "ছবি"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "অন্যান্য"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "পাঠ্য"
+
+msgid "gui.attachment.kind_video"
+msgstr "ভিডিও"
+
+msgid "gui.attachment.limit"
+msgstr "সর্বোচ্চ {max}টি সংযুক্তি"
+
+msgid "gui.attachment.no_index"
+msgstr "ফাইল সূচি সংযুক্ত নয়, পূর্বরূপ অনুপলব্ধ"
+
+msgid "gui.attachment.remove"
+msgstr "সরান"
+
+msgid "gui.attachment.title"
+msgstr "সংযুক্তি"
+
 msgid "gui.aux.automations"
 msgstr "অটোমেশন"
 

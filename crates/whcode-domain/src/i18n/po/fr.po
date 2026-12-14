@@ -659,6 +659,39 @@ msgstr "Approbation en attente"
 msgid "gui.approval.tool"
 msgstr "Outil"
 
+msgid "gui.attachment.add"
+msgstr "Joindre un fichier"
+
+msgid "gui.attachment.kind_image"
+msgstr "Image"
+
+msgid "gui.attachment.kind_office"
+msgstr "Office"
+
+msgid "gui.attachment.kind_other"
+msgstr "Autre"
+
+msgid "gui.attachment.kind_pdf"
+msgstr "PDF"
+
+msgid "gui.attachment.kind_text"
+msgstr "Texte"
+
+msgid "gui.attachment.kind_video"
+msgstr "Vidéo"
+
+msgid "gui.attachment.limit"
+msgstr "Au plus {max} pièces jointes"
+
+msgid "gui.attachment.no_index"
+msgstr "Index des fichiers non connecté ; aperçu indisponible"
+
+msgid "gui.attachment.remove"
+msgstr "Retirer"
+
+msgid "gui.attachment.title"
+msgstr "Pièces jointes"
+
 msgid "gui.aux.automations"
 msgstr "Automatisations"
 
