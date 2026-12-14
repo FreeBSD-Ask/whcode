@@ -13,6 +13,8 @@
 
 ### 变更
 
+- **数据目录文档（2026-12-14，T476 续）**：`docs/desktop/configurable-data-directory.md` 登记当前
+  目录口径、迁移计划的路径互斥／版本校验／备份回滚，以及真实执行与配置入口的缺口。
 - **文件关联面文档（2026-12-14，T476 续）**：`docs/desktop/open-file-with-zcode.md` 登记关联纯
   模型（类型闭集、启动参数有界、最近聚焦窗口）与未取得的系统注册／注销、单实例投递。
 - **会话索引文档（2026-12-14，T461 续）**：`docs/v4-refactor/14-sessions-index.md` 登记索引
