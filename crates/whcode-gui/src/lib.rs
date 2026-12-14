@@ -15026,11 +15026,8 @@ mod tests {
         assert!(matches!(&visible[0], PaletteEntry::File { path } if path == "src/main.rs"));
         state.palette.selected = 0;
         let _ = update(&mut state, Message::PaletteConfirm);
-        assert!(
-            state.chat_input.contains("@src/main.rs"),
-            "{}",
-            state.chat_input
-        );
+        let mentions_file = state.chat_input.contains("@src/main.rs");
+        assert!(mentions_file, "确认文件候选必须写入 @ 引用");
         assert_eq!(state.view, ViewId::Chat);
     }
 

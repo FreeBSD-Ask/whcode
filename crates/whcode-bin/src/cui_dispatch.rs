@@ -5127,6 +5127,10 @@ mod tests {
         )
         .expect_err("未信任的真实投递必须拒绝");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
-        assert!(err.message.contains("trust grant"), "{}", err.message);
+        let trust_grant_named = err.message.contains("trust grant");
+        assert!(
+            trust_grant_named,
+            "未信任投递的错误信息必须点明 trust grant"
+        );
     }
 }
