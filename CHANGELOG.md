@@ -13,6 +13,9 @@
 
 ### 变更
 
+- **V4 投影面文档（2026-12-14，T461 续）**：`docs/v4-refactor/02-projection.md` 登记投影行类型、
+  快照／增量协议（schema v4）、轮次文件摘要、批次活动计数与 `can_edit`，列出
+  `activeInputClientId`／`replacementKind` 缺口与两端 schema 同步的复审触发。
 - **子代理模型覆盖、分享与反馈面文档（2026-12-14，T470／T474／T475 续）**：
   `docs/subagents-built-in-model-overrides.md` 登记三态互斥、Flash 规则、用户级持久化与推送口径；
   `docs/conversation-share-v1.md` 登记包格式、脱敏边界、降级分组与两段式确认；
