@@ -4672,8 +4672,10 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `kind = whcode-session-share` 且重算 sha256 与文件内记录一致的文件，令牌不符或文件被改动
   即拒绝且不删除；普通 JSON 与不存在文件显式拒绝。2 项 app 测试通过。**续（2026-12-14，
   CUI 撤销入口）**：`session share-revoke` 缺省只预检并给令牌，`--confirm <令牌>` 才删除；
-  令牌不符拒绝且文件保留，确认后删除。1 项 CUI 端到端测试通过。**未取得**：
-  撤销入口的 GUI／Web 接线、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
+  令牌不符拒绝且文件保留，确认后删除。1 项 CUI 端到端测试通过。**续（2026-12-14，Web 撤销
+  入口）**：`POST /api/sessions/share/revoke/plan|revoke` 接入同一两段式，路径按工作区相对
+  口径校验（绝对路径与 `..` 拒绝）、令牌不符不删除。1 项 web 测试通过。**未取得**：
+  撤销入口的 GUI 接线、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
 
 - [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单

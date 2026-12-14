@@ -2493,8 +2493,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   翻实现并置 `PreviewConfirm`，3 项 web 测试通过。**续（2026-12-14，撤销）**：`plan_revoke`＋
   `revoke_export_confirmed` 两段式删除本地分享包，只接受格式与自校验和匹配的分享包，令牌不符
   拒绝且不删除；2 项 app 测试通过。**续（2026-12-14，CUI 撤销入口）**：`session share-revoke`
-  预检→令牌删除两段式端到端通过。**未取得**：
-  撤销入口的 GUI／Web 接线、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
+  预检→令牌删除两段式端到端通过。**续（2026-12-14，Web 撤销入口）**：
+  `/api/sessions/share/revoke/plan|revoke` 两段式与工作区相对路径校验通过。**未取得**：
+  撤销入口的 GUI 接线、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
 
 - [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前
