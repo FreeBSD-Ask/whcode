@@ -12,6 +12,7 @@
 //! 文件打开文档仍写 8，两者存在文档口径差，标 `[待验证]`，以实际附件校验上限为准。
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 /// 一次打开请求可投递的附件上限（与附件校验上限一致）。
 pub const MAX_OPEN_ATTACHMENTS: usize = 10;
@@ -224,6 +225,19 @@ pub fn registration_plan(scope: AssociationScope, executable: &Path) -> Vec<Asso
         .collect()
 }
 
+/// 生成注销计划：为全部登记扩展名生成 [`AssociationAction::Unregister`]。
+///
+/// 只撤销 [`FILE_ASSOCIATIONS`] 内的接管项，不触碰未登记类型；不执行命令。
+#[must_use]
+pub fn unregistration_plan() -> Vec<AssociationAction> {
+    FILE_ASSOCIATIONS
+        .iter()
+        .map(|(extension, _)| AssociationAction::Unregister {
+            extension: (*extension).to_string(),
+        })
+        .collect()
+}
+
 /// 把计划展开为 Windows `reg.exe` 的 argv 列表（每条命令一个字符串数组）。
 ///
 /// 默认使用当前用户作用域（`HKCU`，无需管理员）；全部用户见
@@ -312,6 +326,71 @@ fn is_usable_executable(executable: &Path) -> bool {
             .to_string_lossy()
             .chars()
             .all(|ch| !ch.is_control() && ch != '"')
+}
+
+/// 命令执行抽象（注册／注销的实际执行接线，T476）。
+///
+/// 真实实现直接 `Command::new(program).args(args)`，不经 shell；测试用假实现只记录
+/// argv、不触碰注册表。执行前命令已由 [`windows_commands`] 做过字符集校验。
+pub trait CommandRunner {
+    /// 执行一条 argv；失败返回可读原因（停止后续命令）。
+    fn run(&mut self, argv: &[String]) -> Result<(), String>;
+}
+
+/// 顺序执行结果：`failed` 为首条失败的下标，其后命令计入 `skipped`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ApplyOutcome {
+    /// 成功执行的命令数。
+    pub applied: usize,
+    /// 首条失败的命令下标（全成功为 `None`）。
+    pub failed: Option<usize>,
+    /// 因前序失败而未执行的命令数。
+    pub skipped: usize,
+}
+
+/// 按顺序执行命令；遇到首条失败即停，不继续写注册表。
+pub fn apply_commands<R: CommandRunner>(runner: &mut R, commands: &[Vec<String>]) -> ApplyOutcome {
+    for (index, argv) in commands.iter().enumerate() {
+        if runner.run(argv).is_err() {
+            return ApplyOutcome {
+                applied: index,
+                failed: Some(index),
+                skipped: commands.len() - index - 1,
+            };
+        }
+    }
+    ApplyOutcome {
+        applied: commands.len(),
+        failed: None,
+        skipped: 0,
+    }
+}
+
+/// 真实进程执行器：argv 逐段传给 `Command`，不拼 shell，不读输出。
+///
+/// 直接调用会改动系统注册表；调用方必须先展示 [`registration_plan`]／
+/// [`unregistration_plan`] 并取得用户确认，再对 [`windows_commands`] 的结果执行。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StdCommandRunner;
+
+impl CommandRunner for StdCommandRunner {
+    fn run(&mut self, argv: &[String]) -> Result<(), String> {
+        let (program, args) = argv
+            .split_first()
+            .ok_or_else(|| "命令 argv 为空，拒绝执行".to_string())?;
+        if program.is_empty() {
+            return Err("命令程序名为空，拒绝执行".to_string());
+        }
+        let status = Command::new(program)
+            .args(args)
+            .status()
+            .map_err(|err| format!("启动命令失败：{err}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("命令以非零状态退出：{status}"))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -560,5 +639,83 @@ mod tests {
                 .iter()
                 .all(|command| command[2].starts_with(r"HKCU\Software\Classes\"))
         );
+    }
+
+    /// T476：注销计划覆盖全部登记类型，展开为逐扩展名的 delete 命令。
+    #[test]
+    fn unregistration_plan_covers_registered_set_and_expands_to_delete_commands() {
+        let plan = unregistration_plan();
+        assert_eq!(plan.len(), FILE_ASSOCIATIONS.len());
+        let commands = windows_commands(&plan);
+        assert_eq!(
+            commands.len(),
+            FILE_ASSOCIATIONS.len() * 2,
+            "每个扩展名两条"
+        );
+        assert!(
+            commands
+                .iter()
+                .all(|command| command[1] == "delete" && command[0] == "reg")
+        );
+    }
+
+    /// T476：执行按顺序进行；首个失败即停，未执行项计入 skipped。
+    #[test]
+    fn apply_commands_stops_at_first_failure() {
+        struct Recorder {
+            fail_at: usize,
+            seen: Vec<Vec<String>>,
+        }
+        impl CommandRunner for Recorder {
+            fn run(&mut self, argv: &[String]) -> Result<(), String> {
+                if self.seen.len() == self.fail_at {
+                    return Err("boom".to_string());
+                }
+                self.seen.push(argv.to_vec());
+                Ok(())
+            }
+        }
+        let commands = vec![
+            vec!["reg".to_string(), "add".to_string()],
+            vec!["reg".to_string(), "add".to_string()],
+            vec!["reg".to_string(), "add".to_string()],
+        ];
+        let mut ok = Recorder {
+            fail_at: usize::MAX,
+            seen: Vec::new(),
+        };
+        let outcome = apply_commands(&mut ok, &commands);
+        assert_eq!(
+            outcome,
+            ApplyOutcome {
+                applied: 3,
+                failed: None,
+                skipped: 0
+            }
+        );
+        assert_eq!(ok.seen.len(), 3);
+
+        let mut fail = Recorder {
+            fail_at: 1,
+            seen: Vec::new(),
+        };
+        let outcome = apply_commands(&mut fail, &commands);
+        assert_eq!(
+            outcome,
+            ApplyOutcome {
+                applied: 1,
+                failed: Some(1),
+                skipped: 1
+            }
+        );
+        assert_eq!(fail.seen.len(), 1, "失败后的命令不执行");
+    }
+
+    /// T476：真实执行器拒绝空 argv（不启动进程）。
+    #[test]
+    fn std_runner_rejects_empty_argv() {
+        let mut runner = StdCommandRunner;
+        assert!(runner.run(&[]).is_err());
+        assert!(runner.run(&["".to_string()]).is_err());
     }
 }
