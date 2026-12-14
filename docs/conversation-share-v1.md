@@ -1,7 +1,7 @@
 # 会话分享 v1（WHCode 适配，FR-822／FR-844／T474）
 
-- **状态**：部分实现（2026-12-14）。本机脱敏导出、降级分组、预检令牌与 CUI／GUI 两段式确认已落；
-  Web 确认路由与撤销／删除确认未取得。
+- **状态**：部分实现（2026-12-14）。本机脱敏导出、降级分组、预检令牌、CUI／GUI／Web 两段式
+  确认与本地撤销裁决已落；撤销入口接线与服务端 TTL 未取得。
 - **上游依据**：ZCode `82a618d4` 的 `docs/conversation-share-v1.md`。
 
 ## 1. 格式与边界
@@ -22,16 +22,26 @@
 - CUI：`session share` 缺省只预检，`--confirm <令牌>` 才写盘。
 - GUI：顶栏分享入口 → 材料／降级展示 → 确认导出；取消不生成包。导出路径固定为工作区相对
   路径 `.whcode/share/<session>.json`，装配根拒绝越界与已存在目标。
+- Web：`POST /api/sessions/share/plan` 预检、`POST /api/sessions/share/export` 携带
+  `confirm_token` 才写盘；目标限定工作区内相对路径，绝对路径、`..` 与越界拒绝。
 
-## 3. 未取得
+## 3. 撤销
 
-- Web 分享确认路由；
-- 撤销与删除确认：本地导出没有签名 URL 与服务端 TTL，附件可下载时长不适用（登记而非伪造）。
+- `plan_revoke`：只接受 `kind = whcode-session-share` 且重算 sha256 与文件内记录一致的
+  分享包，返回确认令牌（＝自校验和）；不删除文件。
+- `revoke_export_confirmed`：令牌不符、文件被改动或不是分享包即拒绝且不删除。
+- CUI／GUI／Web 的撤销入口尚未接线（登记缺口）。
 
-## 4. 复审触发
+## 4. 未取得
+
+- 撤销入口的前端接线；
+- 服务端 TTL 与附件可下载时长：本地导出没有签名 URL，时长不适用（登记而非伪造）。
+
+## 5. 复审触发
 
 | 触发 | 命令 | 判定 |
 |---|---|---|
 | 令牌绑定材料 | `git grep -n 'confirmation' crates/whcode-app/src/share.rs` | 消失即复审 |
 | 不写会话 ID | `git grep -n 'session_id' crates/whcode-app/src/share.rs` | 进入包体即复审 |
 | 默认脱敏 | `git grep -n 'TraceLevel::Redacted' crates/whcode-app/src/share.rs` | 变化即复审 |
+| 撤销只删分享包 | `git grep -n 'plan_revoke\|revoke_export_confirmed' crates/whcode-app/src/share.rs` | 格式／自校验守卫消失即复审 |

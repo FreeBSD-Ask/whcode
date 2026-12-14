@@ -2325,8 +2325,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **续（2026-12-14）**：编辑态“同时重置文件”已落（先写回前像再回退，失败中止，GUI 开关）；
   `docs/ui/chat-file-attachments.md` 登记已落行为与缺口。**续（2026-12-14，GUI 选择 UI）**：
   附件选择面板与 `@ 文件` 同源（未接入索引显式提示）、去重与上限 10 拒绝、类别 chip 可移除，
-  11 键 ×16 文案同步。**未取得**：
-  拖拽 UI、上传字节接线、PDF 页数分支、附件预览跳转；故不勾选。
+  11 键 ×16 文案同步。**续（2026-12-14，拖拽与预览）**：窗口拖拽按工作区根归一入附件、
+  越界显式拒绝；附件标签按落点进只读预览，不可预览与未接入预览器显式反馈；字节读取有界
+  （工作区校验＋单件上限，不截断）。gui 125、app media 15 通过。**未取得**：
+  上传字节进模型请求、PDF 页数分支、图片对话框预览；故不勾选。
 
 - [ ] Check 536: [missing] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在
@@ -2488,8 +2490,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   预检／确认／取消 1 项）、bin 201、domain 92 通过；10 键 ×16 套文案同步 PO。**续
   （2026-12-14，Web 两段式）**：`POST /api/sessions/share/plan|export` 已接线，预检不写盘、
   携带 `confirm_token` 才导出，工作区相对路径白名单外的目标与错误令牌一律拒绝；登记表 Web 列
-  翻实现并置 `PreviewConfirm`，3 项 web 测试通过。**未取得**：
-  撤销／删除确认、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
+  翻实现并置 `PreviewConfirm`，3 项 web 测试通过。**续（2026-12-14，撤销）**：`plan_revoke`＋
+  `revoke_export_confirmed` 两段式删除本地分享包，只接受格式与自校验和匹配的分享包，令牌不符
+  拒绝且不删除；2 项 app 测试通过。**未取得**：
+  撤销入口的 CUI／GUI／Web 接线、服务端 TTL 告知（本地导出无签名 URL，不适用）；故不勾选。
 
 - [x] Check 547: [exercised] 反馈当前模型上报与日志脱敏计数白名单（FR-845／Task T475）：来源：
   `docs/feedback-simplified-flow.md`、`docs/desktop/log-export-retention.md`。判据：反馈含当前
@@ -2512,8 +2516,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （路径互斥、版本校验、有序步骤、备份与回滚计划）3 项单测通过。**续（2026-12-14，关联命令
   计划）**：`registration_plan` 只为登记类型出 `Register`，`windows_commands`／`_for` 展开
   `reg.exe` 逐段 argv（HKCU／HKLM），非法扩展名与路径跳过；6 项测试（闭集、空执行文件、argv
-  形态、注销同源、注入跳过、换根键）。**未取得**：注册与注销的实际执行、投递到运行中实例、
-  迁移的真实执行与回滚、更新签名校验链；故不勾选。
+  形态、注销同源、注入跳过、换根键）。**续（2026-12-14，注销与执行器）**：`unregistration_plan`
+  覆盖登记类型；`CommandRunner`／`apply_commands` 顺序执行、首条失败即停并计 skipped，
+  `StdCommandRunner` 不经 shell、拒绝空 argv（3 项测试）。**未取得**：注册与注销的实际执行与
+  回滚证据、投递到运行中实例、迁移的真实执行与回滚、更新签名校验链；故不勾选。
 
 - [ ] Check 549: [missing] 手机远控一键更新远端与事件推送（FR-847／Task T477）：来源：
   `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md`。

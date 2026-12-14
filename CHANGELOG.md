@@ -13,13 +13,27 @@
 
 ### 变更
 
+- **GUI 附件拖拽与预览（2026-12-14，T463 续）**：窗口 `FileDropped` 按注入的工作区根归一为
+  相对路径后入附件（越界／未注入根显式反馈）；附件标签按落点进只读预览面板，不可预览类型与
+  未接入预览器显式反馈；`media::read_attachment_bytes` 做工作区校验与单件上限（超限不截断）。
+  2 项 gui 与 3 项 app 测试通过。上传进模型请求、PDF 页数分支与图片对话框预览未取得。
+- **分享撤销两段式（2026-12-14，T474 续）**：`plan_revoke`＋`revoke_export_confirmed` 只删除
+  `kind = whcode-session-share` 且自校验和匹配的文件，令牌不符或文件改动即拒绝；2 项 app 测试
+  通过。撤销入口的前端接线与服务端 TTL 未取得。
+- **文件关联注销与执行器（2026-12-14，T476 续）**：新增 `unregistration_plan`、
+  `CommandRunner`／`apply_commands`／`StdCommandRunner`（顺序执行、首条失败即停、不经 shell、
+  空 argv 拒绝）；3 项测试通过。真实注册执行与回滚证据、单实例投递未取得。
+- **FreeBSD 后台 shell 用例前置（2026-12-14，CI）**：两个后台任务测试按既有
+  `governance_executes_in_workspace_when_bash_available` 同口径，git-bash 不可用时显式跳过并
+  打印原因；修复 `platform-freebsd` 上 `-p whcode-bin` 的 2 项失败。推送后 CodeQL 重新分析，
+  Code Scanning 复跑 0 条 open 告警。
 - **GUI 附件选择面板（2026-12-14，T463 续）**：`whcode-gui` 新增附件入口与选择面板，候选与
   `@ 文件` 同源（未接入索引时显式提示），按路径去重、上限 10 超限拒绝并反馈、类别 chip 可移除；
-  11 个 `gui.attachment.*` 键 ×16 套文案并同步 PO。gui 123（新增 2 项）通过。拖拽、上传字节、
-  PDF 页数分支与预览跳转未取得。
+  11 个 `gui.attachment.*` 键 ×16 套文案并同步 PO。gui 123（新增 2 项）通过。拖拽与预览见下条；
+  上传进模型请求与 PDF 页数分支未取得。
 - **Web 会话分享两段式（2026-12-14，T474 续）**：`POST /api/sessions/share/plan|export` 接线，
   预检不写盘、携带 `confirm_token` 才导出且限定工作区相对路径；登记表 Web 列翻实现并置
-  `PreviewConfirm`，矩阵同步。3 项 web 测试通过。撤销／删除确认与服务端 TTL 告知未取得。
+  `PreviewConfirm`，矩阵同步。3 项 web 测试通过。撤销裁决见下条；撤销入口与服务端 TTL 未取得。
 - **文件关联命令计划（2026-12-14，T476 续）**：`whcode-platform::file_association` 新增
   `registration_plan` 与 `windows_commands`／`_for`，把登记／注销动作展开为 `reg.exe` 逐段
   argv（HKCU／HKLM），字符集校验后跳过非法条目；只构造参数、不执行。6 项测试通过。实际注册

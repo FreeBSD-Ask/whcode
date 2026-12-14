@@ -4323,8 +4323,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   未接入索引时显式提示而非伪造候选；按路径去重，数量上限 10 超限拒绝并给出上限反馈；选中后由
   `media::classify_attachment` 归类，chip 显示文件名与类别并可移除。11 个 `gui.attachment.*`
   键 ×16 套文案并同步 PO。2 项 gui 测试（第 11 项拒绝且计数不变、移除后计数下降且视图可构建）
-  通过。**未取得**：拖拽 UI、上传字节接线、PDF 页数分支（需 pdfinfo）、附件预览跳转；
-  故不勾选。
+  通过。**续（2026-12-14，拖拽与预览）**：窗口 `FileDropped` 事件按注入的工作区根归一为
+  相对路径后入附件（越界或未注入根显式反馈）；附件标签即预览入口，文本／PDF／视频经
+  `preview_target` 进只读预览面板，不可预览类型与未接入预览器显式反馈。新增
+  `media::read_attachment_bytes`（工作区词法校验＋单件上限，超限不截断）作为字节取证步骤。
+  gui 125（新增 2 项）、app media 15（新增 3 项）通过。**未取得**：把字节送进模型请求的
+  上传接线、PDF 页数分支（需 pdfinfo）、图片对话框预览；故不勾选。
 
 - [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
@@ -4663,8 +4667,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `confirm_token`，命中工作区内相对路径白名单后才写盘，绝对路径、`..`、越界与令牌不符一律拒绝。
   登记表 `session.share` 的 Web 列翻为已实现、`Confirmation` 置 `PreviewConfirm`；两条路由入
   `surface_map` 与契约测试。矩阵 `session.share` 行四端同步为“已实现｜部分｜已实现｜已实现”。
-  3 项 web 测试（预检不写盘、错误确认令牌拒绝无残留、越界路径拒绝）通过。**未取得**：
-  撤销／删除确认（本地导出无签名 URL 与服务端 TTL，告知时长不适用）；故不勾选。
+  3 项 web 测试（预检不写盘、错误确认令牌拒绝无残留、越界路径拒绝）通过。**续（2026-12-14，
+  撤销）**：`plan_revoke`／`revoke_export_confirmed` 两段式删除本地分享包——只接受
+  `kind = whcode-session-share` 且重算 sha256 与文件内记录一致的文件，令牌不符或文件被改动
+  即拒绝且不删除；普通 JSON 与不存在文件显式拒绝。2 项 app 测试通过。**未取得**：
+  撤销／删除的 CUI／GUI／Web 入口、服务端 TTL 告知（本地导出无签名 URL，不适用）；
+  故不勾选。
 
 - [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
@@ -4707,9 +4715,13 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   计划而非猜路径，作用域不进入计划内容），`windows_commands`／`windows_commands_for` 展开为
   `reg.exe` 逐段 argv（`HKCU`／`HKLM` 双根键），扩展名限 ASCII 字母数字、执行文件路径禁控制字符
   与双引号，非法条目跳过不修正；两者只构造参数，不启动进程、不写注册表。6 项测试（计划闭集、
-  空执行文件、单段 argv 与引号、注销同源、注入字符跳过、作用域换根键）通过。**未取得**：
-  系统注册表／LaunchServices 的实际执行与回滚、向运行中实例投递、迁移的真实执行与回滚证据、
-  更新签名校验链；故不勾选。
+  空执行文件、单段 argv 与引号、注销同源、注入字符跳过、作用域换根键）通过。**续
+  （2026-12-14，注销与执行器）**：新增 `unregistration_plan`（只覆盖登记类型）与
+  `CommandRunner`／`apply_commands`／`StdCommandRunner`：顺序执行、首条失败即停并计
+  applied／failed／skipped，真实执行器逐段传 argv 不经 shell、空 argv 拒绝。3 项测试（注销
+  计划与 delete 命令、失败即停计数、空 argv 拒绝）通过；真实执行未在测试中触碰注册表。
+  **未取得**：系统注册表／LaunchServices 的实际执行与回滚证据、向运行中实例投递、迁移的真实
+  执行与回滚证据、更新签名校验链；故不勾选。
 
 - [ ] T477（FR-847／TB-19／ADR-123）手机远控一键更新远端与事件推送：远端 Server 过旧时经
   `remote-projects.updateHost` 触发与桌面同一更新链，运行中任务回 `running-tasks` 并需确认后以
