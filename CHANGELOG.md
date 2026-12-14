@@ -13,6 +13,10 @@
 
 ### 变更
 
+- **子代理模型覆盖、分享与反馈面文档（2026-12-14，T470／T474／T475 续）**：
+  `docs/subagents-built-in-model-overrides.md` 登记三态互斥、Flash 规则、用户级持久化与推送口径；
+  `docs/conversation-share-v1.md` 登记包格式、脱敏边界、降级分组与两段式确认；
+  `docs/feedback-simplified-flow.md` 登记模型块与计数白名单。
 - **思考档位与 API Key 输入面登记（2026-12-14，T469 续）**：`docs/composer-model-thinking.md`
   登记档位声明顺序、失效留空、选项地图与两端控件；`docs/settings-model-provider-api-key-input.md`
   登记凭据只引用环境变量及将来输入面的最小约束（默认遮蔽、显式查看、不裁剪、错误不含密钥）。
