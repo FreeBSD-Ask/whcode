@@ -13,6 +13,8 @@
 
 ### 变更
 
+- **Composer 编辑态文档（2026-12-14，T464 续）**：`docs/ui/composer-edit-mode.md` 登记可编辑性
+  单一裁决、预填／取消、先回退再重发、可选重置文件与事件不改写，并列 Web／CUI 入口缺口。
 - **日志导出与保留文档（2026-12-14，T475 续）**：`docs/desktop/log-export-retention.md` 登记已落的
   脱敏与追踪级别，以及已取得的保留策略、导出界面缺口和将来最小约束。
 - **数据目录文档（2026-12-14，T476 续）**：`docs/desktop/configurable-data-directory.md` 登记当前
