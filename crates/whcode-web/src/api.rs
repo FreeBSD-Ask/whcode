@@ -12,6 +12,7 @@
 //! - `GET /api/i18n?locale=zh-CN` → 文本层（FR-615）；
 //! - `GET /ws` → WebSocket 升级（服务端推送事件文本帧，RFC 6455）；
 //! - `POST /api/sessions/new|rename|archive|delete` → 会话写命令（FR-609）；
+//! - `POST /api/sessions/share/plan|export` → 会话分享预检与令牌导出（T474／FR-844）；
 //! - `POST /api/sessions/read|draft|draft/load` → 组织态写面（T442／FR-813；未读游标与草稿）；
 //! - `POST /api/tasks/retry|abort` → 任务写命令（FR-609）；
 //! - `POST /api/purge` → 清理预览/执行（FR-204/508/509）。
@@ -24,13 +25,14 @@
 //! （[`MAX_MESSAGE_BYTES`]）。`whcode` 是**原生 Web UI**，不是 TUI 的 PTY 镜像
 //! （ADR-004）。
 
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
 use whcode_app::cert::{self, CaKind, CertPaths, CertProbe};
 use whcode_app::surface::{FrontendId, Support};
-use whcode_app::{Actor, Capability, DefaultPolicy, build_snapshot, require};
+use whcode_app::{Actor, Capability, DefaultPolicy, Policy, build_snapshot, require};
 use whcode_domain::{
     CERT_JSON_MAX_BYTES, ErrorCode, InboundMode, TlsSettings, TlsStatus, TrustMode, WhError,
 };
@@ -501,6 +503,122 @@ fn body_i64(body: &serde_json::Value, field: &str) -> Result<i64, WhError> {
     body.get(field)
         .and_then(serde_json::Value::as_i64)
         .ok_or_else(|| WhError::parse_error(format!("{field} 必须是整数")))
+}
+
+/// 分享导出路径：工作区相对路径 → 工作区内绝对路径（T474／FR-844）。
+///
+/// 词法检查拒绝绝对路径、`..`、根与盘符前缀；随后从目标向上找最近的已存在祖先，
+/// `canonicalize` 后校验仍以工作区根为前缀（符号链接逃逸同样被拒）。目标与中间目录
+/// 通常尚不存在（父目录由原子写盘创建），因此不能用目标自身的规范路径校验。
+fn resolve_share_out(workspace_root: &Path, raw: &str) -> Result<PathBuf, WhError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(WhError::invalid_state("分享导出路径不得为空"));
+    }
+    let candidate = Path::new(trimmed);
+    if candidate.is_absolute()
+        || candidate.components().any(|component| {
+            matches!(
+                component,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
+    {
+        return Err(WhError::invalid_state(
+            "分享导出路径必须是工作区相对路径（拒绝绝对路径与 ..）",
+        ));
+    }
+    let canonical_root = std::fs::canonicalize(workspace_root)
+        .map_err(|err| WhError::invalid_state(format!("工作区根不可访问：{err}")))?;
+    let joined = canonical_root.join(candidate);
+    let mut probe = joined.as_path();
+    let mut suffix: Vec<std::ffi::OsString> = Vec::new();
+    while !probe.exists() {
+        let Some(name) = probe.file_name() else {
+            return Err(WhError::invalid_state("分享导出路径没有可用的上级目录"));
+        };
+        suffix.push(name.to_os_string());
+        let Some(parent) = probe.parent() else {
+            return Err(WhError::invalid_state("分享导出路径没有可用的上级目录"));
+        };
+        probe = parent;
+    }
+    let canonical_existing = std::fs::canonicalize(probe)
+        .map_err(|err| WhError::invalid_state(format!("路径不可访问：{err}")))?;
+    if !canonical_existing.starts_with(&canonical_root) {
+        return Err(WhError::invalid_state("分享导出路径越出工作区根（拒绝）"));
+    }
+    let mut resolved = canonical_existing;
+    for name in suffix.iter().rev() {
+        resolved.push(name);
+    }
+    Ok(resolved)
+}
+
+/// 会话分享预检（T474／FR-844）：材料计数、降级摘要与确认令牌；不写盘。
+fn share_plan_response(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    body: &serde_json::Value,
+) -> Result<HttpResponse, WhError> {
+    let session = body_str(body, "session")?.to_string();
+    let plan = whcode_app::share::plan_session(conn, policy, actor, &session)?;
+    Ok(HttpResponse::json(
+        200,
+        &serde_json::json!({
+            "schema_version": whcode_domain::SCHEMA_VERSION,
+            "dry_run": true,
+            "session_id": plan.session_id,
+            "events": plan.events,
+            "tasks": plan.tasks,
+            "truncated": plan.truncated,
+            "degraded": plan.degraded,
+            "confirmation": plan.confirmation,
+        }),
+    ))
+}
+
+/// 会话分享导出（T474／FR-844）：`confirmation` 必须等于按当前材料重算的令牌；
+/// 不符即拒绝且不写盘。`out` 为工作区相对路径，父目录可创建，目标已存在由 app 层拒绝。
+fn share_export_response(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    workspace_root: Option<&Path>,
+    body: &serde_json::Value,
+) -> Result<HttpResponse, WhError> {
+    let session = body_str(body, "session")?.to_string();
+    let out = body_str(body, "out")?.to_string();
+    let confirmation = body_str(body, "confirmation")?.to_string();
+    let workspace_root = workspace_root.ok_or_else(|| {
+        WhError::invalid_state("分享导出需要工作区根（装配根未注入 workspace_root）")
+    })?;
+    let path = resolve_share_out(workspace_root, &out)?;
+    let export = whcode_app::share::export_session_confirmed(
+        conn,
+        policy,
+        actor,
+        &session,
+        &path,
+        now_ms()?,
+        &confirmation,
+    )?;
+    Ok(HttpResponse::json(
+        200,
+        &serde_json::json!({
+            "schema_version": whcode_domain::SCHEMA_VERSION,
+            "path": export.path,
+            "sha256": export.sha256,
+            "bytes": export.bytes,
+            "events": export.events,
+            "tasks": export.tasks,
+            "truncated": export.truncated,
+            "redacted": export.redacted,
+            "trace_level": export.trace_level,
+            "degraded": export.degraded,
+        }),
+    ))
 }
 
 /// 从请求体提取并校验 `commandId`（T439／FR-810）。
@@ -2402,6 +2520,24 @@ pub fn handle_request_with_llm(
                 ))
             })();
             match result {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/share/plan") => {
+            // 两段式分享（T474／FR-844）：缺省只预检，材料计数＋降级摘要＋确认令牌，不写盘。
+            match json_body(request)
+                .and_then(|body| share_plan_response(conn, &policy, actor, &body))
+            {
+                Ok(response) => response,
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/sessions/share/export") => {
+            // 带确认令牌才写盘；`out` 必须是工作区相对路径（拒绝绝对路径与 .. 越界）。
+            match json_body(request)
+                .and_then(|body| share_export_response(conn, &policy, actor, workspace_root, &body))
+            {
                 Ok(response) => response,
                 Err(error) => error_response(&error),
             }
@@ -5173,6 +5309,229 @@ mod tests {
             &request(Method::Get, &format!("/api/status?session={id}"), false),
         );
         assert_eq!(gone.status, 404, "确认后会话必须已删除");
+    }
+
+    /// 分享路由测试用临时工作区（pid＋序号唯一；路径不含 `..`）。
+    fn share_temp_workspace(tag: &str) -> std::path::PathBuf {
+        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "whcode-web-share-{tag}-{}-{seq}",
+            std::process::id()
+        ));
+        // Code Scanning 收口：路径字符串不含 `..` 才使用（防临时目录遍历注入）。
+        let checked = path.display().to_string();
+        if checked.contains("..") {
+            panic!("临时目录路径不得包含 ..");
+        }
+        let path = std::path::PathBuf::from(checked);
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).expect("建临时工作区");
+        path
+    }
+
+    fn insert_share_event(conn: &Connection, seq: i64, session_id: &str, payload: &str) {
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+                                 kind, payload_json, ts, persistence_level)
+             VALUES (?, ?, ?, NULL, NULL, NULL, 'StreamingChunk', CAST(? AS JSON)::VARIANT,
+                     current_timestamp, 'redacted')",
+            duckdb::params![seq, format!("E-{seq}"), session_id, payload],
+        )
+        .expect("插入分享事件");
+    }
+
+    /// T474／FR-844：预检只读材料，返回计数、降级摘要与确认令牌；材料变化即换令牌。
+    #[test]
+    fn share_plan_returns_materials_and_confirmation_without_writing() {
+        let conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-SHARE', '分享会话', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("创建会话");
+        insert_share_event(
+            &conn,
+            1,
+            "S-SHARE",
+            r#"{"artifact":"report.md","note":"普通正文"}"#,
+        );
+        let actor = actor_with_all_capabilities("tester");
+
+        let first = share_plan_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &serde_json::json!({ "session": "S-SHARE" }),
+        )
+        .expect("预检");
+        assert_eq!(first.status, 200);
+        let value = json_of(&first);
+        assert_eq!(value["dry_run"], true);
+        assert_eq!(value["session_id"], "S-SHARE");
+        assert_eq!(value["events"], 1);
+        assert_eq!(value["tasks"], 0);
+        assert_eq!(value["truncated"], false);
+        assert_eq!(value["degraded"]["groups"][0]["kind"], "unuploaded_file");
+        let token = value["confirmation"]
+            .as_str()
+            .expect("预检必须返回确认令牌")
+            .to_string();
+        assert_eq!(token.len(), 64, "令牌为 SHA-256 小写十六进制");
+
+        insert_share_event(&conn, 2, "S-SHARE", r#"{"note":"预检后新增"}"#);
+        let second = share_plan_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &serde_json::json!({ "session": "S-SHARE" }),
+        )
+        .expect("再次预检");
+        let value = json_of(&second);
+        assert_eq!(value["events"], 2);
+        assert_ne!(
+            value["confirmation"].as_str(),
+            Some(token.as_str()),
+            "材料变化必须换令牌"
+        );
+    }
+
+    /// T474／FR-844：令牌不符拒绝且不写盘；正确令牌写盘，父目录可创建，包内不写会话 ID。
+    #[test]
+    fn share_export_rejects_wrong_confirmation_without_writing() {
+        let conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-SHARE', '确认会话', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("创建会话");
+        insert_share_event(&conn, 1, "S-SHARE", r#"{"note":"第一段"}"#);
+        let actor = actor_with_all_capabilities("tester");
+        let dir = share_temp_workspace("confirm");
+        let plan = share_plan_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &serde_json::json!({ "session": "S-SHARE" }),
+        )
+        .expect("预检");
+        let token = json_of(&plan)["confirmation"]
+            .as_str()
+            .expect("令牌")
+            .to_string();
+
+        let wrong = share_export_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({
+                "session": "S-SHARE",
+                "out": "share.json",
+                "confirmation": "0000000000000000000000000000000000000000000000000000000000000000",
+            }),
+        )
+        .expect_err("错误令牌必须拒绝");
+        assert_eq!(wrong.code, ErrorCode::InvalidState);
+        assert!(wrong.to_string().contains("重新预检"), "{wrong}");
+        assert!(!dir.join("share.json").exists(), "拒绝不得留下半成品");
+
+        let exported = share_export_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({
+                "session": "S-SHARE",
+                "out": "nested/share.json",
+                "confirmation": token,
+            }),
+        )
+        .expect("确认后导出");
+        assert_eq!(exported.status, 200);
+        let value = json_of(&exported);
+        assert_eq!(value["redacted"], true);
+        assert_eq!(value["trace_level"], "redacted");
+        assert_eq!(value["events"], 1);
+        assert_eq!(value["truncated"], false);
+        let out = dir.join("nested").join("share.json");
+        assert!(out.exists(), "父目录可创建且目标必须落盘");
+        let text = std::fs::read_to_string(&out).expect("读分享包");
+        assert!(!text.contains("S-SHARE"), "分享包不写会话标识");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T474／FR-844：`out` 缺失、绝对路径、`..` 越界一律拒绝且不写盘。
+    #[test]
+    fn share_export_rejects_paths_outside_workspace() {
+        let conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-SHARE', '越界会话', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("创建会话");
+        let actor = actor_with_all_capabilities("tester");
+        let dir = share_temp_workspace("escape");
+        let plan = share_plan_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &serde_json::json!({ "session": "S-SHARE" }),
+        )
+        .expect("预检");
+        let token = json_of(&plan)["confirmation"]
+            .as_str()
+            .expect("令牌")
+            .to_string();
+        let absolute = dir.join("abs.json").display().to_string();
+
+        let missing_out = share_export_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            Some(&dir),
+            &serde_json::json!({ "session": "S-SHARE", "confirmation": token }),
+        )
+        .expect_err("缺 out 必须拒绝");
+        assert_eq!(missing_out.code, ErrorCode::InvalidState);
+
+        for out in ["../escape.json", "sub/../escape.json", absolute.as_str()] {
+            let err = share_export_response(
+                &conn,
+                &DefaultPolicy,
+                &actor,
+                Some(&dir),
+                &serde_json::json!({
+                    "session": "S-SHARE",
+                    "out": out,
+                    "confirmation": token,
+                }),
+            )
+            .expect_err("越界路径必须拒绝");
+            assert_eq!(err.code, ErrorCode::InvalidState, "{out}");
+            assert!(err.to_string().contains("工作区相对路径"), "{out}: {err}");
+        }
+        assert!(!dir.join("escape.json").exists(), "越界目标不得落盘");
+        assert!(!dir.join("abs.json").exists(), "绝对路径目标不得落盘");
+
+        let no_workspace = share_export_response(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            None,
+            &serde_json::json!({
+                "session": "S-SHARE",
+                "out": "share.json",
+                "confirmation": token,
+            }),
+        )
+        .expect_err("未注入工作区根必须拒绝");
+        assert_eq!(no_workspace.code, ErrorCode::InvalidState);
+        assert!(!dir.join("share.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// 任务写命令（FR-609）：失败任务可重试（retry+1 → ready），也可中止（→ aborted）。

@@ -10,6 +10,8 @@
 //!   未登记路径返回 `None`（调用方仍为 404，不得把已登记能力伪装成 404）；
 //! - **本变更新增路由**（`/api/context`、`/api/diff`、`/api/events/export`）先入清单，
 //!   由 Task 174 接线（登记表对应端当前为预留）。
+//! - **T474 新增路由**（`/api/sessions/share/plan|export`）入清单；登记表 Web 列翻转为
+//!   已实现之前，统一守卫仍按 `not_supported`（501）拦截，不伪装成功。
 //!
 //! 纯静态映射：不做 IO、不做认证（安全检查在 `crate::security`）。
 
@@ -36,6 +38,9 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("POST", "/api/sessions/rename") => Some("session.rename"),
         ("POST", "/api/sessions/archive") => Some("session.archive"),
         ("POST", "/api/sessions/delete") => Some("session.delete"),
+        // 会话分享（T474／FR-844）：预检→令牌导出两段式；Web 面状态随登记表翻转。
+        ("POST", "/api/sessions/share/plan") => Some("session.share"),
+        ("POST", "/api/sessions/share/export") => Some("session.share"),
         ("POST", "/api/tasks/retry") => Some("task.retry"),
         ("POST", "/api/tasks/abort") => Some("task.abort"),
         ("POST", "/api/purge") => Some("db.purge"),
@@ -157,6 +162,25 @@ mod tests {
         assert_eq!(surface_of("GET", "/api/i18n?locale=en"), Some("locale"));
     }
 
+    /// T474／FR-844：分享预检与令牌导出两条路由映射到 `session.share`。
+    ///
+    /// 登记表 Web 列翻转（`Excluded` → `Implemented`）后，两条路由再加入
+    /// `delivered_routes_map_to_implemented_surfaces`；在此之前守卫按 501 拦截。
+    #[test]
+    fn share_routes_map_to_share_surface() {
+        for path in ["/api/sessions/share/plan", "/api/sessions/share/export"] {
+            assert_eq!(
+                surface_of("POST", path),
+                Some("session.share"),
+                "POST {path} 必须映射 session.share"
+            );
+        }
+        assert!(
+            find("session.share").is_some(),
+            "session.share 必须在登记表"
+        );
+    }
+
     /// 本变更新增路由先入清单；Task 174 接线后 Web 端翻转为已实现（与登记表一致）。
     #[test]
     fn delivered_routes_map_to_implemented_surfaces() {
@@ -210,6 +234,9 @@ mod tests {
             ("POST", "/api/runtimes/install", "runtime.install"),
             // T450（FR-821）：定时任务只读端点，与 CUI automation list 同口径。
             ("GET", "/api/automation", "automation.list"),
+            // T474（FR-844）：分享预检与令牌导出两条路由，Web 已实现。
+            ("POST", "/api/sessions/share/plan", "session.share"),
+            ("POST", "/api/sessions/share/export", "session.share"),
         ];
         for (method, path, id) in routes {
             assert_eq!(surface_of(method, path), Some(id), "{method} {path}");

@@ -75,6 +75,9 @@ fn web_routes_resolve_to_implemented_surfaces() {
         ("GET", "/api/approvals/rules"),
         ("POST", "/api/approvals/rules"),
         ("POST", "/api/approvals/rules/revoke"),
+        // T474（FR-844）：分享预检与令牌导出（Web 两段式确认）。
+        ("POST", "/api/sessions/share/plan"),
+        ("POST", "/api/sessions/share/export"),
     ];
     for (method, path) in routes {
         let id = whcode_web::surface_map::surface_of(method, path)

@@ -2087,14 +2087,14 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
-    // 会话分享（T261／FR-752）：本地脱敏导出文件（只读库＋写盘，无上传/联网）。
-    // 目标路径属本机管理面，其他端不经 GUI/Web 代理。
+    // 会话分享（T261／FR-752；T474／FR-844）：本地脱敏导出文件（只读库＋写盘，无上传/联网）。
+    // CUI、GUI 与 Web 均为预检→令牌导出两段式；TUI 按本机管理面排除。
     SurfaceEntry {
         id: "session.share",
         kind: SurfaceKind::Command,
         capability: Capability::SessionRead,
         effect: EffectClass::Read,
-        confirmation: Confirmation::None,
+        confirmation: Confirmation::PreviewConfirm,
         audited: false,
         frontends: [
             Support::Implemented {
@@ -2106,8 +2106,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
             Support::Implemented {
                 anchor: "whcode_gui 顶栏分享（预检→确认，工作区内路径）",
             },
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            Support::Implemented {
+                anchor: "whcode_web POST /api/sessions/share/plan|export（预检→令牌导出，工作区内相对路径）",
             },
         ],
     },

@@ -107,7 +107,7 @@ T190：新增证书库设置两行）。
 | `settings.rules.read` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-751；部分 cui_command_surface／six_view_scope |
 | `settings.rules.write` | Command | Write | 部分 | 部分 | 已实现 | 已实现 | FR-751／800；部分 cli_local_admin（CUI／TUI）；GUI 经 ADR-092 批 3 高级面板写入，审计同源 |
 | `settings.rules.revoke` | Command | Write | 部分 | 部分 | 已实现 | 已实现 | FR-751；部分 cli_local_admin |
-| `session.share` | Command | Read | 已实现 | 部分 | 已实现 | 部分 | FR-752；本机脱敏导出，TUI/Web 按 cli_local_admin 排除；GUI 为预检→确认两段式（T474），导出到工作区内相对路径，不覆盖 |
+| `session.share` | Command | Read | 已实现 | 部分 | 已实现 | 已实现 | FR-752；本机脱敏导出，TUI 按 cli_local_admin 排除；CUI／GUI／Web 均为预检→令牌导出两段式（T474），导出到工作区内相对路径且不覆盖 |
 | `session.fork` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-769／ADR-065；T391 Web、T392 TUI、T393 GUI OpMode（ADR-056 批 4 白名单） |
 | `session.rewind` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-775／ADR-068；T392 TUI 键位、T393 GUI OpMode |
 | `session.restore` | Command | Destructive | 已实现 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；T391 Web／T392 TUI／T393 GUI 预览→确认 |
