@@ -1445,6 +1445,18 @@ msgstr "先选择一个会话"
 msgid "gui.share.no_source"
 msgstr "分享未接入（装配根未提供）"
 
+msgid "gui.share.revoke"
+msgstr "撤销已导出包"
+
+msgid "gui.share.revoke_confirm"
+msgstr "确认删除"
+
+msgid "gui.share.revoke_materials"
+msgstr "将删除本地分享包（{bytes} 字节）"
+
+msgid "gui.share.revoked"
+msgstr "已撤销：{path}"
+
 msgid "gui.share.title"
 msgstr "分享会话"
 

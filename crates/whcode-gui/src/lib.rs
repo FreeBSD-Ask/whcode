@@ -984,6 +984,24 @@ pub trait ShareSource {
         out: &str,
         confirmation: &str,
     ) -> Result<whcode_app::share::ShareExport, WhError>;
+
+    /// 撤销预检：校验目标确为分享包并返回确认令牌；不删除文件。
+    ///
+    /// # Errors
+    ///
+    /// 路径越界、文件不存在或不是本仓库分享包时返回 [`WhError`]。
+    fn plan_revoke(&self, out: &str) -> Result<whcode_app::share::ShareRevokePlan, WhError>;
+
+    /// 带令牌撤销（删除）分享包；令牌不符即拒绝且不删除。
+    ///
+    /// # Errors
+    ///
+    /// 路径越界、令牌不符、文件被改动或删除失败时返回 [`WhError`]。
+    fn revoke(
+        &self,
+        out: &str,
+        confirmation: &str,
+    ) -> Result<whcode_app::share::ShareRevoke, WhError>;
 }
 
 /// 添加模型表单的文本字段。
@@ -1679,6 +1697,12 @@ enum Message {
     ShareConfirm,
     /// 取消分享（不生成包、无残留）。
     ShareCancel,
+    /// 撤销预检：校验已导出包并给确认令牌（T474／FR-844；不删除）。
+    ShareRevokeStart,
+    /// 确认撤销（携带预检令牌；令牌不符即拒绝且不删除）。
+    ShareRevokeConfirm,
+    /// 取消撤销（保留已导出包）。
+    ShareRevokeCancel,
     /// 收起／展开侧栏（T479；收起时主区占满，主视图顶栏让出安全区）。
     SidebarToggle,
     /// 展开／收起 Activity 胶囊详情（T462／FR-832；只读工具卡快照）。
@@ -1806,6 +1830,10 @@ struct State {
     share_plan: Option<whcode_app::share::SharePlan>,
     /// 分享反馈（预检失败、导出结果或未接入说明）。
     share_status: Option<String>,
+    /// 最近一次成功导出的工作区相对路径（撤销入口据此定位；`None` = 本次会话未导出）。
+    share_last_out: Option<String>,
+    /// 撤销预检结果（`None` = 未预检；撤销确认后清空）。
+    share_revoke: Option<whcode_app::share::ShareRevokePlan>,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
     activity_open: bool,
     /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
@@ -2141,6 +2169,8 @@ impl State {
             share_source: None,
             share_plan: None,
             share_status: None,
+            share_last_out: None,
+            share_revoke: None,
             activity_open: false,
             rail_hover: None,
             editing_user: None,
@@ -3960,6 +3990,8 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             match source.export(&plan.session_id, &out, &plan.confirmation) {
                 Ok(export) => {
                     state.share_plan = None;
+                    state.share_last_out = Some(out);
+                    state.share_revoke = None;
                     state.share_status = Some(state.texts.resolve_fmt(
                         "gui.share.done",
                         &[("path", &export.path), ("hash", &export.sha256)],
@@ -3978,6 +4010,67 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ShareCancel => {
             state.share_plan = None;
             state.share_status = None;
+            state.share_revoke = None;
+            return Task::none();
+        }
+        Message::ShareRevokeStart => {
+            let Some(source) = state.share_source.clone() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_source").to_string());
+                return Task::none();
+            };
+            let Some(out) = state.share_last_out.clone() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_source").to_string());
+                return Task::none();
+            };
+            match source.plan_revoke(&out) {
+                Ok(plan) => {
+                    state.share_revoke = Some(plan);
+                    state.share_status = None;
+                }
+                Err(error) => {
+                    state.share_revoke = None;
+                    state.share_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.share.failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::ShareRevokeConfirm => {
+            let Some(plan) = state.share_revoke.clone() else {
+                return Task::none();
+            };
+            let Some(source) = state.share_source.clone() else {
+                state.share_status = Some(state.texts.resolve("gui.share.no_source").to_string());
+                return Task::none();
+            };
+            let Some(out) = state.share_last_out.clone() else {
+                return Task::none();
+            };
+            match source.revoke(&out, &plan.confirmation) {
+                Ok(revoked) => {
+                    state.share_revoke = None;
+                    state.share_last_out = None;
+                    state.share_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.share.revoked", &[("path", &revoked.path)]),
+                    );
+                }
+                Err(error) => {
+                    state.share_status = Some(
+                        state
+                            .texts
+                            .resolve_fmt("gui.share.failed", &[("error", &error.to_string())]),
+                    );
+                }
+            }
+            return Task::none();
+        }
+        Message::ShareRevokeCancel => {
+            state.share_revoke = None;
             return Task::none();
         }
         Message::SidebarToggle => {
@@ -10465,6 +10558,45 @@ fn share_panel(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
         body = body.push(row![confirm, cancel].spacing(SPF_1));
     }
+    // 撤销（T474）：已导出包可两段式删除；预检显示将删除字节数，确认才删除。
+    if let Some(plan) = state.share_revoke.as_ref() {
+        let bytes = plan.bytes.to_string();
+        body = body.push(colored_line(
+            &state
+                .texts
+                .resolve_fmt("gui.share.revoke_materials", &[("bytes", &bytes)]),
+            false,
+            FONT_XS,
+            subtle,
+        ));
+        let confirm = button(rich_line(
+            state.texts.resolve("gui.share.revoke_confirm"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShareRevokeConfirm)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
+        let cancel = button(rich_line(
+            state.texts.resolve("gui.share.cancel"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShareRevokeCancel)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(row![confirm, cancel].spacing(SPF_1));
+    } else if state.share_plan.is_none() && state.share_last_out.is_some() {
+        let revoke = button(rich_line(
+            state.texts.resolve("gui.share.revoke"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShareRevokeStart)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(revoke);
+    }
     if let Some(status) = state.share_status.as_deref() {
         body = body.push(colored_line(status, false, FONT_XS, subtle));
     }
@@ -10927,7 +11059,11 @@ fn view(state: &State) -> Element<'_, Message> {
     if state.git_open {
         card_body = card_body.push(git_panel(state));
     }
-    if state.share_plan.is_some() || state.share_status.is_some() {
+    if state.share_plan.is_some()
+        || state.share_status.is_some()
+        || state.share_revoke.is_some()
+        || state.share_last_out.is_some()
+    {
         card_body = card_body.push(share_panel(state));
     }
     card_body = card_body.push(hairline(main_theme)).push(body);
@@ -16764,6 +16900,27 @@ mod tests {
                     degraded: 0,
                 })
             }
+            fn plan_revoke(
+                &self,
+                out: &str,
+            ) -> Result<whcode_app::share::ShareRevokePlan, WhError> {
+                Ok(whcode_app::share::ShareRevokePlan {
+                    path: out.to_string(),
+                    bytes: 1,
+                    confirmation: "revoke-1".to_string(),
+                })
+            }
+            fn revoke(
+                &self,
+                out: &str,
+                confirmation: &str,
+            ) -> Result<whcode_app::share::ShareRevoke, WhError> {
+                assert_eq!(confirmation, "revoke-1", "撤销令牌原样回传");
+                Ok(whcode_app::share::ShareRevoke {
+                    path: out.to_string(),
+                    bytes: 1,
+                })
+            }
         }
 
         let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
@@ -16794,6 +16951,22 @@ mod tests {
                 .as_deref()
                 .is_some_and(|text| text.contains("abc")),
             "导出结果可读"
+        );
+
+        // 撤销两段式（T474）：预检不删除；确认后清空状态并给出结果。
+        let _ = update(&mut state, Message::ShareRevokeStart);
+        let revoke = state.share_revoke.as_ref().expect("撤销预检");
+        assert_eq!(revoke.bytes, 1);
+        let _ = view(&state);
+        let _ = update(&mut state, Message::ShareRevokeConfirm);
+        assert!(state.share_revoke.is_none(), "确认后清空撤销状态");
+        assert!(state.share_last_out.is_none(), "撤销后不再提供入口");
+        assert!(
+            state
+                .share_status
+                .as_deref()
+                .is_some_and(|text| !text.is_empty()),
+            "撤销结果可读"
         );
     }
 

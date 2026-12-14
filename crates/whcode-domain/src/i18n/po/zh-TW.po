@@ -1445,6 +1445,18 @@ msgstr "請先選擇一個工作階段"
 msgid "gui.share.no_source"
 msgstr "分享尚未接入（組裝根未提供）"
 
+msgid "gui.share.revoke"
+msgstr "撤銷已匯出包"
+
+msgid "gui.share.revoke_confirm"
+msgstr "確認刪除"
+
+msgid "gui.share.revoke_materials"
+msgstr "將刪除本機分享包（{bytes} 位元組）"
+
+msgid "gui.share.revoked"
+msgstr "已撤銷：{path}"
+
 msgid "gui.share.title"
 msgstr "分享工作階段"
 

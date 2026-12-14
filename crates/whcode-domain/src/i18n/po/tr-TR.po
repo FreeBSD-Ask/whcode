@@ -1445,6 +1445,18 @@ msgstr "Önce bir oturum seçin"
 msgid "gui.share.no_source"
 msgstr "Paylaşım bağlı değil (paylaşım kaynağı enjekte edilmedi)"
 
+msgid "gui.share.revoke"
+msgstr "Dışa aktarılan paketi geri al"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Silmeyi onayla"
+
+msgid "gui.share.revoke_materials"
+msgstr "Yerel paket silinecek ({bytes} bayt)"
+
+msgid "gui.share.revoked"
+msgstr "Geri alındı: {path}"
+
 msgid "gui.share.title"
 msgstr "Oturumu paylaş"
 

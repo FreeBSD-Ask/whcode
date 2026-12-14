@@ -1445,6 +1445,18 @@ msgstr "Selecciona primero una sesión"
 msgid "gui.share.no_source"
 msgstr "Compartir no está conectado (no se inyectó la fuente)"
 
+msgid "gui.share.revoke"
+msgstr "Revocar paquete exportado"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Confirmar eliminación"
+
+msgid "gui.share.revoke_materials"
+msgstr "Se eliminará el paquete local ({bytes} bytes)"
+
+msgid "gui.share.revoked"
+msgstr "Revocado: {path}"
+
 msgid "gui.share.title"
 msgstr "Compartir sesión"
 

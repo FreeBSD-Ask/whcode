@@ -1445,6 +1445,18 @@ msgstr "Сначала выберите сессию"
 msgid "gui.share.no_source"
 msgstr "Обмен не подключён (источник обмена не внедрён)"
 
+msgid "gui.share.revoke"
+msgstr "Отозвать пакет"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Подтвердить удаление"
+
+msgid "gui.share.revoke_materials"
+msgstr "Будет удалён локальный пакет ({bytes} байт)"
+
+msgid "gui.share.revoked"
+msgstr "Отозвано: {path}"
+
 msgid "gui.share.title"
 msgstr "Поделиться сессией"
 

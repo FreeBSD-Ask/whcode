@@ -1445,6 +1445,18 @@ msgstr "Select a session first"
 msgid "gui.share.no_source"
 msgstr "Sharing is not wired (no share source injected)"
 
+msgid "gui.share.revoke"
+msgstr "Revoke exported bundle"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Confirm delete"
+
+msgid "gui.share.revoke_materials"
+msgstr "Deletes the local share bundle ({bytes} bytes)"
+
+msgid "gui.share.revoked"
+msgstr "Revoked: {path}"
+
 msgid "gui.share.title"
 msgstr "Share session"
 

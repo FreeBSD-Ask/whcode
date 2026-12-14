@@ -1445,6 +1445,18 @@ msgstr "اختر جلسة أولاً"
 msgid "gui.share.no_source"
 msgstr "المشاركة غير موصولة (لم يُحقن مصدر المشاركة)"
 
+msgid "gui.share.revoke"
+msgstr "إلغاء الحزمة المصدّرة"
+
+msgid "gui.share.revoke_confirm"
+msgstr "تأكيد الحذف"
+
+msgid "gui.share.revoke_materials"
+msgstr "سيتم حذف الحزمة المحلية ({bytes} بايت)"
+
+msgid "gui.share.revoked"
+msgstr "أُلغيت: {path}"
+
 msgid "gui.share.title"
 msgstr "مشاركة الجلسة"
 

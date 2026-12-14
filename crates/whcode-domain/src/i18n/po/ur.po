@@ -1445,6 +1445,18 @@ msgstr "پہلے ایک سیشن منتخب کریں"
 msgid "gui.share.no_source"
 msgstr "شیئر کرنا منسلک نہیں ہے (شیئر ماخذ فراہم نہیں ہوا)"
 
+msgid "gui.share.revoke"
+msgstr "برآمد شدہ پیکیج واپس لیں"
+
+msgid "gui.share.revoke_confirm"
+msgstr "حذف کی تصدیق کریں"
+
+msgid "gui.share.revoke_materials"
+msgstr "مقامی پیکیج حذف ہوگا ({bytes} بائٹ)"
+
+msgid "gui.share.revoked"
+msgstr "واپس لیا گیا: {path}"
+
 msgid "gui.share.title"
 msgstr "سیشن شیئر کریں"
 

@@ -1445,6 +1445,18 @@ msgstr "Pilih sesi terlebih dahulu"
 msgid "gui.share.no_source"
 msgstr "Berbagi belum tersambung (sumber berbagi tidak disuntikkan)"
 
+msgid "gui.share.revoke"
+msgstr "Cabut paket yang diekspor"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Konfirmasi hapus"
+
+msgid "gui.share.revoke_materials"
+msgstr "Akan menghapus paket lokal ({bytes} byte)"
+
+msgid "gui.share.revoked"
+msgstr "Dicabut: {path}"
+
 msgid "gui.share.title"
 msgstr "Bagikan sesi"
 

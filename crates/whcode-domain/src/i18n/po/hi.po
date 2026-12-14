@@ -1445,6 +1445,18 @@ msgstr "पहले एक सत्र चुनें"
 msgid "gui.share.no_source"
 msgstr "साझा करना जुड़ा नहीं है (साझा स्रोत इंजेक्ट नहीं हुआ)"
 
+msgid "gui.share.revoke"
+msgstr "निर्यातित पैकेज हटाएँ"
+
+msgid "gui.share.revoke_confirm"
+msgstr "हटाने की पुष्टि करें"
+
+msgid "gui.share.revoke_materials"
+msgstr "स्थानीय पैकेज हटाया जाएगा ({bytes} बाइट)"
+
+msgid "gui.share.revoked"
+msgstr "हटाया गया: {path}"
+
 msgid "gui.share.title"
 msgstr "सत्र साझा करें"
 

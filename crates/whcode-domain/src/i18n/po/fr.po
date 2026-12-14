@@ -1445,6 +1445,18 @@ msgstr "Sélectionnez d'abord une session"
 msgid "gui.share.no_source"
 msgstr "Le partage n'est pas connecté (aucune source injectée)"
 
+msgid "gui.share.revoke"
+msgstr "Révoquer le paquet exporté"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Confirmer la suppression"
+
+msgid "gui.share.revoke_materials"
+msgstr "Supprime le paquet local ({bytes} octets)"
+
+msgid "gui.share.revoked"
+msgstr "Révoqué : {path}"
+
 msgid "gui.share.title"
 msgstr "Partager la session"
 

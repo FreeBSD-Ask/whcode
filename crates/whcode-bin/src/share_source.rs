@@ -10,7 +10,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use duckdb::Connection;
-use whcode_app::share::{ShareExport, SharePlan};
+use whcode_app::share::{ShareExport, SharePlan, ShareRevoke, ShareRevokePlan};
 use whcode_domain::WhError;
 use whcode_gui::ShareSource;
 
@@ -92,6 +92,23 @@ impl ShareSource for WorkspaceShareSource {
             session_id,
             &path,
             now_ms,
+            confirmation,
+        )
+    }
+
+    fn plan_revoke(&self, out: &str) -> Result<ShareRevokePlan, WhError> {
+        let path = self.resolve_out(out)?;
+        let actor = whcode_app::actor_with_all_capabilities("gui-local");
+        whcode_app::share::plan_revoke(&whcode_app::DefaultPolicy, &actor, &path)
+    }
+
+    fn revoke(&self, out: &str, confirmation: &str) -> Result<ShareRevoke, WhError> {
+        let path = self.resolve_out(out)?;
+        let actor = whcode_app::actor_with_all_capabilities("gui-local");
+        whcode_app::share::revoke_export_confirmed(
+            &whcode_app::DefaultPolicy,
+            &actor,
+            &path,
             confirmation,
         )
     }

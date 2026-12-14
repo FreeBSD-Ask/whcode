@@ -1445,6 +1445,18 @@ msgstr "먼저 세션을 선택하세요"
 msgid "gui.share.no_source"
 msgstr "공유가 연결되지 않았습니다(공유 소스가 주입되지 않음)"
 
+msgid "gui.share.revoke"
+msgstr "내보낸 패키지 철회"
+
+msgid "gui.share.revoke_confirm"
+msgstr "삭제 확인"
+
+msgid "gui.share.revoke_materials"
+msgstr "로컬 공유 패키지를 삭제합니다({bytes}바이트)"
+
+msgid "gui.share.revoked"
+msgstr "철회됨: {path}"
+
 msgid "gui.share.title"
 msgstr "세션 공유"
 

@@ -1445,6 +1445,18 @@ msgstr "আগে একটি সেশন নির্বাচন করু�
 msgid "gui.share.no_source"
 msgstr "শেয়ার সংযুক্ত নয় (শেয়ার উৎস ইনজেক্ট হয়নি)"
 
+msgid "gui.share.revoke"
+msgstr "রপ্তানি প্যাকেজ প্রত্যাহার"
+
+msgid "gui.share.revoke_confirm"
+msgstr "মুছে ফেলা নিশ্চিত করুন"
+
+msgid "gui.share.revoke_materials"
+msgstr "স্থানীয় প্যাকেজ মুছে ফেলা হবে ({bytes} বাইট)"
+
+msgid "gui.share.revoked"
+msgstr "প্রত্যাহার হয়েছে: {path}"
+
 msgid "gui.share.title"
 msgstr "সেশন শেয়ার করুন"
 

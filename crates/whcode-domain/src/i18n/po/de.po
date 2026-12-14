@@ -1445,6 +1445,18 @@ msgstr "Wähle zuerst eine Sitzung"
 msgid "gui.share.no_source"
 msgstr "Teilen ist nicht angebunden (keine Quelle eingebunden)"
 
+msgid "gui.share.revoke"
+msgstr "Exportiertes Paket widerrufen"
+
+msgid "gui.share.revoke_confirm"
+msgstr "Löschen bestätigen"
+
+msgid "gui.share.revoke_materials"
+msgstr "Löscht das lokale Paket ({bytes} Bytes)"
+
+msgid "gui.share.revoked"
+msgstr "Widerrufen: {path}"
+
 msgid "gui.share.title"
 msgstr "Sitzung teilen"
 

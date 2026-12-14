@@ -1445,6 +1445,18 @@ msgstr "先にセッションを選択してください"
 msgid "gui.share.no_source"
 msgstr "共有は未接続です（共有ソースが注入されていません）"
 
+msgid "gui.share.revoke"
+msgstr "エクスポート済みを削除"
+
+msgid "gui.share.revoke_confirm"
+msgstr "削除を確認"
+
+msgid "gui.share.revoke_materials"
+msgstr "ローカル共有パッケージを削除します（{bytes} バイト）"
+
+msgid "gui.share.revoked"
+msgstr "削除しました：{path}"
+
 msgid "gui.share.title"
 msgstr "セッションを共有"
 
