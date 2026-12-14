@@ -19,8 +19,9 @@
   2 项 gui 与 3 项 app 测试通过。上传进模型请求、PDF 页数分支与图片对话框预览未取得。
 - **分享撤销两段式（2026-12-14，T474 续）**：`plan_revoke`＋`revoke_export_confirmed` 只删除
   `kind = whcode-session-share` 且自校验和匹配的文件，令牌不符或文件改动即拒绝；CUI
-  `session share-revoke` 与 Web `/api/sessions/share/revoke/plan|revoke` 接入同一两段式。
-  2 项 app、1 项 CUI、1 项 web 测试通过。GUI 撤销入口与服务端 TTL 未取得。
+  `session share-revoke` 与 Web `/api/sessions/share/revoke/plan|revoke` 接入同一两段式，GUI
+  导出成功后可预检并确认撤销。2 项 app、1 项 CUI、1 项 web 测试与 gui 125 通过。服务端 TTL
+  不适用（本地导出无上传）。T474／Check 546 勾选。
 - **文件关联注销与执行器（2026-12-14，T476 续）**：新增 `unregistration_plan`、
   `CommandRunner`／`apply_commands`／`StdCommandRunner`（顺序执行、首条失败即停、不经 shell、
   空 argv 拒绝）；3 项测试通过。真实注册执行与回滚证据、单实例投递未取得。
