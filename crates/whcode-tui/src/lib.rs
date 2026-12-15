@@ -2957,7 +2957,7 @@ mod tests {
                             committed: true,
                         })
                     }
-                    other => panic!("Git 流程不应执行其他命令：{other:?}"),
+                    _other => panic!("Git 流程不应执行其他命令"),
                 };
                 self.sent.borrow_mut().push(command);
                 Ok(outcome)
