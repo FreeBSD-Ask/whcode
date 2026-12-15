@@ -12,7 +12,7 @@ use std::path::Path;
 /// 迁移期仍调用 Python 的工作流及其原因。每项移除须随对应脚本迁移批次同步收缩。
 const REGISTERED: &[(&str, &str)] = &[(
     "platform-verification.yml",
-    "benchmarks 测量、GUI 探针与 web-ui-check 未迁 Rust",
+    "benchmarks 测量与 GUI 探针未迁 Rust",
 )];
 
 /// 判断一行是否在命令位置执行 Python（`python`／`python3`／`py`／`pip`／`pip3`）。

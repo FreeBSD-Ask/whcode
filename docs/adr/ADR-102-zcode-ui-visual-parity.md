@@ -384,3 +384,16 @@ counts／traceability／docs-style／EOL／coherence pre（反例 0）全绿。
 **未取得（如实登记）**：切换器的**实际点击与状态回显未做端到端验证**——`ImageGrab` 仍报
 `screen grab failed`（环境限制持续三批）。逻辑路径（读状态→取反→执行→prepare 刷新）
 已在代码层闭合，但「点击后按钮文案确实翻转」未经界面确认。
+
+## 落地记录（2026-12-15 第十一批：浏览器验收迁 Rust CDP 与手机视口收口）
+
+1. `web-ui-check.py`（Playwright）迁为 `whcode-xtask web-a11y-check`（chromiumoxide，
+   `--features web-cdp`）：tablist 键盘循环、Home／End、RTL 方向反转、RTL／LTR 几何对照、
+   `:focus-visible` 与 `setInterval` 探针逐项保留；证据 `artifacts/web-ui-ci/summary.json`
+   （GO／NO-GO）。CI 的 tablist 步骤不再 `pip install playwright`，由检查自起 serve。
+2. 同批新增 `web-mobile-check`：390×844／360×800／768×1024 三视口 × `/` 与 `/chat.html`，
+   断言无水平溢出与可见控件命中区 ≥44px（复选框按其包裹 label 计）；本机实测 GO。
+3. CSS 触摸档从 ≤767px 扩到 ≤1023px（含平板），复选框 label 纳入命中区；度量脚本对
+   checkbox／radio 取最近 label 的矩形。
+4. 已知限制：`CaptureScreenshot` 的整页捕获会改视口且不恢复，证据截图改为视口捕获；
+   若后续需要整页证据，须在截图后重设 `Emulation.setDeviceMetricsOverride`。

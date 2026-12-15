@@ -451,34 +451,31 @@ jobs:
           if-no-files-found: warn
           path: artifacts/tls-ci/
 
-      - name: Web tablist 键盘／RTL／焦点／ARIA（Check 294，真实浏览器）
+      - name: Web tablist 键盘／RTL／焦点／ARIA（Check 294，Rust CDP 真浏览器）
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          python -m pip install --disable-pip-version-check playwright
           # 测试步骤只产出测试 harness；浏览器验收需要真实二进制。
           cargo build --locked -p whcode-bin
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Force artifacts/web-ui-ci | Out-Null
-          $ws = Join-Path $env:RUNNER_TEMP "whcode-web-ui"
-          New-Item -ItemType Directory -Force $ws | Out-Null
-          # 让内核分配空闲端口，避免托管 runner 上固定端口冲突。
-          $probe = [System.Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-          $probe.Start()
-          $port = $probe.LocalEndpoint.Port
-          $probe.Stop()
-          $server = Start-Process -FilePath "target/debug/whcode.exe" `
-            -ArgumentList @("serve", "--web", "--bind", "127.0.0.1:$port", "--tls", "off", "--workspace", $ws) `
-            -PassThru
-          try {
-            python .github/scripts/web-ui-check.py `
-              --base-url "http://127.0.0.1:$port" `
-              --evidence artifacts/web-ui-ci/summary.json
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Write-Output "::notice title=Web tablist (Windows)::GO（键盘循环／RTL／焦点／ARIA 同步）"
-          } finally {
-            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
-          }
+          cargo build --locked -p whcode-dev --bin whcode-xtask --features web-cdp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Rust CDP（chromiumoxide，无 Playwright／Python）：自检启动 serve，证据写 summary.json。
+          & "target/debug/whcode-xtask.exe" web-a11y-check `
+            --exe "target/debug/whcode.exe" `
+            --out artifacts/web-ui-ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "::notice title=Web tablist (Windows)::GO（键盘循环／RTL／焦点／ARIA 同步）"
+
+      - name: Web 移动视口布局（FR-618，Rust CDP 真浏览器）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          & "target/debug/whcode-xtask.exe" web-mobile-check `
+            --exe "target/debug/whcode.exe" `
+            --out artifacts/web-mobile-ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "::notice title=Web mobile (Windows)::GO（三视口 × 两页：无溢出、命中区 ≥44px）"
 
       - name: 上传 Web tablist 浏览器证据
         if: matrix.platform == 'windows'
@@ -487,6 +484,14 @@ jobs:
           name: web-ui-ci-windows
           if-no-files-found: warn
           path: artifacts/web-ui-ci/
+
+      - name: 上传 Web 移动视口证据
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-mobile-ci-windows
+          if-no-files-found: warn
+          path: artifacts/web-mobile-ci/
 
       - name: 运行时 feature 门控测试（T110／ADR-029：默认构建外再验引擎路径）
         if: matrix.platform == 'windows'

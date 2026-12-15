@@ -2223,6 +2223,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **未取得**：其余 5 个脚本（`measure-nfr-budgets.py` 的 nfr205/206 局部缺口、
   `make-brand-assets.py`、`subset-fonts.py`，以及登记缺口的
   `web-ui-check.py`／`gui-probe.py`）、CI 仍安装 Python，故 Check 529 保持 missing。
+  **追加（2026-12-15，决策 2／10）**：`make-brand-assets.py`／`subset-fonts.py` 已于
+  2026-12-14 迁 Rust（`--features assets`）；`web-ui-check.py` 同日迁为 `web-a11y-check`／
+  `web-mobile-check`（`--features web-cdp`，chromiumoxide）并删除，CI 的 tablist 步骤不再
+  安装 Playwright。本机实跑 a11y 38 项 GO、mobile 三视口 × 两页 GO。剩余登记缺口为
+  `gui-probe.py` 与 `measure-nfr-budgets.py` 的 nfr205/206；Check 529 仍保持 missing。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

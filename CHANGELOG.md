@@ -13,6 +13,17 @@
 
 ### 变更
 
+- **Web 真浏览器验收迁 Rust CDP（2026-12-15，决策 2／10；Check 294／FR-618）**：
+  `web-ui-check.py`（Playwright）删除，由 `whcode-xtask web-a11y-check` 承接——chromiumoxide
+  驱动系统 Chrome，用 CDP 派发真实按键完成 tablist 键盘循环（方向键／Home／End 回绕）、
+  RTL 方向反转、`:focus-visible` 与 `setInterval` 不新增断言；`web-mobile-check` 同批收口
+  三视口（390×844／360×800／768×1024）× `/` 与 `/chat.html` 的无水平溢出与 ≥44px 命中区
+  （复选框按其包裹 label 计）。CSS 触摸档从 ≤767px 扩到 ≤1023px 含平板。两者共用
+  `web-cdp_common`（serve 生命周期＋按键注入＋JS 求值，`--features web-cdp` 特性门控）；
+  `platform-verification.yml` 的 tablist 与新增移动视口步骤改走 Rust，不再安装 Playwright。
+  本机实跑：a11y 38 项断言 GO、mobile 三视口 × 两页 GO（`artifacts/web-ui-ci/summary.json`）。
+  已知限制：证据截图改为视口捕获（整页捕获会扰动视口且不恢复）。
+
 - **Web 移动适配与 Rust CDP 检查（2026-12-15，决策 10／12）**：修复 ≤767px 抽屉被末尾
   860px 规则覆盖成整屏的级联缺陷；新增 100dvh、安全区内边距、触摸目标 ≥44px、iOS 聚焦
   16px 防缩放、横屏压缩与 `scroll-padding-block-end`。新增 `whcode-xtask web-mobile-check`

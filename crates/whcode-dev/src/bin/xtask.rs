@@ -24,7 +24,9 @@
 //! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）、
 //! `brand-assets`（品牌图标派生，`--features assets`）、
-//! `subset-fonts`（GUI 字体子集，`--features assets`）。
+//! `subset-fonts`（GUI 字体子集，`--features assets`）、
+//! `web-mobile-check`（移动视口布局真测，`--features web-cdp`）、
+//! `web-a11y-check`（tablist 键盘／RTL／ARIA 真浏览器验收，`--features web-cdp`）。
 //! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
 //!
 //! 用法（每条命令用反引号包起，避免 `<路径>` 被当作 HTML 标签解析）：
@@ -57,6 +59,8 @@
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline 路径] [--write-baseline 路径] [--json 路径] [--tolerance N] [--slack-ms N] [--self-test]`
 //! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]`
 //! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- subset-fonts [--out 目录] [--check]`
+//! - `cargo run --features web-cdp -p whcode-dev --bin whcode-xtask -- web-mobile-check [--exe 路径] [--out 目录] [--chrome 路径]`
+//! - `cargo run --features web-cdp -p whcode-dev --bin whcode-xtask -- web-a11y-check [--exe 路径] [--out 目录] [--chrome 路径]`
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -129,6 +133,12 @@ mod traceability;
 #[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
 #[cfg(feature = "web-cdp")]
+#[path = "xtask/web_a11y_check.rs"]
+mod web_a11y_check;
+#[cfg(feature = "web-cdp")]
+#[path = "xtask/web_cdp_common.rs"]
+mod web_cdp_common;
+#[cfg(feature = "web-cdp")]
 #[path = "xtask/web_mobile_check.rs"]
 mod web_mobile_check;
 #[cfg(feature = "web-smoke")]
@@ -149,7 +159,6 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 const PYTHON_ALLOWLIST: &[&str] = &[
     ".github/scripts/benchmarks/measure-nfr-budgets.py",
     ".github/scripts/gui-probe.py",
-    ".github/scripts/web-ui-check.py",
 ];
 
 const BANNED_WORDS: &[&str] = &["车道"];
@@ -587,6 +596,12 @@ fn main() {
         #[cfg(not(feature = "web-cdp"))]
         Some("web-mobile-check") => {
             Err("web-mobile-check 需要 --features web-cdp（chromiumoxide）".to_string())
+        }
+        #[cfg(feature = "web-cdp")]
+        Some("web-a11y-check") => web_a11y_check::run(&root, &args[1..]),
+        #[cfg(not(feature = "web-cdp"))]
+        Some("web-a11y-check") => {
+            Err("web-a11y-check 需要 --features web-cdp（chromiumoxide）".to_string())
         }
         #[cfg(feature = "bench-measure")]
         Some("measure-resources") => measure_resources::gate_measure_resources(&root, &args[1..]),

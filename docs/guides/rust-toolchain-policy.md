@@ -21,7 +21,7 @@
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
 | B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）、`package-windows.py`（2026-12-07）、`make-brand-assets.py`、`subset-fonts.py`（2026-12-14，`--features assets`） | `whcode-xtask clean/package-windows/fonts/setup/brand-assets/subset-fonts` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118）；品牌与字体产物与母版／字符集一致 |
-| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`；部分迁移：`benchmarks/pr-bench-gate.py`（逐字复刻 `platform.platform()` 的 runner_class）与 `benchmarks/measure-nfr-budgets.py` 的 nfr201/202（nfr205/206 局部缺口保留）；以及登记缺口的 `gui-probe.py`、`web-ui-check.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/pr-bench-gate/measure-nfr-budgets` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`、`web-ui-check.py`（2026-12-15，Rust CDP：`web-a11y-check`／`web-mobile-check`）；部分迁移：`benchmarks/pr-bench-gate.py`（逐字复刻 `platform.platform()` 的 runner_class）与 `benchmarks/measure-nfr-budgets.py` 的 nfr201/202（nfr205/206 局部缺口保留）；以及登记缺口的 `gui-probe.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/pr-bench-gate/measure-nfr-budgets/web-a11y-check/web-mobile-check` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
 迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
@@ -92,7 +92,7 @@ CPython MT19937 抽样序列与 OLS/无持续增长/清理周期判定、`clean`
 CI 的 `docs-gates` job 除 `coherence` 外全部改走 `whcode-xtask`；`platform-windows` lane
 的 eol／docs-style／knowing-first／adr-limits／standards-baseline／counts／traceability／
 workflows／check-actions 共 9 步也已切换（setup-windows-llvm、smoke-sensenova、
-web-ui-check、coherence 仍为 Python）。`frontend-budget` 子命令迁入
+coherence 仍为 Python；web-ui-check 已于 2026-12-15 迁为 Rust CDP）。`frontend-budget` 子命令迁入
 （`whcode-xtask frontend-budget [--selftest]`，58 个 xtask 单测），`platform-windows`
 lane 的前端预算步骤改用 Rust；gzip 由 `flate2` 计算，同输入比 Python `gzip.compress`
 小约 1—2%（本批 app 11566 vs 11795 B、chat 7979 vs 8175 B、CSS 6004 vs 6123 B），
@@ -168,17 +168,20 @@ desktop job 仍调 Python；CI 的 nfr201/202 步改走 Rust。2026-12-07 再迁
 `package-windows.py`（`whcode-xtask package-windows`：白名单打包、确定性 zip、
 仓库外安装验证与记录；与旧脚本同夹具对照：包内白名单一致、同 `SOURCE_DATE_EPOCH`
 两次打包字节一致、安装验证三条命令通过、`check-release --write` 四方一致）。
-其余 **3 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205/206 局部缺口）、
-`web-ui-check.py`、`gui-probe.py`。
+其余 **2 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205/206 局部缺口）、`gui-probe.py`。
+（`web-ui-check.py` 已于 2026-12-15 迁为 Rust CDP，见下。）
 2026-12-14 迁移并删除 `make-brand-assets.py`（`whcode-xtask brand-assets [--check]`，
 `--features assets`：image／ico／roxmltree，母版 SVG 解析与 ICO 编码纯 Rust，产物入库、
 `--check` 漂移门禁）与 `subset-fonts.py`（`whcode-xtask subset-fonts [--out] [--check]`，
 `--features assets`：allsorts 原生支持 CFF 故 OTF 保格式且体积更小，ttf-parser 只做字符→
 字形映射；新增自校验断言字符集全部保留）。字体子集化不再依赖 fonttools。
 
-其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）改为 Rust CDP 路线
-（`whcode-xtask web-mobile-check`，chromiumoxide，决策 10／2026-12-14 批准）：同批实施，
-移动端视口（390×844 等）真浏览器测试一并落地。`gui-probe.py`（OS 级按键注入与窗口探针）
+其中 `web-ui-check.py`（Playwright＋Chromium 驱动键盘／RTL／ARIA）已于 2026-12-15 迁为
+Rust CDP 并删除：`whcode-xtask web-a11y-check`（键盘循环／RTL／焦点／ARIA，证据
+`artifacts/web-ui-ci/summary.json`）与 `whcode-xtask web-mobile-check`（三视口布局与
+44px 命中区，决策 10）；两者共用 `web-cdp-common`（serve 生命周期＋按键注入），
+chromiumoxide 只挂 `web-cdp` 特性，CI 的 tablist 步骤不再 `pip install playwright`。
+`gui-probe.py`（OS 级按键注入与窗口探针）
 与 `measure-nfr-budgets.py` 的 nfr205/206（pywin32 控制台驱动）仍按 §5“无法在合理成本内
 等价迁移”条款**登记为缺口**：Windows 控制台输入注入无经审计的纯 Rust 等价物（`enigo`／
 `xcap` 只能覆盖按键与截像素统计，AttachConsole 语义需 Win32 调用，违反本仓零 unsafe 铁律）；

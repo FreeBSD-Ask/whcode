@@ -201,6 +201,8 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-pyth
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]   # 前端 JS／CSS／DOM 预算与禁用面（FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]   # TUI 三项可自动化冒烟（V-003，人工四项显式登记）
 cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke [--exe <路径>] [--json <路径>]   # 回环 TLS 三项冒烟（FR-603／ADR-116；特性默认关闭）
+cargo run --locked --quiet --features web-cdp -p whcode-dev --bin whcode-xtask -- web-a11y-check [--exe <路径>] [--out <目录>] [--chrome <路径>]   # tablist 键盘／RTL／焦点／ARIA 真浏览器验收（Check 294；chromiumoxide）
+cargo run --locked --quiet --features web-cdp -p whcode-dev --bin whcode-xtask -- web-mobile-check [--exe <路径>] [--out <目录>] [--chrome <路径>]   # 三视口布局与 ≥44px 命中区（FR-618；决策 10）
 ```
 
 **测试验收入口唯一（ADR-037）**：测试“通过”结论以 GitHub Actions 日志与 artifact 为准；

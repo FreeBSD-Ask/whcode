@@ -94,3 +94,9 @@ FR-615 要求界面文本支持简体中文与英语，并为其他语言预留 
   与 mcp.json 句式；ar 撤销规则、空态与毫秒拼写；zh 分享路径“不得已存在”歧义改为“不得
   预先存在”。键集合与占位符不变，PO 同批重生成。译文质量仍未经母语者逐条确认，本 ADR 的
   “待母语审校”限制不变。
+- 2026-12-15：Web 元素级 RTL 几何断言迁为 Rust CDP（决策 2）。原 `web-ui-check.py`
+  （Playwright）删除，断言由 `whcode-xtask web-a11y-check`（`--features web-cdp`，
+  chromiumoxide）承接：`dir="rtl"` 下侧栏在主区左侧、纵向 tab 顺序不变、`dir="ltr"`
+  对照相反，另含键盘循环、焦点可见与 `setInterval` 不新增；证据改为
+  `artifacts/web-ui-ci/summary.json` 与两张视口截图。判定语义不变，`web-mobile-check`
+  同批落地三视口布局与 ≥44px 命中区。

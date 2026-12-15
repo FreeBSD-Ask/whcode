@@ -890,25 +890,37 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
       max(var(--space-4), env(safe-area-inset-bottom))
       max(var(--space-3), env(safe-area-inset-left));
   }
-  /* 触摸目标 ≥44px（WCAG 2.5.8 目标尺寸的最小档）；键盘/屏幕阅读器不受影响。 */
-  button,
-  input,
-  select,
-  textarea,
-  #tabs button {
-    min-block-size: 44px;
-  }
-  /* iOS 聚焦时 ≥16px 才不自动缩放，避免虚拟键盘弹起后布局跳动。 */
-  textarea,
-  input,
-  select {
-    font-size: 16px;
-  }
+  /* 触摸目标与 iOS 输入字号在 ≤1023px 档统一处理（含平板），见下方触摸块。 */
   .conversation__dock {
     padding-block-end: max(var(--space-2), env(safe-area-inset-bottom));
   }
   /* 虚拟键盘弹起时保留输入区可滚入视口的余量（dvh 已随可视区变化）。 */
   .conversation__viewport { scroll-padding-block-end: 96px; }
+}
+
+/* 触摸档（≤1023px，含平板）：命中区 ≥44px（WCAG 2.5.8 最小档以上、Apple HIG 44pt），
+   复选框/单选按钮按其包裹 label 计命中区；iOS 输入 ≥16px 避免聚焦自动缩放。 */
+@media (max-width: 1023px) {
+  button,
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  #tabs button,
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-block-size: 44px;
+  }
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  textarea,
+  input,
+  select {
+    font-size: 16px;
+  }
 }
 
 /* 横屏手机：压缩纵向留白，把高度留给内容。 */

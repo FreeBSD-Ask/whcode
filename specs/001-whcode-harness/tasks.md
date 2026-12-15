@@ -4144,6 +4144,14 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：全仓工具链去 Python；目标：CI 与本机同源、判定等价；
   用户意图：工具链禁用 Python、一律 Rust；判据：迁移对照、契约、CI 无 Python；非目标：
   不顺手改门禁判定；手段后置——先迁门禁再迁发布与测量）
+  **追加（2026-12-15，决策 2／10）**：`web-ui-check.py` 迁为 Rust CDP 并删除——
+  `whcode-xtask web-a11y-check`（tablist 键盘／RTL／焦点／ARIA，证据 `summary.json`）与
+  `web-mobile-check`（三视口布局与 ≥44px 命中区）共用 `web-cdp-common`（serve 生命周期＋
+  真按键注入，chromiumoxide 只挂 `web-cdp` 特性）；CI 的 tablist 步骤改走 Rust，不再
+  `pip install playwright`。`PYTHON_ALLOWLIST` 3→2，仅剩 `gui-probe.py` 与
+  `measure-nfr-budgets.py`（nfr205/206）两项登记缺口；`toolchain-no-python` 登记原因同步
+  收缩。本机实跑：a11y 38 项断言 GO、mobile 三视口 × 两页 GO；Check 529 仍保持 `missing`
+  （不伪造清零）。
 
 - [x] T458（FR-829／TB-14／ADR-109）构建体积、缓存与及时清理：`Cargo.toml` 增
   `[profile.dev] debug = "line-tables-only"` 与 `[profile.release] strip = "symbols"`；
