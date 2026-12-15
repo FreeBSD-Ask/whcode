@@ -1446,6 +1446,12 @@ fn validate_ca_pem(
              如需停用内置库请把出站档位设为 system（ADR-040 决策 2）"
         )));
     }
+    if cert_count == 0 && kind == CaKind::Extra && !pem.trim().is_empty() {
+        return Err(WhError::parse_error(format!(
+            "{source} 非空但不含任何 CERTIFICATE 块；追加根证书要么留空（表示无追加），\
+             要么是完整的 PEM 证书链——不接受任意文本被当作“无追加”"
+        )));
+    }
     Ok(CaSummary {
         cert_count,
         sha256: sha256_hex(bytes),
@@ -3591,5 +3597,112 @@ mod tests {
             "内置资产不得含私钥块"
         );
         assert!(!BUILTIN_BUNDLE_VERSION.is_empty());
+    }
+
+    /// 追加 CA 缺失＝“无追加”（空串，不是错误）；内置缺失＝可操作错误。
+    #[test]
+    fn read_ca_distinguishes_missing_extra_from_missing_builtin() {
+        let workspace = TempWorkspace::new("read-ca-shapes");
+        let paths = workspace.paths();
+        let missing = read_ca(&paths, CaKind::Extra).expect("追加缺失应返回空串");
+        assert_eq!(missing, "", "追加 CA 不存在＝无追加");
+        let err = read_ca(&paths, CaKind::Builtin).expect_err("内置缺失必须报错");
+        assert_eq!(err.code, ErrorCode::IoError);
+        assert!(err.message.contains("ca-builtin.pem"), "{}", err.message);
+
+        std::fs::create_dir_all(&paths.dir).expect("创建目录");
+        write_file(&paths.extra_ca(), b"not a pem\n");
+        let garbage = read_ca(&paths, CaKind::Extra).expect_err("非空非 PEM 必须报错");
+        assert_eq!(garbage.code, ErrorCode::ParseError);
+        assert!(
+            garbage.message.contains("不含任何 CERTIFICATE 块"),
+            "{}",
+            garbage.message
+        );
+
+        write_file(&paths.extra_ca(), pem_block("PRIVATE KEY").as_bytes());
+        let corrupt = read_ca(&paths, CaKind::Extra).expect_err("追加含私钥必须报错");
+        assert_eq!(corrupt.code, ErrorCode::ParseError);
+    }
+
+    /// describe_ca：内置缺失时报错，不产出“错误的空”摘要。
+    #[test]
+    fn describe_ca_rejects_missing_builtin() {
+        let workspace = TempWorkspace::new("describe-ca");
+        let paths = workspace.paths();
+        let err = describe_ca(&paths, CaKind::Builtin).expect_err("内置缺失须报错");
+        assert_eq!(err.code, ErrorCode::IoError);
+        assert!(err.message.contains("ca-builtin.pem"), "{}", err.message);
+    }
+
+    /// 出站 system 档位：状态读取系统根证书库，不回落内置库。
+    #[test]
+    fn status_system_outbound_reads_system_roots_without_builtin_fallback() {
+        let workspace = TempWorkspace::new("system-outbound");
+        let paths = workspace.paths();
+        std::fs::create_dir_all(&paths.dir).expect("创建目录");
+        let settings = TlsSettings {
+            outbound: TrustMode::System,
+            ..TlsSettings::default()
+        };
+        write_file(&paths.settings(), &settings_bytes(&settings));
+        let status = status(&paths, NOW_MS).expect("system 档位状态");
+        assert_eq!(status.outbound.mode, TrustMode::System);
+        assert_eq!(status.outbound.source, "system");
+        // 系统库不可用时份数记 unknown（None）并带说明；可用时为 Some——两者都不得伪装成内置库。
+        assert!(
+            status.outbound.system_root_count.is_some() || !status.notes.is_empty(),
+            "系统档位必须给出份数或可操作说明"
+        );
+    }
+
+    /// 种子清单缺失：副本与内置一致时补写清单；副本损坏时保留用户文件并显式报告不可用。
+    #[test]
+    fn missing_seed_manifest_and_corrupt_copy_are_reported_without_overwrite() {
+        let workspace = TempWorkspace::new("seed-manifest");
+        let paths = workspace.paths();
+        initialize(&workspace);
+
+        std::fs::remove_file(paths.seed_manifest()).expect("删除清单");
+        let report = ensure_initialized(&paths, &required_sans(), NOW_MS).expect("补写清单");
+        assert!(paths.seed_manifest().is_file(), "副本一致时应补写种子清单");
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|note| note.contains("补写种子清单")),
+            "补写须有可归因提示：{:?}",
+            report.notes
+        );
+
+        write_file(&paths.builtin_ca(), b"not a pem\n");
+        std::fs::remove_file(paths.seed_manifest()).expect("删除清单");
+        let report =
+            ensure_initialized(&paths, &required_sans(), NOW_MS).expect("损坏副本不阻断初始化");
+        assert_eq!(
+            std::fs::read(paths.builtin_ca()).expect("副本保留"),
+            b"not a pem\n",
+            "不得静默覆盖用户文件"
+        );
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|note| note.contains("内置根证书副本不可用")),
+            "不可用副本必须显式报告：{:?}",
+            report.notes
+        );
+    }
+
+    /// 设置文件损坏 JSON 时 load_settings 报 parse_error，不静默回退默认。
+    #[test]
+    fn load_settings_reports_corrupt_json_instead_of_falling_back() {
+        let workspace = TempWorkspace::new("settings-corrupt");
+        let paths = workspace.paths();
+        std::fs::create_dir_all(&paths.dir).expect("创建目录");
+        write_file(&paths.settings(), b"{ not valid json");
+        let err = load_settings(&paths).expect_err("损坏设置必须报错");
+        assert_eq!(err.code, ErrorCode::ParseError);
+        assert!(!err.retryable, "配置错误不可重试");
     }
 }

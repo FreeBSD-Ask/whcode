@@ -13,6 +13,11 @@
 
 ### 变更
 
+- **覆盖率转绿与 CA 校验缺陷修复（2026-12-15）**：`whcode-xtask coverage` 在隔离树实跑
+  app 90.01%（26073/28968）、store 90.52%（12366/13661），双 crate 均达 90% 阈值；
+  新增 5 项 cert 测试覆盖缺失文件、损坏设置、system 档位与种子清单补写路径。
+  同时修复 `validate_ca_pem` 对追加 CA 的“错误的空”：非空但不含 CERTIFICATE 块的文本
+  原先被当作“无追加”接受，现返回 parse_error（空文件仍表示无追加）。
 - **开源治理与供应链（2026-12-15）**：新增 `CODE_OF_CONDUCT.md`（Contributor Covenant 2.1）；
   新增 `deny.toml`（cargo-deny：advisory／license／bans／sources；许可白名单＋两条带理由的
   Linux 开发期 copyleft 例外），CI 新增 `supply-chain` job；修复 26 处 rustdoc 断链／
