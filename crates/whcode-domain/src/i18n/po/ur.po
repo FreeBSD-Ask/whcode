@@ -431,6 +431,9 @@ msgstr "ڈرائی رن: سیشن {session} حذف ہوگا ({events} ایونٹ
 msgid "cui.deleted"
 msgstr "سیشن {session} حذف ہو گیا"
 
+msgid "cui.edit.plan"
+msgstr "ترمیم منصوبہ seq={seq} rewind_to={rewind} مسودہ {chars} حروف"
+
 msgid "cui.empty"
 msgstr "(کوئی ریکارڈ نہیں)"
 
@@ -2344,6 +2347,15 @@ msgstr "منظوری زیر التوا"
 
 msgid "web.approval.tool"
 msgstr "ٹول"
+
+msgid "web.chat.edit"
+msgstr "ترمیم"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} میں ترمیم: بھیجنے سے پہلے {seq} پر واپسی"
+
+msgid "web.chat.edit_failed"
+msgstr "ترمیم دستیاب نہیں: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "رول بیک ابھی نہیں بنایا گیا (جان بوجھ کر کمی): صرف براؤزنگ اور ڈیلٹا خلاصے"

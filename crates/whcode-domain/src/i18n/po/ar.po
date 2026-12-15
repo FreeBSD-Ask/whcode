@@ -431,6 +431,9 @@ msgstr "تشغيل تجريبي: ستُحذف الجلسة {session} ({events} �
 msgid "cui.deleted"
 msgstr "حُذفت الجلسة {session}"
 
+msgid "cui.edit.plan"
+msgstr "خطة التحرير seq={seq} rewind_to={rewind} المسودة {chars} حرفًا"
+
 msgid "cui.empty"
 msgstr "(لا سجلات)"
 
@@ -2344,6 +2347,15 @@ msgstr "بانتظار الموافقة"
 
 msgid "web.approval.tool"
 msgstr "الأداة"
+
+msgid "web.chat.edit"
+msgstr "تحرير"
+
+msgid "web.chat.edit_armed"
+msgstr "تحرير {message}: يتم الرجوع إلى {seq} قبل الإرسال"
+
+msgid "web.chat.edit_failed"
+msgstr "التحرير غير متاح: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "التراجع غير منفَّذ (تدهور صريح): التصفح وملخصات الفروق فقط"

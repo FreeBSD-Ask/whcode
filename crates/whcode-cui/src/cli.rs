@@ -486,6 +486,15 @@ pub enum SessionCommand {
         #[arg(long)]
         title: Option<String>,
     },
+    /// 生成编辑用户消息的回退计划（T464／FR-834；只预览，不改消息与游标）。
+    Edit {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 目标用户消息 ID（`MSG-<seq>`；只有最后一条可编辑）。
+        #[arg(long)]
+        message: String,
+    },
     /// 恢复文件前像（破坏族：默认 dry-run，--yes 执行；FR-776）。
     Restore {
         /// 会话 ID。

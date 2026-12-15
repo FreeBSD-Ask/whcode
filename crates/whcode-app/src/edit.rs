@@ -110,6 +110,59 @@ pub struct EditApplied {
     pub restored_files: usize,
 }
 
+/// 编辑入口的判定（T464／FR-834）：以消息 ID（`MSG-<seq>`）为输入，先按投影的
+/// `can_edit` 单一裁决点判定，再给出回退计划。
+///
+/// Web／CUI 的编辑入口都经本函数消费 `can_edit`：非最后一条用户消息或回合进行中
+/// 一律拒绝，不进入回退、不改消息与游标。
+///
+/// # Errors
+///
+/// 消息 ID 非法、投影不可读、消息不在有效对话区、不可编辑（含回合进行中）或
+/// [`plan_edit`] 的拒绝条件时返回 [`WhError`]。
+pub fn chat_edit_plan(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    message_id: &str,
+) -> Result<EditPlan, WhError> {
+    let Some(seq) = rewind::message_seq(message_id) else {
+        return Err(edit_err(format!(
+            "消息 ID 形如 MSG-<seq>（实际 {message_id}）"
+        )));
+    };
+    let snapshot = crate::projection::projection_snapshot(
+        conn,
+        policy,
+        actor,
+        session_id,
+        MAX_EDIT_SCAN_MESSAGES,
+    )?;
+    let mut found = None;
+    for row in &snapshot.rows {
+        if let crate::projection::ProjectionRow::UserInput {
+            message_id: id,
+            can_edit,
+            ..
+        } = row
+            && id == message_id
+        {
+            found = Some(*can_edit);
+            break;
+        }
+    }
+    match found {
+        None => Err(edit_err(format!(
+            "消息 {message_id} 不在有效对话区（已回退或不是用户消息），不能编辑"
+        ))),
+        Some(false) => Err(edit_err(
+            "只有最后一条用户消息可编辑，且当前回合不得进行中（can_edit=false）",
+        )),
+        Some(true) => plan_edit(conn, policy, actor, session_id, seq),
+    }
+}
+
 /// 执行编辑：先按需重置被回退轮次改过的文件，再回退对话到目标边界。
 ///
 /// 顺序固定为“先文件、后对话”：文件恢复失败即中止，不产生回退事件（对话保持原样）；
@@ -457,5 +510,89 @@ mod tests {
         let actor = actor_with_all_capabilities("tester");
         let err = plan_edit(&conn, &DefaultPolicy, &actor, "S-missing", 1).expect_err("会话不存在");
         assert_eq!(err.code, ErrorCode::NotFound);
+    }
+
+    /// T464／FR-834：Web／CUI 编辑入口按投影 `can_edit` 裁决——只有最后一条用户
+    /// 消息可进入回退计划；更早的消息与非法 ID 一律拒绝。
+    #[test]
+    fn chat_edit_plan_consumes_can_edit() {
+        let mut conn = migrated();
+        create_session_with_id(&conn, "S-1", "编辑会话", "active", 1_000).expect("创建");
+        let first = seed_turn(&mut conn, "req-1", "第一轮", "user");
+        let second = seed_turn(&mut conn, "req-2", "第二轮", "user");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+
+        let plan = chat_edit_plan(&conn, &policy, &actor, "S-1", &format!("MSG-{second}"))
+            .expect("最后一条用户消息可编辑");
+        assert_eq!(plan.message_seq, second);
+        assert_eq!(plan.draft, "第二轮");
+        assert!(plan.rewind_to_seq < second, "回退边界必须在目标消息之前");
+
+        let older = chat_edit_plan(&conn, &policy, &actor, "S-1", &format!("MSG-{first}"));
+        assert!(older.is_err(), "非最后一条用户消息必须拒绝");
+
+        assert!(
+            chat_edit_plan(&conn, &policy, &actor, "S-1", "MSG-x").is_err(),
+            "非法消息 ID 必须拒绝"
+        );
+        assert!(
+            chat_edit_plan(&conn, &policy, &actor, "S-1", "MSG-999").is_err(),
+            "不存在的消息必须拒绝"
+        );
+    }
+
+    /// T464／FR-834：编辑只移动回退边界——原消息全部保留、事件表不改写；
+    /// 回退后继续追加的新轮次仍在有效区内（游标不漂移）。
+    #[test]
+    fn apply_edit_preserves_messages_and_cursor() {
+        let mut conn = migrated();
+        create_session_with_id(&conn, "S-1", "编辑会话", "active", 1_000).expect("创建");
+        let first = seed_turn(&mut conn, "req-1", "第一轮", "user");
+        let second = seed_turn(&mut conn, "req-2", "第二轮", "user");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let before =
+            crate::llm::conversation_tail(&conn, &policy, &actor, "S-1", 100).expect("编辑前历史");
+        let applied = apply_edit(
+            &conn,
+            &policy,
+            &actor,
+            "S-1",
+            second,
+            false,
+            std::path::Path::new("."),
+        )
+        .expect("回退");
+        assert_eq!(applied.restored_files, 0, "未勾选重置文件不改工作区");
+        assert!(applied.rewind.rewind_seq.is_some(), "回退落事件");
+        let after =
+            crate::llm::conversation_tail(&conn, &policy, &actor, "S-1", 100).expect("编辑后历史");
+        assert_eq!(after.len(), 1, "回退只移出上下文：有效区仅剩第一轮");
+        assert_eq!(after[0].content, "第一轮");
+        // 消息表不改写：被移出有效区的消息仍在存储里。
+        let raw = whcode_store::query::messages_page(
+            &conn,
+            "S-1",
+            whcode_store::query::Direction::Forward,
+            None,
+            100,
+        )
+        .expect("原始消息页");
+        assert_eq!(raw.items.len(), before.len(), "回退不删消息");
+        assert!(
+            raw.items.iter().any(|row| row.content_ref == "第二轮"),
+            "被编辑的消息仍保留在存储"
+        );
+        let boundary = crate::rewind::active_boundary(&conn, "S-1").expect("边界");
+        assert!(boundary.is_some(), "回退后有边界");
+        assert!(
+            crate::rewind::seq_is_active(first, boundary),
+            "被编辑轮次之前的消息仍在有效区"
+        );
+        assert!(
+            !crate::rewind::seq_is_active(second, boundary),
+            "被编辑的用户消息移出有效区（事件仍保留）"
+        );
     }
 }

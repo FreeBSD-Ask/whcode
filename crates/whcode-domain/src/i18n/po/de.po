@@ -431,6 +431,9 @@ msgstr "dry-run: Sitzung {session} würde gelöscht ({events} Ereignisse, {tasks
 msgid "cui.deleted"
 msgstr "Sitzung {session} gelöscht"
 
+msgid "cui.edit.plan"
+msgstr "Bearbeitungsplan seq={seq} rewind_to={rewind} Entwurf {chars} Zeichen"
+
 msgid "cui.empty"
 msgstr "(keine Einträge)"
 
@@ -2344,6 +2347,15 @@ msgstr "Genehmigung ausstehend"
 
 msgid "web.approval.tool"
 msgstr "Werkzeug"
+
+msgid "web.chat.edit"
+msgstr "Bearbeiten"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} wird bearbeitet: vor dem Senden Rücksprung zu {seq}"
+
+msgid "web.chat.edit_failed"
+msgstr "Bearbeiten nicht verfügbar: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Rollback ist nicht implementiert (ausdrückliche Einschränkung): nur Ansicht und Delta-Zusammenfassungen"

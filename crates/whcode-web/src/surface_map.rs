@@ -96,6 +96,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         // ── 孤儿修复：已实现路由补登记（ADR-089 批 2） ─────────────────
         ("GET", "/api/plan") | ("POST", "/api/plan") => Some("session.plan"),
         ("GET", "/api/rewind") | ("POST", "/api/rewind") => Some("session.rewind"),
+        // 编辑入口（T464／FR-834）：只给回退计划，权限与面同 session.rewind。
+        ("POST", "/api/chat/edit") => Some("session.rewind"),
         ("GET", "/api/preimages") => Some("view.preimages"),
         ("GET", "/api/deliverables") => Some("view.deliverables"),
         ("GET", "/api/ledger") => Some("view.ledger"),
@@ -225,6 +227,7 @@ mod tests {
             ("POST", "/api/plan", "session.plan"),
             ("GET", "/api/rewind", "session.rewind"),
             ("POST", "/api/rewind", "session.rewind"),
+            ("POST", "/api/chat/edit", "session.rewind"),
             ("GET", "/api/preimages", "view.preimages"),
             ("GET", "/api/deliverables", "view.deliverables"),
             ("GET", "/api/ledger", "view.ledger"),

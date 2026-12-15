@@ -431,6 +431,9 @@ msgstr "dry-run: сессия {session} будет удалена (событи�
 msgid "cui.deleted"
 msgstr "Сессия {session} удалена"
 
+msgid "cui.edit.plan"
+msgstr "план редактирования seq={seq} rewind_to={rewind} черновик {chars} символов"
+
 msgid "cui.empty"
 msgstr "(нет записей)"
 
@@ -2344,6 +2347,15 @@ msgstr "Ожидает одобрения"
 
 msgid "web.approval.tool"
 msgstr "Инструмент"
+
+msgid "web.chat.edit"
+msgstr "Редактировать"
+
+msgid "web.chat.edit_armed"
+msgstr "Редактирование {message}: перед отправкой откат к {seq}"
+
+msgid "web.chat.edit_failed"
+msgstr "Редактирование недоступно: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Откат не реализован (явная деградация): доступны только просмотр и сводки изменений"

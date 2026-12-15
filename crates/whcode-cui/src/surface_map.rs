@@ -37,6 +37,8 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::PermissionMode { .. } => "session.permission_mode",
             SessionCommand::Goal { .. } => "session.goal",
             SessionCommand::Rewind { .. } => "session.rewind",
+            // 编辑入口（T464／FR-834）：只给回退计划，权限与面同 session.rewind。
+            SessionCommand::Edit { .. } => "session.rewind",
             SessionCommand::Restore { .. } => "session.restore",
             SessionCommand::Rename { .. } => "session.rename",
             SessionCommand::Archive { .. } => "session.archive",

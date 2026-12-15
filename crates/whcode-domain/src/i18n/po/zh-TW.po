@@ -431,6 +431,9 @@ msgstr "試執行：將刪除工作階段 {session}（事件 {events} 筆、任�
 msgid "cui.deleted"
 msgstr "已刪除工作階段 {session}"
 
+msgid "cui.edit.plan"
+msgstr "編輯計畫 seq={seq} rewind_to={rewind} 草稿 {chars} 字元"
+
 msgid "cui.empty"
 msgstr "（無記錄）"
 
@@ -2344,6 +2347,15 @@ msgstr "待審批"
 
 msgid "web.approval.tool"
 msgstr "工具"
+
+msgid "web.chat.edit"
+msgstr "編輯"
+
+msgid "web.chat.edit_armed"
+msgstr "編輯 {message}：傳送前先回退到 {seq}"
+
+msgid "web.chat.edit_failed"
+msgstr "編輯不可用：{error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "尚未實作復原（明確降級）：僅提供瀏覽與差異摘要"

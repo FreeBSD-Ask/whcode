@@ -431,6 +431,9 @@ msgstr "simulasi: akan menghapus sesi {session} ({events} peristiwa, {tasks} tug
 msgid "cui.deleted"
 msgstr "Sesi dihapus {session}"
 
+msgid "cui.edit.plan"
+msgstr "rencana edit seq={seq} rewind_to={rewind} draf {chars} karakter"
+
 msgid "cui.empty"
 msgstr "(tanpa catatan)"
 
@@ -2344,6 +2347,15 @@ msgstr "Persetujuan tertunda"
 
 msgid "web.approval.tool"
 msgstr "Alat"
+
+msgid "web.chat.edit"
+msgstr "Edit"
+
+msgid "web.chat.edit_armed"
+msgstr "Mengedit {message}: kembali ke {seq} sebelum mengirim"
+
+msgid "web.chat.edit_failed"
+msgstr "Edit tidak tersedia: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Pengembalian tidak diterapkan (degradasi eksplisit): hanya penjelajahan dan ringkasan delta"

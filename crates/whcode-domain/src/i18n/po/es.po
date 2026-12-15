@@ -431,6 +431,9 @@ msgstr "dry-run: se eliminaría la sesión {session} ({events} eventos, {tasks} 
 msgid "cui.deleted"
 msgstr "Sesión {session} eliminada"
 
+msgid "cui.edit.plan"
+msgstr "plan de edición seq={seq} rewind_to={rewind} borrador {chars} caracteres"
+
 msgid "cui.empty"
 msgstr "(sin registros)"
 
@@ -2344,6 +2347,15 @@ msgstr "Aprobación pendiente"
 
 msgid "web.approval.tool"
 msgstr "Herramienta"
+
+msgid "web.chat.edit"
+msgstr "Editar"
+
+msgid "web.chat.edit_armed"
+msgstr "Editando {message}: se retrocede a {seq} antes de enviar"
+
+msgid "web.chat.edit_failed"
+msgstr "Edición no disponible: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "La reversión no está implementada (degradación explícita): solo consulta y resúmenes de diferencias"

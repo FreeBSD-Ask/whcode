@@ -431,6 +431,9 @@ msgstr "simulation : la session {session} serait supprimée ({events} événemen
 msgid "cui.deleted"
 msgstr "Session {session} supprimée"
 
+msgid "cui.edit.plan"
+msgstr "plan d’édition seq={seq} rewind_to={rewind} brouillon {chars} caractères"
+
 msgid "cui.empty"
 msgstr "(aucun enregistrement)"
 
@@ -2344,6 +2347,15 @@ msgstr "Approbation en attente"
 
 msgid "web.approval.tool"
 msgstr "Outil"
+
+msgid "web.chat.edit"
+msgstr "Modifier"
+
+msgid "web.chat.edit_armed"
+msgstr "Modification de {message} : retour à {seq} avant envoi"
+
+msgid "web.chat.edit_failed"
+msgstr "Modification indisponible : {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Le retour arrière n'est pas implémenté (dégradation explicite) : consultation et résumés d'écarts uniquement"

@@ -431,6 +431,9 @@ msgstr "simulação: excluiria a sessão {session} ({events} eventos, {tasks} ta
 msgid "cui.deleted"
 msgstr "Sessão excluída {session}"
 
+msgid "cui.edit.plan"
+msgstr "plano de edição seq={seq} rewind_to={rewind} rascunho {chars} caracteres"
+
 msgid "cui.empty"
 msgstr "(sem registros)"
 
@@ -2344,6 +2347,15 @@ msgstr "Aprovação pendente"
 
 msgid "web.approval.tool"
 msgstr "Ferramenta"
+
+msgid "web.chat.edit"
+msgstr "Editar"
+
+msgid "web.chat.edit_armed"
+msgstr "Editando {message}: volta a {seq} antes de enviar"
+
+msgid "web.chat.edit_failed"
+msgstr "Edição indisponível: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "A reversão não está implementada (degradação explícita): apenas navegação e resumos de delta"

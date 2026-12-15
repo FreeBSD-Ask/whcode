@@ -2105,6 +2105,29 @@ fn session_command(
                 line.to_string(),
             ))
         }
+        SessionCommand::Edit { session, message } => {
+            // 编辑入口（T464／FR-834）：消费投影 can_edit——只有最后一条用户消息且无
+            // 进行中回合才给回退计划；回退与重发由 `session rewind`／`llm run` 继续。
+            let conn = open_db(workspace, config)?;
+            let plan = whcode_app::edit::chat_edit_plan(&conn, policy, actor, session, message)?;
+            let line = texts.resolve_fmt(
+                "cui.edit.plan",
+                &[
+                    ("seq", &plan.message_seq.to_string()),
+                    ("rewind", &plan.rewind_to_seq.to_string()),
+                    ("chars", &plan.draft.chars().count().to_string()),
+                ],
+            );
+            Ok((
+                json!({
+                    "session": session,
+                    "message_seq": plan.message_seq,
+                    "rewind_to_seq": plan.rewind_to_seq,
+                    "draft": plan.draft,
+                }),
+                line.to_string(),
+            ))
+        }
         SessionCommand::Rewind { session, to_seq } => {
             // 对话剪枝（T288／FR-775／ADR-068）：只落边界，事件与消息全部保留。
             let conn = open_db(workspace, config)?;
@@ -3244,6 +3267,107 @@ mod tests {
                 &texts,
             );
             assert!(result.is_err(), "{bad:?} 必须拒绝");
+        }
+    }
+
+    /// 编辑入口（T464／FR-834）：`session edit` 只给回退计划（消费投影 can_edit），
+    /// 最后一条用户消息通过、更早的消息与非法 ID 拒绝。
+    #[test]
+    fn session_edit_returns_plan_only_for_last_user_message() {
+        use whcode_domain::EventKind;
+        use whcode_store::turn::{TurnEventDraft, TurnMessageDraft, append_turn};
+
+        let workspace = temp_workspace("edit");
+        let texts = whcode_domain::i18n::I18n::default();
+        let create = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "编辑会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("创建会话");
+        let id = create.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+
+        let config = super::config_for(&workspace);
+        let mut conn = super::open_db(&workspace, &config).expect("打开库");
+        let mut seed = |request: &str, prompt: &str| -> i64 {
+            let started = append_turn(
+                &mut conn,
+                &id,
+                &[TurnEventDraft {
+                    kind: EventKind::TurnStarted,
+                    request_id: Some(request.to_string()),
+                    tool_call_id: None,
+                    payload: serde_json::json!({}),
+                }],
+                &[TurnMessageDraft {
+                    role: "user",
+                    content: prompt.to_string(),
+                    token_count: None,
+                    parent_id: None,
+                    tool_call_id: None,
+                    tool_calls_json: None,
+                }],
+            )
+            .expect("追加开始");
+            append_turn(
+                &mut conn,
+                &id,
+                &[TurnEventDraft {
+                    kind: EventKind::TurnFinished,
+                    request_id: Some(request.to_string()),
+                    tool_call_id: None,
+                    payload: serde_json::json!({"termination_reason": "completed"}),
+                }],
+                &[],
+            )
+            .expect("追加结束");
+            *started.seqs.last().expect("用户消息 seq")
+        };
+        let first = seed("req-1", "第一问");
+        let second = seed("req-2", "第二问");
+        drop(conn);
+
+        let (value, human) = execute(
+            &Command::Session {
+                command: SessionCommand::Edit {
+                    session: id.clone(),
+                    message: format!("MSG-{second}"),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("最后一条可编辑");
+        assert_eq!(value["draft"], "第二问");
+        assert_eq!(value["message_seq"], second);
+        assert!(
+            value["rewind_to_seq"]
+                .as_i64()
+                .is_some_and(|seq| seq < second),
+            "回退边界必须在目标之前"
+        );
+        assert!(!human.is_empty(), "计划必须有可读反馈");
+
+        for message in [format!("MSG-{first}"), "MSG-x".to_string()] {
+            let result = execute(
+                &Command::Session {
+                    command: SessionCommand::Edit {
+                        session: id.clone(),
+                        message,
+                    },
+                },
+                &workspace,
+                &texts,
+            );
+            assert!(result.is_err(), "非最后一条或非法 ID 必须拒绝");
         }
     }
 

@@ -116,6 +116,28 @@ const clearServerHistory = () => {
   timeline.querySelectorAll("[data-role=entry]").forEach((node) => node.remove());
 };
 
+// 编辑态（T464／FR-834）：点击“编辑”后记下回退边界，下一次发送先执行
+// `POST /api/rewind` 再走原有发送；改触发一次即消费，不常驻。
+let editPlan = null;
+
+async function armEdit(messageId) {
+  const response = await fetch(apiUrl("/api/chat/edit"), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ session, message: messageId }),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(payload.message ?? payload.error?.message ?? response.status);
+  }
+  editPlan = { messageId, rewindToSeq: payload.rewind_to_seq };
+  document.getElementById("chat-prompt").value = payload.draft ?? "";
+  status.textContent = t("web.chat.edit_armed", "编辑 {message}：发送时先回退到 {seq}", {
+    message: messageId,
+    seq: payload.rewind_to_seq,
+  });
+}
+
 const projectionRowNode = (row) => {
   switch (row.kind) {
     case "turn_header": {
@@ -135,6 +157,22 @@ const projectionRowNode = (row) => {
       tag.textContent = `[${t("web.projection.role_user", "用户")}] `;
       line.appendChild(tag);
       line.appendChild(document.createTextNode(row.text ?? ""));
+      // 编辑入口（T464／FR-834）：只有投影标记 can_edit 的最后一条用户输入出现按钮；
+      // 点击取回退计划，发送时先 rewind 到计划边界再发。
+      if (row.can_edit) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "proj-edit";
+        edit.textContent = t("web.chat.edit", "编辑");
+        edit.addEventListener("click", () => {
+          armEdit(row.message_id).catch((error) => {
+            status.textContent = t("web.chat.edit_failed", "编辑不可用：{error}", {
+              error: error.message,
+            });
+          });
+        });
+        line.appendChild(edit);
+      }
       return line;
     }
     case "assistant_text": {
@@ -620,6 +658,30 @@ form.addEventListener("submit", async (event) => {
   const thinking = thinkingSelect.hidden ? "" : thinkingSelect.value;
   const prompt = document.getElementById("chat-prompt").value.trim();
   if (!provider || !prompt || !session) return;
+  // 编辑态（T464／FR-834）：先回退到计划边界，再走原有发送；回退失败即不发送。
+  if (editPlan) {
+    try {
+      const rewind = await fetch("/api/rewind", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ session, to_seq: editPlan.rewindToSeq }),
+      });
+      const rewindBody = await rewind.json().catch(() => ({}));
+      editPlan = null;
+      if (!rewind.ok) {
+        status.textContent = t("web.chat.edit_failed", "编辑不可用：{error}", {
+          error: rewindBody.message ?? rewind.status,
+        });
+        return;
+      }
+    } catch (error) {
+      editPlan = null;
+      status.textContent = t("web.chat.edit_failed", "编辑不可用：{error}", {
+        error: error.message,
+      });
+      return;
+    }
+  }
   status.textContent = "生成中…";
   resetLive();
   startApprovalWatch();

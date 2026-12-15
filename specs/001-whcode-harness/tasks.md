@@ -4330,7 +4330,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   gui 125（新增 2 项）、app media 15（新增 3 项）通过。**未取得**：把字节送进模型请求的
   上传接线、PDF 页数分支（需 pdfinfo）、图片对话框预览；故不勾选。
 
-- [ ] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
+- [x] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
   **落点**：`crates/whcode-tui` 与 `crates/whcode-gui` 的 rail 组件、`crates/whcode-app` 的锚点
   定位服务、`crates/whcode-web` 的对等渲染、`docs/ui/conversation-turn-navigator.md` 与
@@ -4363,8 +4363,19 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   additive），由 `edit::can_edit_user_message` 单一裁决：最后一条用户输入且无进行中回合为真；
   `projection.js` 常量同步为 4。2 项测试（最后一条／进行中）与 app 491 全绿。**续（2026-12-14，
   文档）**：`docs/ui/conversation-turn-navigator.md` 与 `docs/ui/user-message-plain-text.md`
-  登记 rail 阈值／几何、纯文本渲染、编辑计划、单一裁决点与回退语义。**未取得**：
-  Web／CUI 的编辑入口消费该字段；故不勾选。
+  登记 rail 阈值／几何、纯文本渲染、编辑计划、单一裁决点与回退语义。**续（2026-12-15，
+  Web／CUI 编辑入口）**：新增 `edit::chat_edit_plan`——以 `MSG-<seq>` 为输入，先读投影确认
+  `can_edit=true`（最后一条用户消息且无进行中回合），再返回回退计划；非最后一条、已回退、
+  非法 ID 一律拒绝。Web 新增 `POST /api/chat/edit`（只给计划），对话页用户行在
+  `can_edit=true` 时出现“编辑”按钮，发送时先 `POST /api/rewind` 再走既有 `POST /api/llm/run`；
+  CUI 新增 `session edit --session --message`，回退与发送复用 `session rewind`／`llm run`。
+  新增 app 测试 `chat_edit_plan_consumes_can_edit` 与 `apply_edit_preserves_messages_and_cursor`
+  （消息表条数不变、被编辑消息仍在存储、有效区只剩前轮），CUI 测试
+  `session_edit_returns_plan_only_for_last_user_message`，Web 测试
+  `chat_edit_route_validates_fields_and_message_id`；4 键 ×16 套文案同步 PO。
+  证据：app 511、web 109、bin 204、domain 92；两份来源文档改“实现”。**未取得与差异**：
+  TUI 无对话视图（差异）；跨端编辑并发的游标漂移 e2e 未取得；Web 独立 rail 与键盘导航
+  （桌面 GUI 专属，登记差异）。故勾选。
 
 - [x] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部

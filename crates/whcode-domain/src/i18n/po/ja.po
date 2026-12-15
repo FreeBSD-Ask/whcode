@@ -431,6 +431,9 @@ msgstr "dry-run：セッション {session} を削除します（イベント {e
 msgid "cui.deleted"
 msgstr "セッション {session} を削除しました"
 
+msgid "cui.edit.plan"
+msgstr "編集計画 seq={seq} rewind_to={rewind} 草稿 {chars} 文字"
+
 msgid "cui.empty"
 msgstr "（レコードなし）"
 
@@ -2344,6 +2347,15 @@ msgstr "承認待ち"
 
 msgid "web.approval.tool"
 msgstr "ツール"
+
+msgid "web.chat.edit"
+msgstr "編集"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} を編集中：送信前に {seq} まで戻します"
+
+msgid "web.chat.edit_failed"
+msgstr "編集できません：{error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "ロールバックは未実装です（明示的な制限）：参照と差分の要約のみ利用できます"

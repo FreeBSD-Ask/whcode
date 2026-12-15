@@ -2330,7 +2330,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （工作区校验＋单件上限，不截断）。gui 125、app media 15 通过。**未取得**：
   上传字节进模型请求、PDF 页数分支、图片对话框预览；故不勾选。
 
-- [ ] Check 536: [missing] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
+- [x] Check 536: [exercised] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在
   两个及以上可导航 query 且宽度达 800px 时显示、低于阈值不预留占位；`actions.canEdit` 由投影
   裁决；编辑提交保留原消息与游标、事件表无改写。（来源：任务书 v6 TB-17；ADR-123）
@@ -2344,7 +2344,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   状态条、可取消；提交先 `SessionRewind` 再重发，失败不发送；2 项 GUI 测试，gui 100、bin 195 全绿。
   **续（2026-12-14）**：投影用户输入行带 `can_edit`（schema v4，additive），规则只来自
   `can_edit_user_message`；2 项投影测试（最后一条可编辑、进行中不可编辑）通过，app 491 全绿。
-  两份来源文档（rail、用户消息纯文本）已落。**未取得**：Web／CUI 编辑入口消费该字段；故不勾选。
+  两份来源文档（rail、用户消息纯文本）已落。**续（2026-12-15，Web／CUI 编辑入口）**：
+  `edit::chat_edit_plan` 先读投影确认 `can_edit=true` 再给回退计划；Web `POST /api/chat/edit`
+  与对话页“编辑”按钮（发送前 `POST /api/rewind`）、CUI `session edit --session --message`
+  均只经该函数，不另写规则。编辑提交的保留性由 `apply_edit_preserves_messages_and_cursor`
+  取证：原始消息表条数不变、被编辑消息仍在存储、有效区只剩前轮；`chat_edit_plan_consumes_can_edit`
+  覆盖最后一条／更早／非法 ID。证据：app 511、web 109、bin 204、domain 92；16 套目录同步 PO。
+  **未取得与差异**：TUI 无对话视图（差异）；跨端编辑并发游标漂移 e2e；Web 独立 rail 与键盘
+  导航（桌面 GUI 专属）。故勾选。
 
 - [x] Check 537: [exercised] 工作区顶栏、Changes 浮层与 Git 区域（FR-835／Task T465）：来源：
   `docs/ui/workspace-header-structure.md`、`docs/ui/task-file-change-summary.md`。判据：顶栏计数

@@ -1861,6 +1861,29 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Post, "/api/chat/edit") => {
+            // 编辑入口（T464／FR-834）：消费投影 can_edit——只有最后一条用户消息且无
+            // 进行中回合才给回退计划；本路由不写任何状态（回退走 POST /api/rewind）。
+            let result = (|| -> Result<serde_json::Value, WhError> {
+                let body = json_body(request)?;
+                let session = body_str(&body, "session")?.to_string();
+                let message = body_str(&body, "message")?.to_string();
+                let plan =
+                    whcode_app::edit::chat_edit_plan(conn, &policy, actor, &session, &message)?;
+                Ok(serde_json::json!({
+                    "schema_version": whcode_domain::SCHEMA_VERSION,
+                    "session_id": session,
+                    "message_id": message,
+                    "message_seq": plan.message_seq,
+                    "rewind_to_seq": plan.rewind_to_seq,
+                    "draft": plan.draft,
+                }))
+            })();
+            match result {
+                Ok(value) => HttpResponse::json(200, &value),
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/tasks") => {
             // 任务面板（FR-747）：总览（阶段/完成/阻塞/活跃）＋有界任务卡片
             // （父链依赖、重试计数）；`session` 可选——缺省为工作区级。
@@ -4597,6 +4620,37 @@ mod tests {
             .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
             .expect("审计计数");
         assert_eq!(audited, 0, "校验失败不得留下审计记录");
+    }
+
+    #[test]
+    fn chat_edit_route_validates_fields_and_message_id() {
+        // 编辑入口（T464／FR-834）：缺字段与非法消息 ID 一律 400；正例由 app／CUI
+        // 测试覆盖（同一 `chat_edit_plan` 裁决），路由只做形状与错误映射。
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("tester");
+        let call = |conn: &mut Connection, body: serde_json::Value| {
+            handle_request(
+                conn,
+                false,
+                None,
+                &security::ALLOWED_ORIGINS,
+                &method_with_json(Method::Post, "/api/chat/edit", &body),
+                &actor,
+            )
+        };
+        assert_eq!(call(&mut conn, serde_json::json!({})).status, 400);
+        assert_eq!(
+            call(&mut conn, serde_json::json!({ "session": "S-1" })).status,
+            400
+        );
+        assert_eq!(
+            call(
+                &mut conn,
+                serde_json::json!({ "session": "S-1", "message": "MSG-x" })
+            )
+            .status,
+            400
+        );
     }
 
     #[test]

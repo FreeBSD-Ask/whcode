@@ -431,6 +431,9 @@ msgstr "dry-run: सत्र {session} हटाया जाएगा ({events
 msgid "cui.deleted"
 msgstr "सत्र हटाया गया {session}"
 
+msgid "cui.edit.plan"
+msgstr "संपादन योजना seq={seq} rewind_to={rewind} प्रारूप {chars} वर्ण"
+
 msgid "cui.empty"
 msgstr "(कोई रिकॉर्ड नहीं)"
 
@@ -2344,6 +2347,15 @@ msgstr "स्वीकृति लंबित"
 
 msgid "web.approval.tool"
 msgstr "टूल"
+
+msgid "web.chat.edit"
+msgstr "संपादित करें"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} संपादित: भेजने से पहले {seq} पर लौटें"
+
+msgid "web.chat.edit_failed"
+msgstr "संपादन उपलब्ध नहीं: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "रोलबैक बनाया नहीं गया (स्पष्ट रूप से कम किया गया): सिर्फ़ ब्राउज़िंग और अंतर का सारांश"

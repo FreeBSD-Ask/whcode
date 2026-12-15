@@ -13,6 +13,15 @@
 
 ### 变更
 
+- **编辑入口四端消费 canEdit（2026-12-15，T464 续／FR-834）**：新增
+  `whcode_app::edit::chat_edit_plan`——以 `MSG-<seq>` 为输入，先读投影确认 `can_edit=true`
+  （最后一条用户消息且无进行中回合），再返回回退计划；非最后一条、已回退与非法 ID 一律拒绝。
+  Web 新增 `POST /api/chat/edit`（只给计划）与对话页“编辑”按钮（发送前先
+  `POST /api/rewind` 再走既有发送）；CUI 新增 `session edit --session --message`（回退与
+  发送复用 `session rewind`／`llm run`）。编辑保留性测试断言消息表条数不变、被编辑消息仍在
+  存储、有效区只剩前轮。取证：app 511／web 109／bin 204／domain 92 全绿，16 套目录同步 PO；
+  `docs/ui/user-message-plain-text.md` 与 `docs/ui/conversation-turn-navigator.md` 改为实现，
+  T464／Check 536 勾选。差异：TUI 无对话视图；Web 独立 rail 属桌面专属，未复制。
 - **覆盖率转绿与 CA 校验缺陷修复（2026-12-15）**：`whcode-xtask coverage` 在隔离树实跑
   app 90.01%（26073/28968）、store 90.52%（12366/13661），双 crate 均达 90% 阈值；
   新增 5 项 cert 测试覆盖缺失文件、损坏设置、system 档位与种子清单补写路径。

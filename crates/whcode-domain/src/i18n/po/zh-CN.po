@@ -431,6 +431,9 @@ msgstr "dry-run：将删除会话 {session}（事件 {events} 行，任务 {task
 msgid "cui.deleted"
 msgstr "已删除会话 {session}"
 
+msgid "cui.edit.plan"
+msgstr "编辑计划 seq={seq} rewind_to={rewind} 草稿 {chars} 字符"
+
 msgid "cui.empty"
 msgstr "（无记录）"
 
@@ -2344,6 +2347,15 @@ msgstr "待审批"
 
 msgid "web.approval.tool"
 msgstr "工具"
+
+msgid "web.chat.edit"
+msgstr "编辑"
+
+msgid "web.chat.edit_armed"
+msgstr "编辑 {message}：发送前先回退到 {seq}"
+
+msgid "web.chat.edit_failed"
+msgstr "编辑不可用：{error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "回滚执行未实现（显式降级）：本页仅提供浏览与差分摘要"

@@ -431,6 +431,9 @@ msgstr "dry-run: সেশন {session} মুছে ফেলা হবে ({ev
 msgid "cui.deleted"
 msgstr "সেশন {session} মুছে ফেলা হয়েছে"
 
+msgid "cui.edit.plan"
+msgstr "সম্পাদনা পরিকল্পনা seq={seq} rewind_to={rewind} খসড়া {chars} অক্ষর"
+
 msgid "cui.empty"
 msgstr "(কোনো রেকর্ড নেই)"
 
@@ -2344,6 +2347,15 @@ msgstr "অনুমোদন অপেক্ষমাণ"
 
 msgid "web.approval.tool"
 msgstr "টুল"
+
+msgid "web.chat.edit"
+msgstr "সম্পাদনা"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} সম্পাদনা: পাঠানোর আগে {seq}-এ ফিরবে"
+
+msgid "web.chat.edit_failed"
+msgstr "সম্পাদনা উপলব্ধ নয়: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "rollback এখনো তৈরি হয়নি (স্পষ্ট হ্রাস): কেবল দেখা ও ডেল্টা সারসংক্ষেপ"

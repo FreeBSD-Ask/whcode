@@ -431,6 +431,9 @@ msgstr "deneme: {session} oturumu silinirdi ({events} olay, {tasks} görev; {ski
 msgid "cui.deleted"
 msgstr "Oturum silindi {session}"
 
+msgid "cui.edit.plan"
+msgstr "düzenleme planı seq={seq} rewind_to={rewind} taslak {chars} karakter"
+
 msgid "cui.empty"
 msgstr "(kayıt yok)"
 
@@ -2344,6 +2347,15 @@ msgstr "Onay bekliyor"
 
 msgid "web.approval.tool"
 msgstr "Araç"
+
+msgid "web.chat.edit"
+msgstr "Düzenle"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} düzenleniyor: göndermeden önce {seq} konumuna dönülür"
+
+msgid "web.chat.edit_failed"
+msgstr "Düzenleme kullanılamıyor: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Geri alma uygulanmadı (açık kısıtlama): yalnızca gezinme ve delta özetleri"

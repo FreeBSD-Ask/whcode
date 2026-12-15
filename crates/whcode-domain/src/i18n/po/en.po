@@ -431,6 +431,9 @@ msgstr "dry-run: would delete session {session} ({events} events, {tasks} tasks;
 msgid "cui.deleted"
 msgstr "Deleted session {session}"
 
+msgid "cui.edit.plan"
+msgstr "edit plan seq={seq} rewind_to={rewind} draft_chars={chars}"
+
 msgid "cui.empty"
 msgstr "(no records)"
 
@@ -2344,6 +2347,15 @@ msgstr "Pending approval"
 
 msgid "web.approval.tool"
 msgstr "Tool"
+
+msgid "web.chat.edit"
+msgstr "Edit"
+
+msgid "web.chat.edit_armed"
+msgstr "Editing {message}: sends after rewinding to {seq}"
+
+msgid "web.chat.edit_failed"
+msgstr "Edit unavailable: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "Rollback is not implemented (explicit degradation): browsing and delta summaries only"

@@ -431,6 +431,9 @@ msgstr "dry-run: 세션 {session}을 삭제합니다(이벤트 {events}건, 작�
 msgid "cui.deleted"
 msgstr "세션 {session} 삭제 완료"
 
+msgid "cui.edit.plan"
+msgstr "편집 계획 seq={seq} rewind_to={rewind} 초안 {chars}자"
+
 msgid "cui.empty"
 msgstr "(기록 없음)"
 
@@ -2344,6 +2347,15 @@ msgstr "승인 대기"
 
 msgid "web.approval.tool"
 msgstr "도구"
+
+msgid "web.chat.edit"
+msgstr "편집"
+
+msgid "web.chat.edit_armed"
+msgstr "{message} 편집 중: 보내기 전에 {seq}(으)로 되돌립니다"
+
+msgid "web.chat.edit_failed"
+msgstr "편집할 수 없습니다: {error}"
 
 msgid "web.checkpoints.degraded"
 msgstr "롤백 실행은 구현되지 않았습니다(명시적 제한): 이 페이지는 조회와 델타 요약만 제공합니다"
