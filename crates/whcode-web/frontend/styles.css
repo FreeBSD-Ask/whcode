@@ -860,3 +860,61 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   .split { grid-template-columns: minmax(0, 1fr); }
   main { padding: var(--space-4); }
 }
+
+/* ── 手机视口（≤767px；2026-12-15，决策 10／12） ──────────────────────
+   后置覆盖 860px 块的侧栏宽度：抽屉必须保持绝对定位与最小宽度，
+   否则 860px 的 width:100% 会把抽屉撑成整屏。 */
+@media (max-width: 767px) {
+  body,
+  body.shell {
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  .sidebar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 20;
+    width: var(--sidebar-min);
+    flex: 0 0 var(--sidebar-min);
+    transform: translateX(-100%);
+    border-inline-end: 1px solid var(--border);
+  }
+  body[data-drawer="open"] .sidebar { transform: none; }
+  .app-bar {
+    padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
+      var(--space-2) max(var(--space-3), env(safe-area-inset-left));
+  }
+  main {
+    padding: var(--space-3) max(var(--space-3), env(safe-area-inset-right))
+      max(var(--space-4), env(safe-area-inset-bottom))
+      max(var(--space-3), env(safe-area-inset-left));
+  }
+  /* 触摸目标 ≥44px（WCAG 2.5.8 目标尺寸的最小档）；键盘/屏幕阅读器不受影响。 */
+  button,
+  input,
+  select,
+  textarea,
+  #tabs button {
+    min-block-size: 44px;
+  }
+  /* iOS 聚焦时 ≥16px 才不自动缩放，避免虚拟键盘弹起后布局跳动。 */
+  textarea,
+  input,
+  select {
+    font-size: 16px;
+  }
+  .conversation__dock {
+    padding-block-end: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+  /* 虚拟键盘弹起时保留输入区可滚入视口的余量（dvh 已随可视区变化）。 */
+  .conversation__viewport { scroll-padding-block-end: 96px; }
+}
+
+/* 横屏手机：压缩纵向留白，把高度留给内容。 */
+@media (max-width: 767px) and (orientation: landscape) {
+  .app-bar,
+  main {
+    padding-block: var(--space-2);
+  }
+}

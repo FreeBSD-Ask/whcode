@@ -42,6 +42,11 @@ roxmltree = { version = "0.21.3", optional = true }
 # 字体子集：allsorts 原生支持 CFF（保 OTF 格式）；ttf-parser 只做字符→字形映射。
 allsorts = { version = "0.17.0", optional = true }
 ttf-parser = { version = "0.25.1", optional = true }
+# 移动端真浏览器检查（`whcode-xtask web-mobile-check`）：CDP 客户端 + tokio，仅测试期。
+chromiumoxide = { version = "0.9.1", default-features = false, optional = true }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time"], optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"], optional = true }
+serde_json = { version = "1", optional = true }
 
 [features]
 default = []
@@ -57,6 +62,8 @@ assets = [
 ]
 # 回环 TLS 冒烟（`whcode-xtask web-smoke`）：仅在构建该门禁时拉入 rustls 客户端。
 web-smoke = ["dep:rustls", "dep:rustls-pki-types"]
+# 移动端真浏览器检查（`whcode-xtask web-mobile-check`）：仅在构建该门禁时拉入 CDP 客户端。
+web-cdp = ["dep:chromiumoxide", "dep:tokio", "dep:futures-util", "dep:serde_json"]
 # 进程级资源测量（`whcode-xtask measure-resources`，ADR-121）：仅在构建该门禁时拉入 sysinfo。
 bench-measure = ["dep:sysinfo"]
 

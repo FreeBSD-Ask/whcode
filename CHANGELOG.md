@@ -13,6 +13,12 @@
 
 ### 变更
 
+- **Web 移动适配与 Rust CDP 检查（2026-12-15，决策 10／12）**：修复 ≤767px 抽屉被末尾
+  860px 规则覆盖成整屏的级联缺陷；新增 100dvh、安全区内边距、触摸目标 ≥44px、iOS 聚焦
+  16px 防缩放、横屏压缩与 `scroll-padding-block-end`。新增 `whcode-xtask web-mobile-check`
+  （`--features web-cdp`：chromiumoxide＋tokio），用系统 Chrome 在 390×844／360×800／768×1024
+  三视口逐页断言无水平溢出与命中区尺寸，失败落截图与 JSON 报告。前端预算仍达标
+  （CSS gzip 6918 B）。
 - **编辑入口四端消费 canEdit（2026-12-15，T464 续／FR-834）**：新增
   `whcode_app::edit::chat_edit_plan`——以 `MSG-<seq>` 为输入，先读投影确认 `can_edit=true`
   （最后一条用户消息且无进行中回合），再返回回退计划；非最后一条、已回退与非法 ID 一律拒绝。

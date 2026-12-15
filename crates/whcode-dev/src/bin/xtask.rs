@@ -128,6 +128,9 @@ mod toolchain_no_python;
 mod traceability;
 #[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
+#[cfg(feature = "web-cdp")]
+#[path = "xtask/web_mobile_check.rs"]
+mod web_mobile_check;
 #[cfg(feature = "web-smoke")]
 #[path = "xtask/web_smoke.rs"]
 mod web_smoke;
@@ -579,6 +582,12 @@ fn main() {
         }
         Some("workflows") => workflows::gate_workflows(&root),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
+        #[cfg(feature = "web-cdp")]
+        Some("web-mobile-check") => web_mobile_check::run(&root, &args[1..]),
+        #[cfg(not(feature = "web-cdp"))]
+        Some("web-mobile-check") => {
+            Err("web-mobile-check 需要 --features web-cdp（chromiumoxide）".to_string())
+        }
         #[cfg(feature = "bench-measure")]
         Some("measure-resources") => measure_resources::gate_measure_resources(&root, &args[1..]),
         #[cfg(not(feature = "bench-measure"))]
