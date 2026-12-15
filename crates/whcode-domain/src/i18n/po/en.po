@@ -2117,6 +2117,18 @@ msgstr "output={output}"
 msgid "tool.call.started"
 msgstr "{tool} · call started · exec={exec} · call={call} · iteration {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Attachment: added {path} ({count} total)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Attachments cleared"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Attachment: {path} already added"
+
+msgid "tui.chat.attach_limit"
+msgstr "Attachment: limit of {max} reached"
+
 msgid "tui.chat.composer.hint"
 msgstr "i type a prompt · Enter send · P profile · Esc back"
 
@@ -2347,6 +2359,12 @@ msgstr "Pending approval"
 
 msgid "web.approval.tool"
 msgstr "Tool"
+
+msgid "web.chat.attach_button"
+msgstr "Add attachment"
+
+msgid "web.chat.attach_failed"
+msgstr "Attachment failed: {error}"
 
 msgid "web.chat.edit"
 msgstr "Edit"

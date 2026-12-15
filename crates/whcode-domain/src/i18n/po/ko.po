@@ -2117,6 +2117,18 @@ msgstr "출력={output}"
 msgid "tool.call.started"
 msgstr "{tool} · 호출 시작 · exec={exec} · call={call} · 반복 {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "첨부: {path} 추가됨 (총 {count}개)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "첨부를 비웠습니다"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "첨부: {path}은(는) 이미 추가됨"
+
+msgid "tui.chat.attach_limit"
+msgstr "첨부: 최대 {max}개에 도달했습니다"
+
 msgid "tui.chat.composer.hint"
 msgstr "i 프롬프트 입력 · Enter 전송 · P 프로필 · Esc 돌아가기"
 
@@ -2347,6 +2359,12 @@ msgstr "승인 대기"
 
 msgid "web.approval.tool"
 msgstr "도구"
+
+msgid "web.chat.attach_button"
+msgstr "첨부 추가"
+
+msgid "web.chat.attach_failed"
+msgstr "첨부 실패: {error}"
 
 msgid "web.chat.edit"
 msgstr "편집"

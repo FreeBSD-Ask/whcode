@@ -648,6 +648,70 @@ modelSelect.addEventListener("change", () => {
   renderThinking(selected);
 });
 
+// ── 附件（T463／ADR-128）───────────────────────────────────────────────
+// 浏览器只负责选择与上传：上限（10 件／5 MiB／20 MiB）、类型（png／jpeg／webp／pdf）
+// 与 PDF 页数一律由服务端裁决（POST /api/attachments），错误原样呈现。
+const attachInput = document.getElementById("chat-attach");
+const attachButton = document.getElementById("chat-attach-button");
+const attachmentList = document.getElementById("chat-attachment-list");
+/** @type {{ id: string, name: string }[]} 已上传到服务端暂存的附件（发送后清空）。 */
+const pendingAttachments = [];
+
+const renderAttachments = () => {
+  attachmentList.replaceChildren();
+  pendingAttachments.forEach((item, index) => {
+    const row = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = item.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "移除";
+    remove.addEventListener("click", () => {
+      pendingAttachments.splice(index, 1);
+      renderAttachments();
+    });
+    row.append(label, remove);
+    attachmentList.append(row);
+  });
+};
+
+const toBase64 = async (file) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunk = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
+  }
+  return btoa(binary);
+};
+
+const uploadAttachment = async (file) => {
+  if (!session) return;
+  const data = await toBase64(file);
+  const response = await fetch("/api/attachments", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ session, name: file.name, data_base64: data }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    status.textContent = t("web.chat.attach_failed", "附件失败：{error}", {
+      error: payload.message ?? response.status,
+    });
+    return;
+  }
+  pendingAttachments.push({ id: payload.attachment_id, name: file.name });
+  renderAttachments();
+};
+
+attachButton.addEventListener("click", () => attachInput.click());
+attachInput.addEventListener("change", async () => {
+  for (const file of attachInput.files ?? []) {
+    await uploadAttachment(file);
+  }
+  attachInput.value = "";
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const provider = providerSelect.hidden
@@ -689,6 +753,10 @@ form.addEventListener("submit", async (event) => {
     const body = { session, provider, prompt };
     if (model) body.model = model;
     if (thinking) body.thinking_level = thinking;
+    // 附件（T463／ADR-128）：只带暂存 ID；字节已在上传时校验并暂存。
+    if (pendingAttachments.length > 0) {
+      body.attachment_ids = pendingAttachments.map((item) => item.id);
+    }
     const response = await fetch("/api/llm/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -702,6 +770,9 @@ form.addEventListener("submit", async (event) => {
     }
     status.textContent = "完成";
     document.getElementById("chat-prompt").value = "";
+    // 附件一次性消费（T463）：turn 结束后暂存已移除，本地列表同步清空。
+    pendingAttachments.length = 0;
+    renderAttachments();
     resetLive();
     // 完成后重取投影快照（turn 头状态只由投影裁决；WS 可用时再续传增量）。
     await loadProjectionSnapshot();

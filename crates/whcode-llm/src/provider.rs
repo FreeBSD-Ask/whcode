@@ -57,7 +57,154 @@ impl Role {
     }
 }
 
-/// 单条消息（FR-720）。`content` 为纯文本；工具调用结构化字段自 ADR-088 起
+/// 图片媒体类型（ADR-128／T463）：只允许三类，其他类型在应用层拒绝，协议层不兜底。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageMediaType {
+    /// PNG（`image/png`）。
+    Png,
+    /// JPEG（`image/jpeg`）。
+    Jpeg,
+    /// WebP（`image/webp`）。
+    Webp,
+}
+
+impl ImageMediaType {
+    /// MIME 字符串（协议 Data URL 与 Anthropic `media_type` 共用）。
+    #[must_use]
+    pub const fn as_mime(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+            Self::Webp => "image/webp",
+        }
+    }
+}
+
+/// 图片附件（ADR-128）：`data_base64` 已由应用层校验并编码（有界）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImageAttachment {
+    /// 媒体类型。
+    pub media_type: ImageMediaType,
+    /// 解码后的 base64 内容（不含 `data:` 前缀）。
+    pub data_base64: String,
+}
+
+impl ImageAttachment {
+    /// 由原始字节构造（ADR-128 §2.3；编码在此完成，调用方只需给已校验的类型）。
+    ///
+    /// 编码为 RFC 4648 标准字母表带填充；不做类型嗅探（类型由应用层魔数校验裁决）。
+    #[must_use]
+    pub fn from_bytes(media_type: ImageMediaType, bytes: &[u8]) -> Self {
+        Self {
+            media_type,
+            data_base64: base64_encode(bytes),
+        }
+    }
+}
+
+/// RFC 4648 §4 标准字母表（含 `=` 填充）的 base64 编码。
+///
+/// 自实现而非引入依赖：编码方向算法固定（3 字节→4 字符），RFC 4648 §10 测试向量
+/// 全量覆盖；ADR-128 已声明本批次不新增依赖。
+fn base64_encode(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    // 输出长度上界：每组 3 字节 → 4 字符；以输入长度计算，无需先收集。
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = chunk.get(1).copied().map(u32::from);
+        let b2 = chunk.get(2).copied().map(u32::from);
+        let triple = (b0 << 16) | (b1.unwrap_or(0) << 8) | b2.unwrap_or(0);
+        out.push(char::from(ALPHABET[(triple >> 18) as usize & 0x3F]));
+        out.push(char::from(ALPHABET[(triple >> 12) as usize & 0x3F]));
+        if b1.is_some() {
+            out.push(char::from(ALPHABET[(triple >> 6) as usize & 0x3F]));
+        } else {
+            out.push('=');
+        }
+        if b2.is_some() {
+            out.push(char::from(ALPHABET[triple as usize & 0x3F]));
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+/// RFC 4648 §4 标准字母表的**严格**解码（Web 附件上传通道用，T463／ADR-128）。
+///
+/// 拒绝：非字母表字符、长度非 4 的倍数、`=` 出现在非末尾分组、`=` 之后的字符、
+/// 以及非规范的尾部比特（`Zg==` 合法，`Zh==` 非法）。失败返回静态原因文案，调用方
+/// 转成可操作错误，不做猜测性修复。
+///
+/// # Errors
+///
+/// 输入不满足上述任一约束时返回原因字符串。
+pub fn base64_decode(input: &str) -> Result<Vec<u8>, &'static str> {
+    let bytes = input.as_bytes();
+    if !bytes.len().is_multiple_of(4) {
+        return Err("base64 长度必须是 4 的倍数");
+    }
+    let groups = bytes.len() / 4;
+    let mut out = Vec::with_capacity(groups * 3);
+    for (index, chunk) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        let last = index + 1 == groups;
+        let b0 = decode_char(chunk[0]).ok_or("base64 含非法字符")?;
+        let b1 = decode_char(chunk[1]).ok_or("base64 含非法字符")?;
+        let pad2 = chunk[2] == b'=';
+        let pad3 = chunk[3] == b'=';
+        if (pad2 || pad3) && !last {
+            return Err("填充只能出现在末尾分组");
+        }
+        if pad2 && !pad3 {
+            return Err("非法填充位置");
+        }
+        let b2 = if pad2 {
+            0
+        } else {
+            decode_char(chunk[2]).ok_or("base64 含非法字符")?
+        };
+        let b3 = if pad3 {
+            0
+        } else {
+            decode_char(chunk[3]).ok_or("base64 含非法字符")?
+        };
+        out.push((b0 << 2) | (b1 >> 4));
+        match (pad2, pad3) {
+            (false, false) => {
+                out.push((b1 << 4) | (b2 >> 2));
+                out.push((b2 << 6) | b3);
+            }
+            (false, true) => {
+                if b2 & 0x03 != 0 {
+                    return Err("非规范的 base64 尾部比特");
+                }
+                out.push((b1 << 4) | (b2 >> 2));
+            }
+            (true, true) => {
+                if b1 & 0x0F != 0 {
+                    return Err("非规范的 base64 尾部比特");
+                }
+            }
+            (true, false) => return Err("非法填充位置"),
+        }
+    }
+    Ok(out)
+}
+
+fn decode_char(byte: u8) -> Option<u8> {
+    match byte {
+        b'A'..=b'Z' => Some(byte - b'A'),
+        b'a'..=b'z' => Some(byte - b'a' + 26),
+        b'0'..=b'9' => Some(byte - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    }
+}
+
+/// 单条消息（FR-720；ADR-128 增图片附件）。`content` 为纯文本；`images` 为空时
+/// 五种协议的请求体与纯文本时代逐字节一致。工具调用结构化字段自 ADR-088 起
 /// 由真实协议填充（此前仅桩 Provider 承载，FR-797）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LlmMessage {
@@ -65,6 +212,8 @@ pub struct LlmMessage {
     pub role: Role,
     /// 正文。
     pub content: String,
+    /// 图片附件（`Role::User`；工具消息不得携带图片，由应用层裁决，ADR-128）。
+    pub images: Vec<ImageAttachment>,
     /// 助手消息声明的工具调用（`Role::Assistant` 且模型请求工具时非空）。
     pub tool_calls: Vec<LlmToolCall>,
     /// 工具结果关联的调用 ID（`Role::Tool` 时必须存在——OpenAI 协议
@@ -77,6 +226,7 @@ impl Default for LlmMessage {
         Self {
             role: Role::User,
             content: String::new(),
+            images: Vec::new(),
             tool_calls: Vec::new(),
             tool_call_id: None,
         }
@@ -90,6 +240,19 @@ impl LlmMessage {
         Self {
             role: Role::User,
             content: content.into(),
+            images: Vec::new(),
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }
+    }
+
+    /// 便捷构造：带图片的 user 消息（ADR-128；图片已由应用层校验与编码）。
+    #[must_use]
+    pub fn user_with_images(content: impl Into<String>, images: Vec<ImageAttachment>) -> Self {
+        Self {
+            role: Role::User,
+            content: content.into(),
+            images,
             tool_calls: Vec::new(),
             tool_call_id: None,
         }
@@ -101,6 +264,7 @@ impl LlmMessage {
         Self {
             role: Role::Assistant,
             content: content.into(),
+            images: Vec::new(),
             tool_calls: Vec::new(),
             tool_call_id: None,
         }
@@ -115,6 +279,7 @@ impl LlmMessage {
         Self {
             role: Role::Assistant,
             content: content.into(),
+            images: Vec::new(),
             tool_calls,
             tool_call_id: None,
         }
@@ -126,6 +291,7 @@ impl LlmMessage {
         Self {
             role: Role::Tool,
             content: content.into(),
+            images: Vec::new(),
             tool_calls: Vec::new(),
             tool_call_id: Some(tool_call_id.into()),
         }
@@ -137,6 +303,7 @@ impl LlmMessage {
         Self {
             role,
             content: content.into(),
+            images: Vec::new(),
             tool_calls: Vec::new(),
             tool_call_id: None,
         }
@@ -490,6 +657,57 @@ impl StubProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RFC 4648 §10 测试向量（全量）。
+    #[test]
+    fn base64_matches_rfc4648_vectors() {
+        let vectors: [(&[u8], &str); 7] = [
+            (b"", ""),
+            (b"f", "Zg=="),
+            (b"fo", "Zm8="),
+            (b"foo", "Zm9v"),
+            (b"foob", "Zm9vYg=="),
+            (b"fooba", "Zm9vYmE="),
+            (b"foobar", "Zm9vYmFy"),
+        ];
+        for (input, expected) in vectors {
+            assert_eq!(base64_encode(input), expected, "输入 {input:?}");
+        }
+    }
+
+    /// 任意字节（含高位与 0）编码不 panic、长度符合上界公式。
+    #[test]
+    fn base64_handles_binary_and_length_bound() {
+        let bytes: Vec<u8> = (0..=255u8).collect();
+        let encoded = base64_encode(&bytes);
+        assert_eq!(encoded.len(), 256usize.div_ceil(3) * 4);
+        assert_eq!(encoded.chars().filter(|c| *c == '=').count(), 2);
+        assert_eq!(
+            ImageAttachment::from_bytes(ImageMediaType::Png, b"foo").data_base64,
+            "Zm9v"
+        );
+    }
+
+    /// 编码→解码往返恒等（含 0..=255 全字节），RFC 向量逐项解码一致。
+    #[test]
+    fn base64_decode_roundtrips_and_matches_rfc4648() {
+        let bytes: Vec<u8> = (0..=255u8).collect();
+        assert_eq!(base64_decode(&base64_encode(&bytes)), Ok(bytes));
+        assert_eq!(base64_decode(""), Ok(Vec::new()));
+        assert_eq!(base64_decode("Zg=="), Ok(b"f".to_vec()));
+        assert_eq!(base64_decode("Zm8="), Ok(b"fo".to_vec()));
+        assert_eq!(base64_decode("Zm9vYmFy"), Ok(b"foobar".to_vec()));
+    }
+
+    /// 严格拒绝：长度、非法字符、错位填充与非规范尾部比特。
+    #[test]
+    fn base64_decode_rejects_malformed_input() {
+        assert_eq!(base64_decode("Zg="), Err("base64 长度必须是 4 的倍数"));
+        assert_eq!(base64_decode("Z!=="), Err("base64 含非法字符"));
+        assert_eq!(base64_decode("Zg==Zg=="), Err("填充只能出现在末尾分组"));
+        assert_eq!(base64_decode("Z=g="), Err("base64 含非法字符"));
+        assert_eq!(base64_decode("Zh=="), Err("非规范的 base64 尾部比特"));
+    }
 
     fn request(prompt: &str) -> LlmRequest {
         LlmRequest {

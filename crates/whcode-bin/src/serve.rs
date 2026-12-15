@@ -747,6 +747,11 @@ fn serve_loop(
     // 活跃 turn 槽位（ADR-058 §2.4）：请求线程原子占用、worker 退出时释放——
     // 同 tick 多请求共用陈旧计数会超发（评审 M3），所以判定与递增必须不可分割。
     let active_turns = Arc::new(AtomicUsize::new(0));
+    // 附件暂存（T463／ADR-128）：Web 请求体上限 1 MiB 与附件单件上限 5 MiB 之间的桥。
+    // 有界、进程内、不落盘；请求线程写入，turn worker 在结束后消费（`Arc<Mutex<…>>`）。
+    let attachment_stash = Arc::new(std::sync::Mutex::new(
+        whcode_web::attachments::AttachmentStash::new(),
+    ));
     // 自动化到期派发状态（ADR-119）：节流时钟、完成回送通道、在途 worker 跟踪。
     // worker 有界——每个对应一个占用的 turn 槽（≤`MAX_ACTIVE_TURNS`），收口时 join，无常驻线程。
     let mut last_automation = Instant::now();
@@ -802,6 +807,7 @@ fn serve_loop(
             security: &security,
             workspace_root,
             active_turns: &active_turns,
+            attachments: &attachment_stash,
         };
         for client in clients.iter_mut() {
             pump_client(
@@ -1394,6 +1400,8 @@ struct PumpContext<'a> {
     workspace_root: Option<&'a Path>,
     /// 活跃 turn 槽位（原子；见 `serve_loop` 的创建处）。
     active_turns: &'a Arc<AtomicUsize>,
+    /// 附件暂存（T463／ADR-128；请求线程与 turn worker 共享）。
+    attachments: &'a Arc<Mutex<whcode_web::attachments::AttachmentStash>>,
 }
 
 /// 推进单个连接：按阶段读（请求/WS 帧）与写（响应/出站队列）各尽力一次。
@@ -1458,7 +1466,9 @@ fn pump_reading(
         else {
             return;
         };
-        if buf.len() > security::MAX_MESSAGE_BYTES + REQUEST_HEADER_CAP {
+        if buf.len()
+            > security::message_limit_for_path(request_path_prefix(buf)) + REQUEST_HEADER_CAP
+        {
             RequestOutcome::Oversize
         } else {
             if header_end.is_none()
@@ -1490,6 +1500,7 @@ fn pump_reading(
                     pumps.security,
                     pumps.workspace_root,
                     pumps.active_turns,
+                    Some(pumps.attachments),
                 ),
                 None => busy_or_static(&raw, pumps.security, pumps.actor),
             };
@@ -1506,6 +1517,22 @@ enum RequestOutcome {
     Oversize,
     /// 完整请求字节。
     Complete(Vec<u8>),
+}
+
+/// 非阻塞读尽当前可读字节（有界累积在 [`Phase::Reading`] 的 buf 中）。
+/// 从缓冲中的请求行取路径（未读齐请求行时返回空串＝按默认上限）。
+///
+/// 只读第一行，不做完整 HTTP 解析——用于在读取阶段选择请求体上限
+/// （T463／ADR-128 §2.5：仅附件上传路由放宽）。
+fn request_path_prefix(buf: &[u8]) -> &str {
+    let end = buf
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .unwrap_or(buf.len());
+    let line = std::str::from_utf8(&buf[..end]).unwrap_or("");
+    let mut parts = line.split_whitespace();
+    let _method = parts.next();
+    parts.next().unwrap_or("")
 }
 
 /// 非阻塞读尽当前可读字节（有界累积在 [`Phase::Reading`] 的 buf 中）。
@@ -2108,6 +2135,7 @@ fn busy_response() -> HttpResponse {
 /// 写请求的 `commandId` 幂等（T439／FR-810）在此收口：命中台账直接回放原响应，
 /// 未命中则路由，成功后记账；失败不记账（允许同 ID 重试）。非 JSON 体与无
 /// `commandId` 的请求保持原语义。
+#[allow(clippy::too_many_arguments)] // 8 个参数是正交的请求上下文；与 `respond_dispatch` 同形
 fn respond(
     conn: &mut Connection,
     turn_conn: &Arc<Mutex<Connection>>,
@@ -2116,6 +2144,7 @@ fn respond(
     security: &ServeSecurity,
     workspace_root: Option<&Path>,
     active_turns: &Arc<AtomicUsize>,
+    attachments: Option<&Arc<Mutex<whcode_web::attachments::AttachmentStash>>>,
 ) -> Reply {
     let request = match api::parse_request(raw) {
         Ok(request) => request,
@@ -2143,6 +2172,7 @@ fn respond(
         security,
         workspace_root,
         active_turns,
+        attachments,
     );
     // turn 工作线程路径的 `response` 字段未使用（完成信封由 worker 产出），
     // 不得把它记进台账——否则同 ID 重放会拿到空 200 而不是原始结果。
@@ -2160,6 +2190,7 @@ fn respond(
 }
 
 /// 路由实现（不含幂等台账；`respond` 已解析请求）。
+#[allow(clippy::too_many_arguments)] // 8 个参数是正交的请求上下文；与 `respond` 同形
 fn respond_dispatch(
     conn: &mut Connection,
     turn_conn: &Arc<Mutex<Connection>>,
@@ -2168,6 +2199,7 @@ fn respond_dispatch(
     security: &ServeSecurity,
     workspace_root: Option<&Path>,
     active_turns: &Arc<AtomicUsize>,
+    attachments: Option<&Arc<Mutex<whcode_web::attachments::AttachmentStash>>>,
 ) -> Reply {
     // 审批面（T257／FR-745）：认证与 Origin 先行，随后直接应答（不触库）。
     let route_path = request
@@ -2221,6 +2253,7 @@ fn respond_dispatch(
             workspace_root,
             request,
             active_turns,
+            attachments,
         ) {
             TurnIntercept::Pending(reply) => return reply,
             TurnIntercept::Busy(response) => return Reply::plain(response),
@@ -2274,6 +2307,9 @@ fn respond_dispatch(
     // Web 的 `?locale=` 与 Accept-Language 在该默认值之上显式覆盖。
     // LLM 调用上下文（T167）：剖面注册表在启动时解析；请求路径不读取环境变量。
     let llm_context = security.llm.context();
+    // 附件暂存（T463）：`None` = 通道未接线（测试与无附件场景），上传与带附件的 run 显式拒绝。
+    let mut stash =
+        attachments.map(|stash| stash.lock().unwrap_or_else(|poison| poison.into_inner()));
     let response = api::handle_request_with_llm(
         conn,
         security.auth_enabled,
@@ -2286,6 +2322,7 @@ fn respond_dispatch(
         cert_context.as_ref(),
         Some(&llm_context),
         workspace_root,
+        stash.as_deref_mut(),
     );
     Reply {
         ws_upgrade: is_ws && response.status == 101,
@@ -2402,13 +2439,23 @@ fn turn_intercept(
     workspace_root: Option<&Path>,
     request: &api::HttpRequest,
     active_turns: &Arc<AtomicUsize>,
+    attachments: Option<&Arc<Mutex<whcode_web::attachments::AttachmentStash>>>,
 ) -> TurnIntercept {
     let Ok(body) = api::json_body(request) else {
         return TurnIntercept::Passthrough;
     };
-    // 单一构造器（ADR-058 §2.7）：与 `api` 同步路由共用同一份字段映射，避免两份漂移。
-    let Ok(turn_request) = api::turn_request_from_body(&body, workspace_root) else {
+    let Ok(attachment_ids) = api::attachment_ids_from_body(&body) else {
         return TurnIntercept::Passthrough;
+    };
+    // 单一构造器（ADR-058 §2.7）：与 `api` 同步路由共用同一份字段映射，避免两份漂移。
+    // 附件 ID 在锁内解析为内联字节（T463／ADR-128），turn 构造完成后释放锁。
+    let turn_request = {
+        let guard =
+            attachments.map(|stash| stash.lock().unwrap_or_else(|poison| poison.into_inner()));
+        match api::turn_request_from_body(&body, workspace_root, guard.as_deref()) {
+            Ok(turn_request) => turn_request,
+            Err(_) => return TurnIntercept::Passthrough,
+        }
     };
     // 判定与递增必须不可分割（评审 M3）：先读计数再 spawn 会让同 tick 的多个请求
     // 共用陈旧值，真实上界退化为 MAX_CLIENTS。
@@ -2431,6 +2478,8 @@ fn turn_intercept(
     let actor = actor.clone();
     let session = turn_request.session_id.clone();
     let request_id = turn_request.request_id.clone();
+    let stash = attachments.cloned();
+    let stash_session = session.clone();
     let worker = std::thread::Builder::new()
         .name("turn-worker".to_string())
         .spawn(move || {
@@ -2477,6 +2526,13 @@ fn turn_intercept(
                 &mut gate,
                 serve_now_ms(),
             );
+            // 附件一次性消费（T463／ADR-128）：turn 结束后从暂存移除（成功或失败都
+            // 移除——重试需重新上传，避免暂存长期驻留；文档登记该语义）。
+            if let Some(stash) = &stash
+                && let Ok(mut stash) = stash.lock()
+            {
+                stash.remove(&stash_session, &attachment_ids);
+            }
             let _ = done_tx.send(outcome);
         });
     let Ok(worker) = worker else {
@@ -2767,6 +2823,7 @@ fn dispatch_subagent_turn(
                     workspace_root: workspace_root.clone(),
                     depth: 1,
                     steer: None,
+                    attachments: Vec::new(),
                 };
                 let context = llm.context();
                 let mut gate = whcode_app::approval::ApprovalGate::for_store(
@@ -2927,6 +2984,7 @@ fn run_automation_tick(
             workspace_root: workspace_root.map(std::path::Path::to_path_buf),
             depth: 0,
             steer: None,
+            attachments: Vec::new(),
         };
         if let Some(handle) = dispatch_automation_turn(dispatch, request, slot.task_id.clone()) {
             workers.push(handle);
@@ -3621,6 +3679,7 @@ mod tests {
                 &security,
                 None,
                 &turn_slots(),
+                None,
             )
         };
 
@@ -3704,6 +3763,7 @@ mod tests {
             &security,
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(
             create.response.status,
@@ -3720,6 +3780,7 @@ mod tests {
             &security,
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(reply.response.status, 200);
         let body = String::from_utf8_lossy(&reply.response.body).into_owned();
@@ -3776,6 +3837,7 @@ mod tests {
             &ServeSecurity::loopback(),
             Some(&workspace),
             &turn_slots(),
+            None,
         );
         assert_eq!(
             create.response.status,
@@ -3813,6 +3875,7 @@ mod tests {
             &ServeSecurity::loopback(),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(create.response.status, 201);
 
@@ -3830,6 +3893,7 @@ mod tests {
             &authenticated,
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(reply.response.status, 200);
         let body = String::from_utf8_lossy(&reply.response.body).into_owned();
@@ -3865,6 +3929,7 @@ mod tests {
                 &security,
                 None,
                 &turn_slots(),
+                None,
             );
             assert_eq!(
                 create.response.status,
@@ -3882,6 +3947,7 @@ mod tests {
             &security,
             None,
             &turn_slots(),
+            None,
         );
         let body = String::from_utf8_lossy(&reply.response.body).into_owned();
         assert_eq!(
@@ -3938,6 +4004,7 @@ mod tests {
             &ServeSecurity::loopback(),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(unwired.response.status, 400);
         let body: serde_json::Value = serde_json::from_slice(&unwired.response.body).expect("JSON");
@@ -3980,6 +4047,7 @@ mod tests {
             &security,
             None,
             &turn_slots(),
+            None,
         );
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(
@@ -4012,6 +4080,7 @@ mod tests {
             &ServeSecurity::loopback(),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(unwired.response.status, 200, "设置页不得 404/500 空页");
         assert!(
@@ -4066,6 +4135,7 @@ mod tests {
             &security,
             None,
             &turn_slots(),
+            None,
         );
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(wired.response.status, 200);
@@ -4094,6 +4164,7 @@ mod tests {
             &ServeSecurity::loopback(),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(reply.response.status, 200);
         assert!(
@@ -4137,6 +4208,7 @@ mod tests {
             &wired_security(true, Some("secret")),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(denied.response.status, 403, "缺 Bearer 必须在拦截之前拒绝");
         let envelope: serde_json::Value =
@@ -4153,6 +4225,7 @@ mod tests {
             &wired_security(false, None),
             None,
             &turn_slots(),
+            None,
         );
         assert_eq!(blocked.response.status, 403, "非允许 Origin 必须拒绝");
         assert!(blocked.turn_pending.is_none(), "Origin 拒绝不得 spawn turn");
@@ -4167,6 +4240,7 @@ mod tests {
             &wired_security(true, Some("secret")),
             None,
             &turn_slots(),
+            None,
         );
         assert!(allowed.turn_pending.is_some(), "认证通过必须仍走 turn 拦截");
         if let Some(worker) = allowed
@@ -4217,6 +4291,7 @@ mod tests {
             None,
             &request,
             &slots,
+            None,
         );
         match intercept {
             TurnIntercept::Busy(response) => {
@@ -4254,6 +4329,7 @@ mod tests {
             None,
             &request,
             &slots,
+            None,
         );
         let TurnIntercept::Pending(mut reply) = reply else {
             panic!("LLM 已接线必须转入工作线程");
@@ -5791,6 +5867,7 @@ mod tests {
             None,
             Some(&sync_llm),
             None,
+            None,
         );
         assert_eq!(
             sync_response.status,
@@ -5805,7 +5882,7 @@ mod tests {
         let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "拦截路径")));
         let slots = turn_slots();
         let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots)
+            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
         else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
@@ -6214,7 +6291,7 @@ mod tests {
         let request = api::parse_request(&llm_run_request(&body)).expect("解析请求");
         let slots = turn_slots();
         let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots)
+            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
         else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
@@ -6417,6 +6494,7 @@ mod tests {
             None,
             &warm_request,
             &slots,
+            None,
         ) else {
             panic!("预热 turn 必须转入工作线程拦截");
         };
@@ -6440,7 +6518,7 @@ mod tests {
             }
         };
         let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots)
+            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
         else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
@@ -7229,6 +7307,7 @@ mod tests {
                 &security,
                 None,
                 &turn_slots(),
+                None,
             )
         };
         let first = call(&mut conn, post("cmd-1"));

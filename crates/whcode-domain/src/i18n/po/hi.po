@@ -2117,6 +2117,18 @@ msgstr "आउटपुट={output}"
 msgid "tool.call.started"
 msgstr "{tool} · कॉल प्रारंभ · exec={exec} · call={call} · पुनरावृत्ति {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "अनुलग्नक: {path} जोड़ा गया (कुल {count})"
+
+msgid "tui.chat.attach_cleared"
+msgstr "अनुलग्नक साफ़ किए गए"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "अनुलग्नक: {path} पहले से जोड़ा गया"
+
+msgid "tui.chat.attach_limit"
+msgstr "अनुलग्नक: सीमा {max} पूरी हुई"
+
 msgid "tui.chat.composer.hint"
 msgstr "i प्रॉम्प्ट लिखें · Enter भेजें · P प्रोफ़ाइल · Esc वापस"
 
@@ -2347,6 +2359,12 @@ msgstr "स्वीकृति लंबित"
 
 msgid "web.approval.tool"
 msgstr "टूल"
+
+msgid "web.chat.attach_button"
+msgstr "अनुलग्नक जोड़ें"
+
+msgid "web.chat.attach_failed"
+msgstr "अनुलग्नक विफल: {error}"
 
 msgid "web.chat.edit"
 msgstr "संपादित करें"

@@ -486,6 +486,7 @@ pub fn fold_messages_for_budget(
         tool_call_id: None,
         role: Role::User,
         content: summary.clone(),
+        images: Vec::new(),
     });
     Some(FoldReport {
         messages: result,

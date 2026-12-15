@@ -185,16 +185,20 @@ pub trait ChatExecutor: Send + Sync {
     /// 发起流式 turn（**阻塞至 turn 完成**；在调用方的后台线程上执行）。
     /// `request_id` 由调用方预生成并传入（确定性取消，与 CUI 显式 `--request-id`
     /// 同语义）；进度与工具观察回调在调用线程同步执行，必须非阻塞。
+    /// `attachments` 为 Composer 附件（T463／ADR-128）：TUI 只传工作区相对路径，
+    /// 字节读取与上限裁决在应用层。
     ///
     /// # Errors
     ///
-    /// 剖面未注册、凭据缺失或调用失败时返回 [`WhError`]。
+    /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
+    #[allow(clippy::too_many_arguments)] // 与 GUI's `GuiLlmExecutor` 同形（装配根一者实现两者）
     fn run_streaming(
         &self,
         session_id: &str,
         provider: &str,
         prompt: &str,
         request_id: &str,
+        attachments: &[whcode_app::attachments::AttachmentSpec],
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<ChatOutcome, WhError>;
@@ -271,6 +275,8 @@ pub(crate) struct ChatState {
     pub done_rx: Option<std::sync::mpsc::Receiver<Result<ChatOutcome, WhError>>>,
     /// 自尾部的滚动偏移（0＝吸底；PgUp/PgDn 调整，有界）。
     pub scroll_from_end: usize,
+    /// Composer 附件（T463／ADR-128）：工作区相对路径；`/attach` 添加、`/detach` 清空。
+    pub attachments: Vec<String>,
 }
 
 impl ChatState {
@@ -285,6 +291,7 @@ impl ChatState {
             rx: None,
             done_rx: None,
             scroll_from_end: 0,
+            attachments: Vec::new(),
         }
     }
 
@@ -1766,6 +1773,35 @@ impl<'a> LoopCore<'a> {
             self.status = self.texts.resolve("tui.chat.status.empty").to_string();
             return;
         }
+        // 附件命令（T463／ADR-128）：本地命令，不进模型；上限与类型由应用层裁决。
+        if let Some(path) = prompt.strip_prefix("/attach ") {
+            let path = path.trim();
+            if path.is_empty() {
+                self.status = "附件：请给出工作区相对路径（/attach <路径>）".to_string();
+            } else if self.chat.attachments.len() >= whcode_app::media::MAX_ATTACHMENTS {
+                let max = whcode_app::media::MAX_ATTACHMENTS.to_string();
+                self.status = self
+                    .texts
+                    .resolve_fmt("tui.chat.attach_limit", &[("max", &max)]);
+            } else if self.chat.attachments.iter().any(|item| item == path) {
+                self.status = self
+                    .texts
+                    .resolve_fmt("tui.chat.attach_duplicate", &[("path", path)]);
+            } else {
+                self.chat.attachments.push(path.to_string());
+                let count = self.chat.attachments.len().to_string();
+                self.status = self.texts.resolve_fmt(
+                    "tui.chat.attach_added",
+                    &[("path", path), ("count", &count)],
+                );
+            }
+            return;
+        }
+        if prompt == "/detach" {
+            self.chat.attachments.clear();
+            self.status = self.texts.resolve("tui.chat.attach_cleared").to_string();
+            return;
+        }
         let provider = self
             .chat
             .provider
@@ -1789,6 +1825,12 @@ impl<'a> LoopCore<'a> {
         self.chat.done_rx = Some(done_rx);
         self.status = String::new();
         let prompt_owned = prompt.to_string();
+        let attachments: Vec<whcode_app::attachments::AttachmentSpec> = self
+            .chat
+            .attachments
+            .iter()
+            .map(|path| whcode_app::attachments::AttachmentSpec::WorkspaceFile(path.clone()))
+            .collect();
         std::thread::spawn(move || {
             let progress = |count: u64, delta: &str| {
                 // 有界通道 try_send（Fn 每次克隆 Sender）；满即丢——流式进度是有损
@@ -1805,6 +1847,7 @@ impl<'a> LoopCore<'a> {
                 &provider,
                 &prompt_owned,
                 &request_id,
+                &attachments,
                 &progress,
                 Some(&observer),
             );
@@ -1875,6 +1918,10 @@ impl<'a> LoopCore<'a> {
             if let Ok(result) = done_rx.try_recv() {
                 // 收口后保留转写在屏（轮头/轮尾可见）；持久化历史在下一次提交前
                 // 与进入视图时回放（ADR-087 决策 5 的修订口径：避免回放截断转写）。
+                // 附件一次性消费（T463）：成功后清空 Composer 附件列表（失败保留供重试）。
+                if result.is_ok() {
+                    self.chat.attachments.clear();
+                }
                 self.chat.finish_turn(&result);
                 dirty = true;
             } else {
@@ -4044,6 +4091,7 @@ mod tests {
             _provider: &str,
             _prompt: &str,
             request_id: &str,
+            _attachments: &[whcode_app::attachments::AttachmentSpec],
             progress: whcode_app::turn::TurnProgress<'_>,
             _observer: Option<whcode_app::turn::TurnObserver<'_>>,
         ) -> Result<ChatOutcome, WhError> {

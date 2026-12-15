@@ -29,6 +29,7 @@
 
 pub mod approval;
 pub mod approval_rules;
+pub mod attachments;
 pub mod authz;
 pub mod automation;
 pub mod cert;

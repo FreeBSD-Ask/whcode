@@ -447,6 +447,7 @@ mod tests {
                 request_id: None,
                 trace_level: "redacted".into(),
                 approve: Vec::new(),
+                attach: Vec::new(),
             },
         }
     }

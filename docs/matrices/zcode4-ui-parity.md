@@ -99,7 +99,7 @@
 | M 前端 | Mermaid 与表格滚动 | `docs/chat/mermaid-rendering.md`、`docs/markdown-table-scroll-mode-toggle.md` | 无；`markdown.js` 明确登记 mermaid 不在最小集 | 缺 | FR-817／T446／Check 518 | 渲染规范变化 |
 | M 前端 | 错误横幅 | `docs/chat/error-banner-restore-dismissal.md` | GUI `chat_last`／`op_feedback`、Web 状态行、TUI 状态行；无横幅恢复与关闭语义 | 部分 | FR-812／T441／Check 513 | 错误呈现规范变化 |
 | M 前端 | 会话查找 | `docs/ui/chat-find-placement.md`、`task-find-dialog.md` | GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤；Web 仅会话列表过滤；TUI 无检索 | 部分 | FR-815／T444／Check 516 | 检索范围变化 |
-| M 前端 | Composer 附件 | `docs/ui/chat-file-attachments.md`、`chat-long-paste-text-attachment.md` | `whcode-app::media` 校验与判定（魔数闭集、5 MiB／20 MiB／10 张、工作区路径）；分类 `classify_attachment`（魔数优先、扩展名／MIME 兜底）、预览落点 `preview_target`（图片对话框／右侧面板 tab／移动弹窗／不可预览）与 `.ts` 系列 MIME 归一；无附件选择、拖拽、长文本折叠、PDF 页数分支与上传接线 | 部分 | FR-811／T440／Check 512；FR-833／T463／Check 535 | 附件协议变化 |
+| M 前端 | Composer 附件 | `docs/ui/chat-file-attachments.md`、`chat-long-paste-text-attachment.md` | `whcode-app::media` 校验与判定（魔数闭集、5 MiB／20 MiB／10 张、工作区路径）、分类（魔数优先、扩展名／MIME 兜底）、预览落点（图片对话框／右侧面板 tab／移动弹窗／不可预览）与 `.ts` 系列 MIME 归一；GUI 选择面板与拖拽；`whcode_app::attachments` 五协议图片编码（OpenAI／Cohere `image_url`、Anthropic `image` 块、Gemini `inline_data`、Ollama 裸 base64）与 PDF 页数分支（`lopdf`，>10 页转引用文字、失败不猜页数）；四端发送入口（GUI 路径、TUI `/attach`、CUI `--attach`、Web 暂存＋`attachment_ids`）；PDF 与文本正文不进入请求为有意差异（ADR-128 §2.6） | 已对齐 | FR-811／T440／Check 512；FR-833／T463／Check 535 | 附件协议变化 |
 | M 前端 | Composer mention（@ 文件／# 会话） | `docs/ui/mention-panel-layout.md`、`mention-node-tokens.md` | GUI `@` 文件候选面板插入提示词；`$` 技能 mention 见 H 域行；`#` 会话 mention 无；Web／TUI 无 mention 面 | 部分 | FR-811／T440／Check 512 | mention 协议变化 |
 | M 前端 | slash 命令目录 | `docs/ui/slash-command-skill-suggestions.md` | GUI 本地斜杠命令最小集（new／rename／archive／models／skill／theme／help／goal）；无候选目录与描述；Web／TUI 无 | 部分 | FR-815／T444／Check 516 | 命令目录变化 |
 | M 前端 | 草稿持久化与 prompt 历史 | `docs/ui/composer-text-draft-persistence.md`、`composer-prompt-history.md` | GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化 | 部分 | FR-811／T440／Check 512 | 草稿或历史语义变化 |
@@ -156,9 +156,8 @@
 
 ## 3. 统计
 
-- 域级数据行共 123 行（2026-12-10 复核实测）：已对齐 27、部分 72、缺 16、
+- 域级数据行共 123 行（2026-12-16 复核）：已对齐 28、部分 71、缺 16、
   有意差异 8。契约测试只校验枚举与必填项，不校验数量声明，故数量以复核命令为准：
-  不校验数量声明，故数量以复核命令为准：
   `awk -F'|' '/^\| [A-P] /{n++} END{print n}' docs/matrices/zcode4-ui-parity.md`。
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

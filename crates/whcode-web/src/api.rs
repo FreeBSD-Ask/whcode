@@ -204,7 +204,8 @@ pub fn parse_request(bytes: &[u8]) -> Result<HttpRequest, WhError> {
         (header_end + 4).saturating_add(len).min(bytes.len())
     });
     let body = bytes[header_end + 4..body_end].to_vec();
-    security::check_message_size(body.len())?;
+    // T463／ADR-128 §2.5：只有附件上传路由允许超过默认体上限（单件 5 MiB 的 base64）。
+    security::check_message_size_for_path(&path, body.len())?;
     Ok(HttpRequest {
         method,
         path,
@@ -831,6 +832,7 @@ pub fn handle_request_with_certs(
         cert,
         None,
         None,
+        None,
     )
 }
 
@@ -838,7 +840,10 @@ pub fn handle_request_with_certs(
 ///
 /// `llm` 为 `None` 表示装配根**未接线** LLM 面：`/api/llm/*` 一律返回 `invalid_state`
 /// （说明未接线与配置入口），绝不伪装成功；剖面注册表为空时由应用层给出可操作错误。
-#[allow(clippy::too_many_arguments)] // 10 个参数同上一函数 + LLM 上下文；拆分结构会波及全部调用点
+///
+/// `attachments` 为附件暂存（T463／ADR-128）：`None` 表示上传通道未接线，
+/// `POST /api/attachments` 返回 `invalid_state`，带 `attachment_ids` 的 run 请求同样显式拒绝。
+#[allow(clippy::too_many_arguments)] // 11 个参数同上一函数 + 附件暂存；拆分结构会波及全部调用点
 pub fn handle_request_with_llm(
     conn: &mut Connection,
     auth_enabled: bool,
@@ -851,6 +856,7 @@ pub fn handle_request_with_llm(
     cert: Option<&CertApiContext<'_>>,
     llm: Option<&whcode_app::llm::LlmContext<'_>>,
     workspace_root: Option<&std::path::Path>,
+    mut attachments: Option<&mut crate::attachments::AttachmentStash>,
 ) -> HttpResponse {
     // Web 的同步 turn 路径不消费 `TurnOutcome::subagent_spawns`（只有 serve 循环在 turn
     // 边界派发）；屏蔽 spawn_subagent，避免模型看到却无人派发。verify_goal 所需的 shell
@@ -3335,7 +3341,9 @@ pub fn handle_request_with_llm(
                     return Err(llm_not_wired());
                 };
                 let body = json_body(request)?;
-                let turn_request = turn_request_from_body(&body, workspace_root)?;
+                let attachment_ids = attachment_ids_from_body(&body)?;
+                let turn_request =
+                    turn_request_from_body(&body, workspace_root, attachments.as_deref())?;
                 let outcome = whcode_app::turn::run_turn(
                     conn,
                     &policy,
@@ -3344,8 +3352,39 @@ pub fn handle_request_with_llm(
                     &turn_request,
                     now_ms()?,
                 )?;
+                // 附件一次性消费：turn 成功后从暂存移除（失败保留供重试）。
+                if let Some(stash) = attachments.as_deref_mut() {
+                    stash.remove(&turn_request.session_id, &attachment_ids);
+                }
                 serde_json::to_value(&outcome)
                     .map_err(|err| WhError::internal(format!("LLM 结果序列化失败：{err}")))
+            })();
+            match result {
+                Ok(value) => HttpResponse::json(200, &value),
+                Err(error) => error_response(&error),
+            }
+        }
+        (Method::Post, "/api/attachments") => {
+            // 附件上传通道（T463／ADR-128）：请求体上限 1 MiB 与附件单件上限 5 MiB 之间
+            // 的桥。校验后存入进程内有界暂存，`/api/llm/run` 以 `attachment_ids` 引用。
+            let result = (|| -> Result<serde_json::Value, WhError> {
+                let Some(stash) = attachments.as_deref_mut() else {
+                    return Err(WhError::invalid_state(
+                        "附件上传未接线：装配根未注入附件暂存（仅 serve 进程内提供）",
+                    ));
+                };
+                let body = json_body(request)?;
+                let session = body_str(&body, "session")?;
+                // 会话必须存在且在调用方权限内——不把附件存给不存在的会话。
+                whcode_app::session::show_session(conn, &policy, actor, session)?;
+                let name = body_str(&body, "name")?;
+                let data = body_str(&body, "data_base64")?;
+                let bytes = whcode_app::attachments::decode_upload_base64(data)?;
+                let attachment_id = stash.insert(session, name, bytes)?;
+                Ok(serde_json::json!({
+                    "schema_version": whcode_domain::SCHEMA_VERSION,
+                    "attachment_id": attachment_id,
+                }))
             })();
             match result {
                 Ok(value) => HttpResponse::json(200, &value),
@@ -3387,12 +3426,32 @@ pub fn optional_body_str<'a>(body: &'a serde_json::Value, field: &str) -> Option
 /// 会在后续加字段时漂移。三必填（session/provider/prompt）缺失或空白即
 /// `invalid_state`；可选项缺省保持 `None`；`iterations_limit`/`budget_tokens` 在请求
 /// 面固定为 `None`（只可调低，默认值取引擎常量）。
+///
+/// `attachment_ids`（T463／ADR-128）为附件暂存中的 ID 列表：`stash` 为 `None` 时显式
+/// 拒绝（上传通道未接线），不静默丢弃附件。
+///
+/// # Errors
+///
+/// 必填缺失、`attachment_ids` 形状非法或附件不存在／已过期时返回结构化错误。
 pub fn turn_request_from_body(
     body: &serde_json::Value,
     workspace_root: Option<&std::path::Path>,
+    stash: Option<&crate::attachments::AttachmentStash>,
 ) -> Result<whcode_app::turn::TurnRequest, WhError> {
+    let session = body_str(body, "session")?;
+    let attachments = match attachment_ids_from_body(body)? {
+        ids if ids.is_empty() => Vec::new(),
+        ids => {
+            let stash = stash.ok_or_else(|| {
+                WhError::invalid_state(
+                    "请求带附件但附件暂存未接线：请经 serve 的 POST /api/attachments 上传",
+                )
+            })?;
+            stash.resolve(session, &ids)?
+        }
+    };
     Ok(whcode_app::turn::TurnRequest {
-        session_id: body_str(body, "session")?.to_string(),
+        session_id: session.to_string(),
         provider: body_str(body, "provider")?.to_string(),
         prompt: body_str(body, "prompt")?.to_string(),
         model: optional_body_str(body, "model").map(str::to_string),
@@ -3404,7 +3463,29 @@ pub fn turn_request_from_body(
         workspace_root: workspace_root.map(std::path::Path::to_path_buf),
         depth: 0,
         steer: None,
+        attachments,
     })
+}
+
+/// 取可选 `attachment_ids`（附件暂存 ID 数组；缺失即空，形状非法即显式拒绝）。
+///
+/// `pub` 供 serve 工作线程拦截路径复用（与 `turn_request_from_body` 同一构造口径）。
+pub fn attachment_ids_from_body(body: &serde_json::Value) -> Result<Vec<String>, WhError> {
+    let Some(value) = body.get("attachment_ids") else {
+        return Ok(Vec::new());
+    };
+    let array = value
+        .as_array()
+        .ok_or_else(|| WhError::parse_error("attachment_ids 必须是字符串数组"))?;
+    array
+        .iter()
+        .map(|id| {
+            id.as_str()
+                .filter(|text| !text.trim().is_empty())
+                .map(str::to_string)
+                .ok_or_else(|| WhError::parse_error("attachment_ids 项必须是非空字符串"))
+        })
+        .collect()
 }
 
 /// 装配根未注入 LLM 上下文时的结构化错误（不伪装成功，也不以 404 掩盖已登记能力）。
@@ -3952,6 +4033,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 200);
         let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
@@ -3970,6 +4052,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 400);
         let response = handle_request_with_llm(
@@ -3988,6 +4071,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 200);
         let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
@@ -4010,6 +4094,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 400);
         let response = handle_request_with_llm(
@@ -4028,6 +4113,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 200);
         let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
@@ -4210,6 +4296,7 @@ mod tests {
             None,
             None,
             Some(&temp),
+            None,
         );
         assert_eq!(response.status, 404, "无前像必须 not_found");
         let _ = std::fs::remove_dir_all(&temp);
@@ -4550,6 +4637,7 @@ mod tests {
                 None,
                 None,
                 root,
+                None,
             )
         };
         // 未注入工作区根：显式拒绝，不回退到本机同路径。
@@ -4620,6 +4708,134 @@ mod tests {
             .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
             .expect("审计计数");
         assert_eq!(audited, 0, "校验失败不得留下审计记录");
+    }
+
+    /// T463／ADR-128：附件上传通道——未接线显式 400；接线后解码 base64 存入暂存；
+    /// 非法 base64 400；会话不存在 404（不存给不存在的会话）。
+    #[test]
+    fn attachment_upload_route_stores_decoded_bytes_or_rejects() {
+        use crate::attachments::AttachmentStash;
+        let mut conn = migrated();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, status)
+             VALUES ('S-ATT', '附件', current_timestamp, current_timestamp, 'active')",
+            [],
+        )
+        .expect("会话夹具");
+        let actor = actor_with_all_capabilities("tester");
+        let body = serde_json::json!({
+            "session": "S-ATT",
+            "name": "a.png",
+            "data_base64": "AQID",
+        });
+        // 未接线（None stash）：显式拒绝，不伪装成功。
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &post("/api/attachments", &body),
+            &actor,
+        );
+        assert_eq!(response.status, 400);
+        // 接线：200 + attachment_id，暂存持有解码后的 3 字节。
+        let mut stash = AttachmentStash::new();
+        let response = handle_request_with_llm(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &post("/api/attachments", &body),
+            &actor,
+            None,
+            "zh-CN",
+            None,
+            None,
+            None,
+            Some(&mut stash),
+        );
+        assert_eq!(response.status, 200);
+        let value = json_of(&response);
+        let attachment_id = value["attachment_id"]
+            .as_str()
+            .expect("附件 ID")
+            .to_string();
+        assert_eq!(stash.len(), 1);
+        let specs = stash
+            .resolve("S-ATT", std::slice::from_ref(&attachment_id))
+            .expect("解析");
+        assert_eq!(specs.len(), 1);
+        // 非法 base64：400，暂存不变。
+        let bad = serde_json::json!({
+            "session": "S-ATT",
+            "name": "b.png",
+            "data_base64": "!!",
+        });
+        let response = handle_request_with_llm(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &post("/api/attachments", &bad),
+            &actor,
+            None,
+            "zh-CN",
+            None,
+            None,
+            None,
+            Some(&mut stash),
+        );
+        assert_eq!(response.status, 400);
+        assert_eq!(stash.len(), 1);
+        // 会话不存在：400。
+        let absent = serde_json::json!({
+            "session": "S-NOPE",
+            "name": "c.png",
+            "data_base64": "AQID",
+        });
+        let response = handle_request_with_llm(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &post("/api/attachments", &absent),
+            &actor,
+            None,
+            "zh-CN",
+            None,
+            None,
+            None,
+            Some(&mut stash),
+        );
+        assert_eq!(response.status, 404, "会话不存在必须是 not_found");
+        assert_eq!(stash.len(), 1);
+    }
+
+    /// T463：`turn_request_from_body` 解析 `attachment_ids`；未接线 stash 显式拒绝。
+    #[test]
+    fn turn_request_from_body_resolves_attachment_ids() {
+        use crate::attachments::AttachmentStash;
+        let mut stash = AttachmentStash::new();
+        let id = stash.insert("S-1", "a.png", vec![1, 2, 3]).expect("存入");
+        let body = serde_json::json!({
+            "session": "S-1",
+            "provider": "p",
+            "prompt": "hi",
+            "attachment_ids": [id],
+        });
+        let request = turn_request_from_body(&body, None, Some(&stash)).expect("构造");
+        assert_eq!(request.attachments.len(), 1);
+        let err = turn_request_from_body(&body, None, None).expect_err("未接线必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+        let malformed = serde_json::json!({
+            "session": "S-1",
+            "provider": "p",
+            "prompt": "hi",
+            "attachment_ids": "att-1",
+        });
+        let err =
+            turn_request_from_body(&malformed, None, Some(&stash)).expect_err("形状非法必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
     }
 
     #[test]

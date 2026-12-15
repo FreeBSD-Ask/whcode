@@ -2117,6 +2117,18 @@ msgstr "saída={output}"
 msgid "tool.call.started"
 msgstr "{tool} · chamada iniciada · exec={exec} · call={call} · iteração {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Anexo: {path} adicionado ({count} no total)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Anexos limpos"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Anexo: {path} já adicionado"
+
+msgid "tui.chat.attach_limit"
+msgstr "Anexo: limite de {max} atingido"
+
 msgid "tui.chat.composer.hint"
 msgstr "i digite um pedido · Enter enviar · P perfil · Esc voltar"
 
@@ -2347,6 +2359,12 @@ msgstr "Aprovação pendente"
 
 msgid "web.approval.tool"
 msgstr "Ferramenta"
+
+msgid "web.chat.attach_button"
+msgstr "Adicionar anexo"
+
+msgid "web.chat.attach_failed"
+msgstr "Falha no anexo: {error}"
 
 msgid "web.chat.edit"
 msgstr "Editar"

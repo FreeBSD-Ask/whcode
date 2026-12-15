@@ -36,6 +36,8 @@ x509-parser = "0.18.1"
 sha2 = "0.11.1"
 # rcgen 的证书参数直接暴露 time::OffsetDateTime，且状态需要 ISO 8601 输出（0.3.55 已在锁文件）。
 time = { version = "0.3.55", default-features = false, features = ["std", "formatting"] }
+# ADR-129：PDF 页数判定（只读 page tree；关闭默认特性避免 chrono／rayon 全局线程池）。
+lopdf = { version = "=0.48.0", default-features = false }
 
 [lints]
 workspace = true

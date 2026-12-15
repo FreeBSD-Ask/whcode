@@ -476,6 +476,7 @@ fn llm_command(
             request_id,
             trace_level,
             approve,
+            attach,
         } => {
             // 追踪级别是显式输入：未知取值直接拒绝，不静默回落到默认档。
             let trace_level = parse_trace_level(trace_level)?;
@@ -553,6 +554,14 @@ fn llm_command(
                 workspace_root: Some(workspace.to_path_buf()),
                 depth: 0,
                 steer: None,
+                // 附件（T463／ADR-128）：工作区相对路径；字节读取、上限与 PDF 页数
+                // 判定都在应用层（`whcode_app::attachments`）。
+                attachments: attach
+                    .iter()
+                    .map(|path| {
+                        whcode_app::attachments::AttachmentSpec::WorkspaceFile(path.clone())
+                    })
+                    .collect(),
             };
             let now = now_ms()?;
             // 四端写姿态统一：CUI 恒走带闸门路径（执行不变，审计从此落表）。
@@ -4731,6 +4740,7 @@ mod tests {
                         request_id: None,
                         trace_level: trace.to_string(),
                         approve: Vec::new(),
+                        attach: Vec::new(),
                     },
                 },
                 &workspace,

@@ -406,6 +406,7 @@ impl AcpGateway for AppAcpGateway {
                 workspace_root: Some(self.workspace.clone()),
                 depth: 0,
                 steer: None,
+                attachments: Vec::new(),
             },
             None,
             observer,

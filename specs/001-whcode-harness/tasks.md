@@ -4303,7 +4303,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   Activity 批次计数、Todo 快照与批次边界，以及手机端不排期的差异。**未取得**：历史目录
   与手机同源对照（手机端为登记不排期，见 T477）；故不勾选。
 
-- [ ] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
+- [x] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
   校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、
   编辑态勾选“同时重置文件”才在发送时提交 `workspaceMode=rewind`。
   **落点**：`crates/whcode-app/src/composer.rs`（新增附件与编辑态状态）、`crates/whcode-platform`
@@ -4335,8 +4335,30 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   相对路径后入附件（越界或未注入根显式反馈）；附件标签即预览入口，文本／PDF／视频经
   `preview_target` 进只读预览面板，不可预览类型与未接入预览器显式反馈。新增
   `media::read_attachment_bytes`（工作区词法校验＋单件上限，超限不截断）作为字节取证步骤。
-  gui 125（新增 2 项）、app media 15（新增 3 项）通过。**未取得**：把字节送进模型请求的
-  上传接线、PDF 页数分支（需 pdfinfo）、图片对话框预览；故不勾选。
+  gui 125（新增 2 项）、app media 15（新增 3 项）通过。**未取得（已被 2026-12-16 续记取代）**：
+  把字节送进模型请求的上传接线、PDF 页数分支（需 pdfinfo）、图片对话框预览。
+  **续（2026-12-16，多模态请求接线与 PDF 页数）**：ADR-128 落五协议图片编码——OpenAI 兼容
+  `image_url` Data URL、Anthropic `image` 源块、Gemini `inline_data`、Ollama 消息级裸 base64、
+  Cohere v2 `image_url` 块；**空 `images` 时五种协议请求体不变**（7 项协议测试含形状与纯文本
+  回归）。`ImageAttachment::from_bytes` 自带 RFC 4648 编码、`base64_decode` 严格解码（长度／
+  字符／填充位置／非规范尾部比特，向量与拒绝各 1 项）。ADR-129 引入 `lopdf =0.48.0`
+  （default-features 关闭，无 chrono／rayon）：`whcode_app::attachments` 新增
+  `AttachmentSpec`（WorkspaceFile／Inline）与 `prepare_attachments`——数量 10、单件 5 MiB、
+  图片总量 20 MiB、魔数闭集；PDF 只读页数，>10 页转引用文字并提示分页读取，解析失败／加密
+  标“页数不可读”不猜页数；文本／视频／Office／其它转引用文字（不随请求发送）。10 项 app
+  测试（含 3 页与 11 页 PDF、坏 PDF、总量超限、工具消息带图拒绝）。turn 接线：
+  `TurnRequest.attachments`、图片入 user 消息 `images`、引用文字并入提示词、`TurnStarted`
+  事件只记 `attachments`／`attachment_bytes`（图片内容不进事件）、发送前
+  `validate_message_images` 拒绝非 user 消息携带图片；1 项端到端测试（PNG＋坏 PDF，断言事件
+  计量与引用文字）。四端入口：GUI 发送把 `ComposerAttachment` 路径交给应用层读取、成功后清空；
+  TUI 新增 `/attach <路径>`／`/detach`（`ChatExecutor::run_streaming` 带附件，成功后清空）；
+  CUI 新增 `llm run --attach <路径>`（可多次）；Web 新增 `POST /api/attachments` 进程内暂存
+  （40 MiB／64 件、会话 20 MiB、FIFO 回收、重启丢失）＋ `attachment_ids` 引用＋对话页文件选择
+  与上传（chat.js）。附件一次性消费（turn 结束即移除，失败需重传）。**差异登记**：PDF 正文
+  不进入请求（未内置文本抽取），模型只看到页数与引用提示；文本附件同样只给引用文字。
+  **证据**：`cargo test -p whcode-llm --locked --lib protocols` 31 项、`-p whcode-app --locked
+  --lib attachments` 10 项与 turn 端到端 1 项、`-p whcode-web --locked --lib attachment` 8 项、
+  16 套语言新增 6 键并同步 PO。
 
 - [x] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。

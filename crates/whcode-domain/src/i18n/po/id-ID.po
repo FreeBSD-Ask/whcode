@@ -2117,6 +2117,18 @@ msgstr "keluaran={output}"
 msgid "tool.call.started"
 msgstr "{tool} · panggilan dimulai · exec={exec} · call={call} · iterasi {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Lampiran: {path} ditambahkan ({count} total)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Lampiran dibersihkan"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Lampiran: {path} sudah ditambahkan"
+
+msgid "tui.chat.attach_limit"
+msgstr "Lampiran: batas {max} tercapai"
+
 msgid "tui.chat.composer.hint"
 msgstr "i ketik permintaan · Enter kirim · P profil · Esc kembali"
 
@@ -2347,6 +2359,12 @@ msgstr "Persetujuan tertunda"
 
 msgid "web.approval.tool"
 msgstr "Alat"
+
+msgid "web.chat.attach_button"
+msgstr "Tambah lampiran"
+
+msgid "web.chat.attach_failed"
+msgstr "Lampiran gagal: {error}"
 
 msgid "web.chat.edit"
 msgstr "Edit"

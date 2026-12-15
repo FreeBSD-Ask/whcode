@@ -13,6 +13,24 @@
 
 ### 变更
 
+- **多模态附件进模型请求与 PDF 页数（2026-12-16，T463／FR-833／ADR-128／ADR-129）**：
+  `LlmMessage` 增 `images`（`ImageAttachment`，png／jpeg／webp），五种线协议按各自形状编码
+  ——OpenAI 兼容与 Cohere v2 `image_url` Data URL、Anthropic `image` 源块、Gemini
+  `inline_data`、Ollama 消息级裸 base64；空 `images` 时请求体与纯文本时代逐字节一致。
+  `whcode_app::attachments` 新增 `AttachmentSpec`（工作区路径／内联字节）与
+  `prepare_attachments`：数量 10、单件 5 MiB、图片总量 20 MiB、魔数闭集；PDF 用
+  `lopdf =0.48.0`（默认特性关闭）只读页数，>10 页转引用文字提示分页读取，解析失败标
+  “页数不可读”不猜页数；文本／视频／Office 转引用文字。turn 把图片放进 user 消息、
+  引用文字并入提示词，`TurnStarted` 只记 `attachments` 与 `attachment_bytes`（图片内容
+  不进事件）；`validate_message_images` 拒绝非 user 消息带图。四端入口：GUI 发送把附件
+  路径交给应用层读取、TUI `/attach`／`/detach`、CUI `llm run --attach`、Web 新增
+  `POST /api/attachments` 进程内暂存（40 MiB／64 件、每会话 20 MiB、FIFO、重启丢失，
+  该路由请求体上限单独放宽到 7 MiB）＋ `/api/llm/run` 以 `attachment_ids` 引用＋对话页
+  文件选择上传。附件一次性消费（turn 结束即移除）。取证：`whcode-llm` 协议 31 项、
+  `whcode-app` attachments 10 项与 turn 端到端 1 项、`whcode-web` 8 项；16 套语言新增
+  6 键并同步 PO。**已知差异**：PDF 与文本附件只给引用文字（未内置文本抽取），在
+  `docs/ui/chat-file-attachments.md` §3 登记。
+
 - **Web 真浏览器验收迁 Rust CDP（2026-12-15，决策 2／10；Check 294／FR-618）**：
   `web-ui-check.py`（Playwright）删除，由 `whcode-xtask web-a11y-check` 承接——chromiumoxide
   驱动系统 Chrome，用 CDP 派发真实按键完成 tablist 键盘循环（方向键／Home／End 回绕）、

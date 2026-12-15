@@ -81,6 +81,7 @@ fn request(session_id: &str, prompt: &str) -> TurnRequest {
         workspace_root: None,
         depth: 0,
         steer: None,
+        attachments: Vec::new(),
     }
 }
 

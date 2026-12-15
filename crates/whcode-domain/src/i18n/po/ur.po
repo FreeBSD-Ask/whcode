@@ -2117,6 +2117,18 @@ msgstr "آؤٹ پٹ={output}"
 msgid "tool.call.started"
 msgstr "{tool} · کال شروع · exec={exec} · call={call} · تکرار {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "منسلکہ: {path} شامل ہو گیا (کل {count})"
+
+msgid "tui.chat.attach_cleared"
+msgstr "منسلکات صاف کر دیے گئے"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "منسلکہ: {path} پہلے سے شامل ہے"
+
+msgid "tui.chat.attach_limit"
+msgstr "منسلکہ: حد {max} پوری ہو گئی"
+
 msgid "tui.chat.composer.hint"
 msgstr "i پرامپٹ لکھیں · Enter بھیجیں · P پروفائل · Esc واپس"
 
@@ -2347,6 +2359,12 @@ msgstr "منظوری زیر التوا"
 
 msgid "web.approval.tool"
 msgstr "ٹول"
+
+msgid "web.chat.attach_button"
+msgstr "منسلکہ شامل کریں"
+
+msgid "web.chat.attach_failed"
+msgstr "منسلکہ ناکام: {error}"
 
 msgid "web.chat.edit"
 msgstr "ترمیم"

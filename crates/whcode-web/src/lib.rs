@@ -12,6 +12,7 @@
 
 pub mod api;
 pub mod assets;
+pub mod attachments;
 pub mod bind;
 pub mod broadcast;
 pub mod security;

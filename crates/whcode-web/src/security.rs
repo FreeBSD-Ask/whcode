@@ -16,6 +16,40 @@ use whcode_domain::{ErrorCode, WhError};
 /// 默认请求体/帧大小上限（字节）。
 pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 
+/// 附件上传路由（`POST /api/attachments`）的请求体上限（T463／ADR-128 §2.5）。
+///
+/// 单件 5 MiB 经 base64 膨胀约 33%（≈6.7 MiB）再加 JSON 包装余量；**只有该路由**放宽，
+/// 其余请求仍按 [`MAX_MESSAGE_BYTES`]。
+pub const MAX_ATTACHMENT_UPLOAD_BYTES: usize = 7 * 1024 * 1024 + 128 * 1024;
+
+/// 按路径选请求体上限：附件上传路由用 [`MAX_ATTACHMENT_UPLOAD_BYTES`]，其余用
+/// [`MAX_MESSAGE_BYTES`]。查询串不参与判定。
+#[must_use]
+pub fn message_limit_for_path(path: &str) -> usize {
+    if path.split('?').next() == Some("/api/attachments") {
+        MAX_ATTACHMENT_UPLOAD_BYTES
+    } else {
+        MAX_MESSAGE_BYTES
+    }
+}
+
+/// 按请求体大小与路径判定（[`message_limit_for_path`] 的判定版）。
+///
+/// # Errors
+///
+/// 超过对应路径上限时返回 `invalid_state`（不可重试）。
+pub fn check_message_size_for_path(path: &str, size: usize) -> Result<(), WhError> {
+    let limit = message_limit_for_path(path);
+    if size > limit {
+        Err(WhError::new(
+            ErrorCode::InvalidState,
+            format!("消息 {size} 字节超过上限 {limit}（§10.2）"),
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 /// 默认允许的 Origin（回环来源）。
 pub const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1", "http://localhost"];
 
@@ -171,6 +205,32 @@ pub fn token_in_query(url: &str, token: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// T463／ADR-128 §2.5：只有附件上传路由放宽体上限，其余路径仍为 1 MiB；
+    /// 查询串不参与判定。
+    #[test]
+    fn attachment_upload_route_gets_its_own_body_limit() {
+        assert_eq!(
+            message_limit_for_path("/api/attachments"),
+            MAX_ATTACHMENT_UPLOAD_BYTES
+        );
+        assert_eq!(
+            message_limit_for_path("/api/attachments?session=S-1"),
+            MAX_ATTACHMENT_UPLOAD_BYTES
+        );
+        assert_eq!(message_limit_for_path("/api/llm/run"), MAX_MESSAGE_BYTES);
+        assert_eq!(message_limit_for_path("/"), MAX_MESSAGE_BYTES);
+        assert!(check_message_size_for_path("/api/attachments", MAX_MESSAGE_BYTES + 1).is_ok());
+        assert!(
+            check_message_size_for_path("/api/llm/run", MAX_MESSAGE_BYTES + 1).is_err(),
+            "默认路径不得放宽"
+        );
+        assert!(
+            check_message_size_for_path("/api/attachments", MAX_ATTACHMENT_UPLOAD_BYTES + 1)
+                .is_err(),
+            "上传路由也必须有界"
+        );
+    }
 
     #[test]
     fn auth_requires_bearer_header_when_enabled() {

@@ -2117,6 +2117,18 @@ msgstr "вывод={output}"
 msgid "tool.call.started"
 msgstr "{tool} · вызов начат · exec={exec} · call={call} · итерация {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Вложение: добавлено {path} (всего {count})"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Вложения очищены"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Вложение: {path} уже добавлено"
+
+msgid "tui.chat.attach_limit"
+msgstr "Вложение: достигнут предел {max}"
+
 msgid "tui.chat.composer.hint"
 msgstr "i ввести запрос · Enter отправить · P профиль · Esc назад"
 
@@ -2347,6 +2359,12 @@ msgstr "Ожидает одобрения"
 
 msgid "web.approval.tool"
 msgstr "Инструмент"
+
+msgid "web.chat.attach_button"
+msgstr "Добавить вложение"
+
+msgid "web.chat.attach_failed"
+msgstr "Ошибка вложения: {error}"
 
 msgid "web.chat.edit"
 msgstr "Редактировать"

@@ -2117,6 +2117,18 @@ msgstr "sortie={output}"
 msgid "tool.call.started"
 msgstr "{tool} · appel démarré · exec={exec} · call={call} · itération {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Pièce jointe : {path} ajoutée ({count} au total)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Pièces jointes effacées"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Pièce jointe : {path} déjà ajoutée"
+
+msgid "tui.chat.attach_limit"
+msgstr "Pièce jointe : limite de {max} atteinte"
+
 msgid "tui.chat.composer.hint"
 msgstr "i saisir une invite · Enter envoyer · P profil · Esc retour"
 
@@ -2347,6 +2359,12 @@ msgstr "Approbation en attente"
 
 msgid "web.approval.tool"
 msgstr "Outil"
+
+msgid "web.chat.attach_button"
+msgstr "Ajouter une pièce jointe"
+
+msgid "web.chat.attach_failed"
+msgstr "Échec de la pièce jointe : {error}"
 
 msgid "web.chat.edit"
 msgstr "Modifier"

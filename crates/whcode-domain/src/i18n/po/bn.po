@@ -2117,6 +2117,18 @@ msgstr "আউটপুট={output}"
 msgid "tool.call.started"
 msgstr "{tool} · কল শুরু · exec={exec} · call={call} · পুনরাবৃত্তি {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "সংযুক্তি: {path} যোগ হয়েছে (মোট {count})"
+
+msgid "tui.chat.attach_cleared"
+msgstr "সংযুক্তি মুছে ফেলা হয়েছে"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "সংযুক্তি: {path} আগেই যোগ করা আছে"
+
+msgid "tui.chat.attach_limit"
+msgstr "সংযুক্তি: সীমা {max} পূর্ণ"
+
 msgid "tui.chat.composer.hint"
 msgstr "i প্রম্পট লিখুন · Enter পাঠান · P প্রোফাইল · Esc ফিরুন"
 
@@ -2347,6 +2359,12 @@ msgstr "অনুমোদন অপেক্ষমাণ"
 
 msgid "web.approval.tool"
 msgstr "টুল"
+
+msgid "web.chat.attach_button"
+msgstr "সংযুক্তি যোগ করুন"
+
+msgid "web.chat.attach_failed"
+msgstr "সংযুক্তি ব্যর্থ: {error}"
 
 msgid "web.chat.edit"
 msgstr "সম্পাদনা"

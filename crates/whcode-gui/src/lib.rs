@@ -248,10 +248,12 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// ADR-087 修订：与 TUI/CUI 显式 `--request-id` 同口径，取消不再从摘要反解析）；
     /// `model` 与 `thinking_level` 为会话级选择（T469／FR-839；`None` = 剖面默认／自动档位），
     /// `progress` 逐块回调累计块数（回调必须非阻塞、有损可接受）。
+    /// `attachments` 为 Composer 附件（T463／ADR-128）：GUI 只传工作区相对路径，字节读取、
+    /// 上限与类型裁决都在应用层（`whcode_app::attachments`）。
     ///
     /// # Errors
     ///
-    /// 剖面未注册、凭据缺失或调用失败时返回 [`WhError`]。
+    /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
     #[allow(clippy::too_many_arguments)]
     fn run_with_progress(
         &self,
@@ -261,6 +263,7 @@ pub trait GuiLlmExecutor: Send + Sync {
         thinking_level: Option<&str>,
         prompt: &str,
         request_id: &str,
+        attachments: &[whcode_app::attachments::AttachmentSpec],
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
         approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -3747,6 +3750,9 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 match result {
                     Ok(summary) => {
                         state.chat_last = Some(summary);
+                        // 附件一次性消费（T463）：成功后清空 Composer 附件列表。
+                        state.attachments.clear();
+                        state.attachment_feedback = None;
                         state.prepare();
                         if let Some(session) = state.active_turn_session.clone() {
                             state.load_file_changes();
@@ -5738,6 +5744,12 @@ fn chat_submit(state: &mut State) -> Task<Message> {
     // ADR-087 修订：request_id 提交前预生成（确定性取消），运行中存于状态供
     // Esc／取消按钮直达执行器，不再从完成摘要反解析。
     let request_id = whcode_app::llm::generate_request_id(&session, &provider, &prompt, now_ms());
+    // 附件（T463／ADR-128）：GUI 只传工作区相对路径，字节读取与上限裁决在应用层。
+    let attachment_specs: Vec<whcode_app::attachments::AttachmentSpec> = state
+        .attachments
+        .iter()
+        .map(|item| whcode_app::attachments::AttachmentSpec::WorkspaceFile(item.name.clone()))
+        .collect();
     state.turn_running = true;
     state.active_request_id = Some(request_id.clone());
     state.chat_progress = 0;
@@ -5772,6 +5784,7 @@ fn chat_submit(state: &mut State) -> Task<Message> {
             thinking_level.as_deref(),
             &prompt,
             &request_id,
+            &attachment_specs,
             &progress,
             Some(&observer),
             Some(approvals.as_ref() as &dyn whcode_app::approval::ApprovalAnswerer),
@@ -13389,6 +13402,7 @@ mod tests {
             _thinking_level: Option<&str>,
             _prompt: &str,
             request_id: &str,
+            _attachments: &[whcode_app::attachments::AttachmentSpec],
             progress: whcode_app::turn::TurnProgress<'_>,
             observer: Option<whcode_app::turn::TurnObserver<'_>>,
             _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -13525,6 +13539,7 @@ mod tests {
                 thinking_level: Option<&str>,
                 _prompt: &str,
                 _request_id: &str,
+                _attachments: &[whcode_app::attachments::AttachmentSpec],
                 _progress: whcode_app::turn::TurnProgress<'_>,
                 _observer: Option<whcode_app::turn::TurnObserver<'_>>,
                 _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,

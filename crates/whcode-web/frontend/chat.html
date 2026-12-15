@@ -56,8 +56,13 @@
           <select id="chat-thinking" hidden></select>
           <output id="chat-model-badge" role="status"></output>
           <input id="chat-prompt" type="text" required aria-label="提示词" placeholder="提示词">
+          <!-- 附件（T463／ADR-128）：图片经 POST /api/attachments 暂存后以 ID 随请求发送；
+               PDF 只取页数转引用文字（ADR-129）。服务端裁决全部上限，前端只做选择与展示。 -->
+          <input id="chat-attach" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden>
+          <button id="chat-attach-button" type="button" data-i18n="web.chat.attach_button">添加附件</button>
           <button type="submit">发送</button>
           <output id="chat-status" role="status"></output>
+          <ul id="chat-attachment-list" class="rows" aria-live="polite"></ul>
         </form>
       </div>
     </div>

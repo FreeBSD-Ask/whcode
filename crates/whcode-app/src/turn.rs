@@ -176,6 +176,9 @@ pub struct TurnRequest {
     pub depth: u32,
     /// 可选的中途投喂队列（ADR-100）；`None` 时行为与引入前一致。
     pub steer: Option<SteerHandle>,
+    /// Composer 附件（T463／ADR-128）：路径来源在应用层读取，内联来源已是字节；
+    /// 空表示无附件（发送路径与引入附件前一致）。
+    pub attachments: Vec<crate::attachments::AttachmentSpec>,
 }
 
 /// turn 的结果（信封；`LlmRunOutcome` 的 turn 扩展，四端适配属 T210）。
@@ -499,6 +502,14 @@ fn run_turn_inner(
             "目标命令请用界面命令入口（/goal <目标>、/goal resume），不作为提示词发送",
         ));
     }
+    // ── 附件预处理（T463／FR-833／ADR-128）──────────────────────────────
+    // 在剖面校验与任何事件、模型调用之前：数量／字节／类型／路径失败整轮拒绝，
+    // 不发送残缺请求（整体拒绝，不做部分接受）。图片字节不进事件与日志。
+    let mut prepared_attachments = crate::attachments::prepare_attachments(
+        request.workspace_root.as_deref(),
+        &request.attachments,
+    )
+    .map_err(crate::media::AttachmentError::into_error)?;
     let registry = context
         .registry
         .ok_or_else(|| match context.registry_error {
@@ -664,6 +675,7 @@ fn run_turn_inner(
                 "可用技能（按需 read_file 读取 .whcode/skills/<name>/SKILL.md）：\n{}",
                 desc.join("\n")
             ),
+            images: Vec::new(),
         });
     }
     // ADR-054：MCP 连接失败/清单截断以 system 消息告示（错误状态可观测，模型可据此
@@ -677,6 +689,7 @@ fn run_turn_inner(
                 "MCP 服务器状态（本轮可用工具以工具清单为准）：\n{}",
                 mcp_notices.join("\n")
             ),
+            images: Vec::new(),
         });
     }
     // P6.2／FR-785：服务器 instructions 是**外部内容**——单独一条 system 消息并显式标注
@@ -695,6 +708,7 @@ fn run_turn_inner(
             tool_call_id: None,
             role: Role::System,
             content: block,
+            images: Vec::new(),
         });
     }
     // ADR-067 决策 2：计划模式是**软引导**——激活时注入固定引导段，不拦截任何工具。
@@ -705,6 +719,7 @@ fn run_turn_inner(
             tool_call_id: None,
             role: Role::System,
             content: whcode_tools::PLAN_GUIDANCE.to_string(),
+            images: Vec::new(),
         }),
         Ok(false) => {}
         Err(err) => messages.push(LlmMessage {
@@ -714,6 +729,7 @@ fn run_turn_inner(
             content: format!(
                 "计划模式状态读取失败：{err}；本轮按未激活处理（这不是关闭，而是无法判定）"
             ),
+            images: Vec::new(),
         }),
     }
     // ── 跨轮历史注入（T389／FR-797／ADR-088）────────────────────────────
@@ -731,11 +747,17 @@ fn run_turn_inner(
     // 持久化指针基线＝当前 Vec 长度（system 每轮重派生不落表；历史已落表）——
     // 之后的增量（新 prompt、assistant、tool 结果）才由 flush 写入。
     let already_persisted_len = messages.len();
+    let attachment_count = u64::try_from(prepared_attachments.images.len()).unwrap_or(u64::MAX);
+    let attachment_bytes = u64::try_from(prepared_attachments.image_bytes).unwrap_or(u64::MAX);
     messages.push(LlmMessage {
         tool_calls: Vec::new(),
         tool_call_id: None,
         role: Role::User,
-        content: prompt.to_string(),
+        content: crate::attachments::prompt_with_references(
+            prompt,
+            &prepared_attachments.references,
+        ),
+        images: std::mem::take(&mut prepared_attachments.images),
     });
     let mut pending_events: Vec<TurnEventDraft> = Vec::new();
     let mut persister = TurnPersister {
@@ -792,7 +814,13 @@ fn run_turn_inner(
     // ── turn 边界先落（T270／FR-760／ADR-060 项 G）──────────────────────
     // 先于任何模型调用与消息落表单独提交：崩溃时 turn 边界可见，未成对即按 interrupted 判定。
     // 单独一次事务（不含消息草稿），不与后续迭代事件同批——这是本条的判据。
-    emit!(EventKind::TurnStarted, "depth": request.depth);
+    // T463／ADR-128 §2.4：附件只记数量与原始字节数，图片内容不进事件。
+    emit!(
+        EventKind::TurnStarted,
+        "depth": request.depth,
+        "attachments": attachment_count,
+        "attachment_bytes": attachment_bytes,
+    );
     append_turn(conn, session, &pending_events, &[])?;
     // append_turn 不清空草稿（清空由 flush 负责）：这里显式清空，避免后续批次重放边界事件。
     pending_events.clear();
@@ -1080,6 +1108,7 @@ fn run_turn_inner(
                 tool_call_id: None,
                 role: Role::User,
                 content: format!("[用户在执行中追加] {text}"),
+                images: Vec::new(),
             });
             emit!(
                 EventKind::SteerAccepted,
@@ -1106,11 +1135,14 @@ fn run_turn_inner(
                         content: format!(
                             "- MCP 服务器 {server} 会话已失效，其工具自本步起不再提供"
                         ),
+                        images: Vec::new(),
                     });
                 }
             }
         }
         // ── 模型 step（chunk/正文上限沿用 llm.rs 常量）───────────────────
+        // ADR-128 §2.3：只有 user 消息可携带图片；工具／assistant／system 带图即拒绝。
+        crate::attachments::validate_message_images(&messages)?;
         let started = Instant::now();
         let llm_request = LlmRequest {
             request_id: request_id.clone(),
@@ -1298,6 +1330,7 @@ fn run_turn_inner(
                     tool_call_id: None,
                     role: Role::Assistant,
                     content: step_text.clone(),
+                    images: Vec::new(),
                 });
             }
             persister.flush(conn, &mut pending_events, &messages)?;
@@ -1474,6 +1507,7 @@ fn run_turn_inner(
                         "提示（工具重复调用）：{} 已用相同参数调用 {} 次且输出未变化。                         不要重复同一调用——改变参数、换工具，或直接给出结论。",
                         tool_call.name, repeats
                     ),
+                    images: Vec::new(),
                 });
             }
             emit!(
@@ -1738,6 +1772,7 @@ fn spawn_fail(
         tool_call_id: None,
         role: Role::Tool,
         content: format!("子代理委派被拒绝（{reason}）：{detail}"),
+        images: Vec::new(),
     });
 }
 
@@ -1893,6 +1928,7 @@ fn handle_spawn_subagent(
         content: format!(
             "子代理 {subagent_id} 已登记为后台任务（不在本次 turn 内联执行）；其结果将在后续 turn 经 join 提供。"
         ),
+        images: Vec::new(),
     });
     Ok(())
 }
@@ -2076,6 +2112,7 @@ fn handle_verify_goal(
                         "未达成"
                     },
                 ),
+                images: Vec::new(),
             });
         }
         Err(err) => {
@@ -2116,6 +2153,7 @@ fn handle_verify_goal(
                 tool_call_id: None,
                 role: Role::Tool,
                 content: format!("目标验证失败：{err}"),
+                images: Vec::new(),
             });
         }
     }
@@ -2989,6 +3027,7 @@ mod tests {
             workspace_root: None,
             depth: 0,
             steer: None,
+            attachments: Vec::new(),
         }
     }
 
@@ -3277,6 +3316,64 @@ mod tests {
             )
             .expect("审计计数");
         assert_eq!(count, 2, "pre_tool 与 post_tool 各写一条执行审计");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// T463／FR-833／ADR-128：附件进请求——图片编码进 user 消息（事件只记数量与字节数，
+    /// 图片内容不得进入事件），PDF 只取页数转引用文字（不可读时显式标注，不猜页数）。
+    #[test]
+    fn attachments_reach_request_and_events_record_only_counts() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-attach-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let factory = StubFactory(StubProvider::with_script(vec![StubStep::simple(
+            "完成", "stop",
+        )]));
+        let dir = temp_dir("turn-attach");
+        std::fs::create_dir_all(&dir).expect("工作区");
+        // PNG 魔数即可（分类只看魔数；编码不需要真实图像）。
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        png.extend_from_slice(&[0u8; 16]);
+        std::fs::write(dir.join("shot.png"), &png).expect("写图片");
+        // 坏 PDF：分类按扩展名，页数不可读必须显式标注。
+        std::fs::write(dir.join("doc.pdf"), b"not a pdf").expect("写 PDF");
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+        let mut req = request(&id, "看图");
+        req.workspace_root = Some(dir.clone());
+        req.attachments = vec![
+            crate::attachments::AttachmentSpec::WorkspaceFile("shot.png".to_string()),
+            crate::attachments::AttachmentSpec::WorkspaceFile("doc.pdf".to_string()),
+        ];
+        let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
+        assert_eq!(outcome.termination_reason, "model_finished");
+        // 事件只记数量与原始字节数（ADR-128 §2.4）。
+        let payload: String = conn
+            .query_row(
+                "SELECT CAST(CAST(payload_json AS JSON) AS VARCHAR) FROM events
+                 WHERE session_id = ? AND kind = 'TurnStarted'",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("TurnStarted payload");
+        assert!(payload.contains("\"attachments\":1"), "附件数量：{payload}");
+        assert!(
+            payload.contains(&format!("\"attachment_bytes\":{}", png.len())),
+            "附件字节数：{payload}"
+        );
+        assert!(!payload.contains("iVBOR"), "图片内容不得进入事件");
+        // 引用文字进 user 消息；PDF 不可读显式标注（不猜页数）。
+        let content: String = conn
+            .query_row(
+                "SELECT content_ref FROM messages WHERE session_id = ? AND role = 'user'
+                 ORDER BY ts DESC LIMIT 1",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("user 消息");
+        assert!(content.contains("看图"));
+        assert!(content.contains("页数不可读"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -5013,6 +5110,7 @@ mod subagent_tests {
             workspace_root: None,
             depth,
             steer: None,
+            attachments: Vec::new(),
         }
     }
 

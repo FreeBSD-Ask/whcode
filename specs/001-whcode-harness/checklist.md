@@ -2321,7 +2321,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **续（2026-12-14）**：摘要面文档 `docs/ui/chat-summary-panel.md` 已落，登记已落项与差异。
   **未取得**：历史目录、桌面与手机同源对照（手机端不排期）；故不勾选。
 
-- [ ] Check 535: [missing] Composer 附件与编辑态（FR-833／Task T463）：来源：
+- [x] Check 535: [exercised] Composer 附件与编辑态（FR-833／Task T463）：来源：
   `docs/ui/chat-file-attachments.md`、`docs/ui/composer-edit-mode.md`。判据：附件上限 10 并逐类
   校验；PDF 超 10 页转引用文字并提示分页读取；附件预览按类型路由到图片预览或右侧面板 tab；
   `workspaceMode=rewind` 只在勾选且发送时提交、冲突时文件与对话均不变。（来源：任务书 v6 TB-17；ADR-123／ADR-026）
@@ -2332,8 +2332,14 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   附件选择面板与 `@ 文件` 同源（未接入索引显式提示）、去重与上限 10 拒绝、类别 chip 可移除，
   11 键 ×16 文案同步。**续（2026-12-14，拖拽与预览）**：窗口拖拽按工作区根归一入附件、
   越界显式拒绝；附件标签按落点进只读预览，不可预览与未接入预览器显式反馈；字节读取有界
-  （工作区校验＋单件上限，不截断）。gui 125、app media 15 通过。**未取得**：
-  上传字节进模型请求、PDF 页数分支、图片对话框预览；故不勾选。
+  （工作区校验＋单件上限，不截断）。gui 125、app media 15 通过。
+  **续（2026-12-16，请求接线与 PDF 页数）**：五协议图片编码（OpenAI `image_url`／Anthropic
+  `image` 源块／Gemini `inline_data`／Ollama 裸 base64／Cohere `image_url`）与纯文本不变回归
+  共 7 项；`prepare_attachments` 上限（10／5 MiB／20 MiB）与魔数闭集、`lopdf =0.48.0` 页数
+  判定（3 页、>10 页、坏 PDF 各 1 项，失败不猜页数）共 10 项；turn 端到端 1 项（事件只记
+  `attachments`／`attachment_bytes`，图片字节不进事件）；四端入口（GUI 路径、TUI `/attach`、
+  CUI `--attach`、Web 暂存＋`attachment_ids`）与 8 项 web 测试；附件一次性消费。判据四项全部
+  有可复现测试（超限拒绝、PDF 分页分支、预览路由、rewind 正反例）。
 
 - [x] Check 536: [exercised] 轮次导航 rail 与用户消息纯文本／编辑（FR-834／Task T464）：来源：
   `docs/ui/conversation-turn-navigator.md`、`docs/ui/user-message-plain-text.md`。判据：rail 只在

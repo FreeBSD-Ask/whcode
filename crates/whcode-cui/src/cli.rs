@@ -161,6 +161,10 @@ pub enum Command {
 /// 剖面与凭据：剖面名由 `--provider` 显式选择（无剖面即无请求）；剖面文件路径来自
 /// 环境变量 `WHCODE_LLM_PROFILES`（仓库外 JSON），凭据由剖面 `auth` 声明为环境变量
 /// 或仓库外文件——两者都不进入事件、日志与输出（NFR-213）。
+// clap 子命令的扁平参数列表使 `Run` 变体大于 `Cancel`（derive 的固有形态）；只在进程
+// 启动时构造一次，不进入热路径。Box 化会把 `--workspace` 等字段的借用路径全面改写，
+// 收益仅是启动期一次分配，故保留扁平形态。
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Subcommand)]
 pub enum LlmCommand {
     /// 发起一次真实调用（同步；流式增量在结束时以有界序列输出）。
@@ -194,6 +198,10 @@ pub enum LlmCommand {
         /// 白名单约束）；缺省＝现状（写类 fail-closed，默认拒绝不变）。
         #[arg(long, value_delimiter = ',', default_value = "")]
         approve: Vec<String>,
+        /// 附件（T463／ADR-128）：工作区相对路径，可多次；图片随请求发送，
+        /// PDF 只取页数转引用文字（ADR-129）。上限与类型由应用层裁决。
+        #[arg(long, value_name = "PATH", action = clap::ArgAction::Append)]
+        attach: Vec<String>,
     },
     /// 取消同机正在运行的调用（在下一个 chunk 之前生效）。
     Cancel {

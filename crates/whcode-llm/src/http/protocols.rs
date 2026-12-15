@@ -13,7 +13,7 @@ use whcode_domain::WhError;
 use crate::http::frames::Frame;
 use crate::http::profile::{FrameFormat, Protocol, ProviderProfile};
 use crate::metering::Usage;
-use crate::provider::{LlmRequest, Role};
+use crate::provider::{ImageAttachment, LlmMessage, LlmRequest, Role};
 
 /// 单帧解码结果（协议层 → chunk 语义；FR-206／FR-208）。
 #[derive(Debug, Clone, PartialEq)]
@@ -199,8 +199,46 @@ fn apply_thinking_level_map(
     Ok(body)
 }
 
+/// OpenAI 兼容扁平消息数组的承载口味（ADR-128：图片编码随协议不同）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FlatFlavor {
+    /// OpenAI 兼容：`content` 数组＋`image_url` Data URL。
+    OpenAi,
+    /// Ollama：消息级 `images` 裸 base64 数组，`content` 保持字符串。
+    Ollama,
+    /// Cohere v2：`content` 数组＋`image_url` 块。
+    Cohere,
+}
+
+/// Data URL（`data:<mime>;base64,<data>`）。
+fn image_data_url(image: &ImageAttachment) -> String {
+    format!(
+        "data:{};base64,{}",
+        image.media_type.as_mime(),
+        image.data_base64
+    )
+}
+
+/// OpenAI／Cohere 形状的 user `content`：无图片时保持字符串（与纯文本时代逐字节一致）。
+fn openai_like_user_content(m: &LlmMessage) -> Value {
+    if m.images.is_empty() {
+        return json!(m.content);
+    }
+    let mut parts = Vec::new();
+    if !m.content.is_empty() {
+        parts.push(json!({ "type": "text", "text": m.content }));
+    }
+    for image in &m.images {
+        parts.push(json!({
+            "type": "image_url",
+            "image_url": { "url": image_data_url(image) },
+        }));
+    }
+    Value::Array(parts)
+}
+
 /// OpenAI 兼容扁平消息数组（FR-720：openai/ollama/cohere 直映，role 稳定名）。
-fn messages_flat(request: &LlmRequest) -> Value {
+fn messages_flat(request: &LlmRequest, flavor: FlatFlavor) -> Value {
     Value::Array(
         request
             .messages
@@ -220,7 +258,26 @@ fn messages_flat(request: &LlmRequest) -> Value {
                     "tool_call_id": m.tool_call_id.as_deref().unwrap_or_default(),
                     "content": m.content,
                 }),
-                _ => json!({ "role": m.role.as_str(), "content": m.content }),
+                Role::System => json!({ "role": "system", "content": m.content }),
+                Role::Assistant => json!({ "role": "assistant", "content": m.content }),
+                Role::User => match flavor {
+                    FlatFlavor::Ollama => {
+                        let mut message = json!({ "role": "user", "content": m.content });
+                        if !m.images.is_empty() {
+                            message["images"] = json!(
+                                m.images
+                                    .iter()
+                                    .map(|image| image.data_base64.clone())
+                                    .collect::<Vec<_>>()
+                            );
+                        }
+                        message
+                    }
+                    FlatFlavor::OpenAi | FlatFlavor::Cohere => json!({
+                        "role": "user",
+                        "content": openai_like_user_content(m),
+                    }),
+                },
             })
             .collect(),
     )
@@ -359,8 +416,27 @@ fn anthropic_messages(request: &LlmRequest) -> (String, Value) {
                 messages.push(json!({ "role": "assistant", "content": content }));
             }
             _ => {
-                // 纯文本消息保持字符串承载（既有测试与可读性口径不变）。
-                messages.push(json!({ "role": role, "content": m.content }));
+                if m.images.is_empty() {
+                    // 纯文本消息保持字符串承载（既有测试与可读性口径不变）。
+                    messages.push(json!({ "role": role, "content": m.content }));
+                } else {
+                    // ADR-128：图片以 Anthropic image 源块随 user 消息发送。
+                    let mut content = Vec::new();
+                    if !m.content.is_empty() {
+                        content.push(json!({ "type": "text", "text": m.content }));
+                    }
+                    for image in &m.images {
+                        content.push(json!({
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": image.media_type.as_mime(),
+                                "data": image.data_base64,
+                            },
+                        }));
+                    }
+                    messages.push(json!({ "role": role, "content": content }));
+                }
             }
         }
     }
@@ -412,7 +488,20 @@ fn gemini_contents(request: &LlmRequest) -> (Option<Value>, Value) {
                     parts.push(part);
                 }
             }
-            _ => parts.push(json!({ "text": m.content })),
+            _ => {
+                // ADR-128：文本 part 与 inline_data 图片 part 按顺序进入同一 user 轮。
+                if m.images.is_empty() || !m.content.is_empty() {
+                    parts.push(json!({ "text": m.content }));
+                }
+                for image in &m.images {
+                    parts.push(json!({
+                        "inline_data": {
+                            "mime_type": image.media_type.as_mime(),
+                            "data": image.data_base64,
+                        },
+                    }));
+                }
+            }
         }
         match contents.last_mut() {
             Some(last) if last["role"] == json!(role) => {
@@ -468,7 +557,7 @@ impl WireProtocol for OpenAi {
     ) -> Result<String, WhError> {
         let mut body = json!({
             "model": profile.model,
-            "messages": messages_flat(request),
+            "messages": messages_flat(request, FlatFlavor::OpenAi),
             "stream": true,
             "stream_options": { "include_usage": true },
             "max_tokens": profile.max_tokens,
@@ -931,7 +1020,7 @@ impl WireProtocol for Ollama {
     ) -> Result<String, WhError> {
         let body = json!({
             "model": profile.model,
-            "messages": messages_flat(request),
+            "messages": messages_flat(request, FlatFlavor::Ollama),
             "stream": true,
         });
         body_string(merge_extra(body, &profile.extra_body)?)
@@ -1047,7 +1136,7 @@ impl WireProtocol for Cohere {
     ) -> Result<String, WhError> {
         let body = json!({
             "model": profile.model,
-            "messages": messages_flat(request),
+            "messages": messages_flat(request, FlatFlavor::Cohere),
             "stream": true,
         });
         body_string(merge_extra(body, &profile.extra_body)?)
@@ -1151,6 +1240,7 @@ mod tests {
                 LlmMessage {
                     tool_calls: Vec::new(),
                     tool_call_id: None,
+                    images: Vec::new(),
                     role: Role::System,
                     content: "你是测试助手".to_string(),
                 },
@@ -1158,6 +1248,7 @@ mod tests {
                 LlmMessage {
                     tool_calls: Vec::new(),
                     tool_call_id: None,
+                    images: Vec::new(),
                     role: Role::Assistant,
                     content: "第一轮回复".to_string(),
                 },
@@ -1278,6 +1369,7 @@ mod tests {
         multi.messages.push(crate::provider::LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
+            images: Vec::new(),
             role: crate::provider::Role::Tool,
             content: "工具结果".to_string(),
         });
@@ -1829,5 +1921,142 @@ mod tests {
     fn unknown_frames_map_to_unknown_not_panic() {
         assert_eq!(OpenAi.decode(&frame("not json")), DecodeOutcome::Unknown);
         assert_eq!(Ollama.decode(&frame("[")), DecodeOutcome::Unknown);
+    }
+
+    // ── ADR-128：多模态附件的五协议编码 ──────────────────────────────────
+
+    /// 1×1 PNG 的最小合法字节（测试只比较编码形状，不校验图像语义）。
+    const PNG_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+    fn image_request() -> LlmRequest {
+        use crate::provider::{ImageAttachment, ImageMediaType, LlmMessage};
+        LlmRequest {
+            request_id: "R".to_string(),
+            session_id: "S".to_string(),
+            task_id: None,
+            model: "m".to_string(),
+            messages: vec![LlmMessage::user_with_images(
+                "看图",
+                vec![ImageAttachment {
+                    media_type: ImageMediaType::Png,
+                    data_base64: PNG_BASE64.to_string(),
+                }],
+            )],
+            max_tokens: 64,
+            timeout: None,
+            tools: None,
+            thinking_level: None,
+        }
+    }
+
+    fn body_value(protocol: Protocol, req: &LlmRequest) -> Value {
+        let body = registry(protocol)
+            .request_body(req, &profile(protocol))
+            .expect("body");
+        serde_json::from_str(&body).expect("JSON")
+    }
+
+    /// 空 `images` 时五种协议的 user 消息保持纯文本形状（ADR-128 §2.1：逐字节不变）。
+    #[test]
+    fn text_only_requests_are_unchanged() {
+        let req = request();
+        let openai = body_value(Protocol::OpenAi, &req);
+        assert_eq!(openai["messages"][0]["content"], "hi");
+        let ollama = body_value(Protocol::Ollama, &req);
+        assert!(
+            ollama["messages"][0].get("images").is_none(),
+            "无图片时不产生 images 键"
+        );
+        let cohere = body_value(Protocol::Cohere, &req);
+        assert_eq!(cohere["messages"][0]["content"], "hi");
+        let anthropic = body_value(Protocol::Anthropic, &req);
+        assert_eq!(anthropic["messages"][0]["content"], "hi");
+        let gemini = body_value(Protocol::Gemini, &req);
+        assert_eq!(gemini["contents"][0]["parts"][0], json!({ "text": "hi" }));
+    }
+
+    #[test]
+    fn openai_image_message_uses_image_url_data_url() {
+        let value = body_value(Protocol::OpenAi, &image_request());
+        let content = &value["messages"][0]["content"];
+        assert_eq!(content[0], json!({ "type": "text", "text": "看图" }));
+        assert_eq!(content[1]["type"], "image_url");
+        assert_eq!(
+            content[1]["image_url"]["url"],
+            format!("data:image/png;base64,{PNG_BASE64}")
+        );
+    }
+
+    #[test]
+    fn ollama_image_message_uses_bare_base64_images() {
+        let value = body_value(Protocol::Ollama, &image_request());
+        let message = &value["messages"][0];
+        assert_eq!(message["content"], "看图");
+        assert_eq!(
+            message["images"][0], PNG_BASE64,
+            "Ollama 用消息级裸 base64，无 Data URL 前缀"
+        );
+    }
+
+    #[test]
+    fn cohere_image_message_uses_image_url_block() {
+        let value = body_value(Protocol::Cohere, &image_request());
+        let content = &value["messages"][0]["content"];
+        assert_eq!(content[0], json!({ "type": "text", "text": "看图" }));
+        assert_eq!(content[1]["type"], "image_url");
+        assert_eq!(
+            content[1]["image_url"]["url"],
+            format!("data:image/png;base64,{PNG_BASE64}")
+        );
+    }
+
+    #[test]
+    fn anthropic_image_message_uses_image_source_block() {
+        let value = body_value(Protocol::Anthropic, &image_request());
+        let content = &value["messages"][0]["content"];
+        assert_eq!(content[0], json!({ "type": "text", "text": "看图" }));
+        assert_eq!(
+            content[1],
+            json!({
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": PNG_BASE64,
+                },
+            })
+        );
+    }
+
+    #[test]
+    fn gemini_image_message_uses_inline_data_part() {
+        let value = body_value(Protocol::Gemini, &image_request());
+        let parts = &value["contents"][0]["parts"];
+        assert_eq!(parts[0], json!({ "text": "看图" }));
+        assert_eq!(
+            parts[1],
+            json!({ "inline_data": { "mime_type": "image/png", "data": PNG_BASE64 } })
+        );
+    }
+
+    /// 空文本＋图片：OpenAI 形状不产生空 text 块，只发 image_url（不伪造空文本）。
+    #[test]
+    fn openai_image_only_message_omits_empty_text_block() {
+        use crate::provider::{ImageAttachment, ImageMediaType, LlmMessage};
+        let mut req = request();
+        req.messages = vec![LlmMessage::user_with_images(
+            "",
+            vec![ImageAttachment {
+                media_type: ImageMediaType::Webp,
+                data_base64: "UklGRg==".to_string(),
+            }],
+        )];
+        let value = body_value(Protocol::OpenAi, &req);
+        let content = &value["messages"][0]["content"];
+        assert_eq!(content.as_array().map(Vec::len), Some(1));
+        assert_eq!(
+            content[0]["image_url"]["url"],
+            "data:image/webp;base64,UklGRg=="
+        );
     }
 }

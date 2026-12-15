@@ -2117,6 +2117,18 @@ msgstr "出力={output}"
 msgid "tool.call.started"
 msgstr "{tool} · 呼び出し開始 · exec={exec} · call={call} · 反復 {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "添付：{path} を追加しました（計 {count} 件）"
+
+msgid "tui.chat.attach_cleared"
+msgstr "添付をクリアしました"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "添付：{path} は追加済みです"
+
+msgid "tui.chat.attach_limit"
+msgstr "添付：上限 {max} 件に達しました"
+
 msgid "tui.chat.composer.hint"
 msgstr "i プロンプト入力 · Enter 送信 · P プロファイル · Esc 戻る"
 
@@ -2347,6 +2359,12 @@ msgstr "承認待ち"
 
 msgid "web.approval.tool"
 msgstr "ツール"
+
+msgid "web.chat.attach_button"
+msgstr "添付を追加"
+
+msgid "web.chat.attach_failed"
+msgstr "添付に失敗しました：{error}"
 
 msgid "web.chat.edit"
 msgstr "編集"

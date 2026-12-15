@@ -76,6 +76,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         // ── LLM 调用（T167 接线；Web 端为已实现） ─────────────────────
         ("POST", "/api/llm/run") => Some("llm.run"),
         ("POST", "/api/llm/cancel") => Some("llm.cancel"),
+        // 附件上传通道（T463／ADR-128）：请求体上限与附件单件上限之间的暂存桥，服务 llm.run。
+        ("POST", "/api/attachments") => Some("llm.run"),
         // ── 对话历史（T251/FR-742；view.chat Web 端为已实现） ─────────
         ("GET", "/api/chat/tail") => Some("view.chat"),
         // ── V4 投影（T439／FR-810；同一 view.chat 读面） ───────────────
@@ -215,6 +217,8 @@ mod tests {
             // LLM 调用（T167）：CUI／Web 已接线；TUI 仍预留、GUI 只读排除。
             ("POST", "/api/llm/run", "llm.run"),
             ("POST", "/api/llm/cancel", "llm.cancel"),
+            // T463（ADR-128）：附件上传暂存通道，服务 llm.run 的附件输入。
+            ("POST", "/api/attachments", "llm.run"),
             // 对话历史（T251）：view.chat 读面。
             ("GET", "/api/chat/tail", "view.chat"),
             // T391（ADR-089 批 2）：fork／restore／switch／events.show 翻实现。

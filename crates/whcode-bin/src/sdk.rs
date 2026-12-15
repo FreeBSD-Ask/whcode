@@ -422,6 +422,7 @@ impl SdkGateway for AppSdkGateway {
                 workspace_root: Some(self.workspace.clone()),
                 depth: 0,
                 steer: None,
+                attachments: Vec::new(),
             },
             now_ms(),
         )?;

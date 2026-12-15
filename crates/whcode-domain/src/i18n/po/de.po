@@ -2117,6 +2117,18 @@ msgstr "Ausgabe={output}"
 msgid "tool.call.started"
 msgstr "{tool} · Aufruf gestartet · exec={exec} · call={call} · Iteration {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "Anhang: {path} hinzugefügt ({count} insgesamt)"
+
+msgid "tui.chat.attach_cleared"
+msgstr "Anhänge geleert"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "Anhang: {path} bereits hinzugefügt"
+
+msgid "tui.chat.attach_limit"
+msgstr "Anhang: Grenze von {max} erreicht"
+
 msgid "tui.chat.composer.hint"
 msgstr "i Eingabe tippen · Enter senden · P Profil · Esc zurück"
 
@@ -2347,6 +2359,12 @@ msgstr "Genehmigung ausstehend"
 
 msgid "web.approval.tool"
 msgstr "Werkzeug"
+
+msgid "web.chat.attach_button"
+msgstr "Anhang hinzufügen"
+
+msgid "web.chat.attach_failed"
+msgstr "Anhang fehlgeschlagen: {error}"
 
 msgid "web.chat.edit"
 msgstr "Bearbeiten"

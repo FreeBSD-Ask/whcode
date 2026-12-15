@@ -2117,6 +2117,18 @@ msgstr "輸出={output}"
 msgid "tool.call.started"
 msgstr "{tool} · 呼叫開始 · exec={exec} · call={call} · 迭代 {iteration}"
 
+msgid "tui.chat.attach_added"
+msgstr "附件：已新增 {path}（共 {count} 件）"
+
+msgid "tui.chat.attach_cleared"
+msgstr "附件：已清空"
+
+msgid "tui.chat.attach_duplicate"
+msgstr "附件：{path} 已新增"
+
+msgid "tui.chat.attach_limit"
+msgstr "附件：已達上限 {max} 件"
+
 msgid "tui.chat.composer.hint"
 msgstr "i 輸入提示詞 · Enter 送出 · P 模型 · Esc 返回"
 
@@ -2347,6 +2359,12 @@ msgstr "待審批"
 
 msgid "web.approval.tool"
 msgstr "工具"
+
+msgid "web.chat.attach_button"
+msgstr "新增附件"
+
+msgid "web.chat.attach_failed"
+msgstr "附件失敗：{error}"
 
 msgid "web.chat.edit"
 msgstr "編輯"
