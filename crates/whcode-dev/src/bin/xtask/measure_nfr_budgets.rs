@@ -711,14 +711,17 @@ fn measure_nfr205(root: &Path, exe: &Path) -> BTreeMap<String, Json> {
     match outcome {
         Ok((cpu_pct, rss, exited, quit_via_q)) => {
             result.insert("measured".to_string(), Json::Bool(exited));
-            result.insert("budget_cpu_pct".to_string(), Json::Number("0.5".to_string()));
-            result.insert("cpu_pct".to_string(), Json::Number(format!("{cpu_pct:.3}")));
-            result.insert("rss_mb_at_exit".to_string(), Json::Number(format!("{rss:.2}")));
-            result.insert("passed".to_string(), Json::Bool(exited && cpu_pct <= 0.5));
             result.insert(
-                "quit_via_q".to_string(),
-                Json::Bool(quit_via_q),
+                "budget_cpu_pct".to_string(),
+                Json::Number("0.5".to_string()),
             );
+            result.insert("cpu_pct".to_string(), Json::Number(format!("{cpu_pct:.3}")));
+            result.insert(
+                "rss_mb_at_exit".to_string(),
+                Json::Number(format!("{rss:.2}")),
+            );
+            result.insert("passed".to_string(), Json::Bool(exited && cpu_pct <= 0.5));
+            result.insert("quit_via_q".to_string(), Json::Bool(quit_via_q));
             if !exited {
                 result.insert(
                     "reason".to_string(),
