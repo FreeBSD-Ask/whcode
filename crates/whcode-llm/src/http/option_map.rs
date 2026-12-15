@@ -174,7 +174,7 @@ fn tokenize(source: &str) -> Result<Vec<Tok>, WhError> {
                     "||" => "||",
                     "==" => "==",
                     "!=" => "!=",
-                    _ => unreachable!(),
+                    _ => unreachable!("DOUBLE_OPERATORS 与 match 分支必须同步"),
                 }));
                 index += 2;
                 continue;
@@ -405,7 +405,7 @@ impl Parser {
                 let operand = self.parse_unary()?;
                 let operator = match operator {
                     Tok::Op(value) => value,
-                    _ => unreachable!(),
+                    _ => unreachable!("peek 已限定为 Op，bump 必须返回 Op"),
                 };
                 Ok(Expr::Unary(operator, Box::new(operand)))
             }
@@ -622,7 +622,7 @@ fn evaluate_binary(
                 "*" => a * b,
                 "/" => a / b,
                 "%" => a % b,
-                _ => unreachable!(),
+                _ => unreachable!("operator 已由外层 match 限定为算术运算符"),
             };
             if is_json_safe_number(result) {
                 Ok(Value::from(result))

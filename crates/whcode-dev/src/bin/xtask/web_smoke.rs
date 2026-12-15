@@ -115,9 +115,13 @@ fn tls_config(cert: &Path) -> Result<rustls::ClientConfig, String> {
     roots
         .add(certificate)
         .map_err(|err| format!("加载信任锚失败：{err}"))?;
-    Ok(rustls::ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth())
+    Ok(rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|err| format!("TLS 协议版本不可用：{err}"))?
+    .with_root_certificates(roots)
+    .with_no_client_auth())
 }
 
 fn build_request(host: &str, port: u16, target: &str) -> Vec<u8> {
