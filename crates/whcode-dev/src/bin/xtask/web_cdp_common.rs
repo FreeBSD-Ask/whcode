@@ -222,5 +222,26 @@ fn free_port() -> Result<u16, String> {
 pub fn unique_suffix() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis())
+        .map_or(0, |duration| duration.as_millis())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::key_spec;
+
+    #[test]
+    fn key_spec_maps_arrow_and_home_end() {
+        assert_eq!(key_spec("ArrowRight"), Ok(("ArrowRight", 39)));
+        assert_eq!(key_spec("ArrowLeft"), Ok(("ArrowLeft", 37)));
+        assert_eq!(key_spec("ArrowUp"), Ok(("ArrowUp", 38)));
+        assert_eq!(key_spec("ArrowDown"), Ok(("ArrowDown", 40)));
+        assert_eq!(key_spec("Home"), Ok(("Home", 36)));
+        assert_eq!(key_spec("End"), Ok(("End", 35)));
+    }
+
+    #[test]
+    fn key_spec_rejects_unregistered_keys() {
+        assert!(key_spec("F1").is_err());
+        assert!(key_spec("Enter").is_err());
+    }
 }
