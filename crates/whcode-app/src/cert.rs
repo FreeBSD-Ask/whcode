@@ -2725,7 +2725,10 @@ mod tests {
         )
         .expect_err("上传外部私钥未确认必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        assert!(err.message.contains("confirm"), "{}", err.message);
+        assert!(
+            err.message.contains("confirm"),
+            "未确认的私钥写入错误应提示 confirm"
+        );
 
         let status_after = regenerate_server_cert(
             &conn,
@@ -2830,7 +2833,7 @@ mod tests {
 
         let err = describe_cert_der(b"not a certificate").expect_err("非法 DER 必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("DER"), "{}", err.message);
+        assert!(err.message.contains("DER"), "非法 DER 的错误应说明 DER");
     }
 
     /// CA 校验：超限、空内置、私钥块、不可解析、份数上限、重复告警；失败字节不变。
@@ -2961,7 +2964,7 @@ mod tests {
         let err = validate_ca_pem(&cert.repeat(3), CaKind::Extra, 2, "测试文件")
             .expect_err("份数超限必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("份数"), "{}", err.message);
+        assert!(err.message.contains("份数"), "证书份数超限的错误应说明份数");
 
         let duplicated = format!("{cert}{cert}");
         let status_after = write_ca(
@@ -3004,21 +3007,27 @@ mod tests {
         let oversized_cert = "A".repeat(SERVER_CERT_MAX_BYTES + 1);
         let err = validate_server_pair(&oversized_cert, &key_one).expect_err("证书超限");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("上限"), "{}", err.message);
+        assert!(err.message.contains("上限"), "证书超限的错误应说明上限");
 
         let oversized_key = "A".repeat(SERVER_KEY_MAX_BYTES + 1);
         let err = validate_server_pair(&cert_one, &oversized_key).expect_err("私钥超限");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("上限"), "{}", err.message);
+        assert!(err.message.contains("上限"), "私钥超限的错误应说明上限");
 
         let encrypted = pem_block("ENCRYPTED PRIVATE KEY");
         let err = validate_server_pair(&cert_one, &encrypted).expect_err("加密私钥必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("未加密"), "{}", err.message);
+        assert!(
+            err.message.contains("未加密"),
+            "加密私钥的错误应提示需未加密私钥"
+        );
 
         let err = validate_server_pair(&cert_one, &key_two).expect_err("配对不一致必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError);
-        assert!(err.message.contains("不匹配"), "{}", err.message);
+        assert!(
+            err.message.contains("不匹配"),
+            "配对不一致的错误应说明证书与私钥不匹配"
+        );
     }
 
     /// 受管服务端材料：与文件字节一致、可配对；缺失列出路径与补救方向；超限拒绝。
@@ -3373,7 +3382,7 @@ mod tests {
             std::fs::read(paths.server_key()).expect("读取"),
             original_key
         );
-        assert!(err.message.contains("回滚"), "{}", err.message);
+        assert!(err.message.contains("回滚"), "写入失败的错误应说明已回滚");
     }
 
     /// 状态：未初始化、空文件、损坏文件可区分；系统档位 builtin 为 None。
@@ -3608,7 +3617,10 @@ mod tests {
         assert_eq!(missing, "", "追加 CA 不存在＝无追加");
         let err = read_ca(&paths, CaKind::Builtin).expect_err("内置缺失必须报错");
         assert_eq!(err.code, ErrorCode::IoError);
-        assert!(err.message.contains("ca-builtin.pem"), "{}", err.message);
+        assert!(
+            err.message.contains("ca-builtin.pem"),
+            "内置 CA 缺失的错误应指向 ca-builtin.pem"
+        );
 
         std::fs::create_dir_all(&paths.dir).expect("创建目录");
         write_file(&paths.extra_ca(), b"not a pem\n");
@@ -3616,8 +3628,7 @@ mod tests {
         assert_eq!(garbage.code, ErrorCode::ParseError);
         assert!(
             garbage.message.contains("不含任何 CERTIFICATE 块"),
-            "{}",
-            garbage.message
+            "非 PEM 追加文件的错误应说明缺少 CERTIFICATE 块"
         );
 
         write_file(&paths.extra_ca(), pem_block("PRIVATE KEY").as_bytes());
@@ -3632,7 +3643,10 @@ mod tests {
         let paths = workspace.paths();
         let err = describe_ca(&paths, CaKind::Builtin).expect_err("内置缺失须报错");
         assert_eq!(err.code, ErrorCode::IoError);
-        assert!(err.message.contains("ca-builtin.pem"), "{}", err.message);
+        assert!(
+            err.message.contains("ca-builtin.pem"),
+            "内置 CA 缺失的错误应指向 ca-builtin.pem"
+        );
     }
 
     /// 出站 system 档位：状态读取系统根证书库，不回落内置库。
