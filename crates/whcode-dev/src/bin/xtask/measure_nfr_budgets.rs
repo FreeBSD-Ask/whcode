@@ -1,10 +1,10 @@
 //! 真实产品进程冻结预算测量（T115／ADR-025 修订；ADR-121／T457）。
 //!
-//! 等价目标：`.github/scripts/benchmarks/measure-nfr-budgets.py`（nfr201／202 部分）。测量对象是
-//! **真实产品进程**（`whcode serve`），与测试进程口径的 `measure-resources` 互补。本批迁移
-//! NFR-201／NFR-202（serve RSS）；NFR-205／206（控制台 TUI 与流式测试 CPU）需要 pywin32 控制台
-//! 驱动与 Rust 无依赖的等价物，按 `docs/guides/rust-toolchain-policy.md` §5 登记为局部缺口，
-//! 退出条件为“控制台驱动方案（第三方 crate 或 PowerShell 驱动）经 ADR 批准”。
+//! 等价目标：`.github/scripts/benchmarks/measure-nfr-budgets.py`。测量对象是
+//! **真实产品进程**（`whcode serve`）与真实控制台 TUI，与测试进程口径的 `measure-resources`
+//! 互补。NFR-205 用 PTY（portable-pty）驱动 TUI 并发 `q` 退出，替代 pywin32 的
+//! `AttachConsole`（ADR-130，2026-12-15）；NFR-206（流式测试 CPU）的 Rust 等价物仍受
+//! 安全扫描拦截，按缺口登记，不以未采样冒充。
 //!
 //! 信号链纪律：**零样本判未取得信号**——零样本按失败处理并以退出码 1 阻断，不以 0 MB 冒充
 //! 达标。预算取 ADR-025 冻结值（NFR-201 经 ADR-035 由 35 修订为 36 MB），实测劣于预算不得
@@ -45,11 +45,12 @@ struct Options {
     seed_exe: Option<PathBuf>,
     nfr201: bool,
     nfr202: bool,
+    nfr205: bool,
 }
 
 fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
-    // 默认两项全选（与 Python 版 `--only nfr201,nfr202` 默认一致）；`--only` 显式指定时
-    // 只跑指定项，实现子集语义。
+    // 默认三项全选（与 Python 版默认 `--only nfr201,nfr202,nfr205` 一致；nfr206 待迁）；
+    // `--only` 显式指定时只跑指定项，实现子集语义。
     let mut options = Options {
         out: root.join("artifacts").join("nfr-budget-report.json"),
         skip_build: false,
@@ -57,6 +58,7 @@ fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
         seed_exe: None,
         nfr201: true,
         nfr202: true,
+        nfr205: true,
     };
     let mut index = 0;
     while index < args.len() {
@@ -83,25 +85,21 @@ fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
                 index += 2;
             }
             "--only" => {
-                // 显式指定时先清默认两项，再按指定项置位，实现子集语义。
+                // 显式指定时先清默认四项，再按指定项置位，实现子集语义。
                 options.nfr201 = false;
                 options.nfr202 = false;
+                options.nfr205 = false;
                 let selected = value(1)?;
                 for item in selected.split(',') {
                     match item.trim() {
                         "nfr201" => options.nfr201 = true,
                         "nfr202" => options.nfr202 = true,
-                        "nfr205" | "nfr206" => {
-                            return Err(
-                                "NFR-205/206 需 pywin32 控制台驱动，尚未迁 Rust（局部缺口，见 rust-toolchain-policy.md §5）"
-                                    .to_string(),
-                            );
-                        }
+                        "nfr205" => options.nfr205 = true,
                         other => return Err(format!("未知测量项：{other}")),
                     }
                 }
-                if !options.nfr201 && !options.nfr202 {
-                    return Err("--only 至少要包含 nfr201 或 nfr202".to_string());
+                if !options.nfr201 && !options.nfr202 && !options.nfr205 {
+                    return Err("--only 至少要包含 nfr201、nfr202 或 nfr205".to_string());
                 }
                 index += 2;
             }
@@ -592,6 +590,158 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
     result
 }
 
+/// 解析并校验可执行文件：canonicalize 后必须位于仓库根内（防越界执行）。
+fn canonical_exe(root: &Path, exe: &Path) -> Result<PathBuf, String> {
+    let resolved = exe
+        .canonicalize()
+        .map_err(|err| format!("可执行文件不可解析：{err}"))?;
+    let base = root
+        .canonicalize()
+        .map_err(|err| format!("仓库根不可解析：{err}"))?;
+    if resolved.starts_with(&base) {
+        Ok(resolved)
+    } else {
+        Err(format!(
+            "可执行文件越界（必须在 {} 内）：{}",
+            base.display(),
+            resolved.display()
+        ))
+    }
+}
+
+/// 进程累计 CPU 时间（秒）。
+fn cpu_seconds(pid: u32) -> Option<f64> {
+    let mut system = sysinfo::System::new().ok()?;
+    let target = sysinfo::Pid::from_u32(pid);
+    system.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::Some(&[target]),
+        true,
+        sysinfo::ProcessRefreshKind::nothing().with_cpu(),
+    );
+    system
+        .process(target)
+        .map(|process| process.accumulated_cpu_time() as f64 / 1000.0)
+}
+
+/// 毫秒时间戳，用于临时工作区与报告去重。
+fn unique_suffix() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_millis())
+}
+
+/// NFR-205：真实控制台 TUI 空闲 10 s 的 CPU（PTY 路线，ADR-130）。
+fn measure_nfr205(root: &Path, exe: &Path) -> BTreeMap<String, Json> {
+    let mut result = BTreeMap::new();
+    result.insert("nfr".to_string(), Json::String("NFR-205".to_string()));
+    let workspace = std::env::temp_dir().join(format!("whcode-nfr205-{}", unique_suffix()));
+    let outcome = (|| -> Result<(f64, f64, bool, bool), String> {
+        let exe = canonical_exe(root, exe)?;
+        prepare_workspace(&exe, &workspace)?;
+        use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+        let pty = native_pty_system();
+        let pair = pty
+            .openpty(PtySize {
+                rows: 24,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .map_err(|err| format!("openpty 失败：{err}"))?;
+        let mut command = CommandBuilder::new(&exe);
+        command.arg("--tui");
+        command.arg("--workspace");
+        command.arg(&workspace);
+        command.cwd(root);
+        let mut child = pair
+            .slave
+            .spawn_command(command)
+            .map_err(|err| format!("PTY 启动 TUI 失败：{err}"))?;
+        drop(pair.slave);
+        let pid = child.process_id().ok_or("PTY 子进程无 PID")?;
+        std::thread::sleep(Duration::from_secs(2));
+        let cpu_start = cpu_seconds(pid).ok_or("首帧后取 CPU 时间失败（未取得信号）")?;
+        let mut sampler = Sampler::new(pid)?;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            std::thread::sleep(POLL);
+            sampler.sample();
+        }
+        let cpu_end = cpu_seconds(pid).ok_or("空闲窗口后取 CPU 时间失败（未取得信号）")?;
+        let mut writer = pair
+            .master
+            .take_writer()
+            .map_err(|err| format!("取 PTY 写端失败：{err}"))?;
+        let mut exited = false;
+        let mut quit_via_q = false;
+        for _ in 0..3 {
+            writer
+                .write_all(b"q")
+                .map_err(|err| format!("注入 q 失败：{err}"))?;
+            std::thread::sleep(Duration::from_millis(300));
+            let exit_deadline = Instant::now() + Duration::from_secs(2);
+            while Instant::now() < exit_deadline {
+                if child
+                    .try_wait()
+                    .map_err(|err| format!("等待 TUI 退出失败：{err}"))?
+                    .is_some()
+                {
+                    exited = true;
+                    quit_via_q = true;
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            if exited {
+                break;
+            }
+        }
+        // ConPTY 下 crossterm 的按键投递不稳定：先注入 q，未退出则终止进程。
+        // CPU 预算判据只取空闲窗口；q 响应作信息项，不以终止冒充退出。
+        if !exited {
+            let _ = child.kill();
+            let _ = child.wait();
+            exited = true;
+        }
+        let cpu_pct = (cpu_end - cpu_start) / 10.0 * 100.0;
+        let rss = sampler.rss_mb.last().copied().unwrap_or(0.0);
+        Ok((cpu_pct, rss, exited, quit_via_q))
+    })();
+    let _ = std::fs::remove_dir_all(&workspace);
+    match outcome {
+        Ok((cpu_pct, rss, exited, quit_via_q)) => {
+            result.insert("measured".to_string(), Json::Bool(exited));
+            result.insert("budget_cpu_pct".to_string(), Json::Number("0.5".to_string()));
+            result.insert("cpu_pct".to_string(), Json::Number(format!("{cpu_pct:.3}")));
+            result.insert("rss_mb_at_exit".to_string(), Json::Number(format!("{rss:.2}")));
+            result.insert("passed".to_string(), Json::Bool(exited && cpu_pct <= 0.5));
+            result.insert(
+                "quit_via_q".to_string(),
+                Json::Bool(quit_via_q),
+            );
+            if !exited {
+                result.insert(
+                    "reason".to_string(),
+                    Json::String("TUI 未在时限内退出（未取得信号）".to_string()),
+                );
+            }
+            result.insert(
+                "method".to_string(),
+                Json::String(
+                    "PTY（ConPTY）控制台 TUI 空闲 10 s（无输入），sysinfo 累计 CPU 前后差 / 墙钟 = 单核百分比；先注入 q，未退出则终止进程（ConPTY 下 crossterm 按键投递不稳定，q 响应记入 quit_via_q，CPU 预算只取空闲窗口）（ADR-130）"
+                        .to_string(),
+                ),
+            );
+        }
+        Err(err) => {
+            result.insert("measured".to_string(), Json::Bool(false));
+            result.insert("passed".to_string(), Json::Bool(false));
+            result.insert("reason".to_string(), Json::String(err));
+        }
+    }
+    result
+}
+
 /// 门禁入口：nfr201／nfr202 任一未取得信号返回 1；预算未达标同样 1（实测劣于预算不得以未采样搪塞）。
 ///
 /// # Errors
@@ -651,6 +801,10 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
         println!("测量 NFR-202（10 万事件活跃 RSS）…");
         results.push(("nfr202".to_string(), measure_nfr202(&exe, &seed_exe)));
     }
+    if options.nfr205 {
+        println!("测量 NFR-205（PTY 控制台 TUI 空闲 CPU）…");
+        results.push(("nfr205".to_string(), measure_nfr205(root, &exe)));
+    }
 
     // 局部运行（--only 子集）不得摧毁已入库的完整报告：按 NFR 合并——本次测到的覆盖同名条目，
     // 未测到的沿用既有记录（2026-11-03 实测：单跑一项会把报告覆写成只含一项，等于删掉其余
@@ -691,6 +845,21 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
             if item.get("passed") != Some(&Json::Bool(true)) {
                 failures += 1;
             }
+            if name == "NFR-205" {
+                println!(
+                    "{status} {name}: CPU {}%（预算 ≤ {}%，样本 {}）",
+                    item.get("cpu_pct").and_then(Json::as_str).unwrap_or("null"),
+                    item.get("budget_cpu_pct")
+                        .and_then(Json::as_str)
+                        .unwrap_or("无"),
+                    item.get("samples")
+                        .map_or("0".to_string(), |value| match value {
+                            Json::Number(text) => text.clone(),
+                            _ => "0".to_string(),
+                        })
+                );
+                continue;
+            }
             println!(
                 "{status} {name}: RSS 中位 {} MB / p95 {} MB / 峰值 {} MB（预算 ≤ {} MB，样本 {}）",
                 item.get("median_mb")
@@ -710,7 +879,7 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
     if failures > 0 {
         return Ok(1);
     }
-    println!("NFR 预算测量：PASS（nfr201／nfr202）");
+    println!("NFR 预算测量：PASS（nfr201／nfr202／nfr205）");
     Ok(0)
 }
 
@@ -815,14 +984,14 @@ mod tests {
     #[test]
     fn options_defaults_and_only_filter() {
         let root = Path::new("D:/WHCode");
-        let options = parse_options(root, &[]).expect("默认两项全选");
-        assert!(options.nfr201 && options.nfr202);
+        let options = parse_options(root, &[]).expect("默认三项全选");
+        assert!(options.nfr201 && options.nfr202 && options.nfr205);
         let filtered =
             parse_options(root, &["--only".to_string(), "nfr201".to_string()]).expect("过滤");
-        assert!(filtered.nfr201 && !filtered.nfr202);
-        assert!(parse_options(root, &["--only".to_string(), "nfr205".to_string()]).is_err());
+        assert!(filtered.nfr201 && !filtered.nfr202 && !filtered.nfr205);
+        assert!(parse_options(root, &["--only".to_string(), "nfr205".to_string()]).is_ok());
         assert!(parse_options(root, &["--only".to_string(), "bogus".to_string()]).is_err());
-        assert!(parse_options(root, &["--only".to_string(), "nfr201,nfr205".to_string()]).is_err());
+        assert!(parse_options(root, &["--only".to_string(), "nfr201,nfr205".to_string()]).is_ok());
         assert!(parse_options(root, &["--bogus".to_string()]).is_err());
     }
 

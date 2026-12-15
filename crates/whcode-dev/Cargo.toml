@@ -32,6 +32,8 @@ rustls-pki-types = { version = "1.15.1", features = ["std"], optional = true }
 # T457／ADR-121：进程 RSS／累计 CPU 采样（测量门禁）。精确锁版本、只开 system 特性；
 # 默认特性不含它，普通门禁的依赖图与编译面不变。
 sysinfo = { version = "=0.40.5", default-features = false, features = ["system"], optional = true }
+# NFR-205 控制台 TUI 测量（ADR-130：PTY 路线替换 pywin32 AttachConsole）：仅在构建该门禁时拉入。
+portable-pty = { version = "0.9.0", optional = true }
 # T457：品牌资产与字体子集生成（迁移自 make-brand-assets.py／subset-fonts.py）。
 # 全部纯 Rust、仅在 `assets` 特性下编译，默认门禁的依赖图不变。
 base64 = { version = "0.23.1", optional = true }
@@ -65,7 +67,7 @@ web-smoke = ["dep:rustls", "dep:rustls-pki-types"]
 # 移动端真浏览器检查（`whcode-xtask web-mobile-check`）：仅在构建该门禁时拉入 CDP 客户端。
 web-cdp = ["dep:chromiumoxide", "dep:tokio", "dep:futures-util", "dep:serde_json"]
 # 进程级资源测量（`whcode-xtask measure-resources`，ADR-121）：仅在构建该门禁时拉入 sysinfo。
-bench-measure = ["dep:sysinfo"]
+bench-measure = ["dep:sysinfo", "dep:portable-pty"]
 
 [lints]
 workspace = true
