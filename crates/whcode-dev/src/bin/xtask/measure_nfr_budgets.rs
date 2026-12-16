@@ -769,7 +769,7 @@ fn parse_capacity(stdout: &str) -> Option<f64> {
 }
 
 /// 跑一次 NFR-206 流式负载并解析自采样输出。
-fn run_stream_case(root: &Path, cargo: &Path, filter: &str) -> Result<(String, i32), String> {
+fn run_stream_case(cargo: &Path, filter: &str) -> Result<(String, i32), String> {
     let (stdout, _stderr, code) = run_capture(
         cargo,
         &[
@@ -790,7 +790,7 @@ fn run_stream_case(root: &Path, cargo: &Path, filter: &str) -> Result<(String, i
 }
 
 /// NFR-206：测试进程自采样 CPU（sysinfo），`measure-nfr-budgets` 解析输出（ADR-130）。
-fn measure_nfr206(root: &Path) -> BTreeMap<String, Json> {
+fn measure_nfr206() -> BTreeMap<String, Json> {
     let mut result = BTreeMap::new();
     result.insert("nfr".to_string(), Json::String("NFR-206".to_string()));
     let Some(cargo) = locate_cargo() else {
@@ -802,8 +802,7 @@ fn measure_nfr206(root: &Path) -> BTreeMap<String, Json> {
         );
         return result;
     };
-    let (stdout, code) = match run_stream_case(root, &cargo, "nfr206_llm_stream_paced_realistic_rate")
-    {
+    let (stdout, code) = match run_stream_case(&cargo, "nfr206_llm_stream_paced_realistic_rate") {
         Ok(value) => value,
         Err(err) => {
             result.insert("measured".to_string(), Json::Bool(false));
@@ -831,17 +830,21 @@ fn measure_nfr206(root: &Path) -> BTreeMap<String, Json> {
         return result;
     };
     let mut capacity = Json::Null;
-    if let Ok((full, full_code)) =
-        run_stream_case(root, &cargo, "nfr206_llm_stream_full_feed_capacity")
+    if let Ok((full, full_code)) = run_stream_case(&cargo, "nfr206_llm_stream_full_feed_capacity")
         && full_code == 0
+        && let Some(value) = parse_capacity(&full)
     {
-        if let Some(value) = parse_capacity(&full) {
-            capacity = Json::Number(format!("{value:.0}"));
-        }
+        capacity = Json::Number(format!("{value:.0}"));
     }
     result.insert("measured".to_string(), Json::Bool(true));
-    result.insert("budget_cpu_pct".to_string(), Json::Number("8.0".to_string()));
-    result.insert("cpu_pct_overall".to_string(), Json::Number(format!("{cpu_pct:.3}")));
+    result.insert(
+        "budget_cpu_pct".to_string(),
+        Json::Number("8.0".to_string()),
+    );
+    result.insert(
+        "cpu_pct_overall".to_string(),
+        Json::Number(format!("{cpu_pct:.3}")),
+    );
     result.insert(
         "full_feed_capacity_chunks_per_s_per_core".to_string(),
         capacity,
@@ -922,7 +925,7 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
     }
     if options.nfr206 {
         println!("测量 NFR-206（流式期间 CPU，自采样）…");
-        results.push(("nfr206".to_string(), measure_nfr206(root)));
+        results.push(("nfr206".to_string(), measure_nfr206()));
     }
 
     // 局部运行（--only 子集）不得摧毁已入库的完整报告：按 NFR 合并——本次测到的覆盖同名条目，

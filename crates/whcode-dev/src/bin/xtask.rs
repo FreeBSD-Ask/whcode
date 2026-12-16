@@ -18,7 +18,7 @@
 //! `measure-resources`（测试进程 RSS／累计 CPU 采样，可选特性 `bench-measure`，ADR-121）、
 //! `run-baseline`（基线基准编排与测量纪律字段补齐，可选特性 `bench-measure`，ADR-121）、
 //! `measure-memory-pressure`（并发读者与写入压力下的 serve RSS 记录，`bench-measure`）、
-//! `measure-nfr-budgets`（真实产品进程 NFR-201/202 冻结预算测量，`bench-measure`；
+//! `measure-nfr-budgets`（真实产品进程 NFR-201/202/205/206 冻结预算测量，`bench-measure`；
 //! NFR-205/206 局部缺口待控制台驱动方案）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
@@ -54,7 +54,7 @@
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test 名称]`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out 路径] [--skip-build] [--exe 路径] [--seed-exe 路径]`
-//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202] [--skip-build] [--exe 路径] [--seed-exe 路径]`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202,nfr205,nfr206] [--skip-build] [--exe 路径] [--seed-exe 路径]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact 路径] [--env-file 路径]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline 路径] [--write-baseline 路径] [--json 路径] [--tolerance N] [--slack-ms N] [--self-test]`
 //! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]`
@@ -156,10 +156,7 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 
 /// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
 /// 删除脚本后应从表内移除（表项过期同样提示）。
-const PYTHON_ALLOWLIST: &[&str] = &[
-    ".github/scripts/benchmarks/measure-nfr-budgets.py",
-    ".github/scripts/gui-probe.py",
-];
+const PYTHON_ALLOWLIST: &[&str] = &[".github/scripts/gui-probe.py"];
 
 const BANNED_WORDS: &[&str] = &["车道"];
 const STALE_STATUS_CLAIMS: &[&str] = &[

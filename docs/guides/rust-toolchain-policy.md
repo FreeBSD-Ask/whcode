@@ -168,9 +168,9 @@ desktop job 仍调 Python；CI 的 nfr201/202 步改走 Rust。2026-12-07 再迁
 `package-windows.py`（`whcode-xtask package-windows`：白名单打包、确定性 zip、
 仓库外安装验证与记录；与旧脚本同夹具对照：包内白名单一致、同 `SOURCE_DATE_EPOCH`
 两次打包字节一致、安装验证三条命令通过、`check-release --write` 四方一致）。
-其余 **2 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205 局部缺口）、`gui-probe.py`。
-（`web-ui-check.py` 已于 2026-12-15 迁为 Rust CDP，见上；`measure-nfr-budgets.py` 的
-nfr205 又于 2026-12-16 迁为 PTY，见 ADR-130，仅 nfr206 与 `gui-probe.py` 待续。）
+其余 **2 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205/206 局部缺口）、`gui-probe.py`。
+（`web-ui-check.py` 已于 2026-12-15 迁为 Rust CDP；`measure-nfr-budgets.py` 的 nfr205 又于
+2026-12-16 迁为 PTY、nfr206 于同日迁为测试自采样（ADR-130），仅 `gui-probe.py` 待续。）
 2026-12-14 迁移并删除 `make-brand-assets.py`（`whcode-xtask brand-assets [--check]`，
 `--features assets`：image／ico／roxmltree，母版 SVG 解析与 ICO 编码纯 Rust，产物入库、
 `--check` 漂移门禁）与 `subset-fonts.py`（`whcode-xtask subset-fonts [--out] [--check]`，

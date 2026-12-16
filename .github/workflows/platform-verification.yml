@@ -1886,8 +1886,8 @@ jobs:
           cargo build --locked -p whcode-dev --bin whcode-xtask --features bench-measure
           target/debug/whcode-xtask.exe measure-nfr-budgets --only nfr205 --skip-build --exe target/release/whcode.exe --out artifacts/nfr-budget-report.json
 
-      - name: NFR-206 流式期间 CPU（headless 口径，独立进程）
-        run: python .github/scripts/benchmarks/measure-nfr-budgets.py --only nfr206 --skip-build
+      - name: NFR-206 流式期间 CPU（自采样口径）
+        run: target/debug/whcode-xtask.exe measure-nfr-budgets --only nfr206 --skip-build --out artifacts/nfr-budget-report.json
 
       - name: 上传 GUI 证据
         if: always()
