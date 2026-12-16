@@ -6,9 +6,10 @@
 //! - **NFR-209** 历史单页查询 p95 ≤ 30 ms——`#[ignore]`（同上）；
 //! - **NFR-203** 切换 20 次 RSS 增量 ≤ 10 MB——`#[ignore]`（20 次 tasklist 采样
 //!   约 +3 s），由 `.github/scripts/benchmarks/measure-nfr-budgets.py` 以 `--ignored` 驱动；
-//! - **NFR-206** LLM 流式期间 CPU ≤ 8% 单核——`#[ignore]`（CPU% 需外部
-//!   `GetProcessTimes` 采样，进程内无合法采样点：workspace 禁 unsafe，P/Invoke
-//!   只能走子进程，污染被测区间）；本用例只负责把流式路径跑满 ≥ 3 s 供外部采样。
+//! - **NFR-206** LLM 流式期间 CPU ≤ 8% 单核——`#[ignore]`（CPU% 由测试进程用
+//!   `sysinfo` 自采样累计 CPU 时间并打印 `cpu_pct_overall`，`whcode-xtask
+//!   measure-nfr-budgets` 解析该值；进程内自采样避免子进程污染被测区间，也满足
+//!   零 unsafe 铁律）；
 //!
 //! NFR-201/202/205 需要真实产品进程（`whcode serve`／真实控制台 TUI），
 //! 由 `.github/scripts/benchmarks/measure-nfr-budgets.py` 采样承载；NFR-204（72 h 斜率）属 T116 长跑，
@@ -246,7 +247,7 @@ fn nfr203_switch_rss_increment_bounded() {
 /// 见 [`nfr206_llm_stream_full_feed_capacity`]）。失效条件：接入真实 Provider
 /// （M3 装配）后须以真实流复测。
 #[test]
-#[ignore = "测量夹具：由 .github/scripts/benchmarks/measure-nfr-budgets.py 以 --ignored 驱动并采样 CPU"]
+#[ignore = "测量夹具：由 whcode-xtask measure-nfr-budgets 以 --ignored 驱动并解析 cpu_pct_overall"]
 fn nfr206_llm_stream_paced_realistic_rate() {
     let provider = StubProvider::new();
     assert!(provider.is_available() && provider.capabilities().streaming);
@@ -264,6 +265,19 @@ fn nfr206_llm_stream_paced_realistic_rate() {
         thinking_level: None,
     };
     const RATE_CHUNKS_PER_SEC: u64 = 25;
+    let mut system = sysinfo::System::new().expect("sysinfo 初始化");
+    let pid = sysinfo::Pid::from_u32(std::process::id());
+    let read_cpu = |system: &mut sysinfo::System| -> f64 {
+        system.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::Some(&[pid]),
+            true,
+            sysinfo::ProcessRefreshKind::nothing().with_cpu(),
+        );
+        system
+            .process(pid)
+            .map_or(0.0, |process| process.accumulated_cpu_time() as f64 / 1000.0)
+    };
+    let cpu_start = read_cpu(&mut system);
     let started = Instant::now();
     let mut total_chunks = 0u64;
     while started.elapsed() < Duration::from_secs(8) {
@@ -278,9 +292,13 @@ fn nfr206_llm_stream_paced_realistic_rate() {
         }
     }
     let elapsed = started.elapsed();
+    let cpu_end = read_cpu(&mut system);
+    let cpu_pct = (cpu_end - cpu_start) / elapsed.as_secs_f64() * 100.0;
     println!(
-        "NFR-206 限速流式：{total_chunks} chunks / {elapsed:.2?}（速率 25 chunks/s，供外部 CPU 采样）"
+        "NFR-206 限速流式：{total_chunks} chunks / {elapsed:.2?}（速率 25 chunks/s）"
     );
+    println!("NFR-206 cpu_start_s={cpu_start:.3} cpu_end_s={cpu_end:.3}");
+    println!("NFR-206 cpu_pct_overall={cpu_pct:.3}");
     assert!(total_chunks > 0, "流式负载必须实际产出 chunk");
     assert!(elapsed >= Duration::from_secs(8), "负载须持续 ≥ 8 s 供采样");
 }
@@ -289,7 +307,7 @@ fn nfr206_llm_stream_paced_realistic_rate() {
 /// campaign 驱动）。不做预算判定——全速喂入不是真实流式形状；本用例输出
 /// “chunks/秒/核”容量，证明在代表性速率下的 CPU 占用有数量级余量。
 #[test]
-#[ignore = "测量夹具：由 .github/scripts/benchmarks/measure-nfr-budgets.py 以 --ignored 驱动"]
+#[ignore = "测量夹具：由 whcode-xtask measure-nfr-budgets 以 --ignored 驱动"]
 fn nfr206_llm_stream_full_feed_capacity() {
     let provider = StubProvider::new();
     let request = LlmRequest {

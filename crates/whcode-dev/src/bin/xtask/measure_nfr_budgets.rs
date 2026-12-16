@@ -46,10 +46,11 @@ struct Options {
     nfr201: bool,
     nfr202: bool,
     nfr205: bool,
+    nfr206: bool,
 }
 
 fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
-    // 默认三项全选（与 Python 版默认 `--only nfr201,nfr202,nfr205` 一致；nfr206 待迁）；
+    // 默认四项全选（与 Python 版默认 `--only nfr201,nfr202,nfr205,nfr206` 一致）；
     // `--only` 显式指定时只跑指定项，实现子集语义。
     let mut options = Options {
         out: root.join("artifacts").join("nfr-budget-report.json"),
@@ -59,6 +60,7 @@ fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
         nfr201: true,
         nfr202: true,
         nfr205: true,
+        nfr206: true,
     };
     let mut index = 0;
     while index < args.len() {
@@ -89,17 +91,19 @@ fn parse_options(root: &Path, args: &[String]) -> Result<Options, String> {
                 options.nfr201 = false;
                 options.nfr202 = false;
                 options.nfr205 = false;
+                options.nfr206 = false;
                 let selected = value(1)?;
                 for item in selected.split(',') {
                     match item.trim() {
                         "nfr201" => options.nfr201 = true,
                         "nfr202" => options.nfr202 = true,
                         "nfr205" => options.nfr205 = true,
+                        "nfr206" => options.nfr206 = true,
                         other => return Err(format!("未知测量项：{other}")),
                     }
                 }
-                if !options.nfr201 && !options.nfr202 && !options.nfr205 {
-                    return Err("--only 至少要包含 nfr201、nfr202 或 nfr205".to_string());
+                if !options.nfr201 && !options.nfr202 && !options.nfr205 && !options.nfr206 {
+                    return Err("--only 至少要包含一个测量项".to_string());
                 }
                 index += 2;
             }
@@ -745,6 +749,114 @@ fn measure_nfr205(root: &Path, exe: &Path) -> BTreeMap<String, Json> {
     result
 }
 
+/// 从测试输出解析 `cpu_pct_overall=`（测试进程自采样，ADR-130）。
+fn parse_cpu_pct(stdout: &str) -> Option<f64> {
+    stdout.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("NFR-206 cpu_pct_overall=")?;
+        rest.trim().parse::<f64>().ok()
+    })
+}
+
+/// 从满喂输出解析 `chunks/s/核` 容量（余量佐证，不作判据）。
+fn parse_capacity(stdout: &str) -> Option<f64> {
+    stdout.lines().find_map(|line| {
+        if !line.contains("chunks/s/核") {
+            return None;
+        }
+        let rest = line.split("chunks/s/核").next()?;
+        rest.split('=').nth(1)?.trim().parse::<f64>().ok()
+    })
+}
+
+/// 跑一次 NFR-206 流式负载并解析自采样输出。
+fn run_stream_case(root: &Path, cargo: &Path, filter: &str) -> Result<(String, i32), String> {
+    let (stdout, _stderr, code) = run_capture(
+        cargo,
+        &[
+            "test".to_string(),
+            "--locked".to_string(),
+            "-p".to_string(),
+            "whcode-tests".to_string(),
+            "--test".to_string(),
+            "nfr_budget".to_string(),
+            filter.to_string(),
+            "--".to_string(),
+            "--ignored".to_string(),
+            "--exact".to_string(),
+            "--nocapture".to_string(),
+        ],
+    );
+    Ok((stdout, code.unwrap_or(-1)))
+}
+
+/// NFR-206：测试进程自采样 CPU（sysinfo），`measure-nfr-budgets` 解析输出（ADR-130）。
+fn measure_nfr206(root: &Path) -> BTreeMap<String, Json> {
+    let mut result = BTreeMap::new();
+    result.insert("nfr".to_string(), Json::String("NFR-206".to_string()));
+    let Some(cargo) = locate_cargo() else {
+        result.insert("measured".to_string(), Json::Bool(false));
+        result.insert("passed".to_string(), Json::Bool(false));
+        result.insert(
+            "reason".to_string(),
+            Json::String("cargo 不在 PATH 与已知路径（未取得信号）".to_string()),
+        );
+        return result;
+    };
+    let (stdout, code) = match run_stream_case(root, &cargo, "nfr206_llm_stream_paced_realistic_rate")
+    {
+        Ok(value) => value,
+        Err(err) => {
+            result.insert("measured".to_string(), Json::Bool(false));
+            result.insert("passed".to_string(), Json::Bool(false));
+            result.insert("reason".to_string(), Json::String(err));
+            return result;
+        }
+    };
+    if code != 0 {
+        result.insert("measured".to_string(), Json::Bool(false));
+        result.insert("passed".to_string(), Json::Bool(false));
+        result.insert(
+            "reason".to_string(),
+            Json::String("限速负载未成功（未取得信号）".to_string()),
+        );
+        return result;
+    }
+    let Some(cpu_pct) = parse_cpu_pct(&stdout) else {
+        result.insert("measured".to_string(), Json::Bool(false));
+        result.insert("passed".to_string(), Json::Bool(false));
+        result.insert(
+            "reason".to_string(),
+            Json::String("未取到 cpu_pct_overall（未取得信号）".to_string()),
+        );
+        return result;
+    };
+    let mut capacity = Json::Null;
+    if let Ok((full, full_code)) =
+        run_stream_case(root, &cargo, "nfr206_llm_stream_full_feed_capacity")
+        && full_code == 0
+    {
+        if let Some(value) = parse_capacity(&full) {
+            capacity = Json::Number(format!("{value:.0}"));
+        }
+    }
+    result.insert("measured".to_string(), Json::Bool(true));
+    result.insert("budget_cpu_pct".to_string(), Json::Number("8.0".to_string()));
+    result.insert("cpu_pct_overall".to_string(), Json::Number(format!("{cpu_pct:.3}")));
+    result.insert(
+        "full_feed_capacity_chunks_per_s_per_core".to_string(),
+        capacity,
+    );
+    result.insert("passed".to_string(), Json::Bool(cpu_pct <= 8.0));
+    result.insert(
+        "method".to_string(),
+        Json::String(
+            "限速流式（25 chunks/s）测试进程 sysinfo 自采样累计 CPU，整体 CPU% 为含夹具开销的保守上界（判据）；满喂容量为余量佐证（不作判据）（ADR-130）"
+                .to_string(),
+        ),
+    );
+    result
+}
+
 /// 门禁入口：nfr201／nfr202 任一未取得信号返回 1；预算未达标同样 1（实测劣于预算不得以未采样搪塞）。
 ///
 /// # Errors
@@ -808,6 +920,10 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
         println!("测量 NFR-205（PTY 控制台 TUI 空闲 CPU）…");
         results.push(("nfr205".to_string(), measure_nfr205(root, &exe)));
     }
+    if options.nfr206 {
+        println!("测量 NFR-206（流式期间 CPU，自采样）…");
+        results.push(("nfr206".to_string(), measure_nfr206(root)));
+    }
 
     // 局部运行（--only 子集）不得摧毁已入库的完整报告：按 NFR 合并——本次测到的覆盖同名条目，
     // 未测到的沿用既有记录（2026-11-03 实测：单跑一项会把报告覆写成只含一项，等于删掉其余
@@ -863,6 +979,27 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
                 );
                 continue;
             }
+            if name == "NFR-206" {
+                let cpu = match item.get("cpu_pct_overall") {
+                    Some(Json::Number(text)) => text.clone(),
+                    Some(value) => value.as_str().unwrap_or("null").to_string(),
+                    None => "null".to_string(),
+                };
+                let budget = match item.get("budget_cpu_pct") {
+                    Some(Json::Number(text)) => text.clone(),
+                    Some(value) => value.as_str().unwrap_or("无").to_string(),
+                    None => "无".to_string(),
+                };
+                println!(
+                    "{status} {name}: CPU {}%（预算 ≤ {}%，满喂容量 {}）",
+                    cpu,
+                    budget,
+                    item.get("full_feed_capacity_chunks_per_s_per_core")
+                        .and_then(Json::as_str)
+                        .unwrap_or("无")
+                );
+                continue;
+            }
             println!(
                 "{status} {name}: RSS 中位 {} MB / p95 {} MB / 峰值 {} MB（预算 ≤ {} MB，样本 {}）",
                 item.get("median_mb")
@@ -882,7 +1019,7 @@ pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, Str
     if failures > 0 {
         return Ok(1);
     }
-    println!("NFR 预算测量：PASS（nfr201／nfr202／nfr205）");
+    println!("NFR 预算测量：PASS（nfr201／nfr202／nfr205／nfr206）");
     Ok(0)
 }
 
@@ -987,12 +1124,13 @@ mod tests {
     #[test]
     fn options_defaults_and_only_filter() {
         let root = Path::new("D:/WHCode");
-        let options = parse_options(root, &[]).expect("默认三项全选");
-        assert!(options.nfr201 && options.nfr202 && options.nfr205);
+        let options = parse_options(root, &[]).expect("默认四项全选");
+        assert!(options.nfr201 && options.nfr202 && options.nfr205 && options.nfr206);
         let filtered =
             parse_options(root, &["--only".to_string(), "nfr201".to_string()]).expect("过滤");
-        assert!(filtered.nfr201 && !filtered.nfr202 && !filtered.nfr205);
+        assert!(filtered.nfr201 && !filtered.nfr202 && !filtered.nfr205 && !filtered.nfr206);
         assert!(parse_options(root, &["--only".to_string(), "nfr205".to_string()]).is_ok());
+        assert!(parse_options(root, &["--only".to_string(), "nfr206".to_string()]).is_ok());
         assert!(parse_options(root, &["--only".to_string(), "bogus".to_string()]).is_err());
         assert!(parse_options(root, &["--only".to_string(), "nfr201,nfr205".to_string()]).is_ok());
         assert!(parse_options(root, &["--bogus".to_string()]).is_err());

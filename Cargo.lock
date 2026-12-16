@@ -7568,6 +7568,7 @@ dependencies = [
  "duckdb",
  "serde",
  "serde_json",
+ "sysinfo",
  "whcode-app",
  "whcode-cui",
  "whcode-domain",

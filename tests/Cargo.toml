@@ -183,6 +183,8 @@ whcode-platform = { path = "../crates/whcode-platform" }
 serde.workspace = true
 serde_json.workspace = true
 duckdb = { version = "=1.20001.0", default-features = false }
+# NFR-206 自采样（ADR-130）：测试进程累计 CPU 时间，与外部 GetProcessTimes 同指标。
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system"] }
 
 [lints]
 workspace = true
