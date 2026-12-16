@@ -13,6 +13,14 @@
 
 ### 变更
 
+- **NFR-205／NFR-206 迁 Rust，删除 `measure-nfr-budgets.py`（2026-12-16，ADR-130）**：
+  nfr205（真实控制台 TUI 空闲 10 s CPU ≤ 0.5%）由 pywin32 `AttachConsole` 改为
+  portable-pty（ConPTY）驱动 TUI＋sysinfo 采样，判据只取空闲窗口，`q` 响应记入 `quit_via_q`
+  （ConPTY 下 crossterm 按键投递不稳定，实跑 0.0% PASS）；nfr206（流式期间 CPU ≤ 8%）
+  改为测试进程内 sysinfo 自采样并打印 `cpu_pct_overall`，`whcode-xtask measure-nfr-budgets`
+  用 `run_capture` 解析（实跑 0.177% PASS、满喂容量 770760 chunks/s/核）。CI 两步均改走
+  Rust，`PYTHON_ALLOWLIST` 收缩到仅 `gui-probe.py`。Check 529 仍保持 missing（`gui-probe.py`
+  未迁）。
 - **多模态附件进模型请求与 PDF 页数（2026-12-16，T463／FR-833／ADR-128／ADR-129）**：
   `LlmMessage` 增 `images`（`ImageAttachment`，png／jpeg／webp），五种线协议按各自形状编码
   ——OpenAI 兼容与 Cohere v2 `image_url` Data URL、Anthropic `image` 源块、Gemini

@@ -2228,6 +2228,11 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `web-mobile-check`（`--features web-cdp`，chromiumoxide）并删除，CI 的 tablist 步骤不再
   安装 Playwright。本机实跑 a11y 38 项 GO、mobile 三视口 × 两页 GO。剩余登记缺口为
   `gui-probe.py` 与 `measure-nfr-budgets.py` 的 nfr205/206；Check 529 仍保持 missing。
+  **再追加（2026-12-16，ADR-130）**：`measure-nfr-budgets.py` 已删除——nfr205 迁为
+  Rust PTY（portable-pty 驱动 TUI、sysinfo 采样，实跑 0.0% PASS），nfr206 迁为测试进程
+  自采样（打印 cpu_pct_overall，xtask 解析，实跑 0.177% PASS、满喂容量 770760
+  chunks/s/核）；CI 两步均改走 `whcode-xtask measure-nfr-budgets`。`PYTHON_ALLOWLIST`
+  收缩到仅 `gui-probe.py`；Check 529 仍保持 missing（该项未迁）。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含
