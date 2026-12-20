@@ -138,16 +138,19 @@ fn verify_bash_candidate(path: &Path) -> bool {
 /// （GitHub Windows runner 实测：过宽的根候选会走到 PATH 回退）。
 #[must_use]
 pub fn locate_bash(git_path: Option<&str>) -> Option<PathBuf> {
-    let found = bash_candidates(git_path)
+    bash_candidates(git_path)
         .into_iter()
-        .find(|candidate| verify_bash_candidate(candidate))?;
-    if found.is_absolute() {
-        return Some(found);
-    }
-    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-        .map(|dir| dir.join(&found))
-        .find(|candidate| candidate.is_file())
-        .or(Some(found))
+        // 相对名先按 PATH 解析为绝对路径再探测：Windows 的进程创建会先查当前目录，
+        // 不得让仓库根目录里的 bash.exe 成为探测（进而执行）的对象。
+        .filter_map(|candidate| {
+            if candidate.is_absolute() {
+                return Some(candidate);
+            }
+            std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+                .map(|dir| dir.join(&candidate))
+                .find(|path| path.is_file())
+        })
+        .find(|candidate| verify_bash_candidate(candidate))
 }
 
 /// 探测 bash 版本摘要（`--version` 首行 “version ” 后的 token，如 `5.3.9(1)-release`）；

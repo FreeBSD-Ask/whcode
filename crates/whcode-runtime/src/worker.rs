@@ -231,12 +231,6 @@ pub struct WorkerResult {
     pub cancelled: bool,
 }
 
-fn tail(bytes: Vec<u8>, max: usize) -> String {
-    let start = bytes.len().saturating_sub(max);
-    let slice = &bytes[start..];
-    String::from_utf8_lossy(slice).to_string()
-}
-
 /// 受控执行：子命令 + 超时 + 输出上限；超时经 `kill` 终止（进程树清理属平台层）。
 ///
 /// 并发由进程级 [`ConcurrencyGate`] 约束（默认 `min(4, 可用并行度)`），不会为每个
@@ -285,8 +279,7 @@ pub fn execute_with_cancel(
     let started = Instant::now();
     loop {
         if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
-            let _ = child.kill();
-            let _ = child.wait();
+            terminate_child(&mut child);
             return Ok(WorkerResult {
                 exit_code: None,
                 stdout_tail: String::new(),
@@ -302,16 +295,19 @@ pub fn execute_with_cancel(
             .map_err(|err| WhError::new(ErrorCode::IoError, format!("{err}")))?
         {
             Some(status) => {
-                let output = child.wait_with_output().map_err(|err| {
-                    WhError::new(ErrorCode::IoError, format!("读取输出失败：{err}"))
-                })?;
-                // 截断标记先于 move 计算（R-05：截断必须显式标记）。
-                let stdout_truncated = output.stdout.len() > max_output;
-                let stderr_truncated = output.stderr.len() > max_output;
+                // 有界读取（NFR-215）：只保留尾部上限，不把整个管道读进内存。
+                let (stdout, stdout_truncated) = read_tail(&mut child, Stream::Stdout, max_output)
+                    .map_err(|err| {
+                        WhError::new(ErrorCode::IoError, format!("读取输出失败：{err}"))
+                    })?;
+                let (stderr, stderr_truncated) = read_tail(&mut child, Stream::Stderr, max_output)
+                    .map_err(|err| {
+                        WhError::new(ErrorCode::IoError, format!("读取输出失败：{err}"))
+                    })?;
                 return Ok(WorkerResult {
                     exit_code: status.code(),
-                    stdout_tail: tail(output.stdout, max_output),
-                    stderr_tail: tail(output.stderr, max_output),
+                    stdout_tail: String::from_utf8_lossy(&stdout).into_owned(),
+                    stderr_tail: String::from_utf8_lossy(&stderr).into_owned(),
                     stdout_truncated,
                     stderr_truncated,
                     timed_out: false,
@@ -319,9 +315,8 @@ pub fn execute_with_cancel(
                 });
             }
             None if started.elapsed() >= timeout => {
-                // 超时：终止子进程（进程树清理属平台层 FR-409/T109）。
-                let _ = child.kill();
-                let _ = child.wait();
+                // 超时：终止整个进程树（FR-409／ADR-070 T5），不只杀直接子进程。
+                terminate_child(&mut child);
                 return Ok(WorkerResult {
                     exit_code: None,
                     stdout_tail: String::new(),
@@ -337,6 +332,57 @@ pub fn execute_with_cancel(
             }
         }
     }
+}
+
+/// 终止子进程树（平台层 FR-409），失败再退回单进程 kill，最后回收。
+fn terminate_child(child: &mut Child) {
+    if whcode_platform::process::terminate_tree(child.id()).is_err() {
+        let _ = child.kill();
+    }
+    let _ = child.wait();
+}
+
+/// 要读取的标准流。
+enum Stream {
+    Stdout,
+    Stderr,
+}
+
+/// 有界读取一个标准流：只保留尾部 `cap` 字节，返回（尾部字节，是否截断）。
+///
+/// 已知限制：孙进程继承管道且不关闭时读取仍可能阻塞（与 `wait_with_output` 相同）；
+/// 超时／取消路径已先按进程树回收，正常退出路径的内存增长已被上限截断。
+fn read_tail(child: &mut Child, stream: Stream, cap: usize) -> std::io::Result<(Vec<u8>, bool)> {
+    use std::io::Read;
+    let pipe: &mut dyn Read = match stream {
+        Stream::Stdout => match child.stdout.as_mut() {
+            Some(pipe) => pipe,
+            None => return Ok((Vec::new(), false)),
+        },
+        Stream::Stderr => match child.stderr.as_mut() {
+            Some(pipe) => pipe,
+            None => return Ok((Vec::new(), false)),
+        },
+    };
+    let mut tail = Vec::new();
+    let mut truncated = false;
+    let mut chunk = [0u8; 8192];
+    loop {
+        match pipe.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => {
+                tail.extend_from_slice(&chunk[..n]);
+                if tail.len() > cap {
+                    let cut = tail.len() - cap;
+                    tail.drain(..cut);
+                    truncated = true;
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        }
+    }
+    Ok((tail, truncated))
 }
 
 #[cfg(test)]

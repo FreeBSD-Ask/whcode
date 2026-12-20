@@ -36,6 +36,9 @@ pub const MAX_LINE_BYTES: usize = 1024 * 1024;
 /// 防服务器刷屏造成实际上的无界读取）。
 const MAX_FOREIGN_MESSAGES: u32 = 64;
 
+/// tools/list 分页的页数上限：空页加新游标不得让循环永不结束（有界，NFR-215）。
+const MAX_TOOL_LIST_PAGES: usize = 8;
+
 /// shutdown 对优雅退出的宽限时长。
 const SHUTDOWN_GRACE: Duration = Duration::from_millis(500);
 
@@ -734,7 +737,16 @@ impl McpSession {
         self.require_initialized()?;
         let mut tools = Vec::new();
         let mut cursor: Option<String> = None;
+        let mut pages = 0usize;
         loop {
+            pages += 1;
+            if pages > MAX_TOOL_LIST_PAGES {
+                // 恶意服务器可用空页 + 新游标无限拖延：达到页数上限即显式收口。
+                return Ok(McpToolSet {
+                    tools,
+                    truncated: true,
+                });
+            }
             let mut params = serde_json::Map::new();
             if let Some(current) = &cursor {
                 params.insert("cursor".to_string(), Value::from(current.clone()));

@@ -275,6 +275,9 @@ pub fn wal_status(conn: &Connection) -> Result<WalStatus, WhError> {
 /// 非只读语句返回 `permission_denied`（不可重试）；查询失败返回 `io_error`。
 pub fn plan_query(conn: &Connection, sql: &str, analyze: bool) -> Result<QueryPlan, WhError> {
     ensure_read_only(sql)?;
+    if analyze {
+        ensure_plan_has_no_write(conn, sql)?;
+    }
     let prefix = if analyze {
         "EXPLAIN ANALYZE "
     } else {
@@ -300,6 +303,34 @@ pub fn plan_query(conn: &Connection, sql: &str, analyze: bool) -> Result<QueryPl
         analyze,
         rows: plan,
     })
+}
+
+/// `EXPLAIN ANALYZE` 会真正执行语句：先用不执行的 `EXPLAIN` 检查计划不含写算子。
+///
+/// 首词判定挡不住 `WITH x AS (SELECT 1) DELETE FROM t`（安全审计 2026-12-20）：
+/// `EXPLAIN` 本身不执行语句，计划文本里的写算子是可靠的前置信号；宁可误拒。
+fn ensure_plan_has_no_write(conn: &Connection, sql: &str) -> Result<(), WhError> {
+    let mut stmt = conn
+        .prepare(&format!("EXPLAIN {sql}"))
+        .map_err(|err| db_err("准备查询计划", err))?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(1))
+        .map_err(|err| db_err("读取查询计划", err))?;
+    let mut plan = String::new();
+    for row in rows {
+        plan.push_str(&row.map_err(|err| db_err("读取查询计划", err))?);
+        plan.push('\n');
+    }
+    let upper = plan.to_ascii_uppercase();
+    const WRITE_MARKERS: [&str; 8] = [
+        "DELETE", "INSERT", "UPDATE", "CREATE", "DROP", "ALTER", "COPY", "TRUNCATE",
+    ];
+    if let Some(marker) = WRITE_MARKERS.iter().find(|marker| upper.contains(**marker)) {
+        return Err(WhError::permission_denied(format!(
+            "db explain 仅接受只读查询：计划含写算子 {marker}，拒绝 EXPLAIN ANALYZE"
+        )));
+    }
+    Ok(())
 }
 
 /// 只允许 `SELECT`/`WITH`/`VALUES` 开头的查询，避免 `EXPLAIN ANALYZE` 执行写语句。
@@ -345,6 +376,21 @@ mod tests {
             params![seq, format!("E-{seq}")],
         )
         .expect("插入事件");
+    }
+
+    /// 安全审计 2026-12-20：`WITH … DELETE` 能通过首词判定，但 EXPLAIN ANALYZE 会执行它；
+    /// 计划检查必须前置拒绝，且不得真的删除。
+    #[test]
+    fn analyze_rejects_cte_delete_that_first_word_check_misses() {
+        let conn = migrated();
+        insert_event(&conn, 1);
+        let err = plan_query(&conn, "WITH x AS (SELECT 1) DELETE FROM events", true)
+            .expect_err("CTE 写语句必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::PermissionDenied);
+        let count: i64 = conn
+            .query_row("SELECT count(*) FROM events", [], |row| row.get(0))
+            .expect("统计事件");
+        assert_eq!(count, 1, "拒绝必须发生在执行之前");
     }
 
     #[test]

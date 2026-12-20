@@ -468,7 +468,14 @@ fn walk(
             continue;
         }
         let path = std::path::PathBuf::from(path_str);
-        if path.is_dir() {
+        // 不跟随符号链接（安全审计 2026-12-20）：链接目录可越出工作区。
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
             walk(root, &path, pattern, matches, visited_dirs, scan)?;
         } else {
             let relative = relative_display(root, &path);
@@ -631,7 +638,15 @@ fn grep_walk(
             continue;
         }
         let path = std::path::PathBuf::from(path_str);
-        if path.is_dir() {
+        // 不跟随符号链接（安全审计 2026-12-20）：`notes.txt -> ~/.ssh/id_rsa`
+        // 之类的链接会把工作区外内容送进模型上下文。
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
             grep_walk(root, &path, needle, filter, lines, visited_dirs, scan)?;
             continue;
         }
@@ -646,6 +661,10 @@ fn grep_walk(
 }
 
 fn grep_file(root: &Path, path: &Path, needle: &str, lines: &mut Vec<String>) {
+    // 纵深防御：遍历已跳过链接，读取前再做一次符号链接逃逸检查（FR-729）。
+    if ensure_within_workspace(root, path).is_err() {
+        return;
+    }
     let Ok((content, _)) = read_bounded(path) else {
         return;
     };
@@ -807,6 +826,24 @@ mod tests {
     }
 
     use std::path::PathBuf;
+
+    /// 安全审计 2026-12-20：grep 读取前做符号链接逃逸检查，工作区外目标不得进入结果。
+    #[test]
+    fn grep_file_refuses_paths_outside_workspace() {
+        let dir = workspace();
+        let outside = dir
+            .parent()
+            .expect("父目录")
+            .join(format!("whcode-tools-outside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).expect("建外部目录");
+        fs::write(outside.join("secret.txt"), "API_KEY=leak\n").expect("写外部文件");
+        let mut lines = Vec::new();
+        grep_file(&dir, &outside.join("secret.txt"), "API_KEY", &mut lines);
+        assert!(lines.is_empty(), "工作区外文件不得被 grep 读取：{lines:?}");
+        let _ = fs::remove_dir_all(&outside);
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     /// 组合装配（P5.3b）：九件默认 ＋ 可选 shell ＋ 四个 LSP 工具，互不冲突。
     #[test]

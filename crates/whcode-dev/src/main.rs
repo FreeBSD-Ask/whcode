@@ -204,6 +204,8 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
     println!("下载 {url}");
     // 传输交给系统 curl（Windows 10+ 自带；BSD 与 CI 亦有）。工具本身仍是 Rust：校验、
     // 安全解包与 PROVENANCE 不依赖外部程序。这样避免在 ARM64 runner 上编译 ring 的 C 代码。
+    // `--max-filesize` 让 curl 在超限时中止，而不是先把整个响应读进内存再检查。
+    let max_size = MAX_ARCHIVE_BYTES.to_string();
     let output = std::process::Command::new("curl")
         .args([
             "--fail",
@@ -215,6 +217,8 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
             "--tlsv1.2",
             "--max-time",
             "600",
+            "--max-filesize",
+            max_size.as_str(),
             "--url",
             url,
         ])

@@ -344,7 +344,17 @@ pub fn read_attachment_bytes(
         root.join(relative)
     };
     validate_workspace_path(root, &candidate)?;
-    let file = File::open(&candidate).map_err(|_| AttachmentError::ReadFailed)?;
+    // 词法校验不识别链接目标：canonicalize 后再验前缀（与预览路径同一口径）。
+    let root_canonical = root
+        .canonicalize()
+        .map_err(|_| AttachmentError::ReadFailed)?;
+    let resolved = candidate
+        .canonicalize()
+        .map_err(|_| AttachmentError::ReadFailed)?;
+    if !resolved.starts_with(&root_canonical) {
+        return Err(AttachmentError::PathOutsideWorkspace);
+    }
+    let file = File::open(&resolved).map_err(|_| AttachmentError::ReadFailed)?;
     let declared = file
         .metadata()
         .map_err(|_| AttachmentError::ReadFailed)?
