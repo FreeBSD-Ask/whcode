@@ -112,13 +112,16 @@ pub fn load_or_create_host_key(workspace: &Path) -> Result<HostKey, WhError> {
         .map_err(|err| WhError::new(ErrorCode::Internal, format!("主机密钥编码失败：{err}")))?;
     // 先写临时文件再改名：避免半写文件被下次启动当成有效密钥加载。
     let tmp = dir.join(format!("{HOST_KEY_FILE_NAME}.tmp"));
-    std::fs::write(&tmp, encoded.as_bytes()).map_err(|err| {
+    // 创建即最小权限（Unix 0600）：不留“先按 umask 落盘、后收紧”的窗口。
+    let mut file = whcode_platform::create_private_file(&tmp)?;
+    std::io::Write::write_all(&mut file, encoded.as_bytes()).map_err(|err| {
         WhError::new(
             ErrorCode::IoError,
             format!("写入主机密钥失败（{}）：{err}", tmp.display()),
         )
     })?;
-    // 私钥最小权限：Unix 0600（rename 保留权限）；Windows 继承工作区 ACL（ADR-040 威胁模型）。
+    drop(file);
+    // Windows 继承工作区 ACL（ADR-040 威胁模型）；Unix 上是对已有 0600 的幂等复核。
     whcode_platform::restrict_private_file(&tmp)?;
     std::fs::rename(&tmp, &path).map_err(|err| {
         let _ = std::fs::remove_file(&tmp);

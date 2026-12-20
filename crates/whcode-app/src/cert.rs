@@ -1843,6 +1843,16 @@ fn text_of(bytes: Vec<u8>, path: &Path) -> Result<String, WhError> {
 }
 
 pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), WhError> {
+    atomic_write_inner(path, bytes, false)
+}
+
+/// 原子写入私有文件：临时文件创建时即为最小权限（Unix 0600），
+/// 不留“先按 umask 落盘、后收紧”的窗口（安全审计 2026-12-20）。
+pub(crate) fn atomic_write_private(path: &Path, bytes: &[u8]) -> Result<(), WhError> {
+    atomic_write_inner(path, bytes, true)
+}
+
+fn atomic_write_inner(path: &Path, bytes: &[u8], private: bool) -> Result<(), WhError> {
     let Some(parent) = path.parent() else {
         return Err(WhError::invalid_state(format!(
             "写入路径 {} 没有父目录",
@@ -1853,12 +1863,16 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), WhError> {
     let temp = temp_path(path);
     let result = (|| -> Result<(), WhError> {
         {
-            let mut file = File::create(&temp).map_err(|err| {
-                WhError::io(
-                    &format!("创建临时文件 {}（请确认目录可写）", temp.display()),
-                    &err,
-                )
-            })?;
+            let mut file = if private {
+                whcode_platform::create_private_file(&temp)?
+            } else {
+                File::create(&temp).map_err(|err| {
+                    WhError::io(
+                        &format!("创建临时文件 {}（请确认目录可写）", temp.display()),
+                        &err,
+                    )
+                })?
+            };
             file.write_all(bytes).map_err(|err| {
                 WhError::io(
                     &format!("写入临时文件 {}（目标 {}）", temp.display(), path.display()),
@@ -2040,7 +2054,7 @@ fn audit_or_rollback(
 
 fn write_server_material(paths: &CertPaths, cert_pem: &str, key_pem: &str) -> Result<(), WhError> {
     atomic_write(&paths.server_cert(), cert_pem.as_bytes())?;
-    atomic_write(&paths.server_key(), key_pem.as_bytes())?;
+    atomic_write_private(&paths.server_key(), key_pem.as_bytes())?;
     whcode_platform::restrict_private_file(&paths.server_key())
 }
 

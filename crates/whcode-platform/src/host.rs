@@ -74,6 +74,33 @@ pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
     Ok(())
 }
 
+/// 以最小权限创建私有文件（Unix 创建时即 `0600`；Windows 依赖继承 ACL）。
+///
+/// 与 [`restrict_private_file`] 的区别：权限在创建时生效，不存在“先按 umask 落盘、
+/// 后收紧”的窗口（安全审计 2026-12-20）。
+///
+/// # Errors
+///
+/// 创建文件失败时返回 [`whcode_domain::ErrorCode::IoError`]，消息含路径与补救方向。
+pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    options.open(path).map_err(|err| {
+        WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!(
+                "创建私有文件 {} 失败：{err}；确认目录可写且当前用户可创建文件",
+                path.display()
+            ),
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +122,27 @@ mod tests {
         let dir = std::path::PathBuf::from(dir_checked);
         std::fs::create_dir_all(&dir).expect("创建测试临时目录");
         dir.join(format!("{tag}.pem"))
+    }
+
+    /// 私有文件创建：Unix 创建时即 `0600`（不留先宽后紧的窗口）；Windows 不报错。
+    #[test]
+    fn create_private_file_applies_mode_at_creation_on_unix() {
+        let path = temp_file("private-created");
+        let mut file = create_private_file(&path).expect("创建私有文件");
+        std::io::Write::write_all(&mut file, b"test-only").expect("写入");
+        drop(file);
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path)
+                .expect("读取元数据")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600, "创建时权限必须已是 0600");
+        }
+        let _ = std::fs::remove_file(&path);
     }
 
     /// 本机名：缺失或非空，且已 trim（不出现首尾空白）。
