@@ -26,6 +26,9 @@ const NEEDLE_EXTERNAL_CLONE: &str = concat!("\"zc", "ode-src\"");
 /// 基线矩阵文档产物路径（`docs/` 不在源码更名范围）。
 const NEEDLE_MATRIX_DOC: &str = concat!("docs/matrices/zc", "ode4-ui-parity.md");
 
+/// 基线矩阵文档产物路径的反引号形式（出现在生成注释里）。
+const NEEDLE_MATRIX_DOC_QUOTED: &str = concat!("`zc", "ode4-ui-parity.md`");
+
 /// 行级豁免：`(相对路径, 行内特征子串, 理由)`。特征子串须在文件中逐字出现，
 /// 豁免只覆盖包含该子串的行，不豁免整文件；理由缺失或子串未命中时测试失败。
 const ALLOWLIST: &[(&str, &str, &str)] = &[
@@ -43,6 +46,16 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "tests/contract/test_whcode4_parity.rs",
         NEEDLE_MATRIX_DOC,
         "基线矩阵文档产物路径：`docs/` 不在源码更名范围",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/ui_matrix.rs",
+        NEEDLE_MATRIX_DOC,
+        "基线矩阵文档产物路径（常量值）：`docs/` 不在源码更名范围",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/ui_matrix.rs",
+        NEEDLE_MATRIX_DOC_QUOTED,
+        "基线矩阵文档产物路径（生成注释）：`docs/` 不在源码更名范围",
     ),
 ];
 

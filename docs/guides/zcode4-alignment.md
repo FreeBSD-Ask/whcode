@@ -44,7 +44,7 @@
 | 字段 | 要求 |
 |---|---|
 | `surface_id` | 稳定标识，优先复用 `SURFACES` 的 id；UI 专用面用 `ui.<域>.<面>` |
-| `zcode_evidence` | 源码路径＋commit（或 `docs/**` 路径）；不得只写“ZCode 有” |
+| `upstream_evidence` | 源码路径＋commit（或 `docs/**` 路径）；不得只写“ZCode 有” |
 | `whcode_surface` | 命令面／视图面／前端锚点；没有写“无” |
 | `state` | 已对齐／部分／缺／有意差异 |
 | `difference` | 有意差异的理由、代价、承担者；其他状态写缺口 |

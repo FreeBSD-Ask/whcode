@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 const REGISTRY_PATH: &str = "docs/matrices/ui-surface-registry.toml";
-const ZCODE_MATRIX_PATH: &str = "docs/matrices/zcode4-ui-parity.md";
+const PARITY_MATRIX_PATH: &str = "docs/matrices/zcode4-ui-parity.md";
 const FEATURE_MATRIX_PATH: &str = "docs/matrices/feature-parity.md";
 const LICENSE_PATH: &str = "docs/matrices/ui-difference-licenses.md";
 const BASELINE: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
@@ -34,7 +34,7 @@ struct Surface {
     id: String,
     domain: String,
     name: String,
-    zcode_evidence: String,
+    upstream_evidence: String,
     alignment: String,
     applies: Vec<String>,
     end_states: [String; 4],
@@ -124,7 +124,7 @@ fn load_registry(root: &Path) -> Result<(Vec<Surface>, Vec<Capability>), String>
                     id: string_field(table, "id"),
                     domain: string_field(table, "domain"),
                     name: string_field(table, "name"),
-                    zcode_evidence: string_field(table, "zcode_evidence"),
+                    upstream_evidence: string_field(table, "upstream_evidence"),
                     alignment: string_field(table, "alignment"),
                     applies: array_field(table, "applies"),
                     end_states: end_states(table),
@@ -193,7 +193,7 @@ fn validate_surface(surface: &Surface, licenses: &BTreeSet<String>) -> Vec<Strin
     for (name, value) in [
         ("domain", &surface.domain),
         ("name", &surface.name),
-        ("zcode_evidence", &surface.zcode_evidence),
+        ("upstream_evidence", &surface.upstream_evidence),
         ("target", &surface.target),
         ("review", &surface.review),
     ] {
@@ -384,12 +384,12 @@ fn toml_array(values: &[String]) -> String {
 }
 
 fn migrate(root: &Path, apply: bool) -> Result<(), String> {
-    let zcode = read(root, ZCODE_MATRIX_PATH)?;
+    let parity = read(root, PARITY_MATRIX_PATH)?;
     let feature = read(root, FEATURE_MATRIX_PATH)?;
     let license_rows = license_rows(root)?;
 
     let mut surfaces = Vec::new();
-    for (index, parts) in table_rows(&zcode, "## 1. 域级矩阵", "## 2. UI 七组表面", "域")
+    for (index, parts) in table_rows(&parity, "## 1. 域级矩阵", "## 2. UI 七组表面", "域")
         .iter()
         .enumerate()
     {
@@ -449,7 +449,7 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
             id: format!("z.{domain_letter}.{index:03}"),
             domain: domain.to_string(),
             name: name.to_string(),
-            zcode_evidence: evidence.to_string(),
+            upstream_evidence: evidence.to_string(),
             alignment: alignment.to_string(),
             applies,
             end_states,
@@ -528,8 +528,8 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
         out.push_str(&format!("domain = {}\n", toml_string(&surface.domain)));
         out.push_str(&format!("name = {}\n", toml_string(&surface.name)));
         out.push_str(&format!(
-            "zcode_evidence = {}\n",
-            toml_string(&surface.zcode_evidence)
+            "upstream_evidence = {}\n",
+            toml_string(&surface.upstream_evidence)
         ));
         out.push_str(&format!(
             "alignment = {}\n",
@@ -576,7 +576,7 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
 
 fn render_surfaces(surfaces: &[Surface]) -> String {
     let mut out = String::from(
-        "| 域 | 面 | ZCode 4.2 证据 | 对齐 | CUI | TUI | GUI | Web | 锚点 | 许可证 | 批次 | 目标 FR／任务／Check | 复审触发 |\n\
+        "| 域 | 面 | 上游 4.2 证据 | 对齐 | CUI | TUI | GUI | Web | 锚点 | 许可证 | 批次 | 目标 FR／任务／Check | 复审触发 |\n\
          |---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     for surface in surfaces {
@@ -591,7 +591,7 @@ fn render_surfaces(surfaces: &[Surface]) -> String {
             "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
             escape_cell(&surface.domain),
             escape_cell(&surface.name),
-            escape_cell(&surface.zcode_evidence),
+            escape_cell(&surface.upstream_evidence),
             surface.alignment,
             surface.end_states[0],
             surface.end_states[1],
@@ -689,10 +689,10 @@ fn replace_block(text: &str, begin: &str, end: &str, content: &str) -> Result<St
 
 fn generate(root: &Path, apply: bool) -> Result<(), String> {
     let (surfaces, capabilities) = load_registry(root)?;
-    let zcode = read(root, ZCODE_MATRIX_PATH)?;
+    let parity = read(root, PARITY_MATRIX_PATH)?;
     let feature = read(root, FEATURE_MATRIX_PATH)?;
-    let zcode = replace_block(&zcode, TABLE_BEGIN, TABLE_END, &render_surfaces(&surfaces))?;
-    let zcode = replace_block(&zcode, STATS_BEGIN, STATS_END, &render_stats(&surfaces))?;
+    let parity = replace_block(&parity, TABLE_BEGIN, TABLE_END, &render_surfaces(&surfaces))?;
+    let parity = replace_block(&parity, STATS_BEGIN, STATS_END, &render_stats(&surfaces))?;
     let feature = replace_block(
         &feature,
         TABLE_BEGIN,
@@ -700,8 +700,8 @@ fn generate(root: &Path, apply: bool) -> Result<(), String> {
         &render_capabilities(&capabilities),
     )?;
     if apply {
-        std::fs::write(root.join(ZCODE_MATRIX_PATH), zcode)
-            .map_err(|err| format!("写入 {ZCODE_MATRIX_PATH} 失败：{err}"))?;
+        std::fs::write(root.join(PARITY_MATRIX_PATH), parity)
+            .map_err(|err| format!("写入 {PARITY_MATRIX_PATH} 失败：{err}"))?;
         std::fs::write(root.join(FEATURE_MATRIX_PATH), feature)
             .map_err(|err| format!("写入 {FEATURE_MATRIX_PATH} 失败：{err}"))?;
         println!(
@@ -728,7 +728,7 @@ mod tests {
             id: "z.M.001".to_string(),
             domain: "M 前端".to_string(),
             name: "命令面板".to_string(),
-            zcode_evidence: "docs/ui/command-center-cmd-k.md".to_string(),
+            upstream_evidence: "docs/ui/command-center-cmd-k.md".to_string(),
             alignment: "部分".to_string(),
             applies: vec!["gui".to_string()],
             end_states: [
