@@ -42,6 +42,8 @@ pub struct SessionRow {
     pub tasks_total: u64,
     /// 进行中任务数（`running`／`ready`／`blocked`；读取层 join）。
     pub tasks_active: u64,
+    /// 会话 cwd（v26／T466／FR-836：`worktree` 只是会话 cwd；`None` 或空＝项目主目录）。
+    pub cwd: Option<String>,
 }
 
 fn dir_err(context: &str, err: impl std::fmt::Display) -> WhError {
@@ -68,6 +70,10 @@ fn row_to_session(row: &duckdb::Row<'_>) -> duckdb::Result<SessionRow> {
         unread: u64::try_from(row.get::<_, i64>(9)?.max(0)).unwrap_or(0),
         tasks_total: u64::try_from(row.get::<_, i64>(10)?.max(0)).unwrap_or(0),
         tasks_active: u64::try_from(row.get::<_, i64>(11)?.max(0)).unwrap_or(0),
+        cwd: row
+            .get::<_, Option<String>>(12)?
+            .map(|cwd| cwd.trim().to_string())
+            .filter(|cwd| !cwd.is_empty()),
     })
 }
 
@@ -77,7 +83,8 @@ const SESSION_COLUMNS: &str = "id, title, epoch_us(created_at), epoch_us(last_ac
                                  AND e.seq > COALESCE(sessions.last_read_seq, 0)), \
                                 (SELECT count(*) FROM tasks t WHERE t.session_id = sessions.id), \
                                 (SELECT count(*) FROM tasks t WHERE t.session_id = sessions.id \
-                                 AND t.status IN ('running', 'ready', 'blocked'))";
+                                 AND t.status IN ('running', 'ready', 'blocked')), \
+                                cwd";
 
 /// 创建会话，返回含自动分配 ID 的完整行。
 ///
@@ -120,7 +127,35 @@ pub fn create_session(
         unread: 0,
         tasks_total: 0,
         tasks_active: 0,
+        cwd: None,
     })
+}
+
+/// 写会话 cwd（v26／T466）：`None` 或空串＝项目主目录；其余为工作区相对路径
+/// （由应用层校验受管根内）。
+///
+/// # Errors
+///
+/// 会话不存在或数据库写入失败时返回 [`WhError`]。
+pub fn set_session_cwd(
+    conn: &Connection,
+    session_id: &str,
+    cwd: Option<&str>,
+) -> Result<(), WhError> {
+    let normalized = cwd.map(str::trim).filter(|value| !value.is_empty());
+    let changed = conn
+        .execute(
+            "UPDATE sessions SET cwd = ? WHERE id = ?",
+            params![normalized, session_id],
+        )
+        .map_err(|err| dir_err("写会话 cwd", err))?;
+    if changed == 0 {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在：{session_id}"),
+        ));
+    }
+    Ok(())
 }
 
 /// 以调用方给定的 ID 创建会话（数据集夹具/导入路径）；ID 重复即约束错误。
@@ -164,6 +199,7 @@ pub fn create_session_with_id(
         unread: 0,
         tasks_total: 0,
         tasks_active: 0,
+        cwd: None,
     })
 }
 

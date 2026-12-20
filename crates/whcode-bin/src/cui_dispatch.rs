@@ -551,6 +551,7 @@ fn llm_command(
                 request_id: request_id.clone(),
                 iterations_limit: None,
                 budget_tokens: None,
+                // T466／FR-836：workspace 根由 turn 按会话 cwd 解析；此处传全局根。
                 workspace_root: Some(workspace.to_path_buf()),
                 depth: 0,
                 steer: None,

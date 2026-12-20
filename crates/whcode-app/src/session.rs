@@ -13,6 +13,8 @@
 //!
 //! 边界：无 SQL；错误语义统一走 [`whcode_domain::WhError`]。
 
+use std::path::PathBuf;
+
 use duckdb::Connection;
 use whcode_domain::{ErrorCode, WhError};
 use whcode_store::directory::{self, SessionRow};
@@ -173,6 +175,9 @@ pub struct NewSession {
     pub title: String,
     /// 模型标识（可空；M2 不校验取值）。
     pub model: Option<String>,
+    /// 会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余须是工作区内的受管
+    /// worktree 相对路径（`worktree::validate_session_cwd` 裁决）。
+    pub cwd: Option<String>,
 }
 
 /// 会话切换视图：元数据 + 概览 + 有界尾部 + 游标（FR-102）。
@@ -207,13 +212,63 @@ pub fn new_session(
     now_ms: u64,
 ) -> Result<SessionRow, WhError> {
     require(policy, actor, Capability::SessionCreate)?;
-    directory::create_session(
+    // 会话 cwd（T466／FR-836）：空＝主目录；非空须是工作区内的受管 worktree 相对路径。
+    let cwd = crate::worktree::validate_session_cwd(request.cwd.as_deref())?;
+    let session = directory::create_session(
         conn,
         &request.title,
         request.model.as_deref(),
         "active",
         now_ms,
-    )
+    )?;
+    if let Some(cwd) = cwd.as_deref() {
+        directory::set_session_cwd(conn, &session.id, Some(cwd))?;
+    }
+    directory::get_session(conn, &session.id)?.ok_or_else(|| {
+        WhError::new(
+            whcode_domain::ErrorCode::NotFound,
+            "会话创建后不可读（存储异常）",
+        )
+    })
+}
+
+/// 设置会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余须是工作区内的受管
+/// worktree 相对路径。权限按会话配置判定（与重命名同权）。
+///
+/// # Errors
+///
+/// 权限拒绝、cwd 越出工作区或会话不存在时返回 [`WhError`]。
+pub fn set_cwd(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+    cwd: Option<&str>,
+) -> Result<SessionRow, WhError> {
+    require(policy, actor, Capability::SessionRename)?;
+    let validated = crate::worktree::validate_session_cwd(cwd)?;
+    directory::set_session_cwd(conn, session_id, validated.as_deref())?;
+    show_session(conn, policy, actor, session_id)
+}
+
+/// 解析会话 cwd 的绝对工作区根（T466／FR-836）：cwd 为工作区相对路径时相对全局
+/// 工作区根拼接；无 cwd＝全局工作区根。turn 的 `workspace_root` 由本函数裁决——
+/// worktree 只是会话 cwd，workspace key 仍是项目主目录。
+///
+/// # Errors
+///
+/// 会话不存在时返回 `not_found`。
+pub fn resolve_session_workspace(
+    conn: &Connection,
+    global_root: &std::path::Path,
+    session_id: &str,
+) -> Result<PathBuf, WhError> {
+    let row =
+        directory::get_session(conn, session_id)?.ok_or_else(|| not_found("会话", session_id))?;
+    Ok(match row.cwd.as_deref() {
+        Some(cwd) => global_root.join(cwd),
+        None => global_root.to_path_buf(),
+    })
 }
 
 /// 分叉会话（FR-769／ADR-065）：在源会话 turn 结束边界创建新会话并复制对话历史前缀。
@@ -519,6 +574,7 @@ mod tests {
                 NewSession {
                     title: title.to_string(),
                     model: None,
+                    cwd: None,
                 },
                 now,
             )
@@ -598,6 +654,7 @@ mod tests {
             NewSession {
                 title: "A".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -609,6 +666,7 @@ mod tests {
             NewSession {
                 title: "B".into(),
                 model: None,
+                cwd: None,
             },
             2_000,
         )
@@ -620,6 +678,7 @@ mod tests {
             NewSession {
                 title: "C".into(),
                 model: None,
+                cwd: None,
             },
             3_000,
         )
@@ -665,6 +724,7 @@ mod tests {
             NewSession {
                 title: "会话一".to_string(),
                 model: Some("gpt-x".to_string()),
+                cwd: None,
             },
             1_000,
         )
@@ -723,6 +783,7 @@ mod tests {
                     NewSession {
                         title: "t".into(),
                         model: None,
+                        cwd: None,
                     },
                     1,
                 )
@@ -785,6 +846,7 @@ mod tests {
             NewSession {
                 title: "切换".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -812,6 +874,7 @@ mod tests {
             NewSession {
                 title: "小会话".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -835,6 +898,7 @@ mod tests {
             NewSession {
                 title: "待删".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -846,6 +910,7 @@ mod tests {
             NewSession {
                 title: "打开中".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -908,6 +973,7 @@ mod tests {
             NewSession {
                 title: "打开中".into(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -981,6 +1047,7 @@ mod tests {
             NewSession {
                 title: "源会话".to_string(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
@@ -1051,6 +1118,7 @@ mod tests {
             NewSession {
                 title: "源".to_string(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )

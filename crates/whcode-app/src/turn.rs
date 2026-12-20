@@ -502,11 +502,20 @@ fn run_turn_inner(
             "目标命令请用界面命令入口（/goal <目标>、/goal resume），不作为提示词发送",
         ));
     }
+    // ── 会话 cwd（T466／FR-836）────────────────────────────────────────
+    // worktree 只是会话 cwd：workspace 根按会话 cwd 解析（应用层**单一裁决点**，
+    // 四端都传全局工作区根，不各自拼路径）。会话不存在已在 show_session 拒绝。
+    let effective_workspace_root = match request.workspace_root.as_deref() {
+        Some(root) => Some(crate::session::resolve_session_workspace(
+            conn, root, session,
+        )?),
+        None => None,
+    };
     // ── 附件预处理（T463／FR-833／ADR-128）──────────────────────────────
     // 在剖面校验与任何事件、模型调用之前：数量／字节／类型／路径失败整轮拒绝，
     // 不发送残缺请求（整体拒绝，不做部分接受）。图片字节不进事件与日志。
     let mut prepared_attachments = crate::attachments::prepare_attachments(
-        request.workspace_root.as_deref(),
+        effective_workspace_root.as_deref(),
         &request.attachments,
     )
     .map_err(crate::media::AttachmentError::into_error)?;
@@ -625,7 +634,7 @@ fn run_turn_inner(
     // 扫描白名单决定，模型给的名字不会拼进路径）。未绑定工作区即不注册——没有工作区就没有
     // `.whcode/skills/`，注册一个必然返回空目录的工具只会污染工具清单。
     let skill_catalog: Option<std::sync::Arc<dyn whcode_tools::SkillCatalog>> =
-        request.workspace_root.as_ref().map(|_| {
+        effective_workspace_root.as_ref().map(|_| {
             std::sync::Arc::new(crate::skills::WorkspaceSkillCatalog)
                 as std::sync::Arc<dyn whcode_tools::SkillCatalog>
         });
@@ -639,7 +648,7 @@ fn run_turn_inner(
     // FR-736/737、ADR-054：MCP 服务器 per-turn 连接（无配置 = 空管理器，功能关闭）；
     // 连接失败逐服务器记录，以 system 消息显式告示（不静默，区分正确的空与错误的空）。
     let mut mcp_manager =
-        whcode_mcp::McpManager::connect_workspace(request.workspace_root.as_deref())?;
+        whcode_mcp::McpManager::connect_workspace(effective_workspace_root.as_deref())?;
     // ADR-097：内置清单按 turn 开始时的注册表快照（注册表在 turn 内不变）；
     // MCP 部分每步重算（见循环内），此处只收集一次性的连接告示。
     let builtin_manifest = tool_registry.provider_manifest();
@@ -658,7 +667,7 @@ fn run_turn_inner(
     }
     // ADR-053：技能描述以 system 消息注入（截 200 字符/技能，上限 10 技能）。
     let mut messages: Vec<LlmMessage> = Vec::new();
-    if let Some(ws) = &request.workspace_root
+    if let Some(ws) = &effective_workspace_root
         && let Ok((skills, _)) = crate::skills::scan_skills(ws)
         && !skills.is_empty()
     {
@@ -1441,7 +1450,7 @@ fn run_turn_inner(
             // ADR-120 自动分派：pre_tool Hook（有界子进程、失败不中断 turn；无配置即空操作）。
             // 语义上 pre_tool 门控该工具调用，turn 在此等待其完成（turn 在 Active Object 上，
             // 不阻塞 serve Reactor）。
-            if let Some(workspace) = request.workspace_root.as_deref()
+            if let Some(workspace) = effective_workspace_root.as_deref()
                 && let Err(err) = crate::hooks::run_hooks_for_event(
                     workspace,
                     &*conn,
@@ -1467,7 +1476,7 @@ fn run_turn_inner(
                 &mut mcp_manager,
                 &cancel,
                 session,
-                request.workspace_root.as_deref(),
+                effective_workspace_root.as_deref(),
                 &exec_id,
                 tool_call,
                 approval.as_deref_mut(),
@@ -1522,7 +1531,7 @@ fn run_turn_inner(
                 "duration_ms": duration_ms,
             );
             // ADR-120 自动分派：post_tool Hook（工具完成后；有界、失败不中断 turn）。
-            if let Some(workspace) = request.workspace_root.as_deref()
+            if let Some(workspace) = effective_workspace_root.as_deref()
                 && let Err(err) = crate::hooks::run_hooks_for_event(
                     workspace,
                     &*conn,
@@ -1575,7 +1584,7 @@ fn run_turn_inner(
                     .map_err(|err| {
                         whcode_domain::WhError::parse_error(format!("交付物参数解析失败：{err}"))
                     })
-                    .and_then(|arguments| match request.workspace_root.as_deref() {
+                    .and_then(|arguments| match effective_workspace_root.as_deref() {
                         Some(root) => {
                             whcode_tools::deliverable_entries_from_arguments(root, &arguments)
                         }
@@ -3006,6 +3015,7 @@ mod tests {
             NewSession {
                 title: "turn 测试会话".to_string(),
                 model: None,
+                cwd: None,
             },
             1_700_000_000_000,
         )
@@ -5044,6 +5054,7 @@ mod subagent_tests {
             NewSession {
                 title: "子代理测试".to_string(),
                 model: None,
+                cwd: None,
             },
             1_700_000_000_000,
         )

@@ -109,6 +109,8 @@ fn web_error_envelope_matches_cui() {
         include_str!("../../crates/whcode-store/migrations/0020_sessions_read_cursor.sql"),
         include_str!("../../crates/whcode-store/migrations/0021_session_drafts.sql"),
         include_str!("../../crates/whcode-store/migrations/0022_gui_layout.sql"),
+        // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
+        include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
     ))
     .expect("迁移");
     let actor = whcode_app::actor_with_all_capabilities("tester");

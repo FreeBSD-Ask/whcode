@@ -305,6 +305,7 @@ pub fn fork_session(
             tasks_total: 0,
             tasks_active: 0,
             stage: source_row.stage,
+            cwd: None,
         },
         source_session: source.to_string(),
         forked_at_seq: at_seq,

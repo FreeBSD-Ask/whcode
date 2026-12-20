@@ -50,6 +50,12 @@ pub enum FrontendCommand {
         title: String,
         now_ms: u64,
     },
+    /// 设置会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余为工作区相对路径
+    /// （受管 worktree；由应用层校验受管根内）。
+    SessionSetCwd {
+        session_id: String,
+        cwd: Option<String>,
+    },
     /// 归档／取消归档：`confirm = false` 为预览（不写库、不写审计），`true` 才更新并留痕。
     SessionArchive {
         session_id: String,
@@ -416,6 +422,7 @@ pub fn execute_command(
                 NewSession {
                     title: title.clone(),
                     model: model.clone(),
+                    cwd: None,
                 },
                 *now_ms,
             )?;
@@ -427,6 +434,10 @@ pub fn execute_command(
             now_ms: _,
         } => {
             let row = rename_session(conn, policy, actor, session_id, title)?;
+            Ok(CommandOutcome::Session(row))
+        }
+        FrontendCommand::SessionSetCwd { session_id, cwd } => {
+            let row = crate::session::set_cwd(conn, policy, actor, session_id, cwd.as_deref())?;
             Ok(CommandOutcome::Session(row))
         }
         FrontendCommand::SessionArchive {

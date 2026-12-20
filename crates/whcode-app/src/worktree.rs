@@ -257,6 +257,117 @@ pub fn plan_remove(
     }
 }
 
+/// 校验会话 cwd（T466／FR-836）：`None` 或空白＝项目主目录（`None`）；
+/// 其余须是工作区内的相对路径（受管 worktree 目录），拒绝 `..`、绝对路径与
+/// 控制字符。
+///
+/// # Errors
+///
+/// cwd 越出工作区或含非法成分时返回 `invalid_state`。
+pub fn validate_session_cwd(cwd: Option<&str>) -> Result<Option<String>, WhError> {
+    let Some(cwd) = cwd else {
+        return Ok(None);
+    };
+    let cwd = cwd.trim();
+    if cwd.is_empty() {
+        return Ok(None);
+    }
+    if cwd.chars().count() > MAX_WORKTREE_PATH_CHARS || cwd.chars().any(char::is_control) {
+        return Err(worktree_err(format!(
+            "会话 cwd 长度或控制字符非法：{cwd:?}"
+        )));
+    }
+    let path = Path::new(cwd);
+    if path.is_absolute()
+        || path
+            .components()
+            .any(|component| matches!(component, Component::ParentDir))
+    {
+        return Err(worktree_err(format!(
+            "会话 cwd 必须是工作区内的相对路径：{cwd:?}"
+        )));
+    }
+    Ok(Some(cwd.to_string()))
+}
+
+/// 异步删除的单一状态（T466／FR-836 §3.11：删除记录是设备 Host 内存中的一条记录）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemovalState {
+    /// 正在执行。
+    Removing,
+    /// 失败（稳定原因摘要）。
+    Failed(String),
+    /// 完成但目录有残留（上游“删除未完成”：目录连 `.git` 都没有，git 已删过）。
+    Residue(String),
+}
+
+/// 一条删除记录（删除 ID 与状态；前端轮询本台账）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemovalRecord {
+    /// 删除 ID（`wr-<n>`）。
+    pub id: String,
+    /// 删除目标的显示路径。
+    pub target: String,
+    /// 当前状态。
+    pub state: RemovalState,
+}
+
+/// 删除状态台账（有界、FIFO 回收；进程内，重启即清空——上游“创建中的记录只在
+/// 所在设备的 Host 内存中”同口径）。
+#[derive(Debug, Default)]
+pub struct RemovalRegistry {
+    records: std::collections::VecDeque<RemovalRecord>,
+    next_id: u64,
+}
+
+/// 删除记录上限（有界）。
+pub const MAX_REMOVAL_RECORDS: usize = 32;
+
+impl RemovalRegistry {
+    /// 空台账。
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 登记一条新的删除（状态：进行中）。
+    pub fn begin(&mut self, target: &str) -> String {
+        if self.records.len() >= MAX_REMOVAL_RECORDS {
+            self.records.pop_front();
+        }
+        self.next_id = self.next_id.saturating_add(1);
+        let id = format!("wr-{}", self.next_id);
+        self.records.push_back(RemovalRecord {
+            id: id.clone(),
+            target: target.to_string(),
+            state: RemovalState::Removing,
+        });
+        id
+    }
+
+    /// 更新状态（失败或残留）。
+    pub fn finish(&mut self, id: &str, state: RemovalState) -> bool {
+        if let Some(record) = self.records.iter_mut().find(|record| record.id == id) {
+            record.state = state;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// 当前全部记录（只读快照）。
+    #[must_use]
+    pub fn records(&self) -> Vec<RemovalRecord> {
+        self.records.iter().cloned().collect()
+    }
+
+    /// 台账是否为空。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

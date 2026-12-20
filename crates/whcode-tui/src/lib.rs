@@ -2886,6 +2886,7 @@ mod tests {
                     ),
                     status: "active".to_string(),
                     stage: "plan".to_string(),
+                    cwd: None,
                 };
                 let outcome = match &command {
                     FrontendCommand::SessionArchive {

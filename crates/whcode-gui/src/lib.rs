@@ -12904,6 +12904,7 @@ mod tests {
                             unread: 0,
                             tasks_total: 0,
                             tasks_active: 0,
+                            cwd: None,
                         }),
                     ),
                     _ => Err(WhError::invalid_state("测试只接受 SessionNew")),

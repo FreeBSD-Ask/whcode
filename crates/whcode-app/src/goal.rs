@@ -499,6 +499,7 @@ mod tests {
             crate::NewSession {
                 title: "目标会话".to_string(),
                 model: None,
+                cwd: None,
             },
             1_700_000_000_000,
         )

@@ -126,6 +126,11 @@ fn migrated() -> Connection {
             "../../crates/whcode-store/migrations/0022_gui_layout.sql"
         ))
     })
+    .and_then(|_| {
+        conn.execute_batch(include_str!(
+            "../../crates/whcode-store/migrations/0026_session_cwd.sql"
+        ))
+    })
     .expect("迁移");
     conn
 }

@@ -38,6 +38,7 @@ fn fixture() -> (
         NewSession {
             title: "turn 集成验收".to_string(),
             model: None,
+            cwd: None,
         },
         1_700_000_000_000,
     )

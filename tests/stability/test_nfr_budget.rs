@@ -273,9 +273,9 @@ fn nfr206_llm_stream_paced_realistic_rate() {
             true,
             sysinfo::ProcessRefreshKind::nothing().with_cpu(),
         );
-        system
-            .process(pid)
-            .map_or(0.0, |process| process.accumulated_cpu_time() as f64 / 1000.0)
+        system.process(pid).map_or(0.0, |process| {
+            process.accumulated_cpu_time() as f64 / 1000.0
+        })
     };
     let cpu_start = read_cpu(&mut system);
     let started = Instant::now();
@@ -294,9 +294,7 @@ fn nfr206_llm_stream_paced_realistic_rate() {
     let elapsed = started.elapsed();
     let cpu_end = read_cpu(&mut system);
     let cpu_pct = (cpu_end - cpu_start) / elapsed.as_secs_f64() * 100.0;
-    println!(
-        "NFR-206 限速流式：{total_chunks} chunks / {elapsed:.2?}（速率 25 chunks/s）"
-    );
+    println!("NFR-206 限速流式：{total_chunks} chunks / {elapsed:.2?}（速率 25 chunks/s）");
     println!("NFR-206 cpu_start_s={cpu_start:.3} cpu_end_s={cpu_end:.3}");
     println!("NFR-206 cpu_pct_overall={cpu_pct:.3}");
     assert!(total_chunks > 0, "流式负载必须实际产出 chunk");
@@ -373,6 +371,7 @@ fn p72_turn_first_token_latency() {
         NewSession {
             title: "P7.2 首 token".to_string(),
             model: None,
+            cwd: None,
         },
         1_700_000_000_000,
     )

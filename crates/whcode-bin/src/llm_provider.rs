@@ -290,6 +290,7 @@ fn format_catalogue_model(entry: &whcode_app::ModelOption) -> String {
 
 impl whcode_tui::LlmExecutor for TuiLlmExecutor {
     fn run(&self, session_id: &str, provider: &str, prompt: &str) -> Result<String, WhError> {
+        // T466／FR-836：workspace 根由 turn 按会话 cwd 解析；此处传全局根。
         let outcome = whcode_app::turn::run_turn(
             &mut self.conn.lock().expect("store 连接锁中毒"),
             &whcode_app::DefaultPolicy,

@@ -3342,6 +3342,7 @@ pub fn handle_request_with_llm(
                 };
                 let body = json_body(request)?;
                 let attachment_ids = attachment_ids_from_body(&body)?;
+                // T466／FR-836：workspace 根由 turn 按会话 cwd 解析；此处传全局根。
                 let turn_request =
                     turn_request_from_body(&body, workspace_root, attachments.as_deref())?;
                 let outcome = whcode_app::turn::run_turn(
@@ -3538,6 +3539,8 @@ mod tests {
         // v23（T450／FR-821）：automation_tasks；v24 增 prompt 列——自动化只读端点夹具。
         include_str!("../../whcode-store/migrations/0023_automation_tasks.sql"),
         include_str!("../../whcode-store/migrations/0024_automation_prompt.sql"),
+        // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
+        include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
     );
 
     fn migrated() -> Connection {
@@ -7233,6 +7236,7 @@ mod tests {
             whcode_app::NewSession {
                 title: "目标会话".to_string(),
                 model: None,
+                cwd: None,
             },
             1_700_000_000_000,
         )

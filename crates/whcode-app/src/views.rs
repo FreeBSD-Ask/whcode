@@ -25,6 +25,8 @@ pub fn session_value(row: &SessionRow) -> Value {
         "unread": row.unread,
         "tasks_total": row.tasks_total,
         "tasks_active": row.tasks_active,
+        // T466／FR-836：会话 cwd（null＝项目主目录）。
+        "cwd": row.cwd,
     })
 }
 
@@ -133,6 +135,7 @@ mod tests {
             archived: false,
             status: "active".to_string(),
             stage: "specify".to_string(),
+            cwd: None,
         };
         let session_value = session_value(&session);
         let mut session_keys: Vec<&str> = session_value
@@ -147,6 +150,7 @@ mod tests {
             vec![
                 "archived",
                 "created_at_ms",
+                "cwd",
                 "id",
                 "pinned",
                 "stage",

@@ -117,6 +117,8 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
             include_str!("../../crates/whcode-store/migrations/0020_sessions_read_cursor.sql"),
             include_str!("../../crates/whcode-store/migrations/0021_session_drafts.sql"),
             include_str!("../../crates/whcode-store/migrations/0022_gui_layout.sql"),
+            // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
+            include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
         ))
         .expect("迁移");
         conn
@@ -235,6 +237,7 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
         whcode_app::NewSession {
             title: "写命令一致性".to_string(),
             model: None,
+            cwd: None,
         },
         2_000,
     )

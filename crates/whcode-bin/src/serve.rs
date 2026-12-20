@@ -7190,6 +7190,7 @@ mod tests {
             whcode_app::NewSession {
                 title: "投影会话".to_string(),
                 model: None,
+                cwd: None,
             },
             1_700_000_000_000,
         )

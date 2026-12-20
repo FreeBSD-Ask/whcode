@@ -42,7 +42,7 @@ use whcode_domain::{ErrorCode, WhError};
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 25;
+pub const STORE_SCHEMA_VERSION: u32 = 26;
 
 /// 正式表数量（含 `schema_migrations`）。
 pub const TABLE_COUNT: usize = 26;
@@ -72,6 +72,8 @@ const MIGRATION_0022: &str = include_str!("../migrations/0022_gui_layout.sql");
 const MIGRATION_0023: &str = include_str!("../migrations/0023_automation_tasks.sql");
 const MIGRATION_0024: &str = include_str!("../migrations/0024_automation_prompt.sql");
 const MIGRATION_0025: &str = include_str!("../migrations/0025_hook_trust.sql");
+/// v26：会话 cwd（T466／FR-836：worktree 只是会话 cwd；NULL＝项目主目录）。
+const MIGRATION_0026: &str = include_str!("../migrations/0026_session_cwd.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -100,6 +102,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (23, MIGRATION_0023),
     (24, MIGRATION_0024),
     (25, MIGRATION_0025),
+    (26, MIGRATION_0026),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

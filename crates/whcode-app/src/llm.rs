@@ -1087,6 +1087,7 @@ mod tests {
             NewSession {
                 title: "LLM 测试会话".to_string(),
                 model: None,
+                cwd: None,
             },
             now_ms,
         )

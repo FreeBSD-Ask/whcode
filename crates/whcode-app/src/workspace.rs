@@ -635,6 +635,7 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
             NewSession {
                 title: "摘要".to_string(),
                 model: None,
+                cwd: None,
             },
             1_000,
         )
