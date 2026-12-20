@@ -51,6 +51,9 @@
   `present_deliverables` 工具、交付物数据与台账聚合保留（台账内的交付物节归后续 ledger
   批次）。删除前状态归档于 tag `archive/admin-surfaces-deliverables-2026-12-17`。
   相关 i18n 键暂留目录，待 i18n 清理批次统一删除。
+- **归档说明（2026-12-20）**：上述七枚 `archive/*` tag 均指向退役前基线 `fb33c591`。
+  七批在同一工作树交错实施，无法事后拆分为逐批历史，故共享同一归档基线；
+  恢复任一退役面时从该 tag 检出，再按需保留其它面。相关 i18n 键已于同日统一清理。
 - **UI 面登记表与矩阵生成器（2026-12-17，T482／FR-851／ADR-131）**：新增
   `docs/matrices/ui-surface-registry.toml` 作为单一事实源，`whcode-xtask ui-matrix
   check／migrate／generate` 校验并生成 `zcode4-ui-parity.md` 与 `feature-parity.md`；
