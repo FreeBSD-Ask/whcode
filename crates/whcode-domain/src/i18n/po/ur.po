@@ -191,36 +191,6 @@ msgstr "سیشن ID۔"
 msgid "cli.llm.run.trace-level"
 msgstr "ٹریس کی سطح (off/metadata/redacted/full)۔"
 
-msgid "cli.runtime.about"
-msgstr "رن ٹائمز کا انتظام (FR-701—710؛ M8)۔"
-
-msgid "cli.runtime.disable.about"
-msgstr "رن ٹائم غیر فعال کریں۔"
-
-msgid "cli.runtime.disable.name"
-msgstr "رن ٹائم کا نام۔"
-
-msgid "cli.runtime.enable.about"
-msgstr "رن ٹائم فعال کریں۔"
-
-msgid "cli.runtime.enable.name"
-msgstr "رن ٹائم کا نام۔"
-
-msgid "cli.runtime.install.about"
-msgstr "پے لوڈ کی تنصیب۔"
-
-msgid "cli.runtime.install.name"
-msgstr "رن ٹائم کا نام۔"
-
-msgid "cli.runtime.list.about"
-msgstr "رن ٹائمز کی فہرست۔"
-
-msgid "cli.runtime.status.about"
-msgstr "رن ٹائم کی حالت۔"
-
-msgid "cli.runtime.status.name"
-msgstr "رن ٹائم کا نام۔"
-
 msgid "cli.sdk.about"
 msgstr "‏SDK (stdio پر JSON-RPC؛ معاہدہ contracts/sdk-jsonrpc.md، ADR-071)۔"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "ایک سیشن دکھائیں۔"
 
 msgid "cli.session.show.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.about"
-msgstr "SDD کے مراحل اور گیٹس (FR-307—312)۔"
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze کی جانچ (FR-306)۔"
-
-msgid "cli.spec.analyze.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.converge.about"
-msgstr "Converge کی جانچ (FR-310/311)۔"
-
-msgid "cli.spec.converge.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.force-advance.about"
-msgstr "گیٹ کو دستی طور پر آگے بڑھائیں (FR-312؛ وجہ لازمی، کنٹریکٹ §2-3)۔"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "گیٹ زبردستی کھولنے کی دلیل (لازمی، FR-312)۔"
-
-msgid "cli.spec.force-advance.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.force-advance.to"
-msgstr "ہدف مرحلہ۔"
-
-msgid "cli.spec.next.about"
-msgstr "اگلا مرحلہ۔"
-
-msgid "cli.spec.next.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.status.about"
-msgstr "موجودہ مرحلے کی حالت (FR-314)۔"
-
-msgid "cli.spec.status.session"
-msgstr "سیشن ID۔"
-
-msgid "cli.spec.validate.about"
-msgstr "آرٹیفیکٹس کی توثیق۔"
-
-msgid "cli.spec.validate.session"
 msgstr "سیشن ID۔"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "بحالی مکمل: ماخذ {source}"
 
 msgid "cui.rewind.done"
 msgstr "گفتگو کو turn حد {seq} تک واپس کیا گیا (ایونٹس اور پیغامات محفوظ رہتے ہیں، صرف ماڈل سیاق سے باہر ہوتے ہیں)۔"
-
-msgid "cui.spec_status"
-msgstr "سیشن {session}: مرحلہ {stage} · کرسر {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "تفصیل پڑھنے میں ناکامی"
 msgid "gui.detail.hint.events"
 msgstr "سطر منتخب کریں یا واقعے کی تفصیل کے لیے e دبائیں"
 
-msgid "gui.detail.hint.spec"
-msgstr "گیٹ خلاصے کے لیے v تصدیق / z تجزیہ / o ہم آہنگی دبائیں"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "انتخاب حد سے باہر"
 
@@ -1096,21 +1015,6 @@ msgstr "بحال کریں"
 
 msgid "gui.op.rewind"
 msgstr "گفتگو واپس"
-
-msgid "gui.op.runtime.disable"
-msgstr "غیر فعال کریں"
-
-msgid "gui.op.runtime.enable"
-msgstr "فعال کریں"
-
-msgid "gui.op.runtime.install"
-msgstr "پے لوڈ رجسٹر کریں"
-
-msgid "gui.op.spec.force"
-msgstr "گیٹ عبور کریں"
-
-msgid "gui.op.spec.next"
-msgstr "اگلا مرحلہ"
 
 msgid "gui.op.unpin"
 msgstr "پن ہٹائیں"
@@ -1691,9 +1595,6 @@ msgstr "ایونٹس"
 msgid "menu.sessions"
 msgstr "سیشنز"
 
-msgid "menu.spec"
-msgstr "اسپیک"
-
 msgid "menu.tasks"
 msgstr "ٹاسک"
 
@@ -2096,12 +1997,6 @@ msgstr "سیشن {session} · کرسر {from}..{to} (آخر میں زیادہ س
 msgid "summary.none"
 msgstr "کوئی نہیں"
 
-msgid "summary.preimages"
-msgstr "نقلیں {session} · کل {count}"
-
-msgid "summary.spec"
-msgstr "سیشن {session} · مرحلہ {stage} · کرسر {cursor} · فعال ٹاسک {task}"
-
 msgid "summary.tasks"
 msgstr "سیشن {session} · کل {total} · مکمل {done} · مسدود {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "تصدیق جاری"
 msgid "tui.header.none"
 msgstr "کوئی سیشن نہیں"
 
-msgid "tui.ledger.deliverable"
-msgstr "ڈیلیوریبل"
-
-msgid "tui.ledger.finding"
-msgstr "نتیجہ"
-
-msgid "tui.ledger.intervention"
-msgstr "مداخلت"
-
-msgid "tui.ledger.summary"
-msgstr "کام {todo} · ڈیلیوریبلز {deliverables} · نتائج {findings}· مداخلت {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "کام"
-
 msgid "tui.no_session"
 msgstr "(کوئی سیشن منتخب نہیں — j/k دبائیں)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "گفتگو"
 
-msgid "view.coherence"
-msgstr "کفایت"
-
 msgid "view.context"
 msgstr "سیاق و سباق"
 
@@ -2309,20 +2186,8 @@ msgstr "فرق کا پیش منظر"
 msgid "view.events"
 msgstr "ایونٹس"
 
-msgid "view.ledger"
-msgstr "رجسٹر"
-
-msgid "view.preimages"
-msgstr "پچھلی نقلیں"
-
-msgid "view.runtime"
-msgstr "رن ٹائمز"
-
 msgid "view.sessions"
 msgstr "سیشنز"
-
-msgid "view.spec"
-msgstr "اسپیک کی حالت"
 
 msgid "view.tasks"
 msgstr "ٹاسک"
@@ -2437,12 +2302,6 @@ msgstr "بجٹ {consumed}/{budget} · ماخذ {sources} · کٹا ہوا {trunc
 
 msgid "web.cursor"
 msgstr "کرسر {n}"
-
-msgid "web.deliverables.title"
-msgstr "ڈیلیوریبلز"
-
-msgid "web.deliverables.truncated"
-msgstr "فہرست کاٹ دی گئی ہے (صرف پہلی 200 اندراجات دکھائی گئی ہیں)۔"
 
 msgid "web.diff.empty"
 msgstr "(کوئی فرق نہیں: تمام قبولیت کے معیار پورے ہیں)"
@@ -2680,9 +2539,6 @@ msgstr "دیکھ بھال"
 
 msgid "web.tab.sessions"
 msgstr "سیشنز"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "ٹاسک"

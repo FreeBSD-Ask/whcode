@@ -140,15 +140,11 @@ mod tests {
         for _ in 0..(ViewId::ALL.len() - 2) {
             state.handle(UiEvent::Tab);
         }
-        assert_eq!(state.view(), ViewId::Runtime, "Tab 走到末视图");
+        assert_eq!(state.view(), ViewId::Chat, "Tab 走到末视图");
         state.handle(UiEvent::Tab);
         assert_eq!(state.view(), ViewId::Sessions, "末视图再 Tab 回绕到首视图");
         state.handle(UiEvent::BackTab);
-        assert_eq!(
-            state.view(),
-            ViewId::Runtime,
-            "首视图 Shift+Tab 回绕到末视图"
-        );
+        assert_eq!(state.view(), ViewId::Chat, "首视图 Shift+Tab 回绕到末视图");
         assert_eq!(state.keys_seen(), 0, "导航键不计入普通按键");
     }
 
@@ -188,14 +184,15 @@ mod tests {
         assert_eq!(state.keys_seen(), 2, "a 与 z 是普通按键");
     }
 
-    /// T392：`9` 与 `0` 切换到前像与充分性视图，且不计入普通按键。
+    /// 视图切换键：`1`—`6` 为导航键，`7` 起不再计入视图切换。
     #[test]
-    fn digit_keys_nine_and_zero_switch_new_views() {
+    fn digit_keys_beyond_view_count_are_plain_keys() {
         let mut state = TuiState::new(80, 24);
-        state.handle(UiEvent::Key('9'));
-        assert_eq!(state.view(), ViewId::Preimages, "9 → 前像");
-        state.handle(UiEvent::Key('0'));
-        assert_eq!(state.view(), ViewId::Coherence, "0 → 充分性");
+        state.handle(UiEvent::Key('6'));
+        assert_eq!(state.view(), ViewId::Chat, "6 → 对话");
         assert_eq!(state.keys_seen(), 0, "导航键不计入普通按键");
+        state.handle(UiEvent::Key('7'));
+        assert_eq!(state.view(), ViewId::Chat, "7 无映射，视图不变");
+        assert_eq!(state.keys_seen(), 1, "7 是普通按键");
     }
 }

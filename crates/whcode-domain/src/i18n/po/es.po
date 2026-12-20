@@ -191,36 +191,6 @@ msgstr "ID de la sesión."
 msgid "cli.llm.run.trace-level"
 msgstr "Nivel de traza (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Gestión de entornos de ejecución (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Desactivar un entorno de ejecución."
-
-msgid "cli.runtime.disable.name"
-msgstr "Nombre del entorno de ejecución."
-
-msgid "cli.runtime.enable.about"
-msgstr "Activar un entorno de ejecución."
-
-msgid "cli.runtime.enable.name"
-msgstr "Nombre del entorno de ejecución."
-
-msgid "cli.runtime.install.about"
-msgstr "Instalar un payload."
-
-msgid "cli.runtime.install.name"
-msgstr "Nombre del entorno de ejecución."
-
-msgid "cli.runtime.list.about"
-msgstr "Listar los entornos de ejecución."
-
-msgid "cli.runtime.status.about"
-msgstr "Estado del entorno de ejecución."
-
-msgid "cli.runtime.status.name"
-msgstr "Nombre del entorno de ejecución."
-
 msgid "cli.sdk.about"
 msgstr "SDK (JSON-RPC sobre stdio; contrato contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Mostrar una sesión."
 
 msgid "cli.session.show.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.about"
-msgstr "Etapas y puertas de SDD (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Comprobación de analyze (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.converge.about"
-msgstr "Comprobación de converge (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Avanzar una puerta manualmente (FR-312; se requiere un motivo, contrato §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Justificación para forzar la puerta (obligatoria, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Etapa de destino."
-
-msgid "cli.spec.next.about"
-msgstr "Etapa siguiente."
-
-msgid "cli.spec.next.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.status.about"
-msgstr "Estado de la etapa actual (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "ID de la sesión."
-
-msgid "cli.spec.validate.about"
-msgstr "Validar los artefactos."
-
-msgid "cli.spec.validate.session"
 msgstr "ID de la sesión."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "restauración completada: desde {source}"
 
 msgid "cui.rewind.done"
 msgstr "Conversación retrocedida al límite de turno {seq} (los eventos y mensajes se conservan; solo salen del contexto del modelo)."
-
-msgid "cui.spec_status"
-msgstr "Sesión {session}: etapa {stage} · cursor {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Error al leer el detalle"
 msgid "gui.detail.hint.events"
 msgstr "Seleccione una fila o pulse e para ver el detalle del evento"
 
-msgid "gui.detail.hint.spec"
-msgstr "Pulse v validar / z analizar / o converger para el resumen de la puerta"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Selección fuera de rango"
 
@@ -1096,21 +1015,6 @@ msgstr "Restaurar"
 
 msgid "gui.op.rewind"
 msgstr "Rebobinar chat"
-
-msgid "gui.op.runtime.disable"
-msgstr "Desactivar"
-
-msgid "gui.op.runtime.enable"
-msgstr "Activar"
-
-msgid "gui.op.runtime.install"
-msgstr "Instalar payload"
-
-msgid "gui.op.spec.force"
-msgstr "Forzar avance"
-
-msgid "gui.op.spec.next"
-msgstr "Etapa siguiente"
 
 msgid "gui.op.unpin"
 msgstr "Quitar fijación"
@@ -1691,9 +1595,6 @@ msgstr "Eventos"
 msgid "menu.sessions"
 msgstr "Sesiones"
 
-msgid "menu.spec"
-msgstr "Especificación"
-
 msgid "menu.tasks"
 msgstr "Tareas"
 
@@ -2096,12 +1997,6 @@ msgstr "Sesión {session} · cursor {from}..{to} (cola ≤ {limit})"
 msgid "summary.none"
 msgstr "ninguno"
 
-msgid "summary.preimages"
-msgstr "Versiones {session} · {count} entradas"
-
-msgid "summary.spec"
-msgstr "Sesión {session} · etapa {stage} · cursor {cursor} · tarea activa {task}"
-
 msgid "summary.tasks"
 msgstr "Sesión {session} · total {total} · hechas {done} · bloqueadas {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "verificando"
 msgid "tui.header.none"
 msgstr "sin sesión"
 
-msgid "tui.ledger.deliverable"
-msgstr "Entregable"
-
-msgid "tui.ledger.finding"
-msgstr "Hallazgo"
-
-msgid "tui.ledger.intervention"
-msgstr "Intervenciones"
-
-msgid "tui.ledger.summary"
-msgstr "Tareas {todo} · Entregables {deliverables} · Hallazgos {findings} · Intervenciones {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Tarea"
-
 msgid "tui.no_session"
 msgstr "(ninguna sesión seleccionada: pulse j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Conversación"
 
-msgid "view.coherence"
-msgstr "Coherencia"
-
 msgid "view.context"
 msgstr "Contexto"
 
@@ -2309,20 +2186,8 @@ msgstr "Vista previa de diferencias"
 msgid "view.events"
 msgstr "Eventos"
 
-msgid "view.ledger"
-msgstr "Registro"
-
-msgid "view.preimages"
-msgstr "Versiones previas"
-
-msgid "view.runtime"
-msgstr "Entornos de ejecución"
-
 msgid "view.sessions"
 msgstr "Sesiones"
-
-msgid "view.spec"
-msgstr "Estado de la especificación"
 
 msgid "view.tasks"
 msgstr "Tareas"
@@ -2437,12 +2302,6 @@ msgstr "Presupuesto {consumed}/{budget} · orígenes {sources} · truncado {trun
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
-
-msgid "web.deliverables.title"
-msgstr "Entregables"
-
-msgid "web.deliverables.truncated"
-msgstr "Lista truncada (solo se muestran las primeras 200 entradas)."
 
 msgid "web.diff.empty"
 msgstr "(sin diferencias: se cumplen todos los criterios de aceptación)"
@@ -2680,9 +2539,6 @@ msgstr "Mantenimiento"
 
 msgid "web.tab.sessions"
 msgstr "Sesiones"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Tareas"

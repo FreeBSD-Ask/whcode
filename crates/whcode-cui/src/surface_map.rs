@@ -11,8 +11,8 @@
 
 use crate::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, RemoteCommand, RuntimeCommand, SessionCommand, SpecCommand,
-    SubagentCommand, TaskCommand, TrustCommand, WebhookCommand,
+    LlmCommand, McpCommand, RemoteCommand, SessionCommand, SubagentCommand, TaskCommand,
+    TrustCommand, WebhookCommand,
 };
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
 #[must_use]
@@ -85,7 +85,6 @@ pub fn surface_of(command: &Command) -> &'static str {
         Command::Sdk => "sdk.serve",
         // acp serve（T348／FR-789／ADR-081）：ACP automation-only 服务端。
         Command::Acp { .. } => "acp.serve",
-        Command::Status { .. } => "spec.status",
         // webhook status／deliver（P6.4／FR-788／ADR-079）：CUI 显式命令；其余三端不适用。
         Command::Webhook { command } => match command {
             WebhookCommand::Status => "webhook.status",
@@ -99,14 +98,6 @@ pub fn surface_of(command: &Command) -> &'static str {
         },
         Command::Context { command } => match command {
             ContextCommand::Budget { .. } => "context.budget",
-        },
-        Command::Spec { command } => match command {
-            SpecCommand::Status { .. } => "spec.status",
-            SpecCommand::Next { .. } => "spec.next",
-            SpecCommand::Validate { .. } => "spec.validate",
-            SpecCommand::Analyze { .. } => "spec.analyze",
-            SpecCommand::Converge { .. } => "spec.converge",
-            SpecCommand::ForceAdvance { .. } => "spec.force-advance",
         },
         Command::Events { command } => match command {
             EventsCommand::List { .. } => "events.list",
@@ -123,15 +114,6 @@ pub fn surface_of(command: &Command) -> &'static str {
             DbCommand::Compact { .. } => "db.compact",
             DbCommand::Archive { .. } => "db.archive",
             DbCommand::Explain { .. } => "db.explain",
-        },
-        Command::Runtime { command } => match command {
-            // runtime list 由 T173 接线（与 Web /api/runtimes 同形）；当前未接线。
-            RuntimeCommand::List => "runtime.list",
-            // runtime 其余子命令属 M8：预留。
-            RuntimeCommand::Status { .. } => "runtime.status",
-            RuntimeCommand::Enable { .. } => "runtime.enable",
-            RuntimeCommand::Disable { .. } => "runtime.disable",
-            RuntimeCommand::Install { .. } => "runtime.install",
         },
         Command::Font { command } => match command {
             FontCommand::Install { .. } => "font.install",
@@ -240,9 +222,6 @@ mod tests {
             },
             llm_run(),
             llm_cancel(),
-            Command::Status {
-                session: "S".into(),
-            },
             Command::Task {
                 command: TaskCommand::List {
                     session: "S".into(),
@@ -261,39 +240,6 @@ mod tests {
                 command: ContextCommand::Budget {
                     session: "S".into(),
                     budget: None,
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::Status {
-                    session: "S".into(),
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::Next {
-                    session: "S".into(),
-                    to: None,
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::Validate {
-                    session: "S".into(),
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::Analyze {
-                    session: "S".into(),
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::Converge {
-                    session: "S".into(),
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::ForceAdvance {
-                    session: "S".into(),
-                    to: "plan".into(),
-                    reason: "r".into(),
                 },
             },
             Command::Events {
@@ -349,26 +295,6 @@ mod tests {
             Command::Db {
                 command: DbCommand::Explain {
                     query: "SELECT 1".into(),
-                },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::List,
-            },
-            Command::Runtime {
-                command: RuntimeCommand::Status { name: "js".into() },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::Enable { name: "js".into() },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::Disable { name: "js".into() },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::Install {
-                    name: "js".into(),
-                    version: "1.0.0".into(),
-                    hash: "fnv64:0".into(),
-                    payload: "payload.bin".into(),
                 },
             },
             Command::Font {
@@ -464,32 +390,9 @@ mod tests {
     /// （登记翻转与接线一致，不残留预留样本）。
     #[test]
     fn former_retained_commands_map_to_implemented_surfaces() {
-        let reserved = [
-            Command::Events {
-                command: EventsCommand::Show { event: "E".into() },
-            },
-            Command::Spec {
-                command: SpecCommand::Next {
-                    session: "S".into(),
-                    to: None,
-                },
-            },
-            Command::Spec {
-                command: SpecCommand::ForceAdvance {
-                    session: "S".into(),
-                    to: "plan".into(),
-                    reason: "r".into(),
-                },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::Install {
-                    name: "js".into(),
-                    version: "1.0.0".into(),
-                    hash: "fnv64:0".into(),
-                    payload: "payload.bin".into(),
-                },
-            },
-        ];
+        let reserved = [Command::Events {
+            command: EventsCommand::Show { event: "E".into() },
+        }];
         for command in &reserved {
             let id = surface_of(command);
             let entry = find(id).expect("已登记");
@@ -533,9 +436,6 @@ mod tests {
                     session: "S".into(),
                     budget: None,
                 },
-            },
-            Command::Runtime {
-                command: RuntimeCommand::List,
             },
             Command::Doctor { json: false },
         ];

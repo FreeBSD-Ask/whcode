@@ -191,36 +191,6 @@ msgstr "ID sesi."
 msgid "cli.llm.run.trace-level"
 msgstr "Tingkat jejak (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Manajemen runtime (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Nonaktifkan runtime."
-
-msgid "cli.runtime.disable.name"
-msgstr "Nama runtime."
-
-msgid "cli.runtime.enable.about"
-msgstr "Aktifkan runtime."
-
-msgid "cli.runtime.enable.name"
-msgstr "Nama runtime."
-
-msgid "cli.runtime.install.about"
-msgstr "Pasang payload."
-
-msgid "cli.runtime.install.name"
-msgstr "Nama runtime."
-
-msgid "cli.runtime.list.about"
-msgstr "Daftar runtime."
-
-msgid "cli.runtime.status.about"
-msgstr "Keadaan runtime."
-
-msgid "cli.runtime.status.name"
-msgstr "Nama runtime."
-
 msgid "cli.sdk.about"
 msgstr "SDK luar proses (JSON-RPC di stdio; kontrak contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Tampilkan satu sesi."
 
 msgid "cli.session.show.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.about"
-msgstr "Tahap dan gerbang SDD (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Pemeriksaan analisis (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.converge.about"
-msgstr "Pemeriksaan konvergensi (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Lewati gerbang secara manual (FR-312; alasan wajib, kontrak §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Justifikasi memaksa gerbang (wajib, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Tahap tujuan."
-
-msgid "cli.spec.next.about"
-msgstr "Tahap berikutnya."
-
-msgid "cli.spec.next.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.status.about"
-msgstr "Keadaan tahap saat ini (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "ID sesi."
-
-msgid "cli.spec.validate.about"
-msgstr "Validasi artefak."
-
-msgid "cli.spec.validate.session"
 msgstr "ID sesi."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "pemulihan selesai: dari {source}"
 
 msgid "cui.rewind.done"
 msgstr "Obrolan dimundurkan ke batas giliran {seq} (peristiwa dan pesan tetap disimpan; hanya tidak lagi berada di konteks model)."
-
-msgid "cui.spec_status"
-msgstr "Sesi {session}: tahap {stage} · kursor {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} kursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Gagal membaca detail"
 msgid "gui.detail.hint.events"
 msgstr "Pilih baris atau tekan e untuk detail peristiwa"
 
-msgid "gui.detail.hint.spec"
-msgstr "Tekan v validate / z analyze / o converge untuk ringkasan gerbang"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Pilihan di luar rentang"
 
@@ -1096,21 +1015,6 @@ msgstr "Pulihkan"
 
 msgid "gui.op.rewind"
 msgstr "Mundurkan obrolan"
-
-msgid "gui.op.runtime.disable"
-msgstr "Nonaktifkan"
-
-msgid "gui.op.runtime.enable"
-msgstr "Aktifkan"
-
-msgid "gui.op.runtime.install"
-msgstr "Pasang payload"
-
-msgid "gui.op.spec.force"
-msgstr "Paksa maju"
-
-msgid "gui.op.spec.next"
-msgstr "Tahap berikutnya"
 
 msgid "gui.op.unpin"
 msgstr "Lepas sematan"
@@ -1691,9 +1595,6 @@ msgstr "Peristiwa"
 msgid "menu.sessions"
 msgstr "Sesi"
 
-msgid "menu.spec"
-msgstr "Spec"
-
 msgid "menu.tasks"
 msgstr "Tugas"
 
@@ -2096,12 +1997,6 @@ msgstr "Sesi {session} · kursor {from}..{to} (ekor ≤ {limit})"
 msgid "summary.none"
 msgstr "tidak ada"
 
-msgid "summary.preimages"
-msgstr "Pra-gambar {session} · {count} item"
-
-msgid "summary.spec"
-msgstr "Sesi {session} · tahap {stage} · kursor {cursor} · tugas aktif {task}"
-
 msgid "summary.tasks"
 msgstr "Sesi {session} · total {total} · selesai {done} · terblokir {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "memverifikasi"
 msgid "tui.header.none"
 msgstr "tanpa sesi"
 
-msgid "tui.ledger.deliverable"
-msgstr "Hasil"
-
-msgid "tui.ledger.finding"
-msgstr "Temuan"
-
-msgid "tui.ledger.intervention"
-msgstr "Intervensi"
-
-msgid "tui.ledger.summary"
-msgstr "Tugas {todo} · Hasil {deliverables} · Temuan {findings} · Intervensi {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Tugas"
-
 msgid "tui.no_session"
 msgstr "(tidak ada sesi dipilih — tekan j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Obrolan"
 
-msgid "view.coherence"
-msgstr "Koherensi"
-
 msgid "view.context"
 msgstr "Konteks"
 
@@ -2309,20 +2186,8 @@ msgstr "Pratinjau diff"
 msgid "view.events"
 msgstr "Peristiwa"
 
-msgid "view.ledger"
-msgstr "Buku besar"
-
-msgid "view.preimages"
-msgstr "Pra-gambar"
-
-msgid "view.runtime"
-msgstr "Runtime"
-
 msgid "view.sessions"
 msgstr "Sesi"
-
-msgid "view.spec"
-msgstr "Status Spec"
 
 msgid "view.tasks"
 msgstr "Tugas"
@@ -2437,12 +2302,6 @@ msgstr "Anggaran {consumed}/{budget} · sumber {sources} · dipotong {truncated}
 
 msgid "web.cursor"
 msgstr "Kursor {n}"
-
-msgid "web.deliverables.title"
-msgstr "Hasil kerja"
-
-msgid "web.deliverables.truncated"
-msgstr "Daftar dipotong (hanya menampilkan 200 entri pertama)."
 
 msgid "web.diff.empty"
 msgstr "(tanpa selisih: semua kriteria penerimaan lulus)"
@@ -2680,9 +2539,6 @@ msgstr "Pemeliharaan"
 
 msgid "web.tab.sessions"
 msgstr "Sesi"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Tugas"

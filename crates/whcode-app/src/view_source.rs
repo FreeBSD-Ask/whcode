@@ -8,7 +8,7 @@
 //! 本模块只定义数据与选择逻辑，绘制与脏标记属各前端 crate。
 //!
 //! 视图内容（FR-601）：会话树（ID/标题/阶段/状态）、任务（状态/重试）、上下文
-//! （预算/游标）、事件（最近流）、Spec 状态（门禁/产物版本）、diff 预览（变更行）。
+//! （预算/游标）、事件（最近流）、diff 预览（变更行）、对话（LLM 交互）。
 
 use serde::Serialize;
 
@@ -16,11 +16,10 @@ use std::borrow::Cow;
 use whcode_domain::{ErrorCode, WhError};
 use whcode_store::ContentHit;
 
-/// 视图总数（切换键 1—9、0 与之一一对应；T392：前像与充分性两视图；
-/// T406／ADR-092：运行时视图入列）。
-pub const VIEW_COUNT: usize = 11;
+/// 视图总数（切换键 1—6 与之一一对应）。
+pub const VIEW_COUNT: usize = 6;
 
-/// 视图标识（8 个视图，FR-601；台账视图见 FR-787）。
+/// 视图标识（6 个视图，FR-601）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum ViewId {
     /// 会话树。
@@ -31,36 +30,21 @@ pub enum ViewId {
     Context,
     /// 事件。
     Events,
-    /// Spec 状态。
-    Spec,
     /// diff 预览。
     Diff,
     /// 对话（LLM 交互；ADR-056 四端对等）。
     Chat,
-    /// 台账（待办／交付物／发现／干预；只读聚合，FR-787／FR-794）。
-    Ledger,
-    /// 文件前像清单（T392／FR-776／ADR-068；只读）。
-    Preimages,
-    /// 充分性报告（T392／FR-795／ADR-085；只读）。
-    Coherence,
-    /// 运行时清单与状态（T406／FR-800／ADR-092；只读视图，写面经命令面板）。
-    Runtime,
 }
 
 impl ViewId {
-    /// 全部视图（固定顺序：切换键 `1`—`7` 依次对应）。
+    /// 全部视图（固定顺序：切换键 `1`—`6` 依次对应）。
     pub const ALL: [ViewId; VIEW_COUNT] = [
         Self::Sessions,
         Self::Tasks,
         Self::Context,
         Self::Events,
-        Self::Spec,
         Self::Diff,
         Self::Chat,
-        Self::Ledger,
-        Self::Preimages,
-        Self::Coherence,
-        Self::Runtime,
     ];
 
     /// 稳定标识（配置与切换）。
@@ -71,13 +55,8 @@ impl ViewId {
             Self::Tasks => "tasks",
             Self::Context => "context",
             Self::Events => "events",
-            Self::Spec => "spec",
             Self::Diff => "diff",
             Self::Chat => "chat",
-            Self::Ledger => "ledger",
-            Self::Preimages => "preimages",
-            Self::Coherence => "coherence",
-            Self::Runtime => "runtime",
         }
     }
 
@@ -89,13 +68,8 @@ impl ViewId {
             Self::Tasks => "任务",
             Self::Context => "上下文",
             Self::Events => "事件",
-            Self::Spec => "Spec 状态",
             Self::Diff => "diff 预览",
             Self::Chat => "对话",
-            Self::Ledger => "台账",
-            Self::Preimages => "文件前像",
-            Self::Coherence => "充分性",
-            Self::Runtime => "运行时",
         }
     }
 
@@ -107,13 +81,8 @@ impl ViewId {
             Self::Tasks => "view.tasks",
             Self::Context => "view.context",
             Self::Events => "view.events",
-            Self::Spec => "view.spec",
             Self::Diff => "view.diff",
             Self::Chat => "view.chat",
-            Self::Ledger => "view.ledger",
-            Self::Preimages => "view.preimages",
-            Self::Coherence => "view.coherence",
-            Self::Runtime => "view.runtime",
         }
     }
 
@@ -125,13 +94,8 @@ impl ViewId {
             Self::Tasks => 2,
             Self::Context => 3,
             Self::Events => 4,
-            Self::Spec => 5,
-            Self::Diff => 6,
-            Self::Chat => 7,
-            Self::Ledger => 8,
-            Self::Preimages => 9,
-            Self::Coherence => 10,
-            Self::Runtime => 11,
+            Self::Diff => 5,
+            Self::Chat => 6,
         }
     }
 
@@ -143,69 +107,11 @@ impl ViewId {
             '2' => Some(Self::Tasks),
             '3' => Some(Self::Context),
             '4' => Some(Self::Events),
-            '5' => Some(Self::Spec),
-            '6' => Some(Self::Diff),
-            '7' => Some(Self::Chat),
-            '8' => Some(Self::Ledger),
-            '9' => Some(Self::Preimages),
-            '0' => Some(Self::Coherence),
-            // 第 11 视图（T406／FR-800）：数字键已用尽，取 `-`（GUI 侧栏亦可切换）。
-            '-' => Some(Self::Runtime),
+            '5' => Some(Self::Diff),
+            '6' => Some(Self::Chat),
             _ => None,
         }
     }
-}
-
-/// 台账视图的四节（FR-787／FR-794）：待办、交付物、发现台账、干预台账。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LedgerSection {
-    /// 会话待办（`TodoUpdated` 最近快照）。
-    Todo,
-    /// 交付物（`DeliverablePresented` 聚合）。
-    Deliverable,
-    /// 评审发现（`findings` 表，按会话过滤）。
-    Finding,
-    /// 学习捕获干预（`interventions` 表，按会话过滤；P2.4／ADR-084）。
-    Intervention,
-}
-
-impl LedgerSection {
-    /// 稳定标识（配置与序列化）。
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Todo => "todo",
-            Self::Deliverable => "deliverable",
-            Self::Finding => "finding",
-            Self::Intervention => "intervention",
-        }
-    }
-
-    /// 文本层键（渲染层取本地化节名，`as_str` 只用于机器面）。
-    #[must_use]
-    pub const fn label_key(self) -> &'static str {
-        match self {
-            Self::Todo => "tui.ledger.todo",
-            Self::Deliverable => "tui.ledger.deliverable",
-            Self::Finding => "tui.ledger.finding",
-            Self::Intervention => "tui.ledger.intervention",
-        }
-    }
-}
-
-/// 台账视图的一行：四节共用同一渲染单位（节 + 状态 + 文本）。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LedgerRow {
-    /// 所属节。
-    pub section: LedgerSection,
-    /// 节名（准备层按 [`LedgerSection::label_key`] 本地化后填入；空串时渲染层退回
-    /// [`LedgerSection::as_str`] 的机器名，不冒充已翻译）。
-    pub section_label: String,
-    /// 状态（待办三态原文／交付物提示／发现 `open|fixing|fixed|dismissed`）。
-    pub status: String,
-    /// 正文（单行；准备层已折叠空白，不含控制字符）。
-    pub text: String,
 }
 
 /// 前像清单条目（T392／FR-776；跳过行只带原因不带内容）。
@@ -337,8 +243,6 @@ pub struct ViewSnapshot {
     pub tasks: Vec<TaskRow>,
     /// 事件（事件视图）。
     pub events: Vec<EventRow>,
-    /// Spec 状态文本（准备层生成）。
-    pub spec_status: String,
     /// 上下文摘要（预算/游标）。
     pub context_summary: String,
     /// 目标摘要（T447／FR-818）：当前 Goal 与待办计数，准备层本地化生成；
@@ -346,14 +250,8 @@ pub struct ViewSnapshot {
     pub goal_summary: String,
     /// diff 行（diff 视图）。
     pub diff: Vec<DiffLine>,
-    /// 前像清单（preimages 视图，T392）。
-    pub preimages: Vec<PreimageItem>,
-    /// 充分性报告文本（coherence 视图，T392；准备层生成，帧路径不解析 JSON）。
-    pub coherence_report: String,
     /// 会话视图的选中行（`j`/`k` 选择；`None` 表示无选中）。
     pub selected_index: Option<usize>,
-    /// 台账行（台账视图；四节统一渲染单位，FR-787／FR-794）。
-    pub ledger: Vec<LedgerRow>,
     /// 当前会话是否处于计划模式（ADR-102 composer 切换器；`plan::is_active` 的只读镜像）。
     /// 无会话时为 `false`——与 `plan` 模块“从未切换过视为关闭”的口径一致。
     pub plan_active: bool,
@@ -372,14 +270,10 @@ impl ViewSnapshot {
             sessions: Vec::new(),
             tasks: Vec::new(),
             events: Vec::new(),
-            spec_status: String::new(),
             context_summary: String::new(),
             goal_summary: String::new(),
             diff: Vec::new(),
-            preimages: Vec::new(),
-            coherence_report: String::new(),
             selected_index: None,
-            ledger: Vec::new(),
             plan_active: false,
             active_sessions: std::collections::BTreeSet::new(),
         }
@@ -448,7 +342,6 @@ impl ViewSnapshot {
                 .take(remaining)
                 .map(|row| format!("{} {} {}", row.seq, row.kind, row.summary))
                 .collect(),
-            ViewId::Spec => text_lines(&self.spec_status, remaining),
             ViewId::Context => text_lines(&self.context_summary, remaining),
             ViewId::Diff => self
                 .diff
@@ -458,42 +351,6 @@ impl ViewSnapshot {
                 .collect(),
             // 对话视图（ADR-056）：turn 历史即事件流（Events 视图承载），此处无独立行。
             ViewId::Chat => Vec::new(),
-            // 台账视图（FR-787／FR-794）：四节统一按“节 状态 文本”一行；节名取准备层本地化结果，
-            // 缺译时退回机器名（不猜测译文）。
-            ViewId::Ledger => self
-                .ledger
-                .iter()
-                .take(remaining)
-                .map(|row| {
-                    let label = if row.section_label.is_empty() {
-                        row.section.as_str()
-                    } else {
-                        row.section_label.as_str()
-                    };
-                    format!("{label} {} {}", row.status, row.text)
-                })
-                .collect(),
-            // 前像清单（T392／FR-776）：一行一前像，跳过行显式原因。
-            ViewId::Preimages => self
-                .preimages
-                .iter()
-                .take(remaining)
-                .map(|row| {
-                    let state = if let Some(reason) = &row.skipped_reason {
-                        format!("跳过({reason})")
-                    } else if row.has_content {
-                        "可恢复".to_string()
-                    } else {
-                        "无内容".to_string()
-                    };
-                    format!("{} {} {} {}B", row.exec_id, row.path, state, row.size_bytes)
-                })
-                .collect(),
-            // 充分性报告（T392／FR-795）：准备层生成的文本行。
-            ViewId::Coherence => text_lines(&self.coherence_report, remaining),
-            // 运行时视图（T406／FR-800）：清单与状态经 ViewSource::runtime_entries／
-            // runtime_status_view 独立读取，不塞入六视图快照（帧路径不触库）。
-            ViewId::Runtime => Vec::new(),
         });
         lines
     }
@@ -553,14 +410,7 @@ impl ViewSnapshot {
                 })
                 .collect(),
             // 前像与充分性走 render_lines 的文本行路径（无列定义）。
-            ViewId::Context
-            | ViewId::Spec
-            | ViewId::Diff
-            | ViewId::Chat
-            | ViewId::Ledger
-            | ViewId::Preimages
-            | ViewId::Coherence
-            | ViewId::Runtime => Vec::new(),
+            ViewId::Context | ViewId::Diff | ViewId::Chat => Vec::new(),
         }
     }
 }
@@ -605,31 +455,6 @@ mod tests {
             text: "新增行".to_string(),
         });
         assert_eq!(snapshot.render_lines(), vec!["+新增行"]);
-    }
-
-    /// 台账行：节名优先用准备层本地化结果，缺译退回机器名（FR-787）。
-    #[test]
-    fn ledger_rows_render_localized_label_with_machine_fallback() {
-        let mut snapshot = ViewSnapshot::empty(ViewId::Ledger);
-        snapshot.ledger.push(LedgerRow {
-            section: LedgerSection::Todo,
-            section_label: "待办".to_string(),
-            status: "pending".to_string(),
-            text: "补台账测试".to_string(),
-        });
-        snapshot.ledger.push(LedgerRow {
-            section: LedgerSection::Finding,
-            section_label: String::new(),
-            status: "open v1".to_string(),
-            text: "FND-1 [high] 缺失败路径".to_string(),
-        });
-        assert_eq!(
-            snapshot.render_lines(),
-            vec![
-                "待办 pending 补台账测试",
-                "finding open v1 FND-1 [high] 缺失败路径"
-            ]
-        );
     }
 
     #[test]
@@ -728,8 +553,6 @@ mod tests {
         }
 
         // 空文本视图投影 0 行（帧内提示“暂无数据”，不伪造空行）。
-        let spec = ViewSnapshot::empty(ViewId::Spec);
-        assert!(spec.render_lines().is_empty());
         let mut context = ViewSnapshot::empty(ViewId::Context);
         context.context_summary = "预算 1/2".to_string();
         assert_eq!(
@@ -813,8 +636,8 @@ mod tests {
             vec!["7", "SessionCreated", "会话 S-1"]
         );
 
-        // 文本行视图（Spec／上下文／diff）无列定义：空投影，渲染层回落文本行路径。
-        for view in [ViewId::Spec, ViewId::Context, ViewId::Diff] {
+        // 文本行视图（上下文／diff）无列定义：空投影，渲染层回落文本行路径。
+        for view in [ViewId::Context, ViewId::Diff] {
             assert!(
                 ViewSnapshot::empty(view)
                     .render_columns_limited(10)
@@ -914,20 +737,6 @@ pub trait ViewSource {
         ))
     }
 
-    /// SDD 门禁读面摘要（T394）：`kind` 取 `validate`／`analyze`／`converge`，
-    /// 返回人类可读摘要文本（帧路径不解析 JSON）。默认显式不支持。
-    ///
-    /// # Errors
-    ///
-    /// 数据源不支持（`not_supported`）、会话不存在或产物读取失败时返回 [`WhError`]。
-    fn spec_gate_summary(&self, session: &str, kind: &str) -> Result<String, WhError> {
-        let _ = (session, kind);
-        Err(WhError::new(
-            ErrorCode::NotSupported,
-            "该数据源不支持 SDD 门禁读面（T394：装配根数据源实现）",
-        ))
-    }
-
     /// 会话内容检索（T319／FR-780）：按消息正文检索，最新命中优先。
     /// 默认显式不支持——GUI 侧栏调用时错误可见，不伪造“无命中”。
     ///
@@ -939,31 +748,6 @@ pub trait ViewSource {
         Err(WhError::new(
             ErrorCode::NotSupported,
             "该数据源不支持会话内容检索（T319：装配根数据源实现）",
-        ))
-    }
-
-    /// 运行时清单（T406／FR-800／ADR-092）：返回声明清单，**不探测**（界面刷新路径
-    /// 禁止启动子进程，与 doctor／TUI 摘要同口径；探测只在显式 status 命令路径）。
-    /// 默认空——不提供该能力的视图源与测试夹具零改动，界面显式提示“暂无数据”。
-    fn runtime_entries(&self) -> Vec<crate::runtime_mgmt::RuntimeEntry> {
-        Vec::new()
-    }
-
-    /// 单个运行时状态（T406／FR-800）：`probe=false` 界面口径，不启动子进程。
-    /// 默认显式不支持——不伪造启用状态。
-    ///
-    /// # Errors
-    ///
-    /// 数据源不支持（`not_supported`）、未登记运行时（`not_found`）或存储失败时返回
-    /// [`WhError`]。
-    fn runtime_status_view(
-        &self,
-        name: &str,
-    ) -> Result<crate::runtime_mgmt::RuntimeStatusView, WhError> {
-        let _ = name;
-        Err(WhError::new(
-            ErrorCode::NotSupported,
-            "该数据源不支持运行时状态（T406：装配根数据源实现）",
         ))
     }
 
@@ -1024,14 +808,10 @@ impl Default for ViewSnapshot {
             sessions: Vec::new(),
             tasks: Vec::new(),
             events: Vec::new(),
-            spec_status: String::new(),
             context_summary: String::new(),
             goal_summary: String::new(),
             diff: Vec::new(),
-            preimages: Vec::new(),
-            coherence_report: String::new(),
             selected_index: None,
-            ledger: Vec::new(),
             plan_active: false,
             active_sessions: std::collections::BTreeSet::new(),
         }

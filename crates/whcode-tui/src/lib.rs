@@ -569,10 +569,6 @@ enum TextKind {
     PlanSet,
     /// 权限模式切换：显式 ask／yolo（T442／FR-813）。
     PermissionModeSet,
-    /// 强制放行理由（T394／FR-312：reason 必填；暂存目标阶段）。
-    SpecForceReason,
-    /// 强制放行目标阶段（T394：第一步输入）。
-    SpecTarget,
     /// 工作区暂存：单条工作区相对路径（T465／FR-835）。
     GitStagePath,
     /// 工作区取消暂存：单条工作区相对路径（T465／FR-835）。
@@ -1136,49 +1132,6 @@ impl<'a> LoopCore<'a> {
                             );
                             return;
                         }
-                        TextKind::SpecTarget => {
-                            // 强制放行第一步：暂存目标阶段于状态行，进入 reason 输入。
-                            let target = buffer.trim().to_string();
-                            if target.is_empty() {
-                                self.status = "目标阶段为空：已取消".to_string();
-                                return;
-                            }
-                            self.input_mode = InputMode::Text {
-                                kind: TextKind::SpecForceReason,
-                                buffer: String::new(),
-                            };
-                            self.status = format!(
-                                "强制放行 → {target}：理由（FR-312 必填）：_（Enter 提交）"
-                            );
-                            return;
-                        }
-                        TextKind::SpecForceReason => {
-                            // 第二步：reason 必填；目标阶段从状态行回取。
-                            let status_snapshot = std::mem::take(&mut self.status);
-                            let Some(target) = status_snapshot
-                                .strip_prefix("强制放行 → ")
-                                .and_then(|rest| rest.split('：').next())
-                                .map(str::to_string)
-                            else {
-                                self.status =
-                                    "强制放行：缺少目标阶段（请重新按 F 发起）".to_string();
-                                return;
-                            };
-                            let Some(session_id) = self.selected_session.clone() else {
-                                self.status = "强制放行：未选择会话".to_string();
-                                return;
-                            };
-                            self.execute(
-                                FrontendCommand::SpecForceAdvance {
-                                    session_id,
-                                    to: target,
-                                    reason: buffer.trim().to_string(),
-                                    workspace: std::path::PathBuf::new(),
-                                },
-                                "强制放行",
-                            );
-                            return;
-                        }
                         TextKind::ChatProvider => {
                             // ADR-087：剖面名登记（空＝回落执行器清单首项）。
                             let trimmed = buffer.trim().to_string();
@@ -1468,14 +1421,14 @@ impl<'a> LoopCore<'a> {
                     self.status = "回退：未选择会话".to_string();
                 }
             }
-            UiEvent::Key('V') if self.state.view() == ViewId::Preimages => {
-                // 前像恢复（T392／FR-776）：先预览后确认（破坏族两段式）。
+            UiEvent::Key('V') => {
+                // 前像恢复（T392／FR-776）：先预览后确认（破坏族两段式）；视图入口退役后保持可达。
                 if self.selected_session.is_some() {
                     self.input_mode = InputMode::Text {
                         kind: TextKind::RestoreExec,
                         buffer: String::new(),
                     };
-                    self.status = "源工具执行 ID（TX-…；见前像清单）：_".to_string();
+                    self.status = "源工具执行 ID（TX-…）：_".to_string();
                 } else {
                     self.status = "恢复：未选择会话".to_string();
                 }
@@ -1524,52 +1477,6 @@ impl<'a> LoopCore<'a> {
                     Err(err) => {
                         self.status = format!("事件详情失败：{err}");
                     }
-                }
-            }
-            // T394（ADR-089 批 5）：Spec 视图门禁命令键位（FR-314 四端同源）。
-            UiEvent::Key('v') if self.state.view() == ViewId::Spec => {
-                match self.spec_gate("validate") {
-                    Ok(text) => self.status = text,
-                    Err(err) => self.status = format!("spec.validate 失败：{err}"),
-                }
-            }
-            UiEvent::Key('z') if self.state.view() == ViewId::Spec => {
-                match self.spec_gate("analyze") {
-                    Ok(text) => self.status = text,
-                    Err(err) => self.status = format!("spec.analyze 失败：{err}"),
-                }
-            }
-            UiEvent::Key('o') if self.state.view() == ViewId::Spec => {
-                match self.spec_gate("converge") {
-                    Ok(text) => self.status = text,
-                    Err(err) => self.status = format!("spec.converge 失败：{err}"),
-                }
-            }
-            UiEvent::Key('n') if self.state.view() == ViewId::Spec => {
-                // spec.next（写面走门面）：目标缺省沿状态机后继。
-                if self.selected_session.is_some() {
-                    self.execute(
-                        FrontendCommand::SpecNext {
-                            session_id: self.selected_session.clone().unwrap_or_default(),
-                            to: None,
-                            workspace: std::path::PathBuf::new(),
-                        },
-                        "阶段推进",
-                    );
-                } else {
-                    self.status = "阶段推进：未选择会话".to_string();
-                }
-            }
-            UiEvent::Key('F') if self.state.view() == ViewId::Spec => {
-                // force-advance 两步：目标阶段 → reason（FR-312 必填）。
-                if self.selected_session.is_some() {
-                    self.input_mode = InputMode::Text {
-                        kind: TextKind::SpecTarget,
-                        buffer: String::new(),
-                    };
-                    self.status = "强制放行目标阶段（如 clarify／plan）：_".to_string();
-                } else {
-                    self.status = "强制放行：未选择会话".to_string();
                 }
             }
             UiEvent::Key('M') => {
@@ -1654,14 +1561,6 @@ impl<'a> LoopCore<'a> {
             },
             buffer: String::new(),
         };
-    }
-
-    /// SDD 门禁读面（T394）：validate／analyze／converge 经数据源摘要。
-    fn spec_gate(&mut self, kind: &str) -> Result<String, whcode_domain::WhError> {
-        let Some(session) = self.selected_session.clone() else {
-            return Err(whcode_domain::WhError::invalid_state("未选择会话"));
-        };
-        self.source.spec_gate_summary(&session, kind)
     }
 
     /// 前像恢复预览（T392／FR-776）：confirm=false 走门面预览，随后进入两段确认。
@@ -2339,14 +2238,7 @@ fn view_total(view: ViewId, snapshot: &ViewSnapshot) -> usize {
         ViewId::Sessions => snapshot.sessions.len(),
         ViewId::Tasks => snapshot.tasks.len(),
         ViewId::Events => snapshot.events.len(),
-        ViewId::Preimages => snapshot.preimages.len(),
-        ViewId::Context
-        | ViewId::Spec
-        | ViewId::Diff
-        | ViewId::Chat
-        | ViewId::Ledger
-        | ViewId::Coherence
-        | ViewId::Runtime => 0,
+        ViewId::Context | ViewId::Diff | ViewId::Chat => 0,
     }
 }
 
@@ -2401,14 +2293,7 @@ fn layout_columns<'a, F: Fn(usize) -> &'a str>(
             column!(2, flex, false);
         }
         // 前像与充分性走文本行路径（无列定义）。
-        ViewId::Context
-        | ViewId::Spec
-        | ViewId::Diff
-        | ViewId::Chat
-        | ViewId::Ledger
-        | ViewId::Preimages
-        | ViewId::Coherence
-        | ViewId::Runtime => {}
+        ViewId::Context | ViewId::Diff | ViewId::Chat => {}
     }
     if rtl {
         segments.reverse();
@@ -2436,14 +2321,7 @@ fn column_header(view: ViewId, texts: &I18n, width: usize, rtl: bool) -> String 
             "tui.col.retry",
         ],
         ViewId::Events => &["tui.col.seq", "tui.col.kind", "tui.col.summary"],
-        ViewId::Context
-        | ViewId::Spec
-        | ViewId::Diff
-        | ViewId::Chat
-        | ViewId::Ledger
-        | ViewId::Preimages
-        | ViewId::Coherence
-        | ViewId::Runtime => &[],
+        ViewId::Context | ViewId::Diff | ViewId::Chat => &[],
     };
     layout_columns(
         view,
@@ -3319,14 +3197,7 @@ mod tests {
                         assert!(text.contains(&row.kind), "{view:?} 缺类型 {}", row.kind);
                     }
                 }
-                ViewId::Context
-                | ViewId::Spec
-                | ViewId::Diff
-                | ViewId::Chat
-                | ViewId::Ledger
-                | ViewId::Preimages
-                | ViewId::Coherence
-                | ViewId::Runtime => {
+                ViewId::Context | ViewId::Diff | ViewId::Chat => {
                     for line in snapshot.render_lines() {
                         assert!(
                             text.contains(line.as_str()),
@@ -4261,7 +4132,7 @@ mod tests {
             ..RunOptions::default()
         };
         let mut steps = vec![
-            ScriptStep::Input(UiEvent::Key('7')),
+            ScriptStep::Input(UiEvent::Key('6')),
             ScriptStep::Input(UiEvent::Key('i')),
             ScriptStep::Input(UiEvent::Key('h')),
             ScriptStep::Input(UiEvent::Key('i')),
@@ -4306,7 +4177,7 @@ mod tests {
             ..RunOptions::default()
         };
         let mut steps = vec![
-            ScriptStep::Input(UiEvent::Key('7')),
+            ScriptStep::Input(UiEvent::Key('6')),
             ScriptStep::Input(UiEvent::Key('i')),
             ScriptStep::Input(UiEvent::Key('h')),
             ScriptStep::Input(UiEvent::Key('i')),

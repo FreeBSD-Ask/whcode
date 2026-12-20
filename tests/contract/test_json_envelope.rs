@@ -2,7 +2,7 @@
 //! 全部 CUI JSON 输出与错误对象契约——`schema_version` 必备 + 错误对象四字段
 //! （`code`/`message`/`retryable`/`details`）+ 稳定退出码。
 //!
-//! 覆盖全部已交付 CUI 视图函数（context_cmd/events_cmd/spec_cmd）与
+//! 覆盖全部已交付 CUI 视图函数（context_cmd/events_cmd）与
 //! output.rs 的统一信封：每类输出经 `serde_json` 序列化后断言信封字段。
 
 use duckdb::Connection;
@@ -11,9 +11,7 @@ use whcode_cui::confirm::Confirm;
 use whcode_cui::context_cmd::budget_view;
 use whcode_cui::events_cmd::{events_json, events_jsonl};
 use whcode_cui::output::{error_envelope, exit_code, success_envelope};
-use whcode_cui::spec_cmd::force_advance;
 use whcode_domain::{AuditAction, AuditRecord, AuditSink, ErrorCode, SCHEMA_VERSION, WhError};
-use whcode_speckit::SddStage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct AuditAction2;
@@ -154,10 +152,9 @@ fn all_cui_views_emit_schema_version_envelope() {
         )
         .expect("插入事件");
     }
-    let mut conn = conn;
+    let conn = conn;
     let policy = DefaultPolicy;
     let actor = actor_with_all_capabilities("tester");
-    let sink = AuditAction2;
 
     // 预算视图：schema_version 必备。
     let budget = budget_view(&conn, &policy, &actor, "S-1", 1_000).expect("预算视图");
@@ -172,25 +169,6 @@ fn all_cui_views_emit_schema_version_envelope() {
     let header: serde_json::Value =
         serde_json::from_str(jsonl.lines().next().expect("头部")).expect("头部 JSON");
     assert_eq!(header["schema_version"], SCHEMA_VERSION);
-
-    // spec force-advance 视图：schema_version 必备。
-    let workflow = whcode_speckit::default_workflow();
-    let view = force_advance(
-        &mut conn,
-        &policy,
-        &actor,
-        &workflow,
-        &whcode_app::ForceAdvance {
-            session_id: "S-1",
-            to: SddStage::Specify,
-            reason: "契约测试",
-            artifact_version: 1,
-        },
-        &sink,
-        1_000,
-    )
-    .expect("强制放行");
-    assert_eq!(view["schema_version"], SCHEMA_VERSION);
 }
 
 #[test]

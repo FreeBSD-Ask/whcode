@@ -191,36 +191,6 @@ msgstr "세션 ID."
 msgid "cli.llm.run.trace-level"
 msgstr "추적 수준(off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "런타임 관리(FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "런타임을 비활성화합니다."
-
-msgid "cli.runtime.disable.name"
-msgstr "런타임 이름."
-
-msgid "cli.runtime.enable.about"
-msgstr "런타임을 활성화합니다."
-
-msgid "cli.runtime.enable.name"
-msgstr "런타임 이름."
-
-msgid "cli.runtime.install.about"
-msgstr "페이로드를 설치합니다."
-
-msgid "cli.runtime.install.name"
-msgstr "런타임 이름."
-
-msgid "cli.runtime.list.about"
-msgstr "런타임을 나열합니다."
-
-msgid "cli.runtime.status.about"
-msgstr "런타임 상태."
-
-msgid "cli.runtime.status.name"
-msgstr "런타임 이름."
-
 msgid "cli.sdk.about"
 msgstr "SDK（stdio 기반 JSON-RPC; 계약 contracts/sdk-jsonrpc.md, ADR-071）."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "세션 하나를 표시합니다."
 
 msgid "cli.session.show.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.about"
-msgstr "SDD 단계와 게이트(FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze 검사(FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.converge.about"
-msgstr "Converge 검사(FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.force-advance.about"
-msgstr "게이트를 직접 통과합니다(FR-312; 사유 필수, 계약 §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "게이트를 강제로 통과하는 사유(필수, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.force-advance.to"
-msgstr "대상 단계."
-
-msgid "cli.spec.next.about"
-msgstr "다음 단계."
-
-msgid "cli.spec.next.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.status.about"
-msgstr "현재 단계 상태(FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "세션 ID."
-
-msgid "cli.spec.validate.about"
-msgstr "산출물을 검증합니다."
-
-msgid "cli.spec.validate.session"
 msgstr "세션 ID."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "복원 완료: 원본 {source}"
 
 msgid "cui.rewind.done"
 msgstr "대화를 turn 경계 {seq}(으)로 되돌렸습니다(이벤트와 메시지는 보존되며 모델 문맥에서만 제외됩니다)."
-
-msgid "cui.spec_status"
-msgstr "세션 {session}: 단계 {stage} · 커서 {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "상세 읽기 실패"
 msgid "gui.detail.hint.events"
 msgstr "행을 선택하거나 e 키로 이벤트 상세 보기"
 
-msgid "gui.detail.hint.spec"
-msgstr "v 검증 / z 분석 / o 수렴 으로 게이트 요약 보기"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "선택 범위 초과"
 
@@ -1096,21 +1015,6 @@ msgstr "복원"
 
 msgid "gui.op.rewind"
 msgstr "대화 되돌리기"
-
-msgid "gui.op.runtime.disable"
-msgstr "비활성화"
-
-msgid "gui.op.runtime.enable"
-msgstr "활성화"
-
-msgid "gui.op.runtime.install"
-msgstr "페이로드 등록"
-
-msgid "gui.op.spec.force"
-msgstr "강제 통과"
-
-msgid "gui.op.spec.next"
-msgstr "다음 단계"
 
 msgid "gui.op.unpin"
 msgstr "고정 해제"
@@ -1691,9 +1595,6 @@ msgstr "이벤트"
 msgid "menu.sessions"
 msgstr "세션"
 
-msgid "menu.spec"
-msgstr "명세"
-
 msgid "menu.tasks"
 msgstr "작업"
 
@@ -2096,12 +1997,6 @@ msgstr "세션 {session} · 커서 {from}..{to}(끝 {limit}개 이내)"
 msgid "summary.none"
 msgstr "없음"
 
-msgid "summary.preimages"
-msgstr "이전 상태 {session} · 총 {count}"
-
-msgid "summary.spec"
-msgstr "세션 {session} · 단계 {stage} · 커서 {cursor} · 진행 중 작업 {task}"
-
 msgid "summary.tasks"
 msgstr "세션 {session} · 전체 {total} · 완료 {done} · 차단 {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "검증 중"
 msgid "tui.header.none"
 msgstr "선택한 세션 없음"
 
-msgid "tui.ledger.deliverable"
-msgstr "산출물"
-
-msgid "tui.ledger.finding"
-msgstr "발견"
-
-msgid "tui.ledger.intervention"
-msgstr "개입"
-
-msgid "tui.ledger.summary"
-msgstr "할 일 {todo} · 산출물 {deliverables} · 발견 {findings}· 개입 {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "할 일"
-
 msgid "tui.no_session"
 msgstr "(선택한 세션 없음 — j/k로 선택)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "대화"
 
-msgid "view.coherence"
-msgstr "충분성"
-
 msgid "view.context"
 msgstr "컨텍스트"
 
@@ -2309,20 +2186,8 @@ msgstr "차이 미리보기"
 msgid "view.events"
 msgstr "이벤트"
 
-msgid "view.ledger"
-msgstr "원장"
-
-msgid "view.preimages"
-msgstr "파일 이전 상태"
-
-msgid "view.runtime"
-msgstr "런타임"
-
 msgid "view.sessions"
 msgstr "세션"
-
-msgid "view.spec"
-msgstr "명세 상태"
 
 msgid "view.tasks"
 msgstr "작업"
@@ -2437,12 +2302,6 @@ msgstr "예산 {consumed}/{budget} · 원본 {sources} · 잘림 {truncated}"
 
 msgid "web.cursor"
 msgstr "커서 {n}"
-
-msgid "web.deliverables.title"
-msgstr "산출물"
-
-msgid "web.deliverables.truncated"
-msgstr "목록이 잘렸습니다(처음 200개만 표시)."
 
 msgid "web.diff.empty"
 msgstr "(차이 없음: 모든 인수 조건을 통과했습니다)"
@@ -2680,9 +2539,6 @@ msgstr "유지보수"
 
 msgid "web.tab.sessions"
 msgstr "세션"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "작업"

@@ -630,19 +630,6 @@ enum OpMode {
     SessionPlanSet,
     /// 权限模式（T442／FR-813）：输入即 ask／yolo；切到 yolo 先进入风险确认。
     SessionPermissionModeSet,
-    /// SDD 阶段推进（ADR-092／FR-800）：`spec.next`，无预览，输入为目标阶段
-    /// （空＝沿状态机后继）；经命令门面执行。
-    SpecNext,
-    /// 人工强制越过门禁（ADR-092／FR-800）：`spec.force-advance`，两步——
-    /// 先输入目标阶段冻结于 `to`，再输入必填 reason 后经门面执行。
-    SpecForceAdvance { to: Option<String> },
-    /// 启用运行时（ADR-092／FR-800 批 2）：`name` 由选中行冻结。
-    RuntimeEnable { name: String },
-    /// 停用运行时（ADR-092／FR-800 批 2）：`name` 由选中行冻结。
-    RuntimeDisable { name: String },
-    /// 登记本地 payload（ADR-092／FR-800 批 2）：`name` 冻结后输入
-    /// `版本|哈希|本地路径` 三段（路径可含 `|` 取最后两段为哈希与路径）。
-    RuntimeInstall { name: String },
     /// 写入审批规则（ADR-092／FR-800 批 3）：输入 `工具名|allow|deny`。
     ApprovalRuleWrite,
     /// 导出事件（ADR-092／FR-800 批 3）：输入 `after_seq|limit`，有界文本呈现。
@@ -1752,11 +1739,6 @@ enum Message {
     // —— ADR-091／FR-799 读面详情——
     /// 事件详情（按 `snapshot.events` 下标；`e` 键，经 `ViewSource::event_detail`）。
     EventDetail(usize),
-    /// Spec 门禁摘要（`v`／`z`／`o`；`kind` 取 validate／analyze／converge）。
-    SpecGate(&'static str),
-    // —— ADR-092／FR-800 批 2 运行时视图——
-    /// 选中运行时行（按下标索引 `runtime_entries`）；随后读取其状态（probe=false）。
-    RuntimeSelect(usize),
     // —— 命令面板与快捷键（T444／FR-815）——
     /// 平台主修饰键／Alt 组合键（`Ctrl+K` 等）；按注册表生效绑定派发。
     Shortcut(palette::Shortcut),
@@ -2045,15 +2027,6 @@ struct State {
     event_selected: Option<usize>,
     /// 事件详情文本（`e` 键，经 `ViewSource::event_detail`；有界 200 字符）。
     event_detail: Option<String>,
-    /// Spec 门禁摘要文本（`v`／`z`／`o`，经 `spec_gate_summary`；有界 200 字符）。
-    spec_summary: Option<String>,
-    // —— ADR-092／FR-800 批 2 运行时视图（按需读取，无定时器）——
-    /// 运行时声明清单（`runtime_entries`，probe=false；`None`＝尚未读取）。
-    runtime_entries: Option<Vec<whcode_app::runtime_mgmt::RuntimeEntry>>,
-    /// 运行时视图选中行下标；`None` = 未选择。
-    runtime_selected: Option<usize>,
-    /// 选中运行时状态（`runtime_status_view`，probe=false）。
-    runtime_status: Option<whcode_app::runtime_mgmt::RuntimeStatusView>,
     /// 证书库状态（ADR-092 批 3；高级面板打开时按需读取，不含私钥）。
     tls_status: Option<whcode_domain::TlsStatus>,
     // —— 命令面板与快捷键（T444／FR-815）——
@@ -2231,10 +2204,6 @@ impl State {
             panel_status: None,
             event_selected: None,
             event_detail: None,
-            spec_summary: None,
-            runtime_entries: None,
-            runtime_selected: None,
-            runtime_status: None,
             tls_status: None,
             palette: palette::PaletteState::default(),
             // 默认绑定不可能解析失败（注册表单测锁定）；失败也保留空表而不是 panic。
@@ -3190,21 +3159,6 @@ impl State {
         self.apply_session_view();
         if self.view == ViewId::Chat {
             self.refresh_chat_history();
-        }
-        if self.view == ViewId::Runtime {
-            // 声明清单按需读取（probe=false，不启动子进程；无定时器）。
-            self.runtime_entries = Some(self.source.runtime_entries());
-        }
-    }
-
-    /// 读取选中运行时状态（ADR-092／FR-800 批 2；probe=false，显式选中才读，不探测）。
-    fn runtime_status(&mut self, name: &str) {
-        match self.source.runtime_status_view(name) {
-            Ok(view) => self.runtime_status = Some(view),
-            Err(err) => {
-                self.runtime_status = None;
-                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
-            }
         }
     }
 
@@ -4583,16 +4537,15 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 return Task::none();
             }
             match key {
-                '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' => {
-                    let index = (key.to_digit(10).unwrap_or(1) as usize).saturating_sub(1);
+                '1'..='9' | '0' => {
+                    let index = if key == '0' {
+                        9
+                    } else {
+                        (key.to_digit(10).unwrap_or(1) as usize).saturating_sub(1)
+                    };
                     if let Some(view) = ViewId::ALL.get(index).copied() {
                         let _ = update(state, Message::SelectView(view));
                     }
-                    return Task::none();
-                }
-                // ADR-092／FR-800 批 2：第 11 视图（数字键已用尽，取 `-`）。
-                '-' => {
-                    let _ = update(state, Message::SelectView(ViewId::Runtime));
                     return Task::none();
                 }
                 'j' => {
@@ -4619,30 +4572,6 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 'e' if state.view == ViewId::Events => {
                     let index = state.event_selected.unwrap_or(0);
                     let _ = update(state, Message::EventDetail(index));
-                    return Task::none();
-                }
-                'v' if state.view == ViewId::Spec => {
-                    let _ = update(state, Message::SpecGate("validate"));
-                    return Task::none();
-                }
-                'z' if state.view == ViewId::Spec => {
-                    let _ = update(state, Message::SpecGate("analyze"));
-                    return Task::none();
-                }
-                'o' if state.view == ViewId::Spec => {
-                    let _ = update(state, Message::SpecGate("converge"));
-                    return Task::none();
-                }
-                // ADR-092／FR-800：Spec 写面键位（与 TUI 同语义，按视图门控）。
-                'n' if state.view == ViewId::Spec => {
-                    let _ = update(state, Message::OpStart(OpMode::SpecNext));
-                    return Task::none();
-                }
-                'F' if state.view == ViewId::Spec => {
-                    let _ = update(
-                        state,
-                        Message::OpStart(OpMode::SpecForceAdvance { to: None }),
-                    );
                     return Task::none();
                 }
                 'q' => return iced::exit(),
@@ -5015,17 +4944,6 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::OpPreview => op_preview(state),
         Message::OpConfirm => op_confirm(state),
-        Message::RuntimeSelect(index) => {
-            let name = state
-                .runtime_entries
-                .as_ref()
-                .and_then(|entries| entries.get(index))
-                .map(|entry| entry.name.clone());
-            if let Some(name) = name {
-                state.runtime_selected = Some(index);
-                state.runtime_status(&name);
-            }
-        }
         Message::OpCancel => {
             state.op_mode = None;
             state.op_input.clear();
@@ -5059,16 +4977,6 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                         }
                     }
                 }
-            });
-            return Task::none();
-        }
-        Message::SpecGate(kind) => {
-            state.spec_summary = Some(match state.selected_session() {
-                None => state.texts.resolve("gui.detail.no_session").to_string(),
-                Some(session) => match state.source.spec_gate_summary(&session, kind) {
-                    Ok(summary) => truncate_detail(&summary),
-                    Err(err) => format!("{}：{}", state.texts.resolve("gui.detail.failed"), err),
-                },
             });
             return Task::none();
         }
@@ -5879,29 +5787,9 @@ fn op_preview(state: &mut State) {
         | OpMode::SessionRewind
         | OpMode::SessionPlanSet
         | OpMode::SessionPermissionModeSet
-        | OpMode::SpecNext
-        | OpMode::RuntimeEnable { .. }
-        | OpMode::RuntimeDisable { .. }
-        | OpMode::RuntimeInstall { .. }
         | OpMode::ApprovalRuleWrite
         | OpMode::EventsExport
         | OpMode::CertWrite { .. } => return,
-        // ADR-092：spec.force-advance 两步——首步（to=None）把输入冻结为目标阶段；
-        // 次步由 OpConfirm 读取 reason。首步不产生预览 outcome（Confirmation::ReasonRequired）。
-        OpMode::SpecForceAdvance { to: None } => {
-            let taken = std::mem::take(&mut state.op_input);
-            if taken.trim().is_empty() {
-                state.op_feedback = Some("强制放行：目标阶段不能为空".to_string());
-                return;
-            }
-            state.op_mode = Some(OpMode::SpecForceAdvance {
-                to: Some(taken.trim().to_string()),
-            });
-            state.op_input.clear();
-            state.op_feedback = Some("强制放行：请输入理由（reason）后确认".to_string());
-            return;
-        }
-        OpMode::SpecForceAdvance { to: Some(_) } => return,
         OpMode::SessionRestore { exec_id } => {
             if exec_id.is_empty() {
                 // 首次预览：取输入并冻结执行 ID（确认阶段不再重读）。
@@ -6038,64 +5926,6 @@ fn op_confirm(state: &mut State) {
                     state.op_feedback = Some("权限模式：请输入 ask 或 yolo".to_string());
                     return;
                 }
-            }
-        }
-        // ADR-092／FR-800：spec.next 经门面推进（输入为空＝沿状态机后继）。
-        OpMode::SpecNext => {
-            let to_input = std::mem::take(&mut state.op_input);
-            let to = if to_input.trim().is_empty() {
-                None
-            } else {
-                Some(to_input.trim().to_string())
-            };
-            FrontendCommand::SpecNext {
-                session_id: state.selected_session().unwrap_or_default(),
-                to,
-                workspace: std::path::PathBuf::new(),
-            }
-        }
-        // ADR-092／FR-800：spec.force-advance 理由必填（FR-312），审计由门面落表。
-        OpMode::SpecForceAdvance { to } => {
-            let reason = std::mem::take(&mut state.op_input);
-            if reason.trim().is_empty() {
-                state.op_feedback = Some("强制放行：理由不能为空".to_string());
-                return;
-            }
-            let Some(to) = to else {
-                state.op_feedback = Some("强制放行：缺少目标阶段".to_string());
-                return;
-            };
-            FrontendCommand::SpecForceAdvance {
-                session_id: state.selected_session().unwrap_or_default(),
-                to,
-                reason: reason.trim().to_string(),
-                workspace: std::path::PathBuf::new(),
-            }
-        }
-        // ADR-092／FR-800 批 2：运行时启用／停用（name 由选中行冻结，审计由门面落表）。
-        OpMode::RuntimeEnable { name } => FrontendCommand::RuntimeEnable {
-            name,
-            now_ms: now_ms(),
-        },
-        OpMode::RuntimeDisable { name } => FrontendCommand::RuntimeDisable {
-            name,
-            now_ms: now_ms(),
-        },
-        // ADR-092／FR-800 批 2：本地 payload 登记——输入 `版本|哈希|本地路径`，
-        // 仅哈希比对不联网（FR-703）；三段皆必填，路径原样保留（不拼工作区）。
-        OpMode::RuntimeInstall { name } => {
-            let input = std::mem::take(&mut state.op_input);
-            let parts: Vec<&str> = input.split('|').map(str::trim).collect();
-            if parts.len() != 3 || parts.iter().any(|part| part.is_empty()) {
-                state.op_feedback = Some("安装：请按“版本|哈希|本地路径”填写三段".to_string());
-                return;
-            }
-            FrontendCommand::RuntimeInstall {
-                name,
-                version: parts[0].to_string(),
-                hash: parts[1].to_string(),
-                payload: std::path::PathBuf::from(parts[2]),
-                now_ms: now_ms(),
             }
         }
         // ADR-092／FR-800 批 3：审批规则写入——`工具名|allow|deny`（Ask 由门面拒绝）。
@@ -6325,9 +6155,6 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
                 view.items.len(),
                 view.seq.is_some()
             )
-        }
-        whcode_app::commands::CommandOutcome::SpecAdvanced(row) => {
-            format!("session={} stage={}", row.id, row.stage)
         }
         // ADR-092／FR-800 批 2：运行时管理结果（不回显凭据，仅稳定名与状态）。
         whcode_app::commands::CommandOutcome::RuntimeStatus(view) => {
@@ -7453,12 +7280,10 @@ fn detail_panel(state: &State) -> Element<'_, Message> {
     let label = state.texts.resolve("gui.detail.panel");
     let hint = match state.view {
         ViewId::Events => state.texts.resolve("gui.detail.hint.events"),
-        ViewId::Spec => state.texts.resolve("gui.detail.hint.spec"),
         _ => "",
     };
     let text = match state.view {
         ViewId::Events => state.event_detail.as_deref(),
-        ViewId::Spec => state.spec_summary.as_deref(),
         _ => None,
     };
     let body = match text {
@@ -9610,82 +9435,6 @@ fn op_buttons(state: &State) -> Element<'_, Message> {
     .into()
 }
 
-/// Spec 视图写命令按钮（ADR-092／FR-800）：阶段推进与强制放行（reason 必填）。
-/// 无执行器时按钮不响应（与 op_buttons 同口径，不静默成功）。
-fn spec_controls(state: &State) -> Element<'_, Message> {
-    let enabled = state.executor.is_some();
-    let item = |label: &str, message: Message| -> Element<'_, Message> {
-        let theme = state.theme;
-        let item = button(rich_line(label, false, FONT_CAPTION))
-            .padding([SP_1, SP_2])
-            .style(move |_t, status| control_button_style(theme, Emphasis::Secondary, status));
-        if enabled {
-            item.on_press(message).into()
-        } else {
-            item.into()
-        }
-    };
-    row(mirrored_order(
-        is_rtl_locale(&state.texts.locale),
-        vec![
-            item(
-                state.texts.resolve("gui.op.spec.next"),
-                Message::OpStart(OpMode::SpecNext),
-            ),
-            item(
-                state.texts.resolve("gui.op.spec.force"),
-                Message::OpStart(OpMode::SpecForceAdvance { to: None }),
-            ),
-        ],
-    ))
-    .spacing(SPF_1_5)
-    .into()
-}
-
-/// 运行时视图写命令按钮（ADR-092／FR-800 批 2）：启用／停用／登记本地 payload。
-/// 无选中行或无执行器时不响应（不静默成功）；install 需要选中行冻结 name。
-fn runtime_controls(state: &State) -> Element<'_, Message> {
-    let enabled = state.executor.is_some() && state.runtime_selected.is_some();
-    let selected = state
-        .runtime_entries
-        .as_ref()
-        .and_then(|entries| state.runtime_selected.and_then(|i| entries.get(i)))
-        .map(|entry| entry.name.clone());
-    let item = |label: String, message: Option<Message>| -> Element<'_, Message> {
-        let theme = state.theme;
-        let item = button(rich_line(&label, false, FONT_CAPTION))
-            .padding([SP_1, SP_2])
-            .style(move |_t, status| control_button_style(theme, Emphasis::Secondary, status));
-        match message {
-            Some(message) if enabled => item.on_press(message).into(),
-            _ => item.into(),
-        }
-    };
-    row(mirrored_order(
-        is_rtl_locale(&state.texts.locale),
-        vec![
-            item(
-                state.texts.resolve("gui.op.runtime.enable").to_string(),
-                selected
-                    .clone()
-                    .map(|name| Message::OpStart(OpMode::RuntimeEnable { name })),
-            ),
-            item(
-                state.texts.resolve("gui.op.runtime.disable").to_string(),
-                selected
-                    .clone()
-                    .map(|name| Message::OpStart(OpMode::RuntimeDisable { name })),
-            ),
-            item(
-                state.texts.resolve("gui.op.runtime.install").to_string(),
-                selected.map(|name| Message::OpStart(OpMode::RuntimeInstall { name })),
-            ),
-        ],
-    ))
-    .spacing(SPF_1_5)
-    .into()
-}
-
 /// 事件视图导出按钮（ADR-092／FR-800 批 3）：有界文本呈现＋手动保存；无原生
 /// 保存对话框依赖（不新增 crate，ADR-026／027 不变），在 ADR-092 如实登记偏离。
 fn events_controls(state: &State) -> Element<'_, Message> {
@@ -9710,64 +9459,6 @@ fn events_controls(state: &State) -> Element<'_, Message> {
     .into()
 }
 
-/// 运行时视图正文（ADR-092／FR-800 批 2）：声明清单行 + 选中状态；无定时器，
-/// 清单在 prepare 阶段按需读取（probe=false），选中才读状态。
-fn runtime_body(state: &State) -> Element<'_, Message> {
-    let mut rows = column![].spacing(SPF_0_5);
-    match state.runtime_entries.as_ref() {
-        None => {
-            rows = rows.push(rich_line(
-                state.texts.resolve("tui.empty"),
-                false,
-                FONT_CAPTION,
-            ))
-        }
-        Some(entries) if entries.is_empty() => {
-            rows = rows.push(rich_line(
-                state.texts.resolve("tui.empty"),
-                false,
-                FONT_CAPTION,
-            ));
-        }
-        Some(entries) => {
-            for (index, entry) in entries.iter().enumerate() {
-                let marker = if state.runtime_selected == Some(index) {
-                    "> "
-                } else {
-                    "  "
-                };
-                let label = format!(
-                    "{marker}{} [{}] default={} {}",
-                    entry.name, entry.capability, entry.default_enabled, entry.enable_requirement
-                );
-                rows = rows.push(
-                    button(rich_line(label.as_str(), false, FONT_SM))
-                        .on_press(Message::RuntimeSelect(index))
-                        .padding([SP_0_5, SP_1_5]),
-                );
-            }
-        }
-    }
-    if let Some(view) = state.runtime_status.as_ref() {
-        rows = rows.push(rich_line(
-            &format!(
-                "{}: enabled={} version={} available={}",
-                view.name,
-                view.enabled,
-                if view.version.is_empty() {
-                    "-"
-                } else {
-                    &view.version
-                },
-                view.available.map_or("?".to_string(), |v| v.to_string())
-            ),
-            false,
-            12.0,
-        ));
-    }
-    scrollable(rows.height(Length::Fill)).into()
-}
-
 /// 清理截止：默认早于 30 天（预览面板可改天数——op_input 即天数文本）。
 fn purge_cutoff_ms() -> i64 {
     now_ms() as i64 - 30 * 24 * 60 * 60 * 1000
@@ -9786,9 +9477,6 @@ fn op_panel(state: &State) -> Element<'_, Message> {
             | OpMode::SessionRestore { .. }
             | OpMode::SessionPlanSet
             | OpMode::SessionPermissionModeSet
-            | OpMode::SpecNext
-            | OpMode::SpecForceAdvance { .. }
-            | OpMode::RuntimeInstall { .. }
             | OpMode::ApprovalRuleWrite
             | OpMode::EventsExport
             | OpMode::CertWrite { .. }
@@ -11066,8 +10754,6 @@ fn view(state: &State) -> Element<'_, Message> {
     } else {
         match state.view {
             ViewId::Chat => chat_workspace(state),
-            // 台账视图（FR-787／FR-794）：四节统一文本行，只读。
-            ViewId::Ledger => read_body(state, false),
             ViewId::Sessions if state.op_mode.is_some() => {
                 column![op_panel(state), read_body(state, false)]
                     .spacing(SPF_2)
@@ -11098,28 +10784,6 @@ fn view(state: &State) -> Element<'_, Message> {
             .spacing(SPF_2)
             .into(),
             ViewId::Events => column![events_controls(state), read_detail_body(state)]
-                .spacing(SPF_2)
-                .into(),
-            // ADR-092／FR-800：Spec 视图接入阶段推进与强制放行写面。
-            ViewId::Spec if state.op_mode.is_some() => column![
-                op_panel(state),
-                spec_controls(state),
-                read_detail_body(state)
-            ]
-            .spacing(SPF_2)
-            .into(),
-            ViewId::Spec => column![spec_controls(state), read_detail_body(state)]
-                .spacing(SPF_2)
-                .into(),
-            // ADR-092／FR-800 批 2：运行时视图接入清单、状态与写面按钮。
-            ViewId::Runtime if state.op_mode.is_some() => column![
-                op_panel(state),
-                runtime_controls(state),
-                runtime_body(state)
-            ]
-            .spacing(SPF_2)
-            .into(),
-            ViewId::Runtime => column![runtime_controls(state), runtime_body(state)]
                 .spacing(SPF_2)
                 .into(),
             _ => read_body(state, false),
@@ -13273,7 +12937,7 @@ mod tests {
             state.title()
         );
         assert!(
-            state.title().contains(&format!("对话 (7/{VIEW_COUNT})")),
+            state.title().contains(&format!("对话 (6/{VIEW_COUNT})")),
             "标题须含视图序号：{}",
             state.title()
         );
@@ -14744,14 +14408,6 @@ mod tests {
             "settings.panels.state.failed",
             "settings.approvals.empty",
             "settings.approvals.revoke",
-            // ADR-092／FR-800 批 1：Spec 写面按钮（十三套目录均须有译文，不得回退键名）。
-            "gui.op.spec.next",
-            "gui.op.spec.force",
-            // ADR-092／FR-800 批 2：运行时视图标题与写面按钮。
-            "view.runtime",
-            "gui.op.runtime.enable",
-            "gui.op.runtime.disable",
-            "gui.op.runtime.install",
             // ADR-092／FR-800 批 3：事件导出按钮与证书面板。
             "gui.op.export",
             "settings.panels.cert.title",
@@ -14782,289 +14438,6 @@ mod tests {
                 assert_ne!(texts.resolve(key), *key, "{locale} 缺 {key}");
             }
         }
-    }
-
-    /// ADR-092／FR-800 批 1：Spec 写面经按钮／键位入 GUI——正向（空输入沿后继、
-    /// 带目标、reason 必填）、失败（空目标／空 reason 不执行）、键位门控（仅 Spec 视图）。
-    /// 以命令记录断言门面形状；落库与审计由 whcode-app 单点保证，本端不伪造。
-    #[test]
-    fn spec_write_surfaces_positive_failure_and_key_gated() {
-        use std::cell::RefCell;
-
-        struct CaptureExecutor {
-            calls: Rc<RefCell<Vec<FrontendCommand>>>,
-        }
-        impl CommandExecutor for CaptureExecutor {
-            fn execute(
-                &self,
-                command: FrontendCommand,
-            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
-                self.calls.borrow_mut().push(command);
-                Ok(whcode_app::commands::CommandOutcome::PlanSet(
-                    whcode_app::PlanView {
-                        active: false,
-                        seq: None,
-                    },
-                ))
-            }
-        }
-        let calls = Rc::new(RefCell::new(Vec::new()));
-        let executor: Rc<dyn CommandExecutor> = Rc::new(CaptureExecutor {
-            calls: Rc::clone(&calls),
-        });
-        let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
-        let mut state = State::new(
-            source,
-            I18n::default(),
-            GuiTheme::EinkDay,
-            Some(executor),
-            None,
-        );
-        state.selected = Some(0);
-
-        // 键位门控：非 Spec 视图按 n／F 不进入写模式。
-        let _ = update(&mut state, Message::SelectView(ViewId::Events));
-        let _ = update(&mut state, Message::Key('n'));
-        assert!(state.op_mode.is_none(), "非 Spec 视图 n 不得触发写面");
-        let _ = update(&mut state, Message::Key('F'));
-        assert!(state.op_mode.is_none(), "非 Spec 视图 F 不得触发写面");
-
-        // 正向 1：spec.next 空输入＝沿状态机后继（to=None）。
-        let _ = update(&mut state, Message::SelectView(ViewId::Spec));
-        let _ = update(&mut state, Message::Key('n'));
-        assert!(matches!(state.op_mode, Some(OpMode::SpecNext)));
-        let _ = update(&mut state, Message::OpConfirm);
-        match calls.borrow().last().expect("next 应发命令") {
-            FrontendCommand::SpecNext { to: None, .. } => {}
-            other => panic!("空输入应发 to=None，实际 {other:?}"),
-        }
-        assert!(state.op_mode.is_none(), "成功后退出操作面板");
-
-        // 正向 2：spec.next 带目标阶段（to=Some）。
-        let _ = update(&mut state, Message::Key('n'));
-        let _ = update(&mut state, Message::OpInputChanged("plan".into()));
-        let _ = update(&mut state, Message::OpConfirm);
-        match calls.borrow().last().expect("next 应发命令") {
-            FrontendCommand::SpecNext { to: Some(to), .. } if to == "plan" => {}
-            other => panic!("带目标应发 to=plan，实际 {other:?}"),
-        }
-
-        // 正向 3：spec.force-advance 两步——首步冻结目标、次步读 reason。
-        let before = calls.borrow().len();
-        let _ = update(&mut state, Message::Key('F'));
-        assert!(matches!(
-            state.op_mode,
-            Some(OpMode::SpecForceAdvance { to: None })
-        ));
-        let _ = update(&mut state, Message::OpInputChanged(String::new()));
-        let _ = update(&mut state, Message::OpPreview);
-        assert!(
-            state
-                .op_feedback
-                .as_deref()
-                .unwrap_or_default()
-                .contains("不能为空"),
-            "空目标须显式拒绝：{:?}",
-            state.op_feedback
-        );
-        assert_eq!(calls.borrow().len(), before, "空目标不得发命令");
-
-        let _ = update(&mut state, Message::OpInputChanged("plan".into()));
-        let _ = update(&mut state, Message::OpPreview);
-        assert!(matches!(
-            state.op_mode,
-            Some(OpMode::SpecForceAdvance { to: Some(_) })
-        ));
-        let _ = update(&mut state, Message::OpInputChanged(String::new()));
-        let _ = update(&mut state, Message::OpConfirm);
-        assert_eq!(calls.borrow().len(), before, "空 reason 不得发命令");
-        assert!(
-            state
-                .op_feedback
-                .as_deref()
-                .unwrap_or_default()
-                .contains("理由"),
-            "空 reason 须显式拒绝：{:?}",
-            state.op_feedback
-        );
-
-        let _ = update(&mut state, Message::OpInputChanged("人工放行".into()));
-        let _ = update(&mut state, Message::OpConfirm);
-        match calls.borrow().last().expect("force 应发命令") {
-            FrontendCommand::SpecForceAdvance { to, reason, .. } => {
-                assert_eq!(to, "plan");
-                assert_eq!(reason, "人工放行");
-            }
-            other => panic!("force 形状不符：{other:?}"),
-        }
-    }
-
-    /// ADR-092／FR-800 批 2：运行时视图——清单按需读取（probe=false）、选中读状态、
-    /// 三写面经门面（enable/disable/install），install 三段解析与失败路径不执行。
-    #[test]
-    fn runtime_view_reads_and_write_surfaces_positive_failure() {
-        use std::cell::RefCell;
-
-        struct RuntimeSource;
-        impl ViewSource for RuntimeSource {
-            fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
-                ViewSnapshot::empty(view)
-            }
-            fn runtime_entries(&self) -> Vec<whcode_app::runtime_mgmt::RuntimeEntry> {
-                vec![whcode_app::runtime_mgmt::RuntimeEntry {
-                    name: "python".to_string(),
-                    capability: "restricted",
-                    available: None, // 界面口径不探测
-                    unsupported: vec![],
-                    default_enabled: false,
-                    enable_requirement: "需显式 opt-in",
-                }]
-            }
-            fn runtime_status_view(
-                &self,
-                name: &str,
-            ) -> Result<whcode_app::runtime_mgmt::RuntimeStatusView, WhError> {
-                if name != "python" {
-                    return Err(WhError::invalid_state("未登记运行时"));
-                }
-                Ok(whcode_app::runtime_mgmt::RuntimeStatusView {
-                    schema_version: whcode_domain::SCHEMA_VERSION,
-                    name: name.to_string(),
-                    capability: "restricted",
-                    available: None,
-                    unsupported: vec![],
-                    enabled: false,
-                    version: String::new(),
-                    payload_path: None,
-                    default_enabled: false,
-                    enable_requirement: "需显式 opt-in".to_string(),
-                })
-            }
-        }
-        struct CaptureExecutor {
-            calls: Rc<RefCell<Vec<FrontendCommand>>>,
-        }
-        impl CommandExecutor for CaptureExecutor {
-            fn execute(
-                &self,
-                command: FrontendCommand,
-            ) -> Result<whcode_app::commands::CommandOutcome, WhError> {
-                self.calls.borrow_mut().push(command);
-                Ok(whcode_app::commands::CommandOutcome::RuntimeStatus(
-                    whcode_app::runtime_mgmt::RuntimeStatusView {
-                        schema_version: whcode_domain::SCHEMA_VERSION,
-                        name: "python".to_string(),
-                        capability: "restricted",
-                        available: None,
-                        unsupported: vec![],
-                        enabled: true,
-                        version: "3.12".to_string(),
-                        payload_path: None,
-                        default_enabled: false,
-                        enable_requirement: "需显式 opt-in".to_string(),
-                    },
-                ))
-            }
-        }
-
-        let calls = Rc::new(RefCell::new(Vec::new()));
-        let executor: Rc<dyn CommandExecutor> = Rc::new(CaptureExecutor {
-            calls: Rc::clone(&calls),
-        });
-        let source: Rc<dyn ViewSource> = Rc::new(RuntimeSource);
-        let mut state = State::new(
-            source,
-            I18n::default(),
-            GuiTheme::EinkDay,
-            Some(executor),
-            None,
-        );
-
-        // 正向：切到运行时视图，清单按需读取；选中行读状态（probe=false）。
-        let _ = update(&mut state, Message::SelectView(ViewId::Runtime));
-        assert_eq!(state.runtime_entries.as_ref().map(Vec::len), Some(1));
-        assert!(state.runtime_status.is_none(), "未选中不得伪造状态");
-        let _ = update(&mut state, Message::RuntimeSelect(0));
-        assert_eq!(state.runtime_selected, Some(0));
-        assert_eq!(
-            state.runtime_status.as_ref().map(|v| v.name.as_str()),
-            Some("python")
-        );
-        assert!(
-            state
-                .runtime_status
-                .as_ref()
-                .is_some_and(|v| v.available.is_none())
-        );
-
-        // 正向：enable / disable 经门面（name 由选中行冻结）。
-        let _ = update(
-            &mut state,
-            Message::OpStart(OpMode::RuntimeEnable {
-                name: "python".into(),
-            }),
-        );
-        let _ = update(&mut state, Message::OpConfirm);
-        assert!(
-            matches!(calls.borrow().last(), Some(FrontendCommand::RuntimeEnable { name, .. }) if name == "python")
-        );
-        let _ = update(
-            &mut state,
-            Message::OpStart(OpMode::RuntimeDisable {
-                name: "python".into(),
-            }),
-        );
-        let _ = update(&mut state, Message::OpConfirm);
-        assert!(
-            matches!(calls.borrow().last(), Some(FrontendCommand::RuntimeDisable { name, .. }) if name == "python")
-        );
-
-        // 失败路径：install 三段不足不发命令，且反馈可见。
-        let before = calls.borrow().len();
-        let _ = update(
-            &mut state,
-            Message::OpStart(OpMode::RuntimeInstall {
-                name: "python".into(),
-            }),
-        );
-        let _ = update(&mut state, Message::OpInputChanged("3.12|abc".into()));
-        let _ = update(&mut state, Message::OpConfirm);
-        assert_eq!(calls.borrow().len(), before, "install 段数不足不得发命令");
-        assert!(
-            state
-                .op_feedback
-                .as_deref()
-                .unwrap_or_default()
-                .contains("版本"),
-            "{:?}",
-            state.op_feedback
-        );
-
-        // 正向：install 三段完整，本地路径原样传递（不联网）。
-        let _ = update(
-            &mut state,
-            Message::OpInputChanged("3.12|abc|C:/tmp/payload.bin".into()),
-        );
-        let _ = update(&mut state, Message::OpConfirm);
-        match calls.borrow().last().expect("install 应发命令") {
-            FrontendCommand::RuntimeInstall {
-                name,
-                version,
-                hash,
-                payload,
-                ..
-            } => {
-                assert_eq!(name, "python");
-                assert_eq!(version, "3.12");
-                assert_eq!(hash, "abc");
-                assert_eq!(payload.to_string_lossy(), "C:/tmp/payload.bin");
-            }
-            other => panic!("install 形状不符：{other:?}"),
-        }
-
-        // 失败路径：未登记运行时状态读取显式错误，不伪造启用。
-        let err = state.source.runtime_status_view("nope");
-        assert!(err.is_err(), "未登记运行时必须报错");
     }
 
     /// ADR-092／FR-800 批 3：证书面——读状态不含私钥、写经门面（降档确认），
@@ -15239,15 +14612,6 @@ mod tests {
                     format!("事件详情 {event_id}")
                 })
             }
-            fn spec_gate_summary(&self, session: &str, kind: &str) -> Result<String, WhError> {
-                if self.fail {
-                    return Err(WhError::new(
-                        whcode_domain::ErrorCode::InvalidState,
-                        "产物读取失败",
-                    ));
-                }
-                Ok(format!("{session}/{kind} 摘要"))
-            }
         }
 
         // 正向：事件详情与三类门禁摘要可读。
@@ -15261,10 +14625,6 @@ mod tests {
         let _ = update(&mut state, Message::EventDetail(0));
         assert_eq!(state.event_selected, Some(0));
         assert!(state.event_detail.as_deref().unwrap().contains("E-7"));
-        for kind in ["validate", "analyze", "converge"] {
-            let _ = update(&mut state, Message::SpecGate(kind));
-            assert!(state.spec_summary.as_deref().unwrap().contains(kind));
-        }
 
         // 失败路径：错误显式说明，不伪造空。
         let source: Rc<dyn ViewSource> = Rc::new(DetailSource {
@@ -15276,8 +14636,6 @@ mod tests {
         let _ = update(&mut state, Message::SelectView(ViewId::Events));
         let _ = update(&mut state, Message::EventDetail(0));
         assert!(state.event_detail.as_deref().unwrap().contains("失败"));
-        let _ = update(&mut state, Message::SpecGate("validate"));
-        assert!(state.spec_summary.as_deref().unwrap().contains("失败"));
 
         // 有界：超 200 字符按字符边界截断并注明。
         let source: Rc<dyn ViewSource> = Rc::new(DetailSource {
@@ -15298,26 +14656,19 @@ mod tests {
         assert!(state.event_detail.is_some(), "失败也要写状态，不留空");
     }
 
-    /// ADR-091／FR-799：键位门控——e 仅 Events 视图、v/z/o 仅 Spec 视图生效；
+    /// ADR-091／FR-799：键位门控——e 仅在 Events 视图生效；
     /// 其他视图的同类字符键不改变详情状态。
     #[test]
     fn read_detail_keys_are_view_gated() {
         let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
         let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-        // 会话视图下按 e / v / z / o 均不改变详情字段。
-        for key in ['e', 'v', 'z', 'o'] {
-            let _ = update(&mut state, Message::Key(key));
-        }
+        // 会话视图下按 e 不改变详情字段。
+        let _ = update(&mut state, Message::Key('e'));
         assert!(state.event_detail.is_none());
-        assert!(state.spec_summary.is_none());
         // 切到 Events 视图后 e 生效（默认选中 0）。
         let _ = update(&mut state, Message::SelectView(ViewId::Events));
         let _ = update(&mut state, Message::Key('e'));
         assert!(state.event_detail.is_some(), "Events 视图 e 必须触发详情");
-        // 切到 Spec 视图后 v/z/o 生效。
-        let _ = update(&mut state, Message::SelectView(ViewId::Spec));
-        let _ = update(&mut state, Message::Key('v'));
-        assert!(state.spec_summary.is_some(), "Spec 视图 v 必须触发门禁摘要");
     }
 
     /// T444／FR-815：Cmd／Ctrl+K 打开面板，过滤与范围筛选作用于注册表，Enter 执行走

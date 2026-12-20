@@ -191,36 +191,6 @@ msgstr "معرّف الجلسة."
 msgid "cli.llm.run.trace-level"
 msgstr "مستوى التتبع (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "إدارة بيئات التشغيل (FR-701—710؛ M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "تعطيل بيئة تشغيل."
-
-msgid "cli.runtime.disable.name"
-msgstr "اسم بيئة التشغيل."
-
-msgid "cli.runtime.enable.about"
-msgstr "تمكين بيئة تشغيل."
-
-msgid "cli.runtime.enable.name"
-msgstr "اسم بيئة التشغيل."
-
-msgid "cli.runtime.install.about"
-msgstr "تثبيت حزمة."
-
-msgid "cli.runtime.install.name"
-msgstr "اسم بيئة التشغيل."
-
-msgid "cli.runtime.list.about"
-msgstr "سرد بيئات التشغيل."
-
-msgid "cli.runtime.status.about"
-msgstr "حالة بيئة التشغيل."
-
-msgid "cli.runtime.status.name"
-msgstr "اسم بيئة التشغيل."
-
 msgid "cli.sdk.about"
 msgstr "‏SDK (JSON-RPC عبر stdio؛ العقد contracts/sdk-jsonrpc.md، ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "عرض جلسة واحدة."
 
 msgid "cli.session.show.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.about"
-msgstr "مراحل SDD وبواباتها (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "فحص التحليل (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.converge.about"
-msgstr "فحص التقارب (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.force-advance.about"
-msgstr "تجاوز بوابة يدويًا (FR-312؛ السبب مطلوب، العقد §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "تبرير تجاوز البوابة (مطلوب، FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.force-advance.to"
-msgstr "المرحلة الهدف."
-
-msgid "cli.spec.next.about"
-msgstr "المرحلة التالية."
-
-msgid "cli.spec.next.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.status.about"
-msgstr "حالة المرحلة الحالية (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "معرّف الجلسة."
-
-msgid "cli.spec.validate.about"
-msgstr "التحقق من المخرجات."
-
-msgid "cli.spec.validate.session"
 msgstr "معرّف الجلسة."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "تمت الاستعادة: من {source}"
 
 msgid "cui.rewind.done"
 msgstr "أُعيدت المحادثة إلى حدّ الدور {seq} (تبقى الأحداث والرسائل محفوظة، لكنها تخرج من سياق النموذج فقط)."
-
-msgid "cui.spec_status"
-msgstr "الجلسة {session}: المرحلة {stage} · المؤشر {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "فشل قراءة التفاصيل"
 msgid "gui.detail.hint.events"
 msgstr "اختر صفاً أو اضغط e لعرض تفاصيل الحدث"
 
-msgid "gui.detail.hint.spec"
-msgstr "اضغط v للتحقق / z للتحليل / o للتقارب لعرض ملخص البوابة"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "التحديد خارج النطاق"
 
@@ -1096,21 +1015,6 @@ msgstr "استعادة"
 
 msgid "gui.op.rewind"
 msgstr "إرجاع الحوار"
-
-msgid "gui.op.runtime.disable"
-msgstr "تعطيل"
-
-msgid "gui.op.runtime.enable"
-msgstr "تمكين"
-
-msgid "gui.op.runtime.install"
-msgstr "تثبيت الحمولة"
-
-msgid "gui.op.spec.force"
-msgstr "تجاوز البوابة"
-
-msgid "gui.op.spec.next"
-msgstr "المرحلة التالية"
 
 msgid "gui.op.unpin"
 msgstr "إلغاء التثبيت"
@@ -1691,9 +1595,6 @@ msgstr "الأحداث"
 msgid "menu.sessions"
 msgstr "الجلسات"
 
-msgid "menu.spec"
-msgstr "المواصفة"
-
 msgid "menu.tasks"
 msgstr "المهام"
 
@@ -2096,12 +1997,6 @@ msgstr "الجلسة {session} · المؤشر {from}..{to} (الذيل ≤ {lim
 msgid "summary.none"
 msgstr "لا شيء"
 
-msgid "summary.preimages"
-msgstr "النسخ {session} · العدد {count}"
-
-msgid "summary.spec"
-msgstr "الجلسة {session} · المرحلة {stage} · المؤشر {cursor} · المهمة النشطة {task}"
-
 msgid "summary.tasks"
 msgstr "الجلسة {session} · الإجمالي {total} · المنجز {done} · المحظور {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "جارٍ التحقق"
 msgid "tui.header.none"
 msgstr "لا جلسة"
 
-msgid "tui.ledger.deliverable"
-msgstr "مخرج"
-
-msgid "tui.ledger.finding"
-msgstr "نتيجة"
-
-msgid "tui.ledger.intervention"
-msgstr "التدخلات"
-
-msgid "tui.ledger.summary"
-msgstr "المهام {todo} · المخرجات {deliverables} · النتائج {findings}· التدخلات {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "مهمة"
-
 msgid "tui.no_session"
 msgstr "(لا جلسة محددة — اضغط j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "المحادثة"
 
-msgid "view.coherence"
-msgstr "الاكتمال"
-
 msgid "view.context"
 msgstr "السياق"
 
@@ -2309,20 +2186,8 @@ msgstr "معاينة الفروق"
 msgid "view.events"
 msgstr "الأحداث"
 
-msgid "view.ledger"
-msgstr "السجل"
-
-msgid "view.preimages"
-msgstr "النسخ السابقة"
-
-msgid "view.runtime"
-msgstr "بيئات التشغيل"
-
 msgid "view.sessions"
 msgstr "الجلسات"
-
-msgid "view.spec"
-msgstr "حالة المواصفة"
 
 msgid "view.tasks"
 msgstr "المهام"
@@ -2437,12 +2302,6 @@ msgstr "الميزانية {consumed}/{budget} · المصادر {sources} · م
 
 msgid "web.cursor"
 msgstr "المؤشر {n}"
-
-msgid "web.deliverables.title"
-msgstr "المخرجات"
-
-msgid "web.deliverables.truncated"
-msgstr "تم اقتطاع القائمة (تُعرض أول 200 إدخال فقط)."
 
 msgid "web.diff.empty"
 msgstr "(لا فروق: كل معايير القبول ناجحة)"
@@ -2680,9 +2539,6 @@ msgstr "الصيانة"
 
 msgid "web.tab.sessions"
 msgstr "الجلسات"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "المهام"

@@ -59,16 +59,6 @@ pub enum TuiAction {
     EventDetail,
     /// 模型目录（T392／llm.models：剖面×模型摘要）。
     ModelCatalogue,
-    /// SDD 阶段推进（T394／spec.next，Spec 视图 `n`）。
-    SpecNext,
-    /// 产物校验（T394／spec.validate，Spec 视图 `v`）。
-    SpecValidate,
-    /// Analyze 检查（T394／spec.analyze，Spec 视图 `z`）。
-    SpecAnalyze,
-    /// Converge 核对（T394／spec.converge，Spec 视图 `o`）。
-    SpecConverge,
-    /// 人工强制放行（T394／spec.force-advance，Spec 视图 `F` 两步输入）。
-    SpecForceAdvance,
 }
 
 /// 把 TUI 动作映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
@@ -96,11 +86,6 @@ pub fn surface_of(action: TuiAction) -> &'static str {
         TuiAction::SessionPermissionModeSet => "session.permission_mode",
         TuiAction::EventDetail => "events.show",
         TuiAction::ModelCatalogue => "llm.models",
-        TuiAction::SpecNext => "spec.next",
-        TuiAction::SpecValidate => "spec.validate",
-        TuiAction::SpecAnalyze => "spec.analyze",
-        TuiAction::SpecConverge => "spec.converge",
-        TuiAction::SpecForceAdvance => "spec.force-advance",
     }
 }
 
@@ -112,13 +97,8 @@ fn view_surface(view: ViewId) -> &'static str {
         ViewId::Tasks => "view.tasks",
         ViewId::Context => "view.context",
         ViewId::Events => "view.events",
-        ViewId::Spec => "view.spec",
         ViewId::Diff => "view.diff",
         ViewId::Chat => "view.chat",
-        ViewId::Ledger => "view.ledger",
-        ViewId::Preimages => "view.preimages",
-        ViewId::Coherence => "view.coherence",
-        ViewId::Runtime => "view.runtime",
     }
 }
 
@@ -135,7 +115,6 @@ mod tests {
             TuiAction::ViewSwitch(ViewId::Tasks),
             TuiAction::ViewSwitch(ViewId::Context),
             TuiAction::ViewSwitch(ViewId::Events),
-            TuiAction::ViewSwitch(ViewId::Spec),
             TuiAction::ViewSwitch(ViewId::Diff),
             TuiAction::SessionNext,
             TuiAction::SessionPrev,
@@ -159,15 +138,6 @@ mod tests {
             TuiAction::SessionPermissionModeSet,
             TuiAction::EventDetail,
             TuiAction::ModelCatalogue,
-            // T392：新视图切换（前像＝9、充分性＝0）。
-            TuiAction::ViewSwitch(ViewId::Preimages),
-            TuiAction::ViewSwitch(ViewId::Coherence),
-            // T394：spec.* 五命令。
-            TuiAction::SpecNext,
-            TuiAction::SpecValidate,
-            TuiAction::SpecAnalyze,
-            TuiAction::SpecConverge,
-            TuiAction::SpecForceAdvance,
         ];
         for action in actions {
             let id = surface_of(action);
@@ -190,8 +160,6 @@ mod tests {
             TuiAction::SessionPermissionModeSet,
             TuiAction::EventDetail,
             TuiAction::ModelCatalogue,
-            TuiAction::ViewSwitch(ViewId::Preimages),
-            TuiAction::ViewSwitch(ViewId::Coherence),
         ] {
             let id = surface_of(action);
             let entry = find(id).expect("已登记");
@@ -200,12 +168,6 @@ mod tests {
                 "{id} 的 TUI 状态必须为已实现（T392 交付后同步）"
             );
         }
-        // view.deliverables 的 TUI 锚点是台账交付物节（不新增切换键）。
-        let deliverables = find("view.deliverables").expect("已登记");
-        assert!(matches!(
-            deliverables.support(FrontendId::Tui),
-            Support::Implemented { .. }
-        ));
     }
 
     /// 视图切换映射到六视图条目（全部已实现）。
@@ -216,7 +178,6 @@ mod tests {
             (ViewId::Tasks, "view.tasks"),
             (ViewId::Context, "view.context"),
             (ViewId::Events, "view.events"),
-            (ViewId::Spec, "view.spec"),
             (ViewId::Diff, "view.diff"),
         ];
         for (view, id) in cases {

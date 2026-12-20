@@ -191,36 +191,6 @@ msgstr "会话 ID。"
 msgid "cli.llm.run.trace-level"
 msgstr "追踪级别（off/metadata/redacted/full）。"
 
-msgid "cli.runtime.about"
-msgstr "运行时管理（FR-701—710；M8）。"
-
-msgid "cli.runtime.disable.about"
-msgstr "禁用运行时。"
-
-msgid "cli.runtime.disable.name"
-msgstr "运行时名。"
-
-msgid "cli.runtime.enable.about"
-msgstr "启用运行时。"
-
-msgid "cli.runtime.enable.name"
-msgstr "运行时名。"
-
-msgid "cli.runtime.install.about"
-msgstr "安装 payload。"
-
-msgid "cli.runtime.install.name"
-msgstr "运行时名。"
-
-msgid "cli.runtime.list.about"
-msgstr "运行时清单。"
-
-msgid "cli.runtime.status.about"
-msgstr "运行时状态。"
-
-msgid "cli.runtime.status.name"
-msgstr "运行时名。"
-
 msgid "cli.sdk.about"
 msgstr "出进程 SDK（stdio 上的 JSON-RPC；契约 contracts/sdk-jsonrpc.md，ADR-071）。"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "查看会话。"
 
 msgid "cli.session.show.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.about"
-msgstr "SDD 阶段与门禁（FR-307—312）。"
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze 检查（FR-306）。"
-
-msgid "cli.spec.analyze.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.converge.about"
-msgstr "Converge 核对（FR-310/311）。"
-
-msgid "cli.spec.converge.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.force-advance.about"
-msgstr "人工越过门禁（FR-312；reason 必填，契约 §2-3）。"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "强制放行理由（必填，FR-312）。"
-
-msgid "cli.spec.force-advance.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.force-advance.to"
-msgstr "目标阶段。"
-
-msgid "cli.spec.next.about"
-msgstr "下一阶段。"
-
-msgid "cli.spec.next.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.status.about"
-msgstr "当前阶段状态（FR-314）。"
-
-msgid "cli.spec.status.session"
-msgstr "会话 ID。"
-
-msgid "cli.spec.validate.about"
-msgstr "校验产物。"
-
-msgid "cli.spec.validate.session"
 msgstr "会话 ID。"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "恢复完成：来自 {source}"
 
 msgid "cui.rewind.done"
 msgstr "对话已回退到 turn 边界 {seq}（事件与消息仍保留，只是不再进入模型上下文）"
-
-msgid "cui.spec_status"
-msgstr "会话 {session}：阶段 {stage} · 事件游标 {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "详情读取失败"
 msgid "gui.detail.hint.events"
 msgstr "点击行或按 e 查看事件详情"
 
-msgid "gui.detail.hint.spec"
-msgstr "按 v 校验／z 分析／o 收敛查看门禁摘要"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "选择越界"
 
@@ -1096,21 +1015,6 @@ msgstr "恢复"
 
 msgid "gui.op.rewind"
 msgstr "对话回退"
-
-msgid "gui.op.runtime.disable"
-msgstr "停用"
-
-msgid "gui.op.runtime.enable"
-msgstr "启用"
-
-msgid "gui.op.runtime.install"
-msgstr "登记 payload"
-
-msgid "gui.op.spec.force"
-msgstr "强制放行"
-
-msgid "gui.op.spec.next"
-msgstr "推进阶段"
 
 msgid "gui.op.unpin"
 msgstr "取消置顶"
@@ -1691,9 +1595,6 @@ msgstr "事件"
 msgid "menu.sessions"
 msgstr "会话"
 
-msgid "menu.spec"
-msgstr "规格"
-
 msgid "menu.tasks"
 msgstr "任务"
 
@@ -2096,12 +1997,6 @@ msgstr "会话 {session} · 游标 {from}..{to}（尾部最 {limit} 条）"
 msgid "summary.none"
 msgstr "无"
 
-msgid "summary.preimages"
-msgstr "前像 {session} · 共 {count}"
-
-msgid "summary.spec"
-msgstr "会话 {session} · 阶段 {stage} · 事件游标 {cursor} · 活跃任务 {task}"
-
 msgid "summary.tasks"
 msgstr "会话 {session} · 总计 {total} · 完成 {done} · 阻塞 {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "验证中"
 msgid "tui.header.none"
 msgstr "未选择会话"
 
-msgid "tui.ledger.deliverable"
-msgstr "交付物"
-
-msgid "tui.ledger.finding"
-msgstr "发现"
-
-msgid "tui.ledger.intervention"
-msgstr "干预"
-
-msgid "tui.ledger.summary"
-msgstr "待办 {todo} · 交付物 {deliverables} · 发现 {findings}· 干预 {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "待办"
-
 msgid "tui.no_session"
 msgstr "（未选择会话——按 j/k 选择会话）"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "对话"
 
-msgid "view.coherence"
-msgstr "充分性"
-
 msgid "view.context"
 msgstr "上下文"
 
@@ -2309,20 +2186,8 @@ msgstr "diff 预览"
 msgid "view.events"
 msgstr "事件"
 
-msgid "view.ledger"
-msgstr "台账"
-
-msgid "view.preimages"
-msgstr "文件前像"
-
-msgid "view.runtime"
-msgstr "运行时"
-
 msgid "view.sessions"
 msgstr "会话"
-
-msgid "view.spec"
-msgstr "Spec 状态"
 
 msgid "view.tasks"
 msgstr "任务"
@@ -2437,12 +2302,6 @@ msgstr "预算 {consumed}/{budget} · 来源 {sources} · 截断 {truncated}"
 
 msgid "web.cursor"
 msgstr "游标 {n}"
-
-msgid "web.deliverables.title"
-msgstr "交付物"
-
-msgid "web.deliverables.truncated"
-msgstr "列表已截断（只显示前 200 项）"
 
 msgid "web.diff.empty"
 msgstr "（无差异：全部验收条件通过）"
@@ -2680,9 +2539,6 @@ msgstr "归档管理"
 
 msgid "web.tab.sessions"
 msgstr "会话"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "任务"

@@ -24,13 +24,11 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
     let path = path.split('?').next().unwrap_or(path);
     match (method, path) {
         // ── 现有读路由（M6 口径） ─────────────────────────────────────
-        ("GET", "/api/status") => Some("spec.status"),
         ("GET", "/api/sessions") => Some("session.list"),
         ("GET", "/api/search") => Some("session.search"),
         ("GET", "/api/events") => Some("events.list"),
         ("GET", "/api/checkpoints") => Some("view.checkpoints"),
         ("GET", "/api/tasks") => Some("task.overview"),
-        ("GET", "/api/runtimes") => Some("runtime.list"),
         ("GET", "/api/i18n") => Some("locale"),
         ("GET", "/ws") => Some("view.changes"),
         // ── 现有写路由（FR-609；默认预览、显式确认） ───────────────────
@@ -56,8 +54,6 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("GET", "/api/diff") => Some("view.diff"),
         // 工作区文件只读预览（T446／FR-817 G3-03）：同一预览口径，Web 产品能力。
         ("GET", "/api/preview") => Some("view.preview"),
-        // 充分性报告（FR-795／ADR-085）：会话最近一次计算的只读视图。
-        ("GET", "/api/coherence") => Some("view.coherence"),
         // 会话目标（T447／FR-818）：读面与写面同一登记。
         ("GET", "/api/goal") => Some("session.goal"),
         ("POST", "/api/goal") => Some("session.goal"),
@@ -100,22 +96,8 @@ pub fn surface_of(method: &str, path: &str) -> Option<&'static str> {
         ("GET", "/api/rewind") | ("POST", "/api/rewind") => Some("session.rewind"),
         // 编辑入口（T464／FR-834）：只给回退计划，权限与面同 session.rewind。
         ("POST", "/api/chat/edit") => Some("session.rewind"),
-        ("GET", "/api/preimages") => Some("view.preimages"),
-        ("GET", "/api/deliverables") => Some("view.deliverables"),
-        ("GET", "/api/ledger") => Some("view.ledger"),
         // ── 定时任务只读列表（T450／FR-821）：工作区级读面，与 CUI automation list 同口径。 ──
         ("GET", "/api/automation") => Some("automation.list"),
-        // ── T394（ADR-089 批 5）：spec.* 五命令翻实现 ───────────────────
-        ("GET", "/api/spec/validate") => Some("spec.validate"),
-        ("GET", "/api/spec/analyze") => Some("spec.analyze"),
-        ("GET", "/api/spec/converge") => Some("spec.converge"),
-        ("POST", "/api/spec/next") => Some("spec.next"),
-        ("POST", "/api/spec/force-advance") => Some("spec.force-advance"),
-        // ── T395（ADR-089 批 6）：runtime.* 四命令翻实现（守卫清单清空） ─
-        ("GET", "/api/runtimes/status") => Some("runtime.status"),
-        ("POST", "/api/runtimes/enable") => Some("runtime.enable"),
-        ("POST", "/api/runtimes/disable") => Some("runtime.disable"),
-        ("POST", "/api/runtimes/install") => Some("runtime.install"),
         _ => None,
     }
 }
@@ -129,12 +111,10 @@ mod tests {
     #[test]
     fn existing_routes_map_to_implemented_surfaces() {
         let routes = [
-            ("GET", "/api/status", "spec.status"),
             ("GET", "/api/sessions", "session.list"),
             ("GET", "/api/search", "session.search"),
             ("GET", "/api/events", "events.list"),
             ("GET", "/api/tasks", "task.overview"),
-            ("GET", "/api/runtimes", "runtime.list"),
             ("GET", "/api/i18n", "locale"),
             ("GET", "/ws", "view.changes"),
             ("POST", "/api/sessions/new", "session.new"),
@@ -162,10 +142,6 @@ mod tests {
     /// query 参数不参与匹配；带 query 的路径与裸路径同映射。
     #[test]
     fn query_strings_are_stripped_before_matching() {
-        assert_eq!(
-            surface_of("GET", "/api/status?session=S-1"),
-            Some("spec.status")
-        );
         assert_eq!(
             surface_of("GET", "/api/events?after=0"),
             Some("events.list")
@@ -232,20 +208,6 @@ mod tests {
             ("GET", "/api/rewind", "session.rewind"),
             ("POST", "/api/rewind", "session.rewind"),
             ("POST", "/api/chat/edit", "session.rewind"),
-            ("GET", "/api/preimages", "view.preimages"),
-            ("GET", "/api/deliverables", "view.deliverables"),
-            ("GET", "/api/ledger", "view.ledger"),
-            // T394（ADR-089 批 5）：spec.* 五命令翻实现。
-            ("GET", "/api/spec/validate", "spec.validate"),
-            ("GET", "/api/spec/analyze", "spec.analyze"),
-            ("GET", "/api/spec/converge", "spec.converge"),
-            ("POST", "/api/spec/next", "spec.next"),
-            ("POST", "/api/spec/force-advance", "spec.force-advance"),
-            // T395（ADR-089 批 6）：runtime.* 四命令翻实现。
-            ("GET", "/api/runtimes/status", "runtime.status"),
-            ("POST", "/api/runtimes/enable", "runtime.enable"),
-            ("POST", "/api/runtimes/disable", "runtime.disable"),
-            ("POST", "/api/runtimes/install", "runtime.install"),
             // T450（FR-821）：定时任务只读端点，与 CUI automation list 同口径。
             ("GET", "/api/automation", "automation.list"),
             // T474（FR-844）：分享预检与令牌导出两条路由，Web 已实现。

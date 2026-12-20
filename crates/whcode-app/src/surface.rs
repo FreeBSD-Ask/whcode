@@ -741,142 +741,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
-    // ── spec（FR-301—314；快照判 SessionRead，门禁判 SpecAdvance） ──────
-    SurfaceEntry {
-        id: "spec.status",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Spec）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Spec）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/status",
-            },
-        ],
-    },
-    // SDD 门禁应用层已交付，四端接线未排期（范围外：保持预留）。
-    SurfaceEntry {
-        id: "spec.next",
-        kind: SurfaceKind::Command,
-        capability: Capability::SpecAdvance,
-        effect: EffectClass::Write,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command（SpecCommand::Next）",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::on_key_normal（n → FrontendCommand::SpecNext）",
-            },
-            // ADR-092／FR-800：Spec 视图 n 键＋操作面板按钮经门面推进。
-            Support::Implemented {
-                anchor: "whcode_gui::State::op_confirm（OpMode::SpecNext，ADR-092）",
-            },
-            Support::Implemented {
-                anchor: "POST /api/spec/next",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "spec.validate",
-        kind: SurfaceKind::Command,
-        capability: Capability::SpecAdvance,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command（SpecCommand::Validate）",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::on_key_normal（v → spec_gate_summary）",
-            },
-            Support::Implemented {
-                anchor: "detail_panel（v → spec_gate_summary validate，ADR-091）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/spec/validate",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "spec.analyze",
-        kind: SurfaceKind::Command,
-        capability: Capability::SpecAdvance,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command（SpecCommand::Analyze）",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::on_key_normal（z → spec_gate_summary）",
-            },
-            Support::Implemented {
-                anchor: "detail_panel（z → spec_gate_summary analyze，ADR-091）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/spec/analyze",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "spec.converge",
-        kind: SurfaceKind::Command,
-        capability: Capability::SpecAdvance,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command（SpecCommand::Converge）",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::on_key_normal（o → spec_gate_summary）",
-            },
-            Support::Implemented {
-                anchor: "detail_panel（o → spec_gate_summary converge，ADR-091）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/spec/converge",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "spec.force-advance",
-        kind: SurfaceKind::Command,
-        capability: Capability::SpecAdvance,
-        effect: EffectClass::Write,
-        confirmation: Confirmation::ReasonRequired,
-        audited: true,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::spec_command（SpecCommand::ForceAdvance）",
-            },
-            Support::Implemented {
-                anchor: "LoopCore::on_key_normal（F → SpecForceAdvance 两步输入）",
-            },
-            // ADR-092／FR-800：Spec 视图 F 键＋操作面板按钮；reason 必填、审计同源。
-            Support::Implemented {
-                anchor: "whcode_gui::State::op_confirm（OpMode::SpecForceAdvance，ADR-092）",
-            },
-            Support::Implemented {
-                anchor: "POST /api/spec/force-advance",
-            },
-        ],
-    },
     // ── db（FR-507—510；维护大类复用 session.delete 能力，maintenance.rs） ─
     SurfaceEntry {
         id: "db.purge",
@@ -1099,122 +963,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
-            },
-        ],
-    },
-    // ── runtime（FR-701—710；M8） ──────────────────────────────────────
-    SurfaceEntry {
-        id: "runtime.list",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "runtime_command（RuntimeCommand::List）",
-            },
-            Support::Excluded {
-                reason: ExclusionReason::SixViewScope,
-            },
-            // ADR-092／FR-800 批 2：GUI 第 11 视图按需读取声明清单（不探测）。
-            Support::Implemented {
-                anchor: "whcode_gui::State::prepare（ViewId::Runtime → ViewSource::runtime_entries）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/runtimes",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "runtime.status",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::runtime_command（RuntimeCommand::Status）",
-            },
-            Support::Excluded {
-                reason: ExclusionReason::SixViewScope,
-            },
-            // ADR-092／FR-800 批 2：GUI 运行时视图选中行的状态（probe=false）。
-            Support::Implemented {
-                anchor: "whcode_gui::State::runtime_status（ViewSource::runtime_status_view）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/runtimes/status",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "runtime.enable",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionCreate,
-        effect: EffectClass::Write,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::runtime_command（RuntimeCommand::Enable）",
-            },
-            Support::Excluded {
-                reason: ExclusionReason::SixViewScope,
-            },
-            // ADR-092／FR-800 批 2：GUI 运行时视图启用按钮（审计由 app 落表）。
-            Support::Implemented {
-                anchor: "whcode_gui::State::op_confirm（OpMode::RuntimeEnable，ADR-092）",
-            },
-            Support::Implemented {
-                anchor: "POST /api/runtimes/enable",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "runtime.disable",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionCreate,
-        effect: EffectClass::Write,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::runtime_command（RuntimeCommand::Disable）",
-            },
-            Support::Excluded {
-                reason: ExclusionReason::SixViewScope,
-            },
-            // ADR-092／FR-800 批 2：GUI 运行时视图停用按钮（可撤销）。
-            Support::Implemented {
-                anchor: "whcode_gui::State::op_confirm（OpMode::RuntimeDisable，ADR-092）",
-            },
-            Support::Implemented {
-                anchor: "POST /api/runtimes/disable",
-            },
-        ],
-    },
-    SurfaceEntry {
-        id: "runtime.install",
-        kind: SurfaceKind::Command,
-        capability: Capability::SessionCreate,
-        effect: EffectClass::Write,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Implemented {
-                anchor: "cui_dispatch::runtime_command（RuntimeCommand::Install）",
-            },
-            Support::Excluded {
-                reason: ExclusionReason::SixViewScope,
-            },
-            // ADR-092／FR-800 批 2：GUI 运行时视图安装按钮（仅本地 payload 哈希比对，不联网）。
-            Support::Implemented {
-                anchor: "whcode_gui::State::op_confirm（OpMode::RuntimeInstall，ADR-092）",
-            },
-            Support::Implemented {
-                anchor: "POST /api/runtimes/install",
             },
         ],
     },
@@ -1789,28 +1537,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
         ],
     },
     SurfaceEntry {
-        id: "view.spec",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Spec）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Spec）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/status",
-            },
-        ],
-    },
-    SurfaceEntry {
         id: "view.diff",
         kind: SurfaceKind::View,
         capability: Capability::SessionRead,
@@ -1876,30 +1602,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
             Support::Implemented {
                 anchor: "POST /api/llm/run（Web 的对话面即 llm API）",
-            },
-        ],
-    },
-    // 台账视图（FR-787／FR-794）：待办／交付物／发现／干预四节聚合，只读；CUI 无屏幕视图面，
-    // Web 经 `GET /api/ledger?session=` 提供同一聚合（T347；P2.4 扩第四节）。
-    SurfaceEntry {
-        id: "view.ledger",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Ledger）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Ledger）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/ledger?session=",
             },
         ],
     },
@@ -2184,29 +1886,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
-    // 前像清单（T289／FR-776）：Web 只读视图；CUI 命令面排除，TUI／GUI 未排期。
-    SurfaceEntry {
-        id: "view.preimages",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Preimages，键 9）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Preimages）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/preimages",
-            },
-        ],
-    },
     // 计划模式切换（T287／FR-774／ADR-067）：软引导状态，不产生门禁效力；
     // 用户即决策者（不经审批），仍落 `PlanModeChanged`（source=user）。
     SurfaceEntry {
@@ -2279,77 +1958,6 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
             Support::Implemented {
                 anchor: "GET/POST /api/goal（app::current_goal／set_goal／resume_goal）",
-            },
-        ],
-    },
-    // 交付物清单（T285／FR-772／ADR-048 §7.2）：Web 对话页卡片 ＋ 读取端点；
-    // TUI／GUI 未排期，CUI 无视图面（命令面按 ADR-032 排除）。
-    SurfaceEntry {
-        id: "view.deliverables",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Ledger 交付物节）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Ledger 交付物节）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/deliverables",
-            },
-        ],
-    },
-    // 充分性报告（FR-795／ADR-085）：只读视图，Web 经 `GET /api/coherence?session=`；
-    // TUI／GUI 未排期，CUI 无视图面（命令面按 ADR-032 排除）。
-    SurfaceEntry {
-        id: "view.coherence",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "LoopCore::prepare（ViewId::Coherence，键 0）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Coherence）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/coherence?session=",
-            },
-        ],
-    },
-    // ADR-092／FR-800 批 2：运行时视图（T406，第 11 视图；只读，写面经命令面板）。
-    SurfaceEntry {
-        id: "view.runtime",
-        kind: SurfaceKind::View,
-        capability: Capability::SessionRead,
-        effect: EffectClass::Read,
-        confirmation: Confirmation::None,
-        audited: false,
-        frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CuiCommandSurface,
-            },
-            Support::Implemented {
-                anchor: "ViewId::Runtime（侧栏切换；清单经 runtime_command List）",
-            },
-            Support::Implemented {
-                anchor: "State::prepare（ViewId::Runtime → ViewSource::runtime_entries）",
-            },
-            Support::Implemented {
-                anchor: "GET /api/runtimes",
             },
         ],
     },
@@ -2682,11 +2290,9 @@ mod tests {
                 "view.tasks",
                 "view.context",
                 "view.events",
-                "view.spec",
                 "view.diff",
                 "view.preview",
                 "view.chat",
-                "view.ledger",
                 "view.checkpoints",
                 "view.changes",
                 // B4 高级面板与审批规则读面（T258／T259）：仅 GUI／Web 的设置视图。
@@ -2694,16 +2300,8 @@ mod tests {
                 "settings.skills",
                 "settings.mcp",
                 "settings.rules.read",
-                // 前像清单（T289／FR-776）：Web 只读，TUI／GUI 未排期。
-                "view.preimages",
-                // 交付物清单（T285／FR-772）：Web 实现，TUI／GUI 未排期。
-                "view.deliverables",
-                // 充分性报告（FR-795／ADR-085）：Web 只读，TUI／GUI 未排期。
-                "view.coherence",
-                // 运行时视图（FR-800／ADR-092 批 2）：GUI 第 11 视图。
-                "view.runtime"
             ],
-            "视图面条目为模型目录 + 证书设置页 + 八视图 + 检查点浏览 + 在线可见 + B4 面板 + 前像 + 交付物 + 充分性 + 运行时（FR-601／622／624／748／749—751／772／773／776／795／800、ADR-040／085／092）"
+            "视图面条目为模型目录 + 证书设置页 + 八视图 + 检查点浏览 + 在线可见 + B4 面板（FR-601／622／624／748／749—751／773、ADR-040／092）"
         );
     }
 
@@ -2824,9 +2422,6 @@ mod tests {
             assert_eq!(entry.confirmation, Confirmation::PreviewConfirm);
             assert!(entry.audited, "{id} 必须强制审计");
         }
-        let force = find("spec.force-advance").expect("spec.force-advance");
-        assert_eq!(force.confirmation, Confirmation::ReasonRequired);
-        assert!(force.audited, "force-advance 审计含完整要素（FR-312）");
     }
 
     /// 对等基线抽查（T181 收口）：本变更交付的格已翻转为已实现；未交付者仍在预留队列。
@@ -2835,7 +2430,6 @@ mod tests {
         // 原“本变更新增”格：交付后同 PR 翻转为已实现并带前端锚点（ADR-032 判定表）。
         for (id, frontend) in [
             ("context.budget", FrontendId::Cui),
-            ("runtime.list", FrontendId::Cui),
             ("view.context", FrontendId::Web),
             ("theme.switch", FrontendId::Web),
             ("theme.switch", FrontendId::Tui),
@@ -2854,12 +2448,6 @@ mod tests {
             ("llm.run", FrontendId::Tui),
             ("llm.cancel", FrontendId::Tui),
             // T390—T395 对等清零（ADR-089）：原预留面在 CUI／Web 翻实现。
-            ("runtime.status", FrontendId::Cui),
-            ("runtime.enable", FrontendId::Cui),
-            ("runtime.disable", FrontendId::Web),
-            ("runtime.install", FrontendId::Web),
-            ("spec.next", FrontendId::Cui),
-            ("spec.force-advance", FrontendId::Web),
             ("session.fork", FrontendId::Tui),
         ] {
             let entry = find(id).unwrap_or_else(|| panic!("{id} 未登记"));
@@ -2868,23 +2456,6 @@ mod tests {
                 "{id} 在 {} 应随交付翻转为已实现（带锚点），实际 {:?}",
                 frontend.as_str(),
                 entry.support(frontend)
-            );
-        }
-        // TUI 的运行时管理属正当排除（six_view_scope，ADR-089 §C）：
-        // 「预留」是矩阵中唯一代表缺口的状态，清零后不得残留。
-        // ADR-092／FR-800 批 2：runtime.enable 等三面的 GUI 已翻转为已实现，不再入排除表。
-        for (id, frontend) in [
-            ("runtime.status", FrontendId::Tui),
-            ("runtime.install", FrontendId::Tui),
-        ] {
-            let entry = find(id).unwrap_or_else(|| panic!("{id} 未登记"));
-            assert_eq!(
-                entry.support(frontend),
-                &Support::Excluded {
-                    reason: crate::surface::ExclusionReason::SixViewScope,
-                },
-                "{id} 在 {} 应为 six_view_scope 排除",
-                frontend.as_str()
             );
         }
         // 全表零预留：任何面的任何前端都不得停在「预留」（ADR-032 缺口语义）。

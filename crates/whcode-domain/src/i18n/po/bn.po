@@ -191,36 +191,6 @@ msgstr "সেশন ID।"
 msgid "cli.llm.run.trace-level"
 msgstr "ট্রেস লেভেল (off/metadata/redacted/full)।"
 
-msgid "cli.runtime.about"
-msgstr "রানটাইম ব্যবস্থাপনা (FR-701—710; M8)।"
-
-msgid "cli.runtime.disable.about"
-msgstr "একটি রানটাইম নিষ্ক্রিয় করে।"
-
-msgid "cli.runtime.disable.name"
-msgstr "রানটাইম-এর নাম।"
-
-msgid "cli.runtime.enable.about"
-msgstr "একটি রানটাইম সক্রিয় করে।"
-
-msgid "cli.runtime.enable.name"
-msgstr "রানটাইম-এর নাম।"
-
-msgid "cli.runtime.install.about"
-msgstr "একটি payload ইনস্টল করে।"
-
-msgid "cli.runtime.install.name"
-msgstr "রানটাইম-এর নাম।"
-
-msgid "cli.runtime.list.about"
-msgstr "রানটাইম-এর তালিকা দেখায়।"
-
-msgid "cli.runtime.status.about"
-msgstr "রানটাইম-এর অবস্থা।"
-
-msgid "cli.runtime.status.name"
-msgstr "রানটাইম-এর নাম।"
-
 msgid "cli.sdk.about"
 msgstr "SDK (stdio-এ JSON-RPC; চুক্তি contracts/sdk-jsonrpc.md, ADR-071)।"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "একটি সেশন দেখায়।"
 
 msgid "cli.session.show.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.about"
-msgstr "SDD ধাপ ও গেট (FR-307—312)।"
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze যাচাই (FR-306)।"
-
-msgid "cli.spec.analyze.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.converge.about"
-msgstr "Converge যাচাই (FR-310/311)।"
-
-msgid "cli.spec.converge.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.force-advance.about"
-msgstr "হাতে করে গেট পার হওয়া (FR-312; reason আবশ্যক, contract §2-3)।"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "গেট জোর করে পার হওয়ার যুক্তি (আবশ্যক, FR-312)।"
-
-msgid "cli.spec.force-advance.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.force-advance.to"
-msgstr "লক্ষ্য ধাপ।"
-
-msgid "cli.spec.next.about"
-msgstr "পরবর্তী ধাপ।"
-
-msgid "cli.spec.next.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.status.about"
-msgstr "বর্তমান ধাপের অবস্থা (FR-314)।"
-
-msgid "cli.spec.status.session"
-msgstr "সেশন ID।"
-
-msgid "cli.spec.validate.about"
-msgstr "আর্টিফ্যাক্ট যাচাই করে।"
-
-msgid "cli.spec.validate.session"
 msgstr "সেশন ID।"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "পুনরুদ্ধার সম্পন্ন: {source} থেক
 
 msgid "cui.rewind.done"
 msgstr "কথোপকথন turn সীমা {seq} পর্যন্ত ফিরিয়ে নেওয়া হয়েছে (ইভেন্ট ও বার্তা সংরক্ষিত থাকে, শুধু মডেল প্রসঙ্গ থেকে বাদ পড়ে)।"
-
-msgid "cui.spec_status"
-msgstr "সেশন {session}: ধাপ {stage} · কার্সর {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "বিশদ পড়তে ব্যর্থ"
 msgid "gui.detail.hint.events"
 msgstr "সারি নির্বাচন করুন বা ইভেন্টের বিশদের জন্য e টিপুন"
 
-msgid "gui.detail.hint.spec"
-msgstr "গেট সারাংশের জন্য v বৈধ / z বিশ্লেষণ / o অভিসার টিপুন"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "নির্বাচন সীমার বাইরে"
 
@@ -1096,21 +1015,6 @@ msgstr "পুনরুদ্ধার"
 
 msgid "gui.op.rewind"
 msgstr "সংলাপ রিওয়াইন্ড"
-
-msgid "gui.op.runtime.disable"
-msgstr "নিষ্ক্রিয় করুন"
-
-msgid "gui.op.runtime.enable"
-msgstr "সক্রিয় করুন"
-
-msgid "gui.op.runtime.install"
-msgstr "পেলোড নিবন্ধন"
-
-msgid "gui.op.spec.force"
-msgstr "গেট অতিক্রম"
-
-msgid "gui.op.spec.next"
-msgstr "পরবর্তী পর্যায়"
 
 msgid "gui.op.unpin"
 msgstr "পিন সরান"
@@ -1691,9 +1595,6 @@ msgstr "ইভেন্ট"
 msgid "menu.sessions"
 msgstr "সেশন"
 
-msgid "menu.spec"
-msgstr "স্পেক"
-
 msgid "menu.tasks"
 msgstr "কাজ"
 
@@ -2096,12 +1997,6 @@ msgstr "সেশন {session} · কার্সর {from}..{to} (শেষে 
 msgid "summary.none"
 msgstr "নেই"
 
-msgid "summary.preimages"
-msgstr "প্রতিরূপ {session} · মোট {count}"
-
-msgid "summary.spec"
-msgstr "সেশন {session} · ধাপ {stage} · কার্সর {cursor} · সক্রিয় কাজ {task}"
-
 msgid "summary.tasks"
 msgstr "সেশন {session} · মোট {total} · সম্পন্ন {done} · আটকে আছে {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "যাচাই চলছে"
 msgid "tui.header.none"
 msgstr "সেশন নেই"
 
-msgid "tui.ledger.deliverable"
-msgstr "ডেলিভারেবল"
-
-msgid "tui.ledger.finding"
-msgstr "ফলাফল"
-
-msgid "tui.ledger.intervention"
-msgstr "হস্তক্ষেপ"
-
-msgid "tui.ledger.summary"
-msgstr "কাজ {todo} · ডেলিভারেবল {deliverables} · ফলাফল {findings}· হস্তক্ষেপ {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "কাজ"
-
 msgid "tui.no_session"
 msgstr "(কোনো সেশন নির্বাচিত নেই — j/k চাপুন)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "চ্যাট"
 
-msgid "view.coherence"
-msgstr "যথেষ্টতা"
-
 msgid "view.context"
 msgstr "প্রসঙ্গ"
 
@@ -2309,20 +2186,8 @@ msgstr "Diff প্রিভিউ"
 msgid "view.events"
 msgstr "ইভেন্ট"
 
-msgid "view.ledger"
-msgstr "খতিয়ান"
-
-msgid "view.preimages"
-msgstr "পূর্ববর্তী প্রতিরূপ"
-
-msgid "view.runtime"
-msgstr "রানটাইম"
-
 msgid "view.sessions"
 msgstr "সেশন"
-
-msgid "view.spec"
-msgstr "স্পেক অবস্থা"
 
 msgid "view.tasks"
 msgstr "কাজ"
@@ -2437,12 +2302,6 @@ msgstr "বাজেট {consumed}/{budget} · উৎস {sources} · কাট�
 
 msgid "web.cursor"
 msgstr "কার্সর {n}"
-
-msgid "web.deliverables.title"
-msgstr "ডেলিভারেবল"
-
-msgid "web.deliverables.truncated"
-msgstr "তালিকা কাটা হয়েছে (শুধু প্রথম 200টি এন্ট্রি দেখানো হচ্ছে)।"
 
 msgid "web.diff.empty"
 msgstr "(কোনো পার্থক্য নেই: সব গ্রহণযোগ্যতার শর্ত পাস করেছে)"
@@ -2680,9 +2539,6 @@ msgstr "রক্ষণাবেক্ষণ"
 
 msgid "web.tab.sessions"
 msgstr "সেশন"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "কাজ"

@@ -191,36 +191,6 @@ msgstr "ID da sessão."
 msgid "cli.llm.run.trace-level"
 msgstr "Nível de rastreamento (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Gerenciamento de runtimes (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Desativar um runtime."
-
-msgid "cli.runtime.disable.name"
-msgstr "Nome do runtime."
-
-msgid "cli.runtime.enable.about"
-msgstr "Ativar um runtime."
-
-msgid "cli.runtime.enable.name"
-msgstr "Nome do runtime."
-
-msgid "cli.runtime.install.about"
-msgstr "Instalar um payload."
-
-msgid "cli.runtime.install.name"
-msgstr "Nome do runtime."
-
-msgid "cli.runtime.list.about"
-msgstr "Listar runtimes."
-
-msgid "cli.runtime.status.about"
-msgstr "Estado do runtime."
-
-msgid "cli.runtime.status.name"
-msgstr "Nome do runtime."
-
 msgid "cli.sdk.about"
 msgstr "SDK fora do processo (JSON-RPC sobre stdio; contrato contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Mostrar uma sessão."
 
 msgid "cli.session.show.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.about"
-msgstr "Estágios e portões do SDD (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Verificação de análise (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.converge.about"
-msgstr "Verificação de convergência (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Avançar um portão manualmente (FR-312; motivo obrigatório, contrato §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Justificativa para forçar o portão (obrigatória, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Estágio de destino."
-
-msgid "cli.spec.next.about"
-msgstr "Próximo estágio."
-
-msgid "cli.spec.next.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.status.about"
-msgstr "Estado do estágio atual (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "ID da sessão."
-
-msgid "cli.spec.validate.about"
-msgstr "Validar artefatos."
-
-msgid "cli.spec.validate.session"
 msgstr "ID da sessão."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "restauração concluída: de {source}"
 
 msgid "cui.rewind.done"
 msgstr "Conversa rebobinada até o limite do turno {seq} (eventos e mensagens são mantidos; apenas deixam de estar no contexto do modelo)."
-
-msgid "cui.spec_status"
-msgstr "Sessão {session}: estágio {stage} · cursor {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Falha ao ler o detalhe"
 msgid "gui.detail.hint.events"
 msgstr "Selecione uma linha ou pressione e para o detalhe do evento"
 
-msgid "gui.detail.hint.spec"
-msgstr "Pressione v validate / z analyze / o converge para o resumo do portão"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Seleção fora do intervalo"
 
@@ -1096,21 +1015,6 @@ msgstr "Restaurar"
 
 msgid "gui.op.rewind"
 msgstr "Rebobinar conversa"
-
-msgid "gui.op.runtime.disable"
-msgstr "Desativar"
-
-msgid "gui.op.runtime.enable"
-msgstr "Ativar"
-
-msgid "gui.op.runtime.install"
-msgstr "Instalar payload"
-
-msgid "gui.op.spec.force"
-msgstr "Forçar avanço"
-
-msgid "gui.op.spec.next"
-msgstr "Próximo estágio"
 
 msgid "gui.op.unpin"
 msgstr "Desafixar"
@@ -1691,9 +1595,6 @@ msgstr "Eventos"
 msgid "menu.sessions"
 msgstr "Sessões"
 
-msgid "menu.spec"
-msgstr "Spec"
-
 msgid "menu.tasks"
 msgstr "Tarefas"
 
@@ -2096,12 +1997,6 @@ msgstr "Sessão {session} · cursor {from}..{to} (cauda ≤ {limit})"
 msgid "summary.none"
 msgstr "nenhum"
 
-msgid "summary.preimages"
-msgstr "Pré-imagens {session} · {count} itens"
-
-msgid "summary.spec"
-msgstr "Sessão {session} · estágio {stage} · cursor {cursor} · tarefa ativa {task}"
-
 msgid "summary.tasks"
 msgstr "Sessão {session} · total {total} · concluídas {done} · bloqueadas {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "verificando"
 msgid "tui.header.none"
 msgstr "sem sessão"
 
-msgid "tui.ledger.deliverable"
-msgstr "Entregável"
-
-msgid "tui.ledger.finding"
-msgstr "Achado"
-
-msgid "tui.ledger.intervention"
-msgstr "Intervenção"
-
-msgid "tui.ledger.summary"
-msgstr "Tarefas {todo} · Entregáveis {deliverables} · Achados {findings} · Intervenções {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Tarefa"
-
 msgid "tui.no_session"
 msgstr "(nenhuma sessão selecionada — pressione j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Conversa"
 
-msgid "view.coherence"
-msgstr "Coerência"
-
 msgid "view.context"
 msgstr "Contexto"
 
@@ -2309,20 +2186,8 @@ msgstr "Prévia do diff"
 msgid "view.events"
 msgstr "Eventos"
 
-msgid "view.ledger"
-msgstr "Registro"
-
-msgid "view.preimages"
-msgstr "Pré-imagens"
-
-msgid "view.runtime"
-msgstr "Runtimes"
-
 msgid "view.sessions"
 msgstr "Sessões"
-
-msgid "view.spec"
-msgstr "Estado do Spec"
 
 msgid "view.tasks"
 msgstr "Tarefas"
@@ -2437,12 +2302,6 @@ msgstr "Orçamento {consumed}/{budget} · fontes {sources} · truncado {truncate
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
-
-msgid "web.deliverables.title"
-msgstr "Entregáveis"
-
-msgid "web.deliverables.truncated"
-msgstr "Lista truncada (mostrando apenas as primeiras 200 entradas)."
 
 msgid "web.diff.empty"
 msgstr "(sem diferenças: todos os critérios de aceitação passam)"
@@ -2680,9 +2539,6 @@ msgstr "Manutenção"
 
 msgid "web.tab.sessions"
 msgstr "Sessões"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Tarefas"

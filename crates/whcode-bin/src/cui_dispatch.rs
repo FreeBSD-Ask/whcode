@@ -29,9 +29,8 @@ use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, ParseOutcome, RemoteCommand, RuntimeCommand, SessionCommand,
-    SpecCommand, SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand,
-    parse_outcome,
+    LlmCommand, McpCommand, ParseOutcome, RemoteCommand, SessionCommand, SubagentCommand,
+    TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -327,50 +326,11 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         Command::Acp { .. } => Err(WhError::invalid_state(
             "acp 由调度层拦截直跑（长驻 stdio 服务），不经命令形状".to_string(),
         )),
-        Command::Status { session } => {
-            let conn = open_db(workspace, &config)?;
-            let snapshot = whcode_app::build_snapshot(&conn, &policy, &actor, session)?;
-            let value = json!({
-                "schema_version": whcode_domain::SCHEMA_VERSION,
-                "session": {
-                    "id": snapshot.session.id,
-                    "title": snapshot.session.title,
-                    "stage": snapshot.session.stage,
-                    "status": snapshot.session.status,
-                },
-                "event_cursor": snapshot.event_cursor,
-                "overview": snapshot.overview.map(|overview| json!({
-                    "total_tasks": overview.total_tasks,
-                    "done": overview.done,
-                    "blocked": overview.blocked,
-                })),
-                "active_task": snapshot.active_task.map(|task| json!({
-                    "id": task.id, "status": task.status, "retry_count": task.retry_count,
-                })),
-            });
-            let human = texts.resolve_fmt(
-                "cui.status_line",
-                &[
-                    ("session", &snapshot.session.id),
-                    ("title", &snapshot.session.title),
-                    (
-                        "stage",
-                        snapshot.session.stage.as_deref().unwrap_or("[unknown]"),
-                    ),
-                    ("status", &snapshot.session.status),
-                    ("cursor", &snapshot.event_cursor.to_string()),
-                ],
-            );
-            Ok((value, human))
-        }
         Command::Task { command } => {
             task_command(command, workspace, &config, &policy, &actor, now, texts)
         }
         Command::Context { command } => {
             context_command(command, workspace, &config, &policy, &actor, texts)
-        }
-        Command::Spec { command } => {
-            spec_command(command, workspace, &config, &policy, &actor, texts)
         }
         Command::Events { command } => {
             events_command(command, workspace, &config, &policy, &actor, texts)
@@ -382,7 +342,6 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         // 凭据与取消），装配根只注入 Provider 工厂与取消目录（ADR-031 决策 1）。
         Command::Llm { command } => llm_command(command, workspace, &config, &policy, &actor),
         Command::Font { command } => font_command(command, texts),
-        Command::Runtime { command } => runtime_command(command, workspace, &policy, &actor),
         Command::Serve { .. } => Err(not_wired(
             "serve 由主入口装配：使用 `whcode serve --web [--bind …] [--workspace …]`",
         )),
@@ -651,102 +610,6 @@ fn context_command(
         ],
     );
     Ok((value, human))
-}
-
-/// `runtime` 命令（FR-701—710；T173）：`list` 与 Web `GET /api/runtimes` 同形
-/// （schema_version/wired/runtimes，能力等级名不翻译）；其余子命令属 M8，
-/// 统一 `not_supported`（退出码 55，FR-620）。清单来自声明读取，不触库。
-fn runtime_command(
-    command: &RuntimeCommand,
-    workspace: &Path,
-    policy: &DefaultPolicy,
-    actor: &Actor,
-) -> Result<(Value, String), WhError> {
-    match command {
-        RuntimeCommand::List => {
-            // 界面路径不探测子进程（probe=false，Check 101）：只展示声明与不支持项。
-            let value = json!({
-                "schema_version": whcode_domain::SCHEMA_VERSION,
-                "wired": true,
-                "runtimes": crate::runtimes::inventory(false),
-            });
-            Ok((value, crate::runtimes::summary(false)))
-        }
-        // T395（ADR-089 批 6）：管理命令面翻实现——状态落 runtime_state 表＋审计；
-        // js/bsdshell 结构化拒绝（不伪造启用）；status 显式命令路径允许探测。
-        RuntimeCommand::Status { name } => {
-            let conn = open_db(workspace, &config_for(workspace))?;
-            let view = whcode_app::runtime_status(&conn, policy, actor, name, true)?;
-            let human = format!(
-                "{} [{}] enabled={} version={}{}",
-                view.name,
-                view.capability,
-                view.enabled,
-                if view.version.is_empty() {
-                    "未安装"
-                } else {
-                    &view.version
-                },
-                view.available
-                    .map(|available| if available {
-                        " · 可用"
-                    } else {
-                        " · 不可用"
-                    })
-                    .unwrap_or_default(),
-            );
-            let value = serde_json::to_value(&view)
-                .map_err(|err| WhError::internal(format!("运行时状态序列化失败：{err}")))?;
-            Ok((value, human))
-        }
-        RuntimeCommand::Enable { name } => {
-            let conn = open_db(workspace, &config_for(workspace))?;
-            let view = whcode_app::runtime_enable(&conn, policy, actor, name, now_ms()?)?;
-            Ok((
-                serde_json::to_value(&view)
-                    .map_err(|err| WhError::internal(format!("运行时状态序列化失败：{err}")))?,
-                format!(
-                    "{} 已启用（enable 只写状态；可用性取决于本机解释器/payload）",
-                    view.name
-                ),
-            ))
-        }
-        RuntimeCommand::Disable { name } => {
-            let conn = open_db(workspace, &config_for(workspace))?;
-            let view = whcode_app::runtime_disable(&conn, policy, actor, name, now_ms()?)?;
-            Ok((
-                serde_json::to_value(&view)
-                    .map_err(|err| WhError::internal(format!("运行时状态序列化失败：{err}")))?,
-                format!("{} 已停用", view.name),
-            ))
-        }
-        RuntimeCommand::Install {
-            name,
-            version,
-            hash,
-            payload,
-        } => {
-            let conn = open_db(workspace, &config_for(workspace))?;
-            let view = whcode_app::runtime_install(
-                &conn,
-                policy,
-                actor,
-                name,
-                version,
-                hash,
-                Path::new(payload),
-                now_ms()?,
-            )?;
-            Ok((
-                serde_json::to_value(&view)
-                    .map_err(|err| WhError::internal(format!("运行时状态序列化失败：{err}")))?,
-                format!(
-                    "{} 安装已登记（version={}；哈希比对通过，FR-703）",
-                    view.name, view.version
-                ),
-            ))
-        }
-    }
 }
 
 /// `mcp trust|untrust|status`（2026-11-28，CWE-829）。
@@ -2555,154 +2418,6 @@ fn task_command(
     }
 }
 
-fn spec_command(
-    command: &SpecCommand,
-    workspace: &Path,
-    config: &Config,
-    policy: &DefaultPolicy,
-    actor: &Actor,
-    texts: &I18n,
-) -> Result<(Value, String), WhError> {
-    match command {
-        SpecCommand::Status { session } => {
-            let conn = open_db(workspace, config)?;
-            let snapshot = whcode_app::build_snapshot(&conn, policy, actor, session)?;
-            let value = json!({
-                "session_id": snapshot.session.id,
-                "stage": snapshot.session.stage,
-                "status": snapshot.session.status,
-                "event_cursor": snapshot.event_cursor,
-                "overview": snapshot.overview.map(|overview| json!({
-                    "total_tasks": overview.total_tasks,
-                    "done": overview.done,
-                    "blocked": overview.blocked,
-                    "refreshed_at_ms": overview.refreshed_at_ms,
-                })),
-            });
-            let styler = human_styler(texts);
-            let title = texts.resolve_fmt("cui.record.session", &[("session", session)]);
-            let human = styler.record(
-                Some(&title),
-                &[
-                    (
-                        texts.resolve("tui.col.stage"),
-                        snapshot.session.stage.as_deref().unwrap_or("[unknown]"),
-                    ),
-                    (
-                        texts.resolve("tui.col.status"),
-                        snapshot.session.status.as_str(),
-                    ),
-                    (
-                        texts.resolve("cui.record.cursor"),
-                        &snapshot.event_cursor.to_string(),
-                    ),
-                ],
-            );
-            Ok((value, human))
-        }
-        // SDD 门禁命令（T394／FR-307—312）：应用层编排已交付，工作区 specs/ 产物
-        // 装载 → 解析 → 门禁判定（四端同源，FR-314）。门禁失败保持 gate_failed 语义。
-        SpecCommand::Next { session, to } => {
-            let conn = open_db(workspace, config)?;
-            let row =
-                whcode_app::spec_next(&conn, policy, actor, session, workspace, to.as_deref())?;
-            Ok((
-                json!({
-                    "session_id": row.id,
-                    "stage": row.stage,
-                    "advanced": true,
-                }),
-                format!("阶段推进 → {}", row.stage),
-            ))
-        }
-        SpecCommand::Validate { session } => {
-            let conn = open_db(workspace, config)?;
-            let view = whcode_app::spec_validate(&conn, policy, actor, session, workspace)?;
-            let human = if view.passed {
-                format!("校验通过（阶段 {}）", view.stage)
-            } else {
-                let missing: Vec<String> = view
-                    .artifacts
-                    .iter()
-                    .filter(|a| !a.present || !a.clean)
-                    .map(|a| a.name.to_string())
-                    .collect();
-                format!("校验未通过（阶段 {}）：{}", view.stage, missing.join(", "))
-            };
-            let value = serde_json::to_value(&view)
-                .map_err(|err| WhError::internal(format!("校验视图序列化失败：{err}")))?;
-            Ok((value, human))
-        }
-        SpecCommand::Analyze { session } => {
-            let conn = open_db(workspace, config)?;
-            let view = whcode_app::analyze_view(&conn, policy, actor, session, workspace)?;
-            let human = if view.passed {
-                "Analyze 通过（五类缺陷皆空）".to_string()
-            } else {
-                format!(
-                    "Analyze 未通过：遗漏 {} · 孤儿 {} · 无效引用 {} · 环 {} · 覆盖不足 {}",
-                    view.missing_requirements.len(),
-                    view.orphan_tasks.len(),
-                    view.invalid_refs.len(),
-                    view.cycles.len(),
-                    view.uncovered_acceptance.len()
-                )
-            };
-            let value = serde_json::to_value(&view)
-                .map_err(|err| WhError::internal(format!("分析视图序列化失败：{err}")))?;
-            Ok((value, human))
-        }
-        SpecCommand::Converge { session } => {
-            let conn = open_db(workspace, config)?;
-            let view = whcode_app::converge_view(&conn, policy, actor, session)?;
-            let human = if view.converged {
-                format!(
-                    "收敛通过（pass {} · fail {} · not_tested {}）",
-                    view.passed, view.failed, view.not_tested
-                )
-            } else {
-                format!(
-                    "未收敛（pass {} · fail {} · not_tested {}）——差异 {} 项（V-205：不静默完成）",
-                    view.passed,
-                    view.failed,
-                    view.not_tested,
-                    view.differences.len()
-                )
-            };
-            let value = serde_json::to_value(&view)
-                .map_err(|err| WhError::internal(format!("收敛视图序列化失败：{err}")))?;
-            Ok((value, human))
-        }
-        SpecCommand::ForceAdvance {
-            session,
-            to,
-            reason,
-        } => {
-            let conn = open_db(workspace, config)?;
-            let row = whcode_app::force_advance_view(
-                &conn,
-                policy,
-                actor,
-                session,
-                workspace,
-                to,
-                reason,
-                now_ms()?,
-            )?;
-            Ok((
-                json!({
-                    "session_id": row.id,
-                    "stage": row.stage,
-                    "forced": true,
-                    "reason": reason,
-                    "note": "人工越过门禁已留审计（actor/reason/跳过门禁/产物版本/时间戳，FR-312）",
-                }),
-                format!("强制放行 → {}（已留审计）", row.stage),
-            ))
-        }
-    }
-}
-
 fn events_command(
     command: &EventsCommand,
     workspace: &Path,
@@ -3199,15 +2914,12 @@ fn task_json(row: &whcode_store::tasks::TaskRow) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        CONTEXT_DISPLAY_BUDGET, dispatch_code, execute, human_event_lines, local_actor,
-        not_supported,
-    };
+    use super::{CONTEXT_DISPLAY_BUDGET, dispatch_code, execute, human_event_lines, not_supported};
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
         AutomationCommand, Command, ContextCommand, EventsCommand, FontCommand, HookCommand,
-        LlmCommand, RuntimeCommand, SessionCommand, SpecCommand, TaskCommand,
+        LlmCommand, SessionCommand, TaskCommand,
     };
     use whcode_cui::output::{error_envelope, error_exit_code};
     use whcode_domain::ErrorCode;
@@ -4545,45 +4257,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
-    /// T395／ADR-089 批 6：runtime 管理命令 CUI 正向接线——status 出结构化状态
-    /// （js 能力等级可见、默认关闭）；enable js 结构化拒绝（不伪造启用，ADR-024）。
-    #[test]
-    fn runtime_management_commands_are_wired() {
-        let workspace = temp_workspace("runtime-mgmt");
-        let texts = whcode_domain::i18n::I18n::default();
-
-        let (value, human) = execute(
-            &Command::Runtime {
-                command: RuntimeCommand::Status { name: "js".into() },
-            },
-            &workspace,
-            &texts,
-        )
-        .expect("运行时状态");
-        assert_eq!(value["name"], "js");
-        assert_eq!(value["capability"], "restricted");
-        assert_eq!(value["enabled"], false, "表空＝默认关闭（FR-704）");
-        assert!(human.contains("js"), "人类可读行含运行时名：{human}");
-
-        // enable js：结构化拒绝（不是 not_supported 退出码 55，而是 invalid_state）。
-        let err = execute(
-            &Command::Runtime {
-                command: RuntimeCommand::Enable { name: "js".into() },
-            },
-            &workspace,
-            &texts,
-        )
-        .expect_err("js 启用必须拒绝");
-        assert_eq!(err.code, ErrorCode::InvalidState);
-        assert!(
-            err.message.contains("ADR-024"),
-            "拒绝必须指向决策依据：{}",
-            err.message
-        );
-
-        let _ = std::fs::remove_dir_all(&workspace);
-    }
-
     /// T390／events.show：CUI 正向接线——按事件 ID 出详情，redacted 级别秘密不出现；
     /// 不存在的事件 `not_found`（退出码 60）。
     #[test]
@@ -4783,13 +4456,13 @@ mod tests {
     /// 本测试改为直接验证「错误 → 退出码」映射与登记表详情构造，防止语义回归。
     #[test]
     fn not_supported_maps_to_exit_55_with_registry_details() {
-        let error = not_supported("spec.next", "机制级样本");
+        let error = not_supported("events.list", "机制级样本");
         assert_eq!(error.code, ErrorCode::NotSupported);
         assert!(!error.retryable, "not_supported 不可重试（FR-620）");
         assert_eq!(error_exit_code(&error), 55, "CUI 退出码必须为 55");
         let envelope = error_envelope(&error);
         assert_eq!(envelope.code, "not_supported");
-        assert_eq!(envelope.details["surface_id"], "spec.next");
+        assert_eq!(envelope.details["surface_id"], "events.list");
         // 已实现面：details 带 state（不伪造里程碑／理由码）。
         assert_eq!(envelope.details["state"], "implemented");
         // 未登记面：只有 surface_id，不伪造 state（装配错误信号）。
@@ -4797,114 +4470,6 @@ mod tests {
         let envelope = error_envelope(&unknown);
         assert_eq!(envelope.details["surface_id"], "no.such.surface");
         assert!(envelope.details.get("state").is_none());
-    }
-
-    /// `runtime list`（T173）：与 Web `GET /api/runtimes` 同形——顶层与条目字段集合
-    /// 一致，能力等级名不翻译（full/restricted/shell_only），界面路径不探测子进程。
-    #[test]
-    fn runtime_list_matches_web_runtimes_shape() {
-        let workspace = temp_workspace("runtime-list");
-        let (value, human) = execute(
-            &Command::Runtime {
-                command: RuntimeCommand::List,
-            },
-            &workspace,
-            &whcode_domain::i18n::I18n::default(),
-        )
-        .expect("runtime list");
-        assert_eq!(value["schema_version"], whcode_domain::SCHEMA_VERSION);
-        assert_eq!(value["wired"], true);
-        let entries = value["runtimes"].as_array().expect("runtimes 数组");
-        assert_eq!(entries.len(), 4, "四个运行时（js/python/gitbash/bsdshell）");
-        for entry in entries {
-            let mut keys: Vec<&str> = entry
-                .as_object()
-                .expect("条目对象")
-                .keys()
-                .map(String::as_str)
-                .collect();
-            keys.sort_unstable();
-            assert_eq!(
-                keys,
-                vec![
-                    "available",
-                    "capability",
-                    "default_enabled",
-                    "enable_requirement",
-                    "name",
-                    "unsupported"
-                ],
-                "条目字段与 Web 注入的 inventory 同形"
-            );
-            assert!(entry["available"].is_null(), "界面路径不探测子进程");
-            assert_eq!(
-                entry["default_enabled"],
-                serde_json::json!(false),
-                "运行时不默认启用（P5.6／ADR-024 修订）"
-            );
-            assert!(
-                entry["enable_requirement"]
-                    .as_str()
-                    .is_some_and(|text| !text.is_empty()),
-                "默认值必须可解释：{}",
-                entry["enable_requirement"]
-            );
-            assert!(
-                ["full", "restricted", "shell_only"]
-                    .contains(&entry["capability"].as_str().expect("能力名")),
-                "能力等级名不翻译：{}",
-                entry["capability"]
-            );
-        }
-        assert!(human.contains("js="), "人类可读摘要必须含运行时行");
-
-        // 同形比对：同一 inventory 注入 Web API，顶层与条目字段集合一致。
-        let mut conn = duckdb::Connection::open_in_memory().expect("内存库");
-        let inventory = serde_json::to_value(crate::runtimes::inventory(false)).expect("序列化");
-        let request = whcode_web::api::HttpRequest {
-            method: whcode_web::api::Method::Get,
-            path: "/api/runtimes".to_string(),
-            headers: vec![("origin".to_string(), "http://127.0.0.1".to_string())],
-            body: Vec::new(),
-        };
-        let response = whcode_web::api::handle_request_with_runtimes(
-            &mut conn,
-            false,
-            None,
-            &whcode_web::security::ALLOWED_ORIGINS,
-            &request,
-            &local_actor(),
-            Some(&inventory),
-            "zh-CN",
-        );
-        assert_eq!(response.status, 200);
-        let web: serde_json::Value = serde_json::from_slice(&response.body).expect("Web JSON");
-        let mut web_keys: Vec<&str> = web
-            .as_object()
-            .expect("对象")
-            .keys()
-            .map(String::as_str)
-            .collect();
-        let mut cui_keys: Vec<&str> = value
-            .as_object()
-            .expect("对象")
-            .keys()
-            .map(String::as_str)
-            .collect();
-        web_keys.sort_unstable();
-        cui_keys.sort_unstable();
-        assert_eq!(
-            cui_keys, web_keys,
-            "runtime list 与 Web /api/runtimes 顶层字段必须同形"
-        );
-        for (cui_entry, web_entry) in entries
-            .iter()
-            .zip(web["runtimes"].as_array().expect("Web 数组"))
-        {
-            assert_eq!(cui_entry["name"], web_entry["name"]);
-            assert_eq!(cui_entry["capability"], web_entry["capability"]);
-        }
-        let _ = std::fs::remove_dir_all(&workspace);
     }
 
     /// `context budget`（T173，FR-105/108）：缺省预算用展示默认口径；显式 --budget 生效；
@@ -5021,9 +4586,9 @@ mod tests {
     /// 状态码取 CUI 端登记值；未登记面不伪造状态（缺 state 即装配错误信号）。
     #[test]
     fn registry_details_reflect_registry_state() {
-        // runtime.status 已随 T395 翻实现：state 必须是 implemented，且不写里程碑。
-        let details = super::registry_details("runtime.status");
-        assert_eq!(details["surface_id"], "runtime.status");
+        // events.list 为 CUI 已实现面：state 必须是 implemented，且不写里程碑。
+        let details = super::registry_details("events.list");
+        assert_eq!(details["surface_id"], "events.list");
         assert_eq!(details["state"], "implemented");
         assert!(details.get("milestone").is_none(), "已实现面不写里程碑");
 
@@ -5244,24 +4809,6 @@ mod tests {
         assert!(
             human.lines().any(|line| line.starts_with("状态")),
             "记录必须有状态标签"
-        );
-
-        let (value, human) = execute(
-            &Command::Spec {
-                command: SpecCommand::Status {
-                    session: id.clone(),
-                },
-            },
-            &workspace,
-            &texts,
-        )
-        .expect("spec status");
-        assert_eq!(value["session_id"], id);
-        assert!(human.contains(&id), "记录标题必须含会话");
-        assert!(!human.contains('\u{1b}'), "非 TTY 不得含 ANSI");
-        assert!(
-            human.lines().any(|line| line.starts_with("阶段")),
-            "记录必须有阶段标签"
         );
 
         let _ = std::fs::remove_dir_all(&workspace);

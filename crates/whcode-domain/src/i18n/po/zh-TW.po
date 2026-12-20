@@ -191,36 +191,6 @@ msgstr "工作階段 ID。"
 msgid "cli.llm.run.trace-level"
 msgstr "追蹤等級（off/metadata/redacted/full）。"
 
-msgid "cli.runtime.about"
-msgstr "執行時管理（FR-701—710；M8）。"
-
-msgid "cli.runtime.disable.about"
-msgstr "停用執行時。"
-
-msgid "cli.runtime.disable.name"
-msgstr "執行時名稱。"
-
-msgid "cli.runtime.enable.about"
-msgstr "啟用執行時。"
-
-msgid "cli.runtime.enable.name"
-msgstr "執行時名稱。"
-
-msgid "cli.runtime.install.about"
-msgstr "安裝承載內容（payload）。"
-
-msgid "cli.runtime.install.name"
-msgstr "執行時名稱。"
-
-msgid "cli.runtime.list.about"
-msgstr "列出執行時。"
-
-msgid "cli.runtime.status.about"
-msgstr "執行時狀態。"
-
-msgid "cli.runtime.status.name"
-msgstr "執行時名稱。"
-
 msgid "cli.sdk.about"
 msgstr "出埠 SDK（stdio 上的 JSON-RPC；契約 contracts/sdk-jsonrpc.md，ADR-071）。"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "檢視單一工作階段。"
 
 msgid "cli.session.show.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.about"
-msgstr "SDD 階段與關卡（FR-307—312）。"
-
-msgid "cli.spec.analyze.about"
-msgstr "分析檢查（FR-306）。"
-
-msgid "cli.spec.analyze.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.converge.about"
-msgstr "收斂檢查（FR-310/311）。"
-
-msgid "cli.spec.converge.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.force-advance.about"
-msgstr "手動越過關卡（FR-312；須填理由，契約 §2-3）。"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "強制放行的理由（必填，FR-312）。"
-
-msgid "cli.spec.force-advance.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.force-advance.to"
-msgstr "目標階段。"
-
-msgid "cli.spec.next.about"
-msgstr "下一個階段。"
-
-msgid "cli.spec.next.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.status.about"
-msgstr "目前階段狀態（FR-314）。"
-
-msgid "cli.spec.status.session"
-msgstr "工作階段 ID。"
-
-msgid "cli.spec.validate.about"
-msgstr "驗證產出物。"
-
-msgid "cli.spec.validate.session"
 msgstr "工作階段 ID。"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "還原完成：來源 {source}"
 
 msgid "cui.rewind.done"
 msgstr "對話已回退到 turn 邊界 {seq}（事件與訊息仍保留，只是不再進入模型上下文）"
-
-msgid "cui.spec_status"
-msgstr "工作階段 {session}：階段 {stage} · 游標 {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "詳情讀取失敗"
 msgid "gui.detail.hint.events"
 msgstr "點擊行或按 e 查看事件詳情"
 
-msgid "gui.detail.hint.spec"
-msgstr "按 v 校驗／z 分析／o 收斂查看門禁摘要"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "選擇越界"
 
@@ -1096,21 +1015,6 @@ msgstr "還原"
 
 msgid "gui.op.rewind"
 msgstr "對話回退"
-
-msgid "gui.op.runtime.disable"
-msgstr "停用"
-
-msgid "gui.op.runtime.enable"
-msgstr "啟用"
-
-msgid "gui.op.runtime.install"
-msgstr "登錄 payload"
-
-msgid "gui.op.spec.force"
-msgstr "強制放行"
-
-msgid "gui.op.spec.next"
-msgstr "推進階段"
 
 msgid "gui.op.unpin"
 msgstr "取消置頂"
@@ -1691,9 +1595,6 @@ msgstr "事件"
 msgid "menu.sessions"
 msgstr "工作階段"
 
-msgid "menu.spec"
-msgstr "規格"
-
 msgid "menu.tasks"
 msgstr "任務"
 
@@ -2096,12 +1997,6 @@ msgstr "工作階段 {session} · 游標 {from}..{to}（僅取尾端 ≤ {limit}
 msgid "summary.none"
 msgstr "無"
 
-msgid "summary.preimages"
-msgstr "前像 {session} · 共 {count}"
-
-msgid "summary.spec"
-msgstr "工作階段 {session} · 階段 {stage} · 游標 {cursor} · 作用中任務 {task}"
-
 msgid "summary.tasks"
 msgstr "工作階段 {session} · 總計 {total} · 完成 {done} · 受阻 {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "驗證中"
 msgid "tui.header.none"
 msgstr "未選取工作階段"
 
-msgid "tui.ledger.deliverable"
-msgstr "交付物"
-
-msgid "tui.ledger.finding"
-msgstr "發現"
-
-msgid "tui.ledger.intervention"
-msgstr "干預"
-
-msgid "tui.ledger.summary"
-msgstr "待辦 {todo} · 交付物 {deliverables} · 發現 {findings}· 干預 {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "待辦"
-
 msgid "tui.no_session"
 msgstr "（未選取工作階段——請按 j/k）"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view}（{index}/{count}）"
 msgid "view.chat"
 msgstr "對話"
 
-msgid "view.coherence"
-msgstr "充分性"
-
 msgid "view.context"
 msgstr "上下文"
 
@@ -2309,20 +2186,8 @@ msgstr "差異預覽"
 msgid "view.events"
 msgstr "事件"
 
-msgid "view.ledger"
-msgstr "台帳"
-
-msgid "view.preimages"
-msgstr "檔案前像"
-
-msgid "view.runtime"
-msgstr "執行時"
-
 msgid "view.sessions"
 msgstr "工作階段"
-
-msgid "view.spec"
-msgstr "規格狀態"
 
 msgid "view.tasks"
 msgstr "任務"
@@ -2437,12 +2302,6 @@ msgstr "預算 {consumed}/{budget} · 來源 {sources} · 截斷 {truncated}"
 
 msgid "web.cursor"
 msgstr "游標 {n}"
-
-msgid "web.deliverables.title"
-msgstr "交付物"
-
-msgid "web.deliverables.truncated"
-msgstr "清單已截斷（只顯示前 200 項）"
 
 msgid "web.diff.empty"
 msgstr "（沒有差異：所有驗收條件均通過）"
@@ -2680,9 +2539,6 @@ msgstr "維護"
 
 msgid "web.tab.sessions"
 msgstr "工作階段"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "任務"

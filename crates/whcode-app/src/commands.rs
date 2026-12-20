@@ -153,20 +153,6 @@ pub enum FrontendCommand {
     /// 切换权限模式（T442／FR-813／ADR-064 修订）：用户即决策者，落
     /// `PermissionModeChanged`；`yolo` 自动批准 `ask` 规则、`deny` 仍拒绝。
     SessionPermissionModeSet { session_id: String, mode: String },
-    /// SDD 阶段推进（T394／FR-307/308）：`to` 缺省沿状态机后继；门禁输入由
-    /// 工作区 specs/ 产物解析提供（app::spec）。`workspace` 由执行器注入（TUI）。
-    SpecNext {
-        session_id: String,
-        to: Option<String>,
-        workspace: std::path::PathBuf,
-    },
-    /// 人工强制越过门禁（T394／FR-312）：reason 必填，审计完整要素。
-    SpecForceAdvance {
-        session_id: String,
-        to: String,
-        reason: String,
-        workspace: std::path::PathBuf,
-    },
     /// 启用运行时（T406／FR-800）：审计由 `runtime_mgmt::enable` 落表。
     RuntimeEnable { name: String, now_ms: u64 },
     /// 停用运行时（T406／FR-800）：可撤销，审计由 `runtime_mgmt::disable` 落表。
@@ -295,8 +281,6 @@ pub enum CommandOutcome {
     FileChanges(crate::workspace::FileChangeSummary),
     /// 会话待办视图结果（T462／FR-832；最近一次整表快照）。
     Todos(crate::todo::TodoView),
-    /// SDD 阶段推进结果（FR-308；返回推进后的会话行）。
-    SpecAdvanced(whcode_store::SessionRow),
     /// 运行时管理结果（T406／FR-800；声明＋探测状态合并）。
     RuntimeStatus(crate::runtime_mgmt::RuntimeStatusView),
     /// 审批规则写入结果（T407／FR-800）。
@@ -663,32 +647,6 @@ pub fn execute_command(
             let view = crate::set_permission_mode(conn, policy, actor, session_id, mode)?;
             Ok(CommandOutcome::PermissionModeSet(view))
         }
-        FrontendCommand::SpecNext {
-            session_id,
-            to,
-            workspace,
-        } => {
-            let row = crate::spec::next(conn, policy, actor, session_id, workspace, to.as_deref())?;
-            Ok(CommandOutcome::SpecAdvanced(row))
-        }
-        FrontendCommand::SpecForceAdvance {
-            session_id,
-            to,
-            reason,
-            workspace,
-        } => {
-            let row = crate::spec::force_advance_view(
-                conn,
-                policy,
-                actor,
-                session_id,
-                workspace,
-                to,
-                reason,
-                now_ms_field(),
-            )?;
-            Ok(CommandOutcome::SpecAdvanced(row))
-        }
         FrontendCommand::RuntimeEnable { name, now_ms } => {
             let view = crate::runtime_enable(conn, policy, actor, name, *now_ms)?;
             Ok(CommandOutcome::RuntimeStatus(view))
@@ -732,15 +690,6 @@ pub fn execute_command(
             "证书写操作须经装配根门面执行（注入 CertPaths/CertAudit），此入口不接受",
         )),
     }
-}
-
-/// 门面内取时钟（SpecForceAdvance 的审计时间戳；与各前端 `now_ms` 注入同源）。
-fn now_ms_field() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
 }
 
 // ── 命令身份与幂等（T439／FR-810；对齐 whcode `commandId` / `baseRevision`）──────

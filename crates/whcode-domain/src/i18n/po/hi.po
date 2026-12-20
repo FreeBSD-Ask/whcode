@@ -191,36 +191,6 @@ msgstr "सत्र ID।"
 msgid "cli.llm.run.trace-level"
 msgstr "ट्रेस स्तर (off/metadata/redacted/full)।"
 
-msgid "cli.runtime.about"
-msgstr "रनटाइम का प्रबंधन (FR-701—710; M8)।"
-
-msgid "cli.runtime.disable.about"
-msgstr "रनटाइम अक्षम करें।"
-
-msgid "cli.runtime.disable.name"
-msgstr "रनटाइम का नाम।"
-
-msgid "cli.runtime.enable.about"
-msgstr "रनटाइम सक्षम करें।"
-
-msgid "cli.runtime.enable.name"
-msgstr "रनटाइम का नाम।"
-
-msgid "cli.runtime.install.about"
-msgstr "payload इंस्टॉल करें।"
-
-msgid "cli.runtime.install.name"
-msgstr "रनटाइम का नाम।"
-
-msgid "cli.runtime.list.about"
-msgstr "रनटाइम की सूची।"
-
-msgid "cli.runtime.status.about"
-msgstr "रनटाइम की स्थिति।"
-
-msgid "cli.runtime.status.name"
-msgstr "रनटाइम का नाम।"
-
 msgid "cli.sdk.about"
 msgstr "SDK (stdio पर JSON-RPC; अनुबंध contracts/sdk-jsonrpc.md, ADR-071)।"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "एक सत्र दिखाएँ।"
 
 msgid "cli.session.show.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.about"
-msgstr "SDD के चरण और गेट (FR-307—312)।"
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze जाँच (FR-306)।"
-
-msgid "cli.spec.analyze.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.converge.about"
-msgstr "Converge जाँच (FR-310/311)।"
-
-msgid "cli.spec.converge.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.force-advance.about"
-msgstr "गेट को हाथ से पार करें (FR-312; कारण ज़रूरी, contract §2-3)।"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "गेट जबरदस्ती पार करने का औचित्य (ज़रूरी, FR-312)।"
-
-msgid "cli.spec.force-advance.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.force-advance.to"
-msgstr "लक्ष्य चरण।"
-
-msgid "cli.spec.next.about"
-msgstr "अगला चरण।"
-
-msgid "cli.spec.next.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.status.about"
-msgstr "मौजूदा चरण की स्थिति (FR-314)।"
-
-msgid "cli.spec.status.session"
-msgstr "सत्र ID।"
-
-msgid "cli.spec.validate.about"
-msgstr "आर्टिफैक्ट सत्यापित करें।"
-
-msgid "cli.spec.validate.session"
 msgstr "सत्र ID।"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "बहाली पूरी हुई: {source} से"
 
 msgid "cui.rewind.done"
 msgstr "बातचीत को turn सीमा {seq} तक वापस ले जाया गया (इवेंट और संदेश सुरक्षित रहते हैं, केवल मॉडल संदर्भ से बाहर होते हैं)।"
-
-msgid "cui.spec_status"
-msgstr "सत्र {session}: चरण {stage} · कर्सर {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "विवरण पढ़ने में विफल"
 msgid "gui.detail.hint.events"
 msgstr "पंक्ति चुनें या घटना विवरण के लिए e दबाएँ"
 
-msgid "gui.detail.hint.spec"
-msgstr "गेट सारांश के लिए v मान्य / z विश्लेषण / o अभिसरण दबाएँ"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "चयन सीमा से बाहर"
 
@@ -1096,21 +1015,6 @@ msgstr "बहाल करें"
 
 msgid "gui.op.rewind"
 msgstr "संवाद पुनःस्थापन"
-
-msgid "gui.op.runtime.disable"
-msgstr "अक्षम करें"
-
-msgid "gui.op.runtime.enable"
-msgstr "सक्षम करें"
-
-msgid "gui.op.runtime.install"
-msgstr "पेलोड दर्ज करें"
-
-msgid "gui.op.spec.force"
-msgstr "गेट पार करें"
-
-msgid "gui.op.spec.next"
-msgstr "अगला चरण"
 
 msgid "gui.op.unpin"
 msgstr "पिन हटाएँ"
@@ -1691,9 +1595,6 @@ msgstr "इवेंट"
 msgid "menu.sessions"
 msgstr "सत्र"
 
-msgid "menu.spec"
-msgstr "स्पेक"
-
 msgid "menu.tasks"
 msgstr "कार्य"
 
@@ -2096,12 +1997,6 @@ msgstr "सत्र {session} · कर्सर {from}..{to} (अंत ≤ {l
 msgid "summary.none"
 msgstr "कुछ नहीं"
 
-msgid "summary.preimages"
-msgstr "प्रतिकृतियाँ {session} · कुल {count}"
-
-msgid "summary.spec"
-msgstr "सत्र {session} · चरण {stage} · कर्सर {cursor} · सक्रिय कार्य {task}"
-
 msgid "summary.tasks"
 msgstr "सत्र {session} · कुल {total} · पूर्ण {done} · अवरुद्ध {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "सत्यापन चल रहा है"
 msgid "tui.header.none"
 msgstr "कोई सत्र नहीं"
 
-msgid "tui.ledger.deliverable"
-msgstr "डिलीवरेबल"
-
-msgid "tui.ledger.finding"
-msgstr "निष्कर्ष"
-
-msgid "tui.ledger.intervention"
-msgstr "हस्तक्षेप"
-
-msgid "tui.ledger.summary"
-msgstr "कार्य {todo} · डिलीवरेबल्स {deliverables} · निष्कर्ष {findings}· हस्तक्षेप {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "कार्य"
-
 msgid "tui.no_session"
 msgstr "(कोई सत्र नहीं चुना गया - j/k दबाएँ)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "चैट"
 
-msgid "view.coherence"
-msgstr "पर्याप्तता"
-
 msgid "view.context"
 msgstr "संदर्भ"
 
@@ -2309,20 +2186,8 @@ msgstr "Diff का पूर्वावलोकन"
 msgid "view.events"
 msgstr "इवेंट"
 
-msgid "view.ledger"
-msgstr "लेखा"
-
-msgid "view.preimages"
-msgstr "पूर्व प्रतिकृतियाँ"
-
-msgid "view.runtime"
-msgstr "रनटाइम"
-
 msgid "view.sessions"
 msgstr "सत्र"
-
-msgid "view.spec"
-msgstr "Spec की स्थिति"
 
 msgid "view.tasks"
 msgstr "कार्य"
@@ -2437,12 +2302,6 @@ msgstr "बजट {consumed}/{budget} · स्रोत {sources} · काट�
 
 msgid "web.cursor"
 msgstr "कर्सर {n}"
-
-msgid "web.deliverables.title"
-msgstr "डिलीवरेबल्स"
-
-msgid "web.deliverables.truncated"
-msgstr "सूची काट दी गई है (केवल पहली 200 प्रविष्टियाँ दिखाई गई हैं)।"
 
 msgid "web.diff.empty"
 msgstr "(कोई अंतर नहीं: सभी स्वीकृति मानदंड सफल हैं)"
@@ -2680,9 +2539,6 @@ msgstr "देखभाल"
 
 msgid "web.tab.sessions"
 msgstr "सत्र"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "कार्य"

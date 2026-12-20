@@ -191,36 +191,6 @@ msgstr "Идентификатор сессии."
 msgid "cli.llm.run.trace-level"
 msgstr "Уровень трассировки (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Управление средами выполнения (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Отключить среду выполнения."
-
-msgid "cli.runtime.disable.name"
-msgstr "Имя среды выполнения."
-
-msgid "cli.runtime.enable.about"
-msgstr "Включить среду выполнения."
-
-msgid "cli.runtime.enable.name"
-msgstr "Имя среды выполнения."
-
-msgid "cli.runtime.install.about"
-msgstr "Установить payload."
-
-msgid "cli.runtime.install.name"
-msgstr "Имя среды выполнения."
-
-msgid "cli.runtime.list.about"
-msgstr "Список сред выполнения."
-
-msgid "cli.runtime.status.about"
-msgstr "Состояние среды выполнения."
-
-msgid "cli.runtime.status.name"
-msgstr "Имя среды выполнения."
-
 msgid "cli.sdk.about"
 msgstr "SDK (JSON-RPC через stdio; контракт contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Показать сессию."
 
 msgid "cli.session.show.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.about"
-msgstr "Этапы и ворота SDD (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Проверка Analyze (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.converge.about"
-msgstr "Проверка Converge (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Пройти ворота вручную, принудительно (FR-312; причина обязательна, контракт §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Обоснование принудительного прохода ворот (обязательно, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Целевой этап."
-
-msgid "cli.spec.next.about"
-msgstr "Следующий этап."
-
-msgid "cli.spec.next.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.status.about"
-msgstr "Текущее состояние этапа (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "Идентификатор сессии."
-
-msgid "cli.spec.validate.about"
-msgstr "Проверить артефакты."
-
-msgid "cli.spec.validate.session"
 msgstr "Идентификатор сессии."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "восстановление завершено: из {source}"
 
 msgid "cui.rewind.done"
 msgstr "Диалог откатан к границе хода {seq} (события и сообщения сохранены, просто исключены из контекста модели)."
-
-msgid "cui.spec_status"
-msgstr "Сессия {session}: этап {stage} · курсор {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Ошибка чтения сведений"
 msgid "gui.detail.hint.events"
 msgstr "Выберите строку или нажмите e для сведений о событии"
 
-msgid "gui.detail.hint.spec"
-msgstr "Нажмите v проверка / z анализ / o сходимость для сводки шлюза"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Выбор вне диапазона"
 
@@ -1096,21 +1015,6 @@ msgstr "Восстановить"
 
 msgid "gui.op.rewind"
 msgstr "Откат диалога"
-
-msgid "gui.op.runtime.disable"
-msgstr "Отключить"
-
-msgid "gui.op.runtime.enable"
-msgstr "Включить"
-
-msgid "gui.op.runtime.install"
-msgstr "Установить payload"
-
-msgid "gui.op.spec.force"
-msgstr "Принудительный переход"
-
-msgid "gui.op.spec.next"
-msgstr "Следующий этап"
 
 msgid "gui.op.unpin"
 msgstr "Открепить"
@@ -1691,9 +1595,6 @@ msgstr "События"
 msgid "menu.sessions"
 msgstr "Сессии"
 
-msgid "menu.spec"
-msgstr "Спецификация"
-
 msgid "menu.tasks"
 msgstr "Задачи"
 
@@ -2096,12 +1997,6 @@ msgstr "Сессия {session} · курсор {from}..{to} (в хвосте н�
 msgid "summary.none"
 msgstr "нет"
 
-msgid "summary.preimages"
-msgstr "Версии {session} · всего {count}"
-
-msgid "summary.spec"
-msgstr "Сессия {session} · этап {stage} · курсор {cursor} · активная задача {task}"
-
 msgid "summary.tasks"
 msgstr "Сессия {session} · всего {total} · выполнено {done} · заблокировано {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "проверяется"
 msgid "tui.header.none"
 msgstr "сессия не выбрана"
 
-msgid "tui.ledger.deliverable"
-msgstr "Результат"
-
-msgid "tui.ledger.finding"
-msgstr "Находка"
-
-msgid "tui.ledger.intervention"
-msgstr "Вмешательства"
-
-msgid "tui.ledger.summary"
-msgstr "Задачи {todo} · Результаты {deliverables} · Находки {findings}· Вмешательства {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Задача"
-
 msgid "tui.no_session"
 msgstr "(сессия не выбрана — нажать j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Диалог"
 
-msgid "view.coherence"
-msgstr "Достаточность"
-
 msgid "view.context"
 msgstr "Контекст"
 
@@ -2309,20 +2186,8 @@ msgstr "Предпросмотр различий"
 msgid "view.events"
 msgstr "События"
 
-msgid "view.ledger"
-msgstr "Журнал"
-
-msgid "view.preimages"
-msgstr "Прежние версии"
-
-msgid "view.runtime"
-msgstr "Среды выполнения"
-
 msgid "view.sessions"
 msgstr "Сессии"
-
-msgid "view.spec"
-msgstr "Статус спецификации"
 
 msgid "view.tasks"
 msgstr "Задачи"
@@ -2437,12 +2302,6 @@ msgstr "Бюджет {consumed}/{budget} · источников {sources} · у
 
 msgid "web.cursor"
 msgstr "Курсор {n}"
-
-msgid "web.deliverables.title"
-msgstr "Результаты"
-
-msgid "web.deliverables.truncated"
-msgstr "Список усечён (показаны только первые 200 записей)."
 
 msgid "web.diff.empty"
 msgstr "(различий нет: все критерии приёмки выполнены)"
@@ -2680,9 +2539,6 @@ msgstr "Обслуживание"
 
 msgid "web.tab.sessions"
 msgstr "Сессии"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Задачи"

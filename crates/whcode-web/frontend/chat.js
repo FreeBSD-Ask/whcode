@@ -46,9 +46,6 @@ const apiUrl = (path, params = {}) => {
   }
   return url;
 };
-const deliverableSection = document.getElementById("chat-deliverables");
-const deliverableList = document.getElementById("deliverable-list");
-const deliverableNote = document.getElementById("deliverable-note");
 const providerSelect = document.getElementById("chat-provider");
 const providerFree = document.getElementById("chat-provider-free");
 const modelSelect = document.getElementById("chat-model");
@@ -432,26 +429,6 @@ const renderApprovals = (requests) => {
   }
 };
 
-// 交付物（FR-772）：累加登记、按首次登记顺序；失败保持隐藏，不用空清单冒充事实。
-const loadDeliverables = async () => {
-  if (!session) return;
-  try {
-    const response = await fetch(apiUrl("/api/deliverables", { session }));
-    if (!response.ok) return;
-    const payload = await response.json();
-    const items = payload.deliverables ?? [];
-    deliverableList.textContent = "";
-    for (const item of items) {
-      const node = document.createElement("li");
-      node.textContent = item.path;
-      deliverableList.appendChild(node);
-    }
-    deliverableNote.hidden = !payload.truncated;
-    deliverableSection.hidden = items.length === 0;
-  } catch {
-    // 网络失败保持原状：不伪造“没有交付物”。
-  }
-};
 
 const refreshApprovals = async () => {
   try {
@@ -776,7 +753,6 @@ form.addEventListener("submit", async (event) => {
     resetLive();
     // 完成后重取投影快照（turn 头状态只由投影裁决；WS 可用时再续传增量）。
     await loadProjectionSnapshot();
-    await loadDeliverables();
   } catch (error) {
     status.textContent = `失败：${error}`;
   } finally {
@@ -789,7 +765,6 @@ if (session) {
   void loadTexts();
   void loadProjectionSnapshot();
   void refreshApprovals();
-  void loadDeliverables();
   void loadModels();
 } else {
   status.textContent = "缺 session 参数（示例：/chat?session=S-1）";

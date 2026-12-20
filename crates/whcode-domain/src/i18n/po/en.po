@@ -191,36 +191,6 @@ msgstr "Session ID."
 msgid "cli.llm.run.trace-level"
 msgstr "Trace level (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Runtime management (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Disable a runtime."
-
-msgid "cli.runtime.disable.name"
-msgstr "Runtime name."
-
-msgid "cli.runtime.enable.about"
-msgstr "Enable a runtime."
-
-msgid "cli.runtime.enable.name"
-msgstr "Runtime name."
-
-msgid "cli.runtime.install.about"
-msgstr "Install a payload."
-
-msgid "cli.runtime.install.name"
-msgstr "Runtime name."
-
-msgid "cli.runtime.list.about"
-msgstr "List runtimes."
-
-msgid "cli.runtime.status.about"
-msgstr "Runtime state."
-
-msgid "cli.runtime.status.name"
-msgstr "Runtime name."
-
 msgid "cli.sdk.about"
 msgstr "Out-of-process SDK (JSON-RPC over stdio; contract contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Show one session."
 
 msgid "cli.session.show.session"
-msgstr "Session ID."
-
-msgid "cli.spec.about"
-msgstr "SDD stages and gates (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze check (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "Session ID."
-
-msgid "cli.spec.converge.about"
-msgstr "Converge check (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "Session ID."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Advance past a gate by hand (FR-312; reason required, contract §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Justification for forcing the gate (required, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "Session ID."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Target stage."
-
-msgid "cli.spec.next.about"
-msgstr "Next stage."
-
-msgid "cli.spec.next.session"
-msgstr "Session ID."
-
-msgid "cli.spec.status.about"
-msgstr "Current stage state (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "Session ID."
-
-msgid "cli.spec.validate.about"
-msgstr "Validate artifacts."
-
-msgid "cli.spec.validate.session"
 msgstr "Session ID."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "restore done: from {source}"
 
 msgid "cui.rewind.done"
 msgstr "Conversation rewound to turn boundary {seq} (events and messages are kept; they are simply no longer in the model context)."
-
-msgid "cui.spec_status"
-msgstr "Session {session}: stage {stage} · cursor {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Detail read failed"
 msgid "gui.detail.hint.events"
 msgstr "Select a row or press e for event detail"
 
-msgid "gui.detail.hint.spec"
-msgstr "Press v validate / z analyze / o converge for gate summary"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Selection out of range"
 
@@ -1096,21 +1015,6 @@ msgstr "Restore"
 
 msgid "gui.op.rewind"
 msgstr "Rewind chat"
-
-msgid "gui.op.runtime.disable"
-msgstr "Disable"
-
-msgid "gui.op.runtime.enable"
-msgstr "Enable"
-
-msgid "gui.op.runtime.install"
-msgstr "Install payload"
-
-msgid "gui.op.spec.force"
-msgstr "Force advance"
-
-msgid "gui.op.spec.next"
-msgstr "Next stage"
 
 msgid "gui.op.unpin"
 msgstr "Unpin"
@@ -1691,9 +1595,6 @@ msgstr "Events"
 msgid "menu.sessions"
 msgstr "Sessions"
 
-msgid "menu.spec"
-msgstr "Spec"
-
 msgid "menu.tasks"
 msgstr "Tasks"
 
@@ -2096,12 +1997,6 @@ msgstr "Session {session} · cursor {from}..{to} (tail ≤ {limit})"
 msgid "summary.none"
 msgstr "none"
 
-msgid "summary.preimages"
-msgstr "Preimages {session} · {count} items"
-
-msgid "summary.spec"
-msgstr "Session {session} · stage {stage} · cursor {cursor} · active task {task}"
-
 msgid "summary.tasks"
 msgstr "Session {session} · total {total} · done {done} · blocked {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "verifying"
 msgid "tui.header.none"
 msgstr "no session"
 
-msgid "tui.ledger.deliverable"
-msgstr "Deliverable"
-
-msgid "tui.ledger.finding"
-msgstr "Finding"
-
-msgid "tui.ledger.intervention"
-msgstr "Intervention"
-
-msgid "tui.ledger.summary"
-msgstr "Todo {todo} · Deliverables {deliverables} · Findings {findings} · Interventions {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Todo"
-
 msgid "tui.no_session"
 msgstr "(no session selected — press j/k)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Chat"
 
-msgid "view.coherence"
-msgstr "Coherence"
-
 msgid "view.context"
 msgstr "Context"
 
@@ -2309,20 +2186,8 @@ msgstr "Diff preview"
 msgid "view.events"
 msgstr "Events"
 
-msgid "view.ledger"
-msgstr "Ledger"
-
-msgid "view.preimages"
-msgstr "Preimages"
-
-msgid "view.runtime"
-msgstr "Runtimes"
-
 msgid "view.sessions"
 msgstr "Sessions"
-
-msgid "view.spec"
-msgstr "Spec status"
 
 msgid "view.tasks"
 msgstr "Tasks"
@@ -2437,12 +2302,6 @@ msgstr "Budget {consumed}/{budget} · sources {sources} · truncated {truncated}
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
-
-msgid "web.deliverables.title"
-msgstr "Deliverables"
-
-msgid "web.deliverables.truncated"
-msgstr "List truncated (showing the first 200 entries only)."
 
 msgid "web.diff.empty"
 msgstr "(no differences: all acceptance criteria pass)"
@@ -2680,9 +2539,6 @@ msgstr "Maintenance"
 
 msgid "web.tab.sessions"
 msgstr "Sessions"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Tasks"

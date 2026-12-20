@@ -191,36 +191,6 @@ msgstr "Oturum kimliği."
 msgid "cli.llm.run.trace-level"
 msgstr "İz düzeyi (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Çalışma ortamı yönetimi (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Bir çalışma ortamını devre dışı bırak."
-
-msgid "cli.runtime.disable.name"
-msgstr "Çalışma ortamı adı."
-
-msgid "cli.runtime.enable.about"
-msgstr "Bir çalışma ortamını etkinleştir."
-
-msgid "cli.runtime.enable.name"
-msgstr "Çalışma ortamı adı."
-
-msgid "cli.runtime.install.about"
-msgstr "Bir yük kur."
-
-msgid "cli.runtime.install.name"
-msgstr "Çalışma ortamı adı."
-
-msgid "cli.runtime.list.about"
-msgstr "Çalışma ortamlarını listele."
-
-msgid "cli.runtime.status.about"
-msgstr "Çalışma ortamı durumu."
-
-msgid "cli.runtime.status.name"
-msgstr "Çalışma ortamı adı."
-
 msgid "cli.sdk.about"
 msgstr "Süreç dışı SDK (stdio üzerinden JSON-RPC; sözleşme contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Bir oturumu göster."
 
 msgid "cli.session.show.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.about"
-msgstr "SDD aşamaları ve geçitleri (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Analiz denetimi (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.converge.about"
-msgstr "Yakınsama denetimi (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Geçidi elle geç (FR-312; gerekçe zorunlu, sözleşme §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Geçidi zorlama gerekçesi (zorunlu, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Hedef aşama."
-
-msgid "cli.spec.next.about"
-msgstr "Sonraki aşama."
-
-msgid "cli.spec.next.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.status.about"
-msgstr "Geçerli aşama durumu (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "Oturum kimliği."
-
-msgid "cli.spec.validate.about"
-msgstr "Eserleri doğrula."
-
-msgid "cli.spec.validate.session"
 msgstr "Oturum kimliği."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "geri yükleme tamam: {source} kaynağından"
 
 msgid "cui.rewind.done"
 msgstr "Sohbet tur sınırına {seq} geri sarıldı (olaylar ve mesajlar korunur; yalnızca model bağlamında artık yer almazlar)."
-
-msgid "cui.spec_status"
-msgstr "Oturum {session}: aşama {stage} · imleç {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] durum={status} imleç={cursor}"
@@ -881,9 +803,6 @@ msgstr "Ayrıntı okunamadı"
 msgid "gui.detail.hint.events"
 msgstr "Bir satır seçin veya olay ayrıntısı için e'ye basın"
 
-msgid "gui.detail.hint.spec"
-msgstr "Geçit özeti için v validate / z analyze / o converge tuşlarına basın"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Seçim aralık dışında"
 
@@ -1096,21 +1015,6 @@ msgstr "Geri yükle"
 
 msgid "gui.op.rewind"
 msgstr "Sohbeti geri sar"
-
-msgid "gui.op.runtime.disable"
-msgstr "Devre dışı bırak"
-
-msgid "gui.op.runtime.enable"
-msgstr "Etkinleştir"
-
-msgid "gui.op.runtime.install"
-msgstr "Yükü kur"
-
-msgid "gui.op.spec.force"
-msgstr "Zorla ilerlet"
-
-msgid "gui.op.spec.next"
-msgstr "Sonraki aşama"
 
 msgid "gui.op.unpin"
 msgstr "Sabitlemeyi kaldır"
@@ -1691,9 +1595,6 @@ msgstr "Olaylar"
 msgid "menu.sessions"
 msgstr "Oturumlar"
 
-msgid "menu.spec"
-msgstr "Spec"
-
 msgid "menu.tasks"
 msgstr "Görevler"
 
@@ -2096,12 +1997,6 @@ msgstr "Oturum {session} · imleç {from}..{to} (kuyruk ≤ {limit})"
 msgid "summary.none"
 msgstr "yok"
 
-msgid "summary.preimages"
-msgstr "Ön görüntüler {session} · {count} öğe"
-
-msgid "summary.spec"
-msgstr "Oturum {session} · aşama {stage} · imleç {cursor} · etkin görev {task}"
-
 msgid "summary.tasks"
 msgstr "Oturum {session} · toplam {total} · bitti {done} · engelli {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "doğrulanıyor"
 msgid "tui.header.none"
 msgstr "oturum yok"
 
-msgid "tui.ledger.deliverable"
-msgstr "Teslimat"
-
-msgid "tui.ledger.finding"
-msgstr "Bulgu"
-
-msgid "tui.ledger.intervention"
-msgstr "Müdahale"
-
-msgid "tui.ledger.summary"
-msgstr "Yapılacaklar {todo} · Teslimatlar {deliverables} · Bulgular {findings} · Müdahaleler {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Yapılacaklar"
-
 msgid "tui.no_session"
 msgstr "(oturum seçilmedi — j/k tuşlarına basın)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Sohbet"
 
-msgid "view.coherence"
-msgstr "Tutarlılık"
-
 msgid "view.context"
 msgstr "Bağlam"
 
@@ -2309,20 +2186,8 @@ msgstr "Diff önizlemesi"
 msgid "view.events"
 msgstr "Olaylar"
 
-msgid "view.ledger"
-msgstr "Defter"
-
-msgid "view.preimages"
-msgstr "Ön görüntüler"
-
-msgid "view.runtime"
-msgstr "Çalışma ortamları"
-
 msgid "view.sessions"
 msgstr "Oturumlar"
-
-msgid "view.spec"
-msgstr "Spec durumu"
 
 msgid "view.tasks"
 msgstr "Görevler"
@@ -2437,12 +2302,6 @@ msgstr "Bütçe {consumed}/{budget} · kaynak {sources} · kırpıldı {truncate
 
 msgid "web.cursor"
 msgstr "İmleç {n}"
-
-msgid "web.deliverables.title"
-msgstr "Teslimatlar"
-
-msgid "web.deliverables.truncated"
-msgstr "Liste kırpıldı (yalnızca ilk 200 girdi gösteriliyor)."
 
 msgid "web.diff.empty"
 msgstr "(fark yok: tüm kabul ölçütleri geçiyor)"
@@ -2680,9 +2539,6 @@ msgstr "Bakım"
 
 msgid "web.tab.sessions"
 msgstr "Oturumlar"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Görevler"

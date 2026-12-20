@@ -90,12 +90,6 @@ pub enum Command {
         #[arg(long)]
         provider: Option<String>,
     },
-    /// 状态快照（FR-314）。
-    Status {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-    },
     /// 任务查询与控制（FR-401/408）。
     Task {
         #[command(subcommand)]
@@ -106,11 +100,6 @@ pub enum Command {
         #[command(subcommand)]
         command: ContextCommand,
     },
-    /// SDD 阶段与门禁（FR-307—312）。
-    Spec {
-        #[command(subcommand)]
-        command: SpecCommand,
-    },
     /// 事件查询与导出（FR-202/205）。
     Events {
         #[command(subcommand)]
@@ -120,11 +109,6 @@ pub enum Command {
     Db {
         #[command(subcommand)]
         command: DbCommand,
-    },
-    /// 运行时管理（FR-701—710；M8）。
-    Runtime {
-        #[command(subcommand)]
-        command: RuntimeCommand,
     },
     /// 内置字体安装与终端声明检测（FR-717；本机资源命令，不触库、无工作区）。
     Font {
@@ -641,56 +625,6 @@ pub enum ContextCommand {
     },
 }
 
-/// SDD 子命令（FR-307—312）。
-#[derive(Debug, Clone, PartialEq, Subcommand)]
-pub enum SpecCommand {
-    /// 当前阶段状态（FR-314）。
-    Status {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-    },
-    /// 下一阶段（缺省沿状态机成功转换推进；`--to` 显式指定目标，FR-308）。
-    Next {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-        /// 目标阶段（缺省取状态机后继）。
-        #[arg(long)]
-        to: Option<String>,
-    },
-    /// 校验产物。
-    Validate {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-    },
-    /// Analyze 检查（FR-306）。
-    Analyze {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-    },
-    /// Converge 核对（FR-310/311）。
-    Converge {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-    },
-    /// 人工越过门禁（FR-312；reason 必填，契约 §2-3）。
-    ForceAdvance {
-        /// 会话 ID。
-        #[arg(long)]
-        session: String,
-        /// 目标阶段。
-        #[arg(long)]
-        to: String,
-        /// 强制放行理由（必填，FR-312）。
-        #[arg(long)]
-        reason: String,
-    },
-}
-
 /// 事件子命令（FR-202/205）。
 #[derive(Debug, Clone, PartialEq, Subcommand)]
 pub enum EventsCommand {
@@ -780,46 +714,6 @@ pub enum DbCommand {
         /// 只读 SQL（SELECT/WITH 开头）。
         #[arg(long)]
         query: String,
-    },
-}
-
-/// 运行时子命令（FR-701—710；语义属 M8）。
-#[derive(Debug, Clone, PartialEq, Subcommand)]
-pub enum RuntimeCommand {
-    /// 运行时清单。
-    List,
-    /// 运行时状态。
-    Status {
-        /// 运行时名。
-        #[arg(long)]
-        name: String,
-    },
-    /// 启用运行时。
-    Enable {
-        /// 运行时名。
-        #[arg(long)]
-        name: String,
-    },
-    /// 禁用运行时。
-    Disable {
-        /// 运行时名。
-        #[arg(long)]
-        name: String,
-    },
-    /// 安装 payload（本地文件；FR-703 哈希比对先于登记，T395）。
-    Install {
-        /// 运行时名。
-        #[arg(long)]
-        name: String,
-        /// 版本号。
-        #[arg(long)]
-        version: String,
-        /// 声明的内容哈希（fnv64，与应用层本地计算比对）。
-        #[arg(long)]
-        hash: String,
-        /// 本地 payload 文件路径（不做网络下载，ADR-089 限制）。
-        #[arg(long)]
-        payload: String,
     },
 }
 
@@ -1111,7 +1005,6 @@ mod tests {
                 "cli.session.about",
                 "cli.db.purge.dry-run",
                 "cli.font.install.from",
-                "cli.spec.force-advance.reason",
             ] {
                 assert!(
                     texts.try_resolve(key).is_some(),
@@ -1268,39 +1161,6 @@ mod tests {
                     budget: Some(2048),
                     ..
                 }
-            }
-        ));
-    }
-
-    #[test]
-    fn force_advance_requires_reason_per_contract() {
-        // 契约 §2-3：force-advance 必须要求 --reason（缺 reason 解析失败）。
-        let result = parse([
-            "whcode",
-            "spec",
-            "force-advance",
-            "--session",
-            "S-1",
-            "--to",
-            "plan",
-        ]);
-        assert!(result.is_err(), "缺 --reason 必须解析失败（FR-312）");
-        let cli = parse([
-            "whcode",
-            "spec",
-            "force-advance",
-            "--session",
-            "S-1",
-            "--to",
-            "plan",
-            "--reason",
-            "阻塞解除",
-        ])
-        .expect("带 reason 合法");
-        assert!(matches!(
-            cli.command,
-            Command::Spec {
-                command: SpecCommand::ForceAdvance { .. }
             }
         ));
     }

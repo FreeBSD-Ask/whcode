@@ -48,10 +48,6 @@ pub enum GuiAction {
     ModelCatalogue,
     /// 事件详情（ADR-091／FR-799：`e` 键／事件行点击 → events.show）。
     EventDetail,
-    /// Spec 门禁摘要（ADR-091／FR-799：`v`／`z`／`o` → spec.* 只读面）。
-    SpecGateValidate,
-    SpecGateAnalyze,
-    SpecGateConverge,
     /// 退出（`q`／Esc）。
     Quit,
 }
@@ -74,9 +70,6 @@ pub fn surface_of(action: GuiAction) -> &'static str {
         GuiAction::SessionPlanSet => "session.plan",
         GuiAction::ModelCatalogue => "llm.models",
         GuiAction::EventDetail => "events.show",
-        GuiAction::SpecGateValidate => "spec.validate",
-        GuiAction::SpecGateAnalyze => "spec.analyze",
-        GuiAction::SpecGateConverge => "spec.converge",
         GuiAction::Quit => "app.quit",
     }
 }
@@ -89,13 +82,8 @@ fn view_surface(view: ViewId) -> &'static str {
         ViewId::Tasks => "view.tasks",
         ViewId::Context => "view.context",
         ViewId::Events => "view.events",
-        ViewId::Spec => "view.spec",
         ViewId::Diff => "view.diff",
         ViewId::Chat => "view.chat",
-        ViewId::Ledger => "view.ledger",
-        ViewId::Preimages => "view.preimages",
-        ViewId::Coherence => "view.coherence",
-        ViewId::Runtime => "view.runtime",
     }
 }
 
@@ -112,7 +100,6 @@ mod tests {
             GuiAction::SelectView(ViewId::Tasks),
             GuiAction::SelectView(ViewId::Context),
             GuiAction::SelectView(ViewId::Events),
-            GuiAction::SelectView(ViewId::Spec),
             GuiAction::SelectView(ViewId::Diff),
             GuiAction::SelectView(ViewId::Chat),
             GuiAction::NextSession,
@@ -129,9 +116,7 @@ mod tests {
             GuiAction::SessionPlanSet,
             GuiAction::ModelCatalogue,
             GuiAction::EventDetail,
-            GuiAction::SpecGateValidate,
-            GuiAction::SpecGateAnalyze,
-            GuiAction::SpecGateConverge,
+            GuiAction::EventDetail,
             GuiAction::Quit,
         ];
         for action in actions {
@@ -152,7 +137,6 @@ mod tests {
             GuiAction::SelectView(ViewId::Tasks),
             GuiAction::SelectView(ViewId::Context),
             GuiAction::SelectView(ViewId::Events),
-            GuiAction::SelectView(ViewId::Spec),
             GuiAction::SelectView(ViewId::Diff),
             GuiAction::SelectView(ViewId::Chat),
             GuiAction::NextSession,
@@ -177,7 +161,7 @@ mod tests {
     /// 白名单外的写/破坏性面不得在 GUI 出现已实现，如 `settings.cert.write`。
     #[test]
     fn gui_implemented_surfaces_are_reads_or_whitelisted_writes() {
-        const WRITES: [&str; 25] = [
+        const WRITES: [&str; 23] = [
             "session.new",
             "session.rename",
             "session.archive",
@@ -193,9 +177,6 @@ mod tests {
             "session.rewind",
             "session.restore",
             "session.plan",
-            // ADR-092／FR-800 批 1：SDD 阶段推进两面入白名单（reason 必填＋审计同源）。
-            "spec.next",
-            "spec.force-advance",
             // ADR-092／FR-800 批 2：运行时管理三面入白名单（审计由 app 落表，不联网）。
             "runtime.enable",
             "runtime.disable",
@@ -275,8 +256,7 @@ mod tests {
         assert_eq!(theme, crate::GuiTheme::EinkDay, "六步必须回原位");
     }
 
-    /// Task 179：GUI 清单只映射六视图与显式刷新、主题、退出，不出现运行时等被
-    /// `six_view_scope` 排除的面。
+    /// Task 179：GUI 清单只映射已登记视图与显式刷新、主题、退出，不出现未登记的面。
     #[test]
     fn gui_actions_stay_within_six_view_scope() {
         for action in [
@@ -287,37 +267,21 @@ mod tests {
             let id = surface_of(action);
             assert!(find(id).is_some(), "{id} 必须已登记");
         }
-        // ADR-092／FR-800 批 2：runtime.list 的 GUI 面已由排除翻转为已实现，
-        // 该测试保留“其余动作仍在范围内”的语义，不再断言 runtime.list 排除。
-        let runtime = find("runtime.list").expect("runtime.list 已登记");
-        assert!(
-            matches!(
-                runtime.support(FrontendId::Gui),
-                Support::Implemented { .. }
-            ),
-            "runtime.list 的 GUI 面应已实现（ADR-092 批 2）"
-        );
     }
 
-    /// ADR-091／FR-799：4 个 Read 面的 GUI 状态必须是已实现（锚点指向真实函数），
+    /// ADR-091／FR-799：Read 面的 GUI 状态必须是已实现（锚点指向真实函数），
     /// 且经 GuiAction 可达；锁定翻转不回退。
     #[test]
     fn gui_read_surfaces_are_implemented_and_reachable() {
-        for (action, id) in [
-            (GuiAction::EventDetail, "events.show"),
-            (GuiAction::SpecGateValidate, "spec.validate"),
-            (GuiAction::SpecGateAnalyze, "spec.analyze"),
-            (GuiAction::SpecGateConverge, "spec.converge"),
-        ] {
-            assert_eq!(surface_of(action), id);
-            let entry = find(id).unwrap_or_else(|| panic!("{id} 未登记"));
-            assert_eq!(entry.effect, EffectClass::Read, "{id} 必须是 Read 面");
-            match entry.support(FrontendId::Gui) {
-                Support::Implemented { anchor } => {
-                    assert!(!anchor.is_empty(), "{id} 的 GUI 锚点不得为空");
-                }
-                other => panic!("{id} 的 GUI 状态异常：{other:?}"),
+        let (action, id) = (GuiAction::EventDetail, "events.show");
+        assert_eq!(surface_of(action), id);
+        let entry = find(id).unwrap_or_else(|| panic!("{id} 未登记"));
+        assert_eq!(entry.effect, EffectClass::Read, "{id} 必须是 Read 面");
+        match entry.support(FrontendId::Gui) {
+            Support::Implemented { anchor } => {
+                assert!(!anchor.is_empty(), "{id} 的 GUI 锚点不得为空");
             }
+            other => panic!("{id} 的 GUI 状态异常：{other:?}"),
         }
     }
 }

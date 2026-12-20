@@ -10,9 +10,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 
-use crate::views::{
-    DiffLine, EventRow, LedgerRow, LedgerSection, PreimageItem, SessionRow, TaskRow,
-};
+use crate::views::{DiffLine, EventRow, SessionRow, TaskRow};
 use whcode_domain::i18n::I18n;
 
 use crate::{Theme, TuiState, UiEvent, ViewId, ViewSnapshot, draw_frame};
@@ -46,12 +44,11 @@ impl FakeProbe {
     }
 }
 
-/// 视图切换键（`1`—`9`、`0`；第 10 视图取 `0`，T392；第 11 视图取 `-`，T406）。
+/// 视图切换键（`1`—`9`、`0`；第 10 视图取 `0`，T392）。
 pub fn view_switch_key(view: ViewId) -> char {
     let index = view.index();
     match index {
         10 => '0',
-        11 => '-',
         _ => {
             char::from_digit(u32::try_from(index).expect("序号在 u32 内"), 10).expect("十进制数字")
         }
@@ -147,32 +144,7 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                 },
             ];
         }
-        ViewId::Spec => {
-            snapshot.spec_status = "阶段：design · 门禁 4/4 通过 · 产物 v3".into();
-        }
         ViewId::Chat => {}
-        ViewId::Ledger => {
-            snapshot.ledger = vec![
-                LedgerRow {
-                    section: LedgerSection::Todo,
-                    section_label: "待办".into(),
-                    status: "in_progress".into(),
-                    text: "接线台账视图".into(),
-                },
-                LedgerRow {
-                    section: LedgerSection::Deliverable,
-                    section_label: "交付物".into(),
-                    status: "seq=3".into(),
-                    text: "docs/adr/ADR-080-findings-ledger.md".into(),
-                },
-                LedgerRow {
-                    section: LedgerSection::Finding,
-                    section_label: "发现".into(),
-                    status: "open v1".into(),
-                    text: "FND-1 [high] 缺失败路径".into(),
-                },
-            ];
-        }
         ViewId::Diff => {
             snapshot.diff = vec![
                 DiffLine {
@@ -189,36 +161,6 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                 },
             ];
         }
-        ViewId::Preimages => {
-            snapshot.summary = "前像 S-1 · 共 2 条".into();
-            snapshot.preimages = vec![
-                PreimageItem {
-                    id: "P-1".into(),
-                    exec_id: "TX-100".into(),
-                    path: "src/lib.rs".into(),
-                    size_bytes: 128,
-                    has_content: true,
-                    skipped_reason: None,
-                },
-                PreimageItem {
-                    id: "P-2".into(),
-                    exec_id: "TX-101".into(),
-                    path: "big.bin".into(),
-                    size_bytes: 4_096,
-                    has_content: false,
-                    skipped_reason: Some("too_large".into()),
-                },
-            ];
-        }
-        ViewId::Coherence => {
-            snapshot.coherence_report = "supported · 规则 45 · 反例 1 · 未知 2
-phase=pre
-report=COH-1
-反例 COH-M1-06: 示例"
-                .into();
-        }
-        // ADR-092／FR-800 批 2：运行时视图无快照行（数据经 ViewSource 独立读接口）。
-        ViewId::Runtime => {}
     }
     snapshot
 }

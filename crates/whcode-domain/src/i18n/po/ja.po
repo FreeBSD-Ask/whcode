@@ -191,36 +191,6 @@ msgstr "セッション ID。"
 msgid "cli.llm.run.trace-level"
 msgstr "トレースレベル（off/metadata/redacted/full）。"
 
-msgid "cli.runtime.about"
-msgstr "ランタイムの管理（FR-701—710、M8）。"
-
-msgid "cli.runtime.disable.about"
-msgstr "ランタイムを無効にします。"
-
-msgid "cli.runtime.disable.name"
-msgstr "ランタイム名。"
-
-msgid "cli.runtime.enable.about"
-msgstr "ランタイムを有効にします。"
-
-msgid "cli.runtime.enable.name"
-msgstr "ランタイム名。"
-
-msgid "cli.runtime.install.about"
-msgstr "ペイロードをインストールします。"
-
-msgid "cli.runtime.install.name"
-msgstr "ランタイム名。"
-
-msgid "cli.runtime.list.about"
-msgstr "ランタイムを一覧表示します。"
-
-msgid "cli.runtime.status.about"
-msgstr "ランタイムの状態。"
-
-msgid "cli.runtime.status.name"
-msgstr "ランタイム名。"
-
 msgid "cli.sdk.about"
 msgstr "SDK（stdio 上の JSON-RPC；契約 contracts/sdk-jsonrpc.md、ADR-071）。"
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "セッションを 1 件表示します。"
 
 msgid "cli.session.show.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.about"
-msgstr "SDD のステージとゲート（FR-307—312）。"
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze チェック（FR-306）。"
-
-msgid "cli.spec.analyze.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.converge.about"
-msgstr "Converge チェック（FR-310/311）。"
-
-msgid "cli.spec.converge.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.force-advance.about"
-msgstr "ゲートを手動で通過します（FR-312。reason は必須、契約 §2-3）。"
-
-msgid "cli.spec.force-advance.reason"
-msgstr "ゲートを強制通過する理由（必須、FR-312）。"
-
-msgid "cli.spec.force-advance.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.force-advance.to"
-msgstr "移動先のステージ。"
-
-msgid "cli.spec.next.about"
-msgstr "次のステージ。"
-
-msgid "cli.spec.next.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.status.about"
-msgstr "現在のステージ状態（FR-314）。"
-
-msgid "cli.spec.status.session"
-msgstr "セッション ID。"
-
-msgid "cli.spec.validate.about"
-msgstr "成果物を検証します。"
-
-msgid "cli.spec.validate.session"
 msgstr "セッション ID。"
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "復元が完了しました：{source} から"
 
 msgid "cui.rewind.done"
 msgstr "会話を turn 境界 {seq} まで巻き戻しました（イベントとメッセージは保持され、モデルの文脈から外れるだけです）。"
-
-msgid "cui.spec_status"
-msgstr "セッション {session}：ステージ {stage} · カーソル {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "詳細の読み取り失敗"
 msgid "gui.detail.hint.events"
 msgstr "行を選択または e キーでイベント詳細"
 
-msgid "gui.detail.hint.spec"
-msgstr "v 検証 / z 分析 / o 収束 でゲート概要"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "選択が範囲外です"
 
@@ -1096,21 +1015,6 @@ msgstr "復元"
 
 msgid "gui.op.rewind"
 msgstr "会話巻き戻し"
-
-msgid "gui.op.runtime.disable"
-msgstr "無効化"
-
-msgid "gui.op.runtime.enable"
-msgstr "有効化"
-
-msgid "gui.op.runtime.install"
-msgstr "payload 登録"
-
-msgid "gui.op.spec.force"
-msgstr "強制通過"
-
-msgid "gui.op.spec.next"
-msgstr "次の段階へ"
 
 msgid "gui.op.unpin"
 msgstr "ピン留めを解除"
@@ -1691,9 +1595,6 @@ msgstr "イベント"
 msgid "menu.sessions"
 msgstr "セッション"
 
-msgid "menu.spec"
-msgstr "仕様"
-
 msgid "menu.tasks"
 msgstr "タスク"
 
@@ -2096,12 +1997,6 @@ msgstr "セッション {session} · カーソル {from}..{to}（末尾 {limit} 
 msgid "summary.none"
 msgstr "なし"
 
-msgid "summary.preimages"
-msgstr "前期像 {session} · 全{count}件"
-
-msgid "summary.spec"
-msgstr "セッション {session} · ステージ {stage} · カーソル {cursor} · アクティブタスク {task}"
-
 msgid "summary.tasks"
 msgstr "セッション {session} · 合計 {total} · 完了 {done} · ブロック {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "検証中"
 msgid "tui.header.none"
 msgstr "セッション未選択"
 
-msgid "tui.ledger.deliverable"
-msgstr "成果物"
-
-msgid "tui.ledger.finding"
-msgstr "指摘"
-
-msgid "tui.ledger.intervention"
-msgstr "介入"
-
-msgid "tui.ledger.summary"
-msgstr "タスク {todo} · 成果物 {deliverables} · 指摘 {findings}· 介入 {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "タスク"
-
 msgid "tui.no_session"
 msgstr "（セッション未選択 — j/k で選択）"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "チャット"
 
-msgid "view.coherence"
-msgstr "十分性"
-
 msgid "view.context"
 msgstr "コンテキスト"
 
@@ -2309,20 +2186,8 @@ msgstr "差分プレビュー"
 msgid "view.events"
 msgstr "イベント"
 
-msgid "view.ledger"
-msgstr "台帳"
-
-msgid "view.preimages"
-msgstr "ファイル前期像"
-
-msgid "view.runtime"
-msgstr "ランタイム"
-
 msgid "view.sessions"
 msgstr "セッション"
-
-msgid "view.spec"
-msgstr "Spec ステータス"
 
 msgid "view.tasks"
 msgstr "タスク"
@@ -2437,12 +2302,6 @@ msgstr "予算 {consumed}/{budget} · ソース {sources} · 打ち切り {trunc
 
 msgid "web.cursor"
 msgstr "カーソル {n}"
-
-msgid "web.deliverables.title"
-msgstr "成果物"
-
-msgid "web.deliverables.truncated"
-msgstr "一覧は切り詰められています（先頭 200 件のみ表示）。"
 
 msgid "web.diff.empty"
 msgstr "（差分なし：すべての受け入れ条件を満たしています）"
@@ -2680,9 +2539,6 @@ msgstr "メンテナンス"
 
 msgid "web.tab.sessions"
 msgstr "セッション"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "タスク"

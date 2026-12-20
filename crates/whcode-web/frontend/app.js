@@ -358,7 +358,6 @@ function selectSession(sessionId) {
   window.history.replaceState(null, "", url);
   updateSessionHighlight();
   loadTasks().catch(() => {});
-  loadStatus().catch(() => {});
   pollEvents().catch(() => {});
 }
 
@@ -520,19 +519,6 @@ async function pollEvents() {
   }
 }
 
-// 状态快照（FR-314）。
-async function loadStatus() {
-  const session = state.session;
-  if (!session) {
-    return;
-  }
-  const data = await fetchJson(`/api/status?session=${encodeURIComponent(session)}`);
-  if (session !== state.session) {
-    return; // 会话已切换：丢弃过期响应
-  }
-  el("spec-status").textContent = JSON.stringify(data, null, 2);
-}
-
 // ---- 写命令（FR-609）：会话、任务、清理与运行时 ----
 // 每条命令与服务端 `POST /api/*` 一一对应，语义与 CUI 相同（FR-604）：
 // 破坏性操作先预览，确认按钮在预览成功后才启用；删除当前会话后清空选择。
@@ -621,7 +607,6 @@ async function confirmDeleteCurrentSession() {
     state.cursor = 0;
     el("event-log").textContent = "";
     el("task-list").textContent = "";
-    el("spec-status").textContent = "";
     const url = new URL(window.location.href);
     url.searchParams.delete("session");
     window.history.replaceState(null, "", url);
@@ -732,7 +717,6 @@ async function pollLoop() {
   try {
     await loadSessions();
     await pollEvents();
-    await loadStatus();
     pollTicks += 1;
     if (pollTicks % 15 === 0) {
       await loadTasks(); // 任务变化低频：每 15 个轮询（≈15s）刷新一次

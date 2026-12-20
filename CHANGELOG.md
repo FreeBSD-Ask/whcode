@@ -13,6 +13,49 @@
 
 ### 变更
 
+- **spec 视图与命令面退役（2026-12-19，TB-22 第七批／ADR-131）**：删除 `view.spec`、
+  `spec.status`（含顶层 `whcode status` 与 `GET /api/status`）、`spec.next`／`validate`／
+  `analyze`／`converge`／`force-advance` 的 SurfaceEntry，CUI `spec` 子命令与 `status`，
+  Web 六条路由，GUI spec 视图与操作模式，TUI spec 视图与五个键位，`ViewId::Spec`
+  （视图数 7→6，切换键为 `1`—`6`），以及 `whcode-app::spec` 模块（`spec.rs` 与
+  `spec_cmd.rs`）。`whcode-speckit` 解析／校验引擎与 `whcode-xtask coherence` 内部门禁保留。
+  删除前状态归档于 tag `archive/spec-surfaces-2026-12-19`。相关 i18n 键待统一清理。
+- **runtime 命令面退役（2026-12-18，TB-22 第六批／ADR-131）**：删除 `runtime.list`、
+  `runtime.status`、`runtime.enable`、`runtime.disable`、`runtime.install` 五个 SurfaceEntry、
+  CUI `runtime` 子命令、Web 五条路由与 GUI 操作模式；保留 runtime 声明清单、执行引擎、
+  doctor／快照读取与 `runtime_state` 表。删除前状态归档于 tag
+  `archive/runtime-commands-2026-12-18`。相关 i18n 键待统一清理。
+- **运行时视图退役（2026-12-18，TB-22 第五批／ADR-131）**：删除 `view.runtime` 的
+  SurfaceEntry、`ViewId::Runtime`（视图数 8→7，数字键切换收缩为 `1`—`7`）、GUI 运行时
+  面板与状态字段、TUI／Web 映射；runtime 的声明清单、执行引擎与 doctor 读取保留，
+  `runtime.*` 命令面按下一子批处理。删除前状态归档于 tag
+  `archive/admin-surfaces-runtime-view-2026-12-18`。相关 i18n 键待统一清理。
+- **前像视图退役（2026-12-18，TB-22 第四批／ADR-131）**：删除 `view.preimages` 的
+  SurfaceEntry、`ViewId::Preimages`（视图数 9→8，`8` 键切运行时）、GUI 命令面板项、
+  TUI／Web 映射与 Web `GET /api/preimages` 路由；前像生成与 `session.restore`／`rewind`／
+  `fork` 保留，TUI 的 `V` 恢复键改为全局可达（不再依赖前像视图）。同时清除台账批次遗漏的
+  两条 `/api/ledger` 前端映射。删除前状态归档于 tag
+  `archive/admin-surfaces-preimages-2026-12-18`。相关 i18n 键待统一清理。
+- **充分性视图退役（2026-12-17，TB-22 第三批／ADR-131）**：删除 `view.coherence` 的
+  SurfaceEntry、`ViewId::Coherence`（视图数 10→9，切换键为 `1`—`9`）、GUI 命令面板项、
+  TUI／Web 映射、Web `GET /api/coherence` 路由与视图读取；`whcode-xtask coherence`
+  内部门禁与应用层只读查询保留。删除前状态归档于 tag
+  `archive/admin-surfaces-coherence-2026-12-17`。相关 i18n 键待统一清理。
+- **台账视图退役（2026-12-17，TB-22 第二批／ADR-131）**：删除 `view.ledger` 的
+  SurfaceEntry、`ViewId::Ledger`（视图数 11→10，切换键重排为 `1`—`9`、`0`）、GUI 命令
+  面板项、TUI／Web 映射与 Web `GET /api/ledger` 路由；`whcode-xtask coherence` 内部门禁
+  与台账聚合用到的应用层只读函数保留。删除前状态归档于 tag
+  `archive/admin-surfaces-ledger-2026-12-17`。相关 i18n 键待统一清理。
+- **交付物独立视图退役（2026-12-17，TB-22 第一批／ADR-131）**：删除 `view.deliverables`
+  的独立登记、Web `/api/deliverables` 端点与对话页交付物卡片，以及 TUI／Web 的对应映射；
+  `present_deliverables` 工具、交付物数据与台账聚合保留（台账内的交付物节归后续 ledger
+  批次）。删除前状态归档于 tag `archive/admin-surfaces-deliverables-2026-12-17`。
+  相关 i18n 键暂留目录，待 i18n 清理批次统一删除。
+- **UI 面登记表与矩阵生成器（2026-12-17，T482／FR-851／ADR-131）**：新增
+  `docs/matrices/ui-surface-registry.toml` 作为单一事实源，`whcode-xtask ui-matrix
+  check／migrate／generate` 校验并生成 `zcode4-ui-parity.md` 与 `feature-parity.md`；
+  能力矩阵的“部分”统一更名为“已排除”；矩阵 v2 以四端状态登记，123 个面中 312 个端单元
+  显式标为未登记。
 - **NFR-205／NFR-206 迁 Rust，删除 `measure-nfr-budgets.py`（2026-12-16，ADR-130）**：
   nfr205（真实控制台 TUI 空闲 10 s CPU ≤ 0.5%）由 pywin32 `AttachConsole` 改为
   portable-pty（ConPTY）驱动 TUI＋sysinfo 采样，判据只取空闲窗口，`q` 响应记入 `quit_via_q`

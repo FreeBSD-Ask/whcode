@@ -32,8 +32,7 @@ fn cui_capabilities(command: &Command) -> Vec<Capability> {
             Capability::TaskRetry,
             Capability::TaskAbort,
         ],
-        Command::Spec { .. } => vec![Capability::SpecAdvance],
-        Command::Status { .. } | Command::Events { .. } => vec![Capability::SessionRead],
+        Command::Events { .. } => vec![Capability::SessionRead],
         _ => vec![],
     }
 }
@@ -44,9 +43,7 @@ fn cui_command_tree_routes_to_app_capabilities() {
     let commands: Vec<Command> = vec![
         serde_parse(["whcode", "session", "new", "--title", "t"]).command,
         serde_parse(["whcode", "task", "list", "--session", "S-1"]).command,
-        serde_parse(["whcode", "spec", "status", "--session", "S-1"]).command,
         serde_parse(["whcode", "events", "list", "--session", "S-1"]).command,
-        serde_parse(["whcode", "status", "--session", "S-1"]).command,
     ];
     for command in &commands {
         let capabilities = cui_capabilities(command);

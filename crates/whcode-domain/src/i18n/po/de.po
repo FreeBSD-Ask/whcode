@@ -191,36 +191,6 @@ msgstr "Sitzungs-ID."
 msgid "cli.llm.run.trace-level"
 msgstr "Stufe der Ablaufverfolgung (off/metadata/redacted/full)."
 
-msgid "cli.runtime.about"
-msgstr "Verwaltung der Laufzeitumgebungen (FR-701—710; M8)."
-
-msgid "cli.runtime.disable.about"
-msgstr "Laufzeitumgebung deaktivieren."
-
-msgid "cli.runtime.disable.name"
-msgstr "Name der Laufzeitumgebung."
-
-msgid "cli.runtime.enable.about"
-msgstr "Laufzeitumgebung aktivieren."
-
-msgid "cli.runtime.enable.name"
-msgstr "Name der Laufzeitumgebung."
-
-msgid "cli.runtime.install.about"
-msgstr "Ein Payload installieren."
-
-msgid "cli.runtime.install.name"
-msgstr "Name der Laufzeitumgebung."
-
-msgid "cli.runtime.list.about"
-msgstr "Laufzeitumgebungen auflisten."
-
-msgid "cli.runtime.status.about"
-msgstr "Zustand der Laufzeitumgebung."
-
-msgid "cli.runtime.status.name"
-msgstr "Name der Laufzeitumgebung."
-
 msgid "cli.sdk.about"
 msgstr "SDK (JSON-RPC über stdio; Vertrag contracts/sdk-jsonrpc.md, ADR-071)."
 
@@ -324,51 +294,6 @@ msgid "cli.session.show.about"
 msgstr "Eine Sitzung anzeigen."
 
 msgid "cli.session.show.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.about"
-msgstr "SDD-Phasen und Gates (FR-307—312)."
-
-msgid "cli.spec.analyze.about"
-msgstr "Analyze-Prüfung (FR-306)."
-
-msgid "cli.spec.analyze.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.converge.about"
-msgstr "Converge-Abgleich (FR-310/311)."
-
-msgid "cli.spec.converge.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.force-advance.about"
-msgstr "Ein Gate von Hand überschreiten (FR-312; Begründung erforderlich, Vertrag §2-3)."
-
-msgid "cli.spec.force-advance.reason"
-msgstr "Begründung für das erzwungene Überschreiten des Gates (erforderlich, FR-312)."
-
-msgid "cli.spec.force-advance.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.force-advance.to"
-msgstr "Zielphase."
-
-msgid "cli.spec.next.about"
-msgstr "Nächste Phase."
-
-msgid "cli.spec.next.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.status.about"
-msgstr "Aktueller Zustand der Phase (FR-314)."
-
-msgid "cli.spec.status.session"
-msgstr "Sitzungs-ID."
-
-msgid "cli.spec.validate.about"
-msgstr "Artefakte prüfen."
-
-msgid "cli.spec.validate.session"
 msgstr "Sitzungs-ID."
 
 msgid "cli.status.about"
@@ -583,9 +508,6 @@ msgstr "Wiederherstellung abgeschlossen: Quelle {source}"
 
 msgid "cui.rewind.done"
 msgstr "Unterhaltung auf die Turn-Grenze {seq} zurückgesetzt (Ereignisse und Nachrichten bleiben erhalten, nur nicht mehr im Modellkontext)."
-
-msgid "cui.spec_status"
-msgstr "Sitzung {session}: Phase {stage} · Cursor {cursor}"
 
 msgid "cui.status_line"
 msgstr "{session} {title} [{stage}] status={status} cursor={cursor}"
@@ -881,9 +803,6 @@ msgstr "Details konnten nicht gelesen werden"
 msgid "gui.detail.hint.events"
 msgstr "Zeile auswählen oder e drücken für Ereignisdetails"
 
-msgid "gui.detail.hint.spec"
-msgstr "v Validierung / z Analyse / o Konvergenz für Gate-Zusammenfassung drücken"
-
 msgid "gui.detail.index_out_of_range"
 msgstr "Auswahl außerhalb des Bereichs"
 
@@ -1096,21 +1015,6 @@ msgstr "Wiederherstellen"
 
 msgid "gui.op.rewind"
 msgstr "Chat zurücksetzen"
-
-msgid "gui.op.runtime.disable"
-msgstr "Deaktivieren"
-
-msgid "gui.op.runtime.enable"
-msgstr "Aktivieren"
-
-msgid "gui.op.runtime.install"
-msgstr "Payload registrieren"
-
-msgid "gui.op.spec.force"
-msgstr "Gate überschreiben"
-
-msgid "gui.op.spec.next"
-msgstr "Nächste Stufe"
 
 msgid "gui.op.unpin"
 msgstr "Lösen"
@@ -1691,9 +1595,6 @@ msgstr "Ereignisse"
 msgid "menu.sessions"
 msgstr "Sitzungen"
 
-msgid "menu.spec"
-msgstr "Spezifikation"
-
 msgid "menu.tasks"
 msgstr "Aufgaben"
 
@@ -2096,12 +1997,6 @@ msgstr "Sitzung {session} · Cursor {from}..{to} (Ende ≤ {limit})"
 msgid "summary.none"
 msgstr "keine"
 
-msgid "summary.preimages"
-msgstr "Versionen {session} · {count} Einträge"
-
-msgid "summary.spec"
-msgstr "Sitzung {session} · Phase {stage} · Cursor {cursor} · aktive Aufgabe {task}"
-
 msgid "summary.tasks"
 msgstr "Sitzung {session} · gesamt {total} · erledigt {done} · blockiert {blocked}"
 
@@ -2270,21 +2165,6 @@ msgstr "wird verifiziert"
 msgid "tui.header.none"
 msgstr "keine Sitzung"
 
-msgid "tui.ledger.deliverable"
-msgstr "Ergebnis"
-
-msgid "tui.ledger.finding"
-msgstr "Befund"
-
-msgid "tui.ledger.intervention"
-msgstr "Maßnahmen"
-
-msgid "tui.ledger.summary"
-msgstr "Aufgaben {todo} · Ergebnisse {deliverables} · Befunde {findings}· Maßnahmen {interventions}"
-
-msgid "tui.ledger.todo"
-msgstr "Aufgabe"
-
 msgid "tui.no_session"
 msgstr "(keine Sitzung ausgewählt – j/k drücken)"
 
@@ -2297,9 +2177,6 @@ msgstr "{app}  |  {view} ({index}/{count})"
 msgid "view.chat"
 msgstr "Chat"
 
-msgid "view.coherence"
-msgstr "Stichhaltigkeit"
-
 msgid "view.context"
 msgstr "Kontext"
 
@@ -2309,20 +2186,8 @@ msgstr "Diff-Vorschau"
 msgid "view.events"
 msgstr "Ereignisse"
 
-msgid "view.ledger"
-msgstr "Register"
-
-msgid "view.preimages"
-msgstr "Vorherige Versionen"
-
-msgid "view.runtime"
-msgstr "Laufzeitumgebungen"
-
 msgid "view.sessions"
 msgstr "Sitzungen"
-
-msgid "view.spec"
-msgstr "Spezifikationsstatus"
 
 msgid "view.tasks"
 msgstr "Aufgaben"
@@ -2437,12 +2302,6 @@ msgstr "Budget {consumed}/{budget} · Quellen {sources} · gekürzt {truncated}"
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
-
-msgid "web.deliverables.title"
-msgstr "Ergebnisse"
-
-msgid "web.deliverables.truncated"
-msgstr "Liste gekürzt (nur die ersten 200 Einträge werden angezeigt)."
 
 msgid "web.diff.empty"
 msgstr "(keine Abweichungen: alle Abnahmekriterien bestanden)"
@@ -2680,9 +2539,6 @@ msgstr "Wartung"
 
 msgid "web.tab.sessions"
 msgstr "Sitzungen"
-
-msgid "web.tab.spec"
-msgstr "SDD"
 
 msgid "web.tab.tasks"
 msgstr "Aufgaben"

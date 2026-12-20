@@ -335,7 +335,7 @@ impl Action {
 }
 
 /// 命令注册表（固定顺序；分组内按声明序展示）。
-static REGISTRY: [Action; 22] = [
+static REGISTRY: [Action; 17] = [
     // —— Suggested ——
     Action {
         id: "session.new",
@@ -396,52 +396,12 @@ static REGISTRY: [Action; 22] = [
         effect: Effect::View("events"),
     },
     Action {
-        id: "view.spec",
-        name: Name::View("spec"),
-        aliases: &["spec", "规格", "sdd"],
-        source: Source::Navigation,
-        default_binding: Some("5"),
-        effect: Effect::View("spec"),
-    },
-    Action {
         id: "view.diff",
         name: Name::View("diff"),
         aliases: &["diff", "差异", "变更"],
         source: Source::Navigation,
         default_binding: Some("6"),
         effect: Effect::View("diff"),
-    },
-    Action {
-        id: "view.ledger",
-        name: Name::View("ledger"),
-        aliases: &["ledger", "台账", "清单"],
-        source: Source::Navigation,
-        default_binding: Some("8"),
-        effect: Effect::View("ledger"),
-    },
-    Action {
-        id: "view.preimages",
-        name: Name::View("preimages"),
-        aliases: &["preimages", "前像", "恢复"],
-        source: Source::Navigation,
-        default_binding: None,
-        effect: Effect::View("preimages"),
-    },
-    Action {
-        id: "view.coherence",
-        name: Name::View("coherence"),
-        aliases: &["coherence", "融洽性", "充分性"],
-        source: Source::Navigation,
-        default_binding: None,
-        effect: Effect::View("coherence"),
-    },
-    Action {
-        id: "view.runtime",
-        name: Name::View("runtime"),
-        aliases: &["runtime", "运行时", "python", "node"],
-        source: Source::Navigation,
-        default_binding: Some("-"),
-        effect: Effect::View("runtime"),
     },
     // —— Panels ——
     Action {
@@ -962,13 +922,8 @@ mod tests {
             "view.tasks",
             "view.context",
             "view.events",
-            "view.spec",
             "view.diff",
             "view.chat",
-            "view.ledger",
-            "view.preimages",
-            "view.coherence",
-            "view.runtime",
         ];
         keys.extend(Source::ALL.iter().map(|source| source.label_key()));
         for (locale, _) in whcode_domain::i18n::BUILTIN_LOCALES {

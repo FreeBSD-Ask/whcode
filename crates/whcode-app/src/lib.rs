@@ -73,7 +73,6 @@ pub mod session;
 pub mod share;
 pub mod skills;
 pub mod snapshot;
-pub mod spec;
 pub mod stage_role;
 pub mod subagent_model;
 pub mod subagents;
@@ -169,10 +168,6 @@ pub use runtime_mgmt::{
 pub use search::{
     CONTENT_SEARCH_DEFAULT_LIMIT, ContentHit, ContentSearchQuery, search_session_content,
     search_session_content_ranked,
-};
-pub use spec::{
-    AnalyzeView, ConvergeDifference, ConvergeView, ValidateView, WorkspaceArtifacts, analyze_view,
-    converge_view, force_advance_view, next as spec_next, validate as spec_validate,
 };
 pub use workspace::FileChangeSummary;
 
