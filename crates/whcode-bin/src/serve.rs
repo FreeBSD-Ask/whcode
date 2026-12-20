@@ -91,6 +91,12 @@ const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(200);
 const AUTOMATION_TICK_INTERVAL: Duration = Duration::from_secs(60);
 /// HTTP 请求读取空闲上限（沿用原 `set_read_timeout(5 s)` 语义：超时回 400）。
 const REQUEST_IDLE_TIMEOUT: Duration = Duration::from_secs(5);
+/// TLS 握手总时限（不是空闲时限）：慢握手不得无限占用连接槽（NFR-215）。
+const TLS_HANDSHAKE_DEADLINE: Duration = Duration::from_secs(15);
+/// 请求读取总时限（自连接建立起算，含握手）：慢请求不得无限占用连接槽（NFR-215）。
+const REQUEST_READ_DEADLINE: Duration = Duration::from_secs(120);
+/// 单个来源地址的并发连接上限：一个来源不得占满全部 [`MAX_CLIENTS`] 槽位。
+const MAX_CLIENTS_PER_PEER: usize = 32;
 /// 响应/关闭帧写停滞上限：对端不读超过该时长即断开（写泵有界，NFR-215）。
 const WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// 并发连接上限（HTTP 读取 + 写响应 + WS 订阅者总和；资源有界，NFR-215）。
@@ -241,17 +247,30 @@ pub fn serve_command(args: &[String]) -> ExitCode {
 /// 授权清单）→ 单写者执行器 → russh 监听。默认仅回环（`127.0.0.1:0`，OS 分配端口，
 /// 启动时打印实际地址）；`--bind` 显式指定。`--token-file` 不适用于 SSH（认证是公钥）。
 fn serve_ssh(workspace: &Path, config: &Config, bind_addr: Option<&str>) -> Result<(), WhError> {
+    let bind = bind_addr.unwrap_or(whcode_ssh::server::DEFAULT_BIND_ADDR);
+    validate_ssh_bind(bind)?;
     let connection = workspace::open_workspace_db(workspace, config)?;
     let params = whcode_ssh::server::SshServeParams {
         workspace_dir: workspace.to_path_buf(),
         connection,
-        bind: bind_addr
-            .unwrap_or(whcode_ssh::server::DEFAULT_BIND_ADDR)
-            .to_string(),
+        bind: bind.to_string(),
         // M7 默认装配：只读能力 + 无 Shell（FR-608 安全默认；显式授权属配置面，见 ADR-030）。
         config: whcode_ssh::server::SshServerConfig::default(),
     };
     whcode_ssh::server::serve_ssh_blocking(params)
+}
+
+/// SSH 监听地址边界（与 Web 同口径，ADR-023）：仅回环或 RFC1918 私网；公网/通配拒绝。
+///
+/// SSH 始终是公钥认证，故局域网监听无需额外的认证开关。
+fn validate_ssh_bind(bind: &str) -> Result<(), WhError> {
+    if whcode_web::bind::is_loopback(bind) || whcode_web::bind::is_lan(bind) {
+        return Ok(());
+    }
+    Err(WhError::new(
+        ErrorCode::InvalidState,
+        format!("SSH 绑定 {bind} 不在局域网范围（仅回环或 RFC1918 私网，ADR-023）：拒绝启动"),
+    ))
 }
 
 /// 服务安全配置（认证/Origin 允许集，ADR-023）。
@@ -707,6 +726,10 @@ struct Client {
     io: ConnIo,
     phase: Phase,
     last_active: Instant,
+    /// 连接建立时刻：读阶段总时限的起点（见 [`REQUEST_READ_DEADLINE`]）。
+    accepted_at: Instant,
+    /// 对端地址：按来源限制并发连接数（见 [`MAX_CLIENTS_PER_PEER`]）。
+    peer: SocketAddr,
     /// 标记待回收：tick 末统一移除并注销（[`reap`]）。
     dead: bool,
     /// 本连接响应使用的 CSP（按启动时实际监听来源生成；F-07）。
@@ -1346,10 +1369,19 @@ fn accept_ready(
 ) {
     loop {
         match listener.accept() {
-            Ok((stream, _addr)) => {
+            Ok((stream, addr)) => {
                 *progressed = true;
+                // 单源并发上限：慢连接攻击不得由一个来源占满全部槽位（NFR-215）。
+                let peer_full = clients
+                    .iter()
+                    .filter(|client| client.peer.ip() == addr.ip())
+                    .count()
+                    >= MAX_CLIENTS_PER_PEER;
                 // 非阻塞化失败的连接会卡死唯一循环线程，与超限连接同样丢弃。
-                if stream.set_nonblocking(true).is_err() || clients.len() >= MAX_CLIENTS {
+                if stream.set_nonblocking(true).is_err()
+                    || clients.len() >= MAX_CLIENTS
+                    || peer_full
+                {
                     if tls.is_none() {
                         let mut rejected = stream;
                         let _ = rejected.write_all(
@@ -1376,6 +1408,8 @@ fn accept_ready(
                         content_length: 0,
                     },
                     last_active: Instant::now(),
+                    accepted_at: Instant::now(),
+                    peer: addr,
                     dead: false,
                     csp: csp.to_string(),
                 });
@@ -1446,7 +1480,16 @@ fn pump_reading(
     if client.dead {
         return;
     }
-    if client.last_active.elapsed() >= REQUEST_IDLE_TIMEOUT {
+    // 空闲超时之外还有总时限：每 4 秒发一字节即可让空闲计时永不触发，
+    // 慢连接会无限占用连接槽（slowloris，NFR-215）。
+    let reading_deadline = if client.io.is_handshaking() {
+        TLS_HANDSHAKE_DEADLINE
+    } else {
+        REQUEST_READ_DEADLINE
+    };
+    if client.last_active.elapsed() >= REQUEST_IDLE_TIMEOUT
+        || client.accepted_at.elapsed() >= reading_deadline
+    {
         // TLS 握手沿用同一空闲上限（ADR-040 决策 3）：握手未完成时还没有 HTTPS 明文
         // 通道，回 400 无意义，直接关闭；握手完成后保持既有 400 语义。
         if client.io.is_handshaking() {
@@ -1466,23 +1509,9 @@ fn pump_reading(
         else {
             return;
         };
-        if buf.len()
-            > security::message_limit_for_path(request_path_prefix(buf)) + REQUEST_HEADER_CAP
-        {
-            RequestOutcome::Oversize
-        } else {
-            if header_end.is_none()
-                && let Some(position) = find_subsequence(buf, b"\r\n\r\n")
-            {
-                *header_end = Some(position);
-                *content_length = header_content_length(&buf[..position]);
-            }
-            if header_end.is_some_and(|end| buf.len() >= end + 4 + *content_length) {
-                RequestOutcome::Complete(std::mem::take(buf))
-            } else {
-                RequestOutcome::Pending
-            }
-        }
+        let total_limit =
+            security::message_limit_for_path(request_path_prefix(buf)) + REQUEST_HEADER_CAP;
+        judge_request(buf, header_end, content_length, total_limit)
     };
     match outcome {
         RequestOutcome::Pending => {}
@@ -1519,6 +1548,37 @@ enum RequestOutcome {
     Complete(Vec<u8>),
 }
 
+/// 判定请求是否完整（纯函数：读循环与请求泵共用同一判据）。
+///
+/// 上限判定先于完整性判定；总长加法一律饱和，绝不因 `usize` 回绕把越限请求
+/// 误判为完整（安全审计 2026-12-20）。
+fn judge_request(
+    buf: &mut Vec<u8>,
+    header_end: &mut Option<usize>,
+    content_length: &mut usize,
+    total_limit: usize,
+) -> RequestOutcome {
+    if buf.len() > total_limit {
+        return RequestOutcome::Oversize;
+    }
+    if header_end.is_none()
+        && let Some(position) = find_subsequence(buf, b"\r\n\r\n")
+    {
+        *header_end = Some(position);
+        *content_length = header_content_length(&buf[..position]);
+    }
+    match *header_end {
+        // 声明的总长本身越限 → 直接 400。
+        Some(end) if end.saturating_add(4).saturating_add(*content_length) > total_limit => {
+            RequestOutcome::Oversize
+        }
+        Some(end) if buf.len() >= end.saturating_add(4).saturating_add(*content_length) => {
+            RequestOutcome::Complete(std::mem::take(buf))
+        }
+        _ => RequestOutcome::Pending,
+    }
+}
+
 /// 非阻塞读尽当前可读字节（有界累积在 [`Phase::Reading`] 的 buf 中）。
 /// 从缓冲中的请求行取路径（未读齐请求行时返回空串＝按默认上限）。
 ///
@@ -1548,8 +1608,18 @@ fn read_request_bytes(client: &mut Client, progressed: &mut bool) {
             Ok(n) => {
                 *progressed = true;
                 client.last_active = Instant::now();
-                if let Phase::Reading { buf, .. } = &mut client.phase {
+                // 上限必须在循环内即时生效：只在 WouldBlock 后判定的话，
+                // 持续压满套接字缓冲的发送方能让 buf 无界增长（NFR-215）。
+                let over_limit = if let Phase::Reading { buf, .. } = &mut client.phase {
                     buf.extend_from_slice(&chunk[..n]);
+                    buf.len()
+                        > security::message_limit_for_path(request_path_prefix(buf))
+                            + REQUEST_HEADER_CAP
+                } else {
+                    false
+                };
+                if over_limit {
+                    return;
                 }
             }
             Err(err) if err.kind() == ErrorKind::WouldBlock => return,
@@ -3402,15 +3472,23 @@ fn index_response(
 /// - 默认主题与首页同机制（`with_default_theme`），语言取装配根解析的 `default_locale`；
 /// - 页面与 `/api/*` 一样不缓存（状态随时可能因写操作变化）。
 fn settings_response(security: &ServeSecurity) -> HttpResponse {
-    let html = match security.certs.as_ref() {
-        Some(certs) => match cert::status(&certs.paths, now_unix_ms()) {
-            Ok(mut status) => {
-                status.restart_required = certs.restart_required.load(Ordering::Relaxed);
-                assets::render_settings_page(Some(&status), &security.default_locale)
-            }
-            Err(err) => assets::render_settings_page_error(&err.message, &security.default_locale),
-        },
-        None => assets::render_settings_page(None, &security.default_locale),
+    // 启用认证时不直出证书库状态（路径／SAN／指纹／剩余天数）：与首页、对话页同口径
+    // （ADR-022）；认证后的状态经 /api/certs 提供。
+    let html = if security.auth_enabled {
+        assets::render_settings_auth_required(&security.default_locale)
+    } else {
+        match security.certs.as_ref() {
+            Some(certs) => match cert::status(&certs.paths, now_unix_ms()) {
+                Ok(mut status) => {
+                    status.restart_required = certs.restart_required.load(Ordering::Relaxed);
+                    assets::render_settings_page(Some(&status), &security.default_locale)
+                }
+                Err(err) => {
+                    assets::render_settings_page_error(&err.message, &security.default_locale)
+                }
+            },
+            None => assets::render_settings_page(None, &security.default_locale),
+        }
     };
     HttpResponse {
         status: 200,
@@ -3532,14 +3610,15 @@ mod tests {
 
     use super::{
         AutomationDispatch, BroadcastState, Client, INITIAL_SESSION_LIMIT, MAX_ACTIVE_TURNS,
-        MAX_CLIENTS, Phase, ProjectionResyncRequest, Reply, ServeApprovals, ServeCerts, ServeCli,
-        ServeSecurity, SubagentCompletion, TURN_PROGRESS_CAPACITY, TurnIntercept, accept_ready,
-        approval_rules_route, busy_or_static, dispatch_subagent_turn, drain_projection_resync,
-        drain_turn_pending, ensure_automation_session, finalize_subagent_completion,
-        find_subsequence, header_content_length, origin_allowlist, panels_route,
-        parse_projection_resync, prepare_tls, reason, render_response, resolve_inbound_mode,
-        respond, run_automation_tick, serve_approval_policy, serve_loop, serve_now_ms, serve_ssh,
-        subagent_session_id, turn_intercept, turn_stream_frames,
+        MAX_CLIENTS, Phase, ProjectionResyncRequest, Reply, RequestOutcome, ServeApprovals,
+        ServeCerts, ServeCli, ServeSecurity, SubagentCompletion, TURN_PROGRESS_CAPACITY,
+        TurnIntercept, accept_ready, approval_rules_route, busy_or_static, dispatch_subagent_turn,
+        drain_projection_resync, drain_turn_pending, ensure_automation_session,
+        finalize_subagent_completion, find_subsequence, header_content_length, judge_request,
+        origin_allowlist, panels_route, parse_projection_resync, prepare_tls, reason,
+        render_response, resolve_inbound_mode, respond, run_automation_tick, serve_approval_policy,
+        serve_loop, serve_now_ms, serve_ssh, subagent_session_id, turn_intercept,
+        turn_stream_frames,
     };
     use crate::tls;
     use crate::workspace::WORKSPACE_DB_FILE;
@@ -3906,6 +3985,89 @@ mod tests {
         assert!(
             !body.contains("<!-- WHCODE_INITIAL_VIEW -->"),
             "标记必须被替换"
+        );
+    }
+
+    /// 安全审计：声明超大的 content-length 不得因 usize 回绕被判为完整请求。
+    #[test]
+    fn judge_request_rejects_overflowing_content_length() {
+        let mut buf =
+            b"POST /api/x HTTP/1.1\r\ncontent-length: 18446744073709551615\r\n\r\n".to_vec();
+        let mut header_end = None;
+        let mut content_length = 0;
+        let outcome = judge_request(&mut buf, &mut header_end, &mut content_length, 64 * 1024);
+        assert!(
+            matches!(outcome, RequestOutcome::Oversize),
+            "越限必须 400，不得判为完整"
+        );
+        assert_eq!(content_length, usize::MAX, "解析值原样保留，判定靠饱和加法");
+
+        // 正例：正常长度仍判完整。
+        let mut ok = b"POST /api/x HTTP/1.1\r\ncontent-length: 2\r\n\r\n{}".to_vec();
+        let mut header_end = None;
+        let mut content_length = 0;
+        let outcome = judge_request(&mut ok, &mut header_end, &mut content_length, 64 * 1024);
+        assert!(matches!(outcome, RequestOutcome::Complete(_)));
+    }
+
+    /// 地址边界（ADR-023）：SSH 与 Web 同口径，公网/通配拒绝启动。
+    #[test]
+    fn ssh_bind_policy_allows_loopback_and_lan_only() {
+        for ok in [
+            "127.0.0.1:0",
+            "127.0.0.1:22",
+            "192.168.1.5:22",
+            "10.0.0.2:22",
+        ] {
+            super::validate_ssh_bind(ok)
+                .unwrap_or_else(|err| panic!("{ok} 应允许：{}", err.message));
+        }
+        for bad in ["0.0.0.0:22", "8.8.8.8:22", "::1:22"] {
+            let err = super::validate_ssh_bind(bad).expect_err("公网/通配必须拒绝");
+            assert!(err.message.contains("局域网"), "{}", err.message);
+        }
+    }
+
+    /// 认证边界（ADR-022）：启用认证时证书设置页不直出证书库状态。
+    #[test]
+    fn settings_page_withholds_cert_status_when_auth_enabled() {
+        let mut conn = migrated_memory_conn();
+        let actor = actor_with_all_capabilities("tester");
+        let dir =
+            std::env::temp_dir().join(format!("whcode-serve-settings-auth-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建临时工作区");
+        let paths = CertPaths::for_workspace(&dir);
+        whcode_app::cert::ensure_initialized(&paths, &["127.0.0.1".to_string()], 1_793_000_000_000)
+            .expect("初始化证书库");
+        let security = ServeSecurity {
+            auth_enabled: true,
+            token: Some("secret-token".to_string()),
+            certs: Some(ServeCerts {
+                paths,
+                probe: crate::cert_probe::LlmCertProbe,
+                restart_required: std::sync::atomic::AtomicBool::new(false),
+                listen: None,
+            }),
+            ..ServeSecurity::loopback()
+        };
+        let reply = respond(
+            &mut conn,
+            &dummy_turn_conn(),
+            &raw_request("GET /settings/certs HTTP/1.1\r\nhost: 127.0.0.1\r\n\r\n"),
+            &actor,
+            &security,
+            None,
+            &turn_slots(),
+            None,
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(reply.response.status, 200);
+        let body = String::from_utf8_lossy(&reply.response.body).into_owned();
+        assert!(body.contains("认证已启用"), "{body}");
+        assert!(
+            !body.contains("ca-builtin.pem") && !body.contains("server-key.pem"),
+            "认证模式不得直出证书库路径：{body}"
         );
     }
 
@@ -4517,6 +4679,7 @@ mod tests {
         let peer = TcpStream::connect(addr).expect("连接占位服务端");
         let (stream, _) = listener.accept().expect("接受占位连接");
         stream.set_nonblocking(true).expect("占位连接非阻塞");
+        let peer_addr = stream.peer_addr().expect("占位连接对端地址");
         drop(peer);
         Client {
             io: tls::ConnIo::plain(stream),
@@ -4526,6 +4689,8 @@ mod tests {
                 content_length: 0,
             },
             last_active: Instant::now(),
+            accepted_at: Instant::now(),
+            peer: peer_addr,
             dead: false,
             csp: super::security_policy(&[]),
         }
@@ -5293,10 +5458,14 @@ mod tests {
             .expect("读超时");
         tcp.set_write_timeout(Some(Duration::from_secs(5)))
             .expect("写超时");
-        for byte in &first {
+        // 每 16 字节小睡 1 ms：保留真实分片，同时把总时长压到高负载下也不会被
+        // 调度抖动拉长到撞上服务端空闲上限的量级。
+        for (index, byte) in first.iter().enumerate() {
             tcp.write_all(std::slice::from_ref(byte))
                 .expect("逐字节写 ClientHello");
-            std::thread::sleep(Duration::from_millis(1));
+            if index % 16 == 15 {
+                std::thread::sleep(Duration::from_millis(1));
+            }
         }
         let mut stream = rustls::StreamOwned::new(session, tcp);
         stream
@@ -5668,6 +5837,7 @@ mod tests {
         stream.set_nonblocking(true).expect("占位连接非阻塞");
         peer.set_read_timeout(Some(Duration::from_millis(100)))
             .expect("对端读超时");
+        let peer_addr = stream.peer_addr().expect("占位连接对端地址");
         (
             Client {
                 io: tls::ConnIo::plain(stream),
@@ -5677,6 +5847,8 @@ mod tests {
                     content_length: 0,
                 },
                 last_active: Instant::now(),
+                accepted_at: Instant::now(),
+                peer: peer_addr,
                 dead: false,
                 csp: super::security_policy(&[]),
             },
@@ -7224,6 +7396,8 @@ mod tests {
         assert_eq!(payload["type"], "projection.error");
         assert_eq!(payload["reason"], "busy");
 
+        // resync 有节流窗口（RESYNC_MIN_INTERVAL）：等窗口过后再发下一条。
+        std::thread::sleep(whcode_web::broadcast::RESYNC_MIN_INTERVAL);
         // 无 base → 完整快照。
         assert!(state.request_resync(
             id,
@@ -7257,7 +7431,8 @@ mod tests {
             "快照回复后必须记录订阅者水位"
         );
 
-        // 同水位 → 空 resume。
+        // 同水位 → 空 resume（同样等待节流窗口）。
+        std::thread::sleep(whcode_web::broadcast::RESYNC_MIN_INTERVAL);
         assert!(state.request_resync(
             id,
             ProjectionResyncRequest {

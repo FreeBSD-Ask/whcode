@@ -32,6 +32,7 @@
 //!   并发模型——当前无测量证据支持其内存与调度成本，不做原型先行（NFR-216/217）。
 
 use std::collections::{HashMap, VecDeque};
+use std::time::{Duration, Instant};
 
 use duckdb::Connection;
 use whcode_app::projection::ProjectionDelta;
@@ -110,6 +111,10 @@ impl ClientQueue {
 /// 每订阅者跟踪的投影会话数上限（有界；多标签页并行编辑也足以覆盖）。
 pub const MAX_PROJECTION_SESSIONS_PER_CLIENT: usize = 8;
 
+/// 每订阅者投影重同步的最小间隔：客户端每 tick 重复请求不得放大数据库查询
+/// （窗口内的重复请求合并为一条待处理请求，窗口过后再处理）。
+pub const RESYNC_MIN_INTERVAL: Duration = Duration::from_millis(200);
+
 /// 客户端投影重同步请求（`{"type":"projection.resync","session":…,"epoch":…,"seq":…}`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectionResyncRequest {
@@ -146,6 +151,8 @@ struct Subscriber {
     queue: ClientQueue,
     projection: Vec<ProjectionBase>,
     pending_resync: Option<ProjectionResyncRequest>,
+    /// 上次处理 resync 的时刻（节流窗口；见 [`RESYNC_MIN_INTERVAL`]）。
+    last_resync: Option<Instant>,
 }
 
 /// 订阅者表与广播状态（单线程所有权，见模块文档并发设计档案）。
@@ -259,10 +266,20 @@ impl BroadcastState {
     }
 
     /// 取出待处理的 resync 请求（取出即消费；保证每 tick 至多处理一次）。
+    ///
+    /// 受 [`RESYNC_MIN_INTERVAL`] 节流：窗口内的重复请求不取出（合并保留），
+    /// 避免客户端每 tick 请求即每 tick 触发一次投影查询。
     pub fn take_resync(&mut self, id: ClientId) -> Option<ProjectionResyncRequest> {
-        self.subscribers
-            .get_mut(&id)
-            .and_then(|subscriber| subscriber.pending_resync.take())
+        let subscriber = self.subscribers.get_mut(&id)?;
+        if subscriber.pending_resync.is_none()
+            || subscriber
+                .last_resync
+                .is_some_and(|last| last.elapsed() < RESYNC_MIN_INTERVAL)
+        {
+            return None;
+        }
+        subscriber.last_resync = Some(Instant::now());
+        subscriber.pending_resync.take()
     }
 
     /// 记录订阅者已应用到的投影水位（快照或 resume 回复后调用；有界：超限淘汰最早会话）。
@@ -740,6 +757,24 @@ mod tests {
             seq: Some(3),
         };
         assert_eq!(incomplete.base(), None);
+    }
+
+    /// 低危拒绝服务收口：resync 在节流窗口内只处理一次，重复请求合并且不丢失。
+    #[test]
+    fn resync_requests_are_throttled_but_not_lost() {
+        let mut state = BroadcastState::new();
+        let id = state.register().expect("注册");
+        let request = ProjectionResyncRequest {
+            session: "S-1".to_string(),
+            epoch: Some("ep-1".to_string()),
+            seq: Some(1),
+        };
+        assert!(state.request_resync(id, request.clone()));
+        assert!(state.take_resync(id).is_some(), "首次立即可取");
+        assert!(state.request_resync(id, request));
+        assert!(state.take_resync(id).is_none(), "窗口内不得再次触发查询");
+        std::thread::sleep(RESYNC_MIN_INTERVAL + Duration::from_millis(10));
+        assert!(state.take_resync(id).is_some(), "窗口过后补上，不丢失");
     }
 
     /// T439：投影水位按会话记录且有界；增量只发给 base 严丝合缝的订阅者，

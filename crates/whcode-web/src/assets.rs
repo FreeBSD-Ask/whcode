@@ -96,6 +96,22 @@ pub fn render_chat_auth_required(default_theme: &str) -> String {
     )
 }
 
+/// [`render_settings_page`] 的认证分支：不直出证书库状态（路径、SAN、指纹、剩余天数），
+/// 与首页／对话页同口径（ADR-022）；认证后的状态经 `/api/certs` 提供。
+#[must_use]
+pub fn render_settings_auth_required(locale: &str) -> String {
+    let zh = prefers_chinese(locale);
+    let mut block = settings_noscript_open(zh);
+    block.push_str(if zh {
+        "      <p>认证已启用：证书库状态只经认证后的 /api/certs 提供（ADR-022）。</p>\n"
+    } else {
+        "      <p>Authentication is enabled: certificate store status is only provided via \
+         authenticated /api/certs (ADR-022).</p>\n"
+    });
+    block.push_str("    </noscript>");
+    SETTINGS_HTML.replace(SETTINGS_STATUS_MARKER, &block)
+}
+
 /// 合法主题六套（FR-612/713、T175、FR-739 whcode 系 2026-11-06 新增）：服务端注入的
 /// 默认主题必须取自本表。
 pub const THEMES: [&str; 6] = [
@@ -553,6 +569,17 @@ pub fn render_settings_page_error(message: &str, locale: &str) -> String {
 mod tests {
     use super::*;
 
+    /// ADR-022：认证分支不直出证书库状态，只给说明。
+    #[test]
+    fn render_settings_auth_required_withholds_status() {
+        let zh = render_settings_auth_required("zh-CN");
+        assert!(!zh.contains(SETTINGS_STATUS_MARKER), "标记必须被替换");
+        assert!(zh.contains("认证已启用"), "{zh}");
+        assert!(zh.contains("/api/certs"));
+        let en = render_settings_auth_required("en");
+        assert!(en.contains("Authentication is enabled"), "{en}");
+    }
+
     /// 路由白名单：六个资产可达；未知/穿越路径一律 `None`（无目录遍历面）。
     #[test]
     fn asset_routes_are_fixed_whitelist() {
@@ -593,7 +620,7 @@ mod tests {
     /// 首页是界面外壳：四个标签与两份脚本的引用齐备（T093 结构断言）。
     #[test]
     fn index_references_tabs_and_modules() {
-        for tab in ["sessions", "tasks", "history", "spec"] {
+        for tab in ["sessions", "tasks", "history", "diff"] {
             assert!(
                 INDEX_HTML.contains(&format!("data-tab=\"{tab}\"")),
                 "首页缺少标签 {tab}"
@@ -618,8 +645,8 @@ mod tests {
         assert_eq!(INDEX_HTML.matches(INITIAL_VIEW_MARKER).count(), 1);
     }
 
-    /// T197/T198：应用外壳结构与 ARIA 关联——七个 tab 与七个面板双向可解析，
-    /// 初始只选中一个；头部与状态栏类名就位。
+    /// T197/T198：应用外壳结构与 ARIA 关联——六个 tab 与六个面板双向可解析，
+    /// 初始只选中一个；头部与状态栏类名就位（`spec` 面已由 ADR-131 退役）。
     #[test]
     fn index_declares_app_shell_and_tab_aria_relationships() {
         assert!(
@@ -637,7 +664,6 @@ mod tests {
             "history",
             "context",
             "diff",
-            "spec",
             "maintenance",
         ] {
             assert!(
@@ -657,8 +683,8 @@ mod tests {
                 "面板 view-{name} 缺少 aria-labelledby"
             );
         }
-        assert_eq!(INDEX_HTML.matches("role=\"tab\"").count(), 7);
-        assert_eq!(INDEX_HTML.matches("role=\"tabpanel\"").count(), 7);
+        assert_eq!(INDEX_HTML.matches("role=\"tab\"").count(), 6);
+        assert_eq!(INDEX_HTML.matches("role=\"tabpanel\"").count(), 6);
         assert_eq!(
             INDEX_HTML.matches("aria-selected=\"true\"").count(),
             1,

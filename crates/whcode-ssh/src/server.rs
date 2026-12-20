@@ -615,6 +615,9 @@ fn write_outcome(
     Ok(())
 }
 
+/// SSH 并发连接上限（与 Web 的 `MAX_CLIENTS` 对等；每连接占一个任务与固定缓冲）。
+const MAX_SSH_CLIENTS: usize = 32;
+
 /// `whcode serve --ssh` 的阻塞入口：装配状态目录 → 单写者执行器 → current_thread
 /// 运行时监听（线程数有界：1 事件循环线程 + 1 执行线程，与会话数无关——ADR-030）。
 ///
@@ -667,12 +670,27 @@ pub fn serve_ssh_blocking(params: SshServeParams) -> Result<(), WhError> {
         );
         let config = server.russh_config(Duration::from_millis(300));
         let mut acceptor = server.acceptor();
-        let running = acceptor.run_on_socket(config, &listener);
-        // 阻塞到关闭或接受失败（Ctrl-C 由进程终止，语义同 serve --web）。
-        running
-            .await
-            .map_err(|err| WhError::new(ErrorCode::IoError, format!("SSH 服务循环失败：{err}")))?;
-        Ok(())
+        use russh::server::Server as _;
+        // 并发连接上限（与 Web 的 MAX_CLIENTS 对等）：超限连接直接关闭、不排队；
+        // 许可随任务结束归还，任务数有界（NFR-215）。
+        let limit = Arc::new(tokio::sync::Semaphore::new(MAX_SSH_CLIENTS));
+        loop {
+            let (stream, peer) = listener.accept().await.map_err(|err| {
+                WhError::new(ErrorCode::IoError, format!("SSH 接受连接失败：{err}"))
+            })?;
+            let Ok(permit) = Arc::clone(&limit).try_acquire_owned() else {
+                drop(stream);
+                continue;
+            };
+            let config = Arc::clone(&config);
+            let handler = acceptor.new_client(Some(peer));
+            tokio::spawn(async move {
+                let _permit = permit;
+                if let Ok(session) = russh::server::run_stream(config, stream, handler).await {
+                    let _ = session.await;
+                }
+            });
+        }
     })
 }
 

@@ -699,6 +699,10 @@ pub fn request_command_id(body: &[u8]) -> Result<Option<String>, WhError> {
 
 /// 幂等台账容量（条；有界。只缓存 2xx 完整响应，供同 `commandId` 重放）。
 pub const MAX_COMMAND_RESPONSES: usize = 64;
+/// 单条缓存响应的字节上限：超过则不记账（重放退化为重新执行，不放大内存）。
+pub const MAX_COMMAND_RESPONSE_BYTES: usize = 256 * 1024;
+/// 台账缓存响应体的总字节上限（超限淘汰最旧，NFR-215 有界）。
+pub const MAX_COMMAND_RESPONSE_TOTAL_BYTES: usize = 2 * 1024 * 1024;
 
 /// Web 写请求的幂等响应台账（单线程服务循环持有；`Mutex` 仅提供内部可变性，
 /// 无跨线程竞争——不新增线程、不等待）。
@@ -726,13 +730,29 @@ impl CommandLedger {
             .map(|(_, response)| response)
     }
 
-    /// 记录一次成功响应（同 ID 旧记录被替换；超容量淘汰最旧）。
+    /// 记录一次成功响应（同 ID 旧记录被替换；超容量或超字节预算淘汰最旧）。
+    ///
+    /// 超过 [`MAX_COMMAND_RESPONSE_BYTES`] 的响应不记账：幂等重放退化为重新执行，
+    /// 而不是把大响应常驻内存（NFR-215）。
     pub fn record(&mut self, command_id: &str, response: HttpResponse) {
+        if response.body.len() > MAX_COMMAND_RESPONSE_BYTES {
+            return;
+        }
         self.entries.retain(|(id, _)| id != command_id);
         self.entries.push_back((command_id.to_string(), response));
-        while self.entries.len() > MAX_COMMAND_RESPONSES {
+        while self.entries.len() > MAX_COMMAND_RESPONSES
+            || self.cached_bytes() > MAX_COMMAND_RESPONSE_TOTAL_BYTES
+        {
             self.entries.pop_front();
         }
+    }
+
+    /// 已缓存响应体的总字节数（字节预算维护与测试用）。
+    fn cached_bytes(&self) -> usize {
+        self.entries
+            .iter()
+            .map(|(_, response)| response.body.len())
+            .sum()
     }
 
     /// 已记录条数（有界性测试）。
@@ -6092,6 +6112,36 @@ mod tests {
         }
         assert!(ledger.len() <= MAX_COMMAND_RESPONSES, "台账必须有界");
         assert!(ledger.get("cmd-1").is_none(), "最旧记录被淘汰");
+    }
+
+    /// 有界性（NFR-215）：超单条上限不记账；总量超预算淘汰最旧。
+    #[test]
+    fn command_ledger_bounds_cached_bytes() {
+        let mut ledger = CommandLedger::new();
+        ledger.record(
+            "too-big",
+            HttpResponse {
+                status: 200,
+                headers: Vec::new(),
+                body: vec![0u8; MAX_COMMAND_RESPONSE_BYTES + 1],
+            },
+        );
+        assert!(ledger.get("too-big").is_none(), "超单条上限不记账");
+
+        for index in 0..(MAX_COMMAND_RESPONSE_TOTAL_BYTES / MAX_COMMAND_RESPONSE_BYTES + 2) {
+            ledger.record(
+                &format!("cmd-bytes-{index}"),
+                HttpResponse {
+                    status: 200,
+                    headers: Vec::new(),
+                    body: vec![0u8; MAX_COMMAND_RESPONSE_BYTES],
+                },
+            );
+        }
+        assert!(
+            ledger.cached_bytes() <= MAX_COMMAND_RESPONSE_TOTAL_BYTES,
+            "缓存字节必须有界"
+        );
     }
 
     /// T447／FR-818：`GET/POST /api/goal` 读、设置／替换、恢复；未知 action、缺
