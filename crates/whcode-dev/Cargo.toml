@@ -49,6 +49,10 @@ chromiumoxide = { version = "0.9.1", default-features = false, optional = true }
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "time"], optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["std", "sink"], optional = true }
 serde_json = { version = "1", optional = true }
+# GUI 外探针（`whcode-xtask gui-probe`，迁移自 gui-probe.py，ADR-130）：
+# xcap 截窗、enigo 全局按键、image 像素统计、sysinfo 空闲资源，均安全 API。
+xcap = { version = "0.10.1", optional = true }
+enigo = { version = "0.6.1", optional = true }
 
 [features]
 default = []
@@ -68,6 +72,8 @@ web-smoke = ["dep:rustls", "dep:rustls-pki-types"]
 web-cdp = ["dep:chromiumoxide", "dep:tokio", "dep:futures-util", "dep:serde_json"]
 # 进程级资源测量（`whcode-xtask measure-resources`，ADR-121）：仅在构建该门禁时拉入 sysinfo。
 bench-measure = ["dep:sysinfo", "dep:portable-pty"]
+# GUI 探针（`whcode-xtask gui-probe`，ADR-130）：窗口截图、按键注入与空闲资源采样。
+gui-probe = ["dep:xcap", "dep:enigo", "dep:sysinfo", "dep:image", "dep:serde_json"]
 
 [lints]
 workspace = true

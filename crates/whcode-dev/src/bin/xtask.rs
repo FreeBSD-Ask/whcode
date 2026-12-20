@@ -61,6 +61,7 @@
 //! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- subset-fonts [--out 目录] [--check]`
 //! - `cargo run --features web-cdp -p whcode-dev --bin whcode-xtask -- web-mobile-check [--exe 路径] [--out 目录] [--chrome 路径]`
 //! - `cargo run --features web-cdp -p whcode-dev --bin whcode-xtask -- web-a11y-check [--exe 路径] [--out 目录] [--chrome 路径]`
+//! - `cargo run --features gui-probe -p whcode-dev --bin whcode-xtask -- gui-probe [--exe 路径] [--out 目录]`
 
 #[path = "xtask/adr_limits.rs"]
 mod adr_limits;
@@ -91,6 +92,9 @@ mod coverage;
 mod cross_check;
 #[path = "xtask/frontend_budget.rs"]
 mod frontend_budget;
+#[cfg(feature = "gui-probe")]
+#[path = "xtask/gui_probe.rs"]
+mod gui_probe;
 #[path = "xtask/i18n_po.rs"]
 mod i18n_po;
 #[path = "xtask/json.rs"]
@@ -602,6 +606,12 @@ fn main() {
         #[cfg(not(feature = "web-cdp"))]
         Some("web-a11y-check") => {
             Err("web-a11y-check 需要 --features web-cdp（chromiumoxide）".to_string())
+        }
+        #[cfg(feature = "gui-probe")]
+        Some("gui-probe") => gui_probe::run(&root, &args[1..]),
+        #[cfg(not(feature = "gui-probe"))]
+        Some("gui-probe") => {
+            Err("gui-probe 需要 --features gui-probe（xcap/enigo/image）".to_string())
         }
         #[cfg(feature = "bench-measure")]
         Some("measure-resources") => measure_resources::gate_measure_resources(&root, &args[1..]),
