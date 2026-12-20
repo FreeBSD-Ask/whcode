@@ -12,6 +12,7 @@ use std::path::PathBuf;
 const BASELINE: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
 const STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "未知"];
 const VALID_STATES: [&str; 4] = ["已对齐", "部分", "缺", "有意差异"];
+const SURFACE_STATES: [&str; 6] = ["已对齐", "部分", "缺", "有意差异", "未登记", "不适用"];
 const UI_GROUPS: [&str; 7] = [
     "工作区外壳",
     "对话区",
@@ -22,13 +23,34 @@ const UI_GROUPS: [&str; 7] = [
     "引导／分享／移动",
 ];
 
+const LICENSE_CATEGORIES: [&str; 4] =
+    ["铁律与平台约束", "硬件必需", "无障碍与国际化", "经用户批准"];
+const LICENSE_DIMENSIONS: [&str; 6] = ["面级", "L1", "L2", "L3", "L4", "L5"];
+
 #[derive(Debug)]
 struct Row {
     domain: String,
     surface: String,
-    state: String,
+    alignment: String,
+    ends: [String; 4],
+    license: String,
+    batch: String,
     target: String,
     review: String,
+}
+
+#[derive(Debug)]
+struct License {
+    id: String,
+    surface: String,
+    dimension: String,
+    category: String,
+    difference: String,
+    basis: String,
+    cost: String,
+    bearer: String,
+    review: String,
+    expiry: String,
 }
 
 fn matrix_path() -> PathBuf {
@@ -63,7 +85,7 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
             continue;
         }
         let parts = cells(line);
-        if parts.len() < 7 {
+        if parts.len() < 13 {
             continue;
         }
         if parts[0] == "域" || parts[0].starts_with("---") {
@@ -72,9 +94,17 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
         rows.push(Row {
             domain: parts[0].to_string(),
             surface: parts[1].to_string(),
-            state: parts[4].to_string(),
-            target: parts[5].to_string(),
-            review: parts[6].to_string(),
+            alignment: parts[3].to_string(),
+            ends: [
+                parts[4].to_string(),
+                parts[5].to_string(),
+                parts[6].to_string(),
+                parts[7].to_string(),
+            ],
+            license: parts[9].to_string(),
+            batch: parts[10].to_string(),
+            target: parts[11].to_string(),
+            review: parts[12].to_string(),
         });
     }
     rows
@@ -82,14 +112,14 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
 
 fn validate(row: &Row) -> Vec<String> {
     let mut failures = Vec::new();
-    if !VALID_STATES.contains(&row.state.as_str()) {
+    if !VALID_STATES.contains(&row.alignment.as_str()) {
         failures.push(format!(
-            "{} / {}：状态非法 {}",
-            row.domain, row.surface, row.state
+            "{} / {}：对齐状态非法 {}",
+            row.domain, row.surface, row.alignment
         ));
         return failures;
     }
-    match row.state.as_str() {
+    match row.alignment.as_str() {
         "已对齐" => {}
         "部分" => {
             if !row.target.contains("FR-") && !row.target.contains('T') {
@@ -125,6 +155,118 @@ fn validate(row: &Row) -> Vec<String> {
         }
         _ => failures.push(format!("{} / {}：状态未处理", row.domain, row.surface)),
     }
+    let mut needs_batch = false;
+    let mut has_license = false;
+    for state in &row.ends {
+        if !SURFACE_STATES.contains(&state.as_str()) {
+            failures.push(format!(
+                "{} / {}：端状态非法 {}",
+                row.domain, row.surface, state
+            ));
+            continue;
+        }
+        match state.as_str() {
+            "部分" | "未登记" => needs_batch = true,
+            "缺" => {
+                if !row.target.contains("FR-") {
+                    failures.push(format!(
+                        "{} / {}：端缺状态缺目标 FR",
+                        row.domain, row.surface
+                    ));
+                }
+            }
+            "有意差异" => has_license = true,
+            _ => {}
+        }
+    }
+    if needs_batch && row.batch == "无" {
+        failures.push(format!("{} / {}：端状态缺批次号", row.domain, row.surface));
+    }
+    if !needs_batch && row.batch != "无" {
+        failures.push(format!(
+            "{} / {}：批次号无对应端状态",
+            row.domain, row.surface
+        ));
+    }
+    if has_license && row.license == "无" {
+        failures.push(format!(
+            "{} / {}：端有意差异缺许可证",
+            row.domain, row.surface
+        ));
+    }
+    failures
+}
+
+fn license_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/matrices/ui-difference-licenses.md")
+}
+
+fn license_text() -> String {
+    std::fs::read_to_string(license_path()).expect("差异许可证登记表必须存在")
+}
+
+fn parse_licenses(text: &str) -> Vec<License> {
+    let mut licenses = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if !line.starts_with("| LIC-") {
+            continue;
+        }
+        let parts = cells(line);
+        if parts.len() < 10 {
+            continue;
+        }
+        licenses.push(License {
+            id: parts[0].to_string(),
+            surface: parts[1].to_string(),
+            dimension: parts[2].to_string(),
+            category: parts[3].to_string(),
+            difference: parts[4].to_string(),
+            basis: parts[5].to_string(),
+            cost: parts[6].to_string(),
+            bearer: parts[7].to_string(),
+            review: parts[8].to_string(),
+            expiry: parts[9].to_string(),
+        });
+    }
+    licenses
+}
+
+fn validate_license(license: &License) -> Vec<String> {
+    let mut failures = Vec::new();
+    let valid_id = license
+        .id
+        .strip_prefix("LIC-")
+        .is_some_and(|number| number.len() == 3 && number.chars().all(|c| c.is_ascii_digit()));
+    if !valid_id {
+        failures.push(format!("{}：编号非法", license.id));
+    }
+    if !LICENSE_DIMENSIONS.contains(&license.dimension.as_str()) {
+        failures.push(format!("{}：维度非法 {}", license.id, license.dimension));
+    }
+    if !LICENSE_CATEGORIES.contains(&license.category.as_str()) {
+        failures.push(format!("{}：类别非法 {}", license.id, license.category));
+    }
+    for (name, value) in [
+        ("面", &license.surface),
+        ("差异", &license.difference),
+        ("依据", &license.basis),
+        ("代价", &license.cost),
+        ("承担者", &license.bearer),
+        ("复审触发", &license.review),
+        ("失效条件", &license.expiry),
+    ] {
+        if value.trim().is_empty() {
+            failures.push(format!("{}：缺少{}", license.id, name));
+        }
+    }
+    if !(license.basis.contains("ADR-")
+        || license.basis.contains("NFR-")
+        || license.basis.contains("标准")
+        || license.basis.contains("用户"))
+    {
+        failures.push(format!("{}：依据不可定位", license.id));
+    }
     failures
 }
 
@@ -147,7 +289,7 @@ fn matrix_declares_baseline_and_domains() {
             continue;
         }
         assert!(
-            rows.iter().any(|row| row.state == state),
+            rows.iter().any(|row| row.alignment == state),
             "状态 {state} 没有任何行"
         );
     }
@@ -181,19 +323,36 @@ fn validator_rejects_incomplete_rows() {
     let mut missing_fr = Row {
         domain: "M 前端".to_string(),
         surface: "命令面板".to_string(),
-        state: "缺".to_string(),
+        alignment: "缺".to_string(),
+        ends: Default::default(),
+        license: "无".to_string(),
+        batch: "无".to_string(),
         target: "后续再说".to_string(),
         review: String::new(),
     };
+    missing_fr.ends = [
+        "缺".to_string(),
+        "缺".to_string(),
+        "缺".to_string(),
+        "缺".to_string(),
+    ];
     assert!(!validate(&missing_fr).is_empty(), "缺状态无 FR 必须失败");
 
-    missing_fr.state = "有意差异".to_string();
+    missing_fr.alignment = "有意差异".to_string();
     assert!(!validate(&missing_fr).is_empty(), "有意差异缺理由必须失败");
 
     let bad_state = Row {
         domain: "A 核心循环".to_string(),
         surface: "turn".to_string(),
-        state: "差不多".to_string(),
+        alignment: "差不多".to_string(),
+        ends: [
+            "已对齐".to_string(),
+            "已对齐".to_string(),
+            "已对齐".to_string(),
+            "已对齐".to_string(),
+        ],
+        license: "无".to_string(),
+        batch: "无".to_string(),
         target: "FR-810".to_string(),
         review: "上游变化".to_string(),
     };
@@ -202,9 +361,96 @@ fn validator_rejects_incomplete_rows() {
     let ok = Row {
         domain: "M 前端".to_string(),
         surface: "命令面板".to_string(),
-        state: "缺".to_string(),
+        alignment: "缺".to_string(),
+        ends: [
+            "不适用".to_string(),
+            "不适用".to_string(),
+            "缺".to_string(),
+            "不适用".to_string(),
+        ],
+        license: "无".to_string(),
+        batch: "无".to_string(),
         target: "FR-815／T444／Check 516".to_string(),
         review: "命令注册表变化".to_string(),
     };
     assert!(validate(&ok).is_empty(), "完整行不应失败");
+}
+
+fn sample_license() -> License {
+    License {
+        id: "LIC-900".to_string(),
+        surface: "面".to_string(),
+        dimension: "面级".to_string(),
+        category: "经用户批准".to_string(),
+        difference: "差异".to_string(),
+        basis: "ADR-131".to_string(),
+        cost: "代价".to_string(),
+        bearer: "承担者".to_string(),
+        review: "复审".to_string(),
+        expiry: "失效".to_string(),
+    }
+}
+
+#[test]
+fn license_registry_rows_are_complete() {
+    let text = license_text();
+    let licenses = parse_licenses(&text);
+    assert!(!licenses.is_empty(), "许可证登记表不能为空");
+    let mut ids = BTreeSet::new();
+    let mut failures = Vec::new();
+    for license in &licenses {
+        if !ids.insert(license.id.clone()) {
+            failures.push(format!("{}：编号重复", license.id));
+        }
+        failures.extend(validate_license(license));
+    }
+    assert!(failures.is_empty(), "许可证不完整：{}", failures.join("；"));
+}
+
+#[test]
+fn every_registered_difference_has_a_license() {
+    let text = matrix_text();
+    let rows = parse_rows(section(&text, "## 1. 域级矩阵", "## 2. UI 七组表面"));
+    let licenses = parse_licenses(&license_text());
+    let licensed: BTreeSet<&str> = licenses
+        .iter()
+        .map(|license| license.surface.as_str())
+        .collect();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let needs_license = row.alignment == "有意差异"
+            || row.ends.iter().any(|state| state == "有意差异")
+            || row.target.contains("登记不排期");
+        if needs_license && !licensed.contains(row.surface.as_str()) {
+            failures.push(format!("{} / {}：无许可证", row.domain, row.surface));
+        }
+    }
+    assert!(failures.is_empty(), "差异无许可证：{}", failures.join("；"));
+}
+
+#[test]
+fn license_validator_rejects_incomplete_entries() {
+    let ok = sample_license();
+    assert!(validate_license(&ok).is_empty(), "完整许可证不应失败");
+
+    let mut bad_category = sample_license();
+    bad_category.category = "最佳实践".to_string();
+    assert!(
+        !validate_license(&bad_category).is_empty(),
+        "非法类别必须失败"
+    );
+
+    let mut missing_review = sample_license();
+    missing_review.review = String::new();
+    assert!(
+        !validate_license(&missing_review).is_empty(),
+        "缺复审触发必须失败"
+    );
+
+    let mut unlocatable = sample_license();
+    unlocatable.basis = "铁律".to_string();
+    assert!(
+        !validate_license(&unlocatable).is_empty(),
+        "依据不可定位必须失败"
+    );
 }

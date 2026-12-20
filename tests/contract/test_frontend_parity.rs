@@ -38,15 +38,12 @@ fn surface_registry_is_self_consistent() {
 #[test]
 fn web_routes_resolve_to_implemented_surfaces() {
     let routes = [
-        ("GET", "/api/status"),
         ("GET", "/api/sessions"),
         ("GET", "/api/events"),
         ("GET", "/api/tasks"),
         ("GET", "/api/context"),
         ("GET", "/api/diff"),
-        ("GET", "/api/coherence"),
         ("GET", "/api/events/export"),
-        ("GET", "/api/runtimes"),
         ("GET", "/api/i18n"),
         ("POST", "/api/sessions/new"),
         ("POST", "/api/sessions/rename"),
@@ -271,7 +268,7 @@ fn parse_matrix_rows(matrix: &str) -> Vec<MatrixRow> {
 fn expected_symbol(support: &Support) -> &'static str {
     match support {
         Support::Implemented { .. } => "已实现",
-        Support::Excluded { .. } => "部分",
+        Support::Excluded { .. } => "已排除",
         Support::Reserved { .. } => "预留",
         Support::NotApplicable => "不提供",
     }

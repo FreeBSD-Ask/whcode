@@ -1516,6 +1516,35 @@ taskkill /T /F 口径）（P1）
     `docs/coding-plan/overseas-credits-pack-prototype.md`、`crates/whcode-app`（计划）；
     Check 551
 
+- **FR-850**: ZCode-first 差异许可证登记表：任何与 ZCode 4.2.0 的用户可见差异必须持有许可证，登记
+  面、维度（L1—L5）、类别（铁律与平台约束、硬件必需、无障碍与国际化、经用户批准）、依据、代价、
+  承担者、复审触发与失效条件；无许可证的差异一律删除；登记表是受校验产物，现有“有意差异”必须
+  重新申领
+  - 依据：ADR-131 §2.2；任务书 v7 TB-21；`docs/matrices/zcode4-ui-parity.md`
+  - 判据：Given 一条差异，Then 登记表有其许可证且字段完整；Given 无许可证或类别非法，Then 契约
+    测试失败；Given 现有 8 条有意差异，Then 每条有保留或降级的结论
+  - 证据：`docs/matrices/ui-difference-licenses.md`、`tests/contract`（计划）；Check 553
+
+- **FR-851**: 面级矩阵 v2 与五级一致性判据：UI 对等矩阵以“前端 × 面”为行，逐行登记 ZCode 证据、
+  四端锚点与状态、许可证、目标 FR／任务／Check 与“部分”批次号；一致性按 L1 结构、L2 状态、
+  L3 交互、L4 视觉（含布局度量）、L5 行为五级判定，证据绑定基线并区分端类型；四态优先级为
+  已对齐（仅剩许可差异）、部分（存在未许可缺口）、有意差异（整面不提供且许可）、缺（无锚点）；
+  `feature-parity.md` 的“部分”术语统一为“已排除”
+  - 依据：ADR-131 §2.3／§2.4；任务书 v7 TB-21／TB-28；ADR-032
+  - 判据：Given 矩阵任一行，Then 有 ZCode 证据与四端状态；Given 状态为“部分”，Then 有有效批次号；
+    Given 证据对应的基线或代码已变，Then 证据失效；Given 两矩阵术语未统一，Then 门禁失败
+  - 证据：`docs/matrices/zcode4-ui-parity.md`、`docs/matrices/feature-parity.md`、
+    `tests/contract`（计划）；Check 554
+
+- **FR-852**: ZCode 参照工装：以 `whcode-dev` 的 Rust 研究子命令驱动安全无头浏览器，对
+  `local/zcode-src` 的 4.2.0 UI 采集结构快照、状态夹具与交互记录；原始抓取只入 `local/`，提炼规格
+  入 `research/zcode4-comparison/`，上游代码与资产不得进入 `crates/` 或测试夹具；采集环境固定
+  浏览器、视口、字体、语言、主题并关闭动效；不作产品依赖与 CI 硬门禁
+  - 依据：ADR-131 §2.6；任务书 v7 TB-21；ADR-107
+  - 判据：Given 采集，Then 记录浏览器版本、视口、主题与时间；Given 依赖账户或云的状态，Then 标
+    `[待验证]` 不伪造；Given 上游 commit 变化，Then 重采
+  - 证据：`research/zcode4-comparison/`、`crates/whcode-dev`（计划）；Check 555
+
 ### 非功能需求（任务书 §5，摘要）
 
 - **NFR-101—107**（可移植性与可维护性）：无未经封装的平台专有假设（差异集中于平台层）；平台依赖以 feature 隔离；持久化结构有 schema 版本、迁移与降级/备份说明；崩溃恢复不静默丢失已确认关键事件；核心逻辑/数据库写入/UI 渲染/子进程运行时隔离；指标可经 CUI JSON 导出；所有不兼容行为与能力限制可查询

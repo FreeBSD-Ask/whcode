@@ -132,6 +132,8 @@ mod toolchain_no_python;
 mod traceability;
 #[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
+#[path = "xtask/ui_matrix.rs"]
+mod ui_matrix;
 #[cfg(feature = "web-cdp")]
 #[path = "xtask/web_a11y_check.rs"]
 mod web_a11y_check;
@@ -586,6 +588,7 @@ fn main() {
         Some("traceability") => {
             traceability::gate_traceability(&root, args.iter().any(|arg| arg == "--selftest"))
         }
+        Some("ui-matrix") => ui_matrix::gate_ui_matrix(&root, &args[1..]),
         Some("workflows") => workflows::gate_workflows(&root),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
         #[cfg(feature = "web-cdp")]

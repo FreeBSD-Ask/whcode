@@ -283,23 +283,24 @@ impl<'a> Context<'a> {
 // 足够解析 axioms.toml（`[[axiom]]`）与 symbols.toml（`[[rule]]`／`[[guard]]`）。
 // 不支持内联表、多行字符串、日期——本两文件未使用，缺失即报错而非静默。
 
+// 本解析器同时供 ui_matrix 登记表使用（ADR-131）：类型与入口对 crate 内可见。
 #[derive(Debug, Clone)]
-enum TomlValue {
+pub(crate) enum TomlValue {
     Str(String),
-    /// 整型值：门禁只需确认语法合法，不读取其数值。
-    Int,
+    /// 整型值：门禁只需确认语法合法；登记表会读取 schema_version。
+    Int(i64),
     Array(Vec<TomlValue>),
 }
 
 impl TomlValue {
-    fn as_str(&self) -> Option<&str> {
+    pub(crate) fn as_str(&self) -> Option<&str> {
         match self {
             TomlValue::Str(value) => Some(value),
             _ => None,
         }
     }
 
-    fn as_array(&self) -> Option<&[TomlValue]> {
+    pub(crate) fn as_array(&self) -> Option<&[TomlValue]> {
         match self {
             TomlValue::Array(values) => Some(values),
             _ => None,
@@ -308,21 +309,21 @@ impl TomlValue {
 }
 
 /// 一个 `[[table]]` 块（键值映射）。
-type Table = std::collections::BTreeMap<String, TomlValue>;
+pub(crate) type Table = std::collections::BTreeMap<String, TomlValue>;
 
 /// 解析结果：顶层标量键 + 命名数组表（`[[name]]` 顺序保留）。
-struct TomlDoc {
-    scalars: std::collections::BTreeMap<String, TomlValue>,
-    tables: std::collections::BTreeMap<String, Vec<Table>>,
+pub(crate) struct TomlDoc {
+    pub(crate) scalars: std::collections::BTreeMap<String, TomlValue>,
+    pub(crate) tables: std::collections::BTreeMap<String, Vec<Table>>,
 }
 
-struct TomlParser {
+pub(crate) struct TomlParser {
     lines: Vec<String>,
     index: usize,
 }
 
 impl TomlParser {
-    fn new(text: &str) -> Self {
+    pub(crate) fn new(text: &str) -> Self {
         Self {
             lines: text.lines().map(str::to_string).collect(),
             index: 0,
@@ -342,7 +343,7 @@ impl TomlParser {
         None
     }
 
-    fn parse(mut self) -> Result<TomlDoc, String> {
+    pub(crate) fn parse(mut self) -> Result<TomlDoc, String> {
         let mut doc = TomlDoc {
             scalars: std::collections::BTreeMap::new(),
             tables: std::collections::BTreeMap::new(),
@@ -417,8 +418,8 @@ fn parse_value(raw: &str) -> Result<TomlValue, String> {
     if raw.starts_with('[') {
         return parse_array(raw);
     }
-    if raw.parse::<i64>().is_ok() {
-        return Ok(TomlValue::Int);
+    if let Ok(value) = raw.parse::<i64>() {
+        return Ok(TomlValue::Int(value));
     }
     Err(format!("不支持的 TOML 值：{raw}"))
 }

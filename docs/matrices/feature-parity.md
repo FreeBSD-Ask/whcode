@@ -8,7 +8,7 @@
 产物**——行序与登记顺序一致，任一行手工改动（状态符号、理由码、里程碑）都会使
 `tests/contract/test_frontend_parity.rs` 失败（FR-619—621、D-17）。
 
-**四态**（一律写文字，不使用符号）：已实现＝本端有真实前端锚点（见登记表）；部分＝已排除
+**四态**（一律写文字，不使用符号）：已实现＝本端有真实前端锚点（见登记表）；已排除＝本端排除
 （理由码见“依据／理由”列）；预留＝未排期（里程碑见“依据／理由”列）；不提供＝本端不适用
 （依据见登记表条目注释）。
 
@@ -20,6 +20,7 @@ T190：新增证书库设置两行）。
 依据：`specs/001-whcode-harness/contracts/app-service.md` §2、`crates/whcode-bin/src/cui_dispatch.rs`、
 `crates/whcode-app/src/surface.rs`、`crates/whcode-bin/src/llm_provider.rs`。
 
+<!-- ui-matrix:begin -->
 | SurfaceId | 类别 | 效果 | CUI | TUI | GUI | Web | 依据／理由 |
 |---|---|---|---|---|---|---|---|
 | `session.new` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-101；ADR-056 |
@@ -32,97 +33,81 @@ T190：新增证书库设置两行）。
 | `session.switch` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-102；ADR-089 T390—T393；T392/T393 选择即有界加载 |
 | `task.list` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-103／104 |
 | `task.overview` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-103／104 |
-| `task.show` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-103／104；部分 view_summary_only |
+| `task.show` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-103／104；部分 view_summary_only |
 | `task.retry` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-401／408；ADR-056 |
 | `task.abort` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-401／408；ADR-056 |
 | `context.budget` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-105／108 |
 | `events.list` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-202 |
-| `events.export` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-205／800；部分 command_output_only（TUI）；GUI 经 ADR-092 批 3 有界文本呈现＋手动保存 |
+| `events.export` | Command | Write | 已实现 | 已排除 | 已实现 | 已实现 | FR-205／800；部分 command_output_only（TUI）；GUI 经 ADR-092 批 3 有界文本呈现＋手动保存 |
 | `events.show` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-202、FR-799；ADR-089 T390/T391/T392；GUI 经 ADR-091 翻转 |
-| `spec.status` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314 |
-| `spec.next` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314、FR-800；T394 三端接线；GUI 经 ADR-092 翻转（OpMode::SpecNext） |
-| `spec.validate` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314、FR-799；T394 三端接线；GUI 经 ADR-091 翻转 |
-| `spec.analyze` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314、FR-799；T394 三端接线；GUI 经 ADR-091 翻转 |
-| `spec.converge` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314、FR-799；T394 接线（converge 只读计算）；GUI 经 ADR-091 翻转 |
-| `spec.force-advance` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-301—314、FR-800；T394 三端接线；GUI 经 ADR-092 翻转（reason 必填＋审计） |
 | `db.purge` | Command | Destructive | 已实现 | 已实现 | 已实现 | 已实现 | FR-507—510；ADR-056 |
-| `db.stats` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.check` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.compact` | Command | Destructive | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.archive` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.restore` | Command | Destructive | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.checkpoint` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `db.explain` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-507—510；部分 cli_local_admin |
-| `webhook.status` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-788；部分 cli_local_admin |
-| `webhook.deliver` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-788；部分 cli_local_admin（dry-run→`--yes`，ADR-079） |
-| `runtime.list` | Command | Read | 已实现 | 部分 | 已实现 | 已实现 | FR-701—710、FR-800；部分 six_view_scope（TUI）；GUI 第 11 视图按需读取 |
-| `runtime.status` | Command | Read | 已实现 | 部分 | 已实现 | 已实现 | FR-701—710、FR-800；T395 CUI/Web 接线；部分 six_view_scope（TUI）；GUI probe=false |
-| `runtime.enable` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-701—710、FR-800；T395 CUI/Web 接线；部分 six_view_scope（TUI）；GUI 经 ADR-092 批 2 |
-| `runtime.disable` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-701—710、FR-800；T395 CUI/Web 接线；部分 six_view_scope（TUI）；GUI 经 ADR-092 批 2 |
-| `runtime.install` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-701—710、FR-800；T395 CUI/Web 接线（本地 payload 哈希比对）；部分 six_view_scope（TUI）；GUI 不联网 |
+| `db.stats` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.check` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.compact` | Command | Destructive | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.archive` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.restore` | Command | Destructive | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.checkpoint` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `db.explain` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-507—510；部分 cli_local_admin |
+| `webhook.status` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-788；部分 cli_local_admin |
+| `webhook.deliver` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | FR-788；部分 cli_local_admin（dry-run→`--yes`，ADR-079） |
 | `llm.run` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-201—208；T167 接线（CUI／Web／TUI 三端，TUI 剖面→提示词两步输入）；ADR-056 |
 | `sdk.serve` | Command | Write | 已实现 | 不提供 | 不提供 | 不提供 | FR-778；T294（出进程 stdio JSON-RPC，机器面——TUI/GUI/Web 交互面不承载）；ADR-071 |
 | `acp.serve` | Command | Write | 已实现 | 不提供 | 不提供 | 不提供 | FR-789；T348（ACP automation-only，审批 fail-closed——request_permission 永不发出）；ADR-081 |
 | `llm.cancel` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-201—208；T167 接线（CUI／Web／TUI 三端）；ADR-056 |
-| `llm.models` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-773／ADR-031 修订 2026-11-13；部分 cui_command_surface；T392 M 键、T393 GUI 模型按钮 |
-| `theme.switch` | Command | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-612／713／625；部分 cui_no_theme |
+| `llm.models` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-773／ADR-031 修订 2026-11-13；部分 cui_command_surface；T392 M 键、T393 GUI 模型按钮 |
+| `theme.switch` | Command | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-612／713／625；部分 cui_no_theme |
 | `locale` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-615／625 |
-| `settings.cert.read` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-626／627、FR-800、ADR-040 决策 4 修订；部分 web_settings_only（CUI／TUI）；GUI 高级面板按需读状态，不含私钥 |
-| `settings.cert.write` | Command | Destructive | 部分 | 部分 | 已实现 | 已实现 | FR-626／627、FR-800、ADR-040 决策 4 修订；部分 web_settings_only（CUI／TUI）；GUI 经门面写（降档确认＋审计，私钥上传不在 GUI 提供） |
-| `font.install` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-717；部分 cli_local_admin |
-| `font.status` | Command | Read | 已实现 | 部分 | 部分 | 部分 | FR-717；部分 cli_local_admin |
-| `font.uninstall` | Command | Destructive | 已实现 | 部分 | 部分 | 部分 | FR-717；部分 cli_local_admin |
-| `serve` | Command | Write | 已实现 | 部分 | 部分 | 部分 | FR-603／607；部分 cli_local_admin |
-| `doctor` | Command | Read | 已实现 | 部分 | 部分 | 部分 | §10；部分 cli_local_admin |
-| `mcp.trust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
-| `mcp.untrust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
-| `mcp.status` | Command | Read | 已实现 | 部分 | 部分 | 部分 | ADR-104／CWE-829；部分 cli_local_admin |
-| `trust.grant` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-125／CWE-829；部分 cli_local_admin |
-| `trust.revoke` | Command | Write | 已实现 | 部分 | 部分 | 部分 | ADR-125／CWE-829；部分 cli_local_admin |
-| `trust.status` | Command | Read | 已实现 | 部分 | 部分 | 部分 | ADR-125／CWE-829；部分 cli_local_admin |
-| `hook.list` | Command | Read | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
-| `hook.trust` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
-| `hook.revoke` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-114；部分 cli_local_admin |
-| `hook.run` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T449／FR-820／ADR-120；部分 cli_local_admin（手动触发；turn 级自动分派接线为未排期缺口） |
-| `automation.list` | Command | Read | 已实现 | 部分 | 部分 | 已实现 | T450／FR-821／ADR-106；部分 cli_local_admin；Web 只读端点 GET /api/automation |
-| `subagent.models` | Command | Read | 已实现 | 部分 | 已实现 | 部分 | T470／FR-840；用户级配置目录（工作区之外，ADR-125 同类），CUI `subagent models [--reset]` 与 GUI 设置面板三态只读＋恢复默认；TUI/Web 按 cli_local_admin 排除 |
-| `remote.projects` | Command | Read | 已实现 | 部分 | 部分 | 部分 | T467／FR-837／ADR-127；用户级配置目录的远程项目注册表只读列举（CUI `remote projects`），不打开数据库、不连接远端；项目行 UI 与 SSH／Server 通道接线待后续批次，其余三端按 cli_local_admin 排除 |
-| `bench` | Command | Read | 已实现 | 部分 | 部分 | 部分 | NFR-210；部分 cli_local_admin |
+| `settings.cert.read` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-626／627、FR-800、ADR-040 决策 4 修订；部分 web_settings_only（CUI／TUI）；GUI 高级面板按需读状态，不含私钥 |
+| `settings.cert.write` | Command | Destructive | 已排除 | 已排除 | 已实现 | 已实现 | FR-626／627、FR-800、ADR-040 决策 4 修订；部分 web_settings_only（CUI／TUI）；GUI 经门面写（降档确认＋审计，私钥上传不在 GUI 提供） |
+| `font.install` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | FR-717；部分 cli_local_admin |
+| `font.status` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-717；部分 cli_local_admin |
+| `font.uninstall` | Command | Destructive | 已实现 | 已排除 | 已排除 | 已排除 | FR-717；部分 cli_local_admin |
+| `serve` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | FR-603／607；部分 cli_local_admin |
+| `doctor` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | §10；部分 cli_local_admin |
+| `mcp.trust` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | ADR-104／CWE-829；部分 cli_local_admin |
+| `mcp.untrust` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | ADR-104／CWE-829；部分 cli_local_admin |
+| `mcp.status` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | ADR-104／CWE-829；部分 cli_local_admin |
+| `trust.grant` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | ADR-125／CWE-829；部分 cli_local_admin |
+| `trust.revoke` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | ADR-125／CWE-829；部分 cli_local_admin |
+| `trust.status` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | ADR-125／CWE-829；部分 cli_local_admin |
+| `hook.list` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | T449／FR-820／ADR-114；部分 cli_local_admin |
+| `hook.trust` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | T449／FR-820／ADR-114；部分 cli_local_admin |
+| `hook.revoke` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | T449／FR-820／ADR-114；部分 cli_local_admin |
+| `hook.run` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | T449／FR-820／ADR-120；部分 cli_local_admin（手动触发；turn 级自动分派接线为未排期缺口） |
+| `automation.list` | Command | Read | 已实现 | 已排除 | 已排除 | 已实现 | T450／FR-821／ADR-106；部分 cli_local_admin；Web 只读端点 GET /api/automation |
+| `subagent.models` | Command | Read | 已实现 | 已排除 | 已实现 | 已排除 | T470／FR-840；用户级配置目录（工作区之外，ADR-125 同类），CUI `subagent models [--reset]` 与 GUI 设置面板三态只读＋恢复默认；TUI/Web 按 cli_local_admin 排除 |
+| `remote.projects` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | T467／FR-837／ADR-127；用户级配置目录的远程项目注册表只读列举（CUI `remote projects`），不打开数据库、不连接远端；项目行 UI 与 SSH／Server 通道接线待后续批次，其余三端按 cli_local_admin 排除 |
+| `bench` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | NFR-210；部分 cli_local_admin |
 | `app.quit` | Command | Read | 不提供 | 已实现 | 已实现 | 不提供 | FR-601；— 非命令面形态 |
 | `ssh.transport` | Command | Read | 不提供 | 不提供 | 不提供 | 不提供 | FR-607／608；— transport_specific |
-| `view.sessions` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.tasks` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.context` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.events` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.spec` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.diff` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
-| `view.preview` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-817；cui_command_surface／six_view_scope |
-| `view.chat` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-711；部分 cui_command_surface（Web 经 llm API） |
-| `view.ledger` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-787；部分 cui_command_surface（Web 经 `GET /api/ledger`，T347） |
-| `view.checkpoints` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-748；部分 cui_command_surface／six_view_scope |
-| `view.changes` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-605／624、FR-800；部分 cui_request_only；GUI 经 ADR-092 正名为显式刷新（GuiAction::Refresh） |
-| `settings.subagents` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-749；部分 cui_command_surface／six_view_scope |
-| `settings.skills` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
-| `settings.mcp` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
-| `settings.rules.read` | View | Read | 部分 | 部分 | 已实现 | 已实现 | FR-751；部分 cui_command_surface／six_view_scope |
-| `settings.rules.write` | Command | Write | 部分 | 部分 | 已实现 | 已实现 | FR-751／800；部分 cli_local_admin（CUI／TUI）；GUI 经 ADR-092 批 3 高级面板写入，审计同源 |
-| `settings.rules.revoke` | Command | Write | 部分 | 部分 | 已实现 | 已实现 | FR-751；部分 cli_local_admin |
-| `session.share` | Command | Read | 已实现 | 部分 | 已实现 | 已实现 | FR-752；本机脱敏导出，TUI 按 cli_local_admin 排除；CUI／GUI／Web 均为预检→令牌导出两段式（T474），导出到工作区内相对路径且不覆盖 |
+| `view.sessions` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.tasks` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.context` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.events` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.diff` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-601／622；部分 cui_command_surface |
+| `view.preview` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-817；cui_command_surface／six_view_scope |
+| `view.chat` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-711；部分 cui_command_surface（Web 经 llm API） |
+| `view.checkpoints` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-748；部分 cui_command_surface／six_view_scope |
+| `view.changes` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-605／624、FR-800；部分 cui_request_only；GUI 经 ADR-092 正名为显式刷新（GuiAction::Refresh） |
+| `settings.subagents` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-749；部分 cui_command_surface／six_view_scope |
+| `settings.skills` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
+| `settings.mcp` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
+| `settings.rules.read` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-751；部分 cui_command_surface／six_view_scope |
+| `settings.rules.write` | Command | Write | 已排除 | 已排除 | 已实现 | 已实现 | FR-751／800；部分 cli_local_admin（CUI／TUI）；GUI 经 ADR-092 批 3 高级面板写入，审计同源 |
+| `settings.rules.revoke` | Command | Write | 已排除 | 已排除 | 已实现 | 已实现 | FR-751；部分 cli_local_admin |
+| `session.share` | Command | Read | 已实现 | 已排除 | 已实现 | 已实现 | FR-752；本机脱敏导出，TUI 按 cli_local_admin 排除；CUI／GUI／Web 均为预检→令牌导出两段式（T474），导出到工作区内相对路径且不覆盖 |
 | `session.fork` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-769／ADR-065；T391 Web、T392 TUI、T393 GUI OpMode（ADR-056 批 4 白名单） |
 | `session.rewind` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-775／ADR-068；T392 TUI 键位、T393 GUI OpMode |
 | `session.restore` | Command | Destructive | 已实现 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；T391 Web／T392 TUI／T393 GUI 预览→确认 |
-| `view.preimages` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；部分 cui_command_surface；T392 键 9、T393 GUI 视图 |
 | `session.plan` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-774／ADR-067；T392 TUI on/off、T393 GUI OpMode |
-| `session.permission_mode` | Command | Write | 已实现 | 已实现 | 部分 | 已实现 | T442／FR-813／ADR-064 修订；TUI K 键、Web `/api/permission-mode` 已接，GUI 按 cli_local_admin 排除 |
-| `session.goal` | Command | Write | 已实现 | 部分 | 已实现 | 已实现 | FR-818；tui six_view_scope（TUI 目标面板未排期） |
-| `view.deliverables` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-772／ADR-048 §7.2；部分 cui_command_surface；T392/T393 台账交付物节 |
-| `view.coherence` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-795／ADR-085；部分 cui_command_surface；T392 键 0、T393 GUI 视图 |
-| `view.runtime` | View | Read | 部分 | 已实现 | 已实现 | 已实现 | FR-800／ADR-092 批 2；部分 cui_command_surface；T406 第 11 视图，清单经 ViewSource 按需读取 |
-| `worktree.list` | Command | Read | 已实现 | 部分 | 部分 | 部分 | T466／FR-836；CUI `session worktrees` 经 gitbash 执行 `git worktree list --porcelain` 并分类；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
-| `worktree.add` | Command | Write | 已实现 | 部分 | 部分 | 部分 | T466／FR-836；CUI `session worktree-add <name>` 默认预览、`--yes` 执行；审计先行（`worktree_add`）＋`workspace.manage` 能力，目标已存在与不安全名称拒绝；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
-| `worktree.remove` | Command | Destructive | 已实现 | 部分 | 部分 | 部分 | T466／FR-836；CUI `session worktree-remove` 默认预览、`--yes` 执行；审计先行（`worktree_remove`）＋`workspace.manage` 能力；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
+| `session.permission_mode` | Command | Write | 已实现 | 已实现 | 已排除 | 已实现 | T442／FR-813／ADR-064 修订；TUI K 键、Web `/api/permission-mode` 已接，GUI 按 cli_local_admin 排除 |
+| `session.goal` | Command | Write | 已实现 | 已排除 | 已实现 | 已实现 | FR-818；tui six_view_scope（TUI 目标面板未排期） |
+| `worktree.list` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | T466／FR-836；CUI `session worktrees` 经 gitbash 执行 `git worktree list --porcelain` 并分类；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
+| `worktree.add` | Command | Write | 已实现 | 已排除 | 已排除 | 已排除 | T466／FR-836；CUI `session worktree-add <name>` 默认预览、`--yes` 执行；审计先行（`worktree_add`）＋`workspace.manage` 能力，目标已存在与不安全名称拒绝；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
+| `worktree.remove` | Command | Destructive | 已实现 | 已排除 | 已排除 | 已排除 | T466／FR-836；CUI `session worktree-remove` 默认预览、`--yes` 执行；审计先行（`worktree_remove`）＋`workspace.manage` 能力；其余三端按 cli_local_admin 排除，设置页待排期（T466） |
 | `workspace.git.stage` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | T465／FR-835；CUI `session git-stage --path [--unstage]`，TUI `g`／`G` 路径输入，GUI 顶部 Git 浮层逐条暂存／取消暂存，Web `POST /api/workspace/git/stage`；路径经应用层校验（工作区相对、无控制字符、≤256 条）、审计先行（`git_stage`）＋`workspace.manage` 能力 |
 | `workspace.git.commit` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | T465／FR-835；CUI `session git-commit --message`（默认预览、`--yes` 执行），TUI `c` 输入说明后 `y` 确认，GUI 说明→确认两段式，Web `POST /api/workspace/git/commit`（缺 `confirm` 只预览）；审计只记说明长度（`git_commit`） |
+<!-- ui-matrix:end -->
 
 **权限**：全部命令经 `whcode-app::authz` 统一判定（拒绝 `permission_denied` 不可重试，
 FR-604）；四端不得自行推断权限。
