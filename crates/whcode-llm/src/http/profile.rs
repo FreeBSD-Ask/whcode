@@ -108,6 +108,22 @@ impl CredentialRef {
                 })
             }
             Self::File(path) => {
+                // 凭据文件有界读取（NFR-215）：超限显式失败，不把任意大文件读进内存。
+                let length = std::fs::metadata(path)
+                    .map_err(|err| {
+                        WhError::invalid_state(format!(
+                            "凭据缺失：文件 {} 不可读：{err}（密钥不写入日志/事件）",
+                            path.display()
+                        ))
+                    })?
+                    .len();
+                if length > 64 * 1024 {
+                    return Err(WhError::invalid_state(format!(
+                        "凭据缺失：文件 {} 超过 64 KiB 上限；请缩小凭据文件后重试\
+                         （密钥不写入日志/事件）",
+                        path.display()
+                    )));
+                }
                 let raw = std::fs::read_to_string(path).map_err(|err| {
                     WhError::invalid_state(format!(
                         "凭据缺失：文件 {} 不可读：{err}（密钥不写入日志/事件）",

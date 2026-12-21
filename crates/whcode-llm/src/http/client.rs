@@ -263,6 +263,10 @@ pub fn build_agent(profile: &ProviderProfile, tls: Option<ureq::tls::TlsConfig>)
         .timeout_per_read(optional_timeout(read))
         .timeout_global(optional_timeout(total))
         .user_agent(concat!("whcode/", env!("CARGO_PKG_VERSION")));
+    if super::loopback_plaintext(&profile.base_url) {
+        // 回环明文端点不得交给环境代理：Authorization 会离开本机。
+        builder = builder.proxy(None);
+    }
     if let Some(tls) = tls {
         builder = builder.tls_config(tls);
     }

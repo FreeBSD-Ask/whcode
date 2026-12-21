@@ -86,6 +86,27 @@ impl KnownHosts {
         if !self.path.exists() {
             return Ok(HostKeyVerdict::FirstSeen);
         }
+        // 有界读取（NFR-215）：信任文件只应是主机指纹行。
+        let length = std::fs::metadata(&self.path)
+            .map_err(|err| {
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!(
+                        "主机密钥信任文件不可读（{}）：{err}。校验失败按拒绝处理，不重新记录",
+                        self.path.display()
+                    ),
+                )
+            })?
+            .len();
+        if length > 1024 * 1024 {
+            return Err(WhError::new(
+                ErrorCode::IoError,
+                format!(
+                    "主机密钥信任文件超过 1 MiB 上限（{}）：校验失败按拒绝处理",
+                    self.path.display()
+                ),
+            ));
+        }
         let text = std::fs::read_to_string(&self.path).map_err(|err| {
             WhError::new(
                 ErrorCode::IoError,

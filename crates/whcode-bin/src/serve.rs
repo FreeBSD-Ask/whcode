@@ -280,6 +280,9 @@ struct ServeSecurity {
     /// Origin 允许集：`serve_web` 一律按协议注入（TLS → `https`，明文 → `http`）；
     /// 为空时 `security::check_origin` 回落到明文回环默认（ADR-022 2026-10-25 修订）。
     origins: Vec<String>,
+    /// Host 允许集（DNS rebinding 防线，2026-12-20 安全审计）：绑定 IP + 回环别名。
+    /// 每个请求都先过 [`whcode_web::security::check_host`]，静态资源同样适用。
+    hosts: Vec<String>,
     /// FR-625 默认语言（`ui.locale` → `WHCODE_UI_LOCALE` → LANG/LC_ALL → zh-CN）。
     default_locale: String,
     /// FR-612 默认主题（`ui.theme` → `WHCODE_UI_THEME`）。
@@ -324,6 +327,7 @@ impl ServeSecurity {
             auth_enabled: false,
             token: None,
             origins: Vec::new(),
+            hosts: host_allowlist(SocketAddr::from(([127, 0, 0, 1], 0))),
             default_locale: "zh-CN".to_string(),
             default_theme: "amoled-night".to_string(),
             certs: None,
@@ -406,6 +410,21 @@ fn serve_web(
     let lan = whcode_web::bind::is_lan(&addr_text);
     let token = match token_file {
         Some(path) => {
+            // 有界读取（NFR-215）：token 文件只应是短串，超限显式失败。
+            let length = fs::metadata(path)
+                .map_err(|err| {
+                    WhError::new(
+                        ErrorCode::IoError,
+                        format!("读取 token 文件失败（{}）：{err}", path.display()),
+                    )
+                })?
+                .len();
+            if length > 64 * 1024 {
+                return Err(WhError::invalid_state(format!(
+                    "token 文件超过 64 KiB 上限（{}）：拒绝启动（ADR-023）",
+                    path.display()
+                )));
+            }
             let raw = fs::read_to_string(path).map_err(|err| {
                 WhError::new(
                     ErrorCode::IoError,
@@ -512,6 +531,7 @@ fn serve_web(
         auth_enabled,
         token,
         origins,
+        hosts: host_allowlist(addr),
         default_locale: config.effective_locale(),
         default_theme: config.effective_theme().as_str().to_string(),
         certs: Some(ServeCerts {
@@ -584,6 +604,23 @@ fn origin_allowlist(addr: SocketAddr, tls_enabled: bool) -> Vec<String> {
         origins.push(format!("{scheme}://127.0.0.1:{}", addr.port()));
     }
     origins
+}
+
+/// Host 允许集（DNS rebinding 防线）：绑定 IP + 回环别名；端口不参与匹配。
+///
+/// 回环监听允许 `localhost`／`127.0.0.1`／`::1`；非回环监听允许绑定 IP 与本机
+/// 回环别名（与 [`origin_allowlist`] 同口径）。不含机器名与任意域名：rebinding
+/// 的 `Host` 是攻击者域名，必须落在允许集之外。
+fn host_allowlist(addr: SocketAddr) -> Vec<String> {
+    let mut hosts = vec![
+        addr.ip().to_string(),
+        "localhost".to_string(),
+        "127.0.0.1".to_string(),
+        "::1".to_string(),
+    ];
+    hosts.sort();
+    hosts.dedup();
+    hosts
 }
 
 /// 按入站档位准备 TLS 服务端配置。
@@ -2220,6 +2257,11 @@ fn respond(
         Ok(request) => request,
         Err(_) => return Reply::plain(HttpResponse::text(400, "bad request")),
     };
+    // Host 头先行（DNS rebinding 防线，2026-12-20 安全审计）：rebinding 后的请求
+    // 对浏览器是同源、不带 Origin，只有攻击者域名的 Host 能识别；静态资源同样校验。
+    if let Err(error) = security::check_host(&security.hosts, request.header("host")) {
+        return Reply::plain(api::error_response(&error));
+    }
     let command_id = if request.method == Method::Post {
         match api::request_command_id(&request.body) {
             Ok(value) => value,
@@ -2228,8 +2270,18 @@ fn respond(
     } else {
         None
     };
+    // 台账是跨客户端共享的：命中回放前必须先过认证与 Origin，否则未认证方可凭
+    // 已知 `commandId` 读到他人响应（2026-12-20 安全审计）。
+    if command_id.is_some()
+        && let Err(error) = check_request_guards(security, &request)
+    {
+        return Reply::plain(api::error_response(&error));
+    }
     if let Some(command_id) = command_id.as_deref() {
-        let ledger = security.dedup.lock().expect("commandId 台账锁中毒");
+        let ledger = security
+            .dedup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(cached) = ledger.get(command_id) {
             return Reply::plain(cached.clone());
         }

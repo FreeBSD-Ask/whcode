@@ -156,6 +156,21 @@ fn finish_host_key(path: PathBuf, key: PrivateKey) -> Result<HostKey, WhError> {
 /// 文件缺失、不可读或包含无法解析/非 Ed25519 的公钥行时返回 [`WhError`]。
 pub fn load_authorized_keys(workspace: &Path) -> Result<Vec<PublicKey>, WhError> {
     let path = authorized_keys_path(workspace);
+    // 有界读取（NFR-215）：授权清单只应是少量公钥行。
+    let length = std::fs::metadata(&path)
+        .map_err(|err| {
+            WhError::new(
+                ErrorCode::InvalidState,
+                format!("授权公钥清单不可用（{}）：{err}", path.display()),
+            )
+        })?
+        .len();
+    if length > 1024 * 1024 {
+        return Err(WhError::invalid_state(format!(
+            "授权公钥清单超过 1 MiB 上限（{}）：拒绝启动",
+            path.display()
+        )));
+    }
     let text = std::fs::read_to_string(&path).map_err(|err| {
         WhError::new(
             ErrorCode::InvalidState,

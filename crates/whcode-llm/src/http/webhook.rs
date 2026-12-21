@@ -110,14 +110,17 @@ pub fn post(request: &WebhookRequest<'_>) -> WebhookOutcome {
             ),
         };
     }
-    let config = ureq::Agent::config_builder()
+    let mut config = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .max_redirects(0)
         .max_redirects_will_error(true)
         .timeout_global(Some(request.timeout))
-        .user_agent(concat!("whcode-webhook/", env!("CARGO_PKG_VERSION")))
-        .build();
-    let agent = ureq::Agent::new_with_config(config);
+        .user_agent(concat!("whcode-webhook/", env!("CARGO_PKG_VERSION")));
+    if super::loopback_plaintext(request.url) {
+        // 回环明文端点不得交给环境代理：Authorization 会离开本机。
+        config = config.proxy(None);
+    }
+    let agent = ureq::Agent::new_with_config(config.build());
     let mut http_request = agent
         .post(request.url)
         .header("Content-Type", "application/json")
