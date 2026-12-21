@@ -820,12 +820,12 @@ impl Iterator for HttpChunkIter {
                 Ok(Some(frame)) => match self.normalizer.push(protocol.decode(&frame)) {
                     PushOutcome::Chunk(chunk) => return Some(Ok(chunk)),
                     PushOutcome::Idle | PushOutcome::Unknown => {}
-                    PushOutcome::Error(message) => {
+                    PushOutcome::Error(_message) => {
+                        // 供应商错误正文可能回显凭据：不写入我们的错误消息（NFR-213）。
                         let err = protocol_stream_error(
                             &self.provider,
                             self.protocol_name,
                             &self.request_id,
-                            message,
                         );
                         self.stop("protocol_error");
                         return Some(Err(err));
@@ -1159,15 +1159,12 @@ fn cancelled_error(
     }
 }
 
-fn protocol_stream_error(
-    provider: &str,
-    protocol: &str,
-    request_id: &str,
-    message: String,
-) -> WhError {
+fn protocol_stream_error(provider: &str, protocol: &str, request_id: &str) -> WhError {
     WhError {
         code: ErrorCode::Internal,
-        message: format!("供应商在流中途返回错误事件：{message}（协议错误不得当作正常终止）"),
+        message: "供应商在流中途返回错误事件（协议错误不得当作正常终止）；\
+                  原始错误正文不写入错误消息（可能回显凭据，NFR-213）"
+            .to_string(),
         retryable: false,
         details: Some(serde_json::json!({
             "provider": provider,
