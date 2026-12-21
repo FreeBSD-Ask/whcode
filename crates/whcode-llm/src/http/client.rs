@@ -35,8 +35,9 @@ use std::collections::VecDeque;
 use std::io::{BufReader, Read};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
+use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, EventRecord, WhError};
 
 use crate::http::chunks::{ChunkNormalizer, EOF_FINISH_REASON, PushOutcome};
@@ -216,12 +217,6 @@ fn record_rtt(state: &Arc<Mutex<TransportState>>, rtt: Duration) {
             .tracker
             .record_rtt(u64::try_from(rtt.as_millis()).unwrap_or(u64::MAX));
     });
-}
-
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 /// 由信任根 DER 构造 `ureq` 的 TLS 配置（信任根注入点）。
@@ -1444,9 +1439,7 @@ mod tests {
     }
 
     fn unique_temp_path(name: &str) -> PathBuf {
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_millis());
+        let stamp = whcode_domain::time::now_ms();
         let path = std::env::temp_dir().join(format!(
             "whcode-llm-client-{}-{stamp}-{name}",
             std::process::id()

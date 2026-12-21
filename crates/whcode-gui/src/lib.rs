@@ -44,6 +44,7 @@ use whcode_app::view_source::{
 };
 use whcode_domain::WhError;
 use whcode_domain::i18n::{I18n, is_rtl_locale};
+use whcode_domain::time::now_ms;
 
 /// 窗口初始逻辑尺寸（与 FR-712 的预算口径一致）。
 const WINDOW_SIZE: Size = Size::new(1200.0, 800.0);
@@ -6068,7 +6069,10 @@ fn task_action(state: &mut State, index: usize, abort: bool) {
 }
 
 /// `CommandOutcome` 的人可读摘要（不复制模型正文；事件已入库）。
-#[allow(clippy::match_same_arms)]
+#[allow(
+    clippy::match_same_arms,
+    reason = "各 CommandOutcome 变体的摘要字面量与字段不同，仅结构相似；逐臂展开保留变体语义，合并会掩盖差异"
+)]
 fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
     match outcome {
         whcode_app::commands::CommandOutcome::Session(row) => {
@@ -6186,14 +6190,6 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
             )
         }
     }
-}
-
-/// 毫秒时钟（与 TUI 的 now_ms 同口径：系统墙钟）。
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|delta| delta.as_millis() as u64)
-        .unwrap_or(0)
 }
 
 fn subscription(state: &State) -> Subscription<Message> {
@@ -11755,6 +11751,8 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
 mod tests {
     use super::*;
 
+    use whcode_domain::sync::MutexExt as _;
+
     /// ADR-102 校准守卫：GUI 间距必须落在 `spec::SPACE_SCALE`，或为登记在案的亚网格微调。
     ///
     /// 1／3／5／7 是图标基线对齐与 1px 描边补偿的亚像素微调（spec 注释已登记），
@@ -13073,8 +13071,7 @@ mod tests {
             _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
         ) -> Result<String, WhError> {
             self.sent_requests
-                .lock()
-                .expect("锁")
+                .lock_or_recover()
                 .push(request_id.to_string());
             if let Some(observer) = observer {
                 observer(whcode_app::turn::TurnSignal::ToolStarted {
@@ -13102,10 +13099,7 @@ mod tests {
         }
 
         fn cancel(&self, request_id: &str) -> Result<String, WhError> {
-            self.cancels
-                .lock()
-                .expect("锁")
-                .push(request_id.to_string());
+            self.cancels.lock_or_recover().push(request_id.to_string());
             Ok("cancelled".to_string())
         }
 
@@ -13155,7 +13149,7 @@ mod tests {
         // 会与线程启动竞态，并经毒丸放大为工作线程 panic）。
         let mut delivered = false;
         for _ in 0..100 {
-            let sent = stub.sent_requests.lock().expect("锁");
+            let sent = stub.sent_requests.lock_or_recover();
             if !sent.is_empty() {
                 delivered = true;
                 break;
@@ -13164,7 +13158,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         assert!(delivered, "执行器未在时限内收到请求");
-        let sent = stub.sent_requests.lock().expect("锁");
+        let sent = stub.sent_requests.lock_or_recover();
         assert_eq!(
             sent.as_slice(),
             [request_id.as_str()],
@@ -13172,7 +13166,7 @@ mod tests {
         );
         drop(sent);
         let _ = update(&mut state, Message::ChatCancel);
-        let cancels = stub.cancels.lock().expect("锁");
+        let cancels = stub.cancels.lock_or_recover();
         assert_eq!(cancels.len(), 1, "取消恰好一次到达执行器");
         assert_eq!(cancels[0], request_id, "取消必须携带预生成 ID");
         drop(cancels);
@@ -13209,7 +13203,7 @@ mod tests {
                 _observer: Option<whcode_app::turn::TurnObserver<'_>>,
                 _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
             ) -> Result<String, WhError> {
-                self.captured.lock().expect("锁").push((
+                self.captured.lock_or_recover().push((
                     model.map(str::to_string),
                     thinking_level.map(str::to_string),
                 ));
@@ -13298,7 +13292,7 @@ mod tests {
         let _ = update(&mut state, Message::ChatSubmit);
         let mut captured = None;
         for _ in 0..100 {
-            let guard = llm.captured.lock().expect("锁");
+            let guard = llm.captured.lock_or_recover();
             if let Some(item) = guard.first() {
                 captured = Some(item.clone());
                 break;
@@ -15163,7 +15157,7 @@ mod tests {
                     }
                     _ => "other".to_string(),
                 };
-                self.0.lock().expect("锁").push(label);
+                self.0.lock_or_recover().push(label);
                 Ok(whcode_app::commands::CommandOutcome::PermissionModeSet(
                     whcode_app::PermissionModeView {
                         mode: "yolo".to_string(),
@@ -15182,12 +15176,12 @@ mod tests {
         state.op_input = "yolo".to_string();
         let _ = update(&mut state, Message::OpConfirm);
         assert!(state.yolo_pending, "启用 yolo 须进入风险确认");
-        assert!(recorder.0.lock().expect("锁").is_empty(), "确认前不得执行");
+        assert!(recorder.0.lock_or_recover().is_empty(), "确认前不得执行");
 
         // 取消：保持原状。
         let _ = update(&mut state, Message::YoloEnableCancel);
         assert!(!state.yolo_pending);
-        assert!(recorder.0.lock().expect("锁").is_empty());
+        assert!(recorder.0.lock_or_recover().is_empty());
 
         // 再次输入并确认：执行 yolo。
         state.op_mode = Some(OpMode::SessionPermissionModeSet);
@@ -15196,7 +15190,7 @@ mod tests {
         let _ = update(&mut state, Message::YoloEnableConfirm);
         assert!(!state.yolo_pending);
         assert_eq!(
-            recorder.0.lock().expect("锁").last().map(String::as_str),
+            recorder.0.lock_or_recover().last().map(String::as_str),
             Some("mode:yolo")
         );
 
@@ -15206,7 +15200,7 @@ mod tests {
         let _ = update(&mut state, Message::OpConfirm);
         assert!(!state.yolo_pending, "收紧权限不需确认");
         assert_eq!(
-            recorder.0.lock().expect("锁").last().map(String::as_str),
+            recorder.0.lock_or_recover().last().map(String::as_str),
             Some("mode:ask")
         );
     }
@@ -15228,7 +15222,7 @@ mod tests {
                     FrontendCommand::SessionPlanSet { active, .. } => format!("plan:{active}"),
                     _ => "other".to_string(),
                 };
-                self.0.lock().expect("锁").push(label);
+                self.0.lock_or_recover().push(label);
                 Ok(whcode_app::commands::CommandOutcome::Goal(
                     whcode_app::GoalView {
                         text: "goal".to_string(),
@@ -15250,7 +15244,7 @@ mod tests {
         }
         assert_eq!(state.pending_goal.len(), 3, "运行中目标命令入队");
         assert!(
-            recorder.0.lock().expect("锁").is_empty(),
+            recorder.0.lock_or_recover().is_empty(),
             "运行中不得立即执行"
         );
 
@@ -15279,7 +15273,7 @@ mod tests {
         // 回合结束按 FIFO 执行（首 3 条 + 5 条）。
         let _ = update(&mut state, Message::ChatDone(Ok("done".to_string())));
         assert!(state.pending_goal.is_empty());
-        let executed = recorder.0.lock().expect("锁").clone();
+        let executed = recorder.0.lock_or_recover().clone();
         assert_eq!(executed.len(), GOAL_QUEUE_CAPACITY);
         assert_eq!(executed[0], "set:完成 G4");
         assert_eq!(executed[1], "set:替换目标");
@@ -15290,26 +15284,22 @@ mod tests {
         state.snapshot.plan_active = false;
         let _ = update(&mut state, Message::PlanToggle);
         assert_eq!(
-            recorder.0.lock().expect("锁").last().map(String::as_str),
+            recorder.0.lock_or_recover().last().map(String::as_str),
             Some("plan:true")
         );
         state.snapshot.plan_active = true;
-        let before = recorder.0.lock().expect("锁").len();
+        let before = recorder.0.lock_or_recover().len();
         let _ = update(&mut state, Message::PlanToggle);
         assert!(state.plan_exit_pending, "退出计划模式须进入确认");
-        assert_eq!(
-            recorder.0.lock().expect("锁").len(),
-            before,
-            "确认前不得执行"
-        );
+        assert_eq!(recorder.0.lock_or_recover().len(), before, "确认前不得执行");
         let _ = update(&mut state, Message::PlanExitCancel);
         assert!(!state.plan_exit_pending);
-        assert_eq!(recorder.0.lock().expect("锁").len(), before);
+        assert_eq!(recorder.0.lock_or_recover().len(), before);
         let _ = update(&mut state, Message::PlanToggle);
         let _ = update(&mut state, Message::PlanExitConfirm);
         assert!(!state.plan_exit_pending);
         assert_eq!(
-            recorder.0.lock().expect("锁").last().map(String::as_str),
+            recorder.0.lock_or_recover().last().map(String::as_str),
             Some("plan:false")
         );
     }

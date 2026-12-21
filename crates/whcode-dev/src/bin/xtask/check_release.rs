@@ -27,10 +27,14 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use flate2::read::GzDecoder;
-use sha2::{Digest, Sha256};
 use tar::Archive;
 
 use super::paths::{native_separators, safe_path};
+
+// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
+#[allow(clippy::duplicate_mod)]
+#[path = "../../util.rs"]
+mod util;
 
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 const EOCD_SIGNATURE: [u8; 4] = *b"PK\x05\x06";
@@ -71,29 +75,9 @@ fn tag_version_matches(tag: &str, version: &str) -> bool {
     stripped == version || stripped.starts_with(&format!("{version}-"))
 }
 
-fn hex(bytes: &[u8]) -> String {
-    let mut output = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        output.push_str(&format!("{byte:02x}"));
-    }
-    output
-}
-
 fn sha256_file(path: &Path) -> Result<String, String> {
-    let mut file = File::open(path).map_err(|err| format!("{}：{err}", path.display()))?;
-    let mut hasher = Sha256::new();
-    // 堆缓冲：1 MiB 的栈数组会在 Windows 主线程溢出栈（真实发布包复现）。
-    let mut buffer = vec![0u8; 64 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|err| format!("{}：{err}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex(&hasher.finalize()))
+    let file = File::open(path).map_err(|err| format!("{}：{err}", path.display()))?;
+    util::sha256_reader(file).map_err(|err| format!("{}：{err}", path.display()))
 }
 
 /// 在目录中定位发布包；`arch` 取 windows 架构（amd64／arm64）或 freebsd-amd64 时只筛该平台，
@@ -845,9 +829,7 @@ mod tests {
         let body: Vec<u8> = (0..200_000).map(|index| (index % 251) as u8).collect();
         let path = write_package(&dir, "whcode-0.1.0-windows-amd64.zip", &body);
         let digest = sha256_file(&path).expect("复算");
-        let mut hasher = Sha256::new();
-        hasher.update(&body);
-        assert_eq!(digest, hex(&hasher.finalize()));
+        assert_eq!(digest, super::util::sha256_hex(&body));
     }
 
     #[test]

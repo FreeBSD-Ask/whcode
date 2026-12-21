@@ -444,7 +444,10 @@ pub fn run_turn_with_progress(
 /// # Errors
 ///
 /// 与 [`run_turn`] 相同；审批结论与观察回调本身都不构成 turn 级错误。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 pub fn run_turn_with_approval(
     conn: &mut duckdb::Connection,
     policy: &dyn Policy,
@@ -470,7 +473,10 @@ pub fn run_turn_with_approval(
 }
 
 /// 带可选审批闸门的 turn 主体（入口函数的共享实现）。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn run_turn_inner(
     conn: &mut duckdb::Connection,
     policy: &dyn Policy,
@@ -1732,7 +1738,10 @@ fn bounded_attempt_message(message: &str) -> String {
 }
 
 /// spawn_subagent 的结构化失败回填（事件 + role:tool 消息；不中断父 turn）。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn spawn_fail(
     pending_events: &mut Vec<TurnEventDraft>,
     envelope: &mut Vec<Value>,
@@ -1790,7 +1799,10 @@ fn spawn_fail(
 /// Finished（state=queued）→ serve 循环在 turn 边界经子会话 `subagent:<parent>:<id>` 派发、后续
 /// turn 边界 join 取结果。父 turn 不内联跑子 turn（ADR-052 同步嵌套已退役）。任何失败经
 /// [`spawn_fail`] 结构化回填，不中断父 turn、不伪造成功。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn handle_spawn_subagent(
     request: &TurnRequest,
     parent_request_id: &str,
@@ -1951,7 +1963,10 @@ fn handle_spawn_subagent(
 /// **事件顺序说明**：`run_verification` 在 turn 内直接落 `GoalVerification*`（seq 取当时 MAX+1），
 /// 本函数的 `ToolCallStarted`／`Finished` 经 turn 批量 flush（seq 更晚）——日志中验证事件先于
 /// 工具卡事件，属显示顺序细节，非正确性问题（全局 seq 单调、可重放；投影按 seq 取末条验证态）。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn handle_verify_goal(
     conn: &mut duckdb::Connection,
     policy: &dyn Policy,
@@ -2249,7 +2264,10 @@ fn text_hash(text: &str) -> String {
 /// ADR-064）。`allow` 规则与未注入闸门时错误码恒为 `None`。
 ///
 /// `mcp__` 前缀的调用走 MCP 投影路径（FR-737、ADR-054 §2.8/2.10）。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn execute_tool_call(
     conn: &mut duckdb::Connection,
     policy: &dyn Policy,
@@ -2681,7 +2699,10 @@ fn execute_tool_call(
 /// `WorkspaceWrite` 范围解析规则，规则面对外部工具同样生效，不留审批绕过口）→
 /// 三步登记与内置工具同一条管线 → tools/call（超时看门狗 + 取消感知）→ `role:tool`
 /// 回填。isError 按失败回填，不伪造成功。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 fn execute_mcp_tool_call(
     conn: &mut duckdb::Connection,
     policy: &dyn Policy,
@@ -2863,6 +2884,7 @@ mod tests {
     use super::*;
     use crate::llm::ProviderFactory;
     use crate::{DefaultPolicy, NewSession, actor_with_all_capabilities, new_session};
+    use whcode_domain::sync::MutexExt as _;
     use whcode_llm::StubProvider;
     use whcode_llm::http::profile::ProviderProfile;
     use whcode_llm::provider::StubStep;
@@ -2947,8 +2969,7 @@ mod tests {
             cancel: &whcode_llm::CancelToken,
         ) -> Result<whcode_llm::ChunkStream, WhError> {
             self.requests
-                .lock()
-                .expect("请求记录锁")
+                .lock_or_recover()
                 .push(request.messages.clone());
             self.inner.execute(request, cancel)
         }
@@ -3489,7 +3510,7 @@ mod tests {
         );
         // 提醒是每轮派生的 system 消息（不落 messages）：断言它确实进入了模型输入，
         // 且只出现一次（第 4 次请求可见）。
-        let requests = requests.lock().expect("请求记录锁");
+        let requests = requests.lock_or_recover();
         let hint_count: usize = requests
             .iter()
             .flat_map(|messages| messages.iter())
@@ -4436,7 +4457,7 @@ description: 指南
         let req2 = request(&id, "刚才读了什么");
         run_turn(&mut conn, &policy, &actor, &ctx2, &req2, 42).expect("第二轮");
 
-        let captured = requests.lock().expect("请求记录锁");
+        let captured = requests.lock_or_recover();
         // 第一轮 2 次模型步（工具步＋续答步）＋第二轮 1 次＝3 条请求记录。
         assert!(captured.len() >= 3, "记录数：{}", captured.len());
         let second_run = &captured[2];
@@ -4942,7 +4963,7 @@ description: 指南
         let sink = CollectingAuditSink::new();
         let captured = std::sync::Mutex::new(Vec::new());
         let observer = |signal: TurnSignal| {
-            captured.lock().expect("观察锁").push(signal);
+            captured.lock_or_recover().push(signal);
         };
         let mut gate = ApprovalGate::new(
             "turn-test",

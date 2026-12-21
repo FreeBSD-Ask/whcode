@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use duckdb::Connection;
 use whcode_app::authz::{Actor, Capability, DefaultPolicy};
 use whcode_domain::WhError;
+use whcode_domain::time::now_ms;
 use whcode_gui::{HookStatusRow, HooksSource};
 
 /// 工作区 Hook 状态来源（与视图数据源、写执行器共用同一条工作区连接）。
@@ -36,15 +37,6 @@ impl WorkspaceHooksSource {
             write_actor: Actor::new("gui-hooks-trust", [Capability::HookTrustWrite]),
         }
     }
-}
-
-/// 当前毫秒时间戳（审计与信任行用；时钟回拨取 0，不 panic）。
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
 }
 
 impl HooksSource for WorkspaceHooksSource {
@@ -118,6 +110,7 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
+    use whcode_domain::sync::MutexExt as _;
 
     /// 临时工作区（Drop 清理；不写入仓库）。
     struct TempWorkspace {
@@ -188,7 +181,7 @@ mod tests {
         let registry = whcode_app::hooks::load_workspace_hooks(&workspace.path).expect("加载配置");
         let fingerprint = registry.hooks()[0].fingerprint();
         {
-            let guard = connection.lock().expect("连接锁");
+            let guard = connection.lock_or_recover();
             // 授权在用户级清单（ADR-135），工作区库行不产生信任。
             whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&guard)
                 .expect("授权句柄")

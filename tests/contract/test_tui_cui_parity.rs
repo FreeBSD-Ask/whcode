@@ -72,13 +72,27 @@ fn permission_semantics_identical_for_both_frontends() {
         Capability::TaskRetry,
         Capability::SpecAdvance,
     ] {
-        let denied_for_reader = whcode_app::require(&policy, &reader, capability).is_err();
-        let allowed_for_admin = whcode_app::require(&policy, &full, capability).is_ok();
-        assert!(
-            denied_for_reader || capability == Capability::SessionRead,
-            "无能力调用必须拒绝（FR-604）：{capability:?}"
+        let denied_for_reader = whcode_app::require(&policy, &reader, capability);
+        if capability == Capability::SessionRead {
+            assert_eq!(
+                denied_for_reader,
+                Ok(()),
+                "reader 持有该能力：{capability:?}"
+            );
+        } else {
+            let err = denied_for_reader.expect_err("无能力调用必须拒绝（FR-604）");
+            assert_eq!(err.code, ErrorCode::PermissionDenied, "{capability:?}");
+            assert!(!err.retryable, "权限拒绝不可重试：{capability:?}");
+            assert!(
+                err.message.contains(capability.as_str()),
+                "拒绝原因须指明能力：{err}"
+            );
+        }
+        assert_eq!(
+            whcode_app::require(&policy, &full, capability),
+            Ok(()),
+            "有能力调用必须放行：{capability:?}"
         );
-        assert!(allowed_for_admin, "有能力调用必须放行：{capability:?}");
     }
 }
 

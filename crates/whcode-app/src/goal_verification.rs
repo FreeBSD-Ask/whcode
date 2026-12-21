@@ -270,7 +270,10 @@ pub struct VerificationOutcome {
 /// # Errors
 ///
 /// 权限拒绝、目标未设验证命令、迭代上限、事件写入失败时返回错误。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、会话、执行器、工作区、锚点）；收敛为参数结构体属独立重构；当前参数数未达 lint 阈值，保留 allow 以防后续扩展"
+)]
 pub fn run_verification(
     conn: &duckdb::Connection,
     policy: &dyn crate::authz::Policy,

@@ -2637,6 +2637,7 @@ mod tests {
     use std::time::Instant;
     use whcode_domain::WhError;
     use whcode_domain::i18n::I18n;
+    use whcode_domain::sync::MutexExt as _;
 
     #[test]
     fn scripted_run_consumes_all_events_when_not_quitting() {
@@ -3853,7 +3854,7 @@ mod tests {
             if self.fail {
                 return Err(super::WhError::invalid_state("桩失败"));
             }
-            self.runs.lock().expect("锁").push((
+            self.runs.lock_or_recover().push((
                 session_id.to_string(),
                 provider.to_string(),
                 prompt.to_string(),
@@ -3864,10 +3865,7 @@ mod tests {
         }
 
         fn cancel(&self, request_id: &str) -> Result<String, super::WhError> {
-            self.cancels
-                .lock()
-                .expect("锁")
-                .push(request_id.to_string());
+            self.cancels.lock_or_recover().push(request_id.to_string());
             Ok(format!(
                 "request={request_id} state=completed effective=false"
             ))
@@ -3898,7 +3896,7 @@ mod tests {
         ];
         let report = run_scripted_steps(&EmptySourceForTest, &steps, &options);
         assert!(report.quit, "q 置位退出");
-        let runs = llm.runs.lock().expect("锁");
+        let runs = llm.runs.lock_or_recover();
         assert_eq!(
             runs.len(),
             0,
@@ -3928,7 +3926,7 @@ mod tests {
         ];
         let report = run_scripted_steps(&EmptySourceForTest, &steps, &options);
         assert!(report.quit, "q 置位退出");
-        let cancels = llm.cancels.lock().expect("锁");
+        let cancels = llm.cancels.lock_or_recover();
         assert_eq!(cancels.len(), 1, "取消请求必须到达执行器");
         assert_eq!(cancels[0], "r-1");
     }
@@ -3993,10 +3991,7 @@ mod tests {
         }
 
         fn cancel(&self, request_id: &str) -> Result<String, WhError> {
-            self.cancels
-                .lock()
-                .expect("锁")
-                .push(request_id.to_string());
+            self.cancels.lock_or_recover().push(request_id.to_string());
             self.cancelled
                 .store(true, std::sync::atomic::Ordering::Relaxed);
             Ok(format!(
@@ -4187,7 +4182,7 @@ mod tests {
         ];
         steps.extend(std::iter::repeat_n(ScriptStep::Idle, 12));
         let report = run_scripted_steps(&ChatSessionSource, &steps, &options);
-        let cancels = chat.cancels.lock().expect("锁");
+        let cancels = chat.cancels.lock_or_recover();
         assert_eq!(cancels.len(), 1, "取消必须恰好到达执行器一次");
         assert!(
             cancels[0].starts_with("llm-"),

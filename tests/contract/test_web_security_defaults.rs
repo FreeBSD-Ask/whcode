@@ -48,8 +48,16 @@ fn token_never_passes_through_url_query() {
     assert!(!token_in_query("/api/status", "sekret"));
     assert!(!token_in_query("/api/status?session=S-1", "sekret"));
     // 正确方式：Authorization 头（恒定时间比较）。
-    assert!(check_auth(true, Some("sekret"), Some("Bearer sekret")).is_ok());
-    assert!(check_auth(true, Some("sekret"), Some("Bearer wrong")).is_err());
+    assert_eq!(
+        check_auth(true, Some("sekret"), Some("Bearer sekret")),
+        Ok(()),
+        "匹配的 Bearer token 必须放行"
+    );
+    let err =
+        check_auth(true, Some("sekret"), Some("Bearer wrong")).expect_err("错误 token 必须拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::PermissionDenied);
+    assert!(!err.retryable, "token 不匹配不可重试");
+    assert!(err.message.contains("token 不匹配"), "{err}");
 }
 
 /// Origin 必须命中允许集（§10.2）；回环默认放行。
@@ -63,22 +71,37 @@ fn token_never_passes_through_url_query() {
 #[test]
 fn origin_checks_apply() {
     // 回环来源：任意端口命中；真实浏览器 Origin 形如 http://127.0.0.1:<port>。
-    assert!(check_origin(&[], Some("http://127.0.0.1")).is_ok());
-    assert!(check_origin(&[], Some("http://127.0.0.1:8737")).is_ok());
-    assert!(check_origin(&[], Some("http://localhost:3000")).is_ok());
-    // 非回环来源：一律拒绝（含相似前缀与任意端口）。
-    assert!(check_origin(&[], Some("http://evil.example")).is_err());
-    assert!(check_origin(&[], Some("http://127.0.0.1.evil.example")).is_err());
+    assert_eq!(check_origin(&[], Some("http://127.0.0.1")), Ok(()));
+    assert_eq!(check_origin(&[], Some("http://127.0.0.1:8737")), Ok(()));
+    assert_eq!(check_origin(&[], Some("http://localhost:3000")), Ok(()));
+    // 非回环来源：一律拒绝（含相似前缀与任意端口），且必须是 permission_denied。
+    for origin in ["http://evil.example", "http://127.0.0.1.evil.example"] {
+        let err = check_origin(&[], Some(origin)).expect_err("非回环来源必须拒绝");
+        assert_eq!(
+            err.code,
+            whcode_domain::ErrorCode::PermissionDenied,
+            "{origin}"
+        );
+        assert!(!err.retryable, "{origin}");
+        assert!(err.message.contains("不在允许集"), "{err}");
+    }
     // TLS 档位的 https 允许集：同源 https 放行、明文 http 拒绝（scheme 参与判定）。
-    assert!(check_origin(&["https://127.0.0.1:8443"], Some("https://127.0.0.1:8443")).is_ok());
-    assert!(check_origin(&["https://127.0.0.1:8443"], Some("http://127.0.0.1:8443")).is_err());
+    assert_eq!(
+        check_origin(&["https://127.0.0.1:8443"], Some("https://127.0.0.1:8443")),
+        Ok(())
+    );
+    let err = check_origin(&["https://127.0.0.1:8443"], Some("http://127.0.0.1:8443"))
+        .expect_err("scheme 不符必须拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::PermissionDenied);
     // 缺失 Origin：均放行（ADR-022）；跨站由 Bearer 阻断。
-    assert!(
-        check_origin(&[], None).is_ok(),
+    assert_eq!(
+        check_origin(&[], None),
+        Ok(()),
         "回环模式缺 Origin 放行（ADR-022）"
     );
-    assert!(
-        check_origin(&whcode_web::security::ALLOWED_ORIGINS, None).is_ok(),
+    assert_eq!(
+        check_origin(&whcode_web::security::ALLOWED_ORIGINS, None),
+        Ok(()),
         "认证模式缺 Origin 放行（ADR-023）；跨站由 Bearer 阻断"
     );
 }
@@ -145,8 +168,15 @@ fn web_error_envelope_matches_cui() {
 /// 请求体有界（§10.2）。
 #[test]
 fn request_bodies_are_bounded() {
-    let oversized = vec![0u8; whcode_web::security::MAX_MESSAGE_BYTES + 1];
-    assert!(parse_request(&oversized).is_err());
+    // 头部合法、声明超限 Content-Length：必须因请求体上限被拒（invalid_state），
+    // 而不是因为缺头部终止符被解析错误顺手拒绝。
+    let declared = whcode_web::security::MAX_MESSAGE_BYTES + 1;
+    let mut oversized =
+        format!("POST /api/sessions HTTP/1.1\r\nContent-Length: {declared}\r\n\r\n").into_bytes();
+    oversized.resize(oversized.len() + declared, 0);
+    let err = parse_request(&oversized).expect_err("超限请求体必须拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+    assert!(err.message.contains("超过上限"), "{err}");
     let bounded = parse_request(b"GET /api/sessions HTTP/1.1\r\n\r\n").expect("有界请求可解析");
     assert_eq!(bounded.method, Method::Get);
 }

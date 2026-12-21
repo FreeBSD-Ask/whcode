@@ -158,6 +158,31 @@ mod tests {
         conn
     }
 
+    /// ADR-135：工作区库自带的审批规则不生效（授权只在用户清单）。
+    #[test]
+    fn workspace_db_rule_rows_do_not_grant_rules() {
+        let conn = migrated();
+        whcode_store::approval_rules::upsert_rule(
+            &conn,
+            "shell",
+            whcode_domain::approval::ApprovalRule::Allow,
+            1,
+        )
+        .expect("写库行");
+        let policy = DefaultPolicy;
+        let reader = actor(&[Capability::ApprovalRuleRead]);
+        assert!(
+            list_rules(&conn, &policy, &reader)
+                .expect("列表")
+                .is_empty(),
+            "库内规则行不得被读取为授权"
+        );
+        assert!(
+            load_stored_rules(&conn).expect("装载").is_empty(),
+            "装配根读取同样不认库内行"
+        );
+    }
+
     fn actor(caps: &[Capability]) -> Actor {
         Actor::new("settings-test", caps.iter().copied())
     }

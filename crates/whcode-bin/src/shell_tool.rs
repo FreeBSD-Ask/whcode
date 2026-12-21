@@ -20,6 +20,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use whcode_domain::WhError;
+use whcode_domain::time::now_ms;
 use whcode_runtime::provider::{RuntimeProvider, Script};
 use whcode_runtime::providers::GitBashProvider;
 use whcode_tools::{ShellExecutor, ShellGovernance, ShellOutcome, ShellRequest};
@@ -408,13 +409,6 @@ pub const MAX_TASK_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
 
 /// 后台任务总时长上限（毫秒）：查询／停止时惰性判定，超限即杀树。
 pub const MAX_BACKGROUND_TASK_LIFETIME_MS: u64 = 60 * 60 * 1000;
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
-        .unwrap_or(0)
-}
 
 /// 有界输出环形缓冲（只保留尾部，内存不随输出增长）。
 #[derive(Default)]

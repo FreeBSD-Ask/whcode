@@ -141,7 +141,10 @@ pub fn list_session_findings(
 /// 缺少 `SessionCreate` 权限、状态名未知、版本冲突、非法迁移或记录不存在时返回 [`WhError`]。
 // 参数与 store 原语一一对应（id／版本／目标状态／封闭原因／时间戳）；打包成结构体会让
 // TUI／GUI／Web 三端调用点各写一遍解包，收益不抵改动面——与 cert.rs／turn.rs 同名告警同处理。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数与 store 原语一一对应（id、版本、目标状态、封闭原因、时间戳）；三端调用点各自解包，收敛为结构体属独立重构"
+)]
 pub fn move_finding(
     conn: &Connection,
     policy: &dyn Policy,

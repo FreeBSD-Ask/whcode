@@ -187,10 +187,44 @@ fn body_after_frontmatter(content: &str) -> &str {
     after.strip_prefix('\n').unwrap_or(after)
 }
 
-/// 正文中 `](relative/path)` 形式的引用（去重、保持出现顺序；跳过 URL 与锚点）。
+/// 行首围栏标记（至少 3 个连续的 `` ` `` 或 `~`）及其长度。
+fn fence_marker(trimmed: &str) -> Option<(char, usize)> {
+    let marker = trimmed.chars().next()?;
+    if marker != '`' && marker != '~' {
+        return None;
+    }
+    let len = trimmed.chars().take_while(|c| *c == marker).count();
+    (len >= 3).then_some((marker, len))
+}
+
+/// 剥离 Markdown 围栏代码块后的正文行（围栏成对，开栏可带语言后缀）。
+///
+/// 围栏内的示例链接不是真实引用；未闭合的围栏按 CommonMark 语义延续到文末。
+fn lines_outside_fences(content: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut fence: Option<(char, usize)> = None;
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        if let Some((marker, len)) = fence {
+            let run = trimmed.chars().take_while(|c| *c == marker).count();
+            // 闭栏：同种标记、不短于开栏、行尾只有空白（不接受语言后缀）。
+            if run >= len && trimmed[run..].trim().is_empty() {
+                fence = None;
+            }
+            continue;
+        }
+        match fence_marker(trimmed) {
+            Some(opened) => fence = Some(opened),
+            None => lines.push(line),
+        }
+    }
+    lines
+}
+
+/// 正文中 `](relative/path)` 形式的引用（去重、保持出现顺序；跳过 URL、锚点与围栏代码内的示例）。
 pub fn references(content: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for line in content.lines() {
+    for line in lines_outside_fences(content) {
         let mut search = line;
         while let Some(pos) = search.find("](") {
             let rest = &search[pos + 2..];
@@ -561,6 +595,26 @@ description: 大文件
         assert_eq!(
             references(text),
             vec!["one.md".to_string(), "two.md".to_string()]
+        );
+    }
+
+    /// 围栏代码块内的示例链接不计入引用（``` 与 ~~~ 成对，含语言后缀与未闭合围栏）。
+    #[test]
+    fn references_skip_links_inside_fenced_code() {
+        let text = "\
+真实 [a](real.md)
+```rust
+let sample = \"[示例](fake.md)\";
+```
+~~~text
+[b](tilde.md)
+~~~
+[尾](after.md)
+```
+[c](unclosed.md)";
+        assert_eq!(
+            references(text),
+            vec!["real.md".to_string(), "after.md".to_string()]
         );
     }
 

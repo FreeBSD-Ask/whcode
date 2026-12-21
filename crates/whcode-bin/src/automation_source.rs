@@ -50,6 +50,7 @@ impl AutomationSource for WorkspaceAutomationSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use whcode_domain::sync::MutexExt as _;
 
     fn migrated_connection() -> Connection {
         let conn = Connection::open_in_memory().expect("内存库");
@@ -89,7 +90,7 @@ mod tests {
     fn automation_source_reads_tasks_only_without_prompt_body() {
         let connection = Arc::new(Mutex::new(migrated_connection()));
         {
-            let guard = connection.lock().expect("连接锁");
+            let guard = connection.lock_or_recover();
             insert_task(&guard, "nightly", "夜巡提示", true);
             insert_task(&guard, "quiet", "", false);
         }
@@ -124,7 +125,7 @@ mod tests {
         // 坏持久化值（行数超应用上限 16，库侧无行数 CHECK）：显式报错，不伪造空列表。
         let broken = Arc::new(Mutex::new(migrated_connection()));
         {
-            let guard = broken.lock().expect("连接锁");
+            let guard = broken.lock_or_recover();
             for index in 0..=whcode_app::automation::MAX_TASKS {
                 insert_task(&guard, &format!("job{index}"), "", true);
             }
@@ -138,7 +139,7 @@ mod tests {
         // 锁不可用：显式报错（持有线程已中断场景用 poison 模拟）。
         let poisoned = Arc::new(Mutex::new(migrated_connection()));
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = poisoned.lock().expect("锁");
+            let _guard = poisoned.lock_or_recover();
             panic!("poison the lock");
         }))
         .expect_err("应 panic 以投毒");

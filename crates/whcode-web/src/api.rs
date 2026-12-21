@@ -27,7 +27,6 @@
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
 use whcode_app::cert::{self, CaKind, CertPaths, CertProbe};
@@ -264,11 +263,16 @@ pub fn error_response(error: &WhError) -> HttpResponse {
 }
 
 /// 当前时间（毫秒）；时钟异常返回内部错误而不是静默用 0。
+///
+/// 时间来源统一为 [`whcode_domain::time::now_ms`]（全仓单一时间语义）。该函数在系统
+/// 时钟早于 Unix 纪元时饱和为 `0` 并声明调用方不得把 `0` 当作真实时间；本处按既有
+/// `Result` 契约把 `0` 判为时钟异常并报错，保持原行为。
 fn now_ms() -> Result<u64, WhError> {
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|err| WhError::internal(format!("系统时钟异常：{err}")))?;
-    Ok(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
+    let now = whcode_domain::time::now_ms();
+    if now == 0 {
+        return Err(WhError::internal("系统时钟异常：时间早于 Unix 纪元"));
+    }
+    Ok(now)
 }
 
 /// 证书 API 上下文（T190、ADR-040 决策 4）：由装配根注入，Web 层不自行打开证书库。

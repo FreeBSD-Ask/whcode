@@ -702,6 +702,8 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
 
+    use whcode_domain::sync::MutexExt as _;
+
     fn json_args(raw: &str) -> Value {
         serde_json::from_str(raw).expect("测试参数 JSON")
     }
@@ -723,7 +725,7 @@ mod tests {
 
     impl ShellExecutor for MockExecutor {
         fn execute(&self, request: ShellRequest) -> Result<ShellOutcome, WhError> {
-            self.requests.lock().expect("请求锁").push(request);
+            self.requests.lock_or_recover().push(request);
             Ok(self.outcome.clone())
         }
     }
@@ -943,21 +945,20 @@ mod tests {
     impl MockRecorder {
         fn last(&self) -> ShellRequest {
             self.requests
-                .lock()
-                .expect("请求锁")
+                .lock_or_recover()
                 .last()
                 .cloned()
                 .expect("已记录请求")
         }
 
         fn requests(&self) -> Vec<ShellRequest> {
-            self.requests.lock().expect("请求锁").clone()
+            self.requests.lock_or_recover().clone()
         }
     }
 
     impl ShellExecutor for MockRecorder {
         fn execute(&self, request: ShellRequest) -> Result<ShellOutcome, WhError> {
-            self.requests.lock().expect("请求锁").push(request);
+            self.requests.lock_or_recover().push(request);
             Ok(outcome(Some(0), "", "", false))
         }
     }
@@ -1030,7 +1031,7 @@ mod tests {
         }
 
         fn spawn_background(&self, request: ShellRequest) -> Result<TaskSnapshot, WhError> {
-            self.spawns.lock().expect("启动锁").push(request);
+            self.spawns.lock_or_recover().push(request);
             let id = format!(
                 "BG-{}",
                 self.next.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
@@ -1045,15 +1046,12 @@ mod tests {
                 started_ms: 1_000,
                 finished_ms: None,
             };
-            self.tasks
-                .lock()
-                .expect("任务锁")
-                .insert(id, snapshot.clone());
+            self.tasks.lock_or_recover().insert(id, snapshot.clone());
             Ok(snapshot)
         }
 
         fn task_output(&self, task_id: &str, max_bytes: usize) -> Result<TaskSnapshot, WhError> {
-            let tasks = self.tasks.lock().expect("任务锁");
+            let tasks = self.tasks.lock_or_recover();
             let snapshot = tasks.get(task_id).ok_or_else(|| {
                 WhError::new(ErrorCode::NotFound, format!("后台任务不存在：{task_id}"))
             })?;
@@ -1067,7 +1065,7 @@ mod tests {
         }
 
         fn task_stop(&self, task_id: &str) -> Result<TaskSnapshot, WhError> {
-            let mut tasks = self.tasks.lock().expect("任务锁");
+            let mut tasks = self.tasks.lock_or_recover();
             let snapshot = tasks.get_mut(task_id).ok_or_else(|| {
                 WhError::new(ErrorCode::NotFound, format!("后台任务不存在：{task_id}"))
             })?;

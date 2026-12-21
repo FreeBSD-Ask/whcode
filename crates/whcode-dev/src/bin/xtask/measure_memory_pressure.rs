@@ -19,6 +19,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::json::{self, Json};
 
+// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
+#[allow(clippy::duplicate_mod)]
+#[path = "../../util.rs"]
+mod util;
+
 const POLL: Duration = Duration::from_millis(50);
 const SEED_HINT: &str =
     "缺少 Rust 种子工具；请先执行 cargo build --locked --release -p whcode-store --bins";
@@ -309,17 +314,7 @@ fn exe_fingerprint(exe: &Path) -> BTreeMap<String, Json> {
     map.insert("exists".to_string(), Json::Bool(true));
     let digest = std::fs::read(exe)
         .ok()
-        .map(|bytes| {
-            use sha2::{Digest, Sha256};
-            let mut hasher = Sha256::new();
-            hasher.update(&bytes);
-            let digest = hasher.finalize();
-            let mut hex = String::with_capacity(digest.len() * 2);
-            for byte in digest {
-                hex.push_str(&format!("{byte:02x}"));
-            }
-            hex
-        })
+        .map(|bytes| util::sha256_hex(&bytes))
         .unwrap_or_default();
     map.insert("sha256".to_string(), Json::String(digest));
     map.insert(

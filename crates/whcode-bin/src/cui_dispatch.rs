@@ -20,7 +20,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
 use serde_json::{Value, json};
@@ -35,6 +34,7 @@ use whcode_cui::cli::{
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
 use whcode_domain::i18n::{I18n, detect_locale};
+use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, TraceLevel, WhError};
 use whcode_store::{PurgeCriteria, PurgeProtection};
 
@@ -244,13 +244,6 @@ fn open_db(workspace: &Path, config: &Config) -> Result<Connection, WhError> {
     workspace::open_workspace_db(workspace, config)
 }
 
-fn now_ms() -> Result<u64, WhError> {
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|err| WhError::internal(format!("系统时钟异常：{err}")))?;
-    Ok(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
-}
-
 fn policy() -> DefaultPolicy {
     DefaultPolicy
 }
@@ -295,7 +288,7 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
     let config = config_for(workspace);
     let actor = local_actor();
     let policy = policy();
-    let now = now_ms()?;
+    let now = now_ms();
     match command {
         Command::Session { command } => {
             session_command(command, workspace, &config, &policy, &actor, now, texts)
@@ -525,7 +518,7 @@ fn llm_command(
                     })
                     .collect(),
             };
-            let now = now_ms()?;
+            let now = now_ms();
             // 四端写姿态统一：CUI 恒走带闸门路径（执行不变，审计从此落表）。
             let outcome = whcode_app::turn::run_turn_with_approval(
                 &mut conn, policy, actor, &context, &request, None, None, &mut gate, now,

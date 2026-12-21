@@ -57,23 +57,45 @@ pub struct ToolCallEvent {
 /// 回落通用摘要，避免把损坏事件伪装成结构化卡片。
 #[must_use]
 pub fn describe(kind: &str, payload_json: &str) -> Option<ToolCallEvent> {
+    describe_diagnosed(kind, payload_json).0
+}
+
+/// 同 [`describe`]，但把“为什么没有结构”一并返回。
+///
+/// 非工具事件返回 `(None, None)`（正确的空）；工具事件的载荷损坏或缺必需字段
+/// 返回 `(None, Some(说明))`（降级，调用方应展示或累计诊断，不得当作普通空）。
+#[must_use]
+pub fn describe_diagnosed(
+    kind: &str,
+    payload_json: &str,
+) -> (Option<ToolCallEvent>, Option<String>) {
     if kind != TOOL_STARTED && kind != TOOL_FINISHED {
-        return None;
+        return (None, None);
     }
-    let value: Value = serde_json::from_str(payload_json).ok()?;
-    let object = value.as_object()?;
-    let call_id = text_field(object.get("tool_call_id"), MAX_TOOL_FIELD_CHARS)?;
-    Some(ToolCallEvent {
-        tool: text_field(object.get("tool_name"), MAX_TOOL_FIELD_CHARS),
-        call_id,
-        exec: text_field(object.get("exec_id"), MAX_TOOL_FIELD_CHARS),
-        state: text_field(object.get("state"), MAX_TOOL_FIELD_CHARS),
-        duration_ms: object.get("duration_ms").and_then(Value::as_u64),
-        output: text_field(object.get("output_value"), MAX_TOOL_OUTPUT_CHARS)
-            .map(|text| crate::panels::summarize(&text)),
-        error: text_field(object.get("error_code"), MAX_TOOL_ERROR_CHARS),
-        iteration: object.get("iteration").and_then(Value::as_u64),
-    })
+    let value: Value = match serde_json::from_str(payload_json) {
+        Ok(value) => value,
+        Err(err) => return (None, Some(format!("载荷不是合法 JSON：{err}"))),
+    };
+    let Some(object) = value.as_object() else {
+        return (None, Some("载荷不是 JSON 对象".to_string()));
+    };
+    let Some(call_id) = text_field(object.get("tool_call_id"), MAX_TOOL_FIELD_CHARS) else {
+        return (None, Some("缺少 tool_call_id".to_string()));
+    };
+    (
+        Some(ToolCallEvent {
+            tool: text_field(object.get("tool_name"), MAX_TOOL_FIELD_CHARS),
+            call_id,
+            exec: text_field(object.get("exec_id"), MAX_TOOL_FIELD_CHARS),
+            state: text_field(object.get("state"), MAX_TOOL_FIELD_CHARS),
+            duration_ms: object.get("duration_ms").and_then(Value::as_u64),
+            output: text_field(object.get("output_value"), MAX_TOOL_OUTPUT_CHARS)
+                .map(|text| crate::panels::summarize(&text)),
+            error: text_field(object.get("error_code"), MAX_TOOL_ERROR_CHARS),
+            iteration: object.get("iteration").and_then(Value::as_u64),
+        }),
+        None,
+    )
 }
 
 /// 取字符串字段并做字符边界截断；空白串视为缺失。
@@ -142,5 +164,28 @@ mod tests {
             "缺 tool_call_id 不得伪造结构"
         );
         assert!(describe(TOOL_FINISHED, r#"{"tool_call_id":"   "}"#).is_none());
+    }
+
+    #[test]
+    fn diagnosed_projection_distinguishes_correct_empty_from_degraded() {
+        // 正确的空：非工具事件，即使载荷损坏也不归因于本投影。
+        assert_eq!(
+            describe_diagnosed("StreamingChunk", "not json"),
+            (None, None)
+        );
+        // 降级：工具事件但载荷损坏或缺必需字段，必须带错误说明。
+        let (event, error) = describe_diagnosed(TOOL_STARTED, "not json");
+        assert!(event.is_none());
+        assert!(error.is_some(), "损坏载荷必须可诊断");
+        let (event, error) = describe_diagnosed(TOOL_STARTED, r#"{"tool_name":"read_file"}"#);
+        assert!(event.is_none());
+        assert!(error.is_some(), "缺 tool_call_id 必须可诊断");
+        // 正常路径：值与说明不并存。
+        let (event, error) = describe_diagnosed(
+            TOOL_FINISHED,
+            r#"{"tool_call_id":"call-1","state":"completed"}"#,
+        );
+        assert!(event.is_some());
+        assert!(error.is_none());
     }
 }

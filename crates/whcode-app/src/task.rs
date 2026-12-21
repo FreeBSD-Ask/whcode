@@ -115,6 +115,8 @@ pub struct CheckpointEntry {
     pub message_cursor: Option<String>,
     /// 附加的产物引用数（`artifact_refs_json` 的数组长度）。
     pub artifact_refs: usize,
+    /// `artifact_refs_json` 解析失败或不是数组时的说明（degraded 标记；`None` = 正常）。
+    pub artifact_refs_error: Option<String>,
     /// 时间（Unix 毫秒）。
     pub ts_ms: i64,
 }
@@ -155,16 +157,24 @@ pub fn checkpoint_view(
     let truncated = rows.len() >= tasks::MAX_DETAIL_CHECKPOINTS;
     let checkpoints = rows
         .into_iter()
-        .map(|row| CheckpointEntry {
-            id: row.id,
-            step: row.step,
-            delta_summary: summarize_delta(&row.delta_json),
-            message_cursor: row.message_cursor,
-            artifact_refs: serde_json::from_str::<serde_json::Value>(&row.artifact_refs_json)
-                .ok()
-                .and_then(|value| value.as_array().map(Vec::len))
-                .unwrap_or(0),
-            ts_ms: row.ts_ms,
+        .map(|row| {
+            // 解析失败／类型不符与“确实没有产物引用”（合法空数组）必须可区分：
+            // 前者记 degraded 说明，后者两者皆空。
+            let (artifact_refs, artifact_refs_error) =
+                match serde_json::from_str::<serde_json::Value>(&row.artifact_refs_json) {
+                    Ok(serde_json::Value::Array(items)) => (items.len(), None),
+                    Ok(_) => (0, Some("artifact_refs_json 不是数组".to_string())),
+                    Err(err) => (0, Some(format!("artifact_refs_json 解析失败：{err}"))),
+                };
+            CheckpointEntry {
+                id: row.id,
+                step: row.step,
+                delta_summary: summarize_delta(&row.delta_json),
+                message_cursor: row.message_cursor,
+                artifact_refs,
+                artifact_refs_error,
+                ts_ms: row.ts_ms,
+            }
         })
         .collect();
     Ok(CheckpointView {
@@ -388,7 +398,9 @@ mod tests {
                     ('C-2', 'T-1', 2, CAST('{\"from\":\"ready\",\"to\":\"running\"}' AS JSON)::VARIANT,
                      'M-9', CAST('[{},{}]' AS JSON)::VARIANT, current_timestamp),
                     ('C-3', 'T-1', 3, CAST('[1,2,3]' AS JSON)::VARIANT, NULL,
-                     CAST('[]' AS JSON)::VARIANT, current_timestamp)",
+                     CAST('[]' AS JSON)::VARIANT, current_timestamp),
+                    ('C-4', 'T-1', 4, CAST('{}' AS JSON)::VARIANT, NULL,
+                     CAST('{\"a\":1}' AS JSON)::VARIANT, current_timestamp)",
             [],
         )
         .expect("检查点");
@@ -409,6 +421,16 @@ mod tests {
         assert_eq!(second.artifact_refs, 2);
         assert_eq!(second.message_cursor.as_deref(), Some("M-9"));
         assert_eq!(view.checkpoints[2].delta_summary, "3 项", "数组摘要");
+        assert!(
+            view.checkpoints[0].artifact_refs_error.is_none(),
+            "合法空数组是正确空，不记降级"
+        );
+        let wrong_type = &view.checkpoints[3];
+        assert_eq!(wrong_type.artifact_refs, 0);
+        assert!(
+            wrong_type.artifact_refs_error.is_some(),
+            "非数组必须与正确空可区分"
+        );
 
         let missing = checkpoint_view(&conn, &policy, &actor, "T-none").expect_err("缺任务");
         assert_eq!(missing.code, whcode_domain::ErrorCode::NotFound);

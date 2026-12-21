@@ -505,7 +505,10 @@ pub fn read_server_material(paths: &CertPaths) -> Result<ServerMaterial, WhError
 ///
 /// 能力缺失（`settings.cert.write`）、设置非法、入站 `off` 未确认、写盘或审计失败时返回
 /// [`WhError`]。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、路径、策略、审计、设置、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 pub fn update_settings(
     conn: &Connection,
     paths: &CertPaths,
@@ -575,7 +578,10 @@ pub fn update_settings(
 ///
 /// 能力缺失、内容超限／含私钥／不可解析／份数超限、空内置、写盘或审计失败时返回
 /// [`WhError`]；失败后原文件字节不变。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、路径、策略、审计、设置、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 pub fn write_ca(
     conn: &Connection,
     paths: &CertPaths,
@@ -760,7 +766,10 @@ pub fn reset_ca(
 ///
 /// 能力缺失、未确认、证书／私钥超限、私钥带口令、配对不一致、写盘或审计失败时返回
 /// [`WhError`]；失败后原文件字节不变，不留下半份证书／私钥。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、路径、策略、审计、设置、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 pub fn write_server_cert(
     conn: &Connection,
     paths: &CertPaths,
@@ -813,7 +822,10 @@ pub fn write_server_cert(
 /// # Errors
 ///
 /// 能力缺失、SAN 非法、生成失败、写盘或审计失败时返回 [`WhError`]；失败后原文件字节不变。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、路径、策略、审计、设置、时间等各自独立）；收敛为参数结构体属独立重构"
+)]
 pub fn regenerate_server_cert(
     conn: &Connection,
     paths: &CertPaths,

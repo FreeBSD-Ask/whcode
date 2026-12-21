@@ -14,7 +14,6 @@
 //! 预聚合维护与 WAL 策略仍待后续任务。
 
 use std::collections::{HashMap, VecDeque};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use duckdb::{Connection, params_from_iter};
 use whcode_domain::{ErrorCode, EventCriticality, EventRecord, MAX_PAYLOAD_BYTES, WhError};
@@ -266,7 +265,7 @@ impl EventWriter {
         record: EventRecord,
         idempotency_key: impl Into<String>,
     ) -> Result<WriteOutcome, WhError> {
-        self.submit_at(record, idempotency_key, now_ms())
+        self.submit_at(record, idempotency_key, whcode_domain::time::now_ms())
     }
 
     /// 提交一条事件，并显式给定当前时间（毫秒）；供测试控制批次窗口（避免依赖真实时钟）。
@@ -476,12 +475,9 @@ fn flush_err(err: &duckdb::Error) -> WhError {
     )
 }
 
-pub(crate) fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|delta| delta.as_millis() as u64)
-        .unwrap_or(0)
-}
+/// 兼容路径：`checkpoints.rs` 仍以 `crate::writer::now_ms` 引用；时间实现统一在
+/// `whcode_domain::time`，此处只做重导出。
+pub(crate) use whcode_domain::time::now_ms;
 
 #[cfg(test)]
 mod tests {

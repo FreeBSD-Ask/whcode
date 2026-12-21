@@ -62,26 +62,23 @@ fn v303_payload_validation_is_enforced() {
         checksum: whcode_runtime::fnv64(b"payload"),
     };
     let allowlist = whcode_runtime::SourceAllowlist::new(["https://example.com"]);
-    assert!(validate(b"payload", &meta, "windows-amd64", &allowlist).is_ok());
-    assert!(
-        validate(b"payload", &meta, "linux-amd64", &allowlist).is_err(),
-        "平台不匹配拒绝"
-    );
-    assert!(
-        validate(b"other", &meta, "windows-amd64", &allowlist).is_err(),
-        "哈希漂移拒绝"
-    );
+    validate(b"payload", &meta, "windows-amd64", &allowlist).expect("四重校验必须放行");
+    let err = validate(b"payload", &meta, "linux-amd64", &allowlist).expect_err("平台不匹配拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::RuntimeUnavailable);
+    assert!(err.message.contains("平台不匹配"), "{err}");
+    let err = validate(b"other", &meta, "windows-amd64", &allowlist).expect_err("哈希漂移拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::RuntimeUnavailable);
+    assert!(err.message.contains("校验和"), "{err}");
     // 来源不在白名单：默认拒绝（空白名单拒绝一切）。
-    assert!(
-        validate(
-            b"payload",
-            &meta,
-            "windows-amd64",
-            &whcode_runtime::SourceAllowlist::default()
-        )
-        .is_err(),
-        "未配置来源不得放行"
-    );
+    let err = validate(
+        b"payload",
+        &meta,
+        "windows-amd64",
+        &whcode_runtime::SourceAllowlist::default(),
+    )
+    .expect_err("未配置来源不得放行");
+    assert_eq!(err.code, whcode_domain::ErrorCode::PermissionDenied);
+    assert!(err.message.contains("不在白名单"), "{err}");
 }
 
 /// V-305：超时终止子进程（输出尾部为空——被杀进程无收尾输出）。
@@ -189,14 +186,14 @@ fn v304_gitbash_payload_and_bash_capability() {
 
     let mut no_version = meta.clone();
     no_version.version = String::new();
-    assert!(
-        whcode_runtime::gitbash::verify_payload(data, &no_version, &allowlist).is_err(),
-        "空版本必须拒绝"
-    );
-    assert!(
-        whcode_runtime::gitbash::verify_payload(b"tampered-bytes", &meta, &allowlist).is_err(),
-        "哈希漂移必须拒绝"
-    );
+    let err = whcode_runtime::gitbash::verify_payload(data, &no_version, &allowlist)
+        .expect_err("空版本必须拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::RuntimeUnavailable);
+    assert!(err.message.contains("版本"), "{err}");
+    let err = whcode_runtime::gitbash::verify_payload(b"tampered-bytes", &meta, &allowlist)
+        .expect_err("哈希漂移必须拒绝");
+    assert_eq!(err.code, whcode_domain::ErrorCode::RuntimeUnavailable);
+    assert!(err.message.contains("校验和"), "{err}");
 
     // ② 五类能力探测（bash 可在时逐条断言；信号终止类由超时终止路径覆盖）。
     let Some(bash) = whcode_runtime::gitbash::locate_bash(None) else {

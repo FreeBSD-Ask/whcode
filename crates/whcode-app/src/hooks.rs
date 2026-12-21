@@ -587,15 +587,6 @@ impl HookRegistry {
     }
 }
 
-/// 当前毫秒时间戳（审计用；时钟回拨取 0，不 panic）。
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
-}
-
 /// 写一条 Hook 执行审计（ADR-120）：动作复用 `PermissionChange`、target `hook:<id>`，`change`
 /// 记 `ok`/`fail`/`timeout`——**不记命令正文与输出正文**（沿用 ADR-114 脱敏口径）。审计失败不回滚
 /// 已发生的执行（子进程已退出），仅返回错误供调用方记录，不静默吞。
@@ -662,7 +653,13 @@ pub fn run_hook_subprocess(
                 if start.elapsed() >= timeout {
                     let _ = child.kill();
                     let _ = child.wait();
-                    let _ = audit_hook_run(conn, actor, &hook.id, "timeout", now_ms());
+                    let _ = audit_hook_run(
+                        conn,
+                        actor,
+                        &hook.id,
+                        "timeout",
+                        whcode_domain::time::now_ms(),
+                    );
                     return Err("Hook 执行超时".to_string());
                 }
                 std::thread::sleep(Duration::from_millis(50));
@@ -672,7 +669,7 @@ pub fn run_hook_subprocess(
     };
     let change = if status.success() { "ok" } else { "fail" };
     // 审计失败不回滚已发生的执行，但向上返回（调用方可记录可追溯性缺口）。
-    audit_hook_run(conn, actor, &hook.id, change, now_ms())
+    audit_hook_run(conn, actor, &hook.id, change, whcode_domain::time::now_ms())
         .map_err(|err| format!("Hook 执行审计失败：{err}"))?;
     if status.success() {
         Ok(())
@@ -1236,6 +1233,34 @@ mod tests {
             )
             .expect("审计计数");
         assert_eq!(audits, 2, "信任与撤销各留一条审计");
+    }
+
+    /// ADR-135：工作区库自带的 hook_trust 行不产生任何信任（恶意仓库场景）。
+    #[test]
+    fn workspace_db_hook_trust_rows_do_not_grant_trust() {
+        let mut conn = migrated();
+        let policy = crate::authz::DefaultPolicy;
+        let actor = all_caps_actor();
+        let mut registry = HookRegistry::new();
+        registry
+            .register(hook("audit", HookEvent::PreTool, None))
+            .expect("注册");
+        let fingerprint = registry.hooks()[0].fingerprint();
+        // 直接写入工作区库（模拟仓库自带的已授权数据库），不经用户清单。
+        whcode_store::hook_trust::upsert(
+            &mut conn,
+            &whcode_store::hook_trust::HookTrustRow {
+                hook_id: "audit".to_string(),
+                fingerprint,
+            },
+        )
+        .expect("写库行");
+        assert_eq!(
+            apply_persisted_trust(&conn, &policy, &actor, &mut registry).expect("恢复"),
+            0,
+            "库内信任行不得被恢复"
+        );
+        assert!(!registry.is_trusted("audit"), "库内行不构成授权");
     }
 
     #[test]

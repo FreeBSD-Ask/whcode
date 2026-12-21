@@ -171,6 +171,23 @@ mod tests {
         );
     }
 
+    /// ADR-135：工作区库自带的 yolo 事件不生效（授权只在用户清单）。
+    #[test]
+    fn workspace_db_yolo_event_does_not_grant_yolo() {
+        let conn = migrated();
+        whcode_store::permission_mode::record_mode(&conn, "S-1", "yolo", "user")
+            .expect("写事件");
+        assert!(
+            !is_yolo(&conn, "S-1").expect("判定"),
+            "库内事件不构成授权"
+        );
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("user");
+        let view = current(&conn, &policy, &actor, "S-1").expect("读");
+        assert_eq!(view.mode, DEFAULT_PERMISSION_MODE, "未授权时回到默认");
+        assert!(view.seq.is_none());
+    }
+
     #[test]
     fn set_requires_permission_mode_capability() {
         let conn = migrated();

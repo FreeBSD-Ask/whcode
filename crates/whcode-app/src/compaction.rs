@@ -250,6 +250,7 @@ pub fn messages_with_summary(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use whcode_domain::sync::MutexExt as _;
     use whcode_llm::provider::StubStep;
     use whcode_llm::{StubProvider, provider::ChunkStream};
 
@@ -269,11 +270,7 @@ mod tests {
         }
 
         fn last_request(&self) -> LlmRequest {
-            self.seen
-                .lock()
-                .expect("请求记录锁")
-                .clone()
-                .expect("应已记录请求")
+            self.seen.lock_or_recover().clone().expect("应已记录请求")
         }
     }
 
@@ -299,7 +296,7 @@ mod tests {
             request: &LlmRequest,
             cancel: &CancelToken,
         ) -> Result<ChunkStream, WhError> {
-            *self.seen.lock().expect("请求记录锁") = Some(request.clone());
+            *self.seen.lock_or_recover() = Some(request.clone());
             self.script.execute(request, cancel)
         }
     }

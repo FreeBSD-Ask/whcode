@@ -6,7 +6,7 @@
 //! 哈希为 FNV-1a 64（与 `whcode_store::schema::checksum` 同算法）：**意外损坏检测**，
 //! 不作密码学用途；防篡改须外部签名（威胁模型与失效条件已写明）。
 
-use whcode_domain::{ErrorCode, WhError};
+use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 
 /// payload 元数据（来源/版本/哈希/平台，FR-703）。
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -24,12 +24,9 @@ pub struct PayloadMeta {
 /// FNV-1a 64 校验和（与 store schema::checksum 同算法、同标签）。
 #[must_use]
 pub fn fnv64(data: &[u8]) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in data {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("fnv1a64:{hash:016x}")
+    let mut hash = Fnv1a64::new();
+    hash.update(data);
+    hash.finish_label()
 }
 
 /// payload 来源白名单（FR-703：来源校验）。

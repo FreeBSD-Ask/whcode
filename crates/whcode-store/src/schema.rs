@@ -9,7 +9,7 @@
 //! 调用方（`whcode-bin` 或测试夹具）管理。
 
 use duckdb::{Connection, params};
-use whcode_domain::{ErrorCode, WhError};
+use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 
 /// 当前正式 schema 版本。
 ///
@@ -112,12 +112,9 @@ fn store_err(context: &str, err: duckdb::Error) -> WhError {
 /// 迁移 SQL 的稳定校验和（FNV-1a 64 位；用于检测脚本漂移，不作密码学用途）。
 #[must_use]
 pub fn checksum(sql: &str) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in sql.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("fnv1a64:{hash:016x}")
+    let mut hash = Fnv1a64::new();
+    hash.update(sql.as_bytes());
+    hash.finish_label()
 }
 
 /// 读取已应用的最大 schema 版本；无表或无记录时为 0。

@@ -518,28 +518,23 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use std::sync::Mutex;
+    use whcode_domain::sync::MutexExt as _;
 
     #[derive(Default)]
     struct MemRegistry(Mutex<BTreeMap<String, String>>);
 
     impl FontRegistry for MemRegistry {
         fn query_value(&self, value_name: &str) -> Result<Option<String>, WhError> {
-            Ok(self.0.lock().expect("注册表锁").get(value_name).cloned())
+            Ok(self.0.lock_or_recover().get(value_name).cloned())
         }
         fn set_value(&self, value_name: &str, data: &str) -> Result<(), WhError> {
             self.0
-                .lock()
-                .expect("注册表锁")
+                .lock_or_recover()
                 .insert(value_name.to_string(), data.to_string());
             Ok(())
         }
         fn delete_value(&self, value_name: &str) -> Result<bool, WhError> {
-            Ok(self
-                .0
-                .lock()
-                .expect("注册表锁")
-                .remove(value_name)
-                .is_some())
+            Ok(self.0.lock_or_recover().remove(value_name).is_some())
         }
     }
 
@@ -642,7 +637,7 @@ mod tests {
         assert_eq!(report.installed.len(), 4);
         assert!(!report.installed[0].registered, "dry-run 不写注册");
         assert!(!env.user_fonts_dir.exists(), "dry-run 不建目录");
-        assert!(registry.0.lock().expect("锁").is_empty());
+        assert!(registry.0.lock_or_recover().is_empty());
         assert_eq!(report.terminal_hint.len(), 2);
         let _ = std::fs::remove_dir_all(&source);
         let _ = std::fs::remove_dir_all(&root);

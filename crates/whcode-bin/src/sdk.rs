@@ -26,6 +26,8 @@ use serde_json::{Value, json};
 use whcode_app::authz::{Actor, DefaultPolicy};
 use whcode_app::llm::LlmContext;
 use whcode_app::turn::{TurnRequest, run_turn};
+use whcode_domain::sync::MutexExt as _;
+use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, WhError};
 use whcode_store::query::{Direction, EventCursor, events_page};
 
@@ -174,7 +176,7 @@ fn try_send_frame(
     match tx.try_send(frame) {
         Ok(()) => true,
         Err(mpsc::TrySendError::Full(_)) => {
-            let mut guard = close_reason.lock().expect("关闭原因锁");
+            let mut guard = close_reason.lock_or_recover();
             if guard.is_none() {
                 *guard = Some("slow_consumer".to_string());
             }
@@ -298,7 +300,7 @@ pub struct AppSdkGateway {
 
 impl SdkGateway for AppSdkGateway {
     fn create_session(&self, title: Option<&str>) -> Result<String, WhError> {
-        let mut guard = self.conn.lock().expect("工作区连接锁");
+        let mut guard = self.conn.lock_or_recover();
         let outcome = whcode_app::execute_command(
             &mut guard,
             self.policy.as_ref(),
@@ -316,7 +318,7 @@ impl SdkGateway for AppSdkGateway {
     }
 
     fn open_session(&self, session: &str) -> Result<SdkSessionInfo, WhError> {
-        let guard = self.conn.lock().expect("工作区连接锁");
+        let guard = self.conn.lock_or_recover();
         // 世代初值：该会话 SessionRewound 累计条数（回滚稀少，条数有界；
         // 超过页上限时按可得页计数，登记为已知限制）。
         let rewinds =
@@ -334,7 +336,7 @@ impl SdkGateway for AppSdkGateway {
         from_seq: u64,
         limit: usize,
     ) -> Result<SdkEventBatch, WhError> {
-        let guard = self.conn.lock().expect("工作区连接锁");
+        let guard = self.conn.lock_or_recover();
         let page = events_page(
             &guard,
             session,
@@ -380,7 +382,7 @@ impl SdkGateway for AppSdkGateway {
         provider: Option<&str>,
         request_id: &str,
     ) -> Result<SdkTurnResult, WhError> {
-        let mut guard = self.conn.lock().expect("工作区连接锁");
+        let mut guard = self.conn.lock_or_recover();
         let context: LlmContext<'_> = self.llm.context();
         // provider 缺省：剖面注册表恰有一个剖面时取它，否则显式要求声明（不猜测）。
         let provider = match provider {
@@ -497,13 +499,6 @@ impl FrameSink for StdioSink {
     }
 }
 
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
-
 // ── 服务端 ───────────────────────────────────────────────────────────────
 
 /// 入站帧源（测试注入内存通道；生产为 stdio 行读）。
@@ -574,7 +569,7 @@ pub fn run_sdk_server(
                         if !sink.write_frame(&line) {
                             break;
                         }
-                        let reason = writer_close.lock().expect("关闭原因锁").clone();
+                        let reason = writer_close.lock_or_recover().clone();
                         if let Some(reason) = reason {
                             let frame = encode_notification("closed", &json!({ "reason": reason }));
                             let _ = sink.write_frame(&frame);
@@ -582,7 +577,7 @@ pub fn run_sdk_server(
                         }
                     }
                     Err(mpsc::RecvTimeoutError::Timeout) => {
-                        let reason = writer_close.lock().expect("关闭原因锁").clone();
+                        let reason = writer_close.lock_or_recover().clone();
                         if let Some(reason) = reason {
                             let frame = encode_notification("closed", &json!({ "reason": reason }));
                             let _ = sink.write_frame(&frame);
@@ -597,7 +592,7 @@ pub fn run_sdk_server(
                                 return;
                             }
                         }
-                        let reason = writer_close.lock().expect("关闭原因锁").clone();
+                        let reason = writer_close.lock_or_recover().clone();
                         if let Some(reason) = reason {
                             let frame = encode_notification("closed", &json!({ "reason": reason }));
                             let _ = sink.write_frame(&frame);
@@ -613,7 +608,7 @@ pub fn run_sdk_server(
     let mut worker: Option<std::thread::JoinHandle<()>> = None;
 
     loop {
-        if close_reason.lock().expect("关闭原因锁").is_some() {
+        if close_reason.lock_or_recover().is_some() {
             break;
         }
         let Some(line) = source.next_line() else {
@@ -720,7 +715,7 @@ fn dispatch(
                 fail(RPC_INVALID_PARAMS, &err);
                 return;
             }
-            state.lock().expect("状态锁").initialized = true;
+            state.lock_or_recover().initialized = true;
             respond(json!({
                 "protocolVersion": PROTOCOL_VERSION,
                 "server": "whcode",
@@ -728,7 +723,7 @@ fn dispatch(
             }));
         }
         method => {
-            if !state.lock().expect("状态锁").initialized {
+            if !state.lock_or_recover().initialized {
                 let err = WhError::invalid_state("必须先调用 initialize（协议协商）".to_string());
                 fail(RPC_SERVER_ERROR, &err);
                 return;
@@ -751,7 +746,7 @@ fn dispatch(
                         }
                     };
                     {
-                        let mut guard = state.lock().expect("状态锁");
+                        let mut guard = state.lock_or_recover();
                         guard.focus = Some(session.clone());
                         guard.generation = info.generation;
                         guard.cursor = info.max_seq;
@@ -778,7 +773,7 @@ fn dispatch(
                         }
                     };
                     {
-                        let mut guard = state.lock().expect("状态锁");
+                        let mut guard = state.lock_or_recover();
                         guard.focus = Some(session.to_string());
                         guard.generation = info.generation;
                         guard.cursor = info.max_seq;
@@ -811,7 +806,7 @@ fn dispatch(
                         );
                         return;
                     }
-                    let Some(focus) = state.lock().expect("状态锁").focus.clone() else {
+                    let Some(focus) = state.lock_or_recover().focus.clone() else {
                         fail(
                             RPC_SERVER_ERROR,
                             &WhError::invalid_state(
@@ -833,7 +828,7 @@ fn dispatch(
                         return;
                     }
                     let request_id = sdk_request_id(&focus, &prompt);
-                    state.lock().expect("状态锁").active_request = Some(request_id.clone());
+                    state.lock_or_recover().active_request = Some(request_id.clone());
                     let max_tokens = params.get("maxTokens").and_then(Value::as_u64);
                     let provider = params
                         .get("provider")
@@ -856,8 +851,8 @@ fn dispatch(
                                     provider.as_deref(),
                                     &request_id,
                                 );
-                                state.lock().expect("状态锁").active_request = None;
-                                if close_reason.lock().expect("关闭原因锁").is_some() {
+                                state.lock_or_recover().active_request = None;
+                                if close_reason.lock_or_recover().is_some() {
                                     return; // 连接关闭中：终态已在库，帧不再产出
                                 }
                                 match result {
@@ -890,7 +885,7 @@ fn dispatch(
                     );
                 }
                 "turn.cancel" => {
-                    let active = state.lock().expect("状态锁").active_request.clone();
+                    let active = state.lock_or_recover().active_request.clone();
                     let Some(active) = active else {
                         respond(json!({ "cancelled": false }));
                         return;
@@ -909,7 +904,7 @@ fn dispatch(
                 }
                 "events.follow" => {
                     let follow_target = {
-                        let guard = state.lock().expect("状态锁");
+                        let guard = state.lock_or_recover();
                         if guard.following {
                             None
                         } else {
@@ -923,7 +918,7 @@ fn dispatch(
                         }
                     };
                     let Some((focus, from_seq)) = follow_target else {
-                        let err = if state.lock().expect("状态锁").following {
+                        let err = if state.lock_or_recover().following {
                             WhError::invalid_state(
                                 "本连接已登记 events.follow（单消费者）".to_string(),
                             )
@@ -943,7 +938,7 @@ fn dispatch(
                         }
                     };
                     {
-                        let mut guard = state.lock().expect("状态锁");
+                        let mut guard = state.lock_or_recover();
                         guard.following = true;
                         guard.focus = Some(focus.clone());
                         guard.generation = info.generation;
@@ -964,7 +959,7 @@ fn dispatch(
                                 let mut cursor = respond_cursor;
                                 let mut generation = respond_generation;
                                 while !shutdown.load(Ordering::SeqCst) {
-                                    if close_reason.lock().expect("关闭原因锁").is_some() {
+                                    if close_reason.lock_or_recover().is_some() {
                                         break;
                                     }
                                     let batch = match gateway.events_after(
@@ -1017,8 +1012,8 @@ fn dispatch(
                                         std::thread::sleep(EVENT_POLL_INTERVAL);
                                     }
                                 }
-                                state.lock().expect("状态锁").cursor = cursor;
-                                state.lock().expect("状态锁").generation = generation;
+                                state.lock_or_recover().cursor = cursor;
+                                state.lock_or_recover().generation = generation;
                             })
                             .expect("事件泵线程创建"),
                     );
@@ -1103,14 +1098,14 @@ mod tests {
         }
 
         fn with_batch(self, batch: SdkEventBatch) -> Self {
-            self.inner.lock().expect("桩锁").batches.push_back(batch);
+            self.inner.lock_or_recover().batches.push_back(batch);
             self
         }
 
         fn with_blocking_turn(self) -> (Self, Arc<AtomicBool>) {
-            let flag = Arc::clone(&self.inner.lock().expect("桩锁").cancelled);
+            let flag = Arc::clone(&self.inner.lock_or_recover().cancelled);
             {
-                let mut stub = self.inner.lock().expect("桩锁");
+                let mut stub = self.inner.lock_or_recover();
                 stub.block_turn = true;
                 stub.turn_result.status = "cancelled".to_string();
             }
@@ -1120,14 +1115,14 @@ mod tests {
 
     impl SdkGateway for StubGateway {
         fn create_session(&self, _title: Option<&str>) -> Result<String, WhError> {
-            let mut stub = self.inner.lock().expect("桩锁");
+            let mut stub = self.inner.lock_or_recover();
             let id = format!("S-{}", stub.next_session);
             stub.next_session += 1;
             Ok(id)
         }
 
         fn open_session(&self, _session: &str) -> Result<SdkSessionInfo, WhError> {
-            let stub = self.inner.lock().expect("桩锁");
+            let stub = self.inner.lock_or_recover();
             Ok(SdkSessionInfo {
                 generation: stub.generation,
                 max_seq: stub.max_seq,
@@ -1140,7 +1135,7 @@ mod tests {
             from_seq: u64,
             _limit: usize,
         ) -> Result<SdkEventBatch, WhError> {
-            let mut stub = self.inner.lock().expect("桩锁");
+            let mut stub = self.inner.lock_or_recover();
             stub.calls.push((session.to_string(), from_seq));
             Ok(stub.batches.pop_front().unwrap_or(SdkEventBatch {
                 events: Vec::new(),
@@ -1158,7 +1153,7 @@ mod tests {
             request_id: &str,
         ) -> Result<SdkTurnResult, WhError> {
             let (block, cancelled, mut result) = {
-                let mut stub = self.inner.lock().expect("桩锁");
+                let mut stub = self.inner.lock_or_recover();
                 stub.turn_result.request_id = request_id.to_string();
                 (
                     stub.block_turn,
@@ -1185,8 +1180,7 @@ mod tests {
 
         fn cancel_turn(&self, _request_id: &str) -> Result<bool, WhError> {
             self.inner
-                .lock()
-                .expect("桩锁")
+                .lock_or_recover()
                 .cancelled
                 .store(true, Ordering::SeqCst);
             Ok(true)
@@ -1518,7 +1512,7 @@ mod tests {
         }
         impl FrameSink for FailAfterFirst {
             fn write_frame(&mut self, _line: &str) -> bool {
-                let mut first = self.first.lock().expect("锁");
+                let mut first = self.first.lock_or_recover();
                 if *first {
                     *first = false;
                     true
@@ -1552,7 +1546,7 @@ mod tests {
         }
         impl FrameSource for ScriptedSource {
             fn next_line(&mut self) -> Option<String> {
-                self.lines.lock().expect("源锁").pop_front()
+                self.lines.lock_or_recover().pop_front()
             }
         }
         let mut source = ScriptedSource { lines };

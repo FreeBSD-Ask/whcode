@@ -145,10 +145,10 @@ pub enum Command {
 /// 剖面与凭据：剖面名由 `--provider` 显式选择（无剖面即无请求）；剖面文件路径来自
 /// 环境变量 `WHCODE_LLM_PROFILES`（仓库外 JSON），凭据由剖面 `auth` 声明为环境变量
 /// 或仓库外文件——两者都不进入事件、日志与输出（NFR-213）。
-// clap 子命令的扁平参数列表使 `Run` 变体大于 `Cancel`（derive 的固有形态）；只在进程
-// 启动时构造一次，不进入热路径。Box 化会把 `--workspace` 等字段的借用路径全面改写，
-// 收益仅是启动期一次分配，故保留扁平形态。
-#[allow(clippy::large_enum_variant)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "clap 子命令的扁平参数列表使 Run 变体大于 Cancel（derive 固有形态）；只在进程启动时构造一次，不进入热路径；Box 化会全面改写 --workspace 等字段的借用路径，收益仅一次启动期分配"
+)]
 #[derive(Debug, Clone, PartialEq, Subcommand)]
 pub enum LlmCommand {
     /// 发起一次真实调用（同步；流式增量在结束时以有界序列输出）。

@@ -18,7 +18,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 #[cfg(not(feature = "http"))]
 use serde_json::json;
@@ -27,6 +26,8 @@ use whcode_app::llm::{
     LlmContext, ProviderFactory, ProviderRegistry, cancel_dir_from_env, profiles_path_from_env,
 };
 use whcode_domain::WhError;
+use whcode_domain::sync::MutexExt as _;
+use whcode_domain::time::now_ms;
 use whcode_llm::Provider;
 use whcode_llm::http::profile::ProviderProfile;
 
@@ -53,13 +54,6 @@ impl LocalProviderFactory {
             trust: Some(trust_material(&paths)?),
         })
     }
-}
-
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_millis() as u64)
-        .unwrap_or(0)
 }
 
 impl ProviderFactory for LocalProviderFactory {
@@ -292,7 +286,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
     fn run(&self, session_id: &str, provider: &str, prompt: &str) -> Result<String, WhError> {
         // T466／FR-836：workspace 根由 turn 按会话 cwd 解析；此处传全局根。
         let outcome = whcode_app::turn::run_turn(
-            &mut self.conn.lock().expect("store 连接锁中毒"),
+            &mut self.conn.lock_or_recover(),
             &whcode_app::DefaultPolicy,
             &whcode_app::actor_with_all_capabilities("tui-local"),
             &self.llm.context(),
@@ -397,7 +391,7 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
     ) -> Result<String, WhError> {
         // 审批闸门（T256／FR-745）：交互口径（内置 shell=ask）→ 配置 → 本地已存规则；
         // 审计与“记住规则”直接写 turn 自身的连接（DuckDB 连接不可跨线程共享）。
-        let mut guard = self.conn.lock().expect("store 连接锁中毒");
+        let mut guard = self.conn.lock_or_recover();
         // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
         let policy = self
             .approval
@@ -504,7 +498,7 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<whcode_tui::ChatOutcome, WhError> {
-        let mut guard = self.conn.lock().expect("store 连接锁中毒");
+        let mut guard = self.conn.lock_or_recover();
         // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
         let policy = self
             .approval

@@ -20,10 +20,13 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use sha2::{Digest, Sha256};
-
 use crate::json::parse as parse_json;
 use crate::paths::safe_path;
+
+// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
+#[allow(clippy::duplicate_mod)]
+#[path = "../../util.rs"]
+mod util;
 
 /// 未取得证据的固定前缀（与 Python `NO_EVIDENCE` 同形；末位 `>` 表示未闭合）。
 const NO_EVIDENCE: &str = "<未取得证据";
@@ -148,18 +151,7 @@ pub fn sha256_of(path: &Path) -> String {
     let Ok(bytes) = std::fs::read(path) else {
         return format!("{NO_EVIDENCE}：文件不存在>");
     };
-    let mut hasher = Sha256::new();
-    hasher.update(&bytes);
-    hex_lower(&hasher.finalize())
-}
-
-/// 字节序列转小写十六进制（与 Python `hexdigest` 同形）。
-fn hex_lower(bytes: &[u8]) -> String {
-    let mut output = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        output.push_str(&format!("{byte:02x}"));
-    }
-    output
+    util::sha256_hex(&bytes)
 }
 
 /// 在 PATH 与已知工具位置中定位可执行文件（对应 Python `locate`）。

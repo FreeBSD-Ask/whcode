@@ -11,12 +11,13 @@
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
 use serde_json::{Value, json};
 use whcode_app::approval::ApprovalGate;
 use whcode_app::turn::{TurnObserver, TurnRequest, TurnSignal, run_turn_with_approval};
+use whcode_domain::sync::MutexExt as _;
+use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, WhError};
 
 use crate::config::Config;
@@ -34,14 +35,6 @@ pub const RPC_INVALID_PARAMS: i64 = -32602;
 pub const RPC_INTERNAL: i64 = -32603;
 /// 本仓服务端状态错误（JSON-RPC 服务器错误区；避开 ACP 已占用的 -32000）。
 pub const RPC_WHCODE_STATE: i64 = -32001;
-
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
-        })
-}
 
 // ── 协议层：帧解析与编码 ────────────────────────────────────────────────
 
@@ -328,7 +321,7 @@ pub struct AppAcpGateway {
 
 impl AcpGateway for AppAcpGateway {
     fn create_session(&self, title: Option<&str>) -> Result<String, WhError> {
-        let mut guard = self.conn.lock().expect("工作区连接锁");
+        let mut guard = self.conn.lock_or_recover();
         let outcome = whcode_app::execute_command(
             &mut guard,
             &whcode_app::DefaultPolicy,
@@ -353,7 +346,7 @@ impl AcpGateway for AppAcpGateway {
         request_id: &str,
         observer: Option<TurnObserver<'_>>,
     ) -> Result<AcpTurnOutcome, WhError> {
-        let mut guard = self.conn.lock().expect("工作区连接锁");
+        let mut guard = self.conn.lock_or_recover();
         let context = self.llm.context();
         // provider 缺省：注册表恰有一个剖面时取它，否则显式要求声明（与 SDK 同口径，不猜测）。
         let provider = match provider.map(str::to_string) {
@@ -532,7 +525,7 @@ fn handle_notification(
     match method {
         // 取消（ACP 专用通知与 JSON-RPC 通用通知都接受；无活跃 turn 时忽略）。
         "session/cancel" | "$/cancel_request" => {
-            let request_id = state.lock().expect("ACP 状态锁").active.clone();
+            let request_id = state.lock_or_recover().active.clone();
             if let Some(request_id) = request_id {
                 let _ = gateway.cancel_turn(&request_id);
             }
@@ -555,10 +548,10 @@ fn handle_request(
 ) {
     match method {
         "initialize" => {
-            state.lock().expect("ACP 状态锁").initialized = true;
+            state.lock_or_recover().initialized = true;
             let _ = tx.send(encode_result(id, &initialize_result()));
         }
-        _ if !state.lock().expect("ACP 状态锁").initialized => {
+        _ if !state.lock_or_recover().initialized => {
             let _ = tx.send(encode_error(
                 Some(id),
                 RPC_INVALID_REQUEST,
@@ -649,7 +642,7 @@ fn session_prompt(
     };
     // 单活跃 turn：第二个 prompt 显式拒绝（busy），不排队、不静默合并。
     {
-        let guard = state.lock().expect("ACP 状态锁");
+        let guard = state.lock_or_recover();
         if guard.active.is_some() {
             let _ = tx.send(encode_error(
                 Some(id),
@@ -660,7 +653,7 @@ fn session_prompt(
         }
     }
     let request_id = acp_request_id(&session_id, &prompt);
-    state.lock().expect("ACP 状态锁").active = Some(request_id.clone());
+    state.lock_or_recover().active = Some(request_id.clone());
     let id_worker = id.clone();
     let tx_worker = tx.clone();
     let state_worker = Arc::clone(state);
@@ -717,7 +710,7 @@ fn session_prompt(
                 &request_for_id,
                 Some(&observer),
             );
-            state_worker.lock().expect("ACP 状态锁").active = None;
+            state_worker.lock_or_recover().active = None;
             match outcome {
                 Ok(outcome) => {
                     // 正文送达（ACP：输出经 session/update 的 agent_message_chunk 流出；
@@ -753,7 +746,7 @@ fn session_prompt(
             }
         });
     if let Err(err) = join {
-        state.lock().expect("ACP 状态锁").active = None;
+        state.lock_or_recover().active = None;
         let _ = tx.send(encode_error(
             Some(id),
             RPC_INTERNAL,
@@ -790,7 +783,7 @@ mod tests {
 
     impl FrameSink for TeeSink {
         fn write_frame(&mut self, frame: &str) -> bool {
-            self.inner.lock().expect("帧锁").push(frame.to_string());
+            self.inner.lock_or_recover().push(frame.to_string());
             true
         }
     }
@@ -857,7 +850,7 @@ mod tests {
             inner: Arc::clone(&collected),
         });
         run_acp_server(gateway, None, &mut source, boxed).expect("服务运行");
-        let frames = collected.lock().expect("帧锁").clone();
+        let frames = collected.lock_or_recover().clone();
         frames
             .iter()
             .map(|frame| serde_json::from_str(frame).expect("出站帧 JSON"))

@@ -22,6 +22,7 @@ use whcode_app::view_source::{
 };
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_domain::i18n::I18n;
+use whcode_domain::sync::MutexExt as _;
 use whcode_domain::{TraceLevel, WhError};
 use whcode_store::ContentHit;
 
@@ -81,12 +82,12 @@ impl StoreViewSource {
 
     /// 持久化事件游标（FR-624/T178）：O(1) 单值查询，供 TUI 低频在线可见检查。
     fn cursor_of(&self) -> Option<i64> {
-        whcode_store::latest_seq(&self.conn.lock().expect("store 连接锁中毒")).ok()
+        whcode_store::latest_seq(&self.conn.lock_or_recover()).ok()
     }
 
     fn build_sessions(&self) -> Result<ViewSnapshot, WhError> {
         let rows = whcode_app::list_sessions(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             true,
@@ -96,7 +97,7 @@ impl StoreViewSource {
         let ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
         // 活泼性（FR-813）：只对列出 id 查未结束 turn；查询失败按“无活跃”降级（不阻断列表）。
         snapshot.active_sessions = {
-            let conn = self.conn.lock().expect("store 连接锁中毒");
+            let conn = self.conn.lock_or_recover();
             whcode_store::directory::active_session_ids(&conn, &ids).unwrap_or_default()
         };
         snapshot.sessions = rows
@@ -124,7 +125,7 @@ impl StoreViewSource {
         };
         // 任务面板（FR-747）：全状态卡片＋父链依赖，而非只看 running。
         let panel = whcode_app::task_panel(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             Some(session),
@@ -161,7 +162,7 @@ impl StoreViewSource {
             return Ok(no_session(ViewId::Events, &self.texts));
         };
         let cursor = whcode_app::build_snapshot(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             session,
@@ -171,7 +172,7 @@ impl StoreViewSource {
             .saturating_sub(i64::try_from(EVENT_TAIL).unwrap_or(i64::MAX))
             .max(0);
         let export = whcode_app::events_export(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             session,
@@ -232,7 +233,7 @@ impl StoreViewSource {
             return Ok(no_session(ViewId::Context, &self.texts));
         };
         let window = whcode_app::load_context(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             session,
@@ -276,7 +277,7 @@ impl StoreViewSource {
             return Ok(no_session(ViewId::Diff, &self.texts));
         };
         let view = whcode_app::overview::converge_differences(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             session,
@@ -319,7 +320,7 @@ impl ViewSource for StoreViewSource {
         // ADR-102 composer 计划模式切换器：状态与会话相关、与视图无关，故在此统一填充。
         // 读失败按“关闭”处理——它是辅助显示，不阻断主流程；真实切换仍由命令层裁决。
         if let Some(session) = session {
-            let conn = self.conn.lock().expect("store 连接锁中毒");
+            let conn = self.conn.lock_or_recover();
             snapshot.plan_active = whcode_app::plan::is_active(&conn, session).unwrap_or(false);
             // T447／FR-818：Goal 与待办摘要（辅助显示；读失败按空处理，不伪造）。
             snapshot.goal_summary =
@@ -334,7 +335,7 @@ impl ViewSource for StoreViewSource {
 
     /// 会话内容检索（T319／FR-780）：委托应用命令（同一权限与片段口径）。
     fn content_search(&self, needle: &str, limit: usize) -> Result<Vec<ContentHit>, WhError> {
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         whcode_app::search::search_session_content(
             &conn,
             &self.policy,
@@ -350,7 +351,7 @@ impl ViewSource for StoreViewSource {
     /// 返回一行摘要文本；错误原样上抛（TUI 状态行显示）。
     fn event_detail(&self, event_id: &str) -> Result<String, WhError> {
         let detail = whcode_app::show_event(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             event_id,
@@ -371,7 +372,7 @@ impl ViewSource for StoreViewSource {
         // 视图数据尽力而为（trait 契约）：读取失败返回空，不阻塞界面；
         // 错误可见性由命令面承担（与 cursor 的 .ok() 口径一致）。
         whcode_app::llm::conversation_tail(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             session_id,
@@ -387,7 +388,7 @@ impl ViewSource for StoreViewSource {
     }
 
     fn edit_plan(&self, session_id: &str, user_index: usize) -> Option<whcode_app::edit::EditPlan> {
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         let entries = whcode_app::llm::conversation_tail(
             &conn,
             &self.policy,
@@ -408,7 +409,7 @@ impl ViewSource for StoreViewSource {
         // FR-748：检查点浏览。读取失败返回空（与 cursor／conversation_tail 同口径的
         // “尽力而为”契约）；回滚能力不在此接口——后端未实现，由命令面显式降级。
         let view = whcode_app::checkpoint_view(
-            &self.conn.lock().expect("store 连接锁中毒"),
+            &self.conn.lock_or_recover(),
             &self.policy,
             &self.actor,
             task,
@@ -434,7 +435,7 @@ impl ViewSource for StoreViewSource {
         snapshot.skills = skills.skills;
         snapshot.skill_warnings = skills.warnings;
 
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         match whcode_app::panels::mcp_panel(self.workspace.as_deref(), &conn, session) {
             Ok(panel) => {
                 snapshot.mcp_configured = panel.configured;
@@ -528,7 +529,7 @@ impl TuiCommandExecutor {
         use whcode_app::commands::CertWriteAction;
         let workspace = self.workspace()?;
         let paths = whcode_app::cert::CertPaths::for_workspace(&workspace);
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         let policy = DefaultPolicy;
         let actor = whcode_app::actor_with_all_capabilities("tui-local");
         let audit = whcode_app::cert::StoreAudit;
@@ -639,7 +640,7 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             _ => None,
         };
         let actor = whcode_app::actor_with_all_capabilities("tui-local");
-        let mut conn = self.conn.lock().expect("store 连接锁中毒");
+        let mut conn = self.conn.lock_or_recover();
         let outcome = whcode_app::execute_command(&mut conn, &DefaultPolicy, &actor, &command);
         if matches!(outcome, Ok(whcode_app::CommandOutcome::Session(_)))
             && let Some(event) = lifecycle_event
@@ -662,7 +663,7 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
                 "验证不可用：未启用 shell 治理（.whcode/shell.json opt-in，ADR-070）",
             )
         })?;
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         let actor = whcode_app::actor_with_all_capabilities("tui-local");
         whcode_app::goal_verification::run_verification(
             &conn,
@@ -684,7 +685,7 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
     ) -> Result<whcode_app::edit::EditApplied, WhError> {
         let workspace = self.workspace()?;
         let actor = whcode_app::actor_with_all_capabilities("tui-local");
-        let conn = self.conn.lock().expect("store 连接锁中毒");
+        let conn = self.conn.lock_or_recover();
         whcode_app::edit::apply_edit(
             &conn,
             &DefaultPolicy,
@@ -851,6 +852,7 @@ mod tests {
     use whcode_app::view_source::{ViewId, ViewSource};
     use whcode_domain::TaskStatus;
     use whcode_domain::i18n::{I18n, LocaleSource};
+    use whcode_domain::sync::MutexExt as _;
     use whcode_store::tasks::NewTask;
     use whcode_store::{insert_task, update_task_status};
 
@@ -1169,7 +1171,7 @@ mod tests {
         // 持久信任（指纹匹配），使 session_start Hook 进入 ready。
         let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
         let fingerprint = registry.hooks()[0].fingerprint();
-        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn.lock().expect("锁"))
+        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn.lock_or_recover())
             .expect("授权句柄")
             .update(|auth| {
                 auth.hook_trust
@@ -1191,8 +1193,7 @@ mod tests {
             .expect("创建会话");
 
         let count: i64 = conn
-            .lock()
-            .expect("锁")
+            .lock_or_recover()
             .query_row(
                 "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
                 [],

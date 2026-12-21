@@ -225,7 +225,7 @@ pub fn mcp_panel(
     let Some(config) = config else {
         return Ok(McpPanel::default());
     };
-    let observed = observed_calls(conn, session)?;
+    let (observed, degraded) = observed_calls(conn, session)?;
     let mut servers = Vec::with_capacity(config.servers.len());
     for server in &config.servers {
         let calls = observed.get(&server.name);
@@ -250,7 +250,8 @@ pub fn mcp_panel(
     Ok(McpPanel {
         configured: true,
         servers,
-        error: None,
+        // 载荷损坏已跳过：诊断显式挂在既有的 error 字段上，不伪装成“没有调用”。
+        error: degraded_note(degraded),
     })
 }
 
@@ -305,18 +306,44 @@ pub fn subagent_runs(
     conn: &Connection,
     session: Option<&str>,
 ) -> Result<Vec<SubagentRunRow>, WhError> {
+    subagent_runs_diagnosed(conn, session).map(|(runs, _)| runs)
+}
+
+/// 同 [`subagent_runs`]，并返回载荷解析失败说明（degraded 诊断）。
+///
+/// 空记录与“解析失败被跳过”由此可区分：前者诊断为空，后者非空。
+///
+/// # Errors
+///
+/// 事件查询失败时返回 [`WhError`]。
+pub fn subagent_runs_diagnosed(
+    conn: &Connection,
+    session: Option<&str>,
+) -> Result<(Vec<SubagentRunRow>, Vec<String>), WhError> {
     let Some(session) = session else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     };
     let events = tail_events(conn, session)?;
+    // 每行只解析一次：成功值供 Started/Finished 配对，失败说明累计为 degraded。
+    let mut degraded: Vec<String> = Vec::new();
+    let parsed: Vec<(&EventRow, Option<Value>)> = events
+        .iter()
+        .map(|row| {
+            let (payload, error) = parse_payload(row);
+            if let Some(error) = error {
+                degraded.push(error);
+            }
+            (row, payload)
+        })
+        .collect();
     let mut runs: Vec<SubagentRunRow> = Vec::new();
-    for row in &events {
-        let Some(payload) = parse_payload(row) else {
-            continue;
-        };
+    for (row, payload) in &parsed {
         if row.kind != "ToolCallStarted" {
             continue;
         }
+        let Some(payload) = payload else {
+            continue;
+        };
         let tool = payload
             .get("tool_name")
             .and_then(Value::as_str)
@@ -329,17 +356,13 @@ pub fn subagent_runs(
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        let finished = events.iter().find(|candidate| {
-            candidate.kind == "ToolCallFinished"
-                && parse_payload(candidate)
-                    .and_then(|value| {
-                        value
-                            .get("tool_call_id")
-                            .and_then(Value::as_str)
-                            .map(str::to_string)
-                    })
-                    .as_deref()
-                    == Some(call_id.as_str())
+        let finished = parsed.iter().find_map(|(candidate_row, candidate)| {
+            if candidate_row.kind != "ToolCallFinished" {
+                return None;
+            }
+            candidate.as_ref().filter(|value| {
+                value.get("tool_call_id").and_then(Value::as_str) == Some(call_id.as_str())
+            })
         });
         let mut run = SubagentRunRow {
             exec_id: payload
@@ -353,9 +376,7 @@ pub fn subagent_runs(
             duration_ms: None,
             error_code: None,
         };
-        if let Some(finished) = finished
-            && let Some(finished) = parse_payload(finished)
-        {
+        if let Some(finished) = finished {
             let state = finished.get("state").and_then(Value::as_str).unwrap_or("");
             run.state = if state == "completed" || state == "ok" {
                 SubagentState::Ok
@@ -385,7 +406,7 @@ pub fn subagent_runs(
             break;
         }
     }
-    Ok(runs)
+    Ok((runs, degraded))
 }
 
 /// 最近窗口内某服务器的观测结果。
@@ -395,21 +416,33 @@ struct ObservedCalls {
     tools: Vec<String>,
 }
 
-/// 从事件窗口提取 MCP 调用记录（服务器 → 工具集合 + 最近终态）。
+/// 从事件窗口提取 MCP 调用记录（服务器 → 工具集合 + 最近终态）与解析失败诊断。
 fn observed_calls(
     conn: &Connection,
     session: Option<&str>,
-) -> Result<BTreeMap<String, ObservedCalls>, WhError> {
+) -> Result<(BTreeMap<String, ObservedCalls>, Vec<String>), WhError> {
     let Some(session) = session else {
-        return Ok(BTreeMap::new());
+        return Ok((BTreeMap::new(), Vec::new()));
     };
     let events = tail_events(conn, session)?;
+    // 每行只解析一次：成功值供两轮投影，失败说明累计为 degraded。
+    let mut degraded: Vec<String> = Vec::new();
+    let parsed: Vec<(&EventRow, Option<Value>)> = events
+        .iter()
+        .map(|row| {
+            let (payload, error) = parse_payload(row);
+            if let Some(error) = error {
+                degraded.push(error);
+            }
+            (row, payload)
+        })
+        .collect();
     let mut finished: BTreeMap<String, String> = BTreeMap::new();
-    for row in &events {
+    for (row, payload) in &parsed {
         if row.kind != "ToolCallFinished" {
             continue;
         }
-        if let Some(payload) = parse_payload(row)
+        if let Some(payload) = payload
             && let (Some(call), Some(state)) = (
                 payload.get("tool_call_id").and_then(Value::as_str),
                 payload.get("state").and_then(Value::as_str),
@@ -419,11 +452,11 @@ fn observed_calls(
         }
     }
     let mut observed: BTreeMap<String, ObservedCalls> = BTreeMap::new();
-    for row in &events {
+    for (row, payload) in &parsed {
         if row.kind != "ToolCallStarted" {
             continue;
         }
-        let Some(payload) = parse_payload(row) else {
+        let Some(payload) = payload else {
             continue;
         };
         let Some(tool_name) = payload.get("tool_name").and_then(Value::as_str) else {
@@ -450,7 +483,7 @@ fn observed_calls(
             None => McpStatus::Running,
         };
     }
-    Ok(observed)
+    Ok((observed, degraded))
 }
 
 /// 会话事件尾部（最新在前，`MAX_PANEL_EVENTS` 条）。
@@ -459,9 +492,38 @@ fn tail_events(conn: &Connection, session: &str) -> Result<Vec<EventRow>, WhErro
     Ok(page.items)
 }
 
-/// 解析事件载荷；非法 JSON 跳过（事件写入侧已有格式约束）。
-fn parse_payload(row: &EventRow) -> Option<Value> {
-    serde_json::from_str(&row.payload_json).ok()
+/// 解析事件载荷；返回（值，错误说明）。
+///
+/// 解析失败时值为 `None`、说明为 `Some`：调用方必须区分“事件本来就没有可用载荷”
+/// 与“载荷损坏被跳过”，把说明累计到诊断字段（信号链完备，不静默降级）。
+fn parse_payload(row: &EventRow) -> (Option<Value>, Option<String>) {
+    match serde_json::from_str(&row.payload_json) {
+        Ok(value) => (Some(value), None),
+        Err(err) => (
+            None,
+            Some(format!(
+                "事件 {}（{}）载荷解析失败：{err}",
+                row.id, row.kind
+            )),
+        ),
+    }
+}
+
+/// 把载荷解析失败说明收敛为一句有界诊断（`None` = 无降级，不伪造空）。
+fn degraded_note(messages: Vec<String>) -> Option<String> {
+    if messages.is_empty() {
+        return None;
+    }
+    let total = messages.len();
+    let mut note = format!("事件载荷解析失败 {total} 条（已跳过，相关面板可能不完整）");
+    for message in messages.iter().take(3) {
+        note.push('；');
+        note.extend(message.chars().take(80));
+    }
+    if total > 3 {
+        note.push_str("；…");
+    }
+    Some(note)
 }
 
 /// 摘要截断：折叠空白并截到上限（只用于展示层字段）。
@@ -613,6 +675,18 @@ mod tests {
         assert!(!panel.configured);
         assert!(panel.servers.is_empty());
         let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    #[test]
+    fn degraded_note_is_none_for_correct_empty_and_bounded_when_present() {
+        assert!(degraded_note(Vec::new()).is_none(), "无降级不伪造诊断");
+        let note = degraded_note(vec!["坏载荷".to_string()]).expect("有诊断");
+        assert!(note.contains("坏载荷"));
+        assert!(note.contains('1'), "诊断注明条数：{note}");
+        let many = degraded_note((0..10).map(|index| format!("坏载荷 {index}")).collect())
+            .expect("有诊断");
+        assert!(many.contains("10 条"));
+        assert!(many.contains('…'), "超出展示上限时显式省略：{many}");
     }
 
     #[test]

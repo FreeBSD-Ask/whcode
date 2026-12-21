@@ -66,6 +66,7 @@ use duckdb::Connection;
 use rustls::{ServerConfig, ServerConnection};
 use whcode_app::cert::{self, CertPaths, ensure_initialized, load_settings, read_server_material};
 use whcode_app::{Actor, DefaultPolicy, Policy, actor_with_all_capabilities};
+use whcode_domain::sync::MutexExt as _;
 use whcode_domain::{ErrorCode, InboundMode, WhError};
 use whcode_web::api::{self, HttpResponse, Method};
 use whcode_web::assets;
@@ -796,7 +797,7 @@ fn serve_loop(
     // `query::latest_seq`；直接取它是因为快照还要求已存在会话，空库会 NotFound）。
     // v1 只广播启动后的新事件；历史经 /api/events 补拉（FR-202/605）。
     let mut cursor = {
-        let guard = conn.lock().expect("store 连接锁中毒");
+        let guard = conn.lock_or_recover();
         whcode_store::query::latest_seq(&guard)?
     };
     // 投影增量缓存（T439）：单线程所有权、会话数有界；只存投影行，不存凭据。
@@ -2302,8 +2303,7 @@ fn respond(
     {
         security
             .dedup
-            .lock()
-            .expect("commandId 台账锁中毒")
+            .lock_or_recover()
             .record(command_id, reply.response.clone());
     }
     reply
@@ -2612,7 +2612,7 @@ fn turn_intercept(
             }
             let _slot = SlotGuard(slot);
             let llm = llm.context();
-            let mut connection = conn.lock().expect("store 连接锁中毒");
+            let mut connection = conn.lock_or_recover();
             // 审批闸门（T257／FR-745）：审计与“记住规则”直接写 turn 自身的连接
             // （DuckDB 连接不可跨线程共享）；应答表由循环线程投递。
             let mut gate = whcode_app::approval::ApprovalGate::for_store(
@@ -3676,6 +3676,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use whcode_app::cert::{CertPaths, load_settings};
     use whcode_app::{Actor, actor_with_all_capabilities};
+    use whcode_domain::sync::MutexExt as _;
     use whcode_domain::{ErrorCode, InboundMode, SCHEMA_VERSION};
     use whcode_llm::StubProvider;
     use whcode_store::apply_migrations;
@@ -6173,7 +6174,7 @@ mod tests {
         assert_eq!(intercept_value["text"].as_str(), Some("甲乙丙"));
 
         // (b) messages 与 (c) events 逐字段一致。
-        let guard = turn_conn.lock().expect("连接锁");
+        let guard = turn_conn.lock_or_recover();
         let intercept_messages = conversation_of(&guard, SESSION);
         let intercept_events = event_rows(&guard, SESSION);
         drop(guard);
@@ -6632,7 +6633,7 @@ mod tests {
         );
 
         // 事件表不丢事件：每块一条 StreamingChunk，且 seq 连续无空洞。
-        let guard = turn_conn.lock().expect("连接锁");
+        let guard = turn_conn.lock_or_recover();
         let seqs = session_seqs(&guard, SESSION);
         let message_seqs = session_message_seqs(&guard, SESSION);
         let workspace_total: i64 = guard
@@ -6996,7 +6997,7 @@ mod tests {
         let mut progressed = false;
         // 认领 + 派发（持锁调用；派发后立即返回，后台 worker 待连接空闲再跑 turn）。
         {
-            let mut guard = conn.lock().expect("连接锁");
+            let mut guard = conn.lock_or_recover();
             run_automation_tick(
                 &dispatch,
                 &mut guard,
@@ -7009,10 +7010,7 @@ mod tests {
         }
         assert!(
             matches!(
-                whcode_store::directory::get_session(
-                    &conn.lock().expect("锁"),
-                    "automation:nightly"
-                ),
+                whcode_store::directory::get_session(&conn.lock_or_recover(), "automation:nightly"),
                 Ok(Some(_))
             ),
             "到期任务必须建立幂等会话"
@@ -7041,10 +7039,10 @@ mod tests {
         assert_eq!(task_id, "nightly");
         assert_eq!(outcome, RunOutcome::Succeeded, "stub 完成整轮即成功");
         {
-            let mut guard = conn.lock().expect("连接锁");
+            let mut guard = conn.lock_or_recover();
             whcode_app::automation::complete_due(&mut guard, &task_id, outcome).expect("完成落库");
         }
-        let after = whcode_app::automation::load(&conn.lock().expect("锁")).expect("重载");
+        let after = whcode_app::automation::load(&conn.lock_or_recover()).expect("重载");
         assert_eq!(after.tasks()[0].attempts, 0, "成功后 attempts 清零");
     }
 
@@ -7111,7 +7109,7 @@ mod tests {
 
         // 子会话单写者：真实 turn 在子会话 `subagent:parent:s1` 落了 turn 事件（可归因）。
         let subsession = subagent_session_id("parent", "s1");
-        let conn_guard = conn.lock().expect("锁");
+        let conn_guard = conn.lock_or_recover();
         assert!(
             matches!(
                 whcode_store::directory::get_session(&conn_guard, &subsession),

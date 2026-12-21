@@ -398,6 +398,7 @@ mod tests {
     use std::sync::Mutex;
 
     use serde_json::json;
+    use whcode_domain::sync::MutexExt as _;
 
     fn workspace() -> PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -433,7 +434,7 @@ mod tests {
 
     impl LspQueryExecutor for MockExecutor {
         fn query(&self, request: &LspQueryRequest) -> Result<LspQueryOutcome, WhError> {
-            self.requests.lock().expect("锁").push(request.clone());
+            self.requests.lock_or_recover().push(request.clone());
             Ok(self.outcome.clone())
         }
     }
@@ -474,7 +475,7 @@ mod tests {
         );
         assert!(!output.truncated);
 
-        let requests = mock.requests.lock().expect("锁");
+        let requests = mock.requests.lock_or_recover();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].line, 9, "1 基 10 行 → 0 基 9");
         assert_eq!(requests[0].character, 4);

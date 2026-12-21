@@ -241,7 +241,10 @@ pub fn disable(
 ///
 /// 权限拒绝、拒绝策略命中、payload 不可读、哈希不一致或存储失败时返回
 /// [`WhError`]。
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数是正交上下文（连接、策略、主体、名称、版本、哈希、载荷路径、时间）；收敛为参数结构体属独立重构"
+)]
 pub fn install(
     conn: &Connection,
     policy: &dyn Policy,

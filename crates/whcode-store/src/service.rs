@@ -23,9 +23,10 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use duckdb::Connection;
+use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, EventRecord, WhError};
 
-use crate::writer::{EventWriter, WriteOutcome, WriterConfig, now_ms};
+use crate::writer::{EventWriter, WriteOutcome, WriterConfig};
 
 struct WriteRequest {
     record: EventRecord,
@@ -38,6 +39,8 @@ struct WriteRequest {
 mod gate {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Condvar, Mutex};
+
+    use whcode_domain::sync::MutexExt as _;
 
     /// `open = false` 时写线程停在取请求之前；`poison_next` 使下一次取请求直接 panic。
     #[derive(Debug)]
@@ -57,12 +60,12 @@ mod gate {
         }
 
         pub(super) fn set_open(&self, open: bool) {
-            *self.open.lock().expect("闸门锁中毒") = open;
+            *self.open.lock_or_recover() = open;
             self.cv.notify_all();
         }
 
         pub(super) fn wait_until_open(&self) {
-            let mut open = self.open.lock().expect("闸门锁中毒");
+            let mut open = self.open.lock_or_recover();
             while !*open {
                 open = self.cv.wait(open).expect("闸门条件变量中毒");
             }

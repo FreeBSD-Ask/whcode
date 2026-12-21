@@ -15,7 +15,8 @@ use std::io::{Cursor, Read};
 use std::path::{Component, Path, PathBuf};
 
 use flate2::read::GzDecoder;
-use sha2::{Digest, Sha256};
+
+mod util;
 
 /// 引擎版本与 crate 版本映射的唯一事实源（TB-01）。
 const DUCKDB_VERSION: &str = "2.0.1";
@@ -91,18 +92,6 @@ fn repo_root() -> Result<PathBuf, String> {
         .and_then(Path::parent)
         .map(Path::to_path_buf)
         .ok_or_else(|| "无法定位仓库根（CARGO_MANIFEST_DIR 层级不足）".to_string())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        out.push_str(&format!("{byte:02x}"));
-    }
-    out
-}
-
-fn sha256(bytes: &[u8]) -> String {
-    hex(&Sha256::digest(bytes))
 }
 
 fn validate_target(target: &str) -> Result<(), String> {
@@ -240,7 +229,7 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
 }
 
 fn verify(bytes: &[u8], expected_sha: &str, expected_size: u64, label: &str) -> Result<(), String> {
-    let actual_sha = sha256(bytes);
+    let actual_sha = util::sha256_hex(bytes);
     let actual_size = bytes.len() as u64;
     if actual_sha != expected_sha || actual_size != expected_size {
         return Err(format!(

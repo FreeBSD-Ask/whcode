@@ -23,10 +23,14 @@ use std::time::{Duration, Instant};
 
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
-use sha2::{Digest, Sha256};
 
 use super::json::{self, Json};
 use super::paths::{native_separators, safe_path as confined_path};
+
+// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
+#[allow(clippy::duplicate_mod)]
+#[path = "../../util.rs"]
+mod util;
 
 /// 目标三元组 → 包名架构标识（ADR-043；gnullvm 见 ADR-073）。
 #[must_use]
@@ -131,26 +135,15 @@ pub fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
     confined_path(raw, base)
 }
 
-/// 计算文件 SHA256（1 MiB 分块，内存占用与文件大小无关）。
+/// 计算文件 SHA256（流式分块，内存占用与文件大小无关）。
 ///
 /// # Errors
 ///
-/// 读取失败时返回错误。
+/// 打开或读取失败时返回错误。
 pub fn sha256_file(path: &Path) -> Result<String, String> {
-    let mut file =
+    let file =
         fs::File::open(path).map_err(|err| format!("读取 {} 失败：{err}", path.display()))?;
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0u8; 1024 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|err| format!("读取 {} 失败：{err}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex(&hasher.finalize()))
+    util::sha256_reader(file).map_err(|err| format!("读取 {} 失败：{err}", path.display()))
 }
 
 /// 确定性打包基准（ADR-047）：`SOURCE_DATE_EPOCH` 存在时为基准秒，否则墙钟。
@@ -335,14 +328,6 @@ fn crc32(data: &[u8]) -> u32 {
         }
     }
     crc ^ 0xFFFF_FFFF
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        out.push_str(&format!("{byte:02x}"));
-    }
-    out
 }
 
 // ---------- 版本、工具链与产物定位 ----------

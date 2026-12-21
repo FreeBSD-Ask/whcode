@@ -489,6 +489,8 @@ pub(crate) mod gate {
 
     use std::sync::{Arc, Condvar, Mutex};
 
+    use whcode_domain::sync::MutexExt as _;
+
     #[derive(Debug)]
     pub(crate) struct Gate {
         open: Mutex<bool>,
@@ -504,12 +506,12 @@ pub(crate) mod gate {
         }
 
         pub(crate) fn open(&self) {
-            *self.open.lock().expect("闸门锁中毒") = true;
+            *self.open.lock_or_recover() = true;
             self.cv.notify_all();
         }
 
         pub(crate) fn wait_until_open(&self) {
-            let mut open = self.open.lock().expect("闸门锁中毒");
+            let mut open = self.open.lock_or_recover();
             while !*open {
                 open = self.cv.wait(open).expect("闸门条件变量中毒");
             }

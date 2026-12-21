@@ -11,13 +11,16 @@
 //! 失效条件登记于 ADR-118 §4。
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use sha2::{Digest, Sha256};
-
 use crate::child;
+
+// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
+#[allow(clippy::duplicate_mod)]
+#[path = "../../util.rs"]
+mod util;
 
 /// llvm-mingw 版本（固定）。升级必须同步 ADR-073 与 `rust-toolchain.toml` 的前置条件说明。
 pub const LLVM_MINGW_VERSION: &str = "20261104";
@@ -249,32 +252,11 @@ fn build_url(mirror: Option<&str>) -> String {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        out.push_str(&format!("{byte:02x}"));
-    }
-    out
-}
-
-/// 流式分块（1 MiB）计算文件 SHA256（同 Python `sha256_of`），不把整包读进内存。
+/// 流式计算文件 SHA256（同 Python `sha256_of`），不把整包读进内存。
 fn sha256_of_file(path: &Path) -> Result<String, String> {
-    let mut file =
+    let file =
         fs::File::open(path).map_err(|err| format!("打开 {} 失败：{err}", path.display()))?;
-    let mut hasher = Sha256::new();
-    // 堆分配 1 MiB 分块：Windows 主线程栈仅 1 MiB，栈上的 `[0_u8; 1024 * 1024]`
-    // 会在 CI 上直接溢出（2026-12-05 CI 实测，同 check-release 历史缺陷）。
-    let mut buffer = vec![0_u8; 1024 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|err| format!("读取 {} 失败：{err}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(hex(&hasher.finalize()))
+    util::sha256_reader(file).map_err(|err| format!("读取 {} 失败：{err}", path.display()))
 }
 
 /// 下载临时文件路径：`foo.zip` → `foo.zip.part`（同 Python `dest.with_suffix(suffix + ".part")`）。

@@ -890,12 +890,20 @@ fn v8_workspace_gains_approval_rules_table() {
         [],
     )
     .expect("写入合法规则");
-    let bad = conn.execute(
+    conn.execute(
         "INSERT INTO approval_rules (tool, rule, created_at_ms, updated_at_ms)
          VALUES ('edit_file', 'ask', 1, 1)",
         [],
-    );
-    assert!(bad.is_err(), "CHECK 必须拒绝持久化 ask");
+    )
+    .expect_err("CHECK 必须拒绝持久化 ask");
+    let ask_rows: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM approval_rules WHERE rule = 'ask'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("统计 ask 规则");
+    assert_eq!(ask_rows, 0, "ask 不得持久化（审批必须始终询问）");
     conn.execute(
         "INSERT INTO approval_rules (tool, rule, created_at_ms, updated_at_ms)
          VALUES ('shell', 'allow', 2, 2)
