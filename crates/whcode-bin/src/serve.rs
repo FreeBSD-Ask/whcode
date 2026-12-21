@@ -393,11 +393,9 @@ fn serve_web(
     // Web 四态按钮已落地，因此这里使用交互口径：破坏性工具默认询问（用户 2026-11-10
     // 决定“仅 shell 默认询问”）。已存规则读失败不得静默降级为“无规则”（那等于放宽
     // 权限），启动即失败。
-    let stored_rules = whcode_store::approval_rules::list_rules(&conn)?;
-    let approval_policy = serve_approval_policy(
-        config,
-        stored_rules.into_iter().map(|row| (row.tool, row.rule)),
-    )?;
+    // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
+    let stored_rules = whcode_app::approval_rules::load_stored_rules(&conn)?;
+    let approval_policy = serve_approval_policy(config, stored_rules)?;
     let approvals = Arc::new(ServeApprovals {
         policy: approval_policy,
         wait_ms: config.approval.wait_ms,
@@ -3941,18 +3939,22 @@ mod tests {
         )
         .expect("写配置");
 
-        let mut conn = migrated_memory_conn();
+        // 文件库：授权清单按工作区路径定位（ADR-135），Hook 分派线程与测试线程共享同一来源。
+        let mut conn = Connection::open(workspace.join("whcode.duckdb")).expect("打开库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
         // 写持久信任（指纹匹配），使 session_start Hook 进入 ready。
         let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
         let fingerprint = registry.hooks()[0].fingerprint();
-        whcode_store::hook_trust::upsert(
-            &mut conn,
-            &whcode_store::hook_trust::HookTrustRow {
-                hook_id: "notify".to_string(),
-                fingerprint,
-            },
-        )
-        .expect("写信任");
+        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+            .expect("授权句柄")
+            .update(|auth| {
+                auth.hook_trust
+                    .push(whcode_app::workspace_auth::HookTrustEntry {
+                        hook_id: "notify".to_string(),
+                        fingerprint,
+                    });
+            })
+            .expect("写信任");
 
         let actor = actor_with_all_capabilities("tester");
         let payload = r#"{"title":"web 会话"}"#;
@@ -5622,7 +5624,7 @@ mod tests {
             1_793_000_000_000,
         )
         .expect_err("外部证书缺失必须拒绝启动");
-        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
         assert!(
             err.message.contains("server-cert.pem"),
             "错误必须指明缺失文件：{}",

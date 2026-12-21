@@ -286,8 +286,6 @@ pub fn install(
     if version.trim().is_empty() {
         return Err(WhError::invalid_state("版本号不能为空（FR-703）"));
     }
-    let now = i64::try_from(now_ms).unwrap_or(0);
-    let _ = now;
     runtime_state::set_installed(
         conn,
         name,

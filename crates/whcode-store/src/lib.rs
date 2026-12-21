@@ -51,6 +51,7 @@ pub mod hook_trust;
 pub mod indexes;
 pub mod interventions;
 pub mod layout;
+pub mod legacy_auth;
 pub mod monitor;
 pub mod overview;
 pub mod permission_mode;

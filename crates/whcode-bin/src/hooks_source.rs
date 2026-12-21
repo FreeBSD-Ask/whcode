@@ -187,13 +187,19 @@ mod tests {
         // 写入与定义指纹匹配的持久信任后：同一来源显示已信任（恢复路径接通）。
         let registry = whcode_app::hooks::load_workspace_hooks(&workspace.path).expect("加载配置");
         let fingerprint = registry.hooks()[0].fingerprint();
-        let row = whcode_store::hook_trust::HookTrustRow {
-            hook_id: "fmt".to_string(),
-            fingerprint,
-        };
         {
-            let mut guard = connection.lock().expect("连接锁");
-            whcode_store::hook_trust::upsert(&mut guard, &row).expect("写信任");
+            let guard = connection.lock().expect("连接锁");
+            // 授权在用户级清单（ADR-135），工作区库行不产生信任。
+            whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&guard)
+                .expect("授权句柄")
+                .update(|auth| {
+                    auth.hook_trust
+                        .push(whcode_app::workspace_auth::HookTrustEntry {
+                            hook_id: "fmt".to_string(),
+                            fingerprint,
+                        });
+                })
+                .expect("写信任");
         }
         let rows = source.hooks().expect("读取 Hook 状态");
         assert_eq!(rows.len(), 1);

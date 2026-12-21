@@ -1162,18 +1162,23 @@ mod tests {
             r#"{"hooks":[{"id":"notify","event":"session_start","command":"exit 0"}]}"#,
         )
         .expect("写配置");
-        let conn = Arc::new(Mutex::new(migrated_conn()));
+        // 文件库：授权清单按工作区路径定位（ADR-135），Hook 分派线程与测试线程共享同一来源。
+        let file_conn = duckdb::Connection::open(workspace.join("whcode.duckdb")).expect("打开库");
+        whcode_store::apply_migrations(&file_conn).expect("迁移");
+        let conn = Arc::new(Mutex::new(file_conn));
         // 持久信任（指纹匹配），使 session_start Hook 进入 ready。
         let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
         let fingerprint = registry.hooks()[0].fingerprint();
-        whcode_store::hook_trust::upsert(
-            &mut conn.lock().expect("锁"),
-            &whcode_store::hook_trust::HookTrustRow {
-                hook_id: "notify".to_string(),
-                fingerprint,
-            },
-        )
-        .expect("写信任");
+        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn.lock().expect("锁"))
+            .expect("授权句柄")
+            .update(|auth| {
+                auth.hook_trust
+                    .push(whcode_app::workspace_auth::HookTrustEntry {
+                        hook_id: "notify".to_string(),
+                        fingerprint,
+                    });
+            })
+            .expect("写信任");
 
         let executor =
             super::TuiCommandExecutor::new(Arc::clone(&conn)).with_workspace(workspace.clone());

@@ -263,11 +263,8 @@ pub fn automation_policy(
     if !approval.tools.contains_key("shell") {
         policy = policy.with_tool_rule("shell", whcode_domain::approval::ApprovalRule::Deny)?;
     }
-    policy.with_stored_rules(
-        whcode_store::approval_rules::list_rules(conn)?
-            .into_iter()
-            .map(|row| (row.tool, row.rule)),
-    )
+    // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
+    policy.with_stored_rules(whcode_app::approval_rules::load_stored_rules(conn)?)
 }
 
 // ── 网关：turn 执行（自动化审批口径）────────────────────────────────────
@@ -1168,8 +1165,14 @@ mod tests {
             ApprovalRule::Ask
         );
 
-        // 已存规则最后叠加：shell 显式 allow 覆盖种子。
-        whcode_store::approval_rules::upsert_rule(&conn, "shell", ApprovalRule::Allow, 1_000)
+        // 已存规则最后叠加：shell 显式 allow 覆盖种子。授权在用户级清单（ADR-135），
+        // 内存库按线程使用内存后端。
+        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+            .expect("授权句柄")
+            .update(|auth| {
+                auth.approval_rules
+                    .insert("shell".to_string(), "allow".to_string());
+            })
             .expect("登记规则");
         let policy = automation_policy(&conn, &config).expect("叠加策略");
         assert_eq!(

@@ -317,9 +317,10 @@ mod tests {
             bounded_line(&mut reader, &mut budget).expect_err("无换行超长行必须失败")
         };
         assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
+        // 上限＋一次底层缓冲的预读（BufReader 默认 8 KiB）：仍然有界，不随流长度增长。
         assert!(
-            source.produced <= MAX_FRAME_BYTES + 1,
-            "读取必须在帧上限处停止：已读 {} 字节",
+            source.produced <= MAX_FRAME_BYTES + 8192,
+            "读取必须在帧上限附近停止：已读 {} 字节",
             source.produced
         );
     }

@@ -100,6 +100,19 @@ pub fn open_workspace_db(workspace: &Path, config: &Config) -> Result<Connection
         )
     })?;
     whcode_store::apply_migrations(&conn)?;
+    // ADR-135：工作区库内的旧授权行不再生效；有旧数据而用户清单为空时提示一次。
+    // 提示失败不影响启动（授权判定本身仍 fail closed）。
+    if let Ok(rows) = whcode_store::legacy_auth::legacy_authorization_rows(&conn)
+        && rows > 0
+        && let Ok(store) = whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+        && !store.has_any_grant()
+    {
+        eprintln!(
+            "提示：工作区库内有 {rows} 条旧授权记录（Hook 信任／审批规则／权限模式），\
+             自 ADR-135 起不再生效。如确属本人设置，请在确认后重新授权\
+             （whcode hook trust、设置页审批规则、session permission-mode）。",
+        );
+    }
     // 恢复协议（FR-410、V-105/V-307）：上次进程可能在“意图—执行—登记”之间中断。
     // 只把不确定记录标为 unknown 并报告，不重放任何副作用（处置由使用者决定）。
     let mut conn = conn;

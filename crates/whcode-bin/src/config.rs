@@ -164,12 +164,11 @@ impl ApprovalConfig {
     /// 转换为运行期规则表（先校验；非法配置不得构造出策略）。
     ///
     /// 非交互口径：不叠加内置 `shell = ask`。Web 已改走
-    /// [`Self::to_policy_interactive`]；CUI／TUI／SSH 接线前，本方法只有测试消费者。
+    /// [`Self::to_policy_interactive`]；ACP 与无人可问的 CUI／TUI／SSH 使用本方法。
     ///
     /// # Errors
     ///
     /// 同 [`Self::validate`]。
-    #[allow(dead_code)]
     pub fn to_policy(&self) -> Result<ApprovalPolicy, WhError> {
         self.validate()?;
         let mut policy = ApprovalPolicy::new(self.default_read_only, self.default_workspace_write);

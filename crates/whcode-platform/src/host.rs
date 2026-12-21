@@ -68,7 +68,7 @@ pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
     }
     #[cfg(windows)]
     {
-        tighten_windows_acl(path)?;
+        tighten_windows_acl(path, false)?;
     }
     #[cfg(all(not(unix), not(windows)))]
     {
@@ -82,10 +82,14 @@ pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
 ///
 /// 用系统内置 `icacls`（Microsoft 工具，非 GNU），以 SID 形式授权避免本地化名称
 /// 解析问题；不引入 `unsafe` 的 Win32 FFI（NFR-215）。
+///
+/// `recursive` 用于目录：移除继承会使**既有子项**失去全部 ACE（它们只有继承来的
+/// 授权），必须 `/T` 一并重写，否则目录内的旧文件变得不可访问。系统工具优先取
+/// `%SystemRoot%\System32` 的绝对路径，避免 PATH 上的同名程序被劫持。
 #[cfg(windows)]
-fn tighten_windows_acl(path: &Path) -> Result<(), WhError> {
+fn tighten_windows_acl(path: &Path, recursive: bool) -> Result<(), WhError> {
     let user_grant = current_user_principal();
-    let mut command = std::process::Command::new("icacls");
+    let mut command = std::process::Command::new(system_tool("icacls.exe"));
     command.arg(path).arg("/inheritance:r");
     // SYSTEM 与 Administrators 保留完全控制：服务账户与管理员本来就可绕过 ACL，
     // 移除它们只会破坏备份/杀毒/服务场景，不带来安全收益。
@@ -95,6 +99,9 @@ fn tighten_windows_acl(path: &Path) -> Result<(), WhError> {
         "*S-1-5-32-544:F".to_string(),
     ] {
         command.arg("/grant:r").arg(grant);
+    }
+    if recursive {
+        command.arg("/T");
     }
     crate::process::configure_child_window(&mut command);
     let output = command.output().map_err(|err| {
@@ -125,10 +132,20 @@ fn tighten_windows_acl(path: &Path) -> Result<(), WhError> {
     ))
 }
 
+/// 系统工具路径：`%SystemRoot%\System32` 下存在则用绝对路径，否则退回名字。
+#[cfg(windows)]
+fn system_tool(name: &str) -> std::ffi::OsString {
+    std::env::var_os("SystemRoot")
+        .map(std::path::PathBuf::from)
+        .map(|root| root.join("System32").join(name))
+        .filter(|path| path.is_file())
+        .map_or_else(|| std::ffi::OsString::from(name), std::ffi::OsString::from)
+}
+
 /// 当前用户的主体串（`*SID` 优先；`whoami` 不可用时退回用户名）。
 #[cfg(windows)]
 fn current_user_principal() -> String {
-    let sid = std::process::Command::new("whoami")
+    let sid = std::process::Command::new(system_tool("whoami.exe"))
         .arg("/user")
         .output()
         .ok()
@@ -148,10 +165,17 @@ fn current_user_principal() -> String {
 }
 
 /// 卷是否支持 ACL（NTFS／ReFS）。`fsutil` 不可用时按“支持”处理（fail closed）。
+///
+/// `fsutil` 接受卷根或挂载点而不是任意文件路径，因此取路径的根前缀。
 #[cfg(windows)]
 fn volume_supports_acl(path: &Path) -> bool {
-    let mut command = std::process::Command::new("fsutil");
-    command.arg("fsinfo").arg("volumeinfo").arg(path);
+    // fsutil 接受卷前缀（`C:`）而不是带反斜杠的根（实测 `C:\` 报 Error 3）。
+    let volume = match path.components().next() {
+        Some(std::path::Component::Prefix(prefix)) => std::path::PathBuf::from(prefix.as_os_str()),
+        _ => path.to_path_buf(),
+    };
+    let mut command = std::process::Command::new(system_tool("fsutil.exe"));
+    command.arg("fsinfo").arg("volumeinfo").arg(&volume);
     crate::process::configure_child_window(&mut command);
     command
         .output()
@@ -192,7 +216,7 @@ pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
         )
     })?;
     #[cfg(windows)]
-    tighten_windows_acl(path)?;
+    tighten_windows_acl(path, false)?;
     Ok(file)
 }
 
@@ -222,7 +246,7 @@ pub fn create_private_file_new(path: &Path) -> Result<std::fs::File, WhError> {
         )
     })?;
     #[cfg(windows)]
-    tighten_windows_acl(path)?;
+    tighten_windows_acl(path, false)?;
     Ok(file)
 }
 
@@ -266,7 +290,7 @@ pub fn create_private_dir(path: &Path) -> Result<(), WhError> {
         })?;
     }
     #[cfg(windows)]
-    tighten_windows_acl(path)?;
+    tighten_windows_acl(path, true)?;
     Ok(())
 }
 
@@ -274,7 +298,6 @@ pub fn create_private_dir(path: &Path) -> Result<(), WhError> {
 mod tests {
     use super::*;
     use std::path::PathBuf;
-    #[cfg(unix)]
     use whcode_domain::ErrorCode;
 
     fn temp_file(tag: &str) -> PathBuf {
@@ -355,25 +378,37 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// 不存在的路径在 Unix 上返回可操作 `io_error`（不 panic）；Windows 返回 `Ok`。
+    /// 不存在的路径返回可操作错误（不 panic）；两个平台都不伪造成功。
     #[test]
-    fn restrict_private_file_reports_missing_path_on_unix() {
+    fn restrict_private_file_reports_missing_path() {
         let path = temp_file("missing");
-        let result = restrict_private_file(&path);
+        let err = restrict_private_file(&path).expect_err("缺失文件必须报错");
+        assert_eq!(err.code, ErrorCode::IoError);
+        assert!(
+            err.message.contains(&path.display().to_string()),
+            "错误须含路径：{}",
+            err.message
+        );
+    }
+
+    /// 私有目录：创建成功且再次调用幂等（已存在时同样收紧）。
+    #[test]
+    fn create_private_dir_is_idempotent() {
+        let dir = temp_file("dir");
+        let _ = std::fs::remove_file(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        create_private_dir(&dir).expect("创建私有目录");
+        create_private_dir(&dir).expect("已存在时收紧");
         #[cfg(unix)]
         {
-            let err = result.expect_err("Unix 上缺失文件必须报错");
-            assert_eq!(err.code, ErrorCode::IoError);
-            assert!(err.message.contains("私钥文件"), "{}", err.message);
-            assert!(
-                err.message.contains(&path.display().to_string()),
-                "错误须含路径：{}",
-                err.message
-            );
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&dir)
+                .expect("读取元数据")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o700, "私有目录权限必须为 0700");
         }
-        #[cfg(not(unix))]
-        {
-            result.expect("Windows 不读取文件，直接返回 Ok");
-        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -477,11 +477,8 @@ fn llm_command(
                 whcode_domain::approval::ApprovalRule::Allow,
             )
             .with_builtin_destructive_ask()
-            .with_stored_rules(
-                whcode_store::approval_rules::list_rules(&conn)?
-                    .into_iter()
-                    .map(|row| (row.tool, row.rule)),
-            )?;
+            // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
+            .with_stored_rules(whcode_app::approval_rules::load_stored_rules(&conn)?)?;
             if granted_write {
                 for descriptor in tool_registry.descriptors() {
                     if descriptor.side_effect_scope == whcode_tools::SideEffectScope::WorkspaceWrite

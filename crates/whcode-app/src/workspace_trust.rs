@@ -232,20 +232,55 @@ fn config_hash(bytes: &[u8]) -> String {
 /// 读取目标配置文件并计算内容哈希；文件不存在返回 `Ok(None)`（正确的空：未配置）。
 fn workspace_config_hash(workspace: &Path, kind: TrustKind) -> Result<Option<String>, WhError> {
     let path = workspace.join(kind.config_relative_path());
-    match std::fs::read(&path) {
-        Ok(bytes) => Ok(Some(config_hash(&bytes))),
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(err) => Err(WhError::new(
-            ErrorCode::IoError,
-            format!("读取工作区配置失败 {}：{err}", path.display()),
-        )),
+    read_bounded(&path, MAX_TRUST_FILE_BYTES)
+        .map(|bytes| bytes.map(|bytes| config_hash(&bytes)))
+        .map_err(|err| {
+            WhError::new(
+                ErrorCode::IoError,
+                format!("读取工作区配置失败 {}：{err}", path.display()),
+            )
+        })
+}
+
+/// 有界读取：先按元数据判大小，超限即拒绝（不把超大文件读进内存，NFR-215）。
+fn read_bounded(path: &Path, limit: usize) -> std::io::Result<Option<Vec<u8>>> {
+    use std::io::Read as _;
+    let metadata = match std::fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    if metadata.len() > limit as u64 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("文件超过 {limit} 字节上限"),
+        ));
     }
+    let file = std::fs::File::open(path)?;
+    let mut bytes = Vec::new();
+    file.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+    if bytes.len() > limit {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("文件超过 {limit} 字节上限"),
+        ));
+    }
+    Ok(Some(bytes))
 }
 
 fn read_store(store: &Path) -> Result<TrustFile, WhError> {
-    let bytes = match std::fs::read(store) {
-        Ok(bytes) => bytes,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(TrustFile::default()),
+    let bytes = match read_bounded(store, MAX_TRUST_FILE_BYTES) {
+        Ok(Some(bytes)) => bytes,
+        Ok(None) => return Ok(TrustFile::default()),
+        Err(err) if err.kind() == std::io::ErrorKind::InvalidData => {
+            return Err(WhError::new(
+                ErrorCode::ParseError,
+                format!(
+                    "工作区信任清单超过 {MAX_TRUST_FILE_BYTES} 字节上限，拒绝使用 {}",
+                    store.display()
+                ),
+            ));
+        }
         Err(err) => {
             return Err(WhError::new(
                 ErrorCode::IoError,

@@ -273,7 +273,23 @@ impl<'a> StoreRuleWriter<'a> {
 
 impl ApprovalRuleWriter for StoreRuleWriter<'_> {
     fn remember(&self, tool: &str, rule: ApprovalRule, now_ms: u64) -> Result<(), WhError> {
-        whcode_store::approval_rules::upsert_rule(self.conn, tool, rule, now_ms)
+        // 授权事实写用户级清单（ADR-135），工作区库行保留审计／导出用途；
+        // 与 `approval_rules::remember_rule` 同一顺序（先授权，库写失败回滚）。
+        let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(self.conn)?;
+        let previous = store.update(|auth| {
+            auth.approval_rules
+                .insert(tool.to_string(), rule.as_str().to_string())
+        })?;
+        if let Err(err) = whcode_store::approval_rules::upsert_rule(self.conn, tool, rule, now_ms) {
+            let _ = store.update(|auth| match previous {
+                Some(ref previous) => auth
+                    .approval_rules
+                    .insert(tool.to_string(), previous.clone()),
+                None => auth.approval_rules.remove(tool),
+            });
+            return Err(err);
+        }
+        Ok(())
     }
 }
 

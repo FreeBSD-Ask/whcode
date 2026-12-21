@@ -398,11 +398,11 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
         // 审批闸门（T256／FR-745）：交互口径（内置 shell=ask）→ 配置 → 本地已存规则；
         // 审计与“记住规则”直接写 turn 自身的连接（DuckDB 连接不可跨线程共享）。
         let mut guard = self.conn.lock().expect("store 连接锁中毒");
-        let policy = self.approval.to_policy_interactive()?.with_stored_rules(
-            whcode_store::approval_rules::list_rules(&guard)?
-                .into_iter()
-                .map(|row| (row.tool, row.rule)),
-        )?;
+        // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
+        let policy = self
+            .approval
+            .to_policy_interactive()?
+            .with_stored_rules(whcode_app::approval_rules::load_stored_rules(&guard)?)?;
         let mut gate = whcode_app::approval::ApprovalGate::for_store(
             "gui-local".to_string(),
             policy,
@@ -505,11 +505,11 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<whcode_tui::ChatOutcome, WhError> {
         let mut guard = self.conn.lock().expect("store 连接锁中毒");
-        let policy = self.approval.to_policy_interactive()?.with_stored_rules(
-            whcode_store::approval_rules::list_rules(&guard)?
-                .into_iter()
-                .map(|row| (row.tool, row.rule)),
-        )?;
+        // 已存规则来自用户级授权清单（ADR-135），不是工作区库。
+        let policy = self
+            .approval
+            .to_policy_interactive()?
+            .with_stored_rules(whcode_app::approval_rules::load_stored_rules(&guard)?)?;
         let mut gate = whcode_app::approval::ApprovalGate::for_store(
             "tui-local".to_string(),
             policy,

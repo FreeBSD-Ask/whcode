@@ -5,9 +5,9 @@
 //! Hook 以独立清单返回，供前端展示“待审批”，不静默执行。
 //!
 //! 边界：本模块只做**选择**（事件＋matcher＋信任位）；不执行命令、不建线程。信任可经
-//! `trust_persisted`／`revoke_persisted` 落库并审计（T449 续），清单读取经
-//! `apply_persisted_trust` 恢复；执行后端与外部 agent 配置导入尚未接线（登记缺口，见
-//! ADR-114）。
+//! `trust_persisted`／`revoke_persisted` 写入用户级授权清单并审计（T449 续；ADR-135：
+//! 工作区库行不参与授权），清单读取经 `apply_persisted_trust` 恢复；执行后端与外部
+//! agent 配置导入尚未接线（登记缺口，见 ADR-114）。
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -179,9 +179,14 @@ pub fn apply_persisted_trust(
     registry: &mut HookRegistry,
 ) -> Result<usize, WhError> {
     require(policy, actor, Capability::HookTrustRead)?;
-    let rows = whcode_store::hook_trust::list(conn)?
+    // 授权来源是用户配置目录的清单（ADR-135），不是工作区库：仓库自带的
+    // hook_trust 行不构成信任。
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    let rows = store
+        .load()?
+        .hook_trust
         .into_iter()
-        .map(|row| (row.hook_id, row.fingerprint))
+        .map(|entry| (entry.hook_id, entry.fingerprint))
         .collect::<Vec<_>>();
     Ok(registry.apply_trust(&rows))
 }
@@ -205,16 +210,20 @@ pub fn trust_persisted(
 ) -> Result<(), WhError> {
     require(policy, actor, Capability::HookTrustWrite)?;
     let fingerprint = registry.trust(hook_id)?;
-    let row = whcode_store::hook_trust::HookTrustRow {
-        hook_id: hook_id.trim().to_string(),
-        fingerprint: fingerprint.clone(),
-    };
-    if let Err(err) = whcode_store::hook_trust::upsert(conn, &row) {
+    let id = hook_id.trim().to_string();
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    if let Err(err) = store.update(|auth| {
+        auth.hook_trust.retain(|entry| entry.hook_id != id);
+        auth.hook_trust.push(crate::workspace_auth::HookTrustEntry {
+            hook_id: id.clone(),
+            fingerprint: fingerprint.clone(),
+        });
+    }) {
         registry.revoke(hook_id);
         return Err(err);
     }
     if let Err(err) = audit_hook_trust(conn, actor, hook_id, "trust", Some(&fingerprint), now_ms) {
-        let _ = whcode_store::hook_trust::remove(conn, hook_id);
+        let _ = store.update(|auth| auth.hook_trust.retain(|entry| entry.hook_id != id));
         registry.revoke(hook_id);
         return Err(err);
     }
@@ -237,7 +246,13 @@ pub fn revoke_persisted(
 ) -> Result<bool, WhError> {
     require(policy, actor, Capability::HookTrustWrite)?;
     let existed = registry.revoke(hook_id);
-    let removed = whcode_store::hook_trust::remove(conn, hook_id)?;
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    let id = hook_id.trim().to_string();
+    let removed = store.update(|auth| {
+        let before = auth.hook_trust.len();
+        auth.hook_trust.retain(|entry| entry.hook_id != id);
+        before != auth.hook_trust.len()
+    })?;
     audit_hook_trust(conn, actor, hook_id, "revoke", None, now_ms)?;
     Ok(existed || removed)
 }
@@ -1158,8 +1173,14 @@ mod tests {
         trust_persisted(&mut conn, &policy, &actor, &mut registry, "audit", 1_000).expect("信任");
         assert!(registry.is_trusted("audit"), "信任立即生效");
         assert_eq!(
-            whcode_store::hook_trust::list(&conn).expect("清单").len(),
-            1
+            crate::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+                .expect("句柄")
+                .load()
+                .expect("清单")
+                .hook_trust
+                .len(),
+            1,
+            "授权写入用户级清单（ADR-135）"
         );
         let audits: i64 = conn
             .query_row(
@@ -1200,8 +1221,11 @@ mod tests {
         );
         assert!(!restored.is_trusted("audit"));
         assert!(
-            whcode_store::hook_trust::list(&conn)
+            crate::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+                .expect("句柄")
+                .load()
                 .expect("清单")
+                .hook_trust
                 .is_empty()
         );
         let audits: i64 = conn
@@ -1308,7 +1332,7 @@ mod tests {
         )
         .expect("写配置");
 
-        let mut conn = Connection::open_in_memory().expect("内存库");
+        let conn = Connection::open_in_memory().expect("内存库");
         whcode_store::apply_migrations(&conn).expect("迁移");
         let actor = Actor::new("hook-event", [Capability::HookTrustRead]);
 
@@ -1321,14 +1345,16 @@ mod tests {
         // 写指纹匹配的持久信任后再运行：执行。
         let registry = load_workspace_hooks(&dir).expect("加载");
         let fingerprint = registry.hooks()[0].fingerprint();
-        whcode_store::hook_trust::upsert(
-            &mut conn,
-            &whcode_store::hook_trust::HookTrustRow {
-                hook_id: "notify".to_string(),
-                fingerprint,
-            },
-        )
-        .expect("写信任");
+        // 授权在用户级清单（ADR-135）：工作区库行不产生信任。
+        crate::workspace_auth::WorkspaceAuthStore::for_connection(&conn)
+            .expect("句柄")
+            .update(|auth| {
+                auth.hook_trust.push(crate::workspace_auth::HookTrustEntry {
+                    hook_id: "notify".to_string(),
+                    fingerprint,
+                });
+            })
+            .expect("写信任");
         let report =
             run_hooks_for_event(&dir, &conn, &actor, HookEvent::SessionStart, None).expect("运行");
         assert_eq!(report.ran, vec!["notify".to_string()], "已信任且匹配才执行");

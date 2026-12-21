@@ -86,6 +86,7 @@ pub mod views;
 pub mod webhooks;
 pub mod workflow;
 pub mod workspace;
+pub mod workspace_auth;
 pub mod workspace_trust;
 pub mod worktree;
 

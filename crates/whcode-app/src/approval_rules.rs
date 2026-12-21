@@ -4,7 +4,10 @@
 //! [`Capability::ApprovalRuleWrite`]，读取要求 [`Capability::ApprovalRuleRead`]。
 //! 变更写 `PermissionChange` 审计（只带工具名与规则，不带工具参数）。
 //!
-//! 边界：SQL 在 `whcode-store`（ADR-018）；本模块只做权限、审计与错误语义。
+//! 授权事实来自用户级清单（`workspace_auth`，ADR-135）：工作区库中的
+//! `approval_rules` 行只作审计／导出数据，导入或仓库自带都不产生授权。
+//!
+//! 边界：SQL 在 `whcode-store`（ADR-018）；本模块做权限、审计、错误语义与清单读写。
 
 use duckdb::Connection;
 
@@ -33,13 +36,26 @@ pub fn list_rules(
     actor: &Actor,
 ) -> Result<Vec<ApprovalRuleView>, WhError> {
     require(policy, actor, Capability::ApprovalRuleRead)?;
-    let rows = whcode_store::approval_rules::list_rules(conn)?;
-    Ok(rows
+    Ok(load_stored_rules(conn)?
         .into_iter()
-        .map(|row| ApprovalRuleView {
-            tool: row.tool,
-            rule: row.rule,
-        })
+        .map(|(tool, rule)| ApprovalRuleView { tool, rule })
+        .collect())
+}
+
+/// 读取用户级授权清单中的审批规则（工具名升序；不经能力检查，供装配根使用）。
+///
+/// 授权来源是用户配置目录的清单（ADR-135），不是工作区库：仓库自带的
+/// `approval_rules` 行不生效。值在清单加载时已校验为 `allow`／`deny`。
+///
+/// # Errors
+///
+/// 无法确定配置目录、清单损坏或含非法值时返回 [`WhError`]（fail closed）。
+pub fn load_stored_rules(conn: &Connection) -> Result<Vec<(String, ApprovalRule)>, WhError> {
+    let auth = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?.load()?;
+    Ok(auth
+        .approval_rules
+        .into_iter()
+        .filter_map(|(tool, rule)| ApprovalRule::parse(&rule).map(|parsed| (tool, parsed)))
         .collect())
 }
 
@@ -60,7 +76,22 @@ pub fn remember_rule(
     require(policy, actor, Capability::ApprovalRuleWrite)?;
     let tool = tool.trim();
     audit_change(conn, actor, tool, rule, "remember", now_ms)?;
-    whcode_store::approval_rules::upsert_rule(conn, tool, rule, now_ms)
+    // 用户级清单是授权事实（ADR-135）；工作区库行只保留审计／导出用途。
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    let previous = store.update(|auth| {
+        auth.approval_rules
+            .insert(tool.to_string(), rule.as_str().to_string())
+    })?;
+    if let Err(err) = whcode_store::approval_rules::upsert_rule(conn, tool, rule, now_ms) {
+        let _ = store.update(|auth| match previous {
+            Some(ref previous) => auth
+                .approval_rules
+                .insert(tool.to_string(), previous.clone()),
+            None => auth.approval_rules.remove(tool),
+        });
+        return Err(err);
+    }
+    Ok(())
 }
 
 /// 撤销一条规则并写审计；返回是否确有删除。
@@ -79,7 +110,17 @@ pub fn revoke_rule(
     let tool = tool.trim();
     // 撤销没有“新规则”；detail 用 `rule: null` 表达删除。
     audit_change(conn, actor, tool, ApprovalRule::Allow, "revoke", now_ms)?;
-    whcode_store::approval_rules::delete_rule(conn, tool)
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    let previous = store.update(|auth| auth.approval_rules.remove(tool))?;
+    match whcode_store::approval_rules::delete_rule(conn, tool) {
+        Ok(removed) => Ok(removed || previous.is_some()),
+        Err(err) => {
+            if let Some(previous) = previous {
+                let _ = store.update(|auth| auth.approval_rules.insert(tool.to_string(), previous));
+            }
+            Err(err)
+        }
+    }
 }
 
 fn audit_change(

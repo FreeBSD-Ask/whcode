@@ -1,8 +1,9 @@
 //! # 权限模式应用面（T442／FR-813／ADR-064 修订）
 //!
-//! 权限模式是**会话状态**：最新一条 `PermissionModeChanged` 事件即当前值（log-only，
-//! 可重放，分叉与恢复自动继承）。`ask` 是默认；`yolo` 让审批闸门把 `ask` 规则自动批准
-//! （仍成对落审计，`deny` 规则不受影响）。
+//! 权限模式是**会话状态**：`PermissionModeChanged` 事件是日志（log-only，可重放），
+//! 而**授权事实**在用户级清单 `workspace_auth`（ADR-135）：只有事件与清单一致时模式
+//! 才生效，仓库自带的 yolo 事件不生效。`ask` 是默认；`yolo` 让审批闸门把 `ask` 规则
+//! 自动批准（仍成对落审计，`deny` 规则不受影响）。
 //!
 //! 语义边界：
 //! - 只能由用户切换（前端命令面）；模型没有切换工具，`source` 只接受 `user`；
@@ -49,18 +50,28 @@ pub fn current(
             format!("会话不存在：{session_id}；用 session list 查看现存会话"),
         ));
     }
+    // 事件是日志，授权在用户级清单（ADR-135）：仓库自带的 yolo 事件不生效。
+    let authorized = authorized_mode(conn, session_id)?;
     match whcode_store::permission_mode::current_mode(conn, session_id)? {
-        Some((seq, mode)) => Ok(PermissionModeView {
-            yolo: mode == "yolo",
-            mode,
-            seq: Some(seq),
-        }),
-        None => Ok(PermissionModeView {
+        Some((seq, mode)) if authorized.as_deref() == Some(mode.as_str()) => {
+            Ok(PermissionModeView {
+                yolo: mode == "yolo",
+                mode,
+                seq: Some(seq),
+            })
+        }
+        _ => Ok(PermissionModeView {
             mode: DEFAULT_PERMISSION_MODE.to_string(),
             seq: None,
             yolo: false,
         }),
     }
+}
+
+/// 用户级清单里该会话的授权模式（授权来源单一；工作区库不参与）。
+fn authorized_mode(conn: &Connection, session_id: &str) -> Result<Option<String>, WhError> {
+    let store = crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?;
+    Ok(store.load()?.permission_modes.get(session_id).cloned())
 }
 
 /// 用户侧切换权限模式（CUI `session permission-mode`／Web `POST /api/permission-mode`）。
@@ -90,7 +101,12 @@ pub fn set(
             format!("会话不存在：{session_id}；用 session list 查看现存会话"),
         ));
     }
+    // 双写：事件保留可重放日志，用户级清单是授权事实（ADR-135）。
     whcode_store::permission_mode::record_mode(conn, session_id, mode, "user")?;
+    crate::workspace_auth::WorkspaceAuthStore::for_connection(conn)?.update(|auth| {
+        auth.permission_modes
+            .insert(session_id.to_string(), mode.to_string());
+    })?;
     current(conn, policy, actor, session_id)
 }
 
@@ -103,10 +119,8 @@ pub fn set(
 ///
 /// 存储读取或载荷解析失败。
 pub fn is_yolo(conn: &Connection, session_id: &str) -> Result<bool, WhError> {
-    Ok(
-        whcode_store::permission_mode::current_mode(conn, session_id)?
-            .is_some_and(|(_, mode)| mode == "yolo"),
-    )
+    // 只认用户级清单：工作区库里的 yolo 事件不足以放宽审批（ADR-135）。
+    Ok(authorized_mode(conn, session_id)?.as_deref() == Some("yolo"))
 }
 
 #[cfg(test)]

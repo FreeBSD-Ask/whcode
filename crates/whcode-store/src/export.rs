@@ -8,6 +8,9 @@
 //! 导出 17 张业务表（[`EXPORT_TABLES`]）；其中 `approval_rules`、`session_drafts` 与
 //! `automation_tasks` 列入
 //! [`OPTIONAL_TABLES`]——旧导出文件缺该表时按无规则导入，不报错（ADR-095）。
+//!
+//! `approval_rules` 随导出迁移是为了让数据可带走，但**导入后不产生授权**：审批授权
+//! 自 ADR-135 起只认用户配置目录的清单（工作区库内的行只作审计／导出数据）。
 //! **不含** [`EXCLUDED_TABLES`]：
 //!
 //! - `audit`：安全审计随原库保留，不随导出文件扩散（§10.3）；

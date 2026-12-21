@@ -3299,17 +3299,19 @@ mod tests {
             r#"{"hooks":[{"id":"audit","event":"pre_tool","command":"exit 0"},{"id":"post","event":"post_tool","command":"exit 0"}]}"#,
         )
         .expect("写配置");
-        // 信任两条 Hook（写指纹匹配的持久行，配置加载即未信任须显式恢复）。
+        // 信任两条 Hook（授权在用户级清单，ADR-135：工作区库行不产生信任）。
         let hooks_registry = crate::hooks::load_workspace_hooks(&dir).expect("加载");
+        let auth_store =
+            crate::workspace_auth::WorkspaceAuthStore::for_connection(&conn).expect("授权句柄");
         for hook in hooks_registry.hooks() {
-            whcode_store::hook_trust::upsert(
-                &mut conn,
-                &whcode_store::hook_trust::HookTrustRow {
-                    hook_id: hook.id.clone(),
-                    fingerprint: hook.fingerprint(),
-                },
-            )
-            .expect("写信任");
+            auth_store
+                .update(|auth| {
+                    auth.hook_trust.push(crate::workspace_auth::HookTrustEntry {
+                        hook_id: hook.id.clone(),
+                        fingerprint: hook.fingerprint(),
+                    });
+                })
+                .expect("写信任");
         }
         let ctx = context(&registry, &factory, &dir);
         let id = session(&mut conn);
