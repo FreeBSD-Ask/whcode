@@ -69,16 +69,26 @@ fn invalid(message: String) -> WhError {
     WhError::invalid_state(message)
 }
 
-fn read_bounded(path: &Path) -> Result<(String, bool), WhError> {
+/// 读取原始字节（有界）：返回（字节，是否因超过 [`MAX_READ_BYTES`] 截断）。
+///
+/// 不追加任何标记、不做编码转换：编辑路径必须据此判断“能否安全整体改写”。
+fn read_bytes_bounded(path: &Path) -> Result<(Vec<u8>, bool), WhError> {
     let metadata = fs::metadata(path).map_err(|err| invalid(format!("读取元数据失败：{err}")))?;
-    let truncated_meta = metadata.len() > MAX_READ_BYTES;
+    let truncated = metadata.len() > MAX_READ_BYTES;
     let file = fs::File::open(path).map_err(|err| invalid(format!("打开文件失败：{err}")))?;
     let mut bytes = Vec::new();
     file.take(MAX_READ_BYTES)
         .read_to_end(&mut bytes)
         .map_err(|err| invalid(format!("读取失败：{err}")))?;
+    Ok((bytes, truncated))
+}
+
+/// 读取展示用文本（有界）：超限时追加截断标记；非法 UTF-8 以替换符展示。
+///
+/// **只能用于展示与检索**；任何回写路径必须走 [`read_bytes_bounded`]。
+fn read_text_bounded(path: &Path) -> Result<(String, bool), WhError> {
+    let (bytes, truncated) = read_bytes_bounded(path)?;
     let mut content = String::from_utf8_lossy(&bytes).into_owned();
-    let truncated = truncated_meta;
     if truncated {
         content.push_str("\n[truncated: 文件超过 1 MiB 读取上限]");
     }
@@ -173,7 +183,7 @@ impl Tool for ReadFile {
         let raw = string_argument(arguments, "path")?;
         let path = resolve_in_workspace(workspace, raw)?;
         ensure_within_workspace(workspace, &path)?;
-        let (content, _) = read_bounded(&path)?;
+        let (content, _) = read_text_bounded(&path)?;
         Ok(bound_output(content))
     }
 }
@@ -223,7 +233,7 @@ impl Tool for WriteFile {
         ensure_within_workspace(workspace, &path)?;
         let existed = path.exists();
         let old_text = if existed {
-            read_bounded(&path)?.0
+            read_text_bounded(&path)?.0
         } else {
             String::new()
         };
@@ -296,7 +306,18 @@ impl Tool for EditFile {
         }
         let path = resolve_in_workspace(workspace, raw)?;
         ensure_within_workspace(workspace, &path)?;
-        let (old_text, _) = read_bounded(&path)?;
+        // 编辑必须整体读入原始字节：截断文本回写会永久丢失 1 MiB 之后的内容，
+        // 有损解码回写会改写非 UTF-8 文件的字节（2026-12-20 安全审计）。
+        let (bytes, truncated) = read_bytes_bounded(&path)?;
+        if truncated {
+            return Err(invalid(format!(
+                "文件超过 1 MiB 读取上限（{} 字节）：拒绝整体改写，请缩小文件或分段处理",
+                bytes.len()
+            )));
+        }
+        let old_text = String::from_utf8(bytes).map_err(|_| {
+            invalid("文件不是合法 UTF-8：edit_file 仅支持 UTF-8 文本，拒绝有损改写".to_string())
+        })?;
         let occurrences = old_text.matches(old_string).count();
         if occurrences != expected {
             return Err(invalid(format!(
@@ -665,7 +686,7 @@ fn grep_file(root: &Path, path: &Path, needle: &str, lines: &mut Vec<String>) {
     if ensure_within_workspace(root, path).is_err() {
         return;
     }
-    let Ok((content, _)) = read_bounded(path) else {
+    let Ok((content, _)) = read_text_bounded(path) else {
         return;
     };
     let relative = relative_display(root, path);
@@ -929,6 +950,44 @@ mod tests {
             )
             .expect("唯一替换");
         assert!(output.content.contains("替换 1 处"));
+        let _ = fs::remove_dir_all(&ws);
+    }
+
+    /// 安全审计 2026-12-20：edit_file 不得回写截断文本或有损解码结果。
+    #[test]
+    fn edit_file_refuses_oversized_and_non_utf8_files_without_writing() {
+        let ws = workspace();
+        let oversized = ws.join("big.txt");
+        let original = "a".repeat(MAX_READ_BYTES as usize + 1);
+        fs::write(&oversized, &original).expect("写大文件");
+        let err = EditFile
+            .execute(
+                &ws,
+                &json_args(r#"{"path":"big.txt","old_string":"a","new_string":"b"}"#),
+            )
+            .expect_err("超限必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert_eq!(
+            fs::read_to_string(&oversized).expect("读回"),
+            original,
+            "拒绝时不得写入"
+        );
+
+        let binary = ws.join("binary.txt");
+        let bytes = [0xff_u8, 0xfe, 0x00, 0x41];
+        fs::write(&binary, bytes).expect("写非 UTF-8");
+        let err = EditFile
+            .execute(
+                &ws,
+                &json_args(r#"{"path":"binary.txt","old_string":"A","new_string":"B"}"#),
+            )
+            .expect_err("非 UTF-8 必须拒绝");
+        assert!(err.message.contains("UTF-8"), "{err}");
+        assert_eq!(
+            fs::read(&binary).expect("读回"),
+            bytes,
+            "拒绝时不得改写字节"
+        );
         let _ = fs::remove_dir_all(&ws);
     }
 

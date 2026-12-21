@@ -120,9 +120,14 @@ pub fn check_auth(
 /// 携带 `Authorization` 头（自定义头触发预检，本服务不返回 CORS 许可），token 才是
 /// 更强的边界。原"认证模式要求 Origin"会让局域网浏览器一律 403（实测缺陷）。
 ///
-/// 威胁模型（不变）：拦截**非回环来源网页**对回环服务的跨站请求（DNS rebinding / 恶意
-/// 页面 fetch）；跨站浏览器请求必带 `Origin: http://恶意站`，host 不在允许集即拒绝。
-/// `Origin` 非秘密，按字节比较即可（不要求恒定时间——恒定时间仅用于 token 比较）。
+/// 威胁模型：拦截**非回环来源网页**对回环服务的跨站请求。跨站浏览器请求必带
+/// `Origin: http://恶意站`，host 不在允许集即拒绝；`Origin` 非秘密，按字节比较即可
+/// （不要求恒定时间——恒定时间仅用于 token 比较）。
+///
+/// **DNS rebinding 由 [`check_host`] 承担**（2026-12-20 安全审计）：rebinding 成功后
+/// 请求对浏览器是同源，**不发送 `Origin`**，只带攻击者域名的 `Host`；因此 Origin 校验
+/// 对这类请求不可见，必须校验 `Host` 是否命中监听地址/回环别名。缺失 `Origin` 的放行
+/// 依据仅对“非 rebinding 的同源 GET 与 CLI 客户端”成立。
 ///
 /// # Errors
 ///
@@ -170,6 +175,72 @@ fn origin_scheme_host(origin: &str) -> Option<(String, String)> {
         }
     };
     Some((scheme.to_ascii_lowercase(), host.to_ascii_lowercase()))
+}
+
+/// Host 头校验（DNS rebinding 防线，2026-12-20 安全审计）。
+///
+/// rebinding 成功后的请求对浏览器是**同源**，不发送 `Origin`；攻击者域名的
+/// `Host: evil.example:8080` 是唯一可见信号。允许集由调用方按实际监听地址注入
+/// （回环别名 + 绑定 IP）。端口不参与匹配；缺失 Host 放行（浏览器与 HTTP/1.1
+/// 客户端必带，缺失不构成 rebinding 向量）。
+///
+/// # Errors
+///
+/// Host 含 userinfo/控制字符/空白，或 host 不在允许集时返回 `permission_denied`。
+pub fn check_host<S: AsRef<str>>(
+    allowed_hosts: &[S],
+    host_header: Option<&str>,
+) -> Result<(), WhError> {
+    let Some(host) = host_header.filter(|host| !host.trim().is_empty()) else {
+        return Ok(());
+    };
+    let host = host.trim();
+    if host.chars().any(|ch| ch.is_control() || ch.is_whitespace()) {
+        return Err(forbidden(format!("Host 头格式非法：{host}")));
+    }
+    let Some(host_key) = host_without_port(host) else {
+        return Err(forbidden(format!("Host 头格式非法：{host}")));
+    };
+    if allowed_hosts
+        .iter()
+        .any(|allowed| allowed.as_ref().eq_ignore_ascii_case(&host_key))
+    {
+        Ok(())
+    } else {
+        Err(forbidden(format!(
+            "Host {host} 不在允许集：拒绝（DNS rebinding 防线，ADR-022）"
+        )))
+    }
+}
+
+/// 取 Host 的 host 部分（去端口；IPv6 去方括号）。userinfo 或非法端口返回 `None`。
+fn host_without_port(authority: &str) -> Option<String> {
+    if authority.contains('@') {
+        return None;
+    }
+    let host = if let Some(bracketed) = authority.strip_prefix('[') {
+        let (host, rest) = bracketed.split_once(']')?;
+        if !(rest.is_empty()
+            || rest
+                .strip_prefix(':')
+                .is_some_and(|port| !port.is_empty() && port.chars().all(|c| c.is_ascii_digit())))
+        {
+            return None;
+        }
+        host.to_string()
+    } else {
+        match authority.rsplit_once(':') {
+            Some((host, port)) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => {
+                host.to_string()
+            }
+            _ => authority.to_string(),
+        }
+    };
+    if host.is_empty() {
+        None
+    } else {
+        Some(host.to_ascii_lowercase())
+    }
 }
 
 /// 消息大小限制（§10.2）。
@@ -335,5 +406,31 @@ mod tests {
         assert!(!token_in_query("/api/status?other=1", "secret"));
         // §10.2：正确方式是 Authorization 头。
         check_auth(true, Some("secret"), Some("Bearer secret")).expect("头传递合法");
+    }
+
+    #[test]
+    fn host_header_must_match_allowlist() {
+        let allowed = ["127.0.0.1", "localhost", "::1"];
+        for host in [
+            Some("127.0.0.1:8080"),
+            Some("localhost:8080"),
+            Some("LOCALHOST"),
+            Some("[::1]:9000"),
+        ] {
+            check_host(&allowed, host).unwrap_or_else(|err| panic!("{host:?} 应放行：{err}"));
+        }
+        for host in [
+            Some("evil.example:8080"),
+            Some("127.0.0.1.evil.example"),
+            Some("user@127.0.0.1"),
+            Some("127.0.0.1 bad"),
+            Some("[::1"),
+        ] {
+            let err = check_host(&allowed, host).expect_err("非法 Host 必须拒绝");
+            assert_eq!(err.code, ErrorCode::PermissionDenied, "Host：{host:?}");
+        }
+        // 缺失 Host 不构成 rebinding 向量：放行（浏览器与 HTTP/1.1 客户端必带）。
+        check_host(&allowed, None).expect("缺失 Host 放行");
+        check_host(&allowed, Some("   ")).expect("空白 Host 放行");
     }
 }

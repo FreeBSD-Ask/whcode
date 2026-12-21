@@ -74,6 +74,10 @@ pub struct ShellOutcome {
     pub stderr_truncated: bool,
     /// 是否超时被终止（由执行器杀树；工具层据此映射 `ToolTimeout`）。
     pub timed_out: bool,
+    /// 终止进程树失败的原因（`None` = 未尝试或成功）；失败时不得声称“已回收”。
+    pub terminate_error: Option<String>,
+    /// 输出读取线程是否在宽限后仍未退出（管道被孙进程持有）。
+    pub readers_detached: bool,
     /// 脚本哈希（FR-706 检查点：可复核"执行过什么"）。
     pub script_hash: String,
     /// 运行时指纹（FR-706 检查点：`gitbash/<bash 版本摘要>`）。
@@ -337,10 +341,19 @@ impl Shell {
         };
         let outcome = self.governance.executor.execute(request)?;
         if outcome.timed_out {
+            let tree = match &outcome.terminate_error {
+                Some(err) => format!("进程树回收失败：{err}"),
+                None => "进程树已回收".to_string(),
+            };
+            let readers = if outcome.readers_detached {
+                "；输出读取线程未在宽限内退出（管道被孙进程持有）"
+            } else {
+                ""
+            };
             return Err(WhError::new(
                 ErrorCode::ToolTimeout,
                 format!(
-                    "脚本超时被终止（进程树已回收）；stderr 尾部：{}",
+                    "脚本超时被终止（{tree}{readers}）；stderr 尾部：{}",
                     outcome.stderr_tail
                 ),
             ));
@@ -590,6 +603,8 @@ pub mod tests_support {
                 stdout_truncated: false,
                 stderr_truncated: false,
                 timed_out: false,
+                terminate_error: None,
+                readers_detached: false,
                 script_hash: "fnv64:null".to_string(),
                 runtime_fingerprint: "gitbash/test".to_string(),
                 workdir_policy: "workspace".to_string(),
@@ -685,6 +700,8 @@ mod tests {
             stdout_truncated: false,
             stderr_truncated: false,
             timed_out,
+            terminate_error: None,
+            readers_detached: false,
             script_hash: "fnv64:test".to_string(),
             runtime_fingerprint: "gitbash/5.2.37".to_string(),
             workdir_policy: "workspace".to_string(),

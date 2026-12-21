@@ -219,6 +219,8 @@ impl ShellExecutor for GitBashShellExecutor {
             stdout_truncated: result.stdout_truncated,
             stderr_truncated: result.stderr_truncated,
             timed_out: result.timed_out,
+            terminate_error: result.terminate_error,
+            readers_detached: result.readers_detached,
             script_hash: checkpoint.script_hash,
             runtime_fingerprint: checkpoint.runtime_fingerprint,
             workdir_policy: checkpoint.workdir_policy,

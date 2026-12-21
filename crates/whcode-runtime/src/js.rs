@@ -126,6 +126,8 @@ impl RuntimeProvider for JsProvider {
                     stderr_truncated: false,
                     timed_out: true,
                     cancelled: false,
+                    terminate_error: None,
+                    readers_detached: false,
                 }),
             });
         }
@@ -144,6 +146,8 @@ impl RuntimeProvider for JsProvider {
                     stderr_truncated: false,
                     timed_out: false,
                     cancelled: false,
+                    terminate_error: None,
+                    readers_detached: false,
                 },
                 Err(error) => engine::script_failure(&error),
             },
@@ -273,6 +277,8 @@ mod engine {
             stderr_truncated: false,
             timed_out: false,
             cancelled: false,
+            terminate_error: None,
+            readers_detached: false,
         }
     }
 

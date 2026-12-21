@@ -5360,6 +5360,8 @@ mod subagent_tests {
                     stdout_truncated: false,
                     stderr_truncated: false,
                     timed_out: false,
+                    terminate_error: None,
+                    readers_detached: false,
                     script_hash: "fake".to_string(),
                     runtime_fingerprint: "fake".to_string(),
                     workdir_policy: "workspace".to_string(),

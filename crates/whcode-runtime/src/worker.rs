@@ -13,7 +13,7 @@
 
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use whcode_domain::{ErrorCode, WhError};
@@ -229,6 +229,52 @@ pub struct WorkerResult {
     pub timed_out: bool,
     /// 是否因取消请求被终止（FR-705：取消与超时可区分）。
     pub cancelled: bool,
+    /// 终止进程树失败的原因（`None` = 未尝试或成功）；失败时孙进程可能残留。
+    pub terminate_error: Option<String>,
+    /// 输出读取线程是否在宽限期后仍未退出（管道被孙进程持有）；线程随管道关闭退出。
+    pub readers_detached: bool,
+}
+
+/// 轮询间隔（std 无 `wait_timeout`）。
+const POLL_INTERVAL: Duration = Duration::from_millis(10);
+
+/// 终止后等待输出读取线程退出的宽限；超时则标记 `readers_detached`。
+const READER_JOIN_GRACE: Duration = Duration::from_secs(2);
+
+/// 子进程结局。
+enum Outcome {
+    Exited(std::process::ExitStatus),
+    TimedOut,
+    Cancelled,
+}
+
+/// 有界尾部缓冲：只保留最后 `cap` 字节，超出即置截断位（NFR-215）。
+struct TailBuffer {
+    bytes: std::collections::VecDeque<u8>,
+    cap: usize,
+    truncated: bool,
+}
+
+impl TailBuffer {
+    fn new(cap: usize) -> Self {
+        Self {
+            bytes: std::collections::VecDeque::with_capacity(cap.min(8192)),
+            cap,
+            truncated: false,
+        }
+    }
+
+    fn push(&mut self, chunk: &[u8]) {
+        if chunk.is_empty() {
+            return;
+        }
+        self.bytes.extend(chunk.iter().copied());
+        if self.bytes.len() > self.cap {
+            let excess = self.bytes.len() - self.cap;
+            self.bytes.drain(..excess);
+            self.truncated = true;
+        }
+    }
 }
 
 /// 受控执行：子命令 + 超时 + 输出上限；超时经 `kill` 终止（进程树清理属平台层）。
@@ -276,113 +322,130 @@ pub fn execute_with_cancel(
     let mut child: Child = command
         .spawn()
         .map_err(|err| WhError::new(ErrorCode::IoError, format!("启动子进程失败：{err}")))?;
+    // 并发读线程必须在轮询前启动：否则子进程写满管道即阻塞，`try_wait` 永不返回
+    // （2026-12-20 安全审计实测：超过管道缓冲的命令全部卡到超时）。
+    let (stdout, stdout_done) = spawn_reader(child.stdout.take(), max_output, "stdout")?;
+    let (stderr, stderr_done) = match spawn_reader(child.stderr.take(), max_output, "stderr") {
+        Ok(pair) => pair,
+        Err(err) => {
+            let _ = terminate_tree_and_reap(&mut child);
+            return Err(err);
+        }
+    };
     let started = Instant::now();
-    loop {
+    let outcome = loop {
         if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
-            terminate_child(&mut child);
-            return Ok(WorkerResult {
-                exit_code: None,
-                stdout_tail: String::new(),
-                stderr_tail: String::new(),
-                stdout_truncated: false,
-                stderr_truncated: false,
-                timed_out: false,
-                cancelled: true,
-            });
+            break Outcome::Cancelled;
         }
         match child
             .try_wait()
             .map_err(|err| WhError::new(ErrorCode::IoError, format!("{err}")))?
         {
-            Some(status) => {
-                // 有界读取（NFR-215）：只保留尾部上限，不把整个管道读进内存。
-                let (stdout, stdout_truncated) = read_tail(&mut child, Stream::Stdout, max_output)
-                    .map_err(|err| {
-                        WhError::new(ErrorCode::IoError, format!("读取输出失败：{err}"))
-                    })?;
-                let (stderr, stderr_truncated) = read_tail(&mut child, Stream::Stderr, max_output)
-                    .map_err(|err| {
-                        WhError::new(ErrorCode::IoError, format!("读取输出失败：{err}"))
-                    })?;
-                return Ok(WorkerResult {
-                    exit_code: status.code(),
-                    stdout_tail: String::from_utf8_lossy(&stdout).into_owned(),
-                    stderr_tail: String::from_utf8_lossy(&stderr).into_owned(),
-                    stdout_truncated,
-                    stderr_truncated,
-                    timed_out: false,
-                    cancelled: false,
-                });
-            }
-            None if started.elapsed() >= timeout => {
-                // 超时：终止整个进程树（FR-409／ADR-070 T5），不只杀直接子进程。
-                terminate_child(&mut child);
-                return Ok(WorkerResult {
-                    exit_code: None,
-                    stdout_tail: String::new(),
-                    stderr_tail: String::new(),
-                    stdout_truncated: false,
-                    stderr_truncated: false,
-                    timed_out: true,
-                    cancelled: false,
-                });
-            }
-            None => {
-                std::thread::sleep(Duration::from_millis(10));
-            }
+            Some(status) => break Outcome::Exited(status),
+            None if started.elapsed() >= timeout => break Outcome::TimedOut,
+            None => std::thread::sleep(POLL_INTERVAL),
         }
-    }
-}
-
-/// 终止子进程树（平台层 FR-409），失败再退回单进程 kill，最后回收。
-fn terminate_child(child: &mut Child) {
-    if whcode_platform::process::terminate_tree(child.id()).is_err() {
-        let _ = child.kill();
-    }
-    let _ = child.wait();
-}
-
-/// 要读取的标准流。
-enum Stream {
-    Stdout,
-    Stderr,
-}
-
-/// 有界读取一个标准流：只保留尾部 `cap` 字节，返回（尾部字节，是否截断）。
-///
-/// 已知限制：孙进程继承管道且不关闭时读取仍可能阻塞（与 `wait_with_output` 相同）；
-/// 超时／取消路径已先按进程树回收，正常退出路径的内存增长已被上限截断。
-fn read_tail(child: &mut Child, stream: Stream, cap: usize) -> std::io::Result<(Vec<u8>, bool)> {
-    use std::io::Read;
-    let pipe: &mut dyn Read = match stream {
-        Stream::Stdout => match child.stdout.as_mut() {
-            Some(pipe) => pipe,
-            None => return Ok((Vec::new(), false)),
-        },
-        Stream::Stderr => match child.stderr.as_mut() {
-            Some(pipe) => pipe,
-            None => return Ok((Vec::new(), false)),
-        },
     };
-    let mut tail = Vec::new();
-    let mut truncated = false;
+    let mut terminate_error = None;
+    if matches!(outcome, Outcome::Cancelled | Outcome::TimedOut)
+        && let Err(err) = terminate_tree_and_reap(&mut child)
+    {
+        terminate_error = Some(err);
+    }
+    // 读线程退出即管道 EOF；孙进程持有管道时按宽限期标记分离（不伪造“已回收”）。
+    let readers_detached = !wait_reader(&stdout_done) || !wait_reader(&stderr_done);
+    let (stdout_tail, stdout_truncated) = snapshot(&stdout);
+    let (stderr_tail, stderr_truncated) = snapshot(&stderr);
+    let (exit_code, timed_out, cancelled) = match outcome {
+        Outcome::Exited(status) => (status.code(), false, false),
+        Outcome::TimedOut => (None, true, false),
+        Outcome::Cancelled => (None, false, true),
+    };
+    Ok(WorkerResult {
+        exit_code,
+        stdout_tail: String::from_utf8_lossy(&stdout_tail).into_owned(),
+        stderr_tail: String::from_utf8_lossy(&stderr_tail).into_owned(),
+        stdout_truncated,
+        stderr_truncated,
+        timed_out,
+        cancelled,
+        terminate_error,
+        readers_detached,
+    })
+}
+
+/// 启动一个输出读取线程：持续排空管道，只保留尾部 `cap` 字节。
+///
+/// 线程随管道 EOF 退出（临时线程，不常驻；并发上限由 [`ConcurrencyGate`] 约束）。
+fn spawn_reader(
+    pipe: Option<impl std::io::Read + Send + 'static>,
+    cap: usize,
+    name: &'static str,
+) -> Result<(Arc<Mutex<TailBuffer>>, std::sync::mpsc::Receiver<()>), WhError> {
+    let buffer = Arc::new(Mutex::new(TailBuffer::new(cap)));
+    let (done_tx, done_rx) = std::sync::mpsc::channel();
+    let shared = Arc::clone(&buffer);
+    let mut reader = pipe;
+    std::thread::Builder::new()
+        .name(format!("whcode-{name}"))
+        .spawn(move || {
+            if let Some(reader) = reader.as_mut() {
+                read_into(reader, &shared);
+            }
+            let _ = done_tx.send(());
+        })
+        .map_err(|err| WhError::new(ErrorCode::IoError, format!("创建输出读取线程失败：{err}")))?;
+    Ok((buffer, done_rx))
+}
+
+fn read_into<R: std::io::Read>(reader: &mut R, shared: &Arc<Mutex<TailBuffer>>) {
     let mut chunk = [0u8; 8192];
     loop {
-        match pipe.read(&mut chunk) {
+        match reader.read(&mut chunk) {
             Ok(0) => break,
-            Ok(n) => {
-                tail.extend_from_slice(&chunk[..n]);
-                if tail.len() > cap {
-                    let cut = tail.len() - cap;
-                    tail.drain(..cut);
-                    truncated = true;
-                }
-            }
+            Ok(n) => shared
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(&chunk[..n]),
             Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(err) => return Err(err),
+            Err(_) => break,
         }
     }
-    Ok((tail, truncated))
+}
+
+/// 等待读线程结束；宽限内未结束返回 `false`（线程随管道关闭退出）。
+fn wait_reader(done: &std::sync::mpsc::Receiver<()>) -> bool {
+    done.recv_timeout(READER_JOIN_GRACE).is_ok()
+}
+
+fn snapshot(buffer: &Arc<Mutex<TailBuffer>>) -> (Vec<u8>, bool) {
+    let guard = buffer.lock().unwrap_or_else(PoisonError::into_inner);
+    (guard.bytes.iter().copied().collect(), guard.truncated)
+}
+
+/// 终止子进程树（平台层 FR-409）：失败退回单进程 kill，并以有界等待回收。
+///
+/// 返回 `Err` 表示进程树终止失败（孙进程可能残留）；调用方必须把该事实写入结果，
+/// 不得对外声称“已回收”。
+fn terminate_tree_and_reap(child: &mut Child) -> Result<(), String> {
+    let tree = whcode_platform::process::terminate_tree(child.id());
+    if tree.is_err() {
+        let _ = child.kill();
+    }
+    reap(child);
+    tree.map_err(|err| format!("{err}"))
+}
+
+/// 有界回收：避免 `wait()` 在终止失败后无限阻塞。
+fn reap(child: &mut Child) {
+    let deadline = Instant::now() + READER_JOIN_GRACE;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) | Err(_) => return,
+            Ok(None) if Instant::now() >= deadline => return,
+            Ok(None) => std::thread::sleep(POLL_INTERVAL),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -679,6 +742,57 @@ mod tests {
         let visible = std::env::var("WHCODE_TEST_FAKE_TOKEN").is_ok();
         println!("probe-ran token={}", if visible { "yes" } else { "no" });
         std::process::exit(if visible { 7 } else { 0 });
+    }
+
+    /// 大输出探针：父测试以 `--exact --ignored` 启动；stdout/stderr 各写 256 KiB。
+    #[test]
+    #[ignore = "仅由 large_output_does_not_deadlock（父测试）以子进程调用"]
+    fn bulk_output_child() {
+        use std::io::Write;
+        let chunk = [b'a'; 4096];
+        let mut stdout = std::io::stdout();
+        let mut stderr = std::io::stderr();
+        for _ in 0..64 {
+            stdout.write_all(&chunk).expect("写 stdout");
+            stderr.write_all(&chunk).expect("写 stderr");
+        }
+        stdout.write_all(b"BULK-STDOUT-END\n").expect("写尾部标记");
+        stderr.write_all(b"BULK-STDERR-END\n").expect("写尾部标记");
+        let _ = stdout.flush();
+        let _ = stderr.flush();
+    }
+
+    /// 回归（2026-12-20 安全审计）：输出超过管道缓冲时必须在退出前持续排空，
+    /// 否则子进程写满管道即阻塞、`try_wait` 永不返回，命令全部卡到超时。
+    #[test]
+    fn large_output_does_not_deadlock_and_keeps_tails() {
+        let exe = std::env::current_exe().expect("测试可执行文件路径");
+        let exe = exe.canonicalize().expect("规范化测试可执行文件路径");
+        let mut command = Command::new(&exe);
+        command.args([
+            "--exact",
+            "worker::tests::bulk_output_child",
+            "--ignored",
+            "--nocapture",
+        ]);
+        let result = execute(&mut command, Duration::from_secs(30), 1024).expect("探针执行");
+        assert_eq!(result.exit_code, Some(0), "大输出子进程必须正常退出");
+        assert!(!result.timed_out, "不得因管道阻塞而超时");
+        assert!(!result.cancelled);
+        assert!(result.stdout_truncated, "stdout 超上限必须标记截断");
+        assert!(result.stderr_truncated, "stderr 超上限必须标记截断");
+        assert!(
+            result.stdout_tail.contains("BULK-STDOUT-END"),
+            "stdout 必须保留尾部：{}",
+            result.stdout_tail
+        );
+        assert!(
+            result.stderr_tail.contains("BULK-STDERR-END"),
+            "stderr 必须保留尾部：{}",
+            result.stderr_tail
+        );
+        assert!(result.terminate_error.is_none());
+        assert!(!result.readers_detached, "正常退出时读线程应已结束");
     }
 
     /// Check 144：剥离后子进程看不到凭据；未剥离的阳性对照必须能看到（证明探针有效）。
