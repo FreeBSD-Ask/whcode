@@ -368,16 +368,13 @@ impl Tool for ListDir {
                 break;
             }
             let entry = entry.map_err(|err| invalid(format!("遍历失败：{err}")))?;
-            // Code Scanning 收口：遍历项路径字符串不含 ".." 才继续使用（防目录穿越）。
-            let entry_path = entry.path().display().to_string();
-            if entry_path.contains("..") {
+            // 直接使用 DirEntry 的类型与文件名：不跟随链接，也不做 `display()` 的
+            // 有损往返（非 UTF-8 名会被折成替换符再重建）。真实防护由
+            // `resolve_in_workspace` + `ensure_within_workspace` 承担。
+            let Ok(file_type) = entry.file_type() else {
                 continue;
-            }
-            let kind = if std::path::Path::new(&entry_path).is_dir() {
-                "dir"
-            } else {
-                "file"
             };
+            let kind = if file_type.is_dir() { "dir" } else { "file" };
             names.push(format!("{}\t{}", entry.file_name().to_string_lossy(), kind));
         }
         names.sort();
@@ -436,27 +433,52 @@ impl Glob {
         let descriptor = Tool::descriptor(self);
         validate_arguments(&descriptor, arguments)?;
         let pattern = string_argument(arguments, "pattern")?;
-        if pattern.contains("..") {
+        // 按路径分量判定（`foo..bar` 是合法文件名，`../x` 才是越界）。
+        if pattern.split('/').any(|segment| segment == "..") {
             return Err(invalid("glob 模式不得包含 ..（工作区绑定）".to_string()));
         }
         let mut matches: Vec<String> = Vec::new();
-        let mut visited_dirs = 0usize;
-        let mut scan = ScanDeadline::new(deadline);
-        walk(
-            workspace,
-            workspace,
-            pattern,
-            &mut matches,
-            &mut visited_dirs,
-            &mut scan,
-        )?;
+        let mut state = WalkState::new(deadline);
+        walk(workspace, workspace, pattern, &mut matches, &mut state)?;
         matches.sort();
         let truncated = matches.len() >= MAX_MATCH_ENTRIES;
         let mut content = matches.join("\n");
         if truncated {
             content.push_str("\n[truncated: 结果数达到上限]");
         }
+        content.push_str(&state.signal_suffix());
         Ok(bound_output(content))
+    }
+}
+
+/// 有界遍历的共享状态：目录预算、截止时间与“为何不完整”的信号。
+struct WalkState {
+    visited_dirs: usize,
+    scan: ScanDeadline,
+    dir_limit_hit: bool,
+    skipped: usize,
+}
+
+impl WalkState {
+    fn new(deadline: Option<Instant>) -> Self {
+        Self {
+            visited_dirs: 0,
+            scan: ScanDeadline::new(deadline),
+            dir_limit_hit: false,
+            skipped: 0,
+        }
+    }
+
+    /// 目录预算耗尽与跳过条目都必须显式标记：否则与“确实没有匹配”同形。
+    fn signal_suffix(&self) -> String {
+        let mut suffix = String::new();
+        if self.dir_limit_hit {
+            suffix.push_str("\n[truncated: 目录数达到上限，结果可能不完整]");
+        }
+        if self.skipped > 0 {
+            suffix.push_str(&format!("\n[已跳过 {} 个不可读条目]", self.skipped));
+        }
+        suffix
     }
 }
 
@@ -466,38 +488,45 @@ fn walk(
     dir: &Path,
     pattern: &str,
     matches: &mut Vec<String>,
-    visited_dirs: &mut usize,
-    scan: &mut ScanDeadline,
+    state: &mut WalkState,
 ) -> Result<(), WhError> {
-    if matches.len() >= MAX_MATCH_ENTRIES || *visited_dirs >= MAX_WALK_DIRS {
+    if matches.len() >= MAX_MATCH_ENTRIES {
         return Ok(());
     }
-    *visited_dirs += 1;
+    if state.visited_dirs >= MAX_WALK_DIRS {
+        state.dir_limit_hit = true;
+        return Ok(());
+    }
+    state.visited_dirs += 1;
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
-        Err(_) => return Ok(()), // 不可读目录跳过（有界遍历不中断）
+        Err(_) => {
+            // 不可读目录跳过，但计入跳过数（空结果与“没读到”必须可区分）。
+            state.skipped += 1;
+            return Ok(());
+        }
     };
     for entry in entries {
         if matches.len() >= MAX_MATCH_ENTRIES {
             return Ok(());
         }
-        scan.check()?;
-        let Ok(entry) = entry else { continue };
-        // Code Scanning 收口：遍历项路径字符串不含 ".." 才继续（防目录穿越）。
-        let path_str = entry.path().display().to_string();
-        if path_str.contains("..") {
+        state.scan.check()?;
+        let Ok(entry) = entry else {
+            state.skipped += 1;
             continue;
-        }
-        let path = std::path::PathBuf::from(path_str);
+        };
+        // 直接使用 DirEntry 的 PathBuf 与类型：不做 `display()` 的有损往返。
+        let path = entry.path();
         // 不跟随符号链接（安全审计 2026-12-20）：链接目录可越出工作区。
         let Ok(file_type) = entry.file_type() else {
+            state.skipped += 1;
             continue;
         };
         if file_type.is_symlink() {
             continue;
         }
         if file_type.is_dir() {
-            walk(root, &path, pattern, matches, visited_dirs, scan)?;
+            walk(root, &path, pattern, matches, state)?;
         } else {
             let relative = relative_display(root, &path);
             if glob_match(pattern, &relative) {
@@ -532,26 +561,38 @@ fn glob_match(pattern: &str, candidate: &str) -> bool {
 }
 
 /// 单段通配匹配（`*` 任意、`?` 单字符；跨 `/` 不匹配）。
+///
+/// 用“贪心 + 单回退点”的双指针算法：`*a*a*a*` 一类模式不会指数回溯
+/// （2026-12-20 安全审计），最坏 O(pattern × text)。
 fn segment_match(pattern: &str, text: &str) -> bool {
     if !pattern.contains('*') && !pattern.contains('?') {
         return pattern == text;
     }
-    let pattern_chars: Vec<char> = pattern.chars().collect();
-    let text_chars: Vec<char> = text.chars().collect();
-    segment_match_inner(&pattern_chars, &text_chars)
-}
-
-fn segment_match_inner(pattern: &[char], text: &[char]) -> bool {
-    match (pattern.first(), text.first()) {
-        (None, None) => true,
-        (None, Some(_)) => false,
-        (Some('*'), _) => {
-            (0..=text.len()).any(|skip| segment_match_inner(&pattern[1..], &text[skip..]))
+    let pattern: Vec<char> = pattern.chars().collect();
+    let text: Vec<char> = text.chars().collect();
+    let (mut pi, mut ti) = (0usize, 0usize);
+    let mut star: Option<usize> = None;
+    let mut star_text = 0usize;
+    while ti < text.len() {
+        if pi < pattern.len() && (pattern[pi] == '?' || pattern[pi] == text[ti]) {
+            pi += 1;
+            ti += 1;
+        } else if pi < pattern.len() && pattern[pi] == '*' {
+            star = Some(pi);
+            star_text = ti;
+            pi += 1;
+        } else if let Some(star_pattern) = star {
+            pi = star_pattern + 1;
+            star_text += 1;
+            ti = star_text;
+        } else {
+            return false;
         }
-        (Some('?'), Some(_)) => segment_match_inner(&pattern[1..], &text[1..]),
-        (Some(p), Some(t)) if p == t => segment_match_inner(&pattern[1..], &text[1..]),
-        _ => false,
     }
+    while pi < pattern.len() && pattern[pi] == '*' {
+        pi += 1;
+    }
+    pi == pattern.len()
 }
 
 // ---------- grep ----------
@@ -610,22 +651,14 @@ impl Grep {
         let needle = string_argument(arguments, "pattern")?;
         let filter = arguments.get("glob").and_then(Value::as_str);
         let mut lines: Vec<String> = Vec::new();
-        let mut visited_dirs = 0usize;
-        let mut scan = ScanDeadline::new(deadline);
-        grep_walk(
-            workspace,
-            workspace,
-            needle,
-            filter,
-            &mut lines,
-            &mut visited_dirs,
-            &mut scan,
-        )?;
+        let mut state = WalkState::new(deadline);
+        grep_walk(workspace, workspace, needle, filter, &mut lines, &mut state)?;
         let truncated = lines.len() >= MAX_MATCH_ENTRIES;
         let mut content = lines.join("\n");
         if truncated {
             content.push_str("\n[truncated: 结果数达到上限]");
         }
+        content.push_str(&state.signal_suffix());
         Ok(bound_output(content))
     }
 }
@@ -636,39 +669,45 @@ fn grep_walk(
     needle: &str,
     filter: Option<&str>,
     lines: &mut Vec<String>,
-    visited_dirs: &mut usize,
-    scan: &mut ScanDeadline,
+    state: &mut WalkState,
 ) -> Result<(), WhError> {
-    if lines.len() >= MAX_MATCH_ENTRIES || *visited_dirs >= MAX_WALK_DIRS {
+    if lines.len() >= MAX_MATCH_ENTRIES {
         return Ok(());
     }
-    *visited_dirs += 1;
+    if state.visited_dirs >= MAX_WALK_DIRS {
+        state.dir_limit_hit = true;
+        return Ok(());
+    }
+    state.visited_dirs += 1;
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
-        Err(_) => return Ok(()),
+        Err(_) => {
+            state.skipped += 1;
+            return Ok(());
+        }
     };
     for entry in entries {
         if lines.len() >= MAX_MATCH_ENTRIES {
             return Ok(());
         }
-        scan.check()?;
-        let Ok(entry) = entry else { continue };
-        // Code Scanning 收口：遍历项路径字符串不含 ".." 才继续（防目录穿越）。
-        let path_str = entry.path().display().to_string();
-        if path_str.contains("..") {
+        state.scan.check()?;
+        let Ok(entry) = entry else {
+            state.skipped += 1;
             continue;
-        }
-        let path = std::path::PathBuf::from(path_str);
+        };
+        // 直接使用 DirEntry 的 PathBuf 与类型：不做 `display()` 的有损往返。
+        let path = entry.path();
         // 不跟随符号链接（安全审计 2026-12-20）：`notes.txt -> ~/.ssh/id_rsa`
         // 之类的链接会把工作区外内容送进模型上下文。
         let Ok(file_type) = entry.file_type() else {
+            state.skipped += 1;
             continue;
         };
         if file_type.is_symlink() {
             continue;
         }
         if file_type.is_dir() {
-            grep_walk(root, &path, needle, filter, lines, visited_dirs, scan)?;
+            grep_walk(root, &path, needle, filter, lines, state)?;
             continue;
         }
         if let Some(pattern) = filter
@@ -676,17 +715,25 @@ fn grep_walk(
         {
             continue;
         }
-        grep_file(root, &path, needle, lines);
+        grep_file(root, &path, needle, lines, state);
     }
     Ok(())
 }
 
-fn grep_file(root: &Path, path: &Path, needle: &str, lines: &mut Vec<String>) {
+fn grep_file(
+    root: &Path,
+    path: &Path,
+    needle: &str,
+    lines: &mut Vec<String>,
+    state: &mut WalkState,
+) {
     // 纵深防御：遍历已跳过链接，读取前再做一次符号链接逃逸检查（FR-729）。
     if ensure_within_workspace(root, path).is_err() {
+        state.skipped += 1;
         return;
     }
     let Ok((content, _)) = read_text_bounded(path) else {
+        state.skipped += 1;
         return;
     };
     let relative = relative_display(root, path);
@@ -860,8 +907,16 @@ mod tests {
         fs::create_dir_all(&outside).expect("建外部目录");
         fs::write(outside.join("secret.txt"), "API_KEY=leak\n").expect("写外部文件");
         let mut lines = Vec::new();
-        grep_file(&dir, &outside.join("secret.txt"), "API_KEY", &mut lines);
+        let mut state = WalkState::new(None);
+        grep_file(
+            &dir,
+            &outside.join("secret.txt"),
+            "API_KEY",
+            &mut lines,
+            &mut state,
+        );
         assert!(lines.is_empty(), "工作区外文件不得被 grep 读取：{lines:?}");
+        assert_eq!(state.skipped, 1, "被拒的读取必须计入跳过数");
         let _ = fs::remove_dir_all(&outside);
         let _ = fs::remove_dir_all(&dir);
     }

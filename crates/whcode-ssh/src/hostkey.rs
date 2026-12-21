@@ -112,8 +112,10 @@ pub fn load_or_create_host_key(workspace: &Path) -> Result<HostKey, WhError> {
         .map_err(|err| WhError::new(ErrorCode::Internal, format!("主机密钥编码失败：{err}")))?;
     // 先写临时文件再改名：避免半写文件被下次启动当成有效密钥加载。
     let tmp = dir.join(format!("{HOST_KEY_FILE_NAME}.tmp"));
-    // 创建即最小权限（Unix 0600）：不留“先按 umask 落盘、后收紧”的窗口。
-    let mut file = whcode_platform::create_private_file(&tmp)?;
+    // 删除陈旧临时文件后 create_new ＋ Unix 0600：不留 umask 窗口，也不跟随
+    // 预置的同名符号链接（2026-12-20 安全审计）。
+    let _ = std::fs::remove_file(&tmp);
+    let mut file = whcode_platform::create_private_file_new(&tmp)?;
     std::io::Write::write_all(&mut file, encoded.as_bytes()).map_err(|err| {
         WhError::new(
             ErrorCode::IoError,

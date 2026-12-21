@@ -246,29 +246,31 @@ impl Drop for TempInputFile {
     }
 }
 
-/// 把 stdin 数据写入一次性临时文件（名字含进程号与进程内序号，避免并发互踩）。
+/// 把 stdin 数据写入一次性临时文件。
+///
+/// 名字含进程号、进程内序号与纳秒时间，降低同用户其他进程的可预测性；文件以
+/// `create_new` ＋ Unix 0600 创建——预置同名符号链接会直接失败，而不是把脚本
+/// 输入重定向到工作区外（2026-12-20 安全审计）。
 fn write_input_file(input: &str) -> Result<TempInputFile, WhError> {
+    use std::io::Write as _;
     static SEQ: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.subsec_nanos())
+        .unwrap_or(0);
     let path = std::env::temp_dir().join(format!(
-        "whcode-bash-input-{}-{}.txt",
+        "whcode-bash-input-{}-{}-{nanos}.txt",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
-    // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-    let path_checked = path.display().to_string();
-    if path_checked.contains("..") {
-        return Err(WhError::new(
-            ErrorCode::IoError,
-            "gitbash stdin 临时文件路径不得包含 ..".to_string(),
-        ));
-    }
-    let path = std::path::PathBuf::from(path_checked);
-    std::fs::write(&path, input.as_bytes()).map_err(|err| {
+    let mut file = whcode_platform::create_private_file_new(&path)?;
+    file.write_all(input.as_bytes()).map_err(|err| {
         WhError::new(
             ErrorCode::IoError,
             format!("写入 gitbash stdin 临时文件失败：{err}"),
         )
     })?;
+    drop(file);
     Ok(TempInputFile { path })
 }
 

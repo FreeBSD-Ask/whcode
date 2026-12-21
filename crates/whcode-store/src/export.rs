@@ -823,11 +823,23 @@ fn repair_id_sequences(conn: &Connection) -> Result<(), WhError> {
         ("whcode_coherence_run_id_seq", "coherence_runs", "COH-", 5),
     ];
     for (sequence, table, prefix, start) in REPAIRS {
-        let sql = format!(
-            "SELECT setval('{sequence}', GREATEST(nextval('{sequence}') - 1, \
-             COALESCE((SELECT max(TRY_CAST(substring(id FROM {start}) AS BIGINT)) \
-             FROM {table} WHERE id LIKE '{prefix}%'), 0)))"
-        );
+        let max: Option<i64> = conn
+            .query_row(
+                &format!(
+                    "SELECT max(TRY_CAST(substring(id FROM {start}) AS BIGINT)) \
+                     FROM {table} WHERE id LIKE '{prefix}%'"
+                ),
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|err| export_err(&format!("读取 {table} 最大 ID"), err))?;
+        // 表内没有数值 ID 时无需推进（避免 setval(0) 越界）；有 ID 时保证
+        // 下一次分配为 max + 1，且序列不回退（`nextval - 1` 保留当前位置）。
+        let Some(max) = max.filter(|max| *max >= 1) else {
+            continue;
+        };
+        let sql =
+            format!("SELECT setval('{sequence}', GREATEST(nextval('{sequence}') - 1, {max}))");
         conn.execute(&sql, [])
             .map_err(|err| export_err(&format!("推进序列 {sequence}"), err))?;
     }

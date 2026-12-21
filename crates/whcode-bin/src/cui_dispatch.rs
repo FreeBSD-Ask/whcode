@@ -407,8 +407,13 @@ fn llm_command(
 ) -> Result<(Value, String), WhError> {
     let factory = crate::llm_provider::LocalProviderFactory::for_workspace(workspace)?;
     let cancel_dir = whcode_app::llm::cancel_dir_from_env();
+    // CUI 与 ServeLlm 走同一凭据路径校验（ADR-031 决策 6／ADR-125 F-01）：
+    // `CredentialRef::File` 必须是仓库外绝对路径且不含 `..`，否则不接线。
     let (registry, registry_error) = match whcode_app::llm::ProviderRegistry::from_env() {
-        Ok(registry) => (Some(registry), None),
+        Ok(registry) => match registry.validate_credential_paths(workspace) {
+            Ok(()) => (Some(registry), None),
+            Err(err) => (None, Some(err.message)),
+        },
         Err(err) => (None, Some(err.message)),
     };
     // shell 治理束（T290／ADR-070）：未 opt-in 或 bash 不可用为 None；配置写错显式失败。
@@ -1545,6 +1550,9 @@ fn session_command(
                     needle: query.clone(),
                     limit: limit.unwrap_or(whcode_app::CONTENT_SEARCH_DEFAULT_LIMIT),
                 },
+                // CUI 是本地交互面：允许按需维护 fts 索引（读命令不写库的例外由
+                // 调用方显式声明，2026-12-20 安全审计）。
+                true,
             )?;
             let values: Vec<Value> = hits
                 .iter()

@@ -1863,15 +1863,22 @@ fn atomic_write_inner(path: &Path, bytes: &[u8], private: bool) -> Result<(), Wh
     let temp = temp_path(path);
     let result = (|| -> Result<(), WhError> {
         {
+            // 删除陈旧临时文件后用 `create_new` 新建：预置同名符号链接会直接失败，
+            // 不会把写入重定向到工作区外（2026-12-20 安全审计）。
+            let _ = std::fs::remove_file(&temp);
             let mut file = if private {
-                whcode_platform::create_private_file(&temp)?
+                whcode_platform::create_private_file_new(&temp)?
             } else {
-                File::create(&temp).map_err(|err| {
-                    WhError::io(
-                        &format!("创建临时文件 {}（请确认目录可写）", temp.display()),
-                        &err,
-                    )
-                })?
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&temp)
+                    .map_err(|err| {
+                        WhError::io(
+                            &format!("创建临时文件 {}（请确认目录可写）", temp.display()),
+                            &err,
+                        )
+                    })?
             };
             file.write_all(bytes).map_err(|err| {
                 WhError::io(

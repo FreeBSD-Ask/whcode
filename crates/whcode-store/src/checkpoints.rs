@@ -241,7 +241,13 @@ pub fn insert_checkpoint(conn: &Connection, insert: &CheckpointInsert) -> Result
     if exists == 0 {
         return Err(not_found(format!("任务不存在：{}", insert.task_id)));
     }
-    write_checkpoint(conn, insert)
+    // 独立写入路径：插入与裁剪同一事务，裁剪失败时插入回滚，不留下超限行。
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|err| cp_err("开始检查点事务", err))?;
+    let id = write_checkpoint(&tx, insert)?;
+    tx.commit().map_err(|err| cp_err("提交检查点事务", err))?;
+    Ok(id)
 }
 
 /// 校验事件写入参数（载荷有界且为合法 JSON，R-05/FR-208）。

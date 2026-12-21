@@ -78,9 +78,13 @@ pub fn read_error_body(reader: &mut dyn Read) -> Result<String, WhError> {
 /// 解析 `Retry-After` 头（秒或 HTTP 日期；日期形态不支持，返回 `None` 不伪装）。
 #[must_use]
 pub fn retry_after_ms(header: Option<&str>) -> Option<u64> {
+    // 上限 24 小时：超大值既不溢出（`checked_mul`），也不会把调用线程按供应商
+    // 意愿无限期占住（2026-12-20 安全审计）。
+    const MAX_RETRY_AFTER_MS: u64 = 24 * 60 * 60 * 1_000;
     header
         .and_then(|v| v.trim().parse::<u64>().ok())
-        .map(|s| s * 1_000)
+        .and_then(|seconds| seconds.checked_mul(1_000))
+        .map(|ms| ms.min(MAX_RETRY_AFTER_MS))
 }
 
 /// 连接/TLS/IO 失败的归一化（FR-201／FR-616：timeout/连接失败与协议错误区分）。

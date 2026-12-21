@@ -300,22 +300,34 @@ mod tests {
         });
         let mut serial = Vec::new();
         let mut bounded = Vec::new();
-        let mut serial_total = 0_u128;
-        let mut bounded_total = 0_u128;
-        for _ in 0..3 {
+        // 取各轮**最小值**：墙钟样本受并行构建/CI 抢占影响，最小值最接近真实成本；
+        // 奇数轮交换顺序，抵消“后者吃热缓存”的系统偏差。单次样本仍不作性能结论。
+        let mut serial_best = u128::MAX;
+        let mut bounded_best = u128::MAX;
+        for round in 0..3 {
+            let bounded_first = round % 2 == 1;
+            if bounded_first {
+                let start = Instant::now();
+                bounded = run_bounded(shards.clone(), io_gate(), |shard| {
+                    index.collect_subtree(&shard, 1)
+                });
+                bounded_best = bounded_best.min(start.elapsed().as_millis());
+            }
             let start = Instant::now();
             serial = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
                 index.collect_subtree(&shard, 1)
             });
-            serial_total += start.elapsed().as_millis();
-            let start = Instant::now();
-            bounded = run_bounded(shards.clone(), io_gate(), |shard| {
-                index.collect_subtree(&shard, 1)
-            });
-            bounded_total += start.elapsed().as_millis();
+            serial_best = serial_best.min(start.elapsed().as_millis());
+            if !bounded_first {
+                let start = Instant::now();
+                bounded = run_bounded(shards.clone(), io_gate(), |shard| {
+                    index.collect_subtree(&shard, 1)
+                });
+                bounded_best = bounded_best.min(start.elapsed().as_millis());
+            }
         }
-        let serial_ms = usize::try_from(serial_total).unwrap_or(usize::MAX);
-        let bounded_ms = usize::try_from(bounded_total).unwrap_or(usize::MAX);
+        let serial_ms = usize::try_from(serial_best).unwrap_or(usize::MAX);
+        let bounded_ms = usize::try_from(bounded_best).unwrap_or(usize::MAX);
 
         assert_eq!(serial.len(), bounded.len(), "分片数必须一致");
         let serial_order: Vec<usize> = serial.iter().map(|(index, _)| *index).collect();

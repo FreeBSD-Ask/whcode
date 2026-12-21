@@ -4,7 +4,7 @@
 //! 单行/单帧超过 [`MAX_FRAME_BYTES`]、累计超过 [`MAX_RESPONSE_BYTES`] 即返回
 //! `parse_error`——不静默截断、不无界累积（NFR-215）。
 
-use std::io::BufRead;
+use std::io::{BufRead, Read};
 
 use whcode_domain::WhError;
 
@@ -93,7 +93,10 @@ pub fn next_frame(
 
 fn bounded_line(reader: &mut dyn BufRead, budget: &mut Budget) -> Result<Option<String>, WhError> {
     let mut line = String::new();
-    let read = reader.read_line(&mut line).map_err(|err| {
+    // 先限长再读：`read_line` 在遇到换行前会无限增长，服务端持续推流且不换行
+    // 即可无界分配（2026-12-20 安全审计）。多读 1 字节用于区分“恰好到限”与“超限”。
+    let mut limited = reader.take((MAX_FRAME_BYTES + 1) as u64);
+    let read = limited.read_line(&mut line).map_err(|err| {
         WhError::new(
             whcode_domain::ErrorCode::IoError,
             format!("流读取失败：{err}"),
@@ -283,6 +286,42 @@ mod tests {
             "嵌套括号与字符串中的括号不混淆"
         );
         assert_eq!(fs[2].data, "\"str\"");
+    }
+
+    /// 无换行的有限长流：`read_line` 若无上限会一直读；这里证明读取在到达上限
+    /// 附近即停止（2026-12-20 安全审计）。
+    struct NoNewline {
+        remaining: usize,
+        produced: usize,
+    }
+
+    impl Read for NoNewline {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = buf.len().min(self.remaining);
+            buf[..n].fill(b'x');
+            self.remaining -= n;
+            self.produced += n;
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn bounded_line_stops_reading_at_limit() {
+        let mut source = NoNewline {
+            remaining: MAX_FRAME_BYTES * 4,
+            produced: 0,
+        };
+        let err = {
+            let mut reader = BufReader::new(&mut source);
+            let mut budget = Budget::default();
+            bounded_line(&mut reader, &mut budget).expect_err("无换行超长行必须失败")
+        };
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
+        assert!(
+            source.produced <= MAX_FRAME_BYTES + 1,
+            "读取必须在帧上限处停止：已读 {} 字节",
+            source.produced
+        );
     }
 
     #[test]

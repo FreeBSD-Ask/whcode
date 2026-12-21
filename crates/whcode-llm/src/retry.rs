@@ -70,7 +70,13 @@ impl StreamRetryPolicy {
 
 /// 退避睡眠（取消感知切片；返回 false 表示已取消或超总预算）。
 fn sleep_backoff(cancel: &CancelToken, delay: Duration, deadline: Instant) -> bool {
-    let until = Instant::now() + delay;
+    let now = Instant::now();
+    if now >= deadline {
+        return false;
+    }
+    // 供应商可给 `Retry-After: 3600`：睡眠必须以总预算为上限，不能整段睡过去
+    // （2026-12-20 安全审计）。`checked_add` 防超大时长溢出 panic。
+    let until = now.checked_add(delay).unwrap_or(deadline).min(deadline);
     while Instant::now() < until {
         if cancel.is_cancelled() {
             return false;

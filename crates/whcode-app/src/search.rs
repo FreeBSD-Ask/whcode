@@ -68,6 +68,7 @@ pub fn search_session_content_ranked(
     policy: &dyn Policy,
     actor: &Actor,
     query: &ContentSearchQuery,
+    rebuild_index: bool,
 ) -> Result<(Vec<ContentHit>, bool), WhError> {
     require(policy, actor, Capability::SessionRead)?;
     let needle = query.needle.trim();
@@ -80,7 +81,7 @@ pub fn search_session_content_ranked(
         )));
     }
     let limit = query.limit.clamp(1, MAX_SEARCH_LIMIT);
-    search_messages_ranked(conn, needle, limit)
+    search_messages_ranked(conn, needle, limit, rebuild_index)
 }
 
 #[cfg(test)]

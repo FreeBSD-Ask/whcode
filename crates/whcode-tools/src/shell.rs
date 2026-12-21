@@ -230,7 +230,48 @@ pub fn whitelist_allows(allowed: &[String], script: &str) -> bool {
     let Some(first) = single_command_first_word(script) else {
         return false;
     };
-    allowed.iter().any(|entry| entry == first)
+    if !allowed.iter().any(|entry| entry == first) {
+        return false;
+    }
+    !launches_nested_program(script, first)
+}
+
+/// 首词命中白名单也不足以免审批：部分程序可用参数启动任意子程序
+/// （`git -c core.pager=calc.exe log`、`bash -c …`、`python -c …`）。
+///
+/// 按程序族拒绝“程序启动选项”；包装类命令（`env`／`xargs`／`timeout` 等）
+/// 只要带参数就视为启动子程序。这是对 ADR-070 决策 4 的收窄：白名单只对
+/// “不借参数启动他者”的单命令生效（2026-12-20 安全审计）。
+fn launches_nested_program(script: &str, program: &str) -> bool {
+    let tokens: Vec<&str> = script.split_whitespace().skip(1).collect();
+    match program {
+        "git" => tokens.iter().any(|token| {
+            token.starts_with("--config-env")
+                || token.starts_with("--exec-path")
+                || token.starts_with("--upload-pack")
+                || token.starts_with("--receive-pack")
+                || *token == "-p"
+                || *token == "--pager"
+                || (*token != "--" && token.starts_with("-c"))
+        }),
+        "bash" | "sh" | "zsh" | "dash" | "ksh" => tokens
+            .iter()
+            .any(|token| *token != "--" && token.starts_with('-') && token.contains('c')),
+        "python" | "python3" | "py" => tokens
+            .iter()
+            .any(|token| *token == "-c" || *token == "-m" || token.starts_with("-c")),
+        "perl" => tokens.contains(&"-e") || tokens.contains(&"-E"),
+        "ruby" => tokens.contains(&"-e"),
+        "node" | "nodejs" => tokens.iter().any(|token| {
+            matches!(
+                *token,
+                "-e" | "--eval" | "-p" | "--print" | "-r" | "--require"
+            )
+        }),
+        "env" | "xargs" | "nohup" | "timeout" | "stdbuf" | "setsid" | "nice" | "ionice"
+        | "chrt" | "command" => !tokens.is_empty(),
+        _ => false,
+    }
 }
 
 /// 提取"单命令"的首词；含控制结构（`;`、管道、重定向、命令替换、括号、换行）时
@@ -737,6 +778,20 @@ mod tests {
         // 空脚本与空白名单。
         assert!(!whitelist_allows(&allowed, "   "));
         assert!(!whitelist_allows(&[], "git status"));
+        // 程序启动选项：首词命中但可借参数启动任意子程序（2026-12-20 安全审计）。
+        assert!(!whitelist_allows(
+            &allowed,
+            "git -c core.pager=calc.exe log"
+        ));
+        assert!(!whitelist_allows(&allowed, "git -ccore.pager=calc.exe log"));
+        assert!(!whitelist_allows(&allowed, "git --exec-path=/tmp log"));
+        assert!(!whitelist_allows(&allowed, "git --upload-pack=/tmp/x log"));
+        assert!(whitelist_allows(&allowed, "git status --short"));
+        let wrappers = vec!["bash".to_string(), "python".to_string(), "env".to_string()];
+        assert!(!whitelist_allows(&wrappers, "bash -c 'id'"));
+        assert!(!whitelist_allows(&wrappers, "python -c 'print(1)'"));
+        assert!(!whitelist_allows(&wrappers, "env FOO=1 id"));
+        assert!(whitelist_allows(&wrappers, "bash deploy.sh"));
     }
 
     #[test]

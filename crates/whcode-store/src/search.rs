@@ -178,9 +178,35 @@ fn ensure_fts_index(conn: &Connection) -> Result<(), WhError> {
     Ok(())
 }
 
+/// 显式重建 fts 索引（写路径／维护命令专用）；读命令不得调用。
+///
+/// # Errors
+///
+/// 读取消息时效或重建索引失败时返回 [`WhError`]。
+pub fn rebuild_fts_index(conn: &Connection) -> Result<(), WhError> {
+    ensure_fts_index(conn)
+}
+
+/// 索引是否覆盖当前消息（只读检查；不触发重建）。
+fn fts_index_fresh(conn: &Connection) -> bool {
+    let Ok((max_ts_us, rows)) = messages_stamp(conn) else {
+        return false;
+    };
+    conn.query_row(
+        "SELECT indexed_max_ts_us, indexed_rows FROM fts_index_meta WHERE id = 1",
+        [],
+        |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+    )
+    .is_ok_and(|fresh| fresh == (max_ts_us, rows))
+}
+
 /// 相关度排序检索（ADR-099）：fts 可用且索引就绪时按 `match_bm25` 排序，
 /// 否则回退 [`search_messages`]。返回 `(命中, 是否按相关度排序)`——
 /// `false` 表示走了子串回退路径，调用方须如实展示，不得冒充排序结果。
+///
+/// `rebuild_index = false` 时本函数**不写库**：索引过期只回退子串检索。读命令
+/// 不得触发全表重建（DDL）——维护由具备写能力的调用方显式传 `true` 或调用
+/// [`rebuild_fts_index`]（2026-12-20 安全审计）。
 ///
 /// # Errors
 ///
@@ -189,6 +215,7 @@ pub fn search_messages_ranked(
     conn: &Connection,
     needle: &str,
     limit: usize,
+    rebuild_index: bool,
 ) -> Result<(Vec<ContentHit>, bool), WhError> {
     let needle_trimmed = needle.trim();
     if needle_trimmed.is_empty() || needle_trimmed.chars().count() > MAX_SEARCH_NEEDLE_CHARS {
@@ -198,7 +225,14 @@ pub fn search_messages_ranked(
     if limit == 0 {
         let _ = search_messages(conn, needle, limit)?;
     }
-    if !fts_available(conn) || ensure_fts_index(conn).is_err() {
+    if !fts_available(conn) {
+        return Ok((search_messages(conn, needle, limit)?, false));
+    }
+    if rebuild_index {
+        let _ = ensure_fts_index(conn);
+    }
+    if !fts_index_fresh(conn) {
+        // 索引过期且调用方未授权维护：读路径不写库，如实回退。
         return Ok((search_messages(conn, needle, limit)?, false));
     }
     let limit = limit.min(MAX_SEARCH_LIMIT);
@@ -431,7 +465,7 @@ mod tests {
         insert_message(&conn, "M-2", &session.id, "user", "alpha", 1_002);
         insert_message(&conn, "M-3", &session.id, "user", "无关内容", 1_003);
 
-        let (hits, ranked) = search_messages_ranked(&conn, "alpha", 10).expect("检索");
+        let (hits, ranked) = search_messages_ranked(&conn, "alpha", 10, true).expect("检索");
         assert!(!hits.is_empty(), "应命中含 alpha 的消息");
         assert!(
             hits.iter().all(|h| h.message_id != "M-3"),
@@ -453,8 +487,28 @@ mod tests {
         let conn = fixture();
         let session = create_session(&conn, "回退", None, "active", 1_000).expect("会话");
         insert_message(&conn, "M-9", &session.id, "user", "fallback needle", 1_001);
-        let (hits, _ranked) = search_messages_ranked(&conn, "needle", 5).expect("不得报错");
+        let (hits, _ranked) = search_messages_ranked(&conn, "needle", 5, true).expect("不得报错");
         assert_eq!(hits.len(), 1);
+    }
+
+    /// 安全审计 2026-12-20：读命令（rebuild=false）不得创建/刷新 fts 索引。
+    #[test]
+    fn ranked_search_without_rebuild_does_not_write_index() {
+        let conn = fixture();
+        let session = create_session(&conn, "只读", None, "active", 1_000).expect("会话");
+        insert_message(
+            &conn,
+            "M-10",
+            &session.id,
+            "user",
+            "read only needle",
+            1_001,
+        );
+        let _ = search_messages_ranked(&conn, "needle", 5, false).expect("检索");
+        let meta: i64 = conn
+            .query_row("SELECT count(*) FROM fts_index_meta", [], |row| row.get(0))
+            .expect("统计索引元数据");
+        assert_eq!(meta, 0, "读路径不得写入 fts 索引元数据");
     }
     /// ADR-099：确认 vendor 扩展被加载（本机存在时应为 true），并验证索引可创建。
     #[test]
@@ -506,7 +560,7 @@ mod tests {
         let fts = fts_available(&conn);
         for needle in ["防火墙", "配置", "FreeBSD", "防火墙规则"] {
             let (hits, ranked) =
-                search_messages_ranked(&conn, needle, 5).expect("中文检索不得报错");
+                search_messages_ranked(&conn, needle, 5, true).expect("中文检索不得报错");
             assert!(
                 hits.iter().any(|h| h.message_id == "M-CN-1"),
                 "{needle:?} 须命中无空格长句（fts={fts} ranked={ranked}）"
@@ -516,7 +570,7 @@ mod tests {
             }
         }
         // 不相关内容不得因逐字切分而误命中（防火墙 不应出现在 M-CN-2）。
-        let (hits, _) = search_messages_ranked(&conn, "防火墙", 5).expect("检索");
+        let (hits, _) = search_messages_ranked(&conn, "防火墙", 5, true).expect("检索");
         assert!(
             hits.iter().all(|h| h.message_id != "M-CN-2"),
             "不相关内容不得命中：{hits:?}"

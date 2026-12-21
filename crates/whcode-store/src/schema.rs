@@ -153,11 +153,40 @@ pub fn apply_migrations(conn: &Connection) -> Result<u32, WhError> {
     let current = schema_version(conn)?;
     for (version, sql) in MIGRATIONS {
         if *version <= current {
+            // 已应用版本必须复验校验和：脚本漂移或库被改写时 fail closed，
+            // 不能假设 catalog 与源码一致（2026-12-20 安全审计）。
+            verify_applied(conn, *version, sql)?;
             continue;
         }
         apply_one(conn, *version, sql)?;
     }
     schema_version(conn)
+}
+
+/// 复验一条已应用迁移的校验和；不一致返回 `invalid_state` 并列出两个值。
+fn verify_applied(conn: &Connection, version: u32, sql: &str) -> Result<(), WhError> {
+    let (rows, stored): (i64, String) = conn
+        .query_row(
+            "SELECT count(*), COALESCE(max(checksum), '')
+             FROM schema_migrations WHERE version = ?",
+            params![version],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .map_err(|err| store_err("复验迁移校验和", err))?;
+    if rows == 0 {
+        return Ok(());
+    }
+    let expected = checksum(sql);
+    if stored != expected {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            format!(
+                "迁移 v{version} 校验和不符：库内 {stored}，源码 {expected}；\
+                 拒绝在漂移的 schema 上继续（请核对迁移脚本或从备份恢复）"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 fn apply_one(conn: &Connection, version: u32, sql: &str) -> Result<(), WhError> {
@@ -379,5 +408,21 @@ mod tests {
             Some(STORE_SCHEMA_VERSION),
             "当前版本必须等于最后一条迁移"
         );
+    }
+
+    /// 安全审计 2026-12-20：已应用迁移的校验和被篡改或脚本漂移时必须 fail closed。
+    #[test]
+    fn applied_migration_checksum_drift_is_rejected() {
+        let conn = Connection::open_in_memory().expect("内存数据库");
+        apply_migrations(&conn).expect("首次迁移");
+        conn.execute(
+            "UPDATE schema_migrations SET checksum = 'fnv1a64:0000000000000000'
+             WHERE version = 1",
+            [],
+        )
+        .expect("篡改校验和");
+        let err = apply_migrations(&conn).expect_err("漂移必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("v1"), "{}", err.message);
     }
 }

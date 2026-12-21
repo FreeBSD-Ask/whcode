@@ -50,7 +50,10 @@ pub enum Method {
 }
 
 /// 最小 HTTP 请求（M6 口径：请求行 + 头 + 体；分块传输不支持——声明即 400 拒绝）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// `Debug` 手写：头值（Authorization 等）与请求体可能含凭据，只输出方法、路径、
+/// 头名列表与体长（安全审计 2026-12-20）。
+#[derive(Clone, PartialEq, Eq)]
 pub struct HttpRequest {
     /// 方法。
     pub method: Method,
@@ -60,6 +63,19 @@ pub struct HttpRequest {
     pub headers: Vec<(String, String)>,
     /// 体（有界）。
     pub body: Vec<u8>,
+}
+
+impl std::fmt::Debug for HttpRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let names: Vec<&str> = self.headers.iter().map(|(name, _)| name.as_str()).collect();
+        formatter
+            .debug_struct("HttpRequest")
+            .field("method", &self.method)
+            .field("path", &self.path)
+            .field("header_names", &names)
+            .field("body_len", &self.body.len())
+            .finish()
+    }
 }
 
 impl HttpRequest {
@@ -1024,6 +1040,8 @@ pub fn handle_request_with_llm(
                     needle: needle.to_string(),
                     limit,
                 },
+                // Web 检索是读命令：不得触发全表索引重建（2026-12-20 安全审计）。
+                false,
             ) {
                 Ok((hits, ranked)) => {
                     let items: Vec<serde_json::Value> = hits
@@ -5117,8 +5135,12 @@ mod tests {
         assert_eq!(body["counts"]["sessions"], 1);
         assert_eq!(
             body["counts"].as_object().expect("对象").len(),
-            10,
-            "十个表名全报，少报即隐瞒（FR-204）"
+            11,
+            "十一个表名全报，少报即隐瞒（FR-204）"
+        );
+        assert_eq!(
+            body["counts"]["file_preimages"], 0,
+            "前像正文同样在清理清单内"
         );
 
         let executed = call(
@@ -6276,5 +6298,27 @@ mod tests {
             ),
         );
         assert_eq!(response.status, 400);
+    }
+
+    /// 安全审计 2026-12-20：Debug 不得输出头值与请求体（可能含凭据）。
+    #[test]
+    fn http_request_debug_omits_header_values_and_body() {
+        let request = HttpRequest {
+            method: Method::Post,
+            path: "/api/x".to_string(),
+            headers: vec![
+                (
+                    "authorization".to_string(),
+                    "Bearer secret-value".to_string(),
+                ),
+                ("content-type".to_string(), "application/json".to_string()),
+            ],
+            body: b"secret-body".to_vec(),
+        };
+        let debug = format!("{request:?}");
+        assert!(debug.contains("authorization"), "头名可保留：{debug}");
+        assert!(!debug.contains("secret-value"), "头值不得输出：{debug}");
+        assert!(!debug.contains("secret-body"), "请求体不得输出：{debug}");
+        assert!(debug.contains("body_len"), "{debug}");
     }
 }

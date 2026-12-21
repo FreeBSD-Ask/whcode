@@ -101,6 +101,33 @@ pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
     })
 }
 
+/// 以最小权限**新建**私有文件：目标已存在即失败（`create_new`），不跟随符号链接。
+///
+/// 用于名字可预测的临时文件（stdin 转存、原子写临时文件）：调用方应先删除陈旧
+/// 临时文件；若对手在删除与新建之间重新放置链接，`create_new` 直接失败（fail closed）。
+///
+/// # Errors
+///
+/// 文件已存在、路径是链接或创建失败时返回 [`whcode_domain::ErrorCode::IoError`]。
+pub fn create_private_file_new(path: &Path) -> Result<std::fs::File, WhError> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    options.open(path).map_err(|err| {
+        WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!(
+                "新建私有文件 {} 失败：{err}；确认路径不存在、目录可写且当前用户可创建文件",
+                path.display()
+            ),
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -44,7 +44,7 @@ pub fn task_value(row: &TaskRow) -> Value {
 
 /// 清理/删除的影响行数（`counts` 对象）：预览与执行共用同一组键。
 ///
-/// 覆盖 `PurgeCounts` 的全部十个字段——少报表名等于隐瞒将被删除的数据（FR-204）。
+/// 覆盖 `PurgeCounts` 的全部十一个字段——少报表名等于隐瞒将被删除的数据（FR-204）。
 #[must_use]
 pub fn purge_counts_value(counts: &PurgeCounts) -> Value {
     json!({
@@ -58,6 +58,7 @@ pub fn purge_counts_value(counts: &PurgeCounts) -> Value {
         "context_windows": counts.context_windows,
         "session_overview": counts.session_overview,
         "session_drafts": counts.session_drafts,
+        "file_preimages": counts.file_preimages,
     })
 }
 
@@ -101,6 +102,7 @@ mod tests {
             context_windows: 8,
             session_overview: 9,
             session_drafts: 10,
+            file_preimages: 11,
         };
         assert_eq!(
             purge_counts_value(&counts),
@@ -115,6 +117,7 @@ mod tests {
                 "context_windows": 8,
                 "session_overview": 9,
                 "session_drafts": 10,
+                "file_preimages": 11,
             })
         );
     }

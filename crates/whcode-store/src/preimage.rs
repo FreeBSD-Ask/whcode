@@ -137,16 +137,25 @@ pub fn record(
             text.len()
         )));
     }
-    let next: i64 = conn
+    // 畸形 ID（第三方构造的导入文件）不得让整条查询失败；序号耗尽显式报错，
+    // 不静默回绕（2026-12-20 安全审计）。
+    let max: Option<i64> = conn
         .query_row(
-            "SELECT COALESCE(MAX(CAST(SUBSTRING(id FROM 4) AS BIGINT)), 0) + 1
-             FROM file_preimages",
+            "SELECT max(TRY_CAST(SUBSTRING(id FROM 4) AS BIGINT)) FROM file_preimages",
             [],
             |row| row.get(0),
         )
         .map_err(|err| store_err("读取前像序号", err))?;
+    let next = max
+        .unwrap_or(0)
+        .checked_add(1)
+        .ok_or_else(|| WhError::invalid_state("前像序号已耗尽（i64 上限）"))?;
     let id = format!("PI-{next}");
-    conn.execute(
+    // 插入与裁剪同一事务：裁剪失败时插入回滚，不留下超限行（NFR-215）。
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|err| store_err("开始前像事务", err))?;
+    tx.execute(
         "INSERT INTO file_preimages (id, session_id, exec_id, path, size_bytes, content,
                                      skipped_reason, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, current_timestamp)",
@@ -161,7 +170,8 @@ pub fn record(
         ],
     )
     .map_err(|err| store_err("写入文件前像", err))?;
-    prune(conn, session_id)?;
+    prune(&tx, session_id)?;
+    tx.commit().map_err(|err| store_err("提交前像事务", err))?;
     Ok(id)
 }
 
@@ -169,7 +179,9 @@ pub fn record(
 fn prune(conn: &Connection, session_id: &str) -> Result<(), WhError> {
     let mut stmt = conn
         .prepare(
-            "SELECT id, COALESCE(LENGTH(content), 0) FROM file_preimages
+            // `strlen` 按字节计（`length` 按字符计）：CJK 前像不得把 8 MiB 上限
+            // 实际放大到 2—4 倍（2026-12-20 安全审计）。
+            "SELECT id, COALESCE(strlen(content), 0) FROM file_preimages
              WHERE session_id = ? ORDER BY created_at ASC, id ASC",
         )
         .map_err(|err| store_err("读取前像清单", err))?;

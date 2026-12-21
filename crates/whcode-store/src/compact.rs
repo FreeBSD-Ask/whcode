@@ -211,30 +211,47 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
     }
 
     // 4. 原子切换：改名原库为备份 → 副本改名回原名；第二步失败恢复备份。
+    //    此处的旧备份是上一次成功切换后的残留（原库仍在 db_path），可安全删除。
     let _ = std::fs::remove_file(&backup_path);
     std::fs::rename(db_path, &backup_path).map_err(|err| compact_err("改名原库为备份", err))?;
     if let Err(err) = std::fs::rename(&tmp_path, db_path) {
-        let _ = std::fs::rename(&backup_path, db_path);
         let _ = std::fs::remove_file(&tmp_path);
-        return Err(compact_err("切换副本，已恢复原库", err));
+        return Err(match restore_backup(db_path, &backup_path) {
+            Ok(()) => compact_err("切换副本，已恢复原库", err),
+            Err(restore_err) => WhError::new(
+                ErrorCode::IoError,
+                format!(
+                    "切换副本失败且恢复原库失败：切换错误 {err}；恢复错误 {restore_err}；\
+                     原库备份仍在 {}",
+                    backup_path.display()
+                ),
+            ),
+        });
     }
     // 已 checkpoint 的旧 WAL 残留属于切换前状态，新库打开前必须移除；
     // 副本自身的 WAL（若关闭时未自清）同样不属于新库。
     let _ = std::fs::remove_file(wal_path(db_path));
     let _ = std::fs::remove_file(wal_path(&tmp_path));
-    let _ = std::fs::remove_file(&backup_path);
 
-    // 5. 复验并采集切换后统计。
-    let after = {
-        let conn = Connection::open(db_path).map_err(|err| compact_err("重开新库", err))?;
-        let schema = schema_version(&conn)?;
-        if schema != expected_schema {
-            return Err(invalid(&format!(
-                "切换后 schema 版本不符：预期 {expected_schema}，实际 {schema}"
-            )));
+    // 5. 复验（**在删除唯一备份之前**）：复验失败即恢复原库。
+    let after = match reopen_and_verify(db_path, expected_schema) {
+        Ok(after) => after,
+        Err(err) => {
+            return Err(match restore_backup(db_path, &backup_path) {
+                Ok(()) => WhError::new(err.code, format!("{}；已恢复原库备份", err.message)),
+                Err(restore_err) => WhError::new(
+                    ErrorCode::IoError,
+                    format!(
+                        "{}；恢复原库失败：{restore_err}；原库备份仍在 {}",
+                        err.message,
+                        backup_path.display()
+                    ),
+                ),
+            });
         }
-        capture_space(&conn, db_path)?
     };
+    // 6. 复验通过后才删除备份（此前备份是唯一可恢复副本）。
+    let _ = std::fs::remove_file(&backup_path);
 
     Ok(CompactReport {
         before,
@@ -242,6 +259,26 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
         table_rows: expected_rows,
         switched: true,
     })
+}
+
+/// 用备份恢复原库：先移除未验证的新库，再把备份改名回来。
+///
+/// 失败时备份仍在 `backup_path`（rename 失败时源文件保留），调用方必须报告路径。
+fn restore_backup(db_path: &Path, backup_path: &Path) -> Result<(), String> {
+    std::fs::remove_file(db_path).map_err(|err| format!("移除未验证新库：{err}"))?;
+    std::fs::rename(backup_path, db_path).map_err(|err| format!("恢复备份：{err}"))
+}
+
+/// 重开切换后的库并复验 schema，再采集切换后空间统计。
+fn reopen_and_verify(db_path: &Path, expected_schema: u32) -> Result<SpaceReport, WhError> {
+    let conn = Connection::open(db_path).map_err(|err| compact_err("重开新库", err))?;
+    let schema = schema_version(&conn)?;
+    if schema != expected_schema {
+        return Err(invalid(&format!(
+            "切换后 schema 版本不符：预期 {expected_schema}，实际 {schema}"
+        )));
+    }
+    capture_space(&conn, db_path)
 }
 
 #[cfg(test)]
