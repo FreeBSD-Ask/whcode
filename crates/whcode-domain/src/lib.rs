@@ -14,11 +14,14 @@ pub mod coherence;
 pub mod error;
 pub mod event;
 pub mod gate;
+pub mod hash;
 pub mod i18n;
 pub mod sandbox;
 pub mod state;
+pub mod sync;
 pub mod text;
 pub mod theme_tokens;
+pub mod time;
 pub mod tls;
 pub mod trace;
 
