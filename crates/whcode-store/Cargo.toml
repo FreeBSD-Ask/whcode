@@ -9,6 +9,10 @@ license.workspace = true
 
 [dependencies]
 whcode-domain = { path = "../whcode-domain" }
+# 私有文件创建（Unix 0600 创建即生效；Windows 继承 ACL）：平台差异只在
+# whcode-platform（NFR-101）。2026-12-20 安全审计：备份/导出副本不得绕过主库
+# 的 0600 边界。
+whcode-platform = { path = "../whcode-platform" }
 serde.workspace = true
 serde_json.workspace = true
 duckdb = { version = "=1.20001.0", default-features = false }

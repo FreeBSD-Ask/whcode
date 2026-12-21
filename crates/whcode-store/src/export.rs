@@ -451,8 +451,9 @@ pub fn export_workspace(
         counts,
     };
 
-    let file = std::fs::File::create(out_path)
-        .map_err(|err| export_err(&format!("创建 {}", out_path.display()), err))?;
+    // 导出内容与主库等同（含草稿、前像、消息正文）：创建即最小权限，不沿用 umask。
+    let file = whcode_platform::create_private_file(out_path)
+        .map_err(|err| export_err(&format!("创建 {}", out_path.display()), err.message))?;
     let mut writer = HashingWriter {
         inner: std::io::BufWriter::new(file),
         hash: Fnv64::new(),
@@ -629,6 +630,18 @@ pub fn import_workspace(
     in_path: &Path,
     expected_content_hash: Option<&str>,
 ) -> Result<ImportReport, WhError> {
+    // 导入把文件整体解析进内存：先按元数据拒绝超限文件，避免解析阶段 OOM
+    // （2026-12-20 安全审计；NFR-215 有界缓冲）。
+    const MAX_IMPORT_BYTES: u64 = 256 * 1024 * 1024;
+    let metadata = std::fs::metadata(in_path)
+        .map_err(|err| export_err(&format!("读取元数据 {}", in_path.display()), err))?;
+    if metadata.len() > MAX_IMPORT_BYTES {
+        return Err(invalid(&format!(
+            "导出文件 {} 字节超过导入上限 {} 字节；请先分表迁移或压缩后再导入",
+            metadata.len(),
+            MAX_IMPORT_BYTES
+        )));
+    }
     let bytes = std::fs::read(in_path)
         .map_err(|err| export_err(&format!("读取 {}", in_path.display()), err))?;
     if let Some(expected) = expected_content_hash {
@@ -706,14 +719,21 @@ pub fn import_workspace(
         let catalog = table_columns(conn, table)?;
         check_columns_match(table, rows, &catalog)?;
         for column in key_columns {
-            let mut values = Vec::with_capacity(rows.len());
-            for row in rows {
-                let value = row
-                    .get(*column)
-                    .ok_or_else(|| invalid(&format!("表 {table} 的行缺少键列 {column}")))?;
-                values.push(value.clone());
+            // 键值按查询块构造，不保留全表副本（NFR-215：内存不随行数线性翻倍）。
+            let mut collisions = Vec::new();
+            for chunk in rows.chunks(crate::purge::IDS_PER_QUERY) {
+                let mut values = Vec::with_capacity(chunk.len());
+                for row in chunk {
+                    let value = row
+                        .get(*column)
+                        .ok_or_else(|| invalid(&format!("表 {table} 的行缺少键列 {column}")))?;
+                    values.push(value.clone());
+                }
+                collisions.extend(find_collisions(conn, table, column, &values, 20)?);
+                if collisions.len() >= 20 {
+                    break;
+                }
             }
-            let collisions = find_collisions(conn, table, column, &values, 20)?;
             if !collisions.is_empty() {
                 return Err(invalid(&format!(
                     "表 {table} 的键列 {column} 在目标库已存在 {} 个冲突（示例：{}）；导入拒绝，不重复创建（V-106）",
@@ -783,8 +803,35 @@ pub fn import_workspace(
         }
         inserted.insert((*table).to_string(), count);
     }
+    // 导入按原 ID 插入但从不推进序列：恢复后新建会话/发现/干预/计算会撞主键
+    // （2026-12-20 安全审计）。在同一事务内推进到表内最大值之后。
+    repair_id_sequences(&tx)?;
     tx.commit().map_err(|err| export_err("提交导入事务", err))?;
     Ok(ImportReport { inserted })
+}
+
+/// 把自增 ID 序列推进到表内最大值之后；只前进不回退（不重用已删除 ID）。
+///
+/// `nextval` 先取当前序列位置再 `setval` 回写：`GREATEST(当前位置 - 1, 表内最大值)`
+/// 保证序列既不回退，也不会让下一次分配撞上导入的 ID。`TRY_CAST` 让畸形 ID
+/// （第三方构造的导出文件）不使整条查询失败。
+fn repair_id_sequences(conn: &Connection) -> Result<(), WhError> {
+    const REPAIRS: [(&str, &str, &str, usize); 4] = [
+        ("whcode_session_id_seq", "sessions", "S-", 3),
+        ("whcode_finding_id_seq", "findings", "FND-", 5),
+        ("whcode_intervention_id_seq", "interventions", "INT-", 5),
+        ("whcode_coherence_run_id_seq", "coherence_runs", "COH-", 5),
+    ];
+    for (sequence, table, prefix, start) in REPAIRS {
+        let sql = format!(
+            "SELECT setval('{sequence}', GREATEST(nextval('{sequence}') - 1, \
+             COALESCE((SELECT max(TRY_CAST(substring(id FROM {start}) AS BIGINT)) \
+             FROM {table} WHERE id LIKE '{prefix}%'), 0)))"
+        );
+        conn.execute(&sql, [])
+            .map_err(|err| export_err(&format!("推进序列 {sequence}"), err))?;
+    }
+    Ok(())
 }
 
 /// 目标库是否已有工作区数据：`sessions`/`events`/`tasks` 任一有行即非空。

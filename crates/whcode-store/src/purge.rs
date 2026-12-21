@@ -2,7 +2,8 @@
 //!
 //! 清理以**会话为根**：删除一个会话意味着删除它的全部从属行——`tasks`、`checkpoints` 与
 //! `runtime_executions`（经 `task_id` 关联）、`events`、`messages`、`stage_artifacts`、
-//! `context_windows`、`session_overview`、`session_drafts`，最后是 `sessions` 本行。以下内容**不在**清理范围：
+//! `context_windows`、`session_overview`、`session_drafts`、`file_preimages`（前像正文），
+//! 最后是 `sessions` 本行。以下内容**不在**清理范围：
 //!
 //! - `audit`：审计不随普通会话 TTL 自动清除（data-model.md §1、§10.3）；
 //! - `workspace_meta` / `runtime_state` / `schema_migrations`：全局状态；
@@ -196,6 +197,9 @@ pub struct PurgeCounts {
     pub session_overview: i64,
     /// 会话草稿行数（T442／FR-813；每会话至多一行）。
     pub session_drafts: i64,
+    /// 文件前像行数（T289／FR-776）：删除会话必须带走前像正文，否则已删内容
+    /// 仍随导出扩散（2026-12-20 安全审计）。
+    pub file_preimages: i64,
 }
 
 /// 清理预览（也是执行的冻结计划）。
@@ -290,6 +294,23 @@ fn count_by_ids(
         total += rows;
     }
     Ok(total)
+}
+
+/// 审计 ID 加单调后缀：同一操作重复执行必须都成功留痕（2026-12-20 安全审计）。
+///
+/// 原实现用“操作 + 参数校验和”作主键，双击/重试/幂等重放会撞主键并回滚整个事务，
+/// 与“重复请求同样留痕”的承诺相反。`audit` 表主键只要求唯一，后缀取同前缀已有行数
+/// （单写者模型下无并发竞争）。
+fn unique_audit_id(conn: &Connection, base: &str) -> Result<String, WhError> {
+    let prefix = format!("{base}-%");
+    let count: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM audit WHERE id LIKE ?",
+            params![prefix],
+            |row| row.get(0),
+        )
+        .map_err(|err| db_err("统计审计 ID", err))?;
+    Ok(format!("{base}-{count}"))
 }
 
 /// 分块删除 `table.column` 命中 `ids` 的行，返回实际删除行数。
@@ -441,11 +462,14 @@ pub fn set_archived(
         updated += rows;
     }
     if updated > 0 {
-        let audit_id = format!(
-            "archive-{}-{}",
-            if archived { "on" } else { "off" },
-            checksum(&unique.join(","))
-        );
+        let audit_id = unique_audit_id(
+            &tx,
+            &format!(
+                "archive-{}-{}",
+                if archived { "on" } else { "off" },
+                checksum(&unique.join(","))
+            ),
+        )?;
         let detail = serde_json::json!({
             "archived": archived,
             "updated": updated,
@@ -538,11 +562,14 @@ pub fn set_pinned(
         updated += rows;
     }
     if updated > 0 {
-        let audit_id = format!(
-            "pin-{}-{}",
-            if pinned { "on" } else { "off" },
-            checksum(&unique.join(","))
-        );
+        let audit_id = unique_audit_id(
+            &tx,
+            &format!(
+                "pin-{}-{}",
+                if pinned { "on" } else { "off" },
+                checksum(&unique.join(","))
+            ),
+        )?;
         let detail = serde_json::json!({
             "pinned": pinned,
             "updated": updated,
@@ -627,11 +654,14 @@ pub fn set_session_read(
         0
     };
     let cursor = u64::try_from(cursor.max(0)).unwrap_or(0);
-    let audit_id = format!(
-        "read-{}-{}",
-        if read { "on" } else { "off" },
-        checksum(session_id)
-    );
+    let audit_id = unique_audit_id(
+        &tx,
+        &format!(
+            "read-{}-{}",
+            if read { "on" } else { "off" },
+            checksum(session_id)
+        ),
+    )?;
     let detail = serde_json::json!({
         "read": read,
         "last_read_seq": cursor,
@@ -763,6 +793,7 @@ pub fn preview_purge(
         context_windows: count_by_ids(conn, "context_windows", "session_id", &selected)?,
         session_overview: count_by_ids(conn, "session_overview", "session_id", &selected)?,
         session_drafts: count_by_ids(conn, "session_drafts", "session_id", &selected)?,
+        file_preimages: count_by_ids(conn, "file_preimages", "session_id", &selected)?,
     };
 
     Ok(PurgePreview {
@@ -882,6 +913,12 @@ pub fn execute_purge(
         session_drafts: rows_i64(delete_by_ids(
             &tx,
             "session_drafts",
+            "session_id",
+            &final_sessions,
+        )?),
+        file_preimages: rows_i64(delete_by_ids(
+            &tx,
+            "file_preimages",
             "session_id",
             &final_sessions,
         )?),
@@ -1239,6 +1276,7 @@ mod tests {
                 context_windows: 1,
                 session_overview: 1,
                 session_drafts: 1,
+                file_preimages: 0,
             }
         );
 

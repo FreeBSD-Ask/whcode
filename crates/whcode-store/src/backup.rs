@@ -328,7 +328,10 @@ fn current_schema_version(conn: &Connection) -> Result<Option<u32>, WhError> {
 
 fn copy_with_sha256(source: &Path, destination: &Path) -> Result<(u64, String), WhError> {
     let mut reader = File::open(source).map_err(|err| backup_err("打开源数据库", err))?;
-    let mut writer = File::create(destination).map_err(|err| backup_err("创建备份文件", err))?;
+    // 备份内容与主库等同（含草稿、前像、消息正文）：创建即最小权限，不沿用 umask。
+    let mut writer = whcode_platform::create_private_file(destination).map_err(|err| {
+        WhError::new(ErrorCode::IoError, format!("创建备份文件：{}", err.message))
+    })?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0_u8; BACKUP_BUFFER_BYTES];
     let mut total: u64 = 0;
