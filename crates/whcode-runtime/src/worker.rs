@@ -18,6 +18,8 @@ use std::time::{Duration, Instant};
 
 use whcode_domain::{ErrorCode, WhError};
 
+use crate::process::terminate_tree_and_reap;
+
 /// 默认输出上限（字节，FR-705）。
 pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 
@@ -421,31 +423,6 @@ fn wait_reader(done: &std::sync::mpsc::Receiver<()>) -> bool {
 fn snapshot(buffer: &Arc<Mutex<TailBuffer>>) -> (Vec<u8>, bool) {
     let guard = buffer.lock().unwrap_or_else(PoisonError::into_inner);
     (guard.bytes.iter().copied().collect(), guard.truncated)
-}
-
-/// 终止子进程树（平台层 FR-409）：失败退回单进程 kill，并以有界等待回收。
-///
-/// 返回 `Err` 表示进程树终止失败（孙进程可能残留）；调用方必须把该事实写入结果，
-/// 不得对外声称“已回收”。
-fn terminate_tree_and_reap(child: &mut Child) -> Result<(), String> {
-    let tree = whcode_platform::process::terminate_tree(child.id());
-    if tree.is_err() {
-        let _ = child.kill();
-    }
-    reap(child);
-    tree.map_err(|err| format!("{err}"))
-}
-
-/// 有界回收：避免 `wait()` 在终止失败后无限阻塞。
-fn reap(child: &mut Child) {
-    let deadline = Instant::now() + READER_JOIN_GRACE;
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) | Err(_) => return,
-            Ok(None) if Instant::now() >= deadline => return,
-            Ok(None) => std::thread::sleep(POLL_INTERVAL),
-        }
-    }
 }
 
 #[cfg(test)]

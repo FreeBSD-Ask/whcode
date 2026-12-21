@@ -651,8 +651,12 @@ impl LspClient {
 
     fn kill_child(&mut self) {
         if let Some(mut child) = self.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+            // 进程树终止（FR-409／ADR-133）：语言服务器常经包装脚本启动编译器子进程，
+            // 只杀直接子进程会留下孤儿。与 runtime worker 共用同一有界回收实现；
+            // 失败不静默：详情进 stderr 级诊断（不影响主流程的关闭语义）。
+            if let Err(err) = whcode_runtime::process::terminate_tree_and_reap(&mut child) {
+                eprintln!("whcode: LSP 进程树回收失败（可能有残留子进程）：{err}");
+            }
         }
     }
 }

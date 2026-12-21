@@ -57,17 +57,17 @@ fn forbidden(message: String) -> WhError {
     WhError::new(ErrorCode::PermissionDenied, message)
 }
 
-/// 恒定时间字符串比较（防时序侧信道；长度不同立即不等）。
+/// 恒定时间字符串比较：先各自 SHA-256，再对定长摘要做 constant-time 比较。
+///
+/// 直接逐字节比较会在长度不同时提前返回（泄露 token 长度），普通循环也可被优化器
+/// 重排；摘要化把长度与内容都摊平到定长，`subtle::ConstantTimeEq` 提供编译器屏障
+/// （ADR-132）。
 fn constant_time_eq(a: &str, b: &str) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    let mut diff = 0u8;
-    for index in 0..a.len() {
-        diff |= a[index] ^ b[index];
-    }
-    diff == 0
+    use sha2::{Digest as _, Sha256};
+    use subtle::ConstantTimeEq as _;
+    let a = Sha256::digest(a.as_bytes());
+    let b = Sha256::digest(b.as_bytes());
+    a.as_slice().ct_eq(b.as_slice()).into()
 }
 
 /// 认证检查：`Authorization: Bearer <token>` 头必须与配置 token 一致

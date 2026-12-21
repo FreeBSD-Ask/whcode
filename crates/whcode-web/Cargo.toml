@@ -13,6 +13,10 @@ whcode-domain = { path = "../whcode-domain" }
 serde_json.workspace = true
 # 仅使用 duckdb::Connection 类型（API 函数签名透传，分层不变）；连接管理在 store/装配根。
 duckdb = { version = "=1.20001.0", default-features = false }
+# 恒定时间凭据比较（ADR-132）：先 SHA-256 摘要（定长、不泄露长度）再 constant-time
+# 比较。两者均已在锁定依赖树中，不新增传递依赖或版本线。
+sha2 = "0.11.1"
+subtle = "2.6.1"
 
 [lints]
 workspace = true

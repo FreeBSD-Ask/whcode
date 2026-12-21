@@ -498,7 +498,10 @@ pub const MAX_MODEL_ID_CHARS: usize = 128;
 pub const MAX_MODEL_LABEL_CHARS: usize = 64;
 
 /// 一个真实供应商接入点（ADR-031）。
-#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+///
+/// `Debug` 手写：`extra_headers` 的值与 `extra_body` 可能内嵌静态密钥（托管变体
+/// 的 `x-api-key` 等），只打印头名与字段名（安全审计 2026-12-20）。
+#[derive(Clone, PartialEq, serde::Deserialize)]
 pub struct ProviderProfile {
     /// 剖面名（`llm list` 与 `run --provider`）。
     pub name: String,
@@ -537,6 +540,39 @@ pub struct ProviderProfile {
     /// 输出上限（max_tokens）。
     #[serde(default = "default_max_tokens")]
     pub max_tokens: u64,
+}
+
+impl std::fmt::Debug for ProviderProfile {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let header_names: Vec<&str> = self
+            .extra_headers
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
+        let query_names: Vec<&str> = self.query.iter().map(|(name, _)| name.as_str()).collect();
+        let extra_body_keys: Vec<String> = match &self.extra_body {
+            serde_json::Value::Object(map) => map.keys().cloned().collect(),
+            serde_json::Value::Null => Vec::new(),
+            _ => vec!["<non-object>".to_string()],
+        };
+        formatter
+            .debug_struct("ProviderProfile")
+            .field("name", &self.name)
+            .field("protocol", &self.protocol)
+            .field("base_url", &self.base_url)
+            .field("path", &self.path)
+            .field("query_names", &query_names)
+            .field("model", &self.model)
+            .field("models", &self.models)
+            .field("auth", &self.auth)
+            .field("extra_header_names", &header_names)
+            .field("extra_body_keys", &extra_body_keys)
+            .field("connect_timeout_ms", &self.connect_timeout_ms)
+            .field("read_timeout_ms", &self.read_timeout_ms)
+            .field("total_timeout_ms", &self.total_timeout_ms)
+            .field("max_tokens", &self.max_tokens)
+            .finish()
+    }
 }
 
 fn default_connect_timeout_ms() -> u64 {

@@ -42,7 +42,7 @@
 //!   DuckDB 自己负责，本模块不做日期运算。
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 
 use duckdb::Connection;
@@ -229,6 +229,20 @@ impl<W: Write> Write for HashingWriter<W> {
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.inner.flush()
+    }
+}
+
+/// 读取时同步计算 FNV-1a 64 的读取器（导入的单趟哈希，不额外持有整份字节）。
+struct HashingReader<R: Read> {
+    inner: R,
+    hash: Fnv64,
+}
+
+impl<R: Read> Read for HashingReader<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let read = self.inner.read(buf)?;
+        self.hash.write(&buf[..read]);
+        Ok(read)
     }
 }
 
@@ -642,21 +656,27 @@ pub fn import_workspace(
             MAX_IMPORT_BYTES
         )));
     }
-    let bytes = std::fs::read(in_path)
+    // 单趟流式读取：哈希在读取边计算，解析从同一读取器进行，不再持有整份文件
+    // 字节（只剩解析后的 DOM），内存峰值由文件大小上限约束（NFR-215）。
+    let source = std::fs::File::open(in_path)
+        .map_err(|err| export_err(&format!("打开 {}", in_path.display()), err))?;
+    let mut reader = HashingReader {
+        inner: std::io::BufReader::new(source),
+        hash: Fnv64::new(),
+    };
+    let file: ExportFile = serde_json::from_reader(&mut reader)
+        .map_err(|err| WhError::parse_error(format!("导出文件解析失败：{err}")))?;
+    // 解析器可能停在 JSON 值之后（尾部换行等）：把余下字节读完，哈希才覆盖整份文件。
+    std::io::copy(&mut reader, &mut std::io::sink())
         .map_err(|err| export_err(&format!("读取 {}", in_path.display()), err))?;
     if let Some(expected) = expected_content_hash {
-        let mut hash = Fnv64::new();
-        hash.write(&bytes);
-        let actual = hash.finish();
+        let actual = reader.hash.finish();
         if actual != expected {
             return Err(invalid(&format!(
                 "导出文件内容哈希不符：预期 {expected}，实际 {actual}"
             )));
         }
     }
-
-    let file: ExportFile = serde_json::from_slice(&bytes)
-        .map_err(|err| WhError::parse_error(format!("导出文件解析失败：{err}")))?;
     if file.format != EXPORT_FORMAT || file.format_version != EXPORT_FORMAT_VERSION {
         return Err(invalid(&format!(
             "导出格式不兼容：预期 {EXPORT_FORMAT} v{EXPORT_FORMAT_VERSION}，实际 {} v{}",

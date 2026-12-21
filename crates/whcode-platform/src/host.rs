@@ -33,12 +33,13 @@ pub fn hostname() -> Option<String> {
     None
 }
 
-/// 收紧私钥文件权限：Unix 设 `0600`，Windows 返回 `Ok(())`（继承 ACL）。
+/// 收紧私有文件权限：Unix 设 `0600`；Windows 移除继承并只保留当前用户、
+/// SYSTEM 与 Administrators（ADR-134，经内置 `icacls`，不引入 `unsafe`）。
 ///
 /// # Errors
 ///
-/// Unix 上读取元数据或设置权限失败时返回 [`whcode_domain::ErrorCode::IoError`]，消息含文件路径与
-/// 补救方向（检查文件是否仍存在、当前用户是否为文件所有者）。
+/// 读取元数据、设置权限或 ACL 收紧失败时返回 [`whcode_domain::ErrorCode::IoError`]，
+/// 消息含文件路径与补救方向。非 NTFS 卷没有可收紧的 ACL：显式提示后返回 `Ok`。
 pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
     #[cfg(unix)]
     {
@@ -65,23 +66,114 @@ pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
             )
         })?;
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        // Windows 依赖文件继承 ACL（ADR-040 决策 1）；此处不引入平台专有 ACL 改写，
-        // 以与工作区数据库同一信任边界为准。
+        tighten_windows_acl(path)?;
+    }
+    #[cfg(all(not(unix), not(windows)))]
+    {
+        // 其他平台无 ACL 收紧能力：保持继承语义（当前无验收平台）。
         let _ = path;
     }
     Ok(())
 }
 
-/// 以最小权限创建私有文件（Unix 创建时即 `0600`；Windows 依赖继承 ACL）。
+/// Windows：移除继承 ACL，只保留当前用户、SYSTEM 与 Administrators 的完全控制。
+///
+/// 用系统内置 `icacls`（Microsoft 工具，非 GNU），以 SID 形式授权避免本地化名称
+/// 解析问题；不引入 `unsafe` 的 Win32 FFI（NFR-215）。
+#[cfg(windows)]
+fn tighten_windows_acl(path: &Path) -> Result<(), WhError> {
+    let user_grant = current_user_principal();
+    let mut command = std::process::Command::new("icacls");
+    command.arg(path).arg("/inheritance:r");
+    // SYSTEM 与 Administrators 保留完全控制：服务账户与管理员本来就可绕过 ACL，
+    // 移除它们只会破坏备份/杀毒/服务场景，不带来安全收益。
+    for grant in [
+        user_grant,
+        "*S-1-5-18:F".to_string(),
+        "*S-1-5-32-544:F".to_string(),
+    ] {
+        command.arg("/grant:r").arg(grant);
+    }
+    crate::process::configure_child_window(&mut command);
+    let output = command.output().map_err(|err| {
+        WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!("执行 icacls 收紧 {} 的 ACL 失败：{err}", path.display()),
+        )
+    })?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    if !volume_supports_acl(path) {
+        // 非 NTFS 卷没有 ACL 概念：权限由文件系统本身决定，收紧不可能也无损失。
+        eprintln!(
+            "whcode: 卷不支持 ACL，跳过权限收紧（{}）：{}",
+            path.display(),
+            detail
+        );
+        return Ok(());
+    }
+    Err(WhError::new(
+        whcode_domain::ErrorCode::IoError,
+        format!(
+            "收紧 {} 的 Windows ACL 失败：{detail}；确认当前用户为文件所有者且卷为 NTFS",
+            path.display()
+        ),
+    ))
+}
+
+/// 当前用户的主体串（`*SID` 优先；`whoami` 不可用时退回用户名）。
+#[cfg(windows)]
+fn current_user_principal() -> String {
+    let sid = std::process::Command::new("whoami")
+        .arg("/user")
+        .output()
+        .ok()
+        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+        .and_then(|text| {
+            text.split_whitespace()
+                .find(|token| token.starts_with("S-1-5-"))
+                .map(str::to_string)
+        });
+    match sid {
+        Some(sid) => format!("*{sid}:F"),
+        None => {
+            let user = std::env::var("USERNAME").unwrap_or_else(|_| "Users".to_string());
+            format!("{user}:F")
+        }
+    }
+}
+
+/// 卷是否支持 ACL（NTFS／ReFS）。`fsutil` 不可用时按“支持”处理（fail closed）。
+#[cfg(windows)]
+fn volume_supports_acl(path: &Path) -> bool {
+    let mut command = std::process::Command::new("fsutil");
+    command.arg("fsinfo").arg("volumeinfo").arg(path);
+    crate::process::configure_child_window(&mut command);
+    command
+        .output()
+        .ok()
+        .map(|output| {
+            let text = String::from_utf8_lossy(&output.stdout).into_owned()
+                + &String::from_utf8_lossy(&output.stderr);
+            // 文件系统名是专有名词（NTFS／ReFS），不随系统语言本地化。
+            text.contains("NTFS") || text.contains("ReFS")
+        })
+        .unwrap_or(true)
+}
+
+/// 以最小权限创建私有文件（Unix 创建时即 `0600`；Windows 创建后立即收紧 ACL）。
 ///
 /// 与 [`restrict_private_file`] 的区别：权限在创建时生效，不存在“先按 umask 落盘、
 /// 后收紧”的窗口（安全审计 2026-12-20）。
 ///
 /// # Errors
 ///
-/// 创建文件失败时返回 [`whcode_domain::ErrorCode::IoError`]，消息含路径与补救方向。
+/// 创建文件或收紧 ACL 失败时返回 [`whcode_domain::ErrorCode::IoError`]，消息含路径与
+/// 补救方向。
 pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -90,7 +182,7 @@ pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    options.open(path).map_err(|err| {
+    let file = options.open(path).map_err(|err| {
         WhError::new(
             whcode_domain::ErrorCode::IoError,
             format!(
@@ -98,7 +190,10 @@ pub fn create_private_file(path: &Path) -> Result<std::fs::File, WhError> {
                 path.display()
             ),
         )
-    })
+    })?;
+    #[cfg(windows)]
+    tighten_windows_acl(path)?;
+    Ok(file)
 }
 
 /// 以最小权限**新建**私有文件：目标已存在即失败（`create_new`），不跟随符号链接。
@@ -117,7 +212,7 @@ pub fn create_private_file_new(path: &Path) -> Result<std::fs::File, WhError> {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    options.open(path).map_err(|err| {
+    let file = options.open(path).map_err(|err| {
         WhError::new(
             whcode_domain::ErrorCode::IoError,
             format!(
@@ -125,7 +220,54 @@ pub fn create_private_file_new(path: &Path) -> Result<std::fs::File, WhError> {
                 path.display()
             ),
         )
-    })
+    })?;
+    #[cfg(windows)]
+    tighten_windows_acl(path)?;
+    Ok(file)
+}
+
+/// 创建（或收紧）私有目录：Unix `0700`，Windows 收紧 ACL（与文件同口径）。
+///
+/// 已存在时同样收紧权限：目录里放的是私钥、证书与凭据清单，不能让同机其他用户
+/// 通过旧权限进入（2026-12-20 安全审计）。
+///
+/// # Errors
+///
+/// 创建目录或设置权限失败时返回 [`whcode_domain::ErrorCode::IoError`]。
+pub fn create_private_dir(path: &Path) -> Result<(), WhError> {
+    std::fs::create_dir_all(path).map_err(|err| {
+        WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!(
+                "创建私有目录 {} 失败：{err}；确认父目录存在且当前用户可写",
+                path.display()
+            ),
+        )
+    })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = std::fs::metadata(path).map_err(|err| {
+            WhError::new(
+                whcode_domain::ErrorCode::IoError,
+                format!("读取私有目录 {} 权限失败：{err}", path.display()),
+            )
+        })?;
+        let mut permissions = metadata.permissions();
+        permissions.set_mode(0o700);
+        std::fs::set_permissions(path, permissions).map_err(|err| {
+            WhError::new(
+                whcode_domain::ErrorCode::IoError,
+                format!(
+                    "设置私有目录 {} 权限为 0700 失败：{err}；确认当前用户为目录所有者",
+                    path.display()
+                ),
+            )
+        })?;
+    }
+    #[cfg(windows)]
+    tighten_windows_acl(path)?;
+    Ok(())
 }
 
 #[cfg(test)]

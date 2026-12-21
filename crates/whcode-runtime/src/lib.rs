@@ -38,6 +38,7 @@ pub mod gitbash;
 pub mod js;
 pub mod parallel;
 pub mod payload;
+pub mod process;
 pub mod provider;
 pub mod providers;
 pub mod python;

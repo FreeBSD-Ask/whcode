@@ -23,7 +23,10 @@ pub use file_association::{
     ApplyOutcome, AssociationAction, AssociationScope, CommandRunner, StdCommandRunner,
     apply_commands, registration_plan, unregistration_plan, windows_commands, windows_commands_for,
 };
-pub use host::{create_private_file, create_private_file_new, hostname, restrict_private_file};
+pub use host::{
+    create_private_dir, create_private_file, create_private_file_new, hostname,
+    restrict_private_file,
+};
 pub use paths::{default_temp_dir, workspace_certs_dir, workspace_config_dir, workspace_temp_dir};
 pub use process::{
     TerminationPolicy, child_pids, configure_child_process_group, configure_child_window,

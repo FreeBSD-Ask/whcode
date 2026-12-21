@@ -240,7 +240,7 @@ pub fn ensure_initialized(
     now_ms: u64,
 ) -> Result<InitReport, WhError> {
     let mut report = InitReport::default();
-    create_dir_all(&paths.dir)?;
+    create_private_cert_dir(&paths.dir)?;
     let settings = ensure_settings(paths, &mut report)?;
     ensure_builtin_ca(paths, now_ms, &mut report)?;
     ensure_extra_ca(paths, &mut report)?;
@@ -262,7 +262,7 @@ pub fn ensure_initialized(
 /// 返回 [`WhError`]；失败路径不留下半完成文件。
 pub fn ensure_outbound_initialized(paths: &CertPaths, now_ms: u64) -> Result<InitReport, WhError> {
     let mut report = InitReport::default();
-    create_dir_all(&paths.dir)?;
+    create_private_cert_dir(&paths.dir)?;
     // 设置文件仍需解析与校验：出站档位是后续信任装配的唯一来源，损坏时必须可操作报错，
     // 不得按默认档位静默继续。
     ensure_settings(paths, &mut report)?;
@@ -443,12 +443,25 @@ pub fn describe_ca(paths: &CertPaths, kind: CaKind) -> Result<CaReport, WhError>
 ///
 /// 私钥只进不出：本结构只供装配根（`whcode-bin`）构造 `rustls::ServerConfig`，
 /// 不得序列化、写入日志、事件或响应（ADR-040 决策 1／3）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// `Debug` 手写：私钥与证书链正文可能被调试输出带进日志，只打印长度
+/// （安全审计 2026-12-20）。
+#[derive(Clone, PartialEq, Eq)]
 pub struct ServerMaterial {
     /// `server-cert.pem` 的完整 PEM 文本（叶子证书在前）。
     pub cert_pem: String,
     /// `server-key.pem` 的完整 PEM 文本（未加密，PKCS#8／PKCS#1／SEC1）。
     pub key_pem: String,
+}
+
+impl std::fmt::Debug for ServerMaterial {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ServerMaterial")
+            .field("cert_pem_len", &self.cert_pem.len())
+            .field("key_pem", &"[REDACTED]")
+            .finish()
+    }
 }
 
 /// 读取受管的入站证书链与私钥（`builtin` 与 `external` 档位共用）。
@@ -1791,11 +1804,20 @@ fn ip_address(bytes: &[u8]) -> Option<IpAddr> {
 
 // ── 文件、时间与审计通用工具 ─────────────────────────────────────────────────
 
+/// 创建证书库目录并收紧为私有：目录内有私钥与凭据清单，Unix 一律 0700
+/// （已存在时同样收紧；2026-12-20 安全审计）。
+///
+/// 只用于证书库目录本身，不用作通用建目录：对工作区根等共享目录设 0700 会改变
+/// 其他主体的访问语义。
+fn create_private_cert_dir(dir: &Path) -> Result<(), WhError> {
+    whcode_platform::create_private_dir(dir)
+}
+
 fn create_dir_all(dir: &Path) -> Result<(), WhError> {
     std::fs::create_dir_all(dir).map_err(|err| {
         WhError::io(
             &format!(
-                "创建证书库目录 {}（请确认父目录存在且当前用户可写）",
+                "创建目录 {}（请确认父目录存在且当前用户可写）",
                 dir.display()
             ),
             &err,
@@ -1916,10 +1938,20 @@ fn temp_path(path: &Path) -> PathBuf {
     path.with_file_name(format!(".{name}.tmp-{}-{stamp}-{seq}", std::process::id()))
 }
 
-#[derive(Debug)]
+/// 失败回滚用的文件前像；`bytes` 可能是私钥正文，`Debug` 只打印路径与长度。
 struct FileSnapshot {
     path: PathBuf,
     bytes: Option<Vec<u8>>,
+}
+
+impl std::fmt::Debug for FileSnapshot {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("FileSnapshot")
+            .field("path", &self.path)
+            .field("bytes_len", &self.bytes.as_ref().map(Vec::len))
+            .finish()
+    }
 }
 
 fn snapshot_file(path: &Path, limit: usize, what: &str) -> Result<FileSnapshot, WhError> {
