@@ -172,7 +172,9 @@ fn next_json_array_frame(
     budget: &mut Budget,
 ) -> Result<Option<Frame>, WhError> {
     // 状态机：跳过空白/逗号 → 元素（深度计数）→ 顶层 `]` 结束。
-    let mut element = String::new();
+    // 按**字节**累积：JSON 结构字符都是 ASCII，多字节 UTF-8 内容原样保留，
+    // 最后一次性解码（此前逐字节 `as char` 会把非 ASCII 内容二次编码成错误字符）。
+    let mut element: Vec<u8> = Vec::new();
     let mut depth = 0usize;
     let mut in_string = false;
     let mut escaped = false;
@@ -190,54 +192,59 @@ fn next_json_array_frame(
             }
             return Err(WhError::parse_error("JSON 数组流在元素中途结束"));
         }
-        let ch = byte_buf[0] as char;
+        let byte = byte_buf[0];
         budget.charge(1)?;
         if element.is_empty() && depth == 0 {
-            match ch {
-                ' ' | '\n' | '\r' | '\t' | ',' => continue,
-                ']' => return Ok(None),
-                '[' => continue,
+            match byte {
+                b' ' | b'\n' | b'\r' | b'\t' | b',' => continue,
+                b']' => return Ok(None),
+                b'[' => continue,
                 _ => {}
             }
         }
-        element.push(ch);
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' {
-                escaped = true;
-            } else if ch == '"' {
-                in_string = false;
-                if depth == 0 {
-                    // 顶层字符串标量元素（不用于 LLM 流，但状态机保持正确）。
-                    return Ok(Some(Frame {
-                        event_name: None,
-                        data: element,
-                    }));
-                }
-            }
-            continue;
-        }
-        match ch {
-            '"' => in_string = true,
-            '{' | '[' => depth += 1,
-            '}' | ']' => {
-                depth = depth.saturating_sub(1);
-                if depth == 0 && ch == '}' {
-                    return Ok(Some(Frame {
-                        event_name: None,
-                        data: element,
-                    }));
-                }
-            }
-            _ => {}
-        }
+        element.push(byte);
+        // 上限对所有分支生效（含字符串内部），不因分支 `continue` 绕过。
         if element.len() > MAX_FRAME_BYTES {
             return Err(WhError::parse_error(format!(
                 "单个数组元素超过上限 {MAX_FRAME_BYTES} 字节：不静默截断"
             )));
         }
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+                if depth == 0 {
+                    // 顶层字符串标量元素（不用于 LLM 流，但状态机保持正确）。
+                    return finish_json_element(element);
+                }
+            }
+            continue;
+        }
+        match byte {
+            b'"' => in_string = true,
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 && byte == b'}' {
+                    return finish_json_element(element);
+                }
+            }
+            _ => {}
+        }
     }
+}
+
+/// 元素字节 → 帧：必须是合法 UTF-8（否则显式解析错误，不静默替换）。
+fn finish_json_element(element: Vec<u8>) -> Result<Option<Frame>, WhError> {
+    let data = String::from_utf8(element)
+        .map_err(|_| WhError::parse_error("JSON 数组流元素不是合法 UTF-8：拒绝解码"))?;
+    Ok(Some(Frame {
+        event_name: None,
+        data,
+    }))
 }
 
 #[cfg(test)]
@@ -286,6 +293,26 @@ mod tests {
             "嵌套括号与字符串中的括号不混淆"
         );
         assert_eq!(fs[2].data, "\"str\"");
+    }
+
+    /// 多字节 UTF-8 内容按字节累积、整体解码：不得被逐字节 `as char` 破坏。
+    #[test]
+    fn json_array_stream_preserves_multibyte_utf8() {
+        let input = "[\"防火墙 🔥\", {\"标题\":\"中文\"}]";
+        let fs = frames(FrameFormat::JsonArray, input);
+        assert_eq!(fs.len(), 2);
+        assert_eq!(fs[0].data, "\"防火墙 🔥\"");
+        assert_eq!(fs[1].data, "{\"标题\":\"中文\"}");
+    }
+
+    /// 字符串元素同样受单元素上限约束（此前字符串分支可绕过）。
+    #[test]
+    fn json_array_string_element_is_bounded() {
+        let long = format!("[\"{}\"]", "x".repeat(MAX_FRAME_BYTES + 1));
+        let mut reader = BufReader::new(long.as_bytes());
+        let mut budget = Budget::default();
+        let err = next_json_array_frame(&mut reader, &mut budget).expect_err("超长必须失败");
+        assert_eq!(err.code, whcode_domain::ErrorCode::ParseError);
     }
 
     /// 无换行的有限长流：`read_line` 若无上限会一直读；这里证明读取在到达上限

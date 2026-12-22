@@ -175,12 +175,8 @@ mod tests {
     #[test]
     fn workspace_db_yolo_event_does_not_grant_yolo() {
         let conn = migrated();
-        whcode_store::permission_mode::record_mode(&conn, "S-1", "yolo", "user")
-            .expect("写事件");
-        assert!(
-            !is_yolo(&conn, "S-1").expect("判定"),
-            "库内事件不构成授权"
-        );
+        whcode_store::permission_mode::record_mode(&conn, "S-1", "yolo", "user").expect("写事件");
+        assert!(!is_yolo(&conn, "S-1").expect("判定"), "库内事件不构成授权");
         let policy = DefaultPolicy;
         let actor = actor_with_all_capabilities("user");
         let view = current(&conn, &policy, &actor, "S-1").expect("读");

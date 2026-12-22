@@ -36,8 +36,10 @@ pub const MAX_BACKUPS: usize = 5;
 /// 复制与校验的读取缓冲字节数（有界，不随库大小增长）。
 pub const BACKUP_BUFFER_BYTES: usize = 64 * 1024;
 
-/// 目录扫描上限：裁剪时最多检查的条目数（防止异常目录拖住启动）。
-const MAX_SCAN_ENTRIES: usize = 256;
+/// 收集的备份文件名上限：超过即显式报错（不静默放弃裁剪，也不无界累积）。
+///
+/// 扫描本身全量进行（每个条目常量内存），此上限只约束“与保留数计算相关的名单”。
+const MAX_BACKUP_SCAN_ENTRIES: usize = 4096;
 
 /// 备份文件后缀（`<库文件名>.v0007-<毫秒时间戳>.bak`）。
 const BACKUP_SUFFIX: &str = ".bak";
@@ -247,19 +249,16 @@ pub fn verify_backup(path: &Path, expected_sha256: &str) -> Result<u64, WhError>
     Ok(bytes)
 }
 
-/// 清理遗留的半截备份（`.partial`）；同样受扫描上限约束，不随崩溃次数累积。
+/// 清理遗留的半截备份（`.partial`）；不随崩溃次数累积。
+///
+/// 全量枚举（不留扫描窗口外的残留），以 `OsStr` 字节后缀匹配（非 UTF-8 名同样处理）；
+/// 每次只处理一个目录项，内存不随条目数增长（NFR-215）。
 fn clean_partials(backup_dir: &Path) -> Result<(), WhError> {
     let entries = fs::read_dir(backup_dir).map_err(|err| backup_err("读取备份目录", err))?;
-    for (index, entry) in entries.enumerate() {
-        if index >= MAX_SCAN_ENTRIES {
-            break;
-        }
+    for entry in entries {
         let entry = entry.map_err(|err| backup_err("读取备份目录项", err))?;
         let name = entry.file_name();
-        let Some(name) = name.to_str() else {
-            continue;
-        };
-        if name.ends_with(".partial") {
+        if name.as_encoded_bytes().ends_with(b".partial") {
             fs::remove_file(entry.path()).map_err(|err| backup_err("清理半截备份", err))?;
         }
     }
@@ -272,12 +271,9 @@ fn clean_partials(backup_dir: &Path) -> Result<(), WhError> {
 ///
 /// 目录读取或删除失败时返回 [`WhError`]。
 pub fn prune_backups(backup_dir: &Path, keep: usize) -> Result<Vec<PathBuf>, WhError> {
-    let mut names: Vec<String> = Vec::new();
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
     let entries = fs::read_dir(backup_dir).map_err(|err| backup_err("读取备份目录", err))?;
-    for (index, entry) in entries.enumerate() {
-        if index >= MAX_SCAN_ENTRIES {
-            break;
-        }
+    for entry in entries {
         let entry = entry.map_err(|err| backup_err("读取备份目录项", err))?;
         if !entry
             .file_type()
@@ -287,11 +283,19 @@ pub fn prune_backups(backup_dir: &Path, keep: usize) -> Result<Vec<PathBuf>, WhE
             continue;
         }
         let name = entry.file_name();
-        let Some(name) = name.to_str() else {
-            continue;
-        };
-        if name.ends_with(BACKUP_SUFFIX) {
-            names.push(name.to_string());
+        // 字节后缀匹配：非 UTF-8 文件名同样纳入保留数计算（不因编码被跳过）。
+        if name.as_encoded_bytes().ends_with(BACKUP_SUFFIX.as_bytes()) {
+            if names.len() >= MAX_BACKUP_SCAN_ENTRIES {
+                return Err(WhError::new(
+                    ErrorCode::InvalidState,
+                    format!(
+                        "备份目录 {} 内的备份文件超过 {MAX_BACKUP_SCAN_ENTRIES} 份，\
+                         无法保证保留上限；请先手工清理",
+                        backup_dir.display()
+                    ),
+                ));
+            }
+            names.push(name);
         }
     }
     names.sort();

@@ -234,6 +234,25 @@ fn db_err(context: &str, err: duckdb::Error) -> WhError {
     WhError::new(ErrorCode::IoError, format!("{context}失败：{err}"))
 }
 
+/// 插入候选并检查上限：超过即显式报错（不静默截断破坏性操作的候选集）。
+fn push_candidate(
+    candidates: &mut BTreeMap<String, i64>,
+    id: String,
+    active_us: i64,
+    max_sessions: usize,
+) -> Result<(), WhError> {
+    if !candidates.contains_key(&id) && candidates.len() >= max_sessions {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            format!(
+                "清理候选会话超过上限 {max_sessions}：请用更小的时间窗口或显式会话清单缩小范围"
+            ),
+        ));
+    }
+    candidates.insert(id, active_us);
+    Ok(())
+}
+
 fn invalid(context: &str) -> WhError {
     WhError::new(ErrorCode::InvalidState, context.to_string())
 }
@@ -701,6 +720,28 @@ pub fn preview_purge(
     protection: &PurgeProtection,
     now_ms: u64,
 ) -> Result<PurgePreview, WhError> {
+    preview_purge_limited(
+        conn,
+        criteria,
+        protection,
+        now_ms,
+        MAX_PURGE_PREVIEW_SESSIONS,
+    )
+}
+
+/// 单次预览的候选会话上限：超过即显式报错。
+///
+/// 清理是破坏性操作，不能为省内存而静默截断候选集；超大工作区应先按时间窗口或
+/// 显式会话清单缩小范围（2026-12-20 安全审计：预览曾把全库会话读入内存）。
+pub const MAX_PURGE_PREVIEW_SESSIONS: usize = 100_000;
+
+fn preview_purge_limited(
+    conn: &Connection,
+    criteria: &PurgeCriteria,
+    protection: &PurgeProtection,
+    now_ms: u64,
+    max_sessions: usize,
+) -> Result<PurgePreview, WhError> {
     if protection.active_window_ms < 0 {
         return Err(invalid("活跃窗口不能为负"));
     }
@@ -730,7 +771,7 @@ pub fn preview_purge(
                 .map_err(|err| db_err("查询清理候选会话", err))?;
             for row in rows {
                 let (id, active_us) = row.map_err(|err| db_err("读取清理候选会话", err))?;
-                candidates.insert(id, active_us);
+                push_candidate(&mut candidates, id, active_us, max_sessions)?;
             }
         }
         PurgeCriterion::Sessions { ids } => {
@@ -750,7 +791,7 @@ pub fn preview_purge(
                     .map_err(|err| db_err("查询清理候选会话", err))?;
                 for row in rows {
                     let (id, active_us) = row.map_err(|err| db_err("读取清理候选会话", err))?;
-                    candidates.insert(id, active_us);
+                    push_candidate(&mut candidates, id, active_us, max_sessions)?;
                 }
             }
         }
@@ -1618,6 +1659,36 @@ mod tests {
             .expect("审计行");
         assert_eq!(action, "db_purge");
         assert!(target.contains("by id"), "target 须含按 ID 模式：{target}");
+    }
+
+    /// 候选超过上限必须显式报错：破坏性操作不得为省内存静默截断。
+    #[test]
+    fn preview_rejects_candidates_over_the_limit() {
+        let conn = migrated();
+        insert_session(&conn, "S-1", NOW_MS - 48 * HOUR_MS, false);
+        insert_session(&conn, "S-2", NOW_MS - 48 * HOUR_MS, false);
+        insert_session(&conn, "S-3", NOW_MS - 48 * HOUR_MS, false);
+        let now_ms = u64::try_from(NOW_MS).expect("NOW_MS");
+        let err = preview_purge_limited(
+            &conn,
+            &PurgeCriteria::sessions(["S-1", "S-2", "S-3"]),
+            &PurgeProtection::default(),
+            now_ms,
+            2,
+        )
+        .expect_err("超过上限必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("上限"), "{}", err.message);
+
+        // 恰好等于上限可以继续。
+        preview_purge_limited(
+            &conn,
+            &PurgeCriteria::sessions(["S-1", "S-2"]),
+            &PurgeProtection::default(),
+            now_ms,
+            2,
+        )
+        .expect("等于上限允许");
     }
 
     #[test]

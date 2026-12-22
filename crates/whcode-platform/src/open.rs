@@ -17,11 +17,12 @@ use std::path::Path;
 pub fn open_command(path: &Path) -> (String, Vec<String>) {
     #[cfg(target_os = "windows")]
     {
-        // `cmd /C start "" "<path>"`：空标题占位处理含空格路径；不做 shell 拼接。
-        let quoted = format!("\"{}\"", path.display());
+        // `explorer.exe <path>`：直接传参数，不经 cmd.exe 解释——`cmd /C start`
+        // 会对引号内的 `%VAR%`、`^` 等做二次展开（安全审计 2026-12-20）。
+        // explorer 对成功也常返回非零退出码，调用方只 spawn、不判退出码。
         (
-            "cmd".to_string(),
-            vec!["/C".to_string(), "start".to_string(), String::new(), quoted],
+            "explorer.exe".to_string(),
+            vec![path.to_string_lossy().into_owned()],
         )
     }
     #[cfg(not(target_os = "windows"))]
@@ -51,17 +52,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn open_command_is_whitelisted_program_and_quoted_path() {
+    fn open_command_is_whitelisted_program_and_passes_path_as_argument() {
         let path = Path::new("C:\\docs\\报告.pdf");
         let (program, args) = open_command(path);
         #[cfg(target_os = "windows")]
         {
-            assert_eq!(program, "cmd");
-            assert_eq!(args.len(), 4);
-            assert_eq!(args[0], "/C");
-            assert_eq!(args[1], "start");
-            assert_eq!(args[2], "", "空标题占位");
-            assert_eq!(args[3], "\"C:\\docs\\报告.pdf\"", "含空格路径必须加引号");
+            // 不经 cmd.exe：路径作为独立参数，`%VAR%`／`^` 不会被二次解释。
+            assert_eq!(program, "explorer.exe");
+            assert_eq!(args, vec!["C:\\docs\\报告.pdf"]);
         }
         #[cfg(not(target_os = "windows"))]
         {

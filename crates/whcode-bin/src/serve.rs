@@ -2241,7 +2241,10 @@ fn busy_response() -> HttpResponse {
 /// 写请求的 `commandId` 幂等（T439／FR-810）在此收口：命中台账直接回放原响应，
 /// 未命中则路由，成功后记账；失败不记账（允许同 ID 重试）。非 JSON 体与无
 /// `commandId` 的请求保持原语义。
-#[allow(clippy::too_many_arguments)] // 8 个参数是正交的请求上下文；与 `respond_dispatch` 同形
+#[allow(
+    clippy::too_many_arguments,
+    reason = "8 个参数是正交的请求上下文（连接、turn 连接、原始请求、主体、安全、工作区、在途计数、附件）；收敛为结构体属独立重构，且与 respond_dispatch 同形"
+)]
 fn respond(
     conn: &mut Connection,
     turn_conn: &Arc<Mutex<Connection>>,
@@ -2310,7 +2313,10 @@ fn respond(
 }
 
 /// 路由实现（不含幂等台账；`respond` 已解析请求）。
-#[allow(clippy::too_many_arguments)] // 8 个参数是正交的请求上下文；与 `respond` 同形
+#[allow(
+    clippy::too_many_arguments,
+    reason = "8 个参数是正交的请求上下文；收敛为结构体属独立重构，且与 respond 同形"
+)]
 fn respond_dispatch(
     conn: &mut Connection,
     turn_conn: &Arc<Mutex<Connection>>,
@@ -2806,7 +2812,10 @@ fn ensure_automation_session(conn: &Connection, task_id: &str) -> Result<String,
 /// `dispatch_subagent_turn`／`subagent_result_from_outcome`）经 `subagent_turn_dispatches_in_subsession_and_completes`
 /// 端到端取证；serve-loop 编排驱动与父 turn 生成触发点是 T448 的剩余集成（登记不排期），
 /// 故原语标记 `#[allow(dead_code)]`（与本仓 spec.rs／config.rs 惯例一致），不静默绕过安全告警。
-#[allow(dead_code)]
+#[allow(
+    dead_code,
+    reason = "子代理派发原语由端到端测试取证；serve-loop 编排驱动属 T448 剩余集成（登记不排期）"
+)]
 fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
     format!("subagent:{parent_session}:{subagent_id}")
 }
@@ -2818,7 +2827,10 @@ fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
 /// # Errors
 ///
 /// 查询或建会话失败时返回 [`WhError`]（调用方记日志并跳过该子代理，不伪造成功）。
-#[allow(dead_code)]
+#[allow(
+    dead_code,
+    reason = "子代理派发原语由端到端测试取证；serve-loop 编排驱动属 T448 剩余集成（登记不排期）"
+)]
 fn ensure_subagent_session(
     conn: &Connection,
     parent_session: &str,
@@ -2852,7 +2864,10 @@ fn ensure_subagent_session(
 ///
 /// 在途受 `active_turns` 上界约束（ADR-106，与 HTTP／自动化 turn 共享）。占槽失败返回 `None`
 /// （调用方登记待派、下 tick 重试，不静默丢弃、不伪造）。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "参数是正交的派发上下文（派发记录、父会话、连接、turn 槽、审批面等）；收敛为结构体属独立重构"
+)]
 fn dispatch_subagent_turn(
     dispatch: &AutomationDispatch,
     parent_session: &str,
