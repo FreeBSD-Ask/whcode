@@ -472,13 +472,22 @@ mod tests {
     #[test]
     fn path_scope_rejects_escape_and_accepts_relative() {
         let root = Path::new("D:/WHCode");
-        assert!(within_root("artifacts/x.json", root).is_ok());
-        assert!(within_root("../evil.json", root).is_err());
-        assert!(within_root("D:/WHCode/artifacts/x.json", root).is_ok());
+        assert_eq!(
+            within_root("artifacts/x.json", root).expect("根内相对路径必须接受"),
+            root.join("artifacts/x.json"),
+            "根内相对路径保持规范化"
+        );
+        let error = within_root("../evil.json", root).expect_err("越界路径必须拒绝");
+        assert!(error.contains("路径越界"), "{error}");
+        // 盘符风格路径在 Windows 上是根内绝对路径，在 Unix 上按相对路径拼到根内。
+        within_root("D:/WHCode/artifacts/x.json", root)
+            .expect("盘符风格根内路径在两种平台都必须接受");
         // 平台无关的绝对越界路径：临时目录在根外（Windows／Unix 均为绝对路径）。
         // 不用盘符路径——`D:/...` 只在 Windows 上是绝对路径（FreeBSD 门禁）。
         let outside = std::env::temp_dir().join("whcode-smoke-elsewhere.json");
-        assert!(within_root(outside.to_str().expect("UTF-8"), root).is_err());
+        let error =
+            within_root(outside.to_str().expect("UTF-8"), root).expect_err("根外绝对路径必须拒绝");
+        assert!(error.contains("路径越界"), "{error}");
     }
 
     #[test]

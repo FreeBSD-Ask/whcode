@@ -914,7 +914,13 @@ mod tests {
     enum ClientError {
         AuthRejected,
         /// 传输层失败（载荷仅用于诊断输出）。
-        Transport(#[allow(dead_code)] russh::Error),
+        Transport(
+            #[allow(
+                dead_code,
+                reason = "保留 russh 原始错误用于 Debug 诊断；当前测试只区分认证拒绝与传输失败，未读取载荷"
+            )]
+            russh::Error,
+        ),
     }
 
     /// 连接 + 公钥认证 + 打开通道 + exec + 收集输出 + 显式断开。
@@ -1095,8 +1101,10 @@ mod tests {
         );
 
         running.handle().shutdown("测试结束".to_string());
-        let drained = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
-        assert!(drained.is_ok(), "服务端应响应关闭并退出");
+        tokio::time::timeout(Duration::from_secs(5), &mut running)
+            .await
+            .expect("服务端应在 5 s 内响应关闭请求并退出")
+            .expect("服务端任务必须正常结束（不得 panic 或报错）");
     }
 
     #[tokio::test]
@@ -1588,8 +1596,10 @@ mod tests {
         assert_eq!(closed, opened, "每次断开都必须归还并登记关闭：{audit:?}");
 
         running.handle().shutdown("测试结束".to_string());
-        let drained = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
-        assert!(drained.is_ok(), "服务端应响应关闭并退出");
+        tokio::time::timeout(Duration::from_secs(5), &mut running)
+            .await
+            .expect("服务端应在 5 s 内响应关闭请求并退出")
+            .expect("服务端任务必须正常结束（不得 panic 或报错）");
     }
 
     #[tokio::test]

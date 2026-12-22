@@ -595,11 +595,10 @@ mod tests {
     /// T109：Windows 上 taskkill 路径可用（对无效 PID 返回结构化错误不 panic）。
     #[test]
     fn terminate_tree_reports_invalid_pid_as_error() {
-        let result = terminate_tree(u32::MAX);
         // 本机（Windows）：taskkill 对无效 PID 非零退出 → Err；其他平台：目标校验拒绝。
-        assert!(result.is_err(), "无效 PID 必须返回错误而非 panic");
+        let err = terminate_tree(u32::MAX).expect_err("无效 PID 必须返回错误而非 panic");
+        assert_eq!(err.code, whcode_domain::ErrorCode::IoError, "{err}");
         if cfg!(target_os = "windows") {
-            let err = result.expect_err("无效 PID");
             assert!(err.to_string().contains("taskkill"), "{err}");
         }
     }
@@ -669,12 +668,18 @@ mod tests {
     #[test]
     fn process_group_target_rejects_zero_and_overflow() {
         for pid in [0u32, i32::MAX as u32 + 1, u32::MAX] {
-            assert!(ensure_group_target(pid).is_err(), "PID {pid} 必须被拒绝");
+            let err = ensure_group_target(pid).expect_err("非法进程组目标必须被拒绝");
+            assert_eq!(
+                err.code,
+                whcode_domain::ErrorCode::IoError,
+                "PID {pid}：{err}"
+            );
+            assert!(
+                err.message.contains("不能作为进程组目标"),
+                "PID {pid}：{err}"
+            );
         }
-        assert!(
-            ensure_group_target(1).is_ok(),
-            "PID 1 是合法数值（是否可信号取决于权限）"
-        );
+        ensure_group_target(1).expect("PID 1 是合法数值（是否可信号取决于权限）");
     }
 
     /// Check 109／201（平台侧）：配置进程组后仍能正常启动，且整树终止后无残留。

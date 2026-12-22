@@ -610,7 +610,11 @@ mod tests {
 
         assert!(!io.is_handshaking(), "明文连接不在握手中");
         assert!(!io.has_pending_output(), "明文无 TLS 待写缓冲");
-        assert!(io.peer_addr().is_ok(), "对端地址必须可读");
+        assert_eq!(
+            io.peer_addr().expect("对端地址必须可读"),
+            peer.local_addr().expect("客户端本地地址"),
+            "服务端看到的对端必须是客户端地址"
+        );
         let mut buf = [0u8; 16];
         assert_eq!(
             io.read_plain(&mut buf).expect_err("空连接读").kind(),

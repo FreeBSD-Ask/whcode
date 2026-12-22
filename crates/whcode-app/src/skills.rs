@@ -656,20 +656,29 @@ let sample = \"[示例](fake.md)\";
         );
 
         // 已存在目标不覆盖。
-        assert!(
-            import_external_skill(&dir, &source, "review", ImportMode::Copy).is_err(),
+        assert_eq!(
+            import_external_skill(&dir, &source, "review", ImportMode::Copy)
+                .expect_err("目标已存在必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "目标已存在必须拒绝"
         );
         // 坏源：无 SKILL.md。
         let empty = dir.join("external/empty");
         std::fs::create_dir_all(&empty).expect("建目录");
-        assert!(
-            import_external_skill(&dir, &empty, "empty", ImportMode::Copy).is_err(),
+        assert_eq!(
+            import_external_skill(&dir, &empty, "empty", ImportMode::Copy)
+                .expect_err("无 SKILL.md 必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "无 SKILL.md 必须拒绝"
         );
         // 目标名非法。
-        assert!(
-            import_external_skill(&dir, &source, "../evil", ImportMode::Copy).is_err(),
+        assert_eq!(
+            import_external_skill(&dir, &source, "../evil", ImportMode::Copy)
+                .expect_err("目录穿越目标名必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "目录穿越目标名必须拒绝"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -689,8 +698,11 @@ let sample = \"[示例](fake.md)\";
         for index in 0..MAX_IMPORT_FILES + 2 {
             std::fs::write(source.join(format!("f{index:03}.txt")), "x").expect("写文件");
         }
-        assert!(
-            import_external_skill(&dir, &source, "big", ImportMode::Copy).is_err(),
+        assert_eq!(
+            import_external_skill(&dir, &source, "big", ImportMode::Copy)
+                .expect_err("文件数超限必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "文件数超限必须拒绝"
         );
         let _ = std::fs::remove_dir_all(&dir);

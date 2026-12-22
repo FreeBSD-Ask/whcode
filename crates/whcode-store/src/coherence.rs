@@ -361,7 +361,8 @@ mod tests {
         let runs = list_runs(&conn, 10).expect("列表");
         assert_eq!(runs.len(), 2);
         assert_eq!(runs[0].phase, CoherencePhase::Mid);
-        assert!(list_runs(&conn, 0).is_err());
+        let err = list_runs(&conn, 0).expect_err("limit 为 0 必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
     }
 
     #[test]

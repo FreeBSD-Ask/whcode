@@ -857,7 +857,8 @@ mod tests {
         );
         assert_eq!(state.queue_mut(id).expect("在册").len(), 1);
         let oversized = "x".repeat(security::MAX_MESSAGE_BYTES + 1);
-        assert!(state.push_text(id, &oversized).is_err(), "超限必须拒绝");
+        let err = state.push_text(id, &oversized).expect_err("超限必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
         assert!(!state.push_text(ClientId(999), "{}").expect("未知连接"));
     }
 }

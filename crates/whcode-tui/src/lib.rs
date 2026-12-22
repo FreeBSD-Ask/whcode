@@ -191,7 +191,10 @@ pub trait ChatExecutor: Send + Sync {
     /// # Errors
     ///
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
-    #[allow(clippy::too_many_arguments)] // 与 GUI's `GuiLlmExecutor` 同形（装配根一者实现两者）
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "trait 方法签名与 GUI 的 GuiLlmExecutor 同形（装配根一者实现两者），参数是同一流式 turn 的正交上下文；收敛为结构体需同时改两个前端契约"
+    )]
     fn run_streaming(
         &self,
         session_id: &str,
@@ -839,7 +842,10 @@ struct LoopCore<'a> {
 impl<'a> LoopCore<'a> {
     /// 构造入参为装配根逐项注入（执行器三口径＋文本层＋主题＋尺寸），与
     /// `run_turn_with_approval` 同例显式豁免参数数门限（ADR-087）。
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "装配根逐项注入的正交依赖（执行器三口径、文本层、主题、尺寸）；收敛为结构体属独立重构，且与 run_turn_with_approval 同例（ADR-087）"
+    )]
     fn new(
         source: &'a dyn ViewSource,
         executor: Option<&'a dyn CommandExecutor>,
@@ -2346,7 +2352,10 @@ fn column_header(view: ViewId, texts: &I18n, width: usize, rtl: bool) -> String 
 /// 帧内分配只与终端尺寸相关（列投影行数 = 主面板高度）。
 /// 帧装配内部签名较宽（状态/快照/会话/双反馈行/Chat 快照/主题/文本层），
 /// 均为同源数据直通——与 `run_turn_with_approval` 同例显式豁免（ADR-087）。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "帧装配参数均为同源数据直通（状态、快照、会话、反馈行、Chat 快照、主题、文本层）；收敛为结构体属独立重构，且与 run_turn_with_approval 同例（ADR-087）"
+)]
 fn draw_frame(
     frame: &mut ratatui::Frame<'_>,
     state: &TuiState,

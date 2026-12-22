@@ -104,10 +104,13 @@ fn tighten_windows_acl(path: &Path, recursive: bool) -> Result<(), WhError> {
         command.arg("/T");
     }
     crate::process::configure_child_window(&mut command);
+    // 错误文案不插值路径：证书库路径被静态分析判为敏感值（AGENTS §5.2；
+    // 路径本身不是秘密，但任由“敏感命名的值进日志”的先例扩散比少一条路径更糟）。
+    // icacls 失败时其 stderr（detail）通常已含目标路径，可诊断性由它承担。
     let output = command.output().map_err(|err| {
         WhError::new(
             whcode_domain::ErrorCode::IoError,
-            format!("执行 icacls 收紧 {} 的 ACL 失败：{err}", path.display()),
+            format!("执行 icacls 收紧私有对象 ACL 失败：{err}"),
         )
     })?;
     if output.status.success() {
@@ -116,19 +119,12 @@ fn tighten_windows_acl(path: &Path, recursive: bool) -> Result<(), WhError> {
     let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
     if !volume_supports_acl(path) {
         // 非 NTFS 卷没有 ACL 概念：权限由文件系统本身决定，收紧不可能也无损失。
-        eprintln!(
-            "whcode: 卷不支持 ACL，跳过权限收紧（{}）：{}",
-            path.display(),
-            detail
-        );
+        eprintln!("whcode: 卷不支持 ACL，跳过权限收紧：{detail}");
         return Ok(());
     }
     Err(WhError::new(
         whcode_domain::ErrorCode::IoError,
-        format!(
-            "收紧 {} 的 Windows ACL 失败：{detail}；确认当前用户为文件所有者且卷为 NTFS",
-            path.display()
-        ),
+        format!("收紧 Windows ACL 失败：{detail}；确认当前用户为对象所有者且卷为 NTFS"),
     ))
 }
 

@@ -235,26 +235,29 @@ mod tests {
 
         let mut zero = row("zero");
         zero.interval_ms = 0;
-        assert!(replace_all(&mut conn, &[zero]).is_err(), "间隔 0");
+        let err = replace_all(&mut conn, &[zero]).expect_err("间隔 0");
+        assert_eq!(err.code, ErrorCode::InvalidState, "间隔 0：{err}");
 
         let mut retries = row("retries");
         retries.max_retries = MAX_RETRIES_CAP + 1;
-        assert!(replace_all(&mut conn, &[retries]).is_err(), "重试上限越界");
+        let err = replace_all(&mut conn, &[retries]).expect_err("重试上限越界");
+        assert_eq!(err.code, ErrorCode::InvalidState, "重试上限越界：{err}");
 
         let mut long = row("long");
         long.prompt = "x".repeat(MAX_PROMPT_CHARS + 1);
-        assert!(replace_all(&mut conn, &[long]).is_err(), "提示超长");
+        let err = replace_all(&mut conn, &[long]).expect_err("提示超长");
+        assert_eq!(err.code, ErrorCode::InvalidState, "提示超长：{err}");
 
-        assert!(
-            replace_all(&mut conn, &[row("a"), row("a")]).is_err(),
-            "重复 ID"
-        );
-        assert!(replace_all(&mut conn, &[row("")]).is_err(), "空 ID");
+        let err = replace_all(&mut conn, &[row("a"), row("a")]).expect_err("重复 ID");
+        assert_eq!(err.code, ErrorCode::InvalidState, "重复 ID：{err}");
+        let err = replace_all(&mut conn, &[row("")]).expect_err("空 ID");
+        assert_eq!(err.code, ErrorCode::InvalidState, "空 ID：{err}");
 
         let too_many: Vec<AutomationRow> = (0..=MAX_TASKS)
             .map(|index| row(&format!("t{index}")))
             .collect();
-        assert!(replace_all(&mut conn, &too_many).is_err(), "行数上限");
+        let err = replace_all(&mut conn, &too_many).expect_err("行数上限");
+        assert_eq!(err.code, ErrorCode::InvalidState, "行数上限：{err}");
 
         let rows = list(&conn).expect("读取");
         assert_eq!(rows, vec![row("keep")], "失败不得留下半更新");

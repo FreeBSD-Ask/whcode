@@ -2975,7 +2975,11 @@ mod tests {
         );
         assert!(empty.is_err(), "空说明在预览阶段即拒绝");
 
-        for bad in ["../escape.rs", "/etc/passwd", "a\nb.rs"] {
+        for (bad, needle) in [
+            ("../escape.rs", "工作区相对路径"),
+            ("/etc/passwd", "工作区相对路径"),
+            ("a\nb.rs", "控制字符"),
+        ] {
             let result = execute(
                 &Command::Session {
                     command: SessionCommand::GitStage {
@@ -2986,7 +2990,12 @@ mod tests {
                 &workspace,
                 &texts,
             );
-            assert!(result.is_err(), "{bad:?} 必须拒绝");
+            let err = result.expect_err("非法暂存路径必须拒绝");
+            assert_eq!(err.code, ErrorCode::InvalidState, "{bad:?}: {err}");
+            assert!(
+                err.message.contains(needle),
+                "{bad:?} 的错误消息必须指明原因（期望包含 {needle:?}）：{err}"
+            );
         }
     }
 

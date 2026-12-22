@@ -583,10 +583,11 @@ mod tests {
     fn cert_pem_extracts_first_block() {
         let pem = "-----BEGIN CERTIFICATE-----\nSGVsbG8sIHdvcmxkIQ==\n-----END CERTIFICATE-----\n";
         assert_eq!(parse_cert_pem(pem).unwrap(), b"Hello, world!");
-        assert!(parse_cert_pem("no markers here").is_err());
-        assert!(
-            parse_cert_pem("-----BEGIN CERTIFICATE-----\nYW*J\n-----END CERTIFICATE-----").is_err()
-        );
+        let error = parse_cert_pem("no markers here").expect_err("无 PEM 标记必须拒绝");
+        assert!(error.contains("起始标记"), "{error}");
+        let error = parse_cert_pem("-----BEGIN CERTIFICATE-----\nYW*J\n-----END CERTIFICATE-----")
+            .expect_err("非法 base64 必须拒绝");
+        assert!(error.contains("非法 base64"), "{error}");
     }
 
     #[test]

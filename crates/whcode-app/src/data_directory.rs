@@ -148,15 +148,16 @@ mod tests {
     #[test]
     fn same_or_nested_paths_are_rejected() {
         let source = Path::new("/data/whcode");
-        assert!(plan_migration(source, source, 1).is_err(), "同目录拒绝");
-        assert!(
-            plan_migration(source, Path::new("/data/whcode/inner"), 1).is_err(),
-            "目标在源内拒绝"
-        );
-        assert!(
-            plan_migration(source, Path::new("/data"), 1).is_err(),
-            "源在目标内拒绝"
-        );
+        let err = plan_migration(source, source, 1).expect_err("同目录拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+        assert!(err.message.contains("相同"), "{}", err.message);
+        let err =
+            plan_migration(source, Path::new("/data/whcode/inner"), 1).expect_err("目标在源内拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+        assert!(err.message.contains("源目录内"), "{}", err.message);
+        let err = plan_migration(source, Path::new("/data"), 1).expect_err("源在目标内拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+        assert!(err.message.contains("目标目录内"), "{}", err.message);
         // 前缀相似但不是组件包含，必须允许。
         assert!(plan_migration(source, Path::new("/data/whcode2"), 1).is_ok());
     }
@@ -166,7 +167,13 @@ mod tests {
     fn version_and_empty_paths_are_rejected() {
         let err = plan_migration(Path::new("/a"), Path::new("/b"), 2).expect_err("版本不符");
         assert!(err.message.contains("版本"), "{}", err.message);
-        assert!(plan_migration(Path::new(""), Path::new("/b"), 1).is_err());
-        assert!(plan_migration(Path::new("/a"), Path::new(""), 1).is_err());
+        for (source, target) in [
+            (Path::new(""), Path::new("/b")),
+            (Path::new("/a"), Path::new("")),
+        ] {
+            let err = plan_migration(source, target, 1).expect_err("空路径必须拒绝");
+            assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+            assert!(err.message.contains("不得为空"), "{}", err.message);
+        }
     }
 }

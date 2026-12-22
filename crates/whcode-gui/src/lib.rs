@@ -255,7 +255,10 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// # Errors
     ///
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "trait 方法签名由 GuiLlmExecutor 契约固定，参数是同一 turn 的正交上下文（会话、剖面、模型、提示、请求 ID、附件、进度、观察者、审批）；收敛为结构体需改 trait 契约"
+    )]
     fn run_with_progress(
         &self,
         session_id: &str,

@@ -583,8 +583,9 @@ mod tests {
                 token_count: None,
                 parent_id: None,
             }],
-        );
-        assert!(err.is_err(), "超限必须失败");
+        )
+        .expect_err("超限必须失败");
+        assert_eq!(err.code, ErrorCode::InvalidState, "正文超限：{err}");
         let after: i64 = conn
             .query_row("SELECT COUNT(*) FROM events", [], |row| row.get(0))
             .expect("计数");

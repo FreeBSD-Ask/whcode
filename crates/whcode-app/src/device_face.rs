@@ -135,14 +135,20 @@ mod tests {
         permissions.grant(DeviceCapability::Browser, 42);
         assert!(permissions.require(DeviceCapability::Browser).is_ok());
         assert_eq!(permissions.granted_at(DeviceCapability::Browser), Some(42));
-        assert!(
-            permissions.require(DeviceCapability::Cua).is_err(),
+        assert_eq!(
+            permissions
+                .require(DeviceCapability::Cua)
+                .expect_err("授权浏览器不隐含 CUA")
+                .code,
+            ErrorCode::PermissionDenied,
             "授权浏览器不隐含 CUA"
         );
-        assert!(
+        assert_eq!(
             permissions
                 .require(DeviceCapability::DeviceSimulator)
-                .is_err()
+                .expect_err("未授权能力必须拒绝")
+                .code,
+            ErrorCode::PermissionDenied
         );
     }
 
@@ -151,7 +157,13 @@ mod tests {
         let mut permissions = DevicePermissions::new();
         permissions.grant(DeviceCapability::Cua, 7);
         assert!(permissions.revoke(DeviceCapability::Cua));
-        assert!(permissions.require(DeviceCapability::Cua).is_err());
+        assert_eq!(
+            permissions
+                .require(DeviceCapability::Cua)
+                .expect_err("撤销后必须立即拒绝")
+                .code,
+            ErrorCode::PermissionDenied
+        );
         assert!(
             !permissions.revoke(DeviceCapability::Cua),
             "重复撤销返回 false"

@@ -28,7 +28,10 @@ use super::json::{self, Json};
 use super::paths::{native_separators, safe_path as confined_path};
 
 // 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(clippy::duplicate_mod)]
+#[allow(
+    clippy::duplicate_mod,
+    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
+)]
 #[path = "../../util.rs"]
 mod util;
 
@@ -1442,14 +1445,27 @@ mod tests {
     fn safe_path_allows_base_and_descendants_only() {
         let base = temp_dir("safe-path");
         let inside = base.join("target").join("dist").join("x.zip");
-        assert!(safe_path(&inside.display().to_string(), &base).is_ok());
-        assert!(safe_path(&base.display().to_string(), &base).is_ok());
+        let resolved = safe_path(&inside.display().to_string(), &base);
+        let inside_resolved = resolved.expect("基准内的新文件路径必须接受");
+        assert!(
+            inside_resolved.ends_with("target/dist/x.zip"),
+            "接受时必须保持相对结构：{}",
+            inside_resolved.display()
+        );
+        let resolved = safe_path(&base.display().to_string(), &base);
+        let base_resolved = resolved.expect("基准目录自身必须接受");
+        assert!(
+            base_resolved.ends_with(base.file_name().expect("基准有目录名")),
+            "基准目录自身应解析为自身：{}",
+            base_resolved.display()
+        );
         let outside = base
             .parent()
             .expect("临时目录有父目录")
             .join("outside-whcode-check")
             .join("x.zip");
-        assert!(safe_path(&outside.display().to_string(), &base).is_err());
+        let error = safe_path(&outside.display().to_string(), &base).expect_err("越界必须拒绝");
+        assert!(error.contains("路径越界"), "{error}");
         let _ = fs::remove_dir_all(&base);
     }
 

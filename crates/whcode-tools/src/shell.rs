@@ -1106,12 +1106,15 @@ mod tests {
         );
         assert!(output.content.contains("running"), "{}", output.content);
         assert!(!output.truncated);
-        assert!(
-            governance
-                .executor
-                .task_output("BG-1", MAX_TASK_TAIL_BYTES)
-                .is_ok(),
-            "任务必须已登记"
+        let snapshot = governance
+            .executor
+            .task_output("BG-1", MAX_TASK_TAIL_BYTES)
+            .expect("任务必须已登记");
+        assert_eq!(snapshot.task_id, "BG-1", "任务 ID 必须原样返回");
+        assert_eq!(
+            snapshot.status,
+            TaskStatus::Running,
+            "刚启动的后台任务应处于运行态"
         );
     }
 

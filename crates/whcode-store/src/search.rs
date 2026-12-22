@@ -433,16 +433,13 @@ mod tests {
     #[test]
     fn validation_rejects_empty_and_overlong_and_zero_limit() {
         let conn = fixture();
-        assert!(
-            search_messages(&conn, "  ", 10).is_err(),
-            "空搜索词必须拒绝"
-        );
+        let err = search_messages(&conn, "  ", 10).expect_err("空搜索词必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "空搜索词：{err}");
         let long = "x".repeat(MAX_SEARCH_NEEDLE_CHARS + 1);
-        assert!(
-            search_messages(&conn, &long, 10).is_err(),
-            "超长搜索词必须拒绝"
-        );
-        assert!(search_messages(&conn, "x", 0).is_err(), "limit=0 必须拒绝");
+        let err = search_messages(&conn, &long, 10).expect_err("超长搜索词必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "超长搜索词：{err}");
+        let err = search_messages(&conn, "x", 0).expect_err("limit=0 必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "limit=0：{err}");
     }
 
     #[test]

@@ -715,7 +715,13 @@ mod tests {
     #[test]
     fn std_runner_rejects_empty_argv() {
         let mut runner = StdCommandRunner;
-        assert!(runner.run(&[]).is_err());
-        assert!(runner.run(&["".to_string()]).is_err());
+        assert_eq!(
+            runner.run(&[]).expect_err("空 argv 必须拒绝"),
+            "命令 argv 为空，拒绝执行"
+        );
+        assert_eq!(
+            runner.run(&["".to_string()]).expect_err("空程序名必须拒绝"),
+            "命令程序名为空，拒绝执行"
+        );
     }
 }

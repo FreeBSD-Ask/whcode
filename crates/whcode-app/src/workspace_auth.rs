@@ -464,7 +464,11 @@ mod tests {
         let (store, _workspace, store_path) = temp_store("corrupt");
         std::fs::create_dir_all(store_path.parent().expect("父")).expect("建目录");
         std::fs::write(&store_path, b"{not json").expect("写坏文件");
-        assert!(store.load().is_err(), "损坏清单必须报错");
+        assert_eq!(
+            store.load().expect_err("损坏清单必须报错").code,
+            ErrorCode::ParseError,
+            "损坏清单必须报错"
+        );
         std::fs::write(&store_path, br#"{"version":99,"workspaces":{}}"#).expect("写版本");
         let err = store.load().expect_err("未知版本必须报错");
         assert_eq!(err.code, ErrorCode::InvalidState);

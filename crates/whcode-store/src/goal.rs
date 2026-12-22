@@ -145,7 +145,10 @@ pub fn record_goal_verification_started(
 /// # Errors
 ///
 /// 会话为空、终态非法、数据库写入失败时返回错误。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "验证终态事件的字段与事件载荷一一对应（ADR-122）；拆成结构体会给所有调用方增加样板，且字段本身有独立语义"
+)]
 pub fn record_goal_verification_finished(
     conn: &Connection,
     session_id: &str,

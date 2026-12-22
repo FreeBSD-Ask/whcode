@@ -282,9 +282,9 @@ mod tests {
         }
         let _ = stash.insert("S-1", "last.png", vec![1]).expect("可容纳");
         assert_eq!(stash.len(), STASH_MAX_ENTRIES);
-        assert!(
-            stash.resolve("S-1", &[first]).is_err(),
-            "最旧条目必须被回收"
-        );
+        let err = stash
+            .resolve("S-1", &[first])
+            .expect_err("最旧条目必须被回收");
+        assert_eq!(err.code, ErrorCode::NotFound, "{err}");
     }
 }

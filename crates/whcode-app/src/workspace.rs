@@ -579,15 +579,20 @@ mod tests {
         assert!(!none.is_repository);
         assert_eq!(none.changed(), 0);
         assert_eq!(none.root, "D:/ws");
-        assert!(
-            parse_porcelain_v2("# branch.head main\n1 .M\0evil\n").is_err(),
-            "NUL 拒绝"
-        );
         let long = format!("1 .M {}\n", "x".repeat(MAX_STATUS_LINE_CHARS + 1));
-        assert!(parse_porcelain_v2(&long).is_err(), "超长单行拒绝");
         // 忽略项不产生条目，确保命中的是行数上限而不是条目上限。
         let many = "! ignored\n".repeat(MAX_STATUS_LINES + 1);
-        assert!(parse_porcelain_v2(&many).is_err(), "超行数拒绝");
+        for (stdout, what) in [
+            ("# branch.head main\n1 .M\0evil\n", "NUL"),
+            (long.as_str(), "超长单行"),
+            (many.as_str(), "超行数"),
+        ] {
+            assert_eq!(
+                parse_porcelain_v2(stdout).expect_err(what).code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{what}必须拒绝"
+            );
+        }
     }
 
     /// T465 续：变更条目保留状态码、重命名原路径、冲突与未跟踪标记；忽略项不入列。
@@ -649,7 +654,12 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
         assert_eq!(summary.counts, vec![1, 1]);
         let clamped = file_change_summary(&conn, &policy, &actor, &session.id, 1).expect("上限");
         assert_eq!(clamped.files, vec!["src/b.rs"]);
-        assert!(file_change_summary(&conn, &policy, &actor, "S-missing", 8).is_err());
+        assert_eq!(
+            file_change_summary(&conn, &policy, &actor, "S-missing", 8)
+                .expect_err("不存在的会话必须报错")
+                .code,
+            whcode_domain::ErrorCode::NotFound
+        );
     }
 
     /// T465：暂存路径必须工作区相对、无控制字符、有界；结果排序去重并统一分隔符。
@@ -662,15 +672,26 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
         ])
         .expect("合法路径");
         assert_eq!(normalized, vec!["src/a.rs", "src/b.rs"]);
-        assert!(validate_stage_paths(&[]).is_err());
+        assert_eq!(
+            validate_stage_paths(&[]).expect_err("空列表必须拒绝").code,
+            whcode_domain::ErrorCode::InvalidState
+        );
         for bad in ["/etc/passwd", "../escape.rs", "a\nb.rs", "a\0b.rs", ""] {
-            assert!(
-                validate_stage_paths(&[bad.to_string()]).is_err(),
+            assert_eq!(
+                validate_stage_paths(&[bad.to_string()])
+                    .expect_err(bad)
+                    .code,
+                whcode_domain::ErrorCode::InvalidState,
                 "{bad:?} 必须拒绝"
             );
         }
         let too_many = vec!["a".to_string(); MAX_STAGE_PATHS + 1];
-        assert!(validate_stage_paths(&too_many).is_err());
+        assert_eq!(
+            validate_stage_paths(&too_many)
+                .expect_err("超限必须拒绝")
+                .code,
+            whcode_domain::ErrorCode::InvalidState
+        );
     }
 
     /// T465：提交说明去空白后非空、有界、允许换行与制表符但拒绝其它控制字符。
@@ -684,10 +705,18 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
             validate_commit_message("标题\n\n正文\t细节").expect("允许换行与制表"),
             "标题\n\n正文\t细节"
         );
-        assert!(validate_commit_message("   ").is_err());
-        assert!(validate_commit_message("a\0b").is_err());
         let long = "字".repeat(MAX_COMMIT_MESSAGE_CHARS + 1);
-        assert!(validate_commit_message(&long).is_err());
+        for (message, what) in [
+            ("   ", "空白说明"),
+            ("a\0b", "控制字符"),
+            (long.as_str(), "超长说明"),
+        ] {
+            assert_eq!(
+                validate_commit_message(message).expect_err(what).code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{what}必须拒绝"
+            );
+        }
     }
 
     /// T465：提交预览只校验——不审计、不执行；非法说明同样在预览阶段拒绝。
@@ -706,8 +735,11 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
             .query_row("SELECT count(*) FROM audit", [], |row| row.get(0))
             .expect("审计计数");
         assert_eq!(audited, 0, "预览不写审计");
-        assert!(
-            commit(&conn, &policy, &actor, workspace, "   ", false).is_err(),
+        assert_eq!(
+            commit(&conn, &policy, &actor, workspace, "   ", false)
+                .expect_err("空说明在预览阶段即拒绝")
+                .code,
+            whcode_domain::ErrorCode::InvalidState,
             "空说明在预览阶段即拒绝"
         );
     }
@@ -721,8 +753,11 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
         let actor = actor_with_all_capabilities("tester");
         let workspace = Path::new("D:/ws");
         for bad in ["../escape.rs", "/etc/passwd", "a\nb.rs"] {
-            assert!(
-                stage_paths(&conn, &policy, &actor, workspace, &[bad.to_string()], true).is_err(),
+            assert_eq!(
+                stage_paths(&conn, &policy, &actor, workspace, &[bad.to_string()], true)
+                    .expect_err(bad)
+                    .code,
+                whcode_domain::ErrorCode::InvalidState,
                 "{bad:?} 必须拒绝"
             );
         }

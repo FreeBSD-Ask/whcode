@@ -704,6 +704,7 @@ impl whcode_gui::ModelEditor for StoreModelEditor {
 #[cfg(test)]
 mod model_editor_tests {
     use super::*;
+    use whcode_domain::ErrorCode;
     use whcode_gui::ModelEditor as _;
 
     fn draft(name: &str) -> whcode_gui::ModelDraft {
@@ -744,10 +745,7 @@ mod model_editor_tests {
             has_model && has_key,
             "写回的 profiles.json 应含模型名与密钥键名"
         );
-        assert!(
-            ProviderRegistry::from_json(&raw).is_ok(),
-            "写出的配置必须能被加载器接受"
-        );
+        let _registry = ProviderRegistry::from_json(&raw).expect("写出的配置必须能被加载器接受");
         let err = editor.add(&draft("local-test")).expect_err("重名必须拒绝");
         assert!(err.message.contains("已存在"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -761,15 +759,23 @@ mod model_editor_tests {
             path: dir.join("profiles.json"),
         };
         let mut empty_name = draft("");
-        assert!(editor.add(&empty_name).is_err());
+        let err = editor.add(&empty_name).expect_err("空名称必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("模型名称"), "{err}");
         empty_name.name = "x".to_string();
         empty_name.base_url = String::new();
-        assert!(editor.add(&empty_name).is_err());
+        let err = editor.add(&empty_name).expect_err("空端点必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("端点"), "{err}");
         let mut local = draft("ollama-local");
         local.protocol = "ollama".to_string();
         local.base_url = "http://127.0.0.1:11434".to_string();
         local.credential_env = String::new();
-        assert!(editor.add(&local).is_ok(), "Ollama 不应要求密钥变量名");
+        assert_eq!(
+            editor.add(&local).expect("Ollama 不应要求密钥变量名"),
+            dir.join("profiles.json").display().to_string(),
+            "Ollama 剖面也必须落盘到 profiles.json"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

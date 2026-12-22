@@ -1149,8 +1149,13 @@ mod tests {
     #[test]
     fn path_scope_rejects_escape() {
         let root = Path::new("D:/WHCode");
-        assert!(within_root("artifacts/x.json", root).is_ok());
-        assert!(within_root("../evil.json", root).is_err());
+        assert_eq!(
+            within_root("artifacts/x.json", root).expect("根内路径必须接受"),
+            root.join("artifacts/x.json"),
+            "根内路径保持规范化"
+        );
+        let error = within_root("../evil.json", root).expect_err("越界路径必须拒绝");
+        assert!(error.contains("路径越界"), "{error}");
     }
 
     #[test]

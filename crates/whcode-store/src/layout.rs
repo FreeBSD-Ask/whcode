@@ -184,20 +184,25 @@ mod tests {
             validate(&bad).expect_err("焦点越界").code,
             ErrorCode::InvalidState
         );
+
+        let reject = |layout: &LayoutRow, label: &str| {
+            let err = validate(layout).expect_err(label);
+            assert_eq!(err.code, ErrorCode::InvalidState, "{label}：{err}");
+        };
         let mut bad = replaced.clone();
         bad.pane_count = 5;
-        assert!(validate(&bad).is_err(), "窗格数超限必须拒绝");
+        reject(&bad, "窗格数超限必须拒绝");
         let mut bad = replaced.clone();
         bad.sessions = vec![Some("S-a".into()), Some("S-b".into())];
-        assert!(validate(&bad).is_err(), "清单长度不一致必须拒绝");
+        reject(&bad, "清单长度不一致必须拒绝");
         let mut bad = replaced.clone();
         bad.widths = vec![0.0];
-        assert!(validate(&bad).is_err(), "非正宽度必须拒绝");
+        reject(&bad, "非正宽度必须拒绝");
         let mut bad = replaced.clone();
         bad.sessions = vec![Some("  ".into())];
-        assert!(validate(&bad).is_err(), "空会话标识必须拒绝");
+        reject(&bad, "空会话标识必须拒绝");
         let mut bad = replaced;
         bad.sessions = vec![Some("x".repeat(MAX_LAYOUT_SESSION_CHARS + 1))];
-        assert!(validate(&bad).is_err(), "超长会话标识必须拒绝");
+        reject(&bad, "超长会话标识必须拒绝");
     }
 }

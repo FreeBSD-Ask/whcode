@@ -12,7 +12,6 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use whcode_domain::{ErrorCode, WhError};
 
 /// 信任清单文件名（用户配置目录下）。
@@ -173,13 +172,7 @@ fn store_inside_workspace(store: &Path, workspace: &Path) -> bool {
 }
 
 fn config_hash(bytes: &[u8]) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    hasher
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    whcode_domain::hash::Sha256Hex::digest_hex(bytes)
 }
 
 fn workspace_config_hash(workspace: &Path) -> Result<Option<String>, WhError> {

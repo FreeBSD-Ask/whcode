@@ -22,7 +22,6 @@ use std::path::{Path, PathBuf};
 
 use duckdb::Connection;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use whcode_domain::{ErrorCode, WhError};
 
 use crate::schema::schema_version;
@@ -74,15 +73,6 @@ impl BackupRecord {
 
 fn backup_err(context: &str, err: impl std::fmt::Display) -> WhError {
     WhError::new(ErrorCode::IoError, format!("{context}：{err}"))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        use std::fmt::Write as _;
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
 }
 
 /// 备份文件路径：`<库文件名>.v<四位版本>-<十三位毫秒>.bak`。
@@ -336,7 +326,7 @@ fn copy_with_sha256(source: &Path, destination: &Path) -> Result<(u64, String), 
     let mut writer = whcode_platform::create_private_file(destination).map_err(|err| {
         WhError::new(ErrorCode::IoError, format!("创建备份文件：{}", err.message))
     })?;
-    let mut hasher = Sha256::new();
+    let mut hasher = whcode_domain::hash::Sha256Hex::new();
     let mut buffer = vec![0_u8; BACKUP_BUFFER_BYTES];
     let mut total: u64 = 0;
     loop {
@@ -355,7 +345,7 @@ fn copy_with_sha256(source: &Path, destination: &Path) -> Result<(u64, String), 
     writer
         .sync_all()
         .map_err(|err| backup_err("落盘备份", err))?;
-    Ok((total, hex(&hasher.finalize())))
+    Ok((total, hasher.finish_hex()))
 }
 
 fn hash_file(path: &Path) -> Result<(u64, String), WhError> {
@@ -369,7 +359,7 @@ fn hash_file(path: &Path) -> Result<(u64, String), WhError> {
             backup_err("打开备份文件", err)
         }
     })?;
-    let mut hasher = Sha256::new();
+    let mut hasher = whcode_domain::hash::Sha256Hex::new();
     let mut buffer = vec![0_u8; BACKUP_BUFFER_BYTES];
     let mut total: u64 = 0;
     loop {
@@ -382,7 +372,7 @@ fn hash_file(path: &Path) -> Result<(u64, String), WhError> {
         hasher.update(&buffer[..read]);
         total = total.saturating_add(read as u64);
     }
-    Ok((total, hex(&hasher.finalize())))
+    Ok((total, hasher.finish_hex()))
 }
 
 #[cfg(test)]

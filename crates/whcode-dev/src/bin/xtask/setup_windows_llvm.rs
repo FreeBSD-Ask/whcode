@@ -18,7 +18,10 @@ use std::time::Duration;
 use crate::child;
 
 // 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(clippy::duplicate_mod)]
+#[allow(
+    clippy::duplicate_mod,
+    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
+)]
 #[path = "../../util.rs"]
 mod util;
 

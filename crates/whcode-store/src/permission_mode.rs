@@ -117,15 +117,12 @@ mod tests {
     #[test]
     fn record_mode_validates_inputs() {
         let conn = migrated();
-        assert!(record_mode(&conn, " ", "yolo", "user").is_err(), "空会话");
-        assert!(
-            record_mode(&conn, "S-1", "auto", "user").is_err(),
-            "非法模式"
-        );
-        assert!(
-            record_mode(&conn, "S-1", "yolo", "model").is_err(),
-            "模型不得切换"
-        );
+        let err = record_mode(&conn, " ", "yolo", "user").expect_err("空会话");
+        assert_eq!(err.code, ErrorCode::InvalidState, "空会话：{err}");
+        let err = record_mode(&conn, "S-1", "auto", "user").expect_err("非法模式");
+        assert_eq!(err.code, ErrorCode::InvalidState, "非法模式：{err}");
+        let err = record_mode(&conn, "S-1", "yolo", "model").expect_err("模型不得切换");
+        assert_eq!(err.code, ErrorCode::InvalidState, "模型不得切换：{err}");
         // 会话存在性由应用层校验（与 plan 同一口径；DuckDB 不强制外键）。
     }
 
@@ -163,13 +160,15 @@ mod tests {
             [],
         )
         .expect("插入");
-        assert!(current_mode(&conn, "S-1").is_err(), "未知模式即损坏");
+        let err = current_mode(&conn, "S-1").expect_err("未知模式即损坏");
+        assert_eq!(err.code, ErrorCode::InvalidState, "未知模式：{err}");
         conn.execute(
             "UPDATE events SET payload_json = CAST('{\"source\":\"user\"}' AS JSON)::VARIANT
              WHERE seq = 1",
             [],
         )
         .expect("改写");
-        assert!(current_mode(&conn, "S-1").is_err(), "缺少 mode 即不可判定");
+        let err = current_mode(&conn, "S-1").expect_err("缺少 mode 即不可判定");
+        assert_eq!(err.code, ErrorCode::InvalidState, "缺少 mode：{err}");
     }
 }

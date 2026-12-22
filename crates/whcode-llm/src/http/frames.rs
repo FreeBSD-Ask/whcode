@@ -271,7 +271,11 @@ mod tests {
         assert_eq!(fs[0].data, "{\"a\":1}");
         assert_eq!(fs[1].data, "{\"b\":2}\n{\"c\":3}", "多行 data 以 \\n 拼接");
         assert_eq!(fs[2].data, "[DONE]");
-        assert!(fs[0].json().is_ok());
+        assert_eq!(
+            fs[0].json().expect("SSE data 必须是合法 JSON"),
+            serde_json::json!({ "a": 1 }),
+            "帧 JSON 必须与原始 data 等值"
+        );
     }
 
     #[test]

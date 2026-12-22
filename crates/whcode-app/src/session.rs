@@ -957,7 +957,12 @@ mod tests {
         )
         .expect("确认删除");
         assert_eq!(result.deleted_sessions, vec![target.id.clone()]);
-        assert!(show_session(&conn, &policy, &actor, &target.id).is_err());
+        assert_eq!(
+            show_session(&conn, &policy, &actor, &target.id)
+                .expect_err("删除后不得再读取")
+                .code,
+            ErrorCode::NotFound
+        );
         assert!(show_session(&conn, &policy, &actor, &open_session.id).is_ok());
     }
 

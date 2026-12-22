@@ -721,10 +721,9 @@ mod tests {
             load_user_allowlist_from(Some("git, cargo"), None).expect("环境变量"),
             vec!["git".to_string(), "cargo".to_string()]
         );
-        assert!(
-            load_user_allowlist_from(Some("git status"), None).is_err(),
-            "含空白条目必须拒绝"
-        );
+        let err =
+            load_user_allowlist_from(Some("git status"), None).expect_err("含空白条目必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
         assert!(
             load_user_allowlist_from(None, None)
                 .expect("未配置")
@@ -745,10 +744,8 @@ mod tests {
             vec!["git".to_string()]
         );
         std::fs::write(&path, b"{ not json }").expect("写坏文件");
-        assert!(
-            load_user_allowlist_from(None, Some(&path)).is_err(),
-            "坏文件必须显式失败"
-        );
+        let err = load_user_allowlist_from(None, Some(&path)).expect_err("坏文件必须显式失败");
+        assert_eq!(err.code, ErrorCode::ParseError, "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

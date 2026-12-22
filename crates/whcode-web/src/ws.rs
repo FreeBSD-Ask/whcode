@@ -237,9 +237,13 @@ mod tests {
 
         // 非文本 opcode：拒绝。
         let binary = vec![0x82, 0x80, 1, 2, 3, 4];
-        assert!(decode_client_frame(&binary, 1 << 20).is_err());
+        let err = decode_client_frame(&binary, 1 << 20).expect_err("非文本 opcode 必须拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("文本帧"), "{err}");
 
         // 载荷超限：拒绝（§10.2）。
-        assert!(decode_client_frame(&frame, 1).is_err());
+        let err = decode_client_frame(&frame, 1).expect_err("载荷超限必须拒绝（§10.2）");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("上限"), "{err}");
     }
 }

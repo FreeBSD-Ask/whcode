@@ -291,16 +291,14 @@ mod tests {
         );
         assert_eq!(message_limit_for_path("/api/llm/run"), MAX_MESSAGE_BYTES);
         assert_eq!(message_limit_for_path("/"), MAX_MESSAGE_BYTES);
-        assert!(check_message_size_for_path("/api/attachments", MAX_MESSAGE_BYTES + 1).is_ok());
-        assert!(
-            check_message_size_for_path("/api/llm/run", MAX_MESSAGE_BYTES + 1).is_err(),
-            "默认路径不得放宽"
-        );
-        assert!(
-            check_message_size_for_path("/api/attachments", MAX_ATTACHMENT_UPLOAD_BYTES + 1)
-                .is_err(),
-            "上传路由也必须有界"
-        );
+        check_message_size_for_path("/api/attachments", MAX_MESSAGE_BYTES + 1)
+            .expect("附件上传路由在放宽上限内必须接受");
+        let err = check_message_size_for_path("/api/llm/run", MAX_MESSAGE_BYTES + 1)
+            .expect_err("默认路径不得放宽");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        let err = check_message_size_for_path("/api/attachments", MAX_ATTACHMENT_UPLOAD_BYTES + 1)
+            .expect_err("上传路由也必须有界");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
     }
 
     #[test]
@@ -342,10 +340,9 @@ mod tests {
 
         // 空集：回落到明文回环默认，https 来源不得混入。
         check_origin(&[], Some("http://127.0.0.1:8737")).expect("空集回落明文回环");
-        assert!(
-            check_origin(&[], Some("https://127.0.0.1")).is_err(),
-            "空集不得接受 https 来源（明文档位的允许集）"
-        );
+        let err = check_origin(&[], Some("https://127.0.0.1"))
+            .expect_err("空集不得接受 https 来源（明文档位的允许集）");
+        assert_eq!(err.code, ErrorCode::PermissionDenied, "{err}");
         // 缺 Origin 的两种模式语义不变。
         check_origin(&https, None).expect("缺 Origin 放行（ADR-023）");
     }
@@ -373,24 +370,20 @@ mod tests {
             "http://localhost.evil.example",
             "https://127.0.0.1",
         ] {
-            assert!(
-                check_origin(&[], Some(evil)).is_err(),
-                "{evil} 必须拒绝（非回环 host）"
-            );
+            let err = check_origin(&[], Some(evil)).expect_err("非回环 host 必须拒绝");
+            assert_eq!(err.code, ErrorCode::PermissionDenied, "{evil}: {err}");
         }
         // 大小写与 IPv6 字面量的键提取（大小写不敏感；IPv6 去括号与端口）。
         check_origin(&[], Some("HTTP://LocalHost:8080")).expect("scheme/host 大小写不敏感");
         check_origin(&["http://[::1]:9000"], Some("http://[::1]")).expect("IPv6 字面量");
-        assert!(
-            check_origin(&[], Some("not-an-origin")).is_err(),
-            "无 scheme 拒绝"
-        );
+        let err = check_origin(&[], Some("not-an-origin")).expect_err("无 scheme 拒绝");
+        assert_eq!(err.code, ErrorCode::PermissionDenied, "{err}");
     }
 
     #[test]
     fn message_size_is_bounded() {
-        assert!(check_message_size(0).is_ok());
-        assert!(check_message_size(MAX_MESSAGE_BYTES).is_ok());
+        check_message_size(0).expect("零字节消息合法");
+        check_message_size(MAX_MESSAGE_BYTES).expect("恰好上限的消息合法");
         let err = check_message_size(MAX_MESSAGE_BYTES + 1).expect_err("超限必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(!err.retryable);

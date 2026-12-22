@@ -896,8 +896,10 @@ mod tests {
         };
 
         running.handle().shutdown("测试结束".to_string());
-        let drained = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
-        assert!(drained.is_ok(), "测试服务端应在收到关闭请求后退出");
+        tokio::time::timeout(Duration::from_secs(5), &mut running)
+            .await
+            .expect("测试服务端应在 5 s 内响应关闭请求并退出")
+            .expect("测试服务端任务必须正常结束（不得 panic 或报错）");
         (outcome, host_public)
     }
 
@@ -1045,8 +1047,9 @@ mod tests {
                 command: allowed.to_string(),
                 ..base.clone()
             };
-            assert!(
-                validate_command_policy(&target).is_ok(),
+            assert_eq!(
+                validate_command_policy(&target),
+                Ok(()),
                 "{allowed} 必须放行（默认入口允许远端 whcode）"
             );
         }
@@ -1070,8 +1073,9 @@ mod tests {
             allow_shell: true,
             ..base.clone()
         };
-        assert!(
-            validate_command_policy(&granted).is_ok(),
+        assert_eq!(
+            validate_command_policy(&granted),
+            Ok(()),
             "显式 allow_shell 授权必须放行"
         );
     }
@@ -1459,8 +1463,9 @@ mod tests {
             timeout_ms: 10_000,
             known_hosts_path: trust_file(),
         };
-        assert!(
-            validate_command_policy(&base).is_ok(),
+        assert_eq!(
+            validate_command_policy(&base),
+            Ok(()),
             "受限入口必须放行远端 whcode 命令"
         );
         let denied = SshTarget {
@@ -1494,8 +1499,9 @@ mod tests {
             allow_shell: true,
             ..base.clone()
         };
-        assert!(
-            validate_command_policy(&allowed_shell).is_ok(),
+        assert_eq!(
+            validate_command_policy(&allowed_shell),
+            Ok(()),
             "显式 allow_shell 才放行任意 shell"
         );
 

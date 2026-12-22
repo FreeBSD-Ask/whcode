@@ -992,13 +992,15 @@ mod tests {
 
     #[test]
     fn endpoint_https_required_and_loopback_http_allowed() {
-        assert!(
-            profile("https://api.example.com")
-                .validate_endpoint()
-                .is_ok()
-        );
-        assert!(profile("http://127.0.0.1:9000").validate_endpoint().is_ok());
-        assert!(profile("http://localhost:9000").validate_endpoint().is_ok());
+        profile("https://api.example.com")
+            .validate_endpoint()
+            .expect("https 外网端点必须接受");
+        profile("http://127.0.0.1:9000")
+            .validate_endpoint()
+            .expect("回环 IPv4 明文端点必须接受");
+        profile("http://localhost:9000")
+            .validate_endpoint()
+            .expect("localhost 明文端点必须接受");
         let err = profile("http://api.example.com")
             .validate_endpoint()
             .expect_err("明文外网必须拒绝");
@@ -1015,9 +1017,16 @@ mod tests {
         let secret = CredentialRef::Env("WHCODE_TEST_SECRET".to_string())
             .resolve()
             .expect_err("未设置时必须失败");
-        let _ = secret;
+        assert_eq!(
+            secret.code,
+            whcode_domain::ErrorCode::InvalidState,
+            "凭据缺失必须是 InvalidState"
+        );
         let value = std::env::var("WHCODE_TEST_SECRET");
-        assert!(value.is_err());
+        assert!(
+            matches!(value, Err(std::env::VarError::NotPresent)),
+            "测试环境变量必须未设置"
+        );
         // Debug 形态只暴露来源名，不暴露值。
         assert_eq!(
             format!("{:?}", CredentialRef::Env("WHCODE_TEST_SECRET".to_string())),
@@ -1238,20 +1247,15 @@ mod tests {
             .expect_err("片段必须拒绝");
         assert!(err.message.contains("片段"), "{err}");
 
-        assert!(
-            profile("https://[::1]:8443").validate_endpoint().is_ok(),
-            "带方括号的 IPv6 与端口必须接受"
-        );
-        assert!(
-            profile("http://[::1]:9000").validate_endpoint().is_ok(),
-            "回环 IPv6 明文允许"
-        );
-        assert!(
-            profile("https://api.example.com/v1?x=1")
-                .validate_endpoint()
-                .is_ok(),
-            "路径与查询必须接受"
-        );
+        profile("https://[::1]:8443")
+            .validate_endpoint()
+            .expect("带方括号的 IPv6 与端口必须接受");
+        profile("http://[::1]:9000")
+            .validate_endpoint()
+            .expect("回环 IPv6 明文允许");
+        profile("https://api.example.com/v1?x=1")
+            .validate_endpoint()
+            .expect("路径与查询必须接受");
     }
 
     /// T286／FR-773：未声明目录时校验通过、选择自由（既有用法不受影响）。

@@ -827,7 +827,14 @@ mod tests {
         registry
             .register(hook("audit", HookEvent::PreTool, Some("write_file")))
             .expect("注册");
-        assert!(registry.trust("missing").is_err(), "不存在的 Hook");
+        assert_eq!(
+            registry
+                .trust("missing")
+                .expect_err("不存在的 Hook 必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "不存在的 Hook"
+        );
         registry.trust("audit").expect("信任");
         let selection = registry.ready(HookEvent::PreTool, Some("write_file"));
         assert_eq!(selection.ready.len(), 1);
@@ -882,23 +889,53 @@ mod tests {
     fn registration_rejects_invalid_input_and_overflow() {
         let mut registry = HookRegistry::new();
         let mut empty_id = hook("", HookEvent::PreTool, None);
-        assert!(registry.register(empty_id.clone()).is_err(), "空 ID");
+        assert_eq!(
+            registry
+                .register(empty_id.clone())
+                .expect_err("空 ID 必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "空 ID"
+        );
         empty_id.id = "x".to_string();
         empty_id.command = "   ".to_string();
-        assert!(registry.register(empty_id).is_err(), "空命令");
+        assert_eq!(
+            registry
+                .register(empty_id)
+                .expect_err("空命令必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "空命令"
+        );
 
         let mut bad_matcher = hook("bad", HookEvent::PreTool, Some("write file"));
-        assert!(registry.register(bad_matcher.clone()).is_err(), "非法模式");
+        assert_eq!(
+            registry
+                .register(bad_matcher.clone())
+                .expect_err("非法模式必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "非法模式"
+        );
         bad_matcher.matcher = Some("a|b|c|d|e|f|g|h|i".to_string());
-        assert!(registry.register(bad_matcher).is_err(), "模式数超限");
+        assert_eq!(
+            registry
+                .register(bad_matcher)
+                .expect_err("模式数超限必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "模式数超限"
+        );
 
         registry
             .register(hook("ok", HookEvent::PreTool, None))
             .expect("注册");
-        assert!(
+        assert_eq!(
             registry
                 .register(hook("ok", HookEvent::PreTool, None))
-                .is_err(),
+                .expect_err("重复 ID 必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "重复 ID"
         );
         for index in 1..MAX_HOOKS {
@@ -906,10 +943,12 @@ mod tests {
                 .register(hook(&format!("h{index}"), HookEvent::SessionStart, None))
                 .expect("注册到上限");
         }
-        assert!(
+        assert_eq!(
             registry
                 .register(hook("overflow", HookEvent::SessionStart, None))
-                .is_err(),
+                .expect_err("数量上限必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "数量上限"
         );
     }
@@ -919,7 +958,14 @@ mod tests {
         let mut registry = HookRegistry::new();
         let mut oversized = hook("big", HookEvent::SessionStart, None);
         oversized.command = "x".repeat(MAX_HOOK_COMMAND_CHARS + 1);
-        assert!(registry.register(oversized).is_err());
+        assert_eq!(
+            registry
+                .register(oversized)
+                .expect_err("超长命令必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
+            "超长命令必须拒绝"
+        );
     }
 
     #[test]
@@ -1014,19 +1060,37 @@ mod tests {
 
         // 坏 JSON、未知事件与超限均显式拒绝。
         std::fs::write(dir.join(".whcode/hooks.json"), "not json").expect("写坏配置");
-        assert!(load_workspace_hooks(&dir).is_err());
+        assert_eq!(
+            load_workspace_hooks(&dir)
+                .expect_err("坏 JSON 必须拒绝")
+                .code,
+            ErrorCode::ParseError,
+            "坏 JSON 必须拒绝"
+        );
         std::fs::write(
             dir.join(".whcode/hooks.json"),
             r#"{"hooks":[{"id":"x","event":"nope","command":"c"}]}"#,
         )
         .expect("写配置");
-        assert!(load_workspace_hooks(&dir).is_err(), "未知事件必须拒绝");
+        assert_eq!(
+            load_workspace_hooks(&dir)
+                .expect_err("未知事件必须拒绝")
+                .code,
+            ErrorCode::ParseError,
+            "未知事件必须拒绝"
+        );
         std::fs::write(
             dir.join(".whcode/hooks.json"),
             "x".repeat((MAX_HOOKS_CONFIG_BYTES as usize) + 1),
         )
         .expect("写超限配置");
-        assert!(load_workspace_hooks(&dir).is_err(), "超限必须在解析前拒绝");
+        assert_eq!(
+            load_workspace_hooks(&dir)
+                .expect_err("超限必须在解析前拒绝")
+                .code,
+            ErrorCode::ParseError,
+            "超限必须在解析前拒绝"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1282,7 +1346,13 @@ mod tests {
                 .expect("清单")
                 .is_empty()
         );
-        assert!(revoke_persisted(&mut conn, &policy, &weak, &mut registry, "audit", 2).is_err());
+        assert_eq!(
+            revoke_persisted(&mut conn, &policy, &weak, &mut registry, "audit", 2)
+                .expect_err("无能力必须拒绝撤销")
+                .code,
+            ErrorCode::PermissionDenied,
+            "无能力必须拒绝撤销"
+        );
     }
 
     /// ADR-120：受限子进程运行器——退出码转结果、空命令拒绝、每次执行写审计。
@@ -1314,10 +1384,9 @@ mod tests {
             script_sha256: None,
             script_problem: None,
         };
-        assert!(
-            run_hook_subprocess(&workspace, &fail, &conn, &actor, Duration::from_secs(5)).is_err(),
-            "非零退出＝失败"
-        );
+        let err = run_hook_subprocess(&workspace, &fail, &conn, &actor, Duration::from_secs(5))
+            .expect_err("非零退出＝失败");
+        assert!(err.contains("非零退出"), "非零退出必须报告退出失败：{err}");
 
         let empty = HookDefinition {
             id: "empty".to_string(),
@@ -1327,10 +1396,9 @@ mod tests {
             script_sha256: None,
             script_problem: None,
         };
-        assert!(
-            run_hook_subprocess(&workspace, &empty, &conn, &actor, Duration::from_secs(5)).is_err(),
-            "空命令拒绝执行"
-        );
+        let err = run_hook_subprocess(&workspace, &empty, &conn, &actor, Duration::from_secs(5))
+            .expect_err("空命令拒绝执行");
+        assert!(err.contains("为空"), "空命令必须报告为空：{err}");
 
         let count: i64 = conn
             .query_row(

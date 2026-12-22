@@ -449,17 +449,30 @@ mod tests {
     fn spawn_rejects_duplicate_depth_and_invalid_prompt() {
         let mut orchestrator = SubagentOrchestrator::new();
         orchestrator.spawn("a", "任务", 1, 0).expect("受理");
-        assert!(orchestrator.spawn("a", "任务", 1, 0).is_err(), "重复 ID");
-        assert!(
-            orchestrator.spawn("b", "任务", MAX_DEPTH + 1, 0).is_err(),
+        assert_eq!(
+            orchestrator
+                .spawn("a", "任务", 1, 0)
+                .expect_err("重复 ID")
+                .code,
+            ErrorCode::InvalidState,
+            "重复 ID"
+        );
+        assert_eq!(
+            orchestrator
+                .spawn("b", "任务", MAX_DEPTH + 1, 0)
+                .expect_err("深度超限")
+                .code,
+            ErrorCode::InvalidState,
             "深度超限"
         );
         assert!(orchestrator.spawn("c", "   ", 1, 0).is_err(), "空提示词");
         assert!(orchestrator.spawn("", "任务", 1, 0).is_err(), "空 ID");
-        assert!(
+        assert_eq!(
             orchestrator
                 .spawn("d", &"x".repeat(MAX_PROMPT_CHARS + 1), 1, 0)
-                .is_err(),
+                .expect_err("提示词超限")
+                .code,
+            ErrorCode::InvalidState,
             "提示词超限"
         );
     }

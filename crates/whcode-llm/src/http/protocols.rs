@@ -1868,18 +1868,15 @@ mod tests {
         req.tools = Some(serde_json::json!([
             { "type": "function", "function": { "description": "无名工具" } }
         ]));
-        assert!(
-            Anthropic
-                .request_body(&req, &profile(Protocol::Anthropic))
-                .is_err(),
-            "Anthropic 必须拒绝缺 name 的 tools 项"
-        );
-        assert!(
-            Gemini
-                .request_body(&req, &profile(Protocol::Gemini))
-                .is_err(),
-            "Gemini 必须拒绝缺 name 的 tools 项"
-        );
+        let err = Anthropic
+            .request_body(&req, &profile(Protocol::Anthropic))
+            .expect_err("Anthropic 必须拒绝缺 name 的 tools 项");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("function.name"), "{err}");
+        let err = Gemini
+            .request_body(&req, &profile(Protocol::Gemini))
+            .expect_err("Gemini 必须拒绝缺 name 的 tools 项");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
     }
 
     /// tools: None 时 Anthropic/Gemini 也不产生 tools 键（与 OpenAI 同语义）。

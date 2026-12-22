@@ -675,7 +675,10 @@ pub fn run_sdk_server(
 }
 
 /// 请求分发（主线程；turn 与 follow 各自派生线程）。
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "9 个参数是正交的请求上下文（请求、网关、共享状态、在途槽、写端、关闭原因、停机标志、pump/worker 句柄）；收敛为结构体属独立重构"
+)]
 fn dispatch(
     request: SdkRequest,
     gateway: &Arc<dyn SdkGateway>,
@@ -1558,6 +1561,6 @@ mod tests {
                 first: Mutex::new(true),
             }),
         );
-        assert!(joined.is_ok(), "慢消费者关闭路径必须优雅返回");
+        joined.expect("慢消费者关闭路径必须优雅返回");
     }
 }

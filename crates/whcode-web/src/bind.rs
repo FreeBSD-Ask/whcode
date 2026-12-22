@@ -169,7 +169,7 @@ mod tests {
             auth_enabled: true,
             origin_check_enabled: true,
         };
-        assert!(bind(&config).is_ok(), "开启认证与 Origin 后监听放行");
+        bind(&config).expect("开启认证与 Origin 后回环监听必须放行");
     }
 
     #[test]

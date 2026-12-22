@@ -110,7 +110,13 @@ mod tests {
         let dir = temp_dir("safe");
         let base = dir.join("base");
         std::fs::create_dir_all(&base).expect("建 base");
-        assert!(safe_path(&dir.join("base/ok.txt").to_string_lossy(), &base).is_ok());
+        let resolved = safe_path(&dir.join("base/ok.txt").to_string_lossy(), &base);
+        let accepted = resolved.expect("基准目录内的路径必须接受");
+        assert!(
+            accepted.ends_with("ok.txt"),
+            "接受时必须保留文件名：{}",
+            accepted.display()
+        );
         let outside = dir.join("outside.txt");
         let error = safe_path(&outside.to_string_lossy(), &base).expect_err("越界应失败");
         assert!(error.contains("路径越界"), "{error}");
@@ -122,7 +128,12 @@ mod tests {
         let base = dir.join("base");
         std::fs::create_dir_all(&base).expect("建 base");
         // a／b／c 均不存在：应沿祖先链解析 base 后拼回，不得因短名展开误判越界。
-        assert!(safe_path("a/b/c/out.json", &base).is_ok());
+        let accepted = safe_path("a/b/c/out.json", &base).expect("不存在的后代路径必须接受");
+        assert!(
+            accepted.ends_with("a/b/c/out.json"),
+            "接受时必须保持相对结构：{}",
+            accepted.display()
+        );
     }
 
     #[test]

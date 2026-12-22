@@ -130,8 +130,11 @@ pub struct ProcessStats {
 pub fn process_stats(pid: u32) -> Result<ProcessStats, whcode_domain::WhError> {
     #[cfg(target_os = "windows")]
     {
+        // 显式区分“进程不存在”与“输出不可解析”：不存在时输出固定标记并退出码 3，
+        // 不让空字段落进解析器变成误导性的 parse_error。
         let script = format!(
-            "$p = Get-Process -Id {pid} -ErrorAction Stop; \
+            "$p = Get-Process -Id {pid} -ErrorAction SilentlyContinue; \
+             if ($null -eq $p) {{ Write-Output 'WHCODE-MISSING'; exit 3 }}; \
              \"$($p.CPU)|$($p.Threads.Count)|$($p.HandleCount)\""
         );
         let mut command = std::process::Command::new("powershell");
@@ -140,16 +143,15 @@ pub fn process_stats(pid: u32) -> Result<ProcessStats, whcode_domain::WhError> {
             .args(["-NoProfile", "-NonInteractive", "-Command", &script])
             .output()
             .map_err(|err| whcode_domain::WhError::io("查询进程资源", &err))?;
-        if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if !output.status.success() || stdout.contains("WHCODE-MISSING") {
             return Err(whcode_domain::WhError::new(
                 whcode_domain::ErrorCode::NotFound,
-                format!(
-                    "进程不存在或资源不可读（PID {pid}）：{}",
-                    String::from_utf8_lossy(&output.stderr).trim()
-                ),
+                format!("进程不存在或资源不可读（PID {pid}）：{stderr}"),
             ));
         }
-        let text = String::from_utf8_lossy(&output.stdout);
+        let text = stdout;
         let line = text
             .lines()
             .find(|line| !line.trim().is_empty())
@@ -231,8 +233,16 @@ mod tests {
             }
             Err(err) => assert!(err.message.contains("延后"), "非实现错误须写明延后：{err}"),
         }
-        let missing = process_rss_bytes(u32::MAX);
-        assert!(missing.is_err(), "不存在的 PID 必须返回错误（不得返回 0）");
+        let missing =
+            process_rss_bytes(u32::MAX).expect_err("不存在的 PID 必须返回错误（不得返回 0）");
+        #[cfg(target_os = "windows")]
+        assert_eq!(
+            missing.code,
+            whcode_domain::ErrorCode::NotFound,
+            "{missing}"
+        );
+        #[cfg(not(target_os = "windows"))]
+        assert_eq!(missing.code, whcode_domain::ErrorCode::IoError, "{missing}");
     }
 
     /// §11.5 长跑采样：当前进程的 CPU／线程／句柄可读；不存在的 PID 必须报错。
@@ -246,7 +256,14 @@ mod tests {
             }
             Err(err) => assert!(err.message.contains("延后"), "非实现错误须写明延后：{err}"),
         }
-        let missing = process_stats(u32::MAX);
-        assert!(missing.is_err(), "不存在的 PID 必须返回错误（不得返回 0）");
+        let missing = process_stats(u32::MAX).expect_err("不存在的 PID 必须返回错误（不得返回 0）");
+        #[cfg(target_os = "windows")]
+        assert_eq!(
+            missing.code,
+            whcode_domain::ErrorCode::NotFound,
+            "{missing}"
+        );
+        #[cfg(not(target_os = "windows"))]
+        assert_eq!(missing.code, whcode_domain::ErrorCode::IoError, "{missing}");
     }
 }

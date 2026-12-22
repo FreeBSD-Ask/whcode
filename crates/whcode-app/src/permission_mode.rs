@@ -161,12 +161,18 @@ mod tests {
         let conn = migrated();
         let policy = DefaultPolicy;
         let actor = actor_with_all_capabilities("user");
-        assert!(
-            set(&conn, &policy, &actor, "S-1", "auto").is_err(),
+        assert_eq!(
+            set(&conn, &policy, &actor, "S-1", "auto")
+                .expect_err("非法模式")
+                .code,
+            ErrorCode::InvalidState,
             "非法模式"
         );
-        assert!(
-            set(&conn, &policy, &actor, "S-404", "yolo").is_err(),
+        assert_eq!(
+            set(&conn, &policy, &actor, "S-404", "yolo")
+                .expect_err("会话不存在")
+                .code,
+            ErrorCode::NotFound,
             "会话不存在"
         );
     }

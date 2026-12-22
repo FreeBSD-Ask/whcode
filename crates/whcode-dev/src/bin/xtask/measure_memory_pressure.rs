@@ -20,7 +20,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use super::json::{self, Json};
 
 // 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(clippy::duplicate_mod)]
+#[allow(
+    clippy::duplicate_mod,
+    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
+)]
 #[path = "../../util.rs"]
 mod util;
 
@@ -879,8 +882,13 @@ mod tests {
     #[test]
     fn path_scope_rejects_escape() {
         let root = Path::new("D:/WHCode");
-        assert!(within_root("artifacts/x.json", root).is_ok());
-        assert!(within_root("../evil.json", root).is_err());
+        assert_eq!(
+            within_root("artifacts/x.json", root).expect("根内路径必须接受"),
+            root.join("artifacts/x.json"),
+            "根内路径保持规范化"
+        );
+        let error = within_root("../evil.json", root).expect_err("越界路径必须拒绝");
+        assert!(error.contains("路径越界"), "{error}");
     }
 
     #[test]

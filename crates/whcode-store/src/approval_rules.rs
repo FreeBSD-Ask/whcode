@@ -191,21 +191,20 @@ mod tests {
     #[test]
     fn invalid_rules_are_rejected() {
         let conn = migrated();
-        assert!(upsert_rule(&conn, "", ApprovalRule::Allow, 1).is_err());
-        assert!(
-            upsert_rule(
-                &conn,
-                &"x".repeat(MAX_APPROVAL_ID_LEN + 1),
-                ApprovalRule::Allow,
-                1
-            )
-            .is_err()
-        );
-        assert!(
-            upsert_rule(&conn, "shell", ApprovalRule::Ask, 1).is_err(),
-            "ask 不得持久化"
-        );
-        assert!(delete_rule(&conn, "  ").is_err());
+        let err = upsert_rule(&conn, "", ApprovalRule::Allow, 1).expect_err("空工具名必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        let err = upsert_rule(
+            &conn,
+            &"x".repeat(MAX_APPROVAL_ID_LEN + 1),
+            ApprovalRule::Allow,
+            1,
+        )
+        .expect_err("超长工具名必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        let err = upsert_rule(&conn, "shell", ApprovalRule::Ask, 1).expect_err("ask 不得持久化");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
+        let err = delete_rule(&conn, "  ").expect_err("空白工具名必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
     }
 
     #[test]

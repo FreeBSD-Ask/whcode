@@ -356,24 +356,47 @@ mod tests {
         assert!(preview.content.contains("第一行"));
         assert!(!preview.truncated);
 
+        // 断言预览被拒绝：错误码稳定为适配层的 InvalidState，消息必须指明原因。
+        fn expect_rejected(previewer: &WorkspaceFilePreview, path: &str, needle: &str) {
+            let err = previewer
+                .preview(path, 1024)
+                .expect_err("越界、非文件或非文本必须显式拒绝");
+            assert_eq!(
+                err.code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{path} 的错误码必须稳定：{err}"
+            );
+            assert!(
+                err.message.contains(needle),
+                "{path} 的错误消息必须指明原因（期望包含 {needle:?}）：{err}"
+            );
+        }
+
         // 超限截断并标记（按字符边界回退，多字节字符不被截半）。
         let small = previewer.preview("README.md", 4).expect("小上限");
         assert!(small.truncated, "超过上限必须标记截断");
-        assert!(small.content.len() <= 4);
-        assert!(std::str::from_utf8(small.content.as_bytes()).is_ok());
+        assert_eq!(small.content, "第", "4 字节上限按字符边界回退到 3 字节");
+        assert_eq!(small.content.len(), 3, "多字节字符不得被截半");
 
         // 路径越界：绝对路径与 `..` 都拒绝。
-        assert!(previewer.preview("C:/Windows/win.ini", 1024).is_err());
-        assert!(previewer.preview("../outside.txt", 1024).is_err());
+        let err = previewer
+            .preview("C:/Windows/win.ini", 1024)
+            .expect_err("绝对路径必须拒绝");
+        assert_eq!(
+            err.code,
+            whcode_domain::ErrorCode::InvalidState,
+            "绝对路径的错误码必须稳定：{err}"
+        );
+        expect_rejected(&previewer, "../outside.txt", "..");
         // 目录与缺失文件：显式错误，不显示空内容。
-        assert!(previewer.preview("src", 1024).is_err());
-        assert!(previewer.preview("missing.txt", 1024).is_err());
+        expect_rejected(&previewer, "src", "普通文件");
+        expect_rejected(&previewer, "missing.txt", "不可访问");
 
         // 二进制（NUL）与非 UTF-8：按非文本拒绝。
         std::fs::write(dir.join("blob.bin"), [0u8, 1, 2, 3]).expect("写二进制");
-        assert!(previewer.preview("blob.bin", 1024).is_err());
+        expect_rejected(&previewer, "blob.bin", "白名单");
         std::fs::write(dir.join("bad.txt"), [0xFFu8, 0xFE, 0xFD]).expect("写非法 UTF-8");
-        assert!(previewer.preview("bad.txt", 1024).is_err());
+        expect_rejected(&previewer, "bad.txt", "UTF-8");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

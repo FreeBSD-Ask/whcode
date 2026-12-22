@@ -192,28 +192,26 @@ mod tests {
 
         let mut bad = row("bad", &fingerprint_of(0));
         bad.fingerprint = "xyz".to_string();
-        assert!(replace_all(&mut conn, &[bad]).is_err(), "非十六进制指纹");
+        let err = replace_all(&mut conn, &[bad]).expect_err("非十六进制指纹");
+        assert_eq!(err.code, ErrorCode::InvalidState, "非十六进制指纹：{err}");
         assert_eq!(
             list(&conn).expect("读取"),
             vec![row("solo", &fingerprint_of(2))],
             "失败不得留下半更新"
         );
-        assert!(
-            replace_all(
-                &mut conn,
-                &[row("a", &fingerprint_of(0)), row("a", &fingerprint_of(1))]
-            )
-            .is_err(),
-            "重复 ID"
-        );
-        assert!(
-            replace_all(&mut conn, &[row("", &fingerprint_of(0))]).is_err(),
-            "空 ID"
-        );
+        let err = replace_all(
+            &mut conn,
+            &[row("a", &fingerprint_of(0)), row("a", &fingerprint_of(1))],
+        )
+        .expect_err("重复 ID");
+        assert_eq!(err.code, ErrorCode::InvalidState, "重复 ID：{err}");
+        let err = replace_all(&mut conn, &[row("", &fingerprint_of(0))]).expect_err("空 ID");
+        assert_eq!(err.code, ErrorCode::InvalidState, "空 ID：{err}");
         let too_many: Vec<_> = (0..=MAX_TRUST_ROWS)
             .map(|i| row(&format!("t{i}"), &fingerprint_of(i)))
             .collect();
-        assert!(replace_all(&mut conn, &too_many).is_err(), "行数上限");
+        let err = replace_all(&mut conn, &too_many).expect_err("行数上限");
+        assert_eq!(err.code, ErrorCode::InvalidState, "行数上限：{err}");
     }
 
     #[test]
@@ -240,10 +238,9 @@ mod tests {
             )
             .expect("写满");
         }
-        assert!(
-            upsert(&mut conn, &row("overflow", &fingerprint_of(MAX_TRUST_ROWS))).is_err(),
-            "新增超上限"
-        );
+        let err = upsert(&mut conn, &row("overflow", &fingerprint_of(MAX_TRUST_ROWS)))
+            .expect_err("新增超上限");
+        assert_eq!(err.code, ErrorCode::InvalidState, "新增超上限：{err}");
         assert_eq!(list(&conn).expect("读取").len(), MAX_TRUST_ROWS);
         // 已存在 ID 的覆盖不受上限限制。
         upsert(&mut conn, &row("t0", &fingerprint_of(MAX_TRUST_ROWS + 1))).expect("覆盖不占新行");

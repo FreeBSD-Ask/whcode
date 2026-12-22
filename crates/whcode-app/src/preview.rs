@@ -324,9 +324,32 @@ mod tests {
         assert_eq!(outcome.kind, PreviewKind::Text);
         assert_eq!(outcome.content.as_deref(), Some("fn main() {}\n"));
         assert!(!outcome.truncated);
-        assert!(preview_workspace_file(&workspace, "../escape.txt", 1024).is_err());
-        assert!(preview_workspace_file(&workspace, "missing.txt", 1024).is_err());
-        assert!(preview_workspace_file(&workspace, "note.exe", 1024).is_err());
+        let err = preview_workspace_file(&workspace, "../escape.txt", 1024)
+            .expect_err("父目录逃逸必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("不得包含"),
+            "逃逸路径必须报告路径组件拒绝：{}",
+            err.message
+        );
+        let err =
+            preview_workspace_file(&workspace, "missing.txt", 1024).expect_err("缺失文件必须报错");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("不可访问"),
+            "缺失文件必须报告不可访问：{}",
+            err.message
+        );
+        // 文件必须存在：否则先报“不可访问”，扩展名白名单根本不会被执行。
+        std::fs::write(workspace.join("note.exe"), [1u8, 2, 3]).expect("写白名单外文件");
+        let err = preview_workspace_file(&workspace, "note.exe", 1024)
+            .expect_err("白名单外扩展名必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("白名单"),
+            "白名单外扩展名必须报告原因：{}",
+            err.message
+        );
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

@@ -589,8 +589,11 @@ mod tests {
     fn missing_config_cannot_be_trusted() {
         let workspace = temp_workspace("missing");
         let store = temp_store("missing");
-        assert!(
-            trust_in(&store, &workspace, TrustKind::Webhooks).is_err(),
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Webhooks)
+                .expect_err("没有配置不得登记信任")
+                .code,
+            ErrorCode::InvalidState,
             "没有配置不得登记信任"
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Webhooks));
@@ -603,8 +606,11 @@ mod tests {
         let workspace = temp_workspace("inside");
         let store = workspace.join("whcode-trust.json");
         write_profiles(&workspace, br#"{"profiles":[]}"#);
-        assert!(
-            trust_in(&store, &workspace, TrustKind::Profiles).is_err(),
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("工作区内的清单不得给自己授权")
+                .code,
+            ErrorCode::InvalidState,
             "工作区内的清单不得给自己授权"
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
@@ -618,8 +624,11 @@ mod tests {
         write_profiles(&workspace, br#"{"profiles":[]}"#);
         std::fs::write(&store, b"{not json").expect("写坏清单");
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        assert!(
-            trust_in(&store, &workspace, TrustKind::Profiles).is_err(),
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("不得静默覆盖损坏清单")
+                .code,
+            ErrorCode::ParseError,
             "不得静默覆盖损坏清单"
         );
         let _ = std::fs::remove_dir_all(&workspace);

@@ -340,11 +340,21 @@ mod tests {
         let too_many: Vec<WorkflowStep> = (0..=MAX_STEPS)
             .map(|index| step(&format!("s{index}"), &[]))
             .collect();
-        assert!(WorkflowRun::new(too_many).is_err(), "步骤上限");
+        assert_eq!(
+            WorkflowRun::new(too_many).expect_err("步骤上限").code,
+            ErrorCode::InvalidState,
+            "步骤上限"
+        );
         let oversized = WorkflowStep {
             prompt: "x".repeat(MAX_PROMPT_CHARS + 1),
             ..step("a", &[])
         };
-        assert!(WorkflowRun::new(vec![oversized]).is_err(), "提示上限");
+        assert_eq!(
+            WorkflowRun::new(vec![oversized])
+                .expect_err("提示上限")
+                .code,
+            ErrorCode::InvalidState,
+            "提示上限"
+        );
     }
 }

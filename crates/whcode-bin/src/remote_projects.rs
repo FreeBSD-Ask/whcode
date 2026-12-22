@@ -87,7 +87,10 @@ impl RemoteProjectStore {
     /// # Errors
     ///
     /// 校验失败、目录创建失败或写盘失败时返回 [`WhError`]。
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "写入面由后续项目行批次接入；当前生产路径只有只读列举，save 仅测试往返使用"
+    )]
     pub fn save(&self, registry: &PersistedRemoteProjects) -> Result<(), WhError> {
         // 先走裁决校验（同一份规则），再生成落盘内容。
         let validated = registry.to_registry()?;
@@ -119,7 +122,10 @@ impl RemoteProjectStore {
     /// # Errors
     ///
     /// 写入失败时返回 [`WhError`]。
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "恢复空注册表仅供测试与后续项目行批次使用；当前生产路径不调用"
+    )]
     pub fn reset(&self) -> Result<(), WhError> {
         self.save(&PersistedRemoteProjects::empty())
     }
@@ -191,7 +197,12 @@ mod tests {
         let path = temp_path("corrupt");
         std::fs::write(&path, b"{ not json").expect("写坏文件");
         let store = RemoteProjectStore::with_path(path.clone());
-        assert!(store.load().is_err(), "损坏必须显式失败");
+        let err = store.load().expect_err("损坏必须显式失败");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(
+            err.message.contains("解析失败"),
+            "损坏原因必须可诊断：{err}"
+        );
         let _ = std::fs::remove_file(&path);
     }
 
@@ -202,7 +213,9 @@ mod tests {
         let store = RemoteProjectStore::with_path(path.clone());
         let mut bad = PersistedRemoteProjects::empty();
         bad.schema_version = PERSIST_SCHEMA_VERSION + 1;
-        assert!(store.save(&bad).is_err(), "版本不符不落盘");
+        let err = store.save(&bad).expect_err("版本不符不落盘");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("版本不受支持"), "{err}");
         assert!(!path.exists(), "校验失败不得创建文件");
         let _ = std::fs::remove_file(&path);
     }

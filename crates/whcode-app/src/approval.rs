@@ -974,10 +974,13 @@ mod tests {
     fn audit_failure_blocks_state_change() {
         let sink = FailingSink;
         let mut broker = broker();
-        assert!(
+        assert_eq!(
             broker
                 .request(&sink, "TX-5", "shell", ApprovalRule::Ask, None, 1)
-                .is_err()
+                .expect_err("审计失败必须拒绝请求")
+                .code,
+            ErrorCode::Internal,
+            "审计失败必须拒绝请求"
         );
         assert_eq!(broker.pending_len(), 0, "审计失败时请求不得入表");
 
@@ -985,10 +988,13 @@ mod tests {
         let request = broker
             .request(&ok_sink, "TX-6", "shell", ApprovalRule::Ask, None, 2)
             .unwrap();
-        assert!(
+        assert_eq!(
             broker
                 .decide(&sink, &request.id, Some(ApprovalAnswer::Approve), None, 3)
-                .is_err()
+                .expect_err("审计失败必须拒绝结算")
+                .code,
+            ErrorCode::Internal,
+            "审计失败必须拒绝结算"
         );
         assert_eq!(
             broker.pending_len(),
@@ -1148,17 +1154,21 @@ mod tests {
 
     #[test]
     fn policy_rejects_invalid_tool_names_and_bounds_rule_count() {
-        assert!(
+        assert_eq!(
             ApprovalPolicy::default()
                 .with_tool_rule("   ", ApprovalRule::Ask)
-                .is_err(),
+                .expect_err("空工具名必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "空工具名必须拒绝"
         );
         let long = "t".repeat(MAX_APPROVAL_ID_LEN + 1);
-        assert!(
+        assert_eq!(
             ApprovalPolicy::default()
                 .with_tool_rule(long, ApprovalRule::Ask)
-                .is_err(),
+                .expect_err("超长工具名必须拒绝")
+                .code,
+            ErrorCode::InvalidState,
             "超长工具名必须拒绝"
         );
         let mut policy = ApprovalPolicy::default();
@@ -1173,10 +1183,12 @@ mod tests {
             .with_tool_rule("tool-0", ApprovalRule::Allow)
             .expect("替换既有规则不受上限约束");
         assert_eq!(policy.tool_rule_count(), MAX_APPROVAL_TOOL_RULES);
-        assert!(
+        assert_eq!(
             policy
                 .with_tool_rule("tool-over", ApprovalRule::Ask)
-                .is_err(),
+                .expect_err("超限必须拒绝（有界，不静默丢弃）")
+                .code,
+            ErrorCode::InvalidState,
             "超限必须拒绝（有界，不静默丢弃）"
         );
     }
@@ -1617,9 +1629,12 @@ mod tests {
         // 未传连接的 store 闸门必须报错，而不是静默跳过审计。
         let mut gate =
             ApprovalGate::for_store("S-1", policy_with("shell", ApprovalRule::Deny), None, 1_000);
-        assert!(
+        assert_eq!(
             gate.authorize("TX-NO-CONN", "shell", SideEffectScope::WorkspaceWrite, 8)
-                .is_err()
+                .expect_err("未传连接必须拒绝，不得静默跳过审计")
+                .code,
+            ErrorCode::InvalidState,
+            "未传连接必须拒绝，不得静默跳过审计"
         );
     }
 
@@ -1648,10 +1663,15 @@ mod tests {
             None,
             1_000,
         );
-        assert!(
-            gate.authorize("TX-G", "shell", SideEffectScope::WorkspaceWrite, 1)
-                .is_ok()
+        let decision = gate
+            .authorize("TX-G", "shell", SideEffectScope::WorkspaceWrite, 1)
+            .expect("无应答者时仍返回判定");
+        assert_eq!(
+            decision.outcome,
+            ApprovalOutcome::Unavailable,
+            "无应答者必须按不可用结算"
         );
+        assert!(!decision.is_allowed(), "无应答者不得放行工具执行");
     }
 
     #[test]

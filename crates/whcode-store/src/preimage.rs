@@ -395,14 +395,15 @@ mod tests {
     #[test]
     fn list_rejects_limit_outside_bounds() {
         let conn = migrated();
-        assert!(list(&conn, "S-1", 0).is_err(), "limit 为 0 必须拒绝");
-        assert!(
-            list(&conn, "S-1", MAX_PREIMAGES_PER_SESSION + 1).is_err(),
-            "limit 超过会话上限必须拒绝"
+        let err = list(&conn, "S-1", 0).expect_err("limit 为 0 必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState, "limit 为 0：{err}");
+        let err = list(&conn, "S-1", MAX_PREIMAGES_PER_SESSION + 1)
+            .expect_err("limit 超过会话上限必须拒绝");
+        assert_eq!(
+            err.code,
+            ErrorCode::InvalidState,
+            "limit 超过会话上限：{err}"
         );
-        assert!(
-            list(&conn, "S-1", MAX_PREIMAGES_PER_SESSION).is_ok(),
-            "上限本身是合法取值"
-        );
+        list(&conn, "S-1", MAX_PREIMAGES_PER_SESSION).expect("上限本身是合法取值");
     }
 }

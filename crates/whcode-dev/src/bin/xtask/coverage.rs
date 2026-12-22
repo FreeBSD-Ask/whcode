@@ -231,7 +231,12 @@ mod tests {
     #[test]
     fn safe_output_rejects_escape() {
         let root = std::env::temp_dir();
-        assert!(safe_output(&root, "../escape.json").is_err());
-        assert!(safe_output(&root, "nested/out.json").is_ok());
+        let error = safe_output(&root, "../escape.json").expect_err("越界输出必须拒绝");
+        assert!(error.contains("输出路径越界"), "{error}");
+        assert_eq!(
+            safe_output(&root, "nested/out.json").expect("根内输出必须接受"),
+            root.join("nested/out.json"),
+            "根内输出保持规范化"
+        );
     }
 }

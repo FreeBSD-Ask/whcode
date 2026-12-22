@@ -1,10 +1,11 @@
-//! # 哈希与编码原语：十六进制与 FNV-1a 64
+//! # 哈希与编码原语：十六进制、FNV-1a 64 与 SHA-256
 //!
-//! 全仓共用一份实现（2026-12-20 安全审计）：`hex` 曾有六份拷贝、FNV-1a 两份。
-//! 二者都是持久化格式（审计 ID、迁移校验和、分块校验和），实现漂移会让既有
-//! 数据校验失配。
+//! 全仓共用一份实现（2026-12-20 安全审计）：`hex` 曾有六份拷贝、FNV-1a 两份、
+//! SHA-256 辅助跨 crate 三份。FNV 与摘要都是持久化格式（审计 ID、迁移校验和、
+//! 分块校验和、信任清单），实现漂移会让既有数据校验失配。
 //!
-//! 边界：FNV-1a 64 是**完整性**校验，不是密码学哈希，不提供抗碰撞或真实性。
+//! 边界：FNV-1a 64 是**完整性**校验，不是密码学哈希，不提供抗碰撞或真实性；
+//! SHA-256 提供抗碰撞摘要，但不提供真实性（无签名）。
 
 /// 小写十六进制编码。
 #[must_use]
@@ -16,6 +17,45 @@ pub fn hex_lower(bytes: &[u8]) -> String {
         out.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
     }
     out
+}
+
+/// SHA-256 增量摘要（小写十六进制输出，与既有各 crate 的辅助函数逐字节一致）。
+#[derive(Debug, Clone)]
+pub struct Sha256Hex(sha2::Sha256);
+
+impl Default for Sha256Hex {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sha256Hex {
+    /// 新建空摘要。
+    #[must_use]
+    pub fn new() -> Self {
+        use sha2::Digest as _;
+        Self(sha2::Sha256::new())
+    }
+
+    /// 追加字节。
+    pub fn update(&mut self, bytes: &[u8]) {
+        use sha2::Digest as _;
+        self.0.update(bytes);
+    }
+
+    /// 完成并输出小写十六进制摘要。
+    #[must_use]
+    pub fn finish_hex(self) -> String {
+        use sha2::Digest as _;
+        hex_lower(&self.0.finalize())
+    }
+
+    /// 一次性摘要。
+    #[must_use]
+    pub fn digest_hex(bytes: &[u8]) -> String {
+        use sha2::Digest as _;
+        hex_lower(&sha2::Sha256::digest(bytes))
+    }
 }
 
 /// FNV-1a 64 位增量哈希（与既有持久化值同算法）。
@@ -90,6 +130,17 @@ mod tests {
         let whole_value = whole.finish();
         assert_eq!(hello.finish(), whole_value, "分块写入必须与整体一致");
         assert_eq!(whole_value, 0xa430_d846_80aa_bd0b);
+    }
+
+    /// FIPS 180-4 标准向量：`sha256("abc")`。
+    #[test]
+    fn sha256_matches_reference_vector() {
+        let expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(Sha256Hex::digest_hex(b"abc"), expected);
+        let mut streaming = Sha256Hex::new();
+        streaming.update(b"a");
+        streaming.update(b"bc");
+        assert_eq!(streaming.finish_hex(), expected, "分块写入必须一致");
     }
 
     #[test]

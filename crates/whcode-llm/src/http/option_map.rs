@@ -743,14 +743,14 @@ mod tests {
     fn non_object_result_rejected_at_evaluate() {
         // 顶层非对象：编译期接受，求值期断言（与上游 compile 后 assertObjectResult 同口径）。
         let map = ReasoningLevelMap::compile("reasoningLevel == \"enabled\"").expect("编译");
-        assert!(map.evaluate("enabled").is_err(), "顶层非对象求值即拒绝");
-        assert!(
-            ReasoningLevelMap::compile("[1, 2]")
-                .unwrap()
-                .evaluate("high")
-                .is_err(),
-            "数组求值即拒绝"
-        );
+        let err = map.evaluate("enabled").expect_err("顶层非对象求值即拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("JSON 对象"), "{err}");
+        let err = ReasoningLevelMap::compile("[1, 2]")
+            .expect("数组字面量可编译")
+            .evaluate("high")
+            .expect_err("数组求值即拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
     }
 
     #[test]
@@ -792,10 +792,9 @@ mod tests {
     #[test]
     fn source_length_bounded() {
         let source = format!("{{ \"x\": \"{}\" }}", "a".repeat(MAX_MAP_SOURCE_CHARS));
-        assert!(
-            ReasoningLevelMap::compile(&source).is_err(),
-            "超长表达式拒绝"
-        );
+        let err = ReasoningLevelMap::compile(&source).expect_err("超长表达式拒绝");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("超过"), "{err}");
     }
 
     #[test]

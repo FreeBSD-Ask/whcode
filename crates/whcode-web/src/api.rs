@@ -820,7 +820,10 @@ pub fn handle_request(
 /// `None` 表示未注入——响应仍为 200，但 `wired=false`，便于把“没接线”与“没有运行时”区分开。
 /// `default_locale` 为装配根解析的语言默认值（FR-625 链：`ui.locale` → `WHCODE_UI_LOCALE`
 /// → LANG/LC_ALL → zh-CN）；`?locale=` 与 Accept-Language 在其上显式覆盖。
-#[allow(clippy::too_many_arguments)] // 8 个参数是正交的请求上下文；拆分公共结构会波及所有前端调用点
+#[allow(
+    clippy::too_many_arguments,
+    reason = "8 个参数是正交的请求上下文；拆分公共结构会波及所有前端调用点"
+)]
 pub fn handle_request_with_runtimes(
     conn: &mut Connection,
     auth_enabled: bool,
@@ -848,7 +851,10 @@ pub fn handle_request_with_runtimes(
 ///
 /// `cert` 为 `None` 表示装配根**未接线**证书设置面：`/api/certs/*` 一律返回
 /// `invalid_state`（说明未接线），绝不伪装成功，也不以 404 掩盖已登记能力。
-#[allow(clippy::too_many_arguments)] // 9 个参数同上一函数 + 证书上下文；拆分结构会波及全部调用点
+#[allow(
+    clippy::too_many_arguments,
+    reason = "9 个参数同上一函数 + 证书上下文；拆分结构会波及全部调用点"
+)]
 pub fn handle_request_with_certs(
     conn: &mut Connection,
     auth_enabled: bool,
@@ -883,7 +889,10 @@ pub fn handle_request_with_certs(
 ///
 /// `attachments` 为附件暂存（T463／ADR-128）：`None` 表示上传通道未接线，
 /// `POST /api/attachments` 返回 `invalid_state`，带 `attachment_ids` 的 run 请求同样显式拒绝。
-#[allow(clippy::too_many_arguments)] // 11 个参数同上一函数 + 附件暂存；拆分结构会波及全部调用点
+#[allow(
+    clippy::too_many_arguments,
+    reason = "11 个参数同上一函数 + 附件暂存；拆分结构会波及全部调用点"
+)]
 pub fn handle_request_with_llm(
     conn: &mut Connection,
     auth_enabled: bool,
@@ -4538,11 +4547,15 @@ mod tests {
 
     #[test]
     fn oversized_body_is_rejected_and_requests_parse() {
-        let oversized = vec![0u8; security::MAX_MESSAGE_BYTES + 1];
-        assert!(
-            parse_request(&oversized).is_err(),
-            "体超限必须拒绝（§10.2）"
-        );
+        // 头部完整、Content-Length 与体长都恰为上限 + 1：只有这样才能证明
+        // 拒绝来自大小校验，而不是“缺头部终止符”之类的解析错误。
+        let length = security::MAX_MESSAGE_BYTES + 1;
+        let mut oversized =
+            format!("POST /api/sessions HTTP/1.1\r\ncontent-length: {length}\r\n\r\n").into_bytes();
+        oversized.extend(std::iter::repeat_n(0_u8, length));
+        let err = parse_request(&oversized).expect_err("体超限必须拒绝（§10.2）");
+        assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
+        assert!(err.message.contains("上限"), "{err}");
         let parsed =
             parse_request(b"GET /api/sessions HTTP/1.1\r\norigin: http://127.0.0.1\r\n\r\n")
                 .expect("解析");
