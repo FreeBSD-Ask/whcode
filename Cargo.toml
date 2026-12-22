@@ -64,6 +64,9 @@ dbg_macro = "warn"
 todo = "warn"
 # 内存安全（NFR-215）：禁止以 mem::forget 主动泄漏；restriction 组需显式登记。
 mem_forget = "deny"
+# 抑制必须可解释（2026-12-20 安全审计）：任何 #[allow] 都要写 reason，
+# 防止“临时抑制”变成无声的长期豁免。restriction 组需显式登记。
+allow_attributes_without_reason = "warn"
 
 # Cargo 1.100 内建 lint 系统（ADR-069）：未使用依赖告警。仅 warn 不 deny：
 # 该 lint 只在全 target 构建时可靠、不覆盖 dev-dependencies，防误报破坏门禁；

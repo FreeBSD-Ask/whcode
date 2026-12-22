@@ -5,7 +5,10 @@
 //! （常量、成员名安全闸、host 白名单、双因子判据、rustup 名白名单、`--print-env` 渲染、参数
 //! 解析与 `--selftest`），**不真下载 191 MB 归档**；真实下载／解包／rustup 安装由 CI 覆盖。
 
-#![allow(dead_code)] // 模块先于 xtask.rs 注册独立编译，未用模块属预期
+#![allow(
+    dead_code,
+    reason = "模块先于 xtask.rs 注册独立编译，夹具只覆盖其中一部分函数，未用项属预期"
+)]
 
 #[path = "../src/bin/xtask/child.rs"]
 mod child;

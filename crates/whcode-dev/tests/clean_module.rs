@@ -7,7 +7,10 @@
 //! 扫描过滤、白名单优先、活跃保护、dry-run 不动文件、`apply_items` 精确删除、释放量
 //! 计算与参数错误退出码 2。
 
-#![allow(dead_code)] // 模块先于 xtask.rs 注册独立编译，未用函数属预期
+#![allow(
+    dead_code,
+    reason = "模块先于 xtask.rs 注册独立编译，夹具只覆盖其中一部分函数，未用项属预期"
+)]
 
 #[path = "../src/bin/xtask/clean.rs"]
 mod clean;

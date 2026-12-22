@@ -4,7 +4,10 @@
 //! 尚未注册进 `xtask.rs` 之前也能被单独编译与测试。`gate_cross_check` 的完整执行（含真实
 //! `cargo check`，超时 3600 秒）不在测试里跑；这里只覆盖解析、选择、渲染与越界判定等纯层。
 
-#![allow(dead_code)] // 模块先于 xtask.rs 注册独立编译，未用函数属预期
+#![allow(
+    dead_code,
+    reason = "模块先于 xtask.rs 注册独立编译，夹具只覆盖其中一部分函数，未用项属预期"
+)]
 
 #[path = "../src/bin/xtask/cross_check.rs"]
 mod cross_check;
