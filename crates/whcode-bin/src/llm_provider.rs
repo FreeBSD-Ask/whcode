@@ -306,6 +306,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
                 attachments: Vec::new(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
+                tool_search: false,
             },
             now_ms(),
         )?;
@@ -428,6 +429,7 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
                 attachments: attachments.to_vec(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
+                tool_search: false,
             },
             Some(progress),
             observer,
@@ -537,6 +539,7 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
                 attachments: attachments.to_vec(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
+                tool_search: false,
             },
             Some(progress),
             observer,

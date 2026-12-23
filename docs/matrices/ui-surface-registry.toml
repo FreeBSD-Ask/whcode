@@ -1037,13 +1037,13 @@ id = "z.B.012"
 domain = "B 工具系统"
 name = "deferred tool schema 与工具可达性"
 upstream_evidence = "`apps/zcode-cli/docs/design/v2/tool/19-tool-search.md`"
-alignment = "缺"
+alignment = "部分"
 applies = ["cui", "tui", "gui", "web"]
 cui = "缺"
 tui = "缺"
 gui = "缺"
 web = "缺"
-target = "FR-810／T439"
+target = "FR-810／T439；004-ZA-012"
 review = "工具目录或上下文预算策略变化"
 
 [[surface]]

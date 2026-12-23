@@ -33,7 +33,7 @@
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | 部分 | 不适用 | 不适用 | 未登记 | 未登记 | gui: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线；web: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-757 | 预算修订 |
-| B 工具系统 | deferred tool schema 与工具可达性 | `apps/zcode-cli/docs/design/v2/tool/19-tool-search.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-810／T439 | 工具目录或上下文预算策略变化 |
+| B 工具系统 | deferred tool schema 与工具可达性 | `apps/zcode-cli/docs/design/v2/tool/19-tool-search.md` | 部分 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-810／T439；004-ZA-012 | 工具目录或上下文预算策略变化 |
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts`[待验证路径] | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-803 | 规则存储变化 |
 | C 权限审批 | 审批卡与记住规则 | `docs/ui/confirm-dialog.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 | cui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；tui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；gui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；web: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认） | 无 | B-V7-MIGRATE | FR-745／T256 | 审批语义或规则存储变化 |
@@ -161,7 +161,7 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 29、部分 73、缺 13、有意差异 8。
+- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 29、部分 74、缺 12、有意差异 8。
 - 四端单元共 492 格：已对齐 6、部分 0、缺 52、有意差异 27、未登记 312、不适用 95。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明

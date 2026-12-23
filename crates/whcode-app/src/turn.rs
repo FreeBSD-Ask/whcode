@@ -24,6 +24,7 @@ use std::time::Instant;
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use whcode_domain::RuntimeExecutionStatus;
 use whcode_domain::approval::ApprovalOutcome;
 use whcode_domain::{ErrorCode, EventKind, InputClientId, WhError};
@@ -31,6 +32,11 @@ use whcode_llm::provider::{LlmMessage, LlmToolCall, Role};
 use whcode_llm::{CancelToken, LlmRequest, Usage};
 use whcode_store::tool_exec::{mark_running, record_intent, record_result};
 use whcode_store::{TurnEventDraft, TurnMessageDraft, append_turn};
+use whcode_tools::{
+    DEFERRED_TOOL_CALL_NAME, MAX_REACHABILITY_TOOLS, ReachabilityPolicy, ReachabilitySnapshot,
+    TOOL_SEARCH_NAME, ToolSearchOutcome, ToolSearchQuery, parse_search_query,
+    resolve_deferred_call, search_tools,
+};
 
 use crate::approval::ApprovalGate;
 use crate::authz::{Actor, Capability, Policy, require};
@@ -185,6 +191,12 @@ pub struct TurnRequest {
     /// 不由服务端按连接或地址代填）。只进入 `TurnStarted` 事件与 `events.client_id`，
     /// 不进入日志与错误消息。
     pub client_id: Option<InputClientId>,
+    /// 工具搜索（ToolSearch＋DeferredToolCall，z.B.012／FR-810）：`false` 时全部工具
+    /// 照旧进入请求，行为与引入前完全相同（与上游缺省 off 一致）。
+    ///
+    /// 开启后每步只发送常驻工具与已发现的延迟工具 schema，发现集合活在本 turn 内。
+    /// 由各端显式打开（可见、可改、可撤销），不做隐式默认。
+    pub tool_search: bool,
 }
 
 /// turn 的结果（信封；`LlmRunOutcome` 的 turn 扩展，四端适配属 T210）。
@@ -650,13 +662,29 @@ fn run_turn_inner(
             std::sync::Arc::new(crate::skills::WorkspaceSkillCatalog)
                 as std::sync::Arc<dyn whcode_tools::SkillCatalog>
         });
-    let tool_registry = whcode_tools::registry_with_turn_tools(
+    let mut tool_registry = whcode_tools::registry_with_turn_tools(
         shell_governance.map(std::sync::Arc::clone),
         context.lsp.clone(),
         skill_catalog,
         context.subagents,
     )
     .map_err(|err| WhError::internal(format!("工具注册表构造失败：{err}")))?;
+    // z.B.012／FR-810／FR-725：工具搜索（ToolSearch＋DeferredToolCall）。
+    //
+    // 模式默认 off（与上游缺省一致）：全部工具照旧进入请求，行为与引入前完全相同。
+    // 显式开启时注册两个控制入口，并按可达性快照裁剪每步工具清单；发现状态只活在本
+    // turn 内（来自真实搜索结果），不写库、不跨请求缓存（上游“发现状态来自 canonical
+    // 历史，不新增持久化”的 WHCode 对应：本 turn 的已发现集合随 turn 结束丢弃）。
+    let tool_search_enabled = request.tool_search;
+    if tool_search_enabled {
+        tool_registry
+            .register(std::sync::Arc::new(whcode_tools::ToolSearchControl))
+            .and_then(|()| {
+                tool_registry.register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
+            })
+            .map_err(|err| WhError::internal(format!("工具搜索控制入口注册失败：{err}")))?;
+    }
+    let mut reachability = ReachabilityState::new(tool_search_enabled, &tool_registry)?;
     // FR-736/737、ADR-054：MCP 服务器 per-turn 连接（无配置 = 空管理器，功能关闭）；
     // 连接失败逐服务器记录，以 system 消息显式告示（不静默，区分正确的空与错误的空）。
     let mut mcp_manager =
@@ -1162,7 +1190,14 @@ fn run_turn_inner(
         // ── ADR-097：每步重算准入工具清单 ──────────────────────────────
         // 内置部分沿用 turn 快照；MCP 部分重新投影——会话失效（is_broken）的服务器
         // 自本步起不再提供工具，并以 system 告示一次（不静默、不重复）。
-        let mut step_manifest = serde_json::Value::Array(builtin_manifest.clone());
+        //
+        // z.B.012：工具搜索开启时，内置部分改由可达性快照投影（每步按最新发现集合重算）：
+        // 未发现的延迟工具只公告名称、不携带 schema；关闭时与改造前逐项相同。
+        let reachability_snapshot = reachability.snapshot(&tool_registry)?;
+        let mut step_manifest = serde_json::Value::Array(match &reachability_snapshot {
+            Some(snapshot) => snapshot.provider_tools(&tool_registry),
+            None => builtin_manifest.clone(),
+        });
         if !mcp_manager.is_empty() {
             let mcp = mcp_manager.tool_manifest();
             if let Some(entries) = step_manifest.as_array_mut() {
@@ -1515,6 +1550,8 @@ fn run_turn_inner(
                 approval.as_deref_mut(),
                 context.shell.as_deref(),
                 now_ms,
+                &mut reachability,
+                reachability_snapshot.as_ref(),
             );
             let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
             emit!(
@@ -2288,6 +2325,169 @@ fn text_hash(text: &str) -> String {
     format!("{:016x}", hasher.finish())
 }
 
+/// 工具搜索开启时保持常驻（始终携带完整 schema）的内建工具。
+///
+/// 映射依据上游常驻名单（Read／Write／Edit／Glob／Grep／Bash／Skill／ToolSearch 等，
+/// 见 004 盘点卡 z.B.012 引用的设计规格）：基础读写、检索与 shell 是执行任何任务的
+/// 最低集；其余（后台任务、目标验证、LSP、子代理）按需搜索后再加载，
+/// 以节省上下文并保持首轮清单稳定。名单里不存在的工具由构造时过滤。
+const RESIDENT_TOOL_NAMES: [&str; 8] = [
+    "read_file",
+    "write_file",
+    "edit_file",
+    "list_dir",
+    "glob",
+    "grep",
+    "shell",
+    "skill",
+];
+
+/// 本 turn 的工具搜索状态：策略、发现集合与检索提示。
+///
+/// 发现集合只来自真实搜索命中，活在本 turn 内；不写库、不跨请求缓存。
+struct ReachabilityState {
+    enabled: bool,
+    policy: ReachabilityPolicy,
+    discovered: BTreeSet<String>,
+    hints: BTreeMap<String, String>,
+}
+
+impl ReachabilityState {
+    fn new(enabled: bool, registry: &whcode_tools::ToolRegistry) -> Result<Self, WhError> {
+        let mut policy = ReachabilityPolicy::new();
+        if enabled {
+            policy.add_control(&[TOOL_SEARCH_NAME, DEFERRED_TOOL_CALL_NAME])?;
+            let resident: Vec<&str> = RESIDENT_TOOL_NAMES
+                .iter()
+                .copied()
+                .filter(|name| registry.get(name).is_some())
+                .collect();
+            policy.add_resident(&resident)?;
+        }
+        Ok(Self {
+            enabled,
+            policy,
+            discovered: BTreeSet::new(),
+            hints: BTreeMap::new(),
+        })
+    }
+
+    /// 当前发现集合下的可达性快照；未开启时为 `None`（调用方沿用全量清单）。
+    fn snapshot(
+        &self,
+        registry: &whcode_tools::ToolRegistry,
+    ) -> Result<Option<ReachabilitySnapshot>, WhError> {
+        if !self.enabled {
+            return Ok(None);
+        }
+        ReachabilitySnapshot::build(registry, &self.policy, &self.discovered).map(Some)
+    }
+}
+
+/// 工具搜索的空匹配说明（自有措辞；不复制上游文案）。
+const TOOL_SEARCH_EMPTY_TEXT: &str = "没有匹配的延迟工具。已加载的工具不需再搜索；\
+     请检查拼写、改用别名，或换更宽的关键词。";
+
+/// 工具搜索结果的模型面正文：命中工具的定义＋调用指引（Local 语义）。
+fn render_tool_search(
+    outcome: &ToolSearchOutcome,
+    registry: &whcode_tools::ToolRegistry,
+) -> String {
+    if outcome.matches.is_empty() {
+        return TOOL_SEARCH_EMPTY_TEXT.to_string();
+    }
+    let mut functions = String::new();
+    let mut names: Vec<String> = Vec::new();
+    for hit in &outcome.matches {
+        let Some(tool) = registry.get(&hit.name) else {
+            continue;
+        };
+        let descriptor = tool.descriptor();
+        let entry = json!({
+            "description": descriptor.description,
+            "name": descriptor.name,
+            "parameters": descriptor.parameters_schema(),
+        });
+        functions.push_str(&format!("<function>{entry}</function>\n"));
+        names.push(hit.name.clone());
+    }
+    let mut text = String::new();
+    if !functions.is_empty() {
+        text.push_str("<functions>\n");
+        text.push_str(&functions);
+        text.push_str("</functions>\n");
+        text.push_str(&format!(
+            "已加载：{}。现在用 DeferredToolCall 调用（{{\"name\":\"<工具名>\",\"input\":{{...}}}}），\
+             按上方 schema 填写参数；调用前无需再次 ToolSearch。",
+            names.join("、")
+        ));
+    }
+    if outcome.truncated {
+        text.push_str(&format!(
+            "\n（关键词命中超过结果上限，只显示前 {} 条；可缩小关键词或提高 max_results）",
+            outcome.matches.len()
+        ));
+    }
+    text
+}
+
+/// 工具搜索的结构化失败结果（turn 继续，不中断）。
+fn tool_failure(
+    text: String,
+    code: Option<&str>,
+) -> (
+    RuntimeExecutionStatus,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+) {
+    (
+        RuntimeExecutionStatus::Failed,
+        text,
+        None,
+        None,
+        code.map(str::to_string),
+    )
+}
+
+/// 执行一次 `ToolSearch`：解析 query → 有界搜索 → 记录发现 → 渲染结果。
+fn execute_tool_search(
+    registry: &whcode_tools::ToolRegistry,
+    snapshot: &ReachabilitySnapshot,
+    state: &mut ReachabilityState,
+    arguments: &Value,
+) -> (
+    RuntimeExecutionStatus,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+) {
+    let raw_query = arguments.get("query").and_then(Value::as_str).unwrap_or("");
+    let query: ToolSearchQuery = match parse_search_query(raw_query) {
+        Ok(query) => query,
+        Err(err) => return tool_failure(format!("ToolSearch 参数非法：{}", err.message), None),
+    };
+    let max_results = arguments
+        .get("max_results")
+        .and_then(Value::as_u64)
+        .map(|value| usize::try_from(value).unwrap_or(usize::MAX));
+    let outcome = search_tools(registry, snapshot, &state.hints, &query, max_results);
+    // 记录发现：只记真实命中，集合与目录同上限（不无界增长）。
+    for hit in &outcome.matches {
+        if state.discovered.len() >= MAX_REACHABILITY_TOOLS {
+            return tool_failure(
+                format!("已发现工具超过 {MAX_REACHABILITY_TOOLS} 项上限，拒绝继续记录"),
+                None,
+            );
+        }
+        state.discovered.insert(hit.name.clone());
+    }
+    let text = render_tool_search(&outcome, registry);
+    (RuntimeExecutionStatus::Completed, text, None, None, None)
+}
+
 /// 执行单个工具调用：权限面 → 校验 → **审批闸门** → 三步登记（prepared→running→终态）→
 /// 执行 → role:tool 结果文本。任何失败都转为**结构化失败结果**回填给模型（turn 继续），
 /// 不中断循环、不伪造成功（FR-718/ADR-048 §2.4—2.7）。
@@ -2297,6 +2497,8 @@ fn text_hash(text: &str) -> String {
 /// ADR-064）。`allow` 规则与未注入闸门时错误码恒为 `None`。
 ///
 /// `mcp__` 前缀的调用走 MCP 投影路径（FR-737、ADR-054 §2.8/2.10）。
+/// `ToolSearch`／`DeferredToolCall` 两个控制入口在本函数内分派（z.B.012）：
+/// 前者更新发现集合，后者解包后递归一次普通执行（禁止再包装）。
 #[expect(
     clippy::too_many_arguments,
     reason = "参数是正交上下文（连接、策略、主体、上下文、请求、进度、观察者、审批、时间等各自独立）；收敛为参数结构体属独立重构"
@@ -2315,6 +2517,8 @@ fn execute_tool_call(
     mut approval: Option<&mut ApprovalGate<'_>>,
     shell: Option<&whcode_tools::ShellGovernance>,
     now_ms: u64,
+    reachability: &mut ReachabilityState,
+    reachability_snapshot: Option<&ReachabilitySnapshot>,
 ) -> (
     RuntimeExecutionStatus,
     String,
@@ -2344,6 +2548,61 @@ fn execute_tool_call(
             conn, policy, actor, mcp, cancel, &server, &tool_name, exec_id, tool_call, approval,
             now_ms,
         );
+    }
+
+    // z.B.012：两个控制入口在注册表查找之前分派。
+    // ToolSearch 更新本 turn 的发现集合；DeferredToolCall 解包后递归一次普通执行
+    // （目标必为延迟工具，因此不会再次进入包装分支；权限、审批、Hook、结果登记全复用）。
+    if let Some(snapshot) = reachability_snapshot {
+        if tool_call.name == TOOL_SEARCH_NAME {
+            let arguments = match serde_json::from_str::<serde_json::Value>(&tool_call.arguments) {
+                Ok(value) => value,
+                Err(err) => {
+                    return tool_failure(format!("ToolSearch 参数不是合法 JSON：{err}"), None);
+                }
+            };
+            return execute_tool_search(registry, snapshot, reachability, &arguments);
+        }
+        if tool_call.name == DEFERRED_TOOL_CALL_NAME {
+            let arguments = match serde_json::from_str::<serde_json::Value>(&tool_call.arguments) {
+                Ok(value) => value,
+                Err(err) => {
+                    return tool_failure(
+                        format!("DeferredToolCall 参数不是合法 JSON：{err}"),
+                        Some("deferred_invalid_input"),
+                    );
+                }
+            };
+            let call = match resolve_deferred_call(snapshot, &arguments) {
+                Ok(call) => call,
+                Err(rejection) => {
+                    return tool_failure(rejection.message().to_string(), Some(rejection.code()));
+                }
+            };
+            let inner = LlmToolCall {
+                id: tool_call.id.clone(),
+                name: call.name().to_string(),
+                arguments: call.input().to_string(),
+                thought_signature: tool_call.thought_signature.clone(),
+            };
+            return execute_tool_call(
+                conn,
+                policy,
+                actor,
+                registry,
+                mcp,
+                cancel,
+                session,
+                workspace_root,
+                exec_id,
+                &inner,
+                approval,
+                shell,
+                now_ms,
+                reachability,
+                None,
+            );
+        }
     }
 
     let Some(tool) = registry.get(tool_call.name.as_str()) else {
@@ -3093,6 +3352,7 @@ mod tests {
             steer: None,
             attachments: Vec::new(),
             client_id: None,
+            tool_search: false,
         }
     }
 
@@ -5181,6 +5441,7 @@ mod subagent_tests {
             steer: None,
             attachments: Vec::new(),
             client_id: None,
+            tool_search: false,
         }
     }
 
@@ -5494,5 +5755,187 @@ mod subagent_tests {
             .expect("验证事件");
         assert_eq!(finished, 1, "一次验证落一条终态事件");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ── z.B.012：工具搜索接线（可达性状态、发现、包装分派）──────────────────
+
+    fn reachability_registry() -> whcode_tools::ToolRegistry {
+        whcode_tools::registry_with_turn_tools(None, None, None, false).expect("工具注册表")
+    }
+
+    /// 关闭时：不注册控制入口，快照为 `None`（调用方沿用全量清单），发现集合不增长。
+    #[test]
+    fn reachability_state_off_keeps_full_manifest() {
+        let registry = reachability_registry();
+        let state = ReachabilityState::new(false, &registry).expect("状态");
+        assert!(
+            state.snapshot(&registry).expect("快照").is_none(),
+            "关闭时不得产生快照"
+        );
+        assert!(state.discovered.is_empty());
+        assert!(
+            registry.get(TOOL_SEARCH_NAME).is_none(),
+            "关闭时不得注册控制入口"
+        );
+    }
+
+    /// 开启时：首轮只有常驻与控制入口，延迟工具不带 schema；搜索命中后下一步带上。
+    #[test]
+    fn reachability_state_on_hides_and_reveals_deferred_tools() {
+        let mut registry = reachability_registry();
+        registry
+            .register(std::sync::Arc::new(whcode_tools::ToolSearchControl))
+            .and_then(|()| {
+                registry.register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
+            })
+            .expect("控制入口");
+        let mut state = ReachabilityState::new(true, &registry).expect("状态");
+
+        let snapshot = state
+            .snapshot(&registry)
+            .expect("快照")
+            .expect("开启即有快照");
+        let names: Vec<&str> = snapshot.schema_included_names();
+        for resident in ["read_file", "write_file", "shell"] {
+            if registry.get(resident).is_some() {
+                assert!(
+                    names.contains(&resident),
+                    "常驻工具必须有 schema：{resident}"
+                );
+            }
+        }
+        assert!(
+            !names.contains(&"todo_write"),
+            "未发现的延迟工具不得带 schema：{names:?}"
+        );
+        assert_eq!(snapshot.deferred_total(), 3, "默认注册表有 3 个延迟工具");
+        assert!(
+            snapshot
+                .announced_names()
+                .contains(&"todo_write".to_string()),
+            "延迟工具必须公告名称"
+        );
+
+        // 真实搜索：命中 todo_write，并把它记入发现集合。
+        let (status, text, _, _, code) =
+            execute_tool_search(&registry, &snapshot, &mut state, &json!({"query": "todo"}));
+        assert_eq!(status, RuntimeExecutionStatus::Completed, "{code:?}");
+        assert!(text.contains("<functions>"), "结果内必须展开定义：{text}");
+        assert!(text.contains("todo_write"), "{text}");
+        assert!(
+            text.contains("DeferredToolCall"),
+            "必须给出调用指引：{text}"
+        );
+        assert!(state.discovered.contains("todo_write"));
+
+        let next = state.snapshot(&registry).expect("快照").expect("快照");
+        assert!(
+            next.schema_included_names().contains(&"todo_write"),
+            "发现后下一步必须带 schema"
+        );
+    }
+
+    /// 空匹配给固定说明；关键词搜索不越界到常驻工具。
+    #[test]
+    fn tool_search_empty_and_resident_boundaries() {
+        let mut registry = reachability_registry();
+        registry
+            .register(std::sync::Arc::new(whcode_tools::ToolSearchControl))
+            .expect("控制入口");
+        registry
+            .register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
+            .expect("控制入口");
+        let mut state = ReachabilityState::new(true, &registry).expect("状态");
+        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+
+        let (_, text, _, _, _) = execute_tool_search(
+            &registry,
+            &snapshot,
+            &mut state,
+            &json!({"query": "不存在的词"}),
+        );
+        assert_eq!(text, TOOL_SEARCH_EMPTY_TEXT);
+        assert!(state.discovered.is_empty(), "空匹配不得记发现");
+
+        // 关键词只搜“未发现的延迟工具”：常驻 read_file 不参与关键词匹配。
+        let (_, text, _, _, _) =
+            execute_tool_search(&registry, &snapshot, &mut state, &json!({"query": "read"}));
+        assert_eq!(text, TOOL_SEARCH_EMPTY_TEXT, "{text}");
+
+        // select 可精确选择目录内任意工具（含常驻），但不改变其分类。
+        let (_, text, _, _, _) = execute_tool_search(
+            &registry,
+            &snapshot,
+            &mut state,
+            &json!({"query": "select:todo_write"}),
+        );
+        assert!(text.contains("todo_write"), "{text}");
+        assert!(state.discovered.contains("todo_write"));
+    }
+
+    /// 非法 query 参数：结构化失败，不 panic、不记发现。
+    #[test]
+    fn tool_search_rejects_invalid_query_without_discovery() {
+        let mut registry = reachability_registry();
+        registry
+            .register(std::sync::Arc::new(whcode_tools::ToolSearchControl))
+            .and_then(|()| {
+                registry.register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
+            })
+            .expect("控制入口");
+        let mut state = ReachabilityState::new(true, &registry).expect("状态");
+        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+        let (status, text, _, _, _) = execute_tool_search(
+            &registry,
+            &snapshot,
+            &mut state,
+            &json!({"query": "select:"}),
+        );
+        assert_eq!(status, RuntimeExecutionStatus::Failed);
+        assert!(text.contains("ToolSearch 参数非法"), "{text}");
+        assert!(state.discovered.is_empty());
+    }
+
+    /// 包装准入：常驻目标、未知目标、非法入参各自被拒绝，且不执行目标。
+    #[test]
+    fn deferred_call_admission_rejects_non_deferred_targets() {
+        let mut registry = reachability_registry();
+        registry
+            .register(std::sync::Arc::new(whcode_tools::ToolSearchControl))
+            .and_then(|()| {
+                registry.register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
+            })
+            .expect("控制入口");
+        let state = ReachabilityState::new(true, &registry).expect("状态");
+        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+
+        let reject = |input: Value, expected: &str| {
+            let rejection = resolve_deferred_call(&snapshot, &input).expect_err("必须拒绝");
+            assert_eq!(rejection.code(), expected, "{input}");
+        };
+        reject(
+            json!({"name": "read_file", "input": {"path": "a.txt"}}),
+            "deferred_not_deferred",
+        );
+        reject(
+            json!({"name": TOOL_SEARCH_NAME, "input": {"query": "x"}}),
+            "deferred_not_deferred",
+        );
+        reject(
+            json!({"name": "nonexistent_tool", "input": {}}),
+            "deferred_unknown_tool",
+        );
+        reject(
+            json!({"name": "todo_write", "input": "not-an-object"}),
+            "deferred_invalid_input",
+        );
+        // 合法形态：延迟工具通过准入（执行由 turn 递归调度）。
+        let call = resolve_deferred_call(
+            &snapshot,
+            &json!({"name": "todo_write", "input": {"items": []}}),
+        )
+        .expect("延迟工具应通过准入");
+        assert_eq!(call.name(), "todo_write");
+        assert_eq!(call.input(), &json!({"items": []}));
     }
 }

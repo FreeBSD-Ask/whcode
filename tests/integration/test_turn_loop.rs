@@ -84,6 +84,7 @@ fn request(session_id: &str, prompt: &str) -> TurnRequest {
         steer: None,
         attachments: Vec::new(),
         client_id: None,
+        tool_search: false,
     }
 }
 

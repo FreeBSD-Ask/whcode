@@ -24,6 +24,11 @@ pub enum ParamType {
     Boolean,
     /// 字符串数组（T284／FR-771：待办清单这类“无 id 的字符串列表”参数）。
     StringArray,
+    /// JSON 对象（z.B.012：`DeferredToolCall.input` 这类“按目标 schema 填写的任意对象”）。
+    ///
+    /// 只校验“是对象”：内部字段由目标工具自己的 schema 在解包后校验，
+    /// 本层不重复实现目标校验。
+    Object,
 }
 
 impl ParamType {
@@ -35,6 +40,7 @@ impl ParamType {
             ParamType::Integer => "integer",
             ParamType::Boolean => "boolean",
             ParamType::StringArray => "array",
+            ParamType::Object => "object",
         }
     }
 }
@@ -474,6 +480,8 @@ pub fn validate_arguments(descriptor: &ToolDescriptor, arguments: &Value) -> Res
                     ParamType::StringArray => value
                         .as_array()
                         .is_some_and(|items| items.iter().all(Value::is_string)),
+                    // 只判“是对象”：内部字段归目标工具自己的 schema（见变体文档）。
+                    ParamType::Object => value.is_object(),
                 };
                 if !ok {
                     return Err(WhError::invalid_state(format!(

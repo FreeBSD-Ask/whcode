@@ -423,6 +423,7 @@ fn p72_turn_first_token_latency() {
         steer: None,
         attachments: Vec::new(),
         client_id: None,
+        tool_search: false,
     };
 
     // 预热两次（首次含连接页缓存、审批与通道初始化，不进样本）。

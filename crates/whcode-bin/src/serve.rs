@@ -2960,6 +2960,7 @@ fn dispatch_subagent_turn(
                     steer: None,
                     attachments: Vec::new(),
                     client_id: None,
+                    tool_search: false,
                 };
                 let context = llm.context();
                 let mut gate = whcode_app::approval::ApprovalGate::for_store(
@@ -3123,6 +3124,7 @@ fn run_automation_tick(
             steer: None,
             attachments: Vec::new(),
             client_id: None,
+            tool_search: false,
         };
         if let Some(handle) = dispatch_automation_turn(dispatch, request, slot.task_id.clone()) {
             workers.push(handle);

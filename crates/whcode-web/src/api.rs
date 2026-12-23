@@ -3078,6 +3078,11 @@ pub fn turn_request_from_body(
             Some(raw) => Some(InputClientId::parse(raw)?),
             None => None,
         },
+        // z.B.012：工具搜索由请求体显式开启（缺省关闭，与上游 CLI 缺省 off 一致）。
+        tool_search: body
+            .get("toolSearch")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
     })
 }
 

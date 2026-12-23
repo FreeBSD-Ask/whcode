@@ -30,7 +30,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 use whcode_domain::WhError;
 
-use crate::registry::ToolRegistry;
+use crate::registry::{
+    ParamType, SideEffectScope, Tool, ToolDescriptor, ToolOutput, ToolParameter, ToolRegistry,
+};
 
 /// 搜索控制入口的规范名（常驻，不可被包装转发）。
 pub const TOOL_SEARCH_NAME: &str = "ToolSearch";
@@ -664,6 +666,109 @@ pub fn resolve_deferred_call(
     })
 }
 
+/// 搜索控制入口的模型可见参数（`query` 必填、`max_results` 可选）。
+///
+/// 与上游同口径：`query` 为关键词、`+required` 或 `select:A,B`；`max_results` 缺省
+/// [`DEFAULT_SEARCH_RESULTS`]，上限 [`MAX_SEARCH_RESULTS`]，参数由执行层再校验。
+#[must_use]
+pub fn search_parameters() -> Vec<ToolParameter> {
+    vec![
+        ToolParameter {
+            name: "query",
+            kind: ParamType::String,
+            required: true,
+            description: "搜索词：空格分隔关键词、+前缀表示必含、select:名称[,名称…] 精确选择。不支持正则。",
+        },
+        ToolParameter {
+            name: "max_results",
+            kind: ParamType::Integer,
+            required: false,
+            description: "关键词搜索的结果数（默认 5，上限 50）；select 精确选择不受此限。",
+        },
+    ]
+}
+
+/// 包装调用的模型可见参数（严格 `{name, input}`）。
+#[must_use]
+pub fn deferred_call_parameters() -> Vec<ToolParameter> {
+    vec![
+        ToolParameter {
+            name: "name",
+            kind: ParamType::String,
+            required: true,
+            description: "目标工具名（必须是本请求的延迟工具；常驻工具请直接调用）。",
+        },
+        ToolParameter {
+            name: "input",
+            kind: ParamType::Object,
+            required: true,
+            description: "目标工具的入参对象，按其已在上下文中展开的 schema 填写。",
+        },
+    ]
+}
+
+/// `ToolSearch` 控制入口（模型可见的搜索工具）。
+///
+/// 真正的搜索需要工具目录与发现状态，只能由 turn 循环分派；本实现是注册表占位，
+/// 直达工具层时显式失败（与 `verify_goal` 同一约定，不伪造结果）。
+pub struct ToolSearchControl;
+
+impl Tool for ToolSearchControl {
+    fn descriptor(&self) -> ToolDescriptor {
+        ToolDescriptor {
+            name: TOOL_SEARCH_NAME,
+            description: "在这个请求里查找暂未加载的延迟工具：按关键词或 select:名称 精确选择。\
+                 返回命中的工具定义后即可用 DeferredToolCall 调用；已加载与常驻工具无需搜索。\
+                 不支持正则。",
+            parameters: search_parameters(),
+            side_effect_scope: SideEffectScope::ReadOnly,
+            timeout_ms: None,
+            output_schema: None,
+        }
+    }
+
+    fn execute(
+        &self,
+        _workspace: &std::path::Path,
+        _arguments: &Value,
+    ) -> Result<ToolOutput, WhError> {
+        Err(WhError::invalid_state(
+            "ToolSearch 需在 turn 循环内执行（搜索工具目录并更新发现集合）；直达工具层不可用",
+        ))
+    }
+}
+
+/// `DeferredToolCall` 控制入口（包装执行延迟工具）。
+///
+/// 目标执行必须复用普通调度的权限、审批、Hook 与结果登记，因此由 turn 循环解包分派；
+/// 本实现是注册表占位，直达工具层时显式失败（不执行目标、不伪造成功）。
+pub struct DeferredToolCallControl;
+
+impl Tool for DeferredToolCallControl {
+    fn descriptor(&self) -> ToolDescriptor {
+        ToolDescriptor {
+            name: DEFERRED_TOOL_CALL_NAME,
+            description: "执行一个已加载的延迟工具：name 为目标工具名，input 为其入参。\
+                 只接受延迟工具；常驻与控制入口工具请直接调用。包装不改变目标工具的参数校验、\
+                 权限、审批与结果格式。",
+            parameters: deferred_call_parameters(),
+            side_effect_scope: SideEffectScope::SessionState,
+            timeout_ms: None,
+            output_schema: None,
+        }
+    }
+
+    fn execute(
+        &self,
+        _workspace: &std::path::Path,
+        _arguments: &Value,
+    ) -> Result<ToolOutput, WhError> {
+        Err(WhError::invalid_state(
+            "DeferredToolCall 需在 turn 循环内执行（解包后复用普通工具调度）；直达工具层不可用",
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -1093,5 +1198,63 @@ mod tests {
             first.provider_tools(&standard_registry()),
             second.provider_tools(&standard_registry())
         );
+    }
+
+    /// 控制入口的模型可见形态：名字固定、参数按上游合同、直达执行必须显式失败。
+    #[test]
+    fn control_tools_declare_contract_and_fail_direct_execution() {
+        let search = ToolSearchControl.descriptor();
+        assert_eq!(search.name, TOOL_SEARCH_NAME);
+        assert_eq!(search.side_effect_scope, SideEffectScope::ReadOnly);
+        let names: Vec<&str> = search.parameters.iter().map(|p| p.name).collect();
+        assert_eq!(names, ["query", "max_results"]);
+        assert!(search.parameters[0].required, "query 必填");
+        assert!(!search.parameters[1].required, "max_results 可选");
+        assert_eq!(search.parameters[1].kind, ParamType::Integer);
+
+        let deferred = DeferredToolCallControl.descriptor();
+        assert_eq!(deferred.name, DEFERRED_TOOL_CALL_NAME);
+        let names: Vec<&str> = deferred.parameters.iter().map(|p| p.name).collect();
+        assert_eq!(names, ["name", "input"]);
+        assert_eq!(deferred.parameters[1].kind, ParamType::Object);
+
+        let workspace = std::path::Path::new(".");
+        for (tool, args) in [
+            (&ToolSearchControl as &dyn Tool, json!({"query": "x"})),
+            (
+                &DeferredToolCallControl as &dyn Tool,
+                json!({"name": "x", "input": {}}),
+            ),
+        ] {
+            let err = tool.execute(workspace, &args).expect_err("直达必须失败");
+            assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+            assert!(
+                err.message.contains("turn 循环"),
+                "错误须点明由 turn 分派：{}",
+                err.message
+            );
+        }
+    }
+
+    /// `input` 参数只接受对象：字符串或数组在通用校验层即被拒绝。
+    #[test]
+    fn deferred_input_parameter_accepts_only_objects() {
+        let descriptor = DeferredToolCallControl.descriptor();
+        assert!(
+            crate::registry::validate_arguments(
+                &descriptor,
+                &json!({"name": "task_output", "input": {"task_id": "t1"}})
+            )
+            .is_ok()
+        );
+        for bad in [
+            json!({"name": "task_output", "input": "x"}),
+            json!({"name": "task_output", "input": [1]}),
+        ] {
+            assert!(
+                crate::registry::validate_arguments(&descriptor, &bad).is_err(),
+                "{bad} 必须拒绝"
+            );
+        }
     }
 }
