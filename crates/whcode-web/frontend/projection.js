@@ -7,13 +7,20 @@
 //
 // 线格式（与 Rust `Serialize` 一致，字段名 snake_case）：
 //   快照：{schema_version, session_id, epoch, seq, rows:[{kind,...}], truncated,
-//          latest_file_changes?, completed_activity_count}（v2 起可缺席的轮次文件摘要；
-//          v3 起带当前批次已结束活动数；v4 起用户输入行带 can_edit；本 reducer 只透传，不自行推导）
-//   增量：{epoch, from_seq, to_seq, ops:[{op:"upsert",row_id,row} | {op:"removed",row_id}]}
+//          latest_file_changes?, completed_activity_count, active_input_client_id,
+//          active_input_interrupted}（v2 起可缺席的轮次文件摘要；v3 起带当前批次已结束活动数；
+//          v4 起用户输入行带 can_edit；v5 起带未闭合 turn 的客户端身份与中断残留标记；
+//          本 reducer 只透传，不自行推导）
+//   增量：{epoch, from_seq, to_seq, ops:[{op:"upsert",row_id,row} | {op:"removed",row_id}],
+//          active_input_client_id, active_input_interrupted}
 //   重同步帧：projection.snapshot（带 snapshot）／projection.resume（epoch,seq,deltas）／
 //            projection.delta（epoch,from_seq,to_seq,ops）／projection.error。
+//
+// v5 是不兼容升级（新增快照级字段，Rust 侧以版本号强制四端同步）。本常量必须与
+// `whcode_app::projection::PROJECTION_SCHEMA_VERSION` 相等；漂移由 `assets.rs` 的
+// 数值一致性断言拦截，不靠人眼核对。
 
-export const PROJECTION_SCHEMA_VERSION = 4;
+export const PROJECTION_SCHEMA_VERSION = 5;
 
 // 应用结论：与 Rust `ApplyOutcome` 一一对应（含 `schema_mismatch`）。
 export const ApplyOutcome = Object.freeze({
@@ -80,6 +87,10 @@ export class ProjectionStore {
     this.seq = null;
     this.rows = [];
     this.truncated = false;
+    // v5 快照级字段：最新未闭合 turn 的客户端身份与被判定的中断残留。
+    // 只读透传，界面据此显示“来自哪个客户端”，不做任何推导。
+    this.activeInputClientId = null;
+    this.activeInputInterrupted = false;
   }
 
   // 当前水位 (epoch, seq)；无 base 时为 null。
@@ -93,22 +104,32 @@ export class ProjectionStore {
     if (!snapshot || snapshot.schema_version !== PROJECTION_SCHEMA_VERSION) {
       return ApplyOutcome.SchemaMismatch;
     }
+    // v5 必填字段缺失即视为线格式损坏，按 Gap 要求快照重取；不用 undefined 冒充缺席。
+    if (!("active_input_client_id" in snapshot) || !("active_input_interrupted" in snapshot)) {
+      return ApplyOutcome.SchemaMismatch;
+    }
     const rows = Array.isArray(snapshot.rows) ? snapshot.rows.slice() : [];
     this.schemaVersion = snapshot.schema_version;
     this.epoch = snapshot.epoch;
     this.seq = snapshot.seq;
     this.rows = rows;
     this.truncated = Boolean(snapshot.truncated);
+    this.activeInputClientId = snapshot.active_input_client_id;
+    this.activeInputInterrupted = Boolean(snapshot.active_input_interrupted);
     return ApplyOutcome.Applied;
   }
 
   // 应用一帧增量：无 base 拒绝；epoch 失配要求快照；迟到帧丢弃；gap 要求重同步；
   // 任一操作不合法则整帧不应用（不留半帧），与 Rust 一致。
+  // 快照级字段随帧推进：空操作帧同样承载它们的变化（对应 Rust“有变化必有帧”）。
   applyDelta(delta) {
     if (this.epoch === null || this.seq === null) return ApplyOutcome.NoBase;
     if (!delta || delta.epoch !== this.epoch) return ApplyOutcome.EpochMismatch;
     if (delta.to_seq <= this.seq) return ApplyOutcome.Duplicate; // 迟到／重复
     if (delta.from_seq !== this.seq) return ApplyOutcome.Gap;
+    if (!("active_input_client_id" in delta) || !("active_input_interrupted" in delta)) {
+      return ApplyOutcome.Gap; // 缺快照级字段：按线格式不符要求重同步
+    }
     const rows = this.rows.slice();
     for (const op of delta.ops || []) {
       if (op.op === "upsert") {
@@ -125,6 +146,8 @@ export class ProjectionStore {
     }
     this.rows = rows;
     this.seq = delta.to_seq;
+    this.activeInputClientId = delta.active_input_client_id;
+    this.activeInputInterrupted = Boolean(delta.active_input_interrupted);
     return ApplyOutcome.Applied;
   }
 

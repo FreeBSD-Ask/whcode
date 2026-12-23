@@ -33,7 +33,8 @@ use whcode_app::cert::{self, CaKind, CertPaths, CertProbe};
 use whcode_app::surface::{FrontendId, Support};
 use whcode_app::{Actor, Capability, DefaultPolicy, Policy, require};
 use whcode_domain::{
-    CERT_JSON_MAX_BYTES, ErrorCode, InboundMode, TlsSettings, TlsStatus, TrustMode, WhError,
+    CERT_JSON_MAX_BYTES, ErrorCode, InboundMode, InputClientId, TlsSettings, TlsStatus, TrustMode,
+    WhError,
 };
 
 use crate::security;
@@ -3071,6 +3072,12 @@ pub fn turn_request_from_body(
         depth: 0,
         steer: None,
         attachments,
+        // z.A.001：客户端身份只认请求体显式携带的 `clientId`，原样校验透传；
+        // 连接级身份（ClientId(u64)）与地址／User-Agent 一律不代填。
+        client_id: match body.get("clientId").and_then(serde_json::Value::as_str) {
+            Some(raw) => Some(InputClientId::parse(raw)?),
+            None => None,
+        },
     })
 }
 
@@ -3147,6 +3154,7 @@ mod tests {
         include_str!("../../whcode-store/migrations/0024_automation_prompt.sql"),
         // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
+        include_str!("../../whcode-store/migrations/0027_events_client_id.sql"),
     );
 
     fn migrated() -> Connection {

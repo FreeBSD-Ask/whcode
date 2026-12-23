@@ -122,6 +122,7 @@ mod tests {
             task_id: Some("T-1".to_string()),
             request_id: request_id.map(str::to_string),
             tool_call_id: None,
+            client_id: None,
             payload: json!({}),
             ts_ms: 1_000,
             persistence_level: PersistenceLevel::Redacted,

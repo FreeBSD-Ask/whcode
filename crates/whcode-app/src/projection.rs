@@ -15,6 +15,7 @@ use duckdb::Connection;
 use serde::Serialize;
 use serde_json::Value;
 use whcode_domain::WhError;
+use whcode_domain::event::InputClientId;
 use whcode_store::query::{self, Direction, EventRow};
 
 use crate::authz::{Actor, Policy};
@@ -27,7 +28,9 @@ pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// v2：快照新增可缺席的 `latest_file_changes`（FR-831，additive；旧字段语义不变）。
 /// v3：快照新增 `completed_activity_count`（T461，additive）。
 /// v4：用户输入行新增 `can_edit`（T464，additive；规则见 `edit::can_edit_user_message`）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 4;
+/// v5：快照新增 `active_input_client_id`／`active_input_interrupted`（z.A.001／FR-810；
+/// 强制四端同步：旧前端收到 v5 必须 `SchemaMismatch` 并重同步，不得静默缺席）。
+pub const PROJECTION_SCHEMA_VERSION: u32 = 5;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -177,6 +180,20 @@ pub struct ProjectionSnapshot {
     /// 批次按 turn 归并；空轮不切换计数（最近一个有活动的轮次保留），失败与停止不计入，
     /// 拒绝的候选随失败回滚。计数不受预览条数限制（第 101 个成功同样发布）。
     pub completed_activity_count: usize,
+    /// 启动最新未闭合 turn 的输入所携带的客户端安装身份（z.A.001／FR-810）。
+    ///
+    /// 只在存在未闭合 turn 且该 turn 的 `TurnStarted` 携带 `client_id` 时出现；
+    /// turn 结束后缺席；多个未闭合 turn 只取最新（primaryTurn 口径）；不读取子代理
+    /// 会话（子代理是独立会话，事件本就按会话过滤）。缺省为 `null`，不是缺键。
+    pub active_input_client_id: Option<String>,
+    /// 最新未闭合 turn 是否已被判定为中断残留（决策 7）。
+    ///
+    /// 事件日志本身不含进程存活信息，无法把“正在运行”与“崩溃残留”逐条区分；
+    /// 因此只把**可证**的残留标为中断：同一会话至多一个活跃 turn（FR-723），
+    /// 若最新未闭合 turn 之后又出现了新的 `TurnStarted`，它必然不可能仍在运行。
+    /// 此时 `active_input_client_id` 保留原值但以本字段标注中断，恢复后的新 turn
+    /// 会重新判定。无未闭合 turn 时为 `false`。
+    pub active_input_interrupted: bool,
 }
 
 #[derive(Debug)]
@@ -186,6 +203,8 @@ struct TurnSpan {
     end_seq: Option<i64>,
     state: String,
     ts_us: i64,
+    /// 启动该 turn 的输入携带的客户端身份（z.A.001；历史事件为 `None`）。
+    client_id: Option<String>,
 }
 
 #[derive(Debug)]
@@ -238,6 +257,12 @@ fn turn_spans(events: &[EventRow]) -> Vec<TurnSpan> {
                 end_seq: None,
                 state: "running".to_string(),
                 ts_us: event.ts_us,
+                // 0 信任：库内值可能来自外部夹具或旧版本；非法值按缺席处理，
+                // 不把未校验的客户端身份透传给前端。
+                client_id: event
+                    .client_id
+                    .clone()
+                    .filter(|client_id| InputClientId::parse(client_id).is_ok()),
             }),
             "TurnFinished" => {
                 let reason = payload(event)
@@ -258,7 +283,29 @@ fn turn_spans(events: &[EventRow]) -> Vec<TurnSpan> {
             _ => {}
         }
     }
+    // 决策 7：可证的中断残留。单会话至多一个活跃 turn（FR-723），因此除最新
+    // `TurnStarted` 外的未闭合 span 不可能仍在运行——标为中断，不再显示为运行中。
+    // 最新未闭合 span 保持 running：事件日志无法区分它与崩溃残留，宁可如实“运行中”
+    // 也不把活跃 turn 误标为中断（那会放开中途编辑）。
+    let latest_start = spans.iter().map(|span| span.start_seq).max();
+    for span in &mut spans {
+        if span.end_seq.is_none() && Some(span.start_seq) < latest_start {
+            span.state = "completed_interrupted".to_string();
+        }
+    }
     spans
+}
+
+/// 最新未闭合 turn 的客户端身份与中断标记（z.A.001／FR-810；决策 7）。
+///
+/// 多未闭合 turn 只取最新；turn 结束后缺席。`interrupted` 只在最新未闭合 span
+/// 之后还有更新的 span 时为真（见 [`ProjectionSnapshot::active_input_interrupted`]）。
+fn active_input(spans: &[TurnSpan]) -> (Option<String>, bool) {
+    let Some(latest) = spans.iter().rev().find(|span| span.end_seq.is_none()) else {
+        return (None, false);
+    };
+    let interrupted = spans.iter().any(|span| span.start_seq > latest.start_seq);
+    (latest.client_id.clone(), interrupted)
 }
 
 /// 最近有文件修改的轮次（FR-831）：只认成功完成的 `write_file`／`edit_file`。
@@ -421,7 +468,18 @@ fn marker_detail(event: &EventRow) -> Option<String> {
     }
 }
 
+/// 测试与旧调用口径的行构建（不含 v5 快照级派生，等价于“无客户端身份”时的一行式计算）。
+///
+/// 生产路径改为 `turn_spans_with_legacy` ＋ `build_rows_from_spans`，让行构建与
+/// `active_input_*` 共用同一份 span 判据；本函数保留为测试入口，避免用例重复拼装 span。
+#[cfg(test)]
 fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<ProjectionRow> {
+    let spans = turn_spans_with_legacy(entries, events);
+    build_rows_from_spans(entries, events, &spans)
+}
+
+/// turn span 集；无任何 turn 事件但已有消息时为旧会话补一个 `unknown` 头。
+fn turn_spans_with_legacy(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<TurnSpan> {
     let mut spans = turn_spans(events);
     if spans.is_empty()
         && let Some(first) = entries.first()
@@ -433,11 +491,19 @@ fn build_rows(entries: &[ConversationEntry], events: &[EventRow]) -> Vec<Project
             end_seq: None,
             state: "unknown".to_string(),
             ts_us: first.ts_us,
+            client_id: None,
         });
     }
+    spans
+}
 
+fn build_rows_from_spans(
+    entries: &[ConversationEntry],
+    events: &[EventRow],
+    spans: &[TurnSpan],
+) -> Vec<ProjectionRow> {
     let mut ordered: Vec<OrderedRow> = Vec::new();
-    for span in &spans {
+    for span in spans {
         ordered.push(OrderedRow {
             order: span.start_seq,
             priority: 0,
@@ -718,15 +784,20 @@ pub fn projection_snapshot_with_epoch(
         .max()
         .unwrap_or(0);
     let truncated = messages.len() >= max_messages || events.len() >= MAX_PROJECTION_EVENTS;
+    // span 只计算一次：行构建与 activeInputClientId 派生共用同一份判据。
+    let spans = turn_spans_with_legacy(&messages, &events);
+    let (active_input_client_id, active_input_interrupted) = active_input(&spans);
     Ok(ProjectionSnapshot {
         schema_version: PROJECTION_SCHEMA_VERSION,
         session_id: session_id.to_string(),
         epoch: epoch.to_string(),
         seq,
-        rows: build_rows(&messages, &events),
+        rows: build_rows_from_spans(&messages, &events, &spans),
         truncated,
         latest_file_changes: latest_file_changes(&events),
         completed_activity_count: completed_activity_count(&events),
+        active_input_client_id,
+        active_input_interrupted,
     })
 }
 
@@ -761,6 +832,10 @@ pub struct ProjectionDelta {
     pub to_seq: u64,
     /// 变更操作（有序；同一 rowId 至多出现一次）。
     pub ops: Vec<DeltaOp>,
+    /// 快照级字段：本帧之后的最新未闭合 turn 客户端身份（空操作帧也承载变化）。
+    pub active_input_client_id: Option<String>,
+    /// 快照级字段：本帧之后的中断残留标记。
+    pub active_input_interrupted: bool,
 }
 
 /// 重同步裁决（与 whcode `04-sync-and-recovery.md` 的 resume／snapshot 二分对齐）。
@@ -790,6 +865,8 @@ pub struct ProjectionLog {
     truncated: bool,
     latest_file_changes: Option<TurnFileChanges>,
     completed_activity_count: usize,
+    active_input_client_id: Option<String>,
+    active_input_interrupted: bool,
 }
 
 impl ProjectionLog {
@@ -805,6 +882,8 @@ impl ProjectionLog {
             truncated: snapshot.truncated,
             latest_file_changes: snapshot.latest_file_changes,
             completed_activity_count: snapshot.completed_activity_count,
+            active_input_client_id: snapshot.active_input_client_id,
+            active_input_interrupted: snapshot.active_input_interrupted,
         }
     }
 
@@ -844,18 +923,32 @@ impl ProjectionLog {
             truncated: self.truncated,
             latest_file_changes: self.latest_file_changes.clone(),
             completed_activity_count: self.completed_activity_count,
+            active_input_client_id: self.active_input_client_id.clone(),
+            active_input_interrupted: self.active_input_interrupted,
         }
     }
 
-    /// 应用一次新的行集合；有变化时产生一帧增量并推进 seq，无变化返回 `None`。
+    /// 应用一次新的行集合与快照级字段；有变化时产生一帧增量并推进 seq，无变化返回 `None`。
     ///
+    /// 快照级字段（截断标志、`active_input_client_id`、`active_input_interrupted`）
+    /// 变化时即使行集合不变也发帧（`ops` 为空），保证“有变化必有帧”。
     /// 保留窗满时丢弃最旧帧（`MAX_PROJECTION_DELTAS`）；老 base 因此自然落回快照。
-    pub fn apply(&mut self, rows: Vec<ProjectionRow>, truncated: bool) -> Option<ProjectionDelta> {
+    pub fn apply(
+        &mut self,
+        rows: Vec<ProjectionRow>,
+        truncated: bool,
+        active_input_client_id: Option<String>,
+        active_input_interrupted: bool,
+    ) -> Option<ProjectionDelta> {
         let old: BTreeMap<String, &ProjectionRow> =
             self.rows.iter().map(|row| (row.row_id(), row)).collect();
         let new: BTreeMap<String, &ProjectionRow> =
             rows.iter().map(|row| (row.row_id(), row)).collect();
-        if old == new && truncated == self.truncated {
+        if old == new
+            && truncated == self.truncated
+            && active_input_client_id == self.active_input_client_id
+            && active_input_interrupted == self.active_input_interrupted
+        {
             return None;
         }
         let mut ops: Vec<DeltaOp> = Vec::new();
@@ -874,7 +967,7 @@ impl ProjectionLog {
                 });
             }
         }
-        // 行集合与截断标志都未变时不发帧（上面已判）；截断标志变化以空操作帧传达，
+        // 行集合与快照级字段都未变时不发帧（上面已判）；快照级字段变化以空操作帧传达，
         // 避免调用方把“无帧”误解为“未变化”。
         let from_seq = self.seq;
         self.seq = self.seq.saturating_add(1);
@@ -883,9 +976,13 @@ impl ProjectionLog {
             from_seq,
             to_seq: self.seq,
             ops,
+            active_input_client_id: active_input_client_id.clone(),
+            active_input_interrupted,
         };
         self.rows = rows;
         self.truncated = truncated;
+        self.active_input_client_id = active_input_client_id;
+        self.active_input_interrupted = active_input_interrupted;
         self.deltas.push_back(delta.clone());
         while self.deltas.len() > MAX_PROJECTION_DELTAS {
             self.deltas.pop_front();
@@ -995,7 +1092,12 @@ impl ProjectionCache {
         {
             let mut log = self.entries.remove(index).expect("刚定位的条目");
             let delta = if log.epoch() == snapshot.epoch {
-                log.apply(snapshot.rows, snapshot.truncated)
+                log.apply(
+                    snapshot.rows,
+                    snapshot.truncated,
+                    snapshot.active_input_client_id,
+                    snapshot.active_input_interrupted,
+                )
             } else {
                 log = ProjectionLog::from_snapshot(snapshot);
                 None
@@ -1036,6 +1138,8 @@ pub struct ProjectionStore {
     epoch: Option<String>,
     seq: Option<u64>,
     rows: Vec<ProjectionRow>,
+    active_input_client_id: Option<String>,
+    active_input_interrupted: bool,
 }
 
 impl ProjectionStore {
@@ -1049,6 +1153,18 @@ impl ProjectionStore {
     #[must_use]
     pub fn rows(&self) -> &[ProjectionRow] {
         &self.rows
+    }
+
+    /// 当前最新未闭合 turn 的客户端身份（快照或已应用增量给出的值）。
+    #[must_use]
+    pub fn active_input_client_id(&self) -> Option<&str> {
+        self.active_input_client_id.as_deref()
+    }
+
+    /// 当前最新未闭合 turn 是否中断残留。
+    #[must_use]
+    pub fn active_input_interrupted(&self) -> bool {
+        self.active_input_interrupted
     }
 
     /// 当前水位 `(epoch, seq)`；无 base 时为 `None`。
@@ -1071,6 +1187,8 @@ impl ProjectionStore {
         self.epoch = Some(snapshot.epoch.clone());
         self.seq = Some(snapshot.seq);
         self.rows = rows;
+        self.active_input_client_id = snapshot.active_input_client_id.clone();
+        self.active_input_interrupted = snapshot.active_input_interrupted;
         ApplyOutcome::Applied
     }
 
@@ -1112,6 +1230,8 @@ impl ProjectionStore {
         }
         self.rows = rows;
         self.seq = Some(delta.to_seq);
+        self.active_input_client_id = delta.active_input_client_id.clone();
+        self.active_input_interrupted = delta.active_input_interrupted;
         ApplyOutcome::Applied
     }
 }
@@ -1151,6 +1271,8 @@ mod sync_tests {
             truncated: false,
             latest_file_changes: None,
             completed_activity_count: 0,
+            active_input_client_id: None,
+            active_input_interrupted: false,
         }
     }
 
@@ -1180,12 +1302,15 @@ mod sync_tests {
         let mut log = base_log("ep-1");
         assert_eq!(log.seq(), 10);
         assert!(
-            log.apply(vec![user("MSG-1", "问题")], false).is_none(),
+            log.apply(vec![user("MSG-1", "问题")], false, None, false)
+                .is_none(),
             "无变化不得发帧"
         );
         let delta = log
             .apply(
                 vec![user("MSG-1", "问题（改）"), tool("TC-1", "running", None)],
+                false,
+                None,
                 false,
             )
             .expect("有变化必须发帧");
@@ -1207,7 +1332,7 @@ mod sync_tests {
         );
 
         let removed = log
-            .apply(vec![tool("TC-1", "completed", Some(9))], false)
+            .apply(vec![tool("TC-1", "completed", Some(9))], false, None, false)
             .expect("删除＋更新必须发帧");
         assert!(
             removed
@@ -1245,7 +1370,12 @@ mod sync_tests {
         assert_eq!(log.resync(Some(("ep-1", 10))), ResyncPlan::ResumeEmpty);
 
         for index in 0..3 {
-            let _ = log.apply(vec![user("MSG-1", &format!("第 {index} 版"))], false);
+            let _ = log.apply(
+                vec![user("MSG-1", &format!("第 {index} 版"))],
+                false,
+                None,
+                false,
+            );
         }
         assert_eq!(log.seq(), 13);
         let plan = log.resync(Some(("ep-1", 11)));
@@ -1262,7 +1392,12 @@ mod sync_tests {
         // 超出保留窗：旧 base 只能快照。
         let mut log = base_log("ep-1");
         for index in 0..(MAX_PROJECTION_DELTAS + 2) {
-            let _ = log.apply(vec![user("MSG-1", &format!("v{index}"))], false);
+            let _ = log.apply(
+                vec![user("MSG-1", &format!("v{index}"))],
+                false,
+                None,
+                false,
+            );
         }
         assert_eq!(
             log.resync(Some(("ep-1", 10))),
@@ -1282,6 +1417,8 @@ mod sync_tests {
                 from_seq: 0,
                 to_seq: 1,
                 ops: vec![],
+                active_input_client_id: None,
+                active_input_interrupted: false,
             }),
             ApplyOutcome::NoBase,
             "无 base 的增量必须拒绝"
@@ -1307,6 +1444,8 @@ mod sync_tests {
                     row: tool("TC-1", "running", None),
                 },
             ],
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         assert_eq!(store.apply_delta(&delta), ApplyOutcome::Applied);
         assert_eq!(store.base(), Some(("ep-1", 11)));
@@ -1321,6 +1460,8 @@ mod sync_tests {
                 row_id: "msg:MSG-1".to_string(),
                 row: user("MSG-1", "迟到旧值"),
             }],
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         assert_eq!(store.apply_delta(&late), ApplyOutcome::Duplicate);
         assert!(
@@ -1334,6 +1475,8 @@ mod sync_tests {
             from_seq: 12,
             to_seq: 13,
             ops: vec![],
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         assert_eq!(store.apply_delta(&gap), ApplyOutcome::Gap);
         assert_eq!(store.base(), Some(("ep-1", 11)), "gap 不得推进水位");
@@ -1344,6 +1487,8 @@ mod sync_tests {
             from_seq: 11,
             to_seq: 12,
             ops: vec![],
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         assert_eq!(store.apply_delta(&other_epoch), ApplyOutcome::EpochMismatch);
 
@@ -1393,6 +1538,69 @@ mod sync_tests {
         }
         assert!(cache.len() <= MAX_PROJECTION_SESSIONS, "缓存必须有界");
     }
+
+    /// §7-8：v5 快照往返；v4 客户端收到 v5 即 SchemaMismatch 且不清空既有状态。
+    #[test]
+    fn v5_snapshot_round_trips_active_input_fields_and_v4_is_rejected() {
+        let mut snap = snapshot("ep-1", 10, vec![user("MSG-1", "a")]);
+        snap.active_input_client_id = Some("web-1".to_string());
+        snap.active_input_interrupted = true;
+        let mut store = ProjectionStore::new();
+        assert_eq!(store.apply_snapshot(&snap), ApplyOutcome::Applied);
+        assert_eq!(store.active_input_client_id(), Some("web-1"));
+        assert!(store.active_input_interrupted());
+
+        // 旧前端（v4）收到 v5：显式拒绝，既有行与字段不得被清空。
+        let mut old = snap.clone();
+        old.schema_version = 4;
+        old.rows = vec![user("MSG-9", "旧端不可见")];
+        assert_eq!(
+            store.apply_snapshot(&old),
+            ApplyOutcome::SchemaMismatch,
+            "版本不等一律拒绝"
+        );
+        assert_eq!(store.rows().len(), 1);
+        assert_eq!(store.active_input_client_id(), Some("web-1"));
+
+        // v5 快照经日志再取回：字段不丢。
+        let log = ProjectionLog::from_snapshot(snap);
+        let round_trip = log.snapshot();
+        assert_eq!(round_trip.active_input_client_id.as_deref(), Some("web-1"));
+        assert!(round_trip.active_input_interrupted);
+    }
+
+    /// 决策 6：快照级字段变化必须有帧（空操作帧），并通过增量到达订阅端。
+    #[test]
+    fn snapshot_level_change_always_emits_a_frame_and_applies() {
+        let mut log = base_log("ep-1");
+        let rows = log.rows().to_vec();
+        assert!(
+            log.apply(rows.clone(), false, None, false).is_none(),
+            "无变化不得发帧"
+        );
+        let delta = log
+            .apply(rows.clone(), false, Some("web-1".to_string()), false)
+            .expect("client id 变化必须发帧");
+        assert!(delta.ops.is_empty(), "快照级变化以空操作帧承载");
+        assert_eq!(delta.active_input_client_id.as_deref(), Some("web-1"));
+
+        let mut store = ProjectionStore::new();
+        assert_eq!(
+            store.apply_snapshot(&snapshot("ep-1", 10, rows.clone())),
+            ApplyOutcome::Applied
+        );
+        assert_eq!(store.apply_delta(&delta), ApplyOutcome::Applied);
+        assert_eq!(store.active_input_client_id(), Some("web-1"));
+        assert!(!store.active_input_interrupted());
+
+        let interrupted = log
+            .apply(rows.clone(), false, Some("web-1".to_string()), true)
+            .expect("中断标记变化必须发帧");
+        assert!(interrupted.active_input_interrupted);
+        let cleared = log.apply(rows, false, None, false).expect("清除也必须发帧");
+        assert_eq!(cleared.active_input_client_id, None);
+        assert!(!cleared.active_input_interrupted);
+    }
 }
 
 #[cfg(test)]
@@ -1422,11 +1630,23 @@ mod tests {
             task_id: None,
             request_id: request_id.map(str::to_string),
             tool_call_id: tool_call_id.map(str::to_string),
+            client_id: None,
             kind: kind.to_string(),
             payload_json: payload.to_string(),
             ts_us: seq * 10,
             persistence_level: "critical".to_string(),
         }
+    }
+
+    fn event_with_client(
+        seq: i64,
+        kind: &str,
+        request_id: &str,
+        client_id: Option<&str>,
+    ) -> EventRow {
+        let mut row = event(seq, kind, Some(request_id), None, "{}");
+        row.client_id = client_id.map(str::to_string);
+        row
     }
 
     #[test]
@@ -1945,5 +2165,132 @@ mod tests {
             1,
             "规范路径去重"
         );
+    }
+
+    // ── z.A.001／FR-810：activeInputClientId ─────────────────────────────
+
+    /// §7-1／2／3：未闭合 turn 携带 clientId 时出现；结束后缺席；无 clientId 即缺席。
+    #[test]
+    fn active_input_client_id_follows_open_turn_and_disappears_on_finish() {
+        let started = vec![event_with_client(1, "TurnStarted", "r1", Some("web-1"))];
+        assert_eq!(
+            active_input(&turn_spans(&started)),
+            (Some("web-1".to_string()), false)
+        );
+
+        let mut finished = started;
+        finished.push(event(
+            2,
+            "TurnFinished",
+            Some("r1"),
+            None,
+            r#"{"termination_reason":"model_finished"}"#,
+        ));
+        assert_eq!(
+            active_input(&turn_spans(&finished)),
+            (None, false),
+            "turn 结束后必须缺席"
+        );
+
+        let anonymous = vec![event(1, "TurnStarted", Some("r1"), None, "{}")];
+        assert_eq!(
+            active_input(&turn_spans(&anonymous)),
+            (None, false),
+            "输入未携带 clientId 时不得造假值"
+        );
+    }
+
+    /// §7-4：旧会话没有任何 turn 事件（仅有消息的 legacy 头）时缺席。
+    #[test]
+    fn active_input_client_id_is_absent_for_legacy_session() {
+        let entries = vec![entry("MSG-1", "user", "旧会话", 10)];
+        let spans = turn_spans_with_legacy(&entries, &[]);
+        assert_eq!(spans.len(), 1, "legacy 头仍在");
+        assert_eq!(active_input(&spans), (None, false));
+    }
+
+    /// §7-5：多 turn 只取最新未闭合；旧 turn 完成不把旧 client 带回来。
+    #[test]
+    fn active_input_client_id_prefers_latest_open_turn() {
+        let mut events = vec![
+            event_with_client(1, "TurnStarted", "r1", Some("client-a")),
+            event_with_client(3, "TurnStarted", "r2", Some("client-b")),
+        ];
+        assert_eq!(
+            active_input(&turn_spans(&events)),
+            (Some("client-b".to_string()), false),
+            "多未闭合 turn 只取最新"
+        );
+
+        events.push(event(4, "TurnFinished", Some("r1"), None, "{}"));
+        assert_eq!(
+            active_input(&turn_spans(&events)),
+            (Some("client-b".to_string()), false),
+            "旧 turn 完成后不得把 A 带回来"
+        );
+
+        events.push(event(5, "TurnFinished", Some("r2"), None, "{}"));
+        assert_eq!(active_input(&turn_spans(&events)), (None, false));
+    }
+
+    /// §7-6：迟到／乱序不张冠李戴——结束事件按 request_id 配对，先于开始的结束事件
+    /// 不得关闭别的 span。
+    #[test]
+    fn late_finish_pairs_by_request_id_and_never_steals_newer_turn() {
+        let events = vec![
+            event(1, "TurnFinished", Some("r1"), None, "{}"),
+            event_with_client(2, "TurnStarted", "r1", Some("client-a")),
+        ];
+        let spans = turn_spans(&events);
+        assert_eq!(spans.len(), 1, "无对应开始的结束事件不制造 span");
+        assert_eq!(spans[0].end_seq, None, "先到的结束事件不得关闭后到的开始");
+        assert_eq!(active_input(&spans), (Some("client-a".to_string()), false));
+
+        let events = vec![
+            event_with_client(1, "TurnStarted", "r1", Some("client-a")),
+            event_with_client(3, "TurnStarted", "r2", Some("client-b")),
+            event(4, "TurnFinished", Some("r1"), None, "{}"),
+        ];
+        let spans = turn_spans(&events);
+        assert_eq!(spans[1].end_seq, None, "迟到的 r1 结束不得关掉更新的 r2");
+        assert_eq!(active_input(&spans), (Some("client-b".to_string()), false));
+    }
+
+    /// 决策 7：可证的中断残留显式 interrupted，client id 保留但标注中断。
+    #[test]
+    fn stale_unclosed_turn_is_interrupted_and_keeps_client_id() {
+        let events = vec![
+            event_with_client(1, "TurnStarted", "r1", Some("client-a")),
+            event_with_client(3, "TurnStarted", "r2", Some("client-b")),
+            event(
+                5,
+                "TurnFinished",
+                Some("r2"),
+                None,
+                r#"{"termination_reason":"model_finished"}"#,
+            ),
+        ];
+        let spans = turn_spans(&events);
+        assert_eq!(
+            spans[0].state, "completed_interrupted",
+            "崩溃残留不得显示为仍在运行"
+        );
+        assert_eq!(
+            active_input(&spans),
+            (Some("client-a".to_string()), true),
+            "client id 保留但标注中断"
+        );
+    }
+
+    /// §7-7：非法 clientId 永远进不了投影（库内外部夹具值按缺席处理）。
+    #[test]
+    fn invalid_client_id_never_reaches_projection() {
+        let mut too_long = event(1, "TurnStarted", Some("r1"), None, "{}");
+        too_long.client_id = Some("a".repeat(whcode_domain::MAX_CLIENT_ID_LEN + 1));
+        assert_eq!(active_input(&turn_spans(&[too_long])), (None, false));
+
+        let mut bad_char = event(1, "TurnStarted", Some("r1"), None, "{}");
+        bad_char.client_id = Some("bad id".to_string());
+        assert_eq!(active_input(&turn_spans(&[bad_char])), (None, false));
     }
 }

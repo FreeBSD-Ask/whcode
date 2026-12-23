@@ -3,8 +3,8 @@
 //! 等价目标：`.github/scripts/traceability.py`。支持 `FR-201—210` 区间与 `FR-502/503`
 //! 并列；覆盖只认 Check 条目块，叙述行不算覆盖；缺口登记节不构成验收覆盖。
 
+use crate::ledger::SpecContext;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 type Hits = BTreeMap<String, Vec<usize>>;
 
@@ -104,11 +104,12 @@ fn fr_hits(text: &str) -> Hits {
     hits
 }
 
-fn task_hits(text: &str) -> Hits {
+fn task_hits(text: &str, prefix: &str) -> Hits {
     let mut hits: Hits = BTreeMap::new();
     let mut index = 0_usize;
-    while index + 4 <= text.len() {
-        if !text[index..].starts_with('T') {
+    let span = prefix.len() + 3;
+    while index + span <= text.len() {
+        if !text[index..].starts_with(prefix) {
             index = advance(text, index);
             continue;
         }
@@ -119,30 +120,33 @@ fn task_hits(text: &str) -> Hits {
             index = advance(text, index);
             continue;
         }
-        let Some(value) = digits3(text, index + 1) else {
+        let Some(value) = digits3(text, index + prefix.len()) else {
             index = advance(text, index);
             continue;
         };
-        if let Some((following, _)) = next_char(text, index + 4)
+        if let Some((following, _)) = next_char(text, index + span)
             && is_word(following)
         {
             index = advance(text, index);
             continue;
         }
         hits.entry(format!("{value:03}")).or_default().push(index);
-        index += 4;
+        index += span;
     }
     hits
 }
 
-fn is_check_line(line: &str) -> bool {
-    line.starts_with("- [x] Check ") || line.starts_with("- [ ] Check ")
+fn is_check_line(line: &str, prefix: &str) -> bool {
+    line.strip_prefix("- [x] ")
+        .or_else(|| line.strip_prefix("- [ ] "))
+        .is_some_and(|rest| rest.starts_with(prefix))
 }
 
-fn check_line_number(line: &str) -> Option<(u32, Option<String>)> {
+fn check_line_number(line: &str, prefix: &str) -> Option<(u32, Option<String>)> {
     let rest = line
-        .strip_prefix("- [x] Check ")
-        .or_else(|| line.strip_prefix("- [ ] Check "))?;
+        .strip_prefix("- [x] ")
+        .or_else(|| line.strip_prefix("- [ ] "))?
+        .strip_prefix(prefix)?;
     let digits = rest.chars().take_while(char::is_ascii_digit).count();
     if digits == 0 {
         return None;
@@ -157,11 +161,11 @@ fn check_line_number(line: &str) -> Option<(u32, Option<String>)> {
     Some((number, state))
 }
 
-fn check_blocks(text: &str) -> String {
+fn check_blocks(text: &str, prefix: &str) -> String {
     let mut blocks = String::new();
     let mut inside = false;
     for line in text.lines() {
-        if is_check_line(line) {
+        if is_check_line(line, prefix) {
             inside = true;
             blocks.push_str(line);
             blocks.push('\n');
@@ -261,16 +265,19 @@ fn has_labeled_value(text: &str, label: &str) -> bool {
     false
 }
 
-fn collect_check_numbers(text: &str) -> Vec<u32> {
+fn collect_check_numbers(text: &str, prefix: &str) -> Vec<u32> {
     text.lines()
-        .filter_map(check_line_number)
+        .filter_map(|line| check_line_number(line, prefix))
         .map(|(number, _)| number)
         .collect()
 }
 
-fn evidence_distribution(text: &str) -> BTreeMap<String, usize> {
+fn evidence_distribution(text: &str, prefix: &str) -> BTreeMap<String, usize> {
     let mut distribution = BTreeMap::new();
-    for (_, state) in text.lines().filter_map(check_line_number) {
+    for (_, state) in text
+        .lines()
+        .filter_map(|line| check_line_number(line, prefix))
+    {
         let key = state.unwrap_or_else(|| "present".to_string());
         *distribution.entry(key).or_insert(0) += 1;
     }
@@ -281,7 +288,7 @@ fn render_list(values: impl Iterator<Item = String>) -> String {
     values.collect::<Vec<_>>().join("、")
 }
 
-pub fn gate_traceability(root: &Path, selftest: bool) -> Result<i32, String> {
+pub fn gate_traceability(spec: &SpecContext, selftest: bool) -> Result<i32, String> {
     if selftest {
         let cases = [
             (
@@ -326,50 +333,72 @@ pub fn gate_traceability(root: &Path, selftest: bool) -> Result<i32, String> {
         return Ok(if failures == 0 { 0 } else { 1 });
     }
 
-    let spec = std::fs::read_to_string(root.join("specs/001-whcode-harness/spec.md"))
-        .map_err(|err| format!("spec.md: {err}"))?;
-    let tasks = std::fs::read_to_string(root.join("specs/001-whcode-harness/tasks.md"))
-        .map_err(|err| format!("tasks.md: {err}"))?;
-    let checklist = std::fs::read_to_string(root.join("specs/001-whcode-harness/checklist.md"))
-        .map_err(|err| format!("checklist.md: {err}"))?;
+    let canonical = crate::ledger::resolve(&spec.root, crate::ledger::DEFAULT_SPEC)?;
+    let spec_text = canonical.spec()?;
+    let tasks = spec.tasks()?;
+    let checklist = spec.checklist()?;
+    let primary = spec.primary();
+    let task_prefix = &spec.rules.task_prefix;
+    let check_prefix = &spec.rules.check_prefix;
 
-    let spec_frs: BTreeSet<String> = fr_hits(&spec).into_keys().collect();
+    let spec_frs: BTreeSet<String> = fr_hits(&spec_text).into_keys().collect();
     let task_frs = fr_hits(&tasks);
     let (check_body, gap_section) = split_gap_section(&checklist);
-    let references = check_blocks(check_body);
+    let references = check_blocks(check_body, check_prefix);
     let check_frs = fr_hits(&references);
-    let task_ids: BTreeSet<String> = task_hits(&tasks).into_keys().collect();
-    let check_tasks = task_hits(&references);
+    let task_ids: BTreeSet<String> = task_hits(&tasks, task_prefix).into_keys().collect();
+    let check_tasks = task_hits(&references, task_prefix);
     let (registered, mut failures) = parse_gaps(gap_section);
 
-    if !collect_check_numbers(gap_section).is_empty() {
+    if !collect_check_numbers(gap_section, check_prefix).is_empty() {
         failures.push(
             "追溯缺口登记节内出现 Check 条目：该节必须恒为文件末节，否则其后的检查点全部脱离审计范围（2026-11-17 实测 88 条被吞）"
                 .to_string(),
         );
     }
 
-    let missing_in_tasks: Vec<String> = spec_frs
-        .iter()
-        .filter(|fr| !task_frs.contains_key(*fr) && !registered.contains_key(*fr))
-        .cloned()
-        .collect();
+    let missing_in_tasks: Vec<String> = if primary {
+        spec_frs
+            .iter()
+            .filter(|fr| !task_frs.contains_key(*fr) && !registered.contains_key(*fr))
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     if !missing_in_tasks.is_empty() {
         failures.push(format!(
             "FR 未被任务覆盖（且未登记缺口）：{}",
             render_list(missing_in_tasks.iter().map(|fr| format!("FR-{fr}")))
         ));
     }
-    let missing_in_checks: Vec<String> = spec_frs
-        .iter()
-        .filter(|fr| !check_frs.contains_key(*fr) && !registered.contains_key(*fr))
-        .cloned()
-        .collect();
+    let missing_in_checks: Vec<String> = if primary {
+        spec_frs
+            .iter()
+            .filter(|fr| !check_frs.contains_key(*fr) && !registered.contains_key(*fr))
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     if !missing_in_checks.is_empty() {
         failures.push(format!(
             "FR 未被验收检查覆盖（且未登记缺口）：{}",
             render_list(missing_in_checks.iter().map(|fr| format!("FR-{fr}")))
         ));
+    }
+    if !primary {
+        let uncovered: Vec<String> = task_ids
+            .iter()
+            .filter(|task| !check_tasks.contains_key(*task))
+            .map(|task| format!("{task_prefix}{task}"))
+            .collect();
+        if !uncovered.is_empty() {
+            failures.push(format!(
+                "任务未被任何 Check 引用：{}",
+                render_list(uncovered.into_iter())
+            ));
+        }
     }
     let phantom_gaps: Vec<String> = registered
         .keys()
@@ -417,11 +446,15 @@ pub fn gate_traceability(root: &Path, selftest: bool) -> Result<i32, String> {
     if !phantom_tasks.is_empty() {
         failures.push(format!(
             "checklist 引用了 tasks.md 中不存在的任务：{}",
-            render_list(phantom_tasks.iter().map(|task| format!("T{task}")))
+            render_list(
+                phantom_tasks
+                    .iter()
+                    .map(|task| format!("{task_prefix}{task}"))
+            )
         ));
     }
 
-    let numbers = collect_check_numbers(check_body);
+    let numbers = collect_check_numbers(check_body, check_prefix);
     let expected: BTreeSet<u32> = (1..=numbers.len() as u32).collect();
     let actual: BTreeSet<u32> = numbers.iter().copied().collect();
     if numbers.len() != actual.len() {
@@ -445,7 +478,7 @@ pub fn gate_traceability(root: &Path, selftest: bool) -> Result<i32, String> {
         ));
     }
 
-    let distribution = evidence_distribution(check_body);
+    let distribution = evidence_distribution(check_body, check_prefix);
     let state_summary = [
         "present",
         "wired",
@@ -508,7 +541,7 @@ mod tests {
         // 夹具只用真实 FR 编号（FR-202／203）：源码与注释里出现不存在的 FR 编号
         // 会触发融洽性 A6 幻影引用反例（COH-A6-03）。
         let text = "## 记录\nFR-202 叙述\n- [x] Check 1: [exercised] FR-101\n- [ ] Check 2: FR-102\n## 下一节\nFR-203\n";
-        let blocks = check_blocks(text);
+        let blocks = check_blocks(text, "Check ");
         assert!(blocks.contains("FR-101") && blocks.contains("FR-102"));
         assert!(!blocks.contains("FR-202") && !blocks.contains("FR-203"));
     }
@@ -527,9 +560,17 @@ mod tests {
 
     #[test]
     fn task_hits_respect_word_boundaries() {
-        let hits = task_hits("T001 与 T002—T004；XT005 不算。");
+        let hits = task_hits("T001 与 T002—T004；XT005 不算。", "T");
         assert!(hits.contains_key("001"));
         assert!(hits.contains_key("002") && hits.contains_key("004"));
+        assert!(!hits.contains_key("005"));
+    }
+
+    #[test]
+    fn task_hits_support_custom_prefix() {
+        let hits = task_hits("来源：Task ZA-001 与 ZA-003；XZA-005 不算。", "ZA-");
+        assert!(hits.contains_key("001"));
+        assert!(hits.contains_key("003"));
         assert!(!hits.contains_key("005"));
     }
 }

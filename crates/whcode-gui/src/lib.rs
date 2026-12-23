@@ -16353,6 +16353,7 @@ mod tests {
                     message_seq: 5,
                     rewind_to_seq: 3,
                     draft: "旧文本".to_string(),
+                    original_kind: whcode_app::edit::OriginalInputKind::SendText,
                 })
             }
         }
@@ -16476,6 +16477,7 @@ mod tests {
                     message_seq: 5,
                     rewind_to_seq: 3,
                     draft: "旧文本".to_string(),
+                    original_kind: whcode_app::edit::OriginalInputKind::SendText,
                 })
             }
         }

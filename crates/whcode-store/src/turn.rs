@@ -16,7 +16,9 @@
 
 use duckdb::Connection;
 use serde_json::Value;
-use whcode_domain::{ErrorCode, EventKind, MAX_PAYLOAD_BYTES, PersistenceLevel, WhError};
+use whcode_domain::{
+    ErrorCode, EventKind, InputClientId, MAX_PAYLOAD_BYTES, PersistenceLevel, WhError,
+};
 
 /// 单条 turn 消息的正文上限（字节；plan-p0-1 §6.6 的直存上限）。
 pub const MAX_TURN_MESSAGE_BYTES: usize = 1 << 20;
@@ -30,6 +32,11 @@ pub struct TurnEventDraft {
     pub request_id: Option<String>,
     /// 所属工具调用（工具事件用）。
     pub tool_call_id: Option<String>,
+    /// 客户端安装身份（z.A.001；只在启动该 turn 的输入确实携带时写入）。
+    ///
+    /// `None` 落库为 NULL（不写空串）；非 `None` 必须是已校验的
+    /// [`InputClientId`] 形态，[`append_turn`] 在事务外再次校验。
+    pub client_id: Option<String>,
     /// 载荷（标识与计数，不含正文）。
     pub payload: Value,
 }
@@ -202,6 +209,11 @@ pub fn append_turn(
         return Err(invalid("turn 落表需要非空 session ID"));
     }
     for event in events {
+        // 客户端身份会进入持久层与导出：与入口同口径再校验一次（纵深防御，
+        // 任何调用方都不能把非法值写进库）。
+        if let Some(client_id) = &event.client_id {
+            InputClientId::parse(client_id)?;
+        }
         let payload_bytes = serde_json::to_vec(&event.payload)
             .map_err(|err| WhError::parse_error(format!("turn 事件载荷序列化失败：{err}")))?;
         if payload_bytes.len() > MAX_PAYLOAD_BYTES {
@@ -247,15 +259,16 @@ pub fn append_turn(
     for event in events {
         seq += 1;
         tx.execute(
-            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id, client_id,
                                  kind, payload_json, ts, persistence_level)
-             VALUES (?, ?, ?, NULL, ?, ?, ?, CAST(? AS JSON)::VARIANT, current_timestamp, ?)",
+             VALUES (?, ?, ?, NULL, ?, ?, ?, ?, CAST(? AS JSON)::VARIANT, current_timestamp, ?)",
             duckdb::params![
                 seq,
                 format!("EV-{seq}"),
                 session,
                 event.request_id,
                 event.tool_call_id,
+                event.client_id,
                 event.kind.as_str(),
                 serde_json::to_string(&event.payload).map_err(|err| {
                     WhError::parse_error(format!("turn 事件载荷序列化失败：{err}"))
@@ -370,12 +383,14 @@ mod tests {
                     kind: EventKind::TurnStarted,
                     request_id: None,
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "turn_id": "turn-S-open-1" }),
                 },
                 TurnEventDraft {
                     kind: EventKind::TurnFinished,
                     request_id: None,
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "turn_id": "turn-S-open-2", "termination_reason": "model_finished" }),
                 },
             ],
@@ -399,18 +414,21 @@ mod tests {
                     kind: EventKind::CompactionStarted,
                     request_id: Some("R-1-cmp-0".to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "request_id": "R-1-cmp-0", "purpose": "compaction" }),
                 },
                 TurnEventDraft {
                     kind: EventKind::CompactionFinished,
                     request_id: Some("R-1-cmp-0".to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "request_id": "R-1-cmp-0", "applied": "structural_fold" }),
                 },
                 TurnEventDraft {
                     kind: EventKind::CompactionStarted,
                     request_id: Some("R-1-cmp-1".to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "request_id": "R-1-cmp-1", "purpose": "compaction" }),
                 },
             ],
@@ -440,12 +458,14 @@ mod tests {
                     kind: EventKind::RequestStarted,
                     request_id: Some("llm-1".to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "turn_id": "turn-S-turn-1", "iteration": 0 }),
                 },
                 TurnEventDraft {
                     kind: EventKind::RuntimeTerminated,
                     request_id: Some("llm-1".to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: json!({ "termination_reason": "model_finished" }),
                 },
             ],
@@ -539,6 +559,7 @@ mod tests {
                 kind: EventKind::StreamingChunk,
                 request_id: None,
                 tool_call_id: None,
+                client_id: None,
                 payload: json!({ "blob": oversized }),
             }],
             &[],
@@ -557,6 +578,7 @@ mod tests {
                 kind: EventKind::RequestStarted,
                 request_id: None,
                 tool_call_id: None,
+                client_id: None,
                 payload: json!({ "n": 1 }),
             }],
             &[],
@@ -573,6 +595,7 @@ mod tests {
                 kind: EventKind::RequestCompleted,
                 request_id: None,
                 tool_call_id: None,
+                client_id: None,
                 payload: json!({ "n": 2 }),
             }],
             &[TurnMessageDraft {

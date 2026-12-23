@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::WhError;
+
 /// 单条事件载荷上限（字节，1 MiB）。
 ///
 /// 超出上限的内容必须走内容表/引用（R-05 对策）；**不得**静默截断原始数据，截断必须留下
@@ -216,6 +218,53 @@ impl std::fmt::Display for PersistenceLevel {
     }
 }
 
+/// 客户端安装身份上限（字节；与 `commandId` 同口径）。
+///
+/// 该值会进入事件表与导出文件，必须有界；超长在入口拒绝，不静默截断。
+pub const MAX_CLIENT_ID_LEN: usize = 128;
+
+/// 客户端安装身份（`activeInputClientId` 的来源，z.A.001）。
+///
+/// 语义与连接身份分离：它是客户端首装生成、跨连接持久的标识，不参与路由与鉴权。
+/// 只接受可打印 ASCII 标识符（字母数字与 `.`／`_`／`:`／`-`），不接受空白、控制字符
+/// 与非 ASCII——值会进入持久层与导出，入口即拒绝歧义形态。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InputClientId(String);
+
+impl InputClientId {
+    /// 校验并构造。
+    ///
+    /// # Errors
+    ///
+    /// 为空、超过 [`MAX_CLIENT_ID_LEN`] 字节或含不允许字符时返回 `parse_error`。
+    pub fn parse(raw: &str) -> Result<Self, WhError> {
+        if raw.is_empty() {
+            return Err(WhError::parse_error("clientId 不得为空"));
+        }
+        if raw.len() > MAX_CLIENT_ID_LEN {
+            return Err(WhError::parse_error(format!(
+                "clientId 长度 {} 超过上限 {MAX_CLIENT_ID_LEN}",
+                raw.len()
+            )));
+        }
+        if !raw
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._:-".contains(character))
+        {
+            return Err(WhError::parse_error(
+                "clientId 只允许 ASCII 字母数字与 . _ : -",
+            ));
+        }
+        Ok(Self(raw.to_string()))
+    }
+
+    /// 原样字符串。
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// 事件记录（`events` 表逻辑字段；data-model.md §1）。
 ///
 /// 对外 JSON 形态遵循任务书 §8.3：`schema_version` 必备，事件标识为 `event_id`，
@@ -245,6 +294,12 @@ pub struct EventRecord {
     /// 所属工具调用。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_call_id: Option<String>,
+    /// 启动该工作的输入所携带的客户端安装身份（z.A.001；`activeInputClientId` 的来源）。
+    ///
+    /// 只在输入确实携带时写入（`None` 即缺席，不写空串、不由服务端代填）；
+    /// 已由入口用 [`InputClientId::parse`] 校验。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
     /// 载荷。大正文必须改为引用（R-05）。
     pub payload: serde_json::Value,
     /// Unix epoch 毫秒（UTC）。对外序列化为 ISO-8601 UTC 字符串 `ts`（任务书 §8.3）。
@@ -471,6 +526,7 @@ mod tests {
             task_id: None,
             request_id: Some("R-889".to_string()),
             tool_call_id: None,
+            client_id: None,
             payload: json!("x".repeat(MAX_PAYLOAD_BYTES + 1)),
             ts_ms: 0,
             persistence_level: PersistenceLevel::Redacted,
@@ -489,6 +545,7 @@ mod tests {
             task_id: None,
             request_id: None,
             tool_call_id: None,
+            client_id: None,
             payload: json!({"model": "stub"}),
             ts_ms: 1_700_000_000_000,
             persistence_level: PersistenceLevel::Metadata,
@@ -512,6 +569,7 @@ mod tests {
             task_id: None,
             request_id: Some("R-889".to_string()),
             tool_call_id: None,
+            client_id: None,
             payload: json!({}),
             ts_ms: 1_760_932_800_000,
             persistence_level: PersistenceLevel::Redacted,
@@ -547,5 +605,49 @@ mod tests {
             iso8601_to_epoch_ms("not-a-timestamp").is_none(),
             "非时间文本必须拒绝"
         );
+    }
+
+    /// z.A.001：clientId 入口校验——非空、≤128 字节、只允许标识符字符，非法即拒绝。
+    #[test]
+    fn client_id_validation_accepts_identifiers_and_rejects_ambiguous_forms() {
+        for raw in ["web-1", "zworker.dispatch:abc_1", "A0", &"a".repeat(128)] {
+            let parsed = InputClientId::parse(raw).expect("合法 clientId");
+            assert_eq!(parsed.as_str(), raw, "原样保留，不裁剪不改写");
+        }
+        for raw in [
+            "",
+            "a b",
+            "  padded  ",
+            "中文",
+            "line\nbreak",
+            &"a".repeat(MAX_CLIENT_ID_LEN + 1),
+        ] {
+            let err = InputClientId::parse(raw).expect_err("非法 clientId 必须拒绝");
+            assert_eq!(err.code, crate::error::ErrorCode::ParseError, "{raw:?}");
+        }
+    }
+
+    /// z.A.001：client_id 缺席时不出现该键（不写空串），携带时原样序列化。
+    #[test]
+    fn event_record_omits_absent_client_id_and_keeps_present_value() {
+        let mut record = EventRecord {
+            schema_version: default_schema_version(),
+            seq: 1,
+            id: "E-1".to_string(),
+            kind: EventKind::TurnStarted,
+            session_id: Some("S-1".to_string()),
+            task_id: None,
+            request_id: Some("R-1".to_string()),
+            tool_call_id: None,
+            client_id: None,
+            payload: json!({}),
+            ts_ms: 0,
+            persistence_level: PersistenceLevel::Redacted,
+        };
+        let value = serde_json::to_value(&record).expect("serialize");
+        assert!(value.get("client_id").is_none(), "缺席不得写成空串或 null");
+        record.client_id = Some("web-1".to_string());
+        let value = serde_json::to_value(&record).expect("serialize");
+        assert_eq!(value["client_id"], json!("web-1"));
     }
 }

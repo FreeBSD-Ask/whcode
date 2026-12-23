@@ -31,13 +31,19 @@
 - 存储（schema v7 起）：`refs_json` 为 `VARIANT`（ADR-036）；`content` 仍是 `TEXT`（任意文本，不转 VARIANT）
 
 ### events
-- 字段：`seq, id, session_id, task_id, request_id, tool_call_id, kind, payload_json, ts, persistence_level`
+- 字段：`seq, id, session_id, task_id, request_id, tool_call_id, client_id, kind, payload_json, ts, persistence_level`
 - 约束：`seq` 在工作区内唯一且单调递增（§7.1）
 - 校验：`kind` ∈ 事件类型枚举（contracts/event-schema.md）；`persistence_level` ∈ `full/metadata/redacted/omitted_by_policy`；payload 尺寸有上限，大正文走引用（R-05 风险对策）
 - 存储（schema v6 起）：`payload_json` 为 `VARIANT`（ADR-034）。写入必须走“JSON 文本 → JSON → VARIANT”
   的显式链路（`CAST(? AS JSON)::VARIANT`，直接 `CAST(TEXT AS VARIANT)` 会得到 VARCHAR 变体）；
   读取、导出与 redacted 路径统一用 `CAST(CAST(payload_json AS JSON) AS VARCHAR)` 取回 JSON 文本；
   事件线格式仍是 JSON，契约不变。
+- `client_id`（schema v27 起，z.A.001／FR-810）：客户端**安装**身份，可空。语义是“启动该
+  work 的输入所携带的 command envelope clientId”，跨连接持久、与连接身份分离、不参与路由
+  与鉴权。只在输入确实携带时写入；未携带与历史行一律 NULL（**不是**空串，也**不**由服务端按
+  连接地址、User-Agent 或连接级 `ClientId` 代填）。形态由 `whcode_domain::InputClientId`
+  在入口与写入路径各校验一次（≤128 字节、ASCII 字母数字与 `._:-`），非法即拒绝、不静默截断。
+  投影据此派生 `activeInputClientId`（快照 schema v5）。该列**不**进入日志与错误消息。
 
 ### messages
 - 字段：`id, session_id, role, content_ref, token_count, ts, parent_id`

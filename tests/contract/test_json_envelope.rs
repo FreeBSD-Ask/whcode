@@ -125,8 +125,9 @@ fn migrated() -> Connection {
         ))
     })
     .and_then(|_| {
-        conn.execute_batch(include_str!(
-            "../../crates/whcode-store/migrations/0026_session_cwd.sql"
+        conn.execute_batch(concat!(
+            include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
+            include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql")
         ))
     })
     .expect("迁移");

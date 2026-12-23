@@ -507,15 +507,27 @@ jobs:
         if: matrix.platform == 'windows'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
 
+      - name: 计数一致性（004 独立账本）
+        if: matrix.platform == 'windows'
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts --spec 004
+
       - name: 三方追溯（FR↔任务↔Check，含缺口登记合规）
         if: matrix.platform == 'windows'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
+
+      - name: 三方追溯（004 独立账本）
+        if: matrix.platform == 'windows'
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability --spec 004
 
       # 融洽性 pre 门禁（ADR-085）：开工前置的可判定片段计算。mid／end 由批次执行者
       # 在提交前与收口前各跑一次（记录型），不进推送路径以免重复计算同一批事实。
       - name: 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段）
         if: matrix.platform == 'windows'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre
+
+      - name: 融洽性 pre 门禁（004 独立账本）
+        if: matrix.platform == 'windows'
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre --spec 004
 
       - name: 前端预算（FR-618／ADR-014）
         if: matrix.platform == 'windows'

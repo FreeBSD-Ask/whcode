@@ -130,6 +130,8 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
             include_str!("../../crates/whcode-store/migrations/0022_gui_layout.sql"),
             // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
             include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
+            // v27（z.A.001／FR-810）：events.client_id；同上，读取列包含该列。
+            include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql"),
         ))
         .expect("迁移");
         conn

@@ -101,6 +101,8 @@ mod i18n_po;
 mod json;
 #[path = "xtask/knowing_first.rs"]
 mod knowing_first;
+#[path = "xtask/ledger.rs"]
+mod ledger;
 #[cfg(feature = "bench-measure")]
 #[path = "xtask/measure_memory_pressure.rs"]
 mod measure_memory_pressure;
@@ -536,10 +538,17 @@ fn gate_python_inventory(root: &Path) -> Result<i32, String> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root();
+    let (args, spec) = match ledger::parse_args(&root, &args) {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = writeln!(std::io::stderr(), "{message}");
+            std::process::exit(2);
+        }
+    };
     let result = match args.first().map(String::as_str) {
         Some("eol") => gate_eol(&root, args.iter().any(|arg| arg == "--fix")),
         Some("docs-style") => gate_docs_style(&root, args.iter().any(|arg| arg == "--verbose")),
-        Some("counts") => counts::gate_counts(&root, args.iter().any(|arg| arg == "--json")),
+        Some("counts") => counts::gate_counts(&spec, args.iter().any(|arg| arg == "--json")),
         Some("frontend-budget") => {
             frontend_budget::gate_frontend_budget(&root, args.iter().any(|arg| arg == "--selftest"))
         }
@@ -584,13 +593,13 @@ fn main() {
         Some("adr-limits") => {
             adr_limits::gate_adr_limits(&root, args.iter().any(|arg| arg == "--verbose"))
         }
-        Some("knowing-first") => knowing_first::gate_knowing_first(&root),
+        Some("knowing-first") => knowing_first::gate_knowing_first(&spec),
         Some("standards-baseline") => standards_baseline::gate_standards_baseline(
             &root,
             args.iter().any(|arg| arg == "--strict"),
         ),
         Some("traceability") => {
-            traceability::gate_traceability(&root, args.iter().any(|arg| arg == "--selftest"))
+            traceability::gate_traceability(&spec, args.iter().any(|arg| arg == "--selftest"))
         }
         Some("ui-matrix") => ui_matrix::gate_ui_matrix(&root, &args[1..]),
         Some("workflows") => workflows::gate_workflows(&root),
@@ -652,7 +661,7 @@ fn main() {
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),
-        Some("coherence") => coherence::gate_coherence(&root, &args[1..]),
+        Some("coherence") => coherence::gate_coherence(&spec, &args[1..]),
         Some("code-scanning") => {
             let repo = args
                 .iter()

@@ -50,6 +50,7 @@ pub mod gates;
 pub mod goal;
 pub mod goal_verification;
 pub mod hooks;
+pub mod input_client;
 pub mod interventions;
 pub mod layout;
 pub mod llm;

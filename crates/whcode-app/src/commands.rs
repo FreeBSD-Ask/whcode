@@ -20,6 +20,7 @@
 use duckdb::Connection;
 use whcode_domain::WhError;
 use whcode_domain::approval::ApprovalRule;
+use whcode_domain::event::InputClientId;
 use whcode_domain::tls::{InboundMode, TrustMode};
 use whcode_domain::trace::TraceLevel;
 use whcode_store::{PurgeCriteria, PurgePreview, PurgeProtection, PurgeResult, tasks::TaskRow};
@@ -748,6 +749,11 @@ pub struct CommandEnvelope {
     pub command_id: Option<CommandId>,
     /// 客户端所见的投影水位（`ProjectionSnapshot.seq`）；早于当前水位即 `stale`。
     pub base_revision: Option<u64>,
+    /// 发起该命令的客户端安装身份（z.A.001；`None` 为匿名／旧入口）。
+    ///
+    /// 只透传客户端实际携带的值，不由服务端按连接、地址或 User-Agent 代填；
+    /// 不参与鉴权与路由。
+    pub client_id: Option<InputClientId>,
     /// 实际命令。
     pub command: FrontendCommand,
 }
@@ -759,6 +765,7 @@ impl CommandEnvelope {
         Self {
             command_id: None,
             base_revision: None,
+            client_id: None,
             command,
         }
     }
@@ -1533,6 +1540,7 @@ mod tests {
         let envelope = |title: &str| CommandEnvelope {
             command_id: Some(CommandId::parse("cmd-1").expect("合法 ID")),
             base_revision: None,
+            client_id: None,
             command: FrontendCommand::SessionNew {
                 title: title.to_string(),
                 model: None,
@@ -1587,6 +1595,7 @@ mod tests {
         let envelope = |base: u64| CommandEnvelope {
             command_id: Some(CommandId::parse("cmd-stale").expect("合法 ID")),
             base_revision: Some(base),
+            client_id: None,
             command: FrontendCommand::SessionNew {
                 title: "过期基线".to_string(),
                 model: None,

@@ -47,6 +47,30 @@ const apiUrl = (path, params = {}) => {
   return url;
 };
 const providerSelect = document.getElementById("chat-provider");
+
+// 客户端安装身份（z.A.001／FR-810，设计卡决策 3）：首装生成、存 localStorage、跨连接持久；
+// 与连接级 `ClientId` 无关，不参与鉴权与路由。只随请求体显式携带，**不**由服务端代填。
+// 取值约束与服务端 `InputClientId` 同口径（≤128 字节、ASCII 字母数字与 `._:-`）；
+// 存储不可用（隐私模式／配额满）时退回本页内存值——同一页面内稳定，不伪造跨会话持久。
+const CLIENT_ID_KEY = "whcode-input-client-id";
+const CLIENT_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const clientIdentity = (() => {
+  const generate = () => {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+  try {
+    const stored = localStorage.getItem(CLIENT_ID_KEY);
+    if (stored !== null && CLIENT_ID_PATTERN.test(stored)) return { id: stored, persisted: true };
+    const fresh = generate();
+    localStorage.setItem(CLIENT_ID_KEY, fresh);
+    return { id: fresh, persisted: true };
+  } catch {
+    // 存储不可用：本页内存内稳定，明确标记未持久（不谎报跨会话身份）。
+    return { id: generate(), persisted: false };
+  }
+})();
 const providerFree = document.getElementById("chat-provider-free");
 const modelSelect = document.getElementById("chat-model");
 const thinkingSelect = document.getElementById("chat-thinking");
@@ -730,6 +754,8 @@ form.addEventListener("submit", async (event) => {
     const body = { session, provider, prompt };
     if (model) body.model = model;
     if (thinking) body.thinking_level = thinking;
+    // z.A.001：显式携带本客户端安装身份；匿名路径下不发送（不写空串、不代填）。
+    body.clientId = clientIdentity.id;
     // 附件（T463／ADR-128）：只带暂存 ID；字节已在上传时校验并暂存。
     if (pendingAttachments.length > 0) {
       body.attachment_ids = pendingAttachments.map((item) => item.id);

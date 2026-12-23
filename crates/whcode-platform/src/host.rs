@@ -88,6 +88,29 @@ pub fn restrict_private_file(path: &Path) -> Result<(), WhError> {
 /// `%SystemRoot%\System32` 的绝对路径，避免 PATH 上的同名程序被劫持。
 #[cfg(windows)]
 fn tighten_windows_acl(path: &Path, recursive: bool) -> Result<(), WhError> {
+    // 先判对象存在：`icacls` 对缺失路径返回 exit 2 且输出“Failed processing 1 files”，
+    // 而失败分支会落到 `volume_supports_acl` 的“非 NTFS 卷跳过”兜底并返回 `Ok`——
+    // 于是“路径不存在”被静默当成成功（2026-12-23 实测：exit 2；既有测试
+    // `restrict_private_file_reports_missing_path` 因此长期红）。存在性必须在调用前判，
+    // 且不得与“卷不支持 ACL”混为一谈：前者是调用方错误，后者是平台能力缺席。
+    let metadata = std::fs::metadata(path).map_err(|err| {
+        WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!(
+                "收紧私有对象 ACL 前无法访问 {}：{err}；确认对象已创建且当前用户可访问",
+                path.display()
+            ),
+        )
+    })?;
+    if !(metadata.is_file() || metadata.is_dir()) {
+        return Err(WhError::new(
+            whcode_domain::ErrorCode::IoError,
+            format!(
+                "私有对象 {} 既不是常规文件也不是目录，拒绝收紧 ACL",
+                path.display()
+            ),
+        ));
+    }
     let user_grant = current_user_principal();
     let mut command = std::process::Command::new(system_tool("icacls.exe"));
     command.arg(path).arg("/inheritance:r");

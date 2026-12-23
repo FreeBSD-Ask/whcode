@@ -17,6 +17,7 @@ pub mod lsp;
 pub mod paths;
 pub mod plan;
 pub mod present;
+pub mod reachability;
 pub mod registry;
 pub mod shell;
 pub mod skill;
@@ -44,6 +45,12 @@ pub use plan::{
 pub use present::{
     MAX_DELIVERABLE_PATH_CHARS, MAX_DELIVERABLES_PER_CALL, PRESENT_DELIVERABLES_TOOL,
     entries_from_arguments as deliverable_entries_from_arguments,
+};
+pub use reachability::{
+    DEFAULT_SEARCH_RESULTS, DEFERRED_TOOL_CALL_NAME, DeferredCallRejection, DeferredToolCall,
+    MAX_DEFERRED_INPUT_BYTES, MAX_REACHABILITY_TOOLS, MAX_SEARCH_RESULTS, ReachabilityEntry,
+    ReachabilityKind, ReachabilityPolicy, ReachabilitySnapshot, TOOL_SEARCH_NAME, ToolSearchHit,
+    ToolSearchOutcome, ToolSearchQuery, parse_search_query, resolve_deferred_call, search_tools,
 };
 pub use registry::{
     DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS, ParamType, SideEffectScope, Tool, ToolDescriptor,

@@ -156,6 +156,7 @@ fn duplicate_idempotency_key_does_not_add_rows() {
         task_id: None,
         request_id: None,
         tool_call_id: None,
+        client_id: None,
         payload: json!({ "text": "x" }),
         ts_ms: 1_700_000_000_000,
         persistence_level: PersistenceLevel::Redacted,

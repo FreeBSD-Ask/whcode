@@ -83,6 +83,7 @@ fn request(session_id: &str, prompt: &str) -> TurnRequest {
         depth: 0,
         steer: None,
         attachments: Vec::new(),
+        client_id: None,
     }
 }
 

@@ -62,6 +62,8 @@ pub struct EventRow {
     pub request_id: Option<String>,
     /// 工具调用 ID。
     pub tool_call_id: Option<String>,
+    /// 客户端安装身份（z.A.001；只在输入携带时存在，历史行为 `None`）。
+    pub client_id: Option<String>,
     /// 事件类型。
     pub kind: String,
     /// 载荷 JSON 原文。
@@ -132,7 +134,7 @@ fn fetch_limit(limit: usize) -> Result<i64, WhError> {
 
 /// 事件投影列；`payload_json` 是 VARIANT（schema v6），读取时显式转回 JSON 文本，
 /// 调用方仍按 `String` 使用（ADR-034）。
-const EVENT_COLUMNS: &str = "seq, id, session_id, task_id, request_id, tool_call_id, kind, \
+const EVENT_COLUMNS: &str = "seq, id, session_id, task_id, request_id, tool_call_id, client_id, kind, \
      CAST(CAST(payload_json AS JSON) AS VARCHAR) AS payload_json, epoch_us(ts), \
      persistence_level";
 
@@ -216,10 +218,11 @@ pub fn events_page(
                     task_id: row.get(3)?,
                     request_id: row.get(4)?,
                     tool_call_id: row.get(5)?,
-                    kind: row.get(6)?,
-                    payload_json: row.get(7)?,
-                    ts_us: row.get(8)?,
-                    persistence_level: row.get(9)?,
+                    client_id: row.get(6)?,
+                    kind: row.get(7)?,
+                    payload_json: row.get(8)?,
+                    ts_us: row.get(9)?,
+                    persistence_level: row.get(10)?,
                 })
             },
         )
@@ -258,10 +261,11 @@ pub fn event_by_id(conn: &Connection, event_id: &str) -> Result<Option<EventRow>
                 task_id: row.get(3)?,
                 request_id: row.get(4)?,
                 tool_call_id: row.get(5)?,
-                kind: row.get(6)?,
-                payload_json: row.get(7)?,
-                ts_us: row.get(8)?,
-                persistence_level: row.get(9)?,
+                client_id: row.get(6)?,
+                kind: row.get(7)?,
+                payload_json: row.get(8)?,
+                ts_us: row.get(9)?,
+                persistence_level: row.get(10)?,
             })
         })
         .map_err(query_err)?;

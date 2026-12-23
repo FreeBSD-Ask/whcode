@@ -18,6 +18,7 @@ mod config;
 mod cui_dispatch;
 mod file_index;
 mod hooks_source;
+mod input_client_store;
 mod llm_provider;
 mod logging;
 mod lsp_tool;

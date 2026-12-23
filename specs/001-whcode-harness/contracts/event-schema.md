@@ -32,8 +32,16 @@
 | `event_id` | 必须 | 事件唯一标识 |
 | `session_id` | 必须（会话内事件） | §7.1 |
 | `request_id` / `task_id` / `tool_call_id` | 相关事件必须 | FR-204 链路串联 |
+| `client_id` | 可选（仅 `TurnStarted` 且输入确实携带时） | z.A.001／FR-810：`activeInputClientId` 来源 |
 | `ts` | 必须 | §7.1 |
 | `persistence_level` | 必须（持久化记录） | §7.1 |
+
+**`client_id` 语义（z.A.001，2026-12-23）**：客户端**安装**身份，由客户端首装生成并在本地持久化，
+跨连接复用；与连接身份分离，**不参与路由与鉴权**。只在启动该 turn 的输入显式携带时出现，
+缺席即不写该键（不写空串、不写默认值、不由服务端按连接地址／User-Agent／连接级 `ClientId`
+代填）。形态闭集：≤128 字节、ASCII 字母数字与 `._:-`；非法在入口即拒绝。该值进入持久层与
+导出，**不得**进入日志、错误消息与追踪正文。投影据此派生 `activeInputClientId` 与
+`activeInputInterrupted`（快照 schema v5）。
 
 ## 3. 可靠性分级与背压（§4.2）
 

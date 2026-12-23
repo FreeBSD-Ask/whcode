@@ -10,9 +10,26 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 const BASELINE: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
-const STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "未知"];
-const VALID_STATES: [&str; 4] = ["已对齐", "部分", "缺", "有意差异"];
-const SURFACE_STATES: [&str; 6] = ["已对齐", "部分", "缺", "有意差异", "未登记", "不适用"];
+const STATES: [&str; 6] = ["已对齐", "部分", "缺", "有意差异", "不提供", "未知"];
+const VALID_STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "不提供"];
+const SURFACE_STATES: [&str; 7] = [
+    "已对齐",
+    "部分",
+    "缺",
+    "有意差异",
+    "未登记",
+    "不适用",
+    "不提供",
+];
+/// `不提供` 的闭集理由码（D-004-01，2026-12-22 批准）。
+const NOT_PROVIDED_REASONS: [&str; 6] = [
+    "native-gui-only",
+    "security-boundary",
+    "platform-scope",
+    "supply-chain",
+    "cloud-required",
+    "superseded",
+];
 const UI_GROUPS: [&str; 7] = [
     "工作区外壳",
     "对话区",
@@ -110,6 +127,42 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
     rows
 }
 
+fn not_provided_reason(target: &str) -> Option<&str> {
+    let rest = target.split_once("理由码：")?.1.trim_start();
+    let end = rest
+        .find(|character: char| {
+            !(character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-')
+        })
+        .unwrap_or(rest.len());
+    (end > 0).then(|| &rest[..end])
+}
+
+fn validate_not_provided(row: &Row, failures: &mut Vec<String>) {
+    match not_provided_reason(&row.target) {
+        None => failures.push(format!(
+            "{} / {}：不提供缺少理由码",
+            row.domain, row.surface
+        )),
+        Some(code) if !NOT_PROVIDED_REASONS.contains(&code) => failures.push(format!(
+            "{} / {}：不提供理由码不在闭集 {code}",
+            row.domain, row.surface
+        )),
+        Some(_) => {}
+    }
+    if !row.target.contains("批准：") {
+        failures.push(format!(
+            "{} / {}：不提供缺少批准编号",
+            row.domain, row.surface
+        ));
+    }
+    if row.review.is_empty() {
+        failures.push(format!(
+            "{} / {}：不提供缺少复审触发",
+            row.domain, row.surface
+        ));
+    }
+}
+
 fn validate(row: &Row) -> Vec<String> {
     let mut failures = Vec::new();
     if !VALID_STATES.contains(&row.alignment.as_str()) {
@@ -153,6 +206,7 @@ fn validate(row: &Row) -> Vec<String> {
                 ));
             }
         }
+        "不提供" => validate_not_provided(row, &mut failures),
         _ => failures.push(format!("{} / {}：状态未处理", row.domain, row.surface)),
     }
     let mut needs_batch = false;
@@ -176,6 +230,10 @@ fn validate(row: &Row) -> Vec<String> {
                 }
             }
             "有意差异" => has_license = true,
+            "不提供" if not_provided_reason(&row.target).is_none() => failures.push(format!(
+                "{} / {}：端不提供缺理由码",
+                row.domain, row.surface
+            )),
             _ => {}
         }
     }
@@ -285,7 +343,8 @@ fn matrix_declares_baseline_and_domains() {
         assert!(domains.contains(&expected), "缺少域 {expected}");
     }
     for state in STATES {
-        if state == "未知" {
+        // `未知` 不是合法状态；`不提供` 是 D-004-01 新增态，在 P1 逐面批准前允许为空。
+        if state == "未知" || state == "不提供" {
             continue;
         }
         assert!(
@@ -374,6 +433,32 @@ fn validator_rejects_incomplete_rows() {
         review: "命令注册表变化".to_string(),
     };
     assert!(validate(&ok).is_empty(), "完整行不应失败");
+
+    let mut not_provided = Row {
+        domain: "M 前端".to_string(),
+        surface: "内嵌浏览器".to_string(),
+        alignment: "不提供".to_string(),
+        ends: [
+            "不适用".to_string(),
+            "不适用".to_string(),
+            "不适用".to_string(),
+            "不适用".to_string(),
+        ],
+        license: "无".to_string(),
+        batch: "无".to_string(),
+        target: String::new(),
+        review: "ADR-026 修订".to_string(),
+    };
+    assert!(
+        !validate(&not_provided).is_empty(),
+        "不提供缺理由码与批准编号必须失败"
+    );
+
+    not_provided.target = "理由码：native-gui-only；批准：2026-12-22 D-004-01".to_string();
+    assert!(validate(&not_provided).is_empty(), "完整不提供行不应失败");
+
+    not_provided.target = "理由码：made-up；批准：2026-12-22 D-004-01".to_string();
+    assert!(!validate(&not_provided).is_empty(), "闭集外理由码必须失败");
 }
 
 fn sample_license() -> License {

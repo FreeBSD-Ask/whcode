@@ -510,6 +510,7 @@ mod tests {
         include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
         // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
+        include_str!("../../whcode-store/migrations/0027_events_client_id.sql"),
     );
 
     fn migrated() -> Connection {
@@ -795,6 +796,8 @@ mod tests {
             from_seq: 10,
             to_seq: 11,
             ops: Vec::new(),
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         let overflowed = state
             .broadcast_projection_delta("S-1", &delta)
@@ -823,6 +826,8 @@ mod tests {
             from_seq: 10,
             to_seq: 11,
             ops: Vec::new(),
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         let overflowed = state
             .broadcast_projection_delta("S-1", &other_epoch)

@@ -517,6 +517,8 @@ fn llm_command(
                         whcode_app::attachments::AttachmentSpec::WorkspaceFile(path.clone())
                     })
                     .collect(),
+                // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
+                client_id: crate::input_client_store::local_client_id(),
             };
             let now = now_ms();
             // 四端写姿态统一：CUI 恒走带闸门路径（执行不变，审计从此落表）。
@@ -3034,6 +3036,7 @@ mod tests {
                     kind: EventKind::TurnStarted,
                     request_id: Some(request.to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: serde_json::json!({}),
                 }],
                 &[TurnMessageDraft {
@@ -3053,6 +3056,7 @@ mod tests {
                     kind: EventKind::TurnFinished,
                     request_id: Some(request.to_string()),
                     tool_call_id: None,
+                    client_id: None,
                     payload: serde_json::json!({"termination_reason": "completed"}),
                 }],
                 &[],

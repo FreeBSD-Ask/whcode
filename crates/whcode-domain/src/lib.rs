@@ -41,8 +41,8 @@ pub use coherence::{
 };
 pub use error::{ErrEnvelope, ErrorCode, OkEnvelope, SCHEMA_VERSION, WhError};
 pub use event::{
-    EventCriticality, EventKind, EventRecord, MAX_PAYLOAD_BYTES, PersistenceLevel,
-    epoch_ms_to_iso8601, iso8601_to_epoch_ms,
+    EventCriticality, EventKind, EventRecord, InputClientId, MAX_CLIENT_ID_LEN, MAX_PAYLOAD_BYTES,
+    PersistenceLevel, epoch_ms_to_iso8601, iso8601_to_epoch_ms,
 };
 pub use gate::{GateId, GateResult, StageTransition};
 pub use sandbox::{

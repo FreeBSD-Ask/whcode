@@ -115,6 +115,7 @@ fn event(producer: usize, index: usize) -> EventRecord {
         task_id: None,
         request_id: None,
         tool_call_id: None,
+        client_id: None,
         payload: json!({"producer": producer, "index": index}),
         ts_ms: 1_700_000_000_000 + ordinal as u64,
         persistence_level: PersistenceLevel::Redacted,

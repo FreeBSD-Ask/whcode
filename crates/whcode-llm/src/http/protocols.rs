@@ -115,6 +115,8 @@ fn usage(prompt_tokens: Value, completion_tokens: Value) -> Option<Usage> {
     Some(Usage {
         prompt_tokens: prompt,
         completion_tokens: completion,
+        // 缓存命中由 `extract_usage` 按协议路径补填；此处先缺席（不写 0）。
+        cached_prompt_tokens: None,
         latency_ms: 0,
         cost: None,
         cost_is_estimate: false,
@@ -520,13 +522,20 @@ fn extract_usage(
     value: &Value,
     prompt_keys: [&str; 1],
     completion_keys: [&str; 1],
+    cached_path: Option<&[&str]>,
 ) -> Option<Usage> {
     let prompt = prompt_keys.iter().find_map(|k| value.get(*k)).cloned()?;
     let completion = completion_keys
         .iter()
         .find_map(|k| value.get(*k))
         .cloned()?;
-    usage(prompt, completion)
+    let mut usage = usage(prompt, completion)?;
+    usage.cached_prompt_tokens = cached_path.and_then(|path| {
+        path.iter()
+            .try_fold(value, |current, key| current.get(*key))
+            .and_then(Value::as_u64)
+    });
+    Some(usage)
 }
 
 /// OpenAI Chat Completions 及兼容端点（SenseNova/DeepSeek/Qwen/Moonshot/…、Azure）。
@@ -601,7 +610,12 @@ impl WireProtocol for OpenAi {
         else {
             // usage-only 终帧（include_usage 的最后一块没有 choices）。
             if let Some(u) = value.get("usage") {
-                return match extract_usage(u, ["prompt_tokens"], ["completion_tokens"]) {
+                return match extract_usage(
+                    u,
+                    ["prompt_tokens"],
+                    ["completion_tokens"],
+                    Some(&["prompt_tokens_details", "cached_tokens"]),
+                ) {
                     Some(usage) => DecodeOutcome::Finish {
                         reason: "stop".to_string(),
                         usage: Some(usage),
@@ -652,9 +666,14 @@ impl WireProtocol for OpenAi {
             })
             .unwrap_or_default();
         if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
-            let usage = value
-                .get("usage")
-                .and_then(|u| extract_usage(u, ["prompt_tokens"], ["completion_tokens"]));
+            let usage = value.get("usage").and_then(|u| {
+                extract_usage(
+                    u,
+                    ["prompt_tokens"],
+                    ["completion_tokens"],
+                    Some(&["prompt_tokens_details", "cached_tokens"]),
+                )
+            });
             return DecodeOutcome::DeltaAndFinish {
                 text,
                 reason: reason.to_string(),
@@ -808,9 +827,14 @@ impl WireProtocol for Anthropic {
                     .and_then(Value::as_str)
                     .unwrap_or("stop")
                     .to_string();
-                let usage = value
-                    .get("usage")
-                    .and_then(|u| extract_usage(u, ["input_tokens"], ["output_tokens"]));
+                let usage = value.get("usage").and_then(|u| {
+                    extract_usage(
+                        u,
+                        ["input_tokens"],
+                        ["output_tokens"],
+                        Some(&["cache_read_input_tokens"]),
+                    )
+                });
                 DecodeOutcome::Finish { reason, usage }
             }
             "message_stop" => DecodeOutcome::Finish {
@@ -942,9 +966,14 @@ impl WireProtocol for Gemini {
             .and_then(|c| c.get("finishReason"))
             .and_then(Value::as_str)
             .map(str::to_string);
-        let usage = value
-            .get("usageMetadata")
-            .and_then(|u| extract_usage(u, ["promptTokenCount"], ["candidatesTokenCount"]));
+        let usage = value.get("usageMetadata").and_then(|u| {
+            extract_usage(
+                u,
+                ["promptTokenCount"],
+                ["candidatesTokenCount"],
+                Some(&["cachedContentTokenCount"]),
+            )
+        });
         match (text.is_empty(), reason) {
             (false, Some(reason)) => DecodeOutcome::DeltaAndFinish {
                 tool_fragments,
@@ -1176,7 +1205,8 @@ impl WireProtocol for Cohere {
                     .to_string();
                 let usage = value.get("usage").and_then(|u| {
                     let tokens = u.get("tokens")?;
-                    extract_usage(tokens, ["input_tokens"], ["output_tokens"])
+                    // Cohere 的缓存字段未取得上游证据：不猜键名，留 None。
+                    extract_usage(tokens, ["input_tokens"], ["output_tokens"], None)
                 });
                 DecodeOutcome::Finish { reason, usage }
             }
@@ -1195,6 +1225,57 @@ impl WireProtocol for Cohere {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E 域补齐：按协议读取缓存命中 token；缺失为 None，不补 0。
+    #[test]
+    fn extract_usage_reads_cached_tokens_per_protocol() {
+        let openai = json!({
+            "prompt_tokens": 100,
+            "completion_tokens": 5,
+            "prompt_tokens_details": {"cached_tokens": 80}
+        });
+        let usage = extract_usage(
+            &openai,
+            ["prompt_tokens"],
+            ["completion_tokens"],
+            Some(&["prompt_tokens_details", "cached_tokens"]),
+        )
+        .expect("usage");
+        assert_eq!(usage.cached_prompt_tokens, Some(80));
+        assert_eq!(usage.cache_hit_rate(), Some(0.8));
+
+        let anthropic =
+            json!({"input_tokens": 50, "output_tokens": 2, "cache_read_input_tokens": 20});
+        let usage = extract_usage(
+            &anthropic,
+            ["input_tokens"],
+            ["output_tokens"],
+            Some(&["cache_read_input_tokens"]),
+        )
+        .expect("usage");
+        assert_eq!(usage.cached_prompt_tokens, Some(20));
+
+        let gemini = json!({"promptTokenCount": 40, "candidatesTokenCount": 3, "cachedContentTokenCount": 10});
+        let usage = extract_usage(
+            &gemini,
+            ["promptTokenCount"],
+            ["candidatesTokenCount"],
+            Some(&["cachedContentTokenCount"]),
+        )
+        .expect("usage");
+        assert_eq!(usage.cached_prompt_tokens, Some(10));
+
+        let plain = json!({"prompt_tokens": 10, "completion_tokens": 1});
+        let usage = extract_usage(
+            &plain,
+            ["prompt_tokens"],
+            ["completion_tokens"],
+            Some(&["prompt_tokens_details", "cached_tokens"]),
+        )
+        .expect("usage");
+        assert_eq!(usage.cached_prompt_tokens, None, "缺失不写 0");
+        assert_eq!(usage.cache_hit_rate(), None);
+    }
 
     fn profile(protocol: Protocol) -> ProviderProfile {
         ProviderProfile {

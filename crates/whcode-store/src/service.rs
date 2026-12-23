@@ -328,6 +328,7 @@ mod tests {
             task_id: None,
             request_id: None,
             tool_call_id: None,
+            client_id: None,
             payload: json!({"n": seq}),
             ts_ms: 1_700_000_000_000 + seq,
             persistence_level: PersistenceLevel::Redacted,

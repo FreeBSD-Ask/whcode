@@ -37,12 +37,17 @@ use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 /// v19 增加会话置顶组织态列（T442／FR-813：`sessions.pinned`，可空列由读取层兜底）；
 /// v20 增加会话未读读取游标（T442／FR-813：`sessions.last_read_seq`，未读＝seq 大于游标的事件数）；
 /// v21 增加会话草稿表（T442／FR-813：每会话至多一行，正文上限由存储层校验）；
-/// v22 增加 GUI 分屏布局表（T443／FR-814：单行，窗格数 1—4 与焦点／会话／宽度）。
+/// v22 增加 GUI 分屏布局表（T443／FR-814：单行，窗格数 1—4 与焦点／会话／宽度）；
+/// v23 增加自动化任务表（T450／FR-821），v24 增其 `prompt` 列（ADR-117）；
+/// v25 增加 Hook 信任清单（T449／FR-820／ADR-114 修订）；
+/// v26 增加会话 cwd 列（T466／FR-836：worktree 只是会话 cwd，NULL＝项目主目录）；
+/// v27 增加事件客户端安装身份列（z.A.001／FR-810：`events.client_id`，可空；
+/// 投影据此派生 `activeInputClientId`）。
 ///
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 26;
+pub const STORE_SCHEMA_VERSION: u32 = 27;
 
 /// 正式表数量（含 `schema_migrations`）。
 pub const TABLE_COUNT: usize = 26;
@@ -74,6 +79,8 @@ const MIGRATION_0024: &str = include_str!("../migrations/0024_automation_prompt.
 const MIGRATION_0025: &str = include_str!("../migrations/0025_hook_trust.sql");
 /// v26：会话 cwd（T466／FR-836：worktree 只是会话 cwd；NULL＝项目主目录）。
 const MIGRATION_0026: &str = include_str!("../migrations/0026_session_cwd.sql");
+/// v27：事件客户端安装身份（z.A.001／FR-810；可空，历史行为 NULL）。
+const MIGRATION_0027: &str = include_str!("../migrations/0027_events_client_id.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -103,6 +110,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (24, MIGRATION_0024),
     (25, MIGRATION_0025),
     (26, MIGRATION_0026),
+    (27, MIGRATION_0027),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {
@@ -295,13 +303,13 @@ mod tests {
                 "SELECT count(*) FROM information_schema.columns
                  WHERE table_name = 'events'
                    AND column_name IN ('seq','id','session_id','task_id','request_id',
-                                       'tool_call_id','kind','payload_json','ts',
+                                       'tool_call_id','client_id','kind','payload_json','ts',
                                        'persistence_level')",
                 [],
                 |row| row.get(0),
             )
             .expect("查询列");
-        assert_eq!(columns, 10);
+        assert_eq!(columns, 11);
     }
 
     #[test]

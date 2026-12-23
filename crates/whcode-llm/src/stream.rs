@@ -140,6 +140,7 @@ impl EventRouter {
                 task_id: None,
                 request_id: None,
                 tool_call_id: None,
+                client_id: None,
                 payload: serde_json::json!({
                     "merged_dropped": self.merged_total,
                     "integrity": IntegrityFlags { downsampled: true, ..IntegrityFlags::default() },
@@ -208,6 +209,7 @@ fn record(
         task_id: None,
         request_id: Some(request_id.to_string()),
         tool_call_id: None,
+        client_id: None,
         payload,
         ts_ms: now_ms,
         persistence_level: level,
@@ -379,6 +381,7 @@ mod tests {
             task_id: None,
             request_id: None,
             tool_call_id: None,
+            client_id: None,
             payload: serde_json::json!({ "n": n }),
             ts_ms: n,
             persistence_level: PersistenceLevel::Metadata,

@@ -572,6 +572,7 @@ mod tests {
         include_str!("../../whcode-store/migrations/0022_gui_layout.sql"),
         // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
+        include_str!("../../whcode-store/migrations/0027_events_client_id.sql"),
     );
 
     fn migrated_memory_conn() -> Connection {

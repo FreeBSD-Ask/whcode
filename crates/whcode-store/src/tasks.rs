@@ -484,7 +484,9 @@ pub fn recent_task_events(
 }
 
 /// 事件投影列；`payload_json` 是 VARIANT（schema v6），读取时显式转回 JSON 文本（ADR-034）。
-const EVENT_PROJECTION: &str = "seq, id, session_id, task_id, request_id, tool_call_id, kind, \
+/// `client_id` 是 v27 可空列，历史行为 NULL（z.A.001）。
+const EVENT_PROJECTION: &str = "seq, id, session_id, task_id, request_id, tool_call_id, \
+                                client_id, kind, \
                                 CAST(CAST(payload_json AS JSON) AS VARCHAR) AS payload_json, \
                                 epoch_us(ts), persistence_level";
 
@@ -496,10 +498,11 @@ fn map_event_row(row: &duckdb::Row<'_>) -> duckdb::Result<crate::query::EventRow
         task_id: row.get(3)?,
         request_id: row.get(4)?,
         tool_call_id: row.get(5)?,
-        kind: row.get(6)?,
-        payload_json: row.get(7)?,
-        ts_us: row.get(8)?,
-        persistence_level: row.get(9)?,
+        client_id: row.get(6)?,
+        kind: row.get(7)?,
+        payload_json: row.get(8)?,
+        ts_us: row.get(9)?,
+        persistence_level: row.get(10)?,
     })
 }
 

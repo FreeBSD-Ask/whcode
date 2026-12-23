@@ -27,15 +27,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::json;
+use crate::ledger::SpecContext;
 
-/// 与 Python 版同源的固定路径锚点（相对仓库根）。
+/// 与 Python 版同源的固定路径锚点（相对仓库根）。公理与符号表跨规格共用。
 const AXIOMS_PATH: &str = "specs/001-whcode-harness/coherence/axioms.toml";
 const SYMBOLS_PATH: &str = "specs/001-whcode-harness/coherence/symbols.toml";
-const LEDGER_PATH: &str = "specs/001-whcode-harness/coherence/counterexamples.md";
 const REPORT_DIR: &str = "artifacts/coherence";
-const SPEC_PATH: &str = "specs/001-whcode-harness/spec.md";
-const TASKS_PATH: &str = "specs/001-whcode-harness/tasks.md";
-const CHECKLIST_PATH: &str = "specs/001-whcode-harness/checklist.md";
 const PROCESS_PATH: &str = "docs/guides/software-engineering-process.md";
 const ADR_DIR: &str = "docs/adr";
 
@@ -229,6 +226,8 @@ fn push_indent(out: &mut String, level: usize) {
 /// 一次求值的只读快照。所有解析结果缓存，保证同一快照内自洽。
 struct Context<'a> {
     root: &'a Path,
+    /// 当前规格目录（spec／tasks／checklist／反例台账由此拼接）。
+    spec_dir: PathBuf,
     phase: String,
     cache: std::collections::HashMap<PathBuf, String>,
     counterexamples: Vec<EvalResult>,
@@ -237,10 +236,11 @@ struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    fn new(root: &'a Path, phase: &str) -> Self {
+    fn new(root: &'a Path, phase: &str, spec_dir: &Path) -> Self {
         Self {
             root,
             phase: phase.to_string(),
+            spec_dir: spec_dir.to_path_buf(),
             cache: std::collections::HashMap::new(),
             counterexamples: Vec::new(),
             delegates: std::collections::HashMap::new(),
@@ -265,15 +265,55 @@ impl<'a> Context<'a> {
     }
 
     fn spec(&mut self) -> String {
-        self.text(&self.root_path(SPEC_PATH))
+        let path = self.spec_dir.join("spec.md");
+        self.text(&path)
+    }
+
+    /// 当前规格 `ledger.toml` 声明的承接 FR 子集（`fr_scope`）；未声明时为 `None`，
+    /// 语义是“承接来源规格的全部 FR”，与 001 行为一致。
+    fn fr_scope(&mut self) -> Option<std::collections::BTreeSet<String>> {
+        let rules = crate::ledger::read_rules(&self.spec_dir).ok()?;
+        rules.fr_scope.map(|ids| {
+            ids.into_iter()
+                .collect::<std::collections::BTreeSet<String>>()
+        })
+    }
+
+    /// FR 全集所在的 `spec.md`（z.A.001 复盘 CE-005）。
+    ///
+    /// 当前规格目录的 `ledger.toml` 声明了 `fr_source` 时，读该规格目录的 `spec.md`
+    /// （004 复用 001 的 FR 编号）；否则读本规格目录，与 001 行为一致。只用于判定
+    /// “FR 全集”的谓词（幻影 FR、FR 闭合、FR→ADR、implies_fr、正极性、反向计数）。
+    /// 规则解析失败即回退本目录：此处是只读判定，宁可按旧口径判也不 panic。
+    fn fr_spec(&mut self) -> String {
+        let fr_source = match crate::ledger::read_rules(&self.spec_dir) {
+            Ok(rules) => rules.fr_source,
+            Err(_) => None,
+        };
+        match fr_source {
+            Some(source) => {
+                let path = self.root.join("specs").join(&source).join("spec.md");
+                if path.is_file() {
+                    return self.text(&path);
+                }
+                self.spec()
+            }
+            None => self.spec(),
+        }
     }
 
     fn tasks(&mut self) -> String {
-        self.text(&self.root_path(TASKS_PATH))
+        let path = self.spec_dir.join("tasks.md");
+        self.text(&path)
     }
 
     fn checklist(&mut self) -> String {
-        self.text(&self.root_path(CHECKLIST_PATH))
+        let path = self.spec_dir.join("checklist.md");
+        self.text(&path)
+    }
+
+    fn counterexamples_path(&self) -> PathBuf {
+        self.spec_dir.join("coherence").join("counterexamples.md")
     }
 }
 
@@ -556,141 +596,111 @@ fn string_array(table: &Table, key: &str) -> Vec<String> {
 
 // ---------------- 通用解析 ----------------
 
-/// FR 引用计数：展开区间与 `/` 并列写法（对应 `fr_hits`）。
+/// FR 引用计数：展开区间与 `/`、全角 `／` 并列写法（对应 `fr_hits`）。
+///
+/// 三种写法都要展开：`FR-725—729`、`FR-606／203`，以及二者混合的
+/// `FR-725—729／743／757`。中文正文按仓库文风要求使用全角标点，只认 ASCII `/`
+/// 会让全角并列的后项从未被识别（2026-12-23 实测，CE-005）。
 fn fr_hits(text: &str) -> std::collections::BTreeMap<String, u32> {
     let mut hits: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
     for line in text.lines() {
-        let mut consumed: Vec<(usize, usize)> = Vec::new();
-        // 区间：FR-NNN[—–~-]+(FR-)?NNN，跨度 ≤ 100
-        for matched in find_fr_ranges(line) {
-            let (start, end, lo, hi) = matched;
-            if hi - lo <= 100 {
-                for value in lo..=hi {
-                    *hits.entry(format!("{value:03}")).or_insert(0) += 1;
-                }
-                consumed.push((start, end));
-            }
-        }
-        // 并列：FR-NNN(/NNN)*，跳过已被区间消费的重叠片段
-        for matched in find_fr_composites(line) {
-            let (start, head, extras) = matched;
-            if consumed
-                .iter()
-                .any(|(begin, end)| start >= *begin && start < *end)
-            {
-                continue;
-            }
-            *hits.entry(head).or_insert(0) += 1;
-            for extra in extras {
-                *hits.entry(extra).or_insert(0) += 1;
-            }
+        for (ident, count) in scan_fr_line(line) {
+            *hits.entry(ident).or_insert(0) += count;
         }
     }
     hits
 }
 
-/// 查找一行中的 FR 区间，返回 (起点, 终点, lo, hi)。
-fn find_fr_ranges(line: &str) -> Vec<(usize, usize, u32, u32)> {
-    let bytes = line.as_bytes();
-    let mut out = Vec::new();
-    let mut index = 0;
-    while index + 6 <= bytes.len() {
-        if &bytes[index..index + 3] == b"FR-"
-            && bytes[index + 3].is_ascii_digit()
-            && bytes[index + 4].is_ascii_digit()
-            && bytes[index + 5].is_ascii_digit()
-        {
-            let lo = digits3(line, index + 3);
-            let mut cursor = index + 6;
-            // 至少一个连接符（— – ~ -）与可选空白；按字符宽度推进以免落在多字节中间。
-            for _ in 0..4 {
-                match line[cursor..].chars().next() {
-                    Some(ch) if ch.is_whitespace() => cursor += ch.len_utf8(),
-                    _ => break,
-                }
-            }
-            // 连接符：em/en dash（U+2014／U+2013）或 ASCII `~`／`-`。
-            let dash = cursor < bytes.len()
-                && matches!(
-                    line[cursor..].chars().next(),
-                    Some('\u{2014}' | '\u{2013}' | '~' | '-')
-                );
-            if dash {
-                // 连接符可能是多字节（em/en dash）；按字符宽度前进。
-                let ch_len = line[cursor..]
-                    .chars()
-                    .next()
-                    .map(|c| c.len_utf8())
-                    .unwrap_or(1);
-                cursor += ch_len;
-                for _ in 0..4 {
-                    match line[cursor..].chars().next() {
-                        Some(ch) if ch.is_whitespace() => cursor += ch.len_utf8(),
-                        _ => break,
-                    }
-                }
-                // 可选 FR- 前缀
-                if cursor + 3 <= bytes.len() && &bytes[cursor..cursor + 3] == b"FR-" {
-                    cursor += 3;
-                }
-                if cursor + 3 <= bytes.len()
-                    && bytes[cursor].is_ascii_digit()
-                    && bytes[cursor + 1].is_ascii_digit()
-                    && bytes[cursor + 2].is_ascii_digit()
-                {
-                    let hi = digits3(line, cursor);
-                    out.push((index, cursor + 3, lo, hi));
-                    index = cursor + 3;
-                    continue;
-                }
-            }
-        }
-        index += 1;
-    }
-    out
-}
-
-fn digits3(line: &str, start: usize) -> u32 {
-    let slice = &line[start..start + 3];
-    slice.parse::<u32>().unwrap_or(0)
-}
-
-/// 查找一行中的 FR 并列，返回 (起点, 主编号, 扩展编号列表)。
-fn find_fr_composites(line: &str) -> Vec<(usize, String, Vec<String>)> {
-    let bytes = line.as_bytes();
-    let mut out = Vec::new();
-    let mut index = 0;
-    while index + 6 <= bytes.len() {
-        if &bytes[index..index + 3] == b"FR-"
-            && bytes[index + 3].is_ascii_digit()
-            && bytes[index + 4].is_ascii_digit()
-            && bytes[index + 5].is_ascii_digit()
-        {
-            let head = format!("{:03}", digits3(line, index + 3));
-            let mut cursor = index + 6;
-            let mut extras = Vec::new();
-            while cursor < bytes.len() && bytes[cursor] == b'/' {
-                cursor += 1;
-                let digit_start = cursor;
-                while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
-                    cursor += 1;
-                }
-                if cursor > digit_start {
-                    let raw = &line[digit_start..cursor];
-                    if let Ok(value) = raw.parse::<u32>() {
-                        extras.push(format!("{value:03}"));
-                    }
-                } else {
-                    break;
-                }
-            }
-            out.push((index, head, extras));
-            index = cursor;
+/// 逐段扫描一行里的 FR 引用，返回 `(编号, 命中次数)`。
+///
+/// 单趟状态机：遇到 `FR-NNN` 取主编号；其后若跟 `—/–/~/-` 连接的第二个三位数，
+/// 按区间展开（跨度 ≤ 100，与既有上限一致）；再往后若跟 `／`／`/` 连接的三位数，
+/// 逐个作为独立编号。区间右端之后的并列（`FR-725—729／743`）同样计入。
+fn scan_fr_line(line: &str) -> Vec<(String, u32)> {
+    let mut out: Vec<(String, u32)> = Vec::new();
+    let mut chars = line.char_indices().peekable();
+    while let Some((index, _)) = chars.next() {
+        if !line[index..].starts_with("FR-") {
             continue;
         }
-        index += 1;
+        let Some(first) = digits3_at(line, index + 3) else {
+            continue;
+        };
+        let mut cursor = index + 6;
+        // 区间连接符（可带空白）。
+        let mut look = cursor;
+        while line[look..].starts_with(char::is_whitespace) {
+            look += line[look..].chars().next().map_or(1, char::len_utf8);
+        }
+        let dash_len = match line[look..].chars().next() {
+            Some('\u{2014}' | '\u{2013}' | '~' | '-') => {
+                line[look..].chars().next().map_or(0, char::len_utf8)
+            }
+            _ => 0,
+        };
+        let mut expanded_to = None;
+        if dash_len > 0 {
+            let mut after = look + dash_len;
+            while line[after..].starts_with(char::is_whitespace) {
+                after += line[after..].chars().next().map_or(1, char::len_utf8);
+            }
+            let digits_at = if line[after..].starts_with("FR-") {
+                after + 3
+            } else {
+                after
+            };
+            if let Some(second) = digits3_at(line, digits_at)
+                && second >= first
+                && second - first <= 100
+            {
+                for value in first..=second {
+                    push_hit(&mut out, value);
+                }
+                expanded_to = Some(digits_at + 3);
+                cursor = digits_at + 3;
+            }
+        }
+        if expanded_to.is_none() {
+            push_hit(&mut out, first);
+        }
+        // 并列段：`／NNN`／`/NNN` 可连续出现（含区间之后的并列）。
+        let mut tail = cursor;
+        loop {
+            let is_ascii = line[tail..].starts_with('/');
+            let is_fullwidth = line[tail..].starts_with('\u{FF0F}');
+            if !(is_ascii || is_fullwidth) {
+                break;
+            }
+            let width = if is_ascii { 1 } else { '\u{FF0F}'.len_utf8() };
+            let start = tail + width;
+            let Some(value) = digits3_at(line, start) else {
+                break;
+            };
+            push_hit(&mut out, value);
+            tail = start + 3;
+        }
+        // 跳过已消费的片段，避免把区间右端或并列编号重复识别成新的 `FR-` 起点。
+        while let Some((next, _)) = chars.peek() {
+            if *next <= tail {
+                chars.next();
+            } else {
+                break;
+            }
+        }
     }
     out
+}
+
+fn push_hit(out: &mut Vec<(String, u32)>, value: u32) {
+    out.push((format!("{value:03}"), 1));
+}
+
+fn digits3_at(line: &str, start: usize) -> Option<u32> {
+    let slice = line.get(start..start + 3)?;
+    if !slice.chars().all(|ch| ch.is_ascii_digit()) {
+        return None;
+    }
+    slice.parse().ok()
 }
 
 /// 任务块：编号、是否勾选、块正文（到下一个任务头或二级标题）。
@@ -1033,7 +1043,8 @@ fn ledger_axiom_matches(entry_axiom: &str, group: &str) -> bool {
 
 /// 台账每条固定六字段齐全，closed 条目须附修复证据。
 fn pred_ledger_fields(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
-    let text = ctx.text(&ctx.root_path(LEDGER_PATH));
+    let ledger_path = ctx.counterexamples_path();
+    let text = ctx.text(&ledger_path);
     let entries = parse_ledger(&text);
     let mut failures: Vec<String> = Vec::new();
     for entry in &entries {
@@ -1061,7 +1072,8 @@ fn pred_ledger_fields(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
 
 /// 当前反例所在公理均须在台账有 open 条目（COH-M1-04，最后求值）。
 fn pred_ledger_coverage(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
-    let text = ctx.text(&ctx.root_path(LEDGER_PATH));
+    let ledger_path = ctx.counterexamples_path();
+    let text = ctx.text(&ledger_path);
     let open_axioms: std::collections::BTreeSet<String> = parse_ledger(&text)
         .iter()
         .filter(|entry| {
@@ -1230,10 +1242,22 @@ fn spec_fr_ids(spec: &str) -> std::collections::BTreeSet<String> {
 
 /// FR 均有任务与 Check 引用（COH-A1-01）。
 fn pred_fr_closure(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let tasks = ctx.tasks();
     let checklist = ctx.checklist();
-    let fr_ids: std::collections::BTreeSet<String> = spec_fr_ids(&spec);
+    let mut fr_ids: std::collections::BTreeSet<String> = spec_fr_ids(&spec);
+    // 承接子集（fr_scope）：004 复用 001 编号但不承接全部 FR；按子集判定闭合，
+    // 否则会产生“FR-101 缺任务”这类设计性假红（2026-12-23 用户批准）。
+    if let Some(scope) = ctx.fr_scope() {
+        fr_ids.retain(|ident| scope.contains(ident));
+        if fr_ids.is_empty() {
+            return (
+                false,
+                "fr_scope 与来源 spec 无交集（声明与实际不符）".to_string(),
+            );
+        }
+    }
     let task_refs = fr_hits(&tasks);
     let check_refs = fr_hits(&checklist);
     let mut failures: Vec<String> = Vec::new();
@@ -1256,7 +1280,8 @@ fn pred_fr_closure(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
 
 /// FR 段落引用的 ADR 均在档（COH-A1-03）。
 fn pred_fr_adr_exists(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let mapping = adr_files(ctx.root);
     let mut failures: Vec<String> = Vec::new();
     for (ident, body) in fr_blocks(&spec) {
@@ -2039,7 +2064,8 @@ fn pred_phantom_fr(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
             source_text.insert(name.clone(), ctx.text(&path));
         }
     }
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let spec_fr = spec_fr_ids(&spec);
     let phantoms = phantom_fr_in_source(&source_text, &spec_fr);
     if phantoms.is_empty() {
@@ -2117,7 +2143,8 @@ fn find_implies_fr_decls(text: &str) -> Vec<String> {
 
 /// 判据蕴含字段一致性（ADR-101 支柱五）。
 fn pred_implies_fr(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let spec_fr = spec_fr_ids(&spec);
     let checklist = ctx.checklist();
     let blocks = check_blocks(&checklist);
@@ -2319,7 +2346,8 @@ fn pred_evidence_scoped(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) 
 
 /// 正面 FR 若只由负极性 Check 覆盖，返回（FR 编号, Check 编号列表）。
 fn positive_fr_negative_checks(ctx: &mut Context) -> Vec<(String, Vec<u32>)> {
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let checklist = ctx.checklist();
     let blocks = check_blocks(&checklist);
     let mut results: Vec<(String, Vec<u32>)> = Vec::new();
@@ -2416,7 +2444,7 @@ fn pred_polarity_declared(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String
 ///   --strict              mid/end 任一反例即退出 1；
 ///   --ledger-check        只校验反例台账字段；
 ///   --selftest            运行解析器自检。
-pub fn gate_coherence(root: &Path, args: &[String]) -> Result<i32, String> {
+pub fn gate_coherence(spec: &SpecContext, args: &[String]) -> Result<i32, String> {
     let mut phase: Option<String> = None;
     let mut independent = false;
     let mut strict = false;
@@ -2441,14 +2469,14 @@ pub fn gate_coherence(root: &Path, args: &[String]) -> Result<i32, String> {
         return run_selftest();
     }
     if ledger_check {
-        return run_ledger_check(root);
+        return run_ledger_check(spec);
     }
     let phase = phase
         .ok_or_else(|| "需要 --phase pre|mid|end，或 --ledger-check／--selftest".to_string())?;
     if !PHASES.contains(&phase.as_str()) {
         return Err(format!("非法阶段：{phase}（应为 pre／mid／end）"));
     }
-    run(root, &phase, independent, strict)
+    run(spec, &phase, independent, strict)
 }
 
 /// direct 谓词按名分派（对应 Python `DIRECT_PREDICATES`）。
@@ -2764,7 +2792,8 @@ fn count_check_heads(checklist: &str) -> usize {
 
 /// 反向路径一：从清单头与过程表声明反推数量（对应 `reverse_counts`）。
 fn reverse_counts(ctx: &mut Context) -> J {
-    let spec = ctx.spec();
+    // FR 全集：按 ledger.toml 的 fr_source 解析（004 复用 001 的 FR 编号）。
+    let spec = ctx.fr_spec();
     let checklist = ctx.checklist();
     let tasks = ctx.tasks();
     let fr_actual = spec_fr_ids(&spec).len() as i64;
@@ -3017,8 +3046,9 @@ fn git_state(ctx: &Context) -> (String, bool) {
 }
 
 /// 只校验反例台账字段（对应 `ledger_check`）。
-fn run_ledger_check(root: &Path) -> Result<i32, String> {
-    let mut ctx = Context::new(root, "pre");
+fn run_ledger_check(spec: &SpecContext) -> Result<i32, String> {
+    let root = &spec.root;
+    let mut ctx = Context::new(root, "pre", &spec.dir);
     let axioms = load_axioms(root)?;
     let (ok, detail) = pred_ledger_fields(&mut ctx, &axioms);
     println!("{} {detail}", if ok { "OK" } else { "FAIL" });
@@ -3026,9 +3056,10 @@ fn run_ledger_check(root: &Path) -> Result<i32, String> {
 }
 
 /// 主流程（对应 Python `run`）。
-fn run(root: &Path, phase: &str, independent: bool, strict: bool) -> Result<i32, String> {
+fn run(spec: &SpecContext, phase: &str, independent: bool, strict: bool) -> Result<i32, String> {
+    let root = &spec.root;
     let axioms = load_axioms(root)?;
-    let mut ctx = Context::new(root, phase);
+    let mut ctx = Context::new(root, phase, &spec.dir);
 
     let mut results: Vec<EvalResult> = Vec::new();
     for entry in &axioms {
@@ -3072,7 +3103,8 @@ fn run(root: &Path, phase: &str, independent: bool, strict: bool) -> Result<i32,
         }
     }
 
-    let ledger_text = ctx.text(&ctx.root_path(LEDGER_PATH));
+    let ledger_path = ctx.counterexamples_path();
+    let ledger_text = ctx.text(&ledger_path);
     let ledger_entries = parse_ledger(&ledger_text);
     let mut ledger_open: Vec<String> = Vec::new();
     let mut ledger_closed: Vec<String> = Vec::new();
@@ -3542,7 +3574,37 @@ fn run_selftest() -> Result<i32, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Context, delegate, delegate_subcommand, is_known_delegate_subcommand};
+    use super::{
+        Context, delegate, delegate_subcommand, fr_hits, is_known_delegate_subcommand, spec_fr_ids,
+    };
+
+    /// FR 命中：并列（`FR-606／203／729`）与区间（`FR-725—729`）都要展开。
+    ///
+    /// 004 账本的 `fr_scope` 与闭合判定都依赖这套展开口径；口径漂移会让“承接了某个
+    /// FR 却没被识别”表现为假红（CE-005 复盘）。
+    #[test]
+    fn fr_hits_expands_composites_and_ranges() {
+        let hits = fr_hits("- [ ] ZA-024（FR-606／203／729／845）N 域安全：\n");
+        for ident in ["606", "203", "729", "845"] {
+            assert!(hits.contains_key(ident), "并列应展开 {ident}：{hits:?}");
+        }
+        assert!(!hits.contains_key("607"), "相邻编号不得被臆造：{hits:?}");
+
+        let hits = fr_hits("- ZA-012（FR-725—729／743）B 域工具系统\n");
+        for ident in ["725", "726", "727", "728", "729", "743"] {
+            assert!(hits.contains_key(ident), "区间应展开 {ident}：{hits:?}");
+        }
+        assert!(!hits.contains_key("730"), "区间右端之外不得展开：{hits:?}");
+    }
+
+    /// FR 全集解析只认行首 `FR-NNN` 定义，不把正文引用当定义。
+    #[test]
+    fn spec_fr_ids_reads_definitions_only() {
+        let spec = "- **FR-101** 会话创建 …\n- 见 FR-102 的说明（正文引用，不是定义）\n- **FR-103** 任务列表\n";
+        let ids = spec_fr_ids(spec);
+        assert!(ids.contains("101") && ids.contains("103"), "{ids:?}");
+        assert!(!ids.contains("102"), "正文引用不得算定义：{ids:?}");
+    }
 
     #[test]
     fn rust_delegate_form_accepts_registered_subcommands() {
@@ -3580,7 +3642,11 @@ mod tests {
     #[test]
     fn rust_delegate_with_unregistered_subcommand_fails_without_spawning() {
         let root = std::path::Path::new(".");
-        let mut ctx = Context::new(root, "pre");
+        let mut ctx = Context::new(
+            root,
+            "pre",
+            std::path::Path::new("specs/001-whcode-harness"),
+        );
         let (ok, detail) = delegate(&mut ctx, "rust:deploy", &[]);
         assert!(!ok);
         assert!(detail.contains("未登记"), "detail={detail}");
@@ -3589,7 +3655,11 @@ mod tests {
     #[test]
     fn legacy_delegate_with_missing_script_fails_instead_of_passing() {
         let root = std::path::Path::new(".");
-        let mut ctx = Context::new(root, "pre");
+        let mut ctx = Context::new(
+            root,
+            "pre",
+            std::path::Path::new("specs/001-whcode-harness"),
+        );
         let (ok, detail) = delegate(&mut ctx, "check_counts.py", &[]);
         assert!(!ok);
         assert!(detail.contains("不存在"), "detail={detail}");
@@ -3598,7 +3668,11 @@ mod tests {
     #[test]
     fn legacy_delegate_rejects_illegal_script_names() {
         let root = std::path::Path::new(".");
-        let mut ctx = Context::new(root, "pre");
+        let mut ctx = Context::new(
+            root,
+            "pre",
+            std::path::Path::new("specs/001-whcode-harness"),
+        );
         let (ok, detail) = delegate(&mut ctx, "../evil.py", &[]);
         assert!(!ok);
         assert!(detail.contains("非法"), "detail={detail}");

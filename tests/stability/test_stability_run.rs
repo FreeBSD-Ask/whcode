@@ -282,6 +282,7 @@ impl StabilityRun {
                 task_id: None,
                 request_id: Some(format!("R-STABILITY-{seq}")),
                 tool_call_id: None,
+                client_id: None,
                 payload: serde_json::json!({"pad": "x".repeat(32), "seq": seq}),
                 ts_ms: now,
                 persistence_level: PersistenceLevel::Redacted,

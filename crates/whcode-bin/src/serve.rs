@@ -2959,6 +2959,7 @@ fn dispatch_subagent_turn(
                     depth: 1,
                     steer: None,
                     attachments: Vec::new(),
+                    client_id: None,
                 };
                 let context = llm.context();
                 let mut gate = whcode_app::approval::ApprovalGate::for_store(
@@ -3039,6 +3040,7 @@ fn finalize_subagent_completion(
         kind: whcode_domain::EventKind::ToolCallFinished,
         request_id: Some(completion.subagent_id.clone()),
         tool_call_id: Some(completion.tool_call_id.clone()),
+        client_id: None,
         payload: serde_json::json!({
             "kind": whcode_domain::EventKind::ToolCallFinished.as_str(),
             "request_id": completion.subagent_id,
@@ -3120,6 +3122,7 @@ fn run_automation_tick(
             depth: 0,
             steer: None,
             attachments: Vec::new(),
+            client_id: None,
         };
         if let Some(handle) = dispatch_automation_turn(dispatch, request, slot.task_id.clone()) {
             workers.push(handle);
@@ -7159,6 +7162,7 @@ mod tests {
             kind: whcode_domain::EventKind::ToolCallStarted,
             request_id: Some("req-1".to_string()),
             tool_call_id: Some("call-9".to_string()),
+            client_id: None,
             payload: serde_json::json!({
                 "kind": "ToolCallStarted",
                 "tool_name": "spawn_subagent",

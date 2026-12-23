@@ -561,6 +561,7 @@ fn baseline_event(kind: EventKind, payload_text: &str, index: usize) -> EventRec
         task_id: None,
         request_id: Some("R-BASELINE".to_string()),
         tool_call_id: None,
+        client_id: None,
         payload: json!({ "text": payload_text }),
         ts_ms: 1_700_000_000_000 + index as u64,
         persistence_level: PersistenceLevel::Redacted,

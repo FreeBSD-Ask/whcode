@@ -18,6 +18,8 @@ pub struct Usage {
     pub prompt_tokens: u64,
     /// 生成 token 数。
     pub completion_tokens: u64,
+    /// 供应商返回的缓存命中提示 token；`None` ＝ 未提供或未知（不写 0 冒充）。
+    pub cached_prompt_tokens: Option<u64>,
     /// 往返耗时（毫秒）。
     pub latency_ms: u64,
     /// 成本（供应商返回或估算）。
@@ -35,6 +37,7 @@ impl Usage {
         Self {
             prompt_tokens: estimate_tokens(prompt),
             completion_tokens: estimate_tokens(completion),
+            cached_prompt_tokens: None,
             latency_ms: 0,
             cost: None,
             cost_is_estimate: true,
@@ -53,10 +56,29 @@ impl Usage {
         Self {
             prompt_tokens,
             completion_tokens,
+            cached_prompt_tokens: None,
             latency_ms,
             cost,
             cost_is_estimate,
         }
+    }
+
+    /// 记录供应商返回的缓存命中提示 token（additive；不改变既有计量语义）。
+    #[must_use]
+    pub fn with_cached_prompt_tokens(mut self, cached_prompt_tokens: Option<u64>) -> Self {
+        self.cached_prompt_tokens = cached_prompt_tokens;
+        self
+    }
+
+    /// 缓存命中率（`cached_prompt_tokens / prompt_tokens`）；无缓存数据或提示为空时
+    /// 返回 `None`，不补 0。
+    #[must_use]
+    pub fn cache_hit_rate(&self) -> Option<f64> {
+        let cached = self.cached_prompt_tokens?;
+        if self.prompt_tokens == 0 {
+            return None;
+        }
+        Some(cached as f64 / self.prompt_tokens as f64)
     }
 
     /// 附加耗时（估算路径无计时，由调用方填充）。
@@ -72,6 +94,7 @@ impl Usage {
         serde_json::json!({
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
+            "cached_prompt_tokens": self.cached_prompt_tokens,
             "latency_ms": self.latency_ms,
             "cost_estimate": self.cost,
             "cost_is_estimate": self.cost_is_estimate,
@@ -118,5 +141,24 @@ mod tests {
 
         let unsure = Usage::provider_reported(1, 1, 1, None, true);
         assert!(unsure.cost_is_estimate);
+    }
+
+    /// E 域补齐：缓存命中 token 为可选；缺失不补 0，提示为 0 不除零。
+    #[test]
+    fn cached_prompt_tokens_are_optional_and_never_zero_filled() {
+        let usage = Usage::provider_reported(100, 5, 0, None, false);
+        assert_eq!(usage.cached_prompt_tokens, None);
+        assert_eq!(usage.cache_hit_rate(), None);
+
+        let cached = usage.with_cached_prompt_tokens(Some(80));
+        assert_eq!(cached.cache_hit_rate(), Some(0.8));
+        assert_eq!(
+            cached.completion_payload()["cached_prompt_tokens"].as_u64(),
+            Some(80)
+        );
+
+        let empty =
+            Usage::provider_reported(0, 0, 0, None, false).with_cached_prompt_tokens(Some(0));
+        assert_eq!(empty.cache_hit_rate(), None, "提示为 0 不除零");
     }
 }

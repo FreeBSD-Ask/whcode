@@ -34,6 +34,7 @@
 | 部分 | 有后端或单端，缺另一维 | 必须写缺什么、目标 FR、预计批次 |
 | 缺 | 无可运行锚点 | 必须有目标 FR；不得只写“后续” |
 | 有意差异 | 与 WHCode 铁律冲突且已批准 | 写理由、代价、承担者、复审触发；不得写成已对齐 |
+| 不提供 | 经批准删除或转底层支持（D-004-01，2026-12-22） | 必须写理由码（闭集：`native-gui-only`、`security-boundary`、`platform-scope`、`supply-chain`、`cloud-required`、`superseded`）、批准编号与复审触发；底层能力保留时注明入口 |
 
 “登记不排期”是“缺”的子类，必须写明不排期理由（平台范围、安全、资源、供应链）。
 
@@ -91,16 +92,16 @@ P4 只立项，实施待排期；任务编号 T460—T479，Check 532—551，�
 | 账户与云 | 登录／Coding Plan／云分享 → 可选、本地优先 | NFR-218；不强制账户与联网 | 用户批准云能力 |
 | 运行期插件 | 市场＋运行期加载 → 静态分层、登记不排期 | 零 unsafe、分层与供应链约束 | 插件沙箱 ADR |
 | 移动远控／Bot（含一键更新与事件推送） | Relay／Bot Channel／远端主机一键更新／离线事件推送 → 登记不排期 | 回环默认、配对、最小权限与推送凭据未立 ADR | 远程安全 ADR |
-| 内嵌浏览器预览 | WebView → 系统浏览器／原生预览 | ADR-026；GUI 不嵌浏览器 | 预览方案 ADR |
+| 内嵌浏览器预览 | WebView → Rust 原生渲染栈（pdfrum／betteroffice／Servo） | ADR-026 保持；GUI 不嵌浏览器；ADR-138 已批准原生栈 | 依赖核验失败或上游预览协议变化 |
 | 浏览器扩展 backend | Chrome／Edge 扩展驱动用户浏览器 → 不做设备浏览器 backend，本机 HTML 不内嵌预览 | 扩展 backend 与 WHCode 设备面无对应；ADR-026 禁内嵌浏览器；ADR-112 默认不含设备控制 | ADR-026 修订或设备浏览器 ADR 批准 |
 
 ## 7. 剩余任务的执行分组
 
 G1—G5 已于 2026-12-07 收口。4.2.0 增量面由 P4 立项（FR-830—FR-849、T460—T479、
-Check 532—551），实施待排期；任务书见
-`specs/001-whcode-harness/source-whcode-taskbook-v6-zcode420-alignment.md`（TB-15—TB-20），
-后续批次的编排与验收见 `specs/003-alignment-execution/`；主账本仍是
-`specs/001-whcode-harness/tasks.md` 与 `checklist.md`。
+Check 532—551）；2026-12-22 起全量面级收口由 `specs/004-zcode420-full-alignment/`
+（独立账本 ZA／ZC）承接，001 的上述条目已冻结为历史；任务书见
+`specs/001-whcode-harness/source-whcode-taskbook-v6-zcode420-alignment.md`（TB-15—TB-20）。
+主账本 `specs/001-whcode-harness/tasks.md` 与 `checklist.md` 保留历史记录，不再追加对齐进度。
 
 ## 8. 证据与门禁
 

@@ -1201,6 +1201,49 @@ mod tests {
         );
     }
 
+    /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
+    ///
+    /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会
+    /// 对每一帧返回 `schema_mismatch`，而结构断言仍全绿。这里解析出 JS 常量值并比较。
+    #[test]
+    fn projection_schema_version_matches_rust_constant() {
+        let declared = PROJECTION_JS
+            .lines()
+            .find_map(|line| {
+                line.trim()
+                    .strip_prefix("export const PROJECTION_SCHEMA_VERSION = ")
+                    .map(|rest| rest.trim_end_matches(';').trim().to_string())
+            })
+            .expect("projection.js 必须声明 export const PROJECTION_SCHEMA_VERSION");
+        assert_eq!(
+            declared.parse::<u32>().expect("常量必须是十进制整数"),
+            whcode_app::projection::PROJECTION_SCHEMA_VERSION,
+            "projection.js 的 schema 版本必须与 Rust `PROJECTION_SCHEMA_VERSION` 一致"
+        );
+    }
+
+    /// z.A.001（FR-810）：v5 快照级字段必须由浏览器 reducer 透传——快照与增量都读，
+    /// 且新增字段名与 Rust 序列化名（snake_case）一致。
+    #[test]
+    fn projection_assets_carry_active_input_fields() {
+        for marker in ["active_input_client_id", "active_input_interrupted"] {
+            assert!(
+                PROJECTION_JS.contains(marker),
+                "projection.js 必须消费快照级字段 {marker}"
+            );
+        }
+        assert!(
+            PROJECTION_JS.contains("this.activeInputClientId")
+                && PROJECTION_JS.contains("this.activeInputInterrupted"),
+            "projection.js 必须在 store 状态里保留快照级字段"
+        );
+        assert!(
+            PROJECTION_JS.contains("active_input_client_id\" in snapshot")
+                || PROJECTION_JS.contains("active_input_client_id\" in delta"),
+            "projection.js 必须显式判定字段存在，不用 undefined 冒充缺席"
+        );
+    }
+
     /// G1-03 负极性（FR-810）：turn 头状态词表封闭——只有 `completed_success` 映射到
     /// “已完成”；`running`／未知状态绝不显示完成。渲染端不做“消息齐了就已完成”的推导。
     #[test]
@@ -1310,6 +1353,8 @@ mod tests {
             truncated: false,
             latest_file_changes: None,
             completed_activity_count: 0,
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         let value = serde_json::to_value(&snapshot).expect("快照序列化");
         for key in [
@@ -1344,6 +1389,8 @@ mod tests {
                     row_id: "tool:TC-1".to_string(),
                 },
             ],
+            active_input_client_id: None,
+            active_input_interrupted: false,
         };
         let value = serde_json::to_value(&delta).expect("增量序列化");
         for key in ["epoch", "from_seq", "to_seq", "ops"] {

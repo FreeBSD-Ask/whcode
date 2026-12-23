@@ -4228,7 +4228,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
 
 ## Tasks（2026-12-08 追加）：ZCode 4.2.0 功能与 UI 1:1 对齐（任务书 v6）
 
-- [x] T460（FR-830／TB-15／ADR-123）建立 4.2.0 对齐基线与四态重判：把
+- [x] T460（FR-830／TB-15／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-005／ZC-005，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）建立 4.2.0 对齐基线与四态重判：把
   `source-whcode-taskbook-v6-zcode420-alignment.md` 的 TB-15—TB-19 转为主账本的 FR-830—FR-849、
   T460—T479、Check 532—551，并把 `docs/matrices/zcode4-ui-parity.md` 的面级清单按
   `4.2.0`（commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`）重判四态；每面登记 ZCode 证据
@@ -4247,7 +4247,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `traceability` 零断链、`knowing-first` 20 项认知卡、`docs-style`／`eol`／`i18n-po`／
   `adr-limits`／`coherence pre` 全绿。**未取得**：CI 回填；4.2.0 无 tag，基线以 commit 固定。
 
-- [ ] T461（FR-831／TB-16／ADR-123）V4 投影与会话摘要字段增量：在 `crates/whcode-app` 的投影层补
+- [ ] T461（FR-831／TB-16／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-011／ZC-011，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）V4 投影与会话摘要字段增量：在 `crates/whcode-app` 的投影层补
   `latestFileChanges` 与 `completedActivityCount`，在会话摘要补 `activeInputClientId`，在
   `editUserQuery` 补 `replacementKind`，统一经快照原子替换与既有增量帧推送，缺字段给显式缺省与
   原因码。
@@ -4270,7 +4270,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   101 边界）通过，投影 20 项、web 101 项全绿。**未取得**：`activeInputClientId`、
   `editUserQuery.replacementKind`（WHCode 缺对应事件／命令）；故不勾选。
 
-- [ ] T462（FR-832／TB-16／ADR-123）会话摘要四类胶囊：输入框上方按 Goal、Todo、Changes、后台活动
+- [ ] T462（FR-832／TB-16／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）会话摘要四类胶囊：输入框上方按 Goal、Todo、Changes、后台活动
   固定顺序显示胶囊，有内容才占位；Changes 只读最近有修改轮次与保存的 Diff，Git 入口独立；活动胶囊
   按当前批次成功与失败计“已结束 N”，停止只在详情。
   **落点**：`crates/whcode-app/src/summary.rs`（新增）、`crates/whcode-domain` 的摘要条目类型、
@@ -4303,7 +4303,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   Activity 批次计数、Todo 快照与批次边界，以及手机端不排期的差异。**未取得**：历史目录
   与手机同源对照（手机端为登记不排期，见 T477）；故不勾选。
 
-- [x] T463（FR-833／TB-17／ADR-123）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
+- [x] T463（FR-833／TB-17／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）Composer 附件与编辑态：附件上限 10、逐类类型与字节上限
   校验、PDF 超 10 页转引用文字并提示分页读取、附件预览按类型路由到图片预览或右侧面板 tab、
   编辑态勾选“同时重置文件”才在发送时提交 `workspaceMode=rewind`。
   **落点**：`crates/whcode-app/src/composer.rs`（新增附件与编辑态状态）、`crates/whcode-platform`
@@ -4360,7 +4360,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   --lib attachments` 10 项与 turn 端到端 1 项、`-p whcode-web --locked --lib attachment` 8 项、
   16 套语言新增 6 键并同步 PO。
 
-- [x] T464（FR-834／TB-17／ADR-123）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
+- [x] T464（FR-834／TB-17／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）轮次导航 rail 与用户消息纯文本：rail 按 turn 列示并可跳转
   到投影锚点，用户消息默认纯文本渲染，编辑提交保留原消息与游标。
   **落点**：`crates/whcode-tui` 与 `crates/whcode-gui` 的 rail 组件、`crates/whcode-app` 的锚点
   定位服务、`crates/whcode-web` 的对等渲染、`docs/ui/conversation-turn-navigator.md` 与
@@ -4407,7 +4407,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   TUI 无对话视图（差异）；跨端编辑并发的游标漂移 e2e 未取得；Web 独立 rail 与键盘导航
   （桌面 GUI 专属，登记差异）。故勾选。
 
-- [x] T465（FR-835／TB-17／ADR-123）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
+- [x] T465（FR-835／TB-17／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）工作区顶栏、Changes 浮层与 Git 区域：顶栏显示路径、分支与
   变更计数，Changes 浮层列变更文件并支持打开与复制引用，Git 区域提供状态、暂存与提交入口，全部
   经应用服务命令。
   **落点**：`crates/whcode-app/src/workspace.rs` 的状态与命令面、`crates/whcode-gui` 顶栏与浮层
@@ -4457,7 +4457,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   ZCode 形态的分支切换／Pending sync／Commit & Push 外部对话框（有意差异，见 `docs/ui/task-file-change-
   summary.md` §2）。故勾选。
 
-- [ ] T466（FR-836／TB-17／ADR-123）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
+- [ ] T466（FR-836／TB-17／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-014／ZC-014，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）worktree 任务与设置页按设备管理：worktree 只作为会话 cwd，
   设置在设置页按设备管理（查看、打开、逐个异步删除），无自动清理与批量删除；远程项目行为一致，
   手机与 Web 隐藏创建入口。
   **落点**：`crates/whcode-app/src/worktree.rs` 的设备分组与异步删除命令、`crates/whcode-gui` 与
@@ -4493,7 +4493,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `worktree.add`／`worktree.remove` 的真机 e2e 证据、会话 cwd 切换、按设备分组与设置页、
   异步删除与中断残留、能力缺失入口、真实 git 执行的 CI 冒烟；故不勾选。
 
-- [ ] T467（FR-837／TB-17／ADR-123）远程项目导航五态与自动恢复：状态机五态（已连接、已断开、
+- [ ] T467（FR-837／TB-17／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-025／ZC-025，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）远程项目导航五态与自动恢复：状态机五态（已连接、已断开、
   重连中、失败、未知），断连后按事件游标自动恢复并保持最后可见位置。
   **落点**：`crates/whcode-app/src/remote.rs` 的状态机与恢复、`crates/whcode-ssh`／`crates/whcode-web`
   的通道接线、`docs/remote/project-first-remote-navigation-spec.md` 与 `docs/remote/data-sync.md`
@@ -4519,7 +4519,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   bin 存储 3 项、cui 32、frontend_parity 10；app 487、bin 201 全绿。**未取得**：SSH／Server
   通道接线、项目行与五态图标、设置页设备管理、真实恢复 e2e；故不勾选。
 
-- [ ] T468（FR-838／TB-18／ADR-123）供应商扩展目录：内置目录补齐 Gemini 4（新增
+- [ ] T468（FR-838／TB-18／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-021／ZC-021，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）供应商扩展目录：内置目录补齐 Gemini 4（新增
   `google-interactions`／`google-generative-ai` 两种 `api.type`）、GLM-5.4（上下文 500 000）、
   MiniMax M4 与 TokenHub 聚合入口（中国站与国际站 Key 不通用）；TokenHub 与海外加油包为可选、
   默认关闭、凭据不落库与日志。
@@ -4543,7 +4543,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   不被迫联网或注册账号；判据：目录与能力一致、TokenHub 默认关闭、凭据生命周期闭合；非目标：
   不实现加油包计费与云端权益；手段后置——先登记证据与默认策略，再接解析链）
 
-- [ ] T469（FR-839／TB-18／ADR-123）API Key 输入与思考档位 UI：API Key 默认遮蔽、点眼睛图标显式
+- [ ] T469（FR-839／TB-18／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-021／ZC-021，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）API Key 输入与思考档位 UI：API Key 默认遮蔽、点眼睛图标显式
   查看明文且任何缩放下字符不被裁剪，密钥不入库与日志；思考档位为按模型声明档位的离散滑杆，
   失效档位留空不补。
   **落点**：`crates/whcode-app/src/llm.rs` 的凭据处理与档位枚举、`crates/whcode-gui` 与
@@ -4592,7 +4592,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **未取得**：API Key 输入面、非 OpenAI 兼容协议（Ollama／Cohere 与 Anthropic／Gemini）的
   档位形状；故不勾选。
 
-- [ ] T470（FR-840／TB-18／ADR-123）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
+- [ ] T470（FR-840／TB-18／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-016／ZC-016，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）子代理内置模型覆盖与运行态：内置 general-purpose 与 Explore
   支持三态（默认、跟随主模型、指定模型），Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并
   补最高档、Flash 缺失回退继承；parked 复用 running 加可选字段，lost 按父 runtime 登记表判定，
   不新增轮询或第二状态源。
@@ -4632,7 +4632,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   内存登记表，模型覆盖在用户级配置；给出差异理由、将来最小约束与复审触发。**未取得**：
   事件镜像、会话目录与 Coding Plan Flash 规则之外的运行态接线；故不勾选。
 
-- [ ] T471（FR-841／TB-19／ADR-123）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
+- [ ] T471（FR-841／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-018／ZC-018，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）技能扫描失败分级与 node-repl 裸引用提醒：根目录失败记根级
   诊断且结果为空，条目失败跳过并记条目级警告，ENOENT／ENOTDIR 不报诊断；裸引用只在 ReferenceError
   匹配 `agent`／`tab`／`browser`／`app` 时追加一次常量提醒。
   **落点**：`crates/whcode-tools`／`crates/whcode-speckit` 的技能目录诊断、`crates/whcode-mcp`
@@ -4651,7 +4651,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   裸引用提醒无落点，以及若引入时的最小约束；技能分级诊断不变。**未取得**：node-repl 面、
   文件监听；故不勾选。
 
-- [x] T472（FR-842／TB-19／ADR-123）Hook 未绑定入口脚本提示：无可识别 scriptEntry 的项目 Hook，
+- [x] T472（FR-842／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-020／ZC-020，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）Hook 未绑定入口脚本提示：无可识别 scriptEntry 的项目 Hook，
   在来源面板命令下方显示一行说明（只信任命令本身、不检查其调用脚本，脚本改动不要求重新信任；
   建议改用相对路径直接调用工作区脚本），提示由 `scriptUnbound` 派生，不改 Admission、不新增按钮
   或 Trust 字段；有 scriptEntry 的条目不显示。
@@ -4671,7 +4671,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `hooks_section_lists_trust_state_and_placement_hint` 均通过（app 418、gui 86、bin 190 全绿）。
   **未取得**：GUI 侧异步执行接线（沿用既有缺口）；CI 回填。
 
-- [ ] T473（FR-843／TB-19／ADR-123）浏览器扩展后端与本机 HTML 预览边界：Chrome 扩展运行期
+- [ ] T473（FR-843／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-034／ZC-034，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）浏览器扩展后端与本机 HTML 预览边界：Chrome 扩展运行期
   加载为可选默认关闭并需授权与签名校验，本机 HTML 预览只经回环与白名单目录、有大小上限、不内嵌
   浏览器壳。
   **落点**：`crates/whcode-platform` 的授权与组件校验、`crates/whcode-app/src/preview.rs` 的白名单
@@ -4689,7 +4689,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   backend（需设备浏览器 ADR，登记不排期）、回环 HTML 预览服务（当前无渲染端点，仅有文本
   预览与系统打开）；故不勾选。
 
-- [x] T474（FR-844／TB-19／ADR-123）会话分享降级分组与二次确认：分享导出把非阻断降级按两类
+- [x] T474（FR-844／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-025／ZC-025，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）会话分享降级分组与二次确认：分享导出把非阻断降级按两类
   分组（未上传的文件、以简化形式显示）并最多列 5 条（文件类优先，其余计为“另有 N 个未列出”），
   导出与撤销、删除均二次确认并按服务端 TTL 告知附件可下载时长；默认排除凭据、会话标识与证书
   派生值，取消不生成包。
@@ -4737,7 +4737,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   取消无残留均已取证；服务端 TTL 与附件可下载时长不适用（本地脱敏导出，无上传与服务端），
   已在 `docs/conversation-share-v1.md` 登记。四项验收证据形态齐备，勾选。
 
-- [x] T475（FR-845／TB-19／ADR-123）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
+- [x] T475（FR-845／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-024／ZC-024，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）反馈当前模型上报与日志脱敏计数白名单：反馈单带当前会话模型
   （provider／modelId、档位、来源），无可用会话时写未上报与原因；脱敏对 token 计数键名白名单
   放行，`refresh_tokens` 与未登记 `*_tokens` 仍脱敏。
   **落点**：`crates/whcode-app/src/feedback.rs`（模型块与计数白名单）、`crates/whcode-xtask` 的
@@ -4756,7 +4756,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   clippy `-D warnings` 零告警。**未取得**：生产反馈入口接线（当前无调用方，登记缺口）；CodeQL
   重新分析；CI 回填。
 
-- [ ] T476（FR-846／TB-19／ADR-123）桌面文件关联、数据目录迁移与更新签名：文件关联注册与
+- [ ] T476（FR-846／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）桌面文件关联、数据目录迁移与更新签名：文件关联注册与
   注销可撤销，数据目录迁移带迁移前备份、版本校验与失败回滚，自动更新带签名校验且默认关闭或
   显式确认。
   **落点**：`crates/whcode-platform` 的关联注册与迁移、发布与更新签名校验面、
@@ -4786,7 +4786,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   **未取得**：系统注册表／LaunchServices 的实际执行与回滚证据、向运行中实例投递、迁移的真实
   执行与回滚证据、更新签名校验链；故不勾选。
 
-- [ ] T477（FR-847／TB-19／ADR-123）手机远控一键更新远端与事件推送：远端 Server 过旧时经
+- [ ] T477（FR-847／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-025／ZC-025，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）手机远控一键更新远端与事件推送：远端 Server 过旧时经
   `remote-projects.updateHost` 触发与桌面同一更新链，运行中任务回 `running-tasks` 并需确认后以
   同一 `expectedTarget` 重试；目录新增 `canUpdateServer` 与 `errorCode`；登记不排期。
   **落点**：`crates/whcode-ssh`／`crates/whcode-web` 的更新入口与能力声明（默认 feature 关闭）、
@@ -4798,7 +4798,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   中断可控；用户意图：不必回到电脑也能更新远端；判据：守卫与确认、错误码分支、默认关闭且不进
   验收结论；非目标：不实现云端账号与加油包权益；手段后置——先定契约与错误码，再接通道）
 
-- [x] T478（FR-848／TB-19／ADR-123）i18n 语言集收敛：在十三套基础上补齐 pt-BR、id-ID、tr-TR 三套
+- [x] T478（FR-848／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-038／ZC-038，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）i18n 语言集收敛：在十三套基础上补齐 pt-BR、id-ID、tr-TR 三套
   并保持键集一致；系统语言归并规则对齐（`pt-PT` 归 en、`id*` 归 id-ID）；既有阿拉伯语与 RTL
   保留为超集。
   **落点**：`crates/whcode-domain` 的 i18n 模块与 `i18n/po/*.po`、`whcode-xtask i18n-po` 同步
@@ -4815,7 +4815,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   17 项 i18n 测试全绿，`i18n-po --check` 通过；`docs/i18n/ui-locales.md` 登记语言集、归并表
   与证据。
 
-- [ ] T479（FR-849／TB-19／ADR-123）自动化与插件市场主视图顶栏：两视图复用 48px 顶栏且不渲染
+- [ ] T479（FR-849／TB-19／ADR-123）（2026-12-22 冻结：迁移至 004-ZA-023／ZC-023，见 specs/004-zcode420-full-alignment/migration-001-to-004.md）自动化与插件市场主视图顶栏：两视图复用 48px 顶栏且不渲染
   工作区顶栏，面包屑在左、按钮区在右并标 no-drag；桌面三平台显示帮助按钮，Windows 与 Linux 另
   显示自绘窗控，macOS 不显示；侧栏收起时让出左上角安全区；Web 与手机远控不渲染该顶栏。
   **落点**：`crates/whcode-gui` 的主视图顶栏与安全区函数、`docs/automations-main-window-drag-region.md`

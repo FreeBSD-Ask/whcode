@@ -166,8 +166,11 @@ cargo test -p whcode-tests --test layout         # 目录分类门禁
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- clean --scope all      # 构建物/缓存清理 dry-run（--apply --record 执行，§7.2）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability   # FR↔任务↔Check 三方追溯（含缺口登记合规）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts         # 任务/Check/FR 计数声明与实际一致
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts --spec 004        # 004 独立账本（ZCode 4.2.0 全量对齐）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability --spec 004  # 004 独立账本三方追溯
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first  # 知难行易落点门禁（宪法原则 X）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre   # 融洽性 pre 门禁（ADR-085：M ⊨ γ 可判定片段；反例即阻断）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre --spec 004   # 004 独立账本 pre 门禁
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent   # 批次提交前：反向路径对账（记录型）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase end --strict        # 收口：未登记反例即红
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- package-windows --verify --record artifacts/install-verify-windows-amd64.txt  # 发布包安装验证（交付相关改动必跑；--target aarch64-pc-windows-gnullvm 只打包，ARM64 安装验证由 CI 原生 runner 执行，ADR-074）

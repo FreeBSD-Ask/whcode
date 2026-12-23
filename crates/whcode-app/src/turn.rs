@@ -26,7 +26,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use whcode_domain::RuntimeExecutionStatus;
 use whcode_domain::approval::ApprovalOutcome;
-use whcode_domain::{ErrorCode, EventKind, WhError};
+use whcode_domain::{ErrorCode, EventKind, InputClientId, WhError};
 use whcode_llm::provider::{LlmMessage, LlmToolCall, Role};
 use whcode_llm::{CancelToken, LlmRequest, Usage};
 use whcode_store::tool_exec::{mark_running, record_intent, record_result};
@@ -179,6 +179,12 @@ pub struct TurnRequest {
     /// Composer 附件（T463／ADR-128）：路径来源在应用层读取，内联来源已是字节；
     /// 空表示无附件（发送路径与引入附件前一致）。
     pub attachments: Vec<crate::attachments::AttachmentSpec>,
+    /// 启动本轮输入的客户端安装身份（z.A.001／FR-810）。
+    ///
+    /// 由入口从命令信封原样透传并校验；`None` 表示输入未携带（不写默认值、
+    /// 不由服务端按连接或地址代填）。只进入 `TurnStarted` 事件与 `events.client_id`，
+    /// 不进入日志与错误消息。
+    pub client_id: Option<InputClientId>,
 }
 
 /// turn 的结果（信封；`LlmRunOutcome` 的 turn 扩展，四端适配属 T210）。
@@ -810,6 +816,7 @@ fn run_turn_inner(
                     .get("tool_call_id")
                     .and_then(Value::as_str)
                     .map(str::to_string),
+                client_id: None,
                 payload: entry.clone(),
             });
             envelope.push(entry);
@@ -836,6 +843,26 @@ fn run_turn_inner(
         "attachments": attachment_count,
         "attachment_bytes": attachment_bytes,
     );
+    // z.A.001／FR-810：客户端身份只在输入实际携带时写入列与载荷（不写空串、不代填）；
+    // 信封条目与落表草稿保持同名同 payload。
+    if let Some(client_id) = request.client_id.as_ref() {
+        let client_id = client_id.as_str();
+        if let Some(draft) = pending_events.last_mut() {
+            draft.client_id = Some(client_id.to_string());
+            if let Some(object) = draft.payload.as_object_mut() {
+                object.insert(
+                    "client_id".to_string(),
+                    Value::String(client_id.to_string()),
+                );
+            }
+        }
+        if let Some(entry) = envelope.last_mut().and_then(Value::as_object_mut) {
+            entry.insert(
+                "client_id".to_string(),
+                Value::String(client_id.to_string()),
+            );
+        }
+    }
     append_turn(conn, session, &pending_events, &[])?;
     // append_turn 不清空草稿（清空由 flush 负责）：这里显式清空，避免后续批次重放边界事件。
     pending_events.clear();
@@ -1765,6 +1792,7 @@ fn spawn_fail(
         kind: EventKind::ToolCallStarted,
         request_id: Some(request_id.to_string()),
         tool_call_id: Some(tool_call.id.clone()),
+        client_id: None,
         payload: started.clone(),
     });
     envelope.push(started);
@@ -1782,6 +1810,7 @@ fn spawn_fail(
         kind: EventKind::ToolCallFinished,
         request_id: Some(request_id.to_string()),
         tool_call_id: Some(tool_call.id.clone()),
+        client_id: None,
         payload: finished.clone(),
     });
     envelope.push(finished);
@@ -1919,6 +1948,7 @@ fn handle_spawn_subagent(
         kind: EventKind::ToolCallStarted,
         request_id: Some(parent_request_id.to_string()),
         tool_call_id: Some(tool_call.id.clone()),
+        client_id: None,
         payload: started.clone(),
     });
     envelope.push(started);
@@ -2051,6 +2081,7 @@ fn handle_verify_goal(
         kind: EventKind::ToolCallStarted,
         request_id: Some(parent_request_id.to_string()),
         tool_call_id: Some(tool_call.id.clone()),
+        client_id: None,
         payload: started.clone(),
     });
     envelope.push(started);
@@ -2087,6 +2118,7 @@ fn handle_verify_goal(
                 kind: EventKind::ToolCallFinished,
                 request_id: Some(parent_request_id.to_string()),
                 tool_call_id: Some(tool_call.id.clone()),
+                client_id: None,
                 payload: finished.clone(),
             });
             envelope.push(finished);
@@ -2158,6 +2190,7 @@ fn handle_verify_goal(
                 kind: EventKind::ToolCallFinished,
                 request_id: Some(parent_request_id.to_string()),
                 tool_call_id: Some(tool_call.id.clone()),
+                client_id: None,
                 payload: finished.clone(),
             });
             envelope.push(finished);
@@ -3059,6 +3092,7 @@ mod tests {
             depth: 0,
             steer: None,
             attachments: Vec::new(),
+            client_id: None,
         }
     }
 
@@ -4170,6 +4204,7 @@ description: 指南
                 kind: EventKind::CompactionStarted,
                 request_id: Some("R-prev-cmp-0".to_string()),
                 tool_call_id: None,
+                client_id: None,
                 payload: json!({ "request_id": "R-prev-cmp-0", "purpose": "compaction" }),
             }],
             &[],
@@ -5145,6 +5180,7 @@ mod subagent_tests {
             depth,
             steer: None,
             attachments: Vec::new(),
+            client_id: None,
         }
     }
 

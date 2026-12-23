@@ -26,6 +26,9 @@ const NEEDLE_EXTERNAL_CLONE: &str = concat!("\"zc", "ode-src\"");
 /// 基线矩阵文档产物路径（`docs/` 不在源码更名范围）。
 const NEEDLE_MATRIX_DOC: &str = concat!("docs/matrices/zc", "ode4-ui-parity.md");
 
+/// 004 规格目录名（`specs/` 下的既有目录标识，改名会破坏 `--spec` 解析与全部账本引用）。
+const NEEDLE_SPEC_DIR: &str = concat!("004-zc", "ode420-full-alignment");
+
 /// 基线矩阵文档产物路径的反引号形式（出现在生成注释里）。
 const NEEDLE_MATRIX_DOC_QUOTED: &str = concat!("`zc", "ode4-ui-parity.md`");
 
@@ -56,6 +59,11 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "crates/whcode-dev/src/bin/xtask/ui_matrix.rs",
         NEEDLE_MATRIX_DOC_QUOTED,
         "基线矩阵文档产物路径（生成注释）：`docs/` 不在源码更名范围",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/ledger.rs",
+        NEEDLE_SPEC_DIR,
+        "004 规格目录标识：`specs/` 下的既有目录名，`--spec` 解析与全部账本引用依赖它，改名会破坏门禁",
     ),
 ];
 

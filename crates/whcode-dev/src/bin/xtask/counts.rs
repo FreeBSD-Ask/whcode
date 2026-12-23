@@ -4,7 +4,8 @@
 //! 迁移期两套实现并行；CI 仍调用 Python，xtask 只做同源对照。
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+
+use crate::ledger::{LedgerRules, SpecContext, render_declaration};
 
 const EVIDENCE_STATES: [&str; 7] = [
     "present",
@@ -60,12 +61,14 @@ fn parse_fr_lines(spec: &str) -> BTreeSet<u32> {
     values
 }
 
-fn parse_task_lines(tasks: &str) -> Vec<(u32, bool)> {
+fn parse_task_lines(tasks: &str, prefix: &str) -> Vec<(u32, bool)> {
+    let checked_marker = format!("- [x] {prefix}");
+    let unchecked_marker = format!("- [ ] {prefix}");
     let mut values = Vec::new();
     for line in tasks.lines() {
-        let (checked, rest) = if let Some(rest) = line.strip_prefix("- [x] T") {
+        let (checked, rest) = if let Some(rest) = line.strip_prefix(&checked_marker) {
             (true, rest)
-        } else if let Some(rest) = line.strip_prefix("- [ ] T") {
+        } else if let Some(rest) = line.strip_prefix(&unchecked_marker) {
             (false, rest)
         } else {
             continue;
@@ -77,12 +80,14 @@ fn parse_task_lines(tasks: &str) -> Vec<(u32, bool)> {
     values
 }
 
-fn parse_check_lines(checklist: &str) -> Vec<(u32, bool, Option<String>)> {
+fn parse_check_lines(checklist: &str, prefix: &str) -> Vec<(u32, bool, Option<String>)> {
+    let checked_marker = format!("- [x] {prefix}");
+    let unchecked_marker = format!("- [ ] {prefix}");
     let mut values = Vec::new();
     for line in checklist.lines() {
-        let (checked, rest) = if let Some(rest) = line.strip_prefix("- [x] Check ") {
+        let (checked, rest) = if let Some(rest) = line.strip_prefix(&checked_marker) {
             (true, rest)
-        } else if let Some(rest) = line.strip_prefix("- [ ] Check ") {
+        } else if let Some(rest) = line.strip_prefix(&unchecked_marker) {
             (false, rest)
         } else {
             continue;
@@ -103,6 +108,7 @@ fn parse_check_lines(checklist: &str) -> Vec<(u32, bool, Option<String>)> {
 
 fn check_evidence(
     checks: &[(u32, bool, Option<String>)],
+    rules: &LedgerRules,
 ) -> (Vec<String>, BTreeMap<&'static str, usize>) {
     let mut failures = Vec::new();
     let mut distribution: BTreeMap<&'static str, usize> = BTreeMap::new();
@@ -110,7 +116,10 @@ fn check_evidence(
         if let Some(state) = state
             && !EVIDENCE_STATES.contains(&state.as_str())
         {
-            failures.push(format!("Check {number} 证据态非法：{state}"));
+            failures.push(format!(
+                "{} 证据态非法：{state}",
+                rules.check_label(*number)
+            ));
             continue;
         }
         let key = EVIDENCE_STATES
@@ -121,7 +130,8 @@ fn check_evidence(
         *distribution.entry(key).or_insert(0) += 1;
         if *checked && !matches!(state.as_deref(), Some("exercised" | "outcome-supported")) {
             failures.push(format!(
-                "Check {number} 已勾选通过但证据态为 {}，不得低于 exercised（ADR-046）",
+                "{} 已勾选通过但证据态为 {}，不得低于 exercised（ADR-046）",
+                rules.check_label(*number),
                 state.as_deref().unwrap_or("无标注(present)")
             ));
         }
@@ -206,14 +216,40 @@ fn organization_mapping(checklist: &str) -> Option<BTreeMap<u32, u32>> {
     Some(mapping)
 }
 
+fn implicit_mapping(
+    task_lines: &[(u32, bool)],
+    checks: &[(u32, bool, Option<String>)],
+) -> Option<BTreeMap<u32, u32>> {
+    if task_lines.len() != checks.len() {
+        return None;
+    }
+    Some(
+        checks
+            .iter()
+            .zip(task_lines)
+            .map(|((check, _, _), (task, _))| (*check, *task))
+            .collect(),
+    )
+}
+
 fn check_task_check_consistency(
     checklist: &str,
-    tasks: &str,
     checks: &[(u32, bool, Option<String>)],
     task_lines: &[(u32, bool)],
+    require_organization: bool,
+    rules: &LedgerRules,
 ) -> Vec<String> {
-    let Some(mapping) = organization_mapping(checklist) else {
-        return vec!["未找到组织行，无法做任务↔Check 映射校验".to_string()];
+    let mapping = match organization_mapping(checklist) {
+        Some(mapping) => mapping,
+        None if !require_organization => match implicit_mapping(task_lines, checks) {
+            Some(mapping) => mapping,
+            None => {
+                return vec!["任务数与 Check 数不一致，无法一一映射".to_string()];
+            }
+        },
+        None => {
+            return vec!["未找到组织行，无法做任务↔Check 映射校验".to_string()];
+        }
     };
     let checked_tasks: BTreeSet<u32> = task_lines
         .iter()
@@ -229,27 +265,41 @@ fn check_task_check_consistency(
             && !checked_tasks.contains(task)
         {
             failures.push(format!(
-                "Check {number} 已取证通过，但对应任务 T{task:03} 未勾选（登记漏勾）"
+                "{} 已取证通过，但对应任务 {} 未勾选（登记漏勾）",
+                rules.check_label(*number),
+                rules.task_label(*task)
             ));
         }
     }
-    let _ = tasks;
     failures
 }
 
-fn scan_task_refs(checklist: &str) -> BTreeSet<u32> {
+fn scan_task_refs(checklist: &str, prefix: &str) -> BTreeSet<u32> {
     let mut referenced = BTreeSet::new();
     let bytes = checklist.as_bytes();
     let mut index = 0_usize;
-    while index + 4 <= bytes.len() {
-        if bytes[index] != b'T' || !bytes[index + 1..index + 4].iter().all(u8::is_ascii_digit) {
+    while index < bytes.len() {
+        if !checklist.is_char_boundary(index) {
             index += 1;
             continue;
         }
-        let low: u32 = checklist[index + 1..index + 4].parse().unwrap_or(0);
-        let mut after = index + 4;
+        if !checklist[index..].starts_with(prefix) {
+            index += 1;
+            continue;
+        }
+        let boundary = index == 0 || !bytes[index - 1].is_ascii_alphanumeric();
+        let start = index + prefix.len();
+        if !boundary {
+            index = start;
+            continue;
+        }
+        let Some((low, mut after)) = digits_after(checklist, start) else {
+            index = start;
+            continue;
+        };
+        let low = low as u32;
         let mut high = low;
-        for separator in ["—T", "–T", "~T", "-T", "—", "–", "~", "-"] {
+        for separator in ["—", "–", "~", "-"] {
             if checklist[after..].starts_with(separator) {
                 if let Some((value, _)) = digits_after(checklist, after + separator.len()) {
                     high = value as u32;
@@ -268,16 +318,20 @@ fn scan_task_refs(checklist: &str) -> BTreeSet<u32> {
     referenced
 }
 
-fn check_completed_tasks_covered(checklist: &str, task_lines: &[(u32, bool)]) -> Vec<String> {
+fn check_completed_tasks_covered(
+    checklist: &str,
+    task_lines: &[(u32, bool)],
+    rules: &LedgerRules,
+) -> Vec<String> {
     let completed: BTreeSet<u32> = task_lines
         .iter()
         .filter(|(_, checked)| *checked)
         .map(|(number, _)| *number)
         .collect();
-    let referenced = scan_task_refs(checklist);
+    let referenced = scan_task_refs(checklist, &rules.task_prefix);
     let missing: Vec<String> = completed
         .difference(&referenced)
-        .map(|number| format!("T{number:03}"))
+        .map(|number| rules.task_label(*number))
         .collect();
     if missing.is_empty() {
         Vec::new()
@@ -346,10 +400,16 @@ fn expect_after(text: &str, needle: &str, actual: usize, label: &str, failures: 
     }
 }
 
-fn analyze(spec: &str, tasks: &str, checklist: &str, process: &str) -> Analysis {
+fn analyze(
+    spec: &str,
+    tasks: &str,
+    checklist: &str,
+    process: Option<&str>,
+    rules: &LedgerRules,
+) -> Analysis {
     let fr = parse_fr_lines(spec);
-    let task_lines = parse_task_lines(tasks);
-    let checks = parse_check_lines(checklist);
+    let task_lines = parse_task_lines(tasks, &rules.task_prefix);
+    let checks = parse_check_lines(checklist, &rules.check_prefix);
     let counts = Counts {
         fr: fr.len(),
         tasks: task_lines
@@ -367,71 +427,90 @@ fn analyze(spec: &str, tasks: &str, checklist: &str, process: &str) -> Analysis 
     }
     failures.extend(check_task_check_consistency(
         checklist,
-        tasks,
         &checks,
         &task_lines,
+        process.is_some(),
+        rules,
     ));
-    failures.extend(check_completed_tasks_covered(checklist, &task_lines));
+    failures.extend(check_completed_tasks_covered(checklist, &task_lines, rules));
     failures.extend(check_continuity(&checks));
-    let (evidence_failures, evidence) = check_evidence(&checks);
+    let (evidence_failures, evidence) = check_evidence(&checks, rules);
     failures.extend(evidence_failures);
-    expect_last(
-        checklist,
-        " 条任务",
-        counts.tasks,
-        "checklist 任务数",
-        &mut failures,
-    );
-    expect_after(
-        checklist,
-        "本清单 Check 1—",
-        counts.checks,
-        "checklist Check 总数",
-        &mut failures,
-    );
-    expect_after(
-        checklist,
-        "spec 全部",
-        counts.fr,
-        "checklist FR 数",
-        &mut failures,
-    );
-    for line in process.lines() {
-        for claim in collect_declared(line, " 条任务") {
-            if claim != counts.tasks {
-                failures.push(format!("process 任务数声明 {claim}，实际 {}", counts.tasks));
-            }
+
+    if let Some(template) = &rules.task_declaration {
+        let expected = render_declaration(template, counts.tasks);
+        if !tasks.contains(&expected) {
+            failures.push(format!("tasks.md 缺少计数声明：{expected}"));
         }
-        for claim in collect_declared(line, " 项 Check") {
-            if claim != counts.checks {
-                failures.push(format!(
-                    "process Check 数声明 {claim}，实际 {}",
-                    counts.checks
-                ));
+    }
+    if let Some(template) = &rules.check_declaration {
+        let expected = render_declaration(template, counts.checks);
+        for (label, text) in [("tasks.md", tasks), ("checklist.md", checklist)] {
+            if !text.contains(&expected) {
+                failures.push(format!("{label} 缺少计数声明：{expected}"));
             }
         }
     }
-    expect_after(
-        process,
-        "| 验收检查点 | Check 1—",
-        counts.checks,
-        "process Check 总数",
-        &mut failures,
-    );
-    expect_after(
-        process,
-        "Check 1—",
-        counts.checks,
-        "process Check 口径",
-        &mut failures,
-    );
-    expect_last(
-        process,
-        " 条 FR 定义",
-        counts.fr,
-        "process FR 数",
-        &mut failures,
-    );
+
+    if let Some(process) = process {
+        expect_last(
+            checklist,
+            " 条任务",
+            counts.tasks,
+            "checklist 任务数",
+            &mut failures,
+        );
+        expect_after(
+            checklist,
+            "本清单 Check 1—",
+            counts.checks,
+            "checklist Check 总数",
+            &mut failures,
+        );
+        expect_after(
+            checklist,
+            "spec 全部",
+            counts.fr,
+            "checklist FR 数",
+            &mut failures,
+        );
+        for line in process.lines() {
+            for claim in collect_declared(line, " 条任务") {
+                if claim != counts.tasks {
+                    failures.push(format!("process 任务数声明 {claim}，实际 {}", counts.tasks));
+                }
+            }
+            for claim in collect_declared(line, " 项 Check") {
+                if claim != counts.checks {
+                    failures.push(format!(
+                        "process Check 数声明 {claim}，实际 {}",
+                        counts.checks
+                    ));
+                }
+            }
+        }
+        expect_after(
+            process,
+            "| 验收检查点 | Check 1—",
+            counts.checks,
+            "process Check 总数",
+            &mut failures,
+        );
+        expect_after(
+            process,
+            "Check 1—",
+            counts.checks,
+            "process Check 口径",
+            &mut failures,
+        );
+        expect_last(
+            process,
+            " 条 FR 定义",
+            counts.fr,
+            "process FR 数",
+            &mut failures,
+        );
+    }
     Analysis {
         counts,
         evidence,
@@ -457,16 +536,30 @@ fn json_escape(text: &str) -> String {
     output
 }
 
-pub fn gate_counts(root: &Path, json: bool) -> Result<i32, String> {
-    let spec = std::fs::read_to_string(root.join("specs/001-whcode-harness/spec.md"))
-        .map_err(|err| format!("spec.md: {err}"))?;
-    let tasks = std::fs::read_to_string(root.join("specs/001-whcode-harness/tasks.md"))
-        .map_err(|err| format!("tasks.md: {err}"))?;
-    let checklist = std::fs::read_to_string(root.join("specs/001-whcode-harness/checklist.md"))
-        .map_err(|err| format!("checklist.md: {err}"))?;
-    let process = std::fs::read_to_string(root.join("docs/guides/software-engineering-process.md"))
-        .map_err(|err| format!("software-engineering-process.md: {err}"))?;
-    let analysis = analyze(&spec, &tasks, &checklist, &process);
+pub fn gate_counts(spec: &SpecContext, json: bool) -> Result<i32, String> {
+    // FR 全集按 ledger.toml 的 `fr_source` 解析：004 复用 001 的 FR 编号，
+    // 若用 004 自己的 spec.md 当全集会把 FR 计成 0（z.A.001 复盘，见 CE-005）。
+    let spec_text = spec.fr_spec()?;
+    let tasks = spec.tasks()?;
+    let checklist = spec.checklist()?;
+    let process = if spec.primary() {
+        Some(
+            std::fs::read_to_string(
+                spec.root
+                    .join("docs/guides/software-engineering-process.md"),
+            )
+            .map_err(|err| format!("software-engineering-process.md: {err}"))?,
+        )
+    } else {
+        None
+    };
+    let analysis = analyze(
+        &spec_text,
+        &tasks,
+        &checklist,
+        process.as_deref(),
+        &spec.rules,
+    );
     if json {
         let evidence: Vec<String> = EVIDENCE_STATES
             .iter()
@@ -522,7 +615,13 @@ mod tests {
         let tasks = "- [x] T001 x\n- [ ] T002 y\n";
         let checklist = "**组织**：Check 1—2 对应 Task T001—T002\n**缺口说明**：spec 全部 2 条 FR；tasks.md 全部 2 条任务；本清单 Check 1—2。\n- [x] Check 1: [exercised] a\n- [ ] Check 2: [missing] b\n";
         let process = "| 需求 | 2 条 FR 定义 |\n| 任务 | 2 条任务 |\n| 验收检查点 | Check 1—2 |\n**口径**：Check 1—2 中仍有\n2 项 Check\n";
-        let analysis = analyze(spec, tasks, checklist, process);
+        let analysis = analyze(
+            spec,
+            tasks,
+            checklist,
+            Some(process),
+            &LedgerRules::default(),
+        );
         assert_eq!(analysis.counts.fr, 2);
         assert_eq!(analysis.counts.tasks, 2);
         assert_eq!(analysis.counts.checks, 2);
@@ -532,9 +631,52 @@ mod tests {
     }
 
     #[test]
+    fn parses_secondary_ledger_with_custom_prefixes() {
+        let rules = LedgerRules {
+            task_prefix: "ZA-".to_string(),
+            check_prefix: "ZC-".to_string(),
+            check_width: 3,
+            fr_source: None,
+            fr_scope: None,
+            task_declaration: Some("任务 {n} 条（ZA-001—ZA-{nnn}）".to_string()),
+            check_declaration: Some("Check {n} 条（ZC-001—ZC-{nnn}）".to_string()),
+        };
+        let tasks = "**计数声明**：任务 2 条（ZA-001—ZA-002）；Check 2 条（ZC-001—ZC-002）。\n- [ ] ZA-001 a\n- [ ] ZA-002 b\n";
+        let checklist = "**计数声明**：Check 2 条（ZC-001—ZC-002）。\n- [ ] ZC-001: [missing] a（来源：Task ZA-001）\n- [ ] ZC-002: [missing] b（来源：Task ZA-002）\n";
+        let analysis = analyze("", tasks, checklist, None, &rules);
+        assert_eq!(analysis.counts.tasks, 2);
+        assert_eq!(analysis.counts.checks, 2);
+        assert!(analysis.failures.is_empty(), "{:?}", analysis.failures);
+    }
+
+    #[test]
+    fn secondary_ledger_rejects_count_declaration_mismatch() {
+        let rules = LedgerRules {
+            task_prefix: "ZA-".to_string(),
+            check_prefix: "ZC-".to_string(),
+            check_width: 3,
+            fr_source: None,
+            fr_scope: None,
+            task_declaration: Some("任务 {n} 条（ZA-001—ZA-{nnn}）".to_string()),
+            check_declaration: Some("Check {n} 条（ZC-001—ZC-{nnn}）".to_string()),
+        };
+        let tasks = "**计数声明**：任务 3 条（ZA-001—ZA-003）；Check 2 条（ZC-001—ZC-002）。\n- [ ] ZA-001 a\n- [ ] ZA-002 b\n";
+        let checklist = "**计数声明**：Check 2 条（ZC-001—ZC-002）。\n- [ ] ZC-001: [missing] a（来源：Task ZA-001）\n- [ ] ZC-002: [missing] b（来源：Task ZA-002）\n";
+        let analysis = analyze("", tasks, checklist, None, &rules);
+        assert!(
+            analysis
+                .failures
+                .iter()
+                .any(|failure| failure.contains("计数声明")),
+            "{:?}",
+            analysis.failures
+        );
+    }
+
+    #[test]
     fn rejects_checked_check_without_exercised_state() {
         let checks = vec![(1, true, None)];
-        let (failures, _) = check_evidence(&checks);
+        let (failures, _) = check_evidence(&checks, &LedgerRules::default());
         assert_eq!(failures.len(), 1);
     }
 
@@ -551,8 +693,14 @@ mod tests {
 
     #[test]
     fn task_refs_include_ranges() {
-        let refs = scan_task_refs("Check 1 对应 T001—T003；另见 T009");
+        let refs = scan_task_refs("Check 1 对应 T001—T003；另见 T009", "T");
         assert!(refs.contains(&1) && refs.contains(&2) && refs.contains(&3));
         assert!(refs.contains(&9));
+    }
+
+    #[test]
+    fn task_refs_respect_boundaries_and_custom_prefix() {
+        let refs = scan_task_refs("XT005 不算；来源：Task ZA-001 与 ZA-003。", "ZA-");
+        assert_eq!(refs, BTreeSet::from([1, 3]));
     }
 }

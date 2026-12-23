@@ -259,9 +259,10 @@ pub fn fork_session(
         let inserted = tx
             .execute(
                 "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id,
-                                     kind, payload_json, ts, persistence_level, origin_event_id)
-                 SELECT ?, ?, ?, task_id, request_id, tool_call_id, kind, payload_json, ts,
-                        persistence_level, id
+                                     client_id, kind, payload_json, ts, persistence_level,
+                                     origin_event_id)
+                 SELECT ?, ?, ?, task_id, request_id, tool_call_id, client_id, kind, payload_json,
+                        ts, persistence_level, id
                  FROM events WHERE id = ?",
                 params![new_seq, format!("EV-{new_seq}"), new_id, origin],
             )
@@ -517,6 +518,7 @@ mod tests {
             kind: EventKind::TurnStarted,
             request_id: Some("req-fork".to_string()),
             tool_call_id: None,
+            client_id: None,
             payload: serde_json::json!({"kind": "TurnStarted"}),
         }];
         let report = crate::turn::append_turn(

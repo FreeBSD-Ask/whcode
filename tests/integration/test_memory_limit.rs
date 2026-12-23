@@ -564,6 +564,7 @@ fn fixture_event(payload_text: &str, index: usize) -> EventRecord {
         task_id: None,
         request_id: Some("R-MEMORY-LIMIT".to_string()),
         tool_call_id: None,
+        client_id: None,
         payload: json!({ "text": payload_text }),
         ts_ms: 1_700_000_000_000 + index as u64,
         persistence_level: PersistenceLevel::Redacted,

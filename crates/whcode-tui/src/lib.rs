@@ -1707,6 +1707,57 @@ impl<'a> LoopCore<'a> {
             self.status = self.texts.resolve("tui.chat.attach_cleared").to_string();
             return;
         }
+        // Goal 命令面（T447／FR-818）：与应用层同一解析器，本地命令不进模型。
+        match whcode_app::goal::parse_command(prompt) {
+            whcode_app::ParsedGoal::NotGoal => {}
+            parsed => {
+                let Some(session_id) = self.selected_session.clone() else {
+                    self.status = self.texts.resolve("tui.chat.status.no_session").to_string();
+                    return;
+                };
+                let command = match parsed {
+                    whcode_app::ParsedGoal::Set { text, verify, .. } => {
+                        Some(FrontendCommand::GoalSet {
+                            session_id,
+                            text,
+                            verify,
+                        })
+                    }
+                    whcode_app::ParsedGoal::SetVerify { command } => {
+                        Some(FrontendCommand::GoalVerifySet {
+                            session_id,
+                            command,
+                        })
+                    }
+                    whcode_app::ParsedGoal::Resume => {
+                        Some(FrontendCommand::GoalResume { session_id })
+                    }
+                    whcode_app::ParsedGoal::Empty => {
+                        self.status =
+                            "用法：/goal <目标>｜/goal verify [命令]｜/goal resume".to_string();
+                        None
+                    }
+                    whcode_app::ParsedGoal::Unsupported(action) => {
+                        self.status = format!("Goal 动作暂不支持：{action}");
+                        None
+                    }
+                    whcode_app::ParsedGoal::Invalid(reason) => {
+                        self.status = format!("Goal 命令非法：{reason}");
+                        None
+                    }
+                    whcode_app::ParsedGoal::Verify => {
+                        self.status = "TUI 暂不支持立即验证；请用 /goal verify <命令> 设置验证命令"
+                            .to_string();
+                        None
+                    }
+                    whcode_app::ParsedGoal::NotGoal => None,
+                };
+                if let Some(command) = command {
+                    self.execute(command, "Goal");
+                }
+                return;
+            }
+        }
         let provider = self
             .chat
             .provider
@@ -4123,6 +4174,53 @@ mod tests {
             core.status.contains("运行中"),
             "运行中必须显式拒绝：{}",
             core.status
+        );
+    }
+
+    /// T447／FR-818：TUI `/goal` 走应用层同一解析器，发出 GoalSet／GoalResume，不进模型。
+    #[test]
+    fn chat_submit_goal_commands_use_app_parser() {
+        use std::cell::RefCell;
+
+        use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};
+        use whcode_domain::WhError;
+
+        struct GoalExecutor(RefCell<Vec<FrontendCommand>>);
+        impl CommandExecutor for GoalExecutor {
+            fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError> {
+                self.0.borrow_mut().push(command);
+                Ok(CommandOutcome::Goal(whcode_app::GoalView {
+                    text: "目标".to_string(),
+                    status: "active".to_string(),
+                    seq: 1,
+                    verify: None,
+                }))
+            }
+        }
+        let texts = I18n::default();
+        let executor = GoalExecutor(RefCell::new(Vec::new()));
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            Some(&executor),
+            None,
+            Some(chat),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.chat_submit("/goal 完成 X");
+        core.chat_submit("/goal resume");
+        let commands = executor.0.borrow();
+        assert!(
+            matches!(&commands[0], FrontendCommand::GoalSet { text, .. } if text == "完成 X"),
+            "{commands:?}"
+        );
+        assert!(
+            matches!(&commands[1], FrontendCommand::GoalResume { .. }),
+            "{commands:?}"
         );
     }
 

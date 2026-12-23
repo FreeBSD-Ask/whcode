@@ -33,17 +33,22 @@ CREATE TABLE IF NOT EXISTS m0_events (
     task_id           TEXT,
     request_id        TEXT,
     tool_call_id      TEXT,
+    client_id         TEXT,
     kind              TEXT NOT NULL,
     payload_json      TEXT NOT NULL,
     ts_ms             BIGINT NOT NULL,
     persistence_level TEXT NOT NULL
 )";
 
+/// 既有库的增量列（`CREATE TABLE IF NOT EXISTS` 不会改已存在的表；v27 起有 client_id）。
+const EVENTS_SCHEMA_ADD_CLIENT: &str =
+    "ALTER TABLE m0_events ADD COLUMN IF NOT EXISTS client_id TEXT";
+
 const INSERT_EVENT_COLUMNS: &str = "seq, id, idempotency_key, session_id, task_id, request_id, tool_call_id, \
-     kind, payload_json, ts_ms, persistence_level";
+     client_id, kind, payload_json, ts_ms, persistence_level";
 
 /// 单行插入的参数个数（与 `m0_events` 列数一致）。
-const COLUMNS_PER_ROW: usize = 11;
+const COLUMNS_PER_ROW: usize = 12;
 
 /// 单个 INSERT 语句的**行数上限**：参数总数 = 行数 × 11，控制在上限内避免
 /// prepared statement 参数爆炸；分块大小是吞吐与内存的折中（可配置基线，FR-503 同源）。
@@ -116,6 +121,7 @@ struct PendingRow {
     task_id: Option<String>,
     request_id: Option<String>,
     tool_call_id: Option<String>,
+    client_id: Option<String>,
     kind: &'static str,
     payload_json: String,
     ts_ms: u64,
@@ -183,6 +189,10 @@ fn insert_rows(tx: &duckdb::Transaction<'_>, rows: &[PendingRow]) -> Result<(), 
                     .clone()
                     .map(duckdb::types::Value::from)
                     .unwrap_or(duckdb::types::Value::Null),
+                row.client_id
+                    .clone()
+                    .map(duckdb::types::Value::from)
+                    .unwrap_or(duckdb::types::Value::Null),
                 duckdb::types::Value::from(row.kind.to_string()),
                 duckdb::types::Value::from(row.payload_json.clone()),
                 duckdb::types::Value::from(row.ts_ms as i64),
@@ -220,6 +230,7 @@ impl EventWriter {
             "idempotency_cache 必须大于 0（有界结构要求）"
         );
         conn.execute_batch(EVENTS_SCHEMA)
+            .and_then(|()| conn.execute_batch(EVENTS_SCHEMA_ADD_CLIENT))
             .map_err(|err| WhError::new(ErrorCode::IoError, format!("创建事件表失败：{err}")))?;
         Ok(Self {
             conn,
@@ -422,6 +433,7 @@ impl EventWriter {
                 task_id: item.record.task_id.clone(),
                 request_id: item.record.request_id.clone(),
                 tool_call_id: item.record.tool_call_id.clone(),
+                client_id: item.record.client_id.clone(),
                 kind: item.record.kind.as_str(),
                 payload_json,
                 ts_ms: item.record.ts_ms,
@@ -507,6 +519,7 @@ mod tests {
             task_id: None,
             request_id: None,
             tool_call_id: None,
+            client_id: None,
             payload: json!({"n": seq}),
             ts_ms: 1_700_000_000_000 + seq,
             persistence_level: PersistenceLevel::Redacted,

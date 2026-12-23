@@ -20,8 +20,16 @@ const BASELINE: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
 const MIGRATION_BATCH: &str = "B-V7-MIGRATE";
 
 const ENDS: [&str; 4] = ["cui", "tui", "gui", "web"];
-const SURFACE_STATES: [&str; 6] = ["已对齐", "部分", "缺", "有意差异", "未登记", "不适用"];
-const ALIGNMENT_STATES: [&str; 4] = ["已对齐", "部分", "缺", "有意差异"];
+const SURFACE_STATES: [&str; 7] = [
+    "已对齐",
+    "部分",
+    "缺",
+    "有意差异",
+    "未登记",
+    "不适用",
+    "不提供",
+];
+const ALIGNMENT_STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "不提供"];
 const CAPABILITY_STATES: [&str; 4] = ["已实现", "已排除", "预留", "不提供"];
 
 const TABLE_BEGIN: &str = "<!-- ui-matrix:begin -->";

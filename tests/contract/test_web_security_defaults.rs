@@ -134,6 +134,8 @@ fn web_error_envelope_matches_cui() {
         include_str!("../../crates/whcode-store/migrations/0022_gui_layout.sql"),
         // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
         include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
+        // v27（z.A.001／FR-810）：events.client_id；同上，读取列包含该列。
+        include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql"),
     ))
     .expect("迁移");
     let actor = whcode_app::actor_with_all_capabilities("tester");

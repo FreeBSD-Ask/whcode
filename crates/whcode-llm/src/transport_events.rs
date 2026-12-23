@@ -156,6 +156,7 @@ impl TransportTracker {
             task_id: None,
             request_id: None,
             tool_call_id: None,
+            client_id: None,
             payload: self.payload(),
             ts_ms: now_ms,
             persistence_level: PersistenceLevel::Metadata,

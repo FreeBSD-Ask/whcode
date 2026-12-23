@@ -1,0 +1,66 @@
+# 验收清单：ZCode 4.2.0 功能与 UI 全量对齐（004-zcode420-full-alignment）
+
+- **账本约定**：本清单是 004 独立账本的检查点视图，与 `tasks.md` 一一对应（ZA-nnn ↔ ZC-nnn）。
+  001 的 Check 532—551 自 2026-12-22 起冻结为历史，不回改勾选。
+- **证据态**：`missing`／`unobserved`／`present`／`wired`／`exercised`／`outcome-supported`／`not-applicable`；
+  格式 `ZC-nnn: [state]`。勾选通过的态不得低于 `exercised`；态由门禁校验，不得手改。
+- **判定纪律**：任一判据未满足即不得勾选；未取得证据写“未取得”；门禁未接入前不勾选（AL-009）。
+- **计数声明**：Check 40 条（ZC-001—ZC-040）。
+
+## P0 基线与门禁
+
+- [x] ZC-001: [exercised] `counts --spec 004` 可解析 40 任务／40 Check；无参数时 001 输出与改造前等价；重复、断号、非法证据态、计数不符、路径越界负向用例各一（来源：Task ZA-001，FR-809／828）
+- [x] ZC-002: [exercised] `traceability --spec 004`、`coherence --phase pre --spec 004`、`knowing-first --spec 004` 均通过；缺认知卡、FR 断链、未登记反例负向用例各一；001 三门禁结果不变（来源：Task ZA-002，FR-809、FR-828）
+- [x] ZC-003: [exercised] CI 与本地验证链包含 `--spec 004` 调用；接入前后输出已记录；未选择 Check 前无勾选（来源：Task ZA-003，FR-809）——CI 实跑未取得（无推送），按 ADR-037 登记缺口；本地 `workflows` 门禁与五条 `--spec 004` 命令已通过
+- [x] ZC-004: [exercised] T460—T479 与 Check 532—551 每条有“2026-12-22 冻结，迁移至 004-ZA-nnn／ZC-nnn”注记；001 `counts`／`traceability` 仍绿；迁移映射表存在且无双重计数（来源：Task ZA-004，FR-809）
+- [x] ZC-005: [exercised] 矩阵 123 行与四端 492 格逐行重算一致；D-004-01 的 schema 提案与回退方案已登记；篡改状态／缺理由码／缺批准编号负向用例通过；未批准前四态语义不变（来源：Task ZA-005，FR-809）——2026-12-22 逐行统计 123 行；`whcode4_parity` 7/7（含新增 `不提供` 理由码闭集与批准编号负向用例）；`ui-matrix check` surfaces=123 capabilities=84 licenses=15
+
+## P1 全量盘点与逐面批准
+
+- [x] ZC-006: [exercised] A—D 域每面一张规格卡，字段齐全；上游证据路径逐条存在或标 `[待验证]`；未复制上游代码（来源：Task ZA-006，FR-809）——`inventory/batch-1-a-d.md`；证据路径核验后修正 4 条漂移、2 条标注待验证
+- [x] ZC-007: [exercised] E—J 域每面一张规格卡，判据同 ZC-006（来源：Task ZA-007，FR-809）——`inventory/batch-2-e-j.md`
+- [x] ZC-008: [exercised] K—P 域每面一张规格卡，判据同 ZC-006；不以旧结论代替 4.2.0 证据（来源：Task ZA-008，FR-809）——`inventory/batch-3-k-p.md`
+- [x] ZC-009: [exercised] 123 面处置建议表齐全（面、当前状态、建议处置、理由、代价、承担者、复审触发、目标批次）；每面有批准状态与日期；未批准项显式（来源：Task ZA-009，FR-809）——`inventory/disposition-proposal.md` 123 行全部标“已批准 2026-12-22”
+- [x] ZC-010: [exercised] 批准结果已回写矩阵与账本；四类处置计数与矩阵统计一致；未批准项未进入 P2（来源：Task ZA-010，FR-809）——29 保持／86 补齐／8 重判（7 条对齐以 ADR 为前提、1 条保留差异并补引导、1 条向对齐推进），与矩阵 29／73／13／8 对应
+
+## P2 域级实施
+
+- [ ] ZC-011: [unobserved] A 域每面正反测试通过；投影迟到帧／gap／epoch 用例通过；矩阵四端已更新（来源：Task ZA-011，FR-810—812、FR-831—832、FR-834—835）——2026-12-23 已取得：`events.client_id`（v27）＋投影 v5（`active_input_client_id`／`active_input_interrupted`）＋`ProjectionDelta` 快照级承载＋四端身份生成，全部有正反测试；`projection.js` 常量已同步为 5 并加逐值比较门禁。**未**取得：steer UI 队列、Prompt Snapshot、矩阵四端状态更新；故仍不勾选
+- [ ] ZC-012: [missing] B 域工具目录与上游对照记录存在；输出上限、diff 折叠脱敏、后台任务有界测试通过；矩阵已更新（来源：Task ZA-012，FR-725—729）
+- [ ] ZC-013: [missing] C 域四态审批、记住／撤销、yolo 风险确认、deny 与 fail-closed 测试通过；矩阵已更新（来源：Task ZA-013，FR-745、FR-754、FR-803、FR-813）
+- [ ] ZC-014: [missing] D 域前像回退、失败不产生回退、分叉边界、worktree 分类与拒绝测试通过；矩阵已更新（来源：Task ZA-014，FR-769、FR-775—776、FR-818、FR-834）
+- [ ] ZC-015: [missing] E 域无锚点显空、不伪造用量、缓存字段缺省显式；矩阵已更新（来源：Task ZA-015，FR-806、FR-816）
+- [ ] ZC-016: [missing] F 域 parked／lost、三态互斥、并发有界、join 取消与超时测试通过；矩阵已更新（来源：Task ZA-016，FR-749、FR-819、FR-826、FR-840）
+- [ ] ZC-017: [missing] G 域入队保序、空命令、迭代上限、TUI 命令面有结论；矩阵已更新（来源：Task ZA-017，FR-774、FR-818）
+- [ ] ZC-018: [missing] H 域扫描失败分级、去重保序 ≤32、供应链风险登记、无运行期加载；矩阵已更新（来源：Task ZA-018，FR-791、FR-820、FR-841）
+- [ ] ZC-019: [missing] I 域并行握手有界、OAuth 安全审批、缓存失效显式、协议版本矩阵通过；矩阵已更新（来源：Task ZA-019，FR-736—738）
+- [ ] ZC-020: [missing] J 域未信任不执行、指纹绑定、失败隔离、运行期加载维持差异；矩阵已更新（来源：Task ZA-020，FR-820、FR-842）
+- [ ] ZC-021: [missing] K 域目录声明驱动、失效档位留空、API Key 遮蔽、无凭据泄漏、配额缺数据显式；矩阵已更新（来源：Task ZA-021，FR-773、FR-823、FR-838—839）
+- [ ] ZC-022: [missing] L 域迁移前备份、幂等键、投影 epoch／seq、组织态审计与撤销测试通过；矩阵已更新（来源：Task ZA-022，FR-767、FR-810、FR-813）
+- [ ] ZC-023: [missing] M 域每面按锚点正反用例通过；`frontend-budget` 通过；桌面无 HTML／WebView；四端状态已更新（来源：Task ZA-023，FR-811—817）
+- [ ] ZC-024: [missing] N 域威胁模型、脱敏断言、路径边界、反馈包无凭据证据齐全；矩阵已更新（来源：Task ZA-024，FR-203、FR-606、FR-729、FR-845）
+- [ ] ZC-025: [missing] O 域分享脱敏自校验、五态恢复、自动化幂等审计、远控差异或批准记录；矩阵已更新（来源：Task ZA-025，FR-611、FR-822、FR-837、FR-844、FR-847）
+- [ ] ZC-026: [missing] P 域无 Python 执行路径、release ≤40 MiB、缓存与清理证据；矩阵已更新（来源：Task ZA-026，FR-828—829）
+
+## P3 四端矩阵清零
+
+- [ ] ZC-027: [missing] CUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-027，FR-809）
+- [ ] ZC-028: [missing] TUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-028，FR-809）
+- [ ] ZC-029: [missing] GUI 列零 `未登记`；原生渲染证据存在，无 HTML／WebView（来源：Task ZA-029，FR-809）
+- [ ] ZC-030: [missing] Web 列零 `未登记`；`frontend-budget` 通过（来源：Task ZA-030，FR-809）
+
+## P4 有意差异重判
+
+- [ ] ZC-031: [missing] 平台与架构类差异每条有批准编号，或已转为 `缺`／`已对齐`（来源：Task ZA-031，FR-809）
+- [ ] ZC-032: [missing] 账户与云类差异每条可选、默认关闭、可撤销，或有“登记不排期”理由（来源：Task ZA-032，FR-809）
+- [ ] ZC-033: [missing] 运行期扩展类差异维持静态分层与零 unsafe，或经 ADR 批准新沙箱（来源：Task ZA-033，FR-809）
+- [ ] ZC-034: [missing] 移动与设备类差异有配对与最小权限 ADR 批准，或登记不排期（来源：Task ZA-034，FR-809）
+
+## P5 收口
+
+- [ ] ZC-035: [missing] 矩阵 §3 统计与逐行重算一致；无 `部分`／`缺`／`未登记` 的未处置项；契约测试通过（来源：Task ZA-035，FR-809）
+- [ ] ZC-036: [missing] `fmt`、`clippy -D warnings`、`test --workspace`、`frontend-budget`、`eol`、`docs-style`、`i18n-po --check`、`counts --spec 004`、`traceability --spec 004`、`coherence end --strict --spec 004` 全绿或逐项登记缺口（来源：Task ZA-036，FR-828—829）
+- [ ] ZC-037: [missing] RSS／线程／句柄／CPU 实测在预算内或登记缺口；并发面有设计档案、文献依据、同夹具前后测量与回退验证（来源：Task ZA-037，FR-826）
+- [ ] ZC-038: [missing] 全部语言目录键集合一致；RTL 未实现部分已登记；`i18n-po --check` 通过；未复制 ZCode 文案（来源：Task ZA-038，FR-848）
+- [ ] ZC-039: [missing] 平台验证、CodeQL 与发布通道 run／artifact 链接可定位，或逐项登记“阻塞”；零 open 告警或阻塞说明（来源：Task ZA-039，FR-828）
+- [ ] ZC-040: [missing] 004 tasks／checklist 全部勾选或登记缺口；CHANGELOG、`zcode4-alignment.md`、AGENTS 阅读目录指向 004；001 冻结注记复核；`counts --spec 004` 通过（来源：Task ZA-040，FR-809、FR-848—849）

@@ -29,6 +29,7 @@ fn event(seq: i64, session_id: &str, payload_bytes: usize) -> EventRow {
         task_id: None,
         request_id: None,
         tool_call_id: None,
+        client_id: None,
         kind: "StreamingChunk".to_string(),
         payload_json: "x".repeat(payload_bytes),
         ts_us: seq * 1_000,

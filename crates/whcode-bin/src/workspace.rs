@@ -277,6 +277,8 @@ mod tests {
             "ALTER TABLE sessions DROP COLUMN last_read_seq",
             // v26（T466／FR-836）：会话 cwd 列，回退到 v9 后重放迁移必须能重新加列。
             "ALTER TABLE sessions DROP COLUMN cwd",
+            // v27（z.A.001／FR-810）：事件客户端身份列，同理必须可重放。
+            "ALTER TABLE events DROP COLUMN client_id",
             // v16（T389）：工具链路两列与索引一起撤销，保证迁移可重复应用。
             "ALTER TABLE messages DROP COLUMN tool_call_id",
             "ALTER TABLE messages DROP COLUMN tool_calls_json",
