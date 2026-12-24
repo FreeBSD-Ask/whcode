@@ -818,6 +818,10 @@ fn run_turn_inner(
     // ADR-097：已告示过的失效 MCP 服务器（每台只告示一次，避免逐步重复）。
     let mut announced_broken: std::collections::BTreeSet<String> =
         std::collections::BTreeSet::new();
+    // z.B.012：已公告过的延迟 MCP 工具名（公告只发一次；发现后它们不再出现在公告里，
+    // 清单一律按最新快照裁决，所以这里只是“已说过”的记录）。
+    let mut announced_mcp_tools: std::collections::BTreeSet<String> =
+        std::collections::BTreeSet::new();
     let mut chunks: Vec<LlmChunkView> = Vec::new();
     let mut text = String::new();
     let mut finish_reason = None;
@@ -1191,17 +1195,84 @@ fn run_turn_inner(
         // 内置部分沿用 turn 快照；MCP 部分重新投影——会话失效（is_broken）的服务器
         // 自本步起不再提供工具，并以 system 告示一次（不静默、不重复）。
         //
-        // z.B.012：工具搜索开启时，内置部分改由可达性快照投影（每步按最新发现集合重算）：
-        // 未发现的延迟工具只公告名称、不携带 schema；关闭时与改造前逐项相同。
-        let reachability_snapshot = reachability.snapshot(&tool_registry)?;
+        // z.B.012：工具搜索开启时，内置与 MCP 部分都由可达性快照投影（每步按最新发现
+        // 集合重算）：未发现的延迟工具只公告名称、不携带 schema；关闭时与改造前逐项相同。
+        let mcp = if mcp_manager.is_empty() {
+            None
+        } else {
+            Some(mcp_manager.tool_manifest())
+        };
+        // MCP 工具按清单条目解析为“名字→provider 条目”与检索目录；同一步只解析一次。
+        let mut external_tools: BTreeMap<String, Value> = BTreeMap::new();
+        let external_catalog: Vec<whcode_tools::ExternalTool> = mcp
+            .as_ref()
+            .map(|mcp| {
+                mcp.entries
+                    .iter()
+                    .filter_map(|entry| {
+                        let function = entry.get("function")?;
+                        let name = function.get("name")?.as_str()?.to_string();
+                        let description = function
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        external_tools.insert(name.clone(), entry.clone());
+                        Some(whcode_tools::ExternalTool { name, description })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let reachability_snapshot = reachability.snapshot(&tool_registry, &external_catalog)?;
         let mut step_manifest = serde_json::Value::Array(match &reachability_snapshot {
             Some(snapshot) => snapshot.provider_tools(&tool_registry),
             None => builtin_manifest.clone(),
         });
-        if !mcp_manager.is_empty() {
-            let mcp = mcp_manager.tool_manifest();
-            if let Some(entries) = step_manifest.as_array_mut() {
-                entries.extend(mcp.entries);
+        if let Some(mcp) = &mcp {
+            let entries = match &reachability_snapshot {
+                Some(snapshot) => {
+                    let mut visible = Vec::with_capacity(mcp.entries.len());
+                    let mut hidden: Vec<&str> = Vec::new();
+                    for entry in &mcp.entries {
+                        let name = entry
+                            .get("function")
+                            .and_then(|function| function.get("name"))
+                            .and_then(Value::as_str)
+                            .unwrap_or("");
+                        if snapshot
+                            .entry(name)
+                            .is_some_and(|item| item.schema_included)
+                        {
+                            visible.push(entry.clone());
+                        } else {
+                            hidden.push(name);
+                        }
+                    }
+                    // 公告一次：模型必须知道目录里还有哪些可搜索的工具，
+                    // 否则不搜索就永远发现不了（上游同为公告＋按需加载）。
+                    if !hidden.is_empty() && announced_mcp_tools.is_empty() {
+                        let listed: Vec<&str> = hidden.iter().copied().take(30).collect();
+                        let remainder = hidden.len().saturating_sub(listed.len());
+                        let mut text = format!("另有可搜索的 MCP 工具：{}", listed.join("、"));
+                        if remainder > 0 {
+                            text.push_str(&format!(" 等 {remainder} 个"));
+                        }
+                        text.push_str("。用 ToolSearch 搜索后再用 DeferredToolCall 调用。");
+                        messages.push(LlmMessage {
+                            tool_calls: Vec::new(),
+                            tool_call_id: None,
+                            role: Role::System,
+                            content: text,
+                            images: Vec::new(),
+                        });
+                        announced_mcp_tools.extend(hidden.iter().map(|name| name.to_string()));
+                    }
+                    visible
+                }
+                None => mcp.entries.clone(),
+            };
+            if let Some(target) = step_manifest.as_array_mut() {
+                target.extend(entries);
             }
             for server in mcp_manager.broken_servers() {
                 if announced_broken.insert(server.clone()) {
@@ -1552,6 +1623,7 @@ fn run_turn_inner(
                 now_ms,
                 &mut reachability,
                 reachability_snapshot.as_ref(),
+                &external_tools,
             );
             let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(u64::MAX);
             emit!(
@@ -2373,14 +2445,24 @@ impl ReachabilityState {
     }
 
     /// 当前发现集合下的可达性快照；未开启时为 `None`（调用方沿用全量清单）。
+    ///
+    /// `external` 是本步的 MCP 工具目录（名＋描述）：并入快照后，ToolSearch 能搜到它们，
+    /// DeferredToolCall 也按“延迟工具”准入；它们默认延迟（上游同口径）。
     fn snapshot(
         &self,
         registry: &whcode_tools::ToolRegistry,
+        external: &[whcode_tools::ExternalTool],
     ) -> Result<Option<ReachabilitySnapshot>, WhError> {
         if !self.enabled {
             return Ok(None);
         }
-        ReachabilitySnapshot::build(registry, &self.policy, &self.discovered).map(Some)
+        ReachabilitySnapshot::build_with_external(
+            registry,
+            &self.policy,
+            &self.discovered,
+            external,
+        )
+        .map(Some)
     }
 }
 
@@ -2389,9 +2471,13 @@ const TOOL_SEARCH_EMPTY_TEXT: &str = "没有匹配的延迟工具。已加载的
      请检查拼写、改用别名，或换更宽的关键词。";
 
 /// 工具搜索结果的模型面正文：命中工具的定义＋调用指引（Local 语义）。
+///
+/// `external` 是注册表之外的工具条目（MCP 工具名 → provider 清单条目）：它们的定义
+/// 不在 `ToolRegistry` 里，必须从本步清单取，否则搜索命中了却展开不出 schema。
 fn render_tool_search(
     outcome: &ToolSearchOutcome,
     registry: &whcode_tools::ToolRegistry,
+    external: &BTreeMap<String, Value>,
 ) -> String {
     if outcome.matches.is_empty() {
         return TOOL_SEARCH_EMPTY_TEXT.to_string();
@@ -2399,15 +2485,18 @@ fn render_tool_search(
     let mut functions = String::new();
     let mut names: Vec<String> = Vec::new();
     for hit in &outcome.matches {
-        let Some(tool) = registry.get(&hit.name) else {
+        let entry = if let Some(tool) = registry.get(&hit.name) {
+            let descriptor = tool.descriptor();
+            json!({
+                "description": descriptor.description,
+                "name": descriptor.name,
+                "parameters": descriptor.parameters_schema(),
+            })
+        } else if let Some(entry) = external.get(&hit.name) {
+            entry.clone()
+        } else {
             continue;
         };
-        let descriptor = tool.descriptor();
-        let entry = json!({
-            "description": descriptor.description,
-            "name": descriptor.name,
-            "parameters": descriptor.parameters_schema(),
-        });
         functions.push_str(&format!("<function>{entry}</function>\n"));
         names.push(hit.name.clone());
     }
@@ -2457,6 +2546,7 @@ fn execute_tool_search(
     snapshot: &ReachabilitySnapshot,
     state: &mut ReachabilityState,
     arguments: &Value,
+    external: &BTreeMap<String, Value>,
 ) -> (
     RuntimeExecutionStatus,
     String,
@@ -2484,7 +2574,7 @@ fn execute_tool_search(
         }
         state.discovered.insert(hit.name.clone());
     }
-    let text = render_tool_search(&outcome, registry);
+    let text = render_tool_search(&outcome, registry, external);
     (RuntimeExecutionStatus::Completed, text, None, None, None)
 }
 
@@ -2519,6 +2609,7 @@ fn execute_tool_call(
     now_ms: u64,
     reachability: &mut ReachabilityState,
     reachability_snapshot: Option<&ReachabilitySnapshot>,
+    external_tools: &BTreeMap<String, Value>,
 ) -> (
     RuntimeExecutionStatus,
     String,
@@ -2561,7 +2652,13 @@ fn execute_tool_call(
                     return tool_failure(format!("ToolSearch 参数不是合法 JSON：{err}"), None);
                 }
             };
-            return execute_tool_search(registry, snapshot, reachability, &arguments);
+            return execute_tool_search(
+                registry,
+                snapshot,
+                reachability,
+                &arguments,
+                external_tools,
+            );
         }
         if tool_call.name == DEFERRED_TOOL_CALL_NAME {
             let arguments = match serde_json::from_str::<serde_json::Value>(&tool_call.arguments) {
@@ -2601,6 +2698,7 @@ fn execute_tool_call(
                 now_ms,
                 reachability,
                 None,
+                external_tools,
             );
         }
     }
@@ -5769,7 +5867,7 @@ mod subagent_tests {
         let registry = reachability_registry();
         let state = ReachabilityState::new(false, &registry).expect("状态");
         assert!(
-            state.snapshot(&registry).expect("快照").is_none(),
+            state.snapshot(&registry, &[]).expect("快照").is_none(),
             "关闭时不得产生快照"
         );
         assert!(state.discovered.is_empty());
@@ -5792,7 +5890,7 @@ mod subagent_tests {
         let mut state = ReachabilityState::new(true, &registry).expect("状态");
 
         let snapshot = state
-            .snapshot(&registry)
+            .snapshot(&registry, &[])
             .expect("快照")
             .expect("开启即有快照");
         let names: Vec<&str> = snapshot.schema_included_names();
@@ -5817,8 +5915,13 @@ mod subagent_tests {
         );
 
         // 真实搜索：命中 todo_write，并把它记入发现集合。
-        let (status, text, _, _, code) =
-            execute_tool_search(&registry, &snapshot, &mut state, &json!({"query": "todo"}));
+        let (status, text, _, _, code) = execute_tool_search(
+            &registry,
+            &snapshot,
+            &mut state,
+            &json!({"query": "todo"}),
+            &BTreeMap::new(),
+        );
         assert_eq!(status, RuntimeExecutionStatus::Completed, "{code:?}");
         assert!(text.contains("<functions>"), "结果内必须展开定义：{text}");
         assert!(text.contains("todo_write"), "{text}");
@@ -5828,7 +5931,7 @@ mod subagent_tests {
         );
         assert!(state.discovered.contains("todo_write"));
 
-        let next = state.snapshot(&registry).expect("快照").expect("快照");
+        let next = state.snapshot(&registry, &[]).expect("快照").expect("快照");
         assert!(
             next.schema_included_names().contains(&"todo_write"),
             "发现后下一步必须带 schema"
@@ -5846,20 +5949,26 @@ mod subagent_tests {
             .register(std::sync::Arc::new(whcode_tools::DeferredToolCallControl))
             .expect("控制入口");
         let mut state = ReachabilityState::new(true, &registry).expect("状态");
-        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+        let snapshot = state.snapshot(&registry, &[]).expect("快照").expect("快照");
 
         let (_, text, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
             &json!({"query": "不存在的词"}),
+            &BTreeMap::new(),
         );
         assert_eq!(text, TOOL_SEARCH_EMPTY_TEXT);
         assert!(state.discovered.is_empty(), "空匹配不得记发现");
 
         // 关键词只搜“未发现的延迟工具”：常驻 read_file 不参与关键词匹配。
-        let (_, text, _, _, _) =
-            execute_tool_search(&registry, &snapshot, &mut state, &json!({"query": "read"}));
+        let (_, text, _, _, _) = execute_tool_search(
+            &registry,
+            &snapshot,
+            &mut state,
+            &json!({"query": "read"}),
+            &BTreeMap::new(),
+        );
         assert_eq!(text, TOOL_SEARCH_EMPTY_TEXT, "{text}");
 
         // select 可精确选择目录内任意工具（含常驻），但不改变其分类。
@@ -5868,6 +5977,7 @@ mod subagent_tests {
             &snapshot,
             &mut state,
             &json!({"query": "select:todo_write"}),
+            &BTreeMap::new(),
         );
         assert!(text.contains("todo_write"), "{text}");
         assert!(state.discovered.contains("todo_write"));
@@ -5884,12 +5994,13 @@ mod subagent_tests {
             })
             .expect("控制入口");
         let mut state = ReachabilityState::new(true, &registry).expect("状态");
-        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+        let snapshot = state.snapshot(&registry, &[]).expect("快照").expect("快照");
         let (status, text, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
             &json!({"query": "select:"}),
+            &BTreeMap::new(),
         );
         assert_eq!(status, RuntimeExecutionStatus::Failed);
         assert!(text.contains("ToolSearch 参数非法"), "{text}");
@@ -5907,7 +6018,7 @@ mod subagent_tests {
             })
             .expect("控制入口");
         let state = ReachabilityState::new(true, &registry).expect("状态");
-        let snapshot = state.snapshot(&registry).expect("快照").expect("快照");
+        let snapshot = state.snapshot(&registry, &[]).expect("快照").expect("快照");
 
         let reject = |input: Value, expected: &str| {
             let rejection = resolve_deferred_call(&snapshot, &input).expect_err("必须拒绝");

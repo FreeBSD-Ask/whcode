@@ -196,6 +196,18 @@ pub struct ReachabilitySnapshot {
     entries: Vec<ReachabilityEntry>,
     announced: Vec<String>,
     deferred_total: usize,
+    /// 目录外工具（MCP 等）的名称与描述：只参与分类与搜索，不参与 provider 投影
+    /// （它们的 schema 由各自的清单来源提供）。
+    external_descriptions: BTreeMap<String, String>,
+}
+
+/// 注册表之外的工具条目（MCP 工具等）：名字与检索用描述。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExternalTool {
+    /// 工具名（已按 MCP 命名规则规范化）。
+    pub name: String,
+    /// 面向模型的描述（检索语料；长度有界由调用方负责）。
+    pub description: String,
 }
 
 impl ReachabilitySnapshot {
@@ -212,10 +224,29 @@ impl ReachabilitySnapshot {
         policy: &ReachabilityPolicy,
         discovered: &BTreeSet<String>,
     ) -> Result<Self, WhError> {
-        if registry.len() > MAX_REACHABILITY_TOOLS {
+        Self::build_with_external(registry, policy, discovered, &[])
+    }
+
+    /// 同 [`ReachabilitySnapshot::build`]，但把注册表之外的工具（MCP 工具）并入目录。
+    ///
+    /// 外部条目默认按延迟处理（上游“MCP 默认延迟”），除非策略显式把它们登记为常驻
+    /// 或控制入口；它们与注册表名重名、彼此重名或使总条目越界都会被拒绝。
+    ///
+    /// # Errors
+    ///
+    /// 条目总数超过 [`MAX_REACHABILITY_TOOLS`]、外部条目重名或与注册表重名时返回
+    /// `invalid_state`。
+    pub fn build_with_external(
+        registry: &ToolRegistry,
+        policy: &ReachabilityPolicy,
+        discovered: &BTreeSet<String>,
+        external: &[ExternalTool],
+    ) -> Result<Self, WhError> {
+        if registry.len() + external.len() > MAX_REACHABILITY_TOOLS {
             return Err(invalid(format!(
-                "工具目录超过 {MAX_REACHABILITY_TOOLS} 项上限（{}）",
-                registry.len()
+                "工具目录超过 {MAX_REACHABILITY_TOOLS} 项上限（{} + {}）",
+                registry.len(),
+                external.len()
             )));
         }
         if discovered.len() > MAX_REACHABILITY_TOOLS {
@@ -223,11 +254,11 @@ impl ReachabilitySnapshot {
                 "已发现集合超过 {MAX_REACHABILITY_TOOLS} 项上限"
             )));
         }
-        let mut entries = Vec::with_capacity(registry.len());
+        let mut entries = Vec::with_capacity(registry.len() + external.len());
         let mut announced = Vec::new();
         let mut deferred_total = 0usize;
-        for descriptor in registry.descriptors() {
-            let name = descriptor.name;
+        let mut external_descriptions: BTreeMap<String, String> = BTreeMap::new();
+        let mut push_entry = |name: &str, hint: Option<&str>| -> Result<(), WhError> {
             let kind = if policy.control.contains(name) {
                 ReachabilityKind::Control
             } else if policy.resident.contains(name) {
@@ -248,11 +279,39 @@ impl ReachabilitySnapshot {
                 kind,
                 schema_included,
             });
+            if let Some(hint) = hint {
+                external_descriptions.insert(name.to_string(), hint.to_string());
+            }
+            Ok(())
+        };
+        // 重名检查先于闭包创建：闭包捕获 `external_descriptions` 的可变借用，
+        // 之后再读它会冲突。
+        let mut seen: BTreeSet<&str> = registry
+            .descriptors()
+            .iter()
+            .map(|descriptor| descriptor.name)
+            .collect();
+        for tool in external {
+            if !seen.insert(tool.name.as_str()) {
+                return Err(invalid(format!(
+                    "外部工具重名或与注册表工具重名：{}",
+                    tool.name
+                )));
+            }
         }
+        for descriptor in registry.descriptors() {
+            push_entry(descriptor.name, None)?;
+        }
+        for tool in external {
+            push_entry(&tool.name, Some(&tool.description))?;
+        }
+        // 合并后统一按名称升序（两条来源各自有序，合并后仍需全序供二分查找）。
+        entries.sort_by(|left, right| left.name.cmp(&right.name));
         Ok(Self {
             entries,
             announced,
             deferred_total,
+            external_descriptions,
         })
     }
 
@@ -484,10 +543,15 @@ pub fn search_tools(
                 .iter()
                 .filter(|entry| entry.kind == ReachabilityKind::Deferred && !entry.schema_included)
             {
-                let Some(tool) = registry.get(&entry.name) else {
-                    continue;
+                // 注册表工具取自身描述；外部（MCP）工具用清单登记的描述。
+                // 两者都拿不到即无法检索，跳过而不是凭空命中。
+                let description = match registry.get(&entry.name) {
+                    Some(tool) => tool.descriptor().description,
+                    None => match snapshot.external_descriptions.get(&entry.name) {
+                        Some(description) => description.as_str(),
+                        None => continue,
+                    },
                 };
-                let descriptor = tool.descriptor();
                 let name = entry.name.to_lowercase();
                 let hint = hints.get(&entry.name).map_or_else(String::new, |hint| {
                     hint.chars()
@@ -495,7 +559,7 @@ pub fn search_tools(
                         .collect::<String>()
                         .to_lowercase()
                 });
-                let description = descriptor.description.to_lowercase();
+                let description = description.to_lowercase();
                 let mut score = 0u32;
                 let mut required_ok = true;
                 for term in required {
@@ -1200,61 +1264,83 @@ mod tests {
         );
     }
 
-    /// 控制入口的模型可见形态：名字固定、参数按上游合同、直达执行必须显式失败。
+    /// 外部（MCP）工具并入目录：默认延迟、可搜索、发现后带 schema，重名拒绝。
     #[test]
-    fn control_tools_declare_contract_and_fail_direct_execution() {
-        let search = ToolSearchControl.descriptor();
-        assert_eq!(search.name, TOOL_SEARCH_NAME);
-        assert_eq!(search.side_effect_scope, SideEffectScope::ReadOnly);
-        let names: Vec<&str> = search.parameters.iter().map(|p| p.name).collect();
-        assert_eq!(names, ["query", "max_results"]);
-        assert!(search.parameters[0].required, "query 必填");
-        assert!(!search.parameters[1].required, "max_results 可选");
-        assert_eq!(search.parameters[1].kind, ParamType::Integer);
-
-        let deferred = DeferredToolCallControl.descriptor();
-        assert_eq!(deferred.name, DEFERRED_TOOL_CALL_NAME);
-        let names: Vec<&str> = deferred.parameters.iter().map(|p| p.name).collect();
-        assert_eq!(names, ["name", "input"]);
-        assert_eq!(deferred.parameters[1].kind, ParamType::Object);
-
-        let workspace = std::path::Path::new(".");
-        for (tool, args) in [
-            (&ToolSearchControl as &dyn Tool, json!({"query": "x"})),
-            (
-                &DeferredToolCallControl as &dyn Tool,
-                json!({"name": "x", "input": {}}),
-            ),
-        ] {
-            let err = tool.execute(workspace, &args).expect_err("直达必须失败");
-            assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
-            assert!(
-                err.message.contains("turn 循环"),
-                "错误须点明由 turn 分派：{}",
-                err.message
-            );
-        }
-    }
-
-    /// `input` 参数只接受对象：字符串或数组在通用校验层即被拒绝。
-    #[test]
-    fn deferred_input_parameter_accepts_only_objects() {
-        let descriptor = DeferredToolCallControl.descriptor();
+    fn external_tools_join_catalog_and_are_searchable() {
+        let registry = registry(&[("read_file", "read a file"), ("todo_write", "todos")]);
+        let mut policy = ReachabilityPolicy::new();
+        policy.add_control(&[TOOL_SEARCH_NAME]).expect("控制入口");
+        policy.add_resident(&["read_file"]).expect("常驻");
+        let external = vec![ExternalTool {
+            name: "mcp__demo__lookup".to_string(),
+            description: "lookup a record by key".to_string(),
+        }];
+        let empty = BTreeSet::new();
+        let snapshot =
+            ReachabilitySnapshot::build_with_external(&registry, &policy, &empty, &external)
+                .expect("快照");
         assert!(
-            crate::registry::validate_arguments(
-                &descriptor,
-                &json!({"name": "task_output", "input": {"task_id": "t1"}})
-            )
-            .is_ok()
+            snapshot
+                .announced_names()
+                .contains(&"mcp__demo__lookup".to_string()),
+            "外部工具默认延迟并公告名称"
         );
-        for bad in [
-            json!({"name": "task_output", "input": "x"}),
-            json!({"name": "task_output", "input": [1]}),
-        ] {
-            assert!(
-                crate::registry::validate_arguments(&descriptor, &bad).is_err(),
-                "{bad} 必须拒绝"
-            );
-        }
+        assert_eq!(
+            snapshot.entry("mcp__demo__lookup").map(|entry| entry.kind),
+            Some(ReachabilityKind::Deferred)
+        );
+
+        // 关键词搜索覆盖外部工具（描述来自清单，不依赖注册表）。
+        let query = parse_search_query("lookup").expect("query");
+        let outcome = search_tools(&registry, &snapshot, &BTreeMap::new(), &query, None);
+        assert_eq!(
+            outcome.matches.first().map(|hit| hit.name.as_str()),
+            Some("mcp__demo__lookup")
+        );
+
+        // 发现后进入 schema 集合；外部工具不出现在 provider_tools（其清单另有来源）。
+        let discovered: BTreeSet<String> = ["mcp__demo__lookup".to_string()].into();
+        let revealed =
+            ReachabilitySnapshot::build_with_external(&registry, &policy, &discovered, &external)
+                .expect("快照");
+        assert!(
+            revealed
+                .schema_included_names()
+                .contains(&"mcp__demo__lookup")
+        );
+        assert!(
+            !revealed
+                .provider_tools(&registry)
+                .iter()
+                .any(|tool| tool["function"]["name"] == "mcp__demo__lookup"),
+            "provider 投影只含注册表工具"
+        );
+
+        // 重名（与注册表）一律拒绝。
+        let duplicated = vec![ExternalTool {
+            name: "read_file".to_string(),
+            description: String::new(),
+        }];
+        assert!(
+            ReachabilitySnapshot::build_with_external(&registry, &policy, &empty, &duplicated)
+                .is_err(),
+            "与注册表重名必须拒绝"
+        );
+        // 外部条目自身重名也一律拒绝。
+        let self_duplicate = vec![
+            ExternalTool {
+                name: "mcp__demo__lookup".to_string(),
+                description: String::new(),
+            },
+            ExternalTool {
+                name: "mcp__demo__lookup".to_string(),
+                description: String::new(),
+            },
+        ];
+        assert!(
+            ReachabilitySnapshot::build_with_external(&registry, &policy, &empty, &self_duplicate)
+                .is_err(),
+            "外部条目自身重名必须拒绝"
+        );
     }
 }

@@ -48,11 +48,11 @@ pub use present::{
 };
 pub use reachability::{
     DEFAULT_SEARCH_RESULTS, DEFERRED_TOOL_CALL_NAME, DeferredCallRejection, DeferredToolCall,
-    DeferredToolCallControl, MAX_DEFERRED_INPUT_BYTES, MAX_REACHABILITY_TOOLS, MAX_SEARCH_RESULTS,
-    ReachabilityEntry, ReachabilityKind, ReachabilityPolicy, ReachabilitySnapshot,
-    TOOL_SEARCH_NAME, ToolSearchControl, ToolSearchHit, ToolSearchOutcome, ToolSearchQuery,
-    deferred_call_parameters, parse_search_query, resolve_deferred_call, search_parameters,
-    search_tools,
+    DeferredToolCallControl, ExternalTool, MAX_DEFERRED_INPUT_BYTES, MAX_REACHABILITY_TOOLS,
+    MAX_SEARCH_RESULTS, ReachabilityEntry, ReachabilityKind, ReachabilityPolicy,
+    ReachabilitySnapshot, TOOL_SEARCH_NAME, ToolSearchControl, ToolSearchHit, ToolSearchOutcome,
+    ToolSearchQuery, deferred_call_parameters, parse_search_query, resolve_deferred_call,
+    search_parameters, search_tools,
 };
 pub use registry::{
     DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS, ParamType, SideEffectScope, Tool, ToolDescriptor,
