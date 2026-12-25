@@ -164,7 +164,7 @@ const BOM: &[u8] = b"\xef\xbb\xbf";
 
 /// 迁移台账：当前仍被允许存在的 Python 脚本。新增脚本不在表内即失败；
 /// 删除脚本后应从表内移除（表项过期同样提示）。
-const PYTHON_ALLOWLIST: &[&str] = &[".github/scripts/gui-probe.py"];
+const PYTHON_ALLOWLIST: &[&str] = &[];
 
 const BANNED_WORDS: &[&str] = &["车道"];
 const STALE_STATUS_CLAIMS: &[&str] = &[

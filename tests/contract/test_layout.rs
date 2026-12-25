@@ -80,8 +80,6 @@ fn top_level_entries_follow_layout() {
     let allowed_files = [
         "Cargo.lock",
         "Cargo.toml",
-        // Python 开发依赖声明（本地验证工具；见文件头注释）。
-        "requirements-dev.txt",
         "rust-toolchain.toml",
         "rustfmt.toml",
         // 标准开源流程文件（BSD-2-Clause；见 CONTRIBUTING.md）。
