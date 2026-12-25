@@ -161,7 +161,19 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   逐端准确描述（TUI `/goal` 已于 2026-12-22 接入）。z.A.001 保持 `部分`（`replacementKind`
   未落，属真缺口，不强推终态）。`ui-matrix generate --apply`／`check` 通过，`whcode4_parity`
   7 测通过。
-  **剩余**：z.A.001 的 `replacementKind` 实现（落地后 A 域才无 `部分`，ZC-011 方可勾选）。
+  **子切片（2026-12-26，意图面基础＋Web 执行）**：批准范围＝全量意图面对齐＋投影 v7
+  承载＋加“已编辑”标记＋手动压缩四端补齐＋实现选区副会话＋Goal 沿用 WHCode 语义。
+  已落：`whcode-app::intent`（可见命令解析含 `/side`／`/btw`、普通提交与编辑替换两个
+  解析器、协议字符串 0 信任解析，`edit` 改为 re-export）；`TurnRequest.replacement_kind`
+  写入 `TurnStarted` 载荷；投影 v7 `UserInput.replacement_kind`＋Web“已编辑”标记
+  （16 套目录）；Web `/api/chat/edit` 返回 `original_kind`、编辑重发随请求带回；
+  `serve_intent_dispatch` 执行 Goal／Resume／Compact／Side（非文本意图不占 turn 槽位）；
+  `compaction::compact_now` 手动压缩（三事件＋快照清理＋结构折叠回退）；
+  迁移 v51 `sessions.parent_session_id`＋`session::new_side_session`（父链＋选区首消息）；
+  Web 命令回执与副会话页面切换。证据：store 243、app 567＋侧会话／压缩、bin 意图分派
+  3 测、web 121、domain i18n 17、frontend-budget 通过；提交 `64e565f1`／`2023c6c1`／`ad5d28a`。
+  **剩余**：TUI／GUI／CUI 的 `/compact`、`/side` 命令面（四端补齐）；矩阵 z.A.001
+  Web 转 `已对齐`；ZC-011 勾选与收口证据。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [x] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、
