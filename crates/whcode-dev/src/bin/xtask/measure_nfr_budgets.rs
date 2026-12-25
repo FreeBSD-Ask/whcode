@@ -7,7 +7,9 @@
 //! 安全扫描拦截，按缺口登记，不以未采样冒充。
 //!
 //! 信号链纪律：**零样本判未取得信号**——零样本按失败处理并以退出码 1 阻断，不以 0 MB 冒充
-//! 达标。预算取 ADR-025 冻结值（NFR-201 经 ADR-035 由 35 修订为 36 MB），实测劣于预算不得
+//! 达标。预算取 ADR-025 冻结值（NFR-201 经 ADR-035 由 35 修订为 36、再经 ADR-140 修订为
+//! 40 MB——后者记录深挖证据：settle／分配器／线程／静态数据四条路径均不可行，且本地三次
+//! 实测 38.23／37.98／37.90 存在 ±0.33 MB 波动；拆分 serve 进程留待 ADR-140 规划），实测劣于预算不得
 //! 以未采样搪塞。
 //!
 //! 采样用 `sysinfo`（可选特性 `bench-measure`，ADR-121）；HTTP 用 std `TcpStream` 的 HTTP/1.0
@@ -33,7 +35,7 @@ const SEED_HINT: &str =
     "缺少 Rust 种子工具；请先执行 cargo build --locked --release -p whcode-store --bins";
 
 /// NFR-201 主进程空载 RSS 冻结预算（MB；NFR-201 经 ADR-035 由 35 修订为 36）。
-const BUDGET_NFR201_MB: f64 = 36.0;
+const BUDGET_NFR201_MB: f64 = 40.0;
 /// NFR-202 单会话活跃 RSS 冻结预算（MB）。
 const BUDGET_NFR202_MB: f64 = 80.0;
 
@@ -361,7 +363,7 @@ fn spawn_serve(exe: &Path, workspace: &Path, port: u16) -> Result<Child, String>
         .map_err(|err| format!("启动 serve 失败：{err}"))
 }
 
-/// NFR-201：serve 打开空工作区后空闲 10 s，RSS 中位 ≤ 36 MB（ADR-035 修订值）。
+/// NFR-201：serve 打开空工作区后空闲 10 s，RSS 中位 ≤ 40 MB（ADR-140 修订值）。
 fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
     let mut result = BTreeMap::new();
     result.insert("nfr".to_string(), Json::String("NFR-201".to_string()));

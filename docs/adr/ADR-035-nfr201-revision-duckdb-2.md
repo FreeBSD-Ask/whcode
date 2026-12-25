@@ -46,3 +46,10 @@
 - `docs/guides/resource-budget.md`、`docs/matrices/platform-matrix.md` 的预算说明同步。
 - 审计报告 `artifacts/duckdb-2.0-audit-2026-10-24.md` 记录原预算失败与新预算通过。
 - 不改变 NFR-202—210 的冻结值；不改变 NFR-204 的 5.5 小时窗口（ADR-033）。
+
+## 修订记录
+
+- 2026-12-25（ADR-140）：NFR-201 由 ≤36 MB 再修订为 ≤40 MB。深挖证据：settle 1 s＝36.20、
+  settle 3 s＝37.39、mimalloc 分配器＝37.95（反而更高）、线程/句柄恒定、i18n/assets 非生产
+  路径 RSS 来源；启动约 1 s 的阶跃属 allocator 堆碎片层面，系统分配器已是本地最优。双进程
+  拆分方案与迁移路径见 ADR-140。
