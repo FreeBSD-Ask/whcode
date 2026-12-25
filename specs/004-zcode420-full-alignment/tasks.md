@@ -164,7 +164,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   **剩余**：z.A.001 的 `replacementKind` 实现（落地后 A 域才无 `部分`，ZC-011 方可勾选）。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
-- [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、
+- [x] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、
   后台 Bash 与输出详情、内联 diff 与 patch、输出预算、deferred schema 与可达性。
   **落点**：`whcode-tools`、`whcode-app::tool*`、GUI／Web 工具卡。**验收证据形态**：
   工具目录与上游对照、输出上限测试、diff 折叠脱敏、后台任务有界；矩阵更新。
@@ -203,7 +203,15 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   `lifetime_expired(started, now)`（严格大于上限，行为不变），并加边界单测（恰好上限
   不过期、超 1ms 过期、时钟回拨不误杀）。z.B.008 的“有界证据”至此覆盖 4 在途背压、
   8 MiB 缓冲与 1 小时生命周期三项。
-  **剩余**：四端 `toolSearch` 开关透传；`tool-catalogue.md` 的工具目录对照补全。
+  **收尾子切片（2026-12-26，四端开关与目录补全）**：执行器契约收敛为
+  `TurnControls{steer,tool_search}`（TUI／GUI 同改）；CUI `llm run --tool-search`、
+  TUI `/toolsearch on|off`（本地命令、非法参数给用法）、GUI composer 切换器（与计划模式
+  同排）、Web 复选框（`body.toolSearch`）四端落地，缺省关；文案入 16 套目录
+  （`gui.tool_search.on/off`）并重生成 PO。矩阵 z.B.012 四端转 `已对齐`；
+  `docs/guides/tool-catalogue.md` 增“条件注册的静态工具”（10 件，描述取自各工具
+  `descriptor_meta`）与“MCP 工具（运行时装配）”段，门禁重新生成并逐字节校验。
+  **状态（2026-12-26）：完成**——剩余 `部分` 端（z.B.008 的 TUI／CUI／Web、
+  z.B.009 的 CUI）是已登记的前端形态差异，归 P3／P5 收口，不在本任务判据内。
   （任务认知卡：方向＝工具面是能力基线；目标＝目录与呈现对齐；判据＝目录＋预算＋失败路径；非目标＝不新增未登记工具）
 
 - [ ] ZA-013（FR-745／754／803／813）C 域权限审批：四态审批 broker、工具级权限规则、
