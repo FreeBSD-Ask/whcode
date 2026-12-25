@@ -153,7 +153,15 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   释放；运行中提交普通提示改入队（只触内存，`/goal` 仍按原队列），满队列背压显式提示
   且不清空输入；`chat_submit_during_turn_steers_into_bounded_queue` 覆盖入队／背压／
   不丢已有。GUI 125 测与 bin 209 测全绿。
-  **剩余**：CUI 口径登记（无 Composer）、四端状态登记。
+  **子切片（2026-12-25，A 域矩阵登记）**：`ui-surface-registry.toml` 中 z.A.000／003／
+  004／005 四端转 `已对齐` 并删批次号；z.A.002 按批准口径登记——`cui` 移出 `applies`
+  且为 `不适用`（CUI 无 Composer），TUI／GUI／Web `已对齐`，目标 FR 改 FR-808，上游证据
+  由不存在的 `docs/ui/chat-message-queue.md` 改指 `apps/zcode-cli/docs/design/v2/loop/
+  turn-steering.md`（commit 82a618d4，本地上游克隆已核实）；z.A.003 四份重复锚点改为
+  逐端准确描述（TUI `/goal` 已于 2026-12-22 接入）。z.A.001 保持 `部分`（`replacementKind`
+  未落，属真缺口，不强推终态）。`ui-matrix generate --apply`／`check` 通过，`whcode4_parity`
+  7 测通过。
+  **剩余**：z.A.001 的 `replacementKind` 实现（落地后 A 域才无 `部分`，ZC-011 方可勾选）。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、
