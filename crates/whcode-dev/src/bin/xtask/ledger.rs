@@ -416,8 +416,14 @@ mod tests {
 
     #[test]
     fn absolute_path_is_rejected() {
-        let error = resolve(&repo_root(), "C:/Windows").expect_err("absolute");
-        assert!(error.contains("绝对路径"));
+        // 跨平台：Unix 的 "/" 与 Windows 的 "C:/Windows" 分别在各平台为绝对路径；
+        // 逐项只在"当前平台确认为绝对"时断言，不依赖 cfg（避免分层门禁）。
+        for candidate in ["/", "C:/Windows"] {
+            if std::path::Path::new(candidate).is_absolute() {
+                let error = resolve(&repo_root(), candidate).expect_err("absolute");
+                assert!(error.contains("绝对路径"));
+            }
+        }
     }
 
     #[test]
