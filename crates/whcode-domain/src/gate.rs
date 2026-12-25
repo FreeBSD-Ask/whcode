@@ -71,8 +71,16 @@ impl GateResult {
     }
 
     /// 未通过，附多条原因。
+    ///
+    /// 空原因列表违反“门禁失败必须给出原因”的信号链不变量：debug 下以断言暴露调用方
+    /// 缺陷，release 下补一条显式默认原因，保证判定结果永远可归因（不再依赖 debug_assert）。
     pub fn fail_with(gate: GateId, reasons: Vec<String>) -> Self {
         debug_assert!(!reasons.is_empty(), "门禁失败必须给出至少一条原因");
+        let reasons = if reasons.is_empty() {
+            vec!["门禁未通过（调用方未提供具体原因）".to_string()]
+        } else {
+            reasons
+        };
         Self {
             gate,
             passed: false,

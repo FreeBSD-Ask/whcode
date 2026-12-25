@@ -48,7 +48,7 @@ fn constants_match_python_baseline() {
     );
     assert_eq!(
         setup_windows_llvm::RUSTUP_TOOLCHAIN,
-        "1.100.0-x86_64-pc-windows-gnullvm"
+        "1.100.1-x86_64-pc-windows-gnullvm"
     );
     assert_eq!(
         setup_windows_llvm::EXTRACT_DIR_NAME,

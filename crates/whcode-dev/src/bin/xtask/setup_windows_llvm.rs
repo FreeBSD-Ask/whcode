@@ -40,8 +40,8 @@ pub const ARCHIVE_SIZE: u64 = 191_037_046;
 pub const RELEASE_URL: &str =
     "https://github.com/mstorsjo/llvm-mingw/releases/download/{version}/{archive}";
 
-/// rustup 工具链名：版本锁 1.100.0（ADR-069），主机三元组 gnullvm（ADR-073）。
-pub const RUSTUP_TOOLCHAIN: &str = "1.100.0-x86_64-pc-windows-gnullvm";
+/// rustup 工具链名：版本锁 1.100.1（ADR-069），主机三元组 gnullvm（ADR-073）。
+pub const RUSTUP_TOOLCHAIN: &str = "1.100.1-x86_64-pc-windows-gnullvm";
 
 /// 必须存在的驱动（缺任一项即视为解包不完整）。
 pub const REQUIRED_BINARIES: &[&str] = &[
@@ -634,10 +634,10 @@ fn run_selftest() -> i32 {
 
     // rustup 名白名单：拒绝前导 `-` 与分隔符，放行合法名。
     let name_ok = [
-        "1.100.0-x86_64-pc-windows-gnullvm",
+        RUSTUP_TOOLCHAIN,
         "stable",
         "aarch64-pc-windows-msvc",
-        "1.100.0-x86_64-pc-windows-gnullvm",
+        RUSTUP_TOOLCHAIN,
     ];
     for name in name_ok {
         if !is_valid_rustup_name(name) {
@@ -670,7 +670,7 @@ fn run_selftest() -> i32 {
         "--print-env".to_string(),
         "--selftest".to_string(),
         "--rustup-toolchain".to_string(),
-        "1.100.0-aarch64-pc-windows-msvc".to_string(),
+        "1.100.1-aarch64-pc-windows-msvc".to_string(),
     ]) {
         Ok(parsed) if parsed.print_env && parsed.selftest => {}
         Ok(_) => {
@@ -690,11 +690,13 @@ fn run_selftest() -> i32 {
     // --print-env 渲染：四行形态（占位 bin_dir／toolchain），与 Python 逐字一致。
     let rendered = render_print_env(
         Path::new(r"C:\cache\llvm-mingw-20261104-ucrt-x86_64\bin"),
-        "1.100.0-x86_64-pc-windows-gnullvm",
+        RUSTUP_TOOLCHAIN,
     );
-    let expected = "\n# 复制到当前 shell（PowerShell）：\n\
+    let expected = format!(
+        "\n# 复制到当前 shell（PowerShell）：\n\
          $env:Path = \"C:\\cache\\llvm-mingw-20261104-ucrt-x86_64\\bin;$env:Path\"\n\
-         $env:RUSTUP_TOOLCHAIN = \"1.100.0-x86_64-pc-windows-gnullvm\"\n";
+         $env:RUSTUP_TOOLCHAIN = \"{RUSTUP_TOOLCHAIN}\"\n"
+    );
     if rendered != expected {
         println!("SELFTEST FAIL：--print-env 渲染与预期不符");
         failures += 1;

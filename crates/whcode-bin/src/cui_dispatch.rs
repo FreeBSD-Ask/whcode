@@ -12,7 +12,7 @@
 //!
 //! 已接线命令随批次翻转（`events show`＝T390、spec 门禁命令＝T394、runtime 四命令＝T395、
 //! `session switch/share/fork/restore/rewind/plan` 与 `db checkpoint/restore` 随各自批次）。
-//! **当前无「已声明未接线」命令**；`not_supported`（退出码 55，FR-620、ADR-032）机制保留为
+//! **当前无“已声明未接线”命令**；`not_supported`（退出码 55，FR-620、ADR-032）机制保留为
 //! tripwire——命令映射面若在本端为预留或不适用，details 由登记表（`whcode_app::surface`）
 //! 驱动：`surface_id`、本端状态与里程碑/理由码；不静默成功、不伪装成 404 语义；
 //! `serve`/`doctor` 由主入口处理。
@@ -228,12 +228,15 @@ fn exit_code(code: i32) -> ExitCode {
 /// 默认工作区：cwd（与 `Config::for_workspace` 的约定一致）。
 fn default_workspace() -> PathBuf {
     let dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    // 路径字符串不含 ".." 才使用（Code Scanning 收口：防路径遍历注入）。
-    let dir_str = dir.display().to_string();
-    if dir_str.contains("..") {
-        panic!("工作区路径不得包含 ..");
+    // Code Scanning 收口：防止 cwd 含父目录引用被当作可写工作区（路径遍历注入）。
+    // 用 Component::ParentDir 而非字符串 contains("..")，避免误杀 "my..dir" 这类合法目录名。
+    if dir
+        .components()
+        .any(|component| matches!(component, std::path::Component::ParentDir))
+    {
+        return PathBuf::from(".");
     }
-    PathBuf::from(dir_str)
+    dir
 }
 
 fn config_for(workspace: &Path) -> Config {
@@ -4465,7 +4468,7 @@ mod tests {
 
     /// FR-620 退出码语义（机制级）：`not_supported` 错误在 CUI 侧统一映射为 55。
     /// T390—T395 把全部保留命令翻实现后，命令面不再有 not_supported 样本——
-    /// 本测试改为直接验证「错误 → 退出码」映射与登记表详情构造，防止语义回归。
+    /// 本测试改为直接验证“错误 → 退出码”映射与登记表详情构造，防止语义回归。
     #[test]
     fn not_supported_maps_to_exit_55_with_registry_details() {
         let error = not_supported("events.list", "机制级样本");
@@ -4563,7 +4566,7 @@ mod tests {
 
     /// FR-620：不可用信封由登记表驱动（同源，不硬编码第二份清单）。
     /// 四态按前端分别登记（`task.show` 在 CUI 已实现、Web 排除属正当差异），
-    /// 因此断言的是「details 回读该前端登记值」与「状态码落在四态词表内」，
+    /// 因此断言的是“details 回读该前端登记值”与“状态码落在四态词表内”，
     /// 而不是两端状态码相同。
     #[test]
     fn cui_and_web_unavailable_details_share_registry() {
