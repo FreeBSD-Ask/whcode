@@ -11,6 +11,8 @@ whcode
   session new|list|search|show|rename|archive|delete
   llm run --session ID --provider NAME --prompt TEXT [--model MODEL] [--max-tokens N] [--request-id ID] [--trace-level LEVEL]
   llm cancel --request ID
+  llm compact --session ID --provider NAME [--model MODEL]
+  llm side --session ID --objective TEXT
   status [--json]
   task list|show|retry|abort
   context budget --session ID [--budget N]
@@ -88,6 +90,14 @@ whcode
   `request_id`、`state`、`effective`（`before_next_chunk`）。退出码：权限 10、
   会话／请求不存在 60、配置或凭据缺失 50、未知追踪级别 80。真实 HTTP 传输未交付前
   （T163），装配路径返回 50 并说明待接线点，不伪造成功。
+- `llm compact`／`llm side`（z.A.001／FR-810；4.2.0 `compact`／`side` 意图）复用四端同一
+  应用原语：`llm compact --session ID --provider NAME [--model MODEL]` 调
+  `whcode_app::compaction::compact_now`（三事件 `manual=true`；摘要成功即采用，摘要失败回退
+  结构折叠，无可折叠中段显式 `invalid_state`，不伪造成功）；输出 `session`、`request_id`、
+  `applied`、`summary`、`folded`、`provider`、`model`。`llm side --session ID --objective TEXT`
+  调 `whcode_app::session::new_side_session`（父链落迁移 v51 `sessions.parent_session_id`，
+  选区正文作为副会话首条用户消息）；输出 `session_id`、`parent_session_id`、`title`。
+  未知父会话 60（`not_found`）；未注入剖面／凭据缺失 50。
 - 保留命令（`spec next|validate|analyze|converge|force-advance`、`events show` 等应用层或
   前端接线未交付项）统一返回 `not_supported` 信封：退出码 **55**，`details` 含
   `surface_id`、`state`（reserved／excluded）与 `milestone` 或 `reason_code`（FR-620、

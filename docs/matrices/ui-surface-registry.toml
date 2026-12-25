@@ -317,6 +317,26 @@ web = "已实现"
 reason = "FR-201—208；T167 接线（CUI／Web／TUI 三端）；ADR-056"
 
 [[capability]]
+id = "llm.compact"
+category = "Command"
+effect = "Write"
+cui = "已实现"
+tui = "已实现"
+gui = "已实现"
+web = "已实现"
+reason = "z.A.001／FR-810；手动压缩四端：CUI `llm compact`（cui_dispatch）、TUI／GUI `/compact`（后台执行器）、Web `/api/llm/run` 意图分派→`compaction::compact_now`；摘要失败回退结构折叠"
+
+[[capability]]
+id = "llm.side"
+category = "Command"
+effect = "Write"
+cui = "已实现"
+tui = "已实现"
+gui = "已实现"
+web = "已实现"
+reason = "z.A.001／FR-810；选区副会话四端：CUI `llm side`、TUI／GUI `/side`、Web `/api/llm/run` 意图分派→`session::new_side_session`；父链落迁移 v51 `sessions.parent_session_id`"
+
+[[capability]]
 id = "llm.models"
 category = "View"
 effect = "Read"

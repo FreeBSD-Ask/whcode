@@ -563,6 +563,59 @@ fn llm_command(
             );
             Ok((value, human))
         }
+        LlmCommand::Compact {
+            session,
+            provider,
+            model,
+        } => {
+            // 手动压缩（z.A.001／FR-810）：与 Web 意图分派同一应用原语，三事件 manual=true，
+            // 摘要失败回退结构折叠，无可折叠中段显式报错（不伪造成功）。
+            let mut conn = open_db(workspace, config)?;
+            let outcome = whcode_app::compaction::compact_now(
+                &mut conn,
+                policy,
+                actor,
+                &context,
+                session,
+                provider,
+                model.as_deref(),
+                whcode_domain::time::now_ms(),
+            )?;
+            let value = serde_json::json!({
+                "session": session,
+                "request_id": outcome.request_id,
+                "applied": outcome.applied,
+                "summary": outcome.summary,
+                "folded": outcome.folded,
+                "provider": outcome.provider,
+                "model": outcome.model,
+            });
+            let human = format!(
+                "session={session} applied={} folded={} provider={} model={}",
+                outcome.applied, outcome.folded, outcome.provider, outcome.model
+            );
+            Ok((value, human))
+        }
+        LlmCommand::Side { session, objective } => {
+            // 选区副会话（z.A.001／FR-810）：父链落 sessions.parent_session_id（迁移 v51），
+            // 选区正文作为副会话首条用户消息。
+            let mut conn = open_db(workspace, config)?;
+            let child = whcode_app::session::new_side_session(
+                &mut conn,
+                policy,
+                actor,
+                session,
+                objective,
+                whcode_domain::time::now_ms(),
+            )?;
+            let value = serde_json::json!({
+                "session_id": child.id,
+                "parent_session_id": session,
+                "title": child.title,
+            });
+            let human = format!("session_id={} parent_session_id={session}", child.id);
+            Ok((value, human))
+        }
     }
 }
 
@@ -2922,7 +2975,10 @@ fn task_json(row: &whcode_store::tasks::TaskRow) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::{CONTEXT_DISPLAY_BUDGET, dispatch_code, execute, human_event_lines, not_supported};
+    use super::{
+        CONTEXT_DISPLAY_BUDGET, config_for, dispatch_code, execute, human_event_lines,
+        not_supported, open_db,
+    };
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
@@ -4468,6 +4524,65 @@ mod tests {
         .expect_err("未知请求必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert!(!err.retryable);
+
+        // 手动压缩（z.A.001／FR-810）：已接线到应用层；空会话（无历史）或无剖面时显式
+        // invalid_state，不静默成功、不伪造压缩完成。
+        let err = execute(
+            &Command::Llm {
+                command: LlmCommand::Compact {
+                    session: session.clone(),
+                    provider: "p".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect_err("空会话或无剖面不得伪装压缩成功");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+
+        // 选区副会话（z.A.001／FR-810）：已知父会话成功并落父链；未知父会话 not_found。
+        let (value, human) = execute(
+            &Command::Llm {
+                command: LlmCommand::Side {
+                    session: session.clone(),
+                    objective: "看看这段代码".into(),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("选区副会话必须成功");
+        let child = value["session_id"].as_str().expect("子会话 ID").to_string();
+        assert_eq!(value["parent_session_id"], session.as_str());
+        assert!(
+            human.contains("parent_session_id"),
+            "人类可读行含父链：{human}"
+        );
+        {
+            let config = config_for(&workspace);
+            let conn = open_db(&workspace, &config).expect("打开库");
+            let parent =
+                whcode_store::directory::get_session_parent(&conn, &child).expect("读父链");
+            assert_eq!(
+                parent.as_deref(),
+                Some(session.as_str()),
+                "父链必须真实落库（迁移 v51）"
+            );
+        }
+        let err = execute(
+            &Command::Llm {
+                command: LlmCommand::Side {
+                    session: "S-404".into(),
+                    objective: "x".into(),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect_err("未知父会话必须拒绝");
+        assert_eq!(err.code, ErrorCode::NotFound);
+
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

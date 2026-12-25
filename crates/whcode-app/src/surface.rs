@@ -1048,6 +1048,54 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 手动压缩（z.A.001／FR-810／4.2.0 `compact` 意图）：与 Web 意图分派同一应用原语
+    // （`whcode_app::compaction::compact_now`），三事件 manual=true，摘要失败回退结构折叠。
+    SurfaceEntry {
+        id: "llm.compact",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionCreate,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "cui_dispatch::llm_command（LlmCommand::Compact → whcode_app::compaction::compact_now）",
+            },
+            Support::Implemented {
+                anchor: "whcode_tui::ChatState::chat_submit（/compact、/compress 后台执行 → ChatExecutor::compact）",
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::State::update（/compact、/compress 输入拦截 → GuiLlmExecutor::compact，后台 oneshot）",
+            },
+            Support::Implemented {
+                anchor: "POST /api/llm/run 意图分派（serve_intent_dispatch → whcode_app::compaction::compact_now）",
+            },
+        ],
+    },
+    // 选区副会话（z.A.001／FR-810／4.2.0 `side` 意图）：父链落迁移 v51
+    // `sessions.parent_session_id`，选区正文作为副会话首条用户消息。
+    SurfaceEntry {
+        id: "llm.side",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionCreate,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "cui_dispatch::llm_command（LlmCommand::Side → whcode_app::session::new_side_session）",
+            },
+            Support::Implemented {
+                anchor: "whcode_tui::ChatState::chat_submit（/side、/btw 后台新建 → ChatExecutor::side_session）",
+            },
+            Support::Implemented {
+                anchor: "whcode_gui::State::update（/side、/btw 输入拦截 → GuiLlmExecutor::side_session，后台 oneshot）",
+            },
+            Support::Implemented {
+                anchor: "POST /api/llm/run 意图分派（serve_intent_dispatch → whcode_app::session::new_side_session）",
+            },
+        ],
+    },
     // 模型目录（T286／FR-773／ADR-031 修订）：Web 对话页选择器与 badge 的只读数据源；
     // CUI 无视图面（命令面按 ADR-032 排除），TUI／GUI 未排期。
     SurfaceEntry {

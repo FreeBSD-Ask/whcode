@@ -161,7 +161,7 @@ mod tests {
     /// 白名单外的写/破坏性面不得在 GUI 出现已实现，如 `settings.cert.write`。
     #[test]
     fn gui_implemented_surfaces_are_reads_or_whitelisted_writes() {
-        const WRITES: [&str; 23] = [
+        const WRITES: [&str; 25] = [
             "session.new",
             "session.rename",
             "session.archive",
@@ -171,6 +171,9 @@ mod tests {
             "db.purge",
             "llm.run",
             "llm.cancel",
+            // z.A.001／FR-810：手动压缩与选区副会话（/compact、/side 命令面，写事件与父链）。
+            "llm.compact",
+            "llm.side",
             "settings.rules.revoke",
             // T393（ADR-089 批 4）：fork／rewind／restore／plan 写面入白名单。
             "session.fork",

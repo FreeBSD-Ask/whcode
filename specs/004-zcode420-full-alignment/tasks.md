@@ -180,8 +180,12 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   副会话按 ID 定位切换；`help` 命令清单同步（16 套目录）。测试：TUI 89（新增 2）、
   GUI 新增 1 测覆盖分派与缺席提示。
   **状态（2026-12-26）：完成**——A 域六面矩阵全部 `已对齐`，ZC-011 已勾选。CUI 的
-  `llm compact`／`llm side` 子命令（新增 surface 需矩阵登记）作为四端命令面的后续
-  增量，不属本任务矩阵判据（z.A.001 仅适用 Web），已单列登记。
+  `llm compact`／`llm side` 子命令（新增 surface 需矩阵登记）已补齐：`LlmCommand::Compact`
+  （`--session`／`--provider`／`--model` → `compaction::compact_now`）与 `LlmCommand::Side`
+  （`--session`／`--objective` → `session::new_side_session`）经 `cui_dispatch::llm_command`
+  接线，`surface_map` 映射 `llm.compact`／`llm.side`，`surface::SURFACES` 与
+  `ui-surface-registry.toml` 能力行（capabilities 84→86）四端 `已实现`；契约
+  `contracts/cui-cli.md` 同步；cli／surface_map／dispatch 各有测试。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [x] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、

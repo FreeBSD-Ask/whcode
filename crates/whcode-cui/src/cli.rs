@@ -196,6 +196,32 @@ pub enum LlmCommand {
         #[arg(long)]
         request: String,
     },
+    /// 手动触发一次上下文压缩（z.A.001／FR-810／4.2.0 `compact` 意图）。
+    ///
+    /// 模型摘要成功即采用；摘要失败回退结构折叠；无可折叠中段显式报错（不伪造成功）。
+    /// 不启动模型对话、不占用 turn 槽位。
+    Compact {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 剖面名（摘要请求使用；无剖面即无请求）。
+        #[arg(long)]
+        provider: String,
+        /// 覆盖剖面模型标识（缺省用剖面 `model`）。
+        #[arg(long)]
+        model: Option<String>,
+    },
+    /// 新建选区副会话（z.A.001／FR-810／4.2.0 `side` 意图）。
+    ///
+    /// 以父会话为锚，选区正文作为副会话首条用户消息；父链落 `sessions.parent_session_id`。
+    Side {
+        /// 父会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 选区正文（作为副会话首条用户消息；上限由应用层裁决）。
+        #[arg(long)]
+        objective: String,
+    },
 }
 
 /// MCP 工作区信任子命令（2026-11-28，CWE-829）。
@@ -1128,6 +1154,58 @@ mod tests {
                 command: LlmCommand::Cancel { .. }
             }
         ));
+
+        // z.A.001／FR-810：手动压缩与选区副会话镜像 `llm run` 的显式参数风格。
+        let cli = parse([
+            "whcode",
+            "llm",
+            "compact",
+            "--session",
+            "S-1",
+            "--provider",
+            "p",
+            "--model",
+            "m",
+        ])
+        .expect("llm compact");
+        match cli.command {
+            Command::Llm {
+                command:
+                    LlmCommand::Compact {
+                        session,
+                        provider,
+                        model,
+                    },
+            } => {
+                assert_eq!(session, "S-1");
+                assert_eq!(provider, "p");
+                assert_eq!(model.as_deref(), Some("m"));
+            }
+            other => panic!("期望 llm compact，实际 {other:?}"),
+        }
+
+        let cli = parse([
+            "whcode",
+            "llm",
+            "side",
+            "--session",
+            "S-1",
+            "--objective",
+            "看看这段代码",
+        ])
+        .expect("llm side");
+        match cli.command {
+            Command::Llm {
+                command: LlmCommand::Side { session, objective },
+            } => {
+                assert_eq!(session, "S-1");
+                assert_eq!(objective, "看看这段代码");
+            }
+            other => panic!("期望 llm side，实际 {other:?}"),
+        }
+        // 缺必需参数必须报错（不隐式取默认）。
+        assert!(parse(["whcode", "llm", "compact", "--session", "S-1"]).is_err());
+        assert!(parse(["whcode", "llm", "side", "--session", "S-1"]).is_err());
 
         let cli = parse(["whcode", "task", "retry", "--task", "T-1"]).expect("task retry");
         assert!(matches!(

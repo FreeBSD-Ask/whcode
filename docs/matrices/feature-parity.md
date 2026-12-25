@@ -54,6 +54,8 @@ T190：新增证书库设置两行）。
 | `sdk.serve` | Command | Write | 已实现 | 不提供 | 不提供 | 不提供 | FR-778；T294（出进程 stdio JSON-RPC，机器面——TUI/GUI/Web 交互面不承载）；ADR-071 |
 | `acp.serve` | Command | Write | 已实现 | 不提供 | 不提供 | 不提供 | FR-789；T348（ACP automation-only，审批 fail-closed——request_permission 永不发出）；ADR-081 |
 | `llm.cancel` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-201—208；T167 接线（CUI／Web／TUI 三端）；ADR-056 |
+| `llm.compact` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | z.A.001／FR-810；手动压缩四端：CUI `llm compact`（cui_dispatch）、TUI／GUI `/compact`（后台执行器）、Web `/api/llm/run` 意图分派→`compaction::compact_now`；摘要失败回退结构折叠 |
+| `llm.side` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | z.A.001／FR-810；选区副会话四端：CUI `llm side`、TUI／GUI `/side`、Web `/api/llm/run` 意图分派→`session::new_side_session`；父链落迁移 v51 `sessions.parent_session_id` |
 | `llm.models` | View | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-773／ADR-031 修订 2026-11-13；部分 cui_command_surface；T392 M 键、T393 GUI 模型按钮 |
 | `theme.switch` | Command | Read | 已排除 | 已实现 | 已实现 | 已实现 | FR-612／713／625；部分 cui_no_theme |
 | `locale` | Command | Read | 已实现 | 已实现 | 已实现 | 已实现 | FR-615／625 |

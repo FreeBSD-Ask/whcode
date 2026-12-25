@@ -80,6 +80,9 @@ pub fn surface_of(command: &Command) -> &'static str {
         Command::Llm { command } => match command {
             LlmCommand::Run { .. } => "llm.run",
             LlmCommand::Cancel { .. } => "llm.cancel",
+            // 手动压缩与选区副会话（z.A.001／FR-810）：应用层原语，与 Web 意图分派同源。
+            LlmCommand::Compact { .. } => "llm.compact",
+            LlmCommand::Side { .. } => "llm.side",
         },
         // sdk serve（T294／FR-778／ADR-071）：出进程 stdio JSON-RPC 服务。
         Command::Sdk => "sdk.serve",
@@ -348,10 +351,16 @@ mod tests {
         }
     }
 
-    /// `llm run`／`llm cancel` 的 CUI 形态（T167）：映射正确且 CUI 端已实现。
+    /// `llm run`／`llm cancel`／`llm compact`／`llm side` 的 CUI 形态（T167／z.A.001）：
+    /// 映射正确且 CUI 端已实现。
     #[test]
     fn llm_commands_map_to_implemented_surfaces() {
-        for (command, id) in [(llm_run(), "llm.run"), (llm_cancel(), "llm.cancel")] {
+        for (command, id) in [
+            (llm_run(), "llm.run"),
+            (llm_cancel(), "llm.cancel"),
+            (llm_compact(), "llm.compact"),
+            (llm_side(), "llm.side"),
+        ] {
             assert_eq!(surface_of(&command), id);
             let entry = find(id).expect("已登记");
             match entry.support(FrontendId::Cui) {
@@ -383,6 +392,26 @@ mod tests {
         Command::Llm {
             command: LlmCommand::Cancel {
                 request: "req-1".into(),
+            },
+        }
+    }
+
+    // z.A.001／FR-810：手动压缩与选区副会话的 CUI 命令形态。
+    fn llm_compact() -> Command {
+        Command::Llm {
+            command: LlmCommand::Compact {
+                session: "S".into(),
+                provider: "p".into(),
+                model: None,
+            },
+        }
+    }
+
+    fn llm_side() -> Command {
+        Command::Llm {
+            command: LlmCommand::Side {
+                session: "S".into(),
+                objective: "看看这段".into(),
             },
         }
     }
