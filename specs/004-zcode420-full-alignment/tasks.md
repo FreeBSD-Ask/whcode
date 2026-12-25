@@ -137,10 +137,13 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   不跨 turn 保留）＋`ServeSecurity.steer` 装配＋`turn_intercept` 派发时注册／`SteerGuard`
   清理＋`POST /api/chat/steer`（空文本／满队列／无活跃 turn 一律 `invalid_state` 400，
   背压不丢已有）；`SteerHandle` 新增公开 `len`／`is_empty`。app 6 测＋serve 端点 1 测全绿。
-  **纠正**：steer 的目标 FR 是 FR-808（此前 `z.A.002` 错绑 FR-811／833，已在本行补正，
-  `fr_scope` 同步加入 808）。
-  **剩余**：四端 steer UI（Web／TUI／GUI 运行中输入入队与背压提示；CUI 无 Composer，
-  按“不适用”或有意差异登记）、四端状态登记。
+  **子切片（2026-12-25，Web 投喂 UI）**：`chat.js` 运行中（`running`）再次提交改走
+  `POST /api/chat/steer`（不新起 turn），背压拒绝显式提示且不清空输入；请求字段与
+  `/api/llm/run` 同为 `session`；`assets.rs` 加接线断言；前端预算通过（chat.js gzip 10451 B）。
+  **纠正**：steer 的目标 FR 是 FR-808（此前 `z.A.002` 错绑 FR-811／833）；本任务行与
+  `fr_scope` 已补正，矩阵 `z.A.002` 的目标 FR 待四端登记批一并改为 808。
+  **剩余**：TUI／GUI steer UI（运行中输入入队与背压提示；CUI 无 Composer，按“不适用”
+  或有意差异登记）、四端状态登记。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、

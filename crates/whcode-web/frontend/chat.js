@@ -713,6 +713,28 @@ attachInput.addEventListener("change", async () => {
   attachInput.value = "";
 });
 
+// 运行中再次提交（z.A.002／FR-808，ADR-100）：投喂进当前 turn 的有界队列，不新起
+// turn。队列满／无活跃 turn 由服务端按 invalid_state 拒绝（背压），前端如实显示、
+// 不清空输入（用户可稍后重试），成功才清空。
+const steerRunningTurn = async (text) => {
+  try {
+    const response = await fetch("/api/chat/steer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session, text }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      status.textContent = `投喂被拒绝：${payload.message ?? response.status}`;
+      return;
+    }
+    status.textContent = "已投喂（将在下一步生效）";
+    document.getElementById("chat-prompt").value = "";
+  } catch (error) {
+    status.textContent = `投喂失败：${error}`;
+  }
+};
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const provider = providerSelect.hidden
@@ -722,7 +744,13 @@ form.addEventListener("submit", async (event) => {
   // 思考档位（T469／FR-839）：空值为“自动”，不向请求体写字段。
   const thinking = thinkingSelect.hidden ? "" : thinkingSelect.value;
   const prompt = document.getElementById("chat-prompt").value.trim();
-  if (!provider || !prompt || !session) return;
+  if (!prompt || !session) return;
+  // 运行中再次提交：入队投喂，不新起 turn（z.A.002／FR-808）。
+  if (running) {
+    await steerRunningTurn(prompt);
+    return;
+  }
+  if (!provider) return;
   // 编辑态（T464／FR-834）：先回退到计划边界，再走原有发送；回退失败即不发送。
   if (editPlan) {
     try {

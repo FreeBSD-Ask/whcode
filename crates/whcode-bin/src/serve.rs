@@ -2582,7 +2582,7 @@ fn steer_route(security: &ServeSecurity, request: &api::HttpRequest) -> Reply {
         return Reply::plain(api::error_response(&empty_error));
     };
     let Some(session) = body
-        .get("sessionId")
+        .get("session")
         .and_then(serde_json::Value::as_str)
         .filter(|value| !value.is_empty())
     else {
@@ -4502,7 +4502,7 @@ mod tests {
     fn steer_route_accepts_registered_queue_and_backpressures() {
         let security = ServeSecurity::loopback();
         let request = |session: &str, text: &str| {
-            let body = format!("{{\"sessionId\":\"{session}\",\"text\":\"{text}\"}}");
+            let body = format!("{{\"session\":\"{session}\",\"text\":\"{text}\"}}");
             let raw = format!(
                 "POST /api/chat/steer HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
                 body.len()

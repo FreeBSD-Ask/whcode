@@ -823,6 +823,22 @@ mod tests {
         }
     }
 
+    /// 运行中再次提交的投喂路径（z.A.002／FR-808，ADR-100）：前端必须接
+    /// `/api/chat/steer`，且投喂分支以 `running` 为前置（不新起 turn）；背压必须有
+    /// 显式提示，不得静默丢弃用户输入。
+    #[test]
+    fn chat_page_steers_running_turn_instead_of_new_turn() {
+        assert!(CHAT_JS.contains("/api/chat/steer"), "对话页未接线投喂端点");
+        assert!(
+            CHAT_JS.contains("if (running)") && CHAT_JS.contains("steerRunningTurn"),
+            "运行中提交必须走投喂分支"
+        );
+        assert!(
+            CHAT_JS.contains("投喂被拒绝"),
+            "背压必须显式提示（不静默丢弃）"
+        );
+    }
+
     /// 设置页的审批规则面（T259／FR-751）：容器、端点与文案键齐备。
     /// 撤销入口存在不等于可撤销：服务端能力检查与审计由 `whcode-bin` 的路由测试覆盖。
     #[test]
