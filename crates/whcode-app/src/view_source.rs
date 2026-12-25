@@ -343,11 +343,20 @@ impl ViewSnapshot {
                 .map(|row| format!("{} {} {}", row.seq, row.kind, row.summary))
                 .collect(),
             ViewId::Context => text_lines(&self.context_summary, remaining),
-            ViewId::Diff => self
-                .diff
-                .iter()
+            // T446／FR-817（z.B.009）：与 GUI／Web 共用 `diff_fold`——变更行全部保留、
+            // 上下文按固定行数折叠，并对行文本二次脱敏（TUI 默认折叠；展开开关属
+            // 独立交互，不在本渲染层决定）。
+            ViewId::Diff => crate::diff_fold::fold_diff_lines(&self.diff, false)
+                .into_iter()
                 .take(remaining)
-                .map(|line| format!("{}{}", line.marker, line.text))
+                .map(|row| match row {
+                    crate::diff_fold::DiffRenderRow::Line { marker, text } => {
+                        format!("{marker}{text}")
+                    }
+                    crate::diff_fold::DiffRenderRow::Folded(count) => {
+                        format!("… {count} 行上下文已折叠（diff 数据未变，可展开查看）")
+                    }
+                })
                 .collect(),
             // 对话视图（ADR-056）：turn 历史即事件流（Events 视图承载），此处无独立行。
             ViewId::Chat => Vec::new(),
@@ -455,6 +464,35 @@ mod tests {
             text: "新增行".to_string(),
         });
         assert_eq!(snapshot.render_lines(), vec!["+新增行"]);
+
+        // T446／z.B.009：上下文折叠与二次脱敏必须与 GUI／Web 同口径。
+        snapshot.diff = (0..8)
+            .map(|index| DiffLine {
+                marker: ' ',
+                text: format!("上下文 {index}"),
+            })
+            .collect();
+        snapshot.diff.push(DiffLine {
+            marker: '+',
+            text: "password=hunter2".to_string(),
+        });
+        snapshot.diff.extend((0..8).map(|index| DiffLine {
+            marker: ' ',
+            text: format!("后续 {index}"),
+        }));
+        let lines = snapshot.render_lines();
+        assert!(
+            lines.iter().any(|line| line.contains("已折叠")),
+            "远距上下文必须折叠：{lines:?}"
+        );
+        assert!(
+            lines.iter().any(|line| line.contains("password=***")),
+            "行文本必须二次脱敏：{lines:?}"
+        );
+        assert!(
+            lines.iter().any(|line| line.contains("+password=***")),
+            "变更行本身必须保留（只脱敏值）：{lines:?}"
+        );
     }
 
     #[test]
