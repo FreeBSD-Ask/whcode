@@ -788,6 +788,10 @@ mod tests {
             assert!(CHAT_JS.contains(endpoint), "对话页未接线 {endpoint}");
         }
         assert!(CHAT_JS.contains("ToolCallStarted") && CHAT_JS.contains("ToolCallFinished"));
+        assert!(
+            CHAT_JS.contains("output_text"),
+            "工具卡必须消费文本正文 output_text（z.B.011／FR-727）"
+        );
         for answer in [
             "approve_turn",
             "approve",

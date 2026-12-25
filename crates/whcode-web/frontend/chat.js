@@ -358,7 +358,11 @@ const settleToolCard = (frame) => {
   const id = frame.tool_call_id ?? payload.tool_call_id;
   const card = cards.get(id) ?? ensureToolCard(id, payload.tool_name, payload.exec_id);
   if (!card) return;
-  const value = payload.output_value;
+  // z.B.011／FR-727：文本工具正文优先（`output_text`，保留换行）；结构化工具回落
+  // `output_value`。两者都没有即正确的空（不伪造输出）。
+  const text = payload.output_text;
+  const value =
+    typeof text === "string" && text.length > 0 ? text : payload.output_value;
   card.state.textContent = payload.state ?? payload.reason ?? "?";
   if (payload.error_code) {
     card.state.textContent += ` · ${payload.error_code}`;
