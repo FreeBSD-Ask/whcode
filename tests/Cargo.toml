@@ -203,3 +203,9 @@ path = "contract/test_source_no_legacy_brand.rs"
 [[test]]
 name = "no_network_by_default"
 path = "contract/test_no_network_by_default.rs"
+
+# 前端测试夹具的迁移覆盖门禁（z.A.001 复盘；2026-12-24 注册——文件先于注册存在，
+# 期间从未被执行，故 v27 漏补夹具未被发现）。
+[[test]]
+name = "fixture_migrations"
+path = "contract/test_fixture_migrations.rs"

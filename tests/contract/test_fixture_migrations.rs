@@ -28,7 +28,10 @@ fn read(rel: &str) -> String {
 
 /// 迁移目录中的全部版本号（升序）。
 fn migration_versions() -> Vec<u32> {
-    let dir = repo_root().join("crates").join("whcode-store").join("migrations");
+    let dir = repo_root()
+        .join("crates")
+        .join("whcode-store")
+        .join("migrations");
     let mut versions = Vec::new();
     for entry in std::fs::read_dir(&dir).expect("读取迁移目录") {
         let entry = entry.expect("目录项");
@@ -78,6 +81,55 @@ const FIXTURES: [&str; 8] = [
 /// 空集合是当前状态；任何条目都是一条待清偿的缺口，不是豁免。
 const EXEMPT: [(&str, &str); 0] = [];
 
+/// 夹具**不需要**的迁移：这些迁移只触及前端读取层从不触碰的表或索引，因此
+/// 夹具与真实 schema 在“读取列”这一维度上仍然同构。
+///
+/// 判定口径：夹具是 `include_str!` 拼出的**迁移子集**，用于让不依赖 `whcode-store`
+/// 的前端 crate 拥有可查询的表结构；判定标准是“读取列同构”，不是“逐版复刻”。
+/// 新增迁移默认必须补进夹具；只有确实不涉及任何前端读取列时才登记在此，
+/// 并且必须写明是哪张表、为什么不被读取。
+const NOT_NEEDED_BY_FIXTURES: [(u32, &str); 5] = [
+    (
+        17,
+        "fts_index_meta：FTS 索引时效，前端不读，索引也不在夹具内建",
+    ),
+    (18, "fts_tokenizer_refresh：同上，只重建 FTS 索引"),
+    (
+        23,
+        "automation_tasks：仅 Web 自动化端点读取，已单独补进 whcode-web 夹具",
+    ),
+    (
+        24,
+        "automation_prompt：automation_tasks 的列，随 23 一并处理",
+    ),
+    (
+        25,
+        "hook_trust：Hook 信任清单只在装配根与 app 层读取，前端不读",
+    ),
+];
+
+fn is_not_needed(version: u32) -> bool {
+    NOT_NEEDED_BY_FIXTURES
+        .iter()
+        .any(|(registered, _)| *registered == version)
+}
+
+/// 引用迁移文件、但**不是**前端读取夹具的路径（反向校验的显式豁免）。
+///
+/// 与 `EXEMPT` 的区别：这些文件根本不承担“前端读取列同构”的职责，迁移 SQL 对它们
+/// 是被测对象或门禁输入；豁免的是身份，不是覆盖度。新增条目必须写明理由，且条目
+/// 必须真实出现在扫描结果里（过期条目同样失败，防止豁免清单腐化）。
+const NOT_A_FIXTURE: [(&str, &str); 2] = [
+    (
+        "tests/contract/test_fixture_migrations.rs",
+        "本门禁自身：解析路径字串并做解析器自测，不是任何 crate 的测试夹具",
+    ),
+    (
+        "tests/integration/test_migration.rs",
+        "迁移升级路径测试：历史版本 SQL（v1→v2→…）是被测对象，且该测试依赖 whcode-store，不需要夹具子集",
+    ),
+];
+
 #[test]
 fn fixture_migrations_reach_the_latest_version() {
     let versions = migration_versions();
@@ -98,20 +150,21 @@ fn fixture_migrations_reach_the_latest_version() {
         }
         let max = *referenced.iter().max().expect("非空集合");
         assert_eq!(
-            max,
-            latest,
+            max, latest,
             "{fixture} 的迁移子集最高版本为 v{max}，真实 schema 已是 v{latest}；\
              读取列新增时必须同步夹具，否则前端测试会因缺列失败（见 0027 复盘）"
         );
         // 缺号同样要报：中间跳过一版会让夹具与真实 schema 在更早的列上就不同构。
+        // 只有登记在 `NOT_NEEDED_BY_FIXTURES` 里、且写明“前端不读”的版本可以缺席。
         let missing: Vec<u32> = versions
             .iter()
             .copied()
-            .filter(|version| !referenced.contains(version))
+            .filter(|version| !referenced.contains(version) && !is_not_needed(*version))
             .collect();
         assert!(
             missing.is_empty(),
-            "{fixture} 缺少迁移 {missing:?}（夹具必须与读取列同构，不接受跳版）"
+            "{fixture} 缺少迁移 {missing:?}（夹具必须与读取列同构，不接受跳版；\
+             确属前端不读的表请登记进 NOT_NEEDED_BY_FIXTURES 并写明理由）"
         );
     }
 }
@@ -123,6 +176,16 @@ fn fixture_list_matches_repository_reality() {
     let mut discovered = BTreeSet::new();
     for dir in ["crates", "tests"] {
         collect_referencing_files(&repo_root().join(dir), &mut discovered);
+    }
+    for (path, reason) in NOT_A_FIXTURE {
+        assert!(
+            !reason.trim().is_empty(),
+            "{path} 的豁免缺少理由（空理由等于永久豁免）"
+        );
+        assert!(
+            discovered.remove(path),
+            "NOT_A_FIXTURE 条目未出现在扫描结果：{path}（清单已过期，请删除或修正路径）"
+        );
     }
     let registered: BTreeSet<String> = FIXTURES.iter().map(|path| path.to_string()).collect();
     let unregistered: Vec<&String> = discovered.difference(&registered).collect();

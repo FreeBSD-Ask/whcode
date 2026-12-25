@@ -565,6 +565,19 @@ mod tests {
         include_str!("../../whcode-store/migrations/0004_session_id_sequence.sql"),
         include_str!("../../whcode-store/migrations/0005_session_stage.sql"),
         include_str!("../../whcode-store/migrations/0006_events_variant.sql"),
+        // v7—v16：JSON 语义列转 VARIANT 与 messages 工具链路列。SSH 当前读取面未触及
+        // 这些表，但 fixture_migrations 门禁不接受跳版，登记全局例外又会连带放宽
+        // CUI／Web 的判定，故补齐；未来 SSH 渲染消息或总览时夹具已同构。
+        include_str!("../../whcode-store/migrations/0007_json_variant.sql"),
+        include_str!("../../whcode-store/migrations/0008_usage_anchor.sql"),
+        include_str!("../../whcode-store/migrations/0009_approval_rules.sql"),
+        include_str!("../../whcode-store/migrations/0010_session_fork.sql"),
+        include_str!("../../whcode-store/migrations/0011_file_preimages.sql"),
+        include_str!("../../whcode-store/migrations/0012_findings.sql"),
+        include_str!("../../whcode-store/migrations/0013_webhook_deliveries.sql"),
+        include_str!("../../whcode-store/migrations/0014_learning_capture.sql"),
+        include_str!("../../whcode-store/migrations/0015_coherence_runs.sql"),
+        include_str!("../../whcode-store/migrations/0016_messages_tool_linkage.sql"),
         // v19（T442）：sessions.pinned；会话列表读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0019_sessions_pinned.sql"),
         include_str!("../../whcode-store/migrations/0020_sessions_read_cursor.sql"),
