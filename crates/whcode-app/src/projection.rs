@@ -30,7 +30,7 @@ pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// v4：用户输入行新增 `can_edit`（T464，additive；规则见 `edit::can_edit_user_message`）。
 /// v5：快照新增 `active_input_client_id`／`active_input_interrupted`（z.A.001／FR-810；
 /// 强制四端同步：旧前端收到 v5 必须 `SchemaMismatch` 并重同步，不得静默缺席）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 5;
+pub const PROJECTION_SCHEMA_VERSION: u32 = 6;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -85,6 +85,9 @@ pub enum ProjectionRow {
         duration_ms: Option<u64>,
         /// 结构化错误码（若有）。
         error_code: Option<String>,
+        /// 展示面正文（v6，z.B.011／FR-727）：文本工具正文（有界＋脱敏）；ToolSearch
+        /// 的结果文本含“已加载：…”清单，因此本字段同时承载发现结果的可视部分。
+        output_text: Option<String>,
         /// 时间（Unix 微秒）。
         ts_us: i64,
     },
@@ -583,6 +586,7 @@ fn build_rows_from_spans(
                         state: "running".to_string(),
                         duration_ms: None,
                         error_code: None,
+                        output_text: None,
                         ts_us: event.ts_us,
                     },
                 });
@@ -599,6 +603,7 @@ fn build_rows_from_spans(
                         state,
                         duration_ms,
                         error_code,
+                        output_text,
                         ..
                     } = &mut ordered[index].row
                 {
@@ -610,6 +615,10 @@ fn build_rows_from_spans(
                     *duration_ms = value.get("duration_ms").and_then(Value::as_u64);
                     *error_code = value
                         .get("error_code")
+                        .and_then(Value::as_str)
+                        .map(str::to_string);
+                    *output_text = value
+                        .get("output_text")
                         .and_then(Value::as_str)
                         .map(str::to_string);
                 }
@@ -1257,6 +1266,7 @@ mod sync_tests {
             state: state.to_string(),
             duration_ms: duration,
             error_code: None,
+            output_text: None,
             ts_us: 2,
         }
     }
@@ -1703,6 +1713,64 @@ mod tests {
             &rows[0],
             ProjectionRow::TurnHeader { state, .. } if state == "completed_success"
         ));
+    }
+
+    /// v6（z.B.011／FR-727）：工具输出正文随 `ToolCallFinished` 进入投影行；
+    /// 无正文保持 `None`（正确的空），不伪造。
+    #[test]
+    fn tool_row_carries_output_text() {
+        let events = vec![
+            event(
+                1,
+                "ToolCallStarted",
+                Some("r1"),
+                Some("TC-1"),
+                r#"{"tool_name":"read_file","exec_id":"TX-1"}"#,
+            ),
+            event(
+                2,
+                "ToolCallFinished",
+                Some("r1"),
+                Some("TC-1"),
+                r#"{"state":"completed","output_text":"line one\nline two"}"#,
+            ),
+        ];
+        let rows = build_rows(&[], &events);
+        let output = rows
+            .iter()
+            .find_map(|row| match row {
+                ProjectionRow::ToolCall { output_text, .. } => Some(output_text.clone()),
+                _ => None,
+            })
+            .expect("工具行");
+        assert_eq!(output.as_deref(), Some("line one\nline two"));
+
+        // 无 output_text：保持 None（不把缺失当空串，也不伪造）。
+        let events = vec![
+            event(
+                1,
+                "ToolCallStarted",
+                Some("r1"),
+                Some("TC-2"),
+                r#"{"tool_name":"read_file"}"#,
+            ),
+            event(
+                2,
+                "ToolCallFinished",
+                Some("r1"),
+                Some("TC-2"),
+                r#"{"state":"completed"}"#,
+            ),
+        ];
+        let rows = build_rows(&[], &events);
+        let output = rows
+            .iter()
+            .find_map(|row| match row {
+                ProjectionRow::ToolCall { output_text, .. } => Some(output_text.clone()),
+                _ => None,
+            })
+            .expect("工具行");
+        assert!(output.is_none(), "缺正文必须是 None");
     }
 
     #[test]

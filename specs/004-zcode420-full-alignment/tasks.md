@@ -194,8 +194,13 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   单测（超限丢最旧、长度不增长、`dropped` 显式标记、尾部保留最新字节）；矩阵 z.B.008
   的 GUI 转 `已对齐`（Bash 面板＋有界尾部＋执行器背压），TUI／CUI／Web 记 `部分`
   （仅输出详情，无后台任务视图）。
-  **剩余**：四端 `toolSearch` 开关透传；投影 v6（输出/发现进投影行）；1 小时生命周期
-  专测（执行器用 `Instant::now`，需注入时钟才能测，属独立重构）。
+  **子切片（2026-12-25，投影 v6）**：`ProjectionRow::ToolCall` 增 `output_text`（文本
+  工具正文／ToolSearch 的“已加载”清单），`PROJECTION_SCHEMA_VERSION` 升 6；reducer 从
+  `ToolCallFinished` 载荷取值，缺失保持 `None`；`projection.js` 常量同步为 6 并经
+  `assets.rs` 数值一致性断言，`chat.js` 的 `proj-tool` 行折叠空白后限长 120 字符呈现。
+  app 投影 34 测与 web assets 33 测通过，前端预算通过。
+  **剩余**：四端 `toolSearch` 开关透传；1 小时生命周期专测（执行器用 `Instant::now`，
+  需注入时钟才能测，属独立重构）。
   （任务认知卡：方向＝工具面是能力基线；目标＝目录与呈现对齐；判据＝目录＋预算＋失败路径；非目标＝不新增未登记工具）
 
 - [ ] ZA-013（FR-745／754／803／813）C 域权限审批：四态审批 broker、工具级权限规则、

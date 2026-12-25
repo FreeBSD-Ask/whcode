@@ -217,6 +217,14 @@ const projectionRowNode = (row) => {
       let detail = row.state ?? "?";
       if (row.error_code) detail += ` · ${row.error_code}`;
       if (row.duration_ms != null) detail += ` · ${row.duration_ms}ms`;
+      // v6（z.B.011／FR-727）：投影行携带工具正文；折叠空白并限长，保持单行紧凑。
+      if (typeof row.output_text === "string" && row.output_text.length > 0) {
+        const flat = row.output_text.replace(/\s+/g, " ").trim();
+        if (flat) {
+          detail += ` · ${flat.slice(0, 120)}`;
+          if (flat.length > 120) detail += "…";
+        }
+      }
       state.textContent = detail;
       line.append(name, state);
       return line;

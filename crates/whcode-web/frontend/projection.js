@@ -20,7 +20,7 @@
 // `whcode_app::projection::PROJECTION_SCHEMA_VERSION` 相等；漂移由 `assets.rs` 的
 // 数值一致性断言拦截，不靠人眼核对。
 
-export const PROJECTION_SCHEMA_VERSION = 5;
+export const PROJECTION_SCHEMA_VERSION = 6;
 
 // 应用结论：与 Rust `ApplyOutcome` 一一对应（含 `schema_mismatch`）。
 export const ApplyOutcome = Object.freeze({
