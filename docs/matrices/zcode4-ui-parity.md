@@ -22,7 +22,7 @@
 | 域 | 面 | 上游 4.2 证据 | 对齐 | CUI | TUI | GUI | Web | 锚点 | 许可证 | 批次 | 目标 FR／任务／Check | 复审触发 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | A 核心循环 | turn 循环与多轮工具编排 | `docs/architecture/message-flow.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 |  | 无 | 无 | 既有 FR-718—724 | 上游 turn 协议变化 |
-| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | 部分 | 不适用 | 不适用 | 不适用 | 部分 | web: `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过；`latest_file_changes` 已落（T461／Check 533：只认成功完成的 write_file／edit_file、按轮次开始序取最近、迟到旧轮不抢占、规范路径去重且 ≤32）；`completed_activity_count` 已落（只认最近一个有活动的轮次、空轮不切换、失败／拒绝／停止不计、不受预览条数限制）；`activeInputClientId`／`activeInputInterrupted` 已落（ZA-011／2026-12-23：`events.client_id`（迁移 v27）＋投影 v5＋`ProjectionDelta` 快照级承载，`projection.js` 常量同步为 5 并有逐值比较门禁）；四端身份由各端首装生成并本地持久（`whcode-app::input_client`＋装配根 `input_client_store`；Web 用 localStorage），`replacementKind` 未落 | 无 | B-V7-MIGRATE | 既有 FR-810／T439／Check 511；增量 FR-831／T461／Check 533 | 协议 schema 变化 |
+| A 核心循环 | turn 头与投影行 | `docs/v4-refactor/02-projection.md` | 已对齐 | 不适用 | 不适用 | 不适用 | 已对齐 | web: `whcode-app::projection`（行身份／delta／epoch／seq／resync 裁决／订阅端 reducer）；`/api/chat/projection` 与 `resync`；Web 前端 `projection.js` 消费 snapshot／resume／delta 并渲染投影行；Chrome 无头视觉冒烟＋CI（platform-verification 47004209406、CodeQL 47004209404）通过；`latest_file_changes` 已落（T461／Check 533）；`completed_activity_count` 已落；`activeInputClientId`／`activeInputInterrupted` 已落（迁移 v27＋投影 v5）；四端身份由各端首装生成并本地持久；`replacementKind` 已落（ZA-011／2026-12-26：`whcode-app::intent` 单一解析源＋`TurnRequest.replacement_kind` 进 `TurnStarted` 载荷＋投影 v7 用户输入行承载，Web 行显示“已编辑”，`projection.js` 常量同步为 7 并有逐值比较门禁；编辑重发经 `/api/chat/edit` 的 `original_kind` 与服务端同一解析器裁决） | 无 | 无 | 既有 FR-810／T439／Check 511；增量 FR-831／T461／Check 533 | 协议 schema 变化 |
 | A 核心循环 | 中途投喂（steer） | `apps/zcode-cli/docs/design/v2/loop/turn-steering.md`（commit 82a618d4） | 已对齐 | 不适用 | 已对齐 | 已对齐 | 已对齐 | tui: 运行中 `i` 进 Composer、Enter 入队（`SteerHandle` 有界队列 4），满队列背压；`ChatExecutor::run_streaming` 透传 `TurnRequest.steer`，收口释放；gui: 运行中普通提示入队（只触内存），`/goal` 仍按原 FIFO(8)；`GuiLlmExecutor::run_with_progress` 透传；满队列背压不清空输入；web: 运行中再次提交 `POST /api/chat/steer`（字段 `session`），背压不静默；`ServeSecurity.steer` 注册表＋`turn_intercept` 注册/清理 | 无 | 无 | FR-808／T426 | 队列语义变化 |
 | A 核心循环 | Goal 命令与继续 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `session goal` 子命令（含 `--verify-command`／`--verify`）经应用门面；tui: `/goal` 命令面复用 `whcode_app::goal::parse_command`，发出 GoalSet／GoalVerifySet／GoalResume（2026-12-22 已接）；gui: 输入拦截＋运行中有界 FIFO(8) 保序；`/goal`／`/target` 经应用门面；web: `GET/POST /api/goal` 经应用门面 | 无 | 无 | FR-818／T447／Check 519 | Goal 协议变化 |
 | A 核心循环 | 压缩摘要 | `docs/ui/chat-summary-panel.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 |  | 无 | 无 | 既有 FR-755 | 摘要策略变化 |
@@ -161,8 +161,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 33、部分 71、缺 11、有意差异 8。
-- 四端单元共 492 格：已对齐 45、部分 5、缺 44、有意差异 27、未登记 275、不适用 96。
+- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 34、部分 70、缺 11、有意差异 8。
+- 四端单元共 492 格：已对齐 46、部分 4、缺 44、有意差异 27、未登记 275、不适用 96。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

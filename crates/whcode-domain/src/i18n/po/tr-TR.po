@@ -759,7 +759,7 @@ msgid "gui.chat.send"
 msgstr "Gönder"
 
 msgid "gui.chat.slash.help"
-msgstr "Komutlar: /new /rename /archive /unarchive /delete /models /theme /help"
+msgstr "Komutlar: /new /rename /archive /unarchive /delete /models /theme /compact /side /help"
 
 msgid "gui.chat.slash.unknown"
 msgstr "Bilinmeyen komut: /{name}"

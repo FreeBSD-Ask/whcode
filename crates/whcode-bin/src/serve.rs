@@ -2625,7 +2625,9 @@ fn serve_intent_dispatch(
 ) -> Reply {
     use whcode_app::intent::ReplacementInputKind;
     let outcome: Result<serde_json::Value, WhError> = (|| {
-        let mut guard = turn_conn.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut guard = turn_conn
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         let policy = whcode_app::DefaultPolicy;
         let goal_json = |view: &whcode_app::GoalView| {
             serde_json::json!({
@@ -2634,53 +2636,46 @@ fn serve_intent_dispatch(
             })
         };
         match intent {
-            ReplacementInputKind::SendGoalCommand => match whcode_app::parse_goal_command(&prompt) {
-                whcode_app::ParsedGoal::Set { text, verify, .. } => {
-                    let view = whcode_app::set_goal_with_verify(
-                        &mut guard,
-                        &policy,
-                        actor,
-                        &session,
-                        &text,
-                        verify.as_deref(),
-                    )?;
-                    Ok(goal_json(&view))
-                }
-                whcode_app::ParsedGoal::NotGoal => {
-                    // bare objective：编辑 Goal 消息时以纯文本替换目标（4.2.0 兼容口径；
-                    // 普通发送的纯文本不会进入意图分派）。
-                    let text = prompt.trim();
-                    if text.is_empty() {
-                        return Err(WhError::invalid_state("目标不能为空"));
+            ReplacementInputKind::SendGoalCommand => {
+                match whcode_app::parse_goal_command(&prompt) {
+                    whcode_app::ParsedGoal::Set { text, verify, .. } => {
+                        let view = whcode_app::set_goal_with_verify(
+                            &mut guard,
+                            &policy,
+                            actor,
+                            &session,
+                            &text,
+                            verify.as_deref(),
+                        )?;
+                        Ok(goal_json(&view))
                     }
-                    let view = whcode_app::set_goal_with_verify(
-                        &mut guard,
-                        &policy,
-                        actor,
-                        &session,
-                        text,
-                        None,
-                    )?;
-                    Ok(goal_json(&view))
+                    whcode_app::ParsedGoal::NotGoal => {
+                        // bare objective：编辑 Goal 消息时以纯文本替换目标（4.2.0 兼容口径；
+                        // 普通发送的纯文本不会进入意图分派）。
+                        let text = prompt.trim();
+                        if text.is_empty() {
+                            return Err(WhError::invalid_state("目标不能为空"));
+                        }
+                        let view = whcode_app::set_goal_with_verify(
+                            &mut guard, &policy, actor, &session, text, None,
+                        )?;
+                        Ok(goal_json(&view))
+                    }
+                    whcode_app::ParsedGoal::SetVerify { command } => {
+                        let view = whcode_app::set_verify_command(
+                            &mut guard, &policy, actor, &session, &command,
+                        )?;
+                        Ok(goal_json(&view))
+                    }
+                    whcode_app::ParsedGoal::Resume => {
+                        let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
+                        Ok(goal_json(&view))
+                    }
+                    other => Err(WhError::invalid_state(format!(
+                        "替换意图为 Goal 命令，但内容不是合法 Goal 操作（{other:?}）"
+                    ))),
                 }
-                whcode_app::ParsedGoal::SetVerify { command } => {
-                    let view = whcode_app::set_verify_command(
-                        &mut guard,
-                        &policy,
-                        actor,
-                        &session,
-                        &command,
-                    )?;
-                    Ok(goal_json(&view))
-                }
-                whcode_app::ParsedGoal::Resume => {
-                    let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
-                    Ok(goal_json(&view))
-                }
-                other => Err(WhError::invalid_state(format!(
-                    "替换意图为 Goal 命令，但内容不是合法 Goal 操作（{other:?}）"
-                ))),
-            },
+            }
             ReplacementInputKind::ResumeGoal => {
                 let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
                 Ok(goal_json(&view))
@@ -2733,9 +2728,9 @@ fn serve_intent_dispatch(
                     "parent_session_id": session,
                 }))
             }
-            ReplacementInputKind::SendText => Err(WhError::invalid_state(
-                "内部错误：文本意图不应进入意图分派",
-            )),
+            ReplacementInputKind::SendText => {
+                Err(WhError::invalid_state("内部错误：文本意图不应进入意图分派"))
+            }
         }
     })();
     match outcome {
@@ -6577,33 +6572,46 @@ mod tests {
             )
         };
 
-        let (status, value) = dispatch(
-            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/goal 交付对齐"}}"#),
+        let (status, value) = dispatch(&format!(
+            r#"{{"session":"{SESSION}","provider":"p","prompt":"/goal 交付对齐"}}"#
+        ));
+        assert_eq!(
+            status,
+            200,
+            "Goal 命令必须落命令面：{}",
+            String::from_utf8_lossy(&value.to_string().as_bytes())
         );
-        assert_eq!(status, 200, "Goal 命令必须落命令面：{}", String::from_utf8_lossy(&value.to_string().as_bytes()));
         assert_eq!(value["intent"], "sendGoalCommand");
         assert_eq!(value["goal"]["text"], "交付对齐");
 
-        let (status, value) = dispatch(
-            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/compact"}}"#),
+        let (status, value) = dispatch(&format!(
+            r#"{{"session":"{SESSION}","provider":"p","prompt":"/compact"}}"#
+        ));
+        assert_eq!(
+            status,
+            200,
+            "手动压缩接线后必须成功：{}",
+            String::from_utf8_lossy(&value.to_string().as_bytes())
         );
-        assert_eq!(status, 200, "手动压缩接线后必须成功：{}", String::from_utf8_lossy(&value.to_string().as_bytes()));
         assert!(
             value["applied"].is_string(),
             "压缩必须回执已应用策略：{value}"
         );
 
-        let (status, value) = dispatch(
-            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/side 看看这段"}}"#),
-        );
+        let (status, value) = dispatch(&format!(
+            r#"{{"session":"{SESSION}","provider":"p","prompt":"/side 看看这段"}}"#
+        ));
         assert_eq!(
-            status, 200,
+            status,
+            200,
             "选区副会话接线后必须成功：{}",
             String::from_utf8_lossy(&value.to_string().as_bytes())
         );
         assert_eq!(value["intent"], "createSelectionSideSession");
         assert!(
-            value["session_id"].as_str().is_some_and(|id| id.starts_with("S-")),
+            value["session_id"]
+                .as_str()
+                .is_some_and(|id| id.starts_with("S-")),
             "副会话必须返回子会话 ID：{value}"
         );
         assert_eq!(value["parent_session_id"], SESSION);
@@ -6635,8 +6643,7 @@ mod tests {
             panic!("bare objective 替换 Goal 必须走命令面，不启动纯文本 turn");
         };
         assert_eq!(reply.response.status, 200);
-        let value: serde_json::Value =
-            serde_json::from_slice(&reply.response.body).expect("JSON");
+        let value: serde_json::Value = serde_json::from_slice(&reply.response.body).expect("JSON");
         assert_eq!(value["intent"], "sendGoalCommand");
         assert_eq!(value["goal"]["text"], "继续交付");
     }

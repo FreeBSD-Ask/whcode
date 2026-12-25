@@ -492,6 +492,38 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
             &self.llm.context(),
         )
     }
+
+    fn compact(&self, session_id: &str, provider: &str) -> Result<String, WhError> {
+        let mut guard = self.conn.lock_or_recover();
+        let context = self.llm.context();
+        let outcome = whcode_app::compaction::compact_now(
+            &mut guard,
+            &whcode_app::DefaultPolicy,
+            &whcode_app::actor_with_all_capabilities("gui-local"),
+            &context,
+            session_id,
+            provider,
+            None,
+            now_ms(),
+        )?;
+        Ok(format!(
+            "已压缩：{}（折叠 {} 条，provider={} model={}）",
+            outcome.applied, outcome.folded, outcome.provider, outcome.model
+        ))
+    }
+
+    fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError> {
+        let mut guard = self.conn.lock_or_recover();
+        let child = whcode_app::session::new_side_session(
+            &mut guard,
+            &whcode_app::DefaultPolicy,
+            &whcode_app::actor_with_all_capabilities("gui-local"),
+            parent_session_id,
+            objective,
+            now_ms(),
+        )?;
+        Ok(child.id)
+    }
 }
 
 /// TUI 对话流适配（ADR-087 决策 1）：同一执行器实现 [`whcode_tui::ChatExecutor`]。
@@ -577,6 +609,38 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
 
     fn profiles(&self) -> Vec<String> {
         self.profile_names()
+    }
+
+    fn compact(&self, session_id: &str, provider: &str) -> Result<String, WhError> {
+        let mut guard = self.conn.lock_or_recover();
+        let context = self.llm.context();
+        let outcome = whcode_app::compaction::compact_now(
+            &mut guard,
+            &whcode_app::DefaultPolicy,
+            &whcode_app::actor_with_all_capabilities("tui-local"),
+            &context,
+            session_id,
+            provider,
+            None,
+            now_ms(),
+        )?;
+        Ok(format!(
+            "已压缩：{}（折叠 {} 条，provider={} model={}）",
+            outcome.applied, outcome.folded, outcome.provider, outcome.model
+        ))
+    }
+
+    fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError> {
+        let mut guard = self.conn.lock_or_recover();
+        let child = whcode_app::session::new_side_session(
+            &mut guard,
+            &whcode_app::DefaultPolicy,
+            &whcode_app::actor_with_all_capabilities("tui-local"),
+            parent_session_id,
+            objective,
+            now_ms(),
+        )?;
+        Ok(child.id)
     }
 }
 

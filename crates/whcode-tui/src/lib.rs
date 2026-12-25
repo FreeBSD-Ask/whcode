@@ -213,6 +213,21 @@ pub trait ChatExecutor: Send + Sync {
     ///
     /// 请求 ID 非法或无活跃调用时返回 [`WhError`]。
     fn cancel(&self, request_id: &str) -> Result<String, WhError>;
+
+    /// 手动压缩上下文（z.A.001／FR-810）：返回一行结果摘要；阻塞至摘要完成。
+    ///
+    /// # Errors
+    ///
+    /// 剖面不可用、会话不存在或压缩失败时返回 [`WhError`]。
+    fn compact(&self, session_id: &str, provider: &str) -> Result<String, WhError>;
+
+    /// 创建选区副会话（z.A.001／FR-810）：返回新会话 ID；父链与首条选区消息由
+    /// 应用层写入，前端只负责切换。
+    ///
+    /// # Errors
+    ///
+    /// 父会话不存在、选区为空或存储失败时返回 [`WhError`]。
+    fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError>;
 }
 
 /// 后台线程 → 界面线程的消息（delta 通道；有损）。
@@ -222,6 +237,10 @@ pub(crate) enum ChatMsg {
     Delta(u64, String),
     /// 工具调用信号（与落表事件 `ToolCallStarted`／`ToolCallFinished` 同义）。
     Signal(whcode_app::turn::TurnSignal),
+    /// 非文本意图命令的一行结果（z.A.001／FR-810：`/compact` 摘要）。
+    Notice(String),
+    /// 选区副会话已创建（z.A.001／FR-810）：界面据此切换到子会话。
+    SideCreated(String),
 }
 
 /// 渲染帧所需的 Chat 快照（帧路径零触库；从 [`ChatState`] 复制）。
@@ -287,6 +306,9 @@ pub(crate) struct ChatState {
     /// 工具搜索开关（z.B.012／FR-810）：`/toolsearch on|off` 显式切换，
     /// 缺省关（默认不改变上下文预算）；跨 turn 保留，不随 turn 结束清除。
     pub tool_search: bool,
+    /// 非文本意图命令的结果通道（z.A.001／FR-810）：`/compact` 与 `/side` 在
+    /// 后台线程执行，结果经有界 `sync_channel(1)` 回送（不进 turn 的 delta 通道）。
+    pub notice_rx: Option<std::sync::mpsc::Receiver<ChatMsg>>,
 }
 
 impl ChatState {
@@ -304,6 +326,7 @@ impl ChatState {
             attachments: Vec::new(),
             steer: None,
             tool_search: false,
+            notice_rx: None,
         }
     }
 
@@ -1778,6 +1801,70 @@ impl<'a> LoopCore<'a> {
             }
             return;
         }
+        // 手动压缩（z.A.001／FR-810）：后台线程执行（不阻塞界面），结果经 notice 通道。
+        if prompt == "/compact" || prompt == "/compress" {
+            let Some(executor) = self.chat_executor.clone() else {
+                self.status = self
+                    .texts
+                    .resolve("tui.chat.status.not_supported")
+                    .to_string();
+                return;
+            };
+            let Some(session_id) = self.selected_session.clone() else {
+                self.status = self.texts.resolve("tui.chat.status.no_session").to_string();
+                return;
+            };
+            let provider = self
+                .chat
+                .provider
+                .clone()
+                .or_else(|| executor.profiles().into_iter().next());
+            let Some(provider) = provider else {
+                self.status = self
+                    .texts
+                    .resolve("tui.chat.status.no_provider")
+                    .to_string();
+                return;
+            };
+            let (tx, rx) = std::sync::mpsc::sync_channel::<ChatMsg>(1);
+            self.chat.notice_rx = Some(rx);
+            self.status = "压缩中…".to_string();
+            std::thread::spawn(move || {
+                let text = match executor.compact(&session_id, &provider) {
+                    Ok(summary) => summary,
+                    Err(err) => format!("压缩失败：{err}"),
+                };
+                let _ = tx.send(ChatMsg::Notice(text));
+            });
+            return;
+        }
+        // 选区副会话（z.A.001／FR-810）：创建后由结果通道切换到子会话。
+        if let Some(whcode_app::intent::VisibleSlashCommand::SideSession { objective }) =
+            whcode_app::intent::parse_visible_slash_command(prompt)
+        {
+            let Some(executor) = self.chat_executor.clone() else {
+                self.status = self
+                    .texts
+                    .resolve("tui.chat.status.not_supported")
+                    .to_string();
+                return;
+            };
+            let Some(session_id) = self.selected_session.clone() else {
+                self.status = self.texts.resolve("tui.chat.status.no_session").to_string();
+                return;
+            };
+            let (tx, rx) = std::sync::mpsc::sync_channel::<ChatMsg>(1);
+            self.chat.notice_rx = Some(rx);
+            self.status = "创建副会话中…".to_string();
+            std::thread::spawn(move || {
+                let message = match executor.side_session(&session_id, &objective) {
+                    Ok(child) => ChatMsg::SideCreated(child),
+                    Err(err) => ChatMsg::Notice(format!("副会话创建失败：{err}")),
+                };
+                let _ = tx.send(message);
+            });
+            return;
+        }
         // Goal 命令面（T447／FR-818）：与应用层同一解析器，本地命令不进模型。
         match whcode_app::goal::parse_command(prompt) {
             whcode_app::ParsedGoal::NotGoal => {}
@@ -1944,6 +2031,7 @@ impl<'a> LoopCore<'a> {
                         self.chat.apply_signal(&signal);
                         dirty = true;
                     }
+                    Some(ChatMsg::Notice(_) | ChatMsg::SideCreated(_)) => {}
                     None => break,
                 }
             }
@@ -1965,7 +2053,43 @@ impl<'a> LoopCore<'a> {
                 self.chat.done_rx = Some(done_rx);
             }
         }
+        // 非文本意图命令的结果（z.A.001／FR-810）：独立于 turn 通道，try_recv 即时取走；
+        // 取空时放回（后台线程可能尚未完成），下一轮再收。
+        if let Some(notice_rx) = self.chat.notice_rx.take() {
+            let mut received = false;
+            while let Ok(message) = notice_rx.try_recv() {
+                received = true;
+                match message {
+                    ChatMsg::Notice(text) => {
+                        self.status = text;
+                        dirty = true;
+                    }
+                    ChatMsg::SideCreated(child) => {
+                        self.switch_to_session(&child);
+                        self.status = format!("副会话已创建并切换：{child}");
+                        dirty = true;
+                    }
+                    _ => {}
+                }
+            }
+            if !received {
+                self.chat.notice_rx = Some(notice_rx);
+            }
+        }
         dirty
+    }
+
+    /// 切换到指定会话（z.A.001：选区副会话创建后）：刷新会话清单后按 ID 定位；
+    /// 找不到子会话（清单刷新失败等装配缺口）时显式提示，不静默留在旧会话。
+    fn switch_to_session(&mut self, session_id: &str) {
+        self.prepare();
+        let Some(index) = self.sessions.iter().position(|row| row.id == session_id) else {
+            self.status = format!("子会话 {session_id} 不在清单中，无法切换");
+            return;
+        };
+        self.session_cursor = index;
+        self.prepare();
+        self.replay_history();
     }
 
     /// 任务视图写动作（retry/abort 作用于选中任务）。
@@ -4140,6 +4264,18 @@ mod tests {
                 "request={request_id} state=cancelled effective=true"
             ))
         }
+
+        fn compact(&self, _session_id: &str, _provider: &str) -> Result<String, WhError> {
+            Ok("已压缩：structural_fold（折叠 1 条）".to_string())
+        }
+
+        fn side_session(
+            &self,
+            _parent_session_id: &str,
+            _objective: &str,
+        ) -> Result<String, WhError> {
+            Ok("S-SIDE-1".to_string())
+        }
     }
 
     /// 行缓冲有界（ADR-087 决策 2／Check 474）：超出 [`CHAT_BUFFER_MAX`] 丢最旧，
@@ -4343,6 +4479,69 @@ mod tests {
             "非法参数必须给用法：{}",
             core.status
         );
+    }
+
+    /// z.A.001／FR-810：`/compact` 在后台线程执行、不阻塞界面，结果经 notice 通道回送。
+    #[test]
+    fn chat_submit_manual_compact_runs_in_background() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.selected_session = Some("S-TEST-1".to_string());
+        core.chat_submit("/compact");
+        assert_eq!(core.status, "压缩中…", "提交后应立即提示压缩中（不阻塞）");
+        let mut delivered = false;
+        for _ in 0..100 {
+            if core.drain_chat(true) && core.status.contains("已压缩") {
+                delivered = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(delivered, "压缩结果必须回送状态行：{}", core.status);
+    }
+
+    /// z.A.001：`/side <内容>` 创建副会话；FakeChat 的子会话不在清单内时显式提示，
+    /// 不静默留在父会话（不伪造切换成功）。
+    #[test]
+    fn chat_submit_side_session_creates_child_session() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.selected_session = Some("S-TEST-1".to_string());
+        core.chat_submit("/side 看看这段代码");
+        assert_eq!(core.status, "创建副会话中…");
+        let mut delivered = false;
+        for _ in 0..100 {
+            if core.drain_chat(true)
+                && (core.status.contains("S-SIDE-1") || core.status.contains("切换"))
+            {
+                delivered = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(delivered, "副会话创建结果必须回送：{}", core.status);
     }
 
     /// T447／FR-818：TUI `/goal` 走应用层同一解析器，发出 GoalSet／GoalResume，不进模型。

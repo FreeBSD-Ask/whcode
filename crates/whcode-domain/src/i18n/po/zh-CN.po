@@ -759,7 +759,7 @@ msgid "gui.chat.send"
 msgstr "发送"
 
 msgid "gui.chat.slash.help"
-msgstr "可用命令：/new /rename /archive /unarchive /delete /models /theme /help"
+msgstr "可用命令：/new /rename /archive /unarchive /delete /models /theme /compact /side /help"
 
 msgid "gui.chat.slash.unknown"
 msgstr "未知命令：/{name}"

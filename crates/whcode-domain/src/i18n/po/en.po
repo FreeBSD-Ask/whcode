@@ -759,7 +759,7 @@ msgid "gui.chat.send"
 msgstr "Send"
 
 msgid "gui.chat.slash.help"
-msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /help"
+msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compact /side /help"
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"

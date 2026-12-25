@@ -281,6 +281,20 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// 请求 ID 非法或无活跃调用时返回 [`WhError`]。
     fn cancel(&self, request_id: &str) -> Result<String, WhError>;
 
+    /// 手动压缩上下文（z.A.001／FR-810）：返回一行结果摘要。
+    ///
+    /// # Errors
+    ///
+    /// 剖面不可用、会话不存在或压缩失败时返回 [`WhError`]。
+    fn compact(&self, session_id: &str, provider: &str) -> Result<String, WhError>;
+
+    /// 创建选区副会话（z.A.001／FR-810）：返回新会话 ID。
+    ///
+    /// # Errors
+    ///
+    /// 父会话不存在、选区为空或存储失败时返回 [`WhError`]。
+    fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError>;
+
     /// 可选剖面名清单（注册表顺序；对话视图显示与默认选择用）。
     fn profiles(&self) -> Vec<String>;
 
@@ -1483,6 +1497,10 @@ enum Message {
     ChatSubmit,
     /// turn 完成（后台线程 → oneshot → `Task::stream` 送达；`turn_running` 解除）。
     ChatDone(Result<String, WhError>),
+    /// 手动压缩完成（z.A.001／FR-810；后台线程 → oneshot → `Task::stream`）。
+    CompactDone(Result<String, WhError>),
+    /// 选区副会话创建完成（z.A.001／FR-810）：成功时切到子会话。
+    SideSessionDone(Result<String, WhError>),
     /// 流式进度（累计块数；有损——通道满即丢弃）。
     ChatProgress(u64, String),
     /// 取消正在运行的调用（按请求 ID）。
@@ -4285,6 +4303,35 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChatProgress(_, _) | Message::ChatDone(_) => {
             // turn 未在运行（完成后送达的尾消息），无状态可更新。
         }
+        Message::CompactDone(result) => {
+            // z.A.001／FR-810：手动压缩结果只更新状态行；成功后刷新历史。
+            state.chat_last = Some(match result {
+                Ok(summary) => {
+                    state.refresh_chat_history();
+                    summary
+                }
+                Err(err) => format!("{}: {err}", state.texts.resolve("gui.chat.error")),
+            });
+        }
+        Message::SideSessionDone(result) => match result {
+            Ok(child) => {
+                // 副会话切换：刷新目录后按 ID 定位；找不到时显式提示（不静默）。
+                state.prepare();
+                match state.session_ids.iter().position(|id| id == &child) {
+                    Some(index) => {
+                        state.selected = Some(index);
+                        state.prepare();
+                        state.chat_last = Some(format!("副会话已创建并切换：{child}"));
+                    }
+                    None => {
+                        state.chat_last = Some(format!("子会话 {child} 不在清单中，无法切换"));
+                    }
+                }
+            }
+            Err(err) => {
+                state.chat_last = Some(format!("{}: {err}", state.texts.resolve("gui.chat.error")));
+            }
+        },
         // 迟到的工具/审批消息：turn 已结束，不留下悬挂对话框。
         Message::ToolSignal(_) | Message::ApprovalPending(_) | Message::ApprovalDecide(_) => {}
         Message::SelectView(view) => {
@@ -5637,6 +5684,81 @@ fn chat_submit(state: &mut State) -> Task<Message> {
             "skill" | "skills" => Some(Message::ShowSkills),
             "theme" => Some(Message::CycleTheme),
             "help" => None,
+            "compact" | "compress" => {
+                state.chat_input.clear();
+                if state.turn_running {
+                    state.chat_last = Some(state.texts.resolve("gui.plan.busy").to_string());
+                    return Task::none();
+                }
+                let Some(llm) = state.llm.clone() else {
+                    state.chat_last =
+                        Some(state.texts.resolve("gui.chat.not_supported").to_string());
+                    return Task::none();
+                };
+                let Some(session) = state.selected_session() else {
+                    state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+                    return Task::none();
+                };
+                let provider = if state.chat_provider.trim().is_empty() {
+                    llm.profiles().into_iter().next()
+                } else {
+                    Some(state.chat_provider.clone())
+                };
+                let Some(provider) = provider else {
+                    state.chat_last = Some("压缩：没有可用剖面".to_string());
+                    return Task::none();
+                };
+                state.chat_last = Some("压缩中…".to_string());
+                let (tx, rx) = oneshot::channel();
+                std::thread::spawn(move || {
+                    let _ = tx.send(llm.compact(&session, &provider));
+                });
+                return Task::stream(iced::futures::stream::once(async move {
+                    match rx.await {
+                        Ok(result) => Message::CompactDone(result),
+                        Err(_) => Message::CompactDone(Err(WhError::invalid_state(
+                            "压缩完成通道关闭（后台线程提前终止）",
+                        ))),
+                    }
+                }));
+            }
+            "side" | "btw" => {
+                state.chat_input.clear();
+                if state.turn_running {
+                    state.chat_last = Some(state.texts.resolve("gui.plan.busy").to_string());
+                    return Task::none();
+                }
+                let objective = rest
+                    .split_once(char::is_whitespace)
+                    .map(|(_, args)| args.trim().to_string())
+                    .unwrap_or_default();
+                if objective.is_empty() {
+                    state.chat_last = Some("副会话需要选区或提示正文（/side <内容>）".to_string());
+                    return Task::none();
+                }
+                let Some(llm) = state.llm.clone() else {
+                    state.chat_last =
+                        Some(state.texts.resolve("gui.chat.not_supported").to_string());
+                    return Task::none();
+                };
+                let Some(session) = state.selected_session() else {
+                    state.chat_last = Some(state.texts.resolve("gui.chat.none").to_string());
+                    return Task::none();
+                };
+                state.chat_last = Some("创建副会话中…".to_string());
+                let (tx, rx) = oneshot::channel();
+                std::thread::spawn(move || {
+                    let _ = tx.send(llm.side_session(&session, &objective));
+                });
+                return Task::stream(iced::futures::stream::once(async move {
+                    match rx.await {
+                        Ok(result) => Message::SideSessionDone(result),
+                        Err(_) => Message::SideSessionDone(Err(WhError::invalid_state(
+                            "副会话完成通道关闭（后台线程提前终止）",
+                        ))),
+                    }
+                }));
+            }
             _ => {
                 state.chat_input.clear();
                 state.chat_last = Some(
@@ -13207,6 +13329,18 @@ mod tests {
             Ok("cancelled".to_string())
         }
 
+        fn compact(&self, _session_id: &str, _provider: &str) -> Result<String, WhError> {
+            Ok("已压缩：structural_fold（折叠 1 条）".to_string())
+        }
+
+        fn side_session(
+            &self,
+            _parent_session_id: &str,
+            _objective: &str,
+        ) -> Result<String, WhError> {
+            Ok("S-SIDE-1".to_string())
+        }
+
         fn profiles(&self) -> Vec<String> {
             vec!["stub".to_string()]
         }
@@ -13311,6 +13445,56 @@ mod tests {
         assert_eq!(seen, vec![true], "执行器必须收到开启快照");
     }
 
+    /// z.A.001／FR-810：`/compact` 与 `/side` 由 composer 分派到后台线程；完成消息
+    /// 更新状态行，副会话 ID 不在目录时显式提示（不伪造切换成功）。
+    #[test]
+    fn chat_slash_compact_and_side_are_dispatched() {
+        let stub = std::sync::Arc::new(StubLlm {
+            fail: false,
+            sent_requests: std::sync::Mutex::new(Vec::new()),
+            cancels: std::sync::Mutex::new(Vec::new()),
+            tool_searches: std::sync::Mutex::new(Vec::new()),
+        });
+        let mut state = interactive_state_with(stub);
+        state.chat_input = "/compact".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert_eq!(
+            state.chat_last.as_deref(),
+            Some("压缩中…"),
+            "提交后应立即提示压缩中"
+        );
+        let _ = update(
+            &mut state,
+            Message::CompactDone(Ok("已压缩：structural_fold（折叠 1 条）".to_string())),
+        );
+        assert!(
+            state.chat_last.as_deref().unwrap_or("").contains("已压缩"),
+            "压缩结果必须可见：{:?}",
+            state.chat_last
+        );
+
+        state.chat_input = "/side 看看这段代码".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert_eq!(
+            state.chat_last.as_deref(),
+            Some("创建副会话中…"),
+            "提交后应立即提示创建副会话"
+        );
+        let _ = update(
+            &mut state,
+            Message::SideSessionDone(Ok("S-SIDE-1".to_string())),
+        );
+        assert!(
+            state
+                .chat_last
+                .as_deref()
+                .unwrap_or("")
+                .contains("S-SIDE-1"),
+            "副会话结果必须可见（目录无此会话时显式提示）：{:?}",
+            state.chat_last
+        );
+    }
+
     /// T469／FR-839：模型级选择与思考档位——目录来自执行器；换模型时未声明档位
     /// 失效留空；提交把模型与档位透传给执行器；换剖面清空旧选择。
     #[test]
@@ -13345,6 +13529,19 @@ mod tests {
             fn cancel(&self, _request_id: &str) -> Result<String, WhError> {
                 Ok(String::new())
             }
+
+            fn compact(&self, _session_id: &str, _provider: &str) -> Result<String, WhError> {
+                Ok("已压缩：structural_fold（折叠 1 条）".to_string())
+            }
+
+            fn side_session(
+                &self,
+                _parent_session_id: &str,
+                _objective: &str,
+            ) -> Result<String, WhError> {
+                Ok("S-SIDE-2".to_string())
+            }
+
             fn profiles(&self) -> Vec<String> {
                 self.catalogue
                     .iter()

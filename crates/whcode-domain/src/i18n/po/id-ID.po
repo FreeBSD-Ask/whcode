@@ -759,7 +759,7 @@ msgid "gui.chat.send"
 msgstr "Kirim"
 
 msgid "gui.chat.slash.help"
-msgstr "Perintah: /new /rename /archive /unarchive /delete /models /theme /help"
+msgstr "Perintah: /new /rename /archive /unarchive /delete /models /theme /compact /side /help"
 
 msgid "gui.chat.slash.unknown"
 msgstr "Perintah tidak dikenal: /{name}"

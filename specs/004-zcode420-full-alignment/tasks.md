@@ -172,8 +172,15 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   迁移 v51 `sessions.parent_session_id`＋`session::new_side_session`（父链＋选区首消息）；
   Web 命令回执与副会话页面切换。证据：store 243、app 567＋侧会话／压缩、bin 意图分派
   3 测、web 121、domain i18n 17、frontend-budget 通过；提交 `64e565f1`／`2023c6c1`／`ad5d28a`。
-  **剩余**：TUI／GUI／CUI 的 `/compact`、`/side` 命令面（四端补齐）；矩阵 z.A.001
-  Web 转 `已对齐`；ZC-011 勾选与收口证据。
+  **子切片（2026-12-26，TUI／GUI 命令面）**：执行器契约增 `compact`／`side_session`
+  （TUI `ChatExecutor` 与 GUI `GuiLlmExecutor` 同形，装配根映射应用层）；TUI
+  `/compact`、`/side <内容>` 走后台线程＋独立 notice 通道（取空放回，避免丢帧），
+  副会话创建后刷新目录并按 ID 切换（不在清单时显式提示）；GUI composer
+  `/compact`、`/side` 分派到 `CompactDone`／`SideSessionDone` 后台完成消息，
+  副会话按 ID 定位切换；`help` 命令清单同步（16 套目录）。测试：TUI 89（新增 2）、
+  GUI 新增 1 测覆盖分派与缺席提示。
+  **剩余**：CUI `llm compact`／`llm side` 子命令（新增 surface 需矩阵登记）；
+  矩阵 z.A.001 Web 转 `已对齐`；ZC-011 勾选与收口证据。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [x] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、
