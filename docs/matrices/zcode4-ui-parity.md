@@ -29,7 +29,7 @@
 | A 核心循环 | Prompt Snapshot 与上下文组成 | `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 |  | 无 | 无 | FR-810／T439 | 上下文协议变化 |
 | B 工具系统 | 内建工具全家桶 | `apps/zcode-cli/docs/usage/04-tools.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 |  | 无 | 无 | 既有 FR-725—729 | 工具目录变化 |
 | B 工具系统 | 工具调用卡 | `docs/ui/tool-display-rendering.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `events` 行式文本：工具名／执行 ID／状态／耗时／输出摘要（`tool_call_text`）；tui: 转写行 `ChatRow::Tool`：状态／耗时／输出（摘要或 `output_text`）；gui: `ToolCard` 卡片：状态／耗时／错误码／输出（`output_text` 优先，diff 折叠独立）；web: `chat.js` 工具卡：状态／错误码／输出（`output_text` 优先，`<pre>` 保留换行） | 无 | 无 | 既有 FR-743 | 卡片状态机变化 |
-| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-814／T443／Check 515；增量 FR-832／T462／Check 534；设计档案 `docs/analysis/background-shell-tasks-design-2026-12-08.md` | 后台任务语义变化 |
+| B 工具系统 | 后台 Bash 与输出详情 | `docs/background-bash-output-details.md` | 部分 | 部分 | 部分 | 已对齐 | 部分 | cui: 输出详情经工具卡行式文本；无后台任务视图；tui: 输出详情经转写行；无后台任务视图；gui: `SidePaneTab::Bash`：有界尾部（折叠 3 行／展开 64 行）、终态显式；执行器 4 在途背压、8 MiB 缓冲上限（单测覆盖）、1 小时生命周期；web: 输出详情经工具卡 `<pre>`；无后台任务端点／视图 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515；增量 FR-832／T462／Check 534；设计档案 `docs/analysis/background-shell-tasks-design-2026-12-08.md` | 后台任务语义变化 |
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | 部分 | 部分 | 已对齐 | 已对齐 | 已对齐 | cui: 无 diff 视图（行式文本）；工具卡文本呈现 diff 摘要；tui: `ViewId::Diff` 经 `whcode_app::diff_fold`：变更行全保留、上下文折叠 3 行、行文本二次脱敏；gui: 工具卡内联 diff 折叠＋`diff_fold` 脱敏；side diff 同口径；web: `/api/diff` 服务端折叠＋脱敏；`app.js` 默认折叠 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | 部分 | 不适用 | 不适用 | 未登记 | 未登记 | gui: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线；web: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 模型面 64 KiB（`bound_output`）＋展示面 2 KiB（`display_text`／`display_value`）＋行内摘要 200 字符；tui: 展示面 2 KiB 事件载荷＋转写行摘要（`tui.chat.tool.output`）；gui: 展示面 2 KiB 事件载荷＋卡片输出前 200 字符；web: 展示面 2 KiB 事件载荷＋卡片 `<pre>` 直显（CSS 限高） | 无 | 无 | 既有 FR-757 | 预算修订 |
@@ -162,7 +162,7 @@
 
 <!-- ui-matrix:stats:begin -->
 - 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 32、部分 72、缺 11、有意差异 8。
-- 四端单元共 492 格：已对齐 40、部分 6、缺 44、有意差异 27、未登记 279、不适用 96。
+- 四端单元共 492 格：已对齐 41、部分 9、缺 44、有意差异 27、未登记 275、不适用 96。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

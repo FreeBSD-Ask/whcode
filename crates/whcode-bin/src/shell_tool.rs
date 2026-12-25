@@ -980,4 +980,27 @@ mod tests {
         drop(governance);
         let _ = std::fs::remove_dir_all(&ws);
     }
+
+    /// z.B.008／FR-814：输出缓冲有界（8 MiB），超限丢最旧并显式标记；tail 保留末尾字节。
+    #[test]
+    fn tail_buffer_is_bounded_and_keeps_the_tail() {
+        let mut buffer = TailBuffer {
+            bytes: std::collections::VecDeque::new(),
+            dropped: false,
+        };
+        buffer.push(&vec![b'a'; MAX_TASK_OUTPUT_BYTES]);
+        assert_eq!(buffer.bytes.len(), MAX_TASK_OUTPUT_BYTES, "达到上限");
+        assert!(!buffer.dropped, "未超限不得标记丢弃");
+
+        buffer.push(b"xyz");
+        assert_eq!(
+            buffer.bytes.len(),
+            MAX_TASK_OUTPUT_BYTES,
+            "超限后长度不得增长（有界）"
+        );
+        assert!(buffer.dropped, "超限必须显式标记");
+        let (text, truncated) = buffer.tail(3);
+        assert_eq!(text, "xyz", "尾部保留最新字节");
+        assert!(truncated, "发生丢弃即视为截断");
+    }
 }
