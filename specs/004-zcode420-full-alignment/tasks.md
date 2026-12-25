@@ -105,7 +105,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 
 > 每域一个批次，文件所有权见 plan.md §5。面完成即更新矩阵；无证据保持 `部分`。
 
-- [ ] ZA-011（FR-810／811／812／831／832／834／835）A 域核心循环：turn 循环、投影行、steer、
+- [ ] ZA-011（FR-808／810／811／812／831／832／834／835）A 域核心循环：turn 循环、投影行、steer、
   压缩摘要、Prompt Snapshot 与上下文组成。**落点**：`whcode-app::{session,projection,context}`。
   **验收证据形态**：每面正反测试、迟到帧／gap／epoch、投影 schema 版本同步；矩阵四端更新。
   **状态**：进行中（2026-12-22）：已完成两个子切片，A 域尚未收口，矩阵面保持 `部分`。
@@ -132,7 +132,15 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   与 `whcode-app::prompt_snapshot`（64 KiB 上限、只存 system 段、读取失败按无快照降级并留诊断）；
   turn 层把 system 拆为静态前缀与动态公告，静态段仅在快照不适用时记录、适用时逐字节复用；
   压缩应用成功后清除、分叉复制父行、导出排除；四端夹具同步。app 8 测与 store 快照测试全绿。
-  **剩余**：steer UI 队列、四端状态登记。
+  **子切片（2026-12-25，steer 后端队列）**：`whcode-app::steer::SteerRegistry`（进程内
+  `session_id → SteerHandle`，活跃 turn 受 `MAX_ACTIVE_TURNS` 上界，随 worker 退出清理、
+  不跨 turn 保留）＋`ServeSecurity.steer` 装配＋`turn_intercept` 派发时注册／`SteerGuard`
+  清理＋`POST /api/chat/steer`（空文本／满队列／无活跃 turn 一律 `invalid_state` 400，
+  背压不丢已有）；`SteerHandle` 新增公开 `len`／`is_empty`。app 6 测＋serve 端点 1 测全绿。
+  **纠正**：steer 的目标 FR 是 FR-808（此前 `z.A.002` 错绑 FR-811／833，已在本行补正，
+  `fr_scope` 同步加入 808）。
+  **剩余**：四端 steer UI（Web／TUI／GUI 运行中输入入队与背压提示；CUI 无 Composer，
+  按“不适用”或有意差异登记）、四端状态登记。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、

@@ -299,6 +299,10 @@ struct ServeSecurity {
     /// Web 写请求幂等台账（T439／FR-810）：同 `commandId` 重放原响应。
     /// `Mutex` 只提供单线程循环内的内部可变性，无跨线程竞争、不新增线程。
     dedup: Mutex<api::CommandLedger>,
+    /// 会话级中途投喂队列注册表（z.A.002／FR-808，ADR-100）：turn 工作线程派发时
+    /// 注册队列、结束时清理；`POST /api/chat/steer` 按会话取同一队列投喂。`Arc`
+    /// 让 turn worker 与路由共用同一注册表，满足跨线程共享（与 `llm`／`approvals` 同口径）。
+    steer: whcode_app::steer::SharedSteerRegistry,
 }
 
 /// Web 审批面装配：策略在启动时解析一次（配置 → 内置 shell=ask → 本地已存规则），
@@ -349,6 +353,7 @@ impl ServeSecurity {
                 answers: whcode_app::approval::InteractiveApprovals::new(),
             }),
             dedup: Mutex::new(api::CommandLedger::new()),
+            steer: whcode_app::steer::shared(),
         }
     }
 }
@@ -544,6 +549,7 @@ fn serve_web(
         llm: Arc::new(ServeLlm::from_env(workspace)?.with_subagents()),
         approvals,
         dedup: Mutex::new(api::CommandLedger::new()),
+        steer: whcode_app::steer::shared(),
     };
     serve_loop(
         listener,
@@ -2359,6 +2365,15 @@ fn respond_dispatch(
             return reply;
         }
     }
+    // 中途投喂（z.A.002／FR-808，ADR-100）：turn 运行期间前端把新输入投喂进该会话队列。
+    // 认证与 Origin 先行（与 turn 同口径）；不触库，取会话活跃 turn 的队列并 send。
+    // 队列满／空文本→背压拒绝；该会话无活跃 turn→拒绝（不把它当新 turn 的起点）。
+    if request.method == Method::Post && route_path == "/api/chat/steer" {
+        if let Err(error) = check_request_guards(security, request) {
+            return Reply::plain(api::error_response(&error));
+        }
+        return steer_route(security, request);
+    }
     // 认证与 Origin 必须先于 turn 拦截（P0 安全修复，ADR-023）：拦截分支会写库并消耗
     // LLM 凭据，而 `api::handle_request_with_llm` 的守卫在其路由内部——不前置就存在
     // “启用认证仍能触发 turn”的绕过。判据与 api 路由同源、错误信封同一（不自造文案），
@@ -2380,6 +2395,7 @@ fn respond_dispatch(
             request,
             active_turns,
             attachments,
+            &security.steer,
         ) {
             TurnIntercept::Pending(reply) => return reply,
             TurnIntercept::Busy(response) => return Reply::plain(response),
@@ -2557,7 +2573,47 @@ const TURN_PROGRESS_CAPACITY: usize = 64;
 /// turn 工作线程拦截（ADR-058 §2.2）：解析并构造 turn 请求 → 原子占用槽位 →
 /// spawn 工作线程（增量经有损通道回传、完成经 mpsc 保证送达）；解析失败 →
 /// Passthrough（api 路由给出同一错误信封）；槽位已满 → 503 `backpressure`（不排队）；
+/// 中途投喂端点（z.A.002／FR-808，ADR-100）：把前端在 turn 运行中提交的文本投喂进该
+/// 会话的活跃 turn 队列。语义：空文本／队列已满→背压拒绝（不阻塞、不丢已有）；
+/// 该会话无活跃 turn→拒绝（不是把投喂当新 turn 的起点）。错误信封与 api 路由同源。
+fn steer_route(security: &ServeSecurity, request: &api::HttpRequest) -> Reply {
+    let empty_error = WhError::invalid_state("投喂请求体非法");
+    let Ok(body) = api::json_body(request) else {
+        return Reply::plain(api::error_response(&empty_error));
+    };
+    let Some(session) = body
+        .get("sessionId")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+    else {
+        return Reply::plain(api::error_response(&WhError::invalid_state(
+            "投喂请求缺少会话标识",
+        )));
+    };
+    let text = body
+        .get("text")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    let Some(handle) = security.steer.handle(session) else {
+        return Reply::plain(api::error_response(&WhError::invalid_state(
+            "该会话没有进行中的 turn",
+        )));
+    };
+    match handle.send(text) {
+        Ok(()) => Reply::plain(HttpResponse {
+            status: 200,
+            headers: vec![("content-type".to_string(), "application/json".to_string())],
+            body: br#"{"ok":true}"#.to_vec(),
+        }),
+        Err(error) => Reply::plain(api::error_response(&error)),
+    }
+}
+
 /// spawn 失败 → 释放槽位并 Passthrough（极端场景回退同步，语义不丢）。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "8 个参数是正交的请求上下文（连接、身份、安全、工作区、请求、槽位、附件、投喂队列）；收敛为结构体属独立重构，与 respond 同形"
+)]
 fn turn_intercept(
     turn_conn: &Arc<Mutex<Connection>>,
     actor: &whcode_app::Actor,
@@ -2566,6 +2622,7 @@ fn turn_intercept(
     request: &api::HttpRequest,
     active_turns: &Arc<AtomicUsize>,
     attachments: Option<&Arc<Mutex<whcode_web::attachments::AttachmentStash>>>,
+    steer: &whcode_app::steer::SharedSteerRegistry,
 ) -> TurnIntercept {
     let Ok(body) = api::json_body(request) else {
         return TurnIntercept::Passthrough;
@@ -2575,7 +2632,7 @@ fn turn_intercept(
     };
     // 单一构造器（ADR-058 §2.7）：与 `api` 同步路由共用同一份字段映射，避免两份漂移。
     // 附件 ID 在锁内解析为内联字节（T463／ADR-128），turn 构造完成后释放锁。
-    let turn_request = {
+    let mut turn_request = {
         let guard =
             attachments.map(|stash| stash.lock().unwrap_or_else(|poison| poison.into_inner()));
         match api::turn_request_from_body(&body, workspace_root, guard.as_deref()) {
@@ -2606,6 +2663,12 @@ fn turn_intercept(
     let request_id = turn_request.request_id.clone();
     let stash = attachments.cloned();
     let stash_session = session.clone();
+    // z.A.002／FR-808（ADR-100）：turn 派发时登记投喂队列并注入 turn；前端在生成中
+    // 再次提交时经 `POST /api/chat/steer` 取同一队列投喂。队列随 worker 退出清理
+    // （`SteerGuard`，含 panic），不跨 turn 保留。注册在占槽之后、spawn 之前。
+    let steer_for_worker = Arc::clone(steer);
+    turn_request.steer = Some(steer.register(session.clone()));
+    let steer_session = session.clone();
     let worker = std::thread::Builder::new()
         .name("turn-worker".to_string())
         .spawn(move || {
@@ -2617,6 +2680,21 @@ fn turn_intercept(
                 }
             }
             let _slot = SlotGuard(slot);
+            // 投喂队列随 worker 退出清理（含 panic）：turn 结束后队列作废，
+            // 前端再投喂会拿到“无活跃 turn”而不是塞进已结束 turn。
+            struct SteerGuard {
+                steer: whcode_app::steer::SharedSteerRegistry,
+                session: String,
+            }
+            impl Drop for SteerGuard {
+                fn drop(&mut self) {
+                    self.steer.clear(&self.session);
+                }
+            }
+            let _steer_guard = SteerGuard {
+                steer: steer_for_worker,
+                session: steer_session,
+            };
             let llm = llm.context();
             let mut connection = conn.lock_or_recover();
             // 审批闸门（T257／FR-745）：审计与“记住规则”直接写 turn 自身的连接
@@ -3687,7 +3765,7 @@ mod tests {
         finalize_subagent_completion, find_subsequence, header_content_length, judge_request,
         origin_allowlist, panels_route, parse_projection_resync, prepare_tls, reason,
         render_response, resolve_inbound_mode, respond, run_automation_tick, serve_approval_policy,
-        serve_loop, serve_now_ms, serve_ssh, subagent_session_id, turn_intercept,
+        serve_loop, serve_now_ms, serve_ssh, steer_route, subagent_session_id, turn_intercept,
         turn_stream_frames,
     };
     use crate::tls;
@@ -4418,6 +4496,55 @@ mod tests {
         );
     }
 
+    /// steer 端点（z.A.002／FR-808，ADR-100）：已登记队列投喂成功并进入同一队列；
+    /// 无活跃 turn、空文本、满队列一律 `invalid_state` 400（背压，不阻塞、不丢已有）。
+    #[test]
+    fn steer_route_accepts_registered_queue_and_backpressures() {
+        let security = ServeSecurity::loopback();
+        let request = |session: &str, text: &str| {
+            let body = format!("{{\"sessionId\":\"{session}\",\"text\":\"{text}\"}}");
+            let raw = format!(
+                "POST /api/chat/steer HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            api::parse_request(&raw_request(&raw)).expect("解析请求")
+        };
+
+        // 无活跃 turn：拒绝，不把投喂当新 turn 的起点。
+        let reply = steer_route(&security, &request("S-1", "x"));
+        assert_eq!(reply.response.status, 400, "无活跃 turn 必须拒绝");
+        let envelope: serde_json::Value =
+            serde_json::from_slice(&reply.response.body).expect("JSON");
+        assert_eq!(envelope["code"], "invalid_state");
+
+        // 登记队列：投喂成功，且进入 turn 侧同一队列（长度证明同一队列）。
+        let handle = security.steer.register("S-2");
+        let reply = steer_route(&security, &request("S-2", "纠偏"));
+        assert_eq!(reply.response.status, 200);
+        assert_eq!(handle.len(), 1, "端点与 turn 必须看到同一队列");
+
+        // 空文本：拒绝（与 turn 内 send 同口径），不入队。
+        let reply = steer_route(&security, &request("S-2", "   "));
+        assert_eq!(reply.response.status, 400, "空文本必须拒绝");
+        assert_eq!(handle.len(), 1, "空文本不得入队");
+
+        // 满队列：背压拒绝，已有条目保留（长度不再增长）。
+        while handle.len() < whcode_app::turn::STEER_QUEUE_CAPACITY {
+            let index = handle.len();
+            handle.send(format!("t{index}")).expect("填满队列");
+        }
+        let reply = steer_route(&security, &request("S-2", "第五"));
+        assert_eq!(reply.response.status, 400, "满队列必须背压");
+        let envelope: serde_json::Value =
+            serde_json::from_slice(&reply.response.body).expect("JSON");
+        assert_eq!(envelope["code"], "invalid_state");
+        assert_eq!(
+            handle.len(),
+            whcode_app::turn::STEER_QUEUE_CAPACITY,
+            "背压不得丢已有条目（满容量保持不变；FIFO 保序见 turn 的 handle 测试）"
+        );
+    }
+
     /// P0 安全回归：turn 拦截会写库并消耗 LLM 凭据，认证与 Origin 必须在拦截之前
     /// （ADR-023）。三项断言分别覆盖：缺 Bearer 拒绝、非允许 Origin 拒绝、持合法
     /// Bearer 仍走拦截——拒绝路径一律不得 spawn turn（`turn_pending` 为 `None`）。
@@ -4521,14 +4648,16 @@ mod tests {
             body.len()
         ));
         let request = api::parse_request(&raw).expect("解析请求");
+        let security = wired_security(false, None);
         let intercept = turn_intercept(
             &dummy_turn_conn(),
             &actor_with_all_capabilities("tester"),
-            &wired_security(false, None),
+            &security,
             None,
             &request,
             &slots,
             None,
+            &security.steer,
         );
         match intercept {
             TurnIntercept::Busy(response) => {
@@ -4559,14 +4688,16 @@ mod tests {
             body.len()
         ));
         let request = api::parse_request(&raw).expect("解析请求");
+        let security = wired_security(false, None);
         let reply = turn_intercept(
             &dummy_turn_conn(),
             &actor_with_all_capabilities("tester"),
-            &wired_security(false, None),
+            &security,
             None,
             &request,
             &slots,
             None,
+            &security.steer,
         );
         let TurnIntercept::Pending(mut reply) = reply else {
             panic!("LLM 已接线必须转入工作线程");
@@ -6128,9 +6259,16 @@ mod tests {
         // ── 拦截路径：turn_intercept → TurnPending → drain_turn_pending 收敛信封──
         let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "拦截路径")));
         let slots = turn_slots();
-        let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
-        else {
+        let TurnIntercept::Pending(mut reply) = turn_intercept(
+            &turn_conn,
+            &actor,
+            &security,
+            None,
+            &request,
+            &slots,
+            None,
+            &security.steer,
+        ) else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
         let pending = reply.turn_pending.take().expect("通道组");
@@ -6537,9 +6675,16 @@ mod tests {
         );
         let request = api::parse_request(&llm_run_request(&body)).expect("解析请求");
         let slots = turn_slots();
-        let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
-        else {
+        let TurnIntercept::Pending(mut reply) = turn_intercept(
+            &turn_conn,
+            &actor,
+            &security,
+            None,
+            &request,
+            &slots,
+            None,
+            &security.steer,
+        ) else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
         let pending = reply.turn_pending.take().expect("通道组");
@@ -6742,6 +6887,7 @@ mod tests {
             &warm_request,
             &slots,
             None,
+            &warm_security.steer,
         ) else {
             panic!("预热 turn 必须转入工作线程拦截");
         };
@@ -6764,9 +6910,16 @@ mod tests {
                 return;
             }
         };
-        let TurnIntercept::Pending(mut reply) =
-            turn_intercept(&turn_conn, &actor, &security, None, &request, &slots, None)
-        else {
+        let TurnIntercept::Pending(mut reply) = turn_intercept(
+            &turn_conn,
+            &actor,
+            &security,
+            None,
+            &request,
+            &slots,
+            None,
+            &security.steer,
+        ) else {
             panic!("LLM 已接线必须转入工作线程拦截");
         };
         let pending = reply.turn_pending.take().expect("通道组");

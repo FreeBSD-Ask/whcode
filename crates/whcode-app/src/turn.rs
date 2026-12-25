@@ -141,6 +141,19 @@ impl SteerHandle {
     fn drain_one(&self) -> Option<String> {
         self.queue.lock().ok()?.pop_front()
     }
+
+    /// 当前排队条数（有界，≤ [`STEER_QUEUE_CAPACITY`]）：供前端显示队列深度与
+    /// 背压判定。锁中毒按空队列上报（不阻断调用方）。
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.queue.lock().map(|queue| queue.len()).unwrap_or(0)
+    }
+
+    /// 队列是否为空。
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
 }
 
 // TurnRequest 派生 PartialEq/Eq 所需：按队列内容比较（各自 clone 后比，避免双锁死锁）。
