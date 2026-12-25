@@ -356,6 +356,7 @@ impl ChatState {
                 state,
                 side_effect,
                 output_value,
+                output_text,
                 error_code,
                 duration_ms,
             } => (
@@ -366,6 +367,7 @@ impl ChatState {
                     "state": state,
                     "side_effect": side_effect,
                     "output_value": output_value,
+                    "output_text": output_text,
                     "error_code": error_code,
                     "duration_ms": duration_ms,
                 }),
@@ -474,7 +476,8 @@ fn chat_row_text(row: &ChatRow, texts: &I18n) -> Option<String> {
                         ("duration", &event.duration_ms.unwrap_or(0).to_string()),
                     ],
                 );
-                if let Some(output) = &event.output {
+                let detail = event.output.as_ref().or(event.output_text.as_ref());
+                if let Some(output) = detail {
                     line.push_str(" · ");
                     line.push_str(
                         &texts.resolve_fmt("tui.chat.tool.output", &[("output", output)]),

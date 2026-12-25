@@ -22,6 +22,8 @@ use serde_json::Value;
 pub const MAX_TOOL_FIELD_CHARS: usize = 64;
 /// 输出摘要的展示上限（字符）。
 pub const MAX_TOOL_OUTPUT_CHARS: usize = 200;
+/// 输出详情的展示上限（字符；事件载荷写入时已按 2 KiB 字节有界，这里再加字符上界）。
+pub const MAX_TOOL_OUTPUT_DETAIL_CHARS: usize = 2048;
 /// 错误码的展示上限（字符）。
 pub const MAX_TOOL_ERROR_CHARS: usize = 64;
 
@@ -45,6 +47,8 @@ pub struct ToolCallEvent {
     pub duration_ms: Option<u64>,
     /// 输出摘要（已折叠空白并截断）。
     pub output: Option<String>,
+    /// 输出详情（文本工具正文；有界、保留换行，供卡片折叠显示）。
+    pub output_text: Option<String>,
     /// 错误码（稳定码，不插值凭据）。
     pub error: Option<String>,
     /// turn 内轮次。
@@ -91,6 +95,7 @@ pub fn describe_diagnosed(
             duration_ms: object.get("duration_ms").and_then(Value::as_u64),
             output: text_field(object.get("output_value"), MAX_TOOL_OUTPUT_CHARS)
                 .map(|text| crate::panels::summarize(&text)),
+            output_text: text_field(object.get("output_text"), MAX_TOOL_OUTPUT_DETAIL_CHARS),
             error: text_field(object.get("error_code"), MAX_TOOL_ERROR_CHARS),
             iteration: object.get("iteration").and_then(Value::as_u64),
         }),
@@ -152,6 +157,30 @@ mod tests {
         assert!(
             output.chars().count() <= MAX_TOOL_OUTPUT_CHARS + 1,
             "含省略号的有界摘要"
+        );
+    }
+
+    #[test]
+    fn output_detail_is_preserved_and_bounded_for_text_tools() {
+        let payload = r#"{"kind":"ToolCallFinished","tool_call_id":"call-1","state":"completed","output_text":"line one\nline two"}"#;
+        let event = describe(TOOL_FINISHED, payload).expect("结构化");
+        assert_eq!(
+            event.output_text.as_deref(),
+            Some("line one\nline two"),
+            "详情必须保留换行（卡片按 pre 显示）"
+        );
+        assert!(event.output.is_none(), "详情不得冒充摘要");
+
+        let long = "y".repeat(MAX_TOOL_OUTPUT_DETAIL_CHARS + 10);
+        let payload = format!(
+            r#"{{"kind":"ToolCallFinished","tool_call_id":"call-1","output_text":"{long}"}}"#
+        );
+        let event = describe(TOOL_FINISHED, &payload).expect("结构化");
+        let detail = event.output_text.expect("详情");
+        assert_eq!(
+            detail.chars().count(),
+            MAX_TOOL_OUTPUT_DETAIL_CHARS,
+            "详情必须按字符上界截断"
         );
     }
 

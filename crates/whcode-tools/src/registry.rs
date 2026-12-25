@@ -208,6 +208,28 @@ impl ToolOutput {
         }
         Some(serialized)
     }
+
+    /// 展示面用的有界文本（文本工具用；超限截断并附标记）。
+    ///
+    /// 结构化输出返回 `None`：其展示由 [`ToolOutput::display_value`] 承载，避免同一份
+    /// 内容在卡片里出现两次。与 [`MAX_OUTPUT_VALUE_BYTES`] 同口径——展示面不把
+    /// 64 KiB 模型正文直接写进事件（NFR-215 有界）。
+    #[must_use]
+    pub fn display_text(&self) -> Option<String> {
+        if self.value.is_some() {
+            return None;
+        }
+        let mut text = self.content.clone();
+        if text.len() > MAX_OUTPUT_VALUE_BYTES {
+            let mut cut = MAX_OUTPUT_VALUE_BYTES;
+            while cut > 0 && !text.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            text.truncate(cut);
+            text.push_str("…[truncated]");
+        }
+        Some(text)
+    }
 }
 
 /// 输出正文的统一切断（R-05；模型面与展示面共用同一上限口径）。
@@ -673,6 +695,32 @@ mod tests {
         assert!(
             display.contains("\"summary\""),
             "展示面序列化保留字段名：{display}"
+        );
+    }
+
+    /// 展示面文本（z.B.011／FR-727）：文本工具有有界文本、结构化工具不重复；超限截断标记。
+    #[test]
+    fn display_text_is_bounded_and_only_for_text_outputs() {
+        let text = ToolOutput::text("hello".to_string(), false);
+        assert_eq!(text.display_text().as_deref(), Some("hello"));
+        assert_eq!(text.display_value(), None, "文本无结构值");
+
+        let structured = ToolOutput::structured(json!({ "summary": "ok" }));
+        assert_eq!(
+            structured.display_text(),
+            None,
+            "结构化由 display_value 承载"
+        );
+
+        let long = "x".repeat(MAX_OUTPUT_VALUE_BYTES + 32);
+        let display = ToolOutput::text(long, false)
+            .display_text()
+            .expect("文本有展示面");
+        assert!(display.ends_with("…[truncated]"), "超限必须标记");
+        assert!(
+            display.len() <= MAX_OUTPUT_VALUE_BYTES + "…[truncated]".len(),
+            "展示文本必须有界：{}",
+            display.len()
         );
     }
 

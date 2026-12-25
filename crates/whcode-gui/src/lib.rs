@@ -370,6 +370,8 @@ struct ToolCard {
     /// 终态稳定名；`None` = 运行中（渲染时取 `gui.tool.running`）。
     state: Option<String>,
     output: Option<String>,
+    /// 文本工具的可展示正文（有界＋脱敏；结构化工具为 `None`，由 `output` 承载）。
+    output_text: Option<String>,
     error_code: Option<String>,
     duration_ms: Option<u64>,
     /// 工具输出被识别为 diff 时是否展开全文（默认折叠长上下文，与 side pane 同口径）。
@@ -534,7 +536,7 @@ fn tool_diff_lines(output: &str) -> Option<Vec<whcode_app::view_source::DiffLine
 const MAX_TOOL_CARDS: usize = 20;
 
 /// 侧栏会话列表上限（ADR-102 功能对齐）：侧栏只承载最近的一页，超出显示剩余计数，
-/// 完整目录仍在「会话」视图——帧路径有界，不因会话数增长拖慢重绘。
+/// 完整目录仍在“会话”视图——帧路径有界，不因会话数增长拖慢重绘。
 const SIDEBAR_SESSION_ROWS: usize = 14;
 /// 分屏窗格数上限（T443／FR-814）。
 const MAX_PANES: u8 = 4;
@@ -680,7 +682,7 @@ pub const MODEL_PROTOCOLS: [&str; 5] = ["openai", "anthropic", "gemini", "ollama
 /// GUI 自身不碰文件系统（ADR-003／§5.3）：增删模型经本 trait 落到装配根的配置文件。
 /// 工作区文件索引（由装配根注入）。
 ///
-/// composer 的「@ 文件」用它列出候选路径并插入提示词；GUI 自身不遍历文件系统。
+/// composer 的“@ 文件”用它列出候选路径并插入提示词；GUI 自身不遍历文件系统。
 pub trait FileIndex {
     /// 按相对路径子串匹配（大小写不敏感），有界返回。
     fn files(&self, needle: &str, limit: usize) -> Vec<String>;
@@ -920,7 +922,7 @@ pub trait ModelEditor {
 pub struct RunOptions {
     /// 主题（FR-612）。
     pub theme: GuiTheme,
-    /// 工作区目录名（侧栏「项目」分区显示；whcode 侧栏同样按项目组织任务）。
+    /// 工作区目录名（侧栏“项目”分区显示；whcode 侧栏同样按项目组织任务）。
     pub workspace: String,
     /// 工作区根目录（T463 拖拽附件按根归一为相对路径；`None` = 未注入，拖拽显式拒绝）。
     pub workspace_root: Option<std::path::PathBuf>,
@@ -934,7 +936,7 @@ pub struct RunOptions {
     pub llm_executor: Option<std::sync::Arc<dyn GuiLlmExecutor>>,
     /// 模型配置写面（`None` = 装配未接入：表单可填但保存显式提示不可用）。
     pub model_editor: Option<Rc<dyn ModelEditor>>,
-    /// 工作区文件索引（「@ 文件」候选；`None` = 未接入，按钮显式禁用）。
+    /// 工作区文件索引（“@ 文件”候选；`None` = 未接入，按钮显式禁用）。
     pub file_index: Option<Rc<dyn FileIndex>>,
     /// 工作区文件只读预览（T446；`None` = 未接入，预览入口显式提示）。
     pub file_previewer: Option<Rc<dyn FilePreviewer>>,
@@ -1285,7 +1287,7 @@ pub const MAX_AUTOMATION_ROWS: usize = 16;
 
 /// 一条定时任务的只读展示行（T450／FR-821）。
 ///
-/// 只放 `id`、启用位、间隔、空闲门控、重试上限与「是否带提示」——**不含提示正文**
+/// 只放 `id`、启用位、间隔、空闲门控、重试上限与“是否带提示”——**不含提示正文**
 /// （提示可能携带敏感内容，展示面不复制）。与 Web `GET /api/automation` 同口径。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AutomationTaskRow {
@@ -1498,7 +1500,7 @@ enum Message {
     ShowModels,
     /// 技能目录（T449／FR-820）：`/skills` 只读列出工作区技能，不执行、不发送。
     ShowSkills,
-    // —— 添加模型（ADR-102 修正：让「添加模型」在界面上真实存在）——
+    // —— 添加模型（ADR-102 修正：让“添加模型”在界面上真实存在）——
     /// 打开添加模型表单。
     OpenModelForm,
     /// 关闭添加模型表单（不写文件）。
@@ -1891,7 +1893,7 @@ struct State {
     /// 侧栏常驻会话目录（ADR-102 功能对齐）：过滤＋排序后的结果，任何视图下都在，
     /// 与主区当前快照解耦——whcode 的侧栏任务列表同样常驻。
     sidebar_sessions: Vec<ViewSessionRow>,
-    /// 工作区目录名（侧栏「项目」分区；空串表示装配未提供）。
+    /// 工作区目录名（侧栏“项目”分区；空串表示装配未提供）。
     workspace_name: String,
     /// 工作区根目录（T463 拖拽附件归一化；`None` = 未注入，拖拽显式拒绝）。
     workspace_root: Option<std::path::PathBuf>,
@@ -3275,7 +3277,7 @@ impl State {
         }
     }
 
-    /// 顶栏标题（ADR-102）：当前会话标题；没有会话时是「开始新对话」。
+    /// 顶栏标题（ADR-102）：当前会话标题；没有会话时是“开始新对话”。
     /// 可用模型清单（LLM 执行器的剖面名；无执行器或未配置时为空）。
     fn model_options(&self) -> Vec<String> {
         self.llm
@@ -3377,7 +3379,7 @@ impl State {
 
     /// 状态栏：键位提示 + 窗口尺寸 + 当前主题（与 TUI 同一批词条）。
     fn footer(&self) -> String {
-        // ADR-102：底栏说「怎么操作」与当前主题；窗口尺寸对用户无操作含义，
+        // ADR-102：底栏说“怎么操作”与当前主题；窗口尺寸对用户无操作含义，
         // 不再复用 TUI 的 cols／rows 模板（终端族与应用族文案分离）。
         self.texts.resolve_fmt(
             "gui.footer",
@@ -4543,7 +4545,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 }
                 return Task::none();
             }
-            // 全局快捷键仅在「无文本输入场景」生效：对话视图与操作面板打开时，
+            // 全局快捷键仅在“无文本输入场景”生效：对话视图与操作面板打开时，
             // 键盘由文本输入控件接管（数字与 j/k/r/t/q 是内容而非命令）。
             if state.op_mode.is_some() || state.view == ViewId::Chat {
                 return Task::none();
@@ -5094,6 +5096,7 @@ fn apply_tool_signal(state: &mut State, signal: whcode_app::turn::TurnSignal) {
                 exec_id,
                 state: None,
                 output: None,
+                output_text: None,
                 error_code: None,
                 duration_ms: None,
                 diff_expanded: false,
@@ -5104,6 +5107,7 @@ fn apply_tool_signal(state: &mut State, signal: whcode_app::turn::TurnSignal) {
             exec_id,
             state: term,
             output_value,
+            output_text,
             error_code,
             duration_ms,
             ..
@@ -5121,6 +5125,7 @@ fn apply_tool_signal(state: &mut State, signal: whcode_app::turn::TurnSignal) {
             }
             card.state = Some(term);
             card.output = output_value;
+            card.output_text = output_text;
             card.error_code = error_code;
             card.duration_ms = Some(duration_ms);
         }
@@ -6715,7 +6720,7 @@ enum Emphasis {
 }
 
 /// 控件配色。whcode 系取 `theme_tokens` 冻结语义色板；四套铁律主题回退
-/// 「背景＋前景」双色（边框也取前景，不引入色板外色值，守住 ADR-041 决策 2）。
+/// “背景＋前景”双色（边框也取前景，不引入色板外色值，守住 ADR-041 决策 2）。
 struct ControlColors {
     primary: Color,
     primary_foreground: Color,
@@ -6784,7 +6789,7 @@ fn control_radius() -> iced::border::Radius {
 }
 
 /// 操作按钮样式（ADR-102）：默认／悬停／按下／禁用四态都有可见反馈，
-/// 让「哪里可点」由填充与描边表达，而不是靠用户记忆键位。
+/// 让“哪里可点”由填充与描边表达，而不是靠用户记忆键位。
 fn control_button_style(
     theme: GuiTheme,
     emphasis: Emphasis,
@@ -6885,7 +6890,7 @@ fn hairline<'a>(theme: GuiTheme) -> Element<'a, Message> {
 
 /// 主输入区外壳样式（ADR-102）：`card` 底 + 1px 边框 + `2xl` 圆角。
 ///
-/// whcode DESIGN：普通输入是 `rounded-lg`，只有「主聊天输入壳」是获批的 `rounded-2xl` 例外。
+/// whcode DESIGN：普通输入是 `rounded-lg`，只有“主聊天输入壳”是获批的 `rounded-2xl` 例外。
 fn composer_style(theme: GuiTheme) -> container::Style {
     let colors = control_colors(theme);
     container::Style {
@@ -6983,7 +6988,7 @@ fn field_style(theme: GuiTheme, status: text_input::Status) -> text_input::Style
 }
 
 /// 快捷键徽章／状态标记样式（ADR-102）：`tag` 底 + `sm` 圆角，用于行内状态标记
-/// （如会话的「归档」），不做键位提示——键位不再是界面元素。
+/// （如会话的“归档”），不做键位提示——键位不再是界面元素。
 fn badge_style(theme: GuiTheme) -> container::Style {
     let colors = control_colors(theme);
     container::Style {
@@ -7016,7 +7021,7 @@ fn sidebar_section<'a>(state: &'a State, key: &'static str) -> Element<'a, Messa
 
 /// 会话详情标签（ADR-102）：只在**选中具体会话**后出现。
 ///
-/// 事件／diff／Spec／任务这些是「这个会话」的诊断面，不是全局导航——用户明确要求不要
+/// 事件／diff／Spec／任务这些是“这个会话”的诊断面，不是全局导航——用户明确要求不要
 /// 塞进侧栏。未选会话（空态）时整行不出现，界面只剩对话与输入。
 fn session_tabs(state: &State) -> Option<Element<'_, Message>> {
     if state.selected.is_none() || state.panels_open {
@@ -7050,7 +7055,7 @@ fn session_tabs(state: &State) -> Option<Element<'_, Message>> {
     )
 }
 
-/// 相对更新时间（侧栏任务行右侧）：与 whcode 任务行一致显示「多久前更新」。
+/// 相对更新时间（侧栏任务行右侧）：与 whcode 任务行一致显示“多久前更新”。
 ///
 /// 只在重绘时读一次系统时间——不建定时器（FR-714）。
 fn relative_time_label(state: &State, then_ms: i64) -> String {
@@ -7090,7 +7095,7 @@ fn sidebar_title(text: &str) -> String {
 
 /// 侧栏任务行（ADR-102 功能对齐）：会话标题 + 选中竖条，点击直接进入对话。
 ///
-/// 这是 whcode 侧栏「任务列表」的等价物——侧栏承载**真实数据**（有哪些会话），
+/// 这是 whcode 侧栏“任务列表”的等价物——侧栏承载**真实数据**（有哪些会话），
 /// 不再是内部视图的目录。
 fn sidebar_session(state: &State, index: usize) -> Element<'_, Message> {
     let theme = state.theme;
@@ -7347,7 +7352,7 @@ fn read_detail_body(state: &State) -> Element<'_, Message> {
 }
 
 /// 对话视图（ADR-056）：剖面 + 提示词 + 发送/取消 + 最近结果。
-/// 文件候选面板（ADR-102「@ 文件」）：过滤框 + 有界候选列表，点击插入提示词。
+/// 文件候选面板（ADR-102“@ 文件”）：过滤框 + 有界候选列表，点击插入提示词。
 fn file_picker_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     let (query, hits) = state.file_picker.clone().unwrap_or_default();
@@ -8782,6 +8787,10 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                     let shown: String = output.chars().take(200).collect();
                     body.push(rich_line(&shown, false, FONT_XS));
                 }
+            } else if let Some(text) = card.output_text.as_deref() {
+                // 文本工具（z.B.011／FR-727）：展示有界正文，同样只呈现前 200 字符。
+                let shown: String = text.chars().take(200).collect();
+                body.push(rich_line(&shown, false, FONT_XS));
             }
         }
     }
@@ -8863,7 +8872,7 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
     // ADR-102 主界面对齐（whcode composer 形制）：对话流占满上方，输入区固定在底部；
     // 输入框满宽，发送／取消／模型在下一行——不再把输入框挤在按钮中间。
     let subtle = control_colors(state.theme).subtle;
-    // 空态判定看「有没有对话内容」，不看 body 是否为空——提示行也会进 body，
+    // 空态判定看“有没有对话内容”，不看 body 是否为空——提示行也会进 body，
     // 用 body.is_empty() 会让欢迎块永远不出现（实测：左上角一行提示 + 大片空白）。
     let empty = state.chat_history.is_empty()
         && state.chat_last.is_none()
@@ -10577,8 +10586,8 @@ fn short_path(path: &str) -> String {
 }
 
 fn view(state: &State) -> Element<'_, Message> {
-    // ADR-102 功能对齐（whcode 侧栏组织）：顶部「新建会话」主操作 → 「视图」分区 →
-    // 「设置」分区。文字是功能名，右侧数字是该功能的数据条数，不再是内部键位。
+    // ADR-102 功能对齐（whcode 侧栏组织）：顶部“新建会话”主操作 → “视图”分区 →
+    // “设置”分区。文字是功能名，右侧数字是该功能的数据条数，不再是内部键位。
     let action_theme = state.theme;
     let new_session = button(rich_line(
         state.texts.resolve("gui.sidebar.new_session"),
@@ -10638,7 +10647,7 @@ fn view(state: &State) -> Element<'_, Message> {
             .into(),
         );
     }
-    // 「会话」分区：真实会话列表（whcode 侧栏任务列表的等价物）。
+    // “会话”分区：真实会话列表（whcode 侧栏任务列表的等价物）。
     items.push(sidebar_section(state, "gui.sidebar.group.sessions"));
     if state.sidebar_sessions.is_empty() {
         let subtle = control_colors(state.theme).subtle;
@@ -10691,7 +10700,7 @@ fn view(state: &State) -> Element<'_, Message> {
             );
         }
     }
-    // 归档开关（whcode 的「归档任务」等价物）。
+    // 归档开关（whcode 的“归档任务”等价物）。
     let archive_theme = state.theme;
     let archive_label = format!(
         "{}: {}",
@@ -10714,7 +10723,7 @@ fn view(state: &State) -> Element<'_, Message> {
             })
             .into(),
     );
-    // 「项目」分区：当前工作区（whcode 侧栏按项目组织任务；本仓库单工作区，故为一行）。
+    // “项目”分区：当前工作区（whcode 侧栏按项目组织任务；本仓库单工作区，故为一行）。
     items.push(sidebar_section(state, "gui.sidebar.group.project"));
     let project_theme = state.theme;
     let project_label = if state.workspace_name.is_empty() {
@@ -10828,7 +10837,7 @@ fn view(state: &State) -> Element<'_, Message> {
         }
     };
 
-    // 顶栏（whcode 形制）：左侧当前会话标题（无会话则「开始新对话」），右侧少量动作；
+    // 顶栏（whcode 形制）：左侧当前会话标题（无会话则“开始新对话”），右侧少量动作；
     // 不再有视图标签行与 KPI 条——主区只讲当前对话这一件事。
     let main_theme = state.theme;
     let subtle = control_colors(main_theme).subtle;
@@ -10930,7 +10939,7 @@ fn view(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| control_button_style(main_theme, Emphasis::Ghost, status))
         .into(),
     );
-    // 顶栏右侧常驻「设置」入口（whcode 也在顶栏给设置）。
+    // 顶栏右侧常驻“设置”入口（whcode 也在顶栏给设置）。
     actions.push(
         button(rich_line(
             state.texts.resolve("gui.sidebar.group.settings"),
@@ -11127,7 +11136,7 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
     }
 
     // 字号（T445／FR-816）：减／增按钮（步长 10，夹在 80..=160）与恢复默认，改动经
-    // 与主题相同的保存路径落盘。当前为「部分应用」：百分比即时作用到本段预览行，
+    // 与主题相同的保存路径落盘。当前为“部分应用”：百分比即时作用到本段预览行，
     // 全局字体缩放需改造全部字号常量，另行推进（注释与报告如实标注，不伪造）。
     body = body.push(heading("gui.settings.font_scale.title"));
     let scale = state.font_scale;
@@ -13020,7 +13029,7 @@ mod tests {
     }
 
     /// ADR-102：whcode 系控件三档强调必须有可见差异（主操作填充、次操作描边、
-    /// 弱操作透明），否则「哪里可点」又退回靠记忆键位。
+    /// 弱操作透明），否则“哪里可点”又退回靠记忆键位。
     #[test]
     fn control_emphasis_levels_are_visually_distinct() {
         let theme = GuiTheme::WhcodeNight;
@@ -13129,6 +13138,7 @@ mod tests {
                     state: "completed".to_string(),
                     side_effect: Some("read_only".to_string()),
                     output_value: Some("读到 3 行".to_string()),
+                    output_text: None,
                     error_code: None,
                     duration_ms: 7,
                 });
@@ -13697,6 +13707,7 @@ mod tests {
                 state: "completed".to_string(),
                 side_effect: Some("read_only".to_string()),
                 output_value: Some("正文".to_string()),
+                output_text: None,
                 error_code: None,
                 duration_ms: 42,
             }),
@@ -13764,6 +13775,7 @@ mod tests {
                 state: "completed".to_string(),
                 side_effect: None,
                 output_value: Some(diff_text.to_string()),
+                output_text: None,
                 error_code: None,
                 duration_ms: 12,
             }),
@@ -16128,6 +16140,7 @@ mod tests {
             exec_id: format!("exec-{name}"),
             state: state.map(str::to_string),
             output: None,
+            output_text: None,
             error_code: error.map(str::to_string),
             duration_ms: None,
             diff_expanded: false,

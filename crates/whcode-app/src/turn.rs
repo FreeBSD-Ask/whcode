@@ -432,6 +432,8 @@ pub enum TurnSignal {
         side_effect: Option<String>,
         /// 可展示输出（脱敏管线之后的值；无输出为 `None`）。
         output_value: Option<String>,
+        /// 文本工具的可展示正文（有界＋脱敏；结构化工具为 `None`，由 `output_value` 承载）。
+        output_text: Option<String>,
         /// 稳定错误码（失败时）。
         error_code: Option<String>,
         /// 实测执行时长（毫秒）。
@@ -1659,9 +1661,10 @@ fn run_turn_inner(
                 eprintln!("pre_tool Hook 未执行（不中断 turn）：{err}");
             }
             let started_at = Instant::now();
-            let (status, result_text, side_effect, output_value, error_code): (
+            let (status, result_text, side_effect, output_value, output_text, error_code): (
                 RuntimeExecutionStatus,
                 String,
+                Option<String>,
                 Option<String>,
                 Option<String>,
                 Option<String>,
@@ -1697,7 +1700,7 @@ fn run_turn_inner(
                 result_text.clone(),
             ));
             // ── 重复调用提醒（T355／FR-790／ADR-044 修订）────────────────────
-            // 只有「同工具＋同参数＋**同输出**」才算重复：轮询型调用（输出在变）不打扰；
+            // 只有“同工具＋同参数＋**同输出**”才算重复：轮询型调用（输出在变）不打扰；
             // 每个指纹每 turn 至多提醒一次，事件不含参数（避免把工具输入写进事件）。
             if let Some(repeats) =
                 repeat_tracker.observe(&tool_call.name, &tool_call.arguments, &result_text)
@@ -1727,6 +1730,8 @@ fn run_turn_inner(
                 "state": status.as_str(),
                 "side_effect": side_effect,
                 "output_value": output_value,
+                // z.B.011：文本工具的输出详情（有界＋脱敏）——四端工具卡据此显示正文。
+                "output_text": output_text.as_deref().map(crate::diff_fold::redact_diff_text),
                 "error_code": error_code,
                 "duration_ms": duration_ms,
             );
@@ -1846,6 +1851,7 @@ fn run_turn_inner(
                     state: status.as_str().to_string(),
                     side_effect,
                     output_value,
+                    output_text,
                     error_code,
                     duration_ms,
                 });
@@ -2313,6 +2319,7 @@ fn handle_verify_goal(
                             "未达成"
                         },
                     )),
+                    output_text: None,
                     error_code: None,
                     duration_ms,
                 });
@@ -2368,6 +2375,7 @@ fn handle_verify_goal(
                     state: "failed".to_string(),
                     side_effect: None,
                     output_value: None,
+                    output_text: None,
                     error_code: Some(error_code),
                     duration_ms,
                 });
@@ -2578,6 +2586,21 @@ fn render_tool_search(
     text
 }
 
+/// 展示面文本的有界化（与 [`whcode_tools::registry::MAX_OUTPUT_VALUE_BYTES`] 同口径）。
+///
+/// 事件载荷不得承载无界正文（NFR-215）：超出上限按字符边界截断并显式标记。
+fn bound_display_text(text: &str) -> String {
+    let limit = whcode_tools::registry::MAX_OUTPUT_VALUE_BYTES;
+    if text.len() <= limit {
+        return text.to_string();
+    }
+    let mut cut = limit;
+    while cut > 0 && !text.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    format!("{}…[truncated]", &text[..cut])
+}
+
 /// 工具搜索的结构化失败结果（turn 继续，不中断）。
 fn tool_failure(
     text: String,
@@ -2588,10 +2611,12 @@ fn tool_failure(
     Option<String>,
     Option<String>,
     Option<String>,
+    Option<String>,
 ) {
     (
         RuntimeExecutionStatus::Failed,
         text,
+        None,
         None,
         None,
         code.map(str::to_string),
@@ -2608,6 +2633,7 @@ fn execute_tool_search(
 ) -> (
     RuntimeExecutionStatus,
     String,
+    Option<String>,
     Option<String>,
     Option<String>,
     Option<String>,
@@ -2633,7 +2659,16 @@ fn execute_tool_search(
         state.discovered.insert(hit.name.clone());
     }
     let text = render_tool_search(&outcome, registry, external);
-    (RuntimeExecutionStatus::Completed, text, None, None, None)
+    // ToolSearch 的展示面就是“已加载”清单：前端卡片据 output_text 显示发现结果。
+    let display = bound_display_text(&text);
+    (
+        RuntimeExecutionStatus::Completed,
+        text,
+        None,
+        None,
+        Some(display),
+        None,
+    )
 }
 
 /// 执行单个工具调用：权限面 → 校验 → **审批闸门** → 三步登记（prepared→running→终态）→
@@ -2674,6 +2709,7 @@ fn execute_tool_call(
     Option<String>,
     Option<String>,
     Option<String>,
+    Option<String>,
 ) {
     // 权限面（T217 v1 和解）：读工具 SessionRead、写工具 SessionCreate——
     // 专用 WorkspaceWrite 能力归 P2-1 动态权限 broker（ADR-048 §2.7 注记）。
@@ -2686,10 +2722,11 @@ fn execute_tool_call(
         // （per-tool Ask 种子＋白名单降级），能力面只回答"会话内可执行"。
         whcode_tools::SideEffectScope::ProcessSpawn => Capability::SessionCreate,
     };
-    let fail =
-        |status, text: String, side_effect: Option<String>| (status, text, side_effect, None, None);
+    let fail = |status, text: String, side_effect: Option<String>| {
+        (status, text, side_effect, None, None, None)
+    };
     let fail_code =
-        |status, text: String, code: &str| (status, text, None, None, Some(code.to_string()));
+        |status, text: String, code: &str| (status, text, None, None, None, Some(code.to_string()));
 
     // FR-737：MCP 投影工具——动态名不进内置注册表，命名空间前缀分派。
     if let Some((server, tool_name)) = whcode_mcp::parse_tool_name(&tool_call.name) {
@@ -2993,14 +3030,23 @@ fn execute_tool_call(
             Ok(capture) => Some((raw.trim().to_string(), capture)),
             Err(err) => {
                 // 已 mark_running：必须落终态，否则留“运行中”孤儿（信号链完备）。
-                let _ = record_result(
+                if let Err(record_err) = record_result(
                     conn,
                     exec_id,
                     RuntimeExecutionStatus::Failed,
                     None,
                     None,
                     now_ms,
-                );
+                ) {
+                    return fail(
+                        RuntimeExecutionStatus::Failed,
+                        format!(
+                            "工具 {} 前像抓取失败且终态登记失败：{err}；{record_err}；本次调用未执行",
+                            tool_call.name
+                        ),
+                        None,
+                    );
+                }
                 return fail(
                     RuntimeExecutionStatus::Failed,
                     format!(
@@ -3055,14 +3101,23 @@ fn execute_tool_call(
                 && let Err(err) =
                     crate::preimage::record_after_success(conn, session, exec_id, &path, capture)
             {
-                let _ = record_result(
+                if let Err(record_err) = record_result(
                     conn,
                     exec_id,
                     RuntimeExecutionStatus::Failed,
                     None,
                     None,
                     now_ms,
-                );
+                ) {
+                    return fail_code(
+                        RuntimeExecutionStatus::Failed,
+                        format!(
+                            "工具 {} 已执行，但前像登记失败且终态登记失败：{err}；{record_err}；文件改动已保留",
+                            tool_call.name
+                        ),
+                        "preimage_record_failed",
+                    );
+                }
                 return fail_code(
                     RuntimeExecutionStatus::Failed,
                     format!(
@@ -3095,6 +3150,7 @@ fn execute_tool_call(
                 ),
                 None,
                 display_value,
+                output.display_text(),
                 None,
             )
         }
@@ -3126,12 +3182,14 @@ fn execute_tool_call(
                     ),
                     None,
                     None,
+                    None,
                     Some("tool_timeout".to_string()),
                 )
             } else {
                 (
                     RuntimeExecutionStatus::Failed,
                     format!("工具 {} 执行失败：{err}", tool_call.name),
+                    None,
                     None,
                     None,
                     Some(err.code.as_str().to_string()),
@@ -3169,13 +3227,24 @@ fn execute_mcp_tool_call(
     Option<String>,
     Option<String>,
     Option<String>,
+    Option<String>,
 ) {
-    let fail = |status, text: String| (status, text, Some("mcp:external".to_string()), None, None);
+    let fail = |status, text: String| {
+        (
+            status,
+            text,
+            Some("mcp:external".to_string()),
+            None,
+            None,
+            None,
+        )
+    };
     let fail_code = |status, text: String| {
         (
             status,
             text,
             Some("mcp:external".to_string()),
+            None,
             None,
             Some("permission_denied".to_string()),
         )
@@ -3299,6 +3368,7 @@ fn execute_mcp_tool_call(
                 ),
                 Some("mcp:external".to_string()),
                 None,
+                Some(bound_display_text(&output.text)),
                 error_code,
             )
         }
@@ -5459,6 +5529,7 @@ description: 指南
                 state,
                 error_code,
                 output_value,
+                output_text,
                 ..
             } => {
                 assert_eq!(tool_call_id, "call-1");
@@ -5467,6 +5538,11 @@ description: 指南
                 // read_file 是纯文本工具：`display_value()` 为 None（与事件 payload
                 // 的 `output_value` 一致），不得为了卡片好看伪造展示值。
                 assert_eq!(output_value, &None);
+                // z.B.011／FR-727：文本工具有展示正文（有界），结构化工具才为 None。
+                assert!(
+                    output_text.is_some(),
+                    "文本工具应有展示正文：{output_text:?}"
+                );
             }
             other => panic!("第二个信号必须是 ToolFinished：{other:?}"),
         }
@@ -6263,7 +6339,7 @@ mod subagent_tests {
         );
 
         // 真实搜索：命中 todo_write，并把它记入发现集合。
-        let (status, text, _, _, code) = execute_tool_search(
+        let (status, text, _, _, _, code) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
@@ -6299,7 +6375,7 @@ mod subagent_tests {
         let mut state = ReachabilityState::new(true, &registry).expect("状态");
         let snapshot = state.snapshot(&registry, &[]).expect("快照").expect("快照");
 
-        let (_, text, _, _, _) = execute_tool_search(
+        let (_, text, _, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
@@ -6310,7 +6386,7 @@ mod subagent_tests {
         assert!(state.discovered.is_empty(), "空匹配不得记发现");
 
         // 关键词只搜“未发现的延迟工具”：常驻 read_file 不参与关键词匹配。
-        let (_, text, _, _, _) = execute_tool_search(
+        let (_, text, _, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
@@ -6320,7 +6396,7 @@ mod subagent_tests {
         assert_eq!(text, TOOL_SEARCH_EMPTY_TEXT, "{text}");
 
         // select 可精确选择目录内任意工具（含常驻），但不改变其分类。
-        let (_, text, _, _, _) = execute_tool_search(
+        let (_, text, _, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
@@ -6343,7 +6419,7 @@ mod subagent_tests {
             .expect("控制入口");
         let mut state = ReachabilityState::new(true, &registry).expect("状态");
         let snapshot = state.snapshot(&registry, &[]).expect("快照").expect("快照");
-        let (status, text, _, _, _) = execute_tool_search(
+        let (status, text, _, _, _, _) = execute_tool_search(
             &registry,
             &snapshot,
             &mut state,
