@@ -142,8 +142,13 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   `/api/llm/run` 同为 `session`；`assets.rs` 加接线断言；前端预算通过（chat.js gzip 10451 B）。
   **纠正**：steer 的目标 FR 是 FR-808（此前 `z.A.002` 错绑 FR-811／833）；本任务行与
   `fr_scope` 已补正，矩阵 `z.A.002` 的目标 FR 待四端登记批一并改为 808。
-  **剩余**：TUI／GUI steer UI（运行中输入入队与背压提示；CUI 无 Composer，按“不适用”
-  或有意差异登记）、四端状态登记。
+  **子切片（2026-12-25，TUI 投喂 UI）**：`ChatExecutor::run_streaming` 增有界投喂
+  队列参数，`TuiLlmExecutor` 透传进 `TurnRequest.steer`；`ChatState.steer` 随 turn
+  建立／收口释放；运行中 `i` 可进 Composer、Enter 入队并显示队列位次，满队列背压
+  显式提示；`chat_submit_during_turn_steers_into_bounded_queue` 覆盖入队／背压／不丢
+  已有。TUI 85 测通过（`frame_budget_is_measured_and_archived` 为存量环境失败：
+  HEAD 同样 p95 16.59 ms > 16 ms，已单列证据）。
+  **剩余**：GUI steer UI、CUI 口径登记（无 Composer）、四端状态登记。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、

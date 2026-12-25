@@ -501,6 +501,7 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
+        steer: Option<&whcode_app::turn::SteerHandle>,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<whcode_tui::ChatOutcome, WhError> {
@@ -535,7 +536,7 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
                 budget_tokens: None,
                 workspace_root: Some(self.workspace.clone()),
                 depth: 0,
-                steer: None,
+                steer: steer.cloned(),
                 attachments: attachments.to_vec(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),

@@ -193,7 +193,7 @@ pub trait ChatExecutor: Send + Sync {
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
     #[allow(
         clippy::too_many_arguments,
-        reason = "trait 方法签名与 GUI 的 GuiLlmExecutor 同形（装配根一者实现两者），参数是同一流式 turn 的正交上下文；收敛为结构体需同时改两个前端契约"
+        reason = "trait 方法签名与 GUI 的 GuiLlmExecutor 同形（装配根一者实现两者），参数是同一流式 turn 的正交上下文（含运行中投喂队列）；收敛为结构体需同时改两个前端契约"
     )]
     fn run_streaming(
         &self,
@@ -202,6 +202,7 @@ pub trait ChatExecutor: Send + Sync {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
+        steer: Option<&whcode_app::turn::SteerHandle>,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<ChatOutcome, WhError>;
@@ -280,6 +281,9 @@ pub(crate) struct ChatState {
     pub scroll_from_end: usize,
     /// Composer 附件（T463／ADR-128）：工作区相对路径；`/attach` 添加、`/detach` 清空。
     pub attachments: Vec<String>,
+    /// 运行中 turn 的投喂队列（z.A.002／FR-808，ADR-100）：提交时建立并交给
+    /// 执行器；运行中 Enter 投喂进同一队列，turn 结束后清空（不跨 turn 保留）。
+    pub steer: Option<whcode_app::turn::SteerHandle>,
 }
 
 impl ChatState {
@@ -295,6 +299,7 @@ impl ChatState {
             done_rx: None,
             scroll_from_end: 0,
             attachments: Vec::new(),
+            steer: None,
         }
     }
 
@@ -415,6 +420,8 @@ impl ChatState {
             note,
         });
         self.turn_running = false;
+        // z.A.002／FR-808：投喂队列随 turn 结束释放，不跨 turn 保留。
+        self.steer = None;
         self.streaming = None;
         self.started_at = None;
         self.rx = None;
@@ -1257,11 +1264,21 @@ impl<'a> LoopCore<'a> {
         let _ = now;
         // ADR-087：turn 运行期间冻结全部动作键与视图切换（Esc＝取消除外）——
         // 写命令与导航都可能触库，而连接锁被后台 turn 持有。
+        // z.A.002／FR-808：`i` 例外——进入 Composer 输入投喂（Enter 入队），
+        // 队列操作只触内存、不触库。
         if self.chat.turn_running {
-            if key == UiEvent::Esc {
-                self.chat_cancel_running();
-            } else {
-                self.status = self.texts.resolve("tui.chat.composer.running").to_string();
+            match key {
+                UiEvent::Esc => self.chat_cancel_running(),
+                UiEvent::Key('i') if self.state.view() == ViewId::Chat => {
+                    self.input_mode = InputMode::Text {
+                        kind: TextKind::ChatPrompt,
+                        buffer: String::new(),
+                    };
+                    self.status = "运行中：Enter 投喂（下一步生效），Esc 取消".to_string();
+                }
+                _ => {
+                    self.status = self.texts.resolve("tui.chat.composer.running").to_string();
+                }
             }
             return;
         }
@@ -1665,8 +1682,29 @@ impl<'a> LoopCore<'a> {
                 .to_string();
             return;
         };
+        // 运行中再次提交（z.A.002／FR-808，ADR-100）：投喂进当前 turn 的有界队列，
+        // 不新起 turn。队列满／无队列（异常装配）显式提示，不静默丢弃输入。
         if self.chat.turn_running {
-            self.status = self.texts.resolve("tui.chat.status.busy").to_string();
+            let text = prompt.trim();
+            if text.is_empty() {
+                self.status = self.texts.resolve("tui.chat.status.empty").to_string();
+                return;
+            }
+            match self.chat.steer.as_ref() {
+                Some(handle) => match handle.send(text) {
+                    Ok(()) => {
+                        self.status = format!(
+                            "已投喂（队列 {}/{}，将在下一步生效）",
+                            handle.len(),
+                            whcode_app::turn::STEER_QUEUE_CAPACITY
+                        );
+                    }
+                    Err(err) => self.status = format!("投喂被拒绝：{err}"),
+                },
+                None => {
+                    self.status = self.texts.resolve("tui.chat.status.busy").to_string();
+                }
+            }
             return;
         }
         let Some(session_id) = self.selected_session.clone() else {
@@ -1775,6 +1813,10 @@ impl<'a> LoopCore<'a> {
         let request_id =
             whcode_app::llm::generate_request_id(&session_id, &provider, prompt, now_ms());
         self.chat.start_turn(&request_id, prompt);
+        // z.A.002／FR-808（ADR-100）：界面持有投喂队列，执行器拿到同一队列；
+        // 运行中 Enter 投喂进它，turn 结束清理。
+        let steer = whcode_app::turn::SteerHandle::new();
+        self.chat.steer = Some(steer.clone());
         let (delta_tx, delta_rx) = std::sync::mpsc::sync_channel::<ChatMsg>(CHAT_CHANNEL_CAP);
         let (done_tx, done_rx) = std::sync::mpsc::channel();
         self.chat.rx = Some(delta_rx);
@@ -1804,6 +1846,7 @@ impl<'a> LoopCore<'a> {
                 &prompt_owned,
                 &request_id,
                 &attachments,
+                Some(&steer),
                 &progress,
                 Some(&observer),
             );
@@ -4022,6 +4065,7 @@ mod tests {
             _prompt: &str,
             request_id: &str,
             _attachments: &[whcode_app::attachments::AttachmentSpec],
+            _steer: Option<&whcode_app::turn::SteerHandle>,
             progress: whcode_app::turn::TurnProgress<'_>,
             _observer: Option<whcode_app::turn::TurnObserver<'_>>,
         ) -> Result<ChatOutcome, WhError> {
@@ -4177,6 +4221,54 @@ mod tests {
         );
     }
 
+    /// z.A.002／FR-808（ADR-100）：运行中再次提交进投喂队列（不新起 turn）；满队列
+    /// 背压拒绝且不丢已有。turn 结束后队列清理由收口路径覆盖（`drain_chat`）。
+    #[test]
+    fn chat_submit_during_turn_steers_into_bounded_queue() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        // 第一轮：启动后台 turn 并建立投喂队列。
+        core.chat_submit("第一轮");
+        assert!(core.chat.turn_running, "前置：第一轮必须在运行中");
+        let handle = core.chat.steer.clone().expect("turn 运行中必须有投喂队列");
+
+        // 运行中提交：入队并显式提示，不新起 turn。
+        core.chat_submit("纠偏一");
+        assert!(
+            core.status.contains("已投喂"),
+            "运行中提交必须入队：{}",
+            core.status
+        );
+        assert_eq!(handle.len(), 1, "队列必须收到一条");
+
+        // 填满到容量上限；再多一条被背压拒绝且不丢已有。
+        while handle.len() < whcode_app::turn::STEER_QUEUE_CAPACITY {
+            core.chat_submit("填充");
+        }
+        core.chat_submit("溢出");
+        assert!(
+            core.status.contains("投喂被拒绝"),
+            "满队列必须背压：{}",
+            core.status
+        );
+        assert_eq!(
+            handle.len(),
+            whcode_app::turn::STEER_QUEUE_CAPACITY,
+            "背压不得丢已有条目"
+        );
+    }
+
     /// T447／FR-818：TUI `/goal` 走应用层同一解析器，发出 GoalSet／GoalResume，不进模型。
     #[test]
     fn chat_submit_goal_commands_use_app_parser() {
@@ -4240,10 +4332,18 @@ mod tests {
             ScriptStep::Input(UiEvent::Key('i')),
             ScriptStep::Input(UiEvent::Enter),
         ];
-        steps.extend(std::iter::repeat_n(ScriptStep::Idle, 12));
+        // 假执行器约 500ms（100×5ms；Windows 睡眠粒度可能放大到 ~15ms）完成；
+        // 空转按 50ms 阻塞一次排空，取 40 次（≥1.5s）留足调度余量——本用例判定
+        // 转写顺序与 Esc 行为，不以“刚好赶上”为前提。
+        steps.extend(std::iter::repeat_n(ScriptStep::Idle, 40));
         steps.push(ScriptStep::Input(UiEvent::Esc));
         let report = run_scripted_steps(&ChatSessionSource, &steps, &options);
-        assert_eq!(report.view, ViewId::Sessions, "Esc 返回会话视图");
+        assert_eq!(
+            report.view,
+            ViewId::Sessions,
+            "Esc 返回会话视图（转写：{:?}）",
+            report.chat_lines
+        );
         let lines = &report.chat_lines;
         assert!(
             lines.iter().any(|line| line.contains("轮开始")),
