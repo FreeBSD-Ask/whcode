@@ -60,7 +60,14 @@ pub(crate) fn event_summary(
             ],
         )
     };
-    if let Some(output) = event.output.as_deref() {
+    // z.B.011／FR-727：文本工具正文（`output_text`）折成单行摘要；结构化工具用
+    // `output`（200 字符摘要）。CUI 是行式输出，多行正文会破坏对齐，故折叠空白。
+    let output = event
+        .output
+        .as_deref()
+        .map(str::to_string)
+        .or_else(|| event.output_text.as_deref().map(whcode_app::panels::summarize));
+    if let Some(output) = output.as_deref() {
         line.push_str(" · ");
         line.push_str(&texts.resolve_fmt("tool.call.output", &[("output", output)]));
     }
@@ -102,6 +109,18 @@ mod tests {
             !line.contains("exec=") || line.contains("exec=?"),
             "缺执行 ID 显式呈现为 ?"
         );
+    }
+
+    #[test]
+    fn finished_line_folds_text_output_to_single_line() {
+        let payload = r#"{"tool_call_id":"call-1","state":"completed","output_text":"line one\nline two"}"#;
+        let line = event_summary(&texts(), "ToolCallFinished", payload, Some("read_file"))
+            .expect("结构化");
+        assert!(
+            line.contains("line one line two"),
+            "文本正文必须折叠空白后呈现：{line}"
+        );
+        assert!(!line.contains('\n'), "行式输出不得带换行：{line:?}");
     }
 
     #[test]
