@@ -410,6 +410,13 @@ pub const MAX_TASK_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
 /// 后台任务总时长上限（毫秒）：查询／停止时惰性判定，超限即杀树。
 pub const MAX_BACKGROUND_TASK_LIFETIME_MS: u64 = 60 * 60 * 1000;
 
+/// 生命周期判定（z.B.008）：运行时长**严格大于**上限才算过期（保持既有语义）。
+///
+/// 抽成纯函数以便注入时间做边界测试——执行器本身读 `Instant::now`，不引入时钟依赖。
+fn lifetime_expired(started_ms: u64, now_ms: u64) -> bool {
+    now_ms.saturating_sub(started_ms) > MAX_BACKGROUND_TASK_LIFETIME_MS
+}
+
 /// 有界输出环形缓冲（只保留尾部，内存不随输出增长）。
 #[derive(Default)]
 struct TailBuffer {
@@ -475,7 +482,7 @@ impl BackgroundTask {
                 self.finished_ms = Some(now_ms());
             }
             Ok(None) => {
-                if now_ms().saturating_sub(self.started_ms) > MAX_BACKGROUND_TASK_LIFETIME_MS {
+                if lifetime_expired(self.started_ms, now_ms()) {
                     self.terminate();
                 }
             }
@@ -1002,5 +1009,21 @@ mod tests {
         let (text, truncated) = buffer.tail(3);
         assert_eq!(text, "xyz", "尾部保留最新字节");
         assert!(truncated, "发生丢弃即视为截断");
+    }
+
+    /// z.B.008／FR-814：生命周期边界——恰好上限不过期，超出 1ms 即过期。
+    #[test]
+    fn lifetime_boundary_is_strictly_greater_than_the_cap() {
+        let started = 1_000_000;
+        assert!(
+            !lifetime_expired(started, started + MAX_BACKGROUND_TASK_LIFETIME_MS),
+            "恰好上限不得过期（严格大于）"
+        );
+        assert!(
+            lifetime_expired(started, started + MAX_BACKGROUND_TASK_LIFETIME_MS + 1),
+            "超过上限 1ms 必须过期"
+        );
+        // 时钟回拨（now < started）按未过期处理，不得误杀。
+        assert!(!lifetime_expired(started, started - 5), "时钟回拨不得误杀");
     }
 }
