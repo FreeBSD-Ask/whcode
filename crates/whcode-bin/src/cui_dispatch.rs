@@ -4435,7 +4435,6 @@ mod tests {
                         approve: Vec::new(),
                         attach: Vec::new(),
                         tool_search: false,
-                        replacement_kind: None,
                     },
                 },
                 &workspace,

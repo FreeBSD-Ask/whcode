@@ -504,7 +504,7 @@ pub fn body_str<'a>(body: &'a serde_json::Value, field: &str) -> Result<&'a str,
 }
 
 /// `GoalView` 的 JSON 形状（T447 写面统一返回）。
-fn goal_payload(view: &whcode_app::GoalView) -> serde_json::Value {
+pub fn goal_payload(view: &whcode_app::GoalView) -> serde_json::Value {
     serde_json::json!({
         "text": view.text,
         "status": view.status,
@@ -3116,11 +3116,8 @@ fn replacement_kind_from_body(
     } else {
         return Ok(None);
     };
-    if kind != ReplacementInputKind::SendText {
-        return Err(WhError::invalid_state(
-            "非文本替换意图尚未接线：请直接使用对应的命令面（分派接线后本条拒绝移除）",
-        ));
-    }
+    // 非文本意图由 serve 的意图分派执行（Goal 走命令面、压缩走手动压缩、
+    // 副会话选区派生）；本构造器只负责解析与透传，不在这里拒绝。
     Ok(Some(kind))
 }
 

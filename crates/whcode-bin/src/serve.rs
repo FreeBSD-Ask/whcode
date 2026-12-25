@@ -2399,6 +2399,7 @@ fn respond_dispatch(
         ) {
             TurnIntercept::Pending(reply) => return reply,
             TurnIntercept::Busy(response) => return Reply::plain(response),
+            TurnIntercept::Command(reply) => return reply,
             TurnIntercept::Passthrough => {}
         }
     }
@@ -2560,6 +2561,8 @@ const INITIAL_SESSION_LIMIT: usize = 50;
 enum TurnIntercept {
     Pending(Reply),
     Busy(HttpResponse),
+    /// 非文本提交意图（z.A.001／FR-810）：Goal 命令面、压缩、副会话——不启动 turn。
+    Command(Reply),
     Passthrough,
 }
 
@@ -2609,6 +2612,95 @@ fn steer_route(security: &ServeSecurity, request: &api::HttpRequest) -> Reply {
     }
 }
 
+/// 意图分派（z.A.001／FR-810）：非文本提交意图不启动 turn，按 4.2.0 同源
+/// 原语执行（Goal 命令面、恢复 Goal）。手动压缩与选区副会话尚未接线时显式拒绝
+/// （不静默、不把命令文本当提示词运行；接线在后续切片完成）。
+fn serve_intent_dispatch(
+    turn_conn: &Arc<Mutex<Connection>>,
+    actor: &whcode_app::Actor,
+    session: String,
+    prompt: String,
+    intent: whcode_app::intent::ReplacementInputKind,
+) -> Reply {
+    use whcode_app::intent::ReplacementInputKind;
+    let outcome: Result<serde_json::Value, WhError> = (|| {
+        let mut guard = turn_conn.lock().unwrap_or_else(|poison| poison.into_inner());
+        let policy = whcode_app::DefaultPolicy;
+        let goal_json = |view: &whcode_app::GoalView| {
+            serde_json::json!({
+                "intent": intent.as_str(),
+                "goal": api::goal_payload(view),
+            })
+        };
+        match intent {
+            ReplacementInputKind::SendGoalCommand => match whcode_app::parse_goal_command(&prompt) {
+                whcode_app::ParsedGoal::Set { text, verify, .. } => {
+                    let view = whcode_app::set_goal_with_verify(
+                        &mut guard,
+                        &policy,
+                        actor,
+                        &session,
+                        &text,
+                        verify.as_deref(),
+                    )?;
+                    Ok(goal_json(&view))
+                }
+                whcode_app::ParsedGoal::NotGoal => {
+                    // bare objective：编辑 Goal 消息时以纯文本替换目标（4.2.0 兼容口径；
+                    // 普通发送的纯文本不会进入意图分派）。
+                    let text = prompt.trim();
+                    if text.is_empty() {
+                        return Err(WhError::invalid_state("目标不能为空"));
+                    }
+                    let view = whcode_app::set_goal_with_verify(
+                        &mut guard,
+                        &policy,
+                        actor,
+                        &session,
+                        text,
+                        None,
+                    )?;
+                    Ok(goal_json(&view))
+                }
+                whcode_app::ParsedGoal::SetVerify { command } => {
+                    let view = whcode_app::set_verify_command(
+                        &mut guard,
+                        &policy,
+                        actor,
+                        &session,
+                        &command,
+                    )?;
+                    Ok(goal_json(&view))
+                }
+                whcode_app::ParsedGoal::Resume => {
+                    let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
+                    Ok(goal_json(&view))
+                }
+                other => Err(WhError::invalid_state(format!(
+                    "替换意图为 Goal 命令，但内容不是合法 Goal 操作（{other:?}）"
+                ))),
+            },
+            ReplacementInputKind::ResumeGoal => {
+                let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
+                Ok(goal_json(&view))
+            }
+            ReplacementInputKind::Compact => Err(WhError::invalid_state(
+                "手动压缩尚未接线：请等待后续切片（当前仅自动预算压缩）",
+            )),
+            ReplacementInputKind::CreateSelectionSideSession => Err(WhError::invalid_state(
+                "选区副会话尚未接线：请等待后续切片（显式拒绝，不伪装执行）",
+            )),
+            ReplacementInputKind::SendText => Err(WhError::invalid_state(
+                "内部错误：文本意图不应进入意图分派",
+            )),
+        }
+    })();
+    match outcome {
+        Ok(payload) => Reply::plain(HttpResponse::json(200, &payload)),
+        Err(error) => Reply::plain(api::error_response(&error)),
+    }
+}
+
 /// spawn 失败 → 释放槽位并 Passthrough（极端场景回退同步，语义不丢）。
 #[allow(
     clippy::too_many_arguments,
@@ -2640,6 +2732,26 @@ fn turn_intercept(
             Err(_) => return TurnIntercept::Passthrough,
         }
     };
+    // z.A.001／FR-810：提交意图分派。编辑重发已解析出替换类型；普通发送按同一
+    // 解析器判定（`/goal`、`/compact`、`/side`、`/btw`）。非文本意图不启动 turn。
+    let intent = match turn_request.replacement_kind {
+        Some(kind) => kind,
+        None => match whcode_app::intent::resolve_submission_kind(&turn_request.prompt) {
+            Ok(kind) => kind,
+            Err(error) => {
+                return TurnIntercept::Command(Reply::plain(api::error_response(&error)));
+            }
+        },
+    };
+    if intent != whcode_app::intent::ReplacementInputKind::SendText {
+        return TurnIntercept::Command(serve_intent_dispatch(
+            turn_conn,
+            actor,
+            turn_request.session_id.clone(),
+            turn_request.prompt.clone(),
+            intent,
+        ));
+    }
     // 判定与递增必须不可分割（评审 M3）：先读计数再 spawn 会让同 tick 的多个请求
     // 共用陈旧值，真实上界退化为 MAX_CLIENTS。
     let acquired = active_turns
@@ -6388,6 +6500,113 @@ mod tests {
         assert!(
             relayed.iter().all(|frame| frame["type"] != "llm.loss"),
             "本用例无丢帧，不得出现 llm.loss"
+        );
+    }
+
+    /// z.A.001／FR-810：普通发送的 Goal 意图走命令面（不启动 turn）；`/compact` 与
+    /// `/side` 尚未接线时显式拒绝（不把命令文本当提示词运行）。
+    #[test]
+    fn intent_dispatch_routes_non_text_submissions_to_commands() {
+        const SESSION: &str = "S-INTENT-1";
+        let actor = actor_with_all_capabilities("tester");
+        let security = relay_security(chunk_script(&["甲"]), Duration::ZERO);
+
+        let dispatch = |body: &str| -> (u16, serde_json::Value) {
+            let raw = llm_run_request(body);
+            let request = api::parse_request(&raw).expect("解析请求");
+            let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "意图分派")));
+            let TurnIntercept::Command(reply) = turn_intercept(
+                &turn_conn,
+                &actor,
+                &security,
+                None,
+                &request,
+                &turn_slots(),
+                None,
+                &security.steer,
+            ) else {
+                panic!("非文本意图必须走命令分派：{body}");
+            };
+            (
+                reply.response.status,
+                serde_json::from_slice(&reply.response.body).expect("命令回复为 JSON"),
+            )
+        };
+
+        let (status, value) = dispatch(
+            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/goal 交付对齐"}}"#),
+        );
+        assert_eq!(status, 200, "Goal 命令必须落命令面：{}", String::from_utf8_lossy(&value.to_string().as_bytes()));
+        assert_eq!(value["intent"], "sendGoalCommand");
+        assert_eq!(value["goal"]["text"], "交付对齐");
+
+        for prompt in ["/compact", "/side 看看"] {
+            let (status, value) = dispatch(
+                &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"{prompt}"}}"#),
+            );
+            assert_ne!(status, 200, "未接线意图必须显式失败：{prompt}");
+            let _ = value;
+        }
+    }
+
+    /// z.A.001：编辑重发带回 `editOriginalKind` 时按 4.2.0 兼容规则解析——原消息是
+    /// Goal、新文本是 bare objective 时保持 Goal（走命令面），不启动纯文本 turn。
+    #[test]
+    fn edit_replacement_kind_resolves_from_body_and_keeps_goal() {
+        const SESSION: &str = "S-INTENT-2";
+        let actor = actor_with_all_capabilities("tester");
+        let security = relay_security(chunk_script(&["甲"]), Duration::ZERO);
+        let body = format!(
+            r#"{{"session":"{SESSION}","provider":"p","prompt":"继续交付","editOriginalKind":"sendGoalCommand"}}"#
+        );
+        let raw = llm_run_request(&body);
+        let request = api::parse_request(&raw).expect("解析请求");
+        let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "编辑意图")));
+        let TurnIntercept::Command(reply) = turn_intercept(
+            &turn_conn,
+            &actor,
+            &security,
+            None,
+            &request,
+            &turn_slots(),
+            None,
+            &security.steer,
+        ) else {
+            panic!("bare objective 替换 Goal 必须走命令面，不启动纯文本 turn");
+        };
+        assert_eq!(reply.response.status, 200);
+        let value: serde_json::Value =
+            serde_json::from_slice(&reply.response.body).expect("JSON");
+        assert_eq!(value["intent"], "sendGoalCommand");
+        assert_eq!(value["goal"]["text"], "继续交付");
+    }
+
+    /// z.A.001：编辑重发解析为普通文本时正常启动 turn（`TurnStarted` 载荷携带
+    /// `replacementKind`，投影 v7 据此标记“已编辑”；分派不拦文本意图）。
+    #[test]
+    fn edit_replacement_text_starts_turn() {
+        const SESSION: &str = "S-INTENT-3";
+        let actor = actor_with_all_capabilities("tester");
+        let security = relay_security(chunk_script(&["甲"]), Duration::ZERO);
+        let body = format!(
+            r#"{{"session":"{SESSION}","provider":"p","prompt":"改过的输入","editOriginalKind":"sendText"}}"#
+        );
+        let raw = llm_run_request(&body);
+        let request = api::parse_request(&raw).expect("解析请求");
+        let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "编辑文本")));
+        let intercept = turn_intercept(
+            &turn_conn,
+            &actor,
+            &security,
+            None,
+            &request,
+            &turn_slots(),
+            None,
+            &security.steer,
+        );
+        assert!(
+            matches!(intercept, TurnIntercept::Pending(..)),
+            "文本替换意图必须启动 turn（标记进 TurnStarted 载荷）"
         );
     }
 
