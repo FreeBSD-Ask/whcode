@@ -131,6 +131,72 @@ pub fn create_session(
     })
 }
 
+/// 写会话父链（v51／z.A.001）：选区副会话指向父会话；父会话必须存在（不伪造孤链）。
+///
+/// # Errors
+///
+/// 会话或父会话不存在、数据库写入失败时返回 [`WhError`]。
+pub fn set_session_parent(
+    conn: &Connection,
+    session_id: &str,
+    parent_id: Option<&str>,
+) -> Result<(), WhError> {
+    if let Some(parent) = parent_id {
+        let exists: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sessions WHERE id = ?",
+                [parent],
+                |row| row.get(0),
+            )
+            .map_err(|err| dir_err("读取父会话", err))?;
+        if exists == 0 {
+            return Err(WhError::new(
+                ErrorCode::NotFound,
+                format!("父会话不存在：{parent}"),
+            ));
+        }
+    }
+    let updated = conn
+        .execute(
+            "UPDATE sessions SET parent_session_id = ? WHERE id = ?",
+            params![parent_id, session_id],
+        )
+        .map_err(|err| dir_err("写会话父链", err))?;
+    if updated == 0 {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在：{session_id}"),
+        ));
+    }
+    Ok(())
+}
+
+/// 读会话父链（v51／z.A.001）；普通会话返回 `None`。
+///
+/// # Errors
+///
+/// 会话不存在或数据库读取失败时返回 [`WhError`]。
+pub fn get_session_parent(conn: &Connection, session_id: &str) -> Result<Option<String>, WhError> {
+    let parent: Option<Option<String>> = conn
+        .query_row(
+            "SELECT parent_session_id FROM sessions WHERE id = ?",
+            [session_id],
+            |row| row.get(0),
+        )
+        .map(Some)
+        .or_else(|err| match err {
+            duckdb::Error::QueryReturnedNoRows => Ok(None),
+            other => Err(dir_err("读会话父链", other)),
+        })?;
+    match parent {
+        Some(parent) => Ok(parent),
+        None => Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("会话不存在：{session_id}"),
+        )),
+    }
+}
+
 /// 写会话 cwd（v26／T466）：`None` 或空串＝项目主目录；其余为工作区相对路径
 /// （由应用层校验受管根内）。
 ///

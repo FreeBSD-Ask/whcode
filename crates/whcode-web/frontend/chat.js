@@ -844,6 +844,20 @@ form.addEventListener("submit", async (event) => {
       status.textContent = `失败：${detail}`;
       return;
     }
+    // 非文本意图命令回执（z.A.001／FR-810）：Goal／压缩／副会话不产生 turn，
+    // 回执带 `intent`；副会话创建成功后切到子会话（父链在服务端已写入）。
+    if (payload.intent) {
+      if (payload.intent === "createSelectionSideSession" && payload.session_id) {
+        location.assign(`/chat?session=${encodeURIComponent(payload.session_id)}`);
+        return;
+      }
+      status.textContent = t("web.chat.command_done", "已执行：{detail}", {
+        detail: payload.applied ?? payload.intent,
+      });
+      document.getElementById("chat-prompt").value = "";
+      await loadProjectionSnapshot();
+      return;
+    }
     status.textContent = "完成";
     document.getElementById("chat-prompt").value = "";
     // 附件一次性消费（T463）：turn 结束后暂存已移除，本地列表同步清空。

@@ -2237,6 +2237,9 @@ msgstr "Ajouter une pièce jointe"
 msgid "web.chat.attach_failed"
 msgstr "Échec de la pièce jointe : {error}"
 
+msgid "web.chat.command_done"
+msgstr "Exécuté : {detail}"
+
 msgid "web.chat.edit"
 msgstr "Modifier"
 

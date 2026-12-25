@@ -2237,6 +2237,9 @@ msgstr "Añadir adjunto"
 msgid "web.chat.attach_failed"
 msgstr "Error del adjunto: {error}"
 
+msgid "web.chat.command_done"
+msgstr "Ejecutado: {detail}"
+
 msgid "web.chat.edit"
 msgstr "Editar"
 

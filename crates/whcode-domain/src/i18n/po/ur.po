@@ -2237,6 +2237,9 @@ msgstr "منسلکہ شامل کریں"
 msgid "web.chat.attach_failed"
 msgstr "منسلکہ ناکام: {error}"
 
+msgid "web.chat.command_done"
+msgstr "انجام ہو گیا: {detail}"
+
 msgid "web.chat.edit"
 msgstr "ترمیم"
 

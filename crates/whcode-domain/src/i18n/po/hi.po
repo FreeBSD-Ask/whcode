@@ -2237,6 +2237,9 @@ msgstr "अनुलग्नक जोड़ें"
 msgid "web.chat.attach_failed"
 msgstr "अनुलग्नक विफल: {error}"
 
+msgid "web.chat.command_done"
+msgstr "निष्पादित: {detail}"
+
 msgid "web.chat.edit"
 msgstr "संपादित करें"
 

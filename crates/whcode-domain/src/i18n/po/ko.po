@@ -2237,6 +2237,9 @@ msgstr "첨부 추가"
 msgid "web.chat.attach_failed"
 msgstr "첨부 실패: {error}"
 
+msgid "web.chat.command_done"
+msgstr "실행됨: {detail}"
+
 msgid "web.chat.edit"
 msgstr "편집"
 

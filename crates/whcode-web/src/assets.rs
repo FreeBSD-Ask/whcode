@@ -863,6 +863,13 @@ mod tests {
             CHAT_JS.contains("editOriginalKind"),
             "编辑重发必须带回原消息输入类型"
         );
+        // 非文本意图命令回执（z.A.001）：Goal／压缩显示结果，副会话切到子会话。
+        assert!(
+            CHAT_JS.contains("web.chat.command_done")
+                && CHAT_JS.contains("createSelectionSideSession")
+                && CHAT_JS.contains("location.assign"),
+            "意图命令回执或副会话切换未接线"
+        );
         let i18n =
             whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
         assert_ne!(

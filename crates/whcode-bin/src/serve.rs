@@ -2618,6 +2618,7 @@ fn steer_route(security: &ServeSecurity, request: &api::HttpRequest) -> Reply {
 fn serve_intent_dispatch(
     turn_conn: &Arc<Mutex<Connection>>,
     actor: &whcode_app::Actor,
+    llm: &whcode_app::llm::LlmContext<'_>,
     session: String,
     prompt: String,
     intent: whcode_app::intent::ReplacementInputKind,
@@ -2684,12 +2685,54 @@ fn serve_intent_dispatch(
                 let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
                 Ok(goal_json(&view))
             }
-            ReplacementInputKind::Compact => Err(WhError::invalid_state(
-                "手动压缩尚未接线：请等待后续切片（当前仅自动预算压缩）",
-            )),
-            ReplacementInputKind::CreateSelectionSideSession => Err(WhError::invalid_state(
-                "选区副会话尚未接线：请等待后续切片（显式拒绝，不伪装执行）",
-            )),
+            ReplacementInputKind::Compact => {
+                let mut guard = turn_conn
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                let outcome = whcode_app::compaction::compact_now(
+                    &mut guard,
+                    &whcode_app::DefaultPolicy,
+                    actor,
+                    llm,
+                    &session,
+                    &prompt,
+                    None,
+                    whcode_domain::time::now_ms(),
+                )?;
+                Ok(serde_json::json!({
+                    "intent": intent.as_str(),
+                    "request_id": outcome.request_id,
+                    "applied": outcome.applied,
+                    "summary": outcome.summary,
+                    "folded": outcome.folded,
+                    "provider": outcome.provider,
+                    "model": outcome.model,
+                }))
+            }
+            ReplacementInputKind::CreateSelectionSideSession => {
+                let objective = match whcode_app::intent::parse_visible_slash_command(&prompt) {
+                    Some(whcode_app::intent::VisibleSlashCommand::SideSession { objective }) => {
+                        objective
+                    }
+                    _ => prompt.trim().to_string(),
+                };
+                let mut guard = turn_conn
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                let child = whcode_app::session::new_side_session(
+                    &mut guard,
+                    &whcode_app::DefaultPolicy,
+                    actor,
+                    &session,
+                    &objective,
+                    whcode_domain::time::now_ms(),
+                )?;
+                Ok(serde_json::json!({
+                    "intent": intent.as_str(),
+                    "session_id": child.id,
+                    "parent_session_id": session,
+                }))
+            }
             ReplacementInputKind::SendText => Err(WhError::invalid_state(
                 "内部错误：文本意图不应进入意图分派",
             )),
@@ -2747,6 +2790,7 @@ fn turn_intercept(
         return TurnIntercept::Command(serve_intent_dispatch(
             turn_conn,
             actor,
+            &security.llm.context(),
             turn_request.session_id.clone(),
             turn_request.prompt.clone(),
             intent,
@@ -6540,13 +6584,29 @@ mod tests {
         assert_eq!(value["intent"], "sendGoalCommand");
         assert_eq!(value["goal"]["text"], "交付对齐");
 
-        for prompt in ["/compact", "/side 看看"] {
-            let (status, value) = dispatch(
-                &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"{prompt}"}}"#),
-            );
-            assert_ne!(status, 200, "未接线意图必须显式失败：{prompt}");
-            let _ = value;
-        }
+        let (status, value) = dispatch(
+            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/compact"}}"#),
+        );
+        assert_eq!(status, 200, "手动压缩接线后必须成功：{}", String::from_utf8_lossy(&value.to_string().as_bytes()));
+        assert!(
+            value["applied"].is_string(),
+            "压缩必须回执已应用策略：{value}"
+        );
+
+        let (status, value) = dispatch(
+            &format!(r#"{{"session":"{SESSION}","provider":"p","prompt":"/side 看看这段"}}"#),
+        );
+        assert_eq!(
+            status, 200,
+            "选区副会话接线后必须成功：{}",
+            String::from_utf8_lossy(&value.to_string().as_bytes())
+        );
+        assert_eq!(value["intent"], "createSelectionSideSession");
+        assert!(
+            value["session_id"].as_str().is_some_and(|id| id.starts_with("S-")),
+            "副会话必须返回子会话 ID：{value}"
+        );
+        assert_eq!(value["parent_session_id"], SESSION);
     }
 
     /// z.A.001：编辑重发带回 `editOriginalKind` 时按 4.2.0 兼容规则解析——原消息是

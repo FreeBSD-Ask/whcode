@@ -2237,6 +2237,9 @@ msgstr "Anhang hinzufügen"
 msgid "web.chat.attach_failed"
 msgstr "Anhang fehlgeschlagen: {error}"
 
+msgid "web.chat.command_done"
+msgstr "Ausgeführt: {detail}"
+
 msgid "web.chat.edit"
 msgstr "Bearbeiten"
 

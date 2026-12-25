@@ -247,6 +247,215 @@ pub fn messages_with_summary(
     Some((out, folded))
 }
 
+/// 手动压缩的结果（z.A.001／FR-810；`/compact`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct CompactOutcome {
+    /// 摘要请求 ID（与三事件载荷一致）。
+    pub request_id: String,
+    /// 已应用策略：`model_summary`（模型摘要落表）或 `structural_fold`（回退结构折叠）。
+    pub applied: String,
+    /// 摘要正文（结构折叠时为空）。
+    pub summary: String,
+    /// 被折叠消息数。
+    pub folded: usize,
+    /// 供应商名与模型标识。
+    pub provider: String,
+    pub model: String,
+}
+
+/// 用户显式触发的一次上下文压缩（z.A.001／FR-810；4.2.0 `compact` 意图）。
+///
+/// 复用 turn 预算分支的同一原语（`summarize`＋`compress_context`＋Prompt Snapshot 清理），
+/// 但独立提交事件（先开后关），不占用 turn 槽位、不启动模型对话。失败即回退结构折叠，
+/// 仍失败则显式报“无可压缩内容”（不伪造成功）。
+///
+/// # Errors
+///
+/// 剖面未注册、凭据缺失、会话不存在或库写入失败时返回 [`WhError`]。
+pub fn compact_now(
+    conn: &mut duckdb::Connection,
+    policy: &dyn crate::authz::Policy,
+    actor: &crate::authz::Actor,
+    context: &crate::llm::LlmContext<'_>,
+    session: &str,
+    provider_name: &str,
+    model: Option<&str>,
+    now_ms: u64,
+) -> Result<CompactOutcome, WhError> {
+    use serde_json::json;
+    use whcode_store::turn::TurnEventDraft;
+
+    let registry = context.registry.ok_or_else(|| {
+        WhError::invalid_state(
+            "手动压缩不可用：装配根未注入剖面（ADR-031：无剖面即无请求，默认离线）",
+        )
+    })?;
+    let profile = registry.find(provider_name).ok_or_else(|| {
+        WhError::invalid_state(format!(
+            "未注册剖面 {provider_name}；已注册：{}（ADR-031：未注册名不静默回落）",
+            registry.names().join(", ")
+        ))
+    })?;
+    profile.validate_endpoint()?;
+    profile.validate_models()?;
+    let model = model
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(profile.model.as_str())
+        .to_string();
+    if model.is_empty() {
+        return Err(WhError::invalid_state("模型标识为空"));
+    }
+    if !profile.models.is_empty() && profile.models.iter().all(|entry| entry.id != model) {
+        return Err(WhError::invalid_state(format!(
+            "模型 {model} 不在剖面 {} 的模型目录内（FR-773）",
+            profile.name
+        )));
+    }
+    let request_id =
+        crate::llm::generate_request_id(session, provider_name, "/compact", now_ms);
+    let end_seq: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
+            [session],
+            |row| row.get(0),
+        )
+        .map_err(|err| WhError::new(ErrorCode::IoError, format!("读取会话事件序号失败：{err}")))?;
+    let base_seq: i64 = end_seq;
+    // 先开（单独提交）：崩溃时留下可检测的孤儿锁（`orphan_compactions` 可清理）。
+    let started = TurnEventDraft {
+        kind: whcode_domain::EventKind::CompactionStarted,
+        request_id: Some(request_id.clone()),
+        tool_call_id: None,
+        client_id: None,
+        payload: json!({
+            "request_id": request_id,
+            "purpose": COMPACTION_PURPOSE,
+            "manual": true,
+            "iteration": 0,
+            "max_tokens": COMPACTION_SUMMARY_MAX_TOKENS,
+        }),
+    };
+    whcode_store::turn::append_turn(conn, session, std::slice::from_ref(&started), &[])?;
+    let clock = Instant::now();
+    let summary_attempt = summarize(
+        context.factory.create(profile)?.as_ref(),
+        &CancelToken::default(),
+        &request_id,
+        session,
+        &model,
+        &crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?,
+        None,
+    );
+    let mut applied = "none".to_string();
+    let mut failure_code: Option<&str> = None;
+    let mut summary_text = String::new();
+    let mut folded = 0usize;
+    let mut summary_skipped: Option<&str> = None;
+    match &summary_attempt {
+        Ok(summary) => {
+            summary_text = summary.text.clone();
+            let summary_event = TurnEventDraft {
+                kind: whcode_domain::EventKind::CompactionSummary,
+                request_id: Some(request_id.clone()),
+                tool_call_id: None,
+                client_id: None,
+                payload: json!({
+                    "request_id": request_id,
+                    "purpose": COMPACTION_PURPOSE,
+                    "manual": true,
+                    "provider": profile.name,
+                    "model": model,
+                    "chars": summary.text.chars().count(),
+                    "truncated": summary.truncated,
+                    "input_truncated": summary.input_truncated,
+                    "usage": summary.usage.completion_payload(),
+                    "summary": summary.text,
+                }),
+            };
+            whcode_store::turn::append_turn(conn, session, std::slice::from_ref(&summary_event), &[])?;
+            if let Some((_candidate, folded_count)) =
+                messages_with_summary(&crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?, &summary.text)
+            {
+                let _ = crate::context::compress_context(
+                    conn,
+                    policy,
+                    actor,
+                    &crate::context::ContextCompression {
+                        session_id: session,
+                        window_start_seq: base_seq + 1,
+                        window_end_seq: end_seq,
+                        total_tokens: i64::try_from(folded_count * 4).unwrap_or(i64::MAX),
+                        summary_ref: &format!("manual:{request_id}:summary"),
+                    },
+                )?;
+                crate::prompt_snapshot::clear_prompt_snapshot(conn, session);
+                folded = folded_count;
+                applied = "model_summary".to_string();
+            } else {
+                summary_skipped = Some("no_foldable_middle");
+            }
+        }
+        Err(err) => failure_code = Some(err.code.as_str()),
+    }
+    let mut budget_exhausted = false;
+    if applied == "none" {
+        match crate::context::fold_messages_for_budget(
+            &crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?,
+            crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
+        ) {
+            Some(report) => {
+                let _ = crate::context::compress_context(
+                    conn,
+                    policy,
+                    actor,
+                    &crate::context::ContextCompression {
+                        session_id: session,
+                        window_start_seq: base_seq + 1,
+                        window_end_seq: end_seq,
+                        total_tokens: i64::try_from(report.folded_count * 4).unwrap_or(i64::MAX),
+                        summary_ref: &format!("manual:{request_id}:fold"),
+                    },
+                )?;
+                folded = report.folded_count;
+                applied = "structural_fold".to_string();
+            }
+            None => {
+                budget_exhausted = true;
+            }
+        }
+    }
+    let finished = TurnEventDraft {
+        kind: whcode_domain::EventKind::CompactionFinished,
+        request_id: Some(request_id.clone()),
+        tool_call_id: None,
+        client_id: None,
+        payload: json!({
+            "request_id": request_id,
+            "purpose": COMPACTION_PURPOSE,
+            "manual": true,
+            "applied": applied,
+            "failure_code": failure_code,
+            "summary_skipped": summary_skipped,
+            "duration_ms": u64::try_from(clock.elapsed().as_millis()).unwrap_or(u64::MAX),
+        }),
+    };
+    whcode_store::turn::append_turn(conn, session, std::slice::from_ref(&finished), &[])?;
+    if budget_exhausted {
+        return Err(WhError::invalid_state(
+            "无可压缩内容：会话无可折叠的中段（任务锚点之后没有历史）",
+        ));
+    }
+    Ok(CompactOutcome {
+        request_id,
+        applied,
+        summary: summary_text,
+        folded,
+        provider: profile.name.clone(),
+        model,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

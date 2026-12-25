@@ -2237,6 +2237,9 @@ msgstr "添加附件"
 msgid "web.chat.attach_failed"
 msgstr "附件失败：{error}"
 
+msgid "web.chat.command_done"
+msgstr "已执行：{detail}"
+
 msgid "web.chat.edit"
 msgstr "编辑"
 

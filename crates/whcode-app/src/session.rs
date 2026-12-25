@@ -232,6 +232,80 @@ pub fn new_session(
     })
 }
 
+/// 选区副会话的标题字符上限（有界：浏览器选区可能很长）。
+pub const MAX_SIDE_SESSION_TITLE_CHARS: usize = 40;
+/// 选区正文的保留字符上限（有界；超出截断并显式标记）。
+pub const MAX_SIDE_SESSION_OBJECTIVE_CHARS: usize = 4_000;
+
+/// 创建选区副会话（z.A.001／FR-810；4.2.0 `createSelectionSideSession`）。
+///
+/// 副会话是独立会话：父链指向来源会话（v51），首条用户消息是选区／提示正文；
+/// 后续对话与普通会话同一路径（不继承父会话历史——选区内容即为上下文锚点）。
+///
+/// # Errors
+///
+/// 权限拒绝、父会话不存在、选区为空或存储失败时返回 [`WhError`]。
+pub fn new_side_session(
+    conn: &mut Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    parent_session: &str,
+    objective: &str,
+    now_ms: u64,
+) -> Result<SessionRow, WhError> {
+    let objective = objective.trim();
+    if objective.is_empty() {
+        return Err(WhError::invalid_state(
+            "副会话需要选区或提示正文（/side <内容>、/btw <内容>）",
+        ));
+    }
+    if directory::get_session(conn, parent_session)?.is_none() {
+        return Err(WhError::new(
+            ErrorCode::NotFound,
+            format!("父会话不存在：{parent_session}"),
+        ));
+    }
+    let title_source: String = objective
+        .chars()
+        .take(MAX_SIDE_SESSION_TITLE_CHARS)
+        .collect();
+    let session = new_session(
+        conn,
+        policy,
+        actor,
+        NewSession {
+            title: format!("副会话：{title_source}"),
+            model: None,
+            cwd: None,
+        },
+        now_ms,
+    )?;
+    directory::set_session_parent(conn, &session.id, Some(parent_session))?;
+    let mut content: String = objective
+        .chars()
+        .take(MAX_SIDE_SESSION_OBJECTIVE_CHARS)
+        .collect();
+    if objective.chars().count() > MAX_SIDE_SESSION_OBJECTIVE_CHARS {
+        content.push_str("\n[truncated: 选区超出上限，仅保留前 4000 字]");
+    }
+    whcode_store::turn::append_turn(
+        conn,
+        &session.id,
+        &[],
+        &[whcode_store::turn::TurnMessageDraft {
+            role: "user",
+            content,
+            token_count: None,
+            parent_id: None,
+            tool_call_id: None,
+            tool_calls_json: None,
+        }],
+    )?;
+    directory::get_session(conn, &session.id)?.ok_or_else(|| {
+        WhError::new(ErrorCode::NotFound, "副会话创建后不可读（存储异常）")
+    })
+}
+
 /// 设置会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余须是工作区内的受管
 /// worktree 相对路径。权限按会话配置判定（与重命名同权）。
 ///
@@ -1135,5 +1209,48 @@ mod tests {
         let err = fork_session(&mut conn, &policy, &actor, &source.id, 2, None, 2_000)
             .expect_err("无 SessionCreate 必须拒绝");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
+    }
+
+    /// z.A.001／FR-810：选区副会话——父链写入、首条用户消息为选区；空选区与
+    /// 不存在的父会话显式拒绝（不伪造孤链）。
+    #[test]
+    fn side_session_links_parent_and_seeds_selection() {
+        let mut conn = migrated();
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("tester");
+        let parent = new_session(
+            &conn,
+            &policy,
+            &actor,
+            NewSession {
+                title: "父".to_string(),
+                model: None,
+                cwd: None,
+            },
+            1_000,
+        )
+        .expect("父会话");
+        let child = new_side_session(&mut conn, &policy, &actor, &parent.id, "看看这段代码", 2_000)
+            .expect("副会话");
+        assert!(child.title.starts_with("副会话："));
+        assert_eq!(
+            whcode_store::directory::get_session_parent(&conn, &child.id).expect("父链"),
+            Some(parent.id.clone())
+        );
+        let content: String = conn
+            .query_row(
+                "SELECT content_ref FROM messages WHERE session_id = ? AND role = 'user'",
+                [child.id.clone()],
+                |row| row.get(0),
+            )
+            .expect("首条用户消息");
+        assert_eq!(content, "看看这段代码");
+
+        let err = new_side_session(&mut conn, &policy, &actor, &parent.id, "   ", 3_000)
+            .expect_err("空选区必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        let err = new_side_session(&mut conn, &policy, &actor, "S-不存在", "看看", 3_000)
+            .expect_err("父会话不存在必须拒绝");
+        assert_eq!(err.code, ErrorCode::NotFound);
     }
 }
