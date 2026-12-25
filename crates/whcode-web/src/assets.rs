@@ -827,6 +827,19 @@ mod tests {
         }
     }
 
+    /// 工具搜索开关（z.B.012／FR-810）：默认关，打开后请求体带 `toolSearch=true`。
+    #[test]
+    fn chat_page_ships_tool_search_toggle() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-tool-search\""),
+            "对话页缺少工具搜索开关"
+        );
+        assert!(
+            CHAT_JS.contains("chat-tool-search") && CHAT_JS.contains("body.toolSearch"),
+            "开关未接线到请求体"
+        );
+    }
+
     /// 运行中再次提交的投喂路径（z.A.002／FR-808，ADR-100）：前端必须接
     /// `/api/chat/steer`，且投喂分支以 `running` 为前置（不新起 turn）；背压必须有
     /// 显式提示，不得静默丢弃用户输入。

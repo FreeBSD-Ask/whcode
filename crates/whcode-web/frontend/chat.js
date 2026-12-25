@@ -666,6 +666,8 @@ modelSelect.addEventListener("change", () => {
 // 与 PDF 页数一律由服务端裁决（POST /api/attachments），错误原样呈现。
 const attachInput = document.getElementById("chat-attach");
 const attachButton = document.getElementById("chat-attach-button");
+// 工具搜索开关（z.B.012／FR-810）：默认关；打开才在请求体带 `toolSearch`。
+const toolSearchToggle = document.getElementById("chat-tool-search");
 const attachmentList = document.getElementById("chat-attachment-list");
 /** @type {{ id: string, name: string }[]} 已上传到服务端暂存的附件（发送后清空）。 */
 const pendingAttachments = [];
@@ -796,6 +798,8 @@ form.addEventListener("submit", async (event) => {
     if (thinking) body.thinking_level = thinking;
     // z.A.001：显式携带本客户端安装身份；匿名路径下不发送（不写空串、不代填）。
     body.clientId = clientIdentity.id;
+    // 工具搜索（z.B.012／FR-810）：只在开关打开时发送，默认不带（不改变默认上下文）。
+    if (toolSearchToggle?.checked) body.toolSearch = true;
     // 附件（T463／ADR-128）：只带暂存 ID；字节已在上传时校验并暂存。
     if (pendingAttachments.length > 0) {
       body.attachment_ids = pendingAttachments.map((item) => item.id);

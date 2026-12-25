@@ -53,6 +53,9 @@
                PDF 只取页数转引用文字（ADR-129）。服务端裁决全部上限，前端只做选择与展示。 -->
           <input id="chat-attach" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden>
           <button id="chat-attach-button" type="button" data-i18n="web.chat.attach_button">添加附件</button>
+          <!-- 工具搜索（z.B.012／FR-810）：延迟工具的 schema 按需加载；默认关，
+               打开后请求体带 toolSearch=true（上下文预算不被默认改变）。 -->
+          <label class="inline-toggle"><input id="chat-tool-search" type="checkbox"> <span>工具搜索</span></label>
           <button type="submit">发送</button>
           <output id="chat-status" role="status"></output>
           <ul id="chat-attachment-list" class="rows" aria-live="polite"></ul>
