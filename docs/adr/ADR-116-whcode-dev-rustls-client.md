@@ -87,6 +87,14 @@ workspace 内生成的自签 `server-cert.pem`，hostname 与链校验保持开�
 
 ## 修订记录
 
+- **2026-12-26（判据路由修订，用户批准）**：就绪与信封判据由 `GET /api/status?session=`
+  改为 `GET /api/chat/projection?session=`。原因：`GET /api/status` 已随 ADR-131 退役
+  `spec.status` 管理面删除（提交 `c42f17a0`），现返 404；旧判据下 `platform-freebsd` 必红
+  （run 51826317931 的 VM 日志为 `30s 内 /api/status 未就绪`），而 `/api/sessions` 与 `/`
+  仍正常。信封判据同时收紧为“含 `schema_version` 且 `session_id` 等于冒烟会话”——只验
+  “有 `schema_version`”时，任意返回 200 JSON 的路由都能冒充就绪；非 200 的探测结果在
+  `WHCODE_WEB_SMOKE_DEBUG=1` 下打印（原先只打印传输错误，404 全程静默）。失效条件：
+  投影路由改路径，或信封不再携带 `session_id`（触发 §5 复审触发 1）。
 - **2026-12-04（平台补充）**：arm64 lane 的 xtask 门禁在 msvc 主机编译，llvm-mingw 的
   clang 会被 cc-rs 截走（`assert.h` 缺失，run 47238419960）；arm64 lane 收尾阶段为后续
   步骤摘除 llvm-mingw 并钉回 aarch64 msvc 主机工具链（与 platform-verification 的 ARM64

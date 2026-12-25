@@ -153,11 +153,10 @@ python -c "import secrets; print(secrets.token_urlsafe(32))" > .\token.txt
 
 | 路径 | 说明 |
 |---|---|
-| `/api/status` | 服务与库状态 |
+| `/api/chat/projection` | 会话投影（信封含 `schema_version` 与 `session_id`）；原 `/api/status`（状态快照）与 `/api/runtimes`（运行时能力等级）已随 ADR-131 退役管理面删除，两路径现返 404（2026-12-26 同步） |
 | `/api/sessions` | 会话列表，上限 200 |
 | `/api/events` | 事件流，上限 1000 |
 | `/api/tasks` | 任务 |
-| `/api/runtimes` | 三档运行时能力等级 |
 | `/api/i18n` | 界面词条 |
 | `/api/certs` | 证书库状态（出站档位与份数、入站证书主题/SAN/有效期/指纹、`restart_required`） |
 | `/api/certs/ca`、`/api/certs/server` | CA（内置/追加）与服务端证书链（公开材料，不含私钥） |

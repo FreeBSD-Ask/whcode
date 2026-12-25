@@ -438,7 +438,9 @@ pub const SURFACES: &[SurfaceEntry] = &[
                 anchor: "State::prepare（ViewId::Sessions）",
             },
             Support::Implemented {
-                anchor: "GET /api/status?session=",
+                // 2026-12-26：原锚点 `GET /api/status?session=` 随 ADR-131 退役
+                // `spec.status` 管理面删除（现 404）；Web 打开会话由会话投影承担。
+                anchor: "GET /api/chat/projection?session=",
             },
         ],
     },

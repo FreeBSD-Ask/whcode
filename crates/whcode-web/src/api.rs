@@ -4,11 +4,13 @@
 //! 访问状态，禁止触库——ADR-003/005、C-03；本模块的 `&Connection` 由装配根透传）。
 //!
 //! 路由（M6 口径 + 写命令）：
-//! - `GET /api/status?session=S` → 状态快照（FR-314）；
+//! - `GET /api/chat/projection?session=S` → 会话投影（含 `schema_version` 与 `session_id`）；
+//!   原 `GET /api/status`（状态快照）与 `GET /api/runtimes`（运行时能力声明）已随 ADR-131
+//!   退役 `spec.status`／`view.runtime` 管理面删除，两路由现返 404（文档与门禁同步改口径，
+//!   2026-12-26）；
 //! - `GET /api/sessions` → 会话列表（FR-101）；
 //! - `GET /api/events?session=S&after=N` → 事件增量（FR-202/605）；
 //! - `GET /api/tasks?session=S` → 任务总览（FR-103）；
-//! - `GET /api/runtimes` → 运行时能力声明（FR-702）；
 //! - `GET /api/i18n?locale=zh-CN` → 文本层（FR-615）；
 //! - `GET /ws` → WebSocket 升级（服务端推送事件文本帧，RFC 6455）；
 //! - `POST /api/sessions/new|rename|archive|delete` → 会话写命令（FR-609）；

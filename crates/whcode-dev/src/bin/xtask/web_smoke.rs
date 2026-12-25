@@ -1,8 +1,9 @@
 //! `web-smoke` 门禁：Web 服务端冒烟（FR-603、ADR-023／ADR-040；T457／ADR-116）。
 //!
 //! 等价目标：`.github/scripts/web-smoke.py`。判据（可归因信号，不用“进程没崩”冒充通过）：
-//! 1. `whcode serve --web --bind 127.0.0.1:<端口>` 启动后，`GET /api/status` 返回 200 且
-//!    信封含 `schema_version`；
+//! 1. `whcode serve --web --bind 127.0.0.1:<端口>` 启动后，`GET /api/chat/projection?session=S`
+//!    返回 200 且信封含 `schema_version`（2026-12-26 修订：原探的 `GET /api/status` 已随
+//!    ADR-131 退役 `spec.status` 管理面而删除，现返 404；就绪与信封信号改由会话投影承担）；
 //! 2. `GET /api/sessions` 返回 200 与 `sessions` 数组（至少一条，即冒烟会话）；
 //! 3. `GET /` 返回 HTML（含 `<html` 或 `<!DOCTYPE`）；
 //! 4. 停止服务进程后无残留（口径见 ADR-116 §2.4）。
@@ -19,7 +20,7 @@
 //!   Unix 下是 SIGKILL，无法由安全 Rust 发出 SIGTERM；该改判只证明可被停止且不残留，
 //!   可优雅停止仍由 serve 的 Ctrl-C 路径承担（人工证据）；
 //! - 超时与等待上限沿用 Python 版常量（种子 120 s、证书 120 s、就绪 30 s、单请求 2 s）。
-//! - 环境变量 `WHCODE_WEB_SMOKE_DEBUG=1` 时打印 `/api/status` 探测失败原因（默认关闭）。
+//! - 环境变量 `WHCODE_WEB_SMOKE_DEBUG=1` 时打印就绪探测失败原因（默认关闭）。
 //!
 //! 本子命令是可选特性 `web-smoke`（默认关闭）：构建与调用都需
 //! `--features web-smoke`，否则返回 2 并提示（依赖面见 ADR-116 §4）。
@@ -383,7 +384,8 @@ pub fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
         .map_err(|err| format!("无法创建工作区 {}：{err}", workspace.display()))?;
     let workspace_arg = workspace.to_string_lossy().into_owned();
 
-    // 先建一个会话：/api/status 与 /api/sessions 需要 session 参数。
+    // 先建一个会话：/api/chat/projection 需要 session 参数，且 /api/sessions 至少要有
+    // 一条（即本次冒烟会话），否则“空库也 200”会冒充通过。
     let seed = child::run(
         &exe,
         &[
@@ -455,19 +457,25 @@ pub fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
     let config = Arc::new(tls_config(&cert)?);
 
     let mut checks: Vec<CheckResult> = Vec::new();
-    let target = format!("/api/status?session={session_id}");
-    let status_response;
+    let target = format!("/api/chat/projection?session={session_id}");
+    let projection_response;
     let ready_deadline = Instant::now() + READY_TIMEOUT;
     loop {
         match https_get(&config, host, port, &target, REQUEST_TIMEOUT) {
             Ok(response) if response.code == 200 => {
-                status_response = Some(response);
+                projection_response = Some(response);
                 break;
             }
-            Ok(_) => {}
+            // 非 200 也要留痕：`/api/status` 退役后旧口径在此表现为持续 404，
+            // 只有“就绪超时”一条结论无法定位是路由不存在还是服务未起。
+            Ok(response) => {
+                if std::env::var_os("WHCODE_WEB_SMOKE_DEBUG").is_some() {
+                    eprintln!("[debug] 就绪探测非 200：{}", response.code);
+                }
+            }
             Err(err) => {
                 if std::env::var_os("WHCODE_WEB_SMOKE_DEBUG").is_some() {
-                    eprintln!("[debug] /api/status 探测失败：{err}");
+                    eprintln!("[debug] 就绪探测失败：{err}");
                 }
             }
         }
@@ -477,23 +485,25 @@ pub fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
             return fail(&format!("服务进程提前退出：{}", output.trim()));
         }
         if Instant::now() >= ready_deadline {
-            return fail(&format!("{READY_TIMEOUT:?} 内 /api/status 未就绪"));
+            return fail(&format!("{READY_TIMEOUT:?} 内 /api/chat/projection 未就绪"));
         }
         std::thread::sleep(Duration::from_millis(300));
     }
-    let status = status_response.expect("就绪循环仅在 200 时跳出");
+    let projection = projection_response.expect("就绪循环仅在 200 时跳出");
     checks.push(CheckResult {
-        name: "api_status_http",
-        ok: status.code == 200,
-        detail: format!("{} {}", status.code, status.content_type),
+        name: "api_projection_http",
+        ok: projection.code == 200,
+        detail: format!("{} {}", projection.code, projection.content_type),
     });
 
-    let payload = json::parse(&String::from_utf8_lossy(&status.body))
-        .map_err(|err| format!("状态信封解析失败：{err}"))?;
-    let envelope_ok =
-        matches!(&payload, Json::Object(_) if payload.get("schema_version").is_some());
+    let payload = json::parse(&String::from_utf8_lossy(&projection.body))
+        .map_err(|err| format!("投影信封解析失败：{err}"))?;
+    // 信封须同时满足“含 schema_version”与“session_id 就是冒烟会话”：只验前者时，
+    // 任意返回 200 JSON 的路由都能冒充就绪（旧 `/api/status` 404 即由此漏判）。
+    let envelope_ok = matches!(&payload, Json::Object(_) if payload.get("schema_version").is_some())
+        && first_text(&payload, &["session_id"]) == Some(session_id.as_str());
     checks.push(CheckResult {
-        name: "api_status_envelope",
+        name: "api_projection_envelope",
         ok: envelope_ok,
         detail: envelope_keys_detail(&payload),
     });
@@ -608,11 +618,15 @@ mod tests {
 
     #[test]
     fn request_uses_close_and_host_headers() {
-        let request =
-            String::from_utf8(build_request("127.0.0.1", 8080, "/api/status")).expect("utf8");
+        let request = String::from_utf8(build_request(
+            "127.0.0.1",
+            8080,
+            "/api/chat/projection?session=S-1",
+        ))
+        .expect("utf8");
         assert_eq!(
             request,
-            "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nConnection: close\r\nAccept: */*\r\n\r\n"
+            "GET /api/chat/projection?session=S-1 HTTP/1.1\r\nHost: 127.0.0.1:8080\r\nConnection: close\r\nAccept: */*\r\n\r\n"
         );
     }
 
