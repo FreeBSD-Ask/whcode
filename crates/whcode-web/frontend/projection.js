@@ -16,11 +16,11 @@
 //   重同步帧：projection.snapshot（带 snapshot）／projection.resume（epoch,seq,deltas）／
 //            projection.delta（epoch,from_seq,to_seq,ops）／projection.error。
 //
-// v5 是不兼容升级（新增快照级字段，Rust 侧以版本号强制四端同步）。本常量必须与
-// `whcode_app::projection::PROJECTION_SCHEMA_VERSION` 相等；漂移由 `assets.rs` 的
+// v7 不兼容升级（用户输入行新增 replacement_kind，Rust 侧以版本号强制四端同步）。
+// 本常量必须与 `whcode_app::projection::PROJECTION_SCHEMA_VERSION` 相等；漂移由 `assets.rs` 的
 // 数值一致性断言拦截，不靠人眼核对。
 
-export const PROJECTION_SCHEMA_VERSION = 6;
+export const PROJECTION_SCHEMA_VERSION = 7;
 
 // 应用结论：与 Rust `ApplyOutcome` 一一对应（含 `schema_mismatch`）。
 export const ApplyOutcome = Object.freeze({

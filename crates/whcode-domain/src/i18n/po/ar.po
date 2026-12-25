@@ -2393,6 +2393,9 @@ msgstr "النموذج"
 msgid "web.models.profile"
 msgstr "الملف التعريفي"
 
+msgid "web.projection.edited"
+msgstr "تم التعديل"
+
 msgid "web.projection.error"
 msgstr "فشل مزامنة العرض"
 

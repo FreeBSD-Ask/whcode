@@ -2393,6 +2393,9 @@ msgstr "मॉडल"
 msgid "web.models.profile"
 msgstr "प्रोफ़ाइल"
 
+msgid "web.projection.edited"
+msgstr "संपादित"
+
 msgid "web.projection.error"
 msgstr "प्रोजेक्शन सिंक विफल"
 

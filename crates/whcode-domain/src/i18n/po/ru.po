@@ -2393,6 +2393,9 @@ msgstr "Модель"
 msgid "web.models.profile"
 msgstr "Профиль"
 
+msgid "web.projection.edited"
+msgstr "Отредактировано"
+
 msgid "web.projection.error"
 msgstr "Не удалось синхронизировать проекцию"
 

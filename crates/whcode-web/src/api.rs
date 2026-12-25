@@ -1575,6 +1575,9 @@ pub fn handle_request_with_llm(
                     "message_seq": plan.message_seq,
                     "rewind_to_seq": plan.rewind_to_seq,
                     "draft": plan.draft,
+                    // z.A.001／FR-810：原消息输入类型；编辑重发时随请求带回，服务端按
+                    // 4.2.0 兼容规则解析替换意图（客户端不复制解析逻辑）。
+                    "original_kind": plan.original_kind.as_str(),
                 }))
             })();
             match result {
@@ -3083,7 +3086,42 @@ pub fn turn_request_from_body(
             .get("toolSearch")
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false),
+        // z.A.001／FR-810：编辑重发的替换类型（普通发送缺席，不伪造编辑来源）。
+        replacement_kind: replacement_kind_from_body(body)?,
     })
+}
+
+/// 解析编辑重发的替换类型（z.A.001／FR-810）。
+///
+/// 显式 `replacementKind` 优先；旧客户端只带 `editOriginalKind` 时按 4.2.0 兼容规则
+/// 解析（bare Goal objective 保持 Goal）。非文本意图由 serve 的意图分派执行；本构造器
+/// 在分派接线前对非文本值显式拒绝（不把命令文本当提示词运行，也不伪造已执行）。
+fn replacement_kind_from_body(
+    body: &serde_json::Value,
+) -> Result<Option<whcode_app::intent::ReplacementInputKind>, WhError> {
+    use whcode_app::intent::{OriginalInputKind, ReplacementInputKind, resolve_replacement_kind};
+    let kind = if let Some(value) = body.get("replacementKind") {
+        let raw = value
+            .as_str()
+            .ok_or_else(|| WhError::parse_error("replacementKind 必须是字符串"))?;
+        ReplacementInputKind::parse(raw)
+            .ok_or_else(|| WhError::parse_error(format!("未知 replacementKind：{raw}")))?
+    } else if let Some(value) = body.get("editOriginalKind") {
+        let raw = value
+            .as_str()
+            .ok_or_else(|| WhError::parse_error("editOriginalKind 必须是字符串"))?;
+        let original = OriginalInputKind::parse(raw)
+            .ok_or_else(|| WhError::parse_error(format!("未知 editOriginalKind：{raw}")))?;
+        resolve_replacement_kind(body_str(body, "prompt")?, None, original)
+    } else {
+        return Ok(None);
+    };
+    if kind != ReplacementInputKind::SendText {
+        return Err(WhError::invalid_state(
+            "非文本替换意图尚未接线：请直接使用对应的命令面（分派接线后本条拒绝移除）",
+        ));
+    }
+    Ok(Some(kind))
 }
 
 /// 取可选 `attachment_ids`（附件暂存 ID 数组；缺失即空，形状非法即显式拒绝）。

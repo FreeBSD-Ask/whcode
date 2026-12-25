@@ -399,6 +399,7 @@ impl AcpGateway for AppAcpGateway {
                 attachments: Vec::new(),
                 client_id: None,
                 tool_search: false,
+                replacement_kind: None,
             },
             None,
             observer,

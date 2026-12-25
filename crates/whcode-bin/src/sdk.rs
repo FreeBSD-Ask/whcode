@@ -427,6 +427,7 @@ impl SdkGateway for AppSdkGateway {
                 attachments: Vec::new(),
                 client_id: None,
                 tool_search: false,
+                replacement_kind: None,
             },
             now_ms(),
         )?;

@@ -2393,6 +2393,9 @@ msgstr "模型"
 msgid "web.models.profile"
 msgstr "模型"
 
+msgid "web.projection.edited"
+msgstr "已編輯"
+
 msgid "web.projection.error"
 msgstr "投影同步失敗"
 

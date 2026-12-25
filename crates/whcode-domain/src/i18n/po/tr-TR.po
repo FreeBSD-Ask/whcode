@@ -2393,6 +2393,9 @@ msgstr "Model"
 msgid "web.models.profile"
 msgstr "Profil"
 
+msgid "web.projection.edited"
+msgstr "Düzenlendi"
+
 msgid "web.projection.error"
 msgstr "Projeksiyon eşitlemesi başarısız"
 

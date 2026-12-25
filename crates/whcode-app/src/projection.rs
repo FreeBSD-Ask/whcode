@@ -30,7 +30,10 @@ pub const MAX_PROJECTION_EVENTS: usize = 500;
 /// v4：用户输入行新增 `can_edit`（T464，additive；规则见 `edit::can_edit_user_message`）。
 /// v5：快照新增 `active_input_client_id`／`active_input_interrupted`（z.A.001／FR-810；
 /// 强制四端同步：旧前端收到 v5 必须 `SchemaMismatch` 并重同步，不得静默缺席）。
-pub const PROJECTION_SCHEMA_VERSION: u32 = 6;
+/// v6：工具调用行新增 `output_text`（z.B.011，additive：展示面正文；双端常量同步）。
+/// v7：用户输入行新增 `replacement_kind`（z.A.001／FR-810，additive：编辑重发的替换
+/// 意图；普通发送缺席＝不是编辑来源）。
+pub const PROJECTION_SCHEMA_VERSION: u32 = 7;
 /// 增量保留窗（帧数；有界。base 早于窗口只能快照重同步——gap 语义由窗口定义）。
 pub const MAX_PROJECTION_DELTAS: usize = 64;
 
@@ -59,6 +62,8 @@ pub enum ProjectionRow {
         ts_us: i64,
         /// 是否可编辑（最后一条用户输入且无进行中回合；T464／FR-834）。
         can_edit: bool,
+        /// 编辑重发的替换意图（v7，z.A.001／FR-810；普通发送缺席＝不是编辑来源）。
+        replacement_kind: Option<String>,
     },
     /// assistant 正文。
     AssistantText {
@@ -208,6 +213,8 @@ struct TurnSpan {
     ts_us: i64,
     /// 启动该 turn 的输入携带的客户端身份（z.A.001；历史事件为 `None`）。
     client_id: Option<String>,
+    /// 编辑重发的替换意图（v7，z.A.001；普通发送与历史事件为 `None`）。
+    replacement_kind: Option<String>,
 }
 
 #[derive(Debug)]
@@ -266,6 +273,12 @@ fn turn_spans(events: &[EventRow]) -> Vec<TurnSpan> {
                     .client_id
                     .clone()
                     .filter(|client_id| InputClientId::parse(client_id).is_ok()),
+                // 0 信任：替换类型只认闭集内的稳定字符串；未知值按缺席（不是编辑来源）。
+                replacement_kind: payload(event)
+                    .get("replacementKind")
+                    .and_then(Value::as_str)
+                    .filter(|kind| crate::intent::ReplacementInputKind::parse(kind).is_some())
+                    .map(str::to_string),
             }),
             "TurnFinished" => {
                 let reason = payload(event)
@@ -495,6 +508,7 @@ fn turn_spans_with_legacy(entries: &[ConversationEntry], events: &[EventRow]) ->
             state: "unknown".to_string(),
             ts_us: first.ts_us,
             client_id: None,
+            replacement_kind: None,
         });
     }
     spans
@@ -530,6 +544,7 @@ fn build_rows_from_spans(
                 ts_us: entry.ts_us,
                 // 由 build_rows 结束后统一标记（需要全体行与 turn 状态）。
                 can_edit: false,
+                replacement_kind: None,
             },
             "assistant" => ProjectionRow::AssistantText {
                 message_id: entry.id.clone(),
@@ -695,8 +710,42 @@ fn build_rows_from_spans(
 
     ordered.sort_by_key(|item| (item.order, item.priority));
     let mut rows: Vec<ProjectionRow> = ordered.into_iter().map(|item| item.row).collect();
+    attach_replacement_kinds(&mut rows, &spans);
     mark_can_edit(&mut rows);
     rows
+}
+
+/// 把 `TurnStarted` 载荷的替换意图（v7，z.A.001）挂到该 turn 内第一条用户输入行：
+/// 编辑重发产生的新消息即本轮用户消息，挂错会伪造编辑来源。
+fn attach_replacement_kinds(rows: &mut [ProjectionRow], spans: &[TurnSpan]) {
+    for span in spans {
+        let Some(kind) = span.replacement_kind.as_deref() else {
+            continue;
+        };
+        let end = span.end_seq.unwrap_or(i64::MAX);
+        let mut target: Option<(i64, usize)> = None;
+        for (index, row) in rows.iter().enumerate() {
+            let ProjectionRow::UserInput { message_id, .. } = row else {
+                continue;
+            };
+            let Some(seq) = message_seq(message_id) else {
+                continue;
+            };
+            if seq <= span.start_seq || seq >= end {
+                continue;
+            }
+            if target.is_none_or(|(best, _)| seq < best) {
+                target = Some((seq, index));
+            }
+        }
+        if let Some((_, index)) = target
+            && let ProjectionRow::UserInput {
+                replacement_kind, ..
+            } = &mut rows[index]
+        {
+            *replacement_kind = Some(kind.to_string());
+        }
+    }
 }
 
 /// 标记可编辑的用户输入（T464／FR-834）：最后一条用户输入且无进行中回合。
@@ -1255,6 +1304,7 @@ mod sync_tests {
             text: text.to_string(),
             ts_us: 1,
             can_edit: false,
+            replacement_kind: None,
         }
     }
 
@@ -1657,6 +1707,53 @@ mod tests {
         let mut row = event(seq, kind, Some(request_id), None, "{}");
         row.client_id = client_id.map(str::to_string);
         row
+    }
+
+    /// z.A.001／FR-810（v7）：编辑重发在 `TurnStarted` 载荷带替换意图时，挂到该轮第一条
+    /// 用户输入行；普通发送与非法值缺席（不伪造编辑来源；非法值按 0 信任丢弃）。
+    #[test]
+    fn user_row_carries_replacement_kind_only_from_started_payload() {
+        let entries = vec![
+            entry("MSG-2", "user", "改过的输入", 20),
+            entry("MSG-3", "assistant", "好", 30),
+        ];
+        let edited = build_rows(
+            &entries,
+            &[event(
+                1,
+                "TurnStarted",
+                Some("r1"),
+                None,
+                r#"{"replacementKind":"sendText"}"#,
+            )],
+        );
+        let kinds: Vec<Option<String>> = edited
+            .iter()
+            .filter_map(|row| match row {
+                ProjectionRow::UserInput {
+                    replacement_kind, ..
+                } => Some(replacement_kind.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(kinds, vec![Some("sendText".to_string())]);
+
+        for payload in ["{}", r#"{"replacementKind":"bogus"}"#] {
+            let rows = build_rows(&entries, &[event(1, "TurnStarted", Some("r1"), None, payload)]);
+            let found = rows
+                .iter()
+                .find(|row| matches!(row, ProjectionRow::UserInput { .. }));
+            assert!(
+                matches!(
+                    found,
+                    Some(ProjectionRow::UserInput {
+                        replacement_kind: None,
+                        ..
+                    })
+                ),
+                "普通发送或非法值必须缺席：{payload}"
+            );
+        }
     }
 
     #[test]

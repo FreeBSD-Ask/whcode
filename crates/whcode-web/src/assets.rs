@@ -851,6 +851,27 @@ mod tests {
         }
     }
 
+    /// 编辑重发来源（v7／z.A.001／FR-810）：前端消费投影 `replacement_kind` 并以文本层
+    /// 标记呈现；编辑提交把原消息输入类型带回服务端（解析在服务端单一解析器完成）。
+    #[test]
+    fn chat_page_marks_edited_user_rows() {
+        assert!(
+            CHAT_JS.contains("row.replacement_kind") && CHAT_JS.contains("web.projection.edited"),
+            "编辑来源标记未接线"
+        );
+        assert!(
+            CHAT_JS.contains("editOriginalKind"),
+            "编辑重发必须带回原消息输入类型"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        assert_ne!(
+            i18n.resolve("web.projection.edited"),
+            "web.projection.edited",
+            "英文目录缺键 web.projection.edited"
+        );
+    }
+
     /// 运行中再次提交的投喂路径（z.A.002／FR-808，ADR-100）：前端必须接
     /// `/api/chat/steer`，且投喂分支以 `running` 为前置（不新起 turn）；背压必须有
     /// 显式提示，不得静默丢弃用户输入。
@@ -1393,6 +1414,7 @@ mod tests {
                 text: "你好".to_string(),
                 ts_us: 10,
                 can_edit: true,
+                replacement_kind: Some("sendText".to_string()),
             }],
             truncated: false,
             latest_file_changes: None,
@@ -1427,6 +1449,7 @@ mod tests {
                         text: "改".to_string(),
                         ts_us: 11,
                         can_edit: false,
+                        replacement_kind: Some("sendText".to_string()),
                     },
                 },
                 DeltaOp::Removed {

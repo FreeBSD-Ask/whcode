@@ -2393,6 +2393,9 @@ msgstr "モデル"
 msgid "web.models.profile"
 msgstr "プロファイル"
 
+msgid "web.projection.edited"
+msgstr "編集済み"
+
 msgid "web.projection.error"
 msgstr "投影の同期に失敗しました"
 

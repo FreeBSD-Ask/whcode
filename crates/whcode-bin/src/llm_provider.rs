@@ -308,6 +308,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
                 client_id: crate::input_client_store::local_client_id(),
                 // 旧同步入口（L/C 键位）无开关面；TUI 对话走 run_streaming。
                 tool_search: false,
+                replacement_kind: None,
             },
             now_ms(),
         )?;
@@ -432,6 +433,8 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
                 tool_search: controls.tool_search,
+                // z.A.001：GUI／TUI 编辑重发不携带替换类型（该面仅 Web 适用）。
+                replacement_kind: None,
             },
             Some(progress),
             observer,
@@ -543,6 +546,8 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
                 tool_search: controls.tool_search,
+                // z.A.001：GUI／TUI 编辑重发不携带替换类型（该面仅 Web 适用）。
+                replacement_kind: None,
             },
             Some(progress),
             observer,

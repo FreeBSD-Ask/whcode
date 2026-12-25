@@ -153,7 +153,11 @@ async function armEdit(messageId) {
   if (!response.ok) {
     throw new Error(payload.message ?? payload.error?.message ?? response.status);
   }
-  editPlan = { messageId, rewindToSeq: payload.rewind_to_seq };
+  editPlan = {
+    messageId,
+    rewindToSeq: payload.rewind_to_seq,
+    originalKind: payload.original_kind ?? null,
+  };
   document.getElementById("chat-prompt").value = payload.draft ?? "";
   status.textContent = t("web.chat.edit_armed", "编辑 {message}：发送时先回退到 {seq}", {
     message: messageId,
@@ -180,6 +184,14 @@ const projectionRowNode = (row) => {
       tag.textContent = `[${t("web.projection.role_user", "用户")}] `;
       line.appendChild(tag);
       line.appendChild(document.createTextNode(row.text ?? ""));
+      // 编辑重发的来源标记（v7／z.A.001）：replacement_kind 存在即来自编辑替换，
+      // 普通发送不携带该字段（不伪造编辑来源）。
+      if (row.replacement_kind) {
+        const edited = document.createElement("span");
+        edited.className = "proj-edited";
+        edited.textContent = t("web.projection.edited", "已编辑");
+        line.appendChild(edited);
+      }
       // 编辑入口（T464／FR-834）：只有投影标记 can_edit 的最后一条用户输入出现按钮；
       // 点击取回退计划，发送时先 rewind 到计划边界再发。
       if (row.can_edit) {
@@ -777,7 +789,10 @@ form.addEventListener("submit", async (event) => {
   }
   if (!provider) return;
   // 编辑态（T464／FR-834）：先回退到计划边界，再走原有发送；回退失败即不发送。
+  // z.A.001：原消息输入类型随发送带出，服务端按 4.2.0 兼容规则解析替换意图。
+  let editOriginalKind = null;
   if (editPlan) {
+    editOriginalKind = editPlan.originalKind ?? null;
     try {
       const rewind = await fetch("/api/rewind", {
         method: "POST",
@@ -811,6 +826,9 @@ form.addEventListener("submit", async (event) => {
     body.clientId = clientIdentity.id;
     // 工具搜索（z.B.012／FR-810）：只在开关打开时发送，默认不带（不改变默认上下文）。
     if (toolSearchToggle?.checked) body.toolSearch = true;
+    // 编辑重发的替换意图（z.A.001／FR-810）：只带原消息类型，类型解析在服务端同一
+    // 解析器完成（旧客户端缺 `replacementKind` 的兼容口径）。
+    if (editOriginalKind) body.editOriginalKind = editOriginalKind;
     // 附件（T463／ADR-128）：只带暂存 ID；字节已在上传时校验并暂存。
     if (pendingAttachments.length > 0) {
       body.attachment_ids = pendingAttachments.map((item) => item.id);

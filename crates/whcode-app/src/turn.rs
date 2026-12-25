@@ -223,6 +223,11 @@ pub struct TurnRequest {
     /// 开启后每步只发送常驻工具与已发现的延迟工具 schema，发现集合活在本 turn 内。
     /// 由各端显式打开（可见、可改、可撤销），不做隐式默认。
     pub tool_search: bool,
+    /// 编辑替换的输入类型（z.A.001／FR-810；4.2.0 `editUserQuery.replacementKind`）。
+    ///
+    /// `Some` 表示本轮来自“编辑用户消息后的重发”（值＝替换意图）；普通发送为 `None`
+    /// （不伪造编辑来源）。只进入 `TurnStarted` 载荷供投影 v7 承载，不进入日志与错误消息。
+    pub replacement_kind: Option<crate::intent::ReplacementInputKind>,
 }
 
 /// turn 的结果（信封；`LlmRunOutcome` 的 turn 扩展，四端适配属 T210）。
@@ -961,6 +966,25 @@ fn run_turn_inner(
             entry.insert(
                 "client_id".to_string(),
                 Value::String(client_id.to_string()),
+            );
+        }
+    }
+    // z.A.001／FR-810：编辑替换来源只在显式编辑重发时写入 `TurnStarted` 载荷
+    // （普通发送不伪造）；投影 v7 的用户输入行据此承载 `replacement_kind`。
+    if let Some(kind) = request.replacement_kind {
+        let kind = kind.as_str();
+        if let Some(draft) = pending_events.last_mut()
+            && let Some(object) = draft.payload.as_object_mut()
+        {
+            object.insert(
+                "replacementKind".to_string(),
+                Value::String(kind.to_string()),
+            );
+        }
+        if let Some(entry) = envelope.last_mut().and_then(Value::as_object_mut) {
+            entry.insert(
+                "replacementKind".to_string(),
+                Value::String(kind.to_string()),
             );
         }
     }
@@ -3592,6 +3616,7 @@ mod tests {
             attachments: Vec::new(),
             client_id: None,
             tool_search: false,
+            replacement_kind: None,
         }
     }
 
@@ -5977,6 +6002,7 @@ mod subagent_tests {
             attachments: Vec::new(),
             client_id: None,
             tool_search: false,
+            replacement_kind: None,
         }
     }
 

@@ -525,6 +525,8 @@ fn llm_command(
                 client_id: crate::input_client_store::local_client_id(),
                 // z.B.012：显式开关，缺省关（默认不改变上下文预算）。
                 tool_search: *tool_search,
+                // z.A.001：CUI 不做编辑重发，来源缺席。
+                replacement_kind: None,
             };
             let now = now_ms();
             // 四端写姿态统一：CUI 恒走带闸门路径（执行不变，审计从此落表）。
@@ -4433,6 +4435,7 @@ mod tests {
                         approve: Vec::new(),
                         attach: Vec::new(),
                         tool_search: false,
+                        replacement_kind: None,
                     },
                 },
                 &workspace,

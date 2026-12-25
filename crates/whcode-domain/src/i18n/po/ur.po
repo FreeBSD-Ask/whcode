@@ -2393,6 +2393,9 @@ msgstr "ماڈل"
 msgid "web.models.profile"
 msgstr "پروفائل"
 
+msgid "web.projection.edited"
+msgstr "ترمیم شدہ"
+
 msgid "web.projection.error"
 msgstr "پروجیکشن مطابقت پذیری ناکام"
 

@@ -2393,6 +2393,9 @@ msgstr "Model"
 msgid "web.models.profile"
 msgstr "Profile"
 
+msgid "web.projection.edited"
+msgstr "Edited"
+
 msgid "web.projection.error"
 msgstr "Projection sync failed"
 
