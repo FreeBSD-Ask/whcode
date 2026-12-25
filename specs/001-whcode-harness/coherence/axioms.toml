@@ -380,8 +380,8 @@ evaluator = "delegate:rust:docs-style"
 [[axiom]]
 id = "COH-H-03"
 axiom = "H"
-statement = "十三套语言目录齐全且 PO 源文件与内建目录同步"
-source = "AGENTS.md :: i18n：十三套语言目录必须同时可用"
+statement = "十六套语言目录齐全且 PO 源文件与内建目录同步"
+source = "AGENTS.md :: i18n：十六套语言目录必须同时可用"
 tier = "I"
 phase = ["pre", "mid", "end"]
 severity = "hard"
