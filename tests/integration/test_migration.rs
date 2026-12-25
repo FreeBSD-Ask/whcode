@@ -368,10 +368,7 @@ fn v3_workspace_upgrades_to_v4_and_sequence_is_ready() {
 
     let version = whcode_store::apply_migrations(&conn).expect("v3 → v4 升级");
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
-    assert_eq!(
-        migration_rows(&conn),
-        whcode_store::migration_count()
-    );
+    assert_eq!(migration_rows(&conn), whcode_store::migration_count());
 
     // v4 的产出：会话 ID 序列可用且单调；旧数据不受影响。
     let first: String = conn
@@ -412,10 +409,7 @@ fn v4_migration_is_idempotent_against_existing_sequence() {
 
     let version = whcode_store::apply_migrations(&conn).expect("幂等通过");
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
-    assert_eq!(
-        migration_rows(&conn),
-        whcode_store::migration_count()
-    );
+    assert_eq!(migration_rows(&conn), whcode_store::migration_count());
 
     let after: i64 = conn
         .query_row("SELECT nextval('whcode_session_id_seq')", [], |row| {
@@ -467,10 +461,7 @@ fn v4_workspace_upgrades_to_v5_and_stage_column_is_backfilled() {
 
     let version = whcode_store::apply_migrations(&conn).expect("v4 → v5 升级");
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
-    assert_eq!(
-        migration_rows(&conn),
-        whcode_store::migration_count()
-    );
+    assert_eq!(migration_rows(&conn), whcode_store::migration_count());
 
     // v5 产出：stage 列存在且既有行回填默认值（DuckDB ALTER 限制：可空列 + UPDATE）。
     let stage: String = conn
@@ -821,10 +812,7 @@ fn v7_workspace_gains_usage_anchor_table() {
 
     let version = whcode_store::apply_migrations(&conn).expect("v7 → v8 升级");
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
-    assert_eq!(
-        migration_rows(&conn),
-        whcode_store::migration_count()
-    );
+    assert_eq!(migration_rows(&conn), whcode_store::migration_count());
     let sessions: i64 = conn
         .query_row("SELECT COUNT(*) FROM sessions", [], |row| row.get(0))
         .expect("统计会话");
