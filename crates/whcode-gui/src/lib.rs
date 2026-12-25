@@ -257,7 +257,7 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
     #[allow(
         clippy::too_many_arguments,
-        reason = "trait 方法签名由 GuiLlmExecutor 契约固定，参数是同一 turn 的正交上下文（会话、剖面、模型、提示、请求 ID、附件、进度、观察者、审批）；收敛为结构体需改 trait 契约"
+        reason = "trait 方法签名由 GuiLlmExecutor 契约固定，参数是同一 turn 的正交上下文（会话、剖面、模型、提示、请求 ID、附件、投喂队列、进度、观察者、审批）；收敛为结构体需改 trait 契约"
     )]
     fn run_with_progress(
         &self,
@@ -268,6 +268,7 @@ pub trait GuiLlmExecutor: Send + Sync {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
+        steer: Option<&whcode_app::turn::SteerHandle>,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
         approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -1789,6 +1790,9 @@ struct State {
     /// turn 运行中（后台线程持有连接锁）：期间除进度/完成/窗口事件外的一切交互
     /// 冻结在当前画面（数据锁被占用，冻结优于阻塞等待）。
     turn_running: bool,
+    /// 运行中 turn 的投喂队列（z.A.002／FR-808，ADR-100）：提交时建立并交给执行器；
+    /// 运行中提交普通提示投喂进同一队列（只触内存），完成后释放。
+    steer: Option<whcode_app::turn::SteerHandle>,
     /// 当前 turn 的预生成请求 ID（ADR-087 修订）：取消按钮直达执行器，不再从
     /// 完成摘要反解析；完成后随 ChatDone 复位。
     active_request_id: Option<String>,
@@ -2150,6 +2154,7 @@ impl State {
             executor,
             llm,
             turn_running: false,
+            steer: None,
             chat_progress: 0,
             active_request_id: None,
             chat_streaming: String::new(),
@@ -3689,17 +3694,20 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.panel_status = None;
             }
             // T447：目标命令穿透冻结门——只入队（不触库），回合结束后按序执行；
-            // 普通提示仍冻结并显式提示忙碌。
+            // z.A.002／FR-808：普通提示改为投喂进当前 turn 的有界队列（只触内存），
+            // 满队列背压显式提示；无队列（异常装配）才回落到忙碌提示。
             Message::ChatSubmit => {
                 let parsed = whcode_app::parse_goal_command(state.chat_input.trim());
                 if matches!(parsed, whcode_app::ParsedGoal::NotGoal) {
-                    state.chat_last = Some(state.texts.resolve("gui.palette.busy").to_string());
+                    steer_from_input(state);
                 } else {
                     handle_goal_input(state, parsed);
                 }
             }
             Message::ChatDone(result) => {
                 state.turn_running = false;
+                // z.A.002／FR-808：投喂队列随 turn 完成释放，不跨 turn 保留。
+                state.steer = None;
                 state.active_request_id = None;
                 state.chat_progress = 0;
                 state.chat_streaming.clear();
@@ -5561,6 +5569,32 @@ fn edit_submit(state: &mut State, ordinal: usize) -> Task<Message> {
     chat_submit(state)
 }
 
+/// 运行中提交普通提示（z.A.002／FR-808，ADR-100）：入队投喂进当前 turn 的有界队列，
+/// 不新起 turn。成功才清空输入；满队列／无队列显式提示，不静默丢弃。
+fn steer_from_input(state: &mut State) {
+    let text = state.chat_input.trim().to_string();
+    if text.is_empty() {
+        return;
+    }
+    let Some(handle) = state.steer.as_ref() else {
+        state.chat_last = Some(state.texts.resolve("gui.palette.busy").to_string());
+        return;
+    };
+    match handle.send(&text) {
+        Ok(()) => {
+            state.chat_input.clear();
+            state.chat_last = Some(format!(
+                "已投喂（队列 {}/{}，将在下一步生效）",
+                handle.len(),
+                whcode_app::turn::STEER_QUEUE_CAPACITY
+            ));
+        }
+        Err(err) => {
+            state.chat_last = Some(format!("投喂被拒绝：{err}"));
+        }
+    }
+}
+
 fn chat_submit(state: &mut State) -> Task<Message> {
     // 斜杠命令（ADR-102 功能对齐）：GUI 本地动作，不经模型、不写事件。
     // whcode composer 支持 `/` 唤起命令；这里给出等价的最小命令集，全部对应既有动作。
@@ -5662,6 +5696,10 @@ fn chat_submit(state: &mut State) -> Task<Message> {
         .iter()
         .map(|item| whcode_app::attachments::AttachmentSpec::WorkspaceFile(item.name.clone()))
         .collect();
+    // z.A.002／FR-808（ADR-100）：界面持有投喂队列，执行器拿到同一队列；
+    // 运行中提交普通提示投喂进它，ChatDone 收口释放。
+    let steer = whcode_app::turn::SteerHandle::new();
+    state.steer = Some(steer.clone());
     state.turn_running = true;
     state.active_request_id = Some(request_id.clone());
     state.chat_progress = 0;
@@ -5697,6 +5735,7 @@ fn chat_submit(state: &mut State) -> Task<Message> {
             &prompt,
             &request_id,
             &attachment_specs,
+            Some(&steer),
             &progress,
             Some(&observer),
             Some(approvals.as_ref() as &dyn whcode_app::approval::ApprovalAnswerer),
@@ -13069,6 +13108,7 @@ mod tests {
             _prompt: &str,
             request_id: &str,
             _attachments: &[whcode_app::attachments::AttachmentSpec],
+            _steer: Option<&whcode_app::turn::SteerHandle>,
             progress: whcode_app::turn::TurnProgress<'_>,
             observer: Option<whcode_app::turn::TurnObserver<'_>>,
             _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -13202,6 +13242,7 @@ mod tests {
                 _prompt: &str,
                 _request_id: &str,
                 _attachments: &[whcode_app::attachments::AttachmentSpec],
+                _steer: Option<&whcode_app::turn::SteerHandle>,
                 _progress: whcode_app::turn::TurnProgress<'_>,
                 _observer: Option<whcode_app::turn::TurnObserver<'_>>,
                 _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -13530,6 +13571,50 @@ mod tests {
         assert_eq!(state.view, ViewId::Chat, "运行中不得切换视图");
         assert_eq!(state.chat_progress, 9, "进度必须更新");
         assert!(state.turn_running, "进度不得解除运行态");
+    }
+
+    /// z.A.002／FR-808（ADR-100）：运行中提交普通提示投喂进有界队列，不新起 turn；
+    /// 满队列背压拒绝且不丢已有、不清空输入。
+    #[test]
+    fn chat_submit_during_turn_steers_into_bounded_queue() {
+        let mut state = interactive_state(false);
+        state.turn_running = true;
+        let handle = whcode_app::turn::SteerHandle::new();
+        state.steer = Some(handle.clone());
+
+        state.chat_input = "纠偏一".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert!(state.chat_input.is_empty(), "投喂成功才清空输入");
+        assert!(
+            state
+                .chat_last
+                .as_deref()
+                .is_some_and(|text| text.contains("已投喂")),
+            "运行中提交必须入队：{:?}",
+            state.chat_last
+        );
+        assert_eq!(handle.len(), 1, "队列必须收到一条");
+
+        while handle.len() < whcode_app::turn::STEER_QUEUE_CAPACITY {
+            state.chat_input = "填充".to_string();
+            let _ = update(&mut state, Message::ChatSubmit);
+        }
+        state.chat_input = "溢出".to_string();
+        let _ = update(&mut state, Message::ChatSubmit);
+        assert!(
+            state
+                .chat_last
+                .as_deref()
+                .is_some_and(|text| text.contains("投喂被拒绝")),
+            "满队列必须背压：{:?}",
+            state.chat_last
+        );
+        assert_eq!(
+            handle.len(),
+            whcode_app::turn::STEER_QUEUE_CAPACITY,
+            "背压不得丢已有条目"
+        );
+        assert_eq!(state.chat_input, "溢出", "背压不得清空输入");
     }
 
     /// Phase 2：ChatSubmit 设运行态；无执行器/无会话/空提示词显式提示且不进入运行态。
