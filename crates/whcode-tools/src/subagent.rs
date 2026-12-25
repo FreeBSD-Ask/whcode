@@ -29,8 +29,10 @@ pub const SPAWN_SUBAGENT_TOOL: &str = "spawn_subagent";
 /// 模型触发后台子代理的工具（描述符；执行由 turn 循环与 serve 派发承接）。
 pub struct SpawnSubagent;
 
-impl Tool for SpawnSubagent {
-    fn descriptor(&self) -> ToolDescriptor {
+impl SpawnSubagent {
+    /// 目录投影用的静态描述（无运行期依赖）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: SPAWN_SUBAGENT_TOOL,
             description: "把一个可独立完成的子任务委派给后台子代理：立即返回 queued，\
@@ -63,6 +65,12 @@ impl Tool for SpawnSubagent {
                 "additionalProperties": false,
             })),
         }
+    }
+}
+
+impl Tool for SpawnSubagent {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     /// 防御性：本工具应在 turn 循环被拦截（需父 turn 会话与 serve 派发）；直达工具层说明接线缺失。

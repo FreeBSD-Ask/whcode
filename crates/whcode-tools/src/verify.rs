@@ -27,8 +27,10 @@ pub const VERIFY_GOAL_TOOL: &str = "verify_goal";
 /// 模型触发目标验证的工具（描述符；执行由 turn 循环承接）。
 pub struct VerifyGoal;
 
-impl Tool for VerifyGoal {
-    fn descriptor(&self) -> ToolDescriptor {
+impl VerifyGoal {
+    /// 目录投影用的静态描述（无运行期依赖）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: VERIFY_GOAL_TOOL,
             description: "对当前会话目标跑一次验证：执行用户在设目标时给定的验证命令，\
@@ -50,6 +52,12 @@ impl Tool for VerifyGoal {
                 "additionalProperties": false,
             })),
         }
+    }
+}
+
+impl Tool for VerifyGoal {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     /// 防御性：本工具应在 turn 循环被拦截（需连接与 shell 治理）；直达工具层说明接线缺失。

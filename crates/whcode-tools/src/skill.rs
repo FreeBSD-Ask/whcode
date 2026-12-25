@@ -194,8 +194,10 @@ fn render_document(document: &SkillDocument) -> (String, bool) {
     (text, true)
 }
 
-impl Tool for SkillTool {
-    fn descriptor(&self) -> ToolDescriptor {
+impl SkillTool {
+    /// 目录投影用的静态描述（不依赖技能目录）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: SKILL_TOOL,
             description: "读取工作区技能文档（.whcode/skills/<name>/SKILL.md）。不带 name 列出\
@@ -211,6 +213,12 @@ impl Tool for SkillTool {
             timeout_ms: None,
             output_schema: None,
         }
+    }
+}
+
+impl Tool for SkillTool {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     fn execute(&self, workspace: &Path, arguments: &Value) -> Result<ToolOutput, WhError> {

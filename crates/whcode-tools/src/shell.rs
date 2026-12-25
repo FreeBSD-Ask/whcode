@@ -430,8 +430,10 @@ impl Shell {
     }
 }
 
-impl Tool for Shell {
-    fn descriptor(&self) -> ToolDescriptor {
+impl Shell {
+    /// 目录投影用的静态描述（不依赖治理束与执行器；shell 描述恒同）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: SHELL_TOOL,
             description: "在工作区根目录以 bash 执行一段脚本文本；每次调用须经审批（持久允许\
@@ -462,6 +464,12 @@ impl Tool for Shell {
             timeout_ms: Some(MAX_TOOL_TIMEOUT_MS),
             output_schema: None,
         }
+    }
+}
+
+impl Tool for Shell {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     fn execute(
@@ -533,10 +541,10 @@ impl TaskOutput {
     pub fn new(governance: Arc<ShellGovernance>) -> Self {
         Self { governance }
     }
-}
 
-impl Tool for TaskOutput {
-    fn descriptor(&self) -> ToolDescriptor {
+    /// 目录投影用的静态描述（不依赖治理束）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: TASK_OUTPUT_TOOL,
             description: "查询后台 shell 任务的输出尾部与状态（有界 8 KiB；不含命令行全文）",
@@ -558,6 +566,12 @@ impl Tool for TaskOutput {
             timeout_ms: Some(DEFAULT_TOOL_TIMEOUT_MS),
             output_schema: None,
         }
+    }
+}
+
+impl Tool for TaskOutput {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     fn execute(
@@ -590,10 +604,10 @@ impl TaskStop {
     pub fn new(governance: Arc<ShellGovernance>) -> Self {
         Self { governance }
     }
-}
 
-impl Tool for TaskStop {
-    fn descriptor(&self) -> ToolDescriptor {
+    /// 目录投影用的静态描述（不依赖治理束）。
+    #[must_use]
+    pub fn descriptor_meta() -> ToolDescriptor {
         ToolDescriptor {
             name: TASK_STOP_TOOL,
             description: "停止后台 shell 任务并回收其进程树（幂等；终态后返回终态快照）",
@@ -607,6 +621,12 @@ impl Tool for TaskStop {
             timeout_ms: Some(DEFAULT_TOOL_TIMEOUT_MS),
             output_schema: None,
         }
+    }
+}
+
+impl Tool for TaskStop {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta()
     }
 
     fn execute(

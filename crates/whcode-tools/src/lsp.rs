@@ -297,8 +297,10 @@ fn severity_label(severity: Option<u8>) -> &'static str {
     }
 }
 
-impl Tool for LspTool {
-    fn descriptor(&self) -> ToolDescriptor {
+impl LspTool {
+    /// 目录投影用的静态描述（按查询类别；不依赖语言服务器执行器）。
+    #[must_use]
+    pub fn descriptor_meta(kind: LspQueryKind) -> ToolDescriptor {
         let position_params = |description_line: &'static str,
                                description_character: &'static str| {
             vec![
@@ -322,7 +324,7 @@ impl Tool for LspTool {
                 },
             ]
         };
-        let parameters = match self.kind {
+        let parameters = match kind {
             LspQueryKind::Diagnostics => vec![ToolParameter {
                 name: "path",
                 kind: ParamType::String,
@@ -342,7 +344,7 @@ impl Tool for LspTool {
             }
             _ => position_params("行号（1 基，与编辑器一致）", "列号（1 基，按字符计）"),
         };
-        let (description, timeout_ms) = match self.kind {
+        let (description, timeout_ms) = match kind {
             LspQueryKind::Definition => (
                 "经语言服务器查询符号定义位置（LSP textDocument/definition）；只读，\
                  服务器与参数来自用户配置（.whcode/lsp.json），模型不能指定",
@@ -365,13 +367,19 @@ impl Tool for LspTool {
             ),
         };
         ToolDescriptor {
-            name: self.kind.tool_name(),
+            name: kind.tool_name(),
             description,
             parameters,
             side_effect_scope: SideEffectScope::ReadOnly,
             timeout_ms,
             output_schema: None,
         }
+    }
+}
+
+impl Tool for LspTool {
+    fn descriptor(&self) -> ToolDescriptor {
+        Self::descriptor_meta(self.kind)
     }
 
     fn execute(

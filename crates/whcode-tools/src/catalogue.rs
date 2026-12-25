@@ -14,8 +14,10 @@
 //! 副作用多大、有没有预算与输出契约”，而 `provider_manifest()` 只在运行时存在、不落文档；
 //! 本模块把**同一份事实**投影成可 diff 的文本，并给出指纹以便复核“文档与代码同源”。
 //!
-//! 局限（必须承认）：目录只覆盖**内置工具**（`default_registry()`）；MCP 服务器提供的
-//! 工具在运行时装配、按配置变化，不进本目录（进 `tool_manifest` 运行时事件）。
+//! 局限（必须承认）：默认注册段只覆盖**默认注册表**（`default_registry()`，九件）的
+//! 工具；**条件注册段**列出其余静态工具（shell／LSP／技能／子代理等，描述取自同一代码事实，
+//! 不实例化运行期依赖）；MCP 服务器提供的工具在运行时装配、按配置变化，不进本目录
+//! （进 `tool_manifest` 运行时事件）。
 
 use std::path::Path;
 
@@ -58,13 +60,80 @@ pub fn render_catalogue(registry: &ToolRegistry) -> String {
         manifest_fingerprint(registry)
     ));
     out.push_str(&format!(
-        "内置工具数：{}（MCP 服务器工具在运行时装配，不计入本目录）。\n",
+        "默认注册工具数：{}（条件注册见后文；MCP 工具运行时装配，不计入本目录）。\n",
         registry.len()
     ));
     for descriptor in registry.descriptors() {
         out.push_str(&render_tool(&descriptor));
     }
+    out.push_str("\n## 条件注册的静态工具\n\n");
+    out.push_str(
+        "以下工具不进默认注册表（未满足注册条件时模型不可见）；描述取自同一代码事实\
+         （各工具的 `descriptor_meta`），改动描述或参数会同步反映到此处。\n",
+    );
+    let mut optional = optional_tools();
+    optional.sort_by(|(left, _), (right, _)| left.name.cmp(right.name));
+    for (descriptor, condition) in optional {
+        out.push_str(&render_tool(&descriptor));
+        out.push_str(&format!("- 注册条件：{condition}\n"));
+    }
+    out.push_str(MCP_NOTE);
     out
+}
+
+/// MCP 工具段（静态目录不覆盖运行时装配的工具；口径与 `reachability`／`tool_manifest` 事件一致）。
+const MCP_NOTE: &str = "\n## MCP 工具（运行时装配）\n\n\
+MCP 服务器提供的工具不在静态目录：工具集合、名称与参数由服务器配置（mcp.json）与运行期握手决定，\
+随工作区变化，故不进受校验产物。可见契约在运行时经 `tool_manifest` 事件记录；\
+工具搜索开关打开时其 schema 延迟加载（z.B.012／FR-810）。\n";
+
+/// 条件注册的静态工具（名称、描述与参数取自同一代码事实；条件与
+/// [`crate::builtins::registry_with_turn_tools`] 的注册判定同源）。
+fn optional_tools() -> Vec<(ToolDescriptor, &'static str)> {
+    use crate::lsp::LspQueryKind;
+    let lsp_condition = "装配配置了 LSP 服务器（.whcode/lsp.json；只读，参数来自用户配置）";
+    vec![
+        (
+            crate::shell::Shell::descriptor_meta(),
+            "`.whcode/shell.json` 显式 opt-in、bash 探测通过、装配存在审批闸门（FR-777／ADR-070）",
+        ),
+        (
+            crate::shell::TaskOutput::descriptor_meta(),
+            "后台 shell 执行器支持后台任务（FR-814／T443）",
+        ),
+        (
+            crate::shell::TaskStop::descriptor_meta(),
+            "后台 shell 执行器支持后台任务（FR-814／T443）",
+        ),
+        (
+            crate::verify::VerifyGoal::descriptor_meta(),
+            "随 shell 治理束一并注册（ADR-122 治理化验证）",
+        ),
+        (
+            crate::lsp::LspTool::descriptor_meta(LspQueryKind::Definition),
+            lsp_condition,
+        ),
+        (
+            crate::lsp::LspTool::descriptor_meta(LspQueryKind::References),
+            lsp_condition,
+        ),
+        (
+            crate::lsp::LspTool::descriptor_meta(LspQueryKind::Hover),
+            lsp_condition,
+        ),
+        (
+            crate::lsp::LspTool::descriptor_meta(LspQueryKind::Diagnostics),
+            lsp_condition,
+        ),
+        (
+            crate::skill::SkillTool::descriptor_meta(),
+            "绑定工作区且技能目录可扫描（FR-791／ADR-053 修订）",
+        ),
+        (
+            crate::subagent::SpawnSubagent::descriptor_meta(),
+            "serve 循环装配（ADR-111 §2.3；深度上限 1、每 turn 至多 2）",
+        ),
+    ]
 }
 
 fn render_tool(descriptor: &ToolDescriptor) -> String {
@@ -171,8 +240,8 @@ mod tests {
         assert_eq!(first, render_catalogue(&registry), "渲染必须确定性");
         assert_eq!(
             first.matches("\n## ").count(),
-            registry.len(),
-            "每个工具恰好一节"
+            registry.len() + optional_tools().len() + 2,
+            "默认注册段、条件注册段（含其段标题）与 MCP 说明段各恰好一节"
         );
         for descriptor in registry.descriptors() {
             assert!(
