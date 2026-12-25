@@ -4,13 +4,13 @@
 //! **turn 运行期间**往队列里塞一条（前端在生成中再次提交输入），就必须有一个不依赖
 //! turn 线程栈的共享入口。本模块提供这个入口：进程内的 `session_id → SteerHandle` 映射。
 //!
-//! 生命周期与 `active_turns` 槽位同源：turn 派发时 [`SteerRegistry::register`] 建立并登记，
-//! turn 结束 [`SteerRegistry::clear`] 清理；队列随 handle 最后一次引用释放而消失，
+//! 生命周期与 `active_turns` 槽位同源：turn 派发时 `SteerRegistry::register` 建立并登记，
+//! turn 结束 `SteerRegistry::clear` 清理；队列随 handle 最后一次引用释放而消失，
 //! **不跨 turn 保留**（与 ADR-100 的口径一致）。活跃 turn 受
 //! `MAX_ACTIVE_TURNS` 上界，因此登记条目天然有界，无需额外容量限制。
 //!
 //! 只保存 `Arc`，不触库、不落盘、不进事件：投喂队列是运行态内存，不是事实记录。
-//! steer 端点按会话取用 [`SteerRegistry::handle`]；取不到即“该会话无活跃 turn”，
+//! steer 端点按会话取用 `SteerRegistry::handle`；取不到即“该会话无活跃 turn”，
 //! 由调用方映射为“非队列可投喂状态”，不得伪造成功。
 
 use std::collections::HashMap;

@@ -58,7 +58,7 @@ fn system_message(content: String) -> LlmMessage {
 ///
 /// 读取失败与内容不可解析都返回 `Ok(None)`：按上游口径，**快照是缓存提示，
 /// 不是数据事实**，读不到就当作没有，绝不能阻断会话恢复。但两种情况必须区分
-/// 于诊断输出（见 [`describe_load_failure`]），否则“正确的无快照”与
+/// 于诊断输出（见 `describe_load_failure`），否则“正确的无快照”与
 /// “读取失败的假无快照”会混为一谈。
 pub fn load_prompt_snapshot(
     conn: &duckdb::Connection,
