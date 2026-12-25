@@ -479,15 +479,19 @@ mod tests {
             params![i64::from(crate::STORE_SCHEMA_VERSION)],
         )
         .expect("回退版本记录");
+        // 迁移号不连续（004 新增面从 v50 起分段，见 `STORE_SCHEMA_VERSION` 说明），
+        // “回退一版”的实际版本只能从库内读取，不能写成 `STORE_SCHEMA_VERSION - 1`。
+        let rolled_back = crate::schema::schema_version(&conn).expect("读取版本");
+        assert_ne!(
+            rolled_back,
+            crate::STORE_SCHEMA_VERSION,
+            "前置：版本记录必须已回退"
+        );
         drop(conn);
         let record = pre_migration_backup(&db, crate::STORE_SCHEMA_VERSION, 1_700_000_000_001)
             .expect("预迁移检查")
             .expect("落后版本必须备份");
-        assert_eq!(
-            record.schema_version,
-            crate::STORE_SCHEMA_VERSION - 1,
-            "记录迁移前版本"
-        );
+        assert_eq!(record.schema_version, rolled_back, "记录迁移前版本");
         assert!(Path::new(&record.path).is_file());
 
         // 新库（文件存在但迁移表未创建）：不备份——这是首次启动的真实时点。

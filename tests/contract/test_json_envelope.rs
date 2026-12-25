@@ -127,7 +127,9 @@ fn migrated() -> Connection {
     .and_then(|_| {
         conn.execute_batch(concat!(
             include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
-            include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql")
+            include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql"),
+            // v50（z.A.005／FR-810）：Prompt Snapshot 表（删除会话路径要经过它）。
+            include_str!("../../crates/whcode-store/migrations/0050_session_prompt_snapshot.sql")
         ))
     })
     .expect("迁移");

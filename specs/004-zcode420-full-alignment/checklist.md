@@ -25,8 +25,8 @@
 
 ## P2 域级实施
 
-- [ ] ZC-011: [unobserved] A 域每面正反测试通过；投影迟到帧／gap／epoch 用例通过；矩阵四端已更新（来源：Task ZA-011，FR-810—812、FR-831—832、FR-834—835）——2026-12-23 已取得：`events.client_id`（v27）＋投影 v5（`active_input_client_id`／`active_input_interrupted`）＋`ProjectionDelta` 快照级承载＋四端身份生成，全部有正反测试；`projection.js` 常量已同步为 5 并加逐值比较门禁。**未**取得：steer UI 队列、Prompt Snapshot、矩阵四端状态更新；故仍不勾选
-- [ ] ZC-012: [unobserved] B 域工具目录与上游对照记录存在；输出上限、diff 折叠脱敏、后台任务有界测试通过；矩阵已更新（来源：Task ZA-012，FR-725—729）——2026-12-24 已取得：z.B.012 的可达性快照接入 turn（每步裁剪清单）、ToolSearch／DeferredToolCall 控制入口与执行分派、`ParamType::Object`，app 五测与 tools 20 测全绿，矩阵 z.B.012 转 `部分`。**未**取得：四端工具卡 UI、MCP 工具延迟投影、diff 折叠脱敏端到端证据；故仍不勾选
+- [ ] ZC-011: [unobserved] A 域每面正反测试通过；投影迟到帧／gap／epoch 用例通过；矩阵四端已更新（来源：Task ZA-011，FR-810—812、FR-831—832、FR-834—835）——2026-12-23 已取得：`events.client_id`（v27）＋投影 v5（`active_input_client_id`／`active_input_interrupted`）＋`ProjectionDelta` 快照级承载＋四端身份生成，全部有正反测试；`projection.js` 常量已同步为 5 并加逐值比较门禁。2026-12-25 追加取得：Prompt Snapshot（迁移 v50 无外键＋静态前缀冻结＋压缩成功清除＋分叉复制＋导出排除＋清理同事务；app 8 测全绿）。**未**取得：steer UI 队列、矩阵四端状态更新；故仍不勾选
+- [ ] ZC-012: [unobserved] B 域工具目录与上游对照记录存在；输出上限、diff 折叠脱敏、后台任务有界测试通过；矩阵已更新（来源：Task ZA-012，FR-725—729）——2026-12-24 已取得：z.B.012 的可达性快照接入 turn（每步裁剪清单）、ToolSearch／DeferredToolCall 控制入口与执行分派、`ParamType::Object`，app 五测与 tools 20 测全绿，矩阵 z.B.012 转 `部分`；MCP 工具延迟投影已接入可达性快照（commit 7e9753ec）。**未**取得：四端工具卡 UI、输出预算／diff 折叠脱敏／后台任务有界的端到端证据；故仍不勾选
 - [ ] ZC-013: [missing] C 域四态审批、记住／撤销、yolo 风险确认、deny 与 fail-closed 测试通过；矩阵已更新（来源：Task ZA-013，FR-745、FR-754、FR-803、FR-813）
 - [ ] ZC-014: [missing] D 域前像回退、失败不产生回退、分叉边界、worktree 分类与拒绝测试通过；矩阵已更新（来源：Task ZA-014，FR-769、FR-775—776、FR-818、FR-834）
 - [ ] ZC-015: [missing] E 域无锚点显空、不伪造用量、缓存字段缺省显式；矩阵已更新（来源：Task ZA-015，FR-806、FR-816）

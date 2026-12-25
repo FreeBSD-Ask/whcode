@@ -57,6 +57,7 @@ pub mod overview;
 pub mod permission_mode;
 pub mod plan;
 pub mod preimage;
+pub mod prompt_snapshot;
 pub use preimage::{FileChangeRow, MAX_FILE_CHANGE_PATHS, file_changes};
 pub mod purge;
 pub mod query;

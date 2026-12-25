@@ -132,6 +132,8 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
             include_str!("../../crates/whcode-store/migrations/0026_session_cwd.sql"),
             // v27（z.A.001／FR-810）：events.client_id；同上，读取列包含该列。
             include_str!("../../crates/whcode-store/migrations/0027_events_client_id.sql"),
+            // v50（z.A.005／FR-810）：Prompt Snapshot 表（删除会话路径要经过它）。
+            include_str!("../../crates/whcode-store/migrations/0050_session_prompt_snapshot.sql"),
         ))
         .expect("迁移");
         conn

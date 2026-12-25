@@ -3160,6 +3160,9 @@ mod tests {
         // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
         include_str!("../../whcode-store/migrations/0027_events_client_id.sql"),
+        // v50（z.A.005／FR-810）：Prompt Snapshot 表。`/api/purge` 的 counts 必报此表，
+        // 夹具缺表会让清理端点测试直接失败。
+        include_str!("../../whcode-store/migrations/0050_session_prompt_snapshot.sql"),
     );
 
     fn migrated() -> Connection {
@@ -5165,12 +5168,16 @@ mod tests {
         assert_eq!(body["counts"]["sessions"], 1);
         assert_eq!(
             body["counts"].as_object().expect("对象").len(),
-            11,
-            "十一个表名全报，少报即隐瞒（FR-204）"
+            12,
+            "十二个表名全报，少报即隐瞒（FR-204）"
         );
         assert_eq!(
             body["counts"]["file_preimages"], 0,
             "前像正文同样在清理清单内"
+        );
+        assert_eq!(
+            body["counts"]["session_prompt_snapshots"], 0,
+            "Prompt Snapshot 是会话从属表，必须在清理清单内"
         );
 
         let executed = call(

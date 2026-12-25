@@ -63,6 +63,7 @@ pub mod plan;
 pub mod preimage;
 pub mod preview;
 pub mod projection;
+pub mod prompt_snapshot;
 pub mod queue;
 pub mod remote;
 pub mod replay;

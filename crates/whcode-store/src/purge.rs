@@ -200,6 +200,9 @@ pub struct PurgeCounts {
     /// 文件前像行数（T289／FR-776）：删除会话必须带走前像正文，否则已删内容
     /// 仍随导出扩散（2026-12-20 安全审计）。
     pub file_preimages: i64,
+    /// Prompt Snapshot 行数（z.A.005／FR-810）：会话从属表，清理清单必须包含它，
+    /// 并在删 `sessions` 之前显式删除，避免留下孤儿行。
+    pub session_prompt_snapshots: i64,
 }
 
 /// 清理预览（也是执行的冻结计划）。
@@ -835,6 +838,12 @@ fn preview_purge_limited(
         session_overview: count_by_ids(conn, "session_overview", "session_id", &selected)?,
         session_drafts: count_by_ids(conn, "session_drafts", "session_id", &selected)?,
         file_preimages: count_by_ids(conn, "file_preimages", "session_id", &selected)?,
+        session_prompt_snapshots: count_by_ids(
+            conn,
+            "session_prompt_snapshots",
+            "session_id",
+            &selected,
+        )?,
     };
 
     Ok(PurgePreview {
@@ -960,6 +969,14 @@ pub fn execute_purge(
         file_preimages: rows_i64(delete_by_ids(
             &tx,
             "file_preimages",
+            "session_id",
+            &final_sessions,
+        )?),
+        // Prompt Snapshot 无外键（z.A.005／FR-810）：清理清单仍须在 `sessions` 之前
+        // 显式删除，否则会留下孤儿行（顺序由本函数的显式清单保证）。
+        session_prompt_snapshots: rows_i64(delete_by_ids(
+            &tx,
+            "session_prompt_snapshots",
             "session_id",
             &final_sessions,
         )?),
@@ -1225,6 +1242,7 @@ mod tests {
         insert_context_window(conn, "W-1", session_id);
         insert_session_overview(conn, session_id);
         insert_session_draft(conn, session_id);
+        insert_prompt_snapshot(conn, session_id);
     }
 
     fn insert_session_draft(conn: &Connection, session_id: &str) {
@@ -1233,6 +1251,59 @@ mod tests {
             params![session_id],
         )
         .expect("插入草稿");
+    }
+
+    fn insert_prompt_snapshot(conn: &Connection, session_id: &str) {
+        conn.execute(
+            "INSERT INTO session_prompt_snapshots (session_id, provider, model, system_json)
+             VALUES (?, 'p', 'm', CAST('[]' AS JSON)::VARIANT)",
+            params![session_id],
+        )
+        .expect("插入 Prompt Snapshot");
+    }
+
+    /// 回归：Prompt Snapshot 必须随会话删除（z.A.005／FR-810）：清理清单须在
+    /// `sessions` 之前显式删除本表，漏删会留下孤儿行；实现草稿曾漏掉这一步，
+    /// 当前以删除计数与全局行数断言覆盖。
+    #[test]
+    fn purge_deletes_sessions_that_hold_prompt_snapshots() {
+        let mut conn = migrated();
+        seed_session_tree(&conn, "S-snap", NOW_MS - 48 * HOUR_MS);
+        let snapshots_before = count(
+            &conn,
+            "SELECT count(*) FROM session_prompt_snapshots WHERE session_id = 'S-snap'",
+        );
+        assert_eq!(snapshots_before, 1, "前置：会话必须已有快照行");
+
+        let protection = PurgeProtection::default();
+        let preview = preview_purge(
+            &conn,
+            &PurgeCriteria::before(NOW_MS),
+            &protection,
+            u64::try_from(NOW_MS).expect("NOW_MS"),
+        )
+        .expect("预览");
+        assert_eq!(
+            preview.counts.session_prompt_snapshots, 1,
+            "预览必须计入快照行"
+        );
+
+        let result = execute_purge(
+            &mut conn,
+            &preview,
+            true,
+            "tester",
+            &protection,
+            u64::try_from(NOW_MS).expect("NOW_MS"),
+        )
+        .expect("带快照的会话必须可清理（清理顺序正确）");
+        assert_eq!(result.deleted.sessions, 1);
+        assert_eq!(result.deleted.session_prompt_snapshots, 1);
+        assert_eq!(
+            count(&conn, "SELECT count(*) FROM session_prompt_snapshots"),
+            0,
+            "快照行不得成为孤儿"
+        );
     }
 
     fn audit_rows(conn: &Connection) -> i64 {
@@ -1318,6 +1389,7 @@ mod tests {
                 session_overview: 1,
                 session_drafts: 1,
                 file_preimages: 0,
+                session_prompt_snapshots: 1,
             }
         );
 

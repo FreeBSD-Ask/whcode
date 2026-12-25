@@ -53,4 +53,7 @@ pub const TEST_MIGRATIONS: &str = concat!(
     // v26（T466／FR-836）：sessions.cwd；读取列包含该列，夹具必须同构。
     include_str!("../../whcode-store/migrations/0026_session_cwd.sql"),
     include_str!("../../whcode-store/migrations/0027_events_client_id.sql"),
+    // v50（z.A.005／FR-810）：Prompt Snapshot 表；清理与删除会话路径都要经过它，
+    // 夹具不带会让这些路径在前端测试里报“表不存在”。
+    include_str!("../../whcode-store/migrations/0050_session_prompt_snapshot.sql"),
 );

@@ -705,8 +705,22 @@ fn run_turn_inner(
             mcp_notices.push(format!("- {note}"));
         }
     }
+    // z.A.005／FR-810：Prompt Snapshot 读取（失败按“无快照”处理，不阻断 turn）。
+    let loaded_prompt_snapshot = crate::prompt_snapshot::load_prompt_snapshot(conn, session)
+        .ok()
+        .flatten();
+    let prompt_snapshot_applies = loaded_prompt_snapshot
+        .as_ref()
+        .is_some_and(|snapshot| crate::prompt_snapshot::applies(snapshot, &profile.name, &model));
     // ADR-053：技能描述以 system 消息注入（截 200 字符/技能，上限 10 技能）。
-    let mut messages: Vec<LlmMessage> = Vec::new();
+    //
+    // 从本轮开始 system 消息分两段（z.A.005／FR-810）：
+    //   `static_system`＝可冻结的静态前缀（技能目录、记忆索引等）；
+    //   `dynamic_system`＝每轮重新构建的公告（MCP 状态、外部 instructions、计划模式）。
+    // 上游 prompt-snapshot.md 明确“动态值不进 system 块”，冻结它们会把过期状态
+    // 永久写进模型上下文（例如把上一轮的 MCP 连接失败公告固化到之后的每一轮）。
+    let mut static_system: Vec<LlmMessage> = Vec::new();
+    let mut dynamic_system: Vec<LlmMessage> = Vec::new();
     if let Some(ws) = &effective_workspace_root
         && let Ok((skills, _)) = crate::skills::scan_skills(ws)
         && !skills.is_empty()
@@ -716,7 +730,7 @@ fn run_turn_inner(
             .take(10)
             .map(|s| format!("- {}: {}", s.name, s.description))
             .collect();
-        messages.push(LlmMessage {
+        static_system.push(LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
             role: Role::System,
@@ -728,9 +742,9 @@ fn run_turn_inner(
         });
     }
     // ADR-054：MCP 连接失败/清单截断以 system 消息告示（错误状态可观测，模型可据此
-    // 不调用不可用工具；正确的空 = 无配置时不产生任何消息）。
+    // 不调用不可用工具；正确的空 = 无配置时不产生任何消息）。动态段：连接结果每轮不同。
     if !mcp_notices.is_empty() {
-        messages.push(LlmMessage {
+        dynamic_system.push(LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
             role: Role::System,
@@ -743,6 +757,7 @@ fn run_turn_inner(
     }
     // P6.2／FR-785：服务器 instructions 是**外部内容**——单独一条 system 消息并显式标注
     // 来源与“可能不可信”，不并入上面的“MCP 服务器状态”（那条陈述本应用观察到的事实）。
+    // 动态段：instructions 随服务器内容变化。
     let mcp_instructions = mcp_manager.instructions();
     if !mcp_instructions.is_empty() {
         let mut block = String::from(
@@ -752,7 +767,7 @@ fn run_turn_inner(
         for (server, text) in &mcp_instructions {
             block.push_str(&format!("\n\n[{server}]\n{text}"));
         }
-        messages.push(LlmMessage {
+        dynamic_system.push(LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
             role: Role::System,
@@ -762,8 +777,9 @@ fn run_turn_inner(
     }
     // ADR-067 决策 2：计划模式是**软引导**——激活时注入固定引导段，不拦截任何工具。
     // 读取失败按“无法判定”显式告示（不是关闭），模型与用户都能看到状态缺口。
+    // 动态段：会话状态可变。
     match crate::plan::is_active(conn, session) {
-        Ok(true) => messages.push(LlmMessage {
+        Ok(true) => dynamic_system.push(LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
             role: Role::System,
@@ -771,7 +787,7 @@ fn run_turn_inner(
             images: Vec::new(),
         }),
         Ok(false) => {}
-        Err(err) => messages.push(LlmMessage {
+        Err(err) => dynamic_system.push(LlmMessage {
             tool_calls: Vec::new(),
             tool_call_id: None,
             role: Role::System,
@@ -781,6 +797,31 @@ fn run_turn_inner(
             images: Vec::new(),
         }),
     }
+    // z.A.005／FR-810：Prompt Snapshot 应用与记录。
+    //
+    // 适用：用冻结的静态前缀替换本轮 freshly built 的静态段；动态公告仍用本轮
+    // 构建结果（上游“announcements still use the fresh build result”）。
+    // 记录：只在顶层 turn（子代理不参与）且快照不适用时记录一份。
+    let mut messages: Vec<LlmMessage> = match (&loaded_prompt_snapshot, prompt_snapshot_applies) {
+        (Some(snapshot), true) => snapshot.system.clone(),
+        _ => {
+            if request.depth == 0 && !static_system.is_empty() {
+                let result = crate::prompt_snapshot::save_prompt_snapshot(
+                    conn,
+                    session,
+                    &profile.name,
+                    &model,
+                    &static_system,
+                );
+                if let Err(err) = result {
+                    // 写失败不阻断本轮请求（上游口径：记告警、请求继续）。
+                    eprintln!("Prompt Snapshot 写入失败（本轮照常请求）：{err}");
+                }
+            }
+            static_system
+        }
+    };
+    messages.extend(dynamic_system);
     // ── 跨轮历史注入（T389／FR-797／ADR-088）────────────────────────────
     // system 消息之后、新 prompt 之前装载会话尾部历史（预算内取最近）；
     // 工具链路按落表字段成对重载（assistant.tool_calls → role:tool）。
@@ -1062,6 +1103,8 @@ fn run_turn_inner(
                                 },
                             )?;
                             messages = candidate;
+                            // Prompt Snapshot：成功 compaction 后清除，下一轮重新记录。
+                            crate::prompt_snapshot::clear_prompt_snapshot(conn, session);
                             // 摘要数组 = [已落表前缀..., 摘要]：只有摘要未落表。
                             persister.persisted = messages.len().saturating_sub(1);
                             applied = "model_summary";
@@ -1112,6 +1155,8 @@ fn run_turn_inner(
                             "chars_per_token": estimate_ratio,
                         );
                         messages = report.messages;
+                        // Prompt Snapshot：成功 compaction 后清除，下一轮重新记录。
+                        crate::prompt_snapshot::clear_prompt_snapshot(conn, session);
                         // 折叠后的数组 = [已落表前缀..., 摘要]：持久化游标对齐为
                         // "仅摘要未落表"（被折叠原文已在表中，不重放）。
                         persister.persisted = messages.len().saturating_sub(1);
@@ -5427,6 +5472,296 @@ description: 指南
             "ToolCallFinished 必须带 duration_ms：{duration:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ── Prompt Snapshot（z.A.005／FR-810）────────────────────────────────
+    //
+    // 信号来源：`RecordingProvider` 记录每次模型请求的 messages。快照是否生效，
+    // 只能由“下一轮请求实际发出的 system 字节”判定——查库里的行数不足以证明
+    // 快照被应用（行存在但未被采用同样是缺陷）。
+
+    /// 造一个带技能目录的工作区，使静态 system 前缀非空。
+    fn workspace_with_skill(tag: &str, skill_name: &str) -> std::path::PathBuf {
+        let dir = temp_dir(tag);
+        let skill_dir = dir.join(".whcode").join("skills").join(skill_name);
+        std::fs::create_dir_all(&skill_dir).expect("技能目录");
+        std::fs::write(
+            skill_dir.join("SKILL.md"),
+            format!("---\nname: {skill_name}\ndescription: 测试技能\n---\n\n正文\n"),
+        )
+        .expect("技能文件");
+        dir
+    }
+
+    #[test]
+    fn prompt_snapshot_is_recorded_then_reused_verbatim() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let dir = workspace_with_skill("snapshot-reuse", "alpha");
+        let requests = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let factory = RecordingFactory {
+            provider: RecordingProvider {
+                inner: StubProvider::new(),
+                requests: std::sync::Arc::clone(&requests),
+            },
+        };
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+
+        // 第一轮：无快照 → 记录本轮静态前缀。
+        let mut req1 = request(&id, "第一轮");
+        req1.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req1, 1).expect("第一轮");
+        let stored = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+            .expect("读取")
+            .expect("第一轮后必须已有快照");
+        assert!(!stored.system.is_empty(), "静态前缀非空才记录");
+        assert_eq!(stored.provider, "p");
+        assert_eq!(stored.model, "test-model");
+
+        // 人为改写快照，模拟“旧版本 CLI 记录的 system”。
+        // 第二轮必须原样发出这份字节，而不是当前代码重新组装的结果。
+        let tampered_system = vec![LlmMessage {
+            role: Role::System,
+            content: "FROZEN-FROM-OLDER-VERSION".to_string(),
+            images: Vec::new(),
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+        }];
+        crate::prompt_snapshot::save_prompt_snapshot(
+            &mut conn,
+            &id,
+            &stored.provider,
+            &stored.model,
+            &tampered_system,
+        )
+        .expect("改写快照");
+
+        let mut req2 = request(&id, "第二轮");
+        req2.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req2, 2).expect("第二轮");
+
+        let captured = requests.lock_or_recover();
+        assert_eq!(captured.len(), 2, "两轮各一次模型请求");
+        let system_texts: Vec<&str> = captured[1]
+            .iter()
+            .filter(|m| m.role == Role::System)
+            .map(|m| m.content.as_str())
+            .collect();
+        assert!(
+            system_texts.contains(&"FROZEN-FROM-OLDER-VERSION"),
+            "适用时必须发出冻结字节，实际：{system_texts:?}"
+        );
+        assert!(
+            !system_texts.iter().any(|text| text.contains("可用技能")),
+            "冻结后不得再插入当前代码组装的静态前缀：{system_texts:?}"
+        );
+    }
+
+    #[test]
+    fn prompt_snapshot_is_not_recorded_for_subagent_turns() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let dir = workspace_with_skill("snapshot-sub", "beta");
+        let factory = StubFactory(StubProvider::new());
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+
+        // depth = 1（子代理）：不记录快照（上游“子代理不用快照”）。
+        let mut req = request(&id, "子代理轮");
+        req.workspace_root = Some(dir.clone());
+        req.depth = 1;
+        run_turn(&mut conn, &policy, &actor, &ctx, &req, 3).expect("子代理轮");
+
+        assert!(
+            crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+                .expect("读取")
+                .is_none(),
+            "子代理轮不得写快照"
+        );
+    }
+
+    #[test]
+    fn prompt_snapshot_is_not_reused_for_a_different_model() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-test");
+        let policy = DefaultPolicy;
+        // 双模型剖面：快照记录在 test-model 上，改用 fast-model 时必须重新组装。
+        let two_model = crate::llm::ProviderRegistry::from_profiles(vec![
+            serde_json::from_str(
+                r#"{"name":"p","protocol":"openai","base_url":"https://api.example.com",
+                    "model":"test-model",
+                    "models":[{"id":"test-model","label":"主"},{"id":"fast-model","label":"快"}],
+                    "auth":{"type":"none"}}"#,
+            )
+            .expect("剖面夹具"),
+        ])
+        .expect("注册表");
+        let dir = workspace_with_skill("snapshot-model", "gamma");
+        let requests = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let factory = RecordingFactory {
+            provider: RecordingProvider {
+                inner: StubProvider::new(),
+                requests: std::sync::Arc::clone(&requests),
+            },
+        };
+        let ctx = context(&two_model, &factory, &dir);
+        let id = session(&mut conn);
+
+        let mut req1 = request(&id, "第一轮");
+        req1.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req1, 4).expect("第一轮");
+        let stored = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+            .expect("读取")
+            .expect("已记录");
+        assert_eq!(stored.model, "test-model");
+
+        // 第二轮换到同剖面内的另一模型：快照不适用，必须用当前组装结果。
+        let mut req2 = request(&id, "换模型");
+        req2.workspace_root = Some(dir.clone());
+        req2.model = Some("fast-model".to_string());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req2, 5).expect("第二轮");
+
+        let captured = requests.lock_or_recover();
+        let system_texts: Vec<&str> = captured[1]
+            .iter()
+            .filter(|m| m.role == Role::System)
+            .map(|m| m.content.as_str())
+            .collect();
+        assert!(
+            system_texts.iter().any(|text| text.contains("可用技能")),
+            "换模型后必须重新组装静态前缀（快照不适用）：{system_texts:?}"
+        );
+
+        // 不适用时按新模型重新记录：快照跟随会话模型选择更新。
+        let after = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+            .expect("读取")
+            .expect("换模型后应重新记录");
+        assert_eq!(after.model, "fast-model", "快照跟随会话模型选择更新");
+    }
+
+    /// 压缩成功后清除快照；压缩**未应用**（`applied = "none"`，如摘要超预算而折叠
+    /// 也无法生效）时保留。两种结果都必须与上游口径一致：跳过的压缩不动快照。
+    ///
+    /// 本测试以“进入压缩路径后 applied 的实际取值”为分支依据，避免把
+    /// “进入压缩”误当成“压缩成功”——这正是 2026-12-25 首次运行本测试时
+    /// 暴露的判定错误（断言把 none 当成成功）。
+    #[test]
+    fn prompt_snapshot_follows_compaction_outcome() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let dir = workspace_with_skill("snapshot-compact", "delta");
+        let factory = StubFactory(StubProvider::new());
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+
+        let mut req = request(&id, "第一轮");
+        req.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req, 6).expect("第一轮");
+        assert!(
+            crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+                .expect("读取")
+                .is_some(),
+            "前置：第一轮后应有快照"
+        );
+
+        // 第二轮积累历史，第三轮把预算压到极小以进入压缩路径。
+        let mut req2 = request(&id, "第二轮");
+        req2.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req2, 7).expect("第二轮");
+
+        let mut req3 = request(&id, "触发压缩");
+        req3.workspace_root = Some(dir.clone());
+        req3.budget_tokens = Some(1);
+        let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req3, 8).expect("第三轮");
+
+        // 前置一：确实进入了压缩路径。
+        let compactions: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM events WHERE session_id = ? AND kind = 'CompactionStarted'",
+                [&id],
+                |row| row.get(0),
+            )
+            .expect("统计压缩事件");
+        assert!(
+            compactions >= 1,
+            "前置：本轮必须真的进入 compaction 路径（终止原因：{}）",
+            outcome.termination_reason
+        );
+
+        // 前置二：读出 applied 的实际取值，据此判定期望。
+        let applied: Vec<String> = {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT DISTINCT CAST(CAST(payload_json AS JSON)->>'$.applied' AS VARCHAR)
+                     FROM events WHERE session_id = ? AND kind = 'CompactionFinished'",
+                )
+                .expect("准备");
+            stmt.query_map([&id], |row| row.get::<_, Option<String>>(0))
+                .expect("查询")
+                .filter_map(Result::ok)
+                .flatten()
+                .collect()
+        };
+        let applied_some = applied.iter().any(|value| value != "none");
+        let snapshot = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id).expect("读取");
+        if applied_some {
+            assert!(
+                snapshot.is_none(),
+                "压缩已应用（applied={applied:?}）时快照必须清除，否则窗口后的 system 仍是旧字节"
+            );
+        } else {
+            assert!(
+                snapshot.is_some(),
+                "压缩未应用（applied={applied:?}）时快照必须保留（上游：跳过的压缩不动快照）"
+            );
+        }
+    }
+
+    /// 压缩**成功**（结构折叠路径）时快照必须清除。与上一条测试互补：上一条覆盖
+    /// “进入压缩但未应用”，本条覆盖“应用成功”，两者合起来才能判定清除条件正确。
+    #[test]
+    fn successful_structural_fold_clears_prompt_snapshot() {
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("turn-test");
+        let policy = DefaultPolicy;
+        let registry = registry();
+        let factory = StubFactory(StubProvider::with_script(vec![
+            huge_tool_call_step(1200), // 首轮后即超预算 → 进入压缩
+            empty_step(),              // 摘要拿不到终结块 → 回退结构折叠（应用成功）
+            huge_tool_call_step(1200),
+        ]));
+        let dir = workspace_with_skill("snapshot-fold", "epsilon");
+        let ctx = context(&registry, &factory, &dir);
+        let id = session(&mut conn);
+
+        let mut req = request(&id, "折叠锚点");
+        req.budget_tokens = Some(300);
+        req.workspace_root = Some(dir.clone());
+        run_turn(&mut conn, &policy, &actor, &ctx, &req, 6).expect("显式终止");
+
+        // 前置：结构折叠确实被应用（否则下面的断言没有判别力）。
+        assert_eq!(
+            context_state_count(&conn, &id, "structural_fold"),
+            1,
+            "前置：本轮必须走结构折叠成功路径"
+        );
+        assert_eq!(
+            last_payload_text(&conn, &id, "CompactionFinished", "applied").as_deref(),
+            Some("structural_fold")
+        );
+        assert!(
+            crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
+                .expect("读取")
+                .is_none(),
+            "压缩应用成功后快照必须清除"
+        );
     }
 }
 

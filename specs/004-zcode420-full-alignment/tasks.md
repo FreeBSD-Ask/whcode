@@ -126,7 +126,13 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   不静默换身份）＋`whcode-bin::input_client_store`（用户级配置目录单行文件＋进程内单次求值），
   CUI／TUI／GUI 经装配根接入；Web 前端 `chat.js` 首装生成并 localStorage 持久、随请求体
   `clientId` 携带，存储不可用时退回本页内存并标记未持久。
-  **剩余**：steer UI 队列、Prompt Snapshot、四端状态登记。
+  **子切片（2026-12-25，Prompt Snapshot）**：迁移 v50 `session_prompt_snapshots`（无外键；
+  依据 DuckDB #13819 与官方文档 over-eager FK 限制，孤儿风险由 `purge` 显式清单、
+  `PurgeCounts.session_prompt_snapshots` 与两条回归测试兜底）；`whcode-store::prompt_snapshot`
+  与 `whcode-app::prompt_snapshot`（64 KiB 上限、只存 system 段、读取失败按无快照降级并留诊断）；
+  turn 层把 system 拆为静态前缀与动态公告，静态段仅在快照不适用时记录、适用时逐字节复用；
+  压缩应用成功后清除、分叉复制父行、导出排除；四端夹具同步。app 8 测与 store 快照测试全绿。
+  **剩余**：steer UI 队列、四端状态登记。
   （任务认知卡：方向＝对话主链先稳；目标＝A 域面无 `部分`；判据＝行为＋四端＋证据；非目标＝不重构无关模块）
 
 - [ ] ZA-012（FR-725—729／743／757／814／832）B 域工具系统：内建工具全家桶、工具卡、

@@ -19,7 +19,9 @@
 //! - `schema_migrations`：由目标库自身的迁移管理，导入方不得照搬；
 //! - `webhook_deliveries`：机器本地的投递状态（含端点名与传输层错误文本），重建即可
 //!   （P6.4／FR-788／ADR-079 决策 8：登记在此，不留“既不导出也不登记”的缺口）；
-//! - `fts_index_meta`：FTS 索引时效（ADR-099），索引不随导出迁移，导入后按需重建。
+//! - `fts_index_meta`：FTS 索引时效（ADR-099），索引不随导出迁移，导入后按需重建；
+//! - `session_prompt_snapshots`：Prompt Snapshot（z.A.005／FR-810），缓存提示而非用户数据，
+//!   目标库下一轮请求会自行记录；导出会把源库旧 system 字节错误地带过去。
 //!
 //! ## 校验（Check 40、V-106）
 //!
@@ -122,6 +124,10 @@ pub const EXCLUDED_TABLES: &[&str] = &[
     // FTS 索引时效元数据（ADR-099）：本机派生状态，索引本身不随导出迁移，
     // 导入后按需重建即可——登记在此，不留“既不导出也不登记”的缺口（ADR-095 教训）。
     "fts_index_meta",
+    // Prompt Snapshot（z.A.005／FR-810）：缓存提示而非用户数据——下一轮请求会用
+    // 目标库当时的 system 组装结果重新记录。导出它反而会把源库的旧 system 字节
+    // 带到目标库，违反“冷恢复后才冻结”的口径。
+    "session_prompt_snapshots",
 ];
 
 /// 分块校验和的块大小（行数）。

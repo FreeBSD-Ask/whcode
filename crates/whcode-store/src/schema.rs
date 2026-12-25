@@ -42,15 +42,18 @@ use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 /// v25 增加 Hook 信任清单（T449／FR-820／ADR-114 修订）；
 /// v26 增加会话 cwd 列（T466／FR-836：worktree 只是会话 cwd，NULL＝项目主目录）；
 /// v27 增加事件客户端安装身份列（z.A.001／FR-810：`events.client_id`，可空；
-/// 投影据此派生 `activeInputClientId`）。
+/// 投影据此派生 `activeInputClientId`）；
+/// v50 增加会话级 Prompt Snapshot 表（z.A.005／FR-810：每个会话至多一行冻结的
+/// 领先 system 消息与适用模型；编号按 004 plan.md §5 的迁移号分段——004 新增面从
+/// 0050 起，每域一段——所以 v28—v49 不连续是**有意**的预留，不是断号缺陷）。
 ///
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 27;
+pub const STORE_SCHEMA_VERSION: u32 = 50;
 
 /// 正式表数量（含 `schema_migrations`）。
-pub const TABLE_COUNT: usize = 26;
+pub const TABLE_COUNT: usize = 27;
 
 const MIGRATION_0001: &str = include_str!("../migrations/0001_initial.sql");
 const MIGRATION_0002: &str = include_str!("../migrations/0002_event_trace_indexes.sql");
@@ -81,6 +84,9 @@ const MIGRATION_0025: &str = include_str!("../migrations/0025_hook_trust.sql");
 const MIGRATION_0026: &str = include_str!("../migrations/0026_session_cwd.sql");
 /// v27：事件客户端安装身份（z.A.001／FR-810；可空，历史行为 NULL）。
 const MIGRATION_0027: &str = include_str!("../migrations/0027_events_client_id.sql");
+/// v50：会话级 Prompt Snapshot（z.A.005／FR-810；无行＝无快照）。
+/// 编号跳跃见 [`STORE_SCHEMA_VERSION`] 的说明（004 迁移号分段）。
+const MIGRATION_0050: &str = include_str!("../migrations/0050_session_prompt_snapshot.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -111,6 +117,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (25, MIGRATION_0025),
     (26, MIGRATION_0026),
     (27, MIGRATION_0027),
+    (50, MIGRATION_0050),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

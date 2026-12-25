@@ -326,9 +326,12 @@ mod tests {
             "ui_layout",
             "automation_tasks",
             "hook_trust",
+            // v50（z.A.005／FR-810）：Prompt Snapshot 表。回退到 v9 后重放迁移必须
+            // 能重新建表，故先撤；用 IF EXISTS 保证在旧库上为无害空操作。
+            "session_prompt_snapshots",
         ] {
             conn.execute(&format!("DROP TABLE IF EXISTS {table}"), [])
-                .expect("撤销 v21/v22/v23/v24/v25 建表");
+                .expect("撤销 v21/v22/v23/v24/v25/v50 建表");
         }
         for index in [
             "CREATE INDEX idx_events_session_seq ON events(session_id, seq)",

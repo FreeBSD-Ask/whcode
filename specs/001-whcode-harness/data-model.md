@@ -213,6 +213,24 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
   `whcode-app::hooks` 的持久函数写入并审计（`permission_change`，target `hook:<id>`，
   detail 只记指纹不记命令正文）；工作区级安全配置，随导出（旧导出缺表按无信任导入）。
 
+### 会话级 Prompt Snapshot（v50，z.A.005／FR-810）
+- `session_prompt_snapshots(session_id TEXT PRIMARY KEY, provider TEXT, model TEXT,
+  system_json VARIANT, updated_at TIMESTAMP)`：
+  每会话至多一行，记录冻结的**静态**领先 system 消息与适用模型；无行＝无快照。
+  正文上限 `MAX_SNAPSHOT_BYTES = 64 KiB`（`whcode-store::prompt_snapshot`），超出显式拒绝、
+  不截断（半截 system 会改变协议语义）。
+- 冻结口径（依据上游 `apps/zcode-cli/docs/design/v2/loop/prompt-snapshot.md`，commit
+  `82a618d4`）：只冻结静态段（技能目录等）；MCP 连接失败公告、MCP instructions、
+  计划模式引导与读取失败告示属**动态公告**，每轮重新构建并追加在快照之后。
+- 适用性：`provider` 与 `model` 均匹配才适用（思考档位不参与比较）。子代理 turn
+  （`depth ≥ 1`）不记录。
+- 生命周期：压缩**应用成功**后删除该行（下一轮重新记录）；压缩未应用（`applied = "none"`）
+  保留；分叉把父会话当前行复制给子会话。
+- 不设外键（与库内其余表一致）：清理必须在单个事务内完成“逐表删除 + 审计同事务提交”，
+  而 DuckDB 的外键检查不认本事务已删的子行；删除顺序由 `purge` 的显式清单保证，
+  孤儿行风险由 `PurgeCounts.session_prompt_snapshots` 上报行数与回归测试覆盖。
+- 不随工作区导出（`EXCLUDED_TABLES`）：缓存提示而非用户数据，目标库下一轮自行记录。
+
 ## 2. 状态机（§3.1 状态常量）
 
 | 状态机 | 状态集 | 约束 |
