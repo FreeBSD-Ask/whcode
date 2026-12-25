@@ -426,6 +426,26 @@ fn check_text(path: &Path, text: &str) -> Vec<Violation> {
                 detail: "\"".to_string(),
             });
         }
+        // 直角引号 `「」` 与 Markdown 中文单引号同样禁用（AGENTS §7）；.rs 注释只查 `「」`，
+        // 避免把代码字面量当正文（行内代码已由 prose_parts 剥离）。
+        if prose.chars().any(is_cjk) {
+            if is_markdown && prose.contains('\'') {
+                violations.push(Violation {
+                    path: path.display().to_string(),
+                    line: number,
+                    rule: "中文单引号",
+                    detail: "'".to_string(),
+                });
+            }
+            if prose.contains('「') || prose.contains('」') {
+                violations.push(Violation {
+                    path: path.display().to_string(),
+                    line: number,
+                    rule: "直角引号",
+                    detail: "「」".to_string(),
+                });
+            }
+        }
         if is_rust {
             for claim in STALE_STATUS_CLAIMS {
                 if prose.contains(claim) {
@@ -458,7 +478,12 @@ fn gate_docs_style(root: &Path, verbose: bool) -> Result<i32, String> {
     let files = git_ls_files(root, &["*.md", "*.yml", "*.yaml", "*.rs"])?;
     let mut violations = Vec::new();
     for relative in files {
-        if relative.starts_with(".specify/") {
+        if relative.starts_with(".specify/")
+            || relative.starts_with("artifacts/")
+            || relative.starts_with("research/")
+        {
+            // 证据与研究目录按“不可篡改证据”保留原貌（artifacts 为运行证据，
+            // research 为研读证据），不参与现行文风门禁。
             continue;
         }
         let path = root.join(&relative);
