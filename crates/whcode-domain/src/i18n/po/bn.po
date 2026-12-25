@@ -1547,6 +1547,12 @@ msgstr "চলছে"
 msgid "gui.tool.title"
 msgstr "টুল কল"
 
+msgid "gui.tool_search.off"
+msgstr "টুল অনুসন্ধান: বন্ধ"
+
+msgid "gui.tool_search.on"
+msgstr "টুল অনুসন্ধান: চালু"
+
 msgid "gui.workspace.detached"
 msgstr "বিচ্ছিন্ন HEAD"
 

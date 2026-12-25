@@ -90,6 +90,8 @@ const loadTexts = async () => {
       const value = texts[node.dataset.i18n];
       if (value) node.textContent = value;
     }
+    // 两态开关按当前勾选状态重取文案（初始静态文案可能已被上一行覆盖）。
+    syncToolSearchLabel();
   } catch {
     // 文本层失败不阻断对话：静态中文兜底。
   }
@@ -668,6 +670,15 @@ const attachInput = document.getElementById("chat-attach");
 const attachButton = document.getElementById("chat-attach-button");
 // 工具搜索开关（z.B.012／FR-810）：默认关；打开才在请求体带 `toolSearch`。
 const toolSearchToggle = document.getElementById("chat-tool-search");
+const toolSearchLabel = document.getElementById("chat-tool-search-label");
+// 开关文案随勾选状态在文本层两态键间切换（缺失时回退静态中文，不显示键名）。
+const syncToolSearchLabel = () => {
+  if (!toolSearchLabel) return;
+  toolSearchLabel.textContent = toolSearchToggle?.checked
+    ? t("gui.tool_search.on", "工具搜索：开")
+    : t("gui.tool_search.off", "工具搜索：关");
+};
+toolSearchToggle?.addEventListener("change", syncToolSearchLabel);
 const attachmentList = document.getElementById("chat-attachment-list");
 /** @type {{ id: string, name: string }[]} 已上传到服务端暂存的附件（发送后清空）。 */
 const pendingAttachments = [];

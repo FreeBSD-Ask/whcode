@@ -1547,6 +1547,12 @@ msgstr "Çalışıyor"
 msgid "gui.tool.title"
 msgstr "Araç çağrısı"
 
+msgid "gui.tool_search.off"
+msgstr "Araç araması: kapalı"
+
+msgid "gui.tool_search.on"
+msgstr "Araç araması: açık"
+
 msgid "gui.workspace.detached"
 msgstr "Ayrık HEAD"
 

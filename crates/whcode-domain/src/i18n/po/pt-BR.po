@@ -1547,6 +1547,12 @@ msgstr "Em execução"
 msgid "gui.tool.title"
 msgstr "Chamada de ferramenta"
 
+msgid "gui.tool_search.off"
+msgstr "Busca de ferramentas: desativada"
+
+msgid "gui.tool_search.on"
+msgstr "Busca de ferramentas: ativada"
+
 msgid "gui.workspace.detached"
 msgstr "HEAD destacado"
 

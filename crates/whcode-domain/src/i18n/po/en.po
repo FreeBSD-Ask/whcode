@@ -1547,6 +1547,12 @@ msgstr "Running"
 msgid "gui.tool.title"
 msgstr "Tool call"
 
+msgid "gui.tool_search.off"
+msgstr "Tool search: off"
+
+msgid "gui.tool_search.on"
+msgstr "Tool search: on"
+
 msgid "gui.workspace.detached"
 msgstr "Detached HEAD"
 

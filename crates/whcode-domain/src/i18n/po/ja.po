@@ -1547,6 +1547,12 @@ msgstr "実行中"
 msgid "gui.tool.title"
 msgstr "ツール呼び出し"
 
+msgid "gui.tool_search.off"
+msgstr "ツール検索：オフ"
+
+msgid "gui.tool_search.on"
+msgstr "ツール検索：オン"
+
 msgid "gui.workspace.detached"
 msgstr "切り離された HEAD"
 

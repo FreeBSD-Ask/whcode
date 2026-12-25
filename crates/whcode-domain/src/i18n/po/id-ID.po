@@ -1547,6 +1547,12 @@ msgstr "Berjalan"
 msgid "gui.tool.title"
 msgstr "Panggilan alat"
 
+msgid "gui.tool_search.off"
+msgstr "Pencarian alat: nonaktif"
+
+msgid "gui.tool_search.on"
+msgstr "Pencarian alat: aktif"
+
 msgid "gui.workspace.detached"
 msgstr "HEAD terlepas"
 

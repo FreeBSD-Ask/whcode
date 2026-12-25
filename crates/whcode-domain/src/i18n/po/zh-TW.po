@@ -1547,6 +1547,12 @@ msgstr "執行中"
 msgid "gui.tool.title"
 msgstr "工具呼叫"
 
+msgid "gui.tool_search.off"
+msgstr "工具搜尋：關"
+
+msgid "gui.tool_search.on"
+msgstr "工具搜尋：開"
+
 msgid "gui.workspace.detached"
 msgstr "分離頭指標"
 

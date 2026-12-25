@@ -193,7 +193,7 @@ pub trait ChatExecutor: Send + Sync {
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
     #[allow(
         clippy::too_many_arguments,
-        reason = "trait 方法签名与 GUI 的 GuiLlmExecutor 同形（装配根一者实现两者），参数是同一流式 turn 的正交上下文（含运行中投喂队列）；收敛为结构体需同时改两个前端契约"
+        reason = "trait 方法签名与 GUI 的 GuiLlmExecutor 同形（装配根一者实现两者），参数是同一流式 turn 的正交上下文；可选开关已收敛为 TurnControls"
     )]
     fn run_streaming(
         &self,
@@ -202,7 +202,7 @@ pub trait ChatExecutor: Send + Sync {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
-        steer: Option<&whcode_app::turn::SteerHandle>,
+        controls: &whcode_app::turn::TurnControls,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<ChatOutcome, WhError>;
@@ -284,6 +284,9 @@ pub(crate) struct ChatState {
     /// 运行中 turn 的投喂队列（z.A.002／FR-808，ADR-100）：提交时建立并交给
     /// 执行器；运行中 Enter 投喂进同一队列，turn 结束后清空（不跨 turn 保留）。
     pub steer: Option<whcode_app::turn::SteerHandle>,
+    /// 工具搜索开关（z.B.012／FR-810）：`/toolsearch on|off` 显式切换，
+    /// 缺省关（默认不改变上下文预算）；跨 turn 保留，不随 turn 结束清除。
+    pub tool_search: bool,
 }
 
 impl ChatState {
@@ -300,6 +303,7 @@ impl ChatState {
             scroll_from_end: 0,
             attachments: Vec::new(),
             steer: None,
+            tool_search: false,
         }
     }
 
@@ -1748,6 +1752,32 @@ impl<'a> LoopCore<'a> {
             self.status = self.texts.resolve("tui.chat.attach_cleared").to_string();
             return;
         }
+        // 工具搜索开关（z.B.012／FR-810）：本地命令不进模型；缺省关，
+        // 开关跨 turn 保留（显式设置，不随 turn 结束回退）。
+        if prompt == "/toolsearch" || prompt.starts_with("/toolsearch ") {
+            let arg = prompt
+                .strip_prefix("/toolsearch")
+                .unwrap_or_default()
+                .trim();
+            match arg {
+                "" => {
+                    let state = if self.chat.tool_search { "开" } else { "关" };
+                    self.status = format!("工具搜索：{state}（/toolsearch on|off）");
+                }
+                "on" => {
+                    self.chat.tool_search = true;
+                    self.status = "工具搜索：已开启（延迟工具 schema 按需加载）".to_string();
+                }
+                "off" => {
+                    self.chat.tool_search = false;
+                    self.status = "工具搜索：已关闭（缺省）".to_string();
+                }
+                other => {
+                    self.status = format!("用法：/toolsearch on|off（收到：{other}）");
+                }
+            }
+            return;
+        }
         // Goal 命令面（T447／FR-818）：与应用层同一解析器，本地命令不进模型。
         match whcode_app::goal::parse_command(prompt) {
             whcode_app::ParsedGoal::NotGoal => {}
@@ -1820,6 +1850,11 @@ impl<'a> LoopCore<'a> {
         // 运行中 Enter 投喂进它，turn 结束清理。
         let steer = whcode_app::turn::SteerHandle::new();
         self.chat.steer = Some(steer.clone());
+        // z.B.012／FR-810：工具搜索开关随本 turn 快照进执行器（缺省关）。
+        let controls = whcode_app::turn::TurnControls {
+            steer: Some(steer),
+            tool_search: self.chat.tool_search,
+        };
         let (delta_tx, delta_rx) = std::sync::mpsc::sync_channel::<ChatMsg>(CHAT_CHANNEL_CAP);
         let (done_tx, done_rx) = std::sync::mpsc::channel();
         self.chat.rx = Some(delta_rx);
@@ -1849,7 +1884,7 @@ impl<'a> LoopCore<'a> {
                 &prompt_owned,
                 &request_id,
                 &attachments,
-                Some(&steer),
+                &controls,
                 &progress,
                 Some(&observer),
             );
@@ -4068,7 +4103,7 @@ mod tests {
             _prompt: &str,
             request_id: &str,
             _attachments: &[whcode_app::attachments::AttachmentSpec],
-            _steer: Option<&whcode_app::turn::SteerHandle>,
+            _controls: &whcode_app::turn::TurnControls,
             progress: whcode_app::turn::TurnProgress<'_>,
             _observer: Option<whcode_app::turn::TurnObserver<'_>>,
         ) -> Result<ChatOutcome, WhError> {
@@ -4269,6 +4304,44 @@ mod tests {
             handle.len(),
             whcode_app::turn::STEER_QUEUE_CAPACITY,
             "背压不得丢已有条目"
+        );
+    }
+
+    /// z.B.012／FR-810：`/toolsearch on|off` 是本地命令（不进模型），缺省关；
+    /// 非法参数给出用法提示且不改变状态。
+    #[test]
+    fn chat_submit_toolsearch_toggles_locally() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        assert!(!core.chat.tool_search, "缺省必须关");
+        core.chat_submit("/toolsearch on");
+        assert!(core.chat.tool_search, "on 必须开启");
+        assert!(!core.chat.turn_running, "本地命令不得起 turn");
+        core.chat_submit("/toolsearch");
+        assert!(
+            core.status.contains('开'),
+            "查询必须报告当前状态：{}",
+            core.status
+        );
+        core.chat_submit("/toolsearch off");
+        assert!(!core.chat.tool_search, "off 必须关闭");
+        core.chat_submit("/toolsearch banana");
+        assert!(!core.chat.tool_search, "非法参数不得改变状态");
+        assert!(
+            core.status.contains("用法"),
+            "非法参数必须给用法：{}",
+            core.status
         );
     }
 

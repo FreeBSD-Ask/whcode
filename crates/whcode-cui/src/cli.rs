@@ -186,6 +186,9 @@ pub enum LlmCommand {
         /// PDF 只取页数转引用文字（ADR-129）。上限与类型由应用层裁决。
         #[arg(long, value_name = "PATH", action = clap::ArgAction::Append)]
         attach: Vec<String>,
+        /// 工具搜索（z.B.012／FR-810）：延迟工具的 schema 按需加载；缺省关。
+        #[arg(long)]
+        tool_search: bool,
     },
     /// 取消同机正在运行的调用（在下一个 chunk 之前生效）。
     Cancel {
@@ -1092,6 +1095,32 @@ mod tests {
                 command: LlmCommand::Run { .. }
             }
         ));
+        // z.B.012（FR-810）：工具搜索缺省关，显式 `--tool-search` 才打开。
+        match cli.command {
+            Command::Llm {
+                command: LlmCommand::Run { tool_search, .. },
+            } => assert!(!tool_search, "工具搜索缺省必须关"),
+            other => panic!("期望 llm run，实际 {other:?}"),
+        }
+        let cli = parse([
+            "whcode",
+            "llm",
+            "run",
+            "--session",
+            "S-1",
+            "--provider",
+            "sensenova",
+            "--prompt",
+            "你好",
+            "--tool-search",
+        ])
+        .expect("llm run --tool-search");
+        match cli.command {
+            Command::Llm {
+                command: LlmCommand::Run { tool_search, .. },
+            } => assert!(tool_search, "显式开关必须置为开"),
+            other => panic!("期望 llm run，实际 {other:?}"),
+        }
         let cli = parse(["whcode", "llm", "cancel", "--request", "req-1"]).expect("llm cancel");
         assert!(matches!(
             cli.command,

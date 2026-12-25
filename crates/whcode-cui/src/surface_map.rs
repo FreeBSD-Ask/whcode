@@ -374,6 +374,7 @@ mod tests {
                 trace_level: "redacted".into(),
                 approve: Vec::new(),
                 attach: Vec::new(),
+                tool_search: false,
             },
         }
     }

@@ -838,6 +838,17 @@ mod tests {
             CHAT_JS.contains("chat-tool-search") && CHAT_JS.contains("body.toolSearch"),
             "开关未接线到请求体"
         );
+        // 文案走 `/api/i18n` 文本层：两态键必须存在且英文目录可解析（不显键名）。
+        assert!(
+            CHAT_HTML.contains("data-i18n=\"gui.tool_search.off\"")
+                && CHAT_JS.contains("gui.tool_search.on"),
+            "开关文案未接入文本层"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        for key in ["gui.tool_search.on", "gui.tool_search.off"] {
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
     }
 
     /// 运行中再次提交的投喂路径（z.A.002／FR-808，ADR-100）：前端必须接

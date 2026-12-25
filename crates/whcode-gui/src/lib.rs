@@ -257,7 +257,7 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// 剖面未注册、凭据缺失、附件越界或调用失败时返回 [`WhError`]。
     #[allow(
         clippy::too_many_arguments,
-        reason = "trait 方法签名由 GuiLlmExecutor 契约固定，参数是同一 turn 的正交上下文（会话、剖面、模型、提示、请求 ID、附件、投喂队列、进度、观察者、审批）；收敛为结构体需改 trait 契约"
+        reason = "trait 方法签名由 GuiLlmExecutor 契约固定，参数是同一 turn 的正交上下文（会话、剖面、模型、提示、请求 ID、附件、进度、观察者、审批）；可选开关已收敛为 TurnControls"
     )]
     fn run_with_progress(
         &self,
@@ -268,7 +268,7 @@ pub trait GuiLlmExecutor: Send + Sync {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
-        steer: Option<&whcode_app::turn::SteerHandle>,
+        controls: &whcode_app::turn::TurnControls,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
         approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -1517,6 +1517,8 @@ enum Message {
     /// 切换计划模式（ADR-102 composer 切换器；读 `snapshot.plan_active` 取反）。
     /// T447：退出计划模式需人工确认（进入无需确认）。
     PlanToggle,
+    /// 切换工具搜索（z.B.012／FR-810）：延迟工具 schema 按需加载；缺省关。
+    ToolSearchToggle,
     /// T447：确认退出计划模式（写操作恢复）。
     PlanExitConfirm,
     /// 风险确认后启用 yolo 权限模式（T442／FR-813）。
@@ -1795,6 +1797,9 @@ struct State {
     /// 运行中 turn 的投喂队列（z.A.002／FR-808，ADR-100）：提交时建立并交给执行器；
     /// 运行中提交普通提示投喂进同一队列（只触内存），完成后释放。
     steer: Option<whcode_app::turn::SteerHandle>,
+    /// 工具搜索开关（z.B.012／FR-810）：composer 显式切换，缺省关；
+    /// 提交时快照进执行器，跨 turn 保留（显式设置，不随 turn 结束回退）。
+    tool_search: bool,
     /// 当前 turn 的预生成请求 ID（ADR-087 修订）：取消按钮直达执行器，不再从
     /// 完成摘要反解析；完成后随 ChatDone 复位。
     active_request_id: Option<String>,
@@ -2157,6 +2162,7 @@ impl State {
             llm,
             turn_running: false,
             steer: None,
+            tool_search: false,
             chat_progress: 0,
             active_request_id: None,
             chat_streaming: String::new(),
@@ -4705,6 +4711,15 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             );
             return Task::none();
         }
+        Message::ToolSearchToggle => {
+            // z.B.012／FR-810：本端显式开关，缺省关；下一 turn 生效（快照进执行器）。
+            if state.turn_running {
+                state.op_feedback = Some(state.texts.resolve("gui.plan.busy").to_string());
+                return Task::none();
+            }
+            state.tool_search = !state.tool_search;
+            return Task::none();
+        }
         Message::PlanExitConfirm => {
             state.plan_exit_pending = false;
             if let Some(session) = state.selected_session() {
@@ -5705,6 +5720,11 @@ fn chat_submit(state: &mut State) -> Task<Message> {
     // 运行中提交普通提示投喂进它，ChatDone 收口释放。
     let steer = whcode_app::turn::SteerHandle::new();
     state.steer = Some(steer.clone());
+    // z.B.012／FR-810：工具搜索开关随本 turn 快照进执行器（缺省关）。
+    let controls = whcode_app::turn::TurnControls {
+        steer: Some(steer),
+        tool_search: state.tool_search,
+    };
     state.turn_running = true;
     state.active_request_id = Some(request_id.clone());
     state.chat_progress = 0;
@@ -5740,7 +5760,7 @@ fn chat_submit(state: &mut State) -> Task<Message> {
             &prompt,
             &request_id,
             &attachment_specs,
-            Some(&steer),
+            &controls,
             &progress,
             Some(&observer),
             Some(approvals.as_ref() as &dyn whcode_app::approval::ApprovalAnswerer),
@@ -8519,6 +8539,30 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
                 status,
             )
         });
+    // 工具搜索切换（z.B.012／FR-810）：与计划模式同排；缺省关，显式开启后
+    // 下一 turn 按需加载延迟工具 schema（默认不改变上下文预算）。
+    let tool_search_on = state.tool_search;
+    let tool_search_label = state.texts.resolve(if tool_search_on {
+        "gui.tool_search.on"
+    } else {
+        "gui.tool_search.off"
+    });
+    let tool_search_toggle = button(rich_line(tool_search_label, false, FONT_SM))
+        .on_press_maybe(
+            (!state.turn_running && state.executor.is_some()).then_some(Message::ToolSearchToggle),
+        )
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| {
+            control_button_style(
+                theme,
+                if tool_search_on {
+                    Emphasis::Secondary
+                } else {
+                    Emphasis::Ghost
+                },
+                status,
+            )
+        });
     let provider_label = state.texts.resolve("gui.chat.provider");
     let input = text_input(
         state.texts.resolve("gui.chat.prompt.placeholder"),
@@ -9113,6 +9157,8 @@ fn chat_panel(state: &State) -> Element<'_, Message> {
             items.extend([
                 // 计划模式紧随模型选择（whcode 权限模式同位置）。
                 plan_toggle.into(),
+                // 工具搜索与计划模式同排（z.B.012／FR-810）。
+                tool_search_toggle.into(),
                 container(column![]).width(Length::Fill).into(),
                 changes_button.into(),
                 pick_file.into(),
@@ -13106,6 +13152,8 @@ mod tests {
         sent_requests: std::sync::Mutex<Vec<String>>,
         /// cancel 收到的请求 ID。
         cancels: std::sync::Mutex<Vec<String>>,
+        /// 每次 run_with_progress 的 tool_search 开关快照（z.B.012 断言用）。
+        tool_searches: std::sync::Mutex<Vec<bool>>,
     }
     impl GuiLlmExecutor for StubLlm {
         fn run_with_progress(
@@ -13117,7 +13165,7 @@ mod tests {
             _prompt: &str,
             request_id: &str,
             _attachments: &[whcode_app::attachments::AttachmentSpec],
-            _steer: Option<&whcode_app::turn::SteerHandle>,
+            controls: &whcode_app::turn::TurnControls,
             progress: whcode_app::turn::TurnProgress<'_>,
             observer: Option<whcode_app::turn::TurnObserver<'_>>,
             _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -13125,6 +13173,9 @@ mod tests {
             self.sent_requests
                 .lock_or_recover()
                 .push(request_id.to_string());
+            self.tool_searches
+                .lock_or_recover()
+                .push(controls.tool_search);
             if let Some(observer) = observer {
                 observer(whcode_app::turn::TurnSignal::ToolStarted {
                     tool_call_id: "call-1".to_string(),
@@ -13175,6 +13226,7 @@ mod tests {
             fail,
             sent_requests: std::sync::Mutex::new(Vec::new()),
             cancels: std::sync::Mutex::new(Vec::new()),
+            tool_searches: std::sync::Mutex::new(Vec::new()),
         }))
     }
 
@@ -13186,6 +13238,7 @@ mod tests {
             fail: false,
             sent_requests: std::sync::Mutex::new(Vec::new()),
             cancels: std::sync::Mutex::new(Vec::new()),
+            tool_searches: std::sync::Mutex::new(Vec::new()),
         });
         let mut state = interactive_state_with(std::sync::Arc::clone(&stub));
         let _ = update(&mut state, Message::ChatSubmit);
@@ -13232,6 +13285,32 @@ mod tests {
         assert!(state.active_request_id.is_none(), "完成后必须复位请求 ID");
     }
 
+    /// z.B.012／FR-810：工具搜索缺省关；composer 切换后提交把快照透传给执行器。
+    #[test]
+    fn chat_tool_search_toggle_is_snapshotted_into_turn() {
+        let stub = std::sync::Arc::new(StubLlm {
+            fail: false,
+            sent_requests: std::sync::Mutex::new(Vec::new()),
+            cancels: std::sync::Mutex::new(Vec::new()),
+            tool_searches: std::sync::Mutex::new(Vec::new()),
+        });
+        let mut state = interactive_state_with(std::sync::Arc::clone(&stub));
+        assert!(!state.tool_search, "缺省必须关");
+        let _ = update(&mut state, Message::ToolSearchToggle);
+        assert!(state.tool_search, "切换必须开启");
+        let _ = update(&mut state, Message::ChatSubmit);
+        // 执行器登记发生在后台线程——有界轮询等待快照到达。
+        let mut seen = Vec::new();
+        for _ in 0..100 {
+            seen = stub.tool_searches.lock_or_recover().clone();
+            if !seen.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(seen, vec![true], "执行器必须收到开启快照");
+    }
+
     /// T469／FR-839：模型级选择与思考档位——目录来自执行器；换模型时未声明档位
     /// 失效留空；提交把模型与档位透传给执行器；换剖面清空旧选择。
     #[test]
@@ -13252,7 +13331,7 @@ mod tests {
                 _prompt: &str,
                 _request_id: &str,
                 _attachments: &[whcode_app::attachments::AttachmentSpec],
-                _steer: Option<&whcode_app::turn::SteerHandle>,
+                _controls: &whcode_app::turn::TurnControls,
                 _progress: whcode_app::turn::TurnProgress<'_>,
                 _observer: Option<whcode_app::turn::TurnObserver<'_>>,
                 _approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -16482,6 +16561,7 @@ mod tests {
             fail: false,
             sent_requests: std::sync::Mutex::new(Vec::new()),
             cancels: std::sync::Mutex::new(Vec::new()),
+            tool_searches: std::sync::Mutex::new(Vec::new()),
         });
         let calls = Rc::new(RefCell::new(Vec::new()));
         let executor: Rc<dyn CommandExecutor> = Rc::new(RewindExecutor {

@@ -1547,6 +1547,12 @@ msgstr "En ejecución"
 msgid "gui.tool.title"
 msgstr "Llamada de herramienta"
 
+msgid "gui.tool_search.off"
+msgstr "Búsqueda de herramientas: desactivada"
+
+msgid "gui.tool_search.on"
+msgstr "Búsqueda de herramientas: activada"
+
 msgid "gui.workspace.detached"
 msgstr "HEAD desacoplado"
 

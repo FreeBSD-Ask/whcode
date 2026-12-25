@@ -33,7 +33,7 @@
 | B 工具系统 | 内联 diff 与 patch | `docs/ui/tool-inline-diff.md` | 部分 | 部分 | 已对齐 | 已对齐 | 已对齐 | cui: 无 diff 视图（行式文本）；工具卡文本呈现 diff 摘要；tui: `ViewId::Diff` 经 `whcode_app::diff_fold`：变更行全保留、上下文折叠 3 行、行文本二次脱敏；gui: 工具卡内联 diff 折叠＋`diff_fold` 脱敏；side diff 同口径；web: `/api/diff` 服务端折叠＋脱敏；`app.js` 默认折叠 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | diff 形态变化 |
 | M 前端 | 文件与代码预览 | `docs/ui/file-display.md` | 部分 | 不适用 | 不适用 | 未登记 | 未登记 | gui: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线；web: GUI／Web 同一 `whcode_app::preview` 口径（文本扩展名白名单、根内校验、256 KiB 上限、NUL／非 UTF-8 拒绝）；Office／PDF／PPTX 与图片委托系统默认应用打开（无内嵌查看器）；Web `GET /api/preview` 已接线 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 |
 | B 工具系统 | 输出预算与截断 | `docs/mcp-tool-output-budget.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 模型面 64 KiB（`bound_output`）＋展示面 2 KiB（`display_text`／`display_value`）＋行内摘要 200 字符；tui: 展示面 2 KiB 事件载荷＋转写行摘要（`tui.chat.tool.output`）；gui: 展示面 2 KiB 事件载荷＋卡片输出前 200 字符；web: 展示面 2 KiB 事件载荷＋卡片 `<pre>` 直显（CSS 限高） | 无 | 无 | 既有 FR-757 | 预算修订 |
-| B 工具系统 | deferred tool schema 与工具可达性 | `apps/zcode-cli/docs/design/v2/tool/19-tool-search.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 后端可达性快照／ToolSearch／DeferredToolCall 已接线；无 `toolSearch` 开关透传，卡片经 `output_text` 显示“已加载”；tui: 同上；TUI 未暴露 `toolSearch` 开关；gui: 同上；GUI 未暴露 `toolSearch` 开关；web: 同上；`/api/llm/run` 接受 `toolSearch`，但 `chat.js` 尚未发送开关 | 无 | B-V7-MIGRATE | FR-810／T439；004-ZA-012 | 工具目录或上下文预算策略变化 |
+| B 工具系统 | deferred tool schema 与工具可达性 | `apps/zcode-cli/docs/design/v2/tool/19-tool-search.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `whcode llm run --tool-search` 显式开关（缺省关）→ `TurnRequest.tool_search`；tui: `/toolsearch on\|off` 本地命令（缺省关、跨 turn 保留、非法参数给用法）；`ChatState.tool_search` 经 `TurnControls` 快照进 `run_streaming`；gui: composer 切换器与计划模式同排（缺省关、turn 中禁用）；`State.tool_search` 经 `TurnControls` 快照进 `run_with_progress`；web: composer 复选框（缺省关）→ `body.toolSearch=true`；文案走 `gui.tool_search.*` 文本层（16 套目录） | 无 | 无 | FR-810／T439；004-ZA-012 | 工具目录或上下文预算策略变化 |
 | C 权限审批 | 四态审批 broker | `packages/interaction/user-approval/src/index.ts`[待验证路径] | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-754 | 审批语义变化 |
 | C 权限审批 | 工具级权限规则 | `docs/permission-project-approval.md` | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-803 | 规则存储变化 |
 | C 权限审批 | 审批卡与记住规则 | `docs/ui/confirm-dialog.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 | cui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；tui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；gui: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认）；web: GUI 审批卡四态按钮（含记住规则）、Web `web.approval.remember`／`reject_remember`；`whcode-app::approval_rules::remember_rule` 落库并审计、可列出撤销（`approval_rules`）；TUI／CUI 无交互审批卡（走策略与确认） | 无 | B-V7-MIGRATE | FR-745／T256 | 审批语义或规则存储变化 |
@@ -161,8 +161,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 32、部分 72、缺 11、有意差异 8。
-- 四端单元共 492 格：已对齐 41、部分 9、缺 44、有意差异 27、未登记 275、不适用 96。
+- 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 33、部分 71、缺 11、有意差异 8。
+- 四端单元共 492 格：已对齐 45、部分 5、缺 44、有意差异 27、未登记 275、不适用 96。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

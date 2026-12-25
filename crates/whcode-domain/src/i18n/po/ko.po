@@ -1547,6 +1547,12 @@ msgstr "실행 중"
 msgid "gui.tool.title"
 msgstr "도구 호출"
 
+msgid "gui.tool_search.off"
+msgstr "도구 검색: 꺼짐"
+
+msgid "gui.tool_search.on"
+msgstr "도구 검색: 켜짐"
+
 msgid "gui.workspace.detached"
 msgstr "분리된 HEAD"
 

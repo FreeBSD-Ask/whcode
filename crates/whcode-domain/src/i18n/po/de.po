@@ -1547,6 +1547,12 @@ msgstr "Läuft"
 msgid "gui.tool.title"
 msgstr "Werkzeugaufruf"
 
+msgid "gui.tool_search.off"
+msgstr "Werkzeugsuche: aus"
+
+msgid "gui.tool_search.on"
+msgstr "Werkzeugsuche: an"
+
 msgid "gui.workspace.detached"
 msgstr "Losgelöster HEAD"
 

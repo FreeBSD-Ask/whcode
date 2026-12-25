@@ -1547,6 +1547,12 @@ msgstr "Выполняется"
 msgid "gui.tool.title"
 msgstr "Вызов инструмента"
 
+msgid "gui.tool_search.off"
+msgstr "Поиск инструментов: выкл"
+
+msgid "gui.tool_search.on"
+msgstr "Поиск инструментов: вкл"
+
 msgid "gui.workspace.detached"
 msgstr "Отсоединённый HEAD"
 

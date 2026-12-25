@@ -167,6 +167,19 @@ impl PartialEq for SteerHandle {
 
 impl Eq for SteerHandle {}
 
+/// 前端 → 执行器的每 turn 可选开关（TUI／GUI 两个执行器契约共用；
+/// 装配根映射为 [`TurnRequest`] 的 `steer`／`tool_search` 字段）。
+///
+/// 收敛为结构体的原因：`ChatExecutor::run_streaming` 与
+/// `GuiLlmExecutor::run_with_progress` 参数已多，新增开关不应继续膨胀签名。
+#[derive(Debug, Clone, Default)]
+pub struct TurnControls {
+    /// 运行中投喂队列（ADR-100）；`None`＝本端不投喂。
+    pub steer: Option<SteerHandle>,
+    /// 工具搜索（z.B.012／FR-810）：延迟工具 schema 按需加载；缺省关。
+    pub tool_search: bool,
+}
+
 /// `llm turn` 的请求（`llm run` 字段 + turn 专属可调项）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TurnRequest {

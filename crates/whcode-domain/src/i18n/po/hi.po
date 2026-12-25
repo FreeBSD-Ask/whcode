@@ -1547,6 +1547,12 @@ msgstr "चल रहा है"
 msgid "gui.tool.title"
 msgstr "टूल कॉल"
 
+msgid "gui.tool_search.off"
+msgstr "उपकरण खोज: बंद"
+
+msgid "gui.tool_search.on"
+msgstr "उपकरण खोज: चालू"
+
 msgid "gui.workspace.detached"
 msgstr "अलग HEAD"
 

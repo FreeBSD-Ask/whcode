@@ -1547,6 +1547,12 @@ msgstr "چل رہا ہے"
 msgid "gui.tool.title"
 msgstr "ٹول کال"
 
+msgid "gui.tool_search.off"
+msgstr "ٹول تلاش: آف"
+
+msgid "gui.tool_search.on"
+msgstr "ٹول تلاش: آن"
+
 msgid "gui.workspace.detached"
 msgstr "الگ HEAD"
 

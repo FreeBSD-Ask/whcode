@@ -1547,6 +1547,12 @@ msgstr "قيد التنفيذ"
 msgid "gui.tool.title"
 msgstr "استدعاء أداة"
 
+msgid "gui.tool_search.off"
+msgstr "البحث عن الأدوات: معطّل"
+
+msgid "gui.tool_search.on"
+msgstr "البحث عن الأدوات: مفعّل"
+
 msgid "gui.workspace.detached"
 msgstr "HEAD منفصل"
 

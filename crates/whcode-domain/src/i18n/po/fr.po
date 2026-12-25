@@ -1547,6 +1547,12 @@ msgstr "En cours"
 msgid "gui.tool.title"
 msgstr "Appel d’outil"
 
+msgid "gui.tool_search.off"
+msgstr "Recherche d’outils : désactivée"
+
+msgid "gui.tool_search.on"
+msgstr "Recherche d’outils : activée"
+
 msgid "gui.workspace.detached"
 msgstr "HEAD détaché"
 

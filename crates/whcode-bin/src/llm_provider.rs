@@ -306,6 +306,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
                 attachments: Vec::new(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
+                // 旧同步入口（L/C 键位）无开关面；TUI 对话走 run_streaming。
                 tool_search: false,
             },
             now_ms(),
@@ -388,7 +389,7 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
-        steer: Option<&whcode_app::turn::SteerHandle>,
+        controls: &whcode_app::turn::TurnControls,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
         approvals: Option<&dyn whcode_app::approval::ApprovalAnswerer>,
@@ -426,11 +427,11 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
                 budget_tokens: None,
                 workspace_root: Some(self.workspace.clone()),
                 depth: 0,
-                steer: steer.cloned(),
+                steer: controls.steer.clone(),
                 attachments: attachments.to_vec(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
-                tool_search: false,
+                tool_search: controls.tool_search,
             },
             Some(progress),
             observer,
@@ -502,7 +503,7 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
         prompt: &str,
         request_id: &str,
         attachments: &[whcode_app::attachments::AttachmentSpec],
-        steer: Option<&whcode_app::turn::SteerHandle>,
+        controls: &whcode_app::turn::TurnControls,
         progress: whcode_app::turn::TurnProgress<'_>,
         observer: Option<whcode_app::turn::TurnObserver<'_>>,
     ) -> Result<whcode_tui::ChatOutcome, WhError> {
@@ -537,11 +538,11 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
                 budget_tokens: None,
                 workspace_root: Some(self.workspace.clone()),
                 depth: 0,
-                steer: steer.cloned(),
+                steer: controls.steer.clone(),
                 attachments: attachments.to_vec(),
                 // z.A.001：本机安装身份（进程内单次求值；不可用时匿名）。
                 client_id: crate::input_client_store::local_client_id(),
-                tool_search: false,
+                tool_search: controls.tool_search,
             },
             Some(progress),
             observer,
