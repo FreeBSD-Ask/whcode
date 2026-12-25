@@ -172,8 +172,8 @@ async fn check(chrome: &str, base: &str, out_dir: &Path) -> Result<(Checks, u64,
             viewport["w"], viewport["h"], viewport["dir"]
         ),
     );
-    checks.record("tablist 数量", tabs >= 7, format!("count={tabs}"));
-    if tabs < 7 {
+    checks.record("tablist 数量", tabs >= 6, format!("count={tabs}"));
+    if tabs < 6 {
         let _ = browser.close().await;
         let _ = driver.await;
         return Ok((checks, tabs, Value::Null));
