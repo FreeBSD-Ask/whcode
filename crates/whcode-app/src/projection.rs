@@ -710,7 +710,7 @@ fn build_rows_from_spans(
 
     ordered.sort_by_key(|item| (item.order, item.priority));
     let mut rows: Vec<ProjectionRow> = ordered.into_iter().map(|item| item.row).collect();
-    attach_replacement_kinds(&mut rows, &spans);
+    attach_replacement_kinds(&mut rows, spans);
     mark_can_edit(&mut rows);
     rows
 }
@@ -1739,7 +1739,10 @@ mod tests {
         assert_eq!(kinds, vec![Some("sendText".to_string())]);
 
         for payload in ["{}", r#"{"replacementKind":"bogus"}"#] {
-            let rows = build_rows(&entries, &[event(1, "TurnStarted", Some("r1"), None, payload)]);
+            let rows = build_rows(
+                &entries,
+                &[event(1, "TurnStarted", Some("r1"), None, payload)],
+            );
             let found = rows
                 .iter()
                 .find(|row| matches!(row, ProjectionRow::UserInput { .. }));

@@ -272,6 +272,10 @@ pub struct CompactOutcome {
 /// # Errors
 ///
 /// 剖面未注册、凭据缺失、会话不存在或库写入失败时返回 [`WhError`]。
+#[expect(
+    clippy::too_many_arguments,
+    reason = "参数与 turn 预算分支的压缩原语一一对应（连接、策略、主体、LLM 上下文、会话、剖面名、模型、时间）；与 run_turn 同口径，收敛为参数结构体属独立重构"
+)]
 pub fn compact_now(
     conn: &mut duckdb::Connection,
     policy: &dyn crate::authz::Policy,
@@ -312,16 +316,29 @@ pub fn compact_now(
             profile.name
         )));
     }
-    let request_id =
-        crate::llm::generate_request_id(session, provider_name, "/compact", now_ms);
-    let end_seq: i64 = conn
+    let request_id = crate::llm::generate_request_id(session, provider_name, "/compact", now_ms);
+    // 折叠窗口（FR-107：`start ≤ end`）：手动压缩折叠“锚点（最早一条 user 消息）之后的
+    // 历史中段”。窗口取消息 seq 空间（消息与事件共用 seq），从锚点下一条到最新一条。窗口边界
+    // 暂无运行时消费者（`rewind` 走 rewind 事件而非本表），但须记录真实折叠范围且满足不变量。
+    let (base_seq, end_seq): (i64, i64) = conn
         .query_row(
-            "SELECT COALESCE(MAX(seq), 0) FROM events WHERE session_id = ?",
-            [session],
-            |row| row.get(0),
+            "SELECT
+                 COALESCE((SELECT MIN(CAST(SUBSTRING(id FROM 5) AS BIGINT)) FROM messages
+                           WHERE session_id = ? AND role = 'user'), 0),
+                 GREATEST(
+                   COALESCE((SELECT MAX(seq) FROM events WHERE session_id = ?), 0),
+                   COALESCE((SELECT MAX(CAST(SUBSTRING(id FROM 5) AS BIGINT)) FROM messages
+                             WHERE session_id = ?), 0)
+                 )",
+            duckdb::params![session, session, session],
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .map_err(|err| WhError::new(ErrorCode::IoError, format!("读取会话事件序号失败：{err}")))?;
-    let base_seq: i64 = end_seq;
+        .map_err(|err| {
+            WhError::new(
+                ErrorCode::IoError,
+                format!("读取会话压缩窗口序号失败：{err}"),
+            )
+        })?;
     // 先开（单独提交）：崩溃时留下可检测的孤儿锁（`orphan_compactions` 可清理）。
     let started = TurnEventDraft {
         kind: whcode_domain::EventKind::CompactionStarted,
@@ -344,7 +361,13 @@ pub fn compact_now(
         &request_id,
         session,
         &model,
-        &crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?,
+        &crate::context::history_messages(
+            conn,
+            policy,
+            actor,
+            session,
+            crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
+        )?,
         None,
     );
     let mut applied = "none".to_string();
@@ -373,10 +396,22 @@ pub fn compact_now(
                     "summary": summary.text,
                 }),
             };
-            whcode_store::turn::append_turn(conn, session, std::slice::from_ref(&summary_event), &[])?;
-            if let Some((_candidate, folded_count)) =
-                messages_with_summary(&crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?, &summary.text)
-            {
+            whcode_store::turn::append_turn(
+                conn,
+                session,
+                std::slice::from_ref(&summary_event),
+                &[],
+            )?;
+            if let Some((_candidate, folded_count)) = messages_with_summary(
+                &crate::context::history_messages(
+                    conn,
+                    policy,
+                    actor,
+                    session,
+                    crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
+                )?,
+                &summary.text,
+            ) {
                 let _ = crate::context::compress_context(
                     conn,
                     policy,
@@ -401,7 +436,13 @@ pub fn compact_now(
     let mut budget_exhausted = false;
     if applied == "none" {
         match crate::context::fold_messages_for_budget(
-            &crate::context::history_messages(conn, policy, actor, session, crate::turn::DEFAULT_TURN_BUDGET_TOKENS)?,
+            &crate::context::history_messages(
+                conn,
+                policy,
+                actor,
+                session,
+                crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
+            )?,
             crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
         ) {
             Some(report) => {

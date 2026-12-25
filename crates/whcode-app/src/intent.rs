@@ -193,9 +193,11 @@ pub fn resolve_submission_kind(text: &str) -> Result<ReplacementInputKind, WhErr
         Some(VisibleSlashCommand::EmptyGoal) => Err(WhError::invalid_state(
             "Goal 需要目标正文（/goal <目标>、/goal replace <目标>、/goal resume）",
         )),
-        Some(VisibleSlashCommand::UnsupportedGoal { action }) => Err(WhError::invalid_state(
-            format!("Goal 动作暂不支持：{action}（可用：/goal <目标>、/goal replace <目标>、/goal resume）"),
-        )),
+        Some(VisibleSlashCommand::UnsupportedGoal { action }) => {
+            Err(WhError::invalid_state(format!(
+                "Goal 动作暂不支持：{action}（可用：/goal <目标>、/goal replace <目标>、/goal resume）"
+            )))
+        }
     }
 }
 
@@ -381,7 +383,10 @@ mod tests {
             assert_eq!(ReplacementInputKind::parse(kind.as_str()), Some(kind));
         }
         assert_eq!(ReplacementInputKind::parse("bogus"), None);
-        for kind in [OriginalInputKind::SendText, OriginalInputKind::SendGoalCommand] {
+        for kind in [
+            OriginalInputKind::SendText,
+            OriginalInputKind::SendGoalCommand,
+        ] {
             assert_eq!(OriginalInputKind::parse(kind.as_str()), Some(kind));
         }
         assert_eq!(OriginalInputKind::parse("bogus"), None);

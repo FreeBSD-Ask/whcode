@@ -2613,14 +2613,15 @@ fn steer_route(security: &ServeSecurity, request: &api::HttpRequest) -> Reply {
 }
 
 /// 意图分派（z.A.001／FR-810）：非文本提交意图不启动 turn，按 4.2.0 同源
-/// 原语执行（Goal 命令面、恢复 Goal）。手动压缩与选区副会话尚未接线时显式拒绝
-/// （不静默、不把命令文本当提示词运行；接线在后续切片完成）。
+/// 原语执行——Goal 命令面（设目标／恢复目标）、手动压缩、选区副会话，逐意图返回
+/// 结构化 JSON，不占用 turn 槽位、不把命令文本当提示词运行。
 fn serve_intent_dispatch(
     turn_conn: &Arc<Mutex<Connection>>,
     actor: &whcode_app::Actor,
     llm: &whcode_app::llm::LlmContext<'_>,
     session: String,
     prompt: String,
+    provider: String,
     intent: whcode_app::intent::ReplacementInputKind,
 ) -> Reply {
     use whcode_app::intent::ReplacementInputKind;
@@ -2640,7 +2641,7 @@ fn serve_intent_dispatch(
                 match whcode_app::parse_goal_command(&prompt) {
                     whcode_app::ParsedGoal::Set { text, verify, .. } => {
                         let view = whcode_app::set_goal_with_verify(
-                            &mut guard,
+                            &guard,
                             &policy,
                             actor,
                             &session,
@@ -2657,18 +2658,18 @@ fn serve_intent_dispatch(
                             return Err(WhError::invalid_state("目标不能为空"));
                         }
                         let view = whcode_app::set_goal_with_verify(
-                            &mut guard, &policy, actor, &session, text, None,
+                            &guard, &policy, actor, &session, text, None,
                         )?;
                         Ok(goal_json(&view))
                     }
                     whcode_app::ParsedGoal::SetVerify { command } => {
                         let view = whcode_app::set_verify_command(
-                            &mut guard, &policy, actor, &session, &command,
+                            &guard, &policy, actor, &session, &command,
                         )?;
                         Ok(goal_json(&view))
                     }
                     whcode_app::ParsedGoal::Resume => {
-                        let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
+                        let view = whcode_app::resume_goal(&guard, &policy, actor, &session)?;
                         Ok(goal_json(&view))
                     }
                     other => Err(WhError::invalid_state(format!(
@@ -2677,20 +2678,17 @@ fn serve_intent_dispatch(
                 }
             }
             ReplacementInputKind::ResumeGoal => {
-                let view = whcode_app::resume_goal(&mut guard, &policy, actor, &session)?;
+                let view = whcode_app::resume_goal(&guard, &policy, actor, &session)?;
                 Ok(goal_json(&view))
             }
             ReplacementInputKind::Compact => {
-                let mut guard = turn_conn
-                    .lock()
-                    .unwrap_or_else(|poison| poison.into_inner());
                 let outcome = whcode_app::compaction::compact_now(
                     &mut guard,
                     &whcode_app::DefaultPolicy,
                     actor,
                     llm,
                     &session,
-                    &prompt,
+                    &provider,
                     None,
                     whcode_domain::time::now_ms(),
                 )?;
@@ -2711,9 +2709,6 @@ fn serve_intent_dispatch(
                     }
                     _ => prompt.trim().to_string(),
                 };
-                let mut guard = turn_conn
-                    .lock()
-                    .unwrap_or_else(|poison| poison.into_inner());
                 let child = whcode_app::session::new_side_session(
                     &mut guard,
                     &whcode_app::DefaultPolicy,
@@ -2788,6 +2783,7 @@ fn turn_intercept(
             &security.llm.context(),
             turn_request.session_id.clone(),
             turn_request.prompt.clone(),
+            turn_request.provider.clone(),
             intent,
         ));
     }
@@ -6543,17 +6539,47 @@ mod tests {
     }
 
     /// z.A.001／FR-810：普通发送的 Goal 意图走命令面（不启动 turn）；`/compact` 与
-    /// `/side` 尚未接线时显式拒绝（不把命令文本当提示词运行）。
+    /// `/side` 走手动压缩与选区副会话原语（接线完成，返回结构化 JSON）。
     #[test]
     fn intent_dispatch_routes_non_text_submissions_to_commands() {
         const SESSION: &str = "S-INTENT-1";
         let actor = actor_with_all_capabilities("tester");
-        let security = relay_security(chunk_script(&["甲"]), Duration::ZERO);
+        let security = relay_security(
+            chunk_script(&["上下文摘要：交付对齐要点与日志结论"]),
+            Duration::ZERO,
+        );
 
         let dispatch = |body: &str| -> (u16, serde_json::Value) {
             let raw = llm_run_request(body);
             let request = api::parse_request(&raw).expect("解析请求");
-            let turn_conn = Arc::new(Mutex::new(seeded_session(SESSION, "意图分派")));
+            let mut conn = seeded_session(SESSION, "意图分派");
+            // 预置一段可折叠历史（user 锚点 + assistant 回复），让 `/compact` 有可压缩的
+            // 中段；其余意图不受影响（Goal 读目标状态、副会话新建子会话）。
+            whcode_store::turn::append_turn(
+                &mut conn,
+                SESSION,
+                &[],
+                &[
+                    whcode_store::turn::TurnMessageDraft {
+                        role: "user",
+                        content: "任务锚点：交付对齐".to_string(),
+                        token_count: Some(8),
+                        parent_id: None,
+                        tool_call_id: None,
+                        tool_calls_json: None,
+                    },
+                    whcode_store::turn::TurnMessageDraft {
+                        role: "assistant",
+                        content: "先看日志再动手".to_string(),
+                        token_count: Some(8),
+                        parent_id: None,
+                        tool_call_id: None,
+                        tool_calls_json: None,
+                    },
+                ],
+            )
+            .expect("预置可折叠历史");
+            let turn_conn = Arc::new(Mutex::new(conn));
             let TurnIntercept::Command(reply) = turn_intercept(
                 &turn_conn,
                 &actor,
@@ -6579,7 +6605,7 @@ mod tests {
             status,
             200,
             "Goal 命令必须落命令面：{}",
-            String::from_utf8_lossy(&value.to_string().as_bytes())
+            String::from_utf8_lossy(value.to_string().as_bytes())
         );
         assert_eq!(value["intent"], "sendGoalCommand");
         assert_eq!(value["goal"]["text"], "交付对齐");
@@ -6591,7 +6617,7 @@ mod tests {
             status,
             200,
             "手动压缩接线后必须成功：{}",
-            String::from_utf8_lossy(&value.to_string().as_bytes())
+            String::from_utf8_lossy(value.to_string().as_bytes())
         );
         assert!(
             value["applied"].is_string(),
@@ -6605,7 +6631,7 @@ mod tests {
             status,
             200,
             "选区副会话接线后必须成功：{}",
-            String::from_utf8_lossy(&value.to_string().as_bytes())
+            String::from_utf8_lossy(value.to_string().as_bytes())
         );
         assert_eq!(value["intent"], "createSelectionSideSession");
         assert!(
@@ -6743,15 +6769,6 @@ mod tests {
             body_b,
             Instant::now() + Duration::from_secs(15),
         );
-        std::thread::sleep(Duration::from_millis(200));
-        let diag_body = r#"{"request_id":"R-REL-8B"}"#;
-        let diag_req = format!(
-            "POST /api/llm/cancel HTTP/1.1\r\nhost: 127.0.0.1\r\n\
-             content-type: application/json\r\ncontent-length: {}\r\n\r\n{diag_body}",
-            diag_body.len()
-        );
-        let diag_probe = http_probe(server.addr, &diag_req);
-        eprintln!("DIAG cancel-after-post: {}", diag_probe.0);
         // 第二个 turn 的持锁窗口（同样以首页降级为判据）。
         let busy_b = wait_until_busy(server.addr, Duration::from_secs(15));
         assert_eq!(busy_b.0.split_whitespace().nth(1), Some("503"));

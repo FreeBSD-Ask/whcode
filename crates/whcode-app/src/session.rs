@@ -301,9 +301,8 @@ pub fn new_side_session(
             tool_calls_json: None,
         }],
     )?;
-    directory::get_session(conn, &session.id)?.ok_or_else(|| {
-        WhError::new(ErrorCode::NotFound, "副会话创建后不可读（存储异常）")
-    })
+    directory::get_session(conn, &session.id)?
+        .ok_or_else(|| WhError::new(ErrorCode::NotFound, "副会话创建后不可读（存储异常）"))
 }
 
 /// 设置会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余须是工作区内的受管
@@ -1230,8 +1229,15 @@ mod tests {
             1_000,
         )
         .expect("父会话");
-        let child = new_side_session(&mut conn, &policy, &actor, &parent.id, "看看这段代码", 2_000)
-            .expect("副会话");
+        let child = new_side_session(
+            &mut conn,
+            &policy,
+            &actor,
+            &parent.id,
+            "看看这段代码",
+            2_000,
+        )
+        .expect("副会话");
         assert!(child.title.starts_with("副会话："));
         assert_eq!(
             whcode_store::directory::get_session_parent(&conn, &child.id).expect("父链"),
