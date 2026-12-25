@@ -180,8 +180,14 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   命中记录发现集合（有界），`DeferredToolCall` 解包后递归一次普通执行（权限／审批／Hook／结果
   登记全复用，禁止再包装）。app 新增五测（关闭等价、开启裁剪与发现、空匹配与常驻边界、
   非法 query、包装准入拒绝）全绿。
-  **剩余**：四端工具卡与“已加载”提示 UI；MCP 工具的延迟投影（本片只覆盖内建工具）；
-  输出预算／diff 脱敏／后台任务有界仍按原计划验收。
+  **子切片（2026-12-25，输出详情与矩阵）**：`ToolOutput::display_text()`（2 KiB 有界，
+  字符边界截断＋标记）＋`ToolCallFinished` 载荷 `output_text`（写入前 `redact_diff_text`
+  脱敏）＋`TurnSignal::ToolFinished`／`ToolCallEvent` 承载；GUI／TUI 卡片、Web `<pre>`、
+  CUI 行式文本全部消费，文本工具不再空输出；ToolSearch 的“已加载：…”文案随 `output_text`
+  到达卡片。矩阵 z.B.006／007／011 四端转 `已对齐`，z.B.012 四端 `缺→部分`（后端与提示
+  已落，缺四端 `toolSearch` 开关透传）。
+  **剩余**：四端 `toolSearch` 开关透传；投影 v6（输出/发现进投影行）；diff 折叠脱敏
+  （TUI 尚未用 `whcode-app::diff_fold`）；后台任务有界专测（8 MiB 缓冲／1 小时生命周期）。
   （任务认知卡：方向＝工具面是能力基线；目标＝目录与呈现对齐；判据＝目录＋预算＋失败路径；非目标＝不新增未登记工具）
 
 - [ ] ZA-013（FR-745／754／803／813）C 域权限审批：四态审批 broker、工具级权限规则、
