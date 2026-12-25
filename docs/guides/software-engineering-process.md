@@ -192,7 +192,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 输入 | 用户指令、技术任务书、现有仓库状态、平台与资源约束、已知风险 |
 | 活动 | 界定问题与目标；列出范围内/范围外/非目标；确定平台与验收目标；识别外部依赖与阻塞；指定角色与决策人；按 §1.6 完成相关标准的启发式研读并落盘 |
 | 产物 | `README.md` 的平台范围；`spec.md` 的 Input/Assumptions；范围类 ADR（如 ADR-013）；`docs/matrices/decisions.md` 的决策项（如 D-14）；`docs/guides/repository-layout.md` 的目录边界 |
-| 退出判据 | 1）范围有书面结论；2）范围外事项逐条列出；3）平台承诺精确到 OS 版本 + 架构 + 目标三元组；4）外部阻塞有登记；5）用户批准记录可定位；6）纳入与排除项的代价承担者已写明；7）任务认知卡已填写（方向、目标、用户真实意图、判据、非目标），手段选择在其后（宪法原则 X）；8）开工前标准文献研读已落盘，新标准或新域已补基线登记（§1.6）；9）融洽性 pre 计算通过——要求—检查点—手段三元组无反例，或反例已登记到台账（`python .github/scripts/coherence.py --phase pre`，ADR-085） |
+| 退出判据 | 1）范围有书面结论；2）范围外事项逐条列出；3）平台承诺精确到 OS 版本 + 架构 + 目标三元组；4）外部阻塞有登记；5）用户批准记录可定位；6）纳入与排除项的代价承担者已写明；7）任务认知卡已填写（方向、目标、用户真实意图、判据、非目标），手段选择在其后（宪法原则 X）；8）开工前标准文献研读已落盘，新标准或新域已补基线登记（§1.6）；9）融洽性 pre 计算通过——要求—检查点—手段三元组无反例，或反例已登记到台账（`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre`，ADR-085） |
 | 评审方式 | 用户批准（必须有原话或 ADR 批准记录）；架构角色检查范围与任务书是否矛盾；AI 代理以“找范围漏洞”为目标做对抗式复核 |
 | 当前证据 | ADR-013 批准、D-14、README 平台表、ADR-011 |
 | 缺口 | 无独立项目章程（charter）；范围结论分散在 README、spec 与 ADR，需读者自行拼接 |
@@ -240,7 +240,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 输入 | G3 产物、验收清单、快速验证指南、基准夹具 |
 | 活动 | 集成测试；端到端验证；验收判据逐条判定；证据归档；追溯抽查；安全与性能复核 |
 | 产物 | `artifacts/` 下的报告与数据（如 `artifacts/m0-report.md`、`artifacts/deps-windows.txt`、`artifacts/baseline-192mb.json`）；`checklist.md` 勾选；`specs/001-whcode-harness/quickstart.md` 执行记录 |
-| 退出判据 | 1）适用的 V 项与 Check 有证据；2）失败项明确记录，不得静默跳过；3）追溯抽查通过；4）已知限制公开；5）用户验收结论可定位；6）0 信任复核：至少一次换命令、换环境或换角色验证；7）性能优化有同夹具前后对比与回退验证；8）退出路径、完整导出与离线核心能力已验证；9）测量程序可复现且交叉验证；不以采用率/星数作证据；10）`security/code-scanning` 为 0 条 open 告警（`python .github/scripts/check-code-scanning.py`，事实源为 GitHub API；AGENTS.md §5.2）；11）收口计算 `coherence.py --phase end --strict` 无未登记反例，台账中 open 条目均带责任人与退出条件（ADR-085） |
+| 退出判据 | 1）适用的 V 项与 Check 有证据；2）失败项明确记录，不得静默跳过；3）追溯抽查通过；4）已知限制公开；5）用户验收结论可定位；6）0 信任复核：至少一次换命令、换环境或换角色验证；7）性能优化有同夹具前后对比与回退验证；8）退出路径、完整导出与离线核心能力已验证；9）测量程序可复现且交叉验证；不以采用率/星数作证据；10）`security/code-scanning` 为 0 条 open 告警（`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning`，事实源为 GitHub API；AGENTS.md §5.2）；11）收口计算 `coherence.py --phase end --strict` 无未登记反例，台账中 open 条目均带责任人与退出条件（ADR-085） |
 | 评审方式 | 证据审计（换一个角色按路径逐项打开产物）；AI 代理核对“结论是否超出证据”；0 信任复核；三次复查（查证→交叉验证→判定）；用户签收 |
 | 当前证据 | `m0-report.md`、依赖记录、数据库冒烟、写者与基准数据；Windows 侧 Go |
 | 缺口 | V-003 人工交互项、V-004 服务端验收、V-006 预算冻结未完成；BSD 证据按 ADR-013 延后 |
@@ -341,7 +341,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 功能适合性 | FR 功能面；四端能力登记表（`whcode-app::surface`）；预留/排除能力的 `not_supported` 语义 |
 | 性能效率（含资源利用） | NFR-201—210；`resource-budget.md` 的 M/C/X 任务级铁律 |
 | 兼容性 | 四端共享 app 服务；schema 迁移 v0→v7 兼容测试；稳定退出码与错误信封 |
-| 交互能力（interaction capability，2023 版由 usability 更名） | i18n 十三语言＋RTL 注入；六主题精确色值；错误信息可操作、不责怪用户 |
+| 交互能力（interaction capability，2023 版由 usability 更名） | i18n 十六语言＋RTL 注入；六主题精确色值；错误信息可操作、不责怪用户 |
 | 可靠性 | 单写者＋同事务审计；崩溃恢复 `unknown` 不重放；迁移前自动备份（ADR-063） |
 | 安全性（security） | 回环默认＋Bearer＋Origin 白名单＋入站 TLS；脱敏管线；Code Scanning 零 open 告警铁律 |
 | 可维护性 | 零 `unsafe`（workspace forbid）；clippy `-D warnings`；15 crate 单向分层（`test_layering`）；ADR 制度 |
@@ -368,13 +368,13 @@ cargo test --locked --workspace
 # G3/G4：结构与平台纪律
 cargo test -p whcode-tests --test layering
 cargo test -p whcode-tests --test layout
-python .github/scripts/check-knowing-first.py     # 知难行易落点门禁（宪法原则 X）
-python .github/scripts/coherence.py --phase pre    # 融洽性 pre（ADR-085：反例即阻断）
-python .github/scripts/coherence.py --phase mid --independent   # 提交前对账（记录型）
-python .github/scripts/coherence.py --phase end --strict        # 收口（未登记反例即红）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first     # 知难行易落点门禁（宪法原则 X）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre    # 融洽性 pre（ADR-085：反例即阻断）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent   # 提交前对账（记录型）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase end --strict        # 收口（未登记反例即红）
 
 # 编码卫生（G5 前必过）
-python .github/scripts/check-eol.py
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 python local/check_workflows.py
 ```
 

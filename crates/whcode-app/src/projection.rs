@@ -223,7 +223,7 @@ fn payload(event: &EventRow) -> Value {
 }
 
 /// turn 头状态取值（封闭词表；未知终止原因一律 `unknown`，不把原始原因字符串
-/// 透传成新状态——否则 UI 会面对无界状态集，「状态封闭」判据失效）。
+/// 透传成新状态——否则 UI 会面对无界状态集，“状态封闭”判据失效）。
 pub const TURN_STATES: [&str; 5] = [
     "running",
     "completed_success",

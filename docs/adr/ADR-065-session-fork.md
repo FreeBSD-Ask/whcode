@@ -84,7 +84,7 @@
      消息选择规则；
   3. `rg -n "MAX_TURN_MESSAGE_BYTES" crates/whcode-store/src/turn.rs` 语义变化（消息正文
      改走内容表／引用，R-05 落地）→ `content_ref` 复制口径复审；
-  4. `python .github/scripts/check_counts.py` 计数漂移或 missing>0 → 台账复核；
+  4. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 计数漂移或 missing>0 → 台账复核；
   5. TUI/Web 分叉入口交付、或 GUI 退出只读 v1 → 本 ADR 修订登记面；
   6. 2027-05-07（与 D15 覆盖率复审同批）→ 复查上限常量与拒绝策略是否匹配真实会话规模。
 

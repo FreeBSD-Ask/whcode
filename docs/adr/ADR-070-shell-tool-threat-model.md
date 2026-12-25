@@ -100,7 +100,7 @@ DSH 域 Q 判定“执行环境是产品主线”（DSH 领先项）；WHCode �
 - **已知限制**：无 OS 沙箱（文件/网络不受限）；脚本内二级命令按收敛 PATH 解析；
   用户取消不打断运行中子进程；复合脚本永不免审批；Windows 上依赖 Git Bash 存在。
 - **失效条件与复审触发（绑定命令＋判定规则）**：
-  - `python .github/scripts/check-code-scanning.py` 出现 shell 工具相关 open 告警 →
+  - `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning` 出现 shell 工具相关 open 告警 →
     **停止交付**，修复后重推（涉安全条目脱敏审查，proposal 执行序 4）。
   - 任何一次 `cargo test -p whcode-tools` 白名单/审批用例红 → 复审决策 4 的匹配算法。
   - P5.2 沙箱（Windows ACL）落地时 → 逐条复审本表残余风险（T3/T4/T5/T6），能收敛的移出清单。

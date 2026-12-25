@@ -321,8 +321,8 @@
   列出三态并恢复默认（面 `subagent.models`），2 键 ×13 套文案。app 7、bin 5、前端对等 10
   全绿。事件镜像、会话目录与 GUI 三态控件未取得。
 - **思考档位显式选择贯通（2026-12-12，T469 续）**：`LlmRequest.thinking_level` 经
-  `TurnRequest`／`LlmRunRequest` 贯通到协议层；OpenAI 兼容请求体按「显式档位在声明内生效、
-  失效留空不补、未请求取模型默认」求值（`apply_thinking_level_map` 升级）。CUI
+  `TurnRequest`／`LlmRunRequest` 贯通到协议层；OpenAI 兼容请求体按“显式档位在声明内生效、
+  失效留空不补、未请求取模型默认”求值（`apply_thinking_level_map` 升级）。CUI
   `llm run --thinking-level` 可用；`validate_thinking_level` 对未声明模型、未声明档位与越界
   取值显式报错（显式输入不静默丢弃）。Web 请求体接受 `thinking_level` 字段。app 15、llm 24
   （protocols）、bin 195 全绿。GUI/Web 滑杆控件与非 OpenAI 协议形状未取得。
@@ -1324,7 +1324,7 @@
   版本 `rustup-init` 1.29.3（FreeBSD x86_64）＋SHA256 校验后执行。其余 87 条为 INFO 级通用
   建议或经反证的误报；主会话复核另记一条 high：工作区 `.whcode/mcp.json` 每轮自动连接并
   执行其命令、无工作区信任确认（`crates/whcode-app/src/turn.rs:578`），已由本批
-  「MCP 工作区信任」条目修复。四工具覆盖与判定见
+  “MCP 工作区信任”条目修复。四工具覆盖与判定见
   `docs/analysis/2026-11-28-multi-tool-security-scan.md`。
 - **Mimosa 全量深扫与 triage（2026-11-28，用户指令）**：主密封扫描 250 文件上限之外，按目录补跑
   22 次密封扫描，覆盖工作树内全部 283 个受支持源文件（245 `.rs`、4 `.js`、34 `.py`）；去重后
@@ -1351,7 +1351,7 @@
   真实防御价值——`..` 字符串清洗（DotDotCheck）覆盖全部 `temp_dir`/`current_dir` 派生的
   测试辅助与生产路径构造（cert/turn/cui_dispatch 等 40+ 文件）；生产入口
   `cancel_dir_from_env`／`profiles_path_from_env`／`local_appdata`／store build.rs 的
-  `env::var` 流改为「非法即拒绝/回退静态值」；`entry.path()` 目录遍历三处加遍历项清洗；
+  `env::var` 流改为“非法即拒绝/回退静态值”；`entry.path()` 目录遍历三处加遍历项清洗；
   `current_exe`→`Command` 三处改 canonicalize＋允许列表确认（CWE-078）；日志外泄面
   （测试断言/`cargo:warning`/sshd 日志回显）改 bool 化或换行剥离
   （`replace(['\n','\r'], "")`）；MCP/webhook/字体 settings 三个反序列化入口补字节上限
@@ -1454,8 +1454,8 @@
   `cargo test -p whcode-tests --test frontend_parity`（10 通过）、Check 484—485；
   CI 结论按 ADR-037 待回填。
 - **四端对等全量清零（2026-11-20/21，ADR-089／FR-619—621／T390—T396）**：对等矩阵
-  49 格「预留」全部清偿，登记表 `SURFACES` 全表零 `Reserved`（四前端遍历断言），
-  「已实现」与「正当排除」两种状态首次覆盖全部能力面。
+  49 格“预留”全部清偿，登记表 `SURFACES` 全表零 `Reserved`（四前端遍历断言），
+  “已实现”与“正当排除”两种状态首次覆盖全部能力面。
   A 类接线：`session.switch`／`fork`／`rewind`／`restore`（两段式预览→确认）、
   `session.plan`、`events.show`、`llm.models`、`view.preimages`／`view.coherence`
   ／`view.deliverables` 在 CUI／TUI／GUI／Web 四端落地同一业务语义（TUI 键位
@@ -1498,7 +1498,7 @@
   `gui-probe.py` 新增 `--resources-only`——ADR-027 预算判据（RSS／私有／线程／句柄／CPU）
   与像素无关，但原脚本在无桌面直流访问权时会因 `ImageGrab` 报 `screen grab failed`
   在首帧中断，连带丢失资源证据。新开关下只取资源与按键证据，像素／主题色值断言显式
-  `theme_cycle.skipped = true`（不冒充通过），失败判据降为「起得来、采到样本」（零样本
+  `theme_cycle.skipped = true`（不冒充通过），失败判据降为“起得来、采到样本”（零样本
   仍判失败）。**默认路径不变**（不传开关即原完整模式），CI `desktop` job 行为不受影响。
   取证：本机 release 复测第 11 视图构建——RSS 81.9 MB（≤96）、私有 46.9 MB（≤80）、
   线程 **28**（>24，ADR-042 方案 A 后存量缺口，四批新增未引入增长）、句柄 251
@@ -1656,7 +1656,7 @@
   取消），被取消的运行不算绿、不得作证据；② `actions/cache` v6.1.0 三处**有界**缓存
   （工具链归档、DuckDB 载荷、Cargo registry），键绑定固定版本与
   `Cargo.lock`＋`rust-toolchain.toml`，SHA256／字节数校验逐次照跑——`target` 缓存首轮
-  实测 2.70 GB／2.30 GB，按自设的「单键 >2 GB 即撤回」当日撤回（ADR-082 §4／§5）；③ `extreme_scale`
+  实测 2.70 GB／2.30 GB，按自设的“单键 >2 GB 即撤回”当日撤回（ADR-082 §4／§5）；③ `extreme_scale`
   移出 windows／ARM64／FreeBSD 三条通道的推送路径（`--skip`），改由每周 schedule 与
   dispatch(`extreme=true`) 的专项 job 覆盖 amd64＋ARM64——实测该套件占 Windows 测试
   运行时间 78%（8.78／11.3 分钟）；④ 纯文档推送走 `triage`＋`docs-gates`（十项文档
@@ -1704,13 +1704,13 @@
 
 - **M1 校准收口：`temp_directory` 溢写路径（T352—T353，ADR-012 退出条件②，2026-11-16）**：
   ADR-012 的退出条件只剩第②条（记录 `temp_directory` 配置/可写性/磁盘余量并验证溢写路径）
-  未收口，`memory_limit=192MB` 一直只是「未复现失败」的过渡基线。新增
+  未收口，`memory_limit=192MB` 一直只是“未复现失败”的过渡基线。新增
   `memory_limit_spill_path_experiment`（`#[ignore]` 记录器）：96MB 上限下对约 200 MB 数据
   外排序，轮询溢写目录峰值——**峰值 9,043,968 字节 / 8 个文件**，结果行数与源表一致，
   溢写路径就此有了直接证据。同批把两类异常条件也测了：目录不存在时 DuckDB 会自动创建
   （当成失败会误判），`temp_directory` 指向文件时查询失败并给出
   `IO Error: Failed to create directory ...`（溢写失败不静默）。退出条件①③④ 已于
-  2026-11-03 收口，⑤ 已判「保持 192MB」，故 ADR-012 状态转为**冻结（M1 校准完成）**，
+  2026-11-03 收口，⑤ 已判“保持 192MB”，故 ADR-012 状态转为**冻结（M1 校准完成）**，
   失效边界不变：单条 1 MiB 载荷在 192MB 下第 312 条附近触界，批次行数 × 单条载荷须 ≤
   缓冲余量。证据：`artifacts/memory-limit-spill-experiment.json`。
 
@@ -2170,8 +2170,8 @@
   为判据，保持未勾。
 
 - **B3b 后端前置：四态审批语义与本地规则存储（T256／T257 部分，FR-745，ADR-064 修订，
-  2026-11-10）**：四态按用户决定落为「批准（本回合内该工具不再问）／仅本次／拒绝（写
-  deny 规则）／记住规则（写 allow 规则）」；`ApprovalAnswer` 增加三态（旧三态保留，
+  2026-11-10）**：四态按用户决定落为“批准（本回合内该工具不再问）／仅本次／拒绝（写
+  deny 规则）／记住规则（写 allow 规则）”；`ApprovalAnswer` 增加三态（旧三态保留，
   CUI／TUI 不变），闸门增加回合放行集合与规则写入端口，记住类应答在执行线程、登记前
   落库，存储未接线或写失败一律阻断。schema v9 新增 `approval_rules`（只存 allow／deny，
   上限 256，`CHECK` 拒绝 ask）；生产 `StoreAuditSink`／`StoreRuleWriter` 闭合 F4 缺口；
@@ -2419,7 +2419,7 @@
   ②app `task::checkpoint_view`：有界列表＋差分摘要三态（空对象／键值对前 4 项＋总数／
   数组项数／损坏显式标注），产物引用数按 `artifact_refs_json`，**回滚能力显式降级**
   （`rollback_supported=false`＋结构化 reason，不伪造可回滚）；③Web `GET /api/checkpoints`
-  ＋任务行点选加载（缺参 400／不存在 404）；④GUI 任务行「检查点」按钮＋内嵌面板；
+  ＋任务行点选加载（缺参 400／不存在 404）；④GUI 任务行“检查点”按钮＋内嵌面板；
   ⑤修复 web 测试迁移夹具停在 0006 的缺口（补 `0007_json_variant.sql`，测试 schema 与
   生产同构）。测试 2 条（app／web）；Check 353 转勾。
 
@@ -2499,7 +2499,7 @@
   循环扩为六套；主题解析错误消息列出全部合法取值。验收：Check 344/345（待 CI 后取证）。
 
 - **四端功能对等：GUI 交互化（ADR-056，用户指令立项并实现）**（2026-11-03）：GUI 从
-  只读 v1 升级为交互对等——①新增第 7 视图「对话」（剖面输入 + 提示词 + 发送/取消 +
+  只读 v1 升级为交互对等——①新增第 7 视图“对话”（剖面输入 + 提示词 + 发送/取消 +
   最近结果；`run_turn` 同步语义与 TUI/CUI/Web 一致）；②写命令面板：会话 new/rename
   （输入确认）、archive/delete 与清理 purge（**预览→确认两段式**）、任务 retry/abort
   （任务行按钮）；全部经装配根注入的 `CommandExecutor`/`GuiLlmExecutor` 唯一门面，
@@ -2511,7 +2511,7 @@
   **Phase 2（2026-11-05 交付，用户批准）**：turn 后台执行——界面不冻结（`turn_running`
   冻结触库交互、进度/完成/取消可达）；连接共享改 `Arc/Mutex`（Send 前置，行为中性，
   编译期证明 `gui_executors_are_send_sync`）；`run_turn_with_progress` 逐块回调
-  （界面呈现「生成中：N 块…」，有损进度）；审计身份 `gui-local`。
+  （界面呈现“生成中：N 块…”，有损进度）；审计身份 `gui-local`。
 - **平台证据收口：三份 ADR 转正、Check 134 转勾、台账全绿**（2026-11-03，run
   `41568982820`）：①ADR-005（SSH 入口）转正——FreeBSD/NetBSD 回环 GO（服务端四项＋
   客户端四项）＋Windows/FreeBSD **真实 sshd 互操作 GO**（`real_sshd_gate`，记录型），

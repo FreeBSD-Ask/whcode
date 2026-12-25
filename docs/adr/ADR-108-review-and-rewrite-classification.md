@@ -59,7 +59,7 @@
 ## 5. 复审触发
 
 1. `cargo test -p whcode-tests --test layering` 需要新增白名单才能通过 ⇒ 复核该 crate 的边界。
-2. `python .github/scripts/coherence.py --phase mid --independent` 出现手段路径不一致 ⇒ 复核复核表。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent` 出现手段路径不一致 ⇒ 复核复核表。
 3. 同夹具测量显示关键路径回退或线程／RSS 超预算 ⇒ 复审重写结论或回退。
 4. 新增 crate、删除 crate 或跨层调用 ⇒ 先 ADR，再更新本 ADR 的复核范围。
 5. ZCode 4.0 对齐（ADR-105）要求的新并发面落地 ⇒ 复核相关 crate 是否应重写而非局部改造。

@@ -155,7 +155,7 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 标准验证链（提交前至少跑前五项；涉及布局/CI 时全跑）：
 
 ```powershell
-python .github/scripts/setup-windows-llvm.py                  # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm   # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN
 cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前置：Rust 工具拉取并校验 DuckDB（不链接 DuckDB；交叉／ARM64 载荷：--target aarch64-pc-windows-msvc，ADR-043；构建目标已为 gnullvm，载荷仍取 msvc 包）
 cargo build --locked --workspace
 cargo fmt --all --check
@@ -376,9 +376,9 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
   与渐变，中间灰判据按真灰口径（R=G=B）。TUI/GUI/Web 六套齐备。
 - 减少无效动效；能交给 GPU 的交给 GPU，不能的关闭；不得为每个会话增加固定资源占用。
 - 窗口最小化/不可见时停止绘制与动画：恢复去抖 ≥250 ms，单次全量重绘，事件游标连续（FR-617）。
-- i18n：十三套语言目录必须同时可用（`zh-CN`／`zh-TW`／`en`／`ja`／`ko`／`ru`／`fr`／`es`／
-  `de`／`ar`／`hi`／`ur`／`bn`，2026-11-08 用户指令），全部随二进制内嵌；新增或修改文案必须在
-  同一次提交里改齐全部目录，否则 `all_catalogs_define_the_same_keys` 失败；
+- i18n：十六套语言目录必须同时可用（`zh-CN`／`zh-TW`／`en`／`ja`／`ko`／`ru`／`fr`／`es`／
+  `de`／`ar`／`hi`／`ur`／`bn`／`pt-BR`／`id-ID`／`tr-TR`，2026-11-08 用户指令，后续追加），全部随二进制内嵌；新增或修改文案必须
+  在同一次提交里改齐全部目录，否则 `all_catalogs_define_the_same_keys` 失败；
   `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po` 同步 PO 源文件（`i18n/po/<locale>.po`），
   `--check` 为漂移门禁；阿拉伯语与乌尔都语为 RTL，文档语言与方向已由 Web 注入，
   镜像布局的未实现部分在 `docs/guides/ui-design.md` 登记，不得以 `dir="rtl"` 冒充已完成镜像。

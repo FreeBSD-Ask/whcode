@@ -96,8 +96,8 @@ pub fn inventory(probe: bool) -> Vec<RuntimeEntry> {
 
 /// 运行时默认启用策略（P5.6／FR-784／ADR-024 修订）：**四项全部默认关闭**——
 /// 资源铁律（空闲态不得引入常驻进程）、安全边界（执行面显式 opt-in）、
-/// 自由原则（默认值可见且可撤销）的交点。未登记的运行时按「默认关闭＋先补
-/// ADR」处理，不静默当作可启用。
+/// 自由原则（默认值可见且可撤销）的交点。未登记的运行时按“默认关闭＋先补
+/// ADR”处理，不静默当作可启用。
 #[must_use]
 pub fn enable_policy(name: &str) -> (bool, &'static str) {
     match name {

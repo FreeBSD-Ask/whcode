@@ -40,7 +40,7 @@ CUI／Web 已接线，TUI／GUI 仍 `Reserved`；S-09 契约已补入
 | 门禁 | 命令 | 结果 | 说明 |
 |---|---|---|---|
 | 目录分类 | `cargo test -p whcode-tests --test layout` | **5 passed / 1 failed** | `specs/002-add-real-llm-provider` 的命名用例 `specs_follow_change_id_naming` 通过；失败项仅为 `top_level_entries_follow_layout`，原因是仓库根存在并行会话的运行残留：首次运行为空目录 `tmp/`，复跑时为 `whcode.duckdb` 与 `whcode.duckdb.wal`（`.gitignore` 已排除，但测试按磁盘枚举）。两者均非本变更创建。本变更**未修改白名单**：为运行残留加白名单会放宽既有分类规则，且不属本变更范围；清理由产生残留的会话或主代理负责 |
-| 编码与换行 | `python .github/scripts/check-eol.py` | **通过**（跟踪文件 517，跳过二进制 69；CRLF 0，BOM 0） | 该脚本只审计 git 跟踪文件，新文件尚未暂存 |
+| 编码与换行 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol` | **通过**（跟踪文件 517，跳过二进制 69；CRLF 0，BOM 0） | 该脚本只审计 git 跟踪文件，新文件尚未暂存 |
 | 新文件自查 | 逐文件解码 | **通过** | `spec.md`、`plan.md`（以及本文件）均为 UTF-8 无 BOM、LF |
 
 **未执行**：`cargo fmt`／`clippy`／全量 `test`、`traceability.py`、`check_counts.py`、

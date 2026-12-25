@@ -10,8 +10,8 @@
 # 分析同时覆盖 js 与 ts 后缀。
 #
 # category 与 default setup 原分析完全一致（/language:rust、
-# /language:javascript-typescript、/language:actions）：GitHub 以「同一 category 的新
-# 分析不再报告」关闭旧告警——这是「代码修复 + 重新分析消除」的合法路径，不是 dismiss。
+# /language:javascript-typescript、/language:actions）：GitHub 以“同一 category 的新
+# 分析不再报告”关闭旧告警——这是“代码修复 + 重新分析消除”的合法路径，不是 dismiss。
 #
 # 查询集 security-extended 对齐 default setup 的 query_suite=extended；威胁模型为
 # advanced setup 默认 remote（收窄经用户批准，见 ADR-103／AGENTS §5.2）。

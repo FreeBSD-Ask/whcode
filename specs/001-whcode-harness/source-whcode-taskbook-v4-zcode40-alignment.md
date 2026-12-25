@@ -87,7 +87,7 @@ WHCode 对 4.0 面级矩阵（待 FR-809 产出）；GUI／TUI 布局收口（FR
 ### 2.5 复审触发（绑定命令）
 
 1. `git -C local/zcode-src log -1 --format=%H` 不等于基线 ⇒ 复审。
-2. `python .github/scripts/traceability.py` 出现新 FR 缺任务／Check ⇒ 补账本。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 出现新 FR 缺任务／Check ⇒ 补账本。
 3. 矩阵出现未登记差距 ⇒ 该批不得勾 Check。
 
 ## 3. TB-07：V4 会话投影与布局对等

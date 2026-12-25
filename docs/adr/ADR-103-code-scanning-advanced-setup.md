@@ -15,7 +15,7 @@
 2026-11-28 CodeQL 分析一次产生 683 条 open 告警（此前为 0）。全部 source 属本地威胁
 模型：`std::env::temp_dir` 603 条、`current_dir` 42 条、`env::var(_os)` 11 条、
 `entry.path()` 3 条、文件读取 13 条、`current_exe` 3 条、stdin 1 条等。default setup 由 GitHub 托管：查询集与威胁模型不可由仓库固定，
-规则/模型随上游推送变化，版本不可审计、不可复现（与 §5.1「最新版本＋固定 SHA」的
+规则/模型随上游推送变化，版本不可审计、不可复现（与 §5.1“最新版本＋固定 SHA”的
 CI 纪律不对齐），一次上游更新即可让零告警基线翻红且无法回退。
 
 ## 决策
@@ -64,10 +64,10 @@ CI 纪律不对齐），一次上游更新即可让零告警基线翻红且无�
 
 ## 复审触发（绑定命令）
 
-1. `python .github/scripts/check-actions.py` 或 `check-workflows.py` 失败 ⇒ 复审工作流与清单。
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions` 或 `check-workflows.py` 失败 ⇒ 复审工作流与清单。
 2. `.github/workflows/codeql.yml` 的 `run` 在六个月内无成功记录（GitHub API 查
    `repos/<o>/<r>/actions/workflows/codeql.yml/runs?status=success`）⇒ 复审可用性。
-3. `python .github/scripts/check-code-scanning.py` 报 open 告警 ⇒ 按 §5.2 修复，不得回头
+3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning` 报 open 告警 ⇒ 按 §5.2 修复，不得回头
    放宽威胁模型。
 4. 用户或上游变更 `threat_model`／`query_suite` 语义 ⇒ 复审本 ADR 的对应条款。
 

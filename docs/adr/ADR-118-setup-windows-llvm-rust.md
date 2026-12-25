@@ -114,7 +114,7 @@ Python 的步骤之一**，与 ADR-107“工具链禁用 Python、一律 Rust”
    ⇒ 触发复审。
 3. `cargo run -p whcode-dev --bin whcode-xtask -- setup-windows-llvm --selftest` 非 0，或
    `cargo test -p whcode-dev --test setup_windows_llvm_module` 失败 ⇒ 等价判定弱化，阻断合入。
-4. `python .github/scripts/setup-windows-llvm.py --print-env` 与
+4. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm --print-env` 与
    `cargo run -p whcode-dev --bin whcode-xtask -- setup-windows-llvm --print-env`（同缓存、同工具链）
    在 LF 归一后不逐行一致 ⇒ 触发复审 parity。
 5. CI 某 Windows 步骤 `tar -tf`／`tar -xf` 报 “不支持 zip” 或 “找不到 tar” ⇒ 路线 B 的 tar 假设

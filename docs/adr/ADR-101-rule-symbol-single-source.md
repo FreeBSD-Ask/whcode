@@ -73,9 +73,9 @@
 
 ## 复审触发（绑定命令）
 
-1. `python .github/scripts/coherence.py --phase pre` 的 COH-M1-07 转 counterexample ⇒ 复审符号域。
-2. `python .github/scripts/coherence.py --selftest` 的符号负向探针不再命中 ⇒ 复审谓词。
-3. `python .github/scripts/check_counts.py` 输出与账本声明再次不一致 ⇒ 复审支柱二。
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` 的 COH-M1-07 转 counterexample ⇒ 复审符号域。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --selftest` 的符号负向探针不再命中 ⇒ 复审谓词。
+3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 输出与账本声明再次不一致 ⇒ 复审支柱二。
 4. 本 ADR 一年未被任何批次引用，或用户判定未改变任何门禁决策 ⇒ 降级为分析文档。
 
 ## 影响（2026-11-23 落地后回填）

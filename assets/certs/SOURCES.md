@@ -90,7 +90,7 @@
    `cacert.pem.sha256` 对照；
 3. 更新本文件：`上游版本日期`、`字节数`、`SHA-256`、`证书份数`、`下载日期`，
    并同步 `LICENSE-MPL-2.0.txt` 的来源日期与 SHA-256（若许可原文同时更新）；
-4. 跑门禁：`python .github/scripts/check-eol.py`、
+4. 跑门禁：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol`、
    `cargo test -p whcode-tests --test layout`；工作区副本的保真刷新与种子清单
    （`ca-builtin.json`）由证书库编排按 ADR-040 处理，不在本目录手工维护。
 

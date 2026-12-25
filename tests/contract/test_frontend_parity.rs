@@ -471,7 +471,7 @@ fn permission_denial_through_facade_is_uniform() {
 
 /// FR-620：不可用语义由同一登记表派生。T390—T395 清零全部预留面后，
 /// 本测试遍历登记表：每个面的 CUI／Web 状态码必须落在同一四态词表内；
-/// 「双端同为排除」时状态码必须相同（理由码按前端各自登记，故只比状态码）。
+/// “双端同为排除”时状态码必须相同（理由码按前端各自登记，故只比状态码）。
 #[test]
 fn reserved_surfaces_drive_both_frontend_unavailable_semantics() {
     for entry in whcode_app::surface::SURFACES {

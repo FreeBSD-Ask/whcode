@@ -120,7 +120,7 @@ TUI／CUI 用户不承担其不受益的成本。
 
 ## 复审触发（绑定命令＋判定）
 
-- `python .github/scripts/check-frontend-budget.py` 任一项超线 → 复审该批渲染方案
+- `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 任一项超线 → 复审该批渲染方案
   （判定：脚本退出码非 0 即触发）。
 - desktop 预算探针（weekly schedule 任一 run）RSS／线程／句柄／CPU 任一失守 →
   复审 GUI 渲染选型并对照 ADR-027 预算（判定：探针报告任一字段超阈值）。
@@ -131,7 +131,7 @@ TUI／CUI 用户不承担其不受益的成本。
   该断言升级为覆盖六套主题的双端契约测试，见 FR-739）。
 - ZCode 基线演进：`local/zcode-src` HEAD commit ≠ `3c5b227` 且 UI 相关差异清单非空 →
   复审批次 R 勘察与视觉 token（判定：勘察文档头部的基线 commit 字段比对）。
-- 每批合并后 `python .github/scripts/traceability.py` 或 `python .github/scripts/check_counts.py`
+- 每批合并后 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 或 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`
   不一致 → 当批不得结题（判定：脚本退出码非 0 即冻结该批 Check 勾选）。
 
 ## 修订记录
@@ -160,8 +160,8 @@ TUI／CUI 用户不承担其不受益的成本。
   残余；ADR-056 后续三项确认两项移交。Check 348 的 CUI／TUI 结构化工具文本同日收口
   （`whcode-app::tool_call`＋`whcode-bin::tool_call_text`，四端语义一致）；复审触发未变。
 
-- 2026-11-17：**用户指令「全部改为 whcode 前缀」**——主题 zcode-day／zcode-night 更名
+- 2026-11-17：**用户指令“全部改为 whcode 前缀”**——主题 zcode-day／zcode-night 更名
   whcode-day／whcode-night，冻结色值逐值不变（`theme_tokens` 冻结测试与 Web CSS 受校验
-  契约继续生效，只改名不改值）；默认主题随更名为 `whcode-night`。决策 2 的「不得被
-  替换」承诺由本次用户批准更名修订（只改名、不改值）；工作区配置 `.zcode/*` 同批更名
+  契约继续生效，只改名不改值）；默认主题随更名为 `whcode-night`。决策 2 的“不得被
+  替换”承诺由本次用户批准更名修订（只改名、不改值）；工作区配置 `.zcode/*` 同批更名
   `.whcode/*`（ADR-053／054／070／078／079 同日修订记录）。

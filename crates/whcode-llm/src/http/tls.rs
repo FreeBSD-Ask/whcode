@@ -954,7 +954,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::ParseError);
         assert!(
             err.message.contains("无法作为信任根解析"),
-            "不可解析的 DER 须报「无法作为信任根解析」"
+            "不可解析的 DER 须报“无法作为信任根解析”"
         );
 
         let err = load_roots(TrustMode::Builtin, &pki.ca_pem, "not a pem\n")
@@ -962,7 +962,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::ParseError);
         assert!(
             err.message.contains("不含任何 CERTIFICATE 块"),
-            "非空但无证书块的文件须报「不含任何 CERTIFICATE 块」"
+            "非空但无证书块的文件须报“不含任何 CERTIFICATE 块”"
         );
 
         let empty =

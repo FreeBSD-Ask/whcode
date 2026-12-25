@@ -189,7 +189,7 @@ ADR-060 §2.2 的“A 的接线冻结”**只在本 ADR 决策 1—6 的范围�
 
 ## 复审触发
 
-1. `python .github/scripts/check_counts.py`：`test_approval` 用例数与 FR-744／Check 349 追溯
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`：`test_approval` 用例数与 FR-744／Check 349 追溯
    不一致即冻结勾选；
 2. `cargo test -p whcode-app --lib approval && cargo test -p whcode-bin --bin whcode config`：
    任一失败即触发本 ADR 复审（判定：退出码非 0）；
@@ -230,7 +230,7 @@ ADR-060 §2.2 的“A 的接线冻结”**只在本 ADR 决策 1—6 的范围�
 - 2026-11-09（补记）：登记“装配根尚未接线前 `[approval]` 不生效”的缺口与失效条件；
   写明装配批次接线后须在本节追加修订并移除该限制。
 - 2026-11-10（B3b 后端前置，四态与规则存储）：按用户决定落地——四态＝
-  「批准（本回合内该工具不再问）／仅本次／拒绝（写 deny 规则）／记住规则（写 allow 规则）」；
+  “批准（本回合内该工具不再问）／仅本次／拒绝（写 deny 规则）／记住规则（写 allow 规则）”；
   破坏性默认确认只落 `shell`，且仅在启用交互面的装配中生效。
   - `ApprovalAnswer` 扩展 `ApproveTurn`／`ApproveRemember`／`RejectRemember`（旧三态保留，
     CUI／TUI 行为不变）；`ApprovalGate` 增加回合放行集合与 `ApprovalRuleWriter` 端口；

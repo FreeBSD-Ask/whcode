@@ -105,7 +105,7 @@ WHERE (file_id = 22 AND block_index IN (3, 4, 8))
 
 ## 7. 复审触发
 
-1. `python .github/scripts/check-knowing-first.py` 失败即复审本文：落点被删、链接断裂、字段缺项均判失败，判据是“本文落点与仓库事实不一致”。
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first` 失败即复审本文：落点被删、链接断裂、字段缺项均判失败，判据是“本文落点与仓库事实不一致”。
 2. 连续两个变更批次写不出认知卡，或卡片字段从未改变任何决策，即复审字段是否过度或空壳；判定规则是“删除多余字段或降级本文”。
 3. 用户判定本文已不改变开工行为，即删除或降级。
 4. 源数据库 SHA256 变化即复核 §1 引用：重跑 §1 回查代码块，逐条比对 `file_id` 与 `block_index`；不一致即改写引用。

@@ -72,7 +72,7 @@ FR-615 要求界面文本支持简体中文与英语，并为其他语言预留 
 
 ## 复审触发
 
-- `cargo test -p whcode-domain --lib i18n` 失败，或 `python .github/scripts/i18n-po.py --check`
+- `cargo test -p whcode-domain --lib i18n` 失败，或 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check`
   报告不同步：先判定是文案改动未同批同步，还是归一／回退规则需要修订。
 - 任一语言目录键数与英语不等：按“同批改齐”处置，不得只改一种语言。
 - 用户要求新增语言或调整 RTL 范围：本 ADR 追加修订记录，不新建平行 ADR。

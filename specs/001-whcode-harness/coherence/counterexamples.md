@@ -1,6 +1,6 @@
 # 反例台账（M ⊭ γ）
 
-**建立**：2026-11-17（ADR-085） | **判据**：`python .github/scripts/coherence.py --ledger-check` | **单一事实源**：本文件
+**建立**：2026-11-17（ADR-085） | **判据**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --ledger-check` | **单一事实源**：本文件
 
 ## 登记规则
 
@@ -28,35 +28,35 @@
 
 - id：COH-CE-003
   axiom：COH-A1-05
-  evidence：`python .github/scripts/coherence.py --phase mid` 报 19 条已勾 Check 无取证／复核标记（274—287 不含 288、289—290、293、295、298、341）
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报 19 条已勾 Check 无取证／复核标记（274—287 不含 288、289—290、293、295、298、341）
   owner：批次执行者
   exit：逐条补取证记录，或把证据态降为 present／wired；`coherence.py --phase end --strict` 不再报本条
   status：open
 
 - id：COH-CE-004
   axiom：COH-A1-06
-  evidence：`python .github/scripts/coherence.py --phase mid` 报行为／性能类已勾 Check 缺 `index=` 或 run 引用（数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-23 实跑读数见 `artifacts/coherence/run-mid-*.json`）
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报行为／性能类已勾 Check 缺 `index=` 或 run 引用（数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-23 实跑读数见 `artifacts/coherence/run-mid-*.json`）
   owner：批次执行者
   exit：新增 Check 必须带 `index=` 或 run 引用；存量按批次回填，回填完成前本条保持 open
   status：open
 
 - id：COH-CE-005
   axiom：COH-A1-07
-  evidence：`python .github/scripts/coherence.py --phase mid` 报预算／平台类已勾 Check 缺 `scope=`（含 Check 252／336；数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-17 批次曾记 74／75）
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报预算／平台类已勾 Check 缺 `scope=`（含 Check 252／336；数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-17 批次曾记 74／75）
   owner：性能与 GUI 负责人
   exit：预算／平台类 Check 全带 `scope=`，且 Check 252／336 按新作用域完成重判
   status：open
 
 - id：COH-CE-006
   axiom：COH-A2-04
-  evidence：`python .github/scripts/coherence.py --phase mid` 报 FR-406 仅由 Check 172（负极性）覆盖
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报 FR-406 仅由 Check 172（负极性）覆盖
   owner：工具循环负责人
   exit：FR-406 补正面验收 Check，或按缺口登记退出并删除本条
   status：closed（修复证据：FR-406 在 `spec.md` 显式标 `polarity=conditional`——它是延后能力，其“未通过前置条件时不得声称交付”本质是负极性验收；Check 172 合法覆盖。2026-11-23 mid 的 COH-A2-04 转 satisfied）
 
 - id：COH-CE-007
   axiom：COH-A2-05
-  evidence：`python .github/scripts/coherence.py --phase mid` 报 FR-406 的覆盖 Check 172 未声明 `polarity=negative`
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报 FR-406 的覆盖 Check 172 未声明 `polarity=negative`
   owner：工具循环负责人
   exit：Check 172 声明 `polarity=negative`，并由正面 Check 补位
   status：closed（修复证据：Check 172 增 `polarity=negative` 与 `implies_fr=FR-406` 字段，且 `coherence.py` 增 `implies_fr` 一致性谓词 COH-A2-06；2026-11-23 mid 的 COH-A2-05 转 satisfied）
@@ -77,14 +77,14 @@
 
 - id：COH-CE-010
   axiom：COH-A6-03
-  evidence：`python .github/scripts/coherence.py --phase mid` 报已跟踪源码注释引用 spec 不存在的 FR：`crates/whcode-llm/src/http/profile.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-210`（spec 的 FR 在 208 后跳至 718）；`event.rs:FR-808` 由 COH-CE-009 单独持有
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报已跟踪源码注释引用 spec 不存在的 FR：`crates/whcode-llm/src/http/profile.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-209`、`crates/whcode-llm/src/http/protocols.rs:FR-210`（spec 的 FR 在 208 后跳至 718）；`event.rs:FR-808` 由 COH-CE-009 单独持有
   owner：LLM 领域维护者
   exit：三处引用改挂到实际存在的 FR 编号，或按 ADR 补立 FR-209／FR-210 并由任务与 Check 覆盖
   status：closed（修复证据：四处测试断言消息去掉历史 FR 编号、改为描述性文案，不虚构映射；2026-11-23 `coherence.py --phase mid` 的 COH-A6-03 转 satisfied；2026-12-02 再次出现并修复：`crates/whcode-dev/src/bin/xtask/traceability.rs` 的测试夹具与注释改用真实 FR 编号，`coherence.py --phase end --strict` 中 A6 转 satisfied）
 
 - id：COH-CE-011
   axiom：COH-M1-04
-  evidence：`python .github/scripts/coherence.py --phase mid --independent` 反向路径二把目录级手段路径（T436 的 `crates/whcode-dev`、T439 的 `crates/whcode-app`）与 `git ls-files` 的文件集合直接比对，目录永远“未跟踪”，报 COH-IND-01 假阳性
+  evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent` 反向路径二把目录级手段路径（T436 的 `crates/whcode-dev`、T439 的 `crates/whcode-app`）与 `git ls-files` 的文件集合直接比对，目录永远“未跟踪”，报 COH-IND-01 假阳性
   owner：coherence 门禁维护者
   exit：目录 token 以其下存在已跟踪文件判定；`--phase mid --independent` 的 disagreements 归零
   status：closed（修复证据：`reverse_tracked_means` 增加父目录集合，2026-12-02 复跑 `--phase mid --independent` 为 paths=2 disagreements=0）

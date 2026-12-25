@@ -1,6 +1,6 @@
 # ADR-058: turn 执行移出 serve 循环线程——WS 逐块增量转发（FR-742）
 
-- **状态**：**已批准（附条件）**——2026-11-06 用户「批准开发」，同日评审并收口；条件＝
+- **状态**：**已批准（附条件）**——2026-11-06 用户“批准开发”，同日评审并收口；条件＝
   评审 M1—M11（§3.7）。**批准不豁免 M2—M7**：认证绕过、并发计数、busy 语义、通道语义、
   期限取舍、客户端断开六项未闭环前，不得据此勾选 Check 347（Web 对话页），也不得对外
   宣称 FR-742 已达成。
@@ -404,7 +404,7 @@
 | `cargo test --locked -p whcode-bin -- busy` | 退出码非 0 → 复审降级清单 |
 | `python .github/scripts/benchmarks/measure-resources.py` | turn 结束线程计数不归零或随会话线性增长 → 复审 |
 | `python .github/scripts/benchmarks/check-frontend-budget.py` | 失败或 JS > 50 KB gzip → 复审（Check 347 不可闭） |
-| `python .github/scripts/traceability.py`、`check_counts.py` | 不一致 → 当批不得结题 |
+| `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability`、`check_counts.py` | 不一致 → 当批不得结题 |
 | `artifacts/turn-ws-relay-*` 缺失 | 不勾 Check 347 |
 | 部署形态 | 出现多用户或 session 级隔离需求 → 复审 §3.3（改为按 session 过滤） |
 | provider 超时 | `total_timeout_ms` 被调高或工具/子 turn 长尾不可计算 → 复审 §2.6 |
@@ -413,7 +413,7 @@
 ## 5. 修订记录
 
 - 2026-11-05：初稿（提议，待用户批准），写明“批准前不动 `serve.rs`”。
-- 2026-11-06：**用户「批准开发」→ 状态转已批准**；实现落地（`fc3a0c0` 主体，
+- 2026-11-06：**用户“批准开发”→ 状态转已批准**；实现落地（`fc3a0c0` 主体，
   `942dd14` 修复编译与 clippy 门禁）。
 - 2026-11-06：评审（memo：`local/adr-058-review.md`），结论“有条件批准”，列出 M1—M11；
   确证 `fc3a0c0` 先于批准实现，run `42143683382` 三平台红。同日按条件收口：

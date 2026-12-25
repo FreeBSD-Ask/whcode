@@ -3,7 +3,7 @@
 本页是**带日期的状态快照**，供了解进度用。权威账本始终是
 [`tasks.md`](../../specs/001-whcode-harness/tasks.md)（任务勾选）与
 [`checklist.md`](../../specs/001-whcode-harness/checklist.md)（验收检查点）。
-两者与 `spec.md` 的 FR 三方追溯由 `python .github/scripts/traceability.py` 与
+两者与 `spec.md` 的 FR 三方追溯由 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 与
 `check_counts.py` 在 CI 中强制；本页数字来自这两个文件在 2026-11-21 的实测统计，
 过期即失效，不得引用为验收结论。CI 结论以最新 run 为准，本页不写“当前红／绿”。
 
@@ -15,7 +15,7 @@
 | 任务 | 408（全部已完成） |
 | 验收检查点 | 487（全部已取证） |
 
-证据态分布（ADR-046，`python .github/scripts/check_counts.py` 实测）：exercised 438、
+证据态分布（ADR-046，`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 实测）：exercised 438、
 outcome-supported 49、missing 0、unobserved 0。ADR-060 Phase 1、proposal-v3 的 P1.9／P1.10／P2.2b／P3.3／
 P5.2／P5.3／P5.6／P6.2—P6.4／P7.1—P7.4 均已收口，最近批次（Check 482—487，ADR-089 对等
 清零与 ADR-092 应用族 12 面对齐）的取证见
@@ -106,7 +106,7 @@ FR 179；2026-11-22 经 ADR-091／092／093 与 ADR-088 修订、T404—T410 递
   仍未通过（28 > 24）**，A′（全局 `threads=1`，须另立修订并复测吞吐）与 P1（DuckDB 移出
   GUI 进程，须新 ADR）均未实施，预算不静默放宽。
 - **GUI 空闲线程待查（2026-11-03 观察）**：本机 release 构建、DPI 2.0、客户区 1100×900 下
-  空闲线程实测 **28**（CI 托管 runner 同条件实测 17），高于 ADR-027 的「线程 ≤ 24」。
+  空闲线程实测 **28**（CI 托管 runner 同条件实测 17），高于 ADR-027 的“线程 ≤ 24”。
   该数值与 ADR-042 方案 A 实施后的同夹具复测一致（28）；尚未定位残余 4 线程的具体来源
   （可能为高 DPI 渲染路径或本机 16 核的运行时线程池规模差异），**不作为结论**、也不据此
   改预算。复查方式：`python .github/scripts/gui-probe.py --exe target/release/whcode.exe
@@ -126,7 +126,7 @@ FR 179；2026-11-22 经 ADR-091／092／093 与 ADR-088 修订、T404—T410 递
   `artifacts/adr093-db-thread-verification-2026-11-22.md`。限制：单机样本不构成预算冻结
   （R-12），CI 按 ADR-037 待复核；探针为资源专用模式，像素与键位未取证。
 - **ADR 未决项**：无。ADR-058（turn 执行移出 serve 循环线程，WS 逐块增量转发）于
-  2026-11-06 经用户「批准开发」转**已批准（附条件）**；条件 M1 复绿（`942dd14`）、
+  2026-11-06 经用户“批准开发”转**已批准（附条件）**；条件 M1 复绿（`942dd14`）、
   M2 鉴权前置、M3 计数原子化、M4 busy 语义、M5 有损通道、M9 帧字段、M11 构造器收敛已
   落地并有 6 条测试；M7 用例 7—10 与三指标于 2026-11-10 归档
   （`artifacts/turn-ws-relay-2026-11-09/`，CI run `42680588379` 全平台 success）；

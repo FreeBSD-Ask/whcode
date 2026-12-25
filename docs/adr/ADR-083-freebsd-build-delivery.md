@@ -1,7 +1,7 @@
 # ADR-083：FreeBSD 构建交付目标（发布包）
 
-- **状态**：已批准（2026-11-17；用户问「release 为何没有 FreeBSD 包」并听取升级方案后回复
-  「全部批准」；ADR-013 同日追加修订记录）
+- **状态**：已批准（2026-11-17；用户问“release 为何没有 FreeBSD 包”并听取升级方案后回复
+  “全部批准”；ADR-013 同日追加修订记录）
 - **来源**：v0.1.0 发布事实（`docs/guides/release-checklist.md`：产物仅 amd64／arm64 两个
   zip）；ADR-013 修订史（2026-10-28 ARM64 升交付目标、2026-10-31 FreeBSD 升完整平台证据
   通道）；`platform-verification.yml` FreeBSD lane（全量构建＋全量测试＋三门＋冒烟的全绿
@@ -26,7 +26,7 @@
 现状：`build-release.yml` 的 `package` job 矩阵只有两条 Windows lane；`release` job 只上传
 2 zip＋2 sha256。FreeBSD 用户只能按 README 从源码构建（DuckDB 还要先源码构建）。
 
-过去（ADR-013 修订史）：「交付＝Windows、证据＝BSD」的分层是 2026-10-28／10-31 两次用户
+过去（ADR-013 修订史）：“交付＝Windows、证据＝BSD”的分层是 2026-10-28／10-31 两次用户
 指令的和解；交付范围属于用户自由（AGENTS §1.3），本次由用户改变裁量。
 
 边界：验收目标不变；FreeBSD 包是**交付物＋可安装性证据**，不进验收结论；QEMU（vmactions）
@@ -34,7 +34,7 @@
 
 ## 2. 决策
 
-1. **角色升级**：FreeBSD 从「完整平台证据通道（硬门禁）」扩展为「构建交付目标」。证据
+1. **角色升级**：FreeBSD 从“完整平台证据通道（硬门禁）”扩展为“构建交付目标”。证据
    通道职责与硬门禁语义不变——`platform-verification.yml` 随 `main` 的全量构建、全量测试、
    三门与冒烟照旧，失败即红。
 2. **新 job**：`build-release.yml` 新增 `package-freebsd`（ubuntu-latest 宿主＋
@@ -60,8 +60,8 @@
 7. **发布挂载**：`release` job 增下载 freebsd 包与安装验证记录；`check-release.py` 扩展
    freebsd tar.gz 模式（`--arch freebsd-amd64`）；GitHub Release 资产变为
    2 zip＋2 zip.sha256＋1 tar.gz＋1 tar.gz.sha256，数量断言同步。
-8. **文案收口**：`package-windows.py` 的 amd64 包 `platform_scope` 从「FreeBSD 延后」改为
-   「FreeBSD 独立发布包（ADR-083）；NetBSD/OpenBSD/DragonFly 延后」。
+8. **文案收口**：`package-windows.py` 的 amd64 包 `platform_scope` 从“FreeBSD 延后”改为
+   “FreeBSD 独立发布包（ADR-083）；NetBSD/OpenBSD/DragonFly 延后”。
 
 ## 3. 正负和解
 
@@ -79,7 +79,7 @@
   25.6 分钟含 DuckDB 源码构建 16.4 分钟）。
 - **现在**：`bsd-duckdb.sh`／`tui-smoke.py`／`web-smoke.py`／安装验证记录格式全部已有
   实现，本 ADR 只做组合与判据收口。
-- **将来失效条件（绑定命令＋判定）**：`python .github/scripts/check-release.py --dir
+- **将来失效条件（绑定命令＋判定）**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --dir
   dist --tag <tag> --arch freebsd-amd64 --record <记录>` 红 → 发布中止；vmactions 上游
   变更导致 VM 不可用 → §5 回退；出现 pkg/ports 官方载体需求 → 重开 ADR。
 
@@ -108,8 +108,8 @@
 
 ## 8. 复审触发（绑定命令＋判定）
 
-- `python .github/scripts/check-workflows.py` 红（含 action SHA 铁律）→ 停止交付。
-- `python .github/scripts/check-release.py --dir dist --tag "$GITHUB_REF_NAME"
+- `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` 红（含 action SHA 铁律）→ 停止交付。
+- `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --dir dist --tag "$GITHUB_REF_NAME"
   --arch freebsd-amd64 --record verify-freebsd/install-verify-freebsd-amd64.txt` 红 →
   发布中止，不得以本地推断冒充。
 - 首个 FreeBSD 包经 tag／dispatch 实跑后回填 tasks T369／Check 464；连续两次发布失败 →

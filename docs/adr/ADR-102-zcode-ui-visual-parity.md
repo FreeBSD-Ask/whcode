@@ -67,7 +67,7 @@
 
 ## 复审触发（绑定命令）
 
-1. `python .github/scripts/check-docs-style.py` 或 `check-frontend-budget.py` 失败 ⇒ 复审视觉层。
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style` 或 `check-frontend-budget.py` 失败 ⇒ 复审视觉层。
 2. `cargo test -p whcode-tests --test frontend_parity` 失败 ⇒ 复审 token 与登记表一致性。
 3. `local/zcode-src` 的 `git rev-parse HEAD` 变更 ⇒ 复审 token 基线。
 4. 本 ADR 一年未被引用，或用户判定视觉仍未达可用 ⇒ 复审方向。
@@ -101,7 +101,7 @@
 
 ## 落地记录（2026-11-23 第二批：GUI 原生控件层）
 
-用户追加指令「继续开发，不用 HTML 技术」——即桌面端必须继续走 iced 原生渲染，不得以
+用户追加指令“继续开发，不用 HTML 技术”——即桌面端必须继续走 iced 原生渲染，不得以
 WebView／HTML 冒充原生界面（ADR-026 不变）。本批只动 GUI 的原生绘制代码：
 
 - **按钮三档强调**（`Emphasis::Primary／Secondary／Ghost`）：主操作用 `primary` 填充 +
@@ -113,9 +113,9 @@ WebView／HTML 冒充原生界面（ADR-026 不变）。本批只动 GUI 的原�
   内容检索、操作输入。
 - **卡片与面板**（`card_style`／`sidebar_panel_style`）：内容卡与侧栏面板均 `xl` 圆角 +
   1px 边框；正文包进卡片，KPI 与状态栏用次级前景色分层。
-- **侧栏选中状态竖条**：选中项左侧 2px 主前景竖条，使「我在哪」不依赖底色深浅。
-- **顶栏**：标题 18px + 会话标签 + 右侧常驻「高级面板」入口。
-- **空态与禁用理由**：对话空态给「去选择会话」按钮；执行器未接入时按钮行下方显示
+- **侧栏选中状态竖条**：选中项左侧 2px 主前景竖条，使“我在哪”不依赖底色深浅。
+- **顶栏**：标题 18px + 会话标签 + 右侧常驻“高级面板”入口。
+- **空态与禁用理由**：对话空态给“去选择会话”按钮；执行器未接入时按钮行下方显示
   `gui.op.not_supported`（可点与不可点都有可见理由，不静默无响应）。
 - **底栏**：改用 `gui.footer`（操作提示 + 主题），不再显示窗口尺寸；十三套同步。
 - **窄窗口**：窗口逻辑宽度 < 900 时侧栏收窄到 `SIDEBAR_MIN`（200），宽度让给正文。
@@ -127,23 +127,23 @@ WebView／HTML 冒充原生界面（ADR-026 不变）。本批只动 GUI 的原�
 
 ## 落地记录（2026-11-23 第三批：侧栏与主界面的功能对齐）
 
-用户纠正前两批的方向：「不是把既有 1-9 填充到 ZCode UI，而是文字功能对齐」「主界面对齐文字和功能」。
+用户纠正前两批的方向：“不是把既有 1-9 填充到 ZCode UI，而是文字功能对齐”“主界面对齐文字和功能”。
 据此重读 `local/zcode-src` 的侧栏实现，确认 ZCode 的侧栏**不是视图目录而是项目→任务树**
 （`WorkspaceSidebar.tsx` 只有三行：`项目树是唯一组织视图`，实体为 `ProjectSidebar`；
 文案为 `workspaceSidebar.newConversation＝新建任务`、`conversationsSection＝任务`、
 `projectsSection＝项目`、`archivedTasks＝归档任务`、`settings＝设置`）。本批把 WHCode 改成同一组织方式：
 
-- **侧栏承担真实数据**：顶部「新建会话」主操作（`primary` 填充）→「会话」分区（真实会话列表，
-  点击进入对话）→ 归档开关 →「设置」分区（面板）。删掉 `1`—`9` 键位徽章，也删掉内部视图目录。
+- **侧栏承担真实数据**：顶部“新建会话”主操作（`primary` 填充）→“会话”分区（真实会话列表，
+  点击进入对话）→ 归档开关 →“设置”分区（面板）。删掉 `1`—`9` 键位徽章，也删掉内部视图目录。
 - **主区顶部视图标签行**：原侧栏的视图切换移到主区，两排文字标签（会话／任务／上下文／事件／
   Spec 状态／diff 预览／对话／台账／文件前像／充分性／运行时），选中用 `primary` 填充。
 - **打开即对话**：默认视图 `Sessions → Chat`（ZCode 行为）。为此把侧栏目录与主区快照解耦：
   新增 `sidebar_sessions`，`prepare()` 在任意视图下都刷新侧栏目录；`session_ids`（选中下标）
-  改以侧栏目录为准——修掉「主区非会话视图时选中下标为空」的真实缺陷。
+  改以侧栏目录为准——修掉“主区非会话视图时选中下标为空”的真实缺陷。
 - **对话区形制**：对话流在上（`Fill`）、composer 固定在下——输入框满宽，发送／取消／模型目录
   在下一行；不再把输入框夹在按钮之间。
 - **会话操作按钮两行**：十个动作一行会超出窗口右边界（实测 `Plan mode` 被裁），拆为两行。
-- **文案去技术词**：KPI 由「Sessions N · view rows M」改为「N 个会话」（`gui.kpi.count` 十三套同步）；
+- **文案去技术词**：KPI 由“Sessions N · view rows M”改为“N 个会话”（`gui.kpi.count` 十三套同步）；
   侧栏与对话空态提供可点入口（`gui.sidebar.empty`／`gui.chat.pick_session`）。
 - **附带修复（实跑发现）**：`prepare_frontend` 只调 `detect_locale(None)`，把 `--lang` 与配置
   `ui.locale` 一并忽略，`whcode gui --lang zh-CN` 不生效；改为 `--lang` → `effective_locale()`
@@ -155,25 +155,25 @@ GUI 实际启动截图 `artifacts/gui-zcode-main-zh-2026-11-23.png`（中文）�
 `artifacts/gui-zcode-main-2026-11-23.png`、`artifacts/gui-zcode-sidebar-2026-11-23.png`。
 
 **工具链更正**：llvm-mingw 20261104 一直在工具缓存里（`%LOCALAPPDATA%\Temp\whcode-toolcache`，
-路径含 `ykla`），此前把 `ykla` 误写成 `yka` 才判定「缓存失效」。本批未安装任何 GNU 组件，
+路径含 `ykla`），此前把 `ykla` 误写成 `yka` 才判定“缓存失效”。本批未安装任何 GNU 组件，
 也未新增下载。
 
 ## 落地记录（2026-11-23 第四批：主区只留对话）
 
-用户判定「界面不直观，必须和 ZCode 完全对齐」。复盘发现前一批仍把 11 个内部视图平铺成主区
-标签行——那正是「不直观」的来源：ZCode 主区只有对话，其余能力收在侧栏与设置里。本批据此重排：
+用户判定“界面不直观，必须和 ZCode 完全对齐”。复盘发现前一批仍把 11 个内部视图平铺成主区
+标签行——那正是“不直观”的来源：ZCode 主区只有对话，其余能力收在侧栏与设置里。本批据此重排：
 
 - **删除主区视图标签行**：`view_tab`／`view_tabs` 移除；主区只剩当前对话。
-- **侧栏「视图」分区默认收起**：点「视图 展开/收起」才列出诊断视图（任务／上下文／事件／
+- **侧栏“视图”分区默认收起**：点“视图 展开/收起”才列出诊断视图（任务／上下文／事件／
   Spec 状态／diff 预览／台账／文件前像／充分性／运行时／会话），选中态带竖条；进入任一诊断视图后，
-  主区顶栏出现「返回对话」——不会把人困在诊断页。
-- **侧栏新增「项目」分区**：显示当前工作区目录名（`RunOptions.workspace` → `State.workspace_name`；
+  主区顶栏出现“返回对话”——不会把人困在诊断页。
+- **侧栏新增“项目”分区**：显示当前工作区目录名（`RunOptions.workspace` → `State.workspace_name`；
   `State::new` 签名不变，测试不动）。至此侧栏顺序与 ZCode 同构：新建会话 → 会话列表 → 归档 →
   项目 → 视图（收起）→ 设置。
-- **顶栏改成会话标题**：左为当前会话标题（无会话即「开始新对话」）＋阶段·状态，右为「返回对话」
-  （仅诊断视图）与「设置」；删除 KPI 条（`kpi()` 一并移除，主区不再有计数行）。
-- **空态居中**：改为「开始新对话 ＋ 说明 ＋ 去选择会话」的居中欢迎块。首次实现用 `body.is_empty()`
-  判定失效（提示行也进 body），实跑截图发现仍是「左上角一行提示 + 大片空白」，改用
+- **顶栏改成会话标题**：左为当前会话标题（无会话即“开始新对话”）＋阶段·状态，右为“返回对话”
+  （仅诊断视图）与“设置”；删除 KPI 条（`kpi()` 一并移除，主区不再有计数行）。
+- **空态居中**：改为“开始新对话 ＋ 说明 ＋ 去选择会话”的居中欢迎块。首次实现用 `body.is_empty()`
+  判定失效（提示行也进 body），实跑截图发现仍是“左上角一行提示 + 大片空白”，改用
   `chat_history.is_empty() && chat_last.is_none() && chat_streaming.is_empty() && !turn_running`。
 - **composer 卡片化**：输入框、模型剖面、模型目录／取消／发送收进同一个圆角卡片；发送在最右且为
   `primary` 填充，与 ZCode 的输入区形态一致。
@@ -184,51 +184,51 @@ GUI 实际启动截图 `artifacts/gui-zcode-main-zh-2026-11-23.png`（中文）�
 `cargo test -p whcode-gui` 46 passed（删去 KPI 测试 1 条）；`cargo build -p whcode-bin` 成功；
 GUI 实跑截图 `artifacts/gui-zcode-final-zh-2026-11-23.png`。
 
-**术语清理（同日，用户反馈「没有剖面这个术语」）**：
-- 中文目录里「剖面」（profile 的自造译法）全部改为「模型」——`gui.chat.provider`、
+**术语清理（同日，用户反馈“没有剖面这个术语”）**：
+- 中文目录里“剖面”（profile 的自造译法）全部改为“模型”——`gui.chat.provider`、
   `gui.chat.provider.placeholder`、`cli.llm.run.provider／model／max-tokens`、`web.models.profile／empty`、
   `tui.chat.composer.hint`、`tui.chat.status.no_provider`（简中 9 处、繁中 6 处，残留计数均为 0）。
 - 实测发现一个真 bug：`gui.chat.provider` 模板原为 `模型：{provider}` 而代码用 `resolve`（非
-  `resolve_fmt`），界面直接显示 `模型：{provider}` 字面量；改为无占位的纯标签「模型」，十三套同步。
-- 界面上的「ZCode」字样只来自本地验证工作区里手建的测试会话标题（`ZCode UI 对齐` 等），已用
-  `session delete` 删除，截图工作区现为空；源码中的「ZCode」仅存在于 `///` 注释与 ADR 溯源，
+  `resolve_fmt`），界面直接显示 `模型：{provider}` 字面量；改为无占位的纯标签“模型”，十三套同步。
+- 界面上的“ZCode”字样只来自本地验证工作区里手建的测试会话标题（`ZCode UI 对齐` 等），已用
+  `session delete` 删除，截图工作区现为空；源码中的“ZCode”仅存在于 `///` 注释与 ADR 溯源，
   不参与渲染。
 
 ## 落地记录（2026-11-23 第五批：模型选择/添加 + 诊断视图迁入会话）
 
-用户反馈：「添加模型，选择模型的功能完全没看见，视图那些东西应该在具体会话显示，不要乱塞」。
+用户反馈：“添加模型，选择模型的功能完全没看见，视图那些东西应该在具体会话显示，不要乱塞”。
 
 - **模型改为下拉选择**：`composer` 里原来的自由文本输入框（要用户自己敲模型名）换成
   `pick_list`，选项来自 `GuiLlmExecutor::profiles()`（LLM 剖面注册表）。
-- **「添加模型」真正可用**：新增公开写面
+- **“添加模型”真正可用**：新增公开写面
   `ModelEditor::add(ModelDraft)`（名称／协议／端点／模型标识／密钥环境变量名）。GUI 不碰文件系统，
   由装配根实现 `StoreModelEditor`：读现有 `profiles.json`（缺失则新建、裸数组自动归一为
   `{"profiles":[]}`）→ 查重名 → 按协议生成 auth（openai/cohere=Bearer、anthropic=x-api-key 头、
   gemini=query key、ollama=none）→ `ProviderRegistry::from_json` 同规则校验 → 写 `.tmp` 再 rename。
 - **加载回落**：`ServeLlm::from_env` 在 `WHCODE_LLM_PROFILES` 未设置时回落到
-  `<workspace>/profiles.json`——否则「添加」写出的文件永远加载不到。
-- **诊断视图迁入会话**：侧栏删除「视图」折叠目录（`ToggleViewMenu` 状态与消息一并移除）；
-  改为**选中具体会话后**在主区顶部出现的「会话详情」标签行（事件／diff／Spec／任务／台账／
+  `<workspace>/profiles.json`——否则“添加”写出的文件永远加载不到。
+- **诊断视图迁入会话**：侧栏删除“视图”折叠目录（`ToggleViewMenu` 状态与消息一并移除）；
+  改为**选中具体会话后**在主区顶部出现的“会话详情”标签行（事件／diff／Spec／任务／台账／
   前像／充分性／运行时／上下文／对话）。未选会话（空态）时整行不出现。
 - **文案**：新增 `gui.chat.model.choose`、`gui.model.*`（9 项）、`gui.chat.add_model` 由
-  `gui.model.add` 复用，十三套同步；中文「剖面」已在上一批统一为「模型」。
+  `gui.model.add` 复用，十三套同步；中文“剖面”已在上一批统一为“模型”。
 
 **验证（本机实跑）**：`cargo clippy -p whcode-gui -p whcode-bin --all-targets -D warnings` 通过；
 `cargo test -p whcode-gui` **47 passed**（新增 `model_form_opens_fills_and_saves`）；
 `cargo test -p whcode-bin --bin whcode model_editor` **2 passed**（追加成功／重名拒绝／空字段拒绝／
 Ollama 免密钥）；构建后在工作区放 `profiles.json`，GUI 实跑截图
-`artifacts/gui-model-picker-2026-11-23.png`：下拉显示「本地 Ollama」、「添加模型」按钮可见、
+`artifacts/gui-model-picker-2026-11-23.png`：下拉显示“本地 Ollama”、“添加模型”按钮可见、
 侧栏无视图目录、未选会话无详情标签。
 
-**未取得（如实登记）**：表单的「点击打开」与外观只由单测覆盖（`Message::OpenModelForm` →
+**未取得（如实登记）**：表单的“点击打开”与外观只由单测覆盖（`Message::OpenModelForm` →
 字段变更 → `SaveModel`），本机 PostMessage 合成点击未被 iced 接受，未经人工目视；保存后注册表
-不热更新，界面明确提示「重启后出现在模型列表」。
+不热更新，界面明确提示“重启后出现在模型列表”。
 
 **仍与 ZCode 不同**：①侧栏底部未固定、无折叠按钮；②无项目切换（单工作区）。
 
 ## 落地记录（2026-11-23 第六批：细粒度对齐，尺寸 + 具体功能）
 
-用户要求「细粒度对齐」「细粒度到具体功能」。本批直接以 ZCode 源码常量与 DESIGN 条款为基准：
+用户要求“细粒度对齐”“细粒度到具体功能”。本批直接以 ZCode 源码常量与 DESIGN 条款为基准：
 
 | 项 | ZCode 基准 | 本批取值 |
 |---|---|---|
@@ -237,28 +237,28 @@ Ollama 免密钥）；构建后在工作区放 `profiles.json`，GUI 实跑截�
 | 任务行 | `text-ui-base`(14) + `px-2.5 py-1`，行间 `py-px` | 14px 字号、内距 [4,10]、行间 2px |
 | 任务行右侧 | 显示更新时间 | **相对时间四档**：刚刚／N 分钟前／N 小时前／N 天前（十三套） |
 | 顶栏 | `text-ui-xl`(18) + `caption`(13)，`border-b` | 18/13，下加 1px 分隔线 |
-| 主聊天输入壳 | DESIGN 明确「main chat input shell 是 `rounded-2xl` 例外」 | 16px 圆角，发送与输入同排右端，模型在第二行 |
-| 卡片内距 | 「main content cards usually use 16px horizontal padding」 | 16px |
+| 主聊天输入壳 | DESIGN 明确“main chat input shell 是 `rounded-2xl` 例外” | 16px 圆角，发送与输入同排右端，模型在第二行 |
+| 卡片内距 | “main content cards usually use 16px horizontal padding” | 16px |
 | 面板间隙 | 侧栏与内容紧凑相邻 | 外壳 margin 8、面板 gap 8（原 12/16） |
 | 任务行动作 | 行内菜单：重命名／归档／删除 | 落在**顶栏**（iced 无右键/悬停菜单），动作同名同义 |
 
-**功能项补齐**：选中会话后顶栏出现「重命名／归档／删除」——这三个动作此前只在「会话」视图的
+**功能项补齐**：选中会话后顶栏出现“重命名／归档／删除”——这三个动作此前只在“会话”视图的
 按钮行里，进入对话后不可达；现在与 ZCode 任务行菜单等价可达。
 
 **验证（本机实跑）**：clippy（gui＋bin，-D warnings）通过；`cargo test -p whcode-gui` 47 passed；
-构建后实跑截图 `artifacts/gui-align-2026-11-23.png`：侧栏 264、任务行「1 分钟前」、顶栏与状态栏
+构建后实跑截图 `artifacts/gui-align-2026-11-23.png`：侧栏 264、任务行“1 分钟前”、顶栏与状态栏
 各有分隔线、composer 大圆角且发送在输入框右端、模型下拉在第二行。
 
-**仍缺（如实登记，不作「已对齐」宣称）**：①侧栏顶部缺项目切换器（ZCode 有项目名 + 下拉）；
+**仍缺（如实登记，不作“已对齐”宣称）**：①侧栏顶部缺项目切换器（ZCode 有项目名 + 下拉）；
 ②任务行没有悬停式行内菜单与未读点；③composer 无附件／图片／@文件／斜杠命令／权限模式；
 ④无用量面板与远程设备；⑤字体依赖系统是否装 Inter／JetBrains Mono（FR-716 按族名取用）。
 
 
 ## 落地记录（2026-11-25 第七批：@ 文件索引接入 + Web 视觉层级）
 
-用户指令「继续全ui界面ui对齐」。本批收口第六批登记的两项缺口，并把 Web 的控件层级补齐。
+用户指令“继续全ui界面ui对齐”。本批收口第六批登记的两项缺口，并把 Web 的控件层级补齐。
 
-- **GUI「@ 文件」真正可用**（第六批仍缺项 ③ 的一部分）：`FileIndex` trait 此前**无任何实现**，
+- **GUI“@ 文件”真正可用**（第六批仍缺项 ③ 的一部分）：`FileIndex` trait 此前**无任何实现**，
   `RunOptions.file_index` 恒为 `None`，按钮虽在但恒禁用。新增
   `crates/whcode-bin/src/file_index.rs` 的 `WorkspaceFileIndex`——深度上限 8、条目上限 4000、
   单次返回上限 50，跳过 `.git`／`target`／`node_modules`／`vendor`／`.whcode`／`dist`／
@@ -286,7 +286,7 @@ docs-style／EOL／coherence pre（反例 0）全绿。
 
 ## 落地记录（2026-11-25 第八批：字号体系校准）
 
-用户指令「继续 ui 校准」。本批针对**常量与渲染漂移**：`spec` 定义了七级字号，但 GUI 里
+用户指令“继续 ui 校准”。本批针对**常量与渲染漂移**：`spec` 定义了七级字号，但 GUI 里
 存在三个**不在七级内**的字面量，且改动常量不会生效。
 
 **取证（校准前）**：GUI 引用 `spec` 仅 7 处（全为圆角/侧栏宽度），字号全部硬编码，
@@ -341,7 +341,7 @@ WHCode 的五档无法覆盖侧栏条目间隙（2）与 `px-2.5`（10）这类�
 5. 新增守卫 `spacing_uses_spec_scale_or_registered_micro_adjustments`（档位断言 +
    静态扫描 `padding`／`spacing`），并修正其误报（`SPF_0_5` 里的 `0` 曾被当字面量）。
    该守卫**实际拦下 1 处漏网** `[SP_1, 9]`；同时发现字号守卫漏检**跨行形态**，
-   已补「向上回看 6 行」的检查，并据此修掉 7 处跨行字号（含游离值 `11.0`）。
+   已补“向上回看 6 行”的检查，并据此修掉 7 处跨行字号（含游离值 `11.0`）。
 
 **验证（本机）**：`cargo test -p whcode-gui --all-targets` 49 通过（含两个守卫）；
 `clippy --workspace --all-targets -D warnings` 通过；`check-frontend-budget` 通过
@@ -349,7 +349,7 @@ WHCode 的五档无法覆盖侧栏条目间隙（2）与 `px-2.5`（10）这类�
 counts／traceability／docs-style／EOL／coherence pre（反例 0）全绿。
 
 **未取得（如实登记）**：视觉验证仍不可用（`ImageGrab` 报 `screen grab failed`，环境限制
-持续）。第 3 项「归位 11 处游离值」的 1—2px 变化**未经视觉确认**；若观感偏紧，改
+持续）。第 3 项“归位 11 处游离值”的 1—2px 变化**未经视觉确认**；若观感偏紧，改
 `spec::SPACE_*` 常量即可回退，不动调用点。第八批的字号观感同样待验。
 
 **附带清理**：仓库根出现 `whcode.duckdb`（12 KB 空库，0 会话/0 消息，时间戳与误启动
@@ -357,13 +357,13 @@ counts／traceability／docs-style／EOL／coherence pre（反例 0）全绿。
 
 ## 落地记录（2026-11-25 第十批：composer 计划模式切换器）
 
-第六批登记的「composer 无权限模式」本批收口。核查后确认：斜杠命令**已实现**（8 条，
+第六批登记的“composer 无权限模式”本批收口。核查后确认：斜杠命令**已实现**（8 条，
 `chat_submit` 的 `/` 前缀解析），@ 文件已在第七批接通；真正缺的是**计划模式的可见状态**——
-它此前只在会话操作行以「打开输入面板、输入 on/off」的文本交互存在，且状态仅回显在
+它此前只在会话操作行以“打开输入面板、输入 on/off”的文本交互存在，且状态仅回显在
 `op_feedback` 文本里（`plan_mode=true`），用户无法一眼看出当前是否开启。
 
 **数据来源**：`whcode_app::plan::is_active(conn, session)`（读最新 `PlanModeChanged` 事件，
-无事件即关闭）。这是可靠只读来源，故做**真切换器**而非「打开设置」入口。
+无事件即关闭）。这是可靠只读来源，故做**真切换器**而非“打开设置”入口。
 
 **实现**：
 
@@ -383,7 +383,7 @@ counts／traceability／docs-style／EOL／coherence pre（反例 0）全绿。
 
 **未取得（如实登记）**：切换器的**实际点击与状态回显未做端到端验证**——`ImageGrab` 仍报
 `screen grab failed`（环境限制持续三批）。逻辑路径（读状态→取反→执行→prepare 刷新）
-已在代码层闭合，但「点击后按钮文案确实翻转」未经界面确认。
+已在代码层闭合，但“点击后按钮文案确实翻转”未经界面确认。
 
 ## 落地记录（2026-12-15 第十一批：浏览器验收迁 Rust CDP 与手机视口收口）
 

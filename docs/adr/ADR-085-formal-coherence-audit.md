@@ -56,7 +56,7 @@
    反例（`pre` 阶段判红，`mid`／`end` 记录并列入报告）。
 5. **流程接线**：`AGENTS.md` §3 标准验证链、`software-engineering-process.md` G0／G3／G4
    退出判据与 §6 命令、`platform-verification.yml` 的 `docs-gates` 与代码路径各加一步
-   `python .github/scripts/coherence.py --phase pre`。中间与收口两次计算由批次执行者在提交前
+   `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre`。中间与收口两次计算由批次执行者在提交前
    与 G4 前各跑一次，报告路径写入 Check 取证。
 6. **产品内建能力**（FR-794／FR-795）：WHCode 自身在任务执行前对（要求、检查点、手段）
    做可判定充分性计算，不通过拒绝执行；执行中按轮次重算、结束时收口重算，报告持久化并
@@ -96,12 +96,12 @@
 
 | 判据 | 绑定命令 | 不满足时 |
 |---|---|---|
-| 公理表字段齐全、`source` 锚点可定位 | `python .github/scripts/coherence.py --phase pre` | 红灯，修表或修锚点 |
+| 公理表字段齐全、`source` 锚点可定位 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` | 红灯，修表或修锚点 |
 | 每条新 FR 有任务与 Check | 同上（`direct:fr_closure`） | 红灯，补任务或 Check |
 | 未勾选任务有认知卡 | 同上（`direct:card_present`） | 红灯，补卡 |
 | 任务引用的手段路径存在 | 同上（`direct:means_exist`） | 红灯，修路径或登记 |
 | 反例台账字段齐全且覆盖当前反例 | 同上（`--ledger-check`） | 红灯，登记或销号 |
-| 反向路径与主路径逐条一致 | `python .github/scripts/coherence.py --phase mid --independent` | 记录差异；连续两个批次有差异未登记即转红 |
+| 反向路径与主路径逐条一致 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent` | 记录差异；连续两个批次有差异未登记即转红 |
 | 三相位报告均存在且可复跑 | 三份 JSON 的摘要行与重跑输出一致 | 记录为缺口，不勾选 |
 
 撤回条件：若连续两个批次 `mid`／`end` 报告与人工审计结论冲突（脚本判绿而人工发现不一致），
@@ -135,9 +135,9 @@
 
 ## 8. 失效条件与复审触发
 
-- **绑定命令**：`python .github/scripts/coherence.py --phase pre` 失败且原因不是规则漂移
+- **绑定命令**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` 失败且原因不是规则漂移
   （锚点、公理表字段、台账）⇒ 复审本 ADR §2 的求值语义。
-- **绑定命令**：`python .github/scripts/coherence.py --phase mid --independent` 连续两个批次
+- **绑定命令**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent` 连续两个批次
   报出未登记差异 ⇒ 复审独立性设计与台账纪律（§2 决策 3、4）。
 - **绑定命令**：`ls docs/adr | wc -l` 显示新增 ADR 缺“已知限制／失效条件”节
   （`check-adr-limits.py` 红）⇒ 本 ADR 的 ADR 级判据失效，先修 ADR 再谈审计。

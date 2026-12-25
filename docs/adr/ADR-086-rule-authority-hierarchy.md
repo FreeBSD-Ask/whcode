@@ -63,9 +63,9 @@
 
 | 判据 | 绑定命令 | 不满足时 |
 |---|---|---|
-| 四处声明含“权威层级”“公理最高”“入口与目录”等关键表述 | `python .github/scripts/coherence.py --phase pre`（`COH-M1-06`） | 红灯，修声明 |
-| 公理表条目仍能归入 A1—A9／M／R／H | `python .github/scripts/coherence.py --phase pre`（`COH-M1-01`） | 红灯，补归组或走 ADR |
-| 方法论文档未宣称自己是判据 | `python .github/scripts/check-docs-style.py`＋人工抽查 | 记录并修订表述 |
+| 四处声明含“权威层级”“公理最高”“入口与目录”等关键表述 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre`（`COH-M1-06`） | 红灯，修声明 |
+| 公理表条目仍能归入 A1—A9／M／R／H | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre`（`COH-M1-01`） | 红灯，补归组或走 ADR |
+| 方法论文档未宣称自己是判据 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style`＋人工抽查 | 记录并修订表述 |
 
 撤回条件：若公理层在连续两个批次中被证明无法裁定实际冲突（每次都需回到条款），则本 ADR
 降级为指南条目，恢复“ADR／spec 优先”的旧口径并在 ADR-085 留修订记录。
@@ -88,7 +88,7 @@
 
 ## 8. 失效条件与复审触发
 
-- **绑定命令**：`python .github/scripts/coherence.py --phase pre` 报 `COH-M1-06` ⇒ 四处声明
+- **绑定命令**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` 报 `COH-M1-06` ⇒ 四处声明
   漂移，先修声明再谈其他判定。
 - **事件**：公理表新增条目无法归入 A1—A9／M／R／H ⇒ 复审 L0 的组划分。
 - **事件**：连续两个批次出现“按 L3 标准与按 L0 公理得出相反结论且用户选择 L3” ⇒ 复审

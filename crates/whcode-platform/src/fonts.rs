@@ -54,7 +54,7 @@ pub fn windows_terminal_settings_paths() -> Vec<PathBuf> {
 /// `%LOCALAPPDATA%`，缺失时回退 `%USERPROFILE%\AppData\Local`。
 ///
 /// Code Scanning 收口：环境变量给出的路径字符串含 ".." 时视为不可用（返回 `None`），
-/// 由调用方走「无配置」分支——不让遍历序列进入文件访问。
+/// 由调用方走“无配置”分支——不让遍历序列进入文件访问。
 fn local_appdata() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("LOCALAPPDATA")
         && !dir.is_empty()

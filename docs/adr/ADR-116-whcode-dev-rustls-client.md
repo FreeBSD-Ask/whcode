@@ -80,7 +80,7 @@ workspace 内生成的自签 `server-cert.pem`，hostname 与链校验保持开�
 ## 5. 复审触发（绑定命令＋判定规则）
 
 1. `cargo tree -p whcode-dev --depth 1` 不含 `rustls` ⇒ 依赖被移除或降级，触发复审。
-2. `python .github/scripts/web-smoke.py --exe <exe> --json <a>` 与
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --exe <exe> --json <a>` 与
    `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- web-smoke --exe <exe> --json <b>`
    在同一份 serve 日志与会话上跑出的报告（workspace 归一化后）不逐字段一致 ⇒ 触发复审。
 3. `grep -rn 'web-smoke' .github/workflows` 出现 Python 执行路径（未被登记）⇒ 触发复审。

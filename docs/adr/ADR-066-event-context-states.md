@@ -74,7 +74,7 @@
      变化）→ 决策 1／2 失效，须改用显式关联列；
   3. `rg -n "fn load_context" crates/whcode-app/src/context.rs` 语义变化（例如引入多窗口或
      游标式上下文）→ 窗口基准复审；
-  4. `python .github/scripts/check_counts.py` 计数漂移或 missing>0 → 台账复核；
+  4. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 计数漂移或 missing>0 → 台账复核；
   5. 引入全文检索（P3.3）或对话剪枝（P3.5）→ 三态须与新视图同源，本 ADR 修订；
   6. 2027-05-07（与 D15 覆盖率复审同批）→ 复查默认预算基准与页面判定是否匹配真实会话规模。
 

@@ -99,7 +99,7 @@ LSP 服务器**比自造索引便宜得多、准确得多。
   未取证，**不得声称“已验证与 rust-analyzer 兼容”**；
 - **失效条件与复审触发（绑定命令＋判定）**：
   - `cargo test -p whcode-lsp` 任一红 → 停止交付；
-  - `python .github/scripts/check-code-scanning.py` 出现 LSP 相关 open 告警 → 修复后重推；
+  - `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning` 出现 LSP 相关 open 告警 → 修复后重推；
   - `.zcode/lsp.json` 配置非法 → 显式错误（坏 JSON／超限），不得静默当“未配置”；
   - LSP 3.19 转 Current → 复审本 ADR（与 `standards-baseline.md` LSP 行联动）。
 
@@ -128,7 +128,7 @@ LSP 服务器**比自造索引便宜得多、准确得多。
 
 ## 修订记录（2026-11-17：`.zcode` 更名 `.whcode`，用户指令）
 
-**触发**：用户指令「全部改为 whcode 前缀」——产品名为 WHCode，工作区配置目录沿用 ZCode
+**触发**：用户指令“全部改为 whcode 前缀”——产品名为 WHCode，工作区配置目录沿用 ZCode
 的 `.zcode` 前缀造成品牌歧义；ZCode 配置互操作的价值由用户裁量终止。
 
 **决策增量**：本 ADR 记录的配置路径 `.zcode/…` 统一更名 `.whcode/…`。只改名字：schema、

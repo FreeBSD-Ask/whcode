@@ -240,7 +240,7 @@ jobs:
       #   - Cargo registry 与 git：键绑定 Cargo.lock 与 rust-toolchain.toml，
       #     restore-keys 只复用同通道旧键。
       # **`target` 不在缓存内**：首轮实测 2.70 GB（amd64）／2.30 GB（arm64），触犯
-      # ADR-082 §5 的「单键 >2 GB 即撤回」；当时仓库缓存总量已 9.3 GB（vmactions 的
+      # ADR-082 §5 的“单键 >2 GB 即撤回”；当时仓库缓存总量已 9.3 GB（vmactions 的
       # VM 镜像另占 3.5 GB），再留会挤掉更值钱的镜像缓存。将来做有界 target 缓存须先按
       # 下列诊断步的体积分布定范围，并把省时数据写进 ADR 复审。
       - name: 缓存 LLVM 系列工具链归档（版本键）
@@ -780,7 +780,7 @@ jobs:
             # （run 41295875953 实测）。ulimit -c 0 只禁 dump，不改测试语义。
             ulimit -c 0
             # --no-fail-fast：一个测试二进制崩溃不得掩蔽其余二进制的结论（长线计划 A2）。
-            # 失败时按「单线程复跑 → truss 尾迹」两段取证（A2 债务：whcode-bin 测试
+            # 失败时按“单线程复跑 → truss 尾迹”两段取证（A2 债务：whcode-bin 测试
             # 二进制退出路径 SIGSEGV，run 41290577560 首现、41529766439 复现），证据
             # 随 artifact 上传；门禁语义不变——失败仍然 exit 1。
             cargo_rc=0
@@ -901,7 +901,7 @@ jobs:
           if [ -f artifacts/freebsd-gate-failed.txt ]; then
             echo "FreeBSD 硬门禁：**失败**（$(cat artifacts/freebsd-gate-failed.txt)）" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "FreeBSD 硬门禁：结论由「FreeBSD 硬门禁判定（VM 失败标记）」步骤裁决。" >> "$GITHUB_STEP_SUMMARY"
+            echo "FreeBSD 硬门禁：结论由“FreeBSD 硬门禁判定（VM 失败标记）”步骤裁决。" >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "DuckDB Go/No-Go 见 VM 日志末尾；两者均只作平台证据，不进入验收结论。" >> "$GITHUB_STEP_SUMMARY"
 

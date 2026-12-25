@@ -6,18 +6,18 @@
   ADR-048（工具治理）、ADR-018（SQL 只在 store）、ADR-058（turn 流）、`crates/whcode-app/src/goal_verification.rs`
   （已落地纯内存时间线模型）、`crates/whcode-app/src/goal.rs`、`crates/whcode-tools/src/shell.rs`
   （已落地治理化 shell 执行器）、`docs/v4-refactor/v4-goal-command-parity-plan.md`（FR-818 引用，仓库缺失，本 ADR 补其验证语义）
-- **上游依据**：一刻哲学「证明优先」（`docs/guides/yike-philosophy.md`：不用宏大叙事替代证据，目标达成须有可归因证据）；
+- **上游依据**：一刻哲学“证明优先”（`docs/guides/yike-philosophy.md`：不用宏大叙事替代证据，目标达成须有可归因证据）；
   ISO/IEC/IEEE 29148:2018（可验证需求 verification，FR-818 引据）；结构化并发与命令治理复用 ADR-048／ADR-106
 
 ## 1. 问题
 
 `crates/whcode-app/src/goal_verification.rs` 已落地 `VerificationTimeline` 纯内存模型（`start`／`complete`／
-`failed_closed`／`cancel`／`malformed`／`goal_complete`，迭代上限 32，5 项测试），FR-818 要求「验证分界」。
-但该模型当前**完全悬空**：无后端驱动它、无持久化、无投影读取、无触发点——是不可达代码。FR-818 的「验证分界」
+`failed_closed`／`cancel`／`malformed`／`goal_complete`，迭代上限 32，5 项测试），FR-818 要求“验证分界”。
+但该模型当前**完全悬空**：无后端驱动它、无持久化、无投影读取、无触发点——是不可达代码。FR-818 的“验证分界”
 缺一个真实后端：**目标达成须由证据判定，而非模型自述**。
 
-「证明优先」要求：Goal 的完成应能被一条**可归因的验证命令**佐证（测试通过、构建成功、脚本退出 0），
-而不是模型声明「我做完了」。当前 `/goal` 只设文本，完成与否无证据链。
+“证明优先”要求：Goal 的完成应能被一条**可归因的验证命令**佐证（测试通过、构建成功、脚本退出 0），
+而不是模型声明“我做完了”。当前 `/goal` 只设文本，完成与否无证据链。
 
 ## 2. 决策
 
@@ -59,7 +59,7 @@
     落事件）。验证器**不引入超过 shell 工具的新攻击面**——这是既有受信面的复用，非扩张。
   - **T3 资源耗尽**（长跑／巨输出）：**缓解**：复用 shell 的超时＋输出＋脚本体上限。
   - **T4 不可信命令合成**（模型自动生成验证命令并执行）：**缓解**：**显式禁止**——验证命令仅用户给定；
-    模型只能**触发**验证（`verify_goal`），不能**撰写**命令。此条是验证器区别于「让模型写并跑脚本」的
+    模型只能**触发**验证（`verify_goal`），不能**撰写**命令。此条是验证器区别于“让模型写并跑脚本”的
     核心安全边界。
 - **失效模式**：白名单为空或命令不在白名单 → 验证无法执行 → `failed_closed`（§2.5，验证门未满足），
   **不**把目标误判为完成（验证面 fail-closed，安全）。
@@ -103,12 +103,12 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
 
 ## 3. 正负和解
 
-- **正面**：目标达成有可归因证据（「证明优先」落地）；验证命令用户显式给定并可审计（落事件）；
+- **正面**：目标达成有可归因证据（“证明优先”落地）；验证命令用户显式给定并可审计（落事件）；
   复用治理化 shell，不扩张攻击面；验证生命周期可重放、可投影；有界与失败口径明确。
 - **负面**：用户须自写验证命令（摩擦，且要求命令在 shell 白名单内）；验证是资源消耗（命令执行），
   故限频限次；命令在受信面内仍有与 shell 同等的爆炸半径（已声明、非新增）。
 - **承担者**：whcode-app 维护者（后端与投影）、用户（撰写并信任验证命令、承担 token 与等待）。
-- **和解理由**：以「用户显式命令 + 既有 shell 治理 + 事件溯源」换「有据的目标达成」，把「证明优先」
+- **和解理由**：以“用户显式命令 + 既有 shell 治理 + 事件溯源”换“有据的目标达成”，把“证明优先”
   落到可执行证据而非模型自述；明确禁止模型合成命令，守住 0 信任与最小权限。
 
 ## 4. 已知限制与失效条件
@@ -118,7 +118,7 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
 - 不做模型合成验证命令、不做每 turn 自动验证、不验证非目标工作（非目标，§6 批 2 外）。
 - 本 ADR 不改变验收平台、FreeBSD 硬门禁与 NetBSD 周证据口径。
 - 失效条件：若 store 多写者设计取代单写者（须新 ADR），§2.6 的事件落点与连接锁纪律同步修订；
-  若真实任务显示用户命令来源摩擦过高，复审 §2.1 是否补「项目级默认验证命令」（仍不开放模型合成）。
+  若真实任务显示用户命令来源摩擦过高，复审 §2.1 是否补“项目级默认验证命令”（仍不开放模型合成）。
 
 ## 5. 复审触发
 
@@ -145,7 +145,7 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
   - 测试：`from_events_reconstructs_timeline_in_order`（两迭代 + 事件重建）、`command_not_in_whitelist_fails_closed`
     （T2 fail-closed）、`timeout_and_missing_command_are_handled`、`goal_row_surfaces_verification_status`
     （投影徽标）。app 415、bin 188、clippy `-D warnings`、fmt、layering 全绿。
-  - **差异说明**：原拟「`panels.rs`（TUI `goal_summary`）追加验证徽标」未在批 1 落地——TUI 摘要徽标需
+  - **差异说明**：原拟“`panels.rs`（TUI `goal_summary`）追加验证徽标”未在批 1 落地——TUI 摘要徽标需
     13 套语言键同步（i18n 门禁），成本高于核心后端；验证状态已由 V4 投影（结构化、事件驱动）暴露，
     TUI 徽标转批 2 随触发接线一并做。`--verify` 命令解析与 `/goal verify` 命令面同属触发接线（批 2），
     批 1 经 `set_verify_command` 直接落验证命令（测试直接调用，非死码）。
@@ -156,7 +156,7 @@ Goal 投影行（`whcode-app::panels`，`panels::goal` 面）扩展显示：目�
     落事件、回填 role:tool 与工具卡事件。turn 级用例 `verify_goal_turn_runs_verification_and_reports`
     取证（模型触发→验证→回填通过 + GoalVerification 事件落库）。app 416、tools 59、clippy/fmt/layering
     全绿。**关键修正**：`spawn_subagent` 未注册进工具清单（默认九件无此项，且无系统提示引导），模型实际
-    看不到、不可触发——T448 存在同类「特殊工具未暴露」缺口，另案登记；`verify_goal` 已正确注册故可达。
+    看不到、不可触发——T448 存在同类“特殊工具未暴露”缺口，另案登记；`verify_goal` 已正确注册故可达。
   - **命令面与 TUI 徽标（2026-12-07 已落码）**：`/goal <目标> --verify "<命令>"`、`/goal verify "<命令>"`
     与 `/goal verify` 解析落地（`ParsedGoal::Set { verify }`／`SetVerify`／`Verify`；引号剥离、空命令与
     超限显式拒绝）；应用门面 `GoalSet { verify }`／`GoalVerifySet`；CUI `session goal --verify-command`／

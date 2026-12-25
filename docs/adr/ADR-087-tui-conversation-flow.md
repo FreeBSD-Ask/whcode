@@ -98,7 +98,7 @@ TUI 是交互体验的洼地；字段测试（`artifacts/fieldtest-2026-11-17.md
   供应商的工具卡渲染依赖 P0 解码修复（`artifacts/fieldtest-2026-11-17.md`）——修复前
   真模型对话不出现工具卡（如实空，不伪造）；④Chat 转写缓冲上限 1000 行，超出丢最旧。
 - **将来失效条件与复审触发（绑定命令＋判定）**：
-  1. `python .github/scripts/check-frontend-budget.py` 涉前端资产超线 → 复审渲染方案
+  1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 涉前端资产超线 → 复审渲染方案
      （TUI 不产 JS/CSS 资产，本触发主要约束后续 Web 侧）；
   2. ADR-087 批次合入后 TUI Chat scripted 冒烟任一断言失败 → 回滚本批渲染分支；
   3. P0 解码修复（真协议 tool_calls）合入后 → 用真模型重跑 TUI 对话冒烟，工具卡应出现

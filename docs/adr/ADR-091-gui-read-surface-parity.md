@@ -50,8 +50,8 @@ ADR-032 理由码全表把 `GUI_READ_ONLY_V1` 定义为“GUI 全部写命令”
 - **已知限制与失效条件**：①GUI 实机交互未在本 ADR 阶段验证，以自动化 scripted 测试取证，实机层标 `[待验证]`；②若 `ViewSource` 读接口签名变更，本决策适配层须复审；③若 GUI 引入事件订阅，FR-714 的定时器禁令须重审；④详情与摘要字段各 200 字符上限，超出截断，不伪造完整。
 - **复审触发（绑定命令＋判定）**：
   1. `cargo test -p whcode-tests --test frontend_parity` 出现这 4 面不一致即复审登记表与矩阵；
-  2. `python .github/scripts/i18n-po.py --check` 漂移即复审 i18n 同步；
-  3. `python .github/scripts/check-frontend-budget.py` 超预算即复审 GUI 状态字段与渲染路径；
+  2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check` 漂移即复审 i18n 同步；
+  3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 超预算即复审 GUI 状态字段与渲染路径；
   4. ADR-032／089 或 FR-711／714 正文修订即重跑 16 面判定。
 
 ## 影响

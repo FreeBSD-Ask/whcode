@@ -83,14 +83,14 @@ fn check_baseline(text: &str) -> Vec<String> {
     let mut problems = Vec::new();
     let lines: Vec<&str> = text.lines().collect();
     if !text.contains("## 基线登记") {
-        problems.push("缺少「## 基线登记」节".to_string());
+        problems.push("缺少“## 基线登记”节".to_string());
     }
     if !text.contains(RETIRED_SECTION) {
-        problems.push(format!("缺少「{RETIRED_SECTION}」节"));
+        problems.push(format!("缺少“{RETIRED_SECTION}”节"));
     }
     let rows = table_rows(&lines, "## 基线登记");
     if rows.is_empty() {
-        problems.push("「基线登记」表没有数据行".to_string());
+        problems.push("“基线登记”表没有数据行".to_string());
     }
     for row in rows {
         let values = cells(row);
@@ -114,7 +114,7 @@ fn check_baseline(text: &str) -> Vec<String> {
     let retired = table_rows(&lines, RETIRED_SECTION);
     if retired.len() < MIN_RETIRED_ROWS {
         problems.push(format!(
-            "「已停用与负向事实登记」少于 {MIN_RETIRED_ROWS} 条（当前 {}）",
+            "“已停用与负向事实登记”少于 {MIN_RETIRED_ROWS} 条（当前 {}）",
             retired.len()
         ));
     }

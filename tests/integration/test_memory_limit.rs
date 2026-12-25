@@ -933,13 +933,13 @@ fn memory_limit_spill_path_experiment() {
     );
 
     // 组 B：`temp_directory` 指向不存在的路径（异常条件）。必须在**独立连接**上验证：
-    // DuckDB 明确拒绝在已使用过临时目录后切换（实测「Cannot switch temporary directory
-    // after the current one has been used」——这本身也是一条边界事实，记入证据）。
+    // DuckDB 明确拒绝在已使用过临时目录后切换（实测“Cannot switch temporary directory
+    // after the current one has been used”——这本身也是一条边界事实，记入证据）。
     let temp_missing_sql = temp_missing
         .display()
         .to_string()
         .replace(std::path::MAIN_SEPARATOR, "/");
-    // 同进程不能两次打开同一库文件（实测「File is already open」）：先释放组 A 的连接。
+    // 同进程不能两次打开同一库文件（实测“File is already open”）：先释放组 A 的连接。
     drop(conn);
     let conn = Connection::open(&db).expect("重新打开实验库（异常路径组）");
     let switch_missing = conn

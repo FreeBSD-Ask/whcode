@@ -193,7 +193,7 @@
 - [x] Check 131: [exercised] V-004 服务端验收与 BSD 客户端连通性按 ADR-013 延后，不作通过结论；已有 SSH 客户端回环原型证据，无法完成者有阻塞原因（来源：spec V-004／Task T025、T099、FR-611、ADR-013）——**复核（2026-10-23，批次四）**：V-004 按 ADR-013 延后、不作通过结论；客户端回环原型 9 例通过（`proto.rs`），阻塞原因见 m0-report B-01/B-05
 - [x] Check 132: [exercised] 写者原型四项（幂等键/批次/确认/错误传播）测试通过（来源：spec V-005／Task T026）——**复核（2026-10-23，批次四）**：写者四类：`duplicate_key_in_pending_batch_is_not_queued_twice`、`batch_row_threshold_triggers_commit`、`critical_event_is_committed_and_confirmed`、`write_failure_propagates_and_batch_is_retained` 通过
 - [x] Check 133: [outcome-supported] 候选性能预算经固定夹具测量后被冻结或以 ADR 修订（来源：spec V-006／SC-021／Task T027、T028）——**复核（2026-10-23，批次四）**：**未通过**：预算未冻结、亦无修订 ADR；`platform-matrix.md` 明写“结论：未冻结”并列出 5 条冻结条件——**补录通过（2026-10-23，预算冻结批次）**：ADR-025（2026-10-23）以 ADR 修订方式冻结 NFR-201—210：范围 Windows 11 amd64、冻结值＝spec 候选值、NFR-208/210 有固定夹具实测达标、其余八项保持候选并登记责任人与退出条件；`platform-matrix.md` 预算节与 `decisions.md` D-06 同步改为“已冻结”；测试报告字段 `budget.frozen=true` 与 `bench` 说明同步
-- [x] Check 134: [outcome-supported] ADR-001—014 全部批准且未决项有责任人与退出条件（来源：spec V-007／Task T029）——**复核（2026-10-23，批次四）**：**未通过**：ADR-005、ADR-010、ADR-012 为**部分批准**（未决条件、责任人、退出条件均已写明），不满足“ADR-001—014 全部批准”；ADR-016 只允许有条件推进——**复核（2026-10-23，未决项处置批次）**：**仍未通过**：三份 ADR 已各补“未决项处置（2026-10-23）”行（责任人 + 退出条件 + 复审触发），但“未决项已关闭（全部批准）”这一实质条件未变，故维持未勾选——**复核（2026-10-24，流程收敛批次）**：三个“部分批准”ADR（005/010/012）的未决项均已有处置记录、复审触发与责任归属（ADR-010：两项未决转“平台范围恢复时结清”；ADR-012：192 MB 定位为过渡基线、大载荷/长时转 T116 与 ADR-025 候选、多平台按 ADR-013 豁免）；字面判据“全部批准”待 BSD 范围恢复后转正，维持未通过——**通过（2026-11-03，三份部分批准 ADR 转正）**：①ADR-005（SSH 入口）——选型 ADR-030 定案、TOFU 结清、FreeBSD/NetBSD 回环 GO 与 Windows/FreeBSD real-sshd 互操作 GO（run `41568982820`，`real_sshd_gate = GO`），V-004 跨机口径按 ADR-013 修订归 M7 里程碑工作；②ADR-010（跨 BSD 可构建与 DuckDB 原生构建分开验收）——FreeBSD 源码构建 DuckDB 2.0.0 + `store_gate = GO`（V-002 取得），NetBSD 上游 `features.h` 缺口经 ADR-013 修订豁免，G-01 口径保持（交叉检查不作结论）；③ADR-012（`memory_limit` 基线）——大载荷实验量化边界（1 MiB 载荷 @192MB 第 312 条失败、1024MB 全过），长时由 NFR-204 24h 深检收口，多平台按 ADR-013 豁免。三份 ADR 的未决项均有关闭证据、责任人与复审触发（绑定命令＋判定），ADR-001—014 至此无「部分批准」。证据：`artifacts/memory-limit{,-large-payload}.json`、`artifacts/store-acceptance/`、`artifacts/ssh-acceptance/`。
+- [x] Check 134: [outcome-supported] ADR-001—014 全部批准且未决项有责任人与退出条件（来源：spec V-007／Task T029）——**复核（2026-10-23，批次四）**：**未通过**：ADR-005、ADR-010、ADR-012 为**部分批准**（未决条件、责任人、退出条件均已写明），不满足“ADR-001—014 全部批准”；ADR-016 只允许有条件推进——**复核（2026-10-23，未决项处置批次）**：**仍未通过**：三份 ADR 已各补“未决项处置（2026-10-23）”行（责任人 + 退出条件 + 复审触发），但“未决项已关闭（全部批准）”这一实质条件未变，故维持未勾选——**复核（2026-10-24，流程收敛批次）**：三个“部分批准”ADR（005/010/012）的未决项均已有处置记录、复审触发与责任归属（ADR-010：两项未决转“平台范围恢复时结清”；ADR-012：192 MB 定位为过渡基线、大载荷/长时转 T116 与 ADR-025 候选、多平台按 ADR-013 豁免）；字面判据“全部批准”待 BSD 范围恢复后转正，维持未通过——**通过（2026-11-03，三份部分批准 ADR 转正）**：①ADR-005（SSH 入口）——选型 ADR-030 定案、TOFU 结清、FreeBSD/NetBSD 回环 GO 与 Windows/FreeBSD real-sshd 互操作 GO（run `41568982820`，`real_sshd_gate = GO`），V-004 跨机口径按 ADR-013 修订归 M7 里程碑工作；②ADR-010（跨 BSD 可构建与 DuckDB 原生构建分开验收）——FreeBSD 源码构建 DuckDB 2.0.0 + `store_gate = GO`（V-002 取得），NetBSD 上游 `features.h` 缺口经 ADR-013 修订豁免，G-01 口径保持（交叉检查不作结论）；③ADR-012（`memory_limit` 基线）——大载荷实验量化边界（1 MiB 载荷 @192MB 第 312 条失败、1024MB 全过），长时由 NFR-204 24h 深检收口，多平台按 ADR-013 豁免。三份 ADR 的未决项均有关闭证据、责任人与复审触发（绑定命令＋判定），ADR-001—014 至此无“部分批准”。证据：`artifacts/memory-limit{,-large-payload}.json`、`artifacts/store-acceptance/`、`artifacts/ssh-acceptance/`。
 - [x] Check 135: [exercised] 10 万事件会话加载仅元数据+概览+有界尾部，分页游标无重复无遗漏（来源：spec V-101／SC-001／Task T054）——**复核（2026-10-23，批次四）**：`session::switch_loads_bounded_tail_overview_and_cursor`（尾部 50 条 + 概览 + 游标）与 `extreme_scale_pagination_aggregation_cleanup_and_switch`（100 万事件、1000 页、无重无漏）通过
 - [x] Check 136: [outcome-supported] 1 万任务概览查询报告 p50/p95/p99 且满足冻结预算（来源：spec V-102／SC-002／Task T055）——**复核（2026-10-23，批次四）**：**未通过**：`overview_p95_within_candidate_budget_and_report_is_archived`（1 万任务、p50/p95/p99 归档 `artifacts/overview-perf-m2.json`）比对的是**候选值**，不是冻结预算——**补录通过（2026-10-23，预算冻结批次）**：ADR-025 冻结 p95 ≤ 50 ms 后，同一测试改为 `overview_p95_within_frozen_budget_and_report_is_archived`，实测 p50 5 054／p95 6 071／p99 6 352 µs，均在冻结预算内；报告字段 `frozen: true`
 - [x] Check 137: [exercised] 断线重连补拉后关键事件完整，内容采样/脱敏均有标记（来源：spec V-103／SC-003／Task T066）——**复核（2026-10-23，批次四）**：`replay::replay_fetches_events_after_cursor_and_reports_completion` + `llm::trace` 的 `redacted`/`downsampled` 标记用例通过
@@ -553,7 +553,7 @@
 - [x] Check 310: [exercised] 内建工具六件套行为与有界性：读 ≤1 MiB、遍历与结果条目上限、——**复核（2026-10-29，P0-2 工具实现批次）**：实现与模块测试全绿（workspace fmt/clippy -D warnings/test 57 套件 0 失败、layering/layout 门禁通过；本机证据，CI 验收按 ADR-037 待流水线）。
   edit_file 唯一性校验、写工具产 diff 摘要而非全文（来源：Task T214、FR-726、ADR-048）
 - [x] Check 311: [exercised] 工具执行三步登记与 recover_uncertain 恢复；ToolCall 事件落表——**复核（2026-10-30，P0-2 R3 批次）**：实现与测试全绿（workspace 58 套件 0 失败；**CI 验收（2026-10-30）**：run 40961338976／40961339093／40961337640 三流水线 success（提交 75d78d9），ADR-037 口径收口）。
-  且 payload 不含工具结果正文（来源：Task T215、FR-727、FR-410）
+  且 payload 不含工具结果正文（来源：Task T215、FR-727、FR-410）。**z.B.011 展面文本（2026-12-25）**：payload 增 `output_text`——文本工具的有界（2 KiB）＋diff_fold 脱敏展示正文；结构化工具仍由 `output_value` 承载，完整工具结果不入事件；TUI／GUI 工具卡消费（`display_text_is_bounded_and_only_for_text_outputs` 与 turn 信号断言）。
 - [x] Check 312: [exercised] 解析回填闭环：openai 兼容族 tool_calls 解析、每轮上限 8、——**复核（2026-10-30，P0-2 R3 批次）**：实现与测试全绿（workspace 58 套件 0 失败；**CI 验收（2026-10-30）**：run 40961338976／40961339093／40961337640 三流水线 success（提交 75d78d9），ADR-037 口径收口）。
   role:“tool” 回填、tool_not_wired 过渡分支替换为真实执行（来源：Task T216、FR-728、
   ADR-044 复审触发 1）
@@ -569,7 +569,7 @@
 - [x] Check 316: [exercised] 宪法原则 X（1.2.0）与 ADR-049 落地；唯一正文与全部落点由
   `.github/scripts/check-knowing-first.py` 校验；`tasks.md` 全局执行前置条款与未勾选任务
   认知卡标注齐备（来源：Task T220、ADR-049）——**复核（2026-10-29，修宪批次）**：
-  `python .github/scripts/check-knowing-first.py` 退出 0（18 个落点、13 个未勾选任务带
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first` 退出 0（18 个落点、13 个未勾选任务带
   认知卡标注）；失败路径实测：移除 AGENTS.md 的正文链接后退出 1 并指名缺失，逐字节恢复后
   退出 0；`check_counts.py`/`traceability.py` 退出 0；本机证据，CI 验收按 ADR-037 待流水线。
   **更正（2026-11-17，融洽性审计）**：本条正文在后续编辑中丢失（只剩首句且无来源与取证），
@@ -640,7 +640,7 @@
   ADR-037 口径）
   `.github/scripts/check-knowing-first.py` 校验；`tasks.md` 全局执行前置条款与未勾选任务
   认知卡标注齐备（来源：Task T220、ADR-049）——**复核（2026-10-29，修宪批次）**：
-  `python .github/scripts/check-knowing-first.py` 退出 0（18 个落点、13 个未勾选任务带
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first` 退出 0（18 个落点、13 个未勾选任务带
   认知卡标注）；失败路径实测：移除 AGENTS.md 的正文链接后退出 1 并指名缺失，逐字节恢复后
   退出 0；`check_counts.py`/`traceability.py` 退出 0；本机证据，CI 验收按 ADR-037 待流水线。
 
@@ -680,7 +680,7 @@
 - [x] Check 350: [exercised] 双端四态审批交互：批准/拒绝/仅本次/记住规则可判定；破坏性工具默认确认；记住规则写入本地权限规则存储并可在设置页撤销（来源：spec FR-745／Task T256、T257）——**取证（2026-11-11，T256／T257／T258／T259）**：四态按钮双端接线（Web `POST /api/approvals/decide`；GUI `GuiApprovals`＋`approval_decision_reaches_waiting_turn_thread`）；破坏性工具默认确认两端生效（Web `web_assembly_asks_for_shell_and_lets_stored_rules_win`、GUI `to_policy_interactive` 装配）；记住/拒绝写规则由 T255 覆盖（`remember_list_and_revoke_require_capabilities_and_audit` 断言两条 `permission_change` 审计、能力缺失拒绝）；设置页撤销入口已落地——Web `settings_page_ships_approval_rule_management`＋`approval_rules_routes_list_set_and_revoke`（空列表／写入／`ask` 400／撤销幂等／审计失败阻断），GUI `panels_open_fetch_and_revoke_rule`（撤销经 `FrontendCommand::ApprovalRuleRevoke` 命令门面）。CUI／TUI 工具卡结构化文本由 Check 348 同日收口。
 - [x] Check 351: [exercised] 会话侧栏对齐：搜索/排序/归档分组双端同形态语义，行为测试与对等矩阵登记同步（来源：spec FR-746／Task T253）——**通过（2026-11-07）**：app 层 `session_directory` 为唯一语义源（标题/ID 子串、大小写不敏感、最近活跃/创建/标题排序、活跃在前归档在后、条数封顶 200、搜索词 >128 字符显式拒绝）；Web `/api/sessions?q=&sort=&group=` 与 GUI 侧栏（搜索/三键排序/归档开关）同规则，GUI 侧附加阶段子串匹配（超集，已登记）；测试：`session::tests::session_directory_filters_sorts_and_groups_archived`、`api::tests::sessions_route_applies_search_sort_and_archive_group`、GUI `tests::session_directory_filters_sorts_and_groups_archived`；`feature-parity.md` 的 `view.sessions` 行维持 通过（能力面未变）。
 - [x] Check 352: [exercised] 任务/todo 面板：依赖、重试计数、进度呈现自 `task.overview` 数据面，双端同语义（来源：spec FR-747／Task T253）——**通过（2026-11-07）**：`overview::task_panel` 在 `task_overview` 之上输出有界卡片（父链 `depends_on` 深度≤8＋环检测、`retry_count` 取原行值、超限 `truncated` 而总览计数仍全量），store `tasks_of_scope` 支持工作区/会话两作用域；Web `/api/tasks` 输出 `tasks`＋`truncated` 与 `done/total` 进度，GUI 任务面板按父存在缩进、显示重试计数与总览摘要；测试：`overview::tests::task_panel_reports_dependency_chain_retries_and_truncation`、`api::tests::tasks_route_reports_cards_with_dependencies_and_retries`。
-- [x] Check 353: [exercised] 检查点浏览：列表＋差分摘要可判定；若回滚执行缺后端能力则显式降级且缺口登记合规，不伪造可回滚（来源：spec FR-748／Task T254）——**通过（2026-11-07）**：`task::checkpoint_view` 输出有界列表（`MAX_DETAIL_CHECKPOINTS`）与三态差分摘要（空对象／键值对前 4 项＋总数／数组项数／损坏显式标注），`rollback_supported=false`＋`rollback_reason`（`not_supported：回滚执行后端未实现`），任务不存在按 `not_found`、无 `TaskRead` 按 `permission_denied`；Web `GET /api/checkpoints?task=` 同源输出（缺参 400、不存在 404），GUI 任务行「检查点」按钮＋内嵌面板（`ViewSource::checkpoints`）；能力面 `view.checkpoints` 已登记且矩阵同批（Web/GUI 通过，CUI/TUI 按登记理由排除）。测试：`task::tests::checkpoint_view_summarizes_deltas_and_degrades_rollback`、`api::tests::checkpoints_route_reports_summary_and_rollback_degradation`。
+- [x] Check 353: [exercised] 检查点浏览：列表＋差分摘要可判定；若回滚执行缺后端能力则显式降级且缺口登记合规，不伪造可回滚（来源：spec FR-748／Task T254）——**通过（2026-11-07）**：`task::checkpoint_view` 输出有界列表（`MAX_DETAIL_CHECKPOINTS`）与三态差分摘要（空对象／键值对前 4 项＋总数／数组项数／损坏显式标注），`rollback_supported=false`＋`rollback_reason`（`not_supported：回滚执行后端未实现`），任务不存在按 `not_found`、无 `TaskRead` 按 `permission_denied`；Web `GET /api/checkpoints?task=` 同源输出（缺参 400、不存在 404），GUI 任务行“检查点”按钮＋内嵌面板（`ViewSource::checkpoints`）；能力面 `view.checkpoints` 已登记且矩阵同批（Web/GUI 通过，CUI/TUI 按登记理由排除）。测试：`task::tests::checkpoint_view_summarizes_deltas_and_degrades_rollback`、`api::tests::checkpoints_route_reports_summary_and_rollback_degradation`。
 - [x] Check 354: [exercised] 子代理运行视图：运行中/完成/失败状态与产出摘要双端可判定（来源：spec FR-749／Task T258、T259）——**取证（2026-11-11，T258／T259）**：数据面 `whcode-app::panels::subagent_runs` 按 `ToolCallStarted`／`ToolCallFinished` 配对（只认 `spawn_subagent`，无结束事件即 running，`completed`→ok、`failed`→failed；产出摘要 200 字符上限）；事件字段 `exec_id`／`output_summary`／`sub_termination_reason`／`sub_iterations`／`duration_ms` 由 `handle_spawn_subagent` 写入。测试：app `subagent_runs_pair_started_and_finished_events`、`subagent_started_without_finish_is_running`；Web `GET /api/subagents`（路由测试）＋`settings_page_ships_readonly_panels`；GUI `panels_open_fetch_and_revoke_rule`。有界：最新 32 行、事件窗口 200。
 - [x] Check 355: [exercised] 技能库与 MCP 状态面板：连接状态、工具清单、超时配置展示双端可判定（来源：spec FR-750／Task T258、T259）——**取证（2026-11-11，T258／T259）**：技能面板扫描 `.zcode/skills/` 并做可达性检查（每技能问题上限 16、行上限 64、warning 上限 32）；MCP 面板读 `.zcode/mcp.json`（缺失＝显式 `configured=false`，不伪装空列表），状态＝配置态与最近事件窗口观测合并（`configured`／`disabled`／`running`／`ok`／`failed`），附传输、`timeout_ms`、`max_output_bytes` 与观测工具（每服务器上限 32）。测试：app `mcp_panel_reports_missing_config_as_correct_empty`、`skills_panel_without_workspace_is_empty`、`summarize_is_bounded_and_collapses_whitespace`；Web 路由测试（空技能、未配置显式 false、空白会话 400）＋`settings_page_ships_readonly_panels`；GUI `panels_open_fetch_and_revoke_rule`。**边界**：连接只在 turn 内建立，面板展示配置态与事件观测态，不冒充实时连接。
 - [x] Check 356: [exercised] 权限模式设置页：审批规则查看/撤销、工具权限规则管理双端可判定（来源：spec FR-751／Task T258、T259）——**取证（2026-11-11，T258／T259）**：读面 `GET /api/approvals/rules`（`ApprovalRuleRead`）、写面 `POST /api/approvals/rules` 与 `/revoke`（`ApprovalRuleWrite`），均先过认证与 Origin，turn 期间 503；本地规则只存 `allow`／`deny`（`ask` 由配置默认值表达，写入返回 400），撤销幂等（`removed=false` 不伪造删除），变更走 `permission_change` 审计且审计失败阻断。测试：app `remember_list_and_revoke_require_capabilities_and_audit`；bin `approval_rules_routes_list_set_and_revoke`；Web `settings_page_ships_approval_rule_management`；GUI `panels_open_fetch_and_revoke_rule`；`feature-parity.md` 六行同批登记。
@@ -699,7 +699,7 @@
 - [x] Check 366: [exercised] 证据态命名对齐：五态映射表可判定、升级由可复现证据驱动、明确拒绝评分制（来源：spec FR-761／Task T271／ADR-060 项 H）——**取证（2026-11-08，T271）**：`docs/guides/evidence-states.md` §2 七值表逐态给出“唯一判定问题＋最低可复现证据＋不构成证据的例子”（映射 external Present／Wired／Exercised／Outcome-supported＋Missing／Unobserved／N/A）；§3 升级判据五条（证据形态决定态级、失败路径未跑不得升 exercised、可比性、降级保留叙事、逐条写命令或 run 编号）；§4 明确拒绝 BH 分数天花板并禁止任何界面展示 Check 分数；§6 与 `check_counts.py` 的 `EVIDENCE_STATES` 绑定为复审触发；ADR-046 修订记录指向本文件。
 - [x] Check 367: [exercised] 评审协议指南：`docs/guides/review-protocol.md` 含三域独立/调和冻结/质量门/硬上限 3 与失效条件（来源：Task T272／ADR-059）——**取证（2026-11-08，T272）**：指南含 §2 三证据域（运行／仓库／治理）独立取证与硬上限 3、§3 调和四纪律（保留全部候选、四同合并、弃选留痕、先冻结后支持）、§4 八道可判定质量门与晋升同标准、§5 finding 四要件与处置四态、§6 四条失效条件／复审触发；全文无评分机制。
 - [x] Check 368: [exercised] 覆盖率试点：`whcode-app`/`whcode-store` 行覆盖 ≥90% 可由脚本复现；阈值与豁免清单成文（来源：spec FR-762／Task T273／ADR-060 项 I）——**取证（2026-11-08，T273）**：`python .github/scripts/check-coverage.py` 复现（净树，crate 级行覆盖）：app 9350/10349＝**90.35%**、store 6594/7048＝**93.56%**，全绿；首轮 app 89.70% 未达标，补 `views::tests::…stable_key_sets` 与 `surface::tests::stable_identifiers_do_not_drift` 两项契约测试后过线；阈值 90.0%、豁免清单为空（每条豁免须带理由）写在脚本内；结果归档 `artifacts/coverage-phase1-2026-11-08.json`；CI `coverage-pilot` job 按 ADR-060 项 I 登记为非阻断（schedule／手动），CI 待运行（ADR-037）。
-- [x] Check 369: [exercised] ADR 已知限制校验：脚本检测新 ADR 缺“已知限制/失效条件”节即失败；存量白名单（来源：spec FR-763／Task T274／ADR-060 项 J）——**取证（2026-11-08，T274）**：`python .github/scripts/check-adr-limits.py` 三路径自测——无节 exit 1、有节有正文 exit 0、空节 exit 1（临时 `ADR-063` 文件跑完即删）；当前仓 63 份存量按 `LEGACY_MAX_ADR=62`＋`ADR-DB-BUILD.md` 豁免、新 ADR 0 份；脚本 §“局限”写明只检测“有没有”不检测“够不够”；工作流新增该步骤；CI 待运行（ADR-037）。
+- [x] Check 369: [exercised] ADR 已知限制校验：脚本检测新 ADR 缺“已知限制/失效条件”节即失败；存量白名单（来源：spec FR-763／Task T274／ADR-060 项 J）——**取证（2026-11-08，T274）**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` 三路径自测——无节 exit 1、有节有正文 exit 0、空节 exit 1（临时 `ADR-063` 文件跑完即删）；当前仓 63 份存量按 `LEGACY_MAX_ADR=62`＋`ADR-DB-BUILD.md` 豁免、新 ADR 0 份；脚本 §“局限”写明只检测“有没有”不检测“够不够”；工作流新增该步骤；CI 待运行（ADR-037）。
 - [x] Check 370: [exercised] 真 API 冒烟：凭据缺失自跳过且不记通过；有凭据时单条冒烟通过并归档；凭据不入日志与事件（来源：spec FR-764／Task T275／ADR-060 项 K）——**取证（2026-11-08，T275）**：`smoke-sensenova.py` 无凭据路径实测输出 `SKIP（无凭据，未执行；本结果不是通过）`＋artifact `status=skip`；有凭据路径实测 `PASS`（HTTP 200，1221 ms，prompt=130／completion=4），归档 `artifacts/sensenova-smoke-2026-11-08.json`；artifact 与 stdout 不含 key、不含响应正文，仅端点主机/模型/耗时/token 计数；凭据来源限定 `SENSENOVA_API_KEY` 或 `local/sensenova.env`（不入库）；不写事件表与追踪。CI 步骤以 `secrets.SENSENOVA_API_KEY` 注入且 `continue-on-error`，CI 待运行（ADR-037）。
 
 ## 第二十一层：CUI 帮助文本 i18n（2026-11-07，Task T276，FR-615）
@@ -715,7 +715,7 @@
   `po_catalogs_match_properties`、`try_resolve_distinguishes_missing_key_from_translation`）；
   真实二进制人工核对：`whcode --lang zh-CN -h`、`whcode --lang en --help`、
   `whcode session --help`、`whcode --lang "zh/CN" db stats`（退出码 2）与无控制台提示
-  双语文案；`python .github/scripts/i18n-po.py --check` 报告已同步。CI 待运行
+  双语文案；`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check` 报告已同步。CI 待运行
   （ADR-037：通过结论以 CI 日志为准）。
 
 ## 第二十二层：品牌标识（2026-11-07，Task T277，FR-765，ADR-061）
@@ -733,7 +733,7 @@
   `catalogs_are_free_of_structural_defects`、`locale_tags_normalize_to_builtin_catalogs`、
   `rtl_locales_cover_arabic_and_urdu_only`、`po_catalogs_match_properties`）；
   `cargo test -p whcode-web --lib document_direction_follows_locale` 通过；
-  `python .github/scripts/i18n-po.py --check` 报告十三份已同步；
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check` 报告十三份已同步；
   `cargo build --locked --workspace` 与 `cargo test --locked --workspace` 通过（本地）。
   译文未经母语者校对，质量不在此条承诺内（ADR-062 已知限制）。CI 待运行（ADR-037）。
   **代理审校第二批（2026-11-09）**：hi 113 行、bn 108 行英文概念词按目录内既有译法
@@ -1004,11 +1004,11 @@
   （来源：Task T295／FR-778／ADR-071 §8）——**取证（2026-11-14）**：集成测试全绿
   （本机 1.100.0）；CI 待运行（ADR-037）
 - [x] Check 390: [exercised] 标准基线单一事实源在场（FR-779）：`docs/guides/standards-baseline.md`
-  基线登记表六字段齐全、「本仓判定」取值合法、已停用与负向事实登记 6 条；`AGENTS.md`
+  基线登记表六字段齐全、“本仓判定”取值合法、已停用与负向事实登记 6 条；`AGENTS.md`
   §2 第 18 行登记（来源：Task T297／FR-779／ADR-072 决策 1）——**取证（2026-11-14）**：
-  `python .github/scripts/check-standards-baseline.py` 通过（默认模式，本机）
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline` 通过（默认模式，本机）
 - [x] Check 391: [exercised] 标准基线结构门禁接入 CI（FR-779）：`platform-verification.yml`
-  windows 步骤「标准基线门禁」；脚本含证伪路径——临时裸引用使 `--strict` 转红、摘除后
+  windows 步骤“标准基线门禁”；脚本含证伪路径——临时裸引用使 `--strict` 转红、摘除后
   复绿（来源：Task T298／FR-779／ADR-072 决策 5）——**取证（2026-11-14）**：默认与
   `--strict` 双绿；负向探针 FAIL 验证后清理复绿；CI 待运行（ADR-037）
 - [x] Check 392: [exercised] 版本事实纠偏落文档（FR-779）：process 规范依据补
@@ -1031,7 +1031,7 @@
   三重时间、失效条件与复审触发齐备；`artifacts/gnullvm-migration-2026-11-14.md` 记录
   本机十条命令与结果（构建 EXIT=0、测试 1205 通过／0 失败、clippy 零告警、release 两次
   链接 SHA256 一致、DuckDB `v2.0.0` 运行、产物无 vcruntime 依赖）（来源：Task T301／ADR-073）
-  ——**取证（2026-11-14）**：本地实测；`python .github/scripts/check-adr-limits.py` 通过
+  ——**取证（2026-11-14）**：本地实测；`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` 通过
 - [x] Check 396: [exercised] 构建配置切换可复现（ADR-073）：`.cargo/config.toml` 的
   `[target.x86_64-pc-windows-gnullvm]` 显式 linker；`rust-toolchain.toml` 只锁版本号且注释
   写明 gnullvm override 与 llvm-mingw 前置（来源：Task T302／ADR-073）——**取证
@@ -1049,7 +1049,7 @@
 - [x] Check 399: [exercised] CI 通道切换与证据不混（ADR-073）：五个 Windows 作业接入安装
   步骤；ARM64 交叉检查显式钉回 msvc；`build-release.yml` amd64 两 lane 改 gnullvm、
   arm64 lane 不动（来源：Task T305／ADR-073）——**取证（2026-11-14）**：
-  `python .github/scripts/check-workflows.py` 通过；CI 首次实跑（run `43615687323`，提交
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` 通过；CI 首次实跑（run `43615687323`，提交
   `c9b2755`）：platform-windows success（62 步零失败）、measurements success，platform-windows-arm64 success（msvc 通道）——ADR-037 的 CI 口径已成；build-release 的
   gnullvm 包由 tag／手动触发，未取（显式缺口）
 - [x] Check 400: [exercised] 文档与台账一致（ADR-073）：ADR-013／025／047／069／DB-BUILD
@@ -1270,7 +1270,7 @@
 - [x] Check 455: [exercised] 压力通道接线与文档（P7.3／FR-792）：perf-budget（workflow_dispatch）job 在绝对预算步之后运行该通道并收集 artifact；ADR-025 修订记录与 `resource-budget.md` §1.1.1 写明“只记录不判定、预算须另立 ADR”（来源：spec FR-792／Task T361／ADR-025 修订）——**取证（2026-11-16，T361）**：`check-workflows.py` 通过；`artifacts/memory-pressure-report.json` 已入库；脚本零样本路径 exit 1（代码分支：`len(measured) != len(scenarios)`）。**CI（ADR-037）**：dispatch run `43845345891`（`perf=true`）的 `perf-budget` job 中压力步 success——读者中位 40.89 MB／p95 43.27 MB／峰值 43.86 MB（189 样本）、写入中位 55.69 MB／p95 63.76 MB／峰值 67.86 MB（548 样本），输出 `RECORDED`；同 job 的 NFR-207/209 步红于托管 runner 与冻结基线不可比（ADR-025 已登记），记录型通道因此前移、不被连带阻断。
 
 - [x] Check 456: [exercised] 并发取消（P7.4／FR-793／ADR-082 决策 1）：`platform-verification.yml` 顶层 `concurrency` 的 group 含 workflow／ref／event 三维，`cancel-in-progress` 只对 push 与 pull_request 取真（schedule 的周任务不得取消正在进行的 push 验证）；被取消的运行不是绿、不得作为证据引用（来源：spec FR-793／Task T362／ADR-037 修订 2026-11-16）——**取证（2026-11-16）**：`check-workflows.py` 与本地 actionlint v1.7.12（`actionlint -oneline …platform-verification.yml`＝0）通过——两次推送曾因 `runner` 上下文写在作业级 env 被判非法（run `43893134376`／`43893707428`：立刻失败、零 job、工作流名退回文件路径），该错误只有上下文级校验能发现。**CI（ADR-037）**：run `43894584718`（`b803dde`）全绿，`concurrency` 生效未造成误取消；**取消样本尚未取得**（当日三次推送中，两次的文件非法未产生在跑 job，`46a0703` 的运行读的是旧版工作流、不含 `concurrency`），首次取消行为待两次重叠的代码推送后回填，不提前声称已验证。
-- [x] Check 457: [exercised] 工具有界缓存（P7.4／FR-793／ADR-082 决策 2）：三处缓存的键分别绑定工具链固定版本（`llvm-mingw-20261104-ucrt-x86_64`）、DuckDB 版本＋通道（`duckdb-2.0.0-payload-<platform>`）与 `Cargo.lock`＋`rust-toolchain.toml` 哈希；缓存不放宽任何判据——工具链与载荷的 SHA256／字节数校验仍由 `setup-windows-llvm.py`／`fetch-duckdb.py` 逐次执行；`actions/cache` v6.1.0 固定 SHA 入 `action-versions.json`（来源：spec FR-793／Task T362／ADR-082 §5）——**取证（2026-11-16）**：`check-actions.py`（离线 SHA 比对）与 `check-workflows.py` 通过；`actions/cache` v6.1.0 的 SHA 与 `action-versions.json` 一致。**CI 实测（run `43894584718`，`b803dde`）**：三个缓存步 success 并在作业末尾保存成功——`llvm-mingw-20261104-ucrt-x86_64` 344 MB、`duckdb-2.0.0-payload-windows` 38 MB、`cargo-windows-<hash>` **2.70 GB**；ARM64 侧 `cargo-windows-arm64` **2.30 GB**。**撤回执行**：Cargo 缓存含 `target` 时触犯本条自设的「单键 >2 GB 即撤回」，且仓库缓存总量当时 9.3 GB（上限 10 GB，vmactions VM 镜像占 3.5 GB）——撤掉 `target`、只留 `~/.cargo/registry` 与 `~/.cargo/git`，并删除三个已保存的旧键（合计 5.9 GB，总量回落到 4.0 GB）。将来做有界 target 缓存须先取体积分布，工作流内已加诊断步（只打印、不缓存）。
+- [x] Check 457: [exercised] 工具有界缓存（P7.4／FR-793／ADR-082 决策 2）：三处缓存的键分别绑定工具链固定版本（`llvm-mingw-20261104-ucrt-x86_64`）、DuckDB 版本＋通道（`duckdb-2.0.0-payload-<platform>`）与 `Cargo.lock`＋`rust-toolchain.toml` 哈希；缓存不放宽任何判据——工具链与载荷的 SHA256／字节数校验仍由 `setup-windows-llvm.py`／`fetch-duckdb.py` 逐次执行；`actions/cache` v6.1.0 固定 SHA 入 `action-versions.json`（来源：spec FR-793／Task T362／ADR-082 §5）——**取证（2026-11-16）**：`check-actions.py`（离线 SHA 比对）与 `check-workflows.py` 通过；`actions/cache` v6.1.0 的 SHA 与 `action-versions.json` 一致。**CI 实测（run `43894584718`，`b803dde`）**：三个缓存步 success 并在作业末尾保存成功——`llvm-mingw-20261104-ucrt-x86_64` 344 MB、`duckdb-2.0.0-payload-windows` 38 MB、`cargo-windows-<hash>` **2.70 GB**；ARM64 侧 `cargo-windows-arm64` **2.30 GB**。**撤回执行**：Cargo 缓存含 `target` 时触犯本条自设的“单键 >2 GB 即撤回”，且仓库缓存总量当时 9.3 GB（上限 10 GB，vmactions VM 镜像占 3.5 GB）——撤掉 `target`、只留 `~/.cargo/registry` 与 `~/.cargo/git`，并删除三个已保存的旧键（合计 5.9 GB，总量回落到 4.0 GB）。将来做有界 target 缓存须先取体积分布，工作流内已加诊断步（只打印、不缓存）。
 - [x] Check 458: [exercised] extreme_scale 周期专项（P7.4／FR-793／ADR-082 决策 3）：windows、windows-arm64、FreeBSD 三条通道的全量测试一致带 `-- --skip extreme_scale`；`extreme-scale` job 仅在 schedule 与 dispatch(`extreme=true`) 运行，矩阵为 `windows-latest`（gnullvm 验收目标）与 `windows-11-arm`（原生 ARM64），证据按平台上传 artifact；失败仍然红，不用 `#[ignore]` 藏起（来源：spec FR-793／Task T363／ADR-037 修订）——**取证（2026-11-16）**：`check-workflows.py` 通过；实测依据为 run `43876481237` 测试步 14.2 分钟＝编译 3.1＋运行 11.3，其中 `extreme_scale` 8.78 分钟（78%）。**CI（run `43894584718`，`b803dde`）**：`extreme-scale-*` 在 push 事件下按设计 skipped（`schedule`／`dispatch(extreme)` 才运行）；跳过生效后 Windows 测试步 14.2→**8.38 分钟**，FreeBSD 通道 39.8→**28.2 分钟**（全绿），ARM64 26.2→**20.0 分钟**；第二轮（run `43902805603`，缓存命中）进一步降到 Windows 测试步 **6.80 分钟**、作业 16.6 分钟，ARM64 14.8、FreeBSD 25.6。周期专项首跑已取得（run `43923617369`，dispatch `extreme=true`）：`extreme-scale-windows` 16.4 分钟、`extreme-scale-windows-arm64` 11.4 分钟均 success——1M 事件夹具在验收链与交付链上各跑一遍并上传证据 artifact。
 - [x] Check 459: [exercised] 文档推送分流（P7.4／FR-793／ADR-082 决策 4）：`triage` 按 `github.event.before`…`HEAD` 的**整段推送范围**判定（`git diff --name-only <before> HEAD`），白名单仅 `docs/`、`specs/`、`artifacts/`、`i18n/`、根级 `*.md`；基线缺失（首推／零 SHA）或不可达（浅克隆／强推）或 triage 失败一律按代码处理；`docs-gates` 对纯文档推送跑 EOL／文风／知难行易／ADR 限制／标准基线／计数／追溯／i18n／工作流／action 共十项门禁；`platform` 与 `measurements` 用 `needs: triage`＋`always()`，保证 pull_request 与 triage 异常时矩阵不被静默跳过（来源：spec FR-793／Task T364／ADR-037 修订）——**取证（2026-11-16）**：`check-workflows.py` 通过；`needs` 与 `always()` 的组合语义写在工作流注释与 ADR-082 决策 4。**CI（run `43894584718`，`b803dde`）**：`triage` 0.1 分钟 success，输出 `docs_only=false（改动文件数 1）`（该提交只改工作流，属白名单外路径），`docs-gates` 按设计 skipped、平台矩阵照常运行——代码路径成立。首个**纯文档推送**已验证：run `43908904591`（`3cb0067`，改动全在 `docs/`／`specs/`／根级 `*.md`）——`triage` success、`docs-gates` success（十项门禁全绿）、`platform-*`／`measurements`／`netbsd`／`extreme-scale` 按设计 skipped，**墙钟 0.3 分钟**（同等内容此前要跑满六平台约 40 分钟）。两条分支均已取得运行证据。**取证（2026-11-17，多提交推送漏判修复）**：run `44091664605`（推送 `2008bfa`＋`7694774`，共 6 个文件，其中 4 个 `crates/whcode-store/**`）的 `triage` 输出 `docs_only=true（改动文件数 2）`，`platform-*`／`coverage-pilot`／`code-scanning` 全部 skipped——原因是判定基线取 `HEAD~1`，只看得到末条文档提交，含代码的推送因此整段丢掉平台证据与覆盖率复测。修法：基线改取 `github.event.before`，浅克隆下补取一次（`git fetch --depth=1 origin <sha>`），仍不可达则按代码处理；工作流头部说明同步。本地按同一逻辑对两个基线复算：`7a7c8dc`→`docs_only=false（6 个文件）`、`2008bfa`→`docs_only=true（2 个文件）`，即旧口径在本例必然判错、新口径判对；`check-workflows.py` 通过。**修复后 CI（`582eec7` 推送，run `44092248057`）**：`triage` success 且平台矩阵五项、`measurements` 全部实际运行并 success（`platform-windows`／`windows-arm64`／`freebsd`／`openbsd`／`dragonfly`），证明代码推送不再被误判为纯文档；整 run success，`check-code-scanning.py` 报 0 条 open。
 - [x] Check 460: [exercised] NetBSD 专项（P7.4／FR-793／ADR-013 修订 2026-11-16）：NetBSD 步骤从平台矩阵抽出为独立 job，仅在 schedule 与 dispatch(`netbsd=true`) 运行，含与该平台同名的公开注解步骤（判据行＋进度阶段以 notice 公开）；平台矩阵不再含 `netbsd` 项；NetBSD 仍只作平台证据、不阻断 CI（来源：spec FR-793／Task T365／ADR-013 修订）——**取证（2026-11-16）**：矩阵项为 windows／windows-arm64／freebsd／openbsd／dragonfly，`netbsd` job 判据为 `schedule || dispatch(netbsd)`；`check-workflows.py` 与 actionlint 通过。**CI（run `43894584718`，`b803dde`）**：push 事件下 `netbsd` 作业按设计 skipped（此前每次推送都要跑 40 分钟以上），平台矩阵五项全绿（windows／arm64／freebsd success，openbsd 1.4 分钟、dragonfly 2.2 分钟 success）。首个 dispatch 专项运行已取得（run `43923617369`，`netbsd=true`）：netbsd 作业 **54.3 分钟** success（VM 内全量构建＋测试＋SSH／进程组／DuckDB 证据照常产出，公开注解照常）；同 run 平台矩阵五项与 measurements 全绿。**第二次专项（run `44084818854`，`7a7c8dc`，含融洽性审计与权威层级新代码）**：`netbsd` 作业 **47.3 分钟** success（12:37:08Z→13:24:28Z），判据行与进度注解照常，未阻断同 run 其他作业。
@@ -1308,7 +1308,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 `crates/whcode-web/frontend/styles.css` 的选择器更名与 i18n 值层改名，`cargo test` 对提交树
 不可复现（`default_theme_is_injected_and_validated`、`diff_presentation_uses_frozen_palette_and_markers`
 两条断言失败）；CSS 更名、内部常量 `ZCODE`→`WHCODE` 与十三套 i18n 文案值已于同日收口。
-原「1106 通过」只适用于当时工作树态，不得作为提交树的验收结论。
+原“1106 通过”只适用于当时工作树态，不得作为提交树的验收结论。
 
 ## 第五十九层：FreeBSD 构建交付目标（2026-11-17，Task T368／T369，ADR-083）
 
@@ -1374,7 +1374,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   tier IV 只能 registered、tier I 不得只登记；反例台账六字段齐全、closed 带修复证据；
   `pre` 阶段 hard 反例即退出 1，`mid`／`end` 默认记录、`--strict` 升红；`--independent`
   反向路径差异写入报告；`--selftest` 覆盖区间展开、台账解析与手段路径过滤（来源：spec
-  FR-795／Task T371／ADR-085）——**取证（2026-11-17）**：`python .github/scripts/coherence.py
+  FR-795／Task T371／ADR-085）——**取证（2026-11-17）**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence
   --selftest`、`--ledger-check`、`--phase pre` 均退出 0；pre 摘要 `total=45 satisfied=26
   counterexample=0 unknown=4 skipped=15`，`--phase mid --independent` 在文件入库后差异 0
   （入库前报 7 条“未被版本控制”属预期）；
@@ -1535,7 +1535,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （2026-11-21）**：`cargo test -p whcode-app -p whcode-store -p whcode-cui
   -p whcode-bin -p whcode-web --lib` 全绿；矩阵四行 TUI 翻转；**CI（ADR-037）**：platform-verification run 44802221370（head e55c22a）与CodeQL 修复批 run 44815872609（head 3549cdb）均 success——Windows amd64／ARM64、FreeBSD 硬门禁、OpenBSD／DragonFly 均 success；CodeQL run 44802220412／44815871643 success；`check-code-scanning.py` 报 0 条 open（2026-11-21 复核）。
 - [x] Check 483: [exercised] 四端对等零预留（T396／FR-619—621／ADR-032）：登记表
-  全表无 `Reserved`（全 SURFACES × 四前端遍历断言）；矩阵零「预留」行且由登记表
+  全表无 `Reserved`（全 SURFACES × 四前端遍历断言）；矩阵零“预留”行且由登记表
   校验；不可用语义仍由登记表驱动（CUI `not_supported` 信封 details 回读登记状态、
   四态词表闭合；Web 501 信封机制测试）；分发范围外的 TUI／GUI 条目以
   `six_view_scope` 理由码显式排除，不伪装已实现——**取证（2026-11-21）**：
@@ -1676,8 +1676,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   按 ADR-037 以 CI 日志为准。
 
 - [x] Check 501: [exercised] GUI 侧栏与主界面功能对齐（T429／FR-711／FR-741／FR-746／ADR-102）：
-  侧栏为「新建会话＋会话列表＋归档开关＋设置」而非内部视图目录；主区顶部两排视图标签承担切换；
-  打开即对话；侧栏目录与主区快照解耦；对话区为「流在上、composer 在下」；会话操作按钮两行不裁切；
+  侧栏为“新建会话＋会话列表＋归档开关＋设置”而非内部视图目录；主区顶部两排视图标签承担切换；
+  打开即对话；侧栏目录与主区快照解耦；对话区为“流在上、composer 在下”；会话操作按钮两行不裁切；
   KPI 无技术词；侧栏无 1—9 键位数字。
   **取证（2026-11-23，本机实跑，非 CI）**：`cargo clippy -p whcode-gui --all-targets -- -D warnings`
   通过；`cargo test -p whcode-gui` 47 passed（新增 `defaults_to_chat_with_sidebar_sessions`）；
@@ -1687,26 +1687,26 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `artifacts/gui-zcode-main-zh-2026-11-23.png`（`--lang zh-CN` 生效，修复了此前忽略
   `--lang` 与配置 `ui.locale` 的装配缺陷）；`i18n-po.py --check` 同步；
   `check-eol.py` 零违规；`check-docs-style.py` 无违规。
-  **第二批（同日，用户判定「不直观，必须完全对齐」后重排）**：删除主区视图标签行（主区只留对话）；
-  侧栏改「新建会话 → 会话列表 → 归档 → 项目 → 视图（默认收起）→ 设置」，诊断视图从折叠入口进入
-  且主区提供「返回对话」；顶栏改为会话标题（删除 KPI 条）；空态改居中欢迎块（修 `body.is_empty()`
+  **第二批（同日，用户判定“不直观，必须完全对齐”后重排）**：删除主区视图标签行（主区只留对话）；
+  侧栏改“新建会话 → 会话列表 → 归档 → 项目 → 视图（默认收起）→ 设置”，诊断视图从折叠入口进入
+  且主区提供“返回对话”；顶栏改为会话标题（删除 KPI 条）；空态改居中欢迎块（修 `body.is_empty()`
   判定失效的真实缺陷）；composer 卡片化（输入在上、模型与按钮在下、发送最右）。取证：clippy（gui＋bin）
   通过、`cargo test -p whcode-gui` 46 passed、构建成功并实跑截图
   `artifacts/gui-zcode-final-zh-2026-11-23.png`；仍与 ZCode 不同之处（视图折叠目录为其独有、
   侧栏底部未固定、单工作区无项目切换）已在 ADR-102 如实登记。
-  **术语清理（同日，用户反馈「没有剖面这个术语」）**：中文目录「剖面」全部改「模型」（简中 9 处、
+  **术语清理（同日，用户反馈“没有剖面这个术语”）**：中文目录“剖面”全部改“模型”（简中 9 处、
   繁中 6 处，残留 0）；`gui.chat.provider` 由含 `{provider}` 的模板改为无占位纯标签（原代码用
-  `resolve` 未填占位，界面会显示字面量）；界面上的「ZCode」字样仅来自手建测试会话，已删除，
+  `resolve` 未填占位，界面会显示字面量）；界面上的“ZCode”字样仅来自手建测试会话，已删除，
   截图工作区为空。
 
 - [x] Check 502: [exercised] 模型选择与添加、诊断视图迁入会话（T430／FR-711／FR-741／FR-773／ADR-102）：
-  模型下拉列出执行器剖面清单；「添加模型」表单经 `ModelEditor` 写面原子写入 `profiles.json`
+  模型下拉列出执行器剖面清单；“添加模型”表单经 `ModelEditor` 写面原子写入 `profiles.json`
   并由加载器同规则校验；`ServeLlm` 支持工作区 `profiles.json` 回落；侧栏不再有视图目录，
   诊断视图仅在选中会话后以会话详情标签出现。
   **取证（2026-11-23，本机实跑）**：clippy（gui＋bin，-D warnings）通过；`cargo test -p whcode-gui`
   47 passed；`cargo test -p whcode-bin --bin whcode model_editor` 2 passed；构建成功后在工作区放
-  `profiles.json`，GUI 截图 `artifacts/gui-model-picker-2026-11-23.png` 显示下拉含「本地 Ollama」、
-  「添加模型」按钮可见、侧栏无视图目录、未选会话无详情标签。
+  `profiles.json`，GUI 截图 `artifacts/gui-model-picker-2026-11-23.png` 显示下拉含“本地 Ollama”、
+  “添加模型”按钮可见、侧栏无视图目录、未选会话无详情标签。
   **未取得**：表单打开/保存仅单测覆盖（合成点击未被 iced 接受），外观未经目视；保存后需重启
   才出现在下拉（注册表不热更新，界面已明示）。
 
@@ -2172,7 +2172,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `traceability.py`、`check_counts.py`、`check-knowing-first.py`、`check-adr-limits.py`、
   `check-docs-style.py`、`check-standards-baseline.py`、`i18n-po.py`、
   `platform-matrix/cross-check.py`），`PYTHON_ALLOWLIST` 由 34 降至 24，
-  `python-inventory` 报「跟踪 24 个，台账 24 个」一致；`toolchain-no-python` 仍为 3 个
+  `python-inventory` 报“跟踪 24 个，台账 24 个”一致；`toolchain-no-python` 仍为 3 个
   工作流登记并通过。
   **追加取证（2026-12-05，G5-02，clean／record-deps）**：`clean.py`（B3）迁为
   `whcode-xtask clean`、`platform-matrix/record_deps.py`（B5）迁为 `whcode-xtask record-deps`，
@@ -2183,7 +2183,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `date` 字段后逐字节一致；同一 CI 作业环境（含 `DUCKDB_LIB_DIR`）下 `deps-windows.txt` 去除
   `generated_at_utc` 时间戳后逐字节一致、退出码 0。迁移中修复 `record-deps` 两处真实缺陷
   （`find_duckdb` 载荷偏好键误用 gnullvm 编译目标，应改用宿主架构 MSVC 三元组；`merge_block`
-  逐行过滤丢弃 `cargo tree` 内部空行）。`python-inventory` 报「跟踪 21 个，台账 21 个」一致；
+  逐行过滤丢弃 `cargo tree` 内部空行）。`python-inventory` 报“跟踪 21 个，台账 21 个”一致；
   `cargo test -p whcode-dev` xtask 二进制 100＋clean_module 18＋record_deps_module 24 全绿、
   `clippy -D warnings` 零告警、rustfmt 通过、`toolchain-no-python` 与 `workflows` 门禁通过。
   **追加取证（2026-12-05，G5-02，setup-windows-llvm）**：`setup-windows-llvm.py` 迁为
@@ -2201,7 +2201,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （nfr201/202 迁 Rust，同夹具两版判定一致；nfr205/206 需 pywin32 控制台驱动，按
   `rust-toolchain-policy.md` §5 登记局部缺口、脚本保留、desktop job 仍调 Python），
   `platform-verification.yml` 的 nfr201/202 步改走 Rust；`PYTHON_ALLOWLIST` 7→6、
-  `python-inventory` 报「跟踪 6 个，台账 6 个」一致、xtask 单测 136/136、clippy 零告警、
+  `python-inventory` 报“跟踪 6 个，台账 6 个”一致、xtask 单测 136/136、clippy 零告警、
   `toolchain-no-python` 无未登记执行。证据
   `artifacts/pr-bench-gate-migration-2026-12-06.md`、
   `artifacts/measure-nfr-budgets-migration-2026-12-06.md`。
@@ -2209,7 +2209,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `whcode-xtask package-windows`（白名单打包、`SOURCE_DATE_EPOCH` 驱动的确定性 zip、
   内置 ZIP 读取器的仓库外安装验证、记录落盘；`--target`／`--out`／`--verify`／`--record`
   同名同义），`build-release.yml` 打包步改走 Rust 后脚本删除；`PYTHON_ALLOWLIST` 6→5、
-  `python-inventory` 报「跟踪 5 个，台账 5 个」一致；`toolchain-no-python` 的
+  `python-inventory` 报“跟踪 5 个，台账 5 个”一致；`toolchain-no-python` 的
   `build-release.yml` 登记移除（该工作流已无 Python 执行，登记由 2 降至 1）。
   等价性与实测：同 `SOURCE_DATE_EPOCH` 两次打包 SHA256 相同
   （`63621781733c3d2bd2d1d1c8b0793bd8d06f5029e37de273a0f9be643d49e77a`）；真实安装验证

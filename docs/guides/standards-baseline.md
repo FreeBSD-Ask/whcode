@@ -7,7 +7,7 @@
 1. 版本事实以标准组织官方页为准（ISO.org／IEEE SA／Open Group／NIST／openstd.samr.gov.cn），每年至少复核一次；上游换版即复审对应行。
 2. 本仓不宣称任何合规或认证；安全关键类（IEC 61508、ISO 26262、DO-178C／DO-330、ISO/SAE 21434）只作思想参照，不对标。
 3. 判定五类：已覆盖／部分覆盖／缺口／有意偏离／不适用；逐域细节见 `research/standards-alignment/matrix.md`（研究证据，不承载承诺）。
-4. 门禁：`python .github/scripts/check-standards-baseline.py`（结构检查：本文件登记行六字段齐全、判定取值合法、停用登记节在场；`--strict` 另查已停用标准裸引用，SDK 批次落账后评估接入 CI）。
+4. 门禁：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline`（结构检查：本文件登记行六字段齐全、判定取值合法、停用登记节在场；`--strict` 另查已停用标准裸引用，SDK 批次落账后评估接入 CI）。
 
 ## 基线登记
 
@@ -35,7 +35,7 @@
 | ISO/IEC/IEEE 15289 | 2019 | 现行 | 已覆盖（等效物：contracts／spec 模板） | contracts/ | 无 |
 | GB/T 8567-2006 | 2006 | 现行 | 不适用（瀑布模板体系，仅中文术语参照） | —— | 无 |
 | GB/T 1.1-2020 | 2020 | 现行 | 已覆盖（同源思想：文件自反、条款可判定） | NFR-222；ADR-046 复审触发口径 | 无 |
-| ISO/IEC 25051（RUSP） | 2021（SQuaRE 系列重编号 25000.xx 进行中，25051 未改名） | 现行 | 有意偏离（0.1.0 未发布；G5 发布时再评估） | —— | tag 正式发布时 |
+| ISO/IEC 25051（RUSP） | 2014（第 2 版，2014-02；ISO 官网现行，取代 2006 版） | 现行 | 有意偏离（0.1.0 未发布；G5 发布时再评估） | —— | tag 正式发布时 |
 | Rust FLS | rust-lang 项目持有（2025-03 捐入，公开仓库） | 活跃 | 不适用（reference 性质；语义仲裁参照） | —— | Rust 工具链升级复审（ADR-069 口径） |
 | RFC 9110（HTTP 语义；方法幂等性 §9.2.2） | 2022-06（废止并取代 7231） | 现行 | 部分覆盖（思想：POST 非幂等，副作用去重须显式键＋记录——ADR-079 决策 2） | `webhooks.rs`（store／app）＋`http::webhook` | HTTP 语义换版或 webhook 接收方要求其他幂等头 |
 | IETF draft-ietf-httpapi-idempotency-key-header | 草案（非标准） | 草案 | 部分覆盖（仅取 `Idempotency-Key` 头命名；不声称符合草案） | `http::webhook` 请求头 | 草案转正或弃案 |
@@ -55,8 +55,8 @@
 | ISO/IEC 23894 | 2023（AI 风险） | 现行 | 已覆盖（思想） | redacted；估算标记；断链检出 | 无 |
 | NIST AI RMF | 1.0（2023-01）＋GenAI Profile 600-1（2024-07） | 现行 | 已覆盖（思想：MAP/MEASURE/MANAGE/GOVERN 均有对应物） | 工具副作用声明；计量；权限分层 | Agentic AI Profile 精读后更新 |
 | EU AI Act | 法规（2026-08 全面适用） | 生效中 | 不适用（本地开发工具，最小风险域） | —— | 向欧盟分发产品时 |
-| GB 18030-2022 | 2022（全文强制，2023-08-01 实施） | 现行 | 有意偏离（内部存储与导出 UTF-8；面向中国发行时评估兼容层） | i18n 十三语言目录 | 中国大陆发行立项时 |
-| GB/T 25000.51 | **2016**（“2019 版”为误记；国际对应 25051:2021） | 现行 | 不适用（0.1.0 未发布） | —— | 同 25051 行 |
+| GB 18030-2022 | 2022（全文强制，2023-08-01 实施） | 现行 | 有意偏离（内部存储与导出 UTF-8；面向中国发行时评估兼容层） | i18n 十六语言目录 | 中国大陆发行立项时 |
+| GB/T 25000.51 | **2016**（“2019 版”为误记；国际对应 25051:2014） | 现行 | 不适用（0.1.0 未发布） | —— | 同 25051 行 |
 | SWEBOK | V4.0（2024） | 现行 | 已覆盖（作知识域目录参照） | process 规范依据 | V4.1 发布 |
 | POSIX.1-2017（IEEE 1003.1；tar/ustar 容器格式） | 2017（ISO/IEC 9945:2018 同文本） | 现行 | 部分覆盖（FreeBSD 发布包容器：VM 内 bsdtar 默认 restricted pax，POSIX 一致；不解析第三方包） | `.github/scripts/package-freebsd.sh`；ADR-083 §4／§7 | 容器格式争议或改用 pkg/ports 载体时 |
 | ISO/IEC 15948（PNG） | 2004（Edition 1，2021 年确认；官方页 29581） | 现行 | 部分覆盖（只取 8 字节签名作类型嗅探；不实现编解码，不声称符合） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版发布或需要完整解码时 |

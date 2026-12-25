@@ -47,9 +47,9 @@
 | G0—G5 退出判据 | 54 条（8／8／11／10／10／7） | `software-engineering-process.md` §3 |
 | 完成定义条款 | 13 项 | `AGENTS.md` §9 |
 | PR 清单条目 | 27 项 | `docs/guides/pr-checklist.md` |
-| 需求与验收账本 | FR 171、任务 369、Check 465 | `python .github/scripts/traceability.py` |
+| 需求与验收账本 | FR 171、任务 369、Check 465 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` |
 | 追溯断链 | FR→任务 0、FR→验收 0、幻影 0、已登记缺口 0 | 同上 |
-| 证据态分布 | exercised 415、outcome-supported 49、missing 1 | `python .github/scripts/check_counts.py` |
+| 证据态分布 | exercised 415、outcome-supported 49、missing 1 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` |
 | 程序门禁 | 25 个 Python 脚本、3 个 workflow、2 个结构契约测试 | `ls .github/scripts/*.py` |
 | 决策记录 | 编号 ADR 83 份另加 `ADR-DB-BUILD` | `ls docs/adr` |
 | 架构不变量规模 | crate 16、前端 crate 5、平台分支标记 12 类 | `tests/contract/test_layering.rs` 常量 |
@@ -315,8 +315,8 @@ G1—G6 都是**新增承诺候选**，本文不落实任何一条；落实须�
 
 | 触发条件 | 命令或判据 |
 |---|---|
-| 账本数字变化 | `python .github/scripts/traceability.py` 输出的 FR／任务／Check 数或断链数与 §2 不符 |
-| 证据态分布变化 | `python .github/scripts/check_counts.py` 的态计数与 §2 不符 |
+| 账本数字变化 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 输出的 FR／任务／Check 数或断链数与 §2 不符 |
+| 证据态分布变化 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 的态计数与 §2 不符 |
 | 程序门禁增删 | `ls .github/scripts/*.py` 数量变化，或 workflow 门禁步骤增删（§8 第 I 档表失效） |
 | 模态分布变化 | §13 脚本一输出偏移（G2 结论失效） |
 | ADR 数量或结构变化 | `ls docs/adr | wc -l` 变化，或 `check-adr-limits.py` 判据字段调整（G3 失效） |
@@ -335,10 +335,10 @@ python - < 本节脚本
 遍历 §2 列出的 15 份文件，按“必须／禁止／不得／应当／可以／一律”六词统计出现次数。
 
 ```powershell
-python .github/scripts/traceability.py
-python .github/scripts/check_counts.py
-python .github/scripts/check-docs-style.py
-python .github/scripts/check-eol.py
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 cargo test -p whcode-tests --test layering
 cargo test -p whcode-tests --test layout
 ```

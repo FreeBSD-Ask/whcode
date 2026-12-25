@@ -438,14 +438,14 @@ TUI／GUI 仍为 `M3-llm` 预留，**不得据此宣称四端可用**（T167 未
 证书、用什么服务端证书、是否启用变为可见、可编辑、可关闭的工作区配置。决策与取舍见 ADR-040
 （ADR-039 已被发布流程占用）。契约与需求见 FR-626／FR-627 与 `.trae/specs/add-tls-certificate-store/`。
 
-- [x] T184 决策与追溯登记：新增 `docs/adr/ADR-040-tls-certificate-store.md`（威胁模型、备选方案、正负和解、三重时间、逐项依赖批准表）；ADR-031 追加“自定义 CA 与系统证书库由未支持转为受控支持”修订、ADR-023 追加“TLS 转默认”修订、ADR-022 补 HTTPS Origin scheme、ADR-032 新增理由码 `web_settings_only`；主 spec 修订 FR-606 并新增 FR-626／FR-627；`contracts/app-service.md` 增列 `cert` 命令面、`contracts/cui-cli.md` 的 `serve --web` 增 `--tls`；本文件登记 T184—T192、`checklist.md` 登记 Check 274—288 并同步计数声明（FR-626／FR-627）；验证：`python .github/scripts/traceability.py`、`python .github/scripts/check_counts.py`、`python .github/scripts/check-eol.py` 退出码 0
-- [x] T185 内置 CA 资产与许可：`assets/certs/ca-bundle.pem` 原样入库（来源 `https://curl.se/ca/cacert.pem`）并记录下载日期、上游 SHA-256、证书份数；`assets/certs/SOURCES.md` 写明上游地址、版本日期、SHA-256、MPL-2.0 许可与原文片段、更新与复审触发；`docs/guides/repository-layout.md` 的 `assets/` 说明增列 `certs/`（FR-626）；验证：重算 SHA-256 与份数一致、资产无 BOM 且无私钥块、`python .github/scripts/check-eol.py`、`cargo test -p whcode-tests --test layout`
+- [x] T184 决策与追溯登记：新增 `docs/adr/ADR-040-tls-certificate-store.md`（威胁模型、备选方案、正负和解、三重时间、逐项依赖批准表）；ADR-031 追加“自定义 CA 与系统证书库由未支持转为受控支持”修订、ADR-023 追加“TLS 转默认”修订、ADR-022 补 HTTPS Origin scheme、ADR-032 新增理由码 `web_settings_only`；主 spec 修订 FR-606 并新增 FR-626／FR-627；`contracts/app-service.md` 增列 `cert` 命令面、`contracts/cui-cli.md` 的 `serve --web` 增 `--tls`；本文件登记 T184—T192、`checklist.md` 登记 Check 274—288 并同步计数声明（FR-626／FR-627）；验证：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol` 退出码 0
+- [x] T185 内置 CA 资产与许可：`assets/certs/ca-bundle.pem` 原样入库（来源 `https://curl.se/ca/cacert.pem`）并记录下载日期、上游 SHA-256、证书份数；`assets/certs/SOURCES.md` 写明上游地址、版本日期、SHA-256、MPL-2.0 许可与原文片段、更新与复审触发；`docs/guides/repository-layout.md` 的 `assets/` 说明增列 `certs/`（FR-626）；验证：重算 SHA-256 与份数一致、资产无 BOM 且无私钥块、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol`、`cargo test -p whcode-tests --test layout`
 - [x] T186 领域类型、能力与审计动作：`crates/whcode-domain/src/tls.rs`（`TrustMode`、`InboundMode`、`TlsSettings`、`CertStatus`／`ServerCertStatus`、文件名与容量上限常量，serde 往返与两向默认值、未知档位解析失败）；`AuditAction::TlsConfigChange`（`tls_config_change`）；`whcode-platform` 的 `workspace_certs_dir()`；`whcode-app::authz` 新增 `Capability::SettingsCertRead`／`SettingsCertWrite`（`settings.cert.read`／`settings.cert.write`）并扩展 `KNOWN_CAPABILITIES` 与全能力 actor（FR-626／FR-627）；验证：`cargo test -p whcode-domain -p whcode-platform -p whcode-app`、`cargo clippy --workspace --all-targets -- -D warnings`
 - [x] T187 工作区证书库编排（app）：新增 `crates/whcode-app/src/cert.rs`——初始化、状态读取、设置保存、CA 读取／写入／重置、种子清单与保真刷新、自签证书生成与重新生成、外部证书与私钥保存；校验 CA 仅接受 CERTIFICATE 块（出现 PRIVATE KEY 即拒绝）、份数与字节上限、PEM 可解析；同目录临时文件加原子替换，审计或替换失败回滚原字节（FR-626）；验证：`cargo test -p whcode-app`（种子／保真刷新／已修改保留／重置／空与超限／私钥块拒绝／非法 PEM／只读目录可操作错误／两工作区指纹不同）、`cargo fmt --all --check`
 - [x] T188 出站信任装配（llm，`http` feature）：新增 `crates/whcode-llm/src/http/tls.rs`——由信任材料构造 `ureq::Agent`，`builtin` 用可编辑副本、`system` 经 `rustls-native-certs` 读取操作系统库，`ca-extra.pem` 在两档均追加；份数与字节有界；系统库为 0 时返回可操作错误且不回落内置库；不设置 `disable_verification`、不提供跳过校验入口（FR-626）；真实 Provider 调用仍由 T163／T167 接入，本任务不宣称 `llm run` 可用；验证：`cargo test -p whcode-llm --features http`（`rcgen` 本地自签夹具，测试不访问公网）
 - [x] T189 入站 TLS 与非阻塞握手（web + bin）：`crates/whcode-web/src/tls.rs` 只持纯配置类型与状态投影（档位、上限、证书私钥校验结果与指纹；不引入 `rustls`）；`rustls::ServerConfig` 构造与非阻塞 `TlsSession`（明文与密文字节缓冲各有上限）落在装配根 `crates/whcode-bin/src/serve.rs`；`serve` 的 `--tls` 解析与优先级（参数 > 工作区设置 > 默认 `builtin`）、连接层抽象、握手沿用 5 秒空闲上限、`https` Origin 允许集与启动输出、默认档位失败拒绝启动（FR-626，分层依据见 ADR-040）；验证：`cargo test -p whcode-web -p whcode-bin`（分片 ClientHello、部分写、握手超时、外部证书档位、TLS 下 WebSocket 升级、`--tls off`、局域网无 token 拒绝），并记录前后线程与空闲内存数值（落点修订：纯配置类型实际落在 `crates/whcode-domain/src/tls.rs`（T186），`rustls::ServerConfig` 与 `TlsSession` 实际落在 `crates/whcode-bin/src/tls.rs`——ADR-040 代码归属定稿“握手不迁入 `whcode-web`”，未创建 `crates/whcode-web/src/tls.rs`）
 - [x] T190 Web 证书 API 与设置页：`crates/whcode-web/src/api.rs` 新增 `GET /api/certs`、`POST /api/certs/modes`、`GET|POST /api/certs/ca`、`POST /api/certs/ca/reset`、`GET|POST /api/certs/server`、`POST /api/certs/server/self-signed`、`POST /api/certs/verify`，请求体上限在解析前生效；认证与 Origin 复用 `security`、能力经 `whcode_app::authz::require`、降档要求 `confirm = true`、成功写 `tls_config_change` 审计且审计失败回滚；私钥只进不出；新增 `frontend/settings.html`／`settings.js`（原生 ESM）与首页入口、`zh-CN`／`en` 词条、无 JS 只读降级；`whcode-app::surface` 登记两项证书能力与 Web 路由映射并重新生成 `docs/matrices/feature-parity.md`（理由码 `web_settings_only`，FR-627）；验证：`cargo test -p whcode-web`、`cargo test -p whcode-tests --test frontend_parity`、`python .github/scripts/benchmarks/check-frontend-budget.py`
-- [x] T191 装配根可见性与文档同步：`crates/whcode-bin` 在 `serve --web` 启动时初始化证书库并在默认档位失败时拒绝，TUI／GUI／CUI 装配时确保出站信任库可用并报告错误；`doctor` 文本与 `--json` 增加出站档位／份数／修改标记与入站档位／指纹／有效期；`README.md`、`docs/guides/cui-manual.md`、`docs/guides/web-deployment-security.md`、`quickstart.md`、`docs/guides/module-design.md`、`docs/matrices/decisions.md` 与 `CHANGELOG.md`（BREAKING：默认 HTTPS、Origin scheme 变化、脚本迁移）同步（FR-626／FR-627）；验证：`cargo test -p whcode-bin`、文档不再残留“Web 无 TLS”表述、`python .github/scripts/traceability.py`、`python .github/scripts/check_counts.py`
+- [x] T191 装配根可见性与文档同步：`crates/whcode-bin` 在 `serve --web` 启动时初始化证书库并在默认档位失败时拒绝，TUI／GUI／CUI 装配时确保出站信任库可用并报告错误；`doctor` 文本与 `--json` 增加出站档位／份数／修改标记与入站档位／指纹／有效期；`README.md`、`docs/guides/cui-manual.md`、`docs/guides/web-deployment-security.md`、`quickstart.md`、`docs/guides/module-design.md`、`docs/matrices/decisions.md` 与 `CHANGELOG.md`（BREAKING：默认 HTTPS、Origin scheme 变化、脚本迁移）同步（FR-626／FR-627）；验证：`cargo test -p whcode-bin`、文档不再残留“Web 无 TLS”表述、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`
 - [x] T192 验收证据、门禁与资源复核：真实运行取证（默认 HTTPS 与指纹一致、`--tls off` 明文、`external` 证书、局域网 token + HTTPS、设置页操作与 `restart_required` 提示）落 `artifacts/tls-2026-10-25/`；同夹具记录 `serve --web` 空闲与单连接 TLS 的 RSS／线程／句柄／CPU 前后对比且线程不增加；标准验证链全跑（`fetch-duckdb.py`、`cargo build --locked`、`fmt --check`、`clippy -D warnings`、`test --locked`、`layering`、`layout`、`traceability`、`check_counts`、`package-windows.py --verify`、`check-eol`、`check-workflows`、前端预算与资源测量）；CI 未实际运行时按 ADR-037 登记缺口（FR-626／FR-627）；验证：全部门禁退出码 0，证据可复现，未取得项显式标“未取得／阻塞”——**部分完成（2026-10-25 复核）**：T184—T191 已随提交 `94f970b` 与本次复核落地；`artifacts/tls-2026-10-25/` 五类场景与资源对比已取得，Check 274—283／285—287 有对应证据；证据已随提交 `be1559a` 入库，CI run `40225169689` 全部作业 success；——**收口（2026-10-26）**：浏览器实机证据已取得（`artifacts/tls-browser-2026-10-26/tls-browser-evidence.md`）：真实 Chrome 信任自签证书、页面指纹＝启动输出＝API 三方一致（8f874f21…d785b0d）、设置页预览确认与重新生成成功、提示区明示“需重启 serve --web 后生效”（restart_required 实机验证）；无凭据读取 permission_denied 反向证据同批。T192 转入勾选
 
 ---
@@ -500,7 +500,7 @@ ADR-040 属 TLS 变更）；变更规格见 `.trae/specs/modernize-ui-visual-lan
   618；ADR-041 决策 8）。
 - [x] T202 追溯收口：本文件与 `checklist.md` 登记 T193—T202／Check 289—298 并同步计数声明；
   `docs/guides/tui.md`、`docs/guides/cui-manual.md`、`CHANGELOG.md` 记录布局与人类可读输出
-  变更（JSON 与退出码不变）；`python .github/scripts/check_counts.py`、`traceability.py`、
+  变更（JSON 与退出码不变）；`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`、`traceability.py`、
   `check-eol.py` 退出码 0。
 
 ---
@@ -573,7 +573,7 @@ ADR-040 属 TLS 变更）；变更规格见 `.trae/specs/modernize-ui-visual-lan
   edit_file/list_dir/glob/grep——`std::fs` 实现、有界（读 ≤1 MiB、遍历与结果条目上限）、
   写工具产 diff 摘要（FR-726；ADR-048 §2.2）
 - [x] T215 工具执行登记接线：`crates/whcode-app` 工具执行经 store 三步登记与——**复核（2026-10-30，P0-2 R3 批次）**：实现与测试全绿（workspace 58 套件 0 失败；本机证据，CI 验收按 ADR-037 待推送流水线）。
-  recover_uncertain；ToolCallStarted/Finished 事件落表（payload 只带标识与计数）
+  recover_uncertain；ToolCallStarted/Finished 事件落表（payload 只带标识、计数与展示投影：`output_value` 结构化摘要、`output_text` 文本正文，均有界＋脱敏；完整结果不入事件）
   （FR-727；ADR-048 §2.4）（开工前置：任务认知卡，见 `docs/guides/knowing-before-doing.md` §3）
 - [x] T216 turn 集成：模型 tool_calls 解析（openai 兼容族）→ 串行执行（每轮上限 8）→——**复核（2026-10-30，P0-2 R3 批次）**：实现与测试全绿（workspace 58 套件 0 失败；本机证据，CI 验收按 ADR-037 待推送流水线）。
   role:“tool” 回填 → continue；FR-724 的 tool_not_wired 分支替换（依赖 T207）
@@ -792,7 +792,7 @@ ADR-040 属 TLS 变更）；变更规格见 `.trae/specs/modernize-ui-visual-lan
   ——**复核（2026-11-06，部分完成）**：页面/tail API/同步发送（`56e40b9`）＋
   服务端 turn 工作线程与 `llm.chunk`/`llm.loss` 帧（`fc3a0c0`＋本批 M2—M5/M9/M11）＋
   前端消费（`chat.js` 订阅 `/ws`、按 session 过滤、有界实时尾、丢帧提示）已落地；前端
-  预算达标（chat.js gzip 2213 B／CSS 2346 B／DOM 20）；ADR-058 已转「已批准（附条件）」。
+  预算达标（chat.js gzip 2213 B／CSS 2346 B／DOM 20）；ADR-058 已转“已批准（附条件）”。
   ——**完成（2026-11-10，CI run `42680588379`，commit `239eeb6`）**：M7 用例 7—10 落地
   并归档（首帧 delta 1006 ms、503 `backpressure`＋`Retry-After: 1`、cancel 200、`/ws` 101、
   `event_missing` 0；资源实验 turn 期间线程 +1 后回基线）；修复 delta 帧未按 WS 编码与
@@ -830,7 +830,7 @@ ADR-040 属 TLS 变更）；变更规格见 `.trae/specs/modernize-ui-visual-lan
   ＋总数、数组→“N 项”、损坏→显式标注），产物引用数按 `artifact_refs_json` 长度，
   `rollback_supported=false` 且 `rollback_reason` 结构化（不伪造可回滚）；Web
   `GET /api/checkpoints?task=`（缺参 400／任务不存在 404）＋任务行点选加载；GUI 任务行
-  增「检查点」按钮与内嵌面板（`ViewSource::checkpoints` 默认空，装配根实现）；
+  增“检查点”按钮与内嵌面板（`ViewSource::checkpoints` 默认空，装配根实现）；
   测试：app 1 条（三态摘要＋not_found＋权限＋降级字段）、web 1 条（200/400/404＋降级
   字段）。**顺带修复**：web 测试迁移夹具补 `0007_json_variant.sql`（此前停在 0006，
   测试 schema 与生产不同构，`CAST(... AS JSON)::VARIANT` 在文本列上退化为结构体文本）。
@@ -1779,7 +1779,7 @@ trace_and_context 1）；fmt/clippy 零差异零告警；分层/布局/EOL/workf
 - [x] T245 [P] [US11] GUI 对话视图：第 7 视图（`ViewId::Chat`）——剖面输入 + 提示词输入 + 发送/取消 + 最近结果；`GuiLlmExecutor` trait（bin 侧 `TuiLlmExecutor` 适配），`run_turn` 同步语义与 TUI/CUI/Web 一致（ADR-056 决策 1、3；FR-718）
 - [x] T246 [P] [US11] GUI 写命令面板：会话 new/rename（输入确认）、archive/delete（预览→确认两段式）、清理 purge（预览→确认，截止天数输入）、任务 retry/abort（任务行按钮）；全部经 `CommandExecutor` 唯一门面，未接入时显式 `not_supported`（ADR-056 决策 1；FR-623）
 - [x] T247 [US11] GUI 键盘门控与测试：全局快捷键在对话/面板场景停用（Esc 取消面板）、`1`—`7` 切换、对话/写流单测、ADR-027 预算探针复核（gui-probe 四主题 + 资源在 CI 复核）（ADR-056 复审触发）
-- [x] T248 [US11] ADR-056 Phase 2（用户批准「不计成本」）：GUI turn 后台执行——连接共享 `Rc/RefCell` → `Arc/Mutex`（Send 前置，行为中性）、`chat_submit` → `std::thread` + `Task::stream`（有损进度 + oneshot 完成保证送达）、`turn_running` 冻结触库交互（完成后自动刷新）、`run_turn_with_progress` 逐块回调（whcode-app 层新增，`run_turn` 委托零改动）、`gui_executors_are_send_sync` 编译期证明；审计身份 `gui-local`（ADR-056 修订记录；FR-718/FR-624）
+- [x] T248 [US11] ADR-056 Phase 2（用户批准“不计成本”）：GUI turn 后台执行——连接共享 `Rc/RefCell` → `Arc/Mutex`（Send 前置，行为中性）、`chat_submit` → `std::thread` + `Task::stream`（有损进度 + oneshot 完成保证送达）、`turn_running` 冻结触库交互（完成后自动刷新）、`run_turn_with_progress` 逐块回调（whcode-app 层新增，`run_turn` 委托零改动）、`gui_executors_are_send_sync` 编译期证明；审计身份 `gui-local`（ADR-056 修订记录；FR-718/FR-624）
 
 ## Tasks（2026-11-07 追加）：品牌标识
 
@@ -2448,9 +2448,9 @@ trace_and_context 1）；fmt/clippy 零差异零告警；分层/布局/EOL/workf
 
 - [x] T352 溢写路径实验（M1 校准／ADR-012 退出条件②）：`tests/integration/test_memory_limit.rs`
   新增 `memory_limit_spill_path_experiment`（`#[ignore]` 记录器）——96MB 上限下对约 200 MB
-  数据外排序，轮询 `temp_directory` 峰值；另设「目录不存在」（DuckDB 自动创建）与
-  「路径是文件」（不可写，应报错可见）两组——**任务认知卡**：方向＝ADR-012 退出条件仅剩
-  ②（temp_directory 配置/可写性/余量与溢写路径验证）未收口，192MB 仍是「未复现失败」的
+  数据外排序，轮询 `temp_directory` 峰值；另设“目录不存在”（DuckDB 自动创建）与
+  “路径是文件”（不可写，应报错可见）两组——**任务认知卡**：方向＝ADR-012 退出条件仅剩
+  ②（temp_directory 配置/可写性/余量与溢写路径验证）未收口，192MB 仍是“未复现失败”的
   过渡基线；目标＝溢写路径有直接证据、失败不静默；判据＝峰值 > 0 且查询成功、不可写路径
   错误原文可见；非目标＝量化溢写吞吐代价、改默认值。
 - [x] T353 [P] 证据与账本（M1 校准／ADR-012）：`artifacts/memory-limit-spill-experiment.json`、
@@ -2484,7 +2484,7 @@ trace_and_context 1）；fmt/clippy 零差异零告警；分层/布局/EOL/workf
 - [x] T354 分支测试补齐（P7.1／FR-762／ADR-060 项 I）：`crates/whcode-app/src/webhooks.rs`
   补配置上限/重名/控制字符/订阅/凭据变量名/URL 形态与读取失败、正文超限截断、批上限、
   状态视图错误文本截断；`crates/whcode-store/src/webhooks.rs` 补拒绝分支、错误文本截断、
-  统计漂移、待投递越界与「表不可用即显式 IoError」；`crates/whcode-store/src/rewind.rs`
+  统计漂移、待投递越界与“表不可用即显式 IoError”；`crates/whcode-store/src/rewind.rs`
   补非法边界与坏载荷（此前该文件无测试）——**任务认知卡**：方向＝P6.4／P5 批次新增代码把
   两试点 crate 拉回 90% 线下（app 89.64%、store 89.45%），门禁红；目标＝用可达分支的真实
   测试回到线上，而不是调阈值或加豁免；判据＝`python .github/scripts/check-coverage.py`
@@ -2596,7 +2596,7 @@ trace_and_context 1）；fmt/clippy 零差异零告警；分层/布局/EOL/workf
 - [x] T366 [P] 文档与台账（P7.4／FR-793）：ADR-082（新）、ADR-013／ADR-037 修订记录、
   AGENTS.md 边界条目、CHANGELOG、`docs/guides/project-status.md`、`docs/guides/release-checklist.md`、
   计数声明——**取证（2026-11-16）**：计数／追溯／文风／EOL／ADR 限制／标准基线门禁通过。
-- [x] T367 主题与工作区配置更名（2026-11-17 用户指令「全部改为 whcode 前缀」）：zcode-day/night
+- [x] T367 主题与工作区配置更名（2026-11-17 用户指令“全部改为 whcode 前缀”）：zcode-day/night
   → whcode-day/night（冻结色值逐值不变）；`.zcode/*` → `.whcode/*`（skills／mcp.json／lsp.json／
   shell.json／webhooks.json 五处路径）；ADR-053／054／057／070／078／079 修订记录、spec／
   checklist 判据同步、guides／matrices 活文档同步；历史取证记录与 `research/`／`local/` 证据
@@ -2843,9 +2843,9 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   断言）、历史注入 `history_seeds_tool_linkage_pairs`／`history_budget_keeps_recent_tail`、
   turn 级 `second_turn_seeds_history_with_tool_linkage`；fork/export 复制链路同步补列；
   Check 480。
-## Tasks（2026-11-19 追加）：四端对等全量清零（ADR-089，用户指令「实现多种界面的功能对等」）
+## Tasks（2026-11-19 追加）：四端对等全量清零（ADR-089，用户指令“实现多种界面的功能对等”）
 
-> 范围＝对等矩阵 17 面 49 格「预留」全部清零：A 类（app 已交付、缺前端锚点）＋
+> 范围＝对等矩阵 17 面 49 格“预留”全部清零：A 类（app 已交付、缺前端锚点）＋
 > B 类（spec.* 五命令与 runtime.* 四命令能力交付）。正当排除（理由码）不动。
 > 设计与失效条件见 ADR-089。
 
@@ -2853,7 +2853,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `events::show_event`（按事件 ID、脱敏与列表同源）；CUI `events show` 与
   `session switch` 子命令接线（`switch_session` 已有）；登记表 `events.show`／
   `session.switch` 的 CUI 翻转＋矩阵再生
-  ——**任务认知卡**：方向＝CUI 不能停在「应用层已交付、接线未排期」的口头预留；
+  ——**任务认知卡**：方向＝CUI 不能停在“应用层已交付、接线未排期”的口头预留；
   目标＝`whcode events show --event`／`whcode session switch --session` 真实出数；
   判据＝CUI 测试正负路径＋surface 翻转＋矩阵行同步；非目标＝不动其他端登记。
   **取证（2026-11-20）**：提交 5aec4af；CI＝platform-verification run 44626281459
@@ -2891,7 +2891,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   specs/ 产物装载→TransitionContext／validate／analyze／converge）＋CUI/TUI/Web
   接线（Web 用预登记守卫路由翻实现）；GUI 保持 `gui_read_only_v1` 排除；
   登记翻转＋矩阵再生
-  ——**任务认知卡**：方向＝SDD 门禁从「库内函数」到「四端可执行命令」；目标＝
+  ——**任务认知卡**：方向＝SDD 门禁从“库内函数”到“四端可执行命令”；目标＝
   spec next/validate/analyze/converge/force-advance 三端真实可执行、门禁失败
   语义与审计同源；判据＝app 正负路径测试（V-201—206 对应）＋三端接线测试＋
   矩阵同步；非目标=自定义工作流配置文件装载（ADR-089 已知限制 1）。
@@ -2915,7 +2915,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   正向、新面负向）＋check_counts/traceability 同步＋CHANGELOG 与契约文档
   （cui-cli/app-service）修订
   ——**任务认知卡**：方向＝清零必须由门禁程序判定而非口头；目标＝
-  `test_frontend_parity` 扩表全绿＋矩阵无「预留」行；判据＝门禁脚本全绿＋
+  `test_frontend_parity` 扩表全绿＋矩阵无“预留”行；判据＝门禁脚本全绿＋
   计数一致；非目标=不动四态定义与理由码表。
   **取证（2026-11-21）**：矩阵 `grep -c "| 预留 |"` = 0；`cargo test -p
   whcode-tests --test frontend_parity` 通过（全 SURFACES 遍历＋登记表零预留
@@ -3221,7 +3221,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   `Emphasis`（Primary／Secondary／Ghost）三档按钮样式，填充／描边／悬停三态可见；
   ②`field_style` 输入框聚焦换底换边框；③`card_style` 内容卡与 `sidebar_panel_style`
   侧栏面板（`xl` 圆角＋1px 边框）；④侧栏条目加选中状态竖条与键位徽章；⑤顶栏常驻
-  高级面板入口；⑥对话空态给「去选择会话」按钮；⑦执行器未接入时按钮行下方显式说明
+  高级面板入口；⑥对话空态给“去选择会话”按钮；⑦执行器未接入时按钮行下方显式说明
   `not_supported`；⑧底栏改 `gui.footer`（操作提示＋主题，十三套同步），不再显示窗口
   尺寸；⑨窄窗口侧栏收窄到 `SIDEBAR_MIN`。**取证**：新增三个单测
   （`control_emphasis_levels_are_visually_distinct`／`field_style_marks_focus`／
@@ -3232,12 +3232,12 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡，见 ADR-102 §任务认知卡）
 
 - [x] T429（ADR-102／FR-711／FR-741／FR-746）GUI 侧栏与主界面功能对齐（ZCode 组织）：
-  ①侧栏不再是内部视图目录，改为「新建会话（主操作）＋会话分区（真实会话列表，可点进入对话）
-  ＋归档开关＋设置分区」；②主区顶部改视图标签行（两排文字标签），承担原侧栏的视图切换；
+  ①侧栏不再是内部视图目录，改为“新建会话（主操作）＋会话分区（真实会话列表，可点进入对话）
+  ＋归档开关＋设置分区”；②主区顶部改视图标签行（两排文字标签），承担原侧栏的视图切换；
   ③默认视图改为对话（打开即对话，ZCode 行为），侧栏目录（`sidebar_sessions`）与主区快照解耦，
-  `prepare()` 在任意视图下都刷新侧栏目录；④主区对话区改为「对话流在上、composer 固定在下」
+  `prepare()` 在任意视图下都刷新侧栏目录；④主区对话区改为“对话流在上、composer 固定在下”
   （输入框满宽，发送／取消／模型在下一行）；⑤会话操作按钮分两行（修 Plan mode 被右边界裁切）；
-  ⑥KPI 由「Sessions N · view rows M」改为「N 个会话」，去掉技术词；⑦侧栏条目去掉 1—9 键位
+  ⑥KPI 由“Sessions N · view rows M”改为“N 个会话”，去掉技术词；⑦侧栏条目去掉 1—9 键位
   数字（用户明确否定键位与界面的关联）。**取证（2026-11-23，本机实跑）**：
   `cargo clippy -p whcode-gui --all-targets -- -D warnings` 通过；`cargo test -p whcode-gui`
   47 passed（含新增 `defaults_to_chat_with_sidebar_sessions`）；`cargo build -p whcode-bin`
@@ -3248,20 +3248,20 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡，见 ADR-102 §任务认知卡）
 - [x] T430（ADR-102／FR-711／FR-741／FR-773）模型选择与添加、诊断视图迁入会话：
   ①composer 的模型由自由文本改为**下拉选择**（选项来自 LLM 执行器剖面清单）；②新增
-  「添加模型」表单（名称／协议／端点／模型标识／密钥变量名），经注入的 `ModelEditor`
+  “添加模型”表单（名称／协议／端点／模型标识／密钥变量名），经注入的 `ModelEditor`
   写面落盘到 `WHCODE_LLM_PROFILES` 或工作区 `profiles.json`（原子写：临时文件 + rename，
   写入前用 `ProviderRegistry::from_json` 同规则校验）；③`ServeLlm::from_env` 增加工作区
-  `profiles.json` 回落，否则「添加」写出的文件永远加载不到；④侧栏删除「视图」折叠目录，
+  `profiles.json` 回落，否则“添加”写出的文件永远加载不到；④侧栏删除“视图”折叠目录，
   改为**选中会话后**在主区出现的会话详情标签（事件／diff／Spec／任务等不再占全局导航）。
   **取证（2026-11-23，本机实跑）**：`cargo clippy -p whcode-gui -p whcode-bin --all-targets
   -D warnings` 通过；`cargo test -p whcode-gui` 47 passed（新增 `model_form_opens_fills_and_saves`）；
   `cargo test -p whcode-bin --bin whcode model_editor` 2 passed（追加/重名/空字段/Ollama 免密钥）；
   `cargo build -p whcode-bin` 成功，在工作区放 `profiles.json` 后 GUI 实跑截图
-  `artifacts/gui-model-picker-2026-11-23.png` 显示模型下拉已列出「本地 Ollama」、「添加模型」
+  `artifacts/gui-model-picker-2026-11-23.png` 显示模型下拉已列出“本地 Ollama”、“添加模型”
   按钮可见、侧栏无视图目录、未选会话时不出现会话详情标签。
-  **未取得**：表单「点击打开」仅由单测覆盖（`Message::OpenModelForm`），本机 PostMessage 合成
-  点击未被 iced 接受，渲染外观未经人工目视；保存后执行器注册表不热更新，界面提示「重启后出现在
-  模型列表」。
+  **未取得**：表单“点击打开”仅由单测覆盖（`Message::OpenModelForm`），本机 PostMessage 合成
+  点击未被 iced 接受，渲染外观未经人工目视；保存后执行器注册表不热更新，界面提示“重启后出现在
+  模型列表”。
   （开工前置：任务认知卡，见 ADR-102 §任务认知卡）
 - [x] T431（ADR-102／FR-711／FR-741／FR-746）细粒度对齐：尺寸规格与具体功能项：
   ①侧栏宽度改 264（ZCode `WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX`／`_MIN_WIDTH_PX` 同为 264），
@@ -3274,7 +3274,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   面板间隙 16→8。
   **取证（2026-11-23，本机实跑）**：clippy（gui＋bin，-D warnings）通过；`cargo test -p whcode-gui`
   47 passed；构建后 GUI 实跑截图 `artifacts/gui-align-2026-11-23.png`（侧栏 264、任务行右侧
-  「1 分钟前」、顶栏与状态栏各有分隔线、composer 大圆角且发送在输入框右端）。
+  “1 分钟前”、顶栏与状态栏各有分隔线、composer 大圆角且发送在输入框右端）。
   **仍与 ZCode 有差距（如实登记）**：侧栏顶部无项目切换器；任务行无悬停式行内菜单（动作在顶栏）；
   无附件／@文件／斜杠命令；无用量面板。
   （开工前置：任务认知卡，见 ADR-102 §任务认知卡）
@@ -4572,8 +4572,8 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   档位求值（非对象、语法错误、未声明档位却设地图均拒绝）。llm 91 项全绿（option_map 12 项、
   剖面校验 1 项、OpenAI 请求体应用 1 项：默认档位补丁、失效默认／无地图／未声明不补丁）。
   **续（2026-12-12，显式档位贯通）**：`LlmRequest.thinking_level` 经 `TurnRequest` 与
-  `LlmRunRequest` 贯通协议层；OpenAI 请求体升级为「显式档位在声明内生效、失效留空不补、
-  未请求取模型默认」；CUI `llm run --thinking-level <档位>` 可用，
+  `LlmRunRequest` 贯通协议层；OpenAI 请求体升级为“显式档位在声明内生效、失效留空不补、
+  未请求取模型默认”；CUI `llm run --thinking-level <档位>` 可用，
   `validate_thinking_level` 对未声明模型／未声明档位／越界显式报错（显式输入不静默丢弃）；
   Web 请求体接受 `thinking_level`。app 15、llm protocols 24、bin 195 全绿。
   **续（2026-12-13，GUI 模型级选择与档位控件）**：`GuiLlmExecutor` 增 `model_catalogue`

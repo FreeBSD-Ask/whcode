@@ -467,8 +467,8 @@ taskkill /T /F 口径）（P1）
   全线程 join 无常驻泄漏、Loom 豁免理由在案）；审批口径与 CUI `llm run` 同装配（无人值守
   决策面属 P6.3）；多语言客户端不交付——契约文档 `contracts/sdk-jsonrpc.md` 为承诺载体
   （P2；ADR-071／proposal-v3 P6.1）
-- **FR-779**: 标准基线治理：`docs/guides/standards-baseline.md` 为本仓承认的标准／框架及其现行版本、停用状态与五类判定结论的唯一事实源，并由结构门禁保护——登记行六字段齐全、「本仓判定」取值合法（已覆盖／部分覆盖／缺口／有意偏离／不适用／停用引用锚点）、「已停用与负向事实登记」在场；已停用对象（IEEE 1016-2009、IEEE 730-2014、IEEE 828-2012、ISO/IEC/IEEE 12207:2017、“MISRA Rust”、GB/T 25000.51-2019）在本仓文档中的引用同行带状态注记；门禁默认模式接入 CI，`--strict` 裸引用检查在其覆盖面落账后评估接入（P1；ADR-072／用户指令 2026-11-14 标准全景研读）
-  - 判据：Given 仓库任意工作副本，When 运行 `python .github/scripts/check-standards-baseline.py`，Then 退出码 0 且输出含「标准基线门禁通过」；When 以 `--strict` 运行，Then 停用对象裸引用（无同行注记）退出码非 0
+- **FR-779**: 标准基线治理：`docs/guides/standards-baseline.md` 为本仓承认的标准／框架及其现行版本、停用状态与五类判定结论的唯一事实源，并由结构门禁保护——登记行六字段齐全、“本仓判定”取值合法（已覆盖／部分覆盖／缺口／有意偏离／不适用／停用引用锚点）、“已停用与负向事实登记”在场；已停用对象（IEEE 1016-2009、IEEE 730-2014、IEEE 828-2012、ISO/IEC/IEEE 12207:2017、“MISRA Rust”、GB/T 25000.51-2019）在本仓文档中的引用同行带状态注记；门禁默认模式接入 CI，`--strict` 裸引用检查在其覆盖面落账后评估接入（P1；ADR-072／用户指令 2026-11-14 标准全景研读）
+  - 判据：Given 仓库任意工作副本，When 运行 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline`，Then 退出码 0 且输出含“标准基线门禁通过”；When 以 `--strict` 运行，Then 停用对象裸引用（无同行注记）退出码非 0
   - 证据：`.github/scripts/check-standards-baseline.py`；`docs/guides/standards-baseline.md`；`research/standards-alignment/`
   - 依据：用户指令 2026-11-14（标准全景研读，范围“全景含安全关键”、落地“文档＋门禁”）；ADR-072
 - **FR-780**: 会话内容检索（关键词阶段，P3.3／ADR-076）：按消息正文做大小写不敏感的
@@ -635,8 +635,8 @@ taskkill /T /F 口径）（P1）
   - 证据：`cargo test -p whcode-tools skill`、`cargo test -p whcode-app skills`、
     `cargo test -p whcode-app skill_tool`
 
-- **FR-790**: 重复调用提醒（P1.10／ADR-044 修订）：同一 turn 内「同一工具＋同一参数＋
-  **同一输出**」连续出现到第 3 次时，向模型注入一条 system 提醒并落一条
+- **FR-790**: 重复调用提醒（P1.10／ADR-044 修订）：同一 turn 内“同一工具＋同一参数＋
+  **同一输出**”连续出现到第 3 次时，向模型注入一条 system 提醒并落一条
   `ToolCallRepeated` 事件（载荷只含工具名、次数与 `output_unchanged`，**不含参数**）；
   每个指纹每 turn 至多提醒一次；跟踪表有界（≤16 条，超出丢最旧）；参数或输出变化即新
   指纹（轮询型调用不打扰）；提醒不阻断 turn、不改变终止判定

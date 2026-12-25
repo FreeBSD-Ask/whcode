@@ -78,7 +78,7 @@
   `research/zcode-comparison/`（README/overview/domain-{A..P}/actionable-gaps）；
   迁移 ADR-044 引用路径；原 `local/diff-zcode-vs-whcode.md` 保留为源稿。
 - 门禁：`cargo test -p whcode-tests --test layout`（research 白名单）、
-  `cargo test -p whcode-tests --test layering`、`python .github/scripts/check-eol.py`
+  `cargo test -p whcode-tests --test layering`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol`
   （LF + 无 BOM）。
 
 ## 7. 修订记录

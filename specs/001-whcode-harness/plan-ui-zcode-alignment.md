@@ -177,13 +177,13 @@ ADR-014 沿用），不逐条重复立项。
 - **现在证据**：主账本任务 247/248、Check 343/343（本文写作时，`check_counts` 一致）；
   main CI 六平台通道全绿（run `41923433553`）；GUI Phase 2 已交付（T248／Check 343）。
 - **将来失效条件与复审触发**：
-  - `python .github/scripts/check-frontend-budget.py` 任一批超线 → 复审该批渲染方案；
+  - `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 任一批超线 → 复审该批渲染方案；
   - desktop 预算探针（weekly schedule）任一项失守 → 复审 GUI 渲染选型与 ADR-027 预算；
   - `cargo test --locked -p whcode-tests --test frontend_parity`（契约）失败 → 复审
     登记表与矩阵一致性；
   - ZCode 基线演进（`local/zcode-src` commit 变更或上游大版本）→ 复审批次 R 勘察与
     视觉 token；判定规则＝对比新基线 UI 差异清单，非空即复审；
-  - 每批合并后 `python .github/scripts/traceability.py` 与 `check_counts.py` 不一致 →
+  - 每批合并后 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 与 `check_counts.py` 不一致 →
     当批不得结题（绑定命令，自动生效）。
 
 ---

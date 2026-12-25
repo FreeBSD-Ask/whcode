@@ -111,6 +111,6 @@
 1. `cargo test --locked -p whcode-store` 失败 ⇒ 迁移、负面控制或自动结论被破坏；
 2. `python .github/scripts/check-coverage.py` 报 store < 90% ⇒ 新路径缺行为测试（本 ADR §4
    的“现在证据”失效）；
-3. `python .github/scripts/traceability.py` 报 FR-794 断链 ⇒ 需求到验收的追溯被破坏；
+3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 报 FR-794 断链 ⇒ 需求到验收的追溯被破坏；
 4. 出现“结论自动判定被误用”的实例（同一干预在计数不变的前提下仍被判有效但实际复发）⇒
    按 §4 失效条件 1 复审本决策。

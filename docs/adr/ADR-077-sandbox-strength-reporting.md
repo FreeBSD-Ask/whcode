@@ -128,7 +128,7 @@ ADR-015 式隔离 crate 的汇编例外，二者都涉及“引入 unsafe 面”
     同批复审本 ADR 与 `docs/matrices/runtime-inventory.md`；
   - `grep -rn "unsafe" crates/` 出现新条目，或 `Cargo.toml` 新增 Win32 绑定依赖 →
     本 ADR §2 的事实链失效，必须重开（很可能就是 OS 隔离批次的起点）；
-  - `python .github/scripts/check-code-scanning.py` 出现沙箱相关 open 告警 → 修复后重推。
+  - `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning` 出现沙箱相关 open 告警 → 修复后重推。
 
 ## 9. 文献依据（标准研读记录，§1.6 口径）
 

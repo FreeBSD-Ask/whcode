@@ -1,6 +1,6 @@
 # 融洽性审计：形式理论 Γ、模型 M 与三阶段计算
 
-**建立**：2026-11-17（ADR-085） | **强制级**：`pre` 阶段为开工前置门禁；`mid`／`end` 为记录型，连续两个批次无新增反例后硬化 | **判据**：`python .github/scripts/coherence.py`
+**建立**：2026-11-17（ADR-085） | **强制级**：`pre` 阶段为开工前置门禁；`mid`／`end` 为记录型，连续两个批次无新增反例后硬化 | **判据**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence`
 
 本文定义一件事：把规则体系当作形式理论，把仓库当作模型，逐条计算哪些条款当前被满足，
 把不满足的条款登记成反例。它不把规则说成形式系统，而是把规则中**本来就可判定的那一部分**
@@ -72,10 +72,10 @@ evaluator = "direct:fr_closure"  # direct:* / delegate:* / registered:*
 命令：
 
 ```powershell
-python .github/scripts/coherence.py --phase pre
-python .github/scripts/coherence.py --phase mid --independent
-python .github/scripts/coherence.py --phase end --strict
-python .github/scripts/coherence.py --ledger-check
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid --independent
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase end --strict
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --ledger-check
 ```
 
 报告写入 `artifacts/coherence/run-<phase>-<UTC 时间戳>.json`（默认不入库，属运行证据）。
@@ -136,7 +136,7 @@ FR-794／FR-795 把同一套判定搬进产品：执行前对要求—检查点�
 
 产品实现边界：domain／store／app／turn／Web 已接线（T373—T374）；`view.coherence` 读面四端
 均已交付（CUI 经命令面 `not_supported` 语义排除、TUI 键 `0`、GUI 视图、Web
-`GET /api/coherence`，T392—T393／ADR-085），登记表全表零「预留」。反例不自动进入发现台账
+`GET /api/coherence`，T392—T393／ADR-085），登记表全表零“预留”。反例不自动进入发现台账
 （与 CLI 台账分离是设计取舍）。未完成部分按任务清单登记，不宣称已交付。
 
 ## 8. 正负和解
@@ -150,8 +150,8 @@ FR-794／FR-795 把同一套判定搬进产品：执行前对要求—检查点�
 
 ## 9. 复审触发（绑定命令）
 
-1. `python .github/scripts/coherence.py --phase pre` 失败且原因不是规则漂移 ⇒ 复审求值语义。
-2. `python .github/scripts/coherence.py --ledger-check` 失败 ⇒ 复审台账字段与销号纪律。
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` 失败且原因不是规则漂移 ⇒ 复审求值语义。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --ledger-check` 失败 ⇒ 复审台账字段与销号纪律。
 3. 连续两个批次的 `mid`／`end` 报告无新增反例，且人工审计也未发现不一致 ⇒ 复审是否把
    `mid`／`end` 升为硬门禁。
 4. 规则源新增无法归入 A1—A9 的硬约束 ⇒ 先改公理体系，再改脚本。
@@ -183,5 +183,5 @@ A1 组承接证据索引、作用域、降级与样本规则；A2 组承接判�
 
 七条中 1、2、5、6 由求值器直接判定；3、4、7 属不可完全判定项，登记为 `registered`，
 补偿控制分别是证据态升降级规则、ADR-025 的多样本纪律与 ADR-027／042 的探针复核。
-补充满意的判据是：`python .github/scripts/coherence.py --phase mid` 的对应条目转为满足，
+补充满意的判据是：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 的对应条目转为满足，
 且台账中相应条目按退出条件销号。

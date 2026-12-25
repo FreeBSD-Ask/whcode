@@ -53,7 +53,7 @@
    缓存**只省时间**：工具链与载荷的 SHA256 与字节数校验仍由脚本逐次执行，校验失败照旧
    中止。`actions/cache` 取 v6.1.0（固定 SHA，入 `action-versions.json`）。
    **首轮实测后撤回 `target`**（2026-11-16，见 §4）：Cargo 缓存含 `target` 时体积
-   2.70 GB（amd64）／2.30 GB（arm64），触犯 §5 的「单键 >2 GB 即撤回」；现只缓存
+   2.70 GB（amd64）／2.30 GB（arm64），触犯 §5 的“单键 >2 GB 即撤回”；现只缓存
    `~/.cargo/registry` 与 `~/.cargo/git`。将来做有界 target 缓存须先在日志里取到
    `target/debug/{deps,build,incremental,.fingerprint}` 的体积分布（工作流内已有诊断步）。
 3. **`extreme_scale` 周期专项（C）**：windows、windows-arm64、FreeBSD 三条通道的全量
@@ -126,8 +126,8 @@
 
 | 判据 | 绑定命令 | 不满足时 |
 |---|---|---|
-| 并发组含 workflow／ref／event，且仅 push／PR 取消 | `python .github/scripts/check-workflows.py` | 红灯，修工作流 |
-| 缓存键绑定版本／`Cargo.lock`／工具链 | `python .github/scripts/check-actions.py`＋人工核对键串 | 红灯，修键 |
+| 并发组含 workflow／ref／event，且仅 push／PR 取消 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` | 红灯，修工作流 |
+| 缓存键绑定版本／`Cargo.lock`／工具链 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions`＋人工核对键串 | 红灯，修键 |
 | 缓存确实省时 | 首轮运行日志：命中记录与测试步时长 | **省时 <2 分钟或单键 >2 GB ⇒ 移除该缓存并登记**（2026-11-16 已按此撤回 `target`：2.70 GB／2.30 GB） |
 | push 路径不再跑 `extreme_scale` | `grep -n "skip extreme_scale" .github/workflows/platform-verification.yml`（三处） | 红灯 |
 | 周期专项存在且两平台 | `grep -n "extreme-scale" .github/workflows/platform-verification.yml` | 红灯 |
@@ -174,13 +174,13 @@
 
 ## 8. 失效条件与复审触发
 
-- **绑定命令**：`python .github/scripts/check-actions.py --online` 报告缓存 action 不再是
+- **绑定命令**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions --online` 报告缓存 action 不再是
   最新 release ⇒ 复审本 ADR 的 action 版本与键格式；
 - **绑定命令**：`grep -c "skip extreme_scale" .github/workflows/platform-verification.yml`
   不等于 3 ⇒ 三条通道不再一致，复审决策 3；
 - **绑定命令**：仓库缓存总量接近 10 GB（`gh api /repos/{owner}/{repo}/actions/caches`
   求和）或出现驱逐告警 ⇒ 复审决策 2（先降键粒度、再撤 target 缓存）；
-- **绑定命令**：`python .github/scripts/check-workflows.py` 失败 ⇒ 复审 §2 的 if／needs
+- **绑定命令**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` 失败 ⇒ 复审 §2 的 if／needs
   组合（GitHub 对 `needs` 跳过语义的变更会首先在这里暴露）；
 - 若 Windows 测试步在无缓存命中时也降到 8 分钟以下（说明 `extreme_scale` 不再是主要
   成本），或 1M 夹具改为增量生成，则决策 3 的前提消失，应复审是否恢复 push 期运行；

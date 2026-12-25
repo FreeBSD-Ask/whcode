@@ -2458,7 +2458,7 @@ mod tests {
                 entry.support(frontend)
             );
         }
-        // 全表零预留：任何面的任何前端都不得停在「预留」（ADR-032 缺口语义）。
+        // 全表零预留：任何面的任何前端都不得停在“预留”（ADR-032 缺口语义）。
         for entry in SURFACES {
             for frontend in [
                 FrontendId::Cui,

@@ -77,10 +77,10 @@ Goal 命令、动态工作流、插件市场、移动远控等面。既有研究
 ## 6. 复审触发
 
 1. `git -C local/zcode-src log -1 --format=%H` 不等于 `a4b44451...`，或出现 `v4.1` 标签 ⇒ 复审基线与清单。
-2. `python .github/scripts/traceability.py` 报告新增 FR 缺任务或 Check ⇒ 先补账本再实施。
-3. `python .github/scripts/coherence.py --phase pre` 出现未登记反例 ⇒ 停止该批，登记或修复。
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 报告新增 FR 缺任务或 Check ⇒ 先补账本再实施。
+3. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre` 出现未登记反例 ⇒ 停止该批，登记或修复。
 4. `docs/guides/zcode4-alignment.md` 的矩阵出现未登记差距 ⇒ 该批不得勾 Check。
-5. `python .github/scripts/check-frontend-budget.py` 或 GUI 探针失败 ⇒ 复审布局实现与预算。
+5. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget` 或 GUI 探针失败 ⇒ 复审布局实现与预算。
 
 ## 7. 修订记录
 

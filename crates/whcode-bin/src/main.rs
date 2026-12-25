@@ -507,7 +507,7 @@ fn gui_command(args: &[String]) -> ExitCode {
         llm_executor: llm_executor.map(|item| {
             std::sync::Arc::new(item) as std::sync::Arc<dyn whcode_gui::GuiLlmExecutor>
         }),
-        // ADR-102 第六批「仍缺」项收口：注入工作区文件索引，使「@ 文件」可用
+        // ADR-102 第六批“仍缺”项收口：注入工作区文件索引，使“@ 文件”可用
         // （有界遍历、跳过构建/版本控制目录、不跟随符号链接）。
         file_index: Some(std::rc::Rc::new(
             crate::file_index::WorkspaceFileIndex::new(&workspace),
@@ -565,7 +565,7 @@ fn gui_command(args: &[String]) -> ExitCode {
 struct FrontendParts {
     theme: whcode_tui::Theme,
     texts: whcode_domain::i18n::I18n,
-    /// 工作区目录名（GUI 侧栏「项目」分区显示）。
+    /// 工作区目录名（GUI 侧栏“项目”分区显示）。
     workspace_name: String,
     /// 工作区路径（GUI 模型写面定位 `profiles.json`）。
     workspace: std::path::PathBuf,

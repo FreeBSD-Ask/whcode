@@ -84,7 +84,7 @@
   workspace gate NO-GO 的唯一根因（GUI 系统依赖缺失）；将来失效条件＝vmactions 镜像/
   端口策略变更或 Actions 配额不可接受时回到手工触发（须新 ADR）。**复审触发**（绑定
   命令＋判定）：`gh run list --workflow=platform-verification.yml` 中 `platform-freebsd` 连续两次非 VM
-  引导性失败，或 `python .github/scripts/check-workflows.py` 不再覆盖 FreeBSD job
+  引导性失败，或 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` 不再覆盖 FreeBSD job
   语义时，复审本修订。
 - **2026-11-03（用户指令：NetBSD/OpenBSD 仅支持 SSH 远程开发——如在 Windows/FreeBSD
   SSH 到 NetBSD/OpenBSD；同日追加：DragonFly 同待遇）**：三平台的支持定位收敛为
@@ -111,7 +111,7 @@
   cargo check）；现在＝NetBSD SSH GO、OpenBSD/DragonFly rust<MSRV 阻塞
   （run 41481740766）；将来失效＝用户撤回指令，或三平台上游 rust ≥ MSRV 且需要
   原生证据时恢复原生通道（新修订）。**复审触发**（绑定命令＋判定）：
-  `python .github/scripts/check-eol.py` 之外，检查 `artifacts/ssh-acceptance/` 中
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol` 之外，检查 `artifacts/ssh-acceptance/` 中
   `openbsd-client.txt`／`dragonfly-client.txt` 阻塞记录：若 OpenBSD/DragonFly CI
   job 出现非“工具链低于 MSRV”的失败（`gh run view <run> --json jobs --jq`），或
   GitHub Actions 的 `vmactions/openbsd-vm`／`cross-platform-actions` 镜像不再提供时，
@@ -121,12 +121,12 @@
   amd64，变的只是工具链落点（LLVM 系列：rustc gnullvm ＋ llvm-mingw 的 clang／lld）。
   旧 msvc 三元组保留为回退通道，不进验收结论；ARM64 交付目标（ADR-043）本轮不切，
   登记为后续修订。**代价与承担者**：开发机与 CI 各需安装 llvm-mingw（固定版本＋SHA256，
-  `python .github/scripts/setup-windows-llvm.py`），由平台矩阵负责人承担版本漂移风险。
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm`），由平台矩阵负责人承担版本漂移风险。
   **三重时间**：过去＝D-01 的“Windows 只用 msvc”（2026-10-21）与 ADR-069 的 1.100.0 锁定；
   现在＝ADR-073 §3 的尖峰证据（全工作区构建、测试 1205 通过、clippy 零告警、两次链接哈希
   一致、DuckDB v2.0.0 运行）；将来失效＝上游弃用 gnullvm 目标或 llvm-mingw 不可得时回退
   msvc 并重开 ADR。**复审触发**（绑定命令＋判定）：`rustup target list | grep
-  x86_64-pc-windows-gnullvm` 无输出，或 `python .github/scripts/setup-windows-llvm.py` 的
+  x86_64-pc-windows-gnullvm` 无输出，或 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm` 的
   SHA256 校验失败且上游版本表不再含 20261104 时，复审本修订。
 
 - **2026-11-15（ADR-074）**：ARM64 交付目标的三元组同步换为 `aarch64-pc-windows-gnullvm`
@@ -159,8 +159,8 @@
 - “延后”**不等于**“已支持”或“已放弃”：不得在 README、发行说明或对外材料中声称 BSD 可用；
 - 不得把 Windows 的实测数字外推为其他平台结论（G-01）；
 - 恢复任一平台时，必须补齐：构建与依赖记录（含 DuckDB 引擎版本）、数据库冒烟四步、TUI 或 CUI 可运行证据、以及该平台的性能分位数——缺一不得宣称通过。
-- **2026-11-17（用户指令：release 出 FreeBSD 包，ADR-083）**：FreeBSD 在「完整平台
-  证据通道（硬门禁）」之上扩展为**构建交付目标**——`build-release.yml` 新增
+- **2026-11-17（用户指令：release 出 FreeBSD 包，ADR-083）**：FreeBSD 在“完整平台
+  证据通道（硬门禁）”之上扩展为**构建交付目标**——`build-release.yml` 新增
   `package-freebsd` lane（tag／手动触发），产出 `whcode-<v>-freebsd-amd64.tar.gz`＋
   `.sha256`，VM 内仓库外安装验证与 TUI/Web 冒烟后挂 GitHub Release。**验收目标仍是
   Windows 11 amd64**，FreeBSD 证据身份与硬门禁语义不变；NetBSD/OpenBSD/DragonFly

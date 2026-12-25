@@ -2996,7 +2996,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::ParseError);
         assert!(
             err.message.contains("仅允许 CERTIFICATE"),
-            "非 CERTIFICATE 块必须报「仅允许 CERTIFICATE」"
+            "非 CERTIFICATE 块必须报“仅允许 CERTIFICATE”"
         );
         assert_eq!(std::fs::read(paths.builtin_ca()).expect("读取"), original);
 

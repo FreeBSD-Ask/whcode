@@ -231,11 +231,11 @@ Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正
 
 ## 10. 复审触发（绑定命令）
 
-1. `python .github/scripts/check_counts.py` 与 `python .github/scripts/traceability.py` 不再是
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 与 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 不再是
    “counts consistent／无断链” ⇒ 公理 A03／D07 的判定程序失效，先修复门禁再引用本指南。
-2. `python .github/scripts/check-adr-limits.py` 或 `check-standards-baseline.py` 失败 ⇒
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` 或 `check-standards-baseline.py` 失败 ⇒
    F02／F03／F06 的锚点漂移，重跑第 2 节映射。
-3. 新增或修改 Check 条目后，`python .github/scripts/coherence.py --phase mid` 出现未登记反例 ⇒
+3. 新增或修改 Check 条目后，`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 出现未登记反例 ⇒
    D05／C03 仍未闭合，按台账六字段登记。
 4. 规则源新增无法归入表中 45 条的硬约束 ⇒ 先改本表与可执行子集，再改脚本。
 5. 本指南一年未被任何批次引用，或用户判定它未改变任何开工或收口决策 ⇒ 降级为分析文档。

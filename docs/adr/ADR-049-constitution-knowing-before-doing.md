@@ -73,7 +73,7 @@
 
 ## 5. 复审触发
 
-1. `python .github/scripts/check-knowing-first.py` 失败即复审；该命令被删除、改名或退出码语义
+1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first` 失败即复审；该命令被删除、改名或退出码语义
    变化同样触发复审（命令失效即触发，不以日期判断）。
 2. 连续两个变更批次中认知卡没有改变任何开工决策（记录于批次复盘）即复审本原则的效力。
 3. 用户判定本原则为空壳（要求无法拦截实际开工行为）即删除或降级，改以指南建议承载。

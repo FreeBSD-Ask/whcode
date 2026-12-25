@@ -98,7 +98,7 @@
   ADR-037 原决策只要求“单一入口”，未约束命名；现在＝`ci.yml` 在 AGENTS、指南、矩阵与
   徽章等多处引用，读者无法从名字判断用途（用户 2026-11-07 判定）；将来失效条件＝
   Actions 对工作流文件数或命名施加限制，或职责再次拆分时，复审本修订。**复审触发**
-  （绑定命令＋判定）：以下任一成立即复审——①`python .github/scripts/check-workflows.py`
+  （绑定命令＋判定）：以下任一成立即复审——①`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows`
   失败；②`gh run list --workflow=platform-verification.yml --limit 1` 返回空（说明路径与
   远端不一致）；③`git grep -l 'workflows/ci.yml' -- ':!CHANGELOG.md' ':!docs/adr' ':!specs'`
   命中活动文档（说明改名未同步）。
@@ -111,5 +111,5 @@
   最近一次代码提交的运行——这是“测试证据按代码变更产生”，不是“按推送产生”。
   ③ **`extreme_scale` 与 NetBSD 按周期产生证据**：前者每周 schedule／dispatch 专项覆盖
   amd64＋ARM64，后者每周专项覆盖；两者的失败仍然是红，只是发现延迟最长 7 天（ADR-082
-  §7 登记）。**复审触发**：`python .github/scripts/check-workflows.py` 失败，或任一
+  §7 登记）。**复审触发**：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows` 失败，或任一
   纯文档推送的 run 出现五平台 job（说明分流失效）时，复审本条。

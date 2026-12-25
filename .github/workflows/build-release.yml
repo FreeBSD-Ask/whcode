@@ -14,7 +14,7 @@
 #     Windows 11 amd64，ADR-013）。
 #
 # 第四条 lane（ADR-083，2026-11-17 用户批准）：package-freebsd（ubuntu-latest 宿主＋
-# vmactions/freebsd-vm）——FreeBSD 在「完整平台证据通道（硬门禁）」之上扩展为构建交付
+# vmactions/freebsd-vm）——FreeBSD 在“完整平台证据通道（硬门禁）”之上扩展为构建交付
 # 目标：rustup 1.100.1＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
 # → package-freebsd.sh 打包 tar.gz＋安装验证（仓库外解包三条命令）＋TUI/Web 冒烟；
 # 结论不作验收，证据身份为 vmactions QEMU（与平台通道同源）。

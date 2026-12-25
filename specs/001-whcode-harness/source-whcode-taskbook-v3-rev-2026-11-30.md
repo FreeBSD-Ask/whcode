@@ -233,7 +233,7 @@ Rust 工具（建议名 `xtask` 或 `whcode-dev`，最终名以 ADR 为准），
 - [ ] `requirements-dev.txt` 不含 `duckdb`；CI 两处 `pip install duckdb==2.0.0` 删除。
 - [ ] 两个 benchmark 脚本不再导入 Python DuckDB 模块，改由 CLI 或 Rust 生成夹具。
 - [ ] 新增契约测试通过，且能对故意植入的 Python 数据库调用报红（失败路径测试）。
-- [ ] `python .github/scripts/check-eol.py`、`check-docs-style.py`、`check_counts.py`、
+- [ ] `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol`、`check-docs-style.py`、`check_counts.py`、
       `traceability.py` 全绿（非数据库门禁不受影响）。
 
 ## 5. TB-04：CodeQL 必须覆盖 Rust
@@ -262,8 +262,8 @@ Rust 工具（建议名 `xtask` 或 `whcode-dev`，最终名以 ADR 为准），
 ### 5.3 验收判据
 
 - [ ] `codeql.yml` 的矩阵包含 `rust`，`build-mode: none`，`queries: security-extended`。
-- [ ] `python .github/scripts/check-actions.py` 与 `check-workflows.py` 通过。
-- [ ] `python .github/scripts/check-code-scanning.py` 返回 GO（0 open）。
+- [ ] `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions` 与 `check-workflows.py` 通过。
+- [ ] `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning` 返回 GO（0 open）。
 - [ ] 最近一次 CodeQL 运行的 rust job 为 success，运行号写入证据。
 - [ ] 若移除或替换 rust 语言，必须先有用户批准与 ADR 修订。
 
