@@ -150,7 +150,9 @@ pub use runtime_state::{
     RuntimeStateRow, get as get_runtime_state, list as list_runtime_states,
     set_enabled as set_runtime_enabled, set_installed as set_runtime_installed,
 };
-pub use schema::{STORE_SCHEMA_VERSION, TABLE_COUNT, apply_migrations, checksum, schema_version};
+pub use schema::{
+    STORE_SCHEMA_VERSION, TABLE_COUNT, apply_migrations, checksum, migration_count, schema_version,
+};
 pub use service::WriterService;
 pub use smoke::{SMOKE_STEPS, SmokeReport, SmokeStep, engine_version};
 pub use tasks::{

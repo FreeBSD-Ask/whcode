@@ -55,6 +55,13 @@ pub const STORE_SCHEMA_VERSION: u32 = 50;
 /// 正式表数量（含 `schema_migrations`）。
 pub const TABLE_COUNT: usize = 27;
 
+/// 迁移文件数（`schema_migrations` 表的预期行数）。迁移号不连续（0027 后直接 0050），
+/// 记录数不等于 [`STORE_SCHEMA_VERSION`]；测试与诊断应以此为准。
+#[must_use]
+pub fn migration_count() -> i64 {
+    i64::try_from(MIGRATIONS.len()).unwrap_or(i64::MAX)
+}
+
 const MIGRATION_0001: &str = include_str!("../migrations/0001_initial.sql");
 const MIGRATION_0002: &str = include_str!("../migrations/0002_event_trace_indexes.sql");
 const MIGRATION_0003: &str = include_str!("../migrations/0003_query_indexes.sql");

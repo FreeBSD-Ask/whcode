@@ -105,7 +105,7 @@ fn fresh_workspace_migrates_to_current_and_reruns_idempotently() {
     assert_eq!(table_count(&conn) as usize, whcode_store::TABLE_COUNT);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION),
+        whcode_store::migration_count(),
         "每个 schema 版本恰一行记录"
     );
 
@@ -113,7 +113,7 @@ fn fresh_workspace_migrates_to_current_and_reruns_idempotently() {
     assert_eq!(duplicate, first);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION),
+        whcode_store::migration_count(),
         "重复应用不得重复写入迁移记录"
     );
 
@@ -177,7 +177,7 @@ fn v1_workspace_upgrades_to_current_and_preserves_data() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION),
+        whcode_store::migration_count(),
         "跨版本升级应补齐全部迁移记录"
     );
     assert_eq!(event_count(&conn), 1, "升级不得丢失既有数据");
@@ -370,7 +370,7 @@ fn v3_workspace_upgrades_to_v4_and_sequence_is_ready() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION)
+        whcode_store::migration_count()
     );
 
     // v4 的产出：会话 ID 序列可用且单调；旧数据不受影响。
@@ -414,7 +414,7 @@ fn v4_migration_is_idempotent_against_existing_sequence() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION)
+        whcode_store::migration_count()
     );
 
     let after: i64 = conn
@@ -469,7 +469,7 @@ fn v4_workspace_upgrades_to_v5_and_stage_column_is_backfilled() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION)
+        whcode_store::migration_count()
     );
 
     // v5 产出：stage 列存在且既有行回填默认值（DuckDB ALTER 限制：可空列 + UPDATE）。
@@ -529,7 +529,7 @@ fn v5_workspace_upgrades_to_v6_and_payload_becomes_native_variant() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION),
+        whcode_store::migration_count(),
         "全量迁移记录必须写入"
     );
     assert_eq!(event_count(&conn), 1, "升级不得丢失既有事件");
@@ -645,7 +645,7 @@ fn v6_workspace_upgrades_to_v7_and_json_columns_become_native_variant() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION),
+        whcode_store::migration_count(),
         "全量迁移记录必须写入"
     );
 
@@ -823,7 +823,7 @@ fn v7_workspace_gains_usage_anchor_table() {
     assert_eq!(version, whcode_store::STORE_SCHEMA_VERSION);
     assert_eq!(
         migration_rows(&conn),
-        i64::from(whcode_store::STORE_SCHEMA_VERSION)
+        whcode_store::migration_count()
     );
     let sessions: i64 = conn
         .query_row("SELECT COUNT(*) FROM sessions", [], |row| row.get(0))
