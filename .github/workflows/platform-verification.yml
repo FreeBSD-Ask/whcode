@@ -281,11 +281,13 @@ jobs:
         if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
         shell: bash
         run: |
-          rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
-            --component rustfmt --component clippy
-          # ARM64 lane 主机为 aarch64：装 aarch64-gnullvm 原生宿主工具链（Tier 2 with Host Tools）
+          # 按宿主架构安装：x86_64 工具链在 aarch64 主机上不可运行（rustup 直接拒绝），
+          # ARM64 lane 只装 aarch64-gnullvm 原生宿主工具链（Tier 2 with Host Tools，ADR-141）。
           if [ "${{ matrix.platform }}" = "windows-arm64" ]; then
             rustup toolchain install 1.101.0-aarch64-pc-windows-gnullvm --profile minimal \
+              --component rustfmt --component clippy
+          else
+            rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
               --component rustfmt --component clippy
           fi
 
