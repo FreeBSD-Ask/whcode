@@ -130,7 +130,7 @@ fn load_registry(root: &Path) -> Result<(Vec<Surface>, Vec<Capability>), String>
         Some(_) => {
             return Err(format!(
                 "{REGISTRY_PATH} 的 schema_version 必须为 1 或 2（schema v2 增 disposition／不提供理由码，D-004-01）"
-            ))
+            ));
         }
         None => return Err(format!("{REGISTRY_PATH} 缺少 schema_version")),
     }
@@ -245,10 +245,7 @@ fn validate_surface(surface: &Surface, licenses: &BTreeSet<String>) -> Vec<Strin
     if !DISPOSITIONS.contains(&disposition) {
         failures.push(format!("{label}：disposition 非法 {disposition}"));
     }
-    let has_not_provided = surface
-        .end_states
-        .iter()
-        .any(|state| state == "不提供");
+    let has_not_provided = surface.end_states.iter().any(|state| state == "不提供");
     if has_not_provided || surface.alignment == "不提供" {
         if !matches!(disposition, "删除" | "转底层支持") {
             failures.push(format!(
@@ -819,6 +816,9 @@ mod tests {
             batch: "B-01".to_string(),
             target: "FR-815／T444／Check 516".to_string(),
             review: "命令注册表变化".to_string(),
+            disposition: String::new(),
+            not_provided_reason: String::new(),
+            approval: String::new(),
         }
     }
 

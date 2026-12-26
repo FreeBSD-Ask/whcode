@@ -1,19 +1,19 @@
 //! `toolchain-no-python` 门禁（T457／FR-828／ADR-107）：CI 工作流中不得出现**未登记**的
 //! Python 执行路径。
 //!
-//! 迁移期允许部分工作流继续调用 Python（登记在 `REGISTERED`，逐项写明原因与退出条件）；
-//! 新增工作流或既有工作流新增 Python 步骤即失败。扫描只看命令位置（`run:` 或脚本块首
-//! 词），注释、包名（如 `pkg install python3`）与 `echo python` 不算执行。
+//! 登记表 `REGISTERED` 在迁移完成后为空：2026-12-26 复核确认全部工作流无 Python 执行，
+//! `platform-verification.yml` 的迁移缺口登记已随之收缩。若将来某工作流确需迁移期例外，
+//! 在 `REGISTERED` 逐项写明原因与退出条件；新增工作流或既有工作流新增 Python 步骤即失败。
+//! 扫描只看命令位置（`run:` 或脚本块首词），注释、包名（如 `pkg install python3`）与
+//! `echo python` 不算执行。
 //!
 //! 防复活：单元测试含植入样本（`run: python3 foo.py` 必须被抓到，注释样本必须放过）。
 
 use std::path::Path;
 
-/// 迁移期仍调用 Python 的工作流及其原因。每项移除须随对应脚本迁移批次同步收缩。
-const REGISTERED: &[(&str, &str)] = &[(
-    "platform-verification.yml",
-    "benchmarks 测量与 GUI 探针未迁 Rust",
-)];
+/// 迁移期仍调用 Python 的工作流及其原因；迁移完成后为空。每项移除须随对应脚本迁移批次
+/// 同步收缩，新增例外须写明原因与退出条件。
+const REGISTERED: &[(&str, &str)] = &[];
 
 /// 判断一行是否在命令位置执行 Python（`python`／`python3`／`py`／`pip`／`pip3`）。
 ///
@@ -97,10 +97,14 @@ pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
         println!("提示：{name} 已登记为 Python 迁移缺口，但当前未检出 Python 执行；可收缩登记。");
     }
     if code == 0 {
-        println!(
-            "Python 执行路径门禁通过：{} 个工作流登记为迁移缺口，无未登记执行",
-            REGISTERED.len()
-        );
+        if REGISTERED.is_empty() {
+            println!("Python 执行路径门禁通过：无迁移缺口登记，工作流中无 Python 执行");
+        } else {
+            println!(
+                "Python 执行路径门禁通过：{} 个工作流登记为迁移缺口，无未登记执行",
+                REGISTERED.len()
+            );
+        }
     } else {
         println!(
             "Python 执行路径门禁失败：{} 个工作流存在未登记执行；登记缺口 {} 个",
