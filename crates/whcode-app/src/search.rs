@@ -181,4 +181,59 @@ mod tests {
         .expect_err("空搜索词必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
     }
+
+    /// FR-746：排序检索返回“是否真的按相关度排序”的布尔信号，并对搜索词做同一套有界校验。
+    #[test]
+    fn ranked_search_reports_ranking_signal_and_validates_needle() {
+        let conn = fixture();
+        let session = create_session(&conn, "排序目标", None, "active", 1_000).expect("建会话");
+        insert_message(&conn, "M-R1", &session.id, "alpha beta gamma");
+        insert_message(&conn, "M-R2", &session.id, "alpha only");
+        let actor = actor_with_all_capabilities("t");
+        let (hits, _ranked) = search_session_content_ranked(
+            &conn,
+            &DefaultPolicy,
+            &actor,
+            &ContentSearchQuery {
+                needle: "alpha".to_string(),
+                limit: 10,
+            },
+            true,
+        )
+        .expect("排序检索");
+        assert_eq!(hits.len(), 2, "两条命中都必须返回");
+        for needle in ["", "   "] {
+            assert_eq!(
+                search_session_content_ranked(
+                    &conn,
+                    &DefaultPolicy,
+                    &actor,
+                    &ContentSearchQuery {
+                        needle: needle.to_string(),
+                        limit: 10,
+                    },
+                    false,
+                )
+                .expect_err("空搜索词必须拒绝")
+                .code,
+                ErrorCode::InvalidState
+            );
+        }
+        let too_long = "x".repeat(MAX_SEARCH_NEEDLE_CHARS + 1);
+        assert_eq!(
+            search_session_content_ranked(
+                &conn,
+                &DefaultPolicy,
+                &actor,
+                &ContentSearchQuery {
+                    needle: too_long,
+                    limit: 10,
+                },
+                false,
+            )
+            .expect_err("超长搜索词必须拒绝")
+            .code,
+            ErrorCode::InvalidState
+        );
+    }
 }

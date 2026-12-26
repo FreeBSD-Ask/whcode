@@ -342,4 +342,59 @@ mod tests {
             ErrorCode::InvalidState
         );
     }
+
+    /// 负面控制：未知状态／未知关闭原因在应用层即拒绝；合法状态但记录不存在时进入存储层报错。
+    #[test]
+    fn move_and_recurrence_reject_unknown_values() {
+        let conn = fixture();
+        let actor = actor_with_all_capabilities("tester");
+        assert_eq!(
+            move_finding(&conn, &DefaultPolicy, &actor, "F-1", 1, "bogus", None, 0)
+                .expect_err("未知状态必须拒绝")
+                .code,
+            ErrorCode::InvalidState
+        );
+        assert_eq!(
+            move_finding(
+                &conn,
+                &DefaultPolicy,
+                &actor,
+                "F-1",
+                1,
+                "dismissed",
+                Some("bogus"),
+                0
+            )
+            .expect_err("未知关闭原因必须拒绝")
+            .code,
+            ErrorCode::InvalidState
+        );
+        assert!(
+            move_finding(
+                &conn,
+                &DefaultPolicy,
+                &actor,
+                "F-missing",
+                1,
+                "fixed",
+                None,
+                0
+            )
+            .is_err(),
+            "记录不存在不得静默成功"
+        );
+        assert!(
+            record_finding_recurrence(
+                &conn,
+                &DefaultPolicy,
+                &actor,
+                "F-missing",
+                1,
+                Some("  pattern  "),
+                0
+            )
+            .is_err(),
+            "记录不存在不得静默成功"
+        );
+    }
 }

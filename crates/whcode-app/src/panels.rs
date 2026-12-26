@@ -702,4 +702,82 @@ mod tests {
     fn skills_panel_without_workspace_is_empty() {
         assert_eq!(skills_panel(None), SkillsPanel::default());
     }
+
+    fn temp_workspace(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("whcode-panels-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建工作区");
+        dir
+    }
+
+    #[test]
+    fn skills_panel_lists_skills_and_keeps_bad_entries_as_warnings() {
+        let workspace = temp_workspace("skills");
+        let good = workspace.join(".whcode").join("skills").join("demo");
+        std::fs::create_dir_all(&good).expect("建技能目录");
+        std::fs::write(
+            good.join("SKILL.md"),
+            "---\nname: demo\ndescription: 演示技能\n---\n\n正文\n",
+        )
+        .expect("写技能");
+        let broken = workspace.join(".whcode").join("skills").join("broken");
+        std::fs::create_dir_all(&broken).expect("建坏技能目录");
+        std::fs::write(broken.join("SKILL.md"), "没有 frontmatter\n").expect("写坏技能");
+
+        let panel = skills_panel(Some(&workspace));
+        assert_eq!(panel.skills.len(), 1, "坏技能跳过但不得中断扫描");
+        assert_eq!(panel.skills[0].name, "demo");
+        assert!(panel.skills[0].issues.is_empty(), "无引用问题");
+        assert!(
+            panel
+                .warnings
+                .iter()
+                .any(|warning| warning.contains("broken")),
+            "坏技能必须留诊断：{:?}",
+            panel.warnings
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn mcp_panel_lists_configured_servers_with_transport_and_state() {
+        let workspace = temp_workspace("mcp");
+        let dir = workspace.join(".whcode");
+        std::fs::create_dir_all(&dir).expect("建配置目录");
+        std::fs::write(
+            dir.join("mcp.json"),
+            r#"{"servers":[
+                {"name":"web","url":"https://example.invalid/mcp"},
+                {"name":"local","command":"mcp-server","enabled":false}
+            ]}"#,
+        )
+        .expect("写 MCP 配置");
+        let conn = migrated();
+        let panel = mcp_panel(Some(&workspace), &conn, Some("S-1")).expect("面板");
+        assert!(panel.configured);
+        assert_eq!(panel.servers.len(), 2, "按配置顺序列出");
+        assert_eq!(panel.servers[0].name, "web");
+        assert_eq!(panel.servers[0].transport, "http");
+        assert_eq!(
+            panel.servers[0].status,
+            McpStatus::Configured,
+            "已启用且无调用记录＝已配置"
+        );
+        assert_eq!(panel.servers[1].transport, "stdio");
+        assert!(!panel.servers[1].enabled);
+        assert_eq!(panel.servers[1].status, McpStatus::Disabled);
+        assert!(panel.servers[1].tools.is_empty());
+        assert!(panel.error.is_none(), "无降级不得伪造诊断");
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn stable_tool_set_dedupes_keeping_first_order() {
+        assert_eq!(
+            stable_tool_set(vec!["b".to_string(), "a".to_string(), "b".to_string()]),
+            vec!["b".to_string(), "a".to_string()],
+            "保序去重"
+        );
+        assert!(stable_tool_set(Vec::<String>::new()).is_empty());
+    }
 }

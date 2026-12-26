@@ -85,19 +85,52 @@ pub fn display_path(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
-/// 判断 `path` 是否位于 `root` 之下（词法比较，不访问文件系统）。
+/// 尽量 canonicalize：从最近的存在祖先开始解析，再把尚不存在的尾部按字面拼回。
 ///
-/// 两侧先经 [`display_path`] 去掉 Windows verbatim 前缀，再按路径分量逐个比较；
+/// 目标路径本身（或其中间目录）不存在时不报错，返回“已解析部分 ＋ 字面尾部”。
+/// 用于安全守卫的前缀比较：`canonicalize` 一侧解析了符号链接与 Windows 8.3 短名
+/// （`RUNNER~1`）而另一侧没有时，同一目录会被判成不同路径（CI 的 ARM64 runner 上
+/// `%TEMP%` 就是短名，2026-12-26 实测）。
+#[must_use]
+pub fn canonicalize_lenient(path: &Path) -> PathBuf {
+    if let Ok(canonical) = path.canonicalize() {
+        return canonical;
+    }
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut prefix = absolute.as_path();
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    loop {
+        if let Ok(canonical) = prefix.canonicalize() {
+            let mut result = canonical;
+            for part in tail.iter().rev() {
+                result.push(part);
+            }
+            return result;
+        }
+        match (prefix.parent(), prefix.file_name()) {
+            (Some(parent), Some(name)) => {
+                tail.push(name.to_os_string());
+                prefix = parent;
+            }
+            // 连父目录都取不到（盘根之外的异常输入）：保留字面绝对路径。
+            _ => return absolute,
+        }
+    }
+}
+
+/// 判断 `path` 是否位于 `root` 之下（前缀比较，两侧先做 [`canonicalize_lenient`]）。
+///
+/// 两侧再经 [`display_path`] 去掉 Windows verbatim 前缀，按路径分量逐个比较；
 /// Windows 上分量按 ASCII 大小写不敏感比较（`Path::canonicalize` 返回的实际大小写与
 /// 用户字面给出的可能不同）。供“清单不得位于工作区内”这类安全守卫使用：
-/// `Path::starts_with` 在 `\\?\C:\ws` 与 `C:\ws\auth.json` 之间会误判为**不包含**，
-/// 守卫因此在 Windows 上失效（2026-12-26 由测试发现）。
+/// `Path::starts_with` 在 `\\?\C:\ws` 与 `C:\ws\auth.json` 之间、或 8.3 短名与长名
+/// 之间都会误判为**不包含**，守卫因此在 Windows 上失效（2026-12-26 由测试发现）。
 ///
 /// 相等路径返回 `true`（`root` 自身“位于”其下），与 `Path::starts_with` 同口径。
 #[must_use]
 pub fn is_within(path: &Path, root: &Path) -> bool {
-    let path = display_path(path);
-    let root = display_path(root);
+    let path = display_path(&canonicalize_lenient(path));
+    let root = display_path(&canonicalize_lenient(root));
     let mut left = path.components();
     for component in root.components() {
         let Some(other) = left.next() else {
@@ -276,6 +309,31 @@ mod tests {
             assert_eq!(display_path(Path::new("/ws")), PathBuf::from("/ws"));
             assert_eq!(path_key(Path::new("/WS")), "/WS");
         }
+    }
+
+    #[test]
+    fn lenient_canonicalize_resolves_existing_and_keeps_missing_tail() {
+        let dir = std::env::temp_dir().join(format!("whcode-paths-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("inner")).expect("建目录");
+        assert_eq!(
+            canonicalize_lenient(&dir.join("inner")),
+            dir.join("inner").canonicalize().expect("存在路径可规范化"),
+            "存在的路径与 canonicalize 同结果"
+        );
+        let missing = dir.join("inner").join("not-yet.json");
+        let lenient = canonicalize_lenient(&missing);
+        assert_eq!(
+            lenient.file_name().and_then(|name| name.to_str()),
+            Some("not-yet.json"),
+            "不存在的尾部按字面保留"
+        );
+        assert!(is_within(&missing, &dir), "不存在的尾部不得让前缀判定失效");
+        assert!(
+            !is_within(&missing, &dir.join("inner").join("sibling")),
+            "兄弟目录不得判为包含"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
