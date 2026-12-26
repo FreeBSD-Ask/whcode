@@ -425,4 +425,19 @@ mod tests {
         assert!(report.blocks_consistent());
         let _ = std::fs::remove_file(&db);
     }
+
+    /// FR-510：文件不存在时显式 NotFound，不得静默成功或留下临时/备份文件。
+    #[test]
+    fn compact_rejects_missing_database_file() {
+        let db = temp_db("compact-missing");
+        let _ = std::fs::remove_file(&db);
+        assert_eq!(
+            compact_database(&db).expect_err("文件不存在必须拒绝").code,
+            ErrorCode::NotFound
+        );
+        assert!(
+            !PathBuf::from(format!("{}.compact-tmp", db.display())).exists(),
+            "失败不得留下临时文件"
+        );
+    }
 }

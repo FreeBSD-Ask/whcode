@@ -766,4 +766,69 @@ mod tests {
         assert!(!active.contains("S-b"), "开始后结束不应活跃");
         assert!(active_session_ids(&conn, &[]).expect("空查询").is_empty());
     }
+
+    /// T466／FR-836＋z.A.001：副会话父链、会话 cwd 与阶段更新的读写与失败面。
+    #[test]
+    fn parent_cwd_and_stage_updates_roundtrip_and_fail_closed() {
+        let conn = migrated();
+        let parent = create_session(&conn, "父会话", None, "active", 1_000).expect("父");
+        let child = create_session(&conn, "子会话", None, "active", 1_001).expect("子");
+
+        // 父链：默认无父；设置后可读回；父会话不存在拒绝；清空回到无父。
+        assert_eq!(
+            get_session_parent(&conn, &child.id).expect("读父链"),
+            None,
+            "新建会话默认无父"
+        );
+        set_session_parent(&conn, &child.id, Some(&parent.id)).expect("设父");
+        assert_eq!(
+            get_session_parent(&conn, &child.id).expect("读父链"),
+            Some(parent.id.clone())
+        );
+        assert_eq!(
+            set_session_parent(&conn, &child.id, Some("S-missing"))
+                .expect_err("父会话不存在必须拒绝")
+                .code,
+            ErrorCode::NotFound
+        );
+        set_session_parent(&conn, &child.id, None).expect("清父");
+        assert_eq!(get_session_parent(&conn, &child.id).expect("读父链"), None);
+        assert_eq!(
+            get_session_parent(&conn, "S-missing")
+                .expect_err("会话不存在必须报错")
+                .code,
+            ErrorCode::NotFound
+        );
+
+        // cwd：写入时裁空白；全空白等同清空；会话不存在拒绝。
+        set_session_cwd(&conn, &child.id, Some("  .whcode/worktrees/3f2a  ")).expect("写 cwd");
+        let loaded = get_session(&conn, &child.id)
+            .expect("读会话")
+            .expect("存在");
+        assert_eq!(loaded.cwd.as_deref(), Some(".whcode/worktrees/3f2a"));
+        set_session_cwd(&conn, &child.id, Some("   ")).expect("空白等同清空");
+        let loaded = get_session(&conn, &child.id)
+            .expect("读会话")
+            .expect("存在");
+        assert_eq!(loaded.cwd, None);
+        assert_eq!(
+            set_session_cwd(&conn, "S-missing", None)
+                .expect_err("会话不存在必须报错")
+                .code,
+            ErrorCode::NotFound
+        );
+
+        // 阶段：更新后可读回；会话不存在拒绝（不得静默成功）。
+        update_stage(&conn, &child.id, "plan").expect("更新阶段");
+        let loaded = get_session(&conn, &child.id)
+            .expect("读会话")
+            .expect("存在");
+        assert_eq!(loaded.stage, "plan");
+        assert_eq!(
+            update_stage(&conn, "S-missing", "plan")
+                .expect_err("会话不存在必须报错")
+                .code,
+            ErrorCode::NotFound
+        );
+    }
 }

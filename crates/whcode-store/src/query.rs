@@ -697,4 +697,38 @@ mod tests {
             "不存在的会话返回空集合，不报错"
         );
     }
+
+    /// 按 ID 读事件（缺失是 `Ok(None)`，不是报错）与按类型读事件（有界、无匹配为空）。
+    #[test]
+    fn event_by_id_and_events_of_kind_read_back() {
+        let conn = migrated();
+        insert_event(&conn, 1, "S-q");
+        insert_event(&conn, 2, "S-q");
+        let found = event_by_id(&conn, "E-1")
+            .expect("按 ID 查询")
+            .expect("存在");
+        assert_eq!(found.seq, 1);
+        assert_eq!(found.id, "E-1");
+        assert_eq!(found.session_id.as_deref(), Some("S-q"));
+        assert_eq!(found.kind, "StreamingChunk");
+        assert_eq!(
+            event_by_id(&conn, "E-missing").expect("按 ID 查询"),
+            None,
+            "缺失返回 None（正确的空），不是报错"
+        );
+
+        let events = events_of_kind(&conn, "S-q", "StreamingChunk", 10).expect("按类型查询");
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].0, 1, "按 seq 升序");
+        assert!(
+            events_of_kind(&conn, "S-q", "TurnStarted", 10)
+                .expect("无匹配")
+                .is_empty(),
+            "无匹配是正确的空"
+        );
+        assert!(
+            events_of_kind(&conn, "S-q", "StreamingChunk", 0).is_err(),
+            "limit=0 必须拒绝（历史查询必须有界）"
+        );
+    }
 }
