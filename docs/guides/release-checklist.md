@@ -1,4 +1,4 @@
-# 发布检查表（G5；v0.1.0，2026-11-16）
+# 发布检查表（G5；当前 v0.1.1，历史 v0.1.0 保留于标签 `v0.1.0`）
 
 本文件是 G5（发布）的**可判定检查表**：每个条目给出判据、命令与期望证据。发布前逐项
 执行并留证；任一条不满足即停止发布（不得以“已知问题”跳过，只能先修、先登记或按
@@ -13,11 +13,11 @@ ADR 修改判据）。
 
 | 判据 | 命令 | 期望 |
 |---|---|---|
-| 工作区版本为 0.1.0 | `cargo metadata --no-deps --format-version 1` | `whcode` 包版本 `0.1.0` |
-| CHANGELOG 有发布节 | `grep -n "^## \[0.1.0\]" CHANGELOG.md` | 命中 `## [0.1.0] — 2026-11-16`，且 `## [Unreleased]` 为空节 |
-| README 版本行一致（中英两套） | `grep -l "0.1.0" README*.md \| wc -l` | 2（2026-11-17 用户指令收敛为中英） |
+| 工作区版本为 0.1.1 | `cargo metadata --no-deps --format-version 1` | `whcode` 包版本 `0.1.1` |
+| CHANGELOG 有发布节 | `grep -n "^## \[0.1.1\]" CHANGELOG.md` | 命中 `## [0.1.1] — 2026-11-22`，且 `## [Unreleased]` 为空节 |
+| README 版本行一致（中英两套） | `grep -l "0.1.1" README*.md \| wc -l` | 2（2026-11-17 用户指令收敛为中英） |
 | 三方追溯与计数 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` | `counts consistent`、`追溯一致：无断链` |
-| 任务无未勾项 | `grep -c "^- \[ \]" specs/001-whcode-harness/tasks.md` | `0` |
+| 任务无未勾项 | `grep -c "^- \[ \]" specs/001-whcode-harness/tasks.md` | `0`（001 冻结后未勾项均带“迁移至 004-ZA-nnn”注记，见 ZA-004） |
 
 ## 2. 验收目标与平台证据
 

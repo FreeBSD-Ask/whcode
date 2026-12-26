@@ -1,10 +1,13 @@
-# 项目状态快照（2026-11-21）
+# 项目状态快照（2026-11-21，已过期）
+
+> **历史快照**：本页数字停在 2026-11-21，不得作为当前进度或验收结论引用；当前账本见
+> `specs/001-whcode-harness/{tasks,checklist}.md` 与 `specs/004-zcode420-full-alignment/`。
 
 本页是**带日期的状态快照**，供了解进度用。权威账本始终是
 [`tasks.md`](../../specs/001-whcode-harness/tasks.md)（任务勾选）与
 [`checklist.md`](../../specs/001-whcode-harness/checklist.md)（验收检查点）。
 两者与 `spec.md` 的 FR 三方追溯由 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 与
-`check_counts.py` 在 CI 中强制；本页数字来自这两个文件在 2026-11-21 的实测统计，
+`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 在 CI 中强制；本页数字来自这两个文件在 2026-11-21 的实测统计，
 过期即失效，不得引用为验收结论。CI 结论以最新 run 为准，本页不写“当前红／绿”。
 
 ## 总量

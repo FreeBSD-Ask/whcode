@@ -1,14 +1,17 @@
 # Rust-only 工具链政策（Python 禁令）
 
-- **日期**：2026-11-30 | **依据**：ADR-107、任务书 v3.1 TB-02／TB-03、任务书 v4 TB-11
+- **日期**：2026-11-30（2026-12-26 复核） | **依据**：ADR-107、任务书 v3.1 TB-02／TB-03、任务书 v4 TB-11
 - **强制级**：仓库内所有构建、测试、门禁、诊断、清理、打包、发布、审计工具
 - **目标态**：仓库内没有被执行的 Python；CI 不安装 Python；本地与 CI 命令同源
+- **当前状态（2026-12-26）**：`git ls-files '*.py'` 为 0；`whcode-xtask python-inventory` 为 0/0；
+  `whcode-xtask toolchain-no-python` 仅登记 `platform-verification.yml` 一个迁移期工作流且无执行路径。
+  §2 与 §4.1 保留为迁移过程与等价性证据，不再代表当前缺口。
 
 ## 1. 允许的执行者
 
 | 类别 | 允许 | 职责 | 不允许 |
 |---|---|---|---|
-| Rust 工具面 | `whcode-dev`、`whcode-xtask`（计划）及 workspace 内二进制 | 门禁、生成、校验、打包、清理、证据落盘 | 绕过 `whcode-app`／`whcode-store` 直接写业务表 |
+| Rust 工具面 | `whcode-dev`、`whcode-xtask`（已交付）及 workspace 内二进制 | 门禁、生成、校验、打包、清理、证据落盘 | 绕过 `whcode-app`／`whcode-store` 直接写业务表 |
 | 数据面 | DuckDB CLI 2.0.1 | 建库、播种、查询校验、导入导出 | 应用 schema 语义、业务规则、权限 |
 | CI 胶水 | Shell／PowerShell | 设置环境、调用上述工具、传递退出码 | 解析数据库结果、拼接 SQL、实现判定逻辑 |
 
@@ -42,8 +45,7 @@
 
 - 扫描 `.github/workflows/**`，发现命令位置的 `python`／`python3`／`py`／`pip`／`pip3`
   即失败；注释、包名（如 `pkg install python3`）与 `echo python` 不算执行；
-- 迁移期仍调用 Python 的 3 个工作流（`platform-verification`、`build-release`、
-  `codeql`）在工具内逐项登记原因，登记收缩需随迁移批次同步；新增未登记执行即失败；
+- 迁移期仍调用 Python 的 1 个工作流（`platform-verification`）在工具内登记原因，登记收缩需随迁移批次同步；新增未登记执行即失败；
 - 植入样本验证失败路径（`run: python3 foo.py` 必须被抓到，注释与 `cargo` 命令必须
   放过），避免“当前为空”的假绿；
 - 门禁本身用 Rust 实现，不依赖 Python；CI 的 `docs-gates` 已调用该门禁。
@@ -191,7 +193,8 @@ chromiumoxide 只挂 `web-cdp` 特性，CI 的 tablist 步骤不再 `pip install
 
 ## 5. 已知限制与失效条件
 
-- 迁移完成前，Python 仍是实际执行者；“零 Python”只能写为目标态。
+- 迁移已完成（2026-12-26）：Python 不再是实际执行者；“零 Python”已由 `python-inventory` 与
+  `toolchain-no-python` 门禁承载；历史上的等价性证据仍按 §4.1 保留。
 - GitHub 官方 action、CodeQL CLI、SonarCloud 扫描器等外部工具不在自研工具链范围；
   它们由 workflow 调用，不算仓库内 Python 代码。
 - Rust 重写可能改变输出格式；下游解析方必须同步，不能只改工具不改消费方。

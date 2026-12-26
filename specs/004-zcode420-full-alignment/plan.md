@@ -12,12 +12,12 @@
 | 事实 | 取值 | 来源 |
 |---|---|---|
 | 上游基线 | ZCode `4.2.0`，commit `82a618d4`（无 tag） | `local/zcode-src`、任务书 v6 §1 |
-| 矩阵面数 | 123 行：已对齐 29、部分 73、缺 13、有意差异 8 | `docs/matrices/zcode4-ui-parity.md` §3 |
-| 四端单元 | 492 格：已对齐 6、部分 0、缺 52、有意差异 27、未登记 312、不适用 95 | 同上 |
-| 001 对齐条目 | FR-809—849、T460—T479、Check 532—551 | `specs/001-whcode-harness/` |
-| 已有门禁 | counts／traceability／coherence／knowing-first 均硬编码 001 路径 | `crates/whcode-dev/src/bin/xtask/` |
+| 矩阵面数 | 123 行：已对齐 36、部分 68、缺 11、有意差异 8 | `docs/matrices/zcode4-ui-parity.md` §3（2026-12-26） |
+| 四端单元 | 492 格：已对齐 74、部分 11、缺 43、有意差异 27、未登记 241、不适用 96 | 同上 |
+| 001 对齐条目 | FR-809—849、T460—479、Check 532—551 | `specs/001-whcode-harness/` |
+| 已有门禁 | counts／traceability／coherence／knowing-first 已参数化 `--spec`（ZA-001／ZA-002 完成），默认 001 | `crates/whcode-dev/src/bin/xtask/` |
 
-**结论**：主要工作量不是“缺的面”，而是 73 个“部分”面和 312 个“未登记”端格；删除与否必须逐面批准。
+**结论**：主要工作量不是“缺的面”，而是 68 个“部分”面和 241 个“未登记”端格；删除与否必须逐面批准。
 
 ## 2. 阶段划分
 
@@ -78,8 +78,9 @@ P0 基线与门禁 ──> P1 全量盘点与逐面批准 ──> P2 域级实�
 | 001 | `FR-\d{3}` | `T\d{3}` | `Check \d+` |
 | 004 | `FR-\d{3}`（复用 001） | `ZA-\d{3}` | `ZC-\d{3}` |
 
-规则按规格目录内的 `ledger.toml`（新文件，可选项）配置；无该文件时用 001 的默认规则。
-`ledger.toml` 字段：`fr_pattern`、`task_pattern`、`check_pattern`、`counts_declarations`。
+规则按规格目录内的 `ledger.toml`（可选项）配置；无该文件时用 001 的默认规则。
+`ledger.toml` 实际字段为 `task_prefix`／`check_prefix`／`check_width`／`task_declaration`／
+`check_declaration`／`fr_source`（FR 全集来源）／`fr_scope`（承接 FR 闭集）；
 不得在 Rust 代码里为每个规格写分支表。
 
 ### 3.3 各门禁
@@ -100,14 +101,17 @@ P0 基线与门禁 ──> P1 全量盘点与逐面批准 ──> P2 域级实�
 - 负向：重复编号、断号、非法证据态、计数声明不符、缺认知卡各一例；
 - 路径越界：`--spec` 只接受 `specs/` 下的既存目录，拒绝 `..` 与绝对路径。
 
-## 4. 矩阵 schema 演进（ZA-004，待 D-004-01 批准）
+## 4. 矩阵 schema 演进（ZA-005，D-004-01 已批准 2026-12-22）
 
-- 现状：面级四态；删除与底层支持没有状态位。
-- 建议：升 schema v2，增加端级 `不提供` 与面级处置列 `disposition`（`对齐／删除／底层／差异`），
-  并给 `不提供` 一个闭集理由码（如 `native-gui-only`、`security-boundary`、`platform-scope`、
-  `supply-chain`、`cloud-required`、`superseded`）。
-- 回退：若用户不批准 schema 扩展，则删除与底层支持一律记入 `有意差异` 的差异列，并保留
-  `disposition` 在 004 账本中，不修改矩阵 schema。
+- 现状：面级五态（`已对齐`／`部分`／`缺`／`有意差异`／`不提供`）已写入
+  `docs/matrices/zcode4-ui-parity.md` 与契约测试，但登记表 `ui-surface-registry.toml` 仍为
+  `schema_version = 1`，无 `disposition` 列；`whcode-xtask ui-matrix` 的校验器尚未覆盖
+  `不提供` 的分支（理由码／批准编号／复审触发只由 `whcode4_parity` 契约测试在文档层校验）。
+- 已批准方案：升 `schema_version = 2`，增加面级处置列 `disposition`（`对齐`／`删除`／`转底层支持`／
+  `有意差异`），并为 `不提供` 维护闭集理由码（`native-gui-only`、`security-boundary`、
+  `platform-scope`、`supply-chain`、`cloud-required`、`superseded`）、批准编号与复审触发。
+- 回退：若用户不再推进 schema v2，则维持 v1，删除与底层支持一律记入 `有意差异` 的差异列，
+  并保留 `disposition` 在 004 账本中，不修改矩阵 schema。
 - 契约测试必须同步：篡改状态、缺理由码、缺批准编号均报红，并有负向自测。
 
 ## 5. 并行模型与文件所有权

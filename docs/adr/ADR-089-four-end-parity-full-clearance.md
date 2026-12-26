@@ -148,7 +148,7 @@ ADR-065／067／068、FR-102／201—208／301—314／601—625／701—710／7
 - `Capability` 新增 `RuntimeManage`；`KNOWN_CAPABILITIES` 16→17。
 - `ViewId` 8→10；TUI/GUI 视图切换键扩至 `9`/`0`；对等矩阵 17 行翻转＋再生。
 - FrontendCommand 新增 4 变体；ViewSource 新增读面方法；Web 新增 4 路由。
-- i18n：新增用户可见文案必须十三套目录同批补齐（`all_catalogs_define_same_keys`）。
+- i18n：新增用户可见文案必须十六套目录同批补齐（`all_catalogs_define_the_same_keys`；语言集见 ADR-062 2026-12-26 修订）。
 
 ## 正负和解
 

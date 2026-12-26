@@ -27,17 +27,17 @@
 | ISO 31000 | 2018（2023 年复审确认） | 现行 | 缺口（轻）——风险以 ADR 复审触发＋已知缺口表＋威胁模型承载为当前和解（ADR-072） | process §9；NFR-219 | 出现跨批次重复风险事件时升级为登记册 |
 | IEEE 828 | 2012 | **停用**（Inactive-Reserved；CM 并入 12207:2017） | 停用引用锚点→12207 CM 过程＋ISO 10007:2017 | process §7 | 无 |
 | ISO 10007 | 2017（新版 WD 在研） | 现行 | 部分覆盖（CM 四要素齐备、无成文 CM 计划——仓库自登记） | git＋ADR＋CHANGELOG＋traceability | 多人／多线并行常态化时复审 |
-| ISO/IEC/IEEE 15939 | 2017（新版 DIS 在研） | 现行 | 已覆盖（思想：指标→测量→分位数→门禁判定） | NFR-201—210；benchmarks | 测量口径变更 |
+| ISO/IEC/IEEE 15939 | 2017（新版 DIS 在研） | 现行 | 已覆盖（思想：指标→测量→分位数→门禁判定） | NFR-201—210；docs/guides/resource-budget.md；artifacts/baseline.json | 测量口径变更 |
 | ISO/IEC/IEEE 14764 | **2022**（无“2012 版”） | 现行 | 已覆盖（实质：维护四类均有落点，未按类标注） | CHANGELOG 分类 | 无 |
 | ISO/IEC/IEEE 42010 | 2022 | 现行 | 已覆盖（实质：plan 约束＝关注点、module-design＝视图集、ADR＝AD 实践） | plan C-01—C-08；module-design；ADR | 架构描述格式争议时 |
 | IEEE 1016 | 2009 | **停用**（Inactive-Reserved） | 停用引用锚点→42010:2022 | process 规范依据（已加注） | 无 |
-| ISO/IEC/IEEE 26514 | 2022（2651x 系列现行） | 现行 | 已覆盖（形式更强：check-docs-style 程序化）＋26513 同题（文档可执行验收） | check-docs-style.py；tui-manual-smoke.py | 风格词表变更 |
+| ISO/IEC/IEEE 26514 | 2022（2651x 系列现行） | 现行 | 已覆盖（形式更强：check-docs-style 程序化）＋26513 同题（文档可执行验收） | `whcode-xtask docs-style`；docs/guides/tui-manual-smoke.md | 风格词表变更 |
 | ISO/IEC/IEEE 15289 | 2019 | 现行 | 已覆盖（等效物：contracts／spec 模板） | contracts/ | 无 |
 | GB/T 8567-2006 | 2006 | 现行 | 不适用（瀑布模板体系，仅中文术语参照） | —— | 无 |
 | GB/T 1.1-2020 | 2020 | 现行 | 已覆盖（同源思想：文件自反、条款可判定） | NFR-222；ADR-046 复审触发口径 | 无 |
-| ISO/IEC 25051（RUSP） | 2014（第 2 版，2014-02；ISO 官网现行，取代 2006 版） | 现行 | 有意偏离（0.1.0 未发布；G5 发布时再评估） | —— | tag 正式发布时 |
+| ISO/IEC 25051（RUSP） | 2014（第 2 版，2014-02；ISO 官网现行，取代 2006 版） | 现行 | 有意偏离（0.1.0 已发布、当前 0.1.1；G5 发布时再评估） | —— | tag 正式发布时 |
 | Rust FLS | rust-lang 项目持有（2025-03 捐入，公开仓库） | 活跃 | 不适用（reference 性质；语义仲裁参照） | —— | Rust 工具链升级复审（ADR-069 口径） |
-| RFC 9110（HTTP 语义；方法幂等性 §9.2.2） | 2022-06（废止并取代 7231） | 现行 | 部分覆盖（思想：POST 非幂等，副作用去重须显式键＋记录——ADR-079 决策 2） | `webhooks.rs`（store／app）＋`http::webhook` | HTTP 语义换版或 webhook 接收方要求其他幂等头 |
+| RFC 9110（HTTP 语义；方法幂等性 §9.2.2） | 2022-06（废止并取代 7231） | 现行 | 部分覆盖（思想：POST 非幂等，副作用去重须显式键＋记录——ADR-079 决策 2） | `whcode-llm::http::webhook` | HTTP 语义换版或 webhook 接收方要求其他幂等头 |
 | IETF draft-ietf-httpapi-idempotency-key-header | 草案（非标准） | 草案 | 部分覆盖（仅取 `Idempotency-Key` 头命名；不声称符合草案） | `http::webhook` 请求头 | 草案转正或弃案 |
 | Agent Client Protocol（ACP，Zed 主理的社区规范） | v1（agentclientprotocol.com，2026-11-16 取读） | 活跃 | 部分覆盖（Agent 侧 automation-only：initialize／session 协商／prompt turn／tool_call 通知／取消；session/load／fs／terminal／elicitation／MCP 能力不实现并显式登记） | `crates/whcode-bin/src/acp.rs`＋`contracts/acp.md` | 上游发布 v2 或改版 v1 语义（以官方 schema release 为准） |
 | Safety-Critical Rust Consortium guidelines | 公开仓库（2024-06 成立） | 活跃 | 已覆盖（路线不同：工具强制 vs 条款清单）〔未逐条读〕 | workspace lints＋NFR-215 | 抽读一次后更新本行 |
@@ -56,7 +56,7 @@
 | NIST AI RMF | 1.0（2023-01）＋GenAI Profile 600-1（2024-07） | 现行 | 已覆盖（思想：MAP/MEASURE/MANAGE/GOVERN 均有对应物） | 工具副作用声明；计量；权限分层 | Agentic AI Profile 精读后更新 |
 | EU AI Act | 法规（2026-08 全面适用） | 生效中 | 不适用（本地开发工具，最小风险域） | —— | 向欧盟分发产品时 |
 | GB 18030-2022 | 2022（全文强制，2023-08-01 实施） | 现行 | 有意偏离（内部存储与导出 UTF-8；面向中国发行时评估兼容层） | i18n 十六语言目录 | 中国大陆发行立项时 |
-| GB/T 25000.51 | **2016**（“2019 版”为误记；国际对应 25051:2014） | 现行 | 不适用（0.1.0 未发布） | —— | 同 25051 行 |
+| GB/T 25000.51 | **2016**（“2019 版”为误记；国际对应 25051:2014） | 现行 | 不适用（0.1.0 已发布、当前 0.1.1） | —— | 同 25051 行 |
 | SWEBOK | V4.0（2024） | 现行 | 已覆盖（作知识域目录参照） | process 规范依据 | V4.1 发布 |
 | POSIX.1-2017（IEEE 1003.1；tar/ustar 容器格式） | 2017（ISO/IEC 9945:2018 同文本） | 现行 | 部分覆盖（FreeBSD 发布包容器：VM 内 bsdtar 默认 restricted pax，POSIX 一致；不解析第三方包） | `.github/scripts/package-freebsd.sh`；ADR-083 §4／§7 | 容器格式争议或改用 pkg/ports 载体时 |
 | ISO/IEC 15948（PNG） | 2004（Edition 1，2021 年确认；官方页 29581） | 现行 | 部分覆盖（只取 8 字节签名作类型嗅探；不实现编解码，不声称符合） | `crates/whcode-app/src/media.rs`；ADR-112 §2.1 | 新版发布或需要完整解码时 |

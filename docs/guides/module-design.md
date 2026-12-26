@@ -16,7 +16,7 @@ whcode-app           （命令、权限、快照；不依赖前端；SQL 只在 
    ↑
 whcode-store / whcode-llm / whcode-speckit / whcode-tools / whcode-runtime / whcode-mcp / whcode-lsp
    ↑
-whcode-tui / whcode-cui / whcode-web / whcode-ssh   （只经 app 访问状态，禁止触库）
+whcode-tui / whcode-cui / whcode-web / whcode-ssh / whcode-gui   （只经 app 访问状态，禁止触库）
    ↑
 whcode-bin           （装配根：配置、日志、feature）
 whcode-dev           （构建前置：DuckDB 载荷下载/校验/解包；不链接 DuckDB）
@@ -89,7 +89,7 @@ TLS 的依赖落点是这条边界的特例（ADR-031／ADR-040）：**出站**�
   稳定全序游标分页；索引注册表与完整性检查；会话概览预聚合与重建；数据库监控与查询
   计划分析；会话归档、按时间清理与 TTL 及按 ID 删除（预览/确认/审计/活跃保护）；
   工作区导出/导入；compact（复制—校验—原子切换）与空间统计；WAL 阈值策略与
-  checkpoint 触发；会话目录与任务投影存储原语（ADR-018）；评审发现台账（schema v12，
+  checkpoint 触发；会话目录与任务投影存储原语（ADR-018）；评审发现台账（schema v12 引入，当前 v52，
   四要件＋修复乐观锁，P2.2／FR-786／ADR-080）；数据库冒烟。
 - **不负责**：业务规则、权限判定（属 app）。
 - **关键类型**：`WriterService`、`EventWriter`、`WriterConfig`、`WriteOutcome`、`Direction`、
