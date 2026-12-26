@@ -251,10 +251,15 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   不在本任务 FR 范围。deny 与 fail-closed 语义未变。
   （任务认知卡：方向＝安全面先于便利；目标＝四端审批语义一致；判据＝正反路径＋审计；非目标＝不放宽默认拒绝）
 
-- [ ] ZA-014（FR-769／775／776／818／834）D 域分叉回滚：会话分叉、对话剪枝／回退、
+- [x] ZA-014（FR-769／775／776／818／834）D 域分叉回滚：会话分叉、对话剪枝／回退、
   文件前像回滚、Goal 分叉状态、worktree 任务。**落点**：`whcode-app::{session,edit,worktree}`、`whcode-store::preimage`。
   **验收证据形态**：回退前像写回、失败不产生回退、分叉边界、worktree 分类与拒绝；矩阵更新。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-26）：完成**——D 域原语早已实现，本轮按 0 信任逐端核实并登记矩阵：
+  z.D.019／021／022 四端已对齐；z.D.020 四端部分（回退命令四端已落，增量 FR-833
+  file-summary-safe-rewind 未落）；z.D.111 worktree CUI 部分（已接清单／增删，缺会话
+  cwd 切换与按设备分组）。验收测试：`write_tool_captures_preimage_only_on_success_and_restores`、
+  worktree `classifies_by_managed_root_and_bucket_layout`／`rejects_malformed_or_unbounded_input`、
+  fork `fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes`。
   （任务认知卡：方向＝可逆性；目标＝回退不损坏数据；判据＝前像＋失败路径；非目标＝不扩大 worktree 权限）
 
 - [ ] ZA-015（FR-806／816）E 域上下文：上下文窗口徽标与缓存命中、用量与配额面板、上下文组成分解。
