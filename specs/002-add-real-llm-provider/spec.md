@@ -2,15 +2,16 @@
 
 - **Feature Branch**：`002-add-real-llm-provider`
 - **Created**：2026-10-25（补登记；对应代码提交 `3f9564c`，2026-10-25）
-- **Status**：**补登记（2026-10-25）：代码早于 spec，门禁倒置已由 ADR-031 记录**；本变更**未完成**——
-  阻塞式客户端装配与四端 `llm.run`／`llm.cancel` 接线未交付
+- **Status**：**补登记（2026-10-25）：代码早于 spec，门禁倒置已由 ADR-031 记录**；本变更在登记时
+  **未完成**——阻塞式客户端装配与四端 `llm.run`／`llm.cancel` 接线未交付（该阻塞已于 2026-10-26
+  收口，见 §0 补记）
 - **Input**：用户指令“为并行变更 `add-real-llm-provider` 补写正式 spec 并入库”（2026-10-25）。
   事实来源：提交 `3f9564c`、`docs/adr/ADR-031-llm-provider-network-and-credentials.md`、
   `docs/adr/ADR-032-frontend-parity-and-intended-differences.md`、`CHANGELOG.md` 2026-10-25
   “ADR-031 补录”条目、`specs/001-whcode-harness/tasks.md` T162—T167
 - **需求归属**：本变更**不新造 FR 编号**；它把主基线 FR-201—FR-208、FR-616 与 NFR-213／215
   落到“真实供应商”这一具体接入面上。FR 全文以 `specs/001-whcode-harness/spec.md` 为唯一出处
-- **适用版本**：`0.1.0`（开发期，未发布）
+- **适用版本**：`0.1.0`（登记时，开发期未发布）；当前为 `0.1.1` 发布候选（`v0.1.0` 已发布）
 - **复审日期**：2026-10-25 登记；复审触发见 §8.3
 
 ## 0. 交付状态判定口径
@@ -26,6 +27,12 @@
 代码实际覆盖到“剖面与凭据模型 + 三格式有界流解码 + 五协议适配 + HTTP/传输错误归一”，
 **没有任何 HTTP 请求调用点**，四端 `llm.run`／`llm.cancel` 仍为 `Reserved`（ADR-032 修订记录）。
 本 spec 是对既成事实的补登记，**不追认门禁按序完成**。
+
+**补记（2026-12-26 复核）**：以上判定是 2026-10-25 补登记时点的事实。T162—T166 于 2026-10-25 勾选，
+T167 的 CUI／Web 面同批接线、TUI 面于 2026-10-26 收口（`L`／`C` 键位＋`TuiLlmExecutor`），
+GUI 按 `GUI_READ_ONLY_V1` 登记为有意差异；`crates/whcode-llm/src/http/` 已存在，四端
+`llm.run`／`llm.cancel` 登记见 `crates/whcode-app/src/surface.rs`。本文的“未完成／无调用点”只对
+2026-10-25 有效，当前状态以 001 账本为准。
 
 ## 1. 背景与要解决的真实矛盾
 

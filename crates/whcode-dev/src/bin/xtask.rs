@@ -19,7 +19,7 @@
 //! `run-baseline`（基线基准编排与测量纪律字段补齐，可选特性 `bench-measure`，ADR-121）、
 //! `measure-memory-pressure`（并发读者与写入压力下的 serve RSS 记录，`bench-measure`）、
 //! `measure-nfr-budgets`（真实产品进程 NFR-201/202/205/206 冻结预算测量，`bench-measure`；
-//! NFR-205/206 局部缺口待控制台驱动方案）、
+//! nfr205 走 PTY、nfr206 走测试自采样，ADR-130）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）、

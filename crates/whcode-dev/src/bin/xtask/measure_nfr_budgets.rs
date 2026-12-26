@@ -1093,7 +1093,7 @@ fn render_report(root: &Path, results: &[Json]) -> Json {
     discipline.insert(
         "tool".to_string(),
         Json::String(
-            "whcode-xtask measure-nfr-budgets（T457 迁 Rust；nfr205/206 局部缺口）".to_string(),
+            "whcode-xtask measure-nfr-budgets（T457 迁 Rust；nfr205／206 于 2026-12-16 迁 PTY／测试自采样，ADR-130）".to_string(),
         ),
     );
     discipline.insert("python".to_string(), Json::Null);
