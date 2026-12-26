@@ -2096,6 +2096,9 @@ msgstr "chat: tidak ada sesi dipilih (j/k di tampilan sesi)"
 msgid "tui.chat.status.not_supported"
 msgstr "chat: eksekutor tidak disuntikkan (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "subagen selesai; melanjutkan otomatis"
+
 msgid "tui.chat.tool.output"
 msgstr "keluaran: {output}"
 

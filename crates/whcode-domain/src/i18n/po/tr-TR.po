@@ -2096,6 +2096,9 @@ msgstr "chat: oturum seçilmedi (oturum görünümünde j/k)"
 msgid "tui.chat.status.not_supported"
 msgstr "chat: yürütücü enjekte edilmedi (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "alt ajan tamamlandı; otomatik devam ediliyor"
+
 msgid "tui.chat.tool.output"
 msgstr "çıktı: {output}"
 
