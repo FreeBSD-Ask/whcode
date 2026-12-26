@@ -228,7 +228,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 输入 | G2 产物、任务清单、测试位置约定 |
 | 活动 | 编码；单元测试与失败路径测试；静态检查；文档同步；任务状态更新 |
 | 产物 | `crates/**`、`tests/**`、测试输出、`CHANGELOG.md` 条目、必要的模块文档更新 |
-| 退出判据 | 1）`cargo fmt --all --check` 无差异；2）`cargo clippy --workspace --all-targets -- -D warnings` 零告警；3）`cargo test --locked --workspace` 全部通过；4）新增行为至少有一个正向与一个失败路径测试；5）`test_layering` 与 `test_layout` 通过；6）未完成任务不得勾选；7）`[待验证]` 不得以推断关闭；8）测试包含证伪路径，而非仅证明实现正确；9）并发实现有模型/差分/压力验证，汇编有回退与差分测试；10）CI 工作流的 action 引用为**最新 release 版本 + 固定 commit SHA**，并通过 `whcode-xtask check-actions`（离线）与每周 `platform-verification.yml` 的 `action-audit` job（联网）；11）批次提交前跑过 `coherence.py --phase mid --independent`，反向路径差异为零或已登记（ADR-085） |
+| 退出判据 | 1）`cargo fmt --all --check` 无差异；2）`cargo clippy --workspace --all-targets -- -D warnings` 零告警；3）`cargo test --locked --workspace` 全部通过；4）新增行为至少有一个正向与一个失败路径测试；5）`test_layering` 与 `test_layout` 通过；6）未完成任务不得勾选；7）`[待验证]` 不得以推断关闭；8）测试包含证伪路径，而非仅证明实现正确；9）并发实现有模型/差分/压力验证，汇编有回退与差分测试；10）CI 工作流的 action 引用为**最新 release 版本 + 固定 commit SHA**，并通过 `whcode-xtask check-actions`（离线）与每周 `platform-verification.yml` 的 `action-audit` job（联网）；11）批次提交前跑过 `whcode-xtask coherence --phase mid --independent`，反向路径差异为零或已登记（ADR-085） |
 | 评审方式 | 可执行门禁；`docs/guides/pr-checklist.md` 逐项；AI 代理按“反例优先”审查；涉及安全、权限、恢复的改动必须由用户复核 |
 | 当前证据 | 154 例测试通过、0 失败；fmt/clippy 全绿；写者服务、迁移、游标分页、索引基准、概览预聚合与监控已补齐 |
 | 缺口 | 无独立人类代码评审记录；TUI 人工交互项不能由单元测试替代 |
