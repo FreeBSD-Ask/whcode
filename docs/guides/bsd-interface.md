@@ -27,7 +27,7 @@
 | `resources::available_physical_cores()` | `std::thread::available_parallelism` | 在四大 BSD 各实测一次取值，偏差写入依赖记录 |
 | `resources::memory_limit_defaults()` | 常量基线 | 无需改动 |
 | `term::terminal_size()` | crossterm `terminal::size()` | 在 BSD 终端（含串口/SSH pty）实测；`None` 语义不变 |
-| 内存总量探测 | **未预留**（`record_deps.py` 仅 Windows ctypes） | 在 `whcode-platform` 新增 `total_memory_bytes()`，BSD 走 `sysctl hw.physmem`（cfg 分支只许在此 crate） |
+| 内存总量探测 | **未预留**（`whcode-xtask record-deps` 仅 Windows ctypes） | 在 `whcode-platform` 新增 `total_memory_bytes()`，BSD 走 `sysctl hw.physmem`（cfg 分支只许在此 crate） |
 
 **纪律**：以上任何 `cfg(target_os = "freebsd")` 等分支**只允许**出现在 `whcode-platform`；
 `tests/contract/test_layering.rs` 以 10 类模式（含 `cfg(all(`、`CARGO_CFG_*`、`build.rs`）强制执行。
@@ -70,7 +70,7 @@ export DUCKDB_INCLUDE_DIR=/usr/pkg/include
 
 | 阶段 | 平台 | 工作项 | 依赖 |
 |---|---|---|---|
-| M1 起 | FreeBSD/NetBSD | DuckDB 版本对账 + `record_deps.py` 产出 `deps-*.txt` | 环境（B-01/B-02） |
+| M1 起 | FreeBSD/NetBSD | DuckDB 版本对账 + `whcode-xtask record-deps` 产出 `deps-*.txt` | 环境（B-01/B-02） |
 | M2—M5 | 全部 | 应用服务/TUI 天然跨平台，无需平台工作 | 绿路径 CI |
 | M7 | FreeBSD/NetBSD | SSH **服务端**验收（V-004 修订判据） | TBD-05 选型 |
 | M7 | OpenBSD/DragonFly | SSH **客户端**连通性 + 受限命令执行证据 | `whcode-ssh::proto` 已原型 |

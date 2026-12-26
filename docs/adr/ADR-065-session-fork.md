@@ -107,7 +107,7 @@
 - 2026-11-12：G1 入账（FR-769／T282／Check 377）；`whcode-store::fork`（边界校验＋双表
   前缀复制＋共用序号基线＋双上限＋单事务）；schema v10（`0010_session_fork.sql`）；
   `idx_events_origin` 入必需索引注册表；`whcode-app` 分叉命令与 CUI `session fork`
-  （十三套文案同批）；导出/导入谱系列往返测试。测试：store 137 项全绿（含 fork 4 项、
+  （十六套文案同批）；导出/导入谱系列往返测试。测试：store 137 项全绿（含 fork 4 项、
   往返 1 项、索引注册既有动态校验）。
 
 ## 修订记录

@@ -1,6 +1,6 @@
 # 知难行易：任务认知先于手段（Knowing Before Doing）
 
-**日期**：2026-10-29 | **地位**：宪法原则 X（`.specify/memory/constitution.md`）的唯一正文 | **强制级**：开工前置；落点完整性由 `.github/scripts/check-knowing-first.py` 校验
+**日期**：2026-10-29 | **地位**：宪法原则 X（`.specify/memory/constitution.md`）的唯一正文 | **强制级**：开工前置；落点完整性由 `whcode-xtask knowing-first` 校验
 
 本文是一种形式：它只有在改变开工行为与门禁判定时才成立；若只剩口号，按 §7 删除或降级。
 
@@ -79,7 +79,7 @@ WHERE (file_id = 22 AND block_index IN (3, 4, 8))
 | 代理入口 | `AGENTS.md` §1.2 第 7 条、§2 必读表、§3 标准验证链、§9 第 11 项、§10 不确定时 |
 | 标准文献研读 | `docs/guides/software-engineering-process.md` §1.6；判据：涉标准任务开工前有研读记录（条款号＋落点），由认知卡“现有证据”字段承载（2026-11-14 用户指令） |
 | 五份模板 | `engineering-doctrine/templates/{AGENTS,spec,pr-checklist,tasks}.template.md` 与 `.specify/templates/tasks-template.md`；判据：含认知卡字段或指向本文 |
-| 程序门禁 | `.github/scripts/check-knowing-first.py`，由 `platform-verification.yml` 的 windows 门禁步骤调用；判据：落点链接可达、任务标注存在（结构检查，不验语义） |
+| 程序门禁 | `whcode-xtask knowing-first`，由 `platform-verification.yml` 的 windows 门禁步骤调用；判据：落点链接可达、任务标注存在（结构检查，不验语义） |
 
 ## 5. 反例
 
@@ -115,4 +115,4 @@ WHERE (file_id = 22 AND block_index IN (3, 4, 8))
 
 本文与门禁只保证认知卡存在与落点完整，不保证认知正确；正确性只能由用户确认与后续证据检验；填了卡片不等于理解了任务，不得以其宣称理解正确。门禁是结构检查，不是语义审查；`[待验证]` 字段不因卡片存在而转为已确认。
 
-本文登记的落点已全部落地并由 `.github/scripts/check-knowing-first.py` 校验；该门禁只验结构完整，不验语义正确。落点被删除或链接断裂时，按 §7 第 1 条复审本文，不得改门禁迁就漂移。
+本文登记的落点已全部落地并由 `whcode-xtask knowing-first` 校验；该门禁只验结构完整，不验语义正确。落点被删除或链接断裂时，按 §7 第 1 条复审本文，不得改门禁迁就漂移。

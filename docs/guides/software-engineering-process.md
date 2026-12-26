@@ -177,7 +177,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 实现缺陷修复 | G3 全部门禁；涉及验收语义时补 G4 | 新的需求条目（若行为未变） | 失败路径测试、`CHANGELOG.md` 修复段 |
 | 需求/范围变更 | G0 重开、G1、G2、G3、G4 | 无 | 用户批准、ADR、追溯更新 |
 | 平台/依赖变更 | G0、G2、G3、G4 | 无 | ADR、平台矩阵、供应链校验 |
-| CI／工作流变更 | G3 的目录门禁、EOL 与 `.github/scripts/check-actions.py`（最新版本 + 固定 SHA） | 性能/资源测量 | action 清单与工作流引用一致、至少一次真实运行记录 |
+| CI／工作流变更 | G3 的目录门禁、EOL 与 `whcode-xtask check-actions`（最新版本 + 固定 SHA） | 性能/资源测量 | action 清单与工作流引用一致、至少一次真实运行记录 |
 | 紧急修复 | G3；事后补 G1/G4 | 先修复后补文档 | 审计记录、用户知情、不得静默跳过 |
 
 ## 3. 门禁细则 G0—G5
@@ -228,7 +228,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 输入 | G2 产物、任务清单、测试位置约定 |
 | 活动 | 编码；单元测试与失败路径测试；静态检查；文档同步；任务状态更新 |
 | 产物 | `crates/**`、`tests/**`、测试输出、`CHANGELOG.md` 条目、必要的模块文档更新 |
-| 退出判据 | 1）`cargo fmt --all --check` 无差异；2）`cargo clippy --workspace --all-targets -- -D warnings` 零告警；3）`cargo test --locked --workspace` 全部通过；4）新增行为至少有一个正向与一个失败路径测试；5）`test_layering` 与 `test_layout` 通过；6）未完成任务不得勾选；7）`[待验证]` 不得以推断关闭；8）测试包含证伪路径，而非仅证明实现正确；9）并发实现有模型/差分/压力验证，汇编有回退与差分测试；10）CI 工作流的 action 引用为**最新 release 版本 + 固定 commit SHA**，并通过 `.github/scripts/check-actions.py`（离线）与每周 `platform-verification.yml` 的 `action-audit` job（联网）；11）批次提交前跑过 `coherence.py --phase mid --independent`，反向路径差异为零或已登记（ADR-085） |
+| 退出判据 | 1）`cargo fmt --all --check` 无差异；2）`cargo clippy --workspace --all-targets -- -D warnings` 零告警；3）`cargo test --locked --workspace` 全部通过；4）新增行为至少有一个正向与一个失败路径测试；5）`test_layering` 与 `test_layout` 通过；6）未完成任务不得勾选；7）`[待验证]` 不得以推断关闭；8）测试包含证伪路径，而非仅证明实现正确；9）并发实现有模型/差分/压力验证，汇编有回退与差分测试；10）CI 工作流的 action 引用为**最新 release 版本 + 固定 commit SHA**，并通过 `whcode-xtask check-actions`（离线）与每周 `platform-verification.yml` 的 `action-audit` job（联网）；11）批次提交前跑过 `coherence.py --phase mid --independent`，反向路径差异为零或已登记（ADR-085） |
 | 评审方式 | 可执行门禁；`docs/guides/pr-checklist.md` 逐项；AI 代理按“反例优先”审查；涉及安全、权限、恢复的改动必须由用户复核 |
 | 当前证据 | 154 例测试通过、0 失败；fmt/clippy 全绿；写者服务、迁移、游标分页、索引基准、概览预聚合与监控已补齐 |
 | 缺口 | 无独立人类代码评审记录；TUI 人工交互项不能由单元测试替代 |
@@ -240,7 +240,7 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 输入 | G3 产物、验收清单、快速验证指南、基准夹具 |
 | 活动 | 集成测试；端到端验证；验收判据逐条判定；证据归档；追溯抽查；安全与性能复核 |
 | 产物 | `artifacts/` 下的报告与数据（如 `artifacts/m0-report.md`、`artifacts/deps-windows.txt`、`artifacts/baseline-192mb.json`）；`checklist.md` 勾选；`specs/001-whcode-harness/quickstart.md` 执行记录 |
-| 退出判据 | 1）适用的 V 项与 Check 有证据；2）失败项明确记录，不得静默跳过；3）追溯抽查通过；4）已知限制公开；5）用户验收结论可定位；6）0 信任复核：至少一次换命令、换环境或换角色验证；7）性能优化有同夹具前后对比与回退验证；8）退出路径、完整导出与离线核心能力已验证；9）测量程序可复现且交叉验证；不以采用率/星数作证据；10）`security/code-scanning` 为 0 条 open 告警（`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning`，事实源为 GitHub API；AGENTS.md §5.2）；11）收口计算 `coherence.py --phase end --strict` 无未登记反例，台账中 open 条目均带责任人与退出条件（ADR-085） |
+| 退出判据 | 1）适用的 V 项与 Check 有证据；2）失败项明确记录，不得静默跳过；3）追溯抽查通过；4）已知限制公开；5）用户验收结论可定位；6）0 信任复核：至少一次换命令、换环境或换角色验证；7）性能优化有同夹具前后对比与回退验证；8）退出路径、完整导出与离线核心能力已验证；9）测量程序可复现且交叉验证；不以采用率/星数作证据；10）`security/code-scanning` 为 0 条 open 告警（`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning`，事实源为 GitHub API；AGENTS.md §5.2）；11）收口计算 `whcode-xtask coherence --phase end --strict` 无未登记反例，台账中 open 条目均带责任人与退出条件（ADR-085） |
 | 评审方式 | 证据审计（换一个角色按路径逐项打开产物）；AI 代理核对“结论是否超出证据”；0 信任复核；三次复查（查证→交叉验证→判定）；用户签收 |
 | 当前证据 | `m0-report.md`、依赖记录、数据库冒烟、写者与基准数据；Windows 侧 Go |
 | 缺口 | V-003 人工交互项、V-004 服务端验收、V-006 预算冻结未完成；BSD 证据按 ADR-013 延后 |
@@ -375,7 +375,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase
 
 # 编码卫生（G5 前必过）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
-python local/check_workflows.py
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
 ```
 
 命令必须在仓库根执行，并记录执行目录与工具链版本。G0/G2/G4 的判定没有单条命令可替代，

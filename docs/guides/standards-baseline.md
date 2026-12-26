@@ -76,4 +76,4 @@
 | “MISRA Rust” | 不存在官方文件 | 不得对标；Rust 安全编码现状见上表 Consortium 行 |
 | GB/T 25000.51-2019 | 该年份版本不存在（现行 2016） | 引用写 2016 或国际 25051:2021 |
 
-**规则**：上表对象在本仓任何文档中出现时，同段必须带停用／状态注记（`停用`、`Inactive-Reserved`、`已撤销`、`已并入` 之一）；`check-standards-baseline.py --strict` 按此检查（接入 CI 的时点见 ADR-072 复审触发）。
+**规则**：上表对象在本仓任何文档中出现时，同段必须带停用／状态注记（`停用`、`Inactive-Reserved`、`已撤销`、`已并入` 之一）；`whcode-xtask standards-baseline --strict` 按此检查（接入 CI 的时点见 ADR-072 复审触发）。

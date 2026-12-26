@@ -103,7 +103,7 @@
 - 资源落点（2026-11-07 核正，以实现为准）：编译期内建目录
   `crates/whcode-domain/src/i18n/<locale>.properties`（`include_str!` 嵌入）；
   派生 PO 源文件 `crates/whcode-domain/src/i18n/po/<locale>.po`（翻译者入口，
-  由 `.github/scripts/i18n-po.py` 生成，契约测试校验双向全等）；运行时覆盖目录
+  由 `whcode-xtask i18n-po` 生成，契约测试校验双向全等）；运行时覆盖目录
   `<root>/i18n/po/<locale>.po`（`root` 为 `WHCODE_I18N_DIR` 或可执行文件旁）；
 - 复数与性别：使用 gettext `ngettext` 语义；不得用字符串拼接复数；
 - RTL（阿拉伯语、乌尔都语；2026-11-08 T279 落地口径，详见 FR-766／ADR-062）：
@@ -118,7 +118,7 @@
   - Web：文档级 `dir` 由服务端注入；元素级镜像由**逻辑属性**承担——`styles.css` 只允许
     `margin-inline`／`padding-inline`／`border-inline` 等逻辑属性，禁止物理 `left`／`right`
     与 `text-align: left|right`（`assets.rs` 单测为不变量），两栏网格与 flex 行序随 `dir`
-    自动翻折。真实浏览器端到端判定见 `web-ui-check.py`：`dir="rtl"` 下侧栏在主区左侧、
+    自动翻折。真实浏览器端到端判定见 `whcode-xtask web-a11y-check`：`dir="rtl"` 下侧栏在主区左侧、
     tab 行首项在末项右侧，`dir="ltr"` 对照恢复相反顺序（2026-11-09 收口，Check 374）；
   - 数字、ID 与代码片段保持逻辑顺序：字形走向由终端与系统文本栈决定，本仓库不做
     BiDi 重排（`logical_order` 只返回逻辑顺序）；边框与对齐随方向翻折，不硬编码
@@ -156,7 +156,7 @@ TUI 在窗口最小化时跳过绘制但继续记账关键事件。
 - [ ] 无 JS 时只读视图可用（2026-10-24：服务端直出 `<noscript>` 只读快照，仅本机回环未认证模式；认证模式不注入数据，见 Check 229／ADR-014 修订记录）
 - [x] 十六套语言文案齐备；缺失回退 en 并显示键名
 - [x] RTL 布局：四端已镜像（CUI／TUI／GUI 见 Check 374；Web 由逻辑属性与 `dir` 翻折，
-  端到端几何断言见 `web-ui-check.py`）；BiDi 重排仍不在范围内
+  端到端几何断言见 `whcode-xtask web-a11y-check`）；BiDi 重排仍不在范围内
 - [ ] 最小化/还原 20 次无内存增长与崩溃（2026-10-24：真实 Firefox 禁用 GPU/软件渲染下 20 次 hidden→visible，无异常、canvas/getContext 0，见 Check 228）
 - [ ] 终端族（CUI／TUI）与应用族（Web／GUI）语法不互套用（ADR-041）
 - [ ] CUI 人类可读输出在管道／`NO_COLOR`／`TERM=dumb`／`--json` 下不含 ANSI 转义（ADR-041）

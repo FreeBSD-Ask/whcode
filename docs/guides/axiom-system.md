@@ -18,7 +18,7 @@
 本指南回答三个问题：项目现行规则能否写成一组可判定的公理；当前仓库满足哪些、违反哪些；
 一份待办清单何时才算“足以收口”。它是 2026-11-17 两轮审计（`local/coherence-audit-2026-11-17.md`、
 `local/axiom-sufficiency-audit-2026-11-17.md`）的方法沉淀；首批计算脚本保存在 `local/` 作为
-批次证据，可执行版本已入库（`.github/scripts/coherence.py`，见 §8）。
+批次证据，可执行版本已入库（`whcode-xtask coherence`，见 §8）。
 
 ---
 
@@ -65,9 +65,9 @@
 
 | 编号 | 公理 | 来源 | 判定程序 | 类 | 判 |
 |---|---|---|---|---|---|
-| A01 | 命题须绑定可解析对象 | AGENTS §9.4 | 巡检脚本＋`traceability.py` | S | P |
+| A01 | 命题须绑定可解析对象 | AGENTS §9.4 | 巡检脚本＋`whcode-xtask traceability` | S | P |
 | A02 | 产物优先于文档 | philosophy §9 | 无 | N | P |
-| A03 | FR↔任务↔Check 无断链 | AGENTS §5 G1 | `traceability.py` | M | H |
+| A03 | FR↔任务↔Check 无断链 | AGENTS §5 G1 | `whcode-xtask traceability` | M | H |
 | A04 | 每类事实单一事实源 | AGENTS §6 | `layout`／主题／标准／action 契约 | M | H |
 | A05 | 证据按 commit／run 索引 | AGENTS §4.2；ADR-037 | 无 | N | **F** |
 | A06 | 普适断言须声明作用域元组 | NFR-201 纪律；ADR-025 | 无 | N | **F** |
@@ -76,23 +76,23 @@
 | B03 | 三次复查 | AGENTS §4.2 | 无 | N | P |
 | B04 | 后证覆盖前证，矛盾即降级 | `evidence-states.md` | 无 | N | **F** |
 | B05 | 单样本不支撑全称 | ADR-025／046 | 无 | N | **F** |
-| B06 | 未知显式标记 | AGENTS §1.3 | `check_counts.py`＋抽查 | S | P |
+| B06 | 未知显式标记 | AGENTS §1.3 | `whcode-xtask counts`＋抽查 | S | P |
 | B07 | 不得编造 | AGENTS §8 | 无（法律性） | N | H |
-| B08 | 证据态七值一致 | ADR-046 | `check_counts.py` | M | H |
+| B08 | 证据态七值一致 | ADR-046 | `whcode-xtask counts` | M | H |
 | C01 | 可判定规则皆由程序判定 | AGENTS §5 | 本表映射 | S | P |
 | C02 | 门禁在声明域内无假阴性 | AGENTS §5 | 负向探针（部分） | S | P |
-| C03 | 无程序者登记，登记≠通过 | checklist 缺口节 | `traceability.py` 结构 | R | **F** |
+| C03 | 无程序者登记，登记≠通过 | checklist 缺口节 | `whcode-xtask traceability` 结构 | R | **F** |
 | C04 | CI 为测试验收唯一入口 | ADR-037 | 工作流＋run 记录 | S | P |
-| C05 | 本地与 CI 同源 | AGENTS §3 | `check-workflows.py` | M | H |
+| C05 | 本地与 CI 同源 | AGENTS §3 | `whcode-xtask workflows` | M | H |
 | C06 | 新门禁须可证伪 | ADR-046／083 | 脚本内负向探针 | S | P |
-| C07 | Code Scanning 0 open，禁 dismiss | AGENTS §5.2 | `check-code-scanning.py` | M | H |
+| C07 | Code Scanning 0 open，禁 dismiss | AGENTS §5.2 | `whcode-xtask code-scanning` | M | H |
 | D01 | 完成定义十二项 | AGENTS §9 | 分散检查 | S | P |
 | D02 | Check 通过蕴含 FR（判据充分） | ISO/IEC/IEEE 29148 可验证性 | 无 | N | **F** |
 | D03 | Check 失败否定 FR（判据健全） | AGENTS §5 | 分散检查 | S | P |
-| D04 | 证据态升降级须有规则 | `evidence-states.md` | `check_counts.py`＋人工 | R | P |
-| D05 | 缺口登记须有责任人与退出条件 | ADR-046 | `traceability.py` 结构 | M | **F** |
+| D04 | 证据态升降级须有规则 | `evidence-states.md` | `whcode-xtask counts`＋人工 | R | P |
+| D05 | 缺口登记须有责任人与退出条件 | ADR-046 | `whcode-xtask traceability` 结构 | M | **F** |
 | D06 | 禁止弱覆盖冲抵正面 FR | spec FR-406 | 无 | N | **F** |
-| D07 | 计数与编号连续一致 | `check_counts.py` | `check_counts.py` | M | H |
+| D07 | 计数与编号连续一致 | `whcode-xtask counts` | `whcode-xtask counts` | M | H |
 | E01 | 四类占用可测，不静默放宽 | NFR-211；ADR-027／042 | 测量脚本＋GUI 探针 | S | **F** |
 | E02 | 回环默认／脱敏／最小权限 | NFR-213 | 安全测试＋CodeQL | S | P |
 | E03 | 平台与工具链边界 | ADR-013／073／074／083 | 构建矩阵 | S | P |
@@ -100,11 +100,11 @@
 | E05 | 零 unsafe／有界／RAII | NFR-215 | lints＋契约测试＋clippy | M | H |
 | E06 | 冻结预算不静默放宽 | ADR-025 | 无 | N | P |
 | F01 | 跨层与新依赖先 ADR | AGENTS §4 | `layering`／`layout`＋人工 | S | P |
-| F02 | 三重时间齐备 | philosophy §3 | `check-adr-limits.py` | R | P |
-| F03 | 复审触发绑定命令 | ADR-046 | `check-adr-limits.py` | R | P |
+| F02 | 三重时间齐备 | philosophy §3 | `whcode-xtask adr-limits` | R | P |
+| F03 | 复审触发绑定命令 | ADR-046 | `whcode-xtask adr-limits` | R | P |
 | F04 | 正负和解与承担者 | philosophy §2 | 无 | N | P |
 | F05 | 小步提交、只暂存本次相关 | AGENTS §9 | 无 | N | P |
-| F06 | 标准引用登记版本与判定 | ADR-072 | `check-standards-baseline.py` | M | H |
+| F06 | 标准引用登记版本与判定 | ADR-072 | `whcode-xtask standards-baseline` | M | H |
 | F07 | 退出权／导出／默认可撤销 | NFR-218 | 无（有导出测试） | N | P |
 | G01 | 语义不可完全判定 | Rice 定理 | 理论 | T | H |
 | G02 | 有限样本不能证全称 | Popper 证伪不对称 | 理论 | T | H |
@@ -166,7 +166,7 @@
 | G01／G02／G04 | 理论边界 | 只能显式声明，不得冒充判定 |
 
 字段化建议（按投入产出排序）：Check 条目增 `index=<run|commit>` 与 `scope=<环境元组>`；
-Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正面 FR 的情形判红；
+Check 增 `polarity=positive|negative`；`whcode-xtask traceability` 对负极性覆盖正面 FR 的情形判红；
 `evidence-states.md` 增“后续反证”降级规则。四项落地后，无程序公理可由 14 条降至 8 条。
 
 ---
@@ -191,7 +191,7 @@ Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正
 
 - 公理：45 条；机械或抽样可判定 23/45；无程序 14/45；被反例否证 9/45。
 - 已完成集：470 条已勾 Check（2026-11-17 第二批复核；本节其余索引统计为同日首批快照，
-  引用前重跑 `coherence.py --phase mid`）；19 条已勾 Check 无取证／复核标记
+  引用前重跑 `whcode-xtask coherence --phase mid`）；19 条已勾 Check 无取证／复核标记
   （274—287 不含 288、289—290、293、295、298、341，由 `COH-A1-05` 复现）。
 - 待办集：18 条义务；账本载体覆盖 2/18；仓库文档存在性覆盖 17/18；严格充分 2/18；
   零冗余（每条义务只有一个载体）；开放冲突 8 项；陈旧项 10 条。
@@ -203,7 +203,7 @@ Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正
 ## 8. 与可执行子集的关系
 
 本仓另有一条可执行的一致性求值器：公理表 `specs/001-whcode-harness/coherence/axioms.toml`、
-求值器 `.github/scripts/coherence.py`、反例台账 `specs/001-whcode-harness/coherence/counterexamples.md`。
+求值器 `whcode-xtask coherence`、反例台账 `specs/001-whcode-harness/coherence/counterexamples.md`。
 其条目编号以 `COH-` 为前缀，公理组名为 A1—A9／M／R，与本指南的 `A01`—`G04` **同名不同义**，
 引用时必须带前缀或写全，禁止互换。
 
@@ -224,7 +224,7 @@ Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正
 2. 锚点是文本匹配，规则改写会误报；误报按修锚点处理。
 3. 单样本与共享运行器的测量不能给出全称结论；性能与平台结论仍按 ADR-013、ADR-025、ADR-037 判定。
 4. 本指南的 45 条是重构，不是原文；原文没有形式语义，重构的完备性本身不可判定。
-5. 求值器已入库（`.github/scripts/coherence.py`、`axioms.toml`、反例台账）；`local/` 的两份
+5. 求值器已入库（`whcode-xtask coherence`、`axioms.toml`、反例台账）；`local/` 的两份
    审计笔记保留为批次证据。复算按第 5 节的程序索引执行。
 
 ---
@@ -233,7 +233,7 @@ Check 增 `polarity=positive|negative`；`traceability.py` 对负极性覆盖正
 
 1. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts` 与 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` 不再是
    “counts consistent／无断链” ⇒ 公理 A03／D07 的判定程序失效，先修复门禁再引用本指南。
-2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` 或 `check-standards-baseline.py` 失败 ⇒
+2. `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` 或 `whcode-xtask standards-baseline` 失败 ⇒
    F02／F03／F06 的锚点漂移，重跑第 2 节映射。
 3. 新增或修改 Check 条目后，`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 出现未登记反例 ⇒
    D05／C03 仍未闭合，按台账六字段登记。

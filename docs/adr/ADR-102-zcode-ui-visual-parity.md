@@ -86,7 +86,7 @@
 - GUI：侧栏改 ZCode 形制（260px、品牌头、圆角条目、悬停/选中底色、快捷键徽章）；
   新增 `Tab`／`Shift+Tab` 环序切换（输入态与 turn 运行时门控）。
 - TUI：新增 `UiEvent::Tab`／`BackTab` 与 `cycle_view`，`1—9/0/-` 直达保留；底栏文案改
-  `Tab/1-9`（十三套同步）。
+  `Tab/1-9`（十六套同步）。
 - Web：首页改侧栏工作区（品牌＋纵向视图导航＋主题选择），主区标题随视图更新；
   `styles.css` 重写为完整 token + 圆角 + 字号体系（17.7 KB，gzip 4.3 KB）；
   `/settings/certs`、`/chat` 保持纵向流。
@@ -117,7 +117,7 @@ WebView／HTML 冒充原生界面（ADR-026 不变）。本批只动 GUI 的原�
 - **顶栏**：标题 18px + 会话标签 + 右侧常驻“高级面板”入口。
 - **空态与禁用理由**：对话空态给“去选择会话”按钮；执行器未接入时按钮行下方显示
   `gui.op.not_supported`（可点与不可点都有可见理由，不静默无响应）。
-- **底栏**：改用 `gui.footer`（操作提示 + 主题），不再显示窗口尺寸；十三套同步。
+- **底栏**：改用 `gui.footer`（操作提示 + 主题），不再显示窗口尺寸；十六套同步。
 - **窄窗口**：窗口逻辑宽度 < 900 时侧栏收窄到 `SIDEBAR_MIN`（200），宽度让给正文。
 - **边界守住**：四套铁律主题（eink／amoled／terminal-green）无扩展色板时仍只用主题两色，
   边框取前景色、不引第三色值、不加阴影（`iron_themes_keep_two_color_discipline` 断言）。
@@ -143,7 +143,7 @@ WebView／HTML 冒充原生界面（ADR-026 不变）。本批只动 GUI 的原�
 - **对话区形制**：对话流在上（`Fill`）、composer 固定在下——输入框满宽，发送／取消／模型目录
   在下一行；不再把输入框夹在按钮之间。
 - **会话操作按钮两行**：十个动作一行会超出窗口右边界（实测 `Plan mode` 被裁），拆为两行。
-- **文案去技术词**：KPI 由“Sessions N · view rows M”改为“N 个会话”（`gui.kpi.count` 十三套同步）；
+- **文案去技术词**：KPI 由“Sessions N · view rows M”改为“N 个会话”（`gui.kpi.count` 十六套同步）；
   侧栏与对话空态提供可点入口（`gui.sidebar.empty`／`gui.chat.pick_session`）。
 - **附带修复（实跑发现）**：`prepare_frontend` 只调 `detect_locale(None)`，把 `--lang` 与配置
   `ui.locale` 一并忽略，`whcode gui --lang zh-CN` 不生效；改为 `--lang` → `effective_locale()`
@@ -178,7 +178,7 @@ GUI 实际启动截图 `artifacts/gui-zcode-main-zh-2026-11-23.png`（中文）�
 - **composer 卡片化**：输入框、模型剖面、模型目录／取消／发送收进同一个圆角卡片；发送在最右且为
   `primary` 填充，与 ZCode 的输入区形态一致。
 - **文字**：新增 `gui.chat.new／gui.chat.back／gui.sidebar.expand／gui.sidebar.collapse／
-  gui.sidebar.group.project`，`gui.footer` 增加 `{session}` 占位（状态栏显示当前会话），十三套同步。
+  gui.sidebar.group.project`，`gui.footer` 增加 `{session}` 占位（状态栏显示当前会话），十六套同步。
 
 **验证（本机实跑）**：`cargo clippy -p whcode-gui -p whcode-bin --all-targets -D warnings` 通过；
 `cargo test -p whcode-gui` 46 passed（删去 KPI 测试 1 条）；`cargo build -p whcode-bin` 成功；
@@ -189,7 +189,7 @@ GUI 实跑截图 `artifacts/gui-zcode-final-zh-2026-11-23.png`。
   `gui.chat.provider.placeholder`、`cli.llm.run.provider／model／max-tokens`、`web.models.profile／empty`、
   `tui.chat.composer.hint`、`tui.chat.status.no_provider`（简中 9 处、繁中 6 处，残留计数均为 0）。
 - 实测发现一个真 bug：`gui.chat.provider` 模板原为 `模型：{provider}` 而代码用 `resolve`（非
-  `resolve_fmt`），界面直接显示 `模型：{provider}` 字面量；改为无占位的纯标签“模型”，十三套同步。
+  `resolve_fmt`），界面直接显示 `模型：{provider}` 字面量；改为无占位的纯标签“模型”，十六套同步。
 - 界面上的“ZCode”字样只来自本地验证工作区里手建的测试会话标题（`ZCode UI 对齐` 等），已用
   `session delete` 删除，截图工作区现为空；源码中的“ZCode”仅存在于 `///` 注释与 ADR 溯源，
   不参与渲染。
@@ -211,7 +211,7 @@ GUI 实跑截图 `artifacts/gui-zcode-final-zh-2026-11-23.png`。
   改为**选中具体会话后**在主区顶部出现的“会话详情”标签行（事件／diff／Spec／任务／台账／
   前像／充分性／运行时／上下文／对话）。未选会话（空态）时整行不出现。
 - **文案**：新增 `gui.chat.model.choose`、`gui.model.*`（9 项）、`gui.chat.add_model` 由
-  `gui.model.add` 复用，十三套同步；中文“剖面”已在上一批统一为“模型”。
+  `gui.model.add` 复用，十六套同步；中文“剖面”已在上一批统一为“模型”。
 
 **验证（本机实跑）**：`cargo clippy -p whcode-gui -p whcode-bin --all-targets -D warnings` 通过；
 `cargo test -p whcode-gui` **47 passed**（新增 `model_form_opens_fills_and_saves`）；
@@ -235,7 +235,7 @@ Ollama 免密钥）；构建后在工作区放 `profiles.json`，GUI 实跑截�
 | 侧栏宽度 | `WORKSPACE_SIDEBAR_DEFAULT_WIDTH_PX = 264`，`_MIN_WIDTH_PX` 同为 264 | 264，且**移除**窄窗收窄（原 200） |
 | 侧栏分组标题 | `text-ui-base` 下的 `px-2.5 py-1`（10/4） | 12px 字号、内距 [4,10] |
 | 任务行 | `text-ui-base`(14) + `px-2.5 py-1`，行间 `py-px` | 14px 字号、内距 [4,10]、行间 2px |
-| 任务行右侧 | 显示更新时间 | **相对时间四档**：刚刚／N 分钟前／N 小时前／N 天前（十三套） |
+| 任务行右侧 | 显示更新时间 | **相对时间四档**：刚刚／N 分钟前／N 小时前／N 天前（十六套） |
 | 顶栏 | `text-ui-xl`(18) + `caption`(13)，`border-b` | 18/13，下加 1px 分隔线 |
 | 主聊天输入壳 | DESIGN 明确“main chat input shell 是 `rounded-2xl` 例外” | 16px 圆角，发送与输入同排右端，模型在第二行 |
 | 卡片内距 | “main content cards usually use 16px horizontal padding” | 16px |

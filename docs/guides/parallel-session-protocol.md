@@ -24,14 +24,14 @@
 - **pathspec 提交**：共享索引下禁止 `git add -A`/`git add .`——只暂存本批文件，
   提交前 `git status --short` 复核暂存清单里没有他人的在途改动；
 - 提交信息按 Conventional Commits（AGENTS.md §9）；本机门禁全绿再提交，
-  推送后跑 `check-code-scanning.py` 复核（AGENTS §5.2）；
+  推送后跑 `whcode-xtask code-scanning` 复核（AGENTS §5.2）；
 - 不改动他人未提交的工作区文件（发现他人在途改动时绕行或等待，不覆盖）。
 
 ## 4. 产物卫生
 
 - 构建缓存、探测脚本、对照产物一律进 `local/` 或 `CARGO_TARGET_DIR`——**仓库根只允许
   布局白名单目录**（2026-10-29 实例：杂散 `target-verify/` 目录阻断 `test_layout` 门禁）；
-- 临时脚本用后由 `clean.py --scope script` 回收，长期验证工具在脚本内 `KEEP_ALWAYS`
+- 临时脚本用后由 `whcode-xtask clean --scope script` 回收，长期验证工具在脚本内 `KEEP_ALWAYS`
   显式保留。
 
 ## 5. 修订记录

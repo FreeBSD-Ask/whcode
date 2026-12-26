@@ -13,7 +13,7 @@
 | Γ | 规则体系：`AGENTS.md`、`specs/**`、`docs/adr/**`、`docs/guides/**` | 各文件原文 |
 | γ | Γ 中的一条可判定条款 | `specs/001-whcode-harness/coherence/axioms.toml` 的一个条目 |
 | M | 模型：当前工作区的代码、测试、脚本、CI、计数与台账 | 工作区文件与脚本输出 |
-| M ⊨ γ | 对 γ 的求值器在当前 M 上返回满足 | `coherence.py` 的 `status = satisfied` |
+| M ⊨ γ | 对 γ 的求值器在当前 M 上返回满足 | `whcode-xtask coherence` 的 `status = satisfied` |
 | 反例 | M ⊭ γ，且不是标记为不可判定的条目 | `specs/001-whcode-harness/coherence/counterexamples.md` |
 
 三点限定（0 信任）：

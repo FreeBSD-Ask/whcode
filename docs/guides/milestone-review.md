@@ -30,8 +30,8 @@
 
 ### 步骤 1：冻结证据包
 
-确定性收集，无模型参与：`cargo doctor`/`bench baseline`、`traceability.py`、
-`check_counts.py`（含 ADR-046 证据态分布）、git 有界历史（窗口与本里程碑一致）、
+确定性收集，无模型参与：`cargo doctor`/`bench baseline`、`whcode-xtask traceability`、
+`whcode-xtask counts`（含 ADR-046 证据态分布）、git 有界历史（窗口与本里程碑一致）、
 密钥扫描。输出固定为一份证据包清单（命令 + argv + 退出码 + 关键计数），事件追踪
 保持 `redacted`。收集器失败不得用模型推断补齐——缺失收集器输出登记为 `unobserved`。
 

@@ -3,7 +3,7 @@
 **建立**：2026-11-08 | **依据**：FR-761／ADR-060 项 H；语义来源
 `research/better-harness/README.md`（BH `b605532`，`models/agent-work-loop.md` 证据五态与
 分数天花板）；本仓落点为 `docs/adr/ADR-046-check-evidence-states.md`、
-`.github/scripts/check_counts.py`（枚举校验）、`.github/scripts/traceability.py`（分布统计）。
+`whcode-xtask counts`（枚举校验）、`whcode-xtask traceability`（分布统计）。
 
 ## 1. 目的与边界
 
@@ -56,13 +56,13 @@
 
 | 门禁 | 作用 | 是否阻断 |
 |---|---|---|
-| `.github/scripts/check_counts.py` | 态值必须在七值枚举内；`[x]` 的态不得低于 `exercised` | 阻断 |
-| `.github/scripts/traceability.py` | 输出态分布，供批次复盘 | 不阻断 |
+| `whcode-xtask counts` | 态值必须在七值枚举内；`[x]` 的态不得低于 `exercised` | 阻断 |
+| `whcode-xtask traceability` | 输出态分布，供批次复盘 | 不阻断 |
 | 季度抽样（ADR-046 §5.3） | 抽 10 条 `exercised` 人工核对叙事与态是否一致 | 一致性 < 90% 触发退出条件评估 |
 
 ## 6. 失效条件与复审触发
 
-- `rg -n "EVIDENCE_STATES" .github/scripts/check_counts.py` 的枚举与本文件 §2 不一致 →
+- `rg -n "EVIDENCE_STATES" crates/whcode-dev/src/bin/xtask` 的枚举与本文件 §2 不一致 →
   立即复审（两处必须同源同义）。
 - BH 模型升级（`research/better-harness/README.md` 的 `models/agent-work-loop.md` 路径失效
   或态定义改名）→ 重读一手来源，判定七值映射是否仍成立。
