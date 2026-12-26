@@ -223,6 +223,16 @@ phase = ["end"]
 severity = "soft"
 evaluator = "registered:动态 SQL 无法用文本谓词判定；补偿控制是 test_layering 与代码评审"
 
+[[axiom]]
+id = "COH-A4-04"
+axiom = "A4"
+statement = "Windows 构建链只用 LLVM 原生工具，不配置 msvc 工具链目标段，不引用 msvc 工具链名，不把 GNU 编译器当构建工具（DuckDB 载荷为 MSVC 编译的 C ABI 库、BSD 证据通道除外）"
+source = "docs/adr/ADR-141-llvm-native-toolchain-ironlaw.md :: ## 2. 决策（铁律条款，逐条）"
+tier = "I"
+phase = ["pre", "mid", "end"]
+severity = "hard"
+evaluator = "delegate:rust:toolchain-llvm-only"
+
 # ---------------- A5 资源有界 ----------------
 
 [[axiom]]

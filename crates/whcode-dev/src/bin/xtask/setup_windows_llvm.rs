@@ -25,32 +25,67 @@ use crate::child;
 #[path = "../../util.rs"]
 mod util;
 
-/// llvm-mingw 版本（固定）。升级必须同步 ADR-073 与 `rust-toolchain.toml` 的前置条件说明。
-pub const LLVM_MINGW_VERSION: &str = "20261104";
+/// llvm-mingw 版本（固定）。升级必须同步 ADR-073／ADR-141 与 `rust-toolchain.toml` 的前置条件说明。
+pub const LLVM_MINGW_VERSION: &str = "20261215";
 
-/// UCRT 变体、x86_64 宿主包（内含 aarch64/armv7/i686 交叉编译器，本仓库只用 x86_64）。
-/// 由 `LLVM_MINGW_VERSION` 派生，镜像 Python 的 f-string；升级版本时须同步改本常量。
-pub const ARCHIVE: &str = "llvm-mingw-20261104-ucrt-x86_64.zip";
+/// 宿主架构对应的 llvm-mingw 包、rustup 工具链与必需驱动（ADR-141 R3：ARM64 用原生宿主包）。
+///
+/// 一个结构而不是一组散常量，避免“版本升了包名没升”“架构换了 SHA 没换”一类漂移；
+/// 两套值都在本文件内，门禁 `toolchain-llvm-only` 与单元测试直接比对。
+pub struct HostProfile {
+    /// 归档文件名（UCRT 变体，宿主架构对应）。
+    pub archive: &'static str,
+    /// 官方 release 资产 SHA256（GitHub release API digest，2026-12-26 取得）。
+    pub sha256: &'static str,
+    /// 官方 release 资产字节数（双因子之一）。
+    pub size: u64,
+    /// 解包后的顶层目录名（归档内固定）。
+    pub extract_dir: &'static str,
+    /// 必须存在的驱动（缺任一项即视为解包不完整）。
+    pub required_binaries: &'static [&'static str],
+    /// 本架构宿主对应的 rustup 工具链名。
+    pub toolchain: &'static str,
+}
 
-/// 官方 release 资产 SHA256 与字节数（2026-11-14 下载复算，非上游公布值；ADR-010 双因子）。
-pub const ARCHIVE_SHA256: &str = "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f";
-pub const ARCHIVE_SIZE: u64 = 191_037_046;
+/// x86_64 宿主的 llvm-mingw 包与 rustup 工具链（Windows amd64 验收通道）。
+pub const X86_64_PROFILE: HostProfile = HostProfile {
+    archive: "llvm-mingw-20261215-ucrt-x86_64.zip",
+    sha256: "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797",
+    size: 190_743_735,
+    extract_dir: "llvm-mingw-20261215-ucrt-x86_64",
+    required_binaries: &[
+        "x86_64-w64-mingw32-clang.exe",
+        "x86_64-w64-mingw32-clang++.exe",
+    ],
+    toolchain: "1.101.0-x86_64-pc-windows-gnullvm",
+};
+
+/// aarch64 宿主的 llvm-mingw 包与 rustup 工具链（Windows ARM64 交付通道，ADR-141 R3）。
+pub const AARCH64_PROFILE: HostProfile = HostProfile {
+    archive: "llvm-mingw-20261215-ucrt-aarch64.zip",
+    sha256: "229e7ee3a76c1a8a1814691508bbd1671976262f7b63b9c260aeac3bad047bc6",
+    size: 185_840_583,
+    extract_dir: "llvm-mingw-20261215-ucrt-aarch64",
+    required_binaries: &[
+        "aarch64-w64-mingw32-clang.exe",
+        "aarch64-w64-mingw32-clang++.exe",
+    ],
+    toolchain: "1.101.0-aarch64-pc-windows-gnullvm",
+};
+
+/// 宿主架构对应的 profile：aarch64 用 ARM64 原生包，其余按 x86_64 处理。
+#[must_use]
+pub fn host_profile() -> &'static HostProfile {
+    if cfg!(target_arch = "aarch64") {
+        &AARCH64_PROFILE
+    } else {
+        &X86_64_PROFILE
+    }
+}
 
 /// 上游下载地址模板（GitHub release；`{version}`／`{archive}` 由 `build_url` 替换）。
 pub const RELEASE_URL: &str =
     "https://github.com/mstorsjo/llvm-mingw/releases/download/{version}/{archive}";
-
-/// rustup 工具链名：版本锁 1.100.1（ADR-069），主机三元组 gnullvm（ADR-073）。
-pub const RUSTUP_TOOLCHAIN: &str = "1.100.1-x86_64-pc-windows-gnullvm";
-
-/// 必须存在的驱动（缺任一项即视为解包不完整）。
-pub const REQUIRED_BINARIES: &[&str] = &[
-    "x86_64-w64-mingw32-clang.exe",
-    "x86_64-w64-mingw32-clang++.exe",
-];
-
-/// 解包后的顶层目录名（归档内固定）。由 `LLVM_MINGW_VERSION` 派生，升级时须同步改本常量。
-pub const EXTRACT_DIR_NAME: &str = "llvm-mingw-20261104-ucrt-x86_64";
 
 /// 允许的下载 host（安全边界）：GitHub release、资产重定向域与加速代理。仅 https。
 pub const ALLOWED_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.com", "ghfast.top"];
@@ -70,7 +105,7 @@ pub(crate) fn system_tar() -> PathBuf {
     PathBuf::from("tar")
 }
 
-/// 下载字节上限（失控保护；双因子仍以 `ARCHIVE_SIZE` 精确匹配为准）。
+/// 下载字节上限（失控保护；双因子仍以 `HostProfile.size` 精确匹配为准）。
 const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// 工具链名／目标三元组的字符白名单（镜像 Python `RUSTUP_NAME_RE` 的 `[A-Za-z0-9][A-Za-z0-9._-]*`
@@ -170,7 +205,7 @@ pub fn render_print_env(bin_dir: &Path, toolchain: &str) -> String {
 pub struct Options {
     /// 只打印可复制的 PowerShell 导出命令，不改 Actions 环境文件。
     pub print_env: bool,
-    /// 要安装并钉住的 rustup 工具链（缺省 `RUSTUP_TOOLCHAIN`）。
+    /// 要安装并钉住的 rustup 工具链（缺省取宿主架构 profile 的 `toolchain`）。
     pub toolchain: String,
     /// 额外补装的 std 目标三元组（ARM64 交叉用）。
     pub target: Option<String>,
@@ -190,7 +225,7 @@ pub struct Options {
 pub fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut options = Options {
         print_env: false,
-        toolchain: RUSTUP_TOOLCHAIN.to_string(),
+        toolchain: host_profile().toolchain.to_string(),
         target: None,
         mirror: std::env::var_os("WHCODE_GH_MIRROR")
             .map(|value| value.to_string_lossy().into_owned()),
@@ -243,10 +278,10 @@ pub fn resolve_cache_dir(root: &Path, cache_dir: Option<&str>) -> PathBuf {
 }
 
 /// 拼接下载地址：`RELEASE_URL` 替换版本与归档名；`--mirror` 只换 host（前缀拼在完整 URL 前）。
-fn build_url(mirror: Option<&str>) -> String {
+fn build_url(profile: &HostProfile, mirror: Option<&str>) -> String {
     let base = RELEASE_URL
         .replace("{version}", LLVM_MINGW_VERSION)
-        .replace("{archive}", ARCHIVE);
+        .replace("{archive}", profile.archive);
     match mirror {
         Some(prefix) if !prefix.is_empty() => {
             format!("{}/{}", prefix.trim_end_matches('/'), base)
@@ -340,32 +375,42 @@ fn download(url: &str, dest: &Path) -> Result<(), String> {
 /// # Errors
 ///
 /// SHA256 或字节数任一不符时返回错误文本。
-pub fn verify_archive(actual_sha: &str, actual_size: u64) -> Result<(), String> {
-    if actual_sha == ARCHIVE_SHA256 && actual_size == ARCHIVE_SIZE {
+pub fn verify_archive(
+    profile: &HostProfile,
+    actual_sha: &str,
+    actual_size: u64,
+) -> Result<(), String> {
+    if actual_sha == profile.sha256 && actual_size == profile.size {
         return Ok(());
     }
     Err(format!(
-        "校验不匹配，已中止：\n  期望 SHA256 {ARCHIVE_SHA256} / {ARCHIVE_SIZE} 字节\n  \
+        "校验不匹配，已中止：\n  期望 SHA256 {} / {} 字节\n  \
          实际 SHA256 {actual_sha} / {actual_size} 字节\n\
-         禁止以未校验的工具链继续构建（ADR-010／ADR-073 §8）。"
+         禁止以未校验的工具链继续构建（ADR-010／ADR-073 §8）。",
+        profile.sha256, profile.size
     ))
 }
 
 /// 取得并校验归档；已缓存的同哈希文件直接复用（SHA256 命中即复用，同 Python `ensure_archive`）。
-fn ensure_archive(cache: &Path, mirror: Option<&str>) -> Result<PathBuf, String> {
-    let cached = cache.join(ARCHIVE);
+fn ensure_archive(
+    cache: &Path,
+    profile: &HostProfile,
+    mirror: Option<&str>,
+) -> Result<PathBuf, String> {
+    let cached = cache.join(profile.archive);
     if cached.is_file()
         && let Ok(actual) = sha256_of_file(&cached)
-        && actual == ARCHIVE_SHA256
+        && actual == profile.sha256
     {
         println!("复用已校验缓存 {}", cached.display());
         return Ok(cached);
     }
-    let url = build_url(mirror);
+    let url = build_url(profile, mirror);
     download(&url, &cached)?;
     let actual = sha256_of_file(&cached)?;
     let size = fs::metadata(&cached).map_or(0, |meta| meta.len());
-    verify_archive(&actual, size).map_err(|err| format!("{err}\n  文件 {}", cached.display()))?;
+    verify_archive(profile, &actual, size)
+        .map_err(|err| format!("{err}\n  文件 {}", cached.display()))?;
     println!("SHA256 校验通过：{actual}（{size} 字节）");
     Ok(cached)
 }
@@ -420,10 +465,15 @@ fn safe_extract(archive: &Path, dest: &Path) -> Result<Vec<String>, String> {
 }
 
 /// 解包到缓存目录并返回 bin 路径（已存在则复用，同 Python `install_toolchain_dir`）。
-fn install_toolchain_dir(cache: &Path, archive: &Path) -> Result<PathBuf, String> {
-    let root = cache.join(EXTRACT_DIR_NAME);
+fn install_toolchain_dir(
+    cache: &Path,
+    profile: &HostProfile,
+    archive: &Path,
+) -> Result<PathBuf, String> {
+    let root = cache.join(profile.extract_dir);
     let bin_dir = root.join("bin");
-    if REQUIRED_BINARIES
+    if profile
+        .required_binaries
         .iter()
         .all(|name| bin_dir.join(name).is_file())
     {
@@ -436,7 +486,8 @@ fn install_toolchain_dir(cache: &Path, archive: &Path) -> Result<PathBuf, String
     }
     println!("解包到 {}", root.display());
     safe_extract(archive, cache)?;
-    let missing: Vec<&str> = REQUIRED_BINARIES
+    let missing: Vec<&str> = profile
+        .required_binaries
         .iter()
         .copied()
         .filter(|name| !bin_dir.join(name).is_file())
@@ -548,8 +599,9 @@ fn append_env_file(name: &str, value: &str) -> bool {
 
 /// 串联下载→解包→rustup→环境写入；成功返回 0，内部失败以 `Err(消息)` 呈现（gate 转为退出码 1）。
 fn do_install(cache: &Path, options: &Options) -> Result<i32, String> {
-    let archive = ensure_archive(cache, options.mirror.as_deref())?;
-    let bin_dir = install_toolchain_dir(cache, &archive)?;
+    let profile = host_profile();
+    let archive = ensure_archive(cache, profile, options.mirror.as_deref())?;
+    let bin_dir = install_toolchain_dir(cache, profile, &archive)?;
     ensure_rustup_toolchain(&options.toolchain)?;
     ensure_target(&options.toolchain, options.target.as_deref())?;
     println!("llvm-mingw bin: {}", bin_dir.display());
@@ -596,9 +648,10 @@ fn run_selftest() -> i32 {
     }
     let accept_samples = [
         "a/b",
-        "llvm-mingw-20261104-ucrt-x86_64/bin/x86_64-w64-mingw32-clang.exe",
-        "llvm-mingw-20261104-ucrt-x86_64/bin/x86_64-w64-mingw32-clang++.exe",
-        "llvm-mingw-20261104-ucrt-x86_64/",
+        "llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang.exe",
+        "llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang++.exe",
+        "llvm-mingw-20261215-ucrt-aarch64/bin/aarch64-w64-mingw32-clang.exe",
+        "llvm-mingw-20261215-ucrt-x86_64/",
     ];
     for sample in accept_samples {
         if let Err(err) = reject_unsafe_member(sample) {
@@ -609,7 +662,7 @@ fn run_selftest() -> i32 {
 
     // host 白名单：https 受信 host 放行，http／非受信 host 拒绝。
     let host_ok = [
-        "https://github.com/mstorsjo/llvm-mingw/releases/download/20261104/x.zip",
+        "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/x.zip",
         "https://objects.githubusercontent.com/x",
         "https://ghfast.top/https://github.com/x",
     ];
@@ -634,10 +687,9 @@ fn run_selftest() -> i32 {
 
     // rustup 名白名单：拒绝前导 `-` 与分隔符，放行合法名。
     let name_ok = [
-        RUSTUP_TOOLCHAIN,
+        X86_64_PROFILE.toolchain,
         "stable",
-        "aarch64-pc-windows-msvc",
-        RUSTUP_TOOLCHAIN,
+        AARCH64_PROFILE.toolchain,
     ];
     for name in name_ok {
         if !is_valid_rustup_name(name) {
@@ -670,7 +722,7 @@ fn run_selftest() -> i32 {
         "--print-env".to_string(),
         "--selftest".to_string(),
         "--rustup-toolchain".to_string(),
-        "1.100.1-aarch64-pc-windows-msvc".to_string(),
+        "1.101.0-aarch64-pc-windows-gnullvm".to_string(),
     ]) {
         Ok(parsed) if parsed.print_env && parsed.selftest => {}
         Ok(_) => {
@@ -689,13 +741,14 @@ fn run_selftest() -> i32 {
 
     // --print-env 渲染：四行形态（占位 bin_dir／toolchain），与 Python 逐字一致。
     let rendered = render_print_env(
-        Path::new(r"C:\cache\llvm-mingw-20261104-ucrt-x86_64\bin"),
-        RUSTUP_TOOLCHAIN,
+        Path::new(r"C:\cache\llvm-mingw-20261215-ucrt-x86_64\bin"),
+        X86_64_PROFILE.toolchain,
     );
     let expected = format!(
         "\n# 复制到当前 shell（PowerShell）：\n\
-         $env:Path = \"C:\\cache\\llvm-mingw-20261104-ucrt-x86_64\\bin;$env:Path\"\n\
-         $env:RUSTUP_TOOLCHAIN = \"{RUSTUP_TOOLCHAIN}\"\n"
+         $env:Path = \"C:\\cache\\llvm-mingw-20261215-ucrt-x86_64\\bin;$env:Path\"\n\
+         $env:RUSTUP_TOOLCHAIN = \"{}\"\n",
+        X86_64_PROFILE.toolchain
     );
     if rendered != expected {
         println!("SELFTEST FAIL：--print-env 渲染与预期不符");

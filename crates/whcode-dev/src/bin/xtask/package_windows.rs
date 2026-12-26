@@ -36,16 +36,20 @@ use super::paths::{native_separators, safe_path as confined_path};
 mod util;
 
 /// 目标三元组 → 包名架构标识（ADR-043；gnullvm 见 ADR-073）。
+///
+/// ADR-141 R2：`*`-msvc 不再是构建工具链目标，故不接受；DuckDB 的 msvc **载荷**标识
+/// 由 `payload_triple` 单独映射，与构建目标无关。
 #[must_use]
 pub fn supported_arch(target: &str) -> Option<&'static str> {
     Some(match target {
-        "x86_64-pc-windows-gnullvm" | "x86_64-pc-windows-msvc" => "amd64",
-        "aarch64-pc-windows-gnullvm" | "aarch64-pc-windows-msvc" => "arm64",
+        "x86_64-pc-windows-gnullvm" => "amd64",
+        "aarch64-pc-windows-gnullvm" => "arm64",
         _ => return None,
     })
 }
 
-/// 编译目标 → DuckDB 官方载荷三元组（ADR-073：官方只发 MSVC 载荷，C ABI 兼容）。
+/// 编译目标 → DuckDB 官方载荷三元组（ADR-073：官方只发 MSVC 载荷，C ABI 兼容；
+/// ADR-141 R4 明示这是库载荷标识，不是工具链）。
 #[must_use]
 pub fn payload_triple(target: &str) -> &str {
     match target {
@@ -55,8 +59,8 @@ pub fn payload_triple(target: &str) -> &str {
     }
 }
 
-/// amd64 验收目标的两种三元组（gnullvm 验收、msvc 回退）。
-pub const AMD64_TARGETS: [&str; 2] = ["x86_64-pc-windows-gnullvm", "x86_64-pc-windows-msvc"];
+/// amd64 验收目标（gnullvm；ADR-141 R2 淘汰 msvc 工具链通道后只剩一种）。
+pub const AMD64_TARGETS: [&str; 1] = ["x86_64-pc-windows-gnullvm"];
 
 /// 随包文档（仓库相对路径 → 包内文件名；兼容矩阵必须随包，Check 118）。
 pub const DOC_FILES: [(&str, &str); 5] = [
@@ -1247,13 +1251,7 @@ pub fn gate_package_windows(root: &Path, args: &[String]) -> Result<i32, String>
     if supported_arch(&target).is_none() {
         return Err(format!(
             "不支持的目标三元组：{target}（可用：{}）",
-            [
-                "x86_64-pc-windows-gnullvm",
-                "x86_64-pc-windows-msvc",
-                "aarch64-pc-windows-gnullvm",
-                "aarch64-pc-windows-msvc"
-            ]
-            .join("、")
+            ["x86_64-pc-windows-gnullvm", "aarch64-pc-windows-gnullvm"].join("、")
         ));
     }
     if verify && !can_execute_locally(&target) {
@@ -1472,15 +1470,18 @@ mod tests {
     #[test]
     fn supported_arch_and_payload_triple() {
         assert_eq!(supported_arch("x86_64-pc-windows-gnullvm"), Some("amd64"));
-        assert_eq!(supported_arch("aarch64-pc-windows-msvc"), Some("arm64"));
+        assert_eq!(supported_arch("aarch64-pc-windows-gnullvm"), Some("arm64"));
+        // ADR-141 R2：msvc 不再是构建目标，仅作 DuckDB 载荷标识。
+        assert_eq!(supported_arch("aarch64-pc-windows-msvc"), None);
+        assert_eq!(supported_arch("x86_64-pc-windows-msvc"), None);
         assert_eq!(supported_arch("bogus"), None);
         assert_eq!(
             payload_triple("x86_64-pc-windows-gnullvm"),
             "x86_64-pc-windows-msvc"
         );
         assert_eq!(
-            payload_triple("x86_64-pc-windows-msvc"),
-            "x86_64-pc-windows-msvc"
+            payload_triple("aarch64-pc-windows-gnullvm"),
+            "aarch64-pc-windows-msvc"
         );
     }
 

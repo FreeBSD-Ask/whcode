@@ -125,3 +125,18 @@ matrix target 改回 `aarch64-pc-windows-msvc`（或本地 override 直接回 ms
 - **知难行易**：方向＝用户指令“继续解决123”的缺口 2；目标＝ARM64 交付链统一 LLVM 且
   原生运行证据不变；手段＝交叉＋模拟编译器，是“rustup 无该宿主工具链”约束下的唯一解，
   选型晚于认知。
+
+## 修订记录（2026-12-26，ADR-141 R3：改原生宿主，交叉方案退役）
+
+- **触发**：ADR-141 的 0 信任复核推翻本文“rustup 没有 `aarch64-pc-windows-gnullvm` 宿主工具链”
+  这一前提——Rust 平台支持官方页已把该目标列为 **Tier 2 with Host Tools**，
+  `channel-rust-1.100.1.toml` 与 `channel-rust-1.101.0.toml` 均含 `pkg.rust.target.aarch64-pc-windows-gnullvm`
+  及其 cargo／clippy 宿主包；llvm-mingw 20261215 亦提供 `llvm-mingw-20261215-ucrt-aarch64.zip`
+  （SHA256 `229e7ee3…47bc6`）。
+- **决策**：ARM64 交付链不再用 aarch64-msvc 主机交叉，改为 aarch64-gnullvm 原生宿主构建；
+  本文“交叉”“x64 模拟运行”的机制描述对当前流水线失效，仅保留为历史记录。
+- **影响**：`.cargo/config.toml` 保留 `[target.aarch64-pc-windows-gnullvm] linker`（x64 主机上的
+  代码级交叉检查仍用）；`build-release.yml` 的 arm64 release 改宿主构建（不传 `--target`，
+  产物落 `target/release/`）；`package_windows` 的 `supported_arch` 收缩为 gnullvm 两种。
+- **失效条件**：上游把该目标移出 Tier 2 或 llvm-mingw 停发 aarch64 宿主包时，回退本文的交叉方案
+  并重开评估。

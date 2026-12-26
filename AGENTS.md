@@ -26,11 +26,20 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 
 当前硬边界（不得自行放宽）：
 
+- **工具链铁律：全仓 LLVM 原生，禁 GNU，淘汰 MSVC 工具链通道**（ADR-141，2026-12-26 用户指令
+  “不使用 gnu 工具，尽量使用 llvm 原生，写入铁律”；用户批准淘汰 MSVC 通道）。Windows 构建链的全部环节
+  ——rustc 后端目标、C 依赖编译、链接、归档——只使用 LLVM 系列（rustc gnullvm ＋ llvm-mingw 的
+  clang／lld／llvm-ar）；Windows 两条 lane 统一为 gnullvm，`*msvc` 不再作编译或链接工具链，`.cargo/config.toml`
+  不设 msvc 目标段、CI 不装不引 msvc 工具链名。gnullvm 的 ABI 前缀虽为 GCC 兼容，工具链本身是 LLVM 系列，
+  **不属于 GNU 工具链**；**例外**：DuckDB 官方载荷为 MSVC 编译的 C ABI 库（`.lib`／`.dll`），lld 可链接，
+  属库不是工具链，`vendor/duckdb/**` 的 msvc 载荷标识保留；门禁 `whcode-xtask toolchain-llvm-only`
+  判定（公理 `COH-A4-04`）；
 - 唯一验收目标：**Windows 11 amd64**，目标三元组 `x86_64-pc-windows-gnullvm`（ADR-073，2026-11-14 用户指令
-  “仓库目标也换 gnullvm”；旧 `x86_64-pc-windows-msvc` 保留为回退通道）。gnullvm 的 ABI 前缀虽为 GCC 兼容，
-  工具链本身是 LLVM 系列（rustc ＋ llvm-mingw 的 clang／lld），**不属于 GNU 工具链**；
-- **Windows ARM64 为构建交付目标**（`aarch64-pc-windows-gnullvm`，ADR-043／ADR-074：交叉构建，
-  主机 aarch64-msvc ＋ 目标 gnullvm）：产出 arm64 发布包，
+  “仓库目标也换 gnullvm”；
+  旧 `x86_64-pc-windows-msvc` 已按 ADR-141 淘汰为工具链通道，仅作为 DuckDB 载荷标识保留）。gnullvm 属 LLVM 系列；
+- **Windows ARM64 为构建交付目标**（`aarch64-pc-windows-gnullvm`，**ADR-141 修订**：原 ADR-074 的
+  “无 ARM64 gnullvm 宿主”前提已被上游 Tier 2 with Host Tools 推翻，故由 msvc 主机交叉改为
+  **aarch64-gnullvm 宿主原生构建**）：产出 arm64 发布包，
   CI `windows-arm64`（原生 `windows-11-arm` runner）结果只作平台证据，**不进入验收**；
 - **不支持任何 32 位平台**；
 - **FreeBSD 为完整平台证据通道（硬门禁）**（2026-10-31 用户指令，ADR-013 修订）：platform-verification.yml 的
@@ -47,7 +56,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   DragonFly 仅支持 SSH 远程开发**（作为被 Windows/FreeBSD 内置 SSH 客户端连入的目标，
   不要求原生工具链/引擎——ADR-013 修订 2026-11-03 用户指令，DragonFly 同日追加同待遇）；
   三者代码与文档保留，不作验收结论；
-- 不使用任何 GNU 工具链；Rust 锁定 1.100.1（`rust-toolchain.toml`，2026-11-14 用户指令，ADR-069），MSRV 声明为 1.100；
+- 不使用任何 GNU 工具链；Rust 锁定 1.101.0（`rust-toolchain.toml`，2026-12-26 用户指令升至最新，ADR-069 追加修订），MSRV 声明为 1.101；
 - **数据库工具链与 Rust 内存安全（2026-11-30 用户指令，任务书 v3.1 TB-01—TB-05）**：
   DuckDB 引擎与 CLI 已锁 2.0.1、crate `=1.20001.0`（2026-11-30 实施，见
   `specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md`）；数据库工具链
@@ -69,8 +78,11 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 1. **资源占用**：内存、GPU、线程、句柄四类同时优化；新增固定占用必须有 ADR，空闲态不得随会话数线性增长。
 2. **安全优先**：默认回环监听、追踪 `redacted`、最小权限、凭据不落日志与事件；放宽必须用户批准 + ADR。
 3. **BSD 兼容**：保持代码级兼容与交叉检查；不改变 ADR-013 的验收范围，BSD 仍延后。
-4. **禁用 GNU 工具**：沿用 D-01 修订与 ADR-073，Windows 只用 LLVM 系列（rustc gnullvm ＋ llvm-mingw
-   的 clang／lld），不引入 GCC／binutils 或 GNU 工具链依赖。
+4. **禁用 GNU 工具（铁律）**：ADR-141 把“尽量使用 LLVM 原生”从口径升级为铁律——Windows 构建链只用
+   LLVM 系列（rustc gnullvm ＋ llvm-mingw 的 clang／lld／llvm-ar），淘汰 MSVC 工具链通道（`.cargo/config.toml`
+   不设 msvc 目标段、CI 不装不引 msvc 工具链名、ARM64 改 aarch64-gnullvm 宿主原生），不引入 GCC／binutils 或 GNU
+   工具链依赖；例外仅为 DuckDB 的 MSVC C ABI 载荷与 BSD 证据通道的系统包编译器，均由
+   `whcode-xtask toolchain-llvm-only` 判定；
 5. **内存安全**：普通 Rust 零 `unsafe`；禁止 `mem::forget`；队列/缓冲/缓存必须有界；句柄 RAII 并有释放测试；汇编仅按 ADR-015 例外（NFR-215）。
 6. **性能与并发**：内存/CPU 优化先测量；多线程禁止原型先行；设计前研读一手文献并提交并发档案；汇编仅按 ADR-015 例外（NFR-216/217）。
 7. **并发优先（2026-11-30）**：相互独立、无数据依赖、无顺序要求的工作默认并行；CPU 用固定有界线程池（默认 `min(可用核数, 8)`），I/O 并发上限显式；禁止无界 `spawn`、每会话常驻线程与无界队列；并行批次有取消、超时、错误传播与顺序重排；不达标即回退（ADR-106／NFR-223）。
@@ -201,6 +213,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache report
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python   # CI 工作流 Python 执行路径防复活
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-llvm-only   # Windows 构建链 LLVM 原生铁律（ADR-141；禁 GNU 与 msvc 工具链通道）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]   # 前端 JS／CSS／DOM 预算与禁用面（FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]   # TUI 三项可自动化冒烟（V-003，人工四项显式登记）
 cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke [--exe <路径>] [--json <路径>]   # 回环 TLS 三项冒烟（FR-603／ADR-116；特性默认关闭）

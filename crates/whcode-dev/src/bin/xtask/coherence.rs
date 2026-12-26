@@ -2544,6 +2544,7 @@ fn is_known_delegate_subcommand(subcmd: &str) -> bool {
             | "counts"
             | "i18n-po"
             | "traceability"
+            | "toolchain-llvm-only"
     )
 }
 

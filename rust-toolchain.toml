@@ -1,18 +1,19 @@
 # 工具链固定（tasks.md T002/T021；V-001、D-01；2026-11-14 经 ADR-069 升至 1.100.0，
-# 2026-12-14 升至 1.100.1 补丁版；ADR-069 追加修订记录）。
+# 2026-12-14 升至 1.100.1 补丁版，2026-12-26 升至 1.101.0 minor 版；ADR-069 追加修订记录）。
 #
 # 锁定策略：
 #   - 本文件只锁定**版本号**，与主机三元组无关，保持仓库跨平台可移植（FreeBSD/NetBSD 通道
-#     直接用 1.100.1，不受 Windows 三元组选择影响）；
+#     直接用 1.101.0，不受 Windows 三元组选择影响）；
 #   - 各平台的主机三元组选择记录在 docs/matrices/platform-matrix.md；
-#   - Windows 的机器级选择：验收目标已改为 `x86_64-pc-windows-gnullvm`（ADR-073，
-#     2026-11-14 用户指令“仓库目标也换 gnullvm”），故在仓库目录另用机器级
-#     `rustup override set 1.100.1-x86_64-pc-windows-gnullvm` 选择 gnullvm 主机工具链；
+#   - Windows 的机器级选择：两条 lane 统一 gnullvm（ADR-073、ADR-141）——amd64 宿主为
+#     `x86_64-pc-windows-gnullvm`，ARM64 宿主为 `aarch64-pc-windows-gnullvm`（Tier 2 with
+#     Host Tools，ADR-141 R3）。故在仓库目录另用机器级
+#     `rustup override set 1.101.0-x86_64-pc-windows-gnullvm` 选择 gnullvm 主机工具链；
 #     该 override 属机器本地状态，不入库。gnullvm 属 LLVM 系列（lld 链接、clang 编译 C 依赖），
-#     不使用 GNU 工具链，符合 D-01 修订后的口径：禁 GNU 系，不再绑定 MSVC 系；
-#   - 前置条件：llvm-mingw 20261104 的 bin 目录在 PATH 上（`.cargo/config.toml` 的
-#     `[target.x86_64-pc-windows-gnullvm]` 显式指向其驱动，ADR-073 §3）；
-#     旧 msvc 工具链保留为回退通道，不进验收结论。
+#     不使用 GNU 工具链，符合 D-01 修订与 ADR-141 铁律口径；MSVC 工具链通道已淘汰（ADR-141 R2）；
+#   - 前置条件：llvm-mingw 20261215 的 bin 目录在 PATH 上（`.cargo/config.toml` 的
+#     `[target.x86_64-pc-windows-gnullvm]`／`[target.aarch64-pc-windows-gnullvm]` 显式指向其
+#     驱动，ADR-073 §3／ADR-141 R3）；
 #
 # GitHub Actions 适配（CI 必须可在 runner 上运行）：
 #   - profile = "minimal" 减小 runner 上的下载体积；
@@ -21,10 +22,11 @@
 #     .github/scripts/platform-matrix/record_deps.{sh,py} 如实记录，与锁定值的任何偏差都是可见证据。
 #
 # 版本来源：2026-11-14 经 ADR-069 由 1.99.1 升级（上游 1.100.0 发布于 2026-11-12）；
-# 2026-12-14 升至 1.100.1（上游 2026-11-27 发布，补丁版；用户指令“所有工具使用最新版本”）。
-# 实测值：rustc 1.100.1 (20ddd0171 2026-11-25)。历史：1.100.0 (0ef1bc386 2026-11-09)、
-# M0 实测 1.99.1 (58cf8f9c3 2026-10-13)。
+# 2026-12-14 升至 1.100.1（补丁版）；2026-12-26 升至 1.101.0（上游 2026-12-24 发布，
+# minor 版；用户指令“把 rust 工具链及其所有用到的工具、软件、模块升级到最新版本”）。
+# 实测值：待 1.101.0 本机安装后回填（`rustc -vV`）。历史：1.100.1 (20ddd0171 2026-11-25)、
+# 1.100.0 (0ef1bc386 2026-11-09)、M0 实测 1.99.1 (58cf8f9c3 2026-10-13)。
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 profile = "minimal"
 components = ["rustfmt", "clippy"]

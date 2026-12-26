@@ -7,8 +7,9 @@
 
 ## 1. 环境前置
 
-- Rust：版本由 `rust-toolchain.toml` 锁定（1.100.1，rustup 自动配给）。
-  Windows 验收使用 `x86_64-pc-windows-gnullvm`（ADR-073），**不使用任何 GNU 工具链**（D-01；gnullvm 属 LLVM 系列）；
+- Rust：版本由 `rust-toolchain.toml` 锁定（1.101.0，rustup 自动配给）。
+  Windows 两条 lane 统一 `*-pc-windows-gnullvm`（amd64 宿主为 x86_64、ARM64 为 aarch64 原生宿主；ADR-073／ADR-141），
+  **不使用任何 GNU 工具链**，MSVC 工具链通道已淘汰（R2；gnullvm 属 LLVM 系列）；
 - Python 3：仅用于不触库的 CI 门禁脚本（如计数、追溯、文档检查），不再用于数据库工具链；
 - DuckDB：官方预编译动态库，任何构建前先执行
   `cargo run --locked --quiet -p whcode-dev -- fetch-duckdb`（Rust 工具，SHA256 校验）；

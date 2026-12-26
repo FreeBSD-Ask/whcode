@@ -132,6 +132,8 @@ mod standards_baseline;
 #[cfg(feature = "assets")]
 #[path = "xtask/subset_fonts.rs"]
 mod subset_fonts;
+#[path = "xtask/toolchain_llvm_only.rs"]
+mod toolchain_llvm_only;
 #[path = "xtask/toolchain_no_python.rs"]
 mod toolchain_no_python;
 #[path = "xtask/traceability.rs"]
@@ -685,6 +687,7 @@ fn main() {
         Some("pr-bench-gate") => pr_bench_gate::gate_pr_bench_gate(&root, &args[1..]),
         Some("python-inventory") => gate_python_inventory(&root),
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
+        Some("toolchain-llvm-only") => toolchain_llvm_only::gate_toolchain_llvm_only(&root),
         Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),
         Some("coherence") => coherence::gate_coherence(&spec, &args[1..]),
         Some("code-scanning") => {
@@ -697,7 +700,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|toolchain-llvm-only|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]|toolchain-llvm-only"
             );
             std::process::exit(2);
         }

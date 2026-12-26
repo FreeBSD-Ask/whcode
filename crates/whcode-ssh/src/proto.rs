@@ -413,10 +413,10 @@ async fn execute(target: &SshTarget) -> ExecReport {
         }
     };
 
-    let config = Arc::new(client::Config {
-        inactivity_timeout: Some(budget),
-        ..Default::default()
-    });
+    // russh 0.67：Config 为 #[non_exhaustive]，只能用 default() 后逐字段赋值。
+    let mut config = client::Config::default();
+    config.inactivity_timeout = Some(budget);
+    let config = Arc::new(config);
 
     // 主机密钥 TOFU 校验：不匹配/不可读的结构化细节经槽位带回。
     let mismatch: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
@@ -879,13 +879,13 @@ mod tests {
             .expect("绑定测试端口");
         let addr = listener.local_addr().expect("读取测试端口");
 
-        let config = Arc::new(russh::server::Config {
-            auth_rejection_time: Duration::from_millis(1),
-            auth_rejection_time_initial: Some(Duration::ZERO),
-            keys: vec![host_key],
-            inactivity_timeout: Some(Duration::from_secs(30)),
-            ..Default::default()
-        });
+        // russh 0.67：Config 为 #[non_exhaustive]，只能用 default() 后逐字段赋值。
+        let mut config = russh::server::Config::default();
+        config.auth_rejection_time = Duration::from_millis(1);
+        config.auth_rejection_time_initial = Some(Duration::ZERO);
+        config.keys = vec![host_key];
+        config.inactivity_timeout = Some(Duration::from_secs(30));
+        let config = Arc::new(config);
         let mut server = TestSshServer { behavior };
         let running = server.run_on_socket(config, &listener);
         tokio::pin!(running);

@@ -152,3 +152,28 @@
   已知漂移，违反用户指令与可复现性。选择升级。
 - **失效条件**：上游 1.100.2 或更高补丁发布后，本记录即过时；复审触发为
   `rustup check` 报出锁定的 1.100.1 有新补丁。
+
+## 修订记录（2026-12-26，minor 版 1.100.1 → 1.101.0）
+
+- **触发**：用户指令“把 rust 工具链及其所有用到的工具、软件、模块升级到最新版本，全面修订，
+  引入最新功能”。上游 1.101.0 于 2026-12-24 发布（`releases.rs` 与 rust-lang/rust `RELEASES.md`
+  双源核实）；本机 `rustup check` 报 stable 为 `1.101.0 (4fe83d837 2026-12-22)`。
+- **决策**：`rust-toolchain.toml` `channel` 改为 `1.101.0`；workspace `rust-version` 同步升至
+  `1.101`（MSRV 跟随锁定工具链的既定口径，用户批准）；CI 全部 `--default-toolchain`／
+  `rustup toolchain install`／`RUSTUP_TOOLCHAIN` 同步；llvm-mingw 同步升到 `20261215`
+  （ADR-141 同批）。工具链之外，tokio 升至 1.55.0、russh 升至 0.67.1（迁移 `Config` 的
+  `#[non_exhaustive]` 构造）；其余直接依赖经核实已是最新（serde 1.0.230、iced 0.14.0、
+  rustls 0.23.49、sysinfo 0.40.5、aws-lc-rs 1.20.0、rustls-pki-types 1.16.0、
+  rustls-native-certs 0.8.5），DuckDB 2.0.1 已是官方最新稳定线（2.1.0 计划 2027 H1）。
+- **新功能采用（逐项评估）**：`let_underscore_drop_guard` 新 lint 由 clippy `-D warnings` 兜底；
+  `#[cfg]` 表达式语法收紧与 match 守卫 mutate 限制由全量构建兜底；`std::vec::from_elem`
+  弃用经全仓检索确认未使用。`#[optimize]` 属性能属性，按 NFR-216 须先交并发／性能档案与
+  同夹具测量，本批不引入，登记为待测量项。
+- **证据**：本机 `rustc -vV` 为 `1.101.0 (4fe83d837 2026-12-22)`；`1.101.0-x86_64-pc-windows-gnullvm`
+  与 `1.101.0-aarch64-pc-windows-gnullvm` 均在官方 manifest 中有宿主包（`channel-rust-1.101.0.toml`
+  的 `pkg.rust.target.*`）；`whcode-ssh` 测试与相关 crate 构建在本提交复跑（CI 结论仍以
+  Actions 日志为准，ADR-037）。
+- **代价与和解**：minor 升级失效全部 rustc 构建缓存（一次性重建）；保持 1.100.1 则违反
+  用户“升级到最新”的指令。选择升级。
+- **失效条件**：上游 1.101.1 或更高补丁／1.102.0 发布后本记录过时；复审触发为
+  `rustup check` 报出锁定的 1.101.0 有更新的 stable。

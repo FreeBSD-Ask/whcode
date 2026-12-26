@@ -30,15 +30,15 @@ members = [
 version = "0.1.1"
 edition = "2024"
 # 分工（重要，勿混用两个概念）：
-#   - 本字段 = **MSRV**（最低可用 rustc 下限）：2026-11-14 经用户指令升至 1.100
-#     （跟随锁定工具链，ADR-069）。前值 1.99（2026-10-24 用户指令，跟随锁定工具链）；
-#     原值 1.88 的理由是保护 FreeBSD/NetBSD 的 pkg/pkgsrc rust——该理由已被 ADR-013
-#     （BSD 移出验收范围）实质削弱：BSD 延后期间 MSRV 跟随锁定工具链，解锁 MSRV
-#     受限依赖的新版本（uuid ≥1.29 等）。复审触发：ADR-013 范围恢复时，按当时
-#     pkg/pkgsrc rust 版本重新评估下限。
-#   - 可复现构建 = `rust-toolchain.toml` 锁定的 1.100.1（rustup 自动配给）。
+#   - 本字段 = **MSRV**（最低可用 rustc 下限）：2026-12-26 经用户指令升至 1.101
+#     （跟随锁定工具链 1.101.0，ADR-069 追加修订）。前值 1.100（2026-11-14 用户指令，
+#     跟随当时的锁定工具链）；更前的 1.99／1.88 演进史见 git 历史。
+#     MSRV 跟随锁定工具链的既定口径不变：BSD 移出验收范围（ADR-013）后，MSRV 与锁定值
+#     同步以解锁依赖新版本。复审触发：ADR-013 范围恢复时，按当时 pkg/pkgsrc rust 版本
+#     重新评估下限。
+#   - 可复现构建 = `rust-toolchain.toml` 锁定的 1.101.0（rustup 自动配给）。
 # MSRV 与锁定工具链一致；构建与验收一律以锁定工具链为准。
-rust-version = "1.100"
+rust-version = "1.101"
 publish = false
 # 开源许可：BSD-2-Clause，版权主体 FreeBSD 中文社区（见根目录 LICENSE）。
 license = "BSD-2-Clause"

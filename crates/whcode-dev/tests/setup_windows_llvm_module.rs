@@ -31,36 +31,67 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 #[test]
 fn constants_match_python_baseline() {
-    // 常量逐字搬移判据（ADR-118 §5.1）：与 setup-windows-llvm.py 逐一字节相等。
-    assert_eq!(setup_windows_llvm::LLVM_MINGW_VERSION, "20261104");
+    // 常量判据（ADR-118 §5.1）：版本、双架构包、SHA256、工具链名逐项固定。
+    assert_eq!(setup_windows_llvm::LLVM_MINGW_VERSION, "20261215");
     assert_eq!(
-        setup_windows_llvm::ARCHIVE,
-        "llvm-mingw-20261104-ucrt-x86_64.zip"
+        setup_windows_llvm::X86_64_PROFILE.archive,
+        "llvm-mingw-20261215-ucrt-x86_64.zip"
     );
     assert_eq!(
-        setup_windows_llvm::ARCHIVE_SHA256,
-        "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f"
+        setup_windows_llvm::X86_64_PROFILE.sha256,
+        "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797"
     );
-    assert_eq!(setup_windows_llvm::ARCHIVE_SIZE, 191_037_046);
+    assert_eq!(setup_windows_llvm::X86_64_PROFILE.size, 190_743_735);
+    assert_eq!(
+        setup_windows_llvm::AARCH64_PROFILE.archive,
+        "llvm-mingw-20261215-ucrt-aarch64.zip"
+    );
+    assert_eq!(
+        setup_windows_llvm::AARCH64_PROFILE.sha256,
+        "229e7ee3a76c1a8a1814691508bbd1671976262f7b63b9c260aeac3bad047bc6"
+    );
+    assert_eq!(setup_windows_llvm::AARCH64_PROFILE.size, 185_840_583);
     assert_eq!(
         setup_windows_llvm::RELEASE_URL,
         "https://github.com/mstorsjo/llvm-mingw/releases/download/{version}/{archive}"
     );
     assert_eq!(
-        setup_windows_llvm::RUSTUP_TOOLCHAIN,
-        "1.100.1-x86_64-pc-windows-gnullvm"
+        setup_windows_llvm::X86_64_PROFILE.toolchain,
+        "1.101.0-x86_64-pc-windows-gnullvm"
     );
     assert_eq!(
-        setup_windows_llvm::EXTRACT_DIR_NAME,
-        "llvm-mingw-20261104-ucrt-x86_64"
+        setup_windows_llvm::AARCH64_PROFILE.toolchain,
+        "1.101.0-aarch64-pc-windows-gnullvm"
     );
     assert_eq!(
-        setup_windows_llvm::REQUIRED_BINARIES,
+        setup_windows_llvm::X86_64_PROFILE.extract_dir,
+        "llvm-mingw-20261215-ucrt-x86_64"
+    );
+    assert_eq!(
+        setup_windows_llvm::X86_64_PROFILE.required_binaries,
         [
             "x86_64-w64-mingw32-clang.exe",
             "x86_64-w64-mingw32-clang++.exe"
         ]
     );
+    assert_eq!(
+        setup_windows_llvm::AARCH64_PROFILE.required_binaries,
+        [
+            "aarch64-w64-mingw32-clang.exe",
+            "aarch64-w64-mingw32-clang++.exe"
+        ]
+    );
+}
+
+#[test]
+fn host_profile_selects_by_arch() {
+    // cfg 分支：本机（x86_64 测试宿主）取 X86_64_PROFILE；aarch64 分支在 ARM64 CI 覆盖。
+    let profile = setup_windows_llvm::host_profile();
+    if cfg!(target_arch = "aarch64") {
+        assert_eq!(profile.archive, setup_windows_llvm::AARCH64_PROFILE.archive);
+    } else {
+        assert_eq!(profile.archive, setup_windows_llvm::X86_64_PROFILE.archive);
+    }
 }
 
 #[test]
@@ -88,9 +119,10 @@ fn reject_unsafe_member_accepts_safe_members() {
     // 正样本：合法相对成员（含必需驱动与目录项）放行。
     for sample in [
         "a/b",
-        "llvm-mingw-20261104-ucrt-x86_64/bin/x86_64-w64-mingw32-clang.exe",
-        "llvm-mingw-20261104-ucrt-x86_64/bin/x86_64-w64-mingw32-clang++.exe",
-        "llvm-mingw-20261104-ucrt-x86_64/",
+        "llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang.exe",
+        "llvm-mingw-20261215-ucrt-x86_64/bin/x86_64-w64-mingw32-clang++.exe",
+        "llvm-mingw-20261215-ucrt-aarch64/bin/aarch64-w64-mingw32-clang.exe",
+        "llvm-mingw-20261215-ucrt-x86_64/",
     ] {
         assert!(
             setup_windows_llvm::reject_unsafe_member(sample).is_ok(),
@@ -103,7 +135,7 @@ fn reject_unsafe_member_accepts_safe_members() {
 fn host_whitelist_allows_https_and_rejects_rest() {
     // 受信 https host 放行（含 mirror 前缀形态）。
     for url in [
-        "https://github.com/mstorsjo/llvm-mingw/releases/download/20261104/x.zip",
+        "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/x.zip",
         "https://objects.githubusercontent.com/x",
         "https://ghfast.top/https://github.com/x",
     ] {
@@ -129,28 +161,24 @@ fn host_whitelist_allows_https_and_rejects_rest() {
 #[test]
 fn verify_archive_requires_both_sha_and_size() {
     // 双因子：SHA 与字节数同时匹配才通过；任一不符即失败（不写半成品）。
-    assert!(
-        setup_windows_llvm::verify_archive(
-            setup_windows_llvm::ARCHIVE_SHA256,
-            setup_windows_llvm::ARCHIVE_SIZE
-        )
-        .is_ok()
-    );
-    assert!(
-        setup_windows_llvm::verify_archive("deadbeef", setup_windows_llvm::ARCHIVE_SIZE).is_err()
-    );
-    assert!(setup_windows_llvm::verify_archive(setup_windows_llvm::ARCHIVE_SHA256, 1).is_err());
-    assert!(setup_windows_llvm::verify_archive("deadbeef", 1).is_err());
+    let profile = &setup_windows_llvm::X86_64_PROFILE;
+    assert!(setup_windows_llvm::verify_archive(profile, profile.sha256, profile.size).is_ok());
+    assert!(setup_windows_llvm::verify_archive(profile, "deadbeef", profile.size).is_err());
+    assert!(setup_windows_llvm::verify_archive(profile, profile.sha256, 1).is_err());
+    assert!(setup_windows_llvm::verify_archive(profile, "deadbeef", 1).is_err());
+    // aarch64 profile 的 SHA 与 x86_64 不同，不得互相通过（防止“换架构没换哈希”）。
+    let arm = &setup_windows_llvm::AARCH64_PROFILE;
+    assert!(setup_windows_llvm::verify_archive(arm, profile.sha256, arm.size).is_err());
+    assert!(setup_windows_llvm::verify_archive(profile, arm.sha256, profile.size).is_err());
 }
 
 #[test]
 fn rustup_name_whitelist_rejects_leading_dash_and_separators() {
-    // 合法名放行。
+    // 合法名放行（gnullvm 两架构与 stable）。
     for name in [
-        "1.100.0-x86_64-pc-windows-gnullvm",
+        "1.101.0-x86_64-pc-windows-gnullvm",
         "stable",
-        "aarch64-pc-windows-msvc",
-        "1.100.0-aarch64-pc-windows-gnullvm",
+        "1.101.0-aarch64-pc-windows-gnullvm",
     ] {
         assert!(
             setup_windows_llvm::is_valid_rustup_name(name),
@@ -176,13 +204,13 @@ fn rustup_name_whitelist_rejects_leading_dash_and_separators() {
 
 #[test]
 fn print_env_renders_python_shape() {
-    // --print-env 四行形态逐字对齐 Python（占位 bin_dir／toolchain）。
-    let bin_dir = PathBuf::from(r"C:\cache\llvm-mingw-20261104-ucrt-x86_64\bin");
+    // --print-env 四行形态（占位 bin_dir／toolchain）。
+    let bin_dir = PathBuf::from(r"C:\cache\llvm-mingw-20261215-ucrt-x86_64\bin");
     let rendered =
-        setup_windows_llvm::render_print_env(&bin_dir, "1.100.0-x86_64-pc-windows-gnullvm");
+        setup_windows_llvm::render_print_env(&bin_dir, "1.101.0-x86_64-pc-windows-gnullvm");
     let expected = "\n# 复制到当前 shell（PowerShell）：\n\
-         $env:Path = \"C:\\cache\\llvm-mingw-20261104-ucrt-x86_64\\bin;$env:Path\"\n\
-         $env:RUSTUP_TOOLCHAIN = \"1.100.0-x86_64-pc-windows-gnullvm\"\n";
+         $env:Path = \"C:\\cache\\llvm-mingw-20261215-ucrt-x86_64\\bin;$env:Path\"\n\
+         $env:RUSTUP_TOOLCHAIN = \"1.101.0-x86_64-pc-windows-gnullvm\"\n";
     assert_eq!(rendered, expected);
 }
 
@@ -202,20 +230,23 @@ fn parse_args_defaults_and_flags() {
     let default = setup_windows_llvm::parse_args(&[]).expect("空参数");
     assert!(!default.print_env);
     assert!(!default.selftest);
-    assert_eq!(default.toolchain, setup_windows_llvm::RUSTUP_TOOLCHAIN);
+    assert_eq!(
+        default.toolchain,
+        setup_windows_llvm::host_profile().toolchain
+    );
     assert!(default.target.is_none());
     assert!(default.cache_dir.is_none());
 
     let parsed = setup_windows_llvm::parse_args(&[
         "--print-env".to_string(),
         "--rustup-toolchain".to_string(),
-        "1.100.0-aarch64-pc-windows-msvc".to_string(),
+        "1.101.0-aarch64-pc-windows-gnullvm".to_string(),
         "--rustup-target".to_string(),
         "aarch64-pc-windows-gnullvm".to_string(),
     ])
     .expect("合法参数");
     assert!(parsed.print_env);
-    assert_eq!(parsed.toolchain, "1.100.0-aarch64-pc-windows-msvc");
+    assert_eq!(parsed.toolchain, "1.101.0-aarch64-pc-windows-gnullvm");
     assert_eq!(parsed.target.as_deref(), Some("aarch64-pc-windows-gnullvm"));
 }
 

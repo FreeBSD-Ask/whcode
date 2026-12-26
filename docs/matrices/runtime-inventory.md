@@ -32,7 +32,7 @@ python＝装解释器并 opt-in；gitbash＝payload 四重校验；bsdshell＝M7
 |---|---|
 | WHCode | BSD-2-Clause（FreeBSD 中文社区） |
 | DuckDB 2.0.1（动态库） | MIT（上游预编译包，`crates/whcode-dev` 校验 SHA256） |
-| Rust 1.100.0 工具链 | Apache-2.0/MIT |
+| Rust 1.101.0 工具链 | Apache-2.0/MIT |
 | clap / serde / thiserror / ratatui / crossterm | Apache-2.0/MIT（Cargo.lock 版本锁定） |
 | duckdb 1.20001.0 / libduckdb-sys 1.20001.0 | MIT（`cargo metadata` 核实） |
 | arrow 60.0.0 | Apache-2.0（`duckdb` 传递依赖，静态链入 `whcode.exe`） |

@@ -2,7 +2,7 @@
 # FreeBSD 发布包打包与安装验证（ADR-083）。在 FreeBSD VM 的仓库根目录内运行。
 #
 # 前置：
-#   - rustup 1.100.0 已装（pkg 的 rust 版本不确定，无法满足可复现要求）；
+#   - rustup 1.101.0 已装（pkg 的 rust 版本不确定，无法满足可复现要求）；
 #   - bsd-duckdb.sh 已执行且其 env 已 source：DUCKDB_LIB_DIR／DUCKDB_INCLUDE_DIR
 #     指向源码构建的 libduckdb.so 与 duckdb.h；
 #   - release 构建已完成：CARGO_TARGET_DIR（缺省 target）/release/whcode，

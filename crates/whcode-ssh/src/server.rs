@@ -244,16 +244,16 @@ impl SshServer {
     /// russh 服务端配置：仅公钥认证方法、本机主机密钥、回环默认超时。
     #[must_use]
     pub fn russh_config(&self, auth_rejection_time: Duration) -> Arc<russh::server::Config> {
-        Arc::new(russh::server::Config {
-            // 仅公钥（FR-611：仅公钥认证）；密码/键盘交互不在方法集内。
-            methods: russh::MethodSet::from(&[russh::MethodKind::PublicKey][..]),
-            keys: vec![self.host_key.private_key().clone()],
-            auth_rejection_time,
-            // 初始 none 探测立即拒绝，避免拖慢测试与首连。
-            auth_rejection_time_initial: Some(Duration::ZERO),
-            inactivity_timeout: Some(Duration::from_secs(600)),
-            ..Default::default()
-        })
+        // russh 0.67：Config 为 #[non_exhaustive]，只能用 default() 后逐字段赋值。
+        let mut config = russh::server::Config::default();
+        // 仅公钥（FR-611：仅公钥认证）；密码/键盘交互不在方法集内。
+        config.methods = russh::MethodSet::from(&[russh::MethodKind::PublicKey][..]);
+        config.keys = vec![self.host_key.private_key().clone()];
+        config.auth_rejection_time = auth_rejection_time;
+        // 初始 none 探测立即拒绝，避免拖慢测试与首连。
+        config.auth_rejection_time_initial = Some(Duration::ZERO);
+        config.inactivity_timeout = Some(Duration::from_secs(600));
+        Arc::new(config)
     }
 
     /// 连接接受器（实现 [`russh::server::Server`]；可复制，服务端本体保留观测句柄）。
@@ -953,10 +953,10 @@ mod tests {
         let handler = TestClientHandler {
             trust: trust.map(|hosts| (hosts, port)),
         };
-        let config = Arc::new(client::Config {
-            inactivity_timeout: Some(Duration::from_secs(30)),
-            ..Default::default()
-        });
+        // russh 0.67：Config 为 #[non_exhaustive]，只能用 default() 后逐字段赋值。
+        let mut config = client::Config::default();
+        config.inactivity_timeout = Some(Duration::from_secs(30));
+        let config = Arc::new(config);
         let mut session = client::connect(config, ("127.0.0.1", port), handler)
             .await
             .map_err(ClientError::Transport)?;
@@ -1015,10 +1015,10 @@ mod tests {
     ) -> Result<ClientOutput, ClientError> {
         let key = load_secret_key(key_path, None).expect("加载客户端私钥");
         let handler = TestClientHandler { trust: None };
-        let config = Arc::new(client::Config {
-            inactivity_timeout: Some(Duration::from_secs(30)),
-            ..Default::default()
-        });
+        // russh 0.67：Config 为 #[non_exhaustive]，只能用 default() 后逐字段赋值。
+        let mut config = client::Config::default();
+        config.inactivity_timeout = Some(Duration::from_secs(30));
+        let config = Arc::new(config);
         let mut session = client::connect(config, ("127.0.0.1", port), handler)
             .await
             .map_err(ClientError::Transport)?;

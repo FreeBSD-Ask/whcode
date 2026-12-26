@@ -13,6 +13,26 @@
 
 ### 变更
 
+- **工具链铁律与全仓升级（2026-12-26，ADR-141／ADR-069 追加修订，用户指令）**：
+  - **铁律**（ADR-141，公理 `COH-A4-04`，门禁 `whcode-xtask toolchain-llvm-only`）：Windows 构建链
+    全部环节只用 LLVM 系列（rustc gnullvm ＋ llvm-mingw 的 clang／lld／llvm-ar），GNU 组件零容忍；
+    **MSVC 工具链通道淘汰**（`.cargo/config.toml` 删除 msvc 目标段、CI 不再安装或引用 msvc 工具链名、
+    `package-windows` 的 `supported_arch` 收缩为 gnullvm 两种）。例外：DuckDB 官方 MSVC 编译的
+    C ABI 载荷是库不是工具链，`vendor/duckdb/**` 的 msvc 标识保留（R4）；BSD 证据通道的系统包
+    编译器登记豁免（R5）。
+  - **ARM64 改原生 LLVM**：上游 `aarch64-pc-windows-gnullvm` 已是 Tier 2 with Host Tools
+    （1.100.1／1.101.0 manifest 均含宿主包），llvm-mingw 20261215 亦提供 aarch64 宿主包
+    （SHA256 `229e7ee3…47bc6`）；故由 ADR-074 的 aarch64-msvc 主机交叉改为 aarch64-gnullvm
+    原生宿主构建，ADR-074 追加修订记录。CI 引导链改为“装锁定 gnullvm 工具链 → rust-lld 链接
+    引导构建 xtask → xtask 按宿主架构装 llvm-mingw”，全程不依赖 msvc。
+  - **Rust 1.100.1 → 1.101.0**（上游 2026-12-24 发布）：`rust-toolchain.toml` 与 CI 全部同步，
+    workspace `rust-version` 升至 `1.101`；1.101 新 lint（`let_underscore_drop_guard`）与语法收紧
+    由全量 clippy／构建兜底，`std::vec::from_elem` 弃用经检索确认未使用，`#[optimize]` 待测量后另评。
+  - **llvm-mingw 20261104 → 20261215**：`setup-windows-llvm` 改为双架构 profile（x86_64／aarch64
+    各自的归档、SHA256、字节数、驱动名与 rustup 工具链），常量以结构体收口防漂移。
+  - **依赖升级**：tokio 1.54.2 → 1.55.0；russh 0.65.4 → 0.67.1（`Config` 改 `#[non_exhaustive]`，
+    SSH 适配层改为 `default()` 后逐字段赋值）；其余直接依赖经核实已是最新；
+    CI action 清单刷新（cross-platform-actions v1.9.0、codeql-action v4.39.7）。
 - **spec 视图与命令面退役（2026-12-19，TB-22 第七批／ADR-131）**：删除 `view.spec`、
   `spec.status`（含顶层 `whcode status` 与 `GET /api/status`）、`spec.next`／`validate`／
   `analyze`／`converge`／`force-advance` 的 SurfaceEntry，CUI `spec` 子命令与 `status`，

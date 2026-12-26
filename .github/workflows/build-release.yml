@@ -15,16 +15,17 @@
 #
 # 第四条 lane（ADR-083，2026-11-17 用户批准）：package-freebsd（ubuntu-latest 宿主＋
 # vmactions/freebsd-vm）——FreeBSD 在“完整平台证据通道（硬门禁）”之上扩展为构建交付
-# 目标：rustup 1.100.1＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
+# 目标：rustup 1.101.0＋DuckDB 2.0.1 源码构建（bsd-duckdb.sh）→ release 构建（RPATH=$ORIGIN）
 # → package-freebsd.sh 打包 tar.gz＋安装验证（仓库外解包三条命令）＋TUI/Web 冒烟；
 # 结论不作验收，证据身份为 vmactions QEMU（与平台通道同源）。
 #
 # 三条 Windows lane 的目标三元组均为 gnullvm：amd64 用 `x86_64-pc-windows-gnullvm`（ADR-073，
-# 2026-11-14），arm64 用 `aarch64-pc-windows-gnullvm`（ADR-074，2026-11-15，交叉构建）。
-# 三条 Windows lane 都先用 `whcode-xtask setup-windows-llvm` 装 llvm-mingw（固定版本＋SHA256）；amd64 装的是
-# x86_64 gnullvm 宿主工具链，arm64 装 msvc 宿主＋gnullvm 目标 std（rustup 无 aarch64 gnullvm
-# 宿主工具链），C 编译器取 llvm-mingw 包内的 aarch64-w64-mingw32-clang。FreeBSD lane 用
-# rustup 原生 1.100.1（pkg 的 rust 版本不确定，无法满足可复现要求）。
+# 2026-11-14），arm64 用 `aarch64-pc-windows-gnullvm`（ADR-141，2026-12-26：改 aarch64-gnullvm
+# 原生宿主构建，替代 ADR-074 的 msvc 主机交叉）。
+# 三条 Windows lane 都先用 `whcode-xtask setup-windows-llvm` 装 llvm-mingw（固定版本＋SHA256），
+# 由 xtask 按宿主架构选包（amd64 用 x86_64 包、arm64 用 aarch64 包）并装对应的 gnullvm 宿主
+# 工具链；引导构建用 rustup 自带的 rust-lld，不依赖 msvc。FreeBSD lane 用
+# rustup 原生 1.101.0（pkg 的 rust 版本不确定，无法满足可复现要求）。
 #
 # 权限：顶层只读；仅 tag 发布 job 提升为 contents: write，且只用 GITHUB_TOKEN，
 # 不引入其他凭据（最小权限，AGENTS.md §1.1）。
@@ -71,21 +72,35 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # ADR-073：amd64 发布链走 gnullvm（llvm-mingw ＋ rustup gnullvm 主机工具链）。
-      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw ＋ rustup gnullvm，ADR-073）
-        if: matrix.arch == 'amd64'
-        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
-
-      # ADR-074：ARM64 交付链同样走 gnullvm，但为交叉——主机是 aarch64-pc-windows-msvc
-      # （rustup 无 aarch64 gnullvm 宿主工具链），目标 aarch64-pc-windows-gnullvm；
-      # llvm-mingw 的 aarch64-w64-mingw32-clang 在 ARM64 runner 上以 x64 模拟运行，
-      # 产物为原生 ARM64，安装验证（--verify）仍在同一 runner 上真跑。
-      - name: 安装 LLVM 系列 Windows 工具链（ARM64：msvc 主机＋gnullvm 目标，ADR-074）
-        if: matrix.arch == 'arm64'
+      # ADR-141（2026-12-26）：Windows 两条 lane 统一 LLVM 原生，MSVC 工具链通道淘汰。
+      # 引导链（无 msvc）：装锁定 gnullvm 宿主工具链（amd64 为 x86_64、arm64 为 aarch64，
+      # 后者是 Tier 2 with Host Tools）→ rust-lld 引导构建 xtask → xtask 按宿主架构装
+      # llvm-mingw 并写 GITHUB_PATH／RUSTUP_TOOLCHAIN。
+      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
+        shell: bash
         run: |
-          cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm `
-            --rustup-toolchain 1.100.1-aarch64-pc-windows-msvc `
-            --rustup-target aarch64-pc-windows-gnullvm
+          rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
+            --component rustfmt --component clippy
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            rustup toolchain install 1.101.0-aarch64-pc-windows-gnullvm --profile minimal \
+              --component rustfmt --component clippy
+          fi
+
+      - name: 引导构建 whcode-xtask（rust-lld 链接）
+        shell: bash
+        run: |
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            export RUSTUP_TOOLCHAIN=1.101.0-aarch64-pc-windows-gnullvm
+            export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
+          else
+            export RUSTUP_TOOLCHAIN=1.101.0-x86_64-pc-windows-gnullvm
+            export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
+          fi
+          cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
+
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw，按宿主架构，ADR-073／ADR-141）
+        shell: bash
+        run: ./target/debug/whcode-xtask setup-windows-llvm
 
       # 确定性构建基准（ADR-047）：用 HEAD 提交时间导出 SOURCE_DATE_EPOCH（打包基准）
       # 与 WHCODE_BUILD_STAMP（版本戳，UTC `Z` 形式），使同一提交的全新构建与打包
@@ -126,16 +141,16 @@ jobs:
         if: matrix.profile == 'release' && matrix.arch == 'amd64'
         run: cargo build --release --locked -p whcode-bin
 
-      # ARM64 的发布构建是**交叉**（ADR-074）：主机 aarch64-pc-windows-msvc，目标
-      # aarch64-pc-windows-gnullvm，产物落 `target/aarch64-pc-windows-gnullvm/release/`，
-      # 与 `whcode-xtask package-windows` 的 binary_path（target≠host 时取 target/<三元组>/release/）一致。
-      # 链接用 arm64 载荷：必须导出**绝对** DUCKDB_LIB_DIR（ADR-069 修订：相对值会绕过 cargo
-      # [env] 的 relative=true 绝对化，测试/运行期按错误 cwd 解析）。
-      - name: 发布构建（arm64，gnullvm 交叉，ADR-074）
+      # ARM64 的发布构建（ADR-141 R3）：宿主已是 aarch64-gnullvm 原生工具链，故为**宿主
+      # 构建**，不传 `--target`——产物落 `target/release/`，与 `whcode-xtask package-windows`
+      # 的 binary_path（target==host 时取 target/release/）一致。链接用 arm64 载荷：必须导出
+      # **绝对** DUCKDB_LIB_DIR（ADR-069 修订：相对值会绕过 cargo [env] 的 relative=true
+      # 绝对化，测试/运行期按错误 cwd 解析）。
+      - name: 发布构建（arm64，gnullvm 原生宿主，ADR-141）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
         env:
           DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
-        run: cargo build --release --locked -p whcode-bin --target aarch64-pc-windows-gnullvm
+        run: cargo build --release --locked -p whcode-bin
 
       # 解包到仓库外临时目录运行，避免仓库内 vendor/duckdb 与 target/ 污染 DLL 搜索路径。
       # --verify 仅在宿主架构与目标一致时由脚本放行：amd64 lane 宿主构建可验；
@@ -152,12 +167,11 @@ jobs:
         if: matrix.profile == 'release' && matrix.arch == 'amd64'
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --json artifacts/tui-smoke-ci.json
 
-      # ADR-074：arm64 lane 是交叉构建，产物落 `target/<三元组>/release/`（不再是
-      # `target/release/`）；冒烟脚本必须显式指该路径，否则 run 43627842215 那样在
-      # “找不到 exe”处红——而构建、打包与安装验证此前已经通过。
+      # ADR-141：arm64 lane 改为原生宿主构建，产物落 `target/release/`（不再是
+      # `target/<三元组>/release/`）。
       - name: TUI 可自动化冒烟（V-003；arm64 原生，ADR-043 平台证据）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
-        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --exe target/aarch64-pc-windows-gnullvm/release/whcode.exe --json artifacts/tui-smoke-ci-arm64.json
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke --json artifacts/tui-smoke-ci-arm64.json
 
       - name: Web 服务端冒烟（/api/status、/api/sessions、首页；amd64）
         if: matrix.profile == 'release' && matrix.arch == 'amd64'
@@ -165,15 +179,9 @@ jobs:
 
       - name: Web 服务端冒烟（arm64 原生，ADR-043 平台证据）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
-        # ADR-116：`web-smoke` 是可选特性，编译它会把 rustls＋ring 拉进主机依赖图；本 lane 主机是
-        # aarch64-pc-windows-msvc，cc-rs 若在 PATH 上找到 llvm-mingw 的 clang 会按 gnullvm 参数
-        # 编 msvc 目标并缺 MSVC 头（ring 的 `assert.h`，run 47238419960 实测）。故仅本步骤内联
-        # 摘除 llvm-mingw 并钉回 msvc 主机工具链（与 platform-verification 的 ARM64 交叉检查同口径）。
-        shell: pwsh
-        run: |
-          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'llvm-mingw' }) -join ';'
-          $env:RUSTUP_TOOLCHAIN = '1.100.1-aarch64-pc-windows-msvc'
-          cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke --exe target/aarch64-pc-windows-gnullvm/release/whcode.exe --json artifacts/web-smoke-ci-arm64.json
+        # ADR-141：arm64 lane 已是 aarch64-gnullvm 原生宿主，宿主与目标同三元组，
+        # 不再需要“摘除 llvm-mingw 并钉回 msvc 主机”的交叉规避（ADR-074 时代做法已淘汰）。
+        run: cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke --json artifacts/web-smoke-ci-arm64.json
 
       - name: 上传发布包（zip + sha256）
         if: matrix.profile == 'release'
@@ -264,7 +272,7 @@ jobs:
                 exit 1
               fi
               chmod +x "$rustup_init"
-              "$rustup_init" -y --profile minimal --default-toolchain 1.100.1
+              "$rustup_init" -y --profile minimal --default-toolchain 1.101.0
               rm -f "$rustup_init"
             fi
             rustc -vV
@@ -347,7 +355,7 @@ jobs:
       # T457／ADR-107：发布门禁已迁 `whcode-xtask check-release`（Rust）；本 job 不构建
       # 工作区，只需锁定工具链即可编译该二进制的三方依赖（纯 Rust，无 C 依赖）。
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
-        run: rustup toolchain install 1.100.1 --profile minimal
+        run: rustup toolchain install 1.101.0 --profile minimal
 
       - name: 下载 amd64 发布包 artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
