@@ -44,7 +44,7 @@
 | D 分叉回滚 | 对话剪枝／回退 | `docs/file-summary-safe-rewind.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: CUI `session rewind --to-seq`（只落边界，不删事件）；增量 FR-833／T463（file-summary-safe-rewind）未落；tui: TUI `SessionRewind`（序号输入 → `FrontendCommand::SessionRewind`）；增量 FR-833 未落；gui: GUI `OpMode::SessionRewind`；增量 FR-833 未落；web: Web `GET/POST /api/rewind`；增量 FR-833 未落 | 无 | B-V7-MIGRATE | 既有 FR-775；增量 FR-833／T463 | 回退语义变化 |
 | D 分叉回滚 | 文件前像回滚 | `docs/chat/changes-tool-call-grouping.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: CUI `session restore --exec`（前像恢复，预览→`--yes` 执行）；tui: TUI `SessionRestore`（源执行 ID 输入 → `FrontendCommand::SessionRestore`）；gui: GUI `OpMode::SessionRestore { exec_id }` 前像恢复；web: Web `POST /api/preimages/restore`（预览／执行） | 无 | 无 | 既有 FR-776 | 前像策略变化 |
 | D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 分叉为共享 store 原语：子会话继承分叉点之前的 goal 状态与已封闭 verifier；父会话之后的目标／验证不入子会话（`fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes` 测）；tui: 同共享分叉原语（`F` 键 → `SessionFork`）；子会话继承 goal 状态；gui: 同共享分叉原语（`OpMode::SessionFork`）；子会话继承 goal 状态；web: 同共享分叉原语（`POST /api/sessions/fork`）；子会话继承 goal 状态 | 无 | 无 | FR-818／T447 | Goal 协议变化 |
-| E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-816／T445／Check 517 | 用量协议变化 |
+| E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 缺 | 缺 | 缺 | 缺 | 部分 | web: 上下文徽标已落（`chat.js` 读 `/api/context` 显示已用／预算 token 与截断状态，无窗口锚点不伪造比例）；缺：缓存命中展示与上下文组成分解（Web 侧 usage cache 字段未接线） | 无 | B-V7-MIGRATE | FR-816／T445／Check 517 | 用量协议变化 |
 | E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token ／字符比，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 无 | B-V7-MIGRATE | FR-816／T445 | 供应商用量变化 |
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | 已对齐 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | 既有 FR-749 | 子代理协议变化 |
 | F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-819／T448／Check 520 | 后台语义变化 |
@@ -162,7 +162,7 @@
 
 <!-- ui-matrix:stats:begin -->
 - 域级数据行共 123 行（由 `ui-surface-registry.toml` 生成）：已对齐 36、部分 68、缺 11、有意差异 8。
-- 四端单元共 492 格：已对齐 74、部分 10、缺 44、有意差异 27、未登记 241、不适用 96。
+- 四端单元共 492 格：已对齐 74、部分 11、缺 43、有意差异 27、未登记 241、不适用 96。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
