@@ -24,7 +24,7 @@
   `crates/whcode-dev/src/bin/xtask.rs`（注册 `arch-check` 子命令）、`AGENTS.md`（命令清单）。
 - **判定内容**：17 个 crate 的 `requires` 声明与对应 `Cargo.toml` `[dependencies]` 双向对账；
   依赖图禁环（规范化去重）；`src/**/*.rs` 与 `build.rs` 文件行数上限 6000；`managed_only`；
-  4 条豁免必须带 `reason` 与 `review` 且须命中当前超限文件（否则判「陈旧」）。
+  4 条豁免必须带 `reason` 与 `review` 且须命中当前超限文件（否则判“陈旧”）。
 - **证据（2026-12-27 本机实跑）**：`arch-check` 输出
   `arch-check: OK（17 crate、6000 文件上限、4 条豁免）`；`--verbose` 逐 crate 给出文件数与最大行数
   （gui 17176、bin/serve 8108、app/turn 6516、web/api 6445 均由豁免覆盖）；
