@@ -278,10 +278,16 @@ pub fn validate_session_cwd(cwd: Option<&str>) -> Result<Option<String>, WhError
         )));
     }
     let path = Path::new(cwd);
+    // 与 `preview::resolve_within`、`workspace::validate_stage_paths` 同口径：除绝对
+    // 路径与 `..` 外，还要拒绝根与盘符前缀。Windows 上 `Path::is_absolute()` 对
+    // `/abs` 返回 false，但 `join` 到工作区后会跳到盘根（越界），必须显式拦截。
     if path.is_absolute()
-        || path
-            .components()
-            .any(|component| matches!(component, Component::ParentDir))
+        || path.components().any(|component| {
+            matches!(
+                component,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
     {
         return Err(worktree_err(format!(
             "会话 cwd 必须是工作区内的相对路径：{cwd:?}"
@@ -460,6 +466,61 @@ mod tests {
         assert!(
             plan_remove(&entries, root, Path::new("/repo/other")).is_err(),
             "不在列表"
+        );
+    }
+
+    #[test]
+    fn porcelain_flags_path_limit_and_outer_kind_are_handled() {
+        // 无尾随空行：末条目在循环结束后入列；`bare`／`prunable <原因>` 两种标记。
+        let parsed = parse_worktree_list("worktree /a\nbare\nprunable gone\n").expect("解析");
+        assert_eq!(parsed.len(), 1);
+        assert!(parsed[0].bare);
+        assert!(parsed[0].prunable);
+
+        assert_eq!(WorktreeKind::Main.as_str(), "main");
+        assert_eq!(WorktreeKind::Legacy.as_str(), "legacy");
+        assert_eq!(WorktreeKind::Other.as_str(), "outer");
+
+        let long = format!("worktree {}\n", "a".repeat(MAX_WORKTREE_PATH_CHARS + 1));
+        assert!(parse_worktree_list(&long).is_err(), "路径超长必须拒绝");
+
+        // 受管根之外的条目：分类为 outer，删除计划必须拒绝（不得越界删目录）。
+        let entries = entries();
+        let outside_root = Path::new("/elsewhere/worktrees");
+        assert_eq!(
+            classify(1, &entries[1].path, outside_root),
+            WorktreeKind::Other
+        );
+        assert_eq!(
+            plan_remove(&entries, outside_root, &entries[1].path)
+                .expect_err("根外条目不得删除")
+                .code,
+            ErrorCode::InvalidState
+        );
+    }
+
+    #[test]
+    fn session_cwd_validation_rejects_escapes_and_controls() {
+        assert_eq!(validate_session_cwd(None).expect("缺省"), None);
+        assert_eq!(validate_session_cwd(Some("   ")).expect("空白"), None);
+        assert_eq!(
+            validate_session_cwd(Some(" .whcode/worktrees/3f2a ")).expect("相对路径"),
+            Some(".whcode/worktrees/3f2a".to_string()),
+            "两侧空白应被裁掉"
+        );
+        for bad in ["/abs", "..", "a/../b", "a\u{0}b"] {
+            assert_eq!(
+                validate_session_cwd(Some(bad))
+                    .expect_err("越界或含控制字符")
+                    .code,
+                ErrorCode::InvalidState,
+                "非法 cwd：{bad}"
+            );
+        }
+        let long = "a".repeat(MAX_WORKTREE_PATH_CHARS + 1);
+        assert!(
+            validate_session_cwd(Some(&long)).is_err(),
+            "超长 cwd 必须拒绝"
         );
     }
 }

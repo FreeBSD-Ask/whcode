@@ -766,4 +766,80 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
             .expect("审计计数");
         assert_eq!(audited, 0, "校验失败不得审计（审计先于执行，执行前先校验）");
     }
+
+    /// T465／FR-835：暂存路径校验的失败面与归一（反斜杠转正斜杠、排序去重）。
+    #[test]
+    fn validate_stage_paths_normalizes_and_rejects_escapes() {
+        assert_eq!(
+            validate_stage_paths(&["b.rs".to_string(), "a.rs".to_string(), "a.rs".to_string()])
+                .expect("合法"),
+            vec!["a.rs".to_string(), "b.rs".to_string()],
+            "结果排序去重"
+        );
+        assert_eq!(
+            validate_stage_paths(&[r"dir\sub\file.rs".to_string()]).expect("反斜杠归一"),
+            vec!["dir/sub/file.rs".to_string()],
+            "反斜杠必须转成正斜杠（pathspec 换行分隔）"
+        );
+        for (paths, what) in [
+            (Vec::<String>::new(), "空列表"),
+            (vec!["  ".to_string()], "空白路径"),
+            (vec!["/abs.rs".to_string()], "绝对路径"),
+            (vec!["../escape.rs".to_string()], "父目录"),
+            (vec!["a\nb.rs".to_string()], "换行"),
+            (vec!["x".repeat(MAX_STAGE_PATH_CHARS + 1)], "超长"),
+        ] {
+            assert_eq!(
+                validate_stage_paths(&paths).expect_err(what).code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{what} 必须拒绝"
+            );
+        }
+        let too_many = vec!["a.rs".to_string(); MAX_STAGE_PATHS + 1];
+        assert!(
+            validate_stage_paths(&too_many).is_err(),
+            "一次暂存条数超限必须拒绝"
+        );
+    }
+
+    /// T465／FR-835：porcelain v2 的畸形记录与条目上限不得被猜测吸收。
+    #[test]
+    fn parse_porcelain_v2_rejects_malformed_and_unbounded_records() {
+        for (stdout, what) in [
+            ("1 .M\n", "缺路径字段"),
+            ("1 .M N... 100644 100644 100644 a1 b2 \n", "空路径"),
+        ] {
+            assert_eq!(
+                parse_porcelain_v2(stdout).expect_err(what).code,
+                whcode_domain::ErrorCode::InvalidState,
+                "{what} 必须拒绝"
+            );
+        }
+        // 重命名记录缺 TAB：按单路径处理，不凭空补原路径。
+        let rename = parse_porcelain_v2("2 R. N... 100644 100644 100644 g7 h8 R100 only.rs\n")
+            .expect("解析");
+        assert_eq!(rename.entries[0].path, "only.rs");
+        assert_eq!(rename.entries[0].orig_path, None);
+        // 分支名超长截断到上限；空分支头视为无分支。
+        let long_branch = format!("# branch.head {}\n", "b".repeat(MAX_BRANCH_CHARS + 10));
+        let status = parse_porcelain_v2(&long_branch).expect("解析");
+        assert_eq!(
+            status
+                .branch
+                .as_deref()
+                .map(str::chars)
+                .map(Iterator::count),
+            Some(MAX_BRANCH_CHARS)
+        );
+        assert_eq!(
+            parse_porcelain_v2("# branch.head \n").expect("解析").branch,
+            None
+        );
+        // 变更条目超上限：拒绝而不是截断（截断会让界面少报改动）。
+        let too_many = "1 .M N... 100644 100644 100644 a1 b2 f.rs\n".repeat(MAX_STATUS_ENTRIES + 1);
+        assert_eq!(
+            parse_porcelain_v2(&too_many).expect_err("条目超限").code,
+            whcode_domain::ErrorCode::InvalidState
+        );
+    }
 }

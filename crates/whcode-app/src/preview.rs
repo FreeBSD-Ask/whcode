@@ -386,4 +386,81 @@ mod tests {
         assert_eq!(outcome.content.as_deref(), Some("<h1>hi</h1>\n"));
         let _ = std::fs::remove_dir_all(&workspace);
     }
+
+    #[test]
+    fn kinds_have_stable_identifiers() {
+        assert_eq!(PreviewKind::Text.as_str(), "text");
+        assert_eq!(PreviewKind::Image.as_str(), "image");
+        assert_eq!(PreviewKind::Document.as_str(), "document");
+    }
+
+    #[test]
+    fn truncation_keeps_content_valid_utf8() {
+        let workspace = temp_workspace("utf8-boundary");
+        // 第 4 字节落在多字节字符中间：截断后必须回退到完整字符边界。
+        std::fs::write(workspace.join("text.txt"), "aaaé").expect("写文本");
+        let outcome = preview_workspace_file(&workspace, "text.txt", 4).expect("截断预览");
+        assert!(outcome.truncated);
+        assert_eq!(
+            outcome.content.as_deref(),
+            Some("aaa"),
+            "截断不得留下半个 UTF-8 字符"
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn preview_rejects_invalid_targets() {
+        let workspace = temp_workspace("rejects");
+        std::fs::write(workspace.join("nul.txt"), [b'a', 0, b'b']).expect("写含 NUL 文本");
+        std::fs::write(workspace.join("latin.txt"), [0xff, 0xfe, 0x41]).expect("写非 UTF-8");
+        std::fs::write(workspace.join("noext"), b"x").expect("写无扩展名");
+        std::fs::write(workspace.join("tool.exe"), b"MZ").expect("写未知类型");
+        std::fs::create_dir_all(workspace.join("dir.md")).expect("建同名目录");
+        for (path, what) in [
+            ("", "空路径"),
+            ("   ", "空白路径"),
+            ("/abs.md", "绝对路径"),
+            ("../escape.md", "父目录"),
+            ("a/../b.md", "中间父目录"),
+            ("missing.md", "不存在"),
+            ("dir.md", "目录"),
+            ("noext", "缺扩展名"),
+            ("tool.exe", "非白名单"),
+            ("nul.txt", "含 NUL"),
+            ("latin.txt", "非 UTF-8"),
+        ] {
+            assert_eq!(
+                preview_workspace_file(&workspace, path, 1024)
+                    .expect_err(what)
+                    .code,
+                ErrorCode::InvalidState,
+                "{what} 必须拒绝"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    #[test]
+    fn open_rejects_invalid_targets_before_launching() {
+        // 只覆盖“启动系统应用之前”的拒绝分支：合法目标会真的拉起系统程序，不在测试内触发。
+        let workspace = temp_workspace("open-rejects");
+        std::fs::write(workspace.join("noext"), b"x").expect("写无扩展名");
+        std::fs::write(workspace.join("tool.exe"), b"MZ").expect("写未知类型");
+        std::fs::create_dir_all(workspace.join("dir.pdf")).expect("建同名目录");
+        for (path, what) in [
+            ("", "空路径"),
+            ("missing.pdf", "不存在"),
+            ("dir.pdf", "目录"),
+            ("noext", "缺扩展名"),
+            ("tool.exe", "非白名单"),
+        ] {
+            assert_eq!(
+                open_workspace_file(&workspace, path).expect_err(what).code,
+                ErrorCode::InvalidState,
+                "{what} 必须拒绝"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
 }
