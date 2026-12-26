@@ -216,7 +216,9 @@ fn untrust_key(workspace: &Path) -> Result<String, WhError> {
 fn store_inside_workspace(store: &Path, workspace: &Path) -> bool {
     let store_abs = std::path::absolute(store).unwrap_or_else(|_| store.to_path_buf());
     let workspace_abs = std::path::absolute(workspace).unwrap_or_else(|_| workspace.to_path_buf());
-    store_abs.starts_with(workspace_abs)
+    // 走 `is_within`：调用方常把 canonicalize 的结果（Windows 带 `\\?\` 前缀）与
+    // 绝对化的字面路径混用，直接 `starts_with` 会判成不同而放过工作区内的清单。
+    whcode_platform::paths::is_within(&store_abs, &workspace_abs)
 }
 
 fn config_hash(bytes: &[u8]) -> String {
@@ -672,5 +674,273 @@ mod tests {
         );
         let _ = std::fs::remove_dir_all(&workspace);
         let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn store_inside_workspace_is_ignored_even_with_matching_entry() {
+        // `is_trusted_in` 传的是 canonicalize 结果（Windows 带 `\\?\` 前缀），而清单
+        // 路径常来自绝对化的字面值：守卫必须仍认出“在工作区内”，否则仓库自带清单
+        // 就能给自己授权（2026-12-26 由 workspace_auth 测试发现的同类缺陷）。
+        let workspace = temp_workspace("inside-copy");
+        let store = temp_store("inside-copy");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("登记");
+        let canonical = workspace.canonicalize().expect("规范化工作区");
+        let inside = canonical.join("whcode-trust.json");
+        std::fs::copy(&store, &inside).expect("把清单搬进工作区");
+        assert!(
+            !is_trusted_in(&inside, &canonical, TrustKind::Profiles),
+            "工作区内的清单即使条目匹配也不得生效"
+        );
+        assert_eq!(
+            trust_in(&inside, &canonical, TrustKind::Profiles)
+                .expect_err("工作区内的清单不得登记")
+                .code,
+            ErrorCode::InvalidState
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn shell_kind_reads_its_own_config_path() {
+        let workspace = temp_workspace("shell");
+        let store = temp_store("shell");
+        let config_dir = workspace.join(".whcode");
+        std::fs::create_dir_all(&config_dir).expect("建配置目录");
+        std::fs::write(config_dir.join("shell.json"), br#"{"enabled":true}"#).expect("写配置");
+        trust_in(&store, &workspace, TrustKind::Shell).expect("登记 shell");
+        assert!(is_trusted_in(&store, &workspace, TrustKind::Shell));
+        assert!(
+            !is_trusted_in(&store, &workspace, TrustKind::Profiles),
+            "shell 信任不得连带其他种类"
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn repeated_trust_with_unchanged_content_is_idempotent() {
+        let workspace = temp_workspace("idempotent");
+        let store = temp_store("idempotent");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("首次登记");
+        let first = std::fs::read_to_string(&store).expect("读清单");
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("重复登记");
+        let second = std::fs::read_to_string(&store).expect("读清单");
+        assert_eq!(first, second, "内容未变的重复登记不得改写清单");
+        assert_eq!(read_store(&store).expect("解析").entries.len(), 1);
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn missing_workspace_path_fails_closed() {
+        let workspace = temp_workspace("gone");
+        let store = temp_store("gone");
+        std::fs::remove_dir_all(&workspace).expect("删除工作区");
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("不存在的路径不得登记信任")
+                .code,
+            ErrorCode::IoError
+        );
+        assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn relative_missing_workspace_is_normalized_lexically() {
+        // 撤销信任允许工作区已不存在：相对路径走 `lexical_absolute`（含 `.` 与 `..` 归一）。
+        let store = temp_store("relative");
+        let relative = Path::new("./whcode-trust-missing/../whcode-trust-missing");
+        assert!(
+            !untrust_in(&store, relative, TrustKind::Profiles).expect("无条目不算失败"),
+            "清单里没有该键时返回 false"
+        );
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn unreadable_config_surfaces_io_error() {
+        let workspace = temp_workspace("unreadable");
+        let store = temp_store("unreadable");
+        // 用目录冒充配置文件：读取必然失败，不得当成“内容为空”而登记信任。
+        std::fs::create_dir_all(workspace.join("profiles.json")).expect("以目录冒充配置");
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("配置不可读")
+                .code,
+            ErrorCode::IoError
+        );
+        assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn oversize_config_is_rejected() {
+        let workspace = temp_workspace("oversize-config");
+        let store = temp_store("oversize-config");
+        let big = vec![b'x'; MAX_TRUST_FILE_BYTES + 1];
+        write_profiles(&workspace, &big);
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("配置超过字节上限")
+                .code,
+            ErrorCode::IoError
+        );
+        assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn oversize_store_is_rejected_as_parse_error() {
+        let workspace = temp_workspace("oversize-store");
+        let store = temp_store("oversize-store");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        std::fs::write(&store, vec![b'x'; MAX_TRUST_FILE_BYTES + 1]).expect("写超限清单");
+        assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("清单超过字节上限")
+                .code,
+            ErrorCode::ParseError
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn unsupported_version_and_entry_overflow_are_rejected() {
+        let workspace = temp_workspace("store-limits");
+        let store = temp_store("store-limits");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        std::fs::write(&store, br#"{"version":999,"entries":[]}"#).expect("写未知版本");
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("版本不受支持")
+                .code,
+            ErrorCode::ParseError
+        );
+        std::fs::write(&store, overflow_store(MAX_TRUST_ENTRIES + 1)).expect("写超限清单");
+        assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("条目超过上限")
+                .code,
+            ErrorCode::ParseError
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn full_store_refuses_new_entries_but_allows_existing() {
+        let workspace = temp_workspace("store-full");
+        let store = temp_store("store-full");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("先登记本工作区");
+        // 补满到上限：其余键是别的工作区，不参与本工作区判定。
+        let mut file = read_store(&store).expect("读清单");
+        while file.entries.len() < MAX_TRUST_ENTRIES {
+            file.entries.push(TrustEntry {
+                path: format!("filler-{}", file.entries.len()),
+                kind: TrustKind::Profiles.as_str().to_string(),
+                config_sha256: "h".to_string(),
+            });
+        }
+        write_store(&store, &file).expect("写满清单");
+        assert!(is_trusted_in(&store, &workspace, TrustKind::Profiles));
+        // 已存在的条目可更新哈希（重新确认），不占用新名额。
+        write_profiles(&workspace, br#"{"profiles":[{"name":"y"}]}"#);
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("满清单仍可重新确认");
+        // 新种类占新名额：满清单必须拒绝，而不是静默截断。
+        let config_dir = workspace.join(".whcode");
+        std::fs::create_dir_all(&config_dir).expect("建配置目录");
+        std::fs::write(config_dir.join("lsp.json"), br#"{"servers":[]}"#).expect("写配置");
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Lsp)
+                .expect_err("满清单不得再追加")
+                .code,
+            ErrorCode::InvalidState
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn empty_or_mismatched_hash_fails_closed() {
+        let workspace = temp_workspace("hash");
+        let store = temp_store("hash");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        trust_in(&store, &workspace, TrustKind::Profiles).expect("登记");
+        let mut file = read_store(&store).expect("读清单");
+        file.entries[0].config_sha256.clear();
+        write_store(&store, &file).expect("写空哈希清单");
+        assert!(
+            !is_trusted_in(&store, &workspace, TrustKind::Profiles),
+            "空哈希不得视为已信任"
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn untrust_without_entry_and_inside_workspace_are_reported() {
+        let workspace = temp_workspace("untrust-edges");
+        let store = temp_store("untrust-edges");
+        assert!(
+            !untrust_in(&store, &workspace, TrustKind::Profiles).expect("无条目"),
+            "没有条目时返回 false"
+        );
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        assert_eq!(
+            untrust_in(
+                &workspace.join("whcode-trust.json"),
+                &workspace,
+                TrustKind::Profiles
+            )
+            .expect_err("工作区内的清单不得撤销")
+            .code,
+            ErrorCode::InvalidState
+        );
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+    }
+
+    #[test]
+    fn store_parent_that_is_a_file_is_reported() {
+        let workspace = temp_workspace("store-parent");
+        write_profiles(&workspace, br#"{"profiles":[]}"#);
+        let blocker =
+            std::env::temp_dir().join(format!("whcode-trust-blocker-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&blocker);
+        std::fs::write(&blocker, b"x").expect("占位文件");
+        let store = blocker.join("whcode-trust.json");
+        assert_eq!(
+            trust_in(&store, &workspace, TrustKind::Profiles)
+                .expect_err("父路径是文件，无法建目录")
+                .code,
+            ErrorCode::IoError
+        );
+        let _ = std::fs::remove_file(&blocker);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// 构造 `count` 条互不相同条目的清单 JSON（超限与满清单用例共用）。
+    fn overflow_store(count: usize) -> Vec<u8> {
+        let mut text = String::from("{\"version\":1,\"entries\":[");
+        for index in 0..count {
+            if index > 0 {
+                text.push(',');
+            }
+            text.push_str(&format!(
+                "{{\"path\":\"filler-{index}\",\"kind\":\"profiles\",\"config_sha256\":\"h\"}}"
+            ));
+        }
+        text.push_str("]}");
+        text.into_bytes()
     }
 }

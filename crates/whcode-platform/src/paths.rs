@@ -3,7 +3,7 @@
 //! 临时目录必须落在工作区配置的专用目录下，且启动时检查可写性与磁盘余量——"写到系统
 //! 临时目录"只是各平台默认值的来源，不是绕过检查的理由。
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// 返回当前平台的默认临时目录（供配置默认值使用；实际目录仍须通过工作区配置与启动检查）。
 #[must_use]
@@ -83,6 +83,43 @@ pub fn display_path(path: &Path) -> PathBuf {
         }
     }
     path.to_path_buf()
+}
+
+/// 判断 `path` 是否位于 `root` 之下（词法比较，不访问文件系统）。
+///
+/// 两侧先经 [`display_path`] 去掉 Windows verbatim 前缀，再按路径分量逐个比较；
+/// Windows 上分量按 ASCII 大小写不敏感比较（`Path::canonicalize` 返回的实际大小写与
+/// 用户字面给出的可能不同）。供“清单不得位于工作区内”这类安全守卫使用：
+/// `Path::starts_with` 在 `\\?\C:\ws` 与 `C:\ws\auth.json` 之间会误判为**不包含**，
+/// 守卫因此在 Windows 上失效（2026-12-26 由测试发现）。
+///
+/// 相等路径返回 `true`（`root` 自身“位于”其下），与 `Path::starts_with` 同口径。
+#[must_use]
+pub fn is_within(path: &Path, root: &Path) -> bool {
+    let path = display_path(path);
+    let root = display_path(root);
+    let mut left = path.components();
+    for component in root.components() {
+        let Some(other) = left.next() else {
+            return false;
+        };
+        if !component_eq(other, component) {
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(windows)]
+fn component_eq(left: Component<'_>, right: Component<'_>) -> bool {
+    left.as_os_str()
+        .to_string_lossy()
+        .eq_ignore_ascii_case(&right.as_os_str().to_string_lossy())
+}
+
+#[cfg(not(windows))]
+fn component_eq(left: Component<'_>, right: Component<'_>) -> bool {
+    left == right
 }
 
 /// 把工作区路径转成信任清单里的比较键。
@@ -238,6 +275,47 @@ mod tests {
         {
             assert_eq!(display_path(Path::new("/ws")), PathBuf::from("/ws"));
             assert_eq!(path_key(Path::new("/WS")), "/WS");
+        }
+    }
+
+    #[test]
+    fn is_within_handles_verbatim_prefix_and_case() {
+        #[cfg(windows)]
+        {
+            // 守卫的真实形态：工作区来自 canonicalize（带 `\\?\`），清单来自绝对化（不带）。
+            assert!(is_within(
+                Path::new(r"C:\Users\me\ws\auth.json"),
+                Path::new(r"\\?\C:\Users\me\ws")
+            ));
+            assert!(is_within(
+                Path::new(r"\\?\C:\Users\Me\WS\auth.json"),
+                Path::new(r"C:\Users\me\ws")
+            ));
+            assert!(
+                is_within(Path::new(r"C:\ws"), Path::new(r"C:\ws")),
+                "相等路径算包含"
+            );
+            assert!(!is_within(
+                Path::new(r"C:\Users\me\ws-b\auth.json"),
+                Path::new(r"C:\Users\me\ws")
+            ));
+            assert!(!is_within(Path::new(r"C:\ws"), Path::new(r"C:\ws\sub")));
+        }
+        #[cfg(not(windows))]
+        {
+            assert!(is_within(
+                Path::new("/home/me/ws/auth.json"),
+                Path::new("/home/me/ws")
+            ));
+            assert!(is_within(Path::new("/ws"), Path::new("/ws")));
+            assert!(!is_within(
+                Path::new("/home/me/ws-b/auth.json"),
+                Path::new("/home/me/ws")
+            ));
+            assert!(
+                !is_within(Path::new("/home/me/WS/auth.json"), Path::new("/home/me/ws")),
+                "Unix 路径区分大小写"
+            );
         }
     }
 }

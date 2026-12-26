@@ -143,8 +143,10 @@ impl WorkspaceAuthStore {
             )
         })?;
         // 清单位于工作区内即等于仓库可控：拒绝使用（与 workspace_trust 同口径）。
+        // 比较走 `is_within`：Windows 的 canonicalize 带 `\\?\` 前缀，直接
+        // `starts_with` 会把同一路径判成不同，守卫会失效（2026-12-26 由测试发现）。
         let store_abs = std::path::absolute(&path).unwrap_or_else(|_| path.clone());
-        if store_abs.starts_with(&canonical) {
+        if whcode_platform::paths::is_within(&store_abs, &canonical) {
             return Err(invalid(format!(
                 "工作区授权清单不得位于工作区内：{}（工作区 {}）",
                 path.display(),
@@ -523,5 +525,258 @@ mod tests {
         .join()
         .expect("线程");
         assert_eq!(other, 0, "其他线程不得看到本线程的授权");
+    }
+
+    fn remove_root(store_path: &Path) {
+        let _ = std::fs::remove_dir_all(
+            store_path
+                .parent()
+                .and_then(Path::parent)
+                .expect("测试根目录"),
+        );
+    }
+
+    /// 构造含 `count` 个空工作区条目的清单 JSON（工作区数上限用例）。
+    fn auth_file_with(count: usize) -> Vec<u8> {
+        let mut text = String::from("{\"version\":1,\"workspaces\":{");
+        for index in 0..count {
+            if index > 0 {
+                text.push(',');
+            }
+            text.push_str(&format!("\"filler-{index}\":{{}}"));
+        }
+        text.push_str("}}");
+        text.into_bytes()
+    }
+
+    #[test]
+    fn for_connection_maps_memory_and_file_workspaces() {
+        let memory = duckdb::Connection::open_in_memory().expect("内存库");
+        let memory_store = WorkspaceAuthStore::for_connection(&memory).expect("内存库句柄");
+        assert!(
+            memory_store.path().is_none(),
+            "内存数据库没有工作区路径，必须走内存后端"
+        );
+
+        let root = std::env::temp_dir().join(format!("whcode-auth-conn-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("建目录");
+        let file = duckdb::Connection::open(root.join("whcode.duckdb")).expect("文件库");
+        let store = WorkspaceAuthStore::for_connection(&file).expect("文件库句柄");
+        let path = store.path().expect("文件库应有清单路径").to_path_buf();
+        assert!(
+            !path.starts_with(&root),
+            "清单不得落在工作区内（仓库不能给自己授权）"
+        );
+        store
+            .update(|auth| {
+                auth.approval_rules
+                    .insert("shell".to_string(), "allow".to_string());
+            })
+            .expect("写");
+        assert!(store.has_any_grant(), "写入后必须报告已登记授权");
+        drop(file);
+        drop(memory);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn at_rejects_missing_workspace_and_store_inside_it() {
+        let root = std::env::temp_dir().join(format!("whcode-auth-at-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("建目录");
+        let missing = root.join("gone");
+        assert_eq!(
+            WorkspaceAuthStore::at(root.join("auth.json"), &missing)
+                .expect_err("不存在的路径不得建句柄")
+                .code,
+            ErrorCode::IoError
+        );
+        let inside = root.join("ws");
+        std::fs::create_dir_all(&inside).expect("建工作区");
+        assert_eq!(
+            WorkspaceAuthStore::at(inside.join("auth.json"), &inside)
+                .expect_err("工作区内的清单必须拒绝")
+                .code,
+            ErrorCode::InvalidState
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn empty_store_reports_no_grants() {
+        let (store, _workspace, store_path) = temp_store("empty-grant");
+        assert!(!store.has_any_grant(), "空清单不得报告授权");
+        assert_eq!(store.path(), Some(store_path.as_path()));
+        remove_root(&store_path);
+    }
+
+    #[test]
+    fn oversize_auth_file_is_rejected_and_reads_as_empty() {
+        let (store, _workspace, store_path) = temp_store("oversize");
+        std::fs::create_dir_all(store_path.parent().expect("父")).expect("建目录");
+        std::fs::write(&store_path, vec![b'x'; MAX_AUTH_FILE_BYTES + 1]).expect("写超限清单");
+        assert_eq!(
+            store.load().expect_err("超限清单必须报错").code,
+            ErrorCode::ParseError
+        );
+        assert!(
+            !store.has_any_grant(),
+            "读取失败按无授权处理（fail closed）"
+        );
+        remove_root(&store_path);
+    }
+
+    #[test]
+    fn invalid_entry_on_load_names_the_workspace_key() {
+        let (store, _workspace, store_path) = temp_store("named");
+        std::fs::create_dir_all(store_path.parent().expect("父")).expect("建目录");
+        std::fs::write(
+            &store_path,
+            br#"{"version":1,"workspaces":{"other":{"approval_rules":{"shell":"always"}}}}"#,
+        )
+        .expect("写非法条目");
+        let err = store.load().expect_err("非法条目必须报错");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(
+            err.message.contains("other"),
+            "错误信息必须指出是哪个工作区键"
+        );
+        remove_root(&store_path);
+    }
+
+    #[test]
+    fn workspace_count_limit_is_enforced() {
+        let (store, _workspace, store_path) = temp_store("workspaces");
+        std::fs::create_dir_all(store_path.parent().expect("父")).expect("建目录");
+        std::fs::write(&store_path, auth_file_with(MAX_WORKSPACES)).expect("写满清单");
+        assert_eq!(
+            store
+                .update(|auth| {
+                    auth.approval_rules
+                        .insert("shell".to_string(), "allow".to_string());
+                })
+                .expect_err("工作区数超限必须拒绝写入")
+                .code,
+            ErrorCode::InvalidState
+        );
+        remove_root(&store_path);
+    }
+
+    #[test]
+    fn validation_limits_are_enforced() {
+        let (store, _workspace, store_path) = temp_store("limits");
+        let fingerprint = "a".repeat(64);
+
+        let too_many = store
+            .update(|auth| {
+                for index in 0..=MAX_HOOK_TRUST {
+                    auth.hook_trust.push(HookTrustEntry {
+                        hook_id: format!("h{index}"),
+                        fingerprint: fingerprint.clone(),
+                    });
+                }
+            })
+            .expect_err("Hook 条数超限");
+        assert_eq!(too_many.code, ErrorCode::InvalidState);
+
+        let blank = store
+            .update(|auth| {
+                auth.hook_trust.push(HookTrustEntry {
+                    hook_id: "   ".to_string(),
+                    fingerprint: fingerprint.clone(),
+                });
+            })
+            .expect_err("空 Hook ID");
+        assert_eq!(blank.code, ErrorCode::InvalidState);
+
+        let long = store
+            .update(|auth| {
+                auth.hook_trust.push(HookTrustEntry {
+                    hook_id: "x".repeat(MAX_HOOK_ID_LEN + 1),
+                    fingerprint: fingerprint.clone(),
+                });
+            })
+            .expect_err("超长 Hook ID");
+        assert_eq!(long.code, ErrorCode::InvalidState);
+
+        let duplicate = store
+            .update(|auth| {
+                auth.hook_trust.push(HookTrustEntry {
+                    hook_id: "dup".to_string(),
+                    fingerprint: fingerprint.clone(),
+                });
+                auth.hook_trust.push(HookTrustEntry {
+                    hook_id: "dup".to_string(),
+                    fingerprint: fingerprint.clone(),
+                });
+            })
+            .expect_err("重复 Hook ID");
+        assert_eq!(duplicate.code, ErrorCode::InvalidState);
+
+        let bad_fingerprint = store
+            .update(|auth| {
+                auth.hook_trust.push(HookTrustEntry {
+                    hook_id: "fp".to_string(),
+                    fingerprint: "z".repeat(64),
+                });
+            })
+            .expect_err("指纹必须是十六进制");
+        assert_eq!(bad_fingerprint.code, ErrorCode::InvalidState);
+
+        let too_many_rules = store
+            .update(|auth| {
+                for index in 0..=MAX_APPROVAL_RULES {
+                    auth.approval_rules
+                        .insert(format!("tool-{index}"), "allow".to_string());
+                }
+            })
+            .expect_err("审批规则条数超限");
+        assert_eq!(too_many_rules.code, ErrorCode::InvalidState);
+
+        let blank_tool = store
+            .update(|auth| {
+                auth.approval_rules
+                    .insert("  ".to_string(), "allow".to_string());
+            })
+            .expect_err("空工具名");
+        assert_eq!(blank_tool.code, ErrorCode::InvalidState);
+
+        let long_tool = store
+            .update(|auth| {
+                auth.approval_rules
+                    .insert("t".repeat(MAX_KEY_LEN + 1), "deny".to_string());
+            })
+            .expect_err("超长工具名");
+        assert_eq!(long_tool.code, ErrorCode::InvalidState);
+
+        let too_many_modes = store
+            .update(|auth| {
+                for index in 0..=MAX_PERMISSION_MODES {
+                    auth.permission_modes
+                        .insert(format!("S-{index}"), "ask".to_string());
+                }
+            })
+            .expect_err("权限模式条数超限");
+        assert_eq!(too_many_modes.code, ErrorCode::InvalidState);
+
+        let blank_session = store
+            .update(|auth| {
+                auth.permission_modes
+                    .insert(String::new(), "ask".to_string());
+            })
+            .expect_err("空会话 ID");
+        assert_eq!(blank_session.code, ErrorCode::InvalidState);
+
+        let long_session = store
+            .update(|auth| {
+                auth.permission_modes
+                    .insert("s".repeat(MAX_KEY_LEN + 1), "yolo".to_string());
+            })
+            .expect_err("超长会话 ID");
+        assert_eq!(long_session.code, ErrorCode::InvalidState);
+
+        remove_root(&store_path);
     }
 }
