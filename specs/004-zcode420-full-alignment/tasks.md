@@ -265,11 +265,12 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 - [ ] ZA-015（FR-806／816）E 域上下文：上下文窗口徽标与缓存命中、用量与配额面板、上下文组成分解。
   **落点**：`whcode-llm::metering`、GUI 用量区、Web 徽标。**验收证据形态**：无锚点显空、不伪造数值、
   缓存字段缺省显式；矩阵更新。**状态（2026-12-26）：进行中**——Web 上下文徽标已落
-  （`chat.js` 读 `/api/context` 显示已用／预算 token 与截断，无锚点不伪造比例；提交
-  `48d6ddc`），z.E.023 web 记 `部分`；`whcode-llm::metering` 已有 `cache_hit_rate`／
-  `cached_prompt_tokens`，GUI 用量区已有 `usage_anchor`（z.E.024 gui 记 `部分`，配额面板
-  供应商数据源未取得、显空不伪造）。**剩余**：缓存命中与上下文组成分解的展示（四端）、
-  cui／tui／gui 的窗口徽标、z.E.024 配额面板；补齐前 ZA-015／ZC-015 不勾选。
+  （`chat.js` 读 `/api/context` 显示已用／预算 token、按角色组成分解与截断，无锚点不伪造
+  比例；提交 `48d6ddc`／`7e1a55d`），z.E.023 web 记 `部分`；`whcode-llm::metering` 已有
+  `cache_hit_rate`／`cached_prompt_tokens`，GUI 用量区已有 `usage_anchor`（z.E.024 gui 记
+  `部分`，配额面板供应商数据源未取得、显空不伪造）。**剩余**：缓存命中展示（四端；需把
+  `cached_prompt_tokens` 落 `usage_anchor` 或读末轮 usage 事件）、cui／tui／gui 的窗口徽标、
+  z.E.024 配额面板；补齐前 ZA-015／ZC-015 不勾选。
   （任务认知卡：方向＝只读真实数据；目标＝徽标与面板对齐；判据＝缺数据显式；非目标＝不猜供应商用量）
 
 - [ ] ZA-016（FR-749／819／826／840）F 域子代理：派生、后台与 join、UI 徽标、并发上限、
