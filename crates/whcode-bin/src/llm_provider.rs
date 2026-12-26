@@ -226,6 +226,9 @@ pub struct TuiLlmExecutor {
     workspace: PathBuf,
     /// 审批配置（T256／FR-745）：GUI 交互面向口径；TUI 的 `run` 不使用。
     approval: crate::config::ApprovalConfig,
+    /// 四态审批桥（z.C.013／FR-745）：TUI 事件循环与 turn 线程共享；TUI 的 Chat 流式
+    /// turn 经它把审批请求投递到界面卡并等待按键应答。
+    approvals: std::sync::Arc<whcode_tui::ApprovalBridge>,
 }
 
 impl TuiLlmExecutor {
@@ -244,7 +247,15 @@ impl TuiLlmExecutor {
             conn,
             workspace: workspace.to_path_buf(),
             approval: crate::config::ApprovalConfig::default(),
+            approvals: std::sync::Arc::new(whcode_tui::ApprovalBridge::new()),
         })
+    }
+
+    /// 四态审批桥（z.C.013／FR-745）：装配根取同一实例注入 TUI `RunOptions`，使
+    /// 事件循环能读取 turn 线程投递的审批请求并渲染卡。
+    #[must_use]
+    pub fn approval_bridge(&self) -> std::sync::Arc<whcode_tui::ApprovalBridge> {
+        std::sync::Arc::clone(&self.approvals)
     }
 
     /// shell 治理束（与 turn 同一实例；side pane 的后台任务视图据此共享任务表）。
@@ -527,9 +538,9 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
 }
 
 /// TUI 对话流适配（ADR-087 决策 1）：同一执行器实现 [`whcode_tui::ChatExecutor`]。
-/// request_id 由调用方预生成并前置传入（确定性取消）；审批闸门 `tui-local` 且
-/// `approvals = None`——写类工具按“无人可问”结构化失败（FR-718），与 GUI 交互
-/// 审批卡的差异在 ADR-087 与 FR-796 显式登记。
+/// request_id 由调用方预生成并前置传入（确定性取消）；审批闸门 `tui-local` 经
+/// `ApprovalBridge` 把四态审批卡投递到 TUI 事件循环（z.C.013／FR-745），按键应答；
+/// 非 TTY 或桥关闭时写类 `ask` 仍按“无人可问”结构化失败（FR-718，fail-closed）。
 impl whcode_tui::ChatExecutor for TuiLlmExecutor {
     fn run_streaming(
         &self,
@@ -551,7 +562,9 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
         let mut gate = whcode_app::approval::ApprovalGate::for_store(
             "tui-local".to_string(),
             policy,
-            None,
+            // 四态审批桥（z.C.013／FR-745）：turn 线程经桥投递请求，TUI 事件循环渲染
+            // 四态卡并按键应答。
+            Some(self.approvals.as_ref() as &dyn whcode_app::approval::ApprovalAnswerer),
             self.approval.wait_ms,
         )
         // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。

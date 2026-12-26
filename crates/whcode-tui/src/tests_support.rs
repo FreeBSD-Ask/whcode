@@ -209,6 +209,7 @@ pub fn draw_snapshot_with_context(
                     rows: Vec::new(),
                     turn_running: false,
                     scroll_from_end: 0,
+                    approval_card: None,
                 },
                 theme,
                 texts,

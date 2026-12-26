@@ -25,6 +25,7 @@
 //! 判为 1 格，逐格定位会把后续字符写进尾格而擦掉整字（界面上“按键”显示成“键”）。
 //! 详见 `docs/guides/tui.md` §7 与 `artifacts/tui-v003-2026-10-23/`。
 
+mod approval;
 mod event;
 mod render;
 mod rowbackend;
@@ -53,6 +54,7 @@ use whcode_domain::{ErrorCode, WhError};
 
 use crate::rowbackend::RowBackend;
 
+pub use approval::ApprovalBridge;
 pub use event::UiEvent;
 pub use render::{RenderEvent, Renderer};
 pub use session::{CrosstermSession, PollOutcome, TerminalGuard, TerminalSession};
@@ -109,6 +111,9 @@ pub struct RunOptions<'a> {
     /// `None` 时 Chat 提交显式提示 `not_supported`。与 `llm_executor` 可为同一实现
     /// （装配根以 `Arc` 同时提供两口径）。
     pub chat_executor: Option<std::sync::Arc<dyn ChatExecutor>>,
+    /// 四态审批桥（z.C.013／FR-745）：`Some` 时 turn 后台线程的审批请求经事件循环渲染
+    /// 四态卡并按键应答；`None` 时写类 `ask` 仍按“无人可问”结构化失败（fail-closed）。
+    pub approval_bridge: Option<std::sync::Arc<ApprovalBridge>>,
 }
 
 /// LLM 执行器抽象（T167）：TUI 键位输入经装配根注入的真实编排（与 CUI/Web 同一
@@ -252,6 +257,8 @@ pub(crate) struct ChatRender {
     pub turn_running: bool,
     /// 自尾部滚动偏移。
     pub scroll_from_end: usize,
+    /// 当前展示中的四态审批请求（z.C.013／FR-745；`None`＝无卡）。
+    pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
 }
 
 /// Chat 转写行（结构化数据；本地化在渲染层完成，ADR-087 决策 3）。
@@ -309,6 +316,9 @@ pub(crate) struct ChatState {
     /// 非文本意图命令的结果通道（z.A.001／FR-810）：`/compact` 与 `/side` 在
     /// 后台线程执行，结果经有界 `sync_channel(1)` 回送（不进 turn 的 delta 通道）。
     pub notice_rx: Option<std::sync::mpsc::Receiver<ChatMsg>>,
+    /// 当前展示中的四态审批请求（z.C.013／FR-745）：事件循环 tick 从桥读取并渲染，
+    /// 用户按键应答后清空。
+    pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
 }
 
 impl ChatState {
@@ -327,6 +337,7 @@ impl ChatState {
             steer: None,
             tool_search: false,
             notice_rx: None,
+            approval_card: None,
         }
     }
 
@@ -471,6 +482,7 @@ impl ChatState {
             rows: self.rows.clone(),
             turn_running: self.turn_running,
             scroll_from_end: self.scroll_from_end,
+            approval_card: self.approval_card.clone(),
         }
     }
 }
@@ -632,6 +644,56 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
+/// 四态审批卡的键位 → 应答映射（z.C.013／FR-745）：y=批准一次 / t=批准本回合 /
+/// a=批准并记住 / n=拒绝 / d=拒绝并记住；其余键不响应（返回 `None`）。
+fn approval_answer_for(event: &UiEvent) -> Option<whcode_domain::approval::ApprovalAnswer> {
+    use whcode_domain::approval::ApprovalAnswer;
+    match event {
+        UiEvent::Key('y' | 'Y') => Some(ApprovalAnswer::Approve),
+        UiEvent::Key('t' | 'T') => Some(ApprovalAnswer::ApproveTurn),
+        UiEvent::Key('a' | 'A') => Some(ApprovalAnswer::ApproveRemember),
+        UiEvent::Key('n' | 'N') => Some(ApprovalAnswer::Reject),
+        UiEvent::Key('d' | 'D') => Some(ApprovalAnswer::RejectRemember),
+        _ => None,
+    }
+}
+
+/// 四态审批卡的渲染行（z.C.013／FR-745）：复用 `gui.approval.*` 的本地化标签
+/// （两端审批卡同义），避免为 TUI 新增 16 份目录文案；键位提示由这些标签拼出，
+/// 覆盖四态（y=一次 / t=本回合 / a=记住允许 / n=拒绝 / d=拒绝并记住）。
+fn approval_card_lines<'a>(
+    card: &whcode_domain::approval::ApprovalRequest,
+    texts: &I18n,
+) -> Vec<Line<'a>> {
+    let mut lines: Vec<Line<'a>> = Vec::with_capacity(5);
+    lines.push(Line::from(format!(
+        "{}: {}",
+        texts.resolve("gui.approval.title"),
+        card.tool
+    )));
+    lines.push(Line::from(format!(
+        "{}: {}",
+        texts.resolve("gui.approval.exec"),
+        card.exec_id
+    )));
+    if let Some(reason) = &card.display_reason {
+        lines.push(Line::from(format!(
+            "{}: {reason}",
+            texts.resolve("gui.approval.reason")
+        )));
+    }
+    let reject = texts.resolve("gui.approval.reject");
+    let remember = texts.resolve("gui.approval.remember");
+    lines.push(Line::from(format!(
+        "y={} / t={} / a={} / n={} / d={reject}+{remember}",
+        texts.resolve("gui.approval.approve_once"),
+        texts.resolve("gui.approval.approve_turn"),
+        remember,
+        reject,
+    )));
+    lines
+}
+
 /// 启动 TUI 闭环：默认数据源（空）、默认主题、不探测最小化（tasks.md T024、FR-601）。
 ///
 /// # Errors
@@ -675,6 +737,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
         options.command_executor,
         options.llm_executor,
         options.chat_executor.clone(),
+        options.approval_bridge.clone(),
         &options.texts,
         options.theme,
         cols,
@@ -750,6 +813,7 @@ pub fn run_scripted_steps(
         options.command_executor,
         options.llm_executor,
         options.chat_executor.clone(),
+        options.approval_bridge.clone(),
         &options.texts,
         options.theme,
         0,
@@ -848,6 +912,8 @@ struct LoopCore<'a> {
     llm_executor: Option<&'a dyn LlmExecutor>,
     /// Chat 对话流执行器（ADR-087）；`None` = Chat 提交显式不可用。
     chat_executor: Option<std::sync::Arc<dyn ChatExecutor>>,
+    /// 四态审批桥（z.C.013／FR-745）；`None` = 写类 ask 按“无人可问”失败。
+    approval_bridge: Option<std::sync::Arc<ApprovalBridge>>,
     /// 界面文本层（ADR-087：Chat 状态行的门控与反馈本地化）。
     texts: &'a I18n,
     /// Chat 视图状态（转写缓冲／运行标志／后台通道）。
@@ -888,6 +954,7 @@ impl<'a> LoopCore<'a> {
         executor: Option<&'a dyn CommandExecutor>,
         llm_executor: Option<&'a dyn LlmExecutor>,
         chat_executor: Option<std::sync::Arc<dyn ChatExecutor>>,
+        approval_bridge: Option<std::sync::Arc<ApprovalBridge>>,
         texts: &'a I18n,
         theme: Theme,
         cols: u16,
@@ -905,6 +972,7 @@ impl<'a> LoopCore<'a> {
             executor,
             llm_executor,
             chat_executor,
+            approval_bridge,
             texts,
             chat: ChatState::new(),
             sessions: Vec::new(),
@@ -1031,6 +1099,18 @@ impl<'a> LoopCore<'a> {
         // Ctrl-C 在任何模式都请求退出（安全出口不因模式屏蔽）。
         if event == UiEvent::CtrlC {
             self.state.handle(event);
+            return;
+        }
+        // 四态审批卡激活时截获按键（Ctrl-C 已在上面处理，仍可退出）；未知键不响应、
+        // 卡保留，避免误触。
+        if self.chat.approval_card.is_some() {
+            if let Some(answer) = approval_answer_for(&event) {
+                if let Some(bridge) = &self.approval_bridge {
+                    bridge.respond(answer);
+                }
+                self.chat.approval_card = None;
+                self.status = format!("审批已应答：{}", answer.as_str());
+            }
             return;
         }
         let mode = std::mem::replace(&mut self.input_mode, InputMode::Normal);
@@ -2076,6 +2156,17 @@ impl<'a> LoopCore<'a> {
                 self.chat.notice_rx = Some(notice_rx);
             }
         }
+        // 四态审批（z.C.013／FR-745）：turn 后台线程经桥投递请求；仅在请求变化时置脏，
+        // 避免每 tick 重绘同一张卡。
+        if let Some(bridge) = &self.approval_bridge {
+            let pending = bridge.pending();
+            let current_id = self.chat.approval_card.as_ref().map(|card| card.id.clone());
+            let pending_id = pending.as_ref().map(|card| card.id.clone());
+            if pending_id != current_id {
+                self.chat.approval_card = pending;
+                dirty = true;
+            }
+        }
         dirty
     }
 
@@ -2773,6 +2864,30 @@ fn draw_content(
     }
     // ADR-087：Chat 视图渲染转写行（结构化数据 → 本地化文本；自尾部滚动窗口）。
     if view == ViewId::Chat {
+        let mut chat_area = inner;
+        // 四态审批卡（z.C.013／FR-745）：置顶反色显示，最多 5 行；转写区下移。
+        if let Some(card) = &chat.approval_card {
+            let card_lines = approval_card_lines(card, texts);
+            let card_height = u16::try_from(card_lines.len())
+                .unwrap_or(u16::MAX)
+                .min(chat_area.height);
+            if card_height > 0 {
+                let card_area = Rect::new(chat_area.x, chat_area.y, chat_area.width, card_height);
+                let style = base.add_modifier(Modifier::REVERSED);
+                frame.render_widget(
+                    Paragraph::new(card_lines)
+                        .style(style)
+                        .wrap(Wrap { trim: false }),
+                    card_area,
+                );
+                chat_area = Rect::new(
+                    chat_area.x,
+                    chat_area.y.saturating_add(card_height),
+                    chat_area.width,
+                    chat_area.height.saturating_sub(card_height),
+                );
+            }
+        }
         let mut texts_rows: Vec<String> = chat
             .rows
             .iter()
@@ -2783,7 +2898,7 @@ fn draw_content(
         {
             last.push_str(" …");
         }
-        let height = usize::from(inner.height);
+        let height = usize::from(chat_area.height);
         let end = texts_rows.len().saturating_sub(chat.scroll_from_end);
         let start = end.saturating_sub(height);
         let body: Vec<Line<'_>> = texts_rows[start..end]
@@ -2791,7 +2906,7 @@ fn draw_content(
             .map(|text| Line::from(text.as_str()))
             .collect();
         let paragraph = Paragraph::new(body).style(base).wrap(Wrap { trim: false });
-        frame.render_widget(paragraph, inner);
+        frame.render_widget(paragraph, chat_area);
         return;
     }
     let content_width = usize::from(inner.width).max(MIN_BODY_CONTENT);
@@ -2903,6 +3018,68 @@ mod tests {
     use whcode_domain::WhError;
     use whcode_domain::i18n::I18n;
     use whcode_domain::sync::MutexExt as _;
+
+    /// z.C.013／FR-745：四态审批卡的键位映射（y／t／a／n／d）与未知键不响应。
+    #[test]
+    fn approval_answer_for_maps_four_states() {
+        use whcode_domain::approval::ApprovalAnswer;
+        assert_eq!(
+            super::approval_answer_for(&UiEvent::Key('y')),
+            Some(ApprovalAnswer::Approve)
+        );
+        assert_eq!(
+            super::approval_answer_for(&UiEvent::Key('T')),
+            Some(ApprovalAnswer::ApproveTurn)
+        );
+        assert_eq!(
+            super::approval_answer_for(&UiEvent::Key('a')),
+            Some(ApprovalAnswer::ApproveRemember)
+        );
+        assert_eq!(
+            super::approval_answer_for(&UiEvent::Key('n')),
+            Some(ApprovalAnswer::Reject)
+        );
+        assert_eq!(
+            super::approval_answer_for(&UiEvent::Key('d')),
+            Some(ApprovalAnswer::RejectRemember)
+        );
+        assert_eq!(super::approval_answer_for(&UiEvent::Key('z')), None);
+        assert_eq!(super::approval_answer_for(&UiEvent::Enter), None);
+    }
+
+    /// z.C.013／FR-745：审批卡激活时按键应答清空卡并给出状态反馈。
+    #[test]
+    fn approval_card_key_clears_and_reports() {
+        let bridge = std::sync::Arc::new(crate::ApprovalBridge::new());
+        let texts = I18n::default();
+        let mut core = LoopCore::new(
+            &EmptyViewSource,
+            None,
+            None,
+            None,
+            Some(std::sync::Arc::clone(&bridge)),
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.chat.approval_card = Some(
+            whcode_domain::approval::ApprovalRequest::new(
+                "AP-1".to_string(),
+                "exec-1".to_string(),
+                "write_file".to_string(),
+                "tui-local".to_string(),
+                whcode_domain::approval::ApprovalRule::Ask,
+                None,
+                1_000,
+            )
+            .expect("请求"),
+        );
+        core.on_key(UiEvent::Key('n'), Instant::now());
+        assert!(core.chat.approval_card.is_none(), "按键应答后卡必须清空");
+        assert!(core.status.contains("审批"), "状态行反馈：{}", core.status);
+    }
 
     #[test]
     fn scripted_run_consumes_all_events_when_not_quitting() {
@@ -4335,6 +4512,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4354,6 +4532,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4373,6 +4552,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4406,6 +4586,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4454,6 +4635,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4491,6 +4673,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4522,6 +4705,7 @@ mod tests {
             None,
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
@@ -4572,6 +4756,7 @@ mod tests {
             Some(&executor),
             None,
             Some(chat),
+            None,
             &texts,
             Theme::default(),
             80,
