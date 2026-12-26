@@ -2,7 +2,7 @@
 # 单一事实源：由本文件生成 `zcode4-ui-parity.md` 与 `feature-parity.md` 的表格。
 # 迁移命令：`whcode-xtask ui-matrix migrate --apply`；校验：`ui-matrix check`。
 
-schema_version = 1
+schema_version = 2
 baseline = "82a618d43999f50b22115cfba5d602ec2c6b9e8b"
 baseline_version = "4.2.0"
 

@@ -44,6 +44,9 @@ const LICENSE_CATEGORIES: [&str; 4] =
     ["铁律与平台约束", "硬件必需", "无障碍与国际化", "经用户批准"];
 const LICENSE_DIMENSIONS: [&str; 6] = ["面级", "L1", "L2", "L3", "L4", "L5"];
 
+/// schema v2（D-004-01）：面级处置闭集。
+const DISPOSITIONS: [&str; 4] = ["对齐", "删除", "转底层支持", "有意差异"];
+
 #[derive(Debug)]
 struct Row {
     domain: String,
@@ -54,6 +57,7 @@ struct Row {
     batch: String,
     target: String,
     review: String,
+    disposition: String,
 }
 
 #[derive(Debug)]
@@ -87,11 +91,21 @@ fn section<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
 }
 
 fn cells(line: &str) -> Vec<&str> {
-    line.trim()
-        .trim_matches('|')
-        .split('|')
-        .map(str::trim)
-        .collect()
+    let trimmed = line.trim().trim_matches('|');
+    // 按 `|` 切列，但跳过转义列分隔符 `\|`（锚点里的 `\|` 不应拆开列）。
+    let bytes = trimmed.as_bytes();
+    let mut out: Vec<&str> = Vec::new();
+    let mut start = 0usize;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'|' && (i == 0 || bytes[i - 1] != b'\\') {
+            out.push(&trimmed[start..i]);
+            start = i + 1;
+        }
+        i += 1;
+    }
+    out.push(&trimmed[start..]);
+    out.into_iter().map(str::trim).collect()
 }
 
 fn parse_rows(section_text: &str) -> Vec<Row> {
@@ -102,7 +116,7 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
             continue;
         }
         let parts = cells(line);
-        if parts.len() < 13 {
+        if parts.len() < 14 {
             continue;
         }
         if parts[0] == "域" || parts[0].starts_with("---") {
@@ -122,6 +136,7 @@ fn parse_rows(section_text: &str) -> Vec<Row> {
             batch: parts[10].to_string(),
             target: parts[11].to_string(),
             review: parts[12].to_string(),
+            disposition: parts[13].to_string(),
         });
     }
     rows
@@ -171,6 +186,19 @@ fn validate(row: &Row) -> Vec<String> {
             row.domain, row.surface, row.alignment
         ));
         return failures;
+    }
+    if !DISPOSITIONS.contains(&row.disposition.as_str()) {
+        failures.push(format!(
+            "{} / {}：处置非法 {}",
+            row.domain, row.surface, row.disposition
+        ));
+    }
+    let not_provided = row.alignment == "不提供" || row.ends.iter().any(|end| end == "不提供");
+    if not_provided && !matches!(row.disposition.as_str(), "删除" | "转底层支持") {
+        failures.push(format!(
+            "{} / {}：不提供的处置必须为删除或转底层支持，当前 {}",
+            row.domain, row.surface, row.disposition
+        ));
     }
     match row.alignment.as_str() {
         "已对齐" => {}
@@ -388,6 +416,7 @@ fn validator_rejects_incomplete_rows() {
         batch: "无".to_string(),
         target: "后续再说".to_string(),
         review: String::new(),
+        disposition: "对齐".to_string(),
     };
     missing_fr.ends = [
         "缺".to_string(),
@@ -398,6 +427,7 @@ fn validator_rejects_incomplete_rows() {
     assert!(!validate(&missing_fr).is_empty(), "缺状态无 FR 必须失败");
 
     missing_fr.alignment = "有意差异".to_string();
+    missing_fr.disposition = "有意差异".to_string();
     assert!(!validate(&missing_fr).is_empty(), "有意差异缺理由必须失败");
 
     let bad_state = Row {
@@ -414,6 +444,7 @@ fn validator_rejects_incomplete_rows() {
         batch: "无".to_string(),
         target: "FR-810".to_string(),
         review: "上游变化".to_string(),
+        disposition: "对齐".to_string(),
     };
     assert!(!validate(&bad_state).is_empty(), "非法状态必须失败");
 
@@ -431,6 +462,7 @@ fn validator_rejects_incomplete_rows() {
         batch: "无".to_string(),
         target: "FR-815／T444／Check 516".to_string(),
         review: "命令注册表变化".to_string(),
+        disposition: "对齐".to_string(),
     };
     assert!(validate(&ok).is_empty(), "完整行不应失败");
 
@@ -448,6 +480,7 @@ fn validator_rejects_incomplete_rows() {
         batch: "无".to_string(),
         target: String::new(),
         review: "ADR-026 修订".to_string(),
+        disposition: "删除".to_string(),
     };
     assert!(
         !validate(&not_provided).is_empty(),

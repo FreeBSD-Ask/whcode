@@ -30,6 +30,15 @@ const SURFACE_STATES: [&str; 7] = [
     "不提供",
 ];
 const ALIGNMENT_STATES: [&str; 5] = ["已对齐", "部分", "缺", "有意差异", "不提供"];
+const DISPOSITIONS: [&str; 4] = ["对齐", "删除", "转底层支持", "有意差异"];
+const NOT_PROVIDED_REASONS: [&str; 6] = [
+    "native-gui-only",
+    "security-boundary",
+    "platform-scope",
+    "supply-chain",
+    "cloud-required",
+    "superseded",
+];
 const CAPABILITY_STATES: [&str; 4] = ["已实现", "已排除", "预留", "不提供"];
 
 const TABLE_BEGIN: &str = "<!-- ui-matrix:begin -->";
@@ -51,6 +60,9 @@ struct Surface {
     batch: String,
     target: String,
     review: String,
+    disposition: String,
+    not_provided_reason: String,
+    approval: String,
 }
 
 #[derive(Debug, Clone)]
@@ -114,8 +126,12 @@ fn load_registry(root: &Path) -> Result<(Vec<Surface>, Vec<Capability>), String>
         .parse()
         .map_err(|err| format!("{REGISTRY_PATH} 解析失败：{err}"))?;
     match doc.scalars.get("schema_version") {
-        Some(TomlValue::Int(1)) => {}
-        Some(_) => return Err(format!("{REGISTRY_PATH} 的 schema_version 必须为 1")),
+        Some(TomlValue::Int(1) | TomlValue::Int(2)) => {}
+        Some(_) => {
+            return Err(format!(
+                "{REGISTRY_PATH} 的 schema_version 必须为 1 或 2（schema v2 增 disposition／不提供理由码，D-004-01）"
+            ))
+        }
         None => return Err(format!("{REGISTRY_PATH} 缺少 schema_version")),
     }
     match doc.scalars.get("baseline").and_then(TomlValue::as_str) {
@@ -141,6 +157,9 @@ fn load_registry(root: &Path) -> Result<(Vec<Surface>, Vec<Capability>), String>
                     batch: string_field(table, "batch"),
                     target: string_field(table, "target"),
                     review: string_field(table, "review"),
+                    disposition: string_field(table, "disposition"),
+                    not_provided_reason: string_field(table, "not_provided_reason"),
+                    approval: string_field(table, "approval"),
                 })
                 .collect()
         })
@@ -211,6 +230,38 @@ fn validate_surface(surface: &Surface, licenses: &BTreeSet<String>) -> Vec<Strin
     }
     if !ALIGNMENT_STATES.contains(&surface.alignment.as_str()) {
         failures.push(format!("{label}：alignment 非法 {}", surface.alignment));
+    }
+    // schema v2（D-004-01）：处置列。缺省按对齐值推导；`不提供` 必须显式写
+    // `删除`／`转底层支持`，并带闭集理由码、批准编号与复审触发。
+    let disposition = if surface.disposition.trim().is_empty() {
+        if surface.alignment == "有意差异" {
+            "有意差异"
+        } else {
+            "对齐"
+        }
+    } else {
+        surface.disposition.trim()
+    };
+    if !DISPOSITIONS.contains(&disposition) {
+        failures.push(format!("{label}：disposition 非法 {disposition}"));
+    }
+    let has_not_provided = surface
+        .end_states
+        .iter()
+        .any(|state| state == "不提供");
+    if has_not_provided || surface.alignment == "不提供" {
+        if !matches!(disposition, "删除" | "转底层支持") {
+            failures.push(format!(
+                "{label}：不提供必须写 disposition=删除／转底层支持，当前 {disposition}"
+            ));
+        }
+        let reason = surface.not_provided_reason.trim();
+        if !NOT_PROVIDED_REASONS.contains(&reason) {
+            failures.push(format!("{label}：不提供理由码非法或缺失 {reason}"));
+        }
+        if surface.approval.trim().is_empty() {
+            failures.push(format!("{label}：不提供缺少批准编号"));
+        }
     }
     if surface.applies.is_empty() {
         failures.push(format!("{label}：applies 为空"));
@@ -472,6 +523,13 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
             batch,
             target: target.to_string(),
             review: review.to_string(),
+            disposition: if alignment == "有意差异" {
+                "有意差异".to_string()
+            } else {
+                "对齐".to_string()
+            },
+            not_provided_reason: String::new(),
+            approval: String::new(),
         });
     }
 
@@ -511,7 +569,7 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
          # 单一事实源：由本文件生成 `zcode4-ui-parity.md` 与 `feature-parity.md` 的表格。\n\
          # 迁移命令：`whcode-xtask ui-matrix migrate --apply`；校验：`ui-matrix check`。\n\n",
     );
-    out.push_str("schema_version = 1\n");
+    out.push_str("schema_version = 2\n");
     out.push_str(&format!("baseline = {}\n", toml_string(BASELINE)));
     out.push_str("baseline_version = \"4.2.0\"\n\n");
     for capability in &capabilities {
@@ -584,8 +642,8 @@ fn migrate(root: &Path, apply: bool) -> Result<(), String> {
 
 fn render_surfaces(surfaces: &[Surface]) -> String {
     let mut out = String::from(
-        "| 域 | 面 | 上游 4.2 证据 | 对齐 | CUI | TUI | GUI | Web | 锚点 | 许可证 | 批次 | 目标 FR／任务／Check | 复审触发 |\n\
-         |---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
+        "| 域 | 面 | 上游 4.2 证据 | 对齐 | CUI | TUI | GUI | Web | 锚点 | 许可证 | 批次 | 目标 FR／任务／Check | 复审触发 | 处置 |\n\
+         |---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n",
     );
     for surface in surfaces {
         let anchor = ENDS
@@ -596,7 +654,7 @@ fn render_surfaces(surfaces: &[Surface]) -> String {
             .collect::<Vec<_>>()
             .join("；");
         out.push_str(&format!(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
             escape_cell(&surface.domain),
             escape_cell(&surface.name),
             escape_cell(&surface.upstream_evidence),
@@ -618,9 +676,20 @@ fn render_surfaces(surfaces: &[Surface]) -> String {
             },
             escape_cell(&surface.target),
             escape_cell(&surface.review),
+            effective_disposition(surface),
         ));
     }
     out
+}
+
+fn effective_disposition(surface: &Surface) -> &str {
+    if !surface.disposition.trim().is_empty() {
+        surface.disposition.trim()
+    } else if surface.alignment == "有意差异" {
+        "有意差异"
+    } else {
+        "对齐"
+    }
 }
 
 fn render_stats(surfaces: &[Surface]) -> String {
