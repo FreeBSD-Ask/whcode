@@ -75,9 +75,9 @@
 | K 供应商 | 模型解析链 | `docs/chat/model-resolution-chain-audit.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-823／T452／Check 524 | 发送／切换／恢复路径变化 | 对齐 |
 | K 供应商 | Coding Plan 与配额 | `docs/coding-plan/connection-status-semantics.md`、`docs/coding-plan/static-product-banner-visibility.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-823／T452（可选、默认关闭，不排期） | 云能力批准 | 对齐 |
 | K 供应商 | Composer 思考深度与模式 | `docs/composer-model-thinking.md` | 部分 | 不适用 | 不适用 | 未登记 | 未登记 | gui: 协议有；Web 徽标消费，GUI 思考深度／模式徽标缺；web: 协议有；Web 徽标消费，GUI 思考深度／模式徽标缺 | 无 | B-V7-MIGRATE | FR-823／T452；增量 FR-839／T469／Check 541 | 模型参数变化 | 对齐 |
-| L 持久化 | 事件溯源与幂等 | `docs/chat/conversation-transcript-storage.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-201—208 | 存储协议变化 | 对齐 |
+| L 持久化 | 事件溯源与幂等 | `docs/chat/conversation-transcript-storage.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 四端同源：`whcode-store` 事件溯源（events 表、`commandId` 幂等、seq 连续）＋投影 epoch／seq／delta；四端经命令与投影消费，无独立 UI（机制面）；tui: 四端同源：`whcode-store` 事件溯源（events 表、`commandId` 幂等、seq 连续）＋投影 epoch／seq／delta；四端经命令与投影消费，无独立 UI（机制面）；gui: 四端同源：`whcode-store` 事件溯源（events 表、`commandId` 幂等、seq 连续）＋投影 epoch／seq／delta；四端经命令与投影消费，无独立 UI（机制面）；web: 四端同源：`whcode-store` 事件溯源（events 表、`commandId` 幂等、seq 连续）＋投影 epoch／seq／delta；四端经命令与投影消费，无独立 UI（机制面） | 无 | 无 | 既有 FR-201—208 | 存储协议变化 | 对齐 |
 | L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 已对齐 | 不适用 | 不适用 | 不适用 | 已对齐 | web: 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；Web 前端 `projection.js` 消费投影行；Chrome 无头视觉冒烟＋CI（47004209406／47004209404）通过 | 无 | 无 | FR-810／T439 | 同步协议变化 | 对齐 |
-| L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-767 | 迁移策略变化 | 对齐 |
+| L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；tui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；gui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；web: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面） | 无 | 无 | 既有 FR-767 | 迁移策略变化 | 对齐 |
 | L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 会话视图与侧栏原生 `●` 标记运行中；置顶（v19）与未读（v20）持久、可撤销；草稿（v21）与文件变更摘要／通知路由已接线 | 无 | 无 | FR-813／T442／Check 514 | 索引协议变化 | 对齐 |
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-813／T442 | 组织态语义变化 | 对齐 |
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: GUI 侧栏＋主区＋可开关右栏（side pane：Files／Tasks／Diff／Terminal）；右栏切换与内容有界 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515；增量 FR-835／T465／Check 537 | 布局规范变化 | 对齐 |
@@ -182,8 +182,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 30、部分 90、缺 15、有意差异 8。
-- 四端单元共 572 格：已对齐 117、部分 57、缺 50、有意差异 27、未登记 176、不适用 145。
+- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 32、部分 88、缺 15、有意差异 8。
+- 四端单元共 572 格：已对齐 125、部分 57、缺 50、有意差异 27、未登记 168、不适用 145。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
