@@ -3,10 +3,12 @@
 //! 逻辑层（`crate::state::TuiState`）只依赖本枚举，与真实终端解耦；由 `crate::session` 把
 //! crossterm 事件映射到本类型，使键盘/resize 语义可在无终端环境下测试。
 
-/// 归一化后的 UI 事件（最小闭环所需子集）。
+/// 归一化后的 UI 事件。
 ///
-/// 只覆盖最小闭环所需的三类事件：普通字符键、Ctrl-C 与窗口尺寸变化；鼠标、焦点、粘贴等
-/// 暂不处理（映射时跳过）。
+/// 逻辑层（`crate::state::TuiState`）只依赖本枚举，与真实终端解耦；由 `crate::session` 把
+/// crossterm 事件映射到本类型。覆盖最小闭环所需子集＋转写分页（ADR-087）与视图顺序切换
+/// （ADR-102）：普通字符键、Enter／Esc／Backspace、PageUp／PageDown、Tab／Shift+Tab、
+/// Ctrl-C 与窗口尺寸变化；鼠标、焦点、粘贴与未映射按键在 `map_event` 中跳过。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UiEvent {
     /// 一个可打印字符键（不含 Ctrl 组合）。

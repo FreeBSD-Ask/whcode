@@ -10,9 +10,9 @@
 | 动作 | 方式 | 说明 |
 |---|---|---|
 | 启动 | `whcode --tui`（无位置参数） | Windows 无参数默认 GUI；非 Windows 无参数进 TUI。有位置参数时走 CUI 命令面（`crates/whcode-bin/src/main.rs`） |
-| 退出 | `q` 或 `Ctrl-C` | 两者语义一致，均请求退出（`crates/whcode-tui/src/state.rs:36`） |
-| 退出保证 | —— | 正常退出、`Ctrl-C` 与 panic 均恢复 raw mode 与主屏（`crates/whcode-tui/src/session.rs:66-80`、`143-159`、`174-179`） |
-| 输入流 EOF | —— | 自动退出并恢复终端（`crates/whcode-tui/src/lib.rs:160`） |
+| 退出 | `q` 或 `Ctrl-C` | 两者语义一致，均请求退出（`crates/whcode-tui/src/state.rs` 的 `TuiState::handle`：`Key('q')`／`CtrlC` 置 `quit`） |
+| 退出保证 | —— | 正常退出、`Ctrl-C` 与 panic 均恢复 raw mode 与主屏（`crates/whcode-tui/src/session.rs` 的 `TerminalGuard`：`enter`／`restore_now`／`Drop`） |
+| 输入流 EOF | —— | 自动退出并恢复终端（`crates/whcode-tui/src/lib.rs` 的 `LoopCore::run`：`PollOutcome::Eof` 跳出循环） |
 
 ### 1.1 运行环境（按键无反应时先查这里）
 
@@ -32,7 +32,7 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 
 ## 2. 视图与导航
 
-七视图固定顺序（ADR-056 四端对等；`crates/whcode-app/src/view_source.rs` 的 `ViewId::ALL`），按数字键切换：
+七视图固定顺序（ADR-056 四端对等；`crates/whcode-app/src/view_source.rs` 的 `ViewId::ALL`），按数字键直接切换，或按 `Tab`／`Shift+Tab` 顺序切换（ADR-102）：
 
 | 键 | 视图 | 稳定 ID |
 |---|---|---|
@@ -46,10 +46,12 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 
 | 键 | 动作 | 证据 |
 |---|---|---|
-| `j` | 会话选择下移（到尾自动钳制） | `crates/whcode-tui/src/lib.rs:338-341` |
-| `k` | 会话选择上移（到头自动钳制） | `crates/whcode-tui/src/lib.rs:342-345` |
-| `r` | 刷新当前视图快照 | `crates/whcode-tui/src/lib.rs:346` |
-| 终端 resize | 更新行列数并重绘，不退出 | `crates/whcode-tui/src/state.rs:41-44` |
+| `j` | 会话选择下移（到尾自动钳制） | `crates/whcode-tui/src/lib.rs` 的 `LoopCore::on_input` |
+| `k` | 会话选择上移（到头自动钳制） | 同上 |
+| `r` | 刷新当前视图快照 | 同上 |
+| `Tab`／`Shift+Tab` | 顺序切到下一／上一视图（ADR-102） | `crates/whcode-tui/src/state.rs` 的 `TuiState::handle` |
+| `PgUp`／`PgDn` | Chat 转写上滚／下滚（ADR-087） | `crates/whcode-tui/src/event.rs` 的 `UiEvent::PageUp`／`PageDown` |
+| 终端 resize | 更新行列数并重绘，不退出 | `crates/whcode-tui/src/state.rs` 的 `TuiState::handle`（`UiEvent::Resize`） |
 
 **写操作与主题（2026-10-24 交付，FR-623／625）**：全部写命令经 `whcode-app::commands`
 门面执行（TUI 不触库、不自行判权）；破坏性命令先执行预览段并显示“将删 N 个会话（事件 M）”，
@@ -65,17 +67,17 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 | `R` | 任务 | 重试选中任务 |
 | `X` | 任务 | 中止选中任务 |
 | `p` | 任意 | 清理 30 天前会话（预览 → `y` 确认） |
-| `t` | 任意 | 四主题循环（`eink-day`→`eink-night`→`amoled-night`→`terminal-green`→回 `eink-day`，不重启） |
+| `t` | 任意 | 六主题循环（`eink-day`→`eink-night`→`amoled-night`→`terminal-green`→`whcode-day`→`whcode-night`→回 `eink-day`，不重启；`Theme::next`） |
 
 - 选中行以 `> ` 前缀 + 反显呈现，不依赖颜色（墨水屏友好；`crates/whcode-app/src/view_source.rs`
   的 `render_columns_limited`，2026-10-25 起视图模型已下沉到应用层）。
-- 键位提示为底栏词条 `tui.footer`（`1-6 视图  j/k 移动  r 刷新  t 主题  q 退出  |  {cols}x{rows}`，
+- 键位提示为底栏词条 `tui.footer`（`Tab/1-9 视图  j/k 移动  r 刷新  t 主题  q 退出  |  {cols}x{rows}`，
   `crates/whcode-domain/src/i18n/zh-CN.properties`）；写操作键位在状态行按上下文提示。
 
 ### 2.1 三区布局（ADR-041，2026-10-25）
 
 ```text
-顶栏：应用名  |  视图 (n/6)  |  当前会话
+顶栏：应用名  |  视图 (index/count)  |  当前会话（`tui.title`）
 导航栏（14 列）  主面板（单线边框 + 列标题 + 列对齐正文 + 右侧滚动位置）
 （写操作反馈行，仅非空时占一行）
 键位提示栏
@@ -97,43 +99,45 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 以下能力**当前不存在**，属于已登记的边界而非缺陷隐瞒：
 
 - 无命令面板、无 `:` 命令模式、无插入/普通模式之分（全量检索无命中）；
-- 无翻页键（无 PgUp/PgDn）：内容按终端行数限行投影（`crates/whcode-tui/src/lib.rs:421-428`）；
+- 翻页键只作用于 Chat 转写（`UiEvent::PageUp`／`PageDown`，ADR-087）；列表视图不做分页，
+  内容按终端行数限行投影（`crates/whcode-tui/src/lib.rs` 的限行投影路径）；
 - 无 `?`/F1 帮助屏；
-- 无鼠标、焦点、bracketed paste 处理（`crates/whcode-tui/src/event.rs:8`、`48`）；
-- `Ctrl+V` 等组合键不保留修饰语义：除 `Ctrl-C` 外，Ctrl 组合等价于裸字母（`event.rs:37-45`）；
-- 方向键与 F1 等仍未映射（`crates/whcode-tui/src/event.rs:48-54`）；Enter／Esc／Backspace
-  已用于单行输入与确认（同上）；
+- 无鼠标、焦点、bracketed paste 处理（`crates/whcode-tui/src/event.rs` 的 `UiEvent` 只覆盖
+  字符键、Enter／Esc／Backspace、PageUp／PageDown、Tab／BackTab、Ctrl-C 与 `Resize`）；
+- `Ctrl+V` 等组合键不保留修饰语义：除 `Ctrl-C` 外，Ctrl 组合等价于裸字母（同上 `map_event`）；
+- 方向键与 F1 等仍未映射（同上 `map_event`）；Enter／Esc／Backspace
+  已用于单行输入与确认；
 - CJK 等多字节字符按单 `char` 接收：普通浏览态只计入按键、不触发动作；单行输入态进入
-  输入缓冲（受 200 字符上限约束）（`event.rs:43`、`crates/whcode-tui/src/lib.rs:508-510`）。
+  输入缓冲（受 200 字符上限约束）（同上 `map_event` 与 `LoopCore::on_key`）。
 
 ## 4. 数据源现状（重要）
 
 TUI 七视图的数据由装配根经 `ViewSource` 注入：`whcode-bin` 打开工作区库后优先注入
-`StoreViewSource`（真实数据，`crates/whcode-bin/src/main.rs:284-291`）；**仅当库打开失败**
-时回退 `EmptyViewSource` 并打印提示（`crates/whcode-tui/src/lib.rs:16-19`、`95-99`），
+`StoreViewSource`（真实数据，`crates/whcode-bin/src/main.rs` 的装配路径）；**仅当库打开失败**
+时回退 `EmptyViewSource` 并打印提示（`crates/whcode-tui/src/lib.rs` 的模块文档与回退分支），
 此时列表显示“暂无数据”。diff 视图另有独立的未接入提示词条
-（`crates/whcode-domain/src/i18n/zh-CN.properties:24`）。
+（`crates/whcode-domain/src/i18n/zh-CN.properties` 的 `tui.diff_unwired`）。
 视图数据仍是只读快照：`ViewSource` 只读，TUI 不直接打开数据库；写操作经
 `whcode-app::commands` 门面（装配根注入执行器）执行，权限与审计由应用层统一判定
-（`crates/whcode-tui/src/lib.rs:83-92`、`513-527`）。
+（`crates/whcode-tui/src/lib.rs` 的 `LoopCore` 写操作分派）。
 
 ## 5. 主题与终端
 
 | 项 | 值 | 证据 |
 |---|---|---|
-| 主题默认 | `eink-day` | `crates/whcode-tui/src/theme.rs:44-46` |
-| 合法取值 | `amoled-night`／`eink-day`／`eink-night`／`terminal-green` | `crates/whcode-tui/src/theme.rs:78-84` |
-| 运行时切换 | `t` 键按 `eink-day`→`eink-night`→`amoled-night`→`terminal-green` 循环，四步回原位 | `crates/whcode-tui/src/theme.rs:54-63` |
-| 非法主题名 | 报 `parse_error` 并列出全部合法值 | `crates/whcode-tui/src/theme.rs:77-86` |
-| 色值 | 四套精确值（`#000000`/`#E6E6E6`/`#FFFFFF`/`#00FF00`） | `crates/whcode-tui/src/theme.rs:20-36`、`65-74` |
-| 尺寸探测失败兜底 | 80×24 | `crates/whcode-tui/src/lib.rs:58-59`、`138` |
-| 最小尺寸校验 | **无**（不做“太小即拒绝”） | `crates/whcode-platform/src/term.rs:12-14` |
-| 空闲探测 | 输入静默 1 s 起探测，间隔 5 s，退避上限 60 s | `crates/whcode-tui/src/lib.rs:64-73` |
+| 主题默认 | `whcode-night` | `crates/whcode-tui/src/theme.rs` 的 `Theme`（`#[default] WhcodeNight`） |
+| 合法取值 | `amoled-night`／`eink-day`／`eink-night`／`terminal-green`／`whcode-day`／`whcode-night` | 同上（`FromStr` 与 `Theme::next` 的六值） |
+| 运行时切换 | `t` 键按 `eink-day`→`eink-night`→`amoled-night`→`terminal-green`→`whcode-day`→`whcode-night` 循环，六步回原位 | `Theme::next` |
+| 非法主题名 | 报 `parse_error` 并列出全部合法值 | `Theme` 的 `FromStr` 实现 |
+| 色值 | 四套精确值（`#000000`/`#E6E6E6`/`#FFFFFF`/`#00FF00`）；`whcode-day`／`whcode-night` 取自 `whcode_domain::theme_tokens` 冻结值 | `crates/whcode-tui/src/theme.rs` 的 `colors` |
+| 尺寸探测失败兜底 | 80×24 | `crates/whcode-tui/src/lib.rs` 的 `DEFAULT_SIZE` |
+| 最小尺寸校验 | **无**（不做“太小即拒绝”） | `crates/whcode-platform/src/term.rs` 的 `terminal_size` |
+| 空闲探测 | 输入静默 1 s 起探测，间隔 5 s，退避上限 60 s | `crates/whcode-tui/src/lib.rs` 的 `QUIET_BEFORE_PROBE`／`MINIMIZE_PROBE_INTERVAL`／`MAX_PROBE_INTERVAL` |
 
 ## 6. 已知约束
 
 - 同一工作区同一时刻只允许一个进程打开库：TUI 与 `serve --web` 不应并行
-  （`crates/whcode-bin/src/workspace.rs:9-12`）。
+  （`crates/whcode-bin/src/workspace.rs` 的已知限制与进程组处理）。
 - 颜色为 24 位 RGB 精确值；终端不支持真彩时由终端自行近似（无降级映射表，属已知限制）。
 
 ## 7. 渲染后端与歧义宽度字符（2026-10-23）
@@ -178,9 +182,16 @@ V-003 证据（2026-10-23）：`artifacts/tui-v003-2026-10-23/summary.json`（10
   再按 `y` 确认；取消确认不改变数据库状态、不写执行审计；无执行器时动作显式提示
   `not_supported`，不静默无响应。归档确认后由 store 在同一事务写 `session_archive` 审计
   （ADR-038）；TUI 目前没有反归档键，还原需经 CUI `--unarchive` 或 Web。
-- **`t` 四主题循环**（FR-625）：`t` 键运行时按 `eink-day`→`eink-night`→`amoled-night`→
-  `terminal-green` 循环，四步回原位；色值与 FR-612／FR-713 精确一致，不要求重启；
-  默认仍取 `ui.theme`／`WHCODE_UI_THEME`。
+- **`t` 六主题循环**（FR-625；2026-11-06 追加 `whcode-day`／`whcode-night`）：`t` 键运行时按
+  `eink-day`→`eink-night`→`amoled-night`→`terminal-green`→`whcode-day`→`whcode-night` 循环，
+  六步回原位；色值与 FR-612／FR-713／FR-739 精确一致，不要求重启；默认取 `ui.theme`／
+  `WHCODE_UI_THEME`（默认 `whcode-night`）。
+- **Composer 高级输入**（2026-12 由 004 的 ZA-011／ZA-016 补齐，四端同源）：运行中再次按 `i`
+  进入 Composer 后提交的提示改为投喂队列（满队列背压显式拒绝、不丢已有条目，turn 结束后由
+  `LoopCore::drain_chat` 回送状态行）；`/toolsearch on|off` 切换工具目录可见性（缺省关、非法参数
+  不改状态）；`/side <内容>` 经 `whcode-app::intent` 创建副会话并切到目录；`/compact` 在后台
+  手动压缩并回送结果。Web 侧同义入口为 `/api/chat/steer` 与 `/api/chat/edit`，四端共用同一
+  解析器、权限与会话校验。
 - **游标刷新**（FR-624）：`ViewSource` 提供游标查询；TUI 空闲时低频检查游标
   （`CURSOR_CHECK_INTERVAL` = 1000 ms、测试断言；查询 O(1) 单值），仅游标推进时置脏并
   重绘一帧，游标未变零重绘；不新增常驻线程、不做周期性全量重绘（FR-613／FR-617 纪律不变）；
