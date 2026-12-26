@@ -58,7 +58,7 @@
 
 ## P5 收口
 
-- [ ] ZC-035: [missing] 矩阵 §3 统计与逐行重算一致；无 `部分`／`缺`／`未登记` 的未处置项；契约测试通过（来源：Task ZA-035，FR-809）
+- [x] ZC-035: [exercised] 矩阵 §3 统计与逐行重算一致；无 `部分`／`缺`／`未登记` 的未处置项；契约测试通过（来源：Task ZA-035，FR-809）——2026-12-27 取得：§3 由 registry 经 `ui-matrix generate` 生成、143 行逐行重算一致；四端未登记 0；部分 137／缺 60 均为 P1 已批处置项；`whcode4_parity` 7 测与 `ui-matrix check`（surfaces=143 capabilities=86 licenses=15）通过
 - [ ] ZC-036: [missing] `fmt`、`clippy -D warnings`、`test --workspace`、`frontend-budget`、`eol`、`docs-style`、`i18n-po --check`、`counts --spec 004`、`traceability --spec 004`、`coherence end --strict --spec 004` 全绿或逐项登记缺口（来源：Task ZA-036，FR-828—829）
 - [ ] ZC-037: [missing] RSS／线程／句柄／CPU 实测在预算内或登记缺口；并发面有设计档案、文献依据、同夹具前后测量与回退验证（来源：Task ZA-037，FR-826）
 - [ ] ZC-038: [missing] 全部语言目录键集合一致；RTL 未实现部分已登记；`i18n-po --check` 通过；未复制 ZCode 文案（来源：Task ZA-038，FR-848）
