@@ -724,7 +724,7 @@ cui = "已排除"
 tui = "已排除"
 gui = "已实现"
 web = "已实现"
-reason = "FR-751；部分 cui_command_surface／six_view_scope"
+reason = "FR-751；视图面：cui_command_surface（CUI 以命令 `llm rules list` 提供等价读，不伪装成视图）／six_view_scope（TUI）"
 
 [[capability]]
 id = "settings.rules.write"
@@ -740,11 +740,11 @@ reason = "FR-751／800；部分 cli_local_admin（CUI／TUI）；GUI 经 ADR-092
 id = "settings.rules.revoke"
 category = "Command"
 effect = "Write"
-cui = "已排除"
+cui = "已实现"
 tui = "已排除"
 gui = "已实现"
 web = "已实现"
-reason = "FR-751；部分 cli_local_admin"
+reason = "FR-751；CUI `llm rules revoke`（z.C.014，2026-12-26）；TUI cli_local_admin 排除"
 
 [[capability]]
 id = "session.share"

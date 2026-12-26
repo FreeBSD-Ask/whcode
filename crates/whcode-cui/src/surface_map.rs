@@ -11,8 +11,8 @@
 
 use crate::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, RemoteCommand, SessionCommand, SubagentCommand, TaskCommand,
-    TrustCommand, WebhookCommand,
+    LlmCommand, McpCommand, RemoteCommand, RulesCommand, SessionCommand, SubagentCommand,
+    TaskCommand, TrustCommand, WebhookCommand,
 };
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
 #[must_use]
@@ -83,6 +83,11 @@ pub fn surface_of(command: &Command) -> &'static str {
             // 手动压缩与选区副会话（z.A.001／FR-810）：应用层原语，与 Web 意图分派同源。
             LlmCommand::Compact { .. } => "llm.compact",
             LlmCommand::Side { .. } => "llm.side",
+            // 审批规则列表／撤销（z.C.014／FR-751）：设置页同源面，CUI 以命令行暴露。
+            LlmCommand::Rules { command } => match command {
+                RulesCommand::List => "settings.rules.read",
+                RulesCommand::Revoke { .. } => "settings.rules.revoke",
+            },
         },
         // sdk serve（T294／FR-778／ADR-071）：出进程 stdio JSON-RPC 服务。
         Command::Sdk => "sdk.serve",
@@ -360,6 +365,7 @@ mod tests {
             (llm_cancel(), "llm.cancel"),
             (llm_compact(), "llm.compact"),
             (llm_side(), "llm.side"),
+            (llm_rules_revoke(), "settings.rules.revoke"),
         ] {
             assert_eq!(surface_of(&command), id);
             let entry = find(id).expect("已登记");
@@ -414,6 +420,31 @@ mod tests {
                 objective: "看看这段".into(),
             },
         }
+    }
+
+    // z.C.014：审批规则列表／撤销的 CUI 命令形态。
+    fn llm_rules_list() -> Command {
+        Command::Llm {
+            command: LlmCommand::Rules {
+                command: RulesCommand::List,
+            },
+        }
+    }
+
+    fn llm_rules_revoke() -> Command {
+        Command::Llm {
+            command: LlmCommand::Rules {
+                command: RulesCommand::Revoke {
+                    tool: "write_file".into(),
+                },
+            },
+        }
+    }
+
+    /// z.C.014：`llm rules list` 映射到 `settings.rules.read`（视图面，CUI 排除但命令可用）。
+    #[test]
+    fn llm_rules_list_maps_to_read_surface() {
+        assert_eq!(surface_of(&llm_rules_list()), "settings.rules.read");
     }
 
     /// 原保留命令已随 T390—T395 清零：映射到的面在 CUI 端为已实现

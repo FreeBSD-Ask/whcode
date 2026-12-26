@@ -28,8 +28,8 @@ use whcode_app::tool_call::{TOOL_STARTED, describe};
 use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, ParseOutcome, RemoteCommand, SessionCommand, SubagentCommand,
-    TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
+    LlmCommand, McpCommand, ParseOutcome, RemoteCommand, RulesCommand, SessionCommand,
+    SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -633,6 +633,42 @@ fn llm_command(
             let human = format!("session_id={} parent_session_id={session}", child.id);
             Ok((value, human))
         }
+        LlmCommand::Rules { command } => match command {
+            RulesCommand::List => {
+                // 审批规则列表（z.C.014／FR-751）：与 Web `/api/approvals/rules`、
+                // GUI 设置页同源（`whcode_app::approval_rules::list_rules`）。
+                let conn = open_db(workspace, config)?;
+                let rules = whcode_app::approval_rules::list_rules(&conn, policy, actor)?;
+                let value = serde_json::json!({
+                    "rules": rules
+                        .iter()
+                        .map(|row| serde_json::json!({
+                            "tool": row.tool,
+                            "rule": row.rule.as_str(),
+                        }))
+                        .collect::<Vec<_>>(),
+                });
+                let human = format!("审批规则 {} 条", rules.len());
+                Ok((value, human))
+            }
+            RulesCommand::Revoke { tool } => {
+                // 撤销一条规则（z.C.014）：写 PermissionChange 审计后删用户级清单与库行。
+                let conn = open_db(workspace, config)?;
+                let removed = whcode_app::approval_rules::revoke_rule(
+                    &conn,
+                    policy,
+                    actor,
+                    tool,
+                    whcode_domain::time::now_ms(),
+                )?;
+                let value = serde_json::json!({ "tool": tool, "revoked": removed });
+                let human = format!(
+                    "撤销 {tool}：{}",
+                    if removed { "已删除" } else { "无此规则" }
+                );
+                Ok((value, human))
+            }
+        },
     }
 }
 
@@ -3053,7 +3089,7 @@ mod tests {
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
         AutomationCommand, Command, ContextCommand, EventsCommand, FontCommand, HookCommand,
-        LlmCommand, SessionCommand, TaskCommand,
+        LlmCommand, RulesCommand, SessionCommand, TaskCommand,
     };
     use whcode_cui::output::{error_envelope, error_exit_code};
     use whcode_domain::ErrorCode;
@@ -4553,6 +4589,26 @@ mod tests {
         assert_eq!(map_answer_input(""), None);
         assert_eq!(map_answer_input("maybe"), None);
         assert_eq!(map_answer_input("   "), None);
+    }
+
+    /// z.C.014／FR-751：`llm rules list` 经应用门面读规则清单（返回数组；不触写）。
+    #[test]
+    fn llm_rules_list_is_wired() {
+        let workspace = temp_workspace("llm-rules");
+        let texts = I18n::default();
+        let (value, human) = execute(
+            &Command::Llm {
+                command: LlmCommand::Rules {
+                    command: RulesCommand::List,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("规则列表必须可用");
+        assert!(value["rules"].is_array(), "规则列表必须为数组：{value}");
+        assert!(human.contains("规则"), "人类可读行：{human}");
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 
     /// `llm run`／`llm cancel`（T167）：CUI 已接线，前置校验与取消语义可观测；

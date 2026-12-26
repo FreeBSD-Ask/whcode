@@ -222,6 +222,26 @@ pub enum LlmCommand {
         #[arg(long)]
         objective: String,
     },
+    /// 审批规则（z.C.014／FR-751／FR-803）：列出／撤销本地记住的工具级规则。
+    ///
+    /// 授权事实来自用户级清单（ADR-135）；规则管理写 `PermissionChange` 审计。
+    Rules {
+        #[command(subcommand)]
+        command: RulesCommand,
+    },
+}
+
+/// 审批规则子命令（`llm rules list`／`llm rules revoke`；z.C.014）。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum RulesCommand {
+    /// 列出本地规则（按工具名升序）。
+    List,
+    /// 撤销一条规则。
+    Revoke {
+        /// 工具稳定名。
+        #[arg(long)]
+        tool: String,
+    },
 }
 
 /// MCP 工作区信任子命令（2026-11-28，CWE-829）。
@@ -1206,6 +1226,30 @@ mod tests {
         // 缺必需参数必须报错（不隐式取默认）。
         assert!(parse(["whcode", "llm", "compact", "--session", "S-1"]).is_err());
         assert!(parse(["whcode", "llm", "side", "--session", "S-1"]).is_err());
+
+        // z.C.014：审批规则列表／撤销。
+        let cli = parse(["whcode", "llm", "rules", "list"]).expect("llm rules list");
+        assert!(matches!(
+            cli.command,
+            Command::Llm {
+                command: LlmCommand::Rules {
+                    command: RulesCommand::List
+                }
+            }
+        ));
+        let cli = parse(["whcode", "llm", "rules", "revoke", "--tool", "write_file"])
+            .expect("llm rules revoke");
+        match cli.command {
+            Command::Llm {
+                command:
+                    LlmCommand::Rules {
+                        command: RulesCommand::Revoke { tool },
+                    },
+            } => assert_eq!(tool, "write_file"),
+            other => panic!("期望 llm rules revoke，实际 {other:?}"),
+        }
+        // 缺 --tool 必须报错。
+        assert!(parse(["whcode", "llm", "rules", "revoke"]).is_err());
 
         let cli = parse(["whcode", "task", "retry", "--task", "T-1"]).expect("task retry");
         assert!(matches!(

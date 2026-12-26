@@ -94,9 +94,9 @@ T190：新增证书库设置两行）。
 | `settings.subagents` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-749；部分 cui_command_surface／six_view_scope |
 | `settings.skills` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
 | `settings.mcp` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-750；部分 cui_command_surface／six_view_scope |
-| `settings.rules.read` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-751；部分 cui_command_surface／six_view_scope |
+| `settings.rules.read` | View | Read | 已排除 | 已排除 | 已实现 | 已实现 | FR-751；视图面：cui_command_surface（CUI 以命令 `llm rules list` 提供等价读，不伪装成视图）／six_view_scope（TUI） |
 | `settings.rules.write` | Command | Write | 已排除 | 已排除 | 已实现 | 已实现 | FR-751／800；部分 cli_local_admin（CUI／TUI）；GUI 经 ADR-092 批 3 高级面板写入，审计同源 |
-| `settings.rules.revoke` | Command | Write | 已排除 | 已排除 | 已实现 | 已实现 | FR-751；部分 cli_local_admin |
+| `settings.rules.revoke` | Command | Write | 已实现 | 已排除 | 已实现 | 已实现 | FR-751；CUI `llm rules revoke`（z.C.014，2026-12-26）；TUI cli_local_admin 排除 |
 | `session.share` | Command | Read | 已实现 | 已排除 | 已实现 | 已实现 | FR-752；本机脱敏导出，TUI 按 cli_local_admin 排除；CUI／GUI／Web 均为预检→令牌导出两段式（T474），导出到工作区内相对路径且不覆盖 |
 | `session.fork` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-769／ADR-065；T391 Web、T392 TUI、T393 GUI OpMode（ADR-056 批 4 白名单） |
 | `session.rewind` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-775／ADR-068；T392 TUI 键位、T393 GUI OpMode |

@@ -1780,6 +1780,8 @@ pub const SURFACES: &[SurfaceEntry] = &[
         confirmation: Confirmation::None,
         audited: false,
         frontends: [
+            // z.C.014：`settings.rules.read` 为视图面，CUI 按 CUI_COMMAND_SURFACE 排除；
+            // CUI 的等价读能力以命令形式 `llm rules list` 提供（不伪装成视图）。
             Support::Excluded {
                 reason: ExclusionReason::CuiCommandSurface,
             },
@@ -1825,8 +1827,9 @@ pub const SURFACES: &[SurfaceEntry] = &[
         confirmation: Confirmation::None,
         audited: true,
         frontends: [
-            Support::Excluded {
-                reason: ExclusionReason::CliLocalAdmin,
+            // z.C.014（2026-12-26）：CUI `llm rules revoke` 暴露规则撤销（与 Web/GUI 同源）。
+            Support::Implemented {
+                anchor: "cui_dispatch::llm_command（LlmCommand::Rules::Revoke → whcode_app::approval_rules::revoke_rule）",
             },
             Support::Excluded {
                 reason: ExclusionReason::CliLocalAdmin,
