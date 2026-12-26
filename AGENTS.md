@@ -17,7 +17,7 @@
 > 冲突判定顺序：公理 ＞ 规则正文 ＞ 本文件；方法论只在解释与复审中使用。层级声明由公理
 > `COH-M1-06` 在 `pre` 阶段校验。
 
-**最后更新**：2026-11-30 | **适用版本**：`0.1.0`（M0 基线，未发布）
+**最后更新**：2026-12-26 | **适用版本**：`0.1.1`（`v0.1.0` 已正式发布，当前发布候选）
 
 ## 1. 项目定位与硬边界
 
@@ -50,7 +50,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
   2026-11-17 用户批准（ADR-083）：FreeBSD 同时为**构建交付目标**——build-release.yml 的
   `package-freebsd` lane 随 tag／手动产出 `whcode-<v>-freebsd-amd64.tar.gz`（tar.gz＋
   sha256，RPATH=$ORIGIN 随包带 libduckdb.so），VM 内仓库外安装验证＋冒烟后挂 GitHub
-  Release；首个实跑证据待回填（Check 464）；
+  Release；首个实跑证据已回填（Check 464）；
 - NetBSD 在 GitHub CI 由**每周 schedule 与手动 dispatch 专项**运行（2026-11-16 用户批准，
   ADR-082：移出 push 路径；仅作平台证据、不阻断 CI）；**NetBSD/OpenBSD/
   DragonFly 仅支持 SSH 远程开发**（作为被 Windows/FreeBSD 内置 SSH 客户端连入的目标，
@@ -136,7 +136,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 | 1 | `specs/001-whcode-harness/spec.md` | 需求基线：FR/NFR、验收场景、Assumptions |
 | 2 | `specs/001-whcode-harness/plan.md` | 架构、技术选型、阶段划分 |
 | 3 | `specs/001-whcode-harness/data-model.md` | 表结构、状态机、事件 schema |
-| 4 | `specs/001-whcode-harness/contracts/` | 六份接口契约（CUI/API/事件等） |
+| 4 | `specs/001-whcode-harness/contracts/` | 八份接口契约（CUI／App 服务／事件／SDD 产物等） |
 | 5 | `specs/001-whcode-harness/tasks.md` | 任务编号、依赖、完成状态（权威进度） |
 | 6 | `specs/001-whcode-harness/checklist.md` | 验收检查点：改了什么就要能对上哪个 Check |
 | 7 | `docs/guides/repository-layout.md` | 目录分类与根文件白名单（由测试强制） |
@@ -153,7 +153,7 @@ WHCode 是 Rust 原生、本地优先的 LLM 编码 Harness：单文件 DuckDB �
 | 18 | `docs/guides/standards-baseline.md` | 标准基线单一事实源：引用哪个标准、什么版本、作何判定、停用对象登记；引用标准先看这里 |
 | 19 | `docs/guides/coherence-audit.md` | 融洽性审计：Γ 规则体系与 M 仓库模型的满足关系、可判定片段、三阶段计算与反例台账 |
 | 20 | `docs/guides/axiom-system.md` | 公理体系与充分性审计：45 条公理、判定程序索引、待办充分性判据；编号与本文件及 `coherence-audit.md` 的 `COH-` 条目分开引用 |
-| 21 | `docs/guides/zcode4-alignment.md` | ZCode 4.0 功能与 UI 1:1 对齐：四态矩阵、净室流程、有意差异与验收判据 |
+| 21 | `docs/guides/zcode4-alignment.md` | ZCode 4.2.0 功能与 UI 全量对齐：四态矩阵、净室流程、有意差异与验收判据 |
 | 22 | `docs/guides/rust-toolchain-policy.md` | 全仓 Rust-only 工具链：Python 禁令、迁移批次、等价性与防复活门禁 |
 
 ## 3. 环境与常用命令
@@ -168,7 +168,7 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 
 ```powershell
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm   # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN
-cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前置：Rust 工具拉取并校验 DuckDB（不链接 DuckDB；交叉／ARM64 载荷：--target aarch64-pc-windows-msvc，ADR-043；构建目标已为 gnullvm，载荷仍取 msvc 包）
+cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前置：Rust 工具拉取并校验 DuckDB（不链接 DuckDB；交叉／ARM64 载荷：--target aarch64-pc-windows-gnullvm，工具自动映射到 msvc 载荷，ADR-043／ADR-141；构建目标为 gnullvm，载荷仍取 msvc 包）
 cargo build --locked --workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -263,7 +263,7 @@ whcode-platform ← 唯一允许 cfg(target_os) / CARGO_CFG_* 的 crate
 whcode-app     ← 命令编排/权限/快照；禁止依赖前端；SQL 只在 store（ADR-018）
 whcode-store   ← 唯一 DuckDB 链接点与写者服务
 whcode-llm / whcode-speckit / whcode-tools / whcode-runtime / whcode-mcp / whcode-lsp ← 领域服务
-whcode-tui / whcode-cui / whcode-web / whcode-ssh ← 前端适配器：依赖 whcode-app 与 whcode-domain；
+whcode-tui / whcode-cui / whcode-web / whcode-ssh / whcode-gui ← 前端适配器：依赖 whcode-app 与 whcode-domain；
                                     不自行打开数据库（web／ssh 只透传装配根注入的 `Connection` 类型，ADR-018/030）
 whcode-bin     ← 装配根：配置、日志、feature 组装
 whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 DuckDB、不依赖内部 crate
@@ -392,14 +392,14 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - i18n：十六套语言目录必须同时可用（`zh-CN`／`zh-TW`／`en`／`ja`／`ko`／`ru`／`fr`／`es`／
   `de`／`ar`／`hi`／`ur`／`bn`／`pt-BR`／`id-ID`／`tr-TR`，2026-11-08 用户指令，后续追加），全部随二进制内嵌；新增或修改文案必须
   在同一次提交里改齐全部目录，否则 `all_catalogs_define_the_same_keys` 失败；
-  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po` 同步 PO 源文件（`i18n/po/<locale>.po`），
+  `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po` 同步 PO 源文件（`crates/whcode-domain/src/i18n/po/<locale>.po`），
   `--check` 为漂移门禁；阿拉伯语与乌尔都语为 RTL，文档语言与方向已由 Web 注入，
   镜像布局的未实现部分在 `docs/guides/ui-design.md` 登记，不得以 `dir="rtl"` 冒充已完成镜像。
 - **原生 GUI 铁律**（ADR-026）：桌面界面必须原生渲染或原生控件；禁止任何内嵌浏览器引擎的
   壳层（WebView／WebView2、CEF、Tauri／wry、Electron、NW.js）。GUI 需求已立（FR-711—FR-715，
   只读 v1），选型与预算见 ADR-027（iced + `tiny-skia` 软件光栅，默认不建 GPU 上下文）：
-  空闲 1200×800 下 RSS ≤ 96 MB、线程 ≤ 24、句柄 ≤ 256、CPU ≤ 0.2% 单核，四套主题精确色值
-  （三套基础主题 + `terminal-green`，见 FR-713 与 ADR-027 修订记录）。
+  空闲 1200×800 下 RSS ≤ 96 MB、线程 ≤ 24、句柄 ≤ 256、CPU ≤ 0.2% 单核，六套主题精确色值
+  （`amoled-night`／`eink-day`／`eink-night`／`terminal-green`／`whcode-day`／`whcode-night`，见 FR-713 与 ADR-027 修订记录）。
 
 ## 7. 编码与文档规范
 
@@ -417,7 +417,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - 新增根文件必须同步 `tests/contract/test_layout.rs` 白名单与 `repository-layout.md`；
   根目录不接受源码、脚本或散文档。
 
-### 7.1 存储类型规则（ADR-036，schema v7）
+### 7.1 存储类型规则（ADR-036，schema v7 引入，当前 v52）
 
 - **JSON 语义列一律 `VARIANT`**：`events.payload_json`、`tasks.acceptance_json`、
   `stage_artifacts.refs_json`、`session_overview.by_stage_json`、`checkpoints.delta_json`、
@@ -488,7 +488,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 11. **知难行易**：开工前有任务认知卡（方向/目标/用户意图/判据/非目标），手段选择晚于认知；歧义已提问或登记（`docs/guides/knowing-before-doing.md`）。
 12. **标准研读前置**：开工前完成相关标准化文献（ISO／IEEE／国标／官方文档／规范／建议）的启发式研读并落盘（`docs/guides/software-engineering-process.md` §1.6）；新标准或新域先补基线登记再开工（`docs/guides/standards-baseline.md`）。
 13. **融洽性计算**：开工前 `pre` 阶段通过（要求—检查点—手段三元组无反例）；批次提交前跑 `mid --independent`，收口跑 `end --strict`；反例全部登记到 `specs/001-whcode-harness/coherence/counterexamples.md`，未登记反例按阻断处理（`docs/guides/coherence-audit.md`、ADR-085）。完整公理清单、无程序条目与待办充分性计算方法见 `docs/guides/axiom-system.md`；两套编号（本文件的章节号、`COH-` 条目、`A01`—`G04` 公理）不得互换。
-14. **ZCode 4.0 对齐**：功能与 UI 变更须在对等矩阵登记四态并给出 ZCode 证据路径、目标 FR 与复审触发；未登记差距不得勾 Check；净室实现，不复制目标代码、品牌资产与文案（ADR-105／NFR-224）。
+14. **ZCode 4.2.0 全量对齐**：功能与 UI 变更须在对等矩阵登记四态并给出 ZCode 证据路径、目标 FR 与复审触发；未登记差距不得勾 Check；净室实现，不复制目标代码、品牌资产与文案（ADR-105／NFR-224）。
 15. **并发与工具链**：涉及并发的改动附设计档案与同夹具测量，默认并行且受全局有界执行器约束；新增工具一律 Rust，不得引入 Python 执行路径（ADR-106／ADR-107／NFR-223／NFR-225）。
 
 提交约定（用户已授权代理自行提交）：
