@@ -761,6 +761,33 @@ yoloEnable?.addEventListener("click", () => {
 yoloCancel?.addEventListener("click", () => renderPermissionMode(currentPermissionMode));
 renderPermissionMode("ask");
 if (session) void loadPermissionMode();
+// 上下文徽标（z.E.023／FR-816）：显示已用／预算 token 与截断状态；无窗口锚点不伪造
+// 比例，无缓存数据显空（不伪造数值）。与 TUI／GUI 同一 `load_context`（/api/context）。
+const contextBadge = document.getElementById("chat-context-badge");
+const renderContextBadge = (payload) => {
+  if (!contextBadge) return;
+  if (!payload) {
+    contextBadge.textContent = "";
+    return;
+  }
+  const consumed = Number(payload.consumed_budget ?? 0);
+  const budget = Number(payload.budget_tokens ?? 0);
+  const parts = [`${t("web.context.used", "上下文")}：${consumed}/${budget} tokens`];
+  if (payload.truncated_reason) {
+    parts.push(t("web.context.truncated", "已按预算截断"));
+  }
+  contextBadge.textContent = parts.join(" · ");
+};
+const loadContextBadge = async () => {
+  if (!session) return;
+  try {
+    const response = await fetch(sameOrigin(apiUrl("/api/context", { session })));
+    if (!response.ok) return;
+    renderContextBadge(await response.json());
+  } catch {
+    // 读取失败保持空（不伪造）。
+  }
+};
 const attachmentList = document.getElementById("chat-attachment-list");
 /** @type {{ id: string, name: string }[]} 已上传到服务端暂存的附件（发送后清空）。 */
 const pendingAttachments = [];
@@ -936,6 +963,7 @@ form.addEventListener("submit", async (event) => {
     resetLive();
     // 完成后重取投影快照（turn 头状态只由投影裁决；WS 可用时再续传增量）。
     await loadProjectionSnapshot();
+    void loadContextBadge();
   } catch (error) {
     status.textContent = `失败：${error}`;
   } finally {
@@ -949,6 +977,7 @@ if (session) {
   void loadProjectionSnapshot();
   void refreshApprovals();
   void loadModels();
+  void loadContextBadge();
 } else {
   status.textContent = "缺 session 参数（示例：/chat?session=S-1）";
 }
