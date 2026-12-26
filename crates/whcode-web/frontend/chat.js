@@ -691,6 +691,76 @@ const syncToolSearchLabel = () => {
     : t("gui.tool_search.off", "工具搜索：关");
 };
 toolSearchToggle?.addEventListener("change", syncToolSearchLabel);
+// 权限模式（z.C.016／FR-813）：展示当前模式＋切换；切到 yolo 是提权，先勾选式风险确认
+// （勾选后才能启用），降级回 ask 无需确认。后端 `/api/permission-mode` 用户即决策者、可撤销。
+const permissionModeOutput = document.getElementById("chat-permission-mode");
+const permissionToggle = document.getElementById("chat-permission-toggle");
+const yoloConfirm = document.getElementById("chat-yolo-confirm");
+const yoloCheckbox = document.getElementById("chat-yolo-checkbox");
+const yoloEnable = document.getElementById("chat-yolo-enable");
+const yoloCancel = document.getElementById("chat-yolo-cancel");
+let currentPermissionMode = "ask";
+// 同源断言（防 SSRF 回归与误判）：apiUrl 已校验 origin，此处再显式拒绝跨源。
+const sameOrigin = (url) => {
+  if (url.origin !== window.location.origin) {
+    throw new Error("跨源请求被拒绝");
+  }
+  return url;
+};
+const renderPermissionMode = (mode) => {
+  currentPermissionMode = mode === "yolo" ? "yolo" : "ask";
+  if (permissionModeOutput) permissionModeOutput.textContent = currentPermissionMode;
+  if (permissionToggle) {
+    permissionToggle.textContent =
+      currentPermissionMode === "yolo"
+        ? t("web.permission_mode.back_ask", "切回 ask")
+        : t("web.permission_mode.enable_yolo", "启用 yolo");
+  }
+  if (yoloConfirm) yoloConfirm.hidden = true;
+  if (yoloCheckbox) yoloCheckbox.checked = false;
+};
+const loadPermissionMode = async () => {
+  if (!session) return;
+  try {
+    const response = await fetch(sameOrigin(apiUrl("/api/permission-mode", { session })));
+    if (!response.ok) return;
+    const payload = await response.json();
+    renderPermissionMode(payload.mode ?? "ask");
+  } catch {
+    // 读取失败保持当前展示（不伪造模式）。
+  }
+};
+const postPermissionMode = async (mode) => {
+  try {
+    const response = await fetch(sameOrigin(apiUrl("/api/permission-mode")), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session, mode }),
+    });
+    if (!response.ok) {
+      if (status) status.textContent = t("web.permission_mode.failed", "权限模式切换失败");
+      return;
+    }
+    const payload = await response.json();
+    renderPermissionMode(payload.mode ?? mode);
+  } catch {
+    if (status) status.textContent = t("web.permission_mode.failed", "权限模式切换失败");
+  }
+};
+permissionToggle?.addEventListener("click", () => {
+  if (!session) return;
+  if (currentPermissionMode === "yolo") {
+    void postPermissionMode("ask");
+  } else if (yoloConfirm) {
+    yoloConfirm.hidden = false;
+  }
+});
+yoloEnable?.addEventListener("click", () => {
+  if (yoloCheckbox?.checked) void postPermissionMode("yolo");
+});
+yoloCancel?.addEventListener("click", () => renderPermissionMode(currentPermissionMode));
+renderPermissionMode("ask");
+if (session) void loadPermissionMode();
 const attachmentList = document.getElementById("chat-attachment-list");
 /** @type {{ id: string, name: string }[]} 已上传到服务端暂存的附件（发送后清空）。 */
 const pendingAttachments = [];

@@ -57,6 +57,19 @@
                打开后请求体带 toolSearch=true（上下文预算不被默认改变）。
                文案走 `/api/i18n` 文本层（gui.tool_search.*），静态中文兜底。 -->
           <label class="inline-toggle"><input id="chat-tool-search" type="checkbox"> <span id="chat-tool-search-label" data-i18n="gui.tool_search.off">工具搜索：关</span></label>
+          <!-- 权限模式（z.C.016／FR-813）：当前模式展示＋切换；切到 yolo 是提权，先勾选式
+               风险确认（勾选后才能启用）；降级回 ask 无需确认。后端 `/api/permission-mode`
+               用户即决策者、可撤销；deny 与 fail-closed 不因 yolo 改变。 -->
+          <span id="chat-permission" class="inline-toggle">
+            <span data-i18n="gui.op.permission">权限模式</span>
+            <output id="chat-permission-mode" role="status">ask</output>
+            <button id="chat-permission-toggle" type="button">切换</button>
+          </span>
+          <span id="chat-yolo-confirm" hidden>
+            <label class="inline-toggle"><input id="chat-yolo-checkbox" type="checkbox"> <span data-i18n="gui.yolo.confirm">启用 yolo 后 ask 规则自动批准（仍成对审计），deny 仍拒绝；仅信任任务内容时启用，可随时切回 ask。</span></label>
+            <button id="chat-yolo-enable" type="button" data-i18n="gui.yolo.enable">确认启用</button>
+            <button id="chat-yolo-cancel" type="button" data-i18n="gui.yolo.cancel">取消</button>
+          </span>
           <button type="submit">发送</button>
           <output id="chat-status" role="status"></output>
           <ul id="chat-attachment-list" class="rows" aria-live="polite"></ul>
