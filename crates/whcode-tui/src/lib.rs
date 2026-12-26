@@ -4522,8 +4522,9 @@ mod tests {
         core.chat_submit("你好");
         assert!(
             core.status.contains("not_supported"),
-            "无执行器必须显式 not_supported：{}",
-            core.status
+            // 断言文案只写静态文案：插值 status 会被 CodeQL 判为 cleartext-logging
+            //（AGENTS §5.2：测试断言消息不得插值会话标识或派生值）。
+            "无执行器必须显式 not_supported"
         );
         // 无会话：EmptyViewSource 无会话清单。
         let chat = FakeChat::new();
@@ -4540,11 +4541,7 @@ mod tests {
             Instant::now(),
         );
         core.chat_submit("你好");
-        assert!(
-            core.status.contains("会话"),
-            "无会话必须显式拒绝：{}",
-            core.status
-        );
+        assert!(core.status.contains("会话"), "无会话必须显式拒绝");
         // 空提示词：先备好会话与执行器再校验空串。
         let chat = FakeChat::new();
         let mut core = LoopCore::new(
@@ -4560,19 +4557,11 @@ mod tests {
             Instant::now(),
         );
         core.chat_submit("  ");
-        assert!(
-            core.status.contains("为空"),
-            "空提示词必须显式拒绝：{}",
-            core.status
-        );
+        assert!(core.status.contains("为空"), "空提示词必须显式拒绝");
         // 运行中：手动置位运行标志再提交。
         core.chat.turn_running = true;
         core.chat_submit("第二条");
-        assert!(
-            core.status.contains("运行中"),
-            "运行中必须显式拒绝：{}",
-            core.status
-        );
+        assert!(core.status.contains("运行中"), "运行中必须显式拒绝");
     }
 
     /// z.A.002／FR-808（ADR-100）：运行中再次提交进投喂队列（不新起 turn）；满队列
