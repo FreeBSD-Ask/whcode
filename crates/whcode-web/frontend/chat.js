@@ -773,6 +773,19 @@ const renderContextBadge = (payload) => {
   const consumed = Number(payload.consumed_budget ?? 0);
   const budget = Number(payload.budget_tokens ?? 0);
   const parts = [`${t("web.context.used", "上下文")}：${consumed}/${budget} tokens`];
+  // 组成分解（z.E.023）：按角色汇总 items 的 token 数；无 items 不追加（显空，不伪造）。
+  const byRole = new Map();
+  for (const item of payload.items ?? []) {
+    const role = String(item.role ?? "");
+    if (!role) continue;
+    byRole.set(role, (byRole.get(role) ?? 0) + Number(item.token_count ?? 0));
+  }
+  if (byRole.size > 0) {
+    const breakdown = [...byRole.entries()]
+      .map(([role, tokens]) => `${role}=${tokens}`)
+      .join(" ");
+    parts.push(`${t("web.context.composition", "组成")}：${breakdown}`);
+  }
   if (payload.truncated_reason) {
     parts.push(t("web.context.truncated", "已按预算截断"));
   }
