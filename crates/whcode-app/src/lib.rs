@@ -86,6 +86,7 @@ pub mod task;
 pub mod todo;
 pub mod tool_call;
 pub mod turn;
+pub mod usage;
 pub mod view_source;
 pub mod views;
 pub mod webhooks;

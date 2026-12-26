@@ -1732,6 +1732,54 @@ pub fn handle_request_with_llm(
                 Err(error) => error_response(&error),
             }
         }
+        (Method::Get, "/api/usage") => {
+            // 用量事实（REC-006／005 增量二）：只读视图聚合，四端同源
+            // （`whcode_app::usage::usage_report`，SQL 只在 store）；limit 由 store 侧
+            // 钳制到 `MAX_USAGE_ROWS`，会话不存在返回零报告而非错误。
+            let Some(session) = query_value("session") else {
+                return error_response(&WhError::invalid_state("缺 session 参数"));
+            };
+            let limit = match query_value("limit") {
+                None => whcode_app::usage::DEFAULT_USAGE_TURNS,
+                Some(raw) => match raw.parse::<usize>() {
+                    Ok(parsed) => parsed,
+                    Err(_) => {
+                        return error_response(&WhError::parse_error("limit 取值不是非负整数"));
+                    }
+                },
+            };
+            match whcode_app::usage::usage_report(conn, session, limit) {
+                Ok(report) => HttpResponse::json(
+                    200,
+                    &serde_json::json!({
+                        "schema_version": whcode_domain::SCHEMA_VERSION,
+                        "session_id": report.session_id,
+                        "totals": {
+                            "turns": report.totals.turns,
+                            "model_requests": report.totals.model_requests,
+                            "tool_calls": report.totals.tool_calls,
+                            "input_tokens": report.totals.input_tokens,
+                            "output_tokens": report.totals.output_tokens,
+                            "cached_prompt_tokens": report.totals.cached_prompt_tokens,
+                        },
+                        "turns": report.turns.iter().map(|turn| serde_json::json!({
+                            "turn_id": turn.turn_id,
+                            "status": turn.status,
+                            "termination_reason": turn.termination_reason,
+                            "iterations": turn.iterations,
+                            "model_requests": turn.model_requests,
+                            "tool_calls": turn.tool_calls,
+                            "input_tokens": turn.input_tokens,
+                            "output_tokens": turn.output_tokens,
+                            "cached_prompt_tokens": turn.cached_prompt_tokens,
+                            "started_at_us": turn.started_at_us,
+                            "completed_at_us": turn.completed_at_us,
+                        })).collect::<Vec<_>>(),
+                    }),
+                ),
+                Err(error) => error_response(&error),
+            }
+        }
         (Method::Get, "/api/diff") => {
             // diff 预览（FR-622／174.2）：与 TUI／GUI 同一 converge_differences 路径，
             // 有界 ≤200 行 + truncated 标记；未选会话与数据源失败按错误语义区分。
@@ -6110,6 +6158,112 @@ mod tests {
 
     /// T439／FR-810：重同步端点——缺 base／epoch 不同／base 超前回快照（带原因码），
     /// 同水位回空 resume；缺参数与未知会话保持既有显式错误。
+    #[test]
+    fn usage_endpoint_returns_totals_and_turns() {
+        fn seed(conn: &Connection, seq: i64, session: &str, kind: &str, payload: &str, ts: i64) {
+            conn.execute(
+                "INSERT INTO events (seq, id, session_id, kind, payload_json, ts,
+                                     persistence_level)
+                 VALUES (?, ?, ?, ?, CAST(? AS JSON)::VARIANT, make_timestamp(?), 'redacted')",
+                duckdb::params![seq, format!("EV-{seq}"), session, kind, payload, ts],
+            )
+            .expect("插入事件");
+        }
+
+        let mut conn = migrated();
+        let actor = actor_with_all_capabilities("rec006-usage");
+        let create = handle_request(
+            &mut conn,
+            false,
+            None,
+            &[],
+            &method_with_json(
+                Method::Post,
+                "/api/sessions/new",
+                &serde_json::json!({ "title": "用量会话" }),
+            ),
+            &actor,
+        );
+        assert_eq!(create.status, 201);
+        let created: serde_json::Value =
+            serde_json::from_slice(&create.body).expect("会话 JSON 信封");
+        let session = created["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+
+        seed(
+            &conn,
+            1,
+            &session,
+            "TurnStarted",
+            r#"{"kind":"TurnStarted","turn_id":"T-1"}"#,
+            1_000,
+        );
+        seed(
+            &conn,
+            2,
+            &session,
+            "RequestStarted",
+            r#"{"kind":"RequestStarted","turn_id":"T-1","request_id":"R-1","iteration":1}"#,
+            2_000,
+        );
+        seed(
+            &conn,
+            3,
+            &session,
+            "RequestCompleted",
+            r#"{"kind":"RequestCompleted","turn_id":"T-1","request_id":"R-1","iteration":1,"usage":{"prompt_tokens":7,"completion_tokens":3}}"#,
+            3_000,
+        );
+        seed(
+            &conn,
+            4,
+            &session,
+            "TurnFinished",
+            r#"{"kind":"TurnFinished","turn_id":"T-1","termination_reason":"model_finished","iterations":1}"#,
+            4_000,
+        );
+
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &[],
+            &HttpRequest {
+                method: Method::Get,
+                path: format!("/api/usage?session={session}"),
+                headers: Vec::new(),
+                body: Vec::new(),
+            },
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("用量 JSON");
+        assert_eq!(body["totals"]["turns"], 1);
+        assert_eq!(body["totals"]["model_requests"], 1);
+        assert_eq!(body["totals"]["input_tokens"], 7);
+        assert_eq!(body["totals"]["output_tokens"], 3);
+        assert_eq!(body["turns"][0]["turn_id"], "T-1");
+        assert_eq!(body["turns"][0]["status"], "completed");
+
+        // 缺 session 参数：显式错误，不得以零报告冒充。
+        let missing = handle_request(
+            &mut conn,
+            false,
+            None,
+            &[],
+            &HttpRequest {
+                method: Method::Get,
+                path: "/api/usage".to_string(),
+                headers: Vec::new(),
+                body: Vec::new(),
+            },
+            &actor,
+        );
+        assert_ne!(missing.status, 200, "缺 session 参数必须报错");
+    }
+
     #[test]
     fn projection_resync_returns_snapshot_or_resume_by_base() {
         let mut conn = migrated();

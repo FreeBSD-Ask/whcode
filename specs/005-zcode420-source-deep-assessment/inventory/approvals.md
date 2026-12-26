@@ -115,6 +115,19 @@
   （如 `date -s`）目前归工作区写，语义偏宽，后续可细分；CI 未实跑（ADR-037 登记缺口）。
 - **回退**：删除 `display_hint` 参数与 turn.rs 传入即恢复（分类模块可保留为纯函数）。
 
+### REC-006 增量二：Web 只读用量 API（2026-12-27）
+
+- **落点**：`crates/whcode-app/src/usage.rs`（新模块：`UsageReport`／`UsageTurnView`／
+  `usage_report`，四端消费同一映射，SQL 只在 store）、`crates/whcode-app/src/lib.rs`（注册）、
+  `crates/whcode-web/src/api.rs`（`GET /api/usage?session=&limit=`：合计＋最近 turn；
+  `limit` 非负整数、缺省 `DEFAULT_USAGE_TURNS`、store 侧钳制 200；缺 `session` 显式报错，
+  会话不存在返回零报告）。
+- **证据（2026-12-27 本机实跑）**：`whcode-app` 用量 7 项单测（映射、未知会话零报告）；
+  web `usage_endpoint_returns_totals_and_turns`（200 与字段核对、缺参报错）；
+  `clippy --all-targets -D warnings`（app、web）零告警。
+- **未达成**：Web 面板渲染、GUI／TUI／CUI 三端展示（增量三）；CI 未实跑（ADR-037 登记缺口）。
+- **回退**：删除路由分支与 app 模块即恢复；无 schema 变化。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

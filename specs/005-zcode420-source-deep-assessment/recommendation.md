@@ -278,7 +278,9 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   证据：store 252 项单测全绿（含用量 5 项：完整 turn、失败／未闭合、error、空会话、
   钳制与倒序）；fixture 迁移门禁、`migration`、`json_envelope`、`tui_cui_parity`、
   `web_security_defaults` 通过；`clippy -D warnings`（store 与 tests）零告警。
-  待办：四端只读展示与本仓口径的“本地统计”页（增量二）；成本估算列待事件补齐后再投影。
+  待办：Web 面板与 GUI／TUI／CUI 展示（增量三）；成本估算列待事件补齐后再投影。
+  增量二（2026-12-27）：`whcode_app::usage::usage_report` ＋ `GET /api/usage` 只读端点
+  （合计＋最近 turn，有界，缺参显式报错，会话不存在零报告）；app 7 项与 web 1 项测试通过。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-007（TO，P1）桌面外壳能力净室复刻
