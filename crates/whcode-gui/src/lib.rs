@@ -6292,6 +6292,14 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
                 result.deleted.sessions, result.deleted.tasks
             )
         }
+        whcode_app::commands::CommandOutcome::ApprovalRulesListed { rules } => {
+            let body = rules
+                .iter()
+                .map(|row| format!("{}={}", row.tool, row.rule.as_str()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("approval_rules: {body}")
+        }
         whcode_app::commands::CommandOutcome::ApprovalRuleRevoked { tool, removed } => {
             format!("approval_rule={tool} removed={removed}")
         }

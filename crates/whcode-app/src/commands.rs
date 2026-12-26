@@ -116,6 +116,8 @@ pub enum FrontendCommand {
         confirm: bool,
         now_ms: u64,
     },
+    /// 列出本地审批规则（z.C.014／FR-751；设置页／TUI 展示，按工具名升序）。
+    ApprovalRulesList,
     /// 撤销一条本地审批规则（T258／FR-751；设置页可撤销“记住规则”写下的 allow／deny）。
     ApprovalRuleRevoke { tool: String, now_ms: u64 },
     /// 分叉会话（T391／FR-769／ADR-065）：在 turn 结束边界复制对话历史前缀到新会话。
@@ -246,6 +248,11 @@ pub enum CommandOutcome {
     PurgePreview(PurgePreview),
     /// 清理执行结果。
     PurgeExecuted(PurgeResult),
+    /// 审批规则列表结果（z.C.014；按工具名升序）。
+    ApprovalRulesListed {
+        /// 规则行。
+        rules: Vec<crate::approval_rules::ApprovalRuleView>,
+    },
     /// 审批规则撤销结果（`removed = false` 表示规则本就不存在，不伪造删除）。
     ApprovalRuleRevoked {
         /// 工具稳定名。
@@ -585,6 +592,10 @@ pub fn execute_command(
                 *now_ms,
             )?;
             Ok(CommandOutcome::PurgeExecuted(result))
+        }
+        FrontendCommand::ApprovalRulesList => {
+            let rules = crate::approval_rules::list_rules(conn, policy, actor)?;
+            Ok(CommandOutcome::ApprovalRulesListed { rules })
         }
         FrontendCommand::ApprovalRuleRevoke { tool, now_ms } => {
             let removed = crate::approval_rules::revoke_rule(conn, policy, actor, tool, *now_ms)?;

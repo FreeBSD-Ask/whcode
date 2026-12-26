@@ -627,6 +627,8 @@ enum TextKind {
     GitUnstagePath,
     /// 工作区提交：提交说明（T465／FR-835；Enter 后进入确认）。
     GitCommitMessage,
+    /// 审批规则撤销：工具稳定名（z.C.014／FR-751；Enter 后撤销）。
+    ApprovalRuleRevoke,
 }
 
 /// TUI 游标检查间隔（FR-624 量化判据）：≥1000 ms，低频有界。
@@ -1255,6 +1257,22 @@ impl<'a> LoopCore<'a> {
                             );
                             return;
                         }
+                        TextKind::ApprovalRuleRevoke => {
+                            // 撤销审批规则（z.C.014／FR-751）：工具名非空才执行。
+                            let tool = buffer.trim();
+                            if tool.is_empty() {
+                                self.status = "撤销规则：工具名不能为空".to_string();
+                                return;
+                            }
+                            self.execute(
+                                FrontendCommand::ApprovalRuleRevoke {
+                                    tool: tool.to_string(),
+                                    now_ms: now_ms(),
+                                },
+                                "撤销审批规则",
+                            );
+                            return;
+                        }
                         TextKind::ChatProvider => {
                             // ADR-087：剖面名登记（空＝回落执行器清单首项）。
                             let trimmed = buffer.trim().to_string();
@@ -1358,8 +1376,23 @@ impl<'a> LoopCore<'a> {
             return;
         };
         match executor.execute(command) {
-            Ok(_) => {
-                self.status = format!("{label} 完成");
+            Ok(outcome) => {
+                self.status = match outcome {
+                    // 审批规则列表（z.C.014）：列出工具=规则，附撤销提示。
+                    whcode_app::CommandOutcome::ApprovalRulesListed { rules } => {
+                        if rules.is_empty() {
+                            "审批规则：无（记住规则后可在此撤销）".to_string()
+                        } else {
+                            let body = rules
+                                .iter()
+                                .map(|row| format!("{}={}", row.tool, row.rule.as_str()))
+                                .collect::<Vec<_>>()
+                                .join(", ");
+                            format!("审批规则（{} 条）：{body}（u 撤销）", rules.len())
+                        }
+                    }
+                    _ => format!("{label} 完成"),
+                };
                 self.prepare();
             }
             Err(err) => {
@@ -1494,6 +1527,17 @@ impl<'a> LoopCore<'a> {
                 } else {
                     self.status = "llm.run：未选择会话".to_string();
                 }
+            }
+            // 审批规则（z.C.014／FR-751）：l 列出（状态行），u 撤销（工具名单行输入）。
+            UiEvent::Key('l') if self.state.view() == ViewId::Sessions => {
+                self.execute(FrontendCommand::ApprovalRulesList, "审批规则");
+            }
+            UiEvent::Key('u') if self.state.view() == ViewId::Sessions => {
+                self.input_mode = InputMode::Text {
+                    kind: TextKind::ApprovalRuleRevoke,
+                    buffer: String::new(),
+                };
+                self.status = "撤销审批规则：工具名：_（Enter 撤销，Esc 取消）".to_string();
             }
             UiEvent::Key('C') => {
                 // llm.cancel（T167）：请求 ID 由单行输入提供。
@@ -3173,6 +3217,67 @@ mod tests {
             report.redraws > 1,
             "游标每次检查都推进：空闲检查必须触发重绘（实际 {}）",
             report.redraws
+        );
+    }
+
+    /// z.C.014／FR-751：Sessions 视图 `l` 列出规则（状态行）、`u` 进工具名输入后撤销。
+    #[test]
+    fn approval_rules_list_and_revoke_keys() {
+        use std::cell::RefCell;
+        use whcode_app::approval_rules::ApprovalRuleView;
+        use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};
+        use whcode_domain::WhError;
+
+        struct RuleExecutor(RefCell<Vec<FrontendCommand>>);
+        impl CommandExecutor for RuleExecutor {
+            fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError> {
+                let outcome = match &command {
+                    FrontendCommand::ApprovalRulesList => CommandOutcome::ApprovalRulesListed {
+                        rules: vec![ApprovalRuleView {
+                            tool: "write_file".to_string(),
+                            rule: whcode_domain::approval::ApprovalRule::Allow,
+                        }],
+                    },
+                    FrontendCommand::ApprovalRuleRevoke { tool, .. } => {
+                        CommandOutcome::ApprovalRuleRevoked {
+                            tool: tool.clone(),
+                            removed: true,
+                        }
+                    }
+                    other => panic!("审批规则流程不应执行其他命令：{other:?}"),
+                };
+                self.0.borrow_mut().push(command);
+                Ok(outcome)
+            }
+        }
+        let executor = RuleExecutor(RefCell::new(Vec::new()));
+        let options = RunOptions {
+            command_executor: Some(&executor),
+            ..RunOptions::default()
+        };
+        let report = run_scripted_steps(
+            &EmptyViewSource,
+            &[
+                ScriptStep::Input(UiEvent::Key('l')),
+                ScriptStep::Input(UiEvent::Key('u')),
+                ScriptStep::Input(UiEvent::Key('w')),
+                ScriptStep::Input(UiEvent::Key('x')),
+                ScriptStep::Input(UiEvent::Enter),
+            ],
+            &options,
+        );
+        let _ = report;
+        let commands = executor.0.borrow();
+        assert!(
+            matches!(commands.first(), Some(FrontendCommand::ApprovalRulesList)),
+            "l 必须列出规则：{commands:?}"
+        );
+        assert!(
+            matches!(
+                commands.get(1),
+                Some(FrontendCommand::ApprovalRuleRevoke { tool, .. }) if tool == "wx"
+            ),
+            "u + 工具名 + Enter 必须撤销：{commands:?}"
         );
     }
 
