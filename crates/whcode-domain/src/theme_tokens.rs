@@ -8,8 +8,8 @@
 //! ## 冻结依据与效力
 //!
 //! - 2026-11-06 用户批准冻结（ADR-057 决策 2：批次 R 提案表 §7，研究记录在 `research/`）。
-//! - 提案来源：ADR-057 决策 2 冻结的 `whcode-day`／`whcode-night` 两套 token（原 zcode 系色值，
-//!   随更名冻结；证据见 `research/` 与 ADR-057 修订记录）。
+//! - 提案来源：ADR-057 决策 2 冻结的 `whcode-day`／`whcode-night` 两套 token（原上游产品色值，
+//!   随 2026-11-17 更名冻结；证据见 `research/` 与 ADR-057 修订记录）。
 //! - `foreground` 在上游基线源码内为 Tailwind 间接引用（neutral-800／neutral-300），
 //!   克隆未含 node_modules；本表按 Tailwind v4 官方默认调色板冻结
 //!   （neutral-800 = `#262626`、neutral-300 = `#d4d4d4`）。若实机对照发现基线

@@ -1,7 +1,7 @@
 //! 客户端安装身份（z.A.001／FR-810，设计卡决策 3）。
 //!
 //! 上游 `clientId` 是**客户端首装生成、跨连接持久**的安装标识，与
-//! `connectionId` 分离、不参与路由与鉴权（见 `specs/004-zcode420-full-alignment/inventory/design-active-input-client-id.md`
+//! `connectionId` 分离、不参与路由与鉴权（见 004 账本的 `inventory/design-active-input-client-id.md`
 //! 第 1 节，证据路径与 commit 记在 `inventory/batch-1-a-d.md`）。
 //! 本模块只承担两件事：
 //!
