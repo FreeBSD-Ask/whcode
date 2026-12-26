@@ -82,6 +82,10 @@
   `measurements` 关键信号：NFR-201 中位 31.27 MB／p95 31.28 MB／峰值 31.43 MB（预算 ≤ 36 MB）；
   NFR-202 中位 35.51 MB／峰值 37.13 MB（预算 ≤ 80 MB）；NFR-203 20 次切换最大增量 1.31 MB
   （预算 ≤ 10 MB）；NFR-206 限速流式 224 chunks／9.10 s；30 秒长跑冒烟事件缺失 0
+- **2026-12-26（工具链收口）**：本 ADR 引用的 Python 门禁与测量脚本（`check-*.py`、
+  `traceability.py`、`gui-probe.py` 等）已按 ADR-107 全部迁入 `whcode-xtask` 子命令并删除；
+  `requirements-dev.txt` 不再存在，DuckDB 锁 2.0.1。原文保留为历史记录，现行入口以
+  AGENTS §3 与 `docs/guides/rust-toolchain-policy.md` 为准。
   （`failed_tasks=1` 为夹具播种的计数校验样本，非产品失败）。
 - **2026-10-25（构建与发布独立，ADR-039）**：工作流由两份变三份；`ci.yml` 不再承担构建、
   发布构建、打包安装验证与 TUI/Web 冒烟，这些迁入 `build-release.yml`；`ci.yml` 保留门禁、

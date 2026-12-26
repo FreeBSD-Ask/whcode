@@ -126,3 +126,6 @@
   `screen grab failed` 而在首帧中断，连带丢失资源证据。新增显式开关后可在非交互会话
   只取资源与按键证据（像素与主题色值断言显式 `skipped`，不冒充通过）；**默认路径不变**
   （不传开关即原完整模式），CI `desktop` job 行为不受影响。
+- **2026-12-26（脚本入口）**：`ci/gui-probe.py` 已迁为 `whcode-xtask gui-probe`（Rust，
+  ADR-130），`ci/` 目录亦迁至 `.github/scripts/`；本 ADR 的预算判据与四套基础主题口径不变，
+  主题集随后扩至六套（ADR-057／FR-739）。现行命令以 AGENTS §3 为准。
