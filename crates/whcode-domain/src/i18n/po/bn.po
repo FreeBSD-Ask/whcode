@@ -2168,6 +2168,9 @@ msgstr "Git লেখা উপলব্ধ নয়: কমান্ড এক
 msgid "tui.git.unstage_prompt"
 msgstr "স্টেজ সরানোর আপেক্ষিক পথ: _ (Enter পাঠাতে, Esc বাতিল করতে)"
 
+msgid "tui.goal.active"
+msgstr "· চলমান {active}"
+
 msgid "tui.goal.summary"
 msgstr "লক্ষ্য: {goal} · কাজ {done}/{total}"
 

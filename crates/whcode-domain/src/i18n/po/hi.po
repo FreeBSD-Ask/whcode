@@ -2168,6 +2168,9 @@ msgstr "Git लेखन उपलब्ध नहीं: कमांड नि
 msgid "tui.git.unstage_prompt"
 msgstr "स्टेज हटाने का सापेक्ष पथ: _ (Enter से भेजें, Esc से रद्द करें)"
 
+msgid "tui.goal.active"
+msgstr "· प्रगति पर {active}"
+
 msgid "tui.goal.summary"
 msgstr "लक्ष्य: {goal} · कार्य {done}/{total}"
 

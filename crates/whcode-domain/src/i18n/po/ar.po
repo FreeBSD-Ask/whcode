@@ -2168,6 +2168,9 @@ msgstr "الكتابة إلى Git غير متاحة: لم يُحقن منفّذ 
 msgid "tui.git.unstage_prompt"
 msgstr "المسار النسبي لإلغاء التهيئة: _ (Enter للإرسال، Esc للإلغاء)"
 
+msgid "tui.goal.active"
+msgstr "· قيد التنفيذ {active}"
+
 msgid "tui.goal.summary"
 msgstr "الهدف: {goal} · المهام {done}/{total}"
 

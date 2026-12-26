@@ -2168,6 +2168,9 @@ msgstr "Запись Git недоступна: исполнитель коман
 msgid "tui.git.unstage_prompt"
 msgstr "Относительный путь для снятия с индекса: _ (Enter — принять, Esc — отмена)"
 
+msgid "tui.goal.active"
+msgstr "· в работе {active}"
+
 msgid "tui.goal.summary"
 msgstr "Цель: {goal} · задачи {done}/{total}"
 

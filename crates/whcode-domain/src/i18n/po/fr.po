@@ -2168,6 +2168,9 @@ msgstr "Écriture Git indisponible : aucun exécuteur de commandes injecté"
 msgid "tui.git.unstage_prompt"
 msgstr "Chemin relatif à désindexer : _ (Entrée pour valider, Échap pour annuler)"
 
+msgid "tui.goal.active"
+msgstr "· en cours {active}"
+
 msgid "tui.goal.summary"
 msgstr "Objectif : {goal} · tâches {done}/{total}"
 

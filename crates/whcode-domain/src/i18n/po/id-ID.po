@@ -2168,6 +2168,9 @@ msgstr "Penulisan Git tidak tersedia: eksekutor perintah belum disuntikkan"
 msgid "tui.git.unstage_prompt"
 msgstr "Path relatif untuk batal stage: _ (Enter kirim, Esc batal)"
 
+msgid "tui.goal.active"
+msgstr "· berjalan {active}"
+
 msgid "tui.goal.summary"
 msgstr "Tujuan: {goal} · tugas {done}/{total}"
 

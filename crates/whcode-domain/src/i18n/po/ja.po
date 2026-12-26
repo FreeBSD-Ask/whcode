@@ -2168,6 +2168,9 @@ msgstr "Git 書き込みは利用できません：コマンド実行者が未�
 msgid "tui.git.unstage_prompt"
 msgstr "ステージを取り消す相対パス：_（Enter で確定、Esc で取消）"
 
+msgid "tui.goal.active"
+msgstr "· 進行中 {active}"
+
 msgid "tui.goal.summary"
 msgstr "目標：{goal} · Todo {done}/{total}"
 

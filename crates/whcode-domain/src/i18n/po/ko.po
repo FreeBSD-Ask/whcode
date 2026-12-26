@@ -2168,6 +2168,9 @@ msgstr "Git 쓰기를 사용할 수 없습니다: 명령 실행기가 주입되�
 msgid "tui.git.unstage_prompt"
 msgstr "스테이지를 취소할 상대 경로: _ (Enter 제출, Esc 취소)"
 
+msgid "tui.goal.active"
+msgstr "· 진행 중 {active}"
+
 msgid "tui.goal.summary"
 msgstr "목표: {goal} · 할 일 {done}/{total}"
 

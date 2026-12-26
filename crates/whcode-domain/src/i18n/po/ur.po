@@ -2168,6 +2168,9 @@ msgstr "Git تحریر دستیاب نہیں: کمانڈ ایگزیکیوٹر ا
 msgid "tui.git.unstage_prompt"
 msgstr "اسٹیج ہٹانے کا نسبتاً راستہ: _ (Enter سے بھیجیں، Esc سے منسوخ کریں)"
 
+msgid "tui.goal.active"
+msgstr "· جاری {active}"
+
 msgid "tui.goal.summary"
 msgstr "ہدف: {goal} · کام {done}/{total}"
 

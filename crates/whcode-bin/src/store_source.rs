@@ -802,14 +802,22 @@ fn goal_summary_line(
         Some(view) if !view.items.is_empty() => {
             let counts = whcode_app::counts_by_status(&view.items);
             let done = counts.get("completed").copied().unwrap_or(0);
-            texts.resolve_fmt(
+            let active = counts.get("in_progress").copied().unwrap_or(0);
+            let mut line = texts.resolve_fmt(
                 "tui.goal.summary",
                 &[
                     ("goal", &text),
                     ("done", &done.to_string()),
                     ("total", &view.items.len().to_string()),
                 ],
-            )
+            );
+            // 分组摘要（z.G.032）：有进行中条目时追加计数；0 不占位（正确的空）。
+            if active > 0 {
+                line.push_str(
+                    &texts.resolve_fmt("tui.goal.active", &[("active", &active.to_string())]),
+                );
+            }
+            line
         }
         _ => texts.resolve_fmt("tui.goal.summary_no_todos", &[("goal", &text)]),
     };
@@ -1349,5 +1357,43 @@ mod tests {
         .expect("finished");
         let line = super::goal_summary_line(&conn, &session, &policy, &actor, &texts);
         assert!(line.contains("验证通过"), "{line}");
+    }
+
+    /// z.G.032：待办分组摘要——进行中计数在顶栏可见（0 不占位）。
+    #[test]
+    fn goal_summary_counts_in_progress_todos() {
+        let conn = migrated_conn();
+        let policy = whcode_app::DefaultPolicy;
+        let actor = whcode_app::actor_with_all_capabilities("tui-todo-test");
+        let session = whcode_app::new_session(
+            &conn,
+            &policy,
+            &actor,
+            whcode_app::NewSession {
+                title: "待办会话".to_string(),
+                model: None,
+                cwd: None,
+            },
+            1_000,
+        )
+        .expect("会话")
+        .id;
+        whcode_store::record_goal(&conn, &session, "完成 G4", "active", "set", "user", None)
+            .expect("目标");
+        conn.execute(
+            "INSERT INTO events (seq, id, session_id, task_id, request_id, tool_call_id, kind, \
+                                 payload_json, ts, persistence_level) \
+             VALUES ((SELECT COALESCE(MAX(seq), 0) + 1 FROM events), 'E-TODO', ?, NULL, NULL, NULL, \
+                     'TodoUpdated', CAST(? AS JSON)::VARIANT, epoch_ms(2000), 'durable')",
+            duckdb::params![
+                session,
+                r#"{"items":[{"content":"a","status":"completed"},{"content":"b","status":"in_progress"}]}"#
+            ],
+        )
+        .expect("待办事件");
+        let texts = I18n::default();
+        let line = super::goal_summary_line(&conn, &session, &policy, &actor, &texts);
+        assert!(line.contains("待办 1/2"), "{line}");
+        assert!(line.contains("进行中 1"), "进行中计数必须可见：{line}");
     }
 }

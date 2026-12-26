@@ -2168,6 +2168,9 @@ msgstr "Git writes unavailable: no command executor injected"
 msgid "tui.git.unstage_prompt"
 msgstr "Relative path to unstage: _ (Enter to submit, Esc to cancel)"
 
+msgid "tui.goal.active"
+msgstr "· in progress {active}"
+
 msgid "tui.goal.summary"
 msgstr "Goal: {goal} · todos {done}/{total}"
 

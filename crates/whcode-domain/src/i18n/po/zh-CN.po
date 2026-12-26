@@ -2168,6 +2168,9 @@ msgstr "Git 写面不可用：未注入写命令执行器"
 msgid "tui.git.unstage_prompt"
 msgstr "待取消暂存的工作区相对路径：_（Enter 提交，Esc 取消）"
 
+msgid "tui.goal.active"
+msgstr "· 进行中 {active}"
+
 msgid "tui.goal.summary"
 msgstr "目标：{goal} · 待办 {done}/{total}"
 

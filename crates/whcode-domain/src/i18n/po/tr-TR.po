@@ -2168,6 +2168,9 @@ msgstr "Git yazımı kullanılamıyor: komut yürütücü enjekte edilmedi"
 msgid "tui.git.unstage_prompt"
 msgstr "Hazırlıktan çıkarılacak göreli yol: _ (Enter gönder, Esc iptal)"
 
+msgid "tui.goal.active"
+msgstr "· sürüyor {active}"
+
 msgid "tui.goal.summary"
 msgstr "Hedef: {goal} · görevler {done}/{total}"
 

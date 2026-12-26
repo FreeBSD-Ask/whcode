@@ -2168,6 +2168,9 @@ msgstr "Git-Schreiben nicht verfügbar: kein Befehlsausführer injiziert"
 msgid "tui.git.unstage_prompt"
 msgstr "Relativer Pfad zum Zurücknehmen: _ (Enter zum Senden, Esc zum Abbrechen)"
 
+msgid "tui.goal.active"
+msgstr "· in Arbeit {active}"
+
 msgid "tui.goal.summary"
 msgstr "Ziel: {goal} · Aufgaben {done}/{total}"
 

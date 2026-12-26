@@ -2168,6 +2168,9 @@ msgstr "Escritura Git no disponible: no se inyectó un ejecutor de comandos"
 msgid "tui.git.unstage_prompt"
 msgstr "Ruta relativa para quitar de preparación: _ (Enter para enviar, Esc para cancelar)"
 
+msgid "tui.goal.active"
+msgstr "· en curso {active}"
+
 msgid "tui.goal.summary"
 msgstr "Objetivo: {goal} · tareas {done}/{total}"
 
