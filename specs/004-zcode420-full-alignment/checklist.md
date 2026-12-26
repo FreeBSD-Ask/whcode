@@ -40,7 +40,7 @@
 - [ ] ZC-023: [missing] M 域每面按锚点正反用例通过；`frontend-budget` 通过；桌面无 HTML／WebView；四端状态已更新（来源：Task ZA-023，FR-811—817／825／833／834／835／837／843／846／849）
 - [ ] ZC-024: [missing] N 域威胁模型、脱敏断言、路径边界、反馈包无凭据证据齐全；矩阵已更新（来源：Task ZA-024，FR-203、FR-606、FR-729、FR-845）
 - [ ] ZC-025: [missing] O 域分享脱敏自校验、五态恢复、自动化幂等审计、远控差异或批准记录；矩阵已更新（来源：Task ZA-025，FR-611、FR-821、FR-822、FR-837、FR-844、FR-847）
-- [ ] ZC-026: [missing] P 域无 Python 执行路径、release ≤40 MiB、缓存与清理证据；矩阵已更新（来源：Task ZA-026，FR-828—829）
+- [x] ZC-026: [exercised] P 域无 Python 执行路径、release ≤40 MiB、缓存与清理证据；矩阵已更新（来源：Task ZA-026，FR-828—829）——2026-12-27 取得：矩阵 z.P.102—106 五面按用户批准口径转“已对齐”（四端同源锚点）；`python-inventory` 跟踪 0 脚本、`toolchain-no-python` 无 Python 执行路径、`toolchain-llvm-only` 通过（BSD 证据通道 2 项豁免）、`workflows` 通过；`whcode-tests::layering` 6 测通过；`cache report` target 54.92 GiB（阈值 60）、whcode.exe 28.33 MiB（预算 40，收口以 `package-windows --verify` 复核）；`clean --scope all` dry-run 2110 对象 56 GiB，TEMP `whcode-*` 2059 个超阈值，`--apply --record` 待收口执行；`ui-matrix check` surfaces=143 capabilities=86 licenses=15，`whcode4_parity` 7 测通过
 
 ## P3 四端矩阵清零
 

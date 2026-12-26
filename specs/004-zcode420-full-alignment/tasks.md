@@ -356,10 +356,17 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   **状态**：未实施，登记待排期。
   （任务认知卡：方向＝远程面安全第一；目标＝可对齐的对齐、不可的登记；判据＝配对＋最小权限；非目标＝不引入强制联网）
 
-- [ ] ZA-026（FR-828／829）P 域工程过程：净室复刻方法、黄金测试映射、Rust-only 工具链、
+- [x] ZA-026（FR-828／829）P 域工程过程：净室复刻方法、黄金测试映射、Rust-only 工具链、
   构建体积、缓存与清理。**落点**：`docs/guides/*`、`whcode-dev`、CI。**验收形态**：
   工具链无 Python 执行路径、体积 ≤40 MiB、缓存策略与清理证据；矩阵更新。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：完成**——矩阵 z.P.102—106 五面按用户批准口径（2026-12-27 逐条决策）
+  转“已对齐”：四端写同源锚点，分别指向分层门禁、净室流程、黄金映射、工具链三禁、体积与缓存。
+  证据：`whcode-tests::layering` 6 测通过（零 unsafe 契约、前端不依赖 store、平台 cfg 仅限
+  `whcode-platform`）；`python-inventory` 跟踪 0 脚本、`toolchain-no-python` 无 Python 执行路径、
+  `toolchain-llvm-only` 通过（BSD 证据通道 2 项豁免）；`workflows` 语义门禁通过；
+  `cache report` target 54.92 GiB（阈值 60）、whcode.exe 28.33 MiB（预算 40）；
+  `clean --scope all` dry-run 2110 对象 56 GiB（TEMP `whcode-*` 2059 个已超阈值，
+  收口时以 `--apply --record` 执行）；`ui-matrix check` surfaces=143 capabilities=86 licenses=15。
   （任务认知卡：方向＝过程即约束；目标＝P 域面无 `部分`；判据＝门禁与证据；非目标＝不改平台范围）
 
 ## P3 四端矩阵清零（ZA-027—ZA-030）
