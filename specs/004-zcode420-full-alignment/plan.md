@@ -12,8 +12,8 @@
 | 事实 | 取值 | 来源 |
 |---|---|---|
 | 上游基线 | ZCode `4.2.0`，commit `82a618d4`（无 tag） | `local/zcode-src`、任务书 v6 §1 |
-| 矩阵面数 | 123 行：已对齐 36、部分 68、缺 11、有意差异 8 | `docs/matrices/zcode4-ui-parity.md` §3（2026-12-26） |
-| 四端单元 | 492 格：已对齐 74、部分 11、缺 43、有意差异 27、未登记 241、不适用 96 | 同上 |
+| 矩阵面数 | 143 行：已对齐 21、部分 99、缺 15、有意差异 8 | `docs/matrices/zcode4-ui-parity.md` §3（2026-12-26） |
+| 四端单元 | 572 格：已对齐 78、部分 40、缺 50、有意差异 27、未登记 241、不适用 136 | 同上 |
 | 001 对齐条目 | FR-809—849、T460—479、Check 532—551 | `specs/001-whcode-harness/` |
 | 已有门禁 | counts／traceability／coherence／knowing-first 已参数化 `--spec`（ZA-001／ZA-002 完成），默认 001 | `crates/whcode-dev/src/bin/xtask/` |
 
@@ -49,7 +49,7 @@ P0 基线与门禁 ──> P1 全量盘点与逐面批准 ──> P2 域级实�
 
 ### P3 四端矩阵清零（ZA-027—ZA-030）
 
-按端（CUI／TUI／GUI／Web）逐列核对 492 格：`未登记` 必须变为终态；`不适用` 必须有闭集理由码；
+按端（CUI／TUI／GUI／Web）逐列核对 572 格：`未登记` 必须变为终态；`不适用` 必须有闭集理由码；
 端级缺口要么补齐，要么回到 P1 重新批准。四端 1:1 是用户 2026-12-22 的明确要求。
 
 ### P4 有意差异重判（ZA-031—ZA-034）
@@ -103,11 +103,11 @@ P0 基线与门禁 ──> P1 全量盘点与逐面批准 ──> P2 域级实�
 
 ## 4. 矩阵 schema 演进（ZA-005，D-004-01 已批准 2026-12-22）
 
-- 现状：面级五态（`已对齐`／`部分`／`缺`／`有意差异`／`不提供`）已写入
-  `docs/matrices/zcode4-ui-parity.md` 与契约测试，但登记表 `ui-surface-registry.toml` 仍为
-  `schema_version = 1`，无 `disposition` 列；`whcode-xtask ui-matrix` 的校验器尚未覆盖
-  `不提供` 的分支（理由码／批准编号／复审触发只由 `whcode4_parity` 契约测试在文档层校验）。
-- 已批准方案：升 `schema_version = 2`，增加面级处置列 `disposition`（`对齐`／`删除`／`转底层支持`／
+- 落地（2026-12-26）：`ui-surface-registry.toml` 升 `schema_version = 2`，`Surface` 增
+  `disposition`／`not_provided_reason`／`approval`；`ui-matrix` 校验器覆盖 `不提供`
+  分支（处置必须为“删除／转底层支持”，理由码闭集、批准编号必填）；生成器输出“处置”列；
+  契约测试同步（`whcode4_parity` 7/7 绿）。
+- 已批准方案（2026-12-22）：升 `schema_version = 2`，增加面级处置列 `disposition`（`对齐`／`删除`／`转底层支持`／
   `有意差异`），并为 `不提供` 维护闭集理由码（`native-gui-only`、`security-boundary`、
   `platform-scope`、`supply-chain`、`cloud-required`、`superseded`）、批准编号与复审触发。
 - 回退：若用户不再推进 schema v2，则维持 v1，删除与底层支持一律记入 `有意差异` 的差异列，
@@ -160,7 +160,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 
 | 风险 | 触发 | 缓解 | 回退 |
 |---|---|---|---|
-| 范围过大长期不收敛 | 123 面全量 | 面级终态；分批合并；每批独立可交付 | 按域暂停，已合入批次保留 |
+| 范围过大长期不收敛 | 143 面全量 | 面级终态；分批合并；每批独立可交付 | 按域暂停，已合入批次保留 |
 | 删除面引发功能倒退 | 用户批准删除 | 默认转底层支持；保留命令面与数据 | 恢复前端入口，底层未删 |
 | 上游 4.2.0 变化 | `git -C local/zcode-src log -1` 不等于 `82a618d4` | 基线固定；复审清单与矩阵 | 停批重判，不自动跟随 |
 | 矩阵与账本漂移 | 手工改动 | 契约测试＋`counts`／`traceability` | 以矩阵文件为真相重生成索引 |
@@ -182,6 +182,6 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
 ## 9. 三重时间
 
 - **过去来源**：ADR-105 的四态方法、ADR-123 的 4.2.0 基线、v4／v6／v7 任务书、001 的 T460 四态重判。
-- **现在证据**：矩阵 123 行统计、四端 492 格统计、v7 §1 的 0 信任事实表、xtask 门禁的硬编码路径。
+- **现在证据**：矩阵 143 行统计、四端 572 格统计、v7 §1 的 0 信任事实表、xtask 门禁的 `--spec` 参数化。
 - **将来失效条件**：ZCode 上游 commit 变化；ADR-026／ADR-131 修订；前端预算或内存预算修订；
   用户重新定义“对齐”或“四端”范围；DuckDB／Rust 工具链升级。上述任一发生即触发本计划复审。
