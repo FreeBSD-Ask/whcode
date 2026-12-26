@@ -52,7 +52,7 @@
 | F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 同步 join 无并发面；上限经 `SubagentRuntime` 同界生效；tui: 上限可配：`WHCODE_SUBAGENT_MAX_IN_FLIGHT`（1—8，默认 2）；槽位满显式落 `failed` 终态，不排队不累积（NFR-215）；“最大并发数 N”徽标未接；gui: 同 TUI（同一运行时）；在途计数徽标未接；web: serve 仍用全局 `MAX_ACTIVE_TURNS` 上界（运行期可配未接） | 无 | P3-END-REGISTER | FR-826／T455／Check 527 | 并发模型变化 | 对齐 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-774 | 计划语义变化 | 对齐 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 无 | B-V7-MIGRATE | FR-818／T447 | 审批语义变化 | 对齐 |
-| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 | cui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；tui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；gui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；web: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面 | 无 | B-V7-MIGRATE | FR-818／T447 | Goal 协议变化 | 对齐 |
+| G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `session goal`（设置／替换／恢复）＋`--verify` 设置验证命令＋立即验证；只读视图 `session show`；tui: `/goal`／`/target` 走 `goal::parse_command` 同一解析器（GoalSet／GoalResume／GoalVerifySet／立即 Verify），本地命令不进模型（`chat_submit_goal_commands_use_app_parser`）；gui: `handle_goal_input` 同一解析器；运行中目标命令入队保序（`drain_pending_goals`）；web: `/api/goal`（设置／恢复）与 `action: verify` 立即验证 | 无 | 无 | FR-818／T447 | Goal 协议变化 | 对齐 |
 | G 计划与 Goal | Goal 验证分界与 todo 摘要 | `docs/chat/goal-verification-divider.md` | 部分 | 未登记 | 未登记 | 不适用 | 未登记 | cui: `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；用户触发（`/goal verify`／CUI `--verify`／Web `action: verify`）与模型触发（`verify_goal` 工具）均落事件；TUI 对话顶栏显示 Goal＋待办计数＋验证徽标（16 套本地化）；todo 摘要分组未取；tui: `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；用户触发（`/goal verify`／CUI `--verify`／Web `action: verify`）与模型触发（`verify_goal` 工具）均落事件；TUI 对话顶栏显示 Goal＋待办计数＋验证徽标（16 套本地化）；todo 摘要分组未取；web: `whcode-app::goal_verification` 时间线模型：行身份 `goal:<target>:iteration:<n>`、迭代只在 start 推进、failed_closed／畸形失败开放、取消不完成、上限 32；用户触发（`/goal verify`／CUI `--verify`／Web `action: verify`）与模型触发（`verify_goal` 工具）均落事件；TUI 对话顶栏显示 Goal＋待办计数＋验证徽标（16 套本地化）；todo 摘要分组未取 | 无 | B-V7-MIGRATE | FR-818／T447 | 投影行变化 | 对齐 |
 | H 技能 | SKILL.md 与 frontmatter | `apps/zcode-cli/docs/usage/08-skills.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-791 | 技能格式变化 | 对齐 |
 | H 技能 | 技能目录、slash 与 `$` mention | `docs/ui/conversation-skill-catalog-lifecycle.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: 浏览有；GUI `/skills` 只读列出（前 8 项、空目录说明）；`$` mention 候选行按前缀过滤（≤8）并插入 `$name `，不扫描正文／不发模型 | 无 | B-V7-MIGRATE | FR-820／T449／Check 521；增量 FR-841／T471／Check 543 | 目录协议变化 | 对齐 |
@@ -181,8 +181,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 23、部分 97、缺 15、有意差异 8。
-- 四端单元共 572 格：已对齐 89、部分 45、缺 50、有意差异 27、未登记 225、不适用 136。
+- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 24、部分 96、缺 15、有意差异 8。
+- 四端单元共 572 格：已对齐 93、部分 45、缺 50、有意差异 27、未登记 221、不适用 136。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
