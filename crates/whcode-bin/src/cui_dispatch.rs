@@ -608,8 +608,9 @@ fn llm_command(
                     }
                     Err(_) => "failed",
                 };
-                if let Err(err) = crate::subagent_runtime::write_terminal(&mut conn, spawn, state) {
-                    eprintln!("子代理终态落父会话失败（{}）：{err}", spawn.subagent_id);
+                if crate::subagent_runtime::write_terminal(&mut conn, spawn, state).is_err() {
+                    // 只写静态原因：插值子代理标识与错误正文会被判为明文落日志（AGENTS §5.2）。
+                    eprintln!("子代理终态落父会话失败");
                 }
                 subagents.push(format!("{} {state} ({child})", spawn.subagent_id));
             }

@@ -174,8 +174,9 @@ impl SubagentRuntime {
 
     fn finalize_failed(&self, spawn: &SubagentSpawn) {
         let mut conn = self.conn.lock_or_recover();
-        if let Err(err) = write_terminal(&mut conn, spawn, "failed") {
-            eprintln!("子代理终态落父会话失败（{}）：{err}", spawn.subagent_id);
+        if write_terminal(&mut conn, spawn, "failed").is_err() {
+            // 同上：只写静态原因，不插值子代理／子会话标识。
+            eprintln!("子代理终态落父会话失败");
         }
         let child = crate::serve::subagent_session_id(&spawn.parent_session, &spawn.subagent_id);
         self.push_notification(notification_line(&spawn.subagent_id, &child, "failed"));
@@ -204,11 +205,10 @@ impl SubagentRuntime {
                 let state =
                     run_subagent_turn(&conn, &llm, &actor, &workspace_root, &spawn, &child_session);
                 let mut guard = conn.lock_or_recover();
-                if let Err(err) = write_terminal(&mut guard, &spawn, state) {
-                    eprintln!(
-                        "子代理终态落父会话失败（{}／{child_session}）：{err}",
-                        spawn.subagent_id
-                    );
+                if write_terminal(&mut guard, &spawn, state).is_err() {
+                    // 文案只写静态原因：插值子会话标识与错误正文会被判为明文落日志
+                    //（AGENTS §5.2，Code Scanning rust/cleartext-logging）。
+                    eprintln!("子代理终态落父会话失败");
                 }
                 drop(guard);
                 let mut queue = notifications.lock_or_recover();
