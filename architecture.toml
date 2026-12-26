@@ -1,0 +1,138 @@
+# 仓库架构约束（REC-004／005，2026-12-27）。
+# 单一事实源：`whcode-xtask arch-check` 按本文件校验。新增 crate、依赖边或文件行数上限
+# 必须先改本文件并提交；门禁按声明与磁盘事实双向对账，漂移即失败。
+# 依赖口径：requires 为 crate 级依赖声明，必须与对应 Cargo.toml 的 [dependencies] 中
+# whcode-* 键集合一致（门禁从 Cargo.toml 读取实际依赖并与本声明对账）。
+# requires 数组必须写在同一行（手写子集解析不支持跨行数组）。
+
+schema_version = 1
+
+[global]
+# 源文件（src/**/*.rs 与 build.rs）行数上限；单个 crate 可用 max_file_lines 覆盖。
+max_file_lines = 6000
+# 为 false 时 crates/ 下未声明的目录不判失败（迁移期）；当前为 true：未登记即失败。
+managed_only = true
+
+[[crate]]
+id = "whcode-domain"
+manifest = "crates/whcode-domain/Cargo.toml"
+owner = "core"
+requires = []
+
+[[crate]]
+id = "whcode-platform"
+manifest = "crates/whcode-platform/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain"]
+
+[[crate]]
+id = "whcode-store"
+manifest = "crates/whcode-store/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain", "whcode-platform"]
+
+[[crate]]
+id = "whcode-tools"
+manifest = "crates/whcode-tools/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain"]
+
+[[crate]]
+id = "whcode-llm"
+manifest = "crates/whcode-llm/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain"]
+
+[[crate]]
+id = "whcode-runtime"
+manifest = "crates/whcode-runtime/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain", "whcode-platform"]
+
+[[crate]]
+id = "whcode-speckit"
+manifest = "crates/whcode-speckit/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain"]
+
+[[crate]]
+id = "whcode-mcp"
+manifest = "crates/whcode-mcp/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain", "whcode-platform", "whcode-runtime"]
+
+[[crate]]
+id = "whcode-app"
+manifest = "crates/whcode-app/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain", "whcode-store", "whcode-tools", "whcode-llm", "whcode-runtime", "whcode-speckit", "whcode-mcp", "whcode-platform"]
+
+[[crate]]
+id = "whcode-lsp"
+manifest = "crates/whcode-lsp/Cargo.toml"
+owner = "core"
+requires = ["whcode-domain", "whcode-runtime"]
+
+[[crate]]
+id = "whcode-ssh"
+manifest = "crates/whcode-ssh/Cargo.toml"
+owner = "front"
+requires = ["whcode-app", "whcode-domain", "whcode-platform"]
+
+[[crate]]
+id = "whcode-tui"
+manifest = "crates/whcode-tui/Cargo.toml"
+owner = "front"
+requires = ["whcode-app", "whcode-domain"]
+
+[[crate]]
+id = "whcode-cui"
+manifest = "crates/whcode-cui/Cargo.toml"
+owner = "front"
+requires = ["whcode-app", "whcode-domain", "whcode-speckit"]
+
+[[crate]]
+id = "whcode-web"
+manifest = "crates/whcode-web/Cargo.toml"
+owner = "front"
+requires = ["whcode-app", "whcode-domain"]
+
+[[crate]]
+id = "whcode-gui"
+manifest = "crates/whcode-gui/Cargo.toml"
+owner = "front"
+requires = ["whcode-app", "whcode-domain"]
+
+[[crate]]
+id = "whcode-bin"
+manifest = "crates/whcode-bin/Cargo.toml"
+owner = "assembly"
+requires = ["whcode-app", "whcode-cui", "whcode-domain", "whcode-gui", "whcode-llm", "whcode-mcp", "whcode-platform", "whcode-runtime", "whcode-store", "whcode-ssh", "whcode-tools", "whcode-lsp", "whcode-tui", "whcode-web"]
+
+[[crate]]
+id = "whcode-dev"
+manifest = "crates/whcode-dev/Cargo.toml"
+owner = "tooling"
+requires = []
+
+# 豁免：文件行数超限的存量文件。每条必须带 reason（为什么豁免）与 review（复审触发）；
+# 豁免不再匹配任何违规即判“豁免陈旧”失败。豁免不是永久权利。
+[[exception]]
+path = "crates/whcode-gui/src/lib.rs"
+reason = "GUI 组件化拆分进行中（REC-013）；拆为视图模块后豁免解除"
+review = "REC-013 落地或该文件每再增 2000 行即复审"
+
+[[exception]]
+path = "crates/whcode-bin/src/serve.rs"
+reason = "serve 单体待拆为 serve 子命令族（REC-010 收口）"
+review = "拆分完成或该文件再增 1000 行即复审"
+
+[[exception]]
+path = "crates/whcode-app/src/turn.rs"
+reason = "turn 状态机与工具调度集中，待按 REC-002 拆分后再收窄"
+review = "REC-002 落地或该文件再增 1000 行即复审"
+
+[[exception]]
+path = "crates/whcode-web/src/api.rs"
+reason = "Web API 路由集中，待按 REC-002 拆分后再收窄"
+review = "REC-002 落地或该文件再增 1000 行即复审"

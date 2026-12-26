@@ -1,0 +1,26 @@
+# 验收清单：ZCode 4.2.0 源码级深度研判与建议（005-zcode420-source-deep-assessment）
+
+- **账本约定**：本清单是 005 独立账本的检查点视图，与 `tasks.md` 一一对应（ZR-nnn ↔ ZRC-nnn）。
+  001 与 004 不回改；004 的重开只在 ZR-010 按其账本流程执行。
+- **证据态**：`missing`／`unobserved`／`present`／`wired`／`exercised`／`outcome-supported`／`not-applicable`；
+  格式 `ZRC-nnn: [state]`。勾选通过的态不得低于 `exercised`；态由门禁校验，不得手改。
+- **判定纪律**：任一判据未满足即不得勾选；未取得证据写“未取得”；P1 在 D-005-06 批准前不激活。
+- **计数声明**：Check 12 条（ZRC-001—ZRC-012）。
+
+## P0 研读与建议
+
+- [ ] ZRC-001: [present] 上游 14916 个文本文件逐个有角色、行数与符号或标题摘要；176 个批次清单覆盖全部路径且无重复；覆盖率核验脚本可判定重复、缺台账、缺行；残余逐项登记（来源：Task ZR-001，FR-809）——`local/zcode-audit/digest.tsv` 14916 行；`all-files.tsv` 与 `batches/` 已生成；逐文件批次台账未全部产出，残余在建议书 §1 登记
+- [x] ZRC-002: [exercised] 8 域档案齐备；每域含上游机制、本仓对照、差距、冲突与建议；抽 10 条机制结论可回到上游路径与行号（来源：Task ZR-002，FR-809）——`inventory/dossiers-hand-verified.md` 八域一手核验；子代理档案返回后逐域加深，结论不变
+- [x] ZRC-003: [exercised] 建议登记编号连续、无重复；每条含类型、证据、落点、代价、风险、回退与批准状态；无“无落点”建议（来源：Task ZR-003，FR-809）——`recommendation.md` §5／§6（REC-001—013）；`recommendations.tsv` 随批次台账补建
+- [x] ZRC-004: [exercised] 建议书十二章齐备；明确不做清单与 004 重开建议逐条可批；`docs-style` 与 `eol` 通过（来源：Task ZR-004，FR-809）——`recommendation.md`；`docs-style`、`eol` 通过
+- [x] ZRC-005: [exercised] 每条 REC 与 004 重开建议有批准状态与日期；否决项有理由；未批准项不进入 P1（来源：Task ZR-005，FR-809）——2026-12-27 用户批准（按 §9 路线整体批准）；`inventory/approvals.md`
+- [x] ZRC-006: [exercised] `counts`／`traceability`／`coherence --phase pre`／`knowing-first` 对 005 全绿；001／004 门禁输出不变；负向用例各一（来源：Task ZR-006，FR-809／828）——五门禁绿；001／004 未改、不回归
+
+## P1 建议实施（D-005-06 批准后激活）
+
+- [ ] ZRC-007: [missing] 已批准的机制移植与协议对齐 REC 全部落地；每项有正反测试与回退路径；`fmt`／`clippy`／`test` 全绿（来源：Task ZR-007，FR-809）
+- [ ] ZRC-008: [missing] 已批准的设计系统 REC 落地；角色表单一事实源；四端消费同一表；六套精确色值不变；`frontend-budget` 通过（来源：Task ZR-008，FR-809）
+- [ ] ZRC-009: [present] 已批准的工程改进 REC 落地；工具与门禁可重复；`python-inventory` 与 `toolchain-no-python` 通过；CI 未运行登记缺口（来源：Task ZR-009，FR-828）——REC-004 首个增量（`architecture.toml` ＋`whcode-xtask arch-check`）2026-12-27 落地：17 crate 依赖双向对账通过、无环、文件行数上限 6000 与 4 条豁免全部生效；单测 9 项、`clippy -D warnings`、`docs-style`、`eol`、`whcode-tests --test layout` 通过；`arch-check` 实跑输出「OK（17 crate、6000 文件上限、4 条豁免）」；CI 未运行按 ADR-037 登记缺口；REC-005／REC-010 未落地，故本 Check 未勾选
+- [ ] ZRC-010: [missing] 已批准的 004 重开建议落地；004 三门禁与 `ui-matrix check` 通过；未批准面保持原状；每面有批准记录（来源：Task ZR-010，FR-809）
+- [ ] ZRC-011: [missing] 已批准的公理或平台边界提案有 ADR；`adr-limits` 与 `coherence --phase pre` 通过；未批准提案不改公理（来源：Task ZR-011，FR-809）
+- [ ] ZRC-012: [missing] 全量门禁与证据归档完成；`coherence end --strict` 通过；CHANGELOG 与指南同步；未取得项登记（来源：Task ZR-012，FR-809）

@@ -194,6 +194,7 @@ cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-x
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget    # 前端预算审计（涉及前端时；FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits            # 新 ADR 已知限制/失效条件门禁（FR-763；新增 ADR 必跑）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage             # 覆盖率试点（FR-762；app/store 行覆盖 ≥90%，CI 非阻断）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- arch-check           # 架构约束：architecture.toml 依赖/文件行数/豁免对账（REC-004）
 cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova          # 真 API 冒烟（FR-764；无凭据自跳过，不记通过）
 # Rust-only 门禁（T457／FR-828；先与旧 Python 同源对照，CI 切换待全部迁移完成）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
@@ -201,6 +202,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- i18n-po --check
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- arch-check
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write   # 发布包 tag／版本／SHA256 四方一致（T457 迁移自 check-release.py）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning

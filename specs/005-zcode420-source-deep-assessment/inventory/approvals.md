@@ -1,0 +1,44 @@
+# 005 批准记录（2026-12-27）
+
+依据：`recommendation.md`、`spec.md` D-005 系列；用户 2026-12-27 批准。
+
+## 决策
+
+- **D-005-06**：P1 实施批次（ZR-007—012）在本 spec 内激活。**已批准 2026-12-27**。
+- **D-005-07**：按建议书 §9 路线整体批准。**已批准 2026-12-27**。
+- **REC-001—013**：按 §9 路线整体批准（P0 完成，P1 按 REC-007—012 分批实施）。
+  依赖顺序：REC-004（架构约束）先行；REC-007 依赖 REC-013；REC-002 依赖 REC-009。
+  每条实施仍须通过各自批次门（正反测试、`fmt`/`clippy`/`test`、资源预算、i18n、并发档案）。
+- **§6 明确不做清单**：九条全部批准，维持不做；复审触发见 recommendation.md §6。
+- **§7 004 补登与候选重开**：批准补登（数据与可观测性、工程基础设施三群、Office 与
+  Computer Use 孵化、浏览器运行时、客户端平台、账户与权益维持差异）；候选重开（z.M.117、
+  z.N.093）须逐面源码证据后由 ZR-010 执行，z.O.098 维持差异。
+- **§8 公理占位 ADR**：批准登记占位 ADR，不主动放宽任何铁律。
+
+## 实施记录
+
+### REC-004 架构约束（ZR-009，2026-12-27）
+
+- **落点**：根文件 `architecture.toml`（新增，已登记 `test_layout` 根白名单与
+  `docs/guides/repository-layout.md`）、`crates/whcode-dev/src/bin/xtask/arch_check.rs`（新增）、
+  `crates/whcode-dev/src/bin/xtask.rs`（注册 `arch-check` 子命令）、`AGENTS.md`（命令清单）。
+- **判定内容**：17 个 crate 的 `requires` 声明与对应 `Cargo.toml` `[dependencies]` 双向对账；
+  依赖图禁环（规范化去重）；`src/**/*.rs` 与 `build.rs` 文件行数上限 6000；`managed_only`；
+  4 条豁免必须带 `reason` 与 `review` 且须命中当前超限文件（否则判「陈旧」）。
+- **证据（2026-12-27 本机实跑）**：`arch-check` 输出
+  `arch-check: OK（17 crate、6000 文件上限、4 条豁免）`；`--verbose` 逐 crate 给出文件数与最大行数
+  （gui 17176、bin/serve 8108、app/turn 6516、web/api 6445 均由豁免覆盖）；
+  单测 9 项通过（含解析、环去重、清单对账、仓库实跑、未登记 crate 负向）；
+  `cargo clippy --locked -p whcode-dev --bin whcode-xtask -- -D warnings` 零告警；
+  `docs-style`、`eol` 无违规；`cargo test --locked -p whcode-tests --test layout` 6/6 通过；
+  根文件白名单与布局指南已登记 `architecture.toml`。
+- **未达成**：模块级 `publicEntrypoints`／`layers` 判定为后续增量；CI 未实跑（按 ADR-037 登记缺口）。
+- **回退**：删除 `architecture.toml`、`arch_check.rs` 与 xtask 注册即可恢复；豁免与上限均可调。
+
+## 未批准项
+
+- 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
+
+## 批准不等于已交付
+
+批准只授权启动 P1 批次；每条 REC 的交付以对应 ZRC 的 `exercised` 证据为准，未达标即回退。

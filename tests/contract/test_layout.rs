@@ -91,6 +91,8 @@ fn top_level_entries_follow_layout() {
         "CODE_OF_CONDUCT.md",
         // 依赖供应链策略（cargo-deny：advisory／license／bans／sources；2026-12-15）。
         "deny.toml",
+        // 架构约束单一事实源（crate 依赖声明、文件行数上限与豁免；REC-004／005，2026-12-27）。
+        "architecture.toml",
         // 变更记录（版本标记；见 CHANGELOG.md 的版本约定）。
         "CHANGELOG.md",
         // 代理协作约定（Claude/Codex 等 AI 代理的仓库级入口；见文件自身说明）。

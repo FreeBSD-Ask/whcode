@@ -1,0 +1,11 @@
+# 005 账本编号规则（ZR-001，FR-809）。
+# 字符串值必须用双引号；check_width 为裸数字。
+task_prefix = "ZR-"
+check_prefix = "ZRC-"
+check_width = 3
+task_declaration = "任务 {n} 条（ZR-001—ZR-{nnn}）"
+check_declaration = "Check {n} 条（ZRC-001—ZRC-{nnn}）"
+# FR 全集来源：005 复用 001 的 FR 编号，不新设 FR。
+fr_source = "001-whcode-harness"
+# 承接子集：005 只承接 ZCode 对齐总纲与 Rust-only 工具链两条 FR。
+fr_scope = "809,828"

@@ -67,6 +67,8 @@
 mod adr_limits;
 #[path = "xtask/analyze_nfr204.rs"]
 mod analyze_nfr204;
+#[path = "xtask/arch_check.rs"]
+mod arch_check;
 #[cfg(feature = "assets")]
 #[path = "xtask/brand_assets.rs"]
 mod brand_assets;
@@ -596,6 +598,9 @@ fn main() {
         Some("check-release") => check_release::gate_check_release(&root, &args[1..]),
         Some("package-windows") => package_windows::gate_package_windows(&root, &args[1..]),
         Some("analyze-nfr204") => analyze_nfr204::gate_analyze_nfr204(&root, &args[1..]),
+        Some("arch-check") => {
+            arch_check::gate_arch_check(&root, args.iter().any(|arg| arg == "--verbose"))
+        }
         Some("cache") => {
             let action = args.get(1).map(String::as_str).unwrap_or_default();
             cache::gate_cache(&root, action, args.iter().any(|arg| arg == "--apply"))
