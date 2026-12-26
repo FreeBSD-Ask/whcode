@@ -85,6 +85,23 @@ fn map_turn(turn: TurnUsage) -> UsageTurnView {
     }
 }
 
+/// 读取会话用量合计（上下文视图等只需合计的调用方使用）。
+///
+/// # Errors
+///
+/// 查询失败返回 `io_error`（不含事件正文）。
+pub fn totals(conn: &Connection, session_id: &str) -> Result<UsageTotalsView, WhError> {
+    let totals = whcode_store::load_usage_totals(conn, session_id)?;
+    Ok(UsageTotalsView {
+        turns: totals.turns,
+        model_requests: totals.model_requests,
+        tool_calls: totals.tool_calls,
+        input_tokens: totals.input_tokens,
+        output_tokens: totals.output_tokens,
+        cached_prompt_tokens: totals.cached_prompt_tokens,
+    })
+}
+
 /// 读取会话用量报告（合计＋最近 turn，有界）。
 ///
 /// 会话不存在时返回空报告（合计为零、turns 为空）——调用方若需区分“会话不存在”
@@ -211,5 +228,9 @@ mod tests {
         let report = usage_report(&conn, "S-none", 10).expect("报告");
         assert_eq!(report.totals, UsageTotalsView::default());
         assert!(report.turns.is_empty());
+        assert_eq!(
+            totals(&conn, "S-none").expect("合计"),
+            UsageTotalsView::default()
+        );
     }
 }

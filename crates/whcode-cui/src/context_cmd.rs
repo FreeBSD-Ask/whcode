@@ -39,6 +39,22 @@ pub fn budget_view(
         ),
         Err(error) => (None, Some(error.to_string())),
     };
+    // 用量事实（REC-006／005）：会话级合计（只读投影，事实源 events）。读取失败与
+    // “无用量”分开：usage_error 显式给出，usage 为零合计（不伪造、不报假错）。
+    let (usage, usage_error) = match whcode_app::usage::totals(conn, session_id) {
+        Ok(view) => (
+            Some(json!({
+                "turns": view.turns,
+                "model_requests": view.model_requests,
+                "tool_calls": view.tool_calls,
+                "input_tokens": view.input_tokens,
+                "output_tokens": view.output_tokens,
+                "cached_prompt_tokens": view.cached_prompt_tokens,
+            })),
+            None,
+        ),
+        Err(error) => (None, Some(error.to_string())),
+    };
     Ok(json!({
         "schema_version": SCHEMA_VERSION,
         "session_id": session_id,
@@ -49,6 +65,8 @@ pub fn budget_view(
         "truncated_reason": window.truncated_reason,
         "cache_hit": cache_hit,
         "cache_hit_error": cache_hit_error,
+        "usage": usage,
+        "usage_error": usage_error,
         "next_cursor": window.next_cursor.as_ref().map(|cursor| {
             json!({ "ts_us": cursor.ts_us, "id": cursor.id })
         }),
@@ -100,6 +118,10 @@ mod tests {
             "无锚点时 cache_hit 必须为 null"
         );
         assert!(view["cache_hit_error"].is_null(), "读取成功不应报错");
+        // 用量合计（REC-006／005）：无事件时为零合计而非 null，读取失败才给 usage_error。
+        assert_eq!(view["usage"]["turns"], 0, "无事件时用量合计为零");
+        assert_eq!(view["usage"]["input_tokens"], 0);
+        assert!(view["usage_error"].is_null(), "读取成功不应报错");
 
         // 有锚点时按实测值给出命中率（前端测试直接落表，不依赖 whcode-store 依赖）。
         conn.execute(

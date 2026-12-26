@@ -1704,6 +1704,21 @@ pub fn handle_request_with_llm(
                 ),
                 Err(error) => (None, Some(error.to_string())),
             };
+            // 用量合计（REC-006／005）：只读投影；读取失败与“无用量”分开，不伪造零。
+            let (usage, usage_error) = match whcode_app::usage::totals(conn, session) {
+                Ok(view) => (
+                    Some(serde_json::json!({
+                        "turns": view.turns,
+                        "model_requests": view.model_requests,
+                        "tool_calls": view.tool_calls,
+                        "input_tokens": view.input_tokens,
+                        "output_tokens": view.output_tokens,
+                        "cached_prompt_tokens": view.cached_prompt_tokens,
+                    })),
+                    None,
+                ),
+                Err(error) => (None, Some(error.to_string())),
+            };
             match whcode_app::load_context(conn, &policy, actor, session, budget) {
                 Ok(window) => HttpResponse::json(
                     200,
@@ -1723,6 +1738,8 @@ pub fn handle_request_with_llm(
                         "truncated_reason": window.truncated_reason,
                         "cache_hit": cache_hit,
                         "cache_hit_error": cache_hit_error,
+                        "usage": usage,
+                        "usage_error": usage_error,
                         "next_cursor": window.next_cursor.map(|cursor| serde_json::json!({
                             "ts_us": cursor.ts_us,
                             "id": cursor.id,

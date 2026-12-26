@@ -128,6 +128,16 @@
 - **未达成**：Web 面板渲染、GUI／TUI／CUI 三端展示（增量三）；CI 未实跑（ADR-037 登记缺口）。
 - **回退**：删除路由分支与 app 模块即恢复；无 schema 变化。
 
+### REC-006 增量三（CUI 与 Web 上下文视图显示用量合计，2026-12-27）
+
+- **落点**：`whcode_app::usage::totals`（只读合计）；`GET /api/context` 与 CUI
+  `context_cmd::budget_view` 各增 `usage`／`usage_error` 两字段——读取失败与“无用量”
+  分开，无事件时是零合计而非 null（错误的空不静默）。
+- **证据**：app 用量 7 项单测（含 totals 未知名会话）；CUI `budget_view` 测试断言零合计与
+  无错误；Web `/api/context` 测试通过；app／cui／web `clippy -D warnings` 零告警。
+- **未达成**：独立用量面板与图表（GUI／TUI 专属视图、Web 面板）、i18n 文案；CI 未实跑。
+- **回退**：删除两处 `usage`／`usage_error` 键与 app `totals` 即恢复。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

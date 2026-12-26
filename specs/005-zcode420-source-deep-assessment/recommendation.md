@@ -281,6 +281,8 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   待办：Web 面板与 GUI／TUI／CUI 展示（增量三）；成本估算列待事件补齐后再投影。
   增量二（2026-12-27）：`whcode_app::usage::usage_report` ＋ `GET /api/usage` 只读端点
   （合计＋最近 turn，有界，缺参显式报错，会话不存在零报告）；app 7 项与 web 1 项测试通过。
+  增量三（2026-12-27）：`GET /api/context` 与 CUI `budget_view` 各增 `usage`／`usage_error`
+  （无事件零合计、读取失败显式分开）；独立面板与图表仍未做。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-007（TO，P1）桌面外壳能力净室复刻
