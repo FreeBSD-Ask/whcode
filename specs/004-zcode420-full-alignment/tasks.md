@@ -242,7 +242,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   z.B.009 的 CUI）是已登记的前端形态差异，归 P3／P5 收口，不在本任务判据内。
   （任务认知卡：方向＝工具面是能力基线；目标＝目录与呈现对齐；判据＝目录＋预算＋失败路径；非目标＝不新增未登记工具）
 
-- [x] ZA-013（FR-745／754／803／813）C 域权限审批：四态审批 broker、工具级权限规则、
+- [x] ZA-013（FR-745／754／803／813／824）C 域权限审批：四态审批 broker、工具级权限规则、
   审批卡与记住规则、权限模式（ask／plan／yolo）。**落点**：`whcode-app::approval*`、GUI／TUI／CUI／Web 审批面。
   **验收证据形态**：四态按钮、记住／撤销、yolo 风险确认、deny 与 fail-closed 不变；矩阵更新。
   **状态（2026-12-26）：完成**——四端四态审批卡齐备（GUI `GuiApprovals`／Web
@@ -251,11 +251,12 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   `llm rules list／revoke` `5fe4c99`、TUI Sessions 视图 `l` 列规则＋`u` 撤销
   `a798d30`、GUI 设置页、Web `/api/approvals/rules*`）；Web 权限模式控件＋勾选式
   yolo 风险确认（`6953786`）；矩阵 z.C.013／014／015／016 四端全部已对齐
-  （`e89a134`／`2d3fd82` 及本轮 z.C.014 tui 翻已对齐）；z.C.017／018 属 FR-820／824，
-  不在本任务 FR 范围。deny 与 fail-closed 语义未变。
+  （`e89a134`／`2d3fd82` 及本轮 z.C.014 tui 翻已对齐）；z.C.017 属 FR-820，不在本任务
+  FR 范围；z.C.018（图片输入与浏览器／CUA 设备面）按 FR-824 纳入本任务，仅矩阵登记，
+  上传与执行后端未接线（缺口登记见矩阵 z.C.018）。deny 与 fail-closed 语义未变。
   （任务认知卡：方向＝安全面先于便利；目标＝四端审批语义一致；判据＝正反路径＋审计；非目标＝不放宽默认拒绝）
 
-- [x] ZA-014（FR-769／775／776／818／834）D 域分叉回滚：会话分叉、对话剪枝／回退、
+- [x] ZA-014（FR-769／775／776／818／834／836）D 域分叉回滚：会话分叉、对话剪枝／回退、
   文件前像回滚、Goal 分叉状态、worktree 任务。**落点**：`whcode-app::{session,edit,worktree}`、`whcode-store::preimage`。
   **验收证据形态**：回退前像写回、失败不产生回退、分叉边界、worktree 分类与拒绝；矩阵更新。
   **状态（2026-12-26）：完成**——D 域原语早已实现，本轮按 0 信任逐端核实并登记矩阵：
@@ -266,15 +267,19 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   fork `fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes`。
   （任务认知卡：方向＝可逆性；目标＝回退不损坏数据；判据＝前像＋失败路径；非目标＝不扩大 worktree 权限）
 
-- [ ] ZA-015（FR-806／816）E 域上下文：上下文窗口徽标与缓存命中、用量与配额面板、上下文组成分解。
-  **落点**：`whcode-llm::metering`、GUI 用量区、Web 徽标。**验收证据形态**：无锚点显空、不伪造数值、
-  缓存字段缺省显式；矩阵更新。**状态（2026-12-26）：进行中**——Web 上下文徽标已落
-  （`chat.js` 读 `/api/context` 显示已用／预算 token、按角色组成分解与截断，无锚点不伪造
-  比例；提交 `48d6ddc`／`7e1a55d`），z.E.023 web 记 `部分`；`whcode-llm::metering` 已有
-  `cache_hit_rate`／`cached_prompt_tokens`，GUI 用量区已有 `usage_anchor`（z.E.024 gui 记
-  `部分`，配额面板供应商数据源未取得、显空不伪造）。**剩余**：缓存命中展示（四端；需把
-  `cached_prompt_tokens` 落 `usage_anchor` 或读末轮 usage 事件）、cui／tui／gui 的窗口徽标、
-  z.E.024 配额面板；补齐前 ZA-015／ZC-015 不勾选。
+- [x] ZA-015（FR-806／816）E 域上下文：上下文窗口徽标与缓存命中、用量与配额面板、上下文组成分解。
+  **落点**：`whcode-llm::metering`、`whcode-store::usage_anchor`、GUI 用量区、四端徽标。
+  **验收证据形态**：无锚点显空、不伪造数值、缓存字段缺省显式；矩阵更新。
+  **状态（2026-12-26）：完成**——缓存命中按批准方案扩展 `usage_anchor`（迁移 v52
+  `cached_prompt_tokens`，可空＝供应商未报告；`Usage::cache_hit_rate` 与锚点
+  `cache_hit_rate()` 同口径）。四端展示齐备：CUI `context budget` 加 `cache_hit` 行
+  （读失败与未报告分开显式）、TUI Chat 顶栏徽标（准备层与 turn 收口读 `ViewId::Context`
+  快照 `context_summary`）、GUI 对话底栏徽标＋设置页用量区 `cache_hit` 列、Web
+  `/api/context` `cache_hit` 对象＋徽标（未报告显式，不伪造 0%）；按角色组成分解此前已落
+  Web（`48d6ddc`／`7e1a55d`）。徽标文案入 16 套目录（`summary.context_badge`／
+  `summary.context_cache`／`summary.context_cache_unreported`／`summary.context_cache_failed`）。
+  矩阵 z.E.023 四端转 `已对齐`；z.E.024 配额面板无供应商数据源，维持显空缺口登记
+  （未取得，不伪造数值）。
   （任务认知卡：方向＝只读真实数据；目标＝徽标与面板对齐；判据＝缺数据显式；非目标＝不猜供应商用量）
 
 - [ ] ZA-016（FR-749／819／826／840）F 域子代理：派生、后台与 join、UI 徽标、并发上限、
@@ -320,7 +325,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   **状态**：未实施，登记待排期。
   （任务认知卡：方向＝数据不丢；目标＝索引与投影一致；判据＝迁移＋恢复＋幂等；非目标＝不改历史迁移）
 
-- [ ] ZA-023（FR-811—817／833／834／835／837／843／846／849）M 域前端：工作区外壳、对话区、
+- [ ] ZA-023（FR-811—817／825／833／834／835／837／843／846／849）M 域前端：工作区外壳、对话区、
   Composer、任务侧栏、设置、预览、引导与分享、Windows 标题栏、虚拟滚动、消息操作、markdown、
   错误横幅、查找、mention、slash、草稿、空态、时间线、Markdown 预览、设置导航、供应商两栏、
   日志导出、自动更新、附件预览、轮次导航、Changes 浮层、远程五态、自动化顶栏。
@@ -335,7 +340,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   **状态**：未实施，登记待排期。
   （任务认知卡：方向＝安全优先；目标＝N 域面无 `部分`；判据＝威胁模型＋证据；非目标＝不以最佳实践替代分析）
 
-- [ ] ZA-025（FR-611／822／837／844／847）O 域远程协作：SSH 远程开发、Docker／WSL 后端、
+- [ ] ZA-025（FR-611／821／822／837／844／847）O 域远程协作：SSH 远程开发、Docker／WSL 后端、
   会话分享、手机远控与 Bot、自动化与定时任务、远程项目五态、移动一键更新与事件推送。
   **落点**：`whcode-ssh`、`whcode-app::{remote,share,automation}`、Web 远程面。
   **验收形态**：分享脱敏自校验、五态恢复、自动化幂等审计、远控维持差异或批准；矩阵更新。
