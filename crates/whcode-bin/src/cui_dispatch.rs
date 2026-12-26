@@ -38,6 +38,8 @@ use whcode_domain::time::now_ms;
 use whcode_domain::{ErrorCode, TraceLevel, WhError};
 use whcode_store::{PurgeCriteria, PurgeProtection};
 
+use std::io::IsTerminal;
+
 use crate::config::Config;
 use crate::workspace;
 
@@ -491,11 +493,26 @@ fn llm_command(
                 approval_policy = approval_policy
                     .with_tool_rule("shell", whcode_domain::approval::ApprovalRule::Allow)?;
             }
+            // 四态交互审批（z.C.013／FR-745／FR-754）：TTY 上以行式提示给出四态选择；
+            // 非 TTY（脚本、测试、管道）不注入应答者，写类 ask 仍按“无人可问”
+            // 结构化失败（fail-closed 不变）。
+            let interactive = std::io::stdin().is_terminal();
+            let cui_approvals = CuiApprovals;
+            let answerer: Option<&dyn whcode_app::approval::ApprovalAnswerer> = if interactive {
+                Some(&cui_approvals)
+            } else {
+                None
+            };
+            let wait_ms = if interactive {
+                whcode_app::approval::DEFAULT_APPROVAL_WAIT_MS
+            } else {
+                1_000
+            };
             let mut gate = whcode_app::approval::ApprovalGate::for_store(
                 "cui-local",
                 approval_policy,
-                None,
-                1_000,
+                answerer,
+                wait_ms,
             )
             // yolo 权限模式（ADR-064 修订）：读取失败按 ask 处理（fail-safe）。
             .with_yolo(whcode_app::permission_mode_is_yolo(&conn, session).unwrap_or(false));
@@ -2973,11 +2990,64 @@ fn task_json(row: &whcode_store::tasks::TaskRow) -> Value {
     json!({ "task": whcode_app::task_value(row) })
 }
 
+/// CUI 四态交互审批应答者（z.C.013／FR-745／FR-754）。
+///
+/// 在 TTY 上以行式提示给出四态选择：批准一次／批准本回合／批准并记住／拒绝／拒绝并记住。
+/// 只由 `llm run` 在 `stdin` 为终端时注入；非 TTY（脚本、测试、管道）不注入，写类 `ask`
+/// 仍按“无人可问”结构化失败（fail-closed 不变）。
+struct CuiApprovals;
+
+/// 把一行输入映射为四态应答（纯函数，便于单测；大小写不敏感）。
+fn map_answer_input(line: &str) -> Option<whcode_domain::approval::ApprovalAnswer> {
+    use whcode_domain::approval::ApprovalAnswer;
+    match line.trim().to_ascii_lowercase().as_str() {
+        "y" | "yes" | "approve" | "1" => Some(ApprovalAnswer::Approve),
+        "t" | "turn" | "2" => Some(ApprovalAnswer::ApproveTurn),
+        "a" | "always" | "remember" | "3" => Some(ApprovalAnswer::ApproveRemember),
+        "n" | "no" | "reject" | "4" => Some(ApprovalAnswer::Reject),
+        "never" | "deny" | "5" => Some(ApprovalAnswer::RejectRemember),
+        // 未知输入或空行：视为无人作答（unavailable），不隐式批准。
+        _ => None,
+    }
+}
+
+impl whcode_app::approval::ApprovalAnswerer for CuiApprovals {
+    fn answer(
+        &self,
+        request: &whcode_domain::approval::ApprovalRequest,
+        _budget_ms: u64,
+    ) -> Result<Option<whcode_domain::approval::ApprovalAnswer>, WhError> {
+        use std::io::Write;
+        let mut err = std::io::stderr();
+        let _ = writeln!(
+            err,
+            "\n[审批] 工具 {} 需要确认（执行 {}）",
+            request.tool, request.exec_id
+        );
+        if let Some(reason) = &request.display_reason {
+            let _ = writeln!(err, "  理由：{reason}");
+        }
+        let _ = writeln!(
+            err,
+            "  y=批准一次 / t=批准本回合 / a=批准并记住 / n=拒绝 / never=拒绝并记住 / 空行=不可用"
+        );
+        let _ = write!(err, "> ");
+        let _ = err.flush();
+        let mut line = String::new();
+        match std::io::stdin().read_line(&mut line) {
+            // EOF：无人作答（不隐式批准）。
+            Ok(0) => Ok(None),
+            Ok(_) => Ok(map_answer_input(&line)),
+            Err(_) => Ok(None),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
         CONTEXT_DISPLAY_BUDGET, config_for, dispatch_code, execute, human_event_lines,
-        not_supported, open_db,
+        map_answer_input, not_supported, open_db,
     };
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
@@ -4452,6 +4522,37 @@ mod tests {
         assert_eq!(err.code, ErrorCode::NotFound);
         assert_eq!(error_exit_code(&err), 60);
         let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// z.C.013／FR-745：CUI 四态审批的输入→应答映射（纯函数，覆盖四态与拒绝记住，
+    /// 未知／空输入按无人作答，不隐式批准）。
+    #[test]
+    fn cui_approval_maps_four_states() {
+        use whcode_domain::approval::ApprovalAnswer;
+        assert_eq!(map_answer_input("y"), Some(ApprovalAnswer::Approve));
+        assert_eq!(map_answer_input("YES"), Some(ApprovalAnswer::Approve));
+        assert_eq!(map_answer_input(" 1 "), Some(ApprovalAnswer::Approve));
+        assert_eq!(map_answer_input("t"), Some(ApprovalAnswer::ApproveTurn));
+        assert_eq!(map_answer_input("turn"), Some(ApprovalAnswer::ApproveTurn));
+        assert_eq!(map_answer_input("a"), Some(ApprovalAnswer::ApproveRemember));
+        assert_eq!(
+            map_answer_input("always"),
+            Some(ApprovalAnswer::ApproveRemember)
+        );
+        assert_eq!(map_answer_input("n"), Some(ApprovalAnswer::Reject));
+        assert_eq!(map_answer_input("no"), Some(ApprovalAnswer::Reject));
+        assert_eq!(
+            map_answer_input("never"),
+            Some(ApprovalAnswer::RejectRemember)
+        );
+        assert_eq!(
+            map_answer_input("deny"),
+            Some(ApprovalAnswer::RejectRemember)
+        );
+        // 未知输入与空行：无人作答（unavailable），不隐式批准。
+        assert_eq!(map_answer_input(""), None);
+        assert_eq!(map_answer_input("maybe"), None);
+        assert_eq!(map_answer_input("   "), None);
     }
 
     /// `llm run`／`llm cancel`（T167）：CUI 已接线，前置校验与取消语义可观测；
