@@ -229,6 +229,9 @@ pub struct TuiLlmExecutor {
     /// 四态审批桥（z.C.013／FR-745）：TUI 事件循环与 turn 线程共享；TUI 的 Chat 流式
     /// turn 经它把审批请求投递到界面卡并等待按键应答。
     approvals: std::sync::Arc<whcode_tui::ApprovalBridge>,
+    /// 子代理后台派发（z.F.025／026／028）：TUI／GUI 的 turn 边界提交，worker 有界，
+    /// 完成写父会话终态并把 `<task-notification>` 放进通知队列供空闲时自动继续。
+    runtime: std::sync::Arc<crate::subagent_runtime::SubagentRuntime>,
 }
 
 impl TuiLlmExecutor {
@@ -242,13 +245,30 @@ impl TuiLlmExecutor {
         workspace: &Path,
         conn: std::sync::Arc<std::sync::Mutex<duckdb::Connection>>,
     ) -> Result<Self, WhError> {
+        // 子代理派发（z.F.025／FR-749）：turn 边界消费 `subagent_spawns` 由执行器负责，
+        // 工具目录对模型可见；运行时不与主 turn 共用 `ServeLlm` 实例（配置解析无网络，
+        // 两个实例互不干扰，避免把 turn 期状态带进后台线程）。
+        let runtime_llm = std::sync::Arc::new(ServeLlm::from_env(workspace)?.with_subagents());
+        let runtime = std::sync::Arc::new(crate::subagent_runtime::SubagentRuntime::new(
+            std::sync::Arc::clone(&conn),
+            runtime_llm,
+            whcode_app::actor_with_all_capabilities("tui-local"),
+            workspace.to_path_buf(),
+        ));
         Ok(Self {
-            llm: ServeLlm::from_env(workspace)?,
+            llm: ServeLlm::from_env(workspace)?.with_subagents(),
             conn,
             workspace: workspace.to_path_buf(),
             approval: crate::config::ApprovalConfig::default(),
             approvals: std::sync::Arc::new(whcode_tui::ApprovalBridge::new()),
+            runtime,
         })
+    }
+
+    /// 取走子代理完成通知（TUI／GUI 事件循环空闲时调用；空＝无新完成）。
+    #[must_use]
+    pub fn subagent_notifications(&self) -> Vec<String> {
+        self.runtime.take_notifications()
     }
 
     /// 四态审批桥（z.C.013／FR-745）：装配根取同一实例注入 TUI `RunOptions`，使
@@ -496,6 +516,11 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
         Ok(parts.join(" · "))
     }
 
+    /// 子代理完成通知（z.F.025／FR-819）：GUI 事件循环空闲时取走并自动继续一轮。
+    fn subagent_notifications(&self) -> Vec<String> {
+        TuiLlmExecutor::subagent_notifications(self)
+    }
+
     fn model_catalogue(&self) -> Result<Vec<whcode_app::llm::ProfileCatalogue>, WhError> {
         whcode_app::llm::model_catalogue(
             &whcode_app::DefaultPolicy,
@@ -599,6 +624,9 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
             &mut gate,
             now_ms(),
         )?;
+        // 子代理后台派发（z.F.025／026）：父 turn 结束即提交，槽位有界（默认 2，上限 8）；
+        // 完成经父会话终态事件与通知队列回送（界面空闲时自动继续一轮）。
+        let _ = self.runtime.submit(outcome.subagent_spawns.clone());
         Ok(whcode_tui::ChatOutcome {
             text: outcome.text,
             summary: format!(
@@ -654,6 +682,11 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
             now_ms(),
         )?;
         Ok(child.id)
+    }
+
+    /// 子代理完成通知（z.F.025／FR-819）：TUI 事件循环空闲时取走并自动继续一轮。
+    fn subagent_notifications(&self) -> Vec<String> {
+        TuiLlmExecutor::subagent_notifications(self)
     }
 }
 

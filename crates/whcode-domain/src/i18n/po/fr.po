@@ -2096,6 +2096,9 @@ msgstr "chat : aucune session sélectionnée (j/k dans la vue sessions)"
 msgid "tui.chat.status.not_supported"
 msgstr "chat : exécuteur non injecté (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "sous-agent terminé ; reprise automatique"
+
 msgid "tui.chat.tool.output"
 msgstr "sortie : {output}"
 

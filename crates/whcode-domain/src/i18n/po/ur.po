@@ -2096,6 +2096,9 @@ msgstr "چیٹ: کوئی سیشن منتخب نہیں (سیشن منظر میں 
 msgid "tui.chat.status.not_supported"
 msgstr "چیٹ: ایگزیکیوٹر منسلک نہیں (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "ذیلی ایجنٹ مکمل؛ خودکار طور پر جاری"
+
 msgid "tui.chat.tool.output"
 msgstr "آؤٹ پُٹ: {output}"
 

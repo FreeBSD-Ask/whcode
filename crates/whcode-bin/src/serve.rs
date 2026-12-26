@@ -3041,7 +3041,7 @@ fn ensure_automation_session(conn: &Connection, task_id: &str) -> Result<String,
     dead_code,
     reason = "子代理派发原语由端到端测试取证；serve-loop 编排驱动属 T448 剩余集成（登记不排期）"
 )]
-fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
+pub(crate) fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
     format!("subagent:{parent_session}:{subagent_id}")
 }
 
@@ -3056,7 +3056,7 @@ fn subagent_session_id(parent_session: &str, subagent_id: &str) -> String {
     dead_code,
     reason = "子代理派发原语由端到端测试取证；serve-loop 编排驱动属 T448 剩余集成（登记不排期）"
 )]
-fn ensure_subagent_session(
+pub(crate) fn ensure_subagent_session(
     conn: &Connection,
     parent_session: &str,
     subagent_id: &str,
@@ -3690,7 +3690,7 @@ fn busy_or_static(raw: &[u8], security: &ServeSecurity, actor: &whcode_app::Acto
 }
 
 /// 循环线程用的毫秒时间源（与 `api::now_ms` 同口径；工作线程内使用，非墙钟持久化）。
-fn serve_now_ms() -> u64 {
+pub(crate) fn serve_now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)

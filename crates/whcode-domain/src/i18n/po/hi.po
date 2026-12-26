@@ -2096,6 +2096,9 @@ msgstr "चैट: कोई सत्र चयनित नहीं (सत�
 msgid "tui.chat.status.not_supported"
 msgstr "चैट: एक्ज़ीक्यूटर नहीं जुड़ा (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "उपएजेंट पूर्ण; स्वचालित रूप से जारी"
+
 msgid "tui.chat.tool.output"
 msgstr "आउटपुट: {output}"
 

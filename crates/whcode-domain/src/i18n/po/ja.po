@@ -2096,6 +2096,9 @@ msgstr "チャット：セッション未選択（セッションビューで j/
 msgid "tui.chat.status.not_supported"
 msgstr "チャット：実行器未接続（not_supported）"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "サブエージェント完了、自動的に続行"
+
 msgid "tui.chat.tool.output"
 msgstr "出力：{output}"
 

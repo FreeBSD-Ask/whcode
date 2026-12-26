@@ -2096,6 +2096,9 @@ msgstr "чат: сессия не выбрана (j/k в представлен�
 msgid "tui.chat.status.not_supported"
 msgstr "чат: исполнитель не подключён (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "Субагент завершён; продолжаю автоматически"
+
 msgid "tui.chat.tool.output"
 msgstr "вывод: {output}"
 

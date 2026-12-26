@@ -282,10 +282,19 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   （未取得，不伪造数值）。
   （任务认知卡：方向＝只读真实数据；目标＝徽标与面板对齐；判据＝缺数据显式；非目标＝不猜供应商用量）
 
-- [ ] ZA-016（FR-749／819／826／840）F 域子代理：派生、后台与 join、UI 徽标、并发上限、
-  内置模型覆盖三态与会话目录。**落点**：`whcode-app::subagents`、GUI 面板、`whcode-domain` 事件。
+- [x] ZA-016（FR-749／819／826／840）F 域子代理：派生、后台与 join、UI 徽标、并发上限、
+  内置模型覆盖三态与会话目录。**落点**：`whcode-app::subagents`、`whcode-bin::subagent_runtime`、GUI 面板。
   **验收形态**：parked／lost 状态、三态互斥、并发有界、join 取消与超时；矩阵更新。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-26）：完成**——状态机与 join 早已在 `whcode-app::subagents`（`parked`／`lost`、
+  `join()`、`cancel_all()`、watchdog）；本轮补齐四端入口：新增 `whcode-bin::subagent_runtime`
+  （有界槽位 worker、终态写父会话 `ToolCallFinished`、`<task-notification>` 有界通知队列），
+  TUI／GUI 执行器 `with_subagents` 暴露工具并在 turn 结束派发、事件循环空闲时自动继续一轮；
+  CUI `llm run` 一次性进程同步 join（登记差异：无空闲唤醒常驻循环）；Web 经 serve 循环既有派发。
+  并发上限可配（`WHCODE_SUBAGENT_MAX_IN_FLIGHT`，1—8，默认 2；槽位满显式 `failed`，不排队）。
+  子代理会话目录按 `docs/subagent-session-directory.md` 维持有意差异（不落独立会话，单一事实源）。
+  失败路径测试：`failed_turn_writes_terminal_event_and_notification`（无剖面→失败终态＋通知）。
+  矩阵 z.F.025 四端已对齐、z.F.027 四端已对齐；z.F.026／028 部分（CUI 同步 join、在途徽标与
+  serve 运行期可配未接）。
   （任务认知卡：方向＝并发受控；目标＝子代理面四端一致；判据＝状态机＋上限；非目标＝不引入每会话常驻线程）
 
 - [ ] ZA-017（FR-774／818）G 域计划与 Goal：计划模式软引导、计划审批边界、Goal 设置／替换／恢复、

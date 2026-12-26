@@ -2096,6 +2096,9 @@ msgstr "চ্যাট: কোনো সেশন নির্বাচিত �
 msgid "tui.chat.status.not_supported"
 msgstr "চ্যাট: এক্সিকিউটর সংযুক্ত নয় (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "সাবএজেন্ট সম্পন্ন; স্বয়ংক্রিয়ভাবে চলছে"
+
 msgid "tui.chat.tool.output"
 msgstr "আউটপুট: {output}"
 

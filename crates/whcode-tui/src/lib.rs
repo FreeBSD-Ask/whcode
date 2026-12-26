@@ -233,6 +233,12 @@ pub trait ChatExecutor: Send + Sync {
     ///
     /// 父会话不存在、选区为空或存储失败时返回 [`WhError`]。
     fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError>;
+
+    /// 子代理完成通知（z.F.025／FR-819）：事件循环空闲时取走，自动继续一轮
+    /// （上游 `<task-notification>` 唤醒语义）；默认空＝该执行器不派发子代理。
+    fn subagent_notifications(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// 后台线程 → 界面线程的消息（delta 通道；有损）。
@@ -2233,6 +2239,21 @@ impl<'a> LoopCore<'a> {
             let pending_id = pending.as_ref().map(|card| card.id.clone());
             if pending_id != current_id {
                 self.chat.approval_card = pending;
+                dirty = true;
+            }
+        }
+        // 子代理完成唤醒（z.F.025／FR-819）：空闲时取走 `<task-notification>` 并自动继续
+        // 一轮（上游语义）；turn 运行中不打断，通知留在队列下一 tick 再取。
+        if !self.chat.turn_running
+            && let Some(executor) = self.chat_executor.clone()
+        {
+            let notes = executor.subagent_notifications();
+            if !notes.is_empty() {
+                self.status = self
+                    .texts
+                    .resolve("tui.chat.status.subagent_wake")
+                    .to_string();
+                self.chat_submit(&notes.join("\n"));
                 dirty = true;
             }
         }

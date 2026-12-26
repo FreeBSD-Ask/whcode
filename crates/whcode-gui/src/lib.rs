@@ -295,6 +295,12 @@ pub trait GuiLlmExecutor: Send + Sync {
     /// 父会话不存在、选区为空或存储失败时返回 [`WhError`]。
     fn side_session(&self, parent_session_id: &str, objective: &str) -> Result<String, WhError>;
 
+    /// 子代理完成通知（z.F.025／FR-819）：界面空闲时取走，自动继续一轮
+    /// （上游 `<task-notification>` 唤醒语义）；默认空＝该执行器不派发子代理。
+    fn subagent_notifications(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// 可选剖面名清单（注册表顺序；对话视图显示与默认选择用）。
     fn profiles(&self) -> Vec<String>;
 
@@ -3782,6 +3788,18 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 }
                 // T447：回合结束后按入队顺序执行等待的目标命令（保序，不丢弃）。
                 state.drain_pending_goals();
+                // 子代理完成唤醒（z.F.025／FR-819）：空闲且无待执行目标命令时，
+                // 取走 `<task-notification>` 并自动继续一轮（上游语义）。
+                if state.pending_goal.is_empty()
+                    && !state.turn_running
+                    && let Some(llm) = state.llm.clone()
+                {
+                    let notes = llm.subagent_notifications();
+                    if !notes.is_empty() {
+                        state.chat_input = notes.join("\n");
+                        return chat_submit(state);
+                    }
+                }
             }
             Message::Resized(size) => state.apply_window_size(size),
             // 命令面板开关与浏览不触库（T444）；执行类消息在冻结门内显式提示忙碌。

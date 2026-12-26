@@ -419,7 +419,8 @@ fn llm_command(
     // LSP 执行器（P5.3b／ADR-078）：未配置 `.whcode/lsp.json` 为 None；坏配置显式失败。
     let lsp = crate::lsp_tool::build_executor(workspace)?;
     let context = whcode_app::llm::LlmContext {
-        subagents: false,
+        // 子代理（z.F.025／FR-749）：CUI 一次进程内同步 join（见 `llm run` 的派发块）。
+        subagents: true,
         registry: registry.as_ref(),
         registry_error: registry_error.as_deref(),
         factory: &factory,
@@ -550,8 +551,71 @@ fn llm_command(
             let outcome = whcode_app::turn::run_turn_with_approval(
                 &mut conn, policy, actor, &context, &request, None, None, &mut gate, now,
             )?;
+            // 子代理（z.F.025／026／FR-749／819）：CUI 是**一次性命令**——退出前同步 join
+            // 子代理 turn（无空闲唤醒的常驻循环，登记为 CUI 形态差异）；子 turn 自身
+            // depth=1，不再递归派生；写类 ask 无应答者 ⇒ fail-closed。
+            let mut subagents: Vec<String> = Vec::new();
+            for spawn in &outcome.subagent_spawns {
+                let child =
+                    crate::serve::subagent_session_id(&spawn.parent_session, &spawn.subagent_id);
+                let state = match crate::serve::ensure_subagent_session(
+                    &conn,
+                    &spawn.parent_session,
+                    &spawn.subagent_id,
+                ) {
+                    Ok(_) => {
+                        let sub_request = whcode_app::turn::TurnRequest {
+                            session_id: child.clone(),
+                            provider: spawn.provider.clone(),
+                            prompt: spawn.prompt.clone(),
+                            model: None,
+                            max_tokens: None,
+                            thinking_level: None,
+                            request_id: None,
+                            iterations_limit: spawn.iterations_limit,
+                            budget_tokens: None,
+                            workspace_root: Some(workspace.to_path_buf()),
+                            depth: 1,
+                            steer: None,
+                            attachments: Vec::new(),
+                            client_id: None,
+                            tool_search: false,
+                            replacement_kind: None,
+                        };
+                        let mut sub_gate = whcode_app::approval::ApprovalGate::for_store(
+                            actor.id.clone(),
+                            whcode_app::approval::ApprovalPolicy::new(
+                                whcode_domain::approval::ApprovalRule::Allow,
+                                whcode_domain::approval::ApprovalRule::Ask,
+                            ),
+                            None,
+                            0,
+                        );
+                        match whcode_app::turn::run_turn_with_approval(
+                            &mut conn,
+                            policy,
+                            actor,
+                            &context,
+                            &sub_request,
+                            None,
+                            None,
+                            &mut sub_gate,
+                            now_ms(),
+                        ) {
+                            Ok(_) => "completed",
+                            Err(_) => "failed",
+                        }
+                    }
+                    Err(_) => "failed",
+                };
+                if let Err(err) = crate::subagent_runtime::write_terminal(&mut conn, spawn, state) {
+                    eprintln!("子代理终态落父会话失败（{}）：{err}", spawn.subagent_id);
+                }
+                subagents.push(format!("{} {state} ({child})", spawn.subagent_id));
+            }
             let mut value = serde_json::to_value(&outcome)
                 .map_err(|err| WhError::internal(format!("LLM 结果序列化失败：{err}")))?;
+            value["subagents"] = json!(subagents);
             value["trace_level"] = json!(trace_level.as_str());
             // 人读输出：正文 + 稳定键值摘要（数据字段不翻译，FR-615 口径）。
             let human = format!(

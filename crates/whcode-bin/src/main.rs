@@ -31,6 +31,7 @@ mod share_source;
 mod shell_tool;
 mod store_source;
 mod subagent_models;
+mod subagent_runtime;
 mod tls;
 mod tool_call_text;
 mod ui_settings;

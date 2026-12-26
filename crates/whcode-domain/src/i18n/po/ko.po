@@ -2096,6 +2096,9 @@ msgstr "채팅: 세션 미선택(세션 뷰에서 j/k)"
 msgid "tui.chat.status.not_supported"
 msgstr "채팅: 실행기 미연결(not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "서브에이전트 완료, 자동으로 계속"
+
 msgid "tui.chat.tool.output"
 msgstr "출력: {output}"
 

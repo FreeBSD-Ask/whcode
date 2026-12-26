@@ -46,10 +46,10 @@
 | D 分叉回滚 | Goal 分叉状态 | `docs/chat/goal-session-fork-state.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 分叉为共享 store 原语：子会话继承分叉点之前的 goal 状态与已封闭 verifier；父会话之后的目标／验证不入子会话（`fork_inherits_goal_and_closed_verifications_but_not_later_parent_changes` 测）；tui: 同共享分叉原语（`F` 键 → `SessionFork`）；子会话继承 goal 状态；gui: 同共享分叉原语（`OpMode::SessionFork`）；子会话继承 goal 状态；web: 同共享分叉原语（`POST /api/sessions/fork`）；子会话继承 goal 状态 | 无 | 无 | FR-818／T447 | Goal 协议变化 | 对齐 |
 | E 上下文 | 上下文窗口徽标与缓存命中 | `docs/ui/model-provider-context-window-badge.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `context budget` 输出预算／已用／条目／截断原因／游标＋`cache_hit` 行（`usage_anchor` 实测；读失败与未报告分开显式）；tui: Chat 顶栏徽标（准备层与 turn 收口读 `ViewId::Context` 快照 `context_summary`：已用／预算 token、缓存命中、截断）；Context 视图摘要同源；gui: 对话底栏徽标（`prepare` 取 `ViewId::Context` 快照 `context_summary`）＋设置页用量区 `cache_hit` 列（未报告显式 `unreported`）；web: `chat.js` 读 `/api/context` 显示已用／预算 token、按角色组成分解、截断与缓存命中（未报告显式，不伪造 0%） | 无 | 无 | FR-816／T445／Check 517 | 用量协议变化 | 对齐 |
 | E 上下文 | 用量与配额面板 | `docs/coding-plan-context-usage.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: 原生 GUI `panels` 用量区读 `usage_anchor`（实测 token／字符比与 `cache_hit` 列，无锚点显空）；配额面板无供应商数据源，登记缺口（未取得，不伪造数值） | 无 | B-V7-MIGRATE | FR-816／T445 | 供应商用量变化 | 对齐 |
-| F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-749 | 子代理协议变化 | 对齐 |
-| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-819／T448／Check 520 | 后台语义变化 | 对齐 |
-| F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-built-in-colors.md`、`docs/ui/subagents-tool-badge.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-819／T448 | UI 规范变化 | 对齐 |
-| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-826／T455／Check 527 | 并发模型变化 | 对齐 |
+| F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `llm run` 对模型暴露 `spawn_subagent`；主 turn 结束后同步 join 子 turn（同型子会话 `subagent:<parent>:<id>`，depth=1 不递归），结果入 JSON `subagents` 行与人读输出；tui: `with_subagents` 使工具目录对模型可见；turn 结束由 `SubagentRuntime` 按有界槽位派发子 turn；gui: 复用同一执行器（`TuiLlmExecutor`），派生路径与 TUI 相同（`subagent_runtime`）；web: serve 循环 turn 边界消费 `subagent_spawns`（ADR-111 §2.3），`with_subagents` 使工具可见 | 无 | 无 | 既有 FR-749 | 子代理协议变化 | 对齐 |
+| F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 部分 | 部分 | 已对齐 | 已对齐 | 已对齐 | cui: 一次性命令在退出前同步 join（有意差异：无空闲唤醒的常驻循环）；tui: worker 有界；完成写父会话 `ToolCallFinished` 终态并把 `<task-notification>` 入有界通知队列，事件循环空闲时自动继续一轮；gui: 同 TUI：`Message::ChatDone` 尾段取通知并自动提交一轮；turn 运行中不抢占；web: serve 循环在连接空闲时 join 完成 worker 并升级父会话终态（既有） | 无 | P3-END-REGISTER | FR-819／T448／Check 520 | 后台语义变化 | 对齐 |
+| F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-built-in-colors.md`、`docs/ui/subagents-tool-badge.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `llm run` 输出 `subagents` 行（`id 状态（子会话）`）与终态事件；tui: `spawn_subagent` 工具卡经 turn 信号渲染，完成经 `ToolCallFinished` 配对；`/api/subagents` 同源 `panels.subagent_runs`；gui: 设置页 `panels` 子代理运行列表（运行中／终态配对）＋spawn 工具卡；web: `GET /api/subagents`（`panels.subagent_runs`）＋事件流工具卡 | 无 | 无 | FR-819／T448 | UI 规范变化 | 对齐 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 同步 join 无并发面；上限经 `SubagentRuntime` 同界生效；tui: 上限可配：`WHCODE_SUBAGENT_MAX_IN_FLIGHT`（1—8，默认 2）；槽位满显式落 `failed` 终态，不排队不累积（NFR-215）；“最大并发数 N”徽标未接；gui: 同 TUI（同一运行时）；在途计数徽标未接；web: serve 仍用全局 `MAX_ACTIVE_TURNS` 上界（运行期可配未接） | 无 | P3-END-REGISTER | FR-826／T455／Check 527 | 并发模型变化 | 对齐 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | 既有 FR-774 | 计划语义变化 | 对齐 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；无边界卡 | 无 | B-V7-MIGRATE | FR-818／T447 | 审批语义变化 | 对齐 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 | cui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；tui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；gui: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面；web: 设置／替换／恢复与只读视图已落；GUI 运行中入队保序、Web `/api/goal`；CUI `session goal` 已接（含验证命令与立即验证）；TUI 未接命令面 | 无 | B-V7-MIGRATE | FR-818／T447 | Goal 协议变化 | 对齐 |
@@ -181,8 +181,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 21、部分 99、缺 15、有意差异 8。
-- 四端单元共 572 格：已对齐 78、部分 40、缺 50、有意差异 27、未登记 241、不适用 136。
+- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 23、部分 97、缺 15、有意差异 8。
+- 四端单元共 572 格：已对齐 89、部分 45、缺 50、有意差异 27、未登记 225、不适用 136。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

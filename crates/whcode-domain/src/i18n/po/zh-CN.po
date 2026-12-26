@@ -2096,6 +2096,9 @@ msgstr "对话：未选择会话（会话视图 j/k 选择）"
 msgid "tui.chat.status.not_supported"
 msgstr "对话：执行器未注入（not_supported）"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "子代理完成，自动继续一轮"
+
 msgid "tui.chat.tool.output"
 msgstr "输出：{output}"
 

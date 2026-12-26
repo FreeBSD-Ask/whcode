@@ -2096,6 +2096,9 @@ msgstr "المحادثة: لم تُختر جلسة (j/k في عرض الجلسا
 msgid "tui.chat.status.not_supported"
 msgstr "المحادثة: المنفّذ غير مثبّت (not_supported)"
 
+msgid "tui.chat.status.subagent_wake"
+msgstr "اكتمل الوكيل الفرعي؛ المتابعة تلقائيًا"
+
 msgid "tui.chat.tool.output"
 msgstr "الإخراج: {output}"
 
