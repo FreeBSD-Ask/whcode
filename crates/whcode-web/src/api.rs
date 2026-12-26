@@ -3200,6 +3200,8 @@ mod tests {
         // v50（z.A.005／FR-810）：Prompt Snapshot 表。`/api/purge` 的 counts 必报此表，
         // 夹具缺表会让清理端点测试直接失败。
         include_str!("../../whcode-store/migrations/0050_session_prompt_snapshot.sql"),
+        // v51（z.A.001／FR-810）：sessions.parent_session_id；会话查询读该列，夹具必须同构。
+        include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
     );
 
     fn migrated() -> Connection {

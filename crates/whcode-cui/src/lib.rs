@@ -56,4 +56,6 @@ pub const TEST_MIGRATIONS: &str = concat!(
     // v50（z.A.005／FR-810）：Prompt Snapshot 表；清理与删除会话路径都要经过它，
     // 夹具不带会让这些路径在前端测试里报“表不存在”。
     include_str!("../../whcode-store/migrations/0050_session_prompt_snapshot.sql"),
+    // v51（z.A.001／FR-810）：sessions.parent_session_id；会话查询读该列，夹具必须同构。
+    include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
 );
