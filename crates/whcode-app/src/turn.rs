@@ -2977,13 +2977,18 @@ fn execute_tool_call(
         // 单命令生效，其余一律 Ask；闸门只负责请求、应答与成对审计。
         let authorized = if tool_call.name == whcode_tools::SHELL_TOOL {
             // arguments 是 JSON 字符串：解析失败按不命中处理（工具层随后会显式拒绝）。
-            let whitelist_ok = shell.is_some_and(|governance| {
-                serde_json::from_str::<serde_json::Value>(&tool_call.arguments)
-                    .ok()
-                    .is_some_and(|arguments| governance.allows(&arguments))
-            });
+            let arguments = serde_json::from_str::<serde_json::Value>(&tool_call.arguments).ok();
+            let whitelist_ok = shell
+                .is_some_and(|governance| arguments.as_ref().is_some_and(|a| governance.allows(a)));
+            // REC-003：命令只读分级只拼进审批展示（display_reason），不参与规则判定——
+            // 分级是情报，不是授权；放宽审批须用户批准 + ADR。
+            let display_hint = arguments
+                .as_ref()
+                .and_then(|arguments| arguments.get("script"))
+                .and_then(serde_json::Value::as_str)
+                .map(whcode_tools::describe_command_risk);
             let rule = gate.shell_rule(whitelist_ok);
-            gate.authorize_shell_with_conn(conn, exec_id, rule, now_ms)
+            gate.authorize_shell_with_conn(conn, exec_id, rule, now_ms, display_hint)
         } else {
             gate.authorize_with_conn(
                 conn,

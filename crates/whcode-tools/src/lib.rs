@@ -13,6 +13,7 @@
 
 pub mod builtins;
 pub mod catalogue;
+pub mod command_risk;
 pub mod lsp;
 pub mod paths;
 pub mod plan;
@@ -31,6 +32,9 @@ pub const MAX_TOOL_OUTPUT_BYTES: usize = 64 * 1024;
 pub use builtins::{
     EDIT_FILE_TOOL, WRITE_FILE_TOOL, default_registry, registry_with_optional_tools,
     registry_with_shell, registry_with_shell_and_lsp, registry_with_turn_tools,
+};
+pub use command_risk::{
+    CommandRisk, classify as classify_command_risk, describe as describe_command_risk,
 };
 pub use lsp::{
     DiagnosticView, LSP_DEFINITION_TOOL, LSP_DIAGNOSTICS_TOOL, LSP_HOVER_TOOL, LSP_REFERENCES_TOOL,

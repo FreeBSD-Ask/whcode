@@ -224,7 +224,18 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   `tool/handlers/apply-patch.ts`。
 - **本仓落点**：`crates/whcode-tools`（shell、patch 相关）。
 - **代价**：中；**风险**：误拒合法只读命令；**回退**：策略表外置为白名单文件，可回退。
-- **批准**：待批。
+- **状态（2026-12-27）**：增量一落地——`whcode-tools::command_risk` 三级分类
+  （`ReadOnly`／`WorkspaceWrite`／`Unknown`）：控制结构一律 `Unknown`；`git` 按子命令与
+  借旗标启动他者的选项细分；`find -delete/-exec`、`sort -o`、`date -s`、`rg --pre` 判写；
+  其它程序按只读／写表分级，拿不准即 `Unknown`。分类**只进审批 `display_reason`**
+  （`authorize_shell_with_conn` 新增 `display_hint` 参数），不改变 ADR-070 的审批姿态——
+  放宽审批须用户批准 + ADR（ADR-142 候选框架）。
+  证据：`command_risk` 7 项单测（只读、写、git 读写分离、借旗标启动、控制结构、未知程序、
+  静态文案不回显）；`whcode-app` 606 项单测全绿（含新测试：展示提示进入 `approval_asked`
+  审计且不改变应答结果）；两 crate `clippy -D warnings` 零告警。
+  待办：统一 patch 解析／应用器（与 edit-file 共用）为增量二；四端审批卡已渲染
+  `display_reason`，无需前端改动。
+- **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-004（ENG，P1）架构约束机器执行
 - **处置**：新增 `architecture.toml`：crate→模块→publicEntrypoints→requires→layers→owner→maxFileLines；

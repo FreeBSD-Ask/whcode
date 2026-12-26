@@ -75,8 +75,9 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   **验收证据形态**：每项 REC 有实施记录与证据；`fmt`／`clippy`／`test` 全绿；回退路径可用。
   **状态（2026-12-27）：部分激活**——REC-002／REC-009 经一手代码复核确认已满足
   （命令 ACK／去重／resync 在 `whcode-app::commands` 与 `whcode-web::broadcast`；身份键
-  ADR-127 `ProjectKey`，无路径键映射），不复做；REC-006 增量一落地（v53 三只读视图＋
-  `whcode-store::usage` 有界入口）；REC-003（只读分级矩阵）待做。证据见 ZRC-007 与
+  ADR-127 `ProjectKey`，无路径键映射），不复做；REC-006 增量一（v53 三只读视图＋
+  `whcode-store::usage` 有界入口）与 REC-003 增量一（`command_risk` 三级分类，只进审批
+  展示）已落地；REC-006 四端展示、REC-003 patch 统一器待做。证据见 ZRC-007 与
   `inventory/approvals.md`。
   （任务认知卡：方向＝把已批准的机制落成代码；目标＝行为可判定；判据＝正反测试与门禁；非目标＝不顺带重构）
 

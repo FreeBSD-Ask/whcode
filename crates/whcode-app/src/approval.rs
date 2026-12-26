@@ -711,7 +711,7 @@ impl<'a> ApprovalGate<'a> {
         scope: SideEffectScope,
         now_ms: u64,
     ) -> Result<ApprovalDecision, WhError> {
-        self.authorize_impl(None, exec_id, tool, scope, now_ms, None)
+        self.authorize_impl(None, exec_id, tool, scope, now_ms, None, None)
     }
 
     /// 生产路径：审计与规则写入使用 turn 自身的工作区连接（见 [`Self::for_store`]）。
@@ -727,7 +727,7 @@ impl<'a> ApprovalGate<'a> {
         scope: SideEffectScope,
         now_ms: u64,
     ) -> Result<ApprovalDecision, WhError> {
-        self.authorize_impl(Some(conn), exec_id, tool, scope, now_ms, None)
+        self.authorize_impl(Some(conn), exec_id, tool, scope, now_ms, None, None)
     }
 
     /// shell 工具的显式规则授权（测试路径，无存储连接）。
@@ -748,12 +748,16 @@ impl<'a> ApprovalGate<'a> {
             SideEffectScope::ProcessSpawn,
             now_ms,
             Some(rule),
+            None,
         )
     }
 
     /// shell 工具的显式规则授权（T290／FR-777／ADR-070 决策 4）：规则由调用方经
     /// [`ApprovalPolicy::shell_rule`] 预先解析（白名单降级发生在规则层，不在闸门内
     /// 重复实现），闸门只负责请求、应答与成对审计。
+    ///
+    /// `display_hint`：REC-003 命令只读分级说明（`whcode_tools::command_risk::describe`），
+    /// 只拼进 `display_reason` 供人阅读，**不参与**规则判定与应答解析。
     ///
     /// # Errors
     ///
@@ -764,6 +768,7 @@ impl<'a> ApprovalGate<'a> {
         exec_id: &str,
         rule: ApprovalRule,
         now_ms: u64,
+        display_hint: Option<String>,
     ) -> Result<ApprovalDecision, WhError> {
         self.authorize_impl(
             Some(conn),
@@ -772,9 +777,14 @@ impl<'a> ApprovalGate<'a> {
             SideEffectScope::ProcessSpawn,
             now_ms,
             Some(rule),
+            display_hint,
         )
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "闸门入口按（连接、执行、工具、范围、时钟、规则、展示提示）平铺；拆结构体只增加调用点噪声"
+    )]
     fn authorize_impl(
         &mut self,
         conn: Option<&duckdb::Connection>,
@@ -783,6 +793,7 @@ impl<'a> ApprovalGate<'a> {
         scope: SideEffectScope,
         now_ms: u64,
         rule_override: Option<ApprovalRule>,
+        display_hint: Option<String>,
     ) -> Result<ApprovalDecision, WhError> {
         let store_sink = if self.store_backed {
             Some(StoreAuditSink::new(conn.ok_or_else(|| {
@@ -819,10 +830,16 @@ impl<'a> ApprovalGate<'a> {
                 request_id: None,
             });
         }
-        let display_reason = match rule {
-            ApprovalRule::Deny => Some("规则 deny：该工具调用直接拒绝（不询问）".to_string()),
-            _ => Some("规则 ask：该工具调用需要人工确认".to_string()),
+        let base = match rule {
+            ApprovalRule::Deny => "规则 deny：该工具调用直接拒绝（不询问）".to_string(),
+            _ => "规则 ask：该工具调用需要人工确认".to_string(),
         };
+        // REC-003：调用方给出的展示提示（shell 命令只读分级）只拼接给用户看，
+        // 不参与规则判定——分级是情报，不是授权。
+        let display_reason = Some(match display_hint {
+            Some(hint) if !hint.trim().is_empty() => format!("{base}；{hint}"),
+            _ => base,
+        });
         let request = self
             .broker
             .request(sink, exec_id, tool, rule, display_reason, now_ms)?;
@@ -1636,6 +1653,36 @@ mod tests {
             ErrorCode::InvalidState,
             "未传连接必须拒绝，不得静默跳过审计"
         );
+    }
+
+    #[test]
+    fn shell_display_hint_reaches_approval_request_without_changing_rule() {
+        let conn = duckdb::Connection::open_in_memory().expect("内存数据库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        let answerer = FixedAnswerer(Some(ApprovalAnswer::Reject));
+        let mut gate = ApprovalGate::for_store(
+            "S-1",
+            policy_with("shell", ApprovalRule::Ask),
+            Some(&answerer),
+            1_000,
+        );
+        let hint = whcode_tools::describe_command_risk("git status");
+        let decision = gate
+            .authorize_shell_with_conn(&conn, "TX-HINT", ApprovalRule::Ask, 9, Some(hint))
+            .expect("判定");
+        assert!(
+            !decision.is_allowed(),
+            "展示提示不得改变应答结果（拒绝就是拒绝）"
+        );
+        let reason: String = conn
+            .query_row(
+                "SELECT CAST(CAST(detail_json AS JSON)->>'$.display_reason' AS VARCHAR)
+                 FROM audit WHERE action = 'approval_asked'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("审计展示理由");
+        assert!(reason.contains("只读"), "展示理由必须含命令分级");
     }
 
     #[test]

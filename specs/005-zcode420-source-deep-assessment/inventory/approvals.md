@@ -97,6 +97,24 @@
   `coherence --phase pre --spec 005` 无反例（见收口批次）。
 - **未达成**：候选转实际修订均未发生（按设计）。
 
+### REC-003 命令只读分级（增量一，2026-12-27）
+
+- **落点**：`crates/whcode-tools/src/command_risk.rs`（新模块，`CommandRisk` 三级＋`classify`
+  ＋`describe`）、`crates/whcode-tools/src/lib.rs`（模块与再导出）、
+  `crates/whcode-app/src/approval.rs`（`authorize_impl` 增 `display_hint`；
+  `authorize_shell_with_conn` 增参数；提示只拼进 `display_reason`）、
+  `crates/whcode-app/src/turn.rs`（解析一次 arguments，分类结果作展示提示传入）。
+- **口径**：分类是情报不是授权——不授予、不跳过任何审批，ADR-070 姿态不变；放宽审批须
+  用户批准 + ADR（ADR-142 候选框架）。`describe` 返回静态文案，不回显脚本，避免把用户
+  输入带进审计文本。
+- **证据（2026-12-27 本机实跑）**：`command_risk` 7 项单测通过；`whcode-app` 606 项单测
+  全绿（新增 `shell_display_hint_reaches_approval_request_without_changing_rule`：审计
+  `approval_asked.display_reason` 含分级文案，拒绝应答不被提示改变）；
+  `clippy --all-targets -D warnings`（tools、app）零告警。
+- **未达成**：统一 patch 解析／应用器（增量二）；`WorkspaceWrite` 之外的系统级写入
+  （如 `date -s`）目前归工作区写，语义偏宽，后续可细分；CI 未实跑（ADR-037 登记缺口）。
+- **回退**：删除 `display_hint` 参数与 turn.rs 传入即恢复（分类模块可保留为纯函数）。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
