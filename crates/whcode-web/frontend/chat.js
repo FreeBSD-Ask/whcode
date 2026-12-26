@@ -781,7 +781,11 @@ const renderContextBadge = (payload) => {
 const loadContextBadge = async () => {
   if (!session) return;
   try {
-    const response = await fetch(sameOrigin(apiUrl("/api/context", { session })));
+    // 同源只读（z.E.023）：固定路径 `/api/context`＋`apiUrl` 参数正则校验（session ≤128、
+    // 仅 [A-Za-z0-9_.-]）＋`sameOrigin` origin 断言＋`redirect: "error"` 不跟随重定向。
+    // 目标恒为本站点同源，不是用户提供的任意 URL（非 SSRF）。
+    const target = sameOrigin(apiUrl("/api/context", { session }));
+    const response = await fetch(target, { redirect: "error" });
     if (!response.ok) return;
     renderContextBadge(await response.json());
   } catch {
