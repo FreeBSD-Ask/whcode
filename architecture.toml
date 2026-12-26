@@ -1,6 +1,6 @@
 # 仓库架构约束（REC-004／005，2026-12-27）。
-# 单一事实源：`whcode-xtask arch-check` 按本文件校验。新增 crate、依赖边或文件行数上限
-# 必须先改本文件并提交；门禁按声明与磁盘事实双向对账，漂移即失败。
+# 单一事实源：`whcode-xtask arch-check` 按本文件校验。新增 crate、依赖边、行数上限或
+# 公开函数上限必须先改本文件并提交；门禁按声明与磁盘事实双向对账，漂移即失败。
 # 依赖口径：requires 为 crate 级依赖声明，必须与对应 Cargo.toml 的 [dependencies] 中
 # whcode-* 键集合一致（门禁从 Cargo.toml 读取实际依赖并与本声明对账）。
 # requires 数组必须写在同一行（手写子集解析不支持跨行数组）。
@@ -10,6 +10,8 @@ schema_version = 1
 [global]
 # 源文件（src/**/*.rs 与 build.rs）行数上限；单个 crate 可用 max_file_lines 覆盖。
 max_file_lines = 6000
+# 单文件公开函数（pub fn / pub async fn）上限；删除本键即关闭该判定。
+max_public_methods = 24
 # 为 false 时 crates/ 下未声明的目录不判失败（迁移期）；当前为 true：未登记即失败。
 managed_only = true
 
@@ -136,3 +138,14 @@ review = "REC-002 落地或该文件再增 1000 行即复审"
 path = "crates/whcode-web/src/api.rs"
 reason = "Web API 路由集中，待按 REC-002 拆分后再收窄"
 review = "REC-002 落地或该文件再增 1000 行即复审"
+
+# 公开函数超限的存量豁免（随 max_public_methods 生效）。
+[[exception]]
+path = "crates/whcode-app/src/approval.rs"
+reason = "审批面集中，待按 REC-002 拆分命令面后再收窄"
+review = "REC-002 落地或该文件公开函数再增即复审"
+
+[[exception]]
+path = "crates/whcode-app/src/remote.rs"
+reason = "远程面集中，待 REC-009 落地身份隔离后拆分"
+review = "REC-009 落地或该文件公开函数再增即复审"

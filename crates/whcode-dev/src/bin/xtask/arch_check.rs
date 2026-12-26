@@ -32,6 +32,8 @@ struct ExceptionDecl {
 struct Policy {
     schema_version: u32,
     max_file_lines: usize,
+    /// 单文件公开函数上限；缺省表示不检查（`[global]` 未声明该键）。
+    max_public_methods: Option<usize>,
     managed_only: bool,
     crates: Vec<CrateDecl>,
     exceptions: Vec<ExceptionDecl>,
@@ -196,6 +198,7 @@ fn parse_policy(text: &str) -> Result<Policy, String> {
             },
             Some("global") => match key {
                 "max_file_lines" => policy.max_file_lines = as_usize(value)?,
+                "max_public_methods" => policy.max_public_methods = Some(as_usize(value)?),
                 "managed_only" => policy.managed_only = as_bool(value)?,
                 other => return Err(format!("第 {lineno} 行 [global] 未知键 {other}")),
             },
@@ -285,10 +288,14 @@ fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn count_lines(path: &Path) -> usize {
-    std::fs::read_to_string(path)
-        .map(|text| text.lines().count())
-        .unwrap_or(0)
+/// 统计文件内公开函数数（`pub fn` 与 `pub async fn`），用于模块级复杂度门禁。
+fn count_public_functions(text: &str) -> usize {
+    text.lines()
+        .filter(|line| {
+            let trimmed = line.trim_start();
+            trimmed.starts_with("pub fn ") || trimmed.starts_with("pub async fn ")
+        })
+        .count()
 }
 
 /// 相对仓库根、正斜杠分隔的路径（用于输出与豁免匹配同形）。
@@ -460,14 +467,28 @@ pub fn gate_arch_check(root: &Path, verbose: bool) -> Result<i32, String> {
         let mut files = Vec::new();
         source_files(crate_dir, &mut files);
         let file_count = files.len();
+        let method_limit = policy.max_public_methods;
         let mut max_lines = 0_usize;
         for file in files {
-            let lines = count_lines(&file);
+            let text = std::fs::read_to_string(&file).unwrap_or_default();
+            let lines = text.lines().count();
             max_lines = max_lines.max(lines);
-            if lines <= limit {
+            let rel = relative(root, &file);
+            let mut over: Vec<String> = Vec::new();
+            if lines > limit {
+                over.push(format!("FAIL: {rel} {lines} 行超过上限 {limit}"));
+            }
+            if let Some(cap) = method_limit {
+                let public_functions = count_public_functions(&text);
+                if public_functions > cap {
+                    over.push(format!(
+                        "FAIL: {rel} 公开函数 {public_functions} 个超过上限 {cap}"
+                    ));
+                }
+            }
+            if over.is_empty() {
                 continue;
             }
-            let rel = relative(root, &file);
             let matched = policy
                 .exceptions
                 .iter()
@@ -475,16 +496,15 @@ pub fn gate_arch_check(root: &Path, verbose: bool) -> Result<i32, String> {
                     rel == exception.path || rel.starts_with(&format!("{}/", exception.path))
                 })
                 .map(|exception| exception.path.clone());
-            match matched {
-                Some(path) => {
-                    used_exceptions.insert(path);
-                }
-                None => file_violations.push(format!("FAIL: {rel} {lines} 行超过上限 {limit}")),
+            if let Some(path) = matched {
+                used_exceptions.insert(path);
+                continue;
             }
+            file_violations.extend(over);
         }
         if verbose {
             println!(
-                "INFO {} 源文件 {file_count} 个，最大 {max_lines} 行（上限 {limit}）",
+                "INFO {} 源文件 {file_count} 个，最大 {max_lines} 行（行上限 {limit}）",
                 entry.id
             );
         }
@@ -508,8 +528,12 @@ pub fn gate_arch_check(root: &Path, verbose: bool) -> Result<i32, String> {
     }
 
     if violations.is_empty() {
+        let methods = match policy.max_public_methods {
+            Some(cap) => format!("、{cap} 公开函数上限"),
+            None => String::new(),
+        };
         println!(
-            "arch-check: OK（{} crate、{} 文件上限、{} 条豁免）",
+            "arch-check: OK（{} crate、{} 行上限{methods}、{} 条豁免）",
             policy.crates.len(),
             policy.max_file_lines,
             policy.exceptions.len()
@@ -560,6 +584,12 @@ mod tests {
     fn rejects_single_crate_table() {
         let text = "[crate]\nid = \"a\"\n";
         assert!(parse_policy(text).is_err());
+    }
+
+    #[test]
+    fn counts_public_functions_only() {
+        let text = "pub fn a() {}\npub async fn b() {}\nfn c() {}\npub(crate) fn d() {}\n";
+        assert_eq!(count_public_functions(text), 2);
     }
 
     #[test]
@@ -625,6 +655,53 @@ mod tests {
         .expect("写策略");
         let code = gate_arch_check(&dir, false).expect("门禁");
         assert_eq!(code, 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn gate_flags_public_method_overflow_and_accepts_exception() {
+        let dir = std::env::temp_dir().join(format!("whcode-arch-methods-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
+        std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
+        std::fs::write(
+            dir.join("crates/alpha/src/lib.rs"),
+            "pub fn a() {}\npub fn b() {}\npub fn c() {}\n",
+        )
+        .expect("写源码");
+        let base = "schema_version = 1\n[global]\nmax_file_lines = 6000\nmax_public_methods = 2\n\
+            managed_only = true\n\n\
+            [[crate]]\nid = \"alpha\"\nmanifest = \"crates/alpha/Cargo.toml\"\nowner = \"core\"\nrequires = []\n";
+        std::fs::write(dir.join("architecture.toml"), base).expect("写策略");
+        let code = gate_arch_check(&dir, false).expect("门禁");
+        assert_eq!(code, 1, "公开函数超限必须失败");
+
+        let exempted = format!(
+            "{base}\n[[exception]]\npath = \"crates/alpha/src/lib.rs\"\nreason = \"拆分中\"\nreview = \"复审触发\"\n"
+        );
+        std::fs::write(dir.join("architecture.toml"), exempted).expect("写豁免策略");
+        let code = gate_arch_check(&dir, false).expect("门禁");
+        assert_eq!(code, 0, "豁免命中后通过");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn gate_flags_stale_exception() {
+        let dir = std::env::temp_dir().join(format!("whcode-arch-stale-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
+        std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
+        std::fs::write(dir.join("crates/alpha/src/lib.rs"), "pub fn a() {}\n").expect("写源码");
+        std::fs::write(
+            dir.join("architecture.toml"),
+            "schema_version = 1\n[global]\nmax_file_lines = 6000\nmax_public_methods = 2\n\
+             managed_only = true\n\n\
+             [[crate]]\nid = \"alpha\"\nmanifest = \"crates/alpha/Cargo.toml\"\nowner = \"core\"\nrequires = []\n\
+             \n[[exception]]\npath = \"crates/alpha/src/lib.rs\"\nreason = \"拆分中\"\nreview = \"复审触发\"\n",
+        )
+        .expect("写策略");
+        let code = gate_arch_check(&dir, false).expect("门禁");
+        assert_eq!(code, 1, "未命中的豁免判陈旧");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

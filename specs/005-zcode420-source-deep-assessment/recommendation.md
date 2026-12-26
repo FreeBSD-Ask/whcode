@@ -234,11 +234,15 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   架构检查先于改模块）。
 - **本仓落点**：`crates/whcode-dev`、`crates/*/src/**`、新 `architecture.toml`。
 - **代价**：中（一次性登记存量模块）；**风险**：误报阻断开发；**回退**：先 warn 后 deny。
-- **状态（2026-12-27）**：首个增量已落地并通过（`architecture.toml` ＋ `whcode-xtask arch-check`，
-  17 crate 依赖双向对账／禁环／6000 行上限／4 条豁免；单测 9 项、`clippy -D warnings`、`docs-style`、
-  `eol`、`layout` 通过；实跑 `OK（17 crate、6000 文件上限、4 条豁免）`）。
+- **状态（2026-12-27）**：两个增量已落地并通过。增量一：`architecture.toml` ＋
+  `whcode-xtask arch-check`，17 crate 依赖双向对账／禁环／6000 行上限／4 条行数豁免。
+  增量二：`max_public_methods = 24` 公开函数上限（本仓分布：301 文件 ≤12、22 文件 13—24、
+  4 文件 25—40、0 文件 >40），2 条方法豁免（approval 36、remote 31）；同时修正豁免语义——
+  豁免只在文件**实际超限**时认账，未命中即判陈旧（原实现先匹配后判限，陈旧检测失效）。
+  证据：单测 12 项（含公开函数超限负向、豁免命中、陈旧豁免）、`clippy -D warnings`、
+  `docs-style`、`eol`、`layout` 通过；实跑 `OK（17 crate、6000 行上限、24 公开函数上限、6 条豁免）`。
   模块级 `publicEntrypoints`／`layers` 为本批后续增量；证据见 `inventory/approvals.md`。
-- **批准**：待批。
+- **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-005（ENG，P2）测试分层与 E2E
 - **处置**：新增端到端场景：会话创建与恢复、工具执行与审批、压缩、分叉、steer 背压、投影迟到帧；

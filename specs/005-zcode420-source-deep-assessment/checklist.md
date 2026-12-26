@@ -20,7 +20,7 @@
 
 - [ ] ZRC-007: [missing] 已批准的机制移植与协议对齐 REC 全部落地；每项有正反测试与回退路径；`fmt`／`clippy`／`test` 全绿（来源：Task ZR-007，FR-809）
 - [ ] ZRC-008: [missing] 已批准的设计系统 REC 落地；角色表单一事实源；四端消费同一表；六套精确色值不变；`frontend-budget` 通过（来源：Task ZR-008，FR-809）
-- [ ] ZRC-009: [present] 已批准的工程改进 REC 落地；工具与门禁可重复；`python-inventory` 与 `toolchain-no-python` 通过；CI 未运行登记缺口（来源：Task ZR-009，FR-828）——REC-004 首个增量（`architecture.toml` ＋`whcode-xtask arch-check`）2026-12-27 落地：17 crate 依赖双向对账通过、无环、文件行数上限 6000 与 4 条豁免全部生效；单测 9 项、`clippy -D warnings`、`docs-style`、`eol`、`whcode-tests --test layout` 通过；`arch-check` 实跑输出“OK（17 crate、6000 文件上限、4 条豁免）”；CI 未运行按 ADR-037 登记缺口；REC-005／REC-010 未落地，故本 Check 未勾选
+- [ ] ZRC-009: [present] 已批准的工程改进 REC 落地；工具与门禁可重复；`python-inventory` 与 `toolchain-no-python` 通过；CI 未运行登记缺口（来源：Task ZR-009，FR-828）——REC-004 两个增量 2026-12-27 落地：（一）`architecture.toml` ＋`whcode-xtask arch-check`，17 crate 依赖双向对账、无环、行上限 6000、4 条行数豁免；（二）`max_public_methods = 24` 公开函数上限、2 条方法豁免（approval 36、remote 31），并修正豁免语义为“实际超限才认账，未命中判陈旧”。单测 12 项、`clippy -D warnings`、`docs-style`、`eol`、`whcode-tests --test layout` 通过；`arch-check` 实跑输出“OK（17 crate、6000 行上限、24 公开函数上限、6 条豁免）”；CI 未运行按 ADR-037 登记缺口；REC-005／REC-010 未落地，故本 Check 未勾选
 - [ ] ZRC-010: [missing] 已批准的 004 重开建议落地；004 三门禁与 `ui-matrix check` 通过；未批准面保持原状；每面有批准记录（来源：Task ZR-010，FR-809）
 - [ ] ZRC-011: [missing] 已批准的公理或平台边界提案有 ADR；`adr-limits` 与 `coherence --phase pre` 通过；未批准提案不改公理（来源：Task ZR-011，FR-809）
 - [ ] ZRC-012: [missing] 全量门禁与证据归档完成；`coherence end --strict` 通过；CHANGELOG 与指南同步；未取得项登记（来源：Task ZR-012，FR-809）

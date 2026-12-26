@@ -35,6 +35,21 @@
 - **未达成**：模块级 `publicEntrypoints`／`layers` 判定为后续增量；CI 未实跑（按 ADR-037 登记缺口）。
 - **回退**：删除 `architecture.toml`、`arch_check.rs` 与 xtask 注册即可恢复；豁免与上限均可调。
 
+#### 增量二：公开函数上限与豁免语义修正（2026-12-27）
+
+- **落点**：同增量一的三个文件；`architecture.toml` 新增 `[global] max_public_methods = 24`
+  与 2 条方法豁免（`crates/whcode-app/src/approval.rs` 36 个、`crates/whcode-app/src/remote.rs`
+  31 个）。
+- **分布实测**（`grep -cE '^\s*pub (async )?fn '`）：301 文件 ≤12、22 文件 13—24、4 文件
+  25—40、0 文件 >40；`cert.rs` 与 `web/api.rs` 各恰为 24，不超限（`cert.rs` 原登记豁免因此删除）。
+- **语义修正**：原实现先匹配豁免再判限额，导致任何被豁免文件都被视为“命中”，陈旧检测失效；
+  改为先判超限、命中豁免才记 use，未命中的豁免判“陈旧”失败（负向测试 `gate_flags_stale_exception`）。
+- **证据（2026-12-27 本机实跑）**：单测 12 项通过（新增公开函数超限负向、豁免命中、陈旧豁免）；
+  `cargo clippy --locked -p whcode-dev --bin whcode-xtask -- -D warnings` 零告警；
+  `arch-check` 实跑输出 `arch-check: OK（17 crate、6000 行上限、24 公开函数上限、6 条豁免）`。
+- **未达成**：模块级 `publicEntrypoints`／`layers` 仍为后续增量；CI 未实跑（ADR-037 登记缺口）。
+- **回退**：删除 `max_public_methods` 键即关闭该判定；删除方法豁免须同时把对应文件降回 ≤24。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
