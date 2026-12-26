@@ -13,6 +13,20 @@
 
 ### 变更
 
+- **ZCode 4.2.0 源码级研判落地（2026-12-27，005 建议书 P1 增量；REC-003／004／006／011）**：
+  - **用量事实**：schema v53 增 `model_usage`／`tool_usage`／`turn_usage` 三个**只读视图**
+    （事实源是 `events`，不物化、无写通点，可重放）；`whcode-store::usage` 四个有界读取
+    入口；`whcode_app::usage::usage_report` 四端同源映射与 `GET /api/usage` 只读端点
+    （合计＋最近 turn，有界，缺参显式报错）。视图不计数 `TABLE_COUNT`、不随导出迁移、
+    不进入清理清单。
+  - **命令只读分级**：`whcode-tools::command_risk` 三级分类（只读／工作区写／未识别）——
+    `git` 按子命令细分、借旗标启动他者判未识别；结果只进审批 `display_reason`，
+    **不改变** ADR-070 的审批姿态（放宽须用户批准 + ADR）。
+  - **架构约束机器执行**：根 `architecture.toml` ＋ `whcode-xtask arch-check`：17 crate
+    依赖双向对账、依赖图禁环、源文件行上限 6000、公开函数上限 24，豁免必须带
+    reason／review 且须命中现行违规；修正原实现“先匹配豁免后判限额”使陈旧检测失效的缺陷。
+  - **边界登记**：ADR-142 登记五项公理／平台边界候选（平台扩容、扩展进程、用量视图升
+    物化、成本估算列、004 重开改判）与触发条件，不修订任何现行条款。
 - **工具链铁律与全仓升级（2026-12-26，ADR-141／ADR-069 追加修订，用户指令）**：
   - **铁律**（ADR-141，公理 `COH-A4-04`，门禁 `whcode-xtask toolchain-llvm-only`）：Windows 构建链
     全部环节只用 LLVM 系列（rustc gnullvm ＋ llvm-mingw 的 clang／lld／llvm-ar），GNU 组件零容忍；
