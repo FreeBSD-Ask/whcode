@@ -1,7 +1,9 @@
 # 面级规格卡（A—D）
 
-- 依据：`docs/matrices/ui-surface-registry.toml`（143 面单一事实源；2026-12-26 补入 20 面）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
-- 卡片由登记表机械展开；处置建议按 D-004-01／D-004-04 与逐面批准规则给出，未批准前不得实施。
+- 依据：`docs/matrices/ui-surface-registry.toml`（2026-12-22 盘点时的 123 面）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
+- 卡片由登记表机械展开（123 面盘点快照）；处置建议按 D-004-01／D-004-04 与逐面批准规则给出，未批准前不得实施。
+- 2026-12-26 补入的 20 个上游独立 UI 面以 `inventory/disposition-proposal.md` 的补入行为准，规格卡随 P2 实施补；
+  四端状态与处置以登记表与矩阵为唯一事实源，本卡片不回填。
 - 四端顺序：CUI／TUI／GUI／Web。上游证据已逐条核验；标 `[待验证路径]` 者在 4.2.0 克隆中未找到。
 
 | 面 ID | 面 | 上游证据 | 四端 | 状态 | 缺什么 | 建议处置 | 目标 FR／批次 | 风险与待验证 |

@@ -1,7 +1,9 @@
 # 面级规格卡（K—P）
 
-- 依据：`docs/matrices/ui-surface-registry.toml`（143 面单一事实源；2026-12-26 补入 20 面）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
-- 卡片由登记表机械展开；处置建议按 D-004-01／D-004-04 与逐面批准规则给出，未批准前不得实施。
+- 依据：`docs/matrices/ui-surface-registry.toml`（2026-12-22 盘点时的 123 面）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
+- 卡片由登记表机械展开（123 面盘点快照）；处置建议按 D-004-01／D-004-04 与逐面批准规则给出，未批准前不得实施。
+- 2026-12-26 补入的 20 个上游独立 UI 面以 `inventory/disposition-proposal.md` 的补入行为准，规格卡随 P2 实施补；
+  四端状态与处置以登记表与矩阵为唯一事实源，本卡片不回填。
 - 四端顺序：CUI／TUI／GUI／Web。上游证据已逐条核验；标 `[待验证路径]` 者在 4.2.0 克隆中未找到。
 
 | 面 ID | 面 | 上游证据 | 四端 | 状态 | 缺什么 | 建议处置 | 目标 FR／批次 | 风险与待验证 |
@@ -34,24 +36,24 @@
 | `z.M.071` | 登录与引导 | `docs/ui/login-page.md` | 有意差异／有意差异／有意差异／有意差异 | 有意差异 | 无（已对齐，仅回归） | 重判：保留差异需批准 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准；ZA-023 | 缺批次 |
 | `z.M.072` | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | 不适用／不适用／未登记／不适用 | 部分 | 端未登记 | 补齐（对齐） | FR-814／T443／Check 515；ZA-023 | 端状态待登记 |
 | `z.M.073` | 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-815／T444／Check 516；ZA-023 | 端状态待登记 |
-| `z.M.074` | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`windows-caption-menu-button.md` | 缺／缺／缺／缺 | 缺 | 端缺 | 补齐（对齐）；铁律限制则转底层或差异 | FR-814／T443／Check 515；ZA-023 | 缺批次 |
-| `z.M.075` | 虚拟滚动与回到底部 | `docs/ui/chat-virtual-scroll.md`、`chat-scroll-bottom-pinning.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
+| `z.M.074` | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`docs/ui/windows-caption-menu-button.md` | 缺／缺／缺／缺 | 缺 | 端缺 | 补齐（对齐）；铁律限制则转底层或差异 | FR-814／T443／Check 515；ZA-023 | 缺批次 |
+| `z.M.075` | 虚拟滚动与回到底部 | `docs/ui/chat-virtual-scroll.md`、`docs/ui/chat-scroll-bottom-pinning.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
 | `z.M.076` | 消息操作（重试／分叉／编辑重跑） | `docs/ui/chat-user-message-retry.md`、`docs/chat/assistant-latest-part-actions.md` | 未登记／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
 | `z.M.077` | 流式 markdown 与代码块 | `docs/chat/assistant-streaming-text-rendering.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
 | `z.M.078` | Mermaid 与表格滚动 | `docs/chat/mermaid-rendering.md`、`docs/markdown-table-scroll-mode-toggle.md` | 缺／缺／缺／缺 | 缺 | 端缺 | 补齐（对齐）；铁律限制则转底层或差异 | FR-817／T446／Check 518；ZA-023 | 缺批次 |
 | `z.M.079` | 错误横幅 | `docs/chat/error-banner-restore-dismissal.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
-| `z.M.080` | 会话查找 | `docs/ui/chat-find-placement.md`、`task-find-dialog.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-815／T444／Check 516；ZA-023 | 端状态待登记 |
-| `z.M.081` | Composer 附件 | `docs/ui/chat-file-attachments.md`、`chat-long-paste-text-attachment.md` | 已对齐／已对齐／已对齐／已对齐 | 已对齐 | 无（已对齐，仅回归） | 保持并回归 | FR-811／T440／Check 512；FR-833／T463／Check 535；ZA-023 | 缺批次 |
-| `z.M.082` | Composer mention（@ 文件／# 会话） | `docs/ui/mention-panel-layout.md`、`mention-node-tokens.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-811／T440／Check 512；ZA-023 | 端状态待登记 |
+| `z.M.080` | 会话查找 | `docs/ui/chat-find-placement.md`、`docs/ui/task-find-dialog.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-815／T444／Check 516；ZA-023 | 端状态待登记 |
+| `z.M.081` | Composer 附件 | `docs/ui/chat-file-attachments.md`、`docs/ui/chat-long-paste-text-attachment.md` | 已对齐／已对齐／已对齐／已对齐 | 已对齐 | 无（已对齐，仅回归） | 保持并回归 | FR-811／T440／Check 512；FR-833／T463／Check 535；ZA-023 | 缺批次 |
+| `z.M.082` | Composer mention（@ 文件／# 会话） | `docs/ui/mention-panel-layout.md`、`docs/ui/mention-node-tokens.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-811／T440／Check 512；ZA-023 | 端状态待登记 |
 | `z.M.083` | slash 命令目录 | `docs/ui/slash-command-skill-suggestions.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-815／T444／Check 516；ZA-023 | 端状态待登记 |
-| `z.M.084` | 草稿持久化与 prompt 历史 | `docs/ui/composer-text-draft-persistence.md`、`composer-prompt-history.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-811／T440／Check 512；ZA-023 | 端状态待登记 |
-| `z.M.085` | 空态问候与建议提示 | `docs/ui/chat-empty-time-greeting.md`、`conversation-draft-suggested-prompts.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
+| `z.M.084` | 草稿持久化与 prompt 历史 | `docs/ui/composer-text-draft-persistence.md`、`docs/ui/composer-prompt-history.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-811／T440／Check 512；ZA-023 | 端状态待登记 |
+| `z.M.085` | 空态问候与建议提示 | `docs/ui/chat-empty-time-greeting.md`、`docs/ui/conversation-draft-suggested-prompts.md` | 不适用／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-812／T441／Check 513；ZA-023 | 端状态待登记 |
 | `z.M.086` | 任务时间线分组 | `docs/ui/sidebar-task-timeline-groups.md` | 不适用／不适用／未登记／不适用 | 部分 | 端未登记 | 补齐（对齐） | FR-813／T442／Check 514；ZA-023 | 端状态待登记 |
 | `z.M.087` | Markdown／Mermaid 预览 | `docs/ui/markdown-preview-renderers.md` | 不适用／不适用／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-817／T446／Check 518；ZA-023 | 端状态待登记 |
-| `z.M.088` | 设置外壳、二级导航与搜索 | `docs/ui/settings-sidebar-layout.md`、`settings-secondary-navigation.md`、`settings-search-input.md` | 不适用／不适用／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-816／T445／Check 517；ZA-023 | 端状态待登记 |
+| `z.M.088` | 设置外壳、二级导航与搜索 | `docs/ui/settings-sidebar-layout.md`、`docs/ui/settings-secondary-navigation.md`、`docs/ui/settings-search-input.md` | 不适用／不适用／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-816／T445／Check 517；ZA-023 | 端状态待登记 |
 | `z.M.089` | 模型供应商两栏 | `docs/ui/settings-model-provider-two-column-layout.md` | 不适用／不适用／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-816／FR-823／T445；ZA-023 | 端状态待登记 |
 | `z.M.090` | 日志导出 | `docs/ui/sidebar-footer-log-export.md` | 未登记／不适用／不适用／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-825／T454／Check 526；ZA-023 | 端状态待登记 |
-| `z.M.091` | 自动更新与发布说明 | `docs/desktop/auto-update-auto-download-install.md`、`post-update-release-notes.md` | 未登记／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-825／T454／Check 526；ZA-023 | 端状态待登记 |
+| `z.M.091` | 自动更新与发布说明 | `docs/desktop/auto-update-auto-download-install.md`、`docs/desktop/post-update-release-notes.md` | 未登记／未登记／未登记／未登记 | 部分 | 端未登记 | 补齐（对齐） | FR-825／T454／Check 526；ZA-023 | 端状态待登记 |
 | `z.N.092` | 鉴权与 Origin 校验 | `docs/architecture/*` | 未登记／未登记／未登记／未登记 | 已对齐 | 端未登记 | 保持并回归 | 既有 FR-606；ZA-024 | 端状态待登记 |
 | `z.N.093` | 凭据静态加密 | `docs/desktop/*` | 有意差异／有意差异／有意差异／有意差异 | 有意差异 | 无（已对齐，仅回归） | 重判：保留差异需批准 | 差异：ADR-040 结论为不落库；代价：无本地密文库；承担者：用户；复审触发：凭据存储 ADR 修订；ZA-024 | 缺批次 |
 | `z.N.094` | 日志与追踪脱敏 | `docs/monitoring/*` | 未登记／未登记／未登记／未登记 | 已对齐 | 端未登记 | 保持并回归 | 既有 FR-203；ZA-024 | 端状态待登记 |
