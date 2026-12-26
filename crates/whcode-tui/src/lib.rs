@@ -2057,8 +2057,31 @@ impl<'a> LoopCore<'a> {
                         None
                     }
                     whcode_app::ParsedGoal::Verify => {
-                        self.status = "TUI 暂不支持立即验证；请用 /goal verify <命令> 设置验证命令"
-                            .to_string();
+                        // 立即验证（z.G.032／ADR-122 §2.2）：与 CUI `--verify`／Web
+                        // `action: verify` 同一应用原语；无执行器显式 not_supported。
+                        let Some(executor) = self.executor else {
+                            self.status =
+                                "目标验证：not_supported（未注入写命令执行器）".to_string();
+                            return;
+                        };
+                        self.status = match executor.verify_goal(&session_id) {
+                            Ok(outcome) => format!(
+                                "目标验证：第 {} 次 · {} · 目标{}（{:?}）",
+                                outcome.iteration,
+                                if outcome.passed {
+                                    "通过"
+                                } else {
+                                    "未通过"
+                                },
+                                if outcome.goal_complete {
+                                    "已完成"
+                                } else {
+                                    "未完成"
+                                },
+                                outcome.status
+                            ),
+                            Err(err) => format!("目标验证失败：{err}"),
+                        };
                         None
                     }
                     whcode_app::ParsedGoal::NotGoal => None,
@@ -4933,10 +4956,13 @@ mod tests {
         use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};
         use whcode_domain::WhError;
 
-        struct GoalExecutor(RefCell<Vec<FrontendCommand>>);
+        struct GoalExecutor {
+            commands: RefCell<Vec<FrontendCommand>>,
+            verify_calls: std::cell::Cell<u32>,
+        }
         impl CommandExecutor for GoalExecutor {
             fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError> {
-                self.0.borrow_mut().push(command);
+                self.commands.borrow_mut().push(command);
                 Ok(CommandOutcome::Goal(whcode_app::GoalView {
                     text: "目标".to_string(),
                     status: "active".to_string(),
@@ -4944,9 +4970,25 @@ mod tests {
                     verify: None,
                 }))
             }
+
+            fn verify_goal(
+                &self,
+                _session_id: &str,
+            ) -> Result<whcode_app::goal_verification::VerificationOutcome, WhError> {
+                self.verify_calls.set(self.verify_calls.get() + 1);
+                Ok(whcode_app::goal_verification::VerificationOutcome {
+                    iteration: 1,
+                    passed: true,
+                    goal_complete: false,
+                    status: whcode_app::goal_verification::VerificationStatus::Completed,
+                })
+            }
         }
         let texts = I18n::default();
-        let executor = GoalExecutor(RefCell::new(Vec::new()));
+        let executor = GoalExecutor {
+            commands: RefCell::new(Vec::new()),
+            verify_calls: std::cell::Cell::new(0),
+        };
         let chat = FakeChat::new();
         let mut core = LoopCore::new(
             &ChatSessionSource,
@@ -4962,7 +5004,7 @@ mod tests {
         );
         core.chat_submit("/goal 完成 X");
         core.chat_submit("/goal resume");
-        let commands = executor.0.borrow();
+        let commands = executor.commands.borrow();
         assert!(
             matches!(&commands[0], FrontendCommand::GoalSet { text, .. } if text == "完成 X"),
             "{commands:?}"
@@ -4970,6 +5012,15 @@ mod tests {
         assert!(
             matches!(&commands[1], FrontendCommand::GoalResume { .. }),
             "{commands:?}"
+        );
+        drop(commands);
+        // z.G.032：`/goal verify` 立即跑验证（与 CUI `--verify`／Web `action: verify` 同义）。
+        core.chat_submit("/goal verify");
+        assert_eq!(executor.verify_calls.get(), 1, "立即验证必须走应用原语");
+        assert!(
+            core.status.contains("目标验证") && core.status.contains("通过"),
+            "状态行须给出验证结果：{}",
+            core.status
         );
     }
 
