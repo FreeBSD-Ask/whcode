@@ -1988,6 +1988,18 @@ msgstr "サブエージェントモデルを既定値に戻しました"
 msgid "summary.context"
 msgstr "セッション {session} · 予算 {budget} · 使用済み {used} · 項目 {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "コンテキスト {used}/{budget} token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· 直近のリクエストのキャッシュ命中率 {rate}（{cached}/{prompt}）"
+
+msgid "summary.context_cache_failed"
+msgstr "· キャッシュ読み取り失敗"
+
+msgid "summary.context_cache_unreported"
+msgstr "· 直近のリクエストのキャッシュ命中率は報告なし"
+
 msgid "summary.context_truncated"
 msgstr "· 打ち切り理由 {reason}"
 

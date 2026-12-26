@@ -1988,6 +1988,18 @@ msgstr "Model subagen dikembalikan ke bawaan"
 msgid "summary.context"
 msgstr "Sesi {session} · anggaran {budget} · terpakai {used} · item {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Konteks {used}/{budget} token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· cache permintaan terakhir: {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· gagal membaca cache"
+
+msgid "summary.context_cache_unreported"
+msgstr "· cache permintaan terakhir tidak dilaporkan"
+
 msgid "summary.context_truncated"
 msgstr "· dipotong: {reason}"
 

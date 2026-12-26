@@ -1988,6 +1988,18 @@ msgstr "Modèles des sous-agents réinitialisés"
 msgid "summary.context"
 msgstr "Session {session} · budget {budget} · utilisé {used} · éléments {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Contexte {used}/{budget} jetons {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· cache de la dernière requête : {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· échec de lecture du cache"
+
+msgid "summary.context_cache_unreported"
+msgstr "· cache de la dernière requête non signalé"
+
 msgid "summary.context_truncated"
 msgstr "· tronqué : {reason}"
 

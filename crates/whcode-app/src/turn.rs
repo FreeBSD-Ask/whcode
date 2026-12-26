@@ -1621,6 +1621,7 @@ fn run_turn_inner(
                 prompt_tokens: step_usage_value.prompt_tokens,
                 completion_tokens: step_usage_value.completion_tokens,
                 prompt_chars: request_chars,
+                cached_prompt_tokens: step_usage_value.cached_prompt_tokens,
                 ts_ms: i64::try_from(now_ms).unwrap_or(i64::MAX),
             };
             let _ = whcode_store::save_anchor(conn, &anchor);

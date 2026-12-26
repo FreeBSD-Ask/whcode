@@ -1988,6 +1988,18 @@ msgstr "تمت إعادة نماذج الوكلاء الفرعيين إلى ال
 msgid "summary.context"
 msgstr "الجلسة {session} · الميزانية {budget} · المستخدم {used} · العناصر {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "السياق {used}/{budget} رمز {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· إصابة ذاكرة التخزين المؤقت للطلب الأخير {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· فشل قراءة ذاكرة التخزين المؤقت"
+
+msgid "summary.context_cache_unreported"
+msgstr "· لم يتم الإبلاغ عن ذاكرة التخزين المؤقت للطلب الأخير"
+
 msgid "summary.context_truncated"
 msgstr "· مقطوع: {reason}"
 

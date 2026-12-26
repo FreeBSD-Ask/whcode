@@ -1686,6 +1686,24 @@ pub fn handle_request_with_llm(
                 },
                 None => whcode_app::DEFAULT_CONTEXT_BUDGET_TOKENS,
             };
+            // 缓存命中（z.E.023／FR-816）：最近一次成功请求的实测锚点（单行）。读取失败与
+            // “未报告”分开：前者给 cache_hit_error，后者 cache_hit 为 null 或字段为 null
+            //（缺省显式，不伪造 0%）。
+            let (cache_hit, cache_hit_error) = match whcode_app::panels::usage_anchor(conn) {
+                Ok(view) => (
+                    view.map(|anchor| {
+                        serde_json::json!({
+                            "provider": anchor.provider,
+                            "model": anchor.model,
+                            "prompt_tokens": anchor.prompt_tokens,
+                            "cached_prompt_tokens": anchor.cached_prompt_tokens,
+                            "hit_rate": anchor.cache_hit_rate,
+                        })
+                    }),
+                    None,
+                ),
+                Err(error) => (None, Some(error.to_string())),
+            };
             match whcode_app::load_context(conn, &policy, actor, session, budget) {
                 Ok(window) => HttpResponse::json(
                     200,
@@ -1703,6 +1721,8 @@ pub fn handle_request_with_llm(
                         })).collect::<Vec<_>>(),
                         "sources": window.sources,
                         "truncated_reason": window.truncated_reason,
+                        "cache_hit": cache_hit,
+                        "cache_hit_error": cache_hit_error,
                         "next_cursor": window.next_cursor.map(|cursor| serde_json::json!({
                             "ts_us": cursor.ts_us,
                             "id": cursor.id,
@@ -3202,6 +3222,8 @@ mod tests {
         include_str!("../../whcode-store/migrations/0050_session_prompt_snapshot.sql"),
         // v51（z.A.001／FR-810）：sessions.parent_session_id；会话查询读该列，夹具必须同构。
         include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
+        // v52（z.E.023／FR-816）：usage_anchor.cached_prompt_tokens；/api/context 读该列。
+        include_str!("../../whcode-store/migrations/0052_usage_anchor_cache.sql"),
     );
 
     fn migrated() -> Connection {
@@ -4308,6 +4330,29 @@ mod tests {
         assert_eq!(body["budget_tokens"], 1024);
         assert!(body["items"].is_array());
         assert!(body["sources"].is_array());
+        // 缓存命中（z.E.023／FR-816）：无锚点时显式 null（不伪造 0%），读取成功不报错。
+        assert!(body["cache_hit"].is_null(), "无锚点时 cache_hit 为 null");
+        assert!(body["cache_hit_error"].is_null(), "读取成功不报错");
+        conn.execute(
+            "INSERT INTO usage_anchor
+                 (scope, provider, model, prompt_tokens, completion_tokens, prompt_chars, ts,
+                  cached_prompt_tokens)
+             VALUES ('last', 'sensenova', '6.8-flash-lite', 200, 20, 800, epoch_ms(1000), 150)",
+            [],
+        )
+        .expect("写入锚点");
+        let response = handle_request(
+            &mut conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            &request(Method::Get, "/api/context?session=S-1&budget=1024", false),
+            &actor,
+        );
+        assert_eq!(response.status, 200);
+        let body: serde_json::Value = serde_json::from_slice(&response.body).expect("JSON");
+        assert_eq!(body["cache_hit"]["cached_prompt_tokens"], 150);
+        assert_eq!(body["cache_hit"]["hit_rate"], 0.75);
 
         // budget=0 与非整数均拒绝（参数校验不静默）。
         let response = handle_request(

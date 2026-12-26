@@ -52,7 +52,7 @@ use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 51;
+pub const STORE_SCHEMA_VERSION: u32 = 52;
 
 /// 正式表数量（含 `schema_migrations`）。
 pub const TABLE_COUNT: usize = 27;
@@ -97,6 +97,8 @@ const MIGRATION_0027: &str = include_str!("../migrations/0027_events_client_id.s
 /// 编号跳跃见 [`STORE_SCHEMA_VERSION`] 的说明（004 迁移号分段）。
 const MIGRATION_0050: &str = include_str!("../migrations/0050_session_prompt_snapshot.sql");
 const MIGRATION_0051: &str = include_str!("../migrations/0051_session_parent.sql");
+/// v52：usage 锚点补 `cached_prompt_tokens`（z.E.023／FR-816；可空＝缺省显式）。
+const MIGRATION_0052: &str = include_str!("../migrations/0052_usage_anchor_cache.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -129,6 +131,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (27, MIGRATION_0027),
     (50, MIGRATION_0050),
     (51, MIGRATION_0051),
+    (52, MIGRATION_0052),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

@@ -259,6 +259,9 @@ pub(crate) struct ChatRender {
     pub scroll_from_end: usize,
     /// 当前展示中的四态审批请求（z.C.013／FR-745；`None`＝无卡）。
     pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
+    /// 上下文窗口徽标（z.E.023／FR-816）：准备层取自 `ViewId::Context` 快照的
+    /// `context_summary`（已用／预算 token、缓存命中、截断）；空＝无数据，不占位。
+    pub context_badge: String,
 }
 
 /// Chat 转写行（结构化数据；本地化在渲染层完成，ADR-087 决策 3）。
@@ -319,6 +322,8 @@ pub(crate) struct ChatState {
     /// 当前展示中的四态审批请求（z.C.013／FR-745）：事件循环 tick 从桥读取并渲染，
     /// 用户按键应答后清空。
     pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
+    /// 上下文窗口徽标（z.E.023／FR-816）：准备层与 turn 收口时刷新；空＝无数据。
+    pub context_badge: String,
 }
 
 impl ChatState {
@@ -338,6 +343,7 @@ impl ChatState {
             tool_search: false,
             notice_rx: None,
             approval_card: None,
+            context_badge: String::new(),
         }
     }
 
@@ -483,6 +489,7 @@ impl ChatState {
             turn_running: self.turn_running,
             scroll_from_end: self.scroll_from_end,
             approval_card: self.approval_card.clone(),
+            context_badge: self.context_badge.clone(),
         }
     }
 }
@@ -1035,8 +1042,24 @@ impl<'a> LoopCore<'a> {
         // 不触库，故运行中跳过——转写以内存缓冲为准）。
         if self.state.view() == ViewId::Chat && !self.chat.turn_running {
             self.replay_history();
+            self.refresh_context_badge();
         }
         self.renderer.handle_event(RenderEvent::DataChanged);
+    }
+
+    /// 上下文窗口徽标刷新（z.E.023／FR-816）：Chat 视图从 `ViewId::Context` 快照的
+    /// `context_summary` 读取（准备层／turn 收口后调用）；数据源失败或空快照即留空，
+    /// 不伪造数值。turn 运行期间不调用（连接锁被后台线程持有）。
+    fn refresh_context_badge(&mut self) {
+        self.chat.context_badge = self
+            .selected_session
+            .as_deref()
+            .map(|session| {
+                self.source
+                    .snapshot(ViewId::Context, Some(session))
+                    .context_summary
+            })
+            .unwrap_or_default();
     }
 
     /// Chat 历史回放（ADR-087 决策 5）：`conversation_tail`（至多
@@ -2173,6 +2196,8 @@ impl<'a> LoopCore<'a> {
                 }
                 self.chat.finish_turn(&result);
                 dirty = true;
+                // z.E.023／FR-816：turn 收口后刷新窗口徽标（消耗 token 随之变化）。
+                self.refresh_context_badge();
             } else {
                 self.chat.done_rx = Some(done_rx);
             }
@@ -2808,6 +2833,12 @@ fn draw_frame(
         header_line.push_str("  |  ");
         header_line.push_str(&snapshot.goal_summary);
     }
+    // z.E.023／FR-816：上下文窗口徽标（已用／预算 token、缓存命中、截断）同置于
+    // 顶栏；空＝无数据，不占位（不伪造数值）。
+    if view == ViewId::Chat && !chat.context_badge.is_empty() {
+        header_line.push_str("  |  ");
+        header_line.push_str(&chat.context_badge);
+    }
     frame.render_widget(Paragraph::new(Line::from(header_line)).style(base), rows[0]);
 
     // 2) 中部：导航栏 + 主面板。
@@ -3050,13 +3081,15 @@ fn push_empty_state<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        CHAT_BUFFER_MAX, ChatExecutor, ChatOutcome, ChatRow, ChatState, LoopCore, RunOptions,
-        ScriptStep, Theme, UiEvent, VIEW_COUNT, ViewId, run_scripted, run_scripted_steps,
+        CHAT_BUFFER_MAX, ChatExecutor, ChatOutcome, ChatRender, ChatRow, ChatState, LoopCore,
+        RunOptions, ScriptStep, Theme, UiEvent, VIEW_COUNT, ViewId, run_scripted,
+        run_scripted_steps,
     };
     use crate::EmptyViewSource;
     use crate::tests_support::{
-        FakeProbe, buffer_text, draw_snapshot_with_context, fixture_snapshot, render_empty_frame,
-        render_fixture_frame, render_snapshot_text, view_switch_key,
+        FakeProbe, buffer_text, draw_snapshot_with_chat, draw_snapshot_with_context,
+        fixture_snapshot, render_empty_frame, render_fixture_frame, render_snapshot_text,
+        view_switch_key,
     };
     use std::time::Instant;
     use whcode_domain::WhError;
@@ -3755,6 +3788,55 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// z.E.023／FR-816：对话视图顶栏显示上下文窗口徽标；其他视图不显示。
+    #[test]
+    fn chat_header_shows_context_badge() {
+        use whcode_domain::i18n::I18n;
+
+        let chat = ChatRender {
+            rows: Vec::new(),
+            turn_running: false,
+            scroll_from_end: 0,
+            approval_card: None,
+            context_badge: "上下文 300/4096 token".to_string(),
+        };
+        let buffer = draw_snapshot_with_chat(
+            &fixture_snapshot(ViewId::Chat),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &I18n::default(),
+            Some("S-2"),
+            "",
+            &chat,
+        );
+        let text = buffer_text(&buffer);
+        assert!(
+            text.lines()
+                .next()
+                .unwrap_or_default()
+                .contains("上下文 300/4096 token"),
+            "对话顶栏必须显示上下文徽标：{:?}",
+            text.lines().next()
+        );
+
+        let buffer = draw_snapshot_with_chat(
+            &fixture_snapshot(ViewId::Sessions),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &I18n::default(),
+            Some("S-2"),
+            "",
+            &chat,
+        );
+        let text = buffer_text(&buffer);
+        assert!(
+            !text.contains("上下文 300/4096 token"),
+            "非对话视图不得显示上下文徽标"
+        );
     }
 
     /// T195：顶栏会话、动作反馈行与键位提示栏各占一行，反馈行位于键位栏之上。

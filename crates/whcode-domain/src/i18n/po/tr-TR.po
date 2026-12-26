@@ -1988,6 +1988,18 @@ msgstr "Alt ajan modelleri varsayılana döndürüldü"
 msgid "summary.context"
 msgstr "Oturum {session} · bütçe {budget} · kullanılan {used} · öğe {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Bağlam {used}/{budget} token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· son istekte önbellek isabeti {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· önbellek okunamadı"
+
+msgid "summary.context_cache_unreported"
+msgstr "· son istekte önbellek isabeti rapor edilmedi"
+
 msgid "summary.context_truncated"
 msgstr "· kırpıldı: {reason}"
 

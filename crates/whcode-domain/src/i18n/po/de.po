@@ -1988,6 +1988,18 @@ msgstr "Subagentenmodelle auf Standard zurückgesetzt"
 msgid "summary.context"
 msgstr "Sitzung {session} · Budget {budget} · genutzt {used} · Einträge {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Kontext {used}/{budget} Token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· Cache-Treffer der letzten Anfrage {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· Cache-Lesefehler"
+
+msgid "summary.context_cache_unreported"
+msgstr "· Cache-Treffer der letzten Anfrage nicht gemeldet"
+
 msgid "summary.context_truncated"
 msgstr "· gekürzt: {reason}"
 

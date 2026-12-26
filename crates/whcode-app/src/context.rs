@@ -875,6 +875,7 @@ mod calibration_tests {
             prompt_tokens: tokens,
             completion_tokens: 1,
             prompt_chars: chars,
+            cached_prompt_tokens: None,
             ts_ms: 1_700_000_000_000,
         }
     }

@@ -57,6 +57,11 @@ pub struct UsageAnchorView {
     pub prompt_chars: u64,
     /// 实测字符/token 比；分母为 0 时为 `None`（不伪造）。
     pub chars_per_token: Option<f64>,
+    /// 供应商报告的缓存命中 prompt token 数；未报告为 `None`（缺省显式，不伪造 0）。
+    pub cached_prompt_tokens: Option<u64>,
+    /// 缓存命中率（`cached_prompt_tokens / prompt_tokens`）；无缓存字段或分母为 0 为
+    /// `None`（不把缺省当 0%）。
+    pub cache_hit_rate: Option<f64>,
     /// 写入时刻（Unix 毫秒）。
     pub observed_at_ms: i64,
 }
@@ -73,6 +78,7 @@ pub fn usage_anchor(conn: &Connection) -> Result<Option<UsageAnchorView>, WhErro
         return Ok(None);
     };
     let chars_per_token = anchor.chars_per_token();
+    let cache_hit_rate = anchor.cache_hit_rate();
     Ok(Some(UsageAnchorView {
         provider: anchor.provider,
         model: anchor.model,
@@ -80,6 +86,8 @@ pub fn usage_anchor(conn: &Connection) -> Result<Option<UsageAnchorView>, WhErro
         completion_tokens: anchor.completion_tokens,
         prompt_chars: anchor.prompt_chars,
         chars_per_token,
+        cached_prompt_tokens: anchor.cached_prompt_tokens,
+        cache_hit_rate,
         observed_at_ms: anchor.ts_ms,
     }))
 }
@@ -585,6 +593,7 @@ mod tests {
                 prompt_tokens: 1000,
                 completion_tokens: 200,
                 prompt_chars: 4000,
+                cached_prompt_tokens: Some(300),
                 ts_ms: 1_700_000_000_000,
             },
         )
@@ -594,6 +603,8 @@ mod tests {
         assert_eq!(view.prompt_tokens, 1000);
         assert_eq!(view.completion_tokens, 200);
         assert_eq!(view.chars_per_token, Some(4.0));
+        assert_eq!(view.cached_prompt_tokens, Some(300));
+        assert_eq!(view.cache_hit_rate, Some(0.3));
         assert_eq!(view.observed_at_ms, 1_700_000_000_000);
     }
 

@@ -1988,6 +1988,18 @@ msgstr "সাবএজেন্ট মডেল ডিফল্টে রিস
 msgid "summary.context"
 msgstr "সেশন {session} · বাজেট {budget} · ব্যবহৃত {used} · আইটেম {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "প্রসঙ্গ {used}/{budget} টোকেন {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· সর্বশেষ অনুরোধ ক্যাশ হিট {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· ক্যাশ পড়তে ব্যর্থ"
+
+msgid "summary.context_cache_unreported"
+msgstr "· সর্বশেষ অনুরোধ ক্যাশ রিপোর্ট করা হয়নি"
+
 msgid "summary.context_truncated"
 msgstr "· কাটা হয়েছে: {reason}"
 

@@ -11,7 +11,9 @@
 //! - **只存实测**：调用方只在供应商返回 usage 时写入；本地估算（`Usage::estimate`）不得
 //!   写入，否则锚点会把启发式自己当成观测值（0 信任：不信任自证）；
 //! - **不跨供应商混用**：锚点带 `provider`/`model`，调用方按身份匹配后才使用（ADR-060 §2.4
-//!   “不做多供应商矩阵”——单行＋身份校验即已闭合，不引入 per-model 表）。
+//!   “不做多供应商矩阵”——单行＋身份校验即已闭合，不引入 per-model 表）；
+//! - **缓存命中同源**：`cached_prompt_tokens` 与其余字段同写同读，可空表示供应商未报告
+//!   （缺省显式，不伪造 0）；四端上下文徽标据此展示缓存命中率（z.E.023／FR-816）。
 
 use duckdb::{Connection, params};
 use whcode_domain::{ErrorCode, WhError};
@@ -43,6 +45,9 @@ pub struct UsageAnchor {
     pub completion_tokens: u64,
     /// 该次请求发送的字符数（消息正文合计；比例分母）。
     pub prompt_chars: u64,
+    /// 供应商报告的缓存命中 prompt token 数（z.E.023／FR-816）；未报告时为 `None`（可空列，
+    /// 缺省显式，不伪造 0）。
+    pub cached_prompt_tokens: Option<u64>,
     /// 写入时刻（Unix 毫秒）。
     pub ts_ms: i64,
 }
@@ -55,6 +60,17 @@ impl UsageAnchor {
             return None;
         }
         Some(self.prompt_chars as f64 / self.prompt_tokens as f64)
+    }
+
+    /// 缓存命中率（`cached_prompt_tokens / prompt_tokens`）；供应商未报告缓存字段或
+    /// `prompt_tokens` 为 0 → `None`（不得把缺省当成 0% 展示）。
+    #[must_use]
+    pub fn cache_hit_rate(&self) -> Option<f64> {
+        let cached = self.cached_prompt_tokens?;
+        if self.prompt_tokens == 0 {
+            return None;
+        }
+        Some(cached as f64 / self.prompt_tokens as f64)
     }
 
     fn validate(&self) -> Result<(), WhError> {
@@ -87,17 +103,23 @@ impl UsageAnchor {
 /// 字段非法（空身份、零字符数、负时间）→ `invalid_state`；写库失败 → `io_error`。
 pub fn save_anchor(conn: &Connection, anchor: &UsageAnchor) -> Result<(), WhError> {
     anchor.validate()?;
+    let cached_prompt_tokens = anchor
+        .cached_prompt_tokens
+        .map(|value| i64::try_from(value).map_err(|_| invalid("cached_prompt_tokens 超出范围")))
+        .transpose()?;
     conn.execute(
         "INSERT INTO usage_anchor
-             (scope, provider, model, prompt_tokens, completion_tokens, prompt_chars, ts)
-         VALUES (?, ?, ?, ?, ?, ?, epoch_ms(?))
+             (scope, provider, model, prompt_tokens, completion_tokens, prompt_chars, ts,
+              cached_prompt_tokens)
+         VALUES (?, ?, ?, ?, ?, ?, epoch_ms(?), ?)
          ON CONFLICT (scope) DO UPDATE SET
              provider = excluded.provider,
              model = excluded.model,
              prompt_tokens = excluded.prompt_tokens,
              completion_tokens = excluded.completion_tokens,
              prompt_chars = excluded.prompt_chars,
-             ts = excluded.ts",
+             ts = excluded.ts,
+             cached_prompt_tokens = excluded.cached_prompt_tokens",
         params![
             ANCHOR_SCOPE,
             anchor.provider,
@@ -107,6 +129,7 @@ pub fn save_anchor(conn: &Connection, anchor: &UsageAnchor) -> Result<(), WhErro
                 .map_err(|_| invalid("completion_tokens 超出范围"))?,
             i64::try_from(anchor.prompt_chars).map_err(|_| invalid("prompt_chars 超出范围"))?,
             anchor.ts_ms,
+            cached_prompt_tokens,
         ],
     )
     .map_err(|err| exec_err("写入 usage 锚点", err))?;
@@ -122,7 +145,7 @@ pub fn load_anchor(conn: &Connection) -> Result<Option<UsageAnchor>, WhError> {
     let mut stmt = conn
         .prepare(
             "SELECT provider, model, prompt_tokens, completion_tokens, prompt_chars,
-                    epoch_ms(ts)
+                    epoch_ms(ts), cached_prompt_tokens
              FROM usage_anchor WHERE scope = ? LIMIT 1",
         )
         .map_err(|err| exec_err("准备读取 usage 锚点", err))?;
@@ -144,6 +167,9 @@ pub fn load_anchor(conn: &Connection) -> Result<Option<UsageAnchor>, WhError> {
     let prompt_chars: i64 = row
         .get(4)
         .map_err(|err| exec_err("读取 prompt_chars", err))?;
+    let cached_prompt_tokens: Option<i64> = row
+        .get(6)
+        .map_err(|err| exec_err("读取 cached_prompt_tokens", err))?;
     Ok(Some(UsageAnchor {
         provider: row.get(0).map_err(|err| exec_err("读取 provider", err))?,
         model: row.get(1).map_err(|err| exec_err("读取 model", err))?,
@@ -153,6 +179,12 @@ pub fn load_anchor(conn: &Connection) -> Result<Option<UsageAnchor>, WhError> {
             .map_err(|_| invalid("锚点 completion_tokens 为负（库被外部改写）"))?,
         prompt_chars: u64::try_from(prompt_chars)
             .map_err(|_| invalid("锚点 prompt_chars 为负（库被外部改写）"))?,
+        cached_prompt_tokens: cached_prompt_tokens
+            .map(|value| {
+                u64::try_from(value)
+                    .map_err(|_| invalid("锚点 cached_prompt_tokens 为负（库被外部改写）"))
+            })
+            .transpose()?,
         ts_ms: row.get(5).map_err(|err| exec_err("读取锚点时间", err))?,
     }))
 }
@@ -174,8 +206,42 @@ mod tests {
             prompt_tokens: tokens,
             completion_tokens: 7,
             prompt_chars: chars,
+            cached_prompt_tokens: None,
             ts_ms: 1_700_000_000_000,
         }
+    }
+
+    #[test]
+    fn cached_prompt_tokens_roundtrip_and_rate() {
+        let conn = conn();
+        let mut saved = anchor("sensenova", "6.8-flash-lite", 200, 800);
+        saved.cached_prompt_tokens = Some(150);
+        save_anchor(&conn, &saved).expect("写入");
+        let loaded = load_anchor(&conn).expect("读取").expect("应有锚点");
+        assert_eq!(loaded.cached_prompt_tokens, Some(150), "缓存命中数落库往返");
+        let rate = loaded.cache_hit_rate().expect("有缓存字段应得命中率");
+        assert!((rate - 0.75).abs() < 1e-9, "150/200 = 0.75，得 {rate}");
+
+        assert_eq!(
+            anchor("p", "m", 200, 800).cache_hit_rate(),
+            None,
+            "未报告缓存字段不得伪造 0%"
+        );
+        let mut zero_baseline = anchor("p", "m", 0, 800);
+        zero_baseline.cached_prompt_tokens = Some(0);
+        assert_eq!(
+            zero_baseline.cache_hit_rate(),
+            None,
+            "分母为 0 无法导出命中率"
+        );
+
+        saved.cached_prompt_tokens = None;
+        save_anchor(&conn, &saved).expect("覆盖写入");
+        let loaded = load_anchor(&conn).expect("读取").expect("应有锚点");
+        assert_eq!(
+            loaded.cached_prompt_tokens, None,
+            "后续请求未报告缓存字段时覆盖为 NULL（不保留旧值）"
+        );
     }
 
     #[test]

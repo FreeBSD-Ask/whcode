@@ -1802,6 +1802,9 @@ struct State {
     session_ids: Vec<String>,
     /// 当前视图快照。
     snapshot: ViewSnapshot,
+    /// 上下文窗口徽标（z.E.023／FR-816）：Chat 视图准备层从 `ViewId::Context` 快照的
+    /// `context_summary` 读取；空＝无数据，不占位（不伪造数值）。
+    context_badge: String,
     /// 当前窗口逻辑尺寸（状态栏显示，FR-712 口径）。
     size: Size,
     /// 写命令执行器（`None` = 装配未接入，写操作显式提示）。
@@ -2110,6 +2113,7 @@ impl State {
             selected: None,
             session_ids,
             snapshot,
+            context_badge: String::new(),
             sidebar_sessions,
             workspace_name: String::new(),
             workspace_root: None,
@@ -3191,6 +3195,20 @@ impl State {
             .snapshot(self.view, self.selected_session().as_deref());
         // 侧栏目录常驻：切视图是低频路径，这里多取一次会话快照换取侧栏始终有内容。
         self.all_sessions = self.source.snapshot(ViewId::Sessions, None).sessions;
+        // 上下文窗口徽标（z.E.023／FR-816）：Chat 视图从 `ViewId::Context` 快照的
+        // `context_summary` 读取（已用／预算 token、缓存命中、截断）；空＝无数据。
+        // turn 运行期间连接锁被后台线程持有，徽标随下次准备刷新（不在运行期触库）。
+        self.context_badge = if self.view == ViewId::Chat {
+            self.selected_session()
+                .map(|session| {
+                    self.source
+                        .snapshot(ViewId::Context, Some(&session))
+                        .context_summary
+                })
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         self.apply_session_view();
         if self.view == ViewId::Chat {
             self.refresh_chat_history();
@@ -3404,14 +3422,19 @@ impl State {
     /// 状态栏：键位提示 + 窗口尺寸 + 当前主题（与 TUI 同一批词条）。
     fn footer(&self) -> String {
         // ADR-102：底栏说“怎么操作”与当前主题；窗口尺寸对用户无操作含义，
-        // 不再复用 TUI 的 cols／rows 模板（终端族与应用族文案分离）。
-        self.texts.resolve_fmt(
+        // 不再复用 TUI 的 cols／rows 模板（终端族和应用族文案分离）。
+        let base = self.texts.resolve_fmt(
             "gui.footer",
             &[
                 ("theme", self.theme.name()),
                 ("session", &self.session_label()),
             ],
-        )
+        );
+        // z.E.023／FR-816：对话视图底栏追加上下文窗口徽标；空＝无数据，不占位。
+        if self.view == ViewId::Chat && !self.context_badge.is_empty() {
+            return format!("{base} · {}", self.context_badge);
+        }
+        base
     }
 }
 
@@ -4604,7 +4627,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 return Task::none();
             }
             match key {
-                '1'..='9' | '0' => {
+                '0'..='9' => {
                     let index = if key == '0' {
                         9
                     } else {
@@ -11736,14 +11759,22 @@ fn panels_panel(state: &State) -> Element<'_, Message> {
                 .chars_per_token
                 .map(|value| format!("{value:.2}"))
                 .unwrap_or_else(|| "-".to_string());
+            // 缓存命中（z.E.023／FR-816）：供应商未报告时显式 `unreported`，不伪造 0%。
+            let cache = match (usage.cached_prompt_tokens, usage.cache_hit_rate) {
+                (Some(cached), Some(rate)) => {
+                    format!("{:.1}% ({cached}/{})", rate * 100.0, usage.prompt_tokens)
+                }
+                _ => "unreported".to_string(),
+            };
             let line = format!(
-                "{}/{} · prompt_tokens {} · completion_tokens {} · prompt_chars {} · chars/token {}",
+                "{}/{} · prompt_tokens {} · completion_tokens {} · prompt_chars {} · chars/token {} · cache_hit {}",
                 usage.provider,
                 usage.model,
                 usage.prompt_tokens,
                 usage.completion_tokens,
                 usage.prompt_chars,
-                ratio
+                ratio,
+                cache
             );
             body = body.push(rich_line(&line, false, FONT_SM));
         }
@@ -13180,6 +13211,23 @@ mod tests {
             state.footer().contains("Tab"),
             "状态栏须给出视图切换的可操作提示：{}",
             state.footer()
+        );
+    }
+
+    /// z.E.023／FR-816：对话底栏追加上下文窗口徽标；其他视图不追加。
+    #[test]
+    fn footer_appends_context_badge_in_chat_view() {
+        let mut state = empty_state();
+        state.context_badge = "上下文 300/4096 token".to_string();
+        assert!(
+            state.footer().contains("上下文 300/4096 token"),
+            "对话底栏须含上下文徽标：{}",
+            state.footer()
+        );
+        state.view = ViewId::Sessions;
+        assert!(
+            !state.footer().contains("上下文 300/4096 token"),
+            "非对话视图底栏不得含上下文徽标"
         );
     }
 

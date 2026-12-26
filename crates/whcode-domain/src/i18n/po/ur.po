@@ -1988,6 +1988,18 @@ msgstr "ذیلی ایجنٹ ماڈلز ڈیفالٹ پر بحال ہو گئے"
 msgid "summary.context"
 msgstr "سیشن {session} · بجٹ {budget} · استعمال شدہ {used} · آئٹمز {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "سیاق {used}/{budget} ٹوکن {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· آخری درخواست کیش ہٹ {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· کیش پڑھنے میں ناکامی"
+
+msgid "summary.context_cache_unreported"
+msgstr "· آخری درخواست کیش رپورٹ نہیں"
+
 msgid "summary.context_truncated"
 msgstr "· کاٹنے کی وجہ: {reason}"
 

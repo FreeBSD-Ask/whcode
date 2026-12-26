@@ -1988,6 +1988,18 @@ msgstr "子代理模型：已恢复全部默认"
 msgid "summary.context"
 msgstr "会话 {session} · 预算 {budget} · 已用 {used} · 条目 {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "上下文 {used}/{budget} token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· 最近一次请求缓存命中 {rate}（{cached}/{prompt}）"
+
+msgid "summary.context_cache_failed"
+msgstr "· 缓存读取失败"
+
+msgid "summary.context_cache_unreported"
+msgstr "· 最近一次请求缓存未报告"
+
 msgid "summary.context_truncated"
 msgstr "· 截断原因 {reason}"
 

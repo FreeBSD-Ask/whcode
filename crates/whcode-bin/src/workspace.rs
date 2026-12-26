@@ -279,6 +279,8 @@ mod tests {
             "ALTER TABLE sessions DROP COLUMN cwd",
             // v51（z.A.001／FR-810）：选区副会话父链列，同理必须可重放。
             "ALTER TABLE sessions DROP COLUMN parent_session_id",
+            // v52（z.E.023／FR-816）：usage 锚点缓存命中列，同理必须可重放。
+            "ALTER TABLE usage_anchor DROP COLUMN cached_prompt_tokens",
             // v27（z.A.001／FR-810）：事件客户端身份列，同理必须可重放。
             "ALTER TABLE events DROP COLUMN client_id",
             // v16（T389）：工具链路两列与索引一起撤销，保证迁移可重复应用。

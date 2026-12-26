@@ -1988,6 +1988,18 @@ msgstr "Настройки моделей субагентов сброшены"
 msgid "summary.context"
 msgstr "Сессия {session} · бюджет {budget} · использовано {used} · элементов {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Контекст {used}/{budget} токен {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· попадание в кэш последнего запроса {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· ошибка чтения кэша"
+
+msgid "summary.context_cache_unreported"
+msgstr "· попадание в кэш последнего запроса не сообщено"
+
 msgid "summary.context_truncated"
 msgstr "· причина усечения: {reason}"
 

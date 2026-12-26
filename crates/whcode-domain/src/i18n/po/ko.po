@@ -1988,6 +1988,18 @@ msgstr "하위 에이전트 모델을 기본값으로 재설정했습니다"
 msgid "summary.context"
 msgstr "세션 {session} · 예산 {budget} · 사용 {used} · 항목 {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "컨텍스트 {used}/{budget} 토큰 {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· 마지막 요청 캐시 히트 {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· 캐시 읽기 실패"
+
+msgid "summary.context_cache_unreported"
+msgstr "· 마지막 요청 캐시 미보고"
+
 msgid "summary.context_truncated"
 msgstr "· 잘림 사유: {reason}"
 

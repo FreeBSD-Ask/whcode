@@ -435,6 +435,147 @@ fn text_lines(text: &str, max: usize) -> Vec<String> {
     text.split(newline).take(max).map(str::to_string).collect()
 }
 
+/// 视图数据源（准备层）：为给定视图准备**只读快照**。
+///
+/// 实现方必须立即返回纯数据：查询/整理应在调用方的准备阶段完成，不得在快照准备中
+/// 执行 LLM 网络 I/O 或长时间工具调用（§5.3 渲染线程纪律）。视图切换、会话选择
+/// （`j`/`k`）与显式刷新（`r`）时各准备一次；**帧路径不反序列化 JSON**（快照即纯数据）。
+///
+/// `session` 为当前选中的会话 ID（`None` = 尚未选择）；会话树视图忽略该参数。
+pub trait ViewSource {
+    /// 准备指定视图的只读快照（含会话范围）。
+    fn snapshot(&self, view: ViewId, session: Option<&str>) -> ViewSnapshot;
+
+    /// 持久化事件游标（FR-624 在线可见）：`None` 表示数据源不可用或不可查——
+    /// TUI 仅在游标**推进**时置脏重绘一次；默认 `None`（空数据源与测试夹具兼容）。
+    fn cursor(&self, _session: Option<&str>) -> Option<i64> {
+        None
+    }
+
+    /// 对话尾部（FR-741 对话历史）：按时间正序返回至多 `max` 条 `(role, content)`。
+    /// 视图数据尽力而为：数据源不可用或读取失败返回空（错误可见性由命令面承担）。
+    /// 纪律：turn 运行期间**不得调用**（连接锁被后台线程持有——GUI 在提交前取
+    /// 快照、完成后刷新）。默认空（空数据源与测试夹具兼容）。
+    fn conversation_tail(&self, _session_id: &str, _max: usize) -> Vec<(String, String)> {
+        Vec::new()
+    }
+
+    /// 第 `user_index` 条用户消息（从 0 起）的编辑计划（T464／FR-834）。
+    ///
+    /// 返回回退边界与草稿；不支持或读取失败返回 `None`（与 `conversation_tail` 的
+    /// 尽力而为口径一致，错误可见性由命令面承担）。
+    fn edit_plan(&self, _session_id: &str, _user_index: usize) -> Option<crate::edit::EditPlan> {
+        None
+    }
+
+    /// 任务检查点（FR-748）：默认空——不提供该能力的视图源返回空向量。
+    /// 回滚能力不在此接口：后端未实现，GUI/Web 由命令面显式降级。
+    fn checkpoints(&self, _task: &str) -> Vec<CheckpointItem> {
+        Vec::new()
+    }
+
+    /// 高级面板（T258／FR-749／750／751）：子代理运行、技能库、MCP 状态与审批规则。
+    /// 默认空——不提供该能力的视图源（TUI／CUI 与测试夹具）零改动。
+    fn panels(&self, _session: Option<&str>) -> PanelsSnapshot {
+        PanelsSnapshot::default()
+    }
+
+    /// 单事件详情（T392／`events.show`）：按事件 ID 返回脱敏摘要文本。
+    /// 默认显式不支持——测试夹具与空数据源返回 `not_supported`（不伪造数据）。
+    ///
+    /// # Errors
+    ///
+    /// 数据源不支持（`not_supported`）、事件不存在（`not_found`）或存储失败时返回
+    /// [`WhError`]。
+    fn event_detail(&self, event_id: &str) -> Result<String, WhError> {
+        let _ = event_id;
+        Err(WhError::new(
+            ErrorCode::NotSupported,
+            "该数据源不支持单事件详情（T392：装配根数据源实现）",
+        ))
+    }
+
+    /// 会话内容检索（T319／FR-780）：按消息正文检索，最新命中优先。
+    /// 默认显式不支持——GUI 侧栏调用时错误可见，不伪造“无命中”。
+    ///
+    /// # Errors
+    ///
+    /// 数据源不支持（`not_supported`）、检索词非法或存储失败时返回 [`WhError`]。
+    fn content_search(&self, needle: &str, limit: usize) -> Result<Vec<ContentHit>, WhError> {
+        let _ = (needle, limit);
+        Err(WhError::new(
+            ErrorCode::NotSupported,
+            "该数据源不支持会话内容检索（T319：装配根数据源实现）",
+        ))
+    }
+
+    /// 证书库状态（T407／FR-800／ADR-092 修订）：返回 `TlsStatus`，**不含私钥内容**
+    /// （`ServerCertStatus` 只报 `key_present: bool`，见 `tls.rs`）。默认显式不支持——
+    /// 测试夹具与空数据源不伪造证书状态。
+    ///
+    /// # Errors
+    ///
+    /// 数据源不支持（`not_supported`）或证书库读取失败时返回 [`WhError`]。
+    fn tls_status(&self) -> Result<whcode_domain::TlsStatus, WhError> {
+        Err(WhError::new(
+            ErrorCode::NotSupported,
+            "该数据源不支持证书状态（T407：装配根数据源实现）",
+        ))
+    }
+}
+
+/// 高级面板快照（只读纯数据；准备阶段生成，帧路径不触库）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PanelsSnapshot {
+    /// 技能库（有界）。
+    pub skills: Vec<crate::panels::SkillRow>,
+    /// 技能扫描 warning。
+    pub skill_warnings: Vec<String>,
+    /// MCP 配置是否存在且解析成功。
+    pub mcp_configured: bool,
+    /// MCP 服务器行（配置 + 最近事件窗口的观测结果）。
+    pub mcp: Vec<crate::panels::McpServerRow>,
+    /// MCP 读取失败说明（解析失败/事件查询失败；不伪装成空）。
+    pub mcp_error: Option<String>,
+    /// 子代理运行（最新在前，有界）。
+    pub subagents: Vec<crate::panels::SubagentRunRow>,
+    /// 本地审批规则（按工具名升序）。
+    pub rules: Vec<crate::approval_rules::ApprovalRuleView>,
+    /// 用量锚点（FR-816 用量面板；无实测为 `None`，不伪造）。
+    pub usage: Option<crate::panels::UsageAnchorView>,
+    /// 其他读取失败的显式说明（不伪造空）。
+    pub error: Option<String>,
+}
+
+/// 空数据源：数据源不可用时的回退实现——全部视图可切换、可绘制，界面提示“暂无数据”。
+#[derive(Debug, Default, Clone, Copy)]
+pub struct EmptyViewSource;
+
+impl ViewSource for EmptyViewSource {
+    fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
+        ViewSnapshot::empty(view)
+    }
+}
+
+impl Default for ViewSnapshot {
+    /// 空快照：起始视图（Sessions）、无摘要、无行——对话视图等自持状态的视图使用。
+    fn default() -> Self {
+        Self {
+            view: ViewId::Sessions,
+            summary: String::new(),
+            sessions: Vec::new(),
+            tasks: Vec::new(),
+            events: Vec::new(),
+            context_summary: String::new(),
+            goal_summary: String::new(),
+            diff: Vec::new(),
+            selected_index: None,
+            plan_active: false,
+            active_sessions: std::collections::BTreeSet::new(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -712,146 +853,5 @@ mod tests {
         }
         // 超过快照行数时按实际行数返回（不伪造空行）。
         assert_eq!(snapshot.render_columns_limited(20_000).len(), 10_000);
-    }
-}
-
-/// 视图数据源（准备层）：为给定视图准备**只读快照**。
-///
-/// 实现方必须立即返回纯数据：查询/整理应在调用方的准备阶段完成，不得在快照准备中
-/// 执行 LLM 网络 I/O 或长时间工具调用（§5.3 渲染线程纪律）。视图切换、会话选择
-/// （`j`/`k`）与显式刷新（`r`）时各准备一次；**帧路径不反序列化 JSON**（快照即纯数据）。
-///
-/// `session` 为当前选中的会话 ID（`None` = 尚未选择）；会话树视图忽略该参数。
-pub trait ViewSource {
-    /// 准备指定视图的只读快照（含会话范围）。
-    fn snapshot(&self, view: ViewId, session: Option<&str>) -> ViewSnapshot;
-
-    /// 持久化事件游标（FR-624 在线可见）：`None` 表示数据源不可用或不可查——
-    /// TUI 仅在游标**推进**时置脏重绘一次；默认 `None`（空数据源与测试夹具兼容）。
-    fn cursor(&self, _session: Option<&str>) -> Option<i64> {
-        None
-    }
-
-    /// 对话尾部（FR-741 对话历史）：按时间正序返回至多 `max` 条 `(role, content)`。
-    /// 视图数据尽力而为：数据源不可用或读取失败返回空（错误可见性由命令面承担）。
-    /// 纪律：turn 运行期间**不得调用**（连接锁被后台线程持有——GUI 在提交前取
-    /// 快照、完成后刷新）。默认空（空数据源与测试夹具兼容）。
-    fn conversation_tail(&self, _session_id: &str, _max: usize) -> Vec<(String, String)> {
-        Vec::new()
-    }
-
-    /// 第 `user_index` 条用户消息（从 0 起）的编辑计划（T464／FR-834）。
-    ///
-    /// 返回回退边界与草稿；不支持或读取失败返回 `None`（与 `conversation_tail` 的
-    /// 尽力而为口径一致，错误可见性由命令面承担）。
-    fn edit_plan(&self, _session_id: &str, _user_index: usize) -> Option<crate::edit::EditPlan> {
-        None
-    }
-
-    /// 任务检查点（FR-748）：默认空——不提供该能力的视图源返回空向量。
-    /// 回滚能力不在此接口：后端未实现，GUI/Web 由命令面显式降级。
-    fn checkpoints(&self, _task: &str) -> Vec<CheckpointItem> {
-        Vec::new()
-    }
-
-    /// 高级面板（T258／FR-749／750／751）：子代理运行、技能库、MCP 状态与审批规则。
-    /// 默认空——不提供该能力的视图源（TUI／CUI 与测试夹具）零改动。
-    fn panels(&self, _session: Option<&str>) -> PanelsSnapshot {
-        PanelsSnapshot::default()
-    }
-
-    /// 单事件详情（T392／`events.show`）：按事件 ID 返回脱敏摘要文本。
-    /// 默认显式不支持——测试夹具与空数据源返回 `not_supported`（不伪造数据）。
-    ///
-    /// # Errors
-    ///
-    /// 数据源不支持（`not_supported`）、事件不存在（`not_found`）或存储失败时返回
-    /// [`WhError`]。
-    fn event_detail(&self, event_id: &str) -> Result<String, WhError> {
-        let _ = event_id;
-        Err(WhError::new(
-            ErrorCode::NotSupported,
-            "该数据源不支持单事件详情（T392：装配根数据源实现）",
-        ))
-    }
-
-    /// 会话内容检索（T319／FR-780）：按消息正文检索，最新命中优先。
-    /// 默认显式不支持——GUI 侧栏调用时错误可见，不伪造“无命中”。
-    ///
-    /// # Errors
-    ///
-    /// 数据源不支持（`not_supported`）、检索词非法或存储失败时返回 [`WhError`]。
-    fn content_search(&self, needle: &str, limit: usize) -> Result<Vec<ContentHit>, WhError> {
-        let _ = (needle, limit);
-        Err(WhError::new(
-            ErrorCode::NotSupported,
-            "该数据源不支持会话内容检索（T319：装配根数据源实现）",
-        ))
-    }
-
-    /// 证书库状态（T407／FR-800／ADR-092 修订）：返回 `TlsStatus`，**不含私钥内容**
-    /// （`ServerCertStatus` 只报 `key_present: bool`，见 `tls.rs`）。默认显式不支持——
-    /// 测试夹具与空数据源不伪造证书状态。
-    ///
-    /// # Errors
-    ///
-    /// 数据源不支持（`not_supported`）或证书库读取失败时返回 [`WhError`]。
-    fn tls_status(&self) -> Result<whcode_domain::TlsStatus, WhError> {
-        Err(WhError::new(
-            ErrorCode::NotSupported,
-            "该数据源不支持证书状态（T407：装配根数据源实现）",
-        ))
-    }
-}
-
-/// 高级面板快照（只读纯数据；准备阶段生成，帧路径不触库）。
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct PanelsSnapshot {
-    /// 技能库（有界）。
-    pub skills: Vec<crate::panels::SkillRow>,
-    /// 技能扫描 warning。
-    pub skill_warnings: Vec<String>,
-    /// MCP 配置是否存在且解析成功。
-    pub mcp_configured: bool,
-    /// MCP 服务器行（配置 + 最近事件窗口的观测结果）。
-    pub mcp: Vec<crate::panels::McpServerRow>,
-    /// MCP 读取失败说明（解析失败/事件查询失败；不伪装成空）。
-    pub mcp_error: Option<String>,
-    /// 子代理运行（最新在前，有界）。
-    pub subagents: Vec<crate::panels::SubagentRunRow>,
-    /// 本地审批规则（按工具名升序）。
-    pub rules: Vec<crate::approval_rules::ApprovalRuleView>,
-    /// 用量锚点（FR-816 用量面板；无实测为 `None`，不伪造）。
-    pub usage: Option<crate::panels::UsageAnchorView>,
-    /// 其他读取失败的显式说明（不伪造空）。
-    pub error: Option<String>,
-}
-
-/// 空数据源：数据源不可用时的回退实现——全部视图可切换、可绘制，界面提示“暂无数据”。
-#[derive(Debug, Default, Clone, Copy)]
-pub struct EmptyViewSource;
-
-impl ViewSource for EmptyViewSource {
-    fn snapshot(&self, view: ViewId, _session: Option<&str>) -> ViewSnapshot {
-        ViewSnapshot::empty(view)
-    }
-}
-
-impl Default for ViewSnapshot {
-    /// 空快照：起始视图（Sessions）、无摘要、无行——对话视图等自持状态的视图使用。
-    fn default() -> Self {
-        Self {
-            view: ViewId::Sessions,
-            summary: String::new(),
-            sessions: Vec::new(),
-            tasks: Vec::new(),
-            events: Vec::new(),
-            context_summary: String::new(),
-            goal_summary: String::new(),
-            diff: Vec::new(),
-            selected_index: None,
-            plan_active: false,
-            active_sessions: std::collections::BTreeSet::new(),
-        }
     }
 }

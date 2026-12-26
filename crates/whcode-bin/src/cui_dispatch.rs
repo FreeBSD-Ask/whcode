@@ -710,6 +710,22 @@ fn context_command(
     let items = value["items"].to_string();
     let truncated = value["truncated_reason"].as_str().unwrap_or(none);
     let cursor = value["next_cursor"]["id"].as_str().unwrap_or(none);
+    // 缓存命中（z.E.023／FR-816）：读失败／未报告显式区分（缺省不伪造 0%）；字段名与
+    // JSON 一致，值列放百分比（缓存文案已按语言本地化）。
+    let cache_hit = if value["cache_hit_error"].is_string() {
+        value["cache_hit_error"]
+            .as_str()
+            .unwrap_or(none)
+            .to_string()
+    } else if let Some(rate) = value["cache_hit"]["hit_rate"].as_f64() {
+        let cached = value["cache_hit"]["cached_prompt_tokens"]
+            .as_u64()
+            .unwrap_or(0);
+        let prompt = value["cache_hit"]["prompt_tokens"].as_u64().unwrap_or(0);
+        format!("{:.1}% ({cached}/{prompt})", rate * 100.0)
+    } else {
+        none.to_string()
+    };
     let human = styler.record(
         Some(&title),
         &[
@@ -718,6 +734,7 @@ fn context_command(
             (texts.resolve("cui.record.items"), items.as_str()),
             (texts.resolve("cui.record.truncated"), truncated),
             (texts.resolve("cui.record.cursor"), cursor),
+            ("cache_hit", cache_hit.as_str()),
         ],
     );
     Ok((value, human))

@@ -257,6 +257,43 @@ impl StoreViewSource {
                 ("truncated", &truncated),
             ],
         );
+        // 缓存命中（z.E.023／FR-816）：锚点是单行（最近一次成功请求），与“会话窗口”
+        // 同栏展示时文案明确“最近一次请求”以避免跨会话误读；未报告／读取失败显式
+        // 区分（缺省不伪造 0%）。
+        let cache = match whcode_app::panels::usage_anchor(&self.conn.lock_or_recover()) {
+            Ok(Some(view)) => match (view.cache_hit_rate, view.cached_prompt_tokens) {
+                (Some(rate), Some(cached)) => self.texts.resolve_fmt(
+                    "summary.context_cache",
+                    &[
+                        ("rate", &format!("{:.1}%", rate * 100.0)),
+                        ("cached", &cached.to_string()),
+                        ("prompt", &view.prompt_tokens.to_string()),
+                    ],
+                ),
+                _ => self
+                    .texts
+                    .resolve("summary.context_cache_unreported")
+                    .to_string(),
+            },
+            Ok(None) => self
+                .texts
+                .resolve("summary.context_cache_unreported")
+                .to_string(),
+            Err(_) => self
+                .texts
+                .resolve("summary.context_cache_failed")
+                .to_string(),
+        };
+        // 窗口徽标（z.E.023／FR-816）：TUI／GUI 顶栏直接读 `context_summary`；空值不占位。
+        snapshot.context_summary = self.texts.resolve_fmt(
+            "summary.context_badge",
+            &[
+                ("used", &window.consumed_budget.to_string()),
+                ("budget", &CONTEXT_DISPLAY_BUDGET.to_string()),
+                ("cache", &cache),
+                ("truncated", &truncated),
+            ],
+        );
         // 三档能力等级在 UI 可见（FR-702、Check 101）：界面路径不探测子进程，只展示声明。
         let runtimes = crate::runtimes::summary(false);
         snapshot.summary = format!(
@@ -884,6 +921,66 @@ mod tests {
         );
         let tasks = english.snapshot(ViewId::Tasks, None);
         assert_eq!(tasks.summary, "(no session selected — press j/k)");
+    }
+
+    #[test]
+    fn context_view_reports_window_badge_and_cache_hit() {
+        let conn = migrated_conn();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, model, archived, status, stage)
+             VALUES ('S-E', '上下文徽标', epoch_ms(1000), epoch_ms(1000), NULL, FALSE, 'active', 'implement')",
+            [],
+        )
+        .expect("插入会话");
+        for index in 0..3 {
+            conn.execute(
+                "INSERT INTO messages (id, session_id, role, content_ref, token_count, ts, parent_id)
+                 VALUES (?, 'S-E', 'user', ?, 100, current_timestamp, NULL)",
+                duckdb::params![format!("M-{index}"), format!("ref-{index}")],
+            )
+            .expect("插入消息");
+        }
+        conn.execute(
+            "INSERT INTO usage_anchor
+                 (scope, provider, model, prompt_tokens, completion_tokens, prompt_chars, ts,
+                  cached_prompt_tokens)
+             VALUES ('last', 'sensenova', '6.8-flash-lite', 200, 20, 800, epoch_ms(1000), 150)",
+            [],
+        )
+        .expect("写入锚点");
+        let source = StoreViewSource::new(
+            std::sync::Arc::new(std::sync::Mutex::new(conn)),
+            I18n::default(),
+        );
+        let snapshot = source.snapshot(ViewId::Context, Some("S-E"));
+        assert!(
+            snapshot.summary.contains("已用 300"),
+            "预算摘要同源：{}",
+            snapshot.summary
+        );
+        assert_eq!(
+            snapshot.context_summary,
+            "上下文 300/4096 token · 最近一次请求缓存命中 75.0%（150/200）",
+            "徽标必须同源带出已用／预算与缓存命中（z.E.023／FR-816）"
+        );
+
+        // 无锚点：缓存命中显式“未报告”，不伪造 0%。
+        let conn = migrated_conn();
+        conn.execute(
+            "INSERT INTO sessions (id, title, created_at, last_active_at, model, archived, status, stage)
+             VALUES ('S-N', '无锚点', epoch_ms(1000), epoch_ms(1000), NULL, FALSE, 'active', 'implement')",
+            [],
+        )
+        .expect("插入会话");
+        let no_cache = StoreViewSource::new(
+            std::sync::Arc::new(std::sync::Mutex::new(conn)),
+            I18n::default(),
+        );
+        let snapshot = no_cache.snapshot(ViewId::Context, Some("S-N"));
+        assert_eq!(
+            snapshot.context_summary, "上下文 0/4096 token · 最近一次请求缓存未报告",
+            "无锚点时缓存命中显式未报告（缺省不伪造 0%）"
+        );
     }
 
     #[test]

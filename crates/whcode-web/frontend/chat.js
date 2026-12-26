@@ -761,8 +761,9 @@ yoloEnable?.addEventListener("click", () => {
 yoloCancel?.addEventListener("click", () => renderPermissionMode(currentPermissionMode));
 renderPermissionMode("ask");
 if (session) void loadPermissionMode();
-// 上下文徽标（z.E.023／FR-816）：显示已用／预算 token 与截断状态；无窗口锚点不伪造
-// 比例，无缓存数据显空（不伪造数值）。与 TUI／GUI 同一 `load_context`（/api/context）。
+// 上下文徽标（z.E.023／FR-816）：显示已用／预算 token、按角色组成、截断状态与缓存命中；
+// 无窗口锚点不伪造比例，缓存字段未报告时显式说“未报告”（不伪造 0%）。与 TUI／GUI 同一
+// `load_context`（/api/context）。
 const contextBadge = document.getElementById("chat-context-badge");
 const renderContextBadge = (payload) => {
   if (!contextBadge) return;
@@ -788,6 +789,26 @@ const renderContextBadge = (payload) => {
   }
   if (payload.truncated_reason) {
     parts.push(t("web.context.truncated", "已按预算截断"));
+  }
+  // 缓存命中（z.E.023／FR-816）：只展示供应商报告过的实测值；未报告显式说“未报告”，
+  // 不把缺省当成 0%（与 `/api/context` 的 cache_hit 可空语义一致）。
+  const cache = payload.cache_hit;
+  if (cache) {
+    const rate = cache.hit_rate;
+    if (rate == null) {
+      parts.push(
+        `${t("web.context.cache", "缓存命中")}：${t("web.context.cache_unreported", "未报告")}`,
+      );
+    } else {
+      const cached = Number(cache.cached_prompt_tokens ?? 0);
+      const prompt = Number(cache.prompt_tokens ?? 0);
+      const percent = (Number(rate) * 100).toFixed(1);
+      parts.push(`${t("web.context.cache", "缓存命中")}：${percent}%（${cached}/${prompt}）`);
+    }
+  } else if (payload.cache_hit_error) {
+    parts.push(
+      `${t("web.context.cache", "缓存命中")}：${t("web.context.cache_read_failed", "读取失败")}`,
+    );
   }
   contextBadge.textContent = parts.join(" · ");
 };

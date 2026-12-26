@@ -192,6 +192,39 @@ pub fn draw_snapshot_with_context(
     session: Option<&str>,
     status: &str,
 ) -> Buffer {
+    draw_snapshot_with_chat(
+        snapshot,
+        cols,
+        rows,
+        theme,
+        texts,
+        session,
+        status,
+        &crate::ChatRender {
+            rows: Vec::new(),
+            turn_running: false,
+            scroll_from_end: 0,
+            approval_card: None,
+            context_badge: String::new(),
+        },
+    )
+}
+
+/// 注入 Chat 渲染快照的绘制（z.E.023：顶栏上下文徽标取证）。
+#[expect(
+    clippy::too_many_arguments,
+    reason = "测试绘制助手与 draw_frame 同参：快照／尺寸／主题／文本层／会话／状态／Chat 快照逐项注入，收敛为结构体属独立重构"
+)]
+pub fn draw_snapshot_with_chat(
+    snapshot: &ViewSnapshot,
+    cols: u16,
+    rows: u16,
+    theme: Theme,
+    texts: &I18n,
+    session: Option<&str>,
+    status: &str,
+    chat: &crate::ChatRender,
+) -> Buffer {
     let backend = TestBackend::new(cols, rows);
     let mut terminal = Terminal::new(backend).expect("测试终端");
     let mut state = TuiState::new(cols, rows);
@@ -199,20 +232,7 @@ pub fn draw_snapshot_with_context(
     terminal
         .draw(|frame| {
             draw_frame(
-                frame,
-                &state,
-                snapshot,
-                session,
-                status,
-                "",
-                &crate::ChatRender {
-                    rows: Vec::new(),
-                    turn_running: false,
-                    scroll_from_end: 0,
-                    approval_card: None,
-                },
-                theme,
-                texts,
+                frame, &state, snapshot, session, status, "", chat, theme, texts,
             )
         })
         .expect("绘制测试帧");

@@ -22,6 +22,23 @@ pub fn budget_view(
     budget_tokens: usize,
 ) -> Result<serde_json::Value, whcode_domain::WhError> {
     let window = whcode_app::load_context(conn, policy, actor, session_id, budget_tokens)?;
+    // 缓存命中（z.E.023／FR-816）：最近一次成功请求的实测锚点（单行）。读取失败与“未报告”
+    // 分开：cache_hit_error 显式给出，cache_hit 为 null 或字段为 null（缺省不伪造 0%）。
+    let (cache_hit, cache_hit_error) = match whcode_app::panels::usage_anchor(conn) {
+        Ok(view) => (
+            view.map(|view| {
+                json!({
+                    "provider": view.provider,
+                    "model": view.model,
+                    "prompt_tokens": view.prompt_tokens,
+                    "cached_prompt_tokens": view.cached_prompt_tokens,
+                    "hit_rate": view.cache_hit_rate,
+                })
+            }),
+            None,
+        ),
+        Err(error) => (None, Some(error.to_string())),
+    };
     Ok(json!({
         "schema_version": SCHEMA_VERSION,
         "session_id": session_id,
@@ -30,6 +47,8 @@ pub fn budget_view(
         "items": window.items.len(),
         "sources": window.sources,
         "truncated_reason": window.truncated_reason,
+        "cache_hit": cache_hit,
+        "cache_hit_error": cache_hit_error,
         "next_cursor": window.next_cursor.as_ref().map(|cursor| {
             json!({ "ts_us": cursor.ts_us, "id": cursor.id })
         }),
@@ -75,5 +94,25 @@ mod tests {
             "截断原因必须可查（FR-108）"
         );
         assert_eq!(view["next_cursor"]["id"], "M-2");
+        // 缓存命中（z.E.023／FR-816）：无锚点显空（cache_hit 为 null，不伪造 0%）。
+        assert!(
+            view["cache_hit"].is_null(),
+            "无锚点时 cache_hit 必须为 null"
+        );
+        assert!(view["cache_hit_error"].is_null(), "读取成功不应报错");
+
+        // 有锚点时按实测值给出命中率（前端测试直接落表，不依赖 whcode-store 依赖）。
+        conn.execute(
+            "INSERT INTO usage_anchor
+                 (scope, provider, model, prompt_tokens, completion_tokens, prompt_chars, ts,
+                  cached_prompt_tokens)
+             VALUES ('last', 'sensenova', 'sensenova-6.8-flash-lite', 200, 20, 800,
+                     epoch_ms(1700000000000), 150)",
+            [],
+        )
+        .expect("写入锚点");
+        let view = budget_view(&conn, &policy, &actor, "S-1", 350).expect("预算视图");
+        assert_eq!(view["cache_hit"]["cached_prompt_tokens"], 150);
+        assert_eq!(view["cache_hit"]["hit_rate"], 0.75);
     }
 }

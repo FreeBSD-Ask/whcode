@@ -1988,6 +1988,18 @@ msgstr "Modelos de subagente restaurados ao padrão"
 msgid "summary.context"
 msgstr "Sessão {session} · orçamento {budget} · usado {used} · itens {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "Contexto {used}/{budget} tokens {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· cache da última solicitação: {rate} ({cached}/{prompt})"
+
+msgid "summary.context_cache_failed"
+msgstr "· falha ao ler o cache"
+
+msgid "summary.context_cache_unreported"
+msgstr "· cache da última solicitação não informado"
+
 msgid "summary.context_truncated"
 msgstr "· truncado: {reason}"
 

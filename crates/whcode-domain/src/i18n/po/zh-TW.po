@@ -1988,6 +1988,18 @@ msgstr "子代理模型：已恢復全部預設"
 msgid "summary.context"
 msgstr "工作階段 {session} · 預算 {budget} · 已用 {used} · 項目 {items}{truncated}"
 
+msgid "summary.context_badge"
+msgstr "上下文 {used}/{budget} token {cache}{truncated}"
+
+msgid "summary.context_cache"
+msgstr "· 最近一次請求快取命中 {rate}（{cached}/{prompt}）"
+
+msgid "summary.context_cache_failed"
+msgstr "· 快取讀取失敗"
+
+msgid "summary.context_cache_unreported"
+msgstr "· 最近一次請求快取未報告"
+
 msgid "summary.context_truncated"
 msgstr "· 截斷原因：{reason}"
 
