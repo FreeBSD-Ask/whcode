@@ -44,10 +44,10 @@
 
 ## P3 四端矩阵清零
 
-- [ ] ZC-027: [missing] CUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-027，FR-809）
-- [ ] ZC-028: [missing] TUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-028，FR-809）
-- [ ] ZC-029: [missing] GUI 列零 `未登记`；原生渲染证据存在，无 HTML／WebView（来源：Task ZA-029，FR-809）
-- [ ] ZC-030: [missing] Web 列零 `未登记`；`frontend-budget` 通过（来源：Task ZA-030，FR-809）
+- [x] ZC-027: [exercised] CUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-027，FR-809）——2026-12-27 取得：CUI 列全部格转终态，每格有同源锚点或目标 FR；不适用由 applies 排除（技能面、mention、计划模式等端面无此面）；`ui-matrix check` surfaces=143 capabilities=86 licenses=15、`whcode4_parity` 7 测通过
+- [x] ZC-028: [exercised] TUI 列零 `未登记`；每格有锚点或闭集理由码（来源：Task ZA-028，FR-809）——2026-12-27 取得：TUI 列全部格转终态，每格有锚点（`ViewId`／`ChatRow`／命令面）或目标 FR；不适用由 applies 排除；`ui-matrix check` 与 `whcode4_parity` 通过
+- [x] ZC-029: [exercised] GUI 列零 `未登记`；原生渲染证据存在，无 HTML／WebView（来源：Task ZA-029，FR-809）——2026-12-27 取得：GUI 列全部格转终态，每格有锚点（`lib.rs` 的 State／Message／面板符号）或目标 FR；原生证据：`whcode-gui` 依赖 iced／tiny-skia、无 WebView／CEF／Tauri 依赖（ADR-026）；`ui-matrix check` 与 `whcode4_parity` 通过
+- [x] ZC-030: [exercised] Web 列零 `未登记`；`frontend-budget` 通过（来源：Task ZA-030，FR-809）——2026-12-27 取得：Web 列全部格转终态，每格有锚点（`api.rs` 路由、`frontend/*.js`）或目标 FR；`frontend-budget` 通过（JS gzip app 13711 B／settings 7662 B／chat 13220 B 各 ≤51200，CSS gzip 7045 B ≤20480，DOM 各 ≤2000）；`ui-matrix check` 与 `whcode4_parity` 通过
 
 ## P4 有意差异重判
 

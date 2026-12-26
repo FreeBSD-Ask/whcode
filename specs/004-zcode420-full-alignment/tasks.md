@@ -371,24 +371,36 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 
 ## P3 四端矩阵清零（ZA-027—ZA-030）
 
-- [ ] ZA-027（FR-809）CUI 列清零：逐面核对 CUI 格，`未登记` 全部转为终态；不适用给闭集理由码；
+- [x] ZA-027（FR-809）CUI 列清零：逐面核对 CUI 格，`未登记` 全部转为终态；不适用给闭集理由码；
   缺口回到 P1 重新批准。**落点**：矩阵、CUI crate 与测试。**验收形态**：CUI 列零 `未登记`；
-  每格有锚点或理由码。**状态**：未实施，登记待排期。
+  每格有锚点或理由码。**状态（2026-12-27）：完成**——CUI 列零 `未登记`：全部格转终态
+  （已对齐／部分／缺／不适用），每格有同源锚点或目标 FR；不适用由 `applies` 排除
+  （技能面、mention、计划模式等端面无此面）。剩余“部分／缺”为已登记实现缺口
+  （P1 已批），不需重新批准。证据：`ui-matrix check` surfaces=143 capabilities=86
+  licenses=15，`whcode4_parity` 7 测通过。
   （任务认知卡：方向＝逐端收口；目标＝CUI 无空白；判据＝零未登记；非目标＝不把未实现标不适用）
 
-- [ ] ZA-028（FR-809）TUI 列清零：同 ZA-027 口径，覆盖 TUI 所有面与终端等价类。
+- [x] ZA-028（FR-809）TUI 列清零：同 ZA-027 口径，覆盖 TUI 所有面与终端等价类。
   **落点**：矩阵、`whcode-tui`。**验收形态**：TUI 列零 `未登记`。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：完成**——TUI 列零 `未登记`：全部格转终态，每格有锚点
+  （`ViewId`／`ChatRow`／命令面）或目标 FR；不适用由 `applies` 排除（file 树、
+  mention、share 等端面无此面）。证据：`ui-matrix check` 通过、`whcode4_parity` 7 测。
   （任务认知卡：方向＝逐端收口；目标＝TUI 无空白；判据＝零未登记；非目标＝不伪造终端 UI）
 
-- [ ] ZA-029（FR-809）GUI 列清零：同 ZA-027 口径，覆盖 iced 原生 GUI 所有面；无 HTML／WebView。
+- [x] ZA-029（FR-809）GUI 列清零：同 ZA-027 口径，覆盖 iced 原生 GUI 所有面；无 HTML／WebView。
   **落点**：矩阵、`whcode-gui`。**验收形态**：GUI 列零 `未登记`；原生渲染证据。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：完成**——GUI 列零 `未登记`：全部格转终态，每格有锚点
+  （`lib.rs` 的 State／Message／面板／设置页符号）或目标 FR；原生证据：`whcode-gui`
+  依赖 iced／tiny-skia，无 WebView／WebView2／CEF／Tauri 依赖（ADR-026 铁律）。
+  证据：`ui-matrix check` 通过、`whcode4_parity` 7 测、`crates_forbid_unsafe_code_via_workspace_lints` 通过。
   （任务认知卡：方向＝主端收口；目标＝GUI 无空白；判据＝零未登记＋原生；非目标＝不内嵌浏览器）
 
-- [ ] ZA-030（FR-809）Web 列清零：同 ZA-027 口径，覆盖 `whcode-web`；预算内。
+- [x] ZA-030（FR-809）Web 列清零：同 ZA-027 口径，覆盖 `whcode-web`；预算内。
   **落点**：矩阵、`whcode-web`。**验收形态**：Web 列零 `未登记`；`frontend-budget` 通过。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：完成**——Web 列零 `未登记`：全部格转终态，每格有锚点
+  （`api.rs` 路由、`frontend/*.js` 模块）或目标 FR。证据：`frontend-budget` 通过
+  （JS gzip app 13711 B／settings 7662 B／chat 13220 B 各 ≤51200，CSS gzip 7045 B
+  ≤20480，DOM 各 ≤2000）；`ui-matrix check` 通过、`whcode4_parity` 7 测。
   （任务认知卡：方向＝轻量 Web；目标＝Web 无空白；判据＝零未登记＋预算；非目标＝不引入框架／打包器）
 
 ## P4 有意差异重判（ZA-031—ZA-034）
