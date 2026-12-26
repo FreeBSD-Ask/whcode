@@ -16,6 +16,8 @@
 //! - [`query`]：稳定全序 + 双向游标分页（T035、FR-504、§7.2）；
 //! - [`indexes`]：必需索引注册表与完整性检查（T036、§7.2）；
 //! - [`overview`]：会话概览预聚合与重建（T037、FR-506、§7.3-8）；
+//! - [`usage`]：用量事实只读视图 `model_usage`／`tool_usage`／`turn_usage`
+//!   （REC-006／005：事实源是 `events`，不物化、不写通）；
 //! - [`monitor`]：数据库统计、表规模、WAL 与写者队列监控（T038、FR-507）；
 //! - [`purge`]：会话归档、按时间清理与 TTL，含预览/确认/审计/活跃保护（T039、FR-508/509）；
 //! - [`export`]：工作区导出/导入，清单、分块校验和与兼容/冲突检查（T040、FR-508、§7.4）；
@@ -70,6 +72,7 @@ pub mod smoke;
 pub mod tasks;
 pub mod tool_exec;
 pub mod turn;
+pub mod usage;
 pub mod usage_anchor;
 pub mod wal;
 pub mod webhooks;
@@ -166,6 +169,10 @@ pub use tool_exec::{
     mark_running, record_intent, record_result, recover_uncertain,
 };
 pub use turn::{AppendTurnReport, TurnEventDraft, TurnMessageDraft, append_turn};
+pub use usage::{
+    MAX_USAGE_ROWS, ModelUsage, ToolUsage, TurnUsage, UsageTotals, load_model_usage,
+    load_tool_usage, load_turn_usage, load_usage_totals,
+};
 pub use usage_anchor::{ANCHOR_SCOPE, MAX_IDENTIFIER_CHARS, UsageAnchor, load_anchor, save_anchor};
 
 pub use wal::{

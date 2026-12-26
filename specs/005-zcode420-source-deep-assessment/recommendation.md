@@ -259,7 +259,16 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   `docs/product-capability-map.md`（App Usage 是本地统计、非计费账本）、`usage-*.md`。
 - **本仓落点**：`crates/whcode-store`（迁移新号）、`whcode-app`、`whcode-web`、`whcode-gui`。
 - **代价**：中；**风险**：与 `usage_anchor` 重复造数；**回退**：三表可选迁移，保留 anchor。
-- **批准**：待批。
+- **状态（2026-12-27）**：增量一落地——迁移 v53 建三个**只读视图** `model_usage`／
+  `tool_usage`／`turn_usage`（命名对齐上游），事实源是 `events`，不物化、无写通点，
+  天然可重放；`whcode-store::usage` 提供四个有界读取入口（turns／models／tools／totals）。
+  偏离原案（“增三事实表”）：视图是“与事件同源”的最强形式，避免第二事实源与写通漂移；
+  升级为可重建物化表的条件与路径写在迁移头注释与 data-model.md。
+  证据：store 252 项单测全绿（含用量 5 项：完整 turn、失败／未闭合、error、空会话、
+  钳制与倒序）；fixture 迁移门禁、`migration`、`json_envelope`、`tui_cui_parity`、
+  `web_security_defaults` 通过；`clippy -D warnings`（store 与 tests）零告警。
+  待办：四端只读展示与本仓口径的“本地统计”页（增量二）；成本估算列待事件补齐后再投影。
+- **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-007（TO，P1）桌面外壳能力净室复刻
 - **处置**：只复刻**能力**、不采用**技术**：窗口标题栏菜单（Windows 定制）、tray、文件关联、数据目录

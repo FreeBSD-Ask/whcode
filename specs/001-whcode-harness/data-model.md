@@ -4,7 +4,7 @@
 
 **来源**：任务书 §3（术语与状态模型）、§7（数据模型与持久化）。字段为逻辑模型，具体类型/DDL 在实现期确定；每张表都必须有 schema 版本与迁移脚本（FR-501、NFR-103）。
 
-## 1. 核心实体（16 张表）
+## 1. 核心实体（27 张表；v53 另有三个只读视图）
 
 ### workspace_meta
 - 字段：`schema_version, workspace_id, created_at`
@@ -230,6 +230,29 @@ FTS 索引时效（ADR-099／FR-807，schema v17；v18 增 tokenizer 刷新迁�
   而 DuckDB 的外键检查不认本事务已删的子行；删除顺序由 `purge` 的显式清单保证，
   孤儿行风险由 `PurgeCounts.session_prompt_snapshots` 上报行数与回归测试覆盖。
 - 不随工作区导出（`EXCLUDED_TABLES`）：缓存提示而非用户数据，目标库下一轮自行记录。
+
+### 用量事实视图（v53，REC-006／005）
+- 三个**只读视图**（`crates/whcode-store/migrations/0053_usage_facts.sql`），事实源是
+  `events`，不物化、无写通点，因此不存在“事件与用量不一致”的状态：
+  - `model_usage(request_id, iteration, session_id, turn_id, provider, model, protocol,
+    status, prompt_tokens, completion_tokens, cached_prompt_tokens, latency_ms,
+    finish_reason, started_at, completed_at)`：每次模型请求一行；`status` 为
+    `completed`／`failed`／`started`（只有 `RequestStarted` 即 `started`，未闭合可见）；
+  - `tool_usage(tool_call_id, session_id, turn_id, request_id, iteration, tool_name,
+    state, side_effect, duration_ms, started_at, finished_at)`：每次工具调用一行；
+  - `turn_usage(session_id, turn_id, status, termination_reason, iterations,
+    model_request_count, tool_call_count, input_tokens, output_tokens,
+    cached_prompt_tokens, started_at, completed_at)`：每个 turn 一行；无 `TurnFinished`
+    即 `interrupted`，`termination_reason = "error"` 即 `error`，其余 `completed`。
+- 投影只取事件里已记录的字段；上游有而本仓事件未记录的列（`cost_estimate`、
+  `reasoning_tokens` 等）不出现——缺失显式，不伪造。token 缺省 0 表示“未上报”，
+  不表示“用量为零”。
+- 不计数 `TABLE_COUNT`（视图非表）、不随导出迁移、不进入 `purge` 清单：会话删除时
+  事件被删，视图即时为空，无需清理。读取入口 `whcode-store::usage`（`load_turn_usage`／
+  `load_model_usage`／`load_tool_usage`／`load_usage_totals`），列表行数有界
+  （`MAX_USAGE_ROWS = 200`）。
+- 升级路径：若测量证明视图读取不可接受，按 `session_overview` 模式升级为可重建物化表
+  （ADR 先行）；在此之前不引入第二事实源。
 
 ## 2. 状态机（§3.1 状态常量）
 

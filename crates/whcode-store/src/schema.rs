@@ -47,14 +47,17 @@ use whcode_domain::{ErrorCode, WhError, hash::Fnv1a64};
 /// 领先 system 消息与适用模型；编号按 004 plan.md §5 的迁移号分段——004 新增面从
 /// 0050 起，每域一段——所以 v28—v49 不连续是**有意**的预留，不是断号缺陷）；
 /// v51 增加会话父链列（z.A.001／FR-810：`sessions.parent_session_id`，选区副会话
-/// 指向父会话；可空，不建外键）。
+/// 指向父会话；可空，不建外键）；
+/// v52 增加 usage 锚点缓存命中列（z.E.023／FR-816）；
+/// v53 增加用量三事实视图（REC-006／005：`model_usage`／`tool_usage`／`turn_usage`
+/// 为**只读视图**，事实源是 `events`；不计数 [`TABLE_COUNT`]，不随导出迁移）。
 ///
 /// 运行时启用状态（T395／FR-701—710／ADR-089）复用 `0001_initial.sql` 里的
 /// `runtime_state` 骨架表，不新增迁移、不提升版本：口径为“适配既有表结构”，
 /// 而非新的 schema 演进。
-pub const STORE_SCHEMA_VERSION: u32 = 52;
+pub const STORE_SCHEMA_VERSION: u32 = 53;
 
-/// 正式表数量（含 `schema_migrations`）。
+/// 正式表数量（含 `schema_migrations`）；只读视图（如 v53 的用量三视图）不计入。
 pub const TABLE_COUNT: usize = 27;
 
 /// 迁移文件数（`schema_migrations` 表的预期行数）。迁移号不连续（0027 后直接 0050），
@@ -99,6 +102,8 @@ const MIGRATION_0050: &str = include_str!("../migrations/0050_session_prompt_sna
 const MIGRATION_0051: &str = include_str!("../migrations/0051_session_parent.sql");
 /// v52：usage 锚点补 `cached_prompt_tokens`（z.E.023／FR-816；可空＝缺省显式）。
 const MIGRATION_0052: &str = include_str!("../migrations/0052_usage_anchor_cache.sql");
+/// v53：用量三事实视图（REC-006／005；只读视图，事实源为 `events`）。
+const MIGRATION_0053: &str = include_str!("../migrations/0053_usage_facts.sql");
 
 /// 版本化迁移清单；新增版本时追加，不修改历史 SQL。
 const MIGRATIONS: &[(u32, &str)] = &[
@@ -132,6 +137,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (50, MIGRATION_0050),
     (51, MIGRATION_0051),
     (52, MIGRATION_0052),
+    (53, MIGRATION_0053),
 ];
 
 fn store_err(context: &str, err: duckdb::Error) -> WhError {

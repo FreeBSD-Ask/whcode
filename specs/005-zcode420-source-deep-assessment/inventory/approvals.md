@@ -50,6 +50,44 @@
 - **未达成**：模块级 `publicEntrypoints`／`layers` 仍为后续增量；CI 未实跑（ADR-037 登记缺口）。
 - **回退**：删除 `max_public_methods` 键即关闭该判定；删除方法豁免须同时把对应文件降回 ≤24。
 
+### ZR-007 现状复核（2026-12-27）
+
+按“先核现状、再定增量”的纪律，对 ZR-007 批次的四个 REC 逐条对盘复验（建议书成文于
+004 并行推进期，部分“缺口”已被 004 对齐工作补上）：
+
+- **REC-002（命令 ACK 与投影收敛）已满足**：`crates/whcode-app/src/commands.rs` 已有
+  `CommandEnvelope`（`commandId` 幂等＋`baseRevision` 乐观并发）、`CommandAckStatus`
+  （accepted／duplicate／stale）、有界 `CommandDedup`（同 ID 异命令判协议冲突）与
+  `execute_envelope`；Web 侧 `broadcast.rs` 有 `projection.resync`＋迟到帧丢弃＋gap 触发
+  重同步（`api.rs` `/api/chat/projection/resync`，含 epoch／seq 判定与专项测试）。
+  不复做；建议书 §5 的“缺命令级 ACK”表述失准，状态段已注明。
+- **REC-009（工作区身份）结构性满足**：单工作区单库（`<workspace>/whcode.duckdb`）使
+  身份与路径一对一；远程项目身份键 `ProjectKey{kind, host_fingerprint, path}`（ADR-127）
+  以指纹参与判等、`trim()` 归一，去重走 `key()`；无任何按路径为键的缓存／队列
+  （全仓检索无 `HashMap<PathBuf`）；UI 以稳定条目 `id` 识别远程项目。无增量。
+- **REC-003（工具安全矩阵）缺口确认**：`ShellGovernance::whitelist_allows` 已有单命令
+  首词白名单＋反“借参数启动子程序”收窄（ADR-070 决策 4），但缺 argv／flags／git
+  子命令级只读分级与风险标记；增量待做（不改变默认审批姿态）。
+- **REC-006（用量事实）缺口确认并落地增量一**，见下。
+
+### REC-006 用量事实视图（增量一，2026-12-27）
+
+- **落点**：`crates/whcode-store/migrations/0053_usage_facts.sql`（三个只读视图）、
+  `crates/whcode-store/src/usage.rs`（四个有界读取入口）、`schema.rs`（v53）、
+  `lib.rs`（模块与再导出）、6 处前端／契约夹具同步（cui、ssh×2、web×2、契约测试×3）、
+  `data-model.md`、`module-design.md`、`AGENTS.md` §7.1。
+- **口径偏离**：原案“三事实表”改为“三只读视图”。理由：事实源唯一（`events`），
+  无写通点即无第二事实源；可重放由定义保证；导出／清理／兼容面零改动。代价：每次读
+  现算（有界查询、会话级过滤）。升级为可重建物化表的触发条件写在迁移头注释。
+- **证据（2026-12-27 本机实跑）**：`cargo test -p whcode-store --lib` 252 项全绿
+  （用量 5 项覆盖完整 turn、失败／未闭合请求、error 状态、空会话零值、行数钳制与倒序）；
+  `fixture_migrations` 3/3、`migration` 13/13、`json_envelope` 4/4、`tui_cui_parity` 4/4、
+  `web_security_defaults` 5/5；`clippy --all-targets -D warnings`（store、tests）零告警；
+  `cargo check --workspace --all-targets` 通过。
+- **未达成**：四端用量展示（增量二）；`cost_estimate`／`reasoning_tokens` 等上游列
+  待事件补齐；CI 未实跑（ADR-037 登记缺口）。
+- **回退**：删除迁移条目与视图（`DROP VIEW`）即恢复；视图不承载数据，无迁移回滚风险。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

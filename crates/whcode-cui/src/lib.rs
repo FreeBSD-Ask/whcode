@@ -60,4 +60,7 @@ pub const TEST_MIGRATIONS: &str = concat!(
     include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
     // v52（z.E.023／FR-816）：usage_anchor.cached_prompt_tokens；预算视图读该列。
     include_str!("../../whcode-store/migrations/0052_usage_anchor_cache.sql"),
+    // v53（REC-006／005）：用量三事实视图；前端读用量面板时依赖它，且夹具版本须与
+    // 真实 schema 连续（fixture_migrations 门禁）。
+    include_str!("../../whcode-store/migrations/0053_usage_facts.sql"),
 );

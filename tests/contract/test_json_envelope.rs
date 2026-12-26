@@ -133,7 +133,9 @@ fn migrated() -> Connection {
             // v51（z.A.001／FR-810）：sessions.parent_session_id；会话查询读该列，夹具必须同构。
             include_str!("../../crates/whcode-store/migrations/0051_session_parent.sql"),
             // v52（z.E.023／FR-816）：usage_anchor.cache_hit 列；会话用量读取须同构。
-            include_str!("../../crates/whcode-store/migrations/0052_usage_anchor_cache.sql")
+            include_str!("../../crates/whcode-store/migrations/0052_usage_anchor_cache.sql"),
+            // v53（REC-006／005）：用量三事实视图；夹具版本须与真实 schema 连续。
+            include_str!("../../crates/whcode-store/migrations/0053_usage_facts.sql")
         ))
     })
     .expect("迁移");

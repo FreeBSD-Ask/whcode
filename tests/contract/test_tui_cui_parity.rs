@@ -138,6 +138,8 @@ fn same_read_commands_yield_identical_state_across_cui_and_web() {
             include_str!("../../crates/whcode-store/migrations/0051_session_parent.sql"),
             // v52（z.E.023／FR-816）：usage_anchor.cache_hit 列；会话用量读取须同构。
             include_str!("../../crates/whcode-store/migrations/0052_usage_anchor_cache.sql"),
+            // v53（REC-006／005）：用量三事实视图；夹具版本须与真实 schema 连续。
+            include_str!("../../crates/whcode-store/migrations/0053_usage_facts.sql"),
         ))
         .expect("迁移");
         conn

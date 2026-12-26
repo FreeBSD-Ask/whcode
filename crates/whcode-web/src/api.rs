@@ -3224,6 +3224,8 @@ mod tests {
         include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
         // v52（z.E.023／FR-816）：usage_anchor.cached_prompt_tokens；/api/context 读该列。
         include_str!("../../whcode-store/migrations/0052_usage_anchor_cache.sql"),
+        // v53（REC-006／005）：用量三事实视图；用量面板读它，夹具须与真实 schema 连续。
+        include_str!("../../whcode-store/migrations/0053_usage_facts.sql"),
     );
 
     fn migrated() -> Connection {

@@ -419,7 +419,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 - 新增根文件必须同步 `tests/contract/test_layout.rs` 白名单与 `repository-layout.md`；
   根目录不接受源码、脚本或散文档。
 
-### 7.1 存储类型规则（ADR-036，schema v7 引入，当前 v52）
+### 7.1 存储类型规则（ADR-036，schema v7 引入，当前 v53）
 
 - **JSON 语义列一律 `VARIANT`**：`events.payload_json`、`tasks.acceptance_json`、
   `stage_artifacts.refs_json`、`session_overview.by_stage_json`、`checkpoints.delta_json`、

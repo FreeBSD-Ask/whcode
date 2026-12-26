@@ -517,6 +517,8 @@ mod tests {
         include_str!("../../whcode-store/migrations/0051_session_parent.sql"),
         // v52（z.E.023／FR-816）：usage_anchor.cached_prompt_tokens（与 api.rs 夹具同构）。
         include_str!("../../whcode-store/migrations/0052_usage_anchor_cache.sql"),
+        // v53（REC-006／005）：用量三事实视图（与 api.rs 夹具同构）。
+        include_str!("../../whcode-store/migrations/0053_usage_facts.sql"),
     );
 
     fn migrated() -> Connection {

@@ -73,7 +73,11 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
 - [ ] ZR-007（FR-809）机制移植与协议对齐批次：只承接已批准的类型为“机制移植／协议对齐”的 REC；
   每项有正反测试、预算与资源证据；不达标即回退。**落点**：按 REC 指定 crate。
   **验收证据形态**：每项 REC 有实施记录与证据；`fmt`／`clippy`／`test` 全绿；回退路径可用。
-  **状态**：未激活（待 D-005-06 与逐条批准）。
+  **状态（2026-12-27）：部分激活**——REC-002／REC-009 经一手代码复核确认已满足
+  （命令 ACK／去重／resync 在 `whcode-app::commands` 与 `whcode-web::broadcast`；身份键
+  ADR-127 `ProjectKey`，无路径键映射），不复做；REC-006 增量一落地（v53 三只读视图＋
+  `whcode-store::usage` 有界入口）；REC-003（只读分级矩阵）待做。证据见 ZRC-007 与
+  `inventory/approvals.md`。
   （任务认知卡：方向＝把已批准的机制落成代码；目标＝行为可判定；判据＝正反测试与门禁；非目标＝不顺带重构）
 
 - [ ] ZR-008（FR-809）设计系统批次：只承接已批准的设计系统类 REC（角色化字号、圆角／层级、
@@ -87,10 +91,11 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   观测）；工具一律 Rust；不引入 Python 执行路径。**落点**：`crates/whcode-dev`、
   `.github/workflows/`、`tests/`。
   **验收证据形态**：门禁可重复；CI 未运行登记缺口；`python-inventory` 与 `toolchain-no-python` 通过。
-  **状态（2026-12-27）：部分激活**——REC-004 首个增量已落地（`architecture.toml` ＋
-  `whcode-xtask arch-check`：17 crate 依赖双向对账、禁环、文件行数上限 6000 与 4 条带复审触发的豁免；
-  单测 9 项、`clippy -D warnings`、`docs-style`、`eol` 与 `whcode-tests --test layout` 通过；
-  模块级 `publicEntrypoints`／`layers` 为本批后续增量）；REC-005／REC-010 待启动。证据见 ZRC-009。
+  **状态（2026-12-27）：部分激活**——REC-004 两个增量已落地（`architecture.toml` ＋
+  `whcode-xtask arch-check`：17 crate 依赖双向对账、禁环、行上限 6000、公开函数上限 24、
+  6 条带复审触发的豁免、豁免“实际超限才认账”语义；单测 12 项、`clippy -D warnings`、
+  `docs-style`、`eol` 与 `whcode-tests --test layout` 通过；模块级 `publicEntrypoints`／
+  `layers` 为本批后续增量）；REC-005／REC-010 待启动。证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [ ] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改
