@@ -80,14 +80,14 @@
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；tui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；gui: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；web: 四端同源：`whcode-store` schema 迁移 v1→v52（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面） | 无 | 无 | 既有 FR-767 | 迁移策略变化 | 对齐 |
 | L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 会话视图与侧栏原生 `●` 标记运行中；置顶（v19）与未读（v20）持久、可撤销；草稿（v21）与文件变更摘要／通知路由已接线 | 无 | 无 | FR-813／T442／Check 514 | 索引协议变化 | 对齐 |
 | L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-813／T442 | 组织态语义变化 | 对齐 |
-| M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: GUI 侧栏＋主区＋可开关右栏（side pane：Files／Tasks／Diff／Terminal）；右栏切换与内容有界 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515；增量 FR-835／T465／Check 537 | 布局规范变化 | 对齐 |
-| M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；窗格标题原生 `pick_list` 可在窗格内切换会话（不移动焦点）；side pane 含 Files（懒加载文件树）／Tasks／Diff／Terminal 四标签（终端为管道式，ADR-115） | 无 | B-V7-MIGRATE | FR-814／T443 | 分屏语义变化 | 对齐 |
-| M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | 部分 | 不适用 | 不适用 | 未登记 | 不适用 | gui: GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；`#` 任务／`@` 文件范围搜索已接（前缀式：任务跳转、文件插入 mention，动态结果有界） | 无 | B-V7-MIGRATE | FR-815／T444／Check 516 | 命令注册表变化 | 对齐 |
-| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | 部分 | 不适用 | 不适用 | 未登记 | 未登记 | gui: GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 与 Web 均有置顶独立分区；web: GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 与 Web 均有置顶独立分区 | 无 | B-V7-MIGRATE | FR-813／T442 | 侧栏语义变化 | 对齐 |
-| M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 部分 | 不适用 | 未登记 | 不适用 | 不适用 | tui: side pane Terminal 标签：管道式 shell（标准进程管道，无 PTY；单会话、行输入、500 行／64 KiB 有界输出，stderr 各一读线程；交互式 TUI 与 ANSI 屏幕明确不支持，ADR-115）；SSH 终端仍是远程面 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 终端模型变化 | 对齐 |
-| M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-814／T443 | 文件树协议变化 | 对齐 |
-| M 前端 | 工作区文件索引并行 | ADR-106／T455 | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-826／T455／Check 527 | 索引策略变化 | 对齐 |
-| M 前端 | 设置页全量 | `docs/ui/settings-command-source-filter.md`、`docs/ui/settings-empty-state.md`、`docs/ui/settings-appearance.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | B-V7-MIGRATE | FR-816／T445／Check 517；增量 FR-839／T469／Check 541 | 设置项变化 | 对齐 |
+| M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 侧栏＋主区＋可开关右栏（side pane：Files／Tasks／Diff／Terminal）；右栏切换与内容有界 | 无 | 无 | FR-814／T443／Check 515；增量 FR-835／T465／Check 537 | 布局规范变化 | 对齐 |
+| M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；窗格标题原生 `pick_list` 可在窗格内切换会话（不移动焦点）；side pane 含 Files（懒加载文件树）／Tasks／Diff／Terminal 四标签（终端为管道式，ADR-115） | 无 | 无 | FR-814／T443 | 分屏语义变化 | 对齐 |
+| M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；`#` 任务／`@` 文件范围搜索已接（前缀式：任务跳转、文件插入 mention，动态结果有界） | 无 | 无 | FR-815／T444／Check 516 | 命令注册表变化 | 对齐 |
+| M 前端 | 任务侧栏分组／置顶／未读 | `docs/ui/sidebar-task-view-switcher.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 已对齐 | gui: GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 与 Web 均有置顶独立分区；web: GUI Tasks 分组；会话置顶（v19）、未读（v20）、会话草稿（v21）、通知路由、侧栏分页、会话×任务字段级 join 与草稿 pane 首发晋升；Web 会话列表同源渲染置顶／未读／任务进度、仅未读筛选、置顶分区与分页（T442）；GUI 与 Web 均有置顶独立分区 | 无 | 无 | FR-813／T442 | 侧栏语义变化 | 对齐 |
+| M 前端 | 终端标签 | `docs/ui/terminal-sessions.md` | 部分 | 不适用 | 部分 | 不适用 | 不适用 | tui: side pane Terminal 标签：管道式 shell（标准进程管道，无 PTY；单会话、行输入、500 行／64 KiB 有界输出，stderr 各一读线程；交互式 TUI 与 ANSI 屏幕明确不支持，ADR-115）；SSH 终端仍是远程面 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 终端模型变化 | 对齐 |
+| M 前端 | 工作区文件树 | `docs/ui/workspace-file-tree.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI side pane Files 标签懒加载文件树（`FileTreeEntry`／`FileTreeListing`，单目录按需读取、深度与总行数上限）；目录可继续展开 | 无 | 无 | FR-814／T443 | 文件树协议变化 | 对齐 |
+| M 前端 | 工作区文件索引并行 | ADR-106／T455 | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-826／T455／Check 527（并行索引未实现，ADR-106 有界执行器待接线） | 索引策略变化 | 对齐 |
+| M 前端 | 设置页全量 | `docs/ui/settings-command-source-filter.md`、`docs/ui/settings-empty-state.md`、`docs/ui/settings-appearance.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI 设置页（外观／供应商／用量／规则／Hook／子代理等分区，键盘与空态；二级导航与搜索）；web: Web `settings.html`／`settings.js`（设置项与 GUI 同源展示；供应商两栏、外观、用量） | 无 | B-V7-MIGRATE | FR-816／T445／Check 517；增量 FR-839／T469／Check 541 | 设置项变化 | 对齐 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | 部分 | 未登记 | 未登记 | 未登记 | 未登记 |  | 无 | P3-END-REGISTER | FR-816／T445 | 主题 token 变化 | 对齐 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | 部分 | 不适用 | 未登记 | 未登记 | 不适用 | tui: T440／Check 512 已完成；gui: T440／Check 512 已完成 | 无 | B-V7-MIGRATE | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 | 对齐 |
 | M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | 部分 | 不适用 | 未登记 | 未登记 | 不适用 | tui: GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取；gui: GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 布局规范变化 | 对齐 |
@@ -182,8 +182,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 33、部分 87、缺 15、有意差异 8。
-- 四端单元共 572 格：已对齐 132、部分 83、缺 50、有意差异 27、未登记 134、不适用 146。
+- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 38、部分 81、缺 16、有意差异 8。
+- 四端单元共 572 格：已对齐 138、部分 86、缺 54、有意差异 27、未登记 116、不适用 151。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
