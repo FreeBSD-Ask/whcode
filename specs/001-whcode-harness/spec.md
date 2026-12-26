@@ -394,7 +394,8 @@ taskkill /T /F 口径）（P1）
 - **FR-764**: 真 API 冒烟：sensenova 单条冒烟，凭据缺失自跳过且不得记为通过，结果归档；
   凭据不入日志与事件（P2；ADR-060 项 K）
 - **FR-766**: 界面语言扩展至十三套（简体中文、繁体中文、英语、日语、朝鲜语、俄语、法语、
-  西班牙语、德语、阿拉伯语、印地语、乌尔都语、孟加拉语）：四端文案与 CUI 帮助同源，随二进制
+  西班牙语、德语、阿拉伯语、印地语、乌尔都语、孟加拉语；2026-11-08 用户指令追加巴西葡萄牙语、
+  印度尼西亚语、土耳其语，现为十六套）：四端文案与 CUI 帮助同源，随二进制
   内嵌；区域标签归一并按类型回退（非英语回退英语，英语回退简体中文，缺键返回键名）；
   PO 源文件随源码交付且与内嵌目录同源校验；阿拉伯语与乌尔都语在 Web 直出文档级书写方向
   （`dir="rtl"`），布局镜像的未完成部分显式登记（P1；ADR-062）
@@ -469,7 +470,7 @@ taskkill /T /F 口径）（P1）
   （P2；ADR-071／proposal-v3 P6.1）
 - **FR-779**: 标准基线治理：`docs/guides/standards-baseline.md` 为本仓承认的标准／框架及其现行版本、停用状态与五类判定结论的唯一事实源，并由结构门禁保护——登记行六字段齐全、“本仓判定”取值合法（已覆盖／部分覆盖／缺口／有意偏离／不适用／停用引用锚点）、“已停用与负向事实登记”在场；已停用对象（IEEE 1016-2009、IEEE 730-2014、IEEE 828-2012、ISO/IEC/IEEE 12207:2017、“MISRA Rust”、GB/T 25000.51-2019）在本仓文档中的引用同行带状态注记；门禁默认模式接入 CI，`--strict` 裸引用检查在其覆盖面落账后评估接入（P1；ADR-072／用户指令 2026-11-14 标准全景研读）
   - 判据：Given 仓库任意工作副本，When 运行 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline`，Then 退出码 0 且输出含“标准基线门禁通过”；When 以 `--strict` 运行，Then 停用对象裸引用（无同行注记）退出码非 0
-  - 证据：`.github/scripts/check-standards-baseline.py`；`docs/guides/standards-baseline.md`；`research/standards-alignment/`
+  - 证据：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline`（原 `.github/scripts/check-standards-baseline.py` 已删除）；`docs/guides/standards-baseline.md`；`research/standards-alignment/`
   - 依据：用户指令 2026-11-14（标准全景研读，范围“全景含安全关键”、落地“文档＋门禁”）；ADR-072
 - **FR-780**: 会话内容检索（关键词阶段，P3.3／ADR-076）：按消息正文做大小写不敏感的
   子串检索，CUI `session search --query`、Web `GET /api/search` 与 GUI 侧栏内容检索同源；搜索词 1—128 字符、
@@ -609,7 +610,7 @@ taskkill /T /F 口径）（P1）
   - 证据：`cargo test -p whcode-bin --bin whcode acp`（7 项，含两条端到端）、
     `frontend_parity_matrix_rows_match_registry`
 
-- **FR-792**: 内存压力通道（P7.3／ADR-025 修订）：`measure-memory-pressure.py` 对真实产品
+- **FR-792**: 内存压力通道（P7.3／ADR-025 修订）：`whcode-xtask measure-memory-pressure` 对真实产品
   进程的两类压力场景采样 WorkingSet——① 并发读者（2 万事件夹具、多线程读 sessions／events／
   tasks）；② 写入压力（`bench baseline`，固定夹具、192 MB 缓冲上限）；报告含中位／p95／
   峰值、样本数、请求数与错误数、可比性条件（exe sha256、平台、轮询间隔）。**只记录不判定**
@@ -617,7 +618,7 @@ taskkill /T /F 口径）（P1）
   - 依据：proposal-v3 P7.3；ADR-025（未冻结不得当门禁、亦不得以单次记录冻结预算）
   - 判据：Given 两场景均取得样本，Then 报告含峰值与条件字段且退出 0；Given 任一场景零样本，
     Then 退出 1 且该场景 `measured=false`；Then 报告不得出现 PASS/FAIL 结论
-  - 证据：`python .github/scripts/benchmarks/measure-memory-pressure.py` 本机记录
+  - 证据：`cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure` 本机记录
     （四次运行：并发读者峰值 45.8—51.2 MB、写入压力 64.5—75.5 MB；
     `artifacts/memory-pressure-report.json` 为其中一轮）
 
@@ -664,7 +665,7 @@ taskkill /T /F 口径）（P1）
     NetBSD 专项运行；Then 平台矩阵不再含 netbsd 项
   - 证据：`.github/workflows/platform-verification.yml`（concurrency／triage／docs-gates／
     extreme-scale／netbsd）、`.github/scripts/action-versions.json`（`actions/cache` v6.1.0）、
-    `check-workflows.py` 与 `check-actions.py` 通过；CI run 回填见 Check 456—461
+    `whcode-xtask workflows` 与 `whcode-xtask check-actions` 通过；CI run 回填见 Check 456—461
 
 - **FR-794**: 学习捕获与干预台账（P2.4／ADR-084）：发现的复发可归因、可计数，改进以四要件
   登记且结论由计数自动判定——① `findings` 增加 `pattern`（≤200 字符模式归类）、
@@ -1015,7 +1016,7 @@ taskkill /T /F 口径）（P1）
   - 证据：`whcode-app::commands` 测试；TUI 确认流程测试；CUI／Web 行为等价测试
   - 依据：FR-101、FR-401／408、FR-509、FR-604；ADR-009
 - **FR-624**: 在线可见与游标一致（P1；[架构]；交付归属 M6）: TUI 与 Web 必须能感知其他在线端产生的更改并按持久化游标补齐；TUI 仅在游标推进时置脏并重绘一次，不得引入周期性全量重绘或新增常驻线程；Web 保持 WebSocket 广播与断线补拉；GUI 按 FR-711 使用显式刷新（登记 `GUI_MANUAL_REFRESH`）；CUI 为一次性请求响应（登记 `CUI_REQUEST_ONLY`）；每个前端必须显示游标或连接状态，不得让过期画面伪装成最新状态
-  - 判据：Given 另一端写入新事件，When TUI 空闲，Then 游标推进触发一次重绘且内容更新；Given 游标未变，Then 空闲期零重绘；Given 断线重连，Then Web 从持久化游标补拉无缺口。“低频”量化（复核增补 2026-10-24）：TUI 游标检查间隔 ≥ 1000 ms（常量命名并测试断言），查询为 O(1)（`SELECT max(seq)` 类单值查询，无表扫描）；空闲 CPU 不得回归 NFR-205 实测基线（0.0% 量级，`.github/scripts/benchmarks/measure-resources.py` 复测）
+  - 判据：Given 另一端写入新事件，When TUI 空闲，Then 游标推进触发一次重绘且内容更新；Given 游标未变，Then 空闲期零重绘；Given 断线重连，Then Web 从持久化游标补拉无缺口。“低频”量化（复核增补 2026-10-24）：TUI 游标检查间隔 ≥ 1000 ms（常量命名并测试断言），查询为 O(1)（`SELECT max(seq)` 类单值查询，无表扫描）；空闲 CPU 不得回归 NFR-205 实测基线（0.0% 量级，`whcode-xtask measure-resources` 复测）
   - 证据：TUI 循环测试；Web 广播／补拉测试；游标一致性测试
   - 依据：FR-605、FR-613、FR-617、FR-714；ADR-009
 - **FR-625**: 显示配置一致（主题与语言）（P1；[架构]；交付归属 M6，GUI 主题已随 M10 交付，本条补 TUI／Web 一致性）: TUI、GUI、Web 必须提供四套主题（`eink-day`、`eink-night`、`amoled-night`、`terminal-green`），精确色值遵循 FR-612／FR-713，运行时切换不得要求重启；默认主题取 `ui.theme`，可被 `WHCODE_UI_THEME` 覆盖；CUI 按 `CUI_NO_THEME` 登记为终端控制；四个前端必须共用语言解析链：`ui.locale` → `WHCODE_UI_LOCALE` → `LANG`／`LC_ALL` → `zh-CN`；Web 另允许 `?locale=` 与 `Accept-Language` 作为显式覆盖；简体中文与英语必须同时可用
@@ -1031,7 +1032,7 @@ taskkill /T /F 口径）（P1）
   - 依据：ADR-040（新增）、ADR-023 修订记录、ADR-031 修订记录、ADR-022（Origin scheme）、FR-606 修订；NFR-218／NFR-219（安全措施须有威胁模型、证据、代价与失效条件）
 - **FR-627**: Web 证书设置页与受控证书 API（P1；[架构]／[安全]；交付归属 M6）: Web 端必须提供 `/settings/certs` 设置页（服务端直出 + 原生 ESM，纳入 FR-618 预算与简体中文／英语词条）与 `/api/certs/*` JSON API（状态、档位、CA 读取／写入／重置、服务端证书上传／重新生成／下载、连通性校验）。所有读写经既有认证、Origin 与能力判定（能力为 `settings.cert.read`／`settings.cert.write`）；成功变更写一条 `tls_config_change` 审计（含目标、动作、档位、证书份数与 SHA-256，不含 PEM 正文与私钥），审计写入失败时文件回滚并返回错误；降档操作（入站档位设为 `off`、写入空的 `ca-builtin.pem`、上传外部服务端私钥）必须显式确认；私钥只进不出——任何响应、日志、事件与审计正文都不得包含私钥，下载接口只返回公开证书 PEM 与元数据；请求体在解析前按上限拒绝（CA 512 KiB、证书链 64 KiB、私钥 16 KiB、JSON 总长 640 KiB），连接不被无界占用；入站变更返回 `restart_required = true`；两项能力在四端登记表各有状态：Web 为实现，CUI／TUI 按理由码 `web_settings_only` 排除，GUI 按 `gui_read_only_v1`／`six_view_scope` 排除，被排除端调用返回 `not_supported`；连通性校验以当前出站信任在 2 秒上限内完成握手，不发送任何凭据
   - 判据：Given 已授权调用 `GET /api/certs`，Then 返回出站档位与证书份数、内置副本是否被修改、入站档位与服务端证书主题／SAN／有效期／指纹、`restart_required`，任何字段都不含私钥；Given 局域网模式缺少或错误 token、或浏览器从非允许 Origin 发起写请求，Then 分别返回 401 与 403 信封且文件不发生变化；Given 调用者未被授予 `settings.cert.write`，Then 返回 `permission_denied`（`retryable = false`）且不写文件、不写成功审计；Given 降档请求未带 `confirm = true`，Then 拒绝并说明确认语义，带确认后执行；Given 提交超限请求，Then 在解析前拒绝且连接不被无界占用；Given 运行前端预算审计与关闭 JavaScript 的浏览器，Then 新增 JS／CSS 仍满足 FR-618 预算且无 JS 时可见只读状态与文件路径提示；Given 运行对等门禁，Then `settings.cert.read`／`settings.cert.write` 的 Web／CUI／TUI／GUI 四端状态与 `docs/matrices/feature-parity.md` 逐行一致；Given 调用 `POST /api/certs/verify` 指向合法主机与端口，Then 返回叶子证书主题、有效期与指纹或结构化错误，单线程服务循环被阻塞时长不超过 2 秒
-  - 证据：`crates/whcode-web/src/api.rs`；`crates/whcode-web/frontend/settings.html` 与 `settings.js`；`crates/whcode-app/src/authz.rs` 与 `surface.rs`；`.github/scripts/benchmarks/check-frontend-budget.py`；`tests/contract/test_frontend_parity.rs`
+  - 证据：`crates/whcode-web/src/api.rs`；`crates/whcode-web/frontend/settings.html` 与 `settings.js`；`crates/whcode-app/src/authz.rs` 与 `surface.rs`；`whcode-xtask frontend-budget`；`tests/contract/test_frontend_parity.rs`
   - 依据：FR-603、FR-618、FR-619—621、FR-626；ADR-040、ADR-032（理由码 `web_settings_only`）、ADR-014（前端极简实现）
 
 **可选执行运行时（§4.7）**

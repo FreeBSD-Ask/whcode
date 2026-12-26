@@ -4,7 +4,7 @@
 - **强制级**：仓库内所有构建、测试、门禁、诊断、清理、打包、发布、审计工具
 - **目标态**：仓库内没有被执行的 Python；CI 不安装 Python；本地与 CI 命令同源
 - **当前状态（2026-12-26）**：`git ls-files '*.py'` 为 0；`whcode-xtask python-inventory` 为 0/0；
-  `whcode-xtask toolchain-no-python` 仅登记 `platform-verification.yml` 一个迁移期工作流且无执行路径。
+  `whcode-xtask toolchain-no-python` 的迁移缺口登记表已清空（0 个工作流登记，工作流中无 Python 执行）。
   §2 与 §4.1 保留为迁移过程与等价性证据，不再代表当前缺口。
 
 ## 1. 允许的执行者
@@ -24,7 +24,7 @@
 | B1 门禁 | 已迁移并删除（2026-12-05）：`traceability.py`、`check_counts.py`、`check-docs-style.py`、`check-eol.py`、`check-knowing-first.py`、`check-adr-limits.py`、`check-standards-baseline.py`、`doc_counts.py`、`i18n-po.py` | `whcode-xtask traceability/counts/docs-style/eol/knowing-first/adr-limits/standards-baseline/i18n-po` | 旧脚本与新子命令输出／退出码对照；CI 切换 |
 | B2 治理 | 已迁移并删除（2026-12-05）：`coherence.py`、`check-coverage.py`、`check-eol.py`、`check-workflows.py`、`check-actions.py`、`check-code-scanning.py`、`check-release.py` | `whcode-xtask coherence/workflows/check-actions/code-scanning/check-release` | 反例、报告 JSON 与退出码等价 |
 | B3 构建与发布 | 已迁移并删除：`i18n-po.py`、`clean.py`、`setup-windows-llvm.py`（2026-12-05）、`package-windows.py`（2026-12-07）、`make-brand-assets.py`、`subset-fonts.py`（2026-12-14，`--features assets`） | `whcode-xtask clean/package-windows/fonts/setup/brand-assets/subset-fonts` | 打包产物哈希与安装验证；清理清单；`setup-windows-llvm` 为路线 B（curl＋系统 tar，ADR-118）；品牌与字体产物与母版／字符集一致 |
-| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`、`web-ui-check.py`（2026-12-15，Rust CDP：`web-a11y-check`／`web-mobile-check`）；部分迁移：`benchmarks/pr-bench-gate.py`（逐字复刻 `platform.platform()` 的 runner_class）与 `benchmarks/measure-nfr-budgets.py` 的 nfr201/202（nfr205/206 局部缺口保留）；以及登记缺口的 `gui-probe.py` | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/pr-bench-gate/measure-nfr-budgets/web-a11y-check/web-mobile-check` | 同夹具测量；无凭据自跳过；证据落盘 |
+| B4 测量与冒烟 | 已迁移并删除（2026-12-05／06／15／16／25）：`tui-smoke.py`、`web-smoke.py`、`analyze-nfr204.py`、`benchmarks/check-frontend-budget.py`、`benchmarks/measure-resources.py`、`benchmarks/run-baseline.py`、`benchmarks/measure-memory-pressure.py`、`smoke-sensenova.py`、`benchmarks/pr-bench-gate.py`、`benchmarks/measure-nfr-budgets.py`（nfr205/206 于 2026-12-16 迁 PTY 与测试自采样，ADR-130）、`web-ui-check.py`（2026-12-15，Rust CDP：`web-a11y-check`／`web-mobile-check`）、`gui-probe.py`（2026-12-25，Rust GUI 探针） | `whcode-xtask tui-smoke/web-smoke/analyze-nfr204/frontend-budget/measure-resources/run-baseline/measure-memory-pressure/smoke-sensenova/pr-bench-gate/measure-nfr-budgets/web-a11y-check/web-mobile-check` | 同夹具测量；无凭据自跳过；证据落盘 |
 | B5 平台脚本 | 已迁移并删除：`platform-matrix/cross-check.py`、`platform-matrix/record_deps.py`（2026-12-05） | `whcode-xtask cross-check/record-deps` 或 CI 胶水 | FreeBSD／NetBSD 证据通道保持 |
 
 迁移顺序按依赖：B1 先做，因为后续批次要用门禁验证；数据库工具链的 Python 已在 v3.1
@@ -45,7 +45,8 @@
 
 - 扫描 `.github/workflows/**`，发现命令位置的 `python`／`python3`／`py`／`pip`／`pip3`
   即失败；注释、包名（如 `pkg install python3`）与 `echo python` 不算执行；
-- 迁移期仍调用 Python 的 1 个工作流（`platform-verification`）在工具内登记原因，登记收缩需随迁移批次同步；新增未登记执行即失败；
+- 迁移期登记表已清空（2026-12-26）：`platform-verification.yml` 的例外随 `gui-probe.py` 迁出而收缩，
+  `REGISTERED` 为空；新增例外须在工具内写明原因与退出条件，登记收缩需随迁移批次同步；新增未登记执行即失败；
 - 植入样本验证失败路径（`run: python3 foo.py` 必须被抓到，注释与 `cargo` 命令必须
   放过），避免“当前为空”的假绿；
 - 门禁本身用 Rust 实现，不依赖 Python；CI 的 `docs-gates` 已调用该门禁。
@@ -137,7 +138,7 @@ Rust，脚本删除（`PYTHON_ALLOWLIST` 11→10）。
 Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `record-deps` 两处真实缺陷：
 `find_duckdb` 的载荷偏好键误用 rustc 的 gnullvm 编译目标（不匹配任何 vendor 载荷目录名，
 应改用宿主架构 MSVC 三元组）与 `merge_block` 逐行过滤丢弃了 `cargo tree` 内部空行（应保留
-块内空行、仅剥离首尾）。**当前跟踪 6 个 Python 脚本**（2026-12-06 再删 `pr-bench-gate.py` 后）：
+块内空行、仅剥离首尾）。**当时跟踪 6 个 Python 脚本**（2026-12-06 再删 `pr-bench-gate.py` 后）：
 `check-actions`、`check-code-scanning`、`check-release`、`check-workflows`、`tui-smoke`、
 `web-smoke`、`analyze-nfr204` 的 Rust 版早已落地并通过等价性对照，本批补齐收口——CI 与
 `package-freebsd.sh` 的解释器由 Python 换成 `cargo run … whcode-xtask`，移出
@@ -148,7 +149,8 @@ Rust 等价版、移出 `PYTHON_ALLOWLIST`、删除脚本。迁移中修复 `rec
 session_switch 两版均 PASS。峰值 RSS 94.9／99.4 MB、CPU 47.27／47.83 s，口径差异已登记）。
 `smoke-sensenova.py`（B4）迁为 `whcode-xtask smoke-sensenova`（curl 路线 B、密钥只进临时
 `-K` 配置不进 argv；同凭据实跑两版均 PASS，记录仅时序差）。`requirements-dev.txt` 因此
-只剩 `gui-probe.py`（Pillow）与 `measure-nfr-budgets.py` 的 pywin32 控制台测量需要。`run-baseline.py`（B4）迁为 `whcode-xtask run-baseline`
+只剩 `gui-probe.py`（Pillow）与 `measure-nfr-budgets.py` 的 pywin32 控制台测量需要（两者
+后续均已迁出，见下文）。`run-baseline.py`（B4）迁为 `whcode-xtask run-baseline`
 （ADR-121 的 `bench-measure` 特性：`sysinfo` 取 CPU／内存、PowerShell CIM 取 OS、
 `rustc -vV` 取工具链；静态检查与 123/123 单测通过；以 `--bench-exe` 对既有 release
 产物完成 live 对跑——顶层与纪律字段键集完全一致、`runs`／`db_bytes` 相同，吞吐差异属
@@ -162,17 +164,17 @@ HTTP＋`sysinfo` 50 ms 采样；默认规模同机对照——场景键集完全
 `ServicePackMajorVersion`，客户端／服务器发行名同表），本机 Python 3.15.2 实测
 `Windows-11-10.0.26300-SP0` 与 Rust 输出逐字一致；`--self-test` 六探针等价；
 `platform-verification.yml` 的 PR 门禁步与 perf-budget 基线步改走 Rust，脚本删除
-（7→6）。`benchmarks/measure-nfr-budgets.py`（B4）**部分迁移**为
-`whcode-xtask measure-nfr-budgets`：nfr201/202（serve 空载与 10 万事件活跃 RSS）迁 Rust，
-同夹具两版判定一致（NFR-201 均临界 FAIL 35.07／36.18 MB、NFR-202 均 PASS
-40.62／41.99 MB）；nfr205/206（pywin32 控制台驱动）按 §5 登记局部缺口，脚本保留、
-desktop job 仍调 Python；CI 的 nfr201/202 步改走 Rust。2026-12-07 再迁移并删除
-`package-windows.py`（`whcode-xtask package-windows`：白名单打包、确定性 zip、
+（7→6）。`benchmarks/measure-nfr-budgets.py`（B4）逐键迁为 `whcode-xtask measure-nfr-budgets`：nfr201/202
+（serve 空载与 10 万事件活跃 RSS）先迁，同夹具两版判定一致（NFR-201 均临界 FAIL 35.07／36.18 MB、
+NFR-202 均 PASS 40.62／41.99 MB）；nfr205/206（控制台驱动）当时按 §5 登记局部缺口、脚本保留、
+desktop job 仍调 Python，后于 2026-12-16 分别迁为 PTY 与测试自采样（ADR-130），脚本随之删除。2026-12-07
+再迁移并删除 `package-windows.py`（`whcode-xtask package-windows`：白名单打包、确定性 zip、
 仓库外安装验证与记录；与旧脚本同夹具对照：包内白名单一致、同 `SOURCE_DATE_EPOCH`
 两次打包字节一致、安装验证三条命令通过、`check-release --write` 四方一致）。
-其余 **2 个脚本**未迁移：`measure-nfr-budgets.py`（nfr205/206 局部缺口）、`gui-probe.py`。
-（`web-ui-check.py` 已于 2026-12-15 迁为 Rust CDP；`measure-nfr-budgets.py` 的 nfr205 又于
-2026-12-16 迁为 PTY、nfr206 于同日迁为测试自采样（ADR-130），仅 `gui-probe.py` 待续。）
+`benchmarks/` 目录至此无 Python 脚本。
+（`web-ui-check.py` 已于 2026-12-15 迁为 Rust CDP；`gui-probe.py` 于 2026-12-25 随 GUI 探针改走
+Rust 而删除（commit `e82b2381`），同批删除 `requirements-dev.txt`；2026-12-26 复跑
+`whcode-xtask python-inventory` 为“跟踪 0 个、台账 0 个”。）
 2026-12-14 迁移并删除 `make-brand-assets.py`（`whcode-xtask brand-assets [--check]`，
 `--features assets`：image／ico／roxmltree，母版 SVG 解析与 ICO 编码纯 Rust，产物入库、
 `--check` 漂移门禁）与 `subset-fonts.py`（`whcode-xtask subset-fonts [--out] [--check]`，
@@ -184,12 +186,12 @@ Rust CDP 并删除：`whcode-xtask web-a11y-check`（键盘循环／RTL／焦点
 `artifacts/web-ui-ci/summary.json`）与 `whcode-xtask web-mobile-check`（三视口布局与
 44px 命中区，决策 10）；两者共用 `web-cdp-common`（serve 生命周期＋按键注入），
 chromiumoxide 只挂 `web-cdp` 特性，CI 的 tablist 步骤不再 `pip install playwright`。
-`gui-probe.py`（OS 级按键注入与窗口探针）
-与 `measure-nfr-budgets.py` 的 nfr205/206（pywin32 控制台驱动）仍按 §5“无法在合理成本内
-等价迁移”条款**登记为缺口**：Windows 控制台输入注入无经审计的纯 Rust 等价物（`enigo`／
-`xcap` 只能覆盖按键与截像素统计，AttachConsole 语义需 Win32 调用，违反本仓零 unsafe 铁律）；
-退出条件为“出现经安全审计的纯 Rust 控制台驱动，或该验收改由 PTY 路线重定义（含威胁模型
-复审）”，在此之前由 `toolchain-no-python` 的 workflow 登记承载，不伪造迁移。
+`gui-probe.py`（OS 级按键注入与窗口探针）与 `measure-nfr-budgets.py` 的 nfr205/206（pywin32
+控制台驱动）曾按 §5“无法在合理成本内等价迁移”条款登记为缺口：Windows 控制台输入注入无经审计的
+纯 Rust 等价物（`enigo`／`xcap` 只能覆盖按键与截像素统计，AttachConsole 语义需 Win32 调用，
+违反本仓零 unsafe 铁律）。该缺口已按当时写明的退出条件收口：nfr205/206 于 2026-12-16 改由 PTY
+与测试自采样路线重定义（ADR-130，含威胁模型复审），`gui-probe.py` 于 2026-12-25 由 Rust GUI
+探针取代（commit `e82b2381`），`toolchain-no-python` 的 workflow 登记随之收缩。
 
 ## 5. 已知限制与失效条件
 

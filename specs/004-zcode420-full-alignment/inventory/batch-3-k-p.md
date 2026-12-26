@@ -1,6 +1,6 @@
 # 面级规格卡（K—P）
 
-- 依据：`docs/matrices/ui-surface-registry.toml`（123 面单一事实源）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
+- 依据：`docs/matrices/ui-surface-registry.toml`（143 面单一事实源；2026-12-26 补入 20 面）、`docs/matrices/zcode4-ui-parity.md`、ZCode `82a618d4`。
 - 卡片由登记表机械展开；处置建议按 D-004-01／D-004-04 与逐面批准规则给出，未批准前不得实施。
 - 四端顺序：CUI／TUI／GUI／Web。上游证据已逐条核验；标 `[待验证路径]` 者在 4.2.0 克隆中未找到。
 

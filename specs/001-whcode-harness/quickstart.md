@@ -21,12 +21,12 @@ cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
 # 1) 各原生目标构建与依赖记录（每平台各执行一次）
 cargo build --locked --release
-python .github/scripts/platform-matrix/record_deps.py     # Windows
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- record-deps     # Windows
 sh .github/scripts/platform-matrix/record-deps.sh         # FreeBSD / NetBSD
 # 预期：构建成功；产出 artifacts/deps-<platform>.txt，含 Rust/DuckDB/编译器/OS 四类版本（V-001）
 
 # 1b) 交叉检查（类型检查，不链接）
-python .github/scripts/platform-matrix/cross-check.py
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cross-check
 # 预期：代码级兼容检查完成；交叉检查不构成运行验证，不得替代各平台 V-001/V-002 证据（ADR-010、G-01）
 
 # 2) 数据库冒烟：创建 / 事务写读 / 关闭重启 / 迁移

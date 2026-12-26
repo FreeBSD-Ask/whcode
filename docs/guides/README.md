@@ -23,7 +23,7 @@
 | `gui-suspend.md` | 窗口最小化/不可见时的挂起与恢复规则 |
 | `resource-budget.md` | 内存/CPU/GPU/线程/句柄预算与回归门禁 |
 | `performance-and-concurrency.md` | 并发设计档案、一手文献门槛、测量→复测流程、并发优先全局要求 |
-| `zcode4-alignment.md` | ZCode 4.2.0 功能与 UI 全量对齐：四态矩阵、净室流程、有意差异与验收判据 |
+| `zcode4-alignment.md` | ZCode 4.2.0 功能与 UI 全量对齐：五态矩阵与处置、净室流程、有意差异与验收判据 |
 | `coherence-audit.md` | 融洽性审计：Γ 规则体系与 M 仓库模型的满足关系、三阶段计算与反例台账 |
 | `standards-baseline.md` | 标准基线单一事实源：引用哪个标准、什么版本、作何判定、停用对象登记 |
 | `claude-security-zcode.md` | ZCode 安全面参考：权限、审批与沙箱的对照记录 |

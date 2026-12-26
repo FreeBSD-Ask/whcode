@@ -32,8 +32,7 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 
 ## 2. 视图与导航
 
-七视图固定顺序（ADR-056 四端对等；`whcode-app/src/view_source.rs`），按数字键切换
-（`crates/whcode-tui/src/views.rs:99-109`）：
+七视图固定顺序（ADR-056 四端对等；`crates/whcode-app/src/view_source.rs` 的 `ViewId::ALL`），按数字键切换：
 
 | 键 | 视图 | 稳定 ID |
 |---|---|---|
