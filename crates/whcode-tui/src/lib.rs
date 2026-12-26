@@ -3321,7 +3321,7 @@ mod tests {
                             removed: true,
                         }
                     }
-                    other => panic!("审批规则流程不应执行其他命令：{other:?}"),
+                    _other => panic!("审批规则流程不应执行其他命令"),
                 };
                 self.0.borrow_mut().push(command);
                 Ok(outcome)
@@ -3347,14 +3347,14 @@ mod tests {
         let commands = executor.0.borrow();
         assert!(
             matches!(commands.first(), Some(FrontendCommand::ApprovalRulesList)),
-            "l 必须列出规则：{commands:?}"
+            "l 必须列出规则"
         );
         assert!(
             matches!(
                 commands.get(1),
                 Some(FrontendCommand::ApprovalRuleRevoke { tool, .. }) if tool == "wx"
             ),
-            "u + 工具名 + Enter 必须撤销：{commands:?}"
+            "u + 工具名 + Enter 必须撤销"
         );
     }
 
@@ -4820,11 +4820,7 @@ mod tests {
 
         // 运行中提交：入队并显式提示，不新起 turn。
         core.chat_submit("纠偏一");
-        assert!(
-            core.status.contains("已投喂"),
-            "运行中提交必须入队：{}",
-            core.status
-        );
+        assert!(core.status.contains("已投喂"), "运行中提交必须入队");
         assert_eq!(handle.len(), 1, "队列必须收到一条");
 
         // 填满到容量上限；再多一条被背压拒绝且不丢已有。
@@ -4832,11 +4828,7 @@ mod tests {
             core.chat_submit("填充");
         }
         core.chat_submit("溢出");
-        assert!(
-            core.status.contains("投喂被拒绝"),
-            "满队列必须背压：{}",
-            core.status
-        );
+        assert!(core.status.contains("投喂被拒绝"), "满队列必须背压");
         assert_eq!(
             handle.len(),
             whcode_app::turn::STEER_QUEUE_CAPACITY,
@@ -4867,20 +4859,12 @@ mod tests {
         assert!(core.chat.tool_search, "on 必须开启");
         assert!(!core.chat.turn_running, "本地命令不得起 turn");
         core.chat_submit("/toolsearch");
-        assert!(
-            core.status.contains('开'),
-            "查询必须报告当前状态：{}",
-            core.status
-        );
+        assert!(core.status.contains('开'), "查询必须报告当前状态");
         core.chat_submit("/toolsearch off");
         assert!(!core.chat.tool_search, "off 必须关闭");
         core.chat_submit("/toolsearch banana");
         assert!(!core.chat.tool_search, "非法参数不得改变状态");
-        assert!(
-            core.status.contains("用法"),
-            "非法参数必须给用法：{}",
-            core.status
-        );
+        assert!(core.status.contains("用法"), "非法参数必须给用法");
     }
 
     /// z.A.001／FR-810：`/compact` 在后台线程执行、不阻塞界面，结果经 notice 通道回送。
@@ -5007,11 +4991,11 @@ mod tests {
         let commands = executor.commands.borrow();
         assert!(
             matches!(&commands[0], FrontendCommand::GoalSet { text, .. } if text == "完成 X"),
-            "{commands:?}"
+            "首个命令必须是 GoalSet"
         );
         assert!(
             matches!(&commands[1], FrontendCommand::GoalResume { .. }),
-            "{commands:?}"
+            "第二个命令必须是 GoalResume"
         );
         drop(commands);
         // z.G.032：`/goal verify` 立即跑验证（与 CUI `--verify`／Web `action: verify` 同义）。
@@ -5019,8 +5003,7 @@ mod tests {
         assert_eq!(executor.verify_calls.get(), 1, "立即验证必须走应用原语");
         assert!(
             core.status.contains("目标验证") && core.status.contains("通过"),
-            "状态行须给出验证结果：{}",
-            core.status
+            "状态行须给出验证结果"
         );
     }
 
