@@ -241,7 +241,12 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 - [ ] ZA-013（FR-745／754／803／813）C 域权限审批：四态审批 broker、工具级权限规则、
   审批卡与记住规则、权限模式（ask／plan／yolo）。**落点**：`whcode-app::approval*`、GUI／TUI／CUI／Web 审批面。
   **验收证据形态**：四态按钮、记住／撤销、yolo 风险确认、deny 与 fail-closed 不变；矩阵更新。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-26）：进行中**——四端四态审批卡齐备（GUI `GuiApprovals`／Web
+  `/api/approvals*`＋`chat.js` 原有；CUI `CuiApprovals` 提交 `f717ab0`、TUI
+  `ApprovalBridge`＋事件循环卡 提交 `d425ffd` 本轮补齐）；CUI 规则面 `llm rules
+  list／revoke`（提交 `5fe4c99`）；矩阵 z.C.013／014／015／016／018 四端登记（提交
+  `e89a134`）。**剩余**：z.C.016 的 Web 前端权限模式控件（Composer 菜单／勾选式风险
+  确认／当前模式展示）、z.C.017 工作区信任未核实；补齐前 ZA-013／ZC-013 不勾选。
   （任务认知卡：方向＝安全面先于便利；目标＝四端审批语义一致；判据＝正反路径＋审计；非目标＝不放宽默认拒绝）
 
 - [ ] ZA-014（FR-769／775／776／818／834）D 域分叉回滚：会话分叉、对话剪枝／回退、
