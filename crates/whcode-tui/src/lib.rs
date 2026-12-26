@@ -3155,7 +3155,7 @@ mod tests {
         );
         core.on_key(UiEvent::Key('n'), Instant::now());
         assert!(core.chat.approval_card.is_none(), "按键应答后卡必须清空");
-        assert!(core.status.contains("审批"), "状态行反馈：{}", core.status);
+        assert!(core.status.contains("审批"), "状态行反馈必须包含审批文案");
     }
 
     #[test]
@@ -4867,7 +4867,7 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        assert!(delivered, "压缩结果必须回送状态行：{}", core.status);
+        assert!(delivered, "压缩结果必须回送状态行");
     }
 
     /// z.A.001：`/side <内容>` 创建副会话；FakeChat 的子会话不在清单内时显式提示，
@@ -4901,7 +4901,7 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        assert!(delivered, "副会话创建结果必须回送：{}", core.status);
+        assert!(delivered, "副会话创建结果必须回送");
     }
 
     /// T447／FR-818：TUI `/goal` 走应用层同一解析器，发出 GoalSet／GoalResume，不进模型。
