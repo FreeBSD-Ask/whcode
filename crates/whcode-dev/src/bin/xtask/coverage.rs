@@ -3,6 +3,13 @@
 //! 等价目标：`.github/scripts/check-coverage.py`。判定口径固定为 crate 级行覆盖
 //! （`cargo llvm-cov --json --summary-only` 的 `lines` 汇总），不采纳 per-file 100%。
 //! 工具缺失、编译失败或输出无法解析一律失败，不得假绿。
+//!
+//! 工具链要求：`cargo llvm-cov` 需要当前工具链带 `llvm-tools-preview`。gnullvm 工具链
+//! 由 llvm-mingw 分发，不含该组件（`rustup component add llvm-tools-preview
+//! --toolchain 1.100.1-x86_64-pc-windows-gnullvm` 报 “missing manifest”），因此**本机**
+//! 复跑须用带组件的通道，例如
+//! `cargo +stable llvm-cov -p whcode-app --summary-only`（2026-12-26 实测：app 90.12%、
+//! store 90.23%）；CI 的 coverage-pilot job 用它自己的工具链直接跑本门禁，不受此限。
 
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
