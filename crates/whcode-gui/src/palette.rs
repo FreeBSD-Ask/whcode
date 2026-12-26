@@ -5,7 +5,7 @@
 //! 因此权限检查与审计不因入口不同而分叉（FR-815 判据）。
 //!
 //! 设计口径：
-//! - **来源分组**对齐 whcode `docs/ui/command-center-cmd-k.md` 的分组模型
+//! - **来源分组**对齐 4.2.0 矩阵 z.M.073（`docs/ui/command-center-cmd-k.md`）的分组模型
 //!   （`Suggested`／`Chat`／`Navigation`／`Panels`／`Configure`／`App`），空组不展示；
 //! - **面板快捷键**默认平台主修饰键 + `K`（macOS 为 Command，其余为 Ctrl）；
 //! - **可配置**由装配根传入覆盖（`ui.shortcuts`，动作 id → 绑定串），本模块负责

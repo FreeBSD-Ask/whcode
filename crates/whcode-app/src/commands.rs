@@ -704,9 +704,9 @@ pub fn execute_command(
     }
 }
 
-// ── 命令身份与幂等（T439／FR-810；对齐 whcode `commandId` / `baseRevision`）──────
+// ── 命令身份与幂等（T439／FR-810；对齐 4.2.0 基线 `commandId` / `baseRevision`）──────
 
-/// `commandId` 长度上限（有界输入；与 whcode 的 ID 尺寸同量级）。
+/// `commandId` 长度上限（有界输入；与 4.2.0 基线的 ID 尺寸同量级）。
 pub const MAX_COMMAND_ID_LEN: usize = 128;
 /// 幂等台账容量（进程内有界；超出按最旧淘汰——老 ID 再出现按新命令执行）。
 pub const MAX_COMMAND_DEDUP: usize = 128;
@@ -782,7 +782,7 @@ impl CommandEnvelope {
     }
 }
 
-/// 写命令 ACK 状态（与 whcode ACK 口径同名；重放返回 `duplicate`，不再执行）。
+/// 写命令 ACK 状态（与 4.2.0 基线 ACK 口径同名；重放返回 `duplicate`，不再执行）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandAckStatus {
@@ -806,7 +806,7 @@ pub struct CommandAck {
 }
 
 /// 幂等台账（进程内、有界；跨重启的重放保护不在本层——重启后按新命令执行，
-/// 这与 whcode“commandId 属于 connection epoch”的边界一致）。
+/// 这与 4.2.0 基线“commandId 属于 connection epoch”的边界一致）。
 #[derive(Debug, Default)]
 pub struct CommandDedup {
     entries: std::collections::VecDeque<(String, u64)>,

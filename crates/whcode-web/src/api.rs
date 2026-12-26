@@ -2866,7 +2866,7 @@ pub fn handle_request_with_llm(
             }
         }
         (Method::Get, "/api/chat/projection/resync") => {
-            // V4 重同步（T439／FR-810；`04-sync-and-recovery.md` 的 resume／snapshot 二分）：
+            // V4 重同步（T439／FR-810；投影 v6 的 resume／snapshot 二分，矩阵 z.L.078）：
             // 客户端带 `epoch`＋`seq` 作为 base；缺 base／epoch 不同／base 超前／超出保留窗
             // 一律回完整快照（快照永远正确）；同水位回空 resume。
             let Some(session) = query_value("session") else {

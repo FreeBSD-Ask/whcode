@@ -5,8 +5,8 @@
 //! `82a618d43999f50b22115cfba5d602ec2c6b9e8b`，2026-12-22 实读；路径与结论见 004
 //! 账本的 `inventory/` 盘点卡 z.B.012）：
 //!
-//! - 设计规格 `docs/design/v2/tool/19-tool-search.md`：矩阵原登记的单条路径在该 commit
-//!   中不存在，实际规格在单数 `tool/` 目录；
+//! - 设计规格 `apps/zcode-cli/docs/design/v2/tool/19-tool-search.md`：矩阵 z.B.012 登记的上游
+//!   路径在该 commit 中不存在，实际规格在单数 `tool/` 目录；
 //! - 契约 `packages/contracts/src/tools/deferred-tool-call.ts`；
 //! - 核心 `packages/core/src/tool/deferred-call.ts`。
 //!

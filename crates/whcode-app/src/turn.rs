@@ -750,7 +750,7 @@ fn run_turn_inner(
     // 从本轮开始 system 消息分两段（z.A.005／FR-810）：
     //   `static_system`＝可冻结的静态前缀（技能目录、记忆索引等）；
     //   `dynamic_system`＝每轮重新构建的公告（MCP 状态、外部 instructions、计划模式）。
-    // 上游 prompt-snapshot.md 明确“动态值不进 system 块”，冻结它们会把过期状态
+    // 4.2.0 基线 z.A.005 的 prompt-snapshot 规格明确“动态值不进 system 块”，冻结它们会把过期状态
     // 永久写进模型上下文（例如把上一轮的 MCP 连接失败公告固化到之后的每一轮）。
     let mut static_system: Vec<LlmMessage> = Vec::new();
     let mut dynamic_system: Vec<LlmMessage> = Vec::new();

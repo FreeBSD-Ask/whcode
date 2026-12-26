@@ -6,7 +6,7 @@
 //! （各端 `surface_map`），不得各自定义“支持什么”；`docs/matrices/feature-parity.md`
 //! 由登记表校验（Task 171），手工漂移即对等门禁失败。
 //!
-//! 登记内容以 `.trae/specs/ensure-frontend-parity/spec.md` 的“对等基线”表为权威，
+//! 登记内容以 `docs/matrices/feature-parity.md` 的“对等基线”表为权威，
 //! 状态记号映射如下：
 //!
 //! - 已实现 → [`Support::Implemented`]，锚点为真实函数名或路由（去源码核对）；

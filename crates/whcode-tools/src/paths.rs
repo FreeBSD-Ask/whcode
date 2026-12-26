@@ -1,8 +1,7 @@
 //! # 工作区路径绑定（FR-729、ADR-048 §2.7）
 //!
 //! 工具的一切路径参数都解析为**工作区内相对路径**：拒绝绝对路径（含 Windows 盘符与
-//! UNC root）与包含 `..` 分量的逃逸尝试——BH finding-bound 拓扑绑定的 fail-closed
-//! 教训（`research/better-harness/` finding-bound-fix.md：拒绝绝对/逃逸路径）。
+//! UNC root）与包含 `..` 分量的逃逸尝试——BH 拓扑绑定的 fail-closed 教训（拒绝绝对/逃逸路径）。
 //!
 //! 语义：词法规范化（不做 `canonicalize`——写路径的目标可能尚不存在）；规范化后仍保留
 //! `..` 或前缀逃逸即拒绝，不回退、不猜测替代路径。

@@ -8,8 +8,8 @@
 //! ## 冻结依据与效力
 //!
 //! - 2026-11-06 用户批准冻结（ADR-057 决策 2：批次 R 提案表 §7，研究记录在 `research/`）。
-//! - 提案来源：上游基线源码克隆（commit `3c5b2276`）的 `.theme-zai-light`／
-//!   `.theme-zai-dark` 块（`packages/ui/src/styles.css:513/677` 起）。
+//! - 提案来源：ADR-057 决策 2 冻结的 `whcode-day`／`whcode-night` 两套 token（原 zcode 系色值，
+//!   随更名冻结；证据见 `research/` 与 ADR-057 修订记录）。
 //! - `foreground` 在上游基线源码内为 Tailwind 间接引用（neutral-800／neutral-300），
 //!   克隆未含 node_modules；本表按 Tailwind v4 官方默认调色板冻结
 //!   （neutral-800 = `#262626`、neutral-300 = `#d4d4d4`）。若实机对照发现基线
@@ -151,7 +151,7 @@ pub struct UiPalette {
     pub interaction_confirmation_foreground: &'static str,
 }
 
-/// 视觉规格常量（ADR-102，来源上游基线 `DESIGN.md`：Radius／Typography／Spacing／Elevation）。
+/// 视觉规格常量（ADR-102，来源 ADR-102 视觉规格：Radius／Typography／Spacing／Elevation）。
 ///
 /// 双端由同一常量派生（GUI 用像素值，Web 写为 CSS 变量并由契约测试断言），
 /// 避免“GUI 一个圆角、Web 另一个圆角”的漂移。
@@ -593,7 +593,7 @@ mod tests {
         }
     }
 
-    /// ADR-102：视觉规格常量与上游基线 `DESIGN.md` 一致（双端派生锚点）。
+    /// ADR-102：视觉规格常量与 ADR-102 视觉规格一致（双端派生锚点）。
     #[test]
     fn visual_spec_matches_baseline_design_md() {
         use super::spec::*;
