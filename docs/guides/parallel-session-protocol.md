@@ -25,6 +25,11 @@
   提交前 `git status --short` 复核暂存清单里没有他人的在途改动；
 - 提交信息按 Conventional Commits（AGENTS.md §9）；本机门禁全绿再提交，
   推送后跑 `whcode-xtask code-scanning` 复核（AGENTS §5.2）；
+- **提交前五门禁（SA-012，2026-12-27）**：提交前必须在本机实跑并全绿——`cargo fmt --all --check`、
+  `cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --locked --workspace`
+  （跳过 `extreme_scale`）、`whcode-xtask docs-style`、`whcode-xtask coherence --phase end --strict`；
+  任一未跑或红即不提交，避免“提交树红、工作树修”（006 自审观察到两次：004 许可证补登与
+  未跟踪分析文档的直角引号，均由并行会话在提交后修复）；
 - 不改动他人未提交的工作区文件（发现他人在途改动时绕行或等待，不覆盖）。
 
 ## 4. 产物卫生
@@ -37,3 +42,5 @@
 ## 5. 修订记录
 
 - **2026-10-29（首版）**：proposal-v2 D7 批准后入库；四条规则均有当日实证。
+- **2026-12-27（SA-012）**：§3 增“提交前五门禁”；依据 006 自审 `inventory/findings.tsv` F-002
+  （两次提交树红→工作树修）与 SA-012 批准记录。
