@@ -10,8 +10,10 @@
 //!
 //! - **角色先于数值**：调用方按内容角色选 [`TypeRole`]，不按视觉偏好手写像素；
 //! - **2xs 是受限例外**（上游明文）：低于 `xs` 下限，仅少数紧凑标注可用；
-//! - 本模块**只管角色表**：圆角层级（Radius 嵌套规则）与层级（elevation）以及四端
-//!   消费（GUI／Web CSS 受校验产物／TUI／CUI）由 REC-001 后续增量落地；
+//! - 本模块是角色表与**数值单一事实源**：`theme_tokens::spec` 的圆角／字号常量由此派生；
+//!   终端强调映射（[`TypeRole::terminal_emphasis`]／[`Elevation::terminal_border`]）供
+//!   TUI 消费；CUI 为纯文本 CLI、无终端样式面（无 ratatui／crossterm 依赖），按有意差异
+//!   登记，不适用 px 字号／圆角／阴影；
 //! - 与主题色值表（`theme_tokens`）互不依赖：色值表管颜色，本表管字号；既有六套主题
 //!   的精确色值不因本表受到任何影响。
 
@@ -222,6 +224,41 @@ impl Elevation {
             Self::Attention => "shadow-lg",
         }
     }
+
+    /// 终端是否以边框承载该层级（TUI 消费，REC-001 四端消费）：
+    /// `Overlay`／`Attention` 为浮层，画边框区分；`Base`／`Surface` 靠底纹与留白，不画框。
+    #[must_use]
+    pub const fn terminal_border(self) -> bool {
+        matches!(self, Self::Overlay | Self::Attention)
+    }
+}
+
+/// 终端强调档（TUI 消费；终端无 px 字号，用字重与明暗表达排版角色）。
+///
+/// 映射口径：标题类角色（`xl`／`lg`／设置标题两档）→ [`Emphasis::Strong`]；
+/// 正文 → [`Emphasis::Normal`]；低于正文的辅助角色（`caption`／`sm`／`xs`／`2xs`）→
+/// [`Emphasis::Muted`]。这是语义消费，不是像素复制：终端字号由用户终端决定，本档只
+/// 决定字重／明暗。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Emphasis {
+    /// 强调（加粗）：标题类。
+    Strong,
+    /// 常规（默认字重）：正文。
+    Normal,
+    /// 弱化（变暗）：辅助与最小标注。
+    Muted,
+}
+
+impl TypeRole {
+    /// 终端强调档（TUI 消费）：把排版角色映射为终端可表达的字重／明暗。
+    #[must_use]
+    pub const fn terminal_emphasis(self) -> Emphasis {
+        match self {
+            Self::Xl | Self::Lg | Self::SettingsTitle | Self::SettingsTitleLg => Emphasis::Strong,
+            Self::Base => Emphasis::Normal,
+            Self::Caption | Self::Sm | Self::Xs | Self::TwoXs => Emphasis::Muted,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -316,5 +353,32 @@ mod tests {
         assert_eq!(Elevation::Overlay.shadow(), "shadow-md");
         assert_eq!(Elevation::Attention.shadow(), "shadow-lg");
         assert_eq!(STATUS_PANEL_SHADOW_VAR, "--shadow-status-panel");
+    }
+
+    #[test]
+    fn terminal_emphasis_maps_roles_to_terminal_weights() {
+        assert_eq!(TypeRole::Xl.terminal_emphasis(), Emphasis::Strong);
+        assert_eq!(TypeRole::Lg.terminal_emphasis(), Emphasis::Strong);
+        assert_eq!(
+            TypeRole::SettingsTitle.terminal_emphasis(),
+            Emphasis::Strong
+        );
+        assert_eq!(
+            TypeRole::SettingsTitleLg.terminal_emphasis(),
+            Emphasis::Strong
+        );
+        assert_eq!(TypeRole::Base.terminal_emphasis(), Emphasis::Normal);
+        assert_eq!(TypeRole::Caption.terminal_emphasis(), Emphasis::Muted);
+        assert_eq!(TypeRole::Sm.terminal_emphasis(), Emphasis::Muted);
+        assert_eq!(TypeRole::Xs.terminal_emphasis(), Emphasis::Muted);
+        assert_eq!(TypeRole::TwoXs.terminal_emphasis(), Emphasis::Muted);
+    }
+
+    #[test]
+    fn terminal_border_only_for_floating_layers() {
+        assert!(!Elevation::Base.terminal_border(), "base 不画边框");
+        assert!(!Elevation::Surface.terminal_border(), "surface 靠底纹");
+        assert!(Elevation::Overlay.terminal_border(), "浮层画边框");
+        assert!(Elevation::Attention.terminal_border(), "强调浮层画边框");
     }
 }

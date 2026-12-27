@@ -5,6 +5,7 @@
    zai-light／zai-dark；四套铁律主题无扩展表，回退为 bg/fg 平面（保持原观感）。
    层次由「表面色 + 1px 边框 + 圆角」表达（ZCode 同源做法），不依赖投影。 */
 
+/* >>> BEGIN GENERATED tokens — 由 crates/whcode-web/src/web_css.rs 生成，勿手改 */
 :root,
 [data-theme="eink-day"] {
   --bg: #ffffff;
@@ -62,9 +63,9 @@
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --text-2xs: 10px;
-  --text-xs: 12px;
-  --text-sm: 13px;
+  --text-2xs: 9px;
+  --text-xs: 10px;
+  --text-sm: 12px;
   --text-base: 14px;
   --text-lg: 16px;
   --text-xl: 18px;
@@ -245,6 +246,7 @@
   --radius-xl: 12px;
   --radius-2xl: 16px;
 }
+/* <<< END GENERATED tokens */
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }

@@ -153,24 +153,28 @@ pub struct UiPalette {
 
 /// 视觉规格常量（ADR-102，来源 ADR-102 视觉规格：Radius／Typography／Spacing／Elevation）。
 ///
-/// 双端由同一常量派生（GUI 用像素值，Web 写为 CSS 变量并由契约测试断言），
-/// 避免“GUI 一个圆角、Web 另一个圆角”的漂移。
+/// **数值单一事实源是 [`crate::design_tokens`]**（REC-001 四端消费口径）：圆角与字号
+/// 常量一律由该模块的角色表派生，本模块不再重复写数值。GUI 消费这些常量（像素值），
+/// Web 的 CSS 变量由同一角色表生成并由契约测试断言，避免“GUI 一个圆角／字号、Web
+/// 另一个”的漂移。
 pub mod spec {
-    /// 圆角（px）：`2xl`／`xl`／`lg`／`md`／`sm`，最小 `sm`。
-    pub const RADIUS_2XL: u16 = 16;
-    pub const RADIUS_XL: u16 = 12;
-    pub const RADIUS_LG: u16 = 8;
-    pub const RADIUS_MD: u16 = 6;
-    pub const RADIUS_SM: u16 = 4;
+    use crate::design_tokens::{DEFAULT_UI_FONT_SIZE_PX, Radius, TypeRole};
 
-    /// UI 字号基准（px）与七级刻度（相对基准的偏移）。
-    pub const UI_FONT_BASE: u16 = 14;
-    pub const UI_FONT_XL: u16 = UI_FONT_BASE + 4;
-    pub const UI_FONT_LG: u16 = UI_FONT_BASE + 2;
-    pub const UI_FONT_CAPTION: u16 = UI_FONT_BASE - 1;
-    pub const UI_FONT_SM: u16 = UI_FONT_BASE - 2;
-    pub const UI_FONT_XS: u16 = UI_FONT_BASE - 4;
-    pub const UI_FONT_2XS: u16 = UI_FONT_BASE - 5;
+    /// 圆角（px）：`2xl`／`xl`／`lg`／`md`／`sm`，最小 `sm`；派生自 `design_tokens::Radius`。
+    pub const RADIUS_2XL: u16 = Radius::TwoXl.px() as u16;
+    pub const RADIUS_XL: u16 = Radius::Xl.px() as u16;
+    pub const RADIUS_LG: u16 = Radius::Lg.px() as u16;
+    pub const RADIUS_MD: u16 = Radius::Md.px() as u16;
+    pub const RADIUS_SM: u16 = Radius::Sm.px() as u16;
+
+    /// UI 字号基准（px）与七级刻度（相对基准的偏移）；派生自 `design_tokens::TypeRole`。
+    pub const UI_FONT_BASE: u16 = DEFAULT_UI_FONT_SIZE_PX as u16;
+    pub const UI_FONT_XL: u16 = TypeRole::Xl.px(UI_FONT_BASE as i32) as u16;
+    pub const UI_FONT_LG: u16 = TypeRole::Lg.px(UI_FONT_BASE as i32) as u16;
+    pub const UI_FONT_CAPTION: u16 = TypeRole::Caption.px(UI_FONT_BASE as i32) as u16;
+    pub const UI_FONT_SM: u16 = TypeRole::Sm.px(UI_FONT_BASE as i32) as u16;
+    pub const UI_FONT_XS: u16 = TypeRole::Xs.px(UI_FONT_BASE as i32) as u16;
+    pub const UI_FONT_2XS: u16 = TypeRole::TwoXs.px(UI_FONT_BASE as i32) as u16;
 
     /// 间距基准（px）：4 的倍数，五档常用节奏。
     /// 间距基准（4px 网格，对应 Tailwind `space-1`）。

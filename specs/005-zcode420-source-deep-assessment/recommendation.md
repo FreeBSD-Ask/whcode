@@ -219,7 +219,16 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   7 项单测。
   语义色族评估（2026-12-27）：既有 `ThemeTokens`＋`UiPalette` 已覆盖上游用到的语义色族
   （success／destructive 族、popover／input／menu／tooltip、foreground_subtle/subtlest 等），
-  不另造映射表；剩余为四端消费与 Web CSS 受校验产物。
+  不另造映射表。
+  四端消费（2026-12-27，用户批准三项决策：design_tokens 为数值单一源／Web CSS 由 token 生成／
+  终端派生强调映射）：`theme_tokens::spec` 的圆角与字号常量改由 `design_tokens` 派生（数值一源，
+  GUI 消费的 `spec` 值不变）；`whcode-web::web_css` 渲染 `styles.css` 的 token 生成区（`:root` 与
+  六套 `[data-theme]` 块，哨兵包裹，`assets.rs` 契约测试逐字节断言，`examples/gen_web_css` 再生），
+  并修正 Web `--text-*` 与 spec／GUI 的漂移（2xs 10→9、xs 12→10、sm 13→12，对齐 `TypeRole`）；
+  eink 两个墨水屏主题圆角保持 0px、四套既有铁律色值零改动；TUI 消费 `TypeRole::terminal_emphasis`
+  终端强调档（标题加粗、列标题变暗，`Modifier` 映射有单测，改动待并入提交）；CUI 为纯文本 CLI、
+  无终端样式面（`whcode-cui/Cargo.toml` 无 ratatui／crossterm／owo，源码零样式调用），拟按有意差异
+  登记，是否满足四端判据待用户裁定；`Elevation::terminal_border` 保留域层 API，TUI 无自然落点不强行改布局。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛

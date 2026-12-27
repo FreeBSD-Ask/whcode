@@ -85,9 +85,11 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   语义色族、组件契约）；六套主题精确色值不动；GUI 保持 iced 原生。**落点**：
   `crates/whcode-domain::theme_tokens`、`whcode-gui`、`whcode-tui`、`whcode-web`。
   **验收证据形态**：角色表单一事实源；四端消费同一表；`frontend-budget` 通过；色值回归测试。
-  **状态（2026-12-27）：部分激活**——REC-001 增量一落地（`whcode_domain::design_tokens`
-  排版角色表，九角色对位上游 `text-ui-*`，4 项单测）；圆角／elevation／语义色族与四端
-  消费为后续增量。证据见 ZRC-008。
+  **状态（2026-12-27）：实现推进，未勾选**——REC-001 角色表（`design_tokens`：`TypeRole`／`Radius`／`Elevation`）
+  为数值单一事实源，`theme_tokens::spec` 由其派生；Web `styles.css` 的 token 区由 `whcode-web::web_css`
+  生成并受契约测试逐字节校验（`examples/gen_web_css` 再生），字号三档漂移已对齐；TUI 消费终端强调映射；
+  GUI 经 `spec` 消费同一源；CUI 为纯文本 CLI 无样式面，“按有意差异登记是否满足四端判据”待用户裁定；
+  TUI 改动同处共享文件、与并行会话未提交接线并存暂未并入提交。证据见 ZRC-008 与 `inventory/approvals.md`。
   （任务认知卡：方向＝补齐组件级设计系统而非换皮；目标＝四端同角色同语义；判据＝token 单一事实源；非目标＝不改既有六套色值）
 
 - [ ] ZR-009（FR-828）工程改进批次：只承接已批准的工程类 REC（架构约束、测试分层、发布、

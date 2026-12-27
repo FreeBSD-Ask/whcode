@@ -246,8 +246,30 @@
   `success` 族／`destructive` 族／`foreground_subtle`／`foreground_subtlest`／
   `foreground_inverse` 等对位字段。结论：**不另造映射表**（再造一层只会复制已冻结的值），
   REC-001 的实质剩余是“四端消费同一表 + Web CSS 受校验产物”（整批 UI 工作）。
-- **未达成**：四端消费与 Web CSS 受校验产物生成
-  （后续增量）；`ZRC-008` 仍未勾选。
+- **未达成**：CUI 四端判据待裁定（纯文本 CLI 无终端样式面，见下）；TUI 强调改动待并入提交。
+
+### REC-001 四端消费（2026-12-27，用户批准三项决策）
+
+- **决策**：① `design_tokens` 为数值单一源，`theme_tokens::spec` 的圆角／字号常量改为由其派生；
+  ② Web `styles.css` 的 token 区由 token 生成并保持受校验产物；③ TUI／CUI 终端派生强调映射。
+- **落地**：
+  - 域层：`theme_tokens::spec::{RADIUS_*,UI_FONT_*}` 改为 `Radius::*`／`TypeRole::*` 派生（数值不变）；
+    `design_tokens` 新增 `Emphasis` 与 `TypeRole::terminal_emphasis`／`Elevation::terminal_border`，单测 2 项。
+  - Web：`crates/whcode-web/src/web_css.rs` 渲染 `:root` 与六套 `[data-theme]` 变量区（WHCODE 取
+    `ThemeTokens`／`UiPalette`／终端调色板，既有四套按 bg/fg 回退；eink 圆角 0px）；`styles.css` 以
+    哨兵包裹生成区；`examples/gen_web_css.rs` 幂等再生；`assets.rs::generated_tokens_region_matches_renderer`
+    逐字节断言；修正 `--text-*` 漂移（2xs 10→9、xs 12→10、sm 13→12）。`whcode-web` 128 项单测全绿，
+    `frontend-budget` 通过（CSS gzip 7364 B ≤ 20480）。
+  - TUI：`emphasis_modifier` 将 `Emphasis` 映射为 `Modifier`（Strong→BOLD、Muted→DIM、Normal→空），
+    接入顶栏标题、列标题、主区块标题；新增 3 项单测；`whcode-tui` 99 项单测全绿、`clippy -D warnings` 零告警。
+    改动位于共享文件 `crates/whcode-tui/src/lib.rs`，与并行会话未提交的 z.M.080 `SessionSearch` 接线并存，
+    暂未并入本次提交。
+  - GUI：经 `theme_tokens::spec`（现派生自 `design_tokens`）消费同一源，既有
+    `font_sizes_come_only_from_spec_scale` 继续强制无字面量字号；无需改代码。
+  - CUI：纯文本 CLI，无 ratatui／crossterm／owo 依赖、源码零样式调用，拟按**有意差异**登记
+    （不适用 px 字号／圆角／阴影，也不生成终端强调），是否满足 ZRC-008 四端判据待用户裁定。
+- **门禁**：域层 109 项单测全绿；`frontend-budget`／`eol`／`counts`／`traceability`（含 `--spec 005`）／
+  `coherence --phase pre`（counterexample=0）通过。
 
 ## 未批准项
 

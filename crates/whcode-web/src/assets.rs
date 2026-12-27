@@ -569,6 +569,32 @@ pub fn render_settings_page_error(message: &str, locale: &str) -> String {
 mod tests {
     use super::*;
 
+    /// REC-001／005：styles.css 的 token 生成区必须与 `web_css::render_tokens_css` 逐字节一致
+    /// （受校验产物；手改生成区或忘记再生都会失败）。
+    /// 再生：`cargo run -p whcode-web --example gen_web_css`。
+    #[test]
+    fn generated_tokens_region_matches_renderer() {
+        use crate::web_css::{BEGIN_SENTINEL, END_SENTINEL, render_tokens_css};
+        let begin = STYLES_CSS
+            .find(BEGIN_SENTINEL)
+            .expect("styles.css 缺 BEGIN 哨兵");
+        let body_start = begin
+            + STYLES_CSS[begin..]
+                .find('\n')
+                .map(|i| i + 1)
+                .expect("BEGIN 哨兵后缺换行");
+        let end = STYLES_CSS
+            .find(END_SENTINEL)
+            .expect("styles.css 缺 END 哨兵");
+        assert!(body_start <= end, "styles.css 的 BEGIN/END 哨兵次序错误");
+        let committed = &STYLES_CSS[body_start..end];
+        let generated = render_tokens_css();
+        assert_eq!(
+            committed, generated,
+            "styles.css 的 token 生成区与渲染器不一致：请运行 cargo run -p whcode-web --example gen_web_css"
+        );
+    }
+
     /// ADR-022：认证分支不直出证书库状态，只给说明。
     #[test]
     fn render_settings_auth_required_withholds_status() {
