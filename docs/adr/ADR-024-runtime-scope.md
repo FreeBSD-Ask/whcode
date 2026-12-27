@@ -65,3 +65,9 @@
   `runtime list` 同源输出（条目新增 `default_enabled`／`enable_requirement`）。
   不改变决策 1—5；不启用任何运行时。改默认值须改 ADR 并同批更新
   `every_runtime_has_a_policy_and_none_is_default_enabled` 测试。
+
+## 已知限制与失效条件
+
+
+- 已知限制：JS 原不交付引擎（后由 ADR-029 以 `runtime-js` feature 修订）；Git Bash 需用户自备 payload；Python worker 需记录解释器路径／版本／ABI；能力声明为 Restricted。
+- 失效条件：ADR-029 撤销回到“诚实不可用”口径；或引入新运行时依赖、改变 payload 分发方式（须新 ADR 与基准）。

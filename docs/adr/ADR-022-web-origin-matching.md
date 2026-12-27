@@ -73,3 +73,9 @@ Some("http://127.0.0.1:8737"))` 与 `check_origin(false, &[], None)` 均返回
   `test_web_security_defaults::origin_checks_apply`、`api.rs` 的证书 API 用例；
   真实浏览器 HTTPS 端到端证据**尚未取得**（登记缺口；复现：`serve --web` 默认档位 +
   浏览器访问 `/api/certs`，以 GitHub Actions 日志为验收口径，ADR-037）。
+
+## 已知限制与失效条件
+
+
+- 已知限制：Origin 命中按 scheme+host（端口不参与）；回环模式缺失 Origin 放行；单一允许集，未实现配置驱动多来源白名单。
+- 失效条件：引入配置驱动的 Origin 集合时扩展并复审；或回环／对外模式的缺失 Origin 语义修订时。
