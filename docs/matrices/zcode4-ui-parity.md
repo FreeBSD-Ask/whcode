@@ -157,7 +157,7 @@
 | M 前端 | 选区副会话 | `docs/ui/conversation-selection-side-chat.md` | 部分 | 不适用 | 部分 | 部分 | 部分 | tui: ZA-011 已落 `/side <内容>` 与按 ID 切换；独立选区入口未单列；gui: ZA-011 已落 `/side` 分派与副会话切换；独立选区入口未单列；web: ZA-011 已落副会话页面切换与选区首消息；独立选区入口未单列 | 无 | B-V7-MIGRATE | FR-810／T439 | 副会话协议变化 | 对齐 |
 | M 前端 | 预览面板 | `docs/ui/preview-pane.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: side pane Files／Tasks／Diff／Terminal 与 `whcode_app::preview`；独立预览面板未单列；web: `GET /api/preview` 已接线；独立预览面板未单列 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 | 对齐 |
 | M 前端 | 外观设置 | `docs/ui/settings-appearance.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI 设置页外观节与六套主题；独立外观页未单列；web: Web 证书设置页无桌面外观面（LIC-008）；外观设置未单列 | 无 | B-V7-MIGRATE | FR-816／T445／Check 517 | 设置项变化 | 对齐 |
-| K 供应商 | OAuth 头像流程 | `docs/ui/oauth-avatar-flow.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | 无 | 无 | FR-823／T452（可选、默认关闭；云能力批准后排期） | 云能力批准 | 对齐 |
+| K 供应商 | OAuth 头像流程 | `docs/ui/oauth-avatar-flow.md` | 有意差异 | 不适用 | 不适用 | 有意差异 | 有意差异 | gui: 无账号体系（NFR-218 不强制账户），无 OAuth userinfo 与头像字段；与 z.M.071 登录与引导同口径；web: 无账号体系（NFR-218 不强制账户），无 OAuth userinfo 与头像字段；与 z.M.071 登录与引导同口径 | LIC-003 | 无 | 差异：不强制账户、无 OAuth userinfo／avatar；代价：无头像展示；承担者：账户需求方；复审触发：云能力批准（与 LIC-003 同口径） | 云能力批准 | 有意差异 |
 | M 前端 | 引导迁移流程 | `docs/ui/onboarding-migration-flow.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | 无 | 无 | FR-846／T476／Check 548 | 安装或数据目录规范变化 | 对齐 |
 | M 前端 | 引导会话无限扫描 | `docs/ui/onboarding-session-unlimited-scan.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | 无 | 无 | FR-846／T476／Check 548 | 安装或数据目录规范变化 | 对齐 |
 | M 前端 | 任务分组视图 | `docs/ui/task-grouped-view.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 按状态分组与按时间线切换（z.M.106 行）；独立分组视图未单列；web: Web 会话列表置顶／未读分组（z.M.085 行）；独立分组视图未单列 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
@@ -182,8 +182,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 50、部分 74、缺 11、有意差异 8。
-- 四端单元共 572 格：已对齐 188、部分 161、缺 38、有意差异 27、未登记 0、不适用 158。
+- 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 50、部分 74、缺 10、有意差异 9。
+- 四端单元共 572 格：已对齐 188、部分 161、缺 36、有意差异 29、未登记 0、不适用 158。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
