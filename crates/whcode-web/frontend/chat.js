@@ -263,8 +263,136 @@ const projectionRowNode = (row) => {
   }
 };
 
+// ── 消息正文链接右键菜单（z.M.135／FR-812）──────────────────────────────────
+// 只挂在投影正文的 `a.proj-md__link` 上（预览卡片与文件链接不在本期范围）。
+// 菜单分组与上游一致：打开组 → 分隔线 → 复制组；上游的“在 ZCode 中打开”调用
+// 桌面内置浏览器，本仓无内嵌浏览器引擎（ADR-026 铁律、LIC-017），不伪造该入口，
+// 只保留“在浏览器中打开”与“复制链接”。
+// 键盘：Esc 关闭、方向键在菜单项间移动、Enter／Space 激活（原生 button）；弹出时
+// 聚焦首项并把容器夹在视口内（窄屏不越界）。剪贴板不可用或写入失败只落 UI 警告，
+// 不产生未处理的 Promise rejection。
+let linkMenu = null;
+let linkMenuReturnFocus = null;
+
+const linkMenuItems = () => (linkMenu ? [...linkMenu.querySelectorAll('[role="menuitem"]')] : []);
+
+const closeLinkMenu = () => {
+  if (linkMenu) {
+    linkMenu.remove();
+    linkMenu = null;
+  }
+  if (linkMenuReturnFocus) {
+    const trigger = linkMenuReturnFocus;
+    linkMenuReturnFocus = null;
+    if (trigger.isConnected) trigger.focus();
+  }
+};
+
+const copyLink = async (url) => {
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      throw new Error("clipboard unavailable");
+    }
+    await navigator.clipboard.writeText(url);
+    status.textContent = t("web.link_menu.copied", "已复制链接");
+  } catch {
+    // 剪贴板不可用或写入被拒绝：只落 UI 警告，不产生未处理的 Promise rejection。
+    status.textContent = t("web.link_menu.copy_failed", "复制链接失败：剪贴板不可用");
+  }
+};
+
+const showLinkMenu = (url, x, y, trigger) => {
+  if (linkMenu) {
+    linkMenu.remove();
+    linkMenu = null;
+  }
+  linkMenuReturnFocus = trigger ?? null;
+  const menu = document.createElement("div");
+  menu.className = "ctx-menu";
+  menu.dataset.contextMenu = "link";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", t("web.link_menu.label", "链接菜单"));
+  const item = (label, onSelect) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ctx-menu__item";
+    button.setAttribute("role", "menuitem");
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      onSelect();
+      closeLinkMenu();
+    });
+    return button;
+  };
+  menu.appendChild(
+    item(t("web.link_menu.open_browser", "在浏览器中打开"), () => {
+      window.open(url, "_blank", "noopener,noreferrer");
+    })
+  );
+  const separator = document.createElement("div");
+  separator.className = "ctx-menu__sep";
+  separator.setAttribute("role", "separator");
+  menu.appendChild(separator);
+  menu.appendChild(
+    item(t("web.link_menu.copy", "复制链接"), () => {
+      void copyLink(url);
+    })
+  );
+  document.body.appendChild(menu);
+  // 挂载后按实际尺寸夹到视口内（窄屏右侧／底部不越界）。
+  const bounds = menu.getBoundingClientRect();
+  const margin = 4;
+  const left = Math.max(margin, Math.min(x, window.innerWidth - bounds.width - margin));
+  const top = Math.max(margin, Math.min(y, window.innerHeight - bounds.height - margin));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+  linkMenu = menu;
+  const items = linkMenuItems();
+  if (items.length > 0) items[0].focus();
+};
+
+timeline.addEventListener("contextmenu", (event) => {
+  const target =
+    event.target instanceof Element ? event.target.closest("a.proj-md__link") : null;
+  if (!target) return;
+  const url = target.getAttribute("href") ?? "";
+  if (!/^https?:\/\//.test(url)) return;
+  event.preventDefault();
+  // 键盘触发（Shift+F10／菜单键）时坐标常为 0：退到链接下方定位。
+  let x = event.clientX;
+  let y = event.clientY;
+  if (x === 0 && y === 0) {
+    const rect = target.getBoundingClientRect();
+    x = rect.left;
+    y = rect.bottom;
+  }
+  showLinkMenu(url, x, y, target);
+});
+
+document.addEventListener("click", (event) => {
+  if (linkMenu && !linkMenu.contains(event.target)) closeLinkMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (!linkMenu) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeLinkMenu();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const items = linkMenuItems();
+  if (items.length === 0) return;
+  const index = items.indexOf(document.activeElement);
+  const delta = event.key === "ArrowDown" ? 1 : -1;
+  items[(index + delta + items.length) % items.length].focus();
+});
+window.addEventListener("resize", closeLinkMenu);
+window.addEventListener("blur", closeLinkMenu);
+
 const renderProjection = () => {
   if (!projectionRoot) return;
+  closeLinkMenu();
   const follow = isNearBottom();
   const fragment = document.createDocumentFragment();
   for (const row of projection.rows) fragment.appendChild(projectionRowNode(row));

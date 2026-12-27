@@ -1464,6 +1464,55 @@ mod tests {
         );
     }
 
+    /// z.M.135／FR-812：消息正文链接右键菜单——链接渲染（http/https，行内码与代码围栏
+    /// 不识别）、菜单语义（打开组→分隔线→复制组）、键盘与剪贴板失败警告。“在 ZCode 中
+    /// 打开”对应桌面内置浏览器，本仓无内嵌浏览器（ADR-026／LIC-017），不伪造该入口。
+    #[test]
+    fn chat_page_ships_message_link_context_menu() {
+        for marker in [
+            "export const splitLinks",
+            "export const trimLinkTail",
+            "https?:\\/\\/[^\\s<>\"'`]+",
+            "proj-md__link",
+            "\"target\", \"_blank\"",
+            "\"rel\", \"noopener noreferrer\"",
+        ] {
+            assert!(
+                MARKDOWN_JS.contains(marker),
+                "markdown.js 缺少链接锚点：{marker}"
+            );
+        }
+        assert!(
+            !MARKDOWN_JS.contains("javascript"),
+            "链接识别不得包含脚本伪协议"
+        );
+        assert!(
+            !MARKDOWN_JS.contains("window.open") && !MARKDOWN_JS.contains("clipboard"),
+            "markdown.js 只做投影，不承担交互（右键菜单在 chat.js）"
+        );
+        for marker in [
+            "a.proj-md__link",
+            "contextmenu",
+            "web.link_menu.open_browser",
+            "web.link_menu.copy\"",
+            "web.link_menu.copy_failed",
+            "web.link_menu.label",
+            "ctx-menu__sep",
+            "\"role\", \"menu\"",
+            "\"role\", \"menuitem\"",
+            "\"role\", \"separator\"",
+            "navigator.clipboard.writeText",
+            "noopener,noreferrer",
+            "ArrowDown",
+            "\"Escape\"",
+        ] {
+            assert!(
+                CHAT_JS.contains(marker),
+                "chat.js 缺少链接菜单锚点：{marker}"
+            );
+        }
+    }
+
     /// G1-02（FR-810）：`projection.js` 读取的线格式字段固定——快照
     /// `schema_version`／`epoch`／`seq`／`rows[].kind`／`truncated`，增量
     /// `epoch`／`from_seq`／`to_seq`／`ops[].op`／`row_id`／`row`。改字段名必须同步

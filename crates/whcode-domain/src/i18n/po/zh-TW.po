@@ -2414,6 +2414,21 @@ msgstr "工作區狀態未讀取"
 msgid "web.git.unstage"
 msgstr "取消暫存"
 
+msgid "web.link_menu.copied"
+msgstr "已複製連結"
+
+msgid "web.link_menu.copy"
+msgstr "複製連結"
+
+msgid "web.link_menu.copy_failed"
+msgstr "複製連結失敗：剪貼簿不可用"
+
+msgid "web.link_menu.label"
+msgstr "連結選單"
+
+msgid "web.link_menu.open_browser"
+msgstr "在瀏覽器中開啟"
+
 msgid "web.models.empty"
 msgstr "此模型未宣告模型清單，使用預設模型"
 

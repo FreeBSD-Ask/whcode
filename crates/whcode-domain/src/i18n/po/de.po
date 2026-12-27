@@ -2414,6 +2414,21 @@ msgstr "Arbeitsbereichsstatus nicht geladen"
 msgid "web.git.unstage"
 msgstr "Zurücknehmen"
 
+msgid "web.link_menu.copied"
+msgstr "Link kopiert"
+
+msgid "web.link_menu.copy"
+msgstr "Link kopieren"
+
+msgid "web.link_menu.copy_failed"
+msgstr "Link konnte nicht kopiert werden: Zwischenablage nicht verfügbar"
+
+msgid "web.link_menu.label"
+msgstr "Linkmenü"
+
+msgid "web.link_menu.open_browser"
+msgstr "Im Browser öffnen"
+
 msgid "web.models.empty"
 msgstr "Dieses Profil deklariert keinen Modellkatalog; es wird das Standardmodell des Profils verwendet."
 

@@ -839,6 +839,45 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 }
 .proj-marker { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
+/* z.M.135／FR-812：正文链接与链接右键菜单（共享 ContextMenu 样式，只复用既有菜单 token）。 */
+.proj-md__link {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 160px;
+  max-width: min(280px, calc(100vw - 8px));
+  padding: var(--space-1);
+  background: var(--menu);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.ctx-menu__item {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--fg);
+  font: inherit;
+}
+.ctx-menu__item:hover,
+.ctx-menu__item:focus-visible { background: var(--menu-hover); }
+.ctx-menu__sep {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
 /* ── 动效（T133/FR-613：仅 opacity；减动效时禁用） ───────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   #tabs button { transition: opacity 150ms linear; }
