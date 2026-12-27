@@ -603,6 +603,11 @@ impl HttpClient {
 
     /// 构造一次请求的静态部分，并给出可计量的线上字节数。
     ///
+    /// **模型解析链的传输层收口**：请求体与请求路径里的模型取请求级有效模型
+    /// （`LlmRequest.model`，空则回退剖面默认值），而不是剖面默认值——否则模型选择
+    /// 在 GUI／Web 菜单里生效、在线上却仍发默认模型（静默错选）。有效模型必须是
+    /// 目录成员（目录非空时），校验失败在发送前显式报错。
+    ///
     /// 计量不含鉴权头的值长度：该长度是密钥派生值，写入共享传输状态会污染传输快照
     /// 与流对象（NFR-213）。鉴权头只按名字与分隔符计费。
     fn prepare(
@@ -610,9 +615,12 @@ impl HttpClient {
         request: &LlmRequest,
         auth: &AuthInjection,
     ) -> Result<(PreparedRequest, u64), WhError> {
-        let path = self.protocol.request_path(&self.profile);
+        let model = effective_model(&self.profile, request)?;
+        let mut effective = self.profile.clone();
+        effective.model = model;
+        let path = self.protocol.request_path(&effective);
         let url = endpoint_url(&self.profile.base_url, &path);
-        let body = self.protocol.request_body(request, &self.profile)?;
+        let body = self.protocol.request_body(request, &effective)?;
         let mut headers = vec![("content-type".to_string(), "application/json".to_string())];
         headers.push((
             "accept".to_string(),
@@ -872,6 +880,44 @@ fn endpoint_url(base_url: &str, path: &str) -> String {
     } else {
         format!("{base}/{path}")
     }
+}
+
+/// 请求级有效模型（模型解析链：显式请求 → 剖面默认；目录非空时必须为成员）。
+///
+/// 返回的错误只含模型标识与目录标识，不含端点凭据。
+fn effective_model(profile: &ProviderProfile, request: &LlmRequest) -> Result<String, WhError> {
+    let requested = request.model.trim();
+    let model = if requested.is_empty() {
+        profile.model.trim()
+    } else {
+        requested
+    };
+    if model.is_empty() {
+        return Err(WhError::invalid_state(
+            "模型解析失败：剖面 model 与请求 model 均为空（模型标识不得为空）",
+        ));
+    }
+    if model
+        .chars()
+        .any(|ch| ch.is_control() || ch.is_whitespace())
+    {
+        return Err(WhError::invalid_state(format!(
+            "模型解析失败：模型标识 {model} 含空白或控制字符；模型标识不得跨行或带空格"
+        )));
+    }
+    if !profile.models.is_empty() && !profile.models.iter().any(|entry| entry.id == model) {
+        let available: Vec<&str> = profile
+            .models
+            .iter()
+            .map(|entry| entry.id.as_str())
+            .collect();
+        return Err(WhError::invalid_state(format!(
+            "模型解析失败：模型 {model} 不在剖面 {} 的目录内；可选：{}",
+            profile.name,
+            available.join("／")
+        )));
+    }
+    Ok(model.to_string())
 }
 
 fn accept_header(format: FrameFormat) -> &'static str {
@@ -1434,6 +1480,17 @@ mod tests {
         }
     }
 
+    fn model_entry(id: &str) -> crate::http::profile::ProfileModel {
+        crate::http::profile::ProfileModel {
+            id: id.to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
+            thinking_level_map: None,
+        }
+    }
+
     fn chunks(stream: ChunkStream) -> Vec<LlmChunk> {
         stream.collect::<Result<Vec<_>, _>>().expect("流式收集")
     }
@@ -1668,6 +1725,83 @@ mod tests {
         );
     }
 
+    /// 空闲超时是“两次读取之间”的上限，不是整个流的总时长：事件持续到达时，总耗时
+    /// 可以超过 `read_timeout_ms`（上游 `modelStream.idleTimeoutMs` 同口径）。
+    #[test]
+    fn idle_timeout_is_per_read_gap_not_total_stream_time() {
+        let mut segments = Vec::new();
+        for index in 0..5 {
+            segments.push((
+                Duration::from_millis(80),
+                format!("data: {{\"choices\":[{{\"delta\":{{\"content\":\"{index}\"}}}}]}}\n\n")
+                    .into_bytes(),
+            ));
+        }
+        let server = StubServer::start(vec![Reply {
+            status: 200,
+            headers: vec![("content-type".to_string(), "text/event-stream".to_string())],
+            segments,
+        }]);
+        let mut profile = profile(&server.base_url());
+        profile.read_timeout_ms = 200;
+        profile.connect_timeout_ms = 1_000;
+        profile.total_timeout_ms = 3_000;
+        let client = HttpClient::new(profile).expect("构造客户端");
+        let chunks = chunks(
+            client
+                .execute(&request(), &CancelToken::default())
+                .expect("发起请求"),
+        );
+        assert_eq!(chunks.len(), 6, "5 个增量 + 1 个 EOF 收尾");
+        assert!(chunks.last().expect("终结 chunk").final_chunk);
+        assert_eq!(
+            chunks.last().expect("终结 chunk").finish_reason.as_deref(),
+            Some(EOF_FINISH_REASON)
+        );
+    }
+
+    /// 总时限是当前和解的硬边界：即使帧持续到达，总时长超过 `total_timeout_ms`
+    /// 也会显式中断（与上游“SSE 无总超时”的差异登记在矩阵与报告中，不静默）。
+    #[test]
+    fn total_timeout_bounds_the_stream_even_when_frames_keep_arriving() {
+        let mut segments = Vec::new();
+        for index in 0..10 {
+            segments.push((
+                Duration::from_millis(60),
+                format!("data: {{\"choices\":[{{\"delta\":{{\"content\":\"{index}\"}}}}]}}\n\n")
+                    .into_bytes(),
+            ));
+        }
+        let server = StubServer::start(vec![Reply {
+            status: 200,
+            headers: vec![("content-type".to_string(), "text/event-stream".to_string())],
+            segments,
+        }]);
+        let mut profile = profile(&server.base_url());
+        profile.read_timeout_ms = 500;
+        profile.connect_timeout_ms = 1_000;
+        profile.total_timeout_ms = 200;
+        let client = HttpClient::new(profile).expect("构造客户端");
+        let started = Instant::now();
+        let mut stream = client
+            .execute(&request(), &CancelToken::default())
+            .expect("发起请求");
+        let mut error = None;
+        for item in stream.by_ref() {
+            if let Err(err) = item {
+                error = Some(err);
+                break;
+            }
+        }
+        let err = error.expect("总时限必须显式失败，不得伪造正常结束");
+        assert_eq!(err.code, ErrorCode::Timeout, "{err}");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "总时限必须有界（实际 {:?}）",
+            started.elapsed()
+        );
+    }
+
     #[test]
     fn cancel_takes_effect_at_next_frame_boundary() {
         let server = StubServer::start(vec![Reply {
@@ -1809,6 +1943,68 @@ mod tests {
         assert!(
             seen.contains("\"stream\":true"),
             "请求体必须请求流式：{seen}"
+        );
+    }
+
+    /// 模型解析链（传输层收口）：请求级模型真正进入请求体；目录非空时目录外模型在
+    /// 发送前被拒绝（不静默回退默认模型）。
+    #[test]
+    fn request_model_reaches_the_wire_and_must_be_a_catalogue_member() {
+        let server = StubServer::start(vec![Reply::sse("data: [DONE]\n\n")]);
+        let mut profile = profile(&server.base_url());
+        profile.model = "m-default".to_string();
+        profile.models = vec![model_entry("m-default"), model_entry("m-alt")];
+        let client = HttpClient::new(profile).expect("构造客户端");
+
+        let mut selected = request();
+        selected.model = "m-alt".to_string();
+        let _ = chunks(
+            client
+                .execute(&selected, &CancelToken::default())
+                .expect("发起请求"),
+        );
+        let seen = server.requests();
+        assert!(
+            seen[0].contains("\"model\":\"m-alt\""),
+            "线格式必须使用请求级模型：{}",
+            seen[0]
+        );
+
+        let mut outside = request();
+        outside.model = "not-declared".to_string();
+        let err = client
+            .execute(&outside, &CancelToken::default())
+            .expect_err("目录外模型必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("目录"), "{err}");
+        assert_eq!(server.requests().len(), 1, "拒绝必须发生在发送前");
+    }
+
+    /// Google 原生路径：`:streamGenerateContent` 的模型段同样取请求级模型。
+    #[test]
+    fn gemini_path_uses_the_request_level_model() {
+        let server = StubServer::start(vec![Reply::sse(
+            "data: {\"candidates\":[{\"finishReason\":\"STOP\"}]}\n\n",
+        )]);
+        let mut profile = profile(&server.base_url());
+        profile.protocol = Protocol::Gemini;
+        profile.path = String::new();
+        profile.model = "m-default".to_string();
+        profile.models = vec![model_entry("m-default"), model_entry("m-alt")];
+        let client = HttpClient::new(profile).expect("构造客户端");
+
+        let mut selected = request();
+        selected.model = "m-alt".to_string();
+        let _ = chunks(
+            client
+                .execute(&selected, &CancelToken::default())
+                .expect("发起请求"),
+        );
+        let seen = server.requests();
+        assert!(
+            seen[0].contains("/v1beta/models/m-alt:streamGenerateContent?alt=sse"),
+            "Gemini 路径必须使用请求级模型：{}",
+            seen[0]
         );
     }
 

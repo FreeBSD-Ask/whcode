@@ -529,4 +529,90 @@ mod tests {
         assert!(err.message.contains("max_delay"), "{err}");
         assert!(validate_policy(&StreamRetryPolicy::none()).is_ok());
     }
+
+    /// 供应商给的 `Retry-After` 可能远大于总预算（例如 1 小时）：退避睡眠必须被
+    /// 总预算钳制，不能整段睡过去（2026-12-20 安全审计口径）。
+    #[test]
+    fn retry_after_is_clamped_by_total_budget() {
+        struct LongRetryAfter(Arc<AtomicU32>);
+
+        impl Provider for LongRetryAfter {
+            fn name(&self) -> &str {
+                "long-retry-after"
+            }
+            fn capabilities(&self) -> ProviderCapabilities {
+                ProviderCapabilities {
+                    streaming: true,
+                    cancel: true,
+                    usage_reporting: false,
+                }
+            }
+            fn is_available(&self) -> bool {
+                true
+            }
+            fn execute(
+                &self,
+                _request: &LlmRequest,
+                _cancel: &CancelToken,
+            ) -> Result<ChunkStream, WhError> {
+                self.0.fetch_add(1, Ordering::SeqCst);
+                Err(
+                    WhError::new(ErrorCode::Backpressure, "限流（夹具）".to_string())
+                        .with_details(json!({ "retry_after_ms": 3_600_000_u64 })),
+                )
+            }
+        }
+
+        let attempts = Arc::new(AtomicU32::new(0));
+        let provider = with_stream_retry(
+            Box::new(LongRetryAfter(Arc::clone(&attempts))),
+            StreamRetryPolicy {
+                max_retries: 5,
+                base_delay: Duration::from_millis(1),
+                max_delay: Duration::from_millis(4),
+                total_budget: Duration::from_millis(60),
+            },
+        );
+        let started = std::time::Instant::now();
+        let err = provider
+            .execute(&request(), &CancelToken::default())
+            .expect_err("限流错误最终上抛");
+        assert_eq!(err.code, ErrorCode::Backpressure);
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "Retry-After 不得突破总预算（实际 {:?}）",
+            started.elapsed()
+        );
+        assert_eq!(
+            attempts.load(Ordering::SeqCst),
+            1,
+            "总预算耗尽后不得再发起物理请求"
+        );
+    }
+
+    /// 退避期间取消必须立即终止（不睡满退避），且不吞掉最后一次错误。
+    #[test]
+    fn cancel_during_backoff_stops_retrying() {
+        let provider = with_stream_retry(
+            Box::new(FlakyProvider::new(2)),
+            StreamRetryPolicy {
+                max_retries: 3,
+                base_delay: Duration::from_secs(5),
+                max_delay: Duration::from_secs(5),
+                total_budget: Duration::from_secs(30),
+            },
+        );
+        let cancel = CancelToken::default();
+        cancel.cancel();
+        let started = std::time::Instant::now();
+        let err = provider
+            .execute(&request(), &cancel)
+            .expect_err("取消后不得继续重试");
+        assert!(
+            started.elapsed() < Duration::from_secs(1),
+            "取消必须打断退避（实际 {:?}）",
+            started.elapsed()
+        );
+        assert_eq!(err.code, ErrorCode::IoError, "最后一次错误不得被吞掉");
+    }
 }

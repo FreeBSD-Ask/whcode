@@ -448,6 +448,49 @@ pub fn resolve_thought_level(
     }
 }
 
+/// 模型解析（T452／FR-823／FR-773）：显式覆盖 → 剖面默认；目录非空时必须为目录成员。
+///
+/// 解析顺序固定且显式：请求里的非空模型优先，否则剖面 `model`。目录为空表示未声明
+/// 目录，保留既有自由覆盖；目录非空时目录外取值显式失败（错误列出可选模型），
+/// 不静默回退默认模型——回退会让用户以为换了模型而线上仍发默认值。
+///
+/// # Errors
+///
+/// 模型为空／含空白或控制字符／不在非空目录内时返回 [`ErrorCode::InvalidState`]。
+pub fn resolve_model(
+    profile: &ProviderProfile,
+    requested: Option<&str>,
+) -> Result<String, WhError> {
+    let requested = requested.map(str::trim).filter(|value| !value.is_empty());
+    let model = requested.unwrap_or_else(|| profile.model.trim());
+    if model.is_empty() {
+        return Err(WhError::invalid_state(
+            "模型解析失败：剖面 model 与请求 model 均为空；请在剖面声明 model 或用 --model 指定",
+        ));
+    }
+    if model
+        .chars()
+        .any(|ch| ch.is_control() || ch.is_whitespace())
+    {
+        return Err(WhError::invalid_state(format!(
+            "模型解析失败：模型标识 {model} 含空白或控制字符；模型标识不得跨行或带空格"
+        )));
+    }
+    if !profile.models.is_empty() && !profile.models.iter().any(|entry| entry.id == model) {
+        let available: Vec<&str> = profile
+            .models
+            .iter()
+            .map(|entry| entry.id.as_str())
+            .collect();
+        return Err(WhError::invalid_state(format!(
+            "模型解析失败：模型 {model} 不在剖面 {} 的目录内；可选：{}（目录外取值不静默回退默认模型）",
+            profile.name,
+            available.join("／")
+        )));
+    }
+    Ok(model.to_string())
+}
+
 /// 显式思考档位校验（T469／FR-839）：用户显式给定档位时，模型必须声明该档位；
 /// 未声明档位、模型不在目录或取值不在声明内都**显式报错**（显式输入不得静默丢弃，
 /// 与 UI 的“失效值留空不补”区分——后者是选择器状态，前者是用户明确意图）。
@@ -559,6 +602,147 @@ pub fn model_catalogue(
         .collect())
 }
 
+/// 供应商配额可用性（K 域 Coding Plan 与配额面，FR-823／T452）。
+///
+/// 配额数值位于供应商云端账号接口，需要账号／OAuth 能力批准；本地没有数据源。
+/// 本结构把“没有”写成显式状态，供前端展示“无数据源”，不得伪造数值。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ProviderQuotaAvailability {
+    /// 是否存在本地数据源（当前恒为 `false`）。
+    pub available: bool,
+    /// 稳定状态名（当前恒为 `no_local_source`）。
+    pub state: &'static str,
+    /// 可操作说明（不含凭据）。
+    pub reason: &'static str,
+}
+
+/// 跨会话累计用量的可用性。
+///
+/// 本地 `usage_anchor` 只保留最近一次成功请求（单行覆盖）；全量累计需要 store 侧
+/// 聚合 API（`events` 事实视图）。本轮不改 store，故显式登记为不可用，不把单次样本
+/// 冒充累计值。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CrossSessionUsageAvailability {
+    /// 是否可用（当前恒为 `false`）。
+    pub available: bool,
+    /// 稳定状态名（当前恒为 `requires_store_aggregate`）。
+    pub state: &'static str,
+    /// 可操作说明。
+    pub reason: &'static str,
+}
+
+/// 本地用量样本（`usage_anchor` 单行：最近一次成功请求的供应商实测）。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LocalUsageSample {
+    /// 供应商名（剖面 `name`）。
+    pub provider: String,
+    /// 模型 ID。
+    pub model: String,
+    /// 供应商返回的提示 token 数。
+    pub prompt_tokens: u64,
+    /// 供应商返回的生成 token 数。
+    pub completion_tokens: u64,
+    /// 该次请求发送的字符数（比例分母）。
+    pub prompt_chars: u64,
+    /// 实测字符/token 比；分母为 0 时为 `None`（不伪造）。
+    pub chars_per_token: Option<f64>,
+    /// 供应商报告的缓存命中 prompt token；未报告为 `None`（不补 0）。
+    pub cached_prompt_tokens: Option<u64>,
+    /// 缓存命中率；无缓存字段或分母为 0 为 `None`。
+    pub cache_hit_rate: Option<f64>,
+    /// 观测时刻（Unix 毫秒）。
+    pub observed_at_ms: i64,
+}
+
+/// 本地用量合计（锚点口径：最近一次成功请求；不是跨会话累计）。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct LocalUsageTotals {
+    /// 提示 token 合计。
+    pub prompt_tokens: u64,
+    /// 生成 token 合计。
+    pub completion_tokens: u64,
+    /// 提示 + 生成（缓存命中是提示的子集，不重复计入）。
+    pub total_tokens: u64,
+    /// 缓存命中 token；未报告为 `None`（不补 0）。
+    pub cached_prompt_tokens: Option<u64>,
+}
+
+/// 本地用量快照（K 域 Coding Plan 与配额面的**本地**部分；不含供应商配额）。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LocalUsageSnapshot {
+    /// 信封 schema 版本。
+    pub schema_version: u32,
+    /// 数据源稳定名（`usage_anchor.last_successful_request`）。
+    pub source: &'static str,
+    /// 最近一次成功请求的实测；从未有成功请求或供应商未返回 usage 时为 `None`。
+    pub last_request: Option<LocalUsageSample>,
+    /// 锚点口径的合计；无锚点时为全零且 `cached_prompt_tokens = None`。
+    pub totals: LocalUsageTotals,
+    /// 供应商配额：无本地数据源（不伪造）。
+    pub provider_quota: ProviderQuotaAvailability,
+    /// 跨会话累计：需 store 聚合 API（当前不可用，显式登记）。
+    pub cross_session: CrossSessionUsageAvailability,
+}
+
+/// 读取本地用量快照（K 域 Coding Plan 与配额面；只读、无网络、不含凭据）。
+///
+/// 数据源是 `usage_anchor` 单行（最近一次成功请求的供应商实测）。读取失败显式返回
+/// 错误，不把“读失败”当成“无用量”；无锚点返回 `None` 与全零合计，不伪造样本。
+///
+/// # Errors
+///
+/// 权限不足 → `permission_denied`；读库失败 → `io_error`。
+pub fn local_usage_snapshot(
+    policy: &dyn Policy,
+    actor: &Actor,
+    conn: &duckdb::Connection,
+) -> Result<LocalUsageSnapshot, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
+    let anchor = whcode_store::load_anchor(conn)?;
+    let (last_request, totals) = match &anchor {
+        Some(anchor) => (
+            Some(LocalUsageSample {
+                provider: anchor.provider.clone(),
+                model: anchor.model.clone(),
+                prompt_tokens: anchor.prompt_tokens,
+                completion_tokens: anchor.completion_tokens,
+                prompt_chars: anchor.prompt_chars,
+                chars_per_token: anchor.chars_per_token(),
+                cached_prompt_tokens: anchor.cached_prompt_tokens,
+                cache_hit_rate: anchor.cache_hit_rate(),
+                observed_at_ms: anchor.ts_ms,
+            }),
+            LocalUsageTotals {
+                prompt_tokens: anchor.prompt_tokens,
+                completion_tokens: anchor.completion_tokens,
+                total_tokens: anchor
+                    .prompt_tokens
+                    .saturating_add(anchor.completion_tokens),
+                cached_prompt_tokens: anchor.cached_prompt_tokens,
+            },
+        ),
+        None => (None, LocalUsageTotals::default()),
+    };
+    Ok(LocalUsageSnapshot {
+        schema_version: whcode_domain::SCHEMA_VERSION,
+        source: "usage_anchor.last_successful_request",
+        last_request,
+        totals,
+        provider_quota: ProviderQuotaAvailability {
+            available: false,
+            state: "no_local_source",
+            reason: "供应商配额位于供应商云端账号接口（Coding Plan／配额），需账号与云能力批准；\
+                     本地没有数据源，不伪造数值",
+        },
+        cross_session: CrossSessionUsageAvailability {
+            available: false,
+            state: "requires_store_aggregate",
+            reason: "usage_anchor 只保留最近一次成功请求（单行覆盖）；跨会话累计需要 store 侧 \
+                     按 events 事实视图聚合的 API，本轮未取得",
+        },
+    })
+}
+
 /// 执行一次 `llm run`（同步；权限、会话、剖面、凭据、流式收集与取消全在本函数内）。
 ///
 /// # Errors
@@ -606,18 +790,7 @@ pub fn run(
     })?;
     profile.validate_endpoint()?;
 
-    let model = request
-        .model
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(profile.model.as_str())
-        .to_string();
-    if model.is_empty() {
-        return Err(WhError::invalid_state(
-            "模型标识为空：请在剖面声明 model 或用 --model 显式覆盖",
-        ));
-    }
+    let model = resolve_model(profile, request.model.as_deref())?;
     let max_tokens = request.max_tokens.unwrap_or(profile.max_tokens);
     let thinking_level =
         validate_thinking_level(profile, &model, request.thinking_level.as_deref())?;
@@ -1188,6 +1361,48 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// T452／FR-823：模型解析链显式——覆盖优先、目录非空时必须为成员、空目录保留自由
+    /// 覆盖；目录外取值给出可选清单，不静默回退默认模型。
+    #[test]
+    fn model_resolution_requires_catalogue_membership_when_declared() {
+        let entry = |id: &str| whcode_llm::http::profile::ProfileModel {
+            id: id.to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: Vec::new(),
+            thought_level_default: None,
+            thinking_level_map: None,
+        };
+        let mut catalogue = profile("p");
+        catalogue.model = "m-large".to_string();
+        catalogue.models = vec![entry("m-large"), entry("m-fast")];
+        assert_eq!(
+            resolve_model(&catalogue, None).expect("默认模型"),
+            "m-large"
+        );
+        assert_eq!(
+            resolve_model(&catalogue, Some(" m-fast ")).expect("显式覆盖（去首尾空白）"),
+            "m-fast"
+        );
+        let err = resolve_model(&catalogue, Some("gpt-x")).expect_err("目录外必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("m-fast"), "错误须列出可选模型：{err}");
+
+        let free = profile("p");
+        assert_eq!(
+            resolve_model(&free, Some("anything")).expect("空目录自由覆盖"),
+            "anything"
+        );
+        assert_eq!(
+            resolve_model(&free, Some("   ")).expect("空白覆盖回退默认"),
+            "test-model"
+        );
+        let mut empty = profile("p");
+        empty.model = String::new();
+        let err = resolve_model(&empty, None).expect_err("双空必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+    }
+
     #[test]
     fn run_streams_through_factory_with_bounded_events() {
         let mut conn = migrated();
@@ -1684,5 +1899,60 @@ mod tests {
         let err = model_catalogue(&DefaultPolicy, &weak, &context).expect_err("读目录需读能力");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// K 域 Coding Plan 与配额（本地部分）：无锚点显空、不伪造用量与配额数值。
+    #[test]
+    fn local_usage_snapshot_without_anchor_is_empty_and_quota_is_explicitly_absent() {
+        let conn = migrated();
+        let actor = actor_with_all_capabilities("llm-test");
+        let snapshot = local_usage_snapshot(&DefaultPolicy, &actor, &conn).expect("读取");
+        assert_eq!(snapshot.source, "usage_anchor.last_successful_request");
+        assert!(snapshot.last_request.is_none(), "无锚点不得造样本");
+        assert_eq!(snapshot.totals, LocalUsageTotals::default());
+        assert!(!snapshot.provider_quota.available, "供应商配额无本地数据源");
+        assert_eq!(snapshot.provider_quota.state, "no_local_source");
+        assert!(!snapshot.cross_session.available);
+        assert_eq!(snapshot.cross_session.state, "requires_store_aggregate");
+    }
+
+    /// 有锚点：样本与合计同源；缓存字段未报告时保持 `None`（不补 0、不保留旧值）。
+    #[test]
+    fn local_usage_snapshot_reads_anchor_and_never_fills_missing_cache() {
+        let conn = migrated();
+        let actor = actor_with_all_capabilities("llm-test");
+        let anchor = |cached: Option<u64>| whcode_store::UsageAnchor {
+            provider: "sensenova".to_string(),
+            model: "6.8-flash-lite".to_string(),
+            prompt_tokens: 200,
+            completion_tokens: 7,
+            prompt_chars: 800,
+            cached_prompt_tokens: cached,
+            ts_ms: 1_700_000_000_000,
+        };
+        whcode_store::save_anchor(&conn, &anchor(Some(150))).expect("写锚点");
+        let snapshot = local_usage_snapshot(&DefaultPolicy, &actor, &conn).expect("读取");
+        let sample = snapshot.last_request.expect("有锚点");
+        assert_eq!((sample.prompt_tokens, sample.completion_tokens), (200, 7));
+        assert_eq!(sample.chars_per_token, Some(4.0));
+        assert_eq!(sample.cache_hit_rate, Some(0.75));
+        assert_eq!(sample.observed_at_ms, 1_700_000_000_000);
+        assert_eq!(snapshot.totals.total_tokens, 207);
+        assert_eq!(snapshot.totals.cached_prompt_tokens, Some(150));
+
+        whcode_store::save_anchor(&conn, &anchor(None)).expect("覆盖锚点");
+        let snapshot = local_usage_snapshot(&DefaultPolicy, &actor, &conn).expect("读取");
+        let sample = snapshot.last_request.expect("有锚点");
+        assert_eq!(sample.cached_prompt_tokens, None, "未报告不得补 0");
+        assert_eq!(sample.cache_hit_rate, None);
+        assert_eq!(snapshot.totals.cached_prompt_tokens, None);
+    }
+
+    #[test]
+    fn local_usage_snapshot_requires_read_capability() {
+        let conn = migrated();
+        let weak = Actor::new("weak", []);
+        let err = local_usage_snapshot(&DefaultPolicy, &weak, &conn).expect_err("需读能力");
+        assert_eq!(err.code, ErrorCode::PermissionDenied);
     }
 }

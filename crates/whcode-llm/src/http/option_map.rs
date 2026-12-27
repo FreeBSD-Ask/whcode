@@ -74,11 +74,37 @@ impl ReasoningLevelMap {
     }
 }
 
-/// 把地图补丁合并进请求体（顶层键覆盖；上游按序合并多补丁，本批只有档位单补丁）。
+/// 把地图补丁按 RFC 7396（JSON Merge Patch）合并进请求体（T469／FR-839）。
+///
+/// 语义与上游一致：对象逐键递归合并，`null` 删除同路径字段，数组与其他非对象值
+/// 整体替换。递归是必要的——Gemini 的档位形状位于
+/// `generationConfig.thinkingConfig.thinkingLevel`，顶层覆盖会把同一对象里的
+/// `maxOutputTokens` 一并冲掉。
 pub fn merge_into_body(body: &mut Value, patch: Map<String, Value>) {
-    if let Value::Object(object) = body {
-        for (key, value) in patch {
-            object.insert(key, value);
+    merge_patch(body, &Value::Object(patch));
+}
+
+fn merge_patch(target: &mut Value, patch: &Value) {
+    let Value::Object(patch_object) = patch else {
+        *target = patch.clone();
+        return;
+    };
+    if !target.is_object() {
+        *target = Value::Object(Map::new());
+    }
+    let Some(target_object) = target.as_object_mut() else {
+        return;
+    };
+    for (key, patch_value) in patch_object {
+        if patch_value.is_null() {
+            target_object.remove(key);
+            continue;
+        }
+        if patch_value.is_object() {
+            let entry = target_object.entry(key.clone()).or_insert(Value::Null);
+            merge_patch(entry, patch_value);
+        } else {
+            target_object.insert(key.clone(), patch_value.clone());
         }
     }
 }
@@ -807,5 +833,37 @@ mod tests {
             .expect("合并");
         assert_eq!(body["enable_thinking"], json!(true));
         assert_eq!(body["model"], json!("qwen"));
+    }
+
+    /// T469／FR-839／RFC 7396：嵌套对象逐键合并（不丢同对象的其他字段），`null`
+    /// 删除同路径字段——Gemini 的 `generationConfig` 不能因档位地图被整体替换。
+    #[test]
+    fn merge_into_body_uses_rfc7396_deep_merge_and_null_deletion() {
+        let mut body = json!({
+            "generationConfig": { "maxOutputTokens": 1024, "temperature": 0.4 },
+            "unused": { "keep": true, "drop": 1 },
+        });
+        let patch = ReasoningLevelMap::compile(
+            "{ \"generationConfig\": { \"thinkingConfig\": { \"thinkingLevel\": reasoningLevel } }, \"unused\": { \"drop\": null } }",
+        )
+        .unwrap()
+        .evaluate("high")
+        .expect("求值");
+        merge_into_body(&mut body, patch);
+        assert_eq!(
+            body["generationConfig"]["maxOutputTokens"],
+            json!(1024),
+            "嵌套合并不得丢掉同对象的其他字段"
+        );
+        assert_eq!(body["generationConfig"]["temperature"], json!(0.4));
+        assert_eq!(
+            body["generationConfig"]["thinkingConfig"]["thinkingLevel"],
+            json!("high")
+        );
+        assert_eq!(body["unused"]["keep"], json!(true), "其他键保留");
+        assert!(
+            body["unused"].get("drop").is_none(),
+            "RFC 7396：null 删除字段"
+        );
     }
 }

@@ -152,25 +152,16 @@ fn body_string(value: Value) -> Result<String, WhError> {
 ///
 /// 档位取值口径：显式请求值在声明内才生效；失效请求值**留空不补**（不回退默认）；
 /// 未请求时取已校验默认档位；无地图或默认不在声明内时不补丁。地图在剖面加载期已按
-/// 每个声明档位校验，这里仅对实际档位求值并做顶层合并。仅 OpenAI 兼容请求体应用
-/// （其余协议的档位形状待接线）。
+/// 每个声明档位校验，这里仅对实际档位求值并按 RFC 7396 深合并进请求体。五种协议
+/// 共用该入口：档位字段位置由剖面声明的地图表达，协议层不猜。
 fn apply_thinking_level_map(
     mut body: Value,
     profile: &ProviderProfile,
     model: &str,
     requested: Option<&str>,
 ) -> Result<Value, WhError> {
-    let Some(entry) = profile
-        .models
-        .iter()
-        .find(|entry| entry.id == model)
-        .or_else(|| {
-            profile
-                .models
-                .iter()
-                .find(|entry| entry.id == profile.model)
-        })
-    else {
+    // 只认精确模型：覆盖模型未在目录声明时没有档位声明，不得借用默认模型的地图。
+    let Some(entry) = profile.models.iter().find(|entry| entry.id == model) else {
         return Ok(body);
     };
     let Some(source) = entry.thinking_level_map.as_deref() else {
@@ -199,6 +190,24 @@ fn apply_thinking_level_map(
     let patch = map.evaluate(&level)?;
     crate::http::option_map::merge_into_body(&mut body, patch);
     Ok(body)
+}
+
+/// 终止原因跨协议归一（FR-206／FR-208）。
+///
+/// 只映射供应商文档里有确定对应关系的枚举（OpenAI `length`、Anthropic
+/// `max_tokens`／`end_turn`／`tool_use`、Gemini `MAX_TOKENS`／`STOP`、Cohere
+/// `COMPLETE` 等）；其他值原样保留——不猜测、不把未知值伪造成 `stop`。
+fn normalize_finish_reason(raw: &str) -> String {
+    match raw.trim() {
+        "stop" | "end_turn" | "stop_sequence" | "STOP" | "COMPLETE" | "complete" => {
+            "stop".to_string()
+        }
+        "length" | "max_tokens" | "MAX_TOKENS" => "length".to_string(),
+        "tool_calls" | "tool_call" | "tool_use" | "function_call" | "TOOL_CALL" | "TOOL_CALLS" => {
+            "tool_calls".to_string()
+        }
+        other => other.to_string(),
+    }
 }
 
 /// OpenAI 兼容扁平消息数组的承载口味（ADR-128：图片编码随协议不同）。
@@ -564,13 +573,22 @@ impl WireProtocol for OpenAi {
         request: &LlmRequest,
         profile: &ProviderProfile,
     ) -> Result<String, WhError> {
+        // OpenAI 官方已弃用 `max_tokens`，推理模型会拒绝它；但大量 OpenAI 兼容服务仍只认
+        // `max_tokens`。因此默认保持兼容字段，剖面的 `extra_body` 显式声明
+        // `max_completion_tokens` 时改发官方字段（声明驱动，不猜供应商支持面）。
+        let uses_completion_tokens = profile
+            .extra_body
+            .get("max_completion_tokens")
+            .is_some_and(|value| !value.is_null());
         let mut body = json!({
             "model": profile.model,
             "messages": messages_flat(request, FlatFlavor::OpenAi),
             "stream": true,
             "stream_options": { "include_usage": true },
-            "max_tokens": profile.max_tokens,
         });
+        if !uses_completion_tokens {
+            body["max_tokens"] = json!(profile.max_tokens);
+        }
         if let Some(tools) = &request.tools {
             body["tools"] = tools.clone();
         }
@@ -578,7 +596,7 @@ impl WireProtocol for OpenAi {
         body = apply_thinking_level_map(
             body,
             profile,
-            &request.model,
+            &profile.model,
             request.thinking_level.as_deref(),
         )?;
         body_string(body)
@@ -676,7 +694,7 @@ impl WireProtocol for OpenAi {
             });
             return DecodeOutcome::DeltaAndFinish {
                 text,
-                reason: reason.to_string(),
+                reason: normalize_finish_reason(reason),
                 usage,
                 tool_fragments,
             };
@@ -738,7 +756,14 @@ impl WireProtocol for Anthropic {
         if let Some(tools) = &request.tools {
             body["tools"] = anthropic_tools(tools)?;
         }
-        body_string(merge_extra(body, &profile.extra_body)?)
+        body = merge_extra(body, &profile.extra_body)?;
+        body = apply_thinking_level_map(
+            body,
+            profile,
+            &profile.model,
+            request.thinking_level.as_deref(),
+        )?;
+        body_string(body)
     }
 
     fn extra_headers(&self) -> Vec<(String, String)> {
@@ -822,11 +847,12 @@ impl WireProtocol for Anthropic {
                 }
             }
             "message_delta" => {
-                let reason = value
-                    .pointer("/delta/stop_reason")
-                    .and_then(Value::as_str)
-                    .unwrap_or("stop")
-                    .to_string();
+                let reason = normalize_finish_reason(
+                    value
+                        .pointer("/delta/stop_reason")
+                        .and_then(Value::as_str)
+                        .unwrap_or("stop"),
+                );
                 let usage = value.get("usage").and_then(|u| {
                     extract_usage(
                         u,
@@ -907,7 +933,14 @@ impl WireProtocol for Gemini {
         if let Some(tools) = &request.tools {
             body["tools"] = gemini_tools(tools)?;
         }
-        body_string(merge_extra(body, &profile.extra_body)?)
+        body = merge_extra(body, &profile.extra_body)?;
+        body = apply_thinking_level_map(
+            body,
+            profile,
+            &profile.model,
+            request.thinking_level.as_deref(),
+        )?;
+        body_string(body)
     }
 
     fn decode(&self, frame: &Frame) -> DecodeOutcome {
@@ -935,6 +968,7 @@ impl WireProtocol for Gemini {
             .unwrap_or_default();
         let text = parts
             .iter()
+            .filter(|part| part.get("thought").and_then(Value::as_bool) != Some(true))
             .filter_map(|p| p.get("text").and_then(Value::as_str))
             .collect::<String>();
         // ADR-088：functionCall part 整体到达（无分片）；Gemini 无调用 ID——
@@ -965,7 +999,7 @@ impl WireProtocol for Gemini {
         let reason = candidate
             .and_then(|c| c.get("finishReason"))
             .and_then(Value::as_str)
-            .map(str::to_string);
+            .map(normalize_finish_reason);
         let usage = value.get("usageMetadata").and_then(|u| {
             extract_usage(
                 u,
@@ -1052,7 +1086,14 @@ impl WireProtocol for Ollama {
             "messages": messages_flat(request, FlatFlavor::Ollama),
             "stream": true,
         });
-        body_string(merge_extra(body, &profile.extra_body)?)
+        let body = merge_extra(body, &profile.extra_body)?;
+        let body = apply_thinking_level_map(
+            body,
+            profile,
+            &profile.model,
+            request.thinking_level.as_deref(),
+        )?;
+        body_string(body)
     }
 
     fn decode(&self, frame: &Frame) -> DecodeOutcome {
@@ -1112,11 +1153,12 @@ impl WireProtocol for Ollama {
                 text,
             };
         }
-        let reason = value
-            .get("done_reason")
-            .and_then(Value::as_str)
-            .unwrap_or("stop")
-            .to_string();
+        let reason = normalize_finish_reason(
+            value
+                .get("done_reason")
+                .and_then(Value::as_str)
+                .unwrap_or("stop"),
+        );
         let usage = value
             .get("prompt_eval_count")
             .zip(value.get("eval_count"))
@@ -1168,7 +1210,14 @@ impl WireProtocol for Cohere {
             "messages": messages_flat(request, FlatFlavor::Cohere),
             "stream": true,
         });
-        body_string(merge_extra(body, &profile.extra_body)?)
+        let body = merge_extra(body, &profile.extra_body)?;
+        let body = apply_thinking_level_map(
+            body,
+            profile,
+            &profile.model,
+            request.thinking_level.as_deref(),
+        )?;
+        body_string(body)
     }
 
     fn decode(&self, frame: &Frame) -> DecodeOutcome {
@@ -1198,11 +1247,12 @@ impl WireProtocol for Cohere {
                 }
             }
             "message-end" => {
-                let reason = value
-                    .pointer("/delta/finish_reason")
-                    .and_then(Value::as_str)
-                    .unwrap_or("stop")
-                    .to_string();
+                let reason = normalize_finish_reason(
+                    value
+                        .pointer("/delta/finish_reason")
+                        .and_then(Value::as_str)
+                        .unwrap_or("stop"),
+                );
                 let usage = value.get("usage").and_then(|u| {
                     let tokens = u.get("tokens")?;
                     // Cohere 的缓存字段未取得上游证据：不猜键名，留 None。
@@ -1365,6 +1415,29 @@ mod tests {
         );
     }
 
+    /// OpenAI 官方弃用 `max_tokens`：剖面 `extra_body.max_completion_tokens` 显式声明时
+    /// 改发官方字段；未声明（或 null）保持兼容默认。
+    #[test]
+    fn openai_extra_body_can_switch_to_max_completion_tokens() {
+        let mut official = profile(Protocol::OpenAi);
+        official.extra_body = json!({ "max_completion_tokens": 256 });
+        let body = OpenAi.request_body(&request(), &official).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert!(
+            value.get("max_tokens").is_none(),
+            "声明官方字段时不得同时发已弃用的 max_tokens"
+        );
+        assert_eq!(value["max_completion_tokens"], json!(256));
+
+        // 未声明时保持兼容默认（大量 OpenAI 兼容服务只认 max_tokens）。
+        let body = OpenAi
+            .request_body(&request(), &profile(Protocol::OpenAi))
+            .expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(value["max_tokens"], json!(64));
+        assert!(value.get("max_completion_tokens").is_none());
+    }
+
     /// T469／FR-839：声明档位地图与默认档位的模型在 OpenAI 兼容请求体合并补丁；
     /// 无地图、无默认或默认不在声明内时不补丁（留空不补）。
     #[test]
@@ -1414,6 +1487,120 @@ mod tests {
             .expect("body");
         let value: Value = serde_json::from_str(&body).expect("JSON");
         assert!(value.get("enable_thinking").is_none(), "未声明不补丁");
+    }
+
+    /// T469／FR-839／Google 原生协议：档位地图按剖面声明写入
+    /// `generationConfig.thinkingConfig.thinkingLevel`（Gemini 官方字段名），
+    /// RFC 7396 深合并不得冲掉同对象的 `maxOutputTokens`。
+    #[test]
+    fn gemini_request_body_applies_declared_thinking_map_without_losing_max_output_tokens() {
+        let mut declared = profile(Protocol::Gemini);
+        declared.model = "gemini-4-carbon".to_string();
+        declared.models = vec![crate::http::profile::ProfileModel {
+            id: "gemini-4-carbon".to_string(),
+            label: String::new(),
+            capabilities: Vec::new(),
+            thought_levels: ["low", "medium", "high"]
+                .iter()
+                .map(|value| crate::http::profile::ThoughtLevel {
+                    value: (*value).to_string(),
+                    label: String::new(),
+                })
+                .collect(),
+            thought_level_default: Some("medium".to_string()),
+            thinking_level_map: Some(
+                "{ \"generationConfig\": { \"thinkingConfig\": { \"thinkingLevel\": reasoningLevel } } }"
+                    .to_string(),
+            ),
+        }];
+        let body = Gemini.request_body(&request(), &declared).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(
+            value["generationConfig"]["thinkingConfig"]["thinkingLevel"],
+            json!("medium"),
+            "默认档位写入 Gemini 原生字段"
+        );
+        assert_eq!(
+            value["generationConfig"]["maxOutputTokens"],
+            json!(64),
+            "深合并必须保留同一对象的 maxOutputTokens"
+        );
+
+        let mut explicit = request();
+        explicit.thinking_level = Some("high".to_string());
+        let body = Gemini.request_body(&explicit, &declared).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(
+            value["generationConfig"]["thinkingConfig"]["thinkingLevel"],
+            json!("high"),
+            "显式档位在声明内时生效"
+        );
+
+        // 失效显式档位：留空不补（不回退默认），也不写 thinkingConfig。
+        let mut invalid = request();
+        invalid.thinking_level = Some("ultra".to_string());
+        let body = Gemini.request_body(&invalid, &declared).expect("body");
+        let value: Value = serde_json::from_str(&body).expect("JSON");
+        assert!(
+            value["generationConfig"].get("thinkingConfig").is_none(),
+            "失效档位不得回退默认"
+        );
+        assert_eq!(value["generationConfig"]["maxOutputTokens"], json!(64));
+    }
+
+    /// FR-206／FR-208：供应商终止原因跨协议归一；未知值原样保留（不伪造 stop）。
+    #[test]
+    fn finish_reasons_normalize_across_protocols() {
+        let anthropic = Anthropic.decode(&Frame {
+            event_name: Some("message_delta".to_string()),
+            data: r#"{"delta":{"stop_reason":"max_tokens"}}"#.to_string(),
+        });
+        match anthropic {
+            DecodeOutcome::Finish { reason, .. } => assert_eq!(reason, "length"),
+            other => panic!("Anthropic 终止必须归一：{other:?}"),
+        }
+
+        let gemini = Gemini.decode(&frame(r#"{"candidates":[{"finishReason":"MAX_TOKENS"}]}"#));
+        match gemini {
+            DecodeOutcome::Finish { reason, .. } => assert_eq!(reason, "length"),
+            other => panic!("Gemini 终止必须归一：{other:?}"),
+        }
+        let gemini_stop = Gemini.decode(&frame(r#"{"candidates":[{"finishReason":"STOP"}]}"#));
+        match gemini_stop {
+            DecodeOutcome::Finish { reason, .. } => assert_eq!(reason, "stop"),
+            other => panic!("Gemini STOP 必须归一：{other:?}"),
+        }
+        let unknown = Gemini.decode(&frame(r#"{"candidates":[{"finishReason":"SAFETY"}]}"#));
+        match unknown {
+            DecodeOutcome::Finish { reason, .. } => {
+                assert_eq!(reason, "SAFETY", "未知原因不得伪造成 stop");
+            }
+            other => panic!("未知终止仍须显式给出：{other:?}"),
+        }
+
+        let cohere = Cohere.decode(&Frame {
+            event_name: Some("message-end".to_string()),
+            data: r#"{"delta":{"finish_reason":"COMPLETE"}}"#.to_string(),
+        });
+        match cohere {
+            DecodeOutcome::Finish { reason, .. } => assert_eq!(reason, "stop"),
+            other => panic!("Cohere 终止必须归一：{other:?}"),
+        }
+    }
+
+    /// Google 原生协议：`thought: true` 的分片是思考摘要，不得混入答案正文
+    /// （思考展示尚未接线，丢弃比污染正文更诚实）。
+    #[test]
+    fn gemini_thought_parts_do_not_pollute_answer_text() {
+        let outcome = Gemini.decode(&frame(
+            r#"{"candidates":[{"content":{"parts":[{"text":"内部思考","thought":true},{"text":"答案"}]}}]}"#,
+        ));
+        match outcome {
+            DecodeOutcome::Delta { text, .. } => {
+                assert_eq!(text, "答案", "思考分片不得进入答案正文");
+            }
+            other => panic!("正文分片必须解码为 Delta：{other:?}"),
+        }
     }
 
     #[test]
@@ -1506,7 +1693,11 @@ mod tests {
             crate::http::chunks::PushOutcome::Chunk(chunk) => chunk,
             other => panic!("tool_use 终止必须产出终结 chunk：{other:?}"),
         };
-        assert_eq!(final_chunk.finish_reason.as_deref(), Some("tool_use"));
+        assert_eq!(
+            final_chunk.finish_reason.as_deref(),
+            Some("tool_calls"),
+            "Anthropic tool_use 归一到跨协议 tool_calls"
+        );
         let calls = &final_chunk.tool_calls;
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].id, "toolu_1");
