@@ -13,8 +13,12 @@
   （合计 18,813 行）。全部 ≤6,000 行，豁免可在该批提交后解除（`architecture.toml` 的
   REC-013 条目）。
 - **剩余三个超限文件**：`whcode-bin/src/serve.rs` 8,108 行（113 个顶层项）、
-  `whcode-web/src/api.rs` 6,619 行（50 个顶层项）、`whcode-app/src/turn.rs` 6,584 行
-  （54 个顶层项）。
+  `whcode-web/src/api.rs` 6,405 行（50 个顶层项，已抽出 `http.rs` 227 行）、
+  `whcode-app/src/turn.rs` 6,584 行（54 个顶层项）。
+- **进度（2026-12-28）**：`whcode-web/src/http.rs` 已抽出（`Method`／`HttpRequest`／`HttpResponse`／
+  `parse_request`／`error_response`，`api.rs` 以 `pub use crate::http::…` 保持对外路径不变）；
+  `whcode-web` clippy 零告警、129 测试通过、`whcode-bin` 编译通过、`arch-check` 通过。
+  `api.rs` 仍超 6,000 行，`architecture.toml` 豁免保留；后续按面拆 `cert.rs`／`share.rs`／`settings.rs`。
 - **建议批次**：
   1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
      `serve/web.rs`、`serve/ssh.rs`、`serve/approval.rs`；目标每文件 ≤3,000 行。

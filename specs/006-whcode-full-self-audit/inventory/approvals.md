@@ -65,6 +65,12 @@
 - **SA-002（部分，2026-12-27）**：并行会话已把 `whcode-gui/lib.rs` 拆为 13 个模块文件
   （未提交，最大 `tests.rs` 5,164 行）；`serve.rs` 8,108／`api.rs` 6,619／`turn.rs` 6,584
   的拆分设计见 `inventory/implementation-plan.md` §1。
+- **SA-002 第一批（2026-12-28）**：`crates/whcode-web/src/http.rs` 新建（`Method`／`HttpRequest`／
+  `HttpResponse`／`parse_request`／`error_response` 227 行），`api.rs` 以 `pub use crate::http::…`
+  重导出保持对外 API 路径（`whcode-bin/src/serve.rs` 的 `api::HttpRequest` 等不变）；`lib.rs` 增
+  `pub mod http;`。`api.rs` 行数 6,619→6,405（仍超限，`architecture.toml` 豁免保留）；
+  `cargo clippy -p whcode-web --all-targets -D warnings` 零告警、129 测试通过、`whcode-bin` 编译通过、
+  `arch-check`、`eol` 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
   库层 eprintln 迁移统一诊断通道待批次。
