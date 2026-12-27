@@ -208,6 +208,21 @@
   `generate --apply` 重出矩阵；004 `counts`（40／40）、`traceability`、`coherence pre`
   均绿。独立用量面板与配额仍未做，故 state 保持 `部分`。
 
+### ZR-010 候选重开取证（2026-12-27，两面均维持原判）
+
+- **z.M.117（浏览器扩展 backend 与本地 HTML 预览，现判 `缺`）**：上游证据确认
+  `local/zcode-src/packages/desktop/src/main/browserView/`（browserGuestManager 等）与
+  `browser-local-preview/index.ts` 使用 BrowserView／WebContentsView；本仓无等价面，
+  `缺` 判成立。其 `target` 已写明“登记不排期：仅设备浏览器 backend”（不违 ADR-026 原生
+  GUI 铁律），故**维持 `缺`**，无重开依据。
+- **z.N.093（凭据静态加密，现判 `有意差异`，LIC-009）**：上游仓库检索 `keytar`／
+  `keychain`／`DPAPI`／`credentialStore` 只见 `packages/desktop/src/main/chromeCredentialManager.ts`
+  ——读的是 **Chrome cookie 导入**的系统凭据，不是自身 API 凭据静态加密；“上游 SQLite
+  加密方案”仍 `[待验证]`，重开依据不足，**维持 `有意差异`**；复审触发仍为“凭据存储 ADR
+  修订”（ADR-040）。
+- **纪律**：004 台账与矩阵未改（未达重开依据）；若后续上游出现明确加密方案或浏览器
+  backend 转为排期，按 004 流程逐面申请。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
