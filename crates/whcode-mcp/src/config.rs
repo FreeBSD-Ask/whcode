@@ -16,10 +16,10 @@ use whcode_domain::{ErrorCode, WhError};
 /// 配置文件相对工作区根的路径（与技能目录 `.whcode/skills/` 同一约定前缀）。
 pub const CONFIG_PATH: &str = ".whcode/mcp.json";
 
-/// 服务器数量上限（ADR-054 §2.3）。
 /// 配置文件字节上限（CWE-502：反序列化输入必须有界）。
 pub const MAX_CONFIG_BYTES: usize = 1024 * 1024;
 
+/// 服务器数量上限（ADR-054 §2.3）。
 pub const MAX_SERVERS: usize = 8;
 
 /// 单服务器显式 env 键数上限（ADR-054 §2.9：授权通道收口，防配置膨胀）。

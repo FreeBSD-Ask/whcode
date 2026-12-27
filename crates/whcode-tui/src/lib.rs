@@ -25,6 +25,8 @@
 //! 判为 1 格，逐格定位会把后续字符写进尾格而擦掉整字（界面上“按键”显示成“键”）。
 //! 详见 `docs/guides/tui.md` §7 与 `artifacts/tui-v003-2026-10-23/`。
 
+#![warn(missing_docs)]
+
 mod approval;
 mod event;
 mod render;

@@ -47,9 +47,13 @@ fn ensure_session(conn: &Connection, session_id: &str) -> Result<(), WhError> {
 /// 已持久化的 Prompt Snapshot（`system_json` 为 JSON 文本，由调用方解析／序列化）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PromptSnapshotRow {
+    /// 会话标识。
     pub session_id: String,
+    /// Prompt Snapshot 来源的 provider 名称。
     pub provider: String,
+    /// Prompt Snapshot 来源的 model 标识。
     pub model: String,
+    /// 系统消息的 JSON 文本（由调用方解析／序列化）。
     pub system_json: String,
 }
 

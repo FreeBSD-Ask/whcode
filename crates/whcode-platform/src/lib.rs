@@ -8,6 +8,8 @@
 //! 本机名与私钥文件权限、终端能力接口、用户级字体注册（FR-717）。
 //! 能力清单与未覆盖边界以各模块 API 与 `docs/matrices/` 为准，本处不维护状态快照。
 
+#![warn(missing_docs)]
+
 pub mod file_association;
 pub mod fonts;
 pub mod host;

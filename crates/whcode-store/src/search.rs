@@ -271,6 +271,11 @@ pub fn search_messages_ranked(
     Ok((hits, true))
 }
 
+/// 在消息正文中检索 `needle`，最多返回 `limit` 条命中（按消息顺序）。
+///
+/// # Errors
+///
+/// `limit` 越界或查询失败时返回 [`WhError`]。
 pub fn search_messages(
     conn: &Connection,
     needle: &str,

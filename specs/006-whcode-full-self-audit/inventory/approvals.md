@@ -90,6 +90,12 @@
 - **SA-011（测量，2026-12-27）**：`RUSTFLAGS="-W missing_docs" cargo check -p whcode-ssh`
   实测 171 条缺文档告警（启发式低估：公开方法／字段／枚举变体也计入），不能直接启用
   `#![warn(missing_docs)]`；修正计划见 `implementation-plan.md` §5（先补文档或局部 `#[expect]`）。
+- **SA-011 第一批（2026-12-28）**：逐 crate `cargo rustc --lib -- -W missing_docs` 实测并启用：
+  web／lsp／tui／platform／speckit／runtime 六 crate 0 告警直接加 `#![warn(missing_docs)]`；
+  mcp／tools／store 补 10 处文档后加同一 lint（`MAX_SERVERS` 文档归位、`MAX_WALK_DIRS`、
+  `MAX_LIST_LIMIT`／`list_sessions`、`PromptSnapshotRow` 四字段、`search_messages`）。共
+  **9／15 个 lib crate** 启用；`clippy --all-targets -D warnings` 零告警。剩余：gui（2，待并行拆分
+  提交后处理）、llm（14）、cui（15）、domain（27）、app（122）、ssh（171）。
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。

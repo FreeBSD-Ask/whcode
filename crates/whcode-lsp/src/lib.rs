@@ -12,6 +12,8 @@
 //! 不做的事（显式）：不内置任何语言服务器、不做 completion／rename／formatting、
 //! 不做客户端复用（每查询期一个客户端）、不声称已验证与具体服务器兼容。
 
+#![warn(missing_docs)]
+
 pub mod client;
 pub mod config;
 pub mod transport;

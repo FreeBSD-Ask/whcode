@@ -98,6 +98,13 @@
   （`whcode-runtime` 71.6% 会立即制造大量告警）。
 - **验收**：`cargo clippy -p <crate> --all-targets -- -D warnings` 零告警；
   新公开项缺文档即红。
+- **实测修订（2026-12-28）**：逐 crate `cargo rustc --lib -- -W missing_docs` 实测（非启发式）：
+  0 告警＝web／lsp／tui／platform／speckit／runtime；1＝mcp（`MAX_SERVERS`）、tools
+  （`MAX_WALK_DIRS`）；2＝gui（并行会话拆分中，暂不动）；6＝store；14＝llm；15＝cui；27＝domain；
+  122＝app；171＝ssh。**已落地批次一**：web／lsp／tui／platform／speckit／runtime 六个 0 告警 crate
+  直接加 `#![warn(missing_docs)]`；mcp／tools／store 补齐 10 处文档后加同一 lint（共 9 个 crate）；
+  `cargo clippy --all-targets -D warnings` 全绿。其余 crate（gui 待并行拆分落地，llm／cui／domain／app／ssh）
+  按后续批次补文档。
 
 ## 6. SA-013 未完成 Check 收敛
 

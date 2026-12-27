@@ -10,6 +10,8 @@
 //! 对外监听必须显式启用身份验证、Origin 检查与安全配置（FR-606）；Web token 不经 URL
 //! query 传递，WebSocket 须校验来源、身份、授权与消息大小（§10.2）。
 
+#![warn(missing_docs)]
+
 pub mod api;
 pub mod assets;
 pub mod attachments;

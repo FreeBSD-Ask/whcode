@@ -29,6 +29,8 @@
 //! feature 门控（T103/FR-704）：未启用运行时不加载动态库、不占端口、不注册工具——
 //! 由 `default = []` feature 表达，启用须通过能力测试。
 
+#![warn(missing_docs)]
+
 pub mod cache;
 pub mod capability;
 pub mod checkpoint;

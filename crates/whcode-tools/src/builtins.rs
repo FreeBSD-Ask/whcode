@@ -28,6 +28,7 @@ use crate::registry::{
 pub const MAX_READ_BYTES: u64 = 1024 * 1024;
 /// 目录遍历的条目与目录数上限（有界性，NFR-215）。
 pub const MAX_WALK_ENTRIES: usize = 500;
+/// 目录遍历的目录数上限（与条目数合计有界，NFR-215）。
 pub const MAX_WALK_DIRS: usize = 200;
 /// glob/grep 结果条目上限。
 pub const MAX_MATCH_ENTRIES: usize = 200;

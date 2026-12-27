@@ -295,15 +295,16 @@ pub fn get_session(conn: &Connection, id: &str) -> Result<Option<SessionRow>, Wh
     )
 }
 
+/// 会话列表行数上限（列表有界，不做全量兜底）。
+pub const MAX_LIST_LIMIT: usize = 1000;
+
 /// 列出会话（元数据级行，最新在前），`include_archived` 控制是否含归档会话。
 ///
-/// `limit` 由调用方给定并受 [`MAX_LIST_LIMIT`] 约束——列表有界，不做全量兜底。
+/// `limit` 由调用方给定并受 [`MAX_LIST_LIMIT`] 约束。
 ///
 /// # Errors
 ///
 /// `limit` 越界或查询失败时返回 [`WhError`]。
-pub const MAX_LIST_LIMIT: usize = 1000;
-
 pub fn list_sessions(
     conn: &Connection,
     include_archived: bool,

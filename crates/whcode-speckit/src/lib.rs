@@ -16,6 +16,8 @@
 //! 某一版本的命令、模板或插件是稳定 API（§4.3）；解析失败必须保留原文（R-06）。
 //! 门禁判定结果类型见 `whcode_domain::gate`；阶段转换由应用服务执行（FR-308、T074）。
 
+#![warn(missing_docs)]
+
 pub mod analyze;
 pub mod constitution;
 pub mod converge;
