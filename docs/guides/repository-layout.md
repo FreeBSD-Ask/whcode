@@ -16,7 +16,7 @@
 |---|---|---|---|
 | `crates/` | 产品代码 | 17 个成员 crate（含构建前置 `whcode-dev`），按 §6.2 单向依赖（domain → app → 服务 → 前端适配器） | 入库 |
 | `tests/` | 验证 | 六类测试：unit / contract / integration / crash / stability / fixtures；每类有 README | 入库 |
-| `docs/` | 治理文档 | `adr/`（决策记录）、`matrices/`（平台/能力/决策矩阵）、`guides/`（操作指南）、`analysis/`（对规则与流程的分析性审计，不承载需求承诺）、`remote/`（远程项目导航与数据同步的 WHCode 适配规范，ADR-127）、`i18n/`（界面语言集与归并规则证据，FR-848）、`browser-use/`（浏览器扩展与本机 HTML 预览边界，FR-843）、`builtin-provider-maintenance/`（内置供应商目录差异登记，FR-838）、`coding-plan/`（账号与计费面登记，FR-838）、`git/`（worktree 与设备管理适配，FR-836）、`ui/`（界面面级对齐说明，FR-832 起）、`v4-refactor/`（V4 投影与协议适配说明，FR-831）、`web-remote-control/`（手机远控边界登记，FR-847）、`desktop/`（桌面集成与数据目录适配，FR-846） | 入库 |
+| `docs/` | 治理文档 | `adr/`（决策记录）、`matrices/`（平台/能力/决策矩阵）、`guides/`（操作指南）、`analysis/`（对规则与流程的分析性审计，不承载需求承诺）、`features/`（面向功能的规格文档：目标、状态机/口径、验收场景、回退与证据锚点，005 REC-010）、`remote/`（远程项目导航与数据同步的 WHCode 适配规范，ADR-127）、`i18n/`（界面语言集与归并规则证据，FR-848）、`browser-use/`（浏览器扩展与本机 HTML 预览边界，FR-843）、`builtin-provider-maintenance/`（内置供应商目录差异登记，FR-838）、`coding-plan/`（账号与计费面登记，FR-838）、`git/`（worktree 与设备管理适配，FR-836）、`ui/`（界面面级对齐说明，FR-832 起）、`v4-refactor/`（V4 投影与协议适配说明，FR-831）、`web-remote-control/`（手机远控边界登记，FR-847）、`desktop/`（桌面集成与数据目录适配，FR-846） | 入库 |
 | `research/` | 治理（研究证据） | 外部参照与调研证据：对照、差距登记、参照路径、存疑项、上游源码分析（如 `zcode-comparison/`、`dsh-comparison/`）；**不承载需求承诺**，研究结论转化为承诺须走 G0—G5 门禁（ADR-045） | 入库（引用的外部源码克隆不入库，仍在 `local/`，以路径+commit 指向） |
 | `engineering-doctrine/` | 治理（可移植） | 工程哲学与开发准则的独立版本，供其他项目复制；不依赖本仓库代码 | 入库 |
 | `.specify/` | 治理（工具链） | Spec-Kit 1.0.13 模板、PowerShell 脚本、集成清单与项目宪法（`memory/constitution.md`）；`feature.json` 为当前 feature 指针，切换时产生显式差异；spec-kit 集成声明与特性配置（用户工作流依赖；隐藏目录不入布局门禁检查范围，2026-10-24 登记） | 入库（2026-10-24 全量纳入） |
@@ -57,7 +57,7 @@ whcode-dev      ← 构建前置：DuckDB 载荷下载/校验/解包；不链接
 
 - 新 crate 进 `crates/whcode-<域>/`；新测试按性质进 `tests/<六类之一>/`，并在该类 README 登记；
 - 新自动化脚本按平台进 `.github/scripts/platform-matrix/`；测量与门禁入口统一为 `whcode-xtask` 子命令，测量产物写 `artifacts/`（`.github/scripts/benchmarks/` 已不存在）；通用门禁/打包脚本放 `.github/scripts/` 根级；
-- 新文档按用途进 `docs/{adr,matrices,guides,analysis,remote,i18n,browser-use,builtin-provider-maintenance,coding-plan,git,ui,v4-refactor,web-remote-control,desktop}/`；需求变更走 `specs/` 流程，**不**写进 docs；
+- 新文档按用途进 `docs/{adr,matrices,guides,analysis,features,remote,i18n,browser-use,builtin-provider-maintenance,coding-plan,git,ui,v4-refactor,web-remote-control,desktop}/`；需求变更走 `specs/` 流程，**不**写进 docs；
 - 新外部参照/调研证据进 `research/<主题>/`（如 `research/zcode-comparison/`、`research/dsh-comparison/`），按域拆分、
   以路径+commit 指向外部克隆；研究结论转化为承诺须走 G0—G5 门禁并落 `specs/` 或 ADR（ADR-045）；
 - 新内置资源进 `assets/<类型>/`：只放可再分发许可的文件，逐项在 `SOURCES.md`（或同级说明）

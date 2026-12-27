@@ -50,6 +50,20 @@
 - **未达成**：模块级 `publicEntrypoints`／`layers` 仍为后续增量；CI 未实跑（ADR-037 登记缺口）。
 - **回退**：删除 `max_public_methods` 键即关闭该判定；删除方法豁免须同时把对应文件降回 ≤24。
 
+### REC-010 功能规格文档层（ZR-009，2026-12-27）
+
+- **批准**：2026-12-27 用户指令（“ZR-009 / REC-010 或 REC-013”），按 REC-010 原提案落地。
+- **落点**：新目录 `docs/features/`——`README.md`（分层分工、模板、索引、门禁）、四份种子规格
+  `session-lifecycle.md`／`tool-approval.md`／`usage-observability.md`／`design-system.md`；
+  `tests/contract/test_layout.rs`（`docs/` 白名单加 `features`）；`docs/guides/repository-layout.md`
+  （docs 行与放置清单）；`docs/guides/software-engineering-process.md` §1.3（文档分层说明）。
+- **判定内容**：ADR 只记重大决策，`docs/features/` 记“现在怎样、验收看什么”，`docs/guides/` 记方法论；
+  功能规格不新增承诺（承诺仍在 `specs/` 的 FR／NFR 与 Check）；每条验收场景对应代码、测试或门禁命令。
+- **证据（2026-12-27 本机实跑）**：`whcode-xtask docs-style` 无违规；`eol` 无 CRLF／BOM 违规；
+  `cargo test -p whcode-tests --test layout` 6/6 通过（含 `docs_dir_uses_registered_kinds`）。
+- **未达成**：CI 未实跑（ADR-037 登记缺口）；其余 005 剩余面见 ZRC-007／ZRC-009（REC-005 待启动）。
+- **回退**：文档层只增不删；删除 `docs/features/` 并把 `test_layout` 白名单与两处指南的 `features` 条目移除即可恢复。
+
 ### ZR-007 现状复核（2026-12-27）
 
 按“先核现状、再定增量”的纪律，对 ZR-007 批次的四个 REC 逐条对盘复验（建议书成文于

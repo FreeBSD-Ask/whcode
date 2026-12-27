@@ -100,7 +100,10 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   `whcode-xtask arch-check`：17 crate 依赖双向对账、禁环、行上限 6000、公开函数上限 24、
   6 条带复审触发的豁免、豁免“实际超限才认账”语义；单测 12 项、`clippy -D warnings`、
   `docs-style`、`eol` 与 `whcode-tests --test layout` 通过；模块级 `publicEntrypoints`／
-  `layers` 为本批后续增量）；REC-005／REC-010 待启动。证据见 ZRC-009。
+  `layers` 为本批后续增量）；REC-010 已落地（`docs/features/` 功能规格层：README 模板与四份
+  种子规格 `session-lifecycle.md`／`tool-approval.md`／`usage-observability.md`／`design-system.md`，
+  `tests/contract/test_layout.rs` 白名单、`repository-layout.md` 与 `software-engineering-process.md`
+  分工说明同步）；REC-005 待启动。证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [x] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改
