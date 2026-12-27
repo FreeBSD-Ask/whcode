@@ -129,3 +129,9 @@
   EOCD 记录、tar 按 gzip 魔数解压后读首个 tar 头，与 `zipfile.is_zipfile`／
   `tarfile.is_tarfile` 同口径；25 组对照用例（含失败路径）stdout 与退出码逐字一致。
   迁移期 `.github/scripts/check-release.py` 保留为对照，CI 不再执行。
+
+## 已知限制与失效条件
+
+
+- 已知限制：工作流职责三分（ci／build-release／long-run）；发布作业仅在 tag ref 运行；tag 须与发布版本一致；顶层 `contents: read`、发布作业 `contents: write`；不创建 tag、不改写 CHANGELOG／README。
+- 失效条件：Actions 配额或 runner 能力不可接受、tag 发布策略变化、需要自托管 runner，或发布链路无法产生可归因信号时修订。

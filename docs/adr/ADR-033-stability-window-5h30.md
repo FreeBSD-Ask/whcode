@@ -40,3 +40,9 @@
   `test_stability_run.rs` 未显式给出小时数时默认 19 800 秒。
 - `docs/matrices/compatibility.md`、`README.md`、`tests/stability/README.md` 同步窗口与
   “不得冒充 24/72 小时”的限制。
+
+## 已知限制与失效条件
+
+
+- 已知限制：稳定性窗口为 5.5 小时（19,800 秒、300 秒采样约 66 样本），不得表述为“24／72 小时已验证”；24／72 小时深检仅作可选本机运行；依赖 GitHub 托管 runner 单 job 6 小时上限。
+- 失效条件：runner 时长上限变化、出现长时泄漏证据或发布要求恢复更长窗口时须新 ADR 修订。

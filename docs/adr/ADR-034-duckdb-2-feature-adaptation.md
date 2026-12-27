@@ -62,3 +62,9 @@
 - `payload_json` 查询计划出现全表扫描或转换成本高于预算。
 - 128 MB `memory_limit` 决策落地后出现 OOM 或吞吐回归。
 - 未来需要多进程写、触发器或全量 VARIANT 化时，重新评估并修订本 ADR。
+
+## 已知限制与失效条件
+
+
+- 已知限制：`events.payload_json` 为 VARIANT，读写必须显式转换；`stage_artifacts.content` 保持 TEXT；`session_overview` 用 MERGE；默认保持 192 MB；扩展安装默认收紧，`enable_external_access` 保留 true。
+- 失效条件：DuckDB 2.x 改变 VARIANT 语义或 MERGE 行为、VARIANT 查询计划出现不可接受回归、导出／脱敏路径失效或预算重新冻结时修订。

@@ -234,3 +234,9 @@ ureq-proto 0.6.5；webpki-roots 1.0.10`（`artifacts/deps-windows.txt`）。临�
 - 目录不校验上游真实可用性；错写一个目录项只会在真实调用时以供应商错误浮现。
 - 目录不支持按能力分组（上下文窗口、思考档位、价格）；这些字段未建模，选择器只显示标识与文案。
 - TUI／GUI 无模型选择视图；CUI 只能靠 `llm run --model`（无目录提示，错误消息含可用列表）。
+
+## 已知限制与失效条件
+
+
+- 已知限制：网络依赖只在 `whcode-llm` 的 `http` feature（由 `whcode-bin` 启用）；默认不联网（无剖面即无请求）；明文 http 仅回环；阻塞式客户端不引入异步运行时；`ring` 属第三方依赖内部实现，不构成自有 crate 的 unsafe 例外。
+- 失效条件：需要异步／HTTP2／QUIC、企业代理或自定义 CA、mTLS、`ureq` 停止维护，或 `rustls`／`ring` 出现需处置的安全公告时修订。
