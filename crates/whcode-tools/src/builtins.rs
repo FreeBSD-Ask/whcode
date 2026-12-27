@@ -12,6 +12,7 @@
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Instant;
 
 use serde_json::Value;
@@ -438,8 +439,8 @@ impl Glob {
             return Err(invalid("glob 模式不得包含 ..（工作区绑定）".to_string()));
         }
         let mut matches: Vec<String> = Vec::new();
-        let mut state = WalkState::new(deadline);
-        walk(workspace, workspace, pattern, &mut matches, &mut state)?;
+        let state = ParallelWalk::new();
+        run_walk(workspace, pattern, &mut matches, &state, deadline)?;
         matches.sort();
         let truncated = matches.len() >= MAX_MATCH_ENTRIES;
         let mut content = matches.join("\n");
@@ -482,7 +483,12 @@ impl WalkState {
     }
 }
 
-/// 有界递归遍历：目录数 [`MAX_WALK_DIRS`]、结果数 [`MAX_MATCH_ENTRIES`] 双上限。
+/// 有界递归遍历（单线程回退路径；z.M.064 并行实现未达标时保留）。目录数
+/// [`MAX_WALK_DIRS`]、结果数 [`MAX_MATCH_ENTRIES`] 双上限。
+#[allow(
+    dead_code,
+    reason = "z.M.064 并行实现未达标时的单线程回退路径，保留至测量结论落定"
+)]
 fn walk(
     root: &Path,
     dir: &Path,
@@ -532,6 +538,197 @@ fn walk(
             if glob_match(pattern, &relative) {
                 matches.push(relative);
             }
+        }
+    }
+    Ok(())
+}
+
+/// 并行遍历的共享状态（z.M.064）：目录预算与跳过计数跨 worker 原子共享；
+/// 每个 worker 持有独立 `ScanDeadline`（截止时刻相同、刻度独立）。
+struct ParallelWalk {
+    dirs: AtomicUsize,
+    dir_limit_hit: AtomicBool,
+    skipped: AtomicUsize,
+}
+
+impl ParallelWalk {
+    fn new() -> Self {
+        Self {
+            dirs: AtomicUsize::new(0),
+            dir_limit_hit: AtomicBool::new(false),
+            skipped: AtomicUsize::new(0),
+        }
+    }
+
+    /// 原子占用一个目录预算；耗尽时置截断标志（与单线程路径同信号）。
+    fn take_dir(&self) -> bool {
+        let taken = self.dirs.fetch_add(1, Ordering::Relaxed);
+        if taken >= MAX_WALK_DIRS {
+            self.dir_limit_hit.store(true, Ordering::Relaxed);
+            return false;
+        }
+        true
+    }
+
+    fn skip_one(&self) {
+        self.skipped.fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn signal_suffix(&self) -> String {
+        let mut suffix = String::new();
+        if self.dir_limit_hit.load(Ordering::Relaxed) {
+            suffix.push_str("\n[truncated: 目录数达到上限，结果可能不完整]");
+        }
+        let skipped = self.skipped.load(Ordering::Relaxed);
+        if skipped > 0 {
+            suffix.push_str(&format!("\n[已跳过 {skipped} 个不可读条目]"));
+        }
+        suffix
+    }
+}
+
+/// 并行递归遍历：共享原子预算，worker 局部结果与截止刻度。
+fn walk_shared(
+    root: &Path,
+    dir: &Path,
+    pattern: &str,
+    matches: &mut Vec<String>,
+    state: &ParallelWalk,
+    scan: &mut ScanDeadline,
+) -> Result<(), WhError> {
+    if matches.len() >= MAX_MATCH_ENTRIES {
+        return Ok(());
+    }
+    if !state.take_dir() {
+        return Ok(());
+    }
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => {
+            state.skip_one();
+            return Ok(());
+        }
+    };
+    for entry in entries {
+        if matches.len() >= MAX_MATCH_ENTRIES {
+            return Ok(());
+        }
+        scan.check()?;
+        let Ok(entry) = entry else {
+            state.skip_one();
+            continue;
+        };
+        let path = entry.path();
+        let Ok(file_type) = entry.file_type() else {
+            state.skip_one();
+            continue;
+        };
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            walk_shared(root, &path, pattern, matches, state, scan)?;
+        } else {
+            let relative = relative_display(root, &path);
+            if glob_match(pattern, &relative) {
+                matches.push(relative);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 顶层调度（z.M.064）：顶层目录按有界 worker（`min(核数, 8)`）轮转分片并行；
+/// 顶层文件在主线程匹配；顶层目录少于 4 或 worker 不足 2 时走单线程递归。
+fn run_walk(
+    workspace: &Path,
+    pattern: &str,
+    matches: &mut Vec<String>,
+    state: &ParallelWalk,
+    deadline: Option<Instant>,
+) -> Result<(), WhError> {
+    let mut scan = ScanDeadline::new(deadline);
+    let mut top_dirs: Vec<std::path::PathBuf> = Vec::new();
+    let mut top_files: Vec<std::path::PathBuf> = Vec::new();
+    match fs::read_dir(workspace) {
+        Ok(entries) => {
+            for entry in entries {
+                let Ok(entry) = entry else {
+                    state.skip_one();
+                    continue;
+                };
+                let path = entry.path();
+                let Ok(file_type) = entry.file_type() else {
+                    state.skip_one();
+                    continue;
+                };
+                if file_type.is_symlink() {
+                    continue;
+                }
+                if file_type.is_dir() {
+                    top_dirs.push(path);
+                } else {
+                    top_files.push(path);
+                }
+            }
+        }
+        Err(_) => {
+            state.skip_one();
+            return Ok(());
+        }
+    }
+    for path in &top_files {
+        if matches.len() >= MAX_MATCH_ENTRIES {
+            return Ok(());
+        }
+        scan.check()?;
+        let relative = relative_display(workspace, path);
+        if glob_match(pattern, &relative) {
+            matches.push(relative);
+        }
+    }
+    let workers = std::thread::available_parallelism()
+        .map(|value| value.get())
+        .unwrap_or(1)
+        .min(8);
+    if top_dirs.len() < 4 || workers < 2 {
+        for dir in &top_dirs {
+            walk_shared(workspace, dir, pattern, matches, state, &mut scan)?;
+        }
+        return Ok(());
+    }
+    let mut buckets: Vec<Vec<String>> = (0..workers).map(|_| Vec::new()).collect();
+    let dirs_slice: &[std::path::PathBuf] = &top_dirs;
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(workers);
+        for (index, bucket) in buckets.iter_mut().enumerate() {
+            handles.push(scope.spawn(move || -> Result<(), WhError> {
+                let mut scan = ScanDeadline::new(deadline);
+                for (offset, dir) in dirs_slice.iter().enumerate() {
+                    if offset % workers != index {
+                        continue;
+                    }
+                    walk_shared(workspace, dir, pattern, bucket, state, &mut scan)?;
+                }
+                Ok(())
+            }));
+        }
+        for handle in handles {
+            handle.join().map_err(|_| {
+                WhError::new(
+                    whcode_domain::ErrorCode::RuntimeUnavailable,
+                    "工作区索引 worker 异常终止".to_string(),
+                )
+            })??;
+        }
+        Ok::<(), WhError>(())
+    })?;
+    for bucket in buckets {
+        for item in bucket {
+            if matches.len() >= MAX_MATCH_ENTRIES {
+                return Ok(());
+            }
+            matches.push(item);
         }
     }
     Ok(())
@@ -896,6 +1093,33 @@ mod tests {
     }
 
     use std::path::PathBuf;
+
+    /// z.M.064：顶层目录 ≥4 时走并行分片；结果集合与字节序排序必须与串行一致。
+    #[test]
+    fn glob_parallel_path_matches_sorted_results() {
+        let dir = workspace();
+        for name in ["a", "b", "c", "d", "e"] {
+            let sub = dir.join(name);
+            fs::create_dir_all(&sub).expect("建子目录");
+            fs::write(sub.join(format!("{name}.rs")), "fn x() {}\n").expect("写文件");
+        }
+        let out = Glob
+            .run(
+                &dir,
+                &serde_json::json!({ "pattern": "**/*.rs" }),
+                None,
+            )
+            .expect("glob 并行路径");
+        let lines: Vec<&str> = out.content.lines().collect();
+        assert_eq!(
+            lines,
+            vec![
+                "a/a.rs", "b/b.rs", "c/c.rs", "d/d.rs", "e/e.rs", "src/lib.rs"
+            ],
+            "并行分片结果必须与串行一致且有序"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     /// 安全审计 2026-12-20：grep 读取前做符号链接逃逸检查，工作区外目标不得进入结果。
     #[test]
