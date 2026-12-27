@@ -105,7 +105,10 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   `tests/contract/test_layout.rs` 白名单、`repository-layout.md` 与 `software-engineering-process.md`
   分工说明同步）；REC-013 已落地（`whcode-gui/src/lib.rs` 17179 行拆为 13 个模块文件，最大 panels.rs
   1,853 行；逐字段开 `pub(crate)` 可见性、lib.rs 重导出保持对外 API 不变；`arch-check` 豁免移除、6→5 条）；
-  REC-005 待启动。证据见 ZRC-009。
+  REC-005 已落地（六个独立 E2E 目标 `e2e_session_lifecycle`／`e2e_tool_approval`／`e2e_compaction`／
+  `e2e_fork`／`e2e_steer`／`e2e_projection`，共 9 项测试；`whcode-xtask e2e-scenarios [--list|--run]`；
+  platform-verification.yml 新增 `contract-tests` job 显式枚举契约与 E2E 目标；缺口登记见
+  `tests/contract/README.md`）；REC-004 模块级 `publicEntrypoints`／`layers` 仍为后续增量。证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [x] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改

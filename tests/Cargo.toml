@@ -209,3 +209,33 @@ path = "contract/test_no_network_by_default.rs"
 [[test]]
 name = "fixture_migrations"
 path = "contract/test_fixture_migrations.rs"
+
+# 005 REC-005 端到端场景（ZR-009）：会话创建与恢复（命令门面＋文件库重开）。
+[[test]]
+name = "e2e_session_lifecycle"
+path = "integration/test_e2e_session_lifecycle.rs"
+
+# 005 REC-005 端到端场景：工具执行与审批（turn＋InteractiveApprovals 四态应答）。
+[[test]]
+name = "e2e_tool_approval"
+path = "integration/test_e2e_tool_approval.rs"
+
+# 005 REC-005 端到端场景：上下文压缩（compact_now 成功／失败路径）。
+[[test]]
+name = "e2e_compaction"
+path = "integration/test_e2e_compaction.rs"
+
+# 005 REC-005 端到端场景：分叉（SessionFork 边界校验与前缀继承）。
+[[test]]
+name = "e2e_fork"
+path = "integration/test_e2e_fork.rs"
+
+# 005 REC-005 端到端场景：steer 背压（有界队列、注册表与每步消费）。
+[[test]]
+name = "e2e_steer"
+path = "integration/test_e2e_steer.rs"
+
+# 005 REC-005 端到端场景：投影迟到帧（ProjectionStore 帧语义与重同步）。
+[[test]]
+name = "e2e_projection"
+path = "integration/test_e2e_projection.rs"

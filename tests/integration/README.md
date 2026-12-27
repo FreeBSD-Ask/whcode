@@ -41,6 +41,20 @@
 - `seed_web_demo.rs`（`seed_web_demo`）——生成 `artifacts/web-demo/whcode.duckdb` 演示工作区；
   打开前删除旧库与 WAL，避免旧存储版本无法容纳 `VARIANT` 列。
 
+## 端到端场景（REC-005，ZR-009）
+
+六个端到端场景各是一个 `[[test]]` 目标，共用夹具模块 `e2e_support.rs`（不注册为目标）。
+覆盖“命令门面／turn 落库到读路径回显”的完整链路，crate 内单测不重复覆盖：
+
+| 目标 | 场景 |
+|---|---|
+| `e2e_session_lifecycle` | 会话创建与恢复（`SessionNew`／归档预览→确认→恢复、文件库重开持久化、缺失会话 `NotFound`） |
+| `e2e_tool_approval` | 工具执行与审批（`run_turn_with_approval`＋`InteractiveApprovals` 四态：批准执行与拒绝回填） |
+| `e2e_compaction` | 上下文压缩（`compact_now` 模型摘要成功路径与短摘要失败路径） |
+| `e2e_fork` | 分叉（边界校验拒绝非边界／越界、边界内事件前缀同构继承、源会话不变） |
+| `e2e_steer` | steer 背压（有界队列、注册表、每步消费与空队列不产生事件） |
+| `e2e_projection` | 投影迟到帧（真实快照下迟到帧 `Duplicate`、gap／epoch／无 base／schema 失败路径） |
+
 ## 运行
 
 ```powershell

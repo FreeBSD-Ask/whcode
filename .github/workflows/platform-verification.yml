@@ -199,6 +199,74 @@ jobs:
       - name: Python 执行路径防复活门禁
         run: ./target/debug/whcode-xtask toolchain-no-python
 
+  # 契约测试专项（005 REC-005）：显式列出全部契约目标与六个端到端场景，使
+  # “契约层失败即红”可见并可单步定位；平台矩阵的 workspace 全量测试仍会重复覆盖，
+  # 本 job 只承担显式性与快速定位（ADR-037：CI 为唯一验收入口）。
+  # 缺口登记（ADR-037）：①推送后 CI 未实际运行前不得本地推断通过；
+  # ②BSD/ARM64 通道在 platform job 用 `--exclude whcode-gui --exclude whcode-bin`
+  # 交叉检查，本 job 的 E2E 目标依赖 Windows 通道工具链，仅作 Windows 验收；
+  # ③`--ignored` 的稳定性实验（writer_stress／query_plan／memory_limit）不在此路径。
+  contract-tests:
+    needs: triage
+    if: always() && github.event_name != 'schedule' && !(github.event_name == 'push' && needs.triage.outputs.docs_only == 'true')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 缓存 LLVM 系列工具链归档（版本键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/whcode-toolcache
+          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
+
+      - name: 缓存 DuckDB 预编译载荷（版本键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/duckdb/.cache
+          key: duckdb-2.0.1-payload-windows-contract
+
+      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-windows-contract-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
+        shell: bash
+        run: rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal --component rustfmt --component clippy
+
+      - name: 引导构建 whcode-xtask（rust-lld 链接，不依赖外部 C 工具链）
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: 1.101.0-x86_64-pc-windows-gnullvm
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER: rust-lld
+        run: cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
+
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw，ADR-073／ADR-141）
+        shell: bash
+        env:
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: ./target/debug/whcode-xtask setup-windows-llvm
+
+      - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+
+      - name: 端到端场景清单校验（005 REC-005：注册漂移即红）
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- e2e-scenarios --list
+
+      - name: 契约与 E2E 测试（显式目标枚举；extreme_scale 走周专项，ADR-082）
+        run: |
+          cargo test --locked -p whcode-tests \
+            --test layering --test layout --test json_envelope --test tui_cui_parity \
+            --test web_security_defaults --test frontend_parity --test whcode4_parity \
+            --test whcode4_layout --test source_no_legacy_brand --test no_network_by_default \
+            --test fixture_migrations --test db_toolchain_no_python --test duckdb_version_single_source \
+            --test e2e_session_lifecycle --test e2e_tool_approval --test e2e_compaction \
+            --test e2e_fork --test e2e_steer --test e2e_projection
+
   platform:
     # 纯文档推送由 docs-gates 接管；schedule 不跑平台矩阵（周任务只有 CodeQL 复核、
     # 桌面探针、extreme-scale 与 NetBSD 专项）。

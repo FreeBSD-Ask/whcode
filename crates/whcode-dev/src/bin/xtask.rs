@@ -51,6 +51,7 @@
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- code-scanning [--repo owner/repo]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe 路径] [--json 路径]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- e2e-scenarios [--list|--run] [--scenario 名称或目标]`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources [--test 名称]`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out 路径] [--skip-build] [--exe 路径] [--seed-exe 路径]`
@@ -92,6 +93,8 @@ mod counts;
 mod coverage;
 #[path = "xtask/cross_check.rs"]
 mod cross_check;
+#[path = "xtask/e2e_scenarios.rs"]
+mod e2e_scenarios;
 #[path = "xtask/frontend_budget.rs"]
 mod frontend_budget;
 #[cfg(feature = "gui-probe")]
@@ -694,6 +697,7 @@ fn main() {
         Some("toolchain-no-python") => toolchain_no_python::gate_toolchain_no_python(&root),
         Some("toolchain-llvm-only") => toolchain_llvm_only::gate_toolchain_llvm_only(&root),
         Some("cross-check") => cross_check::gate_cross_check(&root, &args[1..]),
+        Some("e2e-scenarios") => e2e_scenarios::gate_e2e_scenarios(&root, &args[1..]),
         Some("coherence") => coherence::gate_coherence(&spec, &args[1..]),
         Some("code-scanning") => {
             let repo = args
@@ -705,7 +709,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|toolchain-llvm-only|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]|toolchain-llvm-only"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|toolchain-llvm-only|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|e2e-scenarios [--list|--run] [--scenario <名或目标>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]|toolchain-llvm-only"
             );
             std::process::exit(2);
         }

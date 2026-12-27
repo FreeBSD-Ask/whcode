@@ -87,6 +87,33 @@
 - **回退**：备份 `local/gui-lib.rs.orig`（不入库）为拆分前原文；按模块文件回退对应改动，或还原 `lib.rs`
   与 `architecture.toml` 豁免即可回到拆分前。
 
+### REC-005 测试分层与 E2E（ZR-009，2026-12-28）
+
+- **批准**：2026-12-28 用户指令（“REC-005 测试分层与 E2E”）；场景组织＝六个独立文件、CI 接入＝
+  新建独立 `contract-tests` job、场景生成＝新增 xtask 子命令。
+- **落点**：`tests/integration/` 新增共享夹具 `e2e_support.rs` 与六个场景文件
+  `test_e2e_session_lifecycle.rs`／`test_e2e_tool_approval.rs`／`test_e2e_compaction.rs`／
+  `test_e2e_fork.rs`／`test_e2e_steer.rs`／`test_e2e_projection.rs`（`tests/Cargo.toml` 注册六个
+  `[[test]]` 目标）；`crates/whcode-dev/src/bin/xtask/e2e_scenarios.rs`（新增子命令 `e2e-scenarios
+  [--list|--run] [--scenario <名称或目标>]`，注册于 `xtask.rs`）；`.github/workflows/platform-verification.yml`
+  新增 `contract-tests` job（显式枚举全部契约目标与六个 E2E 目标，`e2e-scenarios --list` 先校验注册）；
+  `AGENTS.md` 命令清单、`tests/integration/README.md`、`tests/contract/README.md`（CI 接入与缺口登记）。
+- **判定内容**：六个场景各自覆盖“命令门面／turn 落库到读路径回显”的端到端链路（会话创建与恢复、
+  工具执行与审批（`InteractiveApprovals` 四态）、上下文压缩（成功与失败路径）、分叉（边界校验与前缀
+  同构）、steer 背压（有界队列与每步消费）、投影迟到帧（真实快照下帧语义））；每条路径含失败／边界
+  断言；单元保留，不做上游式单测退役。
+- **证据（2026-12-28 本机实跑）**：六个 E2E 目标 9 项测试通过；`whcode-xtask e2e-scenarios --list`
+  输出 6 个已注册场景；`cargo test -p whcode-dev --bin whcode-xtask` 173 项通过（含清单注册与未知
+  场景负向）；`cargo clippy -p whcode-tests -p whcode-dev --all-targets -- -D warnings` 零告警；
+  `cargo fmt --all --check` 通过；`whcode-tests --test layout` 6/6 通过；`docs-style`／`eol`／`workflows`
+  ／`check-actions`／`arch-check`（17 crate、4 条豁免）／`knowing-first` 通过；`counts --spec 005` 与
+  `traceability --spec 005` 一致；`coherence pre --spec 005` 反例 0。
+- **未达成**：CI 未实跑（ADR-037 登记缺口）；`tests/crash` 未新增场景（沿用既有崩溃注入测试）；
+  `contract-tests` job 依赖 Windows 工具链，BSD/ARM64 通道仍按 platform job 交叉检查；REC-004 模块级
+  `publicEntrypoints`／`layers` 未落地，故 ZR-009 未勾选。
+- **回退**：删除六个 E2E 文件与 `e2e_scenarios.rs`、还原 `tests/Cargo.toml`／`xtask.rs`／
+  `platform-verification.yml` 即可回到本批之前；场景分级允许环境不足时登记缺口而非伪造通过。
+
 ### ZR-007 现状复核（2026-12-27）
 
 按“先核现状、再定增量”的纪律，对 ZR-007 批次的四个 REC 逐条对盘复验（建议书成文于

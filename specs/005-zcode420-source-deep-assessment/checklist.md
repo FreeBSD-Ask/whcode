@@ -23,8 +23,12 @@
 - [ ] ZRC-009: [present] 已批准的工程改进 REC 落地；工具与门禁可重复；`python-inventory` 与 `toolchain-no-python` 通过；CI 未运行登记缺口（来源：Task ZR-009，FR-828）——REC-004 两个增量 2026-12-27 落地：（一）`architecture.toml` ＋`whcode-xtask arch-check`，17 crate 依赖双向对账、无环、行上限 6000、4 条行数豁免；（二）`max_public_methods = 24` 公开函数上限、2 条方法豁免（approval 36、remote 31），并修正豁免语义为“实际超限才认账，未命中判陈旧”。单测 12 项、`clippy -D warnings`、`docs-style`、`eol`、`whcode-tests --test layout` 通过；`arch-check` 实跑输出“OK（17 crate、6000 行上限、24 公开函数上限、6 条豁免）”；REC-010 已落地（`docs/features/` 功能规格层：README 模板与四份种子规格 `session-lifecycle.md`／`tool-approval.md`／`usage-observability.md`／`design-system.md`，`tests/contract/test_layout.rs` 白名单、`repository-layout.md` 与 `software-engineering-process.md` 分工说明同步；`docs-style`／`eol`／`layout` 6/6 通过）；REC-013 已落地（`crates/whcode-gui/src/lib.rs` 17179 行拆为
   13 个模块：theme／types／state／view／render／update／events／composer／sidebar／panels／side_pane／chat
   ＋tests.rs，逐字段开 `pub(crate)` 可见性，lib.rs 重导出保持对外 API 不变；`arch-check` 豁免移除、6→5 条；
-  `cargo test -p whcode-gui` 128 项通过、`test_whcode4_layout` 3/3 通过、守卫扫描改为跨模块）；CI 未运行按
-  ADR-037 登记缺口；REC-005 未落地，故本 Check 未勾选
+  `cargo test -p whcode-gui` 128 项通过、`test_whcode4_layout` 3/3 通过、守卫扫描改为跨模块）；REC-005 已落地
+  （六个独立 E2E 目标 `e2e_session_lifecycle`／`e2e_tool_approval`／`e2e_compaction`／`e2e_fork`／
+  `e2e_steer`／`e2e_projection` 共 9 项测试通过；`whcode-xtask e2e-scenarios --list` 校验注册漂移；
+  platform-verification.yml 增 `contract-tests` job 显式枚举契约与 E2E 目标；tests/contract/README.md
+  登记缺口：CI 未运行、BSD/ARM64 交叉检查排除、`--ignored` 稳定性实验不在路径）；CI 未运行按
+  ADR-037 登记缺口；REC-004 模块级 `publicEntrypoints`／`layers` 未落地，故本 Check 未勾选
 - [x] ZRC-010: [exercised] 已批准的 004 重开建议落地；004 三门禁与 `ui-matrix check` 通过；未批准面保持原状；每面有批准记录（来源：Task ZR-010，FR-809）——2026-12-27 取得：补登六面（z.L.058／z.P.107／z.M.137／z.B.013／z.M.138／z.K.126）入 004 矩阵（149 行／596 格）；LIC-016—LIC-019 与 ZA-041／ZC-041 落地；候选重开 z.M.117 改有意差异、z.N.093／z.O.098 维持；`ui-matrix check`（surfaces=149 licenses=19）、`whcode4_parity` 与 004 三门禁通过
 - [x] ZRC-011: [exercised] 已批准的公理或平台边界提案有 ADR；`adr-limits` 与 `coherence --phase pre` 通过；未批准提案不改公理（来源：Task ZR-011，FR-809）——`docs/adr/ADR-142-axiom-platform-boundary-register.md`：登记五项候选（C1—C5）与触发条件，不修订任何公理与铁律；`adr-limits` 通过（新 ADR 80 份合规）、`docs-style`／`eol` 无违规、`coherence --phase pre --spec 005` 无反例
 - [x] ZRC-012: [exercised] 全量门禁与证据归档完成；`coherence end --strict` 通过；CHANGELOG 与指南同步；未取得项登记（来源：Task ZR-012，FR-809）——2026-12-27 取得：`counts`／`traceability`（001／004／005）、`coherence end --strict`（反例 0）、`docs-style`、`eol`、`fmt`、`clippy --workspace -D warnings`、`test --workspace --skip extreme_scale` 通过；CHANGELOG 增 REC-001 四端消费与 ZR-010 补登条目，`docs/guides/ui-design.md` §13 同步；未取得项登记：CI 未运行（ADR-037）、ZR-007／ZR-009 未完成面见 ZRC-007／ZRC-009

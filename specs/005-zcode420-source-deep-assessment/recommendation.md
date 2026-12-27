@@ -289,7 +289,7 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
 - **上游证据**：`docs/testing/*`（E2E 覆盖矩阵、对话会话用例目录）、`AGENTS.md`（App 业务单测退役）。
 - **本仓落点**：`tests/integration`、`tests/crash`、`crates/whcode-dev` 生成场景、`.github/workflows`。
 - **代价**：中；**风险**：E2E 环境不稳；**回退**：场景分级，环境不足登记缺口。
-- **批准**：待批。
+- **批准**：已批准（2026-12-28，用户指令“REC-005 测试分层与 E2E”）；已落地（六独立目标＋`whcode-xtask e2e-scenarios`＋`contract-tests` job），见 `inventory/approvals.md`。
 
 ### REC-006（PRO，P2）用量事实三表与本地仪表盘
 - **处置**：DuckDB 增 `usage_model`／`usage_turn`／`usage_tool` 三事实表（与事件同源、可重放），

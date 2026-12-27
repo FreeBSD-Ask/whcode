@@ -15,6 +15,14 @@
 
 ### 变更
 
+- **005 REC-005 测试分层与 E2E（2026-12-28）**：
+  - `tests/integration/` 新增六个端到端场景目标（会话创建与恢复、工具执行与审批、上下文压缩、分叉、
+    steer 背压、投影迟到帧，共 9 项测试）与共享夹具 `e2e_support.rs`；每条路径含失败／边界断言。
+  - 新增 `whcode-xtask e2e-scenarios [--list|--run] [--scenario <名或目标>]`（清单校验与运行入口）；
+  - `.github/workflows/platform-verification.yml` 新增 `contract-tests` job 显式枚举全部契约目标与
+    六个 E2E 场景；`tests/contract/README.md` 登记缺口（CI 未运行、BSD/ARM64 交叉检查排除、
+    `--ignored` 稳定性实验不在路径）。
+
 - **005 REC-013 GUI 组件化（2026-12-28）**：
   - `crates/whcode-gui/src/lib.rs`（17,179 行）拆为 12 个视图／组件模块＋`tests.rs`，根 `lib.rs`
     仅留模块声明与重导出；对外路径 `whcode_gui::*` 不变，拆分不改行为。
