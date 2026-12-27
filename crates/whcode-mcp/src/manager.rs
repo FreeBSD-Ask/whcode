@@ -153,6 +153,21 @@ impl McpManager {
         workspace: Option<&Path>,
         store: Option<&Path>,
     ) -> Result<Self, WhError> {
+        Self::connect_workspace_with_store_and_cancel(workspace, store, None)
+    }
+
+    /// 与 [`Self::connect_workspace_with_store`] 相同，但把手握（initialize ＋ tools/list）
+    /// 纳入 turn 取消：`cancel` 置位后，在途服务器的看门狗终止传输并以取消归因失败，
+    /// 逐服务器记入 [`Self::connect_errors`]（失败隔离，不使整体失败）。
+    ///
+    /// # Errors
+    ///
+    /// 配置加载失败时返回 [`WhError`]；单服务器失败记入 `connect_errors`。
+    pub fn connect_workspace_with_store_and_cancel(
+        workspace: Option<&Path>,
+        store: Option<&Path>,
+        cancel: Option<CancelFlag>,
+    ) -> Result<Self, WhError> {
         let Some(workspace) = workspace else {
             return Ok(Self::default());
         };
@@ -177,11 +192,13 @@ impl McpManager {
         let mut manager = Self::default();
         // FR-826／ADR-106：独立服务器握手有界并行（共用进程级 I/O 闸门，上限 4，批次结束
         // 线程全部回收）；结果按配置索引排序，失败逐服务器记录，不静默、不改 BTreeMap 序。
+        // 取消令牌透传到每个握手，turn 早退时在途服务器以取消归因。
         let servers: Vec<_> = config.enabled_servers().into_iter().cloned().collect();
-        let results = run_bounded(servers, io_gate(), |server| {
+        let results = run_bounded(servers, io_gate(), move |server| {
             let name = server.name.clone();
             let timeout = Duration::from_millis(server.timeout_ms);
-            (name, Self::connect_one(&server, timeout))
+            let cancel = cancel.clone();
+            (name, Self::connect_one(&server, timeout, cancel))
         });
         for (_, (name, result)) in results {
             match result {
@@ -227,10 +244,11 @@ impl McpManager {
     fn connect_one(
         server: &crate::config::McpServerConfig,
         timeout: Duration,
+        cancel: Option<CancelFlag>,
     ) -> Result<ConnectedServer, WhError> {
         let mut session = McpSession::connect(server)?;
-        let info = session.initialize(timeout, None)?;
-        let set = session.list_tools(timeout, None)?;
+        let info = session.initialize(timeout, cancel.clone())?;
+        let set = session.list_tools(timeout, cancel)?;
         Ok(ConnectedServer {
             session,
             tools: set.tools,

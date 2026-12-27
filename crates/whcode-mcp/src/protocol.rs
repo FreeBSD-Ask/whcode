@@ -10,10 +10,19 @@ use serde_json::Value;
 use whcode_domain::{ErrorCode, WhError};
 
 /// 客户端请求的协议版本（ADR-054 §2.4；复审触发见 ADR §5）。
+///
+/// `2025-06-18` 是官方规范站点标注的 current 版本，也是 legacy era（`initialize`
+/// 握手）里广泛部署的一版；现代 era（`2026-07-28` 起的 `server/discover` ＋ 每请求
+/// `_meta` 信封）不在本批次范围，另行登记（ZA-019 报告）。
 pub const PROTOCOL_VERSION: &str = "2025-06-18";
 
 /// 客户端可接受的协议版本集合（initialize 协商：服务器回显必须落在其中）。
-pub const SUPPORTED_VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
+///
+/// 覆盖 legacy era 的全部 `initialize` 握手版本（2024-11-05 起至 2025-11-25）；
+/// 服务器回显任何一项即视为协商成功。未知版本一律显式中止（见
+/// [`parse_initialize_result`]），不静默降级。来源：MCP 规范版本记录
+/// （`modelcontextprotocol/modelcontextprotocol` releases，访问 2026-12-27）。
+pub const SUPPORTED_VERSIONS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 
 /// JSON-RPC 方法未找到（对未声明能力的服务器请求统一回此错误）。
 pub const METHOD_NOT_FOUND: i64 = -32601;
@@ -762,5 +771,113 @@ mod resource_tests {
         .expect("解析");
         assert!(blank.instructions.is_none(), "空白 instructions 视为缺失");
         assert!(!blank.resources);
+    }
+}
+
+// ── Streamable HTTP：SSE 响应帧解析（ADR-055 修订，ZA-019） ────────────────────
+
+/// 单次 SSE 响应允许携带的 JSON-RPC 消息数上限（防服务器刷事件造成无界累积）。
+pub const MAX_SSE_MESSAGES: usize = 64;
+
+/// 从 `text/event-stream` 响应体提取 JSON-RPC 消息（按 Server-Sent Events 规范）。
+///
+/// 语义（MCP Streamable HTTP，2025-03-26—2025-11-25）：服务器可在最终响应前发送
+/// `notifications/*`，随后发送最终响应；每条消息是一个 SSE 事件，形如
+/// `event: message\ndata: <json>\n\n`。本函数只关心 `data:` 字段：同一事件的多条
+/// `data:` 行以换行拼接；以 `:` 开头的行是注释（keep-alive），忽略；空行分派事件。
+///
+/// 有界：最多返回 [`MAX_SSE_MESSAGES`] 条；调用方另有字节上限（响应体本身已按
+/// `MAX_LINE_BYTES` 截断）。解析是**纯函数**，不做 JSON 校验——交给 [`parse_line`]。
+#[must_use]
+pub fn parse_sse_messages(body: &str) -> Vec<String> {
+    let mut messages = Vec::new();
+    let mut data = String::new();
+    let mut has_data = false;
+    for raw_line in body.split('\n') {
+        // 兼容 CRLF：仅剥掉行尾单个 '\r'。
+        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+        if line.is_empty() {
+            // 空行分派事件。
+            if has_data {
+                messages.push(std::mem::take(&mut data));
+                has_data = false;
+                if messages.len() >= MAX_SSE_MESSAGES {
+                    return messages;
+                }
+            }
+            continue;
+        }
+        if line.starts_with(':') {
+            // SSE 注释（含 keep-alive），不承载数据。
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("data:") {
+            // 规范允许字段名后跟单个空格再是值；无空格也接受。
+            let value = rest.strip_prefix(' ').unwrap_or(rest);
+            if has_data {
+                data.push('\n');
+            }
+            data.push_str(value);
+            has_data = true;
+        }
+        // event: / id: / retry: 及其它字段与 JSON-RPC 消息本体无关，忽略。
+    }
+    // 容错：某些服务器省略末尾空行，最后一个事件仍按已收 data 分派。
+    if has_data && messages.len() < MAX_SSE_MESSAGES {
+        messages.push(data);
+    }
+    messages
+}
+
+#[cfg(test)]
+mod sse_tests {
+    use super::*;
+
+    #[test]
+    fn sse_single_and_multiple_events() {
+        // 单个 JSON 事件。
+        let body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n";
+        let messages = parse_sse_messages(body);
+        assert_eq!(messages.len(), 1);
+        assert!(messages[0].starts_with("{\"jsonrpc\":\"2.0\""));
+
+        // 通知在前、最终响应在后。
+        let body = concat!(
+            "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\"}\r\n\r\n",
+            "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[]}}\r\n\r\n",
+        );
+        let messages = parse_sse_messages(body);
+        assert_eq!(messages.len(), 2, "两条事件都应提取：{messages:?}");
+        assert!(messages[0].contains("notifications/message"));
+        assert!(messages[1].contains("\"id\":2"));
+    }
+
+    #[test]
+    fn sse_ignores_comments_and_handles_multiline_data() {
+        // 注释行（keep-alive）不产生消息。
+        let body = ": keep-alive\n\n";
+        assert!(parse_sse_messages(body).is_empty());
+
+        // 多行 data 以换行拼接（SSE 规范：同一事件内多个 data 行合并）。
+        let body = "data: line1\ndata: line2\n\n";
+        let messages = parse_sse_messages(body);
+        assert_eq!(messages, vec!["line1\nline2".to_string()]);
+
+        // 缺末尾空行时仍分派最后一个事件。
+        let body = "data: {\"jsonrpc\":\"2.0\"}";
+        assert_eq!(
+            parse_sse_messages(body),
+            vec!["{\"jsonrpc\":\"2.0\"}".to_string()]
+        );
+    }
+
+    #[test]
+    fn sse_output_is_bounded() {
+        let mut body = String::new();
+        for index in 0..(MAX_SSE_MESSAGES + 10) {
+            body.push_str(&format!("data: {{\"id\":{index}}}\n\n"));
+        }
+        let messages = parse_sse_messages(&body);
+        assert_eq!(messages.len(), MAX_SSE_MESSAGES, "消息数必须封顶");
     }
 }

@@ -13,6 +13,7 @@
 //!
 //! 超时窗口覆盖**写与读全程**：看门狗在写请求行之前武装（大参数写入同样受保护）。
 
+use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Arc;
@@ -106,6 +107,15 @@ pub trait Transport: Send {
 
     /// 诊断/零残留断言 pid（HTTP 无进程，返回 0）。
     fn pid(&self) -> u32;
+
+    /// 通知传输层 initialize 协商后的协议版本：HTTP 需在后续每个 POST 的
+    /// `MCP-Protocol-Version` 头回带该版本（MCP Streamable HTTP，2025-06-18+）。
+    /// stdio 无此头，默认空操作。
+    fn set_protocol_version(&mut self, _version: &str) {}
+
+    /// 注入 OAuth 访问令牌（`Authorization: Bearer <token>`）；仅 HTTP 使用。
+    /// 令牌只在本层持有，绝不经日志/事件/错误消息外泄（调用方保证求值即用即弃）。
+    fn set_bearer(&mut self, _token: Option<String>) {}
 }
 
 /// 测试用空传输（ADR-097 清单过滤单测）：所有协议操作返回错误、读为 EOF。
@@ -321,19 +331,25 @@ impl Transport for StdioTransport {
     }
 }
 
-/// Streamable HTTP 请求-响应传输（ADR-055 §2.2、§2.5—2.6）。
+/// Streamable HTTP 请求-响应传输（ADR-055 §2.2、§2.5—2.6；ZA-019 补 SSE 语义）。
 ///
-/// 每请求一次 POST（JSON-RPC 帧为请求体）；响应体作为单条消息缓冲，供
-/// `read_message` 取出。`initialize` 响应头 `Mcp-Session-Id` 被捕获并回带于后续
-/// 请求；`shutdown` 尽力发 DELETE 结束会话（best-effort，失败忽略）。
+/// 每请求一次 POST（JSON-RPC 帧为请求体）。响应可为**单条 JSON**（`Content-Type:
+/// application/json`）或**SSE 流**（`Content-Type: text/event-stream`）——后者可携带
+/// 多条 `notifications/*` 后跟最终响应，全部提取到 [`pending`](Self::pending) 队列
+/// 供 `read_message` 逐条取出（有界）。`initialize` 响应头 `Mcp-Session-Id` 被捕获并
+/// 回带于后续请求；`shutdown` 尽力发 DELETE 结束会话（best-effort，失败忽略）。
 ///
 /// 无进程树（`pid`=0）；无看门狗杀树——超时由 ureq 请求超时承担，取消在请求前
 /// 检查（阻塞中的 ureq 不可中断；见 ADR-055 §5 复审触发）。
 pub struct HttpTransport {
     url: String,
     session_id: Option<String>,
-    /// 上一次 POST 缓冲的响应体（`read_message` 取出；通知为 `None`）。
-    pending: Option<String>,
+    /// 上一次 POST 提取的消息队列（`read_message` 逐条弹出；通知为 202 时为空）。
+    pending: VecDeque<String>,
+    /// 协商后的协议版本（`MCP-Protocol-Version` 头回带；initialize 前为默认版本）。
+    protocol_version: String,
+    /// OAuth 访问令牌（仅用于 `Authorization: Bearer` 头；绝不进入日志/错误消息）。
+    bearer: Option<String>,
     cancel: Arc<AtomicBool>,
 }
 
@@ -347,18 +363,33 @@ impl HttpTransport {
         Self {
             url: url.to_string(),
             session_id: None,
-            pending: None,
+            pending: VecDeque::new(),
+            protocol_version: PROTOCOL_VERSION.to_string(),
+            bearer: None,
             cancel: Arc::new(AtomicBool::new(false)),
         }
     }
 
-    /// POST 一帧；返回响应体（`None`=202 通知接受无响应体）。错误按状态码归因。
-    fn post(&mut self, line: &str, timeout: Duration) -> Result<Option<String>, WhError> {
+    /// 设置协商后的协议版本（`MCP-Protocol-Version` 头；initialize 之后由会话层调用）。
+    pub fn set_negotiated_version(&mut self, version: &str) {
+        if !version.is_empty() {
+            self.protocol_version = version.to_string();
+        }
+    }
+
+    /// 注入/清除 OAuth 访问令牌（仅用于 `Authorization: Bearer` 头）。
+    pub fn set_bearer_token(&mut self, token: Option<String>) {
+        self.bearer = token;
+    }
+
+    /// POST 一帧；提取响应消息到 [`Self::pending`]（单条 JSON 或 SSE 多条）。错误按状态码归因。
+    fn post(&mut self, line: &str, timeout: Duration) -> Result<(), WhError> {
+        self.pending.clear();
         // ureq 3.5 无 per-request 超时：每请求独立 agent（连接池随 agent drop 释放）。
         // MCP HTTP 请求低频，重建代价可忽略；`timeout_global` 覆盖整个操作预算
         // （连接 + 写 + 读响应），即 ADR-055 §2.5 的"ureq 请求超时承担超时"。
         // `http_status_as_error(false)`：4xx/5xx 不短路——由下方按状态码归因
-        // （404 会话失效、401 鉴权、405 SSE，其余显式报状态）。
+        // （404 会话失效、401 鉴权、405 SSE/GET，其余显式报状态）。
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
             .http_status_as_error(false)
@@ -368,9 +399,12 @@ impl HttpTransport {
             .post(&self.url)
             .header("Content-Type", "application/json")
             .header("Accept", "application/json, text/event-stream")
-            .header("MCP-Protocol-Version", PROTOCOL_VERSION);
+            .header("MCP-Protocol-Version", self.protocol_version.as_str());
         if let Some(sid) = &self.session_id {
             request = request.header("Mcp-Session-Id", sid);
+        }
+        if let Some(token) = &self.bearer {
+            request = request.header("Authorization", format!("Bearer {token}"));
         }
         let response = request.send(line).map_err(|err| {
             let code = match &err {
@@ -378,6 +412,7 @@ impl HttpTransport {
                 ureq::Error::ConnectionFailed | ureq::Error::HostNotFound => ErrorCode::IoError,
                 _ => ErrorCode::RuntimeUnavailable,
             };
+            // ureq 的错误 Display 不回显请求头，Bearer 令牌不会进入该消息。
             WhError::new(code, format!("MCP HTTP 请求失败：{err}"))
         })?;
         let status = response.status().as_u16();
@@ -390,6 +425,13 @@ impl HttpTransport {
                 {
                     self.session_id = Some(sid.to_string());
                 }
+                // 响应可为单条 JSON 或 SSE 流：客户端 MUST 两者皆支持
+                // （MCP Streamable HTTP，2025-03-26—2025-11-25）。据 Content-Type 分流。
+                let is_sse = response
+                    .headers()
+                    .get("content-type")
+                    .and_then(|v| v.to_str().ok())
+                    .is_some_and(|ct| ct.to_ascii_lowercase().contains("text/event-stream"));
                 let reader = response.into_body().into_reader();
                 let mut buf = Vec::with_capacity(4096.min(MAX_LINE_BYTES));
                 reader
@@ -401,25 +443,39 @@ impl HttpTransport {
                 if buf.len() > MAX_LINE_BYTES {
                     return Err(WhError::new(ErrorCode::ParseError, "MCP HTTP 响应体超上限"));
                 }
-                String::from_utf8(buf).map(Some).map_err(|err| {
+                let body = String::from_utf8(buf).map_err(|err| {
                     WhError::new(
                         ErrorCode::ParseError,
                         format!("MCP HTTP 响应非 UTF-8：{err}"),
                     )
-                })
+                })?;
+                if is_sse {
+                    for message in protocol::parse_sse_messages(&body) {
+                        self.pending.push_back(message);
+                    }
+                    if self.pending.is_empty() {
+                        return Err(WhError::new(
+                            ErrorCode::ParseError,
+                            "MCP HTTP SSE 响应不含任何 data 消息",
+                        ));
+                    }
+                } else {
+                    self.pending.push_back(body);
+                }
+                Ok(())
             }
-            202 => Ok(None),
+            202 => Ok(()),
             404 => Err(WhError::new(
                 ErrorCode::RuntimeUnavailable,
                 "MCP HTTP 会话已失效（需重建会话）",
             )),
             405 => Err(WhError::new(
                 ErrorCode::RuntimeUnavailable,
-                "MCP HTTP 服务器要求 SSE 流，本批次不支持（ADR-055 §5）",
+                "MCP HTTP 服务器拒绝该方法（要求 SSE／GET 等本批次不支持的语义，ADR-055 §5）",
             )),
             401 => Err(WhError::new(
                 ErrorCode::RuntimeUnavailable,
-                "MCP HTTP 需鉴权（OAuth 未实现，ADR-055 §2.6）",
+                "MCP HTTP 需鉴权（401：需 OAuth 访问令牌，见 ZA-019 OAuth）",
             )),
             _ => Err(WhError::new(
                 ErrorCode::RuntimeUnavailable,
@@ -442,12 +498,11 @@ impl Transport for HttpTransport {
                 "MCP HTTP 请求被取消",
             ));
         }
-        self.pending = self.post(line, timeout)?;
-        Ok(())
+        self.post(line, timeout)
     }
 
     fn read_message(&mut self, cap: usize) -> Result<Option<String>, WhError> {
-        let Some(body) = self.pending.take() else {
+        let Some(body) = self.pending.pop_front() else {
             return Ok(None);
         };
         if body.len() > cap {
@@ -486,11 +541,19 @@ impl Transport for HttpTransport {
                 .header("Mcp-Session-Id", &sid)
                 .call();
         }
-        self.pending = None;
+        self.pending.clear();
     }
 
     fn pid(&self) -> u32 {
         0
+    }
+
+    fn set_protocol_version(&mut self, version: &str) {
+        self.set_negotiated_version(version);
+    }
+
+    fn set_bearer(&mut self, token: Option<String>) {
+        self.set_bearer_token(token);
     }
 }
 
@@ -510,6 +573,8 @@ pub struct McpSession {
     instructions: Option<String>,
     /// 服务器是否声明 `capabilities.resources`（P6.2／FR-785）。
     resources: bool,
+    /// 协商后的协议版本（initialize 前为客户端默认；initialize 后为服务器回显）。
+    negotiated_version: String,
 }
 
 impl McpSession {
@@ -529,6 +594,7 @@ impl McpSession {
             notifications_seen: 0,
             instructions: None,
             resources: false,
+            negotiated_version: PROTOCOL_VERSION.to_string(),
         })
     }
 
@@ -552,6 +618,7 @@ impl McpSession {
             notifications_seen: 0,
             instructions: None,
             resources: false,
+            negotiated_version: PROTOCOL_VERSION.to_string(),
         })
     }
 
@@ -580,6 +647,7 @@ impl McpSession {
             notifications_seen: 0,
             instructions: None,
             resources: false,
+            negotiated_version: PROTOCOL_VERSION.to_string(),
         }
     }
 
@@ -595,6 +663,7 @@ impl McpSession {
             notifications_seen: 0,
             instructions: None,
             resources: false,
+            negotiated_version: PROTOCOL_VERSION.to_string(),
         }
     }
 
@@ -631,6 +700,10 @@ impl McpSession {
         // 不二次解析原始 JSON（P6.2／FR-785）。
         self.instructions = info.instructions.clone();
         self.resources = info.resources;
+        // 版本协商结果固化：HTTP 传输后续每个 POST 的 `MCP-Protocol-Version` 头回带该版本
+        // （MCP Streamable HTTP，2025-06-18+）。
+        self.negotiated_version = info.protocol_version.clone();
+        self.transport.set_protocol_version(&info.protocol_version);
         let notification = protocol::encode_notification("notifications/initialized", &json!({}));
         self.write(&notification, timeout, cancel)?;
         self.initialized = true;
@@ -647,6 +720,18 @@ impl McpSession {
     #[must_use]
     pub fn supports_resources(&self) -> bool {
         self.resources
+    }
+
+    /// 协商后的协议版本（initialize 前为客户端默认；initialize 后为服务器回显）。
+    #[must_use]
+    pub fn negotiated_version(&self) -> &str {
+        &self.negotiated_version
+    }
+
+    /// 注入 OAuth 访问令牌（`Authorization: Bearer`；仅 HTTP 传输生效）。
+    /// 令牌只存活于传输层，不进入日志/事件/错误消息。
+    pub fn set_bearer(&mut self, token: Option<String>) {
+        self.transport.set_bearer(token);
     }
 
     /// `resources/list`（跟随 cursor 分页，累计 [`protocol::MAX_RESOURCES_PER_SERVER`]
@@ -1054,5 +1139,208 @@ mod tests {
         assert!(!flag.is_cancelled());
         let shared = Arc::new(AtomicBool::new(true));
         assert!(CancelFlag::from_shared(shared).is_cancelled());
+    }
+
+    // ── Streamable HTTP 集成测试（真实回环 socket，不 mock 协议层；ZA-019） ──────────
+
+    /// 极简回环 HTTP/1.1 服务器：每个连接读完整请求（头＋体），由 `responder`
+    /// 依据原始请求文本决定 `(状态码, Content-Type, 响应体)`。用于验证真实 ureq
+    /// 客户端对单条 JSON 与 SSE 两类响应的处理，以及请求头回带。
+    struct LoopbackServer {
+        url: String,
+        stop: Arc<AtomicBool>,
+        handle: Option<std::thread::JoinHandle<()>>,
+    }
+
+    impl Drop for LoopbackServer {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::SeqCst);
+            if let Some(handle) = self.handle.take() {
+                let _ = handle.join();
+            }
+        }
+    }
+
+    fn find_subsequence(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+        haystack
+            .windows(needle.len())
+            .position(|window| window == needle)
+    }
+
+    fn spawn_loopback<F>(responder: F) -> LoopbackServer
+    where
+        F: Fn(&str) -> (u16, &'static str, String) + Send + Sync + 'static,
+    {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("绑定回环");
+        listener.set_nonblocking(true).expect("非阻塞 accept");
+        let port = listener.local_addr().expect("本地地址").port();
+        let url = format!("http://127.0.0.1:{port}/mcp");
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_thread = Arc::clone(&stop);
+        let responder = Arc::new(responder);
+        let handle = std::thread::spawn(move || {
+            while !stop_thread.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
+                        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                        let raw = read_http_request(&mut stream);
+                        let (status, content_type, payload) = responder(&raw);
+                        let reason = match status {
+                            200 => "OK",
+                            202 => "Accepted",
+                            404 => "Not Found",
+                            _ => "OK",
+                        };
+                        let response = format!(
+                            "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\n\
+                             Content-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+                            payload.len()
+                        );
+                        let _ = stream.write_all(response.as_bytes());
+                        let _ = stream.flush();
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(5)),
+                }
+            }
+        });
+        LoopbackServer {
+            url,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    fn read_http_request(stream: &mut std::net::TcpStream) -> String {
+        let mut data = Vec::new();
+        let mut buf = [0u8; 2048];
+        loop {
+            match stream.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    data.extend_from_slice(&buf[..n]);
+                    if let Some(pos) = find_subsequence(&data, b"\r\n\r\n") {
+                        let header_end = pos + 4;
+                        let headers = String::from_utf8_lossy(&data[..header_end]).to_string();
+                        let length = headers
+                            .lines()
+                            .find_map(|line| {
+                                let (name, value) = line.split_once(':')?;
+                                if name.eq_ignore_ascii_case("content-length") {
+                                    value.trim().parse::<usize>().ok()
+                                } else {
+                                    None
+                                }
+                            })
+                            .unwrap_or(0);
+                        if data.len() >= header_end + length {
+                            break;
+                        }
+                    }
+                }
+                Err(_) => break,
+            }
+        }
+        String::from_utf8_lossy(&data).to_string()
+    }
+
+    /// SSE 响应端到端：服务器返回两条 `data:` 事件（通知＋最终响应），传输层
+    /// `read_message` 必须逐条取出，且最终响应可被 `parse_line` 解析为 Response。
+    #[test]
+    fn http_transport_reads_sse_stream() {
+        let server = spawn_loopback(|raw| {
+            if raw.contains("\"method\":\"tools/list\"") {
+                let body = concat!(
+                    "event: message\r\n",
+                    "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{}}\r\n\r\n",
+                    "event: message\r\n",
+                    "data: {\"jsonrpc\":\"2.0\",\"id\":0,\"result\":{\"tools\":[]}}\r\n\r\n",
+                );
+                (200, "text/event-stream", body.to_string())
+            } else {
+                (202, "text/plain", String::new())
+            }
+        });
+        let mut transport = HttpTransport::spawn(&server.url);
+        let request = protocol::encode_request(0, "tools/list", &json!({}));
+        transport
+            .write_message(&request, Duration::from_secs(5), None)
+            .expect("POST 成功");
+        let first = transport
+            .read_message(MAX_LINE_BYTES)
+            .expect("读第一条")
+            .expect("非 EOF");
+        assert!(
+            first.contains("notifications/message"),
+            "先读到通知：{first}"
+        );
+        let second = transport
+            .read_message(MAX_LINE_BYTES)
+            .expect("读第二条")
+            .expect("非 EOF");
+        match protocol::parse_line(&second).expect("最终响应可解析") {
+            protocol::Incoming::Response { id, result, .. } => {
+                assert_eq!(id, 0);
+                assert!(result.is_some());
+            }
+            other => panic!("应为 Response，实得 {other:?}"),
+        }
+        assert!(
+            transport
+                .read_message(MAX_LINE_BYTES)
+                .expect("队列空")
+                .is_none(),
+            "队列取尽后为 EOF"
+        );
+    }
+
+    /// 请求头回带：`MCP-Protocol-Version` 使用协商后的版本；设置了 Bearer 时
+    /// `Authorization` 头出现（此处只断言存在，不落令牌值）。
+    #[test]
+    fn http_transport_sends_version_and_bearer_headers() {
+        let server = spawn_loopback(|raw| {
+            let version = raw
+                .lines()
+                .find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    if name.eq_ignore_ascii_case("mcp-protocol-version") {
+                        Some(value.trim().to_string())
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_default();
+            let has_auth = raw.lines().any(|line| {
+                line.split_once(':')
+                    .is_some_and(|(name, _)| name.eq_ignore_ascii_case("authorization"))
+            });
+            let body = serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 0,
+                "result": {"echoVersion": version, "hasAuth": has_auth},
+            })
+            .to_string();
+            (200, "application/json", body)
+        });
+        let mut transport = HttpTransport::spawn(&server.url);
+        transport.set_negotiated_version("2024-11-05");
+        transport.set_bearer_token(Some("test-token-value".to_string()));
+        let request = protocol::encode_request(0, "tools/list", &json!({}));
+        transport
+            .write_message(&request, Duration::from_secs(5), None)
+            .expect("POST 成功");
+        let line = transport
+            .read_message(MAX_LINE_BYTES)
+            .expect("读取")
+            .expect("非 EOF");
+        let value: Value = serde_json::from_str(&line).expect("JSON 响应");
+        assert_eq!(
+            value["result"]["echoVersion"], "2024-11-05",
+            "MCP-Protocol-Version 应回带协商版本"
+        );
+        assert_eq!(
+            value["result"]["hasAuth"], true,
+            "设置令牌后应带 Authorization 头"
+        );
     }
 }
