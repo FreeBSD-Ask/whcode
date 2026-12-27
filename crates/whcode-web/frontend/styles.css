@@ -148,7 +148,7 @@
   /* diff 行色（T260）：与 whcode_domain::theme_tokens::TERMINAL_DAY 同源。 */
   --diff-added: #1e8a3e;
   --diff-removed: #e03131;
-  /* 扩展语义 token（ADR-102，ZCode zai-light 原值）。 */
+  /* 扩展语义 token（ADR-102，上游 zai-light 原值）。 */
   --card: #ffffff;
   --card-selected: #ffffff;
   --panel: #ffffff;
@@ -200,7 +200,7 @@
   /* diff 行色（T260）：与 whcode_domain::theme_tokens::TERMINAL_NIGHT 同源。 */
   --diff-added: #46bf72;
   --diff-removed: #ff5c5c;
-  /* 扩展语义 token（ADR-102，ZCode zai-dark 原值）。 */
+  /* 扩展语义 token（ADR-102，上游 zai-dark 原值）。 */
   --card: #2b2b2b;
   --card-selected: #2b2b2b;
   --panel: #202020;

@@ -1,7 +1,7 @@
 //! # 界面排版角色表（REC-001／005 增量一；上游 `text-ui-*` 对位）
 //!
 //! 单一事实源：九个界面文字角色到像素的映射，全部以基础字号 `--ui-font-size`
-//! （默认 [`DEFAULT_UI_FONT_SIZE_PX`]＝14px）表达。上游证据：`local/zcode-src/DESIGN.md`
+//! （默认 [`DEFAULT_UI_FONT_SIZE_PX`]＝14px）表达。上游证据：上游基线 `DESIGN.md`
 //! （commit 82a618d4）Typography 节 `text-ui-*` 表——`xl`＝基础＋4、`lg`＝＋2、
 //! `base`＝＋0、`caption`＝−1、`sm`＝−2、`xs`＝−4、`2xs`＝−5；共享设置标题
 //! `settings-title`＝＋10、`settings-title-lg`＝＋16。

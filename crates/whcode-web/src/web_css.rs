@@ -200,7 +200,7 @@ fn render_whcode(theme: &ThemeTokens) -> String {
     s.push_str(&decl("--diff-added", terminal.green));
     s.push_str(&decl("--diff-removed", terminal.red));
     s.push_str(&format!(
-        "  /* 扩展语义 token（ADR-102，ZCode zai-{zai} 原值）。 */\n"
+        "  /* 扩展语义 token（ADR-102，上游 zai-{zai} 原值）。 */\n"
     ));
     s.push_str(&decl("--card", theme.card));
     s.push_str(&decl("--card-selected", ui.card_selected));

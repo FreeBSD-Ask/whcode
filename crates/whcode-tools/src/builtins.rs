@@ -1104,17 +1104,18 @@ mod tests {
             fs::write(sub.join(format!("{name}.rs")), "fn x() {}\n").expect("写文件");
         }
         let out = Glob
-            .run(
-                &dir,
-                &serde_json::json!({ "pattern": "**/*.rs" }),
-                None,
-            )
+            .run(&dir, &serde_json::json!({ "pattern": "**/*.rs" }), None)
             .expect("glob 并行路径");
         let lines: Vec<&str> = out.content.lines().collect();
         assert_eq!(
             lines,
             vec![
-                "a/a.rs", "b/b.rs", "c/c.rs", "d/d.rs", "e/e.rs", "src/lib.rs"
+                "a/a.rs",
+                "b/b.rs",
+                "c/c.rs",
+                "d/d.rs",
+                "e/e.rs",
+                "src/lib.rs"
             ],
             "并行分片结果必须与串行一致且有序"
         );

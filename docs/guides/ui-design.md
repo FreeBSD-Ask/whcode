@@ -177,11 +177,19 @@ TUI 在窗口最小化时跳过绘制但继续记账关键事件。
 
 ## 13. 间距与字号刻度
 
+- **单一事实源**：字号、圆角与层级以 `whcode_domain::design_tokens` 为准（REC-001；`TypeRole` 九角色、
+  `Radius` 六级、`Elevation` 四级），`theme_tokens::spec` 的既有常量由其派生；六套主题的精确色值
+  仍以 `whcode_domain::theme_tokens` 为准。
 - **终端族**：间距只有 0／1／2 列三种；TUI 导航栏固定 14 列，主面板内边距 0 列，状态栏与键位
-  提示栏各 1 行；CUI 标签列宽 12 列，记录内不缩进，记录之间空 1 行。
-- **应用族（Web）**：间距刻度 `4/8/12/16/24/32 px`（CSS 变量 `--space-1`—`--space-6`）；字号刻度
-  `12/14/16/20/28 px`（`--text-xs`—`--text-xl`）；正文行高 1.5，元信息行高 1.35。
-- **应用族（GUI）**：沿用同一组数值，单位为逻辑像素；间距 `4/8/12/16/24`，字号 `13/16/18/20/28`。
+  提示栏各 1 行；CUI 标签列宽 12 列，记录内不缩进，记录之间空 1 行。终端字号由用户终端决定；
+  TUI 与 CUI 以 `TypeRole::terminal_emphasis` 派生字重（强调＝粗体、弱化＝变暗）；CUI 仅在交互终端
+  且未设 `NO_COLOR`／`TERM=dumb`、非 `--json` 时输出非颜色 ANSI 字重（ADR-041）。
+- **应用族（Web）**：间距刻度 `2/4/6/8/10/12/16/24 px`（CSS 变量 `--space-0-5`—`--space-5`）；字号
+  刻度 `9/10/12/14/16/18 px`（`--text-2xs`—`--text-xl`，对应 `TypeRole` 的 2xs／xs／sm／base／lg／xl）；
+  正文行高 1.5，元信息行高 1.35。`styles.css` 的 token 生成区（色值、圆角、间距、字号、几何）由
+  `whcode-web::web_css` 从单一事实源生成，`examples/gen_web_css` 再生，契约测试逐字节断言。
+- **应用族（GUI）**：沿用同一组数值（`theme_tokens::spec` 取自 `design_tokens`），单位为逻辑像素；
+  字号取自 `TypeRole`（2xs 9、xs 10、sm 12、caption 13、base 14、lg 16、xl 18 px），圆角取自 `Radius`。
 - 刻度之外的数值（如 6 px、10 px）必须附具体原因，否则视为违规；刻度变更须同步本节与本
   §12 的实现位置。
 

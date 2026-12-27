@@ -30,6 +30,20 @@
     语义转对齐方向（新开 ADR）、插件能力设置转静态只读展示（下一批）、凭据静态加密
     新开 ADR 评估本地密文库。
 
+- **REC-001 设计系统四端消费与 004 补登（2026-12-27，005 ZR-008／ZR-010）**：
+  - **单一事实源**：`whcode_domain::design_tokens` 的 `TypeRole`／`Radius`／`Elevation` 为数值
+    单一源，`theme_tokens::spec` 的圆角与字号常量改由其派生；新增 `Emphasis` 与
+    `TypeRole::terminal_emphasis`／`Elevation::terminal_border`。
+  - **Web CSS 由 token 生成**：`whcode-web::web_css` 渲染 `styles.css` 的 token 生成区（哨兵
+    包裹，`examples/gen_web_css` 再生，`assets.rs` 契约测试逐字节断言）；Web `--text-*` 对齐
+    `TypeRole`（2xs 10→9、xs 12→10、sm 13→12），eink 圆角保持 0px，四套既有铁律色值零改动。
+  - **终端**：TUI 以 `terminal_emphasis` 给标题／列标题加粗或变暗；CUI `format::Styler` 的字重
+    改由同一映射驱动（强调粗体、弱化变暗；ADR-041 非颜色 ANSI，管道／`NO_COLOR`／`TERM=dumb`／
+    `--json` 门控不变）。
+  - **004 补登（REC-011／ZA-041）**：六面入矩阵（143→149 行、572→596 格）——数据与可观测性、
+    工程基础设施三群、客户端平台记部分；Office 与 Computer Use 孵化、浏览器运行时、账户与
+    权益记有意差异；新增 LIC-016—LIC-019；z.M.117 改有意差异。
+
 - **ZCode 4.2.0 源码级研判落地（2026-12-27，005 建议书 P1 增量；REC-003／004／006／011）**：
   - **用量事实**：schema v53 增 `model_usage`／`tool_usage`／`turn_usage` 三个**只读视图**
     （事实源是 `events`，不物化、无写通点，可重放）；`whcode-store::usage` 四个有界读取
