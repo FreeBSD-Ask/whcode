@@ -109,6 +109,10 @@
   `RouteOutcome` 共 14 处字段文档后加 `#![warn(missing_docs)]`；whcode-cui 补齐 `Command`
   树 15 个子命令字段文档后加同一 lint；`clippy --all-targets -D warnings` 零告警。
   **累计 11／15 个 lib crate 启用**；剩余 gui（2，待并行拆分）、domain（27）、app（122）、ssh（171）。
+- **已落地批次三（2026-12-28）**：whcode-domain 补齐 `theme_tokens` 27 处公开项文档
+  （`TerminalPalette` 八色、spec 圆角／字号／间距档／Elevation／侧栏与内容宽度）并启用 lint；
+  `cargo rustc --lib -- -W missing_docs` 为 0。**累计 12／15 个 lib crate 启用**，剩余
+  app（122）、ssh（171）、gui（2，待并行拆分）。
 
 ## 6. SA-013 未完成 Check 收敛
 

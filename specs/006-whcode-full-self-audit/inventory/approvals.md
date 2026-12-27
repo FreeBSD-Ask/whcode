@@ -101,6 +101,9 @@
   `clippy --all-targets -D warnings` 零告警。**累计 11／15 个 lib crate 启用**
   （web/lsp/tui/platform/speckit/runtime/mcp/tools/store/llm/cui）；剩余 gui（2，待并行拆分）、
   domain（27）、app（122）、ssh（171）。
+- **SA-011 第三批（2026-12-28）**：whcode-domain 补 27 处公开项文档（`theme_tokens.rs`）并启用
+  lint，实测为 0 告警；`clippy --all-targets -D warnings` 零告警。**累计 12／15 个 lib crate 启用**，
+  剩余 app（122）、ssh（171）、gui（2，待并行拆分）。
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。
