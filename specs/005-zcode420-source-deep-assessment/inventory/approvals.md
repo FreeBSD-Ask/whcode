@@ -136,6 +136,10 @@
 - **证据**：app 用量 7 项单测（含 totals 未知名会话）；CUI `budget_view` 测试断言零合计与
   无错误；Web `/api/context` 测试通过；app／cui／web `clippy -D warnings` 零告警。
 - **未达成**：独立用量面板与图表（GUI／TUI 专属视图、Web 面板）、i18n 文案；CI 未实跑。
+- **004 登记缺口（登记，不改）**：`ui-surface-registry.toml` 的 `z.E.024`（用量与配额面板）
+  仍为 `applies = ["gui"]`，`/api/usage` 与上下文视图 `usage` 字段已构成 Web／CUI 的用量
+  可观察面，但改动 `applies` 会改动 004 账本格数与统计，须由 ZR-010 按其账本流程补登并
+  同步 counts；本批不越权改 004 账本。
 - **回退**：删除两处 `usage`／`usage_error` 键与 app `totals` 即恢复。
 
 ### 回归基线（2026-12-27，ZR-012 收口前取证）
