@@ -201,7 +201,12 @@
 - **证据（2026-12-27 主会话复核）**：`whcode-bin --bins context` 3 项通过；
   `whcode-domain --lib i18n` 17 项、`i18n-po --check` 同步；`clippy -D warnings`（bin）；
   `eol`、`docs-style` 通过。
-- **未达成**：`z.E.024` 的 `applies` 补登（留 ZR-010）；独立用量面板（非徽标）未做。
+- **未达成**：独立用量面板（非徽标）未做。
+- **004 补登（2026-12-27）**：`z.E.024` 的 `applies` 由 `["gui"]` 扩为四端，各端 state
+  `部分`，锚点写各端证据（CUI `usage` 合计、TUI／GUI 徽标 `summary.context_usage` 段、
+  Web 面板 `#context-usage`＋`GET /api/usage`）；`ui-matrix check`（143／86／15）通过并
+  `generate --apply` 重出矩阵；004 `counts`（40／40）、`traceability`、`coherence pre`
+  均绿。独立用量面板与配额仍未做，故 state 保持 `部分`。
 
 ## 未批准项
 
