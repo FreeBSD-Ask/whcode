@@ -16,7 +16,12 @@ pub const DIFF_CONTEXT_KEEP: usize = 3;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DiffRenderRow {
     /// 实际行（marker ＋ 已脱敏文本）。
-    Line { marker: char, text: String },
+    Line {
+        /// diff 行标记（`+`／`-`／` `）。
+        marker: char,
+        /// 已脱敏的正文文本。
+        text: String,
+    },
     /// 被折叠的连续上下文行数。
     Folded(usize),
 }

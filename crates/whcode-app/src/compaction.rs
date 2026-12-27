@@ -260,6 +260,7 @@ pub struct CompactOutcome {
     pub folded: usize,
     /// 供应商名与模型标识。
     pub provider: String,
+    /// 模型标识。
     pub model: String,
 }
 

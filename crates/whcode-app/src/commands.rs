@@ -41,153 +41,289 @@ pub const SESSION_DELETE_ACTIVE_WINDOW_MS: i64 = 0;
 pub enum FrontendCommand {
     /// 新建会话。
     SessionNew {
+        /// 会话标题。
         title: String,
+        /// 模型标识（`None`＝剖面缺省）。
         model: Option<String>,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 重命名会话。
     SessionRename {
+        /// 会话标识。
         session_id: String,
+        /// 新标题。
         title: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 设置会话 cwd（T466／FR-836）：`None` 或空＝项目主目录；其余为工作区相对路径
     /// （受管 worktree；由应用层校验受管根内）。
     SessionSetCwd {
+        /// 会话标识。
         session_id: String,
+        /// 会话工作区相对路径（`None`／空＝主目录）。
         cwd: Option<String>,
     },
     /// 归档／取消归档：`confirm = false` 为预览（不写库、不写审计），`true` 才更新并留痕。
     SessionArchive {
+        /// 会话标识。
         session_id: String,
+        /// 目标归档态。
         archived: bool,
+        /// 是否执行（`false`＝预览）。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 置顶／取消置顶会话（T442／FR-813）：可逆组织态，无预览两步式。
-    SessionPin { session_id: String, pinned: bool },
+    SessionPin {
+        /// 会话标识。
+        session_id: String,
+        /// 目标置顶态。
+        pinned: bool,
+    },
     /// 标记会话已读／未读（T442／FR-813）：读写游标，可撤销。
-    SessionReadMark { session_id: String, read: bool },
+    SessionReadMark {
+        /// 会话标识。
+        session_id: String,
+        /// 目标已读态。
+        read: bool,
+    },
     /// 保存会话草稿（T442／FR-813）：正文有界，写入审计不记正文。
-    DraftSave { session_id: String, body: String },
+    DraftSave {
+        /// 会话标识。
+        session_id: String,
+        /// 草稿正文。
+        body: String,
+    },
     /// 读取会话草稿（T442／FR-813）：无草稿返回 `None`。
-    DraftLoad { session_id: String },
+    DraftLoad {
+        /// 会话标识。
+        session_id: String,
+    },
     /// 清空会话草稿（T442／FR-813）：显式动作，返回是否确实删除。
-    DraftClear { session_id: String },
+    DraftClear {
+        /// 会话标识。
+        session_id: String,
+    },
     /// 保存 GUI 分屏布局（T443／FR-814）：窗格数、焦点、会话与宽度（万分比，避免浮点入命令）。
     LayoutSave {
+        /// 窗格数。
         pane_count: u8,
+        /// 焦点窗格索引。
         focus: u8,
+        /// 各窗格会话标识。
         sessions: Vec<Option<String>>,
+        /// 各窗格宽度（万分比）。
         widths: Vec<u16>,
     },
     /// 读取 GUI 分屏布局（T443／FR-814）；未保存返回 `None`。
     LayoutLoad,
     /// 读取会话文件变更摘要（T442／G2-03；前像表聚合，有界）。
-    FileChanges { session_id: String, limit: usize },
+    FileChanges {
+        /// 会话标识。
+        session_id: String,
+        /// 命中上限。
+        limit: usize,
+    },
     /// 读取会话当前待办（T462／FR-832；最近一次整表快照，有界）。
-    Todos { session_id: String },
+    Todos {
+        /// 会话标识。
+        session_id: String,
+    },
     /// 设置或替换会话目标（T447／FR-818）：空命令由应用层显式提示，不创建普通提示。
     /// `verify` 可随目标一并设置验证命令（ADR-122 §2.1），`None` 表示不带验证门。
     GoalSet {
+        /// 会话标识。
         session_id: String,
+        /// 目标正文。
         text: String,
+        /// 验证命令（`None`＝不带验证门）。
         verify: Option<String>,
     },
     /// 单独设／改会话目标的验证命令（T447／FR-818／ADR-122 §2.1）。
-    GoalVerifySet { session_id: String, command: String },
+    GoalVerifySet {
+        /// 会话标识。
+        session_id: String,
+        /// 验证命令。
+        command: String,
+    },
     /// 恢复既有会话目标（T447／FR-818）。
-    GoalResume { session_id: String },
+    GoalResume {
+        /// 会话标识。
+        session_id: String,
+    },
     /// 删除会话：`confirm = false` 为预览（不写库、无执行审计），`true` 才删除。
     SessionDelete {
+        /// 会话标识。
         session_id: String,
+        /// 是否执行（`false`＝预览）。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 重试任务。
-    TaskRetry { task_id: String, now_ms: u64 },
+    TaskRetry {
+        /// 任务标识。
+        task_id: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 中止任务。
-    TaskAbort { task_id: String, now_ms: u64 },
+    TaskAbort {
+        /// 任务标识。
+        task_id: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 清理预览：按“早于 cutoff”冻结清单，不写库。
-    PurgePreview { before_ms: i64, now_ms: u64 },
+    PurgePreview {
+        /// 冻结早于此时刻的清单（毫秒）。
+        before_ms: i64,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 清理执行：`confirm = false` 一律拒绝（破坏性命令无预览不执行）。
     PurgeExecute {
+        /// 冻结早于此时刻的清单（毫秒）。
         before_ms: i64,
+        /// 是否执行。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 列出本地审批规则（z.C.014／FR-751；设置页／TUI 展示，按工具名升序）。
     ApprovalRulesList,
     /// 撤销一条本地审批规则（T258／FR-751；设置页可撤销“记住规则”写下的 allow／deny）。
-    ApprovalRuleRevoke { tool: String, now_ms: u64 },
+    ApprovalRuleRevoke {
+        /// 工具稳定名。
+        tool: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 分叉会话（T391／FR-769／ADR-065）：在 turn 结束边界复制对话历史前缀到新会话。
     SessionFork {
+        /// 源会话标识。
         source_session: String,
+        /// 分叉点事件序号（`at_seq`）。
         at_seq: i64,
+        /// 新会话标题。
         title: Option<String>,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 回退对话到 turn 边界（T391／FR-775／ADR-068）：只落边界，不删事件。
-    SessionRewind { session_id: String, to_seq: i64 },
+    SessionRewind {
+        /// 会话标识。
+        session_id: String,
+        /// 回退目标事件序号（`to_seq`）。
+        to_seq: i64,
+    },
     /// 检索会话内容（z.M.080／FR-780）：只读，最新命中优先、条数有界。
     SessionSearch {
+        /// 会话标识。
         session_id: String,
+        /// 检索词。
         needle: String,
+        /// 命中上限。
         limit: usize,
     },
     /// 恢复文件前像（T391／FR-776／ADR-068；破坏族）：`confirm = false` 为预览，
     /// `true` 才写回工作区并审计。`workspace` 由装配根注入（恢复写的是工作区文件）。
     SessionRestore {
+        /// 会话标识。
         session_id: String,
+        /// 执行标识（前像所属轮次）。
         exec_id: String,
+        /// 工作区根（注入）。
         workspace: std::path::PathBuf,
+        /// 是否执行（`false`＝预览）。
         confirm: bool,
     },
     /// 暂存／取消暂存工作区路径（T465／FR-835；可逆写面）：路径在校验后按行进 stdin，
     /// 审计先于执行。`workspace` 由执行器注入（工作区相对路径的解析根）。
     GitStage {
+        /// 工作区相对路径列表。
         paths: Vec<String>,
+        /// `true`＝暂存，`false`＝取消暂存。
         stage: bool,
+        /// 工作区根（注入）。
         workspace: std::path::PathBuf,
     },
     /// 提交已暂存变更（T465／FR-835；确认写面）：`confirm = false` 只校验并预览，
     /// `true` 才审计并执行。`workspace` 由执行器注入。
     GitCommit {
+        /// 提交信息。
         message: String,
+        /// 工作区根（注入）。
         workspace: std::path::PathBuf,
+        /// 是否执行（`false`＝预览）。
         confirm: bool,
     },
     /// 切换计划模式（T391／FR-774／ADR-067）：软引导，不经审批，落 `PlanModeChanged`。
-    SessionPlanSet { session_id: String, active: bool },
+    SessionPlanSet {
+        /// 会话标识。
+        session_id: String,
+        /// 目标计划模式态。
+        active: bool,
+    },
     /// 切换权限模式（T442／FR-813／ADR-064 修订）：用户即决策者，落
     /// `PermissionModeChanged`；`yolo` 自动批准 `ask` 规则、`deny` 仍拒绝。
-    SessionPermissionModeSet { session_id: String, mode: String },
+    SessionPermissionModeSet {
+        /// 会话标识。
+        session_id: String,
+        /// 权限模式名。
+        mode: String,
+    },
     /// 启用运行时（T406／FR-800）：审计由 `runtime_mgmt::enable` 落表。
-    RuntimeEnable { name: String, now_ms: u64 },
+    RuntimeEnable {
+        /// 运行时名。
+        name: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 停用运行时（T406／FR-800）：可撤销，审计由 `runtime_mgmt::disable` 落表。
-    RuntimeDisable { name: String, now_ms: u64 },
+    RuntimeDisable {
+        /// 运行时名。
+        name: String,
+        /// 命令时点（毫秒；调用方时钟注入）。
+        now_ms: u64,
+    },
     /// 登记本地 payload 安装（T406／FR-800）：仅本地文件哈希比对，不联网；
     /// `payload` 为本地路径，装配根可覆写为工作区内路径。
     RuntimeInstall {
+        /// 运行时名。
         name: String,
+        /// 版本标识。
         version: String,
+        /// 本地文件哈希。
         hash: String,
+        /// 本地 payload 路径。
         payload: std::path::PathBuf,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 写入/记住一条工具审批规则（ADR-092／FR-800 批 3）：`rule` 仅 Allow/Deny，
     /// Web `POST /api/approvals/rules` 同口径（拒绝 Ask）；审计由 app 落表。
     ApprovalRuleWrite {
+        /// 工具稳定名。
         tool: String,
+        /// 规则（Allow／Deny）。
         rule: ApprovalRule,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 导出会话事件（ADR-092／FR-800 批 3）：有界分页，脱敏口径与 CUI/Web 同构；
     /// GUI 侧以文本呈现＋手动保存（无原生保存对话框依赖，见 ADR-092 登记）。
     EventsExport {
+        /// 会话标识。
         session_id: String,
+        /// 起始事件序号（含）。
         after_seq: i64,
+        /// 命中上限。
         limit: usize,
+        /// 追踪级别。
         level: TraceLevel,
     },
     /// 证书库写操作（ADR-092／FR-800 批 3，ADR-040 决策 4 修订）：5 个子动作，
@@ -201,33 +337,49 @@ pub enum FrontendCommand {
 pub enum CertWriteAction {
     /// 设置出站信任／入站档位；`confirm` 对入站 off（降档）必填。
     SetModes {
+        /// 出站信任档位。
         outbound: TrustMode,
+        /// 入站档位。
         inbound: InboundMode,
+        /// 是否确认降档（入站 off 必填）。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 写入 CA 证书 PEM；写空内置 CA（降档）须 `confirm`。
     WriteCa {
+        /// CA 种类（内置／自定义）。
         kind: crate::cert::CaKind,
+        /// CA 证书 PEM（私钥材料不在此帧）。
         pem: String,
+        /// 是否确认降档。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 重置 CA 为内置副本（不要求 confirm，Web 同口径）。
     ResetCa {
+        /// CA 种类（内置／自定义）。
         kind: crate::cert::CaKind,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 上传外部服务端证书＋未加密私钥；`confirm` 必填（降档／敏感）。
     WriteServer {
+        /// 服务端证书 PEM。
         cert_pem: String,
+        /// 未加密服务端私钥 PEM。
         key_pem: String,
+        /// 是否确认降档／敏感写。
         confirm: bool,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
     /// 重新生成自签服务端证书（SAN 列表）。
     RegenerateServer {
+        /// 必需 SAN 列表。
         required_sans: Vec<String>,
+        /// 命令时点（毫秒；调用方时钟注入）。
         now_ms: u64,
     },
 }
@@ -275,7 +427,10 @@ pub enum CommandOutcome {
     /// 前像恢复预览（`confirm = false`；不写工作区、不审计）。
     PreimageRestorePreview(Vec<whcode_store::preimage::PreimageRow>),
     /// 前像恢复执行结果（路径 → 动作，FR-776）。
-    PreimageRestored { results: Vec<(String, String)> },
+    PreimageRestored {
+        /// 恢复结果（路径 → 动作）。
+        results: Vec<(String, String)>,
+    },
     /// 工作区暂存／取消暂存结果（T465／FR-835）。
     GitStaged(crate::workspace::StageOutcome),
     /// 工作区提交结果（T465／FR-835；`committed = false` 表示只预览）。
@@ -288,7 +443,9 @@ pub enum CommandOutcome {
     Goal(crate::GoalView),
     /// 会话草稿结果（T442／FR-813；`body = None` 表示保存／清空已执行或没有草稿）。
     Draft {
+        /// 会话标识。
         session_id: String,
+        /// 草稿正文（`None`＝无草稿）。
         body: Option<String>,
     },
     /// GUI 分屏布局结果（T443／FR-814）。
@@ -300,7 +457,12 @@ pub enum CommandOutcome {
     /// 运行时管理结果（T406／FR-800；声明＋探测状态合并）。
     RuntimeStatus(crate::runtime_mgmt::RuntimeStatusView),
     /// 审批规则写入结果（T407／FR-800）。
-    ApprovalRuleWritten { tool: String, rule: ApprovalRule },
+    ApprovalRuleWritten {
+        /// 工具稳定名。
+        tool: String,
+        /// 写入的规则（Allow／Deny）。
+        rule: ApprovalRule,
+    },
     /// 事件导出结果（T407／FR-800；有界、脱敏）。
     EventsExported(crate::EventsExport),
     /// 证书写操作结果（T407／FR-800；`TlsStatus` 不含私钥内容；Box 避免大枚举变体）。

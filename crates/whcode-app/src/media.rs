@@ -60,15 +60,32 @@ impl ImageKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AttachmentError {
     /// 空附件。
-    Empty { index: usize },
+    Empty {
+        /// 附件序号。
+        index: usize,
+    },
     /// 类型不在闭集（魔数不匹配）。
-    UnsupportedType { index: usize },
+    UnsupportedType {
+        /// 附件序号。
+        index: usize,
+    },
     /// 单件超过 [`MAX_ATTACHMENT_BYTES`]。
-    TooLarge { index: usize, bytes: usize },
+    TooLarge {
+        /// 附件序号。
+        index: usize,
+        /// 实际字节数。
+        bytes: usize,
+    },
     /// 总量超过 [`MAX_TOTAL_ATTACHMENT_BYTES`]。
-    TotalTooLarge { bytes: usize },
+    TotalTooLarge {
+        /// 实际总字节数。
+        bytes: usize,
+    },
     /// 数量超过 [`MAX_ATTACHMENTS`]。
-    TooMany { count: usize },
+    TooMany {
+        /// 实际数量。
+        count: usize,
+    },
     /// 路径越出工作区（含 `..` 或非工作区绝对路径）。
     PathOutsideWorkspace,
     /// 读取失败（不存在、无权限等）。

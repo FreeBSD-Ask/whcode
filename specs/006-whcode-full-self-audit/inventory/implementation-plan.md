@@ -113,6 +113,11 @@
   （`TerminalPalette` 八色、spec 圆角／字号／间距档／Elevation／侧栏与内容宽度）并启用 lint；
   `cargo rustc --lib -- -W missing_docs` 为 0。**累计 12／15 个 lib crate 启用**，剩余
   app（122）、ssh（171）、gui（2，待并行拆分）。
+- **已落地批次四（2026-12-28）**：whcode-app 补齐 122 处公开项文档（`commands.rs` 107 处字段：
+  `FrontendCommand`／`CertWriteAction`／`CommandOutcome`；`media.rs` 5 组枚举字段；
+  `preimage.rs`／`diff_fold.rs` 字段；`webhooks.rs` 常量文档归位；`context.rs`
+  `load_context` 文档；`compaction.rs` `model` 字段）并启用 lint；实测 0 告警。
+  **累计 13／15 个 lib crate 启用**，剩余 ssh（171）、gui（2，待并行拆分）。
 
 ## 6. SA-013 未完成 Check 收敛
 

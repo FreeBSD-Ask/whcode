@@ -29,10 +29,10 @@ use crate::authz::{Actor, Capability, Policy, require};
 /// 配置文件相对工作区的路径。
 pub const CONFIG_RELATIVE_PATH: &str = ".whcode/webhooks.json";
 
-/// 端点数量上限。
 /// 配置文件字节上限（CWE-502：反序列化输入必须有界）。
 pub const MAX_CONFIG_BYTES: usize = 256 * 1024;
 
+/// 端点数量上限。
 pub const MAX_ENDPOINTS: usize = 8;
 
 /// 端点名与凭据环境变量名的字符上限。

@@ -156,6 +156,11 @@ fn message_to_llm(message: &whcode_store::MessageRow) -> LlmMessage {
     }
 }
 
+/// 按预算有界加载会话上下文（见模块文档）；缺预算／无历史返回空四元组（正确的空）。
+///
+/// # Errors
+///
+/// 权限拒绝、预算越界或查询失败时返回 [`WhError`]。
 pub fn load_context(
     conn: &Connection,
     policy: &dyn Policy,

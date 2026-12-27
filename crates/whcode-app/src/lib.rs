@@ -27,6 +27,8 @@
 //!
 //! SDD 门禁编排见模块文档与 `docs/matrices/`；能力清单由 [`surface`] 单一登记。
 
+#![warn(missing_docs)]
+
 pub mod approval;
 pub mod approval_rules;
 pub mod attachments;

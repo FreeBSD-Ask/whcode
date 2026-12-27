@@ -104,6 +104,11 @@
 - **SA-011 第三批（2026-12-28）**：whcode-domain 补 27 处公开项文档（`theme_tokens.rs`）并启用
   lint，实测为 0 告警；`clippy --all-targets -D warnings` 零告警。**累计 12／15 个 lib crate 启用**，
   剩余 app（122）、ssh（171）、gui（2，待并行拆分）。
+- **SA-011 第四批（2026-12-28）**：whcode-app 补 122 处公开项文档（commands.rs 107 字段、
+  media.rs 5 组枚举字段、preimage.rs／diff_fold.rs 字段、webhooks.rs 常量归位、context.rs
+  `load_context`、compaction.rs `model`）并启用 lint；`cargo rustc --lib -- -W missing_docs`
+  为 0、`clippy --all-targets -D warnings` 零告警。**累计 13／15 个 lib crate 启用**，
+  剩余 ssh（171）、gui（2，待并行拆分）。
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。

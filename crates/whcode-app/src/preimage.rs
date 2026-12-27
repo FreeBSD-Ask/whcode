@@ -22,9 +22,19 @@ pub enum PreimageCapture {
     /// 新建文件：改前不存在。
     Absent,
     /// 有内容（`size` 为原始大小）。
-    Content { size: i64, text: String },
+    Content {
+        /// 原始内容字节数。
+        size: i64,
+        /// 原文（UTF-8 文本）。
+        text: String,
+    },
     /// 显式跳过（`too_large`／`not_utf8`；只登记原因，不存内容）。
-    Skipped { size: i64, reason: &'static str },
+    Skipped {
+        /// 原始内容字节数。
+        size: i64,
+        /// 跳过原因。
+        reason: &'static str,
+    },
 }
 
 /// 抓取前像：目标存在且是常规文件、内容 ≤ 上限且为 UTF-8 时返回 `Content`；
