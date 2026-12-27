@@ -138,6 +138,14 @@
 - **未达成**：独立用量面板与图表（GUI／TUI 专属视图、Web 面板）、i18n 文案；CI 未实跑。
 - **回退**：删除两处 `usage`／`usage_error` 键与 app `totals` 即恢复。
 
+### 回归基线（2026-12-27，ZR-012 收口前取证）
+
+- **命令**：`cargo test --locked -q -p whcode-store -p whcode-tools -p whcode-cui -p whcode-web
+  -p whcode-app --lib`
+- **结果**：五个受影响 crate 全绿，合计 1110 项（608／31／252／97／122，按 cargo 输出顺序）；
+  0 失败、0 忽略。配合各批次 clippy `-D warnings` 与 fmt 检查，构成 P1 增量的回归基线。
+- **口径**：本地运行只作复现（ADR-037）；CI 未实跑，验收结论仍以 CI 为准。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
