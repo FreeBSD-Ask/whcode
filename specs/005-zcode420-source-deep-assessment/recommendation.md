@@ -292,6 +292,8 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   PO；GUI／TUI 专属视图与 `z.E.024` 的 `applies` 补登未做。
   安全补正（2026-12-27）：`totals`／`usage_report` 补 `Capability::SessionRead` 判定
   （与 `load_context` 同口径），负向测试覆盖，Web／CUI 调用点同传 `policy`＋`actor`。
+  增量四-b（2026-12-27）：TUI／GUI 顶栏徽标（`store_source.rs` 的 `context_summary`）
+  追加 `summary.context_usage` 段，16 套目录与 PO 同步；两端共用同一字符串，渲染不动。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-007（TO，P1）桌面外壳能力净室复刻

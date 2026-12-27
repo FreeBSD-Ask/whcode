@@ -190,6 +190,19 @@
   等历史“九件”文案未改（归 ZR-012 文档扫尾）；004 不需新增登记行（登记表只登记工具搜索
   面，工具清单由 001 `tool-catalogue.md` 承载）；CI 未实跑。
 
+### REC-006 增量四-b：TUI／GUI 顶栏徽标显示用量（2026-12-27）
+
+- **落点**：`crates/whcode-bin/src/store_source.rs`（`context_summary` 追加
+  `summary.context_usage` 段；StoreViewSource 已持 `policy`／`actor`，先过
+  `SessionRead` 判定，读取失败不追加）；16 个 `.properties` 与 16 个 PO（`i18n-po` 同步）；
+  该文件两处断言同步。
+- **口径**：TUI（`refresh_context_badge`）与 GUI（`context_summary`）共用同一字符串，
+  只需改生成点一处；读取失败不伪造数值。
+- **证据（2026-12-27 主会话复核）**：`whcode-bin --bins context` 3 项通过；
+  `whcode-domain --lib i18n` 17 项、`i18n-po --check` 同步；`clippy -D warnings`（bin）；
+  `eol`、`docs-style` 通过。
+- **未达成**：`z.E.024` 的 `applies` 补登（留 ZR-010）；独立用量面板（非徽标）未做。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

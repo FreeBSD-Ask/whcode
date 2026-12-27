@@ -2003,6 +2003,9 @@ msgstr "· آخری درخواست کیش رپورٹ نہیں"
 msgid "summary.context_truncated"
 msgstr "· کاٹنے کی وجہ: {reason}"
 
+msgid "summary.context_usage"
+msgstr "استعمال: {turns} مراحل · {model_requests} درخواستیں · {input_tokens}/{output_tokens} ٹوکن · کیش {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "سیشن {session} · ٹاسک {total} · کامیاب {pass} / ناکام {fail} / غیر آزمودہ {untested}{truncated}"
 

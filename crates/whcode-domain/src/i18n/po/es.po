@@ -2003,6 +2003,9 @@ msgstr "· caché de la última solicitud no informado"
 msgid "summary.context_truncated"
 msgstr "· truncado: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Uso: {turns} turnos · {model_requests} solicitudes · {input_tokens}/{output_tokens} tokens · caché {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Sesión {session} · tareas {total} · superadas {pass} / fallidas {fail} / sin probar {untested}{truncated}"
 

@@ -2003,6 +2003,9 @@ msgstr "· son istekte önbellek isabeti rapor edilmedi"
 msgid "summary.context_truncated"
 msgstr "· kırpıldı: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Kullanım: {turns} tur · {model_requests} istek · {input_tokens}/{output_tokens} token · önbellek {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Oturum {session} · görevler {total} · geçen {pass} / kalan {fail} / test edilmeyen {untested}{truncated}"
 

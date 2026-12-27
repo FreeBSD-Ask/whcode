@@ -2003,6 +2003,9 @@ msgstr "· 最近一次请求缓存未报告"
 msgid "summary.context_truncated"
 msgstr "· 截断原因 {reason}"
 
+msgid "summary.context_usage"
+msgstr "用量 {turns} 轮 · {model_requests} 次请求 · {input_tokens}/{output_tokens} tokens · 缓存 {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "会话 {session} · 任务 {total} · 通过 {pass} / 失败 {fail} / 未测 {untested}{truncated}"
 

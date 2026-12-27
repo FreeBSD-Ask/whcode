@@ -2003,6 +2003,9 @@ msgstr "· 마지막 요청 캐시 미보고"
 msgid "summary.context_truncated"
 msgstr "· 잘림 사유: {reason}"
 
+msgid "summary.context_usage"
+msgstr "사용량 {turns} 턴 · {model_requests} 요청 · {input_tokens}/{output_tokens} 토큰 · 캐시 {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "세션 {session} · 작업 {total} · 통과 {pass} / 실패 {fail} / 미검증 {untested}{truncated}"
 

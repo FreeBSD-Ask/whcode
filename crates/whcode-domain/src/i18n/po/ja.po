@@ -2003,6 +2003,9 @@ msgstr "· 直近のリクエストのキャッシュ命中率は報告なし"
 msgid "summary.context_truncated"
 msgstr "· 打ち切り理由 {reason}"
 
+msgid "summary.context_usage"
+msgstr "使用量 {turns} ターン · {model_requests} リクエスト · {input_tokens}/{output_tokens} トークン · キャッシュ {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "セッション {session} · タスク {total} · 合格 {pass} / 不合格 {fail} / 未検証 {untested}{truncated}"
 

@@ -2003,6 +2003,9 @@ msgstr "· cache permintaan terakhir tidak dilaporkan"
 msgid "summary.context_truncated"
 msgstr "· dipotong: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Penggunaan: {turns} giliran · {model_requests} permintaan · {input_tokens}/{output_tokens} token · cache {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Sesi {session} · tugas {total} · lulus {pass} / gagal {fail} / belum diuji {untested}{truncated}"
 

@@ -2003,6 +2003,9 @@ msgstr "· अंतिम अनुरोध कैश रिपोर्ट �
 msgid "summary.context_truncated"
 msgstr "· काटा गया: {reason}"
 
+msgid "summary.context_usage"
+msgstr "उपयोग: {turns} चरण · {model_requests} अनुरोध · {input_tokens}/{output_tokens} टोकन · कैश {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "सत्र {session} · कार्य {total} · सफल {pass} / विफल {fail} / बिना जाँच {untested}{truncated}"
 

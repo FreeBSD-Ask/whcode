@@ -2003,6 +2003,9 @@ msgstr "· cache de la dernière requête non signalé"
 msgid "summary.context_truncated"
 msgstr "· tronqué : {reason}"
 
+msgid "summary.context_usage"
+msgstr "Utilisation : {turns} tours · {model_requests} requêtes · {input_tokens}/{output_tokens} jetons · cache {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Session {session} · tâches {total} · réussies {pass} / échouées {fail} / non testées {untested}{truncated}"
 

@@ -294,6 +294,29 @@ impl StoreViewSource {
                 ("truncated", &truncated),
             ],
         );
+        // 用量合计（REC-006 增量四-b）：与 Web 上下文视图同源（`whcode_app::usage::totals`，
+        // 先过 SessionRead 判定）；读取失败不追加（不伪造数值，也不隐瞒已成功的徽标）。
+        if let Ok(usage) = whcode_app::usage::totals(
+            &self.conn.lock_or_recover(),
+            &self.policy,
+            &self.actor,
+            session,
+        ) {
+            let segment = self.texts.resolve_fmt(
+                "summary.context_usage",
+                &[
+                    ("turns", &usage.turns.to_string()),
+                    ("model_requests", &usage.model_requests.to_string()),
+                    ("input_tokens", &usage.input_tokens.to_string()),
+                    ("output_tokens", &usage.output_tokens.to_string()),
+                    (
+                        "cached_prompt_tokens",
+                        &usage.cached_prompt_tokens.to_string(),
+                    ),
+                ],
+            );
+            snapshot.context_summary = format!("{} · {}", snapshot.context_summary, segment);
+        }
         // 三档能力等级在 UI 可见（FR-702、Check 101）：界面路径不探测子进程，只展示声明。
         let runtimes = crate::runtimes::summary(false);
         snapshot.summary = format!(
@@ -968,7 +991,7 @@ mod tests {
         );
         assert_eq!(
             snapshot.context_summary,
-            "上下文 300/4096 token · 最近一次请求缓存命中 75.0%（150/200）",
+            "上下文 300/4096 token · 最近一次请求缓存命中 75.0%（150/200） · 用量 0 轮 · 0 次请求 · 0/0 tokens · 缓存 0",
             "徽标必须同源带出已用／预算与缓存命中（z.E.023／FR-816）"
         );
 
@@ -986,7 +1009,8 @@ mod tests {
         );
         let snapshot = no_cache.snapshot(ViewId::Context, Some("S-N"));
         assert_eq!(
-            snapshot.context_summary, "上下文 0/4096 token · 最近一次请求缓存未报告",
+            snapshot.context_summary,
+            "上下文 0/4096 token · 最近一次请求缓存未报告 · 用量 0 轮 · 0 次请求 · 0/0 tokens · 缓存 0",
             "无锚点时缓存命中显式未报告（缺省不伪造 0%）"
         );
     }

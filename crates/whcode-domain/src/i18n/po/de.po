@@ -2003,6 +2003,9 @@ msgstr "· Cache-Treffer der letzten Anfrage nicht gemeldet"
 msgid "summary.context_truncated"
 msgstr "· gekürzt: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Nutzung: {turns} Züge · {model_requests} Anfragen · {input_tokens}/{output_tokens} Token · Cache {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Sitzung {session} · Aufgaben {total} · bestanden {pass} / fehlgeschlagen {fail} / ungetestet {untested}{truncated}"
 

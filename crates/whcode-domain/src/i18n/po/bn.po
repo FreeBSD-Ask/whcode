@@ -2003,6 +2003,9 @@ msgstr "· সর্বশেষ অনুরোধ ক্যাশ রিপো
 msgid "summary.context_truncated"
 msgstr "· কাটা হয়েছে: {reason}"
 
+msgid "summary.context_usage"
+msgstr "ব্যবহার: {turns} ধাপ · {model_requests} অনুরোধ · {input_tokens}/{output_tokens} টোকেন · ক্যাশ {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "সেশন {session} · কাজ {total} · পাস {pass} / ব্যর্থ {fail} / পরীক্ষিত নয় {untested}{truncated}"
 

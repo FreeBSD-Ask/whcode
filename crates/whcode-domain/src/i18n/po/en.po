@@ -2003,6 +2003,9 @@ msgstr "· last request cache not reported"
 msgid "summary.context_truncated"
 msgstr "· truncated: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Usage {turns} turns · {model_requests} requests · {input_tokens}/{output_tokens} tokens · cached {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Session {session} · tasks {total} · pass {pass} / fail {fail} / untested {untested}{truncated}"
 

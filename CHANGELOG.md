@@ -35,7 +35,7 @@
     （事实源是 `events`，不物化、无写通点，可重放）；`whcode-store::usage` 四个有界读取
     入口；`whcode_app::usage::usage_report` 四端同源映射与 `GET /api/usage` 只读端点
     （合计＋最近 turn，有界，缺参显式报错）。视图不计数 `TABLE_COUNT`、不随导出迁移、
-    不进入清理清单；Web 上下文面板同步显示用量合计（16 套目录）。
+    不进入清理清单；Web 上下文面板与 TUI／GUI 顶栏徽标同步显示用量合计（16 套目录）。
   - **命令只读分级**：`whcode-tools::command_risk` 三级分类（只读／工作区写／未识别）——
     `git` 按子命令细分、借旗标启动他者判未识别；结果只进审批 `display_reason`，
     **不改变** ADR-070 的审批姿态（放宽须用户批准 + ADR）。

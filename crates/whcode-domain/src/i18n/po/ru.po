@@ -2003,6 +2003,9 @@ msgstr "· попадание в кэш последнего запроса не
 msgid "summary.context_truncated"
 msgstr "· причина усечения: {reason}"
 
+msgid "summary.context_usage"
+msgstr "Использование: {turns} ходов · {model_requests} запросов · {input_tokens}/{output_tokens} токенов · кэш {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "Сессия {session} · задач {total} · пройдено {pass} / провалено {fail} / не проверено {untested}{truncated}"
 

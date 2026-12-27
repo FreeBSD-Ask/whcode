@@ -2003,6 +2003,9 @@ msgstr "· لم يتم الإبلاغ عن ذاكرة التخزين المؤق�
 msgid "summary.context_truncated"
 msgstr "· مقطوع: {reason}"
 
+msgid "summary.context_usage"
+msgstr "الاستخدام: {turns} دورات · {model_requests} طلبات · {input_tokens}/{output_tokens} رموز · مخبأ {cached_prompt_tokens}"
+
 msgid "summary.diff"
 msgstr "الجلسة {session} · المهام {total} · ناجحة {pass} / فاشلة {fail} / غير مختبرة {untested}{truncated}"
 
