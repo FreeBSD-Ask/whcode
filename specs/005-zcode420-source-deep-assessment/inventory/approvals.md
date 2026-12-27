@@ -141,6 +141,9 @@
   可观察面，但改动 `applies` 会改动 004 账本格数与统计，须由 ZR-010 按其账本流程补登并
   同步 counts；本批不越权改 004 账本。
 - **回退**：删除两处 `usage`／`usage_error` 键与 app `totals` 即恢复。
+- **安全复核（2026-12-27，自查补正）**：`totals`／`usage_report` 初版没有权限判定，
+  与 `load_context` 的 `Capability::SessionRead` 口径不一致；已补 `require(...)` 并加负向
+  测试（弱 actor 读取即拒绝），Web／CUI 调用点同步传 `policy`＋`actor`。
 
 ### 回归基线（2026-12-27，ZR-012 收口前取证）
 

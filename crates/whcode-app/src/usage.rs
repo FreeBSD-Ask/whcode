@@ -9,7 +9,10 @@
 
 use duckdb::Connection;
 use whcode_domain::WhError;
-use whcode_store::{TurnUsage, UsageTotals};
+use whcode_store::TurnUsage;
+
+use crate::authz::require;
+use crate::{Actor, Capability, Policy};
 
 /// 默认返回的 turn 行数（面板首屏）。
 pub const DEFAULT_USAGE_TURNS: usize = 20;
@@ -87,10 +90,19 @@ fn map_turn(turn: TurnUsage) -> UsageTurnView {
 
 /// 读取会话用量合计（上下文视图等只需合计的调用方使用）。
 ///
+/// 与 `load_context` 同口径：先要求 [`Capability::SessionRead`]——只读数据也必须过
+/// 权限判定，不得因“只是统计”而旁路（0 信任）。
+///
 /// # Errors
 ///
-/// 查询失败返回 `io_error`（不含事件正文）。
-pub fn totals(conn: &Connection, session_id: &str) -> Result<UsageTotalsView, WhError> {
+/// 权限拒绝返回 `permission_denied`；查询失败返回 `io_error`（不含事件正文）。
+pub fn totals(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session_id: &str,
+) -> Result<UsageTotalsView, WhError> {
+    require(policy, actor, Capability::SessionRead)?;
     let totals = whcode_store::load_usage_totals(conn, session_id)?;
     Ok(UsageTotalsView {
         turns: totals.turns,
@@ -112,17 +124,19 @@ pub fn totals(conn: &Connection, session_id: &str) -> Result<UsageTotalsView, Wh
 /// 查询失败返回 `io_error`（不含事件正文）。
 pub fn usage_report(
     conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
     session_id: &str,
     limit: usize,
 ) -> Result<UsageReport, WhError> {
-    let UsageTotals {
+    let UsageTotalsView {
         turns,
         model_requests,
         tool_calls,
         input_tokens,
         output_tokens,
         cached_prompt_tokens,
-    } = whcode_store::load_usage_totals(conn, session_id)?;
+    } = totals(conn, policy, actor, session_id)?;
     let rows = whcode_store::load_turn_usage(conn, session_id, limit)?;
     Ok(UsageReport {
         session_id: session_id.to_string(),
@@ -210,7 +224,9 @@ mod tests {
             r#"{"kind":"TurnFinished","turn_id":"T-1","termination_reason":"model_finished","iterations":1}"#,
             4_000,
         );
-        let report = usage_report(&conn, "S-1", 10).expect("报告");
+        let policy = crate::DefaultPolicy;
+        let actor = crate::actor_with_all_capabilities("usage-test");
+        let report = usage_report(&conn, &policy, &actor, "S-1", 10).expect("报告");
         assert_eq!(report.session_id, "S-1");
         assert_eq!(report.totals.turns, 1);
         assert_eq!(report.totals.model_requests, 1);
@@ -225,12 +241,26 @@ mod tests {
     #[test]
     fn unknown_session_is_empty_report_not_error() {
         let conn = migrated();
-        let report = usage_report(&conn, "S-none", 10).expect("报告");
+        let policy = crate::DefaultPolicy;
+        let actor = crate::actor_with_all_capabilities("usage-test");
+        let report = usage_report(&conn, &policy, &actor, "S-none", 10).expect("报告");
         assert_eq!(report.totals, UsageTotalsView::default());
         assert!(report.turns.is_empty());
         assert_eq!(
-            totals(&conn, "S-none").expect("合计"),
+            totals(&conn, &policy, &actor, "S-none").expect("合计"),
             UsageTotalsView::default()
         );
+    }
+
+    #[test]
+    fn usage_reads_require_session_read_capability() {
+        let conn = migrated();
+        let policy = crate::DefaultPolicy;
+        let weak = crate::Actor::new("weak", []);
+        assert!(
+            totals(&conn, &policy, &weak, "S-1").is_err(),
+            "只读用量也必须过 SessionRead 判定（不得因只是统计而旁路）"
+        );
+        assert!(usage_report(&conn, &policy, &weak, "S-1", 10).is_err());
     }
 }

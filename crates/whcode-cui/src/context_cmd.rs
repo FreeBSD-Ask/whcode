@@ -41,7 +41,7 @@ pub fn budget_view(
     };
     // 用量事实（REC-006／005）：会话级合计（只读投影，事实源 events）。读取失败与
     // “无用量”分开：usage_error 显式给出，usage 为零合计（不伪造、不报假错）。
-    let (usage, usage_error) = match whcode_app::usage::totals(conn, session_id) {
+    let (usage, usage_error) = match whcode_app::usage::totals(conn, policy, actor, session_id) {
         Ok(view) => (
             Some(json!({
                 "turns": view.turns,

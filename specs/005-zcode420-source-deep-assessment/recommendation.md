@@ -290,6 +290,8 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   增量四-a（2026-12-27）：Web 上下文面板 `#context-usage` 行渲染六字段合计，读取失败显式
   “未读取”；16 套目录同批加键（`web.context.usage`／`web.context.usage_unavailable`）并同步
   PO；GUI／TUI 专属视图与 `z.E.024` 的 `applies` 补登未做。
+  安全补正（2026-12-27）：`totals`／`usage_report` 补 `Capability::SessionRead` 判定
+  （与 `load_context` 同口径），负向测试覆盖，Web／CUI 调用点同传 `policy`＋`actor`。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-007（TO，P1）桌面外壳能力净室复刻
