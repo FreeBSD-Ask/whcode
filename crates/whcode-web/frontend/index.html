@@ -107,6 +107,9 @@
     </section>
     <section id="view-context" role="tabpanel" aria-labelledby="tab-context" tabindex="0" hidden>
       <div id="context-summary" class="meta-line"></div>
+      <!-- 用量合计（REC-006 增量四-a）：与 /api/context 的 usage／usage_error 同源；
+           读取失败或未读取显式标“未读取”，不把缺省当成零（信号链完备）。 -->
+      <output id="context-usage" class="meta-line" data-i18n="web.context.usage_unavailable">用量未读取</output>
       <ul id="context-list" class="rows"></ul>
     </section>
     <section id="view-diff" role="tabpanel" aria-labelledby="tab-diff" tabindex="0" hidden>

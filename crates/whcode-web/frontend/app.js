@@ -736,8 +736,12 @@ async function pollLoop() {
 async function loadContext() {
   const list = el("context-list");
   const summary = el("context-summary");
+  const usageLine = el("context-usage");
   if (!state.session) {
     summary.textContent = t("web.context.no_session", "未选择会话");
+    if (usageLine) {
+      usageLine.textContent = "";
+    }
     list.textContent = "";
     return;
   }
@@ -748,6 +752,27 @@ async function loadContext() {
     sources: (body.sources ?? []).join("、") || "-",
     truncated: body.truncated_reason ?? "-",
   });
+  // 用量合计（REC-006 增量四-a）：与 /api/context 的 usage／usage_error 同源投影。
+  // 读取失败与“无用量”分开：前者显式标“未读取”，不把缺省当成零合计（信号链完备）。
+  if (usageLine) {
+    if (body.usage_error != null) {
+      usageLine.textContent = t("web.context.usage_unavailable", "用量未读取");
+    } else {
+      const usage = body.usage ?? {};
+      usageLine.textContent = t(
+        "web.context.usage",
+        "用量：{turns} 轮 · {model_requests} 次请求 · {tool_calls} 次工具调用 · {input_tokens}/{output_tokens} tokens · 缓存 {cached_prompt_tokens}",
+        {
+          turns: usage.turns ?? 0,
+          model_requests: usage.model_requests ?? 0,
+          tool_calls: usage.tool_calls ?? 0,
+          input_tokens: usage.input_tokens ?? 0,
+          output_tokens: usage.output_tokens ?? 0,
+          cached_prompt_tokens: usage.cached_prompt_tokens ?? 0,
+        },
+      );
+    }
+  }
   const items = body.items ?? [];
   if (items.length === 0) {
     list.textContent = "";

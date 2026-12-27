@@ -2327,6 +2327,12 @@ msgstr "Ninguna sesión seleccionada"
 msgid "web.context.summary"
 msgstr "Presupuesto {consumed}/{budget} · orígenes {sources} · truncado {truncated}"
 
+msgid "web.context.usage"
+msgstr "Uso: {turns} turnos · {model_requests} solicitudes · {tool_calls} llamadas a herramientas · {input_tokens}/{output_tokens} tokens · {cached_prompt_tokens} en caché"
+
+msgid "web.context.usage_unavailable"
+msgstr "Uso no cargado"
+
 msgid "web.cursor"
 msgstr "Cursor {n}"
 

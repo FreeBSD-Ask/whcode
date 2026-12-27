@@ -2327,6 +2327,12 @@ msgstr "Сессия не выбрана"
 msgid "web.context.summary"
 msgstr "Бюджет {consumed}/{budget} · источников {sources} · усечено {truncated}"
 
+msgid "web.context.usage"
+msgstr "Использование: ходов {turns} · запросов {model_requests} · вызовов инструментов {tool_calls} · токенов {input_tokens}/{output_tokens} · из кэша {cached_prompt_tokens}"
+
+msgid "web.context.usage_unavailable"
+msgstr "Использование не загружено"
+
 msgid "web.cursor"
 msgstr "Курсор {n}"
 

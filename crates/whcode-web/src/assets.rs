@@ -639,6 +639,41 @@ mod tests {
         );
     }
 
+    /// 上下文面板用量合计（REC-006 增量四-a）：用量行必须经文本层声明键，
+    /// 由 `loadContext` 消费 `/api/context` 的 `usage`／`usage_error` 填充；
+    /// 读取失败显式标“未读取”，不把缺省当成零合计（信号链完备）。
+    #[test]
+    fn context_panel_shows_usage_totals() {
+        assert!(
+            INDEX_HTML.contains("id=\"context-usage\""),
+            "上下文面板缺少用量行元素"
+        );
+        assert!(
+            INDEX_HTML.contains("data-i18n=\"web.context.usage_unavailable\""),
+            "用量行初始文案必须走文本层"
+        );
+        // 六个整数占位符全部接线（缺一个就有一个数永不显示）。
+        for name in [
+            "usage.turns",
+            "usage.model_requests",
+            "usage.tool_calls",
+            "usage.input_tokens",
+            "usage.output_tokens",
+            "usage.cached_prompt_tokens",
+        ] {
+            assert!(APP_JS.contains(name), "上下文用量行未接线字段 {name}");
+        }
+        assert!(
+            APP_JS.contains("usage_error"),
+            "读取失败必须与无用量分开呈现，不得把缺省当零"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        for key in ["web.context.usage", "web.context.usage_unavailable"] {
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
+    }
+
     /// 注入点必须唯一：替换只发生一次，否则模板与渲染结果的对应关系不可判定。
     #[test]
     fn initial_view_marker_exists_exactly_once() {
