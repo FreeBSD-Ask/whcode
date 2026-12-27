@@ -100,3 +100,9 @@
   `docs/guides/evidence-states.md`；本 ADR 的枚举与语法不变。BH 的“分数天花板”明确不采纳，
   理由（假精度、诱导补证据、布尔判定已足够）与该文件的复审触发一并成文。门禁实现不变：
   `check_counts.py` 枚举校验仍为唯一程序判定。
+
+## 已知限制与失效条件
+
+
+- 已知限制：Check 证据态为七值（present／wired／exercised／outcome-supported／missing／unobserved／not-applicable）；标注须置于编号与冒号之后以免破坏门禁解析；判定由程序而非 LLM 代理作出；态标注与复核事实可能脱节。
+- 失效条件：态标注与复核事实脱节率抽样超过 10%，或标注维护显著拖慢复核节奏（须另立 ADR 退回二值加日期制）。
