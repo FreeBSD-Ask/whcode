@@ -50,5 +50,11 @@
 - **SA-007（2026-12-27）**：`CHANGELOG.md` 版本标记约定按发布事实改写；`artifacts/progress-review-2026-10-23.md`
   首段标注历史文档与失效绝对链接；`docs/guides/repository-layout.md` 新增 §5 文档生命周期
   （活跃／历史／归档与 guides 索引规则）。
-- **SA-002／005／006／008／010／011／013**：已批准，待各自实施批次（涉及代码拆分、
+- **SA-013（部分，2026-12-27）**：`specs/001-whcode-harness/checklist.md` 的 12 条迁移占位
+  （533／534／538—543／545／548／549／551，原文均带“冻结：迁移至 004-ZC-xxx”）由 `[missing]`
+  改为 `[not-applicable]`，保留迁移目标文字；`counts` 的 missing 18→6、not-applicable 12，
+  `traceability` 无断链、`coherence end --strict` 0 未登记反例。剩余 6 条（517／518／529／553／554／555）
+  中 529／553／554 已有本地取证、只缺 CI 运行号；517／518／555 与 004 的 9 条（ZC-017—025）
+  待各自批次。清单见 `local/audit-006/sa013-missing-checks.md`（不入库）。
+- **SA-002／005／006／008／010／011**：已批准，待各自实施批次（涉及代码拆分、
   账本回填、CI 重构与门禁 lint，须按 AGENTS §5 走 G0—G5 与正反测试）。

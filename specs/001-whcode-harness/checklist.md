@@ -2304,7 +2304,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `counts` 227／480／552、`traceability` 零断链、`coherence pre` 0 反例；移动远控与设备浏览器
   backend 登记不排期并写明理由。**未取得**：CI 回填。
 
-- [ ] Check 533: [missing] （2026-12-22 冻结：迁移至 004-ZC-011）V4 投影与会话摘要字段增量（FR-831／Task T461）：来源：
+- [ ] Check 533: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-011）V4 投影与会话摘要字段增量（FR-831／Task T461）：来源：
   `docs/v4-refactor/02-projection.md`、`docs/v4-refactor/10-protocol-spec.md`、
   `docs/v4-refactor/14-sessions-index.md`。判据：`latestFileChanges` 与
   `completedActivityCount` 有缺省语义且迟到旧轮不抢占新轮；`activeInputClientId` 仅执行中
@@ -2315,7 +2315,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   去重且 ≤32；4 项新测试与 21 项投影测试通过。**未取得**：`completedActivityCount`、
   `activeInputClientId`、`replacementKind`（WHCode 缺对应事件／命令）；故不勾选。
 
-- [ ] Check 534: [missing] （2026-12-22 冻结：迁移至 004-ZC-023）会话摘要四类胶囊（FR-832／Task T462）：来源：
+- [ ] Check 534: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-023）会话摘要四类胶囊（FR-832／Task T462）：来源：
   `docs/ui/chat-summary-panel.md`。判据：四类顺序固定为 Goal、Todo、Changes、后台活动且有内容才
   显示；Changes 只读最近有修改轮次、不读 Git 暂存区；活动胶囊按当前批次成功与失败计“已结束 N”，
   停止只在详情；桌面与手机消费同一 snapshot／delta。（来源：任务书 v6 TB-16；ADR-123）
@@ -2392,7 +2392,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   前端不直连库（`test_layering`）、app 504／gui 126／web 108／bin 203／tui 84／domain 92 全绿、
   16 套目录同步 PO。**未取得**：任务／项目二级顶栏（与任务同口径，随任务其余部分登记）；故勾选。
 
-- [ ] Check 538: [missing] （2026-12-22 冻结：迁移至 004-ZC-014）worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
+- [ ] Check 538: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-014）worktree 任务与设置页按设备管理（FR-836／Task T466）：来源：
   `docs/git/worktree.md`。判据：worktree 只是会话 cwd 且任务 key 取项目；按设备分组、删除异步且
   失败可重试；中断残留可判定；不支持 `managedWorktrees` 的设备入口禁用而非报错。（来源：任务书 v6 TB-17；ADR-123）
   **部分取证（2026-12-08）**：`whcode-app::worktree` 的 porcelain 解析（有界、未知键报错）、
@@ -2404,7 +2404,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/git/worktree.md` 登记限制。**未取得**：会话 cwd、设备分组与设置页、异步删除、
   能力缺失入口、真机 e2e；故不勾选。
 
-- [ ] Check 539: [missing] （2026-12-22 冻结：迁移至 004-ZC-025）远程项目导航五态与自动恢复（FR-837／Task T467）：来源：
+- [ ] Check 539: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-025）远程项目导航五态与自动恢复（FR-837／Task T467）：来源：
   `docs/remote/project-first-remote-navigation-spec.md`、`docs/remote/data-sync.md`。判据：五态
   可判定；断连进入重连中并记录原因；恢复按游标补齐、无重复无遗漏且可见位置保持；失败可重试、
   未知态显式标注。（来源：任务书 v6 TB-17；ADR-123／ADR-013）
@@ -2416,7 +2416,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   app remote 8、bin 存储 3、cui 32、frontend_parity 10 通过。
   **未取得**：SSH／Server 通道接线、项目行与五态图标、设置页设备管理、真实恢复 e2e；故不勾选。
 
-- [ ] Check 540: [missing] （2026-12-22 冻结：迁移至 004-ZC-021）供应商扩展（FR-838／Task T468）：来源：
+- [ ] Check 540: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-021）供应商扩展（FR-838／Task T468）：来源：
   `docs/builtin-provider-maintenance/gemini-4.md`、`glm-5-4.md`、`minimax-m4.md`、
   `tokenhub-aggregator.md`、`docs/coding-plan/overseas-credits-pack-prototype.md`。判据：目录条目
   与能力徽标一致、发送／切换／解析一致；TokenHub 与加油包默认关闭；凭据不入库、不进日志与
@@ -2426,7 +2426,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   则默认关闭、凭据只经环境变量且追踪 `redacted`。**未取得**：目录条目与能力徽标一致测试、
   发送／切换／解析一致测试（无内置目录）、两个 `api.type` 入口；故不勾选。
 
-- [ ] Check 541: [missing] （2026-12-22 冻结：迁移至 004-ZC-021）API Key 输入与思考档位 UI（FR-839／Task T469）：来源：
+- [ ] Check 541: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-021）API Key 输入与思考档位 UI（FR-839／Task T469）：来源：
   `docs/settings-model-provider-api-key-input.md`、`docs/composer-model-thinking.md`。判据：明文
   查看时任意缩放档位下全部字符可见、框高不低于 36px；错误文案不含密钥片段、密钥不入库与日志；
   档位按模型声明顺序选择、失效档位留空不补。（来源：任务书 v6 TB-18；ADR-123）
@@ -2451,7 +2451,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **未取得**：非 OpenAI 兼容协议档位形状、API Key 输入面（无控件、无掩码／明文查看与缩放
   测试）；故不勾选。
 
-- [ ] Check 542: [missing] （2026-12-22 冻结：迁移至 004-ZC-016）子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
+- [ ] Check 542: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-016）子代理内置模型覆盖与运行态（FR-840／Task T470）：来源：
   `docs/subagents-built-in-model-overrides.md`、`docs/subagent-session-directory.md`。判据：三态
   互斥且可恢复默认；Coding Plan 下 GLM-5.4／5.3 父模型切 GLM-5.3-Flash 并补最高档、Flash 缺失
   回退继承；parked 复用 running 加可选字段，lost 按父 runtime 登记表判定，不新增轮询。（来源：任务书 v6 TB-18；ADR-123）
@@ -2474,7 +2474,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `docs/subagent-session-directory.md` 已落（无独立目录，运行记录只在父运行时登记表）。
   **未取得**：事件镜像、会话目录与运行态接线；故不勾选。
 
-- [ ] Check 543: [missing] （2026-12-22 冻结：迁移至 004-ZC-018）技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
+- [ ] Check 543: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-018）技能扫描失败分级与 node-repl 裸引用提醒（FR-841／Task T471）：
   来源：`docs/skills-live-catalog.md`、`docs/mcp-stateless-node-repl.md`。判据：根目录失败记一条
   根级诊断且结果为空；条目失败跳过并记条目级警告、同根其余可用；ENOENT／ENOTDIR 不报诊断；
   已采纳同一诊断不重复记；裸引用只在 ReferenceError 匹配四个标识符时追加一次提醒。（来源：
@@ -2498,7 +2498,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   通过；i18n 2 键 13 套并同步 PO（`panel_texts_resolve_in_every_catalog` 通过）。**未取得**：
   GUI 侧异步执行接线；CI 回填。
 
-- [ ] Check 545: [missing] （2026-12-22 冻结：迁移至 004-ZC-034）浏览器扩展后端与本机 HTML 预览边界（FR-843／Task T473）：来源：
+- [ ] Check 545: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-034）浏览器扩展后端与本机 HTML 预览边界（FR-843／Task T473）：来源：
   `docs/browser-use/2026-11-18-chrome-extension-backend-spec.md`、`docs/browser-use/local-html-preview.md`。
   判据：扩展未授权不加载运行期组件；HTML 预览仅回环与白名单目录、超限拒绝；不新增内嵌浏览器壳
   依赖、进程与句柄不越预算。（来源：任务书 v6 TB-19；ADR-123／ADR-026／NFR-218）
@@ -2543,7 +2543,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `tokenizer`／`author`／`build_snapshot` 不判为计数。测试 8/8，clippy 零告警。**未取得**：
   生产反馈入口接线（无调用方）；CodeQL 重新分析；CI 回填。
 
-- [ ] Check 548: [missing] （2026-12-22 冻结：迁移至 004-ZC-023）桌面文件关联、数据目录迁移、更新签名（FR-846／Task T476）：来源：
+- [ ] Check 548: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-023）桌面文件关联、数据目录迁移、更新签名（FR-846／Task T476）：来源：
   `docs/desktop/log-export-retention.md`、`docs/desktop/open-file-with-zcode.md`、
   `docs/desktop/configurable-data-directory.md`。判据：关联注册与注销无残留且可恢复；迁移失败
   回滚且备份可查询；更新包签名不符拒绝安装；自动更新默认关闭或显式确认。（来源：任务书 v6 TB-19；ADR-123／NFR-218）
@@ -2557,7 +2557,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `StdCommandRunner` 不经 shell、拒绝空 argv（3 项测试）。**未取得**：注册与注销的实际执行与
   回滚证据、投递到运行中实例、迁移的真实执行与回滚、更新签名校验链；故不勾选。
 
-- [ ] Check 549: [missing] （2026-12-22 冻结：迁移至 004-ZC-025）手机远控一键更新远端与事件推送（FR-847／Task T477）：来源：
+- [ ] Check 549: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-025）手机远控一键更新远端与事件推送（FR-847／Task T477）：来源：
   `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md`。
   判据：运行中任务未确认时回 `running-tasks` 与 `expectedTarget`；同一 `expectedTarget` 确认后
   更新重连；非远端过旧与已移除分别回 `update-unavailable`／`host-not-found`；未启用不开放监听
@@ -2572,7 +2572,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `all_catalogs_define_the_same_keys`（键集与占位符）、`po_catalogs_match_properties`、
   `rtl_locales_cover_arabic_and_urdu_only` 等 17 项 i18n 测试通过，`i18n-po --check` 通过。
 
-- [ ] Check 551: [missing] （2026-12-22 冻结：迁移至 004-ZC-023）自动化与插件市场主视图顶栏（FR-849／Task T479）：来源：
+- [ ] Check 551: [not-applicable] （2026-12-22 冻结：迁移至 004-ZC-023）自动化与插件市场主视图顶栏（FR-849／Task T479）：来源：
   `docs/automations-main-window-drag-region.md`。判据：两视图复用 48px 顶栏且不渲染工作区顶栏；
   桌面显示帮助按钮，Windows／Linux 另显示自绘窗控、macOS 不显示；侧栏收起让出安全区；Web 与
   手机远控不渲染该顶栏。（来源：任务书 v6 TB-19；ADR-123）
