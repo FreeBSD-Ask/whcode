@@ -150,6 +150,20 @@
   0 失败、0 忽略。配合各批次 clippy `-D warnings` 与 fmt 检查，构成 P1 增量的回归基线。
 - **口径**：本地运行只作复现（ADR-037）；CI 未实跑，验收结论仍以 CI 为准。
 
+### REC-006 增量四-a：Web 上下文面板用量行（2026-12-27）
+
+- **落点**：`crates/whcode-web/frontend/index.html`（`#context-usage` 行，初始文案
+  `data-i18n=web.context.usage_unavailable`，无占位符以免闪出 `{turns}`）、
+  `crates/whcode-web/frontend/app.js`（`loadContext` 消费 `usage` 六字段与 `usage_error`，
+  与既有 `t(key, template, args)` 模式一致）、16 个 `.properties`（两键）、
+  16 个 PO（`i18n-po` 同步）、`assets.rs` 单测。
+- **口径**：读取失败显式“未读取”，无用量零合计；缺省不当零（信号链完备）。
+- **证据（2026-12-27 主会话独立复核）**：`whcode-web --lib assets` 36/36、
+  `whcode-domain --lib i18n` 17/17、`i18n-po --check`、`frontend-budget`
+  （chat JS gzip 13220 B ≤ 51200、DOM chat 57 ≤ 2000）、`clippy -D warnings`（web）、
+  `eol`、`docs-style` 全绿；`t()` 签名（`t(key, fallback, args)`）已核对与新用法一致。
+- **未达成**：GUI／TUI 专属用量视图；004 `z.E.024` 的 `applies` 补登（留 ZR-010）。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。
