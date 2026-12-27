@@ -119,7 +119,8 @@
 
 ### file_preimages
 - 字段：`id, session_id, exec_id, path, size_bytes, content, skipped_reason, created_at`
-- 约束：每次**成功**的 `write_file`／`edit_file` 调用一条（T289／FR-776／ADR-068；schema v11）；
+- 约束：每个**成功**被写的文件一条——`write_file`／`edit_file` 每次调用一条，
+  `apply_patch` 按 patch 内每个文件各一条（T289／FR-776／ADR-068；schema v11）；
   `content` 与 `skipped_reason` 恰有一个非空；每会话 ≤50 条、内容合计 ≤8 MiB，插入后按创建
   顺序裁剪最旧（资源铁律：不是工作区镜像）
 - 校验：`path` 为工作区内相对路径；`content` ≤256 KiB；跳过原因取 `too_large`／`not_utf8`／
