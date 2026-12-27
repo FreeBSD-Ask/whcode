@@ -166,6 +166,11 @@
   （chat JS gzip 13220 B ≤ 51200、DOM chat 57 ≤ 2000）、`clippy -D warnings`（web）、
   `eol`、`docs-style` 全绿；`t()` 签名（`t(key, fallback, args)`）已核对与新用法一致。
 - **未达成**：GUI／TUI 专属用量视图；004 `z.E.024` 的 `applies` 补登（留 ZR-010）。
+- **下一轮落点（已查明，勿重复调研）**：TUI 与 GUI 顶栏徽标共用同一字符串
+  `snapshot.context_summary`，在 `crates/whcode-bin/src/store_source.rs:288` 由
+  `texts.resolve_fmt` 生成；扩展用量只需改这一处生成逻辑＋一个 i18n 键（16 目录）＋
+  该文件 970／989 两处断言，TUI（`refresh_context_badge`）与 GUI（`context_summary`
+  读取）渲染代码不动。
 
 ### REC-003 增量二：apply_patch 工具（2026-12-27，用户批准新增工具形态）
 
