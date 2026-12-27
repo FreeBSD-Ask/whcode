@@ -79,7 +79,7 @@
 | L 持久化 | V4 投影与恢复 | `docs/v4-refactor/04-sync-and-recovery.md` | 已对齐 | 不适用 | 不适用 | 不适用 | 已对齐 | web: 投影 epoch／seq／delta／resync＋WS 实时 delta＋写请求 commandId 幂等已接；Web 前端 `projection.js` 消费投影行；Chrome 无头视觉冒烟＋CI（47004209406／47004209404）通过 | 无 | 无 | FR-810／T439 | 同步协议变化 | 对齐 |
 | L 持久化 | schema 迁移与备份 | `docs/desktop/database-migration-startup-gate-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 四端同源：`whcode-store` schema 迁移 v1→v53（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；tui: 四端同源：`whcode-store` schema 迁移 v1→v53（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；gui: 四端同源：`whcode-store` schema 迁移 v1→v53（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面）；web: 四端同源：`whcode-store` schema 迁移 v1→v53（迁移前 `pre_migration_backup`、`verify_backup` SHA256、原子切换）＋`prune_backups` 保留策略；四端共用同一数据库与迁移入口，无独立 UI（机制面） | 无 | 无 | 既有 FR-767 | 迁移策略变化 | 对齐 |
 | L 持久化 | sessions-index 活性摘要 | `docs/v4-refactor/14-sessions-index.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 会话视图与侧栏原生 `●` 标记运行中；置顶（v19）与未读（v20）持久、可撤销；草稿（v21）与文件变更摘要／通知路由已接线 | 无 | 无 | FR-813／T442／Check 514 | 索引协议变化 | 对齐 |
-| L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | 部分 | 缺 | 缺 | 部分 | 缺 | gui: GUI 任务视图组织态：按状态分组（`grouped_task_indexes`）＋按时间线分桶（`timeline_task_indexes`，近 24 小时／近 7 天／更早）；缺上游九级阶梯与 locale 周起点（与 z.M.086 同源） | 无 | B-V7-MIGRATE | FR-813／T442（GUI 组织态已落；CUI／TUI／Web 未接；九级阶梯缺） | 组织态语义变化 | 对齐 |
+| L 持久化 | tasks 组织态 | `docs/v4-refactor/06-ui.md` | 部分 | 缺 | 缺 | 部分 | 部分 | gui: GUI 任务视图组织态：按状态分组（`grouped_task_indexes`）＋按时间线分桶（`timeline_task_indexes`，近 24 小时／近 7 天／更早）；缺上游九级阶梯与 locale 周起点（与 z.M.086 同源）；web: Web 任务视图按阶段分组（`loadTasks` 消费 `/api/tasks` 的 `by_stage`；组标题为阶段名与计数，组内保留依赖缩进与重试／中止动作）；时间线分桶未接 | 无 | B-V7-MIGRATE | FR-813／T442（GUI／Web 组织态已落；CUI／TUI 未接；九级阶梯缺） | 组织态语义变化 | 对齐 |
 | M 前端 | 三栏工作区 | `docs/ui/workspace-layout.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 侧栏＋主区＋可开关右栏（side pane：Files／Tasks／Diff／Terminal）；右栏切换与内容有界 | 无 | 无 | FR-814／T443／Check 515；增量 FR-835／T465／Check 537 | 布局规范变化 | 对齐 |
 | M 前端 | 多会话分屏 | `docs/v4-refactor/06-ui.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 1—4 窗格、焦点路由、布局持久化（v22）、关闭不停止会话；窗格标题原生 `pick_list` 可在窗格内切换会话（不移动焦点）；side pane 含 Files（懒加载文件树）／Tasks／Diff／Terminal 四标签（终端为管道式，ADR-115） | 无 | 无 | FR-814／T443 | 分屏语义变化 | 对齐 |
 | M 前端 | 命令面板 Cmd+K | `docs/ui/command-center-cmd-k.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: GUI 原生命令面板：21 命令、名称／别名／来源过滤、来源 tabs、快捷键注册与冲突检测、`ui.shortcuts` 覆盖；`#` 任务／`@` 文件范围搜索已接（前缀式：任务跳转、文件插入 mention，动态结果有界） | 无 | 无 | FR-815／T444／Check 516 | 命令注册表变化 | 对齐 |
@@ -183,7 +183,7 @@
 
 <!-- ui-matrix:stats:begin -->
 - 域级数据行共 143 行（由 `ui-surface-registry.toml` 生成）：已对齐 50、部分 75、缺 9、有意差异 9。
-- 四端单元共 572 格：已对齐 189、部分 162、缺 32、有意差异 29、未登记 0、不适用 160。
+- 四端单元共 572 格：已对齐 189、部分 163、缺 31、有意差异 29、未登记 0、不适用 160。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

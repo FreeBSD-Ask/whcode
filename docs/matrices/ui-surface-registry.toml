@@ -1869,10 +1869,11 @@ applies = ["cui", "tui", "gui", "web"]
 cui = "缺"
 tui = "缺"
 gui = "部分"
-web = "缺"
+web = "部分"
 gui_anchor = "GUI 任务视图组织态：按状态分组（`grouped_task_indexes`）＋按时间线分桶（`timeline_task_indexes`，近 24 小时／近 7 天／更早）；缺上游九级阶梯与 locale 周起点（与 z.M.086 同源）"
+web_anchor = "Web 任务视图按阶段分组（`loadTasks` 消费 `/api/tasks` 的 `by_stage`；组标题为阶段名与计数，组内保留依赖缩进与重试／中止动作）；时间线分桶未接"
 batch = "B-V7-MIGRATE"
-target = "FR-813／T442（GUI 组织态已落；CUI／TUI／Web 未接；九级阶梯缺）"
+target = "FR-813／T442（GUI／Web 组织态已落；CUI／TUI 未接；九级阶梯缺）"
 review = "组织态语义变化"
 
 [[surface]]

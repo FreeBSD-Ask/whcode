@@ -977,3 +977,9 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     grid-template-columns: 1fr;
   }
 }
+
+.task-stage-header {
+  margin-top: 8px;
+  font-weight: 600;
+  list-style: none;
+}

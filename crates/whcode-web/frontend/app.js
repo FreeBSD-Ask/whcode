@@ -438,9 +438,30 @@ async function loadTasks() {
     );
     list.append(truncated);
   }
-  // 任务卡片（FR-747）：父链依赖做缩进呈现；重试计数原样展示（不推断）。
-  for (const task of data.tasks ?? data.active ?? []) {
-    const item = document.createElement("li");
+  // 组织态（z.L.057）：按阶段分组渲染（阶段分布由服务端 by_stage 给出）；
+  // 组标题只放数据字段名与计数（不含本地化散文）；组内保留原卡片逻辑。
+  const tasks = data.tasks ?? data.active ?? [];
+  const stageCounts = data.by_stage ?? {};
+  const grouped = new Map();
+  for (const task of tasks) {
+    const key = task.stage || "";
+    if (!grouped.has(key)) {
+      grouped.set(key, []);
+    }
+    grouped.get(key).push(task);
+  }
+  const orderedStages = [
+    ...Object.keys(stageCounts).filter((stage) => grouped.has(stage)),
+    ...[...grouped.keys()].filter((stage) => !(stage in stageCounts)),
+  ];
+  for (const stage of orderedStages) {
+    const header = document.createElement("li");
+    header.className = "task-stage-header";
+    header.textContent = `${stage || "-"} · ${stageCounts[stage] ?? grouped.get(stage).length}`;
+    list.append(header);
+    for (const task of grouped.get(stage)) {
+      // 任务卡片（FR-747）：父链依赖做缩进呈现；重试计数原样展示（不推断）。
+      const item = document.createElement("li");
     const depth = Math.min((task.depends_on ?? []).length, 3);
     item.style.paddingInlineStart = `${depth * 16}px`;
     const parts = [`${task.id} ${task.title} [${task.status}]`];
@@ -483,7 +504,8 @@ async function loadTasks() {
       });
       item.append(" ", button);
     }
-    list.append(item);
+      list.append(item);
+    }
   }
 }
 
