@@ -55,6 +55,5 @@ Add-Type P/Invoke `GetConsoleWindow`+`IsIconic`，Rust 代码**零 unsafe**（NF
 
 ## 已知限制与失效条件
 
-
 - 已知限制：PowerShell 子进程每次约 200—500ms，只能在事件循环低频调用（≥5s 间隔），不得在渲染帧路径调用；非 Windows 或 PowerShell 失败返回 `None`（不伪装）；零 unsafe、零新依赖。
 - 失效条件：crossterm 提供窗口状态查询 API，或平台层获得不违反 NFR-215 的安全 Win32 包装时复审。

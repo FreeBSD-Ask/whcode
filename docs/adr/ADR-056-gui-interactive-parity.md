@@ -117,3 +117,8 @@ GUI v1（FR-711）是只读六视图浏览器：能看、能选、能刷新，�
   承担者＝GUI 用户。**复审触发**：`cargo test --locked -p whcode-gui`（ChatDone/
   冻结/守卫流程测试）失败即复审；`gui_executors_are_send_sync` 编译失败即复审。
   tasks T248／Check 343。
+
+## 已知限制与失效条件
+
+- 已知限制：GUI 交互化与 TUI 逐条对齐（同一 `CommandExecutor`／`run_turn`、预览＋确认两段式）；六视图扩为七视图；执行器未注入时显式 `not_supported`。
+- 失效条件：GUI 交互语义或四端对等登记表修订时复审。

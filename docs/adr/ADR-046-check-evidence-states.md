@@ -103,6 +103,5 @@
 
 ## 已知限制与失效条件
 
-
 - 已知限制：Check 证据态为七值（present／wired／exercised／outcome-supported／missing／unobserved／not-applicable）；标注须置于编号与冒号之后以免破坏门禁解析；判定由程序而非 LLM 代理作出；态标注与复核事实可能脱节。
 - 失效条件：态标注与复核事实脱节率抽样超过 10%，或标注维护显著拖慢复核节奏（须另立 ADR 退回二值加日期制）。

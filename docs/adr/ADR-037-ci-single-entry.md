@@ -120,6 +120,5 @@
 
 ## 已知限制与失效条件
 
-
 - 已知限制：测试唯一入口为 `.github/workflows/platform-verification.yml`（原 `ci.yml`）；本地运行只作复现；桌面型测试按 headless／虚拟显示口径，不替代真实桌面人工证据；性能 job 仅在 push main 与手动触发。
 - 失效条件：GitHub Actions 配额或 runner 能力不可接受、6 小时上限变化、需要自托管 runner，或测试无法产生可归因信号时修订。

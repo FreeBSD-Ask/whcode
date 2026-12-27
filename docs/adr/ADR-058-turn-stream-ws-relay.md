@@ -437,3 +437,8 @@
   wins-arm64／FreeBSD／NetBSD／OpenBSD／DragonFly＋measurements），§3.5 条件 4 满足；
   T251 与 Check 347 同批转勾。此前两次红是同一测试时序假设（第二个 turn 因并发槽位被
   503 拒绝后仍等持锁），已由 `post_turn_until_accepted` 修正，不是产品缺陷。
+
+## 已知限制与失效条件
+
+- 已知限制：WS 逐块增量转发；批准附条件（M2—M7 六项未闭环前不得勾选 Check 347，也不得宣称 FR-742 已达成）；`TurnProgress` 回调必须非阻塞。
+- 失效条件：serve 循环、认证、busy 语义、通道语义、期限或断开处理变更时复审。

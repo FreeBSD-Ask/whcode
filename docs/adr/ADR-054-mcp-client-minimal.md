@@ -131,3 +131,8 @@
   失效条件＝出现“服务器 instructions 被当作系统指令执行”的真实事故 → 重新评估是否默认注入
   （可改为只在用户显式开启时注入）。
 - **2026-11-17（`.zcode` 更名 `.whcode`，用户指令）**：本 ADR 的配置路径 `.zcode/mcp.json` 更名 `.whcode/mcp.json`；只改名字，schema、上限与 fail-closed 语义不变。背景与迁移口径见 ADR-053 同日修订记录。
+
+## 已知限制与失效条件
+
+- 已知限制：stdio transport 先行，HTTP／OAuth 留后续批次；自研客户端不引入 tokio／rmcp；进程树终止与最小环境由平台层实现；Windows Job Object 需 FFI `unsafe`，未采用。
+- 失效条件：连续两个批次零 MCP 工具调用或维护成本显著超出价值（须另立 ADR 裁剪）时。

@@ -95,6 +95,5 @@ ADR-034 的边界是“`VARIANT` 只用于 `events.payload_json`”，理由是�
 
 ## 已知限制与失效条件
 
-
 - 已知限制：schema v7 起 6 个 JSON 语义列改为 VARIANT；VARIANT 读回会去多余空白并排序对象键，导出与测试须按 JSON 值比较；`stage_artifacts.content` 与原型表 `m0_events.payload_json` 保持 TEXT；数据修改 CTE 不采用。
 - 失效条件：2.x 改变 VARIANT 归一化或 `variant_*` 语义、列转换导致预算越界、导出／导入往返出现语义差异或需跨进程访问这些列时重新评估。

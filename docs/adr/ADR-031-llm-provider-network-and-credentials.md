@@ -237,6 +237,5 @@ ureq-proto 0.6.5；webpki-roots 1.0.10`（`artifacts/deps-windows.txt`）。临�
 
 ## 已知限制与失效条件
 
-
 - 已知限制：网络依赖只在 `whcode-llm` 的 `http` feature（由 `whcode-bin` 启用）；默认不联网（无剖面即无请求）；明文 http 仅回环；阻塞式客户端不引入异步运行时；`ring` 属第三方依赖内部实现，不构成自有 crate 的 unsafe 例外。
 - 失效条件：需要异步／HTTP2／QUIC、企业代理或自定义 CA、mTLS、`ureq` 停止维护，或 `rustls`／`ring` 出现需处置的安全公告时修订。

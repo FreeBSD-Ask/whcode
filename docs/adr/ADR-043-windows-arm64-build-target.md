@@ -112,6 +112,5 @@
 
 ## 已知限制与失效条件
 
-
 - 已知限制：ARM64 是构建交付目标而非验收目标，其结论只作平台证据；`windows-11-arm` runner 批准日属预览期；DuckDB ARM64 载荷须官方提供；验收仍是 Windows 11 amd64。
 - 失效条件：用户决定把 ARM64 提升为验收目标（须新 ADR 与完整证据链）、runner 下线或配额不可接受、DuckDB 停止提供 Windows ARM64 预编译载荷时。

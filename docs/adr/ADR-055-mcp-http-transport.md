@@ -134,3 +134,8 @@
 - **2026-11-01（转正，P1-7 批次二）**：实施收口——trait Transport + StdioTransport
   重构（提交 f82aab5，行为保持）+ HttpTransport + config url XOR command + connect
   分派落地；fixture + HTTP 集成 6/6 全绿；§6 补实施证据与 ureq 3.5 API 实测细节。
+
+## 已知限制与失效条件
+
+- 已知限制：Streamable HTTP 仅请求-响应形态（单端点 POST＋会话头＋DELETE 结束），不含 SSE 接收与 OAuth；无首手真实使用证据（前瞻扩展）。
+- 失效条件：出现真实 HTTP／OAuth 使用需求，或规范变更使 SSE／OAuth 转必需时复审并扩展。

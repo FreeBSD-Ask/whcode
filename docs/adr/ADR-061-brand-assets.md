@@ -100,3 +100,8 @@
 3. `cargo test -p whcode-web assets::` 失败 → favicon 路由白名单与断言不一致。
 4. `python .github/scripts/benchmarks/check-frontend-budget.py`（涉及 `frontend/` 时）失败 →
    图标是否被误计入首屏预算。
+
+## 已知限制与失效条件
+
+- 已知限制：唯一母版 `assets/brand/logo.svg`（BSD-2-Clause）；不做视觉改版、新增品牌衍生品、多语言字标或动画；ASCII 字标另行设计。
+- 失效条件：品牌资产许可或来源变化、需要新增衍生品、或与前端预算冲突时复审。
