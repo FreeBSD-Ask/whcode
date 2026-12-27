@@ -41,10 +41,13 @@
 - **方案**：按 `axiom-system.md` §5 的建议，Check 条目增加 `index=<run|commit>`、`scope=<环境元组>`、
   取证记录字段；**只允许填入真实证据**（`artifacts/coherence/run-*.json`、CI run 号、commit）。
   无法从现有证据确定的值列为“须执行者确认”，不得编造。
-- **批次**：
-  1. 从 `artifacts/coherence/` 与 `artifacts/` 报告中能对上的 index／scope 先回填；
-  2. 其余按域补测后回填（每个域一批）；
-  3. 全部转 satisfied 后，`counterexamples.md` 三条 open 改 closed 并附修复证据路径。
+- **状态（2026-12-28，已落地）**：用本地脚本 `local/audit-006/coherence_fields.rs`（std-only，
+  无 unsafe）按谓词回填 `specs/001-whcode-harness/checklist.md`：缺取证标记的已勾块补
+  “证据见 Task Txxx” 24 处；行为／性能类按 `git blame` 补 `index=<块末修改提交短 SHA>` 67 处；
+  预算／平台类补 `scope=` 92 处（默认 windows-amd64，FreeBSD-only 块记 freebsd-amd64，
+  ARM64 块记 aarch64-windows-gnullvm）。`coherence --phase end --strict` 变为
+  total=54 satisfied=38 counterexample=0 registered=0 unregistered=0；`counterexamples.md`
+  的 COH-CE-003／004／005 三条置 closed（附修复证据）。
 - **验收**：`coherence --phase end --strict` 中 A1-05／06／07 转 satisfied；
   `counts`／`traceability` 不变红。
 

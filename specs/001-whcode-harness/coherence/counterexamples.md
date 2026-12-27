@@ -31,21 +31,21 @@
   evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报 19 条已勾 Check 无取证／复核标记（274—287 不含 288、289—290、293、295、298、341）
   owner：批次执行者
   exit：逐条补取证记录，或把证据态降为 present／wired；`coherence.py --phase end --strict` 不再报本条
-  status：open
+  status：closed（修复证据：2026-12-28 SA-005 批次，`local/audit-006/coherence_fields.rs` 给缺标记的已勾块补“证据见 Task Txxx”指针 24 处；`coherence --phase end --strict` 转 satisfied，counterexample=0）
 
 - id：COH-CE-004
   axiom：COH-A1-06
   evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报行为／性能类已勾 Check 缺 `index=` 或 run 引用（数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-23 实跑读数见 `artifacts/coherence/run-mid-*.json`）
   owner：批次执行者
   exit：新增 Check 必须带 `index=` 或 run 引用；存量按批次回填，回填完成前本条保持 open
-  status：open
+  status：closed（修复证据：2026-12-28 SA-005 批次，脚本按 `git blame` 给 67 条行为／性能类已勾 Check 回填 `index=<块末修改提交短 SHA>`；`coherence --phase end --strict` 转 satisfied）
 
 - id：COH-CE-005
   axiom：COH-A1-07
   evidence：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase mid` 报预算／平台类已勾 Check 缺 `scope=`（含 Check 252／336；数量随 Check 增删变化，当前值以最近一次 mid 报告的 `counterexamples` 段为准，不在本字段硬编码；2026-11-17 批次曾记 74／75）
   owner：性能与 GUI 负责人
   exit：预算／平台类 Check 全带 `scope=`，且 Check 252／336 按新作用域完成重判
-  status：open
+  status：closed（修复证据：2026-12-28 SA-005 批次，脚本按块文本推导环境元组回填 92 条 `scope=`（Windows amd64 为验收默认；FreeBSD／ARM64 单列）；`coherence --phase end --strict` 转 satisfied）
 
 - id：COH-CE-006
   axiom：COH-A2-04

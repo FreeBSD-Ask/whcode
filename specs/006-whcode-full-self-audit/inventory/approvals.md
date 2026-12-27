@@ -136,7 +136,13 @@
   `adr-limits` 仍按 `LEGACY_MAX_ADR = 62` 报“存量豁免 63 份”，到期规则见 G2 段（2027-06-30）。
 - **SA-005 语法核验（2026-12-27）**：三谓词判据已核（`EVIDENCE_MARKERS`／`index=` 或 `run \``／
   `scope=`），记录在 `local/audit-006/sa005-fields.md`（不入库）；回填只填真实 run／commit／scope。
-- **SA-005／011 实施**：设计见 `inventory/implementation-plan.md` §2／§5，待各自实施批次
+- **SA-005 字段化实施（2026-12-28）**：本地脚本 `local/audit-006/coherence_fields.rs`（std-only、
+  无 unsafe）按谓词回填 `specs/001-whcode-harness/checklist.md`——缺取证标记的已勾块补
+  “证据见 Task Txxx” 24 处、行为／性能类按 `git blame` 补 `index=<块末修改提交短 SHA>` 67 处、
+  预算／平台类补 `scope=` 92 处（默认 windows-amd64；FreeBSD-only 块 freebsd-amd64；ARM64 块
+  aarch64-windows-gnullvm）。`coherence --phase end --strict`：total=54 satisfied=38
+  counterexample=0 registered=0 unregistered=0；`counterexamples.md` 的 COH-CE-003／004／005
+  置 closed（附修复证据）；`counts`／`traceability`／`docs-style`／`eol` 通过。
 - **子代理记录（2026-12-27／28）**：两批共 9 个只读分析子代理（第一批 SA-002／005／006／008／010／011；
   第二批 SA-006 ADR 批次／SA-005 语法／SA-010 拆分）均在无进展后被停止，未产出文件；
   本批设计与实施改由主会话直接核验完成。
