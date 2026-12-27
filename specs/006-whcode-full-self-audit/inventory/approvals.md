@@ -82,6 +82,9 @@
   SA-006 累计 40／63 份。
 - **SA-006 第五批（2026-12-27，提交 `5f2e6d98`）**：`ADR-041`—`ADR-050` 同样补节；
   SA-006 累计 50／63 份。
+- **SA-006 第六批（2026-12-27，提交 `3a72072e`）**：`ADR-051`—`ADR-062` 与 `ADR-DB-BUILD.md`
+  补节；同时统一此前各批补节的空行格式；**SA-006 完成 63／63 份**（ADR-001—062 ＋ ADR-DB-BUILD）。
+  `adr-limits` 仍按 `LEGACY_MAX_ADR = 62` 报“存量豁免 63 份”，到期规则见 G2 段（2027-06-30）。
 - **SA-005 语法核验（2026-12-27）**：三谓词判据已核（`EVIDENCE_MARKERS`／`index=` 或 `run \``／
   `scope=`），记录在 `local/audit-006/sa005-fields.md`（不入库）；回填只填真实 run／commit／scope。
 - **SA-005／011 实施**：设计见 `inventory/implementation-plan.md` §2／§5，待各自实施批次
