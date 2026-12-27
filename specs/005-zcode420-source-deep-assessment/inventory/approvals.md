@@ -240,7 +240,13 @@
 - **增量三（2026-12-27）**：`Elevation` 四级（base／surface→`none`、overlay→`shadow-md`、
   attention→`shadow-lg`，上游 Elevation and Depth 节）＋`STATUS_PANEL_SHADOW_VAR`；
   新增 1 项单测（共 7 项）。
-- **未达成**：语义色族映射、四端消费与 Web CSS 受校验产物生成
+- **语义色族评估（2026-12-27）**：上游 `DESIGN.md` Color Palette 用到的语义色族在本仓
+  `theme_tokens` 已覆盖——`ThemeTokens` 有 background／foreground／card／border／hover／
+  surface 族，`UiPalette`（ADR-102）已有 `popover`／`input`／`menu`／`tooltip`／`toast`／
+  `success` 族／`destructive` 族／`foreground_subtle`／`foreground_subtlest`／
+  `foreground_inverse` 等对位字段。结论：**不另造映射表**（再造一层只会复制已冻结的值），
+  REC-001 的实质剩余是“四端消费同一表 + Web CSS 受校验产物”（整批 UI 工作）。
+- **未达成**：四端消费与 Web CSS 受校验产物生成
   （后续增量）；`ZRC-008` 仍未勾选。
 
 ## 未批准项

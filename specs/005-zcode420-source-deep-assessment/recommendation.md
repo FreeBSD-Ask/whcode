@@ -217,6 +217,9 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   增量三（2026-12-27）：`Elevation` 四级（base／surface→`none`、overlay→`shadow-md`、
   attention→`shadow-lg`）＋`STATUS_PANEL_SHADOW_VAR`（`--shadow-status-panel`）；
   7 项单测。
+  语义色族评估（2026-12-27）：既有 `ThemeTokens`＋`UiPalette` 已覆盖上游用到的语义色族
+  （success／destructive 族、popover／input／menu／tooltip、foreground_subtle/subtlest 等），
+  不另造映射表；剩余为四端消费与 Web CSS 受校验产物。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛
