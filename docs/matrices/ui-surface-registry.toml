@@ -1663,11 +1663,11 @@ gui = "部分"
 web = "部分"
 cui_anchor = "四端同源：`whcode-app::capabilities::capability_snapshot` 汇总工作区扩展能力只读清单（技能 name／description ≤32、Hook id／event／是否绑定入口脚本 ≤16，不含命令正文）；不加载、不执行、不写文件、不联网；设置页静态展示未接"
 tui_anchor = "四端同源：`whcode-app::capabilities::capability_snapshot` 汇总工作区扩展能力只读清单（技能 name／description ≤32、Hook id／event／是否绑定入口脚本 ≤16，不含命令正文）；不加载、不执行、不写文件、不联网；设置页静态展示未接"
-gui_anchor = "四端同源：`whcode-app::capabilities::capability_snapshot` 汇总工作区扩展能力只读清单（技能 name／description ≤32、Hook id／event／是否绑定入口脚本 ≤16，不含命令正文）；不加载、不执行、不写文件、不联网；设置页静态展示未接"
+gui_anchor = "GUI 设置面板“扩展能力（只读）”节（`panels_panel`＋`refresh_capabilities`：经 `whcode_app::capabilities::capability_snapshot` 静态列出技能 name／description 与 Hook id／event／脚本绑定，不带命令正文；刷新按钮＋未注入工作区根／读取失败显式状态；`gui.settings.capabilities.*` 16 套目录）；不加载、不执行、不写文件、不联网"
 web_anchor = "四端同源：`whcode-app::capabilities::capability_snapshot` 汇总工作区扩展能力只读清单（技能 name／description ≤32、Hook id／event／是否绑定入口脚本 ≤16，不含命令正文）；不加载、不执行、不写文件、不联网；设置页静态展示未接"
 batch = "B-V7-MIGRATE"
 license = "LIC-014"
-target = "FR-820／T449（只读能力快照已落；设置页静态展示与 Scope 分组未接；运行期加载不排期，ADR-143）"
+target = "FR-820／T449（只读能力快照与 GUI 设置页静态展示已落；CUI／TUI／Web 展示与 Scope 分组未接；运行期加载不排期，ADR-143）"
 review = "插件沙箱实现 ADR"
 
 [[surface]]
