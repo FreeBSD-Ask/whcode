@@ -4,7 +4,7 @@
 //! 设计对齐上游 `architecture-policy.yaml` 的机器可执行部分，但按 WHCode 事实调整：
 //! 依赖从对应 `Cargo.toml` 的 `[dependencies]` 读取并与声明双向对账；不引入 TOML 依赖
 //! （手写子集解析，与 `ledger.rs` 同口径）。模块级 `publicEntrypoints`／`layers` 为本轮增量后的
-//! 下一批，见 `specs/005-zcode420-source-deep-assessment/recommendation.md` REC-004。
+//! 下一批，见 005 账本的 `recommendation.md` REC-004。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

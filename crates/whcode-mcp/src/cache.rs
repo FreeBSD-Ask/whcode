@@ -12,7 +12,7 @@
 //! 并发安全：内部 `std::sync::Mutex`（零 `unsafe`）。锁中毒按 miss 处理（fail closed），
 //! 不 panic 传染。
 //!
-//! 设计依据：上游 `tool-catalog-cache.ts`（`local/zcode-src`，commit `82a618d4`）的
+//! 设计依据：上游 `tool-catalog-cache.ts`（参考源码快照，commit `82a618d4`）的
 //! 容量／字节／TTL 三元上限与 LRU 顺序；本实现以 Rust 重写，不复制其代码（ADR-105
 //! 净室）。
 
