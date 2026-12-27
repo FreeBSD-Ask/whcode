@@ -2,7 +2,7 @@
 //!
 //! 本模块只实现**可离线判定、可测**的授权规范原语，不含浏览器交互与网络发现——
 //! 交互式授权码流程（打开浏览器、回环回调监听、令牌持久化位置）属应用层决策，
-//! 见 ZA-019 报告「待用户批准的决策点」。
+//! 见 ZA-019 报告“待用户批准的决策点”。
 //!
 //! 覆盖的一手规范（联网核验，访问 2026-12-27）：
 //! - MCP Authorization：OAuth 2.1；PKCE 强制 S256；`code_challenge_methods_supported`
@@ -523,7 +523,7 @@ struct CachedToken {
 
 /// 有界、可撤销、可过期的进程内令牌缓存（`resource` → 令牌）。
 ///
-/// 「可撤销」：调用 [`TokenCache::revoke`] 立即失效某资源的令牌（用户断开授权、
+/// “可撤销”：调用 [`TokenCache::revoke`] 立即失效某资源的令牌（用户断开授权、
 /// 服务器返回 401、配置变更）。容量封顶，超出按资源键序淘汰。
 pub struct TokenCache {
     inner: Mutex<BTreeMap<String, CachedToken>>,
