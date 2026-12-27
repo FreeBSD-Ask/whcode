@@ -1861,13 +1861,15 @@ id = "z.L.057"
 domain = "L 持久化"
 name = "tasks 组织态"
 upstream_evidence = "`docs/v4-refactor/06-ui.md`"
-alignment = "缺"
+alignment = "部分"
 applies = ["cui", "tui", "gui", "web"]
 cui = "缺"
 tui = "缺"
-gui = "缺"
+gui = "部分"
 web = "缺"
-target = "FR-813／T442"
+gui_anchor = "GUI 任务视图组织态：按状态分组（`grouped_task_indexes`）＋按时间线分桶（`timeline_task_indexes`，近 24 小时／近 7 天／更早）；缺上游九级阶梯与 locale 周起点（与 z.M.086 同源）"
+batch = "B-V7-MIGRATE"
+target = "FR-813／T442（GUI 组织态已落；CUI／TUI／Web 未接；九级阶梯缺）"
 review = "组织态语义变化"
 
 [[surface]]
