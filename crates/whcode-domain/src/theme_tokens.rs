@@ -66,13 +66,21 @@ pub struct ThemeTokens {
 /// 终端 8 色调色板（冻结自上游基线 zai 块 `--color-terminal-*`；bright 系未提取，
 /// 待 B1 有消费方时随复审补齐）。
 pub struct TerminalPalette {
+    /// ANSI 黑（`--color-terminal-black`）。
     pub black: &'static str,
+    /// ANSI 红（`--color-terminal-red`）。
     pub red: &'static str,
+    /// ANSI 绿（`--color-terminal-green`）。
     pub green: &'static str,
+    /// ANSI 黄（`--color-terminal-yellow`）。
     pub yellow: &'static str,
+    /// ANSI 蓝（`--color-terminal-blue`）。
     pub blue: &'static str,
+    /// ANSI 品红（`--color-terminal-magenta`）。
     pub magenta: &'static str,
+    /// ANSI 青（`--color-terminal-cyan`）。
     pub cyan: &'static str,
+    /// ANSI 白（`--color-terminal-white`）。
     pub white: &'static str,
 }
 
@@ -162,18 +170,28 @@ pub mod spec {
 
     /// 圆角（px）：`2xl`／`xl`／`lg`／`md`／`sm`，最小 `sm`；派生自 `design_tokens::Radius`。
     pub const RADIUS_2XL: u16 = Radius::TwoXl.px() as u16;
+    /// 圆角 xl（px）。
     pub const RADIUS_XL: u16 = Radius::Xl.px() as u16;
+    /// 圆角 lg（px）。
     pub const RADIUS_LG: u16 = Radius::Lg.px() as u16;
+    /// 圆角 md（px）。
     pub const RADIUS_MD: u16 = Radius::Md.px() as u16;
+    /// 圆角 sm（px，最小档）。
     pub const RADIUS_SM: u16 = Radius::Sm.px() as u16;
 
     /// UI 字号基准（px）与七级刻度（相对基准的偏移）；派生自 `design_tokens::TypeRole`。
     pub const UI_FONT_BASE: u16 = DEFAULT_UI_FONT_SIZE_PX as u16;
+    /// 字号 xl（px，基准加偏移）。
     pub const UI_FONT_XL: u16 = TypeRole::Xl.px(UI_FONT_BASE as i32) as u16;
+    /// 字号 lg（px，基准加偏移）。
     pub const UI_FONT_LG: u16 = TypeRole::Lg.px(UI_FONT_BASE as i32) as u16;
+    /// 字号 caption（px，基准加偏移）。
     pub const UI_FONT_CAPTION: u16 = TypeRole::Caption.px(UI_FONT_BASE as i32) as u16;
+    /// 字号 sm（px，基准加偏移）。
     pub const UI_FONT_SM: u16 = TypeRole::Sm.px(UI_FONT_BASE as i32) as u16;
+    /// 字号 xs（px，基准加偏移）。
     pub const UI_FONT_XS: u16 = TypeRole::Xs.px(UI_FONT_BASE as i32) as u16;
+    /// 字号 2xs（px，基准加偏移，最小档）。
     pub const UI_FONT_2XS: u16 = TypeRole::TwoXs.px(UI_FONT_BASE as i32) as u16;
 
     /// 间距基准（px）：4 的倍数，五档常用节奏。
@@ -181,14 +199,19 @@ pub mod spec {
     pub const SPACE_UNIT: u16 = 4;
     /// 亚网格档（Tailwind `space-0.5`）：侧栏条目间隙、细竖条等紧凑场景。
     pub const SPACE_0_5: u16 = 2;
+    /// 间距档 `space-1`（px）。
     pub const SPACE_1: u16 = 4;
     /// 亚网格档（Tailwind `space-1.5`）：行内元素间的紧凑间隙。
     pub const SPACE_1_5: u16 = 6;
+    /// 间距档 `space-2`（px）。
     pub const SPACE_2: u16 = 8;
     /// 亚网格档（Tailwind `space-2.5`）：上游基线侧栏条目内距 `px-2.5` 即 10。
     pub const SPACE_2_5: u16 = 10;
+    /// 间距档 `space-3`（px）。
     pub const SPACE_3: u16 = 12;
+    /// 间距档 `space-4`（px）。
     pub const SPACE_4: u16 = 16;
+    /// 间距档 `space-5`（px）。
     pub const SPACE_5: u16 = 24;
 
     /// 允许的间距取值全集（含亚网格档）。
@@ -201,7 +224,9 @@ pub mod spec {
 
     /// Elevation 三档（CSS 阴影串；GUI 以边框＋底纹近似，不绘制投影）。
     pub const SHADOW_SM: &str = "0 1px 3px rgb(0 0 0 / 4%)";
+    /// Elevation 中档阴影（CSS 串）。
     pub const SHADOW_MD: &str = "0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%)";
+    /// Elevation 高档阴影（CSS 串）。
     pub const SHADOW_LG: &str = "0 8px 30px rgb(0 0 0 / 12%)";
 
     /// 侧栏宽度（px）与对话阅读宽度上限（上游基线工作区口径）。
@@ -210,7 +235,9 @@ pub mod spec {
     /// 侧栏最小宽度：上游基线的 `WORKSPACE_SIDEBAR_MIN_WIDTH_PX` 同为 264（不可更窄），
     /// 故这里 `MIN == WIDTH`——窄窗口靠正文换行适应，不压缩导航。
     pub const SIDEBAR_MIN: u16 = 264;
+    /// 侧栏最大宽度（px）。
     pub const SIDEBAR_MAX: u16 = 360;
+    /// 对话阅读宽度上限（px）。
     pub const CONTENT_MAX_WIDTH: u16 = 880;
 }
 

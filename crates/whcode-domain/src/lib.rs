@@ -6,6 +6,8 @@
 //! 复制本 crate 的状态枚举——状态名在代码、数据库、CUI JSON Schema 与 Web 协议中
 //! 必须使用同一套定义（§3.1）。
 
+#![warn(missing_docs)]
+
 pub mod approval;
 pub mod audit;
 pub mod brand;
