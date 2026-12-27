@@ -2354,6 +2354,27 @@ msgstr "已连接"
 msgid "web.conn.disconnected"
 msgstr "未连接"
 
+msgid "web.content.empty"
+msgstr "无命中"
+
+msgid "web.content.failed"
+msgstr "检索失败：{error}"
+
+msgid "web.content.label"
+msgstr "检索消息内容"
+
+msgid "web.content.needle_required"
+msgstr "请输入检索词"
+
+msgid "web.content.result"
+msgstr "命中 {count} 条"
+
+msgid "web.content.submit"
+msgstr "检索"
+
+msgid "web.content.substring"
+msgstr "（子串匹配）"
+
 msgid "web.context.empty"
 msgstr "（正确的空：预算内无可装入条目）"
 

@@ -2354,6 +2354,27 @@ msgstr "कनेक्ट है"
 msgid "web.conn.disconnected"
 msgstr "कनेक्ट नहीं है"
 
+msgid "web.content.empty"
+msgstr "कोई मेल नहीं"
+
+msgid "web.content.failed"
+msgstr "खोज विफल: {error}"
+
+msgid "web.content.label"
+msgstr "संदेश सामग्री खोजें"
+
+msgid "web.content.needle_required"
+msgstr "खोज शब्द दर्ज करें"
+
+msgid "web.content.result"
+msgstr "{count} मेल"
+
+msgid "web.content.submit"
+msgstr "खोजें"
+
+msgid "web.content.substring"
+msgstr "(सबस्ट्रिंग मिलान)"
+
 msgid "web.context.empty"
 msgstr "(सही रूप से खाली: बजट में कुछ भी नहीं समाता)"
 

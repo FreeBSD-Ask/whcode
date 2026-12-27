@@ -2354,6 +2354,27 @@ msgstr "接続済み"
 msgid "web.conn.disconnected"
 msgstr "未接続"
 
+msgid "web.content.empty"
+msgstr "一致なし"
+
+msgid "web.content.failed"
+msgstr "検索に失敗しました：{error}"
+
+msgid "web.content.label"
+msgstr "メッセージ内容を検索"
+
+msgid "web.content.needle_required"
+msgstr "検索語を入力してください"
+
+msgid "web.content.result"
+msgstr "{count} 件一致"
+
+msgid "web.content.submit"
+msgstr "検索"
+
+msgid "web.content.substring"
+msgstr "（部分一致）"
+
 msgid "web.context.empty"
 msgstr "（正しい空状態：予算に収まる項目がありません）"
 

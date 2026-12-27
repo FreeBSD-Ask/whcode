@@ -2354,6 +2354,27 @@ msgstr "Tersambung"
 msgid "web.conn.disconnected"
 msgstr "Terputus"
 
+msgid "web.content.empty"
+msgstr "Tidak ada kecocokan"
+
+msgid "web.content.failed"
+msgstr "Pencarian gagal: {error}"
+
+msgid "web.content.label"
+msgstr "Cari konten pesan"
+
+msgid "web.content.needle_required"
+msgstr "Masukkan kata kunci pencarian"
+
+msgid "web.content.result"
+msgstr "{count} kecocokan"
+
+msgid "web.content.submit"
+msgstr "Cari"
+
+msgid "web.content.substring"
+msgstr "(kecocokan substring)"
+
 msgid "web.context.empty"
 msgstr "(kosong dengan benar: tidak ada yang muat dalam anggaran)"
 

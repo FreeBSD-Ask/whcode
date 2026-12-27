@@ -2354,6 +2354,27 @@ msgstr "Conectado"
 msgid "web.conn.disconnected"
 msgstr "Desconectado"
 
+msgid "web.content.empty"
+msgstr "Sin coincidencias"
+
+msgid "web.content.failed"
+msgstr "Error al buscar: {error}"
+
+msgid "web.content.label"
+msgstr "Buscar en el contenido de los mensajes"
+
+msgid "web.content.needle_required"
+msgstr "Introduzca un término de búsqueda"
+
+msgid "web.content.result"
+msgstr "{count} coincidencias"
+
+msgid "web.content.submit"
+msgstr "Buscar"
+
+msgid "web.content.substring"
+msgstr "(coincidencia por subcadena)"
+
 msgid "web.context.empty"
 msgstr "(vacío correcto: nada cabe en el presupuesto)"
 

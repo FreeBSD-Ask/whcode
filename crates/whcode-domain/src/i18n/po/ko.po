@@ -2354,6 +2354,27 @@ msgstr "연결됨"
 msgid "web.conn.disconnected"
 msgstr "연결 끊김"
 
+msgid "web.content.empty"
+msgstr "일치 항목 없음"
+
+msgid "web.content.failed"
+msgstr "검색 실패: {error}"
+
+msgid "web.content.label"
+msgstr "메시지 내용 검색"
+
+msgid "web.content.needle_required"
+msgstr "검색어를 입력하세요"
+
+msgid "web.content.result"
+msgstr "{count}건 일치"
+
+msgid "web.content.submit"
+msgstr "검색"
+
+msgid "web.content.substring"
+msgstr "(부분 문자열 일치)"
+
 msgid "web.context.empty"
 msgstr "(올바른 빈 상태: 예산 안에 들어갈 항목이 없습니다)"
 

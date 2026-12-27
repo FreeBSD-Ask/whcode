@@ -2354,6 +2354,27 @@ msgstr "Connected"
 msgid "web.conn.disconnected"
 msgstr "Disconnected"
 
+msgid "web.content.empty"
+msgstr "No matches"
+
+msgid "web.content.failed"
+msgstr "Search failed: {error}"
+
+msgid "web.content.label"
+msgstr "Search message content"
+
+msgid "web.content.needle_required"
+msgstr "Enter a search term"
+
+msgid "web.content.result"
+msgstr "{count} matches"
+
+msgid "web.content.submit"
+msgstr "Search"
+
+msgid "web.content.substring"
+msgstr "(substring match)"
+
 msgid "web.context.empty"
 msgstr "(correctly empty: nothing fits the budget)"
 

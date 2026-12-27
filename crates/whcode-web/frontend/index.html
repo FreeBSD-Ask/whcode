@@ -68,6 +68,15 @@
               <span data-i18n="web.session.unread_only">仅未读</span>
             </label>
           </div>
+          <!-- 内容检索（z.M.080／FR-780）：经 GET /api/search 查消息正文命中（有界 20 条），
+               与上方标题/ID 过滤（FR-746）分工；无 JS 时不可用，不影响只读列表。 -->
+          <form id="content-search-form" class="toolbar" role="search">
+            <label for="content-search" data-i18n="web.content.label">检索消息内容</label>
+            <input id="content-search" type="search" maxlength="128">
+            <button type="submit" data-i18n="web.content.submit">检索</button>
+            <output id="content-search-status" role="status"></output>
+          </form>
+          <ul id="content-search-hits" class="rows"></ul>
           <form id="session-create" class="toolbar">
             <label for="session-title" data-i18n="web.session.title">会话标题</label>
             <input id="session-title" name="title" required maxlength="200">

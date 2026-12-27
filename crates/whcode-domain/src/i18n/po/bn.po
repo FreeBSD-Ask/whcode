@@ -2354,6 +2354,27 @@ msgstr "সংযুক্ত"
 msgid "web.conn.disconnected"
 msgstr "সংযোগ বিচ্ছিন্ন"
 
+msgid "web.content.empty"
+msgstr "কোনো মিল নেই"
+
+msgid "web.content.failed"
+msgstr "অনুসন্ধান ব্যর্থ: {error}"
+
+msgid "web.content.label"
+msgstr "বার্তার বিষয়বস্তু খুঁজুন"
+
+msgid "web.content.needle_required"
+msgstr "অনুসন্ধান শব্দ লিখুন"
+
+msgid "web.content.result"
+msgstr "{count}টি মিল"
+
+msgid "web.content.submit"
+msgstr "খুঁজুন"
+
+msgid "web.content.substring"
+msgstr "(সাবস্ট্রিং মিল)"
+
 msgid "web.context.empty"
 msgstr "(সঠিক খালি: বাজেটে কোনো আইটেম আসে না)"
 

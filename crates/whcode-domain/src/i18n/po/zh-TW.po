@@ -2354,6 +2354,27 @@ msgstr "已連線"
 msgid "web.conn.disconnected"
 msgstr "未連線"
 
+msgid "web.content.empty"
+msgstr "無命中"
+
+msgid "web.content.failed"
+msgstr "檢索失敗：{error}"
+
+msgid "web.content.label"
+msgstr "檢索訊息內容"
+
+msgid "web.content.needle_required"
+msgstr "請輸入檢索詞"
+
+msgid "web.content.result"
+msgstr "命中 {count} 筆"
+
+msgid "web.content.submit"
+msgstr "檢索"
+
+msgid "web.content.substring"
+msgstr "（子字串比對）"
+
 msgid "web.context.empty"
 msgstr "（正確的空：預算內沒有可放入的項目）"
 

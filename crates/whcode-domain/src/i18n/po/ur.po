@@ -2354,6 +2354,27 @@ msgstr "منسلک"
 msgid "web.conn.disconnected"
 msgstr "غیر منسلک"
 
+msgid "web.content.empty"
+msgstr "کوئی مماثلت نہیں"
+
+msgid "web.content.failed"
+msgstr "تلاش ناکام: {error}"
+
+msgid "web.content.label"
+msgstr "پیغام کے مواد میں تلاش کریں"
+
+msgid "web.content.needle_required"
+msgstr "تلاش کا لفظ درج کریں"
+
+msgid "web.content.result"
+msgstr "{count} مماثلتیں"
+
+msgid "web.content.submit"
+msgstr "تلاش کریں"
+
+msgid "web.content.substring"
+msgstr "(ذیلی متن مماثلت)"
+
 msgid "web.context.empty"
 msgstr "(بجا طور پر خالی: بجٹ میں کچھ نہیں آتا)"
 

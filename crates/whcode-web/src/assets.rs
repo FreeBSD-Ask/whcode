@@ -1513,6 +1513,43 @@ mod tests {
         }
     }
 
+    /// z.M.080／FR-780：Web 内容检索面板接 `/api/search`（有界 20，点选切换会话，
+    /// `ranked=false` 显式标注子串匹配）；侧栏过滤/排序控件在启动时接线一次。
+    #[test]
+    fn web_ships_content_search_panel_and_session_controls_wiring() {
+        for marker in [
+            "id=\"content-search-form\"",
+            "id=\"content-search\"",
+            "id=\"content-search-hits\"",
+            "id=\"content-search-status\"",
+            "web.content.label",
+        ] {
+            assert!(
+                INDEX_HTML.contains(marker),
+                "index.html 缺少内容检索锚点：{marker}"
+            );
+        }
+        for marker in [
+            "/api/search?",
+            "web.content.result",
+            "web.content.substring",
+            "web.content.failed",
+            "content-search-form",
+            "wireContentSearch",
+        ] {
+            assert!(APP_JS.contains(marker), "app.js 缺少内容检索锚点：{marker}");
+        }
+        assert_eq!(
+            APP_JS.matches("wireSessionControls();").count(),
+            1,
+            "侧栏控件接线必须只在启动时调用一次（重复调用会叠加监听器）"
+        );
+        assert!(
+            APP_JS.contains("wireContentSearch();"),
+            "内容检索面板必须在启动路径接线"
+        );
+    }
+
     /// G1-02（FR-810）：`projection.js` 读取的线格式字段固定——快照
     /// `schema_version`／`epoch`／`seq`／`rows[].kind`／`truncated`，增量
     /// `epoch`／`from_seq`／`to_seq`／`ops[].op`／`row_id`／`row`。改字段名必须同步

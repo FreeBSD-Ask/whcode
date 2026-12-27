@@ -2354,6 +2354,27 @@ msgstr "Verbunden"
 msgid "web.conn.disconnected"
 msgstr "Getrennt"
 
+msgid "web.content.empty"
+msgstr "Keine Treffer"
+
+msgid "web.content.failed"
+msgstr "Suche fehlgeschlagen: {error}"
+
+msgid "web.content.label"
+msgstr "Nachrichteninhalt durchsuchen"
+
+msgid "web.content.needle_required"
+msgstr "Bitte einen Suchbegriff eingeben"
+
+msgid "web.content.result"
+msgstr "{count} Treffer"
+
+msgid "web.content.submit"
+msgstr "Suchen"
+
+msgid "web.content.substring"
+msgstr "(Teilzeichenkettentreffer)"
+
 msgid "web.context.empty"
 msgstr "(korrekt leer: nichts passt ins Budget)"
 

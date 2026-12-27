@@ -2354,6 +2354,27 @@ msgstr "متصل"
 msgid "web.conn.disconnected"
 msgstr "غير متصل"
 
+msgid "web.content.empty"
+msgstr "لا نتائج"
+
+msgid "web.content.failed"
+msgstr "فشل البحث: {error}"
+
+msgid "web.content.label"
+msgstr "البحث في محتوى الرسائل"
+
+msgid "web.content.needle_required"
+msgstr "أدخل كلمة البحث"
+
+msgid "web.content.result"
+msgstr "{count} نتيجة"
+
+msgid "web.content.submit"
+msgstr "بحث"
+
+msgid "web.content.substring"
+msgstr "(مطابقة جزئية للنص)"
+
 msgid "web.context.empty"
 msgstr "(فارغ كما ينبغي: لا شيء يتسع في الميزانية)"
 

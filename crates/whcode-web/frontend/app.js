@@ -322,8 +322,7 @@ function wireSessionControls() {
     debounce(() => {
       sessionQuery.q = search.value;
       sessionQuery.page = 1;
-      wireSessionControls();
-loadSessions().catch(() => {});
+      loadSessions().catch(() => {});
     }, 200),
   );
   sort.addEventListener("change", () => {
@@ -341,6 +340,74 @@ loadSessions().catch(() => {});
     sessionQuery.page = 1;
     loadSessions().catch(() => {});
   });
+}
+
+// ── 内容检索（z.M.080／FR-780）──────────────────────────────────────────────
+// 经 `GET /api/search` 检索消息正文（最新命中优先、有界 20 条），与侧栏标题/ID
+// 过滤（FR-746）分工；命中行只用 textContent 构造（正文不可信，不拼 HTML），
+// 点选或回车切换会话；`ranked=false` 时在状态行显式标注“子串匹配”（不冒充排序）。
+function wireContentSearch() {
+  const form = el("content-search-form");
+  const input = el("content-search");
+  const status = el("content-search-status");
+  const list = el("content-search-hits");
+  if (!form || !input || !status || !list) {
+    return;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const needle = input.value.trim();
+    if (!needle) {
+      status.textContent = t("web.content.needle_required", "请输入检索词");
+      list.textContent = "";
+      return;
+    }
+    void searchContent(needle, status, list);
+  });
+}
+
+async function searchContent(needle, status, list) {
+  try {
+    const data = await fetchJson(
+      `/api/search?q=${encodeURIComponent(needle)}&limit=20`,
+    );
+    const hits = data.hits ?? [];
+    list.textContent = "";
+    if (hits.length === 0) {
+      status.textContent = t("web.content.empty", "无命中");
+      return;
+    }
+    let summary = t("web.content.result", "命中 {count} 条", { count: hits.length });
+    if (data.ranked === false) {
+      summary += t("web.content.substring", "（子串匹配）");
+    }
+    status.textContent = summary;
+    for (const hit of hits) {
+      const item = document.createElement("li");
+      const role = hit.role ?? "?";
+      const title = hit.session_title ?? hit.session_id ?? "";
+      item.textContent = `${title} · ${role} · ${hit.snippet ?? ""}`;
+      const sessionId = typeof hit.session_id === "string" ? hit.session_id : "";
+      if (sessionId !== "") {
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        item.dataset.session = sessionId;
+        item.addEventListener("click", () => selectSession(sessionId));
+        item.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectSession(sessionId);
+          }
+        });
+      }
+      list.appendChild(item);
+    }
+  } catch (error) {
+    list.textContent = "";
+    status.textContent = t("web.content.failed", "检索失败：{error}", {
+      error: error.message,
+    });
+  }
 }
 
 /** 切换当前会话：重置游标与事件日志，立即拉取任务/状态/事件，并同步 URL。 */
@@ -1102,6 +1169,9 @@ document.addEventListener("DOMContentLoaded", () => {
   state.session = params.get("session");
   // 标签导航（T198）：先接线，保证键盘可用性与首屏状态一致。
   wireTabs();
+  // 侧栏过滤/排序/归档/未读控件与内容检索面板（z.M.080）：只在启动时接线一次。
+  wireSessionControls();
+  wireContentSearch();
 
   // 挂起状态机（T136/FR-617）：visibilitychange + blur/focus 判定；恢复去抖
   // ≥250 ms；恢复时取一次快照并丢弃中间帧（轮询游标即快照——不重复不遗漏）。

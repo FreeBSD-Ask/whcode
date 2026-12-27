@@ -2354,6 +2354,27 @@ msgstr "Bağlı"
 msgid "web.conn.disconnected"
 msgstr "Bağlantı kesildi"
 
+msgid "web.content.empty"
+msgstr "Eşleşme yok"
+
+msgid "web.content.failed"
+msgstr "Arama başarısız: {error}"
+
+msgid "web.content.label"
+msgstr "Mesaj içeriğinde ara"
+
+msgid "web.content.needle_required"
+msgstr "Bir arama terimi girin"
+
+msgid "web.content.result"
+msgstr "{count} eşleşme"
+
+msgid "web.content.submit"
+msgstr "Ara"
+
+msgid "web.content.substring"
+msgstr "(alt dize eşleşmesi)"
+
 msgid "web.context.empty"
 msgstr "(doğru şekilde boş: bütçeye hiçbir şey sığmıyor)"
 

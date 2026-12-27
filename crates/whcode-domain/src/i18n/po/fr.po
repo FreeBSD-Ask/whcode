@@ -2354,6 +2354,27 @@ msgstr "Connecté"
 msgid "web.conn.disconnected"
 msgstr "Déconnecté"
 
+msgid "web.content.empty"
+msgstr "Aucune correspondance"
+
+msgid "web.content.failed"
+msgstr "Échec de la recherche : {error}"
+
+msgid "web.content.label"
+msgstr "Rechercher dans le contenu des messages"
+
+msgid "web.content.needle_required"
+msgstr "Saisissez un terme de recherche"
+
+msgid "web.content.result"
+msgstr "{count} correspondances"
+
+msgid "web.content.submit"
+msgstr "Rechercher"
+
+msgid "web.content.substring"
+msgstr "(correspondance par sous-chaîne)"
+
 msgid "web.context.empty"
 msgstr "(vide à juste titre : rien n'entre dans le budget)"
 

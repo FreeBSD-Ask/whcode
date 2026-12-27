@@ -2354,6 +2354,27 @@ msgstr "Подключено"
 msgid "web.conn.disconnected"
 msgstr "Не подключено"
 
+msgid "web.content.empty"
+msgstr "Совпадений нет"
+
+msgid "web.content.failed"
+msgstr "Ошибка поиска: {error}"
+
+msgid "web.content.label"
+msgstr "Поиск по содержимому сообщений"
+
+msgid "web.content.needle_required"
+msgstr "Введите поисковый запрос"
+
+msgid "web.content.result"
+msgstr "Совпадений: {count}"
+
+msgid "web.content.submit"
+msgstr "Искать"
+
+msgid "web.content.substring"
+msgstr "(поиск по подстроке)"
+
 msgid "web.context.empty"
 msgstr "(корректная пустота: в бюджет ничего не помещается)"
 
