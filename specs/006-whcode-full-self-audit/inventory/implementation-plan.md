@@ -79,6 +79,10 @@
 | whcode-llm | 224 | 90.2% | whcode-speckit | 69 | 79.7% |
 | whcode-runtime | 95 | 71.6% | | | |
 
+- **编译器实测（2026-12-27）**：`RUSTFLAGS="-W missing_docs" cargo check -p whcode-ssh` 输出
+  **171 条**缺文档告警——启发式只数 `pub fn` 等行首项，漏了公开方法、字段、枚举变体与重导出；
+  `clippy -D warnings` 下直接加 `#![warn(missing_docs)]` 会红。**修正建议**：先按 crate
+  补文档（从告警清单逐条），清零后再加 lint；或先加 `#[expect(missing_docs)]` 局部登记。
 - **建议**：先对 `whcode-ssh`／`whcode-web`／`whcode-mcp` 三个 lib crate 加
   `#![warn(missing_docs)]`（有文档率 ≥92%、公开面中等），`clippy -D warnings` 下以
   `#[expect(missing_docs, reason = "...")]` 标注遗留项；不要一次性给 15 个 lib 加 lint

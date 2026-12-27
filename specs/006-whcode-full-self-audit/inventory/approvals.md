@@ -65,7 +65,12 @@
 - **SA-002（部分，2026-12-27）**：并行会话已把 `whcode-gui/lib.rs` 拆为 13 个模块文件
   （未提交，最大 `tests.rs` 5,164 行）；`serve.rs` 8,108／`api.rs` 6,619／`turn.rs` 6,584
   的拆分设计见 `inventory/implementation-plan.md` §1。
-- **SA-005／008／011**：已批准，设计见 `inventory/implementation-plan.md` §2／§4／§5
-  （字段化／panic 与诊断通道／missing_docs 推广），待各自实施批次。
+- **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
+  expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
+  库层 eprintln 迁移统一诊断通道待批次。
+- **SA-011（测量，2026-12-27）**：`RUSTFLAGS="-W missing_docs" cargo check -p whcode-ssh`
+  实测 171 条缺文档告警（启发式低估：公开方法／字段／枚举变体也计入），不能直接启用
+  `#![warn(missing_docs)]`；修正计划见 `implementation-plan.md` §5（先补文档或局部 `#[expect]`）。
+- **SA-005／011 实施**：设计见 `inventory/implementation-plan.md` §2／§5，待各自实施批次
 - **子代理记录（2026-12-27）**：6 个只读分析子代理（SA-002／005／006／008／010／011）均在
   约 15 分钟无进展后被停止，未产出文件；本批设计改由主会话直接核验产出。
