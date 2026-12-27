@@ -85,7 +85,9 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   语义色族、组件契约）；六套主题精确色值不动；GUI 保持 iced 原生。**落点**：
   `crates/whcode-domain::theme_tokens`、`whcode-gui`、`whcode-tui`、`whcode-web`。
   **验收证据形态**：角色表单一事实源；四端消费同一表；`frontend-budget` 通过；色值回归测试。
-  **状态**：未激活。
+  **状态（2026-12-27）：部分激活**——REC-001 增量一落地（`whcode_domain::design_tokens`
+  排版角色表，九角色对位上游 `text-ui-*`，4 项单测）；圆角／elevation／语义色族与四端
+  消费为后续增量。证据见 ZRC-008。
   （任务认知卡：方向＝补齐组件级设计系统而非换皮；目标＝四端同角色同语义；判据＝token 单一事实源；非目标＝不改既有六套色值）
 
 - [ ] ZR-009（FR-828）工程改进批次：只承接已批准的工程类 REC（架构约束、测试分层、发布、

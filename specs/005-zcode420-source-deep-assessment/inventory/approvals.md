@@ -223,6 +223,20 @@
 - **纪律**：004 台账与矩阵未改（未达重开依据）；若后续上游出现明确加密方案或浏览器
   backend 转为排期，按 004 流程逐面申请。
 
+### REC-001 增量一：排版角色表（2026-12-27）
+
+- **落点**：`crates/whcode-domain/src/design_tokens.rs`（新模块；`TypeRole` 九角色＋
+  `DEFAULT_UI_FONT_SIZE_PX` 14＋`key`／`delta_px`／`px`／`default_px`）与 `lib.rs` 注册。
+- **上游证据**：`local/zcode-src/DESIGN.md`（commit 82a618d4）Typography 节 `text-ui-*`
+  表（xl +4／lg +2／base +0／caption −1／sm −2／xs −4／2xs −5；settings-title +10／
+  settings-title-lg +16）。
+- **口径**：角色先于数值；2xs 为上游明文受限例外；基础字号可配（默认 14px），下界钳制
+  1px；与 `theme_tokens` 色值表互不依赖，六套精确色值不受影响。
+- **证据**：`design_tokens` 4 项单测（默认表 18/16/14/13/12/10/9/24/30、随基础字号平移、
+  键唯一、钳制）；`clippy -D warnings`（domain）零告警。
+- **未达成**：圆角层级、elevation、语义色族映射、四端消费与 Web CSS 受校验产物生成
+  （后续增量）；`ZRC-008` 仍未勾选。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

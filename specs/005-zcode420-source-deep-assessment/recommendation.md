@@ -206,7 +206,12 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
 - **上游证据**：`DESIGN.md` §Highest-priority UI constraint、§Typography、§Radius、§Elevation、§Color Palette。
 - **本仓落点**：`crates/whcode-domain/src/theme_tokens`、`whcode-gui`、`whcode-tui`、`whcode-web/assets`。
 - **代价**：中（三端接入＋回归）；**风险**：色值回归破坏既有冻结值；**回退**：新增层独立，可整体关闭。
-- **批准**：待批。
+- **状态（2026-12-27）**：增量一落地——`whcode_domain::design_tokens` 排版角色表
+  （`TypeRole` 九项：xl／lg／base／caption／sm／xs／2xs／settings-title／settings-title-lg，
+  以 `--ui-font-size` 默认 14px 为基、`px(base)` 平移、下界钳制 1px），键名与上游
+  `text-ui-*` 同名，4 项单测（默认表、随基础字号平移、键唯一、钳制）。圆角层级、elevation、
+  语义色族与四端消费为后续增量。
+- **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛
 - **处置**：事件层新增命令级语义：命令提交返回 ACK（accepted／rejected／expired／duplicate），topic 带

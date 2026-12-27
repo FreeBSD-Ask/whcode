@@ -1,0 +1,162 @@
+//! # 界面排版角色表（REC-001／005 增量一；上游 `text-ui-*` 对位）
+//!
+//! 单一事实源：九个界面文字角色到像素的映射，全部以基础字号 `--ui-font-size`
+//! （默认 [`DEFAULT_UI_FONT_SIZE_PX`]＝14px）表达。上游证据：`local/zcode-src/DESIGN.md`
+//! （commit 82a618d4）Typography 节 `text-ui-*` 表——`xl`＝基础＋4、`lg`＝＋2、
+//! `base`＝＋0、`caption`＝−1、`sm`＝−2、`xs`＝−4、`2xs`＝−5；共享设置标题
+//! `settings-title`＝＋10、`settings-title-lg`＝＋16。
+//!
+//! ## 口径
+//!
+//! - **角色先于数值**：调用方按内容角色选 [`TypeRole`]，不按视觉偏好手写像素；
+//! - **2xs 是受限例外**（上游明文）：低于 `xs` 下限，仅少数紧凑标注可用；
+//! - 本模块**只管角色表**：圆角层级（Radius 嵌套规则）与层级（elevation）以及四端
+//!   消费（GUI／Web CSS 受校验产物／TUI／CUI）由 REC-001 后续增量落地；
+//! - 与主题色值表（`theme_tokens`）互不依赖：色值表管颜色，本表管字号；既有六套主题
+//!   的精确色值不因本表受到任何影响。
+
+/// 默认基础字号（px）；对应上游 `--ui-font-size` 缺省 14px 与设置页 Appearance 默认值。
+pub const DEFAULT_UI_FONT_SIZE_PX: i32 = 14;
+
+/// 界面排版角色（上游 `text-ui-*` 九项的稳定枚举）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TypeRole {
+    /// 一级阅读标题（Markdown `h1` 等）。
+    Xl,
+    /// 二级阅读标题（Markdown `h2` 等）。
+    Lg,
+    /// 正文与主界面文字（`h3`—`h6`、常见按钮、区块标题）。
+    Base,
+    /// 紧凑辅助文字（比正文低一档）。
+    Caption,
+    /// 次级说明（辅助信息、帮助文字、Tooltip、行内代码）。
+    Sm,
+    /// 最小常规标注（`xs` 为常规下限）。
+    Xs,
+    /// 受限例外（低于 `xs` 下限，仅少数紧凑标注）。
+    TwoXs,
+    /// 共享设置页区块标题（默认字号）。
+    SettingsTitle,
+    /// 共享设置页区块标题（大屏档）。
+    SettingsTitleLg,
+}
+
+impl TypeRole {
+    /// 全部角色（稳定顺序：字号由大到小后接设置标题两档）。
+    pub const ALL: [TypeRole; 9] = [
+        TypeRole::Xl,
+        TypeRole::Lg,
+        TypeRole::Base,
+        TypeRole::Caption,
+        TypeRole::Sm,
+        TypeRole::Xs,
+        TypeRole::TwoXs,
+        TypeRole::SettingsTitle,
+        TypeRole::SettingsTitleLg,
+    ];
+
+    /// 稳定键名（与上游 `text-ui-*` 同名；配置与 CSS 变量名共用）。
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Xl => "text-ui-xl",
+            Self::Lg => "text-ui-lg",
+            Self::Base => "text-ui-base",
+            Self::Caption => "text-ui-caption",
+            Self::Sm => "text-ui-sm",
+            Self::Xs => "text-ui-xs",
+            Self::TwoXs => "text-ui-2xs",
+            Self::SettingsTitle => "text-ui-settings-title",
+            Self::SettingsTitleLg => "text-ui-settings-title-lg",
+        }
+    }
+
+    /// 相对基础字号的像素偏移（上游表的差值列）。
+    #[must_use]
+    pub const fn delta_px(self) -> i32 {
+        match self {
+            Self::Xl => 4,
+            Self::Lg => 2,
+            Self::Base => 0,
+            Self::Caption => -1,
+            Self::Sm => -2,
+            Self::Xs => -4,
+            Self::TwoXs => -5,
+            Self::SettingsTitle => 10,
+            Self::SettingsTitleLg => 16,
+        }
+    }
+
+    /// 给定基础字号时的像素值。
+    ///
+    /// 下界钳制为 1px：极端小的基础字号不会产生 0 或负像素（上游未定义该情形，
+    /// 这里给出可判定的保守边界，不静默产出非法值）。
+    #[must_use]
+    pub const fn px(self, ui_font_size_px: i32) -> i32 {
+        let value = ui_font_size_px + self.delta_px();
+        if value < 1 { 1 } else { value }
+    }
+
+    /// 默认基础字号（14px）下的像素值（上游表的默认列）。
+    #[must_use]
+    pub const fn default_px(self) -> i32 {
+        self.px(DEFAULT_UI_FONT_SIZE_PX)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn default_values_match_upstream_table() {
+        let table = [
+            (TypeRole::Xl, 18),
+            (TypeRole::Lg, 16),
+            (TypeRole::Base, 14),
+            (TypeRole::Caption, 13),
+            (TypeRole::Sm, 12),
+            (TypeRole::Xs, 10),
+            (TypeRole::TwoXs, 9),
+            (TypeRole::SettingsTitle, 24),
+            (TypeRole::SettingsTitleLg, 30),
+        ];
+        for (role, expected) in table {
+            assert_eq!(role.default_px(), expected, "{} 默认像素", role.key());
+        }
+    }
+
+    #[test]
+    fn values_follow_custom_base_font_size() {
+        for role in TypeRole::ALL {
+            assert_eq!(
+                role.px(16),
+                role.delta_px() + 16,
+                "{} 在 16px 基础下的像素",
+                role.key()
+            );
+            assert_eq!(
+                role.px(DEFAULT_UI_FONT_SIZE_PX) + 2,
+                role.px(16),
+                "{} 随基础字号平移",
+                role.key()
+            );
+        }
+    }
+
+    #[test]
+    fn keys_are_unique_and_roles_cover_all() {
+        let keys: BTreeSet<&'static str> = TypeRole::ALL.iter().map(|role| role.key()).collect();
+        assert_eq!(keys.len(), TypeRole::ALL.len(), "角色键必须唯一");
+        assert!(keys.contains("text-ui-xl"));
+        assert!(keys.contains("text-ui-2xs"));
+        assert!(keys.contains("text-ui-settings-title-lg"));
+    }
+
+    #[test]
+    fn tiny_base_font_size_is_clamped_to_one() {
+        assert_eq!(TypeRole::TwoXs.px(1), 1, "不得产出 0 或负像素");
+        assert_eq!(TypeRole::TwoXs.px(4), 1);
+    }
+}
