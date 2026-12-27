@@ -6355,6 +6355,9 @@ fn op_outcome_text(outcome: &whcode_app::commands::CommandOutcome) -> String {
                 .map(|seq| seq.to_string())
                 .unwrap_or("none".into())
         ),
+        whcode_app::commands::CommandOutcome::SessionSearched(hits) => {
+            format!("search: hits={}", hits.len())
+        }
         whcode_app::commands::CommandOutcome::PreimageRestorePreview(rows) => {
             format!("restore preview: files={}", rows.len())
         }

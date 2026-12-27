@@ -129,6 +129,12 @@ pub enum FrontendCommand {
     },
     /// 回退对话到 turn 边界（T391／FR-775／ADR-068）：只落边界，不删事件。
     SessionRewind { session_id: String, to_seq: i64 },
+    /// 检索会话内容（z.M.080／FR-780）：只读，最新命中优先、条数有界。
+    SessionSearch {
+        session_id: String,
+        needle: String,
+        limit: usize,
+    },
     /// 恢复文件前像（T391／FR-776／ADR-068；破坏族）：`confirm = false` 为预览，
     /// `true` 才写回工作区并审计。`workspace` 由装配根注入（恢复写的是工作区文件）。
     SessionRestore {
@@ -264,6 +270,8 @@ pub enum CommandOutcome {
     SessionForked(whcode_store::ForkOutcome),
     /// 对话回退结果（FR-775；只落边界）。
     SessionRewound(crate::rewind::RewindView),
+    /// 会话内容检索结果（z.M.080／FR-780；最新命中优先）。
+    SessionSearched(Vec<crate::search::ContentHit>),
     /// 前像恢复预览（`confirm = false`；不写工作区、不审计）。
     PreimageRestorePreview(Vec<whcode_store::preimage::PreimageRow>),
     /// 前像恢复执行结果（路径 → 动作，FR-776）。
@@ -624,6 +632,14 @@ pub fn execute_command(
         FrontendCommand::SessionRewind { session_id, to_seq } => {
             let view = crate::rewind_session(conn, policy, actor, session_id, *to_seq)?;
             Ok(CommandOutcome::SessionRewound(view))
+        }
+        FrontendCommand::SessionSearch { needle, limit, .. } => {
+            let query = crate::search::ContentSearchQuery {
+                needle: needle.clone(),
+                limit: *limit,
+            };
+            let hits = crate::search::search_session_content(conn, policy, actor, &query)?;
+            Ok(CommandOutcome::SessionSearched(hits))
         }
         FrontendCommand::SessionRestore {
             session_id,
