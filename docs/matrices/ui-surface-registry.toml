@@ -2242,14 +2242,14 @@ upstream_evidence = "`docs/ui/chat-find-placement.md`、`docs/ui/task-find-dialo
 alignment = "部分"
 applies = ["tui", "gui", "web"]
 cui = "不适用"
-tui = "缺"
+tui = "部分"
 gui = "已对齐"
 web = "部分"
-tui_anchor = "GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤；Web 仅会话列表过滤；TUI 无检索"
-gui_anchor = "GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤；Web 仅会话列表过滤；TUI 无检索"
-web_anchor = "GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤；Web 仅会话列表过滤；TUI 无检索"
+tui_anchor = "TUI `/find <关键词>`（本地命令，经 `FrontendCommand::SessionSearch` → `whcode_app::search`）；状态行显示命中数与首条角色·标题，不显示正文"
+gui_anchor = "GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤"
+web_anchor = "Web 仅会话列表过滤（无内容检索面板）"
 batch = "B-V7-MIGRATE"
-target = "FR-815／T444／Check 516"
+target = "FR-815／T444／Check 516（GUI 已对齐；TUI／Web 部分）"
 review = "检索范围变化"
 
 [[surface]]

@@ -46,9 +46,10 @@ use std::time::{Duration, Instant};
 use ratatui::Terminal;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
-use ratatui::text::Line;
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use whcode_app::commands::{CommandExecutor, FrontendCommand};
+use whcode_domain::design_tokens::{Emphasis, TypeRole};
 use whcode_domain::i18n::{I18n, is_rtl_locale};
 use whcode_domain::{ErrorCode, WhError};
 
@@ -1420,6 +1421,17 @@ impl<'a> LoopCore<'a> {
                             format!("审批规则（{} 条）：{body}（u 撤销）", rules.len())
                         }
                     }
+                    // 内容检索（z.M.080／FR-780）：只显示命中数与首条角色·标题，
+                    // 不把消息正文塞进状态行。
+                    whcode_app::CommandOutcome::SessionSearched(hits) => match hits.first() {
+                        None => format!("{label}：无命中"),
+                        Some(first) => format!(
+                            "{label}：{} 条命中（首条 {} · {}）",
+                            hits.len(),
+                            first.role,
+                            first.session_title
+                        ),
+                    },
                     _ => format!("{label} 完成"),
                 };
                 self.prepare();
@@ -1926,6 +1938,25 @@ impl<'a> LoopCore<'a> {
         if prompt == "/detach" {
             self.chat.attachments.clear();
             self.status = self.texts.resolve("tui.chat.attach_cleared").to_string();
+            return;
+        }
+        // 内容检索（z.M.080／FR-780）：本地命令，不进模型；结果经应用门面。
+        if prompt == "/find" || prompt.starts_with("/find ") {
+            let needle = prompt.strip_prefix("/find").unwrap_or("").trim();
+            if needle.is_empty() {
+                self.status = "内容检索：请给出关键词（/find <关键词>）".to_string();
+            } else if let Some(session_id) = self.selected_session.clone() {
+                self.execute(
+                    FrontendCommand::SessionSearch {
+                        session_id,
+                        needle: needle.to_string(),
+                        limit: whcode_app::search::CONTENT_SEARCH_DEFAULT_LIMIT,
+                    },
+                    "内容检索",
+                );
+            } else {
+                self.status = "内容检索：未选择会话".to_string();
+            }
             return;
         }
         // 工具搜索开关（z.B.012／FR-810）：本地命令不进模型；缺省关，
@@ -2805,6 +2836,19 @@ fn column_header(view: ViewId, texts: &I18n, width: usize, rtl: bool) -> String 
     )
 }
 
+/// 排版角色的终端强调档 → ratatui 字重（REC-001 四端消费）。
+///
+/// 单一事实源在 `whcode_domain::design_tokens`（[`TypeRole::terminal_emphasis`]）；
+/// 这里只做一次语义翻译，渲染代码不写字面 `Modifier` 常量，避免第二事实源：
+/// 强调 → 加粗、弱化 → 变暗、常规 → 不加任何修饰。
+fn emphasis_modifier(emphasis: Emphasis) -> Modifier {
+    match emphasis {
+        Emphasis::Strong => Modifier::BOLD,
+        Emphasis::Muted => Modifier::DIM,
+        Emphasis::Normal => Modifier::empty(),
+    }
+}
+
 /// 画一帧（T195／ADR-041）：顶栏（应用名、视图序号、当前会话）／左导航栏 + 主面板／
 /// 键位提示栏三区；主面板按视图列定义排版，选中行反显，右侧标注滚动位置。
 ///
@@ -2871,19 +2915,25 @@ fn draw_frame(
         ],
     );
     let session_label = session.unwrap_or_else(|| texts.resolve("tui.header.none"));
+    // REC-001：顶栏标题（`tui.title`）按标题角色加粗；其后会话／目标／徽标按正文。
+    let title_style = base.add_modifier(emphasis_modifier(TypeRole::Xl.terminal_emphasis()));
+    let mut rest = format!("  |  {session_label}");
     // T447／FR-818：对话视图在顶栏追加目标摘要（准备层本地化；空＝无目标，不占位）。
-    let mut header_line = format!("{header}  |  {session_label}");
     if view == ViewId::Chat && !snapshot.goal_summary.is_empty() {
-        header_line.push_str("  |  ");
-        header_line.push_str(&snapshot.goal_summary);
+        rest.push_str("  |  ");
+        rest.push_str(&snapshot.goal_summary);
     }
     // z.E.023／FR-816：上下文窗口徽标（已用／预算 token、缓存命中、截断）同置于
     // 顶栏；空＝无数据，不占位（不伪造数值）。
     if view == ViewId::Chat && !chat.context_badge.is_empty() {
-        header_line.push_str("  |  ");
-        header_line.push_str(&chat.context_badge);
+        rest.push_str("  |  ");
+        rest.push_str(&chat.context_badge);
     }
-    frame.render_widget(Paragraph::new(Line::from(header_line)).style(base), rows[0]);
+    let header_line = Line::from(vec![
+        Span::styled(header, title_style),
+        Span::styled(rest, base),
+    ]);
+    frame.render_widget(Paragraph::new(header_line).style(base), rows[0]);
 
     // 2) 中部：导航栏 + 主面板。
     draw_content(frame, rows[1], snapshot, view, base, texts, chat);
@@ -3050,7 +3100,12 @@ fn draw_content(
     if empty {
         push_empty_state(&mut lines, body_rows, content_width, texts);
     } else if column_view {
-        lines.push(Line::from(column_header(view, texts, content_width, rtl)));
+        // REC-001：列标题为次级说明文字，按 `Sm` 角色弱化（变暗）。
+        let header_style = base.add_modifier(emphasis_modifier(TypeRole::Sm.terminal_emphasis()));
+        lines.push(Line::styled(
+            column_header(view, texts, content_width, rtl),
+            header_style,
+        ));
         for (index, row) in snapshot
             .render_columns_limited(body_rows)
             .iter()
@@ -3084,10 +3139,15 @@ fn draw_content(
         push_empty_state(&mut lines, body_rows, content_width, texts);
     }
 
+    // REC-001：主区块标题按标题角色（`Xl`）加粗，语义来自排版角色表。
+    let block_title_style = base.add_modifier(emphasis_modifier(TypeRole::Xl.terminal_emphasis()));
     let mut block = Block::default()
         .style(base)
         .borders(Borders::ALL)
-        .title(texts.resolve(view.title_key()));
+        .title(Line::from(Span::styled(
+            texts.resolve(view.title_key()),
+            block_title_style,
+        )));
     if column_view {
         // 滚动位置标注镜像到另一侧（FR-766／T279）：RTL 时从右缘改挂左缘。
         let counter = Line::from(format!("{shown}/{total}"));
@@ -3996,6 +4056,100 @@ mod tests {
         let green = frame_buffer(ViewId::Sessions, 40, 10, crate::Theme::TerminalGreen);
         assert_eq!(green.content()[0].bg, Color::Rgb(0, 0, 0));
         assert_eq!(green.content()[0].fg, Color::Rgb(0, 0xFF, 0));
+    }
+
+    /// REC-001：排版角色强调档 → 终端字重三档映射（单一事实源在域层角色表）。
+    #[test]
+    fn emphasis_modifier_maps_three_levels() {
+        use ratatui::style::Modifier;
+        use whcode_domain::design_tokens::{Emphasis, TypeRole};
+
+        assert_eq!(
+            super::emphasis_modifier(Emphasis::Strong),
+            Modifier::BOLD,
+            "Strong 映射为加粗"
+        );
+        assert_eq!(
+            super::emphasis_modifier(Emphasis::Muted),
+            Modifier::DIM,
+            "Muted 映射为变暗"
+        );
+        assert_eq!(
+            super::emphasis_modifier(Emphasis::Normal),
+            Modifier::empty(),
+            "Normal 不加任何字重（empty）"
+        );
+        // 语义消费：标题角色走 Strong、正文走 Normal、次级走 Muted，不在渲染层手写。
+        assert_eq!(
+            super::emphasis_modifier(TypeRole::Xl.terminal_emphasis()),
+            Modifier::BOLD
+        );
+        assert_eq!(
+            super::emphasis_modifier(TypeRole::Base.terminal_emphasis()),
+            Modifier::empty()
+        );
+        assert_eq!(
+            super::emphasis_modifier(TypeRole::Sm.terminal_emphasis()),
+            Modifier::DIM
+        );
+    }
+
+    /// REC-001：顶栏标题（`tui.title`）按标题角色加粗 → 帧首单元携带 BOLD。
+    #[test]
+    fn header_title_line_is_bold() {
+        use ratatui::style::Modifier;
+        use whcode_domain::i18n::I18n;
+
+        let buffer = draw_snapshot_with_context(
+            &fixture_snapshot(ViewId::Sessions),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &I18n::default(),
+            None,
+            "",
+        );
+        // 顶栏占第 0 行，标题从最左单元起排；该单元必须继承标题 span 的加粗。
+        let first = &buffer.content()[0];
+        assert!(
+            first.modifier.contains(Modifier::BOLD),
+            "顶栏标题必须以加粗强调：{:?}",
+            first.modifier
+        );
+    }
+
+    /// REC-001：列标题（`Sm`）弱化为变暗，数据行（`Normal`）不加任何修饰。
+    #[test]
+    fn column_header_is_dim_and_data_rows_are_normal() {
+        use ratatui::style::Modifier;
+        use whcode_domain::i18n::I18n;
+
+        let buffer = draw_snapshot_with_context(
+            &fixture_snapshot(ViewId::Sessions),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &I18n::default(),
+            None,
+            "",
+        );
+        let width = usize::from(buffer.area.width);
+        // 顶栏(第 0 行) + 主面板上边框(第 1 行) 之后，内文首行是列标题、次行是数据。
+        let header_row = 2usize;
+        let data_row = 3usize;
+        let x = usize::from(super::RAIL_WIDTH) + 1;
+        let header = &buffer.content()[header_row * width + x];
+        assert!(
+            header.modifier.contains(Modifier::DIM),
+            "列标题必须弱化（变暗）：{:?}",
+            header.modifier
+        );
+        let data = &buffer.content()[data_row * width + x];
+        assert!(
+            !data.modifier.contains(Modifier::BOLD) && !data.modifier.contains(Modifier::DIM),
+            "数据行不得带强调或弱化修饰：{:?}",
+            data.modifier
+        );
     }
 
     /// Check 291：导航栏选中项同时具备 `>` 标记与反显；未选中项不得反显。
