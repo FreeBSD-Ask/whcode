@@ -35,3 +35,8 @@
 - `crates/whcode-cui/src/cli.rs`（T084）与 `tests/contract/test_tui_cui_parity.rs`（T088）
   随本 ADR 同 PR 交付；
 - 二进制体积与编译时间增长（MSVC 构建，Windows 11 amd64 验收不受影响）。
+
+## 已知限制与失效条件
+
+- 已知限制：clap 只做参数解析，不承载命令语义；derive 宏受 MSRV 与零 unsafe 约束；二进制体积与编译时间增加。
+- 失效条件：clap derive 与零 unsafe 或 MSRV 冲突；或 `contracts/cui-cli.md` 改写时。

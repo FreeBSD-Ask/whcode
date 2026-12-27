@@ -165,3 +165,8 @@
   `.sha256`，VM 内仓库外安装验证与 TUI/Web 冒烟后挂 GitHub Release。**验收目标仍是
   Windows 11 amd64**，FreeBSD 证据身份与硬门禁语义不变；NetBSD/OpenBSD/DragonFly
   延后口径不变。决策、代价与回退见 ADR-083。
+
+## 已知限制与失效条件
+
+- 已知限制：只验收 Windows 11 amd64（gnullvm）；BSD 全系列仅作平台证据不进入验收；不做 32 位；交叉编译不得作平台结论。
+- 失效条件：用户提出恢复其他平台并给出完整证据链（须新 ADR）；或平台范围修订（ADR-073／ADR-141 等）时。

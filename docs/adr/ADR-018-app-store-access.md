@@ -44,3 +44,8 @@
 - M2 会话/任务命令所需的最小存储原语（会话目录、任务投影）落在
   `whcode-store::directory` / `whcode-store::tasks`，随 T046—T052 同 PR 交付；
 - 前端四 crate 的依赖面**不变**：仍然只允许依赖 `whcode-app`。
+
+## 已知限制与失效条件
+
+- 已知限制：app→store 依赖由本 ADR 与代码评审约束，无门禁断言；SQL 只在 store 为纪律而非自动检查。
+- 失效条件：出现第二持久化后端提案、或门禁收紧 app→store 依赖面时。
