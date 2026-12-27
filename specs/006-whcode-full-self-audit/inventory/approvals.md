@@ -34,11 +34,21 @@
   `web_css.rs:203` 改为“上游基线／上游 zai-”，`cargo test -p whcode-tests --test source_no_legacy_brand`
   复跑 3 passed。
 - **SA-009（2026-12-27）**：`docs/guides/standards-baseline.md` 增两行——ISO/IEC/IEEE 9945:2026
-  （POSIX.1-2024 的 ISO 采纳）与 ISO/IEC/IEEE DIS 29148（第 3 版，草案，不适用）；门禁
-  `standards-baseline` 待复跑确认。
+  （POSIX.1-2024 的 ISO 采纳）与 ISO/IEC/IEEE DIS 29148（第 3 版，草案，不适用）；
+  `whcode-xtask standards-baseline` 复跑通过。
 - **SA-012（2026-12-27）**：`docs/guides/parallel-session-protocol.md` §3 增“提交前五门禁”，
   §5 记修订；依据 F-002。
-- **SA-007（部分，2026-12-27）**：`CHANGELOG.md` 版本标记约定已按发布事实改写（`v0.1.0` 2026-11-17、
-  `v0.1.1` 2026-11-22）；project-status 归档、历史 artifact 链接标注、文档生命周期标记待后续批次。
-- **SA-002／003／004／005／006／008／010／011／013**：已批准，待各自实施批次（涉及代码拆分、
-  门禁规则、账本回填与 CI 重构，须按 AGENTS §5 走 G0—G5 与正反测试）。
+- **SA-003（2026-12-27）**：`crates/whcode-dev/src/bin/xtask/coverage.rs` 模块文档改写
+  （llvm-tools 已在 gnullvm 工具链，复核 2026-12-27；真缺口是 llvm-mingw 链接器 PATH），
+  失败分支新增 `linker_missing_hint`（命中 `x86_64-w64-mingw32-clang`／`linker`／
+  `program not found` 时给出 `setup-windows-llvm --print-env` 提示）；新增单测
+  `linker_missing_hint_detects_known_markers`；`cargo clippy -p whcode-dev --all-targets -D warnings`
+  零告警、whcode-dev 单测 171 passed。
+- **SA-004（2026-12-27）**：`docs/guides/resource-budget.md` 新增 §4 余量规则（余量 ＝ 1 −
+  实测中位数 ÷ 预算，<10% 判贴线须复审；2026-12-25 快照 NFR-201 余量 2.2% 贴线；
+  复审触发绑定 `measure-nfr-budgets` 输出）。
+- **SA-007（2026-12-27）**：`CHANGELOG.md` 版本标记约定按发布事实改写；`artifacts/progress-review-2026-10-23.md`
+  首段标注历史文档与失效绝对链接；`docs/guides/repository-layout.md` 新增 §5 文档生命周期
+  （活跃／历史／归档与 guides 索引规则）。
+- **SA-002／005／006／008／010／011／013**：已批准，待各自实施批次（涉及代码拆分、
+  账本回填、CI 重构与门禁 lint，须按 AGENTS §5 走 G0—G5 与正反测试）。

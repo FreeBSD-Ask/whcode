@@ -4,12 +4,13 @@
 //! （`cargo llvm-cov --json --summary-only` 的 `lines` 汇总），不采纳 per-file 100%。
 //! 工具缺失、编译失败或输出无法解析一律失败，不得假绿。
 //!
-//! 工具链要求：`cargo llvm-cov` 需要当前工具链带 `llvm-tools-preview`。gnullvm 工具链
-//! 由 llvm-mingw 分发，不含该组件（`rustup component add llvm-tools-preview
-//! --toolchain 1.100.1-x86_64-pc-windows-gnullvm` 报 “missing manifest”），因此**本机**
-//! 复跑须用带组件的通道，例如
-//! `cargo +stable llvm-cov -p whcode-app --summary-only`（2026-12-26 实测：app 90.12%、
-//! store 90.23%）；CI 的 coverage-pilot job 用它自己的工具链直接跑本门禁，不受此限。
+//! 工具链要求：`cargo llvm-cov` 需要当前工具链带 `llvm-tools`。gnullvm 工具链已分发该组件
+//! （`rustup component add llvm-tools --toolchain 1.101.0-x86_64-pc-windows-gnullvm`
+//! 实测已装，2026-12-27 复核），因此本机复跑无需切换工具链；真正会失败的是**链接器**缺失——
+//! gnullvm 的链接器是 `x86_64-w64-mingw32-clang`（llvm-mingw），不在 PATH 时 rustc 报
+//! `linker \`x86_64-w64-mingw32-clang\` not found`。复跑前先执行
+//! `cargo run --locked -p whcode-dev --bin whcode-xtask -- setup-windows-llvm --print-env`
+//! 并导出其 `PATH`。CI 的 coverage-pilot job 自带工具链，不受此限。
 
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
@@ -70,6 +71,21 @@ fn summarize(report: &Json) -> BTreeMap<&'static str, (u64, u64)> {
     totals
 }
 
+/// 失败输出疑似“链接器缺失”（gnullvm 的 linker 为 llvm-mingw 的 clang）时，返回可执行的提示。
+///
+/// 这样失败信息直接指向修法（导出 llvm-mingw 的 PATH），而不是把 rustc 的原始报错当作终态。
+fn linker_missing_hint(stderr: &str) -> Option<&'static str> {
+    for needle in ["x86_64-w64-mingw32-clang", "linker", "program not found"] {
+        if stderr.contains(needle) {
+            return Some(
+                "提示：疑似链接器缺失——gnullvm 的链接器是 llvm-mingw 的 clang。\n\
+                 先运行 `whcode-xtask setup-windows-llvm --print-env` 并导出其 PATH 后重跑本门禁。",
+            );
+        }
+    }
+    None
+}
+
 fn run_cov(root: &Path) -> Result<String, String> {
     let mut command = Command::new("cargo");
     command
@@ -96,10 +112,15 @@ fn run_cov(root: &Path) -> Result<String, String> {
         let tail: Vec<&str> = source.lines().rev().take(8).collect();
         let mut tail = tail;
         tail.reverse();
-        return Err(format!(
+        let mut message = format!(
             "cargo llvm-cov 运行失败（工具缺失或编译失败，不得记为通过）：\n{}",
             tail.join("\n")
-        ));
+        );
+        if let Some(hint) = linker_missing_hint(&source) {
+            message.push('\n');
+            message.push_str(hint);
+        }
+        return Err(message);
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -233,6 +254,14 @@ mod tests {
         let totals = summarize(&report);
         assert_eq!(totals.get("whcode-app"), Some(&(10, 9)));
         assert_eq!(totals.get("whcode-store"), Some(&(5, 5)));
+    }
+
+    #[test]
+    fn linker_missing_hint_detects_known_markers() {
+        assert!(linker_missing_hint("linker `x86_64-w64-mingw32-clang` not found").is_some());
+        assert!(linker_missing_hint("error: linker not found").is_some());
+        assert!(linker_missing_hint("program not found").is_some());
+        assert!(linker_missing_hint("thread 'main' panicked at src/main.rs").is_none());
     }
 
     #[test]

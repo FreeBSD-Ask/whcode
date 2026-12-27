@@ -74,3 +74,12 @@ whcode-dev      ← 构建前置：DuckDB 载荷下载/校验/解包；不链接
 - 把“待办脚本”放仓库根或 `docs/`——进 `local/` 或删除；
 - 在产品代码里写死路径/版本（如 `vendor/duckdb/<version>` 之外的硬编码）——版本经配置与环境变量注入；
 - 文档之间绕过链接互相复制内容——一律链接到唯一出处（spec → ADR → 矩阵 → 指南）。
+
+## 5. 文档生命周期（SA-007，2026-12-27）
+
+- **活跃**：`docs/guides/`、`docs/adr/`、`docs/matrices/`、`specs/` 的现存登记，随批更新；
+- **历史**：带日期快照（如 `docs/guides/project-status.md` 2026-11-21）与 `artifacts/` 的评审记录，
+  首段须标“历史快照／已过期”，结论不得作为当前进度引用；
+- **归档**：被取代且不再被引用的文档可移入 `docs/archive/`（启用前须改 `test_layout` 的
+  docs 子目录分类与本文件）；归档前用 `git grep` 核对入链；
+- 复用规则：`docs/guides/` 的新文档须在 `docs/guides/README.md` 登记索引，索引遗漏视为结构缺口。
