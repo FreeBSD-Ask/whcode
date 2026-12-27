@@ -1226,6 +1226,30 @@ msgstr "Wiederholungslimit {count}"
 msgid "gui.settings.automation.title"
 msgstr "Automatisierte Aufgaben"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "Keine Skills oder Hooks in diesem Arbeitsbereich"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Erweiterungen konnten nicht gelesen werden: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Schreibgeschützter Schnappschuss: kein Laden, kein Ausführen, kein Schreiben von Dateien, kein Netzwerk (dieses Repository hat kein Plugin-System zur Laufzeit)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Arbeitsbereichswurzel nicht injiziert (Erweiterungen können nicht gelesen werden)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Erweiterungen aktualisieren"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "Einstiegsskript gebunden"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "Einstiegsskript nicht gebunden"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Erweiterungen (schreibgeschützt)"
+
 msgid "gui.settings.font_missing"
 msgstr "fehlt"
 

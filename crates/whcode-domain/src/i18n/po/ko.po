@@ -1226,6 +1226,30 @@ msgstr "재시도 상한 {count}"
 msgid "gui.settings.automation.title"
 msgstr "자동화 작업"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "이 작업 공간에는 스킬이나 훅이 없습니다"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "확장 기능을 읽지 못했습니다: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "읽기 전용 스냅숏: 로드, 실행, 파일 쓰기, 네트워크를 하지 않습니다(이 저장소에는 런타임 플러그인 시스템이 없습니다)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "작업 공간 루트가 주입되지 않았습니다(확장 기능을 읽을 수 없습니다)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "확장 기능 새로고침"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "진입 스크립트 연결됨"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "진입 스크립트 연결 안 됨"
+
+msgid "gui.settings.capabilities.title"
+msgstr "확장 기능(읽기 전용)"
+
 msgid "gui.settings.font_missing"
 msgstr "누락"
 

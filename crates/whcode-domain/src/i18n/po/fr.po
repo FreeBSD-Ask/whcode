@@ -1226,6 +1226,30 @@ msgstr "plafond de tentatives {count}"
 msgid "gui.settings.automation.title"
 msgstr "Tâches automatisées"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "Aucune compétence ni hook dans cet espace de travail"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Échec de la lecture des capacités : {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Instantané en lecture seule : aucun chargement, aucune exécution, aucune écriture de fichier, aucun accès réseau (ce dépôt n’a pas de système de plugins à l’exécution)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Racine de l’espace de travail non injectée (impossible de lire les capacités)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Actualiser les capacités"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "script d’entrée lié"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "script d’entrée non lié"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Capacités (lecture seule)"
+
 msgid "gui.settings.font_missing"
 msgstr "manquante"
 

@@ -1376,6 +1376,70 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
         None => body = body.push(empty()),
     }
 
+    // 扩展能力（z.J.045；静态只读面）：工作区技能与 Hook 的只读快照。数据来自
+    // `whcode_app::capabilities::capability_snapshot`，不加载、不执行、不写文件、
+    // 不联网；Hook 行不含命令正文。
+    body = body.push(heading("gui.settings.capabilities.title"));
+    let refresh_capabilities = button(rich_line(
+        state.texts.resolve("gui.settings.capabilities.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::CapabilitiesRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_capabilities);
+    if let Some(status) = state.capabilities_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_CAPTION,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.capabilities.as_ref() {
+        Some(snapshot) if snapshot.skills.is_empty() && snapshot.hooks.is_empty() => {
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.capabilities.empty"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        Some(snapshot) => {
+            for skill in &snapshot.skills {
+                body = body.push(rich_line(
+                    &format!("{} · {}", skill.name, skill.description),
+                    false,
+                    FONT_XS,
+                ));
+            }
+            for hook in &snapshot.hooks {
+                let binding = if hook.has_script_binding {
+                    state
+                        .texts
+                        .resolve("gui.settings.capabilities.script_bound")
+                } else {
+                    state
+                        .texts
+                        .resolve("gui.settings.capabilities.script_unbound")
+                };
+                body = body.push(rich_line(
+                    &format!("{} · {} · {}", hook.id, hook.event, binding),
+                    false,
+                    FONT_XS,
+                ));
+            }
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.capabilities.hint"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        None => {}
+    }
+
     // 自动化任务（T450／FR-821）：只读列出工作区定时任务，与 CUI `automation list`／
     // Web `GET /api/automation` 同口径。不调度、不 tick、不提供执行按钮，行内不含提示正文。
     body = body.push(heading("gui.settings.automation.title"));

@@ -1226,6 +1226,30 @@ msgstr "en fazla yeniden deneme {count}"
 msgid "gui.settings.automation.title"
 msgstr "Otomasyon görevleri"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "Bu çalışma alanında beceri veya kanca yok"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Yetenekler okunamadı: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Salt okunur anlık görüntü: yükleme, çalıştırma, dosya yazma veya ağ yok (bu depoda çalışma zamanı eklenti sistemi yok)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Çalışma alanı kökü enjekte edilmedi (yetenekler okunamıyor)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Yetenekleri yenile"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "giriş betiği bağlı"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "giriş betiği bağlı değil"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Yetenekler (salt okunur)"
+
 msgid "gui.settings.font_missing"
 msgstr "eksik"
 

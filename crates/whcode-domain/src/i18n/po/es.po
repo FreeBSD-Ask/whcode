@@ -1226,6 +1226,30 @@ msgstr "límite de reintentos {count}"
 msgid "gui.settings.automation.title"
 msgstr "Tareas automatizadas"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "No hay habilidades ni hooks en este espacio de trabajo"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "No se pudieron leer las capacidades: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Instantánea de solo lectura: sin carga, sin ejecución, sin escritura de archivos y sin red (este repositorio no tiene sistema de plugins en tiempo de ejecución)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "No se inyectó la raíz del espacio de trabajo (no se pueden leer las capacidades)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Actualizar capacidades"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "script de entrada vinculado"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "script de entrada sin vincular"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Capacidades (solo lectura)"
+
 msgid "gui.settings.font_missing"
 msgstr "faltante"
 

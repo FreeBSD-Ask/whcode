@@ -1226,6 +1226,30 @@ msgstr "पुनः प्रयास सीमा {count}"
 msgid "gui.settings.automation.title"
 msgstr "स्वचालित कार्य"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "इस कार्यक्षेत्र में कोई स्किल या हुक नहीं है"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "क्षमताएँ पढ़ने में विफल: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "केवल पढ़ने योग्य स्नैपशॉट: लोड, निष्पादन, फ़ाइल लेखन या नेटवर्क नहीं (इस रिपॉज़िटरी में रनटाइम प्लगइन सिस्टम नहीं है)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "कार्यक्षेत्र रूट इंजेक्ट नहीं किया गया (क्षमताएँ पढ़ी नहीं जा सकीं)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "क्षमताएँ रीफ़्रेश करें"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "प्रवेश स्क्रिप्ट बाउंड है"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "प्रवेश स्क्रिप्ट बाउंड नहीं है"
+
+msgid "gui.settings.capabilities.title"
+msgstr "क्षमताएँ (केवल पढ़ने योग्य)"
+
 msgid "gui.settings.font_missing"
 msgstr "अनुपलब्ध"
 

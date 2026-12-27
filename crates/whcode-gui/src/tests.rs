@@ -1969,6 +1969,37 @@ fn open_workspace_folder_without_root_reports_unavailable() {
     );
 }
 
+/// z.J.045：设置页扩展能力只读快照——有技能时列出技能名；未注入工作区根显式留状态。
+#[test]
+fn capability_snapshot_refreshes_in_settings() {
+    let mut state = empty_state();
+    assert!(state.capabilities.is_none(), "初始未查询");
+    // 未注入工作区根：显式状态，不伪造空清单。
+    let _ = update(&mut state, Message::CapabilitiesRefresh);
+    assert!(state.capabilities.is_none());
+    assert!(state.capabilities_status.is_some(), "缺工作区根须显式说明");
+    // 注入含技能的工作区：快照含该技能（只读扫描，不加载不执行）。
+    let root = std::env::temp_dir().join(format!("whcode-gui-caps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let skill_dir = root.join(".whcode/skills/read-guide");
+    std::fs::create_dir_all(&skill_dir).expect("建技能目录");
+    std::fs::write(
+        skill_dir.join("SKILL.md"),
+        "---\nname: read-guide\ndescription: 读取文件的指南\n---\n正文\n",
+    )
+    .expect("写 SKILL.md");
+    state.workspace_root = Some(root.clone());
+    let _ = update(&mut state, Message::CapabilitiesRefresh);
+    let snapshot = state.capabilities.as_ref().expect("快照必须存在");
+    assert_eq!(snapshot.skills.len(), 1, "应扫描到 1 个技能");
+    assert_eq!(snapshot.skills[0].name, "read-guide");
+    assert!(state.capabilities_status.is_none(), "成功时不留错误状态");
+    // 设置面板渲染不 panic（含能力节）。
+    state.panels_open = true;
+    let _ = panels_panel(&state);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// FR-741：对话历史经数据源读入缓存（进入对话视图即刷新；数据形状为
 /// `(role, content)` 时间正序）。
 #[test]

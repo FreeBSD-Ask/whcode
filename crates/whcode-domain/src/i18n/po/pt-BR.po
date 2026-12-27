@@ -1226,6 +1226,30 @@ msgstr "máximo de repetições {count}"
 msgid "gui.settings.automation.title"
 msgstr "Tarefas de automação"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "Nenhuma skill ou hook neste espaço de trabalho"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Falha ao ler os recursos: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Instantâneo somente leitura: sem carregamento, execução, escrita de arquivos ou rede (este repositório não tem sistema de plugins em tempo de execução)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Raiz do espaço de trabalho não injetada (não é possível ler os recursos)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Atualizar recursos"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "script de entrada vinculado"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "script de entrada não vinculado"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Recursos (somente leitura)"
+
 msgid "gui.settings.font_missing"
 msgstr "ausente"
 

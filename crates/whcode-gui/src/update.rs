@@ -855,6 +855,12 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.refresh_hooks();
             return Task::none();
         }
+        Message::CapabilitiesRefresh => {
+            if !state.turn_running {
+                state.refresh_capabilities();
+            }
+            return Task::none();
+        }
         Message::HookTrust(id) => {
             state.trust_hook(&id);
             return Task::none();
@@ -1438,6 +1444,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             refresh_panels(state);
             state.refresh_fonts();
             state.refresh_hooks();
+            state.refresh_capabilities();
             state.refresh_automation();
             return Task::none();
         }
@@ -1446,6 +1453,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 refresh_panels(state);
                 state.refresh_fonts();
                 state.refresh_hooks();
+                state.refresh_capabilities();
                 state.refresh_automation();
             }
             return Task::none();

@@ -1226,6 +1226,30 @@ msgstr "دوبارہ کوشش کی حد {count}"
 msgid "gui.settings.automation.title"
 msgstr "خودکار کام"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "اس ورک اسپیس میں کوئی اسکل یا ہک نہیں ہے"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "صلاحیتیں پڑھنے میں ناکامی: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "صرف پڑھنے کے لیے سنیپ شاٹ: لوڈنگ، عمل آوری، فائل تحریر یا نیٹ ورک نہیں (اس مخزن میں رن ٹائم پلگ ان نظام نہیں ہے)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "ورک اسپیس روٹ فراہم نہیں کیا گیا (صلاحیتیں پڑھی نہیں جا سکیں)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "صلاحیتیں تازہ کریں"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "انٹری اسکرپٹ منسلک ہے"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "انٹری اسکرپٹ منسلک نہیں ہے"
+
+msgid "gui.settings.capabilities.title"
+msgstr "صلاحیتیں (صرف پڑھنے کے لیے)"
+
 msgid "gui.settings.font_missing"
 msgstr "غائب"
 

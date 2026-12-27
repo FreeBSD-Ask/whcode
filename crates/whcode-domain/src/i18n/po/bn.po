@@ -1226,6 +1226,30 @@ msgstr "পুনরায় চেষ্টার সীমা {count}"
 msgid "gui.settings.automation.title"
 msgstr "স্বয়ংক্রিয় কাজ"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "এই কর্মক্ষেত্রে কোনো স্কিল বা হুক নেই"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "সক্ষমতা পড়া যায়নি: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "শুধুমাত্র পঠনযোগ্য স্ন্যাপশট: লোড, সম্পাদন, ফাইল লেখা বা নেটওয়ার্ক নয় (এই রিপোজিটরিতে রানটাইম প্লাগইন সিস্টেম নেই)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "কর্মক্ষেত্র রুট দেওয়া হয়নি (সক্ষমতা পড়া যায়নি)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "সক্ষমতা রিফ্রেশ করুন"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "এন্ট্রি স্ক্রিপ্ট বাঁধা"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "এন্ট্রি স্ক্রিপ্ট বাঁধা নয়"
+
+msgid "gui.settings.capabilities.title"
+msgstr "সক্ষমতা (শুধুমাত্র পঠনযোগ্য)"
+
 msgid "gui.settings.font_missing"
 msgstr "অনুপস্থিত"
 

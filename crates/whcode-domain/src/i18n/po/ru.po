@@ -1226,6 +1226,30 @@ msgstr "предел повторов {count}"
 msgid "gui.settings.automation.title"
 msgstr "Автоматические задачи"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "В этой рабочей папке нет навыков или хуков"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Не удалось прочитать возможности: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Снимок только для чтения: без загрузки, выполнения, записи файлов и сети (в этом репозитории нет системы плагинов времени выполнения)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Корень рабочей папки не передан (невозможно прочитать возможности)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Обновить возможности"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "входной скрипт привязан"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "входной скрипт не привязан"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Расширенные возможности (только чтение)"
+
 msgid "gui.settings.font_missing"
 msgstr "отсутствует"
 

@@ -193,6 +193,8 @@ pub(crate) enum Message {
     FontsRefresh,
     /// 设置面板：重新查询工作区 Hook 状态（T445／FR-816；只读）。
     HooksRefresh,
+    /// 设置面板：重新查询扩展能力只读快照（z.J.045；不加载、不执行、不写文件）。
+    CapabilitiesRefresh,
     /// 设置面板：显式信任指定 Hook 并持久化（T449／FR-820；写操作，经 `HooksSource`）。
     HookTrust(String),
     /// 设置面板：撤销指定 Hook 的持久信任（T449／FR-820；写操作，经 `HooksSource`）。
@@ -597,6 +599,10 @@ pub(crate) struct State {
     pub(crate) hooks: Option<Vec<HookStatusRow>>,
     /// Hook 查询反馈（错误或未接入说明）。
     pub(crate) hooks_status: Option<String>,
+    /// 扩展能力只读快照（z.J.045；设置页静态展示；`None` = 未查询或读取失败）。
+    pub(crate) capabilities: Option<whcode_app::capabilities::CapabilitySnapshot>,
+    /// 能力快照读取反馈（错误或未注入工作区根说明）。
+    pub(crate) capabilities_status: Option<String>,
     /// 工作区自动化任务来源与上次查询结果（T450／FR-821；`None` = 未接入／未查询）。
     pub(crate) automation_source: Option<Rc<dyn AutomationSource>>,
     pub(crate) automation_tasks: Option<Vec<AutomationTaskRow>>,
@@ -746,6 +752,8 @@ impl State {
             hooks_source: None,
             hooks: None,
             hooks_status: None,
+            capabilities: None,
+            capabilities_status: None,
             automation_source: None,
             automation_tasks: None,
             automation_status: None,
@@ -1420,6 +1428,35 @@ impl State {
                         &[("error", &err.to_string())],
                     ));
                 }
+            }
+        }
+    }
+
+    /// 查询工作区扩展能力只读快照（z.J.045；不加载、不执行、不写文件、不联网）。
+    ///
+    /// 数据来自 `whcode_app::capabilities::capability_snapshot`（技能与 Hook 的只读清单，
+    /// 不含命令正文）；未注入工作区根或读取失败时显式留状态，不伪造空清单。
+    pub(crate) fn refresh_capabilities(&mut self) {
+        let Some(root) = self.workspace_root.clone() else {
+            self.capabilities = None;
+            self.capabilities_status = Some(
+                self.texts
+                    .resolve("gui.settings.capabilities.no_root")
+                    .to_string(),
+            );
+            return;
+        };
+        match whcode_app::capabilities::capability_snapshot(&root) {
+            Ok(snapshot) => {
+                self.capabilities = Some(snapshot);
+                self.capabilities_status = None;
+            }
+            Err(err) => {
+                self.capabilities = None;
+                self.capabilities_status = Some(self.texts.resolve_fmt(
+                    "gui.settings.capabilities.failed",
+                    &[("error", &err.to_string())],
+                ));
             }
         }
     }

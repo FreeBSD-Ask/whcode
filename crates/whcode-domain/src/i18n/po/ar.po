@@ -1226,6 +1226,30 @@ msgstr "حد إعادة المحاولة {count}"
 msgid "gui.settings.automation.title"
 msgstr "المهام الآلية"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "لا توجد مهارات أو خطافات في مساحة العمل هذه"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "تعذّرت قراءة الإمكانات: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "لقطة للقراءة فقط: بلا تحميل أو تنفيذ أو كتابة ملفات أو اتصال بالشبكة (لا يوجد في هذا المستودع نظام إضافات وقت التشغيل)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "لم يتم تمرير جذر مساحة العمل (تعذّر قراءة الإمكانات)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "تحديث الإمكانات"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "ملف الدخول مربوط"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "ملف الدخول غير مربوط"
+
+msgid "gui.settings.capabilities.title"
+msgstr "الإمكانات (للقراءة فقط)"
+
 msgid "gui.settings.font_missing"
 msgstr "مفقود"
 

@@ -1226,6 +1226,30 @@ msgstr "max retries {count}"
 msgid "gui.settings.automation.title"
 msgstr "Automation tasks"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "No skills or hooks in this workspace"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Failed to read capabilities: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Read-only snapshot: no loading, no execution, no file writes, no network (this repo has no runtime plugin system)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "No workspace root injected (cannot read capabilities)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Refresh capabilities"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "entry script bound"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "entry script not bound"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Capabilities (read-only)"
+
 msgid "gui.settings.font_missing"
 msgstr "missing"
 

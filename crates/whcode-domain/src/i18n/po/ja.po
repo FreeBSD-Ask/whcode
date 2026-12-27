@@ -1226,6 +1226,30 @@ msgstr "再試行上限 {count}"
 msgid "gui.settings.automation.title"
 msgstr "自動化タスク"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "このワークスペースにはスキルやフックがありません"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "機能の読み取りに失敗しました：{error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "読み取り専用スナップショット：読み込み・実行・ファイル書き込み・通信は行いません（このリポジトリに実行時プラグインシステムはありません）"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "ワークスペースルートが注入されていません（機能を読み取れません）"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "機能を更新"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "エントリースクリプトに紐付け済み"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "エントリースクリプト未紐付け"
+
+msgid "gui.settings.capabilities.title"
+msgstr "拡張機能（読み取り専用）"
+
 msgid "gui.settings.font_missing"
 msgstr "不足"
 

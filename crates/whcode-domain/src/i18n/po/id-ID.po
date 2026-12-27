@@ -1226,6 +1226,30 @@ msgstr "maksimum ulangan {count}"
 msgid "gui.settings.automation.title"
 msgstr "Tugas otomasi"
 
+msgid "gui.settings.capabilities.empty"
+msgstr "Tidak ada skill atau hook di ruang kerja ini"
+
+msgid "gui.settings.capabilities.failed"
+msgstr "Gagal membaca kemampuan: {error}"
+
+msgid "gui.settings.capabilities.hint"
+msgstr "Snapshot hanya baca: tanpa pemuatan, eksekusi, penulisan file, atau jaringan (repositori ini tidak memiliki sistem plugin saat runtime)"
+
+msgid "gui.settings.capabilities.no_root"
+msgstr "Akar ruang kerja tidak dimasukkan (tidak dapat membaca kemampuan)"
+
+msgid "gui.settings.capabilities.refresh"
+msgstr "Segarkan kemampuan"
+
+msgid "gui.settings.capabilities.script_bound"
+msgstr "skrip entri terikat"
+
+msgid "gui.settings.capabilities.script_unbound"
+msgstr "skrip entri tidak terikat"
+
+msgid "gui.settings.capabilities.title"
+msgstr "Kemampuan (hanya baca)"
+
 msgid "gui.settings.font_missing"
 msgstr "tidak ada"
 
