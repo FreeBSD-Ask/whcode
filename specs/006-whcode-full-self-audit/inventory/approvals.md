@@ -80,6 +80,8 @@
   SA-006 累计 30／63 份。
 - **SA-006 第四批（2026-12-27，提交 `bc0fcd6`）**：`ADR-031`—`ADR-040` 同样补节；
   SA-006 累计 40／63 份。
+- **SA-006 第五批（2026-12-27，提交 `5f2e6d98`）**：`ADR-041`—`ADR-050` 同样补节；
+  SA-006 累计 50／63 份。
 - **SA-005 语法核验（2026-12-27）**：三谓词判据已核（`EVIDENCE_MARKERS`／`index=` 或 `run \``／
   `scope=`），记录在 `local/audit-006/sa005-fields.md`（不入库）；回填只填真实 run／commit／scope。
 - **SA-005／011 实施**：设计见 `inventory/implementation-plan.md` §2／§5，待各自实施批次
