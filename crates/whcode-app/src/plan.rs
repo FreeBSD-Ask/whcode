@@ -90,31 +90,10 @@ pub fn is_active(conn: &Connection, session_id: &str) -> Result<bool, WhError> {
     Ok(whcode_store::plan::current_mode(conn, session_id)?.is_some_and(|(_, active)| active))
 }
 
-/// Plan 激活时注入的只读约束提醒正文（z.G.029）。
-///
-/// 上游 `runtime-reminders.ts`（commit 82a618d4，一手源码）：Plan 激活即注入
-/// “只读、不得改动系统”的 system reminder，正文固定、只改触发依据。本仓无
-/// `ExitPlanMode` 工具（有意差异：计划由 `/plan off` 或审批面退出），故正文按
-/// 本仓机制表述，只读约束与上游一致。
-pub const PLAN_MODE_REMINDER: &str = "计划模式已激活：本轮只读。不得编辑文件、不得运行非只读工具（含改配置或提交），也不得以其他方式改动系统。先只读探索与澄清问题，再给出完整计划供用户批准；退出计划模式由用户执行。";
-
-/// Plan 激活时返回提醒正文；未激活返回 `None`（不注入任何提醒）。
-#[must_use]
-pub fn reminder(active: bool) -> Option<&'static str> {
-    active.then_some(PLAN_MODE_REMINDER)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::authz::{DefaultPolicy, actor_with_all_capabilities};
-
-    #[test]
-    fn reminder_only_when_plan_active() {
-        assert!(reminder(true).is_some());
-        assert!(reminder(false).is_none());
-        assert!(PLAN_MODE_REMINDER.contains("只读"));
-    }
     use duckdb::params;
     use whcode_store::{apply_migrations, create_session_with_id};
 
