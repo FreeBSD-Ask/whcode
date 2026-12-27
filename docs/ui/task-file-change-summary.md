@@ -34,7 +34,7 @@
 | 触发 | 命令 | 判定 |
 |---|---|---|
 | 摘要不含正文 | `git grep -n 'FileChangeSummary' crates/whcode-app/src/workspace.rs` | 出现正文字段即复审 |
-| 打开走装配根 | `git grep -n 'ChangesOpenFile' crates/whcode-gui/src/lib.rs` | 改为直读文件即复审 |
+| 打开走装配根 | `git grep -n 'ChangesOpenFile' crates/whcode-gui/src` | 改为直读文件即复审 |
 | 条目有界 | `git grep -n 'MAX_STATUS_ENTRIES' crates/whcode-app/src/workspace.rs` | 消失即复审 |
 | 写面走应用层 | `git grep -n 'stage_paths\|fn commit' crates/whcode-app/src/workspace.rs` | 删除或下沉为拼 shell 即复审 |
 | 提交说明不回显正文 | `git grep -n 'message_chars' crates/whcode-app/src/workspace.rs` | 出现说明正文字段即复审 |

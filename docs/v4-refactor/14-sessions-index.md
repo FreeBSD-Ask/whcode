@@ -27,6 +27,6 @@
 
 | 触发 | 命令 | 判定 |
 |---|---|---|
-| 有界分页 | `git grep -n 'SIDEBAR_SESSION_ROWS' crates/whcode-gui/src/lib.rs` | 上限消失即复审 |
-| 本地过滤不触库 | `git grep -n 'apply_session_view' crates/whcode-gui/src/lib.rs` | 改为查询即复审 |
+| 有界分页 | `git grep -n 'SIDEBAR_SESSION_ROWS' crates/whcode-gui/src` | 上限消失即复审 |
+| 本地过滤不触库 | `git grep -n 'apply_session_view' crates/whcode-gui/src` | 改为查询即复审 |
 | 投影与会话绑定 | `git grep -n 'epoch' crates/whcode-app/src/projection.rs` | 语义变化即复审 |

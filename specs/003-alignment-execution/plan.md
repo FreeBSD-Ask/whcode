@@ -28,7 +28,7 @@
 | `crates/whcode-store/migrations/*` | 只读 | 0020—0029 | 0030—0039 | 0040—0049 | 复核 |
 | `crates/whcode-app/src/session.rs`／`commands.rs` | 只读 | 主 | 只读 | 追加变体 | 复核 |
 | `crates/whcode-app/src/panels.rs` | 只读 | 只读 | 主 | 追加 | 复核 |
-| `crates/whcode-gui/src/lib.rs` | 只读 | 工作台／侧栏 | 设置／预览 | 能力面板追加 | 复核 |
+| `crates/whcode-gui/src` | 只读 | 工作台／侧栏 | 设置／预览 | 能力面板追加 | 复核 |
 | `crates/whcode-domain/src/i18n/*` | 只追加 | 追加 `gui.workspace.*` | 追加 `gui.settings.*` | 追加 `gui.capability.*` | 复核 |
 | `specs/001-whcode-harness/*` | 追加本组进度 | 追加 | 追加 | 追加 | 对账 |
 | `Cargo.toml`／新依赖 | 不动 | 先 ADR | 先 ADR | 先 ADR | 复核 |

@@ -29,6 +29,6 @@
 
 | 触发 | 命令 | 判定 |
 |---|---|---|
-| 档位声明顺序 | `git grep -n 'thought_levels' crates/whcode-gui/src/lib.rs crates/whcode-web/frontend/chat.js` | 任一端自行排序即复审 |
+| 档位声明顺序 | `git grep -n 'thought_levels' crates/whcode-gui/src crates/whcode-web/frontend/chat.js` | 任一端自行排序即复审 |
 | 编辑单一裁决 | `git grep -n 'can_edit_user_message' crates/` | 出现第二套规则即复审 |
 | 附件上限 | `git grep -n 'MAX_ATTACHMENTS' crates/whcode-app/src/media.rs` | 变化即复审 |

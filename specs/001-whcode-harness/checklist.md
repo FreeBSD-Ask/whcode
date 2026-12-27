@@ -1838,7 +1838,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   1.100.0 复核。
 
 - [x] Check 513: [exercised] GUI／TUI 会话区布局收口（T441／FR-812／ADR-105／ADR-026）：
-  来源：`crates/whcode-gui/src/lib.rs`、`crates/whcode-tui/src/render.rs`。判据：GUI 的
+  来源：`crates/whcode-gui/src`、`crates/whcode-tui/src/render.rs`。判据：GUI 的
   composer 与消息区同一可视区、滚动到底可达；TUI 对话流与输入区语义一致；键盘可达；GUI
   资源探针 RSS／线程／句柄／CPU 达标；无 WebView 依赖。**已取得（2026-11-30 本地）**：
   GUI 以 `stack` 覆盖 dock、正文预留 132px；TUI 转写区在上、composer 行在下；

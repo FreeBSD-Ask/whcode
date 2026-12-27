@@ -120,11 +120,6 @@ requires = []
 # 豁免：文件行数超限的存量文件。每条必须带 reason（为什么豁免）与 review（复审触发）；
 # 豁免不再匹配任何违规即判“豁免陈旧”失败。豁免不是永久权利。
 [[exception]]
-path = "crates/whcode-gui/src/lib.rs"
-reason = "GUI 组件化拆分进行中（REC-013）；拆为视图模块后豁免解除"
-review = "REC-013 落地或该文件每再增 2000 行即复审"
-
-[[exception]]
 path = "crates/whcode-bin/src/serve.rs"
 reason = "serve 单体待拆为 serve 子命令族（REC-010 收口）"
 review = "拆分完成或该文件再增 1000 行即复审"

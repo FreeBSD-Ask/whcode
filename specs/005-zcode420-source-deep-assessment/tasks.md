@@ -103,7 +103,9 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   `layers` 为本批后续增量）；REC-010 已落地（`docs/features/` 功能规格层：README 模板与四份
   种子规格 `session-lifecycle.md`／`tool-approval.md`／`usage-observability.md`／`design-system.md`，
   `tests/contract/test_layout.rs` 白名单、`repository-layout.md` 与 `software-engineering-process.md`
-  分工说明同步）；REC-005 待启动。证据见 ZRC-009。
+  分工说明同步）；REC-013 已落地（`whcode-gui/src/lib.rs` 17179 行拆为 13 个模块文件，最大 panels.rs
+  1,853 行；逐字段开 `pub(crate)` 可见性、lib.rs 重导出保持对外 API 不变；`arch-check` 豁免移除、6→5 条）；
+  REC-005 待启动。证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [x] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改

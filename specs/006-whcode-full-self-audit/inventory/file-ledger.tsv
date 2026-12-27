@@ -625,7 +625,20 @@ crates/whcode-gui/assets/fonts/Inter-Regular.subset.ttf	asset	whcode-gui	0	97520
 crates/whcode-gui/assets/fonts/JetBrainsMono-Regular.subset.ttf	asset	whcode-gui	0	87944	1	binary	
 crates/whcode-gui/assets/fonts/NotoSansCJKsc-Regular.subset.otf	asset	whcode-gui	0	2140824	1	binary	
 crates/whcode-gui/assets/fonts/SarasaMonoSC-Regular.subset.ttf	asset	whcode-gui	0	4212472	1	oversize	
-crates/whcode-gui/src/lib.rs	rs	whcode-gui	17179	698531	0	allow=2;expect=21;panic=5;thread_spawn=4;todo_marker=3;unwrap=7;prod_allow=2;prod_expect=1;prod_thread_spawn=3;prod_todo_marker=3	fn=462;pub_fn=14;doc=1294;test_cut=12028
+crates/whcode-gui/src/lib.rs	rs	whcode-gui	60	2355	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=0;pub_fn=0;doc=0;test_cut=33
+crates/whcode-gui/src/theme.rs	rs	whcode-gui	201	9215	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=7;pub_fn=3;doc=36;test_cut=
+crates/whcode-gui/src/types.rs	rs	whcode-gui	1228	48418	0	allow=1;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=60;pub_fn=8;doc=429;test_cut=
+crates/whcode-gui/src/state.rs	rs	whcode-gui	2004	88515	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=63;pub_fn=0;doc=388;test_cut=
+crates/whcode-gui/src/view.rs	rs	whcode-gui	640	25316	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=6;pub_fn=3;doc=27;test_cut=
+crates/whcode-gui/src/render.rs	rs	whcode-gui	519	18665	0	allow=0;expect=1;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=26;pub_fn=0;doc=54;test_cut=
+crates/whcode-gui/src/update.rs	rs	whcode-gui	1918	79279	0	allow=1;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=6;pub_fn=0;doc=5;test_cut=
+crates/whcode-gui/src/events.rs	rs	whcode-gui	645	25643	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=17;pub_fn=0;doc=56;test_cut=
+crates/whcode-gui/src/composer.rs	rs	whcode-gui	564	23796	0	allow=0;expect=0;panic=0;thread_spawn=3;todo_marker=0;unwrap=0	fn=13;pub_fn=0;doc=21;test_cut=
+crates/whcode-gui/src/sidebar.rs	rs	whcode-gui	484	17254	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=13;pub_fn=0;doc=29;test_cut=
+crates/whcode-gui/src/panels.rs	rs	whcode-gui	1853	71440	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=21;pub_fn=0;doc=52;test_cut=
+crates/whcode-gui/src/side_pane.rs	rs	whcode-gui	379	13651	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=9;pub_fn=0;doc=8;test_cut=
+crates/whcode-gui/src/chat.rs	rs	whcode-gui	1688	67071	0	allow=0;expect=0;panic=0;thread_spawn=0;todo_marker=0;unwrap=0	fn=17;pub_fn=0;doc=26;test_cut=
+crates/whcode-gui/src/tests.rs	rs	whcode-gui	5164	199350	0	allow=0;expect=20;panic=5;thread_spawn=1;todo_marker=0;unwrap=7	fn=205;pub_fn=0;doc=150;test_cut=
 crates/whcode-gui/src/main_window.rs	rs	whcode-gui	240	8232	0		fn=16;pub_fn=3;doc=47;test_cut=166
 crates/whcode-gui/src/palette.rs	rs	whcode-gui	936	32224	0	expect=10	fn=36;pub_fn=23;doc=124;test_cut=710
 crates/whcode-gui/src/surface_map.rs	rs	whcode-gui	290	12276	0	expect=3;panic=4	fn=9;pub_fn=1;doc=43;test_cut=89

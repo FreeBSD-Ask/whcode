@@ -791,7 +791,7 @@ taskkill /T /F 口径）（P1）
     的详情摘要；Given Spec 视图按 `v`／`z`／`o`，Then 显示与 TUI 同门禁口径的校验／分析／
     收敛摘要；Given 数据源不支持或读取失败，Then 显示结构化说明且不伪造数据；
     Given 文本超 200 字符，Then 截断并注明；四端对等契约测试全绿
-  - 证据：`crates/whcode-gui/src/lib.rs`（State 有界字段与键位）、
+  - 证据：`crates/whcode-gui/src`（State 有界字段与键位）、
     `crates/whcode-app/src/surface.rs`（4 行 GUI 状态翻转）、
     `tests/contract/test_frontend_parity.rs`（矩阵逐行一致）；Check 484—485
 
@@ -808,7 +808,7 @@ taskkill /T /F 口径）（P1）
   - 判据：每面有真实前端锚点与正向／失败路径测试；四端对等矩阵逐行一致；
     GUI 资源不超 ADR-027 预算；证书写面降档须确认并写审计；运行时安装不联网
   - 证据：`crates/whcode-app/src/commands.rs`、`crates/whcode-app/src/view_source.rs`、
-    `crates/whcode-gui/src/lib.rs`、`tests/contract/test_frontend_parity.rs`；Check 487
+    `crates/whcode-gui/src`、`tests/contract/test_frontend_parity.rs`；Check 487
 
 - **FR-801**: DB 连接线程预算收敛（P1，ADR-093，ADR-042 A′ 路径）：DuckDB 连接的
   `threads`／`async_threads` 默认值由 `min(4, 可用并行度)` 收敛为 1，使 GUI 空闲线程
@@ -1115,7 +1115,7 @@ taskkill /T /F 口径）（P1）
   - 依据：ADR-105；ADR-026；ADR-027；`crates/whcode-gui`、`whcode-tui`
   - 判据：Given GUI 会话视图，Then composer 与消息区同一可视区且滚动到底可达；Given TUI，
     Then 对话流与输入区语义一致；Given 资源探针，Then RSS／线程／句柄／CPU 达标
-  - 证据：`crates/whcode-gui/src/lib.rs`、`crates/whcode-tui/src/render.rs`；Check 513
+  - 证据：`crates/whcode-gui/src`、`crates/whcode-tui/src/render.rs`；Check 513
 
 - **FR-813**: 会话与任务侧栏对等：会话列表支持搜索、排序、归档分组、置顶、未读与时间线
   分组；任务列表支持分组视图、任务草稿、文件变更摘要与通知路由；`sessions-index` 只提供

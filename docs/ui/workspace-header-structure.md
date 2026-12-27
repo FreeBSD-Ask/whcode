@@ -36,7 +36,7 @@
 | 触发 | 命令 | 判定 |
 |---|---|---|
 | 计数来自解析而非猜测 | `git grep -n 'parse_porcelain_v2' crates/whcode-app/src/workspace.rs` | 消失即复审 |
-| 顶栏刷新显式 | `git grep -n 'WorkspaceStatusRefresh' crates/whcode-gui/src/lib.rs` | 消失即复审 |
+| 顶栏刷新显式 | `git grep -n 'WorkspaceStatusRefresh' crates/whcode-gui/src` | 消失即复审 |
 | 写面仍经应用层 | `git grep -n 'fn stage_paths\|pub fn commit' crates/whcode-app/src/workspace.rs` | 删除即复审 |
 | 写面必须审计先行 | `git grep -n 'git_stage\|git_commit' crates/whcode-domain/src/audit.rs` | 审计动作消失即复审 |
 | 前端不直连数据库 | `cargo test -p whcode-tests --test layering` | 失败即复审 |

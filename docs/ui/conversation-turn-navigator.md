@@ -25,6 +25,6 @@
 
 | 触发 | 命令 | 判定 |
 |---|---|---|
-| 阈值仍为 800px／2 条 | `git grep -n 'rail' crates/whcode-gui/src/lib.rs` | 规则变化即复审 |
-| 投影锚点仍是唯一来源 | `git grep -n 'snap_to' crates/whcode-gui/src/lib.rs` | 消失即复审 |
+| 阈值仍为 800px／2 条 | `git grep -n 'rail' crates/whcode-gui/src` | 规则变化即复审 |
+| 投影锚点仍是唯一来源 | `git grep -n 'snap_to' crates/whcode-gui/src` | 消失即复审 |
 | Web 不复制 rail 几何 | `git grep -n 'snap_to' crates/whcode-web` | 出现即复审 |

@@ -39,5 +39,5 @@
 |---|---|---|
 | 单一裁决点 | `git grep -n 'can_edit_user_message' crates/whcode-gui/src crates/whcode-app/src` | 出现第二套规则即复审 |
 | 编辑入口仍消费裁决 | `git grep -n 'chat_edit_plan' crates/whcode-app/src crates/whcode-web/src crates/whcode-bin/src` | 出现绕开裁决的入口即复审 |
-| 用户消息纯文本 | `git grep -n 'CopyText' crates/whcode-gui/src/lib.rs` | 消失即复审 |
+| 用户消息纯文本 | `git grep -n 'CopyText' crates/whcode-gui/src` | 消失即复审 |
 | 回退不改写事件 | `git grep -n 'SessionRewind' crates/whcode-app/src/commands.rs` | 消失即复审 |

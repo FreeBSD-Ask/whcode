@@ -25,5 +25,5 @@
 | 触发 | 命令 | 判定 |
 |---|---|---|
 | 单一裁决 | `git grep -n 'can_edit_user_message' crates/whcode-gui/src crates/whcode-app/src` | 出现第二套规则即复审 |
-| 先回退再重发 | `git grep -n 'SessionRewind' crates/whcode-gui/src/lib.rs` | 顺序变化即复审 |
+| 先回退再重发 | `git grep -n 'SessionRewind' crates/whcode-gui/src` | 顺序变化即复审 |
 | 重置文件先写回 | `git grep -n 'edit_replace' crates/whcode-app/src/commands.rs` | 消失即复审 |

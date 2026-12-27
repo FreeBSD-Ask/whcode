@@ -485,7 +485,7 @@ ADR-040 属 TLS 变更）；变更规格见 `.trae/specs/modernize-ui-visual-lan
 - [x] T198 Web 键盘与 ARIA：`frontend/app.js` 改为 `selectTab` + `wireTabs`（roving tabindex、
   方向键／Home/End 循环、RTL 方向反转、焦点可见），面板 `role="tabpanel"` 与 `aria-labelledby`
   关联；不新增定时器与事件订阅（FR-609／617；ADR-041 决策 6）。
-- [x] T199 [P] GUI 原生外壳：`crates/whcode-gui/src/lib.rs` 侧栏改为可点击六视图按钮（选中反显、
+- [x] T199 [P] GUI 原生外壳：`crates/whcode-gui/src` 侧栏改为可点击六视图按钮（选中反显、
   只用主题两色、无边框与阴影）、顶栏（视图标题 + 当前会话）、KPI 条（优先准备层摘要，否则可得
   计数）、正文与底部状态栏（键位提示 + 主题名）；保持 `listen_raw`、无定时器、无写命令；单测
   覆盖标题/状态栏、KPI 回落与侧栏样式（FR-711／713／714；ADR-041 决策 1／5）。
@@ -3464,7 +3464,7 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   用户意图：1:1 从核心对话区开始；判据：同一视口、sticky、断点、预算、无 JS 五项通过；
   非目标：不改后端、不做 GUI；手段后置——先读 ZCode 布局规范）
 
-- [x] T441（FR-812／TB-07／ADR-105）GUI／TUI 会话区布局收口：`crates/whcode-gui/src/lib.rs`
+- [x] T441（FR-812／TB-07／ADR-105）GUI／TUI 会话区布局收口：`crates/whcode-gui/src`
   的 chat panel 按 FR-811 语义重排 composer 与消息区；`crates/whcode-tui/src/render.rs`
   对齐对话流与输入区；原生 GUI 不引入 WebView；跑 GUI 资源探针；未完成项在矩阵登记“部分”。
   **本地完成（2026-11-30）**：GUI 用 `stack` 把 composer 覆盖在会话区底部，正文滚动内容

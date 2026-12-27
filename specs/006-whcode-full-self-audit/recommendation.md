@@ -18,7 +18,9 @@
    （审计末期并行会话已在工作树修改这两处，未提交；以提交树为准仍红。）
 2. **SA-002（P1）大文件拆分与豁免只减不增**：`whcode-gui/src/lib.rs` 17,179 行（上限 6,000 的
    2.86 倍）、`bin/serve.rs` 8,108、`web/api.rs` 6,619、`app/turn.rs` 6,584 均走 `arch-check` 豁免；
-   豁免本身是设计债，建议分三批拆分并把“豁免数不增”设为门禁。
+   豁免本身是设计债，建议分三批拆分并把“豁免数不增”设为门禁。**状态（2026-12-27）：部分落地**——
+   `whcode-gui/src/lib.rs` 已由 005 REC-013 拆为 12 个视图／组件模块（最大 panels.rs 1,853 行）＋
+   测试文件，豁免移除（arch-check 豁免 6→5 条）；剩 serve.rs／web/api.rs／app/turn.rs 待拆。
 3. **SA-003（P1）覆盖率余量与工具链前置提示**：`whcode-app` 90.22%、`whcode-store` 90.58%，
    距 90% 阈值只差 0.22／0.58 个百分点；且 PATH 缺 `llvm-mingw` 时门禁报的是 rustc 链接错误，
    不提示需先 `setup-windows-llvm`。

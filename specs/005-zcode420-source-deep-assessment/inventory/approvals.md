@@ -64,6 +64,29 @@
 - **未达成**：CI 未实跑（ADR-037 登记缺口）；其余 005 剩余面见 ZRC-007／ZRC-009（REC-005 待启动）。
 - **回退**：文档层只增不删；删除 `docs/features/` 并把 `test_layout` 白名单与两处指南的 `features` 条目移除即可恢复。
 
+### REC-013 GUI 组件化（ZR-009，2026-12-28）
+
+- **批准**：2026-12-28 用户指令（“REC-013 GUI 组件化”）；拆分粒度＝按视图／组件 13 模块、可见性＝逐字段
+  精确开 `pub(crate)`、同步范围＝全量（文档锚点、守卫测试、架构豁免、账本）。
+- **落点**：`crates/whcode-gui/src/` 由单一 `lib.rs`（17,179 行）拆为 12 个组件模块＋`tests.rs`＋根
+  `lib.rs`（60 行，仅模块声明与重导出）：`theme.rs`（201）、`types.rs`（1,228）、`state.rs`（2,004）、
+  `view.rs`（640）、`render.rs`（519）、`update.rs`（1,918）、`events.rs`（645）、`composer.rs`（564）、
+  `sidebar.rs`（484）、`panels.rs`（1,853）、`side_pane.rs`（379）、`chat.rs`（1,688）、`tests.rs`（5,164）。
+- **判定内容**：拆分不改行为——代码按原样搬迁，`lib.rs` 用 `pub use`／`pub(crate) use` 重导出，对外路径
+  `whcode_gui::*` 与测试 `super::*` 不变；跨模块项与字段经编译器报告逐个开 `pub(crate)`（未报告者保持私有）；
+  守卫测试改为扫描全部生产模块文件；布局契约测试改为拼接 `src/**/*.rs` 查找锚点。
+- **同步**：`architecture.toml` 移除 gui 行数豁免（`arch-check` 豁免 6→5 条）；`docs/ui` 与
+  `docs/v4-refactor` 9 处复审触发命令改为 `crates/whcode-gui/src`；`specs/001`、`specs/003`、
+  `ADR-057` 路径引用同步；`specs/006` 台账（`file-ledger.tsv` 14 行、`findings.tsv` F-003、
+  `recommendation.md` SA-002）同步为拆分后事实。
+- **证据（2026-12-28 本机实跑）**：`cargo test -p whcode-gui` 128 项通过；`cargo clippy -p whcode-gui
+  --all-targets -- -D warnings` 零告警；`cargo fmt --all --check` 通过；`whcode-xtask arch-check` 输出
+  “OK（17 crate、6000 行上限、24 公开函数上限、5 条豁免）”；`whcode-tests --test layout` 6/6、
+  `--test whcode4_layout` 3/3 通过；`docs-style`／`eol` 无违规。
+- **未达成**：CI 未实跑（ADR-037 登记缺口）；005 剩余面见 ZRC-007／ZRC-009（REC-005 待启动）。
+- **回退**：备份 `local/gui-lib.rs.orig`（不入库）为拆分前原文；按模块文件回退对应改动，或还原 `lib.rs`
+  与 `architecture.toml` 豁免即可回到拆分前。
+
 ### ZR-007 现状复核（2026-12-27）
 
 按“先核现状、再定增量”的纪律，对 ZR-007 批次的四个 REC 逐条对盘复验（建议书成文于

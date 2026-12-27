@@ -32,7 +32,7 @@
    `#000000`、`eink-day`／`eink-night` 的墨水屏口径（真灰判据 R=G=B、避免大面积中间灰
    与渐变）、`terminal-green` 纯黑＋`#00FF00`，其精确色值、可用性与语义在视觉对齐全程
    不得被替换、重定义或视觉漂移；zcode 主题是**新增**而非覆盖。锚点：
-   `crates/whcode-gui/src/lib.rs`（Theme 枚举）、`crates/whcode-web/src/assets.rs`
+   `crates/whcode-gui/src`（Theme 枚举）、`crates/whcode-web/src/assets.rs`
    （THEMES＋hex 断言测试）。
 3. **视觉 token 单一事实源**：色板／间距／字号／圆角／层级 token 一处定义，GUI 与 Web
    派生同一来源，一致性由契约测试断言（受校验产物模式，同 feature-parity 矩阵）；

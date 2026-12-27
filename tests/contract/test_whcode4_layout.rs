@@ -16,9 +16,29 @@ fn read(rel: &str) -> String {
     std::fs::read_to_string(repo_path(rel)).unwrap_or_else(|err| panic!("{rel}: {err}"))
 }
 
+/// GUI 源文件全部拼接（005 REC-013 拆分为多模块后，布局锚点须跨模块查找）。
+fn read_gui_sources() -> String {
+    let dir = repo_path("crates/whcode-gui/src");
+    let mut names: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|err| panic!("读取 {} 失败：{err}", dir.display()))
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
+        .collect();
+    names.sort();
+    let mut out = String::new();
+    for path in names {
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("{}: {err}", path.display()));
+        out.push_str(&text);
+        out.push('\n');
+    }
+    out
+}
+
 #[test]
 fn gui_docks_composer_inside_chat_viewport() {
-    let source = read("crates/whcode-gui/src/lib.rs");
+    let source = read_gui_sources();
     for needle in [
         "const CHAT_DOCK_RESERVE: f32",
         "Padding::default().bottom(CHAT_DOCK_RESERVE)",

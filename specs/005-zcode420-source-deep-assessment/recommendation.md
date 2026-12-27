@@ -376,12 +376,12 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
 - 见 §6。**批准**：待批。
 
 ### REC-013（ENG，P1）GUI 组件化
-- **处置**：`whcode-gui/src/lib.rs` 17176 行按视图／组件拆分（会话区、侧栏、Composer、审批卡、设置、主题）；
+- **处置**：`whcode-gui/src/lib.rs` 17179 行按视图／组件拆分（会话区、侧栏、Composer、审批卡、设置、主题）；
   主题角色与状态表集中在 `theme_tokens`；拆分不改行为，逐文件 diff 评审。
 - **上游证据**：`packages/ui/src/v4` 177 文件（按功能组织）、`components/ui/` 组件库。
 - **本仓落点**：`crates/whcode-gui/src/**`。
 - **代价**：中；**风险**：拆分引入回归；**回退**：按目录独立提交，可回退单目录。
-- **批准**：待批。
+- **批准**：已批准（2026-12-28，用户指令“ZR-009 / REC-010 或 REC-013”）；已落地，见 `inventory/approvals.md`。
 
 ## 6. 明确不做清单（REC-012）
 
