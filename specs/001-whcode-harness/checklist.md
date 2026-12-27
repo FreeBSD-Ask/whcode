@@ -2585,19 +2585,26 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   **未取得**：自绘窗控的实际启用（主窗口保留系统装饰）、插件市场数据源、真实窗口拖动 e2e；
   故不勾选。
 
-- [ ] Check 553: [missing] 差异许可证登记表（FR-850／Task T481）：来源：ADR-131 §2.2；
+- [x] Check 553: [exercised] 差异许可证登记表（FR-850／Task T481）：来源：ADR-131 §2.2；
   `docs/matrices/ui-difference-licenses.md`。判据：登记表字段完整、类别为闭集、现有 8 条有意差异
   有保留或降级结论；无证差异被契约测试拒绝；负向自测通过。（来源：任务书 v7 TB-21）
   **本地取证（2026-12-17）**：登记表 15 条；`test_whcode4_parity` 7/7（含登记行完整性、
-  矩阵差异覆盖、许可校验负向自测），clippy `-D warnings` 通过。**未取得**：CI 运行号。
+  矩阵差异覆盖、许可校验负向自测），clippy `-D warnings` 通过。**CI 收口（2026-12-28）**：
+  `platform-verification` run `52176340085`（commit `f031ba6d`）的 `contract-tests` 通过（success），
+  `test_whcode4_parity` 7 passed（含 `license_validator_rejects_incomplete_entries`、
+  `license_registry_rows_are_complete`、`every_registered_difference_has_a_license`、
+  `validator_rejects_incomplete_rows`）；index=52176340085；scope=windows-amd64。
 
-- [ ] Check 554: [missing] 面级矩阵 v2 与五级判据（FR-851／Task T482）：来源：ADR-131 §2.3／§2.4；
+- [x] Check 554: [exercised] 面级矩阵 v2 与五级判据（FR-851／Task T482）：来源：ADR-131 §2.3／§2.4；
   `docs/matrices/zcode4-ui-parity.md`、`docs/matrices/feature-parity.md`。判据：每行有 ZCode 证据与
   四端状态；“部分”有有效批次号；证据随基线失效；两矩阵术语统一；计数声明与逐行统计一致。
   （来源：任务书 v7 TB-21／TB-28）
   **本地取证（2026-12-17～19）**：`ui-surface-registry.toml` 为单一事实源并由
   `ui-matrix check` 校验（123 面、84 能力）；两份矩阵为生成视图；能力矩阵“部分”改名
-  “已排除”；`test_whcode4_parity` 7/7、`test_frontend_parity` 10/10。**未取得**：CI 运行号。
+  “已排除”；`test_whcode4_parity` 7/7、`test_frontend_parity` 10/10。**CI 收口（2026-12-28）**：
+  `platform-verification` run `52176340085`（commit `f031ba6d`）的 `contract-tests` 通过（success），
+  `test_whcode4_parity` 7 passed、`test_frontend_parity` 10 passed；index=52176340085；
+  scope=windows-amd64。
 
 - [ ] Check 555: [missing] ZCode 参照工装（FR-852／Task T483）：来源：ADR-131 §2.6；
   `research/zcode4-comparison/`。判据：采集可复现（浏览器、视口、字体、语言、主题、时间、种子有

@@ -56,6 +56,11 @@
   `traceability` 无断链、`coherence end --strict` 0 未登记反例。剩余 6 条（517／518／529／553／554／555）
   中 529／553／554 已有本地取证、只缺 CI 运行号；517／518／555 与 004 的 9 条（ZC-017—025）
   待各自批次。清单见 `local/audit-006/sa013-missing-checks.md`（不入库）。
+- **SA-013 CI 收口（2026-12-28）**：Check 553／554 用 CI 成功运行 `52176340085`（commit
+  `f031ba6d`，`platform-verification` 的 `contract-tests` success；日志实证 `test_whcode4_parity`
+  7 passed、`test_frontend_parity` 10 passed）转 `[exercised]`，补 `index=52176340085` 与
+  `scope=windows-amd64`；`counts` missing 6→4（剩 517／518／529／555），`traceability` 无断链，
+  `coherence end --strict` 0 反例。529 仍缺（BSD 任务仍安装 python3，不满足“CI 不安装 Python”）。
 - **SA-010（部分，2026-12-27）**：`docs/guides/rust-toolchain-policy.md` §4.0.1 增
   “BSD 证据通道例外”登记（系统 python3 仅用于 BSD 的 DuckDB 构建与版本探测；仓库内无 Python
   脚本被执行；Windows 验收路径不得引入；附复审触发）。工作流拆分属高风险批次，未动。

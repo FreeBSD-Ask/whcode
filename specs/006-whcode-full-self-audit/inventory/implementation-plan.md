@@ -130,8 +130,11 @@
 ## 6. SA-013 未完成 Check 收敛
 
 - **已做**：001 的 12 条迁移占位改 `not-applicable`（提交 `0b2e6c3`），missing 18→6。
-- **剩余**：001 的 517／518／529／553／554／555（529／553／554 已有本地取证、缺 CI 运行号）；
-  004 的 ZC-017—ZC-025（G—O 域，按域批次）。清单见 `local/audit-006/sa013-missing-checks.md`。
+- **2026-12-28 进展**：553／554 用 CI 成功运行 `52176340085`（commit `f031ba6d`，
+  `contract-tests` success：`test_whcode4_parity` 7 passed、`test_frontend_parity` 10 passed）
+  转 `exercised`，missing 6→4。**剩余**：001 的 517／518／529／555（529 因 BSD 任务仍安装
+  python3 不满足“CI 不安装 Python”，517／518／555 有未取得项）；004 的 ZC-017—ZC-025
+  （G—O 域，独立账本 missing 9）。
 
 ## 7. 下一批顺序（建议）
 
