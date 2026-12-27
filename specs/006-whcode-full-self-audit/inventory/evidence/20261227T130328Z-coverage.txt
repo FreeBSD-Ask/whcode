@@ -1,0 +1,6 @@
+### coverage (with llvm-mingw PATH)
+覆盖率试点（阈值 90.0% 行覆盖，crate 级）
+  OK   whcode-app: 30172/33442 行 = 90.22%
+  OK   whcode-store: 13669/15090 行 = 90.58%
+coverage: OK
+exit=0

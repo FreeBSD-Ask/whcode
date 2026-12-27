@@ -1,0 +1,3 @@
+### check-actions
+CI action 版本门禁通过（离线 SHA 比对；清单复核日期 2026-12-26）
+exit=0

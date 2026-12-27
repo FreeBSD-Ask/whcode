@@ -1,0 +1,5 @@
+### traceability
+追溯统计：FR=230，任务=483，检查点=555；FR→任务缺 0，FR→验收缺 0，幻影 FR 0，幻影任务 0，已登记缺口 0
+证据态分布：present=0 wired=0 exercised=482 outcome-supported=55 missing=18 unobserved=0 not-applicable=0（ADR-046）
+追溯一致：无断链
+exit=0

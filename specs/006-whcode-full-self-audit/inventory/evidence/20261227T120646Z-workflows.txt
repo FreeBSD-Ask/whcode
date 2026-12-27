@@ -1,0 +1,3 @@
+### workflows
+工作流语义门禁通过（job 级 if 未使用 matrix；均声明顶层 permissions）
+exit=0

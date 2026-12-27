@@ -1,0 +1,3 @@
+### knowing-first
+knowing-first: OK（18 个落点、15 个未勾选任务带认知卡标注）
+exit=0

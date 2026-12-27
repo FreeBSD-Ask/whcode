@@ -1,0 +1,6 @@
+### cache report
+target: 58.94 GiB（63281423593 字节）
+debug: 55.37 GiB（59451808370 字节）
+release: 1.36 GiB（1457419428 字节）
+whcode.exe: 28.33 MiB（29704704 字节）
+exit=0

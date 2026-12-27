@@ -1,0 +1,1275 @@
+path	kind	domain	lines	bytes	binary	flags	detail
+.cargo/config.toml	toml	other	43	3568	0		
+.editorconfig	other	root	23	458	0		
+.gitattributes	other	root	21	548	0		
+.github/ISSUE_TEMPLATE/bug_report.md	md	ci	27	801	0	no_title	headings=5;fences=0;links=0;title=
+.github/ISSUE_TEMPLATE/feature_request.md	md	ci	22	848	0	no_title	headings=4;fences=0;links=0;title=
+.github/PULL_REQUEST_TEMPLATE.md	md	ci	34	1387	0	no_title	headings=5;fences=2;links=0;title=
+.github/dependabot.yml	yaml	ci	60	2288	0		
+.github/scripts/action-versions.json	json	ci	42	1251	0		
+.github/scripts/package-freebsd.sh	script	ci	241	11273	0		
+.github/scripts/platform-matrix/README.md	md	ci	42	3545	0		headings=1;fences=0;links=0;title=.github/scripts/platform-matrix
+.github/scripts/platform-matrix/bsd-duckdb.sh	script	ci	687	29118	0		
+.github/scripts/platform-matrix/bsd-perf.sh	script	ci	140	6348	0		
+.github/scripts/platform-matrix/bsd-ssh-client.sh	script	ci	202	9766	0		
+.github/scripts/platform-matrix/record-deps.sh	script	ci	233	9653	0		
+.github/workflows/a2-diagnosis.yml	yaml	ci	231	12598	0		
+.github/workflows/build-release.yml	yaml	ci	442	23511	0		
+.github/workflows/codeql.yml	yaml	ci	91	3713	0		
+.github/workflows/long-run.yml	yaml	ci	127	5853	0		
+.github/workflows/platform-verification.yml	yaml	ci	2053	114171	0		
+.gitignore	other	root	157	9169	0		
+.specify/.gitignore	other	other	8	442	0		
+.specify/feature.json	json	other	1	49	0		
+.specify/init-options.json	json	other	9	173	0		
+.specify/integration.json	json	other	20	457	0		
+.specify/integrations/generic.manifest.json	json	other	17	1346	0		
+.specify/integrations/speckit.manifest.json	json	other	19	1517	0		
+.specify/memory/.constitution-template.json	json	other	4	103	0		
+.specify/memory/constitution.md	md	other	261	19979	0		headings=15;fences=0;links=0;title=WHCode Constitution
+.specify/scripts/powershell/check-prerequisites.ps1	script	other	185	6631	0		
+.specify/scripts/powershell/common.ps1	script	other	813	35295	0		
+.specify/scripts/powershell/create-new-feature.ps1	script	other	335	14197	0		
+.specify/scripts/powershell/resolve-template.ps1	script	other	38	889	0		
+.specify/scripts/powershell/setup-plan.ps1	script	other	88	3058	0		
+.specify/scripts/powershell/setup-tasks.ps1	script	other	93	3892	0		
+.specify/templates/checklist-template.md	md	other	45	2033	0		headings=4;fences=0;links=0;title=[CHECKLIST TYPE] Checklist: [FEATURE NAME]
+.specify/templates/constitution-template.md	md	other	50	2346	0		headings=10;fences=0;links=0;title=[PROJECT_NAME] Constitution
+.specify/templates/plan-template.md	md	other	113	3682	0		headings=11;fences=4;links=0;title=Implementation Plan: [FEATURE]
+.specify/templates/spec-template.md	md	other	131	4556	0		headings=12;fences=0;links=0;title=Feature Specification: [FEATURE NAME]
+.specify/templates/tasks-template.md	md	other	260	9831	0		headings=29;fences=2;links=0;title=Tasks: [FEATURE NAME]
+.specify/workflows/speckit/workflow.yml	yaml	other	74	2118	0		
+.specify/workflows/workflow-registry.json	json	other	13	369	0		
+AGENTS.md	md	root	509	47965	0		headings=23;fences=8;links=0;title=WHCode 代理协作说明（AGENTS.md）
+CHANGELOG.md	md	root	3577	351846	0		headings=19;fences=0;links=2;title=变更记录
+CODE_OF_CONDUCT.md	md	root	56	2567	0		headings=7;fences=0;links=2;title=社区行为准则
+CONTRIBUTING.md	md	root	67	4086	0		headings=9;fences=0;links=9;title=贡献指南
+Cargo.lock	config	root	9081	219303	0		
+Cargo.toml	toml	root	85	3853	0		
+LICENSE	other	root	25	1336	0		
+README.en.md	md	root	126	6823	0		headings=13;fences=2;links=22;title=WHCode
+README.md	md	root	111	5979	0		headings=13;fences=2;links=22;title=WHCode
+SECURITY.md	md	root	28	1527	0		headings=4;fences=0;links=0;title=安全策略
+architecture.toml	toml	root	151	4911	0		
+artifacts/bsd-perf/freebsd-baseline.json	json	evidence	121	5033	0		
+artifacts/bsd-perf/freebsd-perf.txt	text	evidence	169	8206	0		
+artifacts/build-cache-2026-12-01.txt	text	evidence	39	2376	0		
+artifacts/check47-switch-100k-2026-10-24.txt	text	evidence	37	1813	0		
+artifacts/ci-artifact-verify-2026-10-25.md	md	evidence	89	6201	0		headings=11;fences=2;links=0;title=CI 产物复测记录（2026-10-25）
+artifacts/clean-run-20261024-summary.json	json	evidence	29	1825	0		
+artifacts/clean-run-20261201-102647.json	json	evidence	43	1393	0		
+artifacts/code-scanning-2026-12-02.txt	text	evidence	13	1165	0		
+artifacts/concurrency-t455-2026-12-08.md	md	evidence	102	6423	0		headings=8;fences=0;links=0;title=T455 并发面同夹具测量记录（文件索引分片）
+artifacts/coverage-phase1-2026-11-08.json	json	evidence	16	275	0		
+artifacts/coverage-phase3-2026-11-16.json	json	evidence	16	276	0		
+artifacts/crate-review-2026-12-02.md	md	evidence	90	9966	0		headings=6;fences=0;links=1;title=既有代码复核表（T456／FR-827／ADR-108）
+artifacts/cui-2026-10-22-batch2.txt	text	evidence	50	3821	0		
+artifacts/deps-freebsd.txt	text	evidence	1526	71779	0		
+artifacts/deps-netbsd.txt	text	evidence	1598	73868	0		
+artifacts/duckdb-2.0.1-upgrade-2026-11-30.txt	text	evidence	70	5529	0		
+artifacts/fieldtest-2026-11-17.md	md	evidence	61	5831	0		headings=9;fences=0;links=0;title=字段测试报告：真实供应商端到端代理能力（2026-11-17/18）
+artifacts/fieldtest2-2026-11-19.md	md	evidence	51	3538	0		headings=5;fences=0;links=0;title=字段测试②：真实供应商工具调用端到端（2026-11-19，ADR-088 取证）
+artifacts/fieldtest3-2026-11-19.md	md	evidence	44	2829	0		headings=5;fences=0;links=0;title=字段测试③：CUI 写类工具链路与授权语义（2026-11-19，ADR-090 取证）
+artifacts/font-run-2026-10-24/install-dry-run.txt	text	evidence	7	1138	0		
+artifacts/font-run-2026-10-24/install.json	json	evidence	38	1672	0		
+artifacts/font-run-2026-10-24/status-after.json	json	evidence	42	1126	0		
+artifacts/font-run-2026-10-24/status-before.json	json	evidence	42	1126	0		
+artifacts/font-run-2026-10-24/status-installed.json	json	evidence	42	1114	0		
+artifacts/font-run-2026-10-24/status-installed.txt	text	evidence	6	541	0		
+artifacts/font-run-2026-10-24/summary.json	json	evidence	37	3746	0		
+artifacts/font-run-2026-10-24/tui-wt-default.png	asset	evidence	0	71679	1	binary	
+artifacts/font-run-2026-10-24/tui-wt-sarasa-on.png	asset	evidence	0	66382	1	binary	
+artifacts/font-run-2026-10-24/uninstall-dry-run.txt	text	evidence	5	235	0		
+artifacts/font-run-2026-10-24/uninstall.json	json	evidence	32	640	0		
+artifacts/frontend-parity-2026-10-24/close-gates.md	md	evidence	125	8245	0		headings=10;fences=0;links=3;title=四端对等收口证据（T181，2026-10-24 变更／2026-10-25 02:50 执行）
+artifacts/frontend-parity-2026-10-24/gates.txt	text	evidence	5	349	0		
+artifacts/g5-full-gate-2026-12-06.md	md	evidence	32	1925	0		headings=3;fences=0;links=0;title=G5 全量 workspace 门禁（2026-12-06，T457／G5 §7.3）
+artifacts/gnullvm-migration-2026-11-14.md	md	evidence	72	5137	0		headings=7;fences=0;links=0;title=gnullvm 迁移证据（2026-11-14）
+artifacts/gui-memory-analysis-2026-10-26.md	md	evidence	74	5553	0		headings=6;fences=0;links=0;title=GUI 内存占用分析（2026-10-26）
+artifacts/gui-run-2026-10-23/gui-amoled-night-diff.png	asset	evidence	0	55743	1	binary	
+artifacts/gui-run-2026-10-23/gui-amoled-night-theme1.png	asset	evidence	0	44395	1	binary	
+artifacts/gui-run-2026-10-23/gui-amoled-night-theme2.png	asset	evidence	0	38575	1	binary	
+artifacts/gui-run-2026-10-23/gui-amoled-night-theme3.png	asset	evidence	0	43280	1	binary	
+artifacts/gui-run-2026-10-23/gui-amoled-night-view3.png	asset	evidence	0	43280	1	binary	
+artifacts/gui-run-2026-10-23/gui-amoled-night.png	asset	evidence	0	81754	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-diff.png	asset	evidence	0	56236	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-restored.png	asset	evidence	0	44395	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-theme1.png	asset	evidence	0	38575	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-theme2.png	asset	evidence	0	43280	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-theme3.png	asset	evidence	0	44395	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day-view3.png	asset	evidence	0	44395	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-day.png	asset	evidence	0	77037	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night-diff.png	asset	evidence	0	50106	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night-theme1.png	asset	evidence	0	43280	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night-theme2.png	asset	evidence	0	44395	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night-theme3.png	asset	evidence	0	38575	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night-view3.png	asset	evidence	0	38575	1	binary	
+artifacts/gui-run-2026-10-23/gui-eink-night.png	asset	evidence	0	70034	1	binary	
+artifacts/gui-run-2026-10-23/gui-view3.png	asset	evidence	0	35868	1	binary	
+artifacts/gui-run-2026-10-23/gui.png	asset	evidence	0	64036	1	binary	
+artifacts/gui-run-2026-10-23/summary.json	json	evidence	284	6263	0		
+artifacts/gui-run-2026-10-24/gui-amoled-night-diff.png	asset	evidence	0	44828	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night-theme1.png	asset	evidence	0	27449	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night-theme2.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night-theme3.png	asset	evidence	0	38784	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night-theme4.png	asset	evidence	0	44519	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night-view3.png	asset	evidence	0	44519	1	binary	
+artifacts/gui-run-2026-10-24/gui-amoled-night.png	asset	evidence	0	85714	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-diff.png	asset	evidence	0	44687	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-restored.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-theme1.png	asset	evidence	0	38784	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-theme2.png	asset	evidence	0	44519	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-theme3.png	asset	evidence	0	27449	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-theme4.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day-view3.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-day.png	asset	evidence	0	79035	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-diff.png	asset	evidence	0	39166	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-theme1.png	asset	evidence	0	44519	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-theme2.png	asset	evidence	0	27449	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-theme3.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-theme4.png	asset	evidence	0	38784	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night-view3.png	asset	evidence	0	38784	1	binary	
+artifacts/gui-run-2026-10-24/gui-eink-night.png	asset	evidence	0	71141	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-diff.png	asset	evidence	0	27632	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-theme1.png	asset	evidence	0	44172	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-theme2.png	asset	evidence	0	38784	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-theme3.png	asset	evidence	0	44519	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-theme4.png	asset	evidence	0	27449	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green-view3.png	asset	evidence	0	27449	1	binary	
+artifacts/gui-run-2026-10-24/gui-terminal-green.png	asset	evidence	0	50469	1	binary	
+artifacts/gui-run-2026-10-24/summary.json	json	evidence	400	8281	0		
+artifacts/gui-run-2026-11-03/README.md	md	evidence	31	1816	0		headings=3;fences=0;links=1;title=GUI 运行时证据（CI，2026-11-03）
+artifacts/gui-run-2026-11-03/gui-amoled-night-diff.png	asset	evidence	0	28873	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night-theme1.png	asset	evidence	0	17739	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night-theme2.png	asset	evidence	0	30122	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night-theme3.png	asset	evidence	0	26386	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night-theme4.png	asset	evidence	0	28467	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night-view3.png	asset	evidence	0	28468	1	binary	
+artifacts/gui-run-2026-11-03/gui-amoled-night.png	asset	evidence	0	43749	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-diff.png	asset	evidence	0	31044	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-restored.png	asset	evidence	0	30113	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-theme1.png	asset	evidence	0	26386	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-theme2.png	asset	evidence	0	28467	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-theme3.png	asset	evidence	0	17739	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-theme4.png	asset	evidence	0	30122	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day-view3.png	asset	evidence	0	30115	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-day.png	asset	evidence	0	45334	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-diff.png	asset	evidence	0	27288	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-theme1.png	asset	evidence	0	28467	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-theme2.png	asset	evidence	0	17740	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-theme3.png	asset	evidence	0	30122	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-theme4.png	asset	evidence	0	26386	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night-view3.png	asset	evidence	0	26391	1	binary	
+artifacts/gui-run-2026-11-03/gui-eink-night.png	asset	evidence	0	40901	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-diff.png	asset	evidence	0	18314	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-theme1.png	asset	evidence	0	30122	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-theme2.png	asset	evidence	0	26386	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-theme3.png	asset	evidence	0	28467	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-theme4.png	asset	evidence	0	17739	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green-view3.png	asset	evidence	0	17737	1	binary	
+artifacts/gui-run-2026-11-03/gui-terminal-green.png	asset	evidence	0	27260	1	binary	
+artifacts/gui-run-2026-11-03/summary.json	json	evidence	472	13074	0		
+artifacts/gui-run-2026-11-21/README.md	md	evidence	46	2835	0		headings=5;fences=0;links=0;title=GUI 资源复测（本机，2026-11-21）
+artifacts/gui-run-2026-11-21/summary.json	json	evidence	141	4123	0		
+artifacts/gui-run-2026-11-30-t441/summary.json	json	evidence	141	4053	0		
+artifacts/gui-spike-2026-10-23.md	md	evidence	93	6450	0		headings=9;fences=2;links=0;title=GUI 框架选型实测（2026-10-23）
+artifacts/gui-spike-2026-10-23/egui-eframe.png	asset	evidence	0	148960	1	binary	
+artifacts/gui-spike-2026-10-23/iced-tiny-skia.png	asset	evidence	0	159350	1	binary	
+artifacts/gui-spike-2026-10-23/iced-wgpu.png	asset	evidence	0	159289	1	binary	
+artifacts/gui-spike-2026-10-23/win32.png	asset	evidence	0	63785	1	binary	
+artifacts/i18n-2026-10-22-batch3.txt	text	evidence	45	3490	0		
+artifacts/install-verify-windows-amd64.txt	text	evidence	62	3880	0		
+artifacts/install-verify-windows-arm64.txt	text	evidence	62	3934	0		
+artifacts/llm-e2e-2026-10-25.md	md	evidence	135	2667	0		headings=4;fences=7;links=0;title=T162—T167 端到端回环证据（2026-10-25）
+artifacts/long-run-request-2026-10-26.md	md	evidence	17	1297	0		headings=1;fences=0;links=0;title=5.5 小时长跑请求标记（2026-10-26，第二次）
+artifacts/long-run-request-2026-10-27.md	md	evidence	19	1448	0		headings=1;fences=0;links=0;title=5.5 小时长跑请求标记（2026-10-27，第三次）
+artifacts/m0-report.md	md	evidence	161	14327	0		headings=11;fences=0;links=1;title=M0 退出报告：平台可行性与基线冻结
+artifacts/measure-memory-pressure-parity-2026-12-06.md	md	evidence	35	2148	0		headings=4;fences=0;links=0;title=measure-memory-pressure 迁移等价证据（B4／G5-02／T457）
+artifacts/measure-nfr-budgets-migration-2026-12-06.md	md	evidence	53	3226	0		headings=6;fences=0;links=0;title=measure-nfr-budgets 拆分迁移等价证据（B4／G5-02／T457）
+artifacts/measure-resources-parity-2026-12-05.md	md	evidence	48	2356	0		headings=5;fences=0;links=0;title=measure-resources 迁移等价证据（B4／G5-02／ADR-121）
+artifacts/memory-limit-experiment.json	json	evidence	165	5210	0		
+artifacts/memory-limit-large-payload.json	json	evidence	86	3852	0		
+artifacts/memory-limit-spill-experiment.json	json	evidence	58	2866	0		
+artifacts/memory-pressure-report.json	json	evidence	61	1728	0		
+artifacts/nfr-budget-report.json	json	evidence	57	2198	0		
+artifacts/nfr204-disposition-2026-10-25.md	md	evidence	268	24133	0		headings=18;fences=2;links=0;title=NFR-204 处置分析：5.5 小时 CI 长跑 RSS 斜率超标（2026-10-25）
+artifacts/nfr204-verdict-2026-11-01.md	md	evidence	79	4851	0		headings=8;fences=0;links=0;title=NFR-204 verdict 登记：run 40529349945（2026-11-01）
+artifacts/nfr204-verdict-24h-2026-11-02.md	md	evidence	76	4722	0		headings=8;fences=0;links=0;title=NFR-204 verdict 登记：本机 24h 深检（2026-11-01 12:04 UTC — 2026-11-02 12:04 UTC）
+artifacts/platform-deps-2026-10-25/README.md	md	evidence	163	11543	0		headings=14;fences=4;links=0;title=平台依赖与数据库冒烟证据（2026-10-25，CI 平台证据）
+artifacts/pr-bench-gate-migration-2026-12-06.md	md	evidence	53	3136	0		headings=6;fences=0;links=0;title=pr-bench-gate 迁移等价证据（B4／G5-02／T457）
+artifacts/progress-review-2026-10-23.md	md	evidence	664	49219	0		headings=40;fences=2;links=9;title=开发进度复核报告（2026-10-23）
+artifacts/progress-review-2026-11-09.md	md	evidence	98	8195	0		headings=9;fences=2;links=0;title=复核记录：终态功能建议书 v3 执行态审计与并行批次（2026-11-09）
+artifacts/proposal-v3-execution-audit-2026-11-11.md	md	evidence	167	13888	0		headings=15;fences=2;links=2;title=终态功能建议书 v3 执行态比对（2026-11-11）
+artifacts/quickstart-run-2026-10-23.md	md	evidence	536	20764	0		headings=35;fences=60;links=1;title=Quickstart 全流程执行留证（2026-10-23）
+artifacts/quickstart-run-2026-10-24/baseline-windows.json	json	evidence	121	4843	0		
+artifacts/quickstart-run-2026-10-24/execution.log	text	evidence	632	30939	0		
+artifacts/quickstart-run-2026-10-24/whcode-export.json	json	evidence	1	948	0		
+artifacts/resource-report-2026-11-21.json	json	evidence	28	741	0		
+artifacts/rtl-web-2026-11-09/chat-ar.png	asset	evidence	0	13185	1	binary	
+artifacts/rtl-web-2026-11-09/index-ar.png	asset	evidence	0	20147	1	binary	
+artifacts/rtl-web-2026-11-09/settings-ar.png	asset	evidence	0	120494	1	binary	
+artifacts/rtl-web-2026-11-09/summary.json	json	evidence	136	2774	0		
+artifacts/run-baseline-migration-2026-12-06.md	md	evidence	49	3607	0		headings=4;fences=0;links=0;title=run-baseline 迁移证据（B4／G5-02／T457）
+artifacts/rust-toolchain-clean-record-deps-parity-2026-12-05.md	md	evidence	58	4491	0		headings=5;fences=0;links=0;title=工具链 Rust 化：clean／record-deps 迁移等价性证据（2026-12-05，G5-02／T457／FR-828／ADR-107）
+artifacts/rust-toolchain-coverage-ci-cutover-2026-12-05.md	md	evidence	52	2461	0		headings=6;fences=2;links=0;title=工具链去 Python：覆盖率门禁 CI 收口（2026-12-05，G5-02／T457／FR-828／ADR-107）
+artifacts/rust-toolchain-eol-cutover-2026-12-05.md	md	evidence	45	1811	0		headings=6;fences=2;links=0;title=工具链去 Python：EOL 门禁收口（2026-12-05，G5-02／T457／FR-828／ADR-107）
+artifacts/security-review-2026-10-24.md	md	evidence	78	7524	0		headings=7;fences=0;links=0;title=安全加固复查记录（T123、任务书 §10；2026-10-24）
+artifacts/sensenova-smoke-2026-11-08.json	json	evidence	14	311	0		
+artifacts/smoke-sensenova-parity-2026-12-05.md	md	evidence	36	1688	0		headings=4;fences=0;links=0;title=smoke-sensesova 迁移等价证据（B4／G5-02／T457）
+artifacts/source-no-legacy-brand-2026-12-05.md	md	evidence	32	1967	0		headings=3;fences=0;links=0;title=源码零上游产品名字面量（G5-06）证据
+artifacts/ssh-acceptance/README.md	md	evidence	48	3570	0		headings=5;fences=0;links=1;title=SSH 回环验收证据索引（Check 25／96／99、T099）
+artifacts/ssh-acceptance/dragonfly-client.txt	text	evidence	7	280	0		
+artifacts/ssh-acceptance/freebsd-client.txt	text	evidence	515	19879	0		
+artifacts/ssh-acceptance/netbsd-client.txt	text	evidence	178	9864	0		
+artifacts/ssh-acceptance/openbsd-client.txt	text	evidence	7	276	0		
+artifacts/ssh-acceptance/windows-arm64-client.txt	text	evidence	133	8870	0		
+artifacts/ssh-acceptance/windows-client.txt	text	evidence	129	8738	0		
+artifacts/stability-24h-20261024-150204/nfr204-analysis.md	md	evidence	98	5561	0		headings=10;fences=2;links=0;title=NFR-204 本机长跑序列分析（2026-10-24 15:02 启动）
+artifacts/stability-24h-20261024-150204/run.log	text	evidence	37	3266	0		
+artifacts/stability-24h-20261024-150204/timeseries.jsonl	json	evidence	24	15033	0		
+artifacts/stability-24h-deepinspect-20261101/marker.txt	text	evidence	3	113	0		
+artifacts/stability-24h-deepinspect-20261101/nfr204-verdict.json	json	evidence	66	1957	0		
+artifacts/stability-24h-deepinspect-20261101/run.log	text	evidence	567	47059	0		
+artifacts/stability-24h-deepinspect-20261101/timeseries.jsonl	json	evidence	288	341080	0		
+artifacts/store-acceptance/freebsd-process-group.txt	text	evidence	46	1695	0		
+artifacts/store-acceptance/freebsd-progress.txt	text	evidence	9	217	0		
+artifacts/store-acceptance/freebsd-store.txt	text	evidence	432	25125	0		
+artifacts/store-acceptance/freebsd-tui-smoke.json	json	evidence	30	906	0		
+artifacts/store-acceptance/freebsd-web-smoke.json	json	evidence	34	786	0		
+artifacts/store-acceptance/netbsd-process-group.txt	text	evidence	25	2136	0		
+artifacts/store-acceptance/netbsd-store.txt	text	evidence	158	11769	0		
+artifacts/t446-markdown-bun-smoke.txt	text	evidence	1	19	0		
+artifacts/tech-debt-review-2026-10-25.md	md	evidence	197	18560	0		headings=18;fences=0;links=0;title=技术债务复核报告（2026-10-25）
+artifacts/test-run-2026-10-25.md	md	evidence	67	4782	0		headings=6;fences=0;links=2;title=2026-10-25 验证链记录（TLS／UI／LLM／BSD 批次）
+artifacts/tls-2026-10-25/check-274-277.md	md	evidence	96	9017	0		headings=7;fences=0;links=0;title=Check 274—277 复核（TLS 变更：ADR-040、`add-tls-certificate-store`）
+artifacts/tls-2026-10-25/check-278-281.md	md	evidence	111	10819	0		headings=9;fences=2;links=0;title=Check 278—281 逐条复核证据（TLS 证书库）
+artifacts/tls-2026-10-25/check-282-285.md	md	evidence	131	17745	0		headings=9;fences=0;links=0;title=Check 282—285 逐条复核（2026-10-25）
+artifacts/tls-2026-10-25/check-286-288.md	md	evidence	165	16981	0		headings=9;fences=2;links=0;title=Check 286—288 逐条复核（2026-10-25）
+artifacts/tls-2026-10-25/r-off-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/r-off-stdout.log	text	evidence	4	426	0		
+artifacts/tls-2026-10-25/r-tls-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/r-tls-stdout.log	text	evidence	5	601	0		
+artifacts/tls-2026-10-25/resources.json	json	evidence	90	2542	0		
+artifacts/tls-2026-10-25/run.log	text	evidence	367	27050	0		
+artifacts/tls-2026-10-25/s1-api-certs.body	other	evidence	1	1115	0		
+artifacts/tls-2026-10-25/s1-api-certs.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s1-api-sessions-no-k.headers.txt	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s1-api-sessions.body	other	evidence	1	34	0		
+artifacts/tls-2026-10-25/s1-api-sessions.headers.txt	text	evidence	5	85	0		
+artifacts/tls-2026-10-25/s1-settings-certs.body	other	evidence	149	9050	0		
+artifacts/tls-2026-10-25/s1-settings-certs.headers.txt	text	evidence	6	119	0		
+artifacts/tls-2026-10-25/s1-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s1-stdout.log	text	evidence	5	606	0		
+artifacts/tls-2026-10-25/s2-api-sessions.body	other	evidence	1	34	0		
+artifacts/tls-2026-10-25/s2-api-sessions.headers.txt	text	evidence	5	85	0		
+artifacts/tls-2026-10-25/s2-off-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s2-off-stdout.log	text	evidence	4	427	0		
+artifacts/tls-2026-10-25/s2-settings-off-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s2-settings-off-stdout.log	text	evidence	4	436	0		
+artifacts/tls-2026-10-25/s2b-api-sessions.body	other	evidence	1	34	0		
+artifacts/tls-2026-10-25/s2b-api-sessions.headers.txt	text	evidence	5	85	0		
+artifacts/tls-2026-10-25/s3-api-certs.body	other	evidence	1	1118	0		
+artifacts/tls-2026-10-25/s3-api-certs.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s3-api-sessions.body	other	evidence	1	34	0		
+artifacts/tls-2026-10-25/s3-api-sessions.headers.txt	text	evidence	5	85	0		
+artifacts/tls-2026-10-25/s3-bad-stderr.txt	text	evidence	1	316	0		
+artifacts/tls-2026-10-25/s3-builtin-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s3-builtin-stdout.log	text	evidence	5	606	0		
+artifacts/tls-2026-10-25/s3-external-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s3-external-stdout.log	text	evidence	4	442	0		
+artifacts/tls-2026-10-25/s3-other-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s3-other-stdout.log	text	evidence	5	604	0		
+artifacts/tls-2026-10-25/s4-api-sessions-no-token.body	other	evidence	1	144	0		
+artifacts/tls-2026-10-25/s4-api-sessions-no-token.headers.txt	text	evidence	5	93	0		
+artifacts/tls-2026-10-25/s4-api-sessions-with-token.body	other	evidence	1	34	0		
+artifacts/tls-2026-10-25/s4-api-sessions-with-token.headers.txt	text	evidence	5	85	0		
+artifacts/tls-2026-10-25/s4-lan-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s4-lan-stdout.log	text	evidence	5	597	0		
+artifacts/tls-2026-10-25/s4-notoken-stderr.txt	text	evidence	1	176	0		
+artifacts/tls-2026-10-25/s5-api-certs.body	other	evidence	1	1107	0		
+artifacts/tls-2026-10-25/s5-api-certs.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s5-api-stderr.log	text	evidence	0	0	0		
+artifacts/tls-2026-10-25/s5-api-stdout.log	text	evidence	5	602	0		
+artifacts/tls-2026-10-25/s5-ca-extra.body	other	evidence	1	1106	0		
+artifacts/tls-2026-10-25/s5-ca-extra.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s5-modes-back.body	other	evidence	1	1179	0		
+artifacts/tls-2026-10-25/s5-modes-back.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s5-modes-off.body	other	evidence	1	1247	0		
+artifacts/tls-2026-10-25/s5-modes-off.headers.txt	text	evidence	5	87	0		
+artifacts/tls-2026-10-25/s5-peer-stderr.log	text	evidence	1	166	0		
+artifacts/tls-2026-10-25/s5-peer-stdout.log	text	evidence	5	603	0		
+artifacts/tls-2026-10-25/s5-settings-certs.body	other	evidence	149	9034	0		
+artifacts/tls-2026-10-25/s5-settings-certs.headers.txt	text	evidence	6	119	0		
+artifacts/tls-2026-10-25/s5-verify-peer-trusted.body	other	evidence	1	282	0		
+artifacts/tls-2026-10-25/s5-verify-peer-trusted.headers.txt	text	evidence	5	86	0		
+artifacts/tls-2026-10-25/s5-verify-peer-untrusted.body	other	evidence	1	303	0		
+artifacts/tls-2026-10-25/s5-verify-peer-untrusted.headers.txt	text	evidence	5	95	0		
+artifacts/tls-2026-10-25/s5-verify.body	other	evidence	1	230	0		
+artifacts/tls-2026-10-25/s5-verify.headers.txt	text	evidence	5	105	0		
+artifacts/tls-2026-10-25/summary.md	md	evidence	176	13772	0		headings=12;fences=12;links=0;title=T192 真实运行取证与资源复核（2026-10-25）
+artifacts/tui-computeruse-2026-10-22.txt	text	evidence	52	3414	0		
+artifacts/tui-manual-2026-10-21.txt	text	evidence	51	3420	0		
+artifacts/tui-v003-2026-10-23/before-fix/run.log	text	evidence	1	1	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-01-startup.txt	text	evidence	30	4194	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-02-keyboard.txt	text	evidence	30	4194	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-03-view3.txt	text	evidence	30	4198	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-04-view1.txt	text	evidence	30	4194	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-05-resize-grow.txt	text	evidence	30	4194	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-06-resize-restore.txt	text	evidence	30	4194	0		
+artifacts/tui-v003-2026-10-23/before-fix/s1-07-after-quit.txt	text	evidence	2	30	0		
+artifacts/tui-v003-2026-10-23/before-fix/s2-after-ctrl-c.txt	text	evidence	2	30	0		
+artifacts/tui-v003-2026-10-23/before-fix/s3-after-kill.txt	text	evidence	29	3761	0		
+artifacts/tui-v003-2026-10-23/before-fix/summary.json	json	evidence	73	2666	0		
+artifacts/tui-v003-2026-10-23/before-fix/window.png	asset	evidence	0	10055	1	binary	
+artifacts/tui-v003-2026-10-23/resize-probe.txt	text	evidence	30	1142	0		
+artifacts/tui-v003-2026-10-23/run.log	text	evidence	1	1	0		
+artifacts/tui-v003-2026-10-23/s1-01-startup.txt	text	evidence	30	4185	0		
+artifacts/tui-v003-2026-10-23/s1-02-keyboard.txt	text	evidence	30	4185	0		
+artifacts/tui-v003-2026-10-23/s1-03-view3.txt	text	evidence	30	4190	0		
+artifacts/tui-v003-2026-10-23/s1-04-view1.txt	text	evidence	30	4185	0		
+artifacts/tui-v003-2026-10-23/s1-05-resize.txt	text	evidence	20	2335	0		
+artifacts/tui-v003-2026-10-23/s1-06-resize-restore.txt	text	evidence	30	4185	0		
+artifacts/tui-v003-2026-10-23/s1-07-after-quit.txt	text	evidence	2	18	0		
+artifacts/tui-v003-2026-10-23/s2-after-ctrl-c.txt	text	evidence	2	18	0		
+artifacts/tui-v003-2026-10-23/s3-after-kill.txt	text	evidence	29	3766	0		
+artifacts/tui-v003-2026-10-23/summary.json	json	evidence	76	3276	0		
+artifacts/tui-v003-2026-10-23/width-probe.txt	text	evidence	32	1351	0		
+artifacts/tui-v003-2026-10-23/window.png	asset	evidence	0	10182	1	binary	
+artifacts/tui-views-2026-10-22.txt	text	evidence	227	28503	0		
+artifacts/turn-ws-relay-2026-11-09/README.md	md	evidence	62	3381	0		headings=5;fences=4;links=0;title=turn WS relay 归档（ADR-058 §2.8.8 用例 8／10，FR-742／Check 347 条件 4）
+artifacts/turn-ws-relay-2026-11-09/turn-resources.json	json	evidence	33	1287	0		
+artifacts/turn-ws-relay-2026-11-09/turn-ws-relay-e2e.json	json	evidence	38	1075	0		
+artifacts/ui-modern-2026-10-25/check-289-290.md	md	evidence	60	6584	0		headings=6;fences=0;links=0;title=Check 289—290 逐条复核（2026-10-25）
+artifacts/ui-modern-2026-10-25/check-291-292.md	md	evidence	108	10218	0		headings=7;fences=2;links=0;title=Check 291—292 逐条复核（2026-10-25）
+artifacts/ui-modern-2026-10-25/check-293-294.md	md	evidence	125	10718	0		headings=9;fences=2;links=0;title=Check 293／294 逐条复核（Web 应用外壳与 tablist 键盘）
+artifacts/ui-modern-2026-10-25/check-295-298.md	md	evidence	147	11758	0		headings=11;fences=2;links=0;title=Check 295—298 逐条复核（2026-10-25）
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-diff.png	asset	evidence	0	29798	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-theme1.png	asset	evidence	0	18462	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-theme2.png	asset	evidence	0	31935	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-theme3.png	asset	evidence	0	27580	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-theme4.png	asset	evidence	0	29418	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night-view3.png	asset	evidence	0	29419	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-amoled-night.png	asset	evidence	0	42997	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-diff.png	asset	evidence	0	32856	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-restored.png	asset	evidence	0	31929	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-theme1.png	asset	evidence	0	27580	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-theme2.png	asset	evidence	0	29418	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-theme3.png	asset	evidence	0	18465	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-theme4.png	asset	evidence	0	31935	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day-view3.png	asset	evidence	0	31928	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-day.png	asset	evidence	0	45730	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-diff.png	asset	evidence	0	28479	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-theme1.png	asset	evidence	0	29418	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-theme2.png	asset	evidence	0	18467	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-theme3.png	asset	evidence	0	31935	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-theme4.png	asset	evidence	0	27580	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night-view3.png	asset	evidence	0	27586	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-eink-night.png	asset	evidence	0	40783	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-diff.png	asset	evidence	0	19022	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-theme1.png	asset	evidence	0	31935	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-theme2.png	asset	evidence	0	27580	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-theme3.png	asset	evidence	0	29418	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-theme4.png	asset	evidence	0	18465	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green-view3.png	asset	evidence	0	18464	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/gui-terminal-green.png	asset	evidence	0	27153	1	binary	
+artifacts/ui-modern-2026-10-25/gui-run/summary.json	json	evidence	400	8599	0		
+artifacts/ui-modern-2026-10-25/nfr201-run.json	json	evidence	23	783	0		
+artifacts/ui-modern-2026-10-25/summary.json	json	evidence	124	5673	0		
+artifacts/ui-modern-2026-10-25/tui-frame-budget-run.log	text	evidence	19	1497	0		
+artifacts/ui-modern-2026-10-25/tui-frame-budget.json	json	evidence	27	1039	0		
+artifacts/ui-modern-2026-10-25/tui-frames.txt	text	evidence	158	14123	0		
+artifacts/ui-modern-2026-10-25/web-budget.txt	text	evidence	1	182	0		
+artifacts/ui-modern-2026-10-25/web-smoke-rerun.json	json	evidence	34	837	0		
+artifacts/ui-modern-2026-10-25/web-smoke.json	json	evidence	34	837	0		
+artifacts/web-browser-2026-10-22-batch1.txt	text	evidence	42	3056	0		
+artifacts/web-browser-2026-10-22.txt	text	evidence	53	4351	0		
+artifacts/web-browser-2026-10-22/history-view.png	asset	evidence	0	30340	1	binary	
+artifacts/web-lan-2026-10-22-batch4.txt	text	evidence	48	3216	0		
+artifacts/web-nojs-check-2026-10-24.json	json	evidence	16	855	0		
+artifacts/web-runtime-2026-10-24/report.json	json	evidence	487	10500	0		
+artifacts/web-runtime-2026-10-24/visible.png	asset	evidence	0	34650	1	binary	
+artifacts/web-runtime-2026-10-25/report.json	json	evidence	236	5069	0		
+artifacts/web-runtime-2026-10-25/run.log	text	evidence	6	207	0		
+artifacts/web-runtime-2026-10-25/server.log	text	evidence	2	183	0		
+artifacts/web-runtime-2026-10-25/visible.png	asset	evidence	0	46460	1	binary	
+assets/brand/SOURCES.md	md	asset	40	2158	0		headings=4;fences=2;links=1;title=品牌资产来源与派生（assets/brand/）
+assets/brand/logo.svg	asset	asset	11	91974	0		
+assets/certs/LICENSE-MPL-2.0.txt	text	asset	373	16726	0		
+assets/certs/SOURCES.md	md	asset	110	6651	0		headings=17;fences=4;links=0;title=内置根证书包来源与许可
+assets/certs/ca-bundle.pem	asset	asset	3016	200116	0		
+assets/fonts/SOURCES.md	md	asset	28	2134	0		headings=3;fences=0;links=4;title=内置字体来源与许可
+assets/fonts/source/inter/Inter-Regular.ttf	asset	asset	0	411640	1	binary	
+assets/fonts/source/inter/LICENSE.txt	text	asset	92	4380	0		
+assets/fonts/source/jetbrains-mono/JetBrainsMono-Regular.ttf	asset	asset	0	270224	1	binary	
+assets/fonts/source/jetbrains-mono/OFL.txt	text	asset	93	4399	0		
+assets/fonts/source/noto-sans-sc/LICENSE	other	asset	92	4301	0		
+assets/fonts/source/noto-sans-sc/NotoSansCJKsc-Regular.otf	asset	asset	0	16437364	1	oversize	
+assets/fonts/source/sarasa-mono-sc/LICENSE	other	asset	113	4702	0		
+assets/fonts/source/sarasa-mono-sc/SarasaMonoSC-Regular.ttf	asset	asset	0	25612020	1	oversize	
+crates/whcode-app/Cargo.toml	toml	whcode-app	43	2411	0		
+crates/whcode-app/src/approval.rs	rs	whcode-app	1817	70034	0	expect=45;thread_spawn=1;unwrap=11;unwrap_used_marker=1;prod_expect=1;prod_unwrap_used_marker=1	fn=79;pub_fn=36;doc=191;test_cut=892
+crates/whcode-app/src/approval_rules.rs	rs	whcode-app	240	8727	0	expect=12	fn=9;pub_fn=4;doc=38;test_cut=148
+crates/whcode-app/src/attachments.rs	rs	whcode-app	382	15114	0	expect=6	fn=22;pub_fn=5;doc=45;test_cut=203
+crates/whcode-app/src/authz.rs	rs	whcode-app	267	10980	0	expect=4	fn=13;pub_fn=4;doc=56;test_cut=191
+crates/whcode-app/src/automation.rs	rs	whcode-app	803	29602	0	expect=54	fn=34;pub_fn=17;doc=118;test_cut=451
+crates/whcode-app/src/capabilities.rs	rs	whcode-app	131	4755	0	expect=5;panic=1	fn=5;pub_fn=1;doc=22;test_cut=82
+crates/whcode-app/src/cert.rs	rs	whcode-app	3778	145348	0	expect=156;panic=1;unwrap_used_marker=4;prod_expect=4;prod_unwrap_used_marker=4	fn=115;pub_fn=24;doc=291;test_cut=2220
+crates/whcode-app/src/coherence.rs	rs	whcode-app	430	14634	0	expect=12	fn=18;pub_fn=4;doc=51;test_cut=258
+crates/whcode-app/src/commands.rs	rs	whcode-app	1961	73129	0	expect=58;panic=30	fn=37;pub_fn=8;doc=224;test_cut=946
+crates/whcode-app/src/compaction.rs	rs	whcode-app	720	27944	0	expect=6;unwrap_used_marker=1;prod_expect=1;prod_unwrap_used_marker=1	fn=20;pub_fn=5;doc=65;test_cut=499
+crates/whcode-app/src/context.rs	rs	whcode-app	949	36371	0	expect=32	fn=32;pub_fn=6;doc=99;test_cut=497
+crates/whcode-app/src/data_directory.rs	rs	whcode-app	179	6934	0	expect=1	fn=6;pub_fn=2;doc=34;test_cut=120
+crates/whcode-app/src/deliverables.rs	rs	whcode-app	206	8104	0	expect=10	fn=6;pub_fn=1;doc=24;test_cut=108
+crates/whcode-app/src/device_face.rs	rs	whcode-app	193	6517	0		fn=15;pub_fn=4;doc=30;test_cut=116
+crates/whcode-app/src/diff_fold.rs	rs	whcode-app	232	7899	0		fn=6;pub_fn=2;doc=21;test_cut=132
+crates/whcode-app/src/edit.rs	rs	whcode-app	689	27270	0	expect=31	fn=20;pub_fn=4;doc=64;test_cut=318
+crates/whcode-app/src/events.rs	rs	whcode-app	703	26623	0	expect=34	fn=16;pub_fn=2;doc=80;test_cut=306
+crates/whcode-app/src/feedback.rs	rs	whcode-app	683	24632	0	expect=13	fn=24;pub_fn=6;doc=90;test_cut=442
+crates/whcode-app/src/findings.rs	rs	whcode-app	400	14578	0	expect=14;unwrap_used_marker=1;prod_expect=1;prod_unwrap_used_marker=1	fn=13;pub_fn=5;doc=52;test_cut=205
+crates/whcode-app/src/fonts.rs	rs	whcode-app	775	30150	0	expect=15;panic=1	fn=30;pub_fn=6;doc=96;test_cut=515
+crates/whcode-app/src/gates.rs	rs	whcode-app	383	14115	0	expect=17	fn=8;pub_fn=2;doc=38;test_cut=171
+crates/whcode-app/src/goal.rs	rs	whcode-app	614	21321	0	expect=13	fn=17;pub_fn=6;doc=69;test_cut=388
+crates/whcode-app/src/goal_verification.rs	rs	whcode-app	641	24218	0	allow=1;eprint=1;expect=33;print=1;prod_allow=1;prod_eprint=1;prod_print=1	fn=28;pub_fn=13;doc=86;test_cut=369
+crates/whcode-app/src/hooks.rs	rs	whcode-app	1495	57412	0	eprint=1;expect=66;print=1;spawn=1;prod_eprint=1;prod_print=1;prod_spawn=1	fn=51;pub_fn=23;doc=167;test_cut=768
+crates/whcode-app/src/input_client.rs	rs	whcode-app	336	13081	0	expect=8	fn=23;pub_fn=6;doc=75;test_cut=156
+crates/whcode-app/src/intent.rs	rs	whcode-app	394	15384	0		fn=12;pub_fn=8;doc=55;test_cut=245
+crates/whcode-app/src/interventions.rs	rs	whcode-app	286	11426	0	expect=12	fn=11;pub_fn=4;doc=47;test_cut=157
+crates/whcode-app/src/layout.rs	rs	whcode-app	147	4759	0	expect=7	fn=7;pub_fn=3;doc=26;test_cut=103
+crates/whcode-app/src/lib.rs	rs	whcode-app	203	8503	0		fn=0;pub_fn=0;doc=29;test_cut=203
+crates/whcode-app/src/llm.rs	rs	whcode-app	1958	79845	0	expect=43;panic=1	fn=57;pub_fn=22;doc=279;test_cut=1180
+crates/whcode-app/src/maintenance.rs	rs	whcode-app	413	17657	0	expect=21;panic=1	fn=15;pub_fn=4;doc=58;test_cut=144
+crates/whcode-app/src/media.rs	rs	whcode-app	694	24567	0	expect=10	fn=31;pub_fn=9;doc=78;test_cut=381
+crates/whcode-app/src/overview.rs	rs	whcode-app	641	24624	0	expect=28	fn=13;pub_fn=3;doc=88;test_cut=315
+crates/whcode-app/src/panels.rs	rs	whcode-app	794	28850	0	expect=20;panic=1	fn=27;pub_fn=7;doc=115;test_cut=564
+crates/whcode-app/src/permission_mode.rs	rs	whcode-app	205	8285	0	expect=12	fn=9;pub_fn=3;doc=42;test_cut=125
+crates/whcode-app/src/plan.rs	rs	whcode-app	192	7637	0	expect=12	fn=8;pub_fn=3;doc=33;test_cut=92
+crates/whcode-app/src/preimage.rs	rs	whcode-app	456	17914	0	expect=34;panic=1	fn=11;pub_fn=5;doc=47;test_cut=236
+crates/whcode-app/src/preview.rs	rs	whcode-app	466	17168	0	expect=20;panic=1	fn=19;pub_fn=4;doc=46;test_cut=294
+crates/whcode-app/src/projection.rs	rs	whcode-app	2464	92766	0	expect=14;panic=2	fn=75;pub_fn=24;doc=225;test_cut=490
+crates/whcode-app/src/prompt_snapshot.rs	rs	whcode-app	223	8603	0	eprint=3;expect=10;print=3;prod_eprint=3;prod_print=3	fn=9;pub_fn=4;doc=46;test_cut=146
+crates/whcode-app/src/queue.rs	rs	whcode-app	216	7851	0	expect=4	fn=17;pub_fn=11;doc=38;test_cut=138
+crates/whcode-app/src/remote.rs	rs	whcode-app	882	31063	0	expect=12	fn=46;pub_fn=31;doc=124;test_cut=612
+crates/whcode-app/src/replay.rs	rs	whcode-app	135	5027	0	expect=9	fn=6;pub_fn=1;doc=17;test_cut=65
+crates/whcode-app/src/residency.rs	rs	whcode-app	403	15421	0	expect=9	fn=22;pub_fn=12;doc=51;test_cut=230
+crates/whcode-app/src/rewind.rs	rs	whcode-app	211	7938	0	expect=8	fn=12;pub_fn=5;doc=29;test_cut=101
+crates/whcode-app/src/runtime_mgmt.rs	rs	whcode-app	506	19801	0	expect=14;panic=2;unwrap_used_marker=1;prod_expect=1;prod_unwrap_used_marker=1	fn=15;pub_fn=6;doc=83;test_cut=340
+crates/whcode-app/src/search.rs	rs	whcode-app	239	8403	0	expect=9	fn=9;pub_fn=2;doc=27;test_cut=86
+crates/whcode-app/src/session.rs	rs	whcode-app	1262	44122	0	expect=45	fn=34;pub_fn=18;doc=169;test_cut=610
+crates/whcode-app/src/share.rs	rs	whcode-app	1078	42276	0	expect=38;panic=1	fn=35;pub_fn=8;doc=123;test_cut=681
+crates/whcode-app/src/skills.rs	rs	whcode-app	1030	39526	0	expect=43;panic=2	fn=38;pub_fn=6;doc=83;test_cut=635
+crates/whcode-app/src/snapshot.rs	rs	whcode-app	520	21926	0	expect=31	fn=10;pub_fn=1;doc=65;test_cut=277
+crates/whcode-app/src/stage_role.rs	rs	whcode-app	76	3192	0		fn=2;pub_fn=1;doc=11;test_cut=43
+crates/whcode-app/src/steer.rs	rs	whcode-app	129	5323	0	eprint=1;expect=4;print=1;prod_eprint=1;prod_print=1	fn=9;pub_fn=5;doc=29;test_cut=79
+crates/whcode-app/src/subagent_model.rs	rs	whcode-app	589	21770	0	expect=6;panic=2	fn=19;pub_fn=8;doc=74;test_cut=362
+crates/whcode-app/src/subagents.rs	rs	whcode-app	602	21270	0	expect=23;panic=1;spawn=19	fn=25;pub_fn=13;doc=82;test_cut=397
+crates/whcode-app/src/surface.rs	rs	whcode-app	2709	101908	0	expect=5;panic=1	fn=33;pub_fn=4;doc=125;test_cut=2242
+crates/whcode-app/src/task.rs	rs	whcode-app	805	32434	0	expect=31	fn=27;pub_fn=6;doc=94;test_cut=345
+crates/whcode-app/src/todo.rs	rs	whcode-app	196	7569	0	expect=8;todo_marker=7;prod_todo_marker=4	fn=7;pub_fn=2;doc=22;test_cut=108
+crates/whcode-app/src/tool_call.rs	rs	whcode-app	220	9955	0	expect=8	fn=9;pub_fn=2;doc=42;test_cut=114
+crates/whcode-app/src/turn.rs	rs	whcode-app	6584	285377	0	box_leak=3;eprint=3;expect=214;panic=4;print=3;todo_marker=3;unwrap_used_marker=7;prod_eprint=3;prod_expect=7;prod_print=3;prod_todo_marker=1;prod_unwrap_used_marker=7	fn=129;pub_fn=9;doc=308;test_cut=3467
+crates/whcode-app/src/usage.rs	rs	whcode-app	266	8983	0	expect=7	fn=9;pub_fn=2;doc=48;test_cut=154
+crates/whcode-app/src/view_source.rs	rs	whcode-app	857	33789	0		fn=30;pub_fn=4;doc=163;test_cut=578
+crates/whcode-app/src/views.rs	rs	whcode-app	213	7104	0	expect=2	fn=6;pub_fn=4;doc=16;test_cut=86
+crates/whcode-app/src/webhooks.rs	rs	whcode-app	1158	43917	0	expect=36;panic=1	fn=37;pub_fn=6;doc=125;test_cut=684
+crates/whcode-app/src/workflow.rs	rs	whcode-app	360	12483	0	expect=9	fn=17;pub_fn=7;doc=47;test_cut=252
+crates/whcode-app/src/workspace.rs	rs	whcode-app	845	33172	0	expect=25;unsafe=2	fn=24;pub_fn=9;doc=113;test_cut=532
+crates/whcode-app/src/workspace_auth.rs	rs	whcode-app	782	30699	0	expect=37;thread_spawn=1	fn=30;pub_fn=8;doc=71;test_cut=398
+crates/whcode-app/src/workspace_trust.rs	rs	whcode-app	946	37623	0	expect=61	fn=45;pub_fn=10;doc=66;test_cut=514
+crates/whcode-app/src/worktree.rs	rs	whcode-app	526	18918	0	expect=7	fn=22;pub_fn=12;doc=83;test_cut=376
+crates/whcode-bin/Cargo.toml	toml	whcode-bin	73	4071	0		
+crates/whcode-bin/build.rs	rs-build	whcode-bin	187	7640	0		
+crates/whcode-bin/src/acp.rs	rs	whcode-bin	1181	44713	0	expect=14;panic=6;spawn=2;prod_spawn=2	fn=39;pub_fn=11;doc=94;test_cut=761
+crates/whcode-bin/src/automation_source.rs	rs	whcode-bin	152	6443	0	expect=7;panic=1	fn=6;pub_fn=0;doc=11;test_cut=49
+crates/whcode-bin/src/bench.rs	rs	whcode-bin	647	26317	0		fn=13;pub_fn=3;doc=133;test_cut=647
+crates/whcode-bin/src/cert_probe.rs	rs	whcode-bin	95	3878	0		fn=3;pub_fn=0;doc=18;test_cut=56
+crates/whcode-bin/src/config.rs	rs	whcode-bin	701	29463	0	eprint=1;expect=16;print=1;prod_eprint=1;prod_print=1	fn=27;pub_fn=10;doc=105;test_cut=348
+crates/whcode-bin/src/cui_dispatch.rs	rs	whcode-bin	5400	219813	0	eprint=14;expect=155;panic=1;print=17;unsafe=1;prod_eprint=14;prod_print=17	fn=88;pub_fn=1;doc=161;test_cut=3163
+crates/whcode-bin/src/file_index.rs	rs	whcode-bin	403	17356	0	eprint=1;expect=14;panic=1;print=1	fn=16;pub_fn=2;doc=34;test_cut=204
+crates/whcode-bin/src/hooks_source.rs	rs	whcode-bin	249	10808	0	expect=16	fn=11;pub_fn=0;doc=18;test_cut=107
+crates/whcode-bin/src/input_client_store.rs	rs	whcode-bin	230	9475	0	expect=11	fn=13;pub_fn=4;doc=35;test_cut=53
+crates/whcode-bin/src/llm_provider.rs	rs	whcode-bin	1004	42733	0	expect=6;panic=1	fn=42;pub_fn=11;doc=101;test_cut=830
+crates/whcode-bin/src/logging.rs	rs	whcode-bin	238	7615	0	eprint=1;expect=1;print=1;prod_eprint=1;prod_print=1	fn=15;pub_fn=3;doc=26;test_cut=175
+crates/whcode-bin/src/lsp_tool.rs	rs	whcode-bin	278	11206	0	eprint=1;expect=6;panic=1;print=1;prod_eprint=1;prod_print=1	fn=10;pub_fn=3;doc=38;test_cut=205
+crates/whcode-bin/src/main.rs	rs	whcode-bin	1674	71586	0	eprint=14;expect=20;panic=1;print=44;prod_eprint=14;prod_print=44	fn=48;pub_fn=0;doc=142;test_cut=1166
+crates/whcode-bin/src/pipe_terminal.rs	rs	whcode-bin	162	5509	0	expect=2;spawn=1;thread_spawn=1;prod_spawn=1;prod_thread_spawn=1	fn=8;pub_fn=1;doc=12;test_cut=128
+crates/whcode-bin/src/remote_projects.rs	rs	whcode-bin	222	8817	0	allow=2;expect=9	fn=11;pub_fn=6;doc=35;test_cut=36
+crates/whcode-bin/src/runtimes.rs	rs	whcode-bin	101	4090	0		fn=4;pub_fn=1;doc=12;test_cut=53
+crates/whcode-bin/src/sdk.rs	rs	whcode-bin	1569	61837	0	allow=1;expect=38;panic=1;spawn=3;thread_spawn=1;unwrap=1;prod_allow=1;prod_expect=3;prod_spawn=3	fn=50;pub_fn=5;doc=109;test_cut=1040
+crates/whcode-bin/src/serve.rs	rs	whcode-bin	8108	349865	0	allow=6;eprint=23;expect=288;panic=21;print=41;spawn=7;thread_spawn=1;prod_eprint=5;prod_print=5	fn=184;pub_fn=2;doc=596;test_cut=328
+crates/whcode-bin/src/share_source.rs	rs	whcode-bin	115	4327	0		fn=6;pub_fn=1;doc=10;test_cut=115
+crates/whcode-bin/src/shell_tool.rs	rs	whcode-bin	1029	41475	0	eprint=4;expect=31;panic=1;print=4;spawn=1;thread_spawn=1;unwrap=1;prod_eprint=1;prod_print=1;prod_spawn=1;prod_thread_spawn=1	fn=37;pub_fn=5;doc=95;test_cut=678
+crates/whcode-bin/src/store_source.rs	rs	whcode-bin	1423	58888	0	expect=37;todo_marker=1	fn=46;pub_fn=5;doc=66;test_cut=916
+crates/whcode-bin/src/subagent_models.rs	rs	whcode-bin	263	10311	0	expect=8	fn=16;pub_fn=6;doc=32;test_cut=36
+crates/whcode-bin/src/subagent_runtime.rs	rs	whcode-bin	420	16355	0	eprint=3;expect=6;print=3;spawn=1	fn=19;pub_fn=5;doc=28;test_cut=119
+crates/whcode-bin/src/tls.rs	rs	whcode-bin	946	42421	0	expect=40;panic=18	fn=34;pub_fn=1;doc=113;test_cut=469
+crates/whcode-bin/src/tool_call_text.rs	rs	whcode-bin	132	5056	0	expect=3	fn=6;pub_fn=0;doc=16;test_cut=81
+crates/whcode-bin/src/ui_settings.rs	rs	whcode-bin	265	11220	0	expect=20;panic=1	fn=9;pub_fn=1;doc=16;test_cut=153
+crates/whcode-bin/src/webhook_sender.rs	rs	whcode-bin	62	2875	0		fn=1;pub_fn=0;doc=8;test_cut=62
+crates/whcode-bin/src/workspace.rs	rs	whcode-bin	390	18540	0	eprint=4;expect=30;panic=3;print=4;prod_eprint=4;prod_print=4	fn=8;pub_fn=3;doc=28;test_cut=139
+crates/whcode-bin/src/workspace_tree.rs	rs	whcode-bin	154	5715	0	expect=5	fn=6;pub_fn=1;doc=12;test_cut=116
+crates/whcode-cui/Cargo.toml	toml	whcode-cui	23	817	0		
+crates/whcode-cui/src/cli.rs	rs	whcode-cui	1351	49645	0	allow=1;expect=21;panic=14;prod_allow=1;prod_expect=1	fn=19;pub_fn=5;doc=326;test_cut=969
+crates/whcode-cui/src/confirm.rs	rs	whcode-cui	84	3008	0		fn=5;pub_fn=2;doc=19;test_cut=47
+crates/whcode-cui/src/context_cmd.rs	rs	whcode-cui	140	6102	0	expect=7	fn=2;pub_fn=1;doc=10;test_cut=75
+crates/whcode-cui/src/events_cmd.rs	rs	whcode-cui	139	5192	0	expect=8	fn=5;pub_fn=2;doc=20;test_cut=79
+crates/whcode-cui/src/format.rs	rs	whcode-cui	440	17566	0	expect=9;unwrap=1	fn=25;pub_fn=4;doc=57;test_cut=258
+crates/whcode-cui/src/lib.rs	rs	whcode-cui	66	4118	0		fn=0;pub_fn=0;doc=20;test_cut=29
+crates/whcode-cui/src/output.rs	rs	whcode-cui	155	5617	0	expect=3	fn=7;pub_fn=2;doc=22;test_cut=87
+crates/whcode-cui/src/surface_map.rs	rs	whcode-cui	512	20012	0	expect=3;panic=3	fn=13;pub_fn=1;doc=18;test_cut=136
+crates/whcode-dev/Cargo.toml	toml	whcode-dev	79	4284	0		
+crates/whcode-dev/src/bin/xtask.rs	rs	whcode-dev	779	31957	0	eprint=7;print=16;prod_eprint=7;prod_print=16	fn=21;pub_fn=0;doc=66;test_cut=721
+crates/whcode-dev/src/bin/xtask/adr_limits.rs	rs	whcode-dev	177	5913	0	print=5;prod_print=5	fn=11;pub_fn=1;doc=4;test_cut=132
+crates/whcode-dev/src/bin/xtask/analyze_nfr204.rs	rs	whcode-dev	989	33524	0	eprint=2;print=9;unwrap=4;prod_eprint=2;prod_print=9	fn=39;pub_fn=1;doc=44;test_cut=913
+crates/whcode-dev/src/bin/xtask/arch_check.rs	rs	whcode-dev	707	26749	0	expect=19;print=4;prod_print=4	fn=32;pub_fn=5;doc=26;test_cut=550
+crates/whcode-dev/src/bin/xtask/brand_assets.rs	rs	whcode-dev	208	7770	0	print=5;prod_print=5	fn=3;pub_fn=1;doc=24;test_cut=208
+crates/whcode-dev/src/bin/xtask/cache.rs	rs	whcode-dev	132	4733	0	eprint=2;expect=3;print=10;prod_eprint=2;prod_print=10	fn=7;pub_fn=1;doc=6;test_cut=110
+crates/whcode-dev/src/bin/xtask/check_actions.rs	rs	whcode-dev	552	20963	0	expect=10;print=6;prod_print=6	fn=28;pub_fn=1;doc=20;test_cut=410
+crates/whcode-dev/src/bin/xtask/check_release.rs	rs	whcode-dev	894	34914	0	allow=1;expect=22;print=13;unwrap=3;prod_allow=1;prod_expect=3;prod_print=13	fn=33;pub_fn=1;doc=37;test_cut=662
+crates/whcode-dev/src/bin/xtask/child.rs	rs	whcode-dev	254	9881	0	expect=2;spawn=2;thread_spawn=2;prod_spawn=2;prod_thread_spawn=2	fn=11;pub_fn=6;doc=34;test_cut=207
+crates/whcode-dev/src/bin/xtask/clean.rs	rs	whcode-dev	1142	39825	0	eprint=3;print=11;prod_eprint=3;prod_print=11	fn=31;pub_fn=5;doc=70;test_cut=1124
+crates/whcode-dev/src/bin/xtask/code_scanning.rs	rs	whcode-dev	231	8611	0	expect=2;panic=2;print=4;prod_print=4	fn=8;pub_fn=4;doc=21;test_cut=182
+crates/whcode-dev/src/bin/xtask/coherence.rs	rs	whcode-dev	3681	129093	0	expect=20;print=8;spawn=1;unsafe=6;unwrap=5;prod_expect=20;prod_print=8;prod_spawn=1;prod_unsafe=6;prod_unwrap=5	fn=131;pub_fn=1;doc=167;test_cut=3575
+crates/whcode-dev/src/bin/xtask/counts.rs	rs	whcode-dev	706	24082	0	eprint=1;expect=1;print=4;prod_eprint=1;prod_print=4	fn=25;pub_fn=1;doc=5;test_cut=607
+crates/whcode-dev/src/bin/xtask/coverage.rs	rs	whcode-dev	249	8914	0	expect=3;print=4;prod_print=4	fn=12;pub_fn=1;doc=12;test_cut=198
+crates/whcode-dev/src/bin/xtask/cross_check.rs	rs	whcode-dev	651	23776	0	eprint=1;print=6;spawn=1;thread_spawn=1;prod_eprint=1;prod_print=6;prod_spawn=1;prod_thread_spawn=1	fn=27;pub_fn=9;doc=67;test_cut=651
+crates/whcode-dev/src/bin/xtask/frontend_budget.rs	rs	whcode-dev	282	9790	0	expect=2;print=4;prod_print=4	fn=11;pub_fn=2;doc=14;test_cut=254
+crates/whcode-dev/src/bin/xtask/gui_probe.rs	rs	whcode-dev	406	14537	0	eprint=1;print=3;spawn=1;unsafe=1;prod_eprint=1;prod_print=3;prod_spawn=1;prod_unsafe=1	fn=13;pub_fn=1;doc=28;test_cut=395
+crates/whcode-dev/src/bin/xtask/i18n_po.rs	rs	whcode-dev	142	5130	0	eprint=3;print=5;unwrap=1;prod_eprint=3;prod_print=5	fn=8;pub_fn=1;doc=4;test_cut=115
+crates/whcode-dev/src/bin/xtask/json.rs	rs	whcode-dev	387	12457	0	expect=5	fn=25;pub_fn=8;doc=9;test_cut=351
+crates/whcode-dev/src/bin/xtask/knowing_first.rs	rs	whcode-dev	227	7169	0	print=2;prod_print=2	fn=8;pub_fn=1;doc=5;test_cut=180
+crates/whcode-dev/src/bin/xtask/ledger.rs	rs	whcode-dev	434	16222	0	expect=3	fn=24;pub_fn=12;doc=63;test_cut=362
+crates/whcode-dev/src/bin/xtask/measure_memory_pressure.rs	rs	whcode-dev	900	30296	0	allow=1;eprint=3;expect=3;print=14;spawn=2;thread_spawn=1;prod_allow=1;prod_eprint=3;prod_expect=1;prod_print=14;prod_spawn=2;prod_thread_spawn=1	fn=25;pub_fn=1;doc=17;test_cut=846
+crates/whcode-dev/src/bin/xtask/measure_nfr_budgets.rs	rs	whcode-dev	1169	44373	0	eprint=3;expect=4;print=16;spawn=1;prod_eprint=3;prod_expect=1;prod_print=16;prod_spawn=1	fn=33;pub_fn=1;doc=41;test_cut=1124
+crates/whcode-dev/src/bin/xtask/measure_resources.rs	rs	whcode-dev	633	21444	0	eprint=1;expect=2;print=5;spawn=1;unwrap=2;prod_eprint=1;prod_print=5;prod_spawn=1	fn=20;pub_fn=1;doc=24;test_cut=495
+crates/whcode-dev/src/bin/xtask/package_windows.rs	rs	whcode-dev	1503	59039	0	allow=1;eprint=1;expect=21;print=7;spawn=1;thread_spawn=1;prod_allow=1;prod_eprint=1;prod_expect=2;prod_print=7;prod_spawn=1;prod_thread_spawn=1	fn=61;pub_fn=12;doc=128;test_cut=1331
+crates/whcode-dev/src/bin/xtask/paths.rs	rs	whcode-dev	151	5902	0	expect=5	fn=8;pub_fn=2;doc=16;test_cut=90
+crates/whcode-dev/src/bin/xtask/pr_bench_gate.rs	rs	whcode-dev	918	34423	0	eprint=1;expect=2;print=20;prod_eprint=1;prod_print=20	fn=22;pub_fn=1;doc=50;test_cut=855
+crates/whcode-dev/src/bin/xtask/record_deps.rs	rs	whcode-dev	1243	47856	0	allow=1;print=1;spawn=1;thread_spawn=1;unwrap=7;prod_allow=1;prod_print=1;prod_spawn=1;prod_thread_spawn=1	fn=43;pub_fn=7;doc=98;test_cut=1098
+crates/whcode-dev/src/bin/xtask/run_baseline.rs	rs	whcode-dev	656	22337	0	eprint=9;print=22;prod_eprint=9;prod_print=22	fn=19;pub_fn=1;doc=24;test_cut=579
+crates/whcode-dev/src/bin/xtask/setup_windows_llvm.rs	rs	whcode-dev	799	30609	0	allow=1;print=26;unsafe=4;prod_allow=1;prod_print=26;prod_unsafe=4	fn=25;pub_fn=9;doc=95;test_cut=799
+crates/whcode-dev/src/bin/xtask/smoke_sensenova.rs	rs	whcode-dev	537	20170	0	expect=6;print=3;prod_expect=1;prod_print=3	fn=27;pub_fn=1;doc=25;test_cut=447
+crates/whcode-dev/src/bin/xtask/standards_baseline.rs	rs	whcode-dev	245	8090	0	expect=4;print=2;prod_print=2	fn=10;pub_fn=1;doc=4;test_cut=194
+crates/whcode-dev/src/bin/xtask/subset_fonts.rs	rs	whcode-dev	259	9588	0	print=4;prod_print=4	fn=6;pub_fn=1;doc=21;test_cut=259
+crates/whcode-dev/src/bin/xtask/toolchain_llvm_only.rs	rs	whcode-dev	328	13793	0	print=6;prod_print=6	fn=18;pub_fn=4;doc=30;test_cut=240
+crates/whcode-dev/src/bin/xtask/toolchain_no_python.rs	rs	whcode-dev	156	6100	0	print=5;prod_print=5	fn=9;pub_fn=3;doc=21;test_cut=117
+crates/whcode-dev/src/bin/xtask/traceability.rs	rs	whcode-dev	576	19599	0	print=8;prod_print=8	fn=21;pub_fn=1;doc=4;test_cut=526
+crates/whcode-dev/src/bin/xtask/tui_smoke.rs	rs	whcode-dev	415	14481	0	eprint=1;print=3;prod_eprint=1;prod_print=3	fn=17;pub_fn=1;doc=20;test_cut=293
+crates/whcode-dev/src/bin/xtask/ui_matrix.rs	rs	whcode-dev	889	31716	0	expect=1;print=4;prod_print=4	fn=32;pub_fn=1;doc=9;test_cut=795
+crates/whcode-dev/src/bin/xtask/web_a11y_check.rs	rs	whcode-dev	437	15521	0	print=1;prod_print=1	fn=11;pub_fn=1;doc=31;test_cut=437
+crates/whcode-dev/src/bin/xtask/web_cdp_common.rs	rs	whcode-dev	247	8516	0	spawn=1;prod_spawn=1	fn=15;pub_fn=8;doc=41;test_cut=227
+crates/whcode-dev/src/bin/xtask/web_mobile_check.rs	rs	whcode-dev	183	7641	0	print=1;prod_print=1	fn=2;pub_fn=1;doc=21;test_cut=183
+crates/whcode-dev/src/bin/xtask/web_smoke.rs	rs	whcode-dev	691	26702	0	eprint=3;expect=6;print=5;unwrap=11;prod_eprint=3;prod_expect=1;prod_print=5	fn=23;pub_fn=1;doc=34;test_cut=574
+crates/whcode-dev/src/bin/xtask/workflows.rs	rs	whcode-dev	105	3759	0	print=2;prod_print=2	fn=6;pub_fn=1;doc=3;test_cut=79
+crates/whcode-dev/src/main.rs	rs	whcode-dev	503	17470	0	eprint=2;print=11;unsafe=2;prod_eprint=2;prod_print=11;prod_unsafe=2	fn=21;pub_fn=0;doc=12;test_cut=503
+crates/whcode-dev/src/util.rs	rs	whcode-dev	64	2809	0		fn=3;pub_fn=0;doc=27;test_cut=64
+crates/whcode-dev/tests/clean_module.rs	rs-test	whcode-dev	306	10832	0		
+crates/whcode-dev/tests/cross_check_module.rs	rs-test	whcode-dev	264	10188	0		
+crates/whcode-dev/tests/record_deps_module.rs	rs-test	whcode-dev	225	8853	0		
+crates/whcode-dev/tests/setup_windows_llvm_module.rs	rs-test	whcode-dev	286	10408	0		
+crates/whcode-domain/Cargo.toml	toml	whcode-domain	18	499	0		
+crates/whcode-domain/src/approval.rs	rs	whcode-domain	421	14976	0		fn=18;pub_fn=5;doc=69;test_cut=285
+crates/whcode-domain/src/audit.rs	rs	whcode-domain	252	9805	0	expect=3	fn=12;pub_fn=4;doc=57;test_cut=172
+crates/whcode-domain/src/brand.rs	rs	whcode-domain	80	3247	0		fn=3;pub_fn=0;doc=19;test_cut=30
+crates/whcode-domain/src/checkpoint.rs	rs	whcode-domain	276	10245	0	expect=5	fn=8;pub_fn=3;doc=49;test_cut=148
+crates/whcode-domain/src/coherence.rs	rs	whcode-domain	549	16783	0	expect=1	fn=22;pub_fn=4;doc=66;test_cut=416
+crates/whcode-domain/src/design_tokens.rs	rs	whcode-domain	384	14196	0		fn=20;pub_fn=0;doc=77;test_cut=263
+crates/whcode-domain/src/error.rs	rs	whcode-domain	351	13213	0	expect=5	fn=24;pub_fn=13;doc=61;test_cut=218
+crates/whcode-domain/src/event.rs	rs	whcode-domain	653	26353	0	expect=6	fn=30;pub_fn=7;doc=103;test_cut=434
+crates/whcode-domain/src/gate.rs	rs	whcode-domain	180	5802	0	expect=1	fn=11;pub_fn=6;doc=30;test_cut=135
+crates/whcode-domain/src/hash.rs	rs	whcode-domain	154	4575	0		fn=15;pub_fn=7;doc=23;test_cut=103
+crates/whcode-domain/src/i18n.rs	rs	whcode-domain	1036	40649	0	expect=6;panic=5	fn=47;pub_fn=17;doc=162;test_cut=609
+crates/whcode-domain/src/i18n/ar.properties	properties	whcode-domain	917	61537	0		
+crates/whcode-domain/src/i18n/bn.properties	properties	whcode-domain	917	82034	0		
+crates/whcode-domain/src/i18n/de.properties	properties	whcode-domain	917	52395	0		
+crates/whcode-domain/src/i18n/en.properties	properties	whcode-domain	917	47032	0		
+crates/whcode-domain/src/i18n/es.properties	properties	whcode-domain	917	52734	0		
+crates/whcode-domain/src/i18n/fr.properties	properties	whcode-domain	917	53913	0		
+crates/whcode-domain/src/i18n/hi.properties	properties	whcode-domain	917	81209	0		
+crates/whcode-domain/src/i18n/id-ID.properties	properties	whcode-domain	917	49107	0		
+crates/whcode-domain/src/i18n/ja.properties	properties	whcode-domain	917	59303	0		
+crates/whcode-domain/src/i18n/ko.properties	properties	whcode-domain	917	52911	0		
+crates/whcode-domain/src/i18n/po/ar.po	po	whcode-domain	2620	73679	0		
+crates/whcode-domain/src/i18n/po/bn.po	po	whcode-domain	2620	93882	0		
+crates/whcode-domain/src/i18n/po/de.po	po	whcode-domain	2620	64995	0		
+crates/whcode-domain/src/i18n/po/en.po	po	whcode-domain	2620	59583	0		
+crates/whcode-domain/src/i18n/po/es.po	po	whcode-domain	2620	65230	0		
+crates/whcode-domain/src/i18n/po/fr.po	po	whcode-domain	2620	66392	0		
+crates/whcode-domain/src/i18n/po/hi.po	po	whcode-domain	2620	93092	0		
+crates/whcode-domain/src/i18n/po/id-ID.po	po	whcode-domain	2620	61677	0		
+crates/whcode-domain/src/i18n/po/ja.po	po	whcode-domain	2620	71679	0		
+crates/whcode-domain/src/i18n/po/ko.po	po	whcode-domain	2620	65451	0		
+crates/whcode-domain/src/i18n/po/pt-BR.po	po	whcode-domain	2620	64403	0		
+crates/whcode-domain/src/i18n/po/ru.po	po	whcode-domain	2620	83692	0		
+crates/whcode-domain/src/i18n/po/tr-TR.po	po	whcode-domain	2620	63539	0		
+crates/whcode-domain/src/i18n/po/ur.po	po	whcode-domain	2620	75894	0		
+crates/whcode-domain/src/i18n/po/zh-CN.po	po	whcode-domain	2620	59009	0		
+crates/whcode-domain/src/i18n/po/zh-TW.po	po	whcode-domain	2620	60112	0		
+crates/whcode-domain/src/i18n/pt-BR.properties	properties	whcode-domain	917	52059	0		
+crates/whcode-domain/src/i18n/ru.properties	properties	whcode-domain	917	71567	0		
+crates/whcode-domain/src/i18n/tr-TR.properties	properties	whcode-domain	917	51009	0		
+crates/whcode-domain/src/i18n/ur.properties	properties	whcode-domain	917	63585	0		
+crates/whcode-domain/src/i18n/zh-CN.properties	properties	whcode-domain	917	46533	0		
+crates/whcode-domain/src/i18n/zh-TW.properties	properties	whcode-domain	917	47408	0		
+crates/whcode-domain/src/lib.rs	rs	whcode-domain	62	2385	0		fn=0;pub_fn=0;doc=7;test_cut=62
+crates/whcode-domain/src/sandbox.rs	rs	whcode-domain	293	11574	0	expect=1	fn=8;pub_fn=3;doc=55;test_cut=203
+crates/whcode-domain/src/state.rs	rs	whcode-domain	245	7760	0	expect=2	fn=14;pub_fn=0;doc=46;test_cut=185
+crates/whcode-domain/src/sync.rs	rs	whcode-domain	43	1596	0	expect=1;panic=1;thread_spawn=1	fn=3;pub_fn=0;doc=12;test_cut=24
+crates/whcode-domain/src/text.rs	rs	whcode-domain	46	1776	0		fn=3;pub_fn=1;doc=12;test_cut=25
+crates/whcode-domain/src/theme_tokens.rs	rs	whcode-domain	623	26165	0	expect=2	fn=9;pub_fn=1;doc=126;test_cut=379
+crates/whcode-domain/src/time.rs	rs	whcode-domain	32	1222	0		fn=2;pub_fn=1;doc=10;test_cut=19
+crates/whcode-domain/src/tls.rs	rs	whcode-domain	438	19647	0	expect=12	fn=14;pub_fn=3;doc=107;test_cut=251
+crates/whcode-domain/src/trace.rs	rs	whcode-domain	75	2354	0		fn=7;pub_fn=0;doc=14;test_cut=52
+crates/whcode-gui/Cargo.toml	toml	whcode-gui	32	1425	0		
+crates/whcode-gui/assets/brand/icon-64.rgba	asset	whcode-gui	0	16384	1	binary	
+crates/whcode-gui/assets/fonts/Inter-Regular.subset.ttf	asset	whcode-gui	0	97520	1	binary	
+crates/whcode-gui/assets/fonts/JetBrainsMono-Regular.subset.ttf	asset	whcode-gui	0	87944	1	binary	
+crates/whcode-gui/assets/fonts/NotoSansCJKsc-Regular.subset.otf	asset	whcode-gui	0	2140824	1	binary	
+crates/whcode-gui/assets/fonts/SarasaMonoSC-Regular.subset.ttf	asset	whcode-gui	0	4212472	1	oversize	
+crates/whcode-gui/src/lib.rs	rs	whcode-gui	17179	698531	0	allow=2;expect=21;panic=5;thread_spawn=4;todo_marker=3;unwrap=7;prod_allow=2;prod_expect=1;prod_thread_spawn=3;prod_todo_marker=3	fn=462;pub_fn=14;doc=1294;test_cut=12028
+crates/whcode-gui/src/main_window.rs	rs	whcode-gui	240	8232	0		fn=16;pub_fn=3;doc=47;test_cut=166
+crates/whcode-gui/src/palette.rs	rs	whcode-gui	936	32224	0	expect=10	fn=36;pub_fn=23;doc=124;test_cut=710
+crates/whcode-gui/src/surface_map.rs	rs	whcode-gui	290	12276	0	expect=3;panic=4	fn=9;pub_fn=1;doc=43;test_cut=89
+crates/whcode-llm/Cargo.toml	toml	whcode-llm	35	1751	0		
+crates/whcode-llm/src/correlation.rs	rs	whcode-llm	178	6115	0	expect=1	fn=11;pub_fn=8;doc=28;test_cut=108
+crates/whcode-llm/src/http/chunks.rs	rs	whcode-llm	448	17800	0	expect=3;panic=7	fn=18;pub_fn=3;doc=40;test_cut=251
+crates/whcode-llm/src/http/client.rs	rs	whcode-llm	2116	81965	0	expect=60;panic=1;thread_spawn=1;unwrap_used_marker=2;prod_expect=2;prod_unwrap_used_marker=2	fn=96;pub_fn=11;doc=147;test_cut=1250
+crates/whcode-llm/src/http/errors.rs	rs	whcode-llm	181	6522	0	expect=2	fn=8;pub_fn=4;doc=16;test_cut=121
+crates/whcode-llm/src/http/frames.rs	rs	whcode-llm	373	13674	0	expect=2	fn=18;pub_fn=3;doc=39;test_cut=249
+crates/whcode-llm/src/http/mod.rs	rs	whcode-llm	63	2467	0		fn=2;pub_fn=0;doc=13;test_cut=63
+crates/whcode-llm/src/http/option_map.rs	rs	whcode-llm	869	31273	0	expect=17;unwrap=6;prod_expect=7	fn=41;pub_fn=3;doc=35;test_cut=701
+crates/whcode-llm/src/http/profile.rs	rs	whcode-llm	1530	61186	0	expect=15;panic=1	fn=55;pub_fn=20;doc=166;test_cut=954
+crates/whcode-llm/src/http/protocols.rs	rs	whcode-llm	2331	90406	0	expect=74;panic=10;unwrap=2;prod_expect=2	fn=95;pub_fn=1;doc=107;test_cut=1274
+crates/whcode-llm/src/http/tls.rs	rs	whcode-llm	1035	45743	0	expect=21;panic=1;thread_spawn=1	fn=34;pub_fn=3;doc=111;test_cut=535
+crates/whcode-llm/src/http/webhook.rs	rs	whcode-llm	299	11822	0	expect=11;panic=1;thread_spawn=2	fn=10;pub_fn=2;doc=47;test_cut=159
+crates/whcode-llm/src/lib.rs	rs	whcode-llm	42	2035	0		fn=0;pub_fn=0;doc=21;test_cut=42
+crates/whcode-llm/src/metering.rs	rs	whcode-llm	164	6025	0		fn=10;pub_fn=7;doc=28;test_cut=111
+crates/whcode-llm/src/provider.rs	rs	whcode-llm	888	32927	0	expect=18;panic=1	fn=48;pub_fn=17;doc=139;test_cut=656
+crates/whcode-llm/src/retry.rs	rs	whcode-llm	618	22841	0	expect=9;prod_expect=2	fn=39;pub_fn=2;doc=40;test_cut=271
+crates/whcode-llm/src/stream.rs	rs	whcode-llm	601	21043	0	expect=11	fn=21;pub_fn=6;doc=57;test_cut=353
+crates/whcode-llm/src/trace.rs	rs	whcode-llm	243	9235	0	expect=4	fn=10;pub_fn=3;doc=41;test_cut=178
+crates/whcode-llm/src/transport_events.rs	rs	whcode-llm	229	7700	0		fn=16;pub_fn=9;doc=35;test_cut=187
+crates/whcode-lsp/Cargo.toml	toml	whcode-lsp	18	575	0		
+crates/whcode-lsp/src/client.rs	rs	whcode-lsp	1261	48325	0	eprint=1;expect=17;panic=1;print=1;spawn=2;thread_spawn=1;prod_eprint=1;prod_print=1;prod_spawn=2	fn=56;pub_fn=11;doc=104;test_cut=897
+crates/whcode-lsp/src/config.rs	rs	whcode-lsp	374	13740	0	expect=6;panic=1	fn=11;pub_fn=5;doc=42;test_cut=242
+crates/whcode-lsp/src/lib.rs	rs	whcode-lsp	29	1512	0		fn=0;pub_fn=0;doc=13;test_cut=29
+crates/whcode-lsp/src/transport.rs	rs	whcode-lsp	220	8819	0	expect=11;unwrap=1	fn=10;pub_fn=2;doc=33;test_cut=132
+crates/whcode-mcp/Cargo.toml	toml	whcode-mcp	22	819	0		
+crates/whcode-mcp/src/bin/http-test-server.rs	rs	whcode-mcp	195	6898	0	expect=2;print=1;thread_spawn=1;prod_expect=2;prod_print=1;prod_thread_spawn=1	fn=4;pub_fn=0;doc=11;test_cut=195
+crates/whcode-mcp/src/bin/mcp-test-server.rs	rs	whcode-mcp	142	6518	0		fn=1;pub_fn=0;doc=9;test_cut=142
+crates/whcode-mcp/src/cache.rs	rs	whcode-mcp	409	13698	0	expect=2;thread_spawn=1	fn=24;pub_fn=11;doc=41;test_cut=261
+crates/whcode-mcp/src/config.rs	rs	whcode-mcp	534	21046	0	expect=10;panic=2	fn=16;pub_fn=3;doc=54;test_cut=366
+crates/whcode-mcp/src/lib.rs	rs	whcode-mcp	47	2637	0		fn=0;pub_fn=0;doc=20;test_cut=47
+crates/whcode-mcp/src/manager.rs	rs	whcode-mcp	781	32709	0	expect=18;panic=2	fn=29;pub_fn=12;doc=90;test_cut=542
+crates/whcode-mcp/src/oauth.rs	rs	whcode-mcp	799	28688	0	expect=11	fn=37;pub_fn=23;doc=112;test_cut=605
+crates/whcode-mcp/src/protocol.rs	rs	whcode-mcp	883	32713	0	expect=17	fn=21;pub_fn=10;doc=122;test_cut=371
+crates/whcode-mcp/src/session.rs	rs	whcode-mcp	1346	52409	0	expect=19;panic=1;spawn=1;thread_spawn=2	fn=70;pub_fn=22;doc=160;test_cut=121
+crates/whcode-mcp/src/trust.rs	rs	whcode-mcp	610	22692	0	expect=20	fn=30;pub_fn=8;doc=49;test_cut=426
+crates/whcode-mcp/tests/config_security.rs	rs-test	whcode-mcp	18	805	0		
+crates/whcode-mcp/tests/mcp_http_session.rs	rs-test	whcode-mcp	190	6816	0		
+crates/whcode-mcp/tests/mcp_session.rs	rs-test	whcode-mcp	375	13083	0		
+crates/whcode-platform/Cargo.toml	toml	whcode-platform	15	373	0		
+crates/whcode-platform/src/file_association.rs	rs	whcode-platform	727	27006	0	panic=1;unsafe=1	fn=30;pub_fn=10;doc=87;test_cut=395
+crates/whcode-platform/src/fonts.rs	rs	whcode-platform	231	8154	0		fn=12;pub_fn=5;doc=42;test_cut=196
+crates/whcode-platform/src/host.rs	rs	whcode-platform	433	17326	0	eprint=1;expect=10;panic=1;print=1;prod_eprint=1;prod_print=1	fn=15;pub_fn=5;doc=65;test_cut=315
+crates/whcode-platform/src/lib.rs	rs	whcode-platform	41	1792	0		fn=0;pub_fn=0;doc=9;test_cut=41
+crates/whcode-platform/src/open.rs	rs	whcode-platform	70	2499	0	spawn=1;prod_spawn=1	fn=3;pub_fn=2;doc=16;test_cut=49
+crates/whcode-platform/src/paths.rs	rs	whcode-platform	379	14255	0	expect=2	fn=22;pub_fn=10;doc=54;test_cut=222
+crates/whcode-platform/src/process.rs	rs	whcode-platform	859	37577	0	eprint=3;expect=19;panic=2;print=3;spawn=5	fn=30;pub_fn=9;doc=146;test_cut=571
+crates/whcode-platform/src/resources.rs	rs	whcode-platform	269	10834	0		fn=12;pub_fn=6;doc=49;test_cut=189
+crates/whcode-platform/src/sandbox.rs	rs	whcode-platform	68	3390	0	panic=1;todo_marker=1;unsafe=1;prod_unsafe=1	fn=3;pub_fn=1;doc=24;test_cut=43
+crates/whcode-platform/src/term.rs	rs	whcode-platform	135	6437	0	eprint=3;print=3	fn=6;pub_fn=3;doc=27;test_cut=67
+crates/whcode-platform/src/window.rs	rs	whcode-platform	46	1794	0		fn=2;pub_fn=0;doc=15;test_cut=33
+crates/whcode-runtime/Cargo.toml	toml	whcode-runtime	28	943	0		
+crates/whcode-runtime/src/cache.rs	rs	whcode-runtime	83	2356	0		fn=7;pub_fn=4;doc=11;test_cut=64
+crates/whcode-runtime/src/capability.rs	rs	whcode-runtime	68	2440	0		fn=3;pub_fn=0;doc=16;test_cut=45
+crates/whcode-runtime/src/checkpoint.rs	rs	whcode-runtime	99	3788	0	expect=2	fn=3;pub_fn=1;doc=29;test_cut=62
+crates/whcode-runtime/src/errors.rs	rs	whcode-runtime	103	3682	0	expect=1	fn=6;pub_fn=2;doc=18;test_cut=70
+crates/whcode-runtime/src/executor.rs	rs	whcode-runtime	114	3581	0		fn=8;pub_fn=4;doc=22;test_cut=76
+crates/whcode-runtime/src/gitbash.rs	rs	whcode-runtime	831	37014	0	eprint=10;expect=14;panic=3;print=10	fn=36;pub_fn=6;doc=136;test_cut=427
+crates/whcode-runtime/src/js.rs	rs	whcode-runtime	592	26004	0	expect=8;print=4	fn=38;pub_fn=0;doc=64;test_cut=322
+crates/whcode-runtime/src/lib.rs	rs	whcode-runtime	63	3039	0		fn=0;pub_fn=0;doc=30;test_cut=63
+crates/whcode-runtime/src/parallel.rs	rs	whcode-runtime	158	5655	0	spawn=1;prod_spawn=1	fn=7;pub_fn=2;doc=15;test_cut=84
+crates/whcode-runtime/src/payload.rs	rs	whcode-runtime	208	7613	0	expect=1	fn=10;pub_fn=6;doc=32;test_cut=131
+crates/whcode-runtime/src/process.rs	rs	whcode-runtime	40	1638	0		fn=2;pub_fn=2;doc=13;test_cut=40
+crates/whcode-runtime/src/provider.rs	rs	whcode-runtime	125	4183	0	expect=2	fn=15;pub_fn=1;doc=32;test_cut=68
+crates/whcode-runtime/src/providers.rs	rs	whcode-runtime	124	4763	0	expect=1	fn=9;pub_fn=0;doc=15;test_cut=69
+crates/whcode-runtime/src/python.rs	rs	whcode-runtime	660	27523	0	eprint=2;expect=16;print=2;thread_spawn=1	fn=28;pub_fn=3;doc=103;test_cut=418
+crates/whcode-runtime/src/worker.rs	rs	whcode-runtime	826	33907	0	expect=26;panic=3;print=1;spawn=3;thread_spawn=2;prod_spawn=2	fn=33;pub_fn=9;doc=111;test_cut=427
+crates/whcode-speckit/Cargo.toml	toml	whcode-speckit	16	388	0		
+crates/whcode-speckit/src/analyze.rs	rs	whcode-speckit	287	9537	0	expect=3	fn=9;pub_fn=3;doc=17;test_cut=193
+crates/whcode-speckit/src/constitution.rs	rs	whcode-speckit	207	7127	0	expect=4	fn=10;pub_fn=4;doc=33;test_cut=121
+crates/whcode-speckit/src/converge.rs	rs	whcode-speckit	327	11926	0	expect=4	fn=10;pub_fn=3;doc=49;test_cut=211
+crates/whcode-speckit/src/ids.rs	rs	whcode-speckit	129	4691	0	expect=3	fn=7;pub_fn=5;doc=24;test_cut=100
+crates/whcode-speckit/src/lib.rs	rs	whcode-speckit	36	1968	0		fn=0;pub_fn=0;doc=17;test_cut=36
+crates/whcode-speckit/src/parser.rs	rs	whcode-speckit	586	20794	0	expect=1	fn=22;pub_fn=7;doc=84;test_cut=484
+crates/whcode-speckit/src/trace.rs	rs	whcode-speckit	119	4515	0	expect=1	fn=7;pub_fn=4;doc=16;test_cut=78
+crates/whcode-speckit/src/workflow.rs	rs	whcode-speckit	288	11442	0	expect=5	fn=10;pub_fn=5;doc=45;test_cut=233
+crates/whcode-ssh/Cargo.toml	toml	whcode-ssh	40	2295	0		
+crates/whcode-ssh/src/adapter.rs	rs	whcode-ssh	886	33445	0	expect=18;panic=1;spawn=2;prod_spawn=1	fn=37;pub_fn=10;doc=94;test_cut=484
+crates/whcode-ssh/src/hostkey.rs	rs	whcode-ssh	339	13414	0	expect=20;panic=1	fn=17;pub_fn=10;doc=35;test_cut=208
+crates/whcode-ssh/src/lib.rs	rs	whcode-ssh	39	2564	0		fn=0;pub_fn=0;doc=32;test_cut=39
+crates/whcode-ssh/src/policy.rs	rs	whcode-ssh	474	17967	0		fn=14;pub_fn=5;doc=56;test_cut=279
+crates/whcode-ssh/src/proto.rs	rs	whcode-ssh	2063	84902	0	eprint=4;expect=40;panic=7;print=10;spawn=1;prod_eprint=4;prod_print=4	fn=55;pub_fn=5;doc=174;test_cut=705
+crates/whcode-ssh/src/server.rs	rs	whcode-ssh	1841	74299	0	allow=1;expect=71;panic=15;print=3;prod_print=3	fn=55;pub_fn=9;doc=114;test_cut=708
+crates/whcode-ssh/src/trust.rs	rs	whcode-ssh	340	12841	0	expect=14;panic=2	fn=13;pub_fn=5;doc=43;test_cut=198
+crates/whcode-store/Cargo.toml	toml	whcode-store	24	912	0		
+crates/whcode-store/build.rs	rs-build	whcode-store	143	6484	0		
+crates/whcode-store/migrations/0001_initial.sql	sql	whcode-store	152	4732	0		
+crates/whcode-store/migrations/0002_event_trace_indexes.sql	sql	whcode-store	7	438	0		
+crates/whcode-store/migrations/0003_query_indexes.sql	sql	whcode-store	12	725	0		
+crates/whcode-store/migrations/0004_session_id_sequence.sql	sql	whcode-store	1	53	0		
+crates/whcode-store/migrations/0005_session_stage.sql	sql	whcode-store	4	296	0		
+crates/whcode-store/migrations/0006_events_variant.sql	sql	whcode-store	33	1457	0		
+crates/whcode-store/migrations/0007_json_variant.sql	sql	whcode-store	110	4049	0		
+crates/whcode-store/migrations/0008_usage_anchor.sql	sql	whcode-store	14	810	0		
+crates/whcode-store/migrations/0009_approval_rules.sql	sql	whcode-store	10	496	0		
+crates/whcode-store/migrations/0010_session_fork.sql	sql	whcode-store	13	783	0		
+crates/whcode-store/migrations/0011_file_preimages.sql	sql	whcode-store	18	770	0		
+crates/whcode-store/migrations/0012_findings.sql	sql	whcode-store	27	1270	0		
+crates/whcode-store/migrations/0013_webhook_deliveries.sql	sql	whcode-store	25	1238	0		
+crates/whcode-store/migrations/0014_learning_capture.sql	sql	whcode-store	43	2225	0		
+crates/whcode-store/migrations/0015_coherence_runs.sql	sql	whcode-store	27	1354	0		
+crates/whcode-store/migrations/0016_messages_tool_linkage.sql	sql	whcode-store	9	654	0		
+crates/whcode-store/migrations/0017_fts_index_meta.sql	sql	whcode-store	12	626	0		
+crates/whcode-store/migrations/0018_fts_tokenizer_refresh.sql	sql	whcode-store	10	730	0		
+crates/whcode-store/migrations/0019_sessions_pinned.sql	sql	whcode-store	4	261	0		
+crates/whcode-store/migrations/0020_sessions_read_cursor.sql	sql	whcode-store	5	403	0		
+crates/whcode-store/migrations/0021_session_drafts.sql	sql	whcode-store	8	410	0		
+crates/whcode-store/migrations/0022_gui_layout.sql	sql	whcode-store	11	626	0		
+crates/whcode-store/migrations/0023_automation_tasks.sql	sql	whcode-store	14	842	0		
+crates/whcode-store/migrations/0024_automation_prompt.sql	sql	whcode-store	3	247	0		
+crates/whcode-store/migrations/0025_hook_trust.sql	sql	whcode-store	8	470	0		
+crates/whcode-store/migrations/0026_session_cwd.sql	sql	whcode-store	7	546	0		
+crates/whcode-store/migrations/0027_events_client_id.sql	sql	whcode-store	6	412	0		
+crates/whcode-store/migrations/0050_session_prompt_snapshot.sql	sql	whcode-store	21	1242	0		
+crates/whcode-store/migrations/0051_session_parent.sql	sql	whcode-store	6	390	0		
+crates/whcode-store/migrations/0052_usage_anchor_cache.sql	sql	whcode-store	5	362	0		
+crates/whcode-store/migrations/0053_usage_facts.sql	sql	whcode-store	148	6726	0		
+crates/whcode-store/src/approval_rules.rs	rs	whcode-store	224	8472	0	expect=15	fn=9;pub_fn=3;doc=27;test_cut=149
+crates/whcode-store/src/audit.rs	rs	whcode-store	158	6637	0	expect=8	fn=6;pub_fn=1;doc=22;test_cut=71
+crates/whcode-store/src/automation.rs	rs	whcode-store	279	10456	0	expect=9	fn=11;pub_fn=2;doc=33;test_cut=187
+crates/whcode-store/src/backup.rs	rs	whcode-store	612	25261	0	expect=30	fn=21;pub_fn=7;doc=81;test_cut=377
+crates/whcode-store/src/bin/seed_fixture.rs	rs	whcode-store	324	11774	0	expect=24;print=1;prod_print=1	fn=14;pub_fn=0;doc=14;test_cut=121
+crates/whcode-store/src/checkpoints.rs	rs	whcode-store	1079	43149	0	expect=34	fn=28;pub_fn=3;doc=93;test_cut=489
+crates/whcode-store/src/coherence.rs	rs	whcode-store	502	19888	0	expect=22	fn=26;pub_fn=5;doc=63;test_cut=280
+crates/whcode-store/src/compact.rs	rs	whcode-store	443	17677	0	expect=19	fn=20;pub_fn=3;doc=55;test_cut=283
+crates/whcode-store/src/directory.rs	rs	whcode-store	834	33068	0	expect=65	fn=29;pub_fn=13;doc=109;test_cut=498
+crates/whcode-store/src/draft.rs	rs	whcode-store	215	7878	0	expect=12	fn=7;pub_fn=3;doc=25;test_cut=159
+crates/whcode-store/src/export.rs	rs	whcode-store	1455	60404	0	expect=66;prod_expect=1	fn=38;pub_fn=4;doc=126;test_cut=911
+crates/whcode-store/src/findings.rs	rs	whcode-store	921	36370	0	expect=33	fn=30;pub_fn=13;doc=119;test_cut=585
+crates/whcode-store/src/fork.rs	rs	whcode-store	625	26250	0	expect=31	fn=12;pub_fn=1;doc=53;test_cut=325
+crates/whcode-store/src/goal.rs	rs	whcode-store	535	19231	0	allow=1;expect=20;prod_allow=1;prod_expect=1	fn=13;pub_fn=5;doc=47;test_cut=292
+crates/whcode-store/src/hook_trust.rs	rs	whcode-store	254	9483	0	expect=17	fn=13;pub_fn=4;doc=35;test_cut=154
+crates/whcode-store/src/indexes.rs	rs	whcode-store	216	7164	0	expect=7	fn=9;pub_fn=3;doc=29;test_cut=152
+crates/whcode-store/src/interventions.rs	rs	whcode-store	741	29613	0	expect=34	fn=24;pub_fn=9;doc=84;test_cut=501
+crates/whcode-store/src/layout.rs	rs	whcode-store	208	8086	0	expect=7	fn=7;pub_fn=2;doc=28;test_cut=140
+crates/whcode-store/src/legacy_auth.rs	rs	whcode-store	27	1098	0		fn=1;pub_fn=1;doc=12;test_cut=27
+crates/whcode-store/src/lib.rs	rs	whcode-store	182	8755	0		fn=0;pub_fn=0;doc=38;test_cut=81
+crates/whcode-store/src/monitor.rs	rs	whcode-store	763	26727	0	expect=16;panic=1	fn=31;pub_fn=6;doc=94;test_cut=519
+crates/whcode-store/src/overview.rs	rs	whcode-store	470	18178	0	expect=27	fn=20;pub_fn=5;doc=64;test_cut=273
+crates/whcode-store/src/permission_mode.rs	rs	whcode-store	174	7187	0	expect=10	fn=7;pub_fn=2;doc=25;test_cut=99
+crates/whcode-store/src/plan.rs	rs	whcode-store	169	6504	0	expect=11	fn=7;pub_fn=2;doc=21;test_cut=85
+crates/whcode-store/src/preimage.rs	rs	whcode-store	409	15080	0	expect=11	fn=12;pub_fn=4;doc=55;test_cut=289
+crates/whcode-store/src/prompt_snapshot.rs	rs	whcode-store	290	12011	0	expect=34	fn=10;pub_fn=3;doc=40;test_cut=131
+crates/whcode-store/src/purge.rs	rs	whcode-store	1794	68913	0	expect=63;panic=1	fn=56;pub_fn=6;doc=174;test_cut=1029
+crates/whcode-store/src/query.rs	rs	whcode-store	734	26832	0	expect=26	fn=19;pub_fn=7;doc=111;test_cut=459
+crates/whcode-store/src/rewind.rs	rs	whcode-store	212	8849	0	expect=8	fn=7;pub_fn=2;doc=23;test_cut=128
+crates/whcode-store/src/runtime_state.rs	rs	whcode-store	175	6730	0	expect=12	fn=10;pub_fn=4;doc=35;test_cut=116
+crates/whcode-store/src/schema.rs	rs	whcode-store	460	20999	0	expect=26;panic=1	fn=17;pub_fn=4;doc=70;test_cut=248
+crates/whcode-store/src/search.rs	rs	whcode-store	576	23508	0	expect=26;print=1	fn=25;pub_fn=5;doc=70;test_cut=320
+crates/whcode-store/src/service.rs	rs	whcode-store	608	22927	0	expect=25;panic=3;spawn=2	fn=32;pub_fn=4;doc=51;test_cut=37
+crates/whcode-store/src/smoke.rs	rs	whcode-store	293	11038	0	expect=5;panic=1	fn=11;pub_fn=3;doc=36;test_cut=208
+crates/whcode-store/src/tasks.rs	rs	whcode-store	827	31129	0	expect=37	fn=28;pub_fn=11;doc=113;test_cut=508
+crates/whcode-store/src/test_util.rs	rs	whcode-store	36	1610	0	expect=2;panic=1;prod_expect=2;prod_panic=1	fn=2;pub_fn=0;doc=7;test_cut=36
+crates/whcode-store/src/tool_exec.rs	rs	whcode-store	424	16517	0	expect=18	fn=16;pub_fn=7;doc=71;test_cut=308
+crates/whcode-store/src/turn.rs	rs	whcode-store	617	23926	0	expect=21	fn=12;pub_fn=3;doc=67;test_cut=305
+crates/whcode-store/src/usage.rs	rs	whcode-store	659	23821	0	expect=19;unwrap=4;unwrap_used_marker=1	fn=15;pub_fn=4;doc=96;test_cut=313
+crates/whcode-store/src/usage_anchor.rs	rs	whcode-store	299	12470	0	expect=15	fn=13;pub_fn=4;doc=40;test_cut=191
+crates/whcode-store/src/wal.rs	rs	whcode-store	264	10071	0	expect=9	fn=13;pub_fn=3;doc=48;test_cut=175
+crates/whcode-store/src/webhooks.rs	rs	whcode-store	804	31064	0	expect=43	fn=24;pub_fn=9;doc=101;test_cut=488
+crates/whcode-store/src/writer.rs	rs	whcode-store	1154	45137	0	expect=48	fn=38;pub_fn=9;doc=90;test_cut=493
+crates/whcode-tools/Cargo.toml	toml	whcode-tools	16	382	0		
+crates/whcode-tools/src/builtins.rs	rs	whcode-tools	1482	56302	0	allow=1;expect=39;panic=1;spawn=1;prod_allow=1;prod_spawn=1	fn=65;pub_fn=5;doc=94;test_cut=1070
+crates/whcode-tools/src/catalogue.rs	rs	whcode-tools	254	10733	0	expect=2;panic=1	fn=9;pub_fn=3;doc=31;test_cut=190
+crates/whcode-tools/src/command_risk.rs	rs	whcode-tools	486	14022	0	todo_marker=1	fn=19;pub_fn=2;doc=30;test_cut=358
+crates/whcode-tools/src/lib.rs	rs	whcode-tools	82	3764	0	todo_marker=1;prod_todo_marker=1	fn=0;pub_fn=0;doc=14;test_cut=82
+crates/whcode-tools/src/lsp.rs	rs	whcode-tools	669	24403	0	expect=8;panic=1	fn=25;pub_fn=2;doc=70;test_cut=402
+crates/whcode-tools/src/patch.rs	rs	whcode-tools	1106	42160	0	expect=32;panic=1	fn=41;pub_fn=1;doc=98;test_cut=732
+crates/whcode-tools/src/paths.rs	rs	whcode-tools	176	8263	0	expect=10	fn=7;pub_fn=2;doc=25;test_cut=98
+crates/whcode-tools/src/plan.rs	rs	whcode-tools	157	6517	0	expect=2	fn=8;pub_fn=1;doc=25;test_cut=103
+crates/whcode-tools/src/present.rs	rs	whcode-tools	264	11221	0	expect=8;panic=1	fn=11;pub_fn=1;doc=29;test_cut=151
+crates/whcode-tools/src/reachability.rs	rs	whcode-tools	1346	50340	0	expect=27	fn=63;pub_fn=22;doc=148;test_cut=835
+crates/whcode-tools/src/registry.rs	rs	whcode-tools	801	31082	0	expect=13	fn=41;pub_fn=17;doc=135;test_cut=528
+crates/whcode-tools/src/shell.rs	rs	whcode-tools	1218	46854	0	expect=13	fn=68;pub_fn=8;doc=122;test_cut=647
+crates/whcode-tools/src/skill.rs	rs	whcode-tools	450	16759	0	expect=8	fn=25;pub_fn=2;doc=58;test_cut=242
+crates/whcode-tools/src/subagent.rs	rs	whcode-tools	118	4672	0		fn=6;pub_fn=1;doc=20;test_cut=92
+crates/whcode-tools/src/todo.rs	rs	whcode-tools	266	11349	0	expect=7;todo_marker=19;prod_todo_marker=14	fn=12;pub_fn=1;doc=36;test_cut=184
+crates/whcode-tools/src/verify.rs	rs	whcode-tools	110	4381	0		fn=6;pub_fn=1;doc=20;test_cut=87
+crates/whcode-tui/Cargo.toml	toml	whcode-tui	19	435	0		
+crates/whcode-tui/src/approval.rs	rs	whcode-tui	172	5923	0	expect=5;thread_spawn=1	fn=9;pub_fn=4;doc=21;test_cut=116
+crates/whcode-tui/src/event.rs	rs	whcode-tui	116	4293	0		fn=5;pub_fn=0;doc=26;test_cut=74
+crates/whcode-tui/src/lib.rs	rs	whcode-tui	5251	221855	0	allow=3;eprint=3;expect=16;panic=6;print=4;thread_spawn=3	fn=146;pub_fn=4;doc=437;test_cut=39
+crates/whcode-tui/src/render.rs	rs	whcode-tui	234	9163	0		fn=13;pub_fn=4;doc=50;test_cut=143
+crates/whcode-tui/src/rowbackend.rs	rs	whcode-tui	726	30266	0	expect=15;prod_expect=2	fn=43;pub_fn=2;doc=100;test_cut=494
+crates/whcode-tui/src/session.rs	rs	whcode-tui	340	11829	0	expect=5;panic=2	fn=31;pub_fn=4;doc=35;test_cut=180
+crates/whcode-tui/src/state.rs	rs	whcode-tui	198	7243	0		fn=16;pub_fn=1;doc=23;test_cut=97
+crates/whcode-tui/src/surface_map.rs	rs	whcode-tui	227	9337	0	expect=4;panic=3	fn=7;pub_fn=1;doc=41;test_cut=104
+crates/whcode-tui/src/tests_support.rs	rs	whcode-tui	284	9680	0	expect=4;unwrap_used_marker=1;prod_expect=4;prod_unwrap_used_marker=1	fn=14;pub_fn=14;doc=23;test_cut=284
+crates/whcode-tui/src/theme.rs	rs	whcode-tui	253	10091	0		fn=11;pub_fn=1;doc=52;test_cut=149
+crates/whcode-web/Cargo.toml	toml	whcode-web	22	783	0		
+crates/whcode-web/examples/gen_web_css.rs	rs-example	whcode-web	36	1455	0		
+crates/whcode-web/frontend/app.js	js	whcode-web	1226	46086	0		
+crates/whcode-web/frontend/chat.html	html	whcode-web	86	5742	0		
+crates/whcode-web/frontend/chat.js	js	whcode-web	1021	41860	0		
+crates/whcode-web/frontend/favicon.ico	asset	whcode-web	0	11502	1	binary	
+crates/whcode-web/frontend/index.html	html	whcode-web	159	9482	0		
+crates/whcode-web/frontend/markdown.js	js	whcode-web	73	2903	0		
+crates/whcode-web/frontend/projection.js	js	whcode-web	166	7621	0		
+crates/whcode-web/frontend/settings.html	html	whcode-web	184	11106	0		
+crates/whcode-web/frontend/settings.js	js	whcode-web	761	26905	0		
+crates/whcode-web/frontend/styles.css	css	whcode-web	987	28971	0		
+crates/whcode-web/frontend/suspend.js	js	whcode-web	139	4939	0		
+crates/whcode-web/src/api.rs	rs	whcode-web	6619	277557	0	allow=3;expect=142;panic=4	fn=116;pub_fn=24;doc=241;test_cut=453
+crates/whcode-web/src/assets.rs	rs	whcode-web	1711	71247	0	expect=20;panic=2	fn=56;pub_fn=11;doc=160;test_cut=567
+crates/whcode-web/src/attachments.rs	rs	whcode-web	290	10334	0	expect=6;panic=1	fn=15;pub_fn=7;doc=30;test_cut=176
+crates/whcode-web/src/bind.rs	rs	whcode-web	200	7307	0	expect=2	fn=10;pub_fn=4;doc=28;test_cut=124
+crates/whcode-web/src/broadcast.rs	rs	whcode-web	877	38221	0	eprint=1;expect=48;print=1;prod_eprint=1;prod_print=1	fn=38;pub_fn=21;doc=135;test_cut=479
+crates/whcode-web/src/lib.rs	rs	whcode-web	21	894	0		fn=0;pub_fn=0;doc=11;test_cut=21
+crates/whcode-web/src/security.rs	rs	whcode-web	429	18873	0	expect=22;panic=1	fn=19;pub_fn=7;doc=86;test_cut=275
+crates/whcode-web/src/surface_map.rs	rs	whcode-web	261	15173	0	expect=2;panic=2	fn=8;pub_fn=1;doc=31;test_cut=104
+crates/whcode-web/src/web_css.rs	rs	whcode-web	351	15711	0	expect=6;prod_expect=1	fn=10;pub_fn=1;doc=40;test_cut=261
+crates/whcode-web/src/ws.rs	rs	whcode-web	249	9706	0	expect=1	fn=8;pub_fn=3;doc=24;test_cut=190
+deny.toml	toml	root	61	2020	0		
+docs/adr/ADR-001.md	md	doc:adr	28	1721	0		headings=5;fences=0;links=0;title=ADR-001：一个工作区默认对应一个 DuckDB 数据库文件
+docs/adr/ADR-002.md	md	doc:adr	29	1687	0		headings=5;fences=0;links=0;title=ADR-002：DuckDB 写入通过单一应用层写者服务串行化
+docs/adr/ADR-003.md	md	doc:adr	27	1506	0		headings=5;fences=0;links=0;title=ADR-003：TUI/CUI/Web 只依赖应用服务接口，不直接写数据库
+docs/adr/ADR-004.md	md	doc:adr	29	1665	0		headings=5;fences=0;links=0;title=ADR-004：Web 是原生 Web UI，不是 TUI 的 PTY 镜像
+docs/adr/ADR-005.md	md	doc:adr	64	5721	0		headings=6;fences=0;links=0;title=ADR-005：SSH 是独立传输入口，复用应用服务
+docs/adr/ADR-006.md	md	doc:adr	30	1887	0		headings=5;fences=0;links=0;title=ADR-006：原始事件持久化与实时广播分离
+docs/adr/ADR-007.md	md	doc:adr	32	2033	0		headings=5;fences=0;links=0;title=ADR-007：外部工具调用采用“意图记录—执行—结果登记”协议
+docs/adr/ADR-008.md	md	doc:adr	29	1692	0		headings=5;fences=0;links=0;title=ADR-008：运行时均在子进程中执行
+docs/adr/ADR-009.md	md	doc:adr	43	2780	0		headings=6;fences=0;links=0;title=ADR-009：功能对等按业务能力定义，不按视觉交互定义
+docs/adr/ADR-010.md	md	doc:adr	66	5897	0		headings=6;fences=0;links=0;title=ADR-010：跨 BSD 可构建与 DuckDB 原生构建分开验收
+docs/adr/ADR-011-platform-commitment-revision.md	md	doc:adr	53	5455	0		headings=7;fences=0;links=0;title=ADR-011：平台承诺修订——OpenBSD 与 DragonFly BSD 改为经内置 SSH 客户端控制
+docs/adr/ADR-012-memory-limit-baseline.md	md	doc:adr	181	18212	0		headings=12;fences=0;links=0;title=ADR-012：`memory_limit` 基线复核——192MB 的 OOM 断言未被独立复现
+docs/adr/ADR-013-platform-scope-windows-only.md	md	doc:adr	167	16291	0		headings=7;fences=0;links=0;title=ADR-013：平台范围收敛——Windows 11 amd64 为唯一验收目标
+docs/adr/ADR-014-minimal-frontend.md	md	doc:adr	61	4201	0		headings=6;fences=0;links=0;title=ADR-014：前端极简路线——无框架、无打包器、文本优先
+docs/adr/ADR-015-design-first-concurrency-and-assembly.md	md	doc:adr	52	4055	0		headings=5;fences=0;links=0;title=ADR-015：并发设计先行与汇编例外
+docs/adr/ADR-016-m0-conditional-closure.md	md	doc:adr	41	2326	0		headings=6;fences=0;links=0;title=ADR-016 M0 有条件收口与 V-004/V-006 延后
+docs/adr/ADR-017-writer-service-concurrency.md	md	doc:adr	141	8999	0		headings=12;fences=2;links=0;title=ADR-017 写者服务并发设计档案（T034）
+docs/adr/ADR-018-app-store-access.md	md	doc:adr	46	3077	0		headings=5;fences=0;links=0;title=ADR-018：whcode-app 经 whcode-store 公共 API 访问存储
+docs/adr/ADR-019-clap-cui.md	md	doc:adr	37	2000	0		headings=5;fences=0;links=0;title=ADR-019：CUI 命令树采用 clap
+docs/adr/ADR-020-allocator.md	md	doc:adr	33	1730	0		headings=5;fences=0;links=0;title=ADR-020：分配器决策
+docs/adr/ADR-021-winapi-term.md	md	doc:adr	54	3162	0		headings=6;fences=0;links=0;title=ADR-021：终端窗口最小化探测路径（T135、FR-617）
+docs/adr/ADR-022-web-origin-matching.md	md	doc:adr	75	5243	0		headings=5;fences=0;links=0;title=ADR-022：Web Origin 校验语义修正（全串比较误伤真实浏览器）
+docs/adr/ADR-023-lan-only-web.md	md	doc:adr	62	4492	0		headings=5;fences=0;links=0;title=ADR-023：Web 服务仅限局域网 + 认证边界
+docs/adr/ADR-024-runtime-scope.md	md	doc:adr	67	4645	0		headings=7;fences=0;links=0;title=ADR-024：M8 运行时范围与验收口径
+docs/adr/ADR-025-performance-budget-freeze.md	md	doc:adr	397	32112	0		headings=24;fences=0;links=0;title=ADR-025：性能预算冻结（Windows 11 amd64）
+docs/adr/ADR-026-native-gui-only.md	md	doc:adr	74	5232	0		headings=7;fences=0;links=0;title=ADR-026：GUI 必须原生，禁止浏览器套壳
+docs/adr/ADR-027-native-gui-framework.md	md	doc:adr	131	10651	0		headings=7;fences=0;links=1;title=ADR-027：原生 GUI 框架选型（iced + 软件光栅）
+docs/adr/ADR-028-embedded-fonts.md	md	doc:adr	98	6683	0		headings=8;fences=0;links=0;title=ADR-028：内置开源字体与四类字体分工
+docs/adr/ADR-029-js-engine.md	md	doc:adr	68	5069	0		headings=6;fences=0;links=0;title=ADR-029：恢复受限 JS 引擎（修订 ADR-024 的 D-08 条款）
+docs/adr/ADR-030-ssh-server-russh.md	md	doc:adr	139	10181	0		headings=14;fences=0;links=0;title=ADR-030：M7 SSH 服务端选型——自研 russh 服务端
+docs/adr/ADR-031-llm-provider-network-and-credentials.md	md	doc:adr	236	17716	0		headings=18;fences=2;links=0;title=ADR-031：真实 LLM Provider 的网络接入与凭据边界
+docs/adr/ADR-032-frontend-parity-and-intended-differences.md	md	doc:adr	255	22256	0		headings=17;fences=0;links=0;title=ADR-032：四端对等判据与差异登记（ensure-frontend-parity）
+docs/adr/ADR-033-stability-window-5h30.md	md	doc:adr	42	2789	0		headings=4;fences=0;links=0;title=ADR-033：稳定性长跑窗口改为 5.5 小时（GitHub CI 可承载）
+docs/adr/ADR-034-duckdb-2-feature-adaptation.md	md	doc:adr	64	6766	0		headings=8;fences=0;links=0;title=ADR-034：DuckDB 2.0 功能适配（VARIANT、MERGE 与资源策略）
+docs/adr/ADR-035-nfr201-revision-duckdb-2.md	md	doc:adr	55	3503	0		headings=7;fences=0;links=0;title=ADR-035：DuckDB 2.0.0 下 NFR-201 空载 RSS 预算修订（35 → 36 MB）
+docs/adr/ADR-036-json-columns-variant.md	md	doc:adr	94	7031	0		headings=8;fences=0;links=0;title=ADR-036：JSON 语义列全面 VARIANT 化与 2.0 能力逐项取舍
+docs/adr/ADR-037-ci-single-entry.md	md	doc:adr	119	10796	0		headings=6;fences=0;links=0;title=ADR-037：测试统一入口与 CI 合并
+docs/adr/ADR-038-session-archive-confirmation-and-audit.md	md	doc:adr	123	8873	0		headings=9;fences=0;links=0;title=ADR-038：会话归档的确认与审计口径
+docs/adr/ADR-039-build-release-workflow.md	md	doc:adr	131	11331	0		headings=7;fences=0;links=0;title=ADR-039：构建与发布独立矩阵工作流
+docs/adr/ADR-040-tls-certificate-store.md	md	doc:adr	384	31786	0		headings=19;fences=0;links=0;title=ADR-040：TLS 证书库与 Web 内置证书
+docs/adr/ADR-041-ui-visual-language-tiers.md	md	doc:adr	115	9891	0		headings=8;fences=0;links=0;title=ADR-041：界面视觉语言分层——终端族与应用族
+docs/adr/ADR-042-duckdb-connection-thread-budget.md	md	doc:adr	116	7773	0		headings=11;fences=0;links=0;title=ADR-042：DuckDB 2.0.0 连接线程开销与 GUI 线程预算
+docs/adr/ADR-043-windows-arm64-build-target.md	md	doc:adr	111	9096	0		headings=7;fences=0;links=0;title=ADR-043：Windows ARM64 构建交付目标（验收口径不变）
+docs/adr/ADR-044-agent-turn-loop-orchestrator.md	md	doc:adr	156	11907	0		headings=10;fences=0;links=0;title=ADR-044：Agent Turn 循环编排器（把 LlmRun 升级为多轮循环）
+docs/adr/ADR-045-research-directory.md	md	doc:adr	122	8896	0		headings=10;fences=0;links=0;title=ADR-045：研究目录（research/）的定位、分类与入库规则
+docs/adr/ADR-046-check-evidence-states.md	md	doc:adr	102	8050	0		headings=8;fences=0;links=0;title=ADR-046：Check 证据五态登记与复审条件机制化
+docs/adr/ADR-047-reproducible-release-builds.md	md	doc:adr	119	10848	0		headings=6;fences=0;links=0;title=ADR-047：发布链可重现构建（同提交重建字节一致）
+docs/adr/ADR-048-tool-system.md	md	doc:adr	222	16926	0		headings=19;fences=0;links=0;title=ADR-048：P0-2 工具系统——内建工具集、三步登记接线与 turn 集成
+docs/adr/ADR-049-constitution-knowing-before-doing.md	md	doc:adr	99	7898	0		headings=8;fences=0;links=0;title=ADR-049：宪法原则 X“知难行易（任务认知先于手段）”
+docs/adr/ADR-050-streaming-retry.md	md	doc:adr	75	4897	0		headings=8;fences=0;links=0;title=ADR-050：流式生成重试（策略与 safe_to_retry 判据）
+docs/adr/ADR-051-context-compaction.md	md	doc:adr	109	7777	0		headings=10;fences=0;links=0;title=ADR-051：turn 预算压力下的请求视图折叠（上下文压缩 v1）
+docs/adr/ADR-052-subagent-orchestration.md	md	doc:adr	70	4593	0		headings=8;fences=0;links=0;title=ADR-052：子代理编排（P1-5 v1——进程内嵌套 turn 与硬上限）
+docs/adr/ADR-053-skills-minimal.md	md	doc:adr	139	9321	0		headings=11;fences=0;links=0;title=ADR-053：技能最小集（P1-6 v1——SKILL.md 格式、加载器与 turn 注入）
+docs/adr/ADR-054-mcp-client-minimal.md	md	doc:adr	133	10494	0		headings=8;fences=0;links=0;title=ADR-054：MCP 客户端最小集（P1-7 v1——stdio transport、投影与 fail-closed 权限面）
+docs/adr/ADR-055-mcp-http-transport.md	md	doc:adr	136	10988	0		headings=8;fences=0;links=0;title=ADR-055: MCP 客户端第二传输——Streamable HTTP 请求-响应（P1-7 批次二）
+docs/adr/ADR-056-gui-interactive-parity.md	md	doc:adr	119	8823	0		headings=11;fences=0;links=0;title=ADR-056：四端功能对等——GUI 交互化（只读 v1 → 对话与写命令）
+docs/adr/ADR-057-zcode-experience-alignment.md	md	doc:adr	167	13718	0		headings=11;fences=0;links=0;title=ADR-057: GUI／Web 与 ZCode 全量体验对齐（含视觉层）
+docs/adr/ADR-058-turn-stream-ws-relay.md	md	doc:adr	439	33678	0		headings=30;fences=2;links=0;title=ADR-058: turn 执行移出 serve 循环线程——WS 逐块增量转发（FR-742）
+docs/adr/ADR-059-terminal-roadmap-adoption.md	md	doc:adr	85	6840	0		headings=7;fences=0;links=1;title=ADR-059: 终态功能路线全量采纳——proposal-v3 全部 45 提案（不计实现成本口径）
+docs/adr/ADR-060-phase1-contract-batch.md	md	doc:adr	141	12508	0		headings=10;fences=0;links=1;title=ADR-060: Phase 1 首批——执行层契约收口（P1.1—P1.7、P2.1/P2.3、P7.1/P7.5/P7.6）
+docs/adr/ADR-061-brand-assets.md	md	doc:adr	102	7389	0		headings=10;fences=0;links=0;title=ADR-061：品牌资产（logo／窗口图标／favicon／ASCII 字标）
+docs/adr/ADR-062-multi-locale-and-rtl-direction.md	md	doc:adr	106	8050	0		headings=8;fences=0;links=0;title=ADR-062：界面语言扩展至十三套目录与 RTL 文档方向
+docs/adr/ADR-063-pre-migration-backup.md	md	doc:adr	109	9058	0		headings=8;fences=0;links=1;title=ADR-063: 迁移前自动备份、SHA-256 校验与有界保留（P3.4）
+docs/adr/ADR-064-tool-approval-wiring.md	md	doc:adr	286	22762	0		headings=18;fences=0;links=0;title=ADR-064: 工具级交互审批接线（T255／FR-744／Check 349、ADR-057 B3a）
+docs/adr/ADR-065-session-fork.md	md	doc:adr	116	9343	0		headings=8;fences=0;links=2;title=ADR-065: 会话分叉——turn 边界、双表前缀复制与幂等谱系（P3.1）
+docs/adr/ADR-066-event-context-states.md	md	doc:adr	105	8909	0		headings=8;fences=0;links=3;title=ADR-066: 事件三态分类视图——current／shadowed／log-only（P3.2）
+docs/adr/ADR-067-plan-mode.md	md	doc:adr	81	6800	0		headings=7;fences=0;links=0;title=ADR-067：计划模式（软引导＋可重放状态＋退出人工复核）
+docs/adr/ADR-068-rollback-dual-path.md	md	doc:adr	88	6680	0		headings=9;fences=0;links=0;title=ADR-068：回滚双路径（对话剪枝＋文件前像）
+docs/adr/ADR-069-toolchain-rust-1-100.md	md	doc:adr	179	14805	0		headings=10;fences=0;links=0;title=ADR-069：工具链升级至 Rust 1.100.0 并引入 1.100 新功能
+docs/adr/ADR-070-shell-tool-threat-model.md	md	doc:adr	126	11552	0		headings=9;fences=0;links=0;title=ADR-070：shell 工具（模型可执行命令）与执行威胁模型
+docs/adr/ADR-071-sdk-jsonrpc-out-of-process-api.md	md	doc:adr	161	11427	0		headings=15;fences=2;links=0;title=ADR-071：出进程 SDK（JSON-RPC over stdio）与流多路复用并发档案（T293／FR-778）
+docs/adr/ADR-072-standards-baseline-and-deviations.md	md	doc:adr	53	7239	0		headings=7;fences=0;links=0;title=ADR-072：标准基线与对标结论采纳
+docs/adr/ADR-073-windows-gnullvm-target.md	md	doc:adr	158	11930	0		headings=11;fences=0;links=0;title=ADR-073：Windows 验收目标迁移到 x86_64-pc-windows-gnullvm（LLVM 系列工具链）
+docs/adr/ADR-074-arm64-gnullvm-cross.md	md	doc:adr	142	10140	0		headings=12;fences=0;links=0;title=ADR-074：ARM64 交付目标迁移到 aarch64-pc-windows-gnullvm（交叉构建）
+docs/adr/ADR-075-pr-bench-gate.md	md	doc:adr	149	12067	0		headings=10;fences=0;links=0;title=ADR-075：PR 基准回归门禁（三指标多轮中位＋相对回归）
+docs/adr/ADR-076-session-content-search.md	md	doc:adr	101	6711	0		headings=9;fences=0;links=0;title=ADR-076：会话内容关键词检索（P3.3 第一步，FTS 显式延后）
+docs/adr/ADR-077-sandbox-strength-reporting.md	md	doc:adr	154	11968	0		headings=11;fences=0;links=0;title=ADR-077：沙箱强度评估与如实上报（P5.2 第一步，OS 层强制隔离显式推迟）
+docs/adr/ADR-078-lsp-four-queries.md	md	doc:adr	137	10384	0		headings=10;fences=0;links=0;title=ADR-078：LSP 四查询客户端（P5.3，封闭集；模型工具面属 P5.3b）
+docs/adr/ADR-079-webhook-idempotent-delivery.md	md	doc:adr	133	9469	0		headings=10;fences=0;links=0;title=ADR-079：出站 webhook 的幂等投递（P6.4）
+docs/adr/ADR-080-findings-ledger.md	md	doc:adr	117	8785	0		headings=9;fences=0;links=0;title=ADR-080：评审发现台账（P2.2，四要件＋修复乐观锁）
+docs/adr/ADR-081-acp-automation-only.md	md	doc:adr	137	10498	0		headings=9;fences=0;links=0;title=ADR-081：ACP automation-only 服务端（P6.3）
+docs/adr/ADR-082-ci-acceleration-and-evidence-cadence.md	md	doc:adr	195	14887	0		headings=10;fences=0;links=0;title=ADR-082：CI 加速与证据节奏（P7.4）
+docs/adr/ADR-083-freebsd-build-delivery.md	md	doc:adr	116	7918	0		headings=10;fences=0;links=0;title=ADR-083：FreeBSD 构建交付目标（发布包）
+docs/adr/ADR-084-learning-capture-interventions.md	md	doc:adr	116	8730	0		headings=10;fences=0;links=0;title=ADR-084：学习捕获与干预台账（复发归因、关闭原因码、结论自动判定）
+docs/adr/ADR-085-formal-coherence-audit.md	md	doc:adr	165	13493	0		headings=10;fences=0;links=0;title=ADR-085：形式化融洽性审计与三阶段充分性计算
+docs/adr/ADR-086-rule-authority-hierarchy.md	md	doc:adr	102	7195	0		headings=10;fences=0;links=0;title=ADR-086：规则权威层级——公理最高，AGENTS 为入口，软件工程理论为方法论
+docs/adr/ADR-087-tui-conversation-flow.md	md	doc:adr	129	9950	0		headings=11;fences=0;links=0;title=ADR-087：TUI 对话流重做（Chat 视图 v1）
+docs/adr/ADR-088-real-protocol-tool-calls.md	md	doc:adr	127	8308	0		headings=12;fences=0;links=0;title=ADR-088：真实协议工具调用双向接线（P0）
+docs/adr/ADR-089-four-end-parity-full-clearance.md	md	doc:adr	191	13747	0		headings=15;fences=0;links=0;title=ADR-089：四端对等全量清零——预留面交付与运行时管理落地
+docs/adr/ADR-090-cui-per-call-approval.md	md	doc:adr	104	6928	0		headings=11;fences=0;links=0;title=ADR-090：CUI 写类工具逐次显式授权（--approve）
+docs/adr/ADR-091-gui-read-surface-parity.md	md	doc:adr	61	5913	0		headings=8;fences=0;links=0;title=ADR-091：GUI 读面排除理由码收敛与交互补齐
+docs/adr/ADR-092-application-family-full-alignment.md	md	doc:adr	84	8455	0		headings=10;fences=0;links=0;title=ADR-092：应用族剩余差异全量对齐——12 面放宽与形态登记修订
+docs/adr/ADR-093-db-thread-budget.md	md	doc:adr	68	5981	0		headings=9;fences=0;links=0;title=ADR-093：DB 连接线程预算收敛（ADR-042 A′ 路径）
+docs/adr/ADR-094-state-snapshot-fields.md	md	doc:adr	53	5740	0		headings=8;fences=0;links=0;title=ADR-094：状态快照三字段从契约占位改为真实数据
+docs/adr/ADR-095-approval-rules-export.md	md	doc:adr	63	4781	0		headings=9;fences=0;links=0;title=ADR-095：审批规则纳入导出/导入，并以可选表保持向后兼容
+docs/adr/ADR-096-serve-loop-test-shutdown.md	md	doc:adr	84	5753	0		headings=8;fences=0;links=0;title=ADR-096：serve loop 测试线程有序停止——A2 SIGSEGV 根因修复
+docs/adr/ADR-097-per-step-tool-manifest.md	md	doc:adr	77	5492	0		headings=8;fences=0;links=0;title=ADR-097：准入工具清单按步重算（MCP 失效即时摘除）
+docs/adr/ADR-098-context-breakdown.md	md	doc:adr	82	5686	0		headings=8;fences=0;links=0;title=ADR-098：上下文组成分解（快照 context.breakdown）
+docs/adr/ADR-099-fts-full-text-search.md	md	doc:adr	98	7443	0		headings=8;fences=0;links=0;title=ADR-099：会话全文检索（DuckDB fts 扩展，随包分发）
+docs/adr/ADR-100-steer-bounded-channel.md	md	doc:adr	72	4680	0		headings=8;fences=0;links=0;title=ADR-100：steer 最小有界命令通道（turn 中途投喂）
+docs/adr/ADR-101-rule-symbol-single-source.md	md	doc:adr	104	7656	0		headings=9;fences=2;links=0;title=ADR-101：规则符号单一事实源与四支柱治理重构
+docs/adr/ADR-102-zcode-ui-visual-parity.md	md	doc:adr	399	31780	0		headings=19;fences=0;links=0;title=ADR-102：ZCode UI 视觉与布局 1:1 复刻（保留原生渲染栈）
+docs/adr/ADR-103-code-scanning-advanced-setup.md	md	doc:adr	79	5805	0		headings=7;fences=0;links=2;title=ADR-103：Code Scanning 切换 advanced setup 与威胁模型收窄
+docs/adr/ADR-104-mcp-workspace-trust.md	md	doc:adr	55	7936	0		headings=7;fences=0;links=0;title=ADR-104：MCP 工作区信任（默认拒绝与用户级信任清单）
+docs/adr/ADR-105-zcode4-feature-ui-parity.md	md	doc:adr	89	6764	0		headings=8;fences=0;links=0;title=ADR-105：ZCode 4.0 功能与 UI 1:1 对齐总纲
+docs/adr/ADR-106-concurrency-first-global-requirement.md	md	doc:adr	83	6607	0		headings=7;fences=0;links=0;title=ADR-106：并发优先全局要求（能并发的并发，能多线程的多线程）
+docs/adr/ADR-107-rust-only-toolchain.md	md	doc:adr	76	5522	0		headings=6;fences=0;links=0;title=ADR-107：工具链全面 Rust 化与 Python 禁令
+docs/adr/ADR-108-review-and-rewrite-classification.md	md	doc:adr	65	4755	0		headings=6;fences=0;links=0;title=ADR-108：既有代码复核与重写分级
+docs/adr/ADR-109-build-size-cache-cleanup.md	md	doc:adr	76	5498	0		headings=6;fences=0;links=0;title=ADR-109：构建体积、缓存与及时清理
+docs/adr/ADR-110-alignment-execution-grouping.md	md	doc:adr	75	5342	0		headings=6;fences=0;links=0;title=ADR-110：剩余对齐任务的分组执行与并行边界
+docs/adr/ADR-111-background-subagent-orchestration.md	md	doc:adr	120	10535	0		headings=7;fences=0;links=0;title=ADR-111：后台子代理与工作流编排 v2（有界后台、join 与看门狗）
+docs/adr/ADR-112-multimodal-and-device-permission-face.md	md	doc:adr	88	6684	0		headings=8;fences=0;links=0;title=ADR-112：多模态输入与浏览器／CUA 设备权限面（默认拒绝、有界校验）
+docs/adr/ADR-113-feedback-diagnostics-and-update-consent.md	md	doc:adr	74	5426	0		headings=7;fences=0;links=0;title=ADR-113：反馈包、诊断导出与更新确认（默认脱敏、有界、显式）
+docs/adr/ADR-114-hook-lifecycle-and-trust.md	md	doc:adr	93	7616	0		headings=8;fences=0;links=0;title=ADR-114：Hook 生命周期、matcher 与信任审批（默认拒绝）
+docs/adr/ADR-115-pipe-shell-side-pane.md	md	doc:adr	94	7755	0		headings=8;fences=0;links=0;title=ADR-115：side pane 管道式 shell 标签（无 PTY、有界、显式）
+docs/adr/ADR-116-whcode-dev-rustls-client.md	md	doc:adr	104	8557	0		headings=7;fences=0;links=0;title=ADR-116：whcode-dev 引入 rustls 客户端（回环 TLS 冒烟判定全 Rust 化）
+docs/adr/ADR-117-automation-prompt-turns.md	md	doc:adr	94	7321	0		headings=8;fences=0;links=0;title=ADR-117：定时任务动作＝提示 turn（空串即无动作、上限显式、不伪造）
+docs/adr/ADR-118-setup-windows-llvm-rust.md	md	doc:adr	128	11253	0		headings=8;fences=0;links=0;title=ADR-118：setup-windows-llvm.py 迁移 Rust 化（路线 B：curl 下载＋系统 tar 解包）
+docs/adr/ADR-119-automation-serve-loop.md	md	doc:adr	73	5577	0		headings=7;fences=0;links=0;title=ADR-119：自动化 serve 循环接线（Reactor timer 事件＋Active Object 后台 turn）
+docs/adr/ADR-120-hook-subprocess-executor.md	md	doc:adr	121	10786	0		headings=8;fences=0;links=0;title=ADR-120：Hook 真实子进程执行器（受限执行＋事件审计）
+docs/adr/ADR-121-sysinfo-measure-resources.md	md	doc:adr	108	7851	0		headings=8;fences=0;links=0;title=ADR-121：开发工具测量依赖 sysinfo 与 measure-resources 迁移
+docs/adr/ADR-122-goal-verifier-backend.md	md	doc:adr	176	14202	0		headings=16;fences=0;links=0;title=ADR-122：T447 计划模式 Goal 验证器后端（命令验证、事件溯源时间线与投影）
+docs/adr/ADR-123-zcode420-alignment-baseline.md	md	doc:adr	94	6983	0		headings=8;fences=0;links=0;title=ADR-123：ZCode 4.2.0 对齐基线修订与增量立项
+docs/adr/ADR-124-security-audit-hardening-2026-12-08.md	md	doc:adr	126	8696	0		headings=13;fences=0;links=0;title=ADR-124：全量安全审计加固（依赖升级、路径守卫、Web 安全头、本地文件权限、终端消毒）
+docs/adr/ADR-125-workspace-config-trust-and-audit-hardening.md	md	doc:adr	174	13539	0		headings=12;fences=0;links=0;title=ADR-125：工作区配置统一信任清单与安全审计加固（2026-12-08 全量人工审计收口）
+docs/adr/ADR-126-ssh-principal-binds-key-fingerprint.md	md	doc:adr	82	5271	0		headings=8;fences=2;links=0;title=ADR-126：SSH 会话主体绑定公钥指纹（审计 F-03 收口）
+docs/adr/ADR-127-remote-project-registry-and-navigation-state.md	md	doc:adr	140	10712	0		headings=13;fences=0;links=0;title=ADR-127：远程项目注册表与导航状态的存储边界（FR-837／T467）
+docs/adr/ADR-128-multimodal-attachments-content-blocks.md	md	doc:adr	120	8655	0		headings=13;fences=0;links=0;title=ADR-128：多模态附件输入的内容块与五协议编码（FR-833／T463）
+docs/adr/ADR-129-pdf-page-count-pure-rust.md	md	doc:adr	57	3724	0		headings=6;fences=0;links=0;title=ADR-129：PDF 页数判定用纯 Rust 解析（FR-833／T463）
+docs/adr/ADR-130-pty-console-measurement-and-gui-probe.md	md	doc:adr	68	4332	0		headings=7;fences=0;links=0;title=ADR-130：剩余 Python 验收迁 Rust：PTY 控制台测量与 GUI 探针
+docs/adr/ADR-131-zcode-first-ui-authority.md	md	doc:adr	215	15514	0		headings=18;fences=0;links=0;title=ADR-131：ZCode-first UI 权威、管理面退役与四端全量对齐
+docs/adr/ADR-132-constant-time-credential-compare.md	md	doc:adr	68	3999	0		headings=8;fences=0;links=0;title=ADR-132：Web 凭据比较的恒定时间实现与直接依赖登记
+docs/adr/ADR-133-shared-process-tree-termination.md	md	doc:adr	73	4155	0		headings=8;fences=0;links=0;title=ADR-133：子进程树终止与有界回收的单一实现（worker 与 LSP 共用）
+docs/adr/ADR-134-windows-acl-and-private-dir.md	md	doc:adr	84	5587	0		headings=8;fences=0;links=0;title=ADR-134：Windows ACL 收紧与私有目录权限
+docs/adr/ADR-135-workspace-authorization-source.md	md	doc:adr	104	7127	0		headings=8;fences=2;links=0;title=ADR-135：工作区自授权状态的授权来源
+docs/adr/ADR-136-shared-digest-primitives.md	md	doc:adr	59	3737	0		headings=8;fences=0;links=0;title=ADR-136：共享摘要原语与跨 crate 哈希收口
+docs/adr/ADR-137-plugin-sandbox-and-runtime-loading.md	md	doc:adr	184	14009	0		headings=15;fences=0;links=0;title=ADR-137：插件沙箱与运行期加载
+docs/adr/ADR-138-adr-026-revision-embedded-browser-preview.md	md	doc:adr	187	13114	0		headings=17;fences=0;links=0;title=ADR-138：内嵌预览的 Rust 原生渲染栈（不修订 ADR-026）
+docs/adr/ADR-139-adr-040-revision-credential-storage.md	md	doc:adr	223	15255	0		headings=18;fences=0;links=0;title=ADR-139：ADR-040 修订草案——凭据存储（Windows 凭据管理器与可选本地密文库）
+docs/adr/ADR-140-serve-process-split-and-nfr201-budget.md	md	doc:adr	67	3969	0		headings=9;fences=0;links=0;title=ADR-140：NFR-201 空载 RSS 预算修订与 serve 双进程拆分方案
+docs/adr/ADR-141-llvm-native-toolchain-ironlaw.md	md	doc:adr	111	9590	0		headings=10;fences=0;links=0;title=ADR-141：工具链铁律——全仓 LLVM 原生、淘汰 MSVC 通道、禁 GNU
+docs/adr/ADR-142-axiom-platform-boundary-register.md	md	doc:adr	69	5470	0		headings=7;fences=0;links=0;title=ADR-142：005 研判的公理与平台边界—本轮不修订，登记候选与复审触发
+docs/adr/ADR-143-plugin-sandbox-evaluation.md	md	doc:adr	67	4459	0		headings=8;fences=0;links=0;title=ADR-143：插件沙箱评估——独立进程＋IPC 为候选，运行期加载仍不排期
+docs/adr/ADR-DB-BUILD.md	md	doc:adr	119	9755	0		headings=7;fences=0;links=0;title=ADR-DB-BUILD：DuckDB 原生依赖的构建与分发方式
+docs/analysis/2026-11-28-mimosa-deep-scan-triage.md	md	doc:analysis	342	23629	0		headings=29;fences=6;links=0;title=Mimosa 全量深扫 triage：64 条唯一发现的判定与处置
+docs/analysis/2026-11-28-multi-tool-security-scan.md	md	doc:analysis	264	27304	0		headings=28;fences=2;links=0;title=四工具全量安全扫描：覆盖、判定与修补
+docs/analysis/2026-12-05-mimosa-sealed-scan.md	md	doc:analysis	53	5609	0		headings=6;fences=0;links=0;title=Mimosa 封印扫描回执与 triage（2026-12-05）
+docs/analysis/automation-serve-loop-2026-12-05.md	md	doc:analysis	122	8699	0		headings=13;fences=0;links=0;title=自动化 serve 循环接线：并发设计档案（T450／FR-821／NFR-216）
+docs/analysis/background-shell-tasks-design-2026-12-08.md	md	doc:analysis	180	11851	0		headings=19;fences=2;links=0;title=后台 shell 任务与输出查询：设计档案（草案）
+docs/analysis/concurrency-closeout-2026-12-03.md	md	doc:analysis	80	5571	0		headings=7;fences=0;links=0;title=并发收口：全局有界执行器与首批并行面（T455／FR-826／ADR-106）
+docs/analysis/concurrency-executor-2026-11-30.md	md	doc:analysis	119	6997	0		headings=12;fences=0;links=0;title=有界并行执行器：并发设计档案（T455／FR-826／ADR-106）
+docs/analysis/software-engineering-logic-sufficiency.md	md	doc:analysis	350	27057	0		headings=17;fences=8;links=0;title=软件工程规则的数理逻辑充分性：审计与公理化重构
+docs/analysis/subagent-orchestration-2026-12-03.md	md	doc:analysis	56	2740	0		headings=8;fences=0;links=0;title=并发设计档案：后台子代理编排（T448／ADR-111）
+docs/analysis/supplier-resolution-2026-12-02.md	md	doc:analysis	64	3265	0		headings=7;fences=2;links=0;title=供应商解析链审计（T452／FR-823）
+docs/automations-main-window-drag-region.md	md	doc:other	60	4273	0		headings=5;fences=0;links=0;title=主视图 48px 顶栏与左侧安全区（WHCode 适配，FR-849／T479）
+docs/browser-use/2026-11-18-chrome-extension-backend-spec.md	md	doc:other	32	1750	0		headings=4;fences=0;links=0;title=Chrome 扩展 backend 规格（WHCode 登记，FR-843／T473）
+docs/browser-use/local-html-preview.md	md	doc:other	40	2381	0		headings=5;fences=0;links=0;title=本机 HTML 预览边界（WHCode 适配，FR-843／T473）
+docs/builtin-provider-maintenance/gemini-4.md	md	doc:other	28	1579	0		headings=4;fences=0;links=0;title=Gemini 4 供应商登记（WHCode，FR-838／T468）
+docs/builtin-provider-maintenance/glm-5-4.md	md	doc:other	24	1223	0		headings=4;fences=0;links=0;title=GLM-5.4 供应商登记（WHCode，FR-838／T468）
+docs/builtin-provider-maintenance/minimax-m4.md	md	doc:other	21	1062	0		headings=4;fences=0;links=0;title=MiniMax M4 供应商登记（WHCode，FR-838／T468）
+docs/builtin-provider-maintenance/tokenhub-aggregator.md	md	doc:other	23	1401	0		headings=3;fences=0;links=0;title=TokenHub 聚合入口登记（WHCode，FR-838／T468）
+docs/coding-plan/overseas-credits-pack-prototype.md	md	doc:other	19	1010	0		headings=3;fences=0;links=0;title=海外加油包原型登记（WHCode，FR-838／T468）
+docs/composer-model-thinking.md	md	doc:other	35	2222	0		headings=4;fences=0;links=0;title=Composer 模型思考档位（WHCode 适配，FR-839／T469）
+docs/conversation-share-v1.md	md	doc:other	49	3148	0		headings=6;fences=0;links=0;title=会话分享 v1（WHCode 适配，FR-822／FR-844／T474）
+docs/desktop/configurable-data-directory.md	md	doc:other	31	1733	0		headings=4;fences=0;links=0;title=可配置数据目录（WHCode 适配，FR-846／T476）
+docs/desktop/log-export-retention.md	md	doc:other	33	1584	0		headings=5;fences=0;links=0;title=日志导出与保留（WHCode 适配，FR-845／T475）
+docs/desktop/open-file-with-zcode.md	md	doc:other	46	3117	0		headings=5;fences=0;links=0;title=文件关联与“用 WHCode 打开”（WHCode 适配，FR-846／T476）
+docs/feedback-simplified-flow.md	md	doc:other	25	1294	0		headings=4;fences=0;links=0;title=反馈简化流程（WHCode 适配，FR-845／T475）
+docs/git/worktree.md	md	doc:other	36	2160	0		headings=5;fences=0;links=0;title=worktree 任务与设备管理（WHCode 适配，FR-836／T466）
+docs/guides/README.md	md	doc:guide	63	5170	0		headings=4;fences=0;links=0;title=docs/guides
+docs/guides/axiom-system.md	md	doc:guide	252	17063	0		headings=14;fences=0;links=0;title=公理体系与充分性审计
+docs/guides/bsd-interface.md	md	doc:guide	77	5028	0		headings=10;fences=2;links=3;title=BSD 接口预留指南（FreeBSD / NetBSD / OpenBSD / DragonFly）
+docs/guides/build-cache-policy.md	md	doc:guide	71	3455	0		headings=7;fences=2;links=0;title=构建体积、缓存与清理政策
+docs/guides/claude-security-zcode.md	md	doc:guide	62	3825	0		headings=11;fences=2;links=0;title=Claude Security 的 ZCode 适配
+docs/guides/coherence-audit.md	md	doc:guide	187	11675	0		headings=12;fences=6;links=0;title=融洽性审计：形式理论 Γ、模型 M 与三阶段计算
+docs/guides/cui-manual.md	md	doc:guide	208	13941	0		headings=13;fences=16;links=0;title=CUI 手册（T119、§12.2）
+docs/guides/design-principles.md	md	doc:guide	154	8791	0		headings=17;fences=0;links=0;title=设计原则与工程哲学
+docs/guides/disaster-recovery.md	md	doc:guide	190	12160	0		headings=14;fences=10;links=0;title=灾难恢复与数据带离（FR-410、FR-508、FR-510、NFR-218）
+docs/guides/doctrine-application.md	md	doc:guide	65	4189	0		headings=6;fences=0;links=0;title=工程准则应用记录（WHCode 试点）
+docs/guides/evidence-states.md	md	doc:guide	72	5819	0		headings=7;fences=0;links=0;title=证据态命名与升级判据（Evidence States）
+docs/guides/gui-suspend.md	md	doc:guide	78	5559	0		headings=6;fences=2;links=0;title=GUI 挂起与图形稳定性设计（最小化不绘制）
+docs/guides/knowing-before-doing.md	md	doc:guide	118	11328	0		headings=9;fences=4;links=0;title=知难行易：任务认知先于手段（Knowing Before Doing）
+docs/guides/long-line-plan.md	md	doc:guide	70	8611	0		headings=10;fences=0;links=0;title=长线计划（Long-Line Plan）
+docs/guides/mcp-workspace-trust.md	md	doc:guide	47	3036	0		headings=4;fences=2;links=0;title=MCP 工作区信任
+docs/guides/milestone-review.md	md	doc:guide	86	5583	0		headings=10;fences=0;links=2;title=里程碑评审协议（Agent Work Loop 评审层）
+docs/guides/module-design.md	md	doc:guide	326	25403	0		headings=21;fences=2;links=0;title=模块功能设计（crate 级）
+docs/guides/parallel-session-protocol.md	md	doc:guide	39	2099	0		headings=6;fences=0;links=1;title=双会话并行协作协议（共享索引）
+docs/guides/performance-and-concurrency.md	md	doc:guide	205	11910	0		headings=20;fences=2;links=0;title=性能与并发工程规范
+docs/guides/philosophy.md	md	doc:guide	211	11643	0		headings=20;fences=4;links=0;title=核心哲学与工程方法论
+docs/guides/pr-checklist.md	md	doc:guide	46	3640	0		headings=2;fences=0;links=0;title=PR 清单（任务书 §15）
+docs/guides/preview-evaluation.md	md	doc:guide	108	7824	0		headings=10;fences=0;links=5;title=预览机制（CDP＋Playwright）评估结论
+docs/guides/project-status.md	md	doc:guide	179	18616	0		headings=8;fences=0;links=5;title=项目状态快照（2026-11-21，已过期）
+docs/guides/release-checklist.md	md	doc:guide	170	14065	0		headings=12;fences=0;links=0;title=发布检查表（G5；当前 v0.1.1，历史 v0.1.0 保留于标签 `v0.1.0`）
+docs/guides/repository-layout.md	md	doc:guide	76	9392	0		headings=5;fences=2;links=0;title=仓库分层与目录分类原则
+docs/guides/requirements-engineering.md	md	doc:guide	123	5845	0		headings=10;fences=8;links=0;title=需求工程规范
+docs/guides/resource-budget.md	md	doc:guide	95	7764	0		headings=9;fences=0;links=0;title=资源占用达标标准（铁律：不达标禁止落地）
+docs/guides/review-protocol.md	md	doc:guide	93	6057	0		headings=7;fences=2;links=0;title=评审协议（Review Protocol）
+docs/guides/rust-toolchain-policy.md	md	doc:guide	210	23772	0		headings=8;fences=0;links=0;title=Rust-only 工具链政策（Python 禁令）
+docs/guides/signal-chain-completeness.md	md	doc:guide	66	3421	0		headings=8;fences=0;links=0;title=信号链完备原则（Signal Chain Completeness）
+docs/guides/software-engineering-process.md	md	doc:guide	435	38990	0		headings=35;fences=4;links=0;title=软件工程过程规范：迭代增量与 G0—G5 门禁
+docs/guides/standards-baseline.md	md	doc:guide	79	13206	0		headings=3;fences=0;links=0;title=标准基线（单一事实源）
+docs/guides/test-model-sensenova.md	md	doc:guide	184	10744	0		headings=11;fences=2;links=0;title=测试模型：SenseNova 6.8 Flash Lite
+docs/guides/tool-catalogue.md	md	doc:guide	281	13924	0		headings=23;fences=0;links=0;title=工具目录（受校验产物）
+docs/guides/tui-manual-smoke.md	md	doc:guide	60	3214	0		headings=5;fences=4;links=0;title=TUI 人工冒烟协议（V-003）
+docs/guides/tui.md	md	doc:guide	199	14804	0		headings=11;fences=2;links=1;title=TUI 使用与键位（FR-601）
+docs/guides/ui-design.md	md	doc:guide	204	15109	0		headings=16;fences=0;links=0;title=UI 设计规范
+docs/guides/web-deployment-security.md	md	doc:guide	262	20707	0		headings=17;fences=4;links=0;title=Web 前端：部署与安全配置（FR-603、FR-606、FR-609、FR-626、FR-627）
+docs/guides/yike-philosophy.md	md	doc:guide	113	9635	0		headings=9;fences=0;links=0;title=一刻哲学：源流、核心命题与工程融入
+docs/guides/zcode4-alignment.md	md	doc:guide	120	8313	0		headings=10;fences=0;links=0;title=ZCode 4.2.0 对齐操作指南
+docs/i18n/ui-locales.md	md	doc:other	49	2465	0		headings=5;fences=0;links=0;title=界面语言集与归并规则（FR-848／T478）
+docs/matrices/README.md	md	doc:matrix	21	1284	0		headings=1;fences=0;links=0;title=docs/matrices
+docs/matrices/compatibility.md	md	doc:matrix	87	10215	0		headings=4;fences=0;links=0;title=Windows 11 amd64 兼容矩阵与已知限制（T118）
+docs/matrices/decisions.md	md	doc:matrix	81	20551	0		headings=5;fences=0;links=0;title=决策台账（D-01—D-20）
+docs/matrices/feature-parity.md	md	doc:matrix	153	22439	0		headings=1;fences=0;links=0;title=四端对等基线（受校验产物，FR-619—621、ADR-032）
+docs/matrices/perf-baseline-pr.json	json	doc:matrix	16	509	0		
+docs/matrices/platform-matrix.md	md	doc:matrix	130	17610	0		headings=6;fences=4;links=0;title=平台矩阵（M0，2026-10-21）
+docs/matrices/runtime-inventory.md	md	doc:matrix	64	4410	0		headings=5;fences=0;links=0;title=运行时能力清单（T120、§12.2）
+docs/matrices/ui-difference-licenses.md	md	doc:matrix	50	6162	0		headings=4;fences=0;links=0;title=UI 差异许可证登记表（ADR-131 §2.2）
+docs/matrices/ui-surface-registry.toml	toml	doc:matrix	3437	161629	0		
+docs/matrices/zcode4-ui-parity.md	md	doc:matrix	220	117619	0		headings=5;fences=0;links=0;title=ZCode 4.2 功能与 UI 对等矩阵（受校验产物）
+docs/mcp-stateless-node-repl.md	md	doc:other	27	1507	0		headings=4;fences=0;links=0;title=node-repl 裸引用提醒登记（WHCode，FR-841／T471）
+docs/remote/data-sync.md	md	doc:other	62	4010	0		headings=6;fences=0;links=0;title=远程数据同步：子代理模型覆盖的互斥与按条目推送（FR-840 延伸／T467 条目 10）
+docs/remote/project-first-remote-navigation-spec.md	md	doc:other	84	5285	0		headings=8;fences=0;links=0;title=远程项目优先导航规范（WHCode 适配，FR-837／T467）
+docs/settings-model-provider-api-key-input.md	md	doc:other	26	1476	0		headings=4;fences=0;links=0;title=API Key 输入面（WHCode 适配，FR-839／T469）
+docs/subagent-session-directory.md	md	doc:other	35	2069	0		headings=5;fences=0;links=0;title=子代理会话目录登记（WHCode，FR-840／T470）
+docs/subagents-built-in-model-overrides.md	md	doc:other	33	1967	0		headings=4;fences=0;links=0;title=子代理内置模型覆盖（WHCode 适配，FR-840／T470）
+docs/ui/chat-file-attachments.md	md	doc:other	61	4513	0		headings=5;fences=0;links=0;title=Composer 附件（WHCode 适配，FR-833／T463）
+docs/ui/chat-summary-panel.md	md	doc:other	30	1846	0		headings=4;fences=0;links=0;title=会话摘要四类胶囊（WHCode 适配，FR-832／T462）
+docs/ui/composer-edit-mode.md	md	doc:other	29	1609	0		headings=4;fences=0;links=0;title=Composer 编辑态（WHCode 适配，FR-833／T464）
+docs/ui/conversation-turn-navigator.md	md	doc:other	30	1753	0		headings=4;fences=0;links=0;title=轮次导航 rail（WHCode 适配，FR-834／T464）
+docs/ui/task-file-change-summary.md	md	doc:other	40	2780	0		headings=4;fences=0;links=0;title=任务文件变更摘要（WHCode 适配，FR-835／T465）
+docs/ui/user-message-plain-text.md	md	doc:other	43	3148	0		headings=4;fences=0;links=0;title=用户消息纯文本与编辑（WHCode 适配，FR-834／T464）
+docs/ui/workspace-header-structure.md	md	doc:other	43	3029	0		headings=4;fences=0;links=0;title=工作区顶栏结构（WHCode 适配，FR-835／T465）
+docs/v4-refactor/02-projection.md	md	doc:other	36	2452	0		headings=4;fences=0;links=0;title=V4 投影（WHCode 适配，FR-831／T461）
+docs/v4-refactor/10-protocol-spec.md	md	doc:other	47	2445	0		headings=6;fences=0;links=0;title=V4 协议规范（WHCode 适配，FR-810／T461）
+docs/v4-refactor/14-sessions-index.md	md	doc:other	32	1705	0		headings=5;fences=0;links=0;title=会话索引（WHCode 适配，FR-810／T461）
+docs/v4-refactor/16-timeline-authority-plan.md	md	doc:other	30	1706	0		headings=4;fences=0;links=0;title=时间线权威（WHCode 适配，FR-810／T461）
+docs/v4-refactor/m5-composer-parity.md	md	doc:other	34	1813	0		headings=4;fences=0;links=0;title=Composer 对等（WHCode 适配，M5／FR-810 域）
+docs/web-remote-control/mobile-event-push.md	md	doc:other	24	1185	0		headings=4;fences=0;links=0;title=手机远控：事件推送（WHCode 登记，FR-847／T477）
+docs/web-remote-control/mobile-remote-host-update.md	md	doc:other	29	1476	0		headings=4;fences=0;links=0;title=手机远控：远端主机一键更新（WHCode 登记，FR-847／T477）
+engineering-doctrine/00-philosophy.md	md	doctrine	234	13096	0		headings=21;fences=6;links=0;title=00 核心哲学与判定用语
+engineering-doctrine/00a-yike-source.md	md	doctrine	214	18345	0		headings=12;fences=2;links=0;title=00a 一刻哲学：来源、总纲、域与证据方法
+engineering-doctrine/01-process.md	md	doctrine	168	10494	0		headings=15;fences=2;links=0;title=01 工程过程与阶段门禁
+engineering-doctrine/02-requirements.md	md	doctrine	93	3736	0		headings=9;fences=6;links=0;title=02 需求工程
+engineering-doctrine/03-design.md	md	doctrine	121	4995	0		headings=15;fences=2;links=0;title=03 设计原则与评审
+engineering-doctrine/04-concurrency-performance.md	md	doctrine	118	5790	0		headings=11;fences=0;links=0;title=04 并发与性能工程
+engineering-doctrine/05-security-freedom.md	md	doctrine	106	4903	0		headings=12;fences=2;links=0;title=05 安全、自由与主体性
+engineering-doctrine/06-ui-resources.md	md	doctrine	100	3711	0		headings=12;fences=0;links=0;title=06 极简 UI 与资源适配
+engineering-doctrine/07-delivery.md	md	doctrine	105	5085	0		headings=10;fences=0;links=0;title=07 仓库、交付与评审
+engineering-doctrine/NOTICE.md	md	doctrine	19	947	0		headings=2;fences=0;links=0;title=来源与许可
+engineering-doctrine/README.md	md	doctrine	66	3708	0		headings=8;fences=0;links=0;title=工程哲学与开发准则（可移植版）
+engineering-doctrine/templates/AGENTS.template.md	md	doctrine	99	4015	0		headings=10;fences=2;links=0;title=<PROJECT> 代理协作说明（AGENTS.md）
+engineering-doctrine/templates/adr.template.md	md	doctrine	49	1457	0		headings=7;fences=2;links=0;title=ADR-<NNN>：<TITLE>
+engineering-doctrine/templates/checklist.template.md	md	doctrine	36	1369	0		headings=6;fences=0;links=0;title=验收检查点：<FEATURE>
+engineering-doctrine/templates/concurrency-dossier.template.md	md	doctrine	77	1341	0		headings=12;fences=0;links=0;title=并发设计档案：<TITLE>
+engineering-doctrine/templates/philosophy-review.template.md	md	doctrine	48	951	0		headings=5;fences=2;links=0;title=功能/设计哲学审查：<TITLE>
+engineering-doctrine/templates/pr-checklist.template.md	md	doctrine	28	2129	0		headings=1;fences=0;links=0;title=PR 核对清单
+engineering-doctrine/templates/spec.template.md	md	doctrine	70	1030	0		headings=12;fences=2;links=0;title=规格：<FEATURE>
+engineering-doctrine/templates/tasks.template.md	md	doctrine	30	1072	0		headings=5;fences=0;links=0;title=任务清单：<FEATURE>
+research/better-harness/README.md	md	research	153	20872	0		headings=12;fences=2;links=3;title=Qoder Better Harness 设计要点提取（research/better-harness/）
+research/better-harness/critique-and-fusion.md	md	research	208	18633	0		headings=19;fences=0;links=1;title=Better Harness 批判与融合方案（用 WHCode 工程理论）
+research/dsh-comparison/README.md	md	research	69	5615	0		headings=5;fences=0;links=23;title=DeepSeek Harness × WHCode 功能比较研究（research/dsh-comparison/）
+research/dsh-comparison/actionable-gaps.md	md	research	149	15820	0		headings=11;fences=0;links=0;title=可补齐能力清单（P0—P3 行动指引）
+research/dsh-comparison/domain-A-agent-core-loop.md	md	research	126	11170	0		headings=12;fences=0;links=0;title=域 A：Agent 核心循环
+research/dsh-comparison/domain-B-tool-system.md	md	research	110	9962	0		headings=11;fences=0;links=0;title=域 B：工具系统
+research/dsh-comparison/domain-C-permission-approval-sandbox.md	md	research	108	8693	0		headings=12;fences=0;links=0;title=域 C：权限、审批与沙箱
+research/dsh-comparison/domain-D-session-fork-resume.md	md	research	90	7197	0		headings=11;fences=0;links=0;title=域 D：会话分叉、恢复与回滚
+research/dsh-comparison/domain-E-context-compaction.md	md	research	96	8033	0		headings=11;fences=0;links=0;title=域 E：上下文管理与压缩
+research/dsh-comparison/domain-F-subagent-team.md	md	research	96	8305	0		headings=11;fences=0;links=0;title=域 F：子代理与 Team
+research/dsh-comparison/domain-G-plan-goal-todo-schedule.md	md	research	93	6709	0		headings=12;fences=0;links=0;title=域 G：计划、目标、待办与定时
+research/dsh-comparison/domain-H-skill-extensions.md	md	research	81	6398	0		headings=10;fences=0;links=0;title=域 H：技能与运行时自改
+research/dsh-comparison/domain-I-mcp-sdk-acp.md	md	research	96	7469	0		headings=12;fences=0;links=0;title=域 I：外部互操作：MCP、SDK、ACP、API 网关
+research/dsh-comparison/domain-J-plugin-architecture.md	md	research	101	7815	0		headings=12;fences=0;links=0;title=域 J：插件架构：Cordis、profile/bundle/patch、HMR
+research/dsh-comparison/domain-K-llm-provider.md	md	research	89	7832	0		headings=10;fences=0;links=0;title=域 K：LLM Provider 层
+research/dsh-comparison/domain-L-persistence-events.md	md	research	91	7118	0		headings=11;fences=0;links=0;title=域 L：持久化与事件
+research/dsh-comparison/domain-M-frontend.md	md	research	95	7486	0		headings=11;fences=0;links=0;title=域 M：前端：Web、桌面、CLI
+research/dsh-comparison/domain-N-security.md	md	research	89	7113	0		headings=11;fences=0;links=0;title=域 N：安全
+research/dsh-comparison/domain-O-remote-collab.md	md	research	95	7055	0		headings=12;fences=0;links=0;title=域 O：远程、协作与分享
+research/dsh-comparison/domain-P-engineering-process.md	md	research	97	7390	0		headings=12;fences=0;links=0;title=域 P：工程流程与门禁
+research/dsh-comparison/domain-Q-execution-environment.md	md	research	100	7729	0		headings=12;fences=0;links=0;title=域 Q：执行环境：Shell、子进程、终端、LSP、PTC、Workflow、Jobs
+research/dsh-comparison/domain-R-device-capabilities.md	md	research	92	6732	0		headings=11;fences=0;links=0;title=域 R：设备与多媒体能力
+research/dsh-comparison/domain-S-resource-performance.md	md	research	91	7252	0		headings=11;fences=0;links=0;title=域 S：资源纪律与性能
+research/dsh-comparison/overview.md	md	research	190	14586	0		headings=8;fences=0;links=1;title=总览：DeepSeek Harness × WHCode 定位与技术栈
+research/standards-alignment/README.md	md	research	103	11495	0		headings=10;fences=0;links=0;title=标准规范全景研读与对标审计（standards-alignment）
+research/standards-alignment/matrix.md	md	research	120	10999	0		headings=13;fences=0;links=0;title=对标审计矩阵（五类判定）
+research/standards-alignment/notes/ai.md	md	research	49	4352	0		headings=7;fences=0;links=0;title=T10 研读笔记：AI 生命周期与 AI 风险
+research/standards-alignment/notes/coding-standards.md	md	research	37	3553	0		headings=4;fences=0;links=0;title=T8 研读笔记：编程规范与语言标准
+research/standards-alignment/notes/config-architecture.md	md	research	44	3689	0		headings=7;fences=0;links=0;title=T5＋T6 研读笔记：配置管理、度量、维护、架构描述
+research/standards-alignment/notes/doc-governance.md	md	research	33	3495	0		headings=5;fences=0;links=0;title=T7 研读笔记：文档治理标准
+research/standards-alignment/notes/formal-coherence.md	md	research	53	4849	0		headings=6;fences=0;links=0;title=T13 研读笔记：形式化融洽性与充分性判定
+research/standards-alignment/notes/lifecycle.md	md	research	75	5116	0		headings=7;fences=0;links=0;title=T1 研读笔记：生命周期与过程标准
+research/standards-alignment/notes/quality-safety.md	md	research	49	5187	0		headings=6;fences=0;links=0;title=T4 研读笔记：质量模型、SQA、保障案与安全关键类参照
+research/standards-alignment/notes/requirements.md	md	research	45	3195	0		headings=5;fences=0;links=0;title=T2 研读笔记：需求工程标准
+research/standards-alignment/notes/security-supply-chain.md	md	research	47	4020	0		headings=5;fences=0;links=0;title=T9 研读笔记：信息安全与软件供应链
+research/standards-alignment/notes/vv-testing.md	md	research	40	2900	0		headings=5;fences=0;links=0;title=T3 研读笔记：V&V 与测试标准
+research/synthesis/README.md	md	research	155	14533	0		headings=10;fences=0;links=9;title=统一功能差异比较：ZCode × Better Harness × WHCode（research/synthesis/）
+research/synthesis/proposal-v2.md	md	research	111	8126	0		headings=10;fences=2;links=1;title=进一步建议书（proposal-v2）——P0 收口、双会话协调与 P1 排期
+research/synthesis/proposal-v3.md	md	research	287	21518	0		headings=20;fences=2;links=6;title=WHCode 终态功能建议书 v3——不计实现成本口径（research/synthesis/proposal-v3.md）
+research/synthesis/proposal.md	md	research	176	14592	0		headings=15;fences=4;links=4;title=WHCode 能力补齐建议书（综合 ZCode × Better Harness 研究）
+research/zcode-comparison/README.md	md	research	62	4836	0		headings=3;fences=0;links=19;title=ZCode × WHCode 差异比较研究（research/zcode-comparison/）
+research/zcode-comparison/actionable-gaps.md	md	research	73	7216	0		headings=7;fences=0;links=0;title=可补齐能力清单（P0—P3 行动指引）
+research/zcode-comparison/domain-A-agent-core-loop.md	md	research	50	4575	0		headings=6;fences=0;links=0;title=域 A：Agent 核心循环
+research/zcode-comparison/domain-B-tool-system.md	md	research	42	4314	0		headings=5;fences=0;links=0;title=域 B：工具系统
+research/zcode-comparison/domain-C-permission.md	md	research	47	4553	0		headings=6;fences=0;links=0;title=域 C：权限与确认
+research/zcode-comparison/domain-D-session-fork-rewind.md	md	research	45	4974	0		headings=5;fences=0;links=0;title=域 D：会话分支与回滚
+research/zcode-comparison/domain-E-context.md	md	research	43	3827	0		headings=6;fences=0;links=0;title=域 E：上下文管理
+research/zcode-comparison/domain-F-subagent.md	md	research	29	3794	0		headings=4;fences=0;links=0;title=域 F：子代理 / 多智能体
+research/zcode-comparison/domain-G-plan-mode.md	md	research	31	3852	0		headings=4;fences=0;links=0;title=域 G：计划模式
+research/zcode-comparison/domain-H-skills.md	md	research	35	3678	0		headings=5;fences=0;links=0;title=域 H：技能（Skills）
+research/zcode-comparison/domain-I-mcp.md	md	research	26	3436	0		headings=4;fences=0;links=0;title=域 I：MCP
+research/zcode-comparison/domain-J-hooks-plugins.md	md	research	31	4688	0		headings=4;fences=0;links=0;title=域 J：Hooks 与插件
+research/zcode-comparison/domain-K-llm-provider.md	md	research	39	5656	0		headings=5;fences=0;links=0;title=域 K：LLM Provider 层
+research/zcode-comparison/domain-L-persistence-events.md	md	research	37	2914	0		headings=5;fences=0;links=0;title=域 L：持久化与事件
+research/zcode-comparison/domain-M-frontend.md	md	research	38	2551	0		headings=5;fences=0;links=0;title=域 M：前端与 UI
+research/zcode-comparison/domain-M2-ui-experience.md	md	research	647	44607	0		headings=33;fences=0;links=1;title=域 M2：ZCode UI 体验层勘察与视觉规格提取（批次 R，T249）
+research/zcode-comparison/domain-N-security.md	md	research	36	2764	0		headings=5;fences=0;links=0;title=域 N：安全与凭据
+research/zcode-comparison/domain-O-remote-collab.md	md	research	38	2492	0		headings=5;fences=0;links=0;title=域 O：远程协作与共享
+research/zcode-comparison/domain-P-engineering-process.md	md	research	38	2805	0		headings=5;fences=0;links=0;title=域 P：工程过程与质量门禁
+research/zcode-comparison/overview.md	md	research	96	7694	0		headings=5;fences=0;links=0;title=总览：ZCode × WHCode 定位与技术栈
+research/zcode4-comparison/README.md	md	research	89	7087	0		headings=8;fences=0;links=3;title=ZCode 4.2 × WHCode 对齐研究（research/zcode4-comparison/）
+research/zcode4-comparison/inventory.md	md	research	225	18986	0		headings=20;fences=0;links=1;title=ZCode 4.2 功能清单与 WHCode 处置
+research/zcode4-comparison/methodology.md	md	research	82	6278	0		headings=7;fences=0;links=0;title=craft-anything 复刻方法论（提取与适配）
+research/zcode4-comparison/ui-parity.md	md	research	146	12131	0		headings=12;fences=0;links=0;title=ZCode 4.2 UI 表面对等清单
+rust-toolchain.toml	toml	root	32	2411	0		
+rustfmt.toml	toml	root	4	88	0		
+specs/001-whcode-harness/checklist.md	md	spec:001-whcode-harness	2616	477373	0		headings=62;fences=0;links=4;title=验收检查点: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/checklists/requirements.md	md	spec:001-whcode-harness	57	4136	0		headings=6;fences=0;links=1;title=Specification Quality Checklist: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/coherence/axioms.toml	toml	spec:001-whcode-harness	603	20891	0		
+specs/001-whcode-harness/coherence/counterexamples.md	md	spec:001-whcode-harness	90	7554	0		headings=3;fences=0;links=0;title=反例台账（M ⊭ γ）
+specs/001-whcode-harness/coherence/symbols.toml	toml	spec:001-whcode-harness	138	4621	0		
+specs/001-whcode-harness/contracts/acp.md	md	spec:001-whcode-harness	66	4243	0		headings=7;fences=2;links=0;title=ACP automation-only 契约（P6.3／FR-789／ADR-081）
+specs/001-whcode-harness/contracts/app-service.md	md	spec:001-whcode-harness	187	13026	0		headings=11;fences=0;links=4;title=Contract: 应用服务命令 / 快照 / 事件接口
+specs/001-whcode-harness/contracts/cui-cli.md	md	spec:001-whcode-harness	172	11599	0		headings=7;fences=2;links=1;title=Contract: CUI 命令行、退出码与 JSON 输出
+specs/001-whcode-harness/contracts/event-schema.md	md	spec:001-whcode-harness	93	6223	0		headings=8;fences=2;links=1;title=Contract: 事件 schema、分级与脱敏
+specs/001-whcode-harness/contracts/runtime-protocol.md	md	spec:001-whcode-harness	51	3916	0		headings=7;fences=0;links=1;title=Contract: 可选运行时子进程协议
+specs/001-whcode-harness/contracts/sdd-artifacts.md	md	spec:001-whcode-harness	76	3849	0		headings=9;fences=4;links=1;title=Contract: SDD 产物规范化 schema 与门禁规则
+specs/001-whcode-harness/contracts/sdk-jsonrpc.md	md	spec:001-whcode-harness	96	5381	0		headings=13;fences=0;links=0;title=SDK JSON-RPC 契约（v1.0；T293／FR-778／ADR-071）
+specs/001-whcode-harness/contracts/state-snapshot.md	md	spec:001-whcode-harness	70	4131	0		headings=6;fences=2;links=1;title=Contract: 状态快照 schema
+specs/001-whcode-harness/data-model.md	md	spec:001-whcode-harness	311	23931	0		headings=31;fences=0;links=1;title=Phase 1 Data Model: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/plan-p0-1-turn-loop.md	md	spec:001-whcode-harness	234	15687	0		headings=15;fences=2;links=0;title=P0-1 Agent Turn 循环编排器 — 实施计划
+specs/001-whcode-harness/plan-ui-zcode-alignment.md	md	spec:001-whcode-harness	316	24239	0		headings=21;fences=2;links=0;title=GUI／Web 与 ZCode 全量体验对齐 — 实施计划
+specs/001-whcode-harness/plan.md	md	spec:001-whcode-harness	189	17084	0		headings=13;fences=4;links=2;title=Implementation Plan: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/quickstart.md	md	spec:001-whcode-harness	166	10431	0		headings=29;fences=16;links=3;title=Quickstart: WHCode 验证运行指南
+specs/001-whcode-harness/research.md	md	spec:001-whcode-harness	134	20483	0		headings=18;fences=0;links=2;title=Phase 0 Research: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/source-whcode-taskbook-v3-rev-2026-11-30.md	md	spec:001-whcode-harness	390	26628	0		headings=37;fences=0;links=0;title=WHCode 技术任务书 v3.1 修订（2026-11-30）
+specs/001-whcode-harness/source-whcode-taskbook-v3.md	md	spec:001-whcode-harness	770	59245	0		headings=63;fences=10;links=0;title=WHCode 技术任务书 v3.0（工程可执行版）
+specs/001-whcode-harness/source-whcode-taskbook-v4-rev-2026-12-01.md	md	spec:001-whcode-harness	106	6768	0		headings=9;fences=0;links=0;title=WHCode 技术任务书 v4 修订：构建体积、缓存与及时清理（2026-12-01）
+specs/001-whcode-harness/source-whcode-taskbook-v4-zcode40-alignment.md	md	spec:001-whcode-harness	413	24273	0		headings=52;fences=0;links=0;title=WHCode 技术任务书 v4：ZCode 4.0 功能与 UI 1:1 对齐
+specs/001-whcode-harness/source-whcode-taskbook-v6-zcode420-alignment.md	md	spec:001-whcode-harness	468	34267	0		headings=44;fences=2;links=0;title=WHCode 技术任务书 v6：ZCode 4.2.0 功能与 UI 1:1 对齐
+specs/001-whcode-harness/source-whcode-taskbook-v7-zcode-first-ui.md	md	spec:001-whcode-harness	506	26622	0		headings=67;fences=2;links=0;title=WHCode 技术任务书 v7：ZCode-first UI 权威与对齐战役
+specs/001-whcode-harness/spec.md	md	spec:001-whcode-harness	1646	181988	0		headings=21;fences=0;links=0;title=Feature Specification: WHCode — Rust 原生 LLM 编码 Harness
+specs/001-whcode-harness/tasks.md	md	spec:001-whcode-harness	4882	516384	0		headings=123;fences=2;links=0;title=Tasks: WHCode — Rust 原生 LLM 编码 Harness
+specs/002-add-real-llm-provider/plan.md	md	spec:002-add-real-llm-provider	217	15334	0		headings=17;fences=4;links=1;title=Implementation Plan: 真实 LLM Provider 接入（add-real-llm-provider）
+specs/002-add-real-llm-provider/spec.md	md	spec:002-add-real-llm-provider	250	22127	0		headings=19;fences=0;links=0;title=Feature Specification: 真实 LLM Provider 接入（add-real-llm-provider）
+specs/002-add-real-llm-provider/tasks.md	md	spec:002-add-real-llm-provider	77	9449	0		headings=5;fences=0;links=0;title=Tasks: 真实 LLM Provider 接入（add-real-llm-provider）
+specs/003-alignment-execution/checklist.md	md	spec:003-alignment-execution	88	6292	0		headings=7;fences=0;links=0;title=验收清单：剩余对齐分组执行（003-alignment-execution）
+specs/003-alignment-execution/plan.md	md	spec:003-alignment-execution	76	4433	0		headings=8;fences=2;links=0;title=执行计划：剩余对齐任务分组（003-alignment-execution）
+specs/003-alignment-execution/spec.md	md	spec:003-alignment-execution	68	4548	0		headings=8;fences=0;links=0;title=需求：剩余对齐任务分组执行（003-alignment-execution）
+specs/003-alignment-execution/taskbook.md	md	spec:003-alignment-execution	343	26734	0		headings=19;fences=2;links=6;title=任务书：剩余对齐任务分组执行（v5，2026-12-02）
+specs/003-alignment-execution/tasks.md	md	spec:003-alignment-execution	68	6587	0		headings=7;fences=0;links=0;title=任务分解：剩余对齐分组执行（003-alignment-execution）
+specs/004-zcode420-full-alignment/checklist.md	md	spec:004-zcode420-full-alignment	66	23660	0		headings=7;fences=0;links=0;title=验收清单：ZCode 4.2.0 功能与 UI 全量对齐（004-zcode420-full-alignment）
+specs/004-zcode420-full-alignment/coherence/counterexamples.md	md	spec:004-zcode420-full-alignment	51	5755	0		headings=3;fences=0;links=0;title=反例台账（M ⊭ γ）
+specs/004-zcode420-full-alignment/inventory/adr-drafts.md	md	spec:004-zcode420-full-alignment	36	2882	0		headings=5;fences=0;links=0;title=ADR 草案索引（2026-12-22）
+specs/004-zcode420-full-alignment/inventory/batch-1-a-d.md	md	spec:004-zcode420-full-alignment	33	6233	0		headings=1;fences=0;links=0;title=面级规格卡（A—D）
+specs/004-zcode420-full-alignment/inventory/batch-2-e-j.md	md	spec:004-zcode420-full-alignment	36	7184	0		headings=1;fences=0;links=0;title=面级规格卡（E—J）
+specs/004-zcode420-full-alignment/inventory/batch-3-k-p.md	md	spec:004-zcode420-full-alignment	84	20303	0		headings=1;fences=0;links=0;title=面级规格卡（K—P）
+specs/004-zcode420-full-alignment/inventory/design-active-input-client-id.md	md	spec:004-zcode420-full-alignment	129	10344	0		headings=12;fences=0;links=0;title=设计卡：activeInputClientId（z.A.001）
+specs/004-zcode420-full-alignment/inventory/disposition-proposal.md	md	spec:004-zcode420-full-alignment	159	32329	0		headings=1;fences=0;links=0;title=处置建议汇总（149 面：123 面 2026-12-22 已批准＋20 面 2026-12-26 补入已批准＋6 面 2026-12-27 补登已批准）
+specs/004-zcode420-full-alignment/inventory/native-preview-dependency-assessment.md	md	spec:004-zcode420-full-alignment	296	19513	0		headings=23;fences=0;links=0;title=原生预览依赖评估：PDF、Office 与 HTML
+specs/004-zcode420-full-alignment/ledger.toml	toml	spec:004-zcode420-full-alignment	18	1451	0		
+specs/004-zcode420-full-alignment/migration-001-to-004.md	md	spec:004-zcode420-full-alignment	35	2724	0		headings=2;fences=0;links=0;title=001→004 迁移映射（ZCode 对齐条目冻结）
+specs/004-zcode420-full-alignment/plan.md	md	spec:004-zcode420-full-alignment	187	11393	0		headings=20;fences=4;links=0;title=执行计划：ZCode 4.2.0 功能与 UI 全量对齐（004-zcode420-full-alignment）
+specs/004-zcode420-full-alignment/spec.md	md	spec:004-zcode420-full-alignment	225	19371	0		headings=18;fences=0;links=0;title=Feature Specification: ZCode 4.2.0 功能与 UI 全量对齐
+specs/004-zcode420-full-alignment/tasks.md	md	spec:004-zcode420-full-alignment	537	51726	0		headings=9;fences=0;links=0;title=Tasks: ZCode 4.2.0 功能与 UI 全量对齐
+specs/005-zcode420-source-deep-assessment/checklist.md	md	spec:005-zcode420-source-deep-assessment	26	6930	0		headings=3;fences=0;links=0;title=验收清单：ZCode 4.2.0 源码级深度研判与建议（005-zcode420-source-deep-assessment）
+specs/005-zcode420-source-deep-assessment/coherence/counterexamples.md	md	spec:005-zcode420-source-deep-assessment	17	1027	0		headings=3;fences=0;links=0;title=反例台账（M ⊭ γ）
+specs/005-zcode420-source-deep-assessment/inventory/approvals.md	md	spec:005-zcode420-source-deep-assessment	281	22815	0		headings=20;fences=0;links=0;title=005 批准记录（2026-12-27）
+specs/005-zcode420-source-deep-assessment/inventory/dossiers-hand-verified.md	md	spec:005-zcode420-source-deep-assessment	116	8967	0		headings=9;fences=0;links=0;title=域级档案（一手核验，ZR-002 证据）
+specs/005-zcode420-source-deep-assessment/inventory/source-inventory.md	md	spec:005-zcode420-source-deep-assessment	51	1557	0		headings=1;fences=0;links=0;title=上游全量解析台账（ZR-001 证据）
+specs/005-zcode420-source-deep-assessment/ledger.toml	toml	spec:005-zcode420-source-deep-assessment	11	496	0		
+specs/005-zcode420-source-deep-assessment/plan.md	md	spec:005-zcode420-source-deep-assessment	147	8420	0		headings=13;fences=4;links=0;title=执行计划：ZCode 4.2.0 源码级深度研判与建议（005）
+specs/005-zcode420-source-deep-assessment/recommendation.md	md	spec:005-zcode420-source-deep-assessment	460	37147	0		headings=43;fences=2;links=0;title=建议书：ZCode 4.2.0 源码级深度研判与建议（005）
+specs/005-zcode420-source-deep-assessment/spec.md	md	spec:005-zcode420-source-deep-assessment	127	10875	0		headings=16;fences=0;links=0;title=Feature Specification: ZCode 4.2.0 源码级深度研判与建议（005）
+specs/005-zcode420-source-deep-assessment/tasks.md	md	spec:005-zcode420-source-deep-assessment	126	11310	0		headings=4;fences=0;links=0;title=Tasks: ZCode 4.2.0 源码级深度研判与建议
+tests/Cargo.toml	toml	test	211	6865	0		
+tests/contract/README.md	md	test	29	1463	0		headings=3;fences=2;links=0;title=tests/contract
+tests/contract/test_db_toolchain_no_python.rs	rs-test	test	104	3547	0		
+tests/contract/test_duckdb_version_single_source.rs	rs-test	test	89	3035	0		
+tests/contract/test_fixture_migrations.rs	rs-test	test	240	10310	0		
+tests/contract/test_frontend_parity.rs	rs-test	test	508	18619	0		
+tests/contract/test_json_envelope.rs	rs-test	test	241	9243	0		
+tests/contract/test_layering.rs	rs-test	test	242	7844	0		
+tests/contract/test_layout.rs	rs-test	test	243	9026	0		
+tests/contract/test_no_network_by_default.rs	rs-test	test	107	3783	0		
+tests/contract/test_source_no_legacy_brand.rs	rs-test	test	171	6742	0		
+tests/contract/test_tui_cui_parity.rs	rs-test	test	314	14043	0		
+tests/contract/test_web_security_defaults.rs	rs-test	test	192	9857	0		
+tests/contract/test_whcode4_layout.rs	rs-test	test	70	2505	0		
+tests/contract/test_whcode4_parity.rs	rs-test	test	574	19126	0		
+tests/crash/README.md	md	test	32	1576	0		headings=5;fences=0;links=0;title=tests/crash
+tests/crash/test_side_effect_recovery.rs	rs-test	test	282	11627	0		
+tests/fixtures/README.md	md	test	21	1184	0		headings=3;fences=0;links=0;title=tests/fixtures
+tests/fixtures/gen_dataset.rs	rs-test	test	185	7520	0		
+tests/fixtures/sdd/constitution.md	md	test	5	115	0		headings=2;fences=0;links=0;title=项目宪章（SDD 夹具）
+tests/fixtures/sdd/spec-with-clarify.md	md	test	16	451	0		headings=4;fences=0;links=0;title=规格说明（SDD 夹具）
+tests/fixtures/sdd/tasks-clean.md	md	test	10	292	0		headings=3;fences=0;links=0;title=任务分解（SDD 夹具——合规产物）
+tests/fixtures/sdd/tasks-violating.md	md	test	17	459	0		headings=4;fences=0;links=0;title=规格说明（SDD 夹具——含违规产物）
+tests/integration/README.md	md	test	60	3506	0		headings=6;fences=2;links=0;title=tests/integration
+tests/integration/seed_web_demo.rs	rs-test	test	190	7530	0		
+tests/integration/test_durability.rs	rs-test	test	180	7574	0		
+tests/integration/test_extreme_scale.rs	rs-test	test	242	10693	0		
+tests/integration/test_idempotency.rs	rs-test	test	183	7193	0		
+tests/integration/test_memory_limit.rs	rs-test	test	1136	46219	0		
+tests/integration/test_migration.rs	rs-test	test	914	35518	0		
+tests/integration/test_overview_perf.rs	rs-test	test	126	5213	0		
+tests/integration/test_query_plan.rs	rs-test	test	379	16430	0		
+tests/integration/test_runtime_acceptance.rs	rs-test	test	244	10784	0		
+tests/integration/test_sdd_gates.rs	rs-test	test	280	11177	0		
+tests/integration/test_session_switch.rs	rs-test	test	140	5836	0		
+tests/integration/test_space_report.rs	rs-test	test	130	5649	0		
+tests/integration/test_trace_and_context.rs	rs-test	test	250	9534	0		
+tests/integration/test_turn_loop.rs	rs-test	test	304	10813	0		
+tests/integration/test_writer_stress.rs	rs-test	test	365	13471	0		
+tests/src/lib.rs	rs-test	test	11	665	0		
+tests/stability/README.md	md	test	127	8700	0		headings=16;fences=2;links=0;title=tests/stability
+tests/stability/baseline_check.rs	rs-test	test	190	7033	0		
+tests/stability/run_stability.sh	script	test	70	3155	0		
+tests/stability/test_failure_modes.rs	rs-test	test	238	9091	0		
+tests/stability/test_nfr_budget.rs	rs-test	test	479	21794	0		
+tests/stability/test_process_cleanup.rs	rs-test	test	83	3590	0		
+tests/stability/test_residency_memory.rs	rs-test	test	95	4211	0		
+tests/stability/test_stability_run.rs	rs-test	test	662	29505	0		
+tests/unit/README.md	md	test	8	336	0		headings=1;fences=0;links=0;title=tests/unit

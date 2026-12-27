@@ -1,0 +1,3 @@
+### frontend-budget
+前端基线通过：JS gzip app 14480 B / settings 8138 B / chat 13220 B（各 ≤ 51200）/ CSS gzip 7364 B（≤ 20480）/ DOM 起始标签 index 113 · settings 140 · chat 57（各 ≤ 2000），无违例
+exit=0

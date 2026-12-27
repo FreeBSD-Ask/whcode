@@ -1,0 +1,3 @@
+### standards-baseline
+标准基线门禁通过（默认）
+exit=0

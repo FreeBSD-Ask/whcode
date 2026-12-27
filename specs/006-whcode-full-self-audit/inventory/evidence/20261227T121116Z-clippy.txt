@@ -1,0 +1,21 @@
+### cargo clippy --locked --workspace --all-targets -- -D warnings
+    Checking whcode-domain v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-domain)
+    Checking whcode-dev v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-dev)
+    Checking whcode-platform v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-platform)
+    Checking whcode-llm v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-llm)
+    Checking whcode-tools v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tools)
+    Checking whcode-runtime v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-runtime)
+    Checking whcode-store v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-store)
+    Checking whcode-speckit v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-speckit)
+    Checking whcode-mcp v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-mcp)
+    Checking whcode-lsp v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-lsp)
+    Checking whcode-app v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-app)
+    Checking whcode-web v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-web)
+    Checking whcode-cui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-cui)
+    Checking whcode-gui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-gui)
+    Checking whcode-tui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tui)
+    Checking whcode-ssh v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-ssh)
+    Checking whcode-bin v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-bin)
+    Checking whcode-tests v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\tests)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 46.61s
+exit=0

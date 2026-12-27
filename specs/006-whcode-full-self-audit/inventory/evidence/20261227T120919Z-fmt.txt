@@ -1,0 +1,42 @@
+### cargo fmt --all --check
+Diff in \\?\C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-dev\examples\audit_ledger.rs:311:
+         fs::create_dir_all(parent).map_err(|err| format!("{}: {err}", parent.display()))?;
+     }
+     let mut file = fs::File::create(out).map_err(|err| format!("{}: {err}", out.display()))?;
+[31m-    writeln!(file, "path\tkind\tdomain\tlines\tbytes\tbinary\tflags\tdetail")
+[0m[31m-        .map_err(|err| format!("{}: {err}", out.display()))?;
+[0m[32m+    writeln!(
+[0m[32m+        file,
+[0m[32m+        "path\tkind\tdomain\tlines\tbytes\tbinary\tflags\tdetail"
+[0m[32m+    )
+[0m[32m+    .map_err(|err| format!("{}: {err}", out.display()))?;
+[0m     for row in rows {
+         writeln!(
+             file,
+Diff in \\?\C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tools\src\builtins.rs:1104:
+             fs::write(sub.join(format!("{name}.rs")), "fn x() {}\n").expect("写文件");
+         }
+         let out = Glob
+[31m-            .run(
+[0m[31m-                &dir,
+[0m[31m-                &serde_json::json!({ "pattern": "**/*.rs" }),
+[0m[31m-                None,
+[0m[31m-            )
+[0m[32m+            .run(&dir, &serde_json::json!({ "pattern": "**/*.rs" }), None)
+[0m             .expect("glob 并行路径");
+         let lines: Vec<&str> = out.content.lines().collect();
+         assert_eq!(
+Diff in \\?\C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tools\src\builtins.rs:1115:
+             lines,
+             vec![
+[31m-                "a/a.rs", "b/b.rs", "c/c.rs", "d/d.rs", "e/e.rs", "src/lib.rs"
+[0m[32m+                "a/a.rs",
+[0m[32m+                "b/b.rs",
+[0m[32m+                "c/c.rs",
+[0m[32m+                "d/d.rs",
+[0m[32m+                "e/e.rs",
+[0m[32m+                "src/lib.rs"
+[0m             ],
+             "并行分片结果必须与串行一致且有序"
+         );
+exit=1

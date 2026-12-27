@@ -1,0 +1,4 @@
+### python-inventory
+Python 脚本：跟踪 0 个，台账 0 个
+迁移台账一致：没有新增 Python 脚本
+exit=0

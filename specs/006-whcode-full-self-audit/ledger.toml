@@ -1,0 +1,12 @@
+# 006 账本编号规则（SAU-001，FR-761）。
+# 字符串值必须用双引号；check_width 为裸数字。
+task_prefix = "SAU-"
+check_prefix = "SAC-"
+check_width = 3
+task_declaration = "任务 {n} 条（SAU-001—SAU-{nnn}）"
+check_declaration = "Check {n} 条（SAC-001—SAC-{nnn}）"
+# FR 全集来源：006 复用 001 的 FR 编号，不新设 FR（与 004／005 同口径）。
+fr_source = "001-whcode-harness"
+# 承接子集：006 只承接自审所涉的 5 条 FR；集合外 FR 与本账本无关。
+# 维护规则：新增 SAU 任务引用 FR-xxx 时必须同步本集合，漏加表现为“本 FR 缺任务”不被检查。
+fr_scope = "761,762,763,779,828"

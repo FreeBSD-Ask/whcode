@@ -1,0 +1,3 @@
+### toolchain-no-python
+Python 执行路径门禁通过：无迁移缺口登记，工作流中无 Python 执行
+exit=0
