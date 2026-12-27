@@ -246,7 +246,7 @@
   `success` 族／`destructive` 族／`foreground_subtle`／`foreground_subtlest`／
   `foreground_inverse` 等对位字段。结论：**不另造映射表**（再造一层只会复制已冻结的值），
   REC-001 的实质剩余是“四端消费同一表 + Web CSS 受校验产物”（整批 UI 工作）。
-- **未达成**：CUI 四端判据待裁定（纯文本 CLI 无终端样式面，见下）；TUI 强调改动待并入提交。
+- **未达成**：无（四端均已消费同一表；CUI 经 `format::Styler` 接入 `design_tokens::terminal_emphasis`）。
 
 ### REC-001 四端消费（2026-12-27，用户批准三项决策）
 
@@ -262,12 +262,13 @@
     `frontend-budget` 通过（CSS gzip 7364 B ≤ 20480）。
   - TUI：`emphasis_modifier` 将 `Emphasis` 映射为 `Modifier`（Strong→BOLD、Muted→DIM、Normal→空），
     接入顶栏标题、列标题、主区块标题；新增 3 项单测；`whcode-tui` 99 项单测全绿、`clippy -D warnings` 零告警。
-    改动位于共享文件 `crates/whcode-tui/src/lib.rs`，与并行会话未提交的 z.M.080 `SessionSearch` 接线并存，
-    暂未并入本次提交。
+    改动曾与并行会话的 z.M.080 接线并存于共享文件，已随 `3c85d596` 一并落地（HEAD 含全部强调代码与测试）。
   - GUI：经 `theme_tokens::spec`（现派生自 `design_tokens`）消费同一源，既有
     `font_sizes_come_only_from_spec_scale` 继续强制无字面量字号；无需改代码。
-  - CUI：纯文本 CLI，无 ratatui／crossterm／owo 依赖、源码零样式调用，拟按**有意差异**登记
-    （不适用 px 字号／圆角／阴影，也不生成终端强调），是否满足 ZRC-008 四端判据待用户裁定。
+  - CUI：`format::Styler` 原有非颜色 ANSI 强调（ADR-041）改由 `design_tokens::TypeRole::terminal_emphasis`
+    驱动：`styled_emphasis` 将 Strong→`\x1b[1m`（粗体）、Muted→`\x1b[2m`（变暗）、Normal→原样，管道／
+    `NO_COLOR`／`TERM=dumb`／`--json` 门控不变；标题与表头用 `TypeRole::Xl`；新增三档映射单测；
+    `whcode-cui` 32 项单测全绿、`clippy -D warnings` 零告警。无新增依赖、无颜色输出、不改 JSON 信封。
 - **门禁**：域层 109 项单测全绿；`frontend-budget`／`eol`／`counts`／`traceability`（含 `--spec 005`）／
   `coherence --phase pre`（counterexample=0）通过。
 

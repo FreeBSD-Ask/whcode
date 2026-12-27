@@ -226,9 +226,10 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   六套 `[data-theme]` 块，哨兵包裹，`assets.rs` 契约测试逐字节断言，`examples/gen_web_css` 再生），
   并修正 Web `--text-*` 与 spec／GUI 的漂移（2xs 10→9、xs 12→10、sm 13→12，对齐 `TypeRole`）；
   eink 两个墨水屏主题圆角保持 0px、四套既有铁律色值零改动；TUI 消费 `TypeRole::terminal_emphasis`
-  终端强调档（标题加粗、列标题变暗，`Modifier` 映射有单测，改动待并入提交）；CUI 为纯文本 CLI、
-  无终端样式面（`whcode-cui/Cargo.toml` 无 ratatui／crossterm／owo，源码零样式调用），拟按有意差异
-  登记，是否满足四端判据待用户裁定；`Elevation::terminal_border` 保留域层 API，TUI 无自然落点不强行改布局。
+  终端强调档（标题加粗、列标题变暗，`Modifier` 映射有单测，随 `3c85d596` 落地）；CUI `format::Styler`
+  的字重改由 `TypeRole::terminal_emphasis` 驱动（强调→粗体、弱化→变暗，ADR-041 非颜色 ANSI，管道／
+  `NO_COLOR`／`TERM=dumb`／`--json` 门控不变），四端均已消费同一表；`Elevation::terminal_border`
+  保留域层 API，TUI 无自然落点不强行改布局。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛

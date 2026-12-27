@@ -5,13 +5,15 @@
 //! 一律纯 ASCII（无转义符、无制表符线框），保证脚本与日志可重现解析。
 //!
 //! 边界（ADR-041 决策 3、ADR-032 `CUI_NO_THEME`）：本模块**不输出颜色**，不提供主题
-//! 选择；只改字重与排版，不触碰 JSON 信封与退出码。
+//! 选择；只改字重与排版，不触碰 JSON 信封与退出码。字重档取自
+//! [`whcode_domain::design_tokens::TypeRole::terminal_emphasis`]（REC-001 四端消费）。
 //!
 //! 宽度表与 `whcode-tui` 同名函数刻意重复：前端之间不得互相依赖（ADR-003/027），
 //! 两处宽度表只服务各自的排版，合并会引入跨前端依赖。
 
 use std::io::IsTerminal;
 
+use whcode_domain::design_tokens::{Emphasis, TypeRole};
 use whcode_domain::strip_terminal_controls;
 
 /// 标签列宽（显示列；CJK 记 2 列）。
@@ -82,12 +84,18 @@ impl Styler {
         self.rtl
     }
 
-    /// 粗体（仅强调开启时加转义；文本原样返回）。
-    fn bold(self, text: &str) -> String {
-        if self.emphasis {
-            format!("\x1b[1m{text}\x1b[0m")
-        } else {
-            text.to_string()
+    /// 按排版角色的终端强调档套 ANSI 字重（REC-001 四端消费；ADR-041 仅字重、不加颜色）。
+    ///
+    /// 强调档来自 [`TypeRole::terminal_emphasis`]：强调 → 粗体（SGR 1）、
+    /// 弱化 → 变暗（SGR 2）、常规 → 原样；未启用强调时一律原样。
+    fn styled_emphasis(self, emphasis: Emphasis, text: &str) -> String {
+        if !self.emphasis {
+            return text.to_string();
+        }
+        match emphasis {
+            Emphasis::Strong => format!("\x1b[1m{text}\x1b[0m"),
+            Emphasis::Muted => format!("\x1b[2m{text}\x1b[0m"),
+            Emphasis::Normal => text.to_string(),
         }
     }
 
@@ -99,7 +107,10 @@ impl Styler {
         let mut lines: Vec<String> = Vec::with_capacity(rows.len() + usize::from(title.is_some()));
         if let Some(title) = title {
             // 内容先剥离终端控制字符再加样式（样式只由本模块生成，内容永不携带）。
-            lines.push(self.bold(&strip_terminal_controls(title)));
+            lines.push(self.styled_emphasis(
+                TypeRole::Xl.terminal_emphasis(),
+                &strip_terminal_controls(title),
+            ));
         }
         for (label, value) in rows {
             let label = strip_terminal_controls(label);
@@ -162,7 +173,10 @@ impl Styler {
         let widths_ordered: Vec<usize> = order.iter().map(|index| widths[*index]).collect();
         let mut lines: Vec<String> = Vec::with_capacity(rows.len() + 1);
         let header_cells: Vec<&str> = order.iter().map(|index| headers[*index].as_str()).collect();
-        lines.push(self.bold(&join_row(&header_cells, &widths_ordered)));
+        lines.push(self.styled_emphasis(
+            TypeRole::Xl.terminal_emphasis(),
+            &join_row(&header_cells, &widths_ordered),
+        ));
         for row in rows {
             let cells: Vec<&str> = order
                 .iter()
@@ -244,7 +258,7 @@ fn pad_right(text: &str, width: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{LABEL_WIDTH, Styler, display_width, emphasis_allowed};
+    use super::{Emphasis, LABEL_WIDTH, Styler, TypeRole, display_width, emphasis_allowed};
 
     /// 记录对齐：CJK 标签按显示列补齐到标签列宽（不是按字节或字符数）。
     #[test]
@@ -284,6 +298,33 @@ mod tests {
             "不得输出背景色（40—47/100—107）"
         );
         assert!(!emphasis.contains('\r'), "不得输出游标定位序列");
+    }
+
+    /// REC-001 四端消费：强调档取自 `design_tokens::TypeRole::terminal_emphasis`，
+    /// 三档映射到 SGR 字重（强调＝粗体 1、弱化＝变暗 2、常规＝无转义）；
+    /// 未启用强调时三档一律原样。
+    #[test]
+    fn emphasis_mapping_follows_design_tokens_roles() {
+        let styler = Styler::with_emphasis(true);
+        let strong = styler.styled_emphasis(TypeRole::Xl.terminal_emphasis(), "标题");
+        assert_eq!(strong, "\u{1b}[1m标题\u{1b}[0m");
+        let muted = styler.styled_emphasis(TypeRole::Sm.terminal_emphasis(), "注脚");
+        assert_eq!(muted, "\u{1b}[2m注脚\u{1b}[0m");
+        let normal = styler.styled_emphasis(TypeRole::Base.terminal_emphasis(), "正文");
+        assert_eq!(normal, "正文", "常规档不加转义");
+        assert_eq!(
+            TypeRole::Xl.terminal_emphasis(),
+            Emphasis::Strong,
+            "标题角色为强调档"
+        );
+        // 未启用强调（管道／NO_COLOR／TERM=dumb／--json）时三档一律原样。
+        let plain = Styler::plain();
+        for role in [TypeRole::Xl, TypeRole::Base, TypeRole::Sm] {
+            assert_eq!(
+                plain.styled_emphasis(role.terminal_emphasis(), "文本"),
+                "文本"
+            );
+        }
     }
 
     /// 表格：CJK 单元格按显示列对齐，最后一列不补尾随空格。
