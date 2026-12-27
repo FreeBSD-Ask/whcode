@@ -173,17 +173,25 @@ impl Secret {
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum AuthScheme {
     /// `Authorization: Bearer <key>`。
-    Bearer { credential: CredentialRef },
+    Bearer {
+        /// 凭据引用（按请求求值，不驻留密钥明文）。
+        credential: CredentialRef,
+    },
     /// 自定义头（Azure `api-key`、Anthropic `x-api-key`、Gemini `x-goog-api-key`）。
     Header {
+        /// 头名称。
         name: String,
+        /// 值前缀（如 `Bearer `；缺省为空）。
         #[serde(default)]
         prefix: String,
+        /// 凭据引用（按请求求值，不驻留密钥明文）。
         credential: CredentialRef,
     },
     /// 查询参数（Gemini `key`）。
     Query {
+        /// 查询参数名。
         name: String,
+        /// 凭据引用（按请求求值，不驻留密钥明文）。
         credential: CredentialRef,
     },
     /// 无鉴权（Ollama 本地）。

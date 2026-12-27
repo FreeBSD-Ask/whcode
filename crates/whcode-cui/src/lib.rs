@@ -18,6 +18,8 @@
 //! clap 命令树属 M5（T084）；`--json` 信封与退出码属 T085；破坏性命令
 //! dry-run/确认属 T086。
 
+#![warn(missing_docs)]
+
 pub mod cli;
 pub mod confirm;
 pub mod context_cmd;

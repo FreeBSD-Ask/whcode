@@ -20,6 +20,8 @@
 //! （事件由调用方经存储写者落库）；异步执行必须有取消语义，桩 Provider 的取消在
 //! 下一个 chunk 之前生效（§8.4）。
 
+#![warn(missing_docs)]
+
 pub mod correlation;
 pub mod http;
 pub mod metering;

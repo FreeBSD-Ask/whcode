@@ -47,7 +47,10 @@ pub enum RouteOutcome {
     /// 已入队。
     Queued,
     /// 为接纳本事件丢弃了 `dropped_now` 条展示事件。
-    Merged { dropped_now: usize },
+    Merged {
+        /// 本帧接纳时丢弃的展示事件条数。
+        dropped_now: usize,
+    },
 }
 
 /// 双队列事件路由器（关键/展示分离，有界，ADR-006）。

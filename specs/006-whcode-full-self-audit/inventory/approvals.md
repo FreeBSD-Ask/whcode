@@ -96,6 +96,11 @@
   `MAX_LIST_LIMIT`／`list_sessions`、`PromptSnapshotRow` 四字段、`search_messages`）。共
   **9／15 个 lib crate** 启用；`clippy --all-targets -D warnings` 零告警。剩余：gui（2，待并行拆分
   提交后处理）、llm（14）、cui（15）、domain（27）、app（122）、ssh（171）。
+- **SA-011 第二批（2026-12-28）**：whcode-llm 补 14 处字段文档（`DecodeOutcome`／`AuthScheme`／
+  `RouteOutcome`）并启用 lint；whcode-cui 补 `Command` 树 15 个子命令字段文档并启用 lint；
+  `clippy --all-targets -D warnings` 零告警。**累计 11／15 个 lib crate 启用**
+  （web/lsp/tui/platform/speckit/runtime/mcp/tools/store/llm/cui）；剩余 gui（2，待并行拆分）、
+  domain（27）、app（122）、ssh（171）。
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。

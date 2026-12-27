@@ -103,8 +103,12 @@
   （`MAX_WALK_DIRS`）；2＝gui（并行会话拆分中，暂不动）；6＝store；14＝llm；15＝cui；27＝domain；
   122＝app；171＝ssh。**已落地批次一**：web／lsp／tui／platform／speckit／runtime 六个 0 告警 crate
   直接加 `#![warn(missing_docs)]`；mcp／tools／store 补齐 10 处文档后加同一 lint（共 9 个 crate）；
-  `cargo clippy --all-targets -D warnings` 全绿。其余 crate（gui 待并行拆分落地，llm／cui／domain／app／ssh）
+  `cargo clippy --all-targets -D warnings` 全绿。其余 crate（gui 待并行拆分落地，domain／app／ssh）
   按后续批次补文档。
+- **已落地批次二（2026-12-28）**：whcode-llm 补齐 `DecodeOutcome`／`AuthScheme`／
+  `RouteOutcome` 共 14 处字段文档后加 `#![warn(missing_docs)]`；whcode-cui 补齐 `Command`
+  树 15 个子命令字段文档后加同一 lint；`clippy --all-targets -D warnings` 零告警。
+  **累计 11／15 个 lib crate 启用**；剩余 gui（2，待并行拆分）、domain（27）、app（122）、ssh（171）。
 
 ## 6. SA-013 未完成 Check 收敛
 

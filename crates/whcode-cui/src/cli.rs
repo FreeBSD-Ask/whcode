@@ -40,44 +40,52 @@ pub struct Cli {
 pub enum Command {
     /// 会话生命周期（FR-101）。
     Session {
+        /// 会话子命令。
         #[command(subcommand)]
         command: SessionCommand,
     },
     /// 模型调用（FR-201；`llm run`／`llm cancel`，contracts/cui-cli.md §1）。
     Llm {
+        /// 模型子命令。
         #[command(subcommand)]
         command: LlmCommand,
     },
     /// MCP 工作区信任（2026-11-28，CWE-829）：工作区 `.whcode/mcp.json` 只有登记信任后
     /// 才允许启动其中的服务器命令。
     Mcp {
+        /// MCP 子命令。
         #[command(subcommand)]
         command: McpCommand,
     },
     /// 工作区配置信任（ADR-125，2026-12-08）：`profiles.json`／`.whcode/lsp.json`／
     /// `.whcode/webhooks.json`／`.whcode/shell.json` 由仓库作者控制，登记信任后才生效。
     Trust {
+        /// 信任子命令。
         #[command(subcommand)]
         command: TrustCommand,
     },
     /// Hook 生命周期与信任（T449／FR-820／ADR-114 修订）：默认拒绝，显式信任绑定定义
     /// 指纹，配置改动即回到待审批。
     Hook {
+        /// Hook 子命令。
         #[command(subcommand)]
         command: HookCommand,
     },
     /// 定时任务只读视图（T450／FR-821）：列出已配置的自动化任务及其运行态。
     Automation {
+        /// 定时任务子命令。
         #[command(subcommand)]
         command: AutomationCommand,
     },
     /// 子代理内置模型覆盖（T470／FR-840；用户级配置目录，工作区之外）。
     Subagent {
+        /// 子代理覆盖子命令。
         #[command(subcommand)]
         command: SubagentCommand,
     },
     /// 远程项目注册表（T467／ADR-127；用户级配置目录，工作区之外）。
     Remote {
+        /// 远程项目子命令。
         #[command(subcommand)]
         command: RemoteCommand,
     },
@@ -92,26 +100,31 @@ pub enum Command {
     },
     /// 任务查询与控制（FR-401/408）。
     Task {
+        /// 任务子命令。
         #[command(subcommand)]
         command: TaskCommand,
     },
     /// 上下文预算视图（FR-105/108；contracts/cui-cli.md §1）。
     Context {
+        /// 上下文子命令。
         #[command(subcommand)]
         command: ContextCommand,
     },
     /// 事件查询与导出（FR-202/205）。
     Events {
+        /// 事件子命令。
         #[command(subcommand)]
         command: EventsCommand,
     },
     /// 数据库维护与清理（FR-507—510）。
     Db {
+        /// 数据库维护子命令。
         #[command(subcommand)]
         command: DbCommand,
     },
     /// 内置字体安装与终端声明检测（FR-717；本机资源命令，不触库、无工作区）。
     Font {
+        /// 字体子命令。
         #[command(subcommand)]
         command: FontCommand,
     },
@@ -129,6 +142,7 @@ pub enum Command {
     },
     /// 出站 webhook（P6.4／FR-788／ADR-079）：状态查询与显式投递。
     Webhook {
+        /// Webhook 子命令。
         #[command(subcommand)]
         command: WebhookCommand,
     },
@@ -226,6 +240,7 @@ pub enum LlmCommand {
     ///
     /// 授权事实来自用户级清单（ADR-135）；规则管理写 `PermissionChange` 审计。
     Rules {
+        /// 审批规则子命令。
         #[command(subcommand)]
         command: RulesCommand,
     },

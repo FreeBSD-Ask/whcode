@@ -22,19 +22,25 @@ pub enum DecodeOutcome {
     Empty,
     /// 正文增量（可携带流式工具调用片段；ADR-088）。
     Delta {
+        /// 正文增量文本。
         text: String,
         /// 本帧的工具调用片段（按供应商线格式归一；无则空）。
         tool_fragments: Vec<ToolCallFragment>,
     },
     /// 终止（含归一原因与供应商用量）。
     Finish {
+        /// 归一化的终止原因。
         reason: String,
+        /// 供应商回报的用量（未提供为空）。
         usage: Option<Usage>,
     },
     /// 增量 + 终止（Ollama 最后一帧同帧携带正文与 done）。
     DeltaAndFinish {
+        /// 正文增量文本。
         text: String,
+        /// 归一化的终止原因。
         reason: String,
+        /// 供应商回报的用量（未提供为空）。
         usage: Option<Usage>,
         /// 本帧的工具调用片段（ADR-088）。
         tool_fragments: Vec<ToolCallFragment>,
@@ -42,7 +48,10 @@ pub enum DecodeOutcome {
     /// 未知事件：跳过但**必须计数**并留完整性标记（FR-206／FR-208；经传输快照暴露）。
     Unknown,
     /// 协议错误事件（SSE `error` 事件等）：转为结构化错误，不得静默。
-    Error { message: String },
+    Error {
+        /// 协议错误消息（不回显凭据，供结构化错误回传）。
+        message: String,
+    },
 }
 
 /// 流式工具调用增量片段（ADR-088／FR-797）：OpenAI `delta.tool_calls` 按 index
