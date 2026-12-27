@@ -208,20 +208,32 @@
   `generate --apply` 重出矩阵；004 `counts`（40／40）、`traceability`、`coherence pre`
   均绿。独立用量面板与配额仍未做，故 state 保持 `部分`。
 
-### ZR-010 候选重开取证（2026-12-27，两面均维持原判）
+### ZR-010 候选重开取证（2026-12-27）
 
-- **z.M.117（浏览器扩展 backend 与本地 HTML 预览，现判 `缺`）**：上游证据确认
-  `local/zcode-src/packages/desktop/src/main/browserView/`（browserGuestManager 等）与
-  `browser-local-preview/index.ts` 使用 BrowserView／WebContentsView；本仓无等价面，
-  `缺` 判成立。其 `target` 已写明“登记不排期：仅设备浏览器 backend”（不违 ADR-026 原生
-  GUI 铁律），故**维持 `缺`**，无重开依据。
+- **z.M.117（浏览器扩展 backend 与本地 HTML 预览）**：005 取证结论为“维持缺”；随后 004 提交
+  `8c66485b` 按 LIC-007 改判 `有意差异`（LIC-007 早已定义该面：不做设备浏览器 backend、本机 HTML
+  只返回源码不渲染，矩阵此前标“缺”与许可证登记矛盾；四端锚点指向 `whcode_app::preview` 文本直显
+  与系统应用委托）。终态：`有意差异`（LIC-007）。
 - **z.N.093（凭据静态加密，现判 `有意差异`，LIC-009）**：上游仓库检索 `keytar`／
   `keychain`／`DPAPI`／`credentialStore` 只见 `packages/desktop/src/main/chromeCredentialManager.ts`
   ——读的是 **Chrome cookie 导入**的系统凭据，不是自身 API 凭据静态加密；“上游 SQLite
   加密方案”仍 `[待验证]`，重开依据不足，**维持 `有意差异`**；复审触发仍为“凭据存储 ADR
   修订”（ADR-040）。
-- **纪律**：004 台账与矩阵未改（未达重开依据）；若后续上游出现明确加密方案或浏览器
-  backend 转为排期，按 004 流程逐面申请。
+- **z.O.098（Docker／WSL 后端）**：与平台范围铁律冲突，**维持 `有意差异`**（LIC-010）。
+
+### ZR-010 补登六面（2026-12-27，用户逐面批准）
+
+- **范围**：005 §7／REC-011 补登六面入 004 矩阵（143→149 行、四端 572→596 格）。
+- **六面**：1 数据与可观测性 `z.L.058`（部分）；2 工程基础设施三群 `z.P.107`（部分）；
+  3 Office 与 Computer Use 孵化 `z.M.137`（有意差异）；4 浏览器运行时 `z.B.013`（有意差异）；
+  5 客户端平台 `z.M.138`（部分）；6 账户与权益 `z.K.126`（有意差异，LIC-003）。
+- **许可证**：新增 LIC-016（Office 与 Computer Use 孵化）、LIC-017（浏览器运行时）；
+  并补 LIC-018（OAuth 头像流程，既有缺行修复）与 LIC-019（账户与权益）。
+- **004 账本**：新增 ZA-041／ZC-041（41 任务／41 Check），更新 disposition-proposal 六行
+  （已批准 2026-12-27）、`ui-surface-registry.toml`、`zcode4-ui-parity.md`（再生）、
+  `ui-difference-licenses.md` 与 004 spec／plan 现行行数口径。
+- **门禁**：`ui-matrix check`（surfaces=149 capabilities=86 licenses=19）、`whcode4_parity`、
+  `counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004` 通过。
 
 ### REC-001 增量一：排版角色表（2026-12-27）
 

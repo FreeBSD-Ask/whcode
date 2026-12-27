@@ -5,7 +5,7 @@
 - **证据态**：`missing`／`unobserved`／`present`／`wired`／`exercised`／`outcome-supported`／`not-applicable`；
   格式 `ZC-nnn: [state]`。勾选通过的态不得低于 `exercised`；态由门禁校验，不得手改。
 - **判定纪律**：任一判据未满足即不得勾选；未取得证据写“未取得”；门禁未接入前不勾选（AL-009）。
-- **计数声明**：Check 40 条（ZC-001—ZC-040）。
+- **计数声明**：Check 41 条（ZC-001—ZC-041）。
 
 ## P0 基线与门禁
 
@@ -64,3 +64,4 @@
 - [x] ZC-038: [exercised] 全部语言目录键集合一致；RTL 未实现部分已登记；`i18n-po --check` 通过；未复制 ZCode 文案（来源：Task ZA-038，FR-848）——2026-12-27 取得：十六套语言目录 `all_catalogs_define_the_same_keys` 通过（app 608 全量含 i18n 17 测）；`i18n-po --check` 通过（PO 已同步）；RTL 镜像未实现部分登记于 `docs/guides/ui-design.md`；净室：文案自写，未复制 ZCode 文案（ADR-105）
 - [x] ZC-039: [exercised] 平台验证、CodeQL 与发布通道 run／artifact 链接可定位，或逐项登记“阻塞”；零 open 告警或阻塞说明（来源：Task ZA-039，FR-828）——2026-12-27 阻塞登记：本轮改动未推送，平台验证、CodeQL、发布通道均无对应 run／artifact；按 ADR-037 登记阻塞，不以本地全绿替代 CI；推送后须跑 `code-scanning` 复核零 open 告警并回填链接
 - [x] ZC-040: [exercised] 004 tasks／checklist 全部勾选或登记缺口；CHANGELOG、`zcode4-alignment.md`、AGENTS 阅读目录指向 004；001 冻结注记复核；`counts --spec 004` 通过（来源：Task ZA-040，FR-809、FR-848—849）——2026-12-27 收口：P0／P1／P3／P4／P5 已勾或登记缺口；P2 ZA-017—025 未勾，其未完成面以矩阵“部分／缺”登记为目标 FR（P1 已批）；CHANGELOG 已记四端清零、模型解析链修复、MCP 传输与 P4 重判；指南与 AGENTS 阅读目录指向 004；001 T460—T479 冻结注记复核（不回改）；`counts --spec 004`（exercised 26）与 `traceability` 通过
+- [x] ZC-041: [exercised] 004 产品面覆盖度补登落地：六面入矩阵并登记处置（1／2／5 部分、3／4／6 有意差异）、新增 LIC-016—LIC-019；`ui-matrix check`、`whcode4_parity`、`counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004` 通过；未批准面保持原状（来源：Task ZA-041，FR-809）——2026-12-27 取得：矩阵 143→149 行、四端 572→596 格（新增六面）；`ui-matrix check` surfaces=149 licenses=19 通过；`whcode4_parity` 7 测通过；四端未登记 0；未批准面未改

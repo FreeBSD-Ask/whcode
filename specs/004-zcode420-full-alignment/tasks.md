@@ -11,7 +11,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 
 **编号**：`ZA-nnn` 为本变更任务；`ZC-nnn` 为检查点；两者一一对应（ZA-nnn ↔ ZC-nnn）。
 
-**计数声明**：任务 40 条（ZA-001—ZA-040）；Check 40 条（ZC-001—ZC-040）。
+**计数声明**：任务 41 条（ZA-001—ZA-041）；Check 41 条（ZC-001—ZC-041）。
 
 ## 全局执行前置：知难行易（任务认知卡）
 
@@ -526,6 +526,20 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   `docs/guides/zcode4-alignment.md` 与 AGENTS 阅读目录指向 004；001 T460—T479 冻结注记
   复核（不回改）；`counts --spec 004`（exercised 26、无断链）通过。
   （任务认知卡：方向＝结束时有单一事实源；目标＝账本与文档一致；判据＝门禁＋互链；非目标＝不删除历史记录）
+
+- [x] ZA-041（FR-809）004 产品面覆盖度补登（005 ZR-010／REC-011）：按 2026-12-27 用户批准补入六面
+  并登记处置（数据与可观测性、工程基础设施三群、客户端平台为部分；Office 与 Computer Use 孵化、
+  浏览器运行时、账户与权益为有意差异）；新增 LIC-016／LIC-017（另补 LIC-018 OAuth 头像流程既有缺行、
+  LIC-019 账户与权益）；未批准面保持原状。
+  **落点**：`docs/matrices/ui-surface-registry.toml`、`ui-difference-licenses.md`、
+  `zcode4-ui-parity.md`、`inventory/disposition-proposal.md`。
+  **验收形态**：`ui-matrix check` 与 `whcode4_parity` 通过；004 门禁通过；每面有批准记录。
+  **状态（2026-12-27）：完成**——矩阵 143→149 行、四端 572→596 格；六面入 registry
+  （z.L.058／z.P.107／z.M.137／z.B.013／z.M.138／z.K.126）；LIC-016（Office 与 Computer Use 孵化）、
+  LIC-017（浏览器运行时）、LIC-018（OAuth 头像流程，补既有缺行）、LIC-019（账户与权益）；
+  disposition-proposal.md 增 6 行（已批准 2026-12-27）；md 由 `ui-matrix generate --apply` 再生；
+  `ui-matrix check`（surfaces=149 licenses=19）与 `whcode4_parity` 7 测通过。
+  （任务认知卡：方向＝按已批准补登改矩阵；目标＝覆盖度补齐有据；判据＝004 门禁＋批准记录；非目标＝不改未批准面）
 
 ## 依赖与顺序
 
