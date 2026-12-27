@@ -96,7 +96,7 @@
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 |  | LIC-003 | 无 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 | 有意差异 |
 | M 前端 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | 部分 | 不适用 | 不适用 | 部分 | 不适用 | gui: GUI side pane 变窄自动收起已落（`apply_window_size`：只在变窄时、对话区 <480 px 收起容器且保留标签与内容、不自动恢复）。缺：拖拽调整宽度（侧栏与 side pane 仍固定）、sidebar 的 360 px 收起规则（GUI 无侧栏开合状态） | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 布局规范变化 | 对齐 |
 | M 前端 | 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | 部分 | 不适用 | 部分 | 已对齐 | 部分 | tui: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表；gui: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表；web: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表 | 无 | B-V7-MIGRATE | FR-815／T444／Check 516 | 快捷键规范变化 | 对齐 |
-| M 前端 | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`docs/ui/windows-caption-menu-button.md` | 缺 | 缺 | 缺 | 缺 | 缺 |  | 无 | 无 | FR-814／T443／Check 515 | 窗口外壳规范变化 | 对齐 |
+| M 前端 | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`docs/ui/windows-caption-menu-button.md` | 部分 | 不适用 | 不适用 | 部分 | 不适用 | gui: GUI 工作区顶栏右侧“菜单”按钮＋主菜单覆盖层（`caption_menu_button`／`caption_menu_overlay`；分组：新建会话／在文件资源管理器中打开工作区 → 设置／导出事件 → 退出／关闭窗口；命令面板已有动作复用其 Effect，主菜单专属动作 `workspace.open`／`window.close` 显式分派；Esc／背景点击关闭；`gui.caption.*` 16 套目录）；无边框自绘标题栏、系统菜单按钮贴原生窗控与 DWM 圆角状态未做 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 窗口外壳规范变化 | 对齐 |
 | M 前端 | 虚拟滚动与回到底部 | `docs/ui/chat-virtual-scroll.md`、`docs/ui/chat-scroll-bottom-pinning.md` | 部分 | 不适用 | 部分 | 部分 | 部分 | tui: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder`；gui: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder`；web: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder` | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 滚动模型变化 | 对齐 |
 | M 前端 | 消息操作（重试／分叉／编辑重跑） | `docs/ui/chat-user-message-retry.md`、`docs/chat/assistant-latest-part-actions.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 分叉有（`session fork`）；消息编辑重跑与重试缺；tui: 分叉有（`F` 键）；消息编辑重跑与重试缺；gui: 分叉有（`OpMode::SessionFork`）；编辑重跑 `edit_submit`；消息重试缺；web: 分叉有（`POST /api/sessions/fork`）；编辑重发 `POST /api/chat/edit`；消息重试缺 | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 消息动作语义变化 | 对齐 |
 | M 前端 | 流式 markdown 与代码块 | `docs/chat/assistant-streaming-text-rendering.md` | 部分 | 不适用 | 部分 | 已对齐 | 已对齐 | tui: GUI `md_project` 与 Web `markdown.js` 同一最小集（标题／列表／代码围栏／行内码）；TUI 纯文本转写；gui: GUI `md_project` 与 Web `markdown.js` 同一最小集（标题／列表／代码围栏／行内码）；TUI 纯文本转写；web: GUI `md_project` 与 Web `markdown.js` 同一最小集（标题／列表／代码围栏／行内码）；TUI 纯文本转写 | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 渲染规范变化 | 对齐 |
@@ -188,8 +188,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 50、部分 80、缺 4、有意差异 15。
-- 四端单元共 596 格：已对齐 189、部分 184、缺 10、有意差异 53、未登记 0、不适用 160。
+- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 50、部分 81、缺 3、有意差异 15。
+- 四端单元共 596 格：已对齐 189、部分 185、缺 6、有意差异 53、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
