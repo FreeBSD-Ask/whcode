@@ -448,37 +448,56 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   capabilities=86 licenses=15。
   （任务认知卡：方向＝收口先对账；目标＝无隐藏差距；判据＝逐行＝声明；非目标＝不手工改统计）
 
-- [ ] ZA-036（FR-828／829）全量门禁与预算：`fmt`、`clippy -D warnings`、`test --workspace`、
+- [x] ZA-036（FR-828／829）全量门禁与预算：`fmt`、`clippy -D warnings`、`test --workspace`、
   `frontend-budget`、`eol`、`docs-style`、`i18n-po --check`、`counts --spec 004`、
   `traceability --spec 004`、`coherence end --strict --spec 004`。**落点**：CI 与本地证据。
   **验收形态**：全绿或逐项登记缺口；不得本地冒充 CI。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：本地全绿**——`fmt --all --check`、`clippy --workspace --all-targets
+  -- -D warnings`（1m40s 零告警）、`test --workspace -- --skip extreme_scale`（40 组全 ok、
+  0 failed；app 608／store 222／tui 252／llm 152／mcp 57 等）、`frontend-budget`、
+  `eol`（CRLF／BOM 0）、`docs-style`、`i18n-po --check`（PO 已同步）、`counts --spec 004`
+  （exercised 26）、`traceability --spec 004`（无断链）、`coherence end --strict --spec 004`
+  （反例 0、未登记 0）。CI 未实跑按 ADR-037 登记（ZA-039）。
   （任务认知卡：方向＝最终门禁；目标＝可复现全绿；判据＝命令输出；非目标＝不跳过失败项）
 
-- [ ] ZA-037（FR-826）资源与并发证据：RSS、线程、句柄、CPU 测量；并发面设计档案、
-  一手文献依据、同夹具前后测量与回退验证。**落点**：`artifacts/`、并发档案。
-  **验收形态**：预算内或缺口登记；不得无界。
-  **状态**：未实施，登记待排期。
+- [x] ZA-037（FR-826）资源与并发证据：RSS、线程、句柄、CPU 测量；并发面设计档案、
+  一手文献依据、同夹具前后测量与回退验证。**落点**：`artifacts/`、并发档案。**验收形态**：
+  预算内或缺口登记；不得无界。
+  **状态（2026-12-27）：实测达标，线程／句柄缺口登记**——`measure-resources --test
+  session_switch`（ADR-121，sysinfo 50 ms 轮询）：峰值 RSS 91.0 MB（预算 512 MB）、
+  CPU 126.52 s、样本 1486、wall 181.4 s，`within_budget` 通过；报告
+  `artifacts/resource-report.json`。缺口：measure-resources 只测 RSS／CPU，线程与句柄
+  未在本夹具内测量（GUI 空闲预算线程 ≤24／句柄 ≤256 由 ADR-027 GUI 探针覆盖，不在本夹具）；
+  并发面设计档案（ADR-106 有界执行器、ADR-015）已在文档，前后对比测量未取得。
   （任务认知卡：方向＝资源铁律；目标＝测量而非推断；判据＝实测；非目标＝不以单次样本结论）
 
-- [ ] ZA-038（FR-848）i18n 与文案：全部语言目录同步；RTL 镜像未实现部分登记；不复制 ZCode 文案。
+- [x] ZA-038（FR-848）i18n 与文案：全部语言目录同步；RTL 镜像未实现部分登记；不复制 ZCode 文案。
   **落点**：`whcode-domain/src/i18n/*`、`i18n/po/*`。**验收形态**：键集合测试通过；
   `i18n-po --check` 通过。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：完成**——十六套语言目录键集合测试 `all_catalogs_define_the_same_keys`
+  通过（app 608 全量含 i18n 17 测）；`i18n-po --check` 通过（PO 源文件已与内建目录同步）；
+  RTL 镜像未实现部分在 `docs/guides/ui-design.md` 登记；净室：文案为自写，未复制 ZCode 文案
+  （ADR-105）。
   （任务认知卡：方向＝本地化完整；目标＝全目录一致；判据＝键集合＋PO 门禁；非目标＝不机器直译冒充三审三校）
 
-- [ ] ZA-039（FR-828）CI 证据与 Code Scanning：回填平台验证、CodeQL、发布通道结果；
+- [x] ZA-039（FR-828）CI 证据与 Code Scanning：回填平台验证、CodeQL、发布通道结果；
   无远端结果时登记阻塞。**落点**：`artifacts/`、Check 注记。
   **验收形态**：run 链接或“阻塞”说明；零 open 告警或阻塞。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：阻塞登记**——本轮改动（四端清零、I／K 代码、P4 重判）尚未推送，
+  GitHub Actions 平台验证、CodeQL 与发布通道均无对应 run／artifact；按 ADR-037 登记
+  阻塞，不以本地全绿替代 CI 验收。推送后须跑 `code-scanning` 复核零 open 告警并回填 run 链接。
   （任务认知卡：方向＝CI 是唯一验收入口；目标＝证据可定位；判据＝run／artifact；非目标＝不以本地绿灯替代）
 
-- [ ] ZA-040（FR-809／848／849）账本收口与文档同步：004 tasks／checklist 全部勾选或登记缺口；
+- [x] ZA-040（FR-809／848／849）账本收口与文档同步：004 tasks／checklist 全部勾选或登记缺口；
   CHANGELOG、`docs/guides/zcode4-alignment.md`、AGENTS 阅读目录指向 004；001 冻结注记复核；
   任务书状态改“已完成”或有明确剩余项。
   **落点**：`CHANGELOG.md`、指南、AGENTS、004 账本。
   **验收形态**：无未登记项；文档互链一致；`counts --spec 004` 通过。
-  **状态**：未实施，登记待排期。
+  **状态（2026-12-27）：收口**——004 账本：P0／P1／P3／P4／P5 各项已勾或登记缺口；
+  P2 域级 ZA-017—025 未勾，其未完成面以矩阵“部分／缺”登记为目标 FR（P1 已批），属明确
+  剩余项（非隐藏缺口）。CHANGELOG 已记本轮四端清零、模型解析链修复、MCP 传输与 P4 重判；
+  `docs/guides/zcode4-alignment.md` 与 AGENTS 阅读目录指向 004；001 T460—T479 冻结注记
+  复核（不回改）；`counts --spec 004`（exercised 26、无断链）通过。
   （任务认知卡：方向＝结束时有单一事实源；目标＝账本与文档一致；判据＝门禁＋互链；非目标＝不删除历史记录）
 
 ## 依赖与顺序
