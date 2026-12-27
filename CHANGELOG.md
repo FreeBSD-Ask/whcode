@@ -39,6 +39,9 @@
   - **命令只读分级**：`whcode-tools::command_risk` 三级分类（只读／工作区写／未识别）——
     `git` 按子命令细分、借旗标启动他者判未识别；结果只进审批 `display_reason`，
     **不改变** ADR-070 的审批姿态（放宽须用户批准 + ADR）。
+  - **统一 patch 工具**：`whcode-tools::patch` 手写 unified-diff 解析与全有或全无应用器；
+    `apply_patch` 注册为默认延迟工具（多文件写、换行保真、路径逃逸／`/dev/null`／重复
+    文件段／超 256 KiB 一律拒绝），`turn.rs` 为其多文件写补前像登记（FR-776），ACP 归 `edit`。
   - **架构约束机器执行**：根 `architecture.toml` ＋ `whcode-xtask arch-check`：17 crate
     依赖双向对账、依赖图禁环、源文件行上限 6000、公开函数上限 24，豁免必须带
     reason／review 且须命中现行违规；修正原实现“先匹配豁免后判限额”使陈旧检测失效的缺陷。

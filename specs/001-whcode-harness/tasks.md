@@ -1975,8 +1975,8 @@ trace_and_context 1）；fmt/clippy 零差异零告警；分层/布局/EOL/workf
   分支显式区分、达事件上限显式 truncated）。turn 端到端一项
   （`present_deliverables_records_facts_only_on_success`：成功落 1 条且载荷含规范化
   paths／count／`tool_call_id`，指向缺失文件的调用终态失败且不落事件；工作区复核与工具
-  共用 `entries_from_arguments` 同一口径）。默认注册表 8 件
-  （`default_registry_registers_eight_tools_without_conflict`），`catalogue_matches_
+  共用 `entries_from_arguments` 同一口径）。默认注册表 10 件
+  （`default_registry_registers_ten_tools_without_conflict`），`catalogue_matches_
   committed_doc` 逐字节通过（目录已重生成）。Web：
   `deliverables_route_reports_registered_files_and_empty_state`（未登记＝正确的空、登记后
   返回路径与 `tool_call_id`、缺 session 参数 400、缺失会话 404）；frontend_parity 10/10；

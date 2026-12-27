@@ -164,6 +164,24 @@
   `eol`、`docs-style` 全绿；`t()` 签名（`t(key, fallback, args)`）已核对与新用法一致。
 - **未达成**：GUI／TUI 专属用量视图；004 `z.E.024` 的 `applies` 补登（留 ZR-010）。
 
+### REC-003 增量二：apply_patch 工具（2026-12-27，用户批准新增工具形态）
+
+- **落点**：`crates/whcode-tools/src/patch.rs`（新，解析＋应用＋19 项测试）、`lib.rs`、
+  `builtins.rs`（默认注册表 10 件）、`catalogue.rs` 与 `docs/guides/tool-catalogue.md`
+  （受校验产物重生成）、`snapshot.rs`／`turn.rs` 计数与延迟集合同步、`app/turn.rs`
+  前像目标抽取 `preimage_targets_for`（apply_patch 多文件写补前像，单测）、
+  `bin/acp.rs` `tool_kind` 归 `edit`（含断言）。
+- **口径**：严格裸 unified diff（`---`／`+++`／`@@`，git 扩展头拒绝）；同一文件重复段拒绝；
+  `/dev/null`、路径逃逸、非 UTF-8、超 256 KiB 一律拒绝；全有或全无（任一 hunk 不匹配即
+  不写盘）；换行风格按原文件保留；漂移查找 ±100 行。`apply_patch` 为延迟工具（非常驻）。
+- **证据（2026-12-27 主会话复核）**：`whcode-tools --lib` 116／`patch` 19、
+  `whcode-app --lib` 614（含 `preimage_targets_cover_apply_patch_files`）、
+  `whcode-bin --bins acp` 7 全绿；三 crate `clippy -D warnings` 零告警；`eol`、`docs-style`；
+  代理两次停滞（29 分钟零输出、无 cargo 进程）后由主会话接管收尾。
+- **未达成与登记**：投影 `FILE_WRITE_TOOLS` 未统计多路径（待多路径口径）；`module-design.md`
+  等历史“九件”文案未改（归 ZR-012 文档扫尾）；004 不需新增登记行（登记表只登记工具搜索
+  面，工具清单由 001 `tool-catalogue.md` 承载）；CI 未实跑。
+
 ## 未批准项
 
 - 无。P1 各批次在具体实施前仍须满足各自验收证据形态（见 `checklist.md` ZRC-007—012）。

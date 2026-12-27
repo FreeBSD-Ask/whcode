@@ -227,7 +227,7 @@ pub fn stop_reason(termination_reason: &str) -> &'static str {
 pub fn tool_kind(tool: &str) -> &'static str {
     match tool {
         "read_file" => "read",
-        "write_file" | "edit_file" => "edit",
+        "write_file" | "edit_file" | "apply_patch" => "edit",
         "shell" => "execute",
         "search_messages" | "lsp_definition" | "lsp_references" | "lsp_hover"
         | "lsp_diagnostics" => "search",
@@ -971,6 +971,7 @@ mod tests {
         }
         assert_eq!(tool_kind("read_file"), "read");
         assert_eq!(tool_kind("write_file"), "edit");
+        assert_eq!(tool_kind("apply_patch"), "edit");
         assert_eq!(tool_kind("shell"), "execute");
         assert_eq!(tool_kind("lsp_definition"), "search");
         assert_eq!(tool_kind("mystery_tool"), "other");

@@ -233,8 +233,12 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   证据：`command_risk` 7 项单测（只读、写、git 读写分离、借旗标启动、控制结构、未知程序、
   静态文案不回显）；`whcode-app` 606 项单测全绿（含新测试：展示提示进入 `approval_asked`
   审计且不改变应答结果）；两 crate `clippy -D warnings` 零告警。
-  待办：统一 patch 解析／应用器（与 edit-file 共用）为增量二；四端审批卡已渲染
-  `display_reason`，无需前端改动。
+  待办：四端审批卡已渲染 `display_reason`，无需前端改动。
+  增量二（2026-12-27，用户批准形态“新增 `apply_patch` 工具”）：`whcode-tools::patch`
+  手写 unified-diff 解析器与全有或全无应用器（多文件、漂移查找 100 行、换行保真、
+  拒绝 `/dev/null`／路径逃逸／重复文件段／非 UTF-8／超 256 KiB），`apply_patch` 注册为
+  默认延迟工具（副作用面工作区写）；`turn.rs` 为多文件写补前像登记（沿用 FR-776 口径，
+  解析失败零目标）；ACP `tool_kind` 归 `edit`。tools 116 项、app 614 项、bin 7 项测试全绿。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-004（ENG，P1）架构约束机器执行

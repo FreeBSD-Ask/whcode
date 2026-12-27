@@ -4,9 +4,21 @@
 > 重新生成：`WHCODE_UPDATE_TOOL_CATALOGUE=1 cargo test -p whcode-tools catalogue`。
 > 门禁：`cargo test -p whcode-tools catalogue`（渲染结果与文件逐字节比对）。
 
-manifest-fingerprint: fnv1a64:01568835a2e516e0
+manifest-fingerprint: fnv1a64:6b158b03a28fc4ea
 
-默认注册工具数：9（条件注册见后文；MCP 工具运行时装配，不计入本目录）。
+默认注册工具数：10（条件注册见后文；MCP 工具运行时装配，不计入本目录）。
+
+## apply_patch
+
+- 说明：Apply a unified diff to existing workspace text files; all-or-nothing, exact context match
+- 副作用：工作区写（修改文件内容）
+- 执行预算：未声明（不设上限）
+- 输出契约：未声明（纯文本输出，仍受统一截断上限）
+- 参数：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `patch` | string | 是 | 完整 unified diff（--- a/<path> / +++ b/<path> / @@ hunk；多文件多 hunk） |
 
 ## edit_file
 

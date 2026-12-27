@@ -2430,6 +2430,33 @@ fn handle_verify_goal(
     Ok(())
 }
 
+/// 前像目标路径（T289／FR-776）：写类工具执行前要抓前像的文件清单。
+///
+/// `write_file`／`edit_file` 取 `path`；`apply_patch`（REC-003 增量二）取 patch
+/// 规范化解析后的每个文件路径——解析失败返回空表（工具本身会以解析错误失败且
+/// 不写盘，这里不把解析错误改写成前像错误）。其它工具无前像。
+fn preimage_targets_for(tool: &str, arguments: &serde_json::Value) -> Vec<String> {
+    match tool {
+        whcode_tools::WRITE_FILE_TOOL | whcode_tools::EDIT_FILE_TOOL => {
+            let raw = arguments
+                .get("path")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default();
+            vec![raw.trim().to_string()]
+        }
+        whcode_tools::APPLY_PATCH_TOOL => {
+            let patch = arguments
+                .get("patch")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default();
+            whcode_tools::parse_patch(patch)
+                .map(|files| files.into_iter().map(|file| file.path).collect())
+                .unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// 工具输入哈希（三步登记的 input_hash；name + arguments 的 FNV 视图）。
 fn tool_input_hash(name: &str, arguments: &str) -> String {
     use std::hash::{Hash, Hasher};
@@ -3061,16 +3088,14 @@ fn execute_tool_call(
     // ── 文件前像抓取（T289／FR-776／ADR-068 决策 5）────────────────────
     // 抓取在执行**之前**（前像 = 改前内容）；登记在执行**成功之后**（见 Ok 分支）。
     // 抓取失败＝装配缺口，显式失败；新建文件 Absent、超限／非 UTF-8 显式跳过登记。
-    let preimage = if matches!(
-        tool_call.name.as_str(),
-        whcode_tools::WRITE_FILE_TOOL | whcode_tools::EDIT_FILE_TOOL
-    ) {
-        let raw = arguments
-            .get("path")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default();
-        match crate::preimage::capture(workspace, raw) {
-            Ok(capture) => Some((raw.trim().to_string(), capture)),
+    // apply_patch 是多文件写（REC-003 增量二）：目标路径取自 patch 的规范化解析结果，
+    // 任一文件抓取失败即整体不执行（与 write_file 同口径，fail-closed）。
+    let preimage_targets = preimage_targets_for(&tool_call.name, &arguments);
+    let mut preimages: Vec<(String, crate::preimage::PreimageCapture)> =
+        Vec::with_capacity(preimage_targets.len());
+    for path in &preimage_targets {
+        match crate::preimage::capture(workspace, path) {
+            Ok(capture) => preimages.push((path.clone(), capture)),
             Err(err) => {
                 // 已 mark_running：必须落终态，否则留“运行中”孤儿（信号链完备）。
                 if let Err(record_err) = record_result(
@@ -3100,9 +3125,7 @@ fn execute_tool_call(
                 );
             }
         }
-    } else {
-        None
-    };
+    }
     match tool.execute_with_deadline(workspace, &arguments, deadline) {
         Ok(output) => {
             // 输出契约（T269／FR-759）：schema 校验 → 模型面投影 → 统一截断。
@@ -3140,35 +3163,37 @@ fn execute_tool_call(
             let display_value = output.display_value();
             // 前像登记（T289／FR-776）：只在执行成功后落，且先于 Completed 终态——
             // 登记失败时该调用以 Failed 收口（文件改动已发生，不得伪装成“没写过”）。
-            if let Some((path, capture)) = preimage
-                && let Err(err) =
+            // apply_patch 逐文件登记（REC-003 增量二），任一失败同样收口为 Failed。
+            for (path, capture) in preimages {
+                if let Err(err) =
                     crate::preimage::record_after_success(conn, session, exec_id, &path, capture)
-            {
-                if let Err(record_err) = record_result(
-                    conn,
-                    exec_id,
-                    RuntimeExecutionStatus::Failed,
-                    None,
-                    None,
-                    now_ms,
-                ) {
+                {
+                    if let Err(record_err) = record_result(
+                        conn,
+                        exec_id,
+                        RuntimeExecutionStatus::Failed,
+                        None,
+                        None,
+                        now_ms,
+                    ) {
+                        return fail_code(
+                            RuntimeExecutionStatus::Failed,
+                            format!(
+                                "工具 {} 已执行，但前像登记失败（{path}）且终态登记失败：{err}；{record_err}；文件改动已保留",
+                                tool_call.name
+                            ),
+                            "preimage_record_failed",
+                        );
+                    }
                     return fail_code(
                         RuntimeExecutionStatus::Failed,
                         format!(
-                            "工具 {} 已执行，但前像登记失败且终态登记失败：{err}；{record_err}；文件改动已保留",
+                            "工具 {} 已执行，但前像登记失败（{path}）：{err}；文件改动已保留，该次调用不可恢复",
                             tool_call.name
                         ),
                         "preimage_record_failed",
                     );
                 }
-                return fail_code(
-                    RuntimeExecutionStatus::Failed,
-                    format!(
-                        "工具 {} 已执行，但前像登记失败：{err}；文件改动已保留，该次调用不可恢复",
-                        tool_call.name
-                    ),
-                    "preimage_record_failed",
-                );
             }
             if let Err(err) = record_result(
                 conn,
@@ -4904,6 +4929,40 @@ description: 指南
         }
     }
 
+    /// REC-003 增量二：apply_patch 的前像目标是 patch 里的每个文件（规范化后）；
+    /// 解析失败零目标（工具会显式失败且不写盘）；非写工具不受影响。
+    #[test]
+    fn preimage_targets_cover_apply_patch_files() {
+        let patch = "--- a/x.txt\n+++ b/x.txt\n@@ -1 +1 @@\n-a\n+b\n\
+                     --- a/dir/y.txt\n+++ b/dir/y.txt\n@@ -1 +1 @@\n-c\n+d\n";
+        assert_eq!(
+            preimage_targets_for(
+                whcode_tools::APPLY_PATCH_TOOL,
+                &serde_json::json!({"patch": patch})
+            ),
+            vec!["x.txt".to_string(), "dir/y.txt".to_string()]
+        );
+        assert!(
+            preimage_targets_for(
+                whcode_tools::APPLY_PATCH_TOOL,
+                &serde_json::json!({"patch": "garbage"})
+            )
+            .is_empty(),
+            "解析失败不得给出前像目标（工具随后显式失败且不写盘）"
+        );
+        assert_eq!(
+            preimage_targets_for(
+                whcode_tools::WRITE_FILE_TOOL,
+                &serde_json::json!({"path": " a.txt "})
+            ),
+            vec!["a.txt".to_string()]
+        );
+        assert!(
+            preimage_targets_for("shell", &serde_json::json!({"script": "ls"})).is_empty(),
+            "非写工具不得抓前像"
+        );
+    }
+
     /// T289／FR-776／ADR-068：写工具执行前抓前像、成功才登记；非法调用不登记且不留
     /// “运行中”孤儿；恢复后文件回到改前内容。
     #[test]
@@ -6375,7 +6434,11 @@ mod subagent_tests {
             !names.contains(&"todo_write"),
             "未发现的延迟工具不得带 schema：{names:?}"
         );
-        assert_eq!(snapshot.deferred_total(), 3, "默认注册表有 3 个延迟工具");
+        assert_eq!(
+            snapshot.deferred_total(),
+            4,
+            "默认注册表有 4 个延迟工具（apply_patch／todo_write／present_deliverables／plan_mode）"
+        );
         assert!(
             snapshot
                 .announced_names()

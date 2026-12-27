@@ -1,4 +1,4 @@
-//! # 内建工具六件套（FR-726、ADR-048 §2.2）
+//! # 内建工具六件套 ＋ `apply_patch`（FR-726、ADR-048 §2.2；REC-003 增量二）
 //!
 //! `read_file` / `write_file` / `edit_file` / `list_dir` / `glob` / `grep`——纯 `std::fs`
 //! 实现（无 cfg、无新依赖），全部有界：读 ≤ [`MAX_READ_BYTES`]、遍历目录数与结果条目
@@ -747,7 +747,8 @@ fn grep_file(
     }
 }
 
-/// 默认注册表：六件套全部注册（FR-725；供 whcode-app 装配）。
+/// 默认注册表：内建工具全部注册（六件套 ＋ `apply_patch`；FR-725、REC-003 增量二；
+/// 供 whcode-app 装配）。
 ///
 /// # Errors
 ///
@@ -757,6 +758,7 @@ pub fn default_registry() -> Result<crate::registry::ToolRegistry, WhError> {
     registry.register(std::sync::Arc::new(ReadFile))?;
     registry.register(std::sync::Arc::new(WriteFile))?;
     registry.register(std::sync::Arc::new(EditFile))?;
+    registry.register(std::sync::Arc::new(crate::patch::ApplyPatch))?;
     registry.register(std::sync::Arc::new(ListDir))?;
     registry.register(std::sync::Arc::new(Glob))?;
     registry.register(std::sync::Arc::new(Grep))?;
@@ -769,7 +771,7 @@ pub fn default_registry() -> Result<crate::registry::ToolRegistry, WhError> {
 /// 默认注册表 ＋ shell 工具（T290／FR-777／ADR-070）。
 ///
 /// 仅由装配根在**三条件同时满足**时调用（缺一不注册，FR-704 口径）：`.whcode/shell.json`
-/// 显式 opt-in、bash 可用探测通过、当前装配存在审批闸门。默认注册表恒为九件
+/// 显式 opt-in、bash 可用探测通过、当前装配存在审批闸门。默认注册表恒为十件
 /// （FR-704：未启用运行时不注册可执行工具）。
 ///
 /// # Errors
@@ -783,7 +785,7 @@ pub fn registry_with_shell(
 
 /// 默认注册表 ＋ 可选 shell 治理束 ＋ 可选 LSP 执行器（P5.3b／FR-783／ADR-078）。
 ///
-/// 两个参数都是 `None` 时等价于 [`default_registry`]（九件）。shell 的注册条件由调用方
+/// 两个参数都是 `None` 时等价于 [`default_registry`]（十件）。shell 的注册条件由调用方
 /// （装配根＋turn 的三条件）判定；LSP 只要配置了服务器即可注册——四个工具都是只读，
 /// 命令与参数来自用户配置文件，模型不能指定（与 shell 的审批口径不同）。
 ///
@@ -799,9 +801,9 @@ pub fn registry_with_shell_and_lsp(
 
 /// 默认注册表 ＋ 可选 shell ＋ 可选 LSP ＋ 可选技能读取口（P1.9／FR-791／ADR-053 修订）。
 ///
-/// 三个参数全为 `None` 时等价于 [`default_registry`]（九件）。技能工具只在绑定工作区时
+/// 三个参数全为 `None` 时等价于 [`default_registry`]（十件）。技能工具只在绑定工作区时
 /// 注册（读取范围受目录扫描白名单约束，见 [`crate::skill`]）；其注册不改变默认注册表，
-/// 因此 `docs/guides/tool-catalogue.md`（受校验产物）仍只描述九件静态工具。
+/// 因此 `docs/guides/tool-catalogue.md`（受校验产物）仍只描述十件静态工具。
 ///
 /// # Errors
 ///
@@ -921,7 +923,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    /// 组合装配（P5.3b）：九件默认 ＋ 可选 shell ＋ 四个 LSP 工具，互不冲突。
+    /// 组合装配（P5.3b）：十件默认 ＋ 可选 shell ＋ 四个 LSP 工具，互不冲突。
     #[test]
     fn registry_combines_shell_and_lsp_tools() {
         struct NullLsp;
@@ -937,12 +939,12 @@ mod tests {
             }
         }
 
-        let plain = registry_with_shell_and_lsp(None, None).expect("默认九件");
-        assert_eq!(plain.len(), 9);
+        let plain = registry_with_shell_and_lsp(None, None).expect("默认十件");
+        assert_eq!(plain.len(), 10);
 
         let with_lsp =
             registry_with_shell_and_lsp(None, Some(std::sync::Arc::new(NullLsp))).expect("加 LSP");
-        assert_eq!(with_lsp.len(), 13, "九件＋四个 LSP 工具");
+        assert_eq!(with_lsp.len(), 14, "十件＋四个 LSP 工具");
         for name in [
             crate::lsp::LSP_DEFINITION_TOOL,
             crate::lsp::LSP_REFERENCES_TOOL,
@@ -1075,13 +1077,14 @@ mod tests {
     }
 
     #[test]
-    fn default_registry_registers_nine_tools_without_conflict() {
+    fn default_registry_registers_ten_tools_without_conflict() {
         let registry = default_registry().expect("默认注册表");
-        assert_eq!(registry.len(), 9);
+        assert_eq!(registry.len(), 10);
         for name in [
             "read_file",
             "write_file",
             "edit_file",
+            "apply_patch",
             "list_dir",
             "glob",
             "grep",
@@ -1094,18 +1097,18 @@ mod tests {
         // FR-704／ADR-070 失效条件门禁：默认注册表不得出现 shell（进程执行只在
         // opt-in ＋ 探测通过 ＋ 有审批闸门的装配注册）。
         assert!(registry.get("shell").is_none(), "默认注册表不得含 shell");
-        assert_eq!(registry.provider_manifest().len(), 9);
+        assert_eq!(registry.provider_manifest().len(), 10);
     }
 
     #[test]
-    fn registry_with_shell_appends_tenth_tool() {
+    fn registry_with_shell_appends_shell_and_verify_goal() {
         let governance = std::sync::Arc::new(crate::shell::ShellGovernance {
             executor: std::sync::Arc::new(crate::shell::tests_support::NullExecutor),
             allowed_commands: Vec::new(),
         });
         let registry = registry_with_shell(governance).expect("带 shell 注册表");
-        // 9 默认 + shell + verify_goal（ADR-122：验证需 shell 治理，随 shell 一并注册）。
-        assert_eq!(registry.len(), 11);
+        // 10 默认 + shell + verify_goal（ADR-122：验证需 shell 治理，随 shell 一并注册）。
+        assert_eq!(registry.len(), 12);
         assert!(registry.get("shell").is_some(), "shell 应已注册");
         assert!(
             registry.get("verify_goal").is_some(),
@@ -1132,8 +1135,8 @@ mod tests {
         );
         assert_eq!(
             registry.len(),
-            13,
-            "9 默认＋shell＋verify_goal＋task_output＋task_stop"
+            14,
+            "10 默认＋shell＋verify_goal＋task_output＋task_stop"
         );
 
         let governance = std::sync::Arc::new(crate::shell::ShellGovernance {
@@ -1173,13 +1176,13 @@ mod tests {
             with.get("spawn_subagent").is_some(),
             "serve 装配应暴露 spawn_subagent"
         );
-        assert_eq!(with.len(), 10, "默认九件＋spawn_subagent");
+        assert_eq!(with.len(), 11, "默认十件＋spawn_subagent");
         let without = registry_with_turn_tools(None, None, None, false).expect("无子代理");
         assert!(
             without.get("spawn_subagent").is_none(),
             "无派发能力的端不得暴露 spawn_subagent"
         );
-        assert_eq!(without.len(), 9, "其余装配仍为默认九件");
+        assert_eq!(without.len(), 10, "其余装配仍为默认十件");
     }
 
     #[test]

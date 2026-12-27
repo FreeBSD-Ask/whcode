@@ -1,6 +1,7 @@
 //! # whcode-tools（ADR-048：P0-2 工具系统）
 //!
-//! 工具注册表、输入校验、工作区路径绑定与内建工具六件套（FR-725—726、FR-729）。
+//! 工具注册表、输入校验、工作区路径绑定与内建工具（六件套＋`apply_patch`；
+//! FR-725—726、FR-729、REC-003 增量二）。
 //!
 //! 分层边界（`test_layering`）：本 crate 只依赖 `whcode-domain`（叶子）；文件操作用
 //! `std::fs`（无平台条件编译，平台差异归 `whcode-platform`）；**不做持久化**——
@@ -15,6 +16,7 @@ pub mod builtins;
 pub mod catalogue;
 pub mod command_risk;
 pub mod lsp;
+pub mod patch;
 pub mod paths;
 pub mod plan;
 pub mod present;
@@ -40,6 +42,10 @@ pub use lsp::{
     DiagnosticView, LSP_DEFINITION_TOOL, LSP_DIAGNOSTICS_TOOL, LSP_HOVER_TOOL, LSP_REFERENCES_TOOL,
     LSP_TOOL_TIMEOUT_MS, LocationView, LspQueryExecutor, LspQueryKind, LspQueryOutcome,
     LspQueryRequest, LspQueryResult, LspTool,
+};
+pub use patch::{
+    APPLY_PATCH_TOOL, ApplyPatch, FilePatch, Hunk, HunkLine, HunkLineKind, MAX_HUNK_DRIFT,
+    MAX_PATCH_BYTES, parse_patch,
 };
 pub use paths::{ensure_within_workspace, resolve_in_workspace};
 pub use plan::{

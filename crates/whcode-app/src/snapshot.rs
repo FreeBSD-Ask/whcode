@@ -123,7 +123,7 @@ fn derive_context(
     }
     let estimated_tokens = compact_summary + conversation;
 
-    // 工具定义单列：默认九件注册表估算（快照不知道 turn 实际装配，故标注近似）。
+    // 工具定义单列：默认十件注册表估算（快照不知道 turn 实际装配，故标注近似）。
     let tool_schemas = whcode_tools::registry_with_optional_tools(None, None, None)
         .ok()
         .and_then(|registry| serde_json::to_string(&registry.provider_manifest()).ok())
@@ -151,12 +151,12 @@ fn derive_context(
         "budget": budget,
         "truncated": truncated,
         // ADR-098：组成分解。前三类之和严格等于 estimated_tokens；tool_schemas 为
-        // 默认九件注册表估算，不参与等式（turn 实际清单可能含 shell/LSP/技能/MCP）。
+        // 默认十件注册表估算，不参与等式（turn 实际清单可能含 shell/LSP/技能/MCP）。
         "breakdown": {
             "compact_summary": compact_summary,
             "conversation": conversation,
             "tool_schemas": tool_schemas,
-            "note": "tool_schemas 为默认九件注册表估算（turn 实际清单可能含 shell/LSP/技能/MCP，未计入）；system 提示在 turn 内组装、不落 messages 表，故不在本分解内",
+            "note": "tool_schemas 为默认十件注册表估算（turn 实际清单可能含 shell/LSP/技能/MCP，未计入）；system 提示在 turn 内组装、不落 messages 表，故不在本分解内",
         },
     });
     if truncated {
@@ -510,10 +510,10 @@ mod tests {
         );
         assert!(
             b["tool_schemas"].as_u64().expect("tools") > 0,
-            "默认九件注册表估算应大于 0"
+            "默认十件注册表估算应大于 0"
         );
         assert!(
-            b["note"].as_str().expect("note").contains("默认九件"),
+            b["note"].as_str().expect("note").contains("默认十件"),
             "工具侧必须标注为近似"
         );
     }
