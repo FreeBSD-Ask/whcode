@@ -112,3 +112,28 @@ provider 侧演进为原生“附件/资源”通道，复审本工具为薄适�
 上限、显式 opt-in、fail-closed 语义与测试判据全部不变。既有工作区的 `.zcode/*` 配置
 需手动迁移至 `.whcode/*`。历史正文、`research/zcode-comparison/` 与 `local/zcode-src`
 证据锚点保留原名不改写。
+
+## 修订记录（2026-12-27：skills-lock 只读校验，z.H.035）
+
+**触发**：004 对齐 z.H.035（技能锁与分发）经用户 2026-12-27 批准“本轮实现只读锁校验”。
+ADR-053 决策 2 原为“无锁文件”（ZCode skills-lock 无消费者是反面教材）；本修订给锁文件
+一个**只读**消费者，修复该反例，但不引入分发。
+
+**决策增量**：
+
+1. 新增 `whcode-app::skills::verify_skill_lock`：读工作区 `skills-lock.json`（v1；
+   64 KiB／64 条上限），逐条比对本地 `SKILL.md` 的 SHA-256；只读——不下载、不写入、
+   不联网、不执行技能。
+2. 校验类别：`Match`／`HashMismatch`／`MissingLocal`／`InvalidPath`（空、超长、绝对路径、
+   含 `..`）／`Unreadable`；本地已安装但锁未声明的技能列入 `unlocked_local`。
+3. 分发与锁**写入**仍不排期（LIC-013 供应链风险）：本模块只消费锁，不生成锁。
+
+**正负和解**：正面＝锁文件有了可判定消费者、漂移可检、路径穿越被拒；负面＝多一次扫描开销
+（无缓存、无线程）；承担者＝`whcode-app` 维护者；和解理由＝只读校验成本低且修复“无消费者”
+反例，比让锁文件继续无主更可判定。
+
+**失效条件**：若真实使用中锁文件长期缺失、或校验长期全为 `Match` 且无人维护锁，复审是否
+移除该校验（绑定命令：`cargo test -p whcode-app skill`）。
+
+**证据**：`cargo test -p whcode-app skill`（21 项，含 5 项锁校验：无锁／哈希一致／漂移／
+缺本地＋路径穿越／坏 JSON 与版本）。

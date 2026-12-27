@@ -454,9 +454,277 @@ pub fn import_external_skill(
     })
 }
 
+// ---- 技能锁只读校验（z.H.035；2026-12-27 用户批准；ADR-053 修订）----
+//
+// 上游 `skills-lock.json` 曾因“无代码消费者”被列为反面教材（ADR-053 决策 2）。
+// 本模块给它一个**只读**消费者：读锁、逐条比对本地 SKILL.md 的 SHA-256；
+// 不下载、不写入、不联网、不执行技能。分发仍不排期（LIC-013）。
+
+/// 锁文件上限：64 KiB、最多 64 条（与上游 skills-lock.json v1 同形）。
+pub const MAX_SKILL_LOCK_BYTES: u64 = 64 * 1024;
+/// 锁文件条目上限。
+pub const MAX_SKILL_LOCK_ENTRIES: usize = 64;
+
+/// 校验结果类别（只读语义）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkillLockStatus {
+    /// 本地文件 SHA-256 与锁一致。
+    Match,
+    /// 本地文件存在但哈希与锁不符（漂移）。
+    HashMismatch,
+    /// 锁声明了该技能但本地文件缺失。
+    MissingLocal,
+    /// `skillPath` 非法（空、超长、绝对路径或含 `..`）。
+    InvalidPath,
+    /// 本地文件读取失败（权限等）。
+    Unreadable,
+}
+
+/// 单条锁校验结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkillLockCheck {
+    /// 技能名（锁文件键）。
+    pub name: String,
+    /// 校验类别。
+    pub status: SkillLockStatus,
+}
+
+/// 只读校验报告。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SkillLockReport {
+    /// 锁文件是否存在（不存在＝无锁，本地技能全部计入 `unlocked_local`）。
+    pub lock_present: bool,
+    /// 锁内逐条校验结果（按技能名排序）。
+    pub entries: Vec<SkillLockCheck>,
+    /// 本地已安装但锁未声明的技能名（扫描序，有界）。
+    pub unlocked_local: Vec<String>,
+}
+
+impl SkillLockReport {
+    /// 是否存在任何不一致（哈希漂移、缺本地、非法路径、不可读）。
+    pub fn is_consistent(&self) -> bool {
+        self.entries
+            .iter()
+            .all(|check| matches!(check.status, SkillLockStatus::Match))
+    }
+}
+
+/// 只读校验工作区 `skills-lock.json` 与本地 `.whcode/skills/*` 的一致性。
+///
+/// 语义：读锁文件、逐条比对本地 `SKILL.md` 的 SHA-256；不下载、不写入、不联网、
+/// 不执行技能。锁文件缺失返回空报告（`lock_present = false`），本地技能全部
+/// 列入 `unlocked_local`。
+pub fn verify_skill_lock(workspace: &Path) -> Result<SkillLockReport, WhError> {
+    let lock_path = workspace.join("skills-lock.json");
+    let (entries, _warnings) = scan_skills(workspace)?;
+    let mut report = SkillLockReport::default();
+    let raw = match std::fs::read(&lock_path) {
+        Ok(bytes) => {
+            if bytes.len() as u64 > MAX_SKILL_LOCK_BYTES {
+                return Err(WhError::new(
+                    ErrorCode::InvalidState,
+                    "skills-lock.json 超过 64 KiB 上限".to_string(),
+                ));
+            }
+            String::from_utf8(bytes).map_err(|_| {
+                WhError::new(
+                    ErrorCode::InvalidState,
+                    "skills-lock.json 不是 UTF-8".to_string(),
+                )
+            })?
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            report.unlocked_local = entries.iter().map(|entry| entry.name.clone()).collect();
+            return Ok(report);
+        }
+        Err(_) => {
+            return Err(WhError::new(
+                ErrorCode::RuntimeUnavailable,
+                "读取 skills-lock.json 失败".to_string(),
+            ));
+        }
+    };
+    let parsed: serde_json::Value = serde_json::from_str(&raw).map_err(|_| {
+        WhError::new(
+            ErrorCode::InvalidState,
+            "skills-lock.json 不是合法 JSON".to_string(),
+        )
+    })?;
+    if parsed.get("version").and_then(|value| value.as_u64()) != Some(1) {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            "skills-lock.json version 必须为 1".to_string(),
+        ));
+    }
+    let skills = parsed
+        .get("skills")
+        .and_then(|value| value.as_object())
+        .ok_or_else(|| {
+            WhError::new(
+                ErrorCode::InvalidState,
+                "skills-lock.json 缺 skills 对象".to_string(),
+            )
+        })?;
+    if skills.len() > MAX_SKILL_LOCK_ENTRIES {
+        return Err(WhError::new(
+            ErrorCode::InvalidState,
+            "skills-lock.json 条目超过 64 条上限".to_string(),
+        ));
+    }
+    report.lock_present = true;
+    let mut locked_names: Vec<String> = Vec::with_capacity(skills.len());
+    for (name, value) in skills {
+        locked_names.push(name.clone());
+        let skill_path = value
+            .get("skillPath")
+            .and_then(|field| field.as_str())
+            .unwrap_or("");
+        let computed = value
+            .get("computedHash")
+            .and_then(|field| field.as_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        report.entries.push(SkillLockCheck {
+            name: name.clone(),
+            status: check_locked_skill(workspace, skill_path, &computed),
+        });
+    }
+    report
+        .entries
+        .sort_by(|left, right| left.name.cmp(&right.name));
+    report.unlocked_local = entries
+        .iter()
+        .map(|entry| entry.name.clone())
+        .filter(|name| !locked_names.iter().any(|locked| locked == name))
+        .collect();
+    Ok(report)
+}
+
+fn check_locked_skill(workspace: &Path, skill_path: &str, computed: &str) -> SkillLockStatus {
+    if skill_path.is_empty()
+        || skill_path.len() > 1024
+        || skill_path.contains("..")
+        || Path::new(skill_path).is_absolute()
+    {
+        return SkillLockStatus::InvalidPath;
+    }
+    let bytes = match std::fs::read(workspace.join(skill_path)) {
+        Ok(bytes) => bytes,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return SkillLockStatus::MissingLocal;
+        }
+        Err(_) => return SkillLockStatus::Unreadable,
+    };
+    if sha256_hex(&bytes) == computed {
+        SkillLockStatus::Match
+    } else {
+        SkillLockStatus::HashMismatch
+    }
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const SKILL_MD: &str =
+        "---\nname: read-guide\ndescription: 读取文件的指南\n---\n参见 [detail](detail.md)\n";
+
+    fn lock_json(entries: &str) -> String {
+        format!("{{\"version\":1,\"skills\":{{{entries}}}}}")
+    }
+
+    #[test]
+    fn skill_lock_without_file_reports_all_unlocked() {
+        let ws = workspace();
+        let report = verify_skill_lock(&ws).expect("校验");
+        assert!(!report.lock_present);
+        assert!(report.is_consistent());
+        assert_eq!(report.unlocked_local, vec!["read-guide".to_string()]);
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn skill_lock_matches_sha256() {
+        let ws = workspace();
+        let hash = sha256_hex(SKILL_MD.as_bytes());
+        std::fs::write(
+            ws.join("skills-lock.json"),
+            lock_json(&format!(
+                "\"read-guide\":{{\"skillPath\":\".whcode/skills/read-guide/SKILL.md\",\"computedHash\":\"{hash}\"}}"
+            )),
+        )
+        .expect("写锁");
+        let report = verify_skill_lock(&ws).expect("校验");
+        assert!(report.lock_present);
+        assert!(report.is_consistent());
+        assert_eq!(report.entries.len(), 1);
+        assert_eq!(report.entries[0].status, SkillLockStatus::Match);
+        assert!(report.unlocked_local.is_empty());
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn skill_lock_detects_hash_mismatch() {
+        let ws = workspace();
+        std::fs::write(
+            ws.join("skills-lock.json"),
+            lock_json("\"read-guide\":{\"skillPath\":\".whcode/skills/read-guide/SKILL.md\",\"computedHash\":\"deadbeef\"}"),
+        )
+        .expect("写锁");
+        let report = verify_skill_lock(&ws).expect("校验");
+        assert!(!report.is_consistent());
+        assert_eq!(report.entries[0].status, SkillLockStatus::HashMismatch);
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn skill_lock_reports_missing_local_and_traversal() {
+        let ws = workspace();
+        std::fs::write(
+            ws.join("skills-lock.json"),
+            lock_json("\"a\":{\"skillPath\":\".whcode/skills/absent/SKILL.md\",\"computedHash\":\"00\"},\"b\":{\"skillPath\":\"../../etc/passwd\",\"computedHash\":\"00\"}"),
+        )
+        .expect("写锁");
+        let report = verify_skill_lock(&ws).expect("校验");
+        let status_of = |name: &str| {
+            report
+                .entries
+                .iter()
+                .find(|entry| entry.name == name)
+                .map(|entry| entry.status)
+                .expect("条目存在")
+        };
+        assert_eq!(status_of("a"), SkillLockStatus::MissingLocal);
+        assert_eq!(status_of("b"), SkillLockStatus::InvalidPath);
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn skill_lock_rejects_bad_json_and_version() {
+        let ws = workspace();
+        std::fs::write(ws.join("skills-lock.json"), "{not json").expect("写锁");
+        assert_eq!(
+            verify_skill_lock(&ws).expect_err("坏 JSON 应失败").code,
+            ErrorCode::InvalidState
+        );
+        std::fs::write(ws.join("skills-lock.json"), "{\"version\":2,\"skills\":{}}").expect("写锁");
+        assert_eq!(
+            verify_skill_lock(&ws).expect_err("版本不符应失败").code,
+            ErrorCode::InvalidState
+        );
+        let _ = std::fs::remove_dir_all(&ws);
+    }
 
     fn workspace() -> std::path::PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
