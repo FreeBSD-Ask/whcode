@@ -224,6 +224,12 @@ G5：预发布标签序列 `v0.1.0-m0`—`v0.1.0-m0.6` 后，`v0.1.0` 于 2026-1
 | 当前证据 | `plan.md` 的 C-01—C-08 全部 PASS；`data-model.md`；六份契约；ADR-001—ADR-035 与 ADR-DB-BUILD |
 | 缺口 | IEEE 1016（已停用）的算法视图与资源视图未逐项成文；部分模块以状态机与契约替代时序图 |
 
+**存量 ADR 豁免到期（SA-006，2026-12-27）**：`adr-limits` 对 ADR-001—ADR-062 与
+`ADR-DB-BUILD.md` 共 63 份存量豁免（`crates/whcode-dev/src/bin/xtask/adr_limits.rs` 的
+`LEGACY_MAX_ADR = 62`），豁免不是永久权利。补齐批次：**2027-06-30 前**按批补“已知限制／失效条件”节，
+或在 ADR 头部逐条写明复审触发；到期未补即视为缺口，下一批复审改判（调整 `LEGACY_MAX_ADR`
+或改为逐条豁免清单）。每批验收：`whcode-xtask adr-limits`、`docs-style`。
+
 ### 3.4 G3 实现与单元验证
 
 | 项 | 内容 |

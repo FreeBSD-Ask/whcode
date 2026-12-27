@@ -56,5 +56,16 @@
   `traceability` 无断链、`coherence end --strict` 0 未登记反例。剩余 6 条（517／518／529／553／554／555）
   中 529／553／554 已有本地取证、只缺 CI 运行号；517／518／555 与 004 的 9 条（ZC-017—025）
   待各自批次。清单见 `local/audit-006/sa013-missing-checks.md`（不入库）。
-- **SA-002／005／006／008／010／011**：已批准，待各自实施批次（涉及代码拆分、
-  账本回填、CI 重构与门禁 lint，须按 AGENTS §5 走 G0—G5 与正反测试）。
+- **SA-010（部分，2026-12-27）**：`docs/guides/rust-toolchain-policy.md` §4.0.1 增
+  “BSD 证据通道例外”登记（系统 python3 仅用于 BSD 的 DuckDB 构建与版本探测；仓库内无 Python
+  脚本被执行；Windows 验收路径不得引入；附复审触发）。工作流拆分属高风险批次，未动。
+- **SA-006（部分，2026-12-27）**：`docs/guides/software-engineering-process.md` G2 段增
+  “存量 ADR 豁免到期”规则（ADR-001—062＋ADR-DB-BUILD 共 63 份，2027-06-30 前补齐或逐条写
+  复审触发；豁免规则为 `LEGACY_MAX_ADR = 62`）。逐份补齐待批次。
+- **SA-002（部分，2026-12-27）**：并行会话已把 `whcode-gui/lib.rs` 拆为 13 个模块文件
+  （未提交，最大 `tests.rs` 5,164 行）；`serve.rs` 8,108／`api.rs` 6,619／`turn.rs` 6,584
+  的拆分设计见 `inventory/implementation-plan.md` §1。
+- **SA-005／008／011**：已批准，设计见 `inventory/implementation-plan.md` §2／§4／§5
+  （字段化／panic 与诊断通道／missing_docs 推广），待各自实施批次。
+- **子代理记录（2026-12-27）**：6 个只读分析子代理（SA-002／005／006／008／010／011）均在
+  约 15 分钟无进展后被停止，未产出文件；本批设计改由主会话直接核验产出。

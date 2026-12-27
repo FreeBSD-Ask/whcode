@@ -51,6 +51,17 @@
   放过），避免“当前为空”的假绿；
 - 门禁本身用 Rust 实现，不依赖 Python；CI 的 `docs-gates` 已调用该门禁。
 
+### 4.0.1 BSD 证据通道例外（SA-010，2026-12-27）
+
+- **范围**：`.github/workflows/platform-verification.yml`、`build-release.yml`、`a2-diagnosis.yml` 的
+  BSD job 通过 `pkg install -y python3` 安装系统 Python，供 DuckDB 源码构建（上游构建脚本）与
+  `.github/scripts/platform-matrix/bsd-duckdb.sh:568` 的版本探测（`python3 --version`）使用。
+- **不违反禁令的理由**：仓库内无 Python 脚本被执行（`python-inventory` 跟踪 0 个，
+  `toolchain-no-python` 登记表为空）；被调用的是系统包而非仓库代码。
+- **约束**：仅限 BSD 证据通道（FreeBSD／NetBSD）的构建依赖；Windows 验收路径不得引入。
+- **复审触发**：BSD 上 DuckDB 源码构建不再需要 Python，或 `toolchain-no-python` 把
+  `.github/scripts/**` 纳入扫描时。
+
 ## 4.1 迁移进度（2026-11-30）
 
 首批已迁入 `whcode-xtask`（`whcode-dev` 包的第二二进制，不新增 crate）：

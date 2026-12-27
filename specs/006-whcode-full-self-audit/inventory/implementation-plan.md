@@ -1,0 +1,102 @@
+# 006 批准项实施计划与进度（2026-12-27）
+
+**说明**：SA-001—SA-013 已于 2026-12-27 逐条批准；本文件记录剩余项的实施设计、证据与
+下一批顺序。子代理在 2026-12-27 的 6 个只读分析任务均因无进展被停止，本文件内容由主会话
+直接核验得出（证据路径与命令可复算）。
+
+## 1. SA-002 大文件拆分
+
+- **现状**：`crates/whcode-gui/src/lib.rs` 已由并行会话拆为 13 个模块文件（未提交）：
+  `lib.rs` 53 行、`tests.rs` 5,164、`state.rs` 2,004、`update.rs` 1,918、`panels.rs` 1,853、
+  `chat.rs` 1,688、`types.rs` 1,228、`palette.rs` 936、`events.rs` 645、`view.rs` 640、
+  `composer.rs` 564、`render.rs` 519、`sidebar.rs` 484、`side_pane.rs` 379、`surface_map.rs` 290
+  （合计 18,813 行）。全部 ≤6,000 行，豁免可在该批提交后解除（`architecture.toml` 的
+  REC-013 条目）。
+- **剩余三个超限文件**：`whcode-bin/src/serve.rs` 8,108 行（113 个顶层项）、
+  `whcode-web/src/api.rs` 6,619 行（50 个顶层项）、`whcode-app/src/turn.rs` 6,584 行
+  （54 个顶层项）。
+- **建议批次**：
+  1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
+     `serve/web.rs`、`serve/ssh.rs`、`serve/approval.rs`；目标每文件 ≤3,000 行。
+  2. `api.rs`：按面拆 `cert.rs`／`share.rs`／`settings.rs`／`http.rs`（`parse_request`／
+     `HttpRequest`／`HttpResponse` 已在行 47—167，先提为 `http.rs`）。
+  3. `turn.rs`：拆 `turn/marker.rs`（`TurnMarker`／`TurnPersister`，行 306—403）、
+     `turn/controls.rs`（`SteerHandle`／`TurnControls`，行 103—284）、`turn/run.rs`（主循环）。
+- **验收**：`cargo fmt --check`、`clippy -D warnings`、单 crate 测试、`arch-check`（豁免数递减）、
+  `architecture.toml` 同步移除已解除的豁免。
+- **风险**：公共 API 重导出（`pub use`）、`#[cfg(test)]` 模块搬迁、并行会话同文件冲突；
+  每批独立提交、只动本批文件。
+
+## 2. SA-005 融洽性字段化
+
+- **判据**：`coherence --phase end --strict` 当前 3 条 open soft 反例——A1-05（Check 274—278
+  无取证／复核记录）、A1-06（67 条缺 index）、A1-07（92 条缺 scope）。
+- **方案**：按 `axiom-system.md` §5 的建议，Check 条目增加 `index=<run|commit>`、`scope=<环境元组>`、
+  取证记录字段；**只允许填入真实证据**（`artifacts/coherence/run-*.json`、CI run 号、commit）。
+  无法从现有证据确定的值列为“须执行者确认”，不得编造。
+- **批次**：
+  1. 从 `artifacts/coherence/` 与 `artifacts/` 报告中能对上的 index／scope 先回填；
+  2. 其余按域补测后回填（每个域一批）；
+  3. 全部转 satisfied 后，`counterexamples.md` 三条 open 改 closed 并附修复证据路径。
+- **验收**：`coherence --phase end --strict` 中 A1-05／06／07 转 satisfied；
+  `counts`／`traceability` 不变红。
+
+## 3. SA-006 存量 ADR 补齐
+
+- **现状**：豁免规则为 `LEGACY_MAX_ADR = 62`（`crates/whcode-dev/src/bin/xtask/adr_limits.rs`），
+  覆盖 ADR-001—ADR-062（62 份）＋ `ADR-DB-BUILD.md` ＝ 63 份；不是逐条清单。
+- **已落地**：`docs/guides/software-engineering-process.md` 增“存量 ADR 豁免到期”段，
+  2027-06-30 前补齐或逐条写复审触发，到期未补改判。
+- **批次建议**：每批 10 份，先补早期核心决策（ADR-001—010：存储、写者、分层、Web、SSH、
+  主题等），再补 ADR-011—062；每份补“已知限制／失效条件”2—4 条（从正文推导，不编造）；
+  每批验收 `adr-limits`＋`docs-style`。
+
+## 4. SA-008 生产 panic 纪律与库层诊断通道
+
+- **现状**（`inventory/file-ledger.tsv` 生产区计数）：`prod_expect 75`、`prod_unwrap 5`、
+  `prod_panic 1`、`prod_eprint 101`、`prod_print 380`（其中 dev／bin 工具占多数）、
+  `prod_box_leak 0`；测试代码 `Box::leak` 3 处（`turn.rs` 测试模块）。
+- **允许清单格式建议**：`docs/guides/resource-budget.md` §2 静态红线已有“禁止 panic 规避”口径；
+  建议新增 `docs/guides/production-panic-allowlist.md`（表格：文件、行号、不变式、理由、复审触发），
+  由人工评审维护；门禁暂不新增 xtask 谓词（`coherence` 只跑已有谓词）。
+- **库层 eprintln 迁移**：先在 `whcode-domain` 提供零依赖的诊断宏（或统一经
+  `tracing`-less 的轻量 sink），按 app → ssh → web → lsp → platform 顺序迁移；每批加单测
+  验证“不中断主流程、不泄露敏感值”。
+- **验收**：允许清单与代码一致；`prod_unwrap`／`prod_panic` 计数不增；`clippy -D warnings`。
+
+## 5. SA-011 missing_docs 先 warn
+
+- **启发式测量**（2026-12-27，`git ls-files` 的 `pub` 项与上一 6 行内 `///`）：
+
+| crate | pub 项 | 有文档率 | crate | pub 项 | 有文档率 |
+|---|---|---|---|---|---|
+| whcode-ssh | 86 | 93.0% | whcode-domain | 308 | 89.6% |
+| whcode-web | 135 | 92.6% | whcode-cui | 59 | 88.1% |
+| whcode-mcp | 174 | 92.5% | whcode-lsp | 50 | 88.0% |
+| whcode-tui | 89 | 91.0% | whcode-tools | 222 | 86.9% |
+| whcode-app | 1142 | 90.7% | whcode-store | 426 | 83.6% |
+| whcode-gui | 64 | 90.6% | whcode-platform | 89 | 80.9% |
+| whcode-llm | 224 | 90.2% | whcode-speckit | 69 | 79.7% |
+| whcode-runtime | 95 | 71.6% | | | |
+
+- **建议**：先对 `whcode-ssh`／`whcode-web`／`whcode-mcp` 三个 lib crate 加
+  `#![warn(missing_docs)]`（有文档率 ≥92%、公开面中等），`clippy -D warnings` 下以
+  `#[expect(missing_docs, reason = "...")]` 标注遗留项；不要一次性给 15 个 lib 加 lint
+  （`whcode-runtime` 71.6% 会立即制造大量告警）。
+- **验收**：`cargo clippy -p <crate> --all-targets -- -D warnings` 零告警；
+  新公开项缺文档即红。
+
+## 6. SA-013 未完成 Check 收敛
+
+- **已做**：001 的 12 条迁移占位改 `not-applicable`（提交 `0b2e6c3`），missing 18→6。
+- **剩余**：001 的 517／518／529／553／554／555（529／553／554 已有本地取证、缺 CI 运行号）；
+  004 的 ZC-017—ZC-025（G—O 域，按域批次）。清单见 `local/audit-006/sa013-missing-checks.md`。
+
+## 7. 下一批顺序（建议）
+
+1. 等并行会话的 GUI 拆分提交，复核 `arch-check` 与豁免解除；
+2. `serve.rs`／`api.rs`／`turn.rs` 拆分（SA-002）；
+3. 001 的 529／553／554 在下次 CI run 后转 exercised（SA-013）；
+4. SA-011 三个 crate 启用 `missing_docs` warn；
+5. SA-005 字段化第一批（能对上的 index／scope）；
+6. SA-006 每批 10 份 ADR；SA-008 诊断通道；SA-010 工作流拆分（独立批次）。
