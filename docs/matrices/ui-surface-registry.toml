@@ -2252,12 +2252,12 @@ applies = ["tui", "gui", "web"]
 cui = "不适用"
 tui = "部分"
 gui = "已对齐"
-web = "部分"
+web = "已对齐"
 tui_anchor = "TUI `/find <关键词>`（本地命令，经 `FrontendCommand::SessionSearch` → `whcode_app::search`）；状态行显示命中数与首条角色·标题，不显示正文"
 gui_anchor = "GUI 内容检索面板（`whcode_app::search`，FR-780）与侧栏过滤"
-web_anchor = "Web 仅会话列表过滤（无内容检索面板）"
+web_anchor = "Web 会话列表标题/ID 过滤（`/api/sessions?q=`）＋内容检索面板（`#content-search-form` 经 `GET /api/search` 查消息正文命中，有界 20，显示 session_title／role／snippet，点选或回车切换会话；`ranked=false` 显式标注子串匹配）；侧栏过滤/排序控件在启动时接线一次"
 batch = "B-V7-MIGRATE"
-target = "FR-815／T444／Check 516（GUI 已对齐；TUI／Web 部分）"
+target = "FR-815／T444／Check 516（GUI／Web 已对齐；TUI 部分）"
 review = "检索范围变化"
 
 [[surface]]
