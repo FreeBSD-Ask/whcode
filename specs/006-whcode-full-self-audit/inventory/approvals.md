@@ -76,6 +76,11 @@
   （`mod tests` 内 `#[cfg(test)] mod routes;`，`use super::*` 复用夹具）；`api.rs` 6,405→5,930 行，
   回到 6,000 行上限内，`architecture.toml` 删去 `api.rs` 豁免（豁免 5→4）。`clippy -p whcode-web
   --all-targets -D warnings` 零告警、129 测试通过、`arch-check` 通过。
+- **SA-002 第三批（2026-12-28）**：`turn.rs` 的 `mod subagent_tests`（625 行、12 个测试）迁入
+  `crates/whcode-app/src/turn/subagent_tests.rs`（`#[cfg(test)] mod subagent_tests;`）；
+  `turn.rs` 6,593→5,970 行，回到 6,000 行上限内，`architecture.toml` 删去 `turn.rs` 豁免
+  （豁免 4→3）。`clippy -p whcode-app --all-targets -D warnings` 零告警、12 项子代理测试通过、
+  `arch-check` 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
 - **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`

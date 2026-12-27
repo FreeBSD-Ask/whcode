@@ -12,14 +12,15 @@
   `composer.rs` 564、`render.rs` 519、`sidebar.rs` 484、`side_pane.rs` 379、`surface_map.rs` 290
   （合计 18,813 行）。全部 ≤6,000 行，豁免可在该批提交后解除（`architecture.toml` 的
   REC-013 条目）。
-- **剩余三个超限文件**：`whcode-bin/src/serve.rs` 8,108 行（113 个顶层项）、
-  `whcode-web/src/api.rs` 5,930 行（已回到 6,000 行上限内，豁免已移除）、
-  `whcode-app/src/turn.rs` 6,584 行（54 个顶层项）。
+- **剩余超限文件**：`whcode-bin/src/serve.rs` 8,108 行（113 个顶层项）。
+  `whcode-web/src/api.rs` 5,930 行、`whcode-app/src/turn.rs` 5,970 行均已回到 6,000 行上限内，
+  对应豁免已移除（豁免 5→3）。
 - **进度（2026-12-28）**：`whcode-web/src/http.rs` 已抽出（`Method`／`HttpRequest`／`HttpResponse`／
   `parse_request`／`error_response`，`api.rs` 以 `pub use crate::http::…` 保持对外路径不变）；
   `api.rs` 末尾 477 行路由行为测试迁入 `api/tests/routes.rs`（嵌套于 `mod tests`，`use super::*`
-  复用夹具）；`api.rs` 6,619→5,930 行，`architecture.toml` 中 `api.rs` 的行数豁免已删除
-  （豁免数 5→4）。`whcode-web` clippy 零告警、129 测试通过、`whcode-bin` 编译通过、`arch-check` 通过。
+  复用夹具）；`api.rs` 6,619→5,930 行。`turn.rs` 的 `mod subagent_tests`（625 行）迁入
+  `turn/subagent_tests.rs`，`turn.rs` 6,593→5,970 行；12 项子代理测试全部通过。`arch-check`
+  通过（豁免 5→3）。`whcode-web` clippy 零告警、129 测试通过、`whcode-bin` 编译通过。
   后续按面拆 `cert.rs`／`share.rs`／`settings.rs`（非豁免必需，按余量再做）。
 - **建议批次**：
   1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
@@ -108,8 +109,7 @@
 - **已落地批次二（2026-12-28）**：whcode-llm 补齐 `DecodeOutcome`／`AuthScheme`／
   `RouteOutcome` 共 14 处字段文档后加 `#![warn(missing_docs)]`；whcode-cui 补齐 `Command`
   树 15 个子命令字段文档后加同一 lint；`clippy --all-targets -D warnings` 零告警。
-  **累计 11／15 个 lib crate 启用**；剩余 gui（2，待并行拆分）、domain（27）、app（122）、ssh（171）。
-- **已落地批次三（2026-12-28）**：whcode-domain 补齐 `theme_tokens` 27 处公开项文档
+  **累计 11／15 个 lib crate 启用**；剩余 gui（2，待并行拆分）、domain（27）、app（122）、ssh（171）。- **已落地批次三（2026-12-28）**：whcode-domain 补齐 `theme_tokens` 27 处公开项文档
   （`TerminalPalette` 八色、spec 圆角／字号／间距档／Elevation／侧栏与内容宽度）并启用 lint；
   `cargo rustc --lib -- -W missing_docs` 为 0。**累计 12／15 个 lib crate 启用**，剩余
   app（122）、ssh（171）、gui（2，待并行拆分）。
