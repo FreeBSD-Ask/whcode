@@ -237,7 +237,10 @@
 - **增量二（2026-12-27）**：`Radius` 六级（sm 4／md 6／lg 8／xl 12／2xl 16／full 9999，按
   Tailwind v4 默认标度落值并标 `[待验证]`）＋`control_for` 嵌套表（无父或 xl 以上→lg、
   lg→md、md／sm→sm；Full 非容器层级按 lg 保守）；新增 2 项单测（共 6 项）。
-- **未达成**：elevation、语义色族映射、四端消费与 Web CSS 受校验产物生成
+- **增量三（2026-12-27）**：`Elevation` 四级（base／surface→`none`、overlay→`shadow-md`、
+  attention→`shadow-lg`，上游 Elevation and Depth 节）＋`STATUS_PANEL_SHADOW_VAR`；
+  新增 1 项单测（共 7 项）。
+- **未达成**：语义色族映射、四端消费与 Web CSS 受校验产物生成
   （后续增量）；`ZRC-008` 仍未勾选。
 
 ## 未批准项

@@ -175,6 +175,55 @@ impl Radius {
     }
 }
 
+/// 层级（上游 `DESIGN.md` Elevation and Depth 节的四级；克制使用阴影，
+/// 先靠背景对比、边框与圆角分层，再考虑阴影强度）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Elevation {
+    /// 无阴影（结构来自背景对比）。
+    Base,
+    /// 轻微边框分隔（不上阴影）。
+    Surface,
+    /// 菜单／浮层／对话框（上游 `shadow-md`）。
+    Overlay,
+    /// Toast、重要浮动卡片或罕见强调面板（上游 `shadow-lg`）。
+    Attention,
+}
+
+/// 会话状态浮层的专用阴影变量（上游：`--shadow-status-panel`，软而宽扩散、无重底边；
+/// 聚焦时保留）。
+pub const STATUS_PANEL_SHADOW_VAR: &str = "--shadow-status-panel";
+
+impl Elevation {
+    /// 全部层级（由低到高）。
+    pub const ALL: [Elevation; 4] = [
+        Elevation::Base,
+        Elevation::Surface,
+        Elevation::Overlay,
+        Elevation::Attention,
+    ];
+
+    /// 稳定键名。
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Base => "base",
+            Self::Surface => "surface",
+            Self::Overlay => "overlay",
+            Self::Attention => "attention",
+        }
+    }
+
+    /// 上游阴影类名（`none` 表示不使用阴影；`Surface` 以边框为主，同样不上阴影）。
+    #[must_use]
+    pub const fn shadow(self) -> &'static str {
+        match self {
+            Self::Base | Self::Surface => "none",
+            Self::Overlay => "shadow-md",
+            Self::Attention => "shadow-lg",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +306,15 @@ mod tests {
             Radius::Sm,
             "sm 为下限"
         );
+    }
+
+    #[test]
+    fn elevation_levels_map_to_upstream_shadows() {
+        assert_eq!(Elevation::ALL.len(), 4, "四个层级");
+        assert_eq!(Elevation::Base.shadow(), "none");
+        assert_eq!(Elevation::Surface.shadow(), "none", "Surface 靠边框不分隔");
+        assert_eq!(Elevation::Overlay.shadow(), "shadow-md");
+        assert_eq!(Elevation::Attention.shadow(), "shadow-lg");
+        assert_eq!(STATUS_PANEL_SHADOW_VAR, "--shadow-status-panel");
     }
 }

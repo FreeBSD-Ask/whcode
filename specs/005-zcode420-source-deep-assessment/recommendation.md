@@ -214,6 +214,9 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   增量二（2026-12-27）：`Radius` 六级（sm／md／lg／xl／2xl／full，Tailwind v4 默认标度
   `[待验证]`）＋`control_for` 基本控件嵌套表（无父或 xl 以上→lg、lg→md、md／sm→sm）；
   6 项单测。
+  增量三（2026-12-27）：`Elevation` 四级（base／surface→`none`、overlay→`shadow-md`、
+  attention→`shadow-lg`）＋`STATUS_PANEL_SHADOW_VAR`（`--shadow-status-panel`）；
+  7 项单测。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛
