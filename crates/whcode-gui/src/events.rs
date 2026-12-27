@@ -149,7 +149,7 @@ pub(crate) fn append_streaming(buffer: &mut String, delta: &str) {
     }
 }
 
-/// FR-741 markdown 最小集（标题／无序列表／代码围栏／行内码）的行级投影——
+/// FR-741 markdown 最小集（标题／无序列表／代码围栏／行内码／http(s) 链接）的行级投影——
 /// 纯函数可测；不引入第三方渲染器（零新增依赖、渲染预算可控），最小集之外的
 /// 语法按普通文本呈现（显式口径，不伪造完整 markdown 支持）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,24 +160,123 @@ pub(crate) enum MdLineKind {
     Code,
 }
 
-/// 一行投影：`kind` 决定前缀与字号，`segs` 内 `bool`＝行内码（等宽字体）。
+/// 行内段：`mono`＝行内码（等宽）；`link`＝http(s) 链接（原始完整 URL，可点击）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MdSeg {
+    pub(crate) mono: bool,
+    pub(crate) text: String,
+    pub(crate) link: Option<String>,
+}
+
+impl MdSeg {
+    fn plain(mono: bool, text: impl Into<String>) -> Self {
+        Self {
+            mono,
+            text: text.into(),
+            link: None,
+        }
+    }
+}
+
+/// 一行投影：`kind` 决定前缀与字号，`segs` 为行内段（含行内码与链接）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MdLine {
     pub(crate) kind: MdLineKind,
-    pub(crate) segs: Vec<(bool, String)>,
+    pub(crate) segs: Vec<MdSeg>,
 }
 
-/// 行内切分：把 `` `code` `` 段与普通段分开（按反引号配对，奇数段为行内码）。
-pub(crate) fn split_inline_code(line: &str) -> Vec<(bool, String)> {
+/// 链接候选终止字符：空白与尖括号／引号（与 Web `markdown.js` 同规则）。
+fn is_link_stop(ch: char) -> bool {
+    ch.is_whitespace() || matches!(ch, '<' | '>' | '"' | '\'' | '`')
+}
+
+/// 链接尾随标点（与 Web `trimLinkTail` 同规则）。
+const LINK_TRAILING: [char; 16] = [
+    '.', ',', ';', ':', '!', '?', '。', '，', '；', '：', '！', '？', '、', '）', '》', '」',
+];
+
+/// 剥离链接尾部的句读与不配对的右括号。
+fn trim_link_tail(raw: &str) -> &str {
+    let mut url = raw;
+    while let Some(last) = url.chars().last() {
+        if LINK_TRAILING.contains(&last) {
+            url = &url[..url.len() - last.len_utf8()];
+            continue;
+        }
+        let open = match last {
+            ')' => '(',
+            ']' => '[',
+            '}' => '{',
+            _ => break,
+        };
+        let opens = url.chars().filter(|c| *c == open).count();
+        let closes = url.chars().filter(|c| *c == last).count();
+        if closes > opens {
+            url = &url[..url.len() - last.len_utf8()];
+            continue;
+        }
+        break;
+    }
+    url
+}
+
+/// 文本段切分：把 http(s) 链接切为独立段（普通文本段的 `link` 为 `None`）。
+fn split_links(text: &str) -> Vec<MdSeg> {
+    let mut segs = Vec::new();
+    let mut cursor = 0;
+    while cursor < text.len() {
+        let rest = &text[cursor..];
+        let start_rel = match (rest.find("https://"), rest.find("http://")) {
+            (Some(a), Some(b)) => a.min(b),
+            (Some(a), None) => a,
+            (None, Some(b)) => b,
+            (None, None) => break,
+        };
+        let start = cursor + start_rel;
+        let mut end = start;
+        for (offset, ch) in text[start..].char_indices() {
+            if is_link_stop(ch) {
+                break;
+            }
+            end = start + offset + ch.len_utf8();
+        }
+        let url = trim_link_tail(&text[start..end]);
+        if url.is_empty() {
+            cursor = end;
+            continue;
+        }
+        if start > cursor {
+            segs.push(MdSeg::plain(false, &text[cursor..start]));
+        }
+        segs.push(MdSeg {
+            mono: false,
+            text: url.to_string(),
+            link: Some(url.to_string()),
+        });
+        cursor = start + url.len();
+    }
+    if cursor < text.len() {
+        segs.push(MdSeg::plain(false, &text[cursor..]));
+    }
+    segs
+}
+
+/// 行内切分：把 `` `code` `` 段与普通段分开（按反引号配对，奇数段为行内码）；
+/// 普通段内的 http(s) 链接再切为可点击段（行内码内不识别链接）。
+pub(crate) fn split_inline_code(line: &str) -> Vec<MdSeg> {
     let mut parts = Vec::new();
     for (index, part) in line.split('`').enumerate() {
         if part.is_empty() {
             continue;
         }
-        parts.push((index % 2 == 1, part.to_string()));
+        if index % 2 == 1 {
+            parts.push(MdSeg::plain(true, part));
+        } else {
+            parts.extend(split_links(part));
+        }
     }
     if parts.is_empty() {
-        parts.push((false, String::new()));
+        parts.push(MdSeg::plain(false, String::new()));
     }
     parts
 }
@@ -194,7 +293,7 @@ pub(crate) fn md_project(text: &str) -> Vec<MdLine> {
         if in_fence {
             lines.push(MdLine {
                 kind: MdLineKind::Code,
-                segs: vec![(true, raw.to_string())],
+                segs: vec![MdSeg::plain(true, raw)],
             });
             continue;
         }
@@ -233,7 +332,7 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
             MdLineKind::Heading => 18.0,
             _ => 14.0,
         });
-        let mut spans: Vec<text::Span<'static, (), Font>> = Vec::new();
+        let mut spans: Vec<text::Span<'static, String, Font>> = Vec::new();
         if line.kind == MdLineKind::Bullet {
             spans.push(
                 span("• ".to_string())
@@ -248,10 +347,14 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
                     .size(size),
             );
         }
-        for (mono, part) in line.segs {
-            spans.push(span(part).font(font_for(false, mono)).size(size));
+        for seg in line.segs {
+            let mut item = span(seg.text).font(font_for(false, seg.mono)).size(size);
+            if let Some(url) = seg.link {
+                item = item.link(url).underline(true);
+            }
+            spans.push(item);
         }
-        elements.push(rich_text(spans).into());
+        elements.push(rich_text(spans).on_link_click(Message::OpenLink).into());
     }
     if md_project(text).len() > CHAT_RENDER_MAX_LINES {
         elements.push(rich_line("…", false, FONT_CAPTION));

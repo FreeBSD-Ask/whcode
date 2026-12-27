@@ -1843,25 +1843,79 @@ fn streaming_buffer_is_bounded_on_char_boundary() {
 /// FR-741 markdown 最小集投影：标题／无序列表／代码围栏／行内码；其余按普通文本。
 #[test]
 fn md_project_covers_minimal_markdown() {
+    let plain = |mono: bool, text: &str| MdSeg {
+        mono,
+        text: text.to_string(),
+        link: None,
+    };
     let text = "# 标题\n\n- 项目 `code` 一\n* 项目二\n```rust\nlet a = 1;\n```\n普通 `行内` 文本";
     let lines = md_project(text);
     assert_eq!(lines.len(), 6, "空行产出空 Text 行：{lines:?}");
     assert_eq!(lines[0].kind, MdLineKind::Heading);
-    assert_eq!(lines[0].segs, vec![(false, "标题".to_string())]);
+    assert_eq!(lines[0].segs, vec![plain(false, "标题")]);
     assert_eq!(lines[1].kind, MdLineKind::Text);
     assert_eq!(lines[2].kind, MdLineKind::Bullet);
     assert_eq!(
         lines[2].segs,
         vec![
-            (false, "项目 ".to_string()),
-            (true, "code".to_string()),
-            (false, " 一".to_string())
+            plain(false, "项目 "),
+            plain(true, "code"),
+            plain(false, " 一")
         ]
     );
     assert_eq!(lines[3].kind, MdLineKind::Bullet);
     assert_eq!(lines[4].kind, MdLineKind::Code);
-    assert_eq!(lines[4].segs, vec![(true, "let a = 1;".to_string())]);
+    assert_eq!(lines[4].segs, vec![plain(true, "let a = 1;")]);
     assert_eq!(lines[5].kind, MdLineKind::Text);
+}
+
+/// z.M.135／FR-812：markdown 最小集识别 http(s) 链接（与 Web `markdown.js` 同规则）：
+/// 行内码与围栏不识别，尾随句读与不配对右括号剥离，链接段保留原始完整 URL。
+#[test]
+fn md_project_links_http_outside_code() {
+    let lines =
+        md_project("见 https://example.com/a?x=1#f。 以及 `https://code.example` 与 ftp://x/y");
+    assert_eq!(lines.len(), 1);
+    let segs = &lines[0].segs;
+    let link = segs
+        .iter()
+        .find(|seg| seg.link.is_some())
+        .expect("应识别到一个 http(s) 链接");
+    assert_eq!(link.text, "https://example.com/a?x=1#f");
+    assert_eq!(link.link.as_deref(), Some("https://example.com/a?x=1#f"));
+    assert!(!link.mono);
+    let code = segs.iter().find(|seg| seg.mono).expect("行内码段");
+    assert_eq!(code.text, "https://code.example");
+    assert!(code.link.is_none(), "行内码内不识别链接");
+    assert!(
+        segs.iter()
+            .all(|seg| seg.link.as_deref() != Some("ftp://x/y")),
+        "非 http/https 不识别为链接"
+    );
+    assert!(
+        segs.iter().any(|seg| seg.text == "。 以及 "),
+        "被剥离的句读留在普通文本"
+    );
+    let fenced = md_project("```\nhttps://in.fence/x\n```");
+    assert_eq!(fenced.len(), 1);
+    assert!(
+        fenced[0].segs.iter().all(|seg| seg.link.is_none()),
+        "代码围栏不识别链接"
+    );
+    let parens = md_project("(https://example.com/a_(b))");
+    let link = parens[0]
+        .segs
+        .iter()
+        .find(|seg| seg.link.is_some())
+        .expect("括号内链接");
+    assert_eq!(
+        link.text, "https://example.com/a_(b)",
+        "配对括号保留、多余右括号剥离"
+    );
+    assert!(
+        parens[0].segs.iter().any(|seg| seg.text == ")"),
+        "被剥离的右括号留在普通文本"
+    );
 }
 
 /// FR-741 有界渲染：超过 CHAT_RENDER_MAX_LINES 行时以“…”行标注。

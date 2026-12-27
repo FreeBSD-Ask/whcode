@@ -292,6 +292,15 @@ pub fn open_workspace_file(workspace_root: &Path, relative_path: &str) -> Result
     open::open_path(&canonical).map_err(|err| preview_err(format!("系统打开失败：{err}")))
 }
 
+/// 以系统默认浏览器打开外部 http/https 链接（z.M.135／FR-812；ADR-026 不内嵌浏览器）。
+///
+/// # Errors
+///
+/// 非 http/https、含空白或控制字符或系统打开失败时返回可操作错误。
+pub fn open_external_link(url: &str) -> Result<(), WhError> {
+    open::open_url(url).map_err(|err| preview_err(format!("系统打开失败：{err}")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,5 +471,18 @@ mod tests {
             );
         }
         let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// z.M.135／FR-812：外部链接只允许 http/https；拒绝分支不拉起系统程序。
+    #[test]
+    fn open_external_link_rejects_non_http_targets_before_launching() {
+        for url in [
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+            "https://example.com/a b",
+        ] {
+            let err = open_external_link(url).expect_err("非法链接必须拒绝");
+            assert_eq!(err.code, ErrorCode::InvalidState, "{url}");
+        }
     }
 }

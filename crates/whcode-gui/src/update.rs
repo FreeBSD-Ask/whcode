@@ -989,6 +989,19 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChatThinkingChanged(value) => state.chat_thinking = value,
         Message::ChatInputChanged(value) => state.chat_input = value,
         Message::CopyText(text) => return iced::clipboard::write(text),
+        Message::OpenLink(url) => {
+            // z.M.135／FR-812：桌面不内嵌浏览器（ADR-026），链接交系统默认浏览器；
+            // 非法 scheme 由应用层拒绝并显式反馈，不静默吞错。
+            state.op_feedback = match whcode_app::preview::open_external_link(&url) {
+                Ok(()) => Some(state.texts.resolve("gui.changes.opened").to_string()),
+                Err(err) => Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
+                ),
+            };
+            return Task::none();
+        }
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
         Message::ChatSubmit => {
             return match state.editing_user {

@@ -56,6 +56,8 @@ pub(crate) enum Message {
     ChatInputChanged(String),
     /// 复制一段文本到剪贴板（T464／FR-834：用户消息的复制入口）。
     CopyText(String),
+    /// 以系统默认浏览器打开消息正文链接（z.M.135／FR-812；只允许 http/https）。
+    OpenLink(String),
     /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
     SkillMentionPick(String),
     /// 提交一轮对话（Phase 2：后台线程执行 `run_turn_with_progress`，界面不冻结）。
