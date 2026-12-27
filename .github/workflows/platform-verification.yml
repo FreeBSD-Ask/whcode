@@ -258,6 +258,9 @@ jobs:
         run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- e2e-scenarios --list
 
       - name: 契约与 E2E 测试（显式目标枚举；extreme_scale 走周专项，ADR-082）
+        # Windows runner 默认 shell 是 PowerShell：多行 `\` 续行只有 bash 认，
+        # 否则首行 `--test` 被当一元运算符（run 52163299931 实测 ParserError）。
+        shell: bash
         run: |
           cargo test --locked -p whcode-tests \
             --test layering --test layout --test json_envelope --test tui_cui_parity \
