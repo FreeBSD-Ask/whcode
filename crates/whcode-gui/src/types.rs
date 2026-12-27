@@ -700,6 +700,7 @@ pub struct BackgroundTaskRow {
     pub truncated: bool,
 }
 
+/// 模型配置写面（GUI 设置页保存模型；由装配根注入实现）。
 pub trait ModelEditor {
     /// 追加一个模型并落盘；返回写入的配置文件路径。
     ///
@@ -709,6 +710,7 @@ pub trait ModelEditor {
     fn add(&self, draft: &ModelDraft) -> Result<String, WhError>;
 }
 
+/// GUI 运行选项（主题、工作区、文本层与各端执行器注入）。
 #[derive(Default)]
 pub struct RunOptions {
     /// 主题（FR-612）。

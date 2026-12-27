@@ -14,6 +14,8 @@
 //!
 //! 渲染纪律（§5.3）：帧路径只消费准备阶段生成的纯数据快照，不反序列化 JSON、不查询数据库。
 
+#![warn(missing_docs)]
+
 pub mod main_window;
 pub mod palette;
 pub mod surface_map;

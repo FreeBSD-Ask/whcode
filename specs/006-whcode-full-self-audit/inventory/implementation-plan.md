@@ -118,6 +118,11 @@
   `preimage.rs`／`diff_fold.rs` 字段；`webhooks.rs` 常量文档归位；`context.rs`
   `load_context` 文档；`compaction.rs` `model` 字段）并启用 lint；实测 0 告警。
   **累计 13／15 个 lib crate 启用**，剩余 ssh（171）、gui（2，待并行拆分）。
+- **已落地批次五（2026-12-28）**：whcode-ssh 与 whcode-gui 实测均为 0（ssh 的 171 是
+  `RUSTFLAGS` 同时作用于第三方依赖的统计噪声，`cargo rustc --lib` 仅本 crate 为 0），分别
+  在 lib.rs 加 `#![warn(missing_docs)]`；gui 仅 2 处（`ModelEditor`／`RunOptions`）补文档后启用。
+  修复并行会话 `2d67a2b1` 引入的 `whcode-gui` 编译失败（events.rs 显式 auto-deref 一处）。
+  15／15 个 lib crate 全部启用。
 
 ## 6. SA-013 未完成 Check 收敛
 

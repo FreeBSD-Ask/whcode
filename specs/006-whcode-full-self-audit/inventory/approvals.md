@@ -109,6 +109,12 @@
   `load_context`、compaction.rs `model`）并启用 lint；`cargo rustc --lib -- -W missing_docs`
   为 0、`clippy --all-targets -D warnings` 零告警。**累计 13／15 个 lib crate 启用**，
   剩余 ssh（171）、gui（2，待并行拆分）。
+- **SA-011 第五批（2026-12-28，收尾）**：whcode-ssh 与 whcode-gui 用 `cargo rustc --lib`
+  实测均为 0 告警（此前 ssh 的 171 系 `RUSTFLAGS` 同时作用于依赖的统计噪声，非本 crate 缺口）；
+  gui 补 `ModelEditor`／`RunOptions` 2 处文档后，两 crate 均启用 lint。15／15 个 lib crate
+  全部启用，新公开项缺文档即红。同时修复并行会话提交 `2d67a2b1` 引入的 `whcode-gui` 编译失败
+  （`events.rs` 一处显式 auto-deref 改为 `id`）。验证：15 crate `cargo rustc --lib -- -W missing_docs`
+  均为 0；ssh／gui `clippy --all-targets -D warnings` 零告警；gui 131 测试通过。
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。

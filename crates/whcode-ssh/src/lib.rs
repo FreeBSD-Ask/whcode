@@ -31,6 +31,8 @@
 //! SSH 是独立传输入口，**复用**应用服务，不得每会话各自打开数据库并直接写入；默认只开放
 //! 受限 WHCode 交互入口；密钥材料与口令不进日志、事件与审计（只记 `SHA256:…` 指纹）。
 
+#![warn(missing_docs)]
+
 pub mod adapter;
 pub mod hostkey;
 pub mod policy;
