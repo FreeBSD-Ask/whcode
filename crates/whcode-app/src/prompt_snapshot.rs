@@ -70,14 +70,20 @@ pub fn load_prompt_snapshot(
         Err(err) => {
             // 不阻断 turn，但要留下可诊断的痕迹：静默吞错会让“快照从未生效”
             // 永远无法从日志里发现。
-            eprintln!("Prompt Snapshot 读取失败（本轮按无快照处理）：{err}");
+            whcode_domain::diagnostics::emit(
+                "app",
+                &format!("Prompt Snapshot 读取失败（本轮按无快照处理）：{err}"),
+            );
             return Ok(None);
         }
     };
     let blocks: Vec<PromptSnapshotBlock> = match serde_json::from_str(&row.system_json) {
         Ok(blocks) => blocks,
         Err(err) => {
-            eprintln!("Prompt Snapshot 内容不可解析（本轮按无快照处理）：{err}");
+            whcode_domain::diagnostics::emit(
+                "app",
+                &format!("Prompt Snapshot 内容不可解析（本轮按无快照处理）：{err}"),
+            );
             return Ok(None);
         }
     };
@@ -139,7 +145,10 @@ pub fn clear_prompt_snapshot(conn: &mut duckdb::Connection, session_id: &str) {
         Ok(true) => {}
         Ok(false) => {}
         Err(err) => {
-            eprintln!("Prompt Snapshot 清除失败（下次 compaction 会重试）：{err}");
+            whcode_domain::diagnostics::emit(
+                "app",
+                &format!("Prompt Snapshot 清除失败（下次 compaction 会重试）：{err}"),
+            );
         }
     }
 }

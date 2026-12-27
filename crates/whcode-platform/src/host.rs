@@ -142,7 +142,10 @@ fn tighten_windows_acl(path: &Path, recursive: bool) -> Result<(), WhError> {
     let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
     if !volume_supports_acl(path) {
         // 非 NTFS 卷没有 ACL 概念：权限由文件系统本身决定，收紧不可能也无损失。
-        eprintln!("whcode: 卷不支持 ACL，跳过权限收紧：{detail}");
+        whcode_domain::diagnostics::emit(
+            "platform",
+            &format!("卷不支持 ACL，跳过权限收紧：{detail}"),
+        );
         return Ok(());
     }
     Err(WhError::new(

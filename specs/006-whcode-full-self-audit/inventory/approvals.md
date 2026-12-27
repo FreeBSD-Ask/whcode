@@ -78,7 +78,15 @@
   --all-targets -D warnings` 零告警、129 测试通过、`arch-check` 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
-  库层 eprintln 迁移统一诊断通道待批次。
+- **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`
+  输出 `whcode[<scope>]: <message>`（单条按字符截断到 `MAX_DIAGNOSTIC_CHARS=2048`，经可失败
+  `writeln!` 写入 stderr，失败不 panic、不中断主流程）；3 条单测覆盖前缀、多字节边界截断与
+  恰好上限。库层 16 处 `eprintln!` 全部迁移：`whcode-app`（turn 3、goal_verification 1、hooks 1、
+  prompt_snapshot 3、steer 1）、`whcode-ssh`（proto 4）、`whcode-web`（broadcast 1）、
+  `whcode-lsp`（client 1）、`whcode-platform`（host 1）；`file-ledger-after` 台账复核库 crate
+  `prod_eprint` 全为 0；`production-panic-allowlist.md` 的 eprintln 列清零。验证：6 个 crate
+  `clippy --all-targets -D warnings` 零告警，domain 112／lsp 19／platform 52／ssh 48／web 129／
+  app 618 测试通过。
 - **SA-011（测量，2026-12-27）**：`RUSTFLAGS="-W missing_docs" cargo check -p whcode-ssh`
   实测 171 条缺文档告警（启发式低估：公开方法／字段／枚举变体也计入），不能直接启用
   `#![warn(missing_docs)]`；修正计划见 `implementation-plan.md` §5（先补文档或局部 `#[expect]`）。

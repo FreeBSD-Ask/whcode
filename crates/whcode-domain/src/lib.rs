@@ -12,6 +12,7 @@ pub mod brand;
 pub mod checkpoint;
 pub mod coherence;
 pub mod design_tokens;
+pub mod diagnostics;
 pub mod error;
 pub mod event;
 pub mod gate;

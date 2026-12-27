@@ -655,7 +655,10 @@ impl LspClient {
             // 只杀直接子进程会留下孤儿。与 runtime worker 共用同一有界回收实现；
             // 失败不静默：详情进 stderr 级诊断（不影响主流程的关闭语义）。
             if let Err(err) = whcode_runtime::process::terminate_tree_and_reap(&mut child) {
-                eprintln!("whcode: LSP 进程树回收失败（可能有残留子进程）：{err}");
+                whcode_domain::diagnostics::emit(
+                    "lsp",
+                    &format!("LSP 进程树回收失败（可能有残留子进程）：{err}"),
+                );
             }
         }
     }

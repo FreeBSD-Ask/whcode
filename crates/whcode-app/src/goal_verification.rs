@@ -240,7 +240,10 @@ pub fn from_events(
                     _ => continue,
                 };
                 if let Err(err) = result {
-                    eprintln!("验证事件回放跳过（与状态机冲突）：{err}");
+                    whcode_domain::diagnostics::emit(
+                        "app",
+                        &format!("验证事件回放跳过（与状态机冲突）：{err}"),
+                    );
                 }
             }
             _ => {}

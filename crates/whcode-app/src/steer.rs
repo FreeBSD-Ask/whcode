@@ -46,7 +46,10 @@ impl SteerRegistry {
                 // 锁中毒是内部一致性破坏：登记失败会让 steer 端点取不到队列
                 // （前端按“无活跃 turn”处理），比静默放行更安全。这里无法把错误
                 // 返回给 turn 派发方而不改其签名，故按降级处理并显式告警。
-                eprintln!("steer 注册表锁中毒（本次 turn 无投喂队列）：{err}");
+                whcode_domain::diagnostics::emit(
+                    "app",
+                    &format!("steer 注册表锁中毒（本次 turn 无投喂队列）：{err}"),
+                );
             }
         }
         handle

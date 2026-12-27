@@ -848,7 +848,10 @@ fn run_turn_inner(
                 );
                 if let Err(err) = result {
                     // 写失败不阻断本轮请求（上游口径：记告警、请求继续）。
-                    eprintln!("Prompt Snapshot 写入失败（本轮照常请求）：{err}");
+                    whcode_domain::diagnostics::emit(
+                        "app",
+                        &format!("Prompt Snapshot 写入失败（本轮照常请求）：{err}"),
+                    );
                 }
             }
             static_system
@@ -1696,7 +1699,10 @@ fn run_turn_inner(
                     Some(tool_call.name.as_str()),
                 )
             {
-                eprintln!("pre_tool Hook 未执行（不中断 turn）：{err}");
+                whcode_domain::diagnostics::emit(
+                    "app",
+                    &format!("pre_tool Hook 未执行（不中断 turn）：{err}"),
+                );
             }
             let started_at = Instant::now();
             let (status, result_text, side_effect, output_value, output_text, error_code): (
@@ -1783,7 +1789,10 @@ fn run_turn_inner(
                     Some(tool_call.name.as_str()),
                 )
             {
-                eprintln!("post_tool Hook 未执行（不中断 turn）：{err}");
+                whcode_domain::diagnostics::emit(
+                    "app",
+                    &format!("post_tool Hook 未执行（不中断 turn）：{err}"),
+                );
             }
             // ── 待办快照（T284／FR-771／ADR-048 修订）──────────────────────
             // 整表替换要求“每次成功调用都留下完整清单”：事件是清单的唯一持久副本

@@ -456,11 +456,14 @@ pub fn poll_events(
             .map_err(|err| WhError::parse_error(format!("事件 {} 序列化失败：{err}", row.id)))?;
         match security::check_message_size(payload.len()) {
             Ok(()) => frames.push(ws::encode_text_frame(payload.as_bytes())),
-            Err(_) => eprintln!(
-                "广播跳过超限事件 {}（{} 字节 > {}，不拆帧；游标仍推进）",
-                row.id,
-                payload.len(),
-                security::MAX_MESSAGE_BYTES
+            Err(_) => whcode_domain::diagnostics::emit(
+                "web",
+                &format!(
+                    "广播跳过超限事件 {}（{} 字节 > {}，不拆帧；游标仍推进）",
+                    row.id,
+                    payload.len(),
+                    security::MAX_MESSAGE_BYTES
+                ),
             ),
         }
     }

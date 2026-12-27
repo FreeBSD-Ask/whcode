@@ -724,7 +724,10 @@ pub fn dispatch_session_lifecycle(
     if let Err(err) = run_hooks_for_event(workspace, conn, actor, event, None) {
         // 非敏感：`err` 不含命令正文、输出正文或凭据派生值（ADR-120 §1.2／§5.2）；
         // `WhError` 文案限长。事件名为静态字面量，不插值会话标识。
-        eprintln!("{event:?} Hook 未执行（不中断会话生命周期）：{err}");
+        whcode_domain::diagnostics::emit(
+            "app",
+            &format!("{event:?} Hook 未执行（不中断会话生命周期）：{err}"),
+        );
     }
 }
 

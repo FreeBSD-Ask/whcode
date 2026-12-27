@@ -68,6 +68,9 @@
 - **库层 eprintln 迁移**：先在 `whcode-domain` 提供零依赖的诊断宏（或统一经
   `tracing`-less 的轻量 sink），按 app → ssh → web → lsp → platform 顺序迁移；每批加单测
   验证“不中断主流程、不泄露敏感值”。
+- **已落地（2026-12-28）**：`whcode_domain::diagnostics::emit(scope, message)` 为唯一出口；
+  库层 16 处 `eprintln!` 全量迁移（app 9、ssh 4、web 1、lsp 1、platform 1），`file-ledger-after`
+  台账库 crate `prod_eprint` 为 0；`production-panic-allowlist.md` eprintln 列清零。
 - **验收**：允许清单与代码一致；`prod_unwrap`／`prod_panic` 计数不增；`clippy -D warnings`。
 
 ## 5. SA-011 missing_docs 先 warn

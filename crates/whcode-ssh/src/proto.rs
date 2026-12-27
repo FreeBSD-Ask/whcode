@@ -355,16 +355,22 @@ impl client::Handler for ProtoClient {
             Ok(HostKeyVerdict::FirstSeen) => {
                 // TOFU：记录指纹 + 显式打印供人工核对（stderr，不进事件正文）。
                 if let Err(err) = self.trust.record(&self.host, self.port, key) {
-                    eprintln!("WHCode SSH：记录主机指纹失败（{err}）：按拒绝处理");
+                    whcode_domain::diagnostics::emit(
+                        "ssh",
+                        &format!("记录主机指纹失败（{err}）：按拒绝处理"),
+                    );
                     return Ok(false);
                 }
-                eprintln!(
-                    "WHCode SSH：首次连接 {}:{}，主机密钥指纹 {}（已记录到 {}，请人工核对；\
-                     之后指纹变化将被拒绝）",
-                    self.host,
-                    self.port,
-                    fingerprint(key),
-                    self.trust.path().display()
+                whcode_domain::diagnostics::emit(
+                    "ssh",
+                    &format!(
+                        "首次连接 {}:{}，主机密钥指纹 {}（已记录到 {}，请人工核对；\
+                         之后指纹变化将被拒绝）",
+                        self.host,
+                        self.port,
+                        fingerprint(key),
+                        self.trust.path().display()
+                    ),
                 );
                 Ok(true)
             }
@@ -378,7 +384,7 @@ impl client::Handler for ProtoClient {
                     fingerprint(key),
                     self.trust.path().display()
                 );
-                eprintln!("WHCode SSH：{detail}");
+                whcode_domain::diagnostics::emit("ssh", &detail);
                 if let Ok(mut slot) = self.mismatch.lock() {
                     *slot = Some(detail);
                 }
@@ -386,7 +392,10 @@ impl client::Handler for ProtoClient {
             }
             Err(err) => {
                 // 信任文件不可读：fail closed（不当成首次使用重新记录）。
-                eprintln!("WHCode SSH：主机密钥校验失败（{err}）：拒绝连接");
+                whcode_domain::diagnostics::emit(
+                    "ssh",
+                    &format!("主机密钥校验失败（{err}）：拒绝连接"),
+                );
                 Ok(false)
             }
         }
