@@ -1,6 +1,8 @@
 # 仓库架构约束（REC-004／005，2026-12-27）。
-# 单一事实源：`whcode-xtask arch-check` 按本文件校验。新增 crate、依赖边、行数上限或
-# 公开函数上限必须先改本文件并提交；门禁按声明与磁盘事实双向对账，漂移即失败。
+# 单一事实源：`whcode-xtask arch-check` 按本文件校验。新增 crate、依赖边、行数上限、
+# 公开函数上限或模块分层必须先改本文件并提交；门禁按声明与磁盘事实双向对账，漂移即失败。
+# 模块级增量（2026-12-28）：每文件公开函数上限与 [[layer]] 分层（根文件顶层模块全量登记，
+# 只允许引用同层或更低层；#[cfg(test)] 块不计）。
 # 依赖口径：requires 为 crate 级依赖声明，必须与对应 Cargo.toml 的 [dependencies] 中
 # whcode-* 键集合一致（门禁从 Cargo.toml 读取实际依赖并与本声明对账）。
 # requires 数组必须写在同一行（手写子集解析不支持跨行数组）。
@@ -12,6 +14,8 @@ schema_version = 1
 max_file_lines = 6000
 # 单文件公开函数（pub fn / pub async fn）上限；删除本键即关闭该判定。
 max_public_methods = 24
+# 每文件公开函数（pub fn / pub async fn）上限（模块级，005 REC-004）；删除本键即关闭。
+max_public_methods_per_file = 24
 # 为 false 时 crates/ 下未声明的目录不判失败（迁移期）；当前为 true：未登记即失败。
 managed_only = true
 
@@ -139,3 +143,349 @@ review = "REC-002 落地或该文件公开函数再增即复审"
 path = "crates/whcode-app/src/remote.rs"
 reason = "远程面集中，待 REC-009 落地身份隔离后拆分"
 review = "REC-009 落地或该文件公开函数再增即复审"
+
+# 模块分层（005 REC-004）：每个根文件（src/lib.rs、src/main.rs、src/bin/*.rs）声明的
+# 顶层模块必须按层全量登记；只允许引用同层或更低层（#[cfg(test)] 块不计）。
+# 由本地分析器按 SCC 凝聚后的拓扑层级生成，新增模块或跨层引用须同步本表。
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 1
+mods = ["authz", "automation", "data_directory", "device_face", "fonts", "input_client", "intent", "media", "preview", "prompt_snapshot", "queue", "remote", "residency", "skills", "stage_role", "subagent_model", "subagents", "workflow", "workspace_auth", "workspace_trust", "worktree"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 2
+mods = ["approval", "approval_rules", "attachments", "cert", "coherence", "deliverables", "findings", "gates", "goal", "goal_verification", "interventions", "layout", "maintenance", "permission_mode", "plan", "preimage", "replay", "rewind", "runtime_mgmt", "search", "session", "surface", "task", "todo", "usage", "webhooks", "workspace"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 3
+mods = ["context", "feedback", "hooks", "llm"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 4
+mods = ["capabilities", "projection", "views"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 5
+mods = ["edit"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 6
+mods = ["commands", "compaction", "diff_fold", "panels", "turn", "view_source"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 7
+mods = ["events", "overview", "snapshot", "steer", "tool_call"]
+
+[[layer]]
+crate = "whcode-app"
+root = "src/lib.rs"
+order = 8
+mods = ["share"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 1
+mods = ["automation_source", "bench", "cert_probe", "config", "file_index", "hooks_source", "input_client_store", "logging", "lsp_tool", "pipe_terminal", "remote_projects", "runtimes", "share_source", "shell_tool", "subagent_models", "tls", "tool_call_text", "webhook_sender", "workspace_tree"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 2
+mods = ["store_source", "workspace"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 3
+mods = ["llm_provider", "serve", "subagent_runtime"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 4
+mods = ["sdk"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 5
+mods = ["acp"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 6
+mods = ["cui_dispatch"]
+
+[[layer]]
+crate = "whcode-bin"
+root = "src/main.rs"
+order = 7
+mods = ["ui_settings"]
+
+[[layer]]
+crate = "whcode-cui"
+root = "src/lib.rs"
+order = 1
+mods = ["cli", "confirm", "context_cmd", "events_cmd", "format", "output"]
+
+[[layer]]
+crate = "whcode-cui"
+root = "src/lib.rs"
+order = 2
+mods = ["surface_map"]
+
+[[layer]]
+crate = "whcode-dev"
+root = "src/main.rs"
+order = 1
+mods = ["util"]
+
+[[layer]]
+crate = "whcode-dev"
+root = "src/bin/xtask.rs"
+order = 1
+mods = ["adr_limits", "analyze_nfr204", "arch_check", "brand_assets", "cache", "check_actions", "check_release", "child", "code_scanning", "coverage", "e2e_scenarios", "frontend_budget", "gui_probe", "i18n_po", "json", "ledger", "measure_memory_pressure", "measure_nfr_budgets", "measure_resources", "package_windows", "paths", "pr_bench_gate", "run_baseline", "smoke_sensenova", "standards_baseline", "subset_fonts", "toolchain_llvm_only", "toolchain_no_python", "tui_smoke", "web_a11y_check", "web_cdp_common", "web_mobile_check", "web_smoke", "workflows"]
+
+[[layer]]
+crate = "whcode-dev"
+root = "src/bin/xtask.rs"
+order = 2
+mods = ["clean", "coherence", "counts", "cross_check", "knowing_first", "record_deps", "setup_windows_llvm", "traceability"]
+
+[[layer]]
+crate = "whcode-dev"
+root = "src/bin/xtask.rs"
+order = 3
+mods = ["ui_matrix"]
+
+[[layer]]
+crate = "whcode-domain"
+root = "src/lib.rs"
+order = 1
+mods = ["brand", "coherence", "design_tokens", "diagnostics", "error", "hash", "sandbox", "state", "sync", "text", "time", "trace"]
+
+[[layer]]
+crate = "whcode-domain"
+root = "src/lib.rs"
+order = 2
+mods = ["approval", "audit", "checkpoint", "event", "gate", "i18n", "theme_tokens", "tls"]
+
+[[layer]]
+crate = "whcode-gui"
+root = "src/lib.rs"
+order = 1
+mods = ["chat", "composer", "events", "main_window", "palette", "panels", "render", "side_pane", "sidebar", "state", "surface_map", "theme", "types", "update", "view"]
+
+[[layer]]
+crate = "whcode-llm"
+root = "src/lib.rs"
+order = 1
+mods = ["correlation", "metering", "trace", "transport_events"]
+
+[[layer]]
+crate = "whcode-llm"
+root = "src/lib.rs"
+order = 2
+mods = ["provider"]
+
+[[layer]]
+crate = "whcode-llm"
+root = "src/lib.rs"
+order = 3
+mods = ["http", "retry", "stream"]
+
+[[layer]]
+crate = "whcode-lsp"
+root = "src/lib.rs"
+order = 1
+mods = ["config", "transport"]
+
+[[layer]]
+crate = "whcode-lsp"
+root = "src/lib.rs"
+order = 2
+mods = ["client"]
+
+[[layer]]
+crate = "whcode-mcp"
+root = "src/lib.rs"
+order = 1
+mods = ["config", "oauth", "protocol"]
+
+[[layer]]
+crate = "whcode-mcp"
+root = "src/lib.rs"
+order = 2
+mods = ["cache", "trust"]
+
+[[layer]]
+crate = "whcode-mcp"
+root = "src/lib.rs"
+order = 3
+mods = ["manager", "session"]
+
+[[layer]]
+crate = "whcode-platform"
+root = "src/lib.rs"
+order = 1
+mods = ["file_association", "fonts", "open", "paths", "process", "sandbox", "term", "window"]
+
+[[layer]]
+crate = "whcode-platform"
+root = "src/lib.rs"
+order = 2
+mods = ["host", "resources"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 1
+mods = ["capability", "errors", "payload", "process"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 2
+mods = ["cache", "worker"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 3
+mods = ["checkpoint", "executor", "parallel"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 4
+mods = ["provider"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 5
+mods = ["gitbash", "js", "python"]
+
+[[layer]]
+crate = "whcode-runtime"
+root = "src/lib.rs"
+order = 6
+mods = ["providers"]
+
+[[layer]]
+crate = "whcode-speckit"
+root = "src/lib.rs"
+order = 1
+mods = ["constitution", "converge", "ids", "parser", "workflow"]
+
+[[layer]]
+crate = "whcode-speckit"
+root = "src/lib.rs"
+order = 2
+mods = ["analyze", "trace"]
+
+[[layer]]
+crate = "whcode-ssh"
+root = "src/lib.rs"
+order = 1
+mods = ["hostkey", "policy"]
+
+[[layer]]
+crate = "whcode-ssh"
+root = "src/lib.rs"
+order = 2
+mods = ["adapter", "trust"]
+
+[[layer]]
+crate = "whcode-ssh"
+root = "src/lib.rs"
+order = 3
+mods = ["proto", "server"]
+
+[[layer]]
+crate = "whcode-store"
+root = "src/lib.rs"
+order = 1
+mods = ["approval_rules", "audit", "automation", "coherence", "findings", "hook_trust", "indexes", "interventions", "layout", "legacy_auth", "overview", "prompt_snapshot", "query", "runtime_state", "schema", "search", "smoke", "tool_exec", "turn", "usage", "usage_anchor", "wal", "webhooks", "writer"]
+
+[[layer]]
+crate = "whcode-store"
+root = "src/lib.rs"
+order = 2
+mods = ["backup", "directory", "draft", "goal", "permission_mode", "plan", "purge", "rewind", "service", "tasks"]
+
+[[layer]]
+crate = "whcode-store"
+root = "src/lib.rs"
+order = 3
+mods = ["checkpoints", "export", "fork", "monitor", "preimage"]
+
+[[layer]]
+crate = "whcode-store"
+root = "src/lib.rs"
+order = 4
+mods = ["compact"]
+
+[[layer]]
+crate = "whcode-tools"
+root = "src/lib.rs"
+order = 1
+mods = ["command_risk", "paths", "registry"]
+
+[[layer]]
+crate = "whcode-tools"
+root = "src/lib.rs"
+order = 2
+mods = ["lsp", "plan", "present", "reachability", "shell", "skill", "subagent", "todo", "verify"]
+
+[[layer]]
+crate = "whcode-tools"
+root = "src/lib.rs"
+order = 3
+mods = ["builtins", "catalogue", "patch"]
+
+[[layer]]
+crate = "whcode-tui"
+root = "src/lib.rs"
+order = 1
+mods = ["approval", "event", "render", "rowbackend", "surface_map", "theme"]
+
+[[layer]]
+crate = "whcode-tui"
+root = "src/lib.rs"
+order = 2
+mods = ["session", "state"]
+
+[[layer]]
+crate = "whcode-web"
+root = "src/lib.rs"
+order = 1
+mods = ["assets", "attachments", "bind", "security", "surface_map", "web_css", "ws"]
+
+[[layer]]
+crate = "whcode-web"
+root = "src/lib.rs"
+order = 2
+mods = ["broadcast", "http"]
+
+[[layer]]
+crate = "whcode-web"
+root = "src/lib.rs"
+order = 3
+mods = ["api"]
+

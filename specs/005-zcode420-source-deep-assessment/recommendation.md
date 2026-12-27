@@ -280,7 +280,12 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   豁免只在文件**实际超限**时认账，未命中即判陈旧（原实现先匹配后判限，陈旧检测失效）。
   证据：单测 12 项（含公开函数超限负向、豁免命中、陈旧豁免）、`clippy -D warnings`、
   `docs-style`、`eol`、`layout` 通过；实跑 `OK（17 crate、6000 行上限、24 公开函数上限、6 条豁免）`。
-  模块级 `publicEntrypoints`／`layers` 为本批后续增量；证据见 `inventory/approvals.md`。
+  **增量三（2026-12-28，模块级）**：`max_public_methods_per_file = 24` 每文件公开函数上限＋`[[layer]]`
+  模块分层（17 crate 全量登记 57 条：每个根文件 `src/lib.rs`／`src/main.rs`／`src/bin/*.rs` 的顶层
+  模块按 SCC 凝聚后的拓扑层级登记，只允许引用同层或更低层；`#[cfg(test)]` 块不计；缺登记／重复登记／
+  向上引用即失败）；新增单测 3 项（解析、每文件超限负向、分层正向／负向）；实跑
+  `OK（17 crate、6000 行上限、24 公开函数上限、24 每文件公开函数上限、57 条分层登记、4 条豁免）`；
+  证据见 `inventory/approvals.md`。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-005（ENG，P2）测试分层与 E2E

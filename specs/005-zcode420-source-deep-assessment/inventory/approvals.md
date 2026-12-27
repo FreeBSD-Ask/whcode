@@ -50,6 +50,28 @@
 - **未达成**：模块级 `publicEntrypoints`／`layers` 仍为后续增量；CI 未实跑（ADR-037 登记缺口）。
 - **回退**：删除 `max_public_methods` 键即关闭该判定；删除方法豁免须同时把对应文件降回 ≤24。
 
+#### 增量三：每文件公开函数上限与模块分层（2026-12-28）
+
+- **批准**：2026-12-28 用户指令（“REC-004 模块级增量”）；判定语义＝每文件公开函数上限＋`[[layer]]`
+  模块分层、登记范围＝全仓 17 crate。
+- **落点**：`architecture.toml`（`[global] max_public_methods_per_file = 24`＋57 条 `[[layer]]` 登记）、
+  `crates/whcode-dev/src/bin/xtask/arch_check.rs`（解析与判定）、`AGENTS.md`（命令说明）。
+- **判定内容**：
+  - 每文件 `pub fn`／`pub async fn` 上限 24（与 crate 级上限同口径，按文件粒度）；
+  - `[[layer]]` 按根文件（`src/lib.rs`、`src/main.rs`、`src/bin/*.rs`）声明的顶层模块全量登记，
+    模块间 `crate::<mod>` 引用只允许同层或更低层；缺登记／重复登记／未知模块／未覆盖根文件／向上引用
+    即失败；`#[cfg(test)]` 块不计入分层边；
+  - 登记由本地分析器按“模块依赖图 → SCC 凝聚（4 组环内同层：app 5 模块、bin 3、mcp 2、tools 2）
+    → 拓扑最长路”生成，当前登记零违规；未来跨层向上引用须显式改 `architecture.toml` 层序。
+- **证据（2026-12-28 本机实跑）**：`cargo test --locked -p whcode-dev --bin whcode-xtask` 176 项通过
+  （新增解析、每文件超限负向、分层正向／负向 3 项）；`cargo fmt -p whcode-dev` 通过；
+  `arch-check` 实跑输出 `arch-check: OK（17 crate、6000 行上限、24 公开函数上限、24 每文件公开函数上限、
+  57 条分层登记、4 条豁免）`；`docs-style`／`eol` 无违规。
+- **未达成**：CI 未实跑（ADR-037 登记缺口）；`publicEntrypoints` 逐名登记未采用（用户批准改为
+  “每文件公开函数上限＋分层”语义）。
+- **回退**：删除 `max_public_methods_per_file` 键与全部 `[[layer]]` 段即关闭模块级判定；
+  `arch_check.rs` 的模块级函数可独立回退而不影响既有五项检查。
+
 ### REC-010 功能规格文档层（ZR-009，2026-12-27）
 
 - **批准**：2026-12-27 用户指令（“ZR-009 / REC-010 或 REC-013”），按 REC-010 原提案落地。

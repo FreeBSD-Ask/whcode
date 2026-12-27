@@ -92,7 +92,7 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   证据见 ZRC-008 与 `inventory/approvals.md`。
   （任务认知卡：方向＝补齐组件级设计系统而非换皮；目标＝四端同角色同语义；判据＝token 单一事实源；非目标＝不改既有六套色值）
 
-- [ ] ZR-009（FR-828）工程改进批次：只承接已批准的工程类 REC（架构约束、测试分层、发布、
+- [x] ZR-009（FR-828）工程改进批次：只承接已批准的工程类 REC（架构约束、测试分层、发布、
   观测）；工具一律 Rust；不引入 Python 执行路径。**落点**：`crates/whcode-dev`、
   `.github/workflows/`、`tests/`。
   **验收证据形态**：门禁可重复；CI 未运行登记缺口；`python-inventory` 与 `toolchain-no-python` 通过。
@@ -108,7 +108,9 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   REC-005 已落地（六个独立 E2E 目标 `e2e_session_lifecycle`／`e2e_tool_approval`／`e2e_compaction`／
   `e2e_fork`／`e2e_steer`／`e2e_projection`，共 9 项测试；`whcode-xtask e2e-scenarios [--list|--run]`；
   platform-verification.yml 新增 `contract-tests` job 显式枚举契约与 E2E 目标；缺口登记见
-  `tests/contract/README.md`）；REC-004 模块级 `publicEntrypoints`／`layers` 仍为后续增量。证据见 ZRC-009。
+  `tests/contract/README.md`）；REC-004 模块级已落地（`max_public_methods_per_file = 24`＋
+  17 crate 全量 `[[layer]]` 分层登记 57 条，缺登记／向上引用即失败）；工程类 REC 全部落地，
+  ZRC-009 已勾选；CI 未运行按 ADR-037 登记缺口。证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [x] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改
