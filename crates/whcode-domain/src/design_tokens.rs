@@ -104,6 +104,77 @@ impl TypeRole {
     }
 }
 
+/// 圆角层级（上游 `DESIGN.md` Radius 节 `rounded-*` 类名对位）。
+///
+/// 像素值按 Tailwind v4 默认标度落值（克隆不含 `node_modules`，标 `[待验证]`：
+/// 若实机对照不同，按上游 DESIGN.md 修订触发重估）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Radius {
+    /// `rounded-sm`（最小层级，嵌套下限）。
+    Sm,
+    /// `rounded-md`。
+    Md,
+    /// `rounded-lg`（基本控件缺省）。
+    Lg,
+    /// `rounded-xl`（首个圆角容器缺省）。
+    Xl,
+    /// `rounded-2xl`（仅上游批准的例外：主输入壳、会话状态浮层、Toast、品牌图标底板等）。
+    TwoXl,
+    /// `rounded-full`（圆；不参与容器嵌套层级）。
+    Full,
+}
+
+impl Radius {
+    /// 全部层级。
+    pub const ALL: [Radius; 6] = [
+        Radius::Sm,
+        Radius::Md,
+        Radius::Lg,
+        Radius::Xl,
+        Radius::TwoXl,
+        Radius::Full,
+    ];
+
+    /// 稳定类名（与上游 `rounded-*` 同名）。
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Sm => "rounded-sm",
+            Self::Md => "rounded-md",
+            Self::Lg => "rounded-lg",
+            Self::Xl => "rounded-xl",
+            Self::TwoXl => "rounded-2xl",
+            Self::Full => "rounded-full",
+        }
+    }
+
+    /// 圆角像素值（Tailwind v4 默认标度；`Full` 用 9999 表示胶囊／圆）。
+    #[must_use]
+    pub const fn px(self) -> i32 {
+        match self {
+            Self::Sm => 4,
+            Self::Md => 6,
+            Self::Lg => 8,
+            Self::Xl => 12,
+            Self::TwoXl => 16,
+            Self::Full => 9999,
+        }
+    }
+
+    /// 基本控件在给定最近圆角父容器下的缺省圆角（上游 Radius 节 Basic controls 表）：
+    /// 无父容器或 `xl` 及以上 → `lg`；`lg` → `md`；`md`／`sm` → `sm`。
+    ///
+    /// `Full` 不属容器层级（上游表未列），缺省按 `lg` 保守处理。
+    #[must_use]
+    pub const fn control_for(container: Option<Radius>) -> Radius {
+        match container {
+            None | Some(Radius::Xl | Radius::TwoXl | Radius::Full) => Radius::Lg,
+            Some(Radius::Lg) => Radius::Md,
+            Some(Radius::Md | Radius::Sm) => Radius::Sm,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,5 +229,33 @@ mod tests {
     fn tiny_base_font_size_is_clamped_to_one() {
         assert_eq!(TypeRole::TwoXs.px(1), 1, "不得产出 0 或负像素");
         assert_eq!(TypeRole::TwoXs.px(4), 1);
+    }
+
+    #[test]
+    fn radius_scale_matches_tailwind_v4_defaults() {
+        assert_eq!(Radius::Sm.px(), 4);
+        assert_eq!(Radius::Md.px(), 6);
+        assert_eq!(Radius::Lg.px(), 8);
+        assert_eq!(Radius::Xl.px(), 12);
+        assert_eq!(Radius::TwoXl.px(), 16);
+        assert_eq!(Radius::Full.px(), 9999);
+    }
+
+    #[test]
+    fn control_radius_follows_parent_nesting_table() {
+        assert_eq!(Radius::control_for(None), Radius::Lg, "无父容器缺省 lg");
+        assert_eq!(
+            Radius::control_for(Some(Radius::Xl)),
+            Radius::Lg,
+            "xl 父容器下控件仍 lg"
+        );
+        assert_eq!(Radius::control_for(Some(Radius::TwoXl)), Radius::Lg);
+        assert_eq!(Radius::control_for(Some(Radius::Lg)), Radius::Md);
+        assert_eq!(Radius::control_for(Some(Radius::Md)), Radius::Sm);
+        assert_eq!(
+            Radius::control_for(Some(Radius::Sm)),
+            Radius::Sm,
+            "sm 为下限"
+        );
     }
 }

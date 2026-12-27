@@ -234,7 +234,10 @@
   1px；与 `theme_tokens` 色值表互不依赖，六套精确色值不受影响。
 - **证据**：`design_tokens` 4 项单测（默认表 18/16/14/13/12/10/9/24/30、随基础字号平移、
   键唯一、钳制）；`clippy -D warnings`（domain）零告警。
-- **未达成**：圆角层级、elevation、语义色族映射、四端消费与 Web CSS 受校验产物生成
+- **增量二（2026-12-27）**：`Radius` 六级（sm 4／md 6／lg 8／xl 12／2xl 16／full 9999，按
+  Tailwind v4 默认标度落值并标 `[待验证]`）＋`control_for` 嵌套表（无父或 xl 以上→lg、
+  lg→md、md／sm→sm；Full 非容器层级按 lg 保守）；新增 2 项单测（共 6 项）。
+- **未达成**：elevation、语义色族映射、四端消费与 Web CSS 受校验产物生成
   （后续增量）；`ZRC-008` 仍未勾选。
 
 ## 未批准项

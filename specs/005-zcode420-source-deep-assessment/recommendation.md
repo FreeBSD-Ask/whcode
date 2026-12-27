@@ -211,6 +211,9 @@ Office 与 Computer Use 孵化、浏览器运行时、客户端平台（更新�
   以 `--ui-font-size` 默认 14px 为基、`px(base)` 平移、下界钳制 1px），键名与上游
   `text-ui-*` 同名，4 项单测（默认表、随基础字号平移、键唯一、钳制）。圆角层级、elevation、
   语义色族与四端消费为后续增量。
+  增量二（2026-12-27）：`Radius` 六级（sm／md／lg／xl／2xl／full，Tailwind v4 默认标度
+  `[待验证]`）＋`control_for` 基本控件嵌套表（无父或 xl 以上→lg、lg→md、md／sm→sm）；
+  6 项单测。
 - **批准**：按 §9 路线整体批准（2026-12-27）。
 
 ### REC-002（PRO，P1）命令 ACK 与投影收敛
