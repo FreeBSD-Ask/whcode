@@ -7,7 +7,7 @@
 //! - 不内嵌任何浏览器引擎（ADR-026）；渲染由 `iced` 自绘，使用 **tiny-skia 软件光栅**，
 //!   默认不创建 GPU 上下文（NFR-212、ADR-027）；
 //! - 空闲不重绘：没有定时器与动画，重绘只由输入或窗口事件触发（FR-714）；
-//! - 写命令与 LLM 对话（ADR-056）：经装配根注入的 [`CommandExecutor`] 与
+//! - 写命令与 LLM 对话（ADR-056）：经装配根注入的 [`whcode_app::CommandExecutor`] 与
 //!   [`GuiLlmExecutor`]，语义与 TUI 三端一致——`run_turn` 同步等待完成（执行期间界面
 //!   阻塞，与 TUI 同）；破坏性命令预览→确认两段式；执行器未接入时显式提示
 //!   `not_supported`（不静默无响应）。

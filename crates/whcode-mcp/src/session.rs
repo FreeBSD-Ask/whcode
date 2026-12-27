@@ -335,7 +335,7 @@ impl Transport for StdioTransport {
 ///
 /// 每请求一次 POST（JSON-RPC 帧为请求体）。响应可为**单条 JSON**（`Content-Type:
 /// application/json`）或**SSE 流**（`Content-Type: text/event-stream`）——后者可携带
-/// 多条 `notifications/*` 后跟最终响应，全部提取到 [`pending`](Self::pending) 队列
+/// 多条 `notifications/*` 后跟最终响应，全部提取到 `pending` 队列
 /// 供 `read_message` 逐条取出（有界）。`initialize` 响应头 `Mcp-Session-Id` 被捕获并
 /// 回带于后续请求；`shutdown` 尽力发 DELETE 结束会话（best-effort，失败忽略）。
 ///
@@ -382,7 +382,7 @@ impl HttpTransport {
         self.bearer = token;
     }
 
-    /// POST 一帧；提取响应消息到 [`Self::pending`]（单条 JSON 或 SSE 多条）。错误按状态码归因。
+    /// POST 一帧；提取响应消息到 `Self::pending`（单条 JSON 或 SSE 多条）。错误按状态码归因。
     fn post(&mut self, line: &str, timeout: Duration) -> Result<(), WhError> {
         self.pending.clear();
         // ureq 3.5 无 per-request 超时：每请求独立 agent（连接池随 agent drop 释放）。
