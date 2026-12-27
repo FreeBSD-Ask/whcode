@@ -641,6 +641,15 @@ msgstr "自動化"
 msgid "gui.aux.marketplace"
 msgstr "プラグインマーケット"
 
+msgid "gui.caption.close_window"
+msgstr "ウィンドウを閉じる"
+
+msgid "gui.caption.menu"
+msgstr "メニュー"
+
+msgid "gui.caption.open_workspace"
+msgstr "ファイルエクスプローラーでワークスペースを開く"
+
 msgid "gui.changes.close"
 msgstr "閉じる"
 

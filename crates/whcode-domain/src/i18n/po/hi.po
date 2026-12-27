@@ -641,6 +641,15 @@ msgstr "ऑटोमेशन"
 msgid "gui.aux.marketplace"
 msgstr "प्लगइन मार्केटप्लेस"
 
+msgid "gui.caption.close_window"
+msgstr "विंडो बंद करें"
+
+msgid "gui.caption.menu"
+msgstr "मेनू"
+
+msgid "gui.caption.open_workspace"
+msgstr "फ़ाइल एक्सप्लोरर में कार्यक्षेत्र खोलें"
+
 msgid "gui.changes.close"
 msgstr "बंद करें"
 

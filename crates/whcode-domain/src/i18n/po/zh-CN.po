@@ -641,6 +641,15 @@ msgstr "自动化"
 msgid "gui.aux.marketplace"
 msgstr "插件市场"
 
+msgid "gui.caption.close_window"
+msgstr "关闭窗口"
+
+msgid "gui.caption.menu"
+msgstr "菜单"
+
+msgid "gui.caption.open_workspace"
+msgstr "在文件资源管理器中打开工作区"
+
 msgid "gui.changes.close"
 msgstr "关闭"
 

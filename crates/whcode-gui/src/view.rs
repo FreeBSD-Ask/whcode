@@ -535,6 +535,8 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| control_button_style(main_theme, Emphasis::Ghost, status))
         .into(),
     );
+    // z.M.074／FR-814：标题栏主菜单入口（桌面原生窗控之外的应用级菜单）。
+    actions.push(caption_menu_button(state));
     let header = row(mirrored_order(
         is_rtl_locale(&state.texts.locale),
         std::iter::once(title_col.width(Length::Fill).into())
@@ -608,9 +610,14 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .width(Length::Fill)
         .height(Length::Fill)
         .into();
-    // 命令面板（T444）：覆盖在整壳之上；关闭时零开销（不构造覆盖层）。
+    // 命令面板（T444）与主菜单（z.M.074）覆盖在整壳之上；关闭时零开销（不构造覆盖层）。
     if state.palette.open {
         stack(vec![base, palette_overlay(state)])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else if state.caption_menu_open {
+        stack(vec![base, caption_menu_overlay(state)])
             .width(Length::Fill)
             .height(Length::Fill)
             .into()

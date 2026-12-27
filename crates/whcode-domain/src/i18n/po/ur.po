@@ -641,6 +641,15 @@ msgstr "خودکار کام"
 msgid "gui.aux.marketplace"
 msgstr "پلگ ان مارکیٹ"
 
+msgid "gui.caption.close_window"
+msgstr "ونڈو بند کریں"
+
+msgid "gui.caption.menu"
+msgstr "مینو"
+
+msgid "gui.caption.open_workspace"
+msgstr "فائل ایکسپلورر میں ورک اسپیس کھولیں"
+
 msgid "gui.changes.close"
 msgstr "بند کریں"
 

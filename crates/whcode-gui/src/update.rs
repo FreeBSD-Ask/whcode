@@ -773,6 +773,36 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.save_draft();
             return iced::window::oldest().and_then(iced::window::close);
         }
+        Message::CaptionMenuToggle => {
+            state.caption_menu_open = !state.caption_menu_open;
+            return Task::none();
+        }
+        Message::CaptionMenuClose => {
+            state.caption_menu_open = false;
+            return Task::none();
+        }
+        Message::CaptionMenuRun(id) => return caption_menu_run(state, id),
+        Message::OpenWorkspaceFolder => {
+            // z.M.074／FR-814：在系统默认文件管理器中打开工作区根（显式反馈，不静默）。
+            let Some(root) = state.workspace_root.clone() else {
+                state.op_feedback =
+                    Some(state.texts.resolve("gui.workspace.unavailable").to_string());
+                return Task::none();
+            };
+            state.op_feedback = match whcode_app::preview::open_workspace_root(&root) {
+                Ok(()) => Some(state.texts.resolve("gui.changes.opened").to_string()),
+                Err(err) => Some(
+                    state
+                        .texts
+                        .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
+                ),
+            };
+            return Task::none();
+        }
+        Message::Quit => {
+            state.save_draft();
+            return iced::exit();
+        }
         Message::PaneCount(count) => {
             state.set_pane_count(count);
             return Task::none();
@@ -974,6 +1004,8 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::EscapeKey => {
             if state.palette.open {
                 state.palette.close();
+            } else if state.caption_menu_open {
+                state.caption_menu_open = false;
             } else if state.panels_open {
                 state.panels_open = false;
                 state.panel_status = None;

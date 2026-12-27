@@ -641,6 +641,15 @@ msgstr "Automatizaciones"
 msgid "gui.aux.marketplace"
 msgstr "Mercado de complementos"
 
+msgid "gui.caption.close_window"
+msgstr "Cerrar ventana"
+
+msgid "gui.caption.menu"
+msgstr "Menú"
+
+msgid "gui.caption.open_workspace"
+msgstr "Abrir el espacio de trabajo en el explorador de archivos"
+
 msgid "gui.changes.close"
 msgstr "Cerrar"
 

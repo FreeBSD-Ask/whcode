@@ -301,6 +301,20 @@ pub fn open_external_link(url: &str) -> Result<(), WhError> {
     open::open_url(url).map_err(|err| preview_err(format!("系统打开失败：{err}")))
 }
 
+/// 在系统默认文件管理器中打开工作区根目录（z.M.074／FR-814）。
+///
+/// # Errors
+///
+/// 路径不存在、不是目录或系统打开失败时返回可操作错误。
+pub fn open_workspace_root(root: &Path) -> Result<(), WhError> {
+    let metadata = std::fs::metadata(root)
+        .map_err(|err| preview_err(format!("读取工作区元数据失败：{err}")))?;
+    if !metadata.is_dir() {
+        return Err(preview_err("工作区根必须是目录"));
+    }
+    open::open_path(root).map_err(|err| preview_err(format!("系统打开失败：{err}")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -484,5 +498,19 @@ mod tests {
             let err = open_external_link(url).expect_err("非法链接必须拒绝");
             assert_eq!(err.code, ErrorCode::InvalidState, "{url}");
         }
+    }
+
+    /// z.M.074／FR-814：工作区根打开只接受存在的目录；拒绝分支不拉起系统程序。
+    #[test]
+    fn open_workspace_root_rejects_missing_and_file_targets() {
+        let workspace = temp_workspace("open-root");
+        let file = workspace.join("file.txt");
+        std::fs::write(&file, b"x").expect("写文件");
+        let missing = workspace.join("missing-dir");
+        for (path, what) in [(&missing, "不存在"), (&file, "不是目录")] {
+            let err = open_workspace_root(path).expect_err(what);
+            assert_eq!(err.code, ErrorCode::InvalidState, "{what} 必须拒绝");
+        }
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 }

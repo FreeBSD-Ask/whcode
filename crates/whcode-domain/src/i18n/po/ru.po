@@ -641,6 +641,15 @@ msgstr "Автоматизация"
 msgid "gui.aux.marketplace"
 msgstr "Магазин плагинов"
 
+msgid "gui.caption.close_window"
+msgstr "Закрыть окно"
+
+msgid "gui.caption.menu"
+msgstr "Меню"
+
+msgid "gui.caption.open_workspace"
+msgstr "Открыть рабочую папку в проводнике"
+
 msgid "gui.changes.close"
 msgstr "Закрыть"
 

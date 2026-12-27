@@ -641,6 +641,15 @@ msgstr "Otomasi"
 msgid "gui.aux.marketplace"
 msgstr "Pasar plugin"
 
+msgid "gui.caption.close_window"
+msgstr "Tutup jendela"
+
+msgid "gui.caption.menu"
+msgstr "Menu"
+
+msgid "gui.caption.open_workspace"
+msgstr "Buka ruang kerja di file explorer"
+
 msgid "gui.changes.close"
 msgstr "Tutup"
 

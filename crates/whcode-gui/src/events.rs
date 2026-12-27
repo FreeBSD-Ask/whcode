@@ -528,6 +528,119 @@ pub(crate) fn palette_shortcut(state: &mut State, shortcut: palette::Shortcut) -
     }
 }
 
+// ── 标题栏主菜单（z.M.074／FR-814）──────────────────────────────────────────
+// 上游 `docs/ui/windows-titlebar-menu.md` 与 `windows-caption-menu-button.md`：
+// 桌面端在标题栏区域提供应用级菜单入口，条目按工作区动作、帮助动作、窗口动作分组。
+// 本仓 GUI 为 iced 原生窗口（保留系统窗控与系统装饰）：菜单按钮放在工作区顶栏右侧，
+// 系统最小化／最大化／关闭按钮保持原生；无边框自绘标题栏与 DWM 圆角状态未实现。
+
+/// 主菜单分组：`(动作 id, 文案键)`。命令面板已有动作沿用其 `Effect` 与执行路径，
+/// 主菜单专属动作（`workspace.open`、`window.close`）在 `caption_menu_run` 显式分派——
+/// 权限与审计不因入口不同而分叉（写命令仍经同一执行器门控）。
+pub(crate) const CAPTION_MENU_GROUPS: [&[(&str, &str)]; 3] = [
+    &[
+        ("session.new", "gui.sidebar.new_session"),
+        ("workspace.open", "gui.caption.open_workspace"),
+    ],
+    &[
+        ("settings.open", "gui.palette.action.settings"),
+        ("events.export", "gui.palette.action.events_export"),
+    ],
+    &[
+        ("app.quit", "gui.palette.action.quit"),
+        ("window.close", "gui.caption.close_window"),
+    ],
+];
+
+/// 主菜单按钮（工作区顶栏右侧）：只切换菜单开关。
+pub(crate) fn caption_menu_button(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let open = state.caption_menu_open;
+    button(rich_line(
+        state.texts.resolve("gui.caption.menu"),
+        false,
+        FONT_CAPTION,
+    ))
+    .on_press(Message::CaptionMenuToggle)
+    .padding([5, SP_2_5])
+    .style(move |_theme, status| {
+        control_button_style(
+            theme,
+            if open {
+                Emphasis::Secondary
+            } else {
+                Emphasis::Ghost
+            },
+            status,
+        )
+    })
+    .into()
+}
+
+/// 主菜单覆盖层：透明背景承接外部点击（关闭），菜单卡片贴右上角。
+pub(crate) fn caption_menu_overlay(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let backdrop = mouse_area(
+        container(column![])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(|_theme| container::Style::default()),
+    )
+    .on_press(Message::CaptionMenuClose);
+    let mut items: Vec<Element<'_, Message>> = Vec::new();
+    for (index, group) in CAPTION_MENU_GROUPS.iter().enumerate() {
+        if index > 0 {
+            items.push(hairline(theme));
+        }
+        for (id, label_key) in group.iter() {
+            items.push(
+                button(rich_line(state.texts.resolve(label_key), false, FONT_SM))
+                    .on_press(Message::CaptionMenuRun(id))
+                    .width(Length::Fill)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+            );
+        }
+    }
+    let card = container(
+        container(column(items).spacing(SPF_0_5))
+            .padding(SP_2)
+            .style(move |_theme| card_style(theme)),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .align_x(iced::Alignment::End)
+    .align_y(iced::Alignment::Start)
+    .padding(Padding::from([56.0, 24.0]));
+    stack(vec![backdrop.into(), card.into()])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// 执行主菜单条目：先关菜单，再走命令面板同一 `Effect` 路径；专属动作显式分派。
+pub(crate) fn caption_menu_run(state: &mut State, id: &'static str) -> Task<Message> {
+    state.caption_menu_open = false;
+    if let Some(action) = palette::action(id) {
+        let effect = action.effect;
+        if effect == palette::Effect::Quit {
+            return update(state, Message::Quit);
+        }
+        return match palette_effect_message(effect) {
+            Some(message) => update(state, message),
+            None => Task::none(),
+        };
+    }
+    match id {
+        "workspace.open" => update(state, Message::OpenWorkspaceFolder),
+        "window.close" => update(state, Message::WindowControlsClose),
+        _ => Task::none(),
+    }
+}
+
 /// 内容检索面板（T319／FR-780）：输入框＋命中列表。与侧栏过滤的分工——过滤只在
 /// 已准备的会话目录上做本地子串匹配；这里经数据源命令检索**消息正文**（FR-780），
 /// 命中按最新优先、有界（默认 20 条）。输入焦点语义与侧栏过滤一致：数字键在输入框

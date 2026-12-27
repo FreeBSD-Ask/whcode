@@ -159,6 +159,16 @@ pub(crate) enum Message {
     WindowToggleMaximize,
     /// 自绘窗控：请求关闭主窗口（T479；与 [`Message::WindowClose`] 同一保存路径）。
     WindowControlsClose,
+    /// 主菜单开关（z.M.074／FR-814）：标题栏菜单的桌面入口。
+    CaptionMenuToggle,
+    /// 关闭主菜单（背景点击或 Esc）。
+    CaptionMenuClose,
+    /// 执行主菜单条目（z.M.074／FR-814；id 见 `CAPTION_MENU_GROUPS`）。
+    CaptionMenuRun(&'static str),
+    /// 在文件资源管理器中打开工作区（z.M.074；系统默认文件管理器）。
+    OpenWorkspaceFolder,
+    /// 退出（z.M.074）：先保存草稿再退出（与命令面板“退出”同一路径）。
+    Quit,
     /// 拖动主视图顶栏（T479；仅无边框窗口的拖动区触发）。
     WindowDrag,
     /// 主视图顶栏的帮助提示展开／收起（T479）。
@@ -639,6 +649,8 @@ pub(crate) struct State {
     pub(crate) bindings: palette::Bindings,
     /// 覆盖装载异常（防御性提示；正常由配置校验在装配期拦截）。
     pub(crate) palette_notice: Option<String>,
+    /// 主菜单开关（z.M.074／FR-814；桌面入口，覆盖层关闭时零开销）。
+    pub(crate) caption_menu_open: bool,
 }
 
 impl State {
@@ -815,6 +827,7 @@ impl State {
             // 默认绑定不可能解析失败（注册表单测锁定）；失败也保留空表而不是 panic。
             bindings: palette::Bindings::resolve(&[]).unwrap_or_default(),
             palette_notice: None,
+            caption_menu_open: false,
         };
         // 初始化即走一次准备层：默认进入对话时历史缓存与侧栏目录都要就位
         // （ADR-102：不能等用户第一次点击才填内容）。

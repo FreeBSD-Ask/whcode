@@ -641,6 +641,15 @@ msgstr "自動化"
 msgid "gui.aux.marketplace"
 msgstr "外掛市集"
 
+msgid "gui.caption.close_window"
+msgstr "關閉視窗"
+
+msgid "gui.caption.menu"
+msgstr "選單"
+
+msgid "gui.caption.open_workspace"
+msgstr "在檔案總管中開啟工作區"
+
 msgid "gui.changes.close"
 msgstr "關閉"
 

@@ -1930,6 +1930,45 @@ fn md_elements_caps_rendered_lines() {
     );
 }
 
+/// z.M.074／FR-814：标题栏主菜单开关、Esc 关闭与条目执行（与命令面板同一 Effect 路径）。
+#[test]
+fn caption_menu_toggles_renders_and_runs_palette_effects() {
+    let mut state = empty_state();
+    assert!(!state.caption_menu_open, "默认关闭");
+    state.caption_menu_open = true;
+    let _ = caption_menu_button(&state);
+    let _ = caption_menu_overlay(&state);
+    // Esc 先关主菜单，不退出应用。
+    let _ = update(&mut state, Message::EscapeKey);
+    assert!(!state.caption_menu_open, "Esc 关闭主菜单");
+    // 条目执行：settings.open → 设置面板打开；菜单自动关闭。
+    state.caption_menu_open = true;
+    let _ = update(&mut state, Message::CaptionMenuRun("settings.open"));
+    assert!(!state.caption_menu_open, "执行条目后菜单关闭");
+    assert!(state.panels_open, "与命令面板同一 Effect：打开设置");
+    // 未知条目不产生状态变化，也不重开菜单。
+    let _ = update(&mut state, Message::CaptionMenuRun("no.such"));
+    assert!(!state.caption_menu_open);
+    // 每个条目的文案键都能解析（不显示键名）。
+    for group in CAPTION_MENU_GROUPS {
+        for (id, key) in group {
+            assert!(!state.texts.resolve(key).is_empty(), "{id} 文案为空");
+        }
+    }
+}
+
+/// z.M.074／FR-814：工作区根未注入时“在文件资源管理器中打开工作区”显式反馈。
+#[test]
+fn open_workspace_folder_without_root_reports_unavailable() {
+    let mut state = empty_state();
+    assert!(state.workspace_root.is_none());
+    let _ = update(&mut state, Message::OpenWorkspaceFolder);
+    assert!(
+        state.op_feedback.is_some(),
+        "未注入工作区根必须显式反馈，不静默"
+    );
+}
+
 /// FR-741：对话历史经数据源读入缓存（进入对话视图即刷新；数据形状为
 /// `(role, content)` 时间正序）。
 #[test]

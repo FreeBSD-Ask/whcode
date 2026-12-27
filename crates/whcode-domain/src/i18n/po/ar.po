@@ -641,6 +641,15 @@ msgstr "الأتمتة"
 msgid "gui.aux.marketplace"
 msgstr "سوق الإضافات"
 
+msgid "gui.caption.close_window"
+msgstr "إغلاق النافذة"
+
+msgid "gui.caption.menu"
+msgstr "القائمة"
+
+msgid "gui.caption.open_workspace"
+msgstr "فتح مساحة العمل في مستكشف الملفات"
+
 msgid "gui.changes.close"
 msgstr "إغلاق"
 

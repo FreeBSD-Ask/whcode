@@ -641,6 +641,15 @@ msgstr "자동화"
 msgid "gui.aux.marketplace"
 msgstr "플러그인 마켓"
 
+msgid "gui.caption.close_window"
+msgstr "창 닫기"
+
+msgid "gui.caption.menu"
+msgstr "메뉴"
+
+msgid "gui.caption.open_workspace"
+msgstr "파일 탐색기에서 작업 공간 열기"
+
 msgid "gui.changes.close"
 msgstr "닫기"
 
