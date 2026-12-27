@@ -129,11 +129,6 @@ path = "crates/whcode-app/src/turn.rs"
 reason = "turn 状态机与工具调度集中，待按 REC-002 拆分后再收窄"
 review = "REC-002 落地或该文件再增 1000 行即复审"
 
-[[exception]]
-path = "crates/whcode-web/src/api.rs"
-reason = "Web API 路由集中，待按 REC-002 拆分后再收窄"
-review = "REC-002 落地或该文件再增 1000 行即复审"
-
 # 公开函数超限的存量豁免（随 max_public_methods 生效）。
 [[exception]]
 path = "crates/whcode-app/src/approval.rs"

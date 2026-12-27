@@ -71,6 +71,11 @@
   `pub mod http;`。`api.rs` 行数 6,619→6,405（仍超限，`architecture.toml` 豁免保留）；
   `cargo clippy -p whcode-web --all-targets -D warnings` 零告警、129 测试通过、`whcode-bin` 编译通过、
   `arch-check`、`eol` 通过。
+- **SA-002 第二批（2026-12-28）**：`api.rs` 末尾 477 行路由行为测试（8 个测试：对话尾部／用量／
+  投影重同步／commandId／幂等台账／目标路由／Debug 脱敏）迁入 `crates/whcode-web/src/api/tests/routes.rs`
+  （`mod tests` 内 `#[cfg(test)] mod routes;`，`use super::*` 复用夹具）；`api.rs` 6,405→5,930 行，
+  回到 6,000 行上限内，`architecture.toml` 删去 `api.rs` 豁免（豁免 5→4）。`clippy -p whcode-web
+  --all-targets -D warnings` 零告警、129 测试通过、`arch-check` 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
   库层 eprintln 迁移统一诊断通道待批次。
