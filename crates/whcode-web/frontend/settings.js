@@ -610,6 +610,61 @@ async function runVerify() {
   }
 }
 
+let providerCatalogue = [];
+
+function renderProviderModels(name) {
+  const host = el("providers-models");
+  if (!host) return;
+  host.replaceChildren();
+  const profile = providerCatalogue.find((item) => item.name === name);
+  if (!profile) return;
+  const list = document.createElement("ul");
+  list.className = "providers-models-list";
+  for (const model of profile.models || []) {
+    const row = document.createElement("li");
+    const label = document.createElement("strong");
+    label.textContent = model.label || model.id;
+    row.appendChild(label);
+    const meta = document.createElement("span");
+    meta.className = "meta-line";
+    const caps = Array.isArray(model.capabilities) ? model.capabilities.join(" · ") : "";
+    meta.textContent = caps ? `${model.id} · ${caps}` : model.id;
+    row.appendChild(meta);
+    list.appendChild(row);
+  }
+  host.appendChild(list);
+}
+
+async function loadProviders() {
+  const host = el("providers-list");
+  if (!host) return;
+  const payload = await fetchJson("/api/llm/models");
+  providerCatalogue = Array.isArray(payload) ? payload : (payload.profiles || []);
+  host.replaceChildren();
+  setText("providers-status", "");
+  if (!providerCatalogue.length) {
+    setText("providers-status", t("settings.providers.empty", "未配置供应商剖面"));
+    return;
+  }
+  for (const profile of providerCatalogue) {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "providers-item";
+    button.textContent = profile.name;
+    button.dataset.provider = profile.name;
+    button.addEventListener("click", () => {
+      for (const node of host.querySelectorAll("button")) node.classList.remove("is-active");
+      button.classList.add("is-active");
+      renderProviderModels(profile.name);
+    });
+    row.appendChild(button);
+    host.appendChild(row);
+  }
+  host.querySelector("button")?.classList.add("is-active");
+  renderProviderModels(providerCatalogue[0].name);
+}
+
 async function refresh() {
   try {
     renderStatus(await fetchJson("/api/certs"));
@@ -642,6 +697,7 @@ async function refresh() {
     ["subagent-status", loadSubagents],
     ["skill-status", loadSkills],
     ["mcp-status", loadMcp],
+    ["providers-status", loadProviders],
   ]) {
     try {
       await load();

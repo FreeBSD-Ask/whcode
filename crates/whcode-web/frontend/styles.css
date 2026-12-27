@@ -930,3 +930,50 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
     padding-block: var(--space-2);
   }
 }
+
+/* 供应商两栏（z.M.089）：左剖面列表、右模型目录，窄屏退化为单列。 */
+.providers-layout {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.providers-list,
+.providers-models-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.providers-item {
+  width: 100%;
+  text-align: start;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.providers-item.is-active {
+  border-color: var(--border-hover);
+  font-weight: 600;
+}
+
+.providers-models-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+@media (max-width: 640px) {
+  .providers-layout {
+    grid-template-columns: 1fr;
+  }
+}
