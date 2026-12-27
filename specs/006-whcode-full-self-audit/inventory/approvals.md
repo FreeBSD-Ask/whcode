@@ -74,6 +74,8 @@
 - **SA-006 第一批（2026-12-27，提交 `8294ccfc`）**：`docs/adr/ADR-001`—`ADR-010` 文末各增
   “已知限制与失效条件”节（2 条要点，均从原文推导）；`adr-limits`、`docs-style`、`eol` 通过。
   豁免仍按 `LEGACY_MAX_ADR = 62` 判定（63 份），逐批推进至 2027-06-30。
+- **SA-006 第二批（2026-12-27，提交 `96ef8e73`）**：`ADR-011`—`ADR-020` 同样补节；
+  SA-006 累计 20／63 份。
 - **SA-005 语法核验（2026-12-27）**：三谓词判据已核（`EVIDENCE_MARKERS`／`index=` 或 `run \``／
   `scope=`），记录在 `local/audit-006/sa005-fields.md`（不入库）；回填只填真实 run／commit／scope。
 - **SA-005／011 实施**：设计见 `inventory/implementation-plan.md` §2／§5，待各自实施批次
