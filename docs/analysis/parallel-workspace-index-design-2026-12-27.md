@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-27
 - **任务**：004 z.M.064“工作区文件索引并行”（缺 4 格）；目标 FR-826／T455
-- **状态**：设计完成，实现随批提交
+- **状态**：实现随批提交；同夹具前后测量已取得（2026-12-29 §5）
 
 ## 1. 现状（可复现）
 
@@ -38,11 +38,28 @@ NFR-223 要求固定有界执行器与显式 I/O 上限。目标：**顶层目�
   https://doc.rust-lang.org/std/sync/atomic/>（访问 2026-12-27）
 - 本仓：ADR-106（有界执行器与并发优先）、NFR-223、ADR-015（并发设计档案门槛）
 
-## 5. 测量计划（同夹具前后）
+## 5. 测量计划与结果（同夹具前后）
 
-- 夹具：仓库根 `crates/`（约 17 crate）＋ `target/` 排除项；`glob **/*.rs` 三次取中位 wall。
-- 指标：wall time、峰值 RSS（进程内 `Vec` 峰值可由结果上限界定）、线程数（`std::thread::available_parallelism`）。
-- 判定：并行 wall < 串行 wall × 0.8 为达标；否则回退单线程路径并登记。
+- 原计划夹具为仓库根 `crates/`（约 17 crate）＋ `target/` 排除项，`glob **/*.rs` 三次取中位 wall；
+  实测改为合成夹具：仓库 `crates/` 下 393 个 `.rs` 超过 `MAX_MATCH_ENTRIES`（200）会提前截断，
+  且总耗时毫秒级噪声大于差异，无法支撑同夹具前后判定。
+- **实际夹具（2026-12-29）**：临时工作区 50 个目录／4802 个文件——48 个顶层目录各含 1 个
+  `hit.rs`＋99 个 `txt`，另加夹具自带的 `src/lib.rs` 与 `README.md`；`glob **/*.rs` 命中 49 项
+  （＜ `MAX_MATCH_ENTRIES` 200，不提前截断），目录数 50（＜ `MAX_WALK_DIRS` 200）。
+- **方法**：测试 `builtins::tests::glob_parallel_path_measures_against_serial_on_same_fixture`
+  （`crates/whcode-tools/src/builtins.rs`）预热两路后，3 轮交替先后，每轮每路重复 20 次遍历取
+  总时长的中位；串行基线为保留的单线程 `walk`，并行为 `run_walk`；两路结果集合与排序逐项断言
+  一致（排序后 49 项）。
+- **本地实跑**（2026-12-29，Windows 11 amd64，`cargo test -p whcode-tools --release --locked --
+  glob_parallel_path_measures --nocapture`，`available_parallelism=4`）：
+  - 样本一：`serial=318.45ms parallel=140.80ms speedup=2.26`（serial 各轮 308.58／318.45／
+    370.78ms，parallel 各轮 126.26／140.80／174.64ms）；
+  - 样本二：`serial=403.19ms parallel=141.58ms speedup=2.85`（serial 各轮 362.19／403.19／
+    408.13ms，parallel 各轮 119.93／141.58／179.05ms）。
+- **判定**：`parallel wall < serial wall × 0.8` 达标（ratio 约 0.44／0.35），不触发 §6 回退。
+- **口径**：只作本地单机前后对照，不作 Windows perf 通道分位数或跨平台性能结论；分位数与
+  RSS／线程／句柄测量仍未取得（perf 通道只覆盖 Windows）。指标：wall time（命中项数、目录数
+  与线程上限受 `MAX_MATCH_ENTRIES`／`MAX_WALK_DIRS`／`min(核数, 8)` 约束）。
 
 ## 6. 回退与失效条件
 

@@ -1123,6 +1123,106 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    /// z.M.064／ADR-106：同一夹具上串行路径与顶层分片并行的前后测量（本地复现证据）。
+    ///
+    /// 只作本地前后对照：预热后 3 轮交替先后取中位，抵消热缓存系统偏差；单机样本不作
+    /// Windows perf 分位数结论。断言只拦灾难性回归（4 倍＋250 ms），并逐项断言两路结果
+    /// 集合与排序一致。
+    #[test]
+    fn glob_parallel_path_measures_against_serial_on_same_fixture() {
+        use std::time::{Duration, Instant};
+        let dir = workspace();
+        // 48 顶层目录 × 100 文件（每目录 1 个 hit.rs + 99 个 txt）：**/*.rs 命中 48 项
+        // （另加 workspace 自带的 src/lib.rs），远低于 MAX_MATCH_ENTRIES（200），
+        // 避免提前截断掩盖遍历成本；目录数 50 < MAX_WALK_DIRS（200）。
+        for group in 0..48 {
+            let group_dir = dir.join(format!("g{group:02}"));
+            fs::create_dir_all(&group_dir).expect("建夹具目录");
+            fs::write(group_dir.join("hit.rs"), "fn x() {}\n").expect("写命中文件");
+            for file in 0..99 {
+                fs::write(group_dir.join(format!("f{file:02}.txt")), "x").expect("写遍历文件");
+            }
+        }
+        let pattern = "**/*.rs";
+        let run_serial = || -> Vec<String> {
+            let mut matches = Vec::new();
+            let mut state = WalkState::new(None);
+            walk(&dir, &dir, pattern, &mut matches, &mut state).expect("串行遍历");
+            matches.sort();
+            matches
+        };
+        let run_parallel = || -> Vec<String> {
+            let mut matches = Vec::new();
+            let state = ParallelWalk::new();
+            run_walk(&dir, pattern, &mut matches, &state, None).expect("并行遍历");
+            matches.sort();
+            matches
+        };
+        let serial_warm = run_serial();
+        let parallel_warm = run_parallel();
+        assert_eq!(serial_warm, parallel_warm, "预热两路结果必须一致");
+        let mut serial_samples = Vec::new();
+        let mut parallel_samples = Vec::new();
+        // 每个样本重复 20 次遍历取总时长，摊薄线程调度与页面缓存抖动；3 轮交替先后取中位。
+        const REPEAT: usize = 20;
+        let measure = |serial: bool| -> Duration {
+            let started = Instant::now();
+            for _ in 0..REPEAT {
+                if serial {
+                    let _ = run_serial();
+                } else {
+                    let _ = run_parallel();
+                }
+            }
+            started.elapsed()
+        };
+        for round in 0..3 {
+            let parallel_first = round % 2 == 1;
+            let (serial_elapsed, parallel_elapsed) = if parallel_first {
+                let parallel_elapsed = measure(false);
+                let serial_elapsed = measure(true);
+                (serial_elapsed, parallel_elapsed)
+            } else {
+                let serial_elapsed = measure(true);
+                let parallel_elapsed = measure(false);
+                (serial_elapsed, parallel_elapsed)
+            };
+            serial_samples.push(serial_elapsed);
+            parallel_samples.push(parallel_elapsed);
+        }
+        let last_serial = run_serial();
+        let last_parallel = run_parallel();
+        assert_eq!(last_serial.len(), 49, "夹具命中数固定 49");
+        assert_eq!(last_serial, last_parallel, "两路结果集合与排序必须一致");
+        serial_samples.sort_unstable();
+        parallel_samples.sort_unstable();
+        let serial = serial_samples[1];
+        let parallel = parallel_samples[1];
+        let parallelism = std::thread::available_parallelism()
+            .map(|value| value.get())
+            .unwrap_or(1);
+        let samples_text = |values: &[Duration]| -> String {
+            values
+                .iter()
+                .map(|value| format!("{:.2}", value.as_secs_f64() * 1_000.0))
+                .collect::<Vec<_>>()
+                .join("/")
+        };
+        let serial_samples_text = samples_text(&serial_samples);
+        let parallel_samples_text = samples_text(&parallel_samples);
+        let serial_ms = serial.as_secs_f64() * 1_000.0;
+        let parallel_ms = parallel.as_secs_f64() * 1_000.0;
+        let speedup = serial.as_secs_f64() / parallel.as_secs_f64().max(f64::EPSILON);
+        eprintln!(
+            "同夹具测量（z.M.064 本地单机 parallelism={parallelism} repeat={REPEAT}）：serial={serial_ms:.2}ms parallel={parallel_ms:.2}ms speedup={speedup:.2} dirs=50 matches=49 files=4802 rounds=3 serial_samples=[{serial_samples_text}] parallel_samples=[{parallel_samples_text}]"
+        );
+        assert!(
+            parallel <= serial.saturating_mul(4) + Duration::from_millis(250),
+            "并行出现灾难性回归：serial={serial_ms:.2}ms parallel={parallel_ms:.2}ms"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// 安全审计 2026-12-20：grep 读取前做符号链接逃逸检查，工作区外目标不得进入结果。
     #[test]
     fn grep_file_refuses_paths_outside_workspace() {
