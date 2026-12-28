@@ -85,6 +85,10 @@
   含 `9b0fa883`）success（五平台 lane／`contract-tests`／`measurements`／`supply-chain` 全绿），
   NetBSD 专项 run `52259954447`（commit `62de1990`）success；001 missing 4→3，`sa013-missing-checks.md`
   剩 7 条（001 三条＋004 四条）。
+- **build-release 修复复验（2026-12-28）**：dispatch run `52279685606`（commit `c3f60346`）success——
+  `package-amd64-debug`／`package-amd64-release`／`package-arm64-release`／
+  `package-freebsd-amd64-release` 四 lane 全绿（修复 ARM64 按宿主只装 aarch64-gnullvm 工具链、
+  FreeBSD 包冒烟在仓库 artifacts 临时目录运行）；`release` job 仅 tag 触发按设计 skipped。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、

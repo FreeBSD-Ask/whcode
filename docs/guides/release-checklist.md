@@ -26,7 +26,7 @@ ADR 修改判据）。
 | 唯一验收目标（Windows 11 amd64，`x86_64-pc-windows-gnullvm`） | `platform-verification.yml` 的 `platform-windows` job | success（ADR-073） |
 | FreeBSD 硬门禁 | 同工作流 `platform-freebsd` job | success（ADR-013 修订） |
 | ARM64 构建交付 | `build-release.yml` 的 `release/arm64` lane | success（不入验收，ADR-043／074） |
-| FreeBSD 构建交付（发布包，ADR-083） | `build-release.yml` 的 `package-freebsd` job（tag／手动触发） | success（不入验收）；首个实跑证据待回填（Check 464） |
+| FreeBSD 构建交付（发布包，ADR-083） | `build-release.yml` 的 `package-freebsd` job（tag／手动触发） | success（不入验收）；实跑证据见 Check 464（2026-11-17 tag；2026-12-28 dispatch 复验 run `52279685606`） |
 | 平台证据 | `platform-verification.yml` 全 job（`platform` 五平台矩阵、`contract-tests`、`measurements`、`supply-chain`、`docs-gates`）与 `platform-verification-scheduled.yml` 的 NetBSD 专项 | success 或按登记 skipped（NetBSD 仅证据） |
 
 **已知间歇项**：A2（FreeBSD `whcode-bin` 测试二进制退出路径 SIGSEGV）仍 open（monitoring）；

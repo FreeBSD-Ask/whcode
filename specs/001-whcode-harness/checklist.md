@@ -1346,6 +1346,10 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   六件资产数量断言通过并挂 GitHub Release（预发布：2 zip＋2 zip.sha256＋1 tar.gz＋
   1 tar.gz.sha256，`gh release view` 实测六件资产名称与字节数）。T369 同步勾选；
   dispatch 部分证据（`44084840460`）保留为过程记录。
+  **复验（2026-12-28，build-release dispatch run `52279685606`，commit `c3f60346`）**：
+  `package-amd64-debug`／`package-amd64-release`／`package-arm64-release`／
+  `package-freebsd-amd64-release` 四 lane 均 success（修复 ARM64 宿主工具链安装与 FreeBSD 包冒烟
+  路径边界后）；dispatch 下 `release` job 按设计 skipped（仅 tag 触发）。
 
 ## 第六十层：学习捕获与干预台账（2026-11-17，Task T370／FR-794，ADR-084）
 

@@ -170,7 +170,8 @@
   004 四条：ZC-019／021／023／025）。**同日再收口 Check 529**：BSD 证据通道移除系统 Python
   （DuckDB 2.0.1 CMake 的 Python3 为可选依赖），`toolchain-no-python` 增安装禁令检测；CI run
   `52267554999`（含 `9b0fa883`）与 NetBSD 专项 `52259954447` success；001 missing 4→3，剩余
-  7 条（001 三条＋004 四条）。
+  7 条（001 三条＋004 四条）。**build-release 修复复验**：dispatch run `52279685606`（commit
+  `c3f60346`）四 lane 全绿（ARM64 宿主工具链安装与 FreeBSD 包冒烟路径边界修复）。
 
 ## 7. SA-010 工作流拆分（2026-12-28 已落地）
 
