@@ -1526,6 +1526,51 @@ msgstr "কোনো স্কিল পাওয়া যায়নি (.whc
 msgid "gui.skill.list"
 msgstr "{count}টি স্কিল: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "সেশন সংরক্ষণাগারভুক্ত করুন"
+
+msgid "gui.slash.desc.compact"
+msgstr "ইতিহাস সংকুচিত করুন"
+
+msgid "gui.slash.desc.delete"
+msgstr "সেশন মুছুন"
+
+msgid "gui.slash.desc.goal"
+msgstr "লক্ষ্য কমান্ড (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "উপলব্ধ কমান্ড দেখান"
+
+msgid "gui.slash.desc.models"
+msgstr "মডেল ক্যাটালগ দেখান"
+
+msgid "gui.slash.desc.new"
+msgstr "নতুন সেশন"
+
+msgid "gui.slash.desc.rename"
+msgstr "সেশনের নাম পরিবর্তন"
+
+msgid "gui.slash.desc.side"
+msgstr "সাইড সেশন তৈরি করুন (/side বিষয়বস্তু)"
+
+msgid "gui.slash.desc.skill"
+msgstr "দক্ষতা তালিকাভুক্ত করুন"
+
+msgid "gui.slash.desc.theme"
+msgstr "থিম পরিবর্তন করুন"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "সংরক্ষণাগার থেকে ফেরান"
+
+msgid "gui.slash.group.commands"
+msgstr "কমান্ড ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "দক্ষতা ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "সাবএজেন্ট ({count})"
+
 msgid "gui.status.theme"
 msgstr "থিম: {theme}"
 

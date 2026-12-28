@@ -1526,6 +1526,51 @@ msgstr "कोई स्किल नहीं मिली (.whcode/skills/<nam
 msgid "gui.skill.list"
 msgstr "{count} स्किल: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "सत्र संग्रहित करें"
+
+msgid "gui.slash.desc.compact"
+msgstr "इतिहास संपीड़ित करें"
+
+msgid "gui.slash.desc.delete"
+msgstr "सत्र हटाएँ"
+
+msgid "gui.slash.desc.goal"
+msgstr "लक्ष्य कमांड (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "उपलब्ध कमांड दिखाएँ"
+
+msgid "gui.slash.desc.models"
+msgstr "मॉडल सूची देखें"
+
+msgid "gui.slash.desc.new"
+msgstr "नया सत्र"
+
+msgid "gui.slash.desc.rename"
+msgstr "सत्र का नाम बदलें"
+
+msgid "gui.slash.desc.side"
+msgstr "साइड सत्र बनाएँ (/side सामग्री)"
+
+msgid "gui.slash.desc.skill"
+msgstr "कौशल सूचीबद्ध करें"
+
+msgid "gui.slash.desc.theme"
+msgstr "थीम बदलें"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "संग्रह से हटाएँ"
+
+msgid "gui.slash.group.commands"
+msgstr "कमांड ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "कौशल ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "उप-एजेंट ({count})"
+
 msgid "gui.status.theme"
 msgstr "थीम: {theme}"
 

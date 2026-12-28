@@ -1526,6 +1526,51 @@ msgstr "No se encontraron habilidades (colócalas en .whcode/skills/<name>/SKILL
 msgid "gui.skill.list"
 msgstr "{count} habilidades: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Archivar sesión"
+
+msgid "gui.slash.desc.compact"
+msgstr "Compactar historial"
+
+msgid "gui.slash.desc.delete"
+msgstr "Eliminar sesión"
+
+msgid "gui.slash.desc.goal"
+msgstr "Comandos de objetivo (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Mostrar comandos disponibles"
+
+msgid "gui.slash.desc.models"
+msgstr "Ver catálogo de modelos"
+
+msgid "gui.slash.desc.new"
+msgstr "Nueva sesión"
+
+msgid "gui.slash.desc.rename"
+msgstr "Renombrar sesión"
+
+msgid "gui.slash.desc.side"
+msgstr "Crear sesión lateral (/side contenido)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Listar habilidades"
+
+msgid "gui.slash.desc.theme"
+msgstr "Cambiar tema"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Desarchivar sesión"
+
+msgid "gui.slash.group.commands"
+msgstr "Comandos ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Habilidades ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Subagentes ({count})"
+
 msgid "gui.status.theme"
 msgstr "Tema: {theme}"
 

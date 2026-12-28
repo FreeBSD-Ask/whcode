@@ -60,6 +60,10 @@ pub(crate) enum Message {
     OpenLink(String),
     /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
     SkillMentionPick(String),
+    /// `/` 候选目录选命令（z.M.083／FR-815）：输入框替换为 `/name `（等用户补参数或回车执行）。
+    SlashPick(String),
+    /// `/` 候选目录选技能（z.M.083／FR-820）：输入框替换为 `$name `（与 `$` 面板同等 mention 语义）。
+    SlashSkillPick(String),
     /// 提交一轮对话（Phase 2：后台线程执行 `run_turn_with_progress`，界面不冻结）。
     ChatSubmit,
     /// turn 完成（后台线程 → oneshot → `Task::stream` 送达；`turn_running` 解除）。

@@ -1526,6 +1526,51 @@ msgstr "未發現技能（放在 .whcode/skills/<name>/SKILL.md）"
 msgid "gui.skill.list"
 msgstr "技能 {count} 項：{names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "封存會話"
+
+msgid "gui.slash.desc.compact"
+msgstr "壓縮歷史"
+
+msgid "gui.slash.desc.delete"
+msgstr "刪除會話"
+
+msgid "gui.slash.desc.goal"
+msgstr "目標命令（status／set／verify）"
+
+msgid "gui.slash.desc.help"
+msgstr "顯示可用命令"
+
+msgid "gui.slash.desc.models"
+msgstr "檢視模型目錄"
+
+msgid "gui.slash.desc.new"
+msgstr "新增會話"
+
+msgid "gui.slash.desc.rename"
+msgstr "重新命名會話"
+
+msgid "gui.slash.desc.side"
+msgstr "建立副會話（/side 內容）"
+
+msgid "gui.slash.desc.skill"
+msgstr "列出技能"
+
+msgid "gui.slash.desc.theme"
+msgstr "切換主題"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "取消封存會話"
+
+msgid "gui.slash.group.commands"
+msgstr "命令（{count}）"
+
+msgid "gui.slash.group.skills"
+msgstr "技能（{count}）"
+
+msgid "gui.slash.group.subagents"
+msgstr "子代理（{count}）"
+
 msgid "gui.status.theme"
 msgstr "主題：{theme}"
 

@@ -1526,6 +1526,51 @@ msgstr "Tidak ada keterampilan ditemukan (letakkan di .whcode/skills/<name>/SKIL
 msgid "gui.skill.list"
 msgstr "{count} keterampilan: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Arsipkan sesi"
+
+msgid "gui.slash.desc.compact"
+msgstr "Ringkas riwayat"
+
+msgid "gui.slash.desc.delete"
+msgstr "Hapus sesi"
+
+msgid "gui.slash.desc.goal"
+msgstr "Perintah tujuan (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Tampilkan perintah yang tersedia"
+
+msgid "gui.slash.desc.models"
+msgstr "Lihat katalog model"
+
+msgid "gui.slash.desc.new"
+msgstr "Sesi baru"
+
+msgid "gui.slash.desc.rename"
+msgstr "Ganti nama sesi"
+
+msgid "gui.slash.desc.side"
+msgstr "Buat sesi samping (/side konten)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Daftar keterampilan"
+
+msgid "gui.slash.desc.theme"
+msgstr "Ganti tema"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Batalkan arsip sesi"
+
+msgid "gui.slash.group.commands"
+msgstr "Perintah ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Keterampilan ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Subagen ({count})"
+
 msgid "gui.status.theme"
 msgstr "Tema: {theme}"
 

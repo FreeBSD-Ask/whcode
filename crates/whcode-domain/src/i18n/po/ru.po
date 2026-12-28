@@ -1526,6 +1526,51 @@ msgstr "Навыки не найдены (разместите в .whcode/skills
 msgid "gui.skill.list"
 msgstr "Навыков: {count}; {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Архивировать сессию"
+
+msgid "gui.slash.desc.compact"
+msgstr "Сжать историю"
+
+msgid "gui.slash.desc.delete"
+msgstr "Удалить сессию"
+
+msgid "gui.slash.desc.goal"
+msgstr "Команды цели (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Показать доступные команды"
+
+msgid "gui.slash.desc.models"
+msgstr "Показать каталог моделей"
+
+msgid "gui.slash.desc.new"
+msgstr "Новая сессия"
+
+msgid "gui.slash.desc.rename"
+msgstr "Переименовать сессию"
+
+msgid "gui.slash.desc.side"
+msgstr "Создать боковую сессию (/side текст)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Показать навыки"
+
+msgid "gui.slash.desc.theme"
+msgstr "Сменить тему"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Разархивировать сессию"
+
+msgid "gui.slash.group.commands"
+msgstr "Команды ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Навыки ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Субагенты ({count})"
+
 msgid "gui.status.theme"
 msgstr "Тема: {theme}"
 

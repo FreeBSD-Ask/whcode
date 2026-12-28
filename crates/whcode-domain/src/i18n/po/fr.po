@@ -1526,6 +1526,51 @@ msgstr "Aucune compétence trouvée (placez-les dans .whcode/skills/<name>/SKILL
 msgid "gui.skill.list"
 msgstr "{count} compétences : {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Archiver la session"
+
+msgid "gui.slash.desc.compact"
+msgstr "Compacter l’historique"
+
+msgid "gui.slash.desc.delete"
+msgstr "Supprimer la session"
+
+msgid "gui.slash.desc.goal"
+msgstr "Commandes d’objectif (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Afficher les commandes disponibles"
+
+msgid "gui.slash.desc.models"
+msgstr "Afficher le catalogue des modèles"
+
+msgid "gui.slash.desc.new"
+msgstr "Nouvelle session"
+
+msgid "gui.slash.desc.rename"
+msgstr "Renommer la session"
+
+msgid "gui.slash.desc.side"
+msgstr "Créer une session latérale (/side contenu)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Lister les compétences"
+
+msgid "gui.slash.desc.theme"
+msgstr "Changer de thème"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Désarchiver la session"
+
+msgid "gui.slash.group.commands"
+msgstr "Commandes ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Compétences ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Sous-agents ({count})"
+
 msgid "gui.status.theme"
 msgstr "Thème : {theme}"
 

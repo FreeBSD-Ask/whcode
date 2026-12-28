@@ -1526,6 +1526,51 @@ msgstr "Yetenek bulunamadı (.whcode/skills/<name>/SKILL.md konumuna koyun)"
 msgid "gui.skill.list"
 msgstr "{count} yetenek: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Oturumu arşivle"
+
+msgid "gui.slash.desc.compact"
+msgstr "Geçmişi sıkıştır"
+
+msgid "gui.slash.desc.delete"
+msgstr "Oturumu sil"
+
+msgid "gui.slash.desc.goal"
+msgstr "Hedef komutları (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Kullanılabilir komutları göster"
+
+msgid "gui.slash.desc.models"
+msgstr "Model kataloğunu göster"
+
+msgid "gui.slash.desc.new"
+msgstr "Yeni oturum"
+
+msgid "gui.slash.desc.rename"
+msgstr "Oturumu yeniden adlandır"
+
+msgid "gui.slash.desc.side"
+msgstr "Yan oturum oluştur (/side içerik)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Becerileri listele"
+
+msgid "gui.slash.desc.theme"
+msgstr "Temayı değiştir"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Arşivden çıkar"
+
+msgid "gui.slash.group.commands"
+msgstr "Komutlar ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Beceriler ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Alt ajanlar ({count})"
+
 msgid "gui.status.theme"
 msgstr "Tema: {theme}"
 

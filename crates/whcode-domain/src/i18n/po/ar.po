@@ -1526,6 +1526,51 @@ msgstr "لم يتم العثور على مهارات (ضعها في .whcode/skil
 msgid "gui.skill.list"
 msgstr "المهارات: {count}؛ {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "أرشفة الجلسة"
+
+msgid "gui.slash.desc.compact"
+msgstr "ضغط السجل"
+
+msgid "gui.slash.desc.delete"
+msgstr "حذف الجلسة"
+
+msgid "gui.slash.desc.goal"
+msgstr "أوامر الهدف (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "عرض الأوامر المتاحة"
+
+msgid "gui.slash.desc.models"
+msgstr "عرض كتالوج النماذج"
+
+msgid "gui.slash.desc.new"
+msgstr "جلسة جديدة"
+
+msgid "gui.slash.desc.rename"
+msgstr "إعادة تسمية الجلسة"
+
+msgid "gui.slash.desc.side"
+msgstr "إنشاء جلسة جانبية (/side المحتوى)"
+
+msgid "gui.slash.desc.skill"
+msgstr "عرض المهارات"
+
+msgid "gui.slash.desc.theme"
+msgstr "تبديل السمة"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "إلغاء أرشفة الجلسة"
+
+msgid "gui.slash.group.commands"
+msgstr "الأوامر ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "المهارات ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "الوكلاء الفرعيون ({count})"
+
 msgid "gui.status.theme"
 msgstr "السمة: {theme}"
 

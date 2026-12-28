@@ -1526,6 +1526,51 @@ msgstr "Keine Skills gefunden (unter .whcode/skills/<name>/SKILL.md ablegen)"
 msgid "gui.skill.list"
 msgstr "{count} Skills: {names}"
 
+msgid "gui.slash.desc.archive"
+msgstr "Sitzung archivieren"
+
+msgid "gui.slash.desc.compact"
+msgstr "Verlauf komprimieren"
+
+msgid "gui.slash.desc.delete"
+msgstr "Sitzung löschen"
+
+msgid "gui.slash.desc.goal"
+msgstr "Zielbefehle (status/set/verify)"
+
+msgid "gui.slash.desc.help"
+msgstr "Verfügbare Befehle anzeigen"
+
+msgid "gui.slash.desc.models"
+msgstr "Modellkatalog anzeigen"
+
+msgid "gui.slash.desc.new"
+msgstr "Neue Sitzung"
+
+msgid "gui.slash.desc.rename"
+msgstr "Sitzung umbenennen"
+
+msgid "gui.slash.desc.side"
+msgstr "Seitensitzung erstellen (/side Inhalt)"
+
+msgid "gui.slash.desc.skill"
+msgstr "Fähigkeiten auflisten"
+
+msgid "gui.slash.desc.theme"
+msgstr "Design wechseln"
+
+msgid "gui.slash.desc.unarchive"
+msgstr "Archivierung aufheben"
+
+msgid "gui.slash.group.commands"
+msgstr "Befehle ({count})"
+
+msgid "gui.slash.group.skills"
+msgstr "Fähigkeiten ({count})"
+
+msgid "gui.slash.group.subagents"
+msgstr "Subagenten ({count})"
+
 msgid "gui.status.theme"
 msgstr "Design: {theme}"
 

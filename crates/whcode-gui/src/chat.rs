@@ -1247,6 +1247,82 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
         }
     }
+    // z.M.083／FR-815：`/` 候选目录——命令（本地集，带本地化描述）／技能（与 `$` 面板同源，
+    // 带描述）／子代理（内置代理名只读展示，不发明 mention 协议）；空 query 按三组顺序展示，
+    // 有 query 按前缀过滤；命令全量有界、技能与子代理各 ≤8 项。
+    if let Some(query) = slash_query(&state.chat_input).map(str::to_string) {
+        let commands = slash_command_matches(&query);
+        let skills = slash_skill_matches(state, &query);
+        let subagents = slash_subagent_matches(state, &query);
+        if !(commands.is_empty() && skills.is_empty() && subagents.is_empty()) {
+            let mut panel: Vec<Element<'_, Message>> = Vec::new();
+            if !commands.is_empty() {
+                panel.push(colored_line(
+                    &state.texts.resolve_fmt(
+                        "gui.slash.group.commands",
+                        &[("count", &commands.len().to_string())],
+                    ),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ));
+                for (name, desc_key) in commands {
+                    let label = format!("/{name} — {}", state.texts.resolve(desc_key));
+                    panel.push(
+                        button(rich_line(&label, false, FONT_SM))
+                            .on_press(Message::SlashPick(name.to_string()))
+                            .padding([SP_1, SP_2])
+                            .style(move |_theme, status| {
+                                control_button_style(theme, Emphasis::Ghost, status)
+                            })
+                            .into(),
+                    );
+                }
+            }
+            if !skills.is_empty() {
+                panel.push(colored_line(
+                    &state.texts.resolve_fmt(
+                        "gui.slash.group.skills",
+                        &[("count", &skills.len().to_string())],
+                    ),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ));
+                for (name, description) in skills {
+                    let label = if description.trim().is_empty() {
+                        format!("${name}")
+                    } else {
+                        format!("${name} — {}", description.trim())
+                    };
+                    panel.push(
+                        button(rich_line(&label, false, FONT_SM))
+                            .on_press(Message::SlashSkillPick(name))
+                            .padding([SP_1, SP_2])
+                            .style(move |_theme, status| {
+                                control_button_style(theme, Emphasis::Ghost, status)
+                            })
+                            .into(),
+                    );
+                }
+            }
+            if !subagents.is_empty() {
+                panel.push(colored_line(
+                    &state.texts.resolve_fmt(
+                        "gui.slash.group.subagents",
+                        &[("count", &subagents.len().to_string())],
+                    ),
+                    false,
+                    FONT_XS,
+                    subtle,
+                ));
+                for name in subagents {
+                    panel.push(colored_line(&name, false, FONT_SM, subtle));
+                }
+            }
+            composer_column = composer_column.push(column(panel).spacing(SPF_0_5));
+        }
+    }
     // Changes 浮层（T465／FR-835）：Agent 文件区与独立 Git 区，各自由有界快照渲染，
     // 不新增查询、不混合计数。
     if state.changes_open {

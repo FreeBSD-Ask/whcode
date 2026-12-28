@@ -1049,6 +1049,10 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
+        // z.M.083／FR-815：`/` 候选选择——命令补成 `/name ` 待用户回车执行；
+        // 技能走现有 `$name ` mention 语义（与 `$` 面板等价，不新增 `/skill` 协议）。
+        Message::SlashPick(name) => state.chat_input = format!("/{name} "),
+        Message::SlashSkillPick(name) => state.chat_input = format!("${name} "),
         Message::ChatSubmit => {
             return match state.editing_user {
                 Some(ordinal) => edit_submit(state, ordinal),

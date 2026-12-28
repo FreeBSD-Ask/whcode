@@ -282,6 +282,74 @@ pub(crate) fn skill_mention_candidates(state: &State, query: &str) -> Vec<String
         .collect()
 }
 
+/// GUI 本地斜杠命令目录（z.M.083／FR-815）：名称＋描述文案键（顺序即展示顺序；
+/// 与 `chat_submit` 的本地命令集同源）。
+pub(crate) const SLASH_COMMANDS: &[(&str, &str)] = &[
+    ("new", "gui.slash.desc.new"),
+    ("rename", "gui.slash.desc.rename"),
+    ("archive", "gui.slash.desc.archive"),
+    ("unarchive", "gui.slash.desc.unarchive"),
+    ("delete", "gui.slash.desc.delete"),
+    ("models", "gui.slash.desc.models"),
+    ("skill", "gui.slash.desc.skill"),
+    ("theme", "gui.slash.desc.theme"),
+    ("compact", "gui.slash.desc.compact"),
+    ("side", "gui.slash.desc.side"),
+    ("goal", "gui.slash.desc.goal"),
+    ("help", "gui.slash.desc.help"),
+];
+
+/// `/` 查询（z.M.083／FR-815）：输入以 `/` 开头且尚未进入参数（首个空白前）时返回
+/// 命令前缀；出现空白后不再接管（用户已在填参数，面板关闭）。
+pub(crate) fn slash_query(input: &str) -> Option<&str> {
+    let rest = input.trim_start().strip_prefix('/')?;
+    if rest.contains(char::is_whitespace) {
+        return None;
+    }
+    Some(rest)
+}
+
+/// 按前缀过滤斜杠命令（大小写不敏感；目录为静态有界 12 条，全量展示不截断）。
+pub(crate) fn slash_command_matches(query: &str) -> Vec<(&'static str, &'static str)> {
+    let lower = query.to_lowercase();
+    SLASH_COMMANDS
+        .iter()
+        .copied()
+        .filter(|(name, _)| name.starts_with(&lower))
+        .collect()
+}
+
+/// `/` 面板技能候选（z.M.083／FR-820）：与 `$` 面板同源（`panels.skills`）与前缀过滤，
+/// 附本地化描述；未注入为空。
+pub(crate) fn slash_skill_matches(state: &State, query: &str) -> Vec<(String, String)> {
+    let panels = state.source.panels(state.selected_session().as_deref());
+    let lower = query.to_lowercase();
+    panels
+        .skills
+        .iter()
+        .filter(|skill| lower.is_empty() || skill.name.to_lowercase().starts_with(&lower))
+        .take(8)
+        .map(|skill| (skill.name.clone(), skill.description.clone()))
+        .collect()
+}
+
+/// `/` 面板子代理候选（z.M.083）：内置代理名（`subagent_rows`，来自子代理模型源），
+/// 前缀过滤、最多 8 项；未注入为空（不伪造代理名）。
+pub(crate) fn slash_subagent_matches(state: &State, query: &str) -> Vec<String> {
+    let lower = query.to_lowercase();
+    state
+        .subagent_rows
+        .as_ref()
+        .map(|rows| {
+            rows.iter()
+                .map(|row| row.agent.clone())
+                .filter(|name| lower.is_empty() || name.to_lowercase().starts_with(&lower))
+                .take(8)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// 把输入末尾的 `$query` 替换为 `$name `；末尾没有 mention 时追加（不误改历史 `$`）。
 pub(crate) fn apply_skill_mention(input: &mut String, name: &str) {
     let mention = format!("${name}");
