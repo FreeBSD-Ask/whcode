@@ -94,7 +94,7 @@
 | M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 有意差异 | 不适用 | 不适用 | 不适用 | 有意差异 | web: 无 | LIC-006 | 无 | 差异：ADR-026 禁 WebView；代替方案：文本直显、二进制委托系统默认应用打开；代价：无内嵌 PDF／Office 查看器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 | 有意差异 |
 | M 前端 | 双端设置语义 | `docs/ui/settings-appearance.md`、`docs/ui/settings-search-input.md` | 有意差异 | 不适用 | 不适用 | 有意差异 | 有意差异 | gui: GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源；web: GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源 | LIC-008 | 无 | 差异：Web 无桌面外观与字体，GUI 不写证书库；代价：两端设置项不完全重合；承担者：双端用户；复审触发：设置面合并 ADR 批准 | 设置面合并 ADR | 有意差异 |
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 |  | LIC-003 | 无 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 | 有意差异 |
-| M 前端 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | 部分 | 不适用 | 不适用 | 部分 | 不适用 | gui: GUI side pane 变窄自动收起已落（`apply_window_size`：只在变窄时、对话区 <480 px 收起容器且保留标签与内容、不自动恢复）。缺：拖拽调整宽度（侧栏与 side pane 仍固定）、sidebar 的 360 px 收起规则（GUI 无侧栏开合状态） | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 布局规范变化 | 对齐 |
+| M 前端 | 可调整宽度与自动折叠 | `docs/ui/workspace-resize-auto-collapse.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: 侧栏宽度（默认 264，最小 264，最大容器宽度一半 `WORKSPACE_SIDEBAR_MAX_WIDTH_RATIO = 0.5`）与 side pane 宽度（未保存过时按面板组 45% 默认展开 `SIDE_PANE_DEFAULT_EXPANDED_RATIO`，最小 240）现均拖拽可调（z.M.072：分隔条 `ResizeHandle` 自研可聚焦 iced 控件——点击聚焦并清除其他输入控件焦点、点击别处／窗口失焦取消聚焦，←/→ 每次 16px、Home 最小、End 最大；拖拽 `ResizeStart/ResizeMove/ResizeEnd` 按首个移动点记基准、其后按差值调整并夹紧，RTL 方向取反；悬停／聚焦／拖拽高亮＋水平调整光标；拖拽期间才订阅指针移动与释放，不拖拽时零消息）。变窄自动收起补齐上游两条阈值：对话列按容器宽（减 `SP_2`）减去可见列与 12px 间距计算——side pane 打开且 <480 收起 side pane（只隐藏容器、不清标签），侧栏可见且 <360 收起侧栏，只在变窄时触发、放大不自动恢复。两侧宽度经 `UiPreferences` 持久化到工作区 `ui.json`（可选 `sidebar_width`／`side_pane_width`，缺失按默认、越界显式报错，向后兼容旧文件）；测试 `panel_width_clamps_follow_upstream_ratios`／`side_pane_default_width_follows_upstream_ratio`／`narrowing_window_auto_collapses_sidebar_below_360`／`pointer_drag_resizes_panels_clamps_and_persists`／`keyboard_resize_steps_and_extremes`（tests/layout.rs） | 无 | 无 | FR-814／T443／Check 515 | 布局规范变化 | 对齐 |
 | M 前端 | 平台快捷键 | `docs/ui/platform-primary-keyboard-shortcuts.md` | 部分 | 不适用 | 部分 | 已对齐 | 部分 | tui: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表；gui: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表；web: GUI `palette` 平台主修饰键、可配置绑定（`ui.shortcuts`）、冲突检测与设置页清单；TUI 固定键位；Web 无快捷键注册表 | 无 | B-V7-MIGRATE | FR-815／T444／Check 516 | 快捷键规范变化 | 对齐 |
 | M 前端 | Windows 标题栏菜单 | `docs/ui/windows-titlebar-menu.md`、`docs/ui/windows-caption-menu-button.md` | 部分 | 不适用 | 不适用 | 部分 | 不适用 | gui: GUI 工作区顶栏右侧“菜单”按钮＋主菜单覆盖层（`caption_menu_button`／`caption_menu_overlay`；分组：新建会话／在文件资源管理器中打开工作区 → 设置／导出事件 → 退出／关闭窗口；命令面板已有动作复用其 Effect，主菜单专属动作 `workspace.open`／`window.close` 显式分派；Esc／背景点击关闭；`gui.caption.*` 16 套目录）；无边框自绘标题栏、系统菜单按钮贴原生窗控与 DWM 圆角状态未做 | 无 | B-V7-MIGRATE | FR-814／T443／Check 515 | 窗口外壳规范变化 | 对齐 |
 | M 前端 | 虚拟滚动与回到底部 | `docs/ui/chat-virtual-scroll.md`、`docs/ui/chat-scroll-bottom-pinning.md` | 部分 | 不适用 | 部分 | 部分 | 部分 | tui: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder`；gui: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder`；web: TUI 自尾部滚动窗口（`scroll_from_end`，转写有界）；Web `isNearBottom` 吸底跟随；GUI 原生滚动；无虚拟化行测高缓存与 `loadOlder` | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 滚动模型变化 | 对齐 |
@@ -188,8 +188,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 56、部分 75、缺 3、有意差异 15。
-- 四端单元共 596 格：已对齐 197、部分 177、缺 6、有意差异 53、未登记 0、不适用 163。
+- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 57、部分 74、缺 3、有意差异 15。
+- 四端单元共 596 格：已对齐 198、部分 176、缺 6、有意差异 53、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
