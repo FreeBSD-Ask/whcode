@@ -5,8 +5,9 @@
 ZC-017—ZC-025）。本登记为其统一到期日与复审触发：**到期日 2027-06-30**（与 ADR 存量豁免
 同批，见 `docs/guides/software-engineering-process.md` G2 段）。**2026-12-28 复核**：004 的
 ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercised`，001 的 Check 529 已按
-工具链 Python 禁令收口转 `exercised`（见 §3），当前剩余 7 条
-（001 三条：517／518／555＋004 四条）。
+工具链 Python 禁令收口转 `exercised`，004 的 ZC-021 已按 K 域验收形态取证收口转 `exercised`（见 §3），
+当前剩余 6 条
+（001 三条：517／518／555＋004 三条：ZC-019／023／025）。
 
 **规则**：
 
@@ -25,14 +26,13 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
 
 ## 2. 004 独立账本（`specs/004-zcode420-full-alignment/checklist.md`）
 
-以下四条对应 P2 域级任务 ZA-019／021／023／025（`specs/004-zcode420-full-alignment/tasks.md`），
-各域部分面仍为“部分／缺”并已在矩阵登记目标 FR；逐条补齐前不勾选。ZC-017／018／020／022／024 已于
+以下三条对应 P2 域级任务 ZA-019／023／025（`specs/004-zcode420-full-alignment/tasks.md`），
+各域部分面仍为“部分／缺”并已在矩阵登记目标 FR；逐条补齐前不勾选。ZC-017／018／020／022／021／024 已于
 2026-12-28 复核收口转 `exercised`（见 §3）。
 
 | Check | 域与任务 | 当前未取得 | 责任域 | 到期日 | 复审触发／退出条件 |
 |---|---|---|---|---|---|
 | ZC-019 | I 域 MCP（ZA-019，FR-736—738／785／820） | z.I.037 并行握手证据未取得（`[待验证]`）；z.I.039 OAuth 交互流程与令牌持久化待批；z.I.041 工具目录缓存 turn 接线待批 | mcp／app | 2027-06-30 | 并行握手证据与两项待批实现落地；协议版本矩阵通过；矩阵 I 域收口 |
-| ZC-021 | K 域供应商（ZA-021，FR-773／823／838／839） | z.K.048 普通 HTTP 总超时差异；z.K.051 用量聚合部分；z.K.052／114／123／124 部分；z.K.125 缺（OAuth 头像，无账号体系 LIC-003）；API Key 输入面缺 | llm／GUI／Web | 2027-06-30 | 供应商目录与能力徽标、API Key 遮蔽、无凭据泄漏、配置缺口显式四判据全过；矩阵 K 域收口 |
 | ZC-023 | M 域前端（ZA-023，FR-811—817 等） | z.M.064 并行索引、z.M.108 附件预览、z.M.135 GUI 右键菜单、z.M.074 无边框自绘标题栏待做；z.M.131／132 不排期（LIC-022／023）；z.O.124 远程目录浏览未做 | 四端前端 | 2027-06-30 | M 域 59 面按锚点正反用例通过、`frontend-budget` 通过、桌面无 HTML／WebView；四端状态更新 |
 | ZC-025 | O 域远程协作（ZA-025，FR-611／821／822／837／844／847） | z.O.097／099／101／112／123 部分（SSH `serve --ssh` 延后、分享与自动化主视图骨架等）；z.O.124 缺（远程目录浏览 GUI／Web）；自动化幂等审计待确认 | ssh／app／Web | 2027-06-30 | 分享脱敏自校验、五态恢复、自动化幂等审计落地；远控差异有批准记录；矩阵 O 域收口 |
 
@@ -58,3 +58,13 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
   `5a0b9291`，含 `9b0fa883`）success（五平台 lane／`contract-tests`／`measurements`／
   `supply-chain` 全绿），NetBSD 专项 run `52259954447`（commit `62de1990`）success；001 missing
   4→3，SA-013 剩余 7 条（001 三条＋004 四条）。
+- **004 复核收口续（2026-12-28）**：ZC-021（K 域供应商）按验收形态复核——目录声明驱动
+  （`model_catalogue_lists_declared_options_with_badges`／
+  `model_resolution_requires_catalogue_membership_when_declared`／`registry_parses_bare_array_and_wrapper`）、失效档位留空
+  （`resolve_thought_level_leaves_invalid_selection_empty`／
+  `explicit_thinking_level_is_validated_against_declaration`／`thought_levels_are_declared_per_model_and_validated`）、API Key 遮蔽
+  （新增 `model_catalogue_never_exposes_credentials_or_endpoints`＋
+  `credential_value_never_appears_in_results_or_debug`）、无凭据泄漏（`auth_injection_consumes_every_scheme_and_redacts_debug` 等）、
+  配额缺数据显式（`local_usage_snapshot_without_anchor_is_empty_and_quota_is_explicitly_absent`）
+  均已由测试取证并满足，转 `exercised` 并勾选 ZA-021；残余部分面 z.K.048／051／114／123／124 在矩阵
+  登记目标 FR；004 missing 4→3，SA-013 剩余 6 条（001 三条＋004 三条）。

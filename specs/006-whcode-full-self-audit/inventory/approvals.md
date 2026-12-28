@@ -89,6 +89,12 @@
   `package-amd64-debug`／`package-amd64-release`／`package-arm64-release`／
   `package-freebsd-amd64-release` 四 lane 全绿（修复 ARM64 按宿主只装 aarch64-gnullvm 工具链、
   FreeBSD 包冒烟在仓库 artifacts 临时目录运行）；`release` job 仅 tag 触发按设计 skipped。
+- **SA-013 复核收口续（2026-12-28）**：ZC-021（K 域供应商）按验收形态复核——目录声明驱动、失效档位
+  留空、API Key 遮蔽（新增 `model_catalogue_never_exposes_credentials_or_endpoints`）、无凭据泄漏、
+  配额缺数据显式均已由测试取证并满足，转 `exercised` 并勾选 ZA-021；残余部分面 z.K.048／051／114／
+  123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；CI run `52296262941`
+  （commit `29ee6aec`，分支 dispatch）success；004 missing 4→3，`sa013-missing-checks.md` 剩 6 条
+  （001 三条＋004 三条）。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、

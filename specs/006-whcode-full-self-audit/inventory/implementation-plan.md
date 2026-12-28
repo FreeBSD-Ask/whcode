@@ -175,7 +175,11 @@
   （DuckDB 2.0.1 CMake 的 Python3 为可选依赖），`toolchain-no-python` 增安装禁令检测；CI run
   `52267554999`（含 `9b0fa883`）与 NetBSD 专项 `52259954447` success；001 missing 4→3，剩余
   7 条（001 三条＋004 四条）。**build-release 修复复验**：dispatch run `52279685606`（commit
-  `c3f60346`）四 lane 全绿（ARM64 宿主工具链安装与 FreeBSD 包冒烟路径边界修复）。
+  `c3f60346`）四 lane 全绿（ARM64 宿主工具链安装与 FreeBSD 包冒烟路径边界修复）。**同日再收口
+  ZC-021**：K 域供应商五条验收形态（目录声明驱动、失效档位留空、API Key 遮蔽、无凭据泄漏、
+  配额缺数据显式）由现有测试取证并满足（新增目录凭据／端点遮蔽回归测试
+  `model_catalogue_never_exposes_credentials_or_endpoints`）；CI run `52296262941`（commit `29ee6aec`）success；004 missing
+  4→3，SA-013 剩 6 条（001 三条＋004 三条：ZC-019／023／025）。
 
 ## 7. SA-010 工作流拆分（2026-12-28 已落地）
 
@@ -197,6 +201,6 @@
 
 ## 8. 下一批顺序（建议）
 
-1. SA-013 到期收敛：2027-06-30 前对剩余 7 条 missing（001 三条：517／518／555＋004 四条）逐条实现或重新裁决（见 `sa013-missing-checks.md`）；
+1. SA-013 到期收敛：2027-06-30 前对剩余 6 条 missing（001 三条：517／518／555＋004 三条：ZC-019／023／025）逐条实现或重新裁决（见 `sa013-missing-checks.md`）；
 2. SA-010 推送后 CI 实跑验证（两份工作流触发与 check 名）与文档回填；
 3. 其余 006 已完成项随批次复核（SA-002 豁免清零、SA-011 15/15、SA-005 0 反例）。
