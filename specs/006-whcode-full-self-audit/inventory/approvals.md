@@ -70,6 +70,11 @@
   证据：模块单测名见 004 checklist；CI run `52227987706`（commit `598c8a02`）success；复核未改代码。
   验证：`counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004`、
   `counts`、`coherence --phase end --strict`、`docs-style`、`eol` 通过。
+- **SA-013 复核收口补（2026-12-28）**：ZC-024（ZA-024 N 域安全）复核——威胁模型（`SECURITY.md`、
+  `web-deployment-security.md` §2.1、ADR-070、ADR-124）、脱敏断言、路径边界、反馈包无凭据测试齐全，
+  转 `exercised` 并勾选 ZA-024；004 missing 5→4（累计 9→4），SA-013 剩余 8 条（001 四条＋004 四条），
+  `sa013-missing-checks.md` 同步；`counts --spec 004`／`traceability --spec 004`／`coherence pre
+  --spec 004`／`docs-style`／`eol` 通过。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、
