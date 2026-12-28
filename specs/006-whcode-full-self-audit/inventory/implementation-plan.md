@@ -167,7 +167,8 @@
   `88371f6a` 的 push 运行 `52227987706`（commit `598c8a02`）success（五平台 lane＋contract-tests／
   measurements／supply-chain／triage 全绿；docs-gates skipped 为代码推送的设计行为）；
   `codeql.yml` 运行 `52227987846` success。首个 push 运行 `52226803744` 被并行会话后续推送经
-  concurrency 取消，按 ADR-037 不作证据。
+  concurrency 取消，按 ADR-037 不作证据。纯文档推送运行 `52237219889`（`94b81c51`）success，
+  `docs-gates` 实跑通过、平台矩阵 skipped，docs-only 分流路径经拆分后复验。
 
 ## 8. 下一批顺序（建议）
 

@@ -95,6 +95,9 @@
   measurements／platform-windows／platform-freebsd／platform-windows-arm64／platform-openbsd／
   platform-dragonfly 全 success，docs-gates skipped（代码推送按设计走平台矩阵）；`codeql.yml`
   运行 `52227987846` success（Code Scanning 分析完成）。SA-010 验证闭合。
+  **纯文档推送复验（2026-12-28）**：运行 `52237219889`（commit `94b81c51`，仅 `specs/006` 文档）
+  success——`docs-gates` success，`platform-*`／`contract-tests`／`measurements` skipped，
+  拆分后 docs-only 分流路径不变。
 - **SA-006（部分，2026-12-27）**：`docs/guides/software-engineering-process.md` G2 段增
   “存量 ADR 豁免到期”规则（ADR-001—062＋ADR-DB-BUILD 共 63 份，2027-06-30 前补齐或逐条写
   复审触发；豁免规则为 `LEGACY_MAX_ADR = 62`）。逐份补齐待批次。
