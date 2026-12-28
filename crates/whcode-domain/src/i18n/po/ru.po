@@ -2408,6 +2408,15 @@ msgstr "Ошибка вложения: {error}"
 msgid "web.chat.command_done"
 msgstr "Выполнено: {detail}"
 
+msgid "web.chat.copied"
+msgstr "Скопировано"
+
+msgid "web.chat.copy"
+msgstr "Копировать"
+
+msgid "web.chat.copy_failed"
+msgstr "Не удалось скопировать: буфер обмена недоступен"
+
 msgid "web.chat.edit"
 msgstr "Редактировать"
 
@@ -2638,6 +2647,12 @@ msgstr "Выполняется"
 
 msgid "web.projection.turn_unknown"
 msgstr "Неизвестно"
+
+msgid "web.rail.empty_reply"
+msgstr "Ответа пока нет"
+
+msgid "web.rail.label"
+msgstr "Навигатор по ходам"
 
 msgid "web.recovering"
 msgstr "Восстановление…"

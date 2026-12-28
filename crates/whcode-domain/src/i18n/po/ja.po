@@ -2408,6 +2408,15 @@ msgstr "添付に失敗しました：{error}"
 msgid "web.chat.command_done"
 msgstr "実行しました：{detail}"
 
+msgid "web.chat.copied"
+msgstr "コピーしました"
+
+msgid "web.chat.copy"
+msgstr "コピー"
+
+msgid "web.chat.copy_failed"
+msgstr "コピーに失敗しました：クリップボードを利用できません"
+
 msgid "web.chat.edit"
 msgstr "編集"
 
@@ -2638,6 +2647,12 @@ msgstr "実行中"
 
 msgid "web.projection.turn_unknown"
 msgstr "不明"
+
+msgid "web.rail.empty_reply"
+msgstr "まだ返信はありません"
+
+msgid "web.rail.label"
+msgstr "ターン ナビゲーション"
 
 msgid "web.recovering"
 msgstr "復旧中…"

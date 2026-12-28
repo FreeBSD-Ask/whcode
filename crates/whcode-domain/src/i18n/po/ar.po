@@ -2408,6 +2408,15 @@ msgstr "فشل المرفق: {error}"
 msgid "web.chat.command_done"
 msgstr "تم التنفيذ: {detail}"
 
+msgid "web.chat.copied"
+msgstr "تم النسخ"
+
+msgid "web.chat.copy"
+msgstr "نسخ"
+
+msgid "web.chat.copy_failed"
+msgstr "فشل النسخ: الحافظة غير متاحة"
+
 msgid "web.chat.edit"
 msgstr "تحرير"
 
@@ -2638,6 +2647,12 @@ msgstr "قيد التشغيل"
 
 msgid "web.projection.turn_unknown"
 msgstr "غير معروف"
+
+msgid "web.rail.empty_reply"
+msgstr "لا يوجد رد بعد"
+
+msgid "web.rail.label"
+msgstr "تنقّل الأدوار"
 
 msgid "web.recovering"
 msgstr "جارٍ الاستعادة…"

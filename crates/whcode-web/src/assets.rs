@@ -1334,6 +1334,58 @@ mod tests {
         );
     }
 
+    /// z.M.109／FR-834：轮次导航 rail 与用户行复制入口（结构断言；交互由浏览器冒烟承担）。
+    #[test]
+    fn chat_page_ships_query_rail_and_user_copy_entry() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-rail\""),
+            "缺少轮次导航 rail 容器"
+        );
+        assert!(
+            CHAT_HTML.contains("class=\"query-rail\""),
+            "缺少 rail 容器标记"
+        );
+        assert!(
+            CHAT_JS.contains("collectRailQueries"),
+            "chat.js 必须从投影 rows 派生 query 目录"
+        );
+        assert!(
+            CHAT_JS.contains("scrollIntoView("),
+            "rail 点击必须滚动到对应 query"
+        );
+        assert!(
+            CHAT_JS.contains("prefers-reduced-motion"),
+            "rail 滚动必须尊重减少动态偏好"
+        );
+        assert!(CHAT_JS.contains("renderRail();"), "投影渲染后必须重建 rail");
+        assert!(CHAT_JS.contains("proj-copy"), "用户行必须带复制按钮");
+        assert!(
+            CHAT_JS.contains("web.chat.copy_failed"),
+            "复制失败必须落显式文案"
+        );
+        assert!(
+            CHAT_JS.contains("web.rail.empty_reply"),
+            "rail 摘要必须覆盖空回复文案"
+        );
+        assert!(
+            STYLES_CSS.contains("container: conversation / inline-size;"),
+            "会话容器必须声明为查询容器"
+        );
+        assert!(
+            STYLES_CSS.contains("@container conversation (min-width: 800px)"),
+            "rail 必须在 800px 容器阈值后才显示"
+        );
+        assert!(
+            STYLES_CSS.contains(".query-rail__bar"),
+            "缺少 rail 横条样式"
+        );
+        assert!(STYLES_CSS.contains("scaleX(3)"), "悬停峰值必须达到 24px");
+        assert!(
+            STYLES_CSS.contains("@keyframes query-rail-enter"),
+            "缺少横条入场动画"
+        );
+    }
+
     /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
     ///
     /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会

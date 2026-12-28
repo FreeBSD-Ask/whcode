@@ -2408,6 +2408,15 @@ msgstr "Ek başarısız: {error}"
 msgid "web.chat.command_done"
 msgstr "Yürütüldü: {detail}"
 
+msgid "web.chat.copied"
+msgstr "Kopyalandı"
+
+msgid "web.chat.copy"
+msgstr "Kopyala"
+
+msgid "web.chat.copy_failed"
+msgstr "Kopyalanamadı: pano kullanılamıyor"
+
 msgid "web.chat.edit"
 msgstr "Düzenle"
 
@@ -2638,6 +2647,12 @@ msgstr "Çalışıyor"
 
 msgid "web.projection.turn_unknown"
 msgstr "Bilinmiyor"
+
+msgid "web.rail.empty_reply"
+msgstr "Henüz yanıt yok"
+
+msgid "web.rail.label"
+msgstr "Tur gezgini"
 
 msgid "web.recovering"
 msgstr "Kurtarılıyor…"

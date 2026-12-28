@@ -2408,6 +2408,15 @@ msgstr "附件失败：{error}"
 msgid "web.chat.command_done"
 msgstr "已执行：{detail}"
 
+msgid "web.chat.copied"
+msgstr "已复制"
+
+msgid "web.chat.copy"
+msgstr "复制"
+
+msgid "web.chat.copy_failed"
+msgstr "复制失败：剪贴板不可用"
+
 msgid "web.chat.edit"
 msgstr "编辑"
 
@@ -2638,6 +2647,12 @@ msgstr "进行中"
 
 msgid "web.projection.turn_unknown"
 msgstr "未知"
+
+msgid "web.rail.empty_reply"
+msgstr "暂无回复"
+
+msgid "web.rail.label"
+msgstr "轮次导航"
 
 msgid "web.recovering"
 msgstr "恢复中…"

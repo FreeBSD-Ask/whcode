@@ -2408,6 +2408,15 @@ msgstr "첨부 실패: {error}"
 msgid "web.chat.command_done"
 msgstr "실행됨: {detail}"
 
+msgid "web.chat.copied"
+msgstr "복사됨"
+
+msgid "web.chat.copy"
+msgstr "복사"
+
+msgid "web.chat.copy_failed"
+msgstr "복사 실패: 클립보드를 사용할 수 없습니다"
+
 msgid "web.chat.edit"
 msgstr "편집"
 
@@ -2638,6 +2647,12 @@ msgstr "실행 중"
 
 msgid "web.projection.turn_unknown"
 msgstr "알 수 없음"
+
+msgid "web.rail.empty_reply"
+msgstr "아직 답장이 없습니다"
+
+msgid "web.rail.label"
+msgstr "턴 탐색"
 
 msgid "web.recovering"
 msgstr "복구 중…"

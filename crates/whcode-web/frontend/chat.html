@@ -80,6 +80,10 @@
       </div>
     </div>
     <div class="conversation__gap" aria-hidden="true"></div>
+    <!-- 轮次导航 rail（z.M.109／FR-834）：按用户 query 顺序均匀堆叠的跳转条；
+         仅在 ≥2 条 query 且 conversation 容器 ≥800px 时可见（CSS container query），
+         隐藏时不预留正文占位；悬停／聚焦显示 query 与所属轮次回复摘要。 -->
+    <nav id="chat-rail" class="query-rail" aria-label="轮次导航" hidden></nav>
   </main>
   <script type="module" src="/chat.js"></script>
 </body>

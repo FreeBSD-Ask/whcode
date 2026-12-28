@@ -431,6 +431,8 @@ main {
 .conversation {
   --conversation-width: 100%;
   --conversation-max: none;
+  position: relative;
+  container: conversation / inline-size;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -475,6 +477,153 @@ main {
   margin-inline: auto;
 }
 .conversation__gap { flex: 0 0 16px; height: 16px; }
+/* z.M.109／FR-834：轮次导航 rail（query rail）——按用户 query 顺序均匀堆叠的跳转条。
+   固定在会话容器左侧 12px；交互区 24px 与命中区随 hover 峰值到 24px；低于 800px
+   容器由 CSS container query 隐藏且不预留正文占位；只动画 transform／opacity／
+   background-color，prefers-reduced-motion 下不动画。 */
+.query-rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  z-index: 2;
+  width: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 24px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out,
+    visibility 0s linear 150ms;
+}
+.query-rail[hidden] { display: none; }
+@container conversation (min-width: 800px) {
+  .query-rail:not([hidden]) {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 150ms ease-out, transform 150ms ease-out;
+  }
+}
+/* 800–863px 容器：rail 可见但正文尚未按 864 断点收窄，给时间线与 composer 留左侧
+   偏移（rail 只叠在留白上，不覆盖正文行首操作与输入控件）。 */
+@container conversation (min-width: 800px) and (max-width: 863px) {
+  .conversation__timeline { padding-inline-start: 48px; }
+  .conversation__dock form { padding-inline-start: 40px; }
+}
+.query-rail__stack {
+  position: relative;
+  width: 24px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-block: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.query-rail__stack::-webkit-scrollbar { display: none; }
+.query-rail__item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 24px;
+  height: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.query-rail__item:focus-visible { outline: none; }
+.query-rail__enter {
+  display: block;
+  transform-origin: left center;
+}
+.query-rail__bar {
+  display: block;
+  height: 2px;
+  width: 8px;
+  border-radius: 999px;
+  background: var(--fg-subtlest);
+  opacity: 0.58;
+  transform: scaleX(1);
+  transition: transform 150ms ease-out, opacity 150ms ease-out,
+    background-color 150ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .query-rail__enter { animation: query-rail-enter 180ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .query-rail,
+  .query-rail__enter,
+  .query-rail__bar { transition: none; animation: none; }
+}
+@keyframes query-rail-enter {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+/* 山峰：hover／focus 时中心峰值 24px、相邻两级 20.4／15px（只改 transform）。 */
+.query-rail__item.is-running .query-rail__bar { opacity: 0.72; }
+.query-rail__item.is-near-2 .query-rail__bar {
+  opacity: 0.72;
+  transform: scaleX(1.875);
+}
+.query-rail__item.is-near-1 .query-rail__bar {
+  opacity: 0.86;
+  transform: scaleX(2.55);
+}
+.query-rail__item.is-peak .query-rail__bar {
+  opacity: 1;
+  transform: scaleX(3);
+  background: var(--fg);
+}
+/* 滚动活动项：无 hover 山峰时以前景色 0.9 透明度表达（不改宽度／高度）。 */
+.query-rail__item.is-active .query-rail__bar {
+  background: var(--fg);
+  opacity: 0.9;
+}
+.query-rail__item.is-peak .query-rail__bar,
+.query-rail__item.is-near-1 .query-rail__bar { background: var(--fg-subtlest); }
+/* 悬停提示（HoverCard）：两段——query 与所属轮次回复摘要。 */
+.query-rail__tip {
+  position: fixed;
+  z-index: 30;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--tooltip);
+  color: var(--tooltip-fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+.query-rail__tip-query {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.query-rail__tip-reply {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  opacity: 0.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 @media (min-width: 768px) {
   .conversation__timeline { padding-inline: var(--space-5); }
 }
@@ -797,6 +946,39 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   overflow-wrap: anywhere;
 }
 .proj-entry--user_input { background: var(--card); }
+/* z.M.109／FR-834：用户行操作（复制＋编辑入口）；按钮内联在行尾，正文仍为纯文本。 */
+.proj-entry__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+}
+.proj-copy,
+.proj-edit {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  border-radius: var(--radius-sm);
+  color: var(--fg-subtle);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.proj-copy:hover,
+.proj-edit:hover {
+  color: var(--fg);
+  border-color: var(--border);
+  background: var(--surface-hover);
+}
+.proj-copy:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.proj-copy:disabled:hover {
+  color: var(--fg-subtle);
+  border-color: transparent;
+  background: transparent;
+}
 /* T446／FR-817：assistant 正文 markdown 最小集（与 GUI `md_project` 同规则）。 */
 .proj-md { white-space: normal; margin: 0; }
 .proj-md + .proj-md { margin-block-start: var(--space-1); }

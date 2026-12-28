@@ -2408,6 +2408,15 @@ msgstr "Échec de la pièce jointe : {error}"
 msgid "web.chat.command_done"
 msgstr "Exécuté : {detail}"
 
+msgid "web.chat.copied"
+msgstr "Copié"
+
+msgid "web.chat.copy"
+msgstr "Copier"
+
+msgid "web.chat.copy_failed"
+msgstr "Échec de la copie : presse-papiers indisponible"
+
 msgid "web.chat.edit"
 msgstr "Modifier"
 
@@ -2638,6 +2647,12 @@ msgstr "En cours"
 
 msgid "web.projection.turn_unknown"
 msgstr "Inconnu"
+
+msgid "web.rail.empty_reply"
+msgstr "Aucune réponse pour l’instant"
+
+msgid "web.rail.label"
+msgstr "Navigation des tours"
 
 msgid "web.recovering"
 msgstr "Récupération…"

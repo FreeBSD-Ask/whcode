@@ -2408,6 +2408,15 @@ msgstr "Lampiran gagal: {error}"
 msgid "web.chat.command_done"
 msgstr "Dijalankan: {detail}"
 
+msgid "web.chat.copied"
+msgstr "Tersalin"
+
+msgid "web.chat.copy"
+msgstr "Salin"
+
+msgid "web.chat.copy_failed"
+msgstr "Gagal menyalin: papan klip tidak tersedia"
+
 msgid "web.chat.edit"
 msgstr "Edit"
 
@@ -2638,6 +2647,12 @@ msgstr "Berjalan"
 
 msgid "web.projection.turn_unknown"
 msgstr "Tidak diketahui"
+
+msgid "web.rail.empty_reply"
+msgstr "Belum ada balasan"
+
+msgid "web.rail.label"
+msgstr "Navigasi giliran"
 
 msgid "web.recovering"
 msgstr "Memulihkan…"

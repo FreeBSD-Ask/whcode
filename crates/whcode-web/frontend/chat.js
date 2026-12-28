@@ -92,6 +92,8 @@ const loadTexts = async () => {
     }
     // 两态开关按当前勾选状态重取文案（初始静态文案可能已被上一行覆盖）。
     syncToolSearchLabel();
+    // 文本层到达后按新文案重渲染投影行与轮次导航（动态节点在构建时取 t()）。
+    if (projection.rows.length > 0) renderProjection();
   } catch {
     // 文本层失败不阻断对话：静态中文兜底。
   }
@@ -132,6 +134,7 @@ const appendChunk = (text) => {
 const projection = new ProjectionStore();
 const projectionRoot = document.getElementById("chat-projection");
 const projectionNote = document.getElementById("chat-projection-note");
+const rail = document.getElementById("chat-rail");
 
 // 服务端直出的只读历史（`[data-role=entry]`）在投影接管后让位，避免重复渲染；
 // 投影为空时不清理——保留服务端内容（正确的空 vs 读取缺失由服务端显式区分）。
@@ -192,8 +195,20 @@ const projectionRowNode = (row) => {
         edited.textContent = t("web.projection.edited", "已编辑");
         line.appendChild(edited);
       }
-      // 编辑入口（T464／FR-834）：只有投影标记 can_edit 的最后一条用户输入出现按钮；
-      // 点击取回退计划，发送时先 rewind 到计划边界再发。
+      // 行操作（z.M.109／FR-834）：用户行按纯文本呈现，提供复制与编辑入口；
+      // 编辑入口只有投影标记 can_edit 的最后一条用户输入出现按钮，点击取回退计划，
+      // 发送时先 rewind 到计划边界再发。
+      const actions = document.createElement("span");
+      actions.className = "proj-entry__actions";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "proj-copy";
+      copy.textContent = t("web.chat.copy", "复制");
+      copy.disabled = (row.text ?? "").length === 0;
+      copy.addEventListener("click", () => {
+        void copyUserMessage(row.text ?? "", copy);
+      });
+      actions.appendChild(copy);
       if (row.can_edit) {
         const edit = document.createElement("button");
         edit.type = "button";
@@ -206,8 +221,9 @@ const projectionRowNode = (row) => {
             });
           });
         });
-        line.appendChild(edit);
+        actions.appendChild(edit);
       }
+      line.appendChild(actions);
       return line;
     }
     case "assistant_text": {
@@ -301,6 +317,30 @@ const copyLink = async (url) => {
   }
 };
 
+// 用户行复制（z.M.109／FR-834）：纯文本整行写入剪贴板；成功 1200ms 内按钮显示“已复制”，
+// 失败只落 status 文案。上游同行为为 1200ms 打勾态。
+let copyResetTimer = null;
+const copyUserMessage = async (text, button) => {
+  try {
+    if (!text || !navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      throw new Error("clipboard unavailable");
+    }
+    await navigator.clipboard.writeText(text);
+    status.textContent = t("web.chat.copied", "已复制");
+    if (button) {
+      button.textContent = t("web.chat.copied", "已复制");
+      if (copyResetTimer !== null) window.clearTimeout(copyResetTimer);
+      copyResetTimer = window.setTimeout(() => {
+        copyResetTimer = null;
+        if (button.isConnected) button.textContent = t("web.chat.copy", "复制");
+      }, 1_200);
+    }
+  } catch {
+    // 剪贴板不可用或写入被拒绝：只落 UI 警告，不产生未处理的 Promise rejection。
+    status.textContent = t("web.chat.copy_failed", "复制失败：剪贴板不可用");
+  }
+};
+
 const showLinkMenu = (url, x, y, trigger) => {
   if (linkMenu) {
     linkMenu.remove();
@@ -390,6 +430,298 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("resize", closeLinkMenu);
 window.addEventListener("blur", closeLinkMenu);
 
+// ── 轮次导航 rail（z.M.109／FR-834）──────────────────────────────────────────
+// 按用户可见 query 顺序均匀堆叠的跳转条，与上游 conversation-turn-navigator 同语义：
+// 目录只由投影 rows 派生，≥2 条 query 且具名 conversation 容器 ≥800px 才显示（低于阈值
+// 由 CSS container query 隐藏且不预留正文占位）；悬停／聚焦显示两段提示——第一段该条
+// query，第二段所属轮次回复摘要（空回复显“暂无回复”、进行中显“运行中”），点击按
+// scrollIntoView 平滑滚动（prefers-reduced-motion 时瞬移）。只动画 transform、opacity、
+// background-color；禁用 requestAnimationFrame（前端预算铁律），滚动监听只同步活动项。
+const RAIL_TIP_LIMIT = 220;
+const railQueriesData = [];
+const railItems = [];
+let railAnchors = [];
+let railSignature = "";
+let railTip = null;
+let railStack = null;
+let railPeak = -1;
+
+const railReducedMotion = () =>
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 目录：每条 user_input 一行；同轮多条 query 共享所属轮次回复摘要；running 只强调同轮
+// 最后一条 query（对齐上游 isRunning 口径）。摘要最多 RAIL_TIP_LIMIT 字（有界）。
+const collectRailQueries = () => {
+  const rows = projection.rows;
+  const queries = [];
+  let turnState = "unknown";
+  let pending = [];
+  const flushTurn = () => {
+    pending.forEach((query, index) => {
+      const isRunning = turnState === "running" && index === pending.length - 1;
+      let reply = query.reply;
+      if (!reply) {
+        reply =
+          turnState === "running"
+            ? t("web.tool.running", "运行中")
+            : t("web.rail.empty_reply", "暂无回复");
+      }
+      if (reply.length > RAIL_TIP_LIMIT) {
+        reply = `${reply.slice(0, RAIL_TIP_LIMIT - 3).trimEnd()}…`;
+      }
+      queries.push({
+        rowIndex: query.rowIndex,
+        messageId: query.messageId,
+        text: query.text,
+        reply,
+        isRunning,
+      });
+    });
+    pending = [];
+  };
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    if (!row) continue;
+    if (row.kind === "turn_header") {
+      flushTurn();
+      turnState = row.state ?? "unknown";
+    } else if (row.kind === "user_input") {
+      pending.push({
+        rowIndex: index,
+        messageId: row.message_id ?? "",
+        text: typeof row.text === "string" ? row.text : "",
+        reply: "",
+      });
+    } else if (row.kind === "assistant_text" && pending.length > 0) {
+      const flat =
+        typeof row.text === "string"
+          ? row.text.replace(/\s+/g, " ").trim()
+          : "";
+      if (flat) {
+        for (const query of pending) {
+          query.reply = query.reply ? `${query.reply} ${flat}` : flat;
+        }
+      }
+    }
+  }
+  flushTurn();
+  return queries;
+};
+
+const refreshRailAnchors = () => {
+  railAnchors = projectionRoot
+    ? Array.from(projectionRoot.querySelectorAll(".proj-entry--user_input"))
+    : [];
+};
+
+const ensureRailTip = () => {
+  if (railTip) return railTip;
+  railTip = document.createElement("div");
+  railTip.className = "query-rail__tip";
+  railTip.setAttribute("role", "tooltip");
+  railTip.hidden = true;
+  const query = document.createElement("p");
+  query.className = "query-rail__tip-query";
+  const reply = document.createElement("p");
+  reply.className = "query-rail__tip-reply";
+  railTip.append(query, reply);
+  document.body.appendChild(railTip);
+  return railTip;
+};
+
+// HoverCard 两段提示：第一段该条 query（空时回退“用户”），第二段所属轮次回复摘要；
+// 固定定位后按实际横条位置夹到视口内（窄屏右／底不越界）。
+const showRailTip = (query, item) => {
+  const tip = ensureRailTip();
+  tip.querySelector(".query-rail__tip-query").textContent =
+    query.text || t("web.projection.role_user", "用户");
+  tip.querySelector(".query-rail__tip-reply").textContent = query.reply;
+  tip.hidden = false;
+  const rect = item.getBoundingClientRect();
+  const bounds = tip.getBoundingClientRect();
+  const margin = 8;
+  const left = Math.min(rect.right + margin, window.innerWidth - bounds.width - margin);
+  const top = Math.max(
+    margin,
+    Math.min(
+      rect.top + rect.height / 2 - bounds.height / 2,
+      window.innerHeight - bounds.height - margin,
+    ),
+  );
+  tip.style.left = `${Math.max(margin, left)}px`;
+  tip.style.top = `${top}px`;
+};
+
+const hideRailTip = () => {
+  if (railTip) railTip.hidden = true;
+};
+
+// 山峰：hover／focus 接管视觉焦点（中心峰值 24px、相邻两级 20.4／15px）；离开后消失，
+// 只保留滚动活动项的色彩状态。
+const showRailPeak = (position) => {
+  const item = railItems[position];
+  if (!item) return;
+  railPeak = position;
+  railItems.forEach((node, index) => {
+    const distance = Math.abs(index - position);
+    node.classList.toggle("is-peak", distance === 0);
+    node.classList.toggle("is-near-1", distance === 1);
+    node.classList.toggle("is-near-2", distance === 2);
+  });
+  const query = railQueriesData[position];
+  if (query) showRailTip(query, item);
+};
+
+const clearRailPeak = () => {
+  railPeak = -1;
+  for (const node of railItems) {
+    node.classList.remove("is-peak", "is-near-1", "is-near-2");
+  }
+};
+
+const hideRailPeak = () => {
+  clearRailPeak();
+  hideRailTip();
+};
+
+const setRailActive = (position) => {
+  railItems.forEach((item, index) => {
+    const active = index === position;
+    item.classList.toggle("is-active", active);
+    if (active) item.setAttribute("aria-current", "location");
+    else item.removeAttribute("aria-current");
+  });
+};
+
+// 活动 query：当前视口顶部附近正在显示的 real user query；只随语义变化更新，不回放
+// 滚动像素。活动项对应的横条滚入 rail 自身视口（不牵动正文滚动）。
+const updateRailActive = () => {
+  if (railItems.length === 0 || railAnchors.length === 0) return;
+  const viewportTop = viewport ? viewport.getBoundingClientRect().top : 0;
+  let active = 0;
+  for (let index = 0; index < railAnchors.length; index += 1) {
+    if (railAnchors[index].getBoundingClientRect().top <= viewportTop + 24) {
+      active = index;
+    }
+  }
+  setRailActive(active);
+  const item = railItems[active];
+  if (item && railStack) {
+    const itemTop = item.offsetTop;
+    const itemBottom = itemTop + item.offsetHeight;
+    const viewTop = railStack.scrollTop;
+    const viewBottom = viewTop + railStack.clientHeight;
+    if (itemTop < viewTop) railStack.scrollTop = itemTop;
+    else if (itemBottom > viewBottom) {
+      railStack.scrollTop = itemBottom - railStack.clientHeight;
+    }
+  }
+};
+
+const jumpToQuery = (position) => {
+  const anchor = railAnchors[position];
+  if (!anchor) return;
+  anchor.scrollIntoView({
+    block: "start",
+    behavior: railReducedMotion() ? "auto" : "smooth",
+  });
+  setRailActive(position);
+};
+
+const railKeydown = (event) => {
+  const position = Number(event.currentTarget.dataset.position ?? "-1");
+  if (position < 0 || railItems.length === 0) return;
+  let next = position;
+  if (event.key === "ArrowDown") {
+    next = Math.min(railItems.length - 1, position + 1);
+  } else if (event.key === "ArrowUp") {
+    next = Math.max(0, position - 1);
+  } else if (event.key === "Home") {
+    next = 0;
+  } else if (event.key === "End") {
+    next = railItems.length - 1;
+  } else {
+    return;
+  }
+  event.preventDefault();
+  if (railItems[next]) railItems[next].focus();
+};
+
+const renderRail = () => {
+  if (!rail) return;
+  const queries = collectRailQueries();
+  railQueriesData.length = 0;
+  railQueriesData.push(...queries);
+  refreshRailAnchors();
+  if (queries.length < 2) {
+    rail.hidden = true;
+    rail.replaceChildren();
+    railStack = null;
+    railItems.length = 0;
+    railAnchors = [];
+    railSignature = "";
+    railPeak = -1;
+    hideRailTip();
+    return;
+  }
+  rail.hidden = false;
+  rail.setAttribute("aria-label", t("web.rail.label", "轮次导航"));
+  const signature = queries
+    .map((query) => `${query.rowIndex}:${query.messageId}:${query.text}`)
+    .join("\u0001");
+  if (signature !== railSignature || railItems.length !== queries.length) {
+    // 只有 query 身份变化才重建 DOM（摘要／running／active 更新不重播入场动画）。
+    railSignature = signature;
+    clearRailPeak();
+    hideRailTip();
+    railItems.length = 0;
+    const fragment = document.createDocumentFragment();
+    const stack = document.createElement("div");
+    stack.className = "query-rail__stack";
+    queries.forEach((query, position) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "query-rail__item";
+      item.dataset.position = String(position);
+      item.setAttribute("aria-label", `${t("web.rail.label", "轮次导航")} ${position + 1}`);
+      item.setAttribute("aria-posinset", String(position + 1));
+      item.setAttribute("aria-setsize", String(queries.length));
+      const enter = document.createElement("span");
+      enter.className = "query-rail__enter";
+      enter.setAttribute("aria-hidden", "true");
+      const bar = document.createElement("span");
+      bar.className = "query-rail__bar";
+      enter.appendChild(bar);
+      item.appendChild(enter);
+      item.addEventListener("pointerenter", () => showRailPeak(position));
+      item.addEventListener("pointerleave", () => hideRailPeak());
+      item.addEventListener("focus", () => showRailPeak(position));
+      item.addEventListener("blur", () => hideRailPeak());
+      item.addEventListener("click", () => jumpToQuery(position));
+      item.addEventListener("keydown", railKeydown);
+      stack.appendChild(item);
+      railItems.push(item);
+    });
+    fragment.appendChild(stack);
+    rail.replaceChildren(fragment);
+    railStack = stack;
+  }
+  // 进行中轮次与活动项：不依赖 DOM 重建即可更新。
+  railItems.forEach((item, position) => {
+    item.classList.toggle("is-running", railQueriesData[position]?.isRunning === true);
+  });
+  if (railPeak >= 0 && railTip && !railTip.hidden && railQueriesData[railPeak]) {
+    railTip.querySelector(".query-rail__tip-query").textContent =
+      railQueriesData[railPeak].text || t("web.projection.role_user", "用户");
+    railTip.querySelector(".query-rail__tip-reply").textContent =
+      railQueriesData[railPeak].reply;
+  }
+  updateRailActive();
+};
+
+viewport.addEventListener("scroll", updateRailActive, { passive: true });
+
 const renderProjection = () => {
   if (!projectionRoot) return;
   closeLinkMenu();
@@ -401,6 +733,7 @@ const renderProjection = () => {
   if (projectionNote) projectionNote.hidden = !projection.truncated;
   if (projection.rows.length > 0) clearServerHistory();
   if (follow) viewport.scrollTop = viewport.scrollHeight;
+  renderRail();
 };
 
 // 投影帧应用：applied→重渲染；gap／epoch／无 base→请求重同步；schema 失配显式报错

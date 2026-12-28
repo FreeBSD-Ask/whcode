@@ -2408,6 +2408,15 @@ msgstr "Attachment failed: {error}"
 msgid "web.chat.command_done"
 msgstr "Done: {detail}"
 
+msgid "web.chat.copied"
+msgstr "Copied"
+
+msgid "web.chat.copy"
+msgstr "Copy"
+
+msgid "web.chat.copy_failed"
+msgstr "Copy failed: clipboard unavailable"
+
 msgid "web.chat.edit"
 msgstr "Edit"
 
@@ -2638,6 +2647,12 @@ msgstr "Running"
 
 msgid "web.projection.turn_unknown"
 msgstr "Unknown"
+
+msgid "web.rail.empty_reply"
+msgstr "No reply yet"
+
+msgid "web.rail.label"
+msgstr "Conversation navigator"
 
 msgid "web.recovering"
 msgstr "Recovering…"

@@ -2408,6 +2408,15 @@ msgstr "সংযুক্তি ব্যর্থ: {error}"
 msgid "web.chat.command_done"
 msgstr "সম্পন্ন: {detail}"
 
+msgid "web.chat.copied"
+msgstr "অনুলিপি হয়েছে"
+
+msgid "web.chat.copy"
+msgstr "অনুলিপি করুন"
+
+msgid "web.chat.copy_failed"
+msgstr "অনুলিপি ব্যর্থ: ক্লিপবোর্ড উপলভ্য নয়"
+
 msgid "web.chat.edit"
 msgstr "সম্পাদনা"
 
@@ -2638,6 +2647,12 @@ msgstr "চলছে"
 
 msgid "web.projection.turn_unknown"
 msgstr "অজানা"
+
+msgid "web.rail.empty_reply"
+msgstr "এখনও কোনো উত্তর নেই"
+
+msgid "web.rail.label"
+msgstr "টার্ন নেভিগেটর"
 
 msgid "web.recovering"
 msgstr "পুনরুদ্ধার চলছে…"

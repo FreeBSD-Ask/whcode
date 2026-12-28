@@ -2408,6 +2408,15 @@ msgstr "Falha no anexo: {error}"
 msgid "web.chat.command_done"
 msgstr "Executado: {detail}"
 
+msgid "web.chat.copied"
+msgstr "Copiado"
+
+msgid "web.chat.copy"
+msgstr "Copiar"
+
+msgid "web.chat.copy_failed"
+msgstr "Falha ao copiar: área de transferência indisponível"
+
 msgid "web.chat.edit"
 msgstr "Editar"
 
@@ -2638,6 +2647,12 @@ msgstr "Em execução"
 
 msgid "web.projection.turn_unknown"
 msgstr "Desconhecido"
+
+msgid "web.rail.empty_reply"
+msgstr "Ainda sem resposta"
+
+msgid "web.rail.label"
+msgstr "Navegador de turnos"
 
 msgid "web.recovering"
 msgstr "Recuperando…"
