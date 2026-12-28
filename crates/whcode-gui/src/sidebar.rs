@@ -310,34 +310,37 @@ pub(crate) fn grouped_task_indexes(tasks: &[ViewTaskRow]) -> Vec<(String, Vec<us
         .collect()
 }
 
-/// 按最近更新时间分桶（近 24 小时／近 7 天／更早；组内保持原索引顺序）。
+/// 一周从周日开始的界面语言（z.M.086／FR-813；上游 CLDR firstDay：
+/// en／ja／ko／pt-BR／id-ID／hi 从周日起，其余从周一起）。
+pub(crate) fn week_starts_on_sunday(locale: &str) -> bool {
+    matches!(locale, "en" | "ja" | "ko" | "pt-BR" | "id-ID" | "hi")
+}
+
+/// 按本地日历分桶（z.M.086／FR-813：九级阶梯 今天／昨天／2 天前／3 天前／本周／上周／
+/// 本月／上月／更早；组顺序按阶梯稳定，组内保持原索引顺序）。
 ///
-/// 时间取任务行的 `updated_at_ms`；`now_ms` 由调用方给出（测试可固定）。
+/// 时间取任务行的 `updated_at_ms`；`now_ms` 由调用方给出（测试可固定）；
+/// 自然周起点由 UI 语言 `locale` 决定。
 pub(crate) fn timeline_task_indexes(
     tasks: &[ViewTaskRow],
     now_ms: i64,
+    locale: &str,
 ) -> Vec<(String, Vec<usize>)> {
-    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
-    let mut buckets: [(&str, Vec<usize>); 3] = [
-        ("recent24h", Vec::new()),
-        ("week", Vec::new()),
-        ("earlier", Vec::new()),
-    ];
+    let sunday_first = week_starts_on_sunday(locale);
+    let mut buckets: Vec<(whcode_app::calendar::TimelineBucket, Vec<usize>)> = Vec::new();
     for (index, task) in tasks.iter().enumerate() {
-        let age = now_ms.saturating_sub(task.updated_at_ms);
-        let slot = if age <= DAY_MS {
-            0
-        } else if age <= 7 * DAY_MS {
-            1
+        let bucket =
+            whcode_app::calendar::timeline_bucket(task.updated_at_ms, now_ms, sunday_first);
+        if let Some(entry) = buckets.iter_mut().find(|(key, _)| *key == bucket) {
+            entry.1.push(index);
         } else {
-            2
-        };
-        buckets[slot].1.push(index);
+            buckets.push((bucket, vec![index]));
+        }
     }
+    buckets.sort_by_key(|(bucket, _)| bucket.rank());
     buckets
         .into_iter()
-        .filter(|(_, indexes)| !indexes.is_empty())
-        .map(|(bucket, indexes)| (bucket.to_string(), indexes))
+        .map(|(bucket, indexes)| (bucket.key(), indexes))
         .collect()
 }
 
@@ -357,7 +360,7 @@ pub(crate) fn task_body(state: &State) -> Element<'_, Message> {
         .map(|elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX))
         .unwrap_or(0);
     let groups = if state.task_timeline {
-        timeline_task_indexes(&state.snapshot.tasks[..shown], now_ms)
+        timeline_task_indexes(&state.snapshot.tasks[..shown], now_ms, &state.texts.locale)
     } else {
         grouped_task_indexes(&state.snapshot.tasks[..shown])
     };
@@ -382,10 +385,15 @@ pub(crate) fn task_body(state: &State) -> Element<'_, Message> {
     for (status, indexes) in groups {
         // 组标题：分组名＋计数（数据标签，不做颜色-only 表达）。
         let label = if state.task_timeline {
-            state
-                .texts
-                .resolve(&format!("gui.task.bucket.{status}"))
-                .to_string()
+            match status.strip_prefix("daysAgo:") {
+                Some(days) => state
+                    .texts
+                    .resolve_fmt("gui.task.bucket.days_ago", &[("days", days)]),
+                None => state
+                    .texts
+                    .resolve(&format!("gui.task.bucket.{status}"))
+                    .to_string(),
+            }
         } else {
             status.clone()
         };

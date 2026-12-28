@@ -1532,14 +1532,29 @@ msgstr "Theme: {theme}"
 msgid "gui.task.abort"
 msgstr "Abort"
 
-msgid "gui.task.bucket.earlier"
-msgstr "Earlier"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} days ago"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "Last 24 hours"
+msgid "gui.task.bucket.last_month"
+msgstr "Last month"
 
-msgid "gui.task.bucket.week"
-msgstr "Last 7 days"
+msgid "gui.task.bucket.last_week"
+msgstr "Last week"
+
+msgid "gui.task.bucket.older"
+msgstr "Older"
+
+msgid "gui.task.bucket.this_month"
+msgstr "This month"
+
+msgid "gui.task.bucket.this_week"
+msgstr "This week"
+
+msgid "gui.task.bucket.today"
+msgstr "Today"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "Yesterday"
 
 msgid "gui.task.group_status"
 msgstr "Group by status"

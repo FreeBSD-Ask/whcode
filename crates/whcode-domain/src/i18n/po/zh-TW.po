@@ -1532,14 +1532,29 @@ msgstr "主題：{theme}"
 msgid "gui.task.abort"
 msgstr "中止"
 
-msgid "gui.task.bucket.earlier"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} 天前"
+
+msgid "gui.task.bucket.last_month"
+msgstr "上月"
+
+msgid "gui.task.bucket.last_week"
+msgstr "上週"
+
+msgid "gui.task.bucket.older"
 msgstr "更早"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "近 24 小時"
+msgid "gui.task.bucket.this_month"
+msgstr "本月"
 
-msgid "gui.task.bucket.week"
-msgstr "近 7 天"
+msgid "gui.task.bucket.this_week"
+msgstr "本週"
+
+msgid "gui.task.bucket.today"
+msgstr "今天"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "昨天"
 
 msgid "gui.task.group_status"
 msgstr "按狀態分組"

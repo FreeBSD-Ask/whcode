@@ -1532,14 +1532,29 @@ msgstr "Tema: {theme}"
 msgid "gui.task.abort"
 msgstr "Dur"
 
-msgid "gui.task.bucket.earlier"
-msgstr "Daha önce"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} gün önce"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "Son 24 saat"
+msgid "gui.task.bucket.last_month"
+msgstr "Geçen ay"
 
-msgid "gui.task.bucket.week"
-msgstr "Son 7 gün"
+msgid "gui.task.bucket.last_week"
+msgstr "Geçen hafta"
+
+msgid "gui.task.bucket.older"
+msgstr "Daha eski"
+
+msgid "gui.task.bucket.this_month"
+msgstr "Bu ay"
+
+msgid "gui.task.bucket.this_week"
+msgstr "Bu hafta"
+
+msgid "gui.task.bucket.today"
+msgstr "Bugün"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "Dün"
 
 msgid "gui.task.group_status"
 msgstr "Duruma göre grupla"

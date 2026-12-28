@@ -1532,14 +1532,29 @@ msgstr "থিম: {theme}"
 msgid "gui.task.abort"
 msgstr "থামান"
 
-msgid "gui.task.bucket.earlier"
-msgstr "তার আগে"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} দিন আগে"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "গত 24 ঘণ্টা"
+msgid "gui.task.bucket.last_month"
+msgstr "গত মাস"
 
-msgid "gui.task.bucket.week"
-msgstr "গত 7 দিন"
+msgid "gui.task.bucket.last_week"
+msgstr "গত সপ্তাহ"
+
+msgid "gui.task.bucket.older"
+msgstr "পুরোনো"
+
+msgid "gui.task.bucket.this_month"
+msgstr "এই মাস"
+
+msgid "gui.task.bucket.this_week"
+msgstr "এই সপ্তাহ"
+
+msgid "gui.task.bucket.today"
+msgstr "আজ"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "গতকাল"
 
 msgid "gui.task.group_status"
 msgstr "স্ট্যাটাস অনুযায়ী দলবদ্ধ করুন"

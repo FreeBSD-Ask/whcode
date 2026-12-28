@@ -4779,11 +4779,13 @@ fn narrowing_window_auto_collapses_side_pane_without_restoring() {
     assert!(state.side_pane_open, "足够宽时手动打开的面保持");
 }
 
-/// T442／FR-813：时间线分组按更新时间分桶，边界与空组正确。
+/// T442／FR-813：时间线分组九级阶梯，组顺序按阶梯稳定（输入顺序无关），组内保留原索引。
 #[test]
-fn timeline_grouping_buckets_by_age_with_fixed_now() {
-    let now = 1_000_000_000_000i64;
-    let day = 24 * 60 * 60 * 1000i64;
+fn timeline_task_indexes_groups_by_ladder_order_with_fixed_now() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(0))
+        .unwrap_or(0);
     let task = |id: &str, updated: i64| ViewTaskRow {
         id: id.to_string(),
         title: id.to_string(),
@@ -4793,18 +4795,58 @@ fn timeline_grouping_buckets_by_age_with_fixed_now() {
         updated_at_ms: updated,
     };
     let tasks = vec![
-        task("fresh", now - day / 2),
-        task("edge", now - day),
-        task("week", now - 3 * day),
-        task("old", now - 30 * day),
+        task("old", now.saturating_sub(400 * 86_400_000)),
+        task("future", now + 3_600_000),
+        task("today", now - 3_600_000),
     ];
-    let groups = timeline_task_indexes(&tasks, now);
+    let groups = timeline_task_indexes(&tasks, now, "zh-CN");
     let names: Vec<&str> = groups.iter().map(|(name, _)| name.as_str()).collect();
-    assert_eq!(names, vec!["recent24h", "week", "earlier"]);
-    assert_eq!(groups[0].1, vec![0, 1], "24 小时边界含在最近组");
-    assert_eq!(groups[1].1, vec![2]);
-    assert_eq!(groups[2].1, vec![3]);
-    assert!(timeline_task_indexes(&[], now).is_empty(), "空输入无组");
+    assert_eq!(names, vec!["today", "older"], "按阶梯序，未来归今天");
+    assert_eq!(groups[0].1, vec![1, 2], "today 组按原索引顺序");
+    assert_eq!(groups[1].1, vec![0]);
+    assert!(
+        timeline_task_indexes(&[], now, "zh-CN").is_empty(),
+        "空输入无组"
+    );
+    // 逆序输入：组顺序仍按阶梯稳定。
+    let mut reversed = tasks.clone();
+    reversed.reverse();
+    let reversed_groups = timeline_task_indexes(&reversed, now, "zh-CN");
+    let reversed_names: Vec<&str> = reversed_groups
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(
+        reversed_names,
+        vec!["today", "older"],
+        "输入顺序不影响组顺序"
+    );
+}
+
+/// z.M.086：自然周起点按 UI 语言（上游 CLDR firstDay 闭集）。
+#[test]
+fn week_starts_on_sunday_matches_upstream_locale_set() {
+    for locale in ["en", "ja", "ko", "pt-BR", "id-ID", "hi"] {
+        assert!(week_starts_on_sunday(locale), "{locale} 自然周应从周日开始");
+    }
+    for locale in [
+        "zh-CN", "zh-TW", "ru", "fr", "es", "de", "ar", "ur", "bn", "tr-TR",
+    ] {
+        assert!(
+            !week_starts_on_sunday(locale),
+            "{locale} 自然周应从周一开始"
+        );
+    }
+}
+
+/// z.M.086：daysAgo 标签经占位符替换（与 i18n 目录同格式）。
+#[test]
+fn timeline_days_ago_label_uses_placeholder() {
+    let texts = I18n::default();
+    assert_eq!(
+        texts.resolve_fmt("gui.task.bucket.days_ago", &[("days", "2")]),
+        "2 天前"
+    );
 }
 
 /// FR-814／T443：后台 Bash 标签从注入来源读取，渲染取有界尾部；失败显式。

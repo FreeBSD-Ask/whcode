@@ -132,7 +132,7 @@ requires = []
 crate = "whcode-app"
 root = "src/lib.rs"
 order = 1
-mods = ["authz", "automation", "data_directory", "device_face", "fonts", "input_client", "intent", "media", "preview", "prompt_snapshot", "queue", "remote", "residency", "skills", "stage_role", "subagent_model", "subagents", "workflow", "workspace_auth", "workspace_trust", "worktree"]
+mods = ["authz", "automation", "calendar", "data_directory", "device_face", "fonts", "input_client", "intent", "media", "preview", "prompt_snapshot", "queue", "remote", "residency", "skills", "stage_role", "subagent_model", "subagents", "workflow", "workspace_auth", "workspace_trust", "worktree"]
 
 [[layer]]
 crate = "whcode-app"

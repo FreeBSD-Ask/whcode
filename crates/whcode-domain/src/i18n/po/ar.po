@@ -1532,14 +1532,29 @@ msgstr "السمة: {theme}"
 msgid "gui.task.abort"
 msgstr "إيقاف"
 
-msgid "gui.task.bucket.earlier"
+msgid "gui.task.bucket.days_ago"
+msgstr "قبل {days} يوم"
+
+msgid "gui.task.bucket.last_month"
+msgstr "الشهر الماضي"
+
+msgid "gui.task.bucket.last_week"
+msgstr "الأسبوع الماضي"
+
+msgid "gui.task.bucket.older"
 msgstr "أقدم"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "آخر 24 ساعة"
+msgid "gui.task.bucket.this_month"
+msgstr "هذا الشهر"
 
-msgid "gui.task.bucket.week"
-msgstr "آخر 7 أيام"
+msgid "gui.task.bucket.this_week"
+msgstr "هذا الأسبوع"
+
+msgid "gui.task.bucket.today"
+msgstr "اليوم"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "أمس"
 
 msgid "gui.task.group_status"
 msgstr "تجميع حسب الحالة"

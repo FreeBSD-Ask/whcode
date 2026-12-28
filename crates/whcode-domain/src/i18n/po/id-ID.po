@@ -1532,14 +1532,29 @@ msgstr "Tema: {theme}"
 msgid "gui.task.abort"
 msgstr "Batalkan"
 
-msgid "gui.task.bucket.earlier"
-msgstr "Lebih awal"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} hari lalu"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "24 jam terakhir"
+msgid "gui.task.bucket.last_month"
+msgstr "Bulan lalu"
 
-msgid "gui.task.bucket.week"
-msgstr "7 hari terakhir"
+msgid "gui.task.bucket.last_week"
+msgstr "Minggu lalu"
+
+msgid "gui.task.bucket.older"
+msgstr "Lebih lama"
+
+msgid "gui.task.bucket.this_month"
+msgstr "Bulan ini"
+
+msgid "gui.task.bucket.this_week"
+msgstr "Minggu ini"
+
+msgid "gui.task.bucket.today"
+msgstr "Hari ini"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "Kemarin"
 
 msgid "gui.task.group_status"
 msgstr "Kelompokkan menurut status"

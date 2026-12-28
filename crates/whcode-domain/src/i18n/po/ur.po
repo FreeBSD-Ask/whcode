@@ -1532,14 +1532,29 @@ msgstr "تھیم: {theme}"
 msgid "gui.task.abort"
 msgstr "روکیں"
 
-msgid "gui.task.bucket.earlier"
-msgstr "اس سے پہلے"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} دن پہلے"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "گزشتہ 24 گھنٹے"
+msgid "gui.task.bucket.last_month"
+msgstr "گزشتہ مہینے"
 
-msgid "gui.task.bucket.week"
-msgstr "گزشتہ 7 دن"
+msgid "gui.task.bucket.last_week"
+msgstr "گزشتہ ہفتے"
+
+msgid "gui.task.bucket.older"
+msgstr "پرانے"
+
+msgid "gui.task.bucket.this_month"
+msgstr "اس مہینے"
+
+msgid "gui.task.bucket.this_week"
+msgstr "اس ہفتے"
+
+msgid "gui.task.bucket.today"
+msgstr "آج"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "کل"
 
 msgid "gui.task.group_status"
 msgstr "حالت کے مطابق گروپ کریں"

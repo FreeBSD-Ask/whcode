@@ -1532,14 +1532,29 @@ msgstr "Тема: {theme}"
 msgid "gui.task.abort"
 msgstr "Прервать"
 
-msgid "gui.task.bucket.earlier"
+msgid "gui.task.bucket.days_ago"
+msgstr "{days} дн. назад"
+
+msgid "gui.task.bucket.last_month"
+msgstr "В прошлом месяце"
+
+msgid "gui.task.bucket.last_week"
+msgstr "На прошлой неделе"
+
+msgid "gui.task.bucket.older"
 msgstr "Раньше"
 
-msgid "gui.task.bucket.recent24h"
-msgstr "Последние 24 часа"
+msgid "gui.task.bucket.this_month"
+msgstr "В этом месяце"
 
-msgid "gui.task.bucket.week"
-msgstr "Последние 7 дней"
+msgid "gui.task.bucket.this_week"
+msgstr "На этой неделе"
+
+msgid "gui.task.bucket.today"
+msgstr "Сегодня"
+
+msgid "gui.task.bucket.yesterday"
+msgstr "Вчера"
 
 msgid "gui.task.group_status"
 msgstr "Группировать по статусу"

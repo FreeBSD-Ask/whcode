@@ -34,6 +34,7 @@ pub mod approval_rules;
 pub mod attachments;
 pub mod authz;
 pub mod automation;
+pub mod calendar;
 pub mod capabilities;
 pub mod cert;
 pub mod coherence;
