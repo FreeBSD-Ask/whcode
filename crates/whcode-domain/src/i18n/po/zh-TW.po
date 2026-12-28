@@ -2633,6 +2633,36 @@ msgstr "{title}（{count} 則未讀）"
 msgid "web.session.unread_only"
 msgstr "僅未讀"
 
+msgid "web.share.cancelled"
+msgstr "已取消（未產生分享包）"
+
+msgid "web.share.out"
+msgstr "匯出路徑（工作區相對路徑）"
+
+msgid "web.share.out_required"
+msgstr "請填寫匯出路徑（工作區相對路徑）"
+
+msgid "web.share.plan_required"
+msgstr "須先預檢再確認匯出"
+
+msgid "web.share.planned"
+msgstr "預檢完成，確認後匯出（取消不產生分享包）"
+
+msgid "web.share.revoke_path"
+msgstr "分享包路徑（工作區相對路徑）"
+
+msgid "web.share.revoke_path_required"
+msgstr "請填寫分享包路徑"
+
+msgid "web.share.revoke_plan"
+msgstr "撤銷預檢"
+
+msgid "web.share.revoke_plan_required"
+msgstr "須先撤銷預檢再確認"
+
+msgid "web.share.revoke_planned"
+msgstr "撤銷預檢完成，確認後刪除"
+
 msgid "web.tab.context"
 msgstr "上下文"
 

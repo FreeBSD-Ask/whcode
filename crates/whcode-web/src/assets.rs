@@ -1573,6 +1573,49 @@ mod tests {
         }
     }
 
+    /// z.O.099／FR-844：Web 会话分享两段式确认——预检→令牌→确认导出；撤销预检→确认删除；
+    /// 取消不落盘；路径为工作区相对路径（由服务端拒绝越界与覆盖）。
+    #[test]
+    fn web_ships_share_two_step_confirmation() {
+        for marker in [
+            "id=\"share-block\"",
+            "id=\"share-out\"",
+            "id=\"share-plan\"",
+            "id=\"share-plan-view\"",
+            "id=\"share-confirm\"",
+            "id=\"share-cancel\"",
+            "id=\"share-revoke-path\"",
+            "id=\"share-revoke-plan\"",
+            "id=\"share-revoke-view\"",
+            "id=\"share-revoke-confirm\"",
+            "id=\"share-revoke-cancel\"",
+            "id=\"share-status\"",
+            "web.share.out",
+        ] {
+            assert!(
+                INDEX_HTML.contains(marker),
+                "index.html 缺少分享锚点：{marker}"
+            );
+        }
+        for marker in [
+            "/api/sessions/share/plan",
+            "/api/sessions/share/export",
+            "/api/sessions/share/revoke/plan",
+            "/api/sessions/share/revoke",
+            "web.share.plan_required",
+            "web.share.out_required",
+            "web.share.revoke_plan_required",
+            "planShareExport",
+            "confirmShareExport",
+            "cancelShareExport",
+            "planShareRevoke",
+            "confirmShareRevoke",
+            "cancelShareRevoke",
+        ] {
+            assert!(APP_JS.contains(marker), "app.js 缺少分享锚点：{marker}");
+        }
+    }
+
     /// G1-02（FR-810）：`projection.js` 读取的线格式字段固定——快照
     /// `schema_version`／`epoch`／`seq`／`rows[].kind`／`truncated`，增量
     /// `epoch`／`from_seq`／`to_seq`／`ops[].op`／`row_id`／`row`。改字段名必须同步

@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} non lu(s))"
 msgid "web.session.unread_only"
 msgstr "Non lus uniquement"
 
+msgid "web.share.cancelled"
+msgstr "Annulé (aucun paquet créé)"
+
+msgid "web.share.out"
+msgstr "Chemin d’export (relatif à l’espace de travail)"
+
+msgid "web.share.out_required"
+msgstr "Saisissez un chemin d’export (relatif à l’espace de travail)"
+
+msgid "web.share.plan_required"
+msgstr "Lancez d’abord la pré-vérification avant de confirmer l’export"
+
+msgid "web.share.planned"
+msgstr "Pré-vérification terminée ; confirmez pour exporter (annuler ne crée aucun paquet)"
+
+msgid "web.share.revoke_path"
+msgstr "Chemin du paquet (relatif à l’espace de travail)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Saisissez le chemin du paquet"
+
+msgid "web.share.revoke_plan"
+msgstr "Pré-vérification de la révocation"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Lancez d’abord la pré-vérification de la révocation"
+
+msgid "web.share.revoke_planned"
+msgstr "Pré-vérification terminée ; confirmez pour supprimer"
+
 msgid "web.tab.context"
 msgstr "Contexte"
 

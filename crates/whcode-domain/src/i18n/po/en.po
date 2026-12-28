@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} unread)"
 msgid "web.session.unread_only"
 msgstr "Unread only"
 
+msgid "web.share.cancelled"
+msgstr "Cancelled (no share package created)"
+
+msgid "web.share.out"
+msgstr "Export path (workspace-relative)"
+
+msgid "web.share.out_required"
+msgstr "Enter an export path (workspace-relative)"
+
+msgid "web.share.plan_required"
+msgstr "Run the precheck before confirming the export"
+
+msgid "web.share.planned"
+msgstr "Precheck done; confirm to export (cancel leaves no package)"
+
+msgid "web.share.revoke_path"
+msgstr "Share package path (workspace-relative)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Enter the share package path"
+
+msgid "web.share.revoke_plan"
+msgstr "Revoke precheck"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Run the revoke precheck before confirming"
+
+msgid "web.share.revoke_planned"
+msgstr "Revoke precheck done; confirm to delete"
+
 msgid "web.tab.context"
 msgstr "Context"
 

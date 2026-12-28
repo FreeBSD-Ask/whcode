@@ -2633,6 +2633,36 @@ msgstr "{title}（未読 {count} 件）"
 msgid "web.session.unread_only"
 msgstr "未読のみ"
 
+msgid "web.share.cancelled"
+msgstr "キャンセルしました（共有パッケージは作成されていません）"
+
+msgid "web.share.out"
+msgstr "出力パス（ワークスペース相対パス）"
+
+msgid "web.share.out_required"
+msgstr "出力パスを入力してください（ワークスペース相対パス）"
+
+msgid "web.share.plan_required"
+msgstr "先に事前チェックしてから出力を確認してください"
+
+msgid "web.share.planned"
+msgstr "事前チェック完了。確認すると出力します（キャンセル時は作成しません）"
+
+msgid "web.share.revoke_path"
+msgstr "共有パッケージのパス（ワークスペース相対パス）"
+
+msgid "web.share.revoke_path_required"
+msgstr "共有パッケージのパスを入力してください"
+
+msgid "web.share.revoke_plan"
+msgstr "取消の事前チェック"
+
+msgid "web.share.revoke_plan_required"
+msgstr "先に取消の事前チェックを実行してください"
+
+msgid "web.share.revoke_planned"
+msgstr "取消の事前チェック完了。確認すると削除します"
+
 msgid "web.tab.context"
 msgstr "コンテキスト"
 

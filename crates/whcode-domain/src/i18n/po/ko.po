@@ -2633,6 +2633,36 @@ msgstr "{title}（읽지 않음 {count}개）"
 msgid "web.session.unread_only"
 msgstr "읽지 않음만"
 
+msgid "web.share.cancelled"
+msgstr "취소했습니다(공유 패키지가 생성되지 않음)"
+
+msgid "web.share.out"
+msgstr "내보내기 경로(작업 공간 상대 경로)"
+
+msgid "web.share.out_required"
+msgstr "내보내기 경로를 입력하세요(작업 공간 상대 경로)"
+
+msgid "web.share.plan_required"
+msgstr "먼저 사전 검사를 하고 내보내기를 확인하세요"
+
+msgid "web.share.planned"
+msgstr "사전 검사 완료. 확인하면 내보냅니다(취소 시 만들지 않음)"
+
+msgid "web.share.revoke_path"
+msgstr "공유 패키지 경로(작업 공간 상대 경로)"
+
+msgid "web.share.revoke_path_required"
+msgstr "공유 패키지 경로를 입력하세요"
+
+msgid "web.share.revoke_plan"
+msgstr "취소 사전 검사"
+
+msgid "web.share.revoke_plan_required"
+msgstr "먼저 취소 사전 검사를 실행하세요"
+
+msgid "web.share.revoke_planned"
+msgstr "취소 사전 검사 완료. 확인하면 삭제합니다"
+
 msgid "web.tab.context"
 msgstr "컨텍스트"
 

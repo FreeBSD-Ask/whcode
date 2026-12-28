@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} غير مقروء)"
 msgid "web.session.unread_only"
 msgstr "غير المقروء فقط"
 
+msgid "web.share.cancelled"
+msgstr "أُلغي (لم تُنشأ حزمة)"
+
+msgid "web.share.out"
+msgstr "مسار التصدير (نسبة إلى مساحة العمل)"
+
+msgid "web.share.out_required"
+msgstr "أدخل مسار التصدير (نسبة إلى مساحة العمل)"
+
+msgid "web.share.plan_required"
+msgstr "شغّل الفحص المسبق قبل تأكيد التصدير"
+
+msgid "web.share.planned"
+msgstr "اكتمل الفحص المسبق؛ أكّد للتصدير (الإلغاء لا ينشئ حزمة)"
+
+msgid "web.share.revoke_path"
+msgstr "مسار حزمة المشاركة (نسبة إلى مساحة العمل)"
+
+msgid "web.share.revoke_path_required"
+msgstr "أدخل مسار حزمة المشاركة"
+
+msgid "web.share.revoke_plan"
+msgstr "فحص مسبق للسحب"
+
+msgid "web.share.revoke_plan_required"
+msgstr "شغّل الفحص المسبق للسحب قبل التأكيد"
+
+msgid "web.share.revoke_planned"
+msgstr "اكتمل الفحص المسبق للسحب؛ أكّد للحذف"
+
 msgid "web.tab.context"
 msgstr "السياق"
 

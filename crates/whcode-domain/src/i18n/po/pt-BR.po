@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} não lidas)"
 msgid "web.session.unread_only"
 msgstr "Somente não lidas"
 
+msgid "web.share.cancelled"
+msgstr "Cancelado (nenhum pacote criado)"
+
+msgid "web.share.out"
+msgstr "Caminho de exportação (relativo ao espaço de trabalho)"
+
+msgid "web.share.out_required"
+msgstr "Informe um caminho de exportação (relativo ao espaço de trabalho)"
+
+msgid "web.share.plan_required"
+msgstr "Execute a verificação prévia antes de confirmar a exportação"
+
+msgid "web.share.planned"
+msgstr "Verificação prévia concluída; confirme para exportar (cancelar não cria pacote)"
+
+msgid "web.share.revoke_path"
+msgstr "Caminho do pacote (relativo ao espaço de trabalho)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Informe o caminho do pacote"
+
+msgid "web.share.revoke_plan"
+msgstr "Verificação prévia de revogação"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Execute a verificação prévia de revogação antes de confirmar"
+
+msgid "web.share.revoke_planned"
+msgstr "Verificação prévia concluída; confirme para excluir"
+
 msgid "web.tab.context"
 msgstr "Contexto"
 

@@ -92,6 +92,23 @@
           <button id="session-archive-confirm" type="button" disabled data-i18n="web.session.archive_confirm">确认归档</button>
           <button id="session-delete-preview" type="button" class="ghost" data-i18n="web.session.delete_preview">删除预览</button>
           <button id="session-delete-confirm" type="button" disabled data-i18n="web.session.delete_confirm">确认删除</button>
+          <!-- 会话分享（z.O.099／FR-822／FR-844）：两段式——先预检材料与降级，凭确认令牌
+               才写盘／删除；取消不落盘；导出与撤销路径均为工作区相对路径（不覆盖）。 -->
+          <div id="share-block" class="stack">
+            <label for="share-out" data-i18n="web.share.out">导出路径（工作区相对路径）</label>
+            <input id="share-out" maxlength="200" placeholder="share/session-share.json">
+            <button id="share-plan" type="button" class="ghost" data-i18n="gui.share.title">分享会话</button>
+            <p id="share-plan-view" class="meta-line" hidden></p>
+            <button id="share-confirm" type="button" disabled data-i18n="gui.share.confirm">确认导出</button>
+            <button id="share-cancel" type="button" data-i18n="gui.share.cancel">取消</button>
+            <label for="share-revoke-path" data-i18n="web.share.revoke_path">分享包路径（工作区相对路径）</label>
+            <input id="share-revoke-path" maxlength="200">
+            <button id="share-revoke-plan" type="button" class="ghost" data-i18n="web.share.revoke_plan">撤销预检</button>
+            <p id="share-revoke-view" class="meta-line" hidden></p>
+            <button id="share-revoke-confirm" type="button" disabled data-i18n="gui.share.revoke_confirm">确认删除</button>
+            <button id="share-revoke-cancel" type="button" data-i18n="gui.share.cancel">取消</button>
+            <output id="share-status" role="status"></output>
+          </div>
         </aside>
       </div>
     </section>

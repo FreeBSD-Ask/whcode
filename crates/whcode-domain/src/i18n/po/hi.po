@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} अपठित)"
 msgid "web.session.unread_only"
 msgstr "केवल अपठित"
 
+msgid "web.share.cancelled"
+msgstr "रद्द किया गया (कोई पैकेज नहीं बना)"
+
+msgid "web.share.out"
+msgstr "निर्यात पथ (कार्यक्षेत्र-सापेक्ष)"
+
+msgid "web.share.out_required"
+msgstr "निर्यात पथ दर्ज करें (कार्यक्षेत्र-सापेक्ष)"
+
+msgid "web.share.plan_required"
+msgstr "निर्यात की पुष्टि से पहले पूर्व-जाँच चलाएँ"
+
+msgid "web.share.planned"
+msgstr "पूर्व-जाँच पूरी; निर्यात के लिए पुष्टि करें (रद्द करने पर पैकेज नहीं बनता)"
+
+msgid "web.share.revoke_path"
+msgstr "शेयर पैकेज पथ (कार्यक्षेत्र-सापेक्ष)"
+
+msgid "web.share.revoke_path_required"
+msgstr "शेयर पैकेज पथ दर्ज करें"
+
+msgid "web.share.revoke_plan"
+msgstr "रद्दीकरण पूर्व-जाँच"
+
+msgid "web.share.revoke_plan_required"
+msgstr "पुष्टि से पहले रद्दीकरण पूर्व-जाँच चलाएँ"
+
+msgid "web.share.revoke_planned"
+msgstr "रद्दीकरण पूर्व-जाँच पूरी; हटाने के लिए पुष्टि करें"
+
 msgid "web.tab.context"
 msgstr "संदर्भ"
 

@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} belum dibaca)"
 msgid "web.session.unread_only"
 msgstr "Hanya belum dibaca"
 
+msgid "web.share.cancelled"
+msgstr "Dibatalkan (paket tidak dibuat)"
+
+msgid "web.share.out"
+msgstr "Jalur ekspor (relatif terhadap ruang kerja)"
+
+msgid "web.share.out_required"
+msgstr "Masukkan jalur ekspor (relatif terhadap ruang kerja)"
+
+msgid "web.share.plan_required"
+msgstr "Jalankan pratinjau dulu sebelum mengonfirmasi ekspor"
+
+msgid "web.share.planned"
+msgstr "Pratinjau selesai; konfirmasi untuk mengekspor (batal tidak membuat paket)"
+
+msgid "web.share.revoke_path"
+msgstr "Jalur paket bersama (relatif terhadap ruang kerja)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Masukkan jalur paket bersama"
+
+msgid "web.share.revoke_plan"
+msgstr "Pratinjau pencabutan"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Jalankan pratinjau pencabutan sebelum mengonfirmasi"
+
+msgid "web.share.revoke_planned"
+msgstr "Pratinjau pencabutan selesai; konfirmasi untuk menghapus"
+
 msgid "web.tab.context"
 msgstr "Konteks"
 

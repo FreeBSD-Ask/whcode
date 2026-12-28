@@ -2633,6 +2633,36 @@ msgstr "{title} (непрочитано: {count})"
 msgid "web.session.unread_only"
 msgstr "Только непрочитанные"
 
+msgid "web.share.cancelled"
+msgstr "Отменено (пакет не создан)"
+
+msgid "web.share.out"
+msgstr "Путь экспорта (относительно рабочей папки)"
+
+msgid "web.share.out_required"
+msgstr "Укажите путь экспорта (относительно рабочей папки)"
+
+msgid "web.share.plan_required"
+msgstr "Сначала выполните предпроверку, затем подтвердите экспорт"
+
+msgid "web.share.planned"
+msgstr "Предпроверка выполнена: подтвердите экспорт (отмена не создаёт пакет)"
+
+msgid "web.share.revoke_path"
+msgstr "Путь к пакету (относительно рабочей папки)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Укажите путь к пакету"
+
+msgid "web.share.revoke_plan"
+msgstr "Предпроверка отзыва"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Сначала выполните предпроверку отзыва"
+
+msgid "web.share.revoke_planned"
+msgstr "Предпроверка отзыва выполнена: подтвердите удаление"
+
 msgid "web.tab.context"
 msgstr "Контекст"
 

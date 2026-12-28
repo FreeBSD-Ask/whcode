@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} ungelesen)"
 msgid "web.session.unread_only"
 msgstr "Nur ungelesen"
 
+msgid "web.share.cancelled"
+msgstr "Abgebrochen (kein Paket erstellt)"
+
+msgid "web.share.out"
+msgstr "Exportpfad (relativ zum Arbeitsbereich)"
+
+msgid "web.share.out_required"
+msgstr "Bitte einen Exportpfad angeben (relativ zum Arbeitsbereich)"
+
+msgid "web.share.plan_required"
+msgstr "Bitte zuerst die Vorprüfung ausführen, bevor der Export bestätigt wird"
+
+msgid "web.share.planned"
+msgstr "Vorprüfung abgeschlossen; zum Exportieren bestätigen (Abbrechen erzeugt kein Paket)"
+
+msgid "web.share.revoke_path"
+msgstr "Pfad des Pakets (relativ zum Arbeitsbereich)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Bitte den Pfad des Pakets angeben"
+
+msgid "web.share.revoke_plan"
+msgstr "Vorprüfung des Widerrufs"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Bitte zuerst die Vorprüfung des Widerrufs ausführen"
+
+msgid "web.share.revoke_planned"
+msgstr "Vorprüfung abgeschlossen; zum Löschen bestätigen"
+
 msgid "web.tab.context"
 msgstr "Kontext"
 

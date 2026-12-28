@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} অপঠিত)"
 msgid "web.session.unread_only"
 msgstr "শুধু অপঠিত"
 
+msgid "web.share.cancelled"
+msgstr "বাতিল হয়েছে (কোনো প্যাকেজ তৈরি হয়নি)"
+
+msgid "web.share.out"
+msgstr "এক্সপোর্ট পথ (ওয়ার্কস্পেস-আপেক্ষিক)"
+
+msgid "web.share.out_required"
+msgstr "এক্সপোর্ট পথ লিখুন (ওয়ার্কস্পেস-আপেক্ষিক)"
+
+msgid "web.share.plan_required"
+msgstr "এক্সপোর্ট নিশ্চিত করার আগে পূর্ব-পরীক্ষা চালান"
+
+msgid "web.share.planned"
+msgstr "পূর্ব-পরীক্ষা সম্পন্ন; এক্সপোর্টের জন্য নিশ্চিত করুন (বাতিল করলে প্যাকেজ তৈরি হয় না)"
+
+msgid "web.share.revoke_path"
+msgstr "শেয়ার প্যাকেজের পথ (ওয়ার্কস্পেস-আপেক্ষিক)"
+
+msgid "web.share.revoke_path_required"
+msgstr "শেয়ার প্যাকেজের পথ লিখুন"
+
+msgid "web.share.revoke_plan"
+msgstr "প্রত্যাহার পূর্ব-পরীক্ষা"
+
+msgid "web.share.revoke_plan_required"
+msgstr "নিশ্চিত করার আগে প্রত্যাহার পূর্ব-পরীক্ষা চালান"
+
+msgid "web.share.revoke_planned"
+msgstr "প্রত্যাহার পূর্ব-পরীক্ষা সম্পন্ন; মুছতে নিশ্চিত করুন"
+
 msgid "web.tab.context"
 msgstr "প্রসঙ্গ"
 

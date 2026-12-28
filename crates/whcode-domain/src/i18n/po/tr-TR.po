@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} okunmamış)"
 msgid "web.session.unread_only"
 msgstr "Yalnızca okunmamış"
 
+msgid "web.share.cancelled"
+msgstr "İptal edildi (paket oluşturulmadı)"
+
+msgid "web.share.out"
+msgstr "Dışa aktarma yolu (çalışma alanına göreli)"
+
+msgid "web.share.out_required"
+msgstr "Bir dışa aktarma yolu girin (çalışma alanına göreli)"
+
+msgid "web.share.plan_required"
+msgstr "Dışa aktarmayı onaylamadan önce ön denetimi çalıştırın"
+
+msgid "web.share.planned"
+msgstr "Ön denetim tamamlandı; dışa aktarmak için onaylayın (iptal paket oluşturmaz)"
+
+msgid "web.share.revoke_path"
+msgstr "Paylaşım paketi yolu (çalışma alanına göreli)"
+
+msgid "web.share.revoke_path_required"
+msgstr "Paylaşım paketi yolunu girin"
+
+msgid "web.share.revoke_plan"
+msgstr "Kaldırma ön denetimi"
+
+msgid "web.share.revoke_plan_required"
+msgstr "Onaylamadan önce kaldırma ön denetimini çalıştırın"
+
+msgid "web.share.revoke_planned"
+msgstr "Kaldırma ön denetimi tamamlandı; silmek için onaylayın"
+
 msgid "web.tab.context"
 msgstr "Bağlam"
 

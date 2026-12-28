@@ -707,6 +707,114 @@ async function confirmDeleteCurrentSession() {
   });
 }
 
+// ---- 会话分享（z.O.099／FR-822／FR-844）：两段式确认（预检→令牌→确认） ----
+// 与 CUI／GUI 同口径：缺省只预检材料（事件／任务数、截断、降级计数）并给确认令牌；
+// 带令牌才写盘（导出）或删除（撤销）；取消不落盘；`out`／`path` 为工作区相对路径，
+// 越界与覆盖由服务端拒绝（前端只回显服务端结果，不自行拼路径）。
+let sharePlan = null;
+let shareRevokePlan = null;
+
+async function planShareExport() {
+  if (!state.session) {
+    throw new Error(t("gui.share.no_session", "先选择一个会话"));
+  }
+  const data = await postJson("/api/sessions/share/plan", { session: state.session });
+  sharePlan = { session: state.session, confirmation: data.confirmation };
+  const groups = data.degraded?.groups ?? [];
+  const degraded = groups.reduce((sum, group) => sum + (group.count ?? 0), 0);
+  const parts = [
+    t("gui.share.materials", "事件 {events} · 任务 {tasks}", {
+      events: data.events ?? 0,
+      tasks: data.tasks ?? 0,
+    }),
+  ];
+  if (data.truncated) {
+    parts.push(t("gui.share.truncated", "事件超出上限，导出将截断"));
+  }
+  if (degraded > 0) {
+    parts.push(t("gui.share.degraded", "降级 {n} 项（未上传文件／简化显示）", { n: degraded }));
+  }
+  const view = el("share-plan-view");
+  view.textContent = parts.join("；");
+  view.hidden = false;
+  el("share-confirm").disabled = false;
+  return t("web.share.planned", "预检完成，确认后导出（取消不生成包）");
+}
+
+async function confirmShareExport() {
+  if (sharePlan === null) {
+    throw new Error(t("web.share.plan_required", "须先预检再确认导出"));
+  }
+  const out = el("share-out").value.trim();
+  if (!out) {
+    throw new Error(t("web.share.out_required", "请填写导出路径（工作区相对路径）"));
+  }
+  const data = await postJson("/api/sessions/share/export", {
+    session: sharePlan.session,
+    out,
+    confirmation: sharePlan.confirmation,
+  });
+  sharePlan = null;
+  el("share-confirm").disabled = true;
+  const view = el("share-plan-view");
+  view.hidden = true;
+  view.textContent = "";
+  return t("gui.share.done", "已导出：{path}（SHA-256 {hash}）", {
+    path: data.path ?? out,
+    hash: data.sha256 ?? "",
+  });
+}
+
+function cancelShareExport() {
+  sharePlan = null;
+  el("share-confirm").disabled = true;
+  const view = el("share-plan-view");
+  view.hidden = true;
+  view.textContent = "";
+  setActionStatus(t("web.share.cancelled", "已取消（未生成分享包）"), false);
+}
+
+async function planShareRevoke() {
+  const path = el("share-revoke-path").value.trim();
+  if (!path) {
+    throw new Error(t("web.share.revoke_path_required", "请填写分享包路径"));
+  }
+  const data = await postJson("/api/sessions/share/revoke/plan", { path });
+  shareRevokePlan = { path: data.path ?? path, confirmation: data.confirmation };
+  const view = el("share-revoke-view");
+  view.textContent = t("gui.share.revoke_materials", "将删除本地分享包（{bytes} 字节）", {
+    bytes: data.bytes ?? 0,
+  });
+  view.hidden = false;
+  el("share-revoke-confirm").disabled = false;
+  return t("web.share.revoke_planned", "撤销预检完成，确认后删除");
+}
+
+async function confirmShareRevoke() {
+  if (shareRevokePlan === null) {
+    throw new Error(t("web.share.revoke_plan_required", "须先撤销预检再确认"));
+  }
+  const data = await postJson("/api/sessions/share/revoke", {
+    path: shareRevokePlan.path,
+    confirmation: shareRevokePlan.confirmation,
+  });
+  shareRevokePlan = null;
+  el("share-revoke-confirm").disabled = true;
+  const view = el("share-revoke-view");
+  view.hidden = true;
+  view.textContent = "";
+  el("share-revoke-path").value = "";
+  return t("gui.share.revoked", "已撤销：{path}", { path: data.path ?? "" });
+}
+
+function cancelShareRevoke() {
+  shareRevokePlan = null;
+  el("share-revoke-confirm").disabled = true;
+  const view = el("share-revoke-view");
+  view.hidden = true;
+  view.textContent = "";
+}
+
 async function retryTask(taskId) {
   const data = await postJson("/api/tasks/retry", { task: taskId });
   await loadTasks();
@@ -1272,6 +1380,21 @@ document.addEventListener("DOMContentLoaded", () => {
   el("session-delete-confirm").addEventListener("click", () => {
     void runAction(t("web.session.delete_confirm", "确认删除"), confirmDeleteCurrentSession);
   });
+  // 会话分享两段式（z.O.099／FR-844）：预检→确认导出；撤销预检→确认删除；取消不落盘。
+  el("share-plan").addEventListener("click", () => {
+    void runAction(t("gui.share.title", "分享会话"), planShareExport);
+  });
+  el("share-confirm").addEventListener("click", () => {
+    void runAction(t("gui.share.confirm", "确认导出"), confirmShareExport);
+  });
+  el("share-cancel").addEventListener("click", () => cancelShareExport());
+  el("share-revoke-plan").addEventListener("click", () => {
+    void runAction(t("web.share.revoke_plan", "撤销预检"), planShareRevoke);
+  });
+  el("share-revoke-confirm").addEventListener("click", () => {
+    void runAction(t("gui.share.revoke_confirm", "确认删除"), confirmShareRevoke);
+  });
+  el("share-revoke-cancel").addEventListener("click", () => cancelShareRevoke());
   el("purge-preview").addEventListener("click", () => {
     void runAction(t("web.cleanup.preview", "预览"), previewPurge);
   });

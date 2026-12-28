@@ -2633,6 +2633,36 @@ msgstr "{title} ({count} غیر پڑھے)"
 msgid "web.session.unread_only"
 msgstr "صرف غیر پڑھے"
 
+msgid "web.share.cancelled"
+msgstr "منسوخ ہو گیا (کوئی پیکج نہیں بنا)"
+
+msgid "web.share.out"
+msgstr "برآمدگی راستہ (ورک اسپیس کی نسبت سے)"
+
+msgid "web.share.out_required"
+msgstr "برآمدگی راستہ درج کریں (ورک اسپیس کی نسبت سے)"
+
+msgid "web.share.plan_required"
+msgstr "برآمدگی کی تصدیق سے پہلے پیشگی جانچ چلائیں"
+
+msgid "web.share.planned"
+msgstr "پیشگی جانچ مکمل؛ برآمد کرنے کے لیے تصدیق کریں (منسوخ کرنے پر پیکج نہیں بنتا)"
+
+msgid "web.share.revoke_path"
+msgstr "شیئر پیکج کا راستہ (ورک اسپیس کی نسبت سے)"
+
+msgid "web.share.revoke_path_required"
+msgstr "شیئر پیکج کا راستہ درج کریں"
+
+msgid "web.share.revoke_plan"
+msgstr "واپسی پیشگی جانچ"
+
+msgid "web.share.revoke_plan_required"
+msgstr "تصدیق سے پہلے واپسی پیشگی جانچ چلائیں"
+
+msgid "web.share.revoke_planned"
+msgstr "واپسی پیشگی جانچ مکمل؛ حذف کے لیے تصدیق کریں"
+
 msgid "web.tab.context"
 msgstr "سیاق و سباق"
 
