@@ -61,6 +61,15 @@
   7 passed、`test_frontend_parity` 10 passed）转 `[exercised]`，补 `index=52176340085` 与
   `scope=windows-amd64`；`counts` missing 6→4（剩 517／518／529／555），`traceability` 无断链，
   `coherence end --strict` 0 反例。529 仍缺（BSD 任务仍安装 python3，不满足“CI 不安装 Python”）。
+- **SA-013 复核收口（2026-12-28）**：004 独立账本 ZC-017／018／020／022（任务 ZA-017／018／
+  020／022）按各自验收形态逐项复核取证——入队保序／空命令／迭代上限 32／TUI 命令面；扫描失败
+  分级／去重保序 ≤32／LIC-013 供应链风险登记／无运行期加载；未信任不执行／指纹绑定／失败隔离／
+  运行期加载维持差异（ADR-143）；迁移前备份／幂等键／投影 epoch／seq／组织态审计与可逆测试——
+  均已由现有测试取证并满足，Check 转 `[exercised]`、任务勾选，残余部分面按目标 FR 留在矩阵登记；
+  `sa013-missing-checks.md` 剩 9 条（001 四条＋004 五条），001 missing 4、004 missing 9→5。
+  证据：模块单测名见 004 checklist；CI run `52227987706`（commit `598c8a02`）success；复核未改代码。
+  验证：`counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004`、
+  `counts`、`coherence --phase end --strict`、`docs-style`、`eol` 通过。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、
