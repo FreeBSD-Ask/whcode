@@ -1605,6 +1605,43 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// K 域 API Key 遮蔽（ZC-021）：模型目录只给声明选项，凭据值与端点不进目录输出。
+    #[test]
+    fn model_catalogue_never_exposes_credentials_or_endpoints() {
+        let actor = actor_with_all_capabilities("llm-test");
+        let dir = temp_dir("catalogue-secret");
+        let secret_path = dir.join("api-key.txt");
+        std::fs::write(&secret_path, "sk-test-secret\n").expect("凭据文件");
+        let mut with_auth = profile("p");
+        with_auth.auth = AuthScheme::Header {
+            name: "x-api-key".to_string(),
+            prefix: String::new(),
+            credential: CredentialRef::File(secret_path),
+        };
+        let registry = ProviderRegistry::from_profiles(vec![with_auth]).expect("注册表");
+        let factory = StubFactory;
+        let context = LlmContext {
+            subagents: false,
+            registry: Some(&registry),
+            registry_error: None,
+            factory: &factory,
+            cancel_dir: &dir,
+            shell: None,
+            lsp: None,
+        };
+        let catalogue = model_catalogue(&DefaultPolicy, &actor, &context).expect("目录可读");
+        let rendered = format!("{catalogue:?}");
+        assert!(
+            !rendered.contains("sk-test-secret"),
+            "目录不得含密钥：{rendered}"
+        );
+        assert!(
+            !rendered.contains("api.example.com"),
+            "目录不得含端点：{rendered}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn missing_capability_is_permission_denied() {
         let mut conn = migrated();
