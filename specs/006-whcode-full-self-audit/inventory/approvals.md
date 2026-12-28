@@ -176,6 +176,13 @@
   `cargo test -p whcode-web` 132 passed、`cargo test -p whcode-bin` 223 passed／2 ignored；
   三 crate `clippy --all-targets -D warnings` 零告警、`RUSTDOCFLAGS='-D warnings' cargo doc`
   断链零、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
+- **SA-002 第六批 CI 证据（2026-12-28）**：`codeql` push 运行 `52268375381`（`b974e187`）success；
+  `code-scanning` 复核 0 条 open。`platform-verification` 的 `b974e187` push 运行 `52268375451`
+  因并行会话连续推送经并发组取消（cancelled，ADR-037 不作证据）；在最新 main `4dd65689`
+  （三拆分 crate 相对 `b974e187` 逐字节无 diff）上 `workflow_dispatch` 派发运行 `52288857956`
+  success：`platform-windows`／`platform-freebsd`／`platform-windows-arm64`／`platform-openbsd`／
+  `platform-dragonfly`／`contract-tests`／`supply-chain`／`measurements` 全 success（dispatch 按设计
+  跳过 `docs-gates`／`triage`）。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
 - **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`

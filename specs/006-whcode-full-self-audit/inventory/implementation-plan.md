@@ -52,7 +52,11 @@
     `crates/whcode-web/src/api/tests.rs`。验证：`cargo test -p whcode-app --lib` 619 passed、
     `cargo test -p whcode-web` 132 passed、`cargo test -p whcode-bin` 223 passed／2 ignored；
     三 crate `clippy --all-targets -D warnings` 零告警、`RUSTDOCFLAGS='-D warnings' cargo doc`
-    断链零、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
+    断链零、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。CI 证据：`codeql` 运行
+    `52268375381`（`b974e187`）success、`code-scanning` 0 open；`platform-verification` 的
+    `b974e187` push 运行 `52268375451` 被并发组取消（ADR-037 不作证据），在最新 main `4dd65689`
+    （三拆分 crate 逐字节无 diff）`workflow_dispatch` 运行 `52288857956` success（双平台矩阵＋
+    `contract-tests`＋`supply-chain`＋`measurements` 全绿）。
 - **验收**：`cargo fmt --check`、`clippy -D warnings`、单 crate 测试、`arch-check`（豁免数递减）、
   `architecture.toml` 同步移除已解除的豁免。
 - **风险**：公共 API 重导出（`pub use`）、`#[cfg(test)]` 模块搬迁、并行会话同文件冲突；
