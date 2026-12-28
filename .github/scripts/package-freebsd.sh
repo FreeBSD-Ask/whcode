@@ -58,9 +58,11 @@ stage="$stage_root/$package_name"
 mkdir -p "$stage/assets/fonts"
 
 verify_dir=$(mktemp -d /tmp/whcode-verify.XXXXXX)
+smoke_root=""
 
 cleanup() {
     rm -rf "$stage_root" "$verify_dir"
+    [ -z "$smoke_root" ] || rm -rf "$smoke_root"
 }
 trap cleanup EXIT INT TERM
 
@@ -233,9 +235,15 @@ fi
 
 # ---------- TUI／Web 冒烟（对解包后的 release 二进制；功能等价证据） ----------
 # 冒烟与 CI 其他通道同源：whcode-xtask 的 tui-smoke／web-smoke（T457，Python 版已删除）。
+# 两个子命令的 --exe 受路径边界校验（CLI 输入必须在仓库根内，S8707）；安装验证已在
+# 仓库外完成，冒烟把同一解包目录复制到仓库 artifacts/ 下的临时目录（libduckdb.so 与
+# 可执行文件同目录，RPATH=$ORIGIN 仍指向包内库），运行完由 cleanup 删除。
+smoke_root=$(mktemp -d "$PWD/artifacts/whcode-pkg-smoke.XXXXXX")
+cp -R "$unpack" "$smoke_root/"
+smoke_exe="$smoke_root/$package_name/whcode"
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- \
-    tui-smoke --exe "$unpack/whcode" --json artifacts/tui-smoke-freebsd-release.json
+    tui-smoke --exe "$smoke_exe" --json artifacts/tui-smoke-freebsd-release.json
 cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- \
-    web-smoke --exe "$unpack/whcode" --json artifacts/web-smoke-freebsd-release.json
+    web-smoke --exe "$smoke_exe" --json artifacts/web-smoke-freebsd-release.json
 
 echo "FREEBSD_RELEASE=GO（tar.gz＋sha256＋安装验证三条 GO＋TUI/Web 冒烟；ADR-083）"
