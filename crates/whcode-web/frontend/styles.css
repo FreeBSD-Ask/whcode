@@ -946,6 +946,24 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   overflow-wrap: anywhere;
 }
 .proj-entry--user_input { background: var(--card); }
+/* z.M.108／FR-833：已发送用户行的附件落点——只读 chips，按类型着色；正文仍为纯文本。 */
+.proj-attachments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+}
+.proj-attachment {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  color: var(--fg-subtle);
+  background: var(--surface-hover);
+}
+.proj-attachment[data-kind="image"] { color: var(--success); }
+.proj-attachment[data-kind="pdf"] { color: var(--danger); }
 /* z.M.109／FR-834：用户行操作（复制＋编辑入口）；按钮内联在行尾，正文仍为纯文本。 */
 .proj-entry__actions {
   display: inline-flex;

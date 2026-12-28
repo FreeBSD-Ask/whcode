@@ -195,6 +195,21 @@ const projectionRowNode = (row) => {
         edited.textContent = t("web.projection.edited", "已编辑");
         line.appendChild(edited);
       }
+      // z.M.108／FR-833：已发送行的附件落点——只读 chips（名称＋类型），正文仍为纯文本；
+      // 无附件不渲染（不把空数组当“无附件证据”展示）。
+      if (Array.isArray(row.attachments) && row.attachments.length > 0) {
+        const list = document.createElement("span");
+        list.className = "proj-attachments";
+        for (const item of row.attachments) {
+          const chip = document.createElement("span");
+          chip.className = "proj-attachment";
+          chip.dataset.kind = item.kind ?? "file";
+          chip.textContent = item.name ?? "";
+          chip.title = item.kind ?? "file";
+          list.appendChild(chip);
+        }
+        line.appendChild(list);
+      }
       // 行操作（z.M.109／FR-834）：用户行按纯文本呈现，提供复制与编辑入口；
       // 编辑入口只有投影标记 can_edit 的最后一条用户输入出现按钮，点击取回退计划，
       // 发送时先 rewind 到计划边界再发。

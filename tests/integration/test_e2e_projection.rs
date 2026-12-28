@@ -28,6 +28,7 @@ fn user_row(message_id: &str, text: &str) -> ProjectionRow {
         ts_us: 1_700_000_000_000,
         can_edit: false,
         replacement_kind: None,
+        attachments: Vec::new(),
     }
 }
 

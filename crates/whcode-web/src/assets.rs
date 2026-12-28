@@ -1687,6 +1687,7 @@ mod tests {
                 ts_us: 10,
                 can_edit: true,
                 replacement_kind: Some("sendText".to_string()),
+                attachments: Vec::new(),
             }],
             truncated: false,
             latest_file_changes: None,
@@ -1722,6 +1723,7 @@ mod tests {
                         ts_us: 11,
                         can_edit: false,
                         replacement_kind: Some("sendText".to_string()),
+                        attachments: Vec::new(),
                     },
                 },
                 DeltaOp::Removed {

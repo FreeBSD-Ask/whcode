@@ -14,6 +14,7 @@
 use std::borrow::Cow;
 use std::path::Path;
 
+use serde_json::{Value, json};
 use whcode_domain::{ErrorCode, WhError};
 use whcode_llm::provider::{ImageAttachment, ImageMediaType, LlmMessage, Role};
 
@@ -56,6 +57,44 @@ impl PreparedAttachments {
     pub fn is_empty(&self) -> bool {
         self.images.is_empty() && self.references.is_empty()
     }
+}
+
+/// 附件展示元数据（名称与类型；不含字节/内容，z.M.108 已发送行预览落点）。
+///
+/// 供投影把“本轮发送了哪些附件”挂到用户输入行；字节不进事件（ADR-128 §2.4），
+/// 工作区文件按既有读取口径嗅探类型，失败按 `file` 处理（不猜、不伪造）。
+#[must_use]
+pub fn attachment_items(specs: &[AttachmentSpec], workspace_root: Option<&Path>) -> Vec<Value> {
+    specs
+        .iter()
+        .map(|spec| {
+            let (name, bytes): (String, Vec<u8>) = match spec {
+                AttachmentSpec::WorkspaceFile(relative) => {
+                    let name = Path::new(relative)
+                        .file_name()
+                        .map(|value| value.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    let bytes = workspace_root
+                        .and_then(|root| {
+                            read_attachment_bytes(root, Path::new(relative), MAX_ATTACHMENT_BYTES)
+                                .ok()
+                        })
+                        .unwrap_or_default();
+                    (name, bytes)
+                }
+                AttachmentSpec::Inline { name, bytes } => (name.clone(), bytes.clone()),
+            };
+            let kind = match classify_attachment(&name, None, &bytes) {
+                AttachmentKind::Image(_) => "image",
+                AttachmentKind::Pdf => "pdf",
+                AttachmentKind::Text => "text",
+                AttachmentKind::Video => "video",
+                AttachmentKind::Office => "office",
+                AttachmentKind::Other => "file",
+            };
+            json!({ "name": name, "kind": kind })
+        })
+        .collect()
 }
 
 /// 把引用文字并入提示词；无引用时原样返回（不做多余拼接）。

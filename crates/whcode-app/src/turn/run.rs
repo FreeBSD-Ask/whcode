@@ -581,12 +581,18 @@ fn run_turn_inner(
     // ── turn 边界先落（T270／FR-760／ADR-060 项 G）──────────────────────
     // 先于任何模型调用与消息落表单独提交：崩溃时 turn 边界可见，未成对即按 interrupted 判定。
     // 单独一次事务（不含消息草稿），不与后续迭代事件同批——这是本条的判据。
-    // T463／ADR-128 §2.4：附件只记数量与原始字节数，图片内容不进事件。
+    // T463／ADR-128 §2.4：附件只记数量与原始字节数，图片内容不进事件；
+    // z.M.108：另记名称与类型的展示元数据（不含字节），供投影挂到已发送用户输入行。
+    let attachment_items = crate::attachments::attachment_items(
+        &request.attachments,
+        request.workspace_root.as_deref(),
+    );
     emit!(
         EventKind::TurnStarted,
         "depth": request.depth,
         "attachments": attachment_count,
         "attachment_bytes": attachment_bytes,
+        "attachment_items": attachment_items,
     );
     // z.A.001／FR-810：客户端身份只在输入实际携带时写入列与载荷（不写空串、不代填）；
     // 信封条目与落表草稿保持同名同 payload。

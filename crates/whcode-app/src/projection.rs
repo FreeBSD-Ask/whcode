@@ -64,6 +64,8 @@ pub enum ProjectionRow {
         can_edit: bool,
         /// 编辑重发的替换意图（v7，z.A.001／FR-810；普通发送缺席＝不是编辑来源）。
         replacement_kind: Option<String>,
+        /// 本轮发送附件的展示元数据（z.M.108；无附件为空数组）。
+        attachments: Vec<Value>,
     },
     /// assistant 正文。
     AssistantText {
@@ -215,6 +217,8 @@ struct TurnSpan {
     client_id: Option<String>,
     /// 编辑重发的替换意图（v7，z.A.001；普通发送与历史事件为 `None`）。
     replacement_kind: Option<String>,
+    /// 本轮发送附件的展示元数据（z.M.108；普通发送与历史事件为 `None`）。
+    attachment_items: Option<Vec<Value>>,
 }
 
 #[derive(Debug)]
@@ -279,6 +283,21 @@ fn turn_spans(events: &[EventRow]) -> Vec<TurnSpan> {
                     .and_then(Value::as_str)
                     .filter(|kind| crate::intent::ReplacementInputKind::parse(kind).is_some())
                     .map(str::to_string),
+                // 0 信任：附件元数据只接受对象数组（name/kind 字符串）；非法值按缺席。
+                attachment_items: payload(event)
+                    .get("attachment_items")
+                    .and_then(Value::as_array)
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter(|item| {
+                                item.get("name").is_some_and(Value::is_string)
+                                    && item.get("kind").is_some_and(Value::is_string)
+                            })
+                            .cloned()
+                            .collect()
+                    })
+                    .filter(|items: &Vec<Value>| !items.is_empty()),
             }),
             "TurnFinished" => {
                 let reason = payload(event)
@@ -509,6 +528,7 @@ fn turn_spans_with_legacy(entries: &[ConversationEntry], events: &[EventRow]) ->
             ts_us: first.ts_us,
             client_id: None,
             replacement_kind: None,
+            attachment_items: None,
         });
     }
     spans
@@ -545,6 +565,7 @@ fn build_rows_from_spans(
                 // 由 build_rows 结束后统一标记（需要全体行与 turn 状态）。
                 can_edit: false,
                 replacement_kind: None,
+                attachments: Vec::new(),
             },
             "assistant" => ProjectionRow::AssistantText {
                 message_id: entry.id.clone(),
@@ -711,6 +732,7 @@ fn build_rows_from_spans(
     ordered.sort_by_key(|item| (item.order, item.priority));
     let mut rows: Vec<ProjectionRow> = ordered.into_iter().map(|item| item.row).collect();
     attach_replacement_kinds(&mut rows, spans);
+    attach_attachment_items(&mut rows, spans);
     mark_can_edit(&mut rows);
     rows
 }
@@ -744,6 +766,37 @@ fn attach_replacement_kinds(rows: &mut [ProjectionRow], spans: &[TurnSpan]) {
             } = &mut rows[index]
         {
             *replacement_kind = Some(kind.to_string());
+        }
+    }
+}
+
+/// 把 `TurnStarted` 载荷的附件展示元数据（z.M.108）挂到该 turn 内第一条用户输入行。
+/// 编辑重发产生的新消息即本轮用户消息，挂错会把上一轮的附件显示到本轮行上。
+fn attach_attachment_items(rows: &mut [ProjectionRow], spans: &[TurnSpan]) {
+    for span in spans {
+        let Some(items) = span.attachment_items.as_ref() else {
+            continue;
+        };
+        let end = span.end_seq.unwrap_or(i64::MAX);
+        let mut target: Option<(i64, usize)> = None;
+        for (index, row) in rows.iter().enumerate() {
+            let ProjectionRow::UserInput { message_id, .. } = row else {
+                continue;
+            };
+            let Some(seq) = message_seq(message_id) else {
+                continue;
+            };
+            if seq <= span.start_seq || seq >= end {
+                continue;
+            }
+            if target.is_none_or(|(best, _)| seq < best) {
+                target = Some((seq, index));
+            }
+        }
+        if let Some((_, index)) = target
+            && let ProjectionRow::UserInput { attachments, .. } = &mut rows[index]
+        {
+            *attachments = items.clone();
         }
     }
 }
@@ -1305,6 +1358,7 @@ mod sync_tests {
             ts_us: 1,
             can_edit: false,
             replacement_kind: None,
+            attachments: Vec::new(),
         }
     }
 
@@ -1755,6 +1809,58 @@ mod tests {
                     })
                 ),
                 "普通发送或非法值必须缺席：{payload}"
+            );
+        }
+    }
+
+    /// z.M.108／FR-833：已发送用户行承载本轮附件展示元数据（名称＋类型）；
+    /// 普通发送与非法值（缺 kind）缺席（不伪造附件来源）。
+    #[test]
+    fn user_row_carries_attachment_items_only_from_started_payload() {
+        let entries = vec![
+            entry("MSG-2", "user", "带附件", 20),
+            entry("MSG-3", "assistant", "好", 30),
+        ];
+        let rows = build_rows(
+            &entries,
+            &[event(
+                1,
+                "TurnStarted",
+                Some("r1"),
+                None,
+                r#"{"attachment_items":[{"name":"a.png","kind":"image"},{"name":"b.pdf","kind":"pdf"}]}"#,
+            )],
+        );
+        let found = rows
+            .iter()
+            .find(|row| matches!(row, ProjectionRow::UserInput { .. }))
+            .expect("用户输入行");
+        match found {
+            ProjectionRow::UserInput { attachments, .. } => {
+                assert_eq!(attachments.len(), 2);
+                assert_eq!(attachments[0]["name"], "a.png");
+                assert_eq!(attachments[0]["kind"], "image");
+            }
+            other => panic!("不是用户输入行：{other:?}"),
+        }
+
+        for payload in ["{}", r#"{"attachment_items":[{"name":"x"}]}"#] {
+            let rows = build_rows(
+                &entries,
+                &[event(1, "TurnStarted", Some("r1"), None, payload)],
+            );
+            let found = rows
+                .iter()
+                .find(|row| matches!(row, ProjectionRow::UserInput { .. }));
+            assert!(
+                matches!(
+                    found,
+                    Some(ProjectionRow::UserInput {
+                        attachments,
+                        ..
+                    }) if attachments.is_empty()
+                ),
+                "普通发送或非法值必须空：{payload}"
             );
         }
     }
