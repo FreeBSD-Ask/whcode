@@ -2324,12 +2324,11 @@ applies = ["gui", "web"]
 cui = "不适用"
 tui = "不适用"
 gui = "部分"
-web = "部分"
-tui_anchor = "GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化"
-gui_anchor = "GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化"
-web_anchor = "GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻；Web 有草稿 API 但前端未接；TUI 无草稿持久化"
+web = "已对齐"
+gui_anchor = "GUI 会话草稿经 `session_drafts`（schema v21）保存／恢复／清空；无输入历史上下翻"
+web_anchor = "Web 草稿持久化已接（`chat.js`：输入 500ms 去抖 POST `/api/sessions/draft`——trim 后空即清空；进入 `POST /api/sessions/draft/load` 恢复；发送成功清空／失败保留）＋ prompt 历史（`localStorage` 键 `whcode-prompt-history`，有界 30 条，连续重复按 trim 比较不追加，读路径不去重，空输入或历史浏览态 `↑/↓` 接管并恢复原草稿）"
 batch = "B-V7-MIGRATE"
-target = "FR-811／T440／Check 512"
+target = "FR-811／T440／Check 512（Web 已对齐；GUI 部分：无输入历史上下翻）"
 review = "草稿或历史语义变化"
 
 [[surface]]
