@@ -1337,6 +1337,45 @@ msgstr "Vertrauen"
 msgid "gui.settings.hooks.trusted"
 msgstr "vertrauenswürdig"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Dieser Arbeitsbereich stand nicht auf der Vertrauensliste"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Änderung des MCP-Vertrauens fehlgeschlagen: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "Die Vertrauensliste liegt im Benutzerkonfigurationsverzeichnis außerhalb des Repositorys; nach Änderung von .whcode/mcp.json ist erneutes Vertrauen nötig"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP-Vertrauensstatus nicht angebunden (keine Quelle injiziert)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP-Vertrauensstatus aktualisieren"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Vertrauen für den Arbeitsbereich widerrufen"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP-Server-Vertrauen"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Diesem Arbeitsbereich vertrauen"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP-Vertrauensstatus konnte nicht gelesen werden: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "dieser Arbeitsbereich ist vertrauenswürdig"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Vertrauen für den aktuellen Inhalt von mcp.json gespeichert"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Vertrauen für Arbeitsbereich widerrufen"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "dieser Arbeitsbereich ist nicht vertrauenswürdig (Server starten nicht)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Modellkatalog aktualisieren"
 

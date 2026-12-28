@@ -877,6 +877,18 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.revoke_hook(&id);
             return Task::none();
         }
+        Message::McpTrustRefresh => {
+            state.refresh_mcp_trust();
+            return Task::none();
+        }
+        Message::McpTrust => {
+            state.trust_workspace_mcp();
+            return Task::none();
+        }
+        Message::McpUntrust => {
+            state.untrust_workspace_mcp();
+            return Task::none();
+        }
         Message::AutomationRefresh => {
             state.refresh_automation();
             return Task::none();
@@ -1480,6 +1492,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             refresh_panels(state);
             state.refresh_fonts();
             state.refresh_hooks();
+            state.refresh_mcp_trust();
             state.refresh_capabilities();
             state.refresh_automation();
             return Task::none();
@@ -1489,6 +1502,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 refresh_panels(state);
                 state.refresh_fonts();
                 state.refresh_hooks();
+                state.refresh_mcp_trust();
                 state.refresh_capabilities();
                 state.refresh_automation();
             }

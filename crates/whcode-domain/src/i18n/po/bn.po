@@ -1337,6 +1337,45 @@ msgstr "বিশ্বাস করুন"
 msgid "gui.settings.hooks.trusted"
 msgstr "বিশ্বস্ত"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "এই ওয়ার্কস্পেস বিশ্বাস তালিকায় ছিল না"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP বিশ্বাস পরিবর্তন ব্যর্থ: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "বিশ্বাস তালিকা রিপোজিটরির বাইরে ব্যবহারকারীর কনফিগ ডিরেক্টরিতে থাকে; .whcode/mcp.json পরিবর্তন করলে পুনরায় বিশ্বাস করতে হবে"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP বিশ্বাস অবস্থা সংযুক্ত নয় (উৎস ইনজেক্ট হয়নি)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP বিশ্বাস অবস্থা রিফ্রেশ করুন"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "ওয়ার্কস্পেসের বিশ্বাস প্রত্যাহার করা হয়েছে"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP সার্ভার বিশ্বাস"
+
+msgid "gui.settings.mcp.trust"
+msgstr "এই ওয়ার্কস্পেসে বিশ্বাস করুন"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP বিশ্বাস অবস্থা পড়তে ব্যর্থ: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "এই ওয়ার্কস্পেস বিশ্বস্ত"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "বর্তমান mcp.json বিষয়বস্তুর জন্য ওয়ার্কস্পেসের বিশ্বাস নথিভুক্ত হয়েছে"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "ওয়ার্কস্পেসের বিশ্বাস প্রত্যাহার করুন"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "এই ওয়ার্কস্পেস বিশ্বস্ত নয় (সার্ভার চালু হবে না)"
+
 msgid "gui.settings.models_refresh"
 msgstr "মডেল তালিকা রিফ্রেশ করুন"
 

@@ -1337,6 +1337,45 @@ msgstr "Güven"
 msgid "gui.settings.hooks.trusted"
 msgstr "güvenilir"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Bu çalışma alanı güven listesinde değildi"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP güveni değiştirilemedi: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "Güven listesi depo dışındaki kullanıcı yapılandırma dizininde tutulur; .whcode/mcp.json değiştiğinde yeniden güvenmek gerekir"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP güven durumu bağlı değil (kaynak enjekte edilmedi)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP güven durumunu yenile"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Çalışma alanı güveni iptal edildi"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP sunucu güveni"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Bu çalışma alanına güven"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP güven durumu okunamadı: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "bu çalışma alanı güvenilir"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Geçerli mcp.json içeriği için çalışma alanı güveni kaydedildi"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Çalışma alanı güvenini iptal et"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "bu çalışma alanı güvenilir değil (sunucular başlatılmaz)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Model kataloğunu yenile"
 

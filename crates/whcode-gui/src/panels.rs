@@ -1825,6 +1825,79 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
         }
     }
 
+    // MCP 服务器信任（z.C.017／CWE-829）：只读写用户级信任清单（工作区之外，绑定
+    // mcp.json 内容 SHA-256），不加载配置、不启动服务器；变更经 `McpTrustSource` 持久化，
+    // 不在本地伪造。
+    body = body.push(heading("gui.settings.mcp.title"));
+    let refresh_mcp_trust = button(rich_line(
+        state.texts.resolve("gui.settings.mcp.refresh"),
+        false,
+        FONT_XS,
+    ))
+    .on_press(Message::McpTrustRefresh)
+    .padding([SP_1, SP_2])
+    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+    body = body.push(refresh_mcp_trust);
+    if let Some(status) = state.mcp_trust_status.as_deref() {
+        body = body.push(colored_line(
+            status,
+            false,
+            FONT_XS,
+            control_colors(state.theme).subtle,
+        ));
+    }
+    match state.mcp_trust {
+        Some(trusted) => {
+            let (state_label, action_label, action_msg) = if trusted {
+                (
+                    state.texts.resolve("gui.settings.mcp.trusted"),
+                    state.texts.resolve("gui.settings.mcp.untrust"),
+                    Message::McpUntrust,
+                )
+            } else {
+                (
+                    state.texts.resolve("gui.settings.mcp.untrusted"),
+                    state.texts.resolve("gui.settings.mcp.trust"),
+                    Message::McpTrust,
+                )
+            };
+            let action = button(rich_line(action_label, false, FONT_XS))
+                .on_press(action_msg)
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+            body = body.push(
+                row![rich_line(state_label, false, FONT_XS), action]
+                    .spacing(SPF_1)
+                    .align_y(iced::Alignment::Center),
+            );
+            if let Some(note) = state.mcp_trust_note.as_deref() {
+                body = body.push(colored_line(
+                    note,
+                    false,
+                    FONT_XS,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            body = body.push(colored_line(
+                state.texts.resolve("gui.settings.mcp.hint"),
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        None => {
+            if let Some(note) = state.mcp_trust_note.as_deref() {
+                body = body.push(colored_line(
+                    note,
+                    false,
+                    FONT_XS,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            body = body.push(empty());
+        }
+    }
+
     // 审批规则（FR-751／ADR-092 批 3）：tokens 来自本地表；撤销即写 `permission_change` 审计；
     // 写入经 OpMode::ApprovalRuleWrite（工具名|allow|deny，ask 不支持记住）。
     body = body.push(heading("settings.panels.rules.title"));

@@ -1337,6 +1337,45 @@ msgstr "Confiar"
 msgid "gui.settings.hooks.trusted"
 msgstr "de confianza"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Este espacio de trabajo no estaba en la lista de confianza"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Error al cambiar la confianza MCP: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "La lista de confianza está en el directorio de configuración del usuario, fuera del repositorio; cambiar .whcode/mcp.json exige volver a confiar"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "El estado de confianza MCP no está conectado (sin origen inyectado)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Actualizar estado de confianza MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Confianza del espacio de trabajo revocada"
+
+msgid "gui.settings.mcp.title"
+msgstr "Confianza de servidores MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Confiar en este espacio de trabajo"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "No se pudo leer el estado de confianza MCP: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "este espacio de trabajo es de confianza"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Confianza registrada para el contenido actual de mcp.json"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Revocar confianza del espacio de trabajo"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "este espacio de trabajo no es de confianza (los servidores no se iniciarán)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Actualizar catálogo de modelos"
 

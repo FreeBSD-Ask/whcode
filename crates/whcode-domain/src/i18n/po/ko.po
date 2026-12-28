@@ -1337,6 +1337,45 @@ msgstr "신뢰"
 msgid "gui.settings.hooks.trusted"
 msgstr "신뢰됨"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "이 작업 공간은 신뢰 목록에 없습니다"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP 신뢰 변경 실패: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "신뢰 목록은 저장소 밖의 사용자 설정 디렉터리에 있습니다. .whcode/mcp.json 내용이 바뀌면 다시 신뢰해야 합니다"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP 신뢰 상태가 연결되지 않았습니다(소스 미주입)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP 신뢰 상태 새로 고침"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "작업 공간 신뢰를 취소했습니다"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP 서버 신뢰"
+
+msgid "gui.settings.mcp.trust"
+msgstr "이 작업 공간 신뢰"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP 신뢰 상태를 읽지 못했습니다: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "이 작업 공간은 신뢰됨"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "현재 mcp.json 내용으로 작업 공간 신뢰를 등록했습니다"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "작업 공간 신뢰 취소"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "이 작업 공간은 신뢰되지 않음(서버가 시작되지 않음)"
+
 msgid "gui.settings.models_refresh"
 msgstr "모델 카탈로그 새로 고침"
 

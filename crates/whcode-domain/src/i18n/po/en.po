@@ -1337,6 +1337,45 @@ msgstr "Trust"
 msgid "gui.settings.hooks.trusted"
 msgstr "trusted"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "This workspace was not in the trust list"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Failed to change MCP trust: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "The trust list lives in the user config directory outside the repository; editing .whcode/mcp.json requires trusting again"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP trust status is not wired (no source injected)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Refresh MCP trust status"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Workspace trust revoked"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP server trust"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Trust this workspace"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "Failed to read MCP trust status: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "this workspace is trusted"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Workspace trust recorded for the current mcp.json content"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Revoke workspace trust"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "this workspace is not trusted (servers will not start)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Refresh model catalogue"
 

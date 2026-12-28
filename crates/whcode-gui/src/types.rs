@@ -750,6 +750,8 @@ pub struct RunOptions {
     pub shortcuts: Vec<(String, String)>,
     /// 会话分享预检与确认导出（T474／FR-844；`None` = 未接入，入口显式提示）。
     pub share_source: Option<Rc<dyn ShareSource>>,
+    /// 工作区 MCP 服务器信任来源（z.C.017／CWE-829；`None` = 未接入，设置区显式提示）。
+    pub mcp_trust: Option<Rc<dyn McpTrustSource>>,
 }
 
 /// 会话分享预检与确认导出（T474／FR-844）：装配根实现，GUI 只展示与确认。
@@ -1090,6 +1092,56 @@ pub trait HooksSource {
     fn revoke_hook(&self, _id: &str) -> Result<(), WhError> {
         Err(WhError::invalid_state(
             "该 Hook 来源不支持信任变更（只读来源）",
+        ))
+    }
+}
+
+/// 工作区 MCP 服务器信任状态（z.C.017／CWE-829）：设置面板展示的只读快照。
+///
+/// 口径与 `whcode_mcp::trust::is_trusted` 一致：未登记、清单损坏、路径无法规范化或
+/// `.whcode/mcp.json` 内容变化（SHA-256 不匹配）一律为未信任（fail closed）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct McpTrustState {
+    /// 当前工作区是否已登记信任且配置内容哈希一致。
+    pub trusted: bool,
+}
+
+/// 工作区 MCP 服务器信任来源（z.C.017／CWE-829；装配根实现）。
+///
+/// 读写用户级信任清单（`trusted-workspaces.json`，位于工作区之外）；GUI 不加载
+/// `.whcode/mcp.json`、不启动服务器、不触库。读面只读清单与配置哈希；写面显式登记
+/// 或撤销信任。默认实现“只读来源不支持写”，只读桩无需覆盖。
+pub trait McpTrustSource {
+    /// 当前工作区 MCP 信任状态（只读；不启动服务器、不弹审批）。
+    ///
+    /// # Errors
+    ///
+    /// 状态读取失败时返回 [`WhError`]（不伪造已信任）。
+    fn mcp_trust_state(&self) -> Result<McpTrustState, WhError>;
+
+    /// 显式登记当前工作区 MCP 信任并持久化（写操作，CWE-829）。
+    ///
+    /// 默认实现返回“只读来源不支持”，装配根覆盖为真实写。
+    ///
+    /// # Errors
+    ///
+    /// 来源不支持写、缺 `.whcode/mcp.json`、清单损坏或持久化失败时返回 [`WhError`]。
+    fn trust_workspace_mcp(&self) -> Result<(), WhError> {
+        Err(WhError::invalid_state(
+            "该 MCP 信任来源不支持登记（只读来源）",
+        ))
+    }
+
+    /// 撤销当前工作区 MCP 信任并持久化；返回是否真的移除了一条记录。
+    ///
+    /// 默认实现返回“只读来源不支持”，同 [`McpTrustSource::trust_workspace_mcp`]。
+    ///
+    /// # Errors
+    ///
+    /// 来源不支持写或持久化失败时返回 [`WhError`]。
+    fn untrust_workspace_mcp(&self) -> Result<bool, WhError> {
+        Err(WhError::invalid_state(
+            "该 MCP 信任来源不支持撤销（只读来源）",
         ))
     }
 }

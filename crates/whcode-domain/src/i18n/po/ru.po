@@ -1337,6 +1337,45 @@ msgstr "Доверять"
 msgid "gui.settings.hooks.trusted"
 msgstr "доверенный"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Этой рабочей области не было в списке доверия"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Не удалось изменить доверие MCP: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "Список доверия хранится в каталоге конфигурации пользователя вне репозитория; после изменения .whcode/mcp.json требуется повторное доверие"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "Состояние доверия MCP не подключено (источник не внедрён)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Обновить состояние доверия MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Доверие к рабочей области отозвано"
+
+msgid "gui.settings.mcp.title"
+msgstr "Доверие к серверам MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Доверять этой рабочей области"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "Не удалось прочитать состояние доверия MCP: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "эта рабочая область доверена"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Доверие к рабочей области записано для текущего содержимого mcp.json"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Отозвать доверие к рабочей области"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "эта рабочая область не доверена (серверы не запустятся)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Обновить каталог моделей"
 

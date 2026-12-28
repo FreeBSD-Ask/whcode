@@ -1337,6 +1337,45 @@ msgstr "الثقة"
 msgid "gui.settings.hooks.trusted"
 msgstr "موثوق"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "مساحة العمل هذه لم تكن في قائمة الثقة"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "فشل تغيير ثقة MCP: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "قائمة الثقة في دليل إعدادات المستخدم خارج المستودع؛ تغيير .whcode/mcp.json يتطلب منح الثقة مرة أخرى"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "حالة ثقة MCP غير موصولة (لم يُحقن مصدر)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "تحديث حالة ثقة MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "أُلغيت الثقة بمساحة العمل"
+
+msgid "gui.settings.mcp.title"
+msgstr "الثقة بخوادم MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "الوثوق بمساحة العمل هذه"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "تعذر قراءة حالة ثقة MCP: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "مساحة العمل هذه موثوقة"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "سُجّلت الثقة بمحتوى mcp.json الحالي لمساحة العمل"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "إلغاء الثقة بمساحة العمل"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "مساحة العمل هذه غير موثوقة (لن تبدأ الخوادم)"
+
 msgid "gui.settings.models_refresh"
 msgstr "تحديث فهرس النماذج"
 

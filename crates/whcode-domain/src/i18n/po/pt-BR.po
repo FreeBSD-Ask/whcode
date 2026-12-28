@@ -1337,6 +1337,45 @@ msgstr "Confiar"
 msgid "gui.settings.hooks.trusted"
 msgstr "confiável"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Este workspace não estava na lista de confiança"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Falha ao alterar a confiança MCP: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "A lista de confiança fica no diretório de configuração do usuário, fora do repositório; alterar .whcode/mcp.json exige confiar novamente"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "Estado de confiança MCP não ligado (nenhuma origem injetada)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Atualizar estado de confiança MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Confiança do workspace revogada"
+
+msgid "gui.settings.mcp.title"
+msgstr "Confiança dos servidores MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Confiar neste workspace"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "Falha ao ler o estado de confiança MCP: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "este workspace é confiável"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Confiança registrada para o conteúdo atual de mcp.json"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Revogar confiança do workspace"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "este workspace não é confiável (os servidores não serão iniciados)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Atualizar catálogo de modelos"
 

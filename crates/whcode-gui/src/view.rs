@@ -73,6 +73,7 @@ pub fn run_with_automation(
         subagent_models,
         shortcuts,
         share_source,
+        mcp_trust,
     } = options;
     // 执行器以 Rc 共享进状态闭包（iced 的状态构造器要求可重复调用；Rc 克隆即可）。
     let executor_shared: Option<Rc<dyn CommandExecutor>> = command_executor.map(Rc::from);
@@ -91,6 +92,7 @@ pub fn run_with_automation(
     let automation_shared: Option<Rc<dyn AutomationSource>> = automation;
     let subagent_shared: Option<Rc<dyn SubagentModelSource>> = subagent_models;
     let share_shared: Option<Rc<dyn ShareSource>> = share_source;
+    let mcp_trust_shared: Option<Rc<dyn McpTrustSource>> = mcp_trust;
 
     let mut app = iced::application(
         move || {
@@ -126,6 +128,11 @@ pub fn run_with_automation(
             state.automation_source = automation_shared.clone();
             state.subagent_source = subagent_shared.clone();
             state.share_source = share_shared.clone();
+            state.mcp_trust_source = mcp_trust_shared.clone();
+            // z.C.017／CWE-829：启动读一次 MCP 信任状态；读取失败不阻断启动，设置区显式提示。
+            if mcp_trust_shared.is_some() {
+                state.refresh_mcp_trust();
+            }
             // 子代理模型覆盖（T470）：启动读一次；用户级配置损坏不阻断启动，设置区显式提示。
             if subagent_shared.is_some() {
                 state.refresh_subagent_models();

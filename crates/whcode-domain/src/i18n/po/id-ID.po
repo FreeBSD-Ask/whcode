@@ -1337,6 +1337,45 @@ msgstr "Percayai"
 msgid "gui.settings.hooks.trusted"
 msgstr "dipercaya"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Workspace ini tidak ada dalam daftar kepercayaan"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Gagal mengubah kepercayaan MCP: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "Daftar kepercayaan berada di direktori konfigurasi pengguna di luar repositori; mengubah .whcode/mcp.json mengharuskan percaya lagi"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "Status kepercayaan MCP belum tersambung (tidak ada sumber disuntikkan)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Segarkan status kepercayaan MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Kepercayaan workspace dicabut"
+
+msgid "gui.settings.mcp.title"
+msgstr "Kepercayaan server MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Percayai workspace ini"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "Gagal membaca status kepercayaan MCP: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "workspace ini dipercaya"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Kepercayaan workspace dicatat untuk isi mcp.json saat ini"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Cabut kepercayaan workspace"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "workspace ini tidak dipercaya (server tidak akan dijalankan)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Segarkan katalog model"
 

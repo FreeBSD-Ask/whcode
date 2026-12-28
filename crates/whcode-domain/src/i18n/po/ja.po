@@ -1337,6 +1337,45 @@ msgstr "信頼"
 msgid "gui.settings.hooks.trusted"
 msgstr "信頼済み"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "このワークスペースは信頼リストにありません"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP 信頼の変更に失敗しました：{error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "信頼リストはリポジトリ外のユーザー設定ディレクトリにあります。.whcode/mcp.json の内容が変わると再信頼が必要です"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP 信頼状態は未接続です（ソース未注入）"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP 信頼状態を更新"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "ワークスペースの信頼を取り消しました"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP サーバーの信頼"
+
+msgid "gui.settings.mcp.trust"
+msgstr "このワークスペースを信頼"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP 信頼状態の読み取りに失敗しました：{error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "このワークスペースは信頼済み"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "現在の mcp.json の内容でワークスペースの信頼を登録しました"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "ワークスペースの信頼を取り消し"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "このワークスペースは未信頼です（サーバーは起動しません）"
+
 msgid "gui.settings.models_refresh"
 msgstr "モデルカタログを更新"
 

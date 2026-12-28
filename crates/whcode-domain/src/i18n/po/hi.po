@@ -1337,6 +1337,45 @@ msgstr "भरोसा करें"
 msgid "gui.settings.hooks.trusted"
 msgstr "विश्वसनीय"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "यह कार्यक्षेत्र विश्वास सूची में नहीं था"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP विश्वास बदलने में विफल: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "विश्वास सूची रिपॉज़िटरी के बाहर उपयोगकर्ता कॉन्फ़िग निर्देशिका में है; .whcode/mcp.json बदलने पर फिर से भरोसा करना होगा"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP विश्वास स्थिति जुड़ी नहीं है (स्रोत इंजेक्ट नहीं हुआ)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP विश्वास स्थिति रीफ़्रेश करें"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "कार्यक्षेत्र का विश्वास रद्द कर दिया गया"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP सर्वर विश्वास"
+
+msgid "gui.settings.mcp.trust"
+msgstr "इस कार्यक्षेत्र पर भरोसा करें"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP विश्वास स्थिति पढ़ने में विफल: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "यह कार्यक्षेत्र विश्वसनीय है"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "वर्तमान mcp.json सामग्री के लिए कार्यक्षेत्र का विश्वास दर्ज किया गया"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "कार्यक्षेत्र का विश्वास रद्द करें"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "यह कार्यक्षेत्र विश्वसनीय नहीं है (सर्वर शुरू नहीं होंगे)"
+
 msgid "gui.settings.models_refresh"
 msgstr "मॉडल सूची ताज़ा करें"
 

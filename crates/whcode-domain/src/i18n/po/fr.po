@@ -1337,6 +1337,45 @@ msgstr "Approuver"
 msgid "gui.settings.hooks.trusted"
 msgstr "approuvé"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "Cet espace de travail ne figurait pas dans la liste de confiance"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "Échec de la modification de la confiance MCP : {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "La liste de confiance se trouve dans le répertoire de configuration utilisateur, hors du dépôt ; modifier .whcode/mcp.json impose de réapprouver"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "L’état de confiance MCP n’est pas câblé (aucune source injectée)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "Actualiser l’état de confiance MCP"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "Confiance de l’espace de travail révoquée"
+
+msgid "gui.settings.mcp.title"
+msgstr "Confiance des serveurs MCP"
+
+msgid "gui.settings.mcp.trust"
+msgstr "Approuver cet espace de travail"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "Échec de la lecture de l’état de confiance MCP : {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "cet espace de travail est approuvé"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "Confiance enregistrée pour le contenu actuel de mcp.json"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "Révoquer la confiance de l’espace de travail"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "cet espace de travail n’est pas approuvé (les serveurs ne démarreront pas)"
+
 msgid "gui.settings.models_refresh"
 msgstr "Actualiser le catalogue des modèles"
 

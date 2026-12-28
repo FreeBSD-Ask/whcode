@@ -206,6 +206,12 @@ pub(crate) enum Message {
     HookTrust(String),
     /// 设置面板：撤销指定 Hook 的持久信任（T449／FR-820；写操作，经 `HooksSource`）。
     HookRevoke(String),
+    /// 设置面板：重新查询工作区 MCP 服务器信任状态（z.C.017／CWE-829；只读，不启动服务器）。
+    McpTrustRefresh,
+    /// 设置面板：显式登记当前工作区 MCP 信任并持久化（z.C.017；写操作，经 `McpTrustSource`）。
+    McpTrust,
+    /// 设置面板：撤销当前工作区 MCP 信任并持久化（z.C.017；写操作，经 `McpTrustSource`）。
+    McpUntrust,
     /// 设置面板：重新查询工作区定时任务（T450／FR-821；只读，不调度）。
     AutomationRefresh,
     /// 设置面板：重新查询子代理模型覆盖三态（T470／FR-840；读用户级配置）。
@@ -619,6 +625,13 @@ pub(crate) struct State {
     pub(crate) hooks: Option<Vec<HookStatusRow>>,
     /// Hook 查询反馈（错误或未接入说明）。
     pub(crate) hooks_status: Option<String>,
+    /// 工作区 MCP 服务器信任来源与上次查询结果（z.C.017／CWE-829；`None` = 未接入／未查询）。
+    pub(crate) mcp_trust_source: Option<Rc<dyn McpTrustSource>>,
+    pub(crate) mcp_trust: Option<bool>,
+    /// MCP 信任读取反馈（错误或未接入说明）。
+    pub(crate) mcp_trust_status: Option<String>,
+    /// MCP 信任写操作反馈（登记／撤销结果或失败原因）。
+    pub(crate) mcp_trust_note: Option<String>,
     /// 扩展能力只读快照（z.J.045；设置页静态展示；`None` = 未查询或读取失败）。
     pub(crate) capabilities: Option<whcode_app::capabilities::CapabilitySnapshot>,
     /// 能力快照读取反馈（错误或未注入工作区根说明）。
@@ -774,6 +787,10 @@ impl State {
             hooks_source: None,
             hooks: None,
             hooks_status: None,
+            mcp_trust_source: None,
+            mcp_trust: None,
+            mcp_trust_status: None,
+            mcp_trust_note: None,
             capabilities: None,
             capabilities_status: None,
             automation_source: None,
@@ -1482,6 +1499,80 @@ impl State {
                     self.hooks = None;
                     self.hooks_status = Some(self.texts.resolve_fmt(
                         "gui.settings.hooks.action_failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            }
+        }
+    }
+
+    /// 查询工作区 MCP 服务器信任状态（z.C.017／CWE-829；只读，不加载配置、不启动服务器）。
+    pub(crate) fn refresh_mcp_trust(&mut self) {
+        match self.mcp_trust_source.clone() {
+            Some(source) => match source.mcp_trust_state() {
+                Ok(state) => {
+                    self.mcp_trust = Some(state.trusted);
+                    self.mcp_trust_status = None;
+                }
+                Err(err) => {
+                    self.mcp_trust = None;
+                    self.mcp_trust_status = Some(self.texts.resolve_fmt(
+                        "gui.settings.mcp.trust_failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            },
+            None => {
+                self.mcp_trust = None;
+                self.mcp_trust_status =
+                    Some(self.texts.resolve("gui.settings.mcp.no_source").to_string());
+            }
+        }
+    }
+
+    /// 显式登记当前工作区 MCP 信任并持久化，成功后刷新（z.C.017／CWE-829；写操作）。
+    ///
+    /// 失败时清空展示并给出可操作错误，不把“假信任”留在界面；成功则重新拉取，由来源的
+    /// 真实持久态决定展示，不在本地伪造。
+    pub(crate) fn trust_workspace_mcp(&mut self) {
+        if let Some(source) = self.mcp_trust_source.clone() {
+            match source.trust_workspace_mcp() {
+                Ok(()) => {
+                    self.refresh_mcp_trust();
+                    self.mcp_trust_note = Some(
+                        self.texts
+                            .resolve("gui.settings.mcp.trusted_done")
+                            .to_string(),
+                    );
+                }
+                Err(err) => {
+                    self.mcp_trust = None;
+                    self.mcp_trust_note = Some(self.texts.resolve_fmt(
+                        "gui.settings.mcp.action_failed",
+                        &[("error", &err.to_string())],
+                    ));
+                }
+            }
+        }
+    }
+
+    /// 撤销当前工作区 MCP 信任并持久化，成功后刷新（z.C.017／CWE-829；写操作）。
+    pub(crate) fn untrust_workspace_mcp(&mut self) {
+        if let Some(source) = self.mcp_trust_source.clone() {
+            match source.untrust_workspace_mcp() {
+                Ok(removed) => {
+                    self.refresh_mcp_trust();
+                    let key = if removed {
+                        "gui.settings.mcp.revoked_done"
+                    } else {
+                        "gui.settings.mcp.absent_done"
+                    };
+                    self.mcp_trust_note = Some(self.texts.resolve(key).to_string());
+                }
+                Err(err) => {
+                    self.mcp_trust = None;
+                    self.mcp_trust_note = Some(self.texts.resolve_fmt(
+                        "gui.settings.mcp.action_failed",
                         &[("error", &err.to_string())],
                     ));
                 }

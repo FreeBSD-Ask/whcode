@@ -1337,6 +1337,45 @@ msgstr "اعتماد کریں"
 msgid "gui.settings.hooks.trusted"
 msgstr "قابل اعتماد"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "یہ ورک اسپیس اعتماد کی فہرست میں نہیں تھی"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP اعتماد تبدیل کرنے میں ناکامی: {error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "اعتماد کی فہرست ریپوزٹری سے باہر صارف کنفیگ ڈائریکٹری میں ہے؛ .whcode/mcp.json بدلنے پر دوبارہ اعتماد کرنا ہوگا"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP اعتماد اسٹیٹس منسلک نہیں (ماخذ انجیکٹ نہیں ہوا)"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "MCP اعتماد اسٹیٹس تازہ کریں"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "ورک اسپیس کا اعتماد منسوخ کر دیا گیا"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP سرورز کا اعتماد"
+
+msgid "gui.settings.mcp.trust"
+msgstr "اس ورک اسپیس پر اعتماد کریں"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP اعتماد اسٹیٹس پڑھنے میں ناکامی: {error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "یہ ورک اسپیس قابل اعتماد ہے"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "موجودہ mcp.json مواد کے لیے ورک اسپیس کا اعتماد درج ہو گیا"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "ورک اسپیس کا اعتماد منسوخ کریں"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "یہ ورک اسپیس قابل اعتماد نہیں (سرورز شروع نہیں ہوں گے)"
+
 msgid "gui.settings.models_refresh"
 msgstr "ماڈل کیٹلاگ تازہ کریں"
 

@@ -1337,6 +1337,45 @@ msgstr "信任"
 msgid "gui.settings.hooks.trusted"
 msgstr "已信任"
 
+msgid "gui.settings.mcp.absent_done"
+msgstr "当前工作区不在信任清单中"
+
+msgid "gui.settings.mcp.action_failed"
+msgstr "MCP 信任变更失败：{error}"
+
+msgid "gui.settings.mcp.hint"
+msgstr "信任清单在用户配置目录（工作区之外）；.whcode/mcp.json 内容变化后需重新信任"
+
+msgid "gui.settings.mcp.no_source"
+msgstr "MCP 信任状态未接入（装配根未注入）"
+
+msgid "gui.settings.mcp.refresh"
+msgstr "刷新 MCP 信任状态"
+
+msgid "gui.settings.mcp.revoked_done"
+msgstr "已撤销当前工作区信任"
+
+msgid "gui.settings.mcp.title"
+msgstr "MCP 服务器信任"
+
+msgid "gui.settings.mcp.trust"
+msgstr "信任当前工作区"
+
+msgid "gui.settings.mcp.trust_failed"
+msgstr "MCP 信任状态读取失败：{error}"
+
+msgid "gui.settings.mcp.trusted"
+msgstr "当前工作区已信任"
+
+msgid "gui.settings.mcp.trusted_done"
+msgstr "已登记当前工作区信任（绑定当前 mcp.json 内容）"
+
+msgid "gui.settings.mcp.untrust"
+msgstr "撤销工作区信任"
+
+msgid "gui.settings.mcp.untrusted"
+msgstr "当前工作区未信任（服务器不会启动）"
+
 msgid "gui.settings.models_refresh"
 msgstr "刷新模型目录"
 

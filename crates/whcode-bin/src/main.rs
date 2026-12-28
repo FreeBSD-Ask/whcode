@@ -22,6 +22,7 @@ mod input_client_store;
 mod llm_provider;
 mod logging;
 mod lsp_tool;
+mod mcp_trust_source;
 mod pipe_terminal;
 mod remote_projects;
 mod runtimes;
@@ -540,6 +541,10 @@ fn gui_command(args: &[String]) -> ExitCode {
         // T444／FR-815：快捷键覆盖（已在配置加载期校验；面板里可继续改默认绑定）。
         shortcuts,
         share_source,
+        // z.C.017／CWE-829：MCP 服务器信任面接真实清单（用户级 trusted-workspaces.json）。
+        mcp_trust: Some(std::rc::Rc::new(mcp_trust_source::WorkspaceMcpTrust::new(
+            workspace.clone(),
+        ))),
     };
     // T445／FR-816：Hook 设置面接真实数据源（配置＋持久信任；只读）。
     // 工作区库打开失败时注入 `None`——设置面板显式显示“未接入”，不伪造空列表。

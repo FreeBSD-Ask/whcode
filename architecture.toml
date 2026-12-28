@@ -181,7 +181,7 @@ mods = ["share"]
 crate = "whcode-bin"
 root = "src/main.rs"
 order = 1
-mods = ["automation_source", "bench", "cert_probe", "config", "file_index", "hooks_source", "input_client_store", "logging", "lsp_tool", "pipe_terminal", "remote_projects", "runtimes", "share_source", "shell_tool", "subagent_models", "tls", "tool_call_text", "webhook_sender", "workspace_tree"]
+mods = ["automation_source", "bench", "cert_probe", "config", "file_index", "hooks_source", "input_client_store", "logging", "lsp_tool", "mcp_trust_source", "pipe_terminal", "remote_projects", "runtimes", "share_source", "shell_tool", "subagent_models", "tls", "tool_call_text", "webhook_sender", "workspace_tree"]
 
 [[layer]]
 crate = "whcode-bin"

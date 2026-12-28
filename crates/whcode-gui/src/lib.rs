@@ -41,10 +41,11 @@ pub use types::{
     AutomationSource, AutomationTaskRow, BackgroundTaskRow, BackgroundTaskSource, FileIndex,
     FilePreview, FilePreviewer, FileTreeEntry, FileTreeListing, FontRow, FontsSource, GuiApprovals,
     GuiLlmExecutor, HookStatusRow, HooksSource, MAX_AUTOMATION_ROWS, MAX_HOOK_ROWS,
-    MODEL_PROTOCOLS, ModelDraft, ModelEditor, PreviewKind, RunOptions, SettingsStore, ShareSource,
-    SubagentForm, SubagentFormField, SubagentModelRow, SubagentModelSource, SubagentModelState,
-    TerminalChannel, TerminalEvent, TerminalHost, TerminalSender, TerminalSession, TerminalStream,
-    UiPreferences, WorkspaceTree, hook_status_rows,
+    MODEL_PROTOCOLS, McpTrustSource, McpTrustState, ModelDraft, ModelEditor, PreviewKind,
+    RunOptions, SettingsStore, ShareSource, SubagentForm, SubagentFormField, SubagentModelRow,
+    SubagentModelSource, SubagentModelState, TerminalChannel, TerminalEvent, TerminalHost,
+    TerminalSender, TerminalSession, TerminalStream, UiPreferences, WorkspaceTree,
+    hook_status_rows,
 };
 pub use view::{run, run_with_automation, run_with_hooks};
 

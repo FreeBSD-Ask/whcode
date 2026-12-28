@@ -2664,6 +2664,125 @@ fn hook_trust_and_revoke_call_source_and_refresh() {
     let _ = panels_panel(&state);
 }
 
+/// z.C.017／CWE-829：GUI 设置面 MCP 服务器信任——未信任给“信任”、已信任给“撤销”，
+/// 变更经 `McpTrustSource` 写路径（此处为记录桩）并刷新；成功后展示随来源更新。
+/// 本用例不加载 `.whcode/mcp.json`、不启动服务器、不触库。
+#[test]
+fn mcp_trust_and_revoke_call_source_and_refresh() {
+    use std::cell::RefCell;
+
+    struct TrustStub {
+        trusted: RefCell<bool>,
+    }
+    impl McpTrustSource for TrustStub {
+        fn mcp_trust_state(&self) -> Result<McpTrustState, WhError> {
+            Ok(McpTrustState {
+                trusted: *self.trusted.borrow(),
+            })
+        }
+        fn trust_workspace_mcp(&self) -> Result<(), WhError> {
+            *self.trusted.borrow_mut() = true;
+            Ok(())
+        }
+        fn untrust_workspace_mcp(&self) -> Result<bool, WhError> {
+            let was = *self.trusted.borrow();
+            *self.trusted.borrow_mut() = false;
+            Ok(was)
+        }
+    }
+
+    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    state.panels_open = true;
+
+    // 未注入：显式“未接入”，不伪造已信任或未信任。
+    let _ = update(&mut state, Message::McpTrustRefresh);
+    assert!(state.mcp_trust.is_none());
+    assert!(state.mcp_trust_status.is_some(), "未接入必须显式说明");
+    let _ = panels_panel(&state);
+
+    state.mcp_trust_source = Some(Rc::new(TrustStub {
+        trusted: RefCell::new(false),
+    }));
+    let _ = update(&mut state, Message::McpTrustRefresh);
+    assert_eq!(state.mcp_trust, Some(false), "初始未信任（fail closed）");
+    assert!(state.mcp_trust_status.is_none());
+    let _ = panels_panel(&state);
+
+    // 信任：经来源写路径 → 刷新为已信任，并给出结果提示。
+    let _ = update(&mut state, Message::McpTrust);
+    assert_eq!(state.mcp_trust, Some(true), "登记后刷新为已信任");
+    assert_eq!(
+        state.mcp_trust_note.as_deref(),
+        Some(state.texts.resolve("gui.settings.mcp.trusted_done")),
+        "登记成功给出结果提示"
+    );
+    let _ = panels_panel(&state);
+
+    // 撤销：回到未信任，并给出撤销结果提示。
+    let _ = update(&mut state, Message::McpUntrust);
+    assert_eq!(state.mcp_trust, Some(false), "撤销后回到未信任");
+    assert_eq!(
+        state.mcp_trust_note.as_deref(),
+        Some(state.texts.resolve("gui.settings.mcp.revoked_done")),
+        "撤销成功给出结果提示"
+    );
+    let _ = panels_panel(&state);
+
+    // 重复撤销（本来就不在清单）：提示“不在清单中”，状态保持未信任。
+    let _ = update(&mut state, Message::McpUntrust);
+    assert_eq!(state.mcp_trust, Some(false));
+    assert_eq!(
+        state.mcp_trust_note.as_deref(),
+        Some(state.texts.resolve("gui.settings.mcp.absent_done"))
+    );
+}
+
+/// z.C.017／CWE-829：MCP 信任读写失败必须显式可见，不把“假信任”留在界面。
+#[test]
+fn mcp_trust_failures_are_visible_and_do_not_fake_state() {
+    struct FailingStub {
+        read_fails: bool,
+    }
+    impl McpTrustSource for FailingStub {
+        fn mcp_trust_state(&self) -> Result<McpTrustState, WhError> {
+            if self.read_fails {
+                Err(WhError::invalid_state("清单损坏"))
+            } else {
+                Ok(McpTrustState { trusted: true })
+            }
+        }
+        fn trust_workspace_mcp(&self) -> Result<(), WhError> {
+            Err(WhError::invalid_state("工作区没有 .whcode/mcp.json"))
+        }
+        fn untrust_workspace_mcp(&self) -> Result<bool, WhError> {
+            Err(WhError::invalid_state("清单不可写"))
+        }
+    }
+
+    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    state.panels_open = true;
+
+    // 读失败：状态为空（不得显示已信任），原因显式可见。
+    state.mcp_trust_source = Some(Rc::new(FailingStub { read_fails: true }));
+    let _ = update(&mut state, Message::McpTrustRefresh);
+    assert!(state.mcp_trust.is_none(), "读失败不得显示已信任");
+    let status = state.mcp_trust_status.clone().expect("读失败必须显式");
+    assert!(status.contains("清单损坏"), "{status}");
+    let _ = panels_panel(&state);
+
+    // 写失败：撤销失败后清空展示并给出原因，不残留已信任。
+    state.mcp_trust_source = Some(Rc::new(FailingStub { read_fails: false }));
+    let _ = update(&mut state, Message::McpTrustRefresh);
+    assert_eq!(state.mcp_trust, Some(true));
+    let _ = update(&mut state, Message::McpUntrust);
+    assert!(state.mcp_trust.is_none(), "撤销失败后不得残留已信任");
+    let note = state.mcp_trust_note.clone().expect("写失败必须显式");
+    assert!(note.contains("清单不可写"), "{note}");
+    let _ = panels_panel(&state);
+}
+
 /// T450／FR-821：自动化任务节只读列出启用位与间隔等字段；空目录给出提示；
 /// 未注入显式“未接入”，不伪造空列表。本用例不触发任何调度或执行路径。
 #[test]
