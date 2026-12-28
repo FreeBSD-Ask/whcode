@@ -36,13 +36,23 @@
   `architecture.toml` 删去 `serve.rs` 豁免——**豁免总数 1→0**。验证：`cargo test -p whcode-bin`
   222 passed／2 ignored；`clippy -p whcode-bin --all-targets -D warnings` 零告警；
   `arch-check` OK（0 条豁免）；fmt 通过。
-- **建议批次**：
-  1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
-     `serve/web.rs`、`serve/ssh.rs`、`serve/approval.rs`；目标每文件 ≤3,000 行。
-  2. `api.rs`：按面拆 `cert.rs`／`share.rs`／`settings.rs`／`http.rs`（`parse_request`／
-     `HttpRequest`／`HttpResponse` 已在行 47—167，先提为 `http.rs`）。
-  3. `turn.rs`：拆 `turn/marker.rs`（`TurnMarker`／`TurnPersister`，行 306—403）、
-     `turn/controls.rs`（`SteerHandle`／`TurnControls`，行 103—284）、`turn/run.rs`（主循环）。
+- **已落地批次六（2026-12-28，按面拆到 ≤3,000 行）**：三文件全部按面拆为子模块并一次提交：
+  - `crates/whcode-app/src/turn.rs` 5,970→222 行：`turn/controls.rs`（91）、`turn/marker.rs`（99）、
+    `turn/run.rs`（1,601）、`turn/subagent.rs`（481）、`turn/tools.rs`（1,058）、`turn/tests.rs`（2,484）；
+    根保留常量与 `TurnRequest`／`TurnOutcome`／`SubagentSpawn` 并重导出公开类型。
+  - `crates/whcode-web/src/api.rs` 5,930→318 行：`api/body.rs`（227）、`api/ledger.rs`（100）、
+    `api/cert.rs`（531）、`api/share.rs`（220）、`api/sessions.rs`（503）、`api/views.rs`（756）、
+    `api/actions.rs`（329）、`api/chat.rs`（141）、`api/llm_face.rs`（146）、`api/tests.rs`（2,900）；
+    `handle_request_with_llm` 按 `face_of(route)` 把大路由 match 分派到各面 `handle_*` 函数。
+  - `crates/whcode-bin/src/serve.rs` 5,911→265 行：`serve/state.rs`（92）、`serve/inbound_tls.rs`（130）、
+    `serve/serve_security.rs`（105）、`serve/ssh.rs`（37）、`serve/web.rs`（192）、`serve/event_loop.rs`（699）、
+    `serve/pump.rs`（468）、`serve/ws_frames.rs`（347）、`serve/routes.rs`（670）、`serve/automation.rs`（468）、
+    `serve/panels.rs`（546）、`serve/tests.rs`（1,995，嵌套 `tests/tests_tail.rs` 保持原路径）。
+  - 全部文件 ≤3,000 行；`tests/contract/test_fixture_migrations.rs` 夹具路径同步为
+    `crates/whcode-web/src/api/tests.rs`。验证：`cargo test -p whcode-app --lib` 619 passed、
+    `cargo test -p whcode-web` 132 passed、`cargo test -p whcode-bin` 223 passed／2 ignored；
+    三 crate `clippy --all-targets -D warnings` 零告警、`RUSTDOCFLAGS='-D warnings' cargo doc`
+    断链零、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
 - **验收**：`cargo fmt --check`、`clippy -D warnings`、单 crate 测试、`arch-check`（豁免数递减）、
   `architecture.toml` 同步移除已解除的豁免。
 - **风险**：公共 API 重导出（`pub use`）、`#[cfg(test)]` 模块搬迁、并行会话同文件冲突；

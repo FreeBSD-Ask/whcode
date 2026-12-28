@@ -299,7 +299,7 @@ fn client_pair() -> (Client, TcpStream) {
             accepted_at: Instant::now(),
             peer: peer_addr,
             dead: false,
-            csp: super::super::security_policy(&[]),
+            csp: super::super::panels::security_policy(&[]),
         },
         peer,
     )
@@ -2149,7 +2149,7 @@ fn responses_carry_security_headers_except_upgrade() {
         headers: vec![("content-type".to_string(), "text/html".to_string())],
         body: b"x".to_vec(),
     };
-    let csp = super::super::security_policy(&["http://127.0.0.1:8080".to_string()]);
+    let csp = super::super::panels::security_policy(&["http://127.0.0.1:8080".to_string()]);
     let rendered = String::from_utf8(render_response(&response, &csp)).expect("UTF-8 头");
     let lowered = rendered.to_ascii_lowercase();
     assert!(

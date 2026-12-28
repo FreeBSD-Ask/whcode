@@ -147,6 +147,21 @@
   测试函数名 56/56 一致；`architecture.toml` 删去 `serve.rs` 豁免（**豁免 1→0，全部清零**）。
   验证：`cargo test -p whcode-bin` 222 passed／2 ignored、`clippy -p whcode-bin --all-targets
   -D warnings` 零告警、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
+- **SA-002 第六批（2026-12-28，按面拆到 ≤3,000 行）**：三文件按面拆为子模块并一次提交——
+  `whcode-app/src/turn.rs` 5,970→222 行（`turn/controls.rs` 91、`turn/marker.rs` 99、`turn/run.rs` 1,601、
+  `turn/subagent.rs` 481、`turn/tools.rs` 1,058、`turn/tests.rs` 2,484）；`whcode-web/src/api.rs`
+  5,930→318 行（`api/body.rs` 227、`api/ledger.rs` 100、`api/cert.rs` 531、`api/share.rs` 220、
+  `api/sessions.rs` 503、`api/views.rs` 756、`api/actions.rs` 329、`api/chat.rs` 141、
+  `api/llm_face.rs` 146、`api/tests.rs` 2,900，`handle_request_with_llm` 按 `face_of(route)`
+  分派到各面 `handle_*`）；`whcode-bin/src/serve.rs` 5,911→265 行（`serve/state.rs` 92、
+  `serve/inbound_tls.rs` 130、`serve/serve_security.rs` 105、`serve/ssh.rs` 37、`serve/web.rs` 192、
+  `serve/event_loop.rs` 699、`serve/pump.rs` 468、`serve/ws_frames.rs` 347、`serve/routes.rs` 670、
+  `serve/automation.rs` 468、`serve/panels.rs` 546、`serve/tests.rs` 1,995，嵌套 `tests_tail.rs`
+  保持原路径）。全部文件 ≤3,000 行；`tests/contract/test_fixture_migrations.rs` 夹具路径同步为
+  `crates/whcode-web/src/api/tests.rs`。验证：`cargo test -p whcode-app --lib` 619 passed、
+  `cargo test -p whcode-web` 132 passed、`cargo test -p whcode-bin` 223 passed／2 ignored；
+  三 crate `clippy --all-targets -D warnings` 零告警、`RUSTDOCFLAGS='-D warnings' cargo doc`
+  断链零、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
 - **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`

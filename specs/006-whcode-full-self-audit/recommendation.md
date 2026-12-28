@@ -21,6 +21,9 @@
    豁免本身是设计债，建议分三批拆分并把“豁免数不增”设为门禁。**状态（2026-12-27）：部分落地**——
    `whcode-gui/src/lib.rs` 已由 005 REC-013 拆为 12 个视图／组件模块（最大 panels.rs 1,853 行）＋
    测试文件，豁免移除（arch-check 豁免 6→5 条）；剩 serve.rs／web/api.rs／app/turn.rs 待拆。
+   **状态（2026-12-28）：已落地**——三文件经六批拆分全部回到 6,000 行上限内（豁免 6→0），
+   第六批按面拆至每文件 ≤3,000 行（根文件 turn.rs 222／api.rs 318／serve.rs 265 行，最大
+   `api/tests.rs` 2,900 行），公开 API 路径不变，明细见 `approvals.md`。
 3. **SA-003（P1）覆盖率余量与工具链前置提示**：`whcode-app` 90.22%、`whcode-store` 90.58%，
    距 90% 阈值只差 0.22／0.58 个百分点；且 PATH 缺 `llvm-mingw` 时门禁报的是 rustc 链接错误，
    不提示需先 `setup-windows-llvm`。

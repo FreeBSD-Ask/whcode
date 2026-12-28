@@ -4,6 +4,13 @@
 //! verify_goal 验证与工具搜索可达性／包装准入。
 
 use super::*;
+use std::collections::BTreeMap;
+
+use serde_json::json;
+use whcode_domain::{RuntimeExecutionStatus, WhError};
+use whcode_tools::{TOOL_SEARCH_NAME, resolve_deferred_call};
+
+use crate::llm::LlmContext;
 use crate::llm::{ProviderFactory, ProviderRegistry};
 use crate::{DefaultPolicy, NewSession, actor_with_all_capabilities, new_session};
 use whcode_llm::StubProvider;

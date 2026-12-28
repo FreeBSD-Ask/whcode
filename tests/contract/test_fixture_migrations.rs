@@ -69,7 +69,7 @@ const FIXTURES: [&str; 8] = [
     "crates/whcode-cui/src/lib.rs",
     "crates/whcode-ssh/src/adapter.rs",
     "crates/whcode-ssh/src/server.rs",
-    "crates/whcode-web/src/api.rs",
+    "crates/whcode-web/src/api/tests.rs",
     "crates/whcode-web/src/broadcast.rs",
     "tests/contract/test_json_envelope.rs",
     "tests/contract/test_tui_cui_parity.rs",
