@@ -86,6 +86,15 @@
   `check-actions`／`toolchain-llvm-only`／`toolchain-no-python` 通过；新文件内容与迁出区块逐段
   diff 仅注释空行与一处尾部空格差异。风险：GitHub check 名前缀变为
   `platform-verification-scheduled / …`，推送后需 CI 实跑验证（ADR-037）。
+- **SA-010 CI 实跑（2026-12-28）**：推送 `88371f6a` 后，`platform-verification-scheduled` 的
+  `workflow_dispatch` 运行 `52227108143` success——`code-scanning`、`coverage-pilot` 实跑成功，
+  `netbsd`／`desktop`／`extreme-scale`／`perf-budget`／`action-audit` 按输入门控 skipped。
+  push 运行 `52226803744`（`88371f6a`）各 job 均通过，但被并行会话后续推送经 concurrency 取消
+  （run 结论 cancelled，按 ADR-037 不作证据）；覆盖同一代码（含 `6fdde832`／`88371f6a`）的推送
+  运行 `52227987706`（commit `598c8a02`）success：triage／contract-tests／supply-chain／
+  measurements／platform-windows／platform-freebsd／platform-windows-arm64／platform-openbsd／
+  platform-dragonfly 全 success，docs-gates skipped（代码推送按设计走平台矩阵）；`codeql.yml`
+  运行 `52227987846` success（Code Scanning 分析完成）。SA-010 验证闭合。
 - **SA-006（部分，2026-12-27）**：`docs/guides/software-engineering-process.md` G2 段增
   “存量 ADR 豁免到期”规则（ADR-001—062＋ADR-DB-BUILD 共 63 份，2027-06-30 前补齐或逐条写
   复审触发；豁免规则为 `LEGACY_MAX_ADR = 62`）。逐份补齐待批次。

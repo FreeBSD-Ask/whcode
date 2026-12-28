@@ -162,7 +162,12 @@
   `test_duckdb_version_single_source.rs` 扫描新文件；现行文档引用同步。
 - **验证**：`workflows`／`check-actions`／`toolchain-llvm-only`／`toolchain-no-python` 绿；
   新文件与迁出区块逐段 diff 核对无内容丢失。
-- **待验证**：推送后 GitHub Actions 实跑（check 名前缀变化，首轮需确认两份工作流均按预期触发）。
+- **CI 实跑（2026-12-28）**：`platform-verification-scheduled` dispatch 运行 `52227108143`
+  success（`code-scanning`／`coverage-pilot` 实跑、其余按输入门控 skipped）；覆盖 `6fdde832`／
+  `88371f6a` 的 push 运行 `52227987706`（commit `598c8a02`）success（五平台 lane＋contract-tests／
+  measurements／supply-chain／triage 全绿；docs-gates skipped 为代码推送的设计行为）；
+  `codeql.yml` 运行 `52227987846` success。首个 push 运行 `52226803744` 被并行会话后续推送经
+  concurrency 取消，按 ADR-037 不作证据。
 
 ## 8. 下一批顺序（建议）
 
