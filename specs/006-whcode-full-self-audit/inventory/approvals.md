@@ -86,6 +86,12 @@
   `turn.rs` 6,593→5,970 行，回到 6,000 行上限内，`architecture.toml` 删去 `turn.rs` 豁免
   （豁免 4→3）。`clippy -p whcode-app --all-targets -D warnings` 零告警、12 项子代理测试通过、
   `arch-check` 通过。
+- **SA-002 第四批（2026-12-28）**：移除两条公开函数超限豁免：`remote.rs` 的
+  `impl RemoteProjectConnection`（15 个 pub fn、123 行）迁入 `remote/connection.rs`；
+  `approval.rs` 的 `impl<'a> ApprovalGate<'a>`（12 个 pub fn、288 行）迁入 `approval/gate.rs`；
+  新文件各含 `mod connection;`／`mod gate;` 声明，类型与公开 API 不变。`architecture.toml`
+  删去两条旧豁免（豁免 3→1，仅剩 `serve.rs` 行数豁免）。验证：`clippy -p whcode-app
+  --all-targets -D warnings` 零告警、approval 34／remote 8 测试通过、`arch-check` OK。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
 - **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`

@@ -22,6 +22,12 @@
   `turn/subagent_tests.rs`，`turn.rs` 6,593→5,970 行；12 项子代理测试全部通过。`arch-check`
   通过（豁免 5→3）。`whcode-web` clippy 零告警、129 测试通过、`whcode-bin` 编译通过。
   后续按面拆 `cert.rs`／`share.rs`／`settings.rs`（非豁免必需，按余量再做）。
+- **已落地批次四（2026-12-28）**：移除两条“公开函数超限”豁免——`remote.rs` 的
+  `impl RemoteProjectConnection`（15 个公开方法，123 行）迁入 `remote/connection.rs`；
+  `approval.rs` 的 `impl ApprovalGate`（12 个公开方法，288 行）迁入 `approval/gate.rs`；
+  类型与公开 API 路径不变（子模块固有 impl，字段可见性按模块规则）。`architecture.toml`
+  豁免 3→1（仅剩 `serve.rs`）。`clippy -p whcode-app --all-targets -D warnings` 零告警，
+  approval 34／remote 8 测试通过，`arch-check` OK。
 - **建议批次**：
   1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
      `serve/web.rs`、`serve/ssh.rs`、`serve/approval.rs`；目标每文件 ≤3,000 行。
