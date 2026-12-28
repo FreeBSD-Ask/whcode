@@ -123,10 +123,7 @@ requires = []
 
 # 豁免：文件行数超限的存量文件。每条必须带 reason（为什么豁免）与 review（复审触发）；
 # 豁免不再匹配任何违规即判“豁免陈旧”失败。豁免不是永久权利。
-[[exception]]
-path = "crates/whcode-bin/src/serve.rs"
-reason = "serve 单体待拆为 serve 子命令族（REC-010 收口）"
-review = "拆分完成或该文件再增 1000 行即复审"
+# 当前无存量豁免（2026-12-28 清零：serve.rs 拆出测试尾部后 5,911 行）。
 
 # 模块分层（005 REC-004）：每个根文件（src/lib.rs、src/main.rs、src/bin/*.rs）声明的
 # 顶层模块必须按层全量登记；只允许引用同层或更低层（#[cfg(test)] 块不计）。

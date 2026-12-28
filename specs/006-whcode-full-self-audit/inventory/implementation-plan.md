@@ -12,9 +12,9 @@
   `composer.rs` 564、`render.rs` 519、`sidebar.rs` 484、`side_pane.rs` 379、`surface_map.rs` 290
   （合计 18,813 行）。全部 ≤6,000 行，豁免可在该批提交后解除（`architecture.toml` 的
   REC-013 条目）。
-- **剩余超限文件**：`whcode-bin/src/serve.rs` 8,108 行（113 个顶层项）。
-  `whcode-web/src/api.rs` 5,930 行、`whcode-app/src/turn.rs` 5,970 行均已回到 6,000 行上限内，
-  对应豁免已移除（豁免 5→3）。
+- **剩余超限文件**：无（2026-12-28 清零）。`whcode-bin/src/serve.rs` 5,911 行、
+  `whcode-web/src/api.rs` 5,930 行、`whcode-app/src/turn.rs` 5,970 行均回到 6,000 行上限内，
+  `architecture.toml` 的 5 条豁免全部移除（当前 0 条）。
 - **进度（2026-12-28）**：`whcode-web/src/http.rs` 已抽出（`Method`／`HttpRequest`／`HttpResponse`／
   `parse_request`／`error_response`，`api.rs` 以 `pub use crate::http::…` 保持对外路径不变）；
   `api.rs` 末尾 477 行路由行为测试迁入 `api/tests/routes.rs`（嵌套于 `mod tests`，`use super::*`
@@ -28,6 +28,14 @@
   类型与公开 API 路径不变（子模块固有 impl，字段可见性按模块规则）。`architecture.toml`
   豁免 3→1（仅剩 `serve.rs`）。`clippy -p whcode-app --all-targets -D warnings` 零告警，
   approval 34／remote 8 测试通过，`arch-check` OK。
+- **已落地批次五（2026-12-28，SA-002 收尾）**：`serve.rs` 的 `mod tests` 尾部（原 5911—8107 行，
+  2,197 行：TLS 档位测试、路由测试、ADR-058 用例 7—11 与测试夹具）迁入嵌套子模块
+  `crates/whcode-bin/src/serve/tests/tests_tail.rs`（`mod tests` 内 `mod tests_tail; use tests_tail::*;`）；
+  `TempDir` 及其 `new` 改为 `pub(super)` 供前半段测试继续使用；两处 `super::security_policy`
+  改为 `super::super::security_policy`。`serve.rs` 8,108→5,911 行；测试函数名 56/56 一致。
+  `architecture.toml` 删去 `serve.rs` 豁免——**豁免总数 1→0**。验证：`cargo test -p whcode-bin`
+  222 passed／2 ignored；`clippy -p whcode-bin --all-targets -D warnings` 零告警；
+  `arch-check` OK（0 条豁免）；fmt 通过。
 - **建议批次**：
   1. `serve.rs`：拆 `serve_web`（行 386 起）与 `serve_ssh`／`serve_approval_policy` 到
      `serve/web.rs`、`serve/ssh.rs`、`serve/approval.rs`；目标每文件 ≤3,000 行。

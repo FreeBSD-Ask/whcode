@@ -92,6 +92,13 @@
   新文件各含 `mod connection;`／`mod gate;` 声明，类型与公开 API 不变。`architecture.toml`
   删去两条旧豁免（豁免 3→1，仅剩 `serve.rs` 行数豁免）。验证：`clippy -p whcode-app
   --all-targets -D warnings` 零告警、approval 34／remote 8 测试通过、`arch-check` OK。
+- **SA-002 第五批（2026-12-28，收尾）**：`serve.rs` 的 `mod tests` 尾部 2,197 行（TLS 档位、
+  路由测试、ADR-058 用例 7—11 与夹具）迁入 `crates/whcode-bin/src/serve/tests/tests_tail.rs`
+  （`mod tests` 内 `mod tests_tail; use tests_tail::*;`）；`TempDir` 与 `new` 改 `pub(super)`；
+  `super::security_policy` 两处改 `super::super::security_policy`。`serve.rs` 8,108→5,911 行；
+  测试函数名 56/56 一致；`architecture.toml` 删去 `serve.rs` 豁免（**豁免 1→0，全部清零**）。
+  验证：`cargo test -p whcode-bin` 222 passed／2 ignored、`clippy -p whcode-bin --all-targets
+  -D warnings` 零告警、`arch-check` OK（0 条豁免）、fmt／eol／docs-style 通过。
 - **SA-008（部分，2026-12-27）**：新增 `docs/guides/production-panic-allowlist.md`（库层生产区
   expect／unwrap／panic／eprintln 站点清单与复审触发；`guides/README.md` 索引已登记）。
 - **SA-008 诊断通道（2026-12-28）**：`whcode-domain` 新增 `diagnostics` 模块——`emit(scope, message)`
