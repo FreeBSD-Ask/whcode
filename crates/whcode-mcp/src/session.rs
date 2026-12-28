@@ -67,6 +67,12 @@ impl CancelFlag {
     }
 }
 
+/// 是否 OAuth 未授权（HTTP 401）错误；仅用于管理器决定是否刷新令牌重试一次。
+#[must_use]
+pub fn is_unauthorized(err: &WhError) -> bool {
+    err.code == ErrorCode::RuntimeUnavailable && err.message.contains("需鉴权")
+}
+
 /// EOF 归因种类（传输自检退出状态后报告；会话层据此格式化错误消息）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EofKind {

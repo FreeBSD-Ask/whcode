@@ -184,6 +184,17 @@
   矩阵更新）由现有测试与差异许可证（LIC-005／010／011）取证满足；004 missing 3→2，SA-013
   剩 5 条（001 三条：517／518／555＋004 两条：ZC-019／023）；`ui-matrix check` 与
   `whcode4_parity` 通过，CI run `52296262941`（commit `29ee6aec`）success。
+- **2026-12-29 收口 ZC-019**：I 域 MCP 五条验收形态取证——并行握手有界
+  （`run_bounded(servers, io_gate())`＋`parallel_handshake_is_bounded_and_sorted`（4 个 1000 ms
+  慢服 < 3.5 s）＋`parallel_handshake_records_every_failure`，上游 `connectConfiguredServers` 以
+  `Promise.all` 并建连已在 `local/zcode-src/apps/zcode-cli/packages/adapters/src/mcp/index.ts`
+  核验）、OAuth 授权码与机器凭据完整流程（`whcode-mcp::oauth_flow`＋ADR-145＋`whcode mcp auth`
+  CLI，`authorization_code_flow_stores_token_and_manager_connects`／
+  `client_credentials_token_is_fetched_and_stored`）、缓存装配根跨轮共享（`LlmContext.mcp_cache`，
+  `manager_uses_shared_catalog_cache_and_version_key`）、四版本协议矩阵协商通过；矩阵 I 域行更新
+  （z.I.037／041 四端已对齐、z.I.039 CUI 已对齐／TUI-GUI-Web 部分带目标 FR-820）；转 `exercised`
+  并勾选 ZA-019；004 missing 2→1，SA-013 剩 4 条（001 三条：517／518／555＋004 一条：ZC-023）；
+  `ui-matrix check`（149/89/23）与 `whcode4_parity`（7）通过；CI run 待分支 dispatch 取证回填。
 
 ## 7. SA-010 工作流拆分（2026-12-28 已落地）
 
@@ -205,6 +216,6 @@
 
 ## 8. 下一批顺序（建议）
 
-1. SA-013 到期收敛：2027-06-30 前对剩余 5 条 missing（001 三条：517／518／555＋004 两条：ZC-019／023）逐条实现或重新裁决（见 `sa013-missing-checks.md`）；
+1. SA-013 到期收敛：2027-06-30 前对剩余 4 条 missing（001 三条：517／518／555＋004 一条：ZC-023）逐条实现或重新裁决（见 `sa013-missing-checks.md`）；
 2. SA-010 推送后 CI 实跑验证（两份工作流触发与 check 名）与文档回填；
 3. 其余 006 已完成项随批次复核（SA-002 豁免清零、SA-011 15/15、SA-005 0 反例）。

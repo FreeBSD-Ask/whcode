@@ -54,6 +54,7 @@ fn wired_security(auth_enabled: bool, token: Option<&str>) -> ServeSecurity {
             shell: None,
             lsp: None,
             subagents: true,
+            mcp_cache: Arc::new(whcode_mcp::ToolCatalogCache::new()),
         }),
         ..ServeSecurity::loopback()
     }

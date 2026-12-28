@@ -120,6 +120,8 @@ pub struct ServeLlm {
     /// 子代理派发能力（T448／ADR-111 §2.3）：只有 serve 循环会在 turn 边界消费并派发
     /// `subagent_spawns`；其余前端保持 `false`（不向模型暴露 `spawn_subagent`）。
     pub subagents: bool,
+    /// 跨 turn 共享的 MCP 工具目录缓存（ADR-145）。
+    pub mcp_cache: Arc<whcode_mcp::ToolCatalogCache>,
 }
 
 impl ServeLlm {
@@ -178,6 +180,8 @@ impl ServeLlm {
             lsp: crate::lsp_tool::build_executor(workspace)?,
             // 默认不带子代理派发；serve 循环经 [`Self::with_subagents`] 显式启用。
             subagents: false,
+            // 进程内跨 turn 共享目录缓存（ADR-145；四重上限由缓存类型约束）。
+            mcp_cache: Arc::new(whcode_mcp::ToolCatalogCache::new()),
         })
     }
 
@@ -199,6 +203,7 @@ impl ServeLlm {
             shell: self.shell.clone(),
             lsp: self.lsp.clone(),
             subagents: self.subagents,
+            mcp_cache: Some(Arc::clone(&self.mcp_cache)),
         }
     }
 }

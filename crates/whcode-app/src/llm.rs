@@ -368,6 +368,8 @@ pub struct LlmContext<'a> {
     /// turn 边界消费 `TurnOutcome::subagent_spawns` 并派发后端子 turn。为 `false` 时
     /// `spawn_subagent` 不进入工具清单（否则模型可见但无人消费，卡片永远“运行中”）。
     pub subagents: bool,
+    /// 跨 turn 的 MCP 工具目录缓存（ADR-145）：装配根持有同一实例，`None`＝不跨轮缓存。
+    pub mcp_cache: Option<std::sync::Arc<whcode_mcp::ToolCatalogCache>>,
 }
 
 /// 环境变量 [`PROFILES_ENV`] 指向的剖面路径。
@@ -1334,6 +1336,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
 
@@ -1419,6 +1422,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         let prompt = "a".repeat(100);
@@ -1460,6 +1464,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         // 40 000 字符 → 1250 chunk，超过 1024 上限。
@@ -1495,6 +1500,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         let err = run(&conn, &policy, &actor, &context, &request(&id, "hello"), 1)
@@ -1519,6 +1525,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
 
         let missing =
@@ -1555,6 +1562,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         // 预先放置取消标记：调用在第一个 chunk 之前停止。
@@ -1592,6 +1600,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         let outcome =
@@ -1628,6 +1637,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let catalogue = model_catalogue(&DefaultPolicy, &actor, &context).expect("目录可读");
         let rendered = format!("{catalogue:?}");
@@ -1650,6 +1660,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let id = session(&mut conn, 1_700_000_000_000);
         let weak = Actor::new("weak", []);
@@ -1763,6 +1774,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let catalogue = model_catalogue(&DefaultPolicy, &actor, &context).expect("目录可读");
         assert_eq!(catalogue.len(), 2, "按注册表顺序");
@@ -1910,6 +1922,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let err =
             model_catalogue(&DefaultPolicy, &actor, &unconfigured).expect_err("未接线必须报错");
@@ -1925,6 +1938,7 @@ mod tests {
             cancel_dir: &dir,
             shell: None,
             lsp: None,
+            mcp_cache: None,
         };
         let weak = Actor::new("weak", []);
         let err = model_catalogue(&DefaultPolicy, &weak, &context).expect_err("读目录需读能力");

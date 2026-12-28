@@ -40,6 +40,7 @@
 | RFC 9110（HTTP 语义；方法幂等性 §9.2.2） | 2022-06（废止并取代 7231） | 现行 | 部分覆盖（思想：POST 非幂等，副作用去重须显式键＋记录——ADR-079 决策 2） | `whcode-llm::http::webhook` | HTTP 语义换版或 webhook 接收方要求其他幂等头 |
 | IETF draft-ietf-httpapi-idempotency-key-header | 草案（非标准） | 草案 | 部分覆盖（仅取 `Idempotency-Key` 头命名；不声称符合草案） | `http::webhook` 请求头 | 草案转正或弃案 |
 | Agent Client Protocol（ACP，Zed 主理的社区规范） | v1（agentclientprotocol.com，2026-11-16 取读） | 活跃 | 部分覆盖（Agent 侧 automation-only：initialize／session 协商／prompt turn／tool_call 通知／取消；session/load／fs／terminal／elicitation／MCP 能力不实现并显式登记） | `crates/whcode-bin/src/acp.rs`＋`contracts/acp.md` | 上游发布 v2 或改版 v1 语义（以官方 schema release 为准） |
+| OAuth 2.1 与 MCP Authorization（RFC 6749、RFC 7636、RFC 7591、RFC 8252、RFC 8414、RFC 8707、RFC 9728；MCP Authorization 2025-11-25） | MCP Authorization 2025-11-25（官方站，2026-12-28 核验）；相关 RFC 现行 | 现行 | 部分覆盖（MCP HTTP/SSE 的 PKCE S256、PRM／AS 元数据、resource 指示、令牌脱敏与有界缓存；OAuth 授权码与机器凭据流程按 ADR-145 实施） | `crates/whcode-mcp/src/oauth.rs`；`docs/adr/ADR-145-mcp-oauth-token-storage-and-catalog-cache.md` | MCP Authorization 换版；目标授权服务器要求 Client ID Metadata Document 或 client assertion；keyring 依赖变化 |
 | Safety-Critical Rust Consortium guidelines | 公开仓库（2024-06 成立） | 活跃 | 已覆盖（路线不同：工具强制 vs 条款清单）〔未逐条读〕 | workspace lints＋NFR-215 | 抽读一次后更新本行 |
 | MISRA Rust | **不存在** | 负向事实 | 不适用（登记防讹传；MISRA 仅有 C:2025 Addendum 6） | —— | MISRA 官方发布 Rust 准则时 |
 | POSIX.1-2024（IEEE 1003.1-2024） | 2024（Open Group Issue 8，官方免费全文） | 现行 | 部分覆盖（shell 工具语义基准；ADR-070 与 ADR-115 已引用其语义域） | ADR-070；tool 文档 | shell 工具语义争议时 |

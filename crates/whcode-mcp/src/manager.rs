@@ -11,13 +11,18 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::Value;
 use whcode_domain::{ErrorCode, WhError};
 use whcode_runtime::{io_gate, run_bounded};
 
+// `McpToolSet` 定义在低层 `cache`，此处重导出以保持既有 `crate::manager::McpToolSet` 引用路径。
+pub use crate::cache::McpToolSet;
+use crate::cache::{ToolCatalogCache, cache_key};
 use crate::config::McpConfig;
+use crate::oauth_flow::{TokenStore, ensure_valid_token, force_refresh_token, now_ms};
 use crate::protocol::{McpTool, ToolCallResult};
 use crate::session::{CancelFlag, McpSession};
 
@@ -35,15 +40,6 @@ pub const MAX_SCHEMA_BYTES: usize = 4 * 1024;
 
 /// MCP 清单总预算（字节；超出按序丢尾并 `truncated` 标记）。
 pub const MAX_MANIFEST_BYTES: usize = 64 * 1024;
-
-/// 服务器 tools/list 的聚合结果。
-#[derive(Debug, Clone, PartialEq)]
-pub struct McpToolSet {
-    /// 全部工具（已按每服务器上限截断）。
-    pub tools: Vec<McpTool>,
-    /// 是否因上限截断（显式标记，R-05）。
-    pub truncated: bool,
-}
 
 /// 把展示名拆回 `(server, tool)`；非 `mcp__` 前缀或任一侧名称非法返回 `None`
 /// （内置工具走原路径）。
@@ -110,6 +106,8 @@ pub struct ConnectedServer {
     pub timeout: Duration,
     /// 输出上限（配置快照）。
     pub max_output_bytes: usize,
+    /// 本次协商版本下的目录缓存键（ADR-145）。
+    pub cache_key: String,
 }
 
 /// 清单投影结果（条目 + 截断标记 + 投影注记）。
@@ -121,6 +119,17 @@ pub struct McpManifest {
     pub truncated: bool,
     /// 投影注记（名称越界/schema 超限跳过的工具，逐条可定位）。
     pub notes: Vec<String>,
+}
+
+/// 连接选项：取消令牌、跨轮目录缓存与 OAuth 令牌存储（ADR-145）。
+#[derive(Clone, Default)]
+pub struct McpConnectOptions {
+    /// turn 取消令牌（透传到每个服务器握手）。
+    pub cancel: Option<CancelFlag>,
+    /// 跨 turn 共享的工具目录缓存（装配根持有）。
+    pub cache: Option<Arc<ToolCatalogCache>>,
+    /// OAuth 令牌存储（仅配置了 oauth 的服务器使用）。
+    pub token_store: Option<TokenStore>,
 }
 
 /// per-turn MCP 连接管理器（`Drop` 级联回收全部会话）。
@@ -146,6 +155,28 @@ impl McpManager {
         Self::connect_workspace_with_store(workspace, store.as_deref())
     }
 
+    /// 生产装配入口：取用户级信任清单，并注入跨轮目录缓存与 OAuth 令牌存储。
+    ///
+    /// # Errors
+    ///
+    /// 配置加载失败时返回 [`WhError`]；单服务器失败记入 `connect_errors`。
+    pub fn connect_workspace_with_cache(
+        workspace: Option<&Path>,
+        cache: Option<Arc<ToolCatalogCache>>,
+        token_store: Option<TokenStore>,
+    ) -> Result<Self, WhError> {
+        let store = crate::trust::trust_file_path().ok();
+        Self::connect_workspace_with_options(
+            workspace,
+            store.as_deref(),
+            McpConnectOptions {
+                cancel: None,
+                cache,
+                token_store,
+            },
+        )
+    }
+
     /// 指定信任清单的装配入口：公开入口取用户配置目录；本入口供集成测试注入临时清单，
     /// 避免测试写入用户级信任状态。生产代码应使用 [`Self::connect_workspace`]。
     #[doc(hidden)]
@@ -167,6 +198,26 @@ impl McpManager {
         workspace: Option<&Path>,
         store: Option<&Path>,
         cancel: Option<CancelFlag>,
+    ) -> Result<Self, WhError> {
+        Self::connect_workspace_with_options(
+            workspace,
+            store,
+            McpConnectOptions {
+                cancel,
+                ..McpConnectOptions::default()
+            },
+        )
+    }
+
+    /// 带完整连接选项的装配入口（ADR-145）：取消令牌、跨轮目录缓存与 OAuth 令牌存储。
+    ///
+    /// # Errors
+    ///
+    /// 配置加载失败时返回 [`WhError`]；单服务器失败记入 `connect_errors`。
+    pub fn connect_workspace_with_options(
+        workspace: Option<&Path>,
+        store: Option<&Path>,
+        options: McpConnectOptions,
     ) -> Result<Self, WhError> {
         let Some(workspace) = workspace else {
             return Ok(Self::default());
@@ -194,11 +245,25 @@ impl McpManager {
         // 线程全部回收）；结果按配置索引排序，失败逐服务器记录，不静默、不改 BTreeMap 序。
         // 取消令牌透传到每个握手，turn 早退时在途服务器以取消归因。
         let servers: Vec<_> = config.enabled_servers().into_iter().cloned().collect();
+        let cache = options.cache;
+        let token_store = options.token_store;
+        let cancel = options.cancel;
         let results = run_bounded(servers, io_gate(), move |server| {
             let name = server.name.clone();
             let timeout = Duration::from_millis(server.timeout_ms);
             let cancel = cancel.clone();
-            (name, Self::connect_one(&server, timeout, cancel))
+            let cache = cache.clone();
+            let token_store = token_store.clone();
+            (
+                name,
+                Self::connect_one(
+                    &server,
+                    timeout,
+                    cancel,
+                    token_store.as_ref(),
+                    cache.as_deref(),
+                ),
+            )
         });
         for (_, (name, result)) in results {
             match result {
@@ -245,19 +310,85 @@ impl McpManager {
         server: &crate::config::McpServerConfig,
         timeout: Duration,
         cancel: Option<CancelFlag>,
+        token_store: Option<&TokenStore>,
+        cache: Option<&ToolCatalogCache>,
     ) -> Result<ConnectedServer, WhError> {
-        let mut session = McpSession::connect(server)?;
-        let info = session.initialize(timeout, cancel.clone())?;
-        let set = session.list_tools(timeout, cancel)?;
-        Ok(ConnectedServer {
-            session,
-            tools: set.tools,
-            tools_truncated: set.truncated,
-            resources: info.resources,
-            instructions: info.instructions,
-            timeout,
-            max_output_bytes: server.max_output_bytes,
-        })
+        let mut bearer: Option<String> = None;
+        if server.oauth.is_some() {
+            let store = token_store.ok_or_else(|| {
+                WhError::new(
+                    ErrorCode::RuntimeUnavailable,
+                    format!(
+                        "MCP 服务器 {} 配置了 OAuth，但未注入令牌存储（运行 whcode mcp auth login --server {}）",
+                        server.name, server.name
+                    ),
+                )
+            })?;
+            match ensure_valid_token(server, store, timeout, now_ms())? {
+                Some(credential) => bearer = Some(credential.access_token),
+                None => {
+                    return Err(WhError::new(
+                        ErrorCode::RuntimeUnavailable,
+                        format!(
+                            "MCP 服务器 {} 需要 OAuth 授权：运行 whcode mcp auth login --server {}",
+                            server.name, server.name
+                        ),
+                    ));
+                }
+            }
+        }
+        for attempt in 0..2 {
+            let mut session = McpSession::connect(server)?;
+            if let Some(token) = &bearer {
+                session.set_bearer(Some(token.clone()));
+            }
+            match session.initialize(timeout, cancel.clone()) {
+                Ok(info) => {
+                    let key = cache_key(server, &info.protocol_version);
+                    let set = match cache.and_then(|cache| cache.get_set(&key)) {
+                        Some(set) => set,
+                        None => {
+                            let set = session.list_tools(timeout, cancel)?;
+                            if let Some(cache) = cache {
+                                let _ = cache.put_set(&key, set.clone());
+                            }
+                            set
+                        }
+                    };
+                    return Ok(ConnectedServer {
+                        session,
+                        tools: set.tools,
+                        tools_truncated: set.truncated,
+                        resources: info.resources,
+                        instructions: info.instructions,
+                        timeout,
+                        max_output_bytes: server.max_output_bytes,
+                        cache_key: key,
+                    });
+                }
+                Err(err)
+                    if attempt == 0
+                        && server.oauth.is_some()
+                        && crate::session::is_unauthorized(&err) =>
+                {
+                    let store = token_store.ok_or_else(|| {
+                        WhError::new(ErrorCode::RuntimeUnavailable, "MCP OAuth 令牌存储未注入")
+                    })?;
+                    match force_refresh_token(server, store, timeout, now_ms())? {
+                        Some(credential) => {
+                            bearer = Some(credential.access_token);
+                            continue;
+                        }
+                        None => return Err(err),
+                    }
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Err(WhError::new(
+            ErrorCode::RuntimeUnavailable,
+            format!("MCP 服务器 {} 鉴权重试后仍失败", server.name),
+        ))
     }
 
     /// 是否没有连接任何服务器（无配置或全部失败）。
@@ -747,6 +878,7 @@ mod tests {
             instructions: None,
             timeout: Duration::from_secs(1),
             max_output_bytes: 4096,
+            cache_key: format!("test-{tool}"),
         };
         let mut manager = McpManager::default();
         manager.servers.insert(

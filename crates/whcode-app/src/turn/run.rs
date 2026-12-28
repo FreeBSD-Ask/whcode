@@ -349,8 +349,15 @@ fn run_turn_inner(
     let mut reachability = ReachabilityState::new(tool_search_enabled, &tool_registry)?;
     // FR-736/737、ADR-054：MCP 服务器 per-turn 连接（无配置 = 空管理器，功能关闭）；
     // 连接失败逐服务器记录，以 system 消息显式告示（不静默，区分正确的空与错误的空）。
-    let mut mcp_manager =
-        whcode_mcp::McpManager::connect_workspace(effective_workspace_root.as_deref())?;
+    // ADR-145：装配根共享目录缓存；OAuth 令牌存储按工作区隔离。
+    let token_store = effective_workspace_root
+        .as_deref()
+        .and_then(|workspace| whcode_mcp::TokenStore::for_workspace(workspace, true).ok());
+    let mut mcp_manager = whcode_mcp::McpManager::connect_workspace_with_cache(
+        effective_workspace_root.as_deref(),
+        context.mcp_cache.clone(),
+        token_store,
+    )?;
     // ADR-097：内置清单按 turn 开始时的注册表快照（注册表在 turn 内不变）；
     // MCP 部分每步重算（见循环内），此处只收集一次性的连接告示。
     let builtin_manifest = tool_registry.provider_manifest();

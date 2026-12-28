@@ -107,6 +107,20 @@
   z.O.097／101／112／123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；
   CI run `52296262941`（commit `29ee6aec`，分支 dispatch）success；004 missing 3→2，
   `sa013-missing-checks.md` 剩 5 条（001 三条＋004 两条：ZC-019／023）。
+- **004 复核收口（2026-12-29，ZC-019）**：I 域 MCP 按验收形态取证收口——并行握手
+  `run_bounded(servers, io_gate())` 有界并行＋排序＋失败逐条记录
+  （`parallel_handshake_is_bounded_and_sorted`（4 个 1000 ms 慢服 < 3.5 s）、
+  `parallel_handshake_records_every_failure`，上游 `connectConfiguredServers` 以 `Promise.all`
+  并建连已在 `local/zcode-src/apps/zcode-cli/packages/adapters/src/mcp/index.ts` 核验）；
+  OAuth 授权码与机器凭据完整流程（PRM→AS→DCR／固定 client→PKCE S256→本机回环→令牌交换、
+  `force_refresh_token` 401 重试一次）＋令牌存储 OS 凭据库为主私有文件回退（ADR-145）＋
+  `whcode mcp auth login／status／clear`（`authorization_code_flow_stores_token_and_manager_connects`／
+  `client_credentials_token_is_fetched_and_stored`）；缓存装配根跨轮共享
+  （`LlmContext.mcp_cache`、`manager_uses_shared_catalog_cache_and_version_key`）；协议版本矩阵四版本
+  协商通过。转 `exercised` 并勾选 ZA-019；残余部分面 z.I.039（TUI／GUI／Web 交互授权入口未接）
+  在矩阵登记目标 FR；`ui-matrix check`（149/89/23）与 `whcode4_parity`（7）通过；004 missing 2→1，
+  `sa013-missing-checks.md` 剩 4 条（001 三条：517／518／555＋004 一条：ZC-023）。CI run 待分支
+  dispatch 取证回填。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、

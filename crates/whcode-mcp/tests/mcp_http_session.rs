@@ -67,6 +67,7 @@ fn http_config(url: &str) -> McpServerConfig {
         timeout_ms: 30_000,
         max_output_bytes: 64 * 1024,
         enabled: true,
+        oauth: None,
     }
 }
 

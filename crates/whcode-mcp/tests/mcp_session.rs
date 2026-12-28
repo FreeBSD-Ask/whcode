@@ -22,6 +22,7 @@ fn fixture_config(mode: &str) -> McpServerConfig {
         timeout_ms: 30_000,
         max_output_bytes: 64 * 1024,
         enabled: true,
+        oauth: None,
     }
 }
 
@@ -369,6 +370,139 @@ fn untrusted_workspace_never_spawns_servers() {
     assert!(manager.tool_manifest().entries.is_empty());
     assert_eq!(manager.connect_errors().len(), 1);
 
+    drop(manager);
+    let _ = std::fs::remove_file(&trust_store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// ADR-145：多服务器握手有界并行——四个各延迟 1000 ms 的服务器应在 3.5 s 内全部完成，
+/// 串行实现需 4 s 以上；结果按配置顺序合并，所有工具都可见。
+#[test]
+fn parallel_handshake_is_bounded_and_sorted() {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos());
+    let dir = std::env::temp_dir().join(format!(
+        "whcode-mcp-parallel-{}-{stamp}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+    let command = env!("CARGO_BIN_EXE_mcp-test-server");
+    let servers: Vec<serde_json::Value> = (0..4)
+        .map(|index| {
+            serde_json::json!({
+                "name": format!("s{index}"),
+                "command": command,
+                "args": ["slow"],
+                "enabled": true,
+            })
+        })
+        .collect();
+    std::fs::write(
+        dir.join(".whcode").join("mcp.json"),
+        serde_json::json!({"servers": servers}).to_string(),
+    )
+    .expect("写配置");
+    let trust_store = dir.with_extension("trusted-workspaces.json");
+    whcode_mcp::trust::trust_in(&trust_store, &dir).expect("登记信任");
+    let started = std::time::Instant::now();
+    let manager =
+        whcode_mcp::McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
+            .expect("连接");
+    let elapsed = started.elapsed();
+    assert!(
+        manager.connect_errors().is_empty(),
+        "{:?}",
+        manager.connect_errors()
+    );
+    let manifest = manager.tool_manifest();
+    let names: Vec<&str> = manifest
+        .entries
+        .iter()
+        .filter_map(|entry| entry["function"]["name"].as_str())
+        .collect();
+    for index in 0..4 {
+        let expected = format!("mcp__s{index}__echo_text");
+        assert!(
+            names.contains(&expected.as_str()),
+            "缺少 {expected}：{names:?}"
+        );
+    }
+    assert!(
+        elapsed < Duration::from_millis(3500),
+        "握手耗时 {elapsed:?} 超过并行上界（串行应 >4s）"
+    );
+    drop(manager);
+    let _ = std::fs::remove_file(&trust_store);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// ADR-145：跨轮目录缓存被管理器实际采用——预置缓存命中时跳过 tools/list，
+/// 投影出缓存标记工具而非服务器真实工具，证明缓存键与命中路径已接通。
+#[test]
+fn manager_uses_shared_catalog_cache_and_version_key() {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos());
+    let dir = std::env::temp_dir().join(format!("whcode-mcp-cache-{}-{stamp}", std::process::id()));
+    std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
+    let command = env!("CARGO_BIN_EXE_mcp-test-server").to_string();
+    let config = serde_json::json!({"servers": [{
+        "name": "test",
+        "command": command,
+        "args": ["echo"],
+        "enabled": true,
+    }]});
+    std::fs::write(dir.join(".whcode").join("mcp.json"), config.to_string()).expect("写配置");
+    let server = McpServerConfig {
+        name: "test".to_string(),
+        command: command.clone(),
+        url: None,
+        args: vec!["echo".to_string()],
+        env: Default::default(),
+        timeout_ms: 30_000,
+        max_output_bytes: 64 * 1024,
+        enabled: true,
+        oauth: None,
+    };
+    let cache = Arc::new(whcode_mcp::ToolCatalogCache::new());
+    let key = whcode_mcp::cache_key(&server, whcode_mcp::PROTOCOL_VERSION);
+    assert!(cache.put(
+        &key,
+        vec![whcode_mcp::McpTool {
+            name: "cached_only".to_string(),
+            description: "缓存命中标记".to_string(),
+            input_schema: serde_json::json!({"type": "object"}),
+        }]
+    ));
+    let trust_store = dir.with_extension("trusted-workspaces.json");
+    whcode_mcp::trust::trust_in(&trust_store, &dir).expect("登记信任");
+    let options = whcode_mcp::McpConnectOptions {
+        cache: Some(cache),
+        ..whcode_mcp::McpConnectOptions::default()
+    };
+    let manager = whcode_mcp::McpManager::connect_workspace_with_options(
+        Some(&dir),
+        Some(&trust_store),
+        options,
+    )
+    .expect("连接");
+    assert!(
+        manager.connect_errors().is_empty(),
+        "{:?}",
+        manager.connect_errors()
+    );
+    let manifest = manager.tool_manifest();
+    let names: Vec<&str> = manifest
+        .entries
+        .iter()
+        .filter_map(|entry| entry["function"]["name"].as_str())
+        .collect();
+    assert!(names.contains(&"mcp__test__cached_only"), "{names:?}");
+    assert!(
+        !names.contains(&"mcp__test__echo_text"),
+        "命中后不调用 tools/list"
+    );
     drop(manager);
     let _ = std::fs::remove_file(&trust_store);
     let _ = std::fs::remove_dir_all(&dir);

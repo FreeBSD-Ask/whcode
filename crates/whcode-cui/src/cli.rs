@@ -283,6 +283,33 @@ pub enum McpCommand {
         #[arg(long)]
         workspace: Option<String>,
     },
+    /// 为已配置的 MCP 服务器执行 OAuth 授权（打印授权 URL 后等待回环回调）。
+    AuthLogin {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+        /// 服务器名（`.whcode/mcp.json` 中的 `name`）。
+        #[arg(long)]
+        server: String,
+    },
+    /// 查看 MCP OAuth 令牌状态（不输出令牌值）。
+    AuthStatus {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+        /// 服务器名。
+        #[arg(long)]
+        server: String,
+    },
+    /// 撤销 MCP OAuth 令牌（删除凭据库条目与文件回退）。
+    AuthClear {
+        /// 工作区目录（省略时用全局 `--workspace`）。
+        #[arg(long)]
+        workspace: Option<String>,
+        /// 服务器名。
+        #[arg(long)]
+        server: String,
+    },
 }
 
 /// 工作区配置信任种类（ADR-125，2026-12-08）。

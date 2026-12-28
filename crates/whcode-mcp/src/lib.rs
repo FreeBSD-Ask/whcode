@@ -23,21 +23,27 @@ pub mod cache;
 pub mod config;
 pub mod manager;
 pub mod oauth;
+pub mod oauth_flow;
 pub mod protocol;
 pub mod session;
 pub mod trust;
 
 pub use cache::{ToolCatalogCache, cache_key};
-pub use config::{McpConfig, McpServerConfig};
+pub use config::{McpConfig, McpServerConfig, OAuthConfig};
 pub use manager::{
-    MAX_INSTRUCTIONS_TOTAL_CHARS, MAX_TOOLS_PER_SERVER, MCP_TOOL_PREFIX, McpManager, McpManifest,
-    McpToolSet, RESOURCE_LIST_TOOL, RESOURCE_READ_TOOL, parse_tool_name, tool_display_name,
+    MAX_INSTRUCTIONS_TOTAL_CHARS, MAX_TOOLS_PER_SERVER, MCP_TOOL_PREFIX, McpConnectOptions,
+    McpManager, McpManifest, McpToolSet, RESOURCE_LIST_TOOL, RESOURCE_READ_TOOL, parse_tool_name,
+    tool_display_name,
 };
 pub use oauth::{
     AccessToken, AuthorizationRequest, AuthorizationServerMetadata, PkcePair,
     ProtectedResourceMetadata, TokenCache, TokenResponse, build_authorization_url,
     canonical_resource_uri, code_challenge_s256, parse_authorization_server_metadata,
     parse_protected_resource_metadata, parse_token_response, require_pkce_s256,
+};
+pub use oauth_flow::{
+    CallbackListener, DEFAULT_OAUTH_TIMEOUT, INTERACTIVE_WAIT_TIMEOUT, StoredCredential,
+    TokenStore, authorize_interactive, ensure_valid_token, force_refresh_token, server_config_key,
 };
 pub use protocol::{
     MAX_INSTRUCTIONS_CHARS, MAX_RESOURCE_BYTES, MAX_RESOURCES_PER_SERVER, McpResource,

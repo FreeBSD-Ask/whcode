@@ -195,6 +195,7 @@ fn context<'a>(
         shell: None,
         lsp: None,
         subagents: false,
+        mcp_cache: None,
     }
 }
 

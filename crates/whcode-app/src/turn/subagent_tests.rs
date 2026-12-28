@@ -80,6 +80,7 @@ fn fixture(
         shell: None,
         lsp: None,
         subagents: false,
+        mcp_cache: None,
     };
     (conn, id, dir, context)
 }
@@ -386,6 +387,7 @@ fn verify_goal_turn_runs_verification_and_reports() {
         shell: _,
         lsp,
         subagents,
+        mcp_cache,
     } = context;
     let shell = std::sync::Arc::new(whcode_tools::ShellGovernance {
         executor: std::sync::Arc::new(FakeExec),
@@ -399,6 +401,7 @@ fn verify_goal_turn_runs_verification_and_reports() {
         shell: Some(shell),
         lsp,
         subagents,
+        mcp_cache,
     };
     let mut req = request(&id, "跑一次验证", 0);
     req.workspace_root = Some(dir.to_path_buf());

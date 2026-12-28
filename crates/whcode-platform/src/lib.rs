@@ -10,6 +10,7 @@
 
 #![warn(missing_docs)]
 
+pub mod credentials;
 pub mod file_association;
 pub mod fonts;
 pub mod host;

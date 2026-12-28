@@ -6,8 +6,8 @@
 //! `notifications/tools/list_changed` 时 [`invalidate`](ToolCatalogCache::invalidate)。
 //!
 //! “异步”指目录可在握手之外独立填充与消费（后台预取／跨 turn 复用），本类型只
-//! 负责**有界、并发安全、失效显式**的存储与读取；与 turn 循环的接线属应用层
-//! （`whcode-app`，本批次白名单外，见 ZA-019 报告决策点）。
+//! 负责**有界、并发安全、失效显式**的存储与读取；装配根经 `LlmContext.mcp_cache`
+//! 跨轮共享（ADR-145）。
 //!
 //! 并发安全：内部 `std::sync::Mutex`（零 `unsafe`）。锁中毒按 miss 处理（fail closed），
 //! 不 panic 传染。
@@ -22,6 +22,15 @@ use std::time::{Duration, Instant};
 
 use crate::config::McpServerConfig;
 use crate::protocol::McpTool;
+
+/// 服务器 tools/list 的聚合结果。
+#[derive(Debug, Clone, PartialEq)]
+pub struct McpToolSet {
+    /// 全部工具（已按每服务器上限截断）。
+    pub tools: Vec<McpTool>,
+    /// 是否因上限截断（显式标记，R-05）。
+    pub truncated: bool,
+}
 
 /// 缓存条目数上限（默认）。
 pub const DEFAULT_CAPACITY: usize = 32;
@@ -38,6 +47,7 @@ pub const DEFAULT_TTL: Duration = Duration::from_secs(30 * 60);
 /// 一条缓存记录。
 struct Entry {
     tools: Vec<McpTool>,
+    truncated: bool,
     bytes: usize,
     published_at: Instant,
 }
@@ -138,6 +148,12 @@ impl ToolCatalogCache {
     /// 读取命中（过期视为 miss 并移除；命中刷新 LRU 顺序但不延长 TTL）。
     #[must_use]
     pub fn get(&self, key: &str) -> Option<Vec<McpTool>> {
+        self.get_set(key).map(|set| set.tools)
+    }
+
+    /// 读取完整工具集（含截断标记）；过期视为 miss 并移除。
+    #[must_use]
+    pub fn get_set(&self, key: &str) -> Option<McpToolSet> {
         let now = (self.clock)();
         let mut inner = self.inner.lock().ok()?;
         if inner
@@ -148,15 +164,30 @@ impl ToolCatalogCache {
             inner.remove(key);
             return None;
         }
-        let tools = inner.entries.get(key)?.tools.clone();
+        let entry = inner.entries.get(key)?;
+        let set = McpToolSet {
+            tools: entry.tools.clone(),
+            truncated: entry.truncated,
+        };
         inner.touch(key);
-        Some(tools)
+        Some(set)
     }
 
     /// 写入一条目录。条目字节超限或超总量上限时**拒绝写入**（返回 `false`），
     /// 不静默截断；写入后按 LRU 淘汰到容量与总字节上限之内。
     pub fn put(&self, key: &str, tools: Vec<McpTool>) -> bool {
-        let bytes = estimate_bytes(&tools);
+        self.put_set(
+            key,
+            McpToolSet {
+                tools,
+                truncated: false,
+            },
+        )
+    }
+
+    /// 写入完整工具集（保留截断标记）。
+    pub fn put_set(&self, key: &str, set: McpToolSet) -> bool {
+        let bytes = estimate_bytes(&set.tools);
         let now = (self.clock)();
         let Ok(mut inner) = self.inner.lock() else {
             return false;
@@ -170,7 +201,8 @@ impl ToolCatalogCache {
         inner.entries.insert(
             key.to_string(),
             Entry {
-                tools,
+                tools: set.tools,
+                truncated: set.truncated,
                 bytes,
                 published_at: now,
             },
@@ -254,6 +286,17 @@ pub fn cache_key(server: &McpServerConfig, protocol_version: &str) -> String {
     canonical.push_str(server.url.as_deref().unwrap_or(""));
     canonical.push('\u{1f}');
     canonical.push_str(&server.args.join("\u{1e}"));
+    canonical.push('\u{1f}');
+    for (key, value) in &server.env {
+        canonical.push_str(key);
+        canonical.push('\u{1d}');
+        canonical.push_str(value);
+        canonical.push('\u{1e}');
+    }
+    canonical.push('\u{1f}');
+    if let Some(oauth) = &server.oauth {
+        canonical.push_str(&oauth.key_parts().join("\u{1d}"));
+    }
     canonical.push('\u{1f}');
     canonical.push_str(protocol_version);
     whcode_domain::hash::Sha256Hex::digest_hex(canonical.as_bytes())
@@ -396,6 +439,7 @@ mod tests {
             timeout_ms: 1000,
             max_output_bytes: 1024,
             enabled: true,
+            oauth: None,
         };
         let key1 = cache_key(&base, "2025-06-18");
         let key2 = cache_key(&base, "2025-06-18");

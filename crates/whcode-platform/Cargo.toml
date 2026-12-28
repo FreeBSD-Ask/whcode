@@ -11,5 +11,8 @@ license.workspace = true
 whcode-domain = { path = "../whcode-domain" }
 crossterm.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+keyring = { workspace = true, features = ["v1", "windows-native-keyring-store"] }
+
 [lints]
 workspace = true

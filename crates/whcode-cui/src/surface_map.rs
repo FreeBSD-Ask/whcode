@@ -50,6 +50,9 @@ pub fn surface_of(command: &Command) -> &'static str {
             McpCommand::Trust { .. } => "mcp.trust",
             McpCommand::Untrust { .. } => "mcp.untrust",
             McpCommand::Status { .. } => "mcp.status",
+            McpCommand::AuthLogin { .. } => "mcp.auth.login",
+            McpCommand::AuthStatus { .. } => "mcp.auth.status",
+            McpCommand::AuthClear { .. } => "mcp.auth.clear",
         },
         // trust grant／revoke／status（ADR-125）：工作区配置信任清单，四端仅 CUI 提供。
         Command::Trust { command } => match command {
@@ -331,6 +334,24 @@ mod tests {
             },
             Command::Mcp {
                 command: McpCommand::Status { workspace: None },
+            },
+            Command::Mcp {
+                command: McpCommand::AuthLogin {
+                    workspace: None,
+                    server: "remote".into(),
+                },
+            },
+            Command::Mcp {
+                command: McpCommand::AuthStatus {
+                    workspace: None,
+                    server: "remote".into(),
+                },
+            },
+            Command::Mcp {
+                command: McpCommand::AuthClear {
+                    workspace: None,
+                    server: "remote".into(),
+                },
             },
             Command::Hook {
                 command: HookCommand::List { workspace: None },

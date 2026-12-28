@@ -7,6 +7,7 @@
 //! 不静默截断（截断类上限在投影层另有显式标记，见 [`crate::manager`]）。
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::io::Read;
 use std::path::Path;
 
@@ -37,6 +38,113 @@ pub const DEFAULT_MAX_OUTPUT_BYTES: usize = 64 * 1024;
 /// 单次工具输出上限（字节）。
 pub const MAX_OUTPUT_LIMIT: usize = 1024 * 1024;
 
+/// OAuth 配置中单字段字符上限（client id／secret／scope／客户端名／回调路径）。
+pub const MAX_OAUTH_FIELD_CHARS: usize = 512;
+
+/// MCP HTTP 服务器 OAuth 配置（ADR-145；仅 HTTP/SSE，stdio 拒绝）。
+#[derive(Clone, PartialEq, Eq)]
+pub enum OAuthConfig {
+    /// 交互式授权码流程：PKCE S256＋localhost callback；client_id 省略时尝试动态注册。
+    AuthorizationCode {
+        /// 预注册 client id；`None` 时向动态注册端点取得。
+        client_id: Option<String>,
+        /// 预注册 client secret（confidential client 可选）。
+        client_secret: Option<String>,
+        /// 请求的 scope（可选）。
+        scope: Option<String>,
+        /// 客户端显示名（可选；默认取服务器名）。
+        client_name: Option<String>,
+        /// 回环回调路径（可选；默认 `/oauth/callback/mcp/<serverName>`）。
+        redirect_path: Option<String>,
+    },
+    /// 机器凭据流程：client_id＋client_secret 直接换取令牌。
+    ClientCredentials {
+        /// client id（必填）。
+        client_id: String,
+        /// client secret（必填；不进入日志与错误消息）。
+        client_secret: String,
+        /// 请求的 scope（可选）。
+        scope: Option<String>,
+    },
+}
+
+impl fmt::Debug for OAuthConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AuthorizationCode {
+                client_id,
+                scope,
+                client_name,
+                redirect_path,
+                ..
+            } => f
+                .debug_struct("OAuthConfig::AuthorizationCode")
+                .field("client_id", client_id)
+                .field("client_secret", &self.has_secret())
+                .field("scope", scope)
+                .field("client_name", client_name)
+                .field("redirect_path", redirect_path)
+                .finish(),
+            Self::ClientCredentials {
+                client_id, scope, ..
+            } => f
+                .debug_struct("OAuthConfig::ClientCredentials")
+                .field("client_id", client_id)
+                .field("client_secret", &self.has_secret())
+                .field("scope", scope)
+                .finish(),
+        }
+    }
+}
+
+impl OAuthConfig {
+    /// 是否携带 client secret（`Debug` 只报告布尔值，不输出值）。
+    #[must_use]
+    pub fn has_secret(&self) -> bool {
+        match self {
+            Self::AuthorizationCode { client_secret, .. } => client_secret.is_some(),
+            Self::ClientCredentials { .. } => true,
+        }
+    }
+
+    /// 配置身份摘要字段（用于令牌键；不包含 client secret 明文）。
+    #[must_use]
+    pub fn key_parts(&self) -> Vec<String> {
+        match self {
+            Self::AuthorizationCode {
+                client_id,
+                scope,
+                redirect_path,
+                ..
+            } => vec![
+                "authorization_code".to_string(),
+                client_id.clone().unwrap_or_default(),
+                scope.clone().unwrap_or_default(),
+                redirect_path.clone().unwrap_or_default(),
+            ],
+            Self::ClientCredentials {
+                client_id, scope, ..
+            } => vec![
+                "client_credentials".to_string(),
+                client_id.clone(),
+                scope.clone().unwrap_or_default(),
+                String::new(),
+            ],
+        }
+    }
+
+    /// 回调路径（仅授权码流程；默认 `/oauth/callback/mcp/<serverName>`）。
+    #[must_use]
+    pub fn redirect_path(&self, server_name: &str) -> String {
+        match self {
+            Self::AuthorizationCode { redirect_path, .. } => redirect_path
+                .clone()
+                .unwrap_or_else(|| format!("/oauth/callback/mcp/{server_name}")),
+            Self::ClientCredentials { .. } => String::new(),
+        }
+    }
+}
+
 /// 单服务器配置。
 #[derive(Debug, Clone)]
 pub struct McpServerConfig {
@@ -58,6 +166,8 @@ pub struct McpServerConfig {
     pub max_output_bytes: usize,
     /// 是否启用（关闭的服务器不 spawn、不投影）。
     pub enabled: bool,
+    /// OAuth 配置（仅 HTTP/SSE；stdio 为 `None`，配置出现即拒绝）。
+    pub oauth: Option<OAuthConfig>,
 }
 
 /// 全量配置：服务器列表（≤ [`MAX_SERVERS`]，重名拒绝）。
@@ -86,6 +196,26 @@ struct RawServer {
     max_output_bytes: Option<usize>,
     #[serde(default = "default_true")]
     enabled: bool,
+    #[serde(default)]
+    oauth: Option<RawOAuth>,
+}
+
+/// OAuth 配置的 serde 中间形态（拒绝未知字段；建库/文件字段与上游 camelCase 均接受）。
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawOAuth {
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default, alias = "clientId")]
+    client_id: Option<String>,
+    #[serde(default, alias = "clientSecret")]
+    client_secret: Option<String>,
+    #[serde(default)]
+    scope: Option<String>,
+    #[serde(default, alias = "clientName")]
+    client_name: Option<String>,
+    #[serde(default, alias = "redirectPath")]
+    redirect_path: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -215,6 +345,7 @@ impl McpConfig {
                     format!("MCP 服务器重名：{}", server.name),
                 ));
             }
+            let oauth = parse_oauth(&server.name, server.url.is_some(), server.oauth)?;
             servers.push(McpServerConfig {
                 name: server.name,
                 command: server.command,
@@ -224,6 +355,7 @@ impl McpConfig {
                 timeout_ms: server.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS),
                 max_output_bytes: server.max_output_bytes.unwrap_or(DEFAULT_MAX_OUTPUT_BYTES),
                 enabled: server.enabled,
+                oauth,
             });
         }
         Ok(Self { servers })
@@ -362,6 +494,87 @@ fn validate_server(server: &RawServer) -> Result<(), WhError> {
         ));
     }
     Ok(())
+}
+
+/// 校验并规范化 OAuth 字段；错误消息只含字段名，不含 secret 值。
+fn bounded_oauth_field(field: &str, value: Option<String>) -> Result<Option<String>, WhError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > MAX_OAUTH_FIELD_CHARS || trimmed.chars().any(char::is_control) {
+        return Err(WhError::new(
+            ErrorCode::ParseError,
+            format!(
+                "MCP oauth.{field} 非法（需非空、无控制字符且不超过 {MAX_OAUTH_FIELD_CHARS} 字符）"
+            ),
+        ));
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+fn parse_oauth(
+    server_name: &str,
+    is_http: bool,
+    raw: Option<RawOAuth>,
+) -> Result<Option<OAuthConfig>, WhError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    if !is_http {
+        return Err(WhError::new(
+            ErrorCode::ParseError,
+            format!("MCP 服务器 {server_name} 是 stdio，不支持 oauth（仅 HTTP/SSE）"),
+        ));
+    }
+    let client_id = bounded_oauth_field("client_id", raw.client_id)?;
+    let client_secret = bounded_oauth_field("client_secret", raw.client_secret)?;
+    let scope = bounded_oauth_field("scope", raw.scope)?;
+    let client_name = bounded_oauth_field("client_name", raw.client_name)?;
+    let redirect_path = bounded_oauth_field("redirect_path", raw.redirect_path)?;
+    if let Some(path) = &redirect_path
+        && (!path.starts_with('/') || path.contains('?') || path.contains('#'))
+    {
+        return Err(WhError::new(
+            ErrorCode::ParseError,
+            "MCP oauth.redirect_path 非法（需以 / 开头且不含查询或片段）",
+        ));
+    }
+    match raw.kind.trim() {
+        "authorization_code" => Ok(Some(OAuthConfig::AuthorizationCode {
+            client_id,
+            client_secret,
+            scope,
+            client_name,
+            redirect_path,
+        })),
+        "client_credentials" => {
+            if client_id.is_none() || client_secret.is_none() {
+                return Err(WhError::new(
+                    ErrorCode::ParseError,
+                    "MCP oauth client_credentials 需要 client_id 与 client_secret",
+                ));
+            }
+            if redirect_path.is_some() || client_name.is_some() {
+                return Err(WhError::new(
+                    ErrorCode::ParseError,
+                    "MCP oauth client_credentials 不接受 redirect_path 或 client_name",
+                ));
+            }
+            Ok(Some(OAuthConfig::ClientCredentials {
+                client_id: client_id.unwrap_or_default(),
+                client_secret: client_secret.unwrap_or_default(),
+                scope,
+            }))
+        }
+        other => Err(WhError::new(
+            ErrorCode::ParseError,
+            format!("MCP oauth.type 不支持：{other}（仅 authorization_code／client_credentials）"),
+        )),
+    }
 }
 
 #[cfg(test)]
@@ -530,5 +743,62 @@ mod tests {
         let err = McpConfig::load(&dir).expect_err("超大配置必须拒绝");
         assert!(err.message.contains("上限"), "指名上限：{err}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn oauth_config_parses_camel_case_and_snake_case() {
+        let camel = br#"{"servers":[{"name":"remote","url":"https://mcp.example/mcp",
+            "oauth":{"type":"authorization_code","clientId":"cid","clientSecret":"csecret",
+            "scope":"mcp:connect","clientName":"WHCode","redirectPath":"/cb"}}]}"#;
+        let config = McpConfig::parse(camel).expect("camelCase OAuth 合法");
+        let OAuthConfig::AuthorizationCode {
+            client_id,
+            client_secret,
+            scope,
+            client_name,
+            redirect_path,
+        } = config.servers[0].oauth.clone().expect("oauth")
+        else {
+            panic!("类型应为 authorization_code");
+        };
+        assert_eq!(client_id.as_deref(), Some("cid"));
+        assert_eq!(client_secret.as_deref(), Some("csecret"));
+        assert_eq!(scope.as_deref(), Some("mcp:connect"));
+        assert_eq!(client_name.as_deref(), Some("WHCode"));
+        assert_eq!(redirect_path.as_deref(), Some("/cb"));
+        assert!(!format!("{:?}", config.servers[0].oauth).contains("csecret"));
+
+        let snake = br#"{"servers":[{"name":"machine","url":"https://mcp.example/mcp",
+            "oauth":{"type":"client_credentials","client_id":"cid","client_secret":"s3cret",
+            "scope":"tools"}}]}"#;
+        let config = McpConfig::parse(snake).expect("snake_case OAuth 合法");
+        assert!(matches!(
+            config.servers[0].oauth,
+            Some(OAuthConfig::ClientCredentials { .. })
+        ));
+        assert!(!format!("{:?}", config.servers[0].oauth).contains("s3cret"));
+    }
+
+    #[test]
+    fn oauth_config_rejects_stdio_and_incomplete_fields() {
+        let stdio = br#"{"servers":[{"name":"local","command":"server",
+            "oauth":{"type":"client_credentials","client_id":"cid","client_secret":"s"}}]}"#;
+        let err = McpConfig::parse(stdio).expect_err("stdio 不得 OAuth");
+        assert!(err.message.contains("stdio"), "{}", err.message);
+
+        let missing = br#"{"servers":[{"name":"remote","url":"https://mcp.example/mcp",
+            "oauth":{"type":"client_credentials","client_id":"cid"}}]}"#;
+        let err = McpConfig::parse(missing).expect_err("缺 secret 拒绝");
+        assert!(err.message.contains("client_secret"), "{}", err.message);
+
+        let unknown = br#"{"servers":[{"name":"remote","url":"https://mcp.example/mcp",
+            "oauth":{"type":"bogus"}}]}"#;
+        let err = McpConfig::parse(unknown).expect_err("未知类型拒绝");
+        assert!(err.message.contains("不支持"), "{}", err.message);
+
+        let bad_redirect = br#"{"servers":[{"name":"remote","url":"https://mcp.example/mcp",
+            "oauth":{"type":"authorization_code","redirectPath":"no-slash"}}]}"#;
+        let err = McpConfig::parse(bad_redirect).expect_err("回调路径必须 / 开头");
+        assert!(err.message.contains("redirect_path"), "{}", err.message);
     }
 }

@@ -1332,6 +1332,9 @@ pub const SURFACES: &[SurfaceEntry] = &[
     mcp_surface("mcp.trust", EffectClass::Write),
     mcp_surface("mcp.untrust", EffectClass::Write),
     mcp_surface("mcp.status", EffectClass::Read),
+    mcp_surface("mcp.auth.login", EffectClass::Write),
+    mcp_surface("mcp.auth.status", EffectClass::Read),
+    mcp_surface("mcp.auth.clear", EffectClass::Write),
     // ── workspace trust（ADR-125）：profiles／lsp／webhooks／shell 配置信任清单，
     //    四端仅 CUI 提供 ───────────────────────────────────────────────────────
     workspace_trust_surface("trust.grant", EffectClass::Write),

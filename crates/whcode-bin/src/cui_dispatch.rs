@@ -418,6 +418,7 @@ fn llm_command(
     let shell = crate::shell_tool::build_governance(workspace)?;
     // LSP 执行器（P5.3b／ADR-078）：未配置 `.whcode/lsp.json` 为 None；坏配置显式失败。
     let lsp = crate::lsp_tool::build_executor(workspace)?;
+    let mcp_cache = std::sync::Arc::new(whcode_mcp::ToolCatalogCache::new());
     let context = whcode_app::llm::LlmContext {
         // 子代理（z.F.025／FR-749）：CUI 一次进程内同步 join（见 `llm run` 的派发块）。
         subagents: true,
@@ -427,6 +428,7 @@ fn llm_command(
         cancel_dir: &cancel_dir,
         shell,
         lsp,
+        mcp_cache: Some(mcp_cache),
     };
     match command {
         LlmCommand::Run {
@@ -805,29 +807,38 @@ fn context_command(
     Ok((value, human))
 }
 
-/// `mcp trust|untrust|status`（2026-11-28，CWE-829）。
+/// `mcp trust|untrust|status|auth`（2026-11-28／2026-12-29，ADR-145）。
 ///
 /// 工作区 `.whcode/mcp.json` 由仓库作者控制；信任决策写在用户配置目录，不在工作区内。
-/// 该命令只读写信任清单，不加载配置、不启动服务器、不打开数据库。
+/// 信任命令只读写信任清单，不加载配置、不启动服务器、不打开数据库；`auth` 命令读取
+/// 已配置服务器的 OAuth 配置，登录流程不会输出令牌值。
 fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String), WhError> {
     let target = match command {
         McpCommand::Trust { workspace: arg }
         | McpCommand::Untrust { workspace: arg }
-        | McpCommand::Status { workspace: arg } => match arg {
+        | McpCommand::Status { workspace: arg }
+        | McpCommand::AuthLogin { workspace: arg, .. }
+        | McpCommand::AuthStatus { workspace: arg, .. }
+        | McpCommand::AuthClear { workspace: arg, .. } => match arg {
             Some(dir) => PathBuf::from(dir),
             None => workspace.to_path_buf(),
         },
     };
-    // trust 需要工作区存在；untrust/status 允许目标已删除/移动，由信任层按
-    // 词法绝对路径移除旧条目，避免同路径复用后自动信任。
+    // trust／auth login 需要工作区存在；untrust/status/auth status/clear 允许目标已删除或
+    // 移动，由信任层按词法绝对路径移除旧条目，避免同路径复用后自动信任。
     let canonical = match command {
-        McpCommand::Trust { .. } => target.canonicalize().map_err(|err| {
-            WhError::new(
-                ErrorCode::IoError,
-                format!("工作区路径无法规范化：{}：{err}", target.display()),
-            )
-        })?,
-        McpCommand::Untrust { .. } | McpCommand::Status { .. } => target.clone(),
+        McpCommand::Trust { .. } | McpCommand::AuthLogin { .. } => {
+            target.canonicalize().map_err(|err| {
+                WhError::new(
+                    ErrorCode::IoError,
+                    format!("工作区路径无法规范化：{}：{err}", target.display()),
+                )
+            })?
+        }
+        McpCommand::Untrust { .. }
+        | McpCommand::Status { .. }
+        | McpCommand::AuthStatus { .. }
+        | McpCommand::AuthClear { .. } => target.clone(),
     };
     let shown = whcode_platform::paths::display_path(&canonical);
     match command {
@@ -883,7 +894,119 @@ fn mcp_command(command: &McpCommand, workspace: &Path) -> Result<(Value, String)
                 },
             ))
         }
+        McpCommand::AuthLogin { server, .. } => {
+            let (configured, store) = mcp_auth_context(&canonical, server)?;
+            let backend = store.backend_label();
+            let credential = match configured.oauth.as_ref() {
+                Some(whcode_mcp::OAuthConfig::ClientCredentials { .. }) => {
+                    whcode_mcp::ensure_valid_token(
+                        &configured,
+                        &store,
+                        whcode_mcp::DEFAULT_OAUTH_TIMEOUT,
+                        whcode_mcp::oauth_flow::now_ms(),
+                    )?
+                    .ok_or_else(|| WhError::runtime_unavailable("机器凭据 OAuth 未能取得令牌"))?
+                }
+                Some(whcode_mcp::OAuthConfig::AuthorizationCode { .. }) => {
+                    whcode_mcp::authorize_interactive(
+                        &configured,
+                        &store,
+                        whcode_mcp::DEFAULT_OAUTH_TIMEOUT,
+                        whcode_mcp::INTERACTIVE_WAIT_TIMEOUT,
+                        Some(&|url| {
+                            eprintln!("请在浏览器打开以下 URL 完成 MCP OAuth 授权：\n{url}");
+                        }),
+                    )?
+                }
+                None => {
+                    return Err(WhError::invalid_state(format!(
+                        "MCP 服务器 {server} 未配置 oauth"
+                    )));
+                }
+            };
+            Ok((
+                json!({
+                    "server": server,
+                    "authorized": true,
+                    "backend": backend,
+                    "expires_at_ms": credential.expires_at_ms,
+                }),
+                format!("已保存 MCP OAuth 授权：{}（后端 {}）", server, backend),
+            ))
+        }
+        McpCommand::AuthStatus { server, .. } => {
+            let (configured, store) = mcp_auth_context(&canonical, server)?;
+            let backend = store.backend_label();
+            let credential = store.load(&configured)?;
+            let now = whcode_mcp::oauth_flow::now_ms();
+            let has_token = credential.is_some();
+            let expired = credential
+                .as_ref()
+                .is_some_and(|credential| credential.is_expired(now));
+            Ok((
+                json!({
+                    "server": server,
+                    "oauth_configured": true,
+                    "has_token": has_token,
+                    "expired": expired,
+                    "backend": backend,
+                }),
+                if has_token {
+                    format!(
+                        "MCP OAuth 状态：{} 已有令牌（后端 {}，已过期：{}）",
+                        server, backend, expired
+                    )
+                } else {
+                    format!(
+                        "MCP OAuth 状态：{} 尚未授权；运行 `whcode mcp auth login --server {}`",
+                        server, server
+                    )
+                },
+            ))
+        }
+        McpCommand::AuthClear { server, .. } => {
+            let (configured, store) = mcp_auth_context(&canonical, server)?;
+            let removed = store.delete(&configured)?;
+            Ok((
+                json!({
+                    "server": server,
+                    "removed": removed,
+                }),
+                if removed {
+                    format!("已撤销 MCP OAuth 令牌：{}", server)
+                } else {
+                    format!("MCP OAuth 暂无令牌：{}", server)
+                },
+            ))
+        }
     }
+}
+
+/// 读取指定服务器的 OAuth 配置与工作区令牌存储；仅 auth 子命令使用。
+fn mcp_auth_context(
+    workspace: &Path,
+    server_name: &str,
+) -> Result<(whcode_mcp::McpServerConfig, whcode_mcp::TokenStore), WhError> {
+    let canonical = workspace.canonicalize().map_err(|err| {
+        WhError::new(
+            ErrorCode::IoError,
+            format!("工作区路径无法规范化：{}：{err}", workspace.display()),
+        )
+    })?;
+    let config = whcode_mcp::McpConfig::load(&canonical)?
+        .ok_or_else(|| WhError::invalid_state("工作区未配置 .whcode/mcp.json"))?;
+    let configured = config
+        .servers
+        .into_iter()
+        .find(|server| server.name == server_name)
+        .ok_or_else(|| WhError::invalid_state(format!("MCP 服务器不存在：{server_name}")))?;
+    if configured.oauth.is_none() {
+        return Err(WhError::invalid_state(format!(
+            "MCP 服务器 {server_name} 未配置 oauth"
+        )));
+    }
+    let store = whcode_mcp::TokenStore::for_workspace(&canonical, true)?;
+    Ok((configured, store))
 }
 
 /// `trust grant|revoke|status`（ADR-125，2026-12-08）。

@@ -201,6 +201,7 @@ pub fn handle_request_with_llm(
         shell: ctx.shell.clone(),
         lsp: ctx.lsp.clone(),
         subagents: false,
+        mcp_cache: ctx.mcp_cache.clone(),
     });
     let llm = llm_context.as_ref();
     // 认证 + Origin（§10.2、V-110）。

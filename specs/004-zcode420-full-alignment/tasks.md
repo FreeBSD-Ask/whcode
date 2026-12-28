@@ -319,13 +319,17 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   只读 `verify_skill_lock` 已落而分发与锁写入不排期（LIC-013）。
   （任务认知卡：方向＝目录可信；目标＝诊断与入口对齐；判据＝分级＋有界；非目标＝不引入技能市场运行期加载）
 
-- [ ] ZA-019（FR-736—738／785／820）I 域 MCP：stdio 与 HTTP 传输、多服务器握手并行、
+- [x] ZA-019（FR-736—738／785／820）I 域 MCP：stdio 与 HTTP 传输、多服务器握手并行、
   resources 与 instructions、OAuth、双时代版本协商、工具目录异步缓存。**落点**：`whcode-mcp`、`whcode-app::mcp*`。
   **验收形态**：并行握手有界、OAuth 安全审批、缓存失效显式、协议版本矩阵；矩阵更新。
-  **状态（2026-12-27）：部分完成，登记**——z.I.036／038／040 已对齐（Streamable HTTP 含 SSE、
-  resources 与 instructions、四版本协商）；z.I.037 部分（并行握手证据未取得，`[待验证]`）；
-  z.I.039 部分（OAuth PKCE S256 原语就绪，交互流程与令牌持久化待批）；z.I.041 部分
-  （工具目录缓存类型就绪，turn 接线待批）。
+  **状态（2026-12-29）：完成**——并行握手 `run_bounded(servers, io_gate())` 有界并行＋排序＋失败逐条记录
+  （`parallel_handshake_is_bounded_and_sorted`／`parallel_handshake_records_every_failure`，z.I.037 已对齐）；
+  OAuth 授权码与机器凭据完整流程（`whcode-mcp::oauth_flow`：PRM／AS／DCR／PKCE S256／本机回环／令牌交换／401 刷新
+  重试一次）＋令牌存储 OS 凭据库为主文件回退（ADR-145）＋`whcode mcp auth` CLI（z.I.039 CUI 已对齐、
+  TUI／GUI／Web 部分带目标 FR-820）；工具目录缓存装配根跨轮共享（`LlmContext.mcp_cache`，z.I.041 已对齐）；
+  协议版本矩阵四版本（2024-11-05／2025-03-26／2025-06-18／2025-11-25）协商通过（z.I.040 已对齐）。
+  证据见 ZC-019；`ui-matrix check` 与 `whcode4_parity` 通过；CI run 待分支 dispatch 取证回填。
+  残余部分面 z.I.039（TUI／GUI／Web 交互授权入口未接）在矩阵登记目标 FR-820。
   （任务认知卡：方向＝外部工具面；目标＝传输与目录对齐；判据＝协议＋安全＋有界；非目标＝不跳过信任审批）
 
 - [x] ZA-020（FR-820／842）J 域 Hook 与插件：生命周期与 matcher、信任审批、插件市场与运行期加载、

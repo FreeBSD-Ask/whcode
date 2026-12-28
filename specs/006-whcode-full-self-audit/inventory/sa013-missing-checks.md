@@ -1,12 +1,13 @@
-# SA-013 未完成 Check 收敛登记（2026-12-28）
+# SA-013 未完成 Check 收敛登记（2026-12-29）
 
 **背景**：006 自审 SA-013 要求“missing 归零或带到期日”。经逐条复核，以下 13 条 Check 的
 判据未全部满足，不得勾选、不得改判证据态（001 的 Check 517／518／529／555 与 004 独立账本的
 ZC-017—ZC-025）。本登记为其统一到期日与复审触发：**到期日 2027-06-30**（与 ADR 存量豁免
-同批，见 `docs/guides/software-engineering-process.md` G2 段）。**2026-12-28 复核**：004 的
-ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口转 `exercised`，001 的 Check 529 已按
-工具链 Python 禁令收口转 `exercised`（见 §3），当前剩余 5 条
-（001 三条：517／518／555＋004 两条：ZC-019／023）。
+同批，见 `docs/guides/software-engineering-process.md` G2 段）。**2026-12-29 复核**：004 的
+ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口转 `exercised`，
+001 的 Check 529 已按工具链 Python 禁令收口转 `exercised`（见 §3），004 ZC-019（I 域 MCP）已按
+验收形态取证转 `exercised`（并行握手有界＋OAuth 授权码与机器凭据完整流程＋缓存跨轮共享＋四版本
+矩阵，见 §3），当前剩余 4 条（001 三条：517／518／555＋004 一条：ZC-023）。
 
 **规则**：
 
@@ -25,13 +26,12 @@ ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口�
 
 ## 2. 004 独立账本（`specs/004-zcode420-full-alignment/checklist.md`）
 
-以下两条对应 P2 域级任务 ZA-019／023（`specs/004-zcode420-full-alignment/tasks.md`），
+以下一条对应 P2 域级任务 ZA-023（`specs/004-zcode420-full-alignment/tasks.md`），
 各域部分面仍为“部分／缺”并已在矩阵登记目标 FR；逐条补齐前不勾选。ZC-017／018／020／021／022／024／025 已于
-2026-12-28 复核收口转 `exercised`（见 §3）。
+2026-12-28、ZC-019 已于 2026-12-29 复核收口转 `exercised`（见 §3）。
 
 | Check | 域与任务 | 当前未取得 | 责任域 | 到期日 | 复审触发／退出条件 |
 |---|---|---|---|---|---|
-| ZC-019 | I 域 MCP（ZA-019，FR-736—738／785／820） | z.I.037 并行握手证据未取得（`[待验证]`）；z.I.039 OAuth 交互流程与令牌持久化待批；z.I.041 工具目录缓存 turn 接线待批 | mcp／app | 2027-06-30 | 并行握手证据与两项待批实现落地；协议版本矩阵通过；矩阵 I 域收口 |
 | ZC-023 | M 域前端（ZA-023，FR-811—817 等） | z.M.064 并行索引、z.M.108 附件预览、z.M.135 GUI 右键菜单、z.M.074 无边框自绘标题栏待做；z.M.131／132 不排期（LIC-022／023）；z.O.124 远程目录浏览未做 | 四端前端 | 2027-06-30 | M 域 59 面按锚点正反用例通过、`frontend-budget` 通过、桌面无 HTML／WebView；四端状态更新 |
 
 ## 3. 已收口记录（同日）
@@ -78,3 +78,18 @@ ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口�
   z.O.097／101／112／123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；CI run
   `52296262941`（commit `29ee6aec`，分支 dispatch）success；004 missing 3→2，SA-013 剩 5 条
   （001 三条＋004 两条：ZC-019／023）。
+- **004 复核收口续（2026-12-29）**：ZC-019（I 域 MCP）按验收形态取证——并行握手
+  `run_bounded(servers, io_gate())` 有界并行＋排序＋失败逐条记录
+  （`parallel_handshake_is_bounded_and_sorted`（4 个 1000 ms 慢服 < 3.5 s）、
+  `parallel_handshake_records_every_failure`，上游 `connectConfiguredServers` 以 `Promise.all`
+  并建连已在 `local/zcode-src/apps/zcode-cli/packages/adapters/src/mcp/index.ts` 核验）；OAuth
+  授权码与机器凭据完整流程（`whcode-mcp::oauth_flow`：PRM RFC 9728→AS RFC 8414→DCR RFC 7591／
+  固定 client→PKCE S256→本机回环→令牌交换、`ensure_valid_token`、`force_refresh_token` 401 重试
+  一次）＋令牌存储 OS 凭据库为主私有文件回退（`whcode-platform::credentials`、ADR-145）＋
+  `whcode mcp auth login／status／clear`（测试 `authorization_code_flow_stores_token_and_manager_connects`／
+  `client_credentials_token_is_fetched_and_stored`）；缓存装配根跨轮共享（`LlmContext.mcp_cache`，
+  `manager_uses_shared_catalog_cache_and_version_key`）；协议版本矩阵四版本（2024-11-05／2025-03-26／
+  2025-06-18／2025-11-25）协商通过。转 `exercised` 并勾选 ZA-019；残余部分面 z.I.039
+  （TUI／GUI／Web 交互授权入口未接）在矩阵登记目标 FR；矩阵 I 域行已更新（z.I.037／041 四端
+  已对齐、z.I.039 CUI 已对齐／其余部分），`ui-matrix check`（149/89/23）与 `whcode4_parity`（7）
+  通过；004 missing 2→1，SA-013 剩 4 条（001 三条＋004 一条：ZC-023）。CI run 待分支 dispatch 取证回填。

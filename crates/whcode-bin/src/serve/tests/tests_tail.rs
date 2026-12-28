@@ -139,6 +139,7 @@ fn relay_security(steps: Vec<whcode_llm::provider::StubStep>, hold: Duration) ->
             shell: None,
             lsp: None,
             subagents: true,
+            mcp_cache: Arc::new(whcode_mcp::ToolCatalogCache::new()),
         }),
         ..ServeSecurity::loopback()
     }

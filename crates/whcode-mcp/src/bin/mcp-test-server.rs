@@ -1,10 +1,11 @@
 //! 测试夹具：最小 MCP 服务器（仅测试与本地排障用，不是产品代码；ADR-054 §5）。
 //!
-//! 用法：`mcp-test-server <mode>`，mode ∈ {echo, hang, spam}：
+//! 用法：`mcp-test-server <mode>`，mode ∈ {echo, hang, spam, slow}：
 //! - `echo`：initialize/tools/list/tools/call 正常应答（echo_text 回显、big_output
 //!   输出 200 KiB、其他工具 isError=true）；
 //! - `hang`：initialize 正常应答后对一切后续请求不响应（超时看门狗测试）；
-//! - `spam`：tools/call 应答前先写一条通知与一个错误 id 的响应（外来消息容忍测试）。
+//! - `spam`：tools/call 应答前先写一条通知与一个错误 id 的响应（外来消息容忍测试）；
+//! - `slow`：initialize 应答前固定等待 1000 ms（并行握手有界测试）。
 //!
 //! 服务器端只读 stdin 行、写 stdout 行；stdin 关闭即退出（配合客户端优雅关闭）。
 
@@ -41,23 +42,28 @@ fn main() {
             let _ = out.flush();
         }
         let response = match (mode.as_str(), method) {
-            (_, "initialize") => serde_json::json!({
-                "jsonrpc": "2.0", "id": id,
-                "result": {
-                    "protocolVersion": value["params"]["protocolVersion"].clone(),
-                    "capabilities": if mode == "resources" {
-                        serde_json::json!({"resources": {"subscribe": false}})
-                    } else {
-                        serde_json::json!({})
+            (_, "initialize") => {
+                if mode == "slow" {
+                    std::thread::sleep(Duration::from_millis(1000));
+                }
+                serde_json::json!({
+                    "jsonrpc": "2.0", "id": id,
+                    "result": {
+                        "protocolVersion": value["params"]["protocolVersion"].clone(),
+                        "capabilities": if mode == "resources" {
+                            serde_json::json!({"resources": {"subscribe": false}})
+                        } else {
+                            serde_json::json!({})
+                        },
+                        "serverInfo": {"name": format!("test-{mode}"), "version": "0.0.1"},
+                        "instructions": if mode == "resources" {
+                            "使用前先读 a.md（fixture 说明）"
+                        } else {
+                            ""
+                        },
                     },
-                    "serverInfo": {"name": format!("test-{mode}"), "version": "0.0.1"},
-                    "instructions": if mode == "resources" {
-                        "使用前先读 a.md（fixture 说明）"
-                    } else {
-                        ""
-                    },
-                },
-            }),
+                })
+            }
             ("resources", "resources/list") => serde_json::json!({
                 "jsonrpc": "2.0", "id": id,
                 "result": {"resources": [

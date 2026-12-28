@@ -73,6 +73,7 @@ impl ServeSecurity {
                 shell: None,
                 lsp: None,
                 subagents: true,
+                mcp_cache: Arc::new(whcode_mcp::ToolCatalogCache::new()),
             }),
             approvals: Arc::new(ServeApprovals {
                 // 测试装配默认全 allow：既有用例行为不变；需要审批的用例显式注入策略。

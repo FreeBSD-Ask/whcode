@@ -307,7 +307,7 @@ mods = ["client"]
 crate = "whcode-mcp"
 root = "src/lib.rs"
 order = 1
-mods = ["config", "oauth", "protocol"]
+mods = ["config", "oauth", "oauth_flow", "protocol"]
 
 [[layer]]
 crate = "whcode-mcp"
@@ -331,7 +331,7 @@ mods = ["file_association", "fonts", "open", "paths", "process", "sandbox", "ter
 crate = "whcode-platform"
 root = "src/lib.rs"
 order = 2
-mods = ["host", "resources"]
+mods = ["credentials", "host", "resources"]
 
 [[layer]]
 crate = "whcode-runtime"

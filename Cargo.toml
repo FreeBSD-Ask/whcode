@@ -50,6 +50,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", default-features = false, features = ["derive", "std", "help", "usage", "error-context"] }
 thiserror = "2"
+# MCP OAuth 令牌的 Windows 凭据库后端（ADR-145）：仅启用 Windows 原生 store；
+# 非 Windows 平台走显式私有文件回退，不默认引入各桌面密钥环依赖。
+keyring = { version = "4.2.0", default-features = false }
 # 终端 UI 依赖（tasks.md T024、FR-601）。二者均为纯 Rust，无 C/构建期编译器依赖，
 # 因而 **不** 破坏 BSD 交叉检查；ratatui 0.30 的 crossterm 后端（ratatui-crossterm）
 # 即绑定 crossterm 0.29，与本声明同版本，全工作区只解析出一份 crossterm（见 Cargo.lock）。
