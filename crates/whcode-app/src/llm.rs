@@ -1631,14 +1631,8 @@ mod tests {
         };
         let catalogue = model_catalogue(&DefaultPolicy, &actor, &context).expect("目录可读");
         let rendered = format!("{catalogue:?}");
-        assert!(
-            !rendered.contains("sk-test-secret"),
-            "目录不得含密钥：{rendered}"
-        );
-        assert!(
-            !rendered.contains("api.example.com"),
-            "目录不得含端点：{rendered}"
-        );
+        assert!(!rendered.contains("sk-test-secret"), "目录不得含密钥");
+        assert!(!rendered.contains("api.example.com"), "目录不得含端点");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
