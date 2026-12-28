@@ -1065,24 +1065,35 @@ pub(crate) fn share_panel(state: &State) -> Element<'_, Message> {
 }
 
 /// 任务／项目二级顶栏（T465）：项目名 › 当前视图；点项目名返回会话列表。
+/// 二级顶栏三段文本（任务名 · 项目名 · 视图名），与 [`project_subheader`] 同源。
+///
+/// 上游工作区头规（`docs/ui/workspace-header-structure.md`）：任务名作主标题、
+/// 项目名作次级信息。WHCode 把“任务”映射为当前选中会话（`current_session_title`）、
+/// “项目”映射为工作区（`workspace_name`）；无选中会话时任务名回落到新会话占位。
+pub(crate) fn project_subheader_text(state: &State) -> (String, String, String) {
+    (
+        state.current_session_title(),
+        state.workspace_name.clone(),
+        state.texts.resolve(state.view.title_key()).to_string(),
+    )
+}
+
 ///
 /// 只在选中会话且设置面板关闭时出现（与诊断标签同一条件），不占未选会话时的空间。
 pub(crate) fn project_subheader(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     let subtle = control_colors(theme).subtle;
-    let project = button(colored_line(&state.workspace_name, false, FONT_SM, subtle))
+    let (task, project, view) = project_subheader_text(state);
+    let project_button = button(colored_line(&project, false, FONT_SM, subtle))
         .on_press(Message::BackToProject)
         .padding([SP_0_5, SP_1])
         .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     row![
-        project,
+        colored_line(&task, false, FONT_SM, subtle),
+        colored_line("·", false, FONT_SM, subtle),
+        project_button,
         colored_line("›", false, FONT_SM, subtle),
-        colored_line(
-            state.texts.resolve(state.view.title_key()),
-            false,
-            FONT_SM,
-            subtle,
-        ),
+        colored_line(&view, false, FONT_SM, subtle),
     ]
     .spacing(SPF_0_5)
     .align_y(iced::Alignment::Center)

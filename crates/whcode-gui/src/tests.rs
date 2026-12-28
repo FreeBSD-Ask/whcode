@@ -5481,6 +5481,26 @@ fn project_subheader_returns_to_sessions() {
     let _ = view(&state);
 }
 
+/// z.M.110：二级顶栏含任务名（选中会话标题）作主标题、项目名作次级；无选中会话时
+/// 任务名回落新会话占位，不伪造任务名。
+#[test]
+fn project_subheader_shows_task_name_as_primary() {
+    let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    state.selected = Some(0);
+    state.view = ViewId::Chat;
+    state.prepare();
+    let (task, _project, view_name) = project_subheader_text(&state);
+    assert_eq!(task, "测试会话", "任务名取选中会话标题");
+    assert!(!view_name.is_empty(), "视图名非空");
+    // 无选中会话：任务名回落新会话占位，不伪造任务名。
+    state.selected = None;
+    let (task_none, _, _) = project_subheader_text(&state);
+    assert_eq!(task_none, state.texts.resolve("gui.chat.new"));
+    // 二级顶栏在选中会话时确实渲染（含任务名）。
+    let _ = view(&state);
+}
+
 /// z.M.084 测试用：记录 prompt 历史读写的内存存储（可注入读取／写入失败）。
 struct HistoryRecordingStore {
     loaded: Vec<String>,
