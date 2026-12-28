@@ -110,7 +110,10 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   platform-verification.yml 新增 `contract-tests` job 显式枚举契约与 E2E 目标；缺口登记见
   `tests/contract/README.md`）；REC-004 模块级已落地（`max_public_methods_per_file = 24`＋
   17 crate 全量 `[[layer]]` 分层登记 57 条，缺登记／向上引用即失败）；工程类 REC 全部落地，
-  ZRC-009 已勾选；CI 未运行按 ADR-037 登记缺口。证据见 ZRC-009。
+  ZRC-009 已勾选；2026-12-28 CI 已运行：run 52205074451 platform-verification success（含新增
+  `contract-tests` job 161435652169，九个契约/E2E 目标与 `e2e-scenarios --list` 全绿）、
+  run 52205074276 codeql success、`code-scanning` 0 条 open 告警，CI 未运行缺口按 ADR-037 关闭。
+  证据见 ZRC-009。
   （任务认知卡：方向＝让工程约束机器执行；目标＝可重复判定；判据＝门禁与负向用例；非目标＝不引入新工具链）
 
 - [x] ZR-010（FR-809）004 重开处置批次：只承接已批准的 004 重开建议；按 004 的账本流程改
@@ -139,6 +142,8 @@ description: “005 任务账本：ZCode 4.2.0 源码级深度研判与建议”
   证据路径可定位；未取得项登记。
   **状态（2026-12-27）：收口**——全量门禁与 005 交叉引用核对通过；CHANGELOG 增 REC-001 四端消费与
   ZR-010 补登条目，`docs/guides/ui-design.md` §13 同步 `design_tokens` 单一事实源与当前刻度；
-  未取得项登记：CI 未运行（ADR-037），ZR-007／ZR-009 未勾（其 ZRC-007／ZRC-009 记未完成面：
-  独立用量面板与配额、REC-004 模块级与 REC-005／REC-010）；证据见 ZRC-012。
+  未取得项登记：2026-12-28 CI 已运行（run 52205074451 platform-verification success，含
+  `contract-tests` job 161435652169；run 52205074276 codeql success；`code-scanning` 0 条 open），
+  CI 未运行缺口按 ADR-037 关闭；ZR-007 未勾（其 ZRC-007 记未完成面：独立用量面板与配额）；
+  证据见 ZRC-012。
   （任务认知卡：方向＝收口而不是继续扩面；目标＝账本与证据一致；判据＝全门禁绿；非目标＝不新增范围）

@@ -22,7 +22,9 @@
 - 平台矩阵 job 以 `cargo test --locked --workspace -- --skip extreme_scale` 覆盖全部契约目标；
 - `.github/workflows/platform-verification.yml` 另有独立 `contract-tests` job，显式枚举全部
   契约目标与六个 E2E 场景（`e2e-scenarios --list` 先校验注册漂移），契约层失败即红、可单步定位；
-- 缺口登记（按 ADR-037）：①推送后 CI 未实际运行前不得据本地绿推断通过；
+- 缺口登记（按 ADR-037）：①推送后 CI 未实际运行前不得据本地绿推断通过——2026-12-28 已运行
+  `platform-verification` run 52205074451（`contract-tests` job 161435652169 success，6m7s；
+  `e2e-scenarios --list` 与九个契约/E2E 目标全绿），本缺口关闭；
 - BSD/ARM64 通道在 `platform` job 用 `cargo test --locked --workspace --exclude whcode-gui
   --exclude whcode-bin` 交叉检查，`contract-tests` job 依赖 Windows 工具链，仅作 Windows 验收；
 - `--ignored` 稳定性实验（`writer_stress`／`query_plan`／`memory_limit`）不在此路径，

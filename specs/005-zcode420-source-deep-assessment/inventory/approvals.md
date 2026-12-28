@@ -377,3 +377,19 @@
 ## 批准不等于已交付
 
 批准只授权启动 P1 批次；每条 REC 的交付以对应 ZRC 的 `exercised` 证据为准，未达标即回退。
+
+## CI 证据回填（2026-12-28，关闭 ADR-037“CI 未运行”缺口）
+
+- **触发**：用户批准“推送并等待 CI 证据”；本地 HEAD `47db6ca6` 与 `origin/main` 一致，全部 REC 提交
+  （`cb9d3e6e`／`d71733c2`／`57a0b46f`／`2d67a2b1`）均在祖先链中。
+- **platform-verification**：run `52205074451` success（`headSha=47db6ca6`）。其中新增
+  `contract-tests` job `161435652169` success（6m7s）：步骤“端到端场景清单校验（`e2e-scenarios --list`）”
+  与“契约与 E2E 测试（显式目标枚举）”全绿，日志确认九个契约/E2E 目标全通过（含六个 E2E 场景目标
+  `e2e_session_lifecycle`／`e2e_tool_approval`／`e2e_compaction`／`e2e_fork`／`e2e_steer`／
+  `e2e_projection`），无 ignored 目标。其余 platform 通道（windows／windows-arm64／freebsd／openbsd／
+  dragonfly）、supply-chain、measurements 亦全绿。
+- **codeql**：run `52205074276` success（`headSha=47db6ca6`）。
+- **code-scanning 复核**：`whcode-xtask code-scanning` 输出“Code Scanning：0 条 open 告警
+  （FreeBSD-Ask/whcode）”。
+- **结论**：ADR-037 的“CI 未运行”缺口关闭，ZRC-009／ZRC-012 的证据以 CI 为准；005 剩余唯一未勾任务
+  为 ZR-007（独立用量面板与配额，ZRC-007 记 present）。

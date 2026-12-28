@@ -30,8 +30,10 @@
   登记缺口：CI 未运行、BSD/ARM64 交叉检查排除、`--ignored` 稳定性实验不在路径）；REC-004 模块级已落地
   （`max_public_methods_per_file = 24` 每文件公开函数上限＋17 crate 全量 `[[layer]]` 分层登记 57 条，
   缺登记／重复登记／向上引用即失败；单测 3 项；实跑“OK（17 crate、6000 行上限、24 公开函数上限、
-  24 每文件公开函数上限、57 条分层登记、4 条豁免）”）；工程类 REC 全部落地，本 Check 勾选；CI 未运行按
-  ADR-037 登记缺口
+  24 每文件公开函数上限、57 条分层登记、4 条豁免）”）；工程类 REC 全部落地，本 Check 勾选；2026-12-28
+  CI 已取得（run 52205074451 platform-verification success，含新增 `contract-tests` job 161435652169
+  success 6m7s——`e2e-scenarios --list` 与九个契约/E2E 目标全绿；run 52205074276 codeql success；
+  `code-scanning` 复核 0 条 open 告警），“CI 未运行”缺口已按 ADR-037 关闭
 - [x] ZRC-010: [exercised] 已批准的 004 重开建议落地；004 三门禁与 `ui-matrix check` 通过；未批准面保持原状；每面有批准记录（来源：Task ZR-010，FR-809）——2026-12-27 取得：补登六面（z.L.058／z.P.107／z.M.137／z.B.013／z.M.138／z.K.126）入 004 矩阵（149 行／596 格）；LIC-016—LIC-019 与 ZA-041／ZC-041 落地；候选重开 z.M.117 改有意差异、z.N.093／z.O.098 维持；`ui-matrix check`（surfaces=149 licenses=19）、`whcode4_parity` 与 004 三门禁通过
 - [x] ZRC-011: [exercised] 已批准的公理或平台边界提案有 ADR；`adr-limits` 与 `coherence --phase pre` 通过；未批准提案不改公理（来源：Task ZR-011，FR-809）——`docs/adr/ADR-142-axiom-platform-boundary-register.md`：登记五项候选（C1—C5）与触发条件，不修订任何公理与铁律；`adr-limits` 通过（新 ADR 80 份合规）、`docs-style`／`eol` 无违规、`coherence --phase pre --spec 005` 无反例
-- [x] ZRC-012: [exercised] 全量门禁与证据归档完成；`coherence end --strict` 通过；CHANGELOG 与指南同步；未取得项登记（来源：Task ZR-012，FR-809）——2026-12-27 取得：`counts`／`traceability`（001／004／005）、`coherence end --strict`（反例 0）、`docs-style`、`eol`、`fmt`、`clippy --workspace -D warnings`、`test --workspace --skip extreme_scale` 通过；CHANGELOG 增 REC-001 四端消费与 ZR-010 补登条目，`docs/guides/ui-design.md` §13 同步；未取得项登记：CI 未运行（ADR-037）、ZR-007／ZR-009 未完成面见 ZRC-007／ZRC-009
+- [x] ZRC-012: [exercised] 全量门禁与证据归档完成；`coherence end --strict` 通过；CHANGELOG 与指南同步；未取得项登记（来源：Task ZR-012，FR-809）——2026-12-27 取得：`counts`／`traceability`（001／004／005）、`coherence end --strict`（反例 0）、`docs-style`、`eol`、`fmt`、`clippy --workspace -D warnings`、`test --workspace --skip extreme_scale` 通过；CHANGELOG 增 REC-001 四端消费与 ZR-010 补登条目，`docs/guides/ui-design.md` §13 同步；2026-12-28 取得 CI：run 52205074451 platform-verification success（含 `contract-tests` job 161435652169：REC-005 的 `e2e-scenarios --list` 与九个契约/E2E 目标全绿）、run 52205074276 codeql success、`code-scanning` 0 条 open 告警；CI 未运行缺口已按 ADR-037 关闭；剩余面 ZR-007（见 ZRC-007，仍 present 未完成）
