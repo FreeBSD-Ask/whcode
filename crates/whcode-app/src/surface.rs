@@ -1918,6 +1918,30 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 差异视图命令面（z.B.009／FR-817）：CUI 以命令提供折叠 unified diff；TUI／GUI／Web
+    // 走 `view.diff` 视图面，故该命令面对这三端排除（命令输出面）。
+    SurfaceEntry {
+        id: "session.diff",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session diff --session --expand",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CommandOutputOnly,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CommandOutputOnly,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CommandOutputOnly,
+            },
+        ],
+    },
     // 文件前像恢复（T289／FR-776／ADR-068）：破坏族——预览→确认→审计；
     // CUI 写面已交付；Web 随 T391 接线（预览→确认两段式）；TUI/GUI 随 T392/T393。
     SurfaceEntry {

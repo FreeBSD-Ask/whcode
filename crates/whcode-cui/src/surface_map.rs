@@ -37,6 +37,9 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::PermissionMode { .. } => "session.permission_mode",
             SessionCommand::Goal { .. } => "session.goal",
             SessionCommand::Rewind { .. } => "session.rewind",
+            // 差异视图命令面（z.B.009／FR-817）：CUI 折叠 unified diff，与 TUI／GUI／Web
+            // 的 `view.diff` 同口径（`converge_differences` + `diff_fold`）。
+            SessionCommand::Diff { .. } => "session.diff",
             // 编辑入口（T464／FR-834）：只给回退计划，权限与面同 session.rewind。
             SessionCommand::Edit { .. } => "session.rewind",
             SessionCommand::Restore { .. } => "session.restore",
@@ -229,6 +232,12 @@ mod tests {
                     session: "S".into(),
                     dry_run: false,
                     yes: false,
+                },
+            },
+            Command::Session {
+                command: SessionCommand::Diff {
+                    session: "S".into(),
+                    expand: false,
                 },
             },
             llm_run(),

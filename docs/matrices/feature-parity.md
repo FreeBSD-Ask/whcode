@@ -103,6 +103,7 @@ T190：新增证书库设置两行）。
 | `session.share` | Command | Read | 已实现 | 已排除 | 已实现 | 已实现 | FR-752；本机脱敏导出，TUI 按 cli_local_admin 排除；CUI／GUI／Web 均为预检→令牌导出两段式（T474），导出到工作区内相对路径且不覆盖 |
 | `session.fork` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-769／ADR-065；T391 Web、T392 TUI、T393 GUI OpMode（ADR-056 批 4 白名单） |
 | `session.rewind` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-775／ADR-068；T392 TUI 键位、T393 GUI OpMode |
+| `session.diff` | Command | Read | 已实现 | 已排除 | 已排除 | 已排除 | FR-817／T446；CUI 命令面折叠差异，TUI／GUI／Web 走 view.diff（command_output_only） |
 | `session.restore` | Command | Destructive | 已实现 | 已实现 | 已实现 | 已实现 | FR-776／ADR-068；T391 Web／T392 TUI／T393 GUI 预览→确认 |
 | `session.plan` | Command | Write | 已实现 | 已实现 | 已实现 | 已实现 | FR-774／ADR-067；T392 TUI on/off、T393 GUI OpMode |
 | `session.permission_mode` | Command | Write | 已实现 | 已实现 | 已排除 | 已实现 | T442／FR-813／ADR-064 修订；TUI K 键、Web `/api/permission-mode` 已接，GUI 按 cli_local_admin 排除 |

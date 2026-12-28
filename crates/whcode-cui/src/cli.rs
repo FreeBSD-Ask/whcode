@@ -599,6 +599,16 @@ pub enum SessionCommand {
         #[arg(long)]
         to_seq: i64,
     },
+    /// 差异视图（z.B.009／FR-817）：折叠 unified diff，与 TUI `ViewId::Diff`／Web `/api/diff`
+    /// 同口径（`converge_differences` + `diff_fold`，默认折叠、行文本二次脱敏）。
+    Diff {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 展开全部上下文行（缺省折叠）。
+        #[arg(long)]
+        expand: bool,
+    },
     /// 切换计划模式（软引导：只影响引导段，不阻止工具调用；FR-774）。
     Plan {
         /// 会话 ID。
@@ -1389,5 +1399,29 @@ mod tests {
             "缺参数必须拒绝"
         );
         assert!(parse(["whcode"]).is_err(), "缺子命令必须拒绝");
+    }
+
+    /// z.B.009／FR-817：`session diff` 解析，`--expand` 可选（缺省折叠）。
+    #[test]
+    fn session_diff_parses_with_optional_expand() {
+        let cli = parse(["whcode", "session", "diff", "--session", "S-1"]).expect("session diff");
+        let Command::Session {
+            command: SessionCommand::Diff { session, expand },
+        } = cli.command
+        else {
+            panic!("应为 diff");
+        };
+        assert_eq!(session, "S-1");
+        assert!(!expand, "缺省折叠");
+
+        let cli =
+            parse(["whcode", "session", "diff", "--session", "S-1", "--expand"]).expect("expand");
+        let Command::Session {
+            command: SessionCommand::Diff { expand, .. },
+        } = cli.command
+        else {
+            panic!("应为 diff");
+        };
+        assert!(expand, "--expand 展开");
     }
 }

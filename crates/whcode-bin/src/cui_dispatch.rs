@@ -349,6 +349,21 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
     }
 }
 
+/// 差异渲染行转文本（z.B.009／FR-817）：与 TUI `ViewId::Diff` 的 `render_lines` 同口径——
+/// 变更行 `{marker}{text}`，折叠行提示“…”＋行数与说明。
+fn diff_view_lines(rows: &[whcode_app::diff_fold::DiffRenderRow]) -> Vec<String> {
+    rows.iter()
+        .map(|row| match row {
+            whcode_app::diff_fold::DiffRenderRow::Line { marker, text } => {
+                format!("{marker}{text}")
+            }
+            whcode_app::diff_fold::DiffRenderRow::Folded(count) => {
+                format!("… {count} 行上下文已折叠（diff 数据未变，可展开查看）")
+            }
+        })
+        .collect()
+}
+
 /// 走错入口的兜底（`serve`/`doctor` 在登记表 CUI 端为已实现，主入口已处理）：
 /// 语义是“入口装配错误”而非“该端不提供”，故保持 `invalid_state`，
 /// 不与 `not_supported`（退出码 55）混用。
@@ -2334,6 +2349,27 @@ fn session_command(
                 line.to_string(),
             ))
         }
+        SessionCommand::Diff { session, expand } => {
+            // 差异视图（z.B.009／FR-817）：与 TUI `ViewId::Diff`／Web `/api/diff` 同口径——
+            // `converge_differences` + `diff_fold`（默认折叠、行文本二次脱敏）。
+            let conn = open_db(workspace, config)?;
+            let view = whcode_app::overview::converge_differences(&conn, policy, actor, session)?;
+            let rows = whcode_app::diff_fold::fold_diff_lines(&view.differences, *expand);
+            let lines = diff_view_lines(&rows);
+            Ok((
+                json!({
+                    "session": session,
+                    "task_count": view.task_count,
+                    "pass_count": view.pass_count,
+                    "fail_count": view.fail_count,
+                    "not_tested_count": view.not_tested_count,
+                    "truncated": view.truncated,
+                    "expanded": expand,
+                    "rows": lines.len(),
+                }),
+                lines.join("\n"),
+            ))
+        }
         SessionCommand::Plan { session, off } => {
             // 计划模式（T287／FR-774／ADR-067）：用户即决策者，不经审批；仍落事件。
             let conn = open_db(workspace, config)?;
@@ -3287,8 +3323,8 @@ impl whcode_app::approval::ApprovalAnswerer for CuiApprovals {
 #[cfg(test)]
 mod tests {
     use super::{
-        CONTEXT_DISPLAY_BUDGET, config_for, dispatch_code, execute, human_event_lines,
-        map_answer_input, not_supported, open_db,
+        CONTEXT_DISPLAY_BUDGET, config_for, diff_view_lines, dispatch_code, execute,
+        human_event_lines, map_answer_input, not_supported, open_db,
     };
     use std::path::PathBuf;
     use whcode_app::surface::{self, FrontendId};
@@ -3617,6 +3653,84 @@ mod tests {
         )
         .expect_err("回退到末尾是空操作");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+    }
+
+    /// z.B.009／FR-817：`session diff` 渲染与 TUI `ViewId::Diff` 同口径（折叠提示＋行文本二次脱敏）。
+    #[test]
+    fn diff_view_lines_matches_diff_fold_rendering() {
+        use whcode_app::diff_fold::{DiffRenderRow, fold_diff_lines};
+        use whcode_app::view_source::DiffLine;
+        let lines = vec![
+            DiffLine {
+                marker: '-',
+                text: "old token=abc".to_string(),
+            },
+            DiffLine {
+                marker: '+',
+                text: "new password=hunter2".to_string(),
+            },
+        ];
+        let rendered = diff_view_lines(&fold_diff_lines(&lines, false));
+        assert_eq!(
+            rendered,
+            vec![
+                "-old token=***".to_string(),
+                "+new password=***".to_string()
+            ],
+            "变更行保留、行文本二次脱敏"
+        );
+        let folded = diff_view_lines(&[DiffRenderRow::Folded(4)]);
+        assert!(folded[0].contains("已折叠"), "折叠行提示同口径：{folded:?}");
+    }
+
+    /// z.B.009／FR-817：`session diff` 分发返回差异视图 JSON 与人类行；无任务时为空差异。
+    #[test]
+    fn session_diff_dispatch_reports_empty_difference_view() {
+        let workspace = temp_workspace("diff");
+        let create = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "差异会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("创建会话");
+        let id = create.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+        let out = execute(
+            &Command::Session {
+                command: SessionCommand::Diff {
+                    session: id.clone(),
+                    expand: false,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("差异视图");
+        assert_eq!(out.0["session"], id.as_str());
+        assert_eq!(out.0["task_count"], 0, "无任务");
+        assert_eq!(out.0["expanded"], false);
+        assert_eq!(out.0["rows"], 0, "无差异行");
+        assert!(out.1.is_empty(), "无差异行时人类输出为空：{:?}", out.1);
+
+        let expanded = execute(
+            &Command::Session {
+                command: SessionCommand::Diff {
+                    session: id,
+                    expand: true,
+                },
+            },
+            &workspace,
+            &whcode_domain::i18n::I18n::default(),
+        )
+        .expect("展开差异视图");
+        assert_eq!(expanded.0["expanded"], true);
     }
 
     /// 会话内容检索（P3.3／ADR-076）：消息正文关键词、大小写不敏感、片段有界。
