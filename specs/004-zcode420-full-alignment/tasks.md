@@ -328,7 +328,7 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
   重试一次）＋令牌存储 OS 凭据库为主文件回退（ADR-145）＋`whcode mcp auth` CLI（z.I.039 CUI 已对齐、
   TUI／GUI／Web 部分带目标 FR-820）；工具目录缓存装配根跨轮共享（`LlmContext.mcp_cache`，z.I.041 已对齐）；
   协议版本矩阵四版本（2024-11-05／2025-03-26／2025-06-18／2025-11-25）协商通过（z.I.040 已对齐）。
-  证据见 ZC-019；`ui-matrix check` 与 `whcode4_parity` 通过；CI run 待分支 dispatch 取证回填。
+  证据见 ZC-019；`ui-matrix check` 与 `whcode4_parity` 通过；CI run `52359035963`（commit `1dd6bdbf`，分支 dispatch）success。
   残余部分面 z.I.039（TUI／GUI／Web 交互授权入口未接）在矩阵登记目标 FR-820。
   （任务认知卡：方向＝外部工具面；目标＝传输与目录对齐；判据＝协议＋安全＋有界；非目标＝不跳过信任审批）
 

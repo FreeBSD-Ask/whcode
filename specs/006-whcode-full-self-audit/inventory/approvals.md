@@ -119,8 +119,7 @@
   （`LlmContext.mcp_cache`、`manager_uses_shared_catalog_cache_and_version_key`）；协议版本矩阵四版本
   协商通过。转 `exercised` 并勾选 ZA-019；残余部分面 z.I.039（TUI／GUI／Web 交互授权入口未接）
   在矩阵登记目标 FR；`ui-matrix check`（149/89/23）与 `whcode4_parity`（7）通过；004 missing 2→1，
-  `sa013-missing-checks.md` 剩 4 条（001 三条：517／518／555＋004 一条：ZC-023）。CI run 待分支
-  dispatch 取证回填。
+  `sa013-missing-checks.md` 剩 4 条（001 三条：517／518／555＋004 一条：ZC-023）。CI run `52359035963`（commit `1dd6bdbf`，分支 dispatch）success。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、

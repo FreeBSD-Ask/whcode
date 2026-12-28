@@ -194,7 +194,7 @@
   `manager_uses_shared_catalog_cache_and_version_key`）、四版本协议矩阵协商通过；矩阵 I 域行更新
   （z.I.037／041 四端已对齐、z.I.039 CUI 已对齐／TUI-GUI-Web 部分带目标 FR-820）；转 `exercised`
   并勾选 ZA-019；004 missing 2→1，SA-013 剩 4 条（001 三条：517／518／555＋004 一条：ZC-023）；
-  `ui-matrix check`（149/89/23）与 `whcode4_parity`（7）通过；CI run 待分支 dispatch 取证回填。
+  `ui-matrix check`（149/89/23）与 `whcode4_parity`（7）通过；CI run `52359035963`（commit `1dd6bdbf`，分支 dispatch）success。
 
 ## 7. SA-010 工作流拆分（2026-12-28 已落地）
 

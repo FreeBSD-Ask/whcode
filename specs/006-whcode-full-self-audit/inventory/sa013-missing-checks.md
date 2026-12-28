@@ -92,4 +92,4 @@ ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口�
   2025-06-18／2025-11-25）协商通过。转 `exercised` 并勾选 ZA-019；残余部分面 z.I.039
   （TUI／GUI／Web 交互授权入口未接）在矩阵登记目标 FR；矩阵 I 域行已更新（z.I.037／041 四端
   已对齐、z.I.039 CUI 已对齐／其余部分），`ui-matrix check`（149/89/23）与 `whcode4_parity`（7）
-  通过；004 missing 2→1，SA-013 剩 4 条（001 三条＋004 一条：ZC-023）。CI run 待分支 dispatch 取证回填。
+  通过；004 missing 2→1，SA-013 剩 4 条（001 三条＋004 一条：ZC-023）。CI run `52359035963`（commit `1dd6bdbf`，分支 dispatch）success。
