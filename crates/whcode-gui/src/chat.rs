@@ -1247,6 +1247,29 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
         }
     }
+    // z.M.082／FR-811：`#` 会话 mention 选择器——只把会话标题插入输入框，
+    // 不切换会话、不发模型；候选来自已加载会话清单（`all_sessions`），
+    // 按标题/ID 过滤且最多 8 项（空标题以 ID 兜底）。
+    if let Some(query) = session_mention_query(&state.chat_input).map(str::to_string) {
+        let candidates = session_mention_candidates(state, &query);
+        if !candidates.is_empty() {
+            let mut chips: Vec<Element<'_, Message>> = Vec::new();
+            for (title, id) in candidates {
+                let name = if title.trim().is_empty() { id } else { title };
+                let label = format!("#{name}");
+                chips.push(
+                    button(rich_line(&label, false, FONT_SM))
+                        .on_press(Message::SessionMentionPick(name))
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        })
+                        .into(),
+                );
+            }
+            composer_column = composer_column.push(row(chips).spacing(SPF_1_5));
+        }
+    }
     // z.M.083／FR-815：`/` 候选目录——命令（本地集，带本地化描述）／技能（与 `$` 面板同源，
     // 带描述）／子代理（内置代理名只读展示，不发明 mention 协议）；空 query 按三组顺序展示，
     // 有 query 按前缀过滤；命令全量有界、技能与子代理各 ≤8 项。

@@ -369,6 +369,47 @@ pub(crate) fn apply_skill_mention(input: &mut String, name: &str) {
     input.push(' ');
 }
 
+/// `#` 会话 mention 查询（z.M.082／FR-811）：取输入末尾 token；以 `#` 开头时返回其后的前缀。
+pub(crate) fn session_mention_query(input: &str) -> Option<&str> {
+    input.split_whitespace().last()?.strip_prefix('#')
+}
+
+/// 按前缀过滤会话候选（标题或 ID，大小写不敏感；最多 8 项）。返回 `(标题, ID)`；
+/// 候选来自已加载的会话清单（`all_sessions`），空 query 列最近 8 条。
+pub(crate) fn session_mention_candidates(state: &State, query: &str) -> Vec<(String, String)> {
+    let lower = query.to_lowercase();
+    state
+        .all_sessions
+        .iter()
+        .filter(|row| {
+            lower.is_empty()
+                || row.title.to_lowercase().contains(&lower)
+                || row.id.to_lowercase().contains(&lower)
+        })
+        .take(8)
+        .map(|row| (row.title.clone(), row.id.clone()))
+        .collect()
+}
+
+/// 把输入末尾的 `#query` 替换为 `#标题 `；末尾没有 mention 时追加（不误改历史 `#`）。
+pub(crate) fn apply_session_mention(input: &mut String, title: &str) {
+    let mention = format!("#{title}");
+    if let Some(pos) = input.rfind('#') {
+        let tail = &input[pos + 1..];
+        if !tail.contains(char::is_whitespace) {
+            input.truncate(pos);
+            input.push_str(&mention);
+            input.push(' ');
+            return;
+        }
+    }
+    if !input.is_empty() && !input.ends_with(' ') {
+        input.push(' ');
+    }
+    input.push_str(&mention);
+    input.push(' ');
+}
+
 /// 编辑提交（T464／FR-834）：先按编辑计划回退到目标轮次之前，再重发新文本。
 ///
 /// 回退失败不发送、不勾销编辑态；回退成功后清空编辑态并复用普通发送。

@@ -1093,6 +1093,8 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),
+        // z.M.082／FR-811：`#` 会话 mention 选择——把末尾 `#query` 替换为 `#标题 `。
+        Message::SessionMentionPick(title) => apply_session_mention(&mut state.chat_input, &title),
         // z.M.083／FR-815：`/` 候选选择——命令补成 `/name ` 待用户回车执行；
         // 技能走现有 `$name ` mention 语义（与 `$` 面板等价，不新增 `/skill` 协议）。
         Message::SlashPick(name) => state.chat_input = format!("/{name} "),

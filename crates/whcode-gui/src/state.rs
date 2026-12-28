@@ -166,6 +166,8 @@ pub(crate) enum Message {
     OpenLink(String),
     /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
     SkillMentionPick(String),
+    /// `#` 会话 mention 选择（z.M.082／FR-811）：把末尾 `#query` 替换为 `#标题 `。
+    SessionMentionPick(String),
     /// `/` 候选目录选命令（z.M.083／FR-815）：输入框替换为 `/name `（等用户补参数或回车执行）。
     SlashPick(String),
     /// `/` 候选目录选技能（z.M.083／FR-820）：输入框替换为 `$name `（与 `$` 面板同等 mention 语义）。
