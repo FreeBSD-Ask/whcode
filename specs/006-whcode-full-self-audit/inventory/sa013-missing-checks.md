@@ -4,10 +4,9 @@
 判据未全部满足，不得勾选、不得改判证据态（001 的 Check 517／518／529／555 与 004 独立账本的
 ZC-017—ZC-025）。本登记为其统一到期日与复审触发：**到期日 2027-06-30**（与 ADR 存量豁免
 同批，见 `docs/guides/software-engineering-process.md` G2 段）。**2026-12-28 复核**：004 的
-ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercised`，001 的 Check 529 已按
-工具链 Python 禁令收口转 `exercised`，004 的 ZC-021 已按 K 域验收形态取证收口转 `exercised`（见 §3），
-当前剩余 6 条
-（001 三条：517／518／555＋004 三条：ZC-019／023／025）。
+ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口转 `exercised`，001 的 Check 529 已按
+工具链 Python 禁令收口转 `exercised`（见 §3），当前剩余 5 条
+（001 三条：517／518／555＋004 两条：ZC-019／023）。
 
 **规则**：
 
@@ -26,15 +25,14 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
 
 ## 2. 004 独立账本（`specs/004-zcode420-full-alignment/checklist.md`）
 
-以下三条对应 P2 域级任务 ZA-019／023／025（`specs/004-zcode420-full-alignment/tasks.md`），
-各域部分面仍为“部分／缺”并已在矩阵登记目标 FR；逐条补齐前不勾选。ZC-017／018／020／022／021／024 已于
+以下两条对应 P2 域级任务 ZA-019／023（`specs/004-zcode420-full-alignment/tasks.md`），
+各域部分面仍为“部分／缺”并已在矩阵登记目标 FR；逐条补齐前不勾选。ZC-017／018／020／021／022／024／025 已于
 2026-12-28 复核收口转 `exercised`（见 §3）。
 
 | Check | 域与任务 | 当前未取得 | 责任域 | 到期日 | 复审触发／退出条件 |
 |---|---|---|---|---|---|
 | ZC-019 | I 域 MCP（ZA-019，FR-736—738／785／820） | z.I.037 并行握手证据未取得（`[待验证]`）；z.I.039 OAuth 交互流程与令牌持久化待批；z.I.041 工具目录缓存 turn 接线待批 | mcp／app | 2027-06-30 | 并行握手证据与两项待批实现落地；协议版本矩阵通过；矩阵 I 域收口 |
 | ZC-023 | M 域前端（ZA-023，FR-811—817 等） | z.M.064 并行索引、z.M.108 附件预览、z.M.135 GUI 右键菜单、z.M.074 无边框自绘标题栏待做；z.M.131／132 不排期（LIC-022／023）；z.O.124 远程目录浏览未做 | 四端前端 | 2027-06-30 | M 域 59 面按锚点正反用例通过、`frontend-budget` 通过、桌面无 HTML／WebView；四端状态更新 |
-| ZC-025 | O 域远程协作（ZA-025，FR-611／821／822／837／844／847） | z.O.097／099／101／112／123 部分（SSH `serve --ssh` 延后、分享与自动化主视图骨架等）；z.O.124 缺（远程目录浏览 GUI／Web）；自动化幂等审计待确认 | ssh／app／Web | 2027-06-30 | 分享脱敏自校验、五态恢复、自动化幂等审计落地；远控差异有批准记录；矩阵 O 域收口 |
 
 ## 3. 已收口记录（同日）
 
@@ -68,3 +66,15 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
   配额缺数据显式（`local_usage_snapshot_without_anchor_is_empty_and_quota_is_explicitly_absent`）
   均已由测试取证并满足，转 `exercised` 并勾选 ZA-021；残余部分面 z.K.048／051／114／123／124 在矩阵
   登记目标 FR；004 missing 4→3，SA-013 剩余 6 条（001 三条＋004 三条）。
+- **004 复核收口续（2026-12-28）**：ZC-025（O 域远程协作）按验收形态复核——分享脱敏自校验
+  （`share_bundle_redacts_secrets_and_self_verifies` 的 sha256 覆盖与凭据／令牌不入包）、五态恢复
+  （`state_codes_are_stable_and_only_connected_is_online`／
+  `automatic_recovery_exhausts_with_real_attempt_count`／`success_resets_and_manual_retry_restarts_from_zero`）、
+  自动化幂等审计（`tick_is_idempotent_per_slot_and_key_is_stable`／
+  `run_due_executes_once_per_slot_across_reloads`／
+  `claim_due_consumes_slot_without_advancing_attempts_and_returns_spec`／
+  `complete_due_records_outcome_persists_failure_disable`）、远控差异或批准记录（z.O.098／100／119，
+  LIC-005／010／011）均已由测试取证并满足，转 `exercised` 并勾选 ZA-025；残余部分面
+  z.O.097／101／112／123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；CI run
+  `52296262941`（commit `29ee6aec`，分支 dispatch）success；004 missing 3→2，SA-013 剩 5 条
+  （001 三条＋004 两条：ZC-019／023）。

@@ -95,6 +95,18 @@
   123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；CI run `52296262941`
   （commit `29ee6aec`，分支 dispatch）success；004 missing 4→3，`sa013-missing-checks.md` 剩 6 条
   （001 三条＋004 三条）。
+- **SA-013 复核收口续（2026-12-28）**：ZC-025（O 域远程协作）按验收形态复核——分享脱敏自校验
+  （`share_bundle_redacts_secrets_and_self_verifies` 的 sha256 覆盖与凭据／令牌不入包）、五态恢复
+  （`state_codes_are_stable_and_only_connected_is_online`／
+  `automatic_recovery_exhausts_with_real_attempt_count`／`success_resets_and_manual_retry_restarts_from_zero`）、
+  自动化幂等审计（`tick_is_idempotent_per_slot_and_key_is_stable`／
+  `run_due_executes_once_per_slot_across_reloads`／
+  `claim_due_consumes_slot_without_advancing_attempts_and_returns_spec`／
+  `complete_due_records_outcome_persists_failure_disable`）、远控差异或批准记录（z.O.098／100／119，
+  LIC-005／010／011）均已由测试取证并满足，转 `exercised` 并勾选 ZA-025；残余部分面
+  z.O.097／101／112／123／124 在矩阵登记目标 FR；`ui-matrix check` 与 `whcode4_parity` 通过；
+  CI run `52296262941`（commit `29ee6aec`，分支 dispatch）success；004 missing 3→2，
+  `sa013-missing-checks.md` 剩 5 条（001 三条＋004 两条：ZC-019／023）。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、
