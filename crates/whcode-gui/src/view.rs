@@ -119,6 +119,8 @@ pub fn run_with_automation(
                 state.font_scale = preferences.font_scale;
                 set_font_scale_percent(preferences.font_scale);
             }
+            // z.M.084／FR-811：prompt 历史随工作区持久化，启动读一次；损坏显式提示、不阻断启动。
+            state.load_prompt_history();
             state.fonts_source = fonts_shared.clone();
             state.hooks_source = hooks_shared.clone();
             state.automation_source = automation_shared.clone();

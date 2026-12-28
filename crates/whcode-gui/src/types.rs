@@ -966,6 +966,25 @@ pub trait SettingsStore {
     ///
     /// 目录不可写或写入失败时返回 [`WhError`]。
     fn save(&self, preferences: &UiPreferences) -> Result<(), WhError>;
+    /// 读取 composer prompt 历史（z.M.084／FR-811）：文件缺失返回空（正确的空），
+    /// 损坏、超限或版本不支持返回可操作错误；读路径不去重，条数上限由调用方裁决。
+    /// 默认实现按未接入处理（返回空）。
+    ///
+    /// # Errors
+    ///
+    /// 文件不可读、超过上限、版本不支持或解析失败时返回 [`WhError`]。
+    fn load_prompt_history(&self) -> Result<Vec<String>, WhError> {
+        Ok(Vec::new())
+    }
+    /// 保存 composer prompt 历史（原子替换；失败必须可见）。默认实现按未接入处理。
+    ///
+    /// # Errors
+    ///
+    /// 目录不可写、超过上限或写入失败时返回 [`WhError`]。
+    fn save_prompt_history(&self, entries: &[String]) -> Result<(), WhError> {
+        let _ = entries;
+        Ok(())
+    }
 }
 
 /// 字体安装状态摘要（T445：只读、可发现；不触发安装副作用）。

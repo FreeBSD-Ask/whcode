@@ -423,6 +423,15 @@ pub(crate) struct State {
     chat_catalogue_error: Option<String>,
     /// 对话视图：提示词输入。
     pub(crate) chat_input: String,
+    /// composer prompt 历史（z.M.084／FR-811）：有界 30 条，与 Web localStorage 同口径；
+    /// 连续重复（trim 后相同）不追加，读路径不去重。
+    pub(crate) prompt_history: Vec<String>,
+    /// 历史浏览游标（`None` = 未浏览，正在编辑原草稿）。
+    pub(crate) prompt_history_index: Option<usize>,
+    /// 进入浏览前的原草稿（下翻越过末条时恢复）。
+    pub(crate) prompt_history_draft: String,
+    /// turn 提交时的提示词快照（z.M.084：成功完成后才写入历史，失败不污染）。
+    pub(crate) pending_prompt_history: Option<String>,
     /// 草稿归属会话（T442）：切换会话时据此保存／恢复，避免把 A 的草稿写给 B。
     draft_owner: Option<String>,
     /// 上次已持久化的草稿内容；与当前输入相同则跳过写入（避免每次切换都留审计）。
@@ -782,6 +791,10 @@ impl State {
             chat_catalogue,
             chat_catalogue_error,
             chat_input: String::new(),
+            prompt_history: Vec::new(),
+            prompt_history_index: None,
+            prompt_history_draft: String::new(),
+            pending_prompt_history: None,
             draft_owner: None,
             draft_saved: None,
             draft_active: false,
@@ -1339,6 +1352,37 @@ impl State {
         self.font_scale = UiPreferences::clamp_font_scale(scale);
         set_font_scale_percent(self.font_scale);
         self.save_preferences();
+    }
+
+    /// 载入 composer prompt 历史（z.M.084／FR-811）：条数上限 30（保留最近 30 条，
+    /// 读路径不去重）；读取失败显式记入 `op_feedback`，历史按空处理、不阻断启动。
+    pub(crate) fn load_prompt_history(&mut self) {
+        let Some(store) = self.settings.clone() else {
+            return;
+        };
+        match store.load_prompt_history() {
+            Ok(mut entries) => {
+                if entries.len() > PROMPT_HISTORY_LIMIT {
+                    let drop = entries.len() - PROMPT_HISTORY_LIMIT;
+                    entries.drain(0..drop);
+                }
+                self.prompt_history = entries;
+            }
+            Err(err) => {
+                self.op_feedback = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+            }
+        }
+    }
+
+    /// 持久化 composer prompt 历史（z.M.084）：写入失败显式落 `chat_last`（不静默）；
+    /// 存储未接入时只保留内存态。
+    pub(crate) fn save_prompt_history(&mut self) {
+        let Some(store) = self.settings.clone() else {
+            return;
+        };
+        if let Err(err) = store.save_prompt_history(&self.prompt_history) {
+            self.chat_last = Some(format!("{}: {err}", self.texts.resolve("gui.op.error")));
+        }
     }
 
     /// 查询字体安装状态（T445；只读，不触发安装）。

@@ -56,6 +56,8 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 match result {
                     Ok(summary) => {
                         state.chat_last = Some(summary);
+                        // z.M.084／FR-811：成功完成才把提交时提示词写入历史。
+                        commit_prompt_history(state);
                         // 附件一次性消费（T463）：成功后清空 Composer 附件列表。
                         state.attachments.clear();
                         state.attachment_feedback = None;
@@ -67,6 +69,8 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                         }
                     }
                     Err(err) => {
+                        // z.M.084：失败不写入历史，丢弃提交时快照。
+                        state.pending_prompt_history = None;
                         state.chat_last =
                             Some(format!("{}: {err}", state.texts.resolve("gui.chat.error")));
                     }
@@ -147,6 +151,10 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 let len = state.palette_visible().len();
                 state.palette.selected =
                     palette::moved_selection(state.palette.selected, delta, len);
+            } else {
+                // z.M.084／FR-811：面板未开时 ↑/↓ 归 composer prompt 历史（门控在
+                // `prompt_history_move`：仅对话视图、空闲、空输入或浏览态才接管）。
+                let _ = prompt_history_move(state, delta);
             }
             return Task::none();
         }

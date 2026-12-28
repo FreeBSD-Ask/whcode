@@ -19,24 +19,40 @@ use whcode_platform::paths;
 /// 偏好文件读取上限（字节；正常文件远小于此）。
 pub const UI_SETTINGS_MAX_BYTES: u64 = 16 * 1024;
 
+/// prompt 历史文件读取上限（字节；30 条提示词远小于此）。
+pub const PROMPT_HISTORY_MAX_BYTES: u64 = 16 * 1024;
+
+/// prompt 历史条目上限（与 Web localStorage 同口径：有界 30 条）。
+pub const PROMPT_HISTORY_MAX_ENTRIES: usize = 30;
+
 /// 偏好文件版本（结构变化时递增；未知版本按解析错误拒绝）。
 const UI_SETTINGS_VERSION: u32 = 1;
+
+/// prompt 历史文件版本（结构变化时递增；未知版本按解析错误拒绝）。
+const PROMPT_HISTORY_VERSION: u32 = 1;
 
 fn settings_err(context: &str, err: impl std::fmt::Display) -> WhError {
     WhError::new(ErrorCode::InvalidState, format!("界面偏好{context}：{err}"))
 }
 
+fn history_err(context: &str, err: impl std::fmt::Display) -> WhError {
+    WhError::new(ErrorCode::InvalidState, format!("提示历史{context}：{err}"))
+}
+
 /// 工作区界面偏好存储。
 pub struct WorkspaceSettingsStore {
     path: PathBuf,
+    history_path: PathBuf,
 }
 
 impl WorkspaceSettingsStore {
     /// 以工作区根构造（文件位于配置目录）。
     #[must_use]
     pub fn new(workspace_root: &Path) -> Self {
+        let dir = paths::workspace_config_dir(workspace_root);
         Self {
-            path: paths::workspace_config_dir(workspace_root).join("ui.json"),
+            path: dir.join("ui.json"),
+            history_path: dir.join("prompt-history.json"),
         }
     }
 }
@@ -126,6 +142,71 @@ impl SettingsStore for WorkspaceSettingsStore {
         std::fs::write(&temporary, serialized.as_bytes())
             .map_err(|err| settings_err("写入失败", err))?;
         std::fs::rename(&temporary, &self.path).map_err(|err| settings_err("替换失败", err))
+    }
+
+    fn load_prompt_history(&self) -> Result<Vec<String>, WhError> {
+        let metadata = match std::fs::metadata(&self.history_path) {
+            Ok(metadata) => metadata,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(err) => return Err(history_err("读取失败", err)),
+        };
+        if metadata.len() > PROMPT_HISTORY_MAX_BYTES {
+            return Err(history_err(
+                "超过上限",
+                format!("{} 字节 > {PROMPT_HISTORY_MAX_BYTES}", metadata.len()),
+            ));
+        }
+        let raw = std::fs::read_to_string(&self.history_path)
+            .map_err(|err| history_err("读取失败", err))?;
+        let value: serde_json::Value =
+            serde_json::from_str(&raw).map_err(|err| history_err("解析失败", err))?;
+        let version = value
+            .get("version")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(0);
+        if version != u64::from(PROMPT_HISTORY_VERSION) {
+            return Err(history_err(
+                "版本不支持",
+                format!("{version}（期望 {PROMPT_HISTORY_VERSION}）"),
+            ));
+        }
+        let entries = value
+            .get("entries")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| history_err("损坏", "entries 必须是字符串数组"))?;
+        let mut out = Vec::with_capacity(entries.len());
+        for entry in entries {
+            let Some(text) = entry.as_str() else {
+                return Err(history_err("损坏", "entries 必须是字符串数组"));
+            };
+            out.push(text.to_string());
+        }
+        Ok(out)
+    }
+
+    fn save_prompt_history(&self, entries: &[String]) -> Result<(), WhError> {
+        if entries.len() > PROMPT_HISTORY_MAX_ENTRIES {
+            return Err(history_err(
+                "条目过多",
+                format!("{} > {PROMPT_HISTORY_MAX_ENTRIES}", entries.len()),
+            ));
+        }
+        if let Some(parent) = self.history_path.parent() {
+            std::fs::create_dir_all(parent).map_err(|err| history_err("创建目录失败", err))?;
+        }
+        let value = serde_json::json!({
+            "version": PROMPT_HISTORY_VERSION,
+            "entries": entries,
+        });
+        let serialized =
+            serde_json::to_string_pretty(&value).map_err(|err| history_err("序列化失败", err))?;
+        if serialized.len() as u64 > PROMPT_HISTORY_MAX_BYTES {
+            return Err(history_err("超过上限", "序列化结果超过 16 KiB"));
+        }
+        let temporary = self.history_path.with_extension("json.tmp");
+        std::fs::write(&temporary, serialized.as_bytes())
+            .map_err(|err| history_err("写入失败", err))?;
+        std::fs::rename(&temporary, &self.history_path).map_err(|err| history_err("替换失败", err))
     }
 }
 
@@ -259,6 +340,52 @@ mod tests {
         let oversized = "x".repeat(UI_SETTINGS_MAX_BYTES as usize + 1);
         std::fs::write(&path, oversized.as_bytes()).expect("写超限");
         assert!(store.load().is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// z.M.084：prompt 历史文件缺失为空、往返保真（读路径不去重）、
+    /// 损坏／版本不支持／非字符串／超限与条目过多都显式报错。
+    #[test]
+    fn prompt_history_roundtrip_and_rejects_invalid() {
+        let dir = temp_workspace("prompt-history");
+        let store = WorkspaceSettingsStore::new(&dir);
+        assert!(
+            store.load_prompt_history().expect("缺失为空").is_empty(),
+            "文件缺失返回正确的空"
+        );
+        let entries = vec!["A".to_string(), "A".to_string(), "B".to_string()];
+        store.save_prompt_history(&entries).expect("保存");
+        assert_eq!(
+            store.load_prompt_history().expect("读回"),
+            entries,
+            "读路径不去重，原顺序保留"
+        );
+
+        // 偏好与提示历史互不外溢：保存历史不改 ui.json 读取结果。
+        assert_eq!(store.load().expect("偏好仍默认"), UiPreferences::default());
+
+        let path = paths::workspace_config_dir(&dir).join("prompt-history.json");
+        std::fs::write(&path, b"{ not json").expect("写损坏");
+        assert!(store.load_prompt_history().is_err(), "损坏必须显式报错");
+
+        std::fs::write(&path, br#"{"version":99,"entries":[]}"#).expect("写未知版本");
+        assert!(store.load_prompt_history().is_err(), "未知版本必须显式报错");
+
+        std::fs::write(&path, br#"{"version":1,"entries":[1]}"#).expect("写非字符串");
+        assert!(store.load_prompt_history().is_err(), "非字符串必须显式报错");
+
+        let oversized = "x".repeat(PROMPT_HISTORY_MAX_BYTES as usize + 1);
+        std::fs::write(&path, oversized.as_bytes()).expect("写超限");
+        assert!(store.load_prompt_history().is_err(), "超限必须显式报错");
+
+        let too_many: Vec<String> = (0..=PROMPT_HISTORY_MAX_ENTRIES)
+            .map(|index| format!("prompt-{index}"))
+            .collect();
+        assert!(
+            store.save_prompt_history(&too_many).is_err(),
+            "超过 30 条必须显式拒绝"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

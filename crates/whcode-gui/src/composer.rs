@@ -7,8 +7,87 @@ use iced::futures::StreamExt;
 use iced::futures::channel::mpsc;
 use iced::futures::channel::oneshot;
 use whcode_app::commands::FrontendCommand;
+use whcode_app::view_source::ViewId;
 use whcode_domain::WhError;
 use whcode_domain::time::now_ms;
+
+/// composer prompt 历史条数上限（z.M.084／FR-811；与 Web `localStorage` 同口径）。
+pub(crate) const PROMPT_HISTORY_LIMIT: usize = 30;
+
+/// 追加一条 prompt 历史（z.M.084／FR-811）：trim 后为空不追加；与末条 trim 后相同不追加
+/// （只过滤连续重复，非连续重复保留）；超过上限丢最旧；追加即落盘。
+pub(crate) fn prompt_history_push(state: &mut State, text: &str) {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return;
+    }
+    if state.prompt_history.last().map(String::as_str) == Some(trimmed) {
+        return;
+    }
+    state.prompt_history.push(trimmed.to_string());
+    if state.prompt_history.len() > PROMPT_HISTORY_LIMIT {
+        let drop = state.prompt_history.len() - PROMPT_HISTORY_LIMIT;
+        state.prompt_history.drain(0..drop);
+    }
+    state.save_prompt_history();
+}
+
+/// `↑/↓` 历史导航（z.M.084／FR-811）：仅对话视图、非运行态、未开面板，且空输入或已处于
+/// 浏览态时接管（不破坏非空草稿的光标导航）。`delta < 0` 上翻到更早条目，`delta > 0`
+/// 下翻，越过末条恢复进入浏览前的原草稿并退出浏览态。返回 `true` 表示按键已被消费。
+pub(crate) fn prompt_history_move(state: &mut State, delta: i32) -> bool {
+    if state.view != ViewId::Chat || state.panels_open || state.palette.open || state.turn_running {
+        return false;
+    }
+    let browsing = state.prompt_history_index.is_some();
+    if !browsing && !state.chat_input.trim().is_empty() {
+        return false;
+    }
+    if state.prompt_history.is_empty() {
+        return false;
+    }
+    if delta < 0 {
+        match state.prompt_history_index {
+            None => {
+                state.prompt_history_draft = std::mem::take(&mut state.chat_input);
+                state.prompt_history_index = Some(state.prompt_history.len() - 1);
+            }
+            Some(index) if index > 0 => state.prompt_history_index = Some(index - 1),
+            Some(_) => {}
+        }
+    } else if let Some(index) = state.prompt_history_index {
+        if index + 1 < state.prompt_history.len() {
+            state.prompt_history_index = Some(index + 1);
+        } else {
+            state.prompt_history_index = None;
+            state.chat_input = std::mem::take(&mut state.prompt_history_draft);
+            return true;
+        }
+    } else {
+        return false;
+    }
+    if let Some(index) = state.prompt_history_index {
+        state.chat_input = state.prompt_history[index].clone();
+    }
+    true
+}
+
+/// 提交时退出浏览态并记录快照（z.M.084）：成功完成后由 [`commit_prompt_history`]
+/// 写入历史，失败不污染（与上游“发送失败不新增历史”同口径）。
+pub(crate) fn begin_prompt_history(state: &mut State, prompt: &str) {
+    state.prompt_history_index = None;
+    state.prompt_history_draft.clear();
+    state.pending_prompt_history = Some(prompt.to_string());
+}
+
+/// turn 成功完成后的历史收口（z.M.084）：写入提交时快照并复位浏览态。
+pub(crate) fn commit_prompt_history(state: &mut State) {
+    if let Some(prompt) = state.pending_prompt_history.take() {
+        prompt_history_push(state, &prompt);
+    }
+    state.prompt_history_index = None;
+    state.prompt_history_draft.clear();
+}
 
 /// 进度经有界通道 `try_send` 送达（满即丢弃——进度是有损信号）；完成消息经 oneshot
 /// 保证送达。执行期间 `turn_running` 冻结其余交互。
@@ -291,12 +370,15 @@ pub(crate) fn steer_from_input(state: &mut State) {
         state.chat_last = Some(state.texts.resolve("gui.palette.busy").to_string());
         return;
     };
+    let queued = handle.len();
     match handle.send(&text) {
         Ok(()) => {
             state.chat_input.clear();
+            state.prompt_history_index = None;
+            prompt_history_push(state, &text);
             state.chat_last = Some(format!(
                 "已投喂（队列 {}/{}，将在下一步生效）",
-                handle.len(),
+                queued,
                 whcode_app::turn::STEER_QUEUE_CAPACITY
             ));
         }
@@ -468,6 +550,8 @@ pub(crate) fn chat_submit(state: &mut State) -> Task<Message> {
         .filter(|value| !value.is_empty())
         .map(str::to_string);
     let prompt = std::mem::take(&mut state.chat_input);
+    // z.M.084／FR-811：提交成功完成后才写入历史（失败不污染），并退出历史浏览态。
+    begin_prompt_history(state, &prompt);
     // 草稿已转为正式提示：清空持久化草稿（保留 draft_owner，后续输入继续归属本会话）。
     state.save_draft();
     state.active_turn_session = state.selected_session();

@@ -5286,3 +5286,235 @@ fn project_subheader_returns_to_sessions() {
     assert_eq!(state.view, ViewId::Sessions);
     let _ = view(&state);
 }
+
+/// z.M.084 测试用：记录 prompt 历史读写的内存存储（可注入读取／写入失败）。
+struct HistoryRecordingStore {
+    loaded: Vec<String>,
+    fail_load: bool,
+    fail_save: bool,
+    saved: std::cell::RefCell<Vec<Vec<String>>>,
+}
+
+impl SettingsStore for HistoryRecordingStore {
+    fn load(&self) -> Result<UiPreferences, WhError> {
+        Ok(UiPreferences::default())
+    }
+    fn save(&self, _preferences: &UiPreferences) -> Result<(), WhError> {
+        Ok(())
+    }
+    fn load_prompt_history(&self) -> Result<Vec<String>, WhError> {
+        if self.fail_load {
+            return Err(WhError::invalid_state("历史读取失败"));
+        }
+        Ok(self.loaded.clone())
+    }
+    fn save_prompt_history(&self, entries: &[String]) -> Result<(), WhError> {
+        if self.fail_save {
+            return Err(WhError::invalid_state("历史写入失败"));
+        }
+        self.saved.borrow_mut().push(entries.to_vec());
+        Ok(())
+    }
+}
+
+fn history_store(loaded: Vec<String>) -> Rc<HistoryRecordingStore> {
+    Rc::new(HistoryRecordingStore {
+        loaded,
+        fail_load: false,
+        fail_save: false,
+        saved: std::cell::RefCell::new(Vec::new()),
+    })
+}
+
+/// z.M.084／FR-811：连续重复（trim 后相同）不追加、非连续重复保留、空串忽略、
+/// 上限 30 条丢最旧；每次实际追加即落盘。
+#[test]
+fn prompt_history_push_dedupes_consecutive_bounds_and_persists() {
+    let mut state = interactive_state(false);
+    let store = history_store(Vec::new());
+    state.settings = Some(store.clone());
+
+    prompt_history_push(&mut state, "  A  ");
+    prompt_history_push(&mut state, "A");
+    prompt_history_push(&mut state, "   ");
+    prompt_history_push(&mut state, "B");
+    prompt_history_push(&mut state, "A");
+    assert_eq!(
+        state.prompt_history,
+        vec!["A".to_string(), "B".to_string(), "A".to_string()],
+        "连续重复跳过、空串忽略、非连续重复保留"
+    );
+    assert_eq!(
+        store.saved.borrow().last().map(Vec::as_slice),
+        Some(["A".to_string(), "B".to_string(), "A".to_string()].as_slice()),
+        "追加后落盘内容与内存一致"
+    );
+
+    let before = store.saved.borrow().len();
+    prompt_history_push(&mut state, "A");
+    assert_eq!(store.saved.borrow().len(), before, "连续重复不追加也不写盘");
+
+    for index in 0..40 {
+        prompt_history_push(&mut state, &format!("P{index}"));
+    }
+    assert_eq!(
+        state.prompt_history.len(),
+        PROMPT_HISTORY_LIMIT,
+        "有界 30 条"
+    );
+    assert_eq!(state.prompt_history[0], "P10", "超过上限丢最旧");
+    assert_eq!(state.prompt_history[29], "P39");
+    assert_eq!(
+        store.saved.borrow().last().map(Vec::len),
+        Some(PROMPT_HISTORY_LIMIT),
+        "落盘同受 30 条上限约束"
+    );
+}
+
+/// z.M.084／FR-811：↑ 上翻、↓ 下翻、顶部不越界、越过末条恢复进入浏览前的原草稿；
+/// 非空草稿不接管 ↑/↓（不破坏光标导航）；面板打开或非对话视图不接管。
+#[test]
+fn prompt_history_navigation_browses_and_restores_draft() {
+    let mut state = interactive_state(false);
+    state.prompt_history = vec!["first".to_string(), "second".to_string()];
+
+    // 非空草稿：不接管。
+    assert_eq!(state.chat_input, "提示词");
+    assert!(!prompt_history_move(&mut state, -1), "非空草稿不接管 ↑");
+    assert!(!prompt_history_move(&mut state, 1), "非空草稿不接管 ↓");
+    assert_eq!(state.chat_input, "提示词");
+    assert!(state.prompt_history_index.is_none());
+
+    // 空输入：↑ 进入最近一条。
+    state.chat_input = "   ".to_string();
+    assert!(prompt_history_move(&mut state, -1));
+    assert_eq!(state.chat_input, "second");
+    assert_eq!(state.prompt_history_index, Some(1));
+    assert!(prompt_history_move(&mut state, -1));
+    assert_eq!(state.chat_input, "first");
+    assert!(prompt_history_move(&mut state, -1), "顶部仍消费按键");
+    assert_eq!(state.chat_input, "first", "顶部不越界");
+    assert_eq!(state.prompt_history_index, Some(0));
+    // 下翻回到较新条目，再越过末条恢复原草稿。
+    assert!(prompt_history_move(&mut state, 1));
+    assert_eq!(state.chat_input, "second");
+    assert!(prompt_history_move(&mut state, 1));
+    assert_eq!(state.chat_input, "   ", "越过末条恢复原草稿");
+    assert!(state.prompt_history_index.is_none(), "恢复后退回非浏览态");
+
+    // 空历史：不接管。
+    state.prompt_history.clear();
+    state.chat_input.clear();
+    assert!(!prompt_history_move(&mut state, -1));
+
+    // 非对话视图或面板打开：不接管。
+    state.prompt_history = vec!["only".to_string()];
+    state.view = ViewId::Sessions;
+    assert!(!prompt_history_move(&mut state, -1));
+    state.view = ViewId::Chat;
+    state.panels_open = true;
+    assert!(!prompt_history_move(&mut state, -1));
+    state.panels_open = false;
+    assert!(prompt_history_move(&mut state, -1), "回到对话视图后接管");
+    assert_eq!(state.chat_input, "only");
+}
+
+/// z.M.084／FR-811：PaletteMove 在面板未开时路由到历史导航；面板打开时仍归面板导航。
+#[test]
+fn prompt_history_arrow_routes_via_palette_move_when_closed() {
+    let mut state = interactive_state(false);
+    state.prompt_history = vec!["old".to_string()];
+    state.chat_input.clear();
+    let _ = update(&mut state, Message::PaletteMove(-1));
+    assert_eq!(state.chat_input, "old", "面板未开时 ↑ 进历史");
+    let _ = update(&mut state, Message::PaletteMove(1));
+    assert_eq!(state.chat_input, "", "↓ 越过末条恢复空草稿");
+
+    state.palette.open = true;
+    let _ = update(&mut state, Message::PaletteMove(-1));
+    assert_eq!(state.chat_input, "", "面板打开时 ↑ 不改输入");
+}
+
+/// z.M.084／FR-811：turn 成功完成才写入历史（失败丢弃快照），浏览态在提交时复位；
+/// steer 成功同样入历史。
+#[test]
+fn prompt_history_commits_only_on_successful_turn() {
+    let mut state = interactive_state(false);
+    let store = history_store(Vec::new());
+    state.settings = Some(store.clone());
+    state.chat_input = "  hello  ".to_string();
+    let _ = update(&mut state, Message::ChatSubmit);
+    assert!(state.turn_running, "提交进入运行态");
+    assert_eq!(
+        state.pending_prompt_history.as_deref(),
+        Some("  hello  "),
+        "提交时记录快照"
+    );
+    assert!(state.prompt_history.is_empty(), "完成前不写入历史");
+    let _ = update(&mut state, Message::ChatDone(Ok("done".to_string())));
+    assert_eq!(
+        state.prompt_history,
+        vec!["hello".to_string()],
+        "成功完成写入 trim 后正文"
+    );
+    assert!(state.pending_prompt_history.is_none());
+    assert_eq!(store.saved.borrow().len(), 1, "写入后落盘");
+
+    let mut state = interactive_state(true);
+    let store = history_store(Vec::new());
+    state.settings = Some(store.clone());
+    state.chat_input = "will-fail".to_string();
+    let _ = update(&mut state, Message::ChatSubmit);
+    assert!(state.pending_prompt_history.is_some());
+    let _ = update(
+        &mut state,
+        Message::ChatDone(Err(WhError::invalid_state("失败"))),
+    );
+    assert!(state.prompt_history.is_empty(), "失败不写入历史");
+    assert!(state.pending_prompt_history.is_none(), "失败丢弃快照");
+    assert!(store.saved.borrow().is_empty(), "失败不写盘");
+
+    // steer 成功入历史（与 Web 同口径）。
+    let mut state = interactive_state(false);
+    state.turn_running = true;
+    let steer = whcode_app::turn::SteerHandle::new();
+    state.steer = Some(steer);
+    state.chat_input = "  steer me ".to_string();
+    let _ = update(&mut state, Message::ChatSubmit);
+    assert_eq!(state.prompt_history, vec!["steer me".to_string()]);
+    assert!(state.chat_input.is_empty(), "投喂成功清空输入");
+}
+
+/// z.M.084／FR-811：启动加载保留最近 30 条；读取失败显式记 `op_feedback` 且历史为空；
+/// 写入失败显式落 `chat_last`（不静默）。
+#[test]
+fn prompt_history_load_bounds_and_failures_are_visible() {
+    let mut state = interactive_state(false);
+    let loaded: Vec<String> = (0..35).map(|index| format!("H{index}")).collect();
+    let store = history_store(loaded);
+    state.settings = Some(store.clone());
+    state.load_prompt_history();
+    assert_eq!(state.prompt_history.len(), PROMPT_HISTORY_LIMIT);
+    assert_eq!(state.prompt_history[0], "H5", "保留最近 30 条");
+    assert_eq!(state.prompt_history[29], "H34");
+
+    let failing = Rc::new(HistoryRecordingStore {
+        loaded: Vec::new(),
+        fail_load: true,
+        fail_save: true,
+        saved: std::cell::RefCell::new(Vec::new()),
+    });
+    let mut fresh = interactive_state(false);
+    fresh.settings = Some(failing);
+    fresh.load_prompt_history();
+    assert!(fresh.op_feedback.is_some(), "读取失败显式提示");
+    assert!(fresh.prompt_history.is_empty(), "读取失败按空处理");
+    prompt_history_push(&mut fresh, "x");
+    assert!(
+        fresh
+            .chat_last
+            .as_deref()
+            .is_some_and(|line| line.contains("历史写入失败")),
+        "写入失败显式落 chat_last"
+    );
+}
