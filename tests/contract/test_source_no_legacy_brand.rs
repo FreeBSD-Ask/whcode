@@ -32,6 +32,21 @@ const NEEDLE_SPEC_DIR: &str = concat!("004-zc", "ode420-full-alignment");
 /// 基线矩阵文档产物路径的反引号形式（出现在生成注释里）。
 const NEEDLE_MATRIX_DOC_QUOTED: &str = concat!("`zc", "ode4-ui-parity.md`");
 
+/// 技能发现根兼容目录（上游工作区目录名）：改名会改变发现行为。
+const NEEDLE_SKILL_ROOT: &str = concat!(".z", "code");
+/// 技能发现根注记里的上游技能文档路径（研究来源，不是产品依赖）。
+const NEEDLE_SKILL_CLI_DOC: &str = concat!("apps/z", "code-cli/docs/usage/08-skills.md");
+/// z.H.033 发现根测试名（含兼容目录名）。
+const NEEDLE_SKILL_TEST_NAME: &str = concat!(
+    "scan_discovers_z",
+    "code_and_agents_roots_with_z",
+    "code_priority"
+);
+/// z.H.033 发现根测试夹具描述（验证兼容目录优先序）。
+const NEEDLE_SKILL_FIXTURE_DESC: &str = concat!("来自 z", "code");
+/// z.H.033 发现根测试夹具写入消息。
+const NEEDLE_SKILL_FIXTURE_WRITE: &str = concat!("写 z", "code");
+
 /// 行级豁免：`(相对路径, 行内特征子串, 理由)`。特征子串须在文件中逐字出现，
 /// 豁免只覆盖包含该子串的行，不豁免整文件；理由缺失或子串未命中时测试失败。
 const ALLOWLIST: &[(&str, &str, &str)] = &[
@@ -64,6 +79,31 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "crates/whcode-dev/src/bin/xtask/ledger.rs",
         NEEDLE_SPEC_DIR,
         "004 规格目录标识：`specs/` 下的既有目录名，`--spec` 解析与全部账本引用依赖它，改名会破坏门禁",
+    ),
+    (
+        "crates/whcode-app/src/skills.rs",
+        NEEDLE_SKILL_ROOT,
+        "技能发现根兼容目录（上游工作区目录）：字面量是真实目录名，改名会改变发现行为",
+    ),
+    (
+        "crates/whcode-app/src/skills.rs",
+        NEEDLE_SKILL_CLI_DOC,
+        "上游技能目录契约文档路径（研究来源注记），不是产品依赖",
+    ),
+    (
+        "crates/whcode-app/src/skills.rs",
+        NEEDLE_SKILL_TEST_NAME,
+        "z.H.033 发现根测试名（含兼容目录名）",
+    ),
+    (
+        "crates/whcode-app/src/skills.rs",
+        NEEDLE_SKILL_FIXTURE_DESC,
+        "z.H.033 发现根测试夹具描述（验证兼容目录优先序）",
+    ),
+    (
+        "crates/whcode-app/src/skills.rs",
+        NEEDLE_SKILL_FIXTURE_WRITE,
+        "z.H.033 发现根测试夹具写入消息",
     ),
 ];
 
