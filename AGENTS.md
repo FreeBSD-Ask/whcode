@@ -331,7 +331,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
   `owner/repo@<40 位十六进制 SHA> # vX.Y.Z`；禁止 `@main`、`@master`、`@vN` 等可移动引用。
 - `.github/scripts/action-versions.json` 是唯一事实源（版本 + SHA + 复核日期）；
   `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions` 在每次 CI 离线校验
-  （T457 迁移自 `check-actions.py`），`platform-verification.yml` 的 `action-audit` job 每周
+  （T457 迁移自 `check-actions.py`），`platform-verification-scheduled.yml` 的 `action-audit` job 每周
   （schedule）用 `check-actions --online` 联网复核上游最新版本。
 - 升级流程：`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions --update`
   刷新清单 → 同步工作流引用与版本注释 → 离线门禁通过 → 提交。例外必须走 ADR，
@@ -343,7 +343,7 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 
 - `security/code-scanning` 必须**时刻保持 0 条 open 告警**。
   推送后必须运行 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning`
-  复核（Rust 入口；Python 版仅在迁移对照期保留）；`platform-verification.yml` 的
+  复核（Rust 入口；Python 版仅在迁移对照期保留）；`platform-verification-scheduled.yml` 的
   `code-scanning` job 在每周 schedule 与手动触发时复核。查询被阻塞（无凭据/无网络/无
   分析）时写“阻塞”并停下，不得跳过、不得以本地推断冒充通过（ADR-037）。
 - **分析配置（2026-11-28 用户指令，advanced setup）**：Code Scanning 由仓库自管工作流

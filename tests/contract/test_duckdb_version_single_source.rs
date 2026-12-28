@@ -59,6 +59,7 @@ fn duckdb_version_is_single_source() {
 
     for workflow in [
         ".github/workflows/platform-verification.yml",
+        ".github/workflows/platform-verification-scheduled.yml",
         ".github/workflows/build-release.yml",
         ".github/workflows/a2-diagnosis.yml",
     ] {

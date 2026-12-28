@@ -27,15 +27,16 @@ ADR 修改判据）。
 | FreeBSD 硬门禁 | 同工作流 `platform-freebsd` job | success（ADR-013 修订） |
 | ARM64 构建交付 | `build-release.yml` 的 `release/arm64` lane | success（不入验收，ADR-043／074） |
 | FreeBSD 构建交付（发布包，ADR-083） | `build-release.yml` 的 `package-freebsd` job（tag／手动触发） | success（不入验收）；首个实跑证据待回填（Check 464） |
-| 五平台证据 | `platform-verification.yml` 全 job | success 或按登记 skipped（NetBSD 仅证据） |
+| 平台证据 | `platform-verification.yml` 全 job（`platform` 五平台矩阵、`contract-tests`、`measurements`、`supply-chain`、`docs-gates`）与 `platform-verification-scheduled.yml` 的 NetBSD 专项 | success 或按登记 skipped（NetBSD 仅证据） |
 
 **已知间歇项**：A2（FreeBSD `whcode-bin` 测试二进制退出路径 SIGSEGV）仍 open（monitoring）；
 红时按 `docs/guides/long-line-plan.md` A2 行判读并重跑，不得改写门禁语义。
 
-**证据节奏（ADR-082，2026-11-16）**：矩阵只随**代码推送**产生证据；纯文档推送跑
-`docs-gates` 十项门禁；`extreme_scale`（1M 事件）与 NetBSD 由每周 schedule／手动 dispatch
-专项覆盖。核对发布提交时必须确认该提交含代码改动并引用其 run 号；**被取消的运行不是绿**，
-不得作为证据。
+**证据节奏（ADR-082，2026-11-16；2026-12-28 随 SA-010 拆为双工作流）**：矩阵只随**代码推送**产生证据；
+纯文档推送跑 `docs-gates` 十项门禁；`extreme_scale`（1M 事件）与 NetBSD 由
+`platform-verification-scheduled.yml` 的每周 schedule／手动 dispatch 专项覆盖（性能预算与桌面型测试
+由同一工作流的手动 dispatch 输入触发）。核对发布提交时必须确认该提交含代码改动并引用其 run 号；
+**被取消的运行不是绿**，不得作为证据。
 
 ## 3. 交付物与安装验证
 

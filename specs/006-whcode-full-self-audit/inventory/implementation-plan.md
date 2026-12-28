@@ -150,11 +150,20 @@
   python3 不满足“CI 不安装 Python”，517／518／555 有未取得项）；004 的 ZC-017—ZC-025
   （G—O 域，独立账本 missing 9）。
 
-## 7. 下一批顺序（建议）
+## 7. SA-010 工作流拆分（2026-12-28 已落地）
 
-1. 等并行会话的 GUI 拆分提交，复核 `arch-check` 与豁免解除；
-2. `serve.rs`／`api.rs`／`turn.rs` 拆分（SA-002）；
-3. 001 的 529／553／554 在下次 CI run 后转 exercised（SA-013）；
-4. SA-011 三个 crate 启用 `missing_docs` warn；
-5. SA-005 字段化第一批（能对上的 index／scope）；
-6. SA-006 每批 10 份 ADR；SA-008 诊断通道；SA-010 工作流拆分（独立批次）。
+- **决策**：2026-12-28 AskUserQuestion 用户选择“独立新工作流（推荐）”——新建
+  `.github/workflows/platform-verification-scheduled.yml`，迁 7 个 schedule／dispatch 专属 job
+  （`netbsd`、`extreme-scale`、`perf-budget`、`desktop`、`action-audit`、`code-scanning`、
+  `coverage-pilot`），主文件保留 push／PR 主路径并去掉 `schedule` 触发与四个输入。
+- **落地**：主文件 2,124→1,473 行；新文件 699 行。`BSD_EVIDENCE_ALLOWLIST` 改指新文件；
+  `test_duckdb_version_single_source.rs` 扫描新文件；现行文档引用同步。
+- **验证**：`workflows`／`check-actions`／`toolchain-llvm-only`／`toolchain-no-python` 绿；
+  新文件与迁出区块逐段 diff 核对无内容丢失。
+- **待验证**：推送后 GitHub Actions 实跑（check 名前缀变化，首轮需确认两份工作流均按预期触发）。
+
+## 8. 下一批顺序（建议）
+
+1. SA-013 剩余：001 的 517／518／529／555 与 004 的 ZC-017—ZC-025（需 CI 运行号或补测）；
+2. SA-010 推送后 CI 实跑验证（两份工作流触发与 check 名）与文档回填；
+3. 其余 006 已完成项随批次复核（SA-002 豁免清零、SA-011 15/15、SA-005 0 反例）。

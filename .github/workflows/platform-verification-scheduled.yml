@@ -1,0 +1,699 @@
+# 平台证据专项（schedule／workflow_dispatch 专属）：NetBSD、extreme_scale、性能预算、
+# 桌面型测试、action 版本审计、Code Scanning 零告警与覆盖率试点。
+#
+# 由来（2026-12-28，SA-010）：这些 job 原先与 push/PR 主路径同处
+# `platform-verification.yml`（2,124 行、13 job），体积大、复用困难；按 2026-12-28
+# 用户批准拆出本文件。主路径（推送分流、文档门禁、契约测试、五平台矩阵、测量、供应链）
+# 仍在 `platform-verification.yml`。两份工作流各自使用 concurrency 组，互不取消。
+#
+# 纪律：所有 job 只读仓库；上传 artifact 使用 Actions 运行时令牌。测试与测量的唯一
+# 验收入口是 CI；本地脚本仅作复现与排障（ADR-037）。
+name: platform-verification-scheduled
+
+on:
+  workflow_dispatch:
+    inputs:
+      desktop:
+        description: "运行桌面型测试（GUI 探针；托管 runner 无交互桌面时为 headless 口径）"
+        type: boolean
+        default: false
+      perf:
+        description: "运行性能预算（NFR-207/209 与测试进程 RSS；托管 runner 结果仅作受控测量信号）"
+        type: boolean
+        default: false
+      extreme:
+        description: "运行 extreme_scale 专项（1M 事件；push 路径已移出，ADR-082）"
+        type: boolean
+        default: false
+      netbsd:
+        description: "运行 NetBSD 专项（仅平台证据；push 路径已移出，ADR-082）"
+        type: boolean
+        default: false
+  schedule:
+    # 每周一 03:17 UTC（北京时间 11:17）。
+    - cron: "17 3 * * 1"
+
+env:
+  PYTHONUTF8: "1"
+  # LLVM 系列工具链归档的缓存标识（与 `whcode-xtask setup-windows-llvm` 的
+  # LLVM_MINGW_VERSION 同步；见 platform-verification.yml 同名说明）。
+  WHCODE_LLVM_TOOLCACHE_ID: llvm-mingw-20261215-ucrt-x86_64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------------- NetBSD（最新 11.x release；schedule／dispatch 专项） ----------------
+  # ADR-082（2026-11-16 用户批准）：NetBSD 移出 push 路径。它历来只作平台证据、不阻断
+  # CI，但每次推送都要起一台 QEMU、引导 pkgsrc、源码构建 DuckDB、跑全量测试，常驻
+  # 40 分钟以上且与验收无关。改由每周 schedule 与手动 dispatch（netbsd=true）覆盖。
+  netbsd:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.netbsd)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 在 NetBSD VM 中构建、测试与记录
+        id: netbsd_vm
+        if: github.event_name != 'pull_request'
+        # 同 FreeBSD：BSD 平台证据不阻断 CI 绿路径（ADR-013）。
+        continue-on-error: true
+        uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
+        with:
+          # 只写主版本：action 自动取最新 11.x 点版本；pkgin 仓库路径由 VM 的 uname -r 推导。
+          release: "11"
+          usesh: true
+          prepare: |
+            # 用户指令（2026-10-24）：NetBSD 不用 pkg_add，改为解压官方包引导 pkgin。
+            # 一手依据：vmactions/netbsd-vm v1.5.2 README（prepare 以 sh 执行；示例用
+            # pkg_add）；pkgin-26.4.0 仅含 bin/pkgin，运行时依赖 pkg_install>=20200701
+            # 与 sqlite3>=3.51.1nb1；sqlite3-3.53.4 无运行时依赖。上一轮失败
+            # （run 40076402536）是解压到 `/` 而非 pkgsrc 前缀，导致 pkgin 找不到
+            # /usr/pkg/sbin/pkg_admin；本次统一解压到 /usr/pkg。
+            # 仓库用主站 ftp.netbsd.org 的 amd64 路径：CDN 的 x86_64 边缘与 pkg_summary
+            # 不同步（实测 curl/expat Not Found、cmake/rust size mismatch），主站摘要与
+            # 文件一致。pkgin 的 $arch 宏会展开为 x86_64，故 repositories.conf 直接写 amd64。
+            # 发行版号取自 VM 自身（uname -r），release 前缀升级到新点版本时无需改脚本。
+            set -eu
+            rel=$(uname -r)
+            base="https://ftp.netbsd.org/pub/pkgsrc/packages/NetBSD/amd64/${rel}/All"
+            work=/tmp/pkgin-bootstrap
+            mkdir -p "$work" /usr/pkg
+            cd "$work"
+            ftp -V -o pkgin.tgz "${base}/pkgin-26.4.0.tgz"
+            ftp -V -o sqlite3.tgz "${base}/sqlite3-3.53.4.tgz"
+            ftp -V -o pkg_install.tgz "${base}/pkg_install-20260227.tgz"
+            tar -xf pkgin.tgz -C /usr/pkg bin/pkgin
+            tar -xf sqlite3.tgz -C /usr/pkg bin/sqlite3 lib
+            tar -xf pkg_install.tgz -C /usr/pkg sbin
+            mkdir -p /usr/pkg/etc/pkgin /var/db/pkgin
+            printf '%s\n' "$base" > /usr/pkg/etc/pkgin/repositories.conf
+            export PATH="/usr/pkg/sbin:/usr/pkg/bin:$PATH"
+            export LD_LIBRARY_PATH="/usr/pkg/lib"
+            pkgin -y update
+            pkgin -y install rust cmake ninja
+            # 实测（run 40515646118）：该仓库的 ninja 包是 IRC 客户端分支（--version
+            # 输出非版本号），bsd-duckdb.sh 会探测并回退 Unix Makefiles，此时需要 gmake。
+            pkgin -y install gmake || echo "WARN: gmake 安装失败（Makefiles 回退受限）"
+            # python3／curl 缺失不阻断 bootstrap：DuckDB 源码构建会记录 NO-GO，
+            # 但依赖记录与工具链检查仍应执行（区分“正确的空”与“前置缺失”）。
+            pkgin -y install python3 || echo "WARN: python3 安装失败（DuckDB 源码构建将记录 NO-GO）"
+            pkgin -y install curl || echo "WARN: curl 安装失败（rustup 下载将回退 pkgsrc）"
+            # DuckDB 需要 C/C++ 编译器；NetBSD 的 VM 镜像默认没有 comp 集。
+            # pkgsrc 的 gcc 包通常提供带版本号的可执行名（gcc12／g++12），
+            # 不保证存在无后缀的 gcc／g++，因此两个名字都尝试安装。
+            pkgin -y install gcc12 || pkgin -y install gcc || echo "WARN: 无可用 gcc（DuckDB 配置将记录 NO-GO）"
+            # pkgsrc 的 gcc 包装器在部分 NetBSD 镜像上无法通过 CMake 的编译试验；
+            # clang 是自包含工具链，作为优先候选可绕开该环境问题。
+            pkgin -y install clang || echo "WARN: clang 安装失败（回退 gcc）"
+            pkgin -y install python313 || true
+            pkgin -y install duckdb || true
+          run: |
+            set -e
+            export PATH="/usr/pkg/sbin:/usr/pkg/bin:$PATH"
+            export LD_LIBRARY_PATH="/usr/pkg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            mkdir -p artifacts/store-acceptance artifacts/ssh-acceptance
+            progress=artifacts/store-acceptance/netbsd-progress.txt
+            echo "phase=bootstrap-start at=$(date -u +%FT%TZ)" > "$progress"
+
+            # pkgsrc 的 rust 可能与锁定版本不一致（Check 21）。优先用 rustup 安装
+            # rust-toolchain.toml 的版本；下载或安装失败时回退 pkgsrc rust，
+            # 由下面的 MSRV 闸门显式 SKIP，不得用旧工具链冒充通过。
+            export HOME=${HOME:-/root}
+            if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+              echo "=== 尝试 rustup 安装锁定工具链 1.101.0（x86_64-unknown-netbsd）==="
+              rustup_url=https://static.rust-lang.org/rustup/dist/x86_64-unknown-netbsd/rustup-init
+              if command -v curl >/dev/null 2>&1; then
+                curl -fsSL --proto '=https' --retry 2 --connect-timeout 30 -o /tmp/rustup-init "$rustup_url" \
+                  || rm -f /tmp/rustup-init
+              elif command -v ftp >/dev/null 2>&1; then
+                ftp -V -o /tmp/rustup-init "$rustup_url" 2>/dev/null || rm -f /tmp/rustup-init
+              fi
+              if [ -s /tmp/rustup-init ]; then
+                chmod +x /tmp/rustup-init
+                if /tmp/rustup-init -y --profile minimal --default-toolchain 1.101.0 \
+                  >/tmp/rustup-init.log 2>&1; then
+                  echo "rustup 安装完成"
+                else
+                  echo "rustup 安装失败；回退 pkgsrc rust"
+                  tail -n 20 /tmp/rustup-init.log || true
+                fi
+              else
+                echo "rustup-init 下载失败；回退 pkgsrc rust"
+              fi
+            fi
+            # 只有 rustc 真能执行才前置 rustup 的 PATH；rustup-init 失败时可能留下
+            # 不可用的 shim，前置它会让后续每一步都以 127／非零退出。
+            if [ -x "$HOME/.cargo/bin/rustc" ] && \
+              "$HOME/.cargo/bin/rustc" --version >/dev/null 2>&1; then
+              export PATH="$HOME/.cargo/bin:$PATH"
+              echo "phase=rustup-ok at=$(date -u +%FT%TZ)" >> "$progress"
+            else
+              echo "phase=rustup-fallback-pkgsrc at=$(date -u +%FT%TZ)" >> "$progress"
+            fi
+            rustc -vV
+            cargo -V
+            echo "rustc_version=$(rustc --version)" >> "$progress"
+
+            # MSRV 从 Cargo.toml 读取：工作流手写版本会与清单漂移（2026-10-24 升至 1.99，
+            # 2026-11-14 经 ADR-069 升至 1.100），
+            # 手写值一旦落后，pkgsrc rust 低于 MSRV 时不会跳过而是直接编译失败。
+            msrv=$(sed -n 's/^rust-version *= *"\([^"]*\)".*/\1/p' Cargo.toml | head -n1)
+            if [ -z "$msrv" ]; then
+              echo "无法从 Cargo.toml 读取 rust-version" >&2
+              exit 1
+            fi
+            version=$(rustc --version | awk '{print $2}')
+            major=$(echo "$version" | cut -d. -f1)
+            minor=$(echo "$version" | cut -d. -f2)
+            msrv_major=$(echo "$msrv" | cut -d. -f1)
+            msrv_minor=$(echo "$msrv" | cut -d. -f2)
+            # 这里只判定、不立即退出：依赖记录必须先于 SKIP 闸门执行，否则工具链低于
+            # MSRV 时 deps-netbsd.txt 永不生成，上传步骤只能报 “No files were found”
+            # （run 40159516841）。BSD 只作平台证据，依赖事实与代码结论分开记录。
+            msrv_ok=1
+            if [ "$major" -lt "$msrv_major" ] || \
+              { [ "$major" -eq "$msrv_major" ] && [ "$minor" -lt "$msrv_minor" ]; }; then
+              msrv_ok=0
+              # 低于 MSRV 时 whcode-bin（依赖 GUI）无法构建，doctor 探针只会写入编译错误；
+              # 显式跳过，运行期引擎版本退回 pkg_info duckdb 的版本（记录文件标注来源）。
+              export WHCODE_SKIP_RUNTIME_PROBE=1
+            fi
+
+            echo "=== 依赖记录（V-001，先于 MSRV 闸门执行）==="
+            mkdir -p artifacts
+            # 包由 prepare 阶段安装（pkgin 装 duckdb，失败不阻断）；先导出库目录，
+            # 记录脚本才能取到 DuckDB 版本类与载荷校验和，而不是占位符。
+            export DUCKDB_LIB_DIR=/usr/pkg/lib
+            export DUCKDB_INCLUDE_DIR=/usr/pkg/include
+            sh .github/scripts/platform-matrix/record-deps.sh artifacts
+
+            if [ "$msrv_ok" -eq 0 ]; then
+              echo "SKIP：pkgsrc rust $version 低于 MSRV $msrv（环境限制，不作代码结论）"
+              echo "本次仅产出依赖记录，不进入验收结论（ADR-013：BSD 只作平台证据）。"
+              echo "phase=msrv-skip at=$(date -u +%FT%TZ)" >> "$progress"
+              exit 0
+            fi
+
+            echo "=== 代码级检查（平台中立 crate，不链接 DuckDB／GUI）==="
+            cargo check --locked -p whcode-domain -p whcode-platform -p whcode-speckit \
+              -p whcode-llm -p whcode-runtime
+            echo "phase=code-check-ok at=$(date -u +%FT%TZ)" >> "$progress"
+
+            echo "=== 包级测试（不依赖 libduckdb 的 crate）==="
+            cargo test --locked -p whcode-domain -p whcode-platform -p whcode-speckit \
+              -p whcode-llm -p whcode-runtime
+            echo "phase=package-tests-ok at=$(date -u +%FT%TZ)" >> "$progress"
+
+            echo "=== BSD 进程组零残留（Check 109／201）==="
+            pg_log=/tmp/whcode-process-group.$$.log
+            pg=NO-GO
+            if cargo test --locked -p whcode-platform process_group_termination_kills_grandchild \
+              -- --nocapture > "$pg_log" 2>&1 \
+              && grep -q 'process_group_termination_kills_grandchild_and_leaves_no_residue ... ok' "$pg_log"; then
+              pg=GO
+            fi
+            mkdir -p artifacts/process-group
+            {
+              echo "# WHCode BSD 进程组零残留（Check 109／201）"
+              echo "format_version = 1"
+              echo "platform = $(uname -s)"
+              echo "test = process_group_termination_kills_grandchild_and_leaves_no_residue"
+              echo "process_group_gate = $pg"
+              echo "[cargo_output_tail]"
+              tail -n 40 "$pg_log" 2>/dev/null || echo "<未取得证据：未执行>"
+            } > artifacts/process-group/netbsd-process-group.txt
+            rm -f "$pg_log"
+            echo "process_group_gate=$pg" >> "$progress"
+
+            # 源码构建后才能让 store 的引擎版本断言与 SSH 链接路径成立。
+            # CMake 不认“路径里有编译器但环境没声明”的情况；按可用名字显式导出。
+            cc_name=""
+            for candidate in clang gcc gcc12 gcc13 gcc14; do
+              if command -v "$candidate" >/dev/null 2>&1; then cc_name="$candidate"; break; fi
+            done
+            cxx_name=""
+            for candidate in clang++ g++ g++12 g++13 g++14; do
+              if command -v "$candidate" >/dev/null 2>&1; then cxx_name="$candidate"; break; fi
+            done
+            if [ -n "$cc_name" ] && [ -n "$cxx_name" ]; then
+              export CC="$cc_name" CXX="$cxx_name"
+              echo "phase=compiler-$cc_name-$cxx_name" >> "$progress"
+            else
+              echo "phase=compiler-missing-${cc_name:-none}-${cxx_name:-none}" >> "$progress"
+            fi
+            echo "=== DuckDB 2.0.1 源码构建与 store 冒烟（Check 22／ADR-034）==="
+            WHCODE_DUCKDB_JOBS=2 sh .github/scripts/platform-matrix/bsd-duckdb.sh
+            echo "phase=duckdb-script-done at=$(date -u +%FT%TZ)" >> "$progress"
+            if [ -f artifacts/store-acceptance/netbsd-duckdb.env ]; then
+              # shellcheck disable=SC1091
+              . artifacts/store-acceptance/netbsd-duckdb.env
+            fi
+
+            echo "=== SSH 客户端＋服务端 BSD 回环验收（Check 25／96／99）==="
+            sh .github/scripts/platform-matrix/bsd-ssh-client.sh
+            echo "phase=ssh-script-done at=$(date -u +%FT%TZ)" >> "$progress"
+
+            echo "=== BSD 量化测量记录（ADR-025 证据通道扩展；只记录不判定，脚本恒退出 0）==="
+            sh .github/scripts/platform-matrix/bsd-perf.sh
+            echo "phase=perf-recorded at=$(date -u +%FT%TZ)" >> "$progress"
+
+            echo "=== DuckDB 原生 Go/No-Go（失败属 R-01 证据，不使 job 变红）==="
+            duckdb_ready=0
+            if [ "${WHCODE_DUCKDB_READY:-0}" = 1 ]; then
+              duckdb_ready=1
+              if grep -q '^store_gate = GO' artifacts/store-acceptance/netbsd-store.txt; then
+                echo "STORE_GATE_RESULT=GO（源码构建 DuckDB 2.0.1；store 冒烟已由 bsd-duckdb.sh 执行）"
+              else
+                echo "STORE_GATE_RESULT=NO-GO（源码构建就绪但 store 冒烟未通过，详见 netbsd-store.txt）"
+              fi
+            elif pkg_info duckdb >/dev/null 2>&1; then
+              export DUCKDB_LIB_DIR=/usr/pkg/lib
+              export DUCKDB_INCLUDE_DIR=/usr/pkg/include
+              duckdb_ready=1
+              if cargo test --locked -p whcode-store; then
+                echo "STORE_GATE_RESULT=GO（pkgsrc DuckDB；store 冒烟用例已执行）"
+              else
+                echo "STORE_GATE_RESULT=NO-GO（pkgsrc DuckDB 与引擎主版本不一致，属 R-01 现实化路径）"
+              fi
+            else
+              echo "STORE_GATE_RESULT=NO-GO（pkgsrc 无 DuckDB 包）"
+            fi
+
+            if [ "$duckdb_ready" -eq 1 ]; then
+              # 禁核心转储（同 FreeBSD 通道：durability abort() 的 core 落 tests/ 会破 layout 门禁）。
+              ulimit -c 0
+              if cargo build --locked --workspace --exclude whcode-gui --exclude whcode-bin \
+                && cargo test --locked --workspace --exclude whcode-gui --exclude whcode-bin; then
+                echo "GATE_RESULT=GO"
+              else
+                echo "GATE_RESULT=NO-GO（版本或 ABI 不一致时的预期风险路径）"
+              fi
+            else
+              echo "GATE_RESULT=NO-GO（无可用 DuckDB 原生库）"
+            fi
+            echo "phase=done at=$(date -u +%FT%TZ)" >> "$progress"
+
+      - name: 归档 NetBSD 结论
+        if: always()
+        run: |
+          echo "NetBSD 绿路径：${{ steps.netbsd_vm.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "若绿路径失败且原因是 pkgsrc rust 低于 MSRV，属环境限制。" >> "$GITHUB_STEP_SUMMARY"
+          echo "DuckDB Go/No-Go 见 VM 日志末尾；两者均只作平台证据，不进入验收结论。" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传 NetBSD 依赖记录
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deps-netbsd
+          path: artifacts/deps-netbsd.txt
+
+      - name: 上传 NetBSD DuckDB 源码构建与 store 验收记录
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-acceptance-netbsd
+          if-no-files-found: warn
+          path: |
+            artifacts/store-acceptance/
+            artifacts/process-group/
+
+      - name: 上传 NetBSD SSH 客户端验收记录
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssh-acceptance-netbsd
+          if-no-files-found: warn
+          path: artifacts/ssh-acceptance/
+
+      # 量化测量（2026-11-03）：NetBSD 无 libduckdb 时按 SKIPPED 如实记录，不伪造测量。
+      - name: 上传 NetBSD 量化测量记录（记录口径，不作预算判定）
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bsd-perf-netbsd
+          if-no-files-found: warn
+          path: artifacts/bsd-perf/
+
+      # check-run 注解是公开可读的机器证据（日志下载需登录）：判据行与进度阶段以 notice
+      # 形式附在 job 上。与 platform 作业内的同名步骤同源，只是平台固定为 netbsd。
+      - name: 公布 NetBSD 验收结论（公开注解）
+        if: always()
+        run: |
+          set -eu
+          found=0
+          for f in artifacts/store-acceptance/netbsd-store.txt \
+            artifacts/ssh-acceptance/netbsd-client.txt \
+            artifacts/process-group/netbsd-process-group.txt \
+            artifacts/bsd-perf/netbsd-perf.txt; do
+            [ -f "$f" ] || continue
+            found=1
+            verdict=$(grep -m1 -E '^(store_gate|ssh_loopback_gate|process_group_gate|real_sshd_gate|perf_record_gate) = ' "$f" || true)
+            [ -n "$verdict" ] || verdict="<未取得判据行>"
+            echo "::notice title=NetBSD evidence $(basename "$f")::$verdict"
+            echo "$f：$verdict" >> "$GITHUB_STEP_SUMMARY"
+            if printf '%s' "$verdict" | grep -q 'NO-GO'; then
+              detail=$(grep -aE '^test .* FAILED|^error(\[|:)|panicked at|not found|undefined' "$f" \
+                | head -n 6 | tr '\n' ';' | cut -c1-600)
+              if [ -n "${detail:-}" ]; then
+                echo "::notice title=NetBSD failure $(basename "$f")::$detail"
+              fi
+            fi
+          done
+          for f in artifacts/store-acceptance/netbsd-progress.txt; do
+            [ -f "$f" ] || continue
+            found=1
+            stage=$(tr '\n' ';' < "$f" | cut -c1-600)
+            echo "::notice title=VM progress $(basename "$f")::$stage"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "::warning title=NetBSD evidence::未找到 store／ssh 证据或进度文件（VM 步骤可能未执行）"
+          fi
+
+  # ---------------- extreme_scale 专项（1M 事件；schedule＋dispatch，ADR-082） ----------------
+  # 从 push 路径移出的唯一重项：单次 8.78 分钟（占 Windows 测试运行时间 78%），断言的是
+  # 与平台无关的 O(1) 内存与翻页不变量（X2 翻页／X3 聚合／X4 清理／X5 切换），不随每次
+  # 推送的代码差异改变。保留两条证据：amd64（唯一验收目标，ADR-073）与 ARM64（交付目标，
+  # ADR-074）。周期覆盖不等于判据放宽——失败仍红，且仍是 ADR-076 触发条件的数据来源。
+  extreme-scale:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.extreme)
+    name: extreme-scale-${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            os: windows-latest
+          - platform: windows-arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 缓存 LLVM 系列工具链归档（版本键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/whcode-toolcache
+          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
+
+      - name: 缓存 DuckDB 预编译载荷（版本＋通道键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/duckdb/.cache
+          key: duckdb-2.0.1-payload-${{ matrix.platform }}
+
+      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            cargo-${{ matrix.platform }}-
+
+      # ADR-141：引导链同 platform 作业（无 msvc）。amd64 与 ARM64 各自装宿主 gnullvm
+      # 工具链 → rust-lld 引导构建 xtask → xtask 按宿主架构装 llvm-mingw。
+      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
+        shell: bash
+        run: |
+          rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
+            --component rustfmt --component clippy
+          if [ "${{ matrix.platform }}" = "windows-arm64" ]; then
+            rustup toolchain install 1.101.0-aarch64-pc-windows-gnullvm --profile minimal \
+              --component rustfmt --component clippy
+          fi
+
+      - name: 引导构建 whcode-xtask（rust-lld 链接）
+        shell: bash
+        env:
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: |
+          if [ "${{ matrix.platform }}" = "windows-arm64" ]; then
+            export RUSTUP_TOOLCHAIN=1.101.0-aarch64-pc-windows-gnullvm
+            export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
+          else
+            export RUSTUP_TOOLCHAIN=1.101.0-x86_64-pc-windows-gnullvm
+            export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
+          fi
+          cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
+
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw，按宿主架构，ADR-141）
+        shell: bash
+        env:
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: ./target/debug/whcode-xtask setup-windows-llvm
+
+      - name: 拉取并校验预编译 DuckDB（ADR-DB-BUILD）
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+
+      - name: extreme_scale（1M 事件夹具；验收目标 gnullvm）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/extreme-scale | Out-Null
+          cargo test --locked -p whcode-tests --test extreme_scale -- --nocapture 2>&1 |
+            Tee-Object -FilePath artifacts/extreme-scale/amd64.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: extreme_scale（1M 事件夹具；原生 ARM64）
+        if: matrix.platform == 'windows-arm64'
+        shell: pwsh
+        env:
+          DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
+        run: |
+          New-Item -ItemType Directory -Force artifacts/extreme-scale | Out-Null
+          cargo test --locked -p whcode-tests --test extreme_scale `
+            --target aarch64-pc-windows-gnullvm -- --nocapture 2>&1 |
+            Tee-Object -FilePath artifacts/extreme-scale/arm64.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 上传极值规模证据
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extreme-scale-${{ matrix.platform }}
+          if-no-files-found: warn
+          path: artifacts/extreme-scale/
+
+  # ---------------- 性能预算（仅 workflow_dispatch 且 perf=true） ----------------
+  # 托管 runner 为共享环境，绝对延迟受邻居负载影响；本 job 只产出受控测量信号，
+  # 冻结预算的通过/否决仍以独占复跑与 ADR-025 口径为准，不用本 job 放宽预算。
+  perf-budget:
+    if: github.event_name == 'workflow_dispatch' && inputs.perf
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw ＋ rustup gnullvm，ADR-073）
+        env:
+          # 工具链下载缓存目录与缓存步骤的 path 同源。**只能写在步骤级**：workflow 级
+          # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
+          # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
+
+      - name: 工作流语义门禁
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
+
+      - name: 拉取并校验预编译 DuckDB
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+
+      - name: 构建（锁定依赖图）
+        run: cargo build --locked --workspace
+
+      # P7.3／FR-792：压力场景（并发读者／写入压力）没有冻结预算，本步**只记录不判定**——
+      # 脚本输出 `budget_mb:null`／`verdict:recorded`，只有"零样本"才失败（未取得信号）。
+      # 放在绝对预算步之前：托管 runner 的 NFR-207/209 会因环境差异红（ADR-025 已登记），
+      # 记录型通道不得被它连带饿死（这只是测量，不是判定）。
+      - name: 内存压力通道（P7.3／FR-792：只记录不判定）
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/perf-ci | Out-Null
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure 2>&1 |
+            Tee-Object -FilePath artifacts/perf-ci/memory_pressure.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: NFR-207/NFR-209 性能预算（串行独占）
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/perf-ci | Out-Null
+          cargo test --locked -p whcode-tests --test nfr_budget nfr207 -- --ignored --nocapture 2>&1 |
+            Tee-Object -FilePath artifacts/perf-ci/nfr207.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p whcode-tests --test nfr_budget nfr209 -- --ignored --nocapture 2>&1 |
+            Tee-Object -FilePath artifacts/perf-ci/nfr209.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 概览查询 p95 预算（Check 136／ADR-025，串行独占）
+        shell: pwsh
+        run: |
+          cargo test --locked -p whcode-tests --test overview_perf -- --ignored --nocapture 2>&1 |
+            Tee-Object -FilePath artifacts/perf-ci/overview-p95.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 测试进程资源铁律（session_switch RSS/CPU）
+        shell: pwsh
+        run: |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-resources --test session_switch 2>&1 |
+            Tee-Object -FilePath artifacts/perf-ci/resource_budget.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # P7.2／ADR-075：产出 PR 门禁基线（三指标三轮中位）。基线以 artifact 形式交付，
+      # 人工复核后提交到 `docs/matrices/perf-baseline-pr.json`；门禁只在同类 runner 判定，
+      # 因此 runner 重镜像后必须重抓（旧基线会让门禁转 SKIP）。
+      #
+      # `if: always()`：上面的绝对预算步在本轮托管 runner 上可能因环境差异转红（run
+      # 43639525007 实测 NFR-209 p95 38.6 ms > 30 ms 冻结值，NFR-207 7.5 ms 达标）——那是
+      # ADR-025 已登记的“托管 runner 与本地冻结基线不可比”，不应连带阻断**测量**本身。
+      # 基线是测量产物不是判定结论；红绿由绝对预算步单独表达。
+      - name: 产出 PR 门禁基线（P7.2／ADR-075：三指标三轮中位）
+        if: always()
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- pr-bench-gate --rounds 3 --write-baseline artifacts/perf-baseline-pr.json
+
+      - name: 上传性能测量产物
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-budget
+          if-no-files-found: warn
+          path: |
+            artifacts/perf-ci/*.log
+            artifacts/resource-report.json
+            artifacts/perf-baseline-pr.json
+            artifacts/memory-pressure-report.json
+
+  # ---------------- 桌面型测试（仅 workflow_dispatch 且 desktop=true） ----------------
+  # 托管 runner 运行在非交互会话：窗口可创建，但屏幕捕获可能是黑屏或受 session 0 限制。
+  # 本 job 提供 CI 入口与报告；失败即信号，不用 continue-on-error 掩盖。真实桌面结论仍以
+  # 交互式控制台人工证据为准（V-003、FR-714）。
+  desktop:
+    # ADR-027 复审触发自动化（2026-11-05）：weekly schedule 与手动 dispatch 均运行——
+    # 预算（RSS/线程/句柄/CPU）与主题判定按推送期噪声口径复核；失败即复审。
+    if: (github.event_name == 'workflow_dispatch' && inputs.desktop) || github.event_name == 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw ＋ rustup gnullvm，ADR-073）
+        env:
+          # 工具链下载缓存目录与缓存步骤的 path 同源。**只能写在步骤级**：workflow 级
+          # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
+          # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
+
+      - name: 工作流语义门禁
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
+
+      - name: 拉取并校验预编译 DuckDB
+        run: cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+
+      - name: 发布构建
+        run: cargo build --release --locked -p whcode-bin
+
+      - name: GUI 探针（四主题／按键／空闲资源；Rust xcap＋enigo，ADR-130）
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask --features gui-probe -- gui-probe --exe target/release/whcode.exe --out artifacts/gui-run-ci
+
+      # NFR-205 改为 Rust PTY 路线（ADR-130）：ConPTY 驱动 TUI，没有 AttachConsole
+      # 摘除控制台的副作用，可与后续步骤顺序执行。
+      - name: NFR-205 真实控制台 TUI 空闲 CPU（PTY 口径）
+        run: |
+          cargo build --locked -p whcode-dev --bin whcode-xtask --features bench-measure
+          target/debug/whcode-xtask.exe measure-nfr-budgets --only nfr205 --skip-build --exe target/release/whcode.exe --out artifacts/nfr-budget-report.json
+
+      - name: NFR-206 流式期间 CPU（自采样口径）
+        run: target/debug/whcode-xtask.exe measure-nfr-budgets --only nfr206 --skip-build --out artifacts/nfr-budget-report.json
+
+      - name: 上传 GUI 证据
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gui-probe
+          if-no-files-found: warn
+          path: artifacts/gui-run-ci/
+
+  # ---------------- action 版本联网审计（仅 schedule） ----------------
+  action-audit:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # T457／ADR-107：联网审计入口已迁 `whcode-xtask check-actions --online`（Rust），
+      # 事实源仍是 GitHub REST API；`gh` 只作凭据与 HTTP 适配。
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.101.0 --profile minimal
+
+      - name: 联网复核 action 是否为最新版本（清单 + 固定 SHA）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions --online
+
+  # ---------------- Code Scanning 零 open 告警门禁（用户指令 2026-10-28） ----------------
+  # 纪律：security/code-scanning 必须时刻保持 0 条 open 告警（AGENTS.md §5.2）。
+  # 只在 schedule 与手动触发运行：push 触发的 CodeQL 分析需数分钟才完成，同一事件内查询
+  # 只能读到上一轮分析（刚修复、尚未重分析的告警仍为 open），会把修复误判为失败。
+  code-scanning:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # T457／ADR-107：门禁入口已迁 `whcode-xtask code-scanning`（Rust），事实源仍是
+      # GitHub API；`gh` 只作凭据与 HTTP 适配。Python 版保留到其余脚本迁移完成。
+      - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
+        run: rustup toolchain install 1.101.0 --profile minimal
+
+      - name: 复核 open 告警为零（事实源：GitHub API，本地推断不作结论）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- code-scanning
+
+  # ---------------- 覆盖率试点（FR-762／ADR-060 项 I，2027-05-07 复审） ----------------
+  # 只在 schedule 与手动触发运行：cargo-llvm-cov 需安装并全量重编译，单次约数分钟；
+  # 放 push 通道会拖慢每次合并。阈值 90%（crate 级行覆盖），豁免清单在脚本内。
+  coverage-pilot:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # ADR-073：覆盖率必须在验收链（gnullvm）上取，否则数字描述的是一套没人发布的产物。
+      - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw ＋ rustup gnullvm，ADR-073）
+        env:
+          # 工具链下载缓存目录与缓存步骤的 path 同源。**只能写在步骤级**：workflow 级
+          # 与作业级 env 都不允许 `runner` 上下文，写上去 Actions 会判整份工作流非法
+          # （run 43893134376／43893707428 两次实测：马上失败、没有任何 job）。
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm
+
+      - name: 取 DuckDB 与覆盖率工具
+        run: |
+          cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
+          rustup component add llvm-tools-preview
+          cargo install cargo-llvm-cov --locked
+
+      - name: 测量 app/store 行覆盖（阈值 90%）
+        run: cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coverage --json artifacts/coverage.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-pilot
+          path: artifacts/coverage.json
+          if-no-files-found: warn

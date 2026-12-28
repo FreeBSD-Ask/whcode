@@ -27,7 +27,7 @@
 | `local/` | 本地 | 临时脚本、探测脚本、运行日志、下载缓存与旧发布目录（不出库；一次性脚本与日志由 `whcode-xtask clean --scope script` 回收，下载缓存与旧发布目录由 `--scope download` 回收） | **忽略** |
 | `target/` | 本地 | Rust 构建产物（含 `git worktree list` 登记工作树的 `target/`；由 `whcode-xtask clean --scope target` 回收） | **忽略** |
 | `state/` | 本地 | 环境工具自动重建的状态目录（内容不可控，视为不存在） | **忽略** |
-| `.github/` | 治理（流程与自动化） | `workflows/`（`platform-verification.yml` 为唯一测试入口：Windows（验收）、FreeBSD（硬门禁证据通道）、NetBSD（周 schedule／dispatch 专项，ADR-082）；OpenBSD/DragonFly 手工触发占位，桌面与性能 job 由 `workflow_dispatch` 输入触发；`build-release.yml` 以 `profile: [debug, release]` 矩阵承担工作区构建（debug）与发布链路（release：打包安装验证、SHA256、TUI/Web 冒烟、artifact 上传），tag `v*` 时创建/更新 GitHub Release；`long-run.yml` 为手动 5.5 小时长跑）；`scripts/`（原 `ci/`：平台矩阵、打包与门禁脚本；门禁与打包入口为 `whcode-xtask` 子命令，如 `check-release`、`docs-style`，不再含 Python 脚本）；PR/Issue 模板；`dependabot.yml`（每日依赖与 Actions 更新，仅开 PR、不自动合并） | 入库 |
+| `.github/` | 治理（流程与自动化） | `workflows/`（`platform-verification.yml` 为 push／PR 唯一测试入口：Windows（验收）、FreeBSD（硬门禁证据通道）、OpenBSD/DragonFly；`platform-verification-scheduled.yml` 为每周 schedule／手动 dispatch 专项（NetBSD、extreme_scale、性能预算、桌面型测试、action 联网审计、Code Scanning 零告警、覆盖率试点，SA-010 拆分）；`build-release.yml` 以 `profile: [debug, release]` 矩阵承担工作区构建（debug）与发布链路（release：打包安装验证、SHA256、TUI/Web 冒烟、artifact 上传），tag `v*` 时创建/更新 GitHub Release；`long-run.yml` 为手动 5.5 小时长跑）；`scripts/`（原 `ci/`：平台矩阵、打包与门禁脚本；门禁与打包入口为 `whcode-xtask` 子命令，如 `check-release`、`docs-style`，不再含 Python 脚本）；PR/Issue 模板；`dependabot.yml`（每日依赖与 Actions 更新，仅开 PR、不自动合并） | 入库 |
 
 根文件只允许工程清单（`Cargo.toml`、`Cargo.lock`、`rust-toolchain.toml`、`rustfmt.toml`）、
 标准开源文件（`LICENSE`、`README.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`CHANGELOG.md`）、

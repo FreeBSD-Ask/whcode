@@ -55,9 +55,10 @@ export DUCKDB_INCLUDE_DIR=/usr/pkg/include
 
 ### 2.3 Go/No-Go 门禁（CI 已按此预留）
 
-`.github/workflows/platform-verification.yml` 的 `platform-freebsd`／`platform-netbsd` job 的绿路径
-（`cargo check` + 无 libduckdb 链接的包级测试）必须过；完整构建+测试作为显式门禁步骤，
-失败即 No-Go 证据（R-01）。
+`.github/workflows/platform-verification.yml` 的 `platform` job（`freebsd` lane，硬门禁）与
+`.github/workflows/platform-verification-scheduled.yml` 的 `netbsd` job（周 schedule／dispatch 专项，
+仅平台证据）的绿路径（`cargo check` + 无 libduckdb 链接的包级测试）必须过；完整构建+测试作为显式
+门禁步骤，失败即 No-Go 证据（R-01）。
 
 ## 3. 禁止绕过
 

@@ -18,7 +18,7 @@ use std::path::Path;
 /// 每项写清平台与退出条件；Windows 构建链清理后不得新增豁免。
 const BSD_EVIDENCE_ALLOWLIST: &[(&str, &str)] = &[
     (
-        "platform-verification.yml",
+        "platform-verification-scheduled.yml",
         "NetBSD pkgsrc 的 gcc12 与 bsd-duckdb.sh 的 gmake：FreeBSD／NetBSD 平台证据通道，不进入验收",
     ),
     ("a2-diagnosis.yml", "NetBSD pkgsrc 的 gcc12：平台证据通道"),

@@ -53,7 +53,8 @@
 
 ### 4.0.1 BSD 证据通道例外（SA-010，2026-12-27）
 
-- **范围**：`.github/workflows/platform-verification.yml`、`build-release.yml`、`a2-diagnosis.yml` 的
+- **范围**：`.github/workflows/platform-verification.yml`、`platform-verification-scheduled.yml`、
+  `build-release.yml`、`a2-diagnosis.yml` 的
   BSD job 通过 `pkg install -y python3` 安装系统 Python，供 DuckDB 源码构建（上游构建脚本）与
   `.github/scripts/platform-matrix/bsd-duckdb.sh:568` 的版本探测（`python3 --version`）使用。
 - **不违反禁令的理由**：仓库内无 Python 脚本被执行（`python-inventory` 跟踪 0 个，

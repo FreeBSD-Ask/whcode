@@ -171,7 +171,8 @@ FR 179；2026-11-22 经 ADR-091／092／093 与 ADR-088 修订、T404—T410 递
 
 | 工作流 | 触发 | 职责 |
 |---|---|---|
-| `platform-verification.yml` | push main、PR、手动 | 门禁与测试、平台矩阵（Windows 必过＝唯一验收；FreeBSD 硬门禁证据通道；NetBSD 自动证据＋SSH 远程开发目标；OpenBSD/DragonFly SSH 远程开发目标）、短测量、Windows SSH 回环／TLS 专项／Playwright tablist 验收；性能与桌面型测试由 `workflow_dispatch` 输入触发 |
+| `platform-verification.yml` | push main、PR、手动 | 门禁与测试、平台矩阵（Windows 必过＝唯一验收；FreeBSD 硬门禁证据通道；OpenBSD/DragonFly SSH 远程开发目标）、短测量、Windows SSH 回环／TLS 专项／Playwright tablist 验收 |
+| `platform-verification-scheduled.yml` | 每周 schedule（周一 03:17 UTC）、手动 dispatch（`desktop`／`perf`／`extreme`／`netbsd` 布尔输入） | NetBSD（平台证据）、extreme_scale（1M 事件，AMD64＋ARM64）、性能预算（perf）、桌面型测试（desktop）、action 联网审计、Code Scanning 零告警、覆盖率试点；SA-010（2026-12-28）从主文件拆出 |
 | `build-release.yml` | push、tag `v*`、手动 | debug 与 release 矩阵构建、打包安装验证、冒烟、SHA256；tag 时更新 GitHub Release |
 | `long-run.yml` | 手动，或 push 改动 `artifacts/long-run-request-*.md` | 5.5 小时稳定性长跑（ADR-033，release 剖面、300 s 采样），一次约消耗 5.5 小时 Windows runner 配额；摘要以公开注解公布 |
 

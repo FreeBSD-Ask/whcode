@@ -64,6 +64,21 @@
 - **SA-010（部分，2026-12-27）**：`docs/guides/rust-toolchain-policy.md` §4.0.1 增
   “BSD 证据通道例外”登记（系统 python3 仅用于 BSD 的 DuckDB 构建与版本探测；仓库内无 Python
   脚本被执行；Windows 验收路径不得引入；附复审触发）。工作流拆分属高风险批次，未动。
+- **SA-010（2026-12-28，完成）**：新建独立调度工作流 `.github/workflows/platform-verification-scheduled.yml`
+  （699 行：`workflow_dispatch` 四个布尔输入 `desktop`／`perf`／`extreme`／`netbsd` 与
+  `schedule` 周一 03:17 UTC，独立 `concurrency` 组），迁入 7 个 schedule／dispatch 专属 job：
+  `netbsd`、`extreme-scale`、`perf-budget`、`desktop`、`action-audit`、`code-scanning`（保留
+  job 级 `security-events: read`）、`coverage-pilot`。`platform-verification.yml` 2,124→1,473 行：
+  保留 push／PR 主路径（`triage`／`docs-gates`／`contract-tests`／`platform`／`measurements`／
+  `supply-chain`），删去四个输入与 `schedule` 触发；头部注释、注释中的调度说明同步。配套：
+  `toolchain_llvm_only.rs` 的 `BSD_EVIDENCE_ALLOWLIST` 从 `platform-verification.yml` 改指新文件
+  （NetBSD gcc12／gmake 豁免随迁）；契约测试 `test_duckdb_version_single_source.rs` 把新工作流
+  纳入 DuckDB 版本残留扫描；文档同步（AGENTS.md §5.1／§5.2、`software-engineering-process.md`、
+  `bsd-interface.md`、`project-status.md`、`release-checklist.md`、`repository-layout.md`、
+  `rust-toolchain-policy.md` §4.0.1、`tests/stability/README.md`）。验证：`whcode-xtask workflows`／
+  `check-actions`／`toolchain-llvm-only`／`toolchain-no-python` 通过；新文件内容与迁出区块逐段
+  diff 仅注释空行与一处尾部空格差异。风险：GitHub check 名前缀变为
+  `platform-verification-scheduled / …`，推送后需 CI 实跑验证（ADR-037）。
 - **SA-006（部分，2026-12-27）**：`docs/guides/software-engineering-process.md` G2 段增
   “存量 ADR 豁免到期”规则（ADR-001—062＋ADR-DB-BUILD 共 63 份，2027-06-30 前补齐或逐条写
   复审触发；豁免规则为 `LEGACY_MAX_ADR = 62`）。逐份补齐待批次。
