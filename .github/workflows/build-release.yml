@@ -245,7 +245,7 @@ jobs:
               > /usr/local/etc/pkg/repos/whcode-latest.conf
             pkg update -q
             # whcode-bin 装配 whcode-gui，编译期同样需要 X11/xkb/字体栈头文件。
-            pkg install -y curl cmake ninja python3 pkgconf \
+            pkg install -y curl cmake ninja pkgconf \
               libX11 libXcursor libXrandr libXi libxkbcommon \
               fontconfig freetype2 wayland
           run: |

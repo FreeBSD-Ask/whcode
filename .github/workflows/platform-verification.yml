@@ -737,7 +737,7 @@ jobs:
             # freetype2；软件光栅 present→libX11。全部来自 ports／latest pkg。
             pkg_try=1
             while true; do
-              if pkg update -q && pkg install -y curl cmake ninja python3 pkgconf \
+              if pkg update -q && pkg install -y curl cmake ninja pkgconf \
                 libX11 libXcursor libXrandr libXi libxkbcommon \
                 fontconfig freetype2 wayland; then
                 break

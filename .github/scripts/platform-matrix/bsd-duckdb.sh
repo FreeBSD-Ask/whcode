@@ -565,8 +565,7 @@ if ninja --version 2>/dev/null | grep -Eq '^[0-9]+(\.[0-9]+)+'; then
 else
     ninja_sane="no（--version 未输出版本号）"
 fi
-python_version=$(python3 --version 2>/dev/null | head -n 1)
-[ -n "${python_version:-}" ] || python_version="<未取得证据：python3 不可用>"
+python_version="<不适用：BSD 证据通道不安装 Python（Check 529）>"
 
 if [ "$prefix_ready" -eq 1 ]; then
     build_gate="GO（libduckdb $DUCKDB_VERSION 已安装并可链接）"

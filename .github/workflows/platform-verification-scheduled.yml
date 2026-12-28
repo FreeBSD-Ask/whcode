@@ -99,9 +99,8 @@ jobs:
             # 实测（run 40515646118）：该仓库的 ninja 包是 IRC 客户端分支（--version
             # 输出非版本号），bsd-duckdb.sh 会探测并回退 Unix Makefiles，此时需要 gmake。
             pkgin -y install gmake || echo "WARN: gmake 安装失败（Makefiles 回退受限）"
-            # python3／curl 缺失不阻断 bootstrap：DuckDB 源码构建会记录 NO-GO，
-            # 但依赖记录与工具链检查仍应执行（区分“正确的空”与“前置缺失”）。
-            pkgin -y install python3 || echo "WARN: python3 安装失败（DuckDB 源码构建将记录 NO-GO）"
+            # curl 缺失不阻断 bootstrap：依赖记录与工具链检查仍应执行
+            # （区分“正确的空”与“前置缺失”）。
             pkgin -y install curl || echo "WARN: curl 安装失败（rustup 下载将回退 pkgsrc）"
             # DuckDB 需要 C/C++ 编译器；NetBSD 的 VM 镜像默认没有 comp 集。
             # pkgsrc 的 gcc 包通常提供带版本号的可执行名（gcc12／g++12），
@@ -110,7 +109,6 @@ jobs:
             # pkgsrc 的 gcc 包装器在部分 NetBSD 镜像上无法通过 CMake 的编译试验；
             # clang 是自包含工具链，作为优先候选可绕开该环境问题。
             pkgin -y install clang || echo "WARN: clang 安装失败（回退 gcc）"
-            pkgin -y install python313 || true
             pkgin -y install duckdb || true
           run: |
             set -e

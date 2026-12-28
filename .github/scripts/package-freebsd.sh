@@ -206,7 +206,7 @@ run_cmd() {
     echo "target_triple = x86_64-unknown-freebsd"
     echo "binary_version = $("$unpack/whcode" --version 2>&1 | head -n 1)"
     echo "rustc = $(rustc --version 2>/dev/null || echo '未取得（rustc 不在 PATH）')"
-    echo "python = $(python3 -V 2>/dev/null || echo '未取得')"
+    echo "python = 不适用（BSD 证据通道不安装 Python，Check 529）"
     echo "os = $(uname -a)"
     echo "source_date_epoch = $epoch"
     echo "generated_utc = $generated_utc"

@@ -5,7 +5,9 @@
 //! `platform-verification.yml` 的迁移缺口登记已随之收缩。若将来某工作流确需迁移期例外，
 //! 在 `REGISTERED` 逐项写明原因与退出条件；新增工作流或既有工作流新增 Python 步骤即失败。
 //! 扫描只看命令位置（`run:` 或脚本块首词），注释、包名（如 `pkg install python3`）与
-//! `echo python` 不算执行。
+//! `echo python` 不算执行。**安装禁令**（Check 529）：工作流中不得出现安装 Python 的
+//! 命令（如 `pkg install -y python3`、`pkgin -y install python3`），由 [`installs_python`]
+//! 独立判定，与执行路径门禁分开报告。
 //!
 //! 防复活：单元测试含植入样本（`run: python3 foo.py` 必须被抓到，注释样本必须放过）。
 
@@ -46,6 +48,75 @@ pub fn scan_text(text: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
+/// 判断一行是否在工作流里安装 Python（Check 529：CI 不安装 Python）。
+///
+/// 识别 `pkg`／`pkgin`／`pkg_add`／`apt-get`／`apk` 等安装命令中的 `python`／`python3`／
+/// `python3.x` 包；注释行放过。与 [`executes_python`] 分开，避免把“安装包名”误判成执行。
+#[must_use]
+pub fn installs_python(line: &str) -> bool {
+    let stripped = line.trim();
+    if stripped.is_empty() || stripped.starts_with('#') || stripped.starts_with("//") {
+        return false;
+    }
+    let stripped = stripped.strip_prefix("- ").map_or(stripped, str::trim);
+    let command = stripped
+        .strip_prefix("run:")
+        .map_or(stripped, str::trim)
+        .trim_start_matches('"')
+        .trim_start_matches('\'');
+    let tokens: Vec<&str> = command.split_whitespace().collect();
+    let mut first_command = None;
+    for token in &tokens {
+        if matches!(*token, "sudo" | "doas" | "env" | "command" | "nohup") || token.starts_with('-')
+        {
+            continue;
+        }
+        first_command = Some(*token);
+        break;
+    }
+    let is_package_manager = first_command.is_some_and(|token| {
+        matches!(
+            token,
+            "pkg"
+                | "pkgin"
+                | "pkg_add"
+                | "apt"
+                | "apt-get"
+                | "apk"
+                | "yum"
+                | "dnf"
+                | "brew"
+                | "choco"
+                | "scoop"
+                | "pacman"
+                | "zypper"
+        )
+    });
+    let has_install_verb = tokens
+        .iter()
+        .any(|token| matches!(*token, "install" | "add" | "pkg_add"));
+    is_package_manager
+        && has_install_verb
+        && tokens.iter().any(|token| {
+            let token = token.trim_matches(|ch: char| ch == '"' || ch == '\'');
+            token == "python"
+                || token == "python3"
+                || token.starts_with("python3.")
+                || token.starts_with("python3-")
+                || token == "python313"
+        })
+}
+
+/// 返回 `(行号, 行文本)` 形式的 Python 安装位置（行号从 1 开始）。
+#[must_use]
+pub fn scan_installs(text: &str) -> Vec<(usize, String)> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| installs_python(line))
+        .map(|(index, line)| (index + 1, line.trim().to_string()))
+        .collect()
+}
+
 fn workflow_paths(root: &Path) -> Result<Vec<std::path::PathBuf>, String> {
     let directory = root.join(".github/workflows");
     let mut paths: Vec<_> = std::fs::read_dir(&directory)
@@ -66,6 +137,7 @@ fn workflow_paths(root: &Path) -> Result<Vec<std::path::PathBuf>, String> {
 pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
     let mut hits: Vec<(String, Vec<(usize, String)>)> = Vec::new();
     let mut stale: Vec<&str> = Vec::new();
+    let mut install_hits: Vec<(String, Vec<(usize, String)>)> = Vec::new();
     for path in workflow_paths(root)? {
         let relative = path
             .file_name()
@@ -73,6 +145,7 @@ pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
             .unwrap_or_else(|| path.display().to_string());
         let text = std::fs::read_to_string(&path).map_err(|err| format!("{relative}: {err}"))?;
         let found = scan_text(&text);
+        let installs = scan_installs(&text);
         let registered = REGISTERED.iter().any(|(name, _)| *name == relative);
         if found.is_empty() && registered {
             stale.push(
@@ -83,7 +156,10 @@ pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
             );
         }
         if !found.is_empty() && !registered {
-            hits.push((relative, found));
+            hits.push((relative.clone(), found));
+        }
+        if !installs.is_empty() {
+            install_hits.push((relative, installs));
         }
     }
     let mut code = 0;
@@ -93,22 +169,31 @@ pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
         }
         code = 1;
     }
+    for (workflow, found) in &install_hits {
+        for (line, text) in found {
+            println!("FAIL: {workflow}:{line}: 工作流安装 Python（Check 529）：{text}");
+        }
+        code = 1;
+    }
     for name in &stale {
         println!("提示：{name} 已登记为 Python 迁移缺口，但当前未检出 Python 执行；可收缩登记。");
     }
     if code == 0 {
         if REGISTERED.is_empty() {
-            println!("Python 执行路径门禁通过：无迁移缺口登记，工作流中无 Python 执行");
+            println!(
+                "Python 执行与安装门禁通过：无迁移缺口登记，工作流中无 Python 执行，未安装 Python"
+            );
         } else {
             println!(
-                "Python 执行路径门禁通过：{} 个工作流登记为迁移缺口，无未登记执行",
+                "Python 执行与安装门禁通过：{} 个工作流登记为迁移缺口，无未登记执行，未安装 Python",
                 REGISTERED.len()
             );
         }
     } else {
         println!(
-            "Python 执行路径门禁失败：{} 个工作流存在未登记执行；登记缺口 {} 个",
+            "Python 执行与安装门禁失败：{} 个工作流存在未登记执行，{} 个工作流安装 Python；登记缺口 {} 个",
             hits.len(),
+            install_hits.len(),
             REGISTERED.len()
         );
     }
@@ -138,6 +223,27 @@ mod tests {
     fn comments_and_package_names_are_not_execution() {
         let text = "# run: python3 foo.py\n        run: pkg install -y python3\n        run: echo python\n";
         assert!(scan_text(text).is_empty());
+    }
+
+    #[test]
+    fn python_installation_commands_are_detected() {
+        for line in [
+            "run: pkg install -y curl python3 pkgconf",
+            "          pkgin -y install python3 || true",
+            "run: pkg_add python313",
+            "        run: apt-get install -y python3",
+        ] {
+            assert!(
+                installs_python(line),
+                "安装 Python 的命令必须被抓到：{line}"
+            );
+        }
+        assert!(!installs_python(
+            "run: pkg install -y curl cmake ninja pkgconf"
+        ));
+        assert!(!installs_python("# pkg install -y python3"));
+        assert!(!installs_python("run: echo pkg install python3"));
+        assert!(scan_installs("run: pkgin -y install python3\n").len() == 1);
     }
 
     #[test]

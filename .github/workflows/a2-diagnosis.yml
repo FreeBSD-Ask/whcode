@@ -47,7 +47,7 @@ jobs:
             # 同款网络抖动重试（platform 矩阵 prepare 注释）。
             pkg_try=1
             while true; do
-              if pkg update -q && pkg install -y curl cmake ninja python3 pkgconf; then
+              if pkg update -q && pkg install -y curl cmake ninja pkgconf; then
                 break
               fi
               if [ "$pkg_try" -ge 3 ]; then
