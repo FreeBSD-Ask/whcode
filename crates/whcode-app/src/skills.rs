@@ -67,7 +67,7 @@ const SKILL_ROOTS: [&str; 3] = [".whcode/skills", ".zcode/skills", ".agents/skil
 
 /// 扫描工作区的技能目录（FR-735；诊断分级 FR-841；z.H.033 发现路径）。
 ///
-/// 不递归；每个子目录下有 `SKILL.md` 即收录。发现根按 [`SKILL_ROOTS`] 顺序扫描，
+/// 不递归；每个子目录下有 `SKILL.md` 即收录。发现根按 `SKILL_ROOTS` 顺序扫描，
 /// 同名技能由前序根优先（后序根的同名条目跳过并记诊断）。
 /// 坏文件（无 frontmatter 或解析失败）跳过并返回 warnings。
 /// 根目录不存在不记诊断；根目录其它读取失败记一条根级诊断且结果为空；
