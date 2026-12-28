@@ -272,6 +272,8 @@ pub(crate) struct ChatRender {
     /// 上下文窗口徽标（z.E.023／FR-816）：准备层取自 `ViewId::Context` 快照的
     /// `context_summary`（已用／预算 token、缓存命中、截断）；空＝无数据，不占位。
     pub context_badge: String,
+    /// 会话内容检索命中列表（z.M.080／FR-780）：渲染对话区顶部卡片；空＝不画卡片。
+    pub search_hits: Vec<whcode_app::ContentHit>,
 }
 
 /// Chat 转写行（结构化数据；本地化在渲染层完成，ADR-087 决策 3）。
@@ -334,6 +336,11 @@ pub(crate) struct ChatState {
     pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
     /// 上下文窗口徽标（z.E.023／FR-816）：准备层与 turn 收口时刷新；空＝无数据。
     pub context_badge: String,
+    /// 会话内容检索命中列表（z.M.080／FR-780）：`/find <关键词>` 经应用门面检索后
+    /// 在此保留最近一次命中（有界 ≤ `CONTENT_SEARCH_DEFAULT_LIMIT`），渲染为对话区顶部
+    /// 卡片（`[会话标题] 角色 · 片段`），与 GUI 内容检索面板同口径（显示正文命中）；
+    /// 空＝无命中或未检索。Esc 返回会话视图时清空。
+    pub search_hits: Vec<whcode_app::ContentHit>,
 }
 
 impl ChatState {
@@ -354,6 +361,7 @@ impl ChatState {
             notice_rx: None,
             approval_card: None,
             context_badge: String::new(),
+            search_hits: Vec::new(),
         }
     }
 
@@ -500,6 +508,7 @@ impl ChatState {
             scroll_from_end: self.scroll_from_end,
             approval_card: self.approval_card.clone(),
             context_badge: self.context_badge.clone(),
+            search_hits: self.search_hits.clone(),
         }
     }
 }
@@ -1482,17 +1491,18 @@ impl<'a> LoopCore<'a> {
                             format!("审批规则（{} 条）：{body}（u 撤销）", rules.len())
                         }
                     }
-                    // 内容检索（z.M.080／FR-780）：只显示命中数与首条角色·标题，
-                    // 不把消息正文塞进状态行。
-                    whcode_app::CommandOutcome::SessionSearched(hits) => match hits.first() {
-                        None => format!("{label}：无命中"),
-                        Some(first) => format!(
-                            "{label}：{} 条命中（首条 {} · {}）",
-                            hits.len(),
-                            first.role,
-                            first.session_title
-                        ),
-                    },
+                    // 内容检索（z.M.080／FR-780）：命中列表存chat层，渲染为对话区顶部
+                    // 卡片（`[会话标题] 角色 · 片段`，与 GUI 内容检索面板同口径显示正文命中）；
+                    // 状态行只报条数与指向，不把正文塞成单行。
+                    whcode_app::CommandOutcome::SessionSearched(hits) => {
+                        let count = hits.len();
+                        self.chat.search_hits = hits;
+                        if count == 0 {
+                            format!("{label}：无命中")
+                        } else {
+                            format!("{label}：{count} 条命中（见对话区顶部列表，Esc 关闭）")
+                        }
+                    }
                     _ => format!("{label} 完成"),
                 };
                 self.prepare();
@@ -1550,7 +1560,8 @@ impl<'a> LoopCore<'a> {
                     return;
                 }
                 UiEvent::Esc => {
-                    // 空闲 Esc：返回会话视图（选择会话是对话前置）。
+                    // 空闲 Esc：返回会话视图（选择会话是对话前置）；同时清检索命中列表。
+                    self.chat.search_hits.clear();
                     self.state.handle(UiEvent::Key('1'));
                     if self.snapshot.view != self.state.view() {
                         self.prepare();
@@ -3118,6 +3129,44 @@ fn draw_content(
                 );
             }
         }
+        // 会话内容检索命中卡（z.M.080／FR-780）：置顶显示 `[会话标题] 角色 · 片段`
+        // 列表（与 GUI 内容检索面板同口径，显示正文命中）；有界——至少保留 2 行转写区。
+        if !chat.search_hits.is_empty() {
+            let area_h = usize::from(chat_area.height);
+            let show = area_h
+                .saturating_sub(2)
+                .saturating_sub(1)
+                .min(chat.search_hits.len());
+            let mut card_lines: Vec<Line<'static>> = Vec::with_capacity(show + 1);
+            card_lines.push(Line::styled(
+                format!("内容检索：{} 条命中", chat.search_hits.len()),
+                base.add_modifier(Modifier::BOLD),
+            ));
+            for hit in chat.search_hits.iter().take(show) {
+                card_lines.push(Line::from(format!(
+                    "[{}] {} · {}",
+                    hit.session_title, hit.role, hit.snippet
+                )));
+            }
+            let card_height = u16::try_from(card_lines.len())
+                .unwrap_or(u16::MAX)
+                .min(chat_area.height);
+            if card_height > 0 {
+                let card_area = Rect::new(chat_area.x, chat_area.y, chat_area.width, card_height);
+                frame.render_widget(
+                    Paragraph::new(card_lines)
+                        .style(base)
+                        .wrap(Wrap { trim: false }),
+                    card_area,
+                );
+                chat_area = Rect::new(
+                    chat_area.x,
+                    chat_area.y.saturating_add(card_height),
+                    chat_area.width,
+                    chat_area.height.saturating_sub(card_height),
+                );
+            }
+        }
         let last_row = chat.rows.len().saturating_sub(1);
         let mut rendered: Vec<Line<'static>> = Vec::new();
         for (index, row) in chat.rows.iter().enumerate() {
@@ -3963,6 +4012,7 @@ mod tests {
             scroll_from_end: 0,
             approval_card: None,
             context_badge: "上下文 300/4096 token".to_string(),
+            search_hits: Vec::new(),
         };
         let buffer = draw_snapshot_with_chat(
             &fixture_snapshot(ViewId::Chat),
@@ -5077,6 +5127,70 @@ mod tests {
         core.chat_submit("/toolsearch banana");
         assert!(!core.chat.tool_search, "非法参数不得改变状态");
         assert!(core.status.contains("用法"), "非法参数必须给用法");
+    }
+
+    /// z.M.080／FR-780：`/find <关键词>` 把命中列表（含正文 snippet）存入 chat 层供
+    /// 对话区顶部卡片渲染，状态行报条数与指向；不再只报首条角色·标题、不显正文。
+    #[test]
+    fn chat_submit_find_stores_hit_list_for_card() {
+        use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};
+        use whcode_domain::WhError;
+
+        struct SearchExecutor;
+        impl CommandExecutor for SearchExecutor {
+            fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError> {
+                assert!(
+                    matches!(command, FrontendCommand::SessionSearch { .. }),
+                    "/find 必须经 SessionSearch 命令走门面"
+                );
+                Ok(CommandOutcome::SessionSearched(vec![
+                    whcode_app::ContentHit {
+                        session_id: "S-1".to_string(),
+                        session_title: "会话一".to_string(),
+                        message_id: "m-1".to_string(),
+                        role: "user".to_string(),
+                        snippet: "第一段含关键词的正文".to_string(),
+                    },
+                    whcode_app::ContentHit {
+                        session_id: "S-2".to_string(),
+                        session_title: "会话二".to_string(),
+                        message_id: "m-2".to_string(),
+                        role: "assistant".to_string(),
+                        snippet: "第二段含关键词的正文".to_string(),
+                    },
+                ]))
+            }
+        }
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let executor = SearchExecutor;
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            Some(&executor),
+            None,
+            Some(chat),
+            None,
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.selected_session = Some("S-TEST-1".to_string());
+        core.chat_submit("/find 关键词");
+        assert_eq!(
+            core.chat.search_hits.len(),
+            2,
+            "命中列表须存入 chat 层供卡片渲染"
+        );
+        assert_eq!(core.chat.search_hits[0].session_title, "会话一");
+        assert_eq!(core.chat.search_hits[1].role, "assistant");
+        assert!(
+            core.chat.search_hits[1].snippet.contains("第二段"),
+            "snippet 须保留正文命中"
+        );
+        assert!(core.status.contains("2 条命中"), "状态行报命中条数");
+        assert!(core.status.contains("对话区顶部列表"), "状态行指向命中列表");
     }
 
     /// z.A.001／FR-810：`/compact` 在后台线程执行、不阻塞界面，结果经 notice 通道回送。
