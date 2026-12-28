@@ -779,6 +779,9 @@ msgstr "سوچ سطح"
 msgid "gui.chat.thinking.auto"
 msgstr "خودکار"
 
+msgid "gui.chat.thinking.badge"
+msgstr "سوچ: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "رول بیک ابھی نہیں بنایا گیا (صرف براؤزنگ)"
 
@@ -1108,6 +1111,18 @@ msgstr "خالی پین"
 
 msgid "gui.pane.select"
 msgstr "سیشن منتخب کریں"
+
+msgid "gui.permission.ask"
+msgstr "اجازتیں: پوچھیں (ask)"
+
+msgid "gui.permission.failed"
+msgstr "اجازتیں: پڑھنے میں ناکام ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "اجازتیں: نامعلوم"
+
+msgid "gui.permission.yolo"
+msgstr "اجازتیں: yolo"
 
 msgid "gui.plan.busy"
 msgstr "چلتے ٹرن کے دوران پلان موڈ تبدیل نہیں کیا جا سکتا"

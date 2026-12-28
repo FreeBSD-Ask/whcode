@@ -779,6 +779,9 @@ msgstr "सोच स्तर"
 msgid "gui.chat.thinking.auto"
 msgstr "स्वचालित"
 
+msgid "gui.chat.thinking.badge"
+msgstr "सोच: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "रोलबैक बनाया नहीं गया (सिर्फ़ ब्राउज़िंग)"
 
@@ -1108,6 +1111,18 @@ msgstr "खाली फलक"
 
 msgid "gui.pane.select"
 msgstr "सत्र चुनें"
+
+msgid "gui.permission.ask"
+msgstr "अनुमतियाँ: पूछें (ask)"
+
+msgid "gui.permission.failed"
+msgstr "अनुमतियाँ: पढ़ने में विफल ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "अनुमतियाँ: अज्ञात"
+
+msgid "gui.permission.yolo"
+msgstr "अनुमतियाँ: yolo"
 
 msgid "gui.plan.busy"
 msgstr "चल रहे टर्न के दौरान प्लान मोड नहीं बदला जा सकता"

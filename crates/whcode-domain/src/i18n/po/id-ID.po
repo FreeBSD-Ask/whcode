@@ -779,6 +779,9 @@ msgstr "Tingkat pemikiran"
 msgid "gui.chat.thinking.auto"
 msgstr "Otomatis"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Penalaran: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Pengembalian tidak diterapkan (hanya jelajah)"
 
@@ -1108,6 +1111,18 @@ msgstr "Panel kosong"
 
 msgid "gui.pane.select"
 msgstr "Pilih sesi"
+
+msgid "gui.permission.ask"
+msgstr "Izin: tanya (ask)"
+
+msgid "gui.permission.failed"
+msgstr "Izin: gagal membaca ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "Izin: tidak diketahui"
+
+msgid "gui.permission.yolo"
+msgstr "Izin: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Tidak dapat mengganti mode rencana saat berjalan"

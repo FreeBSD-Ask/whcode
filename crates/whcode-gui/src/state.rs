@@ -102,6 +102,9 @@ pub(crate) enum Message {
     /// 切换计划模式（ADR-102 composer 切换器；读 `snapshot.plan_active` 取反）。
     /// T447：退出计划模式需人工确认（进入无需确认）。
     PlanToggle,
+    /// 点击 composer 权限模式徽标（z.K.052／FR-813）：yolo→ask 直接收紧；
+    /// ask→yolo 先进入风险确认（确认前不执行）。
+    PermissionModeBadge,
     /// 切换工具搜索（z.B.012／FR-810）：延迟工具 schema 按需加载；缺省关。
     ToolSearchToggle,
     /// T447：确认退出计划模式（写操作恢复）。
@@ -592,6 +595,10 @@ pub(crate) struct State {
     pub(crate) plan_exit_pending: bool,
     /// 权限模式切到 yolo 的风险确认待决（确认前不执行，可取消）。
     pub(crate) yolo_pending: bool,
+    /// 当前会话权限模式视图（z.K.052／FR-813 徽标）：`None` = 未读取或读取失败。
+    pub(crate) permission_mode: Option<whcode_app::permission_mode::PermissionModeView>,
+    /// 权限模式读取失败原因（显式可见；成功读取时清空）。
+    pub(crate) permission_mode_status: Option<String>,
     /// diff 是否展开全部上下文（T446 G3-04；默认折叠，仅变更与邻近上下文可见）。
     pub(crate) diff_expanded: bool,
     /// 界面偏好读写（T445；`None` = 未接入）。
@@ -752,6 +759,8 @@ impl State {
             pending_goal: VecDeque::new(),
             plan_exit_pending: false,
             yolo_pending: false,
+            permission_mode: None,
+            permission_mode_status: None,
             diff_expanded: false,
             settings: None,
             settings_status: None,
@@ -1873,6 +1882,23 @@ impl State {
         self.apply_session_view();
         if self.view == ViewId::Chat {
             self.refresh_chat_history();
+        }
+        // 权限模式徽标（z.K.052／FR-813）：读取失败显式记录原因，不伪造默认模式。
+        self.permission_mode = None;
+        self.permission_mode_status = None;
+        if self.view == ViewId::Chat
+            && let Some(session) = self.selected_session()
+        {
+            match self.executor.as_ref() {
+                Some(executor) => match executor.permission_mode(&session) {
+                    Ok(view) => self.permission_mode = Some(view),
+                    Err(err) => self.permission_mode_status = Some(err.to_string()),
+                },
+                None => {
+                    self.permission_mode_status =
+                        Some(self.texts.resolve("gui.op.not_supported").to_string());
+                }
+            }
         }
     }
 

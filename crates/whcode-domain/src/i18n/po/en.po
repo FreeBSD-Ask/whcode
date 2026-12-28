@@ -779,6 +779,9 @@ msgstr "Thinking level"
 msgid "gui.chat.thinking.auto"
 msgstr "Auto"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Thinking: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Rollback not implemented (browse only)"
 
@@ -1108,6 +1111,18 @@ msgstr "Empty pane"
 
 msgid "gui.pane.select"
 msgstr "Select session"
+
+msgid "gui.permission.ask"
+msgstr "Permissions: ask"
+
+msgid "gui.permission.failed"
+msgstr "Permissions: read failed ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "Permissions: unknown"
+
+msgid "gui.permission.yolo"
+msgstr "Permissions: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Cannot switch plan mode while running"

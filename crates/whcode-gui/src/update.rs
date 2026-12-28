@@ -1143,6 +1143,30 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             );
             return Task::none();
         }
+        Message::PermissionModeBadge => {
+            // z.K.052／FR-813：yolo→ask 是收紧，直接切；ask→yolo 是提权，先风险确认
+            // （确认前不执行，可取消；与 Web 两段式同口径）。
+            if state.turn_running {
+                state.op_feedback = Some(state.texts.resolve("gui.plan.busy").to_string());
+                return Task::none();
+            }
+            let Some(session) = state.selected_session() else {
+                state.op_feedback = Some(state.texts.resolve("gui.chat.none").to_string());
+                return Task::none();
+            };
+            if state.permission_mode.as_ref().is_some_and(|view| view.yolo) {
+                execute(
+                    state,
+                    FrontendCommand::SessionPermissionModeSet {
+                        session_id: session,
+                        mode: "ask".to_string(),
+                    },
+                );
+            } else {
+                state.yolo_pending = true;
+            }
+            return Task::none();
+        }
         Message::ToolSearchToggle => {
             // z.B.012／FR-810：本端显式开关，缺省关；下一 turn 生效（快照进执行器）。
             if state.turn_running {

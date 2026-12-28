@@ -779,6 +779,9 @@ msgstr "Düşünme düzeyi"
 msgid "gui.chat.thinking.auto"
 msgstr "Otomatik"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Düşünme: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Geri alma uygulanmadı (yalnızca gezinme)"
 
@@ -1108,6 +1111,18 @@ msgstr "Boş bölme"
 
 msgid "gui.pane.select"
 msgstr "Oturum seç"
+
+msgid "gui.permission.ask"
+msgstr "İzinler: sor (ask)"
+
+msgid "gui.permission.failed"
+msgstr "İzinler: okuma başarısız ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "İzinler: bilinmiyor"
+
+msgid "gui.permission.yolo"
+msgstr "İzinler: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Çalışırken plan modu değiştirilemez"

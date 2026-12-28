@@ -779,6 +779,9 @@ msgstr "思考檔位"
 msgid "gui.chat.thinking.auto"
 msgstr "自動"
 
+msgid "gui.chat.thinking.badge"
+msgstr "思考：{level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "尚未實作復原（僅可瀏覽）"
 
@@ -1108,6 +1111,18 @@ msgstr "空窗格"
 
 msgid "gui.pane.select"
 msgstr "選擇會話"
+
+msgid "gui.permission.ask"
+msgstr "權限：詢問（ask）"
+
+msgid "gui.permission.failed"
+msgstr "權限：讀取失敗（{error}）"
+
+msgid "gui.permission.unknown"
+msgstr "權限：未知"
+
+msgid "gui.permission.yolo"
+msgstr "權限：yolo"
 
 msgid "gui.plan.busy"
 msgstr "執行中無法切換計畫模式"

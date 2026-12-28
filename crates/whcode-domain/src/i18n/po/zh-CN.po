@@ -779,6 +779,9 @@ msgstr "思考档位"
 msgid "gui.chat.thinking.auto"
 msgstr "自动"
 
+msgid "gui.chat.thinking.badge"
+msgstr "思考：{level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "回滚未实现（仅浏览）"
 
@@ -1108,6 +1111,18 @@ msgstr "空窗格"
 
 msgid "gui.pane.select"
 msgstr "选择会话"
+
+msgid "gui.permission.ask"
+msgstr "权限：询问（ask）"
+
+msgid "gui.permission.failed"
+msgstr "权限：读取失败（{error}）"
+
+msgid "gui.permission.unknown"
+msgstr "权限：未知"
+
+msgid "gui.permission.yolo"
+msgstr "权限：yolo"
 
 msgid "gui.plan.busy"
 msgstr "运行中无法切换计划模式"

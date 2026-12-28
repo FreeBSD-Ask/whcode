@@ -779,6 +779,9 @@ msgstr "Denkstufe"
 msgid "gui.chat.thinking.auto"
 msgstr "Auto"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Denken: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Rollback nicht implementiert (nur Ansicht)"
 
@@ -1108,6 +1111,18 @@ msgstr "Leerer Bereich"
 
 msgid "gui.pane.select"
 msgstr "Sitzung wählen"
+
+msgid "gui.permission.ask"
+msgstr "Berechtigungen: fragen (ask)"
+
+msgid "gui.permission.failed"
+msgstr "Berechtigungen: Lesen fehlgeschlagen ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "Berechtigungen: unbekannt"
+
+msgid "gui.permission.yolo"
+msgstr "Berechtigungen: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Der Planmodus kann während der Ausführung nicht umgeschaltet werden"

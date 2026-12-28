@@ -779,6 +779,9 @@ msgstr "مستوى التفكير"
 msgid "gui.chat.thinking.auto"
 msgstr "تلقائي"
 
+msgid "gui.chat.thinking.badge"
+msgstr "التفكير: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "التراجع غير منفَّذ (التصفح فقط)"
 
@@ -1108,6 +1111,18 @@ msgstr "لوحة فارغة"
 
 msgid "gui.pane.select"
 msgstr "اختر جلسة"
+
+msgid "gui.permission.ask"
+msgstr "الأذونات: السؤال (ask)"
+
+msgid "gui.permission.failed"
+msgstr "الأذونات: فشل القراءة ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "الأذونات: غير معروف"
+
+msgid "gui.permission.yolo"
+msgstr "الأذونات: yolo"
 
 msgid "gui.plan.busy"
 msgstr "لا يمكن تبديل وضع الخطة أثناء التشغيل"

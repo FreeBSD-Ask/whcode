@@ -5518,3 +5518,145 @@ fn prompt_history_load_bounds_and_failures_are_visible() {
         "写入失败显式落 chat_last"
     );
 }
+
+/// z.K.052 测试用：权限模式可注入的执行器（记录写入命令，可注入读取失败）。
+struct PermissionModeExecutor {
+    mode: std::cell::RefCell<String>,
+    fail_read: bool,
+    commands: std::cell::RefCell<Vec<String>>,
+}
+
+impl CommandExecutor for PermissionModeExecutor {
+    fn execute(&self, command: FrontendCommand) -> Result<whcode_app::CommandOutcome, WhError> {
+        if let FrontendCommand::SessionPermissionModeSet { mode, .. } = &command {
+            self.commands.borrow_mut().push(mode.clone());
+            *self.mode.borrow_mut() = mode.clone();
+        }
+        let mode = self.mode.borrow().clone();
+        Ok(whcode_app::CommandOutcome::PermissionModeSet(
+            whcode_app::permission_mode::PermissionModeView {
+                yolo: mode == "yolo",
+                mode,
+                seq: None,
+            },
+        ))
+    }
+
+    fn permission_mode(
+        &self,
+        _session_id: &str,
+    ) -> Result<whcode_app::permission_mode::PermissionModeView, WhError> {
+        if self.fail_read {
+            return Err(WhError::invalid_state("权限模式读取失败"));
+        }
+        let mode = self.mode.borrow().clone();
+        Ok(whcode_app::permission_mode::PermissionModeView {
+            yolo: mode == "yolo",
+            mode,
+            seq: None,
+        })
+    }
+}
+
+/// z.K.052／FR-813：权限模式徽标读当前模式；ask→yolo 先风险确认（确认前不执行），
+/// 确认后切换并随读取刷新；yolo→ask 直接收紧、无需确认；运行中点击被拒绝。
+#[test]
+fn permission_badge_reads_mode_and_toggles_with_confirmation() {
+    let executor = Rc::new(PermissionModeExecutor {
+        mode: std::cell::RefCell::new("ask".to_string()),
+        fail_read: false,
+        commands: std::cell::RefCell::new(Vec::new()),
+    });
+    let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+    let mut state = State::new(
+        source,
+        I18n::default(),
+        GuiTheme::EinkDay,
+        Some(executor.clone()),
+        None,
+    );
+    state.selected = Some(0);
+    state.prepare();
+    assert_eq!(
+        state
+            .permission_mode
+            .as_ref()
+            .map(|view| view.mode.as_str()),
+        Some("ask"),
+        "徽标读当前模式"
+    );
+    assert!(state.permission_mode_status.is_none());
+
+    // ask→yolo：提权先进入确认，确认前不执行。
+    let _ = update(&mut state, Message::PermissionModeBadge);
+    assert!(state.yolo_pending, "提权先进入风险确认");
+    assert!(executor.commands.borrow().is_empty(), "确认前不执行");
+    let _ = update(&mut state, Message::YoloEnableConfirm);
+    assert_eq!(executor.commands.borrow().as_slice(), ["yolo"]);
+    assert_eq!(
+        state.permission_mode.as_ref().map(|view| view.yolo),
+        Some(true),
+        "切换后徽标随读取刷新为 yolo"
+    );
+
+    // yolo→ask：收紧无需确认，直接执行。
+    let _ = update(&mut state, Message::PermissionModeBadge);
+    assert!(!state.yolo_pending, "收紧不进入确认");
+    assert_eq!(executor.commands.borrow().as_slice(), ["yolo", "ask"]);
+    assert_eq!(
+        state.permission_mode.as_ref().map(|view| view.yolo),
+        Some(false)
+    );
+
+    // 运行中点击：拒绝并显式提示，不执行、不进入确认。
+    state.turn_running = true;
+    let _ = update(&mut state, Message::PermissionModeBadge);
+    assert!(!state.yolo_pending);
+    assert_eq!(executor.commands.borrow().len(), 2, "运行中不执行");
+    assert!(state.op_feedback.is_some(), "运行中点击显式提示");
+    state.turn_running = false;
+
+    // 面板可构建（徽标不 panic）。
+    let _ = view(&state);
+}
+
+/// z.K.052／FR-813：权限模式读取失败显式记录原因（徽标显示失败），不伪造默认模式；
+/// 执行器未注入时同样显式提示。
+#[test]
+fn permission_badge_failure_is_visible() {
+    let executor = Rc::new(PermissionModeExecutor {
+        mode: std::cell::RefCell::new("ask".to_string()),
+        fail_read: true,
+        commands: std::cell::RefCell::new(Vec::new()),
+    });
+    let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+    let mut state = State::new(
+        source,
+        I18n::default(),
+        GuiTheme::EinkDay,
+        Some(executor),
+        None,
+    );
+    state.selected = Some(0);
+    state.prepare();
+    assert!(state.permission_mode.is_none(), "读取失败不伪造模式");
+    assert!(
+        state
+            .permission_mode_status
+            .as_deref()
+            .is_some_and(|reason| reason.contains("权限模式读取失败")),
+        "读取失败原因显式"
+    );
+    let _ = view(&state);
+
+    let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    state.selected = Some(0);
+    state.prepare();
+    assert!(state.permission_mode.is_none());
+    assert!(
+        state.permission_mode_status.is_some(),
+        "未注入执行器显式提示"
+    );
+    let _ = view(&state);
+}

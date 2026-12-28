@@ -779,6 +779,9 @@ msgstr "Уровень размышления"
 msgid "gui.chat.thinking.auto"
 msgstr "Авто"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Рассуждение: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Откат не реализован (только просмотр)"
 
@@ -1108,6 +1111,18 @@ msgstr "Пустая панель"
 
 msgid "gui.pane.select"
 msgstr "Выбрать сеанс"
+
+msgid "gui.permission.ask"
+msgstr "Права: спрашивать (ask)"
+
+msgid "gui.permission.failed"
+msgstr "Права: ошибка чтения ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "Права: неизвестно"
+
+msgid "gui.permission.yolo"
+msgstr "Права: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Во время выполнения нельзя переключить режим плана"

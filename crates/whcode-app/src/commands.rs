@@ -476,6 +476,22 @@ pub trait CommandExecutor {
     /// 权限拒绝、确认缺失或存储失败时返回 [`WhError`]。
     fn execute(&self, command: FrontendCommand) -> Result<CommandOutcome, WhError>;
 
+    /// 读取会话权限模式视图（z.K.052／FR-813 徽标）：`ask`／`yolo` 与是否处于 yolo。
+    ///
+    /// 装配根以 store 连接读取；未接线的端默认显式不支持（不得伪造默认值）。
+    ///
+    /// # Errors
+    ///
+    /// 权限拒绝、会话不存在或读取失败时返回 [`WhError`]。
+    fn permission_mode(
+        &self,
+        _session_id: &str,
+    ) -> Result<crate::permission_mode::PermissionModeView, WhError> {
+        Err(WhError::invalid_state(
+            "此端未装配权限模式读取（需 store 连接）",
+        ))
+    }
+
     /// 立即用当前目标的验证命令跑一次验证（T447／ADR-122 §2.2 用户驱动触发）。
     ///
     /// 默认实现显式不支持：验证需装配根注入 shell 治理与工作区，只有具备两者的端

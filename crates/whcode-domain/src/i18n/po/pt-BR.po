@@ -779,6 +779,9 @@ msgstr "Nível de raciocínio"
 msgid "gui.chat.thinking.auto"
 msgstr "Automático"
 
+msgid "gui.chat.thinking.badge"
+msgstr "Raciocínio: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Reversão não implementada (somente navegação)"
 
@@ -1108,6 +1111,18 @@ msgstr "Painel vazio"
 
 msgid "gui.pane.select"
 msgstr "Selecionar sessão"
+
+msgid "gui.permission.ask"
+msgstr "Permissões: perguntar (ask)"
+
+msgid "gui.permission.failed"
+msgstr "Permissões: falha na leitura ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "Permissões: desconhecido"
+
+msgid "gui.permission.yolo"
+msgstr "Permissões: yolo"
 
 msgid "gui.plan.busy"
 msgstr "Não é possível alternar o modo de plano em execução"

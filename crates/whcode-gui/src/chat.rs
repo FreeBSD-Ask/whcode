@@ -445,6 +445,54 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             thinking_chips.push(thinking_chip(Some(level.value.clone()), label).into());
         }
     }
+    // z.K.052／FR-823：思考深度徽标——当前生效档位（显式选择或“自动”）以文字呈现；
+    // 模型未声明档位时不渲染（不伪造档位）。
+    let thinking_badge: Option<Element<'_, Message>> = if thought_levels.is_empty() {
+        None
+    } else {
+        let level_text = match state.chat_thinking.as_deref() {
+            Some(value) => thought_levels
+                .iter()
+                .find(|level| level.value == value)
+                .map(|level| {
+                    if level.label.trim().is_empty() {
+                        level.value.clone()
+                    } else {
+                        level.label.clone()
+                    }
+                })
+                .unwrap_or_else(|| value.to_string()),
+            None => state.texts.resolve("gui.chat.thinking.auto").to_string(),
+        };
+        Some(colored_line(
+            &state
+                .texts
+                .resolve_fmt("gui.chat.thinking.badge", &[("level", &level_text)]),
+            false,
+            FONT_XS,
+            control_colors(theme).subtle,
+        ))
+    };
+    // z.K.052／FR-813：权限模式徽标——显示当前模式（ask／yolo）；读取失败显式呈现原因，
+    // 未读取／未接线显示“未知”（不伪造默认模式）。点击切换：yolo→ask 直接收紧，
+    // ask→yolo 先进入风险确认（既有确认条）。
+    let permission_label = match state.permission_mode.as_ref() {
+        Some(view) if view.yolo => state.texts.resolve("gui.permission.yolo").to_string(),
+        Some(_) => state.texts.resolve("gui.permission.ask").to_string(),
+        None => match state.permission_mode_status.as_deref() {
+            Some(error) => state
+                .texts
+                .resolve_fmt("gui.permission.failed", &[("error", error)]),
+            None => state.texts.resolve("gui.permission.unknown").to_string(),
+        },
+    };
+    let permission_badge = button(rich_line(&permission_label, false, FONT_XS))
+        .on_press_maybe(
+            (!state.turn_running && state.selected_session().is_some())
+                .then_some(Message::PermissionModeBadge),
+        )
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     // 计划模式切换器（ADR-102：whcode 把权限模式放在 composer 内，一眼可见当前态）。
     // 状态取自 `snapshot.plan_active`（`plan::is_active` 的只读镜像），不本地缓存，
     // 避免与命令层真实状态漂移。
@@ -1085,6 +1133,10 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
                 items.push(picker.into());
             }
             items.append(&mut thinking_chips);
+            if let Some(badge) = thinking_badge {
+                items.push(badge);
+            }
+            items.push(permission_badge.into());
             items.extend([
                 // 计划模式紧随模型选择（whcode 权限模式同位置）。
                 plan_toggle.into(),

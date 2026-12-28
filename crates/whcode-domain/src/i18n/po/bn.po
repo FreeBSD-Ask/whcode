@@ -779,6 +779,9 @@ msgstr "চিন্তা স্তর"
 msgid "gui.chat.thinking.auto"
 msgstr "স্বয়ংক্রিয়"
 
+msgid "gui.chat.thinking.badge"
+msgstr "চিন্তা: {level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "rollback তৈরি হয়নি (কেবল দেখা যায়)"
 
@@ -1108,6 +1111,18 @@ msgstr "খালি প্যান"
 
 msgid "gui.pane.select"
 msgstr "সেশন বেছে নিন"
+
+msgid "gui.permission.ask"
+msgstr "অনুমতি: জিজ্ঞাসা (ask)"
+
+msgid "gui.permission.failed"
+msgstr "অনুমতি: পড়তে ব্যর্থ ({error})"
+
+msgid "gui.permission.unknown"
+msgstr "অনুমতি: অজানা"
+
+msgid "gui.permission.yolo"
+msgstr "অনুমতি: yolo"
 
 msgid "gui.plan.busy"
 msgstr "চলমান টার্নে প্ল্যান মোড বদলানো যাবে না"

@@ -790,6 +790,17 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             .map_err(|_| WhError::invalid_state("store 连接锁中毒"))?;
         whcode_app::workspace::commit(&conn, &DefaultPolicy, &actor, &workspace, message, true)
     }
+
+    /// 读取会话权限模式（z.K.052／FR-813 徽标）：只读，不触审计、不改状态；
+    /// 授权事实以用户级清单为准（应用层 `current_permission_mode` 单一裁决）。
+    fn permission_mode(
+        &self,
+        session_id: &str,
+    ) -> Result<whcode_app::permission_mode::PermissionModeView, WhError> {
+        let conn = self.conn.lock_or_recover();
+        let actor = actor_with_all_capabilities("gui-local");
+        whcode_app::current_permission_mode(&conn, &DefaultPolicy, &actor, session_id)
+    }
 }
 
 /// 未选择会话时的显式提示（正确的空：不是“暂无数据”而是“还没有选择”）。

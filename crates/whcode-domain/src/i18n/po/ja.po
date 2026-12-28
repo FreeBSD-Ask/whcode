@@ -779,6 +779,9 @@ msgstr "思考レベル"
 msgid "gui.chat.thinking.auto"
 msgstr "自動"
 
+msgid "gui.chat.thinking.badge"
+msgstr "思考：{level}"
+
 msgid "gui.checkpoints.degraded"
 msgstr "ロールバックは未実装です（参照のみ）"
 
@@ -1108,6 +1111,18 @@ msgstr "空のペイン"
 
 msgid "gui.pane.select"
 msgstr "セッションを選択"
+
+msgid "gui.permission.ask"
+msgstr "権限：確認（ask）"
+
+msgid "gui.permission.failed"
+msgstr "権限：読み取りに失敗（{error}）"
+
+msgid "gui.permission.unknown"
+msgstr "権限：不明"
+
+msgid "gui.permission.yolo"
+msgstr "権限：yolo"
 
 msgid "gui.plan.busy"
 msgstr "実行中はプランモードを切り替えられません"
