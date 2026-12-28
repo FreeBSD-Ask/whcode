@@ -29,6 +29,7 @@
 
 mod approval;
 mod event;
+mod markdown;
 mod render;
 mod rowbackend;
 mod session;
@@ -576,6 +577,64 @@ fn chat_row_text(row: &ChatRow, texts: &I18n) -> Option<String> {
             Some(line)
         }
     }
+}
+
+/// 单条转写行渲染为终端行（z.M.077：assistant 正文走与 GUI／Web 同规则的最小
+/// markdown 投影；其余行保持单行纯文本）。`suffix` 只用于运行中末行的“…”提示。
+fn chat_row_lines(row: &ChatRow, texts: &I18n, base: Style, suffix: &str) -> Vec<Line<'static>> {
+    match row {
+        ChatRow::Assistant { text } => markdown_row_lines(
+            &format!("{} · ", texts.resolve("tui.chat.role.assistant")),
+            text,
+            base,
+            suffix,
+        ),
+        ChatRow::History { role, text } if role == "assistant" => markdown_row_lines(
+            &format!("{} · ", chat_role_label(role, texts)),
+            text,
+            base,
+            suffix,
+        ),
+        _ => chat_row_text(row, texts)
+            .map(|line| vec![Line::styled(format!("{line}{suffix}"), base)])
+            .unwrap_or_default(),
+    }
+}
+
+/// assistant 正文的 markdown 显示投影：每帧从当前完整 text 重新投影（无第二份状态），
+/// 最多 400 行（与 GUI `CHAT_RENDER_MAX_LINES` 同界），超限以“…”行标注；角色前缀与
+/// 首行正文同一行。
+fn markdown_row_lines(prefix: &str, text: &str, base: Style, suffix: &str) -> Vec<Line<'static>> {
+    const MAX_MARKDOWN_LINES: usize = 400;
+    let projected = markdown::project(text);
+    let total = projected.len();
+    if total == 0 {
+        let mut spans = vec![Span::styled(prefix.to_string(), base)];
+        if !suffix.is_empty() {
+            spans.push(Span::styled(suffix.to_string(), base));
+        }
+        return vec![Line::from(spans)];
+    }
+    let truncated = total > MAX_MARKDOWN_LINES;
+    let visible = total.min(MAX_MARKDOWN_LINES);
+    let mut lines = Vec::with_capacity(visible);
+    for (index, line) in projected.iter().take(visible).enumerate() {
+        let mut spans = Vec::new();
+        if index == 0 {
+            spans.push(Span::styled(prefix.to_string(), base));
+        }
+        spans.extend(markdown::render_spans(line, base));
+        if index + 1 == visible {
+            if truncated {
+                spans.push(Span::styled("…".to_string(), base));
+            }
+            if !suffix.is_empty() {
+                spans.push(Span::styled(suffix.to_string(), base));
+            }
+        }
+        lines.push(Line::from(spans));
+    }
+    lines
 }
 
 /// 终止原因的本地化键（动态键；调用方以 [`I18n::try_resolve`] 区分缺失）。
@@ -3059,23 +3118,20 @@ fn draw_content(
                 );
             }
         }
-        let mut texts_rows: Vec<String> = chat
-            .rows
-            .iter()
-            .filter_map(|row| chat_row_text(row, texts))
-            .collect();
-        if chat.turn_running
-            && let Some(last) = texts_rows.last_mut()
-        {
-            last.push_str(" …");
+        let last_row = chat.rows.len().saturating_sub(1);
+        let mut rendered: Vec<Line<'static>> = Vec::new();
+        for (index, row) in chat.rows.iter().enumerate() {
+            let suffix = if chat.turn_running && index == last_row {
+                " …"
+            } else {
+                ""
+            };
+            rendered.extend(chat_row_lines(row, texts, base, suffix));
         }
         let height = usize::from(chat_area.height);
-        let end = texts_rows.len().saturating_sub(chat.scroll_from_end);
+        let end = rendered.len().saturating_sub(chat.scroll_from_end);
         let start = end.saturating_sub(height);
-        let body: Vec<Line<'_>> = texts_rows[start..end]
-            .iter()
-            .map(|text| Line::from(text.as_str()))
-            .collect();
+        let body: Vec<Line<'static>> = rendered[start..end].to_vec();
         let paragraph = Paragraph::new(body).style(base).wrap(Wrap { trim: false });
         frame.render_widget(paragraph, chat_area);
         return;

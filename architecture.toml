@@ -445,7 +445,7 @@ mods = ["builtins", "catalogue", "patch"]
 crate = "whcode-tui"
 root = "src/lib.rs"
 order = 1
-mods = ["approval", "event", "render", "rowbackend", "surface_map", "theme"]
+mods = ["approval", "event", "markdown", "render", "rowbackend", "surface_map", "theme"]
 
 [[layer]]
 crate = "whcode-tui"
