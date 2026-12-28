@@ -1030,10 +1030,127 @@ const steerRunningTurn = async (text) => {
     }
     status.textContent = "已投喂（将在下一步生效）";
     document.getElementById("chat-prompt").value = "";
+    historyIndex = null;
+    pushPromptHistory(text);
+    void persistDraft("");
   } catch (error) {
     status.textContent = `投喂失败：${error}`;
   }
 };
+
+// ── 草稿持久化（z.M.084／FR-811）────────────────────────────────────────────
+// 与上游 composer-text-draft-persistence 同口径：只有 trim 后非空的正文才算草稿；
+// 删空时显式清空服务端记录（POST body=""），发送成功清空，失败保留（不覆盖）。
+const promptInput = document.getElementById("chat-prompt");
+let draftTimer = null;
+
+const persistDraft = async (text) => {
+  if (!session) return;
+  try {
+    await fetch("/api/sessions/draft", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session, body: text.trim() === "" ? "" : text }),
+    });
+  } catch {
+    // 草稿保存失败不阻断输入与发送：下次输入再尝试，不提示假成功。
+  }
+};
+
+const scheduleDraftSave = () => {
+  if (draftTimer !== null) window.clearTimeout(draftTimer);
+  draftTimer = window.setTimeout(() => {
+    draftTimer = null;
+    void persistDraft(promptInput.value);
+  }, 500);
+};
+
+const loadDraft = async () => {
+  if (!session) return;
+  try {
+    const response = await fetch("/api/sessions/draft/load", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session }),
+    });
+    if (!response.ok) return;
+    const payload = await response.json().catch(() => ({}));
+    if (payload.present && typeof payload.body === "string" && payload.body.trim() !== "") {
+      if (promptInput.value === "") promptInput.value = payload.body;
+    }
+  } catch {
+    // 读取失败不阻断页面：草稿缺席，不伪造。
+  }
+};
+
+promptInput.addEventListener("input", scheduleDraftSave);
+
+// ── 输入历史（z.M.084／FR-811）──────────────────────────────────────────────
+// 渲染端 localStorage，有界 30 条；连续重复（trim 后相同）不追加；读路径不去重。
+// 空输入或已进入历史浏览态才接管 ↑/↓（不破坏非空草稿的光标移动）。
+const PROMPT_HISTORY_KEY = "whcode-prompt-history";
+const PROMPT_HISTORY_LIMIT = 30;
+let promptHistory = (() => {
+  try {
+    const raw = window.localStorage.getItem(PROMPT_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((entry) => typeof entry === "string").slice(-PROMPT_HISTORY_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+})();
+let historyIndex = null;
+let historyDraft = "";
+
+const writePromptHistory = () => {
+  try {
+    window.localStorage.setItem(PROMPT_HISTORY_KEY, JSON.stringify(promptHistory));
+  } catch {
+    // 存储不可用：历史仅本次页面内存有效，不伪造跨会话持久。
+  }
+};
+
+const pushPromptHistory = (text) => {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const last = promptHistory[promptHistory.length - 1];
+  if (last !== undefined && last.trim() === trimmed) return;
+  promptHistory.push(text);
+  if (promptHistory.length > PROMPT_HISTORY_LIMIT) {
+    promptHistory = promptHistory.slice(-PROMPT_HISTORY_LIMIT);
+  }
+  writePromptHistory();
+};
+
+promptInput.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  if (historyIndex === null && promptInput.value.trim() !== "") return;
+  if (promptHistory.length === 0) return;
+  event.preventDefault();
+  if (event.key === "ArrowUp") {
+    if (historyIndex === null) {
+      historyDraft = promptInput.value;
+      historyIndex = promptHistory.length - 1;
+    } else if (historyIndex > 0) {
+      historyIndex -= 1;
+    }
+    promptInput.value = promptHistory[historyIndex];
+  } else if (historyIndex !== null) {
+    if (historyIndex < promptHistory.length - 1) {
+      historyIndex += 1;
+      promptInput.value = promptHistory[historyIndex];
+    } else {
+      historyIndex = null;
+      promptInput.value = historyDraft;
+    }
+  } else {
+    return;
+  }
+  const end = promptInput.value.length;
+  promptInput.setSelectionRange(end, end);
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1118,11 +1235,15 @@ form.addEventListener("submit", async (event) => {
         detail: payload.applied ?? payload.intent,
       });
       document.getElementById("chat-prompt").value = "";
+      void persistDraft("");
       await loadProjectionSnapshot();
       return;
     }
     status.textContent = "完成";
     document.getElementById("chat-prompt").value = "";
+    historyIndex = null;
+    pushPromptHistory(prompt);
+    void persistDraft("");
     // 附件一次性消费（T463）：turn 结束后暂存已移除，本地列表同步清空。
     pendingAttachments.length = 0;
     renderAttachments();
@@ -1144,6 +1265,7 @@ if (session) {
   void refreshApprovals();
   void loadModels();
   void loadContextBadge();
+  void loadDraft();
 } else {
   status.textContent = "缺 session 参数（示例：/chat?session=S-1）";
 }

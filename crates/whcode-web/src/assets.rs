@@ -1550,6 +1550,29 @@ mod tests {
         );
     }
 
+    /// z.M.084／FR-811：Web 草稿持久化与 prompt 历史接线——输入去抖保存（空正文清空）、
+    /// 进入加载、发送成功清空并写入历史；历史 localStorage 有界 30、连续去重、↑/↓ 浏览。
+    #[test]
+    fn chat_page_persists_draft_and_prompt_history() {
+        for marker in [
+            "/api/sessions/draft",
+            "/api/sessions/draft/load",
+            "whcode-prompt-history",
+            "PROMPT_HISTORY_LIMIT = 30",
+            "\"ArrowUp\"",
+            "\"ArrowDown\"",
+            "persistDraft",
+            "pushPromptHistory",
+            "scheduleDraftSave",
+            "loadDraft",
+        ] {
+            assert!(
+                CHAT_JS.contains(marker),
+                "chat.js 缺少草稿/历史锚点：{marker}"
+            );
+        }
+    }
+
     /// G1-02（FR-810）：`projection.js` 读取的线格式字段固定——快照
     /// `schema_version`／`epoch`／`seq`／`rows[].kind`／`truncated`，增量
     /// `epoch`／`from_seq`／`to_seq`／`ops[].op`／`row_id`／`row`。改字段名必须同步
