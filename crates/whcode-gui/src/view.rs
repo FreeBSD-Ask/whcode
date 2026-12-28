@@ -120,6 +120,13 @@ pub fn run_with_automation(
             {
                 state.font_scale = preferences.font_scale;
                 set_font_scale_percent(preferences.font_scale);
+                // z.M.072：面板宽度（缺失＝按默认；越界已在装配根解析时显式拒绝）。
+                if let Some(width) = preferences.sidebar_width {
+                    state.sidebar_width = f32::from(width);
+                }
+                if let Some(width) = preferences.side_pane_width {
+                    state.side_pane_width = Some(f32::from(width));
+                }
             }
             // z.M.084／FR-811：prompt 历史随工作区持久化，启动读一次；损坏显式提示、不阻断启动。
             state.load_prompt_history();
@@ -374,9 +381,9 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| sidebar_style(panel_theme, panel_selected, status))
         .into(),
     );
-    // 固定 264（whcode 的默认与最小宽度相同，不随窗口收窄）。
+    // 侧栏宽度可拖拽调整（z.M.072）：按容器宽度一半上限夹紧（默认 264）。
     let sidebar_theme = state.theme;
-    let sidebar_width = f32::from(whcode_domain::theme_tokens::spec::SIDEBAR_WIDTH);
+    let sidebar_width = state.effective_sidebar_width();
     let sidebar = container(column![
         container(rich_line("WHCode", false, FONT_BASE)).padding([SP_1, SP_1_5]),
         column(items).spacing(SPF_0_5),
@@ -598,9 +605,21 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     let rtl_shell = is_rtl_locale(&state.texts.locale);
     let main: Element<'_, Message> = if state.side_pane_open {
         if rtl_shell {
-            row![side_pane(state), main].spacing(SPF_2).into()
+            row![
+                side_pane(state),
+                resize_handle(state, ResizeTarget::SidePane),
+                main
+            ]
+            .spacing(SPF_1)
+            .into()
         } else {
-            row![main, side_pane(state)].spacing(SPF_2).into()
+            row![
+                main,
+                resize_handle(state, ResizeTarget::SidePane),
+                side_pane(state)
+            ]
+            .spacing(SPF_1)
+            .into()
         }
     } else {
         main.into()
@@ -610,9 +629,9 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     let shell = if state.sidebar_collapsed {
         row![main]
     } else if rtl_shell {
-        row![main, sidebar].spacing(SPF_2)
+        row![main, resize_handle(state, ResizeTarget::Sidebar), sidebar].spacing(SPF_1)
     } else {
-        row![sidebar, main].spacing(SPF_2)
+        row![sidebar, resize_handle(state, ResizeTarget::Sidebar), main].spacing(SPF_1)
     };
     let base: Element<'_, Message> = container(shell)
         .padding(SP_2)
@@ -633,6 +652,14 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     } else {
         base
     }
+}
+
+/// 分隔条（z.M.072）：自研可聚焦控件（`ResizeHandle`）——点击聚焦并清除其他输入控件焦点，
+/// 聚焦时 ←/→ 每次 16px、Home／End 到极值；悬停／聚焦／拖拽高亮，光标水平调整。
+fn resize_handle<'a>(state: &'a State, target: ResizeTarget) -> Element<'a, Message> {
+    let dragging = state.resize_drag.is_some_and(|drag| drag.target == target);
+    let color = control_colors(state.theme).border_hover;
+    ResizeHandle::new(target, dragging, color).into()
 }
 
 /// 子代理状态词条键（稳定码 → 文本层）。

@@ -271,7 +271,7 @@ mods = ["approval", "audit", "checkpoint", "event", "gate", "i18n", "theme_token
 crate = "whcode-gui"
 root = "src/lib.rs"
 order = 1
-mods = ["chat", "composer", "events", "main_window", "palette", "panels", "render", "side_pane", "sidebar", "state", "surface_map", "theme", "types", "update", "view"]
+mods = ["chat", "composer", "events", "main_window", "palette", "panels", "render", "resize", "side_pane", "sidebar", "state", "surface_map", "theme", "types", "update", "view"]
 
 [[layer]]
 crate = "whcode-llm"

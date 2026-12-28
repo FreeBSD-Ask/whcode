@@ -112,19 +112,47 @@ impl SettingsStore for WorkspaceSettingsStore {
                 scale
             }
         };
-        Ok(UiPreferences { theme, font_scale })
+        // 面板宽度（z.M.072）：缺省字段为 None（按默认宽度）；非整数或越界显式报错。
+        let sidebar_width = match value.get("sidebar_width") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(raw) => {
+                let number = raw
+                    .as_u64()
+                    .ok_or_else(|| settings_err("侧栏宽度非法", "sidebar_width 必须是整数像素"))?;
+                let width = u16::try_from(number)
+                    .map_err(|_| settings_err("侧栏宽度越界", format!("{number}")))?;
+                if !UiPreferences::sidebar_width_in_range(width) {
+                    return Err(settings_err("侧栏宽度越界", format!("{width}")));
+                }
+                Some(width)
+            }
+        };
+        let side_pane_width = match value.get("side_pane_width") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(raw) => {
+                let number = raw.as_u64().ok_or_else(|| {
+                    settings_err("side pane 宽度非法", "side_pane_width 必须是整数像素")
+                })?;
+                let width = u16::try_from(number)
+                    .map_err(|_| settings_err("side pane 宽度越界", format!("{number}")))?;
+                if !UiPreferences::side_pane_width_in_range(width) {
+                    return Err(settings_err("side pane 宽度越界", format!("{width}")));
+                }
+                Some(width)
+            }
+        };
+        Ok(UiPreferences {
+            theme,
+            font_scale,
+            sidebar_width,
+            side_pane_width,
+        })
     }
 
     fn save(&self, preferences: &UiPreferences) -> Result<(), WhError> {
-        if !UiPreferences::font_scale_in_range(preferences.font_scale) {
-            return Err(settings_err(
-                "字号越界",
-                format!(
-                    "{}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）",
-                    preferences.font_scale
-                ),
-            ));
-        }
+        preferences
+            .validate()
+            .map_err(|err| settings_err("越界", err))?;
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent).map_err(|err| settings_err("创建目录失败", err))?;
         }
@@ -132,6 +160,8 @@ impl SettingsStore for WorkspaceSettingsStore {
             "version": UI_SETTINGS_VERSION,
             "theme": preferences.theme.map(GuiTheme::name),
             "font_scale": preferences.font_scale,
+            "sidebar_width": preferences.sidebar_width,
+            "side_pane_width": preferences.side_pane_width,
         });
         let serialized =
             serde_json::to_string_pretty(&value).map_err(|err| settings_err("序列化失败", err))?;
@@ -264,15 +294,28 @@ mod tests {
             .save(&UiPreferences {
                 theme: Some(GuiTheme::EinkDay),
                 font_scale: 130,
+                sidebar_width: Some(300),
+                side_pane_width: Some(420),
             })
             .expect("保存");
         let loaded = store.load().expect("读回");
         assert_eq!(loaded.theme, Some(GuiTheme::EinkDay));
         assert_eq!(loaded.font_scale, 130, "字号往返保真");
+        assert_eq!(
+            loaded.sidebar_width,
+            Some(300),
+            "侧栏宽度往返保真（z.M.072）"
+        );
+        assert_eq!(
+            loaded.side_pane_width,
+            Some(420),
+            "side pane 宽度往返保真（z.M.072）"
+        );
         store
             .save(&UiPreferences {
                 theme: Some(GuiTheme::WhcodeNight),
                 font_scale: FONT_SCALE_DEFAULT,
+                ..UiPreferences::default()
             })
             .expect("覆盖");
         let loaded = store.load().expect("读回");
@@ -313,6 +356,53 @@ mod tests {
                 .save(&UiPreferences {
                     theme: None,
                     font_scale: 200,
+                    ..UiPreferences::default()
+                })
+                .is_err()
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// z.M.072：面板宽度缺省为 None（按默认）、非整数与越界显式报错；
+    /// 缺省字段不改变旧文件读取（向后兼容）。
+    #[test]
+    fn preferences_panel_widths_default_and_reject_invalid() {
+        let dir = temp_workspace("panel-widths");
+        let store = WorkspaceSettingsStore::new(&dir);
+        let path = paths::workspace_config_dir(&dir).join("ui.json");
+        std::fs::create_dir_all(path.parent().expect("父目录")).expect("建目录");
+
+        // 旧文件无宽度字段：None（按默认宽度 264／340）。
+        std::fs::write(&path, br#"{"version":1,"theme":"whcode-night"}"#).expect("写缺省字段");
+        let loaded = store.load().expect("缺省为默认");
+        assert_eq!(loaded.sidebar_width, None);
+        assert_eq!(loaded.side_pane_width, None);
+
+        // 非整数与越界显式报错。
+        std::fs::write(&path, br#"{"version":1,"sidebar_width":"wide"}"#).expect("写非整数");
+        assert!(store.load().is_err(), "侧栏非整数必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"sidebar_width":263}"#).expect("写下越界");
+        assert!(store.load().is_err(), "侧栏低于 264 必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"side_pane_width":239}"#).expect("写下越界");
+        assert!(store.load().is_err(), "side pane 低于 240 必须显式报错");
+        std::fs::write(&path, br#"{"version":1,"sidebar_width":5000}"#).expect("写上越界");
+        assert!(store.load().is_err(), "超过持久化上限必须显式报错");
+
+        // 保存越界宽度被拒绝（防御性）。
+        assert!(
+            store
+                .save(&UiPreferences {
+                    sidebar_width: Some(100),
+                    ..UiPreferences::default()
+                })
+                .is_err()
+        );
+        assert!(
+            store
+                .save(&UiPreferences {
+                    side_pane_width: Some(9000),
+                    ..UiPreferences::default()
                 })
                 .is_err()
         );

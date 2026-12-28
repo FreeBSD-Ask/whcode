@@ -24,6 +24,9 @@ iced = { version = "0.14.0", default-features = false, features = [
     "thread-pool",
     "crisp",
     "web-colors",
+    # z.M.072：自研可聚焦分隔条需要 `iced::advanced`（Widget trait／焦点操作／Quad）；
+    # 该特性只打开 iced_core／iced_widget 的 advanced 模块，不新增依赖。
+    "advanced",
 ] }
 whcode-app = { path = "../whcode-app" }
 whcode-domain = { path = "../whcode-domain" }

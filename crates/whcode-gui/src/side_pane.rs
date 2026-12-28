@@ -49,7 +49,7 @@ pub(crate) fn side_pane(state: &State) -> Element<'_, Message> {
     };
     container(column![header, hairline(theme), body].spacing(SPF_1))
         .padding(SP_2)
-        .width(Length::Fixed(SIDE_PANE_WIDTH))
+        .width(Length::Fixed(state.effective_side_pane_width()))
         .height(Length::Fill)
         .style(move |_theme| card_style(theme))
         .into()

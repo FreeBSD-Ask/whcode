@@ -337,8 +337,29 @@ pub(crate) const PANE_PREVIEW_ENTRIES: usize = 8;
 pub(crate) const FILE_CHANGES_LIMIT: usize = 8;
 /// 通知队列容量（G2-03；有界，超出丢最旧）。
 pub(crate) const NOTICE_QUEUE_CAP: usize = 8;
-/// side pane 固定宽度（T443；与 whcode 右侧面板同量级）。
-pub(crate) const SIDE_PANE_WIDTH: f32 = 340.0;
+/// side pane 默认展开比例（z.M.072；上游 `SIDE_PANE_DEFAULT_EXPANDED_RATIO = 0.45`：相对
+/// 对话列＋side pane 面板组宽度；未持久化过宽度时按此计算默认展开值）。
+pub(crate) const SIDE_PANE_DEFAULT_RATIO: f32 = 0.45;
+/// 分隔条键盘步进（z.M.072；上游 `WORKSPACE_SIDEBAR_RESIZE_KEYBOARD_STEP_PX = 16`）。
+pub(crate) const RESIZE_KEYBOARD_STEP: f32 = 16.0;
+/// 侧栏最小宽度（z.M.072；上游 `WORKSPACE_SIDEBAR_MIN_WIDTH_PX = 264`，与默认同值）。
+pub(crate) const SIDEBAR_MIN_WIDTH: f32 = whcode_domain::theme_tokens::spec::SIDEBAR_MIN as f32;
+/// 侧栏宽度上限比例（z.M.072；上游 `WORKSPACE_SIDEBAR_MAX_WIDTH_RATIO = 0.5`：容器宽度一半）。
+pub(crate) const SIDEBAR_MAX_RATIO: f32 = 0.5;
+/// side pane 最小宽度（z.M.072；上游 side pane 面板 `minSize` 240px）。
+pub(crate) const SIDE_PANE_MIN_WIDTH: f32 = 240.0;
+/// 对话列最小宽度（z.M.072；上游 conversation 面板 `minSize` 360px）。
+pub(crate) const CONVERSATION_MIN_WIDTH: f32 = 360.0;
+/// 窗口变窄自动收起 side pane 的对话列阈值（z.M.072；上游 480px）。
+pub(crate) const AUTO_COLLAPSE_SIDE_PANE_WIDTH: f32 = 480.0;
+/// 窗口变窄自动收起侧栏的对话列阈值（z.M.072；上游 360px）。
+pub(crate) const AUTO_COLLAPSE_SIDEBAR_WIDTH: f32 = 360.0;
+/// 分隔条宽度（z.M.072；上游 `w-1` = 4px）。
+pub(crate) const RESIZE_HANDLE_WIDTH: f32 = 4.0;
+/// 外壳列间距：列与分隔条之间的间距（两侧各 4px）＋分隔条本身（4px）＝ 12px。
+pub(crate) const SHELL_GAP: f32 = RESIZE_HANDLE_WIDTH + 2.0 * crate::theme::SPF_1;
+/// 面板宽度持久化合理上限（px；损坏偏好超过即显式拒绝）。
+pub(crate) const PANEL_WIDTH_MAX: u16 = 4096;
 /// side pane 文件预览行数上限。
 pub(crate) const SIDE_PREVIEW_LINES: usize = 200;
 /// 文件树递归深度上限（懒加载，仅已展开路径）。
@@ -907,6 +928,10 @@ pub struct UiPreferences {
     pub theme: Option<GuiTheme>,
     /// 字号缩放百分比（T445）；缺省字段按 [`FONT_SCALE_DEFAULT`] 处理。
     pub font_scale: u8,
+    /// 侧栏宽度（px，z.M.072）；`None` = 未调整，按默认 264。
+    pub sidebar_width: Option<u16>,
+    /// side pane 宽度（px，z.M.072）；`None` = 未调整，按默认 340。
+    pub side_pane_width: Option<u16>,
 }
 
 impl UiPreferences {
@@ -928,20 +953,48 @@ impl UiPreferences {
         }
     }
 
-    /// 校验偏好（T445）：字号越界显式报错，不静默夹紧。
+    /// 侧栏持久化宽度是否在可接受区间（z.M.072）：不小于 264、不超过 4096。
+    #[must_use]
+    pub const fn sidebar_width_in_range(width: u16) -> bool {
+        width >= whcode_domain::theme_tokens::spec::SIDEBAR_MIN && width <= PANEL_WIDTH_MAX
+    }
+
+    /// side pane 持久化宽度是否在可接受区间（z.M.072）：不小于 240、不超过 4096。
+    #[must_use]
+    pub const fn side_pane_width_in_range(width: u16) -> bool {
+        width >= SIDE_PANE_MIN_WIDTH as u16 && width <= PANEL_WIDTH_MAX
+    }
+
+    /// 校验偏好（T445／z.M.072）：字号越界或面板宽度越界显式报错，不静默夹紧。
     ///
     /// # Errors
     ///
-    /// `font_scale` 不在 [`FONT_SCALE_MIN`]..=[`FONT_SCALE_MAX`] 内时返回 [`WhError`]。
+    /// `font_scale` 不在 [`FONT_SCALE_MIN`]..=[`FONT_SCALE_MAX`] 内，或
+    /// `sidebar_width`／`side_pane_width` 超出可接受区间时返回 [`WhError`]。
     pub fn validate(&self) -> Result<(), WhError> {
-        if Self::font_scale_in_range(self.font_scale) {
-            Ok(())
-        } else {
-            Err(WhError::invalid_state(format!(
+        if !Self::font_scale_in_range(self.font_scale) {
+            return Err(WhError::invalid_state(format!(
                 "界面偏好字号越界：{}（允许 {FONT_SCALE_MIN}..={FONT_SCALE_MAX}）",
                 self.font_scale
-            )))
+            )));
         }
+        if let Some(width) = self.sidebar_width
+            && !Self::sidebar_width_in_range(width)
+        {
+            return Err(WhError::invalid_state(format!(
+                "界面偏好侧栏宽度越界：{width}（允许 {}..={PANEL_WIDTH_MAX}）",
+                whcode_domain::theme_tokens::spec::SIDEBAR_MIN
+            )));
+        }
+        if let Some(width) = self.side_pane_width
+            && !Self::side_pane_width_in_range(width)
+        {
+            return Err(WhError::invalid_state(format!(
+                "界面偏好 side pane 宽度越界：{width}（允许 {}..={PANEL_WIDTH_MAX}）",
+                SIDE_PANE_MIN_WIDTH as u16
+            )));
+        }
+        Ok(())
     }
 }
 
@@ -950,6 +1003,8 @@ impl Default for UiPreferences {
         Self {
             theme: None,
             font_scale: FONT_SCALE_DEFAULT,
+            sidebar_width: None,
+            side_pane_width: None,
         }
     }
 }

@@ -241,7 +241,7 @@ pub(crate) struct ControlColors {
     secondary: Color,
     ghost_hover: Color,
     border: Color,
-    border_hover: Color,
+    pub(crate) border_hover: Color,
     pub(crate) text: Color,
     pub(crate) subtle: Color,
     card: Color,

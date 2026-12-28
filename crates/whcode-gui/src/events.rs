@@ -364,18 +364,39 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
 
 pub(crate) fn subscription(state: &State) -> Subscription<Message> {
     let events = iced::event::listen_raw(handle_event);
-    match state.terminal_channel.as_ref() {
-        // ADR-114：终端输出由读线程唤醒订阅流，不引入定时器或轮询线程。
-        Some(channel) => Subscription::batch([
-            events,
+    let mut batch = vec![events];
+    // z.M.072：只在拖拽分隔条期间监听指针移动与左键释放（不拖拽时零开销、不发消息）。
+    if state.resize_drag.is_some() {
+        batch.push(iced::event::listen_with(resize_drag_event));
+    }
+    // ADR-114：终端输出由读线程唤醒订阅流，不引入定时器或轮询线程。
+    if let Some(channel) = state.terminal_channel.as_ref() {
+        batch.push(
             Subscription::run_with(channel.clone(), |channel: &TerminalChannel| {
                 TerminalStream {
                     channel: channel.clone(),
                 }
             })
             .map(Message::TerminalOutput),
-        ]),
-        None => events,
+        );
+    }
+    Subscription::batch(batch)
+}
+
+/// 拖拽期间的指针事件（z.M.072）：移动更新宽度、左键释放结束拖拽并持久化。
+fn resize_drag_event(
+    event: iced::Event,
+    _status: iced::event::Status,
+    _window: window::Id,
+) -> Option<Message> {
+    match event {
+        iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => {
+            Some(Message::ResizeMove(position.x))
+        }
+        iced::Event::Mouse(iced::mouse::Event::ButtonReleased(iced::mouse::Button::Left)) => {
+            Some(Message::ResizeEnd)
+        }
+        _ => None,
     }
 }
 

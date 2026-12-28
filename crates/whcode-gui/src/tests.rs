@@ -19,6 +19,9 @@ use whcode_domain::i18n::{I18n, is_rtl_locale};
 
 use whcode_domain::sync::MutexExt as _;
 
+/// 工作区布局与面板宽度测试（z.M.072 分隔条拖拽与自动收起）。
+mod layout;
+
 /// 守卫静态扫描的 GUI 源文件（005 REC-013 拆分后覆盖全部生产模块，不含本测试文件）。
 const GUI_SOURCE_FILES: &[(&str, &str)] = &[
     ("lib.rs", include_str!("lib.rs")),
@@ -2390,7 +2393,8 @@ fn ui_preferences_font_scale_defaults_and_validates() {
     assert!(
         UiPreferences {
             theme: None,
-            font_scale: 100
+            font_scale: 100,
+            ..UiPreferences::default()
         }
         .validate()
         .is_ok()
@@ -2398,7 +2402,8 @@ fn ui_preferences_font_scale_defaults_and_validates() {
     assert!(
         UiPreferences {
             theme: None,
-            font_scale: 79
+            font_scale: 79,
+            ..UiPreferences::default()
         }
         .validate()
         .is_err()
@@ -2406,7 +2411,8 @@ fn ui_preferences_font_scale_defaults_and_validates() {
     assert!(
         UiPreferences {
             theme: None,
-            font_scale: 161
+            font_scale: 161,
+            ..UiPreferences::default()
         }
         .validate()
         .is_err()
@@ -4875,27 +4881,6 @@ fn background_detail_expansion_is_single_and_reversible() {
     );
     let _ = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
     assert_eq!(state.background_expanded, None, "再按即收起");
-}
-
-/// FR-814／T443：窗口变窄时自动收起 side pane；放大不自动恢复，手动打开后保持。
-#[test]
-fn narrowing_window_auto_collapses_side_pane_without_restoring() {
-    let mut state = interactive_state(false);
-    state.size = iced::Size::new(1400.0, 900.0);
-    state.side_pane_open = true;
-    // 1400 - 264 - 340 = 796 ≥ 480：不变。
-    let _ = update(&mut state, Message::Resized(iced::Size::new(1200.0, 900.0)));
-    assert!(state.side_pane_open, "对话区仍宽，不收起");
-    // 1200 - 264 - 340 = 596；再窄到 1000 → 396 < 480：收起。
-    let _ = update(&mut state, Message::Resized(iced::Size::new(1000.0, 900.0)));
-    assert!(!state.side_pane_open, "变窄且对话区 <480 必须收起");
-    // 放大不自动恢复。
-    let _ = update(&mut state, Message::Resized(iced::Size::new(1400.0, 900.0)));
-    assert!(!state.side_pane_open, "放大不自动恢复（用户手动打开）");
-    // 手动打开后在足够宽的窗口保持。
-    state.side_pane_open = true;
-    let _ = update(&mut state, Message::Resized(iced::Size::new(1300.0, 900.0)));
-    assert!(state.side_pane_open, "足够宽时手动打开的面保持");
 }
 
 /// T442／FR-813：时间线分组九级阶梯，组顺序按阶梯稳定（输入顺序无关），组内保留原索引。

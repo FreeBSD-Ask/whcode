@@ -91,6 +91,14 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 }
             }
             Message::Resized(size) => state.apply_window_size(size),
+            // z.M.072：分隔条拖拽与窗口事件同属纯视图操作（只改内存），冻结期也可达。
+            Message::ResizeStart(target) => state.begin_resize(target),
+            Message::ResizeMove(x) => state.move_resize(x),
+            Message::ResizeEnd => state.end_resize(),
+            // 冻结期不切焦点（键盘调节需聚焦）；步进与极值只改视图宽度，照常生效。
+            Message::ResizeFocus(_) => {}
+            Message::ResizeStep(target, direction) => state.resize_step(target, direction),
+            Message::ResizeExtreme(target, max) => state.resize_extreme(target, max),
             // 命令面板开关与浏览不触库（T444）；执行类消息在冻结门内显式提示忙碌。
             Message::Shortcut(shortcut) => {
                 let opens = state
@@ -966,6 +974,30 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::Resized(size) => {
             state.apply_window_size(size);
+            return Task::none();
+        }
+        Message::ResizeStart(target) => {
+            state.begin_resize(target);
+            return Task::none();
+        }
+        Message::ResizeMove(x) => {
+            state.move_resize(x);
+            return Task::none();
+        }
+        Message::ResizeEnd => {
+            state.end_resize();
+            return Task::none();
+        }
+        Message::ResizeFocus(target) => {
+            // 清除其他输入控件焦点并聚焦分隔条（iced `focus` 会 unfocus 其余 focusable）。
+            return iced::widget::operation::focus(handle_id(target));
+        }
+        Message::ResizeStep(target, direction) => {
+            state.resize_step(target, direction);
+            return Task::none();
+        }
+        Message::ResizeExtreme(target, max) => {
+            state.resize_extreme(target, max);
             return Task::none();
         }
         Message::Key(key) => {

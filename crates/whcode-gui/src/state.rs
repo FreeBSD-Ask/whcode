@@ -30,6 +30,100 @@ pub(crate) enum SidePaneTab {
     Bash,
 }
 
+/// 可拖拽调整宽度的分隔条目标（z.M.072）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ResizeTarget {
+    /// 侧栏与主区之间（侧栏宽度）。
+    Sidebar,
+    /// 主区与 side pane 之间（side pane 宽度）。
+    SidePane,
+}
+
+/// 一次分隔条拖拽（z.M.072）：按下时记基准宽度，首个移动点记起点横坐标；
+/// 之后的移动按横坐标差值计算新宽度（RTL 方向相反）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct ResizeDrag {
+    /// 被拖拽的分隔条。
+    pub(crate) target: ResizeTarget,
+    /// 按下时的有效宽度（px）。
+    pub(crate) start_width: f32,
+    /// 首个移动点横坐标（px）；尚未移动时为 `None`。
+    pub(crate) start_x: Option<f32>,
+}
+
+/// 外壳容器宽度（窗口宽减左右内边距 `SP_2`；z.M.072）。
+pub(crate) fn shell_container_width(window_width: f32) -> f32 {
+    (window_width - 2.0 * SPF_2).max(0.0)
+}
+
+/// 侧栏宽度上限（z.M.072）：容器宽度的一半（上游比率 0.5），不低于最小宽度 264。
+pub(crate) fn sidebar_max_width(container_width: f32) -> f32 {
+    (container_width * SIDEBAR_MAX_RATIO).max(SIDEBAR_MIN_WIDTH)
+}
+
+/// 侧栏宽度夹紧（z.M.072）：最小 264，最大容器宽度一半。
+pub(crate) fn clamp_sidebar_width(width: f32, container_width: f32) -> f32 {
+    width.clamp(SIDEBAR_MIN_WIDTH, sidebar_max_width(container_width))
+}
+
+/// side pane 宽度上限（z.M.072）：为对话列保留 360 px 下限，不低于最小宽度 240。
+pub(crate) fn side_pane_max_width(
+    window_width: f32,
+    sidebar_visible: bool,
+    sidebar_width: f32,
+) -> f32 {
+    let mut room = shell_container_width(window_width);
+    if sidebar_visible {
+        room -= sidebar_width + SHELL_GAP;
+    }
+    (room - SHELL_GAP - CONVERSATION_MIN_WIDTH).max(SIDE_PANE_MIN_WIDTH)
+}
+
+/// side pane 宽度夹紧（z.M.072）：最小 240，最大为对话列保留 360 px 后的余量。
+pub(crate) fn clamp_side_pane_width(
+    width: f32,
+    window_width: f32,
+    sidebar_visible: bool,
+    sidebar_width: f32,
+) -> f32 {
+    width.clamp(
+        SIDE_PANE_MIN_WIDTH,
+        side_pane_max_width(window_width, sidebar_visible, sidebar_width),
+    )
+}
+
+/// side pane 未保存过宽度时的默认展开宽度（z.M.072；上游 `SIDE_PANE_DEFAULT_EXPANDED_RATIO
+/// = 0.45`：相对对话列＋side pane 面板组宽度，不含侧栏与间距）。
+pub(crate) fn default_side_pane_width(
+    window_width: f32,
+    sidebar_visible: bool,
+    sidebar_width: f32,
+) -> f32 {
+    let mut body = shell_container_width(window_width);
+    if sidebar_visible {
+        body -= sidebar_width + SHELL_GAP;
+    }
+    body.max(0.0) * SIDE_PANE_DEFAULT_RATIO
+}
+
+/// 对话列宽度（z.M.072）：外壳容器宽减去可见列与其间距。
+pub(crate) fn conversation_width(
+    window_width: f32,
+    sidebar_visible: bool,
+    sidebar_width: f32,
+    side_pane_open: bool,
+    side_pane_width: f32,
+) -> f32 {
+    let mut width = shell_container_width(window_width);
+    if sidebar_visible {
+        width -= sidebar_width + SHELL_GAP;
+    }
+    if side_pane_open {
+        width -= side_pane_width + SHELL_GAP;
+    }
+    width
+}
+
 /// 界面消息（按键、窗口事件与控件回调产生；无定时器）。
 #[derive(Debug, Clone)]
 pub(crate) enum Message {
@@ -45,6 +139,18 @@ pub(crate) enum Message {
     Refresh,
     CycleTheme,
     Resized(Size),
+    /// 开始拖拽分隔条（z.M.072）：按下即进入拖拽，释放结束。
+    ResizeStart(ResizeTarget),
+    /// 分隔条拖动中的指针横坐标（z.M.072；仅拖拽期间订阅）。
+    ResizeMove(f32),
+    /// 结束拖拽并持久化面板宽度（z.M.072）。
+    ResizeEnd,
+    /// 聚焦分隔条（z.M.072）：点击时清除其他控件焦点并聚焦它（键盘调节入口）。
+    ResizeFocus(ResizeTarget),
+    /// 键盘调节分隔条宽度（z.M.072）：← = -1、→ = +1，每次 16 px。
+    ResizeStep(ResizeTarget, i32),
+    /// 键盘跳转分隔条宽度极值（z.M.072）：`false` = Home 最小、`true` = End 最大。
+    ResizeExtreme(ResizeTarget, bool),
     // —— 对话（ADR-056）——
     /// 剖面名输入。
     ChatProviderChanged(String),
@@ -649,6 +755,13 @@ pub(crate) struct State {
     pub(crate) main_chrome: main_window::Chrome,
     /// 侧栏是否收起（T479；收起后主区占满，顶栏左侧让出安全区）。
     pub(crate) sidebar_collapsed: bool,
+    /// 侧栏期望宽度（px，z.M.072；默认 264，可拖拽调整；显示时按容器宽度夹紧）。
+    pub(crate) sidebar_width: f32,
+    /// side pane 期望宽度（px，z.M.072；`None` = 未调整，显示时按默认比例 45% 与
+    /// 对话列下限计算；已调整过则按容器宽度夹紧）。
+    pub(crate) side_pane_width: Option<f32>,
+    /// 当前的分隔条拖拽（z.M.072；`None` = 未拖拽）。
+    pub(crate) resize_drag: Option<ResizeDrag>,
     /// 子代理模型覆盖来源与上次查询结果（T470／FR-840；`None` = 未接入／未查询）。
     pub(crate) subagent_source: Option<Rc<dyn SubagentModelSource>>,
     pub(crate) subagent_rows: Option<Vec<SubagentModelRow>>,
@@ -801,6 +914,9 @@ impl State {
             aux_help: false,
             main_chrome: main_window::Chrome::desktop(main_window::WindowControls::System),
             sidebar_collapsed: false,
+            sidebar_width: SIDEBAR_MIN_WIDTH,
+            side_pane_width: None,
+            resize_drag: None,
             subagent_source: None,
             subagent_rows: None,
             subagent_status: None,
@@ -995,20 +1111,186 @@ impl State {
             .tasks;
     }
 
-    /// 应用窗口尺寸并执行自动收起策略（FR-814／T443；上游
-    /// workspace-resize-auto-collapse 的策略）：只在**变窄**时触发；side pane 只隐藏
-    /// 容器，不清标签与内容；窗口放大后不自动恢复（由用户手动打开）。
-    /// 对话区宽度按实际面板宽度计算（侧栏固定宽＋side pane 固定宽）。
+    /// 侧栏有效宽度（px，z.M.072）：按容器宽度一半的上限夹紧（最小 264）。
+    pub(crate) fn effective_sidebar_width(&self) -> f32 {
+        clamp_sidebar_width(self.sidebar_width, shell_container_width(self.size.width))
+    }
+
+    /// side pane 有效宽度（px，z.M.072）：未调整过时按面板组 45% 默认计算；为对话列
+    /// 保留 360 px 的下限（最小 240）。
+    pub(crate) fn effective_side_pane_width(&self) -> f32 {
+        let raw = match self.side_pane_width {
+            Some(width) => width,
+            None => default_side_pane_width(
+                self.size.width,
+                !self.sidebar_collapsed,
+                self.effective_sidebar_width(),
+            ),
+        };
+        clamp_side_pane_width(
+            raw,
+            self.size.width,
+            !self.sidebar_collapsed,
+            self.effective_sidebar_width(),
+        )
+    }
+
+    /// 应用窗口尺寸并执行自动收起策略（FR-814／T443；z.M.072 对齐上游
+    /// workspace-resize-auto-collapse）：
+    /// - 只在**变窄**时触发，窗口放大后不自动恢复（由用户手动打开）；
+    /// - 对话列宽度按外壳容器宽减去可见列与间距计算（不直接使用窗口宽）；
+    /// - side pane 打开且对话列 < 480 → 收起 side pane（只隐藏容器，不清标签与内容）；
+    /// - 侧栏可见且对话列 < 360 → 收起侧栏。
     pub(crate) fn apply_window_size(&mut self, size: iced::Size) {
         let narrowed = size.width < self.size.width;
         self.size = size;
-        if narrowed && self.side_pane_open {
-            let sidebar = f32::from(whcode_domain::theme_tokens::spec::SIDEBAR_WIDTH);
-            let conversation = size.width - sidebar - SIDE_PANE_WIDTH;
-            if conversation < 480.0 {
-                self.side_pane_open = false;
+        if !narrowed {
+            return;
+        }
+        let sidebar_width = self.effective_sidebar_width();
+        let conversation = conversation_width(
+            size.width,
+            !self.sidebar_collapsed,
+            sidebar_width,
+            self.side_pane_open,
+            self.effective_side_pane_width(),
+        );
+        if self.side_pane_open && conversation < AUTO_COLLAPSE_SIDE_PANE_WIDTH {
+            self.side_pane_open = false;
+        }
+        let conversation = conversation_width(
+            size.width,
+            !self.sidebar_collapsed,
+            sidebar_width,
+            self.side_pane_open,
+            self.effective_side_pane_width(),
+        );
+        if !self.sidebar_collapsed && conversation < AUTO_COLLAPSE_SIDEBAR_WIDTH {
+            self.sidebar_collapsed = true;
+        }
+    }
+
+    /// 开始拖拽分隔条（z.M.072）：目标当前不可见时忽略；记下有效宽度作为基准。
+    pub(crate) fn begin_resize(&mut self, target: ResizeTarget) {
+        let start_width = match target {
+            ResizeTarget::Sidebar => {
+                if self.sidebar_collapsed {
+                    return;
+                }
+                self.effective_sidebar_width()
+            }
+            ResizeTarget::SidePane => {
+                if !self.side_pane_open {
+                    return;
+                }
+                self.effective_side_pane_width()
+            }
+        };
+        self.resize_drag = Some(ResizeDrag {
+            target,
+            start_width,
+            start_x: None,
+        });
+    }
+
+    /// 分隔条拖动（z.M.072）：首个移动点记起点，其后按横坐标差值更新宽度并夹紧。
+    pub(crate) fn move_resize(&mut self, x: f32) {
+        let Some(drag) = self.resize_drag else {
+            return;
+        };
+        let Some(start_x) = drag.start_x else {
+            self.resize_drag = Some(ResizeDrag {
+                start_x: Some(x),
+                ..drag
+            });
+            return;
+        };
+        let rtl = whcode_domain::i18n::is_rtl_locale(&self.texts.locale);
+        let delta = match (drag.target, rtl) {
+            (ResizeTarget::Sidebar, false) | (ResizeTarget::SidePane, true) => x - start_x,
+            (ResizeTarget::Sidebar, true) | (ResizeTarget::SidePane, false) => start_x - x,
+        };
+        let proposed = drag.start_width + delta;
+        match drag.target {
+            ResizeTarget::Sidebar => {
+                self.sidebar_width =
+                    clamp_sidebar_width(proposed, shell_container_width(self.size.width));
+            }
+            ResizeTarget::SidePane => {
+                self.side_pane_width = Some(clamp_side_pane_width(
+                    proposed,
+                    self.size.width,
+                    !self.sidebar_collapsed,
+                    self.effective_sidebar_width(),
+                ));
             }
         }
+    }
+
+    /// 结束拖拽（z.M.072）：清除拖拽态并持久化面板宽度（未接入存储时只留内存态）。
+    pub(crate) fn end_resize(&mut self) {
+        if self.resize_drag.take().is_some() {
+            self.save_preferences_quiet();
+        }
+    }
+
+    /// 键盘调节分隔条宽度（z.M.072）：每次 16 px，夹紧后持久化。
+    ///
+    /// ← = -1（变窄）、→ = +1（变宽）；Home／End 走 [`State::resize_extreme`]。
+    pub(crate) fn resize_step(&mut self, target: ResizeTarget, direction: i32) {
+        let step = RESIZE_KEYBOARD_STEP * direction as f32;
+        match target {
+            ResizeTarget::Sidebar => {
+                if self.sidebar_collapsed {
+                    return;
+                }
+                let proposed = self.effective_sidebar_width() + step;
+                self.sidebar_width =
+                    clamp_sidebar_width(proposed, shell_container_width(self.size.width));
+            }
+            ResizeTarget::SidePane => {
+                if !self.side_pane_open {
+                    return;
+                }
+                let proposed = self.effective_side_pane_width() + step;
+                self.side_pane_width = Some(clamp_side_pane_width(
+                    proposed,
+                    self.size.width,
+                    !self.sidebar_collapsed,
+                    self.effective_sidebar_width(),
+                ));
+            }
+        }
+        self.save_preferences_quiet();
+    }
+
+    /// 键盘跳转分隔条宽度极值（z.M.072）：`max = false` 为 Home（最小），`true` 为 End
+    /// （侧栏最大＝容器宽度一半；side pane 最大＝为对话列保留 360 px）。
+    pub(crate) fn resize_extreme(&mut self, target: ResizeTarget, max: bool) {
+        match target {
+            ResizeTarget::Sidebar => {
+                if self.sidebar_collapsed {
+                    return;
+                }
+                self.sidebar_width = if max {
+                    sidebar_max_width(shell_container_width(self.size.width))
+                } else {
+                    SIDEBAR_MIN_WIDTH
+                };
+            }
+            ResizeTarget::SidePane => {
+                if !self.side_pane_open {
+                    return;
+                }
+                let sidebar = self.effective_sidebar_width();
+                self.side_pane_width = Some(if max {
+                    side_pane_max_width(self.size.width, !self.sidebar_collapsed, sidebar)
+                } else {
+                    SIDE_PANE_MIN_WIDTH
+                });
+            }
+        }
+        self.save_preferences_quiet();
     }
 
     /// 读取后台 shell 任务（FR-814／T443；只读，渲染层有界）。
@@ -1365,16 +1647,44 @@ impl State {
             self.settings_status = Some(self.texts.resolve("gui.settings.no_store").to_string());
             return;
         };
-        let preferences = UiPreferences {
-            theme: Some(self.theme),
-            font_scale: self.font_scale,
-        };
+        let preferences = self.current_preferences();
         self.settings_status = Some(match store.save(&preferences) {
             Ok(()) => self.texts.resolve("gui.settings.saved").to_string(),
             Err(err) => self
                 .texts
                 .resolve_fmt("gui.settings.save_failed", &[("error", &err.to_string())]),
         });
+    }
+
+    /// 保存界面偏好（静默版，z.M.072）：成功不写设置面板反馈（拖拽结束的持久化用），
+    /// 失败仍显式记入设置状态，不静默丢偏好。
+    pub(crate) fn save_preferences_quiet(&mut self) {
+        let Some(store) = self.settings.clone() else {
+            return;
+        };
+        let preferences = self.current_preferences();
+        if let Err(err) = store.save(&preferences) {
+            self.settings_status = Some(
+                self.texts
+                    .resolve_fmt("gui.settings.save_failed", &[("error", &err.to_string())]),
+            );
+        }
+    }
+
+    /// 当前界面偏好快照（主题、字号与面板宽度；宽度按持久化区间夹紧后取整）。
+    fn current_preferences(&self) -> UiPreferences {
+        let clamp_width = |width: f32, min: f32| -> u16 {
+            let rounded = width.round().clamp(min, f32::from(PANEL_WIDTH_MAX));
+            rounded as u16
+        };
+        UiPreferences {
+            theme: Some(self.theme),
+            font_scale: self.font_scale,
+            sidebar_width: Some(clamp_width(self.sidebar_width, SIDEBAR_MIN_WIDTH)),
+            side_pane_width: self
+                .side_pane_width
+                .map(|width| clamp_width(width, SIDE_PANE_MIN_WIDTH)),
+        }
     }
 
     /// 设置字号（T445）：夹紧到合法区间并立即持久化（与主题共用同一保存路径）。
