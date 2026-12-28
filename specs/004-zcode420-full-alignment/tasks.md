@@ -108,6 +108,10 @@ description: “004 任务账本：ZCode 4.2.0 功能与 UI 全量对齐”
 ## P2 域级实施（ZA-011—ZA-026，可并行）
 
 > 每域一个批次，文件所有权见 plan.md §5。面完成即更新矩阵；无证据保持 `部分`。
+>
+> **SA-013 收敛登记（2026-12-28）**：ZA-017—ZA-025 对应的 ZC-017—ZC-025 仍未全部满足判据，
+> 统一收敛到期日 2027-06-30；缺口明细与复审触发见
+> `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 - [x] ZA-011（FR-808／810／811／812／831／832／834／835）A 域核心循环：turn 循环、投影行、steer、
   压缩摘要、Prompt Snapshot 与上下文组成。**落点**：`whcode-app::{session,projection,context}`。

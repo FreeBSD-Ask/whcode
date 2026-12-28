@@ -61,6 +61,13 @@
   7 passed、`test_frontend_parity` 10 passed）转 `[exercised]`，补 `index=52176340085` 与
   `scope=windows-amd64`；`counts` missing 6→4（剩 517／518／529／555），`traceability` 无断链，
   `coherence end --strict` 0 反例。529 仍缺（BSD 任务仍安装 python3，不满足“CI 不安装 Python”）。
+- **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
+  （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
+  路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、
+  责任域、到期日 **2027-06-30**、复审触发／退出条件）；001 checklist 四个条目块内追加“收敛到期日”
+  指向该表；004 checklist 九条与 `tasks.md` P2 段同步登记。未改任何勾选与证据态（001 missing 仍 4、
+  004 missing 仍 9）。验证：`counts`／`traceability`／`coherence --phase end --strict`、
+  `counts --spec 004`／`coherence --phase pre --spec 004` 通过；`docs-style`／`eol` 通过。
 - **SA-010（部分，2026-12-27）**：`docs/guides/rust-toolchain-policy.md` §4.0.1 增
   “BSD 证据通道例外”登记（系统 python3 仅用于 BSD 的 DuckDB 构建与版本探测；仓库内无 Python
   脚本被执行；Windows 验收路径不得引入；附复审触发）。工作流拆分属高风险批次，未动。

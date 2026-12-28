@@ -1944,6 +1944,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   “未接入”变为真实信任态（信号链闭合）。bin 177、gui 82 全绿。
   **未取得**：全局字号渲染缩放、插件市场面、供应商能力徽标、配额面板（无配额数据源，登记缺口）、
   双端同语义（按矩阵“有意差异”登记）；故不勾选。
+  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；缺口与复审触发见
+  `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 - [ ] Check 518: [missing] 预览、文件与 diff（T446／FR-817／ADR-105／ADR-026）：来源：
   `docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md`。判据：类型白名单
@@ -1964,6 +1966,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   （expanded 缺省折叠／显式展开）、gui diff 3/3；前端预算 11952 B JS / 6087 B CSS 通过，
   PO 同步。**未取得**：markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff；
   故不勾选。
+  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；缺口与复审触发见
+  `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 - [x] Check 519: [outcome-supported] 计划模式与 Goal（T447／FR-818／ADR-105）：来源：
   `docs/v4-refactor/v4-goal-command-parity-plan.md`、`docs/chat/goal-*.md`。判据：
@@ -2233,6 +2237,9 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   自采样（打印 cpu_pct_overall，xtask 解析，实跑 0.177% PASS、满喂容量 770760
   chunks/s/核）；CI 两步均改走 `whcode-xtask measure-nfr-budgets`。`PYTHON_ALLOWLIST`
   收缩到仅 `gui-probe.py`；Check 529 仍保持 missing（该项未迁）。
+  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；剩余缺口为 BSD 证据通道系统 python3 例外
+  （`docs/guides/rust-toolchain-policy.md` §4.0.1），见
+  `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含
@@ -2610,6 +2617,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `research/zcode4-comparison/`。判据：采集可复现（浏览器、视口、字体、语言、主题、时间、种子有
   记录）；原始抓取不入库、上游资产不入 `crates/`；无账户状态标 `[待验证]`；上游 commit 变化可
   重采。（来源：任务书 v7 TB-21）
+  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；T483 未实现，见
+  `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 ## 追溯缺口登记（2026-10-23）
 

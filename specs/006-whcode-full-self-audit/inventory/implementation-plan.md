@@ -146,9 +146,11 @@
 - **已做**：001 的 12 条迁移占位改 `not-applicable`（提交 `0b2e6c3`），missing 18→6。
 - **2026-12-28 进展**：553／554 用 CI 成功运行 `52176340085`（commit `f031ba6d`，
   `contract-tests` success：`test_whcode4_parity` 7 passed、`test_frontend_parity` 10 passed）
-  转 `exercised`，missing 6→4。**剩余**：001 的 517／518／529／555（529 因 BSD 任务仍安装
-  python3 不满足“CI 不安装 Python”，517／518／555 有未取得项）；004 的 ZC-017—ZC-025
-  （G—O 域，独立账本 missing 9）。
+  转 `exercised`，missing 6→4。**剩余 13 条按到期日收敛（同日）**：001 的 517／518／529／555
+  与 004 的 ZC-017—ZC-025 经逐条复核判据仍未满足，按 SA-013“带到期日”路径统一登记到期日
+  **2027-06-30**，明细见 `inventory/sa013-missing-checks.md`；001 checklist 条目块与 004
+  checklist／tasks P2 段同步指向该表，未改任何勾选或证据态。`counts`／`traceability`／
+  `coherence end --strict` 与 004 独立账本门禁均通过。
 
 ## 7. SA-010 工作流拆分（2026-12-28 已落地）
 
@@ -164,6 +166,6 @@
 
 ## 8. 下一批顺序（建议）
 
-1. SA-013 剩余：001 的 517／518／529／555 与 004 的 ZC-017—ZC-025（需 CI 运行号或补测）；
+1. SA-013 到期收敛：2027-06-30 前对 13 条 missing 逐条实现或重新裁决（见 `sa013-missing-checks.md`）；
 2. SA-010 推送后 CI 实跑验证（两份工作流触发与 check 名）与文档回填；
 3. 其余 006 已完成项随批次复核（SA-002 豁免清零、SA-011 15/15、SA-005 0 反例）。
