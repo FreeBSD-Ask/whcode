@@ -15,6 +15,14 @@
 
 ### 变更
 
+- **Check 529 工具链 Python 禁令收口（2026-12-28）**：
+  - BSD 证据通道的四个工作流移除系统 `python3` 安装；DuckDB 2.0.1 的 CMake 将 Python3 列为可选
+    依赖（`find_package(Python3)` 非 REQUIRED），`bsd-duckdb.sh`／`package-freebsd.sh` 的版本记录改“不适用”；
+  - `whcode-xtask toolchain-no-python` 新增工作流安装 Python 的检测与植入样本测试；
+  - `build-release.yml` 的 ARM64 lane 按宿主架构只安装 aarch64-gnullvm 工具链，修复 x86_64-gnullvm
+    工具链在 aarch64 宿主被 rustup 拒绝的缺陷；
+  - `package-freebsd.sh` 的 TUI／Web 冒烟改为在仓库临时目录中对解包内容运行（安装验证仍在仓库外执行），
+    以兼容 `tui-smoke`／`web-smoke` 的 `--exe` 路径边界校验。
 - **005 REC-004 模块级增量（2026-12-28）**：
   - `architecture.toml` 新增 `max_public_methods_per_file = 24`（每文件公开函数上限）与 17 crate 全量
     57 条 `[[layer]]` 模块分层登记（根文件顶层模块按 SCC 凝聚后的拓扑层级；只允许引用同层或更低层，

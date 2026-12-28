@@ -2151,7 +2151,7 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   4 项（覆盖率低于 90%、平台证据范围、性能判据缺测量、并行会话改动未入范围）。无重写
   批次，故无重写契约；保持项以既有回归测试与失败路径用例为证据。
 
-- [ ] Check 529: [missing] 工具链 Rust-only 与 Python 禁令（T457／FR-828／ADR-107）：来源：
+- [x] Check 529: [exercised] 工具链 Rust-only 与 Python 禁令（T457／FR-828／ADR-107）：来源：
   ADR-107；`docs/guides/rust-toolchain-policy.md`。判据：已跟踪文件与 workflow 无 Python
   执行路径；迁移批次有旧／新输出与退出码对照；`toolchain_no_python` 契约含植入样本失败
   路径；CI 不安装 Python；文档命令为 Rust 子命令。**部分取证**：2026-12-02 已迁
@@ -2237,9 +2237,17 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   自采样（打印 cpu_pct_overall，xtask 解析，实跑 0.177% PASS、满喂容量 770760
   chunks/s/核）；CI 两步均改走 `whcode-xtask measure-nfr-budgets`。`PYTHON_ALLOWLIST`
   收缩到仅 `gui-probe.py`；Check 529 仍保持 missing（该项未迁）。
-  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；剩余缺口为 BSD 证据通道系统 python3 例外
-  （`docs/guides/rust-toolchain-policy.md` §4.0.1），见
-  `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
+  **收口（2026-12-28，SA-013）**：DuckDB 2.0.1 的 CMake 把 Python3 视为可选依赖
+  （`find_package(Python3)` 非 REQUIRED，缺 Python 时跳过扩展仓库步骤；上游 PR #11713），
+  BSD 证据通道四个工作流移除 `python3` 安装，`bsd-duckdb.sh` 与 `package-freebsd.sh` 的
+  版本记录改为“不适用”且不再探测；`toolchain-no-python` 新增安装禁令检测
+  （`installs_python`／`scan_installs`）与植入样本测试，工作流安装 Python 即失败。
+  本地门禁 `workflows`／`toolchain-no-python`／`toolchain-llvm-only`／`docs-style`／`eol`
+  与 `db_toolchain_no_python`／`duckdb_version_single_source` 契约测试通过；`python-inventory`
+  跟踪 0 个、`toolchain-no-python` 登记表为空。CI run `52267554999`（commit `5a0b9291`，
+  含本批 `9b0fa883`）success（五平台 lane／`contract-tests`／`measurements`／`supply-chain`
+  全绿），NetBSD 专项 run `52259954447`（commit `62de1990`）success；
+  index=52267554999；scope=windows-amd64。
 
 - [x] Check 530: [exercised] 构建体积、缓存与及时清理（T458／FR-829／ADR-109）：来源：
   ADR-109；`docs/guides/build-cache-policy.md`。判据：`Cargo.toml` 含

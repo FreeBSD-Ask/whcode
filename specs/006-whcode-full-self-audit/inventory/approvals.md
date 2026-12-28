@@ -75,6 +75,16 @@
   转 `exercised` 并勾选 ZA-024；004 missing 5→4（累计 9→4），SA-013 剩余 8 条（001 四条＋004 四条），
   `sa013-missing-checks.md` 同步；`counts --spec 004`／`traceability --spec 004`／`coherence pre
   --spec 004`／`docs-style`／`eol` 通过。
+- **SA-013 复核收口续（2026-12-28）**：Check 529 收口——DuckDB 2.0.1 的 CMake 把 Python3 视为可选
+  依赖（`find_package(Python3)` 非 REQUIRED；上游 PR #11713）；BSD 证据通道四个工作流移除
+  `python3` 安装，`bsd-duckdb.sh`／`package-freebsd.sh` 版本记录改“不适用”；`toolchain-no-python`
+  新增安装禁令检测（`installs_python`／`scan_installs`，植入样本测试覆盖）且登记表为空；
+  `python-inventory` 0 个。验证：`workflows`／`toolchain-no-python`／`toolchain-llvm-only`／
+  `docs-style`／`eol`、`db_toolchain_no_python`／`duckdb_version_single_source` 契约测试与
+  `counts`／`traceability`／`coherence end --strict` 通过；CI run `52267554999`（commit `5a0b9291`，
+  含 `9b0fa883`）success（五平台 lane／`contract-tests`／`measurements`／`supply-chain` 全绿），
+  NetBSD 专项 run `52259954447`（commit `62de1990`）success；001 missing 4→3，`sa013-missing-checks.md`
+  剩 7 条（001 三条＋004 四条）。
 - **SA-013（2026-12-28，剩余 13 条按到期日收敛）**：剩余 missing 逐条复核后确认判据未全部满足
   （001 的 Check 517／518／529／555 与 004 的 ZC-017—ZC-025），按已批准的“missing 归零或带到期日”
   路径登记：新增 `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`（13 条缺口、

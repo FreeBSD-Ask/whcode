@@ -43,8 +43,10 @@
 
 已实现 `whcode-xtask toolchain-no-python`（2026-12-03，T457）：
 
-- 扫描 `.github/workflows/**`，发现命令位置的 `python`／`python3`／`py`／`pip`／`pip3`
-  即失败；注释、包名（如 `pkg install python3`）与 `echo python` 不算执行；
+- 扫描 `.github/workflows/**`：命令位置的 `python`／`python3`／`py`／`pip`／`pip3` 执行路径
+  即失败；工作流安装 Python（`pkg install -y python3`、`pkgin -y install python3`、
+  `apt-get install` 等，由 `installs_python` 判定）同样失败（Check 529“CI 不安装 Python”）。
+  注释、`echo` 与 `cargo` 等非安装命令不误报；
 - 迁移期登记表已清空（2026-12-26）：`platform-verification.yml` 的例外随 `gui-probe.py` 迁出而收缩，
   `REGISTERED` 为空；新增例外须在工具内写明原因与退出条件，登记收缩需随迁移批次同步；新增未登记执行即失败；
 - 植入样本验证失败路径（`run: python3 foo.py` 必须被抓到，注释与 `cargo` 命令必须

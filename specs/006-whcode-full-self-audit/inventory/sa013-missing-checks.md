@@ -4,8 +4,9 @@
 判据未全部满足，不得勾选、不得改判证据态（001 的 Check 517／518／529／555 与 004 独立账本的
 ZC-017—ZC-025）。本登记为其统一到期日与复审触发：**到期日 2027-06-30**（与 ADR 存量豁免
 同批，见 `docs/guides/software-engineering-process.md` G2 段）。**2026-12-28 复核**：004 的
-ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercised`（见 §3），当前剩余 8 条
-（001 四条＋004 四条）。
+ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercised`，001 的 Check 529 已按
+工具链 Python 禁令收口转 `exercised`（见 §3），当前剩余 7 条
+（001 三条：517／518／555＋004 四条）。
 
 **规则**：
 
@@ -20,7 +21,6 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
 |---|---|---|---|---|---|
 | Check 517 | T445／FR-816／ADR-105 | 全局字号渲染缩放、插件市场面、供应商能力徽标、配额面板（无配额数据源，登记缺口）、双端设置同语义（矩阵“有意差异”登记） | GUI／Web 设置 | 2027-06-30 | 设置面补齐或差异获 ADR 批准；`docs/matrices/zcode4-ui-parity.md` 设置相关行转终态 |
 | Check 518 | T446／FR-817／ADR-105／ADR-026 | markdown／mermaid 渲染、应用内图片渲染、工具卡内联 diff（GUI 原生预览／白名单／越界拒绝／diff 折叠脱敏已取得） | GUI／Web 预览 | 2027-06-30 | 三类渲染能力补齐或登记为有意差异；`docs/ui/file-display.md`、`diff-viewer.md`、`office-file-preview.md` 对账 |
-| Check 529 | T457／FR-828／ADR-107 | CI 安装系统 Python：BSD 证据通道的 `pkg install -y python3`（已在 `docs/guides/rust-toolchain-policy.md` §4.0.1 登记例外）；其余判据（无 Python 执行路径、迁移对照、植入样本、文档命令）均已取得 | 工具链 | 2027-06-30 | BSD DuckDB 源码构建不再需要 Python，或例外按复审触发移除；`toolchain-no-python` 登记表保持为空 |
 | Check 555 | T483／FR-852／ADR-131 | ZCode 参照工装未实现（`whcode-dev` 研究子命令）；采集元数据（浏览器、视口、字体、语言、主题、时间、种子）与七组表面证据未取得；上游 commit 重采能力未取得 | 研究工装 | 2027-06-30 | T483 落地并产出采集元数据；`research/zcode4-comparison/` 原始抓取不入库、上游资产不入 `crates/` |
 
 ## 2. 004 独立账本（`specs/004-zcode420-full-alignment/checklist.md`）
@@ -50,3 +50,11 @@ ZC-017／018／020／022／024 已按任务验收形态取证收口转 `exercise
   `docs/guides/web-deployment-security.md` §2.1、ADR-070、ADR-124）、脱敏断言（`feedback`／`trace`／
   `logging` 测试）、路径边界（`paths::is_within` 与 `ensure_within_workspace` 测试）、反馈包无凭据
   （`bundle_is_redacted_bounded_and_previewable`）齐全，转 `exercised` 并勾选 ZA-024；004 missing 5→4。
+- **Check 529 收口（2026-12-28）**：DuckDB 2.0.1 的 CMake 把 Python3 当作可选依赖
+  （`find_package(Python3)` 非 REQUIRED，缺 Python 时跳过扩展仓库步骤；上游 PR #11713），
+  BSD 证据通道四个工作流移除 `python3` 安装，`bsd-duckdb.sh` 与 `package-freebsd.sh` 的版本记录
+  改“不适用”且不再探测；`toolchain-no-python` 新增安装禁令检测（`installs_python`／
+  `scan_installs`）与植入样本测试，工作流安装 Python 即失败。CI run `52267554999`（commit
+  `5a0b9291`，含 `9b0fa883`）success（五平台 lane／`contract-tests`／`measurements`／
+  `supply-chain` 全绿），NetBSD 专项 run `52259954447`（commit `62de1990`）success；001 missing
+  4→3，SA-013 剩余 7 条（001 三条＋004 四条）。
