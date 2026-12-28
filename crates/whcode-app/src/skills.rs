@@ -60,9 +60,15 @@ fn is_normal_absence(kind: std::io::ErrorKind) -> bool {
     )
 }
 
-/// 扫描工作区的 `.whcode/skills/` 目录（FR-735；诊断分级 FR-841）。
+/// 技能发现根（项目内，按优先级从高到低）：WHCode 原生 `.whcode/skills`，上游兼容
+/// `.zcode/skills` 与 `.agents/skills`（同级 `.zcode` 优先于 `.agents`，
+/// `apps/zcode-cli/docs/usage/08-skills.md`）。
+const SKILL_ROOTS: [&str; 3] = [".whcode/skills", ".zcode/skills", ".agents/skills"];
+
+/// 扫描工作区的技能目录（FR-735；诊断分级 FR-841；z.H.033 发现路径）。
 ///
-/// 不递归（与 whcode 一致）；每个子目录下有 `SKILL.md` 即收录。
+/// 不递归；每个子目录下有 `SKILL.md` 即收录。发现根按 [`SKILL_ROOTS`] 顺序扫描，
+/// 同名技能由前序根优先（后序根的同名条目跳过并记诊断）。
 /// 坏文件（无 frontmatter 或解析失败）跳过并返回 warnings。
 /// 根目录不存在不记诊断；根目录其它读取失败记一条根级诊断且结果为空；
 /// 单个条目失败只跳过该条目并记条目级诊断，同根其余技能照常加载。
@@ -73,65 +79,74 @@ fn is_normal_absence(kind: std::io::ErrorKind) -> bool {
 pub fn scan_skills(workspace: &Path) -> Result<(Vec<SkillEntry>, Vec<String>), WhError> {
     let mut entries = Vec::new();
     let mut diagnostics = Diagnostics::default();
-    let skills_dir = workspace.join(".whcode").join("skills");
-    let read_dir = match std::fs::read_dir(&skills_dir) {
-        Ok(read_dir) => read_dir,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-            return Ok((entries, Vec::new()));
-        }
-        Err(err) => {
-            diagnostics.push(format!(
-                "技能根目录扫描失败（{}）：{err}",
-                skills_dir.display()
-            ));
-            return Ok((entries, diagnostics.finish()));
-        }
-    };
-    let mut dirs: Vec<_> = Vec::new();
-    for entry in read_dir {
-        let entry = match entry {
-            Ok(entry) => entry,
+    let mut seen: Vec<String> = Vec::new();
+    for root in SKILL_ROOTS {
+        let skills_dir = workspace.join(root);
+        let read_dir = match std::fs::read_dir(&skills_dir) {
+            Ok(read_dir) => read_dir,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
             Err(err) => {
-                diagnostics.push(format!("技能条目读取失败：{err}"));
+                diagnostics.push(format!(
+                    "技能根目录扫描失败（{}）：{err}",
+                    skills_dir.display()
+                ));
                 continue;
             }
         };
-        match entry.file_type() {
-            Ok(file_type) if file_type.is_dir() => dirs.push(entry.path()),
-            Ok(_) => {}
-            Err(err) if is_normal_absence(err.kind()) => {}
-            Err(err) => diagnostics.push(format!(
-                "技能条目不可读（{}）：{err}",
-                entry.path().display()
-            )),
+        let mut dirs: Vec<_> = Vec::new();
+        for entry in read_dir {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(err) => {
+                    diagnostics.push(format!("技能条目读取失败：{err}"));
+                    continue;
+                }
+            };
+            match entry.file_type() {
+                Ok(file_type) if file_type.is_dir() => dirs.push(entry.path()),
+                Ok(_) => {}
+                Err(err) if is_normal_absence(err.kind()) => {}
+                Err(err) => diagnostics.push(format!(
+                    "技能条目不可读（{}）：{err}",
+                    entry.path().display()
+                )),
+            }
         }
-    }
-    dirs.sort();
-    for dir in dirs {
-        let skill_path = dir.join("SKILL.md");
-        let content = match std::fs::read_to_string(&skill_path) {
-            Ok(content) => content,
-            Err(err) if is_normal_absence(err.kind()) => {
-                diagnostics.push(format!("跳过（无 SKILL.md）：{}", dir.display()));
+        dirs.sort();
+        for dir in dirs {
+            let skill_path = dir.join("SKILL.md");
+            let content = match std::fs::read_to_string(&skill_path) {
+                Ok(content) => content,
+                Err(err) if is_normal_absence(err.kind()) => {
+                    diagnostics.push(format!("跳过（无 SKILL.md）：{}", dir.display()));
+                    continue;
+                }
+                Err(err) => {
+                    diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
+                    continue;
+                }
+            };
+            let (name, description) = match parse_frontmatter(&content) {
+                Ok(pair) => pair,
+                Err(err) => {
+                    diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
+                    continue;
+                }
+            };
+            if seen.iter().any(|seen_name| seen_name == &name) {
+                diagnostics.push(format!(
+                    "跳过（同名技能已在前序根收录）：{}",
+                    skill_path.display()
+                ));
                 continue;
             }
-            Err(err) => {
-                diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
-                continue;
-            }
-        };
-        let (name, description) = match parse_frontmatter(&content) {
-            Ok(pair) => pair,
-            Err(err) => {
-                diagnostics.push(format!("跳过（{}）：{err}", skill_path.display()));
-                continue;
-            }
-        };
-        entries.push(SkillEntry {
-            name,
-            description,
-            path: skill_path,
-        });
+            seen.push(name.clone());
+            entries.push(SkillEntry {
+                name,
+                description,
+                path: skill_path,
+            });
+        }
     }
     Ok((entries, diagnostics.finish()))
 }
@@ -786,6 +801,46 @@ mod tests {
         let (entries, warnings) = scan_skills(&ws).expect("扫描");
         assert_eq!(entries.len(), 1, "好技能仍收录");
         assert_eq!(warnings.len(), 1, "坏文件记 warning");
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    /// z.H.033／FR-791：发现根含 `.zcode/skills` 与 `.agents/skills`（`.zcode` 优先于
+    /// `.agents`），同名技能由前序根优先，后序同名条目跳过并记诊断。
+    #[test]
+    fn scan_discovers_zcode_and_agents_roots_with_zcode_priority() {
+        let ws = std::env::temp_dir().join(format!("whcode-skills-roots-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&ws);
+        let z_dir = ws.join(".zcode/skills/dup");
+        let a_dir = ws.join(".agents/skills/dup");
+        let a_unique = ws.join(".agents/skills/only-agents");
+        for dir in [&z_dir, &a_dir, &a_unique] {
+            std::fs::create_dir_all(dir).expect("建目录");
+        }
+        std::fs::write(
+            z_dir.join("SKILL.md"),
+            "---\nname: dup\ndescription: 来自 zcode\n---\n",
+        )
+        .expect("写 zcode");
+        std::fs::write(
+            a_dir.join("SKILL.md"),
+            "---\nname: dup\ndescription: 来自 agents\n---\n",
+        )
+        .expect("写 agents dup");
+        std::fs::write(
+            a_unique.join("SKILL.md"),
+            "---\nname: only-agents\ndescription: 仅 agents\n---\n",
+        )
+        .expect("写 agents unique");
+        let (entries, warnings) = scan_skills(&ws).expect("扫描");
+        let names: Vec<_> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert!(names.contains(&"dup"), "同名技能须收录一次：{names:?}");
+        assert!(
+            names.contains(&"only-agents"),
+            "agents 独有技能须收录：{names:?}"
+        );
+        let dup = entries.iter().find(|e| e.name == "dup").expect("dup");
+        assert_eq!(dup.description, "来自 zcode", ".zcode 优先于 .agents");
+        assert_eq!(warnings.len(), 1, "后序同名条目跳过并记诊断：{warnings:?}");
         let _ = std::fs::remove_dir_all(&ws);
     }
 
