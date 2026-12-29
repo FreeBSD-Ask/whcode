@@ -6,8 +6,6 @@
 //! 提取错误消息，**不得作为控制指令执行**（§10.1）。默认不自动重试
 //! （避免重复计费），可重试性经 `retryable` 暴露，由调用方决定（FR-201／FR-616）。
 
-use std::io::Read;
-
 use whcode_domain::{ErrorCode, WhError};
 
 /// 非 2xx 错误正文的读取上限（错误信息足够，不吞整个响应）。
@@ -50,29 +48,6 @@ pub fn normalize_status(
         retryable,
         details: Some(details),
     }
-}
-
-/// 从错误响应流读取有界正文（不超过 [`MAX_ERROR_BODY_BYTES`]）。
-///
-/// # Errors
-///
-/// IO 错误原样返回 [`ErrorCode::IoError`]。
-pub fn read_error_body(reader: &mut dyn Read) -> Result<String, WhError> {
-    let mut buf = Vec::new();
-    let mut chunk = [0u8; 4096];
-    loop {
-        let read = reader
-            .read(&mut chunk)
-            .map_err(|err| WhError::new(ErrorCode::IoError, format!("错误响应读取失败：{err}")))?;
-        if read == 0 {
-            break;
-        }
-        buf.extend_from_slice(&chunk[..read]);
-        if buf.len() >= MAX_ERROR_BODY_BYTES {
-            break;
-        }
-    }
-    Ok(String::from_utf8_lossy(&buf).to_string())
 }
 
 /// 解析 `Retry-After` 头（秒或 HTTP 日期；日期形态不支持，返回 `None` 不伪装）。
