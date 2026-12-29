@@ -453,6 +453,15 @@ pub(crate) fn handle_event(
                 Key::Named(key::Named::Enter) => Some(Message::PaletteConfirm),
                 Key::Character(character) => {
                     let key = palette::Key::from_char(character.chars().next()?)?;
+                    // z.K.123：`Ctrl+T` 始终切到下一个思考档位（不打开菜单）；不依赖
+                    // 输入焦点，`update` 侧按运行态与声明档位裁决是否生效。
+                    if modifiers.command()
+                        && !modifiers.alt()
+                        && !modifiers.shift()
+                        && key == palette::Key::Char('t')
+                    {
+                        return Some(Message::CycleThoughtLevel);
+                    }
                     if modifiers.command() || modifiers.alt() {
                         Some(Message::Shortcut(palette::Shortcut {
                             primary: modifiers.command(),

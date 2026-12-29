@@ -91,6 +91,8 @@ pub mod subagents;
 pub mod surface;
 pub mod task;
 pub mod terminal;
+/// 思考档位展示投影（z.K.123／FR-839）：关闭类判定、词条键、阶梯进度与循环切换。
+pub mod thought_level;
 pub mod todo;
 pub mod tool_call;
 pub mod turn;

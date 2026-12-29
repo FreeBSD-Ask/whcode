@@ -61,8 +61,13 @@
           <input id="chat-provider-free" type="text" aria-label="剖面名" placeholder="剖面名（必填，与 CUI/Web 同一口径）">
           <label for="chat-model" data-i18n="web.models.model">模型</label>
           <select id="chat-model" hidden></select>
-          <label for="chat-thinking" data-i18n="gui.chat.thinking">思考档位</label>
-          <select id="chat-thinking" hidden></select>
+          <!-- 思考档位控件（z.K.123／FR-839）：阶梯条＋当前档位文案；窄屏收起标签与阶梯条，
+               工具提示在文案可见时显示功能名、收起时显示当前档位文案。 -->
+          <span id="chat-thinking-control" class="thinking-control">
+            <span id="chat-thinking-ladder" class="thinking-ladder" aria-hidden="true" hidden></span>
+            <label for="chat-thinking" data-i18n="gui.chat.thinking">思考档位</label>
+            <select id="chat-thinking" hidden></select>
+          </span>
           <output id="chat-model-badge" role="status"></output>
           <!-- 上下文徽标（z.E.023／FR-816）：显示已用／预算 token 与截断状态；无窗口锚点
                不伪造比例，无缓存数据显空（不伪造数值）。 -->

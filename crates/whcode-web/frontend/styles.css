@@ -808,6 +808,37 @@ textarea:focus {
 textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; }
 input[type="checkbox"] { padding: 0; }
 label { color: var(--fg-subtle); font-size: var(--text-sm); }
+/* 思考档位控件（z.K.123／FR-839）：阶梯条为竖向分段进度；功能名标签在窄屏收起，
+   阶梯条在超窄屏收起（与上游 sm／xl 规则同向），当前档位下拉始终保留。 */
+.thinking-control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.thinking-ladder {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  gap: var(--space-0-5);
+  width: 4px;
+  height: 18px;
+}
+.thinking-ladder[hidden] { display: none; }
+.thinking-ladder__step {
+  flex: 1 1 0;
+  border-radius: var(--radius-sm);
+  background: var(--fg-subtlest);
+  opacity: 0.3;
+}
+.thinking-ladder__step.is-filled {
+  background: var(--fg);
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .thinking-control label { display: none; }
+}
+@media (max-width: 480px) {
+  .thinking-ladder { display: none; }
+}
 a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
 :focus-visible {
   outline: 2px solid var(--primary);

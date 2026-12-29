@@ -446,6 +446,42 @@ pub(crate) fn rail_segment_style(theme: GuiTheme, active: bool) -> container::St
     }
 }
 
+/// 思考档位阶梯条分段样式（z.K.123／FR-839）：填充段用主色，未填充段用次级色降透明。
+pub(crate) fn ladder_segment_style(theme: GuiTheme, filled: bool) -> container::Style {
+    let colors = control_colors(theme);
+    let color = if filled {
+        colors.primary
+    } else {
+        Color {
+            a: 0.25,
+            ..colors.subtle
+        }
+    };
+    container::Style {
+        background: Some(Background::Color(color)),
+        border: Border {
+            radius: iced::border::radius(1.0),
+            ..Border::default()
+        },
+        ..container::Style::default()
+    }
+}
+
+/// 提示气泡样式（z.K.123）：卡片底 + 1px 边框 + 中圆角，与弹出浮层同口径。
+pub(crate) fn tooltip_style(theme: GuiTheme) -> container::Style {
+    let colors = control_colors(theme);
+    container::Style {
+        text_color: Some(colors.text),
+        background: Some(Background::Color(colors.card)),
+        border: Border {
+            color: colors.border,
+            width: 1.0,
+            radius: iced::border::radius(f32::from(whcode_domain::theme_tokens::spec::RADIUS_MD)),
+        },
+        ..container::Style::default()
+    }
+}
+
 /// 侧栏面板样式（ADR-102）：`sidebar` 底 + 1px 边框 + `xl` 圆角——whcode 的侧栏
 /// 是一块独立面板，靠边框与主区分隔（四套铁律主题无边框，保持原观感）。
 pub(crate) fn sidebar_panel_style(theme: GuiTheme) -> container::Style {

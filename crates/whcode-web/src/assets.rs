@@ -1162,6 +1162,46 @@ mod tests {
         }
     }
 
+    /// z.K.123／FR-839：Web 思考档位控件——阶梯条、当前档位文案 aria-label、
+    /// 窄屏工具提示切换与 `Ctrl+T` 循环。
+    #[test]
+    fn chat_page_ships_thought_level_ladder_and_cycle() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-thinking-control\""),
+            "缺少思考档位控件容器"
+        );
+        assert!(
+            CHAT_HTML.contains("id=\"chat-thinking-ladder\""),
+            "缺少思考档位阶梯条容器"
+        );
+        for token in [
+            "thoughtLevelLadder",
+            "thoughtLevelNext",
+            "syncThinkingControl",
+            "setAttribute(\"aria-label\"",
+            "event.ctrlKey",
+            "thinkingLadder",
+        ] {
+            assert!(CHAT_JS.contains(token), "chat.js 缺少 {token}");
+        }
+        assert!(
+            STYLES_CSS.contains(".thinking-ladder")
+                && STYLES_CSS.contains(".thinking-ladder__step.is-filled"),
+            "缺少阶梯条样式"
+        );
+        assert!(
+            STYLES_CSS.contains(".thinking-ladder[hidden]"),
+            "hidden 必须优先于阶梯条布局"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        assert_ne!(
+            i18n.resolve("gui.chat.thinking"),
+            "gui.chat.thinking",
+            "英文目录缺键 gui.chat.thinking"
+        );
+    }
+
     /// 服务端默认主题注入（T175）：合法值原样、非法值回落 whcode-night（默认主题，
     /// 2026-11-06 用户批准）；六套主题的精确色值由 styles.css 的 data-theme 块承载
     /// （静态审计，不依赖浏览器），并与 `whcode_domain::theme_tokens` 单一事实源

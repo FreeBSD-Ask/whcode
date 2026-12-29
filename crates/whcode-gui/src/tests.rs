@@ -37,6 +37,9 @@ mod composer;
 /// 任务空结果态测试（上游 `task-empty-result-state`）。
 mod empty_result;
 
+/// 思考档位控件测试（上游 `chat-thought-level-control`）。
+mod thinking;
+
 /// 守卫静态扫描的 GUI 源文件（005 REC-013 拆分后覆盖全部生产模块，不含本测试文件）。
 const GUI_SOURCE_FILES: &[(&str, &str)] = &[
     ("lib.rs", include_str!("lib.rs")),
@@ -1768,6 +1771,14 @@ fn chat_model_and_thinking_selection_flow() {
         ["low", "high"]
     );
 
+    // z.K.123：`Ctrl+T` 按声明顺序循环并回绕；自动值从首个声明档位开始。
+    let _ = update(&mut state, Message::CycleThoughtLevel);
+    assert_eq!(state.chat_thinking.as_deref(), Some("low"));
+    let _ = update(&mut state, Message::CycleThoughtLevel);
+    assert_eq!(state.chat_thinking.as_deref(), Some("high"));
+    let _ = update(&mut state, Message::CycleThoughtLevel);
+    assert_eq!(state.chat_thinking.as_deref(), Some("low"));
+
     // 选档后切到只声明 low 的模型：high 失效留空（不补默认）。
     let _ = update(
         &mut state,
@@ -1775,6 +1786,11 @@ fn chat_model_and_thinking_selection_flow() {
     );
     let _ = update(&mut state, Message::ChatModelChanged("GLM-5.3".to_string()));
     assert_eq!(state.chat_thinking, None, "新模型未声明 high，失效留空");
+    // 单档模型：自动值切到首个档位，循环保持该档位（只读）。
+    let _ = update(&mut state, Message::CycleThoughtLevel);
+    assert_eq!(state.chat_thinking.as_deref(), Some("low"));
+    let _ = update(&mut state, Message::CycleThoughtLevel);
+    assert_eq!(state.chat_thinking.as_deref(), Some("low"));
     // 选新模型声明内的档位后提交：模型与档位透传执行器。
     let _ = update(
         &mut state,

@@ -15,6 +15,18 @@
 
 ### 变更
 
+- **思考档位控件补齐（z.K.123／FR-839，2026-12-30）**：
+  - 上游 `chat-thought-level-control`：阶梯条按非关闭档位序列位置递增（关闭项不占位；自动／
+    失效／关闭类零进度并保留占位；单档满条只读）；`Ctrl+T` 按声明顺序循环并回绕；
+    文案可见时工具提示显示功能名，窄屏收起时显示当前档位文案；`aria-label` 用当前档位文案；
+  - GUI 增 `thinking_ladder` 竖向分段条＋iced tooltip＋`Message::CycleThoughtLevel`（主修饰键+T）；
+    Web 增 `#chat-thinking-ladder`、`thoughtLevelLadder`／`thoughtLevelNext`／`syncThinkingControl`
+    与 `Ctrl+T` 监听；共享判定收在 `whcode_app::thought_level`（`llm` 重导出
+    `thought_level_is_off`／`thought_level_ladder`／`thought_level_next`）；矩阵 z.K.123 转已对齐
+    （151 面／604 格：已对齐 87 面／262 格），测试 `thought_level_ladder_counts_non_off_positions`／
+    `thought_level_next_wraps_in_declared_order`／`ctrl_t_maps_to_cycle_thought_level`／
+    `chat_page_ships_thought_level_ladder_and_cycle`。
+
 - **任务空结果态（z.M.140／FR-812，2026-12-30）**：
   - 上游 `task-empty-result-state`：已绑定会话、无消息、无可见错误且不在运行／恢复阶段时，
     聊天区只显示轻量空结果提示，不把欢迎空态或 mode 胶囊解释成本轮内容；新建草稿仍展示欢迎空态；

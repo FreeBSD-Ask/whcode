@@ -167,6 +167,8 @@ const clientIdentity = (() => {
 const providerFree = document.getElementById("chat-provider-free");
 const modelSelect = document.getElementById("chat-model");
 const thinkingSelect = document.getElementById("chat-thinking");
+const thinkingControl = document.getElementById("chat-thinking-control");
+const thinkingLadder = document.getElementById("chat-thinking-ladder");
 const modelBadge = document.getElementById("chat-model-badge");
 
 // 文本层（FR-615）：与首页共用 `/api/i18n`；缺失键回退中文静态文案（不显示键名）。
@@ -186,6 +188,7 @@ const loadTexts = async () => {
     // 两态开关按当前勾选状态重取文案（初始静态文案可能已被上一行覆盖）。
     syncToolSearchLabel();
     syncPromptPlaceholder();
+    syncThinkingControl();
     // `/` 候选面板按新文案重渲染（动态节点在构建时取 t()）。
     if (!slashPanel.hidden) updateSlashPanel();
     // 文本层到达后按新文案重渲染投影行与轮次导航（动态节点在构建时取 t()）。
@@ -1239,12 +1242,104 @@ const thoughtLevelLabel = (level) => {
   return level?.label || level?.value || "";
 };
 
+// 思考档位阶梯条与循环切换（z.K.123／FR-839；上游 `chat-thought-level-control`）：
+// 关闭类 value 视为零强度；非关闭档位按声明顺序的非关闭序列位置递增（关闭项不占位）；
+// 未选／失效值保持零进度并保留占位；单档有效选择满条（只读）。
+const THOUGHT_LEVEL_OFF_VALUES = [
+  "disabled",
+  "false",
+  "no",
+  "none",
+  "nothink",
+  "no-think",
+  "no_think",
+  "off",
+];
+const thoughtLevelIsOff = (value) => {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return THOUGHT_LEVEL_OFF_VALUES.includes(normalized);
+};
+const thoughtLevelLadder = (value, levels) => {
+  const nonOff = levels.filter((level) => !thoughtLevelIsOff(level.value));
+  const total = nonOff.length;
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (!normalized || thoughtLevelIsOff(normalized)) return { step: 0, total };
+  const index = nonOff.findIndex(
+    (level) => String(level.value ?? "").trim().toLowerCase() === normalized,
+  );
+  return index < 0 ? { step: 0, total } : { step: index + 1, total };
+};
+const thoughtLevelNext = (value, levels) => {
+  if (levels.length === 0) return null;
+  const normalized = String(value ?? "").trim().toLowerCase();
+  const index = normalized
+    ? levels.findIndex((level) => String(level.value ?? "").trim().toLowerCase() === normalized)
+    : -1;
+  return levels[index < 0 ? 0 : (index + 1) % levels.length].value;
+};
+let currentThoughtLevels = [];
+let thinkingLabelVisible = true;
+const thinkingLabelQuery =
+  typeof window.matchMedia === "function"
+    ? window.matchMedia("(max-width: 767px)")
+    : null;
+if (thinkingLabelQuery) {
+  thinkingLabelVisible = !thinkingLabelQuery.matches;
+  const onThinkingLabelChange = (event) => {
+    thinkingLabelVisible = !event.matches;
+    syncThinkingControl();
+  };
+  if (typeof thinkingLabelQuery.addEventListener === "function") {
+    thinkingLabelQuery.addEventListener("change", onThinkingLabelChange);
+  }
+}
+
+/** 同步思考档位控件（z.K.123）：阶梯条分段、aria-label 用当前档位文案、
+ * 工具提示在功能名可见时显示功能名、窄屏文案收起时显示当前档位文案。 */
+const syncThinkingControl = () => {
+  if (!thinkingSelect || thinkingSelect.hidden) {
+    if (thinkingLadder) thinkingLadder.hidden = true;
+    return;
+  }
+  const levels = currentThoughtLevels;
+  const value = thinkingSelect.value;
+  const normalized = String(value ?? "").trim().toLowerCase();
+  const selected = levels.find(
+    (level) => String(level.value ?? "").trim().toLowerCase() === normalized,
+  );
+  const currentLabel = value
+    ? selected
+      ? thoughtLevelLabel(selected)
+      : value
+    : t("gui.chat.thinking.auto", "自动");
+  const { step, total } = thoughtLevelLadder(value, levels);
+  if (thinkingLadder) {
+    thinkingLadder.textContent = "";
+    for (let index = 0; index < total; index += 1) {
+      const segment = document.createElement("span");
+      segment.className = "thinking-ladder__step";
+      if (index < step) segment.classList.add("is-filled");
+      thinkingLadder.appendChild(segment);
+    }
+    thinkingLadder.hidden = total === 0;
+    thinkingLadder.dataset.step = String(step);
+    thinkingLadder.dataset.total = String(total);
+  }
+  thinkingSelect.setAttribute("aria-label", currentLabel);
+  const functionName = t("gui.chat.thinking", "思考档位");
+  const title = thinkingLabelVisible ? functionName : currentLabel;
+  thinkingSelect.setAttribute("title", title);
+  if (thinkingControl) thinkingControl.setAttribute("title", title);
+};
+
 // “自动”为空值（不请求档位）。未声明档位时隐藏，不伪造选项。
 const renderThinking = (model) => {
   const levels = Array.isArray(model?.thought_levels) ? model.thought_levels : [];
+  currentThoughtLevels = levels;
   thinkingSelect.textContent = "";
   if (levels.length === 0) {
     thinkingSelect.hidden = true;
+    syncThinkingControl();
     return;
   }
   const auto = document.createElement("option");
@@ -1259,7 +1354,23 @@ const renderThinking = (model) => {
   }
   thinkingSelect.value = model?.thought_level_default ?? "";
   thinkingSelect.hidden = false;
+  syncThinkingControl();
 };
+
+// 思考档位菜单选择后同步阶梯条与 aria-label（与 `Ctrl+T` 循环同一口径）。
+thinkingSelect?.addEventListener("change", syncThinkingControl);
+
+// `Ctrl+T` 始终切到下一个声明档位（按声明顺序、末项回绕），不打开菜单。
+document.addEventListener("keydown", (event) => {
+  if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+  if (String(event.key ?? "").toLowerCase() !== "t") return;
+  if (currentThoughtLevels.length === 0) return;
+  event.preventDefault();
+  const next = thoughtLevelNext(thinkingSelect.value, currentThoughtLevels);
+  if (next === null) return;
+  thinkingSelect.value = next;
+  syncThinkingControl();
+});
 
 const loadModels = async () => {
   try {

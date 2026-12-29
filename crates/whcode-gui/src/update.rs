@@ -1176,6 +1176,15 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::ChatModelChanged(value) => state.set_chat_model(value),
         Message::ChatThinkingChanged(value) => state.chat_thinking = value,
+        Message::CycleThoughtLevel => {
+            // z.K.123：`Ctrl+T` 按声明顺序循环；自动或失效值从首个声明档位开始。
+            if let Some(next) = whcode_app::llm::thought_level_next(
+                state.chat_thinking.as_deref(),
+                &state.current_thought_levels(),
+            ) {
+                state.chat_thinking = Some(next);
+            }
+        }
         Message::ChatInputChanged(value) => state.chat_input = value,
         Message::CopyText(text) => {
             state.link_menu = None;

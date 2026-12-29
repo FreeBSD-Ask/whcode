@@ -160,6 +160,8 @@ pub(crate) enum Message {
     ChatModelChanged(String),
     /// 思考档位选择（T469／FR-839；`None` = 自动，由协议层取模型默认档位）。
     ChatThinkingChanged(Option<String>),
+    /// 思考档位循环切换（z.K.123：`Ctrl+T` 按声明顺序推进并回绕，不打开菜单）。
+    CycleThoughtLevel,
     /// 提示词输入。
     ChatInputChanged(String),
     /// 复制一段文本到剪贴板（T464／FR-834：用户消息的复制入口）。

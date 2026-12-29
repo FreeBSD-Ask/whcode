@@ -3,7 +3,7 @@
 use crate::*;
 
 use iced::widget::{
-    button, column, container, mouse_area, pick_list, row, scrollable, stack, text_input,
+    button, column, container, mouse_area, pick_list, row, scrollable, stack, text_input, tooltip,
 };
 use iced::{Element, Length, Padding};
 use whcode_app::SessionSort;
@@ -491,6 +491,30 @@ pub(crate) fn thought_level_label(state: &State, level: &whcode_app::llm::Though
     }
 }
 
+/// 思考档位阶梯条（z.K.123／FR-839；上游 `chat-thought-level-control`）：竖向分段进度，
+/// 关闭类与未选／失效值零进度并保留占位；单档有效选择满条（只读）。
+pub(crate) fn thinking_ladder<'a>(
+    theme: GuiTheme,
+    value: Option<&str>,
+    levels: &[whcode_app::llm::ThoughtLevel],
+) -> Element<'a, Message> {
+    let (step, total) = whcode_app::llm::thought_level_ladder(value, levels);
+    let mut segments: Vec<Element<'a, Message>> = Vec::new();
+    for index in (0..total).rev() {
+        segments.push(
+            container(column![])
+                .width(Length::Fixed(3.0))
+                .height(Length::Fixed(3.0))
+                .style(move |_theme| ladder_segment_style(theme, index < step))
+                .into(),
+        );
+    }
+    column(segments)
+        .spacing(SPF_0_5)
+        .align_x(iced::Alignment::Center)
+        .into()
+}
+
 /// 任务空结果态（上游 `task-empty-result-state`）：已绑定会话、没有可展示消息、
 /// 没有可见错误、且不在运行／流式阶段时，聊天区展示轻量空结果提示，不把欢迎空态
 /// 或 mode 胶囊解释成本轮内容；新建草稿仍展示欢迎空态。
@@ -583,8 +607,8 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             );
         }
     }
-    // z.K.052／FR-823：思考深度徽标——当前生效档位（显式选择或“自动”）以文字呈现；
-    // 模型未声明档位时不渲染（不伪造档位）。
+    // z.K.052／FR-823：思考深度徽标——当前生效档位（显式选择或“自动”）以文字呈现，
+    // 左侧为竖向阶梯条（z.K.123）；模型未声明档位时不渲染（不伪造档位）。
     let thinking_badge: Option<Element<'_, Message>> = if thought_levels.is_empty() {
         None
     } else {
@@ -596,14 +620,25 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
                 .unwrap_or_else(|| value.to_string()),
             None => state.texts.resolve("gui.chat.thinking.auto").to_string(),
         };
-        Some(colored_line(
-            &state
-                .texts
-                .resolve_fmt("gui.chat.thinking.badge", &[("level", &level_text)]),
+        let badge_text = state
+            .texts
+            .resolve_fmt("gui.chat.thinking.badge", &[("level", &level_text)]);
+        let indicator = row(vec![
+            thinking_ladder(theme, state.chat_thinking.as_deref(), &thought_levels),
+            colored_line(&badge_text, false, FONT_XS, control_colors(theme).subtle),
+        ])
+        .spacing(SPF_1)
+        .align_y(iced::Alignment::Center);
+        // 工具提示（z.K.123）：当前档位文案可见时显示功能名（思考档位）。
+        let tip = container(colored_line(
+            state.texts.resolve("gui.chat.thinking"),
             false,
             FONT_XS,
-            control_colors(theme).subtle,
+            control_colors(theme).text,
         ))
+        .padding([SP_0_5, SP_1])
+        .style(move |_theme| tooltip_style(theme));
+        Some(tooltip(indicator, tip, tooltip::Position::Top).into())
     };
     // z.K.052／FR-813：权限模式徽标——显示当前模式（ask／yolo）；读取失败显式呈现原因，
     // 未读取／未接线显示“未知”（不伪造默认模式）。点击切换：yolo→ask 直接收紧，

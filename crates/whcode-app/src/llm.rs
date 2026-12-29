@@ -450,28 +450,10 @@ pub fn resolve_thought_level(
     }
 }
 
-/// 思考档位展示词条键（z.K.123／FR-839；对齐上游 `thoughtLevelLabels` 词表）。
-///
-/// 已知档位值（去首尾空白后不区分大小写）映射到本地化词条键；未知值返回 `None`，
-/// 由调用方回退到剖面提供的档位名或原始值。选中与提交始终保留原始 `value`，
-/// 不合并同名选项，也不按名称猜强度。
-#[must_use]
-pub fn thought_level_label_key(value: &str) -> Option<&'static str> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "disabled" | "false" | "no" | "none" | "nothink" | "no-think" | "no_think" | "off" => {
-            Some("gui.chat.thinking.level.off")
-        }
-        "enable" | "enabled" | "on" | "true" => Some("gui.chat.thinking.level.on"),
-        "minimal" => Some("gui.chat.thinking.level.minimal"),
-        "low" => Some("gui.chat.thinking.level.low"),
-        "medium" => Some("gui.chat.thinking.level.medium"),
-        "high" => Some("gui.chat.thinking.level.high"),
-        "xhigh" | "extra-high" | "extra_high" => Some("gui.chat.thinking.level.xhigh"),
-        "max" => Some("gui.chat.thinking.level.max"),
-        "ultra" => Some("gui.chat.thinking.level.ultra"),
-        _ => None,
-    }
-}
+/// 思考档位展示投影（z.K.123／FR-839）：关闭类判定、词条键、阶梯进度与循环切换。
+pub use crate::thought_level::{
+    thought_level_is_off, thought_level_label_key, thought_level_ladder, thought_level_next,
+};
 
 /// 模型解析（T452／FR-823／FR-773）：显式覆盖 → 剖面默认；目录非空时必须为目录成员。
 ///
@@ -1936,6 +1918,64 @@ mod tests {
         ] {
             assert_eq!(thought_level_label_key(value), None, "{value} 走剖面名回退");
         }
+    }
+
+    /// z.K.123：阶梯进度按非关闭序列计数——关闭项不占位；自动／失效／关闭类为零；
+    /// 单档有效选择为满进度。
+    #[test]
+    fn thought_level_ladder_counts_non_off_positions() {
+        let level = |value: &str| ThoughtLevel {
+            value: value.to_string(),
+            label: String::new(),
+        };
+        let levels = vec![level("off"), level("low"), level("high"), level("max")];
+        assert_eq!(thought_level_ladder(None, &levels), (0, 3));
+        assert_eq!(thought_level_ladder(Some("off"), &levels), (0, 3));
+        assert_eq!(thought_level_ladder(Some("low"), &levels), (1, 3));
+        assert_eq!(thought_level_ladder(Some("HIGH"), &levels), (2, 3));
+        assert_eq!(thought_level_ladder(Some("max"), &levels), (3, 3));
+        assert_eq!(thought_level_ladder(Some("stale"), &levels), (0, 3));
+        let single = vec![level("high")];
+        assert_eq!(thought_level_ladder(Some("high"), &single), (1, 1));
+        let only_off = vec![level("off")];
+        assert_eq!(thought_level_ladder(Some("off"), &only_off), (0, 0));
+    }
+
+    /// z.K.123：`Ctrl+T` 循环按声明顺序推进并回绕；自动／失效从首个档位开始；单档只读。
+    #[test]
+    fn thought_level_next_wraps_in_declared_order() {
+        let level = |value: &str| ThoughtLevel {
+            value: value.to_string(),
+            label: String::new(),
+        };
+        let levels = vec![level("low"), level("medium"), level("high")];
+        assert_eq!(thought_level_next(None, &levels).as_deref(), Some("low"));
+        assert_eq!(
+            thought_level_next(Some("stale"), &levels).as_deref(),
+            Some("low")
+        );
+        assert_eq!(
+            thought_level_next(Some("low"), &levels).as_deref(),
+            Some("medium")
+        );
+        assert_eq!(
+            thought_level_next(Some("medium"), &levels).as_deref(),
+            Some("high")
+        );
+        assert_eq!(
+            thought_level_next(Some("high"), &levels).as_deref(),
+            Some("low")
+        );
+        assert_eq!(
+            thought_level_next(Some(" HIGH "), &levels).as_deref(),
+            Some("low")
+        );
+        let single = vec![level("high")];
+        assert_eq!(
+            thought_level_next(Some("high"), &single).as_deref(),
+            Some("high")
+        );
+        assert_eq!(thought_level_next(None, &[]), None);
     }
 
     /// T469／FR-839：显式档位选择必须可解释——未声明、取值越界与缺目录都显式报错；
