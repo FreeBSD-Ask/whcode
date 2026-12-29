@@ -139,11 +139,22 @@ pub fn subagent_matches(agents: &[String], query: &str) -> Vec<String> {
         .collect()
 }
 
-/// 把输入末尾的 `$query` 替换为 `$name `；末尾没有 mention 时追加（不误改历史 `$`）。
+/// `$` 技能 mention 查询（上游 `chat-input-yen-skill-alias`）：取输入末尾空白分隔 token；
+/// 以 `$`、`¥` 或全角 `￥` 开头时返回其后的前缀（别名只影响触发识别，不改写手输字符）。
+#[must_use]
+pub fn skill_mention_query(input: &str) -> Option<&str> {
+    let token = input.split_whitespace().last()?;
+    let first = token.chars().next()?;
+    matches!(first, '$' | '¥' | '￥').then(|| &token[first.len_utf8()..])
+}
+
+/// 把输入末尾的 `$query`（或其别名 `¥query`／`￥query`）替换为 `$name `；
+/// 末尾没有 mention 时追加（不误改历史 `$`）。别名只影响触发，落盘仍为 `$skill`。
 pub fn apply_skill_mention(input: &mut String, name: &str) {
     let mention = format!("${name}");
-    if let Some(pos) = input.rfind('$') {
-        let tail = &input[pos + 1..];
+    if let Some(pos) = input.rfind(['$', '¥', '￥']) {
+        let marker_len = input[pos..].chars().next().map_or(1, char::len_utf8);
+        let tail = &input[pos + marker_len..];
         if !tail.contains(char::is_whitespace) {
             input.truncate(pos);
             input.push_str(&mention);
@@ -162,7 +173,8 @@ pub fn apply_skill_mention(input: &mut String, name: &str) {
 mod tests {
     use super::{
         SLASH_COMMANDS, SLASH_MENTION_LIMIT, apply_skill_mention, command_matches,
-        complete_command, complete_skill, query, skill_matches, subagent_matches,
+        complete_command, complete_skill, query, skill_matches, skill_mention_query,
+        subagent_matches,
     };
 
     #[test]
@@ -246,5 +258,28 @@ mod tests {
         let mut input = "/ski".to_string();
         apply_skill_mention(&mut input, "code-review");
         assert_eq!(input, "/ski $code-review ");
+    }
+
+    /// 上游 `chat-input-yen-skill-alias`：`¥`／`￥` 是 `$` 的触发别名（不改写手输字符），
+    /// 选择候选后末尾 token 统一替换为 `$name `。
+    #[test]
+    fn yen_and_fullwidth_yen_trigger_skill_mention_without_rewriting_input() {
+        assert_eq!(skill_mention_query("$code"), Some("code"));
+        assert_eq!(skill_mention_query("¥code"), Some("code"));
+        assert_eq!(skill_mention_query("￥code"), Some("code"));
+        assert_eq!(skill_mention_query("帮我 ¥"), Some(""));
+        assert_eq!(skill_mention_query("普通提示"), None);
+        assert_eq!(skill_mention_query(""), None);
+
+        let mut input = "看看 ¥co".to_string();
+        apply_skill_mention(&mut input, "code-review");
+        assert_eq!(input, "看看 $code-review ");
+        let mut input = "￥code".to_string();
+        apply_skill_mention(&mut input, "code-review");
+        assert_eq!(input, "$code-review ");
+        // 已完成的 mention 不被历史 `$` 误改：末尾没有未完成的别名 token 时只追加。
+        let mut input = "$code-review 再问 ¥".to_string();
+        apply_skill_mention(&mut input, "other");
+        assert_eq!(input, "$code-review 再问 $other ");
     }
 }

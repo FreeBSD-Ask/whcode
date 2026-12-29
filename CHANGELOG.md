@@ -29,6 +29,12 @@
     全文开头空选区时替换为 ASCII `/`，粘贴／程序预填／正文中间位置不替换；测试
     `chat_page_normalizes_leading_dunhao_to_slash`。
 
+- **`$` 技能 mention 的 `¥`／`￥` 触发别名（z.H.034／FR-820，2026-12-30）**：
+  - 上游 `chat-input-yen-skill-alias`：`¥`／`￥` 只作为 `$` 触发别名，不改写手输字符；
+    选择候选后末尾 token 统一替换为 `$name `；
+  - 共享实现 `whcode_app::slash::skill_mention_query`／`apply_skill_mention`（GUI composer 委托），
+    测试 `yen_and_fullwidth_yen_trigger_skill_mention_without_rewriting_input`。
+
 - **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
   - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-018 逐条批准并实施）；
   - SB-001 文档事实一致性三处（CONTRIBUTING 的 Python 句、SECURITY 影响版本、README 的 0.1.1 发布状态）；

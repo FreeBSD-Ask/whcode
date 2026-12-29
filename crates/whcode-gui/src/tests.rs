@@ -4087,6 +4087,14 @@ fn skill_mention_picker_filters_and_inserts_without_model_call() {
     assert_eq!(skill_mention_candidates(&state, "").len(), 2);
     assert_eq!(skill_mention_query("普通提示"), None);
 
+    // 上游 chat-input-yen-skill-alias：`¥`／`￥` 作为 `$` 触发别名，手输字符不被改写，
+    // 选择候选后统一落成 `$skill` mention。
+    assert_eq!(skill_mention_query("帮我 ¥re"), Some("re"));
+    assert_eq!(skill_mention_query("￥"), Some(""));
+    state.chat_input = "帮我 ￥re".to_string();
+    let _ = update(&mut state, Message::SkillMentionPick("review".to_string()));
+    assert_eq!(state.chat_input, "帮我 $review ");
+
     // 历史 `$` 不在末尾时只追加，不误替换。
     let mut input = "$alpha 再写".to_string();
     apply_skill_mention(&mut input, "review");

@@ -265,8 +265,9 @@ pub(crate) fn skill_catalog_line(state: &State) -> String {
 }
 
 /// `$` mention 查询（T449／FR-820）：取输入末尾 token；以 `$` 开头时返回其后的前缀。
+/// 别名 `¥`／`￥` 同样触发（上游 `chat-input-yen-skill-alias`），委托共享目录同源实现。
 pub(crate) fn skill_mention_query(input: &str) -> Option<&str> {
-    input.split_whitespace().last()?.strip_prefix('$')
+    whcode_app::slash::skill_mention_query(input)
 }
 
 /// 按前缀过滤技能名（大小写不敏感；最多 8 项，与 `/skills` 摘要同界）。
