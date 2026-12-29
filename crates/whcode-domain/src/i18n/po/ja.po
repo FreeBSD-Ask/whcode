@@ -1622,6 +1622,9 @@ msgstr "スキル {count} 件：{names}"
 msgid "gui.slash.desc.archive"
 msgstr "セッションをアーカイブ"
 
+msgid "gui.slash.desc.btw"
+msgstr "サイドセッションを作成（/btw 内容）"
+
 msgid "gui.slash.desc.compact"
 msgstr "履歴を圧縮"
 

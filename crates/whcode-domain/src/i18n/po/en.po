@@ -1622,6 +1622,9 @@ msgstr "{count} skills: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Archive session"
 
+msgid "gui.slash.desc.btw"
+msgstr "Create side session (/btw content)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Compact history"
 

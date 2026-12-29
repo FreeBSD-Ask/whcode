@@ -22,11 +22,11 @@ pub struct SlashCommand {
     pub description_key: &'static str,
 }
 
-/// 本地斜杠命令目录（顺序即展示顺序；12 条有界）。
+/// 本地斜杠命令目录（顺序即展示顺序；13 条有界）。
 ///
 /// 与 GUI composer 的 `/` 面板、TUI 候选行、Web 下拉与 CUI `slash list` 同源；
 /// 增删命令只改本表（并同步 16 套语言目录的描述键）。
-pub const SLASH_COMMANDS: [SlashCommand; 12] = [
+pub const SLASH_COMMANDS: [SlashCommand; 13] = [
     SlashCommand {
         name: "new",
         description_key: "gui.slash.desc.new",
@@ -66,6 +66,11 @@ pub const SLASH_COMMANDS: [SlashCommand; 12] = [
     SlashCommand {
         name: "side",
         description_key: "gui.slash.desc.side",
+    },
+    // 上游 `conversation-selection-side-chat`：`/btw` 是 `/side` 的等价别名，面板中独立展示。
+    SlashCommand {
+        name: "btw",
+        description_key: "gui.slash.desc.btw",
     },
     SlashCommand {
         name: "goal",
@@ -139,7 +144,7 @@ fn score_with_description(name: &str, description: Option<&str>, query: &str) ->
     }
 }
 
-/// 按模糊评分过滤斜杠命令（大小写不敏感；目录静态有界 12 条，全量展示不截断）。
+/// 按模糊评分过滤斜杠命令（大小写不敏感；目录静态有界 13 条，全量展示不截断）。
 /// 排序：评分升序 → 目录顺序 → 名称。
 #[must_use]
 pub fn command_matches(query: &str) -> Vec<&'static SlashCommand> {
@@ -258,7 +263,11 @@ mod tests {
 
     #[test]
     fn catalogue_is_bounded_unique_and_described() {
-        assert_eq!(SLASH_COMMANDS.len(), 12);
+        assert_eq!(SLASH_COMMANDS.len(), 13);
+        assert!(
+            SLASH_COMMANDS.iter().any(|command| command.name == "btw"),
+            "`/btw` 作为 `/side` 等价别名独立入目录（上游 conversation-selection-side-chat）"
+        );
         let mut names: Vec<&str> = SLASH_COMMANDS.iter().map(|cmd| cmd.name).collect();
         names.sort_unstable();
         names.dedup();

@@ -302,7 +302,7 @@ pub(crate) fn slash_query(input: &str) -> Option<&str> {
     whcode_app::slash::query(input)
 }
 
-/// 按前缀过滤斜杠命令（委托 [`whcode_app::slash::command_matches`]；目录为静态有界 12 条）。
+/// 按前缀过滤斜杠命令（委托 [`whcode_app::slash::command_matches`]；目录为静态有界 13 条）。
 pub(crate) fn slash_command_matches(query: &str) -> Vec<(&'static str, &'static str)> {
     whcode_app::slash::command_matches(query)
         .into_iter()

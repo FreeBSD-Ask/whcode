@@ -1622,6 +1622,9 @@ msgstr "{count}টি স্কিল: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "সেশন সংরক্ষণাগারভুক্ত করুন"
 
+msgid "gui.slash.desc.btw"
+msgstr "সাইড সেশন তৈরি করুন (/btw বিষয়বস্তু)"
+
 msgid "gui.slash.desc.compact"
 msgstr "ইতিহাস সংকুচিত করুন"
 

@@ -1622,6 +1622,9 @@ msgstr "{count} keterampilan: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Arsipkan sesi"
 
+msgid "gui.slash.desc.btw"
+msgstr "Buat sesi samping (/btw konten)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Ringkas riwayat"
 

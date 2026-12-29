@@ -1622,6 +1622,9 @@ msgstr "المهارات: {count}؛ {names}"
 msgid "gui.slash.desc.archive"
 msgstr "أرشفة الجلسة"
 
+msgid "gui.slash.desc.btw"
+msgstr "إنشاء جلسة جانبية (/btw المحتوى)"
+
 msgid "gui.slash.desc.compact"
 msgstr "ضغط السجل"
 

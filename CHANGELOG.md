@@ -15,6 +15,10 @@
 
 ### 变更
 
+- **`/btw` 进入共享斜杠目录（z.M.083／FR-815，2026-12-30）**：
+  - 上游 `conversation-selection-side-chat`：`/btw` 是 `/side` 的等价别名并在 `/` 面板独立展示；
+  - 共享目录 12→13 条，新增 `gui.slash.desc.btw` ×16 套目录＋PO；解析层早已支持 `side`／`btw`。
+
 - **Composer 占位文案按状态分流（z.M.139／FR-812，2026-12-30）**：
   - 上游 `chat-composer-placeholder`：运行中提示可继续输入排队；新会话空消息显示完整能力提示；
     已有会话与投影等待期显示追问提示；

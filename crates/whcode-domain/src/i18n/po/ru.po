@@ -1622,6 +1622,9 @@ msgstr "Навыков: {count}; {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Архивировать сессию"
 
+msgid "gui.slash.desc.btw"
+msgstr "Создать боковую сессию (/btw текст)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Сжать историю"
 

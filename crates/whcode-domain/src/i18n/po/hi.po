@@ -1622,6 +1622,9 @@ msgstr "{count} स्किल: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "सत्र संग्रहित करें"
 
+msgid "gui.slash.desc.btw"
+msgstr "साइड सत्र बनाएँ (/btw सामग्री)"
+
 msgid "gui.slash.desc.compact"
 msgstr "इतिहास संपीड़ित करें"
 

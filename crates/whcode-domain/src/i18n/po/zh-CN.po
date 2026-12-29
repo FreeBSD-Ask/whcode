@@ -1622,6 +1622,9 @@ msgstr "技能 {count} 项：{names}"
 msgid "gui.slash.desc.archive"
 msgstr "归档会话"
 
+msgid "gui.slash.desc.btw"
+msgstr "创建副会话（/btw 内容）"
+
 msgid "gui.slash.desc.compact"
 msgstr "压缩历史"
 

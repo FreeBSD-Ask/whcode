@@ -1622,6 +1622,9 @@ msgstr "{count} compétences : {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Archiver la session"
 
+msgid "gui.slash.desc.btw"
+msgstr "Créer une session latérale (/btw contenu)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Compacter l’historique"
 

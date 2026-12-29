@@ -1622,6 +1622,9 @@ msgstr "{count} yetenek: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Oturumu arşivle"
 
+msgid "gui.slash.desc.btw"
+msgstr "Yan oturum oluştur (/btw içerik)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Geçmişi sıkıştır"
 

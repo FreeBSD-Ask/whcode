@@ -1622,6 +1622,9 @@ msgstr "{count} habilidades: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Arquivar sessão"
 
+msgid "gui.slash.desc.btw"
+msgstr "Criar sessão lateral (/btw conteúdo)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Compactar histórico"
 

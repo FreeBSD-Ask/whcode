@@ -1622,6 +1622,9 @@ msgstr "{count} Skills: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "Sitzung archivieren"
 
+msgid "gui.slash.desc.btw"
+msgstr "Seitensitzung erstellen (/btw Inhalt)"
+
 msgid "gui.slash.desc.compact"
 msgstr "Verlauf komprimieren"
 

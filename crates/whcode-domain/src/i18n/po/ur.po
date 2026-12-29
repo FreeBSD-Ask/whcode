@@ -1622,6 +1622,9 @@ msgstr "{count} مہارتیں: {names}"
 msgid "gui.slash.desc.archive"
 msgstr "سیشن محفوظ شدہ میں منتقل کریں"
 
+msgid "gui.slash.desc.btw"
+msgstr "سائیڈ سیشن بنائیں (/btw مواد)"
+
 msgid "gui.slash.desc.compact"
 msgstr "تاریخ سمیٹیں"
 
