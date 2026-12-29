@@ -33,8 +33,12 @@ SB-012 为审计后期新增建议，同轮单独批准。
   根证书 MPL-2.0）；`package_windows.rs` 的 `DOC_FILES` 5→6（`THIRD-PARTY-LICENSES.md`）；
   `README.md` 许可节与 `docs/guides/README.md` 索引同步。
 - **SB-004（2026-12-29）**：删除 `vendor/duckdb/2.0.0/`（229 MB）与 `.cache` 旧归档
-  `fts-windows_amd64-2.0.0.duckdb_extension.gz`、`libduckdb-windows-amd64.zip`；`target/` 清理见
-  提交后的 `whcode-xtask clean --scope target --apply --record` 记录（`artifacts/clean-run-*.json`）。
+  `fts-windows_amd64-2.0.0.duckdb_extension.gz`、`libduckdb-windows-amd64.zip`（vendor 529 MB→274 MB）；
+  `target/` 清理：第一次 `whcode-xtask clean --scope target --apply --record` 删除 88.37 GiB 中
+  83.07 GiB 后因运行中的 `whcode-xtask.exe` 占用失败（`artifacts/clean-run-20261229-080719.json`，
+  记录 `bytes_freed=0`、`failures` 1 条）；将工具复制到 `local/` 外再跑第二次，删除剩余 5.30 GiB
+  （`artifacts/clean-run-20261229-081201.json`，`bytes_freed=5695086569`、`failures` 0）；
+  `target/` 现已清空。
 - **SB-005（2026-12-29）**：`whcode-mcp`／`whcode-store`／`whcode-tools` 的 `lib.rs` 补
   `#![warn(missing_docs)]`（实测三 crate `-W missing_docs` 为 0）；006 实施记录补“更正（2026-12-29）”。
 - **SB-006（2026-12-29）**：`audit_ledger.rs` 新增 `is_test_file`（含 `_tests.rs`），重新生成台账

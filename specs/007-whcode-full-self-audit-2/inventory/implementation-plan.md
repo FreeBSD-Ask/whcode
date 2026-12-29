@@ -33,9 +33,11 @@
 
 - 删除 `vendor/duckdb/2.0.0/`（旧版载荷 229 MB）与 `vendor/duckdb/.cache/` 中 2.0.0 的归档
   （`duckdb-shared-libs-windows-*.tar.gz` 以外的旧版 fts 归档；保留 2.0.1 归档以便复用校验缓存）。
-- 运行 `whcode-xtask clean --scope target --apply --record` 清理 `target/`（84 GiB）；执行前确认无活跃
-  cargo／rustc 进程，`--record` 落 `artifacts/clean-run-*.json`。
-- **验收**：`cache report` 与 `du -sh` 显示 target 与旧版残留归零或回到阈值内。
+- 运行 `whcode-xtask clean --scope target --apply --record` 清理 `target/`（88.37 GiB）；执行前确认无活跃
+  cargo／rustc 进程，`--record` 落 `artifacts/clean-run-*.json`。第一次尝试（`080719.json`）删 83.07 GiB
+  后因运行中的 `whcode-xtask.exe` 占用失败；把工具复制到 `local/` 外再跑（`081201.json`）删除剩余
+  5.30 GiB，`failures` 0，`target/` 清空。
+- **验收**：`target/` 已不存在；旧版载荷与缓存残留已删除（vendor 529 MB→274 MB）。
 
 ## 5. SB-005 missing_docs 补齐三 crate
 
