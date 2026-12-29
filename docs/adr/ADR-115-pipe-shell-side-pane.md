@@ -92,3 +92,12 @@ ZCode 4.0 的 side pane 有终端标签，WHCode 目前只有 SSH 远程终端�
 - `whcode-bin`：`PipeTerminalHost`（标准进程管道＋单读线程＋环形缓冲）。
 - `whcode-platform`：`shell_command()` 平台映射（程序、参数、行结束符）。
 - 不改 `FrontendCommand`、投影与 Web 路由冻结面；终端不进入会话库。
+
+## 8. 修订记录
+
+- **2026-12-30（z.M.062 补齐，用户批准）**：终端端口类型迁至 `whcode_app::terminal`
+  （`TerminalEvent`／`TerminalSender`／`TerminalChannel`／`TerminalSession`／`TerminalHost`，
+  GUI 与 TUI 共用；GUI 的 iced 订阅流保留在 `whcode-gui`）；新增 TUI 终端面板（`T` 键
+  打开／关闭、`i` 行输入、Enter 写入一行、Esc 退出输入态；缓冲 500 行／64 KiB、单次
+  排空 200 行；单会话，关闭即回收）。GUI side pane Terminal 与 TUI 终端面板同源（同一
+  `PipeTerminalHost`），上限与边界不变。

@@ -411,7 +411,7 @@ fn launch_interactive(args: &[String]) -> ExitCode {
         theme,
         texts,
         workspace_name: _,
-        workspace: _,
+        workspace,
         source,
         executor,
         llm_executor,
@@ -435,6 +435,8 @@ fn launch_interactive(args: &[String]) -> ExitCode {
         llm_arc.as_ref().map(|arc| std::sync::Arc::clone(arc) as _);
     // 四态审批桥（z.C.013／FR-745）：执行器持有桥，装配根取同一实例注入事件循环。
     let approval_bridge = llm_arc.as_ref().map(|arc| arc.approval_bridge());
+    // z.M.062／ADR-115：TUI 终端面板与 GUI side pane Terminal 同源（管道式 shell）。
+    let terminal_host = crate::pipe_terminal::PipeTerminalHost::new(&workspace);
     let options = whcode_tui::RunOptions {
         theme,
         texts,
@@ -443,6 +445,7 @@ fn launch_interactive(args: &[String]) -> ExitCode {
         llm_executor: llm_ref,
         chat_executor,
         approval_bridge,
+        terminal_host: Some(&terminal_host),
     };
     match whcode_tui::run_with(source.as_ref(), options) {
         Ok(()) => ExitCode::SUCCESS,

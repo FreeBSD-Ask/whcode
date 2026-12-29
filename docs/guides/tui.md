@@ -67,6 +67,7 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
 | `X` | 任务 | 中止选中任务 |
 | `p` | 任意 | 清理 30 天前会话（预览 → `y` 确认） |
 | `t` | 任意 | 六主题循环（`eink-day`→`eink-night`→`amoled-night`→`terminal-green`→`whcode-day`→`whcode-night`→回 `eink-day`，不重启；`Theme::next`） |
+| `T` | 任意 | 打开／关闭终端面板（管道式 shell，单会话，与 GUI side pane Terminal 同源；见 §2.2） |
 
 - 选中行以 `> ` 前缀 + 反显呈现，不依赖颜色（墨水屏友好；`crates/whcode-app/src/view_source.rs`
   的 `render_columns_limited`，2026-10-25 起视图模型已下沉到应用层）。
@@ -92,6 +93,20 @@ TUI 直接读 Windows 控制台输入，键盘事件能否送达取决于运行�
   歧义宽度字形（避免触发 `RowBackend` 的运行时字形实测）。
 - 其他端产生的更改由低频游标检查感知：间隔 ≥1000 ms（`CURSOR_CHECK_INTERVAL`），查询为
   O(1) 单值，仅游标推进时置脏重绘一次，不新增常驻线程（FR-624）。
+
+### 2.2 终端面板（z.M.062／ADR-115）
+
+| 键 | 动作 |
+|---|---|
+| `T` | 打开／关闭终端面板（打开即启动会话；关闭即回收会话，单会话上限 1） |
+| `i` | 面板打开时进入行输入态（Enter 写入一行；空行也是合法输入；Esc 退出输入态、面板保留） |
+
+- 面板占主区（替换当前视图内容），标题行显示 `[终端]` 与进程已退出／输出已截断提示，
+  末行为输入行；输出缓冲 500 行且 64 KiB（超出丢最旧并置截断；单行超预算按字符边界截断），
+  每次排空最多 200 行。
+- 与 GUI side pane Terminal 共用 `whcode_app::terminal` 端口（装配根注入 `PipeTerminalHost`）：
+  管道式 shell（标准进程管道，无 PTY；交互式 TUI 与 ANSI 屏幕明确不支持，ADR-115）。
+- 未注入宿主时按 `not_supported` 显式提示；会话关闭后写入显式失败，不静默丢弃输入。
 
 ## 3. 未实现（显式声明，勿按存在使用）
 

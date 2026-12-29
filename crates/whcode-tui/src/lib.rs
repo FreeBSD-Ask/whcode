@@ -36,6 +36,7 @@ mod session;
 mod slash;
 mod state;
 pub mod surface_map;
+mod terminal;
 mod theme;
 
 /// 只读视图模型已下沉到应用层（T150）：TUI 与原生 GUI 共用同一份快照契约。
@@ -119,6 +120,9 @@ pub struct RunOptions<'a> {
     /// 四态审批桥（z.C.013／FR-745）：`Some` 时 turn 后台线程的审批请求经事件循环渲染
     /// 四态卡并按键应答；`None` 时写类 `ask` 仍按“无人可问”结构化失败（fail-closed）。
     pub approval_bridge: Option<std::sync::Arc<ApprovalBridge>>,
+    /// 终端宿主（z.M.062／ADR-115）：`Some` 时 `T` 键可打开 TUI 终端面板（管道式
+    /// shell，与 GUI side pane Terminal 同源）；`None` 时按 `not_supported` 显式提示。
+    pub terminal_host: Option<&'a dyn whcode_app::terminal::TerminalHost>,
 }
 
 /// LLM 执行器抽象（T167）：TUI 键位输入经装配根注入的真实编排（与 CUI/Web 同一
@@ -278,6 +282,18 @@ pub(crate) struct ChatRender {
     /// 当前 pane 的错误横幅消息（z.M.079／FR-812）：仅显示属于当前会话、未被关闭
     /// 的权威错误；空＝不画横幅。
     pub error_banner: Option<String>,
+}
+
+/// 终端面板渲染快照（z.M.062／ADR-115）：帧装配借用有界缓冲，不复制。
+pub(crate) struct TerminalRender<'a> {
+    /// 输出缓冲（行数／字节双上限由面板保证）。
+    pub lines: &'a std::collections::VecDeque<String>,
+    /// 是否已发生截断。
+    pub truncated: bool,
+    /// 子进程是否已退出。
+    pub exited: bool,
+    /// 当前输入缓冲（空＝显示提示词）。
+    pub input: &'a str,
 }
 
 /// Chat 转写行（结构化数据；本地化在渲染层完成，ADR-087 决策 3）。
@@ -759,6 +775,8 @@ enum TextKind {
     GitCommitMessage,
     /// 审批规则撤销：工具稳定名（z.C.014／FR-751；Enter 后撤销）。
     ApprovalRuleRevoke,
+    /// 终端面板行输入（z.M.062／ADR-115；Enter 写入一行，Esc 退出输入态）。
+    TerminalInput,
 }
 
 /// TUI 游标检查间隔（FR-624 量化判据）：≥1000 ms，低频有界。
@@ -876,12 +894,15 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
         rows,
         Instant::now(),
     );
+    core.terminal_host = options.terminal_host;
 
     let mut terminal = Terminal::new(RowBackend::new(io::stdout()))
         .map_err(|err| io_error("初始化终端失败", err))?;
 
     while !core.state.quit() {
         let now = Instant::now();
+        // z.M.062／ADR-115：终端面板输出排空（有界；有新输出时置脏重绘）。
+        core.drain_terminal();
         // 低频最小化探测（ADR-021：非帧路径；仅待绘制帧 + 输入静默时）。
         if let Some(probe) = options.minimize_probe {
             core.maybe_probe(probe, now);
@@ -892,6 +913,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
             let composer = core.composer_line();
             let slash_lines = core.slash_panel_lines();
             let chat = core.chat.clone_render(core.selected_session.as_deref());
+            let terminal_view = core.terminal_render();
             terminal
                 .draw(|frame| {
                     draw_frame(
@@ -903,6 +925,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
                         &composer,
                         &slash_lines,
                         &chat,
+                        terminal_view.as_ref(),
                         theme,
                         &options.texts,
                     )
@@ -954,6 +977,7 @@ pub fn run_scripted_steps(
         0,
         now,
     );
+    core.terminal_host = options.terminal_host;
     let mut events_consumed = 0;
     let mut steps_consumed = 0;
     for step in steps {
@@ -1051,6 +1075,10 @@ struct LoopCore<'a> {
     chat_executor: Option<std::sync::Arc<dyn ChatExecutor>>,
     /// 四态审批桥（z.C.013／FR-745）；`None` = 写类 ask 按“无人可问”失败。
     approval_bridge: Option<std::sync::Arc<ApprovalBridge>>,
+    /// 终端宿主（z.M.062／ADR-115）；`None` = 终端面板按 not_supported 显式提示。
+    terminal_host: Option<&'a dyn whcode_app::terminal::TerminalHost>,
+    /// TUI 终端面板（z.M.062／ADR-115）：单会话、有界缓冲。
+    terminal: terminal::TerminalPanel,
     /// 界面文本层（ADR-087：Chat 状态行的门控与反馈本地化）。
     texts: &'a I18n,
     /// Chat 视图状态（转写缓冲／运行标志／后台通道）。
@@ -1112,6 +1140,8 @@ impl<'a> LoopCore<'a> {
             llm_executor,
             chat_executor,
             approval_bridge,
+            terminal_host: None,
+            terminal: terminal::TerminalPanel::default(),
             texts,
             chat: ChatState::new(),
             sessions: Vec::new(),
@@ -1287,6 +1317,30 @@ impl<'a> LoopCore<'a> {
             (InputMode::Normal, event) => self.on_key_normal(event, now),
             (InputMode::Text { kind, mut buffer }, event) => match event {
                 UiEvent::Enter => {
+                    // z.M.062／ADR-115：终端行输入——空行也是合法输入（直接送换行），
+                    // 不受“输入为空：已取消”约束；写入失败保留缓冲并显式报错。
+                    if kind == TextKind::TerminalInput {
+                        let line = buffer;
+                        match self.terminal.write_line(&line) {
+                            Ok(()) => {
+                                self.input_mode = InputMode::Text {
+                                    kind: TextKind::TerminalInput,
+                                    buffer: String::new(),
+                                };
+                                self.status =
+                                    self.texts.resolve("gui.side.terminal_input").to_string();
+                            }
+                            Err(err) => {
+                                self.status =
+                                    format!("{}：{err}", self.texts.resolve("gui.side.terminal"));
+                                self.input_mode = InputMode::Text {
+                                    kind: TextKind::TerminalInput,
+                                    buffer: line,
+                                };
+                            }
+                        }
+                        return;
+                    }
                     if buffer.trim().is_empty() {
                         self.status = "输入为空：已取消".to_string();
                         return;
@@ -1497,6 +1551,10 @@ impl<'a> LoopCore<'a> {
                                 .resolve_fmt("tui.git.commit_confirm", &[("message", &message)]);
                             return;
                         }
+                        TextKind::TerminalInput => {
+                            // 已在 Enter 分支上方处理（此处仅为穷尽性）。
+                            return;
+                        }
                     };
                     self.execute(command, "会话写入");
                 }
@@ -1605,6 +1663,24 @@ impl<'a> LoopCore<'a> {
             }
             return;
         }
+        // z.M.062／ADR-115：终端面板按键（打开时优先于视图键：T 关闭、i 输入）。
+        if self.terminal.is_open() {
+            match key {
+                UiEvent::Key('T') => {
+                    self.toggle_terminal();
+                    return;
+                }
+                UiEvent::Key('i') => {
+                    self.input_mode = InputMode::Text {
+                        kind: TextKind::TerminalInput,
+                        buffer: String::new(),
+                    };
+                    self.status = self.texts.resolve("gui.side.terminal_input").to_string();
+                    return;
+                }
+                _ => {}
+            }
+        }
         // ADR-087：Chat 视图对话键（i＝进入 Composer、P＝剖面、Esc＝返回会话视图）。
         if self.state.view() == ViewId::Chat {
             match key {
@@ -1651,6 +1727,10 @@ impl<'a> LoopCore<'a> {
             }
         }
         match key {
+            UiEvent::Key('T') => {
+                // z.M.062／ADR-115：打开 TUI 终端面板（管道式 shell，单会话）。
+                self.toggle_terminal();
+            }
             UiEvent::Key('n') if self.state.view() == ViewId::Sessions => {
                 self.input_mode = InputMode::Text {
                     kind: TextKind::SessionNew,
@@ -2815,9 +2895,71 @@ impl<'a> LoopCore<'a> {
         }
     }
 
+    /// 打开／关闭 TUI 终端面板（z.M.062／ADR-115）：单会话，关闭即回收。
+    fn toggle_terminal(&mut self) {
+        if self.terminal.is_open() {
+            self.terminal.close();
+            if matches!(
+                self.input_mode,
+                InputMode::Text {
+                    kind: TextKind::TerminalInput,
+                    ..
+                }
+            ) {
+                self.input_mode = InputMode::Normal;
+            }
+            self.status.clear();
+            self.renderer.handle_event(RenderEvent::DataChanged);
+            return;
+        }
+        let Some(host) = self.terminal_host else {
+            self.status = format!("{}: not_supported", self.texts.resolve("gui.side.terminal"));
+            return;
+        };
+        match self.terminal.open(host) {
+            Ok(()) => {
+                self.status = self.texts.resolve("gui.side.terminal_input").to_string();
+                self.renderer.handle_event(RenderEvent::DataChanged);
+            }
+            Err(err) => {
+                self.status = format!("{}：{err}", self.texts.resolve("gui.side.terminal"));
+            }
+        }
+    }
+
+    /// 排空终端输出（有界）：有新输出时置脏重绘。
+    fn drain_terminal(&mut self) {
+        if self.terminal.drain() {
+            self.renderer.handle_event(RenderEvent::DataChanged);
+        }
+    }
+
+    /// 终端面板渲染快照（打开时返回；帧装配借用缓冲）。
+    fn terminal_render(&self) -> Option<TerminalRender<'_>> {
+        if !self.terminal.is_open() {
+            return None;
+        }
+        let input = match &self.input_mode {
+            InputMode::Text {
+                kind: TextKind::TerminalInput,
+                buffer,
+            } => buffer.as_str(),
+            _ => "",
+        };
+        Some(TerminalRender {
+            lines: self.terminal.lines(),
+            truncated: self.terminal.truncated(),
+            exited: self.terminal.exited(),
+            input,
+        })
+    }
+
     /// Composer 行文本（ADR-087）：Chat 视图才产生；运行中显示冻结提示，
     /// 输入模式显示缓冲，空闲显示键位提示。
     fn composer_line(&self) -> String {
+        if self.terminal.is_open() {
+            return String::new();
+        }
         if self.state.view() != ViewId::Chat {
             return String::new();
         }
@@ -3144,6 +3286,7 @@ fn draw_frame(
     composer: &str,
     slash_lines: &[String],
     chat: &ChatRender,
+    terminal: Option<&TerminalRender<'_>>,
     theme: Theme,
     texts: &I18n,
 ) {
@@ -3214,8 +3357,12 @@ fn draw_frame(
     ]);
     frame.render_widget(Paragraph::new(header_line).style(base), rows[0]);
 
-    // 2) 中部：导航栏 + 主面板。
-    draw_content(frame, rows[1], snapshot, view, base, texts, chat);
+    // 2) 中部：终端面板（打开时占主区）或 导航栏 + 主面板。
+    if let Some(terminal) = terminal {
+        draw_terminal(frame, rows[1], terminal, base, texts);
+    } else {
+        draw_content(frame, rows[1], snapshot, view, base, texts, chat);
+    }
 
     // 3) `/` 候选面板行（最多六行，位于 Composer 上方；未激活时不占行）。
     if slash_height > 0 {
@@ -3245,6 +3392,48 @@ fn draw_frame(
         ],
     );
     frame.render_widget(Paragraph::new(Line::from(keybar)).style(base), rows[5]);
+}
+
+/// 终端面板（z.M.062／ADR-115）：标题行（状态／截断）＋有界输出尾部＋输入行。
+fn draw_terminal(
+    frame: &mut ratatui::Frame<'_>,
+    area: Rect,
+    terminal: &TerminalRender<'_>,
+    base: Style,
+    texts: &I18n,
+) {
+    if area.width == 0 || area.height == 0 {
+        return;
+    }
+    let mut header = format!("[{}]", texts.resolve("gui.side.terminal"));
+    if terminal.exited {
+        header.push_str("  ");
+        header.push_str(texts.resolve("gui.side.terminal_exited"));
+    }
+    if terminal.truncated {
+        header.push_str("  ");
+        header.push_str(texts.resolve("gui.side.terminal_truncated"));
+    }
+    let body_height = usize::from(area.height.saturating_sub(2));
+    let mut tail: Vec<&str> = terminal
+        .lines
+        .iter()
+        .rev()
+        .take(body_height)
+        .map(String::as_str)
+        .collect();
+    tail.reverse();
+    let mut lines: Vec<Line<'_>> = vec![Line::from(header)];
+    for line in tail {
+        lines.push(Line::from(line));
+    }
+    let input_line = if terminal.input.is_empty() {
+        format!("> {}", texts.resolve("gui.side.terminal_input"))
+    } else {
+        format!("> {}_", terminal.input)
+    };
+    lines.push(Line::from(input_line));
+    frame.render_widget(Paragraph::new(lines).style(base), area);
 }
 
 /// 中部区域：左导航栏（固定宽度，选中项 `>` + 反显）+ 主面板（单线边框、列标题、
@@ -5630,8 +5819,74 @@ mod tests {
         assert!(text.contains("> /co_"), "Composer 仍可见：{text:?}");
     }
 
+    /// z.M.062／ADR-115：T 打开终端面板、i 进入输入态、Enter 写入一行、Esc 退出输入态、
+    /// T 关闭并回收会话（单会话，管道式 shell 端口由装配根注入）。
+    #[test]
+    fn terminal_panel_toggles_and_writes_lines() {
+        use std::cell::{Cell, RefCell};
+        use std::rc::Rc;
+        use whcode_app::terminal::{TerminalHost, TerminalSender, TerminalSession};
+
+        struct FakeSession {
+            written: Rc<RefCell<Vec<String>>>,
+            closed: Rc<Cell<bool>>,
+        }
+        impl TerminalSession for FakeSession {
+            fn write_line(&mut self, line: &str) -> Result<(), WhError> {
+                self.written.borrow_mut().push(line.to_string());
+                Ok(())
+            }
+            fn is_running(&mut self) -> bool {
+                !self.closed.get()
+            }
+            fn close(&mut self) {
+                self.closed.set(true);
+            }
+        }
+        struct FakeHost {
+            written: Rc<RefCell<Vec<String>>>,
+            closed: Rc<Cell<bool>>,
+        }
+        impl TerminalHost for FakeHost {
+            fn open(&self, _output: TerminalSender) -> Result<Box<dyn TerminalSession>, WhError> {
+                Ok(Box::new(FakeSession {
+                    written: Rc::clone(&self.written),
+                    closed: Rc::clone(&self.closed),
+                }))
+            }
+        }
+
+        let written = Rc::new(RefCell::new(Vec::new()));
+        let closed = Rc::new(Cell::new(false));
+        let host = FakeHost {
+            written: Rc::clone(&written),
+            closed: Rc::clone(&closed),
+        };
+        let options = RunOptions {
+            terminal_host: Some(&host),
+            ..RunOptions::default()
+        };
+        let steps = [
+            ScriptStep::Input(UiEvent::Key('T')),
+            ScriptStep::Input(UiEvent::Key('i')),
+            ScriptStep::Input(UiEvent::Key('e')),
+            ScriptStep::Input(UiEvent::Key('c')),
+            ScriptStep::Input(UiEvent::Key('h')),
+            ScriptStep::Input(UiEvent::Key('o')),
+            ScriptStep::Input(UiEvent::Key(' ')),
+            ScriptStep::Input(UiEvent::Key('o')),
+            ScriptStep::Input(UiEvent::Key('k')),
+            ScriptStep::Input(UiEvent::Enter),
+            ScriptStep::Input(UiEvent::Esc),
+            ScriptStep::Input(UiEvent::Key('T')),
+        ];
+        let _ = run_scripted_steps(&EmptyViewSource, &steps, &options);
+        assert_eq!(written.borrow().as_slice(), ["echo ok"]);
+        assert!(closed.get(), "关闭面板必须回收会话");
+    }
+
     /// z.M.080／FR-780：`/find <关键词>` 把命中列表（含正文 snippet）存入 chat 层供
-    /// 对话区顶部卡片渲染，状态行报条数与指向；不再只报首条角色·标题、不显正文。
+    /// 对话区顶部卡片渲染，状态行报条数与指向；不再只报首条角色·标题，不显正文。
     #[test]
     fn chat_submit_find_stores_hit_list_for_card() {
         use whcode_app::commands::{CommandExecutor, CommandOutcome, FrontendCommand};

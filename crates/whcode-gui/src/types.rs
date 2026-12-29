@@ -376,8 +376,6 @@ pub(crate) const SIDE_BACKGROUND_LINES: usize = 3;
 pub(crate) const SIDE_BACKGROUND_DETAIL_LINES: usize = 64;
 /// side pane diff 标签渲染行数上限（有界）。
 pub(crate) const SIDE_DIFF_ROWS: usize = 100;
-/// 终端输出通道容量（ADR-114；读线程与 GUI 之间的有界背压）。
-pub(crate) const TERMINAL_CHANNEL_CAP: usize = 16;
 /// 终端输出缓冲行数上限（超出丢最旧并标记截断）。
 pub(crate) const TERMINAL_BUFFER_LINES: usize = 500;
 /// 终端输出缓冲字节上限（ADR-115 不变量：与行数同为上限，超出丢最旧并标记截断）。
@@ -532,108 +530,10 @@ pub trait WorkspaceTree {
     fn entries(&self, relative_dir: &str) -> Result<FileTreeListing, WhError>;
 }
 
-/// 终端输出事件（ADR-114）：一次读取的行、截断标记与进程是否已退出。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TerminalEvent {
-    /// 本次新增的行（已按 UTF-8 有损解码）。
-    pub lines: Vec<String>,
-    /// 该会话是否已发生截断（环形缓冲丢过最旧行）。
-    pub truncated: bool,
-    /// 子进程是否已退出（EOF）。
-    pub exited: bool,
-}
-
-pub(crate) struct TerminalWake {
-    state: std::sync::Arc<std::sync::Mutex<TerminalChannelState>>,
-}
-
-impl TerminalWake {
-    fn wake(&self) {
-        let waker = match self.state.lock() {
-            Ok(mut guard) => guard.waker.take(),
-            Err(poisoned) => poisoned.into_inner().waker.take(),
-        };
-        if let Some(waker) = waker {
-            waker.wake();
-        }
-    }
-}
-
-/// 终端输出发送端（装配根读线程持有；ADR-114）：有界同步通道，慢消费者形成背压。
-#[derive(Clone)]
-pub struct TerminalSender {
-    tx: std::sync::mpsc::SyncSender<TerminalEvent>,
-    wake: std::sync::Arc<TerminalWake>,
-}
-
-impl TerminalSender {
-    /// 发送一批输出并唤醒订阅流；接收端关闭时返回 `false`（读线程据此退出）。
-    #[must_use]
-    pub fn send(&self, event: TerminalEvent) -> bool {
-        if self.tx.send(event).is_err() {
-            return false;
-        }
-        self.wake.wake();
-        true
-    }
-
-    /// 标记会话结束并唤醒订阅流（读线程退出前调用）。
-    pub fn close(&self) {
-        match self.wake.state.lock() {
-            Ok(mut guard) => guard.closed = true,
-            Err(poisoned) => poisoned.into_inner().closed = true,
-        }
-        self.wake.wake();
-    }
-}
-
-pub(crate) struct TerminalChannelState {
-    rx: std::sync::mpsc::Receiver<TerminalEvent>,
-    waker: Option<std::task::Waker>,
-    closed: bool,
-}
-
-/// 终端输出通道（ADR-114）：GUI 侧订阅流读取，读线程经 [`TerminalSender`] 写入。
-#[derive(Clone)]
-pub struct TerminalChannel {
-    id: u64,
-    state: std::sync::Arc<std::sync::Mutex<TerminalChannelState>>,
-}
-
-impl TerminalChannel {
-    /// 创建一对通道；`id` 只用于订阅身份，单调递增。
-    #[must_use]
-    pub fn pair() -> (Self, TerminalSender) {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let (tx, rx) = std::sync::mpsc::sync_channel(TERMINAL_CHANNEL_CAP);
-        let state = std::sync::Arc::new(std::sync::Mutex::new(TerminalChannelState {
-            rx,
-            waker: None,
-            closed: false,
-        }));
-        let wake = std::sync::Arc::new(TerminalWake {
-            state: state.clone(),
-        });
-        (Self { id, state }, TerminalSender { tx, wake })
-    }
-
-    /// 非阻塞取一条事件（宿主自检与测试用；GUI 走订阅流）。
-    #[must_use]
-    pub fn try_next(&self) -> Option<TerminalEvent> {
-        match self.state.lock() {
-            Ok(guard) => guard.rx.try_recv().ok(),
-            Err(poisoned) => poisoned.into_inner().rx.try_recv().ok(),
-        }
-    }
-}
-
-impl std::hash::Hash for TerminalChannel {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.id.hash(state);
-    }
-}
+/// 终端端口类型（ADR-115）：定义在 `whcode_app::terminal`，GUI／TUI 共用。
+pub use whcode_app::terminal::{
+    TerminalChannel, TerminalEvent, TerminalHost, TerminalSender, TerminalSession,
+};
 
 /// 终端输出订阅流（ADR-114）：读线程唤醒后交付；关闭且排空后结束。
 pub struct TerminalStream {
@@ -647,57 +547,8 @@ impl iced::futures::Stream for TerminalStream {
         self: std::pin::Pin<&mut Self>,
         cx: &mut std::task::Context<'_>,
     ) -> std::task::Poll<Option<Self::Item>> {
-        use std::sync::mpsc::TryRecvError;
-        use std::task::Poll;
-        let this = self.get_mut();
-        let mut state = match this.channel.state.lock() {
-            Ok(guard) => guard,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        match state.rx.try_recv() {
-            Ok(event) => Poll::Ready(Some(event)),
-            Err(TryRecvError::Empty) => {
-                if state.closed {
-                    return Poll::Ready(None);
-                }
-                state.waker = Some(cx.waker().clone());
-                // 设置 waker 前可能刚写入：再试一次，避免丢失唤醒。
-                match state.rx.try_recv() {
-                    Ok(event) => {
-                        state.waker = None;
-                        Poll::Ready(Some(event))
-                    }
-                    Err(TryRecvError::Empty) => Poll::Pending,
-                    Err(TryRecvError::Disconnected) => Poll::Ready(None),
-                }
-            }
-            Err(TryRecvError::Disconnected) => Poll::Ready(None),
-        }
+        self.get_mut().channel.poll_next(cx)
     }
-}
-
-/// 终端会话（ADR-114）：行输入、存活探测与关闭；实现由装配根注入。
-pub trait TerminalSession {
-    /// 写入一行（实现方追加平台行结束符）。
-    ///
-    /// # Errors
-    ///
-    /// 子进程已退出或写入失败时返回错误（显式失败，不静默丢弃输入）。
-    fn write_line(&mut self, line: &str) -> Result<(), WhError>;
-    /// 子进程是否仍在运行（只读探测）。
-    fn is_running(&mut self) -> bool;
-    /// 关闭会话并回收子进程（幂等）。
-    fn close(&mut self);
-}
-
-/// 终端宿主（ADR-114）：由装配根实现进程与读线程；GUI 不触进程。
-pub trait TerminalHost {
-    /// 启动一个 shell 会话；输出经 `output` 交付。
-    ///
-    /// # Errors
-    ///
-    /// shell 不可用或管道创建失败时返回可操作错误。
-    fn open(&self, output: TerminalSender) -> Result<Box<dyn TerminalSession>, WhError>;
 }
 
 /// 后台 shell 任务只读来源（FR-814／T443）：装配根注入，GUI 不触进程与任务表。

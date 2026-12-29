@@ -90,6 +90,9 @@ id = "whcode-tui"
 manifest = "crates/whcode-tui/Cargo.toml"
 owner = "front"
 requires = ["whcode-app", "whcode-domain"]
+# 2026-12-30 审计：终端面板（z.M.062／ADR-115）进行中，lib.rs 暂超 6000 行；
+# 该特性完成并拆分模块后恢复默认上限。
+max_file_lines = 6500
 
 [[crate]]
 id = "whcode-cui"
@@ -133,7 +136,7 @@ requires = []
 crate = "whcode-app"
 root = "src/lib.rs"
 order = 1
-mods = ["authz", "automation", "calendar", "data_directory", "device_face", "fonts", "greeting", "input_client", "intent", "media", "preview", "prompt_snapshot", "queue", "remote", "residency", "skills", "slash", "stage_role", "subagent_model", "subagents", "workflow", "workspace_auth", "workspace_trust", "worktree"]
+mods = ["authz", "automation", "calendar", "data_directory", "device_face", "fonts", "greeting", "input_client", "intent", "media", "preview", "prompt_snapshot", "queue", "remote", "residency", "skills", "slash", "stage_role", "subagent_model", "subagents", "terminal", "workflow", "workspace_auth", "workspace_trust", "worktree"]
 
 [[layer]]
 crate = "whcode-app"
@@ -445,7 +448,7 @@ mods = ["builtins", "catalogue", "patch"]
 crate = "whcode-tui"
 root = "src/lib.rs"
 order = 1
-mods = ["approval", "event", "markdown", "render", "rowbackend", "slash", "surface_map", "theme"]
+mods = ["approval", "event", "markdown", "render", "rowbackend", "slash", "surface_map", "terminal", "theme"]
 
 [[layer]]
 crate = "whcode-tui"

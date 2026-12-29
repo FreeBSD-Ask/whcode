@@ -242,6 +242,7 @@ pub fn draw_snapshot_with_chat(
                 "",
                 &[],
                 chat,
+                None,
                 theme,
                 texts,
             )
@@ -284,6 +285,7 @@ pub fn draw_snapshot_with_slash(
                 composer,
                 slash_lines,
                 &chat,
+                None,
                 theme,
                 texts,
             )

@@ -15,6 +15,10 @@ feature-depth = 1
 [advisories]
 yanked = "deny"
 # 无已知未处理 advisory 时保持 deny；新增 advisory 由 Dependabot security update 触发。
+# 2026-12-30 审计 P1：cargo-deny（all-features=false）不覆盖 GUI 的 iced→cryoglyph→lru 传递链，
+# 该 advisory 由 cargo-audit（全 lockfile）检出；权威扫描器为 cargo-audit，CI 门禁应追加该步骤。
+# RUSTSEC-2026-0253（lru 0.16.4）风险接受记录见 artifacts/audit-report-2026-12-30.md §9；
+# 缓解为升级 iced 至提供 lru>=0.18.2 的版本（需网络 + ADR），移除前先在 cargo-audit 清零。
 ignore = []
 
 [bans]

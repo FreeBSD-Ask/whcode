@@ -90,6 +90,7 @@ pub mod subagent_model;
 pub mod subagents;
 pub mod surface;
 pub mod task;
+pub mod terminal;
 pub mod todo;
 pub mod tool_call;
 pub mod turn;
