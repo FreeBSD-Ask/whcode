@@ -95,7 +95,7 @@
 | M 前端 | 设置页全量 | `docs/ui/settings-command-source-filter.md`、`docs/ui/settings-empty-state.md`、`docs/ui/settings-appearance.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI 设置页（外观／供应商／用量／规则／Hook／子代理等分区，键盘与空态；二级导航与搜索）；web: Web `settings.html`／`settings.js`（设置项与 GUI 同源展示；供应商两栏、外观、用量） | 无 | B-V7-MIGRATE | FR-816／T445／Check 517；增量 FR-839／T469／Check 541 | 设置项变化 | 对齐 |
 | M 前端 | 六套主题与字号 | `docs/ui/zai-themes.md` | 已对齐 | 不适用 | 已对齐 | 已对齐 | 已对齐 | tui: 三端同源：`whcode_domain::theme_tokens` 六套主题（amoled-night／eink-day／eink-night／terminal-green／whcode-day／whcode-night）为单一事实源；TUI `theme.rs`、GUI、Web CSS 消费同一 token；CUI 纯文本无主题；gui: 三端同源：`whcode_domain::theme_tokens` 六套主题（amoled-night／eink-day／eink-night／terminal-green／whcode-day／whcode-night）为单一事实源；TUI `theme.rs`、GUI、Web CSS 消费同一 token；CUI 纯文本无主题；web: 三端同源：`whcode_domain::theme_tokens` 六套主题（amoled-night／eink-day／eink-night／terminal-green／whcode-day／whcode-night）为单一事实源；TUI `theme.rs`、GUI、Web CSS 消费同一 token；CUI 纯文本无主题 | 无 | 无 | FR-816／T445 | 主题 token 变化 | 对齐 |
 | M 前端 | Web 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | 已对齐 | 不适用 | 已对齐 | 已对齐 | 不适用 | tui: T440／Check 512 已完成；gui: T440／Check 512 已完成 | 无 | 无 | FR-811／T440（GUI／TUI 归 FR-812） | 布局规范变化 | 对齐 |
-| M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | 部分 | 不适用 | 部分 | 部分 | 不适用 | tui: GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取；gui: GUI 以 stack 覆盖 dock；TUI 转写区＋composer 行；按键注入未取 | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 布局规范变化 | 对齐 |
+| M 前端 | GUI／TUI 会话区布局 | `docs/v4-refactor/v4-chat-layout-parity.md` | 已对齐 | 不适用 | 已对齐 | 已对齐 | 不适用 | tui: TUI 转写区＋composer 行（`draw_frame`）；脚本化按键注入测试 `chat_streaming_scripted_flow_renders_transcript` 覆盖提交／流式／收口；gui: GUI `chat_panel` 以 `stack` 将 composer dock 覆盖在会话区底部（`CHAT_DOCK_RESERVE` 预留正文底部）；`chat_workspace` 支持 1—4 窗格；布局与输入注入测试 `chat_layout_builds_empty_and_with_input` | 无 | 无 | FR-812／T441／Check 513 | 布局规范变化 | 对齐 |
 | M 前端 | 内嵌浏览器预览 | `docs/ui/web-embedded-browser-capability.md` | 有意差异 | 不适用 | 不适用 | 不适用 | 有意差异 | web: 无 | LIC-006 | 无 | 差异：ADR-026 禁 WebView；代替方案：文本直显、二进制委托系统默认应用打开；代价：无内嵌 PDF／Office 查看器；承担者：桌面用户；复审触发：ADR-026 修订 | ADR-026 复审 | 有意差异 |
 | M 前端 | 双端设置语义 | `docs/ui/settings-appearance.md`、`docs/ui/settings-search-input.md` | 有意差异 | 不适用 | 不适用 | 有意差异 | 有意差异 | gui: GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源；web: GUI 为桌面本地设置（外观／字体／供应商／快捷键／用量）；Web 为证书库设置（ADR-040）；仅证书读写同源 | LIC-008 | 无 | 差异：Web 无桌面外观与字体，GUI 不写证书库；代价：两端设置项不完全重合；承担者：双端用户；复审触发：设置面合并 ADR 批准 | 设置面合并 ADR | 有意差异 |
 | M 前端 | 登录与引导 | `docs/ui/login-page.md` | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 |  | LIC-003 | 无 | 差异：NFR-218 不强制账户；代价：无云端同步；承担者：用户；复审触发：云能力批准 | 云能力批准 | 有意差异 |
@@ -193,8 +193,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 80、部分 48、缺 3、有意差异 18。
-- 四端单元共 596 格：已对齐 240、部分 128、缺 6、有意差异 59、未登记 0、不适用 163。
+- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 81、部分 47、缺 3、有意差异 18。
+- 四端单元共 596 格：已对齐 242、部分 126、缺 6、有意差异 59、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

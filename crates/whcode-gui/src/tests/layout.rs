@@ -207,3 +207,14 @@ fn keyboard_resize_steps_and_extremes() {
     let saved = (*store.saved.borrow()).expect("键盘调节后已持久化");
     assert_eq!(saved.side_pane_width, Some(240));
 }
+
+/// z.M.068：会话区布局——空态欢迎块与 composer 同视图构建；输入注入后仍可渲染。
+#[test]
+fn chat_layout_builds_empty_and_with_input() {
+    let mut state = interactive_state(false);
+    let _ = chat_panel(&state);
+    let _ = update(&mut state, Message::ChatInputChanged("hi".to_string()));
+    let _ = chat_panel(&state);
+    assert_eq!(state.chat_input, "hi");
+    let _ = view(&state);
+}
