@@ -1520,6 +1520,10 @@ mod tests {
             "三组候选按共享模糊评分排序（前缀／子串／子序列，同分保持目录顺序）"
         );
         assert!(
+            CHAT_JS.contains("slashNeedsBest") && CHAT_JS.contains("slashScores.indexOf"),
+            "有 query 时全局键盘默认选中按统一评分选择最佳项"
+        );
+        assert!(
             CHAT_JS.contains("gui.slash.group.commands")
                 && CHAT_JS.contains("gui.slash.group.skills")
                 && CHAT_JS.contains("gui.slash.group.subagents"),

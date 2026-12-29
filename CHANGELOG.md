@@ -50,7 +50,8 @@
   - 上游 `slash-command-skill-suggestions` 的“复用现有模糊搜索＋统一评分”：共享模块新增
     `whcode_app::slash::fuzzy_score`（前缀 = 长度差；子串 = 100 + 下标；子序列 = 200 + 间隔 + 长度差），
     命令／技能／子代理按评分升序 → 目录顺序 → 名称排序，技能描述命中 +250 参与取小；
-  - Web `chat.js` 的 `scoreFuzzy`／`rankSlashItems` 同口径；TUI `slash_panel_enter_submits_selected_command`
+  - Web `chat.js` 的 `scoreFuzzy`／`rankSlashItems` 同口径；有 query 时全局键盘默认选中按统一评分
+    选择最佳项（`slashNeedsBest`，同分取靠前）；TUI `slash_panel_enter_submits_selected_command`
     的过滤查询改为唯一前缀 `/hel`；测试 `fuzzy_score_ranks_prefix_substring_and_subsequence`／
     `command_matches_use_fuzzy_scoring_and_case_insensitive`。
 

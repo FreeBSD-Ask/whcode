@@ -1537,6 +1537,7 @@ const SLASH_MENTION_LIMIT = 8;
 const slashSkills = { items: [], loaded: false, failed: false };
 let slashItems = [];
 let slashSelected = 0;
+let slashNeedsBest = true;
 let slashDismissed = false;
 
 /** 文本层插值：`{name}` 占位符由 `args` 替换（`t` 本身不带插值参数）。 */
@@ -1588,9 +1589,9 @@ const scoreSuggestion = (name, description, query) => {
   return Math.min(nameScore ?? Number.POSITIVE_INFINITY, adjusted ?? Number.POSITIVE_INFINITY);
 };
 
-/** 按评分升序 → 原下标 → 名称排序后截断（同分保持目录顺序）。 */
-const rankSlashItems = (items, nameOf, descriptionOf, query, limit) =>
-  items
+/** 按评分升序 → 原下标 → 名称排序后截断（同分保持目录顺序）；同时返回评分供全局最佳项选择。 */
+const rankSlashItems = (items, nameOf, descriptionOf, query, limit) => {
+  const scored = items
     .map((item, index) => ({
       item,
       index,
@@ -1604,8 +1605,9 @@ const rankSlashItems = (items, nameOf, descriptionOf, query, limit) =>
           ? left.index - right.index
           : nameOf(left.item).localeCompare(nameOf(right.item)),
     )
-    .slice(0, limit)
-    .map((row) => row.item);
+    .slice(0, limit);
+  return { items: scored.map((row) => row.item), scores: scored.map((row) => row.score) };
+};
 
 const slashGroups = (query) => ({
   commands: rankSlashItems(
@@ -1700,29 +1702,38 @@ const updateSlashPanel = () => {
   }
   const groups = slashGroups(query);
   slashItems = [
-    ...groups.commands.map((command) => ({
+    ...groups.commands.items.map((command) => ({
       kind: "command",
       name: command.name,
       desc: t(command.desc, ""),
     })),
-    ...groups.skills.map((skill) => ({
+    ...groups.skills.items.map((skill) => ({
       kind: "skill",
       name: skill.name,
       desc: skill.description ?? "",
     })),
   ];
-  if (slashItems.length === 0 && groups.subagents.length === 0) {
+  const slashScores = [...groups.commands.scores, ...groups.skills.scores];
+  if (slashItems.length === 0 && groups.subagents.items.length === 0) {
     hideSlashPanel();
     return;
+  }
+  // 上游：有 query 时全局键盘默认选中按统一评分选择最佳项（同分取靠前）。
+  if (slashNeedsBest && slashScores.length > 0) {
+    const bestScore = Math.min(...slashScores);
+    slashSelected = slashScores.indexOf(bestScore);
+    slashNeedsBest = false;
   }
   if (slashSelected >= slashItems.length) slashSelected = Math.max(slashItems.length - 1, 0);
   slashPanel.textContent = "";
   slashPanel.setAttribute("aria-label", t("web.slash.panel", "斜杠命令候选"));
-  if (groups.commands.length > 0) {
+  if (groups.commands.items.length > 0) {
     slashPanel.append(
       slashGroupNode(
-        tf("gui.slash.group.commands", "命令（{count}）", { count: groups.commands.length }),
-        slashItems.slice(0, groups.commands.length).map((item, index) => ({
+        tf("gui.slash.group.commands", "命令（{count}）", {
+          count: groups.commands.items.length,
+        }),
+        slashItems.slice(0, groups.commands.items.length).map((item, index) => ({
           index,
           label: `/${item.name}`,
           desc: item.desc,
@@ -1731,11 +1742,13 @@ const updateSlashPanel = () => {
       ),
     );
   }
-  if (groups.skills.length > 0 || slashSkills.failed) {
-    const offset = groups.commands.length;
+  if (groups.skills.items.length > 0 || slashSkills.failed) {
+    const offset = groups.commands.items.length;
     const group = slashGroupNode(
-      tf("gui.slash.group.skills", "技能（{count}）", { count: groups.skills.length }),
-      slashItems.slice(offset, offset + groups.skills.length).map((item, position) => ({
+      tf("gui.slash.group.skills", "技能（{count}）", {
+        count: groups.skills.items.length,
+      }),
+      slashItems.slice(offset, offset + groups.skills.items.length).map((item, position) => ({
         index: offset + position,
         label: `$${item.name}`,
         desc: item.desc,
@@ -1750,17 +1763,17 @@ const updateSlashPanel = () => {
     }
     slashPanel.append(group);
   }
-  if (groups.subagents.length > 0) {
+  if (groups.subagents.items.length > 0) {
     const group = document.createElement("div");
     group.className = "chat-slash__group";
     group.setAttribute("role", "presentation");
     const head = document.createElement("div");
     head.className = "chat-slash__head";
     head.textContent = tf("gui.slash.group.subagents", "子代理（{count}）", {
-      count: groups.subagents.length,
+      count: groups.subagents.items.length,
     });
     group.append(head);
-    for (const name of groups.subagents) {
+    for (const name of groups.subagents.items) {
       const row = document.createElement("div");
       row.className = "chat-slash__item chat-slash__item--readonly";
       row.setAttribute("role", "option");
@@ -1807,6 +1820,7 @@ const handleSlashKeydown = (event) => {
 promptInput.addEventListener("input", () => {
   slashDismissed = false;
   slashSelected = 0;
+  slashNeedsBest = true;
   updateSlashPanel();
   void loadSlashSkills();
 });
