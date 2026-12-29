@@ -509,7 +509,11 @@ pub fn export_workspace(
                     .map_err(|err| export_err("写出表分隔符", err))?;
             }
             writer
-                .write_all(serde_json::to_string(table).expect("表名序列化").as_bytes())
+                .write_all(
+                    serde_json::to_string(table)
+                        .unwrap_or_else(|_| format!("{table:?}"))
+                        .as_bytes(),
+                )
                 .and_then(|_| writer.write_all(b":["))
                 .map_err(|err| export_err(&format!("写出 {table} 头"), err))?;
             let checksums = export_table(conn, &mut writer, table, &columns)?;

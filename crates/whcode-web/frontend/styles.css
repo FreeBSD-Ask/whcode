@@ -479,6 +479,11 @@ main {
   text-align: center;
 }
 .chat-empty[hidden] { display: none; }
+.chat-empty__result {
+  margin: 0;
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+}
 .chat-empty__suggestions {
   list-style: none;
   margin: var(--space-3) 0 0;

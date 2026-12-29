@@ -491,6 +491,18 @@ pub(crate) fn thought_level_label(state: &State, level: &whcode_app::llm::Though
     }
 }
 
+/// 任务空结果态（上游 `task-empty-result-state`）：已绑定会话、没有可展示消息、
+/// 没有可见错误、且不在运行／流式阶段时，聊天区展示轻量空结果提示，不把欢迎空态
+/// 或 mode 胶囊解释成本轮内容；新建草稿仍展示欢迎空态。
+pub(crate) fn chat_empty_result_state(state: &State) -> bool {
+    state.chat_history.is_empty()
+        && state.chat_last.is_none()
+        && state.chat_streaming.is_empty()
+        && !state.turn_running
+        && state.selected_session().is_some()
+        && state.error_banner.is_none()
+}
+
 pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     // 模型：从注册表里选（ADR-102 修正）——此前是自由文本，用户既看不见有哪些模型，
@@ -1065,53 +1077,67 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let conversation: Element<'_, Message> = if empty {
-        // whcode 空态：按本地时段问候 + 三条建议提示（点击只预填、不发送）+ 选会话入口。
-        let greeting = state
-            .texts
-            .resolve(whcode_app::greeting::local_slot().key());
-        let mut suggestions: Vec<Element<'_, Message>> = Vec::new();
-        for key in whcode_app::greeting::suggestion_keys() {
-            let prompt = state.texts.resolve(key);
-            suggestions.push(
-                button(rich_line(prompt, false, FONT_CAPTION))
-                    .on_press(Message::ChatInputChanged(prompt.to_string()))
-                    .padding([SP_1, SP_2])
-                    .style(move |_theme, status| {
-                        control_button_style(theme, Emphasis::Ghost, status)
-                    })
-                    .into(),
-            );
+        if chat_empty_result_state(state) {
+            // 任务空结果态（上游 `task-empty-result-state`）：已绑定会话但没有可展示消息时
+            // 只说明本轮没有生成可展示内容，不把欢迎空态或 mode 胶囊解释成本轮内容。
+            container(colored_line(
+                state.texts.resolve("gui.chat.empty_result"),
+                false,
+                FONT_CAPTION,
+                subtle,
+            ))
+            .center_x(Length::Fill)
+            .center_y(Length::Fill)
+            .into()
+        } else {
+            // whcode 空态：按本地时段问候 + 三条建议提示（点击只预填、不发送）+ 选会话入口。
+            let greeting = state
+                .texts
+                .resolve(whcode_app::greeting::local_slot().key());
+            let mut suggestions: Vec<Element<'_, Message>> = Vec::new();
+            for key in whcode_app::greeting::suggestion_keys() {
+                let prompt = state.texts.resolve(key);
+                suggestions.push(
+                    button(rich_line(prompt, false, FONT_CAPTION))
+                        .on_press(Message::ChatInputChanged(prompt.to_string()))
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        })
+                        .into(),
+                );
+            }
+            let chooser = button(rich_line(
+                state.texts.resolve("gui.chat.pick_session"),
+                false,
+                FONT_CAPTION,
+            ))
+            .on_press(Message::SelectView(ViewId::Sessions))
+            .padding([SP_1_5, SP_3])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
+            container(
+                column![
+                    rich_line(greeting, false, FONT_XL),
+                    colored_line(
+                        state.texts.resolve("gui.chat.hint"),
+                        false,
+                        FONT_CAPTION,
+                        subtle
+                    ),
+                    row(suggestions)
+                        .spacing(SPF_1)
+                        .align_y(iced::Alignment::Center),
+                    chooser,
+                ]
+                .spacing(SPF_2_5)
+                .align_x(iced::Alignment::Center),
+            )
+            .center_x(Length::Fill)
+            .center_y(Length::Fill)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
         }
-        let chooser = button(rich_line(
-            state.texts.resolve("gui.chat.pick_session"),
-            false,
-            FONT_CAPTION,
-        ))
-        .on_press(Message::SelectView(ViewId::Sessions))
-        .padding([SP_1_5, SP_3])
-        .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
-        container(
-            column![
-                rich_line(greeting, false, FONT_XL),
-                colored_line(
-                    state.texts.resolve("gui.chat.hint"),
-                    false,
-                    FONT_CAPTION,
-                    subtle
-                ),
-                row(suggestions)
-                    .spacing(SPF_1)
-                    .align_y(iced::Alignment::Center),
-                chooser,
-            ]
-            .spacing(SPF_2_5)
-            .align_x(iced::Alignment::Center),
-        )
-        .center_x(Length::Fill)
-        .center_y(Length::Fill)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
     } else {
         // FR-812：composer 以 dock 形态覆盖在会话区底部；正文末尾预留 dock 高度，
         // 滚动到底时最后一条消息不被输入卡遮住（原生端无 CSS sticky 的等价实现）。

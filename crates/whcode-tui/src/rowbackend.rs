@@ -157,13 +157,18 @@ impl<W: Write> RowBackend<W> {
             .sum();
         let mut tail: Option<(String, Color, Color, Modifier)> = None;
         let mut pad = 0usize;
-        if total > row_width && segments.len() > 1 {
-            let last = segments.pop().expect("行内至少两段");
+        if total > row_width
+            && segments.len() > 1
+            && let Some(last) = segments.pop()
+        {
             let last_width = usize::from(self.console_width(&last.0));
             let mut body = total - last_width;
             while body + last_width > row_width && !segments.is_empty() {
-                let dropped = segments.pop().expect("非空");
-                body -= usize::from(self.console_width(&dropped.0));
+                if let Some(dropped) = segments.pop() {
+                    body -= usize::from(self.console_width(&dropped.0));
+                } else {
+                    break;
+                }
             }
             pad = row_width.saturating_sub(body + last_width);
             tail = Some(last);

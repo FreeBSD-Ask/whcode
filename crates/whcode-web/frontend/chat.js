@@ -37,6 +37,7 @@ const showErrorBanner = (code, message) => {
   errorBannerText.textContent = `${t("gui.op.error", "操作失败")}: ${text}`;
   errorBanner.dataset.key = key;
   errorBanner.hidden = false;
+  syncChatEmpty();
 };
 const dismissErrorBanner = () => {
   if (!errorBanner) return;
@@ -49,12 +50,14 @@ const dismissErrorBanner = () => {
   }
   errorBanner.hidden = true;
   errorBanner.dataset.key = "";
+  syncChatEmpty();
 };
 errorBannerDismiss?.addEventListener("click", dismissErrorBanner);
 // 空态问候与建议提示（z.M.096／FR-812）：本地小时分六段；建议只预填 Composer。
 const chatEmpty = document.getElementById("chat-empty");
 const chatEmptyGreeting = document.getElementById("chat-empty-greeting");
 const chatEmptySuggestions = document.getElementById("chat-empty-suggestions");
+const chatEmptyResult = document.getElementById("chat-empty-result");
 const GREETING_KEYS = [
   "gui.chat.greeting.early",
   "gui.chat.greeting.morning",
@@ -98,8 +101,19 @@ const renderChatEmpty = () => {
 const syncChatEmpty = () => {
   if (!chatEmpty) return;
   const empty = projection.rows.length === 0;
+  // 任务空结果态（上游 `task-empty-result-state`）：已绑定会话、投影已就绪、无消息、
+  // 无可见错误、且不在运行阶段时，只说明本轮没有生成可展示内容；新建草稿（无 session）
+  // 仍展示欢迎空态。
+  const emptyResult = Boolean(session)
+    && empty
+    && projectionReady
+    && !running
+    && errorBanner?.hidden !== false;
   chatEmpty.hidden = !empty;
-  if (empty) renderChatEmpty();
+  if (chatEmptyGreeting) chatEmptyGreeting.hidden = emptyResult;
+  if (chatEmptySuggestions) chatEmptySuggestions.hidden = emptyResult;
+  if (chatEmptyResult) chatEmptyResult.hidden = !emptyResult;
+  if (empty && !emptyResult) renderChatEmpty();
 };
 const tools = document.getElementById("tool-cards");
 const approvals = document.getElementById("approval-list");
@@ -1065,6 +1079,7 @@ const scheduleApprovalPoll = () => {
 const startApprovalWatch = () => {
   running = true;
   syncPromptPlaceholder();
+  syncChatEmpty();
   if (pollTimer === null) scheduleApprovalPoll();
 };
 
@@ -1075,6 +1090,7 @@ const stopApprovalWatch = () => {
     pollTimer = null;
   }
   syncPromptPlaceholder();
+  syncChatEmpty();
   void refreshApprovals();
 };
 

@@ -56,11 +56,10 @@ pub fn record_goal(
         "action": action,
         "source": source,
     });
-    if let Some(command) = verify.map(str::trim).filter(|value| !value.is_empty()) {
-        payload
-            .as_object_mut()
-            .expect("json! 恒为对象")
-            .insert("verify".to_string(), serde_json::Value::from(command));
+    if let Some(command) = verify.map(str::trim).filter(|value| !value.is_empty())
+        && let Some(obj) = payload.as_object_mut()
+    {
+        obj.insert("verify".to_string(), serde_json::Value::from(command));
     }
     insert_event(conn, session_id, "GoalChanged", &payload)
 }

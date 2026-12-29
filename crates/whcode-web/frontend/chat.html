@@ -27,6 +27,8 @@
         <section id="chat-empty" class="chat-empty" hidden>
           <h2 id="chat-empty-greeting"></h2>
           <ul id="chat-empty-suggestions" class="chat-empty__suggestions"></ul>
+          <!-- 任务空结果态（上游 `task-empty-result-state`）：已绑定会话但无消息且无可见错误时。 -->
+          <p id="chat-empty-result" class="chat-empty__result" data-i18n="gui.chat.empty_result" hidden>本轮没有生成可展示内容</p>
         </section>
         <!-- WHCODE_CHAT_HISTORY -->
         <!-- 投影行（G1-01／FR-810）：JS 用快照＋resume／delta 渲染投影行；无 JS 时上方服务端
