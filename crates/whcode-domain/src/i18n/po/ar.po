@@ -722,6 +722,9 @@ msgstr "يتم تعديل الرسالة"
 msgid "gui.chat.empty"
 msgstr "الطلب فارغ"
 
+msgid "gui.chat.empty_result"
+msgstr "لم يتم إنشاء أي محتوى قابل للعرض في هذه الجولة"
+
 msgid "gui.chat.error"
 msgstr "فشلت المحادثة"
 

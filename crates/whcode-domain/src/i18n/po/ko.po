@@ -722,6 +722,9 @@ msgstr "메시지 편집 중"
 msgid "gui.chat.empty"
 msgstr "프롬프트가 비어 있습니다"
 
+msgid "gui.chat.empty_result"
+msgstr "이번 턴에는 표시할 내용이 생성되지 않았습니다"
+
 msgid "gui.chat.error"
 msgstr "대화에 실패했습니다"
 

@@ -722,6 +722,9 @@ msgstr "Editing message"
 msgid "gui.chat.empty"
 msgstr "Prompt is empty"
 
+msgid "gui.chat.empty_result"
+msgstr "This turn produced no visible content"
+
 msgid "gui.chat.error"
 msgstr "Chat failed"
 

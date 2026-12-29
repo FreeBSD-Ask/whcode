@@ -722,6 +722,9 @@ msgstr "پیغام میں ترمیم ہو رہی ہے"
 msgid "gui.chat.empty"
 msgstr "پرامپٹ خالی ہے"
 
+msgid "gui.chat.empty_result"
+msgstr "اس باری کوئی قابلِ نمائش مواد تیار نہیں ہوا"
+
 msgid "gui.chat.error"
 msgstr "گفتگو ناکام رہی"
 

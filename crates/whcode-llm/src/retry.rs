@@ -219,7 +219,7 @@ impl Iterator for RetryStream {
                     // 有界重试环：等待 → 重启 → 再判定；失败不静默结束流（返回 None
                     // 会被调用方当作“正常完成”，属于伪造成功——必须显式上抛）。
                     loop {
-                        let last = self.last_error.as_ref().expect("已存错误");
+                        let last = self.last_error.as_ref()?;
                         let delay = retry_after_ms(last)
                             .unwrap_or(self.next_delay.min(self.policy.max_delay));
                         if !sleep_backoff(&self.cancel, delay, self.deadline)
@@ -228,7 +228,7 @@ impl Iterator for RetryStream {
                             return self.last_error.take().map(Err);
                         }
                         if self.retries_left == 0 {
-                            return Some(Err(self.last_error.take().expect("已存错误")));
+                            return self.last_error.take().map(Err);
                         }
                         self.attempts.fetch_add(1, Ordering::Relaxed);
                         self.retries_left = self.retries_left.saturating_sub(1);

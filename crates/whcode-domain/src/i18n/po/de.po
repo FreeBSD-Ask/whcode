@@ -722,6 +722,9 @@ msgstr "Nachricht wird bearbeitet"
 msgid "gui.chat.empty"
 msgstr "Prompt ist leer"
 
+msgid "gui.chat.empty_result"
+msgstr "In diesem Durchgang wurde kein sichtbarer Inhalt erzeugt"
+
 msgid "gui.chat.error"
 msgstr "Chat fehlgeschlagen"
 

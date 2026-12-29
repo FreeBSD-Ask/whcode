@@ -1650,6 +1650,36 @@ mod tests {
         );
     }
 
+    /// z.M.140／FR-812：Web 任务空结果态（上游 `task-empty-result-state`）。
+    #[test]
+    fn chat_page_ships_task_empty_result_state() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-empty-result\""),
+            "缺少空结果提示容器"
+        );
+        assert!(
+            CHAT_JS.contains("const emptyResult = Boolean(session)")
+                && CHAT_JS.contains("&& projectionReady")
+                && CHAT_JS.contains("&& errorBanner?.hidden !== false"),
+            "空结果态必须门控会话、投影就绪、运行态与错误横幅"
+        );
+        assert!(
+            CHAT_JS.contains("gui.chat.empty_result"),
+            "空结果提示必须走 i18n 键"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        assert_ne!(
+            i18n.resolve("gui.chat.empty_result"),
+            "gui.chat.empty_result",
+            "英文目录缺键 gui.chat.empty_result"
+        );
+        assert!(
+            STYLES_CSS.contains(".chat-empty__result"),
+            "缺少空结果提示样式"
+        );
+    }
+
     /// z.M.073／FR-815：Web 平台主修饰键（Apple 只认 Command，其他只认 Ctrl；同按不匹配）。
     #[test]
     fn app_page_ships_platform_primary_shortcuts() {

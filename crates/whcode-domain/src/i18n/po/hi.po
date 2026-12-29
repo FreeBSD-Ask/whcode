@@ -722,6 +722,9 @@ msgstr "संदेश संपादित हो रहा है"
 msgid "gui.chat.empty"
 msgstr "प्रॉम्प्ट खाली है"
 
+msgid "gui.chat.empty_result"
+msgstr "इस टर्न में कोई प्रदर्शनीय सामग्री उत्पन्न नहीं हुई"
+
 msgid "gui.chat.error"
 msgstr "चैट विफल रही"
 

@@ -722,6 +722,9 @@ msgstr "Mesaj düzenleniyor"
 msgid "gui.chat.empty"
 msgstr "Komut boş"
 
+msgid "gui.chat.empty_result"
+msgstr "Bu turda görüntülenebilir içerik oluşturulmadı"
+
 msgid "gui.chat.error"
 msgstr "Sohbet başarısız"
 

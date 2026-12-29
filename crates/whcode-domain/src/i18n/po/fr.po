@@ -722,6 +722,9 @@ msgstr "Modification du message"
 msgid "gui.chat.empty"
 msgstr "L'invite est vide"
 
+msgid "gui.chat.empty_result"
+msgstr "Aucun contenu affichable n'a été généré pour ce tour"
+
 msgid "gui.chat.error"
 msgstr "Échec de la conversation"
 

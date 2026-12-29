@@ -722,6 +722,9 @@ msgstr "Mengedit pesan"
 msgid "gui.chat.empty"
 msgstr "Permintaan kosong"
 
+msgid "gui.chat.empty_result"
+msgstr "Tidak ada konten yang dapat ditampilkan pada giliran ini"
+
 msgid "gui.chat.error"
 msgstr "Obrolan gagal"
 

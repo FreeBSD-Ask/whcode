@@ -3475,4 +3475,20 @@ web_anchor = "Web `chat.js` `syncPromptPlaceholder`：运行中 → busy；投�
 target = "FR-812／T441／Check 513"
 review = "占位文案状态机变化"
 
+[[surface]]
+id = "z.M.140"
+domain = "M 前端"
+name = "任务空结果态"
+upstream_evidence = "`docs/ui/task-empty-result-state.md`"
+alignment = "已对齐"
+applies = ["gui", "web"]
+cui = "不适用"
+tui = "不适用"
+gui = "已对齐"
+web = "已对齐"
+gui_anchor = "GUI 已绑定会话、无消息、无可见错误且不在运行／流式／无上次结果时，聊天区只显示轻量空结果提示（`chat_empty_result_state`＋`gui.chat.empty_result`），新建草稿仍展示欢迎空态；测试 `chat_empty_result_state_follows_session_and_messages`"
+web_anchor = "Web `#chat-empty-result` 空态块：已绑定会话、投影就绪、无消息、无可见错误且不在运行阶段时只显示空结果提示（`syncChatEmpty`，`projectionReady` 门控），新建草稿仍展示欢迎空态；资产测试 `chat_page_ships_task_empty_result_state`；文案键 ×16 套 i18n＋PO 同步"
+target = "FR-812／T441／Check 513"
+review = "空结果态规范变化"
+
 

@@ -722,6 +722,9 @@ msgstr "Редактирование сообщения"
 msgid "gui.chat.empty"
 msgstr "Запрос пуст"
 
+msgid "gui.chat.empty_result"
+msgstr "В этом ходе не было сгенерировано содержимого для отображения"
+
 msgid "gui.chat.error"
 msgstr "Сбой диалога"
 

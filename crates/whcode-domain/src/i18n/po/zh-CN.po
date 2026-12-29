@@ -722,6 +722,9 @@ msgstr "正在编辑消息"
 msgid "gui.chat.empty"
 msgstr "提示词为空"
 
+msgid "gui.chat.empty_result"
+msgstr "本轮没有生成可展示内容"
+
 msgid "gui.chat.error"
 msgstr "对话失败"
 

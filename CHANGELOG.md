@@ -15,6 +15,14 @@
 
 ### 变更
 
+- **任务空结果态（z.M.140／FR-812，2026-12-30）**：
+  - 上游 `task-empty-result-state`：已绑定会话、无消息、无可见错误且不在运行／恢复阶段时，
+    聊天区只显示轻量空结果提示，不把欢迎空态或 mode 胶囊解释成本轮内容；新建草稿仍展示欢迎空态；
+  - GUI `chat_empty_result_state` 与 Web `syncChatEmpty`（`projectionReady` 门控）同口径，
+    投影快照到达后同步刷新空结果态；新增 `gui.chat.empty_result` ×16 套 i18n＋PO 同步；
+    矩阵新增 z.M.140（151 面／604 格），测试
+    `chat_empty_result_state_follows_session_and_messages`／`chat_page_ships_task_empty_result_state`。
+
 - **思考档位文案按上游词表本地化（z.K.123／FR-839，2026-12-30）**：
   - 上游 `chat-thought-level-control`：已知档位值（关闭类／开启类别名、minimal／low／medium／
     high／xhigh／max／ultra）走本地化词条，未知值回退剖面档位名或原始值；选中与提交保留

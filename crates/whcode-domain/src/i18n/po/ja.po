@@ -722,6 +722,9 @@ msgstr "メッセージを編集中"
 msgid "gui.chat.empty"
 msgstr "プロンプトが空です"
 
+msgid "gui.chat.empty_result"
+msgstr "このターンでは表示できる内容が生成されませんでした"
+
 msgid "gui.chat.error"
 msgstr "チャットに失敗しました"
 

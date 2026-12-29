@@ -908,6 +908,7 @@ const loadProjectionSnapshot = async () => {
     applySnapshotFrame(await response.json());
     projectionReady = true;
     syncPromptPlaceholder();
+    syncChatEmpty();
     requestResync();
   } catch {
     // 网络失败：同上，保留服务端历史。

@@ -722,6 +722,9 @@ msgstr "বার্তা সম্পাদনা হচ্ছে"
 msgid "gui.chat.empty"
 msgstr "প্রম্পট খালি"
 
+msgid "gui.chat.empty_result"
+msgstr "এই টার্নে কোনো প্রদর্শনযোগ্য কনটেন্ট তৈরি হয়নি"
+
 msgid "gui.chat.error"
 msgstr "চ্যাট ব্যর্থ হয়েছে"
 

@@ -722,6 +722,9 @@ msgstr "Editando mensaje"
 msgid "gui.chat.empty"
 msgstr "El mensaje está vacío"
 
+msgid "gui.chat.empty_result"
+msgstr "En este turno no se generó contenido visible"
+
 msgid "gui.chat.error"
 msgstr "Error en la conversación"
 
