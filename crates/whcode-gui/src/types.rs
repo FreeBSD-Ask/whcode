@@ -380,6 +380,8 @@ pub(crate) const SIDE_DIFF_ROWS: usize = 100;
 pub(crate) const TERMINAL_CHANNEL_CAP: usize = 16;
 /// 终端输出缓冲行数上限（超出丢最旧并标记截断）。
 pub(crate) const TERMINAL_BUFFER_LINES: usize = 500;
+/// 终端输出缓冲字节上限（ADR-115 不变量：与行数同为上限，超出丢最旧并标记截断）。
+pub(crate) const TERMINAL_BUFFER_BYTES: usize = 64 * 1024;
 /// 终端标签单次渲染行数上限。
 pub(crate) const TERMINAL_RENDER_LINES: usize = 200;
 /// 终端输入行长度上限（字符）。

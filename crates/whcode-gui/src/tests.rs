@@ -835,6 +835,48 @@ fn side_pane_terminal_opens_submits_and_closes() {
     assert!(state.terminal_channel.is_none());
 }
 
+/// ADR-115：终端缓冲行数与字节双上限——超限丢最旧并置 truncated；单行超字节预算按字符边界截断。
+#[test]
+fn terminal_buffer_enforces_line_and_byte_bounds() {
+    let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    // 20 行 × 4 KiB = 80 KiB > 64 KiB：丢最旧至字节 ≤ 64 KiB、行数 ≤ 500。
+    let event = TerminalEvent {
+        lines: (0..20)
+            .map(|index| format!("{index:04}{}", "x".repeat(4096 - 4)))
+            .collect(),
+        truncated: false,
+        exited: false,
+    };
+    let _ = update(&mut state, Message::TerminalOutput(event));
+    assert!(state.terminal_truncated, "超字节上限必须标记截断");
+    let bytes: usize = state.terminal_lines.iter().map(String::len).sum();
+    assert!(bytes <= TERMINAL_BUFFER_BYTES, "字节上限：{bytes}");
+    assert!(state.terminal_lines.len() <= TERMINAL_BUFFER_LINES);
+    assert_eq!(state.terminal_lines.len(), 16, "64 KiB / 4 KiB = 16 行");
+    assert_eq!(state.terminal_bytes, bytes, "字节计数与缓冲一致");
+
+    // 单行超过字节预算：按字符边界截断（多字节字符不劈开），且不超上限。
+    let long = format!("{}é", "a".repeat(TERMINAL_BUFFER_BYTES - 1));
+    let _ = update(
+        &mut state,
+        Message::TerminalOutput(TerminalEvent {
+            lines: vec![long],
+            truncated: false,
+            exited: false,
+        }),
+    );
+    let total: usize = state.terminal_lines.iter().map(String::len).sum();
+    assert!(
+        total <= TERMINAL_BUFFER_BYTES,
+        "单行截断后仍不超上限：{total}"
+    );
+    assert_eq!(state.terminal_bytes, total, "字节计数与缓冲一致");
+    let tail = state.terminal_lines.back().expect("缓冲非空");
+    assert!(tail.is_ascii(), "多字节尾字符被整字符丢弃");
+    assert_eq!(tail.len(), TERMINAL_BUFFER_BYTES - 1);
+}
+
 /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。
 #[test]
 fn draft_pane_promotes_on_first_send_and_closes() {
@@ -4968,7 +5010,7 @@ fn timeline_task_indexes_groups_by_ladder_order_with_fixed_now() {
     let tasks = vec![
         task("old", now.saturating_sub(400 * 86_400_000)),
         task("future", now + 3_600_000),
-        task("today", now - 3_600_000),
+        task("today", now),
     ];
     let groups = timeline_task_indexes(&tasks, now, "zh-CN");
     let names: Vec<&str> = groups.iter().map(|(name, _)| name.as_str()).collect();

@@ -726,6 +726,8 @@ pub(crate) struct State {
     pub(crate) terminal_channel: Option<TerminalChannel>,
     /// 终端输出行（有界环形，渲染再有界）。
     pub(crate) terminal_lines: VecDeque<String>,
+    /// 终端输出缓冲的累计字节数（ADR-115 不变量：与行数同为上限）。
+    pub(crate) terminal_bytes: usize,
     /// 终端输出是否已截断。
     pub(crate) terminal_truncated: bool,
     /// 终端状态行（未接入／启动失败／进程退出；显式，不伪造）。
@@ -917,6 +919,7 @@ impl State {
             terminal_session: None,
             terminal_channel: None,
             terminal_lines: VecDeque::new(),
+            terminal_bytes: 0,
             terminal_truncated: false,
             terminal_status: None,
             terminal_input: String::new(),
@@ -1386,6 +1389,7 @@ impl State {
                 self.terminal_channel = Some(channel);
                 self.terminal_status = None;
                 self.terminal_lines.clear();
+                self.terminal_bytes = 0;
                 self.terminal_truncated = false;
             }
             Err(err) => {
@@ -1410,13 +1414,29 @@ impl State {
         self.terminal_status = None;
     }
 
-    /// 追加终端输出（ADR-114）：有界，丢最旧并标记截断；退出事件显式提示。
+    /// 追加终端输出（ADR-115）：有界——行数 ≤ [`TERMINAL_BUFFER_LINES`] 且字节 ≤
+    /// [`TERMINAL_BUFFER_BYTES`]（超限丢最旧并标记截断；单行超过字节预算时按字符边界截断）；
+    /// 退出事件显式提示。
     pub(crate) fn append_terminal_output(&mut self, event: &TerminalEvent) {
         self.terminal_truncated |= event.truncated;
         for line in &event.lines {
-            self.terminal_lines.push_back(line.clone());
-            while self.terminal_lines.len() > TERMINAL_BUFFER_LINES {
-                self.terminal_lines.pop_front();
+            let mut line: &str = line;
+            if line.len() > TERMINAL_BUFFER_BYTES {
+                let mut end = TERMINAL_BUFFER_BYTES;
+                while end > 0 && !line.is_char_boundary(end) {
+                    end -= 1;
+                }
+                line = &line[..end];
+                self.terminal_truncated = true;
+            }
+            self.terminal_bytes += line.len();
+            self.terminal_lines.push_back(line.to_string());
+            while self.terminal_lines.len() > TERMINAL_BUFFER_LINES
+                || self.terminal_bytes > TERMINAL_BUFFER_BYTES
+            {
+                if let Some(dropped) = self.terminal_lines.pop_front() {
+                    self.terminal_bytes = self.terminal_bytes.saturating_sub(dropped.len());
+                }
                 self.terminal_truncated = true;
             }
         }
