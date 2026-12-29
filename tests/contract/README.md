@@ -16,6 +16,19 @@
 - `test_web_security_defaults.rs`（`web_security_defaults`）——Web 默认安全值与会话边界（T095、V-110）。
 - `test_frontend_parity.rs`（`frontend_parity`）——四端同源：快照、事件游标与命令语义
   （ADR-032 允许的差异项单独登记）。
+- `test_whcode4_parity.rs`（`whcode4_parity`）——基线 4.2.0 对等矩阵结构契约：基线锚点、域覆盖、
+  状态枚举、`缺` 必有目标 FR、`有意差异` 必有差异／代价／承担者与复审触发（T438／FR-809／
+  ADR-105／ADR-123）。
+- `test_whcode4_layout.rs`（`whcode4_layout`）——GUI／TUI 会话区布局结构契约：GUI composer
+  覆盖底部、TUI 转写区在上、GUI 不引入浏览器套壳（T441／FR-812）。
+- `test_source_no_legacy_brand.rs`（`source_no_legacy_brand`）——源码零上游产品名字面量契约
+  （T457／FR-828）。
+- `test_no_network_by_default.rs`（`no_network_by_default`）——默认不联网契约：前端与默认构建的
+  依赖树无网络栈（NFR-213、ADR-031 决策 4）。
+- `test_fixture_migrations.rs`（`fixture_migrations`）——测试夹具迁移子集与真实 schema 同构契约。
+- `test_db_toolchain_no_python.rs`（`db_toolchain_no_python`）——数据库工具链零 Python 契约（TB-03）。
+- `test_duckdb_version_single_source.rs`（`duckdb_version_single_source`）——DuckDB 版本单一事实源
+  契约（TB-01）。
 
 ## CI 接入与缺口（REC-005）
 
@@ -39,4 +52,11 @@ cargo test -p whcode-tests --test json_envelope
 cargo test -p whcode-tests --test tui_cui_parity
 cargo test -p whcode-tests --test web_security_defaults
 cargo test -p whcode-tests --test frontend_parity
+cargo test -p whcode-tests --test whcode4_parity
+cargo test -p whcode-tests --test whcode4_layout
+cargo test -p whcode-tests --test source_no_legacy_brand
+cargo test -p whcode-tests --test no_network_by_default
+cargo test -p whcode-tests --test fixture_migrations
+cargo test -p whcode-tests --test db_toolchain_no_python
+cargo test -p whcode-tests --test duckdb_version_single_source
 ```
