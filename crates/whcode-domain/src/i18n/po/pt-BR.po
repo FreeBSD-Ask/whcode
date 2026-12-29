@@ -1418,8 +1418,14 @@ msgstr "Armazenamento de preferências não ligado (as mudanças valem só nesta
 msgid "gui.settings.providers"
 msgstr "Provedores"
 
+msgid "gui.settings.providers.custom"
+msgstr "Provedores personalizados"
+
 msgid "gui.settings.providers.empty"
 msgstr "Nenhum perfil de provedor configurado"
+
+msgid "gui.settings.providers.preset"
+msgstr "Provedores predefinidos"
 
 msgid "gui.settings.reset"
 msgstr "Restaurar padrão"

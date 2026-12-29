@@ -1203,12 +1203,43 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   }
 }
 
-/* 供应商两栏（z.M.089）：左剖面列表、右模型目录，窄屏退化为单列。 */
+/* 供应商两栏（z.M.089）：左剖面分组导航 224px、右模型目录；窄窗口收敛为 56px 图标栏。 */
 .providers-layout {
   display: grid;
-  grid-template-columns: minmax(160px, 220px) 1fr;
+  grid-template-columns: 224px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
+}
+
+.providers-group {
+  list-style: none;
+  padding: 6px 10px 2px;
+  font-size: 0.85em;
+  color: var(--fg-subtle, inherit);
+}
+
+.providers-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.providers-item__icon { display: none; }
+.providers-item__label { overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .providers-layout { grid-template-columns: 56px minmax(0, 1fr); }
+  .providers-layout .providers-group { font-size: 0; height: 1px; padding: 0; overflow: hidden; }
+  .providers-layout .providers-item { justify-content: center; padding-inline: 4px; }
+  .providers-item__label { display: none; }
+  .providers-item__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    font-size: 0.9em;
+  }
 }
 
 .providers-list,
@@ -1242,12 +1273,6 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   flex-direction: column;
   gap: 2px;
   padding: 4px 0;
-}
-
-@media (max-width: 640px) {
-  .providers-layout {
-    grid-template-columns: 1fr;
-  }
 }
 
 .task-stage-header {

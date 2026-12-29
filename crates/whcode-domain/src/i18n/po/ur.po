@@ -1418,8 +1418,14 @@ msgstr "ترجیحات کا ذخیرہ منسلک نہیں (تبدیلیاں ص�
 msgid "gui.settings.providers"
 msgstr "فراہم کنندگان"
 
+msgid "gui.settings.providers.custom"
+msgstr "حسب ضرورت فراہم کنندگان"
+
 msgid "gui.settings.providers.empty"
 msgstr "کوئی فراہم کنندہ پروفائل ترتیب نہیں دیا گیا"
+
+msgid "gui.settings.providers.preset"
+msgstr "پہلے سے طے شدہ فراہم کنندگان"
 
 msgid "gui.settings.reset"
 msgstr "ڈیفالٹ بحال کریں"

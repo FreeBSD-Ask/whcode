@@ -1418,8 +1418,14 @@ msgstr "Einstellungsspeicher ist nicht angebunden (Änderungen gelten nur für d
 msgid "gui.settings.providers"
 msgstr "Anbieter"
 
+msgid "gui.settings.providers.custom"
+msgstr "Benutzerdefinierte Anbieter"
+
 msgid "gui.settings.providers.empty"
 msgstr "Keine Anbieterprofile konfiguriert"
+
+msgid "gui.settings.providers.preset"
+msgstr "Voreingestellte Anbieter"
 
 msgid "gui.settings.reset"
 msgstr "Auf Standard zurücksetzen"

@@ -1472,6 +1472,32 @@ mod tests {
         );
     }
 
+    /// z.M.089／FR-816：Web 供应商两栏（两级分组与 56px 图标栏）。
+    #[test]
+    fn settings_page_ships_provider_groups_and_narrow_icon_rail() {
+        assert!(
+            SETTINGS_JS.contains("providers-group"),
+            "settings.js 必须渲染分组标题"
+        );
+        assert!(
+            SETTINGS_JS.contains("gui.settings.providers.preset")
+                && SETTINGS_JS.contains("gui.settings.providers.custom"),
+            "settings.js 必须使用预制／自定义分组键"
+        );
+        assert!(
+            STYLES_CSS.contains("grid-template-columns: 224px minmax(0, 1fr)"),
+            "宽窗口左栏必须为 224px"
+        );
+        assert!(
+            STYLES_CSS.contains(".providers-item__label"),
+            "缺少窄屏隐藏文字的标签类"
+        );
+        assert!(
+            STYLES_CSS.contains("@media (max-width: 767px)"),
+            "缺少窄窗口 56px 图标栏断点"
+        );
+    }
+
     /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
     ///
     /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会

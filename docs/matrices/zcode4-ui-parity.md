@@ -116,7 +116,7 @@
 | M 前端 | 任务时间线分组 | `docs/ui/sidebar-task-timeline-groups.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: 任务按状态分组（`grouped_task_indexes`）＋GUI 可逆的“按状态／按时间线”切换；时间线按本地日历的九级阶梯（今天／昨天／2—3 天前／本周／上周／本月／上月／更早，`whcode_app::calendar::timeline_bucket`：偏移按每个时间戳各自求值，23／25 小时的一天不按毫秒差取整；自然周起点按 UI 语言——en／ja／ko／pt-BR／id-ID／hi 从周日，其余从周一起，与上游同闭集；组顺序按阶梯 rank 稳定，组内保留原索引；`daysAgo:N` 经占位符 `{days}` 渲染） | 无 | 无 | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
 | M 前端 | Markdown／Mermaid 预览 | `docs/ui/markdown-preview-renderers.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI／Web 最小 markdown 渲染；无 mermaid、表格与预览专用渲染器；web: GUI／Web 最小 markdown 渲染；无 mermaid、表格与预览专用渲染器 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 渲染规范变化 | 对齐 |
 | M 前端 | 设置外壳、二级导航与搜索 | `docs/ui/settings-sidebar-layout.md`、`docs/ui/settings-secondary-navigation.md`、`docs/ui/settings-search-input.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI `panels_panel` 单页分节与 Web 证书设置页；无二级导航与设置搜索；web: GUI `panels_panel` 单页分节与 Web 证书设置页；无二级导航与设置搜索 | 无 | B-V7-MIGRATE | FR-816／T445／Check 517 | 设置结构变化 | 对齐 |
-| M 前端 | 模型供应商两栏 | `docs/ui/settings-model-provider-two-column-layout.md` | 部分 | 不适用 | 不适用 | 已对齐 | 部分 | gui: GUI 设置页供应商两栏（z.M.089：左剖面列表 `state.chat_catalogue_profiles()`、右模型目录（`model.label`＋`model.id · capabilities`，≤32 行）；选中剖面只切换右侧目录（`Message::SettingsProviderPick`／`state.settings_provider`，不改 composer 剖面）；空目录显式 `gui.settings.providers.empty`）；web: Web 设置页 `s-providers` 两栏（左剖面列表、右模型目录与能力徽标，消费 `/api/llm/models`，窄屏退化为单列；读错与空显式） | 无 | B-V7-MIGRATE | FR-816／FR-823／T445 | 供应商设置变化 | 对齐 |
+| M 前端 | 模型供应商两栏 | `docs/ui/settings-model-provider-two-column-layout.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 已对齐 | gui: GUI 设置页供应商两栏（z.M.089：左剖面列表 `state.chat_catalogue_profiles()`、右模型目录（`model.label`＋`model.id · capabilities`，≤32 行）；选中剖面只切换右侧目录（`Message::SettingsProviderPick`／`state.settings_provider`，不改 composer 剖面）；空目录显式 `gui.settings.providers.empty`）；web: Web 设置页 `s-providers` 两栏：左栏 224px 两级分组（`renderProviderGroup`；预制组按 API `builtin` 标记、当前剖面均为自定义），右栏模型目录与能力徽标；窄窗口（≤767px）收敛 56px 图标栏（`.providers-item__icon`／隐藏 `.providers-item__label`）；选中只切换右栏目录；读错与空显式；资产测试 `settings_page_ships_provider_groups_and_narrow_icon_rail` | 无 | 无 | FR-816／FR-823／T445 | 供应商设置变化 | 对齐 |
 | M 前端 | 日志导出 | `docs/ui/sidebar-footer-log-export.md` | 部分 | 部分 | 不适用 | 不适用 | 部分 | cui: 事件导出有（CUI `events export`、Web `/api/events/export`，脱敏与分页）；日志文件导出无；web: 事件导出有（CUI `events export`、Web `/api/events/export`，脱敏与分页）；日志文件导出无 | 无 | B-V7-MIGRATE | FR-825／T454／Check 526 | 导出格式变化 | 对齐 |
 | M 前端 | 自动更新与发布说明 | `docs/desktop/auto-update-auto-download-install.md`、`docs/desktop/post-update-release-notes.md` | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 |  | LIC-021 | 无 | 差异：不内置自动下载安装与更新通道，无更新后发布说明弹窗；代价：升级需手动下载发布包；承担者：桌面用户；复审触发：更新通道与签名 ADR 批准 | 更新策略变化 | 有意差异 |
 | N 安全 | 鉴权与 Origin 校验 | `docs/architecture/architecture.md`、`docs/architecture/communication-protocol-layers.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 四端同源：回环绑定与 Origin／Host 校验（`whcode-web` serve 安全层、`whcode-app::authz`）；token 鉴权在 serve 边界统一；tui: 四端同源：回环绑定与 Origin／Host 校验（`whcode-web` serve 安全层、`whcode-app::authz`）；token 鉴权在 serve 边界统一；gui: 四端同源：回环绑定与 Origin／Host 校验（`whcode-web` serve 安全层、`whcode-app::authz`）；token 鉴权在 serve 边界统一；web: 四端同源：回环绑定与 Origin／Host 校验（`whcode-web` serve 安全层、`whcode-app::authz`）；token 鉴权在 serve 边界统一 | 无 | P3-END-REGISTER | 既有 FR-606 | 安全模型变化 | 对齐 |
@@ -193,8 +193,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 75、部分 56、缺 3、有意差异 15。
-- 四端单元共 596 格：已对齐 233、部分 141、缺 6、有意差异 53、未登记 0、不适用 163。
+- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 76、部分 55、缺 3、有意差异 15。
+- 四端单元共 596 格：已对齐 234、部分 140、缺 6、有意差异 53、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

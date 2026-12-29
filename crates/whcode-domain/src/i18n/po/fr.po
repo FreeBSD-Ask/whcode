@@ -1418,8 +1418,14 @@ msgstr "Le stockage des préférences n’est pas câblé (les changements ne va
 msgid "gui.settings.providers"
 msgstr "Fournisseurs"
 
+msgid "gui.settings.providers.custom"
+msgstr "Fournisseurs personnalisés"
+
 msgid "gui.settings.providers.empty"
 msgstr "Aucun profil de fournisseur configuré"
+
+msgid "gui.settings.providers.preset"
+msgstr "Fournisseurs prédéfinis"
 
 msgid "gui.settings.reset"
 msgstr "Rétablir les valeurs par défaut"

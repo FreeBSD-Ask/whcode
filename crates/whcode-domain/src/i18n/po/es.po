@@ -1418,8 +1418,14 @@ msgstr "El almacenamiento de preferencias no está conectado (los cambios solo s
 msgid "gui.settings.providers"
 msgstr "Proveedores"
 
+msgid "gui.settings.providers.custom"
+msgstr "Proveedores personalizados"
+
 msgid "gui.settings.providers.empty"
 msgstr "No hay perfiles de proveedor configurados"
+
+msgid "gui.settings.providers.preset"
+msgstr "Proveedores predefinidos"
 
 msgid "gui.settings.reset"
 msgstr "Restablecer valores predeterminados"

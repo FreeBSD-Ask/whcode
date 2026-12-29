@@ -1418,8 +1418,14 @@ msgstr "환경 설정 저장이 연결되지 않음 (변경은 이번 세션에�
 msgid "gui.settings.providers"
 msgstr "공급자"
 
+msgid "gui.settings.providers.custom"
+msgstr "사용자 지정 공급자"
+
 msgid "gui.settings.providers.empty"
 msgstr "설정된 공급자 프로필이 없습니다"
+
+msgid "gui.settings.providers.preset"
+msgstr "사전 설정 공급자"
 
 msgid "gui.settings.reset"
 msgstr "기본값으로 복원"

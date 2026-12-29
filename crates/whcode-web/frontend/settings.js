@@ -635,6 +635,37 @@ function renderProviderModels(name) {
   host.appendChild(list);
 }
 
+function renderProviderGroup(host, titleKey, titleFallback, profiles) {
+  if (!profiles.length) return;
+  const group = document.createElement("li");
+  group.className = "providers-group";
+  group.textContent = t(titleKey, titleFallback);
+  host.appendChild(group);
+  for (const profile of profiles) {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "providers-item";
+    button.dataset.provider = profile.name;
+    button.title = profile.name;
+    const icon = document.createElement("span");
+    icon.className = "providers-item__icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = profile.name.slice(0, 1).toUpperCase();
+    const label = document.createElement("span");
+    label.className = "providers-item__label";
+    label.textContent = profile.name;
+    button.append(icon, label);
+    button.addEventListener("click", () => {
+      for (const node of host.querySelectorAll("button")) node.classList.remove("is-active");
+      button.classList.add("is-active");
+      renderProviderModels(profile.name);
+    });
+    row.appendChild(button);
+    host.appendChild(row);
+  }
+}
+
 async function loadProviders() {
   const host = el("providers-list");
   if (!host) return;
@@ -646,21 +677,10 @@ async function loadProviders() {
     setText("providers-status", t("settings.providers.empty", "未配置供应商剖面"));
     return;
   }
-  for (const profile of providerCatalogue) {
-    const row = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "providers-item";
-    button.textContent = profile.name;
-    button.dataset.provider = profile.name;
-    button.addEventListener("click", () => {
-      for (const node of host.querySelectorAll("button")) node.classList.remove("is-active");
-      button.classList.add("is-active");
-      renderProviderModels(profile.name);
-    });
-    row.appendChild(button);
-    host.appendChild(row);
-  }
+  const preset = providerCatalogue.filter((profile) => profile.builtin === true);
+  const custom = providerCatalogue.filter((profile) => profile.builtin !== true);
+  renderProviderGroup(host, "gui.settings.providers.preset", "预制模型供应商", preset);
+  renderProviderGroup(host, "gui.settings.providers.custom", "自定义供应商", custom);
   host.querySelector("button")?.classList.add("is-active");
   renderProviderModels(providerCatalogue[0].name);
 }
