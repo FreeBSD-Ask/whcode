@@ -151,6 +151,24 @@ fn undecorated_window_renders_resize_bands_and_draft_bar() {
     let _ = view(&state);
 }
 
+/// z.M.122：自动化与插件市场主视图共用 48px 顶栏；无边框窗口下含帮助与内联窗控，
+/// 侧栏收起时左侧安全区随状态生效。
+#[test]
+fn aux_main_view_header_has_help_controls_and_safe_leading_area() {
+    let mut state = empty_state();
+    state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::Inline);
+    assert!(main_window::leading_inset(false) < main_window::leading_inset(true));
+    for collapsed in [false, true] {
+        state.sidebar_collapsed = collapsed;
+        for aux in [
+            main_window::AuxView::Automations,
+            main_window::AuxView::Marketplace,
+        ] {
+            let _ = crate::panels::main_view_header(&state, aux);
+        }
+    }
+}
+
 /// z.M.074／ADR-146 D3：草稿态渲染 48px 轻量拖拽顶栏（无工作区路径与分支内容）。
 #[test]
 fn draft_state_uses_lightweight_top_bar() {

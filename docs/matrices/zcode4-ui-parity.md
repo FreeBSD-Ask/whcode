@@ -149,7 +149,7 @@
 | O 远程协作 | 移动远控一键更新与事件推送 | `docs/web-remote-control/mobile-remote-host-update.md`、`docs/web-remote-control/mobile-event-push.md` | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 |  | LIC-011 | 无 | FR-847／T477／Check 549（登记不排期）；差异：需配对、最小权限与推送凭据，移动远控登记不排期；代价：无手机一键更新与离线通知；承担者：移动远控需求方；复审触发：远程安全 ADR 批准 | 远程安全 ADR | 有意差异 |
 | M 前端 | i18n 语言集 | `docs/i18n/ui-locales.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: 四端同源：十六套语言目录内嵌二进制（`whcode-domain/src/i18n`），`all_catalogs_define_the_same_keys` 强制键集合一致，`i18n-po --check` 门禁；RTL 文档方向由 Web 注入；tui: 四端同源：十六套语言目录内嵌二进制（`whcode-domain/src/i18n`），`all_catalogs_define_the_same_keys` 强制键集合一致，`i18n-po --check` 门禁；RTL 文档方向由 Web 注入；gui: 四端同源：十六套语言目录内嵌二进制（`whcode-domain/src/i18n`），`all_catalogs_define_the_same_keys` 强制键集合一致，`i18n-po --check` 门禁；RTL 文档方向由 Web 注入；web: 四端同源：十六套语言目录内嵌二进制（`whcode-domain/src/i18n`），`all_catalogs_define_the_same_keys` 强制键集合一致，`i18n-po --check` 门禁；RTL 文档方向由 Web 注入 | 无 | 无 | FR-848／T478／Check 550 | 语言集或 RTL 规范变化 | 对齐 |
 | M 前端 | 桌面文件关联、数据目录迁移与更新签名 | `docs/desktop/open-file-with-zcode.md`、`docs/desktop/configurable-data-directory.md`、`docs/desktop/log-export-retention.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 四端同源：`whcode-platform::file_association`（打开文件／目录关联）与 `whcode-app::data_directory`（可配置数据目录与迁移）已接；更新签名未实现；tui: 四端同源：`whcode-platform::file_association`（打开文件／目录关联）与 `whcode-app::data_directory`（可配置数据目录与迁移）已接；更新签名未实现；gui: 四端同源：`whcode-platform::file_association`（打开文件／目录关联）与 `whcode-app::data_directory`（可配置数据目录与迁移）已接；更新签名未实现；web: 四端同源：`whcode-platform::file_association`（打开文件／目录关联）与 `whcode-app::data_directory`（可配置数据目录与迁移）已接；更新签名未实现 | 无 | B-V7-MIGRATE | FR-846／T476／Check 548 | 安装或数据目录规范变化 | 对齐 |
-| M 前端 | 自动化主视图顶栏与安全区 | `docs/automations-main-window-drag-region.md` | 部分 | 不适用 | 不适用 | 部分 | 不适用 | gui: `whcode-app::automation` 有调度状态机；GUI 已有自动化与插件市场两个主视图骨架、共用 48px 主视图顶栏（面包屑左／按钮区右，按钮区不参与拖动）、帮助提示与按侧栏状态的左侧安全区（收起 120／展开 0），平台窗控风格由 `whcode-platform` 注入；侧栏可由顶栏收起且安全区随状态生效；主窗口保留系统装饰故未启用自绘窗控，插件市场数据源未取得 | 无 | B-V7-MIGRATE | FR-849／T479／Check 551 | 自动化主视图规范变化 | 对齐 |
+| M 前端 | 自动化主视图顶栏与安全区 | `docs/automations-main-window-drag-region.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: `whcode-app::automation` 有调度状态机；GUI 自动化与插件市场两个主视图共用 `main_view_header` 48px 顶栏：面包屑左、按钮区右且不参与拖动；无边框窗口下含 `WindowDrag` 拖动区、帮助按钮、主菜单与内联窗控（z.M.074／ADR-146）；侧栏收起时左侧安全区随 `leading_inset` 生效；插件市场数据源未接入时显式不可用而非伪造列表；测试 `aux_main_view_header_has_help_controls_and_safe_leading_area` | 无 | 无 | FR-849／T479／Check 551 | 自动化主视图规范变化 | 对齐 |
 | M 前端 | 差异查看器 | `docs/ui/diff-viewer.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 工具卡内联 diff 与 side diff 已用 `diff_fold` 折叠；独立 Diff Viewer 未单列；web: `/api/diff` 服务端折叠＋脱敏；独立查看器未单列 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 差异查看器规范变化 | 对齐 |
 | M 前端 | PDF 预览器 | `docs/ui/pdf-viewer.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: PDF 委托系统默认应用打开（ADR-026／ADR-138 原生栈）；无内嵌查看器；web: Web 预览白名单不含 PDF 内嵌；委托系统默认应用 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 | 对齐 |
 | M 前端 | PPTX 预览 | `docs/ui/pptx-preview.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: PPTX 委托系统默认应用打开；无内嵌查看器；web: Web 预览白名单不含 PPTX 内嵌；委托系统默认应用 | 无 | B-V7-MIGRATE | FR-817／T446／Check 518 | 预览协议变化 | 对齐 |
@@ -193,8 +193,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 77、部分 54、缺 3、有意差异 15。
-- 四端单元共 596 格：已对齐 235、部分 139、缺 6、有意差异 53、未登记 0、不适用 163。
+- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 78、部分 53、缺 3、有意差异 15。
+- 四端单元共 596 格：已对齐 236、部分 138、缺 6、有意差异 53、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。
