@@ -1,6 +1,6 @@
 # 建议书：WHCode 全仓自审与建议（007，第二轮，扩审 DuckDB／SQL）
 
-**日期**：2026-12-29 | **状态**：草案，待逐条批准 | **账本**：`specs/007-whcode-full-self-audit-2/`
+**日期**：2026-12-29 | **状态**：已批准并实施（2026-12-29；见 `inventory/approvals.md`） | **账本**：`specs/007-whcode-full-self-audit-2/`
 **建议编号**：`SB-001`—`SB-018`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
 
 ## 0. 摘要

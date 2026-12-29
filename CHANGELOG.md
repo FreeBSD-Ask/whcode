@@ -27,7 +27,7 @@
     PO 同步；新增 TUI／Web／CUI 测试与布局契约锚点更新。
 
 - **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
-  - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-012 逐条批准并实施）；
+  - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-018 逐条批准并实施）；
   - SB-001 文档事实一致性三处（CONTRIBUTING 的 Python 句、SECURITY 影响版本、README 的 0.1.1 发布状态）；
   - SB-002 CHANGELOG 补齐 2026-12-28 之后提交，并立“提交即记录”约定；
   - SB-003 DuckDB MIT 许可随包：`docs/guides/third-party-licenses.md` 与 `package-windows` 的
@@ -37,7 +37,12 @@
   - SB-006 台账工具生产区边界修正；SB-007 并行会话工作树纪律；SB-008 `prompt_snapshot` 措辞与 VARIANT 对齐；
   - SB-009 合并 Dependabot PR #31（tar 0.4.47、xcap 0.10.2）；
   - SB-010 标准基线头注核验日期；SB-011 验证链统一 `--skip extreme_scale`；
-  - SB-012 补测试把 `whcode-app` 覆盖率拉回 ≥90%（coverage 复跑结果见 007 证据目录）。
+  - SB-012 补测试把 `whcode-app` 覆盖率拉回 ≥90%（coverage 复跑结果见 007 证据目录）；
+  - SB-013 修复发布事实矛盾第二批（`release-checklist.md`、002 spec、`compatibility.md`、`greeting.rs` 注释）；
+  - SB-014 TUI 指南与人工冒烟协议改为六视图；SB-015 CUI 手册删除已退役的 spec 与 runtime 命令；
+  - SB-016 修复两处上游产品名字面量（`greeting.rs`／`error_banner.rs`，品牌契约红灯）；
+  - SB-017 修正矩阵索引与运行时清单（`docs/matrices/README.md`／`runtime-inventory.md`）；
+    SB-018 并行会话协议补“CHANGELOG 同批更新”。
 - **004 四端对齐续批（2026-12-28—29，SB-002 补记）**：
   - GUI：无边框自绘标题栏与窗控（z.M.074／ADR-146）、消息链接右键菜单（z.M.135）、设置页供应商
     两栏布局（z.M.089）、计划审批边界卡（z.G.030）、面板宽度拖拽／键盘调节与变窄自动收起（z.M.072）、
