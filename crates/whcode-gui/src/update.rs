@@ -44,6 +44,12 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                     handle_goal_input(state, parsed);
                 }
             }
+            Message::ErrorBannerDismiss => {
+                if let Some(banner) = state.error_banner.take() {
+                    state.dismissed_errors.dismiss(&banner);
+                }
+                return Task::none();
+            }
             Message::ChatDone(result) => {
                 state.turn_running = false;
                 // z.A.002／FR-808：投喂队列随 turn 完成释放，不跨 turn 保留。
@@ -71,6 +77,21 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                     Err(err) => {
                         // z.M.084：失败不写入历史，丢弃提交时快照。
                         state.pending_prompt_history = None;
+                        // z.M.079／FR-812：失败生成可关闭错误横幅（指纹含 session、error code、
+                        // 时间与 message）；已关闭的同指纹不再展示，错误状态仍保留在 chat_last。
+                        let ts_us = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|duration| i64::try_from(duration.as_micros()).unwrap_or(i64::MAX))
+                            .unwrap_or(0);
+                        let banner = whcode_app::error_banner::BannerError::new(
+                            state.active_turn_session.clone().unwrap_or_default(),
+                            err.code.as_str(),
+                            ts_us,
+                            err.to_string(),
+                        );
+                        if !state.dismissed_errors.is_dismissed(&banner) {
+                            state.error_banner = Some(banner);
+                        }
                         state.chat_last =
                             Some(format!("{}: {err}", state.texts.resolve("gui.chat.error")));
                     }
@@ -141,6 +162,13 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         return Task::none();
     }
     match message {
+        // 错误横幅关闭（z.M.079／FR-812）：空闲态同样可达；只记录指纹，不清除错误状态。
+        Message::ErrorBannerDismiss => {
+            if let Some(banner) = state.error_banner.take() {
+                state.dismissed_errors.dismiss(&banner);
+            }
+            return Task::none();
+        }
         // —— 命令面板与快捷键（T444／FR-815）——
         Message::Shortcut(shortcut) => return palette_shortcut(state, shortcut),
         Message::PaletteQueryChanged(query) => {
@@ -724,6 +752,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.selected = Some(index);
                 state.assign_focused_pane(state.session_ids.get(index).cloned());
                 state.view = ViewId::Chat;
+                state.dismissed_errors.clear();
                 state.prepare();
                 state.load_todos();
                 state.restore_draft();

@@ -1386,6 +1386,35 @@ mod tests {
         );
     }
 
+    /// z.M.079／FR-812：Web 错误横幅（pane-local 关闭、指纹与有界 dismissed）。
+    #[test]
+    fn chat_page_ships_error_banner_with_bounded_dismissals() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-error-banner\""),
+            "缺少错误横幅容器"
+        );
+        assert!(
+            CHAT_HTML.contains("id=\"chat-error-banner-dismiss\""),
+            "缺少错误横幅关闭按钮"
+        );
+        assert!(
+            CHAT_JS.contains("showErrorBanner") && CHAT_JS.contains("dismissErrorBanner"),
+            "chat.js 必须实现错误横幅显示与关闭"
+        );
+        assert!(
+            CHAT_JS.contains("MAX_DISMISSED_ERRORS = 20"),
+            "dismissed 指纹上限必须为 20"
+        );
+        assert!(
+            CHAT_JS.contains("dismissedErrorKeys"),
+            "关闭状态必须是 pane-local 列表"
+        );
+        assert!(
+            STYLES_CSS.contains(".error-banner[hidden]"),
+            "hidden 必须优先于 flex 布局"
+        );
+    }
+
     /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
     ///
     /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会

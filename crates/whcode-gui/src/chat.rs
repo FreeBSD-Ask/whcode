@@ -444,6 +444,37 @@ pub(crate) fn todo_details(state: &State) -> Element<'_, Message> {
         .into()
 }
 
+/// 错误横幅行（z.M.079／FR-812）：错误消息＋关闭按钮；关闭只记录指纹。
+fn error_banner_row<'a>(
+    state: &'a State,
+    banner: &'a whcode_app::error_banner::BannerError,
+) -> Element<'a, Message> {
+    let theme = state.theme;
+    row![
+        colored_line(
+            &format!(
+                "{}: {}",
+                state.texts.resolve("gui.op.error"),
+                banner.message
+            ),
+            true,
+            FONT_SM,
+            control_colors(theme).tag,
+        ),
+        button(rich_line(
+            state.texts.resolve("gui.changes.close"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ErrorBannerDismiss)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status)),
+    ]
+    .spacing(SPF_2)
+    .align_y(iced::Alignment::Center)
+    .into()
+}
+
 pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     // 模型：从注册表里选（ADR-102 修正）——此前是自由文本，用户既看不见有哪些模型，
@@ -1101,6 +1132,15 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         } else {
             transcript.into()
         }
+    };
+    // 错误横幅（z.M.079／FR-812）：置于会话区顶部；关闭只记录指纹，不清除 chat_last。
+    let conversation: Element<'_, Message> = if let Some(banner) = state.error_banner.as_ref() {
+        column![error_banner_row(state, banner), conversation]
+            .spacing(SPF_1)
+            .height(Length::Fill)
+            .into()
+    } else {
+        conversation
     };
     // whcode composer：输入框与操作同在一个圆角卡片里——上为输入、下为模型与按钮，
     // 发送在最右（主操作），不再是三行分离控件。

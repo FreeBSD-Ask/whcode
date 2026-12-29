@@ -22,6 +22,35 @@ const viewport = document.getElementById("conversation-viewport");
 const timeline = document.getElementById("chat-history");
 const form = document.getElementById("chat-form");
 const status = document.getElementById("chat-status");
+// 错误横幅（z.M.079／FR-812）：pane-local 关闭状态，不写库；指纹由 session、error code、
+// 时间与 message 组合，当前 pane 只保留最近 20 个 dismissed 指纹。
+const errorBanner = document.getElementById("chat-error-banner");
+const errorBannerText = document.getElementById("chat-error-banner-text");
+const errorBannerDismiss = document.getElementById("chat-error-banner-dismiss");
+let dismissedErrorKeys = [];
+const MAX_DISMISSED_ERRORS = 20;
+const showErrorBanner = (code, message) => {
+  if (!errorBanner || !errorBannerText) return;
+  const text = String(message ?? "");
+  const key = [session, String(code ?? "error"), String(Date.now()), text].join("\u001f");
+  if (dismissedErrorKeys.includes(key)) return;
+  errorBannerText.textContent = `${t("gui.op.error", "操作失败")}: ${text}`;
+  errorBanner.dataset.key = key;
+  errorBanner.hidden = false;
+};
+const dismissErrorBanner = () => {
+  if (!errorBanner) return;
+  const key = errorBanner.dataset.key;
+  if (key && !dismissedErrorKeys.includes(key)) {
+    dismissedErrorKeys = [
+      ...dismissedErrorKeys.slice(-(MAX_DISMISSED_ERRORS - 1)),
+      key,
+    ];
+  }
+  errorBanner.hidden = true;
+  errorBanner.dataset.key = "";
+};
+errorBannerDismiss?.addEventListener("click", dismissErrorBanner);
 const tools = document.getElementById("tool-cards");
 const approvals = document.getElementById("approval-list");
 const approvalStatus = document.getElementById("approval-status");
@@ -1570,6 +1599,7 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) {
       const detail = payload.message ?? payload.error?.message ?? response.status;
       status.textContent = `失败：${detail}`;
+      showErrorBanner(payload.code ?? payload.error?.code ?? "error", detail);
       return;
     }
     // 非文本意图命令回执（z.A.001／FR-810）：Goal／压缩／副会话不产生 turn，
@@ -1601,6 +1631,7 @@ form.addEventListener("submit", async (event) => {
     void loadContextBadge();
   } catch (error) {
     status.textContent = `失败：${error}`;
+    showErrorBanner("error", String(error));
   } finally {
     stopApprovalWatch();
   }

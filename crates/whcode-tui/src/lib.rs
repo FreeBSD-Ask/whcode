@@ -274,6 +274,9 @@ pub(crate) struct ChatRender {
     pub context_badge: String,
     /// 会话内容检索命中列表（z.M.080／FR-780）：渲染对话区顶部卡片；空＝不画卡片。
     pub search_hits: Vec<whcode_app::ContentHit>,
+    /// 当前 pane 的错误横幅消息（z.M.079／FR-812）：仅显示属于当前会话、未被关闭
+    /// 的权威错误；空＝不画横幅。
+    pub error_banner: Option<String>,
 }
 
 /// Chat 转写行（结构化数据；本地化在渲染层完成，ADR-087 决策 3）。
@@ -341,6 +344,11 @@ pub(crate) struct ChatState {
     /// 卡片（`[会话标题] 角色 · 片段`），与 GUI 内容检索面板同口径（显示正文命中）；
     /// 空＝无命中或未检索。Esc 返回会话视图时清空。
     pub search_hits: Vec<whcode_app::ContentHit>,
+    /// 当前 pane 的权威错误横幅（z.M.079／FR-812）：只保留最近一次失败；关闭只记录
+    /// 指纹，不清除轮尾错误状态。
+    pub error_banner: Option<whcode_app::error_banner::BannerError>,
+    /// 当前 pane 已关闭的错误指纹（有界 20；切换／重建 pane 时清空）。
+    pub dismissed_errors: whcode_app::error_banner::DismissedBanners,
 }
 
 impl ChatState {
@@ -362,6 +370,8 @@ impl ChatState {
             approval_card: None,
             context_badge: String::new(),
             search_hits: Vec::new(),
+            error_banner: None,
+            dismissed_errors: whcode_app::error_banner::DismissedBanners::new(),
         }
     }
 
@@ -460,14 +470,33 @@ impl ChatState {
     }
 
     /// 收口一轮：正文全量替换＋轮尾；运行标志复位（ADR-087 决策 2）。
-    pub(crate) fn finish_turn(&mut self, result: &Result<ChatOutcome, WhError>) {
+    ///
+    /// z.M.079／FR-812：失败时生成 pane-local 错误横幅（指纹含 session、error code、
+    /// 时间与 message）；已关闭的同一指纹不再展示，但轮尾错误状态保留。
+    pub(crate) fn finish_turn(
+        &mut self,
+        result: &Result<ChatOutcome, WhError>,
+        session_id: Option<&str>,
+    ) {
         let (reason, note, final_text) = match result {
             Ok(outcome) => (
                 outcome.reason.clone(),
                 Some(outcome.summary.clone()),
                 Some(outcome.text.clone()),
             ),
-            Err(err) => ("error".to_string(), Some(err.to_string()), None),
+            Err(err) => {
+                let ts_us = i64::try_from(now_ms().saturating_mul(1000)).unwrap_or(i64::MAX);
+                let banner = whcode_app::error_banner::BannerError::new(
+                    session_id.unwrap_or(""),
+                    err.code.as_str(),
+                    ts_us,
+                    err.to_string(),
+                );
+                if !self.dismissed_errors.is_dismissed(&banner) {
+                    self.error_banner = Some(banner);
+                }
+                ("error".to_string(), Some(err.to_string()), None)
+            }
         };
         let duration_ms = self
             .started_at
@@ -500,8 +529,23 @@ impl ChatState {
             .collect()
     }
 
+    /// 关闭当前错误横幅：只记录指纹（有界 20），不清除轮尾错误状态。
+    pub(crate) fn dismiss_error_banner(&mut self) -> bool {
+        let Some(banner) = self.error_banner.as_ref() else {
+            return false;
+        };
+        self.dismissed_errors.dismiss(banner);
+        self.error_banner = None;
+        true
+    }
+
     /// 渲染帧快照（零触库）。
-    pub(crate) fn clone_render(&self) -> ChatRender {
+    pub(crate) fn clone_render(&self, session: Option<&str>) -> ChatRender {
+        let error_banner = self
+            .error_banner
+            .as_ref()
+            .filter(|banner| session == Some(banner.session_id.as_str()))
+            .map(|banner| banner.message.clone());
         ChatRender {
             rows: self.rows.clone(),
             turn_running: self.turn_running,
@@ -509,6 +553,7 @@ impl ChatState {
             approval_card: self.approval_card.clone(),
             context_badge: self.context_badge.clone(),
             search_hits: self.search_hits.clone(),
+            error_banner,
         }
     }
 }
@@ -844,7 +889,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
         if core.render_frame().is_some() {
             let theme = core.theme;
             let composer = core.composer_line();
-            let chat = core.chat.clone_render();
+            let chat = core.chat.clone_render(core.selected_session.as_deref());
             terminal
                 .draw(|frame| {
                     draw_frame(
@@ -1172,12 +1217,14 @@ impl<'a> LoopCore<'a> {
                 if self.input_mode == InputMode::Normal && !self.chat.turn_running =>
             {
                 self.session_cursor = self.session_cursor.saturating_add(1);
+                self.chat.dismissed_errors.clear();
                 self.prepare();
             }
             UiEvent::Key('k')
                 if self.input_mode == InputMode::Normal && !self.chat.turn_running =>
             {
                 self.session_cursor = self.session_cursor.saturating_sub(1);
+                self.chat.dismissed_errors.clear();
                 self.prepare();
             }
             UiEvent::Key('r')
@@ -1598,6 +1645,15 @@ impl<'a> LoopCore<'a> {
                     self.status = "新标题：_（Enter 提交，Esc 取消）".to_string();
                 } else {
                     self.status = "重命名：未选择会话".to_string();
+                }
+            }
+            UiEvent::Key('d')
+                if self.state.view() == ViewId::Chat
+                    && self.input_mode == InputMode::Normal
+                    && self.chat.error_banner.is_some() =>
+            {
+                if self.chat.dismiss_error_banner() {
+                    self.status = "已关闭错误横幅".to_string();
                 }
             }
             UiEvent::Key('d') if self.state.view() == ViewId::Sessions => {
@@ -2326,7 +2382,8 @@ impl<'a> LoopCore<'a> {
                 if result.is_ok() {
                     self.chat.attachments.clear();
                 }
-                self.chat.finish_turn(&result);
+                self.chat
+                    .finish_turn(&result, self.selected_session.as_deref());
                 dirty = true;
                 // z.E.023／FR-816：turn 收口后刷新窗口徽标（消耗 token 随之变化）。
                 self.refresh_context_badge();
@@ -2389,6 +2446,7 @@ impl<'a> LoopCore<'a> {
     /// 切换到指定会话（z.A.001：选区副会话创建后）：刷新会话清单后按 ID 定位；
     /// 找不到子会话（清单刷新失败等装配缺口）时显式提示，不静默留在旧会话。
     fn switch_to_session(&mut self, session_id: &str) {
+        self.chat.dismissed_errors.clear();
         self.prepare();
         let Some(index) = self.sessions.iter().position(|row| row.id == session_id) else {
             self.status = format!("子会话 {session_id} 不在清单中，无法切换");
@@ -3106,6 +3164,29 @@ fn draw_content(
     // ADR-087：Chat 视图渲染转写行（结构化数据 → 本地化文本；自尾部滚动窗口）。
     if view == ViewId::Chat {
         let mut chat_area = inner;
+        // 错误横幅（z.M.079／FR-812）：置顶反色显示一行；关闭只记录指纹，不清除轮尾
+        // 错误状态。至少保留 1 行转写区。
+        if let Some(message) = chat.error_banner.as_deref()
+            && chat_area.height >= 2
+        {
+            let label = format!(
+                "{}: {message}  [d] {}",
+                texts.resolve("gui.op.error"),
+                texts.resolve("gui.changes.close")
+            );
+            let banner_area = Rect::new(chat_area.x, chat_area.y, chat_area.width, 1);
+            frame.render_widget(
+                Paragraph::new(Line::styled(label, base.add_modifier(Modifier::REVERSED)))
+                    .wrap(Wrap { trim: true }),
+                banner_area,
+            );
+            chat_area = Rect::new(
+                chat_area.x,
+                chat_area.y.saturating_add(1),
+                chat_area.width,
+                chat_area.height.saturating_sub(1),
+            );
+        }
         // 四态审批卡（z.C.013／FR-745）：置顶反色显示，最多 5 行；转写区下移。
         if let Some(card) = &chat.approval_card {
             let card_lines = approval_card_lines(card, texts);
@@ -3306,6 +3387,41 @@ mod tests {
     use whcode_domain::WhError;
     use whcode_domain::i18n::I18n;
     use whcode_domain::sync::MutexExt as _;
+
+    /// z.M.079／FR-812：失败生成可关闭错误横幅；关闭记录指纹、保留轮尾错误状态；
+    /// 切换会话（新 pane）清空 dismissed 后可再次展示。
+    #[test]
+    fn error_banner_dismisses_and_clears_on_new_pane() {
+        let mut chat = ChatState::new();
+        let failed: Result<ChatOutcome, WhError> = Err(WhError::invalid_state("boom"));
+        chat.finish_turn(&failed, Some("S-1"));
+        let banner = chat.error_banner.clone().expect("失败应生成错误横幅");
+        assert_eq!(banner.session_id, "S-1");
+        assert!(
+            chat.clone_render(Some("S-1")).error_banner.is_some(),
+            "当前会话应显示横幅"
+        );
+        assert!(
+            chat.clone_render(Some("S-2")).error_banner.is_none(),
+            "其他会话不得显示旧会话的错误横幅"
+        );
+        assert!(chat.dismiss_error_banner());
+        assert!(chat.error_banner.is_none());
+        assert!(chat.dismissed_errors.is_dismissed(&banner));
+        assert!(
+            chat.rows.iter().any(|row| matches!(
+                row,
+                ChatRow::TurnFooter { reason, .. } if reason == "error"
+            )),
+            "关闭横幅不得清除轮尾错误状态"
+        );
+        chat.dismissed_errors.clear();
+        chat.finish_turn(&failed, Some("S-1"));
+        assert!(
+            chat.error_banner.is_some(),
+            "切换／重建 pane 后仍存在的错误应允许再次展示"
+        );
+    }
 
     /// z.C.013／FR-745：四态审批卡的键位映射（y／t／a／n／d）与未知键不响应。
     #[test]
@@ -4013,6 +4129,7 @@ mod tests {
             approval_card: None,
             context_badge: "上下文 300/4096 token".to_string(),
             search_hits: Vec::new(),
+            error_banner: None,
         };
         let buffer = draw_snapshot_with_chat(
             &fixture_snapshot(ViewId::Chat),

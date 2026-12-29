@@ -458,6 +458,21 @@ main {
   margin-inline: auto;
   padding: var(--space-4);
 }
+/* z.M.079／FR-812：错误横幅（pane-local 关闭；hidden 优先于 flex 布局）。 */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-block-end: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+}
+.error-banner[hidden] { display: none; }
+.error-banner button { cursor: pointer; }
 .conversation__dock {
   position: sticky;
   bottom: 0;

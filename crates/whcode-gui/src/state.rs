@@ -183,6 +183,8 @@ pub(crate) enum Message {
     ChatSubmit,
     /// turn 完成（后台线程 → oneshot → `Task::stream` 送达；`turn_running` 解除）。
     ChatDone(Result<String, WhError>),
+    /// 关闭当前错误横幅（z.M.079／FR-812；只记录指纹，不清除错误状态）。
+    ErrorBannerDismiss,
     /// 手动压缩完成（z.A.001／FR-810；后台线程 → oneshot → `Task::stream`）。
     CompactDone(Result<String, WhError>),
     /// 选区副会话创建完成（z.A.001／FR-810）：成功时切到子会话。
@@ -626,6 +628,11 @@ pub(crate) struct State {
     pub(crate) model_status: Option<String>,
     /// 对话视图：最近一次结果摘要或错误（不复制模型正文）。
     pub(crate) chat_last: Option<String>,
+    /// 当前 pane 的权威错误横幅（z.M.079／FR-812）：只保留最近一次失败；关闭只记录
+    /// 指纹，不清除 `chat_last`／`op_feedback` 里的错误状态。
+    pub(crate) error_banner: Option<whcode_app::error_banner::BannerError>,
+    /// 当前 pane 已关闭的错误指纹（有界 20；切换会话时清空）。
+    pub(crate) dismissed_errors: whcode_app::error_banner::DismissedBanners,
     /// 操作面板模式（`None` = 关闭）。
     pub(crate) op_mode: Option<OpMode>,
     /// 操作面板输入（标题／任务 ID）。
@@ -999,6 +1006,8 @@ impl State {
             pane_previews: std::array::from_fn(|_| Vec::new()),
             model_status: None,
             chat_last: None,
+            error_banner: None,
+            dismissed_errors: whcode_app::error_banner::DismissedBanners::new(),
             op_mode: None,
             op_input: String::new(),
             op_feedback: None,

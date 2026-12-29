@@ -145,7 +145,7 @@ mods = ["approval", "approval_rules", "attachments", "cert", "coherence", "deliv
 crate = "whcode-app"
 root = "src/lib.rs"
 order = 3
-mods = ["context", "feedback", "hooks", "llm"]
+mods = ["context", "error_banner", "feedback", "hooks", "llm"]
 
 [[layer]]
 crate = "whcode-app"

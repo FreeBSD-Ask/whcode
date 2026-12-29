@@ -18,6 +18,11 @@
   <main id="chat-main" class="conversation" data-conversation-layout>
     <div class="conversation__viewport" id="conversation-viewport">
       <div class="conversation__timeline" id="chat-history">
+        <!-- 错误横幅（z.M.079／FR-812）：pane-local 关闭；关闭只记录指纹，不清除错误状态。 -->
+        <div id="chat-error-banner" class="error-banner" role="alert" hidden>
+          <span id="chat-error-banner-text"></span>
+          <button id="chat-error-banner-dismiss" type="button" data-i18n="gui.changes.close">关闭</button>
+        </div>
         <!-- WHCODE_CHAT_HISTORY -->
         <!-- 投影行（G1-01／FR-810）：JS 用快照＋resume／delta 渲染投影行；无 JS 时上方服务端
              直出历史仍可读（渐进增强，不伪造）。 -->

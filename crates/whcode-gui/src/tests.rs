@@ -19,6 +19,9 @@ use whcode_domain::i18n::{I18n, is_rtl_locale};
 
 use whcode_domain::sync::MutexExt as _;
 
+/// 错误横幅测试（z.M.079／FR-812）。
+mod error_banner;
+
 /// 工作区布局与面板宽度测试（z.M.072 分隔条拖拽与自动收起）。
 mod layout;
 

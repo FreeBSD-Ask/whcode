@@ -207,6 +207,7 @@ pub fn draw_snapshot_with_context(
             approval_card: None,
             context_badge: String::new(),
             search_hits: Vec::new(),
+            error_banner: None,
         },
     )
 }
