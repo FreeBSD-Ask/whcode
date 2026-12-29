@@ -30,8 +30,9 @@
   与 NFR-209（历史单页 p95 ≤ 30 ms）为常规回归可复现项，但因需独占 CPU/磁盘而标 `#[ignore]`，
   由 `platform-verification-scheduled.yml` 的 `perf-budget` job（仅 `workflow_dispatch` 且 `perf=true`，
   SA-010 拆分后所在）独立步骤驱动；
-  NFR-203（20 次切换 RSS 增量 ≤ 10 MB）与 NFR-206（流式 CPU ≤ 8% 单核）需外部采样，
-  由 `.github/scripts/benchmarks/measure-nfr-budgets.py` 驱动。
+  NFR-203（20 次切换 RSS 增量 ≤ 10 MB）与 NFR-206（流式 CPU ≤ 8% 单核）由 `nfr_budget`
+  测试自采样（ADR-130）；NFR-201／202 的真实进程测量由 `whcode-xtask measure-nfr-budgets`
+  （`--features bench-measure`）驱动。
 - `test_stability_run.rs`：T116 长跑采集器——**单进程**持续写入/查询/切换/清理，
   按间隔自采样 RSS、累计 CPU 与单核占比、线程数、句柄数、数据库与 WAL 大小、
   事件缺失计数、failed 任务数、提交/查询/切换延迟，逐行追加 JSONL（中断不丢已采
@@ -54,7 +55,7 @@
 
 1. `writer_stress`、`memory_limit`、`query_plan` 三个 `--ignored` 实验；
 2. `nfr_budget` 的 NFR-203／NFR-206（合并为一个步骤）；
-3. NFR-201／202 的真实进程测量（`.github/scripts/benchmarks/measure-nfr-budgets.py`）；
+3. NFR-201／202 的真实进程测量（`whcode-xtask measure-nfr-budgets --only nfr201,nfr202`，`--features bench-measure`）；
 4. `stability_run` 的 30 秒／5 秒采样冒烟（验证采集链路，不作 24 h 结论）。
 
 NFR-207／209 与 `session_switch` 的测试进程 RSS/CPU 属**受控性能测量**，放在同一工作流的
@@ -88,8 +89,12 @@ cargo test -p whcode-tests --test failure_modes -- --nocapture
 cargo test -p whcode-tests --test nfr_budget nfr207 -- --ignored --nocapture
 cargo test -p whcode-tests --test nfr_budget nfr209 -- --ignored --nocapture
 
-# NFR-203／NFR-206（需外部采样，由 .github/scripts 脚本驱动）
-python .github/scripts/benchmarks/measure-nfr-budgets.py
+# NFR-203／NFR-206（自采样夹具，ADR-130）
+cargo test -p whcode-tests --test nfr_budget nfr203 -- --ignored --nocapture
+cargo test -p whcode-tests --test nfr_budget nfr206 -- --ignored --nocapture
+
+# NFR-201／NFR-202 真实进程测量
+cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets --only nfr201,nfr202
 
 # 长跑采集器（默认 5.5 小时，ADR-033；冒烟用 STABILITY_SMOKE=1）
 ./tests/stability/run_stability.sh
