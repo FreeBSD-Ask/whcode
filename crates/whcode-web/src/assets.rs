@@ -1564,6 +1564,32 @@ mod tests {
         );
     }
 
+    /// z.H.034／FR-820：Web 技能 mention 的 `$`／`¥`／`￥` 触发（上游
+    /// `chat-input-yen-skill-alias`）——别名只影响触发识别，不改写手输字符；
+    /// 选中后只把末尾 token 替换为 `$name `。
+    #[test]
+    fn chat_page_supports_yen_skill_mention_alias() {
+        assert!(
+            CHAT_JS.contains("const mentionQuery"),
+            "chat.js 必须实现技能 mention 触发查询"
+        );
+        assert!(
+            CHAT_JS.contains("first !== \"$\"")
+                && CHAT_JS.contains("first !== \"¥\"")
+                && CHAT_JS.contains("first !== \"￥\""),
+            "`$`／`¥`／`￥` 均作为触发别名"
+        );
+        assert!(
+            CHAT_JS.contains("const replaceTrailingMention")
+                && CHAT_JS.contains("replaceTrailingMention(promptInput.value, item.name)"),
+            "选中候选只替换末尾 mention token，保留前文"
+        );
+        assert!(
+            CHAT_JS.contains("slashPickMode === \"mention\""),
+            "mention 模式复用候选面板"
+        );
+    }
+
     /// z.M.073／FR-815：Web 平台主修饰键（Apple 只认 Command，其他只认 Ctrl；同按不匹配）。
     #[test]
     fn app_page_ships_platform_primary_shortcuts() {

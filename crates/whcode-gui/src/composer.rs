@@ -270,16 +270,18 @@ pub(crate) fn skill_mention_query(input: &str) -> Option<&str> {
     whcode_app::slash::skill_mention_query(input)
 }
 
-/// 按前缀过滤技能名（大小写不敏感；最多 8 项，与 `/skills` 摘要同界）。
+/// 技能 mention 候选：与 `/skills` 摘要同界（≤8 项），过滤与排序委托共享
+/// [`whcode_app::slash::skill_matches`]（模糊评分，描述命中 +250）。
 pub(crate) fn skill_mention_candidates(state: &State, query: &str) -> Vec<String> {
     let panels = state.source.panels(state.selected_session().as_deref());
-    let lower = query.to_lowercase();
-    panels
+    let skills: Vec<(String, String)> = panels
         .skills
         .iter()
-        .filter(|skill| lower.is_empty() || skill.name.to_lowercase().starts_with(&lower))
-        .take(8)
-        .map(|skill| skill.name.clone())
+        .map(|skill| (skill.name.clone(), skill.description.clone()))
+        .collect();
+    whcode_app::slash::skill_matches(&skills, query)
+        .into_iter()
+        .map(|(name, _)| name)
         .collect()
 }
 

@@ -61,6 +61,13 @@
   - 共享实现 `whcode_app::slash::skill_mention_query`／`apply_skill_mention`（GUI composer 委托），
     测试 `yen_and_fullwidth_yen_trigger_skill_mention_without_rewriting_input`。
 
+- **Web 技能 mention 候选面板与 `¥`／`￥` 别名（z.H.034／FR-820，2026-12-30）**：
+  - Web `chat.js`：`$`／`¥`／`￥` 触发技能 mention 候选（`mentionQuery`／`slashPickMode === "mention"`，
+    复用 `/` 面板与共享模糊评分；选中只把末尾 token 替换为 `$name `，不改写手输字符；失败态
+    `web.slash.skills_failed`）；
+  - GUI `$` mention 候选改为共享模糊评分（`whcode_app::slash::skill_matches`）；
+  - 矩阵 z.H.034 扩至 Web 已对齐（四端统计 254／159），资产测试 `chat_page_supports_yen_skill_mention_alias`。
+
 - **斜杠候选模糊评分（z.M.083／FR-815，2026-12-30）**：
   - 上游 `slash-command-skill-suggestions` 的“复用现有模糊搜索＋统一评分”：共享模块新增
     `whcode_app::slash::fuzzy_score`（前缀 = 长度差；子串 = 100 + 下标；子序列 = 200 + 间隔 + 长度差），

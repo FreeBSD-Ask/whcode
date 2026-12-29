@@ -1538,6 +1538,7 @@ const slashSkills = { items: [], loaded: false, failed: false };
 let slashItems = [];
 let slashSelected = 0;
 let slashNeedsBest = true;
+let slashPickMode = "slash";
 let slashDismissed = false;
 
 /** 文本层插值：`{name}` 占位符由 `args` 替换（`t` 本身不带插值参数）。 */
@@ -1555,6 +1556,24 @@ const slashQuery = (value) => {
   if (!rest.startsWith("/")) return null;
   const query = rest.slice(1);
   return /\s/.test(query) ? null : query;
+};
+
+/** 技能 mention 查询（上游 `chat-input-yen-skill-alias`）：取输入末尾空白分隔 token，
+ * 以 `$`／`¥`／`￥` 开头时返回其后的前缀（别名只影响触发识别，不改写手输字符）。 */
+const mentionQuery = (value) => {
+  if (!value || /\s$/.test(value)) return null;
+  const tokens = value.trimEnd().split(/\s+/);
+  const token = tokens[tokens.length - 1] ?? "";
+  const first = token.slice(0, 1);
+  if (first !== "$" && first !== "¥" && first !== "￥") return null;
+  return token.slice(1);
+};
+
+/** 把输入末尾 token 替换为 `$name `（保留前面正文与空白）。 */
+const replaceTrailingMention = (value, name) => {
+  const match = value.match(/\S*$/);
+  const start = match ? value.length - match[0].length : value.length;
+  return `${value.slice(0, start)}$${name} `;
 };
 
 /** 模糊匹配评分（上游 `promptInputTriggers.ts`）：前缀 = 长度差；子串 = 100 + 下标；
@@ -1654,11 +1673,16 @@ const hideSlashPanel = () => {
   slashSelected = 0;
 };
 
-/** 选中候选：命令补 `/name `、技能补 `$name `（只改输入框，不提交、不发新协议）。 */
+/** 选中候选：命令补 `/name `、技能补 `$name `（只改输入框，不提交、不发新协议）；
+ * mention 模式只替换末尾 `$query`／`¥query`／`￥query` token。 */
 const pickSlashItem = (index) => {
   const item = slashItems[index];
   if (!item) return;
-  promptInput.value = item.kind === "command" ? `/${item.name} ` : `$${item.name} `;
+  if (slashPickMode === "mention") {
+    promptInput.value = replaceTrailingMention(promptInput.value, item.name);
+  } else {
+    promptInput.value = item.kind === "command" ? `/${item.name} ` : `$${item.name} `;
+  }
   slashDismissed = true;
   hideSlashPanel();
   scheduleDraftSave();
@@ -1695,12 +1719,28 @@ const slashGroupNode = (title, rows) => {
 };
 
 const updateSlashPanel = () => {
-  const query = slashQuery(promptInput.value);
-  if (query === null || slashDismissed || running) {
+  const value = promptInput.value;
+  const slash = slashQuery(value);
+  const mention = slash === null ? mentionQuery(value) : null;
+  if ((slash === null && mention === null) || slashDismissed || running) {
     hideSlashPanel();
     return;
   }
-  const groups = slashGroups(query);
+  slashPickMode = slash === null ? "mention" : "slash";
+  const groups =
+    slashPickMode === "slash"
+      ? slashGroups(slash)
+      : {
+          commands: { items: [], scores: [] },
+          skills: rankSlashItems(
+            slashSkills.items,
+            (skill) => skill.name,
+            (skill) => skill.description ?? "",
+            mention,
+            SLASH_MENTION_LIMIT,
+          ),
+          subagents: { items: [], scores: [] },
+        };
   slashItems = [
     ...groups.commands.items.map((command) => ({
       kind: "command",
@@ -1714,7 +1754,7 @@ const updateSlashPanel = () => {
     })),
   ];
   const slashScores = [...groups.commands.scores, ...groups.skills.scores];
-  if (slashItems.length === 0 && groups.subagents.items.length === 0) {
+  if (slashItems.length === 0 && groups.subagents.items.length === 0 && !slashSkills.failed) {
     hideSlashPanel();
     return;
   }
@@ -1726,7 +1766,12 @@ const updateSlashPanel = () => {
   }
   if (slashSelected >= slashItems.length) slashSelected = Math.max(slashItems.length - 1, 0);
   slashPanel.textContent = "";
-  slashPanel.setAttribute("aria-label", t("web.slash.panel", "斜杠命令候选"));
+  slashPanel.setAttribute(
+    "aria-label",
+    slashPickMode === "mention"
+      ? tf("gui.slash.group.skills", "技能（{count}）", { count: groups.skills.items.length })
+      : t("web.slash.panel", "斜杠命令候选"),
+  );
   if (groups.commands.items.length > 0) {
     slashPanel.append(
       slashGroupNode(
