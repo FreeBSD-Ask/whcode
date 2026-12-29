@@ -1253,6 +1253,27 @@ msgstr "— アーカイブ —"
 msgid "gui.session.group.pinned"
 msgstr "— ピン留め —"
 
+msgid "gui.session.hover.branch"
+msgstr "ブランチ"
+
+msgid "gui.session.hover.changes"
+msgstr "ステージ済み {staged} · 未ステージ {unstaged} · 未追跡 {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "切り離された HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "パス"
+
+msgid "gui.session.hover.recent"
+msgstr "最近のアクティビティ"
+
+msgid "gui.session.hover.tasks"
+msgstr "タスク {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "未読 {count}"
+
 msgid "gui.session.none"
 msgstr "セッション未選択"
 

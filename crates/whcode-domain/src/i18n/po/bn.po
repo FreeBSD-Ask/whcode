@@ -1253,6 +1253,27 @@ msgstr "— আর্কাইভকৃত —"
 msgid "gui.session.group.pinned"
 msgstr "— পিন করা —"
 
+msgid "gui.session.hover.branch"
+msgstr "শাখা"
+
+msgid "gui.session.hover.changes"
+msgstr "স্টেজ করা {staged} · স্টেজ না করা {unstaged} · ট্র্যাক না করা {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "বিচ্ছিন্ন HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "পথ"
+
+msgid "gui.session.hover.recent"
+msgstr "সাম্প্রতিক কার্যকলাপ"
+
+msgid "gui.session.hover.tasks"
+msgstr "কাজ {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "অপঠিত {count}"
+
 msgid "gui.session.none"
 msgstr "সেশন নেই"
 

@@ -1253,6 +1253,27 @@ msgstr "— 已封存 —"
 msgid "gui.session.group.pinned"
 msgstr "— 置頂 —"
 
+msgid "gui.session.hover.branch"
+msgstr "分支"
+
+msgid "gui.session.hover.changes"
+msgstr "暫存 {staged} · 未暫存 {unstaged} · 未追蹤 {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "游離 HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "路徑"
+
+msgid "gui.session.hover.recent"
+msgstr "最近活動"
+
+msgid "gui.session.hover.tasks"
+msgstr "任務 {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "未讀 {count}"
+
 msgid "gui.session.none"
 msgstr "未選取工作階段"
 

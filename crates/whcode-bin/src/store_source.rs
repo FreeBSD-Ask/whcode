@@ -114,6 +114,7 @@ impl StoreViewSource {
                 unread: row.unread,
                 tasks_total: row.tasks_total,
                 tasks_active: row.tasks_active,
+                cwd: row.cwd,
             })
             .collect();
         Ok(snapshot)

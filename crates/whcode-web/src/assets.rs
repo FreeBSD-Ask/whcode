@@ -781,6 +781,47 @@ mod tests {
         );
     }
 
+    /// z.M.134／FR-813：Web 会话行悬浮卡片——300ms 意图、右侧定位、焦点可见、
+    /// 触屏不打开、Escape／点击外部关闭；文案键在英文目录可解析。
+    #[test]
+    fn index_page_ships_session_hover_card() {
+        assert!(
+            INDEX_HTML.contains("id=\"session-hover-card\""),
+            "缺少会话悬浮卡片容器"
+        );
+        for token in [
+            "sessionHoverLines",
+            "scheduleSessionHover",
+            "hideSessionHoverCard",
+            "pointerenter",
+            "pointerType === \"touch\"",
+            "getBoundingClientRect",
+            "ensureWorkspaceStatus",
+            "gui.session.hover.recent",
+        ] {
+            assert!(APP_JS.contains(token), "app.js 缺少 {token}");
+        }
+        assert!(
+            STYLES_CSS.contains(".session-hover-card")
+                && STYLES_CSS.contains(".session-hover-card[hidden]"),
+            "缺少悬浮卡片样式或 hidden 优先级"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        for key in [
+            "gui.session.hover.recent",
+            "gui.session.hover.tasks",
+            "gui.session.hover.unread",
+            "gui.session.hover.path",
+            "gui.session.hover.branch",
+            "gui.session.hover.detached",
+            "gui.session.hover.changes",
+        ] {
+            assert!(APP_JS.contains(key), "app.js 缺键 {key}");
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
+    }
+
     /// 无 JS 兜底（Check 229）：只读快照以服务端 HTML 形式存在，且标题被转义。
     #[test]
     fn render_index_embeds_readonly_snapshot_with_escaping() {

@@ -15,6 +15,17 @@
 
 ### 变更
 
+- **会话行悬浮详情卡片（z.M.134／FR-813，2026-12-30）**：
+  - 上游 `task-row-hover-details`：会话行悬停 300ms 后在右侧显示任务上下文——会话 cwd
+    （缺省回落工作区根，GUI 主目录缩写为 `~`）、最近活动、任务进度、未读；会话 cwd
+    缺省或等于工作区根时显示分支（含游离 HEAD）与暂存／未暂存／未跟踪计数；
+  - GUI 用 iced `tooltip`（300ms 延迟）包裹会话行并展示 `session_hover_lines` 卡片；
+    Web 增 `#session-hover-card`、300ms 意图、视口夹取、指针移入卡片不关闭、键盘聚焦
+    延迟打开、触屏不打开、Escape／点击外部关闭；新增 7 键 ×16 套 i18n＋PO 同步；
+    `ViewSessionRow` 增 `cwd` 字段（`whcode-platform::paths::abbreviate_home`）；
+    矩阵 z.M.134 锚点更新（卡片已落，worktree cwd 独立 Git 查询与远程设备徽标仍未落，保持部分）；
+    测试 `session_hover_lines_cover_task_context`／`index_page_ships_session_hover_card`。
+
 - **思考档位控件补齐（z.K.123／FR-839，2026-12-30）**：
   - 上游 `chat-thought-level-control`：阶梯条按非关闭档位序列位置递增（关闭项不占位；自动／
     失效／关闭类零进度并保留占位；单档满条只读）；`Ctrl+T` 按声明顺序循环并回绕；

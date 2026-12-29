@@ -200,6 +200,209 @@ function debounce(fn, wait) {
   };
 }
 
+// 会话行悬浮卡片（z.M.134／FR-813；上游 `task-row-hover-details`）：300ms 意图后
+// 在行右侧显示任务上下文（会话 cwd／工作区根、最近活动、分支与变更统计、任务进度、
+// 未读）；指针移入卡片不关闭；触屏不打开；Escape／点击外部关闭。
+const SESSION_HOVER_DELAY_MS = 300;
+const SESSION_HOVER_HIDE_MS = 150;
+const SESSION_HOVER_GAP = 8;
+const sessionHoverCard = el("session-hover-card");
+const sessionHoverHoverable =
+  typeof window.matchMedia !== "function" ||
+  window.matchMedia("(hover: hover)").matches;
+let sessionHoverTimer = null;
+let sessionHoverHideTimer = null;
+let sessionHoverSession = null;
+let workspaceStatusCache = null;
+let workspaceStatusPending = null;
+
+/** 相对时间（与 GUI `relative_time_label` 同源口径：刚刚／分钟／小时／天）。 */
+function relativeTimeLabel(thenMs) {
+  const then = Number(thenMs);
+  if (!Number.isFinite(then)) return t("gui.time.now", "刚刚");
+  const minutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
+  if (minutes < 1) return t("gui.time.now", "刚刚");
+  if (minutes < 60) return t("gui.time.minutes", "{n} 分钟前", { n: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("gui.time.hours", "{n} 小时前", { n: hours });
+  return t("gui.time.days", "{n} 天前", { n: Math.floor(hours / 24) });
+}
+
+/** 工作区状态按需读一次（首次悬停时取；失败静默隐藏分支行，不轮询）。 */
+function ensureWorkspaceStatus() {
+  if (workspaceStatusCache !== null) return Promise.resolve(workspaceStatusCache);
+  if (workspaceStatusPending === null) {
+    workspaceStatusPending = fetchJson("/api/workspace/status")
+      .then((status) => {
+        workspaceStatusCache = status;
+        return status;
+      })
+      .catch(() => null);
+  }
+  return workspaceStatusPending;
+}
+
+/** 悬浮卡片文本行：只展示任务上下文，不复制项目身份；无来源的字段不伪造。 */
+function sessionHoverLines(session, status) {
+  const title =
+    session.title && String(session.title).trim() ? session.title : session.id;
+  const lines = [title];
+  const cwd = typeof session.cwd === "string" ? session.cwd.trim() : "";
+  const root = status && typeof status.root === "string" ? status.root.trim() : "";
+  const path = cwd || root;
+  if (path) lines.push(`${t("gui.session.hover.path", "路径")} ${path}`);
+  lines.push(
+    `${t("gui.session.hover.recent", "最近活动")} ${relativeTimeLabel(session.last_active_at_ms)}`,
+  );
+  // 分支与变更统计取工作区状态：仅当会话 cwd 缺省或等于工作区根时适用；
+  // worktree 会话（cwd 不同）不显示工作区分支／变更（未按 cwd 另查 Git，不伪造）。
+  const trimPath = (value) => String(value ?? "").replace(/[\\/]+$/, "");
+  const sameRoot = !cwd || !root || trimPath(cwd) === trimPath(root);
+  if (sameRoot && status && status.is_repository) {
+    lines.push(
+      status.branch
+        ? `${t("gui.session.hover.branch", "分支")} ${status.branch}`
+        : t("gui.session.hover.detached", "游离 HEAD"),
+    );
+    const staged = status.staged ?? 0;
+    const unstaged = status.unstaged ?? 0;
+    const untracked = status.untracked ?? 0;
+    if (staged + unstaged + untracked > 0) {
+      lines.push(
+        t(
+          "gui.session.hover.changes",
+          "暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}",
+          { staged, unstaged, untracked },
+        ),
+      );
+    }
+  }
+  const tasksTotal = Number(session.tasks_total ?? 0);
+  if (tasksTotal > 0) {
+    lines.push(
+      t("gui.session.hover.tasks", "任务 {active}/{total}", {
+        active: session.tasks_active ?? 0,
+        total: tasksTotal,
+      }),
+    );
+  }
+  const unread = Number(session.unread ?? 0);
+  if (unread > 0) {
+    lines.push(t("gui.session.hover.unread", "未读 {count}", { count: unread }));
+  }
+  return lines;
+}
+
+function renderSessionHoverCard(session, status) {
+  if (!sessionHoverCard) return;
+  sessionHoverCard.textContent = "";
+  sessionHoverLines(session, status).forEach((line, index) => {
+    const row = document.createElement("div");
+    row.className =
+      index === 0 ? "session-hover-card__title" : "session-hover-card__line";
+    row.textContent = line;
+    sessionHoverCard.append(row);
+  });
+}
+
+function positionSessionHoverCard(anchor) {
+  if (!sessionHoverCard) return;
+  sessionHoverCard.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  const card = sessionHoverCard.getBoundingClientRect();
+  const viewportWidth = window.innerWidth || 1024;
+  const viewportHeight = window.innerHeight || 768;
+  let left = rect.right + SESSION_HOVER_GAP;
+  if (left + card.width > viewportWidth) {
+    left = Math.max(SESSION_HOVER_GAP, rect.left - SESSION_HOVER_GAP - card.width);
+  }
+  let top = rect.top;
+  if (top + card.height > viewportHeight) {
+    top = Math.max(SESSION_HOVER_GAP, viewportHeight - card.height - SESSION_HOVER_GAP);
+  }
+  sessionHoverCard.style.left = `${Math.round(left)}px`;
+  sessionHoverCard.style.top = `${Math.round(top)}px`;
+}
+
+function showSessionHoverCard(anchor, session) {
+  if (!sessionHoverCard) return;
+  sessionHoverSession = session.id;
+  renderSessionHoverCard(session, workspaceStatusCache);
+  positionSessionHoverCard(anchor);
+  ensureWorkspaceStatus().then((status) => {
+    if (
+      status &&
+      sessionHoverSession === session.id &&
+      sessionHoverCard &&
+      !sessionHoverCard.hidden
+    ) {
+      renderSessionHoverCard(session, status);
+      positionSessionHoverCard(anchor);
+    }
+  });
+}
+
+function cancelSessionHoverTimers() {
+  if (sessionHoverTimer !== null) {
+    clearTimeout(sessionHoverTimer);
+    sessionHoverTimer = null;
+  }
+  if (sessionHoverHideTimer !== null) {
+    clearTimeout(sessionHoverHideTimer);
+    sessionHoverHideTimer = null;
+  }
+}
+
+function scheduleSessionHover(anchor, session) {
+  if (!sessionHoverHoverable) return;
+  if (sessionHoverHideTimer !== null) {
+    clearTimeout(sessionHoverHideTimer);
+    sessionHoverHideTimer = null;
+  }
+  if (sessionHoverTimer !== null) return;
+  sessionHoverTimer = setTimeout(() => {
+    sessionHoverTimer = null;
+    showSessionHoverCard(anchor, session);
+  }, SESSION_HOVER_DELAY_MS);
+}
+
+function hideSessionHoverCard() {
+  cancelSessionHoverTimers();
+  sessionHoverSession = null;
+  if (sessionHoverCard) sessionHoverCard.hidden = true;
+}
+
+function scheduleSessionHoverHide() {
+  if (sessionHoverTimer !== null) {
+    clearTimeout(sessionHoverTimer);
+    sessionHoverTimer = null;
+  }
+  if (sessionHoverHideTimer !== null) return;
+  sessionHoverHideTimer = setTimeout(() => {
+    sessionHoverHideTimer = null;
+    hideSessionHoverCard();
+  }, SESSION_HOVER_HIDE_MS);
+}
+
+if (sessionHoverCard) {
+  sessionHoverCard.addEventListener("pointerenter", () => {
+    if (sessionHoverHideTimer !== null) {
+      clearTimeout(sessionHoverHideTimer);
+      sessionHoverHideTimer = null;
+    }
+  });
+  sessionHoverCard.addEventListener("pointerleave", scheduleSessionHoverHide);
+}
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") hideSessionHoverCard();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!sessionHoverCard || sessionHoverCard.hidden) return;
+  if (event.target !== sessionHoverCard && !sessionHoverCard.contains(event.target)) {
+    hideSessionHoverCard();
+  }
+});
+
 async function loadSessions() {
   const params = new URLSearchParams({
     sort: sessionQuery.sort,
@@ -281,6 +484,14 @@ async function loadSessions() {
           selectSession(session.id);
         }
       });
+      // z.M.134：指针悬停（300ms 意图）与键盘聚焦延迟打开悬浮卡片；触屏不打开。
+      item.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "touch") return;
+        scheduleSessionHover(item, session);
+      });
+      item.addEventListener("pointerleave", scheduleSessionHoverHide);
+      item.addEventListener("focus", () => scheduleSessionHover(item, session));
+      item.addEventListener("blur", scheduleSessionHoverHide);
       list.append(item);
     }
     updateSessionHighlight();

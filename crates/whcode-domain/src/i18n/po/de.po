@@ -1253,6 +1253,27 @@ msgstr "– Archiviert –"
 msgid "gui.session.group.pinned"
 msgstr "— Angeheftet —"
 
+msgid "gui.session.hover.branch"
+msgstr "Zweig"
+
+msgid "gui.session.hover.changes"
+msgstr "Vorgemerkt {staged} · nicht vorgemerkt {unstaged} · nicht verfolgt {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "Losgelöster HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "Pfad"
+
+msgid "gui.session.hover.recent"
+msgstr "Letzte Aktivität"
+
+msgid "gui.session.hover.tasks"
+msgstr "Aufgaben {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "Ungelesen {count}"
+
 msgid "gui.session.none"
 msgstr "keine Sitzung"
 

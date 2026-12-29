@@ -1253,6 +1253,27 @@ msgstr "— Архив —"
 msgid "gui.session.group.pinned"
 msgstr "— Закреплённые —"
 
+msgid "gui.session.hover.branch"
+msgstr "Ветка"
+
+msgid "gui.session.hover.changes"
+msgstr "В индексе {staged} · вне индекса {unstaged} · неотслеживаемые {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "Отсоединённый HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "Путь"
+
+msgid "gui.session.hover.recent"
+msgstr "Последняя активность"
+
+msgid "gui.session.hover.tasks"
+msgstr "Задачи {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "Непрочитано {count}"
+
 msgid "gui.session.none"
 msgstr "сессия не выбрана"
 

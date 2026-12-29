@@ -1253,6 +1253,27 @@ msgstr "— Diarsipkan —"
 msgid "gui.session.group.pinned"
 msgstr "— Disematkan —"
 
+msgid "gui.session.hover.branch"
+msgstr "Cabang"
+
+msgid "gui.session.hover.changes"
+msgstr "Ditandai {staged} · belum ditandai {unstaged} · tidak dilacak {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "HEAD terpisah"
+
+msgid "gui.session.hover.path"
+msgstr "Jalur"
+
+msgid "gui.session.hover.recent"
+msgstr "Aktivitas terakhir"
+
+msgid "gui.session.hover.tasks"
+msgstr "Tugas {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "Belum dibaca {count}"
+
 msgid "gui.session.none"
 msgstr "tanpa sesi"
 

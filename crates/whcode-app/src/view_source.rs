@@ -163,6 +163,9 @@ pub struct SessionRow {
     /// 进行中任务数（`running`／`ready`／`blocked`）。
     #[serde(default)]
     pub tasks_active: u64,
+    /// 会话 cwd（T466／FR-836；`worktree` 只是会话 cwd；`None` 或空＝项目主目录）。
+    #[serde(default)]
+    pub cwd: Option<String>,
 }
 
 /// 任务条目（只读快照）。
@@ -591,6 +594,7 @@ mod tests {
             unread: 0,
             tasks_total: 0,
             tasks_active: 0,
+            cwd: None,
             id: "S-1".to_string(),
             title: "会话".to_string(),
             stage: "plan".to_string(),
@@ -689,6 +693,7 @@ mod tests {
                 unread: 0,
                 tasks_total: 0,
                 tasks_active: 0,
+                cwd: None,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -754,6 +759,7 @@ mod tests {
                 unread: 0,
                 tasks_total: 0,
                 tasks_active: 0,
+                cwd: None,
                 id: format!("S-{}", index + 1),
                 title: (*title).to_string(),
                 stage: "plan".to_string(),
@@ -842,6 +848,7 @@ mod tests {
                 unread: 0,
                 tasks_total: 0,
                 tasks_active: 0,
+                cwd: None,
                 id: format!("S-{index}"),
                 title: "标题".to_string(),
                 stage: "plan".to_string(),

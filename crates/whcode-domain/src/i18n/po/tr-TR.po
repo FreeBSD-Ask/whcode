@@ -1253,6 +1253,27 @@ msgstr "— Arşivlenen —"
 msgid "gui.session.group.pinned"
 msgstr "— Sabitlenen —"
 
+msgid "gui.session.hover.branch"
+msgstr "Dal"
+
+msgid "gui.session.hover.changes"
+msgstr "Sahnelenen {staged} · sahnelenmeyen {unstaged} · izlenmeyen {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "Ayrık HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "Yol"
+
+msgid "gui.session.hover.recent"
+msgstr "Son etkinlik"
+
+msgid "gui.session.hover.tasks"
+msgstr "Görevler {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "Okunmamış {count}"
+
 msgid "gui.session.none"
 msgstr "oturum yok"
 

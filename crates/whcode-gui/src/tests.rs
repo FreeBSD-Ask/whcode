@@ -40,6 +40,12 @@ mod empty_result;
 /// 思考档位控件测试（上游 `chat-thought-level-control`）。
 mod thinking;
 
+/// 会话行悬浮详情测试（上游 `task-row-hover-details`）。
+mod sidebar_hover;
+
+/// 会话 mention 选择器测试（z.M.082／FR-811）。
+mod mention;
+
 /// 守卫静态扫描的 GUI 源文件（005 REC-013 拆分后覆盖全部生产模块，不含本测试文件）。
 const GUI_SOURCE_FILES: &[(&str, &str)] = &[
     ("lib.rs", include_str!("lib.rs")),
@@ -313,6 +319,7 @@ impl ViewSource for SingleSessionSource {
                 unread: 0,
                 tasks_total: 0,
                 tasks_active: 0,
+                cwd: None,
             }];
         }
         snapshot
@@ -396,6 +403,7 @@ fn session_directory_filters_sorts_and_groups_archived() {
         unread: 0,
         tasks_total: 0,
         tasks_active: 0,
+        cwd: None,
     };
     state.all_sessions = vec![
         row("S-1", "Alpha", false, 10),
@@ -447,6 +455,7 @@ fn session_line_marks_active_session() {
         unread: 0,
         tasks_total: 0,
         tasks_active: 0,
+        cwd: None,
     };
     let idle = session_line(&row, false, false);
     assert_eq!(idle, "  S-7 运行中 [plan]", "非活跃无圆点");
@@ -604,6 +613,7 @@ fn sidebar_pages_are_bounded_and_clamped() {
                         unread: 0,
                         tasks_total: 0,
                         tasks_active: 0,
+                        cwd: None,
                     })
                     .collect();
             }
@@ -1122,6 +1132,7 @@ fn pane_session_selector_switches_without_moving_focus() {
                     unread: 0,
                     tasks_total: 0,
                     tasks_active: 0,
+                    cwd: None,
                 };
                 snapshot.sessions = vec![row("S-1", "一号会话"), row("S-2", "二号会话")];
             }
@@ -1264,6 +1275,7 @@ fn pinned_sessions_sort_first_in_sidebar() {
         unread: 0,
         tasks_total: 0,
         tasks_active: 0,
+        cwd: None,
     };
     state.all_sessions = vec![
         row("S-new", false, false, 30),
@@ -2044,6 +2056,7 @@ fn chat_history_loads_from_source_on_view_enter() {
                     unread: 0,
                     tasks_total: 0,
                     tasks_active: 0,
+                    cwd: None,
                 }];
             }
             snapshot
@@ -3304,6 +3317,7 @@ fn read_detail_surfaces_positive_failure_bounded_and_key_gated() {
                     unread: 0,
                     tasks_total: 0,
                     tasks_active: 0,
+                    cwd: None,
                 }];
             }
             if view == ViewId::Events {
@@ -4124,54 +4138,6 @@ fn skill_mention_picker_filters_and_inserts_without_model_call() {
     let mut input = "$alpha 再写".to_string();
     apply_skill_mention(&mut input, "review");
     assert_eq!(input, "$alpha 再写 $review ");
-}
-
-/// z.M.082／FR-811：`#` 会话 mention 选择器按标题/ID 过滤，只插入标题，不发模型。
-#[test]
-fn session_mention_picker_filters_and_inserts_without_model_call() {
-    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
-    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let row = |id: &str, title: &str| whcode_app::view_source::SessionRow {
-        id: id.to_string(),
-        title: title.to_string(),
-        stage: String::new(),
-        status: String::new(),
-        archived: false,
-        created_at_ms: 0,
-        last_active_at_ms: 0,
-        pinned: false,
-        unread: 0,
-        tasks_total: 0,
-        tasks_active: 0,
-    };
-    state.all_sessions = vec![row("S-1", "重构登录"), row("S-2", "部署脚本")];
-    state.chat_input = "参考 #登".to_string();
-    assert_eq!(session_mention_query(&state.chat_input), Some("登"));
-    assert_eq!(
-        session_mention_candidates(&state, "登"),
-        [("重构登录".to_string(), "S-1".to_string())]
-    );
-    let _ = update(
-        &mut state,
-        Message::SessionMentionPick("重构登录".to_string()),
-    );
-    assert_eq!(state.chat_input, "参考 #重构登录 ");
-    assert!(state.llm.is_none(), "mention 不得依赖模型执行器");
-    assert!(state.chat_last.is_none(), "mention 不产生对话输出");
-
-    // 空前缀列出全部（有界）；非 mention 输入不触发；按 ID 也可命中。
-    assert_eq!(session_mention_query("参考 #"), Some(""));
-    assert_eq!(session_mention_candidates(&state, "").len(), 2);
-    assert_eq!(session_mention_query("普通提示"), None);
-    assert_eq!(
-        session_mention_candidates(&state, "s-2"),
-        [("部署脚本".to_string(), "S-2".to_string())]
-    );
-
-    // 历史 `#` 不在末尾时只追加，不误替换。
-    let mut input = "#重构登录 再写".to_string();
-    apply_session_mention(&mut input, "部署脚本");
-    assert_eq!(input, "#重构登录 再写 #部署脚本 ");
 }
 
 /// T465／FR-835：Changes 浮层只消费既有快照，开关可逆，超限行按常量截断。

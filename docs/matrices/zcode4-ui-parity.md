@@ -13,7 +13,10 @@
 - **校验**：`cargo test -p whcode-tests --test whcode4_parity`；行序、状态枚举、缺口 FR 与
   有意差异理由缺失即失败。
 - **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
-- **最后更新**：2026-12-30（K 域思考档位控件 z.K.123 转已对齐：GUI／Web 补阶梯条、工具提示、
+- **最后更新**：2026-12-30（M 域会话行悬浮详情 z.M.134 卡片落点：GUI iced tooltip 与 Web
+  悬浮卡片展示会话 cwd／最近活动／分支／变更／任务进度／未读；worktree cwd 独立 Git 查询与
+  远程设备徽标仍未落，保持部分；统计见 §3）。
+  前次 2026-12-30（K 域思考档位控件 z.K.123 转已对齐：GUI／Web 补阶梯条、工具提示、
   `Ctrl+T` 循环与 `aria-label`；统计见 §3）。
   前次 2026-12-30（M 域任务空结果态 z.M.140 转已对齐：GUI／Web 已绑定会话、无消息、
   无可见错误且不在运行／恢复阶段时显示轻量空结果提示，新建草稿仍展示欢迎空态；新增
@@ -171,7 +174,7 @@
 | M 前端 | 引导迁移流程 | `docs/ui/onboarding-migration-flow.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | LIC-022 | 无 | FR-846／T476／Check 548（登记不排期：迁移向导需 Claude Code 原生会话导入与数据迁移服务，工作包大；代价：无迁移入口；承担者：用户；复审触发：数据迁移 ADR 批准） | 安装或数据目录规范变化 | 对齐 |
 | M 前端 | 引导会话无限扫描 | `docs/ui/onboarding-session-unlimited-scan.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | LIC-023 | 无 | FR-846／T476／Check 548（登记不排期：属引导迁移向导的会话扫描步骤，向导整体登记不排期；代价：无“不限制”返回数量选项；承担者：用户；复审触发：数据迁移 ADR 批准） | 安装或数据目录规范变化 | 对齐 |
 | M 前端 | 任务分组视图 | `docs/ui/task-grouped-view.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 按状态分组与按时间线切换（z.M.106 行）；独立分组视图未单列；web: Web 会话列表置顶／未读分组（z.M.085 行）；独立分组视图未单列 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
-| M 前端 | 会话行悬浮详情 | `docs/ui/task-row-hover-details.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 侧栏行已有任务进度与未读标记；悬浮卡片未落；web: 会话列表行已有任务进度；悬浮卡片未落 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
+| M 前端 | 会话行悬浮详情 | `docs/ui/task-row-hover-details.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 侧栏会话行已有任务进度与未读标记；悬浮卡片已落（`session_hover_lines`＋`session_hover_card`）：会话行外裹 iced `tooltip`（`Position::Right`、300ms 意图、指针离开即关），展示标题、路径（会话 cwd，缺省回落工作区根，主目录缩写为 `~`）、最近活动、任务进度、未读；会话 cwd 缺省或等于工作区根时显示分支（含游离 HEAD）与暂存／未暂存／未跟踪计数；非 Git、无路径来源与 worktree cwd 不同时隐藏对应行；测试 `session_hover_lines_cover_task_context`；残余：iced tooltip 仅指针触发（无键盘 focus-visible 弹出、指针移入卡片即关），worktree cwd 的独立 Git 查询与远程设备徽标未落；web: 会话列表行已有任务进度；悬浮卡片已落（`#session-hover-card`＋`sessionHoverLines`）：300ms 意图、行右侧定位（视口夹取）、指针移入卡片不关闭、键盘聚焦延迟打开、触屏不打开、Escape／点击外部关闭；展示标题、路径（会话 cwd 或 `/api/workspace/status` 根，原样显示不做 `~` 缩写）、最近活动、任务进度、未读；cwd 缺省或等于工作区根时显示分支与变更计数（工作区状态按需读一次，不轮询）；资产测试 `index_page_ships_session_hover_card`；文案键 ×16 套 i18n＋PO 同步；残余：worktree cwd 的独立 Git 查询与远程设备徽标未落 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
 | M 前端 | 消息链接右键菜单 | `docs/ui/message-link-context-menu.md` | 部分 | 不适用 | 不适用 | 已对齐 | 部分 | gui: GUI 正文 markdown 最小集链接段（`MdSeg`＋`rich_text` 的 `Span::link`／`on_link_click` → `Message::OpenLink` 经 `whcode_app::preview::open_external_link` 交系统默认浏览器，只允许 http／https）；右键按行兜底（z.M.135：`mouse_area.on_right_press` → `Message::LinkMenuOpen`，`link_menu_overlay` 列出该行全部链接目标（≤4）并提供“在浏览器中打开”／“复制链接”，复用 `web.link_menu.*` 文案；背景点击／Esc 关闭、OpenLink／CopyText 后关闭；测试 `link_menu_opens_and_closes_with_links`）；web: Web 投影正文链接（`markdown.js` 的 `splitLinks`／`trimLinkTail`：只识别 http／https，行内码与围栏不识别，尾随标点与不配对右括号剥离）渲染为 `a.proj-md__link`（新标签、`noopener noreferrer`）；`chat.js` 右键菜单：打开组“在浏览器中打开”→ 分隔线 → 复制组“复制链接”（写 `navigator.clipboard`，不可用或失败只落状态行警告）；Esc 关闭、方向键移动、弹出聚焦首项、视口夹取；上游“在 ZCode 中打开”对应桌面内置浏览器，本仓无内嵌浏览器（ADR-026／LIC-017）不提供；文案 16 套目录（`web.link_menu.*`） | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 消息动作语义变化 | 对齐 |
 | M 前端 | 共享图片预览对话框 | `docs/ui/shared-image-preview-dialog.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 附件预览落点已登记（z.M.096 行）；共享会话图片画廊未落；web: 附件暂存与预览落点已登记（z.M.096 行）；共享图片画廊未落 | 无 | B-V7-MIGRATE | FR-833／T463／Check 535 | 附件预览规范变化 | 对齐 |
 | O 远程协作 | 远程目录浏览 | `docs/ui/remote-directory-browser.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | 无 | 无 | FR-837／T467／Check 539 | 远程项目导航规范变化 | 对齐 |

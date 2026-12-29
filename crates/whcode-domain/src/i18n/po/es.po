@@ -1253,6 +1253,27 @@ msgstr "— Archivadas —"
 msgid "gui.session.group.pinned"
 msgstr "— Fijados —"
 
+msgid "gui.session.hover.branch"
+msgstr "Rama"
+
+msgid "gui.session.hover.changes"
+msgstr "En índice {staged} · sin preparar {unstaged} · sin seguimiento {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "HEAD separada"
+
+msgid "gui.session.hover.path"
+msgstr "Ruta"
+
+msgid "gui.session.hover.recent"
+msgstr "Última actividad"
+
+msgid "gui.session.hover.tasks"
+msgstr "Tareas {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "No leídos {count}"
+
 msgid "gui.session.none"
 msgstr "sin sesión"
 

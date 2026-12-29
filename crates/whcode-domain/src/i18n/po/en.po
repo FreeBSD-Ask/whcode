@@ -1253,6 +1253,27 @@ msgstr "— Archived —"
 msgid "gui.session.group.pinned"
 msgstr "— Pinned —"
 
+msgid "gui.session.hover.branch"
+msgstr "Branch"
+
+msgid "gui.session.hover.changes"
+msgstr "Staged {staged} · unstaged {unstaged} · untracked {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "Detached HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "Path"
+
+msgid "gui.session.hover.recent"
+msgstr "Last active"
+
+msgid "gui.session.hover.tasks"
+msgstr "Tasks {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "Unread {count}"
+
 msgid "gui.session.none"
 msgstr "no session"
 

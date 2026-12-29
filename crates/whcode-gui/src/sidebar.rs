@@ -2,10 +2,13 @@
 
 use crate::*;
 
-use iced::widget::{button, column, container, row, scrollable};
+use iced::widget::{button, column, container, row, scrollable, tooltip};
 use iced::{Background, Border, Color, Element, Length};
 use whcode_app::view_source::{SessionRow as ViewSessionRow, TaskRow as ViewTaskRow, ViewId};
 use whcode_domain::i18n::is_rtl_locale;
+
+/// 会话行悬浮卡片延迟毫秒（z.M.134：上游 300ms hover intent）。
+pub(crate) const SESSION_HOVER_DELAY_MS: u64 = 300;
 
 /// 侧栏分组标题（ADR-102 功能对齐）：whcode 的分区语义（任务／项目／视图），
 /// 用小号次级前景色，只做分组不做交互。
@@ -96,6 +99,117 @@ pub(crate) fn sidebar_title(text: &str) -> String {
     out
 }
 
+/// 会话行悬浮卡片文本行（z.M.134；上游 `task-row-hover-details`）：只展示任务上下文，
+/// 不复制项目身份。路径取会话 cwd，否则工作区根（本地主目录缩写为 `~`）；分支与变更
+/// 统计取工作区状态（非 Git 或未取得时隐藏）；最近活动、任务进度与未读数来自目录行。
+pub(crate) fn session_hover_lines(state: &State, index: usize) -> Vec<String> {
+    let Some(row) = state.sidebar_sessions.get(index) else {
+        return Vec::new();
+    };
+    let mut lines = vec![if row.title.trim().is_empty() {
+        row.id.clone()
+    } else {
+        row.title.clone()
+    }];
+    let raw_path = row
+        .cwd
+        .as_deref()
+        .map(str::trim)
+        .filter(|cwd| !cwd.is_empty())
+        .map(str::to_string)
+        .or_else(|| {
+            state
+                .workspace_root
+                .as_ref()
+                .map(|root| root.display().to_string())
+        });
+    if let Some(path) = raw_path {
+        lines.push(format!(
+            "{} {}",
+            state.texts.resolve("gui.session.hover.path"),
+            whcode_platform::paths::abbreviate_home(&path)
+        ));
+    }
+    lines.push(format!(
+        "{} {}",
+        state.texts.resolve("gui.session.hover.recent"),
+        relative_time_label(state, row.last_active_at_ms)
+    ));
+    // 分支与变更统计取工作区状态：仅当会话 cwd 缺省或等于工作区根时适用；
+    // worktree 会话（cwd 不同）不显示工作区分支／变更（未按 cwd 另查 Git，不伪造）。
+    let uses_workspace_root = match row
+        .cwd
+        .as_deref()
+        .map(str::trim)
+        .filter(|cwd| !cwd.is_empty())
+    {
+        None => true,
+        Some(cwd) => state.workspace_root.as_ref().is_some_and(|root| {
+            cwd.trim_end_matches(['/', '\\'])
+                == root.display().to_string().trim_end_matches(['/', '\\'])
+        }),
+    };
+    if uses_workspace_root
+        && let Some(status) = state.workspace_status.as_ref()
+        && status.is_repository
+    {
+        let branch = match status.branch.as_deref() {
+            Some(branch) => format!(
+                "{} {branch}",
+                state.texts.resolve("gui.session.hover.branch")
+            ),
+            None => state
+                .texts
+                .resolve("gui.session.hover.detached")
+                .to_string(),
+        };
+        lines.push(branch);
+        let staged = status.staged;
+        let unstaged = status.unstaged;
+        let untracked = status.untracked;
+        if staged + unstaged + untracked > 0 {
+            lines.push(state.texts.resolve_fmt(
+                "gui.session.hover.changes",
+                &[
+                    ("staged", &staged.to_string()),
+                    ("unstaged", &unstaged.to_string()),
+                    ("untracked", &untracked.to_string()),
+                ],
+            ));
+        }
+    }
+    if row.tasks_total > 0 {
+        lines.push(state.texts.resolve_fmt(
+            "gui.session.hover.tasks",
+            &[
+                ("active", &row.tasks_active.to_string()),
+                ("total", &row.tasks_total.to_string()),
+            ],
+        ));
+    }
+    if row.unread > 0 {
+        lines.push(state.texts.resolve_fmt(
+            "gui.session.hover.unread",
+            &[("count", &row.unread.to_string())],
+        ));
+    }
+    lines
+}
+
+/// 会话行悬浮卡片（z.M.134）：标题加粗，其余行次级色；宽度有界（320px）。
+pub(crate) fn session_hover_card(state: &State, index: usize) -> Element<'static, Message> {
+    let subtle = control_colors(state.theme).subtle;
+    let mut items: Vec<Element<'static, Message>> = Vec::new();
+    for (position, line) in session_hover_lines(state, index).iter().enumerate() {
+        if position == 0 {
+            items.push(rich_line(line, true, FONT_SM));
+        } else {
+            items.push(colored_line(line, false, FONT_XS, subtle));
+        }
+    }
+    column(items).spacing(SPF_0_5).max_width(320.0).into()
+}
+
 /// 侧栏任务行（ADR-102 功能对齐）：会话标题 + 选中竖条，点击直接进入对话。
 ///
 /// 这是 whcode 侧栏“任务列表”的等价物——侧栏承载**真实数据**（有哪些会话），
@@ -182,12 +296,22 @@ pub(crate) fn sidebar_session(state: &State, index: usize) -> Element<'_, Messag
     } else {
         body
     };
-    button(body)
+    let row_button = button(body)
         .on_press(Message::SelectSession(index))
         .width(Length::Fill)
         .padding([SP_1, SP_2_5])
-        .style(move |_theme, status| sidebar_style(theme, selected, status))
-        .into()
+        .style(move |_theme, status| sidebar_style(theme, selected, status));
+    // z.M.134：会话行悬浮卡片——300ms 意图后右侧弹出，指针离开行即关闭。
+    tooltip(
+        row_button,
+        session_hover_card(state, index),
+        tooltip::Position::Right,
+    )
+    .delay(std::time::Duration::from_millis(SESSION_HOVER_DELAY_MS))
+    .gap(SPF_1)
+    .padding(f32::from(SP_2))
+    .style(move |_theme| tooltip_style(theme))
+    .into()
 }
 
 /// 会话行文本（FR-746）：选中标记 + 活性标记 + `id 标题 [阶段]`。

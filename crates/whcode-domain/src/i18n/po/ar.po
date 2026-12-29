@@ -1253,6 +1253,27 @@ msgstr "— مؤرشفة —"
 msgid "gui.session.group.pinned"
 msgstr "— مثبتة —"
 
+msgid "gui.session.hover.branch"
+msgstr "الفرع"
+
+msgid "gui.session.hover.changes"
+msgstr "مفهرس {staged} · غير مفهرس {unstaged} · غير متتبع {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "HEAD منفصل"
+
+msgid "gui.session.hover.path"
+msgstr "المسار"
+
+msgid "gui.session.hover.recent"
+msgstr "آخر نشاط"
+
+msgid "gui.session.hover.tasks"
+msgstr "المهام {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "غير المقروء {count}"
+
 msgid "gui.session.none"
 msgstr "لا جلسة"
 

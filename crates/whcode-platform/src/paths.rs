@@ -220,6 +220,45 @@ pub fn display_path_from_uri(decoded: &str) -> String {
     }
 }
 
+/// 本地路径展示缩写（z.M.134）：位于用户主目录下时把主目录前缀替换为 `~`。
+///
+/// 主目录来源：Windows `USERPROFILE`，其他平台 `HOME`；缺失、空值或不构成路径边界时
+/// 原样返回。只用于展示，不参与路径校验或信任比较。
+#[must_use]
+pub fn abbreviate_home(path: &str) -> String {
+    #[cfg(windows)]
+    let home = std::env::var("USERPROFILE").ok();
+    #[cfg(not(windows))]
+    let home = std::env::var("HOME").ok();
+    abbreviate_home_with(path, home.as_deref())
+}
+
+/// [`abbreviate_home`] 的纯函数内核（测试与复用；不读环境）。
+#[must_use]
+pub fn abbreviate_home_with(path: &str, home: Option<&str>) -> String {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let Some(home) = home.map(str::trim).filter(|home| !home.is_empty()) else {
+        return trimmed.to_string();
+    };
+    let prefix = home.trim_end_matches(['/', '\\']);
+    if prefix.is_empty() {
+        return trimmed.to_string();
+    }
+    let Some(rest) = trimmed.strip_prefix(prefix) else {
+        return trimmed.to_string();
+    };
+    if rest.is_empty() {
+        return "~".to_string();
+    }
+    if rest.starts_with(['/', '\\']) {
+        return format!("~{rest}");
+    }
+    trimmed.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -375,5 +414,26 @@ mod tests {
                 "Unix 路径区分大小写"
             );
         }
+    }
+
+    #[test]
+    fn abbreviate_home_replaces_only_a_path_boundary_prefix() {
+        assert_eq!(
+            abbreviate_home_with("/home/me/ws/app", Some("/home/me/")),
+            "~/ws/app"
+        );
+        assert_eq!(
+            abbreviate_home_with(r"C:\Users\me\ws\app", Some(r"C:\Users\me")),
+            r"~\ws\app"
+        );
+        assert_eq!(abbreviate_home_with("/home/me", Some("/home/me")), "~");
+        assert_eq!(
+            abbreviate_home_with("/home/me2/ws", Some("/home/me")),
+            "/home/me2/ws",
+            "兄弟前缀不得误缩写"
+        );
+        assert_eq!(abbreviate_home_with("/tmp/ws", Some("/home/me")), "/tmp/ws");
+        assert_eq!(abbreviate_home_with("/tmp/ws", None), "/tmp/ws");
+        assert_eq!(abbreviate_home_with("", Some("/home/me")), "");
     }
 }

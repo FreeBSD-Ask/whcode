@@ -1253,6 +1253,27 @@ msgstr "— 归档 —"
 msgid "gui.session.group.pinned"
 msgstr "— 置顶 —"
 
+msgid "gui.session.hover.branch"
+msgstr "分支"
+
+msgid "gui.session.hover.changes"
+msgstr "暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "游离 HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "路径"
+
+msgid "gui.session.hover.recent"
+msgstr "最近活动"
+
+msgid "gui.session.hover.tasks"
+msgstr "任务 {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "未读 {count}"
+
 msgid "gui.session.none"
 msgstr "未选择会话"
 

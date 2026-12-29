@@ -744,6 +744,30 @@ main {
   border-color: var(--border);
   font-weight: 600;
 }
+/* 会话行悬浮卡片（z.M.134／FR-813）：行右侧定位，使用 tooltip 语义表面与边框；
+   窄屏仍可收缩，不遮挡行内操作。 */
+.session-hover-card {
+  position: fixed;
+  z-index: 30;
+  max-width: 320px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--tooltip);
+  color: var(--tooltip-fg);
+  font-size: var(--text-sm);
+}
+.session-hover-card[hidden] { display: none; }
+.session-hover-card__title {
+  font-weight: 600;
+  margin-block-end: var(--space-1);
+}
+.session-hover-card__line {
+  color: var(--tooltip-fg);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  word-break: break-all;
+}
 
 /* ── 控件（ZCode：按钮 rounded-lg，主操作用 primary 填充） ───────────── */
 button,

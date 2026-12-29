@@ -1253,6 +1253,27 @@ msgstr "— 보관됨 —"
 msgid "gui.session.group.pinned"
 msgstr "— 고정됨 —"
 
+msgid "gui.session.hover.branch"
+msgstr "브랜치"
+
+msgid "gui.session.hover.changes"
+msgstr "스테이지됨 {staged} · 스테이지되지 않음 {unstaged} · 추적되지 않음 {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "분리된 HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "경로"
+
+msgid "gui.session.hover.recent"
+msgstr "최근 활동"
+
+msgid "gui.session.hover.tasks"
+msgstr "작업 {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "읽지 않음 {count}"
+
 msgid "gui.session.none"
 msgstr "선택한 세션 없음"
 

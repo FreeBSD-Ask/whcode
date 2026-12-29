@@ -1253,6 +1253,27 @@ msgstr "— آرکائیو شدہ —"
 msgid "gui.session.group.pinned"
 msgstr "— پن شدہ —"
 
+msgid "gui.session.hover.branch"
+msgstr "برانچ"
+
+msgid "gui.session.hover.changes"
+msgstr "اسٹیج شدہ {staged} · غیر اسٹیج {unstaged} · غیر ٹریک شدہ {untracked}"
+
+msgid "gui.session.hover.detached"
+msgstr "الگ HEAD"
+
+msgid "gui.session.hover.path"
+msgstr "راستہ"
+
+msgid "gui.session.hover.recent"
+msgstr "حالیہ سرگرمی"
+
+msgid "gui.session.hover.tasks"
+msgstr "کام {active}/{total}"
+
+msgid "gui.session.hover.unread"
+msgstr "غیر پڑھے {count}"
+
 msgid "gui.session.none"
 msgstr "کوئی سیشن نہیں"
 
