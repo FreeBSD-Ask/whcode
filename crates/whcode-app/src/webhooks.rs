@@ -20,8 +20,8 @@ use duckdb::Connection;
 use serde::Deserialize;
 use whcode_domain::{ErrorCode, EventKind, TraceLevel, WhError};
 use whcode_store::webhooks::{
-    DeliveryStatus, MAX_EVENT_KINDS, PendingEvent, claim_delivery, count_by_status,
-    list_deliveries, mark_delivered, mark_failed, pending_events,
+    MAX_EVENT_KINDS, PendingEvent, claim_delivery, count_by_status, list_deliveries,
+    mark_delivered, mark_failed, pending_events,
 };
 
 use crate::authz::{Actor, Capability, Policy, require};
@@ -675,18 +675,12 @@ pub fn status(
     })
 }
 
-/// 三态计数的稳定名顺序（命令输出与测试共用）。
-pub const STATUS_ORDER: [DeliveryStatus; 3] = [
-    DeliveryStatus::Claimed,
-    DeliveryStatus::Delivered,
-    DeliveryStatus::Failed,
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::authz::{DefaultPolicy, actor_with_all_capabilities};
     use whcode_store::schema::apply_migrations;
+    use whcode_store::webhooks::DeliveryStatus;
 
     fn fixture() -> Connection {
         let conn = Connection::open_in_memory().expect("内存数据库");

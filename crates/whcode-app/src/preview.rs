@@ -18,10 +18,8 @@ use whcode_platform::open;
 
 use serde::Serialize;
 
-/// 预览读取硬上限（字节）：请求上限取小值，超出截断并在结果中标记。
-pub const PREVIEW_HARD_CAP_BYTES: usize = 256 * 1024;
-
-/// 单次预览允许的最大行数（展示层由前端再截断；此处只保证读取有界）。
+/// 单次预览允许的最大字节数（读取硬上限：请求上限取小值，超出截断并在结果中标记；
+/// 展示层由前端再截断，此处只保证读取有界）。
 pub const PREVIEW_MAX_READ_BYTES: usize = 256 * 1024;
 
 /// 预览类型（与展示方式对应）。

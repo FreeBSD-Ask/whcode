@@ -365,10 +365,15 @@ pub struct FoldReport {
     pub summary: String,
 }
 
+/// 启发式 token 估算（每 token 字符数见 [`HEURISTIC_CHARS_PER_TOKEN`]；至少 1）。
+fn heuristic_tokens(chars: usize) -> usize {
+    ((chars as f64 / HEURISTIC_CHARS_PER_TOKEN).floor() as usize).max(1)
+}
+
 /// 单条消息的 token 估算（4 字符/token 启发式，FR-207 口径；至少 1）。
 #[must_use]
 pub(crate) fn estimate_tokens(content: &str) -> usize {
-    (content.chars().count() / 4).max(1)
+    heuristic_tokens(content.chars().count())
 }
 
 /// 启发式的每 token 字符数（锚点缺失时的回退基线，FR-207／FR-758）。
@@ -417,7 +422,7 @@ pub(crate) fn estimate_tokens_with(content: &str, chars_per_token: Option<f64>) 
                 estimated as usize
             }
         }
-        _ => (chars / 4).max(1),
+        _ => heuristic_tokens(chars),
     }
 }
 
