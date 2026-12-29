@@ -1447,6 +1447,31 @@ mod tests {
         );
     }
 
+    /// z.M.073／FR-815：Web 平台主修饰键（Apple 只认 Command，其他只认 Ctrl；同按不匹配）。
+    #[test]
+    fn app_page_ships_platform_primary_shortcuts() {
+        assert!(
+            APP_JS.contains("isApplePlatform"),
+            "app.js 必须声明平台判断"
+        );
+        assert!(
+            APP_JS.contains("event.metaKey") && APP_JS.contains("event.ctrlKey"),
+            "主修饰键必须区分 Command 与 Ctrl"
+        );
+        assert!(
+            APP_JS.contains("if (!primary || secondary) return false;"),
+            "Command 与 Ctrl 同按不得匹配"
+        );
+        assert!(
+            APP_JS.contains("Boolean(event.shiftKey) !== shift"),
+            "Primary + Shift 变体必须沿用主修饰键规则"
+        );
+        assert!(
+            APP_JS.contains("session-search") && APP_JS.contains("session-title"),
+            "工作区快捷键必须落到既有入口"
+        );
+    }
+
     /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
     ///
     /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会

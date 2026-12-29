@@ -20,6 +20,39 @@ import { SuspendMachine, State } from "./suspend.js";
 
 const el = (id) => document.getElementById(id);
 
+// z.M.073／FR-815：平台主修饰键。Apple 平台只认 Command（metaKey），其他平台只认
+// Ctrl（ctrlKey）；两者同按不匹配；Primary + Shift／Alt 变体沿用同一主修饰键规则。
+const isApplePlatform = () =>
+  /Mac|iPhone|iPad|iPod/i.test(`${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`);
+
+const isPrimaryShortcut = (event, { shift = false, alt = false } = {}) => {
+  const apple = isApplePlatform();
+  const primary = apple ? event.metaKey : event.ctrlKey;
+  const secondary = apple ? event.ctrlKey : event.metaKey;
+  if (!primary || secondary) return false;
+  if (Boolean(event.shiftKey) !== shift || Boolean(event.altKey) !== alt) return false;
+  return true;
+};
+
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing) return;
+  const key = String(event.key ?? "").toLowerCase();
+  if (isPrimaryShortcut(event) && (key === "k" || key === "f")) {
+    const search = el("session-search");
+    if (!search) return;
+    event.preventDefault();
+    search.focus();
+    search.select();
+    return;
+  }
+  if (isPrimaryShortcut(event) && key === "n") {
+    const title = el("session-title");
+    if (!title) return;
+    event.preventDefault();
+    title.focus();
+  }
+});
+
 // 文本层（FR-615，批次 3）：服务端 /api/i18n 下发 zh-CN/en 词条。
 // 词条缺失时回落内置默认文本（可见降级，不显示键名）。
 let texts = {};
