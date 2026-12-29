@@ -10,6 +10,12 @@ license.workspace = true
 [dependencies]
 whcode-domain = { path = "../whcode-domain" }
 crossterm.workspace = true
+# z.M.074／ADR-146 D1：GUI 无边框窗口的平台专属设置（Windows 阴影／DWM 圆角）。
+# 由 Cargo feature 隔离（NFR-102）：仅启用 `iced` 的 crate（whcode-gui）承担 iced_core 依赖。
+iced_core = { version = "0.14.0", optional = true }
+
+[features]
+iced = ["dep:iced_core"]
 
 [target.'cfg(windows)'.dependencies]
 keyring = { workspace = true, features = ["v1", "windows-native-keyring-store"] }

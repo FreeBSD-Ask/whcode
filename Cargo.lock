@@ -8295,6 +8295,7 @@ dependencies = [
  "iced",
  "whcode-app",
  "whcode-domain",
+ "whcode-platform",
 ]
 
 [[package]]
@@ -8340,6 +8341,7 @@ name = "whcode-platform"
 version = "0.1.1"
 dependencies = [
  "crossterm",
+ "iced_core",
  "keyring",
  "whcode-domain",
 ]

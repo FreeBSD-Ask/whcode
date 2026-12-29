@@ -22,6 +22,9 @@ use whcode_domain::sync::MutexExt as _;
 /// 工作区布局与面板宽度测试（z.M.072 分隔条拖拽与自动收起）。
 mod layout;
 
+/// 标题栏与窗口外壳测试（z.M.074 无边框自绘标题栏／缩放带／内容圆角；z.M.135 链接右键菜单）。
+mod titlebar;
+
 /// 守卫静态扫描的 GUI 源文件（005 REC-013 拆分后覆盖全部生产模块，不含本测试文件）。
 const GUI_SOURCE_FILES: &[(&str, &str)] = &[
     ("lib.rs", include_str!("lib.rs")),
@@ -1872,55 +1875,6 @@ fn md_project_covers_minimal_markdown() {
     assert_eq!(lines[5].kind, MdLineKind::Text);
 }
 
-/// z.M.135／FR-812：markdown 最小集识别 http(s) 链接（与 Web `markdown.js` 同规则）：
-/// 行内码与围栏不识别，尾随句读与不配对右括号剥离，链接段保留原始完整 URL。
-#[test]
-fn md_project_links_http_outside_code() {
-    let lines =
-        md_project("见 https://example.com/a?x=1#f。 以及 `https://code.example` 与 ftp://x/y");
-    assert_eq!(lines.len(), 1);
-    let segs = &lines[0].segs;
-    let link = segs
-        .iter()
-        .find(|seg| seg.link.is_some())
-        .expect("应识别到一个 http(s) 链接");
-    assert_eq!(link.text, "https://example.com/a?x=1#f");
-    assert_eq!(link.link.as_deref(), Some("https://example.com/a?x=1#f"));
-    assert!(!link.mono);
-    let code = segs.iter().find(|seg| seg.mono).expect("行内码段");
-    assert_eq!(code.text, "https://code.example");
-    assert!(code.link.is_none(), "行内码内不识别链接");
-    assert!(
-        segs.iter()
-            .all(|seg| seg.link.as_deref() != Some("ftp://x/y")),
-        "非 http/https 不识别为链接"
-    );
-    assert!(
-        segs.iter().any(|seg| seg.text == "。 以及 "),
-        "被剥离的句读留在普通文本"
-    );
-    let fenced = md_project("```\nhttps://in.fence/x\n```");
-    assert_eq!(fenced.len(), 1);
-    assert!(
-        fenced[0].segs.iter().all(|seg| seg.link.is_none()),
-        "代码围栏不识别链接"
-    );
-    let parens = md_project("(https://example.com/a_(b))");
-    let link = parens[0]
-        .segs
-        .iter()
-        .find(|seg| seg.link.is_some())
-        .expect("括号内链接");
-    assert_eq!(
-        link.text, "https://example.com/a_(b)",
-        "配对括号保留、多余右括号剥离"
-    );
-    assert!(
-        parens[0].segs.iter().any(|seg| seg.text == ")"),
-        "被剥离的右括号留在普通文本"
-    );
-}
-
 /// FR-741 有界渲染：超过 CHAT_RENDER_MAX_LINES 行时以“…”行标注。
 #[test]
 fn md_elements_caps_rendered_lines() {
@@ -1931,33 +1885,6 @@ fn md_elements_caps_rendered_lines() {
         CHAT_RENDER_MAX_LINES + 1,
         "渲染行必须封顶并以省略行标注"
     );
-}
-
-/// z.M.074／FR-814：标题栏主菜单开关、Esc 关闭与条目执行（与命令面板同一 Effect 路径）。
-#[test]
-fn caption_menu_toggles_renders_and_runs_palette_effects() {
-    let mut state = empty_state();
-    assert!(!state.caption_menu_open, "默认关闭");
-    state.caption_menu_open = true;
-    let _ = caption_menu_button(&state);
-    let _ = caption_menu_overlay(&state);
-    // Esc 先关主菜单，不退出应用。
-    let _ = update(&mut state, Message::EscapeKey);
-    assert!(!state.caption_menu_open, "Esc 关闭主菜单");
-    // 条目执行：settings.open → 设置面板打开；菜单自动关闭。
-    state.caption_menu_open = true;
-    let _ = update(&mut state, Message::CaptionMenuRun("settings.open"));
-    assert!(!state.caption_menu_open, "执行条目后菜单关闭");
-    assert!(state.panels_open, "与命令面板同一 Effect：打开设置");
-    // 未知条目不产生状态变化，也不重开菜单。
-    let _ = update(&mut state, Message::CaptionMenuRun("no.such"));
-    assert!(!state.caption_menu_open);
-    // 每个条目的文案键都能解析（不显示键名）。
-    for group in CAPTION_MENU_GROUPS {
-        for (id, key) in group {
-            assert!(!state.texts.resolve(key).is_empty(), "{id} 文案为空");
-        }
-    }
 }
 
 /// z.M.074／FR-814：工作区根未注入时“在文件资源管理器中打开工作区”显式反馈。
@@ -4867,31 +4794,22 @@ fn activity_catalog_toggles_and_lists_subagent_runs() {
     let _ = activity_catalog(&state);
 }
 
-/// z.M.135：消息链接右键菜单开关可逆（按行兜底）；空链接不打开；Esc 优先关闭菜单。
+/// z.M.089：设置页两栏视图选中剖面只切换右侧目录（不改 composer 剖面）。
 #[test]
-fn link_menu_opens_and_closes_with_links() {
+fn settings_provider_pick_switches_model_catalogue_only() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    assert!(state.link_menu.is_none(), "默认关闭");
+    assert!(state.settings_provider.is_none(), "默认未选");
+    let chat_provider_before = state.chat_provider.clone();
     let _ = update(
         &mut state,
-        Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
+        Message::SettingsProviderPick("second".to_string()),
     );
-    assert_eq!(state.link_menu.as_ref().map(Vec::len), Some(1));
-    let _ = link_menu_overlay(&state);
-    let _ = view(&state);
-    let _ = update(&mut state, Message::LinkMenuClose);
-    assert!(state.link_menu.is_none(), "关闭可逆");
-    // Esc 优先关闭菜单（不退应用）。
-    let _ = update(
-        &mut state,
-        Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
+    assert_eq!(state.settings_provider.as_deref(), Some("second"));
+    assert_eq!(
+        state.chat_provider, chat_provider_before,
+        "设置页选剖面不得改 composer 剖面"
     );
-    let _ = update(&mut state, Message::EscapeKey);
-    assert!(state.link_menu.is_none(), "Esc 关闭菜单");
-    // 空链接列表不打开菜单。
-    let _ = update(&mut state, Message::LinkMenuOpen(Vec::new()));
-    assert!(state.link_menu.is_none(), "空链接不打开");
 }
 
 /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。

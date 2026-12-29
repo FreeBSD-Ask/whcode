@@ -747,13 +747,14 @@ pub(crate) fn git_panel(state: &State) -> Element<'_, Message> {
 /// 主视图 48px 顶栏（T479／FR-849）：面包屑在左、按钮区在右；按钮区不参与拖动。
 ///
 /// 与上游一致：自动化与插件市场两个主视图共用这条顶栏，且不渲染工作区顶栏。
-/// 差异：WHCode 主窗口保留系统装饰，`main_chrome` 为 [`main_window::WindowControls::System`]，
-/// 故当前不画自绘窗控；无边框窗口批次注入 `Inline` 后，同一顶栏即渲染三按钮与拖动区
-/// （`docs/automations-main-window-drag-region.md`）。
+/// z.M.074／ADR-146 D1—D5：无边框窗口（`Inline` 窗控）下同一顶栏渲染三按钮与拖动区，
+/// 主菜单按钮位于自绘窗控左侧；内容面板外沿圆角按 `content_corner_radius` 取值；
+/// 标题栏右键呼出系统窗口菜单（`Message::WindowSystemMenu`）。
 pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Element<'_, Message> {
     let theme = state.theme;
     let chrome = state.main_chrome;
     let subtle = control_colors(theme).subtle;
+    let radius = main_window::content_corner_radius(chrome);
     // 侧栏收起时左侧让出左上角浮层；展开时面包屑紧贴内容区左缘。
     let leading = main_window::leading_inset(chrome.sidebar_collapsed);
 
@@ -777,6 +778,7 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
                 .height(Length::Fill),
         )
         .on_press(Message::WindowDrag)
+        .on_right_press(Message::WindowSystemMenu)
         .into()
     } else {
         container("")
@@ -800,6 +802,8 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
             .into(),
         );
     }
+    // z.M.074／ADR-146 D3：主菜单按钮位于自绘窗控左侧（与工作区顶栏同一入口）。
+    buttons.push(caption_menu_button(state));
     if chrome.shows_window_controls() {
         let control = |label: &'static str, message: Message| -> Element<'_, Message> {
             button(colored_line(
@@ -831,7 +835,15 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
     .padding([SP_0_5, SP_1])
     .height(Length::Fixed(main_window::HEADER_HEIGHT))
     .width(Length::Fill)
-    .style(move |_theme| card_style(theme));
+    .style(move |_theme| card_style_radius(theme, radius));
+
+    let header: Element<'_, Message> = if chrome.shows_window_controls() {
+        mouse_area(header)
+            .on_right_press(Message::WindowSystemMenu)
+            .into()
+    } else {
+        header.into()
+    };
 
     if state.aux_help {
         column![
@@ -846,8 +858,167 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
         .spacing(SPF_1)
         .into()
     } else {
-        header.into()
+        header
     }
+}
+
+/// 新任务草稿态轻量拖拽顶栏（z.M.074／ADR-146 D3）：48px，只含拖动区与桌面窗口级
+/// 入口（主菜单按钮、自绘窗控），不渲染工作区路径、分支等完整顶栏内容。
+pub(crate) fn draft_drag_bar(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let chrome = state.main_chrome;
+    let subtle = control_colors(theme).subtle;
+    let radius = main_window::content_corner_radius(chrome);
+    let leading = main_window::leading_inset(chrome.sidebar_collapsed);
+    let drag: Element<'_, Message> = if chrome.shows_window_controls() {
+        mouse_area(
+            container(colored_line("", false, FONT_XS, subtle))
+                .width(Length::Fill)
+                .height(Length::Fill),
+        )
+        .on_press(Message::WindowDrag)
+        .on_right_press(Message::WindowSystemMenu)
+        .into()
+    } else {
+        container("")
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    };
+    let mut buttons: Vec<Element<'_, Message>> = vec![caption_menu_button(state)];
+    if chrome.shows_window_controls() {
+        let control = |label: &'static str, message: Message| -> Element<'_, Message> {
+            button(colored_line(
+                label,
+                false,
+                FONT_SM,
+                control_colors(theme).text,
+            ))
+            .on_press(message)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into()
+        };
+        buttons.push(control("–", Message::WindowMinimize));
+        buttons.push(control("□", Message::WindowToggleMaximize));
+        buttons.push(control("×", Message::WindowControlsClose));
+    }
+    container(
+        row![
+            container("")
+                .width(Length::Fixed(leading))
+                .height(Length::Fill),
+            drag,
+            row(buttons)
+                .spacing(SPF_0_5)
+                .align_y(iced::Alignment::Center),
+        ]
+        .align_y(iced::Alignment::Center),
+    )
+    .padding([SP_0_5, SP_1])
+    .height(Length::Fixed(main_window::HEADER_HEIGHT))
+    .width(Length::Fill)
+    .style(move |_theme| card_style_radius(theme, radius))
+    .into()
+}
+
+/// 无边框窗口缩放带宽度（ADR-146 D2：边缘 4—8 px）。
+pub(crate) const RESIZE_BAND: f32 = 6.0;
+
+/// 无边框窗口八向缩放带（z.M.074／ADR-146 D2）。
+///
+/// 四缘与四角各一条 `mouse_area`：按下发 `Message::WindowResizeStart(Direction)`，
+/// 释放发 `Message::WindowResizeEnd`；中间区域不拦截事件（事件透传到底层内容）。
+pub(crate) fn resize_bands() -> Element<'static, Message> {
+    use iced::mouse::Interaction;
+    use iced::window::Direction;
+
+    let band = |direction: Direction,
+                interaction: Interaction,
+                width: Length,
+                height: Length|
+     -> Element<'static, Message> {
+        mouse_area(container(column![]).width(width).height(height))
+            .on_press(Message::WindowResizeStart(direction))
+            .on_release(Message::WindowResizeEnd)
+            .interaction(interaction)
+            .into()
+    };
+    let edge = Length::Fixed(RESIZE_BAND);
+    let fill = Length::Fill;
+    let row_of =
+        |left: Element<'static, Message>,
+         middle: Element<'static, Message>,
+         right: Element<'static, Message>,
+         height: Length| { row![left, middle, right].width(Length::Fill).height(height) };
+    let spacer = || {
+        container(column![])
+            .width(Length::Fill)
+            .height(Length::Fill)
+    };
+    column![
+        row_of(
+            band(
+                Direction::NorthWest,
+                Interaction::ResizingDiagonallyDown,
+                edge,
+                edge
+            ),
+            band(
+                Direction::North,
+                Interaction::ResizingVertically,
+                fill,
+                edge
+            ),
+            band(
+                Direction::NorthEast,
+                Interaction::ResizingDiagonallyUp,
+                edge,
+                edge
+            ),
+            Length::Fixed(RESIZE_BAND),
+        ),
+        row_of(
+            band(
+                Direction::West,
+                Interaction::ResizingHorizontally,
+                edge,
+                fill
+            ),
+            spacer().into(),
+            band(
+                Direction::East,
+                Interaction::ResizingHorizontally,
+                edge,
+                fill
+            ),
+            Length::Fill,
+        ),
+        row_of(
+            band(
+                Direction::SouthWest,
+                Interaction::ResizingDiagonallyUp,
+                edge,
+                edge
+            ),
+            band(
+                Direction::South,
+                Interaction::ResizingVertically,
+                fill,
+                edge
+            ),
+            band(
+                Direction::SouthEast,
+                Interaction::ResizingDiagonallyDown,
+                edge,
+                edge
+            ),
+            Length::Fixed(RESIZE_BAND),
+        ),
+    ]
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .into()
 }
 
 /// 辅助主视图正文（T479）：自动化复用既有只读任务快照；插件市场显式未接入。

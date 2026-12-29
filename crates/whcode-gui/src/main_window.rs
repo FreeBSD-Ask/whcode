@@ -7,6 +7,9 @@
 //! 边界：本模块只做布局裁决与可见性判定（纯数据、无平台分支、不建线程）；平台窗控风格
 //! 由装配根经 `whcode-platform` 注入，Web／手机远控不渲染该顶栏（它们是别的前端）。
 
+use whcode_domain::theme_tokens::spec::RADIUS_XL;
+use whcode_platform::{DesktopCornerProfile, desktop_corner_profile, window_controls_style};
+
 /// 顶栏高度（与上游 `h-12` 一致）。
 pub const HEADER_HEIGHT: f32 = 48.0;
 
@@ -62,13 +65,7 @@ impl Surface {
 }
 
 /// 窗控风格（由平台层注入，顶栏内不判断平台）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WindowControls {
-    /// 自绘最小化／最大化／关闭（Windows、Linux 的无边框窗口）。
-    Inline,
-    /// 系统绘制（macOS 红绿灯等），顶栏不再画窗控。
-    System,
-}
+pub use whcode_platform::WindowControlsStyle as WindowControls;
 
 /// 顶栏配置。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,16 +76,35 @@ pub struct Chrome {
     pub window_controls: WindowControls,
     /// 侧栏是否收起（收起时左上角浮层悬浮在顶栏上）。
     pub sidebar_collapsed: bool,
+    /// 内容面板外沿圆角口径（ADR-146 D5；由平台层注入）。
+    pub corner_profile: DesktopCornerProfile,
+    /// 主窗口当前是否最大化（ADR-146 D5；由 `Resized` 回写 `is_maximized`）。
+    pub window_maximized: bool,
 }
 
 impl Chrome {
-    /// 桌面默认：系统窗控、侧栏展开。
+    /// 桌面默认：给定窗控风格、侧栏展开、口径未知、未最大化。
     #[must_use]
     pub const fn desktop(window_controls: WindowControls) -> Self {
         Self {
             surface: Surface::Desktop,
             window_controls,
             sidebar_collapsed: false,
+            corner_profile: DesktopCornerProfile::Unknown,
+            window_maximized: false,
+        }
+    }
+
+    /// 按当前平台装配桌面顶栏配置（ADR-146 D1／D5）：窗控风格与圆角口径取自平台层，
+    /// 前端不判断平台（NFR-101）。
+    #[must_use]
+    pub fn desktop_for_platform() -> Self {
+        Self {
+            surface: Surface::Desktop,
+            window_controls: window_controls_style(),
+            sidebar_collapsed: false,
+            corner_profile: desktop_corner_profile(),
+            window_maximized: false,
         }
     }
 
@@ -164,6 +180,21 @@ pub fn header_layout(total_width: f32, chrome: Chrome, buttons_width: f32) -> He
     }
 }
 
+/// 内容面板外沿圆角（ADR-146 D5）：Windows 11 最大化转直角，其余保持既有外圆角。
+///
+/// 口径矩阵（`docs/ui/windows-titlebar-menu.md` 工作区外沿）：
+/// - Windows 11 普通窗口：圆角（DWM 原生圆角，内容面板保持既有外圆角与完整弱边框）；
+/// - Windows 11 最大化：直角（DWM 外沿为直角，内容面板同步转直角）；
+/// - Windows 10（普通／最大化）：保持既有外圆角与完整弱边框；
+/// - 能力未知：保持改动前样式，不误判为 Windows 10。
+#[must_use]
+pub fn content_corner_radius(chrome: Chrome) -> f32 {
+    match (chrome.corner_profile, chrome.window_maximized) {
+        (DesktopCornerProfile::Windows11, true) => 0.0,
+        _ => f32::from(RADIUS_XL),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +216,8 @@ mod tests {
             surface: Surface::Web,
             window_controls: WindowControls::Inline,
             sidebar_collapsed: false,
+            corner_profile: DesktopCornerProfile::Unknown,
+            window_maximized: false,
         };
         assert!(!web.shows_help());
         assert_eq!(web.window_control_count(), 0);
@@ -236,5 +269,62 @@ mod tests {
         assert_eq!(narrow.leading, 64.0);
         assert_eq!(narrow.buttons_width, 0.0);
         assert_eq!(narrow.drag_width, 0.0);
+    }
+
+    /// 内容圆角口径矩阵（ADR-146 D5）：Windows 11 最大化转直角，其余保持既有外圆角。
+    #[test]
+    fn content_corner_radius_follows_windows_version_and_maximized() {
+        let rounded = f32::from(RADIUS_XL);
+        let base = Chrome::desktop(WindowControls::Inline);
+
+        let win11 = Chrome {
+            corner_profile: DesktopCornerProfile::Windows11,
+            ..base
+        };
+        assert_eq!(content_corner_radius(win11), rounded);
+        assert_eq!(
+            content_corner_radius(Chrome {
+                window_maximized: true,
+                ..win11
+            }),
+            0.0
+        );
+
+        let win10 = Chrome {
+            corner_profile: DesktopCornerProfile::Windows10,
+            ..base
+        };
+        assert_eq!(content_corner_radius(win10), rounded);
+        assert_eq!(
+            content_corner_radius(Chrome {
+                window_maximized: true,
+                ..win10
+            }),
+            rounded
+        );
+
+        let unknown = Chrome {
+            corner_profile: DesktopCornerProfile::Unknown,
+            ..base
+        };
+        assert_eq!(content_corner_radius(unknown), rounded);
+        assert_eq!(
+            content_corner_radius(Chrome {
+                window_maximized: true,
+                ..unknown
+            }),
+            rounded
+        );
+    }
+
+    /// 平台装配：窗控风格与圆角口径取自平台层，不判断平台。
+    #[test]
+    fn desktop_for_platform_matches_platform_style() {
+        let chrome = Chrome::desktop_for_platform();
+        assert_eq!(chrome.surface, Surface::Desktop);
+        assert_eq!(chrome.window_controls, window_controls_style());
+        assert_eq!(chrome.corner_profile, desktop_corner_profile());
+        assert!(!chrome.sidebar_collapsed);
+        assert!(!chrome.window_maximized);
     }
 }

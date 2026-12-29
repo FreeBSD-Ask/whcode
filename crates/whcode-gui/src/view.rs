@@ -4,7 +4,7 @@ use crate::*;
 
 use std::rc::Rc;
 
-use iced::widget::{button, column, container, row, stack};
+use iced::widget::{button, column, container, mouse_area, row, stack};
 use iced::{Element, Font, Length, window};
 use whcode_app::commands::CommandExecutor;
 use whcode_app::panels::{McpStatus, SubagentState};
@@ -176,6 +176,10 @@ pub fn run_with_automation(
             WINDOW_ICON_SIZE,
         )
         .ok(),
+        // z.M.074／ADR-146 D1：Windows／Linux 无边框窗口（自绘窗控），macOS 保留系统装饰。
+        decorations: !main_window::Chrome::desktop_for_platform().shows_window_controls(),
+        // 平台专属设置（无边框阴影与 DWM 圆角）由平台层给出（NFR-101，GUI 不判断平台）。
+        platform_specific: whcode_platform::window_platform_specific(),
         ..window::Settings::default()
     })
     .default_font(Font::with_name("Inter"));
@@ -553,11 +557,18 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     );
     // z.M.074／FR-814：标题栏主菜单入口（桌面原生窗控之外的应用级菜单）。
     actions.push(caption_menu_button(state));
+    // z.M.074／ADR-146 D2：无边框窗口下标题区参与拖动（标题与空白区），按钮区除外。
+    let title_area: Element<'_, Message> = if state.main_chrome.shows_window_controls() {
+        mouse_area(title_col.width(Length::Fill))
+            .on_press(Message::WindowDrag)
+            .on_right_press(Message::WindowSystemMenu)
+            .into()
+    } else {
+        title_col.width(Length::Fill).into()
+    };
     let header = row(mirrored_order(
         is_rtl_locale(&state.texts.locale),
-        std::iter::once(title_col.width(Length::Fill).into())
-            .chain(actions)
-            .collect(),
+        std::iter::once(title_area).chain(actions).collect(),
     ))
     .spacing(SPF_2)
     .align_y(iced::Alignment::Center);
@@ -569,9 +580,11 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
             .into(),
         None => body,
     };
-    // T479：两个辅助主视图用 48px 主视图顶栏替代工作区顶栏与常规标题行。
+    // T479：两个辅助主视图用 48px 主视图顶栏替代工作区顶栏与常规标题行；
+    // z.M.074／ADR-146 D3：新任务草稿态不渲染完整顶栏，改用 48px 轻量拖拽顶栏。
     let top: Element<'_, Message> = match state.aux_view {
         Some(aux) => main_view_header(state, aux),
+        None if state.draft_active => draft_drag_bar(state),
         None => column![workspace_bar(state), header].spacing(SPF_3).into(),
     };
     let mut card_body = column![top];
@@ -586,11 +599,13 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         card_body = card_body.push(share_panel(state));
     }
     card_body = card_body.push(hairline(main_theme)).push(body);
+    // z.M.074／ADR-146 D5：内容面板外沿圆角按平台口径取值（Windows 11 最大化转直角）。
+    let content_radius = main_window::content_corner_radius(state.main_chrome);
     let card = container(card_body.spacing(SPF_3).height(Length::Fill))
         .padding(SP_4)
         .width(Length::Fill)
         .height(Length::Fill)
-        .style(move |_theme| card_style(main_theme));
+        .style(move |_theme| card_style_radius(main_theme, content_radius));
 
     let main = column![
         card,
@@ -638,6 +653,15 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .width(Length::Fill)
         .height(Length::Fill)
         .into();
+    // z.M.074／ADR-146 D2：无边框窗口叠加八向缩放带（事件透传到内容，仅边缘命中）。
+    let base: Element<'_, Message> = if state.main_chrome.shows_window_controls() {
+        stack(vec![base, resize_bands()])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else {
+        base
+    };
     // 命令面板（T444）与主菜单（z.M.074）覆盖在整壳之上；关闭时零开销（不构造覆盖层）。
     if state.palette.open {
         stack(vec![base, palette_overlay(state)])

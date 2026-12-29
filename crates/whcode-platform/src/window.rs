@@ -94,6 +94,33 @@ fn classify_build(build: Option<u32>) -> DesktopCornerProfile {
     }
 }
 
+/// 无边框窗口的平台专属设置（z.M.074／ADR-146 D1）。
+///
+/// Windows：开启无边框窗口阴影与 DWM 圆角（`undecorated_shadow`／`corner_preference:
+/// Round`）；其余平台返回 iced 的默认平台设置（不套用 Windows 语义）。所有平台分支
+/// 收敛在本 crate（NFR-101）：前端只按结果构造 `window::Settings`。
+///
+/// 仅在启用 `iced` feature 时可用（依赖 iced 的 crate 启用，NFR-102）。
+#[cfg(feature = "iced")]
+#[must_use]
+pub fn window_platform_specific() -> iced_core::window::settings::PlatformSpecific {
+    #[cfg(target_os = "windows")]
+    {
+        use iced_core::window::settings::{PlatformSpecific, platform::CornerPreference};
+        PlatformSpecific {
+            drag_and_drop: true,
+            skip_taskbar: false,
+            undecorated_shadow: true,
+            corner_preference: CornerPreference::Round,
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        // Linux／macOS／其他：沿用 iced 默认平台设置（不套用 Windows 的阴影与圆角语义）。
+        iced_core::window::settings::PlatformSpecific::default()
+    }
+}
+
 /// 从 `reg query ... /v CurrentBuild` 输出中解析构建号（容错：找不到即 `None`）。
 #[cfg(any(target_os = "windows", test))]
 fn parse_current_build(text: &str) -> Option<u32> {
@@ -129,9 +156,18 @@ mod tests {
     /// 口径分类：≥ 22000 为 Windows 11，低于为 Windows 10，缺失为未知。
     #[test]
     fn profile_classifies_build_thresholds() {
-        assert_eq!(classify_build(Some(22_000)), DesktopCornerProfile::Windows11);
-        assert_eq!(classify_build(Some(22_631)), DesktopCornerProfile::Windows11);
-        assert_eq!(classify_build(Some(19_045)), DesktopCornerProfile::Windows10);
+        assert_eq!(
+            classify_build(Some(22_000)),
+            DesktopCornerProfile::Windows11
+        );
+        assert_eq!(
+            classify_build(Some(22_631)),
+            DesktopCornerProfile::Windows11
+        );
+        assert_eq!(
+            classify_build(Some(19_045)),
+            DesktopCornerProfile::Windows10
+        );
         assert_eq!(classify_build(None), DesktopCornerProfile::Unknown);
     }
 
@@ -139,5 +175,27 @@ mod tests {
     #[test]
     fn profile_is_stable_across_calls() {
         assert_eq!(desktop_corner_profile(), desktop_corner_profile());
+    }
+
+    /// 平台专属设置（需 `iced` feature）：Windows 开阴影与 DWM 圆角，其余平台为默认。
+    #[cfg(all(feature = "iced", test))]
+    #[test]
+    fn window_platform_specific_follows_platform() {
+        let spec = window_platform_specific();
+        #[cfg(target_os = "windows")]
+        {
+            use iced_core::window::settings::platform::CornerPreference;
+            assert!(spec.drag_and_drop);
+            assert!(!spec.skip_taskbar);
+            assert!(spec.undecorated_shadow);
+            assert_eq!(spec.corner_preference, CornerPreference::Round);
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            assert_eq!(
+                spec,
+                iced_core::window::settings::PlatformSpecific::default()
+            );
+        }
     }
 }

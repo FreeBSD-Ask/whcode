@@ -91,6 +91,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 }
             }
             Message::Resized(size) => state.apply_window_size(size),
+            Message::WindowMaximized(maximized) => state.set_window_maximized(maximized),
             // z.M.072：分隔条拖拽与窗口事件同属纯视图操作（只改内存），冻结期也可达。
             Message::ResizeStart(target) => state.begin_resize(target),
             Message::ResizeMove(x) => state.move_resize(x),
@@ -787,6 +788,23 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::WindowDrag => {
             return iced::window::oldest().and_then(iced::window::drag);
         }
+        // z.M.074／ADR-146 D2：无边框窗口缩放带——按下开始拖动缩放，释放结束。
+        Message::WindowResizeStart(direction) => {
+            return iced::window::oldest()
+                .and_then(move |id| iced::window::drag_resize(id, direction));
+        }
+        Message::WindowResizeEnd => {
+            return Task::none();
+        }
+        // z.M.074／ADR-146 D4：标题栏右键呼出系统窗口菜单（还原／移动／大小／最小化／最大化／关闭）。
+        Message::WindowSystemMenu => {
+            return iced::window::oldest().and_then(iced::window::show_system_menu);
+        }
+        // z.M.074／ADR-146 D5：窗口最大化状态回写（内容圆角口径输入）。
+        Message::WindowMaximized(maximized) => {
+            state.set_window_maximized(maximized);
+            return Task::none();
+        }
         Message::WindowMinimize => {
             return iced::window::oldest().and_then(|id| iced::window::minimize(id, true));
         }
@@ -982,7 +1000,10 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::Resized(size) => {
             state.apply_window_size(size);
-            return Task::none();
+            // z.M.074／ADR-146 D5：尺寸变化后查询最大化状态并回写（内容圆角口径）。
+            return iced::window::oldest()
+                .and_then(iced::window::is_maximized)
+                .map(Message::WindowMaximized);
         }
         Message::ResizeStart(target) => {
             state.begin_resize(target);

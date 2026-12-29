@@ -107,7 +107,7 @@ requires = ["whcode-app", "whcode-domain"]
 id = "whcode-gui"
 manifest = "crates/whcode-gui/Cargo.toml"
 owner = "front"
-requires = ["whcode-app", "whcode-domain"]
+requires = ["whcode-app", "whcode-domain", "whcode-platform"]
 
 [[crate]]
 id = "whcode-bin"

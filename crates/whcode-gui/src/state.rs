@@ -291,6 +291,14 @@ pub(crate) enum Message {
     Quit,
     /// 拖动主视图顶栏（T479；仅无边框窗口的拖动区触发）。
     WindowDrag,
+    /// 无边框窗口缩放带：开始拖动缩放（z.M.074／ADR-146 D2）。
+    WindowResizeStart(window::Direction),
+    /// 无边框窗口缩放带：释放（z.M.074／ADR-146 D2）。
+    WindowResizeEnd,
+    /// 标题栏右键：呼出系统窗口菜单（z.M.074／ADR-146 D4）。
+    WindowSystemMenu,
+    /// 窗口最大化状态回写（z.M.074／ADR-146 D5；`Resized` 查询 `is_maximized` 后送达）。
+    WindowMaximized(bool),
     /// 主视图顶栏的帮助提示展开／收起（T479）。
     AuxHelpToggle,
     /// 设置分屏窗格数（T443／FR-814；1—4）。
@@ -764,8 +772,10 @@ pub(crate) struct State {
     pub(crate) aux_view: Option<main_window::AuxView>,
     /// 主视图顶栏帮助提示是否展开（T479）。
     pub(crate) aux_help: bool,
-    /// 主视图顶栏配置（窗控风格由装配根注入；当前窗口有系统装饰，故不画自绘窗控）。
+    /// 主视图顶栏配置（窗控风格与圆角口径由平台层注入；z.M.074 起无边框窗口下画自绘窗控）。
     pub(crate) main_chrome: main_window::Chrome,
+    /// 主窗口当前是否最大化（z.M.074／ADR-146 D5；`Resized` 回写 `is_maximized`）。
+    pub(crate) window_maximized: bool,
     /// 侧栏是否收起（T479；收起后主区占满，顶栏左侧让出安全区）。
     pub(crate) sidebar_collapsed: bool,
     /// 侧栏期望宽度（px，z.M.072；默认 264，可拖拽调整；显示时按容器宽度夹紧）。
@@ -924,10 +934,11 @@ impl State {
             automation_source: None,
             automation_tasks: None,
             automation_status: None,
-            // T479：默认工作区视图；窗口保留系统装饰，故顶栏不画自绘窗控。
+            // T479：默认工作区视图；z.M.074 起窗控风格与圆角口径取自平台层（ADR-146 D1／D5）。
             aux_view: None,
             aux_help: false,
-            main_chrome: main_window::Chrome::desktop(main_window::WindowControls::System),
+            main_chrome: main_window::Chrome::desktop_for_platform(),
+            window_maximized: false,
             sidebar_collapsed: false,
             sidebar_width: SIDEBAR_MIN_WIDTH,
             side_pane_width: None,
@@ -1185,6 +1196,12 @@ impl State {
         if !self.sidebar_collapsed && conversation < AUTO_COLLAPSE_SIDEBAR_WIDTH {
             self.sidebar_collapsed = true;
         }
+    }
+
+    /// 回写主窗口最大化状态（z.M.074／ADR-146 D5）：同步内容圆角口径的输入。
+    pub(crate) fn set_window_maximized(&mut self, maximized: bool) {
+        self.window_maximized = maximized;
+        self.main_chrome.window_maximized = maximized;
     }
 
     /// 开始拖拽分隔条（z.M.072）：目标当前不可见时忽略；记下有效宽度作为基准。

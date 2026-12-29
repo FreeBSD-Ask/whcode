@@ -30,6 +30,9 @@ iced = { version = "0.14.0", default-features = false, features = [
 ] }
 whcode-app = { path = "../whcode-app" }
 whcode-domain = { path = "../whcode-domain" }
+# z.M.074／ADR-146 D1：无边框窗口的平台窗控风格、平台专属设置与内容圆角口径（NFR-101）。
+# 启用 `iced` feature 使平台层提供 window::Settings 的 platform_specific（NFR-102 特性隔离）。
+whcode-platform = { path = "../whcode-platform", features = ["iced"] }
 
 [lints]
 workspace = true

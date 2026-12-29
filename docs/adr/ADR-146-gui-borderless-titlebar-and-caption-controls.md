@@ -85,3 +85,14 @@
 | 矩阵 z.M.074 漂移 | `cargo test -p whcode-tests --test frontend_parity` | 失败即先更新 `z.M.074` 锚点 |
 | 文风或标准基线漂移 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style` 与 `standards-baseline` | 失败即复审 |
 | 新 ADR 失效条件 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- adr-limits` | 失败即阻断（新 ADR 须含“已知限制／失效条件”承载节） |
+
+## 7. 修订记录
+
+- **2026-12-29（实现期，用户批准）**：`platform_specific` 需要按平台构造 iced 的
+  `PlatformSpecific`（Windows 专属字段），而 GUI 不得写 `cfg`（NFR-101／`test_layering`）。
+  方案：`whcode-platform` 新增可选依赖 `iced_core`（`0.14.0`，Cargo feature `iced`，默认
+  关闭；NFR-102 特性隔离），导出 `window_platform_specific()`（Windows 下
+  `undecorated_shadow: true`、`corner_preference: Round`，其余平台返回 iced 默认）；
+  `whcode-gui` 增 `whcode-platform` 依赖并启用 `iced` feature（D1 已写 GUI 读取平台层
+  函数），`architecture.toml` 的 `whcode-gui` `requires` 同步加入 `whcode-platform`。
+  全部平台分支仍收敛于 `whcode-platform`。

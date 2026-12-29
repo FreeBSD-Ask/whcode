@@ -123,6 +123,8 @@
 !/artifacts/fieldtest3-2026-11-19.md
 # 工具链 Rust 化 clean／record-deps 迁移等价性证据（tasks.md T457／FR-828／ADR-107，G5-02）。
 !/artifacts/rust-toolchain-clean-record-deps-parity-2026-12-05.md
+# z.M.074／ADR-146：GUI 无边框标题栏与窗控的本地证据与真机四组合缺口登记。
+!/artifacts/gui-titlebar-evidence-2026-12-29.md
 # M0 退出报告是治理交付物（tasks.md T031、§12.2），必须随仓库版本化。
 
 # 工作区数据库与 WAL（运行时产物，不进版本库）

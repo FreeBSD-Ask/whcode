@@ -374,6 +374,15 @@ pub(crate) fn control_button_style(
 /// 卡片容器样式（ADR-102）：`card` 底 + 1px `border` + `xl` 圆角。
 /// 不用投影：whcode 的 elevation 在原生渲染里以边框＋底纹近似（预算中性）。
 pub(crate) fn card_style(theme: GuiTheme) -> container::Style {
+    card_style_radius(
+        theme,
+        f32::from(whcode_domain::theme_tokens::spec::RADIUS_XL),
+    )
+}
+
+/// 内容面板样式（z.M.074／ADR-146 D5）：与 [`card_style`] 同底同边，圆角按
+/// `main_window::content_corner_radius` 口径取值（Windows 11 最大化转直角）。
+pub(crate) fn card_style_radius(theme: GuiTheme, radius: f32) -> container::Style {
     let colors = control_colors(theme);
     container::Style {
         text_color: None,
@@ -381,7 +390,7 @@ pub(crate) fn card_style(theme: GuiTheme) -> container::Style {
         border: Border {
             color: colors.border,
             width: 1.0,
-            radius: iced::border::radius(f32::from(whcode_domain::theme_tokens::spec::RADIUS_XL)),
+            radius: iced::border::radius(radius),
         },
         shadow: Shadow::default(),
         snap: true,
