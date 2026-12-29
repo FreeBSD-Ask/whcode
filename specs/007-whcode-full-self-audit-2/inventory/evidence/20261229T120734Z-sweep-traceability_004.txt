@@ -1,0 +1,3 @@
+追溯统计：FR=230，任务=41，检查点=41；FR→任务缺 0，FR→验收缺 0，幻影 FR 0，幻影任务 0，已登记缺口 0
+证据态分布：present=0 wired=0 exercised=40 outcome-supported=0 missing=1 unobserved=0 not-applicable=0（ADR-046）
+追溯一致：无断链

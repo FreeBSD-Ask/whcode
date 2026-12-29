@@ -1,0 +1,1 @@
+LLVM 原生工具链门禁通过：Windows 构建链无 msvc 工具链通道与 GNU 构建工具（BSD 证据通道 2 项豁免）

@@ -44,6 +44,19 @@
 | CI（HEAD `23832c7d`／`0a03c16d`） | `23832c7d` 的 `platform-verification` 52512857649 被后续推送 `0a03c16d` 取消（concurrency）；`0a03c16d` 为并行会话 docs 提交，CI 另行触发 | `gh run view`（2026-12-29） |
 | `package-windows --verify`（SB-003） | 绿：包内含 `THIRD-PARTY-LICENSES.md`（2609 字节）；三条安装验证命令通过，库文件在临时工作区实际生成 | `artifacts/install-verify-windows-amd64.txt`；`local/dist-007/whcode-0.1.1-windows-amd64.zip` |
 
+### 2.2 最终门禁全量复跑（2026-12-29T12:07Z，HEAD `b4379b41`，含全部 SB-013—SB-017 与并行会话提交）
+
+27 项门禁全部 rc=0，证据 `inventory/evidence/20261229T120734Z-sweep-*.txt`：
+
+- `eol`（1491 跟踪文件，CRLF 0／BOM 0）、`docs-style`、`knowing-first`、`arch-check`（17 crate，0 豁免）、
+  `adr-limits`、`standards-baseline`、`workflows`、`check-actions`、`python-inventory`、
+  `toolchain-no-python`、`toolchain-llvm-only`、`frontend-budget`、`i18n-po --check`、`code-scanning`（0 open）。
+- `counts`／`traceability`：001（FR 230／任务 483／Check 555，missing 3）、004（41／missing 1）、005（12）、
+  006（12）、007（12／exercised 12）；全部“追溯一致：无断链”。
+- `ui-matrix check`：surfaces 149／capabilities 90／licenses 26。
+- `coherence --phase pre --spec 007`：total 54／satisfied 31／counterexample 0；`coherence --phase end --strict`：
+  total 54／satisfied 38／registered 0／unregistered 0／unknown 16。
+
 ### 2.1 覆盖率
 
 - **审计基线**（2026-12-29，HEAD `47482899`／`93496db8`）：`FAIL whcode-app: 28340/31650 行 = 89.54%`；
