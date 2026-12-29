@@ -1378,11 +1378,8 @@ mod tests {
             std::env::temp_dir().join(format!("whcode-tui-hook-async-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
-        // 慢 Hook：约 2 秒（Windows 用 ping，Unix 用 sleep）。
-        #[cfg(target_os = "windows")]
-        let slow = "ping -n 3 127.0.0.1 > NUL";
-        #[cfg(not(target_os = "windows"))]
-        let slow = "sleep 2";
+        // 慢 Hook：约 2—3 秒（平台延时命令由 whcode-platform 提供，不在本 crate 写 cfg）。
+        let slow = whcode_platform::process::sleep_command_text(3);
         std::fs::write(
             workspace.join(".whcode").join("hooks.json"),
             format!(r#"{{"hooks":[{{"id":"slow","event":"session_start","command":"{slow}"}}]}}"#),

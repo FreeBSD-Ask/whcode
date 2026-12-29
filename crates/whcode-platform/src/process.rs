@@ -150,6 +150,21 @@ pub fn sleep_command(seconds: u64) -> std::process::Command {
     }
 }
 
+/// 平台延时命令的 shell 文本（与 [`sleep_command`] 同源）：用于需要命令字符串的场景
+/// （如把延时命令写入 Hook 配置）。cfg 仍集中于本 crate（NFR-101）。
+#[must_use]
+pub fn sleep_command_text(seconds: u64) -> String {
+    let seconds = seconds.max(1);
+    #[cfg(target_os = "windows")]
+    {
+        format!("ping -n {seconds} 127.0.0.1 > NUL")
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        format!("sleep {seconds}")
+    }
+}
+
 /// 让即将启动的子进程成为**新进程组的组长**（FR-409、§10.2）。
 ///
 /// Unix 经 `std::os::unix::process::CommandExt::process_group(0)`（std 对 `setpgid(0, 0)`
