@@ -16,9 +16,6 @@ use whcode_domain::WhError;
 /// 表达式源码长度上限（声明式数据；防无界膨胀）。
 pub const MAX_MAP_SOURCE_CHARS: usize = 512;
 
-/// 档位取值长度上限（与 profile 的档位取值上限同口径）。
-pub const MAX_LEVEL_VALUE_CHARS: usize = 32;
-
 /// 词法／文法／求值错误统一转译（带字符偏移，便于定位声明问题）。
 fn map_error(message: impl Into<String>, offset: usize) -> WhError {
     WhError::invalid_state(format!(
