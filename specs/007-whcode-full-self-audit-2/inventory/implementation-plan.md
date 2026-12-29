@@ -121,3 +121,15 @@
   “MSVC 构建” → gnullvm、许可证补 `THIRD-PARTY-LICENSES.md`；“不发正式版本”改为 v0.1.0／v0.1.1 已发布。
 - `crates/whcode-app/src/greeting.rs:1`：z.M.096 → z.M.085。
 - **验收**：`docs-style`、`eol` 通过；`ui-matrix check`、`whcode4_parity` 不受影响（仅注释与文档）。
+
+## 15. SB-014／SB-015 用户文档命令面与视图口径（2026-12-29）
+
+- **SB-014**：`docs/guides/tui.md` 视图表改为六视图（1 会话／2 任务／3 上下文／4 事件／5 diff 预览／
+  6 对话），删去 `Spec 状态` 行与多处“七视图”表述；`docs/guides/tui-manual-smoke.md` 头部注记补
+  2026-12-29 复核、步骤 2 视图名列表改为现行六视图。依据 `crates/whcode-app/src/view_source.rs`
+  的 `VIEW_COUNT = 6` 与 `ViewId::ALL`。
+- **SB-015**：`docs/guides/cui-manual.md` §4 改为“命令面已退役”（`whcode spec` 与顶层 `status`
+  2026-12-19 删除，门禁逻辑仍在 `whcode-app::gates`），§5 删除 `runtime` 命令示例并注明 2026-12-18
+  退役，§9 已接线清单删去 status／runtime／spec 子命令并补“已退役”注记。依据
+  `whcode --cli --help` 实际命令树与 `crates/whcode-cui/src/cli.rs` 的 `Command` 枚举。
+- **验收**：`docs-style`、`eol` 通过。

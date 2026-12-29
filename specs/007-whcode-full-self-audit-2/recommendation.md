@@ -1,7 +1,7 @@
 # 建议书：WHCode 全仓自审与建议（007，第二轮，扩审 DuckDB／SQL）
 
 **日期**：2026-12-29 | **状态**：草案，待逐条批准 | **账本**：`specs/007-whcode-full-self-audit-2/`
-**建议编号**：`SB-001`—`SB-013`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
+**建议编号**：`SB-001`—`SB-015`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
 
 ## 0. 摘要
 
@@ -24,7 +24,7 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 5. **SB-005（P2）missing_docs 记录修正**：006 实施记录称 15／15 启用，实测 12／15；`whcode-mcp`、
    `whcode-store`、`whcode-tools` 未启用。
 
-建议书给出 13 条建议（SB-001—SB-013），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
+建议书给出 15 条建议（SB-001—SB-015），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
 `inventory/approvals.md` 与 `inventory/implementation-plan.md`）；另列明确不做 5 条。
 
 ## 1. 方法与证据
@@ -223,7 +223,30 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 - **代价与承担者**：文档维护者改四份文件的若干行；成本低。
 - **失效条件**：随包文档再次与发布事实矛盾时复审。
 - **回退**：`git revert` 该提交。
-- **状态**：已批准（2026-12-29）。
+- **状态**：已实施（2026-12-29，见 `inventory/implementation-plan.md` §14）。
+
+### SB-014（P1，文档）TUI 指南与人工冒烟协议改为六视图
+
+- **问题**：`docs/guides/tui.md` 仍按七视图描述（`5 Spec 状态`、`6 diff 预览`、`7 对话`，并多处写
+  “七视图”），`docs/guides/tui-manual-smoke.md` 步骤 2 仍列 Spec 状态；而 2026-12-19 Spec 视图退役后
+  `ViewId::ALL` 为六视图（1 会话／2 任务／3 上下文／4 事件／5 diff／6 对话）。
+- **证据**：F-019；`crates/whcode-app/src/view_source.rs:20—48`；`docs/guides/tui.md`。
+- **标准依据**：ISO/IEC/IEEE 26514（用户文档）、ISO/IEC/IEEE 15289。
+- **代价与承担者**：文档维护者改两份文件；成本低。
+- **失效条件**：视图集合再次变化时复审。
+- **回退**：`git revert` 该提交。
+- **状态**：已实施（2026-12-29）。
+
+### SB-015（P1，文档）CUI 手册删除已退役的 spec 与 runtime 命令
+
+- **问题**：`docs/guides/cui-manual.md` §4／§5／§9 仍列出 `whcode spec ...`、`whcode runtime ...` 与
+  顶层 `status`；实际 `whcode --cli --help` 已无这些命令（ADR-131 于 2026-12-18／12-19 退役）。
+- **证据**：F-020；`whcode --cli --help`；`crates/whcode-cui/src/cli.rs:40—155`。
+- **标准依据**：ISO/IEC/IEEE 26514（用户文档）、ISO/IEC/IEEE 15289。
+- **代价与承担者**：文档维护者改 `cui-manual.md` 三节；成本低。
+- **失效条件**：命令面再次变化时复审。
+- **回退**：`git revert` 该提交。
+- **状态**：已实施（2026-12-29）。
 
 ## 3. 明确不做
 

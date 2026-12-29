@@ -58,32 +58,24 @@ whcode task retry --task T-1       # 仅 failed/aborted/interrupted 可重试
 whcode task abort --task T-1       # 终态与 unknown 不可中止（FR-410）
 ```
 
-## 4. SDD 门禁
+## 4. SDD 门禁（命令面已退役）
 
-```bash
-whcode spec status --session S-1    # 阶段（状态机：Constitution→Specify→Clarify→
-                                    # Plan→Tasks→Analyze→Implement→Checklist→Converge）
-whcode spec next --session S-1
-whcode spec analyze --session S-1   # 五类缺陷（遗漏/孤儿/无效引用/循环依赖/覆盖不足）
-whcode spec converge --session S-1  # 验收四态 + 差异报告
-whcode spec force-advance --session S-1 --to plan --reason "理由"   # reason 必填
-```
+**命令面已退役（2026-12-19，ADR-131／TB-22 第七批）**：`whcode spec` 子命令与顶层
+`whcode status` 已删除，`whcode --cli --help` 不再列出。阶段门禁逻辑仍在
+`whcode-app::gates`（FR-307／FR-308：高优先级澄清未解决时 Plan 被拒、Analyze 未通过时
+Implement 被拒），阶段与验收状态经会话事件与状态读取；旧脚本调用 `whcode spec ...`
+得到用法错误（退出码 `2`）。
 
-高优先级澄清未解决时 Plan 被拒；Analyze 未通过时 Implement 被拒（FR-307）——
-仅提示词要求不构成门禁（FR-308）。
-
-## 5. 上下文与运行时
+## 5. 上下文
 
 ```bash
 whcode context budget --session S-1 [--budget N]   # 预算/来源/截断原因/游标（FR-105/108）
-whcode runtime list --json                         # 运行时清单（与 GET /api/runtimes 同形）
 ```
 
 - `context budget` 缺省预算取展示默认口径；**会话不存在返回 `60`（not_found）**，
   不把“会话不存在”伪装成空预算；JSON 含 `schema_version`、预算、来源、截断原因与游标。
-- `runtime list` 只读声明清单（`schema_version`/`wired`/`runtimes`），不触库、不启用运行时。
-  `runtime status/enable/disable/install` 属 M8 装配开关，返回 `55` + `not_supported`
-  （`details.surface_id`、`state`、`milestone`）。
+- `whcode runtime` 命令面已退役（2026-12-18，ADR-131／TB-22 第六批）：`runtime list` 与
+  `runtime status/enable/disable/install` 均已删除；运行时声明清单与执行引擎保留在库层。
 
 ## 6. 事件
 
@@ -118,12 +110,13 @@ whcode doctor [--json]              # 环境与配置自检
 
 已接线（真实执行，退出码见 §1；**当前无“已声明未接线”命令**）：
 `session new/list/search/show/switch/share/fork/restore/rewind/plan/rename/archive/delete`、
-`status`、`task list/show/retry/abort`、`events list/show/export`（json/jsonl）、
-`context budget`、`runtime list/status/enable/disable/install`、
-`spec status/next/validate/analyze/converge/force-advance`、
+`task list/show/retry/abort`、`events list/show/export`（json/jsonl）、
+`context budget`、
 `db stats/check/purge/compact/checkpoint/restore/archive/explain`、
 `font install/status/uninstall`、`webhook status/deliver`、`llm run`／`llm cancel`、
 `subagent models [--reset]`、`remote projects`、`sdk serve`／`acp serve`（机器面）、`serve`／`doctor`（由主入口处理）。
+已退役（ADR-131）：顶层 `status`、`spec status/next/validate/analyze/converge/force-advance`
+（2026-12-19，TB-22 第七批）与 `runtime list/status/enable/disable/install`（2026-12-18，TB-22 第六批）。
 `llm run`／`cancel` 的真实 HTTP 仅在启用 `http` feature 的构建中装配，关闭时返回
 `not_supported`；四端均已接线（T162—T167＋ADR-056），不再有“TUI／GUI 仍为 Reserved”
 的保留面。`llm run --thinking-level <档位>`（T469／FR-839）选择思考档位：缺省用模型

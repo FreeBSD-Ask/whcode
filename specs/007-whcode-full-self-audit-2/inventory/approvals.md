@@ -1,6 +1,6 @@
 # 007 建议批准与实施记录
 
-**建立**：2026-12-29 | **状态**：SB-001—SB-012 全部批准（2026-12-29），实施进行中
+**建立**：2026-12-29 | **状态**：SB-001—SB-015 全部批准（2026-12-29），全部实施
 
 ## 1. 批准总表
 
@@ -19,6 +19,8 @@
 | SB-011 | 已批准 | 2026-12-29 | 验证链统一 `--skip extreme_scale` |
 | SB-012 | 已批准 | 2026-12-29 | 补测试把 whcode-app 覆盖率拉回 ≥90% |
 | SB-013 | 已批准 | 2026-12-29 | 修复发布事实矛盾第二批（release-checklist／002 spec／compatibility.md／greeting 注释） |
+| SB-014 | 已批准 | 2026-12-29 | TUI 指南与人工冒烟协议改为六视图 |
+| SB-015 | 已批准 | 2026-12-29 | CUI 手册删除已退役的 spec 与 runtime 命令 |
 
 批准方式：AskUserQuestion 逐条多选（2026-12-29）；SB-004 的清理范围选“连 target 一并清理”；
 SB-012 为审计后期新增建议，同轮单独批准；SB-013 为“继续”轮新增建议，单独批准。
@@ -58,5 +60,12 @@ SB-012 为审计后期新增建议，同轮单独批准；SB-013 为“继续”
 - **SB-012（2026-12-29）**：新增 9 个测试（`llm.rs` 4 个、`commands.rs` 1 个、`preimage.rs` 3 个、
   `panels.rs` 1 个），`coverage` 复跑 `OK whcode-app 28708/31878 = 90.06%`、
   `OK whcode-store 13669/15090 = 90.58%`。
+- **SB-013（2026-12-29）**：`docs/guides/release-checklist.md`、`specs/002-add-real-llm-provider/spec.md`、
+  `docs/matrices/compatibility.md`、`crates/whcode-app/src/greeting.rs` 四处按发布事实修正
+  （详见 `implementation-plan.md` §14）；`docs-style`、`eol`、`ui-matrix check`、`standards-baseline` 通过。
+- **SB-014（2026-12-29）**：`docs/guides/tui.md`（视图表与“七视图”表述改为六视图，删 Spec 状态行）与
+  `docs/guides/tui-manual-smoke.md`（步骤 2 视图名列表与七视图表述）修正。
+- **SB-015（2026-12-29）**：`docs/guides/cui-manual.md` §4 改为“命令面已退役”，§5 删除 runtime 命令示例，
+  §9 已接线清单删去 status／runtime／spec 子命令并补“已退役”注记。
 - 并行会话记录：审计与实施期间另一会话提交了 `93496db8`（z.M.079）、`8d63cfdc`（z.M.085）并合并了
   PR #31；本批以 `git commit --only` 只提交 007 相关路径，未带入他人改动。
