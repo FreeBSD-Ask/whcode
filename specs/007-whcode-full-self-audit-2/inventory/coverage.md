@@ -40,7 +40,7 @@
 | CI（HEAD `2e8bdad6`） | `platform-verification` 52479854682 success（docs-only 推送，平台矩阵 skipped）；`codeql` 52479854597 success | `gh run view`（2026-12-29） |
 | CI（HEAD `1c59a865`） | 红：`platform-verification` 52491324680 failure——品牌契约测试报 greeting.rs:4 与 error_banner.rs:3（F-021／SB-016）；`codeql` 52491324424 success | `gh run view 52491324680`（2026-12-29） |
 | CI（HEAD `9190c4ab`） | `platform-verification` 52505452861 success（docs-only，平台矩阵 skipped）；`codeql` 52479854597 同类 success | `gh run view`（2026-12-29） |
-| CI（HEAD `ed04115b`，SB-016 修复） | `codeql` 52510267647 success；`platform-verification` 52510267481：`contract-tests`／`platform-windows`／`platform-windows-arm64`／`platform-openbsd`／`platform-dragonfly`／`measurements`／`supply-chain` success，`platform-freebsd` 运行中 | `gh run view 52510267481`（2026-12-29） |
+| CI（HEAD `ed04115b`，SB-016 修复） | `codeql` 52510267647 success；`platform-verification` 52510267481 全部 job success（`contract-tests`／`platform-windows`／`platform-windows-arm64`／`platform-freebsd`／`platform-openbsd`／`platform-dragonfly`／`measurements`／`supply-chain`），run 结论 cancelled（被后续推送 `0a03c16d` 并发取消） | `gh run view 52510267481`（2026-12-29） |
 | CI（HEAD `23832c7d`／`0a03c16d`） | `23832c7d` 的 `platform-verification` 52512857649 被后续推送 `0a03c16d` 取消（concurrency）；`0a03c16d` 为并行会话 docs 提交，CI 另行触发 | `gh run view`（2026-12-29） |
 | `package-windows --verify`（SB-003） | 绿：包内含 `THIRD-PARTY-LICENSES.md`（2609 字节）；三条安装验证命令通过，库文件在临时工作区实际生成 | `artifacts/install-verify-windows-amd64.txt`；`local/dist-007/whcode-0.1.1-windows-amd64.zip` |
 
