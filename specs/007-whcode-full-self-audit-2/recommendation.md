@@ -1,7 +1,7 @@
 # 建议书：WHCode 全仓自审与建议（007，第二轮，扩审 DuckDB／SQL）
 
 **日期**：2026-12-29 | **状态**：草案，待逐条批准 | **账本**：`specs/007-whcode-full-self-audit-2/`
-**建议编号**：`SB-001`—`SB-016`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
+**建议编号**：`SB-001`—`SB-017`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
 
 ## 0. 摘要
 
@@ -24,7 +24,7 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 5. **SB-005（P2）missing_docs 记录修正**：006 实施记录称 15／15 启用，实测 12／15；`whcode-mcp`、
    `whcode-store`、`whcode-tools` 未启用。
 
-建议书给出 16 条建议（SB-001—SB-016），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
+建议书给出 17 条建议（SB-001—SB-017），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
 `inventory/approvals.md` 与 `inventory/implementation-plan.md`）；另列明确不做 5 条。
 
 ## 1. 方法与证据
@@ -258,6 +258,20 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 - **标准依据**：AGENTS.md §8（净室实现，不复制上游品牌）、006 SA-001 口径（改为“上游”）。
 - **代价与承担者**：`whcode-app` 维护者改两行注释；成本极低。
 - **失效条件**：品牌契约测试再次变红时复审。
+- **回退**：`git revert` 该提交。
+- **状态**：已实施（2026-12-29）。
+
+### SB-017（P1，文档）修正矩阵索引与运行时清单
+
+- **问题**：`docs/matrices/README.md` 把 `feature-parity.md` 与 `runtime-inventory.md` 标为“未产出”
+  （两者均已产出，且目录下还有 `compatibility.md`／`ui-difference-licenses.md`／`zcode4-ui-parity.md`／
+  `ui-surface-registry.toml`／`perf-baseline-pr.json` 未列）；`runtime-inventory.md` 头部仍为 0.1.0
+  （2026-10-24），仍写 CUI `runtime list` 与 Web `/api/runtimes`（2026-12-18 退役），许可证表
+  arrow 写 60.0.0 而 `Cargo.lock` 为 60.2.0。
+- **证据**：F-022；`docs/matrices/README.md:11—12`；`docs/matrices/runtime-inventory.md:3、17—20、38`。
+- **标准依据**：ISO/IEC/IEEE 15289、ISO/IEC/IEEE 26514。
+- **代价与承担者**：文档维护者改两份文档；成本低。
+- **失效条件**：矩阵文件增删或命令面变化时复审。
 - **回退**：`git revert` 该提交。
 - **状态**：已实施（2026-12-29）。
 

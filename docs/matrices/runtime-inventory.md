@@ -1,6 +1,6 @@
 # 运行时能力清单（T120、§12.2）
 
-**版本**：`0.1.0`（M9 首版） | **更新**：2026-10-24 | 依据：FR-701—710、D-07—D-09、R-10
+**版本**：`0.1.1`（2026-12-29 复核；M9 首版 2026-10-24） | **更新**：2026-12-29 | 依据：FR-701—710、D-07—D-09、R-10
 
 ## 1. 运行时能力（M8/T100—T114 范围；当前状态）
 
@@ -15,10 +15,10 @@
 **未安装即不可用**（`enabled=false` 不被工具注册表加载，FR-704）。
 
 **默认启用策略**（P5.6／FR-784／ADR-024 修订 2026-11-15）：四项全部**默认关闭**，
-`doctor`／CUI `runtime list`／Web `/api/runtimes` 输出 `default_enabled` 与
-`enable_requirement`（为什么关、怎么打开）：js＝引擎不交付（ADR-024 决策 1）；
-python＝装解释器并 opt-in；gitbash＝payload 四重校验；bsdshell＝M7 延后。
-改默认值必须修订 ADR-024 并同批更新守卫测试。
+`doctor` 输出 `default_enabled` 与 `enable_requirement`（为什么关、怎么打开）：js＝引擎不交付
+（ADR-024 决策 1）；python＝装解释器并 opt-in；gitbash＝payload 四重校验；bsdshell＝M7 延后。
+CUI `runtime` 子命令与 Web `/api/runtimes` 已于 2026-12-18 退役（ADR-131），运行时声明清单、
+执行引擎与 `runtime_state` 表保留在库层。改默认值必须修订 ADR-024 并同批更新守卫测试。
 
 ## 2. payload 校验（FR-703、D-07）
 
@@ -35,7 +35,7 @@ python＝装解释器并 opt-in；gitbash＝payload 四重校验；bsdshell＝M7
 | Rust 1.101.0 工具链 | Apache-2.0/MIT |
 | clap / serde / thiserror / ratatui / crossterm | Apache-2.0/MIT（Cargo.lock 版本锁定） |
 | duckdb 1.20001.0 / libduckdb-sys 1.20001.0 | MIT（`cargo metadata` 核实） |
-| arrow 60.0.0 | Apache-2.0（`duckdb` 传递依赖，静态链入 `whcode.exe`） |
+| arrow 60.2.0 | Apache-2.0（`duckdb` 传递依赖，静态链入 `whcode.exe`） |
 
 **未捆绑**：任何运行时 payload（js/python/gitbash）——安装时须核对其上游许可证
 并登记到本清单（T102/T120 收口）。

@@ -15,3 +15,4 @@ SB-013	P1	文档	修复发布事实矛盾第二批（发布检查表／002 spec�
 SB-014	P1	文档	TUI 指南与人工冒烟协议改为六视图	F-019	文档维护者；改 tui.md 与 tui-manual-smoke.md	视图集合再次变化时	git revert 该提交	已批准（2026-12-29）
 SB-015	P1	文档	CUI 手册删除已退役的 spec 与 runtime 命令	F-020	文档维护者；改 cui-manual.md	命令面再次变化时	git revert 该提交	已批准（2026-12-29）
 SB-016	P0	缺陷修复	修复两处上游产品名字面量（greeting.rs／error_banner.rs）	F-021	whcode-app 维护者；改两行注释	品牌契约测试再次变红时	git revert 该提交	已批准（2026-12-29）
+SB-017	P1	文档	修正矩阵索引与运行时清单（README／runtime-inventory）	F-022	文档维护者；改两份文档	矩阵文件增删或命令面变化时	git revert 该提交	已批准（2026-12-29）

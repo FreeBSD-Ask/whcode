@@ -145,3 +145,13 @@
 - 验证：`cargo test --locked -p whcode-tests --test source_no_legacy_brand` 通过（本机工具链损坏期间
   以 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnullvm` 复跑，同为 1.101.0）；`code-scanning`
   0 open；提交推送后 CI 复核。
+
+## 17. SB-017 矩阵索引与运行时清单（2026-12-29）
+
+- `docs/matrices/README.md`：状态表把 `feature-parity.md` 与 `runtime-inventory.md` 由“未产出”改为
+  已产出，补列 `compatibility.md`／`ui-difference-licenses.md`／`zcode4-ui-parity.md`／
+  `ui-surface-registry.toml`／`perf-baseline-pr.json`。
+- `docs/matrices/runtime-inventory.md`：头部版本改 0.1.1（2026-12-29 复核）；CUI `runtime list` 与
+  Web `/api/runtimes` 引用改为 2026-12-18 退役说明（ADR-131）；许可证表 arrow 60.0.0→60.2.0
+  （Cargo.lock 实测）。
+- **验收**：`docs-style`、`eol` 通过。
