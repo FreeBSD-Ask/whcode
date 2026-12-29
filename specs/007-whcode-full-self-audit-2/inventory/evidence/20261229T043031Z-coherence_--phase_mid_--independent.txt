@@ -1,0 +1,3 @@
+coherence mid: total=54 satisfied=37 counterexample=0 registered=0 unregistered=0 unknown=6 skipped=11 worktree_dirty=True head=47482899
+independent: paths=2 disagreements=0
+report: artifacts\coherence\run-mid-20261229T043412Z.json

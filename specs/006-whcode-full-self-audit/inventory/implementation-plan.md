@@ -154,6 +154,11 @@
   在 lib.rs 加 `#![warn(missing_docs)]`；gui 仅 2 处（`ModelEditor`／`RunOptions`）补文档后启用。
   修复并行会话 `2d67a2b1` 引入的 `whcode-gui` 编译失败（events.rs 显式 auto-deref 一处）。
   15／15 个 lib crate 全部启用。
+  **更正（2026-12-29，007 自审 F-007／SB-005）**：复核 `crates/*/src/lib.rs` 时仅 12／15 含
+  `#![warn(missing_docs)]`——`whcode-mcp`、`whcode-store`、`whcode-tools` 三个 lib.rs 并无该 lint
+  （批次一所述“补齐 10 处文档后加同一 lint”未在提交树生效）。当日实测三 crate 的
+  `cargo rustc --lib -- -W missing_docs` 均为 0 告警，已补 `#![warn(missing_docs)]`，复核后
+  15／15 全部启用。
 
 ## 6. SA-013 未完成 Check 收敛
 

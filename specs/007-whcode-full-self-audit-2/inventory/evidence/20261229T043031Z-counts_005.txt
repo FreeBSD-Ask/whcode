@@ -1,0 +1,2 @@
+actual: FR=230 tasks=12 checks=12
+evidence states: present=2 wired=0 exercised=10 outcome-supported=0 missing=0 unobserved=0 not-applicable=0

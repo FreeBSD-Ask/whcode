@@ -2136,4 +2136,33 @@ mod tests {
             other => panic!("应为 Todos：{other:?}"),
         }
     }
+
+    /// 默认执行器：只实现 `execute`，其余方法走 trait 默认实现（未装配的端必须显式不支持）。
+    struct MinimalExecutor;
+
+    impl CommandExecutor for MinimalExecutor {
+        fn execute(&self, _command: FrontendCommand) -> Result<CommandOutcome, WhError> {
+            Err(WhError::invalid_state("测试执行器不处理命令"))
+        }
+    }
+
+    #[test]
+    fn default_executor_methods_fail_closed_without_assembly() {
+        let executor = MinimalExecutor;
+        for err in [
+            executor.permission_mode("S-1").expect_err("权限模式未装配"),
+            executor.verify_goal("S-1").expect_err("目标验证未装配"),
+            executor
+                .edit_replace("S-1", 1, false)
+                .expect_err("编辑重置未装配"),
+            executor.workspace_status().expect_err("工作区状态未装配"),
+            executor
+                .git_stage(&["a.rs".to_string()], true)
+                .expect_err("Git 暂存未装配"),
+            executor.git_commit("msg").expect_err("Git 提交未装配"),
+        ] {
+            assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
+            assert!(err.message.contains("未装配"), "{err}");
+        }
+    }
 }

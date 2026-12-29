@@ -63,12 +63,19 @@ pub fn payload_triple(target: &str) -> &str {
 pub const AMD64_TARGETS: [&str; 1] = ["x86_64-pc-windows-gnullvm"];
 
 /// 随包文档（仓库相对路径 → 包内文件名；兼容矩阵必须随包，Check 118）。
-pub const DOC_FILES: [(&str, &str); 5] = [
+///
+/// 第三方许可（`THIRD-PARTY-LICENSES.md`）随包：发布包分发 `duckdb.dll`（MIT）等第三方组件，
+/// 许可要求随附版权声明与许可原文（SB-003，2026-12-29）。
+pub const DOC_FILES: [(&str, &str); 6] = [
     ("README.md", "README.md"),
     ("LICENSE", "LICENSE"),
     ("CHANGELOG.md", "CHANGELOG.md"),
     ("docs/matrices/compatibility.md", "compatibility.md"),
     ("docs/matrices/platform-matrix.md", "platform-matrix.md"),
+    (
+        "docs/guides/third-party-licenses.md",
+        "THIRD-PARTY-LICENSES.md",
+    ),
 ];
 
 /// 内置字体许可（可执行文件内嵌 OFL 子集，按许可随包附版权声明与许可原文）。

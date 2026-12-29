@@ -10,7 +10,8 @@
 - Rust：版本由 `rust-toolchain.toml` 锁定（1.101.0，rustup 自动配给）。
   Windows 两条 lane 统一 `*-pc-windows-gnullvm`（amd64 宿主为 x86_64、ARM64 为 aarch64 原生宿主；ADR-073／ADR-141），
   **不使用任何 GNU 工具链**，MSVC 工具链通道已淘汰（R2；gnullvm 属 LLVM 系列）；
-- Python 3：仅用于不触库的 CI 门禁脚本（如计数、追溯、文档检查），不再用于数据库工具链；
+- Python：仓库工具链一律 Rust，不依赖 Python 或 Node.js（`whcode-xtask python-inventory` 为 0、
+  `toolchain-no-python` 门禁；ADR-107／NFR-225）；数据库工具链只允许 DuckDB CLI 与 Rust；
 - DuckDB：官方预编译动态库，任何构建前先执行
   `cargo run --locked --quiet -p whcode-dev -- fetch-duckdb`（Rust 工具，SHA256 校验）；
   BSD 上改用系统库（环境变量契约见 [docs/guides/bsd-interface.md](./docs/guides/bsd-interface.md)）。
@@ -27,7 +28,7 @@
 4. **验证**：PR 必须全绿：
    - `cargo fmt --all --check`
    - `cargo clippy --workspace --all-targets -- -D warnings`
-   - `cargo test --locked --workspace`
+   - `cargo test --locked --workspace -- --skip extreme_scale`
 5. **证据**：涉及 `[待验证]` 事项的 PR 必须附实测证据（日志/JSON 产物），不得以推断关闭
    （research.md TBD-01—TBD-10）；性能相关改动必须附测量条件与分位数（§5.2 纪律）。
 

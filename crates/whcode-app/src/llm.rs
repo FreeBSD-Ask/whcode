@@ -2000,4 +2000,84 @@ mod tests {
         let err = local_usage_snapshot(&DefaultPolicy, &weak, &conn).expect_err("需读能力");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
     }
+
+    #[test]
+    fn registry_accessors_expose_declared_profiles() {
+        let registry = registry("p");
+        assert_eq!(registry.profile_names(), vec!["p".to_string()]);
+        assert_eq!(registry.profiles().len(), 1);
+        assert_eq!(registry.profiles()[0].name, "p");
+    }
+
+    #[test]
+    fn registry_rejects_invalid_json_oversized_count_and_empty_name() {
+        let invalid = ProviderRegistry::from_json("{not-json").expect_err("非法 JSON");
+        assert_eq!(invalid.code, ErrorCode::InvalidState);
+        assert!(invalid.message.contains("JSON"), "{invalid}");
+
+        let too_many: Vec<ProviderProfile> = (0..=MAX_PROFILES)
+            .map(|index| profile(&format!("p{index}")))
+            .collect();
+        let err = ProviderRegistry::from_profiles(too_many).expect_err("超过上限");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("上限"), "{err}");
+
+        let empty_name = ProviderRegistry::from_profiles(vec![profile("  ")]).expect_err("空名");
+        assert_eq!(empty_name.code, ErrorCode::InvalidState);
+        assert!(empty_name.message.contains("name"), "{empty_name}");
+    }
+
+    #[test]
+    fn load_missing_profile_file_is_actionable() {
+        let dir = temp_dir("missing");
+        let path = dir.join("does-not-exist.json");
+        let err = ProviderRegistry::load(&path).expect_err("缺失文件必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("不可读"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn credential_paths_must_be_absolute_outside_workspace_without_parent_dir() {
+        let workspace = temp_dir("cred-workspace");
+        let outside = temp_dir("cred-outside");
+        let with_file = |path: &Path| {
+            let mut entry = profile("p");
+            entry.auth = AuthScheme::Bearer {
+                credential: whcode_llm::http::profile::CredentialRef::File(path.to_path_buf()),
+            };
+            entry
+        };
+        let build =
+            |path: &Path| ProviderRegistry::from_profiles(vec![with_file(path)]).expect("注册表");
+
+        let relative = build(Path::new("secret.key"));
+        let err = relative
+            .validate_credential_paths(&workspace)
+            .expect_err("相对路径必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("绝对路径"), "{err}");
+
+        let parent = workspace.join("..").join("secret.key");
+        let err = build(&parent)
+            .validate_credential_paths(&workspace)
+            .expect_err("含 .. 必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains(".."), "{err}");
+
+        let inside = workspace.join("secret.key");
+        let err = build(&inside)
+            .validate_credential_paths(&workspace)
+            .expect_err("工作区内路径必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("工作区内"), "{err}");
+
+        let valid = outside.join("secret.key");
+        build(&valid)
+            .validate_credential_paths(&workspace)
+            .expect("仓库外绝对路径应通过");
+
+        let _ = std::fs::remove_dir_all(&workspace);
+        let _ = std::fs::remove_dir_all(&outside);
+    }
 }

@@ -1,0 +1,1 @@
+adr-limits: OK（新 ADR 84 份合规，存量豁免 63 份）

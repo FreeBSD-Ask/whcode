@@ -1,0 +1,27 @@
+   Compiling whcode-domain v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-domain)
+   Compiling whcode-platform v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-platform)
+   Compiling whcode-llm v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-llm)
+   Compiling whcode-speckit v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-speckit)
+   Compiling whcode-runtime v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-runtime)
+   Compiling whcode-store v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-store)
+   Compiling whcode-mcp v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-mcp)
+   Compiling whcode-tools v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tools)
+   Compiling whcode-app v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-app)
+   Compiling whcode-web v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-web)
+   Compiling whcode-cui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-cui)
+   Compiling whcode-tui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tui)
+   Compiling whcode-gui v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-gui)
+   Compiling whcode-tests v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 51.40s
+     Running contract\test_layout.rs (target\debug\build\whcode-tests/f73dc978ff447b95\out\layout-f73dc978ff447b95.exe)
+
+running 6 tests
+test docs_dir_uses_registered_kinds ... ok
+test crates_follow_naming_convention ... ok
+test specs_follow_change_id_naming ... ok
+test local_dirs_do_not_host_commitable_sources ... ok
+test tests_dir_uses_six_categories ... ok
+test top_level_entries_follow_layout ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

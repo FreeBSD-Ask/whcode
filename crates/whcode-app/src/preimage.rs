@@ -354,6 +354,77 @@ mod tests {
     }
 
     #[test]
+    fn list_requires_existing_session_and_returns_rows() {
+        let conn = migrated();
+        create_session_with_id(&conn, "S-L", "清单", "active", 1_000).expect("创建");
+        record_after_success(
+            &conn,
+            "S-L",
+            "TX-L",
+            "doc.md",
+            PreimageCapture::Content {
+                size: 4,
+                text: "v\n".to_string(),
+            },
+        )
+        .expect("登记");
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("preimage-test");
+        let rows = list(&conn, &policy, &actor, "S-L", 10).expect("清单");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].path, "doc.md");
+
+        let err = list(&conn, &policy, &actor, "S-无", 10).expect_err("会话不存在");
+        assert_eq!(err.code, ErrorCode::NotFound);
+
+        let weak = crate::authz::Actor::new("weak", []);
+        let err = list(&conn, &policy, &weak, "S-L", 10).expect_err("需读权限");
+        assert_eq!(err.code, ErrorCode::PermissionDenied);
+    }
+
+    #[test]
+    fn capture_rejects_non_regular_file_and_records_skipped_reason() {
+        let dir = workspace("non-regular");
+        std::fs::create_dir_all(dir.join("sub")).expect("子目录");
+        let err = capture(&dir, "sub").expect_err("目录不是常规文件");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        assert!(err.message.contains("常规文件"), "{err}");
+
+        let conn = migrated();
+        create_session_with_id(&conn, "S-K", "跳过", "active", 1_000).expect("创建");
+        record_after_success(
+            &conn,
+            "S-K",
+            "TX-K",
+            "big.bin",
+            PreimageCapture::Skipped {
+                size: 99,
+                reason: "too_large",
+            },
+        )
+        .expect("跳过登记");
+        let rows = whcode_store::preimage::by_exec(&conn, "S-K", "TX-K").expect("按执行读");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].skipped_reason.as_deref(), Some("too_large"));
+        assert!(rows[0].content.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preview_and_restore_reject_missing_session() {
+        let conn = migrated();
+        let policy = DefaultPolicy;
+        let actor = actor_with_all_capabilities("preimage-test");
+        let dir = workspace("missing-session");
+
+        let err = preview(&conn, &policy, &actor, "S-无", "TX-1").expect_err("会话不存在");
+        assert_eq!(err.code, ErrorCode::NotFound);
+        let err = restore(&conn, &policy, &actor, "S-无", &dir, "TX-1").expect_err("会话不存在");
+        assert_eq!(err.code, ErrorCode::NotFound);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn restore_writes_back_and_removes_absent_with_audit() {
         let conn = migrated();
         create_session_with_id(&conn, "S-R", "恢复", "active", 1_000).expect("创建");

@@ -1,0 +1,54 @@
+# 007 建议批准与实施记录
+
+**建立**：2026-12-29 | **状态**：SB-001—SB-012 全部批准（2026-12-29），实施进行中
+
+## 1. 批准总表
+
+| 编号 | 状态 | 批准日期 | 摘要 |
+|---|---|---|---|
+| SB-001 | 已批准 | 2026-12-29 | 文档事实一致性三处（CONTRIBUTING／SECURITY／README） |
+| SB-002 | 已批准 | 2026-12-29 | CHANGELOG 补齐未记录提交并立“提交即记录”约定 |
+| SB-003 | 已批准 | 2026-12-29 | DuckDB MIT 许可随发布包与仓库分发 |
+| SB-004 | 已批准 | 2026-12-29 | 清理 target 与旧版 DuckDB 载荷缓存（范围：连 target 一并清理） |
+| SB-005 | 已批准 | 2026-12-29 | missing_docs 补齐 mcp／store／tools 并修正 006 记录 |
+| SB-006 | 已批准 | 2026-12-29 | 台账工具生产区边界修正 |
+| SB-007 | 已批准 | 2026-12-29 | 并行会话工作树纪律写入协议 |
+| SB-008 | 已批准 | 2026-12-29 | prompt_snapshot 措辞与 VARIANT 对齐 |
+| SB-009 | 已批准 | 2026-12-29 | 合并 Dependabot PR #31 |
+| SB-010 | 已批准 | 2026-12-29 | 标准基线头注核验日期同步 |
+| SB-011 | 已批准 | 2026-12-29 | 验证链统一 `--skip extreme_scale` |
+| SB-012 | 已批准 | 2026-12-29 | 补测试把 whcode-app 覆盖率拉回 ≥90% |
+
+批准方式：AskUserQuestion 逐条多选（2026-12-29）；SB-004 的清理范围选“连 target 一并清理”；
+SB-012 为审计后期新增建议，同轮单独批准。
+
+## 2. 实施记录
+
+- **SB-001（2026-12-29）**：`CONTRIBUTING.md` §1 删去 Python 3 旧句、改为 Rust-only 口径；
+  `SECURITY.md` 影响版本改为已发布口径；`README.md`／`README.en.md` 0.1.1 状态改为正式发布。
+  `whcode-xtask docs-style`、`eol` 通过。
+- **SB-002（2026-12-29）**：`CHANGELOG.md` `[Unreleased]` 新增“007 全仓自审”与“004 四端对齐续批
+  （2026-12-28—29，SB-002 补记）”两条；`AGENTS.md` §9 第 4 条补“提交即记录”。
+- **SB-003（2026-12-29）**：新增 `docs/guides/third-party-licenses.md`（DuckDB MIT 原文＋字体 OFL＋
+  根证书 MPL-2.0）；`package_windows.rs` 的 `DOC_FILES` 5→6（`THIRD-PARTY-LICENSES.md`）；
+  `README.md` 许可节与 `docs/guides/README.md` 索引同步。
+- **SB-004（2026-12-29）**：删除 `vendor/duckdb/2.0.0/`（229 MB）与 `.cache` 旧归档
+  `fts-windows_amd64-2.0.0.duckdb_extension.gz`、`libduckdb-windows-amd64.zip`；`target/` 清理见
+  提交后的 `whcode-xtask clean --scope target --apply --record` 记录（`artifacts/clean-run-*.json`）。
+- **SB-005（2026-12-29）**：`whcode-mcp`／`whcode-store`／`whcode-tools` 的 `lib.rs` 补
+  `#![warn(missing_docs)]`（实测三 crate `-W missing_docs` 为 0）；006 实施记录补“更正（2026-12-29）”。
+- **SB-006（2026-12-29）**：`audit_ledger.rs` 新增 `is_test_file`（含 `_tests.rs`），重新生成台账
+  （1473 行；`prod_expect 74`、`prod_panic 0`、`prod_box_leak 0`）。
+- **SB-007（2026-12-29）**：`docs/guides/parallel-session-protocol.md` §3 增“工作树红与提交树红分列”，
+  §5 修订记录追加。
+- **SB-008（2026-12-29）**：`crates/whcode-store/src/prompt_snapshot.rs` 模块与字段文档改为 VARIANT 口径。
+- **SB-009（2026-12-29）**：`gh pr merge 31 --squash --delete-branch` → main `6cf55d8f`
+  （tar 0.4.47、xcap 0.10.2）。
+- **SB-010（2026-12-29）**：`docs/guides/standards-baseline.md` 表头改为“2026-11-14 核验；2026-12-29 全表复核”。
+- **SB-011（2026-12-29）**：`AGENTS.md`／`README.md`／`README.en.md`／`CONTRIBUTING.md` 的
+  `cargo test --locked --workspace` 统一补 `-- --skip extreme_scale`。
+- **SB-012（2026-12-29）**：新增 9 个测试（`llm.rs` 4 个、`commands.rs` 1 个、`preimage.rs` 3 个、
+  `panels.rs` 1 个），`coverage` 复跑 `OK whcode-app 28708/31878 = 90.06%`、
+  `OK whcode-store 13669/15090 = 90.58%`。
+- 并行会话记录：审计与实施期间另一会话提交了 `93496db8`（z.M.079）、`8d63cfdc`（z.M.085）并合并了
+  PR #31；本批以 `git commit --only` 只提交 007 相关路径，未带入他人改动。

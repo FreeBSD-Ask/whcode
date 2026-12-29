@@ -1,0 +1,18 @@
+layout rc=101
+layering rc=101
+source_no_legacy_brand rc=101
+duckdb_version_single_source rc=101
+fixture_migrations rc=101
+whcode4_parity rc=101
+whcode4_layout rc=101
+frontend_parity rc=101
+db_toolchain_no_python rc=101
+json_envelope rc=101
+no_network_by_default rc=101
+tui_cui_parity rc=101
+web_security_defaults rc=101
+### xtask extras 2026-12-29T04:56:43Z
+ui-matrix rc=0
+e2e rc=0
+code-scanning rc=0
+tui-smoke rc=0

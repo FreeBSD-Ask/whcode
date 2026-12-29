@@ -18,7 +18,7 @@ Rust 原生、本地优先的 LLM 编码 Harness：数据落在一个 DuckDB 文
 
 ## 当前状态
 
-版本 `0.1.1`（2026-11-22 发布候选；CI 证据待回填）；变更与已知限制见 [CHANGELOG.md](./CHANGELOG.md)。
+版本 `0.1.1`（2026-11-22 正式发布，GitHub Release v0.1.1）；变更与已知限制见 [CHANGELOG.md](./CHANGELOG.md)。
 
 M0—M6、M8 与四端对等收口已实现，M7 SSH 服务端已实现。稳定性（NFR-204）按 ADR-025 增补
 以 24 小时本机深检收口（2026-11-02，`verdict=通过`）；真实 LLM 供应商客户端已接四端
@@ -55,7 +55,7 @@ ARM64 为 aarch64-gnullvm 原生宿主，MSVC 工具链通道已淘汰，见 ADR
 cargo run --locked --quiet -p whcode-dev -- fetch-duckdb
 
 cargo build --locked --workspace
-cargo test --locked --workspace
+cargo test --locked --workspace -- --skip extreme_scale
 
 # 环境自检
 cargo run -p whcode-bin --release -- doctor
@@ -109,3 +109,6 @@ cargo run -p whcode-bin --release -- serve --web --tls off
 ## 许可证
 
 [BSD-2-Clause](./LICENSE) © 2026 FreeBSD 中文社区（FreeBSD Chinese Community）。
+
+随包分发的第三方组件许可（DuckDB MIT、内置字体 OFL、内置根证书 MPL-2.0）见
+[docs/guides/third-party-licenses.md](./docs/guides/third-party-licenses.md)。

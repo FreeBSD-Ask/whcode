@@ -791,4 +791,21 @@ mod tests {
         );
         assert!(stable_tool_set(Vec::<String>::new()).is_empty());
     }
+
+    #[test]
+    fn mcp_panel_without_workspace_is_default_and_status_codes_are_stable() {
+        let conn = migrated();
+        let panel = mcp_panel(None, &conn, None).expect("无工作区返回空面板");
+        assert_eq!(panel, McpPanel::default());
+
+        assert_eq!(McpStatus::Configured.as_str(), "configured");
+        assert_eq!(McpStatus::Disabled.as_str(), "disabled");
+        assert_eq!(McpStatus::Running.as_str(), "running");
+        assert_eq!(McpStatus::Ok.as_str(), "ok");
+        assert_eq!(McpStatus::Failed.as_str(), "failed");
+
+        assert_eq!(SubagentState::Running.as_str(), "running");
+        assert_eq!(SubagentState::Ok.as_str(), "ok");
+        assert_eq!(SubagentState::Failed.as_str(), "failed");
+    }
 }

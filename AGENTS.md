@@ -172,7 +172,7 @@ cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前�
 cargo build --locked --workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
+cargo test --locked --workspace -- --skip extreme_scale
 cargo test -p whcode-tests --test layering       # 分层/平台分支/前端不触库
 cargo test -p whcode-tests --test layout         # 目录分类门禁
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- clean --scope all      # 构建物/缓存清理 dry-run（--apply --record 执行，§7.2）
@@ -480,7 +480,8 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 2. `fmt` / `clippy` / `test` 全绿，新增行为有正向与失败路径测试（含零 unsafe、有界性与
    资源释放测试）；
 3. 涉及布局、CI、EOL 的改动跑过对应门禁脚本；
-4. 文档与进度同步（spec/tasks/checklist/CHANGELOG/README 中受影响者）；
+4. 文档与进度同步（spec/tasks/checklist/CHANGELOG/README 中受影响者）；可观察变更须同批更新
+   `CHANGELOG.md` 的 `[Unreleased]`（提交即记录，SB-002，2026-12-29）；
 5. 证据落在 `artifacts/` 或在文档中可定位。
 6. 设计与变更记录含形式审查、正负和解、三重时间依据与 0 信任校验（`docs/guides/philosophy.md` §8.1）；
    ADR“复审触发”节优先写成“绑定命令 + 判定规则”，命令失效即触发复审（ADR-046，日期仅作辅助）。

@@ -45,6 +45,7 @@
 | `parallel-session-protocol.md` | 双会话并行协作协议：共享索引与账本争用纪律 |
 | `tool-catalogue.md` | 工具目录（受校验产物，`whcode-tools::catalogue` 生成，禁止手工编辑；T281/FR-768） |
 | `preview-evaluation.md` | 预览机制（CDP＋Playwright）评估结论：产品侧不做、测试侧验收工具边界与复审触发（T262/FR-753） |
+| `third-party-licenses.md` | 第三方许可与声明（DuckDB MIT、内置字体 OFL、内置根证书 MPL-2.0；发布包随附 `THIRD-PARTY-LICENSES.md`；SB-003，2026-12-29） |
 
 ## T119 交付记录（2026-10-23）
 

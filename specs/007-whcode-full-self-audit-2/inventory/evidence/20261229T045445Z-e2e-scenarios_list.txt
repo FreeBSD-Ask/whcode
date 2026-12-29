@@ -1,0 +1,7 @@
+端到端场景（6 个，已注册且文件存在）：
+  session-lifecycle	e2e_session_lifecycle	tests/integration/test_e2e_session_lifecycle.rs	会话创建与恢复
+  tool-approval	e2e_tool_approval	tests/integration/test_e2e_tool_approval.rs	工具执行与审批
+  compaction	e2e_compaction	tests/integration/test_e2e_compaction.rs	上下文压缩
+  fork	e2e_fork	tests/integration/test_e2e_fork.rs	分叉
+  steer	e2e_steer	tests/integration/test_e2e_steer.rs	steer 背压
+  projection	e2e_projection	tests/integration/test_e2e_projection.rs	投影迟到帧

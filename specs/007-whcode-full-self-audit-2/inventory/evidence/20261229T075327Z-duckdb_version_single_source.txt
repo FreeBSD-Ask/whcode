@@ -1,0 +1,9 @@
+   Compiling whcode-tests v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.61s
+     Running contract\test_duckdb_version_single_source.rs (target\debug\build\whcode-tests/3ece9470701b557e\out\duckdb_version_single_source-3ece9470701b557e.exe)
+
+running 1 test
+test duckdb_version_is_single_source ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

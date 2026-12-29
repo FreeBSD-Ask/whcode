@@ -19,6 +19,8 @@
 //! - 会话生命周期 per-turn：组装清单时 spawn，turn 结束（含早退）经 `Drop` 回收，
 //!   无空闲连接池、无常驻线程；多服务器握手经固定有界执行器并行（FR-826／ADR-106）。
 
+#![warn(missing_docs)]
+
 pub mod cache;
 pub mod config;
 pub mod manager;

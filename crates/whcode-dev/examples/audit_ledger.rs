@@ -123,7 +123,7 @@ fn analyze(root: &Path, path: &str) -> Result<Row, String> {
             let mut flags = Vec::new();
             let mut detail = Vec::new();
             match kind.as_str() {
-                "rs" => analyze_rust(&text, &mut flags, &mut detail),
+                "rs" => analyze_rust(&text, path, &mut flags, &mut detail),
                 "md" => analyze_markdown(&text, &mut flags, &mut detail),
                 _ => {}
             }
@@ -224,13 +224,28 @@ fn domain_of(path: &str) -> String {
     }
 }
 
-fn analyze_rust(text: &str, flags: &mut Vec<String>, detail: &mut Vec<String>) {
+/// 独立测试文件判定（SB-006，007 自审 F-008）：测试拆到独立文件后没有 `#[cfg(test)]` 标记，
+/// 整文件视为测试区，不计入生产区规则命中。
+fn is_test_file(path: &str) -> bool {
+    path.starts_with("tests/")
+        || path.contains("/tests/")
+        || path.ends_with("/tests.rs")
+        || path.ends_with("_tests.rs")
+        || path.ends_with("/tests_support.rs")
+        || path.ends_with("/test_util.rs")
+}
+
+fn analyze_rust(text: &str, path: &str, flags: &mut Vec<String>, detail: &mut Vec<String>) {
     let lines = text.lines().collect::<Vec<_>>();
-    // 生产区边界：第一个 `#[cfg(test)]` 之前视为生产代码；之后视为内联测试。
-    let cut = lines
-        .iter()
-        .position(|line| line.trim_start().starts_with("#[cfg(test)]"))
-        .unwrap_or(lines.len());
+    // 生产区边界：独立测试文件整文件为测试区；其余文件取第一个 `#[cfg(test)]` 之前为生产代码。
+    let cut = if is_test_file(path) {
+        0
+    } else {
+        lines
+            .iter()
+            .position(|line| line.trim_start().starts_with("#[cfg(test)]"))
+            .unwrap_or(lines.len())
+    };
     let mut functions = 0_u64;
     let mut public_functions = 0_u64;
     let mut doc_lines = 0_u64;
@@ -284,6 +299,9 @@ fn analyze_rust(text: &str, flags: &mut Vec<String>, detail: &mut Vec<String>) {
     detail.push(format!("pub_fn={public_functions}"));
     detail.push(format!("doc={doc_lines}"));
     detail.push(format!("test_cut={cut}"));
+    if is_test_file(path) {
+        detail.push("test_file=1".to_string());
+    }
     for (name, count) in hits {
         flags.push(format!("{name}={count}"));
     }

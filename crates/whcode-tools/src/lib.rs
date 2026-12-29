@@ -12,6 +12,8 @@
 //! 有界性（NFR-215）：[`MAX_TOOL_OUTPUT_BYTES`] 输出上限、读文件 1 MiB 上限
 //! （[`builtins::MAX_READ_BYTES`]）、遍历目录数与结果条目上限；全部同步执行，不新增线程。
 
+#![warn(missing_docs)]
+
 pub mod builtins;
 pub mod catalogue;
 pub mod command_risk;

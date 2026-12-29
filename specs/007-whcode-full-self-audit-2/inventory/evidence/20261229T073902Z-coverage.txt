@@ -1,0 +1,5 @@
+覆盖率试点（阈值 90.0% 行覆盖，crate 级）
+  OK   whcode-app: 28708/31878 行 = 90.06%
+  OK   whcode-store: 13669/15090 行 = 90.58%
+coverage: OK
+rc=0

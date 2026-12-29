@@ -1,0 +1,10 @@
+   Compiling whcode-tests v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.05s
+     Running contract\test_db_toolchain_no_python.rs (target\debug\build\whcode-tests/c134a242066fd770\out\db_toolchain_no_python-c134a242066fd770.exe)
+
+running 2 tests
+test detector_flags_planted_python_duckdb ... ok
+test db_toolchain_has_no_python_duckdb ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

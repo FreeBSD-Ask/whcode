@@ -15,6 +15,30 @@
 
 ### 变更
 
+- **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
+  - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-012 逐条批准并实施）；
+  - SB-001 文档事实一致性三处（CONTRIBUTING 的 Python 句、SECURITY 影响版本、README 的 0.1.1 发布状态）；
+  - SB-002 CHANGELOG 补齐 2026-12-28 之后提交，并立“提交即记录”约定；
+  - SB-003 DuckDB MIT 许可随包：`docs/guides/third-party-licenses.md` 与 `package-windows` 的
+    `THIRD-PARTY-LICENSES.md`；
+  - SB-004 清理 `target/`（84 GiB）与旧版 DuckDB 载荷缓存（2.0.0 载荷与旧归档 255 MB）；
+  - SB-005 `missing_docs` 补齐 `whcode-mcp`／`whcode-store`／`whcode-tools`（15／15）；
+  - SB-006 台账工具生产区边界修正；SB-007 并行会话工作树纪律；SB-008 `prompt_snapshot` 措辞与 VARIANT 对齐；
+  - SB-009 合并 Dependabot PR #31（tar 0.4.47、xcap 0.10.2）；
+  - SB-010 标准基线头注核验日期；SB-011 验证链统一 `--skip extreme_scale`；
+  - SB-012 补测试把 `whcode-app` 覆盖率拉回 ≥90%（coverage 复跑结果见 007 证据目录）。
+- **004 四端对齐续批（2026-12-28—29，SB-002 补记）**：
+  - GUI：无边框自绘标题栏与窗控（z.M.074／ADR-146）、消息链接右键菜单（z.M.135）、设置页供应商
+    两栏布局（z.M.089）、计划审批边界卡（z.G.030）、面板宽度拖拽／键盘调节与变窄自动收起（z.M.072）、
+    Composer `#` 会话 mention 候选面板（z.M.082）、二级顶栏任务名主标题（z.M.110）、MCP 服务器信任
+    设置面（z.C.017）、活动历史目录（z.M.107）、生命周期 Hook 后台线程异步派发（z.J.043）、
+    错误横幅与共享关闭指纹（z.M.079）、空态时段问候与建议提示（z.M.085）；
+  - TUI／CUI／Web／MCP／app：TUI `/find` 命中列表与正文片段（z.M.080）、TUI assistant 正文最小
+    markdown 投影（z.M.077）、CUI session diff 折叠差异视图（z.B.009）、Web 轮次导航 rail 与用户行
+    复制入口（z.M.109）、Web 已发送行附件预览落点（z.M.108）、MCP 并行握手／OAuth／目录缓存收口
+    （ZC-019）、技能发现路径补 `.zcode` 与 `.agents`（z.H.033）；
+  - 平台与契约：Windows 构建号与桌面圆角口径（z.M.074／ADR-146 D5）、平台延时命令文本助手（z.J.043）、
+    品牌字面量行级豁免、技能扫描文档注释断链修复、glob 并行同夹具测量证据、004／006 矩阵与 CI 证据回填。
 - **Check 529 工具链 Python 禁令收口（2026-12-28）**：
   - BSD 证据通道的四个工作流移除系统 `python3` 安装；DuckDB 2.0.1 的 CMake 将 Python3 列为可选
     依赖（`find_package(Python3)` 非 REQUIRED），`bsd-duckdb.sh`／`package-freebsd.sh` 的版本记录改“不适用”；

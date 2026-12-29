@@ -1,0 +1,13 @@
+id	priority	type	title	findings	cost_bearer	expiry	rollback	status
+SB-001	P1	文档	修复文档事实一致性三处（CONTRIBUTING／SECURITY／README）	F-001；F-002；F-003	文档维护者；改三份文件的若干行	再次出现文档与发布事实矛盾时	git revert 该提交	已批准（2026-12-29）
+SB-002	P1	文档	CHANGELOG 补齐未记录提交并立“提交即记录”约定	F-004	文档维护者；补 [Unreleased] 条目	连续两个提交缺 CHANGELOG 记录时	回退该节	已批准（2026-12-29）
+SB-003	P1	合规	DuckDB MIT 许可随发布包与仓库分发	F-005	发布维护者；新增许可文件与打包清单	DuckDB 换许可或发布包结构变化时	移除新增文件与清单项	已批准（2026-12-29）
+SB-004	P2	资源	清理 target 与旧版 DuckDB 载荷缓存	F-006	构建维护者；执行 clean 与旧版清理	目标/缓存再次超阈值时	可重新拉取载荷与重建	已批准（2026-12-29）
+SB-005	P2	治理	missing_docs 补齐 mcp／store／tools 并修正 006 记录	F-007	各 crate 维护者；补公开项文档并加 lint	三 crate 公开项缺文档不再被拦截时	移除 lint 行	已批准（2026-12-29）
+SB-006	P2	工具	台账工具生产区边界修正	F-008	审计工具维护者；按路径识别测试文件	台账工具再次拆分或改名时	回退工具改动	已批准（2026-12-29）
+SB-007	P2	治理	并行会话工作树纪律写入协议	F-009	协议维护者；改 parallel-session-protocol.md	再次出现提交树绿、工作树红结论混用时	回退协议条款	已批准（2026-12-29）
+SB-008	P3	文档	prompt_snapshot 措辞与 VARIANT 对齐	F-010	crate 维护者；改一行注释	列类型或读写路径变化时	git revert 该提交	已批准（2026-12-29）
+SB-009	P2	依赖	合并 Dependabot PR #31	F-011	维护者；审阅并合并 PR	tar／xcap 再出新版本时	回退 Cargo.lock	已批准（2026-12-29）
+SB-010	P3	标准	标准基线头注核验日期同步	F-012	标准基线维护者；改头注	下次核验后再次更新	git revert 该提交	已批准（2026-12-29）
+SB-011	P3	文档	验证链统一 --skip extreme_scale	F-013	文档维护者；改命令示例	ADR-082 撤销或 extreme_scale 回推送路径时	git revert 该提交	已批准（2026-12-29）
+SB-012	P1	测试	补测试把 whcode-app 覆盖率拉回 ≥90%	F-015	whcode-app 维护者；补测试并重跑 coverage	覆盖率再次低于 90% 时	回退新增测试	已批准（2026-12-29）

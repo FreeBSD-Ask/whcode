@@ -1,0 +1,2 @@
+coherence end: total=54 satisfied=38 counterexample=0 registered=0 unregistered=0 unknown=16 skipped=0 worktree_dirty=True head=8d63cfdc
+report: artifacts\coherence\run-end-20261229T080235Z.json

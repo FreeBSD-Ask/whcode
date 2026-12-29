@@ -1,0 +1,1 @@
+前端基线通过：JS gzip app 16315 B / settings 8138 B / chat 19729 B（各 ≤ 51200）/ CSS gzip 8981 B（≤ 20480）/ DOM 起始标签 index 133 · settings 140 · chat 58（各 ≤ 2000），无违例

@@ -1,0 +1,5 @@
+覆盖率试点（阈值 90.0% 行覆盖，crate 级）
+  FAIL whcode-app: 28340/31650 行 = 89.54%
+  OK   whcode-store: 13669/15090 行 = 90.58%
+FAIL: whcode-app 行覆盖 89.54% < 90.0%
+rc=1

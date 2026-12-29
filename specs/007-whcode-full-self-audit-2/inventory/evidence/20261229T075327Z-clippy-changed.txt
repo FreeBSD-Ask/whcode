@@ -1,0 +1,13 @@
+    Checking whcode-domain v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-domain)
+   Compiling libduckdb-sys v1.20001.0
+    Checking whcode-dev v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-dev)
+    Checking whcode-platform v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-platform)
+    Checking whcode-runtime v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-runtime)
+    Checking whcode-tools v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-tools)
+    Checking duckdb v1.20001.0
+    Checking whcode-mcp v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-mcp)
+    Checking whcode-speckit v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-speckit)
+    Checking whcode-llm v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-llm)
+    Checking whcode-store v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-store)
+    Checking whcode-app v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\crates\whcode-app)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 10s

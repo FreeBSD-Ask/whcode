@@ -36,6 +36,8 @@
 //! 边界（ADR-002）：**唯一**接受应用数据库写命令的组件；其他 crate 不得自行打开写连接。
 //! SQL 只在本 crate 内出现（ADR-018）；`whcode-app` 经本 crate 公共 API 编排命令。
 
+#![warn(missing_docs)]
+
 pub mod approval_rules;
 pub mod audit;
 pub mod automation;

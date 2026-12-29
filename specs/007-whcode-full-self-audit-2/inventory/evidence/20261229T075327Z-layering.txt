@@ -1,0 +1,14 @@
+   Compiling whcode-tests v0.1.1 (C:\Users\ykla\Documents\GitHub\WHCode\tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.79s
+     Running contract\test_layering.rs (target\debug\build\whcode-tests/4dc4e348f7c9a2e5\out\layering-4dc4e348f7c9a2e5.exe)
+
+running 6 tests
+test domain_has_no_internal_dependencies ... ok
+test frontends_do_not_depend_on_each_other ... ok
+test every_workspace_member_crate_exists ... ok
+test crates_forbid_unsafe_code_via_workspace_lints ... ok
+test frontends_do_not_depend_on_store ... ok
+test platform_cfg_is_confined_to_platform_crate ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+

@@ -1,0 +1,108 @@
+# 007 批准项实施计划与进度（2026-12-29）
+
+**说明**：SB-001—SB-012 已于 2026-12-29 逐条批准（SB-004 清理范围选“连 target 一并清理”）。
+本文件记录实施设计与证据；证据路径与命令可复算。
+
+## 1. SB-001 文档事实一致性三处
+
+- `CONTRIBUTING.md` §1：删去“Python 3 仅用于 CI 门禁脚本”旧句，改为“仓库工具链一律 Rust，不依赖
+  Python 或 Node.js（`whcode-xtask python-inventory` 为 0、`toolchain-no-python` 门禁；ADR-107／NFR-225）；
+  数据库工具链只允许 DuckDB CLI 与 Rust”。
+- `SECURITY.md` 头部：“影响版本”改为 0.1.x 已正式发布（v0.1.0 2026-11-16、v0.1.1 2026-11-22），
+  当前开发线为 `[Unreleased]`。
+- `README.md`／`README.en.md`：“当前状态”改为 0.1.1 已正式发布（GitHub Release v0.1.1）。
+- **验收**：`whcode-xtask docs-style`、`eol` 通过。
+
+## 2. SB-002 CHANGELOG 补齐
+
+- `CHANGELOG.md` `[Unreleased]` 顶部新增“004 四端对齐续批（2026-12-28—29，SB-002 补记）”条目，
+  覆盖 `c3f60346..HEAD` 的 38 个提交（GUI／TUI／CUI／Web／MCP／平台／契约）。
+- `AGENTS.md` §9 第 4 条补“可观察变更须同批更新 `CHANGELOG.md` 的 `[Unreleased]`（提交即记录）”。
+- **验收**：`docs-style` 通过；后续提交按约定记录。
+
+## 3. SB-003 DuckDB MIT 许可随包
+
+- 新增 `docs/guides/third-party-licenses.md`：登记 DuckDB 2.0.1 的 MIT 许可原文与版权声明、
+  内置字体 OFL、内置根证书 MPL-2.0 的来源与随包位置。
+- `crates/whcode-dev/src/bin/xtask/package_windows.rs` 的 `DOC_FILES` 由 5 项改为 6 项，新增
+  `("docs/guides/third-party-licenses.md", "THIRD-PARTY-LICENSES.md")`。
+- `README.md` 许可节链接该文件；`docs/guides/README.md` 索引补一行。
+- **验收**：`whcode-xtask package-windows --verify`（打包后确认 `THIRD-PARTY-LICENSES.md` 在包内）。
+
+## 4. SB-004 清理 target 与旧版 DuckDB 载荷缓存
+
+- 删除 `vendor/duckdb/2.0.0/`（旧版载荷 229 MB）与 `vendor/duckdb/.cache/` 中 2.0.0 的归档
+  （`duckdb-shared-libs-windows-*.tar.gz` 以外的旧版 fts 归档；保留 2.0.1 归档以便复用校验缓存）。
+- 运行 `whcode-xtask clean --scope target --apply --record` 清理 `target/`（84 GiB）；执行前确认无活跃
+  cargo／rustc 进程，`--record` 落 `artifacts/clean-run-*.json`。
+- **验收**：`cache report` 与 `du -sh` 显示 target 与旧版残留归零或回到阈值内。
+
+## 5. SB-005 missing_docs 补齐三 crate
+
+- 实测 `cargo rustc --locked -p <crate> --lib -- -W missing_docs`：`whcode-mcp`、`whcode-store`、
+  `whcode-tools` 均为 0 告警。
+- 三个 `lib.rs` 补 `#![warn(missing_docs)]`（累计 15／15）；`cargo clippy --all-targets -D warnings` 复核。
+- `specs/006-whcode-full-self-audit/inventory/implementation-plan.md` 补“更正（2026-12-29）”段，
+  记录复核时为 12／15 与补齐事实。
+- **验收**：`grep -l missing_docs crates/*/src/lib.rs | wc -l` 为 15。
+
+## 6. SB-006 台账工具生产区边界修正
+
+- `crates/whcode-dev/examples/audit_ledger.rs`：新增 `is_test_file(path)`（`tests/` 下、`/tests/` 子目录、
+  `tests.rs`／`tests_support.rs`／`test_util.rs` 结尾），此类文件整文件计为测试区（`test_cut=0`），
+  detail 增 `test_file=1`。
+- 重新生成 `specs/007-whcode-full-self-audit-2/inventory/file-ledger.tsv`。
+- **验收**：`cargo run --locked -p whcode-dev --example audit_ledger` 输出 `LEDGER_OK`；prod 计数不再包含
+  独立测试文件。
+
+## 7. SB-007 并行会话工作树纪律
+
+- `docs/guides/parallel-session-protocol.md` §3 增“工作树红与提交树红分列（SB-007，2026-12-29）”，
+  §5 修订记录追加；依据 007 F-009。
+- **验收**：`docs-style` 通过。
+
+## 8. SB-008 prompt_snapshot 措辞
+
+- `crates/whcode-store/src/prompt_snapshot.rs` 模块文档与字段文档改为“列为 VARIANT，读取时显式转
+  JSON 文本”。
+- **验收**：`whcode-store` 测试与 `clippy` 通过。
+
+## 9. SB-009 合并 Dependabot PR #31
+
+- `gh pr merge 31 --squash --delete-branch` → main `6cf55d8f`（tar 0.4.46→0.4.47、xcap 0.10.1→0.10.2）；
+  本地 `git pull --ff-only` 同步。
+- **验收**：`Cargo.lock` 已更新；`cargo build`／`clippy`／`test` 复核。
+
+## 10. SB-010 标准基线头注核验日期
+
+- `docs/guides/standards-baseline.md` 表头改为“2026-11-14 核验；2026-12-29 全表复核”。
+- **验收**：`whcode-xtask standards-baseline` 通过。
+
+## 11. SB-011 验证链统一 --skip extreme_scale
+
+- `AGENTS.md`、`README.md`、`README.en.md`、`CONTRIBUTING.md` 的 `cargo test --locked --workspace`
+  改为 `cargo test --locked --workspace -- --skip extreme_scale`（与 ADR-082 一致）。
+- **验收**：`docs-style` 通过。
+
+## 12. SB-012 whcode-app 覆盖率拉回 ≥90%
+
+- 新增测试（2026-12-29）：
+  - `crates/whcode-app/src/llm.rs`：`registry_accessors_expose_declared_profiles`、
+    `registry_rejects_invalid_json_oversized_count_and_empty_name`、`load_missing_profile_file_is_actionable`、
+    `credential_paths_must_be_absolute_outside_workspace_without_parent_dir`；
+  - `crates/whcode-app/src/commands.rs`：`default_executor_methods_fail_closed_without_assembly`；
+  - `crates/whcode-app/src/preimage.rs`：`list_requires_existing_session_and_returns_rows`；
+  - `crates/whcode-app/src/panels.rs`：`mcp_panel_without_workspace_is_default_and_status_codes_are_stable`。
+- 复跑 `whcode-xtask coverage` 验证（结果见 `inventory/evidence/*-coverage.txt`）：
+  审计基线 28340/31650 = 89.54%（FAIL）→ 新增测试后 28708/31878 = 90.06%（OK）；
+  `whcode-store` 13669/15090 = 90.58%（OK）；`coverage: OK`（rc=0）。
+  证据：`inventory/evidence/20261229T073902Z-coverage.txt`。
+- **验收**：`whcode-app` 行覆盖 ≥90.0%（已满足，余量 0.06 个百分点）。
+
+## 13. 收口
+
+- 重新生成 007 台账（含本轮新增与改动文件），更新 `inventory/coverage.md`；
+- `counts --spec 007`、`traceability --spec 007`、`coherence --phase pre --spec 007`、
+  `coherence --phase end --strict`、`knowing-first`、`docs-style`、`eol`、`arch-check`、`adr-limits`、
+  `standards-baseline` 复跑；
+- 以 `git commit --only -F <msg> -- <本批路径>` 提交，不带上并行会话的在途改动。
