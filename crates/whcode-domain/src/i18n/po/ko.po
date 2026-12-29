@@ -821,6 +821,33 @@ msgstr "자동"
 msgid "gui.chat.thinking.badge"
 msgstr "사고: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "높음"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "낮음"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "최대"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "중간"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "최소"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "끄기"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "켜기"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "울트라"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "매우 높음"
+
 msgid "gui.checkpoints.degraded"
 msgstr "롤백 미구현(조회만 가능)"
 

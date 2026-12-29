@@ -1126,6 +1126,42 @@ mod tests {
         assert!(CHAT_JS.contains("thinking_level"), "选中档位进入请求体");
     }
 
+    /// z.K.123／FR-839：思考档位展示文案对齐上游 `thoughtLevelLabels` 词表——
+    /// 已知值走本地化词条（缺失回退中文静态文案），未知值回退剖面档位名或原始值；
+    /// 词表的 9 个词条在英文目录里均可解析（不显键名）。
+    #[test]
+    fn chat_page_localizes_thought_level_labels() {
+        assert!(CHAT_JS.contains("THOUGHT_LEVEL_LABELS"), "档位词表存在");
+        assert!(
+            CHAT_JS.contains("thoughtLevelLabel(level)"),
+            "档位选项走本地化文案"
+        );
+        for alias in [
+            "\"extra-high\"",
+            "\"extra_high\"",
+            "\"no_think\"",
+            "\"no-think\"",
+        ] {
+            assert!(CHAT_JS.contains(alias), "别名 {alias} 必须归一");
+        }
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        for key in [
+            "gui.chat.thinking.level.off",
+            "gui.chat.thinking.level.on",
+            "gui.chat.thinking.level.minimal",
+            "gui.chat.thinking.level.low",
+            "gui.chat.thinking.level.medium",
+            "gui.chat.thinking.level.high",
+            "gui.chat.thinking.level.xhigh",
+            "gui.chat.thinking.level.max",
+            "gui.chat.thinking.level.ultra",
+        ] {
+            assert!(CHAT_JS.contains(key), "词表缺键 {key}");
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
+    }
+
     /// 服务端默认主题注入（T175）：合法值原样、非法值回落 whcode-night（默认主题，
     /// 2026-11-06 用户批准）；六套主题的精确色值由 styles.css 的 data-theme 块承载
     /// （静态审计，不依赖浏览器），并与 `whcode_domain::theme_tokens` 单一事实源

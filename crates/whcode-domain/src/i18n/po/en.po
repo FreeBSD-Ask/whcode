@@ -821,6 +821,33 @@ msgstr "Auto"
 msgid "gui.chat.thinking.badge"
 msgstr "Thinking: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "High"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "Low"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "Max"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "Medium"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "Minimal"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "Off"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "On"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "Ultra"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "Extra high"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Rollback not implemented (browse only)"
 

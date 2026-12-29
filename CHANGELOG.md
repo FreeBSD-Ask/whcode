@@ -15,6 +15,15 @@
 
 ### 变更
 
+- **思考档位文案按上游词表本地化（z.K.123／FR-839，2026-12-30）**：
+  - 上游 `chat-thought-level-control`：已知档位值（关闭类／开启类别名、minimal／low／medium／
+    high／xhigh／max／ultra）走本地化词条，未知值回退剖面档位名或原始值；选中与提交保留
+    原始 `value`；
+  - 新增 `gui.chat.thinking.level.*` ×9 键 ×16 套目录＋PO；GUI 按钮组与徽标、Web 档位下拉
+    共用同一词表（`whcode_app::llm::thought_level_label_key`）；测试
+    `thought_level_label_key_maps_upstream_aliases`／`thought_level_label_localizes_known_values_and_falls_back`／
+    `chat_page_localizes_thought_level_labels`。
+
 - **`/btw` 进入共享斜杠目录（z.M.083／FR-815，2026-12-30）**：
   - 上游 `conversation-selection-side-chat`：`/btw` 是 `/side` 的等价别名并在 `/` 面板独立展示；
   - 共享目录 12→13 条，新增 `gui.slash.desc.btw` ×16 套目录＋PO；解析层早已支持 `side`／`btw`。

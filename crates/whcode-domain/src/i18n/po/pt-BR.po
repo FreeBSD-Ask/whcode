@@ -821,6 +821,33 @@ msgstr "Automático"
 msgid "gui.chat.thinking.badge"
 msgstr "Raciocínio: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "Alto"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "Baixo"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "Máximo"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "Médio"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "Mínimo"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "Desativado"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "Ativado"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "Ultra"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "Muito alto"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Reversão não implementada (somente navegação)"
 

@@ -821,6 +821,33 @@ msgstr "Otomatis"
 msgid "gui.chat.thinking.badge"
 msgstr "Penalaran: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "Tinggi"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "Rendah"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "Maksimum"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "Sedang"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "Minimal"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "Nonaktif"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "Aktif"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "Ultra"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "Sangat tinggi"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Pengembalian tidak diterapkan (hanya jelajah)"
 

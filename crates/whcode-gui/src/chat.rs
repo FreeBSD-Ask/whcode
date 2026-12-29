@@ -475,6 +475,22 @@ fn error_banner_row<'a>(
     .into()
 }
 
+/// 思考档位展示文案（z.K.123／FR-839；对齐上游 `thoughtLevelLabels` 词表）：
+/// 已知档位值取本地化词条；未知值回退剖面提供的档位名，档位名为空时回退原始 `value`。
+/// 选中与提交始终使用原始 `value`，不合并同名选项。
+pub(crate) fn thought_level_label(state: &State, level: &whcode_app::llm::ThoughtLevel) -> String {
+    if let Some(key) = whcode_app::llm::thought_level_label_key(&level.value)
+        && let Some(label) = state.texts.try_resolve(key)
+    {
+        return label.to_string();
+    }
+    if level.label.trim().is_empty() {
+        level.value.clone()
+    } else {
+        level.label.clone()
+    }
+}
+
 pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     // 模型：从注册表里选（ADR-102 修正）——此前是自由文本，用户既看不见有哪些模型，
@@ -550,12 +566,9 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             .into(),
         );
         for level in &thought_levels {
-            let label = if level.label.trim().is_empty() {
-                level.value.clone()
-            } else {
-                level.label.clone()
-            };
-            thinking_chips.push(thinking_chip(Some(level.value.clone()), label).into());
+            thinking_chips.push(
+                thinking_chip(Some(level.value.clone()), thought_level_label(state, level)).into(),
+            );
         }
     }
     // z.K.052／FR-823：思考深度徽标——当前生效档位（显式选择或“自动”）以文字呈现；
@@ -567,13 +580,7 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             Some(value) => thought_levels
                 .iter()
                 .find(|level| level.value == value)
-                .map(|level| {
-                    if level.label.trim().is_empty() {
-                        level.value.clone()
-                    } else {
-                        level.label.clone()
-                    }
-                })
+                .map(|level| thought_level_label(state, level))
                 .unwrap_or_else(|| value.to_string()),
             None => state.texts.resolve("gui.chat.thinking.auto").to_string(),
         };

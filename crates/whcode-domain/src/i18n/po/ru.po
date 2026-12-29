@@ -821,6 +821,33 @@ msgstr "Авто"
 msgid "gui.chat.thinking.badge"
 msgstr "Рассуждение: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "Высокий"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "Низкий"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "Максимальный"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "Средний"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "Минимальный"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "Выкл."
+
+msgid "gui.chat.thinking.level.on"
+msgstr "Вкл."
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "Ультра"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "Очень высокий"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Откат не реализован (только просмотр)"
 

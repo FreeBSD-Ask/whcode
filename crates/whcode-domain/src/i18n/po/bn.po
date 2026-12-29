@@ -821,6 +821,33 @@ msgstr "স্বয়ংক্রিয়"
 msgid "gui.chat.thinking.badge"
 msgstr "চিন্তা: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "উচ্চ"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "নিম্ন"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "সর্বোচ্চ"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "মধ্যম"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "ন্যূনতম"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "বন্ধ"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "চালু"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "আল্ট্রা"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "খুব উচ্চ"
+
 msgid "gui.checkpoints.degraded"
 msgstr "rollback তৈরি হয়নি (কেবল দেখা যায়)"
 

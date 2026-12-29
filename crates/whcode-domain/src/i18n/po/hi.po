@@ -821,6 +821,33 @@ msgstr "स्वचालित"
 msgid "gui.chat.thinking.badge"
 msgstr "सोच: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "उच्च"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "कम"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "अधिकतम"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "मध्यम"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "न्यूनतम"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "बंद"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "चालू"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "अल्ट्रा"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "बहुत उच्च"
+
 msgid "gui.checkpoints.degraded"
 msgstr "रोलबैक बनाया नहीं गया (सिर्फ़ ब्राउज़िंग)"
 

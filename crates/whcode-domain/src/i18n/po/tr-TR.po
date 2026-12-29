@@ -821,6 +821,33 @@ msgstr "Otomatik"
 msgid "gui.chat.thinking.badge"
 msgstr "Düşünme: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "Yüksek"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "Düşük"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "Maksimum"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "Orta"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "En düşük"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "Kapalı"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "Açık"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "Ultra"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "Çok yüksek"
+
 msgid "gui.checkpoints.degraded"
 msgstr "Geri alma uygulanmadı (yalnızca gezinme)"
 

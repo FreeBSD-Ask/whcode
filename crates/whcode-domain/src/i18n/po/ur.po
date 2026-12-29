@@ -821,6 +821,33 @@ msgstr "خودکار"
 msgid "gui.chat.thinking.badge"
 msgstr "سوچ: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "زیادہ"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "کم"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "زیادہ سے زیادہ"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "درمیانہ"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "کم سے کم"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "بند"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "فعال"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "الٹرا"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "بہت زیادہ"
+
 msgid "gui.checkpoints.degraded"
 msgstr "رول بیک ابھی نہیں بنایا گیا (صرف براؤزنگ)"
 

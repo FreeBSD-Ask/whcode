@@ -821,6 +821,33 @@ msgstr "تلقائي"
 msgid "gui.chat.thinking.badge"
 msgstr "التفكير: {level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "مرتفع"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "منخفض"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "أقصى"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "متوسط"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "أدنى"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "معطّل"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "مفعّل"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "فائق"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "مرتفع جدًا"
+
 msgid "gui.checkpoints.degraded"
 msgstr "التراجع غير منفَّذ (التصفح فقط)"
 

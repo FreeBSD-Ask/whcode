@@ -450,6 +450,29 @@ pub fn resolve_thought_level(
     }
 }
 
+/// 思考档位展示词条键（z.K.123／FR-839；对齐上游 `thoughtLevelLabels` 词表）。
+///
+/// 已知档位值（去首尾空白后不区分大小写）映射到本地化词条键；未知值返回 `None`，
+/// 由调用方回退到剖面提供的档位名或原始值。选中与提交始终保留原始 `value`，
+/// 不合并同名选项，也不按名称猜强度。
+#[must_use]
+pub fn thought_level_label_key(value: &str) -> Option<&'static str> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "disabled" | "false" | "no" | "none" | "nothink" | "no-think" | "no_think" | "off" => {
+            Some("gui.chat.thinking.level.off")
+        }
+        "enable" | "enabled" | "on" | "true" => Some("gui.chat.thinking.level.on"),
+        "minimal" => Some("gui.chat.thinking.level.minimal"),
+        "low" => Some("gui.chat.thinking.level.low"),
+        "medium" => Some("gui.chat.thinking.level.medium"),
+        "high" => Some("gui.chat.thinking.level.high"),
+        "xhigh" | "extra-high" | "extra_high" => Some("gui.chat.thinking.level.xhigh"),
+        "max" => Some("gui.chat.thinking.level.max"),
+        "ultra" => Some("gui.chat.thinking.level.ultra"),
+        _ => None,
+    }
+}
+
 /// 模型解析（T452／FR-823／FR-773）：显式覆盖 → 剖面默认；目录非空时必须为目录成员。
 ///
 /// 解析顺序固定且显式：请求里的非空模型优先，否则剖面 `model`。目录为空表示未声明
@@ -1861,6 +1884,58 @@ mod tests {
             None,
             "未声明档位时任何取值都不生效"
         );
+    }
+
+    /// z.K.123／FR-839：档位展示词条键对齐上游 `thoughtLevelLabels` 词表——
+    /// 关闭类与开启类别名归一、去首尾空白且不区分大小写；未知值返回 `None`，
+    /// 由调用方回退到剖面提供的档位名（不按名称猜强度）。
+    #[test]
+    fn thought_level_label_key_maps_upstream_aliases() {
+        for value in [
+            "off", "disabled", "false", "no", "none", "nothink", "no-think", "no_think", " OFF ",
+        ] {
+            assert_eq!(
+                thought_level_label_key(value),
+                Some("gui.chat.thinking.level.off"),
+                "{value}"
+            );
+        }
+        for value in ["on", "enable", "enabled", "true", " True "] {
+            assert_eq!(
+                thought_level_label_key(value),
+                Some("gui.chat.thinking.level.on"),
+                "{value}"
+            );
+        }
+        for (value, key) in [
+            ("minimal", "gui.chat.thinking.level.minimal"),
+            ("low", "gui.chat.thinking.level.low"),
+            ("medium", "gui.chat.thinking.level.medium"),
+            ("high", "gui.chat.thinking.level.high"),
+            ("xhigh", "gui.chat.thinking.level.xhigh"),
+            ("extra-high", "gui.chat.thinking.level.xhigh"),
+            ("extra_high", "gui.chat.thinking.level.xhigh"),
+            ("max", "gui.chat.thinking.level.max"),
+            ("ultra", "gui.chat.thinking.level.ultra"),
+        ] {
+            assert_eq!(thought_level_label_key(value), Some(key), "{value}");
+        }
+        for value in [
+            "light",
+            "shallow",
+            "balanced",
+            "default",
+            "normal",
+            "standard",
+            "deep",
+            "maximum",
+            "very-high",
+            "very_high",
+            "custom",
+            "",
+        ] {
+            assert_eq!(thought_level_label_key(value), None, "{value} 走剖面名回退");
+        }
     }
 
     /// T469／FR-839：显式档位选择必须可解释——未声明、取值越界与缺目录都显式报错；

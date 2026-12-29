@@ -821,6 +821,33 @@ msgstr "自動"
 msgid "gui.chat.thinking.badge"
 msgstr "思考：{level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "高"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "低"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "最高"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "中"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "極低"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "關閉"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "開啟"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "極致"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "極高"
+
 msgid "gui.checkpoints.degraded"
 msgstr "尚未實作復原（僅可瀏覽）"
 

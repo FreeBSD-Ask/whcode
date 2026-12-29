@@ -1187,6 +1187,41 @@ const renderModels = () => {
 };
 
 // 思考档位（T469／FR-839）：只列模型声明的档位，顺序即声明顺序；
+// 思考档位展示词条（z.K.123／FR-839；对齐上游 `thoughtLevelLabels` 词表）：
+// 已知档位值（去首尾空白后不区分大小写）映射到本地化词条；未知值回退剖面提供的
+// 档位名或原始值。选中与提交始终保留原始 `value`。
+const THOUGHT_LEVEL_LABELS = {
+  disabled: ["gui.chat.thinking.level.off", "关闭"],
+  false: ["gui.chat.thinking.level.off", "关闭"],
+  no: ["gui.chat.thinking.level.off", "关闭"],
+  none: ["gui.chat.thinking.level.off", "关闭"],
+  nothink: ["gui.chat.thinking.level.off", "关闭"],
+  "no-think": ["gui.chat.thinking.level.off", "关闭"],
+  "no_think": ["gui.chat.thinking.level.off", "关闭"],
+  off: ["gui.chat.thinking.level.off", "关闭"],
+  enable: ["gui.chat.thinking.level.on", "开启"],
+  enabled: ["gui.chat.thinking.level.on", "开启"],
+  on: ["gui.chat.thinking.level.on", "开启"],
+  true: ["gui.chat.thinking.level.on", "开启"],
+  minimal: ["gui.chat.thinking.level.minimal", "极低"],
+  low: ["gui.chat.thinking.level.low", "低"],
+  medium: ["gui.chat.thinking.level.medium", "中"],
+  high: ["gui.chat.thinking.level.high", "高"],
+  xhigh: ["gui.chat.thinking.level.xhigh", "极高"],
+  "extra-high": ["gui.chat.thinking.level.xhigh", "极高"],
+  "extra_high": ["gui.chat.thinking.level.xhigh", "极高"],
+  max: ["gui.chat.thinking.level.max", "最高"],
+  ultra: ["gui.chat.thinking.level.ultra", "极致"],
+};
+const thoughtLevelLabel = (level) => {
+  const normalized = String(level?.value ?? "").trim().toLowerCase();
+  const entry = Object.prototype.hasOwnProperty.call(THOUGHT_LEVEL_LABELS, normalized)
+    ? THOUGHT_LEVEL_LABELS[normalized]
+    : null;
+  if (entry) return t(entry[0], entry[1]);
+  return level?.label || level?.value || "";
+};
+
 // “自动”为空值（不请求档位）。未声明档位时隐藏，不伪造选项。
 const renderThinking = (model) => {
   const levels = Array.isArray(model?.thought_levels) ? model.thought_levels : [];
@@ -1202,7 +1237,7 @@ const renderThinking = (model) => {
   for (const level of levels) {
     const option = document.createElement("option");
     option.value = level.value;
-    option.textContent = level.label || level.value;
+    option.textContent = thoughtLevelLabel(level);
     thinkingSelect.appendChild(option);
   }
   thinkingSelect.value = model?.thought_level_default ?? "";

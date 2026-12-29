@@ -821,6 +821,33 @@ msgstr "自動"
 msgid "gui.chat.thinking.badge"
 msgstr "思考：{level}"
 
+msgid "gui.chat.thinking.level.high"
+msgstr "高"
+
+msgid "gui.chat.thinking.level.low"
+msgstr "低"
+
+msgid "gui.chat.thinking.level.max"
+msgstr "最大"
+
+msgid "gui.chat.thinking.level.medium"
+msgstr "中"
+
+msgid "gui.chat.thinking.level.minimal"
+msgstr "最小"
+
+msgid "gui.chat.thinking.level.off"
+msgstr "オフ"
+
+msgid "gui.chat.thinking.level.on"
+msgstr "オン"
+
+msgid "gui.chat.thinking.level.ultra"
+msgstr "ウルトラ"
+
+msgid "gui.chat.thinking.level.xhigh"
+msgstr "超高"
+
 msgid "gui.checkpoints.degraded"
 msgstr "ロールバックは未実装です（参照のみ）"
 
