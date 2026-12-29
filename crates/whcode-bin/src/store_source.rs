@@ -702,11 +702,23 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
         let actor = whcode_app::actor_with_all_capabilities("tui-local");
         let mut conn = self.conn.lock_or_recover();
         let outcome = whcode_app::execute_command(&mut conn, &DefaultPolicy, &actor, &command);
+        // 先释放连接锁，再异步派发：不在调用线程（GUI UI 线程）同步阻塞。
+        drop(conn);
         if matches!(outcome, Ok(whcode_app::CommandOutcome::Session(_)))
             && let Some(event) = lifecycle_event
             && let Ok(workspace) = self.workspace()
         {
-            whcode_app::hooks::dispatch_session_lifecycle(&workspace, &conn, &actor, event);
+            // z.J.043：GUI 侧异步执行接线——生命周期 Hook 在后台短线程运行（不在 GUI UI
+            // 线程同步阻塞）。有界：Hook 子进程受 `HOOK_RUN_TIMEOUT_SECS` 约束；失败隔离
+            // 由 `dispatch_session_lifecycle` 承担（不中断/回滚命令结果）；无配置即空操作；
+            // 线程名固定便于诊断，spawn 失败不影响命令结果。
+            let conn = std::sync::Arc::clone(&self.conn);
+            let _ = std::thread::Builder::new()
+                .name("whcode-hook-lifecycle".to_string())
+                .spawn(move || {
+                    let conn = conn.lock_or_recover();
+                    whcode_app::hooks::dispatch_session_lifecycle(&workspace, &conn, &actor, event);
+                });
         }
         outcome
     }
@@ -1332,18 +1344,99 @@ mod tests {
             })
             .expect("创建会话");
 
-        let count: i64 = conn
-            .lock_or_recover()
-            .query_row(
-                "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
-                [],
-                |row| row.get(0),
-            )
-            .expect("查询审计");
+        // z.J.043：Hook 派发改为后台线程异步执行——轮询等待审计行写入（≤10 秒）。
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let count = loop {
+            let count: i64 = conn
+                .lock_or_recover()
+                .query_row(
+                    "SELECT COUNT(*) FROM audit WHERE target = 'hook:notify' AND id LIKE 'A-hook-run-%'",
+                    [],
+                    |row| row.get(0),
+                )
+                .expect("查询审计");
+            if count == 1 || std::time::Instant::now() >= deadline {
+                break count;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        };
         assert_eq!(
             count, 1,
             "GUI／TUI 会话创建应触发 session_start 并写执行审计"
         );
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// z.J.043：GUI 侧生命周期 Hook 异步派发——`execute` 不等待慢 Hook（不阻塞调用线程），
+    /// 且 Hook 最终完成并写审计。
+    #[test]
+    fn tui_executor_dispatches_lifecycle_hook_asynchronously() {
+        use std::sync::{Arc, Mutex};
+        use std::time::{Duration, Instant};
+        use whcode_app::commands::CommandExecutor;
+        let workspace =
+            std::env::temp_dir().join(format!("whcode-tui-hook-async-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&workspace);
+        std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
+        // 慢 Hook：约 2 秒（Windows 用 ping，Unix 用 sleep）。
+        #[cfg(target_os = "windows")]
+        let slow = "ping -n 3 127.0.0.1 > NUL";
+        #[cfg(not(target_os = "windows"))]
+        let slow = "sleep 2";
+        std::fs::write(
+            workspace.join(".whcode").join("hooks.json"),
+            format!(r#"{{"hooks":[{{"id":"slow","event":"session_start","command":"{slow}"}}]}}"#),
+        )
+        .expect("写配置");
+        let file_conn = duckdb::Connection::open(workspace.join("whcode.duckdb")).expect("打开库");
+        whcode_store::apply_migrations(&file_conn).expect("迁移");
+        let conn = Arc::new(Mutex::new(file_conn));
+        let registry = whcode_app::hooks::load_workspace_hooks(&workspace).expect("加载");
+        let fingerprint = registry.hooks()[0].fingerprint();
+        whcode_app::workspace_auth::WorkspaceAuthStore::for_connection(&conn.lock_or_recover())
+            .expect("授权句柄")
+            .update(|auth| {
+                auth.hook_trust
+                    .push(whcode_app::workspace_auth::HookTrustEntry {
+                        hook_id: "slow".to_string(),
+                        fingerprint,
+                    });
+            })
+            .expect("写信任");
+
+        let executor =
+            super::TuiCommandExecutor::new(Arc::clone(&conn)).with_workspace(workspace.clone());
+        let started = Instant::now();
+        executor
+            .execute(whcode_app::FrontendCommand::SessionNew {
+                title: "tui 异步会话".into(),
+                model: None,
+                now_ms: 1_000,
+            })
+            .expect("创建会话");
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed < Duration::from_secs(1),
+            "execute 不得同步等待慢 Hook：{elapsed:?}"
+        );
+
+        // 慢 Hook 最终完成并写审计（轮询 ≤10 秒）。
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let count = loop {
+            let count: i64 = conn
+                .lock_or_recover()
+                .query_row(
+                    "SELECT COUNT(*) FROM audit WHERE target = 'hook:slow' AND id LIKE 'A-hook-run-%'",
+                    [],
+                    |row| row.get(0),
+                )
+                .expect("查询审计");
+            if count == 1 || Instant::now() >= deadline {
+                break count;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        assert_eq!(count, 1, "异步派发的慢 Hook 最终必须写执行审计");
         let _ = std::fs::remove_dir_all(&workspace);
     }
 
