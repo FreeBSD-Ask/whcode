@@ -1388,6 +1388,9 @@ msgstr "পছন্দ সংরক্ষণ সংযুক্ত নয় (�
 msgid "gui.settings.providers"
 msgstr "প্রদানকারী"
 
+msgid "gui.settings.providers.empty"
+msgstr "কোনো প্রোভাইডার প্রোফাইল কনফিগার করা হয়নি"
+
 msgid "gui.settings.reset"
 msgstr "ডিফল্টে ফিরুন"
 

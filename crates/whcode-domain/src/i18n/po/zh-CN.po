@@ -1388,6 +1388,9 @@ msgstr "偏好存储未接入（改动仅本次会话生效）"
 msgid "gui.settings.providers"
 msgstr "供应商"
 
+msgid "gui.settings.providers.empty"
+msgstr "未配置供应商剖面"
+
 msgid "gui.settings.reset"
 msgstr "恢复默认"
 

@@ -1388,6 +1388,9 @@ msgstr "Tercih deposu bağlı değil (değişiklikler yalnızca bu oturumda geç
 msgid "gui.settings.providers"
 msgstr "Sağlayıcılar"
 
+msgid "gui.settings.providers.empty"
+msgstr "Yapılandırılmış sağlayıcı profili yok"
+
 msgid "gui.settings.reset"
 msgstr "Varsayılana dön"
 

@@ -1388,6 +1388,9 @@ msgstr "प्राथमिकता भंडारण जुड़ा नह
 msgid "gui.settings.providers"
 msgstr "प्रदाता"
 
+msgid "gui.settings.providers.empty"
+msgstr "कोई प्रदाता प्रोफ़ाइल कॉन्फ़िगर नहीं है"
+
 msgid "gui.settings.reset"
 msgstr "डिफ़ॉल्ट पर लौटाएँ"
 

@@ -154,6 +154,8 @@ pub(crate) enum Message {
     // —— 对话（ADR-056）——
     /// 剖面名输入。
     ChatProviderChanged(String),
+    /// 设置页两栏视图选中的剖面（z.M.089；只切换右侧模型目录，不改 composer 剖面）。
+    SettingsProviderPick(String),
     /// 模型选择（T469／FR-839；取值来自当前剖面的模型目录）。
     ChatModelChanged(String),
     /// 思考档位选择（T469／FR-839；`None` = 自动，由协议层取模型默认档位）。
@@ -559,6 +561,8 @@ pub(crate) struct State {
     chat_catalogue: Option<Vec<whcode_app::llm::ProfileCatalogue>>,
     /// 模型目录读取失败文案（未接线／剖面不可用时显式，不伪造目录）。
     chat_catalogue_error: Option<String>,
+    /// 设置页两栏视图选中的剖面（z.M.089；`None` = 未选，默认取当前剖面或首项）。
+    pub(crate) settings_provider: Option<String>,
     /// 对话视图：提示词输入。
     pub(crate) chat_input: String,
     /// composer prompt 历史（z.M.084／FR-811）：有界 30 条，与 Web localStorage 同口径；
@@ -962,6 +966,7 @@ impl State {
             chat_thinking: None,
             chat_catalogue,
             chat_catalogue_error,
+            settings_provider: None,
             chat_input: String::new(),
             prompt_history: Vec::new(),
             prompt_history_index: None,
@@ -2483,6 +2488,11 @@ impl State {
         } else {
             catalogue.iter().find(|entry| entry.name == name)
         }
+    }
+
+    /// 剖面模型目录（z.M.089 两栏视图左列；`None` = 未读取或失败，返回空切片）。
+    pub(crate) fn chat_catalogue_profiles(&self) -> &[whcode_app::llm::ProfileCatalogue] {
+        self.chat_catalogue.as_deref().unwrap_or(&[])
     }
 
     /// 当前生效模型（会话级选择；未选择时为剖面默认模型）。

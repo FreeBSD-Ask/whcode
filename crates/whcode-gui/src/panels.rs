@@ -1407,7 +1407,8 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
             .align_y(iced::Alignment::Center),
     );
 
-    // 供应商（T445）：目录摘要只读展示；刷新经既有 LLM 目录命令。
+    // 供应商（T445；z.M.089 两栏布局）：左剖面列表、右模型目录（label + id · 能力徽标）；
+    // 选中剖面只切换右侧目录（不改 composer 剖面）；空目录显式。
     body = body.push(heading("gui.settings.providers"));
     let refresh_models = button(rich_line(
         state.texts.resolve("gui.settings.models_refresh"),
@@ -1418,9 +1419,74 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
     .padding([SP_1, SP_2])
     .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     body = body.push(refresh_models);
-    match state.model_status.as_deref() {
-        Some(status) => body = body.push(rich_line(status, false, FONT_SM)),
-        None => body = body.push(empty()),
+    if let Some(status) = state.model_status.as_deref() {
+        body = body.push(rich_line(status, false, FONT_SM));
+    }
+    let profiles = state.chat_catalogue_profiles();
+    if profiles.is_empty() {
+        body = body.push(rich_line(
+            state.texts.resolve("gui.settings.providers.empty"),
+            false,
+            FONT_CAPTION,
+        ));
+    } else {
+        let selected = state
+            .settings_provider
+            .as_deref()
+            .filter(|name| profiles.iter().any(|profile| profile.name == *name))
+            .map(str::to_string)
+            .unwrap_or_else(|| profiles[0].name.clone());
+        let mut left: Vec<Element<'_, Message>> = Vec::new();
+        for profile in profiles {
+            let active = profile.name == selected;
+            left.push(
+                button(rich_line(&profile.name, active, FONT_SM))
+                    .on_press(Message::SettingsProviderPick(profile.name.clone()))
+                    .width(Length::Fill)
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(
+                            theme,
+                            if active {
+                                Emphasis::Secondary
+                            } else {
+                                Emphasis::Ghost
+                            },
+                            status,
+                        )
+                    })
+                    .into(),
+            );
+        }
+        let left_col: Element<'_, Message> = container(column(left).spacing(SPF_0_5))
+            .width(Length::Fixed(180.0))
+            .into();
+        let mut right: Vec<Element<'_, Message>> = Vec::new();
+        if let Some(profile) = profiles.iter().find(|profile| profile.name == selected) {
+            if profile.models.is_empty() {
+                right.push(empty());
+            } else {
+                for model in profile.models.iter().take(32) {
+                    right.push(rich_line(&model.label, true, FONT_SM));
+                    let caps = model.capabilities.join(" · ");
+                    let meta = if caps.is_empty() {
+                        model.id.clone()
+                    } else {
+                        format!("{} · {caps}", model.id)
+                    };
+                    right.push(colored_line(
+                        &meta,
+                        false,
+                        FONT_XS,
+                        control_colors(theme).subtle,
+                    ));
+                }
+            }
+        }
+        let right_col: Element<'_, Message> = container(column(right).spacing(SPF_0_5))
+            .width(Length::Fill)
+            .into();
+        body = body.push(row(vec![left_col, right_col]).spacing(SPF_2));
     }
 
     // 字体（T445）：内置字体安装状态；只读查询，不触发安装。

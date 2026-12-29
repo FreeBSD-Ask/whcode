@@ -1388,6 +1388,9 @@ msgstr "Penyimpanan preferensi belum tersambung (perubahan berlaku hanya di sesi
 msgid "gui.settings.providers"
 msgstr "Penyedia"
 
+msgid "gui.settings.providers.empty"
+msgstr "Tidak ada profil penyedia yang dikonfigurasi"
+
 msgid "gui.settings.reset"
 msgstr "Kembalikan ke bawaan"
 

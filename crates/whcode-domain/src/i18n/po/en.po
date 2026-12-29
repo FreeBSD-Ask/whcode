@@ -1388,6 +1388,9 @@ msgstr "Preference storage is not wired (changes apply to this session only)"
 msgid "gui.settings.providers"
 msgstr "Providers"
 
+msgid "gui.settings.providers.empty"
+msgstr "No provider profiles configured"
+
 msgid "gui.settings.reset"
 msgstr "Reset to default"
 

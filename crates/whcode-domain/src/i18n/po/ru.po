@@ -1388,6 +1388,9 @@ msgstr "Хранилище настроек не подключено (изме�
 msgid "gui.settings.providers"
 msgstr "Провайдеры"
 
+msgid "gui.settings.providers.empty"
+msgstr "Профили провайдеров не настроены"
+
 msgid "gui.settings.reset"
 msgstr "Сбросить по умолчанию"
 

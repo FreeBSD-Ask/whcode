@@ -1106,6 +1106,11 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             }
         }
         Message::ChatProviderChanged(value) => state.set_chat_provider(value),
+        // z.M.089：设置页两栏视图选中剖面（只切换右侧模型目录，不改 composer 剖面）。
+        Message::SettingsProviderPick(name) => {
+            state.settings_provider = Some(name);
+            return Task::none();
+        }
         Message::ChatModelChanged(value) => state.set_chat_model(value),
         Message::ChatThinkingChanged(value) => state.chat_thinking = value,
         Message::ChatInputChanged(value) => state.chat_input = value,

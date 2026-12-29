@@ -1388,6 +1388,9 @@ msgstr "تخزين التفضيلات غير موصول (التغييرات تس
 msgid "gui.settings.providers"
 msgstr "المزودون"
 
+msgid "gui.settings.providers.empty"
+msgstr "لم يتم تكوين ملفات تعريف للمزودين"
+
 msgid "gui.settings.reset"
 msgstr "استعادة الافتراضي"
 

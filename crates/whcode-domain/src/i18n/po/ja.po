@@ -1388,6 +1388,9 @@ msgstr "設定の保存が未接続（変更は今回のセッションのみ有
 msgid "gui.settings.providers"
 msgstr "プロバイダー"
 
+msgid "gui.settings.providers.empty"
+msgstr "プロバイダープロファイルが未設定です"
+
 msgid "gui.settings.reset"
 msgstr "既定に戻す"
 

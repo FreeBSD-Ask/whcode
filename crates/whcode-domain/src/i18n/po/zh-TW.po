@@ -1388,6 +1388,9 @@ msgstr "偏好儲存未接入（變更僅本次工作階段生效）"
 msgid "gui.settings.providers"
 msgstr "供應商"
 
+msgid "gui.settings.providers.empty"
+msgstr "未設定供應商設定檔"
+
 msgid "gui.settings.reset"
 msgstr "還原預設"
 
