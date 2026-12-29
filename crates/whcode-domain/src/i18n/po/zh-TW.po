@@ -773,6 +773,15 @@ msgstr "LLM 執行器尚未接線（not_supported）"
 msgid "gui.chat.pick_session"
 msgstr "去選擇會話"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "執行中，繼續輸入會進入佇列，Enter 加入佇列"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "繼續追問，Enter 送出"
+
+msgid "gui.chat.placeholder.new"
+msgstr "輸入訊息，/ 命令，# 工作階段，$ 技能，Enter 送出"
+
 msgid "gui.chat.progress"
 msgstr "產生中：{chunks} 個片段…"
 

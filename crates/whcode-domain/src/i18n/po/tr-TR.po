@@ -773,6 +773,15 @@ msgstr "LLM yürütücüsü bağlı değil (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Bir oturum seçin"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Çalışıyor, sıraya eklemek için yazmaya devam edin, eklemek için Enter"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Takip sorusu sorun, göndermek için Enter"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Mesaj yazın, / komutlar, # konuşmalar, $ beceriler, göndermek için Enter"
+
 msgid "gui.chat.progress"
 msgstr "Üretiliyor: {chunks} parça…"
 

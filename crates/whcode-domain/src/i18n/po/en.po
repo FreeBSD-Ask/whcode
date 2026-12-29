@@ -773,6 +773,15 @@ msgstr "LLM executor not wired (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Choose a session"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Running, keep typing to queue, Enter to queue"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Ask a follow-up, Enter to send"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Type a message, / commands, # conversations, $ skills, Enter to send"
+
 msgid "gui.chat.progress"
 msgstr "Generating: {chunks} chunks…"
 

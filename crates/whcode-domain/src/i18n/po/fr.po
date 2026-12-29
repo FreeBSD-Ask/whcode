@@ -773,6 +773,15 @@ msgstr "Exécuteur LLM non câblé (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Choisir une session"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "En cours, continuez à saisir pour mettre en file, Entrée pour mettre en file"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Poser une question de suivi, Entrée pour envoyer"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Saisir un message, / commandes, # conversations, $ compétences, Entrée pour envoyer"
+
 msgid "gui.chat.progress"
 msgstr "Génération : {chunks} blocs…"
 

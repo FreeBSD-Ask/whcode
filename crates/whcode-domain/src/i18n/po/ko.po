@@ -773,6 +773,15 @@ msgstr "LLM 실행기가 연결되지 않았습니다(not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "세션 선택하기"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "실행 중, 계속 입력하면 대기열에 추가, Enter 대기열 추가"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "이어서 질문, Enter 전송"
+
+msgid "gui.chat.placeholder.new"
+msgstr "메시지 입력, / 명령, # 대화, $ 스킬, Enter 전송"
+
 msgid "gui.chat.progress"
 msgstr "생성 중: {chunks}개 청크…"
 

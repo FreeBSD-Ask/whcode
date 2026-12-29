@@ -264,6 +264,18 @@ pub(crate) fn skill_catalog_line(state: &State) -> String {
     )
 }
 
+/// 输入框占位文案键（上游 `chat-composer-placeholder`）：运行中提示可继续输入排队；
+/// 新任务（无选中会话且无历史）显示完整能力提示；已有会话（含快照等待期）显示追问提示。
+pub(crate) fn chat_placeholder_key(state: &State) -> &'static str {
+    if state.turn_running || !state.chat_streaming.is_empty() {
+        "gui.chat.placeholder.busy"
+    } else if state.chat_history.is_empty() && state.selected_session().is_none() {
+        "gui.chat.placeholder.new"
+    } else {
+        "gui.chat.placeholder.followup"
+    }
+}
+
 /// `$` mention 查询（T449／FR-820）：取输入末尾 token；以 `$` 开头时返回其后的前缀。
 /// 别名 `¥`／`￥` 同样触发（上游 `chat-input-yen-skill-alias`），委托共享目录同源实现。
 pub(crate) fn skill_mention_query(input: &str) -> Option<&str> {

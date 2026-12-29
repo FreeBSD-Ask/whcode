@@ -773,6 +773,15 @@ msgstr "LLM ایگزیکیوٹر منسلک نہیں (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "سیشن منتخب کریں"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "جاری ہے، قطار میں شامل کرنے کے لیے لکھتے رہیں، شامل کرنے کے لیے Enter"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "اگلا سوال پوچھیں، بھیجنے کے لیے Enter دبائیں"
+
+msgid "gui.chat.placeholder.new"
+msgstr "پیغام لکھیں، / کمانڈز، # گفتگو، $ مہارتیں، بھیجنے کے لیے Enter دبائیں"
+
 msgid "gui.chat.progress"
 msgstr "تیار ہو رہا ہے: {chunks} حصے…"
 

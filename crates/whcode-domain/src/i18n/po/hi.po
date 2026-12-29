@@ -773,6 +773,15 @@ msgstr "LLM निष्पादक जोड़ा नहीं गया (not
 msgid "gui.chat.pick_session"
 msgstr "सत्र चुनें"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "चल रहा है, कतार में जोड़ने के लिए लिखते रहें, कतार में जोड़ने के लिए Enter"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "आगे का सवाल पूछें, भेजने के लिए Enter दबाएँ"
+
+msgid "gui.chat.placeholder.new"
+msgstr "संदेश लिखें, / कमांड, # बातचीत, $ कौशल, भेजने के लिए Enter दबाएँ"
+
 msgid "gui.chat.progress"
 msgstr "बन रहा है: {chunks} खंड…"
 

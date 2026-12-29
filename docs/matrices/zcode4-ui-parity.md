@@ -176,6 +176,7 @@
 | B 工具系统 | 浏览器运行时 | `docs/product-capability-map.md`（浏览器运行时群） | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 | cui: 不做内置浏览器自动化运行时（无 Playwright／Node REPL／Headless 后端）；开发期冒烟用 chromiumoxide 属 xtask 工具链，非产品运行时（LIC-017）；tui: 不做内置浏览器自动化运行时（无 Playwright／Node REPL／Headless 后端）；开发期冒烟用 chromiumoxide 属 xtask 工具链，非产品运行时（LIC-017）；gui: 不做内置浏览器自动化运行时（无 Playwright／Node REPL／Headless 后端）；开发期冒烟用 chromiumoxide 属 xtask 工具链，非产品运行时（LIC-017）；web: 不做内置浏览器自动化运行时（无 Playwright／Node REPL／Headless 后端）；开发期冒烟用 chromiumoxide 属 xtask 工具链，非产品运行时（LIC-017） | LIC-017 | 无 | 差异：不做内置浏览器自动化运行时；代价：无内置浏览器操作与回放；承担者：浏览器自动化需求方；复审触发：浏览器运行时 ADR 批准 | 浏览器运行时 ADR 批准 | 有意差异 |
 | M 前端 | 客户端平台 | `docs/product-capability-map.md`（客户端平台群） | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 四端同源：自动更新缺（z.M.091，需更新通道与签名 ADR）；反馈包脱敏与诊断已有部分（z.N.096／z.N.118、`doctor`）；无 Electron 生命周期（iced 原生）；tui: 四端同源：自动更新缺（z.M.091，需更新通道与签名 ADR）；反馈包脱敏与诊断已有部分（z.N.096／z.N.118、`doctor`）；无 Electron 生命周期（iced 原生）；gui: 四端同源：自动更新缺（z.M.091，需更新通道与签名 ADR）；反馈包脱敏与诊断已有部分（z.N.096／z.N.118、`doctor`）；无 Electron 生命周期（iced 原生）；web: 四端同源：自动更新缺（z.M.091，需更新通道与签名 ADR）；反馈包脱敏与诊断已有部分（z.N.096／z.N.118、`doctor`）；无 Electron 生命周期（iced 原生） | 无 | ZA-041 | FR-825／T454／Check 526；FR-845／T475／Check 547 | 客户端平台策略变化 | 对齐 |
 | K 供应商 | 账户与权益 | `docs/product-capability-map.md`（账户与权益群） | 有意差异 | 有意差异 | 有意差异 | 有意差异 | 有意差异 | cui: 无账号体系（NFR-218 不强制账户），无 OAuth／套餐身份／支付／远端配额；Coding Plan 按剖面承载默认关闭（LIC-019／LIC-015）；tui: 无账号体系（NFR-218 不强制账户），无 OAuth／套餐身份／支付／远端配额；Coding Plan 按剖面承载默认关闭（LIC-019／LIC-015）；gui: 无账号体系（NFR-218 不强制账户），无 OAuth／套餐身份／支付／远端配额；Coding Plan 按剖面承载默认关闭（LIC-019／LIC-015）；web: 无账号体系（NFR-218 不强制账户），无 OAuth／套餐身份／支付／远端配额；Coding Plan 按剖面承载默认关闭（LIC-019／LIC-015） | LIC-019 | 无 | 差异：不强制账户、无 OAuth／套餐／支付／远端配额；代价：无云端权益；承担者：用户；复审触发：云能力批准（LIC-019／LIC-015） | 云能力批准 | 有意差异 |
+| M 前端 | Composer 占位文案 | `docs/ui/chat-composer-placeholder.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 已对齐 | gui: GUI 输入框占位按状态分流（`chat_placeholder_key`：运行中／流式中 → `gui.chat.placeholder.busy`；无选中会话且无历史 → `gui.chat.placeholder.new`；已有会话含快照等待期 → `gui.chat.placeholder.followup`）；测试 `chat_placeholder_follows_running_and_history`；web: Web `chat.js` `syncPromptPlaceholder`：运行中 → busy；投影就绪且无消息 → new；已有会话与投影等待期 → followup（`projectionReady` 门控）；资产测试 `chat_page_ships_stateful_composer_placeholder` | 无 | 无 | FR-812／T441／Check 513 | 占位文案状态机变化 | 对齐 |
 <!-- ui-matrix:end -->
 
 ## 2. UI 七组表面
@@ -193,8 +194,8 @@
 ## 3. 统计
 
 <!-- ui-matrix:stats:begin -->
-- 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 83、部分 44、缺 3、有意差异 19。
-- 四端单元共 596 格：已对齐 254、部分 114、缺 6、有意差异 63、未登记 0、不适用 159。
+- 域级数据行共 150 行（由 `ui-surface-registry.toml` 生成）：已对齐 84、部分 44、缺 3、有意差异 19。
+- 四端单元共 600 格：已对齐 256、部分 114、缺 6、有意差异 63、未登记 0、不适用 161。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

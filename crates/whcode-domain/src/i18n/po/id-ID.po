@@ -773,6 +773,15 @@ msgstr "Eksekutor LLM belum tersambung (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Pilih sesi"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Berjalan, terus ketik untuk mengantrekan, Enter untuk mengantrekan"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Ajukan pertanyaan lanjutan, Enter untuk mengirim"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Ketik pesan, / perintah, # percakapan, $ keterampilan, Enter untuk mengirim"
+
 msgid "gui.chat.progress"
 msgstr "Menghasilkan: {chunks} potongan…"
 

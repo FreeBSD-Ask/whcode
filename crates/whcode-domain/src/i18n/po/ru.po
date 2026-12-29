@@ -773,6 +773,15 @@ msgstr "Исполнитель LLM не подключён (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Выбрать сеанс"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Выполняется, продолжайте ввод для очереди, Enter — в очередь"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Задайте уточняющий вопрос, Enter — отправить"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Введите сообщение, / команды, # беседы, $ навыки, Enter — отправить"
+
 msgid "gui.chat.progress"
 msgstr "Генерация: {chunks} фрагм…"
 

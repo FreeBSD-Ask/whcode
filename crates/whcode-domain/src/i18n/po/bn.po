@@ -773,6 +773,15 @@ msgstr "LLM এক্সিকিউটর সংযুক্ত নয় (not_
 msgid "gui.chat.pick_session"
 msgstr "সেশন বাছুন"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "চলছে, সারিতে যোগ করতে লিখতে থাকুন, যোগ করতে Enter"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "পরের প্রশ্ন লিখুন, পাঠানোর জন্য Enter"
+
+msgid "gui.chat.placeholder.new"
+msgstr "বার্তা লিখুন, / কমান্ড, # কথোপকথন, $ দক্ষতা, পাঠানোর জন্য Enter"
+
 msgid "gui.chat.progress"
 msgstr "তৈরি হচ্ছে: {chunks} খণ্ড…"
 

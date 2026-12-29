@@ -773,6 +773,15 @@ msgstr "Executor de LLM não ligado (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Escolha uma sessão"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Em execução, continue digitando para enfileirar, Enter para enfileirar"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Faça uma pergunta de acompanhamento, Enter para enviar"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Digite uma mensagem, / comandos, # conversas, $ habilidades, Enter para enviar"
+
 msgid "gui.chat.progress"
 msgstr "Gerando: {chunks} trechos…"
 

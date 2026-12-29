@@ -171,6 +171,7 @@ const loadTexts = async () => {
     }
     // 两态开关按当前勾选状态重取文案（初始静态文案可能已被上一行覆盖）。
     syncToolSearchLabel();
+    syncPromptPlaceholder();
     // `/` 候选面板按新文案重渲染（动态节点在构建时取 t()）。
     if (!slashPanel.hidden) updateSlashPanel();
     // 文本层到达后按新文案重渲染投影行与轮次导航（动态节点在构建时取 t()）。
@@ -213,6 +214,7 @@ const appendChunk = (text) => {
 // `running`，界面绝不显示“完成”，也不从消息正文推导 turn 边界。
 // 无 JS 时服务端直出历史仍在（chat.html 的 noscript），本模块只做渐进增强。
 const projection = new ProjectionStore();
+let projectionReady = false;
 const projectionRoot = document.getElementById("chat-projection");
 const projectionNote = document.getElementById("chat-projection-note");
 const rail = document.getElementById("chat-rail");
@@ -831,6 +833,7 @@ const renderProjection = () => {
   if (projection.rows.length > 0) clearServerHistory();
   if (follow) viewport.scrollTop = viewport.scrollHeight;
   renderRail();
+  syncPromptPlaceholder();
 };
 
 // 投影帧应用：applied→重渲染；gap／epoch／无 base→请求重同步；schema 失配显式报错
@@ -889,6 +892,8 @@ const loadProjectionSnapshot = async () => {
     const response = await fetch(apiUrl("/api/chat/projection", { session }));
     if (!response.ok) return; // 失败保留服务端直出历史，不伪造空
     applySnapshotFrame(await response.json());
+    projectionReady = true;
+    syncPromptPlaceholder();
     requestResync();
   } catch {
     // 网络失败：同上，保留服务端历史。
@@ -1059,6 +1064,7 @@ const scheduleApprovalPoll = () => {
 
 const startApprovalWatch = () => {
   running = true;
+  syncPromptPlaceholder();
   if (pollTimer === null) scheduleApprovalPoll();
 };
 
@@ -1068,6 +1074,7 @@ const stopApprovalWatch = () => {
     clearTimeout(pollTimer);
     pollTimer = null;
   }
+  syncPromptPlaceholder();
   void refreshApprovals();
 };
 
@@ -1473,6 +1480,19 @@ const steerRunningTurn = async (text) => {
 // 删空时显式清空服务端记录（POST body=""），发送成功清空，失败保留（不覆盖）。
 const promptInput = document.getElementById("chat-prompt");
 let draftTimer = null;
+
+/** 输入框占位文案（上游 `chat-composer-placeholder`）：运行中提示可继续输入排队；
+ * 投影已就绪且无消息（新会话）显示完整能力提示；其余（已有会话、投影等待期）显示追问提示。 */
+const syncPromptPlaceholder = () => {
+  if (!promptInput) return;
+  let key = "gui.chat.placeholder.followup";
+  if (running) {
+    key = "gui.chat.placeholder.busy";
+  } else if (projectionReady && projection.rows.length === 0) {
+    key = "gui.chat.placeholder.new";
+  }
+  promptInput.placeholder = t(key, "");
+};
 
 const persistDraft = async (text) => {
   if (!session) return;

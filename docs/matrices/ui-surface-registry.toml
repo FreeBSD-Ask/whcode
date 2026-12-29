@@ -3459,4 +3459,20 @@ license = "LIC-019"
 target = "差异：不强制账户、无 OAuth／套餐／支付／远端配额；代价：无云端权益；承担者：用户；复审触发：云能力批准（LIC-019／LIC-015）"
 review = "云能力批准"
 
+[[surface]]
+id = "z.M.139"
+domain = "M 前端"
+name = "Composer 占位文案"
+upstream_evidence = "`docs/ui/chat-composer-placeholder.md`"
+alignment = "已对齐"
+applies = ["gui", "web"]
+cui = "不适用"
+tui = "不适用"
+gui = "已对齐"
+web = "已对齐"
+gui_anchor = "GUI 输入框占位按状态分流（`chat_placeholder_key`：运行中／流式中 → `gui.chat.placeholder.busy`；无选中会话且无历史 → `gui.chat.placeholder.new`；已有会话含快照等待期 → `gui.chat.placeholder.followup`）；测试 `chat_placeholder_follows_running_and_history`"
+web_anchor = "Web `chat.js` `syncPromptPlaceholder`：运行中 → busy；投影就绪且无消息 → new；已有会话与投影等待期 → followup（`projectionReady` 门控）；资产测试 `chat_page_ships_stateful_composer_placeholder`"
+target = "FR-812／T441／Check 513"
+review = "占位文案状态机变化"
+
 

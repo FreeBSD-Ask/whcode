@@ -773,6 +773,15 @@ msgstr "LLM 実行器が未接続です（not_supported）"
 msgid "gui.chat.pick_session"
 msgstr "セッションを選ぶ"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "実行中、入力を続けるとキューに追加、Enter で追加"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "続けて質問、Enter で送信"
+
+msgid "gui.chat.placeholder.new"
+msgstr "メッセージを入力、/ コマンド、# 会話、$ スキル、Enter で送信"
+
 msgid "gui.chat.progress"
 msgstr "生成中：{chunks} チャンク…"
 

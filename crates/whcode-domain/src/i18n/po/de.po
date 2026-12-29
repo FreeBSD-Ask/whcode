@@ -773,6 +773,15 @@ msgstr "LLM-Executor nicht angebunden (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "Sitzung wählen"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "Läuft, weiter tippen zum Einreihen, Enter reiht ein"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "Rückfrage stellen, Enter sendet"
+
+msgid "gui.chat.placeholder.new"
+msgstr "Nachricht eingeben, / Befehle, # Unterhaltungen, $ Skills, Enter sendet"
+
 msgid "gui.chat.progress"
 msgstr "Wird generiert: {chunks} Blöcke…"
 

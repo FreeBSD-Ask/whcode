@@ -773,6 +773,15 @@ msgstr "LLM 执行器未接入（not_supported）"
 msgid "gui.chat.pick_session"
 msgstr "去选择会话"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "运行中，继续输入将进入队列，Enter 入队"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "继续追问，Enter 发送"
+
+msgid "gui.chat.placeholder.new"
+msgstr "输入消息，/ 命令，# 会话，$ 技能，Enter 发送"
+
 msgid "gui.chat.progress"
 msgstr "生成中：{chunks} 块…"
 

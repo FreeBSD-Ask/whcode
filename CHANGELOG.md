@@ -15,6 +15,13 @@
 
 ### 变更
 
+- **Composer 占位文案按状态分流（z.M.139／FR-812，2026-12-30）**：
+  - 上游 `chat-composer-placeholder`：运行中提示可继续输入排队；新会话空消息显示完整能力提示；
+    已有会话与投影等待期显示追问提示；
+  - GUI `chat_placeholder_key` 与 Web `syncPromptPlaceholder`（`projectionReady` 门控）同口径；
+    新增 3 键 ×16 套 i18n＋PO 同步；矩阵新增 z.M.139（150 面／600 格），测试
+    `chat_placeholder_follows_running_and_history`／`chat_page_ships_stateful_composer_placeholder`。
+
 - **ADR-115 终端边界补齐与测试修正（2026-12-30）**：
   - 输出缓冲补 64 KiB 字节上限（`TERMINAL_BUFFER_BYTES`）：单行超预算按字符边界截断、
     总量超限丢最旧并置 `truncated`（此前只按 500 行截断）；

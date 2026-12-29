@@ -1590,6 +1590,30 @@ mod tests {
         );
     }
 
+    /// 上游 `chat-composer-placeholder`：输入框占位文案按运行态与消息历史分流
+    /// （运行中提示排队；新会话空消息显示完整能力提示；已有会话与投影等待期显示追问提示）。
+    #[test]
+    fn chat_page_ships_stateful_composer_placeholder() {
+        assert!(
+            CHAT_JS.contains("const syncPromptPlaceholder"),
+            "chat.js 必须实现占位文案同步"
+        );
+        for key in [
+            "gui.chat.placeholder.new",
+            "gui.chat.placeholder.followup",
+            "gui.chat.placeholder.busy",
+        ] {
+            assert!(CHAT_JS.contains(key), "占位文案必须走 i18n 键 {key}");
+            let i18n =
+                whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
+        assert!(
+            CHAT_JS.contains("projectionReady && projection.rows.length === 0"),
+            "投影已就绪且无消息才显示新任务占位"
+        );
+    }
+
     /// z.M.073／FR-815：Web 平台主修饰键（Apple 只认 Command，其他只认 Ctrl；同按不匹配）。
     #[test]
     fn app_page_ships_platform_primary_shortcuts() {

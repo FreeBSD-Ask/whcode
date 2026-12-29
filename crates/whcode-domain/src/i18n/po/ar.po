@@ -773,6 +773,15 @@ msgstr "منفّذ LLM غير موصول (not_supported)"
 msgid "gui.chat.pick_session"
 msgstr "اختر جلسة"
 
+msgid "gui.chat.placeholder.busy"
+msgstr "قيد التشغيل، تابع الكتابة للإضافة إلى قائمة الانتظار، Enter للإضافة"
+
+msgid "gui.chat.placeholder.followup"
+msgstr "اطرح سؤال متابعة، Enter للإرسال"
+
+msgid "gui.chat.placeholder.new"
+msgstr "اكتب رسالة، / الأوامر، # المحادثات، $ المهارات، Enter للإرسال"
+
 msgid "gui.chat.progress"
 msgstr "جارٍ التوليد: {chunks} كتل…"
 

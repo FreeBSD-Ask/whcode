@@ -657,7 +657,7 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         });
     let provider_label = state.texts.resolve("gui.chat.provider");
     let input = text_input(
-        state.texts.resolve("gui.chat.prompt.placeholder"),
+        state.texts.resolve(chat_placeholder_key(state)),
         state.chat_input.as_str(),
     )
     .on_input(Message::ChatInputChanged)

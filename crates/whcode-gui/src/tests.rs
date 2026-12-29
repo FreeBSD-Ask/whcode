@@ -31,6 +31,9 @@ mod titlebar;
 /// 斜杠命令候选测试（z.M.083 共享目录与 `/` 候选过滤）。
 mod slash;
 
+/// 输入框占位文案测试（上游 `chat-composer-placeholder`）。
+mod composer;
+
 /// 守卫静态扫描的 GUI 源文件（005 REC-013 拆分后覆盖全部生产模块，不含本测试文件）。
 const GUI_SOURCE_FILES: &[(&str, &str)] = &[
     ("lib.rs", include_str!("lib.rs")),
