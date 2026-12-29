@@ -32,7 +32,7 @@ ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口�
 
 | Check | 域与任务 | 当前未取得 | 责任域 | 到期日 | 复审触发／退出条件 |
 |---|---|---|---|---|---|
-| ZC-023 | M 域前端（ZA-023，FR-811—817 等） | z.M.135 GUI 右键菜单、z.M.074 无边框自绘标题栏待做；z.M.131／132 不排期（LIC-022／023）；z.O.124 远程目录浏览未做（z.M.064 并行索引、z.M.108 Web 已发送行附件预览已收口；CI run `52396959965`（commit `36c4a960`）success） | 四端前端 | 2027-06-30 | M 域 59 面按锚点正反用例通过、`frontend-budget` 通过、桌面无 HTML／WebView；四端状态更新 |
+| ZC-023 | M 域前端（ZA-023，FR-811—817 等） | z.M.135／z.M.089／z.M.074 已收口；z.M.131／132 不排期（LIC-022／023）；z.O.124 远程目录浏览未做（z.M.064 并行索引、z.M.108 Web 已发送行附件预览、z.M.135 消息链接右键菜单、z.M.089 设置页供应商两栏、z.M.074 无边框自绘标题栏已收口；CI run `52396959965`（commit `36c4a960`）success） | 四端前端 | 2027-06-30 | M 域 59 面按锚点正反用例通过、`frontend-budget` 通过、桌面无 HTML／WebView；四端状态更新 |
 
 ## 3. 已收口记录（同日）
 
@@ -94,3 +94,17 @@ ZC-017／018／020／021／022／024／025 已按任务验收形态取证收口�
   已对齐、z.I.039 CUI 已对齐／其余部分），`ui-matrix check`（149/89/23）与 `whcode4_parity`（7）
   通过；004 missing 2→1，SA-013 剩 4 条（001 三条＋004 一条：ZC-023）。CI run `52359035963`（commit `1dd6bdbf`，分支 dispatch）success。
 - **z.M.108 收口（2026-12-29）**：Web 已发送行附件预览落点——`TurnStarted.attachment_items`（名称＋类型元数据，不含字节，ADR-128 §2.4）经投影挂到该 turn 第一条用户输入行（`ProjectionRow::UserInput.attachments`，0 信任校验＋有界），`chat.js` 渲染只读 `proj-attachments` chips（名称＋类型着色，无附件不渲染）；测试 `user_row_carries_attachment_items_only_from_started_payload`；z.M.108 四端已对齐（z.M.064 并行索引已由并行会话收口）。另修复并行提交 `6a9fa541` 引入的 rustdoc 断链（`skills.rs` 文档注释链接私有 `SKILL_ROOTS`）使 supply-chain 通过；CI run `52396959965`（commit `36c4a960`，分支 `ci/zm108-fix` dispatch）success。ZC-023 仍 missing，剩余 z.M.135／z.M.074／z.M.131-132（不排期）／z.O.124。
+- **z.M.074 收口（2026-12-29）**：GUI 无边框自绘标题栏与窗控（ADR-146 D1—D6）——平台层
+  `window_platform_specific()`（Windows 下 `undecorated_shadow: true`、`corner_preference: Round`，
+  其余平台默认；`iced_core` 可选依赖经 Cargo feature `iced` 隔离，经用户批准）、`window_controls_style()`／
+  `desktop_corner_profile()`；GUI `window::Settings { decorations: false, platform_specific }`、
+  `Chrome::desktop_for_platform()`、`content_corner_radius`（Windows 11 最大化转直角，其余既有外圆角）、
+  `main_view_header` 主菜单按钮位于自绘窗控左侧、`draft_drag_bar`（草稿态 48px 轻量拖拽顶栏）、
+  `resize_bands`（八向缩放带，边缘 6px）、标题栏右键系统菜单（`Message::WindowSystemMenu` →
+  `show_system_menu`）、`Resized` 回写 `is_maximized`；测试
+  `content_corner_radius_follows_windows_version_and_maximized`／`window_maximized_updates_chrome_and_content_corner_radius`／
+  `undecorated_window_renders_resize_bands_and_draft_bar`／`draft_state_uses_lightweight_top_bar`
+  （`tests/titlebar.rs`）；矩阵 z.M.074 转已对齐（`ui-matrix check` 149/90/23）；提交 `5a72b248`（平台基础）、
+  `664b6cde`（GUI）；真机 Windows 10／11 × 普通／最大化四组合未取得，登记
+  `artifacts/gui-titlebar-evidence-2026-12-29.md`。并行会话同批收口 z.M.135（`56ce336f`）与 z.M.089（`2a9ee728`）。
+  ZC-023 仍 missing，剩余 z.M.131-132（不排期）／z.O.124。
