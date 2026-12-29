@@ -1531,6 +1531,31 @@ mod tests {
         );
     }
 
+    /// z.M.083／FR-815：输入首字符顿号纠正（上游 `slash-command-leading-dunhao-alias`）——
+    /// 仅 `beforeinput` 的真实 `insertText` 且插入位置在全文开头时把 `、` 换成 `/`；
+    /// 粘贴、程序预填与正文中间位置不替换。
+    #[test]
+    fn chat_page_normalizes_leading_dunhao_to_slash() {
+        assert!(
+            CHAT_JS.contains("addEventListener(\"beforeinput\""),
+            "chat.js 必须监听 beforeinput"
+        );
+        assert!(
+            CHAT_JS.contains("event.inputType !== \"insertText\"")
+                && CHAT_JS.contains("event.data !== \"、\""),
+            "只处理真实输入 `insertText` 且 data 为顿号"
+        );
+        assert!(
+            CHAT_JS.contains("promptInput.selectionStart !== 0")
+                && CHAT_JS.contains("promptInput.selectionEnd !== 0"),
+            "仅在全文开头空选区时替换（正文中间位置不替换）"
+        );
+        assert!(
+            CHAT_JS.contains("`/${promptInput.value}`"),
+            "替换后首字符为 ASCII `/`"
+        );
+    }
+
     /// z.M.073／FR-815：Web 平台主修饰键（Apple 只认 Command，其他只认 Ctrl；同按不匹配）。
     #[test]
     fn app_page_ships_platform_primary_shortcuts() {

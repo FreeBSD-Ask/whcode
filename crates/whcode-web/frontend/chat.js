@@ -1751,6 +1751,17 @@ promptInput.addEventListener("input", () => {
 promptInput.addEventListener("keydown", (event) => {
   handleSlashKeydown(event);
 });
+// 首字符顿号纠正（z.M.083／FR-815；上游 `slash-command-leading-dunhao-alias`）：仅真实输入
+// `、`（`beforeinput` 的 `insertText`）且插入位置为全文开头（空选区）时替换为 ASCII `/`，
+// 随后复用既有 `/` 面板、过滤与发送解析；粘贴、程序预填与正文中间位置不替换。
+promptInput.addEventListener("beforeinput", (event) => {
+  if (event.inputType !== "insertText" || event.data !== "、") return;
+  if (promptInput.selectionStart !== 0 || promptInput.selectionEnd !== 0) return;
+  event.preventDefault();
+  promptInput.value = `/${promptInput.value}`;
+  promptInput.setSelectionRange(1, 1);
+  promptInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
 
 // ── 输入历史（z.M.084／FR-811）──────────────────────────────────────────────
 // 渲染端 localStorage，有界 30 条；连续重复（trim 后相同）不追加；读路径不去重。

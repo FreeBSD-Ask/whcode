@@ -24,7 +24,10 @@
   - CUI：`whcode slash list` 只读列出共享目录（新登记面 `slash.list`，其余三端按
     cli_local_admin 排除）；
   - 矩阵 z.M.083 四端转已对齐（`ui-matrix generate` 再生两份矩阵）；i18n 新增 3 键 ×16 套＋
-    PO 同步；新增 TUI／Web／CUI 测试与布局契约锚点更新。
+    PO 同步；新增 TUI／Web／CUI 测试与布局契约锚点更新；
+  - Web 首字符顿号纠正（上游 `slash-command-leading-dunhao-alias`）：仅真实输入 `、` 且位于
+    全文开头空选区时替换为 ASCII `/`，粘贴／程序预填／正文中间位置不替换；测试
+    `chat_page_normalizes_leading_dunhao_to_slash`。
 
 - **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
   - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-018 逐条批准并实施）；
