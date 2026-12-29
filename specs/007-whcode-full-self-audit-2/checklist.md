@@ -26,4 +26,4 @@
 
 ## P2 建议书收口
 
-- [x] SBC-012: [exercised] 建议编号连续、无无落点条目；每条含证据、代价、失效条件与回退；`coherence end --strict` 通过；四件套一致（来源：Task SBU-012，FR-763）——`recommendation.md` SB-001—SB-017；`inventory/recommendations.tsv`；coherence end 绿；明确不做 5 条
+- [x] SBC-012: [exercised] 建议编号连续、无无落点条目；每条含证据、代价、失效条件与回退；`coherence end --strict` 通过；四件套一致（来源：Task SBU-012，FR-763）——`recommendation.md` SB-001—SB-018；`inventory/recommendations.tsv`；coherence end 绿；明确不做 5 条

@@ -155,3 +155,10 @@
   Web `/api/runtimes` 引用改为 2026-12-18 退役说明（ADR-131）；许可证表 arrow 60.0.0→60.2.0
   （Cargo.lock 实测）。
 - **验收**：`docs-style`、`eol` 通过。
+
+## 18. SB-018 并行会话协议补“CHANGELOG 同批更新”（2026-12-29）
+
+- `docs/guides/parallel-session-protocol.md` §3 增“CHANGELOG 同批更新（SB-018）”：可观察变更须同批
+  更新 `CHANGELOG.md` `[Unreleased]`（SB-002 约定），并行会话提交同样适用；§5 修订记录追加。
+- CHANGELOG 已补记 `z.M.122`／`z.M.123`／`z.M.124—126`／`z.M.127`／`z.M.129`（`eee78e0e`）。
+- **验收**：`docs-style`、`eol` 通过。
