@@ -645,7 +645,11 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             return Task::none();
         }
         Message::TerminalInputChanged(text) => {
-            state.terminal_input = text.chars().take(TERMINAL_MAX_INPUT).collect();
+            let mut end = TERMINAL_MAX_INPUT.min(text.len());
+            while end > 0 && !text.is_char_boundary(end) {
+                end -= 1;
+            }
+            state.terminal_input = text[..end].to_string();
             return Task::none();
         }
         Message::TerminalSubmit => {

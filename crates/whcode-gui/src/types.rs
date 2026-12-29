@@ -384,7 +384,7 @@ pub(crate) const TERMINAL_BUFFER_LINES: usize = 500;
 pub(crate) const TERMINAL_BUFFER_BYTES: usize = 64 * 1024;
 /// 终端标签单次渲染行数上限。
 pub(crate) const TERMINAL_RENDER_LINES: usize = 200;
-/// 终端输入行长度上限（字符）。
+/// 终端输入行长度上限（字节；ADR-115：4 KiB，按字符边界截断）。
 pub(crate) const TERMINAL_MAX_INPUT: usize = 4096;
 /// 非焦点窗格单条消息渲染字符上限（防超长消息撑爆布局）。
 pub(crate) const PANE_PREVIEW_CHARS: usize = 240;

@@ -877,6 +877,25 @@ fn terminal_buffer_enforces_line_and_byte_bounds() {
     assert_eq!(tail.len(), TERMINAL_BUFFER_BYTES - 1);
 }
 
+/// ADR-115：终端输入行 ≤ 4 KiB（字节，按字符边界截断；多字节尾字符不劈开）。
+#[test]
+fn terminal_input_is_capped_at_4kib_bytes_on_char_boundary() {
+    let mut state = interactive_state(false);
+    let long = format!("{}é", "a".repeat(TERMINAL_MAX_INPUT - 1));
+    let _ = update(&mut state, Message::TerminalInputChanged(long));
+    assert_eq!(
+        state.terminal_input.len(),
+        TERMINAL_MAX_INPUT - 1,
+        "超 4 KiB 按字符边界截断"
+    );
+    assert!(state.terminal_input.is_ascii(), "多字节尾字符整字符丢弃");
+    let _ = update(
+        &mut state,
+        Message::TerminalInputChanged("echo ok".to_string()),
+    );
+    assert_eq!(state.terminal_input, "echo ok");
+}
+
 /// T442／G2-06：任务草稿 pane 不落库，首发晋升为正式会话；关闭不删会话。
 #[test]
 fn draft_pane_promotes_on_first_send_and_closes() {
