@@ -548,6 +548,9 @@ msgstr "権限がありません"
 msgid "gui.activity.active"
 msgstr "実行中 {n}"
 
+msgid "gui.activity.catalog"
+msgstr "履歴"
+
 msgid "gui.activity.close"
 msgstr "閉じる"
 

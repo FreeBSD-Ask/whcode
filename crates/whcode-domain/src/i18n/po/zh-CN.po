@@ -548,6 +548,9 @@ msgstr "权限不足"
 msgid "gui.activity.active"
 msgstr "活跃中 {n}"
 
+msgid "gui.activity.catalog"
+msgstr "历史目录"
+
 msgid "gui.activity.close"
 msgstr "关闭"
 

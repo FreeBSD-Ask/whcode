@@ -548,6 +548,9 @@ msgstr "اجازت نہیں ہے"
 msgid "gui.activity.active"
 msgstr "فعال {n}"
 
+msgid "gui.activity.catalog"
+msgstr "تاریخ"
+
 msgid "gui.activity.close"
 msgstr "بند کریں"
 

@@ -439,6 +439,10 @@ pub(crate) enum Message {
     ActivityToggle,
     /// 关闭 Activity 详情。
     ActivityClose,
+    /// 打开活动历史目录（z.M.107；只读子代理运行历史快照）。
+    ActivityCatalogOpen,
+    /// 关闭活动历史目录。
+    ActivityCatalogClose,
     /// 展开／收起 Todo 胶囊详情（T462／FR-832；只读待办快照）。
     TodoToggle,
     /// 关闭 Todo 详情。
@@ -579,6 +583,8 @@ pub(crate) struct State {
     pub(crate) share_revoke: Option<whcode_app::share::ShareRevokePlan>,
     /// Activity 胶囊详情是否展开（T462／FR-832；只读工具卡快照）。
     pub(crate) activity_open: bool,
+    /// 活动历史目录是否展开（z.M.107；只读子代理运行历史快照）。
+    pub(crate) activity_catalog_open: bool,
     /// 轮次导航 rail 当前悬停的 query 序号（T464／FR-834；只影响条宽）。
     pub(crate) rail_hover: Option<usize>,
     /// 正在编辑的用户消息序号（从 0 起；`None` = 普通发送；T464／FR-834）。
@@ -957,6 +963,7 @@ impl State {
             share_last_out: None,
             share_revoke: None,
             activity_open: false,
+            activity_catalog_open: false,
             rail_hover: None,
             editing_user: None,
             edit_reset_files: false,

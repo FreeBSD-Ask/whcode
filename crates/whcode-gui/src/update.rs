@@ -569,6 +569,14 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.activity_open = false;
             return Task::none();
         }
+        Message::ActivityCatalogOpen => {
+            state.activity_catalog_open = true;
+            return Task::none();
+        }
+        Message::ActivityCatalogClose => {
+            state.activity_catalog_open = false;
+            return Task::none();
+        }
         Message::TodoToggle => {
             state.todo_open = !state.todo_open;
             return Task::none();

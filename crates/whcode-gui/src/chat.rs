@@ -238,6 +238,73 @@ pub(crate) fn summary_capsule_labels(state: &State) -> Vec<(&'static str, String
     labels
 }
 
+/// 活动历史目录（z.M.107）：只读子代理运行历史（`panels.subagents`），有界；不触库。
+pub(crate) const ACTIVITY_CATALOG_ROWS: usize = 32;
+
+/// 活动历史目录（z.M.107）：头部＋有界子代理运行历史，只在展开时调用。
+pub(crate) fn activity_catalog(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let mut lines: Vec<Element<'_, Message>> = Vec::new();
+    let header: Vec<Element<'_, Message>> = vec![
+        rich_line(
+            state.texts.resolve("settings.panels.subagents.title"),
+            false,
+            FONT_XS,
+        ),
+        container(column![]).width(Length::Fill).into(),
+        button(rich_line(
+            state.texts.resolve("gui.activity.close"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ActivityCatalogClose)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        .into(),
+    ];
+    lines.push(row(header).align_y(iced::Alignment::Center).into());
+    if state.panels.subagents.is_empty() {
+        lines.push(colored_line(
+            state.texts.resolve("settings.panels.subagents.empty"),
+            false,
+            FONT_XS,
+            subtle,
+        ));
+    } else {
+        for run in state.panels.subagents.iter().take(ACTIVITY_CATALOG_ROWS) {
+            let mut line = format!(
+                "{} · {}",
+                run.exec_id,
+                state.texts.resolve(subagent_state_key(run.state))
+            );
+            if let Some(reason) = run.termination.as_deref() {
+                line.push_str(&format!(" · {reason}"));
+            }
+            if let Some(iterations) = run.iterations {
+                line.push_str(" · ");
+                line.push_str(&state.texts.resolve_fmt(
+                    "settings.panels.subagents.iterations",
+                    &[("n", &iterations.to_string())],
+                ));
+            }
+            if let Some(ms) = run.duration_ms {
+                line.push_str(&format!(" · {ms} ms"));
+            }
+            if let Some(code) = run.error_code.as_deref() {
+                line.push_str(&format!(" · {code}"));
+            }
+            lines.push(colored_line(&line, false, FONT_XS, subtle));
+            if let Some(summary) = run.output_summary.as_deref() {
+                lines.push(colored_line(summary, false, FONT_XS, subtle));
+            }
+        }
+    }
+    container(column(lines).spacing(SPF_0_5))
+        .width(Length::Fill)
+        .into()
+}
+
 /// Activity 详情（T462／FR-832）：头部＋有界列表，只在展开时调用。
 pub(crate) fn activity_details(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
@@ -293,6 +360,21 @@ pub(crate) fn activity_details(state: &State) -> Element<'_, Message> {
             ));
         }
     }
+    // z.M.107：活动历史目录入口（只读子代理运行历史）。
+    lines.push(
+        row(vec![
+            button(rich_line(
+                state.texts.resolve("gui.activity.catalog"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::ActivityCatalogOpen)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+        ])
+        .into(),
+    );
     container(column(lines).spacing(SPF_0_5))
         .width(Length::Fill)
         .into()
@@ -1027,6 +1109,9 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     }
     if state.activity_open {
         composer_column = composer_column.push(activity_details(state));
+    }
+    if state.activity_catalog_open {
+        composer_column = composer_column.push(activity_catalog(state));
     }
     if state.todo_open {
         composer_column = composer_column.push(todo_details(state));

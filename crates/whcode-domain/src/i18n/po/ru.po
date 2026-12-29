@@ -548,6 +548,9 @@ msgstr "Доступ запрещён"
 msgid "gui.activity.active"
 msgstr "Выполняется {n}"
 
+msgid "gui.activity.catalog"
+msgstr "История"
+
 msgid "gui.activity.close"
 msgstr "Закрыть"
 

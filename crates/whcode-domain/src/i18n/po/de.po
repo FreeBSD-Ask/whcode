@@ -548,6 +548,9 @@ msgstr "Zugriff verweigert"
 msgid "gui.activity.active"
 msgstr "Aktiv {n}"
 
+msgid "gui.activity.catalog"
+msgstr "Verlauf"
+
 msgid "gui.activity.close"
 msgstr "Schließen"
 

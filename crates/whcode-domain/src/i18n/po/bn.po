@@ -548,6 +548,9 @@ msgstr "অনুমতি নেই"
 msgid "gui.activity.active"
 msgstr "সক্রিয় {n}"
 
+msgid "gui.activity.catalog"
+msgstr "ইতিহাস"
+
 msgid "gui.activity.close"
 msgstr "বন্ধ করুন"
 

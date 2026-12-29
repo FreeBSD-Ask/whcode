@@ -4830,6 +4830,43 @@ fn activity_capsule_toggles_details() {
     assert!(!state.activity_open, "关闭可逆");
 }
 
+/// z.M.107：活动历史目录开关可逆；目录渲染只读子代理运行快照（有界、空态显式）。
+#[test]
+fn activity_catalog_toggles_and_lists_subagent_runs() {
+    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    assert!(!state.activity_catalog_open, "默认收起");
+    let _ = update(&mut state, Message::ActivityCatalogOpen);
+    assert!(state.activity_catalog_open, "入口可展开目录");
+    let _ = activity_catalog(&state);
+    let _ = update(&mut state, Message::ActivityCatalogClose);
+    assert!(!state.activity_catalog_open, "关闭可逆");
+
+    state.panels.subagents = vec![whcode_app::panels::SubagentRunRow {
+        exec_id: "exec-1".to_string(),
+        state: SubagentState::Ok,
+        output_summary: Some("完成".to_string()),
+        termination: Some("model_finished".to_string()),
+        iterations: Some(2),
+        duration_ms: Some(42),
+        error_code: None,
+    }];
+    let _ = activity_catalog(&state);
+    // 有界：目录行数不超过 ACTIVITY_CATALOG_ROWS。
+    state.panels.subagents = (0..ACTIVITY_CATALOG_ROWS + 5)
+        .map(|index| whcode_app::panels::SubagentRunRow {
+            exec_id: format!("exec-{index}"),
+            state: SubagentState::Running,
+            output_summary: None,
+            termination: None,
+            iterations: None,
+            duration_ms: None,
+            error_code: None,
+        })
+        .collect();
+    let _ = activity_catalog(&state);
+}
+
 /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。
 #[test]
 fn summary_capsule_labels_keep_order_and_skip_empty() {

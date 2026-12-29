@@ -548,6 +548,9 @@ msgstr "Izin ditolak"
 msgid "gui.activity.active"
 msgstr "Aktif {n}"
 
+msgid "gui.activity.catalog"
+msgstr "Riwayat"
+
 msgid "gui.activity.close"
 msgstr "Tutup"
 

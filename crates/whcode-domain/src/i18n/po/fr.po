@@ -548,6 +548,9 @@ msgstr "Permission refusée"
 msgid "gui.activity.active"
 msgstr "En cours {n}"
 
+msgid "gui.activity.catalog"
+msgstr "Historique"
+
 msgid "gui.activity.close"
 msgstr "Fermer"
 

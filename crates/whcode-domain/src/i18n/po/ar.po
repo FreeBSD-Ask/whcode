@@ -548,6 +548,9 @@ msgstr "تم رفض الإذن"
 msgid "gui.activity.active"
 msgstr "نشط {n}"
 
+msgid "gui.activity.catalog"
+msgstr "السجل"
+
 msgid "gui.activity.close"
 msgstr "إغلاق"
 

@@ -548,6 +548,9 @@ msgstr "अनुमति नहीं मिली"
 msgid "gui.activity.active"
 msgstr "सक्रिय {n}"
 
+msgid "gui.activity.catalog"
+msgstr "इतिहास"
+
 msgid "gui.activity.close"
 msgstr "बंद करें"
 

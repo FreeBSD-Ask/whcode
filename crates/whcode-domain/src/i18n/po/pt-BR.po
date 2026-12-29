@@ -548,6 +548,9 @@ msgstr "Permissão negada"
 msgid "gui.activity.active"
 msgstr "Ativas {n}"
 
+msgid "gui.activity.catalog"
+msgstr "Histórico"
+
 msgid "gui.activity.close"
 msgstr "Fechar"
 

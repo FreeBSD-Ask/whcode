@@ -548,6 +548,9 @@ msgstr "İzin reddedildi"
 msgid "gui.activity.active"
 msgstr "Etkin {n}"
 
+msgid "gui.activity.catalog"
+msgstr "Geçmiş"
+
 msgid "gui.activity.close"
 msgstr "Kapat"
 
