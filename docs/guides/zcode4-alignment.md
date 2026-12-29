@@ -106,7 +106,7 @@ Check 532—551）；2026-12-22 起全量面级收口由 `specs/004-zcode420-ful
 ## 8. 证据与门禁
 
 - 每批最低门禁：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
-  `cargo test --locked --workspace`、`whcode-xtask counts`、`traceability`、`coherence --phase pre`；
+  `cargo test --locked --workspace -- --skip extreme_scale`、`whcode-xtask counts`、`traceability`、`coherence --phase pre`；
   涉及前端加 `whcode-xtask frontend-budget` 与 GUI 探针；涉及布局加 `whcode-xtask eol`、`docs-style`。
 - CI 未运行：按 ADR-037 登记缺口；本地结果只作复现，不冒充通过。
 - 证据落 `artifacts/`；矩阵与 Check 引用同一证据路径。

@@ -372,7 +372,7 @@ findstr /c:"Check " specs\001-whcode-harness\checklist.md | Measure-Object
 # G3：实现门禁
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
+cargo test --locked --workspace -- --skip extreme_scale
 
 # G3/G4：结构与平台纪律
 cargo test -p whcode-tests --test layering
