@@ -167,7 +167,7 @@
 | M 前端 | 引导会话无限扫描 | `docs/ui/onboarding-session-unlimited-scan.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | LIC-023 | 无 | FR-846／T476／Check 548（登记不排期：属引导迁移向导的会话扫描步骤，向导整体登记不排期；代价：无“不限制”返回数量选项；承担者：用户；复审触发：数据迁移 ADR 批准） | 安装或数据目录规范变化 | 对齐 |
 | M 前端 | 任务分组视图 | `docs/ui/task-grouped-view.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 按状态分组与按时间线切换（z.M.106 行）；独立分组视图未单列；web: Web 会话列表置顶／未读分组（z.M.085 行）；独立分组视图未单列 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
 | M 前端 | 会话行悬浮详情 | `docs/ui/task-row-hover-details.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 侧栏行已有任务进度与未读标记；悬浮卡片未落；web: 会话列表行已有任务进度；悬浮卡片未落 | 无 | B-V7-MIGRATE | FR-813／T442／Check 514 | 侧栏语义变化 | 对齐 |
-| M 前端 | 消息链接右键菜单 | `docs/ui/message-link-context-menu.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: GUI 正文 markdown 最小集链接段（`MdSeg`＋`rich_text` 的 `Span::link`／`on_link_click` → `Message::OpenLink` 经 `whcode_app::preview::open_external_link` 交系统默认浏览器，只允许 http／https）；web: Web 投影正文链接（`markdown.js` 的 `splitLinks`／`trimLinkTail`：只识别 http／https，行内码与围栏不识别，尾随标点与不配对右括号剥离）渲染为 `a.proj-md__link`（新标签、`noopener noreferrer`）；`chat.js` 右键菜单：打开组“在浏览器中打开”→ 分隔线 → 复制组“复制链接”（写 `navigator.clipboard`，不可用或失败只落状态行警告）；Esc 关闭、方向键移动、弹出聚焦首项、视口夹取；上游“在 ZCode 中打开”对应桌面内置浏览器，本仓无内嵌浏览器（ADR-026／LIC-017）不提供；文案 16 套目录（`web.link_menu.*`） | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 消息动作语义变化 | 对齐 |
+| M 前端 | 消息链接右键菜单 | `docs/ui/message-link-context-menu.md` | 部分 | 不适用 | 不适用 | 已对齐 | 部分 | gui: GUI 正文 markdown 最小集链接段（`MdSeg`＋`rich_text` 的 `Span::link`／`on_link_click` → `Message::OpenLink` 经 `whcode_app::preview::open_external_link` 交系统默认浏览器，只允许 http／https）；右键按行兜底（z.M.135：`mouse_area.on_right_press` → `Message::LinkMenuOpen`，`link_menu_overlay` 列出该行全部链接目标（≤4）并提供“在浏览器中打开”／“复制链接”，复用 `web.link_menu.*` 文案；背景点击／Esc 关闭、OpenLink／CopyText 后关闭；测试 `link_menu_opens_and_closes_with_links`）；web: Web 投影正文链接（`markdown.js` 的 `splitLinks`／`trimLinkTail`：只识别 http／https，行内码与围栏不识别，尾随标点与不配对右括号剥离）渲染为 `a.proj-md__link`（新标签、`noopener noreferrer`）；`chat.js` 右键菜单：打开组“在浏览器中打开”→ 分隔线 → 复制组“复制链接”（写 `navigator.clipboard`，不可用或失败只落状态行警告）；Esc 关闭、方向键移动、弹出聚焦首项、视口夹取；上游“在 ZCode 中打开”对应桌面内置浏览器，本仓无内嵌浏览器（ADR-026／LIC-017）不提供；文案 16 套目录（`web.link_menu.*`） | 无 | B-V7-MIGRATE | FR-812／T441／Check 513 | 消息动作语义变化 | 对齐 |
 | M 前端 | 共享图片预览对话框 | `docs/ui/shared-image-preview-dialog.md` | 部分 | 不适用 | 不适用 | 部分 | 部分 | gui: 附件预览落点已登记（z.M.096 行）；共享会话图片画廊未落；web: 附件暂存与预览落点已登记（z.M.096 行）；共享图片画廊未落 | 无 | B-V7-MIGRATE | FR-833／T463／Check 535 | 附件预览规范变化 | 对齐 |
 | O 远程协作 | 远程目录浏览 | `docs/ui/remote-directory-browser.md` | 缺 | 不适用 | 不适用 | 缺 | 缺 |  | 无 | 无 | FR-837／T467／Check 539 | 远程项目导航规范变化 | 对齐 |
 | L 持久化 | 数据与可观测性 | `docs/product-capability-map.md`（数据与可观测性群、用量可观测存储群） | 部分 | 部分 | 部分 | 部分 | 部分 | cui: CUI `budget_view` 用量合计（REC-006）；无外部 telemetry／ARMS（离线优先）；tui: TUI 顶栏用量徽标（REC-006）；无外部 telemetry／ARMS（离线优先）；gui: GUI 顶栏用量徽标（REC-006）；资源监控仅 `doctor`／`measure-resources` 诊断，无面板；web: Web `#context-usage` 与 `GET /api/usage`（REC-006）；无外部 telemetry／ARMS（离线优先） | 无 | ZA-041 | FR-816／FR-823（本地用量视图与四端展示，REC-006） | 用量或遥测策略变化 | 对齐 |
@@ -194,7 +194,7 @@
 
 <!-- ui-matrix:stats:begin -->
 - 域级数据行共 149 行（由 `ui-surface-registry.toml` 生成）：已对齐 70、部分 61、缺 3、有意差异 15。
-- 四端单元共 596 格：已对齐 221、部分 153、缺 6、有意差异 53、未登记 0、不适用 163。
+- 四端单元共 596 格：已对齐 222、部分 152、缺 6、有意差异 53、未登记 0、不适用 163。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

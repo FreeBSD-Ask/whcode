@@ -1068,7 +1068,9 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             }
         }
         Message::EscapeKey => {
-            if state.palette.open {
+            if state.link_menu.take().is_some() {
+                // z.M.135：Esc 先关消息链接右键菜单（最上层瞬时浮层）。
+            } else if state.palette.open {
                 state.palette.close();
             } else if state.caption_menu_open {
                 state.caption_menu_open = false;
@@ -1086,8 +1088,12 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::ChatModelChanged(value) => state.set_chat_model(value),
         Message::ChatThinkingChanged(value) => state.chat_thinking = value,
         Message::ChatInputChanged(value) => state.chat_input = value,
-        Message::CopyText(text) => return iced::clipboard::write(text),
+        Message::CopyText(text) => {
+            state.link_menu = None;
+            return iced::clipboard::write(text);
+        }
         Message::OpenLink(url) => {
+            state.link_menu = None;
             // z.M.135／FR-812：桌面不内嵌浏览器（ADR-026），链接交系统默认浏览器；
             // 非法 scheme 由应用层拒绝并显式反馈，不静默吞错。
             state.op_feedback = match whcode_app::preview::open_external_link(&url) {
@@ -1098,6 +1104,15 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                         .resolve_fmt("gui.preview.open_failed", &[("error", &err.to_string())]),
                 ),
             };
+            return Task::none();
+        }
+        // z.M.135：消息链接右键菜单（按行兜底）——打开 / 关闭。
+        Message::LinkMenuOpen(links) => {
+            state.link_menu = if links.is_empty() { None } else { Some(links) };
+            return Task::none();
+        }
+        Message::LinkMenuClose => {
+            state.link_menu = None;
             return Task::none();
         }
         Message::SkillMentionPick(name) => apply_skill_mention(&mut state.chat_input, &name),

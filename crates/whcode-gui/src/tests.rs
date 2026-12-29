@@ -4867,6 +4867,33 @@ fn activity_catalog_toggles_and_lists_subagent_runs() {
     let _ = activity_catalog(&state);
 }
 
+/// z.M.135：消息链接右键菜单开关可逆（按行兜底）；空链接不打开；Esc 优先关闭菜单。
+#[test]
+fn link_menu_opens_and_closes_with_links() {
+    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    assert!(state.link_menu.is_none(), "默认关闭");
+    let _ = update(
+        &mut state,
+        Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
+    );
+    assert_eq!(state.link_menu.as_ref().map(Vec::len), Some(1));
+    let _ = link_menu_overlay(&state);
+    let _ = view(&state);
+    let _ = update(&mut state, Message::LinkMenuClose);
+    assert!(state.link_menu.is_none(), "关闭可逆");
+    // Esc 优先关闭菜单（不退应用）。
+    let _ = update(
+        &mut state,
+        Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
+    );
+    let _ = update(&mut state, Message::EscapeKey);
+    assert!(state.link_menu.is_none(), "Esc 关闭菜单");
+    // 空链接列表不打开菜单。
+    let _ = update(&mut state, Message::LinkMenuOpen(Vec::new()));
+    assert!(state.link_menu.is_none(), "空链接不打开");
+}
+
 /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。
 #[test]
 fn summary_capsule_labels_keep_order_and_skip_empty() {

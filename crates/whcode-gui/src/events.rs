@@ -347,14 +347,28 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
                     .size(size),
             );
         }
+        let mut links: Vec<String> = Vec::new();
         for seg in line.segs {
             let mut item = span(seg.text).font(font_for(false, seg.mono)).size(size);
             if let Some(url) = seg.link {
+                links.push(url.clone());
                 item = item.link(url).underline(true);
             }
             spans.push(item);
         }
-        elements.push(rich_text(spans).on_link_click(Message::OpenLink).into());
+        let rendered: Element<'static, Message> =
+            rich_text(spans).on_link_click(Message::OpenLink).into();
+        if links.is_empty() {
+            elements.push(rendered);
+        } else {
+            // z.M.135：右键按行兜底（iced 0.14 `rich_text` 不暴露链接右键事件）——
+            // 右键含链接的消息行打开链接菜单，列出该行全部链接目标。
+            elements.push(
+                mouse_area(rendered)
+                    .on_right_press(Message::LinkMenuOpen(links))
+                    .into(),
+            );
+        }
     }
     if md_project(text).len() > CHAT_RENDER_MAX_LINES {
         elements.push(rich_line("…", false, FONT_CAPTION));
@@ -635,6 +649,75 @@ pub(crate) fn caption_menu_overlay(state: &State) -> Element<'_, Message> {
     .height(Length::Fill)
     .align_x(iced::Alignment::End)
     .align_y(iced::Alignment::Start)
+    .padding(Padding::from([56.0, 24.0]));
+    stack(vec![backdrop.into(), card.into()])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
+}
+
+/// 消息链接右键菜单最多列出的链接数（有界；同一条消息行通常 1—2 个链接）。
+pub(crate) const MAX_LINK_MENU_LINKS: usize = 4;
+
+/// 消息链接右键菜单覆盖层（z.M.135）：透明背景承接外部点击（关闭），菜单卡片居中。
+///
+/// 按行兜底：`rich_text` 链接只响应左键，右键落在含链接的消息行上打开本菜单；
+/// 每个链接提供“在浏览器中打开”（交系统默认浏览器，ADR-026 不内嵌浏览器）与“复制链接”。
+pub(crate) fn link_menu_overlay(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let subtle = control_colors(theme).subtle;
+    let backdrop = mouse_area(
+        container(column![])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .style(|_theme| container::Style::default()),
+    )
+    .on_press(Message::LinkMenuClose);
+    let mut items: Vec<Element<'_, Message>> = Vec::new();
+    items.push(rich_line(
+        state.texts.resolve("web.link_menu.label"),
+        false,
+        FONT_SM,
+    ));
+    if let Some(links) = state.link_menu.as_ref() {
+        for link in links.iter().take(MAX_LINK_MENU_LINKS) {
+            let open = button(rich_line(
+                state.texts.resolve("web.link_menu.open_browser"),
+                false,
+                FONT_SM,
+            ))
+            .on_press(Message::OpenLink(link.clone()))
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+            let copy = button(rich_line(
+                state.texts.resolve("web.link_menu.copy"),
+                false,
+                FONT_SM,
+            ))
+            .on_press(Message::CopyText(link.clone()))
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+            items.push(
+                row(vec![
+                    colored_line(link, false, FONT_SM, subtle),
+                    open.into(),
+                    copy.into(),
+                ])
+                .spacing(SPF_1_5)
+                .align_y(iced::Alignment::Center)
+                .into(),
+            );
+        }
+    }
+    let card = container(
+        container(column(items).spacing(SPF_0_5))
+            .padding(SP_2)
+            .style(move |_theme| card_style(theme)),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .align_x(iced::Alignment::Center)
+    .align_y(iced::Alignment::Center)
     .padding(Padding::from([56.0, 24.0]));
     stack(vec![backdrop.into(), card.into()])
         .width(Length::Fill)

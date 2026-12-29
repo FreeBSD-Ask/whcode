@@ -164,6 +164,11 @@ pub(crate) enum Message {
     CopyText(String),
     /// 以系统默认浏览器打开消息正文链接（z.M.135／FR-812；只允许 http/https）。
     OpenLink(String),
+    /// 打开消息链接右键菜单（z.M.135：右键含链接的消息行；按行兜底，iced `rich_text` 不暴露
+    /// 链接右键事件）。参数为该行的链接目标（按出现顺序，非空）。
+    LinkMenuOpen(Vec<String>),
+    /// 关闭消息链接右键菜单。
+    LinkMenuClose,
     /// `$` 技能 mention 选择（T449／FR-820）：把末尾 `$query` 替换为 `$name `。
     SkillMentionPick(String),
     /// `#` 会话 mention 选择（z.M.082／FR-811）：把末尾 `#query` 替换为 `#标题 `。
@@ -811,6 +816,8 @@ pub(crate) struct State {
     pub(crate) palette_notice: Option<String>,
     /// 主菜单开关（z.M.074／FR-814；桌面入口，覆盖层关闭时零开销）。
     pub(crate) caption_menu_open: bool,
+    /// 消息链接右键菜单（z.M.135；`Some` = 展开，值为右键行上的链接目标列表）。
+    pub(crate) link_menu: Option<Vec<String>>,
 }
 
 impl State {
@@ -1004,6 +1011,7 @@ impl State {
             bindings: palette::Bindings::resolve(&[]).unwrap_or_default(),
             palette_notice: None,
             caption_menu_open: false,
+            link_menu: None,
         };
         // 初始化即走一次准备层：默认进入对话时历史缓存与侧栏目录都要就位
         // （ADR-102：不能等用户第一次点击才填内容）。

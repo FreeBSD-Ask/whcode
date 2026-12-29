@@ -649,6 +649,12 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
             .width(Length::Fill)
             .height(Length::Fill)
             .into()
+    } else if state.link_menu.is_some() {
+        // z.M.135：消息链接右键菜单（按行兜底）；关闭时零开销（不构造覆盖层）。
+        stack(vec![base, link_menu_overlay(state)])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
     } else {
         base
     }
