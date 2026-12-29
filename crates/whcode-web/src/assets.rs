@@ -1664,7 +1664,7 @@ mod tests {
             "空结果态必须门控会话、投影就绪、运行态与错误横幅"
         );
         assert!(
-            CHAT_JS.contains("gui.chat.empty_result"),
+            CHAT_HTML.contains("data-i18n=\"gui.chat.empty_result\""),
             "空结果提示必须走 i18n 键"
         );
         let i18n =
