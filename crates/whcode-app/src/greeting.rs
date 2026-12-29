@@ -1,4 +1,4 @@
-//! 空态问候与草稿建议提示（z.M.096／FR-812）。
+//! 空态问候与草稿建议提示（z.M.085／FR-812）。
 //!
 //! 上游依据：`docs/ui/chat-empty-time-greeting.md` 与
 //! `docs/ui/conversation-draft-suggested-prompts.md`（ZCode `82a618d4`）。

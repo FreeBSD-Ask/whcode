@@ -36,7 +36,7 @@
   - TUI／CUI／Web／MCP／app：TUI `/find` 命中列表与正文片段（z.M.080）、TUI assistant 正文最小
     markdown 投影（z.M.077）、CUI session diff 折叠差异视图（z.B.009）、Web 轮次导航 rail 与用户行
     复制入口（z.M.109）、Web 已发送行附件预览落点（z.M.108）、MCP 并行握手／OAuth／目录缓存收口
-    （ZC-019）、技能发现路径补 `.zcode` 与 `.agents`（z.H.033）；
+    （ZC-019）、技能发现路径补 `.zcode` 与 `.agents`（z.H.033）、平台主修饰键与快捷键（z.M.073）；
   - 平台与契约：Windows 构建号与桌面圆角口径（z.M.074／ADR-146 D5）、平台延时命令文本助手（z.J.043）、
     品牌字面量行级豁免、技能扫描文档注释断链修复、glob 并行同夹具测量证据、004／006 矩阵与 CI 证据回填。
 - **Check 529 工具链 Python 禁令收口（2026-12-28）**：

@@ -108,3 +108,14 @@
   `coherence --phase end --strict`、`knowing-first`、`docs-style`、`eol`、`arch-check`、`adr-limits`、
   `standards-baseline` 复跑；
 - 以 `git commit --only -F <msg> -- <本批路径>` 提交，不带上并行会话的在途改动。
+
+## 14. SB-013 发布事实矛盾第二批（2026-12-29）
+
+- `docs/guides/release-checklist.md`：适用版本与 §6.1 标题由“发布候选”改为“已发布”；证据状态改为
+  v0.1.1 已发布、CI 以最新 run 为准。
+- `specs/002-add-real-llm-provider/spec.md:14`：`0.1.1` 发布候选 → 已发布。
+- `docs/matrices/compatibility.md`：头部版本 0.1.0 未发布 → 0.1.1 已发布（2026-12-29 复核）；ARM64 行改
+  ADR-141 原生宿主口径；已知限制第 5 条改用现行 Check 计数；七视图 → 六视图（两处）；发布包构成
+  “MSVC 构建” → gnullvm、许可证补 `THIRD-PARTY-LICENSES.md`；“不发正式版本”改为 v0.1.0／v0.1.1 已发布。
+- `crates/whcode-app/src/greeting.rs:1`：z.M.096 → z.M.085。
+- **验收**：`docs-style`、`eol` 通过；`ui-matrix check`、`whcode4_parity` 不受影响（仅注释与文档）。
