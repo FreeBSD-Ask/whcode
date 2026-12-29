@@ -91,14 +91,72 @@ pub fn query(input: &str) -> Option<&str> {
     Some(rest)
 }
 
-/// 按前缀过滤斜杠命令（大小写不敏感；目录静态有界 12 条，全量展示不截断）。
+/// 上游 `promptInputTriggers.ts` 的模糊匹配评分（分值越小越优）：前缀命中 = 长度差；
+/// 子串命中 = 100 + 起始下标；子序列命中 = 200 + 间隔总和 + 长度差；不匹配返回 `None`。
+/// 大小写不敏感（去首尾空白）。
+#[must_use]
+pub fn fuzzy_score(text: &str, query: &str) -> Option<u32> {
+    let text = text.trim().to_lowercase();
+    let query = query.trim().to_lowercase();
+    let text_chars: Vec<char> = text.chars().collect();
+    let query_chars: Vec<char> = query.chars().collect();
+    if text_chars.is_empty() {
+        return None;
+    }
+    if query_chars.is_empty() {
+        return Some(0);
+    }
+    if text.starts_with(&query) {
+        return Some((text_chars.len() - query_chars.len()) as u32);
+    }
+    if let Some(byte_index) = text.find(&query) {
+        return Some(100 + text[..byte_index].chars().count() as u32);
+    }
+    let mut score = 200u32;
+    let mut search_start = 0usize;
+    for target in &query_chars {
+        let offset = text_chars
+            .get(search_start..)?
+            .iter()
+            .position(|character| character == target)?;
+        let found = search_start + offset;
+        score += (found - search_start) as u32;
+        search_start = found + 1;
+    }
+    Some(score + (text_chars.len() - query_chars.len()) as u32)
+}
+
+/// 建议评分：名称按价值分计，描述命中 +250 参与取小（与上游一致）。
+fn score_with_description(name: &str, description: Option<&str>, query: &str) -> Option<u32> {
+    let name_score = fuzzy_score(name, query);
+    let description_score = description
+        .and_then(|description| fuzzy_score(description, query))
+        .map(|score| score.saturating_add(250));
+    match (name_score, description_score) {
+        (Some(left), Some(right)) => Some(left.min(right)),
+        (Some(score), None) | (None, Some(score)) => Some(score),
+        (None, None) => None,
+    }
+}
+
+/// 按模糊评分过滤斜杠命令（大小写不敏感；目录静态有界 12 条，全量展示不截断）。
+/// 排序：评分升序 → 目录顺序 → 名称。
 #[must_use]
 pub fn command_matches(query: &str) -> Vec<&'static SlashCommand> {
-    let lower = query.to_lowercase();
-    SLASH_COMMANDS
+    let mut scored: Vec<(u32, usize, &'static SlashCommand)> = SLASH_COMMANDS
         .iter()
-        .filter(|command| command.name.starts_with(&lower))
-        .collect()
+        .enumerate()
+        .filter_map(|(index, command)| {
+            fuzzy_score(command.name, query).map(|score| (score, index, command))
+        })
+        .collect();
+    scored.sort_by(|left, right| {
+        left.0
+            .cmp(&right.0)
+            .then(left.1.cmp(&right.1))
+            .then(left.2.name.cmp(right.2.name))
+    });
+    scored.into_iter().map(|(_, _, command)| command).collect()
 }
 
 /// 选中命令后的输入：`/name `（保留尾随空格，便于继续填参数）。
@@ -113,29 +171,50 @@ pub fn complete_skill(name: &str) -> String {
     format!("${name} ")
 }
 
-/// 技能候选：与 `$` 面板同源（名称＋描述），前缀过滤（大小写不敏感）、
+/// 技能候选：与 `$` 面板同源（名称＋描述），模糊评分排序（同分保持原顺序）、
 /// 最多 [`SLASH_MENTION_LIMIT`] 项；空 query 列前若干项。
 #[must_use]
 pub fn skill_matches(skills: &[(String, String)], query: &str) -> Vec<(String, String)> {
-    let lower = query.to_lowercase();
-    skills
+    let mut scored: Vec<(u32, usize, &(String, String))> = skills
         .iter()
-        .filter(|(name, _)| lower.is_empty() || name.to_lowercase().starts_with(&lower))
+        .enumerate()
+        .filter_map(|(index, skill)| {
+            score_with_description(&skill.0, Some(&skill.1), query)
+                .map(|score| (score, index, skill))
+        })
+        .collect();
+    scored.sort_by(|left, right| {
+        left.0
+            .cmp(&right.0)
+            .then(left.1.cmp(&right.1))
+            .then(left.2.0.cmp(&right.2.0))
+    });
+    scored
+        .into_iter()
         .take(SLASH_MENTION_LIMIT)
-        .cloned()
+        .map(|(_, _, skill)| skill.clone())
         .collect()
 }
 
-/// 子代理候选：内置代理名只读展示，前缀过滤（大小写不敏感）、
+/// 子代理候选：内置代理名只读展示，模糊评分排序（同分保持原顺序）、
 /// 最多 [`SLASH_MENTION_LIMIT`] 项；空 query 列前若干项。
 #[must_use]
 pub fn subagent_matches(agents: &[String], query: &str) -> Vec<String> {
-    let lower = query.to_lowercase();
-    agents
+    let mut scored: Vec<(u32, usize, &String)> = agents
         .iter()
-        .filter(|name| lower.is_empty() || name.to_lowercase().starts_with(&lower))
+        .enumerate()
+        .filter_map(|(index, name)| fuzzy_score(name, query).map(|score| (score, index, name)))
+        .collect();
+    scored.sort_by(|left, right| {
+        left.0
+            .cmp(&right.0)
+            .then(left.1.cmp(&right.1))
+            .then(left.2.cmp(right.2))
+    });
+    scored
+        .into_iter()
         .take(SLASH_MENTION_LIMIT)
-        .cloned()
+        .map(|(_, _, name)| name.clone())
         .collect()
 }
 
@@ -173,7 +252,7 @@ pub fn apply_skill_mention(input: &mut String, name: &str) {
 mod tests {
     use super::{
         SLASH_COMMANDS, SLASH_MENTION_LIMIT, apply_skill_mention, command_matches,
-        complete_command, complete_skill, query, skill_matches, skill_mention_query,
+        complete_command, complete_skill, fuzzy_score, query, skill_matches, skill_mention_query,
         subagent_matches,
     };
 
@@ -205,14 +284,36 @@ mod tests {
     }
 
     #[test]
-    fn command_matches_filters_by_prefix_case_insensitively() {
+    fn command_matches_use_fuzzy_scoring_and_case_insensitive() {
         let all = command_matches("");
         assert_eq!(all.len(), SLASH_COMMANDS.len(), "空 query 全量");
         let matched: Vec<&str> = command_matches("C").iter().map(|cmd| cmd.name).collect();
-        assert_eq!(matched, vec!["compact"]);
+        assert_eq!(matched, vec!["compact", "archive", "unarchive"]);
+        // 前缀命中优先，子序列命中排后（上游 promptInputTriggers 评分）。
         let side: Vec<&str> = command_matches("si").iter().map(|cmd| cmd.name).collect();
-        assert_eq!(side, vec!["side"]);
+        assert_eq!(side, vec!["side", "skill"]);
+        let re: Vec<&str> = command_matches("re").iter().map(|cmd| cmd.name).collect();
+        assert_eq!(re, vec!["rename", "archive", "unarchive"]);
         assert!(command_matches("zzz").is_empty());
+    }
+
+    #[test]
+    fn fuzzy_score_ranks_prefix_substring_and_subsequence() {
+        assert_eq!(fuzzy_score("compact", ""), Some(0), "空 query 命中");
+        assert_eq!(fuzzy_score("compact", "co"), Some(5), "前缀 = 长度差");
+        assert_eq!(
+            fuzzy_score("compact", "mpa"),
+            Some(102),
+            "子串 = 100 + 下标"
+        );
+        assert_eq!(
+            fuzzy_score("compact", "cct"),
+            Some(208),
+            "子序列 = 200 + 间隔 + 长度差"
+        );
+        assert_eq!(fuzzy_score("compact", "zzz"), None);
+        assert_eq!(fuzzy_score("", "co"), None);
+        assert_eq!(fuzzy_score("Compact", "CO"), Some(5), "大小写不敏感");
     }
 
     #[test]
@@ -235,6 +336,9 @@ mod tests {
         let prefix = skill_matches(&skills, "skill-1");
         assert_eq!(prefix.len(), SLASH_MENTION_LIMIT, "前缀命中超过上限时截断");
         assert!(prefix.iter().all(|(name, _)| name.starts_with("skill-1")));
+        let described = skill_matches(&skills, "描述 19");
+        assert_eq!(described.len(), 1, "描述命中参与评分（+250）");
+        assert_eq!(described[0].0, "skill-19");
 
         let agents: Vec<String> = (0..12).map(|index| format!("Agent{index}")).collect();
         let all_agents = subagent_matches(&agents, "");

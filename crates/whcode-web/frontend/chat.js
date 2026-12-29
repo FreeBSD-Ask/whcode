@@ -1556,18 +1556,80 @@ const slashQuery = (value) => {
   return /\s/.test(query) ? null : query;
 };
 
-const slashGroups = (query) => {
-  const lower = query.toLowerCase();
-  return {
-    commands: slashCatalog.commands.filter((command) => command.name.startsWith(lower)),
-    skills: slashSkills.items
-      .filter((skill) => !lower || skill.name.toLowerCase().startsWith(lower))
-      .slice(0, SLASH_MENTION_LIMIT),
-    subagents: slashCatalog.subagents
-      .filter((name) => !lower || name.toLowerCase().startsWith(lower))
-      .slice(0, SLASH_MENTION_LIMIT),
-  };
+/** 模糊匹配评分（上游 `promptInputTriggers.ts`）：前缀 = 长度差；子串 = 100 + 下标；
+ * 子序列 = 200 + 间隔总和 + 长度差；不匹配返回 `null`（大小写不敏感）。 */
+const scoreFuzzy = (text, query) => {
+  const normalizedText = String(text ?? "").trim().toLowerCase();
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedText) return null;
+  if (!normalizedQuery) return 0;
+  if (normalizedText.startsWith(normalizedQuery)) {
+    return normalizedText.length - normalizedQuery.length;
+  }
+  const substringIndex = normalizedText.indexOf(normalizedQuery);
+  if (substringIndex !== -1) return 100 + substringIndex;
+  let score = 200;
+  let searchStart = 0;
+  for (const char of normalizedQuery) {
+    const foundIndex = normalizedText.indexOf(char, searchStart);
+    if (foundIndex === -1) return null;
+    score += foundIndex - searchStart;
+    searchStart = foundIndex + 1;
+  }
+  return score + (normalizedText.length - normalizedQuery.length);
 };
+
+/** 建议评分：名称分与描述分（+250）取小，与 `whcode_app::slash` 同口径。 */
+const scoreSuggestion = (name, description, query) => {
+  const nameScore = scoreFuzzy(name, query);
+  const descriptionScore = description ? scoreFuzzy(description, query) : null;
+  const adjusted = descriptionScore === null ? null : descriptionScore + 250;
+  if (nameScore === null && adjusted === null) return null;
+  return Math.min(nameScore ?? Number.POSITIVE_INFINITY, adjusted ?? Number.POSITIVE_INFINITY);
+};
+
+/** 按评分升序 → 原下标 → 名称排序后截断（同分保持目录顺序）。 */
+const rankSlashItems = (items, nameOf, descriptionOf, query, limit) =>
+  items
+    .map((item, index) => ({
+      item,
+      index,
+      score: scoreSuggestion(nameOf(item), descriptionOf(item), query),
+    }))
+    .filter((row) => row.score !== null)
+    .sort((left, right) =>
+      left.score !== right.score
+        ? left.score - right.score
+        : left.index !== right.index
+          ? left.index - right.index
+          : nameOf(left.item).localeCompare(nameOf(right.item)),
+    )
+    .slice(0, limit)
+    .map((row) => row.item);
+
+const slashGroups = (query) => ({
+  commands: rankSlashItems(
+    slashCatalog.commands,
+    (command) => command.name,
+    () => "",
+    query,
+    Number.POSITIVE_INFINITY,
+  ),
+  skills: rankSlashItems(
+    slashSkills.items,
+    (skill) => skill.name,
+    (skill) => skill.description ?? "",
+    query,
+    SLASH_MENTION_LIMIT,
+  ),
+  subagents: rankSlashItems(
+    slashCatalog.subagents,
+    (name) => name,
+    () => "",
+    query,
+    SLASH_MENTION_LIMIT,
+  ),
+});
 
 const loadSlashSkills = async () => {
   if (slashSkills.loaded || slashSkills.failed) return;

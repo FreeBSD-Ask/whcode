@@ -1516,6 +1516,10 @@ mod tests {
             "chat.js 必须实现 `/` 查询与三组过滤"
         );
         assert!(
+            CHAT_JS.contains("scoreFuzzy") && CHAT_JS.contains("rankSlashItems"),
+            "三组候选按共享模糊评分排序（前缀／子串／子序列，同分保持目录顺序）"
+        );
+        assert!(
             CHAT_JS.contains("gui.slash.group.commands")
                 && CHAT_JS.contains("gui.slash.group.skills")
                 && CHAT_JS.contains("gui.slash.group.subagents"),

@@ -5552,7 +5552,7 @@ mod tests {
         );
         core.on_key(UiEvent::Key('6'), Instant::now());
         core.on_key(UiEvent::Key('i'), Instant::now());
-        for ch in "/he".chars() {
+        for ch in "/hel".chars() {
             core.on_key(UiEvent::Key(ch), Instant::now());
         }
         let lines = core.slash_panel_lines();

@@ -46,6 +46,14 @@
   - 共享实现 `whcode_app::slash::skill_mention_query`／`apply_skill_mention`（GUI composer 委托），
     测试 `yen_and_fullwidth_yen_trigger_skill_mention_without_rewriting_input`。
 
+- **斜杠候选模糊评分（z.M.083／FR-815，2026-12-30）**：
+  - 上游 `slash-command-skill-suggestions` 的“复用现有模糊搜索＋统一评分”：共享模块新增
+    `whcode_app::slash::fuzzy_score`（前缀 = 长度差；子串 = 100 + 下标；子序列 = 200 + 间隔 + 长度差），
+    命令／技能／子代理按评分升序 → 目录顺序 → 名称排序，技能描述命中 +250 参与取小；
+  - Web `chat.js` 的 `scoreFuzzy`／`rankSlashItems` 同口径；TUI `slash_panel_enter_submits_selected_command`
+    的过滤查询改为唯一前缀 `/hel`；测试 `fuzzy_score_ranks_prefix_substring_and_subsequence`／
+    `command_matches_use_fuzzy_scoring_and_case_insensitive`。
+
 - **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
   - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-018 逐条批准并实施）；
   - SB-001 文档事实一致性三处（CONTRIBUTING 的 Python 句、SECURITY 影响版本、README 的 0.1.1 发布状态）；
