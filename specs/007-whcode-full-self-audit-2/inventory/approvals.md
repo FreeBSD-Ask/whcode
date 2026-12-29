@@ -32,7 +32,10 @@ SB-012 为审计后期新增建议，同轮单独批准；SB-013 为“继续”
   （2026-12-28—29，SB-002 补记）”两条；`AGENTS.md` §9 第 4 条补“提交即记录”。
 - **SB-003（2026-12-29）**：新增 `docs/guides/third-party-licenses.md`（DuckDB MIT 原文＋字体 OFL＋
   根证书 MPL-2.0）；`package_windows.rs` 的 `DOC_FILES` 5→6（`THIRD-PARTY-LICENSES.md`）；
-  `README.md` 许可节与 `docs/guides/README.md` 索引同步。
+  `README.md` 许可节与 `docs/guides/README.md` 索引同步。**打包验收**：`whcode-xtask package-windows
+  --verify --out local/dist-007 --record artifacts/install-verify-windows-amd64.txt` 通过——包内
+  `THIRD-PARTY-LICENSES.md` 2609 字节，`--version`／`doctor --json`／`db stats --json` 三条命令均通过，
+  库文件在临时工作区实际生成（release 构建 50m30s）。
 - **SB-004（2026-12-29）**：删除 `vendor/duckdb/2.0.0/`（229 MB）与 `.cache` 旧归档
   `fts-windows_amd64-2.0.0.duckdb_extension.gz`、`libduckdb-windows-amd64.zip`（vendor 529 MB→274 MB）；
   `target/` 清理：第一次 `whcode-xtask clean --scope target --apply --record` 删除 88.37 GiB 中

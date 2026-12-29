@@ -27,7 +27,9 @@
 - `crates/whcode-dev/src/bin/xtask/package_windows.rs` 的 `DOC_FILES` 由 5 项改为 6 项，新增
   `("docs/guides/third-party-licenses.md", "THIRD-PARTY-LICENSES.md")`。
 - `README.md` 许可节链接该文件；`docs/guides/README.md` 索引补一行。
-- **验收**：`whcode-xtask package-windows --verify`（打包后确认 `THIRD-PARTY-LICENSES.md` 在包内）。
+- **验收**：`whcode-xtask package-windows --verify --out local/dist-007 --record artifacts/install-verify-windows-amd64.txt`
+  通过——包内 `THIRD-PARTY-LICENSES.md` 2609 字节，三条安装验证命令通过，库文件实际生成；
+  release 构建 50m30s（`cargo build --release --locked -p whcode-bin`）。
 
 ## 4. SB-004 清理 target 与旧版 DuckDB 载荷缓存
 
