@@ -234,7 +234,58 @@ pub fn draw_snapshot_with_chat(
     terminal
         .draw(|frame| {
             draw_frame(
-                frame, &state, snapshot, session, status, "", chat, theme, texts,
+                frame,
+                &state,
+                snapshot,
+                session,
+                status,
+                "",
+                &[],
+                chat,
+                theme,
+                texts,
+            )
+        })
+        .expect("绘制测试帧");
+    terminal.backend().buffer().clone()
+}
+
+/// 注入 `/` 候选面板行的绘制（z.M.083／FR-815：候选面板位于 Composer 上方）。
+pub fn draw_snapshot_with_slash(
+    snapshot: &ViewSnapshot,
+    cols: u16,
+    rows: u16,
+    theme: Theme,
+    texts: &I18n,
+    slash_lines: &[String],
+    composer: &str,
+) -> Buffer {
+    let backend = TestBackend::new(cols, rows);
+    let mut terminal = Terminal::new(backend).expect("测试终端");
+    let mut state = TuiState::new(cols, rows);
+    state.handle(UiEvent::Key(view_switch_key(snapshot.view)));
+    let chat = crate::ChatRender {
+        rows: Vec::new(),
+        turn_running: false,
+        scroll_from_end: 0,
+        approval_card: None,
+        context_badge: String::new(),
+        search_hits: Vec::new(),
+        error_banner: None,
+    };
+    terminal
+        .draw(|frame| {
+            draw_frame(
+                frame,
+                &state,
+                snapshot,
+                None,
+                "",
+                composer,
+                slash_lines,
+                &chat,
+                theme,
+                texts,
             )
         })
         .expect("绘制测试帧");

@@ -2390,6 +2390,9 @@ msgstr "(কোনো সেশন নির্বাচিত নেই — j/k
 msgid "tui.runtimes"
 msgstr "রানটাইম: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "স্ল্যাশ পরামর্শ লুকানো হয়েছে"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "নিশ্চিত করার আগে প্রত্যাহা
 
 msgid "web.share.revoke_planned"
 msgstr "প্রত্যাহার পূর্ব-পরীক্ষা সম্পন্ন; মুছতে নিশ্চিত করুন"
+
+msgid "web.slash.panel"
+msgstr "স্ল্যাশ কমান্ড পরামর্শ"
+
+msgid "web.slash.skills_failed"
+msgstr "দক্ষতা তালিকা উপলব্ধ নয়"
 
 msgid "web.tab.context"
 msgstr "প্রসঙ্গ"

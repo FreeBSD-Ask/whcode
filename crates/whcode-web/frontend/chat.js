@@ -171,6 +171,8 @@ const loadTexts = async () => {
     }
     // 两态开关按当前勾选状态重取文案（初始静态文案可能已被上一行覆盖）。
     syncToolSearchLabel();
+    // `/` 候选面板按新文案重渲染（动态节点在构建时取 t()）。
+    if (!slashPanel.hidden) updateSlashPanel();
     // 文本层到达后按新文案重渲染投影行与轮次导航（动态节点在构建时取 t()）。
     if (projection.rows.length > 0) renderProjection();
   } catch {
@@ -1513,6 +1515,243 @@ const loadDraft = async () => {
 
 promptInput.addEventListener("input", scheduleDraftSave);
 
+// ── `/` 候选面板（z.M.083／FR-815）────────────────────────────────────────────
+// 命令目录来自服务端注入的共享目录（`whcode_app::slash` 单一事实源）；技能来自
+// `/api/skills`（与 `$` 面板同源）；子代理为内置代理名只读展示。三组顺序：
+// 命令→技能→子代理，前缀过滤；选中只改输入框（命令补 `/name `、技能补 `$name `），
+// 不发明 `/skill` 协议。运行中隐藏（输入会进投喂队列，不走本地命令分派）。
+const slashPanel = document.getElementById("chat-slash");
+const slashCatalog = (() => {
+  try {
+    const node = document.getElementById("chat-slash-catalog");
+    const parsed = node ? JSON.parse(node.textContent) : null;
+    return {
+      commands: Array.isArray(parsed?.commands) ? parsed.commands : [],
+      subagents: Array.isArray(parsed?.subagents) ? parsed.subagents : [],
+    };
+  } catch {
+    return { commands: [], subagents: [] };
+  }
+})();
+const SLASH_MENTION_LIMIT = 8;
+const slashSkills = { items: [], loaded: false, failed: false };
+let slashItems = [];
+let slashSelected = 0;
+let slashDismissed = false;
+
+/** 文本层插值：`{name}` 占位符由 `args` 替换（`t` 本身不带插值参数）。 */
+const tf = (key, fallback, args = {}) => {
+  let template = texts[key] ?? fallback;
+  for (const [name, value] of Object.entries(args)) {
+    template = template.replaceAll(`{${name}}`, String(value));
+  }
+  return template;
+};
+
+/** `/` 查询：以 `/` 开头且尚未进入参数（首个空白前）时返回命令前缀，否则 `null`。 */
+const slashQuery = (value) => {
+  const rest = value.trimStart();
+  if (!rest.startsWith("/")) return null;
+  const query = rest.slice(1);
+  return /\s/.test(query) ? null : query;
+};
+
+const slashGroups = (query) => {
+  const lower = query.toLowerCase();
+  return {
+    commands: slashCatalog.commands.filter((command) => command.name.startsWith(lower)),
+    skills: slashSkills.items
+      .filter((skill) => !lower || skill.name.toLowerCase().startsWith(lower))
+      .slice(0, SLASH_MENTION_LIMIT),
+    subagents: slashCatalog.subagents
+      .filter((name) => !lower || name.toLowerCase().startsWith(lower))
+      .slice(0, SLASH_MENTION_LIMIT),
+  };
+};
+
+const loadSlashSkills = async () => {
+  if (slashSkills.loaded || slashSkills.failed) return;
+  try {
+    const response = await fetch("/api/skills");
+    if (!response.ok) throw new Error("skills");
+    const data = await response.json();
+    slashSkills.items = Array.isArray(data.skills) ? data.skills : [];
+    slashSkills.loaded = true;
+  } catch {
+    slashSkills.failed = true;
+  }
+  if (!slashPanel.hidden) updateSlashPanel();
+};
+
+const hideSlashPanel = () => {
+  slashPanel.hidden = true;
+  slashPanel.textContent = "";
+  slashItems = [];
+  slashSelected = 0;
+};
+
+/** 选中候选：命令补 `/name `、技能补 `$name `（只改输入框，不提交、不发新协议）。 */
+const pickSlashItem = (index) => {
+  const item = slashItems[index];
+  if (!item) return;
+  promptInput.value = item.kind === "command" ? `/${item.name} ` : `$${item.name} `;
+  slashDismissed = true;
+  hideSlashPanel();
+  scheduleDraftSave();
+  promptInput.focus();
+};
+
+/** 一组候选（组标题＋可选项；选中项 `aria-selected` 与样式类同步）。 */
+const slashGroupNode = (title, rows) => {
+  const group = document.createElement("div");
+  group.className = "chat-slash__group";
+  group.setAttribute("role", "presentation");
+  const head = document.createElement("div");
+  head.className = "chat-slash__head";
+  head.textContent = title;
+  group.append(head);
+  for (const row of rows) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chat-slash__item";
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", row.selected ? "true" : "false");
+    if (row.selected) button.classList.add("is-selected");
+    const name = document.createElement("span");
+    name.className = "chat-slash__name";
+    name.textContent = row.label;
+    const desc = document.createElement("span");
+    desc.className = "chat-slash__desc";
+    desc.textContent = row.desc;
+    button.append(name, desc);
+    button.addEventListener("click", () => pickSlashItem(row.index));
+    group.append(button);
+  }
+  return group;
+};
+
+const updateSlashPanel = () => {
+  const query = slashQuery(promptInput.value);
+  if (query === null || slashDismissed || running) {
+    hideSlashPanel();
+    return;
+  }
+  const groups = slashGroups(query);
+  slashItems = [
+    ...groups.commands.map((command) => ({
+      kind: "command",
+      name: command.name,
+      desc: t(command.desc, ""),
+    })),
+    ...groups.skills.map((skill) => ({
+      kind: "skill",
+      name: skill.name,
+      desc: skill.description ?? "",
+    })),
+  ];
+  if (slashItems.length === 0 && groups.subagents.length === 0) {
+    hideSlashPanel();
+    return;
+  }
+  if (slashSelected >= slashItems.length) slashSelected = Math.max(slashItems.length - 1, 0);
+  slashPanel.textContent = "";
+  slashPanel.setAttribute("aria-label", t("web.slash.panel", "斜杠命令候选"));
+  if (groups.commands.length > 0) {
+    slashPanel.append(
+      slashGroupNode(
+        tf("gui.slash.group.commands", "命令（{count}）", { count: groups.commands.length }),
+        slashItems.slice(0, groups.commands.length).map((item, index) => ({
+          index,
+          label: `/${item.name}`,
+          desc: item.desc,
+          selected: index === slashSelected,
+        })),
+      ),
+    );
+  }
+  if (groups.skills.length > 0 || slashSkills.failed) {
+    const offset = groups.commands.length;
+    const group = slashGroupNode(
+      tf("gui.slash.group.skills", "技能（{count}）", { count: groups.skills.length }),
+      slashItems.slice(offset, offset + groups.skills.length).map((item, position) => ({
+        index: offset + position,
+        label: `$${item.name}`,
+        desc: item.desc,
+        selected: offset + position === slashSelected,
+      })),
+    );
+    if (slashSkills.failed) {
+      const note = document.createElement("div");
+      note.className = "chat-slash__note";
+      note.textContent = t("web.slash.skills_failed", "技能列表不可用");
+      group.append(note);
+    }
+    slashPanel.append(group);
+  }
+  if (groups.subagents.length > 0) {
+    const group = document.createElement("div");
+    group.className = "chat-slash__group";
+    group.setAttribute("role", "presentation");
+    const head = document.createElement("div");
+    head.className = "chat-slash__head";
+    head.textContent = tf("gui.slash.group.subagents", "子代理（{count}）", {
+      count: groups.subagents.length,
+    });
+    group.append(head);
+    for (const name of groups.subagents) {
+      const row = document.createElement("div");
+      row.className = "chat-slash__item chat-slash__item--readonly";
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", "false");
+      const label = document.createElement("span");
+      label.className = "chat-slash__name";
+      label.textContent = name;
+      row.append(label);
+      group.append(row);
+    }
+    slashPanel.append(group);
+  }
+  slashPanel.hidden = false;
+};
+
+/** 面板键盘：↑↓ 选择（回绕）、Enter／Tab 选中、Esc 关闭；返回是否已消费。 */
+const handleSlashKeydown = (event) => {
+  if (slashPanel.hidden) return false;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (slashItems.length === 0) return false;
+    event.preventDefault();
+    slashSelected =
+      event.key === "ArrowDown"
+        ? (slashSelected + 1) % slashItems.length
+        : (slashSelected + slashItems.length - 1) % slashItems.length;
+    updateSlashPanel();
+    return true;
+  }
+  if (event.key === "Tab" || event.key === "Enter") {
+    if (slashItems.length === 0) return false;
+    event.preventDefault();
+    pickSlashItem(slashSelected);
+    return true;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    slashDismissed = true;
+    hideSlashPanel();
+    return true;
+  }
+  return false;
+};
+
+promptInput.addEventListener("input", () => {
+  slashDismissed = false;
+  slashSelected = 0;
+  updateSlashPanel();
+  void loadSlashSkills();
+});
+promptInput.addEventListener("keydown", (event) => {
+  handleSlashKeydown(event);
+});
+
 // ── 输入历史（z.M.084／FR-811）──────────────────────────────────────────────
 // 渲染端 localStorage，有界 30 条；连续重复（trim 后相同）不追加；读路径不去重。
 // 空输入或已进入历史浏览态才接管 ↑/↓（不破坏非空草稿的光标移动）。
@@ -1553,6 +1792,7 @@ const pushPromptHistory = (text) => {
 };
 
 promptInput.addEventListener("keydown", (event) => {
+  if (!slashPanel.hidden) return;
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
   if (historyIndex === null && promptInput.value.trim() !== "") return;
   if (promptHistory.length === 0) return;

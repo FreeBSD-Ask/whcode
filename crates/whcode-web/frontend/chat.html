@@ -47,6 +47,10 @@
         <noscript><p>当前为无 JavaScript 只读视图：发送需启用脚本（历史仍完整可读）。</p></noscript>
       </div>
       <div class="conversation__dock" id="chat-dock">
+        <!-- `/` 候选面板（z.M.083／FR-815）：输入以 `/` 开头且未进参数时显示命令／技能／
+             子代理三组候选；目录由服务端注入（`#chat-slash-catalog`），选中只改输入框
+             （命令补 `/name `，技能补 `$name `），不发明新协议。 -->
+        <div id="chat-slash" class="chat-slash" role="listbox" aria-label="斜杠命令候选" hidden></div>
         <form id="chat-form" hidden>
           <!-- 模型目录（FR-773／T286）：剖面与模型选择以 /api/llm/models 为准；
                目录不可用时回退自由输入（默认值可见、可改、可撤销）。 -->
@@ -96,5 +100,6 @@
     <nav id="chat-rail" class="query-rail" aria-label="轮次导航" hidden></nav>
   </main>
   <script type="module" src="/chat.js"></script>
+    <!-- WHCODE_CHAT_SLASH_CATALOG -->
 </body>
 </html>

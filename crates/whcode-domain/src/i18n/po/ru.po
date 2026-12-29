@@ -2390,6 +2390,9 @@ msgstr "(сессия не выбрана — нажать j/k)"
 msgid "tui.runtimes"
 msgstr "Среды выполнения: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Подсказки слэш-команд скрыты"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Сначала выполните предпроверку отзыва"
 
 msgid "web.share.revoke_planned"
 msgstr "Предпроверка отзыва выполнена: подтвердите удаление"
+
+msgid "web.slash.panel"
+msgstr "Подсказки слэш-команд"
+
+msgid "web.slash.skills_failed"
+msgstr "Список навыков недоступен"
 
 msgid "web.tab.context"
 msgstr "Контекст"

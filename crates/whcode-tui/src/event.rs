@@ -7,8 +7,9 @@
 ///
 /// 逻辑层（`crate::state::TuiState`）只依赖本枚举，与真实终端解耦；由 `crate::session` 把
 /// crossterm 事件映射到本类型。覆盖最小闭环所需子集＋转写分页（ADR-087）与视图顺序切换
-/// （ADR-102）：普通字符键、Enter／Esc／Backspace、PageUp／PageDown、Tab／Shift+Tab、
-/// Ctrl-C 与窗口尺寸变化；鼠标、焦点、粘贴与未映射按键在 `map_event` 中跳过。
+/// （ADR-102）＋`/` 候选选择（z.M.083）：普通字符键、Enter／Esc／Backspace、方向键上／下、
+/// PageUp／PageDown、Tab／Shift+Tab、Ctrl-C 与窗口尺寸变化；鼠标、焦点、粘贴与未映射按键
+/// 在 `map_event` 中跳过。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UiEvent {
     /// 一个可打印字符键（不含 Ctrl 组合）。
@@ -19,6 +20,10 @@ pub enum UiEvent {
     Esc,
     /// Backspace（T177：单行输入回删）。
     Backspace,
+    /// 方向键上（z.M.083：`/` 候选面板上一项）。
+    Up,
+    /// 方向键下（z.M.083：`/` 候选面板下一项）。
+    Down,
     /// PageUp（ADR-087：Chat 转写上滚）。
     PageUp,
     /// PageDown（ADR-087：Chat 转写下滚）。
@@ -60,6 +65,8 @@ pub(crate) fn map_event(event: crossterm::event::Event) -> Option<UiEvent> {
                 KeyCode::Enter => Some(UiEvent::Enter),
                 KeyCode::Esc => Some(UiEvent::Esc),
                 KeyCode::Backspace => Some(UiEvent::Backspace),
+                KeyCode::Up => Some(UiEvent::Up),
+                KeyCode::Down => Some(UiEvent::Down),
                 KeyCode::PageUp => Some(UiEvent::PageUp),
                 KeyCode::PageDown => Some(UiEvent::PageDown),
                 KeyCode::Tab => Some(UiEvent::Tab),
@@ -102,6 +109,14 @@ mod tests {
     }
 
     #[test]
+    fn maps_arrow_keys_for_slash_selection() {
+        let up = Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
+        assert_eq!(map_event(up), Some(UiEvent::Up));
+        let down = Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        assert_eq!(map_event(down), Some(UiEvent::Down));
+    }
+
+    #[test]
     fn ignores_key_release_and_other_events() {
         let release = Event::Key(KeyEvent::new_with_kind(
             KeyCode::Char('a'),
@@ -110,7 +125,7 @@ mod tests {
         ));
         assert_eq!(map_event(release), None, "按键释放不应产生事件");
         assert_eq!(map_event(Event::FocusGained), None, "焦点事件无关最小闭环");
-        let arrow = Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
-        assert_eq!(map_event(arrow), None, "未映射按键不应产生事件");
+        let home = Event::Key(KeyEvent::new(KeyCode::Home, KeyModifiers::NONE));
+        assert_eq!(map_event(home), None, "未映射按键不应产生事件");
     }
 }

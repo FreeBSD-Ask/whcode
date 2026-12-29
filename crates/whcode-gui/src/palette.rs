@@ -176,9 +176,7 @@ impl Shortcut {
     /// Cmd/Ctrl+Shift+P 打开命令中心；Cmd/Ctrl+P 与 Cmd/Ctrl+G 也路由到命令中心。
     #[must_use]
     pub(crate) fn is_compat_palette_open(self) -> bool {
-        self.primary
-            && !self.alt
-            && matches!(self.key, Key::Char('p') | Key::Char('g'))
+        self.primary && !self.alt && matches!(self.key, Key::Char('p') | Key::Char('g'))
     }
 }
 

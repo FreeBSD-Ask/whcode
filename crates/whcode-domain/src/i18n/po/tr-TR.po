@@ -2390,6 +2390,9 @@ msgstr "(oturum seçilmedi — j/k tuşlarına basın)"
 msgid "tui.runtimes"
 msgstr "Çalışma ortamları: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Eğik çizgi önerileri gizlendi"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Onaylamadan önce kaldırma ön denetimini çalıştırın"
 
 msgid "web.share.revoke_planned"
 msgstr "Kaldırma ön denetimi tamamlandı; silmek için onaylayın"
+
+msgid "web.slash.panel"
+msgstr "Eğik çizgi komut önerileri"
+
+msgid "web.slash.skills_failed"
+msgstr "Yetenek listesi kullanılamıyor"
 
 msgid "web.tab.context"
 msgstr "Bağlam"

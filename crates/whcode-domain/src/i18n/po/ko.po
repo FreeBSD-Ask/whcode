@@ -2390,6 +2390,9 @@ msgstr "(선택한 세션 없음 — j/k로 선택)"
 msgid "tui.runtimes"
 msgstr "런타임: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "슬래시 제안을 닫았습니다"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "먼저 취소 사전 검사를 실행하세요"
 
 msgid "web.share.revoke_planned"
 msgstr "취소 사전 검사 완료. 확인하면 삭제합니다"
+
+msgid "web.slash.panel"
+msgstr "슬래시 명령 제안"
+
+msgid "web.slash.skills_failed"
+msgstr "스킬 목록을 사용할 수 없습니다"
 
 msgid "web.tab.context"
 msgstr "컨텍스트"

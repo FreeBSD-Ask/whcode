@@ -2390,6 +2390,9 @@ msgstr "(nenhuma sessão selecionada — pressione j/k)"
 msgid "tui.runtimes"
 msgstr "Runtimes: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Sugestões de comando ocultadas"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Execute a verificação prévia de revogação antes de confirmar"
 
 msgid "web.share.revoke_planned"
 msgstr "Verificação prévia concluída; confirme para excluir"
+
+msgid "web.slash.panel"
+msgstr "Sugestões de comandos de barra"
+
+msgid "web.slash.skills_failed"
+msgstr "Lista de habilidades indisponível"
 
 msgid "web.tab.context"
 msgstr "Contexto"

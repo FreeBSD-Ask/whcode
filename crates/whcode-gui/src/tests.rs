@@ -5939,8 +5939,8 @@ fn slash_catalog_filters_commands_and_skills() {
 
     assert_eq!(
         slash_command_matches("").len(),
-        SLASH_COMMANDS.len(),
-        "空查询展示全量有界目录"
+        whcode_app::slash::SLASH_COMMANDS.len(),
+        "空查询展示全量有界目录（共享目录 whcode_app::slash 单一事实源）"
     );
     assert_eq!(
         slash_command_matches("go")

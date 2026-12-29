@@ -29,7 +29,8 @@ use whcode_app::{Actor, DefaultPolicy, actor_with_all_capabilities};
 use whcode_cui::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
     LlmCommand, McpCommand, ParseOutcome, RemoteCommand, RulesCommand, SessionCommand,
-    SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand, parse_outcome,
+    SlashCommand, SubagentCommand, TaskCommand, TrustCommand, TrustKindArg, WebhookCommand,
+    parse_outcome,
 };
 use whcode_cui::format::Styler;
 use whcode_cui::output::{EXIT_USAGE, error_envelope, error_exit_code, success_envelope};
@@ -340,6 +341,8 @@ fn execute(command: &Command, workspace: &Path, texts: &I18n) -> Result<(Value, 
         // 凭据与取消），装配根只注入 Provider 工厂与取消目录（ADR-031 决策 1）。
         Command::Llm { command } => llm_command(command, workspace, &config, &policy, &actor),
         Command::Font { command } => font_command(command, texts),
+        // 斜杠命令目录（z.M.083／FR-815）：与 GUI／TUI／Web 的 `/` 候选面板同源，只读。
+        Command::Slash { command } => slash_command(command, texts),
         Command::Serve { .. } => Err(not_wired(
             "serve 由主入口装配：使用 `whcode serve --web [--bind …] [--workspace …]`",
         )),
@@ -1758,6 +1761,31 @@ fn font_command(command: &FontCommand, texts: &I18n) -> Result<(Value, String), 
                 }
             }
             Ok((report_value(&report)?, lines.join("\n")))
+        }
+    }
+}
+
+/// 斜杠命令目录（z.M.083／FR-815）：只读列出共享目录（`whcode_app::slash::SLASH_COMMANDS`），
+/// 与 GUI／TUI／Web 的 `/` 候选面板同一事实源；描述取自 16 套语言目录，不触库、不执行命令。
+fn slash_command(command: &SlashCommand, texts: &I18n) -> Result<(Value, String), WhError> {
+    match command {
+        SlashCommand::List => {
+            let mut rows: Vec<Value> = Vec::new();
+            let mut lines: Vec<String> = Vec::new();
+            for item in whcode_app::slash::SLASH_COMMANDS {
+                let description = texts.resolve(item.description_key);
+                lines.push(format!("/{}  {description}", item.name));
+                rows.push(json!({
+                    "name": item.name,
+                    "description_key": item.description_key,
+                    "description": description,
+                }));
+            }
+            let value = json!({
+                "schema_version": whcode_domain::SCHEMA_VERSION,
+                "commands": rows,
+            });
+            Ok((value, lines.join("\n")))
         }
     }
 }
@@ -3330,7 +3358,7 @@ mod tests {
     use whcode_app::surface::{self, FrontendId};
     use whcode_cui::cli::{
         AutomationCommand, Command, ContextCommand, EventsCommand, FontCommand, HookCommand,
-        LlmCommand, RulesCommand, SessionCommand, TaskCommand,
+        LlmCommand, RulesCommand, SessionCommand, SlashCommand, TaskCommand,
     };
     use whcode_cui::output::{error_envelope, error_exit_code};
     use whcode_domain::ErrorCode;
@@ -5215,6 +5243,43 @@ mod tests {
         let details = super::registry_details("no.such.surface");
         assert_eq!(details["surface_id"], "no.such.surface");
         assert!(details.get("state").is_none());
+    }
+
+    /// `slash list`（z.M.083／FR-815）：只读列出共享斜杠目录（与四端 `/` 候选同源），
+    /// 16 套语言目录的描述键可解析，人类可读输出逐行 `/name  描述`。
+    #[test]
+    fn slash_list_reports_shared_catalogue() {
+        let workspace = temp_workspace("slash-list");
+        let texts =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        let (value, human) = execute(
+            &Command::Slash {
+                command: SlashCommand::List,
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("slash list 是只读命令");
+        let commands = value["commands"].as_array().expect("commands 数组");
+        assert_eq!(
+            commands.len(),
+            whcode_app::slash::SLASH_COMMANDS.len(),
+            "目录条目与共享事实源一致"
+        );
+        let lines: Vec<&str> = human.lines().collect();
+        assert_eq!(lines.len(), commands.len(), "人类可读输出逐条一行");
+        assert!(lines[0].starts_with("/new  "), "首行格式 `/name  描述`");
+        for command in commands.iter() {
+            let key = command["description_key"].as_str().expect("描述键");
+            assert_ne!(texts.resolve(key), key, "英文目录缺键 {key}");
+            assert!(
+                command["description"]
+                    .as_str()
+                    .is_some_and(|text| !text.is_empty()),
+                "描述不得为空"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&workspace);
     }
 
     /// `font status`（只读）走真实注册表查询：四份清单固定，信封含目录与终端检测。

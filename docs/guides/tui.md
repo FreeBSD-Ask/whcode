@@ -191,6 +191,10 @@ V-003 证据（2026-10-23）：`artifacts/tui-v003-2026-10-23/summary.json`（10
   不改状态）；`/side <内容>` 经 `whcode-app::intent` 创建副会话并切到目录；`/compact` 在后台
   手动压缩并回送结果。Web 侧同义入口为 `/api/chat/steer` 与 `/api/chat/edit`，四端共用同一
   解析器、权限与会话校验。
+- **`/` 候选面板**（z.M.083／FR-815）：ChatPrompt 单行输入以 `/` 开头且尚未进入参数（首个空白前）
+  时，在 Composer 上方预留最多六行候选（目录取自 `whcode_app::slash`，与 GUI／Web／CUI 同源）；
+  ↑↓ 选择（边界回绕）、Tab 补全为 `/name ` 不提交、Enter 提交选中命令、Esc 关闭且草稿不变；
+  turn 运行中隐藏；输入进入参数（出现空白）后自动收起。测试 `slash_panel_*` 四例。
 - **游标刷新**（FR-624）：`ViewSource` 提供游标查询；TUI 空闲时低频检查游标
   （`CURSOR_CHECK_INTERVAL` = 1000 ms、测试断言；查询 O(1) 单值），仅游标推进时置脏并
   重绘一帧，游标未变零重绘；不新增常驻线程、不做周期性全量重绘（FR-613／FR-617 纪律不变）；

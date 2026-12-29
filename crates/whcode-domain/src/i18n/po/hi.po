@@ -2390,6 +2390,9 @@ msgstr "(कोई सत्र नहीं चुना गया - j/k दब
 msgid "tui.runtimes"
 msgstr "रनटाइम: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "स्लैश सुझाव छिपाए गए"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "पुष्टि से पहले रद्दीकरण पू�
 
 msgid "web.share.revoke_planned"
 msgstr "रद्दीकरण पूर्व-जाँच पूरी; हटाने के लिए पुष्टि करें"
+
+msgid "web.slash.panel"
+msgstr "स्लैश कमांड सुझाव"
+
+msgid "web.slash.skills_failed"
+msgstr "स्किल सूची उपलब्ध नहीं है"
 
 msgid "web.tab.context"
 msgstr "संदर्भ"

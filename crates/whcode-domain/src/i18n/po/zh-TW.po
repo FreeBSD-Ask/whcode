@@ -2390,6 +2390,9 @@ msgstr "（未選取工作階段——請按 j/k）"
 msgid "tui.runtimes"
 msgstr "執行時：{list}"
 
+msgid "tui.slash.dismissed"
+msgstr "已關閉命令候選面板"
+
 msgid "tui.title"
 msgstr "{app}  |  {view}（{index}/{count}）"
 
@@ -2836,6 +2839,12 @@ msgstr "須先撤銷預檢再確認"
 
 msgid "web.share.revoke_planned"
 msgstr "撤銷預檢完成，確認後刪除"
+
+msgid "web.slash.panel"
+msgstr "斜線命令候選"
+
+msgid "web.slash.skills_failed"
+msgstr "技能列表無法使用"
 
 msgid "web.tab.context"
 msgstr "上下文"

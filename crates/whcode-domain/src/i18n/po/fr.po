@@ -2390,6 +2390,9 @@ msgstr "(aucune session sélectionnée — appuyer sur j/k)"
 msgid "tui.runtimes"
 msgstr "Environnements d'exécution : {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Suggestions de commandes masquées"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Lancez d’abord la pré-vérification de la révocation"
 
 msgid "web.share.revoke_planned"
 msgstr "Pré-vérification terminée ; confirmez pour supprimer"
+
+msgid "web.slash.panel"
+msgstr "Suggestions de commandes slash"
+
+msgid "web.slash.skills_failed"
+msgstr "Liste des compétences indisponible"
 
 msgid "web.tab.context"
 msgstr "Contexte"

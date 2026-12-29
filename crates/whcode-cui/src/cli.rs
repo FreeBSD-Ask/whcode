@@ -146,6 +146,12 @@ pub enum Command {
         #[command(subcommand)]
         command: WebhookCommand,
     },
+    /// 斜杠命令目录（z.M.083／FR-815）：与 GUI／TUI／Web 的 `/` 候选面板同源（只读）。
+    Slash {
+        /// 斜杠命令子命令。
+        #[command(subcommand)]
+        command: SlashCommand,
+    },
     /// 环境与配置自检（M0）。
     Doctor {
         /// 输出 JSON。
@@ -450,6 +456,16 @@ pub enum SubagentCommand {
 pub enum RemoteCommand {
     /// 列出已保存的项目与设备（身份键含主机指纹，展示名不参与判等）。
     Projects,
+}
+
+/// 斜杠命令目录子命令（z.M.083／FR-815）。
+///
+/// 只读列出共享目录（`whcode_app::slash::SLASH_COMMANDS`，与 GUI／TUI／Web 的 `/`
+/// 候选面板同一事实源）；不触库、不执行任何命令。
+#[derive(Debug, Clone, PartialEq, Subcommand)]
+pub enum SlashCommand {
+    /// 列出全部本地斜杠命令及其本地化描述（顺序即候选面板顺序）。
+    List,
 }
 
 /// 会话子命令（FR-101）。

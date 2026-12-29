@@ -15,6 +15,17 @@
 
 ### 变更
 
+- **四端 `/` 斜杠命令候选面板（z.M.083／FR-815，2026-12-29）**：
+  - 共享目录 `whcode_app::slash`（12 条本地命令＋技能／子代理候选过滤与补全，四端单一事实源）；
+  - TUI：`/` 候选面板（Composer 上方最多六行、↑↓ 回绕、Tab 补全不提交、Enter 提交选中命令、
+    Esc 关闭且草稿不变、运行中隐藏）；
+  - Web：`#chat-slash` 候选面板（服务端注入共享目录 `#chat-slash-catalog`，命令／技能／子代理
+    三组前缀过滤，选中只改输入框，不新增协议）；
+  - CUI：`whcode slash list` 只读列出共享目录（新登记面 `slash.list`，其余三端按
+    cli_local_admin 排除）；
+  - 矩阵 z.M.083 四端转已对齐（`ui-matrix generate` 再生两份矩阵）；i18n 新增 3 键 ×16 套＋
+    PO 同步；新增 TUI／Web／CUI 测试与布局契约锚点更新。
+
 - **007 全仓自审（第二轮，2026-12-29，扩审 DuckDB／SQL）**：
   - 审计与建议：`specs/007-whcode-full-self-audit-2/`（SB-001—SB-012 逐条批准并实施）；
   - SB-001 文档事实一致性三处（CONTRIBUTING 的 Python 句、SECURITY 影响版本、README 的 0.1.1 发布状态）；

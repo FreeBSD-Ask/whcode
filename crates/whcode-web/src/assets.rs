@@ -76,12 +76,40 @@ pub const INITIAL_VIEW_MARKER: &str = "<!-- WHCODE_INITIAL_VIEW -->";
 /// 对话历史注入点（T251）：服务端把历史尾部 HTML 渲染到该注释位置。
 pub const CHAT_HISTORY_MARKER: &str = "<!-- WHCODE_CHAT_HISTORY -->";
 
+/// `/` 候选目录注入点（z.M.083／FR-815）：服务端把共享目录 JSON 渲染到该注释位置。
+pub const CHAT_SLASH_CATALOG_MARKER: &str = "<!-- WHCODE_CHAT_SLASH_CATALOG -->";
+
+/// `/` 候选目录载荷（z.M.083／FR-815）：命令取自 `whcode_app::slash::SLASH_COMMANDS`
+/// （与 GUI／TUI／CUI 同一事实源，描述键由 `chat.js` 经 `/api/i18n` 文本层解析），
+/// 子代理为内置代理名（`whcode_app::subagent_model::BUILTIN_AGENTS`，只读展示）。
+/// 注入为 `<script type="application/json" id="chat-slash-catalog">`，不含业务数据。
+#[must_use]
+fn slash_catalog_script() -> String {
+    let commands: Vec<serde_json::Value> = whcode_app::slash::SLASH_COMMANDS
+        .iter()
+        .map(|command| {
+            serde_json::json!({
+                "name": command.name,
+                "desc": command.description_key,
+            })
+        })
+        .collect();
+    let subagents: Vec<&str> = whcode_app::subagent_model::BUILTIN_AGENTS.to_vec();
+    let payload = serde_json::json!({
+        "commands": commands,
+        "subagents": subagents,
+    });
+    let body = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+    format!("<script type=\"application/json\" id=\"chat-slash-catalog\">{body}</script>")
+}
+
 /// 对话页服务端直出（T251/FR-742）：历史尾部 HTML（调用方已转义）注入标记位置；
 /// 无 JS 时历史完整可读，发送表单由 chat.js 渐进增强（无 JS 显式只读提示）。
 #[must_use]
 pub fn render_chat(history_html: &str, default_theme: &str) -> String {
     let html = with_default_theme(CHAT_HTML.to_string(), default_theme);
-    html.replacen(CHAT_HISTORY_MARKER, history_html, 1)
+    let html = html.replacen(CHAT_HISTORY_MARKER, history_html, 1);
+    html.replacen(CHAT_SLASH_CATALOG_MARKER, &slash_catalog_script(), 1)
 }
 
 /// [`render_chat`] 的认证分支（避免把“未授权”说成“数据不可用”）：不注入业务
@@ -1444,6 +1472,62 @@ mod tests {
         assert!(
             STYLES_CSS.contains(".chat-empty[hidden]"),
             "hidden 必须优先于空态布局"
+        );
+    }
+
+    /// z.M.083／FR-815：Web composer `/` 候选面板（三组：命令／技能／子代理；命令目录
+    /// 由服务端注入的共享目录提供，选中只改输入框）。
+    #[test]
+    fn chat_page_ships_slash_panel_with_shared_catalogue() {
+        assert!(
+            CHAT_HTML.contains("id=\"chat-slash\""),
+            "缺少 `/` 候选面板容器"
+        );
+        assert!(
+            CHAT_HTML.contains(CHAT_SLASH_CATALOG_MARKER),
+            "缺少 `/` 目录注入点"
+        );
+        let rendered = render_chat("", "whcode-night");
+        assert!(
+            rendered.contains("id=\"chat-slash-catalog\""),
+            "服务端必须注入共享目录 JSON"
+        );
+        for command in whcode_app::slash::SLASH_COMMANDS {
+            assert!(
+                rendered.contains(&format!("\"name\":\"{}\"", command.name)),
+                "目录缺少命令 {}",
+                command.name
+            );
+            let i18n =
+                whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+            assert_ne!(
+                i18n.resolve(command.description_key),
+                command.description_key,
+                "英文目录缺键 {}",
+                command.description_key
+            );
+        }
+        assert!(
+            CHAT_JS.contains("SLASH_MENTION_LIMIT = 8"),
+            "技能与子代理候选必须与 `$` 面板同界（≤8 项）"
+        );
+        assert!(
+            CHAT_JS.contains("slashQuery") && CHAT_JS.contains("slashGroups"),
+            "chat.js 必须实现 `/` 查询与三组过滤"
+        );
+        assert!(
+            CHAT_JS.contains("gui.slash.group.commands")
+                && CHAT_JS.contains("gui.slash.group.skills")
+                && CHAT_JS.contains("gui.slash.group.subagents"),
+            "三组标题必须走本地化目录"
+        );
+        assert!(
+            CHAT_JS.contains("`/${item.name} `") && CHAT_JS.contains("`$${item.name} `"),
+            "选中命令补 `/name `、选中技能补 `$name `（不新增 `/skill` 协议）"
+        );
+        assert!(
+            STYLES_CSS.contains(".chat-slash[hidden]"),
+            "hidden 必须优先于面板布局"
         );
     }
 

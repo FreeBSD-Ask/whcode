@@ -1283,6 +1283,31 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 斜杠命令目录（z.M.083／FR-815）：只读列出与 GUI／TUI／Web 的 `/` 候选面板
+    // 同源的共享目录（纯静态清单，不触库、不执行命令）；其余三端按本机管理排除，
+    // 复用既有读能力 session.read（与 db.stats／font.status 同口径），不新增能力。
+    SurfaceEntry {
+        id: "slash.list",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRead,
+        effect: EffectClass::Read,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "cui_dispatch::slash_command",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     // ── 装配与诊断入口（serve 为传输入口，ADR-019／ADR-023） ─────────────
     SurfaceEntry {
         id: "serve",

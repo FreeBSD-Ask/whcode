@@ -57,6 +57,7 @@ impl TuiState {
             },
             UiEvent::Enter | UiEvent::Esc | UiEvent::Backspace => self.keys_seen += 1,
             UiEvent::PageUp | UiEvent::PageDown => self.keys_seen += 1,
+            UiEvent::Up | UiEvent::Down => self.keys_seen += 1,
             UiEvent::Resize { cols, rows } => {
                 self.cols = cols;
                 self.rows = rows;

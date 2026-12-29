@@ -2390,6 +2390,9 @@ msgstr "(ninguna sesión seleccionada: pulse j/k)"
 msgid "tui.runtimes"
 msgstr "Entornos de ejecución: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Sugerencias de comandos ocultas"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Ejecute primero la comprobación previa de revocación"
 
 msgid "web.share.revoke_planned"
 msgstr "Comprobación previa completada; confirme para eliminar"
+
+msgid "web.slash.panel"
+msgstr "Sugerencias de comandos de barra"
+
+msgid "web.slash.skills_failed"
+msgstr "Lista de habilidades no disponible"
 
 msgid "web.tab.context"
 msgstr "Contexto"

@@ -417,6 +417,16 @@ web = "已排除"
 reason = "FR-717；部分 cli_local_admin"
 
 [[capability]]
+id = "slash.list"
+category = "Command"
+effect = "Read"
+cui = "已实现"
+tui = "已排除"
+gui = "已排除"
+web = "已排除"
+reason = "FR-815／z.M.083；部分 cli_local_admin（CUI 只读列出与四端 `/` 候选同源的共享目录）"
+
+[[capability]]
 id = "serve"
 category = "Command"
 effect = "Write"
@@ -2322,15 +2332,18 @@ review = "mention 协议变化"
 id = "z.M.083"
 domain = "M 前端"
 name = "slash 命令目录"
-upstream_evidence = "`docs/ui/slash-command-skill-suggestions.md`"
+upstream_evidence = "`docs/ui/slash-command-skill-suggestions.md`、`apps/zcode-cli/docs/design/v2/tui-slash-command-suggestions.md`"
 alignment = "已对齐"
-applies = ["gui"]
-cui = "不适用"
-tui = "不适用"
+applies = ["cui", "tui", "gui", "web"]
+cui = "已对齐"
+tui = "已对齐"
 gui = "已对齐"
-web = "不适用"
+web = "已对齐"
+cui_anchor = "CUI `whcode slash list` 只读列出共享目录（`cui_dispatch::slash_command`；目录单一事实源 `whcode_app::slash::SLASH_COMMANDS`，16 套本地化描述；测试 `slash_list_reports_shared_catalogue`）"
+tui_anchor = "TUI `/` 候选面板（`whcode-tui/src/slash.rs`：ChatPrompt 输入以 `/` 开头且未进参数时在 Composer 上方显示最多六行，↑↓ 回绕、Tab 补全不提交、Enter 提交选中命令、Esc 关闭且草稿不变、运行中隐藏；测试 `slash_panel_filters_navigates_completes_and_dismisses`／`slash_panel_enter_submits_selected_command`／`slash_panel_hides_while_turn_running`／`slash_panel_renders_above_composer`）"
 gui_anchor = "GUI composer `/` 候选目录（z.M.083：`slash_query` 仅在输入以 `/` 开头且未进参数时接管；三组按 命令→技能→子代理 顺序展示——命令组为本地 12 条目录带 16 套本地化描述（new／rename／archive／unarchive／delete／models／skill／theme／compact／side／goal／help），技能组与 `$` 面板同源（`panels.skills`，带描述，前缀过滤，≤8 项），子代理组为内置代理名只读展示（`subagent_rows`，不发明 mention 协议）；空 query 全量、有 query 按前缀过滤；选命令补 `/name `、选技能补 `$name `（与 `$` 面板等价 mention 语义，不新增 `/skill` 协议）；测试 `slash_query_requires_command_prefix`／`slash_catalog_filters_commands_and_skills`）"
-target = "FR-815／T444／Check 516（GUI composer `/` 候选目录）"
+web_anchor = "Web `#chat-slash` 候选面板（`chat.js`：服务端注入共享目录 `#chat-slash-catalog`，命令／技能／子代理三组按前缀过滤，技能取 `/api/skills` 同源并上限 8 项，↑↓／Enter／Tab／Esc，选中只改输入框；资产测试 `chat_page_ships_slash_panel_with_shared_catalogue`）"
+target = "FR-815／T444／Check 516（四端 slash 命令目录）"
 review = "命令目录变化"
 
 [[surface]]

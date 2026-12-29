@@ -282,91 +282,46 @@ pub(crate) fn skill_mention_candidates(state: &State, query: &str) -> Vec<String
         .collect()
 }
 
-/// GUI 本地斜杠命令目录（z.M.083／FR-815）：名称＋描述文案键（顺序即展示顺序；
-/// 与 `chat_submit` 的本地命令集同源）。
-pub(crate) const SLASH_COMMANDS: &[(&str, &str)] = &[
-    ("new", "gui.slash.desc.new"),
-    ("rename", "gui.slash.desc.rename"),
-    ("archive", "gui.slash.desc.archive"),
-    ("unarchive", "gui.slash.desc.unarchive"),
-    ("delete", "gui.slash.desc.delete"),
-    ("models", "gui.slash.desc.models"),
-    ("skill", "gui.slash.desc.skill"),
-    ("theme", "gui.slash.desc.theme"),
-    ("compact", "gui.slash.desc.compact"),
-    ("side", "gui.slash.desc.side"),
-    ("goal", "gui.slash.desc.goal"),
-    ("help", "gui.slash.desc.help"),
-];
-
-/// `/` 查询（z.M.083／FR-815）：输入以 `/` 开头且尚未进入参数（首个空白前）时返回
-/// 命令前缀；出现空白后不再接管（用户已在填参数，面板关闭）。
+/// `/` 查询（z.M.083／FR-815）：委托共享目录 [`whcode_app::slash::query`]——四端同一口径。
 pub(crate) fn slash_query(input: &str) -> Option<&str> {
-    let rest = input.trim_start().strip_prefix('/')?;
-    if rest.contains(char::is_whitespace) {
-        return None;
-    }
-    Some(rest)
+    whcode_app::slash::query(input)
 }
 
-/// 按前缀过滤斜杠命令（大小写不敏感；目录为静态有界 12 条，全量展示不截断）。
+/// 按前缀过滤斜杠命令（委托 [`whcode_app::slash::command_matches`]；目录为静态有界 12 条）。
 pub(crate) fn slash_command_matches(query: &str) -> Vec<(&'static str, &'static str)> {
-    let lower = query.to_lowercase();
-    SLASH_COMMANDS
-        .iter()
-        .copied()
-        .filter(|(name, _)| name.starts_with(&lower))
+    whcode_app::slash::command_matches(query)
+        .into_iter()
+        .map(|command| (command.name, command.description_key))
         .collect()
 }
 
-/// `/` 面板技能候选（z.M.083／FR-820）：与 `$` 面板同源（`panels.skills`）与前缀过滤，
-/// 附本地化描述；未注入为空。
+/// `/` 面板技能候选（z.M.083／FR-820）：与 `$` 面板同源（`panels.skills`），
+/// 过滤与上限委托 [`whcode_app::slash::skill_matches`]；未注入为空。
 pub(crate) fn slash_skill_matches(state: &State, query: &str) -> Vec<(String, String)> {
     let panels = state.source.panels(state.selected_session().as_deref());
-    let lower = query.to_lowercase();
-    panels
+    let skills: Vec<(String, String)> = panels
         .skills
         .iter()
-        .filter(|skill| lower.is_empty() || skill.name.to_lowercase().starts_with(&lower))
-        .take(8)
         .map(|skill| (skill.name.clone(), skill.description.clone()))
-        .collect()
+        .collect();
+    whcode_app::slash::skill_matches(&skills, query)
 }
 
 /// `/` 面板子代理候选（z.M.083）：内置代理名（`subagent_rows`，来自子代理模型源），
-/// 前缀过滤、最多 8 项；未注入为空（不伪造代理名）。
+/// 过滤与上限委托 [`whcode_app::slash::subagent_matches`]；未注入为空（不伪造代理名）。
 pub(crate) fn slash_subagent_matches(state: &State, query: &str) -> Vec<String> {
-    let lower = query.to_lowercase();
-    state
+    let agents: Vec<String> = state
         .subagent_rows
         .as_ref()
-        .map(|rows| {
-            rows.iter()
-                .map(|row| row.agent.clone())
-                .filter(|name| lower.is_empty() || name.to_lowercase().starts_with(&lower))
-                .take(8)
-                .collect()
-        })
-        .unwrap_or_default()
+        .map(|rows| rows.iter().map(|row| row.agent.clone()).collect())
+        .unwrap_or_default();
+    whcode_app::slash::subagent_matches(&agents, query)
 }
 
 /// 把输入末尾的 `$query` 替换为 `$name `；末尾没有 mention 时追加（不误改历史 `$`）。
+/// 委托 [`whcode_app::slash::apply_skill_mention`]——与 `/` 面板技能选择同一口径。
 pub(crate) fn apply_skill_mention(input: &mut String, name: &str) {
-    let mention = format!("${name}");
-    if let Some(pos) = input.rfind('$') {
-        let tail = &input[pos + 1..];
-        if !tail.contains(char::is_whitespace) {
-            input.truncate(pos);
-            input.push_str(&mention);
-            input.push(' ');
-            return;
-        }
-    }
-    if !input.is_empty() && !input.ends_with(' ') {
-        input.push(' ');
-    }
-    input.push_str(&mention);
-    input.push(' ');
+    whcode_app::slash::apply_skill_mention(input, name);
 }
 
 /// `#` 会话 mention 查询（z.M.082／FR-811）：取输入末尾 token；以 `#` 开头时返回其后的前缀。

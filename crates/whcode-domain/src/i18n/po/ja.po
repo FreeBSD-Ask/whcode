@@ -2390,6 +2390,9 @@ msgstr "（セッション未選択 — j/k で選択）"
 msgid "tui.runtimes"
 msgstr "ランタイム：{list}"
 
+msgid "tui.slash.dismissed"
+msgstr "スラッシュ候補を閉じました"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "先に取消の事前チェックを実行してください"
 
 msgid "web.share.revoke_planned"
 msgstr "取消の事前チェック完了。確認すると削除します"
+
+msgid "web.slash.panel"
+msgstr "スラッシュコマンド候補"
+
+msgid "web.slash.skills_failed"
+msgstr "スキル一覧を利用できません"
 
 msgid "web.tab.context"
 msgstr "コンテキスト"

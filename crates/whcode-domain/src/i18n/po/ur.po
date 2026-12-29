@@ -2390,6 +2390,9 @@ msgstr "(کوئی سیشن منتخب نہیں — j/k دبائیں)"
 msgid "tui.runtimes"
 msgstr "رن ٹائمز: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "سلیش تجاویز چھپا دی گئیں"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "تصدیق سے پہلے واپسی پیشگی جانچ چلائیں"
 
 msgid "web.share.revoke_planned"
 msgstr "واپسی پیشگی جانچ مکمل؛ حذف کے لیے تصدیق کریں"
+
+msgid "web.slash.panel"
+msgstr "سلیش کمانڈ تجاویز"
+
+msgid "web.slash.skills_failed"
+msgstr "مہارت فہرست دستیاب نہیں ہے"
 
 msgid "web.tab.context"
 msgstr "سیاق و سباق"

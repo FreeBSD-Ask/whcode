@@ -2390,6 +2390,9 @@ msgstr "(no session selected — press j/k)"
 msgid "tui.runtimes"
 msgstr "Runtimes: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Slash suggestions dismissed"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Run the revoke precheck before confirming"
 
 msgid "web.share.revoke_planned"
 msgstr "Revoke precheck done; confirm to delete"
+
+msgid "web.slash.panel"
+msgstr "Slash command suggestions"
+
+msgid "web.slash.skills_failed"
+msgstr "Skills list unavailable"
 
 msgid "web.tab.context"
 msgstr "Context"

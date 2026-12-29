@@ -2390,6 +2390,9 @@ msgstr "(keine Sitzung ausgewählt – j/k drücken)"
 msgid "tui.runtimes"
 msgstr "Laufzeitumgebungen: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "Schrägstrich-Vorschläge ausgeblendet"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "Bitte zuerst die Vorprüfung des Widerrufs ausführen"
 
 msgid "web.share.revoke_planned"
 msgstr "Vorprüfung abgeschlossen; zum Löschen bestätigen"
+
+msgid "web.slash.panel"
+msgstr "Vorschläge für Schrägstrich-Befehle"
+
+msgid "web.slash.skills_failed"
+msgstr "Fertigkeitsliste nicht verfügbar"
 
 msgid "web.tab.context"
 msgstr "Kontext"

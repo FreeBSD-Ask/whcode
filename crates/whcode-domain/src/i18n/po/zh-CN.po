@@ -2390,6 +2390,9 @@ msgstr "（未选择会话——按 j/k 选择会话）"
 msgid "tui.runtimes"
 msgstr "运行时：{list}"
 
+msgid "tui.slash.dismissed"
+msgstr "已关闭命令候选面板"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "须先撤销预检再确认"
 
 msgid "web.share.revoke_planned"
 msgstr "撤销预检完成，确认后删除"
+
+msgid "web.slash.panel"
+msgstr "斜杠命令候选"
+
+msgid "web.slash.skills_failed"
+msgstr "技能列表不可用"
 
 msgid "web.tab.context"
 msgstr "上下文"

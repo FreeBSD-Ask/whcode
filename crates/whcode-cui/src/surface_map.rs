@@ -11,8 +11,8 @@
 
 use crate::cli::{
     AutomationCommand, Command, ContextCommand, DbCommand, EventsCommand, FontCommand, HookCommand,
-    LlmCommand, McpCommand, RemoteCommand, RulesCommand, SessionCommand, SubagentCommand,
-    TaskCommand, TrustCommand, WebhookCommand,
+    LlmCommand, McpCommand, RemoteCommand, RulesCommand, SessionCommand, SlashCommand,
+    SubagentCommand, TaskCommand, TrustCommand, WebhookCommand,
 };
 /// 把 CUI 命令映射到登记表 `SurfaceId`（穷尽匹配，无通配臂）。
 #[must_use]
@@ -133,6 +133,10 @@ pub fn surface_of(command: &Command) -> &'static str {
             FontCommand::Install { .. } => "font.install",
             FontCommand::Status => "font.status",
             FontCommand::Uninstall { .. } => "font.uninstall",
+        },
+        // 斜杠命令目录（z.M.083／FR-815）：与 GUI／TUI／Web 的 `/` 候选面板同源，只读。
+        Command::Slash { command } => match command {
+            SlashCommand::List => "slash.list",
         },
         // serve／doctor 由装配根主入口处理（whcode_bin::serve::serve_command／whcode_bin::doctor）。
         Command::Serve { .. } => "serve",
@@ -329,6 +333,9 @@ mod tests {
             Command::Font {
                 command: crate::cli::FontCommand::Uninstall { dry_run: false },
             },
+            Command::Slash {
+                command: SlashCommand::List,
+            },
             Command::Serve {
                 web: false,
                 ssh: false,
@@ -521,6 +528,9 @@ mod tests {
             },
             Command::Font {
                 command: crate::cli::FontCommand::Status,
+            },
+            Command::Slash {
+                command: SlashCommand::List,
             },
             Command::Context {
                 command: crate::cli::ContextCommand::Budget {

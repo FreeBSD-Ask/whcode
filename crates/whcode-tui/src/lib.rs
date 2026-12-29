@@ -33,6 +33,7 @@ mod markdown;
 mod render;
 mod rowbackend;
 mod session;
+mod slash;
 mod state;
 pub mod surface_map;
 mod theme;
@@ -889,6 +890,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
         if core.render_frame().is_some() {
             let theme = core.theme;
             let composer = core.composer_line();
+            let slash_lines = core.slash_panel_lines();
             let chat = core.chat.clone_render(core.selected_session.as_deref());
             terminal
                 .draw(|frame| {
@@ -899,6 +901,7 @@ pub fn run_with(source: &dyn ViewSource, options: RunOptions<'_>) -> Result<(), 
                         core.selected_session.as_deref(),
                         &core.status,
                         &composer,
+                        &slash_lines,
                         &chat,
                         theme,
                         &options.texts,
@@ -1024,6 +1027,9 @@ pub struct ScriptReport {
     pub chat_lines: Vec<String>,
     /// 结束时 Chat turn 是否仍在运行（ADR-087：收口复位断言用）。
     pub chat_turn_running: bool,
+    /// 结束时 `/` 候选面板行（z.M.083／FR-815：本地化文本，scripted 取证与测试断言用；
+    /// 面板未激活时为空）。
+    pub slash_lines: Vec<String>,
 }
 
 /// 事件循环核心：状态 + 渲染器 + 视图快照 + 会话选择 + 最小化探测时序（无终端依赖）。
@@ -1059,6 +1065,8 @@ struct LoopCore<'a> {
     task_cursor: usize,
     /// 输入模式（只读浏览 / 单行输入 / 破坏性确认）。
     input_mode: InputMode,
+    /// `/` 候选面板的瞬态选择状态（z.M.083／FR-815：草稿变化重置，Esc 关闭）。
+    slash: slash::SlashPanel,
     /// 动作反馈行（追加在帧尾；空则不占行）。
     status: String,
     /// 最近一次观测的持久化游标（FR-624）：推进才置脏。
@@ -1111,6 +1119,7 @@ impl<'a> LoopCore<'a> {
             selected_session: None,
             task_cursor: 0,
             input_mode: InputMode::Normal,
+            slash: slash::SlashPanel::default(),
             status: String::new(),
             last_cursor,
             last_cursor_check: now,
@@ -1261,6 +1270,17 @@ impl<'a> LoopCore<'a> {
                 self.status = format!("审批已应答：{}", answer.as_str());
             }
             return;
+        }
+        // z.M.083／FR-815：`/` 候选面板按键（ChatPrompt 单行输入；turn 运行中隐藏）。
+        if let InputMode::Text {
+            kind: TextKind::ChatPrompt,
+            buffer,
+        } = &self.input_mode
+        {
+            let buffer = buffer.clone();
+            if self.handle_slash_key(buffer, event) {
+                return;
+            }
         }
         let mode = std::mem::replace(&mut self.input_mode, InputMode::Normal);
         match (mode, event) {
@@ -1576,6 +1596,7 @@ impl<'a> LoopCore<'a> {
                         kind: TextKind::ChatPrompt,
                         buffer: String::new(),
                     };
+                    self.slash.reset();
                     self.status = "运行中：Enter 投喂（下一步生效），Esc 取消".to_string();
                 }
                 _ => {
@@ -1592,6 +1613,7 @@ impl<'a> LoopCore<'a> {
                         kind: TextKind::ChatPrompt,
                         buffer: String::new(),
                     };
+                    self.slash.reset();
                     self.status = self.texts.resolve("tui.chat.composer.hint").to_string();
                     return;
                 }
@@ -1659,6 +1681,7 @@ impl<'a> LoopCore<'a> {
                         kind: TextKind::ChatPrompt,
                         buffer: self.texts.resolve(prompt).to_string(),
                     };
+                    self.slash.reset();
                     self.status = "已填入建议提示词".to_string();
                 }
             }
@@ -2127,6 +2150,112 @@ impl<'a> LoopCore<'a> {
                 }
             }
             return;
+        }
+        // 共享目录命令（z.M.083／FR-815）：`whcode_app::slash::SLASH_COMMANDS` 的本地命令
+        // 在 TUI 端全部可执行；`/compact`、`/side`、`/goal` 由下方既有分支处理。
+        if let Some(rest) = prompt.strip_prefix('/') {
+            let name = rest.split_whitespace().next().unwrap_or_default();
+            match name {
+                "new" => {
+                    self.state.handle(UiEvent::Key('1'));
+                    if self.snapshot.view != self.state.view() {
+                        self.prepare();
+                    }
+                    self.input_mode = InputMode::Text {
+                        kind: TextKind::SessionNew,
+                        buffer: String::new(),
+                    };
+                    self.status = "新会话标题：_（Enter 提交，Esc 取消）".to_string();
+                    return;
+                }
+                "rename" => {
+                    if self.selected_session.is_some() {
+                        self.input_mode = InputMode::Text {
+                            kind: TextKind::SessionRename,
+                            buffer: String::new(),
+                        };
+                        self.status = "新标题：_（Enter 提交，Esc 取消）".to_string();
+                    } else {
+                        self.status = "重命名：未选择会话".to_string();
+                    }
+                    return;
+                }
+                "archive" | "unarchive" => {
+                    let archived = name == "archive";
+                    let Some(session_id) = self.selected_session.clone() else {
+                        self.status =
+                            format!("{}：未选择会话", if archived { "归档" } else { "取消归档" });
+                        return;
+                    };
+                    self.request_confirm(
+                        FrontendCommand::SessionArchive {
+                            session_id,
+                            archived,
+                            confirm: true,
+                            now_ms: now_ms(),
+                        },
+                        if archived {
+                            "归档会话"
+                        } else {
+                            "取消归档会话"
+                        },
+                    );
+                    return;
+                }
+                "delete" => {
+                    let Some(session_id) = self.selected_session.clone() else {
+                        self.status = "删除：未选择会话".to_string();
+                        return;
+                    };
+                    self.request_confirm(
+                        FrontendCommand::SessionDelete {
+                            session_id,
+                            confirm: true,
+                            now_ms: now_ms(),
+                        },
+                        "删除会话",
+                    );
+                    return;
+                }
+                "models" => {
+                    let Some(llm) = self.llm_executor else {
+                        self.status = "llm.models: not_supported（未注入 LLM 执行器）".to_string();
+                        return;
+                    };
+                    match llm.model_summary() {
+                        Ok(summary) => {
+                            self.status = summary.chars().take(300).collect();
+                        }
+                        Err(err) => {
+                            self.status = format!("llm.models 失败：{err}");
+                        }
+                    }
+                    return;
+                }
+                "skill" => {
+                    let panels = self.source.panels(self.selected_session.as_deref());
+                    if panels.skills.is_empty() {
+                        self.status = "技能库：无可用技能".to_string();
+                    } else {
+                        let names: Vec<&str> =
+                            panels.skills.iter().map(|row| row.name.as_str()).collect();
+                        let brief: String = names.join(" · ").chars().take(300).collect();
+                        self.status = format!("技能（{} 项）：{brief}", panels.skills.len());
+                    }
+                    return;
+                }
+                "theme" => {
+                    self.theme = self.theme.next();
+                    self.status = format!("主题：{}", self.theme.as_str());
+                    self.renderer.handle_event(RenderEvent::DataChanged);
+                    return;
+                }
+                "help" => {
+                    self.status = self.texts.resolve("gui.chat.slash.help").to_string();
+                    return;
+                }
+                _ => {}
+            }
         }
         // 手动压缩（z.A.001／FR-810）：后台线程执行（不阻塞界面），结果经 notice 通道。
         if prompt == "/compact" || prompt == "/compress" {
@@ -2682,6 +2811,7 @@ impl<'a> LoopCore<'a> {
             minimized: self.renderer.is_minimized(),
             chat_lines: self.chat.report_lines(self.texts),
             chat_turn_running: self.chat.turn_running,
+            slash_lines: self.slash_panel_lines(),
         }
     }
 
@@ -3012,6 +3142,7 @@ fn draw_frame(
     session: Option<&str>,
     status: &str,
     composer: &str,
+    slash_lines: &[String],
     chat: &ChatRender,
     theme: Theme,
     texts: &I18n,
@@ -3039,10 +3170,13 @@ fn draw_frame(
 
     let view = state.view();
     let composer_height = u16::from(view == ViewId::Chat && !composer.is_empty());
+    // z.M.083／FR-815：`/` 候选面板占 Composer 上方若干行（最多六行，预留而非覆盖）。
+    let slash_height = u16::try_from(slash_lines.len()).unwrap_or(u16::MAX);
     let status_height = u16::from(!status.is_empty());
     let rows = Layout::vertical([
         Constraint::Length(1),
         Constraint::Min(1),
+        Constraint::Length(slash_height),
         Constraint::Length(composer_height),
         Constraint::Length(status_height),
         Constraint::Length(1),
@@ -3083,17 +3217,26 @@ fn draw_frame(
     // 2) 中部：导航栏 + 主面板。
     draw_content(frame, rows[1], snapshot, view, base, texts, chat);
 
-    // 3) Composer 行（仅 Chat 视图占一行）。
+    // 3) `/` 候选面板行（最多六行，位于 Composer 上方；未激活时不占行）。
+    if slash_height > 0 {
+        let lines: Vec<Line<'_>> = slash_lines
+            .iter()
+            .map(|line| Line::from(line.as_str()))
+            .collect();
+        frame.render_widget(Paragraph::new(lines).style(base), rows[2]);
+    }
+
+    // 4) Composer 行（仅 Chat 视图占一行）。
     if composer_height == 1 {
-        frame.render_widget(Paragraph::new(Line::from(composer)).style(base), rows[2]);
+        frame.render_widget(Paragraph::new(Line::from(composer)).style(base), rows[3]);
     }
 
-    // 4) 动作反馈行（仅非空时占一行，不加高帧）。
+    // 5) 动作反馈行（仅非空时占一行，不加高帧）。
     if status_height == 1 {
-        frame.render_widget(Paragraph::new(Line::from(status)).style(base), rows[3]);
+        frame.render_widget(Paragraph::new(Line::from(status)).style(base), rows[4]);
     }
 
-    // 5) 键位提示栏：键位 + 窗口尺寸（不显示按键计数——计数不是用户需要的信号）。
+    // 6) 键位提示栏：键位 + 窗口尺寸（不显示按键计数——计数不是用户需要的信号）。
     let keybar = texts.resolve_fmt(
         "tui.footer",
         &[
@@ -3101,7 +3244,7 @@ fn draw_frame(
             ("rows", &state.rows().to_string()),
         ],
     );
-    frame.render_widget(Paragraph::new(Line::from(keybar)).style(base), rows[4]);
+    frame.render_widget(Paragraph::new(Line::from(keybar)).style(base), rows[5]);
 }
 
 /// 中部区域：左导航栏（固定宽度，选中项 `>` + 反显）+ 主面板（单线边框、列标题、
@@ -3401,15 +3544,15 @@ fn push_empty_state<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        CHAT_BUFFER_MAX, ChatExecutor, ChatOutcome, ChatRender, ChatRow, ChatState, LoopCore,
-        RunOptions, ScriptStep, Theme, UiEvent, VIEW_COUNT, ViewId, run_scripted,
-        run_scripted_steps,
+        CHAT_BUFFER_MAX, ChatExecutor, ChatOutcome, ChatRender, ChatRow, ChatState, InputMode,
+        LoopCore, RunOptions, ScriptStep, TextKind, Theme, UiEvent, VIEW_COUNT, ViewId,
+        run_scripted, run_scripted_steps,
     };
     use crate::EmptyViewSource;
     use crate::tests_support::{
         FakeProbe, buffer_text, draw_snapshot_with_chat, draw_snapshot_with_context,
-        fixture_snapshot, render_empty_frame, render_fixture_frame, render_snapshot_text,
-        view_switch_key,
+        draw_snapshot_with_slash, fixture_snapshot, render_empty_frame, render_fixture_frame,
+        render_snapshot_text, view_switch_key,
     };
     use std::time::Instant;
     use whcode_domain::WhError;
@@ -5312,6 +5455,179 @@ mod tests {
         core.chat_submit("/toolsearch banana");
         assert!(!core.chat.tool_search, "非法参数不得改变状态");
         assert!(core.status.contains("用法"), "非法参数必须给用法");
+    }
+
+    /// z.M.083／FR-815：TUI `/` 候选面板——输入 `/` 打开（空 query 全量、最多六行）、
+    /// ↑↓ 回绕、继续输入过滤、Tab 补全不提交、进入参数后收起、Esc 关闭且草稿不变。
+    #[test]
+    fn slash_panel_filters_navigates_completes_and_dismisses() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            None,
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.on_key(UiEvent::Key('6'), Instant::now());
+        core.on_key(UiEvent::Key('i'), Instant::now());
+        assert!(core.slash_panel_lines().is_empty(), "空输入不显示候选面板");
+
+        core.on_key(UiEvent::Key('/'), Instant::now());
+        let lines = core.slash_panel_lines();
+        assert_eq!(lines.len(), 6, "空 query 全量目录、最多六行：{lines:?}");
+        assert!(lines[0].starts_with("> /new  "), "首项选中：{lines:?}");
+        assert!(
+            lines[0].contains(texts.resolve("gui.slash.desc.new")),
+            "描述取自本地化目录：{lines:?}"
+        );
+
+        core.on_key(UiEvent::Up, Instant::now());
+        let lines = core.slash_panel_lines();
+        assert!(
+            lines.last().is_some_and(|line| line.starts_with("> ")),
+            "首项上移回绕到末项：{lines:?}"
+        );
+
+        for ch in "co".chars() {
+            core.on_key(UiEvent::Key(ch), Instant::now());
+        }
+        let lines = core.slash_panel_lines();
+        assert_eq!(lines.len(), 1, "前缀过滤到唯一候选：{lines:?}");
+        assert!(
+            lines[0].starts_with("> /compact  "),
+            "选中 compact：{lines:?}"
+        );
+
+        core.on_key(UiEvent::Tab, Instant::now());
+        assert!(
+            core.slash_panel_lines().is_empty(),
+            "补全为 `/compact ` 后进入参数，面板收起"
+        );
+        assert!(
+            core.composer_line().contains("/compact "),
+            "Tab 只补全不提交：{}",
+            core.composer_line()
+        );
+        assert!(!core.chat.turn_running, "Tab 不得提交命令");
+
+        for _ in 0..12 {
+            core.on_key(UiEvent::Backspace, Instant::now());
+        }
+        core.on_key(UiEvent::Key('/'), Instant::now());
+        assert!(!core.slash_panel_lines().is_empty(), "清空重来后再次打开");
+        core.on_key(UiEvent::Esc, Instant::now());
+        assert!(core.slash_panel_lines().is_empty(), "Esc 关闭候选面板");
+        assert_eq!(core.composer_line(), "> /_", "Esc 不改草稿");
+        assert_eq!(
+            core.status,
+            texts.resolve("tui.slash.dismissed"),
+            "关闭候选面板有本地化反馈"
+        );
+        assert!(!core.chat.turn_running, "未提交任何命令");
+    }
+
+    /// z.M.083／FR-815：Enter 提交选中命令（`/name`）而不是半截查询串；本地命令不起 turn。
+    #[test]
+    fn slash_panel_enter_submits_selected_command() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            None,
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.on_key(UiEvent::Key('6'), Instant::now());
+        core.on_key(UiEvent::Key('i'), Instant::now());
+        for ch in "/he".chars() {
+            core.on_key(UiEvent::Key(ch), Instant::now());
+        }
+        let lines = core.slash_panel_lines();
+        assert_eq!(lines.len(), 1, "过滤到 help：{lines:?}");
+        assert!(lines[0].starts_with("> /help  "), "选中 help：{lines:?}");
+        core.on_key(UiEvent::Enter, Instant::now());
+        assert_eq!(
+            core.status,
+            texts.resolve("gui.chat.slash.help"),
+            "Enter 提交 /help（不是半截查询串）"
+        );
+        assert!(core.slash_panel_lines().is_empty(), "提交后面板收起");
+        assert!(!core.chat.turn_running, "本地命令不得起 turn");
+    }
+
+    /// z.M.083／FR-815：turn 运行中隐藏候选面板；输入模式内 Tab 被消费（不切视图）。
+    #[test]
+    fn slash_panel_hides_while_turn_running() {
+        let texts = I18n::default();
+        let chat = FakeChat::new();
+        let mut core = LoopCore::new(
+            &ChatSessionSource,
+            None,
+            None,
+            Some(chat),
+            None,
+            &texts,
+            Theme::default(),
+            80,
+            24,
+            Instant::now(),
+        );
+        core.on_key(UiEvent::Key('6'), Instant::now());
+        core.chat.turn_running = true;
+        core.on_key(UiEvent::Key('i'), Instant::now());
+        core.on_key(UiEvent::Key('/'), Instant::now());
+        assert!(core.slash_panel_lines().is_empty(), "运行中隐藏候选面板");
+        core.on_key(UiEvent::Tab, Instant::now());
+        assert_eq!(core.state.view(), ViewId::Chat, "Tab 不得切换视图");
+        assert!(
+            matches!(
+                &core.input_mode,
+                InputMode::Text {
+                    kind: TextKind::ChatPrompt,
+                    buffer
+                } if buffer == "/"
+            ),
+            "Tab 被消费后输入模式与草稿保持：{:?}",
+            core.input_mode
+        );
+    }
+
+    /// z.M.083／FR-815：候选面板渲染在 Composer 上方（预留行，不覆盖输入框）。
+    #[test]
+    fn slash_panel_renders_above_composer() {
+        let texts = I18n::default();
+        let candidates = whcode_app::slash::command_matches("co");
+        let lines =
+            super::slash::panel_lines(&candidates, 0, super::slash::SLASH_PANEL_MAX_ROWS, &texts);
+        let buffer = draw_snapshot_with_slash(
+            &fixture_snapshot(ViewId::Chat),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &texts,
+            &lines,
+            "> /co_",
+        );
+        let text = buffer_text(&buffer);
+        assert!(text.contains("> /compact"), "候选行必须可见：{text:?}");
+        assert!(
+            text.contains(texts.resolve("gui.slash.desc.compact")),
+            "候选描述必须可见：{text:?}"
+        );
+        assert!(text.contains("> /co_"), "Composer 仍可见：{text:?}");
     }
 
     /// z.M.080／FR-780：`/find <关键词>` 把命中列表（含正文 snippet）存入 chat 层供

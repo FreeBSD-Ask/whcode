@@ -81,6 +81,7 @@ pub mod search;
 pub mod session;
 pub mod share;
 pub mod skills;
+pub mod slash;
 pub mod snapshot;
 pub mod stage_role;
 /// 会话级中途投喂队列注册表（z.A.002／FR-808，ADR-100）：turn 运行期间前端投喂的共享入口。

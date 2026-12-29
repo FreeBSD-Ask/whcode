@@ -1280,3 +1280,63 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   font-weight: 600;
   list-style: none;
 }
+
+/* `/` 候选面板（z.M.083／FR-815）：位于 Composer 上方，命令／技能／子代理三组；
+   高度不超过视口 40% 且可滚动（组内行数由 chat.js 有界：技能与子代理各 ≤8 项）。
+   命中区 ≥44px（移动端验收口径）；交互只换边框与背景，不动画。 */
+.chat-slash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: var(--conversation-width);
+  max-width: var(--conversation-max);
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 0 auto var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--menu);
+}
+.chat-slash[hidden] { display: none; }
+.chat-slash__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-slash__head {
+  padding: 2px 4px;
+  font-size: var(--text-xs);
+  color: var(--fg-subtle);
+}
+.chat-slash__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.chat-slash__item:hover,
+.chat-slash__item.is-selected {
+  border-color: var(--border-hover);
+  background: var(--menu-hover);
+}
+.chat-slash__item--readonly { cursor: default; }
+.chat-slash__name { font-weight: 600; }
+.chat-slash__desc {
+  font-size: var(--text-sm);
+  color: var(--fg-subtle);
+  overflow-wrap: anywhere;
+}
+.chat-slash__note {
+  padding: 2px var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--fg-subtle);
+}

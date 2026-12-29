@@ -65,12 +65,19 @@ fn tui_keeps_transcript_above_composer() {
     let composer = source
         .find("if composer_height == 1")
         .expect("TUI 必须有 composer 行");
+    let slash_row = source
+        .find("frame.render_widget(Paragraph::new(lines).style(base), rows[2])")
+        .expect("TUI 必须绘制 `/` 候选面板行（Composer 上方，z.M.083）");
     let composer_row = source
-        .find("frame.render_widget(Paragraph::new(Line::from(composer)).style(base), rows[2])")
+        .find("frame.render_widget(Paragraph::new(Line::from(composer)).style(base), rows[3])")
         .expect("TUI composer 必须占独立行");
     assert!(
         content < composer && composer < composer_row,
         "TUI 行序必须是内容区、composer、状态"
+    );
+    assert!(
+        slash_row < composer_row,
+        "TUI `/` 候选面板行必须在 composer 之上"
     );
     assert!(
         source.contains("if view == ViewId::Chat"),

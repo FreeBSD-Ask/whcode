@@ -113,7 +113,7 @@ whcode doctor [--json]              # 环境与配置自检
 `task list/show/retry/abort`、`events list/show/export`（json/jsonl）、
 `context budget`、
 `db stats/check/purge/compact/checkpoint/restore/archive/explain`、
-`font install/status/uninstall`、`webhook status/deliver`、`llm run`／`llm cancel`、
+`font install/status/uninstall`、`slash list`（只读斜杠命令目录，与 GUI／TUI／Web 的 `/` 候选面板同源）、`webhook status/deliver`、`llm run`／`llm cancel`、
 `subagent models [--reset]`、`remote projects`、`sdk serve`／`acp serve`（机器面）、`serve`／`doctor`（由主入口处理）。
 已退役（ADR-131）：顶层 `status`、`spec status/next/validate/analyze/converge/force-advance`
 （2026-12-19，TB-22 第七批）与 `runtime list/status/enable/disable/install`（2026-12-18，TB-22 第六批）。

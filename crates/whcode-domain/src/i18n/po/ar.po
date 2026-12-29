@@ -2390,6 +2390,9 @@ msgstr "(لا جلسة محددة — اضغط j/k)"
 msgid "tui.runtimes"
 msgstr "بيئات التشغيل: {list}"
 
+msgid "tui.slash.dismissed"
+msgstr "تم إخفاء اقتراحات أوامر الشرطة المائلة"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
@@ -2836,6 +2839,12 @@ msgstr "شغّل الفحص المسبق للسحب قبل التأكيد"
 
 msgid "web.share.revoke_planned"
 msgstr "اكتمل الفحص المسبق للسحب؛ أكّد للحذف"
+
+msgid "web.slash.panel"
+msgstr "اقتراحات أوامر الشرطة المائلة"
+
+msgid "web.slash.skills_failed"
+msgstr "قائمة المهارات غير متاحة"
 
 msgid "web.tab.context"
 msgstr "السياق"
