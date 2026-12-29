@@ -518,6 +518,9 @@ msgstr "{task} থামানো হয়েছে → {status}"
 msgid "cui.task_retried"
 msgstr "{task} পুনরায় চালানো হয়েছে (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "ধাপ {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "সেশন {session}: মোট {total} · সম্পন্ন {done} · আটকে আছে {blocked} · সক্রিয় {active}"
 

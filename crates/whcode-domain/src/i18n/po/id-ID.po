@@ -518,6 +518,9 @@ msgstr "{task} dibatalkan → {status}"
 msgid "cui.task_retried"
 msgstr "{task} diulang (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "Tahap {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "Sesi {session}: total {total} · selesai {done} · terblokir {blocked} · aktif {active}"
 

@@ -518,6 +518,9 @@ msgstr "{task} روک دیا گیا → {status}"
 msgid "cui.task_retried"
 msgstr "{task} کی دوبارہ کوشش ہوئی (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "مرحلہ {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "سیشن {session}: کل {total} · مکمل {done} · مسدود {blocked} · فعال {active}"
 

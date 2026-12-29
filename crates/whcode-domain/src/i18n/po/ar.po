@@ -518,6 +518,9 @@ msgstr "{task} أُوقفت → {status}"
 msgid "cui.task_retried"
 msgstr "{task} أُعيدت محاولتها (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "المرحلة {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "الجلسة {session}: الإجمالي {total} · المنجز {done} · المحظور {blocked} · النشط {active}"
 

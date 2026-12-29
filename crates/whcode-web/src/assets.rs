@@ -1989,6 +1989,15 @@ mod tests {
                 "chat.js 缺少链接菜单锚点：{marker}"
             );
         }
+        let open = CHAT_JS
+            .find("web.link_menu.open_browser")
+            .expect("打开项文案");
+        let separator = CHAT_JS.find("ctx-menu__sep").expect("分隔线");
+        let copy = CHAT_JS.find("web.link_menu.copy\"").expect("复制项文案");
+        assert!(
+            open < separator && separator < copy,
+            "菜单顺序必须为 打开 → 分隔线 → 复制"
+        );
     }
 
     /// z.M.080／FR-780：Web 内容检索面板接 `/api/search`（有界 20，点选切换会话，

@@ -518,6 +518,9 @@ msgstr "{task} прервана → {status}"
 msgid "cui.task_retried"
 msgstr "{task}: выполнен повтор (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "Этап {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "Сессия {session}: всего {total} · выполнено {done} · заблокировано {blocked} · активных {active}"
 

@@ -518,6 +518,9 @@ msgstr "{task} 已中止 → {status}"
 msgid "cui.task_retried"
 msgstr "{task} 已重试（retry={retry}）→ {status}"
 
+msgid "cui.tasks_stage"
+msgstr "阶段 {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "会话 {session}：总计 {total} · 完成 {done} · 阻塞 {blocked} · 活跃 {active}"
 

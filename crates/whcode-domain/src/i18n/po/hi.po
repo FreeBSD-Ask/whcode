@@ -518,6 +518,9 @@ msgstr "{task} रोका गया → {status}"
 msgid "cui.task_retried"
 msgstr "{task} पर पुनः प्रयास हुआ (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "चरण {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "सत्र {session}: कुल {total} · पूर्ण {done} · अवरुद्ध {blocked} · सक्रिय {active}"
 

@@ -518,6 +518,9 @@ msgstr "{task} durduruldu → {status}"
 msgid "cui.task_retried"
 msgstr "{task} yeniden denendi (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "Aşama {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "Oturum {session}: toplam {total} · bitti {done} · engelli {blocked} · etkin {active}"
 

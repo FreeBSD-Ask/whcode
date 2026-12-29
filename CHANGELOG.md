@@ -15,6 +15,19 @@
 
 ### 变更
 
+- **消息链接右键菜单 Web 端重判为已对齐（z.M.135／FR-812，2026-12-30）**：
+  - 上游 `message-link-context-menu` 明确“在 ZCode 中打开”仅 Desktop PlatformProvider 提供，
+    无 Desktop provider 的 Web 消费方保留既有打开回调；本仓 Web 即“在浏览器中打开”→分隔线→
+    “复制链接”，资产测试补菜单顺序断言（打开 → 分隔线 → 复制）；
+  - 矩阵 z.M.135 行与 Web 端转已对齐（151 面：已对齐 88、部分 39；604 格：已对齐 265、部分 100）。
+
+- **CUI `task list` 人类摘要按阶段分组（z.L.057／FR-813，2026-12-30）**：
+  - 人类可读摘要按 `by_stage` 阶段顺序分组列出活跃任务（组内最近更新在前，无活跃任务的
+    阶段不占位），JSON 活跃行补 `stage` 字段；新增 `cui.tasks_stage` ×16 套目录＋PO；
+    测试 `task_list_human_groups_active_tasks_by_stage`；
+  - 矩阵 z.L.057 的 CUI 与 GUI 端转已对齐（GUI 时间线九级阶梯与 locale 周起点同 z.M.086）；
+    TUI 未按阶段分组、Web 时间线分桶未接，面级保持部分。
+
 - **会话行悬浮详情卡片（z.M.134／FR-813，2026-12-30）**：
   - 上游 `task-row-hover-details`：会话行悬停 300ms 后在右侧显示任务上下文——会话 cwd
     （缺省回落工作区根，GUI 主目录缩写为 `~`）、最近活动、任务进度、未读；会话 cwd

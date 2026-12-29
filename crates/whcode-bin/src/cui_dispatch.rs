@@ -2706,6 +2706,7 @@ fn task_command(
                     json!({
                         "id": row.id,
                         "title": row.title,
+                        "stage": row.stage,
                         "status": row.status.as_str(),
                         "retry_count": row.retry_count,
                     })
@@ -2719,7 +2720,7 @@ fn task_command(
                 "by_stage": overview.by_stage,
                 "active": active,
             });
-            let human = texts.resolve_fmt(
+            let mut human = texts.resolve_fmt(
                 "cui.tasks_summary",
                 &[
                     ("session", session),
@@ -2729,6 +2730,41 @@ fn task_command(
                     ("active", &overview.active.len().to_string()),
                 ],
             );
+            // 组织态（z.L.057）：人类可读摘要按阶段分组列出活跃任务——阶段顺序取
+            // `by_stage`（阶段名排序）再补 active 中未入分布表的阶段；组内保持 active
+            // 原顺序（最近更新在前）；无活跃任务的阶段不占位。
+            let mut stages: Vec<String> = overview.by_stage.keys().cloned().collect();
+            for task in &overview.active {
+                if !stages.iter().any(|stage| stage == &task.stage) {
+                    stages.push(task.stage.clone());
+                }
+            }
+            for stage in &stages {
+                let grouped: Vec<_> = overview
+                    .active
+                    .iter()
+                    .filter(|task| &task.stage == stage)
+                    .collect();
+                if grouped.is_empty() {
+                    continue;
+                }
+                human.push('\n');
+                human.push_str(&texts.resolve_fmt(
+                    "cui.tasks_stage",
+                    &[
+                        ("stage", stage.as_str()),
+                        ("count", &grouped.len().to_string()),
+                    ],
+                ));
+                for task in grouped {
+                    human.push_str(&format!(
+                        "\n  {} {} [{}]",
+                        task.id,
+                        task.title,
+                        task.status.as_str()
+                    ));
+                }
+            }
             Ok((value, human))
         }
         TaskCommand::Show { task } => {
@@ -5487,6 +5523,93 @@ mod tests {
             "记录必须有状态标签"
         );
 
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// z.L.057：`task list` 人类可读摘要按阶段分组列出活跃任务（阶段顺序取 by_stage，
+    /// 组内保持最近更新在前；无活跃任务的阶段不占位）；JSON 活跃行带 stage。
+    #[test]
+    fn task_list_human_groups_active_tasks_by_stage() {
+        use whcode_store::tasks::{NewTask, insert_task};
+
+        let workspace = temp_workspace("task-stage-groups");
+        let texts = whcode_domain::i18n::I18n::default();
+        let created = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "阶段分组".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("创建会话");
+        let id = created.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+        let db = workspace.join(crate::workspace::WORKSPACE_DB_FILE);
+        let conn = duckdb::Connection::open(&db).expect("打开工作区库");
+        whcode_store::apply_migrations(&conn).expect("迁移");
+        for (task_id, title, stage, now) in [
+            ("T-1", "计划任务", "plan", 1_u64),
+            ("T-2", "实现一", "implement", 2),
+            ("T-3", "实现二", "implement", 3),
+        ] {
+            insert_task(
+                &conn,
+                &NewTask {
+                    id: task_id,
+                    session_id: &id,
+                    title,
+                    stage,
+                    parent_id: None,
+                    acceptance_json: r#"{"items":[]}"#,
+                },
+                now,
+            )
+            .expect("插入任务");
+        }
+        conn.execute("UPDATE tasks SET status = 'running'", [])
+            .expect("置运行中");
+        drop(conn);
+
+        let (value, human) = execute(
+            &Command::Task {
+                command: TaskCommand::List { session: id },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("任务列表");
+        assert_eq!(
+            value["active"][0]["stage"], "implement",
+            "JSON 活跃行必须带阶段"
+        );
+        let lines: Vec<&str> = human.lines().collect();
+        assert!(lines[0].starts_with("会话 "), "首行仍为摘要：{human}");
+        let implement = lines
+            .iter()
+            .position(|line| *line == "阶段 implement · 2")
+            .expect("实现阶段组标题");
+        let plan = lines
+            .iter()
+            .position(|line| *line == "阶段 plan · 1")
+            .expect("计划阶段组标题");
+        assert!(implement < plan, "阶段顺序按 by_stage 排序：{human}");
+        assert!(
+            lines[implement + 1].contains("T-3 实现二 [running]"),
+            "组内最近更新在前：{human}"
+        );
+        assert!(
+            lines[implement + 2].contains("T-2 实现一 [running]"),
+            "同阶段第二条：{human}"
+        );
+        assert!(
+            lines[plan + 1].contains("T-1 计划任务 [running]"),
+            "计划阶段任务：{human}"
+        );
         let _ = std::fs::remove_dir_all(&workspace);
     }
 

@@ -518,6 +518,9 @@ msgstr "{task} abortada → {status}"
 msgid "cui.task_retried"
 msgstr "{task} reintentada (retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "Etapa {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "Sesión {session}: total {total} · hechas {done} · bloqueadas {blocked} · activas {active}"
 

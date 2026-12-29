@@ -518,6 +518,9 @@ msgstr "{task} 중단됨 → {status}"
 msgid "cui.task_retried"
 msgstr "{task} 재시도됨(retry={retry}) → {status}"
 
+msgid "cui.tasks_stage"
+msgstr "단계 {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "세션 {session}: 전체 {total} · 완료 {done} · 차단 {blocked} · 진행 중 {active}"
 

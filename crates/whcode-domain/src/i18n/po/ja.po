@@ -518,6 +518,9 @@ msgstr "{task} を中止しました → {status}"
 msgid "cui.task_retried"
 msgstr "{task} を再試行しました（retry={retry}）→ {status}"
 
+msgid "cui.tasks_stage"
+msgstr "ステージ {stage} · {count}"
+
 msgid "cui.tasks_summary"
 msgstr "セッション {session}：合計 {total} · 完了 {done} · ブロック {blocked} · アクティブ {active}"
 
