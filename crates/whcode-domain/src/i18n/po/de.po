@@ -1115,6 +1115,9 @@ msgstr "Alle"
 msgid "gui.palette.search"
 msgstr "Befehle suchen…"
 
+msgid "gui.palette.show_more"
+msgstr "Mehr anzeigen"
+
 msgid "gui.palette.source.app"
 msgstr "App"
 

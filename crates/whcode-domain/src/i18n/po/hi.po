@@ -1115,6 +1115,9 @@ msgstr "सभी"
 msgid "gui.palette.search"
 msgstr "कमांड खोजें…"
 
+msgid "gui.palette.show_more"
+msgstr "और दिखाएँ"
+
 msgid "gui.palette.source.app"
 msgstr "ऐप"
 

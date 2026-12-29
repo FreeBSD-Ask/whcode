@@ -1115,6 +1115,9 @@ msgstr "سب"
 msgid "gui.palette.search"
 msgstr "کمانڈز تلاش کریں…"
 
+msgid "gui.palette.show_more"
+msgstr "مزید دکھائیں"
+
 msgid "gui.palette.source.app"
 msgstr "ایپ"
 

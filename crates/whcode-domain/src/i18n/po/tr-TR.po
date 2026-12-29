@@ -1115,6 +1115,9 @@ msgstr "Tümü"
 msgid "gui.palette.search"
 msgstr "Komut ara…"
 
+msgid "gui.palette.show_more"
+msgstr "Daha fazla göster"
+
 msgid "gui.palette.source.app"
 msgstr "Uygulama"
 

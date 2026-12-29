@@ -169,6 +169,17 @@ impl Shortcut {
     pub fn is_configurable_binding(self) -> bool {
         self.primary || self.alt
     }
+
+    /// 是否为命令面板兼容入口：primary + P／G（含 primary + Shift + P）。
+    ///
+    /// 上游 `docs/ui/quickpick-command-palette.md`：Cmd/Ctrl+K 与
+    /// Cmd/Ctrl+Shift+P 打开命令中心；Cmd/Ctrl+P 与 Cmd/Ctrl+G 也路由到命令中心。
+    #[must_use]
+    pub(crate) fn is_compat_palette_open(self) -> bool {
+        self.primary
+            && !self.alt
+            && matches!(self.key, Key::Char('p') | Key::Char('g'))
+    }
 }
 
 /// 命令来源分组（whcode Command Center 的分组模型）。
@@ -605,7 +616,10 @@ pub fn detect_conflicts(entries: &[(&'static str, Shortcut)]) -> Vec<Conflict> {
         .collect()
 }
 
-/// 面板状态：查询词、范围、选中位置。
+/// 搜索历史上限（上游 Quickpick：按 workspace 隔离、去重、最多 20 条）。
+pub const MAX_PALETTE_HISTORY: usize = 20;
+
+/// 面板状态：查询词、范围、选中位置与搜索历史。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaletteState {
     /// 是否打开。
@@ -616,6 +630,10 @@ pub struct PaletteState {
     pub scope: Scope,
     /// 选中位置（对当前过滤结果的下标）。
     pub selected: usize,
+    /// 当前工作区搜索历史（有界 20；按范围＋查询去重，最近优先）。
+    pub history: Vec<String>,
+    /// 是否已展开分组“显示更多”（查询变更时复位）。
+    pub expanded: bool,
 }
 
 impl Default for PaletteState {
@@ -625,6 +643,8 @@ impl Default for PaletteState {
             query: String::new(),
             scope: Scope::All,
             selected: 0,
+            history: Vec::new(),
+            expanded: false,
         }
     }
 }
@@ -635,6 +655,7 @@ impl PaletteState {
         self.open = true;
         self.query.clear();
         self.selected = 0;
+        self.expanded = false;
     }
 
     /// 关闭并清空查询。
@@ -642,6 +663,18 @@ impl PaletteState {
         self.open = false;
         self.query.clear();
         self.selected = 0;
+        self.expanded = false;
+    }
+
+    /// 记录一次非空查询（去重后最近优先，最多 [`MAX_PALETTE_HISTORY`] 条）。
+    pub(crate) fn record_history(&mut self) {
+        let query = self.query.trim();
+        if query.is_empty() {
+            return;
+        }
+        self.history.retain(|item| item != query);
+        self.history.insert(0, query.to_string());
+        self.history.truncate(MAX_PALETTE_HISTORY);
     }
 
     /// 切换开关。
@@ -653,10 +686,11 @@ impl PaletteState {
         }
     }
 
-    /// 查询词变更（选中回到首项）。
+    /// 查询词变更（选中回到首项，折叠分组“显示更多”）。
     pub fn set_query(&mut self, query: String) {
         self.query = query;
         self.selected = 0;
+        self.expanded = false;
     }
 
     /// 范围变更（选中回到首项）。
@@ -895,6 +929,41 @@ mod tests {
         assert_eq!(moved_selection(0, -1, 3), 2);
         assert_eq!(moved_selection(99, 0, 3), 2);
         assert_eq!(moved_selection(0, 1, 0), 0);
+    }
+
+    /// z.M.127：搜索历史去重、最近优先、上限 20；查询变更折叠“显示更多”。
+    #[test]
+    fn history_is_bounded_deduped_and_expanded_resets() {
+        let mut state = PaletteState::default();
+        for index in 0..(MAX_PALETTE_HISTORY + 5) {
+            state.set_query(format!("q{index}"));
+            state.record_history();
+        }
+        assert_eq!(state.history.len(), MAX_PALETTE_HISTORY);
+        assert_eq!(state.history[0], format!("q{}", MAX_PALETTE_HISTORY + 4));
+        state.set_query("q1".to_string());
+        state.record_history();
+        assert_eq!(state.history[0], "q1");
+        assert_eq!(state.history.len(), MAX_PALETTE_HISTORY);
+        state.expanded = true;
+        state.set_query("next".to_string());
+        assert!(!state.expanded, "查询变更必须折叠分组");
+        state.expanded = true;
+        state.close();
+        assert!(!state.expanded, "关闭必须折叠分组");
+    }
+
+    /// z.M.127：兼容快捷键 primary+P／G 与 primary+Shift+P 打开命令中心。
+    #[test]
+    fn compat_shortcuts_route_to_palette() {
+        for raw in ["primary+p", "primary+g", "primary+shift+p"] {
+            let shortcut = Shortcut::parse(raw).expect("解析");
+            assert!(shortcut.is_compat_palette_open(), "{raw}");
+        }
+        for raw in ["primary+k", "alt+p", "p"] {
+            let shortcut = Shortcut::parse(raw).expect("解析");
+            assert!(!shortcut.is_compat_palette_open(), "{raw}");
+        }
     }
 
     /// 面板文本键在十三套目录中都有译文（回退键名即失败）。

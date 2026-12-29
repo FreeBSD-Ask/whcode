@@ -2218,10 +2218,26 @@ impl State {
                 .map(|path| PaletteEntry::File { path })
                 .collect();
         }
-        palette::filter(&self.texts, &self.palette, palette::registry())
-            .into_iter()
-            .map(PaletteEntry::Action)
-            .collect()
+        let filtered = palette::filter(&self.texts, &self.palette, palette::registry());
+        if query.is_empty() || self.palette.expanded {
+            return filtered.into_iter().map(PaletteEntry::Action).collect();
+        }
+        // 非空查询：每个来源先展示最多 3 条，超出时追加“显示更多”（展开后恢复全部）。
+        let mut entries: Vec<PaletteEntry> = Vec::new();
+        for source in palette::Source::ALL {
+            let mut group: Vec<&'static palette::Action> = filtered
+                .iter()
+                .copied()
+                .filter(|action| action.source == source)
+                .collect();
+            let truncated = group.len() > 3;
+            group.truncate(3);
+            entries.extend(group.into_iter().map(PaletteEntry::Action));
+            if truncated {
+                entries.push(PaletteEntry::More { source });
+            }
+        }
+        entries
     }
 
     /// 冲突提示串（同一快捷键多动作；面板页脚显式展示，不静默）。

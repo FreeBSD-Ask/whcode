@@ -1115,6 +1115,9 @@ msgstr "전체"
 msgid "gui.palette.search"
 msgstr "명령 검색…"
 
+msgid "gui.palette.show_more"
+msgstr "더 보기"
+
 msgid "gui.palette.source.app"
 msgstr "앱"
 

@@ -505,6 +505,12 @@ pub(crate) fn palette_confirm(state: &mut State, index: Option<usize>) -> Task<M
     let Some(entry) = entry else {
         return Task::none();
     };
+    if matches!(entry, PaletteEntry::More { .. }) {
+        state.palette.expanded = true;
+        state.palette.selected = 0;
+        return Task::none();
+    }
+    state.palette.record_history();
     state.palette.close();
     match entry {
         PaletteEntry::Action(action) => {
@@ -528,12 +534,22 @@ pub(crate) fn palette_confirm(state: &mut State, index: Option<usize>) -> Task<M
             state.view = ViewId::Chat;
             Task::none()
         }
+        PaletteEntry::More { .. } => Task::none(),
     }
 }
 
 /// 快捷键派发（T444）：按生效绑定找动作；冲突或未绑定时不执行。
 pub(crate) fn palette_shortcut(state: &mut State, shortcut: palette::Shortcut) -> Task<Message> {
     let Some(action) = state.bindings.action_for(shortcut) else {
+        // 兼容入口（z.M.127）：primary + P／G（含 primary + Shift + P）路由到命令中心。
+        if shortcut.is_compat_palette_open() {
+            state.palette.toggle();
+            if state.palette.open {
+                state.palette_notice = state.palette_conflicts_text();
+                return iced::widget::operation::focus(PALETTE_INPUT_ID);
+            }
+            return Task::none();
+        }
         if state
             .bindings
             .conflicts
@@ -895,6 +911,11 @@ pub(crate) fn palette_panel(state: &State) -> Element<'_, Message> {
             ),
             PaletteEntry::Task { label } => (label.clone(), "#".to_string(), String::new()),
             PaletteEntry::File { path } => (path.clone(), "@".to_string(), String::new()),
+            PaletteEntry::More { source } => (
+                state.texts.resolve("gui.palette.show_more").to_string(),
+                state.texts.resolve(source.label_key()).to_string(),
+                String::new(),
+            ),
         };
         let theme = state.theme;
         let row_children: Vec<Element<'_, Message>> = vec![
@@ -949,14 +970,39 @@ pub(crate) fn palette_panel(state: &State) -> Element<'_, Message> {
         ));
     }
 
-    let body = column![
+    // 搜索历史（z.M.127）：空查询时显示历史查询胶囊（最多 8 个可见；状态内保留 20 条）。
+    let history: Option<Element<'_, Message>> =
+        if state.palette.query.trim().is_empty() && !state.palette.history.is_empty() {
+            let mut chips: Vec<Element<'_, Message>> = Vec::new();
+            for entry in state.palette.history.iter().take(8) {
+                let label = entry.clone();
+                chips.push(
+                    button(rich_line(&label, false, FONT_XS))
+                        .on_press(Message::PaletteQueryChanged(entry.clone()))
+                        .padding([SP_0_5, SP_1_5])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        })
+                        .into(),
+                );
+            }
+            Some(row(chips).spacing(SPF_1).wrap().into())
+        } else {
+            None
+        };
+
+    let mut body = column![
         rich_line(state.texts.resolve("gui.palette.title"), false, FONT_LG),
         input,
         tabs,
-        column(rows).spacing(SPF_0_5),
-        column(footer).spacing(SPF_0_5),
     ]
     .spacing(SPF_2);
+    if let Some(history) = history {
+        body = body.push(history);
+    }
+    body = body
+        .push(column(rows).spacing(SPF_0_5))
+        .push(column(footer).spacing(SPF_0_5));
     container(body)
         .width(Length::Fixed(PALETTE_WIDTH))
         .padding(SP_3)

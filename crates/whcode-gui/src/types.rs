@@ -403,6 +403,8 @@ pub(crate) enum PaletteEntry {
     Task { label: String },
     /// 工作区文件（相对路径）。
     File { path: String },
+    /// 分组“显示更多”（展开该来源的其余匹配；不执行命令）。
+    More { source: palette::Source },
 }
 /// 命令面板可见行数上限（视图有界；超出经滚动条查看，不拉长主区）。
 pub(crate) const PALETTE_MAX_ROWS: usize = 8;
