@@ -582,8 +582,8 @@ pub(crate) fn palette_shortcut(state: &mut State, shortcut: palette::Shortcut) -
 // ── 标题栏主菜单（z.M.074／FR-814）──────────────────────────────────────────
 // 上游 `docs/ui/windows-titlebar-menu.md` 与 `windows-caption-menu-button.md`：
 // 桌面端在标题栏区域提供应用级菜单入口，条目按工作区动作、帮助动作、窗口动作分组。
-// 本仓 GUI 为 iced 原生窗口（保留系统窗控与系统装饰）：菜单按钮放在工作区顶栏右侧，
-// 系统最小化／最大化／关闭按钮保持原生；无边框自绘标题栏与 DWM 圆角状态未实现。
+// 本仓 GUI 为 iced 原生窗口：Windows／Linux 无边框自绘标题栏与窗控（`Inline`，ADR-146），
+// 主菜单按钮位于自绘窗控左侧；macOS 保留系统红绿灯，主菜单按钮不与其重叠。
 
 /// 主菜单分组：`(动作 id, 文案键)`。命令面板已有动作沿用其 `Effect` 与执行路径，
 /// 主菜单专属动作（`workspace.open`、`window.close`）在 `caption_menu_run` 显式分派——

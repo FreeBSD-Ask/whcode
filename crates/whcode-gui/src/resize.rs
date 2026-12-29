@@ -86,6 +86,13 @@ where
         layout::atomic(limits, size.width, size.height)
     }
 
+    fn tag(&self) -> tree::Tag {
+        // 有状态控件必须声明与 `state()` 同型的标签：默认标签是“无状态”，
+        // 视图结构变化（如主菜单覆盖层包住整壳）后树按位对齐时会把本控件的节点
+        // 复用给无状态控件，`update` 里 downcast 焦点状态即 panic（真机复现）。
+        tree::Tag::of::<FocusState>()
+    }
+
     fn state(&self) -> tree::State {
         tree::State::new(FocusState::default())
     }

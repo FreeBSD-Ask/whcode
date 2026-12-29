@@ -7,6 +7,36 @@ use whcode_app::commands::FrontendCommand;
 use whcode_app::view_source::ViewId;
 use whcode_domain::time::now_ms;
 
+/// 窗口拖动（z.M.074／ADR-146 D2）：冻结门内外共用的唯一入口。
+fn window_drag_task() -> Task<Message> {
+    iced::window::oldest().and_then(iced::window::drag)
+}
+
+/// 无边框窗口缩放（z.M.074／ADR-146 D2）：按下开始拖动缩放。
+fn window_resize_task(direction: iced::window::Direction) -> Task<Message> {
+    iced::window::oldest().and_then(move |id| iced::window::drag_resize(id, direction))
+}
+
+/// 标题栏右键系统窗口菜单（z.M.074／ADR-146 D4）。
+fn window_system_menu_task() -> Task<Message> {
+    iced::window::oldest().and_then(iced::window::show_system_menu)
+}
+
+/// 自绘窗控：最小化主窗口。
+fn window_minimize_task() -> Task<Message> {
+    iced::window::oldest().and_then(|id| iced::window::minimize(id, true))
+}
+
+/// 自绘窗控：最大化／还原主窗口。
+fn window_maximize_task() -> Task<Message> {
+    iced::window::oldest().and_then(iced::window::toggle_maximize)
+}
+
+/// 自绘窗控：关闭主窗口。
+fn window_close_task() -> Task<Message> {
+    iced::window::oldest().and_then(iced::window::close)
+}
+
 pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
     // turn 运行中：后台线程持有连接锁——除进度/完成/窗口事件外的一切消息冻结在
     // 当前画面（任何触库操作都会阻塞等待锁，冻结优于卡死；完成后自动刷新）。
@@ -113,6 +143,17 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             }
             Message::Resized(size) => state.apply_window_size(size),
             Message::WindowMaximized(maximized) => state.set_window_maximized(maximized),
+            // z.M.074／ADR-146：窗口拖动、缩放、窗控与系统菜单不触库，运行期必须照常可达
+            // （否则 turn 运行中窗口拖不动、最小化／最大化／关闭无响应）。
+            Message::WindowDrag => return window_drag_task(),
+            Message::WindowResizeStart(direction) => return window_resize_task(direction),
+            Message::WindowResizeEnd => return Task::none(),
+            Message::WindowSystemMenu => return window_system_menu_task(),
+            Message::WindowMinimize => return window_minimize_task(),
+            Message::WindowToggleMaximize => return window_maximize_task(),
+            // 运行期不写草稿（保存草稿要等 turn 线程持有的连接锁），直接关闭窗口。
+            Message::WindowControlsClose => return window_close_task(),
+            Message::WindowClose(id) => return iced::window::close(id),
             // z.M.072：分隔条拖拽与窗口事件同属纯视图操作（只改内存），冻结期也可达。
             Message::ResizeStart(target) => state.begin_resize(target),
             Message::ResizeMove(x) => state.move_resize(x),
@@ -818,35 +859,24 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.aux_help = !state.aux_help;
             return Task::none();
         }
-        Message::WindowDrag => {
-            return iced::window::oldest().and_then(iced::window::drag);
-        }
+        Message::WindowDrag => return window_drag_task(),
         // z.M.074／ADR-146 D2：无边框窗口缩放带——按下开始拖动缩放，释放结束。
-        Message::WindowResizeStart(direction) => {
-            return iced::window::oldest()
-                .and_then(move |id| iced::window::drag_resize(id, direction));
-        }
+        Message::WindowResizeStart(direction) => return window_resize_task(direction),
         Message::WindowResizeEnd => {
             return Task::none();
         }
         // z.M.074／ADR-146 D4：标题栏右键呼出系统窗口菜单（还原／移动／大小／最小化／最大化／关闭）。
-        Message::WindowSystemMenu => {
-            return iced::window::oldest().and_then(iced::window::show_system_menu);
-        }
+        Message::WindowSystemMenu => return window_system_menu_task(),
         // z.M.074／ADR-146 D5：窗口最大化状态回写（内容圆角口径输入）。
         Message::WindowMaximized(maximized) => {
             state.set_window_maximized(maximized);
             return Task::none();
         }
-        Message::WindowMinimize => {
-            return iced::window::oldest().and_then(|id| iced::window::minimize(id, true));
-        }
-        Message::WindowToggleMaximize => {
-            return iced::window::oldest().and_then(iced::window::toggle_maximize);
-        }
+        Message::WindowMinimize => return window_minimize_task(),
+        Message::WindowToggleMaximize => return window_maximize_task(),
         Message::WindowControlsClose => {
             state.save_draft();
-            return iced::window::oldest().and_then(iced::window::close);
+            return window_close_task();
         }
         Message::CaptionMenuToggle => {
             state.caption_menu_open = !state.caption_menu_open;

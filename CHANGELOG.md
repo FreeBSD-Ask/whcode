@@ -15,6 +15,17 @@
 
 ### 变更
 
+- **GUI 主视图窗控与窗口拖动修复（z.M.074／ADR-146，2026-12-30）**：
+  - 真机缺陷：Windows 默认 GUI 的对话页主视图右上角没有最小化／最大化／关闭按钮，窗口无法拖动；
+  - 修复：`panels::window_control_buttons` 统一自绘窗控三按钮（主视图、自动化／插件市场主视图、
+    草稿态轻量顶栏共用，位于主菜单按钮右侧）；主视图顶栏（工作区状态行＋标题行）整栏参与拖动，
+    并叠加 `window_drag_strip` 顶缘 24px 拖动带（在 `resize_bands` 之下，窗口顶角仍优先缩放）；
+  - turn 运行期冻结门放行窗口拖动／缩放／窗控／系统菜单（运行期关闭不写草稿，避免等待连接锁）；
+  - 修复主菜单覆盖层打开／关闭时分隔条控件 `ResizeHandle` 缺 `tag()` 导致的
+    “Downcast on stateless state” panic（补 `tag() -> Tag::of::<FocusState>()`）；
+  - 测试 `main_view_renders_window_controls_and_drag_strip`、
+    `turn_running_keeps_window_actions_reachable`；ADR-146 修订记录与 z.M.074 矩阵锚点同步。
+
 - **四端 `/` 斜杠命令候选面板（z.M.083／FR-815，2026-12-29）**：
   - 共享目录 `whcode_app::slash`（12 条本地命令＋技能／子代理候选过滤与补全，四端单一事实源）；
   - TUI：`/` 候选面板（Composer 上方最多六行、↑↓ 回绕、Tab 补全不提交、Enter 提交选中命令、

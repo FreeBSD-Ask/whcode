@@ -2186,7 +2186,7 @@ cui = "不适用"
 tui = "不适用"
 gui = "已对齐"
 web = "不适用"
-gui_anchor = "GUI 无边框自绘标题栏（`window::Settings { decorations: false, platform_specific: window_platform_specific() }`，平台层 `WindowControlsStyle`／`DesktopCornerProfile`／`content_corner_radius`）；顶栏拖拽（`Message::WindowDrag`）与标题栏右键系统菜单（`Message::WindowSystemMenu` → `show_system_menu`）；八向缩放带（`resize_bands`，边缘 6px，`Message::WindowResizeStart(Direction)` → `drag_resize`）；主菜单按钮位于自绘窗控左侧（`main_view_header`／`draft_drag_bar`），草稿态 48px 轻量拖拽顶栏；Windows 10／11 × 普通／最大化内容圆角矩阵（`content_corner_radius_follows_windows_version_and_maximized`）"
+gui_anchor = "GUI 无边框自绘标题栏（`window::Settings { decorations: false, platform_specific: window_platform_specific() }`，平台层 `WindowControlsStyle`／`DesktopCornerProfile`／`content_corner_radius`）；主视图（对话页）顶栏、辅助主视图顶栏与草稿态轻量顶栏共用 `window_control_buttons` 三按钮（最小化／最大化／关闭），位于主菜单按钮右侧；拖动区覆盖工作区状态行＋标题行整栏（外层 `MouseArea`，按钮先捕获）与窗口顶缘 24px 拖动带（`window_drag_strip`），右键呼出系统窗口菜单（`Message::WindowSystemMenu` → `show_system_menu`）；八向缩放带（`resize_bands`，边缘 6px，`Message::WindowResizeStart(Direction)` → `drag_resize`）叠在拖动带之上；turn 运行期窗口拖动／缩放／窗控不被冻结门吞掉；Windows 10／11 × 普通／最大化内容圆角矩阵（`content_corner_radius_follows_windows_version_and_maximized`）"
 target = "FR-814／T443／Check 515"
 review = "窗口外壳规范变化"
 

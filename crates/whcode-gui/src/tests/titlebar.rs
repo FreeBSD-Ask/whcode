@@ -176,3 +176,53 @@ fn draft_state_uses_lightweight_top_bar() {
     state.draft_active = true;
     let _ = view(&state);
 }
+
+/// z.M.074／ADR-146 D1—D3：主视图（对话页默认态）在无边框窗口下渲染自绘窗控三按钮与
+/// 顶缘拖动带；系统窗控风格（macOS）不渲染自绘窗控。
+#[test]
+fn main_view_renders_window_controls_and_drag_strip() {
+    let mut state = empty_state();
+    state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::Inline);
+    assert!(
+        state.aux_view.is_none() && !state.draft_active && !state.panels_open,
+        "夹具为对话页默认态（走工作区顶栏分支）"
+    );
+    assert_eq!(
+        window_control_buttons(&state).len(),
+        3,
+        "最小化／最大化／关闭三按钮"
+    );
+    assert_eq!(
+        TOP_DRAG_STRIP_HEIGHT,
+        f32::from(SP_2 + SP_4),
+        "顶缘拖动带覆盖外层容器内边距与内容面板上内边距"
+    );
+    let _ = window_drag_strip();
+    let _ = view(&state);
+    // 系统窗控风格：同一视图仍可构建（不画自绘窗控与拖动带）。
+    state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::System);
+    let _ = view(&state);
+}
+
+/// z.M.074／ADR-146：turn 运行期窗口操作不被冻结门吞掉（拖动／缩放／窗控／系统菜单与
+/// 关闭照常派发，最大化状态仍回写，运行态不因此解除）。
+#[test]
+fn turn_running_keeps_window_actions_reachable() {
+    let mut state = empty_state();
+    state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::Inline);
+    state.turn_running = true;
+    let _ = update(&mut state, Message::WindowDrag);
+    let _ = update(
+        &mut state,
+        Message::WindowResizeStart(iced::window::Direction::NorthWest),
+    );
+    let _ = update(&mut state, Message::WindowResizeEnd);
+    let _ = update(&mut state, Message::WindowSystemMenu);
+    let _ = update(&mut state, Message::WindowMinimize);
+    let _ = update(&mut state, Message::WindowToggleMaximize);
+    let _ = update(&mut state, Message::WindowControlsClose);
+    let _ = update(&mut state, Message::WindowClose(iced::window::Id::unique()));
+    let _ = update(&mut state, Message::WindowMaximized(true));
+    assert!(state.turn_running, "窗口操作不得解除运行态");
+    assert!(state.window_maximized, "最大化状态照常回写");
+}

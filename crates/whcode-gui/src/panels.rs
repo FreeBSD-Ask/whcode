@@ -744,6 +744,58 @@ pub(crate) fn git_panel(state: &State) -> Element<'_, Message> {
         .into()
 }
 
+/// 自绘窗控三按钮（z.M.074／ADR-146 D1／D3）：最小化、最大化／还原、关闭。
+///
+/// 主视图顶栏、自动化／插件市场主视图顶栏与新任务草稿态轻量顶栏共用同一入口、同一尺寸
+/// 与同一消息路径（`WindowMinimize`／`WindowToggleMaximize`／`WindowControlsClose`），
+/// 位于标题栏主菜单按钮右侧；macOS 系统窗控不调用本函数（`Chrome::shows_window_controls`
+/// 为假）。
+pub(crate) fn window_control_buttons(state: &State) -> Vec<Element<'_, Message>> {
+    let theme = state.theme;
+    let control = |label: &'static str, message: Message| -> Element<'_, Message> {
+        button(colored_line(
+            label,
+            false,
+            FONT_SM,
+            control_colors(theme).text,
+        ))
+        .on_press(message)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+        .into()
+    };
+    vec![
+        control("–", Message::WindowMinimize),
+        control("□", Message::WindowToggleMaximize),
+        control("×", Message::WindowControlsClose),
+    ]
+}
+
+/// 无边框窗口顶缘拖动带高度：外层容器内边距（`SP_2`）＋内容面板上内边距（`SP_4`）。
+///
+/// 主视图顶栏（工作区状态行＋标题行）之外，窗口最上方这 24px 是卡片与容器留白；
+/// 不铺拖动带时用户在窗口顶缘按下不会触发拖动（ADR-146 D2 的拖动区须覆盖窗口顶缘）。
+pub(crate) const TOP_DRAG_STRIP_HEIGHT: f32 = (SP_2 + SP_4) as f32;
+
+/// 无边框窗口顶缘拖动带（z.M.074／ADR-146 D2）：贴窗口上缘的透明 `mouse_area`。
+///
+/// 只覆盖顶栏之上的留白高度（[`TOP_DRAG_STRIP_HEIGHT`]），不进入工作区状态行与标题行；
+/// 叠在内容之上、八向缩放带之下（缩放带优先级更高）。右键呼出系统窗口菜单。
+pub(crate) fn window_drag_strip() -> Element<'static, Message> {
+    let strip = container(column![])
+        .width(Length::Fill)
+        .height(Length::Fixed(TOP_DRAG_STRIP_HEIGHT));
+    container(
+        mouse_area(strip)
+            .on_press(Message::WindowDrag)
+            .on_right_press(Message::WindowSystemMenu),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .align_y(iced::Alignment::Start)
+    .into()
+}
+
 /// 主视图 48px 顶栏（T479／FR-849）：面包屑在左、按钮区在右；按钮区不参与拖动。
 ///
 /// 与上游一致：自动化与插件市场两个主视图共用这条顶栏，且不渲染工作区顶栏。
@@ -805,21 +857,7 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
     // z.M.074／ADR-146 D3：主菜单按钮位于自绘窗控左侧（与工作区顶栏同一入口）。
     buttons.push(caption_menu_button(state));
     if chrome.shows_window_controls() {
-        let control = |label: &'static str, message: Message| -> Element<'_, Message> {
-            button(colored_line(
-                label,
-                false,
-                FONT_SM,
-                control_colors(theme).text,
-            ))
-            .on_press(message)
-            .padding([SP_1, SP_2])
-            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
-            .into()
-        };
-        buttons.push(control("–", Message::WindowMinimize));
-        buttons.push(control("□", Message::WindowToggleMaximize));
-        buttons.push(control("×", Message::WindowControlsClose));
+        buttons.extend(window_control_buttons(state));
     }
 
     let header = container(
@@ -887,21 +925,7 @@ pub(crate) fn draft_drag_bar(state: &State) -> Element<'_, Message> {
     };
     let mut buttons: Vec<Element<'_, Message>> = vec![caption_menu_button(state)];
     if chrome.shows_window_controls() {
-        let control = |label: &'static str, message: Message| -> Element<'_, Message> {
-            button(colored_line(
-                label,
-                false,
-                FONT_SM,
-                control_colors(theme).text,
-            ))
-            .on_press(message)
-            .padding([SP_1, SP_2])
-            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
-            .into()
-        };
-        buttons.push(control("–", Message::WindowMinimize));
-        buttons.push(control("□", Message::WindowToggleMaximize));
-        buttons.push(control("×", Message::WindowControlsClose));
+        buttons.extend(window_control_buttons(state));
     }
     container(
         row![

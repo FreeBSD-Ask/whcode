@@ -557,18 +557,18 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     );
     // z.M.074／FR-814：标题栏主菜单入口（桌面原生窗控之外的应用级菜单）。
     actions.push(caption_menu_button(state));
-    // z.M.074／ADR-146 D2：无边框窗口下标题区参与拖动（标题与空白区），按钮区除外。
-    let title_area: Element<'_, Message> = if state.main_chrome.shows_window_controls() {
-        mouse_area(title_col.width(Length::Fill))
-            .on_press(Message::WindowDrag)
-            .on_right_press(Message::WindowSystemMenu)
-            .into()
-    } else {
-        title_col.width(Length::Fill).into()
-    };
+    // z.M.074／ADR-146 D1／D3：无边框窗口自绘窗控三按钮（最小化／最大化／关闭）贴顶栏
+    // 右端，位于主菜单按钮右侧；系统窗控风格（macOS 红绿灯）不渲染。
+    if state.main_chrome.shows_window_controls() {
+        actions.extend(window_control_buttons(state));
+    }
+    // z.M.074／ADR-146 D2：无边框窗口下标题行参与拖动（整行由外层 MouseArea 承接，
+    // 按钮先于拖动区处理按下并捕获事件，不触发拖动）。
     let header = row(mirrored_order(
         is_rtl_locale(&state.texts.locale),
-        std::iter::once(title_area).chain(actions).collect(),
+        std::iter::once(title_col.width(Length::Fill).into())
+            .chain(actions)
+            .collect(),
     ))
     .spacing(SPF_2)
     .align_y(iced::Alignment::Center);
@@ -585,7 +585,20 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     let top: Element<'_, Message> = match state.aux_view {
         Some(aux) => main_view_header(state, aux),
         None if state.draft_active => draft_drag_bar(state),
-        None => column![workspace_bar(state), header].spacing(SPF_3).into(),
+        None => {
+            let bar: Element<'_, Message> =
+                column![workspace_bar(state), header].spacing(SPF_3).into();
+            // z.M.074／ADR-146 D2：无边框窗口的顶栏（工作区状态行＋标题行）整体参与拖动，
+            // 按钮先于 MouseArea 处理按下并捕获事件，不触发拖动；右键呼出系统窗口菜单。
+            if state.main_chrome.shows_window_controls() {
+                mouse_area(bar)
+                    .on_press(Message::WindowDrag)
+                    .on_right_press(Message::WindowSystemMenu)
+                    .into()
+            } else {
+                bar
+            }
+        }
     };
     let mut card_body = column![top];
     if state.git_open {
@@ -653,9 +666,10 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .width(Length::Fill)
         .height(Length::Fill)
         .into();
-    // z.M.074／ADR-146 D2：无边框窗口叠加八向缩放带（事件透传到内容，仅边缘命中）。
+    // z.M.074／ADR-146 D2：无边框窗口叠加顶缘拖动带与八向缩放带（事件透传到内容，
+    // 仅边缘与顶缘留白命中；缩放带叠在最上层，窗口顶角仍优先缩放）。
     let base: Element<'_, Message> = if state.main_chrome.shows_window_controls() {
-        stack(vec![base, resize_bands()])
+        stack(vec![base, window_drag_strip(), resize_bands()])
             .width(Length::Fill)
             .height(Length::Fill)
             .into()

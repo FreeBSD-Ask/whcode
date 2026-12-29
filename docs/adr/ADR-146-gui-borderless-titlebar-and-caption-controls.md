@@ -96,3 +96,15 @@
   `whcode-gui` 增 `whcode-platform` 依赖并启用 `iced` feature（D1 已写 GUI 读取平台层
   函数），`architecture.toml` 的 `whcode-gui` `requires` 同步加入 `whcode-platform`。
   全部平台分支仍收敛于 `whcode-platform`。
+- **2026-12-30（真机缺陷修复，用户指令）**：用户真机运行 Windows 默认 GUI 报告主视图右上角
+  没有最小化／最大化／关闭按钮、窗口无法移动。根因有三：① 自绘窗控只挂在
+  `main_view_header`（辅助主视图）与 `draft_drag_bar`（草稿态），对话页主视图的 `header`
+  未渲染三按钮；② 拖动区只包标题文字列，工作区状态行与窗口顶缘留白不参与拖动；③ turn
+  运行期冻结门未放行窗口拖动／缩放／窗控消息。修复：`panels::window_control_buttons` 统一
+  三按钮（主视图、辅助主视图、草稿态共用，位于主菜单按钮右侧）；主视图顶栏追加三按钮，
+  工作区状态行＋标题行整栏包入 `MouseArea`（按钮先捕获按下，不触发拖动），并叠加
+  `window_drag_strip` 顶缘 24px 拖动带（在 `resize_bands` 之下，窗口顶角仍优先缩放）；
+  `update` 冻结门放行窗口操作（运行期关闭不写草稿，避免等待 turn 线程持有的连接锁）。
+  真机复现同时暴露 `ResizeHandle` 未覆写 `tag()`（默认“无状态”标签）的既有缺陷：主菜单
+  覆盖层包住整壳后按位对齐把分隔条节点复用给无状态控件，`update` downcast 焦点状态即
+  panic；已补 `tag() -> Tag::of::<FocusState>()`，主菜单打开／关闭不再崩溃。
