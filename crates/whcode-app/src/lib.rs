@@ -54,6 +54,7 @@ pub mod fonts;
 pub mod gates;
 pub mod goal;
 pub mod goal_verification;
+pub mod greeting;
 pub mod hooks;
 pub mod input_client;
 pub mod intent;

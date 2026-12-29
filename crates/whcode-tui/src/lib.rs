@@ -1647,6 +1647,21 @@ impl<'a> LoopCore<'a> {
                     self.status = "重命名：未选择会话".to_string();
                 }
             }
+            UiEvent::Key(key @ '1'..='3')
+                if self.state.view() == ViewId::Chat
+                    && self.input_mode == InputMode::Normal
+                    && !self.chat.turn_running
+                    && self.chat.rows.is_empty() =>
+            {
+                let index = usize::from(key as u8 - b'1');
+                if let Some(prompt) = whcode_app::greeting::suggestion_keys().get(index) {
+                    self.input_mode = InputMode::Text {
+                        kind: TextKind::ChatPrompt,
+                        buffer: self.texts.resolve(prompt).to_string(),
+                    };
+                    self.status = "已填入建议提示词".to_string();
+                }
+            }
             UiEvent::Key('d')
                 if self.state.view() == ViewId::Chat
                     && self.input_mode == InputMode::Normal
@@ -3250,6 +3265,19 @@ fn draw_content(
         }
         let last_row = chat.rows.len().saturating_sub(1);
         let mut rendered: Vec<Line<'static>> = Vec::new();
+        // z.M.096／FR-812：空态按本地时段问候 + 三条建议提示；数字键 1／2／3 只预填
+        // Composer，不自动发送。
+        if chat.rows.is_empty() && !chat.turn_running {
+            rendered.push(Line::styled(
+                texts
+                    .resolve(whcode_app::greeting::local_slot().key())
+                    .to_string(),
+                base.add_modifier(Modifier::BOLD),
+            ));
+            for (index, key) in whcode_app::greeting::suggestion_keys().iter().enumerate() {
+                rendered.push(Line::from(format!("{}. {}", index + 1, texts.resolve(key))));
+            }
+        }
         for (index, row) in chat.rows.iter().enumerate() {
             let suffix = if chat.turn_running && index == last_row {
                 " …"
@@ -4166,6 +4194,46 @@ mod tests {
             !text.contains("上下文 300/4096 token"),
             "非对话视图不得显示上下文徽标"
         );
+    }
+
+    /// z.M.096／FR-812：对话空态显示本地时段问候与三条建议提示（只预填、不发送）。
+    #[test]
+    fn chat_empty_state_shows_greeting_and_suggestions() {
+        use whcode_domain::i18n::I18n;
+
+        let texts = I18n::default();
+        let chat = ChatRender {
+            rows: Vec::new(),
+            turn_running: false,
+            scroll_from_end: 0,
+            approval_card: None,
+            context_badge: String::new(),
+            search_hits: Vec::new(),
+            error_banner: None,
+        };
+        let buffer = draw_snapshot_with_chat(
+            &fixture_snapshot(ViewId::Chat),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &texts,
+            Some("S-2"),
+            "",
+            &chat,
+        );
+        let text = buffer_text(&buffer);
+        let greeting = texts.resolve(whcode_app::greeting::local_slot().key());
+        assert!(
+            text.contains(greeting),
+            "空态必须显示本地时段问候 {greeting:?}：{text:?}"
+        );
+        for key in whcode_app::greeting::suggestion_keys() {
+            let prompt = texts.resolve(key);
+            assert!(
+                text.contains(prompt),
+                "空态必须显示建议提示 {key:?}：{text:?}"
+            );
+        }
     }
 
     /// T195：顶栏会话、动作反馈行与键位提示栏各占一行，反馈行位于键位栏之上。

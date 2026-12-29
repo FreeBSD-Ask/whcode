@@ -725,6 +725,24 @@ msgstr "プロンプトが空です"
 msgid "gui.chat.error"
 msgstr "チャットに失敗しました"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "こんにちは、あとはお任せください"
+
+msgid "gui.chat.greeting.early"
+msgstr "おはようございます、新しい一日が始まりました"
+
+msgid "gui.chat.greeting.evening"
+msgstr "こんばんは、今日もお疲れさまでした"
+
+msgid "gui.chat.greeting.late"
+msgstr "夜遅くまでお疲れさまです、ご自愛ください"
+
+msgid "gui.chat.greeting.morning"
+msgstr "おはようございます、何かお手伝いできますか"
+
+msgid "gui.chat.greeting.noon"
+msgstr "こんにちは、少し休憩しませんか"
+
 msgid "gui.chat.hint"
 msgstr "セッションを選んでプロンプトを入力してください。送信後は完了まで待機します（TUI と同じ同期動作）"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "現在のコードの要点と潜在的な問題を説明してください"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "テストを実行し、失敗したケースを修正してください"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "現在のワークスペースの未コミット変更をレビューし、改善案を提示してください"
 
 msgid "gui.chat.thinking"
 msgstr "思考レベル"

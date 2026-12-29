@@ -23,6 +23,11 @@
           <span id="chat-error-banner-text"></span>
           <button id="chat-error-banner-dismiss" type="button" data-i18n="gui.changes.close">关闭</button>
         </div>
+        <!-- 空态问候与建议提示（z.M.096／FR-812）：点击只预填、不自动发送。 -->
+        <section id="chat-empty" class="chat-empty" hidden>
+          <h2 id="chat-empty-greeting"></h2>
+          <ul id="chat-empty-suggestions" class="chat-empty__suggestions"></ul>
+        </section>
         <!-- WHCODE_CHAT_HISTORY -->
         <!-- 投影行（G1-01／FR-810）：JS 用快照＋resume／delta 渲染投影行；无 JS 时上方服务端
              直出历史仍可读（渐进增强，不伪造）。 -->

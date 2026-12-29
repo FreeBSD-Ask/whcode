@@ -725,6 +725,24 @@ msgstr "Prompt is empty"
 msgid "gui.chat.error"
 msgstr "Chat failed"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "Good afternoon! Leave the rest to me."
+
+msgid "gui.chat.greeting.early"
+msgstr "Morning, ready when you are"
+
+msgid "gui.chat.greeting.evening"
+msgstr "Evening, nice work today"
+
+msgid "gui.chat.greeting.late"
+msgstr "It's late—remember to take care of yourself."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Morning, how can I help?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "Noon break?"
+
 msgid "gui.chat.hint"
 msgstr "Select a session and type a prompt; sending blocks until done (same as TUI)"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Explain the key logic and potential issues in the current code"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Run the tests and fix the failing cases"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Review the uncommitted changes in this workspace and suggest improvements"
 
 msgid "gui.chat.thinking"
 msgstr "Thinking level"

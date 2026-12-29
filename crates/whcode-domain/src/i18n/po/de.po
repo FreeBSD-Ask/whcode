@@ -725,6 +725,24 @@ msgstr "Prompt ist leer"
 msgid "gui.chat.error"
 msgstr "Chat fehlgeschlagen"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "Guten Nachmittag! Den Rest übernehme ich."
+
+msgid "gui.chat.greeting.early"
+msgstr "Guten Morgen, bereit, wenn du es bist"
+
+msgid "gui.chat.greeting.evening"
+msgstr "Guten Abend, gute Arbeit heute"
+
+msgid "gui.chat.greeting.late"
+msgstr "Es ist spät – denk an dich."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Guten Morgen, wie kann ich helfen?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "Mittagspause?"
+
 msgid "gui.chat.hint"
 msgstr "Sitzung auswählen und Prompt eingeben; das Senden blockiert bis zum Abschluss (synchron wie in der TUI)"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Erkläre die Kernlogik und mögliche Probleme im aktuellen Code"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Führe die Tests aus und behebe die fehlgeschlagenen Fälle"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Prüfe die nicht committeten Änderungen im Arbeitsbereich und schlage Verbesserungen vor"
 
 msgid "gui.chat.thinking"
 msgstr "Denkstufe"

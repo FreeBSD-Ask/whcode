@@ -725,6 +725,24 @@ msgstr "프롬프트가 비어 있습니다"
 msgid "gui.chat.error"
 msgstr "대화에 실패했습니다"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "오후예요, 나머지는 제게 맡겨주세요"
+
+msgid "gui.chat.greeting.early"
+msgstr "좋은 아침이에요, 새로운 하루가 시작됐어요"
+
+msgid "gui.chat.greeting.evening"
+msgstr "저녁이에요, 오늘도 수고 많으셨어요"
+
+msgid "gui.chat.greeting.late"
+msgstr "늦은 밤이에요, 자신을 잘 돌봐주세요"
+
+msgid "gui.chat.greeting.morning"
+msgstr "안녕하세요, 무엇을 도와드릴까요?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "점심시간이에요, 잠시 쉬어가세요"
+
 msgid "gui.chat.hint"
 msgstr "세션을 선택하고 프롬프트를 입력하십시오. 전송하면 완료될 때까지 기다립니다(TUI와 동일)."
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "현재 코드의 핵심 로직과 잠재적인 문제를 설명해 주세요"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "테스트를 실행하고 실패한 케이스를 수정해 주세요"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "현재 작업 공간의 커밋되지 않은 변경 사항을 검토하고 개선점을 제안해 주세요"
 
 msgid "gui.chat.thinking"
 msgstr "사고 수준"

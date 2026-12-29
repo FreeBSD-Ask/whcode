@@ -1058,7 +1058,23 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         ));
     }
     let conversation: Element<'_, Message> = if empty {
-        // whcode 空态：居中欢迎语 + 一个可点入口，而不是左上角一行提示加大片空白。
+        // whcode 空态：按本地时段问候 + 三条建议提示（点击只预填、不发送）+ 选会话入口。
+        let greeting = state
+            .texts
+            .resolve(whcode_app::greeting::local_slot().key());
+        let mut suggestions: Vec<Element<'_, Message>> = Vec::new();
+        for key in whcode_app::greeting::suggestion_keys() {
+            let prompt = state.texts.resolve(key);
+            suggestions.push(
+                button(rich_line(prompt, false, FONT_CAPTION))
+                    .on_press(Message::ChatInputChanged(prompt.to_string()))
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    })
+                    .into(),
+            );
+        }
         let chooser = button(rich_line(
             state.texts.resolve("gui.chat.pick_session"),
             false,
@@ -1069,13 +1085,16 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| control_button_style(theme, Emphasis::Secondary, status));
         container(
             column![
-                rich_line(state.texts.resolve("gui.chat.new"), false, FONT_XL),
+                rich_line(greeting, false, FONT_XL),
                 colored_line(
                     state.texts.resolve("gui.chat.hint"),
                     false,
                     FONT_CAPTION,
                     subtle
                 ),
+                row(suggestions)
+                    .spacing(SPF_1)
+                    .align_y(iced::Alignment::Center),
                 chooser,
             ]
             .spacing(SPF_2_5)

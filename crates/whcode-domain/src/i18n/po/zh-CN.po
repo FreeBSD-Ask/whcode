@@ -725,6 +725,24 @@ msgstr "提示词为空"
 msgid "gui.chat.error"
 msgstr "对话失败"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "下午好呀，接下来交给我吧"
+
+msgid "gui.chat.greeting.early"
+msgstr "早上好呀，新的一天开始啦"
+
+msgid "gui.chat.greeting.evening"
+msgstr "晚上好呀，今天辛苦啦"
+
+msgid "gui.chat.greeting.late"
+msgstr "夜深啦，别忘了照顾好自己哦"
+
+msgid "gui.chat.greeting.morning"
+msgstr "上午好呀，有什么想让我帮忙的吗"
+
+msgid "gui.chat.greeting.noon"
+msgstr "中午好呀，要不要先休息一下"
+
 msgid "gui.chat.hint"
 msgstr "选择会话并输入提示词；发送后等待完成（同步，与 TUI 一致）"
 
@@ -775,6 +793,15 @@ msgstr "可用命令：/new /rename /archive /unarchive /delete /models /theme /
 
 msgid "gui.chat.slash.unknown"
 msgstr "未知命令：/{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "解释当前代码的关键逻辑与潜在问题"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "运行测试并修复失败的用例"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "审查当前工作区的未提交改动并给出改进建议"
 
 msgid "gui.chat.thinking"
 msgstr "思考档位"

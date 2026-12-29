@@ -1415,6 +1415,38 @@ mod tests {
         );
     }
 
+    /// z.M.096／FR-812：Web 空态问候与三条建议提示（本地小时、点击只预填）。
+    #[test]
+    fn chat_page_ships_empty_greeting_and_suggestions() {
+        assert!(CHAT_HTML.contains("id=\"chat-empty\""), "缺少空态问候容器");
+        assert!(
+            CHAT_HTML.contains("id=\"chat-empty-suggestions\""),
+            "缺少建议提示列表"
+        );
+        assert!(
+            CHAT_JS.contains("greetingKeyForHour"),
+            "chat.js 必须按本地小时选择问候"
+        );
+        assert!(
+            CHAT_JS.contains("gui.chat.greeting.early")
+                && CHAT_JS.contains("gui.chat.greeting.late"),
+            "chat.js 必须覆盖六时段问候键"
+        );
+        assert!(
+            CHAT_JS.contains("gui.chat.suggest.explain")
+                && CHAT_JS.contains("gui.chat.suggest.review_changes"),
+            "chat.js 必须覆盖三条建议提示键"
+        );
+        assert!(
+            CHAT_JS.contains("promptInput.value = t(key"),
+            "点击建议必须只预填 Composer"
+        );
+        assert!(
+            STYLES_CSS.contains(".chat-empty[hidden]"),
+            "hidden 必须优先于空态布局"
+        );
+    }
+
     /// z.A.001（FR-810）：Web reducer 的 schema 常量必须与 Rust 端逐值相等。
     ///
     /// 只断言“拒绝不认识版本”的结构片段拦不住数值漂移：Rust v5、Web v4 时客户端会

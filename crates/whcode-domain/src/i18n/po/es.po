@@ -725,6 +725,24 @@ msgstr "El mensaje está vacío"
 msgid "gui.chat.error"
 msgstr "Error en la conversación"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "¡Buenas tardes! Dejo el resto en tus manos."
+
+msgid "gui.chat.greeting.early"
+msgstr "Buenos días, cuando quieras empezamos"
+
+msgid "gui.chat.greeting.evening"
+msgstr "Buenas noches, buen trabajo hoy"
+
+msgid "gui.chat.greeting.late"
+msgstr "Es tarde, no olvides cuidarte."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Buenos días, ¿en qué puedo ayudarte?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "¿Pausa para comer?"
+
 msgid "gui.chat.hint"
 msgstr "Seleccione una sesión y escriba un mensaje; el envío bloquea hasta terminar (igual que en la TUI)"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Explica la lógica clave y los posibles problemas del código actual"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Ejecuta las pruebas y corrige los casos que fallan"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Revisa los cambios sin confirmar del espacio de trabajo y sugiere mejoras"
 
 msgid "gui.chat.thinking"
 msgstr "Nivel de pensamiento"

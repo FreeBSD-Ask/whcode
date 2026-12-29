@@ -725,6 +725,24 @@ msgstr "O pedido está vazio"
 msgid "gui.chat.error"
 msgstr "Falha na conversa"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "Boa tarde! Deixe o resto comigo."
+
+msgid "gui.chat.greeting.early"
+msgstr "Bom dia, pronto quando você estiver"
+
+msgid "gui.chat.greeting.evening"
+msgstr "Boa noite, bom trabalho hoje"
+
+msgid "gui.chat.greeting.late"
+msgstr "É tarde — lembre-se de cuidar de você."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Bom dia, como posso ajudar?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "Pausa para o almoço?"
+
 msgid "gui.chat.hint"
 msgstr "Selecione uma sessão e digite um pedido; o envio bloqueia até terminar (igual ao TUI)"
 
@@ -775,6 +793,15 @@ msgstr "Comandos: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Comando desconhecido: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Explique a lógica principal e os possíveis problemas no código atual"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Execute os testes e corrija os casos que falham"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Revise as alterações não commitadas do workspace e sugira melhorias"
 
 msgid "gui.chat.thinking"
 msgstr "Nível de raciocínio"

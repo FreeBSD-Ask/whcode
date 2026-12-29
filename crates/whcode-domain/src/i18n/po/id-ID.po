@@ -725,6 +725,24 @@ msgstr "Permintaan kosong"
 msgid "gui.chat.error"
 msgstr "Obrolan gagal"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "Selamat siang! Sisanya biar saya tangani."
+
+msgid "gui.chat.greeting.early"
+msgstr "Selamat pagi, siap saat Anda siap"
+
+msgid "gui.chat.greeting.evening"
+msgstr "Selamat malam, kerja bagus hari ini"
+
+msgid "gui.chat.greeting.late"
+msgstr "Sudah larut — jangan lupa menjaga diri."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Selamat pagi, ada yang bisa saya bantu?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "Istirahat makan siang?"
+
 msgid "gui.chat.hint"
 msgstr "Pilih sesi dan ketik permintaan; pengiriman memblokir sampai selesai (sama seperti TUI)"
 
@@ -775,6 +793,15 @@ msgstr "Perintah: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Perintah tidak dikenal: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Jelaskan logika utama dan potensi masalah pada kode saat ini"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Jalankan pengujian dan perbaiki kasus yang gagal"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Tinjau perubahan yang belum di-commit di workspace dan berikan saran perbaikan"
 
 msgid "gui.chat.thinking"
 msgstr "Tingkat pemikiran"

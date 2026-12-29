@@ -51,6 +51,56 @@ const dismissErrorBanner = () => {
   errorBanner.dataset.key = "";
 };
 errorBannerDismiss?.addEventListener("click", dismissErrorBanner);
+// 空态问候与建议提示（z.M.096／FR-812）：本地小时分六段；建议只预填 Composer。
+const chatEmpty = document.getElementById("chat-empty");
+const chatEmptyGreeting = document.getElementById("chat-empty-greeting");
+const chatEmptySuggestions = document.getElementById("chat-empty-suggestions");
+const GREETING_KEYS = [
+  "gui.chat.greeting.early",
+  "gui.chat.greeting.morning",
+  "gui.chat.greeting.noon",
+  "gui.chat.greeting.afternoon",
+  "gui.chat.greeting.evening",
+  "gui.chat.greeting.late",
+];
+const SUGGESTION_KEYS = [
+  "gui.chat.suggest.explain",
+  "gui.chat.suggest.fix_tests",
+  "gui.chat.suggest.review_changes",
+];
+const greetingKeyForHour = (hour) => {
+  if (hour >= 5 && hour <= 8) return GREETING_KEYS[0];
+  if (hour >= 9 && hour <= 11) return GREETING_KEYS[1];
+  if (hour >= 12 && hour <= 13) return GREETING_KEYS[2];
+  if (hour >= 14 && hour <= 17) return GREETING_KEYS[3];
+  if (hour >= 18 && hour <= 22) return GREETING_KEYS[4];
+  return GREETING_KEYS[5];
+};
+const renderChatEmpty = () => {
+  if (!chatEmpty || !chatEmptyGreeting || !chatEmptySuggestions) return;
+  chatEmptyGreeting.textContent = t(greetingKeyForHour(new Date().getHours()), "");
+  chatEmptySuggestions.replaceChildren();
+  for (const key of SUGGESTION_KEYS) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = t(key, "");
+    button.addEventListener("click", () => {
+      const promptInput = document.getElementById("chat-prompt");
+      if (!promptInput) return;
+      promptInput.value = t(key, "");
+      promptInput.focus();
+    });
+    item.appendChild(button);
+    chatEmptySuggestions.appendChild(item);
+  }
+};
+const syncChatEmpty = () => {
+  if (!chatEmpty) return;
+  const empty = projection.rows.length === 0;
+  chatEmpty.hidden = !empty;
+  if (empty) renderChatEmpty();
+};
 const tools = document.getElementById("tool-cards");
 const approvals = document.getElementById("approval-list");
 const approvalStatus = document.getElementById("approval-status");
@@ -774,6 +824,7 @@ const renderProjection = () => {
   for (const row of projection.rows) fragment.appendChild(projectionRowNode(row));
   projectionRoot.replaceChildren(fragment);
   projectionRoot.hidden = projection.rows.length === 0;
+  syncChatEmpty();
   if (projectionNote) projectionNote.hidden = !projection.truncated;
   if (projection.rows.length > 0) clearServerHistory();
   if (follow) viewport.scrollTop = viewport.scrollHeight;

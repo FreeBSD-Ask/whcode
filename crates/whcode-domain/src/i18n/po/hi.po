@@ -725,6 +725,24 @@ msgstr "प्रॉम्प्ट खाली है"
 msgid "gui.chat.error"
 msgstr "चैट विफल रही"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "नमस्कार! बाकी काम मुझ पर छोड़ दें।"
+
+msgid "gui.chat.greeting.early"
+msgstr "सुप्रभात, जब आप तैयार हों"
+
+msgid "gui.chat.greeting.evening"
+msgstr "शुभ संध्या, आज अच्छा काम हुआ"
+
+msgid "gui.chat.greeting.late"
+msgstr "रात हो गई है, अपना ख्याल रखें।"
+
+msgid "gui.chat.greeting.morning"
+msgstr "सुप्रभात, मैं कैसे मदद कर सकता हूँ?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "दोपहर का भोजन?"
+
 msgid "gui.chat.hint"
 msgstr "सत्र चुनें और प्रॉम्प्ट लिखें; भेजने के बाद काम पूरा होने तक इंतज़ार रहता है (TUI जैसा ही)"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "वर्तमान कोड का मुख्य तर्क और संभावित समस्याएँ समझाएँ"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "परीक्षण चलाएँ और असफल मामलों को ठीक करें"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "वर्कस्पेस में अनकमिट बदलावों की समीक्षा करें और सुधार सुझाएँ"
 
 msgid "gui.chat.thinking"
 msgstr "सोच स्तर"

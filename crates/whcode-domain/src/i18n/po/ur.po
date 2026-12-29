@@ -725,6 +725,24 @@ msgstr "پرامپٹ خالی ہے"
 msgid "gui.chat.error"
 msgstr "گفتگو ناکام رہی"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "دوپہر بخیر! باقی کام مجھ پر چھوڑ دیں۔"
+
+msgid "gui.chat.greeting.early"
+msgstr "صبح بخیر، جب آپ تیار ہوں"
+
+msgid "gui.chat.greeting.evening"
+msgstr "شام بخیر، آج اچھا کام ہوا"
+
+msgid "gui.chat.greeting.late"
+msgstr "رات ہو گئی ہے، اپنا خیال رکھیں۔"
+
+msgid "gui.chat.greeting.morning"
+msgstr "صبح بخیر، میں کیسے مدد کر سکتا ہوں؟"
+
+msgid "gui.chat.greeting.noon"
+msgstr "دوپہر کا کھانا؟"
+
 msgid "gui.chat.hint"
 msgstr "سیشن منتخب کریں اور پرامپٹ لکھیں؛ بھیجنے کے بعد کام مکمل ہونے تک انتظار رہے گا (TUI کی طرح)"
 
@@ -775,6 +793,15 @@ msgstr "Commands: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Unknown command: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "موجودہ کوڈ کی اہم منطق اور ممکنہ مسائل کی وضاحت کریں"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "ٹیسٹ چلائیں اور ناکام کیسز درست کریں"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "ورک اسپیس میں غیر کمیٹ شدہ تبدیلیوں کا جائزہ لیں اور بہتری تجویز کریں"
 
 msgid "gui.chat.thinking"
 msgstr "سوچ سطح"

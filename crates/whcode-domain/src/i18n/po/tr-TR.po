@@ -725,6 +725,24 @@ msgstr "Komut boş"
 msgid "gui.chat.error"
 msgstr "Sohbet başarısız"
 
+msgid "gui.chat.greeting.afternoon"
+msgstr "İyi günler! Gerisini bana bırak."
+
+msgid "gui.chat.greeting.early"
+msgstr "Günaydın, hazır olduğunda başlayalım"
+
+msgid "gui.chat.greeting.evening"
+msgstr "İyi akşamlar, bugün iyi iş çıkardın"
+
+msgid "gui.chat.greeting.late"
+msgstr "Geç oldu — kendine iyi bakmayı unutma."
+
+msgid "gui.chat.greeting.morning"
+msgstr "Günaydın, nasıl yardımcı olabilirim?"
+
+msgid "gui.chat.greeting.noon"
+msgstr "Öğle arası mı?"
+
 msgid "gui.chat.hint"
 msgstr "Bir oturum seçip komut yazın; gönderim tamamlanana kadar engeller (TUI ile aynı)"
 
@@ -775,6 +793,15 @@ msgstr "Komutlar: /new /rename /archive /unarchive /delete /models /theme /compa
 
 msgid "gui.chat.slash.unknown"
 msgstr "Bilinmeyen komut: /{name}"
+
+msgid "gui.chat.suggest.explain"
+msgstr "Mevcut koddaki temel mantığı ve olası sorunları açıkla"
+
+msgid "gui.chat.suggest.fix_tests"
+msgstr "Testleri çalıştır ve başarısız durumları düzelt"
+
+msgid "gui.chat.suggest.review_changes"
+msgstr "Çalışma alanındaki commit edilmemiş değişiklikleri incele ve iyileştirme öner"
 
 msgid "gui.chat.thinking"
 msgstr "Düşünme düzeyi"
