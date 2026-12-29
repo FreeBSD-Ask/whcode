@@ -35,7 +35,7 @@
     错误横幅与共享关闭指纹（z.M.079）、空态时段问候与建议提示（z.M.085）、Quickpick 兼容快捷键／搜索历史／
     分组显示更多（z.M.127）、自动化主视图顶栏与安全区对齐登记（z.M.122）、预览面板按现有 GUI／Web 口径收口
     （z.M.129）、差异查看器按 diff_fold 收口（z.M.123）、PDF／PPTX／Office 预览按 ADR-026 登记有意差异
-    （z.M.124—126）、GUI／TUI 会话区布局补输入注入测试（z.M.068）、鉴权与 Origin 校验补测试证据（z.N.092）；
+    （z.M.124—126）、GUI／TUI 会话区布局补输入注入测试（z.M.068）、鉴权与 Origin 校验补测试证据（z.N.092）、技能锁与分发按 LIC-013 转有意差异（z.H.035）；
   - TUI／CUI／Web／MCP／app：TUI `/find` 命中列表与正文片段（z.M.080）、TUI assistant 正文最小
     markdown 投影（z.M.077）、CUI session diff 折叠差异视图（z.B.009）、Web 轮次导航 rail 与用户行
     复制入口（z.M.109）、Web 已发送行附件预览落点（z.M.108）、MCP 并行握手／OAuth／目录缓存收口
