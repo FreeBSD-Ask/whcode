@@ -603,17 +603,28 @@ pub(crate) const CAPTION_MENU_GROUPS: [&[(&str, &str)]; 3] = [
     ],
 ];
 
-/// 主菜单按钮（工作区顶栏右侧）：只切换菜单开关。
+/// 主菜单按钮（与自绘窗控同列宽同高）：只切换菜单开关。
+///
+/// 无边框窗口下与三枚窗控同处窗口右上角贴边窗控条，位于其左侧；macOS 系统窗控下仍在顶栏
+/// 按钮区渲染。尺寸取 [`CAPTION_BUTTON_WIDTH`]／[`CAPTION_BUTTON_HEIGHT`]，与原生窗控列宽一致。
 pub(crate) fn caption_menu_button(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     let open = state.caption_menu_open;
-    button(rich_line(
-        state.texts.resolve("gui.caption.menu"),
-        false,
-        FONT_CAPTION,
-    ))
+    button(
+        container(rich_line(
+            state.texts.resolve("gui.caption.menu"),
+            false,
+            FONT_CAPTION,
+        ))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::Alignment::Center),
+    )
     .on_press(Message::CaptionMenuToggle)
-    .padding([5, SP_2_5])
+    .width(Length::Fixed(CAPTION_BUTTON_WIDTH))
+    .height(Length::Fixed(CAPTION_BUTTON_HEIGHT))
+    .padding(Padding::ZERO)
     .style(move |_theme, status| {
         control_button_style(
             theme,

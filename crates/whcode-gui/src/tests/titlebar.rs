@@ -194,10 +194,20 @@ fn main_view_renders_window_controls_and_drag_strip() {
     );
     assert_eq!(
         TOP_DRAG_STRIP_HEIGHT,
-        f32::from(SP_2 + SP_4),
+        f32::from(SP_2 + SP_5),
         "顶缘拖动带覆盖外层容器内边距与内容面板上内边距"
     );
+    assert_eq!(
+        TOP_DRAG_STRIP_HEIGHT, CAPTION_BUTTON_HEIGHT,
+        "贴边窗控条高度等于顶缘留白高度，不压住工作区内容"
+    );
+    assert_eq!(
+        CAPTION_CLUSTER_WIDTH,
+        CAPTION_BUTTON_WIDTH * 4.0 + SPF_0_5 * 3.0,
+        "主菜单与三枚窗控同列宽"
+    );
     let _ = window_drag_strip();
+    let _ = window_caption_bar(&state);
     let _ = view(&state);
     // 系统窗控风格：同一视图仍可构建（不画自绘窗控与拖动带）。
     state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::System);

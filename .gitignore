@@ -132,6 +132,11 @@
 !/artifacts/gui-titlebar-caption-menu-2026-12-30.png
 !/artifacts/gui-titlebar-maximized-2026-12-30.png
 !/artifacts/gui-titlebar-maximized-topright-2026-12-30.png
+# z.M.074／ADR-146：窗控条贴窗口上缘／右缘修订后的真机截图（2026-12-30）。
+!/artifacts/gui-titlebar-edge-2026-12-30.png
+!/artifacts/gui-titlebar-edge-topright-2026-12-30.png
+!/artifacts/gui-titlebar-edge-maximized-2026-12-30.png
+!/artifacts/gui-titlebar-edge-menu-2026-12-30.png
 # M0 退出报告是治理交付物（tasks.md T031、§12.2），必须随仓库版本化。
 
 # 工作区数据库与 WAL（运行时产物，不进版本库）

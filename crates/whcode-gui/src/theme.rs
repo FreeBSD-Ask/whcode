@@ -35,6 +35,7 @@ pub(crate) const SP_2: u16 = whcode_domain::theme_tokens::spec::SPACE_2;
 pub(crate) const SP_2_5: u16 = whcode_domain::theme_tokens::spec::SPACE_2_5;
 pub(crate) const SP_3: u16 = whcode_domain::theme_tokens::spec::SPACE_3;
 pub(crate) const SP_4: u16 = whcode_domain::theme_tokens::spec::SPACE_4;
+pub(crate) const SP_5: u16 = whcode_domain::theme_tokens::spec::SPACE_5;
 
 /// GUI 间距的 f32 形态（`spacing` 接受 `Into<Pixels>`，`Pixels: From<f32>`）。
 pub(crate) const SPF_0_5: f32 = SP_0_5 as f32;
@@ -43,6 +44,13 @@ pub(crate) const SPF_1_5: f32 = SP_1_5 as f32;
 pub(crate) const SPF_2: f32 = SP_2 as f32;
 pub(crate) const SPF_2_5: f32 = SP_2_5 as f32;
 pub(crate) const SPF_3: f32 = SP_3 as f32;
+
+/// 无边框窗口右上角自绘窗控单按钮宽（对齐 Windows 原生 caption button 列宽，逻辑像素）。
+pub(crate) const CAPTION_BUTTON_WIDTH: f32 = 46.0;
+/// 无边框窗口右上角自绘窗控单按钮高（对齐 Windows 原生 caption button 行高，逻辑像素）。
+pub(crate) const CAPTION_BUTTON_HEIGHT: f32 = 32.0;
+/// 顶栏窗控区总宽（主菜单＋最小化／最大化／关闭，含 2px 间距）。
+pub(crate) const CAPTION_CLUSTER_WIDTH: f32 = CAPTION_BUTTON_WIDTH * 4.0 + SPF_0_5 * 3.0;
 
 /// GUI 字号（f32 形态，唯一取自 `theme_tokens::spec` 的七级体系）。
 ///

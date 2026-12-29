@@ -746,21 +746,29 @@ pub(crate) fn git_panel(state: &State) -> Element<'_, Message> {
 
 /// 自绘窗控三按钮（z.M.074／ADR-146 D1／D3）：最小化、最大化／还原、关闭。
 ///
-/// 主视图顶栏、自动化／插件市场主视图顶栏与新任务草稿态轻量顶栏共用同一入口、同一尺寸
-/// 与同一消息路径（`WindowMinimize`／`WindowToggleMaximize`／`WindowControlsClose`），
-/// 位于标题栏主菜单按钮右侧；macOS 系统窗控不调用本函数（`Chrome::shows_window_controls`
+/// 与 [`caption_menu_button`] 共用 [`CAPTION_BUTTON_WIDTH`]／[`CAPTION_BUTTON_HEIGHT`] 与同一
+/// 消息路径（`WindowMinimize`／`WindowToggleMaximize`／`WindowControlsClose`），位于贴边
+/// 窗控条中主菜单按钮右侧；macOS 系统窗控不调用本函数（`Chrome::shows_window_controls`
 /// 为假）。
 pub(crate) fn window_control_buttons(state: &State) -> Vec<Element<'_, Message>> {
     let theme = state.theme;
     let control = |label: &'static str, message: Message| -> Element<'_, Message> {
-        button(colored_line(
-            label,
-            false,
-            FONT_SM,
-            control_colors(theme).text,
-        ))
+        button(
+            container(colored_line(
+                label,
+                false,
+                FONT_SM,
+                control_colors(theme).text,
+            ))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_x(iced::alignment::Horizontal::Center)
+            .align_y(iced::Alignment::Center),
+        )
         .on_press(message)
-        .padding([SP_1, SP_2])
+        .width(Length::Fixed(CAPTION_BUTTON_WIDTH))
+        .height(Length::Fixed(CAPTION_BUTTON_HEIGHT))
+        .padding(Padding::ZERO)
         .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
         .into()
     };
@@ -771,16 +779,16 @@ pub(crate) fn window_control_buttons(state: &State) -> Vec<Element<'_, Message>>
     ]
 }
 
-/// 无边框窗口顶缘拖动带高度：外层容器内边距（`SP_2`）＋内容面板上内边距（`SP_4`）。
+/// 无边框窗口顶缘拖动带高度：外层容器内边距（`SP_2`）＋内容面板上内边距（`SP_5`）。
 ///
-/// 主视图顶栏（工作区状态行＋标题行）之外，窗口最上方这 24px 是卡片与容器留白；
-/// 不铺拖动带时用户在窗口顶缘按下不会触发拖动（ADR-146 D2 的拖动区须覆盖窗口顶缘）。
-pub(crate) const TOP_DRAG_STRIP_HEIGHT: f32 = (SP_2 + SP_4) as f32;
+/// 与 [`CAPTION_BUTTON_HEIGHT`] 一致：窗口最上方这 32px 是容器与卡片留白，窗控条贴其上缘
+/// 且不压住任何工作区内容；不铺拖动带时用户在窗口顶缘按下不会触发拖动（ADR-146 D2）。
+pub(crate) const TOP_DRAG_STRIP_HEIGHT: f32 = (SP_2 + SP_5) as f32;
 
 /// 无边框窗口顶缘拖动带（z.M.074／ADR-146 D2）：贴窗口上缘的透明 `mouse_area`。
 ///
 /// 只覆盖顶栏之上的留白高度（[`TOP_DRAG_STRIP_HEIGHT`]），不进入工作区状态行与标题行；
-/// 叠在内容之上、八向缩放带之下（缩放带优先级更高）。右键呼出系统窗口菜单。
+/// 叠在内容之上、窗控条与八向缩放带之下（缩放带优先级更高）。右键呼出系统窗口菜单。
 pub(crate) fn window_drag_strip() -> Element<'static, Message> {
     let strip = container(column![])
         .width(Length::Fill)
@@ -794,6 +802,22 @@ pub(crate) fn window_drag_strip() -> Element<'static, Message> {
     .height(Length::Fill)
     .align_y(iced::Alignment::Start)
     .into()
+}
+
+/// 无边框窗口贴边窗控条（z.M.074／ADR-146 D1／D3）：紧贴窗口上缘与右缘，高度
+/// [`CAPTION_BUTTON_HEIGHT`]，不压住内容面板（内容面板上内边距为 `SP_2 + SP_5`）。
+///
+/// 顺序为“主菜单、最小化、最大化／还原、关闭”，主菜单按钮紧贴自绘窗控左侧；透明容器只在
+/// 按钮命中区接收事件，其余顶缘留给 [`window_drag_strip`] 拖动（缩放带仍在最上层）。
+pub(crate) fn window_caption_bar(state: &State) -> Element<'_, Message> {
+    let mut buttons: Vec<Element<'_, Message>> = vec![caption_menu_button(state)];
+    buttons.extend(window_control_buttons(state));
+    container(row(buttons).spacing(SPF_0_5))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Right)
+        .align_y(iced::alignment::Vertical::Top)
+        .into()
 }
 
 /// 主视图 48px 顶栏（T479／FR-849）：面包屑在左、按钮区在右；按钮区不参与拖动。
@@ -854,10 +878,10 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
             .into(),
         );
     }
-    // z.M.074／ADR-146 D3：主菜单按钮位于自绘窗控左侧（与工作区顶栏同一入口）。
-    buttons.push(caption_menu_button(state));
-    if chrome.shows_window_controls() {
-        buttons.extend(window_control_buttons(state));
+    // z.M.074／ADR-146 D3：无边框窗控与菜单按钮统一在窗口贴边窗控条渲染（window_caption_bar），
+    // 本行不重复；macOS 系统窗控下仍在主视图顶栏保留主菜单入口。
+    if !chrome.shows_window_controls() {
+        buttons.push(caption_menu_button(state));
     }
 
     let header = container(
@@ -900,8 +924,8 @@ pub(crate) fn main_view_header(state: &State, aux: main_window::AuxView) -> Elem
     }
 }
 
-/// 新任务草稿态轻量拖拽顶栏（z.M.074／ADR-146 D3）：48px，只含拖动区与桌面窗口级
-/// 入口（主菜单按钮、自绘窗控），不渲染工作区路径、分支等完整顶栏内容。
+/// 新任务草稿态轻量拖拽顶栏（z.M.074／ADR-146 D3）：48px，只含拖动区；无边框窗口的
+/// 主菜单与自绘窗控统一在贴边窗控条渲染，macOS 保留主菜单入口，不渲染工作区完整顶栏内容。
 pub(crate) fn draft_drag_bar(state: &State) -> Element<'_, Message> {
     let theme = state.theme;
     let chrome = state.main_chrome;
@@ -923,9 +947,9 @@ pub(crate) fn draft_drag_bar(state: &State) -> Element<'_, Message> {
             .height(Length::Fill)
             .into()
     };
-    let mut buttons: Vec<Element<'_, Message>> = vec![caption_menu_button(state)];
-    if chrome.shows_window_controls() {
-        buttons.extend(window_control_buttons(state));
+    let mut buttons: Vec<Element<'_, Message>> = Vec::new();
+    if !chrome.shows_window_controls() {
+        buttons.push(caption_menu_button(state));
     }
     container(
         row![
@@ -980,8 +1004,26 @@ pub(crate) fn resize_bands() -> Element<'static, Message> {
             .width(Length::Fill)
             .height(Length::Fill)
     };
+    // 右上角 CAPTION_CLUSTER_WIDTH × CAPTION_BUTTON_HEIGHT 由贴边窗控条占用：
+    // 顶边缩放带让出该区域（不画东北角带），右边缩放带从窗控条下方开始，避免抢按钮点击。
+    let caption_top = container(column![])
+        .width(Length::Fixed(CAPTION_CLUSTER_WIDTH))
+        .height(Length::Fixed(RESIZE_BAND));
+    let east_below_caption = column![
+        container(column![])
+            .width(Length::Fill)
+            .height(Length::Fixed(CAPTION_BUTTON_HEIGHT - RESIZE_BAND)),
+        band(
+            Direction::East,
+            Interaction::ResizingHorizontally,
+            edge,
+            fill
+        ),
+    ]
+    .width(edge)
+    .height(Length::Fill);
     column![
-        row_of(
+        row![
             band(
                 Direction::NorthWest,
                 Interaction::ResizingDiagonallyDown,
@@ -994,30 +1036,22 @@ pub(crate) fn resize_bands() -> Element<'static, Message> {
                 fill,
                 edge
             ),
-            band(
-                Direction::NorthEast,
-                Interaction::ResizingDiagonallyUp,
-                edge,
-                edge
-            ),
-            Length::Fixed(RESIZE_BAND),
-        ),
-        row_of(
+            caption_top,
+        ]
+        .width(Length::Fill)
+        .height(Length::Fixed(RESIZE_BAND)),
+        row![
             band(
                 Direction::West,
                 Interaction::ResizingHorizontally,
                 edge,
                 fill
             ),
-            spacer().into(),
-            band(
-                Direction::East,
-                Interaction::ResizingHorizontally,
-                edge,
-                fill
-            ),
-            Length::Fill,
-        ),
+            spacer(),
+            east_below_caption,
+        ]
+        .width(Length::Fill)
+        .height(Length::Fill),
         row_of(
             band(
                 Direction::SouthWest,

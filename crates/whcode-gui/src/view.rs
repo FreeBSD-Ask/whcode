@@ -5,7 +5,7 @@ use crate::*;
 use std::rc::Rc;
 
 use iced::widget::{button, column, container, mouse_area, row, stack};
-use iced::{Element, Font, Length, window};
+use iced::{Element, Font, Length, Padding, window};
 use whcode_app::commands::CommandExecutor;
 use whcode_app::panels::{McpStatus, SubagentState};
 use whcode_app::view_source::{ViewId, ViewSource};
@@ -555,12 +555,11 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .style(move |_theme, status| control_button_style(main_theme, Emphasis::Ghost, status))
         .into(),
     );
-    // z.M.074／FR-814：标题栏主菜单入口（桌面原生窗控之外的应用级菜单）。
-    actions.push(caption_menu_button(state));
-    // z.M.074／ADR-146 D1／D3：无边框窗口自绘窗控三按钮（最小化／最大化／关闭）贴顶栏
-    // 右端，位于主菜单按钮右侧；系统窗控风格（macOS 红绿灯）不渲染。
-    if state.main_chrome.shows_window_controls() {
-        actions.extend(window_control_buttons(state));
+    // z.M.074／ADR-146 D1／D3：无边框窗口的主菜单与自绘窗控统一在窗口贴边窗控条渲染
+    // （window_caption_bar，紧贴窗口上缘与右缘）；系统窗控风格（macOS 红绿灯）下仍在本行
+    // 保留主菜单入口。
+    if !state.main_chrome.shows_window_controls() {
+        actions.push(caption_menu_button(state));
     }
     // z.M.074／ADR-146 D2：无边框窗口下标题行参与拖动（整行由外层 MouseArea 承接，
     // 按钮先于拖动区处理按下并捕获事件，不触发拖动）。
@@ -614,8 +613,15 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
     card_body = card_body.push(hairline(main_theme)).push(body);
     // z.M.074／ADR-146 D5：内容面板外沿圆角按平台口径取值（Windows 11 最大化转直角）。
     let content_radius = main_window::content_corner_radius(state.main_chrome);
+    // z.M.074／ADR-146：内容面板上内边距取 SP_5（24），与外层 SP_2（8）合计 32，
+    // 正好让窗口贴边窗控条（高 32）落在留白带内，不压住顶栏与工作区内容。
     let card = container(card_body.spacing(SPF_3).height(Length::Fill))
-        .padding(SP_4)
+        .padding(Padding {
+            top: f32::from(SP_5),
+            right: f32::from(SP_4),
+            bottom: f32::from(SP_4),
+            left: f32::from(SP_4),
+        })
         .width(Length::Fill)
         .height(Length::Fill)
         .style(move |_theme| card_style_radius(main_theme, content_radius));
@@ -666,13 +672,18 @@ pub(crate) fn view(state: &State) -> Element<'_, Message> {
         .width(Length::Fill)
         .height(Length::Fill)
         .into();
-    // z.M.074／ADR-146 D2：无边框窗口叠加顶缘拖动带与八向缩放带（事件透传到内容，
-    // 仅边缘与顶缘留白命中；缩放带叠在最上层，窗口顶角仍优先缩放）。
+    // z.M.074／ADR-146 D1／D2：无边框窗口叠加顶缘拖动带、贴边窗控条与八向缩放带
+    // （拖动带在留白内，窗控条紧贴窗口右上角，缩放带叠在最上层，窗口顶角仍优先缩放）。
     let base: Element<'_, Message> = if state.main_chrome.shows_window_controls() {
-        stack(vec![base, window_drag_strip(), resize_bands()])
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .into()
+        stack(vec![
+            base,
+            window_drag_strip(),
+            window_caption_bar(state),
+            resize_bands(),
+        ])
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
     } else {
         base
     };

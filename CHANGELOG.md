@@ -23,6 +23,9 @@
   - turn 运行期冻结门放行窗口拖动／缩放／窗控／系统菜单（运行期关闭不写草稿，避免等待连接锁）；
   - 修复主菜单覆盖层打开／关闭时分隔条控件 `ResizeHandle` 缺 `tag()` 导致的
     “Downcast on stateless state” panic（补 `tag() -> Tag::of::<FocusState>()`）；
+  - 窗控贴边修订（同日第二轮）：`window_caption_bar` 将主菜单与最小化／最大化／关闭统一为
+    46×32 列宽并紧贴窗口上缘与右缘，内容面板上内边距改 `SP_5`（与外层 `SP_2` 合计 32，
+    不压住工作区内容）；顶边缩放带让出右上角窗控区、右边缩放带从窗控条下方开始；
   - 测试 `main_view_renders_window_controls_and_drag_strip`、
     `turn_running_keeps_window_actions_reachable`；ADR-146 修订记录与 z.M.074 矩阵锚点同步。
 
