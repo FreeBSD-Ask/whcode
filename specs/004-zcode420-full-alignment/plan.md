@@ -12,8 +12,8 @@
 | 事实 | 取值 | 来源 |
 |---|---|---|
 | 上游基线 | ZCode `4.2.0`，commit `82a618d4`（无 tag） | `local/zcode-src`、任务书 v6 §1 |
-| 矩阵面数 | 149 行：已对齐 82、部分 46、缺 3、有意差异 18 | `docs/matrices/zcode4-ui-parity.md` §3（2026-12-29） |
-| 四端单元 | 596 格：已对齐 246、部分 122、缺 6、有意差异 59、未登记 0、不适用 163 | 同上 |
+| 矩阵面数 | 149 行：已对齐 82、部分 45、缺 3、有意差异 19 | `docs/matrices/zcode4-ui-parity.md` §3（2026-12-29） |
+| 四端单元 | 596 格：已对齐 246、部分 118、缺 6、有意差异 63、未登记 0、不适用 163 | 同上 |
 | 001 对齐条目 | FR-809—849、T460—479、Check 532—551 | `specs/001-whcode-harness/` |
 | 已有门禁 | counts／traceability／coherence／knowing-first 已参数化 `--spec`（ZA-001／ZA-002 完成），默认 001 | `crates/whcode-dev/src/bin/xtask/` |
 
