@@ -7,10 +7,10 @@
 
 常规回归（直接 `cargo test` 执行）：
 
-- `test_migration.rs`（`migration`）——v0→v8、v1→v8、v2→v8、v5→v8、v6→v8 迁移与 v2／v3 中断回滚；
-  现行 schema v8：`events.payload_json` 与其余 6 个 JSON 语义列为 `VARIANT`，
-  `stage_artifacts.content` 仍为 `TEXT`（T033、T036；ADR-034/036）；v8 增加 usage 锚点单行表
-  （FR-758／T268，ADR-060 项 E）。
+- `test_migration.rs`（`migration`）——v0／v1／v2／v5 → 当前版本与 v6→v7、v7→v8 迁移、v2／v3 中断回滚；
+  现行 schema v53（`whcode-store::schema::STORE_SCHEMA_VERSION`，迁移 0001—0053）：
+  `events.payload_json` 与其余 6 个 JSON 语义列为 `VARIANT`，`stage_artifacts.content` 仍为 `TEXT`
+  （T033、T036；ADR-034/036）；v8 增加 usage 锚点单行表（FR-758／T268，ADR-060 项 E）。
 - `test_durability.rs`（`durability`）——已确认事务的进程终止/重启一致性（T043）；子进程用例
   带 `#[ignore]`，只由父测试以环境变量调用。
 - `test_idempotency.rs`（`idempotency`）——重复幂等键跨重启不增行（T044）。
@@ -23,6 +23,8 @@
   `whcode-xtask measure-resources --test extreme_scale`（`--features bench-measure`）外部测量。
 - `test_sdd_gates.rs`（`sdd_gates`）——V-201—V-207。
 - `test_runtime_acceptance.rs`（`runtime_acceptance`）——V-301—V-307。
+- `test_turn_loop.rs`（`turn_loop`）——turn 循环集成验收：事件 seq 单调、`turn_id` 贯穿、
+  messages 轮次可重建会话对话（T211、Check 307、FR-718—724）。
 
 实验记录器（`#[ignore]`，需 `-- --ignored` 显式运行）：
 
