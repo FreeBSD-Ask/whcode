@@ -41,4 +41,7 @@ pub use resources::{
     memory_limit_defaults, process_rss_bytes, process_stats, thread_budget,
 };
 pub use term::{is_window_minimized, stdin_is_interactive, terminal_size};
-pub use window::{WindowControlsStyle, window_controls_style};
+pub use window::{
+    DesktopCornerProfile, WindowControlsStyle, desktop_corner_profile, os_build,
+    window_controls_style,
+};
