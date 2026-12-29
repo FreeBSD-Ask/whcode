@@ -2,8 +2,7 @@
 
 - **状态**：已批准（2026-12-03，用户指令“继续 G4”；在任务书 v4 TB-09 的 FR-825 范围内）
 - **关联**：ADR-023（Web 安全）、ADR-040（凭据不落库）、ADR-037（证据口径）、
-  ADR-073（平台三元组）；FR-825／T454／Check 526；`docs/guides/logging.md`、
-  `docs/matrices/zcode4-ui-parity.md`
+  ADR-073（平台三元组）；FR-825／T454／Check 526；`docs/matrices/zcode4-ui-parity.md`
 - **上游依据**：ISO/IEC 29100:2024（隐私框架：数据最小化与目的限定；2024-02-16 取代
   2011 版）；ISO/IEC 25010:2023（可维护性／可诊断性）；The Update Framework（TUF）规范
   1.0.37（2026-10-08；签名元数据、回滚／冻结保护，作为未来更新后端的前置约束）；
