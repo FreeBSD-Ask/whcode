@@ -15,6 +15,18 @@
 
 ### 变更
 
+- **ADR-115 终端边界补齐与测试修正（2026-12-30）**：
+  - 输出缓冲补 64 KiB 字节上限（`TERMINAL_BUFFER_BYTES`）：单行超预算按字符边界截断、
+    总量超限丢最旧并置 `truncated`（此前只按 500 行截断）；
+  - 输入行上限改为按字节口径（4 KiB，字符边界收尾；此前按 4096 字符）；
+  - 时间线分组测试的“今天”样本改用当前时间，消除本地 00:00—01:00 的午夜依赖；
+  - 测试 `terminal_buffer_enforces_line_and_byte_bounds`、
+    `terminal_input_is_capped_at_4kib_bytes_on_char_boundary`；
+  - 未引用常量清理（`PREVIEW_HARD_CAP_BYTES` 等三个），`HEURISTIC_CHARS_PER_TOKEN` 接入
+    估算回退分支。
+- **004 锚点与 ADR 引用修正（2026-12-30）**：`z.M.065` 的 GUI／Web 锚点按事实改写（设置页
+  无二级导航与搜索；Web 设置页为证书设置页，用量在首页上下文面板）；ADR-113 删去指向
+  不存在文件的 `docs/guides/logging.md` 引用。
 - **GUI 主视图窗控与窗口拖动修复（z.M.074／ADR-146，2026-12-30）**：
   - 真机缺陷：Windows 默认 GUI 的对话页主视图右上角没有最小化／最大化／关闭按钮，窗口无法拖动；
   - 修复：`panels::window_control_buttons` 统一自绘窗控三按钮（主视图、自动化／插件市场主视图、
