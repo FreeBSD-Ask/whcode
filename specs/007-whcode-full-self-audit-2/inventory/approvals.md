@@ -1,6 +1,6 @@
 # 007 建议批准与实施记录
 
-**建立**：2026-12-29 | **状态**：SB-001—SB-015 全部批准（2026-12-29），全部实施
+**建立**：2026-12-29 | **状态**：SB-001—SB-016 全部批准（2026-12-29），全部实施
 
 ## 1. 批准总表
 
@@ -21,6 +21,7 @@
 | SB-013 | 已批准 | 2026-12-29 | 修复发布事实矛盾第二批（release-checklist／002 spec／compatibility.md／greeting 注释） |
 | SB-014 | 已批准 | 2026-12-29 | TUI 指南与人工冒烟协议改为六视图 |
 | SB-015 | 已批准 | 2026-12-29 | CUI 手册删除已退役的 spec 与 runtime 命令 |
+| SB-016 | 已批准 | 2026-12-29 | 修复两处上游产品名字面量（greeting.rs／error_banner.rs） |
 
 批准方式：AskUserQuestion 逐条多选（2026-12-29）；SB-004 的清理范围选“连 target 一并清理”；
 SB-012 为审计后期新增建议，同轮单独批准；SB-013 为“继续”轮新增建议，单独批准。
@@ -67,5 +68,8 @@ SB-012 为审计后期新增建议，同轮单独批准；SB-013 为“继续”
   `docs/guides/tui-manual-smoke.md`（步骤 2 视图名列表与七视图表述）修正。
 - **SB-015（2026-12-29）**：`docs/guides/cui-manual.md` §4 改为“命令面已退役”，§5 删除 runtime 命令示例，
   §9 已接线清单删去 status／runtime／spec 子命令并补“已退役”注记。
+- **SB-016（2026-12-29）**：`crates/whcode-app/src/greeting.rs:4` 与 `error_banner.rs:3` 的
+  “（ZCode `82a618d4`）”改为“（上游 `82a618d4`）”；`source_no_legacy_brand` 复跑通过，
+  `code-scanning` 0 open；提交并推送后确认 CI 转绿（见 §5 时间线）。
 - 并行会话记录：审计与实施期间另一会话提交了 `93496db8`（z.M.079）、`8d63cfdc`（z.M.085）并合并了
   PR #31；本批以 `git commit --only` 只提交 007 相关路径，未带入他人改动。

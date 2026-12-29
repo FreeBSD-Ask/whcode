@@ -133,3 +133,15 @@
   退役，§9 已接线清单删去 status／runtime／spec 子命令并补“已退役”注记。依据
   `whcode --cli --help` 实际命令树与 `crates/whcode-cui/src/cli.rs` 的 `Command` 枚举。
 - **验收**：`docs-style`、`eol` 通过。
+
+## 16. SB-016 品牌契约红灯修复（2026-12-29）
+
+- 根因：`1c59a865` 的 `platform-verification`（run 52491324680）失败于 `contract-tests`／
+  `platform-windows`／`platform-freebsd`／`platform-windows-arm64`，错误为
+  `source_has_no_upstream_brand_literal` 报 `crates/whcode-app/src/greeting.rs:4` 与
+  `error_banner.rs:3` 含“（ZCode `82a618d4`）”（并行会话提交 `93496db8`／`8d63cfdc` 引入，
+  当时 CI 平台矩阵被跳过或取消）。
+- 修复：两处改为“（上游 `82a618d4`）”（同 006 SA-001 口径）。
+- 验证：`cargo test --locked -p whcode-tests --test source_no_legacy_brand` 通过（本机工具链损坏期间
+  以 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnullvm` 复跑，同为 1.101.0）；`code-scanning`
+  0 open；提交推送后 CI 复核。

@@ -1,7 +1,7 @@
 # 建议书：WHCode 全仓自审与建议（007，第二轮，扩审 DuckDB／SQL）
 
 **日期**：2026-12-29 | **状态**：草案，待逐条批准 | **账本**：`specs/007-whcode-full-self-audit-2/`
-**建议编号**：`SB-001`—`SB-015`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
+**建议编号**：`SB-001`—`SB-016`（第二轮 self-audit 独立序列，与 006 的 `SA-` 不互换）
 
 ## 0. 摘要
 
@@ -24,7 +24,7 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 5. **SB-005（P2）missing_docs 记录修正**：006 实施记录称 15／15 启用，实测 12／15；`whcode-mcp`、
    `whcode-store`、`whcode-tools` 未启用。
 
-建议书给出 15 条建议（SB-001—SB-015），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
+建议书给出 16 条建议（SB-001—SB-016），已于 2026-12-29 逐条批准（全部批准）并全部实施（见
 `inventory/approvals.md` 与 `inventory/implementation-plan.md`）；另列明确不做 5 条。
 
 ## 1. 方法与证据
@@ -245,6 +245,19 @@ SQL 扩审未发现注入或哈希缺陷）；本轮问题集中在**文档与�
 - **标准依据**：ISO/IEC/IEEE 26514（用户文档）、ISO/IEC/IEEE 15289。
 - **代价与承担者**：文档维护者改 `cui-manual.md` 三节；成本低。
 - **失效条件**：命令面再次变化时复审。
+- **回退**：`git revert` 该提交。
+- **状态**：已实施（2026-12-29）。
+
+### SB-016（P0，缺陷修复）修复两处上游产品名字面量
+
+- **问题**：CI 红灯——`1c59a865` 的 `platform-verification` 失败（`contract-tests`／`platform-windows`／
+  `platform-freebsd`／`platform-windows-arm64`），根因是 `source_has_no_upstream_brand_literal` 报
+  `crates/whcode-app/src/greeting.rs:4` 与 `crates/whcode-app/src/error_banner.rs:3` 含
+  “（ZCode `82a618d4`）”；来自并行会话提交 `93496db8`／`8d63cfdc`，其 CI 平台矩阵当时被跳过或取消。
+- **证据**：F-021；`gh run view 52491324680`；`tests/contract/test_source_no_legacy_brand.rs:168`。
+- **标准依据**：AGENTS.md §8（净室实现，不复制上游品牌）、006 SA-001 口径（改为“上游”）。
+- **代价与承担者**：`whcode-app` 维护者改两行注释；成本极低。
+- **失效条件**：品牌契约测试再次变红时复审。
 - **回退**：`git revert` 该提交。
 - **状态**：已实施（2026-12-29）。
 

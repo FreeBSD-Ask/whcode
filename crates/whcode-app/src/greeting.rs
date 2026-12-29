@@ -1,7 +1,7 @@
 //! 空态问候与草稿建议提示（z.M.085／FR-812）。
 //!
 //! 上游依据：`docs/ui/chat-empty-time-greeting.md` 与
-//! `docs/ui/conversation-draft-suggested-prompts.md`（ZCode `82a618d4`）。
+//! `docs/ui/conversation-draft-suggested-prompts.md`（上游 `82a618d4`）。
 //! 问候按用户设备本地小时分六段（05—08 早上、09—11 上午、12—13 中午、
 //! 14—17 下午、18—22 晚上、23—04 夜深）；文案走 i18n，不在组件内硬编码。
 //! 建议提示为草稿空态的三条固定提示：点击只预填 Composer，不自动发送。

@@ -1,6 +1,6 @@
 //! 会话错误横幅的 pane-local 关闭语义（z.M.079／FR-812）。
 //!
-//! 上游依据：`docs/chat/error-banner-restore-dismissal.md`（ZCode `82a618d4`）。
+//! 上游依据：`docs/chat/error-banner-restore-dismissal.md`（上游 `82a618d4`）。
 //! 关闭状态是 pane-local UI 状态，不属于投影，也不写入工作区数据库：
 //! - 指纹由 session、error code、时间与 message 组合；
 //! - 当前 pane 只保留最近 [`MAX_DISMISSED_ERRORS`] 个 dismissed 指纹，防止同一错误
