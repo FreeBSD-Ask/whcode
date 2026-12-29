@@ -13,7 +13,7 @@ const LOCALES: [&str; 16] = [
 
 fn header(locale: &str) -> String {
     format!(
-        "# {locale} translation catalog for WHCode (FR-615).\n# Generated from i18n/{locale}.properties by .github/scripts/i18n-po.py; do not edit by hand.\n# Edit the properties file instead, then regenerate — a contract test fails on drift.\n#\nmsgid \"\"\nmsgstr \"\"\n\"Project-Id-Version: whcode 0.1.0\\n\"\n\"Report-Msgid-Bugs-To: https://github.com/FreeBSD-Ask/whcode/issues\\n\"\n\"Language: {locale}\\n\"\n\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n\n"
+        "# {locale} translation catalog for WHCode (FR-615).\n# Generated from i18n/{locale}.properties by whcode-xtask i18n-po; do not edit by hand.\n# Edit the properties file instead, then regenerate — a contract test fails on drift.\n#\nmsgid \"\"\nmsgstr \"\"\n\"Project-Id-Version: whcode 0.1.0\\n\"\n\"Report-Msgid-Bugs-To: https://github.com/FreeBSD-Ask/whcode/issues\\n\"\n\"Language: {locale}\\n\"\n\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n\n"
     )
 }
 

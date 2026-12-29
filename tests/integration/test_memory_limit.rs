@@ -815,7 +815,7 @@ fn disk_free_bytes(path: &Path) -> Option<u64> {
 ///
 /// 本测试是实验记录器：溢写发生与否、异常路径成功与否都不判失败；只断言设置生效。
 #[test]
-#[ignore]
+#[ignore = "实验记录器：需用 --ignored 显式运行，结果写入 artifacts/memory-limit-spill-experiment.json"]
 fn memory_limit_spill_path_experiment() {
     let workspace = temp_workspace();
     let db = workspace.join("spill.duckdb");

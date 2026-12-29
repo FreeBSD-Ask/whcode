@@ -1020,14 +1020,14 @@ mod tests {
                 actual.keys().collect::<Vec<_>>(),
                 expected.keys().collect::<Vec<_>>(),
                 "{locale}.po 与 {locale}.properties 的键集合不一致\
-                 （运行 python .github/scripts/i18n-po.py 重新生成）"
+                 （运行 whcode-xtask i18n-po 重新生成）"
             );
             for (key, value) in &expected {
                 assert_eq!(
                     actual.get(key).map(String::as_str),
                     Some(value.as_str()),
                     "{locale}.po 的 {key} 译文与 properties 不一致\
-                     （运行 python .github/scripts/i18n-po.py 重新生成）"
+                     （运行 whcode-xtask i18n-po 重新生成）"
                 );
             }
             assert!(!po_text.contains('\r'), "{locale}.po 必须为 LF 换行");

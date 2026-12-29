@@ -1,5 +1,5 @@
 # zh-CN translation catalog for WHCode (FR-615).
-# Generated from i18n/zh-CN.properties by .github/scripts/i18n-po.py; do not edit by hand.
+# Generated from i18n/zh-CN.properties by whcode-xtask i18n-po; do not edit by hand.
 # Edit the properties file instead, then regenerate — a contract test fails on drift.
 #
 msgid ""

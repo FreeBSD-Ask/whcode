@@ -5,14 +5,14 @@
 //!   （性能测量需独占 CPU/磁盘；由 stability workflow 显式驱动）；
 //! - **NFR-209** 历史单页查询 p95 ≤ 30 ms——`#[ignore]`（同上）；
 //! - **NFR-203** 切换 20 次 RSS 增量 ≤ 10 MB——`#[ignore]`（20 次 tasklist 采样
-//!   约 +3 s），由 `.github/scripts/benchmarks/measure-nfr-budgets.py` 以 `--ignored` 驱动；
+//!   约 +3 s），由 measurements job 的 `nfr_budget nfr203 -- --ignored` 步骤驱动；
 //! - **NFR-206** LLM 流式期间 CPU ≤ 8% 单核——`#[ignore]`（CPU% 由测试进程用
 //!   `sysinfo` 自采样累计 CPU 时间并打印 `cpu_pct_overall`，`whcode-xtask
 //!   measure-nfr-budgets` 解析该值；进程内自采样避免子进程污染被测区间，也满足
 //!   零 unsafe 铁律）；
 //!
 //! NFR-201/202/205 需要真实产品进程（`whcode serve`／真实控制台 TUI），
-//! 由 `.github/scripts/benchmarks/measure-nfr-budgets.py` 采样承载；NFR-204（72 h 斜率）属 T116 长跑，
+//! 由 `whcode-xtask measure-nfr-budgets --only nfr201,nfr202` 采样承载；NFR-204（72 h 斜率）属 T116 长跑，
 //! 保持候选。测量纪律：同夹具（10 万事件 + 1 万任务，与 `test_session_switch` 一致）、
 //! 采样方法写明、分位数输出、零样本不充当达标。
 
@@ -183,7 +183,7 @@ fn nfr209_history_single_page_query_p95_within_frozen_budget() {
 /// 判据为“相对基线的最大增量”（切换后的稳态值，不追瞬时峰值——峰值口径
 /// 归 NFR-201/202 的进程级采样）。
 #[test]
-#[ignore = "测量夹具：由 .github/scripts/benchmarks/measure-nfr-budgets.py 以 --ignored 驱动并留档"]
+#[ignore = "测量夹具：由 measurements job 的 `nfr_budget nfr203 -- --ignored` 步骤驱动并留档"]
 fn nfr203_switch_rss_increment_bounded() {
     let mut conn = temp_db("nfr203");
     let big = gen_dataset::generate(&mut conn, "S-BIG", DATASET_EVENTS, DATASET_TASKS);
@@ -240,7 +240,7 @@ fn nfr203_switch_rss_increment_bounded() {
 /// NFR-206 判据负载：**代表性速率**（25 chunks/s）的流式，供外部 CPU 采样
 /// （`#[ignore]`，运行方式：`cargo test -p whcode-tests --test nfr_budget
 /// nfr206_llm_stream_paced -- --ignored --nocapture`；
-/// `.github/scripts/benchmarks/measure-nfr-budgets.py` 采样测试可执行文件的 `GetProcessTimes`）。
+/// `whcode-xtask measure-nfr-budgets` 采样测试可执行文件的 `GetProcessTimes`）。
 ///
 /// 速率取值依据：真实 LLM 流式输出为 I/O 限速，典型 token 速率 20—100 chunks/s，
 /// 取下限附近 25 chunks/s；桩 Provider 本身不限速（全速喂入属“满喂容量”场景，
@@ -360,7 +360,7 @@ impl ProviderFactory for StubFactory {
 ///
 /// 运行方式：`cargo test -p whcode-tests --test nfr_budget p72 -- --ignored --nocapture`。
 #[test]
-#[ignore = "测量夹具：由 .github/scripts/benchmarks/pr-bench-gate.py 以 --ignored 驱动"]
+#[ignore = "测量夹具：由 whcode-xtask pr-bench-gate 以 --ignored 驱动"]
 fn p72_turn_first_token_latency() {
     let _guard = PERF_LOCK.lock().expect("性能测量串行锁中毒");
     let conn = temp_db("p72-first-token");
