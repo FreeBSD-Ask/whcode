@@ -1127,6 +1127,9 @@ msgstr "İzinler: bilinmiyor"
 msgid "gui.permission.yolo"
 msgstr "İzinler: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "Plan onay sınırı"
+
 msgid "gui.plan.busy"
 msgstr "Çalışırken plan modu değiştirilemez"
 

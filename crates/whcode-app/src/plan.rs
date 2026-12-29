@@ -13,6 +13,9 @@ use whcode_domain::{ErrorCode, WhError};
 
 use crate::authz::{Actor, Capability, Policy, require};
 
+/// 计划模式退出复核的伪工具名（z.G.030；与 `whcode-tools` 常量同源，供前端识别边界卡）。
+pub use whcode_tools::PLAN_MODE_EXIT_RULE;
+
 /// 计划模式视图。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlanView {

@@ -1127,6 +1127,9 @@ msgstr "Permissions : inconnues"
 msgid "gui.permission.yolo"
 msgstr "Permissions : yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "Frontière d'approbation du plan"
+
 msgid "gui.plan.busy"
 msgstr "Impossible de changer le mode plan pendant l’exécution"
 

@@ -1127,6 +1127,9 @@ msgstr "Права: неизвестно"
 msgid "gui.permission.yolo"
 msgstr "Права: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "Граница одобрения плана"
+
 msgid "gui.plan.busy"
 msgstr "Во время выполнения нельзя переключить режим плана"
 

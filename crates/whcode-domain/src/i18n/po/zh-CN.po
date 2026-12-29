@@ -1127,6 +1127,9 @@ msgstr "权限：未知"
 msgid "gui.permission.yolo"
 msgstr "权限：yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "计划审批边界"
+
 msgid "gui.plan.busy"
 msgstr "运行中无法切换计划模式"
 

@@ -1127,6 +1127,9 @@ msgstr "الأذونات: غير معروف"
 msgid "gui.permission.yolo"
 msgstr "الأذونات: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "حد الموافقة على الخطة"
+
 msgid "gui.plan.busy"
 msgstr "لا يمكن تبديل وضع الخطة أثناء التشغيل"
 

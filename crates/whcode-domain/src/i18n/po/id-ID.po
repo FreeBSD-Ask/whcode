@@ -1127,6 +1127,9 @@ msgstr "Izin: tidak diketahui"
 msgid "gui.permission.yolo"
 msgstr "Izin: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "Batas persetujuan rencana"
+
 msgid "gui.plan.busy"
 msgstr "Tidak dapat mengganti mode rencana saat berjalan"
 

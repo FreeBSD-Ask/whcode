@@ -4812,6 +4812,40 @@ fn settings_provider_pick_switches_model_catalogue_only() {
     );
 }
 
+/// z.G.030：`plan_mode_exit` 审批渲染为计划审批边界卡（通用审批卡对照）。
+#[test]
+fn plan_exit_approval_renders_boundary_card() {
+    let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
+    let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
+    state.approval = Some(
+        whcode_domain::approval::ApprovalRequest::new(
+            "AR-PLAN",
+            "TX-1",
+            whcode_app::plan::PLAN_MODE_EXIT_RULE,
+            "S-1",
+            whcode_domain::approval::ApprovalRule::Ask,
+            Some("退出计划模式".to_string()),
+            1,
+        )
+        .expect("请求"),
+    );
+    let _ = chat_panel(&state);
+    // 通用审批卡对照：非 plan_mode_exit 工具仍走四态卡。
+    state.approval = Some(
+        whcode_domain::approval::ApprovalRequest::new(
+            "AR-SHELL",
+            "TX-2",
+            "shell",
+            "S-1",
+            whcode_domain::approval::ApprovalRule::Ask,
+            None,
+            2,
+        )
+        .expect("请求"),
+    );
+    let _ = chat_panel(&state);
+}
+
 /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。
 #[test]
 fn summary_capsule_labels_keep_order_and_skip_empty() {

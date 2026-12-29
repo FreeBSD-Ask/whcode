@@ -901,67 +901,101 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     }
     // 四态审批（T256／FR-745）：turn 线程阻塞等待，决定经审批面回传。
     if let Some(request) = state.approval.as_ref() {
-        let heading = state.texts.resolve("gui.approval.title");
-        body.push(rich_line(heading, false, FONT_BASE));
-        body.push(rich_line(
-            &format!(
-                "{}: {}",
-                state.texts.resolve("gui.approval.tool"),
-                request.tool
-            ),
-            false,
-            13.0,
-        ));
-        body.push(rich_line(
-            &format!(
-                "{}: {}",
-                state.texts.resolve("gui.approval.exec"),
-                request.exec_id
-            ),
-            true,
-            12.0,
-        ));
-        if let Some(reason) = request.display_reason.as_deref() {
-            body.push(rich_line(
-                &format!("{}: {reason}", state.texts.resolve("gui.approval.reason")),
-                false,
-                FONT_SM,
-            ));
-        }
         let answer_button = |key: &'static str, answer| {
             button(rich_line(state.texts.resolve(key), false, FONT_CAPTION))
                 .padding([SP_1, SP_2])
                 .on_press(Message::ApprovalDecide(answer))
         };
-        body.push(
-            row(mirrored_order(
-                is_rtl_locale(&state.texts.locale),
-                vec![
-                    answer_button(
-                        "gui.approval.approve_turn",
-                        whcode_domain::approval::ApprovalAnswer::ApproveTurn,
-                    )
-                    .into(),
-                    answer_button(
-                        "gui.approval.approve_once",
-                        whcode_domain::approval::ApprovalAnswer::Approve,
-                    )
-                    .into(),
-                    answer_button(
-                        "gui.approval.remember",
-                        whcode_domain::approval::ApprovalAnswer::ApproveRemember,
-                    )
-                    .into(),
-                    answer_button(
-                        "gui.approval.reject",
-                        whcode_domain::approval::ApprovalAnswer::RejectRemember,
-                    )
-                    .into(),
-                ],
-            ))
-            .spacing(SPF_2)
-            .into(),
-        );
+        // z.G.030：计划审批边界卡——`plan_mode_exit` 伪工具的退出复核走专用卡
+        // （批准退出／拒绝保持计划模式；不提供记住规则与批准回合）。
+        if request.tool == whcode_app::plan::PLAN_MODE_EXIT_RULE {
+            body.push(rich_line(
+                state.texts.resolve("gui.plan.boundary.title"),
+                false,
+                FONT_BASE,
+            ));
+            body.push(rich_line(
+                state.texts.resolve("gui.plan.exit_confirm"),
+                false,
+                FONT_SM,
+            ));
+            body.push(
+                row(mirrored_order(
+                    is_rtl_locale(&state.texts.locale),
+                    vec![
+                        answer_button(
+                            "gui.plan.exit_yes",
+                            whcode_domain::approval::ApprovalAnswer::Approve,
+                        )
+                        .into(),
+                        answer_button(
+                            "gui.plan.exit_no",
+                            whcode_domain::approval::ApprovalAnswer::Reject,
+                        )
+                        .into(),
+                    ],
+                ))
+                .spacing(SPF_2)
+                .into(),
+            );
+        } else {
+            let heading = state.texts.resolve("gui.approval.title");
+            body.push(rich_line(heading, false, FONT_BASE));
+            body.push(rich_line(
+                &format!(
+                    "{}: {}",
+                    state.texts.resolve("gui.approval.tool"),
+                    request.tool
+                ),
+                false,
+                13.0,
+            ));
+            body.push(rich_line(
+                &format!(
+                    "{}: {}",
+                    state.texts.resolve("gui.approval.exec"),
+                    request.exec_id
+                ),
+                true,
+                12.0,
+            ));
+            if let Some(reason) = request.display_reason.as_deref() {
+                body.push(rich_line(
+                    &format!("{}: {reason}", state.texts.resolve("gui.approval.reason")),
+                    false,
+                    FONT_SM,
+                ));
+            }
+            body.push(
+                row(mirrored_order(
+                    is_rtl_locale(&state.texts.locale),
+                    vec![
+                        answer_button(
+                            "gui.approval.approve_turn",
+                            whcode_domain::approval::ApprovalAnswer::ApproveTurn,
+                        )
+                        .into(),
+                        answer_button(
+                            "gui.approval.approve_once",
+                            whcode_domain::approval::ApprovalAnswer::Approve,
+                        )
+                        .into(),
+                        answer_button(
+                            "gui.approval.remember",
+                            whcode_domain::approval::ApprovalAnswer::ApproveRemember,
+                        )
+                        .into(),
+                        answer_button(
+                            "gui.approval.reject",
+                            whcode_domain::approval::ApprovalAnswer::RejectRemember,
+                        )
+                        .into(),
+                    ],
+                ))
+                .spacing(SPF_2)
+                .into(),
+            );
+        }
     }
     if let Some(status) = state.approval_status.as_deref() {
         body.push(rich_line(status, false, FONT_SM));

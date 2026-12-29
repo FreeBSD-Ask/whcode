@@ -1127,6 +1127,9 @@ msgstr "اجازتیں: نامعلوم"
 msgid "gui.permission.yolo"
 msgstr "اجازتیں: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "پلان منظوری کی حد"
+
 msgid "gui.plan.busy"
 msgstr "چلتے ٹرن کے دوران پلان موڈ تبدیل نہیں کیا جا سکتا"
 

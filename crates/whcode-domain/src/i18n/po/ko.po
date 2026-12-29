@@ -1127,6 +1127,9 @@ msgstr "권한: 알 수 없음"
 msgid "gui.permission.yolo"
 msgstr "권한: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "계획 승인 경계"
+
 msgid "gui.plan.busy"
 msgstr "실행 중에는 계획 모드를 전환할 수 없습니다"
 

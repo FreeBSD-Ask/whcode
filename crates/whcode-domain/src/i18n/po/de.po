@@ -1127,6 +1127,9 @@ msgstr "Berechtigungen: unbekannt"
 msgid "gui.permission.yolo"
 msgstr "Berechtigungen: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "Genehmigungsgrenze für den Plan"
+
 msgid "gui.plan.busy"
 msgstr "Der Planmodus kann während der Ausführung nicht umgeschaltet werden"
 

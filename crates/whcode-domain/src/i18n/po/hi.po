@@ -1127,6 +1127,9 @@ msgstr "अनुमतियाँ: अज्ञात"
 msgid "gui.permission.yolo"
 msgstr "अनुमतियाँ: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "योजना स्वीकृति सीमा"
+
 msgid "gui.plan.busy"
 msgstr "चल रहे टर्न के दौरान प्लान मोड नहीं बदला जा सकता"
 

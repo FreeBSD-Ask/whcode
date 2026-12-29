@@ -1127,6 +1127,9 @@ msgstr "অনুমতি: অজানা"
 msgid "gui.permission.yolo"
 msgstr "অনুমতি: yolo"
 
+msgid "gui.plan.boundary.title"
+msgstr "পরিকল্পনা অনুমোদন সীমা"
+
 msgid "gui.plan.busy"
 msgstr "চলমান টার্নে প্ল্যান মোড বদলানো যাবে না"
 
