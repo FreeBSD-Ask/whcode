@@ -27,3 +27,12 @@
 
 - 在 `deny.toml` 维持 `ignore = []`；lru 例外说明已登记。
 - 每次 `cargo update` 后复跑 `cargo audit` 并更新本 ADR 状态。
+
+## 5. 已知限制与失效条件
+
+- **已知限制**：本评估基于 2026-12-30 的 `cargo audit` 6 条 informational 与 `cargo deny check` 四项 ok；`lru 0.16.4` 的 unsound 结论未在 Windows 验收路径上实测触发（该依赖未进入解析图）；所列 unmaintained 项当时均无上游修复版本。
+- **复审触发（绑定命令 + 判定规则，ADR-046）**：
+  1. `cargo audit --deny yanked` 退出码非 0，或 `cargo deny check` 任一子项非 ok → 立即复审本 ADR 并阻断发布；
+  2. `cargo tree --locked --target x86_64-pc-windows-gnullvm -i lru@0.16.4` 输出非空，或 `whcode-gui` 启用 `wgpu` 特性 → 必须先升级至 `lru >= 0.18.2`（或替换 `iced`／`cryoglyph`）并复跑全量门禁，在此之前不得启用；
+  3. `whcode-xtask adr-limits` 或 `whcode-xtask coherence --phase pre` 任一失败 → 视为本 ADR 条款失效，按 ADR-046 修订；
+  4. `cargo update` 改变 `Cargo.lock` 中上表任一 crate 版本 → 当次复跑 `cargo audit` 并更新本 ADR 状态表。
