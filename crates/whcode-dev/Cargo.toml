@@ -51,7 +51,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std", "
 serde_json = { version = "1", optional = true }
 # GUI 外探针（`whcode-xtask gui-probe`，迁移自 gui-probe.py，ADR-130）：
 # xcap 截窗、enigo 全局按键、image 像素统计、sysinfo 空闲资源，均安全 API。
-xcap = { version = "0.10.1", optional = true }
+xcap = { version = "0.11.0", optional = true }
 enigo = { version = "0.6.1", optional = true }
 
 [features]
