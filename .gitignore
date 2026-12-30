@@ -16,6 +16,8 @@
 !/artifacts/install-verify-windows-amd64.txt
 # 构建体积证据（2026-12-01，ADR-109／FR-829／Check 530）。
 !/artifacts/build-cache-2026-12-01.txt
+# 供应链安全修复验证证据（2026-12-30，RUSTSEC-2026-0740／0741；Cargo.toml／deny.toml 引用）。
+!/artifacts/supply-chain-verify-2026-12-30.txt
 # clean-run 记录按 2026-12-08 用户决定不入库（仅本机保留，不随仓库版本化）。
 # 源码零上游产品名字面量证据（2026-12-05，G5-06／T457）。
 !/artifacts/source-no-legacy-brand-2026-12-05.md

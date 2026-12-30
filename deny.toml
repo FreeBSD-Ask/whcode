@@ -14,11 +14,15 @@ feature-depth = 1
 
 [advisories]
 yanked = "deny"
-# 无已知未处理 advisory 时保持 deny；新增 advisory 由 Dependabot security update 触发。
-# 2026-12-30 审计 P1：cargo-deny（all-features=false）不覆盖 GUI 的 iced→cryoglyph→lru 传递链，
-# 该 advisory 由 cargo-audit（全 lockfile）检出；权威扫描器为 cargo-audit，CI 门禁应追加该步骤。
-# RUSTSEC-2026-0253（lru 0.16.4）风险接受记录见 artifacts/audit-report-2026-12-30.md §9；
-# 缓解为升级 iced 至提供 lru>=0.18.2 的版本（需网络 + ADR），移除前先在 cargo-audit 清零。
+# 无已知未处理 advisory 时 ignore 保持空列表（不静默压制任何告警）。
+# 2026-12-30 安全修复（RUSTSEC-2026-0740／0741）：锁文件 zbus 5.19.1→5.19.2、6.6.0→6.11.0，
+# zvariant 5.15.1→5.15.2（由 zbus 5.19.2 的 ^5.15.2 约束联动）；cargo deny check 四项全过。
+# 说明：cargo deny 只检查可达依赖图；cargo audit 另按全 lockfile 扫描，CI supply-chain 两步都跑。
+# lru 0.16.4（RUSTSEC-2026-0253，informational=unsound，非 vulnerability）仅作为可选依赖
+# 出现在 Cargo.lock：iced_wgpu→cryoglyph 0.1.0（要求 lru ^0.16）未被 whcode-gui 启用
+# （default-features=false，tiny-skia 软件光栅），cargo tree --target x86_64-pc-windows-gnullvm
+# 不含 lru 0.16.4／cryoglyph；ratatui-core 使用的 lru 0.18.5 已是修复版；
+# 复审触发：iced 或 cryoglyph 发布支持 lru>=0.18.2 的版本（或启用 wgpu 特性）时立即复核。
 ignore = []
 
 [bans]

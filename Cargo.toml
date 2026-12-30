@@ -87,7 +87,8 @@ debug = "line-tables-only"
 [profile.release]
 strip = "symbols"
 
-# 2026-12-30 审计 P1：lru 0.16.4（RUSTSEC-2026-0253）经 iced 0.14.0 → cryoglyph 0.1.0 进入 GUI；
-# 上游 iced 0.14.0 为最新，无 patched 版本；cargo patch 无法覆盖同 registry 源的版本，
-# 且 cryoglyph 锁定 lru 0.16.x。风险接受已记录（deny.toml + artifacts/audit-report），
-# 缓解：iced 发布支持 lru>=0.18.2 的版本后升级。
+# 2026-12-30 供应链修复：zbus 5.19.1→5.19.2、6.6.0→6.11.0 与 zvariant 5.15.1→5.15.2
+# （RUSTSEC-2026-0740／0741）；验证记录见 artifacts/supply-chain-verify-2026-12-30.txt。
+# 残余 informational 提示：lru 0.16.4（RUSTSEC-2026-0253，unsound）只经未启用的
+# iced_wgpu→cryoglyph 0.1.0 可选链进入 Cargo.lock，不参与 Windows 构建（cargo tree 实测不含）；
+# ratatui-core 使用的 lru 0.18.5 已修复。复审触发：iced／cryoglyph 支持 lru>=0.18.2 时升级。

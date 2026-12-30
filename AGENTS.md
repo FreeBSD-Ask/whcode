@@ -216,7 +216,7 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache prune [--ap
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python   # CI 工作流 Python 执行路径防复活
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-llvm-only   # Windows 构建链 LLVM 原生铁律（ADR-141；禁 GNU 与 msvc 工具链通道）
-cargo audit                                                                # 依赖 advisory 扫描（全 lockfile；权威扫描器；CI supply-chain 步骤应追加）
+cargo audit                                                                # 依赖 advisory 扫描（全 lockfile；权威扫描器；CI supply-chain 已执行）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- frontend-budget [--selftest]   # 前端 JS／CSS／DOM 预算与禁用面（FR-618）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- tui-smoke [--exe <路径>] [--json <路径>]   # TUI 三项可自动化冒烟（V-003，人工四项显式登记）
 cargo run --locked --quiet --features web-smoke -p whcode-dev --bin whcode-xtask -- web-smoke [--exe <路径>] [--json <路径>]   # 回环 TLS 三项冒烟（FR-603／ADR-116；特性默认关闭）

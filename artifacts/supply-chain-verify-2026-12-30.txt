@@ -1,0 +1,219 @@
+WHCode supply-chain fix verification evidence
+Date (UTC): 2026-12-30T08:43:38Z
+Scope: Cargo.lock zbus/zvariant security upgrade (RUSTSEC-2026-0740/0741), CI cargo-audit gate, comment cleanup
+Toolchain: rustc 1.101.0 (x86_64-pc-windows-gnullvm); llvm-mingw 20261215-ucrt-x86_64 (SHA256 verified)
+cargo-deny: 0.22.2; cargo-audit: 0.23.0; advisory-db: official main snapshot downloaded 2026-12-30 (offline --no-fetch due local git transport reset)
+
+=== cargo deny check ===
+$ cargo-deny check
+advisories ok, bans ok, licenses ok, sources ok
+Exit code: 0
+
+=== cargo audit (offline official db, deny yanked) ===
+$ E:\WHCode\local\cargo-audit-root\bin\cargo-audit.exe audit --db E:\WHCode\local\advisory-db --no-fetch --deny yanked
+Version:   5.15.1
+Warning:   unmaintained
+Title:     `zvariant_derive` is unmaintained
+Date:      2026-10-16
+ID:        RUSTSEC-2026-0372
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0372
+Solution:  No fixed upgrade is available!
+
+Crate:     lru
+Version:   0.16.4
+Warning:   unsound
+Title:     Potential use-after-free due to lack of panic safety in `LruCache::pop()`
+Date:      2026-05-12
+ID:        RUSTSEC-2026-0253
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0253
+Solution:  Upgrade to >=0.18.2 (patched)
+
+      Loaded 1711 security advisories (from E:\WHCode\local\advisory-db)
+    Scanning Cargo.lock for vulnerabilities (880 crate dependencies)
+warning: 6 allowed warnings found
+Exit code: 0
+
+=== cargo check --locked platform (windows gnullvm) ===
+$ cargo check --locked -p whcode-platform --target x86_64-pc-windows-gnullvm
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+Exit code: 0
+
+=== cargo check --locked platform (linux gnu, zbus chain) ===
+$ cargo check --locked -p whcode-platform --target x86_64-unknown-linux-gnu
+warning: unused import: `create_private_file`
+  --> crates\whcode-platform\src\credentials.rs:17:39
+   |
+17 | use crate::host::{create_private_dir, create_private_file};
+   |                                       ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `HKCU_FONTS_KEY_FULL` is never used
+  --> crates\whcode-platform\src\fonts.rs:18:7
+   |
+18 | const HKCU_FONTS_KEY_FULL: &str = concat!(
+   |       ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `whcode-platform` (lib) generated 2 warnings (run `cargo fix --lib -p whcode-platform` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+Exit code: 0
+
+=== RUSTDOCFLAGS=-D warnings cargo doc --locked --workspace --no-deps ===
+$ cargo doc --locked --workspace --no-deps
+    Checking whcode-app v0.1.1 (E:\WHCode\crates\whcode-app)
+ Documenting whcode-app v0.1.1 (E:\WHCode\crates\whcode-app)
+    Checking whcode-ssh v0.1.1 (E:\WHCode\crates\whcode-ssh)
+    Checking whcode-cui v0.1.1 (E:\WHCode\crates\whcode-cui)
+    Checking whcode-web v0.1.1 (E:\WHCode\crates\whcode-web)
+    Checking whcode-tui v0.1.1 (E:\WHCode\crates\whcode-tui)
+    Checking whcode-gui v0.1.1 (E:\WHCode\crates\whcode-gui)
+ Documenting whcode-cui v0.1.1 (E:\WHCode\crates\whcode-cui)
+ Documenting whcode-ssh v0.1.1 (E:\WHCode\crates\whcode-ssh)
+ Documenting whcode-tui v0.1.1 (E:\WHCode\crates\whcode-tui)
+ Documenting whcode-gui v0.1.1 (E:\WHCode\crates\whcode-gui)
+ Documenting whcode-web v0.1.1 (E:\WHCode\crates\whcode-web)
+ Documenting whcode-bin v0.1.1 (E:\WHCode\crates\whcode-bin)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 35.06s
+   Generated E:\WHCode\target\doc\whcode_app\index.html and 21 other files
+Exit code: 0
+
+=== whcode-xtask eol ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- eol
+跟踪文件总数：1539（跳过二进制 141）
+CRLF 违规：0
+BOM 违规：0
+Exit code: 0
+
+=== whcode-xtask docs-style ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- docs-style
+文档文风：无违规
+Exit code: 0
+
+=== whcode-xtask workflows ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
+工作流语义门禁通过（job 级 if 未使用 matrix；均声明顶层 permissions）
+Exit code: 0
+
+=== whcode-xtask check-actions ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-actions
+CI action 版本门禁通过（离线 SHA 比对；清单复核日期 2026-12-26）
+Exit code: 0
+
+=== whcode-xtask toolchain-no-python ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python
+Python 执行与安装门禁通过：无迁移缺口登记，工作流中无 Python 执行，未安装 Python
+Exit code: 0
+
+=== whcode-xtask toolchain-llvm-only ===
+$ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-llvm-only
+LLVM 原生工具链门禁通过：Windows 构建链无 msvc 工具链通道与 GNU 构建工具（BSD 证据通道 2 项豁免）
+Exit code: 0
+
+=== cargo test --locked -p whcode-tests --test layout --test layering ===
+$ cargo test --locked -p whcode-tests --test layout --test layering
+
+running 6 tests
+test domain_has_no_internal_dependencies ... ok
+test every_workspace_member_crate_exists ... ok
+test frontends_do_not_depend_on_store ... ok
+test frontends_do_not_depend_on_each_other ... ok
+test crates_forbid_unsafe_code_via_workspace_lints ... ok
+test platform_cfg_is_confined_to_platform_crate ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 6 tests
+test specs_follow_change_id_naming ... ok
+test tests_dir_uses_six_categories ... ok
+test docs_dir_uses_registered_kinds ... ok
+test top_level_entries_follow_layout ... ok
+test local_dirs_do_not_host_commitable_sources ... ok
+test crates_follow_naming_convention ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling whcode-domain v0.1.1 (E:\WHCode\crates\whcode-domain)
+   Compiling whcode-tests v0.1.1 (E:\WHCode\tests)
+   Compiling whcode-platform v0.1.1 (E:\WHCode\crates\whcode-platform)
+   Compiling whcode-speckit v0.1.1 (E:\WHCode\crates\whcode-speckit)
+   Compiling whcode-llm v0.1.1 (E:\WHCode\crates\whcode-llm)
+   Compiling whcode-tools v0.1.1 (E:\WHCode\crates\whcode-tools)
+   Compiling whcode-runtime v0.1.1 (E:\WHCode\crates\whcode-runtime)
+   Compiling whcode-store v0.1.1 (E:\WHCode\crates\whcode-store)
+   Compiling whcode-mcp v0.1.1 (E:\WHCode\crates\whcode-mcp)
+   Compiling whcode-app v0.1.1 (E:\WHCode\crates\whcode-app)
+   Compiling whcode-cui v0.1.1 (E:\WHCode\crates\whcode-cui)
+   Compiling whcode-web v0.1.1 (E:\WHCode\crates\whcode-web)
+   Compiling whcode-gui v0.1.1 (E:\WHCode\crates\whcode-gui)
+   Compiling whcode-tui v0.1.1 (E:\WHCode\crates\whcode-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.05s
+     Running contract\test_layering.rs (target\debug\build\whcode-tests/72145e3812380749\out\layering-72145e3812380749.exe)
+     Running contract\test_layout.rs (target\debug\build\whcode-tests/5bd663cc62fe2b9c\out\layout-5bd663cc62fe2b9c.exe)
+Exit code: 0
+
+=== cargo test --locked -p whcode-platform ===
+$ cargo test --locked -p whcode-platform
+test window::tests::profile_classifies_build_thresholds ... ok
+test window::tests::style_matches_platform ... ok
+test process::tests::configure_child_window_spawn_keeps_piped_output ... ok
+test process::tests::process_exists_probes_current_process ... ok
+test window::tests::profile_is_stable_across_calls ... ok
+test resources::tests::rss_probe_reads_current_process_and_rejects_missing_pid ... ok
+test paths::tests::lenient_canonicalize_resolves_existing_and_keeps_missing_tail ... ok
+test host::tests::restrict_private_file_reports_missing_path ... ok
+test host::tests::restrict_private_file_sets_mode_on_unix_and_is_noop_on_windows ... ok
+test host::tests::create_private_file_applies_mode_at_creation_on_unix ... ok
+test credentials::tests::file_secret_roundtrip_and_limits ... ok
+test host::tests::create_private_dir_is_idempotent ... ok
+test process::tests::configured_child_is_terminable_and_leaves_no_residue ... ok
+test resources::tests::process_stats_reads_current_process_and_rejects_missing_pid ... ok
+test term::tests::is_window_minimized_does_not_panic_and_returns_valid ... ok
+test process::tests::terminate_tree_is_idempotent_when_target_already_gone ... ok
+test process::tests::child_pids_lists_spawned_child_and_lifecycle_is_observable ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling whcode-domain v0.1.1 (E:\WHCode\crates\whcode-domain)
+   Compiling whcode-platform v0.1.1 (E:\WHCode\crates\whcode-platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.29s
+     Running unittests src\lib.rs (target\debug\build\whcode-platform/4b8a29fdc081ee60\out\whcode_platform-4b8a29fdc081ee60.exe)
+   Doc-tests whcode_platform
+Exit code: 0
+
+=== cargo test --locked -p whcode-dev --bin whcode-xtask ===
+$ cargo test --locked -p whcode-dev --bin whcode-xtask
+test ui_matrix::tests::replace_block_keeps_surrounding_text ... ok
+test ui_matrix::tests::toml_string_escapes_quotes_and_backslashes ... ok
+test workflows::tests::matrix_in_job_if_fails ... ok
+test workflows::tests::matrix_in_step_if_is_allowed ... ok
+test workflows::tests::missing_permissions_fails ... ok
+test arch_check::tests::gate_enforces_module_layers_and_completeness ... ok
+test check_release::tests::write_then_tag_round_trip_passes_four_way_consistency ... ok
+test check_actions::tests::floating_reference_fails ... ok
+test check_release::tests::find_packages_requires_unique_platform_across_all ... ok
+test arch_check::tests::gate_flags_public_method_overflow_and_accepts_exception ... ok
+test check_actions::tests::comment_version_mismatch_fails ... ok
+test check_actions::tests::valid_pinned_reference_passes ... ok
+test check_release::tests::find_packages_filters_by_arch ... ok
+test arch_check::tests::gate_flags_stale_exception ... ok
+test check_release::tests::tar_detection_accepts_gzip_empty_and_rejects_noise ... ok
+test check_release::tests::validate_archive_rejects_empty_and_corrupt ... ok
+test check_release::tests::tag_mode_fails_on_version_mismatch_and_missing_record ... ok
+test check_release::tests::sha256_file_reads_whole_stream_in_blocks ... ok
+test child::tests::large_child_output_does_not_deadlock ... ok
+
+test result: ok. 177 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+   Compiling whcode-dev v0.1.1 (E:\WHCode\crates\whcode-dev)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.87s
+     Running unittests src\bin\xtask.rs (target\debug\build\whcode-dev/15df02b18c40f883\out\whcode_xtask-15df02b18c40f883.exe)
+Exit code: 0
+

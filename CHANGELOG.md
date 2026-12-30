@@ -13,6 +13,19 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **供应链安全修复：zbus／zvariant advisory 清零（RUSTSEC-2026-0740／0741，2026-12-30）**：
+  - `Cargo.lock` 精确升级：`zbus 5.19.1→5.19.2`、`zbus 6.6.0→6.11.0`、`zvariant 5.15.1→5.15.2`
+    （`zbus 5.19.2` 的 `zvariant ^5.15.2` 约束联动），连带 `zbus_macros`、`zbus_utils`、
+    `zvariant_utils`、`zocket`、`zruntime` 补丁/匹配升级；无 `ignore` 条目、无新增依赖版本重复；
+  - CI `platform-verification` 的 `supply-chain` 作业新增固定版本 `cargo-audit 0.23.0`
+    全锁文件扫描（`cargo audit --deny yanked`），与既有 `cargo deny check` 互补：前者覆盖
+    含未启用可选依赖的全 `Cargo.lock`，后者以空 `ignore` 证明 `lru 0.16.4` 等仅存在于
+    未启用可选链、不进入解析图；
+  - 修正 `deny.toml`／`Cargo.toml` 中指向不存在文件 `artifacts/audit-report-2026-12-30.md`
+    的风险接受引用；验证证据落 `artifacts/supply-chain-verify-2026-12-30.txt`。
+
 ### 变更
 
 - **并发上限与编排徽标与 Web 上限可配（z.F.028／FR-826，2026-12-30）**：

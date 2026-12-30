@@ -1449,8 +1449,14 @@ jobs:
       - name: 安装 cargo-deny（固定版本 0.22.2）
         run: cargo install --locked cargo-deny --version 0.22.2
 
+      - name: 安装 cargo-audit（固定版本 0.23.0；全 lockfile 扫描器）
+        run: cargo install --locked cargo-audit --version 0.23.0
+
       - name: 依赖供应链门禁（cargo-deny：advisory／license／bans／sources）
         run: cargo deny check
+
+      - name: 全锁文件 advisory 扫描（cargo-audit；漏洞与 yanked 零容忍）
+        run: cargo audit --deny yanked
 
       - name: rustdoc 断链门禁（-D warnings）
         run: RUSTDOCFLAGS='-D warnings' cargo doc --locked --workspace --no-deps
