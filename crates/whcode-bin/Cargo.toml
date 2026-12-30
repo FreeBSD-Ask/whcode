@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
+repository.workspace = true
 
 # 对外二进制名固定为 `whcode`（package 名仅为仓库内部命名，§6.2）。
 [[bin]]
@@ -54,6 +55,7 @@ duckdb = { version = "=1.20001.0", default-features = false }
 # 测试用服务端证书生成（ring 后端，与 `whcode-app` 一致；不得拉入 aws-lc-rs）。
 # 仅测试需要，生产路径不生成证书（生成属 `whcode-app::cert`，ADR-040 决策 3）。
 rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
 
 [features]
 default = ["http"]

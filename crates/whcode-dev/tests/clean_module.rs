@@ -196,8 +196,9 @@ fn dir_size_and_release_bytes() {
     std::fs::write(target.join("debug/b"), vec![b'y'; 24]).expect("写");
     // dir_size 递归求和 = 1024。
     assert_eq!(clean::dir_size(&target), 1024);
-    // scan_target 释放量（release 量计算）一致。
-    let items = clean::scan_target(&root);
+    // scan_target_with_protected 释放量（release 量计算）一致；无受保护可执行文件时为 0。
+    let (items, protected) = clean::scan_target_with_protected(&root, None);
+    assert_eq!(protected, 0);
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].bytes, 1024);
     assert_eq!(items[0].scope, "target");

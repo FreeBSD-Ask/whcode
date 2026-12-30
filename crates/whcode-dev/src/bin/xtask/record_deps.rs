@@ -23,13 +23,7 @@ use std::process::{Command, Stdio};
 use crate::json::parse as parse_json;
 use crate::paths::safe_path;
 
-// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(
-    clippy::duplicate_mod,
-    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
-)]
-#[path = "../../util.rs"]
-mod util;
+use whcode_dev::util;
 
 /// 未取得证据的固定前缀（与 Python `NO_EVIDENCE` 同形；末位 `>` 表示未闭合）。
 const NO_EVIDENCE: &str = "<未取得证据";

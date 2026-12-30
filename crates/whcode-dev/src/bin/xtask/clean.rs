@@ -1,13 +1,22 @@
-//! `clean` 子命令：临时文件、中间产物与垃圾文件清理（T158／FR-828／ADR-107）。
+//! `clean` 子命令：临时文件、中间产物、缓存与垃圾文件清理（T158／FR-828／FR-853／ADR-147）。
 //!
-//! 本模块是 `.github/scripts/clean.py` 的 Rust 迁移，逐项对齐其常量、各 scope 的
-//! 扫描／删除逻辑、git 跟踪豁免、Windows junction／reparse 判定、活跃构建进程保护、
-//! 最近 30 分钟活跃临时目录保护、释放量统计与 `--record` 证据落盘。参数、文案与
-//! 退出码（0 成功含 dry-run、1 有删除失败、2 参数错误）与 Python 版保持一致。
+//! 2026-12-30 统一重构（ADR-147）：以配置驱动方式覆盖 `target`／`temp`／`stray`／
+//! `script`（别名 `local`）／`cache`／`download`／`toolchain`／`all`；旧 `--scope` 取值、
+//! `--apply`／`--record`／`--verbose` 与退出码（0 成功含 dry-run、1 有删除失败或活跃构建
+//! 拒绝、2 参数错误）保持兼容。新增选项：`--json`、`--cache-dir`、`--policy-file`、
+//! `--max-age-days`、`--ignore-active`。
 //!
-//! 理论依据（与 Python 版同）：构建可再现性、源码—产物分离、白名单优于黑名单、
-//! 不可逆操作门禁（默认 dry-run）、证据留痕。安全 API 判定链接（`FileTypeExt`＋
-//! `MetadataExt::file_attributes`），全程 `unsafe_code = "forbid"` 合规。
+//! 关键治理点：
+//! - 活跃构建保护只把正在编译的 `rustc.exe`／`rustdoc.exe`／`cargo-clippy.exe`／
+//!   `clippy-driver.exe` 视为阻塞进程；`cargo run` 的父 `cargo.exe` 不再误触发自锁。
+//! - `target` 采用子项级扫描：包含运行中可执行文件的路径逐层下钻，正在运行的可执行
+//!   文件本身计入“受保护跳过”，其余构建产物照常回收（不复制自身、不启动动态路径进程）。
+//! - `toolchain` 只回收非当前锁定版本（`whcode_dev::build_info::LLVM_MINGW_VERSION`）
+//!   的 llvm-mingw 目录与归档；当前版本与其缓存目录永不进入删除集。
+//! - `cache` 覆盖 Rust 真实缓存（`target/*/incremental` 仅在 `--scope cache` 单查时纳入，
+//!   避免与 `all` 的 `target` 子项重复计数）并保留历史 `__pycache__` 兜底；`--policy-file`
+//!   可用行式规则覆盖保留项与额外删除模式、临时前缀。
+//! - 全程安全 API（`is_symlink` 判定链接），零 `unsafe`（`unsafe_code = "forbid"`）。
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -17,8 +26,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// 系统 TEMP 下本项目的测试残留前缀（与 crates/tests 里的临时目录命名对应）。
 const TEMP_PREFIXES: &[&str] = &["whcode-", "wt-probe-"];
 
-/// 系统 TEMP 下匹配前缀但不得清理的长期对象（与 `local/` 的 SCRIPT_KEEP_ALWAYS 同口径）。
-/// `whcode-toolcache` 是 llvm-mingw 工具链：删除即无法重建，后续所有 cargo 均会失去链接器。
+/// 系统 TEMP 下匹配前缀但 `temp` scope 不整目录清理的长期对象。
+///
+/// `whcode-toolcache` 是 llvm-mingw 工具链缓存目录：整目录删除会连带当前锁定版本，
+/// 因此 `temp` 跳过它；其中旧版本由 `toolchain` scope 按版本（保留当前锁定版本）选择性回收。
 const TEMP_KEEP_ALWAYS: &[&str] = &["whcode-toolcache"];
 
 /// 仓库内垃圾文件模式（stray）。git 跟踪文件恒不清理。
@@ -85,6 +96,7 @@ const SCRIPT_KEEP_ALWAYS: &[&str] = &[
 const DOWNLOAD_DELETE_PATTERNS: &[&str] = &[
     "duckdb-cli-*",
     "release-*",
+    "build-release-*",
     "ci-*",
     "audit*",
     "*.tar.gz",
@@ -109,23 +121,45 @@ const CACHE_EXEMPT_DIRS: &[&str] = &[".git", "target", "vendor", "node_modules"]
 /// 活跃保护：最近 N 秒修改过的对象视为“可能正在使用”，跳过。
 const ACTIVE_WINDOW_SECONDS: u64 = 30 * 60;
 
-/// target 清理前检查的构建进程名（存在即拒绝执行，避免炸掉活跃构建）。
-const BUILD_PROCESS_NAMES: &[&str] = &["cargo.exe", "rustc.exe", "rustdoc.exe", "cargo-clippy.exe"];
+/// target 清理前检查的活跃编译进程名（存在即拒绝执行，避免破坏正在进行的编译）。
+///
+/// 只列真正执行编译／文档生成的进程；`cargo.exe` 是启动器，经 `cargo run` 调用本工具时
+/// 必然存在，作为阻塞条件会造成文档命令 100% 自锁（ADR-147 修复）。
+const BUILD_PROCESS_NAMES: &[&str] = &[
+    "rustc.exe",
+    "rustdoc.exe",
+    "cargo-clippy.exe",
+    "clippy-driver.exe",
+];
 
-/// `--scope` 合法取值（含 Python 版接受的别名 `local`，等价于 `script`）。
+/// `--scope` 合法取值（保留别名 `local` 等价于 `script`；2026-12-30 新增 `toolchain`）。
 const VALID_SCOPES: &[&str] = &[
-    "target", "temp", "stray", "script", "local", "cache", "download", "all",
+    "target",
+    "temp",
+    "stray",
+    "script",
+    "local",
+    "cache",
+    "download",
+    "toolchain",
+    "all",
 ];
 
 /// 解析后的 CLI 参数。
+#[derive(Debug)]
 pub struct CleanArgs {
     pub scope: String,
     pub apply: bool,
     pub record: bool,
     pub verbose: bool,
+    pub json: bool,
+    pub ignore_active: bool,
+    pub cache_dir: Option<String>,
+    pub policy_file: Option<String>,
+    pub max_age_days: Option<u64>,
 }
 
-/// 一个清理对象（与 Python 版 items 列表的元素对应；`regenerate` 文案不影响可观测输出，故省略）。
+/// 一个清理对象（`scope` 为分组名，`path` 为展示路径，`bytes` 为递归字节数）。
 pub struct Item {
     pub scope: &'static str,
     pub path: String,
@@ -138,7 +172,58 @@ type FailureEntry = (String, String, u64);
 /// 阻塞条目（路径、错误文案、字节、阻塞原因）。
 type BlockedEntry = (String, String, u64, String);
 
-/// `whcode-xtask clean` 入口。参数与 Python `clean.py` 一致；返回退出码（0／1／2）。
+/// 策略文件覆盖项（`--policy-file`；每行 `keep <glob>`／`delete-local <glob>`／
+/// `delete-download <glob>`／`temp-prefix <前缀>`，`#` 注释与空行忽略）。
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PolicyOverrides {
+    pub keep: Vec<String>,
+    pub delete_local: Vec<String>,
+    pub delete_download: Vec<String>,
+    pub temp_prefixes: Vec<String>,
+}
+
+/// 解析策略文件文本（纯函数，便于单测）。
+///
+/// # Errors
+///
+/// 行缺少模式值、模式值为空或指令未知时返回带行号的错误文本。
+pub fn parse_policy(text: &str) -> Result<PolicyOverrides, String> {
+    let mut overrides = PolicyOverrides::default();
+    for (index, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((kind, pattern)) = line.split_once(char::is_whitespace) else {
+            return Err(format!("第 {} 行缺少模式值：{line}", index + 1));
+        };
+        let pattern = pattern.trim();
+        if pattern.is_empty() {
+            return Err(format!("第 {} 行模式值为空", index + 1));
+        }
+        match kind {
+            "keep" => overrides.keep.push(pattern.to_string()),
+            "delete-local" => overrides.delete_local.push(pattern.to_string()),
+            "delete-download" => overrides.delete_download.push(pattern.to_string()),
+            "temp-prefix" => overrides.temp_prefixes.push(pattern.to_string()),
+            other => return Err(format!("第 {} 行未知指令：{other}", index + 1)),
+        }
+    }
+    Ok(overrides)
+}
+
+/// 参数用法（错误提示与文档共用同一文本）。
+fn usage_text() -> &'static str {
+    "用法：whcode-xtask clean --scope <target|temp|stray|script|local|cache|download|toolchain|all> [--apply] [--record] [--verbose] [--json] [--cache-dir <目录>] [--policy-file <文件>] [--max-age-days <天数>] [--ignore-active]"
+}
+
+/// 当前运行的可执行文件路径（规范化失败时为原始路径）。
+fn current_exe_path() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(std::fs::canonicalize(&exe).unwrap_or(exe))
+}
+
+/// `whcode-xtask clean` 入口。退出码：0 成功（含 dry-run）、1 有删除失败或活跃构建拒绝、2 参数错误。
 ///
 /// # Errors
 ///
@@ -147,24 +232,55 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
     let cfg = match parse_args(args) {
         Ok(cfg) => cfg,
         Err(message) => {
-            eprintln!("clean.py: error: {message}");
-            eprintln!(
-                "用法：clean.py --scope <target|temp|stray|script|local|cache|download|all> [--apply] [--record] [--verbose]"
-            );
+            eprintln!("whcode-xtask clean: error: {message}");
+            eprintln!("{}", usage_text());
             return Ok(2);
         }
     };
+    let overrides = match &cfg.policy_file {
+        Some(path) => match std::fs::read_to_string(path) {
+            Ok(text) => match parse_policy(&text) {
+                Ok(parsed) => parsed,
+                Err(message) => {
+                    eprintln!("whcode-xtask clean: 策略文件 {path} 错误：{message}");
+                    return Ok(2);
+                }
+            },
+            Err(err) => {
+                eprintln!("whcode-xtask clean: 无法读取策略文件 {path}：{err}");
+                return Ok(2);
+            }
+        },
+        None => PolicyOverrides::default(),
+    };
 
     let now = SystemTime::now();
+    let active_window = cfg
+        .max_age_days
+        .map(|days| days.saturating_mul(86_400))
+        .unwrap_or(ACTIVE_WINDOW_SECONDS);
     let scope = cfg.scope.as_str();
     let mut items: Vec<Item> = Vec::new();
     let mut skipped_active: u64 = 0;
+    let mut skipped_protected: u64 = 0;
+
+    let mut script_keep: Vec<&str> = SCRIPT_KEEP_ALWAYS.to_vec();
+    script_keep.extend(overrides.keep.iter().map(String::as_str));
+    let mut script_delete: Vec<&str> = SCRIPT_DELETE_PATTERNS.to_vec();
+    script_delete.extend(overrides.delete_local.iter().map(String::as_str));
+    let mut download_delete: Vec<&str> = DOWNLOAD_DELETE_PATTERNS.to_vec();
+    download_delete.extend(overrides.delete_download.iter().map(String::as_str));
+    let mut temp_prefixes: Vec<String> = TEMP_PREFIXES.iter().map(|s| (*s).to_string()).collect();
+    temp_prefixes.extend(overrides.temp_prefixes.iter().cloned());
 
     if scope == "target" || scope == "all" {
-        items.extend(scan_target(root));
+        let exe = current_exe_path();
+        let (found, protected) = scan_target_with_protected(root, exe.as_deref());
+        items.extend(found);
+        skipped_protected += protected;
     }
     if scope == "temp" || scope == "all" {
-        items.extend(scan_temp(root, now));
+        items.extend(scan_temp(root, now, active_window, &temp_prefixes));
     }
     if scope == "stray" || scope == "all" {
         items.extend(scan_stray(root));
@@ -174,15 +290,16 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
             root,
             "local",
             "script",
-            SCRIPT_DELETE_PATTERNS,
-            SCRIPT_KEEP_ALWAYS,
+            &script_delete,
+            &script_keep,
             now,
+            active_window,
         );
         items.extend(found);
         skipped_active += skipped;
     }
     if scope == "cache" || scope == "all" {
-        let (found, skipped) = scan_cache(root, now);
+        let (found, skipped) = scan_cache(root, now, active_window, scope == "cache");
         items.extend(found);
         skipped_active += skipped;
     }
@@ -191,16 +308,28 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
             root,
             "local",
             "download",
-            DOWNLOAD_DELETE_PATTERNS,
+            &download_delete,
             DOWNLOAD_KEEP_ALWAYS,
             now,
+            active_window,
+        );
+        items.extend(found);
+        skipped_active += skipped;
+    }
+    if scope == "toolchain" || scope == "all" {
+        let (found, skipped) = scan_toolchain(
+            root,
+            cfg.cache_dir.as_deref(),
+            now,
+            active_window,
+            &overrides.keep,
         );
         items.extend(found);
         skipped_active += skipped;
     }
 
-    // 不可逆操作门禁：target 清理前复核活跃构建进程，存在即拒绝（退出码 1）。
-    if cfg.apply && (scope == "target" || scope == "all") {
+    // 不可逆操作门禁：target 清理前复核活跃编译进程（见 BUILD_PROCESS_NAMES 说明）。
+    if cfg.apply && (scope == "target" || scope == "all") && !cfg.ignore_active {
         let running = build_processes_running();
         if !running.is_empty() {
             let listed = running
@@ -208,52 +337,78 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
                 .map(|name| format!("'{name}'"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            eprintln!("拒绝执行：检测到活跃构建进程 [{listed}]，请等待其结束后重试");
+            eprintln!(
+                "whcode-xtask clean 拒绝执行：检测到活跃编译进程 [{listed}]，请等待其结束，或确认无编译依赖后加 --ignore-active"
+            );
             return Ok(1);
         }
     }
 
     let total_bytes: u64 = items.iter().map(|item| item.bytes).sum();
     let mode = if cfg.apply { "APPLY" } else { "DRY-RUN" };
-    let gib = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-    let mut header = format!(
-        "[{mode}] scope={scope} 对象 {} 个，合计 {gib:.2} GiB",
-        items.len()
-    );
-    if skipped_active > 0 {
-        header.push_str(&format!("（活跃保护跳过 {skipped_active} 个）"));
-    }
-    println!("{header}");
-
-    // 按固定顺序分组；默认每类只列前 10 大，--verbose 列全部。
-    let mut by_scope: BTreeMap<&str, Vec<&Item>> = BTreeMap::new();
-    for item in &items {
-        by_scope.entry(item.scope).or_default().push(item);
-    }
-    for scope_name in ["target", "temp", "stray", "script", "cache", "download"] {
-        let Some(entries) = by_scope.get(scope_name) else {
-            continue;
-        };
-        let scope_bytes: u64 = entries.iter().map(|entry| entry.bytes).sum();
-        let scope_gib = scope_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-        println!("  [{scope_name}] {} 个，{scope_gib:.2} GiB", entries.len());
-        let shown: Vec<&Item> = if cfg.verbose {
-            entries.clone()
-        } else {
-            let mut sorted = entries.clone();
-            sorted.sort_by_key(|item| std::cmp::Reverse(item.bytes));
-            sorted.truncate(10);
-            sorted
-        };
-        for item in &shown {
-            let mb = item.bytes as f64 / (1024.0 * 1024.0);
-            println!("    {mb:>10.1} MB  {}", item.path);
+    if !cfg.json {
+        let gib = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
+        let mut header = format!(
+            "[{mode}] scope={scope} 对象 {} 个，合计 {gib:.2} GiB",
+            items.len()
+        );
+        if skipped_active > 0 {
+            header.push_str(&format!("（活跃保护跳过 {skipped_active} 个）"));
         }
-        if shown.len() < entries.len() {
-            println!(
-                "    …另有 {} 个较小对象（--verbose 查看）",
-                entries.len() - shown.len()
-            );
+        if skipped_protected > 0 {
+            header.push_str(&format!(
+                "（运行中可执行文件保护跳过 {skipped_protected} 个）"
+            ));
+        }
+        println!("{header}");
+
+        // 按固定顺序分组并动态补齐其余 scope；默认每类只列前 10 大，--verbose 列全部。
+        let mut by_scope: BTreeMap<&str, Vec<&Item>> = BTreeMap::new();
+        for item in &items {
+            by_scope.entry(item.scope).or_default().push(item);
+        }
+        let mut ordered: Vec<&str> = [
+            "target",
+            "temp",
+            "stray",
+            "script",
+            "cache",
+            "download",
+            "toolchain",
+        ]
+        .into_iter()
+        .filter(|name| by_scope.contains_key(name))
+        .collect();
+        for name in by_scope.keys() {
+            if !ordered.contains(name) {
+                ordered.push(name);
+            }
+        }
+        for scope_name in ordered {
+            let Some(entries) = by_scope.get(scope_name) else {
+                continue;
+            };
+            let scope_bytes: u64 = entries.iter().map(|entry| entry.bytes).sum();
+            let scope_gib = scope_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
+            println!("  [{scope_name}] {} 个，{scope_gib:.2} GiB", entries.len());
+            let shown: Vec<&Item> = if cfg.verbose {
+                entries.clone()
+            } else {
+                let mut sorted = entries.clone();
+                sorted.sort_by_key(|item| std::cmp::Reverse(item.bytes));
+                sorted.truncate(10);
+                sorted
+            };
+            for item in &shown {
+                let mb = item.bytes as f64 / (1024.0 * 1024.0);
+                println!("    {mb:>10.1} MB  {}", item.path);
+            }
+            if shown.len() < entries.len() {
+                println!(
+                    "    …另有 {} 个较小对象（--verbose 查看）",
+                    entries.len() - shown.len()
+                );
+            }
         }
     }
 
@@ -262,28 +417,31 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
     if cfg.apply {
         let (apply_failures, apply_blocked) = apply_items(&items);
         let blocked_count = apply_blocked.len();
-        println!(
-            "已删除 {}/{} 个对象；失败 {}；阻塞 {}",
-            items.len() - apply_failures.len() - blocked_count,
-            items.len(),
-            apply_failures.len(),
-            blocked_count
-        );
-        for (path, error, _) in &apply_failures {
-            println!("  FAIL {path}：{error}");
-        }
-        for (path, error, _, _) in &apply_blocked {
-            println!("  BLOCKED {path}：{error}");
+        if !cfg.json {
+            println!(
+                "已删除 {}/{} 个对象；失败 {}；阻塞 {}；受保护跳过 {}",
+                items.len() - apply_failures.len() - blocked_count,
+                items.len(),
+                apply_failures.len(),
+                blocked_count,
+                skipped_protected
+            );
+            for (path, error, _) in &apply_failures {
+                println!("  FAIL {path}：{error}");
+            }
+            for (path, error, _, _) in &apply_blocked {
+                println!("  BLOCKED {path}：{error}");
+            }
         }
         failures = apply_failures;
         blocked = apply_blocked;
     }
 
+    let bytes_freed = total_bytes.saturating_sub(failures.iter().map(|entry| entry.2).sum::<u64>());
+
     if cfg.record {
         let stamp = format_stamp(&now);
         let date = format_iso_naive(&now);
-        let bytes_freed =
-            total_bytes.saturating_sub(failures.iter().map(|entry| entry.2).sum::<u64>());
         let report = RecordReport {
             date: &date,
             mode,
@@ -304,22 +462,64 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
         }
         std::fs::write(&out, render_record(&report))
             .map_err(|err| format!("写入证据失败 {}：{err}", out.display()))?;
-        println!("证据：{}", out.display());
+        if !cfg.json {
+            println!("证据：{}", out.display());
+        }
+    }
+
+    if cfg.json {
+        println!(
+            "{}",
+            render_clean_json(&CleanJsonReport {
+                mode,
+                scope,
+                items: &items,
+                skipped_active,
+                skipped_protected,
+                failures: &failures,
+                blocked: &blocked,
+                bytes_total: total_bytes,
+                bytes_freed,
+            })
+        );
     }
 
     Ok(if failures.is_empty() { 0 } else { 1 })
 }
 
-/// 解析命令行参数（支持 `--scope value`／`--scope=value` 与三个开关）。
+/// 取得选项值：行内 `--name=value` 或下一个参数。
+fn option_value(
+    args: &[String],
+    index: &mut usize,
+    inline: Option<String>,
+    what: &str,
+) -> Result<String, String> {
+    if let Some(value) = inline {
+        return Ok(value);
+    }
+    *index += 1;
+    args.get(*index)
+        .cloned()
+        .ok_or_else(|| format!("{what} 需要一个取值"))
+}
+
+/// 解析命令行参数（支持 `--scope value`／`--flag=value` 形式与全部兼容开关）。
 ///
 /// # Errors
 ///
 /// 未知参数、缺取值或非法 scope 取值时返回错误文本（上层据此以退出码 2 报告）。
 pub fn parse_args(args: &[String]) -> Result<CleanArgs, String> {
-    let mut scope = String::from("all");
-    let mut apply = false;
-    let mut record = false;
-    let mut verbose = false;
+    let mut cfg = CleanArgs {
+        scope: String::from("all"),
+        apply: false,
+        record: false,
+        verbose: false,
+        json: false,
+        ignore_active: false,
+        cache_dir: None,
+        policy_file: None,
+        max_age_days: None,
+    };
     let mut index = 0;
     while index < args.len() {
         let raw = args[index].as_str();
@@ -329,36 +529,37 @@ pub fn parse_args(args: &[String]) -> Result<CleanArgs, String> {
         };
         match name {
             "--scope" => {
-                let value = match inline {
-                    Some(value) => value,
-                    None => {
-                        index += 1;
-                        if index >= args.len() {
-                            return Err("--scope 需要一个取值".to_string());
-                        }
-                        args[index].clone()
-                    }
-                };
+                let value = option_value(args, &mut index, inline, "--scope")?;
                 if !VALID_SCOPES.contains(&value.as_str()) {
                     return Err(format!(
-                        "未知的 scope：{value}（可选 target/temp/stray/script/local/cache/download/all）"
+                        "未知的 scope：{value}（可选 target/temp/stray/script/local/cache/download/toolchain/all）"
                     ));
                 }
-                scope = value;
+                cfg.scope = value;
             }
-            "--apply" => apply = true,
-            "--record" => record = true,
-            "--verbose" => verbose = true,
+            "--cache-dir" => {
+                cfg.cache_dir = Some(option_value(args, &mut index, inline, "--cache-dir")?);
+            }
+            "--policy-file" => {
+                cfg.policy_file = Some(option_value(args, &mut index, inline, "--policy-file")?);
+            }
+            "--max-age-days" => {
+                let value = option_value(args, &mut index, inline, "--max-age-days")?;
+                let days = value
+                    .parse::<u64>()
+                    .map_err(|_| format!("--max-age-days 需要非负整数：{value}"))?;
+                cfg.max_age_days = Some(days);
+            }
+            "--apply" => cfg.apply = true,
+            "--record" => cfg.record = true,
+            "--verbose" => cfg.verbose = true,
+            "--json" => cfg.json = true,
+            "--ignore-active" => cfg.ignore_active = true,
             other => return Err(format!("未知参数：{other}")),
         }
         index += 1;
     }
-    Ok(CleanArgs {
-        scope,
-        apply,
-        record,
-        verbose,
-    })
+    Ok(cfg)
 }
 
 /// 展示用路径：剥离 Windows verbatim（`\\?\`／`\\?\UNC\`）前缀，与 Python `pathlib` 展示同形。
@@ -456,12 +657,26 @@ fn worktree_roots(root: &Path) -> Vec<PathBuf> {
 }
 
 /// target scope：仓库根与各工作树的 `target/`，可由 `cargo build --locked` 完全再生。
-pub fn scan_target(root: &Path) -> Vec<Item> {
+///
+/// 采用子项级扫描：若运行中的可执行文件位于某 `target/` 内，逐层下钻到该文件所在位置，
+/// 其余子项照常列出待删；该可执行文件本身计入受保护跳过（返回计数），不进入删除集。
+/// 返回 `(待删项, 受保护跳过数)`。
+pub fn scan_target_with_protected(root: &Path, protected_exe: Option<&Path>) -> (Vec<Item>, u64) {
     let mut items = Vec::new();
+    let mut protected = 0_u64;
+    let exe_canonical = protected_exe.and_then(|path| std::fs::canonicalize(path).ok());
     for base in worktree_roots(root) {
         let target = base.join("target");
         if !target.is_dir() {
             continue;
+        }
+        if let Some(exe) = &exe_canonical {
+            let target_canonical =
+                std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
+            if exe.starts_with(&target_canonical) {
+                collect_target_children(&target, exe, &mut items, &mut protected);
+                continue;
+            }
         }
         items.push(Item {
             scope: "target",
@@ -469,22 +684,57 @@ pub fn scan_target(root: &Path) -> Vec<Item> {
             bytes: dir_size(&target),
         });
     }
-    items
+    (items, protected)
+}
+
+/// 子项级收集：包含受保护可执行文件的路径逐层下钻，可执行文件本体计入受保护跳过，
+/// 其余子项作为整项待删。
+fn collect_target_children(
+    dir: &Path,
+    protected_exe: &Path,
+    items: &mut Vec<Item>,
+    protected: &mut u64,
+) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut children: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+    children.sort();
+    for child in children {
+        let canonical = std::fs::canonicalize(&child).unwrap_or_else(|_| child.clone());
+        if canonical == protected_exe {
+            *protected += 1;
+            continue;
+        }
+        if child.is_dir() && protected_exe.starts_with(&canonical) {
+            collect_target_children(&child, protected_exe, items, protected);
+        } else {
+            let bytes = if child.is_dir() {
+                dir_size(&child)
+            } else {
+                file_size(&child)
+            };
+            items.push(Item {
+                scope: "target",
+                path: display_path(&child),
+                bytes,
+            });
+        }
+    }
 }
 
 /// temp scope：系统 TEMP 下匹配前缀的测试残留（跳过长期工具链缓存与活跃对象、不跟随链接）。
-fn scan_temp(root: &Path, now: SystemTime) -> Vec<Item> {
+fn scan_temp(root: &Path, now: SystemTime, active_window: u64, prefixes: &[String]) -> Vec<Item> {
     let mut items = Vec::new();
     let _ = root;
     let temp = std::env::temp_dir();
-    // 与 Python 同序：先 whcode-*（排序）后 wt-probe-*（排序）。
-    for prefix in TEMP_PREFIXES {
+    for prefix in prefixes {
         let mut matched: Vec<PathBuf> = Vec::new();
         if let Ok(entries) = std::fs::read_dir(&temp) {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
-                if !name.starts_with(prefix) {
+                if !name.starts_with(prefix.as_str()) {
                     continue;
                 }
                 matched.push(entry.path());
@@ -505,12 +755,12 @@ fn scan_temp(root: &Path, now: SystemTime) -> Vec<Item> {
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default();
             if TEMP_KEEP_ALWAYS.contains(&entry_name.as_str()) {
-                continue; // 长期工具链缓存：不可重建，误删会失去构建能力
+                continue; // 长期工具链缓存目录：旧版本由 toolchain scope 选择性回收
             }
             let Some(age) = age_seconds(&now, &entry) else {
                 continue;
             };
-            if age < ACTIVE_WINDOW_SECONDS {
+            if age < active_window {
                 continue; // 活跃保护：可能正被并行测试使用
             }
             let bytes = if is_dir {
@@ -581,6 +831,8 @@ fn scan_stray(root: &Path) -> Vec<Item> {
 }
 
 /// `local/` 下一次级目录的临时脚本／下载缓存扫描（删除模式 + 永久保留清单 + 活跃保护）。
+///
+/// 保留清单按通配匹配（精确文件名同样匹配），以支持 `--policy-file keep <glob>` 扩展。
 fn scan_named_dir(
     root: &Path,
     subdir: &str,
@@ -588,6 +840,7 @@ fn scan_named_dir(
     delete_patterns: &[&str],
     keep_always: &[&str],
     now: SystemTime,
+    active_window: u64,
 ) -> (Vec<Item>, u64) {
     let mut items = Vec::new();
     let mut skipped_active = 0_u64;
@@ -605,7 +858,7 @@ fn scan_named_dir(
             continue;
         };
         let name = name.to_string_lossy();
-        if keep_always.contains(&name.as_ref()) {
+        if keep_always.iter().any(|pattern| glob_match(&name, pattern)) {
             continue; // 永久保留优先于删除模式
         }
         if !delete_patterns
@@ -617,7 +870,7 @@ fn scan_named_dir(
         let Some(age) = age_seconds(&now, &path) else {
             continue;
         };
-        if age < ACTIVE_WINDOW_SECONDS {
+        if age < active_window {
             skipped_active += 1;
             continue; // 活跃保护
         }
@@ -636,18 +889,54 @@ fn scan_named_dir(
     (items, skipped_active)
 }
 
-/// cache scope：仓库内 `__pycache__/` 目录与散落的 `*.pyc`（`.gitignore` 已排除，会重建）。
-fn scan_cache(root: &Path, now: SystemTime) -> (Vec<Item>, u64) {
+/// cache scope：历史 `__pycache__`／`*.pyc` 兜底＋可选 Rust 增量缓存
+/// （`target/*/incremental`，仅 `--scope cache` 单查时纳入，避免与 `all` 的 target 重复）。
+fn scan_cache(
+    root: &Path,
+    now: SystemTime,
+    active_window: u64,
+    include_target_incremental: bool,
+) -> (Vec<Item>, u64) {
     let mut items = Vec::new();
     let mut skipped_active = 0_u64;
-    // 与 Python os.walk 同口径：遇到 `__pycache__` 子目录时整目录回收并从下降路径中
-    // 剪除（不再枚举其中的 `*.pyc`），避免目录与其内部文件被重复计数。
-    walk_cache(root, now, &mut items, &mut skipped_active);
+    walk_cache(root, now, active_window, &mut items, &mut skipped_active);
+    if include_target_incremental {
+        for base in worktree_roots(root) {
+            let target = base.join("target");
+            let Ok(entries) = std::fs::read_dir(&target) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let incremental = entry.path().join("incremental");
+                if !incremental.is_dir() {
+                    continue;
+                }
+                let Some(age) = age_seconds(&now, &incremental) else {
+                    continue;
+                };
+                if age < active_window {
+                    skipped_active += 1;
+                    continue;
+                }
+                items.push(Item {
+                    scope: "cache",
+                    path: display_path(&incremental),
+                    bytes: dir_size(&incremental),
+                });
+            }
+        }
+    }
     (items, skipped_active)
 }
 
 /// 递归走查 cache 目标：命中 `__pycache__` 目录即整目录回收并剪除；其余 `*.pyc` 文件单独回收。
-fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active: &mut u64) {
+fn walk_cache(
+    dir: &Path,
+    now: SystemTime,
+    active_window: u64,
+    items: &mut Vec<Item>,
+    skipped_active: &mut u64,
+) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -673,7 +962,7 @@ fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active
         let Some(age) = age_seconds(&now, &path) else {
             continue;
         };
-        if age < ACTIVE_WINDOW_SECONDS {
+        if age < active_window {
             *skipped_active += 1;
             continue;
         }
@@ -685,7 +974,6 @@ fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active
     }
     for subdir in subdirs {
         let name = subdir.file_name().map(|name| name.to_string_lossy());
-        // 与 Python os.walk 的 dirs 过滤同口径：不下降版本库元数据／可再生产物根与构建依赖。
         if name
             .as_deref()
             .is_some_and(|name| CACHE_EXEMPT_DIRS.contains(&name))
@@ -697,7 +985,7 @@ fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active
             let Some(age) = age_seconds(&now, &subdir) else {
                 continue;
             };
-            if age < ACTIVE_WINDOW_SECONDS {
+            if age < active_window {
                 *skipped_active += 1;
                 continue;
             }
@@ -706,11 +994,106 @@ fn walk_cache(dir: &Path, now: SystemTime, items: &mut Vec<Item>, skipped_active
                 path: display_path(&subdir),
                 bytes: dir_size(&subdir),
             });
-            // Python `dirs.remove("__pycache__")`：不下降，故内部 *.pyc 不再单独计数。
             continue;
         }
-        walk_cache(&subdir, now, items, skipped_active);
+        walk_cache(&subdir, now, active_window, items, skipped_active);
     }
+}
+
+/// 可能承载 llvm-mingw 工具链缓存的目录集合：当前解析目录（`--cache-dir`／环境变量／
+/// 默认 `local/toolcache`）、历史 `local/toolchain` 与系统 TEMP 的 `whcode-toolcache`。
+/// 仅返回实际存在的目录并去重。公开供 `cache report` 复用。
+#[must_use]
+pub fn toolchain_cache_dirs(root: &Path, cache_dir: Option<&str>) -> Vec<PathBuf> {
+    let active = whcode_dev::build_info::resolve_toolcache_dir(root, cache_dir);
+    let mut dirs = Vec::new();
+    for candidate in [
+        active,
+        root.join("local").join("toolchain"),
+        std::env::temp_dir().join("whcode-toolcache"),
+    ] {
+        if candidate.is_dir() && !dirs.contains(&candidate) {
+            dirs.push(candidate);
+        }
+    }
+    dirs
+}
+
+/// 公开的展示路径转换（供 `cache report` 复用同一 Windows verbatim 前缀剥离口径）。
+#[must_use]
+pub fn display_path_public(path: &Path) -> String {
+    display_path(path)
+}
+
+/// toolchain scope：在工具链缓存目录集合中回收**非当前锁定版本**的 llvm-mingw 目录与归档。
+///
+/// 保护规则：名称包含 `whcode_dev::build_info::LLVM_MINGW_VERSION` 的项永不删除；
+/// 命中 `keep` 通配模式（默认空，可由 `--policy-file keep <glob>` 补充）的不删除；
+/// 年龄小于 `active_window` 的计入活跃跳过。
+fn scan_toolchain(
+    root: &Path,
+    cache_dir: Option<&str>,
+    now: SystemTime,
+    active_window: u64,
+    keep_patterns: &[String],
+) -> (Vec<Item>, u64) {
+    let dirs = toolchain_cache_dirs(root, cache_dir);
+    scan_toolchain_dirs(&dirs, now, active_window, keep_patterns)
+}
+
+/// `scan_toolchain` 的目录列表版本（纯目录输入，便于单测隔离真实缓存目录）。
+fn scan_toolchain_dirs(
+    dirs: &[PathBuf],
+    now: SystemTime,
+    active_window: u64,
+    keep_patterns: &[String],
+) -> (Vec<Item>, u64) {
+    let current = whcode_dev::build_info::LLVM_MINGW_VERSION;
+    let mut items = Vec::new();
+    let mut skipped_active = 0_u64;
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        let mut paths: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
+        paths.sort();
+        for path in paths {
+            let Some(name) = path.file_name() else {
+                continue;
+            };
+            let name = name.to_string_lossy();
+            if !name.starts_with("llvm-mingw-") {
+                continue;
+            }
+            if name.contains(current) {
+                continue; // 当前锁定版本：永不进入删除集
+            }
+            if keep_patterns
+                .iter()
+                .any(|pattern| glob_match(&name, pattern))
+            {
+                continue;
+            }
+            let Some(age) = age_seconds(&now, &path) else {
+                continue;
+            };
+            if age < active_window {
+                skipped_active += 1;
+                continue;
+            }
+            let bytes = if path.is_dir() {
+                dir_size(&path)
+            } else {
+                file_size(&path)
+            };
+            items.push(Item {
+                scope: "toolchain",
+                path: display_path(&path),
+                bytes,
+            });
+        }
+    }
+    (items, skipped_active)
 }
 
 /// 列出正在运行的构建进程名（Windows tasklist；其他平台返回空），排序去重。
@@ -1122,6 +1505,76 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (year, month as u32, day as u32)
 }
 
+/// `--json` 输出入参（结构封装，避免过长参数列表）。
+pub struct CleanJsonReport<'a> {
+    pub mode: &'a str,
+    pub scope: &'a str,
+    pub items: &'a [Item],
+    pub skipped_active: u64,
+    pub skipped_protected: u64,
+    pub failures: &'a [FailureEntry],
+    pub blocked: &'a [BlockedEntry],
+    pub bytes_total: u64,
+    pub bytes_freed: u64,
+}
+
+/// `--json` 输出：清理结果结构化摘要（schema_version=1，字段固定）。
+pub fn render_clean_json(report: &CleanJsonReport<'_>) -> String {
+    let mode = report.mode;
+    let scope = report.scope;
+    let items = report.items;
+    let skipped_active = report.skipped_active;
+    let skipped_protected = report.skipped_protected;
+    let failures = report.failures;
+    let blocked = report.blocked;
+    let bytes_total = report.bytes_total;
+    let bytes_freed = report.bytes_freed;
+    let mut by_scope: BTreeMap<&str, (usize, u64)> = BTreeMap::new();
+    for item in items {
+        let entry = by_scope.entry(item.scope).or_insert((0, 0));
+        entry.0 += 1;
+        entry.1 += item.bytes;
+    }
+    let mut text = String::new();
+    text.push_str("{\n");
+    text.push_str("  \"schema_version\": 1,\n");
+    text.push_str(&format!("  \"mode\": \"{}\",\n", crate::json::escape(mode)));
+    text.push_str(&format!(
+        "  \"scope\": \"{}\",\n",
+        crate::json::escape(scope)
+    ));
+    text.push_str(&format!("  \"items\": {},\n", items.len()));
+    text.push_str(&format!("  \"skipped_active\": {skipped_active},\n"));
+    text.push_str(&format!("  \"protected_skipped\": {skipped_protected},\n"));
+    text.push_str(&format!("  \"bytes_total\": {bytes_total},\n"));
+    text.push_str(&format!("  \"bytes_freed\": {bytes_freed},\n"));
+    text.push_str("  \"by_scope\": [");
+    if !by_scope.is_empty() {
+        text.push('\n');
+        let total_groups = by_scope.len();
+        for (index, (name, (count, bytes))) in by_scope.iter().enumerate() {
+            text.push_str(&format!(
+                "    {{\"scope\": \"{}\", \"items\": {count}, \"bytes\": {bytes}}}",
+                crate::json::escape(name)
+            ));
+            if index + 1 == total_groups {
+                text.push('\n');
+            } else {
+                text.push_str(",\n");
+            }
+        }
+        text.push_str("  ");
+    }
+    text.push_str("],\n");
+    text.push_str("  \"failures\": ");
+    render_failures(&mut text, failures);
+    text.push_str(",\n");
+    text.push_str("  \"blocked\": ");
+    render_blocked(&mut text, blocked);
+    text.push_str("\n}\n");
+    text
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1138,5 +1591,150 @@ mod tests {
         assert!(glob_match("data.7z", "*.7z"));
         assert!(glob_match("anything", "*"));
         assert!(glob_match("a.b", "*.?"));
+    }
+
+    #[test]
+    fn parse_args_accepts_new_options_with_defaults() {
+        let default = parse_args(&[]).expect("默认");
+        assert_eq!(default.scope, "all");
+        assert!(!default.json && !default.ignore_active);
+        assert!(default.cache_dir.is_none() && default.policy_file.is_none());
+        assert!(default.max_age_days.is_none());
+
+        let parsed = parse_args(&[
+            "--scope=toolchain".to_string(),
+            "--json".to_string(),
+            "--ignore-active".to_string(),
+            "--cache-dir".to_string(),
+            "local/alt".to_string(),
+            "--policy-file=/tmp/rules.txt".to_string(),
+            "--max-age-days".to_string(),
+            "7".to_string(),
+        ])
+        .expect("解析");
+        assert_eq!(parsed.scope, "toolchain");
+        assert!(parsed.json && parsed.ignore_active);
+        assert_eq!(parsed.cache_dir.as_deref(), Some("local/alt"));
+        assert_eq!(parsed.policy_file.as_deref(), Some("/tmp/rules.txt"));
+        assert_eq!(parsed.max_age_days, Some(7));
+    }
+
+    #[test]
+    fn parse_args_rejects_bad_max_age_days() {
+        let error =
+            parse_args(&["--max-age-days".to_string(), "-1".to_string()]).expect_err("负数应拒绝");
+        assert!(error.contains("--max-age-days"));
+    }
+
+    #[test]
+    fn parse_policy_reads_rules_and_rejects_unknown() {
+        let parsed = parse_policy(
+            "  # 注释\nkeep *.secret\n\ndelete-local old-*.txt\ndelete-download dump-*\ntemp-prefix wlx-\n",
+        )
+        .expect("解析");
+        assert_eq!(parsed.keep, vec!["*.secret".to_string()]);
+        assert_eq!(parsed.delete_local, vec!["old-*.txt".to_string()]);
+        assert_eq!(parsed.delete_download, vec!["dump-*".to_string()]);
+        assert_eq!(parsed.temp_prefixes, vec!["wlx-".to_string()]);
+        assert!(parse_policy("unknown-rule x").is_err());
+        assert!(parse_policy("keep").is_err());
+    }
+
+    #[test]
+    fn scan_toolchain_protects_current_version() {
+        let dir = std::env::temp_dir().join(format!(
+            "whcode-toolchain-scan-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(dir.join("llvm-mingw-20261215-ucrt-x86_64")).expect("建目录");
+        std::fs::create_dir_all(dir.join("llvm-mingw-20261104-ucrt-x86_64")).expect("建目录");
+        std::fs::write(dir.join("llvm-mingw-20261104-ucrt-x86_64.zip"), b"zip").expect("写");
+        let (items, skipped) =
+            scan_toolchain_dirs(std::slice::from_ref(&dir), SystemTime::now(), 0, &[]);
+        assert_eq!(skipped, 0);
+        let names: Vec<String> = items
+            .iter()
+            .map(|item| {
+                Path::new(&item.path)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            })
+            .collect();
+        assert!(
+            names
+                .iter()
+                .all(|name| !name.contains(whcode_dev::build_info::LLVM_MINGW_VERSION)),
+            "当前锁定版本不得进入删除集：{names:?}"
+        );
+        assert!(names.contains(&"llvm-mingw-20261104-ucrt-x86_64".to_string()));
+        assert!(names.contains(&"llvm-mingw-20261104-ucrt-x86_64.zip".to_string()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scan_target_protects_running_exe_and_keeps_other_children() {
+        let root = std::env::temp_dir().join(format!(
+            "whcode-target-scan-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let debug = root.join("target").join("debug");
+        std::fs::create_dir_all(debug.join("deps")).expect("建目录");
+        std::fs::create_dir_all(root.join("target").join("release")).expect("建目录");
+        let exe = debug.join("whcode-xtask.exe");
+        std::fs::write(&exe, b"exe-bytes").expect("写");
+        std::fs::write(debug.join("deps").join("lib.rlib"), vec![b'x'; 10]).expect("写");
+        std::fs::write(
+            root.join("target").join("release").join("bin"),
+            vec![b'y'; 5],
+        )
+        .expect("写");
+        let (items, protected) = scan_target_with_protected(&root, Some(exe.as_path()));
+        assert_eq!(protected, 1, "运行中可执行文件应计入受保护跳过");
+        assert!(
+            items
+                .iter()
+                .all(|item| !item.path.contains("whcode-xtask.exe")),
+            "受保护可执行文件不得进入删除集：{:?}",
+            items.iter().map(|i| &i.path).collect::<Vec<_>>()
+        );
+        assert!(items.iter().any(|item| item.path.contains("deps")));
+        assert!(items.iter().any(|item| item.path.contains("release")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn render_clean_json_has_expected_fields() {
+        let items = vec![Item {
+            scope: "temp",
+            path: "C:\\Temp\\whcode-x".to_string(),
+            bytes: 12,
+        }];
+        let json = render_clean_json(&CleanJsonReport {
+            mode: "DRY-RUN",
+            scope: "temp",
+            items: &items,
+            skipped_active: 1,
+            skipped_protected: 2,
+            failures: &[],
+            blocked: &[],
+            bytes_total: 12,
+            bytes_freed: 12,
+        });
+        assert!(json.contains("\"schema_version\": 1"));
+        assert!(json.contains("\"mode\": \"DRY-RUN\""));
+        assert!(json.contains("\"skipped_active\": 1"));
+        assert!(json.contains("\"protected_skipped\": 2"));
+        assert!(json.contains("\"scope\": \"temp\", \"items\": 1, \"bytes\": 12"));
+        assert!(json.contains("\"failures\": []"));
+        assert!(json.contains("\"blocked\": []"));
     }
 }

@@ -20,7 +20,8 @@ fn duckdb_version_is_single_source() {
         .parent()
         .expect("tests crate 必须有仓库根父目录");
 
-    let dev = read(root, "crates/whcode-dev/src/main.rs");
+    // 2026-12-30 结构抽取（FR-853／ADR-147）：单一常量位于共享库 build_info.rs。
+    let dev = read(root, "crates/whcode-dev/src/build_info.rs");
     assert!(
         dev.contains(&format!("const DUCKDB_VERSION: &str = \"{ENGINE}\";")),
         "whcode-dev 的 DuckDB 版本不是 {ENGINE}"
@@ -71,6 +72,29 @@ fn duckdb_version_is_single_source() {
         assert!(
             !text.contains("duckdb-2.0.0-payload"),
             "{workflow} 残留 2.0.0 缓存键"
+        );
+        // 缓存键不写死版本字面量：必须经顶层 env.DUCKDB_VERSION 引用（FR-853／ADR-147）。
+        assert!(
+            !text.contains(&format!("duckdb-{ENGINE}-payload")),
+            "{workflow} 缓存键仍写死 duckdb-{ENGINE}-payload，应改用 ${{ env.DUCKDB_VERSION }}"
+        );
+    }
+
+    // 三份含缓存键的工作流必须声明顶层 env.DUCKDB_VERSION 且与 Rust 单一常量一致。
+    for workflow in [
+        ".github/workflows/platform-verification.yml",
+        ".github/workflows/platform-verification-scheduled.yml",
+        ".github/workflows/build-release.yml",
+    ] {
+        let text = read(root, workflow);
+        assert!(
+            text.lines()
+                .any(|line| line.trim() == format!("DUCKDB_VERSION: \"{ENGINE}\"")),
+            "{workflow} 顶层 env 未声明 DUCKDB_VERSION: \"{ENGINE}\""
+        );
+        assert!(
+            text.contains("duckdb-${{ env.DUCKDB_VERSION }}-payload"),
+            "{workflow} 缓存键未引用 env.DUCKDB_VERSION"
         );
     }
 

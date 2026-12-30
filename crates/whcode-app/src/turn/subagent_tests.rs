@@ -26,16 +26,28 @@ impl ProviderFactory for StubFactory {
     }
 }
 
-static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+struct SubFixture {
+    dir: whcode_platform::testing::TempDir,
+    registry: ProviderRegistry,
+    factory: StubFactory,
+}
 
-fn fixture(
-    script: Vec<StubStep>,
-) -> (
-    duckdb::Connection,
-    String,
-    &'static std::path::PathBuf,
-    LlmContext<'static>,
-) {
+impl SubFixture {
+    fn context(&self) -> LlmContext<'_> {
+        LlmContext {
+            registry: Some(&self.registry),
+            registry_error: None,
+            factory: &self.factory,
+            cancel_dir: self.dir.path(),
+            shell: None,
+            lsp: None,
+            subagents: false,
+            mcp_cache: None,
+        }
+    }
+}
+
+fn fixture(script: Vec<StubStep>) -> (duckdb::Connection, String, SubFixture) {
     let conn = duckdb::Connection::open_in_memory().expect("内存库");
     apply_migrations(&conn).expect("迁移");
     let id = new_session(
@@ -57,32 +69,17 @@ fn fixture(
     )
     .expect("剖面");
     let registry = ProviderRegistry::from_profiles(vec![profile]).expect("注册表");
-    let provider = StubProvider::with_script(script);
-    let factory = StubFactory(provider);
-    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("whcode-sub-test-{}-{seq}", std::process::id()));
-    // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-    let dir_checked = dir.display().to_string();
-    if dir_checked.contains("..") {
-        panic!("临时目录路径不得包含 ..");
-    }
-    let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("临时目录");
-    let registry: &'static ProviderRegistry = Box::leak(Box::new(registry));
-    let factory: &'static StubFactory = Box::leak(Box::new(factory));
-    let dir: &'static std::path::PathBuf = Box::leak(Box::new(dir));
-    let context = LlmContext {
-        registry: Some(registry),
-        registry_error: None,
-        factory,
-        cancel_dir: dir,
-        shell: None,
-        lsp: None,
-        subagents: false,
-        mcp_cache: None,
-    };
-    (conn, id, dir, context)
+    let factory = StubFactory(StubProvider::with_script(script));
+    let dir = whcode_platform::testing::TempDir::new("sub-test").expect("临时目录");
+    (
+        conn,
+        id,
+        SubFixture {
+            dir,
+            registry,
+            factory,
+        },
+    )
 }
 
 fn spawn_step(id: &str) -> StubStep {
@@ -149,7 +146,8 @@ fn steer_handle_drain_one_is_empty_when_unset() {
 /// 经命令门面处理）。护栏在解析剖面之前触发，故无需可用剖面即可断言拒绝。
 #[test]
 fn goal_command_is_rejected_as_prompt() {
-    let (mut conn, id, _dir, context) = fixture(vec![]);
+    let (mut conn, id, fixture) = fixture(vec![]);
+    let context = fixture.context();
     let actor = actor_with_all_capabilities("goal-guard");
     let policy = DefaultPolicy;
     for prompt in ["/goal 完成 G4", "/target 完成 G4", "/goal resume"] {
@@ -184,10 +182,11 @@ fn goal_command_is_rejected_as_prompt() {
 fn spawn_delegates_subagent_as_background_intent_and_parent_continues() {
     // ADR-111 v2：父 turn 不再内联跑子 turn——spawn 只登记后台派发意图（写入
     // TurnOutcome::subagent_spawns），子 turn 由 serve 循环在边界经子会话派发。
-    let (mut conn, id, dir, context) = fixture(vec![
+    let (mut conn, id, fixture) = fixture(vec![
         spawn_step("call-spawn"),
         StubStep::simple("父任务完成", "stop"),
     ]);
+    let context = fixture.context();
     let actor = actor_with_all_capabilities("sub-test");
     let policy = DefaultPolicy;
     let outcome = run_turn(
@@ -247,7 +246,6 @@ fn spawn_delegates_subagent_as_background_intent_and_parent_continues() {
         !tool_msg.contains("model_finished"),
         "不回填子 turn 终止态：{tool_msg}"
     );
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -260,7 +258,8 @@ fn quota_and_depth_limits_reject_structurally() {
         script.push(spawn_step(&format!("call-{i}")));
     }
     script.push(StubStep::simple("收尾", "stop"));
-    let (mut conn, id, dir, context) = fixture(script);
+    let (mut conn, id, sub1) = fixture(script);
+    let context = sub1.context();
     let actor = actor_with_all_capabilities("sub-test");
     let policy = DefaultPolicy;
     let mut req = request(&id, "超量委派", 0);
@@ -275,11 +274,11 @@ fn quota_and_depth_limits_reject_structurally() {
         )
         .expect("配额拒绝");
     assert!(quota_rejects >= 1, "至少一次配额拒绝：{quota_rejects}");
-    let _ = std::fs::remove_dir_all(dir);
 
     // 深度：depth=1 的 turn 再 spawn → depth_exceeded，循环继续至上限。
     let script2 = vec![spawn_step("call-d"); 3];
-    let (conn, id2, dir2, context2) = fixture(script2);
+    let (conn, id2, sub2) = fixture(script2);
+    let context2 = sub2.context();
     let mut conn = conn;
     let mut req = request(&id2, "深度超限", 1);
     req.iterations_limit = Some(3);
@@ -295,12 +294,11 @@ fn quota_and_depth_limits_reject_structurally() {
         .expect("深度拒绝");
     assert!(depth_rejects >= 1, "深度超限必须结构化拒绝");
     assert_eq!(outcome.termination_reason, "iteration_limit");
-    let _ = std::fs::remove_dir_all(dir2);
 }
 
 #[test]
 fn invalid_spawn_arguments_reject_structurally() {
-    let (mut conn, id, dir, context) = fixture(vec![
+    let (mut conn, id, fixture) = fixture(vec![
         StubStep {
             chunks: vec!["坏参数".to_string()],
             finish_reason: "tool_call".to_string(),
@@ -313,6 +311,7 @@ fn invalid_spawn_arguments_reject_structurally() {
         },
         StubStep::simple("收尾", "stop"),
     ]);
+    let context = fixture.context();
     let actor = actor_with_all_capabilities("sub-test");
     let policy = DefaultPolicy;
     let outcome = run_turn(
@@ -333,7 +332,6 @@ fn invalid_spawn_arguments_reject_structurally() {
         )
         .expect("tool 消息");
     assert!(tool_msg.contains("prompt"), "{tool_msg}");
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// ADR-122：模型经 verify_goal 触发对当前目标的验证命令，结果回填 role:tool，
@@ -361,7 +359,7 @@ fn verify_goal_turn_runs_verification_and_reports() {
             })
         }
     }
-    let (mut conn, id, dir, context) = fixture(vec![
+    let (mut conn, id, fixture) = fixture(vec![
         StubStep {
             chunks: vec!["验证".to_string()],
             finish_reason: "tool_call".to_string(),
@@ -374,6 +372,7 @@ fn verify_goal_turn_runs_verification_and_reports() {
         },
         StubStep::simple("完成", "stop"),
     ]);
+    let context = fixture.context();
     let actor = actor_with_all_capabilities("sub-test");
     let policy = DefaultPolicy;
     crate::goal::set(&conn, &policy, &actor, &id, "完成目标").expect("设目标");
@@ -404,7 +403,7 @@ fn verify_goal_turn_runs_verification_and_reports() {
         mcp_cache,
     };
     let mut req = request(&id, "跑一次验证", 0);
-    req.workspace_root = Some(dir.to_path_buf());
+    req.workspace_root = Some(fixture.dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &context, &req, 21).expect("turn 完成");
     assert_eq!(outcome.termination_reason, "model_finished");
     // role:tool 回填验证结论（通过）。
@@ -428,7 +427,6 @@ fn verify_goal_turn_runs_verification_and_reports() {
         )
         .expect("验证事件");
     assert_eq!(finished, 1, "一次验证落一条终态事件");
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 // ── z.B.012：工具搜索接线（可达性状态、发现、包装分派）──────────────────

@@ -19,13 +19,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::json::{self, Json};
 
-// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(
-    clippy::duplicate_mod,
-    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
-)]
-#[path = "../../util.rs"]
-mod util;
+use whcode_dev::util;
 
 const POLL: Duration = Duration::from_millis(50);
 const SEED_HINT: &str =

@@ -522,7 +522,8 @@ fn module_references(
     edges
 }
 
-/// 一个 crate 的全部根文件：`src/lib.rs`（优先）＋`src/main.rs`＋`src/bin/*.rs`。
+/// 一个 crate 的全部根文件：`src/lib.rs`（优先）＋`src/main.rs`＋`src/bin/*.rs`＋
+/// `src/bin/*/main.rs`（标准 Cargo 多文件二进制目标布局，FR-853／ADR-147）。
 fn crate_roots(crate_dir: &Path) -> Vec<PathBuf> {
     let src = crate_dir.join("src");
     let mut roots = Vec::new();
@@ -539,8 +540,15 @@ fn crate_roots(crate_dir: &Path) -> Vec<PathBuf> {
                 entries
                     .filter_map(Result::ok)
                     .map(|entry| entry.path())
-                    .filter(|path| {
-                        path.is_file() && path.extension().is_some_and(|ext| ext == "rs")
+                    .flat_map(|path| {
+                        if path.is_file() && path.extension().is_some_and(|ext| ext == "rs") {
+                            vec![path]
+                        } else if path.is_dir() {
+                            let main = path.join("main.rs");
+                            main.is_file().then_some(main).into_iter().collect()
+                        } else {
+                            Vec::new()
+                        }
                     })
                     .collect()
             })

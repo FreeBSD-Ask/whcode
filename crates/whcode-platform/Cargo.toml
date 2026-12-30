@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 whcode-domain = { path = "../whcode-domain" }
@@ -16,6 +17,7 @@ iced_core = { version = "0.14.0", optional = true }
 
 [features]
 iced = ["dep:iced_core"]
+test-support = []
 
 [target.'cfg(windows)'.dependencies]
 keyring = { workspace = true, features = ["v1", "windows-native-keyring-store"] }

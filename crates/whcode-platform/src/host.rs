@@ -322,26 +322,16 @@ mod tests {
     use std::path::PathBuf;
     use whcode_domain::ErrorCode;
 
-    fn temp_file(tag: &str) -> PathBuf {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir =
-            std::env::temp_dir().join(format!("whcode-host-test-{}-{stamp}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let dir = std::path::PathBuf::from(dir_checked);
-        std::fs::create_dir_all(&dir).expect("创建测试临时目录");
-        dir.join(format!("{tag}.pem"))
+    fn temp_file(tag: &str) -> (crate::testing::TempDir, PathBuf) {
+        let dir = crate::testing::TempDir::new("host-test").expect("创建测试临时目录");
+        let path = dir.join(format!("{tag}.pem"));
+        (dir, path)
     }
 
     /// 私有文件创建：Unix 创建时即 `0600`（不留先宽后紧的窗口）；Windows 不报错。
     #[test]
     fn create_private_file_applies_mode_at_creation_on_unix() {
-        let path = temp_file("private-created");
+        let (_guard, path) = temp_file("private-created");
         let mut file = create_private_file(&path).expect("创建私有文件");
         std::io::Write::write_all(&mut file, b"test-only").expect("写入");
         drop(file);
@@ -382,7 +372,7 @@ mod tests {
     /// 私钥权限：Unix 断言 `0600`；Windows 断言不报错（依赖继承 ACL）。
     #[test]
     fn restrict_private_file_sets_mode_on_unix_and_is_noop_on_windows() {
-        let path = temp_file("key");
+        let (_guard, path) = temp_file("key");
         std::fs::write(&path, b"test-only").expect("写测试文件");
         restrict_private_file(&path).expect("收紧权限必须成功");
 
@@ -403,7 +393,7 @@ mod tests {
     /// 不存在的路径返回可操作错误（不 panic）；两个平台都不伪造成功。
     #[test]
     fn restrict_private_file_reports_missing_path() {
-        let path = temp_file("missing");
+        let (_guard, path) = temp_file("missing");
         let err = restrict_private_file(&path).expect_err("缺失文件必须报错");
         assert_eq!(err.code, ErrorCode::IoError);
         assert!(
@@ -416,7 +406,7 @@ mod tests {
     /// 私有目录：创建成功且再次调用幂等（已存在时同样收紧）。
     #[test]
     fn create_private_dir_is_idempotent() {
-        let dir = temp_file("dir");
+        let (_guard, dir) = temp_file("dir");
         let _ = std::fs::remove_file(&dir);
         let _ = std::fs::remove_dir_all(&dir);
         create_private_dir(&dir).expect("创建私有目录");

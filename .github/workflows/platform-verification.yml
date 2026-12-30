@@ -27,7 +27,7 @@
 # 加速与证据节奏（2026-11-16 用户批准；ADR-082）：
 #   - 顶层 concurrency：同一 workflow＋ref＋事件的新运行取消旧运行。**被取消的运行不是绿**，
 #     不得作为证据引用；验收结论只取最终完成的运行（ADR-037 修订）。
-#   - actions/cache 复用 LLVM 系列工具链下载、DuckDB 预编译载荷与 Cargo 构建产物。
+#   - actions/cache 复用 LLVM 系列工具链下载、DuckDB 预编译载荷与 Cargo 依赖下载缓存（不缓存 target/，ADR-082 §5／ADR-147）。
 #     缓存只省时间、不改判据：工具链与载荷的 SHA256／字节数校验仍由脚本逐次执行。
 #   - extreme_scale（1M 事件夹具，单次约 8.8 分钟，占测试运行 78%）与 NetBSD 已移出
 #     push／PR 路径，由 `platform-verification-scheduled.yml` 的每周 schedule 与手动
@@ -47,6 +47,9 @@ on:
 # Windows runner 控制台默认代码页非 UTF-8；门禁脚本含中文输出，统一强制 Python UTF-8 模式。
 env:
   PYTHONUTF8: "1"
+  # DuckDB 引擎版本（与 `whcode_dev::build_info::DUCKDB_VERSION` 同源，由
+  # `test_duckdb_version_single_source` 契约测试校验；缓存键一律经本 env 引用，不写死字面量）。
+  DUCKDB_VERSION: "2.0.1"
   # LLVM 系列工具链归档的缓存标识（版本号与 `whcode-xtask setup-windows-llvm`
   # 的 LLVM_MINGW_VERSION
   # 同步，升级时两处一起改）。不直接写成 `key: <字面量>`：通用密钥扫描把这种形态判为疑似
@@ -196,6 +199,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
+        shell: bash
+        run: rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal --component rustfmt --component clippy
+
+      - name: 计算 rustc -Vv 哈希（缓存键维度；ADR-109 §2.3／ADR-147）
+        id: rustc-fingerprint
+        shell: bash
+        run: |
+          hash=$(rustup run 1.101.0-x86_64-pc-windows-gnullvm rustc -Vv | sha256sum | cut -d' ' -f1 | cut -c1-12)
+          echo "vv_hash=${hash}" >> "$GITHUB_OUTPUT"
+
       - name: 缓存 LLVM 系列工具链归档（版本键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -206,19 +220,17 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/duckdb/.cache
-          key: duckdb-2.0.1-payload-windows-contract
+          key: duckdb-${{ env.DUCKDB_VERSION }}-payload-windows-contract
 
-      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
+      - name: 缓存 Cargo registry 与 git（os／rustc 哈希／依赖图／配置键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: cargo-windows-contract-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-
-      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
-        shell: bash
-        run: rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal --component rustfmt --component clippy
+          key: cargo-windows-contract-${{ runner.os }}-${{ steps.rustc-fingerprint.outputs.vv_hash }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml') }}
+          restore-keys: |
+            cargo-windows-contract-${{ runner.os }}-
 
       - name: 引导构建 whcode-xtask（rust-lld 链接，不依赖外部 C 工具链）
         shell: bash
@@ -285,42 +297,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # ---------------- 缓存（B／ADR-082：只省时间，不改判据） ----------------
-      # 三个缓存都**有界**且带精确键：
-      #   - llvm-mingw 归档 191 MB，键取顶层 env 的 WHCODE_LLVM_TOOLCACHE_ID（含固定版本
-      #     号）——版本升级必须同步该 env 与脚本常量；
-      #   - DuckDB 预编译载荷 50 MB，按通道分键（amd64 通道另需 arm64 交叉载荷）；
-      #   - Cargo registry 与 git：键绑定 Cargo.lock 与 rust-toolchain.toml，
-      #     restore-keys 只复用同通道旧键。
-      # **`target` 不在缓存内**：首轮实测 2.70 GB（amd64）／2.30 GB（arm64），触犯
-      # ADR-082 §5 的“单键 >2 GB 即撤回”；当时仓库缓存总量已 9.3 GB（vmactions 的
-      # VM 镜像另占 3.5 GB），再留会挤掉更值钱的镜像缓存。将来做有界 target 缓存须先按
-      # 下列诊断步的体积分布定范围，并把省时数据写进 ADR 复审。
-      - name: 缓存 LLVM 系列工具链归档（版本键）
-        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/whcode-toolcache
-          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
-
-      - name: 缓存 DuckDB 预编译载荷（版本＋通道键）
-        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: vendor/duckdb/.cache
-          key: duckdb-2.0.1-payload-${{ matrix.platform }}
-
-      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
-        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: cargo-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            cargo-${{ matrix.platform }}-
-
       # ADR-141（2026-12-26）：Windows 两条 lane 统一 LLVM 原生，MSVC 工具链通道淘汰。
       #
       # 引导链（无 msvc）：runner 只预装 rustup；本步骤先装锁定的 gnullvm 主机工具链，
@@ -343,6 +319,54 @@ jobs:
             rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
               --component rustfmt --component clippy
           fi
+
+      - name: 计算 rustc -Vv 哈希（缓存键维度；ADR-109 §2.3／ADR-147）
+        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
+        id: rustc-fingerprint
+        shell: bash
+        run: |
+          if [ "${{ matrix.platform }}" = "windows-arm64" ]; then
+            tc="1.101.0-aarch64-pc-windows-gnullvm"
+          else
+            tc="1.101.0-x86_64-pc-windows-gnullvm"
+          fi
+          hash=$(rustup run "$tc" rustc -Vv | sha256sum | cut -d' ' -f1 | cut -c1-12)
+          echo "vv_hash=${hash}" >> "$GITHUB_OUTPUT"
+
+      # ---------------- 缓存（B／ADR-082／ADR-147：只省时间，不改判据） ----------------
+      # 三个缓存都**有界**且带精确键：
+      #   - llvm-mingw 归档 191 MB，键取顶层 env 的 WHCODE_LLVM_TOOLCACHE_ID（含固定版本
+      #     号）——版本升级必须同步该 env 与脚本常量；
+      #   - DuckDB 预编译载荷 50 MB，经顶层 env.DUCKDB_VERSION 与通道分键；
+      #   - Cargo registry 与 git：键含 runner.os、rustc -Vv 哈希（安装锁定工具链后计算）、
+      #     Cargo.lock／rust-toolchain.toml／.cargo/config.toml 哈希，restore-keys 只复用同通道旧键。
+      # **`target` 不在缓存内**：首轮实测 2.70 GB（amd64）／2.30 GB（arm64），触犯
+      # ADR-082 §5 的“单键 >2 GB 即撤回”；当时仓库缓存总量已 9.3 GB（vmactions 的
+      # VM 镜像另占 3.5 GB），再留会挤掉更值钱的镜像缓存。ADR-147 用户决定保持不缓存 target/。
+      - name: 缓存 LLVM 系列工具链归档（版本键）
+        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/whcode-toolcache
+          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
+
+      - name: 缓存 DuckDB 预编译载荷（版本＋通道键）
+        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/duckdb/.cache
+          key: duckdb-${{ env.DUCKDB_VERSION }}-payload-${{ matrix.platform }}
+
+      - name: 缓存 Cargo registry 与 git（os／rustc 哈希／依赖图／配置键）
+        if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ matrix.platform }}-${{ runner.os }}-${{ steps.rustc-fingerprint.outputs.vv_hash }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml') }}
+          restore-keys: |
+            cargo-${{ matrix.platform }}-${{ runner.os }}-
 
       - name: 引导构建 whcode-xtask（rust-lld 链接，不依赖外部 C 工具链）
         if: matrix.platform == 'windows' || matrix.platform == 'windows-arm64'
@@ -1307,7 +1331,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # 缓存同 platform 作业（B／ADR-082），键前缀改用 measurements 以免与平台通道互相
+      # ADR-141：测量在同一条 gnullvm 验收链上取数，避免“测得的是 msvc 产物”。
+      # 引导链同 platform 作业（无 msvc）：先装锁定 gnullvm 工具链 → rust-lld 引导构建
+      # xtask → xtask 装 llvm-mingw 并写 GITHUB_PATH／RUSTUP_TOOLCHAIN。
+      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
+        shell: bash
+        run: |
+          rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
+            --component rustfmt --component clippy
+
+      - name: 计算 rustc -Vv 哈希（缓存键维度；ADR-109 §2.3／ADR-147）
+        id: rustc-fingerprint
+        shell: bash
+        run: |
+          hash=$(rustup run 1.101.0-x86_64-pc-windows-gnullvm rustc -Vv | sha256sum | cut -d' ' -f1 | cut -c1-12)
+          echo "vv_hash=${hash}" >> "$GITHUB_OUTPUT"
+
+      # 缓存同 platform 作业（B／ADR-082／ADR-147），键前缀改用 measurements 以免与平台通道互相
       # 覆盖同一键（actions/cache 的保存先到先得，键冲突会让后到者的产物被丢弃）。
       - name: 缓存 LLVM 系列工具链归档（版本键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1319,26 +1359,17 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor/duckdb/.cache
-          key: duckdb-2.0.1-payload-measurements
+          key: duckdb-${{ env.DUCKDB_VERSION }}-payload-measurements
 
-      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
+      - name: 缓存 Cargo registry 与 git（os／rustc 哈希／依赖图／配置键）
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: cargo-measurements-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: cargo-measurements-${{ runner.os }}-${{ steps.rustc-fingerprint.outputs.vv_hash }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml') }}
           restore-keys: |
-            cargo-measurements-
-
-      # ADR-141：测量在同一条 gnullvm 验收链上取数，避免“测得的是 msvc 产物”。
-      # 引导链同 platform 作业（无 msvc）：先装锁定 gnullvm 工具链 → rust-lld 引导构建
-      # xtask → xtask 装 llvm-mingw 并写 GITHUB_PATH／RUSTUP_TOOLCHAIN。
-      - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
-        shell: bash
-        run: |
-          rustup toolchain install 1.101.0-x86_64-pc-windows-gnullvm --profile minimal \
-            --component rustfmt --component clippy
+            cargo-measurements-${{ runner.os }}-
 
       - name: 引导构建 whcode-xtask（rust-lld 链接）
         shell: bash
@@ -1446,10 +1477,21 @@ jobs:
       - name: 安装锁定 Rust 工具链（rust-toolchain.toml）
         run: rustup toolchain install 1.101.0 --profile minimal
 
-      - name: 安装 cargo-deny（固定版本 0.22.2）
+      - name: 缓存供应链扫描器二进制（固定版本键；命中即跳过源码编译）
+        id: scanner-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-deny
+            ~/.cargo/bin/cargo-audit
+          key: supply-scan-${{ runner.os }}-cargo-deny-0.22.2-cargo-audit-0.23.0
+
+      - name: 安装 cargo-deny（固定版本 0.22.2；缓存未命中才编译）
+        if: steps.scanner-cache.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-deny --version 0.22.2
 
-      - name: 安装 cargo-audit（固定版本 0.23.0；全 lockfile 扫描器）
+      - name: 安装 cargo-audit（固定版本 0.23.0；全 lockfile 扫描器；缓存未命中才编译）
+        if: steps.scanner-cache.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-audit --version 0.23.0
 
       - name: 依赖供应链门禁（cargo-deny：advisory／license／bans／sources）

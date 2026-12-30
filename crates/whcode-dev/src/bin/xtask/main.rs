@@ -27,7 +27,8 @@
 //! `subset-fonts`（GUI 字体子集，`--features assets`）、
 //! `web-mobile-check`（移动视口布局真测，`--features web-cdp`）、
 //! `web-a11y-check`（tablist 键盘／RTL／ARIA 真浏览器验收，`--features web-cdp`）。
-//! 未迁移的 Python 门禁仍在 `.github/scripts/**`，本工具不做“已清零”声明。
+//! 全仓门禁已全部迁移为 Rust（`python-inventory` 台账为空）；`fetch-duckdb` 与 `build-info` 复用
+//! 共享库 `whcode_dev`（FR-853／ADR-147）。
 //!
 //! 用法（每条命令用反引号包起，避免 `<路径>` 被当作 HTML 标签解析）：
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- eol [--fix]`
@@ -39,7 +40,9 @@
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- check-release --dir target/dist --write`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- cache report`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- cache prune [--apply]`
-//! - `cargo run -p whcode-dev --bin whcode-xtask -- clean --scope <target|temp|stray|script|local|cache|download|all> [--apply] [--record] [--verbose]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- clean --scope <target|temp|stray|script|local|cache|download|toolchain|all> [--apply] [--record] [--verbose] [--json] [--cache-dir <目录>] [--policy-file <文件>] [--max-age-days <N>] [--ignore-active]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- fetch-duckdb [--check] [--target <三元组>]`
+//! - `cargo run -p whcode-dev --bin whcode-xtask -- build-info [--json]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- record-deps 输出目录`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- adr-limits [--verbose]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- knowing-first`
@@ -64,102 +67,60 @@
 //! - `cargo run --features web-cdp -p whcode-dev --bin whcode-xtask -- web-a11y-check [--exe 路径] [--out 目录] [--chrome 路径]`
 //! - `cargo run --features gui-probe -p whcode-dev --bin whcode-xtask -- gui-probe [--exe 路径] [--out 目录]`
 
-#[path = "xtask/adr_limits.rs"]
 mod adr_limits;
-#[path = "xtask/analyze_nfr204.rs"]
 mod analyze_nfr204;
-#[path = "xtask/arch_check.rs"]
 mod arch_check;
 #[cfg(feature = "assets")]
-#[path = "xtask/brand_assets.rs"]
 mod brand_assets;
-#[path = "xtask/cache.rs"]
+mod build_info;
 mod cache;
-#[path = "xtask/check_actions.rs"]
 mod check_actions;
-#[path = "xtask/check_release.rs"]
 mod check_release;
-#[path = "xtask/child.rs"]
 mod child;
-#[path = "xtask/clean.rs"]
 mod clean;
-#[path = "xtask/code_scanning.rs"]
 mod code_scanning;
-#[path = "xtask/coherence.rs"]
 mod coherence;
-#[path = "xtask/counts.rs"]
 mod counts;
-#[path = "xtask/coverage.rs"]
 mod coverage;
-#[path = "xtask/cross_check.rs"]
 mod cross_check;
-#[path = "xtask/e2e_scenarios.rs"]
 mod e2e_scenarios;
-#[path = "xtask/frontend_budget.rs"]
 mod frontend_budget;
 #[cfg(feature = "gui-probe")]
-#[path = "xtask/gui_probe.rs"]
 mod gui_probe;
-#[path = "xtask/i18n_po.rs"]
 mod i18n_po;
-#[path = "xtask/json.rs"]
 mod json;
-#[path = "xtask/knowing_first.rs"]
 mod knowing_first;
-#[path = "xtask/ledger.rs"]
 mod ledger;
 #[cfg(feature = "bench-measure")]
-#[path = "xtask/measure_memory_pressure.rs"]
 mod measure_memory_pressure;
 #[cfg(feature = "bench-measure")]
-#[path = "xtask/measure_nfr_budgets.rs"]
 mod measure_nfr_budgets;
 #[cfg(feature = "bench-measure")]
-#[path = "xtask/measure_resources.rs"]
 mod measure_resources;
-#[path = "xtask/package_windows.rs"]
 mod package_windows;
-#[path = "xtask/paths.rs"]
 mod paths;
-#[path = "xtask/pr_bench_gate.rs"]
 mod pr_bench_gate;
-#[path = "xtask/record_deps.rs"]
 mod record_deps;
 #[cfg(feature = "bench-measure")]
-#[path = "xtask/run_baseline.rs"]
 mod run_baseline;
-#[path = "xtask/setup_windows_llvm.rs"]
 mod setup_windows_llvm;
-#[path = "xtask/smoke_sensenova.rs"]
 mod smoke_sensenova;
-#[path = "xtask/standards_baseline.rs"]
 mod standards_baseline;
 #[cfg(feature = "assets")]
-#[path = "xtask/subset_fonts.rs"]
 mod subset_fonts;
-#[path = "xtask/toolchain_llvm_only.rs"]
 mod toolchain_llvm_only;
-#[path = "xtask/toolchain_no_python.rs"]
 mod toolchain_no_python;
-#[path = "xtask/traceability.rs"]
 mod traceability;
-#[path = "xtask/tui_smoke.rs"]
 mod tui_smoke;
-#[path = "xtask/ui_matrix.rs"]
 mod ui_matrix;
 #[cfg(feature = "web-cdp")]
-#[path = "xtask/web_a11y_check.rs"]
 mod web_a11y_check;
 #[cfg(feature = "web-cdp")]
-#[path = "xtask/web_cdp_common.rs"]
 mod web_cdp_common;
 #[cfg(feature = "web-cdp")]
-#[path = "xtask/web_mobile_check.rs"]
 mod web_mobile_check;
 #[cfg(feature = "web-smoke")]
-#[path = "xtask/web_smoke.rs"]
 mod web_smoke;
-#[path = "xtask/workflows.rs"]
 mod workflows;
 
 use std::collections::BTreeMap;
@@ -604,11 +565,16 @@ fn main() {
         Some("arch-check") => {
             arch_check::gate_arch_check(&root, args.iter().any(|arg| arg == "--verbose"))
         }
-        Some("cache") => {
-            let action = args.get(1).map(String::as_str).unwrap_or_default();
-            cache::gate_cache(&root, action, args.iter().any(|arg| arg == "--apply"))
-        }
+        Some("cache") => cache::gate_cache(&root, &args[1..]),
         Some("clean") => clean::gate_clean(&root, &args[1..]),
+        Some("fetch-duckdb") => match whcode_dev::duckdb_fetch::run_fetch_cli(&args[1..]) {
+            Ok(()) => Ok(0),
+            Err(message) => {
+                eprintln!("{message}");
+                Ok(1)
+            }
+        },
+        Some("build-info") => build_info::gate_build_info(&args[1..]),
         Some("record-deps") => record_deps::gate_record_deps(&root, &args[1..]),
         Some("setup-windows-llvm") => {
             setup_windows_llvm::gate_setup_windows_llvm(&root, &args[1..])
@@ -709,7 +675,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply]|clean <--scope <target|temp|stray|script|local|cache|download|all>> [--apply] [--record] [--verbose]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|toolchain-llvm-only|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|e2e-scenarios [--list|--run] [--scenario <名或目标>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]|toolchain-llvm-only"
+                "用法：whcode-xtask <eol [--fix]|docs-style [--verbose]|counts [--json]|coverage [--json <file>]|i18n-po [--check]|check-actions [--online|--update]|check-release <--dir <目录>> <--write|--tag <tag>> [--arch <amd64|arm64|freebsd-amd64>] [--record <路径>]|package-windows [--target <三元组>] [--out <目录>] [--verify] [--record <路径>]|analyze-nfr204 <timeseries.jsonl>|cache <report|prune> [--apply] [--json]|clean <--scope <target|temp|stray|script|local|cache|download|toolchain|all>> [--apply] [--record] [--verbose] [--json] [--cache-dir <目录>] [--policy-file <文件>] [--max-age-days <N>] [--ignore-active]|fetch-duckdb [--check] [--target <三元组>]|build-info [--json]|record-deps [输出目录]|setup-windows-llvm [--print-env] [--selftest] [--cache-dir <目录>] [--rustup-toolchain <名>] [--rustup-target <目标>] [--mirror <前缀>]|adr-limits [--verbose]|knowing-first|standards-baseline [--strict]|traceability [--selftest]|workflows|python-inventory|toolchain-no-python|toolchain-llvm-only|frontend-budget [--selftest]|tui-smoke [--exe <路径>] [--json <路径>]|e2e-scenarios [--list|--run] [--scenario <名或目标>]|cross-check [<输出目录>]|coherence --phase pre|mid|end [--independent] [--strict]|coherence --ledger-check|coherence --selftest|measure-resources [--test <名称>]|run-baseline|measure-memory-pressure|measure-nfr-budgets [--only nfr201,nfr202] [--skip-build]|smoke-sensenova|pr-bench-gate [--rounds N] [--self-test]|toolchain-llvm-only"
             );
             std::process::exit(2);
         }

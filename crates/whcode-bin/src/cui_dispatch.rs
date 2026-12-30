@@ -3417,18 +3417,9 @@ mod tests {
     use whcode_domain::ErrorCode;
     use whcode_domain::i18n::I18n;
 
-    fn temp_workspace(tag: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("whcode-cui-dispatch-{}-{tag}", std::process::id()));
-        // 路径字符串不含 ".." 才使用（Code Scanning 收口：防临时目录遍历注入）。
-        let dir_str = dir.display().to_string();
-        if dir_str.contains("..") {
-            panic!("临时工作区路径不得包含 ..");
-        }
-        let dir = PathBuf::from(dir_str);
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("创建临时工作区");
-        dir
+    fn temp_workspace(tag: &str) -> whcode_platform::testing::TempDir {
+        whcode_platform::testing::TempDir::new(&format!("cui-dispatch-{tag}"))
+            .expect("创建临时工作区")
     }
 
     fn args(list: &[&str]) -> Vec<String> {

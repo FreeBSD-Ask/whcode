@@ -710,15 +710,9 @@ mod tests {
         }
     }
 
-    fn workspace_with(tag: &str, config: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("whcode-webhook-{}-{tag}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+    fn workspace_with(tag: &str, config: &str) -> whcode_platform::testing::TempDir {
+        let dir = whcode_platform::testing::TempDir::new(&format!("webhook-{tag}"))
+            .expect("创建 webhook 临时目录");
         std::fs::create_dir_all(dir.join(".whcode")).expect("创建 .whcode");
         std::fs::write(dir.join(".whcode/webhooks.json"), config).expect("写配置");
         dir

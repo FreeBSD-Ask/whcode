@@ -163,21 +163,12 @@ mod tests {
         conn
     }
 
-    /// 进程内唯一的临时文件路径（目录名含进程 ID + 纳秒时间戳，同 store test_util 思路）。
-    fn temp_file(tag: &str) -> std::path::PathBuf {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir =
-            std::env::temp_dir().join(format!("whcode-app-test-{}-{stamp}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let dir = std::path::PathBuf::from(dir_checked);
-        std::fs::create_dir_all(&dir).expect("创建测试临时目录");
-        dir.join(format!("{tag}.json"))
+    /// 临时文件路径及其所属目录守卫（调用方须绑定守卫变量至测试结束）。
+    fn temp_file(tag: &str) -> (whcode_platform::testing::TempDir, std::path::PathBuf) {
+        let dir = whcode_platform::testing::TempDir::new("app-maintenance-test")
+            .expect("创建测试临时目录");
+        let path = dir.join(format!("{tag}.json"));
+        (dir, path)
     }
 
     /// 最小可导出工作区：元数据 + 单会话 + 若干事件。
@@ -314,7 +305,7 @@ mod tests {
     fn restore_round_trip_into_empty_database() {
         let source = migrated_full();
         seed_for_export(&source, "S-R", 3);
-        let path = temp_file("restore-roundtrip");
+        let (_guard, path) = temp_file("restore-roundtrip");
         let exported = whcode_store::export_workspace(&source, &path, "tester", 1_700_000_000_000)
             .expect("导出");
 
@@ -339,7 +330,7 @@ mod tests {
     fn restore_rejects_non_empty_target_and_writes_nothing() {
         let source = migrated_full();
         seed_for_export(&source, "S-R", 2);
-        let path = temp_file("restore-nonempty");
+        let (_guard, path) = temp_file("restore-nonempty");
         whcode_store::export_workspace(&source, &path, "tester", 1).expect("导出");
 
         let mut target = migrated_full();
@@ -365,7 +356,7 @@ mod tests {
     fn restore_requires_confirm_and_capability() {
         let source = migrated_full();
         seed_for_export(&source, "S-R", 1);
-        let path = temp_file("restore-guard");
+        let (_guard, path) = temp_file("restore-guard");
         whcode_store::export_workspace(&source, &path, "tester", 1).expect("导出");
         let mut target = migrated_full();
         let policy = DefaultPolicy;
@@ -396,14 +387,14 @@ mod tests {
         let policy = DefaultPolicy;
         let actor = actor_with_all_capabilities("tester");
 
-        let bad = temp_file("restore-bad");
+        let (_bad_guard, bad) = temp_file("restore-bad");
         std::fs::write(&bad, b"not-json{{{").expect("写坏文件");
         let err = restore_workspace(&mut target, &policy, &actor, &bad, true)
             .expect_err("损坏文件必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError);
         assert_eq!(count(&target, "sessions"), 0, "解析失败不得写入");
 
-        let missing = temp_file("restore-missing");
+        let (_missing_guard, missing) = temp_file("restore-missing");
         let err = restore_workspace(&mut target, &policy, &actor, &missing, true)
             .expect_err("缺失文件必须拒绝");
         assert_eq!(err.code, ErrorCode::IoError);

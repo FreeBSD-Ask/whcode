@@ -17,16 +17,11 @@ use std::time::Duration;
 
 use crate::child;
 
-// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(
-    clippy::duplicate_mod,
-    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
-)]
-#[path = "../../util.rs"]
-mod util;
+use whcode_dev::util;
 
-/// llvm-mingw 版本（固定）。升级必须同步 ADR-073／ADR-141 与 `rust-toolchain.toml` 的前置条件说明。
-pub const LLVM_MINGW_VERSION: &str = "20261215";
+/// llvm-mingw 版本（固定）：单一事实源在共享库 `whcode_dev::build_info::LLVM_MINGW_VERSION`
+/// （FR-853／ADR-147），此处重导出以保持既有模块路径与测试引用兼容。
+pub use whcode_dev::build_info::LLVM_MINGW_VERSION;
 
 /// 宿主架构对应的 llvm-mingw 包、rustup 工具链与必需驱动（ADR-141 R3：ARM64 用原生宿主包）。
 ///
@@ -258,23 +253,11 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
     Ok(options)
 }
 
-/// 解析缓存目录：`--cache-dir` 覆盖（相对路径相对 `root`）；否则 `WHCODE_TOOLCACHE`；
-/// 否则系统临时目录下 `whcode-toolcache`（同 Python `cache_dir`）。公开以便单测覆盖 `--cache-dir` 覆盖分支。
+/// 解析缓存目录：`--cache-dir` 覆盖（相对路径相对 `root`）＞ `WHCODE_TOOLCACHE` 环境变量
+/// ＞ 仓库内默认 `local/toolcache`（ADR-147／ADR-118 修订；CI 显式导出 `WHCODE_TOOLCACHE`
+/// 指向 runner 临时目录，缓存路径不变）。公开以便单测覆盖 `--cache-dir` 覆盖分支。
 pub fn resolve_cache_dir(root: &Path, cache_dir: Option<&str>) -> PathBuf {
-    if let Some(override_path) = cache_dir {
-        let candidate = Path::new(override_path);
-        return if candidate.is_absolute() {
-            candidate.to_path_buf()
-        } else {
-            root.join(candidate)
-        };
-    }
-    if let Some(override_path) = std::env::var_os("WHCODE_TOOLCACHE")
-        && !override_path.is_empty()
-    {
-        return PathBuf::from(override_path);
-    }
-    std::env::temp_dir().join("whcode-toolcache")
+    whcode_dev::build_info::resolve_toolcache_dir(root, cache_dir)
 }
 
 /// 拼接下载地址：`RELEASE_URL` 替换版本与归档名；`--mirror` 只换 host（前缀拼在完整 URL 前）。

@@ -27,13 +27,7 @@ use flate2::write::DeflateEncoder;
 use super::json::{self, Json};
 use super::paths::{native_separators, safe_path as confined_path};
 
-// 同一共享文件按 #[path] 并入多个模块（含独立测试夹具），重复包含是有意的。
-#[allow(
-    clippy::duplicate_mod,
-    reason = "共享 util.rs 以 #[path] 被多个 xtask 子命令模块分别编译，模块路径不同，重复包含是有意的"
-)]
-#[path = "../../util.rs"]
-mod util;
+use whcode_dev::util;
 
 /// 目标三元组 → 包名架构标识（ADR-043；gnullvm 见 ADR-073）。
 ///
@@ -1505,6 +1499,31 @@ mod tests {
     fn read_version_falls_back_to_workspace() {
         let version =
             read_version(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")).expect("版本");
-        assert_eq!(version, "0.1.1");
+        // 动态对照本包版本，不写死版本号字面量（升版本不再改测试）。
+        assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    }
+
+    #[test]
+    fn read_version_parses_synthetic_manifests() {
+        let root = temp_dir("version-parse");
+        fs::create_dir_all(root.join("crates/whcode-bin")).expect("建目录");
+        fs::write(
+            root.join("Cargo.toml"),
+            "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"9.8.7\"\n",
+        )
+        .expect("写根清单");
+        fs::write(
+            root.join("crates/whcode-bin/Cargo.toml"),
+            "[package]\nname = \"whcode-bin\"\nversion.workspace = true\n",
+        )
+        .expect("写 crate 清单");
+        assert_eq!(read_version(&root).expect("版本"), "9.8.7");
+        fs::write(
+            root.join("crates/whcode-bin/Cargo.toml"),
+            "[package]\nname = \"whcode-bin\"\nversion = \"1.2.3\"\n",
+        )
+        .expect("写 crate 清单");
+        assert_eq!(read_version(&root).expect("版本"), "1.2.3");
+        let _ = fs::remove_dir_all(&root);
     }
 }

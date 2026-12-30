@@ -206,15 +206,9 @@ impl FilePreviewer for WorkspaceFilePreview {
 mod tests {
     use super::*;
 
-    fn temp_workspace(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("whcode-fidx-{tag}-{}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
-        }
-        let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+    fn temp_workspace(tag: &str) -> whcode_platform::testing::TempDir {
+        let dir = whcode_platform::testing::TempDir::new(&format!("fidx-{tag}"))
+            .expect("创建文件索引测试目录");
         std::fs::create_dir_all(dir.join("src")).expect("建目录");
         std::fs::create_dir_all(dir.join("target")).expect("建目录");
         std::fs::write(dir.join("README.md"), "x").expect("写文件");
@@ -234,7 +228,6 @@ mod tests {
             "构建目录须跳过：{hits:?}"
         );
         assert_eq!(index.files("readme", 10), vec!["README.md".to_string()]);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -245,7 +238,6 @@ mod tests {
         assert!(all.len() >= 2, "空搜索词应列出文件：{all:?}");
         assert!(index.files("", 0).is_empty(), "limit=0 须返回空");
         assert!(index.files("", 1).len() <= 1, "limit 须生效");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-826／T455：顶层目录分片并行后，合并结果无重复且排序确定。
@@ -269,15 +261,14 @@ mod tests {
                 "缺少 {expected}：{all:?}"
             );
         }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// FR-826／T455：同夹具（同一目录树）串行门限 1 与全局 I/O 闸门的单次测量。
+    /// FR-826／T455：同夹具（同一目录树）串行门限 1 与全局 I/O 闸门的回归哨兵。
     ///
-    /// 只作**本地复现**证据：单次样本不作性能结论，分位数由 Windows perf 通道另行取得。
-    /// 断言用宽松上界（10 倍＋1000 ms），只拦灾难性回归，不追求速度证明；
-    /// 2026-12-30 审计：原 4 倍＋250 ms 在整仓测试并发负载下偶发触发，放宽以避免环境性假失败，
-    /// 仍可捕获数量级回归。
+    /// 只作**本地复现**证据，不作性能结论（分位数由 Windows perf 通道另行取得）。
+    /// 方法：预热页缓存后交替顺序 5 轮测量取中位数，压低同机并发测试负载的相位噪声；
+    /// 上界 6 倍＋400 ms——原 2026-12-30 前为 4 倍＋250 ms 偶发假失败，放宽到 10 倍＋
+    /// 1000 ms 过松；本次以 5 轮中位数换回稳定后的收紧（审计 ADR-147／FR-854）。
     #[test]
     fn bounded_shards_do_not_regress_against_serial_on_same_fixture() {
         use std::time::Instant;
@@ -295,55 +286,60 @@ mod tests {
         let (_, shards) = index.top_level();
         assert!(shards.len() >= 8, "夹具分片不足：{}", shards.len());
 
-        // 预热文件缓存；串行在前、并行在后，冷缓存只会惩罚串行，方向安全。
-        // 同一夹具重复 3 轮累加，避免毫秒级噪声吞掉差异。
+        // 预热：串行与并行各跑一遍热缓存，样本测量阶段不吃冷启动。
         let _ = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
             index.collect_subtree(&shard, 1)
         });
+        let _ = run_bounded(shards.clone(), io_gate(), |shard| {
+            index.collect_subtree(&shard, 1)
+        });
+
+        let mut serial_samples = Vec::with_capacity(5);
+        let mut bounded_samples = Vec::with_capacity(5);
         let mut serial = Vec::new();
         let mut bounded = Vec::new();
-        // 取各轮**最小值**：墙钟样本受并行构建/CI 抢占影响，最小值最接近真实成本；
-        // 奇数轮交换顺序，抵消“后者吃热缓存”的系统偏差。单次样本仍不作性能结论。
-        let mut serial_best = u128::MAX;
-        let mut bounded_best = u128::MAX;
-        for round in 0..3 {
+        // 5 轮交替先后顺序：奇数轮并行先跑，抵消“后跑者吃热缓存”的系统偏差。
+        for round in 0..5 {
             let bounded_first = round % 2 == 1;
             if bounded_first {
                 let start = Instant::now();
                 bounded = run_bounded(shards.clone(), io_gate(), |shard| {
                     index.collect_subtree(&shard, 1)
                 });
-                bounded_best = bounded_best.min(start.elapsed().as_millis());
+                bounded_samples.push(start.elapsed().as_millis());
             }
             let start = Instant::now();
             serial = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
                 index.collect_subtree(&shard, 1)
             });
-            serial_best = serial_best.min(start.elapsed().as_millis());
+            serial_samples.push(start.elapsed().as_millis());
             if !bounded_first {
                 let start = Instant::now();
                 bounded = run_bounded(shards.clone(), io_gate(), |shard| {
                     index.collect_subtree(&shard, 1)
                 });
-                bounded_best = bounded_best.min(start.elapsed().as_millis());
+                bounded_samples.push(start.elapsed().as_millis());
             }
         }
-        let serial_ms = usize::try_from(serial_best).unwrap_or(usize::MAX);
-        let bounded_ms = usize::try_from(bounded_best).unwrap_or(usize::MAX);
+        serial_samples.sort_unstable();
+        bounded_samples.sort_unstable();
+        // 中位数（5 个样本取第 3 个）：对偶发调度尖峰稳健，也不像最小值那样掩盖
+        // 全样本慢化的真实回归。
+        let serial_ms = usize::try_from(serial_samples[2]).unwrap_or(usize::MAX);
+        let bounded_ms = usize::try_from(bounded_samples[2]).unwrap_or(usize::MAX);
 
         assert_eq!(serial.len(), bounded.len(), "分片数必须一致");
         let serial_order: Vec<usize> = serial.iter().map(|(index, _)| *index).collect();
         let bounded_order: Vec<usize> = bounded.iter().map(|(index, _)| *index).collect();
         assert_eq!(serial_order, bounded_order, "顺序重排必须一致");
         eprintln!(
-            "同夹具测量（本地单次）：serial={serial_ms}ms bounded={bounded_ms}ms shards={}",
+            "同夹具测量（中位数/5 轮）：serial={serial_ms}ms bounded={bounded_ms}ms shards={}",
             shards.len()
         );
         assert!(
-            bounded_ms <= serial_ms.saturating_mul(10).saturating_add(1000),
-            "并行出现灾难性回归：serial={serial_ms}ms bounded={bounded_ms}ms"
+            bounded_ms <= serial_ms.saturating_mul(6).saturating_add(400),
+            "并行出现回归：serial={serial_ms}ms bounded={bounded_ms}ms（上界 6 倍＋400 ms）"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// T446／FR-817：预览读取有界、路径校验与文本判定。
@@ -399,7 +395,5 @@ mod tests {
         expect_rejected(&previewer, "blob.bin", "白名单");
         std::fs::write(dir.join("bad.txt"), [0xFFu8, 0xFE, 0xFD]).expect("写非法 UTF-8");
         expect_rejected(&previewer, "bad.txt", "UTF-8");
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

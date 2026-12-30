@@ -8032,7 +8032,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "lopdf",
@@ -8056,7 +8056,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-bin"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "rcgen",
@@ -8082,7 +8082,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-cui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "duckdb",
@@ -8095,7 +8095,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-dev"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "allsorts",
  "base64 0.23.1",
@@ -8121,7 +8121,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-domain"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -8131,7 +8131,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-gui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "iced",
  "whcode-app",
@@ -8141,7 +8141,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-llm"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rcgen",
  "rustls",
@@ -8155,7 +8155,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-lsp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -8165,7 +8165,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-mcp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "getrandom 0.4.4",
  "serde",
@@ -8179,7 +8179,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-platform"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossterm",
  "iced_core",
@@ -8189,7 +8189,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-runtime"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "boa_engine",
  "serde",
@@ -8200,7 +8200,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-speckit"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -8209,7 +8209,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-ssh"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "rand 0.10.5",
@@ -8222,7 +8222,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-store"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "serde",
@@ -8234,7 +8234,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-tests"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "serde",
@@ -8255,7 +8255,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-tools"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -8264,7 +8264,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-tui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossterm",
  "ratatui",
@@ -8276,7 +8276,7 @@ dependencies = [
 
 [[package]]
 name = "whcode-web"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "duckdb",
  "serde_json",

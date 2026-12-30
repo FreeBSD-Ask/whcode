@@ -12,20 +12,15 @@
 //! 此处实现与域层逐字节同形（同为小写、每字节两位、无前缀），由本文件文档登记这一
 //! 有意重复，待构建工具获得域依赖的授权再改为复用。
 //!
-//! 本文件经 `#[path]` 并入多个编译单元（含 `tests/` 的独立测试夹具），每个单元只用
-//! 其中一部分，未用项属预期。
-
-#![allow(
-    dead_code,
-    reason = "util.rs 作为共享文件被多个 xtask 编译单元以 #[path] 引入，各单元只使用其中一部分，未用项属预期"
-)]
+//! 本模块作为 `whcode_dev` 库对外导出，供 `whcode-dev` 与 `whcode-xtask` 两条入口共用
+//! （FR-853／ADR-147 抽取共享库后，不再以 `#[path]` 在多个模块重复包含）。
 
 use std::io::Read;
 
 use sha2::{Digest, Sha256};
 
 /// 小写十六进制编码（与 `whcode_domain::hash::hex_lower` 同形）。
-pub(crate) fn hex_lower(bytes: &[u8]) -> String {
+pub fn hex_lower(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut out = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
@@ -36,7 +31,7 @@ pub(crate) fn hex_lower(bytes: &[u8]) -> String {
 }
 
 /// 内存字节的 SHA-256 小写十六进制摘要。
-pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
+pub fn sha256_hex(bytes: &[u8]) -> String {
     hex_lower(&Sha256::digest(bytes))
 }
 
@@ -49,7 +44,7 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
 /// # Errors
 ///
 /// 读取失败时原样返回 [`std::io::Error`]，由调用方加上路径与阶段文案。
-pub(crate) fn sha256_reader(mut reader: impl Read) -> std::io::Result<String> {
+pub fn sha256_reader(mut reader: impl Read) -> std::io::Result<String> {
     let mut hasher = Sha256::new();
     // 堆缓冲：Windows 主线程栈仅 1 MiB，栈上的大数组会直接溢出（历史实跑缺陷）。
     let mut buffer = vec![0_u8; 64 * 1024];

@@ -126,23 +126,8 @@ fn registry() -> crate::llm::ProviderRegistry {
     crate::llm::ProviderRegistry::from_profiles(vec![profile()]).expect("注册表")
 }
 
-static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-turn-test-{}-{tag}-{seq}",
-        std::process::id()
-    ));
-    // 路径字符串不含 ".." 才使用（Code Scanning 收口：防临时目录遍历注入）。
-    let dir_str = dir.display().to_string();
-    if dir_str.contains("..") {
-        panic!("临时目录路径不得包含 ..");
-    }
-    let dir = std::path::PathBuf::from(dir_str);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("临时目录");
-    dir
+fn temp_dir(tag: &str) -> whcode_platform::testing::TempDir {
+    whcode_platform::testing::TempDir::new(&format!("turn-test-{tag}")).expect("临时目录")
 }
 
 fn session(conn: &mut duckdb::Connection) -> String {
@@ -383,7 +368,7 @@ fn tool_call_executes_via_registry_and_returns_result() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
     // FR-724 过渡行为已替换：工具真实执行后 turn 继续至第二轮完成。
     assert_eq!(outcome.termination_reason, "model_finished");
@@ -458,7 +443,7 @@ fn trusted_pre_and_post_tool_hooks_run_and_audit() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
     assert_eq!(outcome.termination_reason, "model_finished");
     // pre_tool（audit）与 post_tool（post）各执行一次并写执行审计。
@@ -495,7 +480,7 @@ fn attachments_reach_request_and_events_record_only_counts() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "看图");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     req.attachments = vec![
         crate::attachments::AttachmentSpec::WorkspaceFile("shot.png".to_string()),
         crate::attachments::AttachmentSpec::WorkspaceFile("doc.pdf".to_string()),
@@ -604,7 +589,7 @@ fn repeated_identical_tool_calls_emit_one_reminder() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "重复读取");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
     assert_eq!(outcome.termination_reason, "model_finished");
 
@@ -683,7 +668,7 @@ description: 指南
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "用技能");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 7).expect("完成");
     assert_eq!(outcome.termination_reason, "model_finished");
     let tool_msg: String = conn
@@ -740,7 +725,7 @@ fn todo_write_persists_whole_table_snapshot_and_never_on_failure() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "更新待办");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 9).expect("完成");
     assert_eq!(outcome.termination_reason, "model_finished");
 
@@ -832,7 +817,7 @@ fn present_deliverables_records_facts_only_on_success() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "登记交付物");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 11).expect("完成");
 
     let events: i64 = conn
@@ -1059,7 +1044,7 @@ fn request_growth_over_budget_folds_once_then_terminates() {
     let id = session(&mut conn);
     let mut req = request(&id, "折叠锚点");
     req.budget_tokens = Some(300);
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 6).expect("显式终止");
     assert_eq!(outcome.termination_reason, "budget_exceeded");
     let compressed: i64 = conn
@@ -1384,7 +1369,7 @@ impl ApprovalAnswerer for FixedAnswerer {
 }
 
 /// 准备一个含 `src/lib.rs` 的工作区（read_file 可成功读取）。
-fn workspace_with_file(tag: &str) -> std::path::PathBuf {
+fn workspace_with_file(tag: &str) -> whcode_platform::testing::TempDir {
     let dir = temp_dir(tag);
     std::fs::create_dir_all(dir.join("src")).expect("子目录");
     std::fs::write(dir.join("src/lib.rs"), "pub fn hello() {}\n").expect("写文件");
@@ -1519,7 +1504,7 @@ fn write_tool_captures_preimage_only_on_success_and_restores() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "写两次");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 41).expect("完成");
 
     let rows = whcode_store::preimage::list(&conn, &id, 10).expect("前像清单");
@@ -1595,7 +1580,7 @@ fn second_turn_seeds_history_with_tool_linkage() {
     let ctx1 = context(&registry, &factory1, &dir);
     let id = session(&mut conn);
     let mut req1 = request(&id, "读一下文件");
-    req1.workspace_root = Some(dir.clone());
+    req1.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx1, &req1, 41).expect("第一轮");
 
     // 第二轮：纯文本步；其请求消息必须包含第一轮的 user/assistant/tool 链路。
@@ -1653,7 +1638,7 @@ fn plan_mode_activation_records_state_and_injects_guidance_next_turn() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "先出计划");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 31).expect("第一轮");
     assert!(
         !saw.load(std::sync::atomic::Ordering::SeqCst),
@@ -1705,7 +1690,7 @@ fn plan_mode_exit_without_answerer_fails_closed_and_keeps_state() {
     let id = session(&mut conn);
     whcode_store::plan::record_mode(&conn, &id, true, "user", None).expect("先进入计划模式");
     let mut req = request(&id, "退出计划模式");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 33).expect("turn 继续（工具失败不中断）");
 
     let code: String = conn
@@ -1753,7 +1738,7 @@ fn plan_mode_exit_requires_approval_and_records_state_when_approved() {
     let id = session(&mut conn);
     whcode_store::plan::record_mode(&conn, &id, true, "user", None).expect("先进入计划模式");
     let mut req = request(&id, "退出计划模式");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let answerer = FixedAnswerer(ApprovalAnswer::Approve);
@@ -1814,7 +1799,7 @@ fn plan_mode_exit_is_blocked_when_task_has_no_acceptance() {
     )
     .expect("建任务");
     let mut req = request(&id, "退出计划模式");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let answerer = FixedAnswerer(ApprovalAnswer::Approve);
@@ -1882,7 +1867,7 @@ fn turn_finish_records_end_audit_for_active_task() {
     )
     .expect("建任务");
     let mut req = request(&id, "继续");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 40).expect("turn 完成");
     let (phase, verdict): (String, String) = conn
         .query_row(
@@ -1911,7 +1896,7 @@ fn approval_deny_fails_tool_with_permission_denied_and_turn_continues() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let mut gate = ApprovalGate::new(
@@ -1968,7 +1953,7 @@ fn approval_ask_without_answerer_is_unavailable_and_turn_continues() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     // 无应答者：不得降级为 allow 或 deny。
@@ -2013,7 +1998,7 @@ fn approval_ask_with_approve_executes_tool() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let answerer = FixedAnswerer(ApprovalAnswer::Approve);
@@ -2067,7 +2052,7 @@ fn approval_default_policy_keeps_existing_tool_behavior() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let mut gate = ApprovalGate::new(
@@ -2110,7 +2095,7 @@ fn observer_receives_tool_signals_and_finished_event_carries_duration() {
     let ctx = context(&registry, &factory, &dir);
     let id = session(&mut conn);
     let mut req = request(&id, "读文件");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
 
     let sink = CollectingAuditSink::new();
     let captured = std::sync::Mutex::new(Vec::new());
@@ -2201,7 +2186,7 @@ fn observer_receives_tool_signals_and_finished_event_carries_duration() {
 // 快照被应用（行存在但未被采用同样是缺陷）。
 
 /// 造一个带技能目录的工作区，使静态 system 前缀非空。
-fn workspace_with_skill(tag: &str, skill_name: &str) -> std::path::PathBuf {
+fn workspace_with_skill(tag: &str, skill_name: &str) -> whcode_platform::testing::TempDir {
     let dir = temp_dir(tag);
     let skill_dir = dir.join(".whcode").join("skills").join(skill_name);
     std::fs::create_dir_all(&skill_dir).expect("技能目录");
@@ -2232,7 +2217,7 @@ fn prompt_snapshot_is_recorded_then_reused_verbatim() {
 
     // 第一轮：无快照 → 记录本轮静态前缀。
     let mut req1 = request(&id, "第一轮");
-    req1.workspace_root = Some(dir.clone());
+    req1.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req1, 1).expect("第一轮");
     let stored = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
         .expect("读取")
@@ -2260,7 +2245,7 @@ fn prompt_snapshot_is_recorded_then_reused_verbatim() {
     .expect("改写快照");
 
     let mut req2 = request(&id, "第二轮");
-    req2.workspace_root = Some(dir.clone());
+    req2.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req2, 2).expect("第二轮");
 
     let captured = requests.lock_or_recover();
@@ -2293,7 +2278,7 @@ fn prompt_snapshot_is_not_recorded_for_subagent_turns() {
 
     // depth = 1（子代理）：不记录快照（上游“子代理不用快照”）。
     let mut req = request(&id, "子代理轮");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     req.depth = 1;
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 3).expect("子代理轮");
 
@@ -2333,7 +2318,7 @@ fn prompt_snapshot_is_not_reused_for_a_different_model() {
     let id = session(&mut conn);
 
     let mut req1 = request(&id, "第一轮");
-    req1.workspace_root = Some(dir.clone());
+    req1.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req1, 4).expect("第一轮");
     let stored = crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
         .expect("读取")
@@ -2342,7 +2327,7 @@ fn prompt_snapshot_is_not_reused_for_a_different_model() {
 
     // 第二轮换到同剖面内的另一模型：快照不适用，必须用当前组装结果。
     let mut req2 = request(&id, "换模型");
-    req2.workspace_root = Some(dir.clone());
+    req2.workspace_root = Some(dir.to_path_buf());
     req2.model = Some("fast-model".to_string());
     run_turn(&mut conn, &policy, &actor, &ctx, &req2, 5).expect("第二轮");
 
@@ -2382,7 +2367,7 @@ fn prompt_snapshot_follows_compaction_outcome() {
     let id = session(&mut conn);
 
     let mut req = request(&id, "第一轮");
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 6).expect("第一轮");
     assert!(
         crate::prompt_snapshot::load_prompt_snapshot(&conn, &id)
@@ -2393,11 +2378,11 @@ fn prompt_snapshot_follows_compaction_outcome() {
 
     // 第二轮积累历史，第三轮把预算压到极小以进入压缩路径。
     let mut req2 = request(&id, "第二轮");
-    req2.workspace_root = Some(dir.clone());
+    req2.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req2, 7).expect("第二轮");
 
     let mut req3 = request(&id, "触发压缩");
-    req3.workspace_root = Some(dir.clone());
+    req3.workspace_root = Some(dir.to_path_buf());
     req3.budget_tokens = Some(1);
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req3, 8).expect("第三轮");
 
@@ -2463,7 +2448,7 @@ fn successful_structural_fold_clears_prompt_snapshot() {
 
     let mut req = request(&id, "折叠锚点");
     req.budget_tokens = Some(300);
-    req.workspace_root = Some(dir.clone());
+    req.workspace_root = Some(dir.to_path_buf());
     run_turn(&mut conn, &policy, &actor, &ctx, &req, 6).expect("显式终止");
 
     // 前置：结构折叠确实被应用（否则下面的断言没有判别力）。

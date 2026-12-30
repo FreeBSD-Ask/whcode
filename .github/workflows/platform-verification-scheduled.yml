@@ -35,6 +35,8 @@ on:
 
 env:
   PYTHONUTF8: "1"
+  # DuckDB 引擎版本（与 `whcode_dev::build_info::DUCKDB_VERSION` 同源，契约测试校验）。
+  DUCKDB_VERSION: "2.0.1"
   # LLVM 系列工具链归档的缓存标识（与 `whcode-xtask setup-windows-llvm` 的
   # LLVM_MINGW_VERSION 同步；见 platform-verification.yml 同名说明）。
   WHCODE_LLVM_TOOLCACHE_ID: llvm-mingw-20261215-ucrt-x86_64
@@ -393,28 +395,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: 缓存 LLVM 系列工具链归档（版本键）
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/whcode-toolcache
-          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
-
-      - name: 缓存 DuckDB 预编译载荷（版本＋通道键）
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: vendor/duckdb/.cache
-          key: duckdb-2.0.1-payload-${{ matrix.platform }}
-
-      - name: 缓存 Cargo registry 与 git（依赖图＋工具链键）
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: cargo-${{ matrix.platform }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            cargo-${{ matrix.platform }}-
-
       # ADR-141：引导链同 platform 作业（无 msvc）。amd64 与 ARM64 各自装宿主 gnullvm
       # 工具链 → rust-lld 引导构建 xtask → xtask 按宿主架构装 llvm-mingw。
       - name: 安装锁定 gnullvm 工具链（引导：rust-lld，ADR-141）
@@ -426,6 +406,40 @@ jobs:
             rustup toolchain install 1.101.0-aarch64-pc-windows-gnullvm --profile minimal \
               --component rustfmt --component clippy
           fi
+
+      - name: 计算 rustc -Vv 哈希（缓存键维度；ADR-109 §2.3／ADR-147）
+        id: rustc-fingerprint
+        shell: bash
+        run: |
+          if [ "${{ matrix.platform }}" = "windows-arm64" ]; then
+            tc="1.101.0-aarch64-pc-windows-gnullvm"
+          else
+            tc="1.101.0-x86_64-pc-windows-gnullvm"
+          fi
+          hash=$(rustup run "$tc" rustc -Vv | sha256sum | cut -d' ' -f1 | cut -c1-12)
+          echo "vv_hash=${hash}" >> "$GITHUB_OUTPUT"
+
+      - name: 缓存 LLVM 系列工具链归档（版本键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/whcode-toolcache
+          key: ${{ env.WHCODE_LLVM_TOOLCACHE_ID }}
+
+      - name: 缓存 DuckDB 预编译载荷（版本＋通道键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/duckdb/.cache
+          key: duckdb-${{ env.DUCKDB_VERSION }}-payload-${{ matrix.platform }}
+
+      - name: 缓存 Cargo registry 与 git（os／rustc 哈希／依赖图／配置键）
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ matrix.platform }}-${{ runner.os }}-${{ steps.rustc-fingerprint.outputs.vv_hash }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml') }}
+          restore-keys: |
+            cargo-${{ matrix.platform }}-${{ runner.os }}-
 
       - name: 引导构建 whcode-xtask（rust-lld 链接）
         shell: bash

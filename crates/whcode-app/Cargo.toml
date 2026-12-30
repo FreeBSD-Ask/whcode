@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 # ADR-018：app 经 store 公共 API 访问存储；SQL 仍只在 store。
@@ -39,6 +40,9 @@ sha2 = "0.11.1"
 time = { version = "0.3.55", default-features = false, features = ["std", "formatting", "local-offset"] }
 # ADR-129：PDF 页数判定（只读 page tree；关闭默认特性避免 chrono／rayon 全局线程池）。
 lopdf = { version = "=0.48.0", default-features = false }
+
+[dev-dependencies]
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
 
 [lints]
 workspace = true
