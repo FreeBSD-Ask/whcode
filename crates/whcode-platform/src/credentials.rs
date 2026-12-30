@@ -193,7 +193,7 @@ pub fn file_secret_write(path: &Path, secret: &str) -> Result<(), WhError> {
     #[cfg(unix)]
     {
         use crate::host::create_private_file_new;
-        let _stamp = std::time::SystemTime::now()
+        let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
         let name = path
@@ -252,17 +252,15 @@ mod tests {
     use super::*;
 
     fn temp_path(_tag: &str) -> std::path::PathBuf {
-        let _stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_nanos());
-        let path =
-            crate::testing::temp_file_path("whcode-credentials", ".json").expect("创建临时路径");
+        // 必须是独立子目录：file_secret_write 会对父目录递归收紧 ACL，
+        // 若文件直接落在系统 TEMP 会误改整个 TEMP 的继承权限（2026-12-31 CI 实测）。
+        let dir = crate::testing::temp_dir_path("whcode-credentials").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let path_checked = path.display().to_string();
-        if path_checked.contains("..") {
+        let dir_checked = dir.display().to_string();
+        if dir_checked.contains("..") {
             panic!("临时路径不得包含 ..");
         }
-        path
+        std::path::PathBuf::from(dir_checked).join("token.json")
     }
 
     #[test]
