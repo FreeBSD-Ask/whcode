@@ -1,22 +1,22 @@
 WHCode Windows amd64 发布包安装验证记录（tasks.md T118／Check 118；ADR-043 口径见 platform_scope）
-utc = 2026-12-29T09:22:05Z
-package = whcode-0.1.1-windows-amd64.zip（34804469 字节，sha256=e71a3def21b28bb475aec34769bdf27fe1ef49b5ed354f2ecb0d471efcea97c3）
+utc = 2026-12-30T11:24:12Z
+package = whcode-0.1.2-windows-amd64.zip（34896819 字节，sha256=812320c65c9de2052e74e6907414fa289a3bf98258663050634775ccd5ebba1b）
 target_triple = x86_64-pc-windows-gnullvm
 os = windows-amd64
 machine = AMD64
 packager = whcode-xtask
 python = 不适用（Rust 打包器，ADR-107）
-source_date_epoch = 1798536123
+source_date_epoch = 1798629851
 
 验证方式：解包到仓库外临时目录，并把 cwd 切到解包目录后运行；
 临时目录在记录生成后删除（不留本地状态）。
 
 包内清单：
-  whcode.exe  32377856  cd059afa5f5ed8577af1b6f9a16ab37bfbd73678a058c894fb9ce3b26ab83022
+  whcode.exe  32600576  b2e09f26cf7af8a0d564c77e964ac826213d300353b9f7798e49c9eab2668db7
   duckdb.dll  61957416  b20c708edfa245f313701d2a97be5c04d4c8fa1a12ae685d0db5f354fcff665d
-  README.md  6188  c74d3bbbf1e2bdd08b2d3f64ebe0dc330d22604c96ae4d71e479ed08bf201c65
+  README.md  6316  c82c986fb21e2f71fe7b05fc34a0f804cce9127f32f220fa31dc7f7bcdcd7808
   LICENSE  1336  df3f10de1babaf5f5a863b9f963c0f9691c970bbb0d3a36e81eef3608633b929
-  CHANGELOG.md  358508  1e64179ccd2f172fa6731e1255271d9c42068212489eacc280c4cacbb685cba3
+  CHANGELOG.md  378059  d2971cf6ee4c69200b47057d9325d187f07c1b3658e990a8b3333906af8c1c45
   compatibility.md  10565  6ae6dad4c3b883568f417aeaad61bd33c91572974dd10d63d9a30e10d4d2b5c7
   platform-matrix.md  17610  d41c3e7e034f129b505b02b60c3c86793c09d45416ef91ec98e1cf511670ba3a
   THIRD-PARTY-LICENSES.md  2609  25f0a3fedd774466d75c3b851c27bd9e65ab9ecd67a048f5cf01c862e9c39c25
@@ -25,21 +25,21 @@ source_date_epoch = 1798536123
   assets/fonts/NotoSansCJKsc-LICENSE.txt  4301  6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2
   assets/fonts/JetBrainsMono-OFL.txt  4399  a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697
   assets/fonts/SarasaMonoSC-LICENSE.txt  4702  32c932e0dbae4f6e6386964bbc2d04178707665a05ca65cf636241af13d50a53
-  PACKAGE-INFO.txt  2963  da35f28fc31403c4b74e1c3a7da76756b1ec76c957203c2031b9d17f91381ed4
+  PACKAGE-INFO.txt  2963  03f473d832dded5908daa0d5e4dbf97315d2fa4458347fedf671ce857cffc80d
 
 命令与结果：
-  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-15992-1798536098\whcode-0.1.1-windows-amd64\whcode.exe --version
-  exit_code = 0  elapsed_ms = 397  assertion = 通过
-  stdout（前 600 字符）= whcode 2026-12-29T17:15+08:00
+  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-11920-1798629843\whcode-0.1.2-windows-amd64\whcode.exe --version
+  exit_code = 0  elapsed_ms = 383  assertion = 通过
+  stdout（前 600 字符）= whcode 2026-12-30T19:21+08:00
   stderr = 空
 
-  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-15992-1798536098\whcode-0.1.1-windows-amd64\whcode.exe doctor --json
-  exit_code = 0  elapsed_ms = 2735  assertion = 通过（DuckDB 引擎版本来自运行期实测）
-  stdout（前 600 字符）= {"doctor":{"approval":{"default_read_only":"allow","default_workspace_write":"allow","tools":{},"wait_ms":120000},"checkpoint":{"before_dangerous":true,"every_steps":0,"interval_seconds":300,"retain":10},"db":{"max_memory_limit_mb":384,"max_temp_directory_size_mb":512,"memory_limit_mb":192,"temp_directory":"C:\\Users\\ykla\\AppData\\Local\\Temp\\whcode-install-check-15992-1798536098\\whcode-0.1.1-windows-amd64\\tmp","threads":1},"trace":{"default_level":"redacted"},"ui":{"locale":null,"shortcuts":{},"theme":"whcode-night"},"workspace_path":"C:\\Users\\ykla\\AppData\\Local\\Temp\\whcode-install
+  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-11920-1798629843\whcode-0.1.2-windows-amd64\whcode.exe doctor --json
+  exit_code = 0  elapsed_ms = 363  assertion = 通过（DuckDB 引擎版本来自运行期实测）
+  stdout（前 600 字符）= {"doctor":{"approval":{"default_read_only":"allow","default_workspace_write":"allow","tools":{},"wait_ms":120000},"checkpoint":{"before_dangerous":true,"every_steps":0,"interval_seconds":300,"retain":10},"db":{"max_memory_limit_mb":384,"max_temp_directory_size_mb":512,"memory_limit_mb":192,"temp_directory":"C:\\Users\\ykla\\AppData\\Local\\Temp\\whcode-install-check-11920-1798629843\\whcode-0.1.2-windows-amd64\\tmp","threads":1},"trace":{"default_level":"redacted"},"ui":{"locale":null,"shortcuts":{},"theme":"whcode-night"},"workspace_path":"C:\\Users\\ykla\\AppData\\Local\\Temp\\whcode-install
   stderr（前 400 字符）= [INFO] doctor 完成（凭据已在日志路径脱敏）
 
-  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-15992-1798536098\whcode-0.1.1-windows-amd64\whcode.exe --workspace C:\Users\ykla\AppData\Local\Temp\whcode-install-check-15992-1798536098\workspace db stats --json
-  exit_code = 0  elapsed_ms = 5558  assertion = 通过（库文件 798720 字节）
+  argv = C:\Users\ykla\AppData\Local\Temp\whcode-install-check-11920-1798629843\whcode-0.1.2-windows-amd64\whcode.exe --workspace C:\Users\ykla\AppData\Local\Temp\whcode-install-check-11920-1798629843\workspace db stats --json
+  exit_code = 0  elapsed_ms = 1058  assertion = 通过（库文件 798720 字节）
   stdout（前 600 字符）= {
   "schema_version": 1,
   "data": {
@@ -52,7 +52,7 @@ source_date_epoch = 1798536123
     "schema_version": 53,
     "total_blocks": 0,
     "used_blocks": 0,
-    "wal_size_bytes": 65513,
+    "wal_size_bytes": 65515,
     "wal_status": {
       "wal_autocheckpoint": "16.0 MiB",
       "wal_size": "63.9 KiB"

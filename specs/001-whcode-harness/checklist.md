@@ -2634,19 +2634,38 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
 
 ### 第八十一层：缓存构建清理治理与全仓审计去 hack（Check 556—557 对应 Task T484—T485／FR-853—FR-854）
 
-- [ ] Check 556: [missing] 构建缓存、依赖产物与垃圾清理统一治理（FR-853／Task T484／ADR-147）：判据：
+- [x] Check 556: [exercised] 构建缓存、依赖产物与垃圾清理统一治理（FR-853／Task T484／ADR-147）：判据：
   `clean` 与 `cache` 旧参数全兼容；按文档 `cargo run ... clean --scope temp --apply` 正常执行且不误判自锁；
   `cache report --json` 输出 target 体积、工具链缓存与 DuckDB 加载缓存字段；当前锁定工具链版本与当前
   DuckDB 版本不在删除集；`--policy-file` 外部策略可覆盖保留项；`setup-windows-llvm` 默认缓存根为
   `local/toolcache` 且 `WHCODE_TOOLCACHE`／`--cache-dir` 优先；`whcode-xtask build-info --json` 与
   `fetch-duckdb` 同源；CI 缓存键含通道与目标三元组且不缓存 `target/`，DuckDB 缓存键引用 `env.DUCKDB_VERSION`。
-  **初态（2026-12-30）**：实现与本地验证中，待推送后回填 CI 运行号与安装验证证据。
-- [ ] Check 557: [missing] 全仓审计去 hack 与测试临时资源 RAII（FR-854／Task T485／ADR-147）：判据：
+  **本地取证（2026-12-30）**：`whcode-dev` 主二进制单测 188 项（含活跃进程集、policy 优先级、toolchain 保护、
+  target 保护、跨 scope 去重与 JSON 形状）与模块集成测试 21 项全过；`clean --scope temp/toolchain/download/script
+  --apply --record` 实测失败 0、阻塞 0（TEMP `whcode-*` 1947→12，旧版 llvm-mingw 20261104 共 3 项 1.70 GB 回收且
+  当前 20261215 保留，`local/` 4189.9→2402.1 MiB）；`build-info --json`、`cache report --json`、新旧
+  `fetch-duckdb --check` 双入口通过；`cargo deny check` 四项 ok、`cargo audit --deny yanked` 漏洞 0／yanked 0；
+  `package-windows --verify --record` 通过（`artifacts/install-verify-windows-amd64.txt`，zip 34,896,819 B，
+  sha256 `812320c65c9de2052e74e6907414fa289a3bf98258663050634775ccd5ebba1b`）。
+  **CI 收口（2026-12-30）**：`platform-verification` run `52741969189`（`workflow_dispatch`，commit `8abff24f`）
+  run 级 success——`contract-tests`、`supply-chain`、`measurements`、`platform-windows`、`platform-windows-arm64`、
+  `platform-freebsd`、`platform-openbsd`、`platform-dragonfly` 全部 success（`triage`／`docs-gates` 按事件条件跳过）；
+  `codeql` run `52741672083`（commit `8abff24f`）success，Code Scanning open 告警 0；index=52741969189；
+  scope=windows-amd64。
+- [x] Check 557: [exercised] 全仓审计去 hack 与测试临时资源 RAII（FR-854／Task T485／ADR-147）：判据：
   `TempDir` 守卫 Drop 回收测试与 6 处夹具迁移完成，生产构建不启用 `test-support`；`whcode-tui/src/lib.rs`
   行数回到 6000 行上限内且 `architecture.toml` 无 `max_file_lines` 覆盖；`file_index` perf 测试为交替多轮
   中位数且连续多轮稳定通过；`clean.py` 与 Python 门禁失实注释清除；`package_windows` 版本测试不写死
   版本号；全仓 `clippy -D warnings` 与契约测试通过。
-  **初态（2026-12-30）**：实现与本地验证中，待推送后回填 CI 运行号与证据。
+  **本地取证（2026-12-30）**：`whcode-platform` 63 项（含／不含 `test-support`）、`whcode-app` 71 项、
+  `whcode-bin cui_dispatch` 42 项、`whcode-tui` 库测试与 `whcode-dev` 全测试通过；`whcode-tui/src/lib.rs`
+  6390→3849 行；`file_index` perf 中位数 serial=7ms／bounded=2ms 且收紧至 6 倍＋400 ms；`cargo fmt --all --check`、
+  `cargo clippy --workspace --all-targets -- -D warnings`、`cargo build --locked --workspace`、
+  `cargo test --locked --workspace -- --skip extreme_scale`（FAILURE SUMMARY 0）、`arch-check`、`counts`、
+  `traceability`、`coherence pre` 全绿。
+  **CI 收口（2026-12-30）**：`platform-verification` run `52741969189`（commit `8abff24f`）的 `contract-tests`
+  （fmt／clippy／全量测试／契约与门禁）与 `platform-windows` 等全部 success；`codeql` run `52741672083` success；
+  index=52741969189；scope=windows-amd64。
 
 ## 追溯缺口登记（2026-10-23）
 

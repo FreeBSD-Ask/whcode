@@ -144,9 +144,24 @@ CI 证据以 GitHub Actions 最新 run 为准（ADR-037）。
   package-windows --target x86_64-pc-windows-gnullvm --verify --record …`，包 33,313,135 B／
   sha256 `ab8e1083…`，三条命令退出 0，与 `check-release --write` 四方一致 |
 
-v0.1.0 的发布记录为历史事实，移至 §6.2，不改写。
+v0.1.0 的发布记录为历史事实，移至 §6.3，不改写。
 
-## 6.2 历史发布记录（v0.1.0，2026-11-17）
+## 6.2 预发布记录（v0.1.2-pre.1，2026-12-30，预发布）
+
+| 项 | 事实 |
+|---|---|
+| 版本 | `Cargo.toml` `[workspace.package] version = "0.1.2"`；预发布标签 `v0.1.2-pre.1`（SemVer 预发布语法；按 `build-release.yml` 约定 tag 含 `-` 自动以 `--prerelease` 创建 Release）；最新正式版仍为 `v0.1.1` |
+| 账本 | FR 232／任务 485／Check 557；Check 556／557 已按 `[exercised]` 回填；`counts`、`traceability`、`knowing-first`、`adr-limits`、`standards-baseline`、`docs-style`、`eol`、`arch-check`、`coherence pre`（反例 0）全绿 |
+| 本版范围 | 全仓审计去 hack、缓存／构建／垃圾清理统一治理（FR-853／ADR-147）、测试临时资源 RAII 与结构治理（FR-854／ADR-147）、ADR-109 与 ADR-118 修订，详见 CHANGELOG `## [0.1.2-pre.1]` |
+| 本地门禁 | `cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo build --locked --workspace`、`cargo test --locked --workspace -- --skip extreme_scale`（rc=0，`FAILURE SUMMARY: 0`）、`cargo deny check` 四项 ok、`cargo audit --deny yanked` 漏洞 0／yanked 0；`whcode-tui/src/lib.rs` 3849 行（≤6000）；`file_index` perf 5 轮中位数 serial=7ms／bounded=2ms |
+| 验收链证据 | `platform-verification` run `52741969189`（`workflow_dispatch`，commit `8abff24f`，2026-12-30T11:37:35Z→12:15:09Z）：**run 级 success**，`contract-tests`／`supply-chain`／`measurements`／`platform-windows`／`platform-windows-arm64`／`platform-freebsd`／`platform-openbsd`／`platform-dragonfly` 全部 success（`triage`／`docs-gates` 依事件条件 skipped）。说明：同提交 push 运行因旧提交 `08860c0c` 的 FreeBSD VM 作业占用并发组而 pending，改以独立并发组的 `workflow_dispatch` 对同一 commit 取得完整矩阵证据，按 ADR-037 以 Actions 日志与 artifact 为准 |
+| CodeQL／Code Scanning | `codeql` run `52741672083`（push，commit `8abff24f`，11:35:42Z→12:14:04Z）：success（analyze-rust／javascript／actions）；Code Scanning open 告警 0（2026-12-30 复核） |
+| 本机安装验证 | `artifacts/install-verify-windows-amd64.txt`（2026-12-30T11:24:12Z）：`whcode-0.1.2-windows-amd64.zip` 34,896,819 B，sha256 `812320c65c9de2052e74e6907414fa289a3bf98258663050634775ccd5ebba1b`；`--version`／`doctor --json`／`db stats --json` 三条命令退出 0，临时工作区库文件 798,720 B |
+| 本机安全范围清理 | `clean --scope temp/toolchain/download/script --apply --record`：TEMP `whcode-*` 1947→12；旧版 llvm-mingw `20261104` 共 3 项 1.70 GB 回收（当前 `20261215` 保留）；`local/` 4189.9→2402.1 MiB；失败 0、阻塞 0；记录在本机 `artifacts/clean-run-20261230-*.json`（按 2026-12-08 决定不入库） |
+| 预发布标签与发布构建 | 待回填（`v0.1.2-pre.1` 指向本回填提交，`build-release.yml` 运行结果与六件资产 SHA256 在后续回填提交补记） |
+| 已知遗留 | SonarCloud 新代码质量门为存量前端 JS/HTML 与 `web_cdp_common.rs` 问题（非本批文件）；SA-013 四条目（到期 2027-06-30）；`lru 0.16.4` informational（未启用可选链）；`check_release` 测试残留 12 个新鲜 TEMP 夹具；`--record` 同秒文件名覆盖限制 |
+
+## 6.3 历史发布记录（v0.1.0，2026-11-17）
 
 | 项 | 事实 |
 |---|---|

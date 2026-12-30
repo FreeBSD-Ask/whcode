@@ -17,7 +17,7 @@
 | 开源规范、标准与工程管理 | 5 | 5 | 0 | Cargo 元数据、CI 缓存键与 ADR-109 §2.3 对齐、验证证据落盘、文档同步 |
 | 既往审计重审 | 6 | 4 | 2 | SA-013 的 4 条功能 Check（到期 2027-06-30）与 Dependabot PR #32 合并待用户确认 |
 
-> 说明：上表“已修复”指代码／配置／文档改动已完成且通过本地验证；远端 CI 与预发布产物的最终证据在推送后回填（§6 与主账本 Check 556／557）。
+> 说明：上表“已修复”指代码／配置／文档改动已完成并通过本地与远端验证；远端 CI 证据已在 §6.2 回填（`platform-verification` run `52741969189` success、`codeql` run `52741672083` success、Code Scanning open=0），预发布 Release 证据在标签推送后回填 `release-checklist.md` §6.2 与本节。
 
 ## 2. 供应链与依赖安全
 
@@ -68,7 +68,7 @@
 | AUD-28 | 2026-12-30 `0a586720`／`7a4996d3`／`22328be1` 等提交的“注释半成品接线”与“放宽门限” | 终端面板接线在当前 HEAD 已恢复为活跃代码（`lib.rs` `toggle_terminal`／`drain_terminal`／`terminal_render` 等及单测存在），不存在遗留死脚手架；但 6500 行覆盖与 perf `10x+1000ms` 仍生效 | 已在本批收口（AUD-18、AUD-20、AUD-23） |
 | AUD-29 | 供应链红灯的既往口径（`deny.toml`／`Cargo.toml` 注释、`artifacts/audit-report-2026-12-30.md` 引用） | 发现虚假证据引用与风险接受范围失实（AUD-02、AUD-03）；`lru` informational 提示实质为未启用可选链，不构成构建影响 | 已随 `b8dc2224` 与 ADR-147 修正并留真实证据 |
 | AUD-30 | `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md` 未完成 Check（001 Check 517／518／555 与 004 ZC-023），到期日 2027-06-30 | 属未完成产品功能缺口，非本批代码修复范围；未到期，不伪造勾选 | 如实保持未勾选并登记；复审触发按原登记 |
-| AUD-31 | 远端开放 PR：Dependabot #33（`getrandom 0.4.4`）检查全绿；#32（`xcap 0.10.2→0.11.0`）3 项失败为旧主干红（`zbus` advisory 与 `chat_page` 测试，主干已修复） | #33 可安全合并；#32 需 rebase 后续跑，合并前需确认 | 待执行：合并 #33、触发 #32 rebase 重跑；#32 合并待确认（见 §6 待办） |
+| AUD-31 | 远端开放 PR：Dependabot #33（`getrandom 0.4.4`）检查全绿；#32（`xcap 0.10.2→0.11.0`）原 3 项失败为旧主干红（`zbus` advisory 与 `chat_page` 测试，主干已修复） | #33 可安全合并；#32 需 rebase 后续跑，合并前需确认 | **已闭环**：#33 合并为 `08860c0c`（2026-12-30T11:01:59Z）；#32 触发 rebase 后 CI 全绿，并由 ykla 合并为 `c8788653`；本批已 rebase 到含两笔升级的 `origin/main` 并复跑扫描 |
 | AUD-32 | 远端主分支 2026-12-30 审计后补的遗留项：`b8dc2224` 已使 `platform-verification` run `52715152121` 全 job 绿、`codeql` run `52715151970` 绿、Code Scanning open=0 | 已闭环 | 本批新增改动推送后再次核对（见 §6） |
 
 ## 6. 验证与回填
@@ -77,25 +77,32 @@
 
 - `whcode-xtask counts`：`FR=232 tasks=485 checks=557`，证据态计数一致（rc=0）。
 - `whcode-xtask traceability`：无断链（rc=0）；`knowing-first`、`adr-limits`（85 份 ADR）、`standards-baseline`、`docs-style`、`eol`、`workflows`、`check-actions`、`toolchain-no-python`、`toolchain-llvm-only` 全部 rc=0。
-- `coherence --phase pre`：`counterexample=0`（worktree_dirty，待提交后重跑 `mid --independent`／`end --strict`）。
-- `cargo test --locked -p whcode-dev`：全部通过（主二进制单测 186、模块集成测试 21 及库测试）。
+- `coherence --phase pre`：`counterexample=0`；`coherence --phase mid --independent`：独立路径 2、分歧 0、反例 0。
+- `cargo test --locked -p whcode-dev`：全部通过（`whcode-xtask` 主二进制单测 188 项含新增 policy 优先级与去重测试、模块集成测试 21 项、共享库 `build_info` 6 项）。
 - `cargo test --locked -p whcode-tests --test layering --test layout --test duckdb_version_single_source`：全部通过（6＋6＋1）。
+- 重放 `origin/main`（合并 `xcap 0.11.0`／`getrandom 0.4.4`）后：`cargo metadata --locked` rc=0；`cargo check --locked -p whcode-mcp`、`cargo test --locked -p whcode-dev --lib --bins`、契约测试全部通过；`cargo deny check` 四项 ok；`cargo audit --db local/advisory-db --no-fetch --deny yanked` 退出 0（漏洞 0、yanked 0；仅 6 条 informational：unmaintained 5 条与 `lru 0.16.4` unsound 1 条）。
 - `whcode-xtask arch-check`：通过（`whcode-tui/src/lib.rs` 3849 行 ≤6000，无行数覆写；`whcode-dev` 三根与分层登记一致）。
 - 测试资源：`whcode-platform` 63 项（含／不含 `test-support`）、`whcode-app` 71 项、`whcode-bin cui_dispatch` 42 项、`whcode-tui` 库测试全过；`file_index` perf 测试中位数 `serial=7ms`／`bounded=2ms`，连续执行通过。
-- 新命令冒烟：`build-info --json` 输出六字段；`cache report`（文本／`--json`）归因 `target` 23.13 GiB、`incremental` 6.72 GiB、DuckDB 缓存 64.65 MiB、工具链缓存 1.76 GiB＋718.23 MiB；`cache prune` dry-run；`clean --scope toolchain` dry-run 识别 3 个 `20261104` 条目（1.58 GiB）且不列 `20261215`；`clean --scope temp --json` 识别 1913 项；`clean --scope target` dry-run；新旧 `fetch-duckdb --check` 双入口通过。
-- 构建与质量门禁：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo build --locked --workspace`、`cargo test --locked --workspace -- --skip extreme_scale`（结果见提交前最终日志与 CI）。
+- 新命令冒烟：`build-info --json` 输出六字段；`cache report`（文本／`--json`）归因 `target` 23.13 GiB、`incremental` 6.72 GiB、DuckDB 缓存 64.65 MiB、工具链缓存 1.76 GiB＋718.23 MiB；`cache prune` dry-run；`clean --scope toolchain` dry-run 识别 3 个 `20261104` 条目（1.58 GiB）且不列 `20261215`；`clean --scope temp --json` 识别 1913—1935 项；`clean --scope target` dry-run 保护当前可执行文件（`protected_skipped=1`）；`clean --scope all --json` 去重后 78 项、`protected_skipped=1`、分组自洽；新旧 `fetch-duckdb --check` 双入口通过。
+- 构建与质量门禁：`cargo fmt --all --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo build --locked --workspace` rc=0；`cargo test --locked --workspace -- --skip extreme_scale` rc=0（`FAILURE SUMMARY: 0`）。
+- 本地发布构建与安装验证：`cargo build --release --locked -p whcode-bin` rc=0；`whcode-xtask package-windows --verify --record artifacts/install-verify-windows-amd64.txt` 产出 `whcode-0.1.2-windows-amd64.zip` 34,896,819 B（sha256 `812320c65c9de2052e74e6907414fa289a3bf98258663050634775ccd5ebba1b`），`--version`／`doctor --json`／`db stats --json` 三条外部安装验证退出 0，临时工作区库文件 798,720 B。
+- 本机安全范围实清（2026-12-30T11:36Z，`--apply --record`）：`temp` 1935 项／1,093,536,647 B 删除，失败 0、阻塞 0，TEMP `whcode-*` 计数 1947→12（余量为刚生成的测试夹具，≤200 阈值）；`toolchain` 3 项／1,697,277,796 B 删除（旧版 `20261104` 目录与 zip，当前 `20261215` 保留）；`download` 33 项／0.16 GiB（`build-release-43977263276`、`audit-006`、`ci-*` 归档与日志）；`script` 12 项日志删除并以 `--policy-file keep verify_*.py` 保护用户脚本（政策优先级实测生效）；`local/` 4189.9→2402.1 MiB。
 
-### 6.2 远端 CI 与预发布（推送后回填）
+### 6.2 远端 CI 与预发布
 
-- `platform-verification`（`main` 新提交）：待推送后回填 run 号与各 job 状态。
-- `build-release`（tag `v0.1.2-pre.1`）：待发布后回填 run 号、`isPrerelease=true` 与六件资产 SHA256。
-- 本机清理：待 CI 绿后执行 `clean --scope temp --apply --record`、`clean --scope toolchain --apply --record`、`clean --scope download --apply --record` 并回填 `artifacts/clean-run-*.json` 统计与前后 TEMP 计数。
+- `platform-verification`：run `52741969189`（`workflow_dispatch`，commit `8abff24f`，2026-12-30T11:37:35Z 创建、12:15:09Z 完成）**run 级 success**——`contract-tests`、`supply-chain`（含新增固定版本 `cargo-audit 0.23.0` 与扫描器二进制缓存）、`measurements`、`platform-windows`、`platform-windows-arm64`、`platform-freebsd`（硬门禁）、`platform-openbsd`、`platform-dragonfly` 全部 success；`triage`／`docs-gates` 依事件条件 skipped。说明：同提交 push 运行因旧提交 `08860c0c` 的 FreeBSD VM 作业长时间占用并发组而保持 pending，故以独立并发组的 `workflow_dispatch` 对同一 commit 取得完整矩阵证据，符合 ADR-037“以 GitHub Actions 日志与 artifact 为准”。
+- `codeql`：run `52741672083`（push，commit `8abff24f`，11:35:42Z→12:14:04Z）**success**（`analyze-rust`／`analyze-javascript`／`analyze-actions` 全 success）；Code Scanning open 告警 **0**（2026-12-30 复核）。
+- 预发布 tag `v0.1.2-pre.1` 指向回填提交（Check 556／557 与本报告 §6 已含 CI 证据）；`build-release.yml` 产出六件资产、`isPrerelease=true` 与 SHA256 的最终事实在标签推送后回填 `docs/guides/release-checklist.md` §6.2 与本节后续提交。
+- 本机清理证据：`artifacts/clean-run-20261230-113630.json`（temp）、`113633.json`（toolchain）、`113635.json`（script；download 与 script 同秒启动时后写覆盖前者，见 §6.3 第 5 条）；按 2026-12-08 决定不入库，统计已摘录于 §6.1。
 
 ### 6.3 遗留与待确认
 
-1. Dependabot PR #32（`xcap 0.11.0`）rebase 后 CI 状态与合并决定；PR #33 的合并结果。
-2. `SA-013` 四条目（到期 2027-06-30）与 `lru 0.16.4` informational 提示（触发条件见 `deny.toml`）。
+1. Dependabot：#33（`getrandom 0.4.4`）合并为 `08860c0c`；#32（`xcap 0.11.0`）rebase 后 CI 全绿，由 ykla 合并为 `c8788653`；两笔依赖升级已包含在本批 rebase 后的 `origin/main` 并通过 `cargo-deny`／`cargo-audit`。
+2. `SA-013` 四条目（到期 2027-06-30，产品功能缺口未到期）与 `lru 0.16.4` informational 提示（未启用可选链，触发条件见 `deny.toml`）。
 3. 本批排斥在工作提交之外的既有未提交文件：`crates/whcode-app/src/goal.rs`、`crates/whcode-bin/src/store_source.rs`（严格保持未纳入本批任何提交）。
+4. SonarCloud 新代码质量门在既往提交（`b8dc2224`、`c8788653`）与当前提交均为 failure，12 条问题全部位于既有前端 `crates/whcode-web/frontend/{chat.js,app.js,chat.html}` 与 `crates/whcode-dev/src/bin/xtask/web_cdp_common.rs`（非本批触碰文件）；登记为存量技术债，建议另立单修复，不以此改写 Code Scanning 零告警口径。
+5. 残留 12 个新鲜临时目录 `whcode-check-release-*` 由 `check_release` 单测夹具生成（活跃窗口内受保护，≤200 阈值），建议后续迁移至 `TempDir` 守卫；`clean --record` 文件名精度到秒，同秒多命令会互相覆盖（本次 `download` 记录被 `script` 覆盖），建议后续加入进程号或子秒后缀。
+6. 工作区未提交文件的处理边界见第 3 条，保持原样。
 
 ## 7. 缓存、构建产物与垃圾清理机制的优化目标、适用范围与验收标准
 
