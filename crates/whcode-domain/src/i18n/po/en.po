@@ -1724,6 +1724,9 @@ msgstr "Subagents ({count})"
 msgid "gui.status.theme"
 msgstr "Theme: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "Subagents {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "Abort"
 
@@ -2458,6 +2461,9 @@ msgstr "Runtimes: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "Slash suggestions dismissed"
+
+msgid "tui.subagent.concurrency"
+msgstr "Subagents {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "Stage {stage} · {count}"

@@ -211,6 +211,7 @@ pub fn draw_snapshot_with_context(
             scroll_from_end: 0,
             approval_card: None,
             context_badge: String::new(),
+            subagent_concurrency: None,
             search_hits: Vec::new(),
             error_banner: None,
         },
@@ -276,6 +277,7 @@ pub fn draw_snapshot_with_slash(
         scroll_from_end: 0,
         approval_card: None,
         context_badge: String::new(),
+        subagent_concurrency: None,
         search_hits: Vec::new(),
         error_banner: None,
     };

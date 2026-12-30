@@ -248,6 +248,11 @@ pub trait ChatExecutor: Send + Sync {
     fn subagent_notifications(&self) -> Vec<String> {
         Vec::new()
     }
+
+    /// 子代理并发（z.F.028／FR-826）：`(在途, 上限)`；默认 `None`＝未接线或无子代理运行时。
+    fn subagent_concurrency(&self) -> Option<(usize, usize)> {
+        None
+    }
 }
 
 /// 后台线程 → 界面线程的消息（delta 通道；有损）。
@@ -277,6 +282,8 @@ pub(crate) struct ChatRender {
     /// 上下文窗口徽标（z.E.023／FR-816）：准备层取自 `ViewId::Context` 快照的
     /// `context_summary`（已用／预算 token、缓存命中、截断）；空＝无数据，不占位。
     pub context_badge: String,
+    /// 子代理并发（z.F.028／FR-826）：`(在途, 上限)`；`None`＝未接线，不占位。
+    pub subagent_concurrency: Option<(usize, usize)>,
     /// 会话内容检索命中列表（z.M.080／FR-780）：渲染对话区顶部卡片；空＝不画卡片。
     pub search_hits: Vec<whcode_app::ContentHit>,
     /// 当前 pane 的错误横幅消息（z.M.079／FR-812）：仅显示属于当前会话、未被关闭
@@ -356,6 +363,8 @@ pub(crate) struct ChatState {
     pub approval_card: Option<whcode_domain::approval::ApprovalRequest>,
     /// 上下文窗口徽标（z.E.023／FR-816）：准备层与 turn 收口时刷新；空＝无数据。
     pub context_badge: String,
+    /// 子代理并发（z.F.028／FR-826）：`(在途, 上限)`；`None`＝未接线。
+    pub subagent_concurrency: Option<(usize, usize)>,
     /// 会话内容检索命中列表（z.M.080／FR-780）：`/find <关键词>` 经应用门面检索后
     /// 在此保留最近一次命中（有界 ≤ `CONTENT_SEARCH_DEFAULT_LIMIT`），渲染为对话区顶部
     /// 卡片（`[会话标题] 角色 · 片段`），与 GUI 内容检索面板同口径（显示正文命中）；
@@ -386,6 +395,7 @@ impl ChatState {
             notice_rx: None,
             approval_card: None,
             context_badge: String::new(),
+            subagent_concurrency: None,
             search_hits: Vec::new(),
             error_banner: None,
             dismissed_errors: whcode_app::error_banner::DismissedBanners::new(),
@@ -569,6 +579,7 @@ impl ChatState {
             scroll_from_end: self.scroll_from_end,
             approval_card: self.approval_card.clone(),
             context_badge: self.context_badge.clone(),
+            subagent_concurrency: self.subagent_concurrency,
             search_hits: self.search_hits.clone(),
             error_banner,
         }
@@ -1221,6 +1232,11 @@ impl<'a> LoopCore<'a> {
                     .context_summary
             })
             .unwrap_or_default();
+        // z.F.028／FR-826：子代理并发徽标（在途／上限）；执行器未接线保持 `None`。
+        self.chat.subagent_concurrency = self
+            .chat_executor
+            .as_ref()
+            .and_then(|executor| executor.subagent_concurrency());
     }
 
     /// Chat 历史回放（ADR-087 决策 5）：`conversation_tail`（至多
@@ -3424,6 +3440,19 @@ fn draw_frame(
         rest.push_str("  |  ");
         rest.push_str(&chat.context_badge);
     }
+    // z.F.028／FR-826：子代理并发徽标（在途／上限）；`None`＝未接线不占位。
+    if view == ViewId::Chat
+        && let Some((in_flight, max)) = chat.subagent_concurrency
+    {
+        rest.push_str("  |  ");
+        rest.push_str(&texts.resolve_fmt(
+            "tui.subagent.concurrency",
+            &[
+                ("in_flight", &in_flight.to_string()),
+                ("max", &max.to_string()),
+            ],
+        ));
+    }
     let header_line = Line::from(vec![
         Span::styled(header, title_style),
         Span::styled(rest, base),
@@ -4576,6 +4605,7 @@ mod tests {
             scroll_from_end: 0,
             approval_card: None,
             context_badge: "上下文 300/4096 token".to_string(),
+            subagent_concurrency: None,
             search_hits: Vec::new(),
             error_banner: None,
         };
@@ -4616,6 +4646,59 @@ mod tests {
         );
     }
 
+    /// z.F.028／FR-826：对话视图顶栏显示子代理并发徽标（在途／上限）；未接线不占位。
+    #[test]
+    fn chat_header_shows_subagent_concurrency_only_when_wired() {
+        use whcode_domain::i18n::I18n;
+
+        let texts = I18n::default();
+        let mut chat = ChatRender {
+            rows: Vec::new(),
+            turn_running: false,
+            scroll_from_end: 0,
+            approval_card: None,
+            context_badge: String::new(),
+            subagent_concurrency: Some((1, 2)),
+            search_hits: Vec::new(),
+            error_banner: None,
+        };
+        let buffer = draw_snapshot_with_chat(
+            &fixture_snapshot(ViewId::Chat),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &texts,
+            Some("S-2"),
+            "",
+            &chat,
+        );
+        let text = buffer_text(&buffer);
+        assert!(
+            text.lines()
+                .next()
+                .unwrap_or_default()
+                .contains("子代理 1/2"),
+            "对话顶栏必须显示子代理并发徽标：{:?}",
+            text.lines().next()
+        );
+        chat.subagent_concurrency = None;
+        let buffer = draw_snapshot_with_chat(
+            &fixture_snapshot(ViewId::Chat),
+            80,
+            24,
+            crate::Theme::EinkDay,
+            &texts,
+            Some("S-2"),
+            "",
+            &chat,
+        );
+        let text = buffer_text(&buffer);
+        assert!(
+            !text.contains("子代理"),
+            "未接线时不显示子代理徽标：{text:?}"
+        );
+    }
+
     /// z.M.096／FR-812：对话空态显示本地时段问候与三条建议提示（只预填、不发送）。
     #[test]
     fn chat_empty_state_shows_greeting_and_suggestions() {
@@ -4628,6 +4711,7 @@ mod tests {
             scroll_from_end: 0,
             approval_card: None,
             context_badge: String::new(),
+            subagent_concurrency: None,
             search_hits: Vec::new(),
             error_banner: None,
         };

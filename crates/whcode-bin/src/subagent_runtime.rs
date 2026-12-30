@@ -141,9 +141,16 @@ impl SubagentRuntime {
         }
     }
 
-    #[cfg(test)]
-    fn in_flight(&self) -> usize {
+    /// 当前在途子代理数（z.F.028 在途计数徽标与测试共用）。
+    #[must_use]
+    pub fn in_flight(&self) -> usize {
         self.in_flight.load(Ordering::Acquire)
+    }
+
+    /// 并发上限（装配期由 `WHCODE_SUBAGENT_MAX_IN_FLIGHT` 解析并钳制；z.F.028 徽标用）。
+    #[must_use]
+    pub fn max_in_flight(&self) -> usize {
+        self.max_in_flight
     }
 
     fn try_acquire(&self) -> bool {

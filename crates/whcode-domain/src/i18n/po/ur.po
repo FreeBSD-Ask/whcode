@@ -1724,6 +1724,9 @@ msgstr "ذیلی ایجنٹس ({count})"
 msgid "gui.status.theme"
 msgstr "تھیم: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "ذیلی ایجنٹس {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "روکیں"
 
@@ -2458,6 +2461,9 @@ msgstr "رن ٹائمز: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "سلیش تجاویز چھپا دی گئیں"
+
+msgid "tui.subagent.concurrency"
+msgstr "ذیلی ایجنٹس {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "مرحلہ {stage} · {count}"

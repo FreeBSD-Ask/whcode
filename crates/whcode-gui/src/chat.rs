@@ -515,6 +515,19 @@ pub(crate) fn thinking_ladder<'a>(
         .into()
 }
 
+/// 子代理并发徽标文案（z.F.028／FR-826）：`子代理 {in_flight}/{max}`；未接线返回 `None`。
+pub(crate) fn subagent_concurrency_label(state: &State) -> Option<String> {
+    state.subagent_concurrency.map(|(in_flight, max)| {
+        state.texts.resolve_fmt(
+            "gui.subagent.concurrency",
+            &[
+                ("in_flight", &in_flight.to_string()),
+                ("max", &max.to_string()),
+            ],
+        )
+    })
+}
+
 /// 任务空结果态（上游 `task-empty-result-state`）：已绑定会话、没有可展示消息、
 /// 没有可见错误、且不在运行／流式阶段时，聊天区展示轻量空结果提示，不把欢迎空态
 /// 或 mode 胶囊解释成本轮内容；新建草稿仍展示欢迎空态。
@@ -1381,6 +1394,15 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
             items.append(&mut thinking_chips);
             if let Some(badge) = thinking_badge {
                 items.push(badge);
+            }
+            // z.F.028／FR-826：子代理并发徽标（在途／上限）；未接线不占位。
+            if let Some(label) = subagent_concurrency_label(state) {
+                items.push(colored_line(
+                    &label,
+                    false,
+                    FONT_XS,
+                    control_colors(theme).subtle,
+                ));
             }
             items.push(permission_badge.into());
             items.extend([

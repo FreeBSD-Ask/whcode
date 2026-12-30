@@ -1994,3 +1994,15 @@ fn enabled_modes_refuse_to_start_when_cert_store_unusable() {
         .is_none()
     );
 }
+
+/// z.F.028／FR-826：serve 并发上限解析——缺省／空／非法回落默认，越界钳制 1..=8。
+#[test]
+fn max_active_turns_from_parses_and_clamps() {
+    assert_eq!(max_active_turns_from(None), MAX_ACTIVE_TURNS);
+    assert_eq!(max_active_turns_from(Some("")), MAX_ACTIVE_TURNS);
+    assert_eq!(max_active_turns_from(Some("abc")), MAX_ACTIVE_TURNS);
+    assert_eq!(max_active_turns_from(Some("0")), 1);
+    assert_eq!(max_active_turns_from(Some("3")), 3);
+    assert_eq!(max_active_turns_from(Some(" 5 ")), 5);
+    assert_eq!(max_active_turns_from(Some("99")), 8);
+}

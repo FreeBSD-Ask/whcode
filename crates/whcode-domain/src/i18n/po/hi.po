@@ -1724,6 +1724,9 @@ msgstr "उप-एजेंट ({count})"
 msgid "gui.status.theme"
 msgstr "थीम: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "उप-एजेंट {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "रोकें"
 
@@ -2458,6 +2461,9 @@ msgstr "रनटाइम: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "स्लैश सुझाव छिपाए गए"
+
+msgid "tui.subagent.concurrency"
+msgstr "उप-एजेंट {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "चरण {stage} · {count}"

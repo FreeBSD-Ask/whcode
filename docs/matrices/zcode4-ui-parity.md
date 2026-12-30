@@ -13,7 +13,9 @@
 - **校验**：`cargo test -p whcode-tests --test whcode4_parity`；行序、状态枚举、缺口 FR 与
   有意差异理由缺失即失败。
 - **更新规则**：每批对齐只改与本批相关的行；新增面先登记再实施；上游基线变化先复审。
-- **最后更新**：2026-12-30（D 域 worktree 任务 z.D.111：CUI 新增 `session cwd` 会话 cwd 切换
+- **最后更新**：2026-12-30（F 域并发上限与编排 z.F.028 的 TUI／GUI／Web 端转已对齐：子代理并发
+  徽标、serve 活跃上限经 `WHCODE_SERVE_MAX_ACTIVE_TURNS` 可配；CUI 保持部分；统计见 §3）。
+  前次 2026-12-30（D 域 worktree 任务 z.D.111：CUI 新增 `session cwd` 会话 cwd 切换
   （表面 `session.cwd`），按设备分组与设置页仍未落，保持部分；统计见 §3）。
   前次 2026-12-30（L 域 tasks 组织态 z.L.057 四端转已对齐：TUI 任务按阶段分组、
   Web 阶段／时间线分桶切换；时间线桶文案经 `calendar::bucket_label` 显式映射修正原始键名
@@ -71,7 +73,7 @@
 | F 子代理 | 子代理派生 | `docs/agent-background-subagent-join.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `llm run` 对模型暴露 `spawn_subagent`；主 turn 结束后同步 join 子 turn（同型子会话 `subagent:<parent>:<id>`，depth=1 不递归），结果入 JSON `subagents` 行与人读输出；tui: `with_subagents` 使工具目录对模型可见；turn 结束由 `SubagentRuntime` 按有界槽位派发子 turn；gui: 复用同一执行器（`TuiLlmExecutor`），派生路径与 TUI 相同（`subagent_runtime`）；web: serve 循环 turn 边界消费 `subagent_spawns`（ADR-111 §2.3），`with_subagents` 使工具可见 | 无 | 无 | 既有 FR-749 | 子代理协议变化 | 对齐 |
 | F 子代理 | 后台子代理与 join | `docs/agent-background-subagent-join.md` | 部分 | 部分 | 已对齐 | 已对齐 | 已对齐 | cui: 一次性命令在退出前同步 join（有意差异：无空闲唤醒的常驻循环）；tui: worker 有界；完成写父会话 `ToolCallFinished` 终态并把 `<task-notification>` 入有界通知队列，事件循环空闲时自动继续一轮；gui: 同 TUI：`Message::ChatDone` 尾段取通知并自动提交一轮；turn 运行中不抢占；web: serve 循环在连接空闲时 join 完成 worker 并升级父会话终态（既有） | 无 | P3-END-REGISTER | FR-819／T448／Check 520 | 后台语义变化 | 对齐 |
 | F 子代理 | 子代理 UI 徽标 | `docs/ui/subagents-built-in-colors.md`、`docs/ui/subagents-tool-badge.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `llm run` 输出 `subagents` 行（`id 状态（子会话）`）与终态事件；tui: `spawn_subagent` 工具卡经 turn 信号渲染，完成经 `ToolCallFinished` 配对；`/api/subagents` 同源 `panels.subagent_runs`；gui: 设置页 `panels` 子代理运行列表（运行中／终态配对）＋spawn 工具卡；web: `GET /api/subagents`（`panels.subagent_runs`）＋事件流工具卡 | 无 | 无 | FR-819／T448 | UI 规范变化 | 对齐 |
-| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 部分 | 部分 | 部分 | 部分 | 部分 | cui: 同步 join 无并发面；上限经 `SubagentRuntime` 同界生效；tui: 上限可配：`WHCODE_SUBAGENT_MAX_IN_FLIGHT`（1—8，默认 2）；槽位满显式落 `failed` 终态，不排队不累积（NFR-215）；“最大并发数 N”徽标未接；gui: 同 TUI（同一运行时）；在途计数徽标未接；web: serve 仍用全局 `MAX_ACTIVE_TURNS` 上界（运行期可配未接） | 无 | P3-END-REGISTER | FR-826／T455／Check 527 | 并发模型变化 | 对齐 |
+| F 子代理 | 并发上限与编排 | `docs/dynamic-workflow/concurrency.md` | 部分 | 部分 | 已对齐 | 已对齐 | 已对齐 | cui: 同步 join 无并发面；上限经 `SubagentRuntime` 同界生效；tui: 上限可配：`WHCODE_SUBAGENT_MAX_IN_FLIGHT`（1—8，默认 2）；槽位满显式落 `failed` 终态，不排队不累积（NFR-215）；对话顶栏显示子代理并发徽标（`tui.subagent.concurrency`：在途／上限，取自 `SubagentRuntime::in_flight`／`max_in_flight`，未接线不占位；测试 `chat_header_shows_subagent_concurrency_only_when_wired`）；gui: 同 TUI（同一运行时）；composer 行显示子代理并发徽标（`subagent_concurrency_label`：`gui.subagent.concurrency`，`prepare` 刷新执行器读的 `(在途, 上限)`，未接线不占位；测试 `subagent_concurrency_label_renders_when_present`）；web: serve 活跃 turn 上限运行期可配：`WHCODE_SERVE_MAX_ACTIVE_TURNS`（钳制 1—8，缺省／空／非法回落默认 `MAX_ACTIVE_TURNS`＝2，进程内首读一次 `max_active_turns()`），HTTP 槽位判定、自动化认领与事件循环共用；测试 `max_active_turns_from_parses_and_clamps` | 无 | P3-END-REGISTER | FR-826／T455／Check 527 | 并发模型变化 | 对齐 |
 | G 计划与 Goal | 计划模式软引导 | `docs/plan-mode-independent-state.md` | 已对齐 | 不适用 | 已对齐 | 已对齐 | 已对齐 | tui: 三端同源：`whcode-app::plan` 计划独立状态（`PlanView`／`set`／`is_active`）；TUI `/plan on\|off` 显式切换、GUI `plan_mode` 展示、Web `/api/plan`；软引导由 turn 装配注入 `whcode_tools::PLAN_GUIDANCE`（ADR-067 决策 2：常量、400 字符有界断言、明写“不强制”、读取失败显式告示），四端共享同一 turn 装配；gui: 三端同源：`whcode-app::plan` 计划独立状态（`PlanView`／`set`／`is_active`）；TUI `/plan on\|off` 显式切换、GUI `plan_mode` 展示、Web `/api/plan`；软引导由 turn 装配注入 `whcode_tools::PLAN_GUIDANCE`（ADR-067 决策 2：常量、400 字符有界断言、明写“不强制”、读取失败显式告示），四端共享同一 turn 装配；web: 三端同源：`whcode-app::plan` 计划独立状态（`PlanView`／`set`／`is_active`）；TUI `/plan on\|off` 显式切换、GUI `plan_mode` 展示、Web `/api/plan`；软引导由 turn 装配注入 `whcode_tools::PLAN_GUIDANCE`（ADR-067 决策 2：常量、400 字符有界断言、明写“不强制”、读取失败显式告示），四端共享同一 turn 装配 | 无 | 无 | 既有 FR-774 | 计划语义变化 | 对齐 |
 | G 计划与 Goal | 计划审批边界 | `docs/plan-mode-approval-boundary.md` | 已对齐 | 不适用 | 不适用 | 已对齐 | 不适用 | gui: 有确认；GUI 退出计划模式需人工确认（进入无需）、运行中拒绝；边界卡已落（z.G.030：`plan_mode_exit` 伪工具审批渲染专用边界卡——标题 `gui.plan.boundary.title`＋退出确认文案＋“确认退出”／“保持计划模式”两按钮（`ApprovalAnswer::Approve`／`Reject`），不提供记住规则与批准回合；复用 `gui.plan.exit_*` 文案；`whcode_app::plan::PLAN_MODE_EXIT_RULE` 重导出；测试 `plan_exit_approval_renders_boundary_card`） | 无 | 无 | FR-818／T447 | 审批语义变化 | 对齐 |
 | G 计划与 Goal | Goal 设置／替换／恢复 | `docs/v4-refactor/v4-goal-command-parity-plan.md` | 已对齐 | 已对齐 | 已对齐 | 已对齐 | 已对齐 | cui: `session goal`（设置／替换／恢复）＋`--verify` 设置验证命令＋立即验证；只读视图 `session show`；tui: `/goal`／`/target` 走 `goal::parse_command` 同一解析器（GoalSet／GoalResume／GoalVerifySet／立即 Verify），本地命令不进模型（`chat_submit_goal_commands_use_app_parser`）；gui: `handle_goal_input` 同一解析器；运行中目标命令入队保序（`drain_pending_goals`）；web: `/api/goal`（设置／恢复）与 `action: verify` 立即验证 | 无 | 无 | FR-818／T447 | Goal 协议变化 | 对齐 |
@@ -212,7 +214,7 @@
 
 <!-- ui-matrix:stats:begin -->
 - 域级数据行共 151 行（由 `ui-surface-registry.toml` 生成）：已对齐 89、部分 38、缺 3、有意差异 21。
-- 四端单元共 604 格：已对齐 267、部分 98、缺 6、有意差异 71、未登记 0、不适用 162。
+- 四端单元共 604 格：已对齐 270、部分 95、缺 6、有意差异 71、未登记 0、不适用 162。
 <!-- ui-matrix:stats:end -->
 - `缺` 行均指向 FR-810—FR-849；基线 4.2.0 重判后新增缺口全部指向 FR-830—849。`有意差异` 行均写明
   差异、代价、承担者与复审触发。

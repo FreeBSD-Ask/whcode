@@ -333,6 +333,29 @@ pub(crate) enum TurnIntercept {
 
 /// 并发上限：同时活跃 turn 工作线程（ADR-058 §2.2；超限显式拒绝不排队）。
 pub(crate) const MAX_ACTIVE_TURNS: usize = 2;
+/// serve 并发 turn 槽上限环境变量（z.F.028／FR-826）：启动时解析一次，钳制 1..=8。
+pub(crate) const MAX_ACTIVE_TURNS_ENV: &str = "WHCODE_SERVE_MAX_ACTIVE_TURNS";
+
+/// 解析 serve 并发上限：缺省／空／非法回落默认 [`MAX_ACTIVE_TURNS`]；钳制 `1..=8`。
+#[must_use]
+pub(crate) fn max_active_turns_from(raw: Option<&str>) -> usize {
+    match raw
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::parse::<usize>)
+    {
+        Some(Ok(value)) => value.clamp(1, 8),
+        _ => MAX_ACTIVE_TURNS,
+    }
+}
+
+/// 运行期并发上限（进程内首读环境一次；Web serve 槽位判定与测试共用）。
+#[must_use]
+pub(crate) fn max_active_turns() -> usize {
+    static VALUE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *VALUE
+        .get_or_init(|| max_active_turns_from(std::env::var(MAX_ACTIVE_TURNS_ENV).ok().as_deref()))
+}
 /// 每 tick 排水的增量帧上限（＝出站队列容量：整批入队不溢出，Check 199 口径）。
 pub(crate) const TURN_DELTA_DRAIN_PER_TICK: usize = 64;
 /// 增量回传通道容量（有损：满即丢并计数，见 `TurnPendingReply::dropped`）。
@@ -556,7 +579,7 @@ pub(crate) fn turn_intercept(
     // 共用陈旧值，真实上界退化为 MAX_CLIENTS。
     let acquired = active_turns
         .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-            (current < MAX_ACTIVE_TURNS).then_some(current + 1)
+            (current < max_active_turns()).then_some(current + 1)
         })
         .is_ok();
     if !acquired {

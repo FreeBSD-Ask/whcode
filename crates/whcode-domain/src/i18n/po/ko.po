@@ -1724,6 +1724,9 @@ msgstr "하위 에이전트({count})"
 msgid "gui.status.theme"
 msgstr "테마: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "하위 에이전트 {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "중단"
 
@@ -2458,6 +2461,9 @@ msgstr "런타임: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "슬래시 제안을 닫았습니다"
+
+msgid "tui.subagent.concurrency"
+msgstr "하위 에이전트 {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "단계 {stage} · {count}"

@@ -1671,6 +1671,18 @@ fn chat_slash_compact_and_side_are_dispatched() {
     );
 }
 
+/// z.F.028／FR-826：子代理并发徽标文案——在途／上限来自状态；未接线不占位。
+#[test]
+fn subagent_concurrency_label_renders_when_present() {
+    let mut state = empty_state();
+    assert!(subagent_concurrency_label(&state).is_none(), "未接线不占位");
+    state.subagent_concurrency = Some((1, 2));
+    assert_eq!(
+        subagent_concurrency_label(&state).as_deref(),
+        Some("子代理 1/2")
+    );
+}
+
 /// T469／FR-839：模型级选择与思考档位——目录来自执行器；换模型时未声明档位
 /// 失效留空；提交把模型与档位透传给执行器；换剖面清空旧选择。
 #[test]

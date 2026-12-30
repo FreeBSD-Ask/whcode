@@ -1724,6 +1724,9 @@ msgstr "الوكلاء الفرعيون ({count})"
 msgid "gui.status.theme"
 msgstr "السمة: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "الوكلاء الفرعيون {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "إيقاف"
 
@@ -2458,6 +2461,9 @@ msgstr "بيئات التشغيل: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "تم إخفاء اقتراحات أوامر الشرطة المائلة"
+
+msgid "tui.subagent.concurrency"
+msgstr "الوكلاء الفرعيون {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "المرحلة {stage} · {count}"

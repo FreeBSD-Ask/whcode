@@ -1724,6 +1724,9 @@ msgstr "Субагенты ({count})"
 msgid "gui.status.theme"
 msgstr "Тема: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "Субагенты {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "Прервать"
 
@@ -2458,6 +2461,9 @@ msgstr "Среды выполнения: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "Подсказки слэш-команд скрыты"
+
+msgid "tui.subagent.concurrency"
+msgstr "Субагенты {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "Этап {stage} · {count}"

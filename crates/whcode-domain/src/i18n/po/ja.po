@@ -1724,6 +1724,9 @@ msgstr "サブエージェント（{count}）"
 msgid "gui.status.theme"
 msgstr "テーマ：{theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "サブエージェント {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "中止"
 
@@ -2458,6 +2461,9 @@ msgstr "ランタイム：{list}"
 
 msgid "tui.slash.dismissed"
 msgstr "スラッシュ候補を閉じました"
+
+msgid "tui.subagent.concurrency"
+msgstr "サブエージェント {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "ステージ {stage} · {count}"

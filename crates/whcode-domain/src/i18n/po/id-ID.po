@@ -1724,6 +1724,9 @@ msgstr "Subagen ({count})"
 msgid "gui.status.theme"
 msgstr "Tema: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "Subagent {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "Batalkan"
 
@@ -2458,6 +2461,9 @@ msgstr "Runtime: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "Saran garis miring disembunyikan"
+
+msgid "tui.subagent.concurrency"
+msgstr "Subagent {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "Tahap {stage} · {count}"

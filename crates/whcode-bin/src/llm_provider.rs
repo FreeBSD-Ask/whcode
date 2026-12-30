@@ -526,6 +526,11 @@ impl whcode_gui::GuiLlmExecutor for TuiLlmExecutor {
         TuiLlmExecutor::subagent_notifications(self)
     }
 
+    /// 子代理并发（z.F.028／FR-826）：GUI composer 徽标读 `(在途, 上限)`。
+    fn subagent_concurrency(&self) -> Option<(usize, usize)> {
+        Some((self.runtime.in_flight(), self.runtime.max_in_flight()))
+    }
+
     fn model_catalogue(&self) -> Result<Vec<whcode_app::llm::ProfileCatalogue>, WhError> {
         whcode_app::llm::model_catalogue(
             &whcode_app::DefaultPolicy,
@@ -692,6 +697,11 @@ impl whcode_tui::ChatExecutor for TuiLlmExecutor {
     /// 子代理完成通知（z.F.025／FR-819）：TUI 事件循环空闲时取走并自动继续一轮。
     fn subagent_notifications(&self) -> Vec<String> {
         TuiLlmExecutor::subagent_notifications(self)
+    }
+
+    /// 子代理并发（z.F.028／FR-826）：TUI 顶栏徽标读 `(在途, 上限)`。
+    fn subagent_concurrency(&self) -> Option<(usize, usize)> {
+        Some((self.runtime.in_flight(), self.runtime.max_in_flight()))
     }
 }
 

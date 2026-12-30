@@ -188,7 +188,7 @@ pub(crate) fn serve_loop(
                     eprintln!("自动化完成落库失败：{err}");
                 }
             }
-            if active_turns.load(Ordering::Acquire) < MAX_ACTIVE_TURNS
+            if active_turns.load(Ordering::Acquire) < max_active_turns()
                 && last_automation.elapsed() >= AUTOMATION_TICK_INTERVAL
             {
                 last_automation = Instant::now();

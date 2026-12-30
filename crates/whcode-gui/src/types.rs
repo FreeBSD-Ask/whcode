@@ -72,6 +72,11 @@ pub trait GuiLlmExecutor: Send + Sync {
         Vec::new()
     }
 
+    /// 子代理并发（z.F.028／FR-826）：`(在途, 上限)`；默认 `None`＝未接线或无子代理运行时。
+    fn subagent_concurrency(&self) -> Option<(usize, usize)> {
+        None
+    }
+
     /// 可选剖面名清单（注册表顺序；对话视图显示与默认选择用）。
     fn profiles(&self) -> Vec<String>;
 

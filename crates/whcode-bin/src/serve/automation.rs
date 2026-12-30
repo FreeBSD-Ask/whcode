@@ -37,7 +37,7 @@ pub(crate) fn dispatch_automation_turn(
     let acquired = dispatch
         .active_turns
         .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-            (current < MAX_ACTIVE_TURNS).then_some(current + 1)
+            (current < max_active_turns()).then_some(current + 1)
         })
         .is_ok();
     if !acquired {
@@ -210,7 +210,7 @@ pub(crate) fn dispatch_subagent_turn(
     let acquired = dispatch
         .active_turns
         .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-            (current < MAX_ACTIVE_TURNS).then_some(current + 1)
+            (current < max_active_turns()).then_some(current + 1)
         })
         .is_ok();
     if !acquired {
@@ -399,12 +399,12 @@ pub(crate) fn run_automation_tick(
     now_ms: u64,
 ) {
     let active = active_turns.load(Ordering::Acquire);
-    if active >= MAX_ACTIVE_TURNS {
+    if active >= max_active_turns() {
         return;
     }
     let idle = active == 0;
     // 认领数＝可用 turn 槽位：认领即派发，避免认领多于派发而漏投（ADR-119）。
-    let capacity = MAX_ACTIVE_TURNS - active;
+    let capacity = max_active_turns() - active;
     let claims = match whcode_app::automation::claim_due(conn, now_ms, idle, capacity) {
         Ok(claims) => claims,
         Err(err) => {

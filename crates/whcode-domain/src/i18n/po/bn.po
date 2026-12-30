@@ -1724,6 +1724,9 @@ msgstr "সাবএজেন্ট ({count})"
 msgid "gui.status.theme"
 msgstr "থিম: {theme}"
 
+msgid "gui.subagent.concurrency"
+msgstr "সাবএজেন্ট {in_flight}/{max}"
+
 msgid "gui.task.abort"
 msgstr "থামান"
 
@@ -2458,6 +2461,9 @@ msgstr "রানটাইম: {list}"
 
 msgid "tui.slash.dismissed"
 msgstr "স্ল্যাশ পরামর্শ লুকানো হয়েছে"
+
+msgid "tui.subagent.concurrency"
+msgstr "সাবএজেন্ট {in_flight}/{max}"
 
 msgid "tui.task.stage_group"
 msgstr "ধাপ {stage} · {count}"

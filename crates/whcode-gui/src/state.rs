@@ -561,6 +561,8 @@ pub(crate) struct State {
     pub(crate) chat_model: Option<String>,
     /// 对话视图：思考档位（T469／FR-839；`None` = 自动，由协议层取模型默认档位）。
     pub(crate) chat_thinking: Option<String>,
+    /// 子代理并发（z.F.028／FR-826）：`(在途, 上限)`；`None`＝未接线或无子代理运行时。
+    pub(crate) subagent_concurrency: Option<(usize, usize)>,
     /// 剖面模型目录缓存（T469／FR-839；`None` = 未读取或读取失败，错误另存）。
     chat_catalogue: Option<Vec<whcode_app::llm::ProfileCatalogue>>,
     /// 模型目录读取失败文案（未接线／剖面不可用时显式，不伪造目录）。
@@ -976,6 +978,7 @@ impl State {
             chat_provider,
             chat_model: None,
             chat_thinking: None,
+            subagent_concurrency: None,
             chat_catalogue,
             chat_catalogue_error,
             settings_provider: None,
@@ -2391,6 +2394,8 @@ impl State {
                 }
             }
         }
+        // 子代理并发徽标（z.F.028／FR-826）：读执行器运行时的（在途, 上限）；未接线不占位。
+        self.subagent_concurrency = self.llm.as_ref().and_then(|llm| llm.subagent_concurrency());
     }
 
     /// 对话历史刷新（FR-741）：仅在连接锁空闲时调用（prepare／提交前／完成后）。

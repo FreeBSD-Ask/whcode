@@ -15,6 +15,18 @@
 
 ### 变更
 
+- **并发上限与编排徽标与 Web 上限可配（z.F.028／FR-826，2026-12-30）**：
+  - TUI：对话顶栏显示子代理并发徽标（`tui.subagent.concurrency`，取自 `SubagentRuntime::in_flight`
+    ／`max_in_flight`，未接线不占位；`ChatExecutor::subagent_concurrency` 默认 `None`）；测试
+    `chat_header_shows_subagent_concurrency_only_when_wired`；
+  - GUI：composer 行显示子代理并发徽标（`subagent_concurrency_label`，`prepare` 刷新执行器读的
+    `(在途, 上限)`）；测试 `subagent_concurrency_label_renders_when_present`；
+  - Web：serve 活跃 turn 上限运行期可配 `WHCODE_SERVE_MAX_ACTIVE_TURNS`（钳制 1—8，缺省／空／
+    非法回落默认 2，进程内首读一次 `max_active_turns()`），HTTP 槽位判定、自动化认领与事件循环
+    共用；测试 `max_active_turns_from_parses_and_clamps`；
+  - 新增 `tui.subagent.concurrency`／`gui.subagent.concurrency` ×16 套 i18n＋PO；矩阵 z.F.028 的
+    TUI／GUI／Web 端转已对齐（CUI 保持部分；151 面：已对齐 89、部分 38；604 格：已对齐 270、部分 95）。
+
 - **CUI `session cwd` 会话 cwd 切换（z.D.111／FR-836，2026-12-30）**：
   - 新增 `whcode session cwd --session <id> [--path <rel>]`：经 `whcode_app::session::set_cwd`
     设置或清除会话 cwd（工作区内相对路径校验，`..`／绝对路径／盘符拒绝；缺省或空恢复项目
