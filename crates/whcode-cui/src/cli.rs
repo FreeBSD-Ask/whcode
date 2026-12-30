@@ -507,6 +507,17 @@ pub enum SessionCommand {
         #[arg(long)]
         session: String,
     },
+    /// 设置或清除会话 cwd（T466／FR-836）。
+    ///
+    /// 缺省 `--path` 或空串恢复项目主目录；非空须是工作区内的受管 worktree 相对路径。
+    Cwd {
+        /// 会话 ID。
+        #[arg(long)]
+        session: String,
+        /// 会话 cwd（工作区相对路径；缺省或空＝项目主目录）。
+        #[arg(long)]
+        path: Option<String>,
+    },
     /// 导出会话分享包（本地脱敏文件，无上传）。
     ///
     /// 两段式（T474／FR-844）：缺省只预检材料与降级摘要并给出确认令牌；

@@ -1962,6 +1962,23 @@ fn session_command(
             );
             Ok((value, human))
         }
+        SessionCommand::Cwd { session, path } => {
+            // 会话 cwd 切换（T466／FR-836／z.D.111）：缺省或空串恢复项目主目录；
+            // 非空须是工作区内的受管 worktree 相对路径（应用层校验，越界拒绝）。
+            let conn = open_db(workspace, config)?;
+            let row = whcode_app::session::set_cwd(&conn, policy, actor, session, path.as_deref())?;
+            let cwd = row.cwd.clone().unwrap_or_default();
+            let human = format!(
+                "{} cwd={}",
+                row_line(&row),
+                if cwd.is_empty() {
+                    "(root)"
+                } else {
+                    cwd.as_str()
+                }
+            );
+            Ok((session_json(&row), human))
+        }
         SessionCommand::Share {
             session,
             out,
@@ -4776,6 +4793,70 @@ mod tests {
         };
         let err = execute(&mid, &workspace, &whcode_domain::i18n::I18n::default())
             .expect_err("turn 内边界必须拒绝");
+        assert_eq!(err.code, ErrorCode::InvalidState);
+        let _ = std::fs::remove_dir_all(&workspace);
+    }
+
+    /// z.D.111／T466：CUI `session cwd` 设置与清除会话 cwd；越界路径拒绝（相对路径校验）。
+    #[test]
+    fn session_cwd_sets_and_clears_relative_path() {
+        let workspace = temp_workspace("session-cwd");
+        let texts = whcode_domain::i18n::I18n::default();
+        let created = execute(
+            &Command::Session {
+                command: SessionCommand::New {
+                    title: "cwd 会话".into(),
+                    model: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("创建会话");
+        let id = created.0["session"]["id"]
+            .as_str()
+            .expect("会话 ID")
+            .to_string();
+
+        let (value, human) = execute(
+            &Command::Session {
+                command: SessionCommand::Cwd {
+                    session: id.clone(),
+                    path: Some(".whcode/worktrees/3f2a".into()),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("设置 cwd");
+        assert_eq!(value["session"]["cwd"], ".whcode/worktrees/3f2a");
+        assert!(human.contains("cwd=.whcode/worktrees/3f2a"), "{human}");
+
+        let (value, human) = execute(
+            &Command::Session {
+                command: SessionCommand::Cwd {
+                    session: id.clone(),
+                    path: None,
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect("清除 cwd");
+        assert!(value["session"]["cwd"].is_null(), "缺省 path 恢复主目录");
+        assert!(human.contains("cwd=(root)"), "{human}");
+
+        let err = execute(
+            &Command::Session {
+                command: SessionCommand::Cwd {
+                    session: id,
+                    path: Some("../outside".into()),
+                },
+            },
+            &workspace,
+            &texts,
+        )
+        .expect_err("越界 cwd 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         let _ = std::fs::remove_dir_all(&workspace);
     }

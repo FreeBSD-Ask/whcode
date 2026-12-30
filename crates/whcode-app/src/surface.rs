@@ -466,6 +466,30 @@ pub const SURFACES: &[SurfaceEntry] = &[
             },
         ],
     },
+    // 会话 cwd 切换（T466／FR-836／z.D.111）：`None` 或空＝项目主目录；非空须是工作区
+    // 内受管 worktree 相对路径（`worktree::validate_session_cwd` 裁决，越界拒绝）。
+    SurfaceEntry {
+        id: "session.cwd",
+        kind: SurfaceKind::Command,
+        capability: Capability::SessionRename,
+        effect: EffectClass::Write,
+        confirmation: Confirmation::None,
+        audited: false,
+        frontends: [
+            Support::Implemented {
+                anchor: "whcode session cwd --session --path（whcode_app::session::set_cwd）",
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+            Support::Excluded {
+                reason: ExclusionReason::CliLocalAdmin,
+            },
+        ],
+    },
     // 契约 §2-1 破坏族：archive 须预览→确认并写审计（ADR-038，2026-10-25 补齐）。
     // 四端同口径：CUI 默认 dry-run／`--yes` 执行；TUI `A` 先预览再按 y；Web
     // `/api/sessions/archive` 缺 `confirm` 只预览；GUI 只读排除。审计由 store

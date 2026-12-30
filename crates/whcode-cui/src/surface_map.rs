@@ -24,6 +24,7 @@ pub fn surface_of(command: &Command) -> &'static str {
             SessionCommand::Search { .. } => "session.search",
             SessionCommand::Show { .. } => "session.show",
             SessionCommand::Switch { .. } => "session.switch",
+            SessionCommand::Cwd { .. } => "session.cwd",
             SessionCommand::Share { .. } => "session.share",
             SessionCommand::ShareRevoke { .. } => "session.share",
             SessionCommand::Worktrees => "worktree.list",

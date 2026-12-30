@@ -15,6 +15,14 @@
 
 ### 变更
 
+- **CUI `session cwd` 会话 cwd 切换（z.D.111／FR-836，2026-12-30）**：
+  - 新增 `whcode session cwd --session <id> [--path <rel>]`：经 `whcode_app::session::set_cwd`
+    设置或清除会话 cwd（工作区内相对路径校验，`..`／绝对路径／盘符拒绝；缺省或空恢复项目
+    主目录）；JSON `session.cwd` 回显、人类输出 `cwd=<路径|(root)>`；表面 `session.cwd`
+    登记（CUI 已实现，TUI／GUI／Web 按 `cli_local_admin` 排除）；
+  - 测试 `session_cwd_sets_and_clears_relative_path`；矩阵 z.D.111 锚点更新（残余：按设备
+    分组与设置页未接）。
+
 - **tasks 组织态收口与时间线桶文案修正（z.L.057／z.M.086／FR-813，2026-12-30）**：
   - TUI Tasks 视图按阶段分组渲染（`task_stage_lines`：阶段标题 `— 阶段 {stage} · {count} —`＋
     任务行，阶段按名称排序、组内保持快照顺序、标题行不占计数；`tui.task.stage_group` ×16 套
