@@ -217,6 +217,12 @@ fn usage_text() -> &'static str {
     "用法：whcode-xtask clean --scope <target|temp|stray|script|local|cache|download|toolchain|all> [--apply] [--record] [--verbose] [--json] [--cache-dir <目录>] [--policy-file <文件>] [--max-age-days <天数>] [--ignore-active]"
 }
 
+/// 按展示路径去重（保留首次命中的分组与字节数），避免跨 scope 规则重叠重复删除。
+fn dedupe_items(items: &mut Vec<Item>) {
+    let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    items.retain(|item| seen.insert(item.path.clone()));
+}
+
 /// 当前运行的可执行文件路径（规范化失败时为原始路径）。
 fn current_exe_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -330,6 +336,11 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
         skipped_active += skipped;
     }
 
+    // 同一路径可能被多个 scope 的规则同时命中（例如 `local/ci-watch-*.log` 同时匹配
+    // stray 的 `*.log`、script 的 `*.log` 与 download 的 `ci-*`）；按路径去重并保留先命中
+    // 的分组，避免 `--scope all --apply` 重复删除把第二次尝试误记为删除失败。
+    dedupe_items(&mut items);
+
     // 不可逆操作门禁：target 清理前复核活跃编译进程（见 BUILD_PROCESS_NAMES 说明）。
     if cfg.apply && (scope == "target" || scope == "all") && !cfg.ignore_active {
         let running = build_processes_running();
@@ -349,6 +360,9 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
     let total_bytes: u64 = items.iter().map(|item| item.bytes).sum();
     let mode = if cfg.apply { "APPLY" } else { "DRY-RUN" };
     if !cfg.json {
+        if scope == "local" {
+            println!("提示：local 为 script 的兼容别名，结果按 script 分组展示");
+        }
         let gib = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
         let mut header = format!(
             "[{mode}] scope={scope} 对象 {} 个，合计 {gib:.2} GiB",
@@ -1749,6 +1763,36 @@ mod tests {
             "policy keep 必须优先于 policy delete-download"
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn dedupe_items_keeps_first_scope_for_same_path() {
+        let mut items = vec![
+            Item {
+                scope: "stray",
+                path: "E:\\WHCode\\local\\ci-watch-x.log".to_string(),
+                bytes: 10,
+            },
+            Item {
+                scope: "script",
+                path: "E:\\WHCode\\local\\ci-watch-x.log".to_string(),
+                bytes: 10,
+            },
+            Item {
+                scope: "download",
+                path: "E:\\WHCode\\local\\ci-watch-x.log".to_string(),
+                bytes: 10,
+            },
+            Item {
+                scope: "download",
+                path: "E:\\WHCode\\local\\build-release-1".to_string(),
+                bytes: 20,
+            },
+        ];
+        dedupe_items(&mut items);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].scope, "stray");
+        assert_eq!(items[1].path, "E:\\WHCode\\local\\build-release-1");
     }
 
     #[test]
