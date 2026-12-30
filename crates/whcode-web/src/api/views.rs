@@ -364,6 +364,8 @@ pub(crate) fn handle_views(
                                 "retry_count": card.retry_count,
                                 "parent_id": card.parent_id,
                                 "depends_on": card.depends_on,
+                                // z.L.057：Web 任务时间线分桶用（最近更新时间，Unix 毫秒）。
+                                "updated_at_ms": card.updated_at_ms,
                             })
                         })
                         .collect();

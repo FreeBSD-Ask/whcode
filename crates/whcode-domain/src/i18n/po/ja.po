@@ -2459,6 +2459,9 @@ msgstr "ランタイム：{list}"
 msgid "tui.slash.dismissed"
 msgstr "スラッシュ候補を閉じました"
 
+msgid "tui.task.stage_group"
+msgstr "ステージ {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

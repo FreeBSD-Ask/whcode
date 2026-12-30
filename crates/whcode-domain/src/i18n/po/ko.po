@@ -2459,6 +2459,9 @@ msgstr "런타임: {list}"
 msgid "tui.slash.dismissed"
 msgstr "슬래시 제안을 닫았습니다"
 
+msgid "tui.task.stage_group"
+msgstr "단계 {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

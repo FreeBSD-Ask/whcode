@@ -15,6 +15,17 @@
 
 ### 变更
 
+- **tasks 组织态收口与时间线桶文案修正（z.L.057／z.M.086／FR-813，2026-12-30）**：
+  - TUI Tasks 视图按阶段分组渲染（`task_stage_lines`：阶段标题 `— 阶段 {stage} · {count} —`＋
+    任务行，阶段按名称排序、组内保持快照顺序、标题行不占计数；`tui.task.stage_group` ×16 套
+    目录＋PO；`ViewTaskRow` 增 `stage` 字段）；
+  - Web 任务视图增阶段分组 ↔ 时间线分桶切换（`#task-group-toggle`＋`timelineBucketKey`，
+    九级阶梯与 locale 周起点同 GUI；偏好记 localStorage；`/api/tasks` 卡片带 `updated_at_ms`）；
+  - 修正 GUI 时间线桶文案键映射：`thisWeek`／`lastWeek`／`thisMonth`／`lastMonth` 原拼接为
+    下划线词条键缺失而回落原始键名，改由 `whcode_app::calendar::bucket_label` 显式映射
+    （测试 `bucket_label_localizes_all_nine_ladder_keys`）；矩阵 z.L.057 四端转已对齐
+    （151 面：已对齐 89、部分 38；604 格：已对齐 267、部分 98），z.M.086 锚点补记。
+
 - **消息链接右键菜单 Web 端重判为已对齐（z.M.135／FR-812，2026-12-30）**：
   - 上游 `message-link-context-menu` 明确“在 ZCode 中打开”仅 Desktop PlatformProvider 提供，
     无 Desktop provider 的 Web 消费方保留既有打开回调；本仓 Web 即“在浏览器中打开”→分隔线→

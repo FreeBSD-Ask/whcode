@@ -2459,6 +2459,9 @@ msgstr "Çalışma ortamları: {list}"
 msgid "tui.slash.dismissed"
 msgstr "Eğik çizgi önerileri gizlendi"
 
+msgid "tui.task.stage_group"
+msgstr "Aşama {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

@@ -2459,6 +2459,9 @@ msgstr "Среды выполнения: {list}"
 msgid "tui.slash.dismissed"
 msgstr "Подсказки слэш-команд скрыты"
 
+msgid "tui.task.stage_group"
+msgstr "Этап {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

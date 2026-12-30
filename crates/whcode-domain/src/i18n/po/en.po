@@ -2459,6 +2459,9 @@ msgstr "Runtimes: {list}"
 msgid "tui.slash.dismissed"
 msgstr "Slash suggestions dismissed"
 
+msgid "tui.task.stage_group"
+msgstr "Stage {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

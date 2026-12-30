@@ -508,16 +508,10 @@ pub(crate) fn task_body(state: &State) -> Element<'_, Message> {
     );
     for (status, indexes) in groups {
         // 组标题：分组名＋计数（数据标签，不做颜色-only 表达）。
+        // 时间线桶文案经 `whcode_app::calendar::bucket_label` 显式映射词条键
+        // （驼峰稳定键与下划线词条键不做字符串拼接）。
         let label = if state.task_timeline {
-            match status.strip_prefix("daysAgo:") {
-                Some(days) => state
-                    .texts
-                    .resolve_fmt("gui.task.bucket.days_ago", &[("days", days)]),
-                None => state
-                    .texts
-                    .resolve(&format!("gui.task.bucket.{status}"))
-                    .to_string(),
-            }
+            whcode_app::calendar::bucket_label(&state.texts, &status)
         } else {
             status.clone()
         };

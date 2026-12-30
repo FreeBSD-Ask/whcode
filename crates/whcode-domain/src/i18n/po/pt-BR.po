@@ -2459,6 +2459,9 @@ msgstr "Runtimes: {list}"
 msgid "tui.slash.dismissed"
 msgstr "Sugestões de comando ocultadas"
 
+msgid "tui.task.stage_group"
+msgstr "Etapa {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

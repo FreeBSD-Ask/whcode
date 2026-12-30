@@ -2459,6 +2459,9 @@ msgstr "Laufzeitumgebungen: {list}"
 msgid "tui.slash.dismissed"
 msgstr "Schrägstrich-Vorschläge ausgeblendet"
 
+msgid "tui.task.stage_group"
+msgstr "Phase {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

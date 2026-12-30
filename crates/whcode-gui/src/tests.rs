@@ -3503,6 +3503,7 @@ fn palette_searches_tasks_and_files_by_prefix() {
             retry_count: 0,
             parent_id: None,
             updated_at_ms: 0,
+            stage: "plan".to_string(),
         },
         ViewTaskRow {
             id: "T-2".to_string(),
@@ -3511,6 +3512,7 @@ fn palette_searches_tasks_and_files_by_prefix() {
             retry_count: 0,
             parent_id: None,
             updated_at_ms: 0,
+            stage: "implement".to_string(),
         },
     ];
     state.palette.open();
@@ -3563,6 +3565,7 @@ fn task_grouping_is_stable_and_keeps_original_indexes() {
         retry_count: 0,
         parent_id: None,
         updated_at_ms: 0,
+        stage: "plan".to_string(),
     };
     let tasks = vec![
         task("T-3", "completed"),
@@ -5024,6 +5027,7 @@ fn timeline_task_indexes_groups_by_ladder_order_with_fixed_now() {
         retry_count: 0,
         parent_id: None,
         updated_at_ms: updated,
+        stage: "plan".to_string(),
     };
     let tasks = vec![
         task("old", now.saturating_sub(400 * 86_400_000)),

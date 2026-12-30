@@ -2459,6 +2459,9 @@ msgstr "رن ٹائمز: {list}"
 msgid "tui.slash.dismissed"
 msgstr "سلیش تجاویز چھپا دی گئیں"
 
+msgid "tui.task.stage_group"
+msgstr "مرحلہ {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

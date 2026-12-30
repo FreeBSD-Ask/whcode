@@ -153,6 +153,7 @@ impl StoreViewSource {
                 retry_count: card.retry_count,
                 parent_id: card.parent_id,
                 updated_at_ms: card.updated_at_ms,
+                stage: card.stage,
             })
             .collect();
         Ok(snapshot)

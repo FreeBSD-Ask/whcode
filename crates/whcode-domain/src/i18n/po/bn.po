@@ -2459,6 +2459,9 @@ msgstr "রানটাইম: {list}"
 msgid "tui.slash.dismissed"
 msgstr "স্ল্যাশ পরামর্শ লুকানো হয়েছে"
 
+msgid "tui.task.stage_group"
+msgstr "ধাপ {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

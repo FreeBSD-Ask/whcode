@@ -781,6 +781,46 @@ mod tests {
         );
     }
 
+    /// z.L.057／FR-813：Web 任务视图组织态——阶段分组与时间线分桶切换（九级阶梯与
+    /// locale 周起点同 GUI `timeline_bucket`；偏好记 localStorage）。
+    #[test]
+    fn index_page_ships_task_timeline_grouping() {
+        assert!(
+            INDEX_HTML.contains("id=\"task-group-toggle\""),
+            "缺组织态切换按钮"
+        );
+        for token in [
+            "timelineBucketKey",
+            "taskGroups",
+            "syncTaskGroupToggle",
+            "TASK_TIMELINE_KEY",
+            "gui.task.bucket.days_ago",
+            "gui.task.group_timeline",
+            "SUNDAY_FIRST_LOCALES",
+            "updated_at_ms",
+        ] {
+            assert!(APP_JS.contains(token), "app.js 缺少 {token}");
+        }
+        assert!(
+            APP_JS.contains("gui.task.bucket.${key}"),
+            "时间线桶文案必须按稳定键取词条"
+        );
+        let i18n =
+            whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        for key in [
+            "gui.task.bucket.today",
+            "gui.task.bucket.yesterday",
+            "gui.task.bucket.days_ago",
+            "gui.task.bucket.this_week",
+            "gui.task.bucket.last_week",
+            "gui.task.bucket.this_month",
+            "gui.task.bucket.last_month",
+            "gui.task.bucket.older",
+        ] {
+            assert_ne!(i18n.resolve(key), key, "英文目录缺键 {key}");
+        }
+    }
+
     /// z.M.134／FR-813：Web 会话行悬浮卡片——300ms 意图、右侧定位、焦点可见、
     /// 触屏不打开、Escape／点击外部关闭；文案键在英文目录可解析。
     #[test]

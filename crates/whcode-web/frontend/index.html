@@ -113,6 +113,10 @@
       </div>
     </section>
     <section id="view-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabindex="0" hidden>
+      <!-- 组织态切换（z.L.057）：阶段分组 ↔ 时间线分桶（九级阶梯）；偏好记 localStorage。 -->
+      <div class="toolbar">
+        <button id="task-group-toggle" type="button">按状态分组</button>
+      </div>
       <ul id="task-list" class="rows"></ul>
       <h2 class="section-title" data-i18n="web.checkpoints.title">检查点</h2>
       <p id="checkpoint-hint" class="meta-line" data-i18n="web.checkpoints.hint">点选任务查看检查点与差分摘要</p>

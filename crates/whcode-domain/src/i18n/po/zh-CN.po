@@ -2459,6 +2459,9 @@ msgstr "运行时：{list}"
 msgid "tui.slash.dismissed"
 msgstr "已关闭命令候选面板"
 
+msgid "tui.task.stage_group"
+msgstr "阶段 {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

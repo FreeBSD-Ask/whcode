@@ -2459,6 +2459,9 @@ msgstr "بيئات التشغيل: {list}"
 msgid "tui.slash.dismissed"
 msgstr "تم إخفاء اقتراحات أوامر الشرطة المائلة"
 
+msgid "tui.task.stage_group"
+msgstr "المرحلة {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

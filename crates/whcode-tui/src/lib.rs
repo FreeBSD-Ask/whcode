@@ -3266,6 +3266,79 @@ fn emphasis_modifier(emphasis: Emphasis) -> Modifier {
     }
 }
 
+/// 任务视图按阶段分组渲染（z.L.057）：阶段标题行（阶段名＋计数）＋任务行。
+///
+/// 阶段顺序按阶段名排序（与 Web／CUI `by_stage` 同序）；组内保持快照顺序（最近更新在前）；
+/// 选中行按任务原始索引高亮；总行数受 `max_lines` 约束（阶段标题也占一行），
+/// `shown` 只累计数据行（右侧计数器仍为“已显示任务数/总任务数”）。
+fn task_stage_lines<'a>(
+    snapshot: &ViewSnapshot,
+    max_lines: usize,
+    content_width: usize,
+    texts: &I18n,
+    rtl: bool,
+    base: Style,
+    shown: &mut usize,
+) -> Vec<Line<'a>> {
+    let header_style = base.add_modifier(emphasis_modifier(TypeRole::Sm.terminal_emphasis()));
+    let mut lines: Vec<Line<'a>> = Vec::new();
+    let mut stages: Vec<&str> = snapshot
+        .tasks
+        .iter()
+        .map(|task| task.stage.as_str())
+        .collect();
+    stages.sort_unstable();
+    stages.dedup();
+    for stage in stages {
+        if lines.len() >= max_lines {
+            break;
+        }
+        let indexes: Vec<usize> = snapshot
+            .tasks
+            .iter()
+            .enumerate()
+            .filter(|(_, task)| task.stage == stage)
+            .map(|(index, _)| index)
+            .collect();
+        if indexes.is_empty() {
+            continue;
+        }
+        let header = texts.resolve_fmt(
+            "tui.task.stage_group",
+            &[("stage", stage), ("count", &indexes.len().to_string())],
+        );
+        lines.push(Line::styled(format!("— {header} —"), header_style));
+        for index in indexes {
+            if lines.len() >= max_lines {
+                break;
+            }
+            let task = &snapshot.tasks[index];
+            let selected = snapshot.selected_index == Some(index);
+            let cells = [
+                if selected { "> " } else { "" }.to_string(),
+                task.id.clone(),
+                task.title.clone(),
+                task.status.clone(),
+                task.retry_count.to_string(),
+            ];
+            let text = layout_columns(
+                ViewId::Tasks,
+                content_width,
+                |cell| cells.get(cell).map_or("", String::as_str),
+                rtl,
+            );
+            let style = if selected {
+                base.add_modifier(Modifier::REVERSED)
+            } else {
+                base
+            };
+            lines.push(Line::from(text).style(style));
+            *shown += 1;
+        }
+    }
+    lines
+}
+
 /// 画一帧（T195／ADR-041）：顶栏（应用名、视图序号、当前会话）／左导航栏 + 主面板／
 /// 键位提示栏三区；主面板按视图列定义排版，选中行反显，右侧标注滚动位置。
 ///
@@ -3654,24 +3727,37 @@ fn draw_content(
             column_header(view, texts, content_width, rtl),
             header_style,
         ));
-        for (index, row) in snapshot
-            .render_columns_limited(body_rows)
-            .iter()
-            .enumerate()
-        {
-            let text = layout_columns(
-                view,
+        if view == ViewId::Tasks {
+            // z.L.057：任务视图按阶段分组（阶段标题＋任务行；标题行不占 `shown` 计数）。
+            lines.extend(task_stage_lines(
+                snapshot,
+                body_rows,
                 content_width,
-                |cell| row.cells.get(cell).map_or("", |value| value.as_ref()),
+                texts,
                 rtl,
-            );
-            let style = if snapshot.selected_index == Some(index) {
-                base.add_modifier(Modifier::REVERSED)
-            } else {
-                base
-            };
-            lines.push(Line::from(text).style(style));
-            shown += 1;
+                base,
+                &mut shown,
+            ));
+        } else {
+            for (index, row) in snapshot
+                .render_columns_limited(body_rows)
+                .iter()
+                .enumerate()
+            {
+                let text = layout_columns(
+                    view,
+                    content_width,
+                    |cell| row.cells.get(cell).map_or("", |value| value.as_ref()),
+                    rtl,
+                );
+                let style = if snapshot.selected_index == Some(index) {
+                    base.add_modifier(Modifier::REVERSED)
+                } else {
+                    base
+                };
+                lines.push(Line::from(text).style(style));
+                shown += 1;
+            }
         }
     } else {
         lines.extend(
@@ -4896,6 +4982,39 @@ mod tests {
         let text = render_empty_frame(ViewId::Tasks, 60, 12);
         assert!(!text.contains("local-first"), "放不下时不得画字标：{text}");
         assert!(text.contains("（暂无数据）"), "空提示必须仍在：{text}");
+    }
+
+    /// z.L.057：任务视图按阶段分组渲染——阶段标题（阶段名＋计数）＋任务行；
+    /// 阶段顺序按名称排序，组内保持快照顺序，选中行按原索引高亮。
+    #[test]
+    fn task_view_groups_by_stage_with_headers() {
+        let mut snapshot = fixture_snapshot(ViewId::Tasks);
+        snapshot.selected_index = Some(1);
+        let buffer = draw_snapshot_with_context(
+            &snapshot,
+            80,
+            16,
+            Theme::EinkDay,
+            &I18n::default(),
+            None,
+            "",
+        );
+        let text = buffer_text(&buffer);
+        let implement = text
+            .find("— 阶段 implement · 1 —")
+            .unwrap_or_else(|| panic!("缺少 implement 阶段标题：{text}"));
+        let plan = text
+            .find("— 阶段 plan · 1 —")
+            .unwrap_or_else(|| panic!("缺少 plan 阶段标题：{text}"));
+        assert!(implement < plan, "阶段按名称排序：{text}");
+        let t102 = text.find("T-102").expect("T-102 行");
+        let t101 = text.find("T-101").expect("T-101 行");
+        assert!(
+            implement < t102 && t102 < plan,
+            "implement 任务在 implement 标题下：{text}"
+        );
+        assert!(plan < t101, "plan 任务在 plan 标题下：{text}");
+        assert!(text.contains("2/2"), "已显示任务计数只计数据行：{text}");
     }
 
     /// FR-615：英文文本层进入渲染帧（顶栏/键位栏/空提示），数据字段不翻译。

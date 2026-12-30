@@ -114,6 +114,7 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                     status: "running".into(),
                     retry_count: 0,
                     updated_at_ms: 1_700_000_000_000,
+                    stage: "plan".into(),
                 },
                 TaskRow {
                     parent_id: None,
@@ -122,6 +123,7 @@ pub fn fixture_snapshot(view: ViewId) -> ViewSnapshot {
                     status: "failed".into(),
                     retry_count: 2,
                     updated_at_ms: 1_700_000_060_000,
+                    stage: "implement".into(),
                 },
             ];
         }

@@ -2459,6 +2459,9 @@ msgstr "रनटाइम: {list}"
 msgid "tui.slash.dismissed"
 msgstr "स्लैश सुझाव छिपाए गए"
 
+msgid "tui.task.stage_group"
+msgstr "चरण {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 

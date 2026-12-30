@@ -90,6 +90,7 @@ async function loadLocale() {
   }
   setConnected(state.connected);
   updateCursorLabel();
+  syncTaskGroupToggle();
 }
 
 function updateCursorLabel() {
@@ -722,6 +723,112 @@ async function loadCheckpoints(taskId) {
 }
 
 // 任务视图（FR-103，批次 1）：会话范围的任务总览 + 活跃任务（有界）。
+// 任务视图组织态（z.L.057）：阶段分组 ↔ 时间线分桶（九级阶梯，与 GUI
+// `whcode_app::calendar::timeline_bucket` 同口径：本地日历日、自然周起点按 UI 语言
+// en／ja／ko／pt-BR／id-ID／hi 从周日，其余从周一起）。偏好记 localStorage。
+const TASK_TIMELINE_KEY = "whcode-task-timeline";
+let taskTimeline = false;
+try {
+  taskTimeline = localStorage.getItem(TASK_TIMELINE_KEY) === "timeline";
+} catch {
+  taskTimeline = false;
+}
+const SUNDAY_FIRST_LOCALES = ["en", "ja", "ko", "pt-BR", "id-ID", "hi"];
+const weekStartsOnSunday = (locale) => SUNDAY_FIRST_LOCALES.includes(locale);
+const localDayNumber = (ms) => {
+  const date = new Date(ms);
+  return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+};
+const timelineBucketKey = (timestampMs, nowMs, sundayFirst) => {
+  const now = new Date(nowMs);
+  const today = localDayNumber(nowMs);
+  const day = localDayNumber(timestampMs);
+  const daysAgo = today - day;
+  const weekday = now.getDay();
+  const back = (weekday + (sundayFirst ? 0 : 6)) % 7;
+  const weekStart = today - back;
+  const monthStart = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), 1) / 86400000);
+  const lastMonthStart = Math.round(
+    Date.UTC(now.getFullYear(), now.getMonth() - 1, 1) / 86400000,
+  );
+  if (daysAgo <= 0) return "today";
+  if (daysAgo === 1) return "yesterday";
+  if (daysAgo <= 3) return `daysAgo:${daysAgo}`;
+  if (day >= weekStart) return "thisWeek";
+  if (day >= weekStart - 7) return "lastWeek";
+  if (day >= monthStart) return "thisMonth";
+  if (day >= lastMonthStart) return "lastMonth";
+  return "older";
+};
+const TIMELINE_BUCKET_FALLBACKS = {
+  today: "今天",
+  yesterday: "昨天",
+  thisWeek: "本周",
+  lastWeek: "上周",
+  thisMonth: "本月",
+  lastMonth: "上月",
+  older: "更早",
+};
+const TIMELINE_BUCKET_ORDER = [
+  "today",
+  "yesterday",
+  "daysAgo:2",
+  "daysAgo:3",
+  "thisWeek",
+  "lastWeek",
+  "thisMonth",
+  "lastMonth",
+  "older",
+];
+const timelineBucketLabel = (key) => {
+  if (key.startsWith("daysAgo:")) {
+    return t("gui.task.bucket.days_ago", "{days} 天前", {
+      days: key.slice("daysAgo:".length),
+    });
+  }
+  return t(`gui.task.bucket.${key}`, TIMELINE_BUCKET_FALLBACKS[key] ?? key);
+};
+/** 任务分组：阶段分组（默认）或时间线分桶；返回 [{label, count, tasks}]。 */
+const taskGroups = (tasks, stageCounts) => {
+  if (taskTimeline) {
+    const now = Date.now();
+    const sundayFirst = weekStartsOnSunday(document.documentElement.lang || "zh-CN");
+    const buckets = new Map();
+    for (const task of tasks) {
+      const key = timelineBucketKey(Number(task.updated_at_ms ?? 0), now, sundayFirst);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(task);
+    }
+    return TIMELINE_BUCKET_ORDER.filter((key) => buckets.has(key)).map((key) => ({
+      label: timelineBucketLabel(key),
+      count: buckets.get(key).length,
+      tasks: buckets.get(key),
+    }));
+  }
+  const grouped = new Map();
+  for (const task of tasks) {
+    const key = task.stage || "";
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(task);
+  }
+  const orderedStages = [
+    ...Object.keys(stageCounts).filter((stage) => grouped.has(stage)),
+    ...[...grouped.keys()].filter((stage) => !(stage in stageCounts)),
+  ];
+  return orderedStages.map((stage) => ({
+    label: stage || "-",
+    count: stageCounts[stage] ?? grouped.get(stage).length,
+    tasks: grouped.get(stage),
+  }));
+};
+function syncTaskGroupToggle() {
+  const button = el("task-group-toggle");
+  if (!button) return;
+  button.textContent = taskTimeline
+    ? t("gui.task.group_timeline", "按时间线分组")
+    : t("gui.task.group_status", "按状态分组");
+}
+
 async function loadTasks() {
   const session = state.session;
   if (!session) {
@@ -749,28 +856,15 @@ async function loadTasks() {
     );
     list.append(truncated);
   }
-  // 组织态（z.L.057）：按阶段分组渲染（阶段分布由服务端 by_stage 给出）；
-  // 组标题只放数据字段名与计数（不含本地化散文）；组内保留原卡片逻辑。
+  // 组织态（z.L.057）：按阶段分组或按时间线分桶渲染（`taskGroups` 统一给出组与顺序）；
+  // 组标题只放数据字段名／桶文案与计数；组内保留原卡片逻辑。
   const tasks = data.tasks ?? data.active ?? [];
-  const stageCounts = data.by_stage ?? {};
-  const grouped = new Map();
-  for (const task of tasks) {
-    const key = task.stage || "";
-    if (!grouped.has(key)) {
-      grouped.set(key, []);
-    }
-    grouped.get(key).push(task);
-  }
-  const orderedStages = [
-    ...Object.keys(stageCounts).filter((stage) => grouped.has(stage)),
-    ...[...grouped.keys()].filter((stage) => !(stage in stageCounts)),
-  ];
-  for (const stage of orderedStages) {
+  for (const group of taskGroups(tasks, data.by_stage ?? {})) {
     const header = document.createElement("li");
     header.className = "task-stage-header";
-    header.textContent = `${stage || "-"} · ${stageCounts[stage] ?? grouped.get(stage).length}`;
+    header.textContent = `${group.label} · ${group.count}`;
     list.append(header);
-    for (const task of grouped.get(stage)) {
+    for (const task of group.tasks) {
       // 任务卡片（FR-747）：父链依赖做缩进呈现；重试计数原样展示（不推断）。
       const item = document.createElement("li");
     const depth = Math.min((task.depends_on ?? []).length, 3);
@@ -1587,6 +1681,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // 文本层失败不阻塞界面（内置默认文本可见）。
   loadLocale().catch(() => {});
+  // 任务视图组织态切换（z.L.057）：阶段分组 ↔ 时间线分桶；偏好记 localStorage。
+  const taskGroupToggle = el("task-group-toggle");
+  if (taskGroupToggle) {
+    syncTaskGroupToggle();
+    taskGroupToggle.addEventListener("click", () => {
+      taskTimeline = !taskTimeline;
+      try {
+        localStorage.setItem(TASK_TIMELINE_KEY, taskTimeline ? "timeline" : "stage");
+      } catch {
+        // 存储不可用：仅本页内存生效（不阻断切换）。
+      }
+      syncTaskGroupToggle();
+      loadTasks().catch(() => {});
+    });
+  }
   // 带 ?session= 直接进入时首屏即拉取任务（否则要等第 15 个轮询周期）。
   if (state.session) {
     loadTasks().catch(() => {});

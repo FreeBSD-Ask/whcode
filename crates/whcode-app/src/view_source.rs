@@ -185,6 +185,8 @@ pub struct TaskRow {
     pub parent_id: Option<String>,
     /// 最近更新时间（Unix 毫秒；时间线分组用）。
     pub updated_at_ms: i64,
+    /// SDD 阶段（z.L.057：TUI 任务视图按阶段分组）。
+    pub stage: String,
 }
 
 /// 检查点条目（FR-748；任务面板内嵌浏览）。
@@ -792,6 +794,7 @@ mod tests {
             status: "failed".to_string(),
             retry_count: 2,
             updated_at_ms: 0,
+            stage: "plan".to_string(),
         });
         tasks.selected_index = Some(0);
         let task_rows = tasks.render_columns_limited(10);

@@ -94,6 +94,31 @@ pub fn timeline_bucket(
     )
 }
 
+/// 时间线桶本地化文案（九级阶梯；`daysAgo:N` 经 `{days}` 占位）。
+///
+/// 输入为 [`TimelineBucket::key`] 的稳定键（`today`／`yesterday`／`daysAgo:2`／
+/// `thisWeek`／`lastWeek`／`thisMonth`／`lastMonth`／`older`）；键名到词条键显式映射
+/// （词条键用下划线，稳定键用驼峰，不做字符串拼接）。未知键原样返回，不伪造文案。
+#[must_use]
+pub fn bucket_label(texts: &whcode_domain::i18n::I18n, bucket_key: &str) -> String {
+    let key = match bucket_key {
+        "today" => "gui.task.bucket.today",
+        "yesterday" => "gui.task.bucket.yesterday",
+        "thisWeek" => "gui.task.bucket.this_week",
+        "lastWeek" => "gui.task.bucket.last_week",
+        "thisMonth" => "gui.task.bucket.this_month",
+        "lastMonth" => "gui.task.bucket.last_month",
+        "older" => "gui.task.bucket.older",
+        other => {
+            let Some(days) = other.strip_prefix("daysAgo:") else {
+                return other.to_string();
+            };
+            return texts.resolve_fmt("gui.task.bucket.days_ago", &[("days", days)]);
+        }
+    };
+    texts.resolve(key).to_string()
+}
+
 /// 某时间戳的本地偏移；取不到时回退 UTC（不 panic、不依赖线程状态）。
 fn local_offset_at(timestamp_ms: i64) -> UtcOffset {
     utc_datetime(timestamp_ms)
@@ -349,5 +374,32 @@ mod tests {
                 TimelineBucket::Older,
             ]
         );
+    }
+
+    /// z.M.086／z.L.057：九个桶稳定键都必须映射到本地化文案（不出现原始键名）。
+    #[test]
+    fn bucket_label_localizes_all_nine_ladder_keys() {
+        let zh = whcode_domain::i18n::I18n::default();
+        let en = whcode_domain::i18n::I18n::load("en", whcode_domain::i18n::LocaleSource::Explicit);
+        let expected = [
+            ("today", "今天", "Today"),
+            ("yesterday", "昨天", "Yesterday"),
+            ("daysAgo:2", "2 天前", "2 days ago"),
+            ("daysAgo:3", "3 天前", "3 days ago"),
+            ("thisWeek", "本周", "This week"),
+            ("lastWeek", "上周", "Last week"),
+            ("thisMonth", "本月", "This month"),
+            ("lastMonth", "上月", "Last month"),
+            ("older", "更早", "Older"),
+        ];
+        for (key, zh_label, en_label) in expected {
+            let zh_text = bucket_label(&zh, key);
+            let en_text = bucket_label(&en, key);
+            assert_eq!(zh_text, zh_label, "中文桶 {key}");
+            assert_eq!(en_text, en_label, "英文桶 {key}");
+            assert_ne!(zh_text, key, "不得回退为原始键名 {key}");
+            assert_ne!(en_text, key, "不得回退为原始键名 {key}");
+        }
+        assert_eq!(bucket_label(&zh, "unknown"), "unknown", "未知键原样返回");
     }
 }

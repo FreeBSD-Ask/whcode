@@ -2459,6 +2459,9 @@ msgstr "Environnements d'exécution : {list}"
 msgid "tui.slash.dismissed"
 msgstr "Suggestions de commandes masquées"
 
+msgid "tui.task.stage_group"
+msgstr "Étape {stage} · {count}"
+
 msgid "tui.title"
 msgstr "{app}  |  {view} ({index}/{count})"
 
