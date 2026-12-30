@@ -57,10 +57,6 @@ jobs:
     name: package-${{ matrix.arch }}-${{ matrix.profile }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    # 与 cache 路径一致：把 llvm-mingw 工具链缓存放到 runner 临时目录并跨运行复用
-    # （ADR-118／ADR-147；本地默认已改为仓库内 local/toolcache，CI 显式覆盖）。
-    env:
-      WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
     strategy:
       fail-fast: false
       matrix:
@@ -145,8 +141,13 @@ jobs:
           fi
           cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
 
+      # 与 cache 路径一致：把 llvm-mingw 工具链缓存放到 runner 临时目录并跨运行复用
+      # （ADR-118／ADR-147；本地默认已改为仓库内 local/toolcache，CI 在 step 级显式覆盖；
+      # `runner` 上下文只在 step 级 env 可用，job 级 env 会被 GitHub 判为无效工作流）。
       - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw，按宿主架构，ADR-073／ADR-141）
         shell: bash
+        env:
+          WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache
         run: ./target/debug/whcode-xtask setup-windows-llvm
 
       # 确定性构建基准（ADR-047）：用 HEAD 提交时间导出 SOURCE_DATE_EPOCH（打包基准）
