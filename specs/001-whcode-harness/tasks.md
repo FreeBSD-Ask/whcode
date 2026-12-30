@@ -4880,3 +4880,23 @@ measurements 全绿），CodeQL success，Code Scanning 0 open。
   （开工前置：任务认知卡——方向：用可复现参照替代目视；目标：七组表面各有样本；用户意图：
   对齐不靠猜；判据：确定性、净室分层、非 CI 依赖；非目标：不把上游 UI 放进产品；手段后置——
   先定采集口径，再写工具）
+
+- [ ] T484（FR-853／ADR-147／NFR-226）构建缓存、依赖产物与垃圾清理统一治理：`clean`／`cache` 引擎配置驱动、
+  兼容旧命令；修复父 `cargo.exe` 误判自锁、真实缓存清理目标、可覆盖缓存根与策略文件；`setup-windows-llvm`
+  默认缓存根移入 `local/toolcache`；`whcode-xtask` 标准布局与共享 `lib.rs`、新增 `fetch-duckdb` 与
+  `build-info`；CI 缓存键补齐维度且不缓存 `target/`、DuckDB 版本引用统一 env；本机安全范围实清与旧工具链回收。
+  **落点**：`crates/whcode-dev`、`.github/workflows`、`architecture.toml`、`scripts` 判据入 `tests/contract`。
+  **验收证据形态**：单测覆盖自锁与保护集、清理 dry-run 与 `--apply` 正反路径、`--record` 证据、CI 工作流门禁通过。
+  （任务认知卡：方向：文档与工具一致、垃圾可归因回收；目标：TEMP 残留回阈值内、缓存可清理；用户意图：
+  不接受写死与误删；判据：命令退出码与体积计数；非目标：不删用户未授权数据与凭据；手段后置——先统一解析与
+  保护集，再动清理实现）
+
+- [ ] T485（FR-854／ADR-147／NFR-215／NFR-223）全仓审计去 hack 与测试资源治理：`whcode-platform` 新增
+  `test-support` 特性与 `TempDir` RAII 守卫并替换 6 处泄漏夹具；`whcode-tui/src/lib.rs` 内联测试拆至
+  `src/tests.rs` 并删除 6500 行豁免；`file_index` perf 测试改 5 轮中位数并收紧阈值；清理 `clean.py` 与
+  Python 门禁失实注释；`package_windows` 版本测试去硬编码；合并可安全合并的 Dependabot 绿灯 PR。
+  **落点**：`crates/whcode-platform`、`crates/whcode-app`、`crates/whcode-bin`、`crates/whcode-tui`、
+  `crates/whcode-dev`、`architecture.toml`。**验收证据形态**：TempDir Drop 回收单测、TUI 测试全绿、
+  perf 连续多次稳定、`arch-check` 与 `clippy -D warnings` 通过、CI 全绿。
+  （任务认知卡：方向：去除绕行与放宽门限；目标：测试退出即回收、结构符合常规；用户意图：不靠放宽凑绿；
+  判据：行数与门限恢复、测试稳定；非目标：不改产品功能逻辑；手段后置——先立 RAII 与拆分，再收紧门限）

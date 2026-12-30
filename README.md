@@ -18,7 +18,7 @@ Rust 原生、本地优先的 LLM 编码 Harness：数据落在一个 DuckDB 文
 
 ## 当前状态
 
-版本 `0.1.1`（2026-11-22 正式发布，GitHub Release v0.1.1）；变更与已知限制见 [CHANGELOG.md](./CHANGELOG.md)。
+版本：最新正式版 `0.1.1`（2026-11-22，GitHub Release v0.1.1）；工作区开发线 `0.1.2`，预发布 `v0.1.2-pre.1`（2026-12-30，全仓审计去 hack 与缓存构建清理治理）。变更与已知限制见 [CHANGELOG.md](./CHANGELOG.md)。
 
 M0—M6、M8 与四端对等收口已实现，M7 SSH 服务端已实现。稳定性（NFR-204）按 ADR-025 增补
 以 24 小时本机深检收口（2026-11-02，`verdict=通过`）；真实 LLM 供应商客户端已接四端

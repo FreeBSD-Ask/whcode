@@ -9,11 +9,47 @@
   对应 `[0.1.0]`（2026-11-16 正式发布）与 `[0.1.1]` 节；
 - `v0.1.0-m0`—`v0.1.0-m0.8` 为 M0 期间的预发布快照标签，只标记“该里程碑证据齐备时的代码状态”，
   已被正式版本取代；
-- 预发布标识只在强制验收全部通过后才去掉；当前 `[Unreleased]` 为 0.1.1 之后的累积变更。
+- 预发布标识只在强制验收全部通过后才去掉；预发布快照 `v0.1.2-pre.1`（2026-12-30）汇聚 0.1.1 之后
+  至该日的累积变更，`[Unreleased]` 仅记录其后的新增项。
 
 ## [Unreleased]
 
+（`v0.1.2-pre.1` 之后的新增变更在此累积。）
+
+## [0.1.2-pre.1] — 2026-12-30（全仓审计去 hack 与缓存／构建／清理治理预发布）
+
 ### 修复
+
+- **全仓审计去 hack、缓存构建清理治理与测试资源回收（FR-853／FR-854／ADR-147，2026-12-30）**：
+  - `whcode-xtask clean`／`cache` 统一重构：修复经 `cargo run` 调用时误把父进程 `cargo.exe`
+    判为活跃构建、导致 `--scope target --apply` 必然自锁的问题（改为只认 `rustc.exe`／
+    `rustdoc.exe`／`cargo-clippy.exe`／`clippy-driver.exe`）；`target` 改子项级扫描并在
+    Windows 上保护正在运行的可执行文件（计入受保护跳过，不复制自身、不启动动态路径进程）；
+    新增 `--json`、`--cache-dir`、`--policy-file`、`--max-age-days`、`--ignore-active` 选项与
+    `toolchain` scope（只回收非当前锁定版本的 llvm-mingw 目录与归档）；`cache report` 归因输出
+    `target`／`debug`／`release`／`incremental`／DuckDB 缓存／工具链缓存体积并支持 `--json`；
+    `cache prune --apply` 在 `target/` 内运行不再直接拒绝，改走受保护子项级清理；
+  - 默认 llvm-mingw 缓存目录由系统 TEMP `whcode-toolcache` 改为仓库内 `local/toolcache`
+    （`--cache-dir`＞`WHCODE_TOOLCACHE`＞默认；CI 显式导出 runner 临时目录不受影响，ADR-118 修订）；
+  - `whcode-dev` 抽取共享库 `whcode_dev`（`util`／`build_info`／`duckdb_fetch`），`whcode-xtask`
+    迁至标准布局 `src/bin/xtask/main.rs` 并移除 40 余条 `#[path = "xtask/..."]` 与 5 份重复
+    `util.rs` 编译；新增 `whcode-xtask fetch-duckdb` 与 `build-info [--json]`（DuckDB／
+    llvm-mingw／目标三元组／rustc `-Vv` 哈希等字段）；`[workspace.package]` 升 `0.1.2` 并补
+    `repository` 元数据；`package_windows` 的 `read_version` 测试改动态包版本＋合成夹具，不再写死版本号；
+  - `whcode-platform` 新增默认关闭的 `test-support` 特性与 `TempDir` RAII 守卫（Drop 自动回收、
+    Windows 句柄释放退避重试、零新增外部依赖），替换 6 处无守卫临时目录夹具并消除
+    `turn/subagent_tests.rs` 的 `Box::leak`；`file_index` 临时目录改用守卫；
+  - `whcode-tui` 内联单元测试拆至同目录 `src/tests.rs`，`lib.rs` 由 6390 行回到 3849 行（≤6000
+    行上限）并删除 `architecture.toml` 的 `max_file_lines = 6500` 覆盖；`file_index` perf 测试改
+    预热后 5 轮交替中位数测量并收紧上界至 6 倍＋400 ms；
+  - CI 缓存键按 ADR-109 §2.3 补齐 `runner.os`、目标通道、安装锁定工具链后的 `rustc -Vv` 哈希与
+    `Cargo.lock`／`rust-toolchain.toml`／`.cargo/config.toml` 哈希维度（仍不缓存 `target/`，
+    ADR-082 §5）；DuckDB 缓存键改由顶层 `env.DUCKDB_VERSION` 驱动并由契约测试校验单一源；
+    `build-release.yml` 接入 LLVM 工具链、DuckDB 载荷与 Cargo 依赖三类缓存；`supply-chain` 缓存
+    `cargo-deny 0.22.2`／`cargo-audit 0.23.0` 二进制，命中时跳过源码编译；
+  - 清理 `clean.py` 自称与“未迁移的 Python 门禁仍在 `.github/scripts/**`”等失实注释；新增
+    `ADR-147`、审计报告 `docs/analysis/audit-2026-12-30-comprehensive.md` 与主账本
+    FR-853／FR-854／T484／T485／Check 556／Check 557。
 
 - **供应链安全修复：zbus／zvariant advisory 清零（RUSTSEC-2026-0740／0741，2026-12-30）**：
   - `Cargo.lock` 精确升级：`zbus 5.19.1→5.19.2`、`zbus 6.6.0→6.11.0`、`zvariant 5.15.1→5.15.2`

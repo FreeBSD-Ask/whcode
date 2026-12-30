@@ -1,22 +1,24 @@
-# 发布检查表（G5；当前 v0.1.1，历史 v0.1.0 保留于标签 `v0.1.0`）
+# 发布检查表（G5；当前开发线 v0.1.2，最新正式版 v0.1.1，历史 v0.1.0 保留于标签 `v0.1.0`）
 
 本文件是 G5（发布）的**可判定检查表**：每个条目给出判据、命令与期望证据。发布前逐项
 执行并留证；任一条不满足即停止发布（不得以“已知问题”跳过，只能先修、先登记或按
 ADR 修改判据）。
 
-**适用版本**：`0.1.1`（已发布，2026-11-22；工程侧基线 M0＋四端对等全量对齐；
-此前正式标签为 `v0.1.0`，预发布 `v0.1.0-m0`—`v0.1.0-m0.8`）。
-**发布动作**：推送 `v0.1.1` 标签触发 `.github/workflows/build-release.yml`。
-**证据状态**：工程侧账本与本地门禁全绿；v0.1.1 已发布（GitHub Release v0.1.1，2026-11-22），
+**适用版本**：`0.1.2`（工作区开发线；最新正式版为 `0.1.1`，2026-11-22；此前正式标签为 `v0.1.0`，
+预发布 `v0.1.0-m0`—`v0.1.0-m0.8`）。
+**发布动作**：推送 `v0.1.2-pre.1`（或正式 `v0.1.2`）标签触发 `.github/workflows/build-release.yml`；
+含 `-` 的预发布标签由工作流自动以 GitHub `--prerelease` 创建 Release（ADR-047）。
+**证据状态**：工作区版本以 `Cargo.toml` `[workspace.package] version` 为准；预发布 `v0.1.2-pre.1`
+的 CI 运行号、发布包 SHA256 与六件资产清单在实跑后回填 §6.2；最新正式版仍为 v0.1.1（GitHub Release v0.1.1，2026-11-22）。
 CI 证据以 GitHub Actions 最新 run 为准（ADR-037）。
 
 ## 1. 版本与账本一致
 
 | 判据 | 命令 | 期望 |
 |---|---|---|
-| 工作区版本为 0.1.1 | `cargo metadata --no-deps --format-version 1` | `whcode` 包版本 `0.1.1` |
-| CHANGELOG 有发布节 | `grep -n "^## \[0.1.1\]" CHANGELOG.md` | 命中 `## [0.1.1] — 2026-11-22`，且 `## [Unreleased]` 为空节 |
-| README 版本行一致（中英两套） | `grep -l "0.1.1" README*.md \| wc -l` | 2（2026-11-17 用户指令收敛为中英） |
+| 工作区版本与 `Cargo.toml` 一致 | `cargo metadata --no-deps --format-version 1` | `whcode-bin`／`whcode-dev` 等包版本等于 `Cargo.toml` `[workspace.package] version`（当前 `0.1.2`） |
+| CHANGELOG 有对应发布或预发布节 | `grep -n "^## \[0.1.2-pre.1\]" CHANGELOG.md`（正式版查 `^## \[0.1.2\]`） | 命中 `## [0.1.2-pre.1] — 2026-12-30`；正式发布时 `## [Unreleased]` 仅保留其后新增项 |
+| README 版本行一致（中英两套） | `grep -l "0.1.1" README*.md \| wc -l` 与 `grep -l "v0.1.2-pre.1" README*.md \| wc -l` | 各 2（最新正式版＋当前预发布线，2026-11-17 用户指令收敛为中英） |
 | 三方追溯与计数 | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts`、`cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability` | `counts consistent`、`追溯一致：无断链` |
 | 任务无未勾项 | `grep -c "^- \[ \]" specs/001-whcode-harness/tasks.md` | `0`（001 冻结后未勾项均带“迁移至 004-ZA-nnn”注记，见 ZA-004） |
 
@@ -43,7 +45,7 @@ CI 证据以 GitHub Actions 最新 run 为准（ADR-037）。
 
 | 判据 | 命令／入口 | 期望 |
 |---|---|---|
-| 发布包与 SHA256 对齐 | `build-release.yml` 内 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --tag v0.1.1 --arch amd64 --record …`（原 `check-release.py`，T457 迁移） | 退出 0（包名／tag／sha256／记录四方一致） |
+| 发布包与 SHA256 对齐 | `build-release.yml` 内 `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- check-release --tag v0.1.2-pre.1 --arch amd64 --record …`（原 `check-release.py`，T457 迁移；`tag_version_matches` 接受 `v<版本>-<后缀>` 前缀） | 退出 0（包名／tag／sha256／记录四方一致） |
 | 安装验证（仓库外解包运行） | 同工作流 `whcode-xtask package-windows --verify` | 三条命令有可归因信号、库文件生成 |
 | 本机记录（amd64 gnullvm） | `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- package-windows --target x86_64-pc-windows-gnullvm --verify --record artifacts/install-verify-windows-amd64.txt` | 记录含 `target_triple = x86_64-pc-windows-gnullvm`（第 4 行；前 3 行是标题、utc、package），且三条命令各有可归因信号 |
 | 可重现构建 | `WHCODE_BUILD_STAMP` 由 CI 从提交时间导出（ADR-047） | 同一提交全新构建字节一致 |

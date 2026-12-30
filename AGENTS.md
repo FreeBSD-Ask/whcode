@@ -17,7 +17,7 @@
 > 冲突判定顺序：公理 ＞ 规则正文 ＞ 本文件；方法论只在解释与复审中使用。层级声明由公理
 > `COH-M1-06` 在 `pre` 阶段校验。
 
-**最后更新**：2026-12-26 | **适用版本**：`0.1.1`（`v0.1.0` 已正式发布，当前发布候选）
+**最后更新**：2026-12-30 | **适用版本**：`0.1.2`（预发布 `v0.1.2-pre.1`；最新正式版 `0.1.1`）
 
 ## 1. 项目定位与硬边界
 
@@ -167,7 +167,7 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 标准验证链（提交前至少跑前五项；涉及布局/CI 时全跑）：
 
 ```powershell
-cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm   # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- setup-windows-llvm   # Windows 首次前置：装 llvm-mingw（固定版本＋SHA256）与 rustup gnullvm 工具链（ADR-073）；`--print-env` 打印需导出的 PATH／RUSTUP_TOOLCHAIN；默认缓存目录 `local/toolcache`（`--cache-dir`／`WHCODE_TOOLCACHE` 优先，ADR-147）
 cargo run --locked --quiet -p whcode-dev -- fetch-duckdb     # 首次构建前置：Rust 工具拉取并校验 DuckDB（不链接 DuckDB；交叉／ARM64 载荷：--target aarch64-pc-windows-gnullvm，工具自动映射到 msvc 载荷，ADR-043／ADR-141；构建目标为 gnullvm，载荷仍取 msvc 包）
 cargo build --locked --workspace
 cargo fmt --all --check
@@ -175,7 +175,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --locked --workspace -- --skip extreme_scale
 cargo test -p whcode-tests --test layering       # 分层/平台分支/前端不触库
 cargo test -p whcode-tests --test layout         # 目录分类门禁
-cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- clean --scope all      # 构建物/缓存清理 dry-run（--apply --record 执行，§7.2）
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- clean --scope all      # 构建物/缓存清理 dry-run（--apply --record 执行；支持 --json／--cache-dir／--policy-file／--max-age-days／--ignore-active 与 toolchain scope，§7.2）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability   # FR↔任务↔Check 三方追溯（含缺口登记合规）
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts         # 任务/Check/FR 计数声明与实际一致
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- counts --spec 004        # 004 独立账本（ZCode 4.2.0 全量对齐）
@@ -211,8 +211,10 @@ cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- knowing-first
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- standards-baseline
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- traceability
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- workflows
-cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache report
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache report [--json]
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- cache prune [--apply]
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- clean --scope toolchain [--apply] [--record]
+cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- build-info [--json]
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- python-inventory   # Python 迁移台账：新增脚本即失败
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-no-python   # CI 工作流 Python 执行路径防复活
 cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- toolchain-llvm-only   # Windows 构建链 LLVM 原生铁律（ADR-141；禁 GNU 与 msvc 工具链通道）
@@ -434,15 +436,25 @@ whcode-dev     ← 构建前置：DuckDB 载荷下载/校验/解包；不链接 
 
 ### 7.2 临时构建物与缓存清理（2026-11-10 用户指令）
 
-- **清理对象**：仓库根 `target/` 与 `git worktree list` 登记的每个工作树的 `target/`；系统 TEMP
-  下 `whcode-*`／`wt-probe-*` 残留（目录与文件）；仓库内 `*.tmp`／`*.bak`／`*.orig`／`*.rej`／
-  `*~`／`*.log` 与根 `whcode.duckdb*`；`local/` 一次性脚本与运行日志；仓库内 `__pycache__/`
-  与 `*.pyc`；`local/` 下载缓存与旧发布目录（`duckdb-cli-*`、`release-*`、`ci-*`、`audit*` 与压缩包）。
+- **清理对象**：仓库根 `target/` 与 `git worktree list` 登记的每个工作树的 `target/`（子项级扫描，
+  正在运行的可执行文件计入受保护跳过）；系统 TEMP 下 `whcode-*`／`wt-probe-*` 残留（目录与文件）；
+  仓库内 `*.tmp`／`*.bak`／`*.orig`／`*.rej`／`*~`／`*.log` 与根 `whcode.duckdb*`；`local/` 一次性
+  脚本与运行日志；仓库内 `__pycache__/` 与 `*.pyc`；`local/` 下载缓存与旧发布目录
+  （`duckdb-cli-*`、`release-*`、`build-release-*`、`ci-*`、`audit*` 与压缩包）；工具链缓存
+  （`local/toolcache`、`local/toolchain`、TEMP `whcode-toolcache`）中**非当前锁定版本**的
+  llvm-mingw 目录与归档（`--scope toolchain`；当前锁定版本永不进入删除集，ADR-147）。
 - **触发条件**（任一满足即执行）：`target/` 合计超过 60 GiB；TEMP 下 `whcode-*` 残留超过 200 个；
   任务收口或发布打包前；连续两次构建出现无法解释的增量差异。
 - **执行方式**：`whcode-xtask clean --scope all` 只报告；`--apply --record` 执行并落
-  `artifacts/clean-run-*.json`。脚本检测到 `cargo.exe`／`rustc.exe` 等活跃构建进程时拒绝执行，
-  最近 30 分钟修改过的对象按活跃保护跳过；输出按 scope 汇总（`--verbose` 列全部对象）。
+  `artifacts/clean-run-*.json`。活跃构建保护只认正在编译的 `rustc.exe`／`rustdoc.exe`／
+  `cargo-clippy.exe`／`clippy-driver.exe`（`cargo run` 的父 `cargo.exe` 不构成拒绝；确认无编译
+  依赖时可用 `--ignore-active` 显式豁免）；最近 30 分钟修改过的对象按活跃保护跳过，可用
+  `--max-age-days <天数>` 调整；输出按实际 scope 动态分组（`--verbose` 列全部对象，`--json`
+  输出结构化结果）；`--cache-dir` 覆盖工具链缓存根，`--policy-file` 以行式规则
+  （`keep`／`delete-local`／`delete-download`／`temp-prefix`）扩展保留与删除模式。
+- **测试临时目录**：测试统一使用 `whcode_platform::testing::TempDir`（`test-support` 特性，默认
+  关闭、零新增外部依赖）在作用域结束（含 panic 展开）自动回收，命名以 `whcode-` 开头供 `temp`
+  scope 兜底；禁止新增无守卫的手写临时目录夹具。
 - **永久豁免**：`local/` 的凭据（`sensenova.env`）、长期验证工具与考据数据（`KEEP_ALWAYS`）、
   外部参考源码克隆（`dsh-src`、`zcode-src` 等，研究证据以路径＋commit 指向）、`vendor/`
   （构建依赖，重新取得需联网）、`artifacts/` 证据。

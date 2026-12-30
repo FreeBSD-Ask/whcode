@@ -126,3 +126,14 @@ Python 的步骤之一**，与 ADR-107“工具链禁用 Python、一律 Rust”
   成员校验、零新依赖），CLI 与 Python parity、退出码口径、系统工具假设与失效条件、替代方案 A／C；
   批准依据为用户 2026-12-05 对路线 B 与本批实施的批准，来源为设计草案
   `artifacts/setup-windows-llvm-migration-design-20261205.md`。
+
+## 6. 修订记录
+
+- **2026-12-30（ADR-147，用户批准）**：§2 缓存目录口径修订——`resolve_cache_dir` 优先级保持
+  `--cache-dir` ＞ `WHCODE_TOOLCACHE` ＞ 默认值，默认值由系统临时目录 `whcode-toolcache` 改为仓库内
+  `local/toolcache`（受 `.gitignore` 排除，跨清理稳定、不落系统 TEMP）。CI 工作流显式导出
+  `WHCODE_TOOLCACHE: ${{ runner.temp }}/whcode-toolcache`，因此 `actions/cache` 路径与既有缓存不失效。
+  旧版本工具链缓存纳入 `whcode-xtask clean --scope toolchain` 回收集，当前锁定版本（`LLVM_MINGW_VERSION`）
+  及其正在使用的缓存目录永不删除。复审触发：CI runner 不再支持 `WHCODE_TOOLCACHE` 显式传入或
+  仓库检出目录不可写时。
+

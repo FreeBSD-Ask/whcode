@@ -1546,6 +1546,27 @@ taskkill /T /F 口径）（P1）
     `[待验证]` 不伪造；Given 上游 commit 变化，Then 重采
   - 证据：`research/zcode4-comparison/`、`crates/whcode-dev`（计划）；Check 555
 
+- **FR-853**: 构建缓存、依赖产物与垃圾清理统一治理：以单一配置驱动的 `whcode-xtask clean`／`cache` 引擎管理
+  构建产物、工具链缓存、DuckDB 载荷缓存与测试临时残留；默认 dry-run、`--apply` 才删除、`--record` 留证据；
+  旧 `--scope` 取值与 `cache report`／`prune` 保持兼容；缓存根、策略模式、年龄阈值可通过参数／环境变量／
+  外部规则文件覆盖，不硬编码；当前锁定工具链与当前 DuckDB 版本永不进删除集；输出区分删除失败、受保护跳过
+  与阻塞，不以误判阻塞正常调用
+  - 依据：ADR-147、ADR-109 修订、ADR-118 修订、NFR-226；标准参照 ISO/IEC/IEEE 12207:2026 配置管理过程与 ISO 10007:2017
+  - 判据：Given 无活跃编译进程、Then `cargo run -p whcode-dev --bin whcode-xtask -- clean --scope temp --apply` 正常执行；
+    Given `cache report --json`、Then 输出包含 target 体积、工具链缓存与 DuckDB 归档的可归因字段；
+    Given 旧命令参数、Then 行为兼容且退出码语义不退化
+  - 证据：`crates/whcode-dev`、`docs/adr/ADR-147-cache-build-cleanup-governance.md`、`docs/analysis/audit-2026-12-30-comprehensive.md`；Check 556
+
+- **FR-854**: 全仓审计去 hack 与测试临时资源治理：测试临时目录经共享 RAII 守卫在作用域结束（含 panic 展开）
+  自动回收，根目录可由环境变量或参数覆盖；`whcode-xtask` 使用标准 Cargo 布局与共享库，不再以重复 `#[path]`
+  绕行；构建版本信息结构化输出，CI 缓存键与 DuckDB 版本引用单一事实源；既往放宽的行数门限与性能测试门限
+  按实测证据收口；不触碰未授权删除范围的本地数据
+  - 依据：ADR-147、ADR-109、ADR-082、NFR-215、NFR-223
+  - 判据：Given 测试使用 `TempDir` 守卫、Then 作用域结束目录已删除且生产构建不启用该特性；
+    Given `whcode-xtask build-info --json`、Then 输出所含版本字段与仓库单一事实源一致；
+    Given `arch-check`、Then `whcode-tui` 无 `max_file_lines` 覆写且 `src/bin/xtask/main.rs` 根已登记
+  - 证据：`crates/whcode-platform/src/testing.rs`、`crates/whcode-dev`、`docs/analysis/audit-2026-12-30-comprehensive.md`；Check 557
+
 ### 非功能需求（任务书 §5，摘要）
 
 - **NFR-101—107**（可移植性与可维护性）：无未经封装的平台专有假设（差异集中于平台层）；平台依赖以 feature 隔离；持久化结构有 schema 版本、迁移与降级/备份说明；崩溃恢复不静默丢失已确认关键事件；核心逻辑/数据库写入/UI 渲染/子进程运行时隔离；指标可经 CUI JSON 导出；所有不兼容行为与能力限制可查询

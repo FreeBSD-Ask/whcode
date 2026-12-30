@@ -74,3 +74,16 @@
 3. `cargo run -p whcode-dev --bin whcode-xtask -- cache report` 失败或数值不可读 ⇒ 复审工具。
 4. CI 缓存命中率持续低于 50% ⇒ 复审缓存键与恢复路径。
 5. Rust 工具链或 Cargo profile 语义变化 ⇒ 复审本 ADR。
+
+## 6. 修订记录
+
+- **2026-12-30（ADR-147，用户逐项确认）**：
+  - §2.5 的清理工具口径由 ADR-147 接管：`whcode-xtask clean` 与 `cache` 统一为配置驱动引擎；旧 `--scope`
+    取值与 `cache report`／`prune` 保持兼容；缓存根默认改为仓库内 `local/toolcache`（`--cache-dir` 与
+    `WHCODE_TOOLCACHE` 优先，CI 显式导出 runner 临时目录不受影响）；删除 `clean.py` 时代“Python 对齐”与
+    以任意 `cargo.exe` 判定活跃构建造成自锁的旧语义，改为以正在编译的 `rustc.exe`／`rustdoc.exe`／
+    `cargo-clippy.exe` 判定活跃构建，运行中的工具自身可执行文件列为受保护跳过并单独计数。
+  - §2.3 的 CI 缓存键“至少含 os、rustc、目标三元组、`Cargo.lock` 与 feature”在 ADR-147 中落为具体键格式
+    与 `build-info --json` 单一事实源；继续**不缓存 `target/`**（ADR-082 §5 单键 >2 GB 撤回约束）。
+  - §4 的“`cache prune --apply` 当前不区分 profile”限制保持登记；复审触发见 ADR-147 §5。
+

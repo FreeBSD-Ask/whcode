@@ -24,7 +24,7 @@ application service.
 
 ## Status
 
-Version `0.1.1` (released 2026-11-22; GitHub Release v0.1.1). See [CHANGELOG.md](./CHANGELOG.md) for changes and known limitations.
+Version: latest stable `0.1.1` (released 2026-11-22; GitHub Release v0.1.1); workspace development line `0.1.2`, pre-release `v0.1.2-pre.1` (2026-12-30, full-repository audit de-hack and cache/build/cleanup governance). See [CHANGELOG.md](./CHANGELOG.md) for changes and known limitations.
 
 M0 to M6, M8 and four-front-end parity are implemented, and the M7 SSH server is in place.
 Stability (NFR-204) was closed by a 24-hour local deep inspection under the ADR-025 amendment
