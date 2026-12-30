@@ -16,6 +16,16 @@
 
 （`v0.1.2-pre.1` 之后的新增变更在此累积。）
 
+### 修复
+
+- **全仓逐模块审计、CI 红灯修复与缓存／构建／清理治理（2026-12-31）**：
+  - 修复 CI 基线红灯：`ADR-148` 补“已知限制与失效条件”节（4 条复审触发绑定命令＋判定规则），解除 `coherence --phase pre` 的 2 条未登记反例（`COH-A8-02`／`COH-M1-04`）；
+  - 按 `AGENTS.md` §5.1 同步 3 个 VM action 至上游最新版本＋固定 SHA（`freebsd-vm v1.6.2`、`netbsd-vm v1.5.5`、`openbsd-vm v1.5.0`），`check-actions` 离线／在线门禁通过；
+  - 消除 SonarCloud 12 条 open 问题：`chat.js` 的 `t()` 补齐参数插值（同时修复 6 处 i18n 占位符未替换的实际缺陷），两处回溯正则改线性扫描，`chat.html` 补空态标题兜底文本与文件输入 `aria-label`，`web_cdp_common.rs` 异步截图落盘改 `spawn_blocking`；前端预算仍达标；
+  - 缓存／构建／清理：`clean --record` 证据文件名加 scope＋pid 防同秒覆盖；`clean::dir_size` 改迭代栈且 `cache.rs` 复用同一实现；`setup-windows-llvm` 兼容同宿主同版本等价工具链并导出实际可用工具链名（本机 TUNA 镜像 404 场景）；`artifacts/whcode-deep-audit-2026-12-30.md` 删除尾部脚本残片；回填 `rust-toolchain.toml` 1.101.0 实测值；统一 `standards-baseline.md` 的 ISO/IEC 25051 版本与版本号；
+  - 测试资源：`whcode-platform::testing` 与 `whcode_dev::testing` 新增线程局部清理簿与作用域守卫，`temp_dir_path`／`temp_file_path` 迁移约 149 处手写临时目录夹具，生产临时路径经编译核验保持不变；`whcode-store::test_util` 共享根改常驻 `OnceLock<TempDir>` 防跨线程误删；
+  - 审计报告 `docs/analysis/audit-2026-12-31-comprehensive.md`；SA-013 的 Check 555 新落 `whcode-xtask reference-baseline` 参照工装（采集元数据、七组表面登记、上游 commit 绑定与重采判定），七组表面证据仍需真浏览器采集，相关 Check 保持 `missing` 不伪造勾选。
+
 ## [0.1.2-pre.1] — 2026-12-30（全仓审计去 hack 与缓存／构建／清理治理预发布）
 
 ### 修复

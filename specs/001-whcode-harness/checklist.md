@@ -2629,7 +2629,8 @@ CodeQL success，Code Scanning 0 open（`check-code-scanning.py` 推送后复核
   `research/zcode4-comparison/`。判据：采集可复现（浏览器、视口、字体、语言、主题、时间、种子有
   记录）；原始抓取不入库、上游资产不入 `crates/`；无账户状态标 `[待验证]`；上游 commit 变化可
   重采。（来源：任务书 v7 TB-21）
-  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；T483 未实现，见
+  **2026-12-31 进展**：新增 `whcode-xtask reference-baseline` 参照工装（采集元数据、七组表面 `unobserved` 登记、上游 commit `82a618d4` 绑定与重采判定；原始抓取只落 `local/`，单测 4 项）；七组表面证据未取得，仍不勾选。
+  **收敛到期日（SA-013，2026-12-28）**：2027-06-30；见
   `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md`。
 
 ### 第八十一层：缓存构建清理治理与全仓审计去 hack（Check 556—557 对应 Task T484—T485／FR-853—FR-854）

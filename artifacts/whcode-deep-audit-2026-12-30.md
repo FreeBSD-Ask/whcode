@@ -92,5 +92,3 @@
 1. 已执行 `clean --scope all --apply --record`，回收构建产物并重新构建/测试验证通过（证据 `artifacts/clean-run-20261230-162235.json`）。
 2. 已启动依赖替代评估并新增 ADR-148（`docs/adr/ADR-148-dependency-alternative-evaluation.md`）；当前结论为暂不替换，设定触发条件。
 3. 已将 `lru` 升级纳入 GUI wgpu 特性启用前的前置条件（ADR-148 §2）。
-EOF
-echo "written"
