@@ -87,10 +87,10 @@
 - 保留既有未提交的目标摘要改动（已提交为 `f9663e73`）。
 - 未执行破坏性清理（保留 36.22 GiB 构建产物），避免影响回归与 CI 验证。
 
-## 6. 后续建议（需用户决策）
+## 6. 后续建议（已批准并执行）
 
-1. 是否执行 `clean --scope all --apply --record` 以回收 36 GiB 并重新构建验证。
-2. 是否启动依赖替代评估（chrono/ttf-parser/zbus/zvariant）并新增 ADR。
-3. 是否将 `lru` 升级纳入 GUI wgpu 特性启用前的前置条件。
+1. 已执行 `clean --scope all --apply --record`，回收构建产物并重新构建/测试验证通过（证据 `artifacts/clean-run-20261230-162235.json`）。
+2. 已启动依赖替代评估并新增 ADR-148（`docs/adr/ADR-148-dependency-alternative-evaluation.md`）；当前结论为暂不替换，设定触发条件。
+3. 已将 `lru` 升级纳入 GUI wgpu 特性启用前的前置条件（ADR-148 §2）。
 EOF
 echo "written"

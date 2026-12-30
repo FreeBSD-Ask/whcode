@@ -23,6 +23,7 @@ yanked = "deny"
 # （default-features=false，tiny-skia 软件光栅），cargo tree --target x86_64-pc-windows-gnullvm
 # 不含 lru 0.16.4／cryoglyph；ratatui-core 使用的 lru 0.18.5 已是修复版；
 # 复审触发：iced 或 cryoglyph 发布支持 lru>=0.18.2 的版本（或启用 wgpu 特性）时立即复核。
+# 评估与长期策略见 ADR-148。
 ignore = []
 
 [bans]
