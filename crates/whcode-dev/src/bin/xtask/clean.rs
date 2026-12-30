@@ -268,6 +268,8 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
     script_keep.extend(overrides.keep.iter().map(String::as_str));
     let mut script_delete: Vec<&str> = SCRIPT_DELETE_PATTERNS.to_vec();
     script_delete.extend(overrides.delete_local.iter().map(String::as_str));
+    let mut download_keep: Vec<&str> = DOWNLOAD_KEEP_ALWAYS.to_vec();
+    download_keep.extend(overrides.keep.iter().map(String::as_str));
     let mut download_delete: Vec<&str> = DOWNLOAD_DELETE_PATTERNS.to_vec();
     download_delete.extend(overrides.delete_download.iter().map(String::as_str));
     let mut temp_prefixes: Vec<String> = TEMP_PREFIXES.iter().map(|s| (*s).to_string()).collect();
@@ -309,7 +311,7 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
             "local",
             "download",
             &download_delete,
-            DOWNLOAD_KEEP_ALWAYS,
+            &download_keep,
             now,
             active_window,
         );
@@ -1708,6 +1710,44 @@ mod tests {
         );
         assert!(items.iter().any(|item| item.path.contains("deps")));
         assert!(items.iter().any(|item| item.path.contains("release")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn policy_keep_protects_download_scope_even_when_delete_matches() {
+        let root = std::env::temp_dir().join(format!(
+            "whcode-policy-keep-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(root.join("local")).expect("建目录");
+        let sample = root.join("local").join("oldsample.txt");
+        std::fs::write(&sample, b"x").expect("写文件");
+        let policy = root.join("rules.txt");
+        std::fs::write(
+            &policy,
+            "delete-download oldsample.txt\nkeep oldsample.txt\n",
+        )
+        .expect("写策略");
+        let args = vec![
+            "--scope".to_string(),
+            "download".to_string(),
+            "--max-age-days".to_string(),
+            "0".to_string(),
+            "--apply".to_string(),
+            "--json".to_string(),
+            "--policy-file".to_string(),
+            policy.display().to_string(),
+        ];
+        let code = gate_clean(&root, &args).expect("gate_clean");
+        assert_eq!(code, 0);
+        assert!(
+            sample.exists(),
+            "policy keep 必须优先于 policy delete-download"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
