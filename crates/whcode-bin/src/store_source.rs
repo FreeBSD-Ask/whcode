@@ -34,8 +34,6 @@ const EVENT_TAIL: usize = 200;
 const CONTEXT_DISPLAY_BUDGET: usize = 4096;
 /// 事件摘要最大字符数（准备层截断；帧路径不解析 JSON）。
 const SUMMARY_CHARS: usize = 96;
-/// 目标摘要中目标文本的展示字符上限（超出截断并加省略号）。
-const GOAL_SUMMARY_CHARS: usize = 60;
 
 /// 工作区只读视图数据源。
 pub struct StoreViewSource {
@@ -827,6 +825,7 @@ fn no_session(view: ViewId, texts: &I18n) -> ViewSnapshot {
 /// 目标摘要（T447／FR-818）：当前 Goal 文本（截 60 字符）与待办完成/总数。
 ///
 /// 无目标或读取失败返回空串——辅助显示不阻断主流程，也不伪造“0 个目标”。
+/// 实现收在应用层 `whcode_app::goal::summary_line`，四端同源（CUI／Web 共用）。
 fn goal_summary_line(
     conn: &Connection,
     session: &str,
@@ -834,62 +833,7 @@ fn goal_summary_line(
     actor: &whcode_app::Actor,
     texts: &I18n,
 ) -> String {
-    let Ok(Some(goal)) = whcode_app::current_goal(conn, policy, actor, session) else {
-        return String::new();
-    };
-    let mut text = goal.text.trim().to_string();
-    if text.is_empty() {
-        return String::new();
-    }
-    if text.chars().count() > GOAL_SUMMARY_CHARS {
-        text = text.chars().take(GOAL_SUMMARY_CHARS).collect();
-        text.push('…');
-    }
-    let todos = whcode_app::current_todos(conn, policy, actor, session).ok();
-    let mut line = match todos {
-        Some(view) if !view.items.is_empty() => {
-            let counts = whcode_app::counts_by_status(&view.items);
-            let done = counts.get("completed").copied().unwrap_or(0);
-            let active = counts.get("in_progress").copied().unwrap_or(0);
-            let mut line = texts.resolve_fmt(
-                "tui.goal.summary",
-                &[
-                    ("goal", &text),
-                    ("done", &done.to_string()),
-                    ("total", &view.items.len().to_string()),
-                ],
-            );
-            // 分组摘要（z.G.032）：有进行中条目时追加计数；0 不占位（正确的空）。
-            if active > 0 {
-                line.push_str(
-                    &texts.resolve_fmt("tui.goal.active", &[("active", &active.to_string())]),
-                );
-            }
-            line
-        }
-        _ => texts.resolve_fmt("tui.goal.summary_no_todos", &[("goal", &text)]),
-    };
-    // 验证徽标（ADR-122 §2.7）：按事件重放取末行状态；读失败不伪造（不加徽标）。
-    if let Ok(rows) = whcode_store::goal_verification_rows(conn, session)
-        && let Ok(timeline) = whcode_app::goal_verification::from_events(session, rows)
-    {
-        let badge = if timeline.goal_complete() {
-            Some("tui.goal.verify_passed")
-        } else {
-            timeline.entries().last().map(|entry| {
-                if entry.status == whcode_app::goal_verification::VerificationStatus::Started {
-                    "tui.goal.verify_running"
-                } else {
-                    "tui.goal.verify_failed"
-                }
-            })
-        };
-        if let Some(key) = badge {
-            line.push_str(" · ");
-            line.push_str(texts.resolve(key));
-        }
-    }
-    line
+    whcode_app::goal::summary_line(conn, policy, actor, session, texts)
 }
 
 /// 载荷摘要：折叠空白并截断到 [`SUMMARY_CHARS`] 字符（不解析 JSON）。

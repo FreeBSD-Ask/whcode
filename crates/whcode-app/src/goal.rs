@@ -386,6 +386,79 @@ pub fn resume(
     })
 }
 
+/// 摘要里目标文本的字符上限（超出截断并加省略号）。
+pub const GOAL_SUMMARY_CHARS: usize = 60;
+
+/// 目标摘要行（T447／FR-818／z.G.032）：当前 Goal 文本、待办完成／总数（有进行中时
+/// 追加计数）与验证徽标（按事件重放取末行状态；读失败不伪造）。
+///
+/// 无目标或读取失败返回空串——辅助显示不阻断主流程，也不伪造“0 个目标”。
+#[must_use]
+pub fn summary_line(
+    conn: &Connection,
+    policy: &dyn Policy,
+    actor: &Actor,
+    session: &str,
+    texts: &whcode_domain::i18n::I18n,
+) -> String {
+    let Ok(Some(goal)) = crate::current_goal(conn, policy, actor, session) else {
+        return String::new();
+    };
+    let mut text = goal.text.trim().to_string();
+    if text.is_empty() {
+        return String::new();
+    }
+    if text.chars().count() > GOAL_SUMMARY_CHARS {
+        text = text.chars().take(GOAL_SUMMARY_CHARS).collect();
+        text.push('…');
+    }
+    let todos = crate::current_todos(conn, policy, actor, session).ok();
+    let mut line = match todos {
+        Some(view) if !view.items.is_empty() => {
+            let counts = crate::counts_by_status(&view.items);
+            let done = counts.get("completed").copied().unwrap_or(0);
+            let active = counts.get("in_progress").copied().unwrap_or(0);
+            let mut line = texts.resolve_fmt(
+                "tui.goal.summary",
+                &[
+                    ("goal", &text),
+                    ("done", &done.to_string()),
+                    ("total", &view.items.len().to_string()),
+                ],
+            );
+            // 分组摘要（z.G.032）：有进行中条目时追加计数；0 不占位（正确的空）。
+            if active > 0 {
+                line.push_str(
+                    &texts.resolve_fmt("tui.goal.active", &[("active", &active.to_string())]),
+                );
+            }
+            line
+        }
+        _ => texts.resolve_fmt("tui.goal.summary_no_todos", &[("goal", &text)]),
+    };
+    // 验证徽标（ADR-122 §2.7）：按事件重放取末行状态；读失败不伪造（不加徽标）。
+    if let Ok(rows) = whcode_store::goal_verification_rows(conn, session)
+        && let Ok(timeline) = crate::goal_verification::from_events(session, rows)
+    {
+        let badge = if timeline.goal_complete() {
+            Some("tui.goal.verify_passed")
+        } else {
+            timeline.entries().last().map(|entry| {
+                if entry.status == crate::goal_verification::VerificationStatus::Started {
+                    "tui.goal.verify_running"
+                } else {
+                    "tui.goal.verify_failed"
+                }
+            })
+        };
+        if let Some(key) = badge {
+            line.push_str(" · ");
+            line.push_str(texts.resolve(key));
+        }
+    }
+    line
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
