@@ -19,6 +19,7 @@
 # 供应链安全修复验证证据（2026-12-30，RUSTSEC-2026-0740／0741；Cargo.toml／deny.toml 引用）。
 !/artifacts/supply-chain-verify-2026-12-30.txt
 # clean-run 记录按 2026-12-08 用户决定不入库（仅本机保留，不随仓库版本化）。
+!/artifacts/whcode-deep-audit-2026-12-30.md
 # 源码零上游产品名字面量证据（2026-12-05，G5-06／T457）。
 !/artifacts/source-no-legacy-brand-2026-12-05.md
 # measure-resources 迁移等价证据（2026-12-05，B4／ADR-121）。
@@ -171,3 +172,12 @@ __pycache__/
 /.trae-html-share-packages/
 # 工作区配置与证书库（ADR-040：在仓库根运行命令时生成，含 PEM 私钥，绝不入库）
 /.whcode/
+
+# 本地编辑器/OS 临时文件（开源卫生，2026-12-30 审计）。
+*.orig
+*.bak
+*.rej
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
