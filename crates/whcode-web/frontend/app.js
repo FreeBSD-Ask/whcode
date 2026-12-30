@@ -257,7 +257,13 @@ function sessionHoverLines(session, status) {
   );
   // 分支与变更统计取工作区状态：仅当会话 cwd 缺省或等于工作区根时适用；
   // worktree 会话（cwd 不同）不显示工作区分支／变更（未按 cwd 另查 Git，不伪造）。
-  const trimPath = (value) => String(value ?? "").replace(/[\\/]+$/, "");
+  const trimPath = (value) => {
+    let text = String(value ?? "");
+    while (text.endsWith("/") || text.endsWith("\\")) {
+      text = text.slice(0, -1);
+    }
+    return text;
+  };
   const sameRoot = !cwd || !root || trimPath(cwd) === trimPath(root);
   if (sameRoot && status && status.is_repository) {
     lines.push(

@@ -173,7 +173,13 @@ const modelBadge = document.getElementById("chat-model-badge");
 
 // 文本层（FR-615）：与首页共用 `/api/i18n`；缺失键回退中文静态文案（不显示键名）。
 const texts = {};
-const t = (key, fallback) => texts[key] ?? fallback;
+const t = (key, fallback, args = {}) => {
+  let text = typeof texts[key] === "string" ? texts[key] : fallback;
+  for (const [name, value] of Object.entries(args)) {
+    text = text.split(`{${name}}`).join(String(value));
+  }
+  return text;
+};
 
 const loadTexts = async () => {
   try {
@@ -1754,8 +1760,10 @@ const mentionQuery = (value) => {
 
 /** 把输入末尾 token 替换为 `$name `（保留前面正文与空白）。 */
 const replaceTrailingMention = (value, name) => {
-  const match = value.match(/\S*$/);
-  const start = match ? value.length - match[0].length : value.length;
+  let start = value.length;
+  while (start > 0 && !/\s/.test(value[start - 1])) {
+    start -= 1;
+  }
   return `${value.slice(0, start)}$${name} `;
 };
 
