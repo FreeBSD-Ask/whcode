@@ -18,7 +18,7 @@ sha2 = "0.11.1"
 # Streamable HTTP 传输（ADR-055 §2.10）：与 whcode-llm 同版本同口径（rustls，无默认特性）。
 ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
 # OAuth 3 state／PKCE verifier 的 OS CSPRNG（ADR-145；锁定文件已有同版本传递依赖）。
-getrandom = "0.3.4"
+getrandom = "0.4.4"
 
 [lints]
 workspace = true
