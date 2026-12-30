@@ -733,7 +733,7 @@ mod tests {
 
     #[test]
     fn missing_workspace_config_is_correct_empty() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-mgr-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-mgr").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -748,7 +748,7 @@ mod tests {
 
     #[test]
     fn connect_failure_is_recorded_not_fatal() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-fail-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-fail").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -764,7 +764,8 @@ mod tests {
         .expect("写配置");
         // 信任清单必须位于工作区外：仓库不能给自己授权（2026-11-29 收口）。
         let trust_store =
-            std::env::temp_dir().join(format!("whcode-mcp-fail-store-{}.json", std::process::id()));
+            whcode_platform::testing::temp_file_path("whcode-mcp-fail-store-", ".json")
+                .expect("创建临时路径");
         crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
         let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
             .expect("配置合法");
@@ -781,7 +782,8 @@ mod tests {
     /// 且告示必须指向信任命令，而不是“程序不存在”之类的连接失败。
     #[test]
     fn untrusted_workspace_mcp_config_is_not_executed() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-untrusted-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-mcp-untrusted").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");
@@ -814,7 +816,7 @@ mod tests {
     /// 不因并发完成顺序丢项；结果集合与启用集合相等。
     #[test]
     fn parallel_handshake_records_every_failure() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-par-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-par").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");
@@ -827,7 +829,8 @@ mod tests {
         )
         .expect("写配置");
         let trust_store =
-            std::env::temp_dir().join(format!("whcode-mcp-par-store-{}.json", std::process::id()));
+            whcode_platform::testing::temp_file_path("whcode-mcp-par-store-", ".json")
+                .expect("创建临时路径");
         let _ = std::fs::remove_file(&trust_store);
         crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
         let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
@@ -844,8 +847,8 @@ mod tests {
     /// 安全边界：未信任时先判信任，损坏配置不得进入解析（否则会以解析错误中止整轮）。
     #[test]
     fn untrusted_workspace_config_is_not_parsed() {
-        let dir =
-            std::env::temp_dir().join(format!("whcode-mcp-untrusted-bad-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-untrusted-bad")
+            .expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");

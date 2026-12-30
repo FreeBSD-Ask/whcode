@@ -1075,25 +1075,21 @@ mod tests {
     use crate::MAX_TOOL_OUTPUT_BYTES;
     use whcode_domain::ErrorCode;
 
-    fn workspace() -> PathBuf {
+    fn workspace() -> std::path::PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let dir =
-            std::env::temp_dir().join(format!("whcode-tools-test-{}-{seq}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-tools-test").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
         }
-        let dir = std::path::PathBuf::from(dir_checked);
-        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("src")).expect("建夹具目录");
         fs::write(dir.join("src/lib.rs"), "fn main() {}\nfn helper() {}\n").expect("写夹具");
         fs::write(dir.join("README.md"), "# WHCode tools test\n").expect("写夹具");
         dir
     }
-
-    use std::path::PathBuf;
 
     /// z.M.064：顶层目录 ≥4 时走并行分片；结果集合与字节序排序必须与串行一致。
     #[test]

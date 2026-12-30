@@ -212,9 +212,9 @@ mod tests {
 
     impl TempWorkspace {
         fn new() -> Self {
-            let seq = DIR_SEQ.fetch_add(1, Ordering::Relaxed);
+            let _seq = DIR_SEQ.fetch_add(1, Ordering::Relaxed);
             let path =
-                std::env::temp_dir().join(format!("whcode-ssh-trust-{}-{seq}", std::process::id()));
+                whcode_platform::testing::temp_dir_path("whcode-ssh-trust").expect("创建临时目录");
             // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
             let path_checked = path.display().to_string();
             if path_checked.contains("..") {

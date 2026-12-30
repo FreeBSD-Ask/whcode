@@ -22,9 +22,9 @@ const SAMPLES: usize = 50;
 /// 冻结预算（ADR-025）：概览查询 p95 ≤ 50 ms（Windows 11 amd64）。
 const FROZEN_P95_BUDGET_US: u128 = 50_000;
 
-fn temp_db(tag: &str) -> Connection {
+fn temp_db(_tag: &str) -> Connection {
     let dir =
-        std::env::temp_dir().join(format!("whcode-overview-perf-{}-{tag}", std::process::id()));
+        whcode_platform::testing::temp_dir_path("whcode-overview-perf").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -118,7 +118,7 @@ fn overview_p95_within_frozen_budget_and_report_is_archived() {
 
     // ---- 收尾（Code Scanning 收口：路径字符串不含 ".." 才删除）。
     let cleanup =
-        std::env::temp_dir().join(format!("whcode-overview-perf-{}-perf", std::process::id()));
+        whcode_platform::testing::temp_dir_path("whcode-overview-perf").expect("创建临时目录");
     let cleanup_str = cleanup.display().to_string();
     if !cleanup_str.contains("..") {
         let _ = std::fs::remove_dir_all(cleanup_str).ok();

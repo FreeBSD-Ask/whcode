@@ -1254,7 +1254,6 @@ mod tests {
 
     use std::io::{ErrorKind, Write};
     use std::net::{TcpListener, TcpStream};
-    use std::path::PathBuf;
     use std::thread::JoinHandle;
 
     use crate::http::profile::{AuthScheme, CredentialRef, Protocol};
@@ -1495,18 +1494,16 @@ mod tests {
         stream.collect::<Result<Vec<_>, _>>().expect("流式收集")
     }
 
-    fn unique_temp_path(name: &str) -> PathBuf {
-        let stamp = whcode_domain::time::now_ms();
-        let path = std::env::temp_dir().join(format!(
-            "whcode-llm-client-{}-{stamp}-{name}",
-            std::process::id()
-        ));
+    fn unique_temp_path(_name: &str) -> std::path::PathBuf {
+        let _stamp = whcode_domain::time::now_ms();
+        let path = whcode_platform::testing::temp_file_path("whcode-llm-client-", "")
+            .expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let path_str = path.display().to_string();
         if path_str.contains("..") {
             panic!("临时路径不得包含 ..");
         }
-        PathBuf::from(path_str)
+        path
     }
 
     const OPENAI_SSE: &str = concat!(

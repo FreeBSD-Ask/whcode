@@ -129,18 +129,15 @@ mod tests {
     }
 
     /// 本次测试独占的临时工作区目录。
-    fn temp_workspace(tag: &str) -> PathBuf {
-        let stamp = std::time::SystemTime::now()
+    fn temp_workspace(_tag: &str) -> PathBuf {
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-seed-fixture-{}-{stamp}-{tag}",
-            std::process::id()
-        ));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-seed-fixture").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_str = dir.display().to_string();
         assert!(!dir_str.contains(".."), "临时目录路径不得包含 ..");
-        let dir = PathBuf::from(dir_str);
         std::fs::create_dir_all(&dir).expect("创建测试工作区");
         dir
     }

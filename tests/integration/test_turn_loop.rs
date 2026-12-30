@@ -51,11 +51,7 @@ fn fixture() -> (
     .expect("剖面");
     let registry = ProviderRegistry::from_profiles(vec![profile]).expect("注册表");
     let factory = StubFactory(StubProvider::new());
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-turn-itest-{}-{}",
-        std::process::id(),
-        SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
-    ));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-turn-itest").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -65,8 +61,6 @@ fn fixture() -> (
     std::fs::create_dir_all(&dir).expect("临时目录");
     (conn, id, dir, registry, factory)
 }
-
-static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 fn request(session_id: &str, prompt: &str) -> TurnRequest {
     TurnRequest {

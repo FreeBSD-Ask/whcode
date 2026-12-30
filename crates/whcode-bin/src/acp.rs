@@ -983,7 +983,8 @@ mod tests {
     /// end_turn 与 _meta 终止原因；未知方法 -32601。
     #[test]
     fn server_e2e_happy_path_and_rejections() {
-        let workspace = std::env::temp_dir().join(format!("whcode-acp-e2e-{}", std::process::id()));
+        let workspace =
+            whcode_platform::testing::temp_dir_path("whcode-acp-e2e").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let workspace_checked = workspace.display().to_string();
         if workspace_checked.contains("..") {
@@ -1047,7 +1048,7 @@ mod tests {
     #[test]
     fn server_e2e_rejects_injection_and_supports_cancellation() {
         let workspace =
-            std::env::temp_dir().join(format!("whcode-acp-e2e2-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-acp-e2e2").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let workspace_checked = workspace.display().to_string();
         if workspace_checked.contains("..") {

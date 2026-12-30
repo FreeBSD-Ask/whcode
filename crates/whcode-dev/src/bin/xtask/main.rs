@@ -101,6 +101,7 @@ mod package_windows;
 mod paths;
 mod pr_bench_gate;
 mod record_deps;
+mod reference_baseline;
 #[cfg(feature = "bench-measure")]
 mod run_baseline;
 mod setup_windows_llvm;
@@ -604,6 +605,7 @@ fn main() {
         }
         Some("ui-matrix") => ui_matrix::gate_ui_matrix(&root, &args[1..]),
         Some("workflows") => workflows::gate_workflows(&root),
+        Some("reference-baseline") => reference_baseline::run(&root, &args[1..]),
         Some("tui-smoke") => tui_smoke::gate_tui_smoke(&root, &args[1..]),
         #[cfg(feature = "web-cdp")]
         Some("web-mobile-check") => web_mobile_check::run(&root, &args[1..]),

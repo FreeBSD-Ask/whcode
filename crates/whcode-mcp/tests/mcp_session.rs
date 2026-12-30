@@ -251,13 +251,11 @@ fn resources_and_instructions_roundtrip() {
 
 #[test]
 fn manager_projects_resource_tools_and_instructions() {
-    let stamp = std::time::SystemTime::now()
+    let _stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-mcp-resources-{}-{stamp}",
-        std::process::id()
-    ));
+    let dir =
+        whcode_platform::testing::temp_dir_path("whcode-mcp-resources").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -333,13 +331,11 @@ fn manager_projects_resource_tools_and_instructions() {
 
 #[test]
 fn untrusted_workspace_never_spawns_servers() {
-    let stamp = std::time::SystemTime::now()
+    let _stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-mcp-untrusted-{}-{stamp}",
-        std::process::id()
-    ));
+    let dir =
+        whcode_platform::testing::temp_dir_path("whcode-mcp-untrusted").expect("创建临时目录");
     std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
     let command = env!("CARGO_BIN_EXE_mcp-test-server");
     let config = serde_json::json!({"servers": [{
@@ -379,13 +375,10 @@ fn untrusted_workspace_never_spawns_servers() {
 /// 串行实现需 4 s 以上；结果按配置顺序合并，所有工具都可见。
 #[test]
 fn parallel_handshake_is_bounded_and_sorted() {
-    let stamp = std::time::SystemTime::now()
+    let _stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-mcp-parallel-{}-{stamp}",
-        std::process::id()
-    ));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-parallel").expect("创建临时目录");
     std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
     let command = env!("CARGO_BIN_EXE_mcp-test-server");
     let servers: Vec<serde_json::Value> = (0..4)
@@ -441,10 +434,10 @@ fn parallel_handshake_is_bounded_and_sorted() {
 /// 投影出缓存标记工具而非服务器真实工具，证明缓存键与命中路径已接通。
 #[test]
 fn manager_uses_shared_catalog_cache_and_version_key() {
-    let stamp = std::time::SystemTime::now()
+    let _stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
-    let dir = std::env::temp_dir().join(format!("whcode-mcp-cache-{}-{stamp}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-cache").expect("创建临时目录");
     std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
     let command = env!("CARGO_BIN_EXE_mcp-test-server").to_string();
     let config = serde_json::json!({"servers": [{

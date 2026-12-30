@@ -180,7 +180,7 @@ whcode-tui = { path = "../crates/whcode-tui" }
 whcode-gui = { path = "../crates/whcode-gui" }
 whcode-web = { path = "../crates/whcode-web" }
 whcode-runtime = { path = "../crates/whcode-runtime" }
-whcode-platform = { path = "../crates/whcode-platform" }
+whcode-platform = { path = "../crates/whcode-platform", features = ["test-support"] }
 serde.workspace = true
 serde_json.workspace = true
 duckdb = { version = "=1.20001.0", default-features = false }

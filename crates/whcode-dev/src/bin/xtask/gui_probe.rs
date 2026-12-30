@@ -69,7 +69,7 @@ pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
         return Err(format!("可执行文件越界（必须在 {} 内）", base.display()));
     }
     std::fs::create_dir_all(&out_dir).map_err(|err| format!("创建证据目录失败：{err}"))?;
-    let workspace = std::env::temp_dir().join(format!("whcode-gui-probe-{}", unique_suffix()));
+    let workspace = whcode_dev::testing::temp_dir_path("whcode-gui-probe").expect("创建临时目录");
     std::fs::create_dir_all(&workspace).map_err(|err| format!("创建工作区失败：{err}"))?;
 
     let mut entries = Vec::new();

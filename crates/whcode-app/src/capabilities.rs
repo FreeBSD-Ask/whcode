@@ -86,9 +86,9 @@ mod tests {
 
     fn workspace() -> std::path::PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let dir =
-            std::env::temp_dir().join(format!("whcode-caps-test-{}-{seq}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-caps-test").expect("创建临时目录");
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
@@ -107,7 +107,8 @@ mod tests {
 
     #[test]
     fn empty_workspace_has_empty_snapshot() {
-        let dir = std::env::temp_dir().join(format!("whcode-caps-empty-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-caps-empty").expect("创建临时目录");
         let dir_checked = dir.display().to_string();
         assert!(!dir_checked.contains(".."));
         let dir = std::path::PathBuf::from(dir_checked);

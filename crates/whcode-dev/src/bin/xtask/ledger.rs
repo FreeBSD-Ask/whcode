@@ -368,7 +368,7 @@ mod tests {
         values.iter().map(|value| (*value).to_string()).collect()
     }
 
-    fn repo_root() -> PathBuf {
+    fn repo_root() -> std::path::PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .canonicalize()

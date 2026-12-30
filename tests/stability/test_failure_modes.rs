@@ -221,14 +221,12 @@ fn disk_full_is_classified_and_reported_without_silence() {
 }
 
 /// 唯一临时路径（进程 ID + 时间戳，避免并发用例互相覆盖）。
-fn unique_temp_path(name: &str) -> PathBuf {
-    let stamp = std::time::SystemTime::now()
+fn unique_temp_path(_name: &str) -> PathBuf {
+    let _stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_millis());
-    let path = std::env::temp_dir().join(format!(
-        "whcode-stability-{}-{stamp}-{name}",
-        std::process::id()
-    ));
+    let path =
+        whcode_platform::testing::temp_file_path("whcode-stability-", "").expect("创建临时路径");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let path_str = path.display().to_string();
     if path_str.contains("..") {

@@ -770,11 +770,10 @@ mod tests {
     /// 测试用临时信任文件路径（每测试唯一；文件本体按需创建）。
     fn trust_file() -> PathBuf {
         static TRUST_SEQ: AtomicU64 = AtomicU64::new(0);
-        let seq = TRUST_SEQ.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "whcode-ssh-proto-trust-{}-{seq}.known_hosts",
-            std::process::id()
-        ));
+        let _seq = TRUST_SEQ.fetch_add(1, Ordering::Relaxed);
+        let path =
+            whcode_platform::testing::temp_file_path("whcode-ssh-proto-trust-", ".known_hosts")
+                .expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let path_str = path.display().to_string();
         if path_str.contains("..") {
@@ -917,10 +916,9 @@ mod tests {
         behavior: TestBehavior,
         timeout_ms: u64,
     ) -> (Result<ExecReport, WhError>, Arc<CollectingExecRegistry>) {
-        let trust_file = std::env::temp_dir().join(format!(
-            "whcode-ssh-proto-trust-{}.known_hosts",
-            std::process::id()
-        ));
+        let trust_file =
+            whcode_platform::testing::temp_file_path("whcode-ssh-proto-trust-", ".known_hosts")
+                .expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let trust_file_checked = trust_file.display().to_string();
         if trust_file_checked.contains("..") {
@@ -1733,9 +1731,9 @@ mod tests {
         };
 
         // —— 二、独立密钥对与最小配置（临时目录，测试结束整体回收）——
-        let seq = KEY_SEQ.fetch_add(1, Ordering::Relaxed);
+        let _seq = KEY_SEQ.fetch_add(1, Ordering::Relaxed);
         let dir =
-            std::env::temp_dir().join(format!("whcode-real-sshd-{}-{seq}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-real-sshd").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {

@@ -1407,7 +1407,8 @@ mod tests {
 
     #[test]
     fn token_store_roundtrip_and_config_change_invalidates() {
-        let root = std::env::temp_dir().join(format!("whcode-oauth-store-{}", std::process::id()));
+        let root =
+            whcode_platform::testing::temp_dir_path("whcode-oauth-store").expect("创建临时目录");
         let workspace = root.join("workspace");
         std::fs::create_dir_all(&workspace).expect("工作区");
         let store = TokenStore::file_only(root.clone(), &workspace);

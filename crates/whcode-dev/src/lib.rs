@@ -5,4 +5,5 @@
 
 pub mod build_info;
 pub mod duckdb_fetch;
+pub mod testing;
 pub mod util;

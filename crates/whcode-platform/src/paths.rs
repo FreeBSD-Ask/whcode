@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 
 /// 返回当前平台的默认临时目录（供配置默认值使用；实际目录仍须通过工作区配置与启动检查）。
 #[must_use]
-pub fn default_temp_dir() -> PathBuf {
+pub fn default_temp_dir() -> std::path::PathBuf {
     std::env::temp_dir()
 }
 
@@ -68,7 +68,7 @@ pub fn user_config_dir() -> Option<PathBuf> {
 ///
 /// 只影响 Windows 的 verbatim 前缀；UNC 路径还原成 `\\server\share`。其他平台原样返回。
 #[must_use]
-pub fn display_path(path: &Path) -> PathBuf {
+pub fn display_path(path: &Path) -> std::path::PathBuf {
     #[cfg(windows)]
     {
         let raw = path.to_string_lossy();
@@ -92,7 +92,7 @@ pub fn display_path(path: &Path) -> PathBuf {
 /// （`RUNNER~1`）而另一侧没有时，同一目录会被判成不同路径（CI 的 ARM64 runner 上
 /// `%TEMP%` 就是短名，2026-12-26 实测）。
 #[must_use]
-pub fn canonicalize_lenient(path: &Path) -> PathBuf {
+pub fn canonicalize_lenient(path: &Path) -> std::path::PathBuf {
     if let Ok(canonical) = path.canonicalize() {
         return canonical;
     }
@@ -175,7 +175,7 @@ pub fn path_key(path: &Path) -> String {
 ///
 /// 传入的工作区路径应为绝对路径；本函数不做存在性检查（由配置加载与 `doctor` 负责）。
 #[must_use]
-pub fn workspace_config_dir(workspace_root: &Path) -> PathBuf {
+pub fn workspace_config_dir(workspace_root: &Path) -> std::path::PathBuf {
     workspace_root.join(".whcode")
 }
 
@@ -184,7 +184,7 @@ pub fn workspace_config_dir(workspace_root: &Path) -> PathBuf {
 /// 与工作区数据库同一信任边界（同用户、同 ACL）；本函数不做存在性检查与创建，
 /// 目录初始化与文件编排属 `whcode-app` 的证书库模块。
 #[must_use]
-pub fn workspace_certs_dir(workspace_root: &Path) -> PathBuf {
+pub fn workspace_certs_dir(workspace_root: &Path) -> std::path::PathBuf {
     workspace_config_dir(workspace_root).join("certs")
 }
 
@@ -193,7 +193,7 @@ pub fn workspace_certs_dir(workspace_root: &Path) -> PathBuf {
 /// DuckDB `temp_directory` 必须指向工作区内受控目录，而非系统临时目录——这样磁盘余量与
 /// `max_temp_directory_size` 的约束才有明确归属；可写性检查在启动期进行（§5.4）。
 #[must_use]
-pub fn workspace_temp_dir(workspace_root: &Path) -> PathBuf {
+pub fn workspace_temp_dir(workspace_root: &Path) -> std::path::PathBuf {
     workspace_root.join("tmp")
 }
 
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn lenient_canonicalize_resolves_existing_and_keeps_missing_tail() {
-        let dir = std::env::temp_dir().join(format!("whcode-paths-{}", std::process::id()));
+        let dir = crate::testing::temp_dir_path("whcode-paths").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("inner")).expect("建目录");
         assert_eq!(

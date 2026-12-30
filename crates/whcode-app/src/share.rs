@@ -684,7 +684,6 @@ mod tests {
     use super::*;
     use crate::authz::{DefaultPolicy, actor_with_all_capabilities};
     use duckdb::params;
-    use std::path::PathBuf;
     use whcode_store::{apply_migrations, create_session_with_id};
 
     fn migrated() -> Connection {
@@ -693,8 +692,8 @@ mod tests {
         conn
     }
 
-    fn temp_dir(tag: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("whcode-share-{tag}-{}", std::process::id()));
+    fn temp_dir(_tag: &str) -> std::path::PathBuf {
+        let path = whcode_platform::testing::temp_dir_path("whcode-share").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let path_checked = path.display().to_string();
         if path_checked.contains("..") {

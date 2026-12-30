@@ -70,16 +70,14 @@ pub(super) struct TempDir {
 }
 
 impl TempDir {
-    pub(super) fn new(tag: &str) -> Self {
+    pub(super) fn new(_tag: &str) -> Self {
         static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let stamp = std::time::SystemTime::now()
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let path = std::env::temp_dir().join(format!(
-            "whcode-serve-tls-{}-{tag}-{stamp}-{seq}",
-            std::process::id()
-        ));
+        let path = whcode_platform::testing::temp_file_path("whcode-serve-tls-", "")
+            .expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let path_checked = path.display().to_string();
         if path_checked.contains("..") {
@@ -1877,7 +1875,7 @@ fn web_assembly_asks_for_shell_and_lets_stored_rules_win() {
     use whcode_app::approval::SideEffectScope;
     use whcode_domain::approval::ApprovalRule;
 
-    let dir = std::env::temp_dir().join(format!("whcode-serve-policy-{}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-serve-policy").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

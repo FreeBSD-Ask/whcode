@@ -18,8 +18,8 @@ use whcode_app::{SWITCH_TAIL_LIMIT, switch_session};
 use whcode_domain::TaskStatus;
 use whcode_store::{Direction, EventCursor, MAX_PAGE_SIZE, apply_migrations, events_page};
 
-fn temp_db(tag: &str) -> Connection {
-    let dir = std::env::temp_dir().join(format!("whcode-switch-{}-{tag}", std::process::id()));
+fn temp_db(_tag: &str) -> Connection {
+    let dir = whcode_platform::testing::temp_dir_path("whcode-switch").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -115,7 +115,7 @@ fn session_switch_is_bounded_and_cursor_pages_have_no_duplicates_or_gaps() {
     }
 
     // ---- 收尾（Code Scanning 收口：路径字符串不含 ".." 才删除）。
-    let cleanup = std::env::temp_dir().join(format!("whcode-switch-{}-big", std::process::id()));
+    let cleanup = whcode_platform::testing::temp_dir_path("whcode-switch").expect("创建临时目录");
     let cleanup_str = cleanup.display().to_string();
     if !cleanup_str.contains("..") {
         let _ = std::fs::remove_dir_all(cleanup_str).ok();

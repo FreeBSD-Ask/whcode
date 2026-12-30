@@ -21,5 +21,9 @@ ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
 # OAuth 3 state／PKCE verifier 的 OS CSPRNG（ADR-145；锁定文件已有同版本传递依赖）。
 getrandom = "0.4.4"
 
+[dev-dependencies]
+# 测试临时目录 RAII 守卫（test-support 特性默认关闭，不进入发布依赖图）。
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
+
 [lints]
 workspace = true

@@ -516,16 +516,16 @@ pub fn untrust_in(store: &Path, workspace: &Path, kind: TrustKind) -> Result<boo
 mod tests {
     use super::*;
 
-    fn temp_workspace(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("whcode-trust-{}-{name}", std::process::id()));
+    fn temp_workspace(_name: &str) -> std::path::PathBuf {
+        let dir = whcode_platform::testing::temp_dir_path("whcode-trust").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建工作区");
         dir
     }
 
-    fn temp_store(name: &str) -> PathBuf {
+    fn temp_store(_name: &str) -> std::path::PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-trust-store-{}-{name}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-trust-store").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建清单目录");
         dir.join("whcode-trust.json")
@@ -914,8 +914,8 @@ mod tests {
     fn store_parent_that_is_a_file_is_reported() {
         let workspace = temp_workspace("store-parent");
         write_profiles(&workspace, br#"{"profiles":[]}"#);
-        let blocker =
-            std::env::temp_dir().join(format!("whcode-trust-blocker-{}", std::process::id()));
+        let blocker = whcode_platform::testing::temp_file_path("whcode-trust-blocker", "")
+            .expect("创建临时路径");
         let _ = std::fs::remove_dir_all(&blocker);
         std::fs::write(&blocker, b"x").expect("占位文件");
         let store = blocker.join("whcode-trust.json");

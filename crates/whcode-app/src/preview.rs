@@ -317,8 +317,8 @@ pub fn open_workspace_root(root: &Path) -> Result<(), WhError> {
 mod tests {
     use super::*;
 
-    fn temp_workspace(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("whcode-preview-{tag}-{}", std::process::id()));
+    fn temp_workspace(_tag: &str) -> std::path::PathBuf {
+        let dir = whcode_platform::testing::temp_dir_path("whcode-preview").expect("创建临时目录");
         let checked = dir.display().to_string();
         if checked.contains("..") {
             panic!("临时目录路径不得包含 ..");

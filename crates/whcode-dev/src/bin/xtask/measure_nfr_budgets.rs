@@ -371,8 +371,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let workspace =
-        std::env::temp_dir().join(format!("whcode-nfr201-{}-{unique}", std::process::id()));
+    let workspace = whcode_dev::testing::temp_dir_path("whcode-nfr201").expect("创建临时目录");
     if let Err(err) = prepare_workspace(exe, &workspace) {
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert("passed".to_string(), Json::Bool(false));
@@ -487,8 +486,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let workspace =
-        std::env::temp_dir().join(format!("whcode-nfr202-{}-{unique}", std::process::id()));
+    let workspace = whcode_dev::testing::temp_dir_path("whcode-nfr202").expect("创建临时目录");
     if let Err(err) = seed_workspace(exe, seed_exe, &workspace, 100_000, 10_000) {
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert("passed".to_string(), Json::Bool(false));
@@ -640,7 +638,7 @@ fn unique_suffix() -> u128 {
 fn measure_nfr205(root: &Path, exe: &Path) -> BTreeMap<String, Json> {
     let mut result = BTreeMap::new();
     result.insert("nfr".to_string(), Json::String("NFR-205".to_string()));
-    let workspace = std::env::temp_dir().join(format!("whcode-nfr205-{}", unique_suffix()));
+    let workspace = whcode_dev::testing::temp_dir_path("whcode-nfr205").expect("创建临时目录");
     let outcome = (|| -> Result<(f64, f64, bool, bool), String> {
         let exe = canonical_exe(root, exe)?;
         prepare_workspace(&exe, &workspace)?;

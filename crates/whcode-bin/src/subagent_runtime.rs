@@ -370,7 +370,7 @@ mod tests {
                 .expect("建父会话");
         }
         let workspace =
-            std::env::temp_dir().join(format!("whcode-subagent-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-subagent").expect("创建临时目录");
         std::fs::create_dir_all(&workspace).expect("工作区");
         let runtime = SubagentRuntime::new(
             Arc::clone(&conn),

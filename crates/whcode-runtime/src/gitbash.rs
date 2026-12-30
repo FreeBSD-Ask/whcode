@@ -799,7 +799,8 @@ mod tests {
         if require_bash().is_none() {
             return;
         }
-        let ws = std::env::temp_dir().join(format!("whcode-execute-in-{}", std::process::id()));
+        let ws =
+            whcode_platform::testing::temp_dir_path("whcode-execute-in").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let ws_checked = ws.display().to_string();
         if ws_checked.contains("..") {

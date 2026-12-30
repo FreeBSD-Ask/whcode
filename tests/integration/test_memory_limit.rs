@@ -676,12 +676,8 @@ fn temp_workspace() -> PathBuf {
     // 先启动者收尾 remove_dir_all 会删掉并行实验的工作目录（2026-11-02 CI 实测）。
     // 追加进程内原子序数保证唯一。
     static WORKSPACE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let seq = WORKSPACE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-memory-limit-{}-{}-{seq}",
-        std::process::id(),
-        utc_now_rfc3339().replace([':', 'T', 'Z'], "-")
-    ));
+    let _seq = WORKSPACE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = whcode_platform::testing::temp_dir_path("whcode-memory-limit").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

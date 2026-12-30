@@ -1033,7 +1033,8 @@ mod tests {
 
     #[test]
     fn workspace_hook_config_loads_untrusted_and_skips_disabled() {
-        let dir = std::env::temp_dir().join(format!("whcode-hooks-cfg-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-hooks-cfg").expect("创建临时目录");
         let dir_checked = dir.display().to_string();
         assert!(!dir_checked.contains(".."), "临时目录路径不得包含 ..");
         let dir = std::path::PathBuf::from(dir_checked);
@@ -1140,14 +1141,8 @@ mod tests {
 
     #[test]
     fn fingerprint_binds_entry_script_content() {
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-hook-script-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_nanos())
-                .unwrap_or(0)
-        ));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-hook-script").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("scripts")).expect("建脚本目录");
         let script = dir.join("scripts/fmt.sh");
@@ -1416,10 +1411,11 @@ mod tests {
     /// ADR-120：事件编排只运行已信任且匹配的 Hook——未信任进 untrusted、不执行；信任后执行。
     #[test]
     fn run_hooks_for_event_runs_only_trusted() {
-        let stamp = std::time::SystemTime::now()
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        let dir = std::env::temp_dir().join(format!("whcode-hook-exec-{stamp}"));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-hook-exec").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建 .whcode");
         std::fs::write(
@@ -1465,18 +1461,20 @@ mod tests {
     fn dispatch_session_lifecycle_isolates_failures_and_noops_without_config() {
         let conn = migrated();
         let actor = Actor::new("hook-lifecycle", [Capability::HookTrustRead]);
-        let stamp = std::time::SystemTime::now()
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
 
         // 无配置文件：空操作，不 panic、不写审计。
-        let empty = std::env::temp_dir().join(format!("whcode-hook-lc-empty-{stamp}"));
+        let empty =
+            whcode_platform::testing::temp_dir_path("whcode-hook-lc-empty").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&empty);
         std::fs::create_dir_all(&empty).expect("建空工作区");
         dispatch_session_lifecycle(&empty, &conn, &actor, HookEvent::SessionStart);
 
         // 配置损坏（非法 JSON）：失败隔离，不 panic、不写审计。
-        let bad = std::env::temp_dir().join(format!("whcode-hook-lc-bad-{stamp}"));
+        let bad =
+            whcode_platform::testing::temp_dir_path("whcode-hook-lc-bad").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&bad);
         std::fs::create_dir_all(bad.join(".whcode")).expect("建 .whcode");
         std::fs::write(bad.join(".whcode").join("hooks.json"), "{ not valid json")

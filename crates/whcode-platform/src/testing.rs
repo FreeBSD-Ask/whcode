@@ -1,5 +1,12 @@
-//! 测试用 RAII 临时目录守卫：离开作用域或 panic 展开时自动清理目录树。
+//! 测试用 RAII 临时目录／文件守卫与线程局部清理簿。
+//!
+//! - `TempDir`／`TempFile`：作用域守卫，离开作用域或 panic 展开时立即清理；
+//! - `temp_dir_path`／`temp_file_path`：返回 `PathBuf` 的旧夹具低改动入口，
+//!   同时登记到**线程局部**清理簿。Rust 测试框架为每条测试创建独立线程，
+//!   线程退出时 thread-local 析构保证执行（含 panic 展开），从而无残留；
+//!   不使用进程级 static Drop（Rust 不保证其运行）且保持零 `unsafe`。
 
+use std::cell::RefCell;
 use std::ffi::OsString;
 use std::ops::Deref;
 use std::path::{Component, Path, PathBuf};
@@ -7,6 +14,51 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 static SEQ: AtomicU64 = AtomicU64::new(1);
+
+struct ThreadCleanup {
+    items: Vec<(PathBuf, bool)>,
+}
+
+impl ThreadCleanup {
+    fn register(&mut self, path: &Path, is_dir: bool) {
+        self.items.push((path.to_path_buf(), is_dir));
+    }
+}
+
+impl Drop for ThreadCleanup {
+    fn drop(&mut self) {
+        for (path, is_dir) in self.items.drain(..) {
+            if is_dir {
+                let _ = std::fs::remove_dir_all(&path);
+            } else {
+                let _ = std::fs::remove_file(&path);
+            }
+            for attempt in 1..=3u64 {
+                if std::fs::symlink_metadata(&path).is_err() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20 * attempt));
+                if is_dir {
+                    let _ = std::fs::remove_dir_all(&path);
+                } else {
+                    let _ = std::fs::remove_file(&path);
+                }
+            }
+        }
+    }
+}
+
+thread_local! {
+    static CLEANUP: RefCell<ThreadCleanup> = const { RefCell::new(ThreadCleanup { items: Vec::new() }) };
+}
+
+fn register(path: &Path, is_dir: bool) {
+    CLEANUP.with(|cell| {
+        if let Ok(mut guard) = cell.try_borrow_mut() {
+            guard.register(path, is_dir);
+        }
+    });
+}
 
 /// 测试临时目录守卫：创建唯一目录，并在 Drop 时尽力删除整个目录树。
 ///
@@ -83,6 +135,98 @@ impl Drop for TempDir {
     }
 }
 
+/// 测试临时文件守卫：只登记唯一路径（不创建文件），Drop 时尽力删除。
+#[derive(Debug)]
+pub struct TempFile {
+    path: PathBuf,
+}
+
+impl TempFile {
+    /// 返回临时文件路径。
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Deref for TempFile {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl AsRef<Path> for TempFile {
+    fn as_ref(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl AsRef<std::ffi::OsStr> for TempFile {
+    fn as_ref(&self) -> &std::ffi::OsStr {
+        self.path.as_os_str()
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+        for attempt in 1..=3u64 {
+            if std::fs::symlink_metadata(&self.path).is_err() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20 * attempt));
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+/// 创建唯一临时目录并返回路径，同时登记至线程局部清理簿。
+///
+/// # Errors
+///
+/// 前缀非法、临时根含 `..` 或目录创建失败时返回错误。
+pub fn temp_dir_path(prefix: &str) -> std::io::Result<PathBuf> {
+    let normalized = normalize_prefix(prefix)?;
+    let root = resolve_root(
+        std::env::var_os("WHCODE_TEST_TMP_ROOT"),
+        std::env::temp_dir(),
+    )?;
+    let path = create_unique_path(&root, &normalized)?;
+    register(&path, true);
+    Ok(path)
+}
+
+/// 返回唯一临时文件路径（不创建文件），同时登记至线程局部清理簿。
+/// `suffix` 只允许 ASCII 字母数字、点、连字符与下划线，且不得含路径分量。
+///
+/// # Errors
+///
+/// 前缀或后缀非法、临时根含 `..` 时返回错误。
+pub fn temp_file_path(prefix: &str, suffix: &str) -> std::io::Result<PathBuf> {
+    if !suffix
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+    {
+        return Err(invalid_input(
+            "测试临时文件后缀只允许 ASCII 字母数字与 . - _",
+        ));
+    }
+    let normalized = normalize_prefix(prefix)?;
+    let root = resolve_root(
+        std::env::var_os("WHCODE_TEST_TMP_ROOT"),
+        std::env::temp_dir(),
+    )?;
+    reject_parent_components(&root)?;
+    std::fs::create_dir_all(&root)?;
+    let pid = std::process::id();
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = root.join(format!("{normalized}-{pid}-{seq}{suffix}"));
+    reject_parent_components(&path)?;
+    register(&path, false);
+    Ok(path)
+}
+
 fn invalid_input(message: &'static str) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, message)
 }
@@ -126,7 +270,7 @@ fn normalize_prefix(prefix: &str) -> std::io::Result<String> {
     Ok(normalized)
 }
 
-fn create_in_root(root: &Path, normalized_prefix: &str) -> std::io::Result<TempDir> {
+fn create_unique_path(root: &Path, normalized_prefix: &str) -> std::io::Result<PathBuf> {
     reject_parent_components(root)?;
     std::fs::create_dir_all(root)?;
     let pid = std::process::id();
@@ -135,7 +279,7 @@ fn create_in_root(root: &Path, normalized_prefix: &str) -> std::io::Result<TempD
         let candidate = root.join(format!("{normalized_prefix}-{pid}-{seq}"));
         reject_parent_components(&candidate)?;
         match std::fs::create_dir(&candidate) {
-            Ok(()) => return Ok(TempDir { path: candidate }),
+            Ok(()) => return Ok(candidate),
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(err) => return Err(err),
         }
@@ -144,6 +288,12 @@ fn create_in_root(root: &Path, normalized_prefix: &str) -> std::io::Result<TempD
         std::io::ErrorKind::AlreadyExists,
         "测试临时目录重试 32 次后仍与既有目录冲突",
     ))
+}
+
+fn create_in_root(root: &Path, normalized_prefix: &str) -> std::io::Result<TempDir> {
+    Ok(TempDir {
+        path: create_unique_path(root, normalized_prefix)?,
+    })
 }
 
 #[cfg(test)]
@@ -233,5 +383,31 @@ mod tests {
         )
         .expect_err("环境变量根目录含 .. 时拒绝");
         assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
+    }
+
+    #[test]
+    fn registered_temp_paths_have_expected_prefix_and_suffix() {
+        let dir = temp_dir_path("registry-dir").expect("创建登记目录");
+        let file = temp_file_path("registry-file", ".json").expect("生成登记文件路径");
+        assert!(dir.is_dir());
+        assert!(
+            dir.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("whcode-registry-dir-"))
+        );
+        assert!(
+            file.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("whcode-registry-file-") && n.ends_with(".json"))
+        );
+        std::fs::write(dir.join("child.txt"), b"data").expect("写子文件");
+        std::fs::write(&file, b"{}").expect("写文件");
+        assert_eq!(
+            temp_file_path("bad", "../escape")
+                .expect_err("拒绝路径后缀")
+                .kind(),
+            std::io::ErrorKind::InvalidInput
+        );
+        // 两条路径由线程局部清理簿在本测试线程退出时回收。
     }
 }

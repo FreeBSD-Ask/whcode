@@ -22,11 +22,9 @@ const EVENTS: usize = 500;
 /// 固定重复次数。
 const REPEAT: usize = 3;
 
-fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "whcode-baseline-check-{}-{tag}",
-        std::process::id()
-    ));
+fn temp_dir(_tag: &str) -> PathBuf {
+    let dir =
+        whcode_platform::testing::temp_dir_path("whcode-baseline-check").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

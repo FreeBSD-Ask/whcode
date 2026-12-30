@@ -655,8 +655,8 @@ mod tests {
         ));
     }
 
-    fn temp_root(tag: &str) -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!("whcode-media-{}-{tag}", std::process::id()));
+    fn temp_root(_tag: &str) -> std::path::PathBuf {
+        let root = whcode_platform::testing::temp_dir_path("whcode-media").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("创建临时根");
         root

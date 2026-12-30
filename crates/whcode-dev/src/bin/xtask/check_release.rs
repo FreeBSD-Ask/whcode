@@ -661,11 +661,11 @@ mod tests {
     use std::sync::OnceLock;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(_tag: &str) -> PathBuf {
         static COUNTER: OnceLock<AtomicUsize> = OnceLock::new();
         let counter = COUNTER.get_or_init(|| AtomicUsize::new(0));
-        let id = counter.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("whcode-check-release-{tag}-{id}"));
+        let _id = counter.fetch_add(1, Ordering::SeqCst);
+        let dir = whcode_dev::testing::temp_dir_path("whcode-check-release").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建临时目录");
         dir

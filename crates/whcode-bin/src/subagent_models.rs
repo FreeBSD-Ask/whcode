@@ -203,7 +203,8 @@ mod tests {
     };
 
     fn temp_path(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join("whcode-subagent-tests");
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-subagent-tests").expect("创建临时目录");
         std::fs::create_dir_all(&dir).expect("目录");
         dir.join(format!("{name}.json"))
     }

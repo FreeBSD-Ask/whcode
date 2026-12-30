@@ -15,7 +15,7 @@ use whcode_domain::{EventKind, EventRecord, PersistenceLevel, SCHEMA_VERSION};
 use whcode_store::{EventWriter, WriteOutcome, WriterConfig, WriterService, apply_migrations};
 
 fn temp_db(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("whcode-idempotency-{}-{tag}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-idempotency").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

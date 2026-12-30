@@ -403,14 +403,8 @@ mod tests {
         let conn = migrated();
         let policy = DefaultPolicy;
         let actor = actor_with_all_capabilities("tester");
-        let payload = std::env::temp_dir().join(format!(
-            "whcode-rt-oversize-{}-{}.bin",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_nanos())
-                .unwrap_or(0)
-        ));
+        let payload = whcode_platform::testing::temp_file_path("whcode-rt-oversize-", ".bin")
+            .expect("创建临时路径");
         let payload_checked = payload.display().to_string();
         if payload_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
@@ -444,8 +438,8 @@ mod tests {
         let policy = DefaultPolicy;
         let actor = actor_with_all_capabilities("tester");
 
-        let payload =
-            std::env::temp_dir().join(format!("whcode-rt-payload-{}.txt", std::process::id()));
+        let payload = whcode_platform::testing::temp_file_path("whcode-rt-payload-", ".txt")
+            .expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let payload_checked = payload.display().to_string();
         if payload_checked.contains("..") {

@@ -37,5 +37,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 # 迁移 SQL 以 include_str 复用（同 whcode-web 测试；前端 crate 的清单不得出现
 # whcode-store——分层门禁）。
 
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
+
 [lints]
 workspace = true

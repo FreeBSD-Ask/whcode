@@ -1254,7 +1254,7 @@ mod tests {
         use std::sync::{Arc, Mutex};
         use whcode_app::commands::CommandExecutor;
         let workspace =
-            std::env::temp_dir().join(format!("whcode-tui-hook-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-tui-hook").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
         std::fs::write(
@@ -1321,7 +1321,7 @@ mod tests {
         use std::time::{Duration, Instant};
         use whcode_app::commands::CommandExecutor;
         let workspace =
-            std::env::temp_dir().join(format!("whcode-tui-hook-async-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-tui-hook-async").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
         // 慢 Hook：约 2—3 秒（平台延时命令由 whcode-platform 提供，不在本 crate 写 cfg）。

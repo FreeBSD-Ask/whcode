@@ -8151,6 +8151,7 @@ dependencies = [
  "serde_json",
  "ureq",
  "whcode-domain",
+ "whcode-platform",
 ]
 
 [[package]]
@@ -8160,6 +8161,7 @@ dependencies = [
  "serde",
  "serde_json",
  "whcode-domain",
+ "whcode-platform",
  "whcode-runtime",
 ]
 
@@ -8260,6 +8262,7 @@ dependencies = [
  "serde",
  "serde_json",
  "whcode-domain",
+ "whcode-platform",
 ]
 
 [[package]]
@@ -8284,6 +8287,7 @@ dependencies = [
  "subtle",
  "whcode-app",
  "whcode-domain",
+ "whcode-platform",
 ]
 
 [[package]]

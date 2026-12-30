@@ -481,11 +481,37 @@ fn install_toolchain_dir(
     Ok(bin_dir)
 }
 
+/// 拆分 `<版本>-<宿主三元组>`（如 `1.101.0-x86_64-pc-windows-gnullvm`）。
+pub fn parse_version_and_host(toolchain: &str) -> Option<(&str, &str)> {
+    let (version, host) = toolchain.split_once('-')?;
+    let digits = version
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+    if digits && host.contains('-') {
+        Some((version, host))
+    } else {
+        None
+    }
+}
+
+/// 从 `rustup toolchain list` 输出中取同宿主三元组的所有已安装工具链名。
+pub fn installed_names_with_host(list_stdout: &str, host: &str) -> Vec<String> {
+    let suffix = format!("-{host}");
+    let mut names = Vec::new();
+    for line in list_stdout.lines() {
+        let name = line.split_whitespace().next().unwrap_or("");
+        if name.ends_with(&suffix) && !names.iter().any(|item| item == name) {
+            names.push(name.to_string());
+        }
+    }
+    names
+}
+
 /// 确认 rustup 工具链存在；缺失则安装（含 rustfmt/clippy，门禁依赖）。
 ///
 /// 刻意不传 `--no-self-update`：安装被中断会留下没有 update-hash 的半装工具链，之后每次
 /// `rustc` 都重复 syncing（ADR-073 尖峰期踩过），同 Python `ensure_rustup_toolchain`。
-fn ensure_rustup_toolchain(toolchain: &str) -> Result<(), String> {
+fn ensure_rustup_toolchain(toolchain: &str) -> Result<String, String> {
     let list = child::run(
         Path::new("rustup"),
         &["toolchain".to_string(), "list".to_string()],
@@ -505,7 +531,29 @@ fn ensure_rustup_toolchain(toolchain: &str) -> Result<(), String> {
     }
     if list.stdout.contains(toolchain) {
         println!("复用已有 rustup 工具链 {toolchain}");
-        return Ok(());
+        return Ok(toolchain.to_string());
+    }
+    // 镜像可能缺少按补丁号命名的 gnullvm 宿主通道（本机 TUNA 镜像对
+    // `1.101.0-x86_64-pc-windows-gnullvm` 返回 404），但已安装同宿主的
+    // `stable-x86_64-pc-windows-gnullvm` 且 rustc 版本一致时无需重复安装；
+    // 版本或以其他形式不满足时仍走标准安装路径，不放宽工具链校验（ADR-073／141）。
+    if let Some((version, host)) = parse_version_and_host(toolchain) {
+        for candidate in installed_names_with_host(&list.stdout, host) {
+            let probe = child::run(
+                Path::new("rustc"),
+                &[format!("+{candidate}"), "-vV".to_string()],
+                TIMEOUT,
+            );
+            if probe.code == Some(0)
+                && probe
+                    .stdout
+                    .lines()
+                    .any(|line| line.trim() == format!("release: {version}"))
+            {
+                println!("复用已有等价 rustup 工具链 {candidate}（rustc {version}，宿主 {host}）");
+                return Ok(candidate);
+            }
+        }
     }
     println!("安装 rustup 工具链 {toolchain}");
     let args: [String; 9] = [
@@ -526,7 +574,7 @@ fn ensure_rustup_toolchain(toolchain: &str) -> Result<(), String> {
             describe_outcome(&install)
         ));
     }
-    Ok(())
+    Ok(toolchain.to_string())
 }
 
 /// 为目标三元组补装 std（ARM64 交叉用：宿主机 msvc，目标是 gnullvm，ADR-074）。
@@ -585,21 +633,21 @@ fn do_install(cache: &Path, options: &Options) -> Result<i32, String> {
     let profile = host_profile();
     let archive = ensure_archive(cache, profile, options.mirror.as_deref())?;
     let bin_dir = install_toolchain_dir(cache, profile, &archive)?;
-    ensure_rustup_toolchain(&options.toolchain)?;
-    ensure_target(&options.toolchain, options.target.as_deref())?;
+    let effective_toolchain = ensure_rustup_toolchain(&options.toolchain)?;
+    ensure_target(&effective_toolchain, options.target.as_deref())?;
     println!("llvm-mingw bin: {}", bin_dir.display());
-    println!("rustup 工具链: {}", options.toolchain);
+    println!("rustup 工具链: {effective_toolchain}");
     if let Some(target) = &options.target {
         println!("std 目标: {target}");
     }
     if options.print_env {
-        print!("{}", render_print_env(&bin_dir, &options.toolchain));
+        print!("{}", render_print_env(&bin_dir, &effective_toolchain));
         return Ok(0);
     }
     let wrote_path = append_env_file("GITHUB_PATH", &bin_dir.to_string_lossy());
     let wrote_env = append_env_file(
         "GITHUB_ENV",
-        &format!("RUSTUP_TOOLCHAIN={}", options.toolchain),
+        &format!("RUSTUP_TOOLCHAIN={effective_toolchain}"),
     );
     if !(wrote_path && wrote_env) {
         println!();

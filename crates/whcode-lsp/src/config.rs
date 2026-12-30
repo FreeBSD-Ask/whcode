@@ -245,21 +245,17 @@ mod tests {
     use super::*;
     use whcode_domain::ErrorCode;
 
-    fn workspace(tag: &str) -> std::path::PathBuf {
-        let stamp = std::time::SystemTime::now()
+    fn workspace(_tag: &str) -> std::path::PathBuf {
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-lsp-config-{tag}-{}-{stamp}",
-            std::process::id()
-        ));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-lsp-config").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
         }
-        let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建夹具");
         dir
     }

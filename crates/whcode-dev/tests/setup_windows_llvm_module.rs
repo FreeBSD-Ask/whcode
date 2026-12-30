@@ -22,8 +22,8 @@ mod setup_windows_llvm;
 use std::path::PathBuf;
 
 /// 每个测试独占的临时目录（系统临时目录，不触碰仓库树）。
-fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("whcode-swl-{tag}"));
+fn temp_dir(_tag: &str) -> PathBuf {
+    let dir = whcode_dev::testing::temp_dir_path("whcode-swl").expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
@@ -283,4 +283,25 @@ fn resolve_cache_dir_honors_cache_dir_override() {
     let abs_arg =
         setup_windows_llvm::resolve_cache_dir(std::path::Path::new("."), Some(abs_str.as_str()));
     assert_eq!(abs_arg, abs);
+}
+
+#[test]
+fn equivalent_toolchain_helpers_parse_version_and_host() {
+    let (version, host) =
+        setup_windows_llvm::parse_version_and_host("1.101.0-x86_64-pc-windows-gnullvm")
+            .expect("可拆分版本与宿主");
+    assert_eq!(version, "1.101.0");
+    assert_eq!(host, "x86_64-pc-windows-gnullvm");
+    assert!(
+        setup_windows_llvm::parse_version_and_host("stable-x86_64-pc-windows-gnullvm").is_none()
+    );
+    let list = "stable-x86_64-pc-windows-gnullvm (active, default)\n1.100.1-x86_64-pc-windows-gnullvm\n1.101.0-aarch64-pc-windows-gnullvm\n";
+    let names = setup_windows_llvm::installed_names_with_host(list, host);
+    assert_eq!(
+        names,
+        vec![
+            "stable-x86_64-pc-windows-gnullvm",
+            "1.100.1-x86_64-pc-windows-gnullvm"
+        ]
+    );
 }

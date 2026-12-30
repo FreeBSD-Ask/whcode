@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn strict_requires_same_line_annotation() {
-        let root = std::env::temp_dir().join(format!("whcode-std-{}", std::process::id()));
+        let root = whcode_dev::testing::temp_dir_path("whcode-std").expect("创建临时目录");
         let guides = root.join("docs/guides");
         let matrices = root.join("docs/matrices");
         std::fs::create_dir_all(&guides).expect("guides");

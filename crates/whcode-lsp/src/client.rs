@@ -1136,23 +1136,19 @@ mod tests {
         vec![json!({"jsonrpc": "2.0", "id": id, "result": result})]
     }
 
-    fn temp_source(tag: &str) -> PathBuf {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-lsp-client-{tag}-{}-{stamp}",
-            std::process::id()
-        ));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
+    fn temp_source(_tag: &str) -> PathBuf {
+        let path = whcode_platform::testing::temp_file_path("whcode-lsp-client", ".rs")
+            .expect("创建临时路径");
+        let path_checked = path.display().to_string();
+        if path_checked.contains("..") {
+            panic!("临时路径不得包含 ..");
         }
-        let dir = std::path::PathBuf::from(dir_checked);
-        std::fs::create_dir_all(&dir).expect("建夹具");
-        let path = dir.join("sample.rs");
-        std::fs::write(&path, "fn main() {}\n").expect("写源文件");
+        std::fs::write(
+            &path,
+            "fn main() {}
+",
+        )
+        .expect("写源文件");
         path
     }
 

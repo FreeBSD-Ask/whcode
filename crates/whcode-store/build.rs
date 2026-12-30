@@ -77,7 +77,7 @@ fn main() {
 ///
 /// 构建脚本进程的 cwd 是 crate 目录（如 `crates/whcode-store`），而 rustc 链接期的 cwd 是
 /// 工作区根；两处对同一相对路径的解析基准不同，正是 dll 未复制却链接通过的成因。
-fn resolve_lib_dir(raw: &str) -> PathBuf {
+fn resolve_lib_dir(raw: &str) -> std::path::PathBuf {
     let path = Path::new(raw);
     if path.is_absolute() {
         return path.to_path_buf();
@@ -88,7 +88,7 @@ fn resolve_lib_dir(raw: &str) -> PathBuf {
 /// 从 `CARGO_MANIFEST_DIR` 逐级上溯，返回含 `[workspace]` 节的 Cargo.toml 所在目录。
 ///
 /// 上溯失败时退回当前目录（保持既有相对路径行为，不额外造错）。
-fn workspace_root() -> PathBuf {
+fn workspace_root() -> std::path::PathBuf {
     let Ok(manifest_dir) = env::var("CARGO_MANIFEST_DIR") else {
         return PathBuf::from(".");
     };

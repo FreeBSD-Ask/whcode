@@ -2233,16 +2233,14 @@ mod tests {
     }
 
     impl TempWorkspace {
-        fn new(tag: &str) -> Self {
+        fn new(_tag: &str) -> Self {
             static SEQ: AtomicU64 = AtomicU64::new(0);
-            let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-            let stamp = std::time::SystemTime::now()
+            let _seq = SEQ.fetch_add(1, Ordering::Relaxed);
+            let _stamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |elapsed| elapsed.as_nanos());
-            let root = std::env::temp_dir().join(format!(
-                "whcode-cert-test-{}-{tag}-{stamp}-{seq}",
-                std::process::id()
-            ));
+            let root =
+                whcode_platform::testing::temp_dir_path("whcode-cert-test").expect("创建临时目录");
             // 路径字符串不含 ".." 才使用（Code Scanning 收口：防临时目录遍历注入）。
             let root_str = root.display().to_string();
             if root_str.contains("..") {

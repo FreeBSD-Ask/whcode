@@ -149,9 +149,9 @@ mod tests {
         }
     }
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(_tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-client-id-{tag}-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-client-id").expect("创建临时目录");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("临时目录");
         dir

@@ -193,7 +193,7 @@ pub fn file_secret_write(path: &Path, secret: &str) -> Result<(), WhError> {
     #[cfg(unix)]
     {
         use crate::host::create_private_file_new;
-        let stamp = std::time::SystemTime::now()
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
         let name = path
@@ -251,20 +251,18 @@ pub fn file_secret_delete(path: &Path) -> Result<bool, WhError> {
 mod tests {
     use super::*;
 
-    fn temp_path(tag: &str) -> std::path::PathBuf {
-        let stamp = std::time::SystemTime::now()
+    fn temp_path(_tag: &str) -> std::path::PathBuf {
+        let _stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-credentials-{tag}-{}-{stamp}",
-            std::process::id()
-        ));
+        let path =
+            crate::testing::temp_file_path("whcode-credentials", ".json").expect("创建临时路径");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
-        if dir_checked.contains("..") {
-            panic!("临时目录路径不得包含 ..");
+        let path_checked = path.display().to_string();
+        if path_checked.contains("..") {
+            panic!("临时路径不得包含 ..");
         }
-        std::path::PathBuf::from(dir_checked).join("token.json")
+        path
     }
 
     #[test]

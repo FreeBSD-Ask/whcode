@@ -592,7 +592,7 @@ fn round2(value: f64) -> f64 {
 #[ignore = "长跑夹具：由 run_stability.sh 或 long-run.yml 驱动（默认 5.5 小时，ADR-033）"]
 fn stability_run_collects_section_11_5_series() {
     let dir = env_path("WHCODE_STABILITY_DIR").unwrap_or_else(|| {
-        std::env::temp_dir().join(format!("whcode-stability-{}", std::process::id()))
+        whcode_platform::testing::temp_dir_path("whcode-stability").expect("创建临时目录")
     });
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防环境变量/临时目录遍历注入）。
     let dir_str = dir.display().to_string();

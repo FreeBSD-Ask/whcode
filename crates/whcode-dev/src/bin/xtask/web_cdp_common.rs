@@ -26,7 +26,7 @@ impl ServeGuard {
     ///
     /// 临时工作区创建失败或进程启动失败时返回错误文本。
     pub fn start(exe: &Path) -> Result<Self, String> {
-        let workspace = std::env::temp_dir().join(format!("whcode-web-cdp-{}", unique_suffix()));
+        let workspace = whcode_dev::testing::temp_dir_path("whcode-web-cdp").expect("创建临时目录");
         std::fs::create_dir_all(&workspace)
             .map_err(|err| format!("创建工作区 {} 失败：{err}", workspace.display()))?;
         let port = free_port()?;
@@ -174,10 +174,16 @@ pub async fn save_screenshot(page: &Page, path: &Path) -> Result<(), String> {
         .screenshot(params)
         .await
         .map_err(|err| format!("截图失败：{err}"))?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|err| format!("创建截图目录失败：{err}"))?;
-    }
-    std::fs::write(path, bytes).map_err(|err| format!("写出截图失败：{err}"))
+    let path = path.to_path_buf();
+    // 异步上下文中的文件落盘交由阻塞池执行，避免阻塞 CDP 事件循环。
+    tokio::task::spawn_blocking(move || {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|err| format!("创建截图目录失败：{err}"))?;
+        }
+        std::fs::write(&path, bytes).map_err(|err| format!("写出截图失败：{err}"))
+    })
+    .await
+    .map_err(|err| format!("截图落盘任务失败：{err}"))?
 }
 
 /// 轮询 HTTP 直到根页面返回 200（`/api/status` 需 session 参数，不用于就绪探测）。

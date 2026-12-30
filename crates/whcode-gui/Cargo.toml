@@ -35,5 +35,9 @@ whcode-domain = { path = "../whcode-domain" }
 # 启用 `iced` feature 使平台层提供 window::Settings 的 platform_specific（NFR-102 特性隔离）。
 whcode-platform = { path = "../whcode-platform", features = ["iced"] }
 
+[dev-dependencies]
+# 测试临时目录 RAII 守卫（test-support 特性默认关闭，不进入发布依赖图）。
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
+
 [lints]
 workspace = true

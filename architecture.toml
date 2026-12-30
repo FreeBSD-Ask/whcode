@@ -235,7 +235,7 @@ mods = ["surface_map"]
 crate = "whcode-dev"
 root = "src/lib.rs"
 order = 1
-mods = ["util"]
+mods = ["testing", "util"]
 
 [[layer]]
 crate = "whcode-dev"
@@ -259,7 +259,7 @@ mods = ["adr_limits", "analyze_nfr204", "arch_check", "brand_assets", "build_inf
 crate = "whcode-dev"
 root = "src/bin/xtask/main.rs"
 order = 2
-mods = ["coherence", "counts", "cross_check", "knowing_first", "record_deps", "setup_windows_llvm", "traceability"]
+mods = ["coherence", "counts", "cross_check", "knowing_first", "record_deps", "setup_windows_llvm", "reference_baseline", "traceability"]
 
 [[layer]]
 crate = "whcode-dev"

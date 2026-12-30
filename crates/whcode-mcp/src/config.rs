@@ -598,7 +598,7 @@ mod tests {
 
     #[test]
     fn missing_file_is_correct_empty() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-cfg-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-cfg").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -613,7 +613,7 @@ mod tests {
 
     #[test]
     fn load_present_but_malformed_is_explicit_error() {
-        let dir = std::env::temp_dir().join(format!("whcode-mcp-bad-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-bad").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -731,8 +731,8 @@ mod tests {
     /// 加载层先看元数据：超大文件在读取前即拒绝，不进入反序列化。
     #[test]
     fn oversized_config_is_rejected_before_parse() {
-        let dir =
-            std::env::temp_dir().join(format!("whcode-mcp-config-oversize-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-config-oversize")
+            .expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
         std::fs::write(

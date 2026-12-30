@@ -7,25 +7,22 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-static ROOT: OnceLock<PathBuf> = OnceLock::new();
+static ROOT: OnceLock<whcode_platform::testing::TempDir> = OnceLock::new();
 
 /// 本次测试进程的临时根目录（首次调用时创建）。
+///
+/// 守卫常驻 `OnceLock` 而非线程局部登记簿：该目录被所有测试线程共享，
+/// 若由首个测试线程退出时清理，会在其余线程仍访问时删除共享根（2026-12-31 实测）。
 pub(crate) fn root() -> &'static Path {
     ROOT.get_or_init(|| {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |elapsed| elapsed.as_nanos());
-        let dir = std::env::temp_dir().join(format!("whcode-test-{}-{stamp}", std::process::id()));
-        // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
-        let dir_checked = dir.display().to_string();
+        let guard = whcode_platform::testing::TempDir::new("whcode-test").expect("创建临时目录");
+        let dir_checked = guard.display().to_string();
         if dir_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
         }
-        let dir = std::path::PathBuf::from(dir_checked);
-        std::fs::create_dir_all(&dir).expect("创建测试临时目录");
-        dir
+        guard
     })
-    .as_path()
+    .path()
 }
 
 /// 本次测试进程内按 `tag` 创建的独占子目录（同 tag 重复调用返回同一路径）。

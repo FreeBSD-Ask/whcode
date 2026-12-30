@@ -1205,7 +1205,8 @@ mod tests {
         );
 
         // 导出/导入面同样不携带审计：EXCLUDED_TABLES 含 audit，导出文件无该键。
-        let dir = std::env::temp_dir().join(format!("whcode-audit-export-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-audit-export").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {

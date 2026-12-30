@@ -55,8 +55,8 @@ fn absolute_budget_enforced() -> bool {
     )
 }
 
-fn temp_db(tag: &str) -> Connection {
-    let dir = std::env::temp_dir().join(format!("whcode-nfr-{}-{tag}", std::process::id()));
+fn temp_db(_tag: &str) -> Connection {
+    let dir = whcode_platform::testing::temp_dir_path("whcode-nfr").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -383,7 +383,7 @@ fn p72_turn_first_token_latency() {
     )
     .expect("剖面");
     let registry = ProviderRegistry::from_profiles(vec![profile]).expect("注册表");
-    let dir = std::env::temp_dir().join(format!("whcode-p72-{}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-p72").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

@@ -11,21 +11,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::Command;
 
-fn dir_size(path: &Path) -> u64 {
-    let Ok(metadata) = std::fs::symlink_metadata(path) else {
-        return 0;
-    };
-    if metadata.file_type().is_symlink() {
-        return 0;
-    }
-    if metadata.is_file() {
-        return metadata.len();
-    }
-    let Ok(entries) = std::fs::read_dir(path) else {
-        return 0;
-    };
-    entries.flatten().map(|entry| dir_size(&entry.path())).sum()
-}
+use crate::clean::dir_size;
 
 fn human(bytes: u64) -> String {
     const MIB: f64 = 1024.0 * 1024.0;
@@ -243,15 +229,13 @@ pub fn gate_cache(root: &Path, args: &[String]) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
-    fn temp_root(tag: &str) -> PathBuf {
-        let id = SEQ.fetch_add(1, Ordering::SeqCst);
-        let dir =
-            std::env::temp_dir().join(format!("whcode-cache-{tag}-{}-{id}", std::process::id()));
+    fn temp_root(_tag: &str) -> std::path::PathBuf {
+        let _id = SEQ.fetch_add(1, Ordering::SeqCst);
+        let dir = whcode_dev::testing::temp_dir_path("whcode-cache").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("目录");
         dir

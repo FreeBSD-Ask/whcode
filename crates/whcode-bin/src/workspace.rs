@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn workspace_connection_denies_extension_installs_and_repositories() {
-        let dir = std::env::temp_dir().join(format!("whcode-ws-ext-{}", std::process::id()));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-ws-ext").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -207,7 +207,8 @@ mod tests {
     /// 打开工作区即执行恢复协议（FR-410）：上一次进程遗留的 running 记录必须变 `unknown`。
     #[test]
     fn opening_workspace_recovers_uncertain_executions() {
-        let dir = std::env::temp_dir().join(format!("whcode-ws-recover-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-ws-recover").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -241,7 +242,8 @@ mod tests {
     /// 同版本重开不再新增副本（不随启动次数增长）。
     #[test]
     fn opening_workspace_backs_up_before_migration_and_only_once() {
-        let dir = std::env::temp_dir().join(format!("whcode-ws-backup-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-ws-backup").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {

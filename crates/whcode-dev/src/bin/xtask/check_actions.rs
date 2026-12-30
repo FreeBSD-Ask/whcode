@@ -412,9 +412,8 @@ pub fn gate_check_actions(root: &Path, online: bool, update: bool) -> Result<i32
 mod tests {
     use super::*;
 
-    fn temp_root(name: &str) -> std::path::PathBuf {
-        let root =
-            std::env::temp_dir().join(format!("whcode-actions-{name}-{}", std::process::id()));
+    fn temp_root(_name: &str) -> std::path::PathBuf {
+        let root = whcode_dev::testing::temp_dir_path("whcode-actions").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join(".github/workflows")).expect("workflows");
         std::fs::create_dir_all(root.join(".github/scripts")).expect("scripts");

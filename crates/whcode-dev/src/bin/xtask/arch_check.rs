@@ -1031,7 +1031,7 @@ mod tests {
 
     #[test]
     fn gate_flags_undeclared_and_missing_crate() {
-        let dir = std::env::temp_dir().join(format!("whcode-arch-check-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-arch-check").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
@@ -1048,7 +1048,7 @@ mod tests {
 
     #[test]
     fn gate_flags_public_method_overflow_and_accepts_exception() {
-        let dir = std::env::temp_dir().join(format!("whcode-arch-methods-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-arch-methods").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
@@ -1075,7 +1075,7 @@ mod tests {
 
     #[test]
     fn gate_flags_stale_exception() {
-        let dir = std::env::temp_dir().join(format!("whcode-arch-stale-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-arch-stale").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
@@ -1110,7 +1110,7 @@ mod tests {
 
     #[test]
     fn gate_flags_per_file_public_method_overflow() {
-        let dir = std::env::temp_dir().join(format!("whcode-arch-perfile-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-arch-perfile").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
@@ -1130,7 +1130,7 @@ mod tests {
 
     #[test]
     fn gate_enforces_module_layers_and_completeness() {
-        let dir = std::env::temp_dir().join(format!("whcode-arch-layers-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-arch-layers").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");

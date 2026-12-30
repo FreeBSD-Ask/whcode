@@ -538,9 +538,9 @@ mod tests {
         }
     }
 
-    fn temp_root(tag: &str) -> PathBuf {
+    fn temp_root(_tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-fonts-test-{}-{tag}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-fonts-test").expect("创建临时目录");
         // 路径字符串不含 ".." 才使用（Code Scanning 收口：防临时目录遍历注入）。
         let dir_str = dir.display().to_string();
         if dir_str.contains("..") {

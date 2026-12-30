@@ -400,9 +400,9 @@ fn validate_workspace_auth(auth: &WorkspaceAuth) -> Result<(), WhError> {
 mod tests {
     use super::*;
 
-    fn temp_store(tag: &str) -> (WorkspaceAuthStore, PathBuf, PathBuf) {
+    fn temp_store(_tag: &str) -> (WorkspaceAuthStore, PathBuf, PathBuf) {
         let root =
-            std::env::temp_dir().join(format!("whcode-auth-test-{tag}-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-auth-test").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&root);
         let workspace = root.join("ws");
         std::fs::create_dir_all(&workspace).expect("建工作区");
@@ -558,7 +558,8 @@ mod tests {
             "内存数据库没有工作区路径，必须走内存后端"
         );
 
-        let root = std::env::temp_dir().join(format!("whcode-auth-conn-{}", std::process::id()));
+        let root =
+            whcode_platform::testing::temp_dir_path("whcode-auth-conn").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("建目录");
         let file = duckdb::Connection::open(root.join("whcode.duckdb")).expect("文件库");
@@ -583,7 +584,7 @@ mod tests {
 
     #[test]
     fn at_rejects_missing_workspace_and_store_inside_it() {
-        let root = std::env::temp_dir().join(format!("whcode-auth-at-{}", std::process::id()));
+        let root = whcode_platform::testing::temp_dir_path("whcode-auth-at").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("建目录");
         let missing = root.join("gone");

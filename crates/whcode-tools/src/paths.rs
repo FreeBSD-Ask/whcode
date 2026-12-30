@@ -137,15 +137,8 @@ mod tests {
     }
 
     /// 唯一临时目录（真实文件系统；不依赖平台分支）。
-    fn fixture(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-paths-{tag}-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_nanos())
-                .unwrap_or(0)
-        ));
+    fn fixture(_tag: &str) -> std::path::PathBuf {
+        let dir = whcode_platform::testing::temp_dir_path("whcode-paths").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("workspace")).expect("建工作区");
         std::fs::create_dir_all(dir.join("outside")).expect("建工作区外目录");

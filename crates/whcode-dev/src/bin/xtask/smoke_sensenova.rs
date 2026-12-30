@@ -451,7 +451,7 @@ mod tests {
 
     #[test]
     fn env_file_parses_export_quotes_and_skips_comments() {
-        let dir = std::env::temp_dir().join(format!("whcode-snsenv-{}", std::process::id()));
+        let dir = whcode_dev::testing::temp_dir_path("whcode-snsenv").expect("创建临时目录");
         std::fs::create_dir_all(&dir).expect("建临时目录");
         let path = dir.join("sensenova.env");
         std::fs::write(

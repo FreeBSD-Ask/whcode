@@ -1244,9 +1244,9 @@ mod tests {
         ProviderRegistry::from_profiles(vec![profile(name)]).expect("注册表")
     }
 
-    fn temp_dir(tag: &str) -> PathBuf {
+    fn temp_dir(_tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-llm-app-test-{}-{tag}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-llm-app-test").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {

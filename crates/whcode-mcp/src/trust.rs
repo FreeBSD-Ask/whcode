@@ -428,17 +428,17 @@ pub fn untrust_in(store: &Path, workspace: &Path) -> Result<bool, WhError> {
 mod tests {
     use super::*;
 
-    fn temp_workspace(name: &str) -> PathBuf {
+    fn temp_workspace(_name: &str) -> std::path::PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-mcp-trust-{}-{name}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-mcp-trust").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建工作区");
         dir
     }
 
-    fn temp_store(name: &str) -> PathBuf {
+    fn temp_store(_name: &str) -> std::path::PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("whcode-mcp-store-{}-{name}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-mcp-store").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建清单目录");
         dir.join("trust-store.json")

@@ -6,7 +6,7 @@ use std::os::unix::fs::symlink;
 #[test]
 fn symlink_config_is_rejected() {
     let dir =
-        std::env::temp_dir().join(format!("whcode-mcp-config-symlink-{}", std::process::id()));
+        whcode_platform::testing::temp_dir_path("whcode-mcp-config-symlink").expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
     let target = dir.join("real.json");

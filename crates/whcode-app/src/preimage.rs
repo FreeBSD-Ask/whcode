@@ -256,13 +256,10 @@ mod tests {
         conn
     }
 
-    fn workspace(tag: &str) -> std::path::PathBuf {
+    fn workspace(_tag: &str) -> std::path::PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-preimage-{tag}-{}-{seq}",
-            std::process::id()
-        ));
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let dir = whcode_platform::testing::temp_dir_path("whcode-preimage").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {

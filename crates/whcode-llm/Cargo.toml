@@ -27,6 +27,8 @@ rustls-pki-types = { version = "1.15.1", features = ["std"], optional = true }
 [dev-dependencies]
 # 测试用证书生成（ring 后端，与 whcode-app 一致；不得拉入 aws-lc-rs）。
 rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
+# 测试临时目录 RAII 守卫（test-support 特性默认关闭，不进入发布依赖图）。
+whcode-platform = { path = "../whcode-platform", features = ["test-support"] }
 
 [features]
 default = []

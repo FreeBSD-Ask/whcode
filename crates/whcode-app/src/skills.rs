@@ -743,9 +743,9 @@ mod tests {
 
     fn workspace() -> std::path::PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let dir =
-            std::env::temp_dir().join(format!("whcode-skills-test-{}-{seq}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-skills-test").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -777,7 +777,8 @@ mod tests {
 
     #[test]
     fn empty_skills_dir_returns_empty() {
-        let dir = std::env::temp_dir().join(format!("whcode-skills-empty-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-skills-empty").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -808,7 +809,8 @@ mod tests {
     /// `.agents`），同名技能由前序根优先，后序同名条目跳过并记诊断。
     #[test]
     fn scan_discovers_zcode_and_agents_roots_with_zcode_priority() {
-        let ws = std::env::temp_dir().join(format!("whcode-skills-roots-{}", std::process::id()));
+        let ws =
+            whcode_platform::testing::temp_dir_path("whcode-skills-roots").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&ws);
         let z_dir = ws.join(".zcode/skills/dup");
         let a_dir = ws.join(".agents/skills/dup");
@@ -1039,7 +1041,8 @@ let sample = \"[示例](fake.md)\";
         assert!(!is_normal_absence(std::io::ErrorKind::PermissionDenied));
         assert!(!is_normal_absence(std::io::ErrorKind::Other));
 
-        let dir = std::env::temp_dir().join(format!("whcode-skills-root-{}", std::process::id()));
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-skills-root").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
         // skills 是普通文件而非目录：根级失败必须可见，而不是静默空列表。
@@ -1052,7 +1055,7 @@ let sample = \"[示例](fake.md)\";
 
         // 完全不存在的技能根：正确的空，不记诊断。
         let missing =
-            std::env::temp_dir().join(format!("whcode-skills-missing-{}", std::process::id()));
+            whcode_platform::testing::temp_dir_path("whcode-skills-missing").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&missing);
         std::fs::create_dir_all(&missing).expect("建目录");
         let (entries, warnings) = scan_skills(&missing).expect("扫描");

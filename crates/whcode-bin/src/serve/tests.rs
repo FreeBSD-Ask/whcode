@@ -95,7 +95,7 @@ fn parse_accepts_ssh_mode_with_bind() {
 #[test]
 fn ssh_assembly_fails_closed_without_authorized_keys() {
     use crate::config::Config;
-    let dir = std::env::temp_dir().join(format!("whcode-serve-ssh-{}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-serve-ssh").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -282,7 +282,8 @@ fn index_page_renders_readonly_snapshot_server_side() {
 /// 并写执行审计（可归因）；证明 web 路由层接线（`workspace_root` 经装配根注入）。
 #[test]
 fn web_session_new_route_dispatches_trusted_session_start_hook() {
-    let workspace = std::env::temp_dir().join(format!("whcode-serve-hook-{}", std::process::id()));
+    let workspace =
+        whcode_platform::testing::temp_dir_path("whcode-serve-hook").expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&workspace);
     std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
     std::fs::write(
@@ -437,8 +438,8 @@ fn ssh_bind_policy_allows_loopback_and_lan_only() {
 fn settings_page_withholds_cert_status_when_auth_enabled() {
     let mut conn = migrated_memory_conn();
     let actor = actor_with_all_capabilities("tester");
-    let dir =
-        std::env::temp_dir().join(format!("whcode-serve-settings-auth-{}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-serve-settings-auth")
+        .expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("建临时工作区");
     let paths = CertPaths::for_workspace(&dir);
@@ -578,7 +579,7 @@ fn cert_api_is_wired_through_serve_security() {
     assert!(body["message"].as_str().unwrap_or("").contains("未接线"));
 
     // 接线：临时工作区证书库初始化后 200，状态可见且不含私钥。
-    let dir = std::env::temp_dir().join(format!("whcode-serve-cert-{}", std::process::id()));
+    let dir = whcode_platform::testing::temp_dir_path("whcode-serve-cert").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {
@@ -665,7 +666,8 @@ fn settings_page_is_served_with_readonly_summary() {
     );
 
     // 接线：摘要含证书库路径与重启标记；任何字段都不含私钥内容。
-    let dir = std::env::temp_dir().join(format!("whcode-serve-settings-{}", std::process::id()));
+    let dir =
+        whcode_platform::testing::temp_dir_path("whcode-serve-settings").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let dir_checked = dir.display().to_string();
     if dir_checked.contains("..") {

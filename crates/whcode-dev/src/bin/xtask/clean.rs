@@ -469,9 +469,7 @@ pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
             failures: &failures,
             blocked: &blocked,
         };
-        let out = root
-            .join("artifacts")
-            .join(format!("clean-run-{stamp}.json"));
+        let out = root.join("artifacts").join(record_filename(&stamp, scope));
         if let Some(parent) = out.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|err| format!("创建证据目录失败 {}：{err}", parent.display()))?;
@@ -592,27 +590,30 @@ fn display_path(path: &Path) -> String {
 
 /// 递归求和目录树下普通文件大小（符号链接不跟随目录、仅统计文件类链接的目标大小）。
 pub fn dir_size(path: &Path) -> u64 {
-    let entries = match std::fs::read_dir(path) {
-        Ok(entries) => entries,
-        Err(_) => return 0,
-    };
+    // 迭代栈代替递归，避免深层目录树（node_modules／target 多层缓存）触发栈溢出。
+    let mut stack = vec![path.to_path_buf()];
     let mut total = 0_u64;
-    for entry in entries.flatten() {
-        let entry_path = entry.path();
-        let Ok(file_type) = entry.file_type() else {
+    while let Some(current) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&current) else {
             continue;
         };
-        if file_type.is_symlink() {
-            // os.walk(followlinks=False)：符号链接目录不递归、不计入；文件类链接按 stat 计入。
-            if let Ok(meta) = std::fs::metadata(&entry_path)
-                && meta.is_file()
-            {
+        for entry in entries.flatten() {
+            let entry_path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_symlink() {
+                // os.walk(followlinks=False)：符号链接目录不递归、不计入；文件类链接按 stat 计入。
+                if let Ok(meta) = std::fs::metadata(&entry_path)
+                    && meta.is_file()
+                {
+                    total += meta.len();
+                }
+            } else if file_type.is_dir() {
+                stack.push(entry_path);
+            } else if let Ok(meta) = std::fs::metadata(&entry_path) {
                 total += meta.len();
             }
-        } else if file_type.is_dir() {
-            total += dir_size(&entry_path);
-        } else if let Ok(meta) = std::fs::metadata(&entry_path) {
-            total += meta.len();
         }
     }
     total
@@ -1480,6 +1481,12 @@ fn format_iso_naive(now: &SystemTime) -> String {
     )
 }
 
+/// 证据报告文件名：时间戳 + scope + 进程号，避免同秒多 scope 并发时互相覆盖
+/// （2026-12-30 审计遗留：download 与 script 同秒启动导致前者记录丢失）。
+fn record_filename(stamp: &str, scope: &str) -> String {
+    format!("clean-run-{stamp}-{scope}-{}.json", std::process::id())
+}
+
 /// 证据文件名时间戳（`%Y%m%d-%H%M%S`），与 Python `strftime` 同形。
 fn format_stamp(now: &SystemTime) -> String {
     let seconds = epoch_seconds(now);
@@ -1658,14 +1665,8 @@ mod tests {
 
     #[test]
     fn scan_toolchain_protects_current_version() {
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-toolchain-scan-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
+        let dir =
+            whcode_dev::testing::temp_dir_path("whcode-toolchain-scan").expect("创建临时目录");
         std::fs::create_dir_all(dir.join("llvm-mingw-20261215-ucrt-x86_64")).expect("建目录");
         std::fs::create_dir_all(dir.join("llvm-mingw-20261104-ucrt-x86_64")).expect("建目录");
         std::fs::write(dir.join("llvm-mingw-20261104-ucrt-x86_64.zip"), b"zip").expect("写");
@@ -1694,14 +1695,7 @@ mod tests {
 
     #[test]
     fn scan_target_protects_running_exe_and_keeps_other_children() {
-        let root = std::env::temp_dir().join(format!(
-            "whcode-target-scan-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
+        let root = whcode_dev::testing::temp_dir_path("whcode-target-scan").expect("创建临时目录");
         let debug = root.join("target").join("debug");
         std::fs::create_dir_all(debug.join("deps")).expect("建目录");
         std::fs::create_dir_all(root.join("target").join("release")).expect("建目录");
@@ -1729,14 +1723,7 @@ mod tests {
 
     #[test]
     fn policy_keep_protects_download_scope_even_when_delete_matches() {
-        let root = std::env::temp_dir().join(format!(
-            "whcode-policy-keep-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
+        let root = whcode_dev::testing::temp_dir_path("whcode-policy-keep").expect("创建临时目录");
         std::fs::create_dir_all(root.join("local")).expect("建目录");
         let sample = root.join("local").join("oldsample.txt");
         std::fs::write(&sample, b"x").expect("写文件");
@@ -1820,5 +1807,15 @@ mod tests {
         assert!(json.contains("\"scope\": \"temp\", \"items\": 1, \"bytes\": 12"));
         assert!(json.contains("\"failures\": []"));
         assert!(json.contains("\"blocked\": []"));
+    }
+
+    #[test]
+    fn record_filename_separates_scopes_in_the_same_second() {
+        let temp = record_filename("20261230-113630", "temp");
+        let download = record_filename("20261230-113630", "download");
+        assert_ne!(temp, download, "同秒不同 scope 不得覆盖彼此证据");
+        assert!(temp.starts_with("clean-run-20261230-113630-temp-"));
+        assert!(temp.ends_with(".json"));
+        assert!(temp.contains(&std::process::id().to_string()));
     }
 }

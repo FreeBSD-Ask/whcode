@@ -681,12 +681,9 @@ mod tests {
     use super::*;
     use whcode_domain::ErrorCode;
 
-    fn workspace(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-shell-tool-{tag}-{}-{}",
-            std::process::id(),
-            std::time::Instant::now().elapsed().as_nanos()
-        ));
+    fn workspace(_tag: &str) -> std::path::PathBuf {
+        let dir =
+            whcode_platform::testing::temp_dir_path("whcode-shell-tool").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
@@ -737,11 +734,8 @@ mod tests {
                 .is_empty(),
             "没有来源＝空表（正确的空）"
         );
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-shell-allowlist-{}-{}",
-            std::process::id(),
-            std::time::Instant::now().elapsed().as_nanos()
-        ));
+        let dir = whcode_platform::testing::temp_dir_path("whcode-shell-allowlist")
+            .expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建目录");
         let path = dir.join(USER_ALLOWLIST_FILE);

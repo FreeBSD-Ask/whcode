@@ -118,14 +118,8 @@ impl WorkspaceTree for WorkspaceTreeSource {
 mod tests {
     use super::*;
 
-    fn temp_workspace(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "whcode-tree-{}-{tag}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_nanos())
-        ));
+    fn temp_workspace(_tag: &str) -> PathBuf {
+        let dir = whcode_platform::testing::temp_dir_path("whcode-tree").expect("创建临时目录");
         std::fs::create_dir_all(dir.join("src")).expect("建目录");
         std::fs::write(dir.join("README.md"), "x").expect("写文件");
         std::fs::write(dir.join("src/main.rs"), "fn main(){}").expect("写文件");

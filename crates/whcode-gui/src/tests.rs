@@ -2022,7 +2022,7 @@ fn capability_snapshot_refreshes_in_settings() {
     assert!(state.capabilities.is_none());
     assert!(state.capabilities_status.is_some(), "缺工作区根须显式说明");
     // 注入含技能的工作区：快照含该技能（只读扫描，不加载不执行）。
-    let root = std::env::temp_dir().join(format!("whcode-gui-caps-{}", std::process::id()));
+    let root = whcode_platform::testing::temp_dir_path("whcode-gui-caps").expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&root);
     let skill_dir = root.join(".whcode/skills/read-guide");
     std::fs::create_dir_all(&skill_dir).expect("建技能目录");
@@ -3728,7 +3728,7 @@ fn attachment_remove_lowers_count_and_view_builds() {
 fn dropped_attachment_relativizes_and_rejects_outside() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let root = std::env::temp_dir().join(format!("whcode-gui-drop-{}", std::process::id()));
+    let root = whcode_platform::testing::temp_dir_path("whcode-gui-drop").expect("创建临时目录");
     state.workspace_root = Some(root.clone());
     let _ = update(
         &mut state,
@@ -3743,10 +3743,8 @@ fn dropped_attachment_relativizes_and_rejects_outside() {
     );
     assert_eq!(state.attachments.len(), 1);
     // 工作区外的绝对路径显式拒绝且不加入。
-    let outside = std::env::temp_dir().join(format!(
-        "whcode-gui-drop-outside-{}.txt",
-        std::process::id()
-    ));
+    let outside = whcode_platform::testing::temp_file_path("whcode-gui-drop-outside-", ".txt")
+        .expect("创建临时路径");
     let _ = update(&mut state, Message::AttachmentDropped(outside));
     assert_eq!(state.attachments.len(), 1);
     assert!(state.attachment_feedback.is_some(), "越界必须可读反馈");

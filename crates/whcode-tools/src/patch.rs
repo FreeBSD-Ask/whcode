@@ -733,21 +733,17 @@ impl Tool for ApplyPatch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
     use whcode_domain::ErrorCode;
 
     /// 唯一临时工作区（真实文件系统；路径不含 `..`，防临时目录遍历注入）。
-    fn workspace(tag: &str) -> PathBuf {
+    fn workspace(_tag: &str) -> PathBuf {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let dir =
-            std::env::temp_dir().join(format!("whcode-patch-{tag}-{}-{seq}", std::process::id()));
+        let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let dir = whcode_platform::testing::temp_dir_path("whcode-patch").expect("创建临时目录");
         let dir_checked = dir.display().to_string();
         if dir_checked.contains("..") {
             panic!("临时目录路径不得包含 ..");
         }
-        let dir = PathBuf::from(dir_checked);
-        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("src")).expect("建夹具目录");
         dir
     }

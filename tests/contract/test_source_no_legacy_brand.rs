@@ -49,6 +49,11 @@ const NEEDLE_SKILL_FIXTURE_WRITE: &str = concat!("写 z", "code");
 
 /// 行级豁免：`(相对路径, 行内特征子串, 理由)`。特征子串须在文件中逐字出现，
 /// 豁免只覆盖包含该子串的行，不豁免整文件；理由缺失或子串未命中时测试失败。
+const NEEDLE_REF_COMPARISON: &str = concat!("local/zc", "ode4-comparison");
+const NEEDLE_REF_SRC: &str = concat!("local/zc", "ode-src");
+const NEEDLE_REF_TEMP: &str = concat!("\"zc", "ode-ref\"");
+const NEEDLE_REF_TEST_SRC: &str = concat!("root.join(\"zc", "ode-src\")");
+
 const ALLOWLIST: &[(&str, &str, &str)] = &[
     (
         "crates/whcode-domain/src/i18n.rs",
@@ -104,6 +109,26 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "crates/whcode-app/src/skills.rs",
         NEEDLE_SKILL_FIXTURE_WRITE,
         "z.H.033 发现根测试夹具写入消息",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/reference_baseline.rs",
+        NEEDLE_REF_COMPARISON,
+        "上游参照研究产物目录（ADR-131 §2.6 净室分层：原始抓取只落 local/，不入库）",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/reference_baseline.rs",
+        NEEDLE_REF_SRC,
+        "外部参考源码克隆目录名（清理永久豁免项；参照工装的默认上游路径）",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/reference_baseline.rs",
+        NEEDLE_REF_TEMP,
+        "参考工装单测的临时目录前缀，命名与上游基线目录保持一致",
+    ),
+    (
+        "crates/whcode-dev/src/bin/xtask/reference_baseline.rs",
+        NEEDLE_REF_TEST_SRC,
+        "参考工装单测构造的上游克隆目录名（与实际外部参考克隆目录对齐）",
     ),
 ];
 

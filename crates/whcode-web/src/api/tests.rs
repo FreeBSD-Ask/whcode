@@ -307,7 +307,8 @@ fn parity_routes_fork_switch_events_show_restore() {
         &actor,
     );
     assert_eq!(response.status, 400, "未注入 workspace_root 必须显式拒绝");
-    let temp = std::env::temp_dir().join("whcode-web-restore-test");
+    let temp =
+        whcode_platform::testing::temp_dir_path("whcode-web-restore-test").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
     let temp_checked = temp.display().to_string();
     if temp_checked.contains("..") {
@@ -560,7 +561,8 @@ fn workspace_git_routes_preview_and_reject_bad_input() {
     );
     assert_eq!(response.status, 400, "未注入 workspace_root 必须显式拒绝");
 
-    let temp = std::env::temp_dir().join("whcode-web-git-test");
+    let temp =
+        whcode_platform::testing::temp_dir_path("whcode-web-git-test").expect("创建临时目录");
     let temp_checked = temp.display().to_string();
     if temp_checked.contains("..") {
         panic!("临时目录路径不得包含 ..");
@@ -1700,22 +1702,16 @@ fn session_write_commands_default_to_preview() {
 }
 
 /// 分享路由测试用临时工作区（pid＋序号唯一；路径不含 `..`）。
-fn share_temp_workspace(tag: &str) -> std::path::PathBuf {
+fn share_temp_workspace(_tag: &str) -> PathBuf {
     static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!(
-        "whcode-web-share-{tag}-{}-{seq}",
-        std::process::id()
-    ));
+    let _seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let path = whcode_platform::testing::temp_dir_path("whcode-web-share").expect("创建临时目录");
     // Code Scanning 收口：路径字符串不含 `..` 才使用（防临时目录遍历注入）。
     let checked = path.display().to_string();
     if checked.contains("..") {
         panic!("临时目录路径不得包含 ..");
     }
-    let path = std::path::PathBuf::from(checked);
-    let _ = std::fs::remove_dir_all(&path);
-    std::fs::create_dir_all(&path).expect("建临时工作区");
-    path
+    std::path::PathBuf::from(checked)
 }
 
 fn insert_share_event(conn: &Connection, seq: i64, session_id: &str, payload: &str) {
@@ -2190,16 +2186,14 @@ struct CertWorkspace {
 }
 
 impl CertWorkspace {
-    fn new(tag: &str) -> Self {
+    fn new(_tag: &str) -> Self {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
-        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        let stamp = SystemTime::now()
+        let _seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let _stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| elapsed.as_nanos());
-        let root = std::env::temp_dir().join(format!(
-            "whcode-web-cert-{}-{tag}-{stamp}-{seq}",
-            std::process::id()
-        ));
+        let root =
+            whcode_platform::testing::temp_dir_path("whcode-web-cert").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let root_checked = root.display().to_string();
         if root_checked.contains("..") {

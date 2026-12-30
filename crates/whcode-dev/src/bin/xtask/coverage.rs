@@ -125,7 +125,7 @@ fn run_cov(root: &Path) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn normalize(path: &Path) -> PathBuf {
+fn normalize(path: &Path) -> std::path::PathBuf {
     let mut output = PathBuf::new();
     for component in path.components() {
         match component {

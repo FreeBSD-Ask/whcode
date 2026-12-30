@@ -414,10 +414,8 @@ fn scenario_readers(
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let workspace = std::env::temp_dir().join(format!(
-        "whcode-pressure-serve-{}-{unique}",
-        std::process::id()
-    ));
+    let workspace =
+        whcode_dev::testing::temp_dir_path("whcode-pressure-serve").expect("创建临时目录");
     if let Err(err) = seed_workspace(exe, seed_exe, &workspace, events) {
         let _ = std::fs::remove_dir_all(&workspace);
         result.insert("measured".to_string(), Json::Bool(false));

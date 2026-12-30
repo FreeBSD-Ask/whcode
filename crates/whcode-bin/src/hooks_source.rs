@@ -118,14 +118,12 @@ mod tests {
     }
 
     impl TempWorkspace {
-        fn new(tag: &str) -> Self {
-            let stamp = std::time::SystemTime::now()
+        fn new(_tag: &str) -> Self {
+            let _stamp = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |elapsed| elapsed.as_nanos());
-            let path = std::env::temp_dir().join(format!(
-                "whcode-hooks-source-{}-{tag}-{stamp}",
-                std::process::id()
-            ));
+            let path = whcode_platform::testing::temp_file_path("whcode-hooks-source-", "")
+                .expect("创建临时路径");
             // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
             let path_checked = path.display().to_string();
             assert!(!path_checked.contains(".."), "临时目录路径不得包含 ..");

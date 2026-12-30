@@ -673,7 +673,7 @@ mod tests {
     #[test]
     fn mcp_panel_reports_missing_config_as_correct_empty() {
         let conn = migrated();
-        let temp = std::env::temp_dir().join(format!("whcode-panels-{}", std::process::id()));
+        let temp = whcode_platform::testing::temp_dir_path("whcode-panels").expect("创建临时目录");
         // Code Scanning 收口：路径字符串不含 ".." 才使用（防临时目录遍历注入）。
         let temp_checked = temp.display().to_string();
         if temp_checked.contains("..") {
@@ -714,8 +714,8 @@ mod tests {
         assert_eq!(skills_panel(None), SkillsPanel::default());
     }
 
-    fn temp_workspace(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("whcode-panels-{tag}-{}", std::process::id()));
+    fn temp_workspace(_tag: &str) -> std::path::PathBuf {
+        let dir = whcode_platform::testing::temp_dir_path("whcode-panels").expect("创建临时目录");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建工作区");
         dir

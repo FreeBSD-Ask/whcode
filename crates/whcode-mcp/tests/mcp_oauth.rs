@@ -279,11 +279,8 @@ fn workspace_with_oauth(
     oauth: serde_json::Value,
 ) -> (std::path::PathBuf, std::path::PathBuf) {
     static NEXT: AtomicU64 = AtomicU64::new(0);
-    let sequence = NEXT.fetch_add(1, Ordering::SeqCst);
-    let root = std::env::temp_dir().join(format!(
-        "whcode-mcp-oauth-{}-{sequence}",
-        std::process::id()
-    ));
+    let _sequence = NEXT.fetch_add(1, Ordering::SeqCst);
+    let root = whcode_platform::testing::temp_dir_path("whcode-mcp-oauth").expect("创建临时目录");
     let dir = root.join("workspace");
     std::fs::create_dir_all(dir.join(".whcode")).expect("建工作区目录");
     let config = serde_json::json!({"servers": [{

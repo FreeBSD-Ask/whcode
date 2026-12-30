@@ -24,9 +24,9 @@ use whcode_store::apply_migrations;
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 
 /// 新建唯一的临时目录（路径不含 `..`，防临时目录遍历注入；同 PID 复跑先清理）。
-pub fn temp_dir(tag: &str) -> PathBuf {
-    let seq = SEQ.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("whcode-e2e-{tag}-{}-{seq}", std::process::id()));
+pub fn temp_dir(_tag: &str) -> PathBuf {
+    let _seq = SEQ.fetch_add(1, Ordering::SeqCst);
+    let dir = whcode_platform::testing::temp_dir_path("whcode-e2e").expect("创建临时目录");
     let checked = dir.display().to_string();
     if checked.contains("..") {
         panic!("临时目录路径不得包含 ..");

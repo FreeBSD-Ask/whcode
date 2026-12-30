@@ -751,11 +751,8 @@ fn collect_files(base: &Path, dir: &Path, out: &mut Vec<(PathBuf, PathBuf)>) -> 
 ///
 /// 解包失败或临时目录无法创建时返回错误。
 pub fn verify_install(zip_path: &Path) -> Result<(usize, Vec<CommandResult>), String> {
-    let workspace_root = std::env::temp_dir().join(format!(
-        "whcode-install-check-{}-{}",
-        std::process::id(),
-        now_unix()
-    ));
+    let workspace_root =
+        whcode_dev::testing::temp_dir_path("whcode-install-check").expect("创建临时目录");
     fs::create_dir_all(&workspace_root)
         .map_err(|err| format!("创建临时目录 {} 失败：{err}", workspace_root.display()))?;
     let outcome = (|| {

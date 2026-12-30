@@ -23,12 +23,12 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 /// 每个测试独占的临时目录（放在系统临时目录，不触碰仓库树）。
-fn temp_dir(tag: &str) -> PathBuf {
+fn temp_dir(_tag: &str) -> PathBuf {
     static COUNTER: OnceLock<std::sync::atomic::AtomicUsize> = OnceLock::new();
-    let id = COUNTER
+    let _id = COUNTER
         .get_or_init(|| std::sync::atomic::AtomicUsize::new(0))
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!("whcode-clean-{tag}-{id}"));
+    let dir = whcode_dev::testing::temp_dir_path("whcode-clean").expect("创建临时目录");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir

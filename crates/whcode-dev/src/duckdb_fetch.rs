@@ -165,14 +165,14 @@ fn fts_extension(target: &str) -> Option<&'static FtsExtension> {
         .map(|(_, extension)| extension)
 }
 
-fn vendor_dir(root: &Path, target: &str) -> PathBuf {
+fn vendor_dir(root: &Path, target: &str) -> std::path::PathBuf {
     root.join("vendor")
         .join("duckdb")
         .join(DUCKDB_VERSION)
         .join(target)
 }
 
-fn cache_dir(root: &Path) -> PathBuf {
+fn cache_dir(root: &Path) -> std::path::PathBuf {
     root.join("vendor").join("duckdb").join(".cache")
 }
 
