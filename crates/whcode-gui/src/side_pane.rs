@@ -364,7 +364,7 @@ pub(crate) fn side_terminal(state: &State) -> Element<'_, Message> {
     .on_input(Message::TerminalInputChanged)
     .on_submit(Message::TerminalSubmit)
     .padding(SP_1)
-    .size(FONT_SM);
+    .size(scaled_size(FONT_SM));
     let run = button(rich_line(
         state.texts.resolve("gui.side.terminal_run"),
         false,

@@ -24,7 +24,10 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// 系统 TEMP 下本项目的测试残留前缀（与 crates/tests 里的临时目录命名对应）。
-const TEMP_PREFIXES: &[&str] = &["whcode-", "wt-probe-"];
+///
+/// `workspace-auth` 是旧版临时授权清单目录（新版本写 `whcode-workspace-auth`，
+/// 已由 `whcode-` 前缀覆盖）；保留兼容前缀以回收历史残留（A31-19）。
+const TEMP_PREFIXES: &[&str] = &["whcode-", "wt-probe-", "workspace-auth"];
 
 /// 系统 TEMP 下匹配前缀但 `temp` scope 不整目录清理的长期对象。
 ///
@@ -742,12 +745,21 @@ fn collect_target_children(
 
 /// temp scope：系统 TEMP 下匹配前缀的测试残留（跳过长期工具链缓存与活跃对象、不跟随链接）。
 fn scan_temp(root: &Path, now: SystemTime, active_window: u64, prefixes: &[String]) -> Vec<Item> {
-    let mut items = Vec::new();
     let _ = root;
-    let temp = std::env::temp_dir();
+    scan_temp_in(&std::env::temp_dir(), now, active_window, prefixes)
+}
+
+/// `scan_temp` 的可注入目录实现（测试夹具用独立临时根，不触碰宿主 TEMP）。
+fn scan_temp_in(
+    temp: &Path,
+    now: SystemTime,
+    active_window: u64,
+    prefixes: &[String],
+) -> Vec<Item> {
+    let mut items = Vec::new();
     for prefix in prefixes {
         let mut matched: Vec<PathBuf> = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&temp) {
+        if let Ok(entries) = std::fs::read_dir(temp) {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
@@ -1661,6 +1673,39 @@ mod tests {
         assert_eq!(parsed.temp_prefixes, vec!["wlx-".to_string()]);
         assert!(parse_policy("unknown-rule x").is_err());
         assert!(parse_policy("keep").is_err());
+    }
+
+    #[test]
+    fn scan_temp_matches_legacy_and_prefixed_workspace_auth() {
+        // A31-19：旧版临时授权目录 workspace-auth 由兼容前缀回收；新版 whcode-workspace-auth
+        // 由 whcode- 前缀回收；无关目录不得进入清理集。
+        let root = whcode_dev::testing::temp_dir_path("whcode-temp-scan").expect("创建临时目录");
+        std::fs::create_dir_all(root.join("workspace-auth")).expect("建旧版目录");
+        std::fs::create_dir_all(root.join("whcode-workspace-auth")).expect("建新版目录");
+        std::fs::create_dir_all(root.join("unrelated-dir")).expect("建无关目录");
+        let prefixes: Vec<String> = TEMP_PREFIXES.iter().map(|s| (*s).to_string()).collect();
+        let items = scan_temp_in(&root, SystemTime::now(), 0, &prefixes);
+        let names: Vec<String> = items
+            .iter()
+            .map(|item| {
+                Path::new(&item.path)
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            })
+            .collect();
+        assert!(
+            names.iter().any(|name| name == "workspace-auth"),
+            "旧版临时授权目录必须被 temp scope 识别：{names:?}"
+        );
+        assert!(
+            names.iter().any(|name| name == "whcode-workspace-auth"),
+            "新版临时授权目录由 whcode- 前缀识别：{names:?}"
+        );
+        assert!(
+            !names.iter().any(|name| name == "unrelated-dir"),
+            "无关目录不得被清理：{names:?}"
+        );
     }
 
     #[test]

@@ -1226,6 +1226,30 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 None => chat_submit(state),
             };
         }
+        Message::ChatRetry => {
+            if state.turn_running {
+                return Task::none();
+            }
+            let last = state
+                .chat_history
+                .iter()
+                .rev()
+                .find(|(role, _)| role == "user")
+                .map(|(_, text)| text.clone());
+            match last {
+                Some(text) if !text.trim().is_empty() => {
+                    state.chat_input = text;
+                    return match state.editing_user {
+                        Some(ordinal) => edit_submit(state, ordinal),
+                        None => chat_submit(state),
+                    };
+                }
+                _ => {
+                    state.op_feedback = Some("没有可重试的用户消息".to_string());
+                    return Task::none();
+                }
+            }
+        }
         Message::ChatCancel => chat_cancel(state),
         Message::ShowModels => {
             state.model_status = match state.llm.as_ref() {

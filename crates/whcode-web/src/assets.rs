@@ -35,6 +35,8 @@ pub const CHAT_JS: &str = include_str!("../frontend/chat.js");
 pub const PROJECTION_JS: &str = include_str!("../frontend/projection.js");
 /// 对话正文 markdown 最小集（T446／FR-817）：与 GUI `md_project` 同规则，零依赖。
 pub const MARKDOWN_JS: &str = include_str!("../frontend/markdown.js");
+/// 外观偏好（z.M.130／Check 517）：UI 字号持久化与缩放。
+pub const APPEARANCE_JS: &str = include_str!("../frontend/appearance.js");
 
 /// 站点图标（FR-765、ADR-061）：由 `.github/scripts/make-brand-assets.py` 从母版
 /// `assets/brand/logo.svg` 派生（16/32/48 三帧 ICO），二进制资产直接嵌入。
@@ -64,6 +66,7 @@ pub fn static_asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/chat.js" => ("text/javascript; charset=utf-8", CHAT_JS),
         "/projection.js" => ("text/javascript; charset=utf-8", PROJECTION_JS),
         "/markdown.js" => ("text/javascript; charset=utf-8", MARKDOWN_JS),
+        "/appearance.js" => ("text/javascript; charset=utf-8", APPEARANCE_JS),
         "/styles.css" => ("text/css; charset=utf-8", STYLES_CSS),
         _ => return None,
     };
@@ -1982,7 +1985,52 @@ mod tests {
         );
     }
 
-    /// z.M.135／FR-812：消息正文链接右键菜单——链接渲染（http/https，行内码与代码围栏
+    /// z.M.087／FR-817：markdown 扩展块（有序列表／引用块／GFM 表格／删除线）资产锚点；
+    /// 表格输出 table／thead／tbody，引用块用 blockquote，删除线用 `<del>`，仍禁止 innerHTML。
+    #[test]
+    fn chat_page_renders_markdown_extended_blocks() {
+        for marker in [
+            "splitPipeCells",
+            "isDelimiterCell",
+            "orderedMarker",
+            "splitStrike",
+            "safeImageUrl",
+            "table-header",
+            "table-row",
+            "document.createElement(\"table\")",
+            "tag = \"blockquote\"",
+            "document.createElement(\"del\")",
+            "document.createElement(\"img\")",
+            "proj-md__img",
+        ] {
+            assert!(
+                MARKDOWN_JS.contains(marker),
+                "markdown.js 缺少扩展块锚点：{marker}"
+            );
+        }
+        assert!(
+            !MARKDOWN_JS.contains("innerHTML"),
+            "扩展块同样只允许 textContent 构造节点"
+        );
+    }
+
+    /// z.M.088／FR-816：设置页导航与搜索资产锚点（Web 侧二级导航 pills + 过滤输入）。
+    #[test]
+    fn settings_page_ships_secondary_nav_and_search() {
+        for marker in [
+            "settings-nav",
+            "settings-search",
+            "settings-nav__link",
+            "wireSettingsNav",
+        ] {
+            assert!(
+                SETTINGS_HTML.contains(marker)
+                    || SETTINGS_JS.contains(marker)
+                    || STYLES_CSS.contains(marker),
+                "设置页缺少导航/搜索锚点：{marker}"
+            );
+        }
+    }
     /// 不识别）、菜单语义（打开组→分隔线→复制组）、键盘与剪贴板失败警告。“在桌面端中
     /// 打开”对应桌面内置浏览器，本仓无内嵌浏览器（ADR-026／LIC-017），不伪造该入口。
     #[test]

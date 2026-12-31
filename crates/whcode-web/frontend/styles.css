@@ -1104,6 +1104,24 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   border-radius: var(--radius-sm);
   padding: 0 0.2em;
 }
+/* z.M.087：扩展块（有序列表／引用块／GFM 表格／删除线；mermaid 按 LIC-020 为有意差异）。 */
+.proj-md--ordered { padding-inline-start: 1.4em; text-indent: -1.4em; }
+.proj-md--quote {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: var(--space-2);
+  color: var(--fg-subtle);
+}
+.proj-md del { text-decoration: line-through; }
+.proj-md--table { border-collapse: collapse; width: 100%; }
+.proj-md--table th,
+.proj-md--table td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.proj-md--table th { font-weight: 600; }
 .proj-tool {
   display: flex;
   flex-wrap: wrap;
@@ -1399,4 +1417,98 @@ a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
   padding: 2px var(--space-2);
   font-size: var(--text-sm);
   color: var(--fg-subtle);
+}
+
+/* z.M.087：应用内图片渲染（仅 http(s)/data:image 安全地址，惰性加载）。 */
+.proj-md--image, .proj-md__img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  margin-block: var(--space-1);
+}
+
+/* z.M.088：设置页导航与搜索（二级导航的轻量实现；宽屏横向 pills，窄屏可横滚）。 */
+.settings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+.settings-nav__search {
+  flex: 1 1 220px;
+  min-width: 160px;
+  height: 36px;
+  border-radius: var(--radius-xl);
+  padding: 0 var(--space-3) 0 var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--input);
+  color: var(--fg);
+}
+.settings-nav__link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--fg);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.settings-nav__link:hover { background: var(--hover); }
+.settings-nav__link.is-hidden { display: none; }
+
+/* z.M.136：相邻图片块合并为画廊（Web 侧，≥2 张）。 */
+.proj-md--gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-1);
+}
+.proj-md--gallery .proj-md__img {
+  max-width: 100%;
+  flex: 1 1 200px;
+  object-fit: contain;
+}
+
+/* z.M.075：回到底部按钮（仅在远离底部时显示）。 */
+.scroll-bottom {
+  position: sticky;
+  bottom: var(--space-2);
+  margin-inline-start: auto;
+  margin-inline-end: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--menu);
+  color: var(--fg);
+  cursor: pointer;
+  align-self: flex-end;
+}
+.scroll-bottom[hidden] { display: none; }
+
+/* z.M.087：代码块语法高亮（无第三方依赖，ADR-014）。 */
+.proj-md--code .proj-md__code--keyword { color: var(--primary); font-weight: 600; }
+.proj-md--code .proj-md__code--string { color: var(--success); }
+.proj-md--code .proj-md__code--comment { color: var(--fg-subtle); font-style: italic; }
+.proj-md--code .proj-md__code--number { color: var(--danger); }
+
+/* z.M.087：表格工具条（复制/下载），在 chat.js 幂等追加。 */
+.proj-md__table-toolbar {
+  display: flex;
+  gap: var(--space-1);
+  margin-block-end: var(--space-1);
+}
+.proj-md__table-toolbar button {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--menu);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  cursor: pointer;
 }

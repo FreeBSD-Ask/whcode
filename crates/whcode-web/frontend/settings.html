@@ -25,6 +25,19 @@
   </header>
   <main id="main" class="settings-page" aria-live="polite">
     <!-- WHCODE_SETTINGS_STATUS -->
+    <nav id="settings-nav" class="settings-nav" aria-label="设置导航">
+      <input id="settings-search" class="settings-nav__search" type="search"
+        data-i18n-placeholder="settings.search.placeholder" placeholder="搜索设置" autocomplete="off">
+      <a class="settings-nav__link" href="#s-outbound" data-i18n="settings.outbound.title">出站 HTTPS 信任</a>
+      <a class="settings-nav__link" href="#s-inbound" data-i18n="settings.inbound.title">入站 TLS（serve --web）</a>
+      <a class="settings-nav__link" href="#s-approvals" data-i18n="settings.approvals.title">工具审批规则</a>
+      <a class="settings-nav__link" href="#s-subagents" data-i18n="settings.panels.subagents.title">子代理运行</a>
+      <a class="settings-nav__link" href="#s-skills" data-i18n="settings.panels.skills.title">技能库</a>
+      <a class="settings-nav__link" href="#s-mcp" data-i18n="settings.panels.mcp.title">MCP 服务器</a>
+      <a class="settings-nav__link" href="#s-verify" data-i18n="settings.verify.title">出站连通性校验</a>
+      <a class="settings-nav__link" href="#s-providers" data-i18n="gui.settings.providers">供应商</a>
+      <a class="settings-nav__link" href="#s-appearance" data-i18n="gui.settings.appearance">外观</a>
+    </nav>
     <section id="restart-banner" class="banner" hidden>
       <p data-i18n="settings.restart_banner">入站证书或档位已变更，需重启 serve --web 后生效。</p>
     </section>
@@ -164,6 +177,13 @@
         <button type="submit" data-i18n="settings.verify.button">校验</button>
       </form>
       <pre id="verify-result" class="log"></pre>
+    </section>
+
+    <section id="s-appearance" class="panel stack">
+      <h2 class="section-title" data-i18n="gui.settings.appearance">外观</h2>
+      <label for="ui-font-size" data-i18n="gui.settings.font_scale.title">字号</label>
+      <input id="ui-font-size" type="number" min="12" max="20" step="1" value="14">
+      <p class="meta-line" data-i18n="settings.appearance.font_hint">界面字号（12—20 px），图标与布局尺寸不随文字变化。</p>
     </section>
 
     <section id="s-providers" class="panel stack">

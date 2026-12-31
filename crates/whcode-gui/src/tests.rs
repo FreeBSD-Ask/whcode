@@ -37,6 +37,9 @@ mod composer;
 /// 任务空结果态测试（上游 `task-empty-result-state`）。
 mod empty_result;
 
+/// markdown 扩展块测试（z.M.087／FR-817）。
+mod markdown;
+
 /// 思考档位控件测试（上游 `chat-thought-level-control`）。
 mod thinking;
 
@@ -1966,6 +1969,7 @@ fn md_project_covers_minimal_markdown() {
         mono,
         text: text.to_string(),
         link: None,
+        strike: false,
     };
     let text = "# 标题\n\n- 项目 `code` 一\n* 项目二\n```rust\nlet a = 1;\n```\n普通 `行内` 文本";
     let lines = md_project(text);

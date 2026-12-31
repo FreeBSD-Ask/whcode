@@ -149,23 +149,30 @@ pub(crate) fn append_streaming(buffer: &mut String, delta: &str) {
     }
 }
 
-/// FR-741 markdown 最小集（标题／无序列表／代码围栏／行内码／http(s) 链接）的行级投影——
-/// 纯函数可测；不引入第三方渲染器（零新增依赖、渲染预算可控），最小集之外的
-/// 语法按普通文本呈现（显式口径，不伪造完整 markdown 支持）。
+/// FR-741／z.M.087 markdown 扩展集（标题／无序与有序列表／引用块／GFM 表格／代码围栏／
+/// 行内码／删除线／http(s) 链接）的行级投影——纯函数可测；不引入第三方渲染器（零新增
+/// 依赖、渲染预算可控），扩展集之外的语法按普通文本呈现（显式口径，不伪造完整支持；
+/// mermaid 按 LIC-020 登记为有意差异）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MdLineKind {
     Heading,
     Bullet,
+    Ordered,
+    Quote,
+    TableHeader,
+    TableRow,
     Text,
     Code,
 }
 
-/// 行内段：`mono`＝行内码（等宽）；`link`＝http(s) 链接（原始完整 URL，可点击）。
+/// 行内段：`mono`＝行内码（等宽）；`link`＝http(s) 链接（原始完整 URL，可点击）；
+/// `strike`＝`~~删除线~~`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MdSeg {
     pub(crate) mono: bool,
     pub(crate) text: String,
     pub(crate) link: Option<String>,
+    pub(crate) strike: bool,
 }
 
 impl MdSeg {
@@ -174,6 +181,7 @@ impl MdSeg {
             mono,
             text: text.into(),
             link: None,
+            strike: false,
         }
     }
 }
@@ -252,6 +260,7 @@ fn split_links(text: &str) -> Vec<MdSeg> {
             mono: false,
             text: url.to_string(),
             link: Some(url.to_string()),
+            strike: false,
         });
         cursor = start + url.len();
     }
@@ -261,8 +270,38 @@ fn split_links(text: &str) -> Vec<MdSeg> {
     segs
 }
 
+/// 删除线切分：只识别成对 `~~`（GFM 双波浪线）；未闭合的 `~~` 保持字面。
+fn split_strike(text: &str) -> Vec<(bool, &str)> {
+    let mut parts = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < text.len() {
+        let Some(open_rel) = text[cursor..].find("~~") else {
+            break;
+        };
+        let open = cursor + open_rel;
+        let Some(close_rel) = text[open + 2..].find("~~") else {
+            break;
+        };
+        let close = open + 2 + close_rel;
+        if open > cursor {
+            parts.push((false, &text[cursor..open]));
+        }
+        if close > open + 2 {
+            parts.push((true, &text[open + 2..close]));
+        }
+        cursor = close + 2;
+    }
+    if cursor < text.len() {
+        parts.push((false, &text[cursor..]));
+    }
+    if parts.is_empty() {
+        parts.push((false, ""));
+    }
+    parts
+}
+
 /// 行内切分：把 `` `code` `` 段与普通段分开（按反引号配对，奇数段为行内码）；
-/// 普通段内的 http(s) 链接再切为可点击段（行内码内不识别链接）。
+/// 普通段内再按 `~~` 切删除线并识别 http(s) 链接（行内码内不识别）。
 pub(crate) fn split_inline_code(line: &str) -> Vec<MdSeg> {
     let mut parts = Vec::new();
     for (index, part) in line.split('`').enumerate() {
@@ -272,7 +311,12 @@ pub(crate) fn split_inline_code(line: &str) -> Vec<MdSeg> {
         if index % 2 == 1 {
             parts.push(MdSeg::plain(true, part));
         } else {
-            parts.extend(split_links(part));
+            for (strike, chunk) in split_strike(part) {
+                for mut seg in split_links(chunk) {
+                    seg.strike = strike;
+                    parts.push(seg);
+                }
+            }
         }
     }
     if parts.is_empty() {
@@ -281,13 +325,65 @@ pub(crate) fn split_inline_code(line: &str) -> Vec<MdSeg> {
     parts
 }
 
-/// 把对话正文投影为行列表（FR-741 最小集；空行产出空 Text 行保结构）。
+/// 表格行切分：去掉首尾管道后按单元格切分并去空白；不含管道返回 `None`。
+fn split_table_row(raw: &str) -> Option<Vec<&str>> {
+    let trimmed = raw.trim();
+    if !trimmed.contains('|') {
+        return None;
+    }
+    let body = trimmed.strip_prefix('|').unwrap_or(trimmed);
+    let body = body.strip_suffix('|').unwrap_or(body);
+    let cells: Vec<&str> = body.split('|').map(str::trim).collect();
+    if cells.is_empty() { None } else { Some(cells) }
+}
+
+/// 分隔行单元格：`:?-+:?`（对齐冒号可省略，横线至少一条）。
+fn is_delimiter_cell(cell: &str) -> bool {
+    let core = cell.strip_prefix(':').unwrap_or(cell);
+    let core = core.strip_suffix(':').unwrap_or(core);
+    !core.is_empty() && core.chars().all(|ch| ch == '-')
+}
+
+/// 有序列表标记：最多 9 位数字＋`.`／`)`＋一个空格；返回（含空格的标记，余下正文）。
+fn ordered_marker(trimmed: &str) -> Option<(String, &str)> {
+    let digits = trimmed.chars().take_while(|ch| ch.is_ascii_digit()).count();
+    if digits == 0 || digits > 9 {
+        return None;
+    }
+    let rest = &trimmed[digits..];
+    let sep = rest.chars().next()?;
+    if !matches!(sep, '.' | ')') {
+        return None;
+    }
+    let after = &rest[sep.len_utf8()..];
+    let body = after.strip_prefix(' ')?;
+    Some((format!("{}{sep} ", &trimmed[..digits]), body))
+}
+
+/// 表格行投影：按表头列数补齐／截断，单元格之间用 ` │ ` 分隔（与 Web 表格单元格同源）。
+fn table_row_line(kind: MdLineKind, cells: &[&str], columns: usize) -> MdLine {
+    let mut segs = Vec::new();
+    for index in 0..columns {
+        if index > 0 {
+            segs.push(MdSeg::plain(false, " │ "));
+        }
+        let cell = cells.get(index).copied().unwrap_or("");
+        segs.extend(split_inline_code(cell));
+    }
+    MdLine { kind, segs }
+}
+
+/// 把对话正文投影为行列表（FR-741 扩展集；空行产出空 Text 行保结构）。
 pub(crate) fn md_project(text: &str) -> Vec<MdLine> {
+    let source: Vec<&str> = text.lines().collect();
     let mut lines = Vec::new();
     let mut in_fence = false;
-    for raw in text.lines() {
+    let mut index = 0usize;
+    while index < source.len() {
+        let raw = source[index];
         if raw.trim_start().starts_with("```") {
             in_fence = !in_fence;
+            index += 1;
             continue;
         }
         if in_fence {
@@ -295,15 +391,48 @@ pub(crate) fn md_project(text: &str) -> Vec<MdLine> {
                 kind: MdLineKind::Code,
                 segs: vec![MdSeg::plain(true, raw)],
             });
+            index += 1;
             continue;
         }
         let trimmed = raw.trim_start();
+        let header = if index + 1 < source.len() {
+            split_table_row(raw)
+        } else {
+            None
+        };
+        let delimiter = if header.is_some() {
+            split_table_row(source[index + 1])
+        } else {
+            None
+        };
+        if let (Some(header), Some(delimiter)) = (header, delimiter)
+            && header.len() == delimiter.len()
+            && delimiter.iter().all(|cell| is_delimiter_cell(cell))
+        {
+            let columns = header.len();
+            lines.push(table_row_line(MdLineKind::TableHeader, &header, columns));
+            index += 2;
+            while index < source.len() {
+                let row_text = source[index];
+                let row_trimmed = row_text.trim_start();
+                if row_trimmed.starts_with("```") || !row_trimmed.starts_with('|') {
+                    break;
+                }
+                let Some(cells) = split_table_row(row_text) else {
+                    break;
+                };
+                lines.push(table_row_line(MdLineKind::TableRow, &cells, columns));
+                index += 1;
+            }
+            continue;
+        }
         let hashes = trimmed.chars().take_while(|c| *c == '#').count();
         if (1..=6).contains(&hashes) && trimmed[hashes..].starts_with(' ') {
             lines.push(MdLine {
                 kind: MdLineKind::Heading,
                 segs: split_inline_code(trimmed[hashes..].trim_start()),
             });
+            index += 1;
             continue;
         }
         if let Some(rest) = trimmed
@@ -314,12 +443,33 @@ pub(crate) fn md_project(text: &str) -> Vec<MdLine> {
                 kind: MdLineKind::Bullet,
                 segs: split_inline_code(rest),
             });
+            index += 1;
+            continue;
+        }
+        if let Some((marker, rest)) = ordered_marker(trimmed) {
+            let mut segs = vec![MdSeg::plain(false, marker)];
+            segs.extend(split_inline_code(rest));
+            lines.push(MdLine {
+                kind: MdLineKind::Ordered,
+                segs,
+            });
+            index += 1;
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix('>') {
+            let rest = rest.strip_prefix(' ').unwrap_or(rest);
+            lines.push(MdLine {
+                kind: MdLineKind::Quote,
+                segs: split_inline_code(rest),
+            });
+            index += 1;
             continue;
         }
         lines.push(MdLine {
             kind: MdLineKind::Text,
             segs: split_inline_code(raw),
         });
+        index += 1;
     }
     lines
 }
@@ -340,6 +490,13 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
                     .size(size),
             );
         }
+        if line.kind == MdLineKind::Quote {
+            spans.push(
+                span("│ ".to_string())
+                    .font(font_for(false, false))
+                    .size(size),
+            );
+        }
         if line.segs.is_empty() {
             spans.push(
                 span(" ".to_string())
@@ -350,6 +507,9 @@ pub(crate) fn md_elements(text: &str) -> Vec<Element<'static, Message>> {
         let mut links: Vec<String> = Vec::new();
         for seg in line.segs {
             let mut item = span(seg.text).font(font_for(false, seg.mono)).size(size);
+            if seg.strike {
+                item = item.strikethrough(true);
+            }
             if let Some(url) = seg.link {
                 links.push(url.clone());
                 item = item.link(url).underline(true);

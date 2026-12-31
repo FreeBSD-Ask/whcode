@@ -17,6 +17,7 @@ const state = {
 // WHCode 前端不使用 Canvas/WebGL（ADR-014/FR-618），运行时调用探测即创建 GPU 上下文，
 // 违反 NFR-212（默认不创建）。未来引入 Canvas 时按 gui-suspend §3.1 先探测后降级。
 import { SuspendMachine, State } from "./suspend.js";
+import { loadUiFontSize } from "./appearance.js";
 
 const el = (id) => document.getElementById(id);
 
@@ -1617,6 +1618,7 @@ function wireTabs() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  loadUiFontSize();
   const params = new URLSearchParams(window.location.search);
   state.session = params.get("session");
   // 标签导航（T198）：先接线，保证键盘可用性与首屏状态一致。

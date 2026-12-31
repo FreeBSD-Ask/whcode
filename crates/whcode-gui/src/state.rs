@@ -183,6 +183,8 @@ pub(crate) enum Message {
     SlashSkillPick(String),
     /// 提交一轮对话（Phase 2：后台线程执行 `run_turn_with_progress`，界面不冻结）。
     ChatSubmit,
+    /// 重试最近一条用户消息（z.M.076／FR-812：复用既有发送流程，不新起协议）。
+    ChatRetry,
     /// turn 完成（后台线程 → oneshot → `Task::stream` 送达；`turn_running` 解除）。
     ChatDone(Result<String, WhError>),
     /// 关闭当前错误横幅（z.M.079／FR-812；只记录指纹，不清除错误状态）。

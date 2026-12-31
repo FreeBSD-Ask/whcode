@@ -79,10 +79,10 @@
 |---|---|---|---|
 | A31-15 | `specs/001-whcode-harness/checklist.md`、`specs/004-*` | 77 处旧 `.github/scripts/*.py` 与 20 余处未落盘规划文档引用（多为历史任务记录） | 历史账本不回写；现行治理文档 `AGENTS.md` §3 命令已全 Rust 化，`python-inventory` 为 0 |
 | A31-16 | `Cargo.lock` | `cargo audit` 6 条 informational（5 条 unmaintained＋`lru 0.16.4` unsound，仅未启用 wgpu 可选链）；`cargo deny check` 四项 ok | ADR-148 已批准暂不替换并绑定复审触发；本批未改依赖决策 |
-| A31-17 | `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md` | 剩余 4 条：Check 517／518／555 与 ZC-023（到期 2027-06-30） | 本批实现 Check 555 的 ZCode 参照工装 `whcode-xtask reference-baseline`（元数据、7 组表面登记、commit 绑定与重采判定、单测 4 项）；**七组表面证据仍需真浏览器采集，Check 555／517／518／ZC-023 保持 `missing`，不伪造勾选** |
+| A31-17 | `specs/006-whcode-full-self-audit/inventory/sa013-missing-checks.md` | 剩余 4 条：Check 517／518／555 与 ZC-023（到期 2027-06-30） | 本批实现 Check 555 的 ZCode 参照工装 `whcode-xtask reference-baseline`（元数据、7 组表面登记、commit 绑定与重采判定、单测 4 项）；**七组表面证据仍需真浏览器采集，Check 555／517／518／ZC-023 保持 `missing`，不伪造勾选**。后续批次（2026-12-31）推进：z.M.087（markdown 扩展块＋Web 行内图片与画廊＋代码块高亮）、z.M.088（Web 设置页二级导航与搜索）、z.M.130（Web 外观偏好与 GUI 全局字号缩放）、z.M.076（GUI/Web 消息重试）、z.M.075（Web 回到底部按钮）；Check 517 的“全局字号渲染缩放”Web/GUI 侧基本收口，mermaid 与配额面板仍登记缺口 |
 | A31-18 | `local/` | 本机 `local/toolcache` 943 MiB、`local/dsh-src` 672 MiB、`local/zcode-src` 394 MiB 等未分类或考据数据 | 按 2026-12-31 决策保持原样，只报告不删；`clean --scope all` 仅清理可再生对象 |
-| A31-19 | `crates/whcode-app/src/workspace_auth.rs:259`、`clean.rs` `TEMP_PREFIXES` | 生产回退把授权清单写入 `TEMP/workspace-auth/<hash>.json`（无 `whcode-` 前缀，不在 `clean` 扫描范围）；历次测试在 TEMP 累积 271 个文件且目录 ACL 被剥离，导致一次 `for_connection_maps_memory_and_file_workspaces` 失败 | 本机已恢复 ACL 并清理旧残留；**建议后续批次**将 `workspace-auth` 纳入 `TEMP_PREFIXES` 或让生产回退使用 `WHCODE_CONFIG_DIR`／带前缀目录；本批未改生产权限口径 |
-| A31-20 | 系统 TEMP 共享目录（如 `whcode-llm-cancel`、`whcode-check-release-*`） | 全量实清记录 `artifacts/clean-run-20261230-183837-all-18328.json`：106 项 13.30 GiB，删除 63 项、失败 0、**阻塞 43 项**（均为 ACL 为空的旧临时目录）；`whcode-llm-cancel` ACL 被剥离曾致 5 条 serve 测试失败 | 按 `AGENTS.md` §7.2 登记“阻塞”并注明原因，不反复重试；本机恢复 ACL 后 `whcode-bin` 231/231 通过；**根因待查**（疑似系统安全软件或占用删除残余），后续如复现应按 ACL 探测前置化改进 `clean` |
+| A31-19 | `crates/whcode-app/src/workspace_auth.rs:259`、`clean.rs` `TEMP_PREFIXES` | 生产回退把授权清单写入 `TEMP/workspace-auth/<hash>.json`（无 `whcode-` 前缀，不在 `clean` 扫描范围）；历次测试在 TEMP 累积 271 个文件且目录 ACL 被剥离，导致一次 `for_connection_maps_memory_and_file_workspaces` 失败 | 本机已恢复 ACL 并清理旧残留；**后续批次已修复**：临时回退改写到 `TEMP/whcode-workspace-auth/`（`TEMP_AUTH_DIR` 常量，`whcode-` 前缀由 `clean --scope temp` 覆盖），`clean` 的 `TEMP_PREFIXES` 追加旧版 `workspace-auth` 兼容前缀回收历史残留；测试 `for_connection_maps_memory_and_file_workspaces` 断言前缀、`scan_temp_matches_legacy_and_prefixed_workspace_auth` 覆盖新旧目录与无关目录不误删；生产用户配置目录 `AUTH_DIR` 口径未变 |
+| A31-20 | 系统 TEMP 共享目录（如 `whcode-llm-cancel`、`whcode-check-release-*`） | 全量实清记录 `artifacts/clean-run-20261230-183837-all-18328.json`：106 项 13.30 GiB，删除 63 项、失败 0、**阻塞 43 项**（均为 ACL 为空的旧临时目录）；`whcode-llm-cancel` ACL 被剥离曾致 5 条 serve 测试失败 | 按 `AGENTS.md` §7.2 登记“阻塞”并注明原因，不反复重试；本机恢复 ACL 后 `whcode-bin` 231/231 通过。**根因归因（2026-12-31 复核）**：凭据夹具把 `token.json` 直接落在系统 TEMP 根上，`file_secret_write` 对父目录递归收紧 ACL，使 TEMP 及其历史临时目录权限异常；该夹具已在提交 `03946868` 改为独立子目录，根因已消除。`clean` 对 0 字节／不可读对象保留 blocked 分类，维持不重试口径 |
 
 ## 4. 缓存／构建／垃圾清理工程：目标、适用范围与验收标准
 
@@ -118,6 +118,7 @@
 - 清理实跑：`clean --scope all --apply --record` 回收 `target/` 55 项约 13.30 GiB 与 TEMP 8 项（证据 `artifacts/clean-run-20261230-183837-all-18328.json`，不入库）；TEMP 旧残留修复 ACL 后再次清理 110/110、阻塞 0（证据 `clean-run-20261230-193433-temp-33484.json`），余 2 项为生产 `whcode-llm-cancel` 与 `whcode-store` 共享测试根（预期保留）。
 - 工具链兼容：`setup-windows-llvm --print-env` rc=0，导出实际可用工具链 `stable-x86_64-pc-windows-gnullvm`。
 - 参照工装：`reference-baseline --check` rc=0（上游 commit 与 `82a618d4` 一致）；`--json` 产出七组 `unobserved` 元数据。
+- 后续批次（2026-12-31）：A31-19／A31-20 收口（`workspace_auth` 临时回退改为 `TEMP/whcode-workspace-auth`＋`clean` 兼容前缀 `workspace-auth`；凭据夹具 ACL 异常归因回填）与 z.M.087 markdown 扩展块（GUI／Web／TUI 有序列表、引用块、GFM 表格、删除线）；`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --skip extreme_scale`、`arch-check`、`ui-matrix check`、`counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004`、`docs-style`、`eol`、`frontend-budget`、`whcode4_parity` 全绿。
 
 ### 7.2 远端 CI
 

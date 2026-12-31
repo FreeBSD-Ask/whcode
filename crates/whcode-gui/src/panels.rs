@@ -694,7 +694,7 @@ pub(crate) fn git_panel(state: &State) -> Element<'_, Message> {
         )
         .on_input(Message::GitCommitInputChanged)
         .padding([SP_1, SP_2])
-        .size(FONT_XS),
+        .size(scaled_size(FONT_XS)),
     );
     if let Some(message) = state.git_commit_confirm.as_deref() {
         body = body.push(colored_line(

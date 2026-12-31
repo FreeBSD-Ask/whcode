@@ -16,8 +16,19 @@
 
 （`v0.1.2-pre.1` 之后的新增变更在此累积。）
 
+### 变更
+
+- **解除子代理个数限制（2026-12-31）**：按用户指令取消业务层固定上限（每 turn ≤2、累计 ≤16、
+  在途 ≤2、并发天花板 8）；递归深度仍为 1，看门狗、取消、失败传播、单写者与全局有界
+  执行器约束保留。`SubagentOrchestrator` 移除 `max_in_flight` 字段与 `MAX_IN_FLIGHT`／`MAX_TASKS`
+  常量；`SubagentRuntime` 不再解析 `WHCODE_SUBAGENT_MAX_IN_FLIGHT`，`max_in_flight()` 返回 0
+  表示无上限（GUI/TUI 徽标渲染为 “∞”）。
+
 ### 修复
 
+- **审计遗留收口（A31-19／A31-20，2026-12-31）**：
+  - 临时工作区授权清单目录由 `TEMP/workspace-auth/` 改为 `TEMP/whcode-workspace-auth/`（`TEMP_AUTH_DIR` 常量），落入 `clean --scope temp` 的 `whcode-` 前缀扫描；`TEMP_PREFIXES` 追加旧版 `workspace-auth` 兼容前缀以回收历史残留；`for_connection_maps_memory_and_file_workspaces` 断言前缀，新增 `scan_temp_matches_legacy_and_prefixed_workspace_auth` 覆盖新旧目录与无关目录不误删；
+  - A31-20 的 ACL 异常归因回填审计报告：凭据夹具直写系统 TEMP 触发 `file_secret_write` 递归收紧父目录 ACL，该夹具已于 `03946868` 改为独立子目录；`clean` 维持 blocked 分类不重试。
 - **全仓逐模块审计、CI 红灯修复与缓存／构建／清理治理（2026-12-31）**：
   - 修复 CI 基线红灯：`ADR-148` 补“已知限制与失效条件”节（4 条复审触发绑定命令＋判定规则），解除 `coherence --phase pre` 的 2 条未登记反例（`COH-A8-02`／`COH-M1-04`）；
   - 按 `AGENTS.md` §5.1 同步 3 个 VM action 至上游最新版本＋固定 SHA（`freebsd-vm v1.6.2`、`netbsd-vm v1.5.5`、`openbsd-vm v1.5.0`），`check-actions` 离线／在线门禁通过；
@@ -25,6 +36,21 @@
   - 缓存／构建／清理：`clean --record` 证据文件名加 scope＋pid 防同秒覆盖；`clean::dir_size` 改迭代栈且 `cache.rs` 复用同一实现；`setup-windows-llvm` 兼容同宿主同版本等价工具链并导出实际可用工具链名（本机 TUNA 镜像 404 场景）；`artifacts/whcode-deep-audit-2026-12-30.md` 删除尾部脚本残片；回填 `rust-toolchain.toml` 1.101.0 实测值；统一 `standards-baseline.md` 的 ISO/IEC 25051 版本与版本号；
   - 测试资源：`whcode-platform::testing` 与 `whcode_dev::testing` 新增线程局部清理簿与作用域守卫，`temp_dir_path`／`temp_file_path` 迁移约 149 处手写临时目录夹具，生产临时路径经编译核验保持不变；`whcode-store::test_util` 共享根改常驻 `OnceLock<TempDir>` 防跨线程误删；
   - 审计报告 `docs/analysis/audit-2026-12-31-comprehensive.md`；SA-013 的 Check 555 新落 `whcode-xtask reference-baseline` 参照工装（采集元数据、七组表面登记、上游 commit 绑定与重采判定），七组表面证据仍需真浏览器采集，相关 Check 保持 `missing` 不伪造勾选。
+
+### 变更
+
+- **markdown 渲染扩展块（z.M.087／FR-817，2026-12-31）**：
+  - GUI `md_project`／Web `markdown.js`／TUI `markdown::project` 同规则新增：有序列表（`1.`／`1)`）、引用块（`>`）、GFM 表格（表头＋分隔行＋数据行，列数按表头补齐／截断）、`~~删除线~~`（未闭合 `~~` 与单波浪线保持字面）；表格单元格与引用块内仍走行内码与 http(s) 链接规则；
+  - Web 表格输出 `table`／`thead`／`tbody`，引用块用 `blockquote`，删除线用 `<del>`，仍只用 `createElement`／`textContent`；GUI 删除线用 iced `Span::strikethrough`，TUI 用 `Modifier::CROSSED_OUT`；CSS 增表格／引用／删除线样式，前端预算仍达标；
+  - Web 图片画廊（z.M.136，2026-12-31）：`markdownNodes` 将 ≥2 张相邻图片块合并为 `.proj-md--gallery`（flex，惰性加载），单张仍输出 `.proj-md--image`；CSS 新增画廊布局；矩阵 z.M.136 Web 锚点更新（GUI 画廊未落）。
+  - GUI 消息重试（z.M.076，2026-12-31）：新增 `Message::ChatRetry`，从 `chat_history` 取最近一条用户消息文本重新提交（复用既有发送流程，失败无消息时显式反馈）；composer 行新增“重试”按钮（`on_press_maybe`，turn 运行中禁用）；矩阵 z.M.076 GUI 锚点更新（Web 重试已有，CUI/TUI 仍缺）。
+  - Web 回到底部按钮（z.M.075，2026-12-31）：`chat.html` 新增 `#scroll-bottom`，`chat.js` 在远离底部时显示并点击滚动到底部；CSS `.scroll-bottom`；矩阵 z.M.075 Web 锚点更新（虚拟化行测高缓存与 `loadOlder` 仍缺）。
+  - Web 表格工具条（z.M.087，2026-12-31）：`chat.js` 在投影渲染后幂等追加 `proj-md__table-toolbar`（复制为 Markdown／下载 CSV），`tableToMarkdown`／`tableToCsv` 生成；CSS 新增工具条样式；矩阵 z.M.087 Web 锚点更新（残余：GUI 应用内图片渲染、预览专用渲染器、图片画廊 z.M.136；mermaid 按 z.M.078／LIC-020）。
+  - Web 选区副会话入口（z.M.128，2026-12-31）：`chat.html` 新增 `#chat-side` 辅助对话按钮；`chat.js` 经 `/api/sessions/fork`（at_seq = projection.base().seq）创建子会话并在新标签打开；矩阵 z.M.128 Web 锚点更新（TUI/GUI 仍缺）。
+  - 审计遗留收口（A31-19／A31-20，2026-12-31）：`workspace_auth` 临时回退改为 `TEMP/whcode-workspace-auth`（`TEMP_AUTH_DIR`）并回收旧 `workspace-auth` 前缀；凭据夹具 ACL 异常归因回填（已于 `03946868` 修复）。
+  - Web 行内图片与代码块高亮（z.M.087，2026-12-31）：`markdown.js` 新增 `safeImageUrl`／`splitImages`（http(s)/data:image，惰性加载）与 `highlightCodeLine`（rust/js/python/bash/sql/toml/c 关键字/字符串/注释/数字，无第三方依赖）；围栏语言标签驱动高亮；CSS 新增图片与高亮样式；矩阵 z.M.087 Web 锚点更新。
+  - Web 设置页外观与导航（z.M.088／z.M.130，2026-12-31）：`settings.html` 新增 `#settings-nav` 二级导航 pills 与 `#settings-search` 过滤输入、`#s-appearance` 外观区块；`settings.js` 新增 `wireSettingsNav`／`wireAppearance`；新增 `appearance.js`（UI 字号 12—20 px 持久化与 `--text-*` 缩放）；`app.js`／`chat.js`／`settings.js` 启动时应用偏好；注册 `/appearance.js`；GUI 全局字号缩放收口（`panels.rs`／`side_pane.rs` 改 `scaled_size`）；矩阵 z.M.088／z.M.130 锚点更新。
+  - Web 消息重试（z.M.076，2026-12-31）：`chat.html` 新增 `#chat-retry` 重试按钮；`chat.js` 取最近一条 `user_input` 投影行文本重新提交；矩阵 z.M.076 Web 锚点更新（CUI/TUI/GUI 仍缺）。
 
 ## [0.1.2-pre.1] — 2026-12-30（全仓审计去 hack 与缓存／构建／清理治理预发布）
 

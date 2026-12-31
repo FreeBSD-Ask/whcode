@@ -21,6 +21,41 @@ import { markdownNodes } from "./markdown.js";
 const viewport = document.getElementById("conversation-viewport");
 const timeline = document.getElementById("chat-history");
 const form = document.getElementById("chat-form");
+const retryButton = document.getElementById("chat-retry");
+if (retryButton) {
+  retryButton.addEventListener("click", () => {
+    const lastUser = [...projection.rows].reverse().find((row) => row.kind === "user_input");
+    const text = lastUser && typeof lastUser.text === "string" ? lastUser.text.trim() : "";
+    if (!text) return;
+    const promptInput = document.getElementById("chat-prompt");
+    if (promptInput) promptInput.value = text;
+    form.requestSubmit();
+  });
+}
+const sideButton = document.getElementById("chat-side");
+if (sideButton) {
+  sideButton.addEventListener("click", async () => {
+    if (!session) return;
+    const base = projection.base();
+    const atSeq = base ? base.seq : 0;
+    try {
+      const response = await fetch("/api/sessions/fork", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ session, at_seq: atSeq, title: "辅助对话" }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        status.textContent = body.message ?? `HTTP ${response.status}`;
+        return;
+      }
+      const child = body.session && body.session.id ? body.session.id : body.session;
+      if (child) window.open(`/chat?session=${encodeURIComponent(child)}`, "_blank");
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+}
 const status = document.getElementById("chat-status");
 // 错误横幅（z.M.079／FR-812）：pane-local 关闭状态，不写库；指纹由 session、error code、
 // 时间与 message 组合，当前 pane 只保留最近 20 个 dismissed 指纹。
@@ -217,6 +252,14 @@ const LIVE_LIMIT = 20_000;
 const isNearBottom = () =>
   viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 48;
 
+const scrollBottomButton = document.getElementById("scroll-bottom");
+if (scrollBottomButton) {
+  scrollBottomButton.addEventListener("click", () => { viewport.scrollTop = viewport.scrollHeight; });
+  const syncScrollBottom = () => { scrollBottomButton.hidden = isNearBottom(); };
+  viewport.addEventListener("scroll", syncScrollBottom, { passive: true });
+  syncScrollBottom();
+}
+
 const resetLive = () => {
   live.textContent = "";
   live.hidden = true;
@@ -241,6 +284,64 @@ let projectionReady = false;
 const projectionRoot = document.getElementById("chat-projection");
 const projectionNote = document.getElementById("chat-projection-note");
 const rail = document.getElementById("chat-rail");
+
+// z.M.087 残余／Check 518：表格工具条（复制为 Markdown／下载 CSV）。
+// 只在投影渲染后幂等追加，不修改 markdown.js 的纯投影职责（markdown.js 禁止交互）。
+const tableToMarkdown = (table) => {
+  const rows = [];
+  for (const tr of table.querySelectorAll("tr")) {
+    const cells = Array.from(tr.querySelectorAll("th, td")).map((cell) => (cell.textContent || "").trim());
+    rows.push(`| ${cells.join(" | ")} |`);
+  }
+  return rows.join("\n");
+};
+
+const tableToCsv = (table) => {
+  const rows = [];
+  for (const tr of table.querySelectorAll("tr")) {
+    const cells = Array.from(tr.querySelectorAll("th, td")).map((cell) => {
+      const value = (cell.textContent || "").trim().replace(/"/g, '""');
+      return `"${value}"`;
+    });
+    rows.push(cells.join(","));
+  }
+  return rows.join("\n");
+};
+
+const decorateTables = () => {
+  if (!projectionRoot) return;
+  for (const table of projectionRoot.querySelectorAll(".proj-md--table")) {
+    if (table.dataset.decorated === "1") continue;
+    table.dataset.decorated = "1";
+    const toolbar = document.createElement("div");
+    toolbar.className = "proj-md__table-toolbar";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.textContent = "复制";
+    copyBtn.addEventListener("click", () => {
+      const md = tableToMarkdown(table);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).catch(() => {});
+      }
+    });
+    const downloadBtn = document.createElement("button");
+    downloadBtn.type = "button";
+    downloadBtn.textContent = "下载 CSV";
+    downloadBtn.addEventListener("click", () => {
+      const csv = tableToCsv(table);
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "table.csv";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    });
+    toolbar.appendChild(copyBtn);
+    toolbar.appendChild(downloadBtn);
+    table.parentNode.insertBefore(toolbar, table);
+  }
+};
 
 // 服务端直出的只读历史（`[data-role=entry]`）在投影接管后让位，避免重复渲染；
 // 投影为空时不清理——保留服务端内容（正确的空 vs 读取缺失由服务端显式区分）。
@@ -857,6 +958,7 @@ const renderProjection = () => {
   if (follow) viewport.scrollTop = viewport.scrollHeight;
   renderRail();
   syncPromptPlaceholder();
+  decorateTables();
 };
 
 // 投影帧应用：applied→重渲染；gap／epoch／无 base→请求重同步；schema 失配显式报错

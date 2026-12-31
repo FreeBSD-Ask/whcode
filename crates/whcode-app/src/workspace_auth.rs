@@ -21,6 +21,9 @@ use whcode_domain::{ErrorCode, WhError};
 
 /// 授权清单目录名（用户配置目录下，每工作区一个文件）。
 pub const AUTH_DIR: &str = "workspace-auth";
+/// 系统临时目录下的清单目录名（仅测试与一次性会话）：带 `whcode-` 前缀，
+/// 由 `whcode-xtask clean --scope temp` 随测试残留一并回收（A31-19）。
+pub const TEMP_AUTH_DIR: &str = "whcode-workspace-auth";
 /// 当前清单格式版本。
 pub const AUTH_FILE_VERSION: u32 = 1;
 /// 清单文件字节上限（用户级文件也可能被破坏）。
@@ -242,6 +245,8 @@ impl WorkspaceAuthStore {
 ///
 /// 工作区位于系统临时目录时（测试夹具、一次性会话），清单放在临时目录下：
 /// 既不污染用户配置，也让并行测试各自独立（同一文件上的读改写会互相覆盖）。
+/// 该目录名为 [`TEMP_AUTH_DIR`]（`whcode-` 前缀），以便 `whcode-xtask clean --scope temp`
+/// 随测试残留一并回收；旧版本遗留的 `workspace-auth` 目录由 clean 的兼容前缀扫描。
 /// 两种位置都在工作区之外，仓库内容无法提供清单（ADR-135）。
 ///
 /// # Errors
@@ -259,7 +264,7 @@ fn default_store_path(workspace_canonical: &Path) -> Result<PathBuf, WhError> {
     let temp = std::env::temp_dir();
     let temp_canonical = temp.canonicalize().unwrap_or(temp);
     if workspace_canonical.starts_with(&temp_canonical) {
-        return Ok(temp_canonical.join(AUTH_DIR).join(name));
+        return Ok(temp_canonical.join(TEMP_AUTH_DIR).join(name));
     }
     whcode_platform::paths::user_config_dir()
         .map(|dir| dir.join(AUTH_DIR).join(name))
@@ -569,6 +574,18 @@ mod tests {
             !path.starts_with(&root),
             "清单不得落在工作区内（仓库不能给自己授权）"
         );
+        let parent = path.parent().expect("清单应有父目录");
+        assert_eq!(
+            parent.file_name().and_then(|name| name.to_str()),
+            Some(TEMP_AUTH_DIR),
+            "临时工作区的清单目录必须带 whcode- 前缀（clean 可回收）"
+        );
+        assert!(
+            parent
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("whcode-")),
+            "临时目录名以 whcode- 开头"
+        );
         store
             .update(|auth| {
                 auth.approval_rules
@@ -579,6 +596,7 @@ mod tests {
         drop(file);
         drop(memory);
         let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(path.parent().unwrap_or(&root));
         let _ = std::fs::remove_dir_all(&root);
     }
 

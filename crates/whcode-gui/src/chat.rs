@@ -743,6 +743,10 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
     .on_press_maybe((!state.turn_running && state.llm.is_some()).then_some(Message::ChatSubmit))
     .padding([SP_1_5, SP_3])
     .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
+    let retry = button(rich_line("重试", false, FONT_BASE))
+        .on_press_maybe((!state.turn_running && state.llm.is_some()).then_some(Message::ChatRetry))
+        .padding([SP_1_5, SP_3])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
     let cancel = button(rich_line(
         state.texts.resolve("gui.chat.cancel"),
         false,
@@ -1375,7 +1379,11 @@ pub(crate) fn chat_panel(state: &State) -> Element<'_, Message> {
         // 第一行：输入框 + 发送（发送在输入框右端，whcode 形态）。
         row(mirrored_order(
             rtl,
-            vec![container(input).width(Length::Fill).into(), send.into()],
+            vec![
+                container(input).width(Length::Fill).into(),
+                send.into(),
+                retry.into(),
+            ],
         ))
         .spacing(SPF_2)
         .align_y(iced::Alignment::Center),

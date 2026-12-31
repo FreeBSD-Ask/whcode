@@ -8,6 +8,8 @@
 
 const el = (id) => document.getElementById(id);
 
+import { applyUiFontSize, loadUiFontSize } from "./appearance.js";
+
 // 文本层（FR-615）：服务端 /api/i18n 下发 zh-CN／en 词条；缺键回落到内置默认文本。
 let texts = {};
 
@@ -734,8 +736,60 @@ async function refresh() {
   }
 }
 
+/** 设置页导航与搜索（z.M.088）：按查询词大小写不敏感过滤区块，隐藏不匹配的区块与导航项。 */
+function wireSettingsNav() {
+  const search = el("settings-search");
+  const nav = el("settings-nav");
+  if (!search || !nav) return;
+  const links = Array.from(nav.querySelectorAll(".settings-nav__link"));
+  const sections = links
+    .map((link) => {
+      const id = (link.getAttribute("href") || "").replace(/^#/, "");
+      return { link, section: document.getElementById(id) };
+    })
+    .filter((item) => item.section);
+  const applyFilter = () => {
+    const query = search.value.trim().toLowerCase();
+    for (const item of sections) {
+      const heading = item.section.querySelector(".section-title");
+      const haystack = (heading?.textContent || item.link.textContent || "").toLowerCase();
+      const visible = !query || haystack.includes(query);
+      item.section.hidden = !visible;
+      item.link.classList.toggle("is-hidden", !visible);
+    }
+  };
+  search.addEventListener("input", applyFilter);
+}
+
+/** 外观：UI 字号（z.M.130／Check 517）持久化并应用，不改变根 html 字号。 */
+function wireAppearance() {
+  const input = el("ui-font-size");
+  if (!input) return;
+  const apply = () => {
+    const n = Number(input.value);
+    const size = applyUiFontSize(n);
+    input.value = String(size);
+  };
+  try {
+    const stored = Number(localStorage.getItem("whcode-ui-font-size"));
+    if (Number.isFinite(stored)) {
+      input.value = String(Math.min(20, Math.max(12, stored)));
+    }
+  } catch (_) {}
+  input.addEventListener("change", apply);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      apply();
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   wireTheme();
+  loadUiFontSize();
+  wireSettingsNav();
+  wireAppearance();
   // 先取文本层再取状态：错误与状态文案按服务端解析的语言呈现；
   // 文本层失败不阻塞界面（内置默认文本可见）。
   loadLocale()

@@ -17,6 +17,7 @@
        dock 在视口内 sticky；视口外保留 16px 底部留白。 -->
   <main id="chat-main" class="conversation" data-conversation-layout>
     <div class="conversation__viewport" id="conversation-viewport">
+      <button id="scroll-bottom" class="scroll-bottom" type="button" hidden data-i18n="web.chat.scroll_bottom">回到底部</button>
       <div class="conversation__timeline" id="chat-history">
         <!-- 错误横幅（z.M.079／FR-812）：pane-local 关闭；关闭只记录指纹，不清除错误状态。 -->
         <div id="chat-error-banner" class="error-banner" role="alert" hidden>
@@ -95,6 +96,8 @@
             <button id="chat-yolo-cancel" type="button" data-i18n="gui.yolo.cancel">取消</button>
           </span>
           <button type="submit">发送</button>
+          <button id="chat-retry" type="button" data-i18n="web.chat.retry">重试</button>
+          <button id="chat-side" type="button" data-i18n="web.chat.side">辅助对话</button>
           <output id="chat-status" role="status"></output>
           <ul id="chat-attachment-list" class="rows" aria-live="polite"></ul>
         </form>
