@@ -18,6 +18,13 @@
 
 ### 变更
 
+- **CI 宿主机升级至 Ubuntu 26.04（2027-01-01）**：四个工作流中的 `ubuntu-latest` 全部改为显式
+  `ubuntu-26.04`（`platform-verification.yml` 的 `triage`／`docs-gates`／平台矩阵三台 VM 宿主／
+  `supply-chain`，`platform-verification-scheduled.yml` 的 `netbsd`／`action-audit`／`code-scanning`，
+  `build-release.yml` 的 `package-freebsd`，`a2-diagnosis.yml` 的 `freebsd-a2-diag`），
+  避免 `-latest` 映射随 GitHub 默认镜像漂移；ADR-083 正文中的 `ubuntu-latest` 为当时决策的历史记录，
+  保持原样。全部 19 个 job 的 `timeout-minutes` 核对无缺失（既有设置保持不变）；
+  `whcode-xtask workflows` 门禁新增校验：每个 job 必须声明正整数 `timeout-minutes`，缺失或非正数即失败，并补 `missing_timeout_fails`／`non_positive_timeout_fails` 单元测试。
 - **解除子代理个数限制（2026-12-31）**：按用户指令取消业务层固定上限（每 turn ≤2、累计 ≤16、
   在途 ≤2、并发天花板 8）；递归深度仍为 1，看门狗、取消、失败传播、单写者与全局有界
   执行器约束保留。`SubagentOrchestrator` 移除 `max_in_flight` 字段与 `MAX_IN_FLIGHT`／`MAX_TASKS`

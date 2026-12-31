@@ -55,7 +55,7 @@ jobs:
   # 40 分钟以上且与验收无关。改由每周 schedule 与手动 dispatch（netbsd=true）覆盖。
   netbsd:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.netbsd)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -635,7 +635,7 @@ jobs:
   # ---------------- action 版本联网审计（仅 schedule） ----------------
   action-audit:
     if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -656,7 +656,7 @@ jobs:
   # 只能读到上一轮分析（刚修复、尚未重分析的告警仍为 open），会把修复误判为失败。
   code-scanning:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
