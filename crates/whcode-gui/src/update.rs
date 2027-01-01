@@ -375,7 +375,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             state.git_open = !state.git_open;
             if state.git_open && state.workspace_status.is_none() {
                 // 首次打开若无快照，显式读一次（与顶栏刷新同源）。
-                let _ = update(state, Message::WorkspaceStatusRefresh);
+                let _task = update(state, Message::WorkspaceStatusRefresh);
             }
             return Task::none();
         }
@@ -562,7 +562,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                     state.git_write_status =
                         Some(state.texts.resolve("gui.git.stage_done").to_string());
                     // 暂存与取消暂存都会改变索引侧计数，统一刷新一次。
-                    let _ = update(state, Message::WorkspaceStatusRefresh);
+                    let _task = update(state, Message::WorkspaceStatusRefresh);
                 }
                 Err(error) => {
                     state.git_write_status = Some(
@@ -615,7 +615,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                             .texts
                             .resolve_fmt("gui.git.commit_done", &[("message", &outcome.message)]),
                     );
-                    let _ = update(state, Message::WorkspaceStatusRefresh);
+                    let _task = update(state, Message::WorkspaceStatusRefresh);
                 }
                 Err(error) => {
                     state.git_write_status = Some(
@@ -1100,7 +1100,7 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
             // 面板打开时只接受 `s`（关闭）与 Esc（关闭）；其余键不穿透到视图切换。
             if state.panels_open {
                 if key == 's' {
-                    let _ = update(state, Message::TogglePanels);
+                    let _task = update(state, Message::TogglePanels);
                 }
                 return Task::none();
             }
@@ -1117,34 +1117,34 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                         (key.to_digit(10).unwrap_or(1) as usize).saturating_sub(1)
                     };
                     if let Some(view) = ViewId::ALL.get(index).copied() {
-                        let _ = update(state, Message::SelectView(view));
+                        let _task = update(state, Message::SelectView(view));
                     }
                     return Task::none();
                 }
                 'j' => {
-                    let _ = update(state, Message::NextSession);
+                    let _task = update(state, Message::NextSession);
                     return Task::none();
                 }
                 'k' => {
-                    let _ = update(state, Message::PrevSession);
+                    let _task = update(state, Message::PrevSession);
                     return Task::none();
                 }
                 'r' => {
-                    let _ = update(state, Message::Refresh);
+                    let _task = update(state, Message::Refresh);
                     return Task::none();
                 }
                 't' => {
-                    let _ = update(state, Message::CycleTheme);
+                    let _task = update(state, Message::CycleTheme);
                     return Task::none();
                 }
                 's' => {
-                    let _ = update(state, Message::TogglePanels);
+                    let _task = update(state, Message::TogglePanels);
                     return Task::none();
                 }
                 // ADR-091／FR-799 读面详情键位（按视图门控，避开全局键位）。
                 'e' if state.view == ViewId::Events => {
                     let index = state.event_selected.unwrap_or(0);
-                    let _ = update(state, Message::EventDetail(index));
+                    let _task = update(state, Message::EventDetail(index));
                     return Task::none();
                 }
                 'q' => return iced::exit(),
@@ -1685,6 +1685,15 @@ pub(crate) fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.refresh_capabilities();
                 state.refresh_automation();
             }
+            return Task::none();
+        }
+        // 设置页二级导航与搜索（z.M.088）：只改本地界面状态，不触库、不重绘数据。
+        Message::SettingsSectionPick(section) => {
+            state.settings_section = section;
+            return Task::none();
+        }
+        Message::SettingsFilterChanged(text) => {
+            state.settings_filter = text;
             return Task::none();
         }
         Message::RevokeRule(tool) => {

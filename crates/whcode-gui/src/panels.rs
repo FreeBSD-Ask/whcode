@@ -6,7 +6,7 @@ use iced::widget::{button, column, container, mouse_area, pick_list, row, scroll
 use iced::{Background, Element, Length, Padding};
 use whcode_app::diff_fold::{DiffRenderRow, fold_diff_lines};
 use whcode_app::view_source::ViewId;
-use whcode_domain::i18n::is_rtl_locale;
+use whcode_domain::i18n::{I18n, is_rtl_locale};
 
 /// diff 渲染行上限（与数据面 `MAX_CONVERGE_DIFFERENCES=200` 同口径；此处截断只作防御）。
 pub(crate) const MAX_RENDERED_DIFF_ROWS: usize = 200;
@@ -1341,6 +1341,99 @@ pub(crate) fn short_path(path: &str) -> String {
     }
 }
 
+/// 设置分区搜索匹配（z.M.088／FR-816）：按本地化区块标题做大小写不敏感子串匹配；
+/// 空查询不匹配任何分区（调用方以 [`settings_section_visible`] 决定可见性）。
+pub(crate) fn settings_section_matches(
+    section: SettingsSection,
+    query: &str,
+    texts: &I18n,
+) -> bool {
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return false;
+    }
+    texts
+        .resolve(section.heading_key())
+        .to_lowercase()
+        .contains(&needle)
+}
+
+/// 设置分区可见性（z.M.088）：查询非空时按标题匹配（全局搜索，覆盖当前导航选择）；
+/// 查询为空时按二级导航选择（`None` = 全部）。
+pub(crate) fn settings_section_visible(state: &State, section: SettingsSection) -> bool {
+    if state.settings_filter.trim().is_empty() {
+        return state.settings_section.is_none() || state.settings_section == Some(section);
+    }
+    settings_section_matches(section, &state.settings_filter, &state.texts)
+}
+
+/// 设置页二级导航与搜索（z.M.088）：药丸选择分区（全部 + 各分区标题），搜索框按标题过滤。
+fn settings_nav(state: &State) -> Element<'_, Message> {
+    let theme = state.theme;
+    let search = text_input(
+        state.texts.resolve("gui.settings.search"),
+        state.settings_filter.as_str(),
+    )
+    .on_input(Message::SettingsFilterChanged)
+    .padding([SP_1_5, SP_2])
+    .width(Length::Fixed(240.0))
+    .style(move |_theme, status| field_style(theme, status));
+    let searching = !state.settings_filter.trim().is_empty();
+    let mut pills: Vec<Element<'_, Message>> = Vec::new();
+    let all_selected = state.settings_section.is_none() && !searching;
+    pills.push(
+        button(rich_line(
+            state.texts.resolve("gui.settings.all"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::SettingsSectionPick(None))
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| {
+            control_button_style(
+                theme,
+                if all_selected {
+                    Emphasis::Secondary
+                } else {
+                    Emphasis::Ghost
+                },
+                status,
+            )
+        })
+        .into(),
+    );
+    for section in SettingsSection::ALL {
+        if searching && !settings_section_matches(section, &state.settings_filter, &state.texts) {
+            continue;
+        }
+        let selected = state.settings_section == Some(section);
+        pills.push(
+            button(rich_line(
+                state.texts.resolve(section.heading_key()),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::SettingsSectionPick(Some(section)))
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| {
+                control_button_style(
+                    theme,
+                    if selected {
+                        Emphasis::Secondary
+                    } else {
+                        Emphasis::Ghost
+                    },
+                    status,
+                )
+            })
+            .into(),
+        );
+    }
+    column![search, row(pills).spacing(SPF_1).wrap()]
+        .spacing(SPF_1)
+        .into()
+}
+
 /// 高级面板（T258／FR-749／750／751）：四段只读信息 + 规则撤销。
 ///
 /// 帧路径只消费 [`PanelsSnapshot`]（准备阶段生成）；不查询、不序列化、不 spawn。
@@ -1369,143 +1462,31 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
         body = body.push(rich_line(status, false, FONT_CAPTION));
     }
 
-    // 外观（T445／FR-816）：六套主题直接可选，改动立即持久化；恢复默认可撤销。
-    body = body.push(heading("gui.settings.appearance"));
-    let mut themes: Vec<Element<'_, Message>> = Vec::new();
+    // 二级导航与设置搜索（z.M.088）：分区选择与标题过滤只改本地界面状态。
+    body = body.push(settings_nav(state));
+
     let theme = state.theme;
-    for candidate in [
-        GuiTheme::WhcodeNight,
-        GuiTheme::WhcodeDay,
-        GuiTheme::AmoledNight,
-        GuiTheme::TerminalGreen,
-        GuiTheme::EinkDay,
-        GuiTheme::EinkNight,
-    ] {
-        let selected = candidate == state.theme;
-        themes.push(
-            button(rich_line(candidate.name(), false, FONT_XS))
-                .on_press(Message::ThemeSet(candidate))
-                .padding([SP_1, SP_2])
-                .style(move |_theme, status| {
-                    control_button_style(
-                        theme,
-                        if selected {
-                            Emphasis::Secondary
-                        } else {
-                            Emphasis::Ghost
-                        },
-                        status,
-                    )
-                })
-                .into(),
-        );
-    }
-    themes.push(
-        button(rich_line(
-            state.texts.resolve("gui.settings.reset"),
-            false,
-            FONT_XS,
-        ))
-        .on_press(Message::SettingsReset)
-        .padding([SP_1, SP_2])
-        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
-        .into(),
-    );
-    body = body.push(row(themes).spacing(SPF_1).wrap());
-    if let Some(status) = state.settings_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-
-    // 字号（T445／FR-816）：减／增按钮（步长 10，夹在 80..=160）与恢复默认，改动经
-    // 与主题相同的保存路径落盘。当前为“部分应用”：百分比即时作用到本段预览行，
-    // 全局字体缩放需改造全部字号常量，另行推进（注释与报告如实标注，不伪造）。
-    body = body.push(heading("gui.settings.font_scale.title"));
-    let scale = state.font_scale;
-    let font_scale_control = |label: &str, message: Message, emphasis: Emphasis| {
-        button(rich_line(label, false, FONT_XS))
-            .on_press(message)
-            .padding([SP_1, SP_2])
-            .style(move |_theme, status| control_button_style(theme, emphasis, status))
-    };
-    let decrease = font_scale_control(
-        state.texts.resolve("gui.settings.font_scale.decrease"),
-        Message::FontScaleDecrease,
-        Emphasis::Ghost,
-    );
-    let increase = font_scale_control(
-        state.texts.resolve("gui.settings.font_scale.increase"),
-        Message::FontScaleIncrease,
-        Emphasis::Ghost,
-    );
-    let reset = font_scale_control(
-        state.texts.resolve("gui.settings.font_scale.reset"),
-        Message::FontScaleReset,
-        Emphasis::Ghost,
-    );
-    let percent = state.texts.resolve_fmt(
-        "gui.settings.font_scale.value",
-        &[("percent", &scale.to_string())],
-    );
-    let preview = colored_line(
-        &percent,
-        false,
-        scaled_font(FONT_SM, scale),
-        control_colors(state.theme).text,
-    );
-    let controls: Vec<Element<'_, Message>> =
-        vec![decrease.into(), increase.into(), reset.into(), preview];
-    body = body.push(
-        row(controls)
-            .spacing(SPF_1)
-            .align_y(iced::Alignment::Center),
-    );
-
-    // 供应商（T445；z.M.089 两栏布局）：左剖面列表、右模型目录（label + id · 能力徽标）；
-    // 选中剖面只切换右侧目录（不改 composer 剖面）；空目录显式。
-    body = body.push(heading("gui.settings.providers"));
-    let refresh_models = button(rich_line(
-        state.texts.resolve("gui.settings.models_refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::ShowModels)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_models);
-    if let Some(status) = state.model_status.as_deref() {
-        body = body.push(rich_line(status, false, FONT_SM));
-    }
-    let profiles = state.chat_catalogue_profiles();
-    if profiles.is_empty() {
-        body = body.push(rich_line(
-            state.texts.resolve("gui.settings.providers.empty"),
-            false,
-            FONT_CAPTION,
-        ));
-    } else {
-        let selected = state
-            .settings_provider
-            .as_deref()
-            .filter(|name| profiles.iter().any(|profile| profile.name == *name))
-            .map(str::to_string)
-            .unwrap_or_else(|| profiles[0].name.clone());
-        let mut left: Vec<Element<'_, Message>> = Vec::new();
-        for profile in profiles {
-            let active = profile.name == selected;
-            left.push(
-                button(rich_line(&profile.name, active, FONT_SM))
-                    .on_press(Message::SettingsProviderPick(profile.name.clone()))
-                    .width(Length::Fill)
+    if settings_section_visible(state, SettingsSection::Appearance) {
+        // 外观（T445／FR-816）：六套主题直接可选，改动立即持久化；恢复默认可撤销。
+        body = body.push(heading("gui.settings.appearance"));
+        let mut themes: Vec<Element<'_, Message>> = Vec::new();
+        for candidate in [
+            GuiTheme::WhcodeNight,
+            GuiTheme::WhcodeDay,
+            GuiTheme::AmoledNight,
+            GuiTheme::TerminalGreen,
+            GuiTheme::EinkDay,
+            GuiTheme::EinkNight,
+        ] {
+            let selected = candidate == state.theme;
+            themes.push(
+                button(rich_line(candidate.name(), false, FONT_XS))
+                    .on_press(Message::ThemeSet(candidate))
                     .padding([SP_1, SP_2])
                     .style(move |_theme, status| {
                         control_button_style(
                             theme,
-                            if active {
+                            if selected {
                                 Emphasis::Secondary
                             } else {
                                 Emphasis::Ghost
@@ -1516,125 +1497,807 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
                     .into(),
             );
         }
-        let left_col: Element<'_, Message> = container(column(left).spacing(SPF_0_5))
-            .width(Length::Fixed(180.0))
-            .into();
-        let mut right: Vec<Element<'_, Message>> = Vec::new();
-        if let Some(profile) = profiles.iter().find(|profile| profile.name == selected) {
-            if profile.models.is_empty() {
-                right.push(empty());
-            } else {
-                for model in profile.models.iter().take(32) {
-                    right.push(rich_line(&model.label, true, FONT_SM));
-                    let caps = model.capabilities.join(" · ");
-                    let meta = if caps.is_empty() {
-                        model.id.clone()
+        themes.push(
+            button(rich_line(
+                state.texts.resolve("gui.settings.reset"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::SettingsReset)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status))
+            .into(),
+        );
+        body = body.push(row(themes).spacing(SPF_1).wrap());
+        if let Some(status) = state.settings_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+
+        // 字号（T445／FR-816）：减／增按钮（步长 10，夹在 80..=160）与恢复默认，改动经
+        // 与主题相同的保存路径落盘。当前为“部分应用”：百分比即时作用到本段预览行，
+        // 全局字体缩放需改造全部字号常量，另行推进（注释与报告如实标注，不伪造）。
+        body = body.push(heading("gui.settings.font_scale.title"));
+        let scale = state.font_scale;
+        let font_scale_control = |label: &str, message: Message, emphasis: Emphasis| {
+            button(rich_line(label, false, FONT_XS))
+                .on_press(message)
+                .padding([SP_1, SP_2])
+                .style(move |_theme, status| control_button_style(theme, emphasis, status))
+        };
+        let decrease = font_scale_control(
+            state.texts.resolve("gui.settings.font_scale.decrease"),
+            Message::FontScaleDecrease,
+            Emphasis::Ghost,
+        );
+        let increase = font_scale_control(
+            state.texts.resolve("gui.settings.font_scale.increase"),
+            Message::FontScaleIncrease,
+            Emphasis::Ghost,
+        );
+        let reset = font_scale_control(
+            state.texts.resolve("gui.settings.font_scale.reset"),
+            Message::FontScaleReset,
+            Emphasis::Ghost,
+        );
+        let percent = state.texts.resolve_fmt(
+            "gui.settings.font_scale.value",
+            &[("percent", &scale.to_string())],
+        );
+        let preview = colored_line(
+            &percent,
+            false,
+            scaled_font(FONT_SM, scale),
+            control_colors(state.theme).text,
+        );
+        let controls: Vec<Element<'_, Message>> =
+            vec![decrease.into(), increase.into(), reset.into(), preview];
+        body = body.push(
+            row(controls)
+                .spacing(SPF_1)
+                .align_y(iced::Alignment::Center),
+        );
+    }
+
+    if settings_section_visible(state, SettingsSection::Providers) {
+        // 供应商（T445；z.M.089 两栏布局）：左剖面列表、右模型目录（label + id · 能力徽标）；
+        // 选中剖面只切换右侧目录（不改 composer 剖面）；空目录显式。
+        body = body.push(heading("gui.settings.providers"));
+        let refresh_models = button(rich_line(
+            state.texts.resolve("gui.settings.models_refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::ShowModels)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_models);
+        if let Some(status) = state.model_status.as_deref() {
+            body = body.push(rich_line(status, false, FONT_SM));
+        }
+        let profiles = state.chat_catalogue_profiles();
+        if profiles.is_empty() {
+            body = body.push(rich_line(
+                state.texts.resolve("gui.settings.providers.empty"),
+                false,
+                FONT_CAPTION,
+            ));
+        } else {
+            let selected = state
+                .settings_provider
+                .as_deref()
+                .filter(|name| profiles.iter().any(|profile| profile.name == *name))
+                .map(str::to_string)
+                .unwrap_or_else(|| profiles[0].name.clone());
+            let mut left: Vec<Element<'_, Message>> = Vec::new();
+            for profile in profiles {
+                let active = profile.name == selected;
+                left.push(
+                    button(rich_line(&profile.name, active, FONT_SM))
+                        .on_press(Message::SettingsProviderPick(profile.name.clone()))
+                        .width(Length::Fill)
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(
+                                theme,
+                                if active {
+                                    Emphasis::Secondary
+                                } else {
+                                    Emphasis::Ghost
+                                },
+                                status,
+                            )
+                        })
+                        .into(),
+                );
+            }
+            let left_col: Element<'_, Message> = container(column(left).spacing(SPF_0_5))
+                .width(Length::Fixed(180.0))
+                .into();
+            let mut right: Vec<Element<'_, Message>> = Vec::new();
+            if let Some(profile) = profiles.iter().find(|profile| profile.name == selected) {
+                if profile.models.is_empty() {
+                    right.push(empty());
+                } else {
+                    for model in profile.models.iter().take(32) {
+                        right.push(rich_line(&model.label, true, FONT_SM));
+                        let caps = model.capabilities.join(" · ");
+                        let meta = if caps.is_empty() {
+                            model.id.clone()
+                        } else {
+                            format!("{} · {caps}", model.id)
+                        };
+                        right.push(colored_line(
+                            &meta,
+                            false,
+                            FONT_XS,
+                            control_colors(theme).subtle,
+                        ));
+                    }
+                }
+            }
+            let right_col: Element<'_, Message> = container(column(right).spacing(SPF_0_5))
+                .width(Length::Fill)
+                .into();
+            body = body.push(row(vec![left_col, right_col]).spacing(SPF_2));
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Fonts) {
+        // 字体（T445）：内置字体安装状态；只读查询，不触发安装。
+        body = body.push(heading("gui.settings.fonts"));
+        let refresh_fonts = button(rich_line(
+            state.texts.resolve("gui.settings.fonts_refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::FontsRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_fonts);
+        if let Some(status) = state.fonts_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.fonts.as_deref() {
+            Some(rows) if !rows.is_empty() => {
+                let complete = rows.iter().filter(|row| row.complete).count();
+                body = body.push(rich_line(
+                    &state.texts.resolve_fmt(
+                        "gui.settings.fonts_summary",
+                        &[
+                            ("complete", &complete.to_string()),
+                            ("total", &rows.len().to_string()),
+                        ],
+                    ),
+                    false,
+                    FONT_SM,
+                ));
+                for row in rows.iter().take(8) {
+                    let state_label = if row.complete {
+                        state.texts.resolve("gui.settings.font_ok")
                     } else {
-                        format!("{} · {caps}", model.id)
+                        state.texts.resolve("gui.settings.font_missing")
                     };
-                    right.push(colored_line(
-                        &meta,
+                    body = body.push(rich_line(
+                        &format!("{} · {}", row.family, state_label),
                         false,
                         FONT_XS,
-                        control_colors(theme).subtle,
+                    ));
+                }
+            }
+            Some(_) | None => body = body.push(empty()),
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Hooks) {
+        // Hook（T445／FR-816；“插件／Hook 设置面”登记缺口；T449／FR-820 信任审批）。只读列出
+        // 工作区 Hook 与信任态；每行给“信任/撤销”按钮，经由 `HooksSource` 写路径持久化并审计，
+        // 不执行 Hook、不注入正文。
+        body = body.push(heading("gui.settings.hooks.title"));
+        let refresh_hooks = button(rich_line(
+            state.texts.resolve("gui.settings.hooks.refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::HooksRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_hooks);
+        if let Some(status) = state.hooks_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.hooks.as_deref() {
+            Some(rows) if !rows.is_empty() => {
+                for row in rows.iter().take(MAX_HOOK_ROWS) {
+                    let trust = if row.trusted {
+                        state.texts.resolve("gui.settings.hooks.trusted")
+                    } else {
+                        state.texts.resolve("gui.settings.hooks.pending")
+                    };
+                    // 已信任给“撤销”，待审批给“信任”；变更经 HooksSource 写路径，不在本地伪造。
+                    let (action_label, action_msg) = if row.trusted {
+                        (
+                            state.texts.resolve("gui.settings.hooks.revoke"),
+                            Message::HookRevoke(row.id.clone()),
+                        )
+                    } else {
+                        (
+                            state.texts.resolve("gui.settings.hooks.trust"),
+                            Message::HookTrust(row.id.clone()),
+                        )
+                    };
+                    let action = button(rich_line(action_label, false, FONT_XS))
+                        .on_press(action_msg)
+                        .padding([SP_1, SP_2])
+                        .style(move |_theme, status| {
+                            control_button_style(theme, Emphasis::Ghost, status)
+                        });
+                    body = body.push(
+                        row![
+                            rich_line(
+                                &format!("{} · {} · {}", row.id, row.event, trust),
+                                false,
+                                FONT_XS,
+                            ),
+                            action,
+                        ]
+                        .spacing(SPF_1)
+                        .align_y(iced::Alignment::Center),
+                    );
+                    if row.script_unbound {
+                        body = body.push(colored_line(
+                            state.texts.resolve("gui.settings.hooks.script_unbound"),
+                            false,
+                            FONT_CAPTION,
+                            control_colors(state.theme).subtle,
+                        ));
+                    }
+                }
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.hooks.hint"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            Some(_) => {
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.hooks.empty"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ))
+            }
+            None => body = body.push(empty()),
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Capabilities) {
+        // 扩展能力（z.J.045；静态只读面）：工作区技能与 Hook 的只读快照。数据来自
+        // `whcode_app::capabilities::capability_snapshot`，不加载、不执行、不写文件、
+        // 不联网；Hook 行不含命令正文。
+        body = body.push(heading("gui.settings.capabilities.title"));
+        let refresh_capabilities = button(rich_line(
+            state.texts.resolve("gui.settings.capabilities.refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::CapabilitiesRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_capabilities);
+        if let Some(status) = state.capabilities_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_CAPTION,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.capabilities.as_ref() {
+            Some(snapshot) if snapshot.skills.is_empty() && snapshot.hooks.is_empty() => {
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.capabilities.empty"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            Some(snapshot) => {
+                for skill in &snapshot.skills {
+                    body = body.push(rich_line(
+                        &format!("{} · {}", skill.name, skill.description),
+                        false,
+                        FONT_XS,
+                    ));
+                }
+                for hook in &snapshot.hooks {
+                    let binding = if hook.has_script_binding {
+                        state
+                            .texts
+                            .resolve("gui.settings.capabilities.script_bound")
+                    } else {
+                        state
+                            .texts
+                            .resolve("gui.settings.capabilities.script_unbound")
+                    };
+                    body = body.push(rich_line(
+                        &format!("{} · {} · {}", hook.id, hook.event, binding),
+                        false,
+                        FONT_XS,
+                    ));
+                }
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.capabilities.hint"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            None => {}
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Automation) {
+        // 自动化任务（T450／FR-821）：只读列出工作区定时任务，与 CUI `automation list`／
+        // Web `GET /api/automation` 同口径。不调度、不 tick、不提供执行按钮，行内不含提示正文。
+        body = body.push(heading("gui.settings.automation.title"));
+        let refresh_automation = button(rich_line(
+            state.texts.resolve("gui.settings.automation.refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::AutomationRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_automation);
+        if let Some(status) = state.automation_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.automation_tasks.as_deref() {
+            Some(rows) if !rows.is_empty() => {
+                for row in rows.iter().take(MAX_AUTOMATION_ROWS) {
+                    let state_label = state.texts.resolve(if row.enabled {
+                        "gui.settings.automation.enabled"
+                    } else {
+                        "gui.settings.automation.disabled"
+                    });
+                    let interval_ms = row.interval_ms.to_string();
+                    let interval = state
+                        .texts
+                        .resolve_fmt("gui.settings.automation.interval", &[("ms", &interval_ms)]);
+                    let max_retries = row.max_retries.to_string();
+                    let retries = state.texts.resolve_fmt(
+                        "gui.settings.automation.retries",
+                        &[("count", &max_retries)],
+                    );
+                    let prompt = state.texts.resolve(if row.has_prompt {
+                        "gui.settings.automation.has_prompt"
+                    } else {
+                        "gui.settings.automation.no_prompt"
+                    });
+                    let mut line = format!("{} · {} · {}", row.id, state_label, interval);
+                    if row.idle_only {
+                        line.push_str(" · ");
+                        line.push_str(state.texts.resolve("gui.settings.automation.idle_only"));
+                    }
+                    line.push_str(" · ");
+                    line.push_str(&retries);
+                    line.push_str(" · ");
+                    line.push_str(prompt);
+                    body = body.push(rich_line(&line, false, FONT_XS));
+                }
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.automation.hint"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ));
+            }
+            Some(_) => {
+                body = body.push(colored_line(
+                    state.texts.resolve("gui.settings.automation.empty"),
+                    false,
+                    FONT_CAPTION,
+                    control_colors(state.theme).subtle,
+                ))
+            }
+            None => body = body.push(empty()),
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::SubagentModels) {
+        // 子代理模型覆盖（T470／FR-840）：用户级配置目录（工作区之外），只读三态；重置写回默认。
+        body = body.push(heading("gui.settings.subagent.title"));
+        let refresh_subagent = button(rich_line(
+            state.texts.resolve("gui.settings.subagent.refresh"),
+            false,
+            FONT_XS,
+        ))
+        .on_press(Message::SubagentRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        let reset_subagent = button(rich_line(
+            state.texts.resolve("gui.settings.subagent.reset"),
+            false,
+            FONT_XS,
+        ))
+        .on_press_maybe(
+            state
+                .subagent_source
+                .is_some()
+                .then_some(Message::SubagentReset),
+        )
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(row![refresh_subagent, reset_subagent].spacing(SPF_1));
+        if let Some(status) = state.subagent_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.subagent_rows.as_deref() {
+            Some(rows) if !rows.is_empty() => {
+                for row in rows
+                    .iter()
+                    .take(whcode_app::subagent_model::BUILTIN_AGENTS.len())
+                {
+                    let mut line = format!("{} · ", row.agent);
+                    match &row.state {
+                        SubagentModelState::Default => {
+                            line.push_str(
+                                state.texts.resolve("gui.settings.subagent.state_default"),
+                            );
+                        }
+                        SubagentModelState::InheritParent => {
+                            line.push_str(
+                                state.texts.resolve("gui.settings.subagent.state_inherit"),
+                            );
+                        }
+                        SubagentModelState::Explicit {
+                            provider,
+                            model,
+                            thought,
+                        } => {
+                            line.push_str(
+                                state.texts.resolve("gui.settings.subagent.state_explicit"),
+                            );
+                            line.push_str(&format!(" {provider}/{model}"));
+                            if let Some(thought) = thought.as_deref() {
+                                line.push_str(&format!(" @{thought}"));
+                            }
+                        }
+                    }
+                    body = body.push(rich_line(&line, false, FONT_XS));
+                    let actionable = state.subagent_source.is_some();
+                    let set_default = button(rich_line(
+                        state.texts.resolve("gui.settings.subagent.act_default"),
+                        false,
+                        FONT_XS,
+                    ))
+                    .on_press_maybe(
+                        actionable.then_some(Message::SubagentSetDefault(row.agent.clone())),
+                    )
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    });
+                    let set_inherit = button(rich_line(
+                        state.texts.resolve("gui.settings.subagent.act_inherit"),
+                        false,
+                        FONT_XS,
+                    ))
+                    .on_press_maybe(
+                        actionable.then_some(Message::SubagentSetInherit(row.agent.clone())),
+                    )
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Ghost, status)
+                    });
+                    let set_explicit = button(rich_line(
+                        state.texts.resolve("gui.settings.subagent.act_explicit"),
+                        false,
+                        FONT_XS,
+                    ))
+                    .on_press_maybe(
+                        actionable.then_some(Message::SubagentFormOpen(row.agent.clone())),
+                    )
+                    .padding([SP_1, SP_2])
+                    .style(move |_theme, status| {
+                        control_button_style(theme, Emphasis::Secondary, status)
+                    });
+                    body = body.push(row![set_default, set_inherit, set_explicit].spacing(SPF_1));
+                }
+            }
+            Some(_) => body = body.push(empty()),
+            None => body = body.push(empty()),
+        }
+
+        // 指定模型表单（T470）：provider／model／thought 三输入＋保存／取消。
+        if let Some(form) = state.subagent_form.as_ref() {
+            body = body.push(rich_line(
+                state.texts.resolve("gui.settings.subagent.form_title"),
+                false,
+                FONT_XS,
+            ));
+            let provider = text_input(
+                state.texts.resolve("gui.settings.subagent.form_provider"),
+                form.provider.as_str(),
+            )
+            .on_input(|value| Message::SubagentFormField(SubagentFormField::Provider, value))
+            .padding([SP_1_5, SP_2])
+            .width(Length::Fill)
+            .style(move |_theme, status| field_style(theme, status));
+            let model = text_input(
+                state.texts.resolve("gui.settings.subagent.form_model"),
+                form.model.as_str(),
+            )
+            .on_input(|value| Message::SubagentFormField(SubagentFormField::Model, value))
+            .padding([SP_1_5, SP_2])
+            .width(Length::Fill)
+            .style(move |_theme, status| field_style(theme, status));
+            let thought = text_input(
+                state.texts.resolve("gui.settings.subagent.form_thought"),
+                form.thought.as_str(),
+            )
+            .on_input(|value| Message::SubagentFormField(SubagentFormField::Thought, value))
+            .padding([SP_1_5, SP_2])
+            .width(Length::Fill)
+            .style(move |_theme, status| field_style(theme, status));
+            body = body.push(provider);
+            body = body.push(model);
+            body = body.push(thought);
+            let save = button(rich_line(
+                state.texts.resolve("gui.settings.subagent.form_save"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::SubagentFormSave)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
+            let cancel = button(rich_line(
+                state.texts.resolve("gui.settings.subagent.form_cancel"),
+                false,
+                FONT_XS,
+            ))
+            .on_press(Message::SubagentFormCancel)
+            .padding([SP_1, SP_2])
+            .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+            body = body.push(row![save, cancel].spacing(SPF_1));
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Usage) {
+        // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
+        // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
+        body = body.push(heading("settings.panels.usage.title"));
+        match state.panels.usage.as_ref() {
+            Some(usage) => {
+                let ratio = usage
+                    .chars_per_token
+                    .map(|value| format!("{value:.2}"))
+                    .unwrap_or_else(|| "-".to_string());
+                // 缓存命中（z.E.023／FR-816）：供应商未报告时显式 `unreported`，不伪造 0%。
+                let cache = match (usage.cached_prompt_tokens, usage.cache_hit_rate) {
+                    (Some(cached), Some(rate)) => {
+                        format!("{:.1}% ({cached}/{})", rate * 100.0, usage.prompt_tokens)
+                    }
+                    _ => "unreported".to_string(),
+                };
+                let line = format!(
+                    "{}/{} · prompt_tokens {} · completion_tokens {} · prompt_chars {} · chars/token {} · cache_hit {}",
+                    usage.provider,
+                    usage.model,
+                    usage.prompt_tokens,
+                    usage.completion_tokens,
+                    usage.prompt_chars,
+                    ratio,
+                    cache
+                );
+                body = body.push(rich_line(&line, false, FONT_SM));
+            }
+            None => body = body.push(empty()),
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Shortcuts) {
+        // 快捷键清单（FR-815／FR-816）：默认绑定与用户覆盖都可见，冲突同行提示——
+        // 设置页是“可发现”的落点，用户不必先记住快捷键才能找到命令。
+        body = body.push(heading("settings.panels.shortcuts.title"));
+        for (id, shortcut) in &state.bindings.entries {
+            if let Some(action) = palette::action(id) {
+                body = body.push(rich_line(
+                    &format!(
+                        "{} — {}",
+                        action.display_name(&state.texts),
+                        shortcut.display()
+                    ),
+                    false,
+                    FONT_SM,
+                ));
+            }
+        }
+        if let Some(conflicts) = state.palette_conflicts_text() {
+            body = body.push(colored_line(
+                &conflicts,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Subagents) {
+        // 子代理运行（FR-749）：状态 + 产出摘要 + 终止原因/轮数/时长。
+        body = body.push(heading("settings.panels.subagents.title"));
+        if state.panels.subagents.is_empty() {
+            body = body.push(empty());
+        } else {
+            for run in state.panels.subagents.iter().take(32) {
+                let mut line = format!(
+                    "{} · {}",
+                    run.exec_id,
+                    state.texts.resolve(subagent_state_key(run.state))
+                );
+                if let Some(reason) = run.termination.as_deref() {
+                    line.push_str(&format!(" · {reason}"));
+                }
+                if let Some(iterations) = run.iterations {
+                    line.push_str(" · ");
+                    line.push_str(&state.texts.resolve_fmt(
+                        "settings.panels.subagents.iterations",
+                        &[("n", &iterations.to_string())],
+                    ));
+                }
+                if let Some(ms) = run.duration_ms {
+                    line.push_str(&format!(" · {ms} ms"));
+                }
+                if let Some(code) = run.error_code.as_deref() {
+                    line.push_str(&format!(" · {code}"));
+                }
+                body = body.push(rich_line(&line, true, FONT_SM));
+                if let Some(summary) = run.output_summary.as_deref() {
+                    body = body.push(rich_line(summary, false, FONT_SM));
+                }
+            }
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Skills) {
+        // 技能库（FR-750）：名称 — 描述；可达性问题逐条列出。
+        body = body.push(heading("settings.panels.skills.title"));
+        if state.panels.skills.is_empty() {
+            body = body.push(empty());
+        } else {
+            for skill in state.panels.skills.iter().take(32) {
+                body = body.push(rich_line(
+                    &format!("{} — {}", skill.name, skill.description),
+                    false,
+                    FONT_CAPTION,
+                ));
+                body = body.push(rich_line(&skill.path, true, FONT_XS));
+                if !skill.issues.is_empty() {
+                    body = body.push(rich_line(
+                        &state.texts.resolve_fmt(
+                            "settings.panels.skills.issues",
+                            &[("count", &skill.issues.len().to_string())],
+                        ),
+                        false,
+                        FONT_XS,
                     ));
                 }
             }
         }
-        let right_col: Element<'_, Message> = container(column(right).spacing(SPF_0_5))
-            .width(Length::Fill)
-            .into();
-        body = body.push(row(vec![left_col, right_col]).spacing(SPF_2));
+        for warning in state.panels.skill_warnings.iter().take(8) {
+            body = body.push(rich_line(warning, false, FONT_XS));
+        }
     }
 
-    // 字体（T445）：内置字体安装状态；只读查询，不触发安装。
-    body = body.push(heading("gui.settings.fonts"));
-    let refresh_fonts = button(rich_line(
-        state.texts.resolve("gui.settings.fonts_refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::FontsRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_fonts);
-    if let Some(status) = state.fonts_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.fonts.as_deref() {
-        Some(rows) if !rows.is_empty() => {
-            let complete = rows.iter().filter(|row| row.complete).count();
+    if settings_section_visible(state, SettingsSection::Mcp) {
+        // MCP 服务器（FR-750）：配置态 + 超时/输出上限 + 事件窗口内观测到的工具。
+        body = body.push(heading("settings.panels.mcp.title"));
+        if let Some(error) = state.panels.mcp_error.as_deref() {
+            body = body.push(rich_line(error, false, FONT_SM));
+        } else if !state.panels.mcp_configured {
             body = body.push(rich_line(
-                &state.texts.resolve_fmt(
-                    "gui.settings.fonts_summary",
-                    &[
-                        ("complete", &complete.to_string()),
-                        ("total", &rows.len().to_string()),
-                    ],
-                ),
+                state.texts.resolve("settings.panels.mcp.unconfigured"),
                 false,
-                FONT_SM,
+                FONT_CAPTION,
             ));
-            for row in rows.iter().take(8) {
-                let state_label = if row.complete {
-                    state.texts.resolve("gui.settings.font_ok")
-                } else {
-                    state.texts.resolve("gui.settings.font_missing")
-                };
+        } else if state.panels.mcp.is_empty() {
+            body = body.push(empty());
+        } else {
+            for server in state.panels.mcp.iter().take(8) {
+                let enabled = if server.enabled { "" } else { " · off" };
                 body = body.push(rich_line(
-                    &format!("{} · {}", row.family, state_label),
-                    false,
-                    FONT_XS,
+                    &format!(
+                        "{} · {}{} · {} · {}",
+                        server.name,
+                        server.transport,
+                        enabled,
+                        state.texts.resolve(mcp_state_key(server.status)),
+                        state.texts.resolve_fmt(
+                            "settings.panels.mcp.timeout",
+                            &[
+                                ("ms", &server.timeout_ms.to_string()),
+                                ("bytes", &server.max_output_bytes.to_string()),
+                            ],
+                        ),
+                    ),
+                    true,
+                    12.0,
                 ));
+                if !server.tools.is_empty() {
+                    body = body.push(rich_line(
+                        &state.texts.resolve_fmt(
+                            "settings.panels.mcp.tools",
+                            &[("tools", &server.tools.join(", "))],
+                        ),
+                        false,
+                        FONT_XS,
+                    ));
+                }
             }
         }
-        Some(_) | None => body = body.push(empty()),
     }
 
-    // Hook（T445／FR-816；“插件／Hook 设置面”登记缺口；T449／FR-820 信任审批）。只读列出
-    // 工作区 Hook 与信任态；每行给“信任/撤销”按钮，经由 `HooksSource` 写路径持久化并审计，
-    // 不执行 Hook、不注入正文。
-    body = body.push(heading("gui.settings.hooks.title"));
-    let refresh_hooks = button(rich_line(
-        state.texts.resolve("gui.settings.hooks.refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::HooksRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_hooks);
-    if let Some(status) = state.hooks_status.as_deref() {
-        body = body.push(colored_line(
-            status,
+    if settings_section_visible(state, SettingsSection::McpTrust) {
+        // MCP 服务器信任（z.C.017／CWE-829）：只读写用户级信任清单（工作区之外，绑定
+        // mcp.json 内容 SHA-256），不加载配置、不启动服务器；变更经 `McpTrustSource` 持久化，
+        // 不在本地伪造。
+        body = body.push(heading("gui.settings.mcp.title"));
+        let refresh_mcp_trust = button(rich_line(
+            state.texts.resolve("gui.settings.mcp.refresh"),
             false,
             FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.hooks.as_deref() {
-        Some(rows) if !rows.is_empty() => {
-            for row in rows.iter().take(MAX_HOOK_ROWS) {
-                let trust = if row.trusted {
-                    state.texts.resolve("gui.settings.hooks.trusted")
-                } else {
-                    state.texts.resolve("gui.settings.hooks.pending")
-                };
-                // 已信任给“撤销”，待审批给“信任”；变更经 HooksSource 写路径，不在本地伪造。
-                let (action_label, action_msg) = if row.trusted {
+        ))
+        .on_press(Message::McpTrustRefresh)
+        .padding([SP_1, SP_2])
+        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
+        body = body.push(refresh_mcp_trust);
+        if let Some(status) = state.mcp_trust_status.as_deref() {
+            body = body.push(colored_line(
+                status,
+                false,
+                FONT_XS,
+                control_colors(state.theme).subtle,
+            ));
+        }
+        match state.mcp_trust {
+            Some(trusted) => {
+                let (state_label, action_label, action_msg) = if trusted {
                     (
-                        state.texts.resolve("gui.settings.hooks.revoke"),
-                        Message::HookRevoke(row.id.clone()),
+                        state.texts.resolve("gui.settings.mcp.trusted"),
+                        state.texts.resolve("gui.settings.mcp.untrust"),
+                        Message::McpUntrust,
                     )
                 } else {
                     (
-                        state.texts.resolve("gui.settings.hooks.trust"),
-                        Message::HookTrust(row.id.clone()),
+                        state.texts.resolve("gui.settings.mcp.untrusted"),
+                        state.texts.resolve("gui.settings.mcp.trust"),
+                        Message::McpTrust,
                     )
                 };
                 let action = button(rich_line(action_label, false, FONT_XS))
@@ -1644,649 +2307,126 @@ pub(crate) fn panels_panel(state: &State) -> Element<'_, Message> {
                         control_button_style(theme, Emphasis::Ghost, status)
                     });
                 body = body.push(
-                    row![
-                        rich_line(
-                            &format!("{} · {} · {}", row.id, row.event, trust),
-                            false,
-                            FONT_XS,
-                        ),
-                        action,
-                    ]
-                    .spacing(SPF_1)
-                    .align_y(iced::Alignment::Center),
+                    row![rich_line(state_label, false, FONT_XS), action]
+                        .spacing(SPF_1)
+                        .align_y(iced::Alignment::Center),
                 );
-                if row.script_unbound {
+                if let Some(note) = state.mcp_trust_note.as_deref() {
                     body = body.push(colored_line(
-                        state.texts.resolve("gui.settings.hooks.script_unbound"),
+                        note,
                         false,
-                        FONT_CAPTION,
+                        FONT_XS,
                         control_colors(state.theme).subtle,
                     ));
                 }
-            }
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.hooks.hint"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ));
-        }
-        Some(_) => {
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.hooks.empty"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ))
-        }
-        None => body = body.push(empty()),
-    }
-
-    // 扩展能力（z.J.045；静态只读面）：工作区技能与 Hook 的只读快照。数据来自
-    // `whcode_app::capabilities::capability_snapshot`，不加载、不执行、不写文件、
-    // 不联网；Hook 行不含命令正文。
-    body = body.push(heading("gui.settings.capabilities.title"));
-    let refresh_capabilities = button(rich_line(
-        state.texts.resolve("gui.settings.capabilities.refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::CapabilitiesRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_capabilities);
-    if let Some(status) = state.capabilities_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_CAPTION,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.capabilities.as_ref() {
-        Some(snapshot) if snapshot.skills.is_empty() && snapshot.hooks.is_empty() => {
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.capabilities.empty"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ));
-        }
-        Some(snapshot) => {
-            for skill in &snapshot.skills {
-                body = body.push(rich_line(
-                    &format!("{} · {}", skill.name, skill.description),
-                    false,
-                    FONT_XS,
-                ));
-            }
-            for hook in &snapshot.hooks {
-                let binding = if hook.has_script_binding {
-                    state
-                        .texts
-                        .resolve("gui.settings.capabilities.script_bound")
-                } else {
-                    state
-                        .texts
-                        .resolve("gui.settings.capabilities.script_unbound")
-                };
-                body = body.push(rich_line(
-                    &format!("{} · {} · {}", hook.id, hook.event, binding),
-                    false,
-                    FONT_XS,
-                ));
-            }
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.capabilities.hint"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ));
-        }
-        None => {}
-    }
-
-    // 自动化任务（T450／FR-821）：只读列出工作区定时任务，与 CUI `automation list`／
-    // Web `GET /api/automation` 同口径。不调度、不 tick、不提供执行按钮，行内不含提示正文。
-    body = body.push(heading("gui.settings.automation.title"));
-    let refresh_automation = button(rich_line(
-        state.texts.resolve("gui.settings.automation.refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::AutomationRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_automation);
-    if let Some(status) = state.automation_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.automation_tasks.as_deref() {
-        Some(rows) if !rows.is_empty() => {
-            for row in rows.iter().take(MAX_AUTOMATION_ROWS) {
-                let state_label = state.texts.resolve(if row.enabled {
-                    "gui.settings.automation.enabled"
-                } else {
-                    "gui.settings.automation.disabled"
-                });
-                let interval_ms = row.interval_ms.to_string();
-                let interval = state
-                    .texts
-                    .resolve_fmt("gui.settings.automation.interval", &[("ms", &interval_ms)]);
-                let max_retries = row.max_retries.to_string();
-                let retries = state.texts.resolve_fmt(
-                    "gui.settings.automation.retries",
-                    &[("count", &max_retries)],
-                );
-                let prompt = state.texts.resolve(if row.has_prompt {
-                    "gui.settings.automation.has_prompt"
-                } else {
-                    "gui.settings.automation.no_prompt"
-                });
-                let mut line = format!("{} · {} · {}", row.id, state_label, interval);
-                if row.idle_only {
-                    line.push_str(" · ");
-                    line.push_str(state.texts.resolve("gui.settings.automation.idle_only"));
-                }
-                line.push_str(" · ");
-                line.push_str(&retries);
-                line.push_str(" · ");
-                line.push_str(prompt);
-                body = body.push(rich_line(&line, false, FONT_XS));
-            }
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.automation.hint"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ));
-        }
-        Some(_) => {
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.automation.empty"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ))
-        }
-        None => body = body.push(empty()),
-    }
-
-    // 子代理模型覆盖（T470／FR-840）：用户级配置目录（工作区之外），只读三态；重置写回默认。
-    body = body.push(heading("gui.settings.subagent.title"));
-    let refresh_subagent = button(rich_line(
-        state.texts.resolve("gui.settings.subagent.refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::SubagentRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    let reset_subagent = button(rich_line(
-        state.texts.resolve("gui.settings.subagent.reset"),
-        false,
-        FONT_XS,
-    ))
-    .on_press_maybe(
-        state
-            .subagent_source
-            .is_some()
-            .then_some(Message::SubagentReset),
-    )
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(row![refresh_subagent, reset_subagent].spacing(SPF_1));
-    if let Some(status) = state.subagent_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.subagent_rows.as_deref() {
-        Some(rows) if !rows.is_empty() => {
-            for row in rows
-                .iter()
-                .take(whcode_app::subagent_model::BUILTIN_AGENTS.len())
-            {
-                let mut line = format!("{} · ", row.agent);
-                match &row.state {
-                    SubagentModelState::Default => {
-                        line.push_str(state.texts.resolve("gui.settings.subagent.state_default"));
-                    }
-                    SubagentModelState::InheritParent => {
-                        line.push_str(state.texts.resolve("gui.settings.subagent.state_inherit"));
-                    }
-                    SubagentModelState::Explicit {
-                        provider,
-                        model,
-                        thought,
-                    } => {
-                        line.push_str(state.texts.resolve("gui.settings.subagent.state_explicit"));
-                        line.push_str(&format!(" {provider}/{model}"));
-                        if let Some(thought) = thought.as_deref() {
-                            line.push_str(&format!(" @{thought}"));
-                        }
-                    }
-                }
-                body = body.push(rich_line(&line, false, FONT_XS));
-                let actionable = state.subagent_source.is_some();
-                let set_default = button(rich_line(
-                    state.texts.resolve("gui.settings.subagent.act_default"),
-                    false,
-                    FONT_XS,
-                ))
-                .on_press_maybe(
-                    actionable.then_some(Message::SubagentSetDefault(row.agent.clone())),
-                )
-                .padding([SP_1, SP_2])
-                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-                let set_inherit = button(rich_line(
-                    state.texts.resolve("gui.settings.subagent.act_inherit"),
-                    false,
-                    FONT_XS,
-                ))
-                .on_press_maybe(
-                    actionable.then_some(Message::SubagentSetInherit(row.agent.clone())),
-                )
-                .padding([SP_1, SP_2])
-                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-                let set_explicit = button(rich_line(
-                    state.texts.resolve("gui.settings.subagent.act_explicit"),
-                    false,
-                    FONT_XS,
-                ))
-                .on_press_maybe(actionable.then_some(Message::SubagentFormOpen(row.agent.clone())))
-                .padding([SP_1, SP_2])
-                .style(move |_theme, status| {
-                    control_button_style(theme, Emphasis::Secondary, status)
-                });
-                body = body.push(row![set_default, set_inherit, set_explicit].spacing(SPF_1));
-            }
-        }
-        Some(_) => body = body.push(empty()),
-        None => body = body.push(empty()),
-    }
-
-    // 指定模型表单（T470）：provider／model／thought 三输入＋保存／取消。
-    if let Some(form) = state.subagent_form.as_ref() {
-        body = body.push(rich_line(
-            state.texts.resolve("gui.settings.subagent.form_title"),
-            false,
-            FONT_XS,
-        ));
-        let provider = text_input(
-            state.texts.resolve("gui.settings.subagent.form_provider"),
-            form.provider.as_str(),
-        )
-        .on_input(|value| Message::SubagentFormField(SubagentFormField::Provider, value))
-        .padding([SP_1_5, SP_2])
-        .width(Length::Fill)
-        .style(move |_theme, status| field_style(theme, status));
-        let model = text_input(
-            state.texts.resolve("gui.settings.subagent.form_model"),
-            form.model.as_str(),
-        )
-        .on_input(|value| Message::SubagentFormField(SubagentFormField::Model, value))
-        .padding([SP_1_5, SP_2])
-        .width(Length::Fill)
-        .style(move |_theme, status| field_style(theme, status));
-        let thought = text_input(
-            state.texts.resolve("gui.settings.subagent.form_thought"),
-            form.thought.as_str(),
-        )
-        .on_input(|value| Message::SubagentFormField(SubagentFormField::Thought, value))
-        .padding([SP_1_5, SP_2])
-        .width(Length::Fill)
-        .style(move |_theme, status| field_style(theme, status));
-        body = body.push(provider);
-        body = body.push(model);
-        body = body.push(thought);
-        let save = button(rich_line(
-            state.texts.resolve("gui.settings.subagent.form_save"),
-            false,
-            FONT_XS,
-        ))
-        .on_press(Message::SubagentFormSave)
-        .padding([SP_1, SP_2])
-        .style(move |_theme, status| control_button_style(theme, Emphasis::Primary, status));
-        let cancel = button(rich_line(
-            state.texts.resolve("gui.settings.subagent.form_cancel"),
-            false,
-            FONT_XS,
-        ))
-        .on_press(Message::SubagentFormCancel)
-        .padding([SP_1, SP_2])
-        .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-        body = body.push(row![save, cancel].spacing(SPF_1));
-    }
-
-    // 用量锚点（FR-816）：最近一次成功请求的实测校准；无则显“正确的空”。
-    // 行内只放数据字段名与数值（不含本地化散文），标题走 i18n。
-    body = body.push(heading("settings.panels.usage.title"));
-    match state.panels.usage.as_ref() {
-        Some(usage) => {
-            let ratio = usage
-                .chars_per_token
-                .map(|value| format!("{value:.2}"))
-                .unwrap_or_else(|| "-".to_string());
-            // 缓存命中（z.E.023／FR-816）：供应商未报告时显式 `unreported`，不伪造 0%。
-            let cache = match (usage.cached_prompt_tokens, usage.cache_hit_rate) {
-                (Some(cached), Some(rate)) => {
-                    format!("{:.1}% ({cached}/{})", rate * 100.0, usage.prompt_tokens)
-                }
-                _ => "unreported".to_string(),
-            };
-            let line = format!(
-                "{}/{} · prompt_tokens {} · completion_tokens {} · prompt_chars {} · chars/token {} · cache_hit {}",
-                usage.provider,
-                usage.model,
-                usage.prompt_tokens,
-                usage.completion_tokens,
-                usage.prompt_chars,
-                ratio,
-                cache
-            );
-            body = body.push(rich_line(&line, false, FONT_SM));
-        }
-        None => body = body.push(empty()),
-    }
-
-    // 快捷键清单（FR-815／FR-816）：默认绑定与用户覆盖都可见，冲突同行提示——
-    // 设置页是“可发现”的落点，用户不必先记住快捷键才能找到命令。
-    body = body.push(heading("settings.panels.shortcuts.title"));
-    for (id, shortcut) in &state.bindings.entries {
-        if let Some(action) = palette::action(id) {
-            body = body.push(rich_line(
-                &format!(
-                    "{} — {}",
-                    action.display_name(&state.texts),
-                    shortcut.display()
-                ),
-                false,
-                FONT_SM,
-            ));
-        }
-    }
-    if let Some(conflicts) = state.palette_conflicts_text() {
-        body = body.push(colored_line(
-            &conflicts,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-
-    // 子代理运行（FR-749）：状态 + 产出摘要 + 终止原因/轮数/时长。
-    body = body.push(heading("settings.panels.subagents.title"));
-    if state.panels.subagents.is_empty() {
-        body = body.push(empty());
-    } else {
-        for run in state.panels.subagents.iter().take(32) {
-            let mut line = format!(
-                "{} · {}",
-                run.exec_id,
-                state.texts.resolve(subagent_state_key(run.state))
-            );
-            if let Some(reason) = run.termination.as_deref() {
-                line.push_str(&format!(" · {reason}"));
-            }
-            if let Some(iterations) = run.iterations {
-                line.push_str(" · ");
-                line.push_str(&state.texts.resolve_fmt(
-                    "settings.panels.subagents.iterations",
-                    &[("n", &iterations.to_string())],
-                ));
-            }
-            if let Some(ms) = run.duration_ms {
-                line.push_str(&format!(" · {ms} ms"));
-            }
-            if let Some(code) = run.error_code.as_deref() {
-                line.push_str(&format!(" · {code}"));
-            }
-            body = body.push(rich_line(&line, true, FONT_SM));
-            if let Some(summary) = run.output_summary.as_deref() {
-                body = body.push(rich_line(summary, false, FONT_SM));
-            }
-        }
-    }
-
-    // 技能库（FR-750）：名称 — 描述；可达性问题逐条列出。
-    body = body.push(heading("settings.panels.skills.title"));
-    if state.panels.skills.is_empty() {
-        body = body.push(empty());
-    } else {
-        for skill in state.panels.skills.iter().take(32) {
-            body = body.push(rich_line(
-                &format!("{} — {}", skill.name, skill.description),
-                false,
-                FONT_CAPTION,
-            ));
-            body = body.push(rich_line(&skill.path, true, FONT_XS));
-            if !skill.issues.is_empty() {
-                body = body.push(rich_line(
-                    &state.texts.resolve_fmt(
-                        "settings.panels.skills.issues",
-                        &[("count", &skill.issues.len().to_string())],
-                    ),
-                    false,
-                    FONT_XS,
-                ));
-            }
-        }
-    }
-    for warning in state.panels.skill_warnings.iter().take(8) {
-        body = body.push(rich_line(warning, false, FONT_XS));
-    }
-
-    // MCP 服务器（FR-750）：配置态 + 超时/输出上限 + 事件窗口内观测到的工具。
-    body = body.push(heading("settings.panels.mcp.title"));
-    if let Some(error) = state.panels.mcp_error.as_deref() {
-        body = body.push(rich_line(error, false, FONT_SM));
-    } else if !state.panels.mcp_configured {
-        body = body.push(rich_line(
-            state.texts.resolve("settings.panels.mcp.unconfigured"),
-            false,
-            FONT_CAPTION,
-        ));
-    } else if state.panels.mcp.is_empty() {
-        body = body.push(empty());
-    } else {
-        for server in state.panels.mcp.iter().take(8) {
-            let enabled = if server.enabled { "" } else { " · off" };
-            body = body.push(rich_line(
-                &format!(
-                    "{} · {}{} · {} · {}",
-                    server.name,
-                    server.transport,
-                    enabled,
-                    state.texts.resolve(mcp_state_key(server.status)),
-                    state.texts.resolve_fmt(
-                        "settings.panels.mcp.timeout",
-                        &[
-                            ("ms", &server.timeout_ms.to_string()),
-                            ("bytes", &server.max_output_bytes.to_string()),
-                        ],
-                    ),
-                ),
-                true,
-                12.0,
-            ));
-            if !server.tools.is_empty() {
-                body = body.push(rich_line(
-                    &state.texts.resolve_fmt(
-                        "settings.panels.mcp.tools",
-                        &[("tools", &server.tools.join(", "))],
-                    ),
-                    false,
-                    FONT_XS,
-                ));
-            }
-        }
-    }
-
-    // MCP 服务器信任（z.C.017／CWE-829）：只读写用户级信任清单（工作区之外，绑定
-    // mcp.json 内容 SHA-256），不加载配置、不启动服务器；变更经 `McpTrustSource` 持久化，
-    // 不在本地伪造。
-    body = body.push(heading("gui.settings.mcp.title"));
-    let refresh_mcp_trust = button(rich_line(
-        state.texts.resolve("gui.settings.mcp.refresh"),
-        false,
-        FONT_XS,
-    ))
-    .on_press(Message::McpTrustRefresh)
-    .padding([SP_1, SP_2])
-    .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-    body = body.push(refresh_mcp_trust);
-    if let Some(status) = state.mcp_trust_status.as_deref() {
-        body = body.push(colored_line(
-            status,
-            false,
-            FONT_XS,
-            control_colors(state.theme).subtle,
-        ));
-    }
-    match state.mcp_trust {
-        Some(trusted) => {
-            let (state_label, action_label, action_msg) = if trusted {
-                (
-                    state.texts.resolve("gui.settings.mcp.trusted"),
-                    state.texts.resolve("gui.settings.mcp.untrust"),
-                    Message::McpUntrust,
-                )
-            } else {
-                (
-                    state.texts.resolve("gui.settings.mcp.untrusted"),
-                    state.texts.resolve("gui.settings.mcp.trust"),
-                    Message::McpTrust,
-                )
-            };
-            let action = button(rich_line(action_label, false, FONT_XS))
-                .on_press(action_msg)
-                .padding([SP_1, SP_2])
-                .style(move |_theme, status| control_button_style(theme, Emphasis::Ghost, status));
-            body = body.push(
-                row![rich_line(state_label, false, FONT_XS), action]
-                    .spacing(SPF_1)
-                    .align_y(iced::Alignment::Center),
-            );
-            if let Some(note) = state.mcp_trust_note.as_deref() {
                 body = body.push(colored_line(
-                    note,
+                    state.texts.resolve("gui.settings.mcp.hint"),
                     false,
-                    FONT_XS,
+                    FONT_CAPTION,
                     control_colors(state.theme).subtle,
                 ));
             }
-            body = body.push(colored_line(
-                state.texts.resolve("gui.settings.mcp.hint"),
-                false,
-                FONT_CAPTION,
-                control_colors(state.theme).subtle,
-            ));
-        }
-        None => {
-            if let Some(note) = state.mcp_trust_note.as_deref() {
-                body = body.push(colored_line(
-                    note,
-                    false,
-                    FONT_XS,
-                    control_colors(state.theme).subtle,
-                ));
+            None => {
+                if let Some(note) = state.mcp_trust_note.as_deref() {
+                    body = body.push(colored_line(
+                        note,
+                        false,
+                        FONT_XS,
+                        control_colors(state.theme).subtle,
+                    ));
+                }
+                body = body.push(empty());
             }
-            body = body.push(empty());
         }
     }
 
-    // 审批规则（FR-751／ADR-092 批 3）：tokens 来自本地表；撤销即写 `permission_change` 审计；
-    // 写入经 OpMode::ApprovalRuleWrite（工具名|allow|deny，ask 不支持记住）。
-    body = body.push(heading("settings.panels.rules.title"));
-    body = body.push(
-        button(rich_line(
-            state.texts.resolve("settings.approvals.save"),
-            false,
-            FONT_SM,
-        ))
-        .on_press(Message::OpStart(OpMode::ApprovalRuleWrite))
-        .padding([SP_0_5, SP_1_5]),
-    );
-    if let Some(error) = state.panels.error.as_deref()
-        && state.panels.rules.is_empty()
-    {
-        body = body.push(rich_line(error, false, FONT_SM));
-    } else if state.panels.rules.is_empty() {
-        body = body.push(rich_line(
-            state.texts.resolve("settings.approvals.empty"),
-            false,
-            FONT_CAPTION,
-        ));
-    } else {
-        for rule in &state.panels.rules {
-            let label = format!("{} · {}", rule.tool, rule.rule.as_str());
-            let revoke_theme = state.theme;
-            let revoke = button(rich_line(
-                state.texts.resolve("settings.approvals.revoke"),
-                false,
-                FONT_SM,
-            ))
-            .padding([SP_1, SP_2])
-            .on_press(Message::RevokeRule(rule.tool.clone()))
-            .style(move |_theme, status| {
-                control_button_style(revoke_theme, Emphasis::Ghost, status)
-            });
-            body = body.push(
-                row(mirrored_order(
-                    rtl,
-                    vec![rich_line(label.as_str(), true, FONT_CAPTION), revoke.into()],
-                ))
-                .spacing(SPF_2),
-            );
-        }
-    }
-
-    // 证书库（ADR-092／FR-800 批 3，ADR-040 决策 4 修订）：按需读状态（不含私钥），
-    // 写操作经门面，私钥上传不在 GUI 提供（避免凭据进入输入控件）。
-    body = body.push(heading("settings.panels.cert.title"));
-    match state.tls_status.as_ref() {
-        None => body = body.push(rich_line(state.texts.resolve("tui.empty"), false, FONT_SM)),
-        Some(tls) => {
-            let summary = format!(
-                "{} / {} · cert={} key={} · restart={}",
-                tls.outbound.mode.as_str(),
-                tls.inbound.mode.as_str(),
-                tls.inbound.cert_present,
-                tls.inbound.key_present,
-                tls.restart_required
-            );
-            body = body.push(rich_line(summary.as_str(), false, FONT_SM));
-        }
-    }
-    for (label, action) in [
-        ("settings.panels.cert.modes", CertWriteUiAction::SetModes),
-        (
-            "settings.panels.cert.ca.write",
-            CertWriteUiAction::WriteExtraCa,
-        ),
-        (
-            "settings.panels.cert.ca.reset",
-            CertWriteUiAction::ResetBuiltinCa,
-        ),
-        (
-            "settings.panels.cert.regenerate",
-            CertWriteUiAction::RegenerateServer,
-        ),
-    ] {
+    if settings_section_visible(state, SettingsSection::Rules) {
+        // 审批规则（FR-751／ADR-092 批 3）：tokens 来自本地表；撤销即写 `permission_change` 审计；
+        // 写入经 OpMode::ApprovalRuleWrite（工具名|allow|deny，ask 不支持记住）。
+        body = body.push(heading("settings.panels.rules.title"));
         body = body.push(
-            button(rich_line(state.texts.resolve(label), false, FONT_SM))
-                .on_press(Message::OpStart(OpMode::CertWrite(action)))
-                .padding([SP_0_5, SP_1_5]),
+            button(rich_line(
+                state.texts.resolve("settings.approvals.save"),
+                false,
+                FONT_SM,
+            ))
+            .on_press(Message::OpStart(OpMode::ApprovalRuleWrite))
+            .padding([SP_0_5, SP_1_5]),
         );
+        if let Some(error) = state.panels.error.as_deref()
+            && state.panels.rules.is_empty()
+        {
+            body = body.push(rich_line(error, false, FONT_SM));
+        } else if state.panels.rules.is_empty() {
+            body = body.push(rich_line(
+                state.texts.resolve("settings.approvals.empty"),
+                false,
+                FONT_CAPTION,
+            ));
+        } else {
+            for rule in &state.panels.rules {
+                let label = format!("{} · {}", rule.tool, rule.rule.as_str());
+                let revoke_theme = state.theme;
+                let revoke = button(rich_line(
+                    state.texts.resolve("settings.approvals.revoke"),
+                    false,
+                    FONT_SM,
+                ))
+                .padding([SP_1, SP_2])
+                .on_press(Message::RevokeRule(rule.tool.clone()))
+                .style(move |_theme, status| {
+                    control_button_style(revoke_theme, Emphasis::Ghost, status)
+                });
+                body = body.push(
+                    row(mirrored_order(
+                        rtl,
+                        vec![rich_line(label.as_str(), true, FONT_CAPTION), revoke.into()],
+                    ))
+                    .spacing(SPF_2),
+                );
+            }
+        }
+    }
+
+    if settings_section_visible(state, SettingsSection::Cert) {
+        // 证书库（ADR-092／FR-800 批 3，ADR-040 决策 4 修订）：按需读状态（不含私钥），
+        // 写操作经门面，私钥上传不在 GUI 提供（避免凭据进入输入控件）。
+        body = body.push(heading("settings.panels.cert.title"));
+        match state.tls_status.as_ref() {
+            None => body = body.push(rich_line(state.texts.resolve("tui.empty"), false, FONT_SM)),
+            Some(tls) => {
+                let summary = format!(
+                    "{} / {} · cert={} key={} · restart={}",
+                    tls.outbound.mode.as_str(),
+                    tls.inbound.mode.as_str(),
+                    tls.inbound.cert_present,
+                    tls.inbound.key_present,
+                    tls.restart_required
+                );
+                body = body.push(rich_line(summary.as_str(), false, FONT_SM));
+            }
+        }
+        for (label, action) in [
+            ("settings.panels.cert.modes", CertWriteUiAction::SetModes),
+            (
+                "settings.panels.cert.ca.write",
+                CertWriteUiAction::WriteExtraCa,
+            ),
+            (
+                "settings.panels.cert.ca.reset",
+                CertWriteUiAction::ResetBuiltinCa,
+            ),
+            (
+                "settings.panels.cert.regenerate",
+                CertWriteUiAction::RegenerateServer,
+            ),
+        ] {
+            body = body.push(
+                button(rich_line(state.texts.resolve(label), false, FONT_SM))
+                    .on_press(Message::OpStart(OpMode::CertWrite(action)))
+                    .padding([SP_0_5, SP_1_5]),
+            );
+        }
     }
 
     scrollable(body)

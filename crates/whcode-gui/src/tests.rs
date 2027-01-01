@@ -19,6 +19,10 @@ use whcode_domain::i18n::{I18n, is_rtl_locale};
 
 use whcode_domain::sync::MutexExt as _;
 
+/// 丢弃仅用于渲染冒烟的值：立即释放临时值并结束借用，避免 `let _ =` 触发
+/// `let_underscore_drop`（ADR-149 §2.3）。
+pub(crate) fn discard<T>(_value: T) {}
+
 /// 错误横幅测试（z.M.079／FR-812）。
 mod error_banner;
 
@@ -39,6 +43,9 @@ mod empty_result;
 
 /// markdown 扩展块测试（z.M.087／FR-817）。
 mod markdown;
+
+/// 设置页二级导航与设置搜索测试（z.M.088／FR-816）。
+mod settings;
 
 /// 思考档位控件测试（上游 `chat-thought-level-control`）。
 mod thinking;
@@ -342,25 +349,25 @@ fn model_form_opens_fills_and_saves() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.model_editor = Some(Rc::new(StubEditor));
     assert!(state.model_editor.is_some());
-    let _ = update(&mut state, Message::OpenModelForm);
+    let _task = update(&mut state, Message::OpenModelForm);
     assert!(state.model_form.is_some(), "点击后表单必须打开");
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ModelFieldChanged(ModelField::Name, "m1".into()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ModelFieldChanged(ModelField::BaseUrl, "https://x".into()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ModelFieldChanged(ModelField::Model, "gpt".into()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ModelFieldChanged(ModelField::Credential, "KEY".into()),
     );
-    let _ = update(&mut state, Message::SaveModel);
+    let _task = update(&mut state, Message::SaveModel);
     assert!(state.model_form.is_none(), "保存成功后表单关闭");
     assert!(
         state
@@ -627,13 +634,13 @@ fn sidebar_pages_are_bounded_and_clamped() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert_eq!(state.session_pages(), 3, "30 条按 14 行分 3 页");
     assert_eq!(state.session_page_rows(), (0, 14));
-    let _ = update(&mut state, Message::SessionPage(1));
+    let _task = update(&mut state, Message::SessionPage(1));
     assert_eq!(state.session_page, 1);
     assert_eq!(state.session_page_rows(), (14, 28));
-    let _ = update(&mut state, Message::SessionPage(5));
+    let _task = update(&mut state, Message::SessionPage(5));
     assert_eq!(state.session_page, 2, "越界翻页夹到末页");
     assert_eq!(state.session_page_rows(), (28, 30), "末页只渲染余下 2 条");
-    let _ = update(&mut state, Message::SessionFilterChanged("会话 2".into()));
+    let _task = update(&mut state, Message::SessionFilterChanged("会话 2".into()));
     assert_eq!(state.session_page, 0, "筛选后回到第一页");
 }
 
@@ -686,16 +693,16 @@ fn side_pane_loads_tree_lazily_and_previews_files() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.workspace_tree = Some(Rc::new(Tree));
     state.file_previewer = Some(Rc::new(Previewer));
-    let _ = update(&mut state, Message::ToggleSidePane);
+    let _task = update(&mut state, Message::ToggleSidePane);
     assert!(state.side_pane_open);
     assert_eq!(state.tree_entries.get("").map(|l| l.entries.len()), Some(2));
-    let _ = update(&mut state, Message::SideToggleDir("src".to_string()));
+    let _task = update(&mut state, Message::SideToggleDir("src".to_string()));
     assert!(state.tree_expanded.contains("src"));
     assert_eq!(
         state.tree_entries.get("src").map(|l| l.entries.len()),
         Some(1)
     );
-    let _ = update(&mut state, Message::SideFileOpen("src/main.rs".to_string()));
+    let _task = update(&mut state, Message::SideFileOpen("src/main.rs".to_string()));
     assert_eq!(
         state
             .side_preview
@@ -703,9 +710,9 @@ fn side_pane_loads_tree_lazily_and_previews_files() {
             .map(|preview| preview.path.as_str()),
         Some("src/main.rs")
     );
-    let _ = update(&mut state, Message::SideTab(SidePaneTab::Tasks));
+    let _task = update(&mut state, Message::SideTab(SidePaneTab::Tasks));
     assert_eq!(state.side_tab, SidePaneTab::Tasks);
-    let _ = update(&mut state, Message::SideClose);
+    let _task = update(&mut state, Message::SideClose);
     assert!(!state.side_pane_open);
 }
 
@@ -729,23 +736,23 @@ fn side_pane_diff_tab_loads_bounded_snapshot() {
     }
     let source: Rc<dyn ViewSource> = Rc::new(DiffSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(&mut state, Message::ToggleSidePane);
-    let _ = update(&mut state, Message::SideTab(SidePaneTab::Diff));
+    let _task = update(&mut state, Message::ToggleSidePane);
+    let _task = update(&mut state, Message::SideTab(SidePaneTab::Diff));
     assert_eq!(state.side_tab, SidePaneTab::Diff);
     assert_eq!(
         state.side_diff.len(),
         SIDE_DIFF_ROWS + 5,
         "快照全量载入，渲染时再截断"
     );
-    let _ = side_pane(&state);
+    discard(side_pane(&state));
 
     // 空快照显式空态，不 panic、不伪造。
     let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
     let mut empty = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(&mut empty, Message::ToggleSidePane);
-    let _ = update(&mut empty, Message::SideTab(SidePaneTab::Diff));
+    let _task = update(&mut empty, Message::ToggleSidePane);
+    let _task = update(&mut empty, Message::SideTab(SidePaneTab::Diff));
     assert!(empty.side_diff.is_empty(), "无 diff 快照时为空");
-    let _ = side_pane(&empty);
+    discard(side_pane(&empty));
 }
 
 /// ADR-114：订阅流按读线程唤醒交付，关闭且排空后结束。
@@ -825,16 +832,16 @@ fn side_pane_terminal_opens_submits_and_closes() {
         written: written.clone(),
         closed: closed.clone(),
     }));
-    let _ = update(&mut state, Message::ToggleSidePane);
-    let _ = update(&mut state, Message::SideTab(SidePaneTab::Terminal));
+    let _task = update(&mut state, Message::ToggleSidePane);
+    let _task = update(&mut state, Message::SideTab(SidePaneTab::Terminal));
     assert!(state.terminal_session.is_some(), "切到终端标签即打开会话");
     assert!(state.terminal_channel.is_some());
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::TerminalInputChanged("echo whcode".to_string()),
     );
-    let _ = update(&mut state, Message::TerminalSubmit);
+    let _task = update(&mut state, Message::TerminalSubmit);
     assert_eq!(written.borrow().as_slice(), ["echo whcode"]);
     assert!(state.terminal_input.is_empty(), "提交后清空输入");
 
@@ -846,16 +853,16 @@ fn side_pane_terminal_opens_submits_and_closes() {
         truncated: false,
         exited: false,
     };
-    let _ = update(&mut state, Message::TerminalOutput(event.clone()));
+    let _task = update(&mut state, Message::TerminalOutput(event.clone()));
     assert_eq!(state.terminal_lines.len(), TERMINAL_BUFFER_LINES);
     assert!(state.terminal_truncated, "超限必须标记截断");
     event.lines.clear();
     event.exited = true;
-    let _ = update(&mut state, Message::TerminalOutput(event));
+    let _task = update(&mut state, Message::TerminalOutput(event));
     assert!(state.terminal_status.is_some(), "退出必须显式提示");
-    let _ = side_pane(&state);
+    discard(side_pane(&state));
 
-    let _ = update(&mut state, Message::SideClose);
+    let _task = update(&mut state, Message::SideClose);
     assert!(closed.get(), "关闭面板必须回收会话");
     assert!(state.terminal_channel.is_none());
 }
@@ -873,7 +880,7 @@ fn terminal_buffer_enforces_line_and_byte_bounds() {
         truncated: false,
         exited: false,
     };
-    let _ = update(&mut state, Message::TerminalOutput(event));
+    let _task = update(&mut state, Message::TerminalOutput(event));
     assert!(state.terminal_truncated, "超字节上限必须标记截断");
     let bytes: usize = state.terminal_lines.iter().map(String::len).sum();
     assert!(bytes <= TERMINAL_BUFFER_BYTES, "字节上限：{bytes}");
@@ -883,7 +890,7 @@ fn terminal_buffer_enforces_line_and_byte_bounds() {
 
     // 单行超过字节预算：按字符边界截断（多字节字符不劈开），且不超上限。
     let long = format!("{}é", "a".repeat(TERMINAL_BUFFER_BYTES - 1));
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::TerminalOutput(TerminalEvent {
             lines: vec![long],
@@ -907,14 +914,14 @@ fn terminal_buffer_enforces_line_and_byte_bounds() {
 fn terminal_input_is_capped_at_4kib_bytes_on_char_boundary() {
     let mut state = interactive_state(false);
     let long = format!("{}é", "a".repeat(TERMINAL_MAX_INPUT - 1));
-    let _ = update(&mut state, Message::TerminalInputChanged(long));
+    let _task = update(&mut state, Message::TerminalInputChanged(long));
     assert_eq!(
         state.terminal_input.len(),
         TERMINAL_MAX_INPUT - 1,
         "超 4 KiB 按字符边界截断"
     );
     assert!(state.terminal_input.is_ascii(), "多字节尾字符整字符丢弃");
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::TerminalInputChanged("echo ok".to_string()),
     );
@@ -968,7 +975,7 @@ fn draft_pane_promotes_on_first_send_and_closes() {
         Some(executor_dyn),
         None,
     );
-    let _ = update(&mut state, Message::OpenDraft);
+    let _task = update(&mut state, Message::OpenDraft);
     assert!(state.draft_active, "打开草稿 pane");
     assert!(state.selected.is_none(), "草稿不绑定既有会话");
     assert!(
@@ -994,8 +1001,8 @@ fn draft_pane_promotes_on_first_send_and_closes() {
         }
         other => panic!("晋升命令应为 SessionNew：{other:?}"),
     }
-    let _ = update(&mut state, Message::OpenDraft);
-    let _ = update(&mut state, Message::CloseDraft);
+    let _task = update(&mut state, Message::OpenDraft);
+    let _task = update(&mut state, Message::CloseDraft);
     assert!(!state.draft_active, "关闭草稿不删除会话");
 }
 
@@ -1073,8 +1080,8 @@ fn panes_split_focus_and_close_without_stopping_sessions() {
         Some(executor),
         None,
     );
-    let _ = update(&mut state, Message::SelectSession(0));
-    let _ = update(&mut state, Message::PaneCount(3));
+    let _task = update(&mut state, Message::SelectSession(0));
+    let _task = update(&mut state, Message::PaneCount(3));
     assert_eq!(state.pane_count, 3, "窗格数须按请求设置");
     assert_eq!(
         state.pane_sessions[0].as_deref(),
@@ -1085,18 +1092,18 @@ fn panes_split_focus_and_close_without_stopping_sessions() {
     assert!((total - 1.0).abs() < 0.01, "宽度须归一化：{total}");
 
     // 焦点轮转到空窗格：不借用其他窗格的会话。
-    let _ = update(&mut state, Message::FocusNextPane);
+    let _task = update(&mut state, Message::FocusNextPane);
     assert_eq!(state.pane_focus, 1);
     assert!(state.selected.is_none(), "空窗格无会话");
-    let _ = update(&mut state, Message::PaneFocus(0));
+    let _task = update(&mut state, Message::PaneFocus(0));
     assert_eq!(state.selected, Some(0), "回到首窗格即恢复会话");
 
     // 关闭窗格只移除视图槽位；至少保留一个。
-    let _ = update(&mut state, Message::PaneClose(2));
+    let _task = update(&mut state, Message::PaneClose(2));
     assert_eq!(state.pane_count, 2);
-    let _ = update(&mut state, Message::PaneClose(1));
+    let _task = update(&mut state, Message::PaneClose(1));
     assert_eq!(state.pane_count, 1);
-    let _ = update(&mut state, Message::PaneClose(0));
+    let _task = update(&mut state, Message::PaneClose(0));
     assert_eq!(state.pane_count, 1, "最后一个窗格不可关闭");
     assert!(
         calls
@@ -1179,8 +1186,8 @@ fn pane_session_selector_switches_without_moving_focus() {
         Some(executor),
         None,
     );
-    let _ = update(&mut state, Message::SelectSession(0));
-    let _ = update(&mut state, Message::PaneCount(2));
+    let _task = update(&mut state, Message::SelectSession(0));
+    let _task = update(&mut state, Message::PaneCount(2));
     assert_eq!(state.pane_count, 2);
     assert_eq!(state.pane_sessions[1].as_deref(), Some("S-2"));
 
@@ -1190,7 +1197,7 @@ fn pane_session_selector_switches_without_moving_focus() {
         .iter()
         .filter(|command| matches!(command, FrontendCommand::LayoutSave { .. }))
         .count();
-    let _ = update(&mut state, Message::PaneSelect(1, Some("S-1".into())));
+    let _task = update(&mut state, Message::PaneSelect(1, Some("S-1".into())));
     assert_eq!(state.pane_focus, 0, "窗格内切换不得移动焦点");
     assert_eq!(state.selected, Some(0), "主选区保持焦点窗格会话");
     assert_eq!(state.pane_sessions[1].as_deref(), Some("S-1"));
@@ -1203,8 +1210,8 @@ fn pane_session_selector_switches_without_moving_focus() {
 
     // 越界窗格号与未知会话标识显式忽略。
     let before = state.pane_sessions.clone();
-    let _ = update(&mut state, Message::PaneSelect(9, Some("S-1".into())));
-    let _ = update(&mut state, Message::PaneSelect(1, Some("S-404".into())));
+    let _task = update(&mut state, Message::PaneSelect(9, Some("S-1".into())));
+    let _task = update(&mut state, Message::PaneSelect(1, Some("S-404".into())));
     assert_eq!(state.pane_sessions, before, "非法选择不得改绑定");
     assert_eq!(state.pane_focus, 0);
 }
@@ -1554,7 +1561,7 @@ fn chat_cancel_uses_pregenerated_request_id() {
         tool_searches: std::sync::Mutex::new(Vec::new()),
     });
     let mut state = interactive_state_with(std::sync::Arc::clone(&stub));
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(state.turn_running, "提交后必须进入运行态");
     let request_id = state
         .active_request_id
@@ -1584,13 +1591,13 @@ fn chat_cancel_uses_pregenerated_request_id() {
         "执行器必须收到同一预生成 ID"
     );
     drop(sent);
-    let _ = update(&mut state, Message::ChatCancel);
+    let _task = update(&mut state, Message::ChatCancel);
     let cancels = stub.cancels.lock_or_recover();
     assert_eq!(cancels.len(), 1, "取消恰好一次到达执行器");
     assert_eq!(cancels[0], request_id, "取消必须携带预生成 ID");
     drop(cancels);
     // 完成后复位（Task 不在单测中执行，手动派发 ChatDone）。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Ok("provider=stub completed=true request_id=R-1".to_string())),
     );
@@ -1609,9 +1616,9 @@ fn chat_tool_search_toggle_is_snapshotted_into_turn() {
     });
     let mut state = interactive_state_with(std::sync::Arc::clone(&stub));
     assert!(!state.tool_search, "缺省必须关");
-    let _ = update(&mut state, Message::ToolSearchToggle);
+    let _task = update(&mut state, Message::ToolSearchToggle);
     assert!(state.tool_search, "切换必须开启");
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     // 执行器登记发生在后台线程——有界轮询等待快照到达。
     let mut seen = Vec::new();
     for _ in 0..100 {
@@ -1636,13 +1643,13 @@ fn chat_slash_compact_and_side_are_dispatched() {
     });
     let mut state = interactive_state_with(stub);
     state.chat_input = "/compact".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(
         state.chat_last.as_deref(),
         Some("压缩中…"),
         "提交后应立即提示压缩中"
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::CompactDone(Ok("已压缩：structural_fold（折叠 1 条）".to_string())),
     );
@@ -1653,13 +1660,13 @@ fn chat_slash_compact_and_side_are_dispatched() {
     );
 
     state.chat_input = "/side 看看这段代码".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(
         state.chat_last.as_deref(),
         Some("创建副会话中…"),
         "提交后应立即提示创建副会话"
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SideSessionDone(Ok("S-SIDE-1".to_string())),
     );
@@ -1799,31 +1806,31 @@ fn chat_model_and_thinking_selection_flow() {
     );
 
     // z.K.123：`Ctrl+T` 按声明顺序循环并回绕；自动值从首个声明档位开始。
-    let _ = update(&mut state, Message::CycleThoughtLevel);
+    let _task = update(&mut state, Message::CycleThoughtLevel);
     assert_eq!(state.chat_thinking.as_deref(), Some("low"));
-    let _ = update(&mut state, Message::CycleThoughtLevel);
+    let _task = update(&mut state, Message::CycleThoughtLevel);
     assert_eq!(state.chat_thinking.as_deref(), Some("high"));
-    let _ = update(&mut state, Message::CycleThoughtLevel);
+    let _task = update(&mut state, Message::CycleThoughtLevel);
     assert_eq!(state.chat_thinking.as_deref(), Some("low"));
 
     // 选档后切到只声明 low 的模型：high 失效留空（不补默认）。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatThinkingChanged(Some("high".to_string())),
     );
-    let _ = update(&mut state, Message::ChatModelChanged("GLM-5.3".to_string()));
+    let _task = update(&mut state, Message::ChatModelChanged("GLM-5.3".to_string()));
     assert_eq!(state.chat_thinking, None, "新模型未声明 high，失效留空");
     // 单档模型：自动值切到首个档位，循环保持该档位（只读）。
-    let _ = update(&mut state, Message::CycleThoughtLevel);
+    let _task = update(&mut state, Message::CycleThoughtLevel);
     assert_eq!(state.chat_thinking.as_deref(), Some("low"));
-    let _ = update(&mut state, Message::CycleThoughtLevel);
+    let _task = update(&mut state, Message::CycleThoughtLevel);
     assert_eq!(state.chat_thinking.as_deref(), Some("low"));
     // 选新模型声明内的档位后提交：模型与档位透传执行器。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatThinkingChanged(Some("low".to_string())),
     );
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     let mut captured = None;
     for _ in 0..100 {
         let guard = llm.captured.lock_or_recover();
@@ -1840,13 +1847,13 @@ fn chat_model_and_thinking_selection_flow() {
         "提交必须携带会话级模型与档位"
     );
     // 单测不执行 Task：手动派发 ChatDone 解除运行态（运行期其余消息被冻结门挡住）。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Ok("provider=stub completed=true".to_string())),
     );
 
     // 换剖面：模型与档位选择作废，目录重读（新剖面无档位声明）。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatProviderChanged("other".to_string()),
     );
@@ -1861,7 +1868,7 @@ fn chat_model_and_thinking_selection_flow() {
 fn chat_done_clears_running_and_records_summary() {
     let mut state = interactive_state(false);
     state.turn_running = true;
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Ok("provider=stub chunks=2 completed=true".to_string())),
     );
@@ -1881,7 +1888,7 @@ fn chat_done_clears_running_and_records_summary() {
 fn chat_done_error_clears_running_and_records_error() {
     let mut state = interactive_state(true);
     state.turn_running = true;
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Err(WhError::invalid_state("失败"))),
     );
@@ -1901,7 +1908,7 @@ fn chat_done_error_clears_running_and_records_error() {
 fn show_models_records_summary_or_explicit_unsupported() {
     // interactive_state 注入 StubLlm（未实现 model_summary → 默认 not_supported）。
     let mut state = interactive_state(false);
-    let _ = update(&mut state, Message::ShowModels);
+    let _task = update(&mut state, Message::ShowModels);
     assert!(
         state
             .model_status
@@ -1913,7 +1920,7 @@ fn show_models_records_summary_or_explicit_unsupported() {
     // 无执行器：同样显式不可用（不伪造目录）。
     let mut state = interactive_state(false);
     state.llm = None;
-    let _ = update(&mut state, Message::ShowModels);
+    let _task = update(&mut state, Message::ShowModels);
     assert!(
         state
             .model_status
@@ -1929,11 +1936,11 @@ fn show_models_records_summary_or_explicit_unsupported() {
 fn chat_progress_appends_streaming_and_done_clears_it() {
     let mut state = interactive_state(false);
     state.turn_running = true;
-    let _ = update(&mut state, Message::ChatProgress(1, "你".to_string()));
-    let _ = update(&mut state, Message::ChatProgress(2, "好".to_string()));
+    let _task = update(&mut state, Message::ChatProgress(1, "你".to_string()));
+    let _task = update(&mut state, Message::ChatProgress(2, "好".to_string()));
     assert_eq!(state.chat_progress, 2);
     assert_eq!(state.chat_streaming, "你好");
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Ok("provider=stub chunks=2".to_string())),
     );
@@ -2009,7 +2016,7 @@ fn md_elements_caps_rendered_lines() {
 fn open_workspace_folder_without_root_reports_unavailable() {
     let mut state = empty_state();
     assert!(state.workspace_root.is_none());
-    let _ = update(&mut state, Message::OpenWorkspaceFolder);
+    let _task = update(&mut state, Message::OpenWorkspaceFolder);
     assert!(
         state.op_feedback.is_some(),
         "未注入工作区根必须显式反馈，不静默"
@@ -2022,12 +2029,12 @@ fn capability_snapshot_refreshes_in_settings() {
     let mut state = empty_state();
     assert!(state.capabilities.is_none(), "初始未查询");
     // 未注入工作区根：显式状态，不伪造空清单。
-    let _ = update(&mut state, Message::CapabilitiesRefresh);
+    let _task = update(&mut state, Message::CapabilitiesRefresh);
     assert!(state.capabilities.is_none());
     assert!(state.capabilities_status.is_some(), "缺工作区根须显式说明");
     // 注入含技能的工作区：快照含该技能（只读扫描，不加载不执行）。
     let root = whcode_platform::testing::temp_dir_path("whcode-gui-caps").expect("创建临时目录");
-    let _ = std::fs::remove_dir_all(&root);
+    let _cleanup = std::fs::remove_dir_all(&root);
     let skill_dir = root.join(".whcode/skills/read-guide");
     std::fs::create_dir_all(&skill_dir).expect("建技能目录");
     std::fs::write(
@@ -2036,15 +2043,15 @@ fn capability_snapshot_refreshes_in_settings() {
     )
     .expect("写 SKILL.md");
     state.workspace_root = Some(root.clone());
-    let _ = update(&mut state, Message::CapabilitiesRefresh);
+    let _task = update(&mut state, Message::CapabilitiesRefresh);
     let snapshot = state.capabilities.as_ref().expect("快照必须存在");
     assert_eq!(snapshot.skills.len(), 1, "应扫描到 1 个技能");
     assert_eq!(snapshot.skills[0].name, "read-guide");
     assert!(state.capabilities_status.is_none(), "成功时不留错误状态");
     // 设置面板渲染不 panic（含能力节）。
     state.panels_open = true;
-    let _ = panels_panel(&state);
-    let _ = std::fs::remove_dir_all(&root);
+    discard(panels_panel(&state));
+    let _cleanup = std::fs::remove_dir_all(&root);
 }
 
 /// FR-741：对话历史经数据源读入缓存（进入对话视图即刷新；数据形状为
@@ -2090,7 +2097,7 @@ fn chat_history_loads_from_source_on_view_enter() {
         std::rc::Rc::new(HistorySource);
     let mut state = State::new(source, I18n::default(), GuiTheme::default(), None, None);
     state.selected = Some(0);
-    let _ = update(&mut state, Message::SelectView(ViewId::Chat));
+    let _task = update(&mut state, Message::SelectView(ViewId::Chat));
     assert_eq!(state.chat_history.len(), 2, "进入对话视图必须刷新历史缓存");
     assert_eq!(
         state.chat_history[0],
@@ -2104,9 +2111,9 @@ fn turn_running_freezes_interactions_and_shows_progress() {
     let mut state = interactive_state(false);
     state.turn_running = true;
     state.chat_progress = 7;
-    let _ = update(&mut state, Message::SelectView(ViewId::Tasks));
-    let _ = update(&mut state, Message::Refresh);
-    let _ = update(&mut state, Message::ChatProgress(9, String::new()));
+    let _task = update(&mut state, Message::SelectView(ViewId::Tasks));
+    let _task = update(&mut state, Message::Refresh);
+    let _task = update(&mut state, Message::ChatProgress(9, String::new()));
     assert_eq!(state.view, ViewId::Chat, "运行中不得切换视图");
     assert_eq!(state.chat_progress, 9, "进度必须更新");
     assert!(state.turn_running, "进度不得解除运行态");
@@ -2122,7 +2129,7 @@ fn chat_submit_during_turn_steers_into_bounded_queue() {
     state.steer = Some(handle.clone());
 
     state.chat_input = "纠偏一".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(state.chat_input.is_empty(), "投喂成功才清空输入");
     assert!(
         state
@@ -2136,10 +2143,10 @@ fn chat_submit_during_turn_steers_into_bounded_queue() {
 
     while handle.len() < whcode_app::turn::STEER_QUEUE_CAPACITY {
         state.chat_input = "填充".to_string();
-        let _ = update(&mut state, Message::ChatSubmit);
+        let _task = update(&mut state, Message::ChatSubmit);
     }
     state.chat_input = "溢出".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(
         state
             .chat_last
@@ -2161,7 +2168,7 @@ fn chat_submit_during_turn_steers_into_bounded_queue() {
 fn chat_submit_guards_are_explicit() {
     let mut state = interactive_state(false);
     state.llm = None;
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(
         state
             .chat_last
@@ -2173,7 +2180,7 @@ fn chat_submit_guards_are_explicit() {
 
     let mut state = interactive_state(false);
     state.chat_input = "  ".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(
         state
             .chat_last
@@ -2185,7 +2192,7 @@ fn chat_submit_guards_are_explicit() {
 
     let mut state = interactive_state(false);
     state.selected = None;
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(
         state
             .chat_last
@@ -2204,7 +2211,7 @@ fn turn_submit_clears_tool_cards_batch_boundary() {
         tool_card("shell", None, None),
         tool_card("read_file", Some("completed"), None),
     ];
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(state.turn_running, "提交后进入运行态");
     assert!(
         state.tool_cards.is_empty(),
@@ -2217,7 +2224,7 @@ fn turn_submit_clears_tool_cards_batch_boundary() {
 fn tool_signals_build_and_settle_bounded_cards() {
     let mut state = interactive_state(false);
     state.turn_running = true;
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ToolSignal(whcode_app::turn::TurnSignal::ToolStarted {
             tool_call_id: "call-1".to_string(),
@@ -2228,7 +2235,7 @@ fn tool_signals_build_and_settle_bounded_cards() {
     );
     assert_eq!(state.tool_cards.len(), 1);
     assert_eq!(state.tool_cards[0].state, None, "Started 后为运行中");
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ToolSignal(whcode_app::turn::TurnSignal::ToolFinished {
             tool_call_id: "call-1".to_string(),
@@ -2246,7 +2253,7 @@ fn tool_signals_build_and_settle_bounded_cards() {
     assert_eq!(state.tool_cards[0].output.as_deref(), Some("正文"));
 
     for index in 0..(MAX_TOOL_CARDS + 5) {
-        let _ = update(
+        let _task = update(
             &mut state,
             Message::ToolSignal(whcode_app::turn::TurnSignal::ToolStarted {
                 tool_call_id: format!("call-{index}"),
@@ -2288,7 +2295,7 @@ fn tool_card_renders_unified_diff_and_toggles_fold() {
     let mut state = interactive_state(false);
     // 工具信号只在 turn 运行期进入（既有用例同口径；非运行期消息被冻结）。
     state.turn_running = true;
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ToolSignal(whcode_app::turn::TurnSignal::ToolStarted {
             tool_call_id: "call-1".to_string(),
@@ -2297,7 +2304,7 @@ fn tool_card_renders_unified_diff_and_toggles_fold() {
             iteration: 0,
         }),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ToolSignal(whcode_app::turn::TurnSignal::ToolFinished {
             tool_call_id: "call-1".to_string(),
@@ -2311,12 +2318,12 @@ fn tool_card_renders_unified_diff_and_toggles_fold() {
         }),
     );
     assert!(!state.tool_cards[0].diff_expanded, "默认折叠");
-    let _ = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
+    let _task = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
     assert!(state.tool_cards[0].diff_expanded);
-    let _ = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
+    let _task = update(&mut state, Message::ToolDiffToggle("call-1".to_string()));
     assert!(!state.tool_cards[0].diff_expanded);
     let unknown = state.tool_cards[0].diff_expanded;
-    let _ = update(&mut state, Message::ToolDiffToggle("nope".to_string()));
+    let _task = update(&mut state, Message::ToolDiffToggle("nope".to_string()));
     assert_eq!(
         state.tool_cards[0].diff_expanded, unknown,
         "未知 id 不改状态"
@@ -2352,7 +2359,7 @@ fn approval_decision_reaches_waiting_turn_thread() {
         1,
     )
     .expect("请求");
-    let _ = update(&mut state, Message::ApprovalPending(request.clone()));
+    let _task = update(&mut state, Message::ApprovalPending(request.clone()));
     assert!(state.approval.is_some(), "待审批必须可见");
 
     let waiter = {
@@ -2365,7 +2372,7 @@ fn approval_decision_reaches_waiting_turn_thread() {
         assert!(std::time::Instant::now() < deadline, "请求未登记");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ApprovalDecide(whcode_domain::approval::ApprovalAnswer::ApproveTurn),
     );
@@ -2376,7 +2383,7 @@ fn approval_decision_reaches_waiting_turn_thread() {
     );
 
     // 已结算后的重复决定：显式失败可见，不伪装成功。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ApprovalDecide(whcode_domain::approval::ApprovalAnswer::RejectRemember),
     );
@@ -2420,9 +2427,9 @@ fn diff_fold_toggle_updates_state_and_builds_view() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.view = ViewId::Diff;
-    let _ = update(&mut state, Message::ToggleDiffFold);
+    let _task = update(&mut state, Message::ToggleDiffFold);
     assert!(state.diff_expanded);
-    let _ = update(&mut state, Message::ToggleDiffFold);
+    let _task = update(&mut state, Message::ToggleDiffFold);
     assert!(!state.diff_expanded);
     let _element = view(&state);
 }
@@ -2499,7 +2506,7 @@ fn font_scale_controls_adjust_clamp_persist_and_build_panel() {
     let stored: Rc<dyn SettingsStore> = store.clone();
     state.settings = Some(stored);
 
-    let _ = update(&mut state, Message::FontScaleIncrease);
+    let _task = update(&mut state, Message::FontScaleIncrease);
     assert_eq!(state.font_scale, 110);
     assert_eq!(current_font_scale_percent(), 110, "消息同步全局比例");
     assert!((scaled_size(10.0) - 11.0).abs() < f32::EPSILON);
@@ -2509,21 +2516,21 @@ fn font_scale_controls_adjust_clamp_persist_and_build_panel() {
         "增大后立即落盘"
     );
 
-    let _ = update(&mut state, Message::FontScaleDecrease);
+    let _task = update(&mut state, Message::FontScaleDecrease);
     assert_eq!(state.font_scale, 100, "再减小回到 100");
 
     // 上限夹紧：160 再增仍是 160。
     state.font_scale = FONT_SCALE_MAX;
-    let _ = update(&mut state, Message::FontScaleIncrease);
+    let _task = update(&mut state, Message::FontScaleIncrease);
     assert_eq!(state.font_scale, FONT_SCALE_MAX);
     // 下限夹紧：80 再减仍是 80。
     state.font_scale = FONT_SCALE_MIN;
-    let _ = update(&mut state, Message::FontScaleDecrease);
+    let _task = update(&mut state, Message::FontScaleDecrease);
     assert_eq!(state.font_scale, FONT_SCALE_MIN);
 
     // 恢复默认=100，可撤销。
     state.font_scale = 140;
-    let _ = update(&mut state, Message::FontScaleReset);
+    let _task = update(&mut state, Message::FontScaleReset);
     assert_eq!(state.font_scale, 100);
     assert_eq!(
         store.saved.borrow().as_ref().map(|prefs| prefs.font_scale),
@@ -2625,24 +2632,24 @@ fn hooks_section_lists_trust_state_and_placement_hint() {
     state.panels_open = true;
 
     // 未注入：显式“未接入”，不伪造空列表。
-    let _ = update(&mut state, Message::HooksRefresh);
+    let _task = update(&mut state, Message::HooksRefresh);
     assert!(state.hooks.is_none());
     assert!(state.hooks_status.is_some(), "未接入必须显式说明");
 
     // 注入只读行：仅更新展示状态，不执行任何 Hook（本用例没有执行器或线程）。
     state.hooks_source = Some(Rc::new(StubHooks(rows)));
-    let _ = update(&mut state, Message::HooksRefresh);
+    let _task = update(&mut state, Message::HooksRefresh);
     assert_eq!(state.hooks.as_ref().map(Vec::len), Some(2));
     assert!(state.hooks_status.is_none());
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 空目录：正确的空 + 放置位置提示（.whcode/hooks.json）。
     state.hooks_source = Some(Rc::new(StubHooks(Vec::new())));
-    let _ = update(&mut state, Message::HooksRefresh);
+    let _task = update(&mut state, Message::HooksRefresh);
     assert_eq!(state.hooks.as_ref().map(Vec::len), Some(0));
     let empty_hint = state.texts.resolve("gui.settings.hooks.empty");
     assert!(empty_hint.contains(".whcode/hooks.json"), "{empty_hint}");
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 }
 
 /// T449／FR-820：GUI 信任审批面板——待审批行给“信任”、已信任行给“撤销”，
@@ -2689,7 +2696,7 @@ fn hook_trust_and_revoke_call_source_and_refresh() {
         }]),
     }));
 
-    let _ = update(&mut state, Message::HooksRefresh);
+    let _task = update(&mut state, Message::HooksRefresh);
     assert_eq!(
         state.hooks.as_ref().map(|rows| rows[0].trusted),
         Some(false),
@@ -2697,22 +2704,22 @@ fn hook_trust_and_revoke_call_source_and_refresh() {
     );
 
     // 信任：经来源写路径 → 刷新为已信任，面板可构建。
-    let _ = update(&mut state, Message::HookTrust("fmt".to_string()));
+    let _task = update(&mut state, Message::HookTrust("fmt".to_string()));
     assert_eq!(
         state.hooks.as_ref().map(|rows| rows[0].trusted),
         Some(true),
         "信任后刷新为已信任"
     );
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 撤销：回到待审批。
-    let _ = update(&mut state, Message::HookRevoke("fmt".to_string()));
+    let _task = update(&mut state, Message::HookRevoke("fmt".to_string()));
     assert_eq!(
         state.hooks.as_ref().map(|rows| rows[0].trusted),
         Some(false),
         "撤销后回到待审批"
     );
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 }
 
 /// z.C.017／CWE-829：GUI 设置面 MCP 服务器信任——未信任给“信任”、已信任给“撤销”，
@@ -2747,41 +2754,41 @@ fn mcp_trust_and_revoke_call_source_and_refresh() {
     state.panels_open = true;
 
     // 未注入：显式“未接入”，不伪造已信任或未信任。
-    let _ = update(&mut state, Message::McpTrustRefresh);
+    let _task = update(&mut state, Message::McpTrustRefresh);
     assert!(state.mcp_trust.is_none());
     assert!(state.mcp_trust_status.is_some(), "未接入必须显式说明");
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     state.mcp_trust_source = Some(Rc::new(TrustStub {
         trusted: RefCell::new(false),
     }));
-    let _ = update(&mut state, Message::McpTrustRefresh);
+    let _task = update(&mut state, Message::McpTrustRefresh);
     assert_eq!(state.mcp_trust, Some(false), "初始未信任（fail closed）");
     assert!(state.mcp_trust_status.is_none());
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 信任：经来源写路径 → 刷新为已信任，并给出结果提示。
-    let _ = update(&mut state, Message::McpTrust);
+    let _task = update(&mut state, Message::McpTrust);
     assert_eq!(state.mcp_trust, Some(true), "登记后刷新为已信任");
     assert_eq!(
         state.mcp_trust_note.as_deref(),
         Some(state.texts.resolve("gui.settings.mcp.trusted_done")),
         "登记成功给出结果提示"
     );
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 撤销：回到未信任，并给出撤销结果提示。
-    let _ = update(&mut state, Message::McpUntrust);
+    let _task = update(&mut state, Message::McpUntrust);
     assert_eq!(state.mcp_trust, Some(false), "撤销后回到未信任");
     assert_eq!(
         state.mcp_trust_note.as_deref(),
         Some(state.texts.resolve("gui.settings.mcp.revoked_done")),
         "撤销成功给出结果提示"
     );
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 重复撤销（本来就不在清单）：提示“不在清单中”，状态保持未信任。
-    let _ = update(&mut state, Message::McpUntrust);
+    let _task = update(&mut state, Message::McpUntrust);
     assert_eq!(state.mcp_trust, Some(false));
     assert_eq!(
         state.mcp_trust_note.as_deref(),
@@ -2817,21 +2824,21 @@ fn mcp_trust_failures_are_visible_and_do_not_fake_state() {
 
     // 读失败：状态为空（不得显示已信任），原因显式可见。
     state.mcp_trust_source = Some(Rc::new(FailingStub { read_fails: true }));
-    let _ = update(&mut state, Message::McpTrustRefresh);
+    let _task = update(&mut state, Message::McpTrustRefresh);
     assert!(state.mcp_trust.is_none(), "读失败不得显示已信任");
     let status = state.mcp_trust_status.clone().expect("读失败必须显式");
     assert!(status.contains("清单损坏"), "{status}");
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 写失败：撤销失败后清空展示并给出原因，不残留已信任。
     state.mcp_trust_source = Some(Rc::new(FailingStub { read_fails: false }));
-    let _ = update(&mut state, Message::McpTrustRefresh);
+    let _task = update(&mut state, Message::McpTrustRefresh);
     assert_eq!(state.mcp_trust, Some(true));
-    let _ = update(&mut state, Message::McpUntrust);
+    let _task = update(&mut state, Message::McpUntrust);
     assert!(state.mcp_trust.is_none(), "撤销失败后不得残留已信任");
     let note = state.mcp_trust_note.clone().expect("写失败必须显式");
     assert!(note.contains("清单不可写"), "{note}");
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 }
 
 /// T450／FR-821：自动化任务节只读列出启用位与间隔等字段；空目录给出提示；
@@ -2875,13 +2882,13 @@ fn automation_section_lists_task_state_without_prompt_body() {
     state.panels_open = true;
 
     // 未注入：显式“未接入”，不伪造空列表。
-    let _ = update(&mut state, Message::AutomationRefresh);
+    let _task = update(&mut state, Message::AutomationRefresh);
     assert!(state.automation_tasks.is_none());
     assert!(state.automation_status.is_some(), "未接入必须显式说明");
 
     // 注入只读行：仅更新展示状态（无执行器、无线程，不触发任何调度）。
     state.automation_source = Some(Rc::new(StubAutomation(rows)));
-    let _ = update(&mut state, Message::AutomationRefresh);
+    let _task = update(&mut state, Message::AutomationRefresh);
     assert_eq!(state.automation_tasks.as_ref().map(Vec::len), Some(2));
     assert!(state.automation_status.is_none());
     assert!(state.automation_tasks.as_ref().unwrap()[0].enabled);
@@ -2891,15 +2898,15 @@ fn automation_section_lists_task_state_without_prompt_body() {
     );
     assert!(!state.automation_tasks.as_ref().unwrap()[1].enabled);
     assert!(state.automation_tasks.as_ref().unwrap()[1].idle_only);
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 
     // 空目录：正确的空 + 提示。
     state.automation_source = Some(Rc::new(StubAutomation(Vec::new())));
-    let _ = update(&mut state, Message::AutomationRefresh);
+    let _task = update(&mut state, Message::AutomationRefresh);
     assert_eq!(state.automation_tasks.as_ref().map(Vec::len), Some(0));
     let empty_hint = state.texts.resolve("gui.settings.automation.empty");
     assert!(!empty_hint.is_empty(), "空目录须给出提示：{empty_hint}");
-    let _ = panels_panel(&state);
+    discard(panels_panel(&state));
 }
 
 /// 命中清空；turn 运行期间显式拒绝——不伪造“无命中”。
@@ -2933,8 +2940,8 @@ fn content_search_uses_data_source_and_reports_errors() {
     let source: Rc<dyn ViewSource> = Rc::new(SearchSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
 
-    let _ = update(&mut state, Message::ContentSearchChanged("台账".into()));
-    let _ = update(&mut state, Message::ContentSearchSubmit);
+    let _task = update(&mut state, Message::ContentSearchChanged("台账".into()));
+    let _task = update(&mut state, Message::ContentSearchSubmit);
     assert_eq!(state.content_hits.len(), 1);
     assert_eq!(state.content_hits[0].session_id, "S-1");
     assert!(
@@ -2948,8 +2955,8 @@ fn content_search_uses_data_source_and_reports_errors() {
     );
 
     // 非法词：错误可见且命中清空（不是把错误画成“无命中”）。
-    let _ = update(&mut state, Message::ContentSearchChanged("坏词".into()));
-    let _ = update(&mut state, Message::ContentSearchSubmit);
+    let _task = update(&mut state, Message::ContentSearchChanged("坏词".into()));
+    let _task = update(&mut state, Message::ContentSearchSubmit);
     assert!(state.content_hits.is_empty());
     assert!(
         state
@@ -2962,8 +2969,8 @@ fn content_search_uses_data_source_and_reports_errors() {
     );
 
     // 空词：显式提示，不触发数据源。
-    let _ = update(&mut state, Message::ContentSearchChanged(String::new()));
-    let _ = update(&mut state, Message::ContentSearchSubmit);
+    let _task = update(&mut state, Message::ContentSearchChanged(String::new()));
+    let _task = update(&mut state, Message::ContentSearchSubmit);
     assert!(
         state
             .content_status
@@ -2978,8 +2985,8 @@ fn content_search_uses_data_source_and_reports_errors() {
     let status_before = state.content_status.clone();
     let hits_before = state.content_hits.len();
     state.turn_running = true;
-    let _ = update(&mut state, Message::ContentSearchChanged("台账".into()));
-    let _ = update(&mut state, Message::ContentSearchSubmit);
+    let _task = update(&mut state, Message::ContentSearchChanged("台账".into()));
+    let _task = update(&mut state, Message::ContentSearchSubmit);
     assert_eq!(state.content_status, status_before, "冻结期间状态不变");
     assert_eq!(state.content_hits.len(), hits_before);
     assert_eq!(
@@ -3087,7 +3094,7 @@ fn panels_open_fetch_and_revoke_rule() {
 
     // turn 运行中：取数冻结（连接锁由 turn 线程持有），面板保持关闭、不读数据。
     state.turn_running = true;
-    let _ = update(&mut state, Message::TogglePanels);
+    let _task = update(&mut state, Message::TogglePanels);
     assert!(!state.panels_open);
     assert!(
         state.panels.subagents.is_empty(),
@@ -3095,14 +3102,14 @@ fn panels_open_fetch_and_revoke_rule() {
     );
     state.turn_running = false;
 
-    let _ = update(&mut state, Message::TogglePanels);
+    let _task = update(&mut state, Message::TogglePanels);
     assert!(state.panels_open);
     assert_eq!(state.panels.subagents.len(), 1);
     assert_eq!(state.panels.skills.len(), 1);
     assert_eq!(state.panels.mcp.len(), 1);
     assert_eq!(state.panels.rules.len(), 1);
 
-    let _ = update(&mut state, Message::RevokeRule("shell".to_string()));
+    let _task = update(&mut state, Message::RevokeRule("shell".to_string()));
     assert_eq!(*calls.borrow(), 1, "撤销必须经命令门面");
     assert!(
         state
@@ -3113,15 +3120,15 @@ fn panels_open_fetch_and_revoke_rule() {
 
     // turn 开始后可关闭（不触库），但不得重新打开取数。
     state.turn_running = true;
-    let _ = update(&mut state, Message::TogglePanels);
+    let _task = update(&mut state, Message::TogglePanels);
     assert!(!state.panels_open);
-    let _ = update(&mut state, Message::TogglePanels);
+    let _task = update(&mut state, Message::TogglePanels);
     assert!(!state.panels_open, "turn 运行中不得打开面板");
     state.turn_running = false;
 
-    let _ = update(&mut state, Message::TogglePanels);
+    let _task = update(&mut state, Message::TogglePanels);
     assert!(state.panels_open);
-    let _ = update(&mut state, Message::EscapeKey);
+    let _task = update(&mut state, Message::EscapeKey);
     assert!(!state.panels_open, "Esc 关闭面板");
 }
 
@@ -3251,7 +3258,7 @@ fn cert_panel_reads_public_state_and_write_requires_confirm() {
     );
 
     // 正向：刷新面板时读证书状态（不含私钥内容）。
-    let _ = update(&mut state, Message::RefreshPanels);
+    let _task = update(&mut state, Message::RefreshPanels);
     assert!(state.tls_status.is_some(), "证书状态应已读取");
     assert!(
         state
@@ -3261,15 +3268,15 @@ fn cert_panel_reads_public_state_and_write_requires_confirm() {
     );
 
     // 失败路径：降档到 off 未确认不得发命令。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::OpStart(OpMode::CertWrite(CertWriteUiAction::SetModes)),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::OpInputChanged("builtin|off|false".into()),
     );
-    let _ = update(&mut state, Message::OpConfirm);
+    let _task = update(&mut state, Message::OpConfirm);
     assert!(calls.borrow().is_empty(), "未确认的降档不得发命令");
     assert!(
         state
@@ -3282,11 +3289,11 @@ fn cert_panel_reads_public_state_and_write_requires_confirm() {
     );
 
     // 正向：显式确认后发 SetModes 命令。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::OpInputChanged("builtin|off|true".into()),
     );
-    let _ = update(&mut state, Message::OpConfirm);
+    let _task = update(&mut state, Message::OpConfirm);
     match calls.borrow().last().expect("确认后应发命令") {
         FrontendCommand::CertWrite(whcode_app::commands::CertWriteAction::SetModes {
             inbound,
@@ -3302,7 +3309,7 @@ fn cert_panel_reads_public_state_and_write_requires_confirm() {
     // 空数据源：证书状态不伪造（保持 None）。
     let empty: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut empty_state = State::new(empty, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(&mut empty_state, Message::RefreshPanels);
+    let _task = update(&mut empty_state, Message::RefreshPanels);
     assert!(
         empty_state.tls_status.is_none(),
         "不支持的数据源不得伪造证书状态"
@@ -3368,8 +3375,8 @@ fn read_detail_surfaces_positive_failure_bounded_and_key_gated() {
     });
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.selected = Some(0);
-    let _ = update(&mut state, Message::SelectView(ViewId::Events));
-    let _ = update(&mut state, Message::EventDetail(0));
+    let _task = update(&mut state, Message::SelectView(ViewId::Events));
+    let _task = update(&mut state, Message::EventDetail(0));
     assert_eq!(state.event_selected, Some(0));
     assert!(state.event_detail.as_deref().unwrap().contains("E-7"));
 
@@ -3380,8 +3387,8 @@ fn read_detail_surfaces_positive_failure_bounded_and_key_gated() {
     });
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.selected = Some(0);
-    let _ = update(&mut state, Message::SelectView(ViewId::Events));
-    let _ = update(&mut state, Message::EventDetail(0));
+    let _task = update(&mut state, Message::SelectView(ViewId::Events));
+    let _task = update(&mut state, Message::EventDetail(0));
     assert!(state.event_detail.as_deref().unwrap().contains("失败"));
 
     // 有界：超 200 字符按字符边界截断并注明。
@@ -3390,8 +3397,8 @@ fn read_detail_surfaces_positive_failure_bounded_and_key_gated() {
         fail: false,
     });
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(&mut state, Message::SelectView(ViewId::Events));
-    let _ = update(&mut state, Message::EventDetail(0));
+    let _task = update(&mut state, Message::SelectView(ViewId::Events));
+    let _task = update(&mut state, Message::EventDetail(0));
     let detail = state.event_detail.as_deref().unwrap();
     assert!(detail.contains("已截断"), "超限必须注明截断");
     assert!(detail.chars().count() <= READ_DETAIL_TEXT_MAX + 10);
@@ -3399,7 +3406,7 @@ fn read_detail_surfaces_positive_failure_bounded_and_key_gated() {
     // 无数据源：event_detail 默认返回 not_supported，显式说明。
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(&mut state, Message::EventDetail(0));
+    let _task = update(&mut state, Message::EventDetail(0));
     assert!(state.event_detail.is_some(), "失败也要写状态，不留空");
 }
 
@@ -3410,11 +3417,11 @@ fn read_detail_keys_are_view_gated() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     // 会话视图下按 e 不改变详情字段。
-    let _ = update(&mut state, Message::Key('e'));
+    let _task = update(&mut state, Message::Key('e'));
     assert!(state.event_detail.is_none());
     // 切到 Events 视图后 e 生效（默认选中 0）。
-    let _ = update(&mut state, Message::SelectView(ViewId::Events));
-    let _ = update(&mut state, Message::Key('e'));
+    let _task = update(&mut state, Message::SelectView(ViewId::Events));
+    let _task = update(&mut state, Message::Key('e'));
     assert!(state.event_detail.is_some(), "Events 视图 e 必须触发详情");
 }
 
@@ -3425,12 +3432,12 @@ fn palette_opens_filters_and_executes_via_menu_messages() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     let open = palette::Shortcut::parse("primary+k").expect("默认面板快捷键");
-    let _ = update(&mut state, Message::Shortcut(open));
+    let _task = update(&mut state, Message::Shortcut(open));
     assert!(state.palette.open, "Ctrl/Cmd+K 必须打开面板");
     assert!(state.palette.query.is_empty(), "打开时查询清空");
 
     // 别名过滤（中文别名在中文文本层下同样命中）。
-    let _ = update(&mut state, Message::PaletteQueryChanged("刷新".to_string()));
+    let _task = update(&mut state, Message::PaletteQueryChanged("刷新".to_string()));
     let visible = state.palette_visible();
     assert_eq!(visible.len(), 1);
     match &visible[0] {
@@ -3439,11 +3446,11 @@ fn palette_opens_filters_and_executes_via_menu_messages() {
     }
 
     // 范围过滤：切到导航后只剩导航类命令。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::PaletteScope(palette::Scope::Source(palette::Source::Navigation)),
     );
-    let _ = update(&mut state, Message::PaletteQueryChanged(String::new()));
+    let _task = update(&mut state, Message::PaletteQueryChanged(String::new()));
     assert!(state.palette_visible().iter().all(|entry| matches!(
         entry,
         PaletteEntry::Action(action) if action.source == palette::Source::Navigation
@@ -3451,18 +3458,18 @@ fn palette_opens_filters_and_executes_via_menu_messages() {
 
     // Enter 执行选中项：导航首项是会话视图——与菜单同一 Message 路径。
     state.palette.selected = 0;
-    let _ = update(&mut state, Message::PaletteConfirm);
+    let _task = update(&mut state, Message::PaletteConfirm);
     assert!(!state.palette.open, "执行后面板关闭");
     assert_eq!(state.view, ViewId::Sessions);
 
     // Esc：只关面板（不触发退出分支）。
-    let _ = update(&mut state, Message::Shortcut(open));
+    let _task = update(&mut state, Message::Shortcut(open));
     assert!(state.palette.open);
-    let _ = update(&mut state, Message::EscapeKey);
+    let _task = update(&mut state, Message::EscapeKey);
     assert!(!state.palette.open);
 
     // 关闭态 Enter 是 no-op（不误执行任何命令）。
-    let _ = update(&mut state, Message::PaletteConfirm);
+    let _task = update(&mut state, Message::PaletteConfirm);
     assert_eq!(state.view, ViewId::Sessions);
 }
 
@@ -3478,7 +3485,7 @@ fn palette_conflict_is_surfaced_and_not_executed() {
     assert_eq!(state.bindings.conflicts.len(), 1, "冲突必须被检测");
     assert!(state.palette_conflicts_text().is_some(), "冲突提示必须可见");
     let shortcut = palette::Shortcut::parse("primary+k").expect("解析");
-    let _ = update(&mut state, Message::Shortcut(shortcut));
+    let _task = update(&mut state, Message::Shortcut(shortcut));
     assert!(!state.palette.open, "冲突快捷键不得执行任一动作");
     assert!(state.palette_notice.is_some(), "冲突必须显式提示");
 
@@ -3486,7 +3493,7 @@ fn palette_conflict_is_surfaced_and_not_executed() {
     state.set_shortcuts(&[("palette.open".to_string(), "primary+shift+p".to_string())]);
     assert!(state.bindings.conflicts.is_empty());
     let rebound = palette::Shortcut::parse("primary+shift+p").expect("解析");
-    let _ = update(&mut state, Message::Shortcut(rebound));
+    let _task = update(&mut state, Message::Shortcut(rebound));
     assert!(state.palette.open, "覆盖后的快捷键必须生效");
 }
 
@@ -3497,8 +3504,8 @@ fn palette_view_builds_with_empty_results() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     let open = palette::Shortcut::parse("primary+k").expect("解析");
-    let _ = update(&mut state, Message::Shortcut(open));
-    let _ = update(
+    let _task = update(&mut state, Message::Shortcut(open));
+    let _task = update(
         &mut state,
         Message::PaletteQueryChanged("不存在的命令词".to_string()),
     );
@@ -3541,7 +3548,7 @@ fn palette_searches_tasks_and_files_by_prefix() {
     }
     // 选中任务后确认：跳到任务视图。
     state.palette.selected = 0;
-    let _ = update(&mut state, Message::PaletteConfirm);
+    let _task = update(&mut state, Message::PaletteConfirm);
     assert_eq!(state.view, ViewId::Tasks);
 
     // 无文件来源：正确的空，不是错误。
@@ -3564,7 +3571,7 @@ fn palette_searches_tasks_and_files_by_prefix() {
     assert_eq!(visible.len(), 1);
     assert!(matches!(&visible[0], PaletteEntry::File { path } if path == "src/main.rs"));
     state.palette.selected = 0;
-    let _ = update(&mut state, Message::PaletteConfirm);
+    let _task = update(&mut state, Message::PaletteConfirm);
     let mentions_file = state.chat_input.contains("@src/main.rs");
     assert!(mentions_file, "确认文件候选必须写入 @ 引用");
     assert_eq!(state.view, ViewId::Chat);
@@ -3637,7 +3644,7 @@ fn file_preview_flow_is_explicit_and_native() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     // 未接入：显式提示，不打开面板。
-    let _ = update(&mut state, Message::OpenPreviewPicker);
+    let _task = update(&mut state, Message::OpenPreviewPicker);
     assert!(state.file_picker.is_none());
     assert!(state.op_feedback.is_some(), "未接入必须显式提示");
 
@@ -3650,10 +3657,10 @@ fn file_preview_flow_is_explicit_and_native() {
     );
     state.file_index = Some(Rc::new(StubIndex));
     state.file_previewer = Some(Rc::new(StubPreviewer { fail: false }));
-    let _ = update(&mut state, Message::OpenPreviewPicker);
+    let _task = update(&mut state, Message::OpenPreviewPicker);
     assert!(state.file_picker.is_some(), "预览入口复用候选面板");
     assert_eq!(state.file_picker_mode, FilePickerMode::Preview);
-    let _ = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
+    let _task = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
     assert!(state.file_picker.is_none(), "选中后关闭候选面板");
     let preview_path = state.preview.as_ref().map(|preview| preview.path.clone());
     let preview_has_body = state
@@ -3667,13 +3674,13 @@ fn file_preview_flow_is_explicit_and_native() {
         // 视图借用 state；先释放再继续改状态（后续还要测失败路径）。
         let _element = view(&state);
     }
-    let _ = update(&mut state, Message::ClosePreview);
+    let _task = update(&mut state, Message::ClosePreview);
     assert!(state.preview.is_none());
 
     // 失败路径：显式错误行，preview 保持空（不显示空内容冒充成功）。
     state.file_previewer = Some(Rc::new(StubPreviewer { fail: true }));
-    let _ = update(&mut state, Message::OpenPreviewPicker);
-    let _ = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
+    let _task = update(&mut state, Message::OpenPreviewPicker);
+    let _task = update(&mut state, Message::InsertFile("src/main.rs".to_string()));
     assert!(state.preview.is_none());
     assert!(state.preview_status.is_some(), "失败必须显式可见");
     let _element = view(&state);
@@ -3686,7 +3693,7 @@ fn attachment_limit_rejects_eleventh_and_keeps_count() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     for i in 0..whcode_app::media::MAX_ATTACHMENTS {
-        let _ = update(
+        let _task = update(
             &mut state,
             Message::AttachmentAdd(format!("src/file{i}.txt")),
         );
@@ -3696,7 +3703,7 @@ fn attachment_limit_rejects_eleventh_and_keeps_count() {
         whcode_app::media::MAX_ATTACHMENTS,
         "上限内逐个加入"
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentAdd("src/overflow.txt".to_string()),
     );
@@ -3713,18 +3720,18 @@ fn attachment_limit_rejects_eleventh_and_keeps_count() {
 fn attachment_remove_lowers_count_and_view_builds() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentAdd("src/main.rs".to_string()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentAdd("docs/spec.pdf".to_string()),
     );
     assert_eq!(state.attachments.len(), 2, "两个不同路径均加入");
-    let _ = update(&mut state, Message::AttachmentRemove(0));
+    let _task = update(&mut state, Message::AttachmentRemove(0));
     assert_eq!(state.attachments.len(), 1, "移除后计数下降");
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// T463／FR-833：拖拽文件按工作区根归一为相对路径；越界与未注入根时显式拒绝。
@@ -3734,14 +3741,14 @@ fn dropped_attachment_relativizes_and_rejects_outside() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     let root = whcode_platform::testing::temp_dir_path("whcode-gui-drop").expect("创建临时目录");
     state.workspace_root = Some(root.clone());
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentDropped(root.join("src").join("main.rs")),
     );
     assert_eq!(state.attachments.len(), 1);
     assert_eq!(state.attachments[0].name, "src/main.rs", "归一为相对路径");
     // 重复拖拽同一文件不改变计数。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentDropped(root.join("src").join("main.rs")),
     );
@@ -3749,12 +3756,12 @@ fn dropped_attachment_relativizes_and_rejects_outside() {
     // 工作区外的绝对路径显式拒绝且不加入。
     let outside = whcode_platform::testing::temp_file_path("whcode-gui-drop-outside-", ".txt")
         .expect("创建临时路径");
-    let _ = update(&mut state, Message::AttachmentDropped(outside));
+    let _task = update(&mut state, Message::AttachmentDropped(outside));
     assert_eq!(state.attachments.len(), 1);
     assert!(state.attachment_feedback.is_some(), "越界必须可读反馈");
     // 未注入工作区根：同样显式拒绝，不猜目录。
     state.workspace_root = None;
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentDropped(root.join("docs").join("spec.md")),
     );
@@ -3779,30 +3786,30 @@ fn attachment_preview_routes_and_feedback_on_unsupported() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.file_previewer = Some(Rc::new(AnyPreviewer));
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentAdd("src/main.rs".to_string()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::AttachmentAdd("archive.zip".to_string()),
     );
     assert_eq!(state.attachments.len(), 2);
     // 文本进只读预览。
-    let _ = update(&mut state, Message::AttachmentPreview(0));
+    let _task = update(&mut state, Message::AttachmentPreview(0));
     assert_eq!(
         state.preview.as_ref().map(|preview| preview.path.as_str()),
         Some("src/main.rs")
     );
     assert!(state.attachment_feedback.is_none());
     // 不可预览类型：不开面板、给出显式反馈。
-    let _ = update(&mut state, Message::AttachmentPreview(1));
+    let _task = update(&mut state, Message::AttachmentPreview(1));
     assert!(state.attachment_feedback.is_some(), "不可预览必须显式反馈");
     // 未接入预览器：同样显式反馈，不静默。
     state.file_previewer = None;
-    let _ = update(&mut state, Message::AttachmentPreview(0));
+    let _task = update(&mut state, Message::AttachmentPreview(0));
     assert!(state.attachment_feedback.is_some(), "未接入必须显式反馈");
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// T446 G3-03：二进制预览不内嵌渲染、显式提示与“系统打开”入口；打开失败显式可见；
@@ -3842,8 +3849,8 @@ fn binary_preview_shows_hint_and_open_path() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.file_index = Some(Rc::new(StubIndex));
     state.file_previewer = Some(Rc::new(BinaryPreviewer));
-    let _ = update(&mut state, Message::OpenPreviewPicker);
-    let _ = update(&mut state, Message::InsertFile("deck.pptx".to_string()));
+    let _task = update(&mut state, Message::OpenPreviewPicker);
+    let _task = update(&mut state, Message::InsertFile("deck.pptx".to_string()));
     assert_eq!(
         state.preview.as_ref().map(|p| p.kind),
         Some(PreviewKind::Document)
@@ -3853,7 +3860,7 @@ fn binary_preview_shows_hint_and_open_path() {
     }
 
     // 打开失败显式可见。
-    let _ = update(&mut state, Message::PreviewOpen);
+    let _task = update(&mut state, Message::PreviewOpen);
     assert!(state.preview_status.is_some(), "打开失败必须显式可见");
 
     // 未接入预览器时打开显式提示。
@@ -3864,7 +3871,7 @@ fn binary_preview_shows_hint_and_open_path() {
         None,
         None,
     );
-    let _ = update(&mut state, Message::PreviewOpen);
+    let _task = update(&mut state, Message::PreviewOpen);
     assert!(state.preview_status.is_some());
     // 默认实现拒绝：显式错误（NoopOpener 未覆盖 open）。
     state.file_previewer = Some(Rc::new(NoopOpener));
@@ -3875,7 +3882,7 @@ fn binary_preview_shows_hint_and_open_path() {
         truncated: false,
     });
     state.preview_status = None;
-    let _ = update(&mut state, Message::PreviewOpen);
+    let _task = update(&mut state, Message::PreviewOpen);
     assert!(state.preview_status.is_some(), "未覆盖 open 必须显式拒绝");
 }
 
@@ -3912,20 +3919,20 @@ fn yolo_enable_requires_risk_confirmation() {
     // 输入 yolo：先进入风险确认，不执行。
     state.op_mode = Some(OpMode::SessionPermissionModeSet);
     state.op_input = "yolo".to_string();
-    let _ = update(&mut state, Message::OpConfirm);
+    let _task = update(&mut state, Message::OpConfirm);
     assert!(state.yolo_pending, "启用 yolo 须进入风险确认");
     assert!(recorder.0.lock_or_recover().is_empty(), "确认前不得执行");
 
     // 取消：保持原状。
-    let _ = update(&mut state, Message::YoloEnableCancel);
+    let _task = update(&mut state, Message::YoloEnableCancel);
     assert!(!state.yolo_pending);
     assert!(recorder.0.lock_or_recover().is_empty());
 
     // 再次输入并确认：执行 yolo。
     state.op_mode = Some(OpMode::SessionPermissionModeSet);
     state.op_input = "yolo".to_string();
-    let _ = update(&mut state, Message::OpConfirm);
-    let _ = update(&mut state, Message::YoloEnableConfirm);
+    let _task = update(&mut state, Message::OpConfirm);
+    let _task = update(&mut state, Message::YoloEnableConfirm);
     assert!(!state.yolo_pending);
     assert_eq!(
         recorder.0.lock_or_recover().last().map(String::as_str),
@@ -3935,7 +3942,7 @@ fn yolo_enable_requires_risk_confirmation() {
     // 切回 ask：收紧权限，无需确认。
     state.op_mode = Some(OpMode::SessionPermissionModeSet);
     state.op_input = "ask".to_string();
-    let _ = update(&mut state, Message::OpConfirm);
+    let _task = update(&mut state, Message::OpConfirm);
     assert!(!state.yolo_pending, "收紧权限不需确认");
     assert_eq!(
         recorder.0.lock_or_recover().last().map(String::as_str),
@@ -3978,7 +3985,7 @@ fn goal_commands_enqueue_in_order_and_plan_exit_requires_confirmation() {
 
     for input in ["/goal 完成 G4", "/target 替换目标", "/goal resume"] {
         state.chat_input = input.to_string();
-        let _ = update(&mut state, Message::ChatSubmit);
+        let _task = update(&mut state, Message::ChatSubmit);
     }
     assert_eq!(state.pending_goal.len(), 3, "运行中目标命令入队");
     assert!(
@@ -3989,11 +3996,11 @@ fn goal_commands_enqueue_in_order_and_plan_exit_requires_confirmation() {
     // 队列有界：第 9 条显式背压。
     for index in 0..6 {
         state.chat_input = format!("/goal 排队 {index}");
-        let _ = update(&mut state, Message::ChatSubmit);
+        let _task = update(&mut state, Message::ChatSubmit);
     }
     assert_eq!(state.pending_goal.len(), GOAL_QUEUE_CAPACITY);
     state.chat_input = "/goal 第九条".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(
         state.pending_goal.len(),
         GOAL_QUEUE_CAPACITY,
@@ -4009,7 +4016,7 @@ fn goal_commands_enqueue_in_order_and_plan_exit_requires_confirmation() {
     );
 
     // 回合结束按 FIFO 执行（首 3 条 + 5 条）。
-    let _ = update(&mut state, Message::ChatDone(Ok("done".to_string())));
+    let _task = update(&mut state, Message::ChatDone(Ok("done".to_string())));
     assert!(state.pending_goal.is_empty());
     let executed = recorder.0.lock_or_recover().clone();
     assert_eq!(executed.len(), GOAL_QUEUE_CAPACITY);
@@ -4020,21 +4027,21 @@ fn goal_commands_enqueue_in_order_and_plan_exit_requires_confirmation() {
 
     // 计划模式：进入直接执行；退出先确认，确认后执行 off。
     state.snapshot.plan_active = false;
-    let _ = update(&mut state, Message::PlanToggle);
+    let _task = update(&mut state, Message::PlanToggle);
     assert_eq!(
         recorder.0.lock_or_recover().last().map(String::as_str),
         Some("plan:true")
     );
     state.snapshot.plan_active = true;
     let before = recorder.0.lock_or_recover().len();
-    let _ = update(&mut state, Message::PlanToggle);
+    let _task = update(&mut state, Message::PlanToggle);
     assert!(state.plan_exit_pending, "退出计划模式须进入确认");
     assert_eq!(recorder.0.lock_or_recover().len(), before, "确认前不得执行");
-    let _ = update(&mut state, Message::PlanExitCancel);
+    let _task = update(&mut state, Message::PlanExitCancel);
     assert!(!state.plan_exit_pending);
     assert_eq!(recorder.0.lock_or_recover().len(), before);
-    let _ = update(&mut state, Message::PlanToggle);
-    let _ = update(&mut state, Message::PlanExitConfirm);
+    let _task = update(&mut state, Message::PlanToggle);
+    let _task = update(&mut state, Message::PlanExitConfirm);
     assert!(!state.plan_exit_pending);
     assert_eq!(
         recorder.0.lock_or_recover().last().map(String::as_str),
@@ -4069,7 +4076,7 @@ fn skills_slash_lists_catalog_without_model_call() {
         None,
     );
     state.chat_input = "/skills".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     let line = state.chat_last.clone().unwrap_or_default();
     assert!(line.contains("$alpha"), "技能名必须可见：{line}");
     assert!(line.contains('1'), "计数必须可见：{line}");
@@ -4091,7 +4098,7 @@ fn skills_slash_lists_catalog_without_model_call() {
         None,
     );
     state.chat_input = "/skill".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(
         state
             .chat_last
@@ -4133,7 +4140,7 @@ fn skill_mention_picker_filters_and_inserts_without_model_call() {
     state.chat_input = "帮我 $re".to_string();
     assert_eq!(skill_mention_query(&state.chat_input), Some("re"));
     assert_eq!(skill_mention_candidates(&state, "re"), ["review"]);
-    let _ = update(&mut state, Message::SkillMentionPick("review".to_string()));
+    let _task = update(&mut state, Message::SkillMentionPick("review".to_string()));
     assert_eq!(state.chat_input, "帮我 $review ");
     assert!(state.llm.is_none(), "mention 不得依赖模型执行器");
     assert!(state.chat_last.is_none(), "mention 不产生对话输出");
@@ -4148,7 +4155,7 @@ fn skill_mention_picker_filters_and_inserts_without_model_call() {
     assert_eq!(skill_mention_query("帮我 ¥re"), Some("re"));
     assert_eq!(skill_mention_query("￥"), Some(""));
     state.chat_input = "帮我 ￥re".to_string();
-    let _ = update(&mut state, Message::SkillMentionPick("review".to_string()));
+    let _task = update(&mut state, Message::SkillMentionPick("review".to_string()));
     assert_eq!(state.chat_input, "帮我 $review ");
 
     // 历史 `$` 不在末尾时只追加，不误替换。
@@ -4174,11 +4181,11 @@ fn changes_panel_toggles_and_renders_bounded_snapshot() {
         })
         .collect();
     assert!(!state.changes_open, "默认收起");
-    let _ = update(&mut state, Message::ChangesToggle);
+    let _task = update(&mut state, Message::ChangesToggle);
     assert!(state.changes_open);
     // 渲染只读快照：不触库、不 panic；文件与 Git 行都按上限截断。
-    let _ = chat_panel(&state);
-    let _ = update(&mut state, Message::ChangesClose);
+    discard(chat_panel(&state));
+    let _task = update(&mut state, Message::ChangesClose);
     assert!(!state.changes_open, "关闭可逆");
 }
 
@@ -4203,7 +4210,7 @@ fn changes_rows_open_in_system_and_copy_reference() {
     let opened = Rc::new(Cell::new(0));
     state.file_previewer = Some(Rc::new(CountingOpener(Rc::clone(&opened))));
 
-    let _ = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
+    let _task = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
     assert_eq!(opened.get(), 1, "打开交给装配根，不由 GUI 读文件");
     assert!(
         state
@@ -4213,7 +4220,7 @@ fn changes_rows_open_in_system_and_copy_reference() {
         "打开成功有可读反馈"
     );
 
-    let _ = update(&mut state, Message::ChangesCopyPath("a.md".to_string()));
+    let _task = update(&mut state, Message::ChangesCopyPath("a.md".to_string()));
     assert!(
         state
             .op_feedback
@@ -4223,7 +4230,7 @@ fn changes_rows_open_in_system_and_copy_reference() {
     );
 
     state.file_previewer = None;
-    let _ = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
+    let _task = update(&mut state, Message::ChangesOpenFile("a.md".to_string()));
     assert!(
         state
             .op_feedback
@@ -4261,7 +4268,7 @@ fn workspace_status_refresh_reads_executor_and_marks_non_repo() {
         entries: Vec::new(),
     };
     state.executor = Some(Rc::new(StatusExecutor(status)));
-    let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+    let _task = update(&mut state, Message::WorkspaceStatusRefresh);
     let view = state.workspace_status.as_ref().expect("状态已取得");
     assert_eq!(view.branch.as_deref(), Some("main"));
     assert_eq!(view.changed(), 6, "计数口径：已暂存＋未暂存＋未跟踪");
@@ -4269,7 +4276,7 @@ fn workspace_status_refresh_reads_executor_and_marks_non_repo() {
 
     let non_repo = whcode_app::workspace::WorkspaceStatus::not_a_repository("D:/plain");
     state.executor = Some(Rc::new(StatusExecutor(non_repo)));
-    let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+    let _task = update(&mut state, Message::WorkspaceStatusRefresh);
     assert!(
         state
             .workspace_status
@@ -4279,7 +4286,7 @@ fn workspace_status_refresh_reads_executor_and_marks_non_repo() {
     );
 
     state.executor = None;
-    let _ = update(&mut state, Message::WorkspaceStatusRefresh);
+    let _task = update(&mut state, Message::WorkspaceStatusRefresh);
     assert!(state.workspace_status.is_none());
     assert!(
         state
@@ -4335,14 +4342,14 @@ fn git_panel_toggles_and_reads_status_when_missing() {
     state.executor = Some(Rc::new(StatusExecutor(status)));
     assert!(!state.git_open, "默认收起");
 
-    let _ = update(&mut state, Message::GitToggle);
+    let _task = update(&mut state, Message::GitToggle);
     assert!(state.git_open, "打开");
     assert!(state.workspace_status.is_some(), "首次打开读取状态");
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::GitClose);
+    let _task = update(&mut state, Message::GitClose);
     assert!(!state.git_open, "关闭可逆");
-    let _ = update(&mut state, Message::GitToggle);
+    let _task = update(&mut state, Message::GitToggle);
     assert!(state.git_open, "再次打开");
 }
 
@@ -4429,9 +4436,9 @@ fn git_stage_and_commit_go_through_executor_with_confirmation() {
         }],
     });
     state.git_open = true;
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::GitStageToggle {
             path: "src/app.rs".to_string(),
@@ -4459,34 +4466,34 @@ fn git_stage_and_commit_go_through_executor_with_confirmation() {
     );
 
     // 空说明不进入确认态。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::GitCommitInputChanged("   ".to_string()),
     );
-    let _ = update(&mut state, Message::GitCommitPrepare);
+    let _task = update(&mut state, Message::GitCommitPrepare);
     assert!(state.git_commit_confirm.is_none());
     assert!(state.git_write_status.is_some(), "空说明必须显式拒绝");
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::GitCommitInputChanged("修复暂存写面".to_string()),
     );
-    let _ = update(&mut state, Message::GitCommitPrepare);
+    let _task = update(&mut state, Message::GitCommitPrepare);
     assert_eq!(
         state.git_commit_confirm.as_deref(),
         Some("修复暂存写面"),
         "校验后进入确认态"
     );
     // 改输入即撤销确认。
-    let _ = update(&mut state, Message::GitCommitInputChanged("改".to_string()));
+    let _task = update(&mut state, Message::GitCommitInputChanged("改".to_string()));
     assert!(state.git_commit_confirm.is_none());
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::GitCommitInputChanged("修复暂存写面".to_string()),
     );
-    let _ = update(&mut state, Message::GitCommitPrepare);
-    let _ = update(&mut state, Message::GitCommitConfirm);
+    let _task = update(&mut state, Message::GitCommitPrepare);
+    let _task = update(&mut state, Message::GitCommitConfirm);
     assert_eq!(
         executor.committed.borrow().as_slice(),
         ["修复暂存写面".to_string()]
@@ -4552,7 +4559,7 @@ fn subagent_settings_refresh_and_reset_are_explicit() {
         resets: Cell::new(0),
     });
     state.subagent_source = Some(stub.clone());
-    let _ = update(&mut state, Message::SubagentRefresh);
+    let _task = update(&mut state, Message::SubagentRefresh);
     assert_eq!(
         state.subagent_rows.as_ref().map(Vec::len),
         Some(2),
@@ -4566,7 +4573,7 @@ fn subagent_settings_refresh_and_reset_are_explicit() {
         })
     );
 
-    let _ = update(&mut state, Message::SubagentReset);
+    let _task = update(&mut state, Message::SubagentReset);
     assert_eq!(stub.resets.get(), 1, "恢复默认由来源执行");
     assert!(
         state
@@ -4582,7 +4589,7 @@ fn subagent_settings_refresh_and_reset_are_explicit() {
     );
 
     state.subagent_source = None;
-    let _ = update(&mut state, Message::SubagentRefresh);
+    let _task = update(&mut state, Message::SubagentRefresh);
     assert!(state.subagent_rows.is_none());
     assert!(
         state
@@ -4667,10 +4674,10 @@ fn subagent_three_state_edit_writes_through_source() {
         fail_explicit: Cell::new(false),
     });
     state.subagent_source = Some(edit.clone());
-    let _ = update(&mut state, Message::SubagentRefresh);
+    let _task = update(&mut state, Message::SubagentRefresh);
 
     // 即时切到默认：来源写入并回读为默认态。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentSetDefault("general-purpose".to_string()),
     );
@@ -4688,7 +4695,7 @@ fn subagent_three_state_edit_writes_through_source() {
     );
 
     // 即时切到跟随主模型。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentSetInherit("general-purpose".to_string()),
     );
@@ -4698,7 +4705,7 @@ fn subagent_three_state_edit_writes_through_source() {
     );
 
     // 打开指定模型表单：非指定态不带预填值。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentFormOpen("general-purpose".to_string()),
     );
@@ -4707,19 +4714,19 @@ fn subagent_three_state_edit_writes_through_source() {
     assert!(form.provider.is_empty() && form.model.is_empty() && form.thought.is_empty());
 
     // 填写后保存：来源收到去空思考档位。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentFormField(SubagentFormField::Provider, "zai".to_string()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentFormField(SubagentFormField::Model, "GLM-5.4".to_string()),
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentFormField(SubagentFormField::Thought, "  ".to_string()),
     );
-    let _ = update(&mut state, Message::SubagentFormSave);
+    let _task = update(&mut state, Message::SubagentFormSave);
     assert_eq!(
         edit.log.borrow().last().map(String::as_str),
         Some("explicit:general-purpose:zai:GLM-5.4:"),
@@ -4728,7 +4735,7 @@ fn subagent_three_state_edit_writes_through_source() {
     assert!(state.subagent_form.is_none(), "保存成功后关闭表单");
 
     // 重开指定模型表单：预填既有值。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SubagentFormOpen("general-purpose".to_string()),
     );
@@ -4745,7 +4752,7 @@ fn subagent_three_state_edit_writes_through_source() {
         model: "GLM-5.4".to_string(),
         thought: String::new(),
     });
-    let _ = update(&mut state, Message::SubagentFormSave);
+    let _task = update(&mut state, Message::SubagentFormSave);
     assert_eq!(edit.log.borrow().len(), calls_before, "空标识不写来源");
     assert!(state.subagent_form.is_some(), "失败不关闭表单");
     assert!(
@@ -4764,7 +4771,7 @@ fn subagent_three_state_edit_writes_through_source() {
         model: "GLM-5.4".to_string(),
         thought: String::new(),
     });
-    let _ = update(&mut state, Message::SubagentFormSave);
+    let _task = update(&mut state, Message::SubagentFormSave);
     assert!(
         state
             .subagent_status
@@ -4775,7 +4782,7 @@ fn subagent_three_state_edit_writes_through_source() {
     assert!(state.subagent_form.is_some(), "失败不关闭表单");
 
     // 取消可逆。
-    let _ = update(&mut state, Message::SubagentFormCancel);
+    let _task = update(&mut state, Message::SubagentFormCancel);
     assert!(state.subagent_form.is_none(), "取消关闭表单");
 }
 
@@ -4830,10 +4837,10 @@ fn activity_capsule_toggles_details() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.tool_cards = vec![tool_card("shell", None, None)];
     assert!(!state.activity_open, "默认收起");
-    let _ = update(&mut state, Message::ActivityToggle);
+    let _task = update(&mut state, Message::ActivityToggle);
     assert!(state.activity_open);
-    let _ = chat_panel(&state);
-    let _ = update(&mut state, Message::ActivityClose);
+    discard(chat_panel(&state));
+    let _task = update(&mut state, Message::ActivityClose);
     assert!(!state.activity_open, "关闭可逆");
 }
 
@@ -4843,10 +4850,10 @@ fn activity_catalog_toggles_and_lists_subagent_runs() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert!(!state.activity_catalog_open, "默认收起");
-    let _ = update(&mut state, Message::ActivityCatalogOpen);
+    let _task = update(&mut state, Message::ActivityCatalogOpen);
     assert!(state.activity_catalog_open, "入口可展开目录");
-    let _ = activity_catalog(&state);
-    let _ = update(&mut state, Message::ActivityCatalogClose);
+    discard(activity_catalog(&state));
+    let _task = update(&mut state, Message::ActivityCatalogClose);
     assert!(!state.activity_catalog_open, "关闭可逆");
 
     state.panels.subagents = vec![whcode_app::panels::SubagentRunRow {
@@ -4858,7 +4865,7 @@ fn activity_catalog_toggles_and_lists_subagent_runs() {
         duration_ms: Some(42),
         error_code: None,
     }];
-    let _ = activity_catalog(&state);
+    discard(activity_catalog(&state));
     // 有界：目录行数不超过 ACTIVITY_CATALOG_ROWS。
     state.panels.subagents = (0..ACTIVITY_CATALOG_ROWS + 5)
         .map(|index| whcode_app::panels::SubagentRunRow {
@@ -4871,7 +4878,7 @@ fn activity_catalog_toggles_and_lists_subagent_runs() {
             error_code: None,
         })
         .collect();
-    let _ = activity_catalog(&state);
+    discard(activity_catalog(&state));
 }
 
 /// z.M.089：设置页两栏视图选中剖面只切换右侧目录（不改 composer 剖面）。
@@ -4881,7 +4888,7 @@ fn settings_provider_pick_switches_model_catalogue_only() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert!(state.settings_provider.is_none(), "默认未选");
     let chat_provider_before = state.chat_provider.clone();
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SettingsProviderPick("second".to_string()),
     );
@@ -4909,7 +4916,7 @@ fn plan_exit_approval_renders_boundary_card() {
         )
         .expect("请求"),
     );
-    let _ = chat_panel(&state);
+    discard(chat_panel(&state));
     // 通用审批卡对照：非 plan_mode_exit 工具仍走四态卡。
     state.approval = Some(
         whcode_domain::approval::ApprovalRequest::new(
@@ -4923,7 +4930,7 @@ fn plan_exit_approval_renders_boundary_card() {
         )
         .expect("请求"),
     );
-    let _ = chat_panel(&state);
+    discard(chat_panel(&state));
 }
 
 /// T462／FR-832：摘要胶囊固定 Goal → Changes → Activity，空类别不占位。
@@ -4981,9 +4988,9 @@ fn todo_capsule_toggles_details_and_labels_statuses() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert!(!state.todo_open, "默认收起");
 
-    let _ = update(&mut state, Message::TodoToggle);
+    let _task = update(&mut state, Message::TodoToggle);
     assert!(state.todo_open);
-    let _ = update(&mut state, Message::TodoClose);
+    let _task = update(&mut state, Message::TodoClose);
     assert!(!state.todo_open);
 
     let in_progress = state.texts.resolve("gui.todo.in_progress").to_string();
@@ -5015,15 +5022,15 @@ fn history_roles_render_plain_for_user_only() {
 #[test]
 fn background_detail_expansion_is_single_and_reversible() {
     let mut state = interactive_state(false);
-    let _ = update(&mut state, Message::BackgroundExpand("BG-1".to_string()));
+    let _task = update(&mut state, Message::BackgroundExpand("BG-1".to_string()));
     assert_eq!(state.background_expanded.as_deref(), Some("BG-1"));
-    let _ = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
+    let _task = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
     assert_eq!(
         state.background_expanded.as_deref(),
         Some("BG-2"),
         "同一时刻只展开一个"
     );
-    let _ = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
+    let _task = update(&mut state, Message::BackgroundExpand("BG-2".to_string()));
     assert_eq!(state.background_expanded, None, "再按即收起");
 }
 
@@ -5180,11 +5187,11 @@ fn edit_start_prefills_and_cancel_clears() {
     assert_eq!(user_message(&state.chat_history, 0), Some("旧文本"));
     assert_eq!(user_message(&state.chat_history, 1), None);
 
-    let _ = update(&mut state, Message::EditStart(0));
+    let _task = update(&mut state, Message::EditStart(0));
     assert_eq!(state.editing_user, Some(0));
     assert_eq!(state.chat_input, "旧文本");
 
-    let _ = update(&mut state, Message::EditCancel);
+    let _task = update(&mut state, Message::EditCancel);
     assert_eq!(state.editing_user, None);
     assert_eq!(state.chat_history.len(), 2, "取消不改历史");
 }
@@ -5259,8 +5266,8 @@ fn edit_submit_rewinds_before_resending() {
         ("user".to_string(), "旧文本".to_string()),
         ("assistant".to_string(), "回答".to_string()),
     ];
-    let _ = update(&mut state, Message::EditStart(0));
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::EditStart(0));
+    let _task = update(&mut state, Message::ChatSubmit);
     let calls = calls.borrow();
     assert_eq!(calls.len(), 1, "只发一条回退命令");
     assert!(matches!(
@@ -5357,8 +5364,8 @@ fn edit_submit_resets_files_only_when_toggled() {
         ("assistant".to_string(), "回答".to_string()),
     ];
 
-    let _ = update(&mut state, Message::EditStart(0));
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::EditStart(0));
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(
         calls.borrow().as_slice(),
         &["rewind".to_string()],
@@ -5374,12 +5381,12 @@ fn edit_submit_resets_files_only_when_toggled() {
         ("user".to_string(), "旧文本".to_string()),
         ("assistant".to_string(), "回答".to_string()),
     ];
-    let _ = update(&mut state, Message::EditStart(0));
+    let _task = update(&mut state, Message::EditStart(0));
     assert_eq!(state.editing_user, Some(0), "第二次进入编辑态");
-    let _ = update(&mut state, Message::EditResetToggle);
+    let _task = update(&mut state, Message::EditResetToggle);
     assert!(state.edit_reset_files, "切换可开");
     assert!(!state.turn_running, "编辑期间 turn 未运行");
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(
         state.editing_user, None,
         "编辑提交已执行（未执行则仍停留在编辑态）"
@@ -5399,21 +5406,21 @@ fn aux_view_opens_with_main_header_and_closes() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert!(state.aux_view.is_none(), "默认是工作区视图");
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::OpenAux(main_window::AuxView::Automations),
     );
     assert_eq!(state.aux_view, Some(main_window::AuxView::Automations));
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::AuxHelpToggle);
+    let _task = update(&mut state, Message::AuxHelpToggle);
     assert!(state.aux_help, "帮助提示可展开");
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::CloseAux);
+    let _task = update(&mut state, Message::CloseAux);
     assert!(state.aux_view.is_none(), "返回工作区视图");
     assert!(!state.aux_help, "返回时帮助提示复位");
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// T479：选择工作区视图或会话都会离开辅助主视图，避免顶栏与正文错位。
@@ -5421,12 +5428,12 @@ fn aux_view_opens_with_main_header_and_closes() {
 fn selecting_workspace_view_leaves_aux_view() {
     let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::OpenAux(main_window::AuxView::Marketplace),
     );
     assert_eq!(state.aux_view, Some(main_window::AuxView::Marketplace));
-    let _ = update(&mut state, Message::SelectView(ViewId::Chat));
+    let _task = update(&mut state, Message::SelectView(ViewId::Chat));
     assert!(state.aux_view.is_none());
 }
 
@@ -5496,18 +5503,18 @@ fn share_plan_then_confirm_exports_and_cancel_clears() {
     state.share_source = Some(share.clone());
     state.selected = Some(0);
 
-    let _ = update(&mut state, Message::SharePlanStart);
+    let _task = update(&mut state, Message::SharePlanStart);
     let plan = state.share_plan.as_ref().expect("预检结果");
     assert_eq!(plan.events, 2);
     assert!(state.share_status.is_none());
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::ShareCancel);
+    let _task = update(&mut state, Message::ShareCancel);
     assert!(state.share_plan.is_none(), "取消清空");
     assert!(share.exports.borrow().is_empty(), "取消不导出");
 
-    let _ = update(&mut state, Message::SharePlanStart);
-    let _ = update(&mut state, Message::ShareConfirm);
+    let _task = update(&mut state, Message::SharePlanStart);
+    let _task = update(&mut state, Message::ShareConfirm);
     assert!(state.share_plan.is_none(), "确认后清空");
     assert_eq!(share.exports.borrow().len(), 1, "确认后导出一次");
     assert!(
@@ -5519,11 +5526,11 @@ fn share_plan_then_confirm_exports_and_cancel_clears() {
     );
 
     // 撤销两段式（T474）：预检不删除；确认后清空状态并给出结果。
-    let _ = update(&mut state, Message::ShareRevokeStart);
+    let _task = update(&mut state, Message::ShareRevokeStart);
     let revoke = state.share_revoke.as_ref().expect("撤销预检");
     assert_eq!(revoke.bytes, 1);
-    let _ = view(&state);
-    let _ = update(&mut state, Message::ShareRevokeConfirm);
+    discard(view(&state));
+    let _task = update(&mut state, Message::ShareRevokeConfirm);
     assert!(state.share_revoke.is_none(), "确认后清空撤销状态");
     assert!(state.share_last_out.is_none(), "撤销后不再提供入口");
     assert!(
@@ -5546,16 +5553,16 @@ fn sidebar_toggle_syncs_safe_area_and_is_reversible() {
         0.0
     );
 
-    let _ = update(&mut state, Message::SidebarToggle);
+    let _task = update(&mut state, Message::SidebarToggle);
     assert!(state.sidebar_collapsed, "收起");
     assert_eq!(
         main_window::leading_inset(state.main_chrome.sidebar_collapsed),
         main_window::TOP_OVERLAY_WIDTH,
         "收起时顶栏让出安全区"
     );
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::SidebarToggle);
+    let _task = update(&mut state, Message::SidebarToggle);
     assert!(!state.sidebar_collapsed, "展开可逆");
     assert_eq!(
         main_window::leading_inset(state.main_chrome.sidebar_collapsed),
@@ -5570,12 +5577,12 @@ fn project_subheader_returns_to_sessions() {
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     state.selected = Some(0);
     state.view = ViewId::Chat;
-    let _ = view(&state);
+    discard(view(&state));
 
-    let _ = update(&mut state, Message::BackToProject);
+    let _task = update(&mut state, Message::BackToProject);
     assert!(state.selected.is_none(), "返回项目后不保留选中");
     assert_eq!(state.view, ViewId::Sessions);
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// z.M.110：二级顶栏含任务名（选中会话标题）作主标题、项目名作次级；无选中会话时
@@ -5595,7 +5602,7 @@ fn project_subheader_shows_task_name_as_primary() {
     let (task_none, _, _) = project_subheader_text(&state);
     assert_eq!(task_none, state.texts.resolve("gui.chat.new"));
     // 二级顶栏在选中会话时确实渲染（含任务名）。
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// z.M.084 测试用：记录 prompt 历史读写的内存存储（可注入读取／写入失败）。
@@ -5736,13 +5743,13 @@ fn prompt_history_arrow_routes_via_palette_move_when_closed() {
     let mut state = interactive_state(false);
     state.prompt_history = vec!["old".to_string()];
     state.chat_input.clear();
-    let _ = update(&mut state, Message::PaletteMove(-1));
+    let _task = update(&mut state, Message::PaletteMove(-1));
     assert_eq!(state.chat_input, "old", "面板未开时 ↑ 进历史");
-    let _ = update(&mut state, Message::PaletteMove(1));
+    let _task = update(&mut state, Message::PaletteMove(1));
     assert_eq!(state.chat_input, "", "↓ 越过末条恢复空草稿");
 
     state.palette.open = true;
-    let _ = update(&mut state, Message::PaletteMove(-1));
+    let _task = update(&mut state, Message::PaletteMove(-1));
     assert_eq!(state.chat_input, "", "面板打开时 ↑ 不改输入");
 }
 
@@ -5754,7 +5761,7 @@ fn prompt_history_commits_only_on_successful_turn() {
     let store = history_store(Vec::new());
     state.settings = Some(store.clone());
     state.chat_input = "  hello  ".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(state.turn_running, "提交进入运行态");
     assert_eq!(
         state.pending_prompt_history.as_deref(),
@@ -5762,7 +5769,7 @@ fn prompt_history_commits_only_on_successful_turn() {
         "提交时记录快照"
     );
     assert!(state.prompt_history.is_empty(), "完成前不写入历史");
-    let _ = update(&mut state, Message::ChatDone(Ok("done".to_string())));
+    let _task = update(&mut state, Message::ChatDone(Ok("done".to_string())));
     assert_eq!(
         state.prompt_history,
         vec!["hello".to_string()],
@@ -5775,9 +5782,9 @@ fn prompt_history_commits_only_on_successful_turn() {
     let store = history_store(Vec::new());
     state.settings = Some(store.clone());
     state.chat_input = "will-fail".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert!(state.pending_prompt_history.is_some());
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Err(WhError::invalid_state("失败"))),
     );
@@ -5791,7 +5798,7 @@ fn prompt_history_commits_only_on_successful_turn() {
     let steer = whcode_app::turn::SteerHandle::new();
     state.steer = Some(steer);
     state.chat_input = "  steer me ".to_string();
-    let _ = update(&mut state, Message::ChatSubmit);
+    let _task = update(&mut state, Message::ChatSubmit);
     assert_eq!(state.prompt_history, vec!["steer me".to_string()]);
     assert!(state.chat_input.is_empty(), "投喂成功清空输入");
 }
@@ -5899,10 +5906,10 @@ fn permission_badge_reads_mode_and_toggles_with_confirmation() {
     assert!(state.permission_mode_status.is_none());
 
     // ask→yolo：提权先进入确认，确认前不执行。
-    let _ = update(&mut state, Message::PermissionModeBadge);
+    let _task = update(&mut state, Message::PermissionModeBadge);
     assert!(state.yolo_pending, "提权先进入风险确认");
     assert!(executor.commands.borrow().is_empty(), "确认前不执行");
-    let _ = update(&mut state, Message::YoloEnableConfirm);
+    let _task = update(&mut state, Message::YoloEnableConfirm);
     assert_eq!(executor.commands.borrow().as_slice(), ["yolo"]);
     assert_eq!(
         state.permission_mode.as_ref().map(|view| view.yolo),
@@ -5911,7 +5918,7 @@ fn permission_badge_reads_mode_and_toggles_with_confirmation() {
     );
 
     // yolo→ask：收紧无需确认，直接执行。
-    let _ = update(&mut state, Message::PermissionModeBadge);
+    let _task = update(&mut state, Message::PermissionModeBadge);
     assert!(!state.yolo_pending, "收紧不进入确认");
     assert_eq!(executor.commands.borrow().as_slice(), ["yolo", "ask"]);
     assert_eq!(
@@ -5921,14 +5928,14 @@ fn permission_badge_reads_mode_and_toggles_with_confirmation() {
 
     // 运行中点击：拒绝并显式提示，不执行、不进入确认。
     state.turn_running = true;
-    let _ = update(&mut state, Message::PermissionModeBadge);
+    let _task = update(&mut state, Message::PermissionModeBadge);
     assert!(!state.yolo_pending);
     assert_eq!(executor.commands.borrow().len(), 2, "运行中不执行");
     assert!(state.op_feedback.is_some(), "运行中点击显式提示");
     state.turn_running = false;
 
     // 面板可构建（徽标不 panic）。
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// z.K.052／FR-813：权限模式读取失败显式记录原因（徽标显示失败），不伪造默认模式；
@@ -5958,7 +5965,7 @@ fn permission_badge_failure_is_visible() {
             .is_some_and(|reason| reason.contains("权限模式读取失败")),
         "读取失败原因显式"
     );
-    let _ = view(&state);
+    discard(view(&state));
 
     let source: Rc<dyn ViewSource> = Rc::new(SingleSessionSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
@@ -5969,5 +5976,5 @@ fn permission_badge_failure_is_visible() {
         state.permission_mode_status.is_some(),
         "未注入执行器显式提示"
     );
-    let _ = view(&state);
+    discard(view(&state));
 }

@@ -1298,6 +1298,9 @@ msgstr "最近"
 msgid "gui.session.sort.title"
 msgstr "標題"
 
+msgid "gui.settings.all"
+msgstr "全部"
+
 msgid "gui.settings.appearance"
 msgstr "外觀"
 
@@ -1501,6 +1504,9 @@ msgstr "儲存失敗：{error}"
 
 msgid "gui.settings.saved"
 msgstr "已儲存"
+
+msgid "gui.settings.search"
+msgstr "搜尋設定"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "預設"
@@ -1880,6 +1886,9 @@ msgstr "操作失敗（{label}）：{code} {message}"
 msgid "settings.action.running"
 msgstr "執行中：{label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "介面字級（12—20 px），圖示與版面尺寸不隨文字變化。"
+
 msgid "settings.approvals.empty"
 msgstr "目前沒有本機規則（正確的空：未記住任何工具）。"
 
@@ -2200,6 +2209,9 @@ msgstr "進階面板"
 
 msgid "settings.panels.usage.title"
 msgstr "用量"
+
+msgid "settings.providers.empty"
+msgstr "未設定供應商設定檔"
 
 msgid "settings.restart_banner"
 msgstr "接收端憑證或模式已變更，請重新啟動 serve --web 後才會生效。"
@@ -2549,6 +2561,12 @@ msgstr "編輯 {message}：傳送前先回退到 {seq}"
 msgid "web.chat.edit_failed"
 msgstr "編輯不可用：{error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "回到底部"
+
+msgid "web.chat.side"
+msgstr "輔助對話"
+
 msgid "web.checkpoints.degraded"
 msgstr "尚未實作復原（明確降級）：僅提供瀏覽與差異摘要"
 
@@ -2621,6 +2639,18 @@ msgstr "檢索"
 msgid "web.content.substring"
 msgstr "（子字串比對）"
 
+msgid "web.context.cache"
+msgstr "快取命中"
+
+msgid "web.context.cache_read_failed"
+msgstr "讀取失敗"
+
+msgid "web.context.cache_unreported"
+msgstr "未回報"
+
+msgid "web.context.composition"
+msgstr "組成"
+
 msgid "web.context.empty"
 msgstr "（正確的空：預算內沒有可放入的項目）"
 
@@ -2630,11 +2660,17 @@ msgstr "未選取工作階段"
 msgid "web.context.summary"
 msgstr "預算 {consumed}/{budget} · 來源 {sources} · 截斷 {truncated}"
 
+msgid "web.context.truncated"
+msgstr "已依預算截斷"
+
 msgid "web.context.usage"
 msgstr "用量：{turns} 輪 · {model_requests} 次請求 · {tool_calls} 次工具呼叫 · {input_tokens}/{output_tokens} tokens · 快取 {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "用量未讀取"
+
+msgid "web.context.used"
+msgstr "上下文"
 
 msgid "web.cursor"
 msgstr "游標 {n}"
@@ -2737,6 +2773,15 @@ msgstr "模型"
 
 msgid "web.models.profile"
 msgstr "模型"
+
+msgid "web.permission_mode.back_ask"
+msgstr "切回 ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "啟用 yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "權限模式切換失敗"
 
 msgid "web.projection.edited"
 msgstr "已編輯"

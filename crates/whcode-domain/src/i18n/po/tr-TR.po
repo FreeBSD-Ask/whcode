@@ -1298,6 +1298,9 @@ msgstr "Son"
 msgid "gui.session.sort.title"
 msgstr "Başlık"
 
+msgid "gui.settings.all"
+msgstr "Tümü"
+
 msgid "gui.settings.appearance"
 msgstr "Görünüm"
 
@@ -1501,6 +1504,9 @@ msgstr "Kaydetme başarısız: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Kaydedildi"
+
+msgid "gui.settings.search"
+msgstr "Ayarlarda ara"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Varsayılan"
@@ -1880,6 +1886,9 @@ msgstr "eylem başarısız ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "çalışıyor: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "Arayüz yazı tipi boyutu (12—20 px); simgeler ve yerleşim metinle birlikte ölçeklenmez."
+
 msgid "settings.approvals.empty"
 msgstr "Yerel kural yok (doğru şekilde boş: henüz bir şey hatırlanmadı)."
 
@@ -2200,6 +2209,9 @@ msgstr "Gelişmiş paneller"
 
 msgid "settings.panels.usage.title"
 msgstr "Kullanım"
+
+msgid "settings.providers.empty"
+msgstr "Yapılandırılmış sağlayıcı profili yok"
 
 msgid "settings.restart_banner"
 msgstr "Gelen sertifika veya mod değişti; uygulamak için serve --web'i yeniden başlatın."
@@ -2549,6 +2561,12 @@ msgstr "{message} düzenleniyor: göndermeden önce {seq} konumuna dönülür"
 msgid "web.chat.edit_failed"
 msgstr "Düzenleme kullanılamıyor: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Alta dön"
+
+msgid "web.chat.side"
+msgstr "Yan sohbet"
+
 msgid "web.checkpoints.degraded"
 msgstr "Geri alma uygulanmadı (açık kısıtlama): yalnızca gezinme ve delta özetleri"
 
@@ -2621,6 +2639,18 @@ msgstr "Ara"
 msgid "web.content.substring"
 msgstr "(alt dize eşleşmesi)"
 
+msgid "web.context.cache"
+msgstr "Önbellek isabeti"
+
+msgid "web.context.cache_read_failed"
+msgstr "Okuma başarısız"
+
+msgid "web.context.cache_unreported"
+msgstr "Bildirilmedi"
+
+msgid "web.context.composition"
+msgstr "Bileşim"
+
 msgid "web.context.empty"
 msgstr "(doğru şekilde boş: bütçeye hiçbir şey sığmıyor)"
 
@@ -2630,11 +2660,17 @@ msgstr "Oturum seçilmedi"
 msgid "web.context.summary"
 msgstr "Bütçe {consumed}/{budget} · kaynak {sources} · kırpıldı {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Bütçeye göre kırpıldı"
+
 msgid "web.context.usage"
 msgstr "Kullanım: {turns} tur · {model_requests} istek · {tool_calls} araç çağrısı · {input_tokens}/{output_tokens} token · {cached_prompt_tokens} önbellekte"
 
 msgid "web.context.usage_unavailable"
 msgstr "Kullanım yüklenmedi"
+
+msgid "web.context.used"
+msgstr "Bağlam"
 
 msgid "web.cursor"
 msgstr "İmleç {n}"
@@ -2737,6 +2773,15 @@ msgstr "Model"
 
 msgid "web.models.profile"
 msgstr "Profil"
+
+msgid "web.permission_mode.back_ask"
+msgstr "ask moduna dön"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo etkinleştir"
+
+msgid "web.permission_mode.failed"
+msgstr "İzin modu değiştirilemedi"
 
 msgid "web.projection.edited"
 msgstr "Düzenlendi"

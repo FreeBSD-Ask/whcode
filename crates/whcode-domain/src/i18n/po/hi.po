@@ -1298,6 +1298,9 @@ msgstr "हालिया"
 msgid "gui.session.sort.title"
 msgstr "शीर्षक"
 
+msgid "gui.settings.all"
+msgstr "सभी"
+
 msgid "gui.settings.appearance"
 msgstr "रूप-रंग"
 
@@ -1501,6 +1504,9 @@ msgstr "सहेजना विफल: {error}"
 
 msgid "gui.settings.saved"
 msgstr "सहेजा गया"
+
+msgid "gui.settings.search"
+msgstr "सेटिंग्स खोजें"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "डिफ़ॉल्ट"
@@ -1880,6 +1886,9 @@ msgstr "क्रिया विफल ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "चल रहा है: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI फ़ॉन्ट आकार (12—20 px); आइकन और लेआउट टेक्स्ट के साथ नहीं बढ़ते।"
+
 msgid "settings.approvals.empty"
 msgstr "कोई स्थानीय नियम नहीं (सही खाली: कुछ याद नहीं रखा गया)।"
 
@@ -2200,6 +2209,9 @@ msgstr "उन्नत पैनल"
 
 msgid "settings.panels.usage.title"
 msgstr "उपयोग"
+
+msgid "settings.providers.empty"
+msgstr "कोई प्रदाता प्रोफ़ाइल कॉन्फ़िगर नहीं है"
 
 msgid "settings.restart_banner"
 msgstr "इनबाउंड प्रमाण-पत्र या मोड बदल गया है; लागू करने के लिए serve --web फिर से चलाएँ।"
@@ -2549,6 +2561,12 @@ msgstr "{message} संपादित: भेजने से पहले {se
 msgid "web.chat.edit_failed"
 msgstr "संपादन उपलब्ध नहीं: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "नीचे वापस जाएँ"
+
+msgid "web.chat.side"
+msgstr "सहायक चैट"
+
 msgid "web.checkpoints.degraded"
 msgstr "रोलबैक बनाया नहीं गया (स्पष्ट रूप से कम किया गया): सिर्फ़ ब्राउज़िंग और अंतर का सारांश"
 
@@ -2621,6 +2639,18 @@ msgstr "खोजें"
 msgid "web.content.substring"
 msgstr "(सबस्ट्रिंग मिलान)"
 
+msgid "web.context.cache"
+msgstr "कैश हिट"
+
+msgid "web.context.cache_read_failed"
+msgstr "पढ़ने में विफल"
+
+msgid "web.context.cache_unreported"
+msgstr "रिपोर्ट नहीं किया गया"
+
+msgid "web.context.composition"
+msgstr "संरचना"
+
 msgid "web.context.empty"
 msgstr "(सही रूप से खाली: बजट में कुछ भी नहीं समाता)"
 
@@ -2630,11 +2660,17 @@ msgstr "कोई सत्र नहीं चुना गया"
 msgid "web.context.summary"
 msgstr "बजट {consumed}/{budget} · स्रोत {sources} · काटा गया {truncated}"
 
+msgid "web.context.truncated"
+msgstr "बजट के अनुसार काटा गया"
+
 msgid "web.context.usage"
 msgstr "उपयोग: {turns} चरण · {model_requests} अनुरोध · {tool_calls} टूल कॉल · {input_tokens}/{output_tokens} टोकन · कैश {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "उपयोग लोड नहीं हुआ"
+
+msgid "web.context.used"
+msgstr "संदर्भ"
 
 msgid "web.cursor"
 msgstr "कर्सर {n}"
@@ -2737,6 +2773,15 @@ msgstr "मॉडल"
 
 msgid "web.models.profile"
 msgstr "प्रोफ़ाइल"
+
+msgid "web.permission_mode.back_ask"
+msgstr "ask पर वापस जाएँ"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo सक्षम करें"
+
+msgid "web.permission_mode.failed"
+msgstr "अनुमति मोड बदलने में विफल"
 
 msgid "web.projection.edited"
 msgstr "संपादित"

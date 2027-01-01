@@ -1298,6 +1298,9 @@ msgstr "Zuletzt"
 msgid "gui.session.sort.title"
 msgstr "Titel"
 
+msgid "gui.settings.all"
+msgstr "Alle"
+
 msgid "gui.settings.appearance"
 msgstr "Darstellung"
 
@@ -1501,6 +1504,9 @@ msgstr "Speichern fehlgeschlagen: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Gespeichert"
+
+msgid "gui.settings.search"
+msgstr "Einstellungen suchen"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Standard"
@@ -1880,6 +1886,9 @@ msgstr "Vorgang fehlgeschlagen ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "Läuft: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI-Schriftgröße (12—20 px); Symbole und Layout skalieren nicht mit dem Text."
+
 msgid "settings.approvals.empty"
 msgstr "Keine lokalen Regeln (korrekt leer: nichts gemerkt)."
 
@@ -2200,6 +2209,9 @@ msgstr "Erweiterte Panels"
 
 msgid "settings.panels.usage.title"
 msgstr "Nutzung"
+
+msgid "settings.providers.empty"
+msgstr "Kein Anbieterprofil konfiguriert"
 
 msgid "settings.restart_banner"
 msgstr "Eingehendes Zertifikat oder Modus geändert; zum Anwenden serve --web neu starten."
@@ -2549,6 +2561,12 @@ msgstr "{message} wird bearbeitet: vor dem Senden Rücksprung zu {seq}"
 msgid "web.chat.edit_failed"
 msgstr "Bearbeiten nicht verfügbar: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Zurück nach unten"
+
+msgid "web.chat.side"
+msgstr "Seiten-Chat"
+
 msgid "web.checkpoints.degraded"
 msgstr "Rollback ist nicht implementiert (ausdrückliche Einschränkung): nur Ansicht und Delta-Zusammenfassungen"
 
@@ -2621,6 +2639,18 @@ msgstr "Suchen"
 msgid "web.content.substring"
 msgstr "(Teilzeichenkettentreffer)"
 
+msgid "web.context.cache"
+msgstr "Cache-Treffer"
+
+msgid "web.context.cache_read_failed"
+msgstr "Lesen fehlgeschlagen"
+
+msgid "web.context.cache_unreported"
+msgstr "Nicht gemeldet"
+
+msgid "web.context.composition"
+msgstr "Zusammensetzung"
+
 msgid "web.context.empty"
 msgstr "(korrekt leer: nichts passt ins Budget)"
 
@@ -2630,11 +2660,17 @@ msgstr "Keine Sitzung ausgewählt"
 msgid "web.context.summary"
 msgstr "Budget {consumed}/{budget} · Quellen {sources} · gekürzt {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Auf Budget gekürzt"
+
 msgid "web.context.usage"
 msgstr "Nutzung: {turns} Runden · {model_requests} Anfragen · {tool_calls} Tool-Aufrufe · {input_tokens}/{output_tokens} Tokens · {cached_prompt_tokens} aus dem Cache"
 
 msgid "web.context.usage_unavailable"
 msgstr "Nutzung nicht geladen"
+
+msgid "web.context.used"
+msgstr "Kontext"
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
@@ -2737,6 +2773,15 @@ msgstr "Modell"
 
 msgid "web.models.profile"
 msgstr "Profil"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Zurück zu ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo aktivieren"
+
+msgid "web.permission_mode.failed"
+msgstr "Wechsel des Berechtigungsmodus fehlgeschlagen"
 
 msgid "web.projection.edited"
 msgstr "Bearbeitet"

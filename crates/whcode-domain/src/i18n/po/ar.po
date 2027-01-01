@@ -1298,6 +1298,9 @@ msgstr "الأحدث"
 msgid "gui.session.sort.title"
 msgstr "العنوان"
 
+msgid "gui.settings.all"
+msgstr "الكل"
+
 msgid "gui.settings.appearance"
 msgstr "المظهر"
 
@@ -1501,6 +1504,9 @@ msgstr "فشل الحفظ: {error}"
 
 msgid "gui.settings.saved"
 msgstr "تم الحفظ"
+
+msgid "gui.settings.search"
+msgstr "بحث في الإعدادات"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "افتراضي"
@@ -1880,6 +1886,9 @@ msgstr "فشل الإجراء ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "جارٍ: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "حجم خط الواجهة (12—20 px)؛ لا تتغير الأيقونات والتخطيط مع النص."
+
 msgid "settings.approvals.empty"
 msgstr "لا توجد قواعد محلية (فراغ صحيح: لم يُتذكّر أي شيء)."
 
@@ -2200,6 +2209,9 @@ msgstr "لوحات متقدمة"
 
 msgid "settings.panels.usage.title"
 msgstr "الاستخدام"
+
+msgid "settings.providers.empty"
+msgstr "لم يتم تكوين ملف تعريف مزود"
 
 msgid "settings.restart_banner"
 msgstr "تغيّرت شهادة الوارد أو الوضع؛ أعد تشغيل serve --web لتطبيق التغيير."
@@ -2549,6 +2561,12 @@ msgstr "تحرير {message}: يتم الرجوع إلى {seq} قبل الإرس
 msgid "web.chat.edit_failed"
 msgstr "التحرير غير متاح: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "العودة إلى الأسفل"
+
+msgid "web.chat.side"
+msgstr "محادثة جانبية"
+
 msgid "web.checkpoints.degraded"
 msgstr "التراجع غير منفَّذ (تدهور صريح): التصفح وملخصات الفروق فقط"
 
@@ -2621,6 +2639,18 @@ msgstr "بحث"
 msgid "web.content.substring"
 msgstr "(مطابقة جزئية للنص)"
 
+msgid "web.context.cache"
+msgstr "إصابة الذاكرة المؤقتة"
+
+msgid "web.context.cache_read_failed"
+msgstr "فشل القراءة"
+
+msgid "web.context.cache_unreported"
+msgstr "غير مُبلَغ"
+
+msgid "web.context.composition"
+msgstr "التكوين"
+
 msgid "web.context.empty"
 msgstr "(فارغ كما ينبغي: لا شيء يتسع في الميزانية)"
 
@@ -2630,11 +2660,17 @@ msgstr "لا توجد جلسة محددة"
 msgid "web.context.summary"
 msgstr "الميزانية {consumed}/{budget} · المصادر {sources} · مقطوع {truncated}"
 
+msgid "web.context.truncated"
+msgstr "مقطوع حسب الميزانية"
+
 msgid "web.context.usage"
 msgstr "الاستخدام: {turns} دورًا · {model_requests} طلبًا · {tool_calls} استدعاءات أدوات · {input_tokens}/{output_tokens} رمزًا · {cached_prompt_tokens} من ذاكرة التخزين المؤقت"
 
 msgid "web.context.usage_unavailable"
 msgstr "الاستخدام غير محمّل"
+
+msgid "web.context.used"
+msgstr "السياق"
 
 msgid "web.cursor"
 msgstr "المؤشر {n}"
@@ -2737,6 +2773,15 @@ msgstr "النموذج"
 
 msgid "web.models.profile"
 msgstr "الملف التعريفي"
+
+msgid "web.permission_mode.back_ask"
+msgstr "العودة إلى ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "تمكين yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "فشل تبديل وضع الأذونات"
 
 msgid "web.projection.edited"
 msgstr "تم التعديل"

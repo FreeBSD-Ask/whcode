@@ -1298,6 +1298,9 @@ msgstr "Récentes"
 msgid "gui.session.sort.title"
 msgstr "Titre"
 
+msgid "gui.settings.all"
+msgstr "Tout"
+
 msgid "gui.settings.appearance"
 msgstr "Apparence"
 
@@ -1501,6 +1504,9 @@ msgstr "Échec de l’enregistrement : {error}"
 
 msgid "gui.settings.saved"
 msgstr "Enregistré"
+
+msgid "gui.settings.search"
+msgstr "Rechercher dans les paramètres"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Par défaut"
@@ -1880,6 +1886,9 @@ msgstr "échec de l'action ({label}) : {code} {message}"
 msgid "settings.action.running"
 msgstr "en cours : {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "Taille de police de l’interface (12—20 px) ; les icônes et la mise en page ne suivent pas le texte."
+
 msgid "settings.approvals.empty"
 msgstr "Aucune règle locale (vide correct : rien de mémorisé)."
 
@@ -2200,6 +2209,9 @@ msgstr "Panneaux avancés"
 
 msgid "settings.panels.usage.title"
 msgstr "Utilisation"
+
+msgid "settings.providers.empty"
+msgstr "Aucun profil de fournisseur configuré"
 
 msgid "settings.restart_banner"
 msgstr "Le certificat entrant ou le mode a changé ; redémarrer serve --web pour appliquer."
@@ -2549,6 +2561,12 @@ msgstr "Modification de {message} : retour à {seq} avant envoi"
 msgid "web.chat.edit_failed"
 msgstr "Modification indisponible : {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Retour en bas"
+
+msgid "web.chat.side"
+msgstr "Discussion parallèle"
+
 msgid "web.checkpoints.degraded"
 msgstr "Le retour arrière n'est pas implémenté (dégradation explicite) : consultation et résumés d'écarts uniquement"
 
@@ -2621,6 +2639,18 @@ msgstr "Rechercher"
 msgid "web.content.substring"
 msgstr "(correspondance par sous-chaîne)"
 
+msgid "web.context.cache"
+msgstr "Cache touché"
+
+msgid "web.context.cache_read_failed"
+msgstr "Échec de lecture"
+
+msgid "web.context.cache_unreported"
+msgstr "Non signalé"
+
+msgid "web.context.composition"
+msgstr "Composition"
+
 msgid "web.context.empty"
 msgstr "(vide à juste titre : rien n'entre dans le budget)"
 
@@ -2630,11 +2660,17 @@ msgstr "Aucune session sélectionnée"
 msgid "web.context.summary"
 msgstr "Budget {consumed}/{budget} · sources {sources} · tronqué {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Tronqué au budget"
+
 msgid "web.context.usage"
 msgstr "Utilisation : {turns} tours · {model_requests} requêtes · {tool_calls} appels d’outils · {input_tokens}/{output_tokens} jetons · {cached_prompt_tokens} en cache"
 
 msgid "web.context.usage_unavailable"
 msgstr "Utilisation non chargée"
+
+msgid "web.context.used"
+msgstr "Contexte"
 
 msgid "web.cursor"
 msgstr "Curseur {n}"
@@ -2737,6 +2773,15 @@ msgstr "Modèle"
 
 msgid "web.models.profile"
 msgstr "Profil"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Revenir à ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "Activer yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "Échec du changement de mode d’autorisation"
 
 msgid "web.projection.edited"
 msgstr "Modifié"

@@ -1298,6 +1298,9 @@ msgstr "最近"
 msgid "gui.session.sort.title"
 msgstr "标题"
 
+msgid "gui.settings.all"
+msgstr "全部"
+
 msgid "gui.settings.appearance"
 msgstr "外观"
 
@@ -1501,6 +1504,9 @@ msgstr "保存失败：{error}"
 
 msgid "gui.settings.saved"
 msgstr "已保存"
+
+msgid "gui.settings.search"
+msgstr "搜索设置"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "默认"
@@ -1880,6 +1886,9 @@ msgstr "操作失败（{label}）：{code} {message}"
 msgid "settings.action.running"
 msgstr "正在执行：{label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "界面字号（12—20 px），图标与布局尺寸不随文字变化。"
+
 msgid "settings.approvals.empty"
 msgstr "当前没有本地规则（正确的空：未记住任何工具）。"
 
@@ -2200,6 +2209,9 @@ msgstr "高级面板"
 
 msgid "settings.panels.usage.title"
 msgstr "用量"
+
+msgid "settings.providers.empty"
+msgstr "未配置供应商剖面"
 
 msgid "settings.restart_banner"
 msgstr "入站证书或档位已变更，需重启 serve --web 后生效。"
@@ -2549,6 +2561,12 @@ msgstr "编辑 {message}：发送前先回退到 {seq}"
 msgid "web.chat.edit_failed"
 msgstr "编辑不可用：{error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "回到底部"
+
+msgid "web.chat.side"
+msgstr "辅助对话"
+
 msgid "web.checkpoints.degraded"
 msgstr "回滚执行未实现（显式降级）：本页仅提供浏览与差分摘要"
 
@@ -2621,6 +2639,18 @@ msgstr "检索"
 msgid "web.content.substring"
 msgstr "（子串匹配）"
 
+msgid "web.context.cache"
+msgstr "缓存命中"
+
+msgid "web.context.cache_read_failed"
+msgstr "读取失败"
+
+msgid "web.context.cache_unreported"
+msgstr "未报告"
+
+msgid "web.context.composition"
+msgstr "组成"
+
 msgid "web.context.empty"
 msgstr "（正确的空：预算内无可装入条目）"
 
@@ -2630,11 +2660,17 @@ msgstr "未选择会话"
 msgid "web.context.summary"
 msgstr "预算 {consumed}/{budget} · 来源 {sources} · 截断 {truncated}"
 
+msgid "web.context.truncated"
+msgstr "已按预算截断"
+
 msgid "web.context.usage"
 msgstr "用量：{turns} 轮 · {model_requests} 次请求 · {tool_calls} 次工具调用 · {input_tokens}/{output_tokens} tokens · 缓存 {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "用量未读取"
+
+msgid "web.context.used"
+msgstr "上下文"
 
 msgid "web.cursor"
 msgstr "游标 {n}"
@@ -2737,6 +2773,15 @@ msgstr "模型"
 
 msgid "web.models.profile"
 msgstr "模型"
+
+msgid "web.permission_mode.back_ask"
+msgstr "切回 ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "启用 yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "权限模式切换失败"
 
 msgid "web.projection.edited"
 msgstr "已编辑"

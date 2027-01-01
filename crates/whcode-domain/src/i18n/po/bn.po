@@ -1298,6 +1298,9 @@ msgstr "সাম্প্রতিক"
 msgid "gui.session.sort.title"
 msgstr "শিরোনাম"
 
+msgid "gui.settings.all"
+msgstr "সব"
+
 msgid "gui.settings.appearance"
 msgstr "চেহারা"
 
@@ -1501,6 +1504,9 @@ msgstr "সংরক্ষণ ব্যর্থ: {error}"
 
 msgid "gui.settings.saved"
 msgstr "সংরক্ষিত"
+
+msgid "gui.settings.search"
+msgstr "সেটিংস খুঁজুন"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "ডিফল্ট"
@@ -1880,6 +1886,9 @@ msgstr "কাজ ব্যর্থ ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "চলছে: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI ফন্ট আকার (12—20 px); আইকন ও বিন্যাস লেখার সাথে বাড়ে না।"
+
 msgid "settings.approvals.empty"
 msgstr "কোনো স্থানীয় নিয়ম নেই (সঠিক শূন্য: কিছু মনে রাখা হয়নি)।"
 
@@ -2200,6 +2209,9 @@ msgstr "উন্নত প্যানেল"
 
 msgid "settings.panels.usage.title"
 msgstr "ব্যবহার"
+
+msgid "settings.providers.empty"
+msgstr "কোনো প্রদানকারী প্রোফাইল কনফিগার করা হয়নি"
 
 msgid "settings.restart_banner"
 msgstr "ইনবাউন্ড সার্টিফিকেট বা মোড বদলেছে; প্রয়োগ করতে serve --web পুনরায় চালু করুন।"
@@ -2549,6 +2561,12 @@ msgstr "{message} সম্পাদনা: পাঠানোর আগে {seq
 msgid "web.chat.edit_failed"
 msgstr "সম্পাদনা উপলব্ধ নয়: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "নিচে ফিরে যান"
+
+msgid "web.chat.side"
+msgstr "পাশের চ্যাট"
+
 msgid "web.checkpoints.degraded"
 msgstr "rollback এখনো তৈরি হয়নি (স্পষ্ট হ্রাস): কেবল দেখা ও ডেল্টা সারসংক্ষেপ"
 
@@ -2621,6 +2639,18 @@ msgstr "খুঁজুন"
 msgid "web.content.substring"
 msgstr "(সাবস্ট্রিং মিল)"
 
+msgid "web.context.cache"
+msgstr "ক্যাশ হিট"
+
+msgid "web.context.cache_read_failed"
+msgstr "পড়া ব্যর্থ"
+
+msgid "web.context.cache_unreported"
+msgstr "রিপোর্ট করা হয়নি"
+
+msgid "web.context.composition"
+msgstr "গঠন"
+
 msgid "web.context.empty"
 msgstr "(সঠিক খালি: বাজেটে কোনো আইটেম আসে না)"
 
@@ -2630,11 +2660,17 @@ msgstr "কোনো সেশন নির্বাচিত নেই"
 msgid "web.context.summary"
 msgstr "বাজেট {consumed}/{budget} · উৎস {sources} · কাটা {truncated}"
 
+msgid "web.context.truncated"
+msgstr "বাজেট অনুযায়ী কাটা"
+
 msgid "web.context.usage"
 msgstr "ব্যবহার: {turns} টার্ন · {model_requests} অনুরোধ · {tool_calls} টুল কল · {input_tokens}/{output_tokens} টোকেন · ক্যাশে {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "ব্যবহার লোড হয়নি"
+
+msgid "web.context.used"
+msgstr "প্রসঙ্গ"
 
 msgid "web.cursor"
 msgstr "কার্সর {n}"
@@ -2737,6 +2773,15 @@ msgstr "মডেল"
 
 msgid "web.models.profile"
 msgstr "প্রোফাইল"
+
+msgid "web.permission_mode.back_ask"
+msgstr "ask-এ ফিরে যান"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo সক্রিয় করুন"
+
+msgid "web.permission_mode.failed"
+msgstr "অনুমতি মোড পরিবর্তন ব্যর্থ"
 
 msgid "web.projection.edited"
 msgstr "সম্পাদিত"

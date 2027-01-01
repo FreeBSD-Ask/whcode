@@ -1298,6 +1298,9 @@ msgstr "حالیہ"
 msgid "gui.session.sort.title"
 msgstr "عنوان"
 
+msgid "gui.settings.all"
+msgstr "سب"
+
 msgid "gui.settings.appearance"
 msgstr "ظاہری شکل"
 
@@ -1501,6 +1504,9 @@ msgstr "محفوظ کرنے میں ناکامی: {error}"
 
 msgid "gui.settings.saved"
 msgstr "محفوظ ہو گیا"
+
+msgid "gui.settings.search"
+msgstr "ترتیبات میں تلاش کریں"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "ڈیفالٹ"
@@ -1880,6 +1886,9 @@ msgstr "کارروائی ناکام ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "جاری: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI فونٹ سائز (12—20 px)؛ آئیکنز اور لے آؤٹ متن کے ساتھ نہیں بڑھتے۔"
+
 msgid "settings.approvals.empty"
 msgstr "کوئی مقامی قاعدہ نہیں (درست خالی: کچھ یاد نہیں رکھا گیا)۔"
 
@@ -2200,6 +2209,9 @@ msgstr "جدید پینل"
 
 msgid "settings.panels.usage.title"
 msgstr "استعمال"
+
+msgid "settings.providers.empty"
+msgstr "کوئی فراہم کنندہ پروفائل تشکیل نہیں دیا گیا"
 
 msgid "settings.restart_banner"
 msgstr "ان باؤنڈ سرٹیفکیٹ یا موڈ بدل گیا ہے؛ لاگو کرنے کے لیے serve --web دوبارہ شروع کریں۔"
@@ -2549,6 +2561,12 @@ msgstr "{message} میں ترمیم: بھیجنے سے پہلے {seq} پر وا�
 msgid "web.chat.edit_failed"
 msgstr "ترمیم دستیاب نہیں: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "نیچے واپس جائیں"
+
+msgid "web.chat.side"
+msgstr "معاون گفتگو"
+
 msgid "web.checkpoints.degraded"
 msgstr "رول بیک ابھی نہیں بنایا گیا (جان بوجھ کر کمی): صرف براؤزنگ اور ڈیلٹا خلاصے"
 
@@ -2621,6 +2639,18 @@ msgstr "تلاش کریں"
 msgid "web.content.substring"
 msgstr "(ذیلی متن مماثلت)"
 
+msgid "web.context.cache"
+msgstr "کیش ہٹ"
+
+msgid "web.context.cache_read_failed"
+msgstr "پڑھنے میں ناکام"
+
+msgid "web.context.cache_unreported"
+msgstr "رپورٹ نہیں ہوا"
+
+msgid "web.context.composition"
+msgstr "تشکیل"
+
 msgid "web.context.empty"
 msgstr "(بجا طور پر خالی: بجٹ میں کچھ نہیں آتا)"
 
@@ -2630,11 +2660,17 @@ msgstr "کوئی سیشن منتخب نہیں"
 msgid "web.context.summary"
 msgstr "بجٹ {consumed}/{budget} · ماخذ {sources} · کٹا ہوا {truncated}"
 
+msgid "web.context.truncated"
+msgstr "بجٹ کے مطابق کاٹا گیا"
+
 msgid "web.context.usage"
 msgstr "استعمال: {turns} مراحل · {model_requests} درخواستیں · {tool_calls} ٹول کالز · {input_tokens}/{output_tokens} ٹوکن · کیش {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "استعمال لوڈ نہیں"
+
+msgid "web.context.used"
+msgstr "سیاق و سباق"
 
 msgid "web.cursor"
 msgstr "کرسر {n}"
@@ -2737,6 +2773,15 @@ msgstr "ماڈل"
 
 msgid "web.models.profile"
 msgstr "پروفائل"
+
+msgid "web.permission_mode.back_ask"
+msgstr "ask پر واپس جائیں"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo فعال کریں"
+
+msgid "web.permission_mode.failed"
+msgstr "اجازت موڈ تبدیل کرنے میں ناکام"
 
 msgid "web.projection.edited"
 msgstr "ترمیم شدہ"

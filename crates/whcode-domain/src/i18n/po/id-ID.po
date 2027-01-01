@@ -1298,6 +1298,9 @@ msgstr "Terbaru"
 msgid "gui.session.sort.title"
 msgstr "Judul"
 
+msgid "gui.settings.all"
+msgstr "Semua"
+
 msgid "gui.settings.appearance"
 msgstr "Tampilan"
 
@@ -1501,6 +1504,9 @@ msgstr "Gagal menyimpan: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Disimpan"
+
+msgid "gui.settings.search"
+msgstr "Cari pengaturan"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Bawaan"
@@ -1880,6 +1886,9 @@ msgstr "tindakan gagal ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "berjalan: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "Ukuran font UI (12—20 px); ikon dan tata letak tidak ikut membesar dengan teks."
+
 msgid "settings.approvals.empty"
 msgstr "Tidak ada aturan lokal (kosong dengan benar: belum ada yang diingat)."
 
@@ -2200,6 +2209,9 @@ msgstr "Panel lanjutan"
 
 msgid "settings.panels.usage.title"
 msgstr "Penggunaan"
+
+msgid "settings.providers.empty"
+msgstr "Tidak ada profil penyedia yang dikonfigurasi"
 
 msgid "settings.restart_banner"
 msgstr "Sertifikat masuk atau mode berubah; mulai ulang serve --web untuk menerapkan."
@@ -2549,6 +2561,12 @@ msgstr "Mengedit {message}: kembali ke {seq} sebelum mengirim"
 msgid "web.chat.edit_failed"
 msgstr "Edit tidak tersedia: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Kembali ke bawah"
+
+msgid "web.chat.side"
+msgstr "Obrolan samping"
+
 msgid "web.checkpoints.degraded"
 msgstr "Pengembalian tidak diterapkan (degradasi eksplisit): hanya penjelajahan dan ringkasan delta"
 
@@ -2621,6 +2639,18 @@ msgstr "Cari"
 msgid "web.content.substring"
 msgstr "(kecocokan substring)"
 
+msgid "web.context.cache"
+msgstr "Cache hit"
+
+msgid "web.context.cache_read_failed"
+msgstr "Gagal membaca"
+
+msgid "web.context.cache_unreported"
+msgstr "Tidak dilaporkan"
+
+msgid "web.context.composition"
+msgstr "Komposisi"
+
 msgid "web.context.empty"
 msgstr "(kosong dengan benar: tidak ada yang muat dalam anggaran)"
 
@@ -2630,11 +2660,17 @@ msgstr "Tidak ada sesi dipilih"
 msgid "web.context.summary"
 msgstr "Anggaran {consumed}/{budget} · sumber {sources} · dipotong {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Dipotong sesuai anggaran"
+
 msgid "web.context.usage"
 msgstr "Penggunaan: {turns} giliran · {model_requests} permintaan · {tool_calls} panggilan alat · {input_tokens}/{output_tokens} token · {cached_prompt_tokens} di cache"
 
 msgid "web.context.usage_unavailable"
 msgstr "Penggunaan belum dimuat"
+
+msgid "web.context.used"
+msgstr "Konteks"
 
 msgid "web.cursor"
 msgstr "Kursor {n}"
@@ -2737,6 +2773,15 @@ msgstr "Model"
 
 msgid "web.models.profile"
 msgstr "Profil"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Kembali ke ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "Aktifkan yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "Gagal mengubah mode izin"
 
 msgid "web.projection.edited"
 msgstr "Diedit"

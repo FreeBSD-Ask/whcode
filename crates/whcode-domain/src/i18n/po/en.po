@@ -1298,6 +1298,9 @@ msgstr "Recent"
 msgid "gui.session.sort.title"
 msgstr "Title"
 
+msgid "gui.settings.all"
+msgstr "All"
+
 msgid "gui.settings.appearance"
 msgstr "Appearance"
 
@@ -1501,6 +1504,9 @@ msgstr "Save failed: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Saved"
+
+msgid "gui.settings.search"
+msgstr "Search settings"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Default"
@@ -1880,6 +1886,9 @@ msgstr "action failed ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "running: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI font size (12–20 px); icons and layout do not scale with text."
+
 msgid "settings.approvals.empty"
 msgstr "No local rules (a correct empty: nothing remembered yet)."
 
@@ -2200,6 +2209,9 @@ msgstr "Advanced panels"
 
 msgid "settings.panels.usage.title"
 msgstr "Usage"
+
+msgid "settings.providers.empty"
+msgstr "No provider profile configured"
 
 msgid "settings.restart_banner"
 msgstr "Inbound certificate or mode changed; restart serve --web to apply."
@@ -2549,6 +2561,12 @@ msgstr "Editing {message}: sends after rewinding to {seq}"
 msgid "web.chat.edit_failed"
 msgstr "Edit unavailable: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Back to bottom"
+
+msgid "web.chat.side"
+msgstr "Side chat"
+
 msgid "web.checkpoints.degraded"
 msgstr "Rollback is not implemented (explicit degradation): browsing and delta summaries only"
 
@@ -2621,6 +2639,18 @@ msgstr "Search"
 msgid "web.content.substring"
 msgstr "(substring match)"
 
+msgid "web.context.cache"
+msgstr "Cache hit"
+
+msgid "web.context.cache_read_failed"
+msgstr "Read failed"
+
+msgid "web.context.cache_unreported"
+msgstr "Not reported"
+
+msgid "web.context.composition"
+msgstr "Composition"
+
 msgid "web.context.empty"
 msgstr "(correctly empty: nothing fits the budget)"
 
@@ -2630,11 +2660,17 @@ msgstr "No session selected"
 msgid "web.context.summary"
 msgstr "Budget {consumed}/{budget} · sources {sources} · truncated {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Truncated to budget"
+
 msgid "web.context.usage"
 msgstr "Usage: {turns} turns · {model_requests} requests · {tool_calls} tool calls · {input_tokens}/{output_tokens} tokens · cached {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "Usage not loaded"
+
+msgid "web.context.used"
+msgstr "Context"
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
@@ -2737,6 +2773,15 @@ msgstr "Model"
 
 msgid "web.models.profile"
 msgstr "Profile"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Switch back to ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "Enable yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "Failed to switch permission mode"
 
 msgid "web.projection.edited"
 msgstr "Edited"

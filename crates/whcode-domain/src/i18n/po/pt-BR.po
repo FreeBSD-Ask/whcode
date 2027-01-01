@@ -1298,6 +1298,9 @@ msgstr "Recentes"
 msgid "gui.session.sort.title"
 msgstr "Título"
 
+msgid "gui.settings.all"
+msgstr "Tudo"
+
 msgid "gui.settings.appearance"
 msgstr "Aparência"
 
@@ -1501,6 +1504,9 @@ msgstr "Falha ao salvar: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Salvo"
+
+msgid "gui.settings.search"
+msgstr "Buscar configurações"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "Padrão"
@@ -1880,6 +1886,9 @@ msgstr "falha na ação ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "executando: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "Tamanho da fonte da interface (12—20 px); ícones e layout não escalam com o texto."
+
 msgid "settings.approvals.empty"
 msgstr "Nenhuma regra local (vazio correto: nada lembrado ainda)."
 
@@ -2200,6 +2209,9 @@ msgstr "Painéis avançados"
 
 msgid "settings.panels.usage.title"
 msgstr "Uso"
+
+msgid "settings.providers.empty"
+msgstr "Nenhum perfil de provedor configurado"
 
 msgid "settings.restart_banner"
 msgstr "O certificado de entrada ou o modo mudou; reinicie serve --web para aplicar."
@@ -2549,6 +2561,12 @@ msgstr "Editando {message}: volta a {seq} antes de enviar"
 msgid "web.chat.edit_failed"
 msgstr "Edição indisponível: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Voltar ao fim"
+
+msgid "web.chat.side"
+msgstr "Chat lateral"
+
 msgid "web.checkpoints.degraded"
 msgstr "A reversão não está implementada (degradação explícita): apenas navegação e resumos de delta"
 
@@ -2621,6 +2639,18 @@ msgstr "Pesquisar"
 msgid "web.content.substring"
 msgstr "(correspondência por subcadeia)"
 
+msgid "web.context.cache"
+msgstr "Acerto de cache"
+
+msgid "web.context.cache_read_failed"
+msgstr "Falha na leitura"
+
+msgid "web.context.cache_unreported"
+msgstr "Não informado"
+
+msgid "web.context.composition"
+msgstr "Composição"
+
 msgid "web.context.empty"
 msgstr "(corretamente vazio: nada cabe no orçamento)"
 
@@ -2630,11 +2660,17 @@ msgstr "Nenhuma sessão selecionada"
 msgid "web.context.summary"
 msgstr "Orçamento {consumed}/{budget} · fontes {sources} · truncado {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Truncado pelo orçamento"
+
 msgid "web.context.usage"
 msgstr "Uso: {turns} turnos · {model_requests} requisições · {tool_calls} chamadas de ferramenta · {input_tokens}/{output_tokens} tokens · {cached_prompt_tokens} em cache"
 
 msgid "web.context.usage_unavailable"
 msgstr "Uso não carregado"
+
+msgid "web.context.used"
+msgstr "Contexto"
 
 msgid "web.cursor"
 msgstr "Cursor {n}"
@@ -2737,6 +2773,15 @@ msgstr "Modelo"
 
 msgid "web.models.profile"
 msgstr "Perfil"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Voltar para ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "Ativar yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "Falha ao alternar o modo de permissões"
 
 msgid "web.projection.edited"
 msgstr "Editado"

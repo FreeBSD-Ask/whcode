@@ -1298,6 +1298,9 @@ msgstr "Недавние"
 msgid "gui.session.sort.title"
 msgstr "По заголовку"
 
+msgid "gui.settings.all"
+msgstr "Все"
+
 msgid "gui.settings.appearance"
 msgstr "Внешний вид"
 
@@ -1501,6 +1504,9 @@ msgstr "Не удалось сохранить: {error}"
 
 msgid "gui.settings.saved"
 msgstr "Сохранено"
+
+msgid "gui.settings.search"
+msgstr "Поиск настроек"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "По умолчанию"
@@ -1880,6 +1886,9 @@ msgstr "действие не выполнено ({label}): {code} {message}"
 msgid "settings.action.running"
 msgstr "выполняется: {label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "Размер шрифта интерфейса (12—20 px); значки и разметка не масштабируются вместе с текстом."
+
 msgid "settings.approvals.empty"
 msgstr "Локальных правил нет (корректная пустота: ничего не запомнено)."
 
@@ -2200,6 +2209,9 @@ msgstr "Дополнительные панели"
 
 msgid "settings.panels.usage.title"
 msgstr "Использование"
+
+msgid "settings.providers.empty"
+msgstr "Профиль провайдера не настроен"
 
 msgid "settings.restart_banner"
 msgstr "Входящий сертификат или режим изменены; для применения перезапустить serve --web."
@@ -2549,6 +2561,12 @@ msgstr "Редактирование {message}: перед отправкой о
 msgid "web.chat.edit_failed"
 msgstr "Редактирование недоступно: {error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "Вниз"
+
+msgid "web.chat.side"
+msgstr "Боковой чат"
+
 msgid "web.checkpoints.degraded"
 msgstr "Откат не реализован (явная деградация): доступны только просмотр и сводки изменений"
 
@@ -2621,6 +2639,18 @@ msgstr "Искать"
 msgid "web.content.substring"
 msgstr "(поиск по подстроке)"
 
+msgid "web.context.cache"
+msgstr "Попадание в кэш"
+
+msgid "web.context.cache_read_failed"
+msgstr "Ошибка чтения"
+
+msgid "web.context.cache_unreported"
+msgstr "Не сообщено"
+
+msgid "web.context.composition"
+msgstr "Состав"
+
 msgid "web.context.empty"
 msgstr "(корректная пустота: в бюджет ничего не помещается)"
 
@@ -2630,11 +2660,17 @@ msgstr "Сессия не выбрана"
 msgid "web.context.summary"
 msgstr "Бюджет {consumed}/{budget} · источников {sources} · усечено {truncated}"
 
+msgid "web.context.truncated"
+msgstr "Усечено по бюджету"
+
 msgid "web.context.usage"
 msgstr "Использование: ходов {turns} · запросов {model_requests} · вызовов инструментов {tool_calls} · токенов {input_tokens}/{output_tokens} · из кэша {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "Использование не загружено"
+
+msgid "web.context.used"
+msgstr "Контекст"
 
 msgid "web.cursor"
 msgstr "Курсор {n}"
@@ -2737,6 +2773,15 @@ msgstr "Модель"
 
 msgid "web.models.profile"
 msgstr "Профиль"
+
+msgid "web.permission_mode.back_ask"
+msgstr "Вернуть ask"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "Включить yolo"
+
+msgid "web.permission_mode.failed"
+msgstr "Не удалось переключить режим разрешений"
 
 msgid "web.projection.edited"
 msgstr "Отредактировано"

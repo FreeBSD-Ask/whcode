@@ -18,6 +18,49 @@
 
 ### 变更
 
+- **Rust TOML 配置加固与构建基线（2027-01-01，ADR-149；用户逐项确认后“全部批准建议”）**：
+  - 安全加固：`.cargo/config.toml` 为 x86_64／aarch64 gnullvm 目标加 `-C control-flow-guard=yes`
+    ＋`-C link-arg=-Wl,/guard:cf`＋`-C force-frame-pointers=yes`（CFG 只加编译选项时实测不生成
+    函数表，链接参数为必需；debug 二进制验收函数表 10033 项）；`[env]` 为两个 gnullvm 目标设
+    `CFLAGS_*`／`CXXFLAGS_*` 为 `-fstack-protector-strong`；`[registry] global-min-publish-age = "7 days"`、
+    `[http] ssl-version = "tlsv1.2"`＋`check-revoke = true`、`[resolver] incompatible-rust-versions = "fallback"`；
+  - release profile：`lto = "thin"`、`codegen-units = 1`、`overflow-checks = true`、`trim-paths = "object"`，
+    显式写出 `opt-level = 3`、`incremental = false`、`rpath = false`、`debug-assertions = false`；
+    新增 `[profile.release-symbols]`（`inherits = "release"`、`debug = 2`、`strip = "none"`），
+    `build-release.yml` 增加 amd64／arm64 两条 `release-symbols` matrix 与符号 artifact 上传；
+  - lint 基线：`[workspace.lints.rust]` 新增 `warnings`、unsafe 补充三项、`non_ascii_idents`、
+    `keyword_idents_2024`、`unexpected_cfgs`、`let_underscore_drop`、`missing_docs`、`unreachable_pub`、
+    `missing_debug_implementations` 为 `deny`；`[workspace.lints.clippy]` 将 `dbg_macro`、`todo`、
+    `unimplemented`、`allow_attributes_without_reason` 升 `deny`，新增 `unwrap_used`、
+    `undocumented_unsafe_blocks`、`multiple_unsafe_ops_per_block`；新增根 `clippy.toml`
+    （`allow-unwrap-in-tests = true`，同步布局白名单与 `repository-layout.md`）；
+    `[workspace.lints.rustdoc]` 显式 `deny` 十项（含 `missing_crate_level_docs`、`unescaped_backticks`）；
+    `[workspace.lints.cargo]` 四项 `deny`（含 `unused_dependencies`）；`rustfmt.toml` 显式
+    `style_edition = "2024"`；
+  - 供应链：`deny.toml` 启用 `[bans.build]` 构建脚本白名单与可执行文件／解释型脚本／归档扫描
+    （`multiple-versions = "warn"`；带 SHA-256 的 `libloading` 测试 DLL bypass 与上游测试脚本 glob
+    bypass），`[licenses]` 设 `include-dev = true`、`unused-allowed-license = "deny"`、
+    `unused-license-exception = "deny"`、`confidence-threshold = 0.95`，`[advisories]` 保持
+    `unmaintained`／`unsound = "workspace"` 并新增 `unused-ignored-advisory = "deny"`、
+    `ignore-expiry = "P90D"`、`patched = "deny"`，`[sources] required-git-spec = "rev"`；
+    新建 `.cargo/audit.toml`；CI 的 cargo-deny 固定版本由 0.22.2 升至 0.22.3；
+  - 治理与清理：新增 ADR-149，修订 ADR-069（`unused_dependencies` 升 `deny`）、ADR-109（profile
+    策略）与 ADR-148（供应链治理字段）；同步 `docs/guides/build-cache-policy.md`；
+    清理 `let_underscore_drop`、`unreachable_pub`、`missing_debug_implementations`（凭据／令牌／
+    会话类类型采用脱敏手写 `Debug`，不暴露秘密字段）、`unwrap_used` 与 rustdoc 反引号命中；
+    本地 `fmt`、`clippy -D warnings`、`cargo doc -D warnings`、`cargo test`（跳过 `extreme_scale`）、
+    `cargo deny check`、`cargo audit --deny yanked` 与 `coherence pre` 等门禁已复跑；CI 结论以
+    下一轮 Actions 日志与 artifact 为准（ADR-037）。
+
+- **设置页二级导航与搜索（z.M.088 GUI 侧，2027-01-01）**：GUI `panels_panel` 新增二级导航
+  pills（全部＋15 分区）与设置搜索输入（`settings_nav`／`settings_section_visible`，按本地化
+  区块标题大小写不敏感过滤并隐藏不匹配分区；`Message::SettingsSectionPick`／
+  `SettingsFilterChanged` 只改本地界面状态，不触库）；新增 i18n 键 `gui.settings.all`／
+  `gui.settings.search` ×16 套＋PO 同步；补齐此前 Web 文案缺失的 13 个 i18n 键
+  （`web.chat.scroll_bottom`／`web.chat.side`／`settings.appearance.font_hint`／
+  `settings.providers.empty`／`web.context.*`／`web.permission_mode.*` ×16 套＋PO 同步），
+  重试与设置搜索占位文案复用既有 `web.task.retry`／`gui.settings.search`；矩阵
+  z.M.088／z.M.065／z.M.130 锚点更新。
 - **CI 宿主机升级至 Ubuntu 26.04（2027-01-01）**：四个工作流中的 `ubuntu-latest` 全部改为显式
   `ubuntu-26.04`（`platform-verification.yml` 的 `triage`／`docs-gates`／平台矩阵三台 VM 宿主／
   `supply-chain`，`platform-verification-scheduled.yml` 的 `netbsd`／`action-audit`／`code-scanning`，
@@ -33,6 +76,12 @@
 
 ### 修复
 
+- **供应链安全升级：zbus RUSTSEC-2026-0752（2027-01-01，ADR-148 §7）**：advisory 数据库收录
+  2026-12-31 发布的 zbus 死锁漏洞（影响 5.19.2／6.11.0）；锁定 zbus 5.19.3 与 6.12.0
+  （含 zbus_macros 5.19.3／6.12.0、zbus_utils 6.3.0），`cargo audit --deny yanked` 与
+  `cargo deny check` 四项恢复通过（余 5 条 ADR-148 已登记 unmaintained informational warning）。
+  因 7 天发布冷却期阻挡刚发布的修复版，更新时一次性使用
+  `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`；`.cargo/config.toml` 冷却窗口保持不变。
 - **审计遗留收口（A31-19／A31-20，2026-12-31）**：
   - 临时工作区授权清单目录由 `TEMP/workspace-auth/` 改为 `TEMP/whcode-workspace-auth/`（`TEMP_AUTH_DIR` 常量），落入 `clean --scope temp` 的 `whcode-` 前缀扫描；`TEMP_PREFIXES` 追加旧版 `workspace-auth` 兼容前缀以回收历史残留；`for_connection_maps_memory_and_file_workspaces` 断言前缀，新增 `scan_temp_matches_legacy_and_prefixed_workspace_auth` 覆盖新旧目录与无关目录不误删；
   - A31-20 的 ACL 异常归因回填审计报告：凭据夹具直写系统 TEMP 触发 `file_secret_write` 递归收紧父目录 ACL，该夹具已于 `03946868` 改为独立子目录；`clean` 维持 blocked 分类不重试。

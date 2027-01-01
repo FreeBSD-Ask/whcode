@@ -30,6 +30,69 @@ pub(crate) enum SidePaneTab {
     Bash,
 }
 
+/// 设置页分区（z.M.088／FR-816：二级导航与设置搜索）。分区对应高级面板内的区块标题；
+/// [`Self::heading_key`] 同时用作导航药丸与搜索匹配的本地化标题。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SettingsSection {
+    Appearance,
+    Providers,
+    Fonts,
+    Hooks,
+    Capabilities,
+    Automation,
+    SubagentModels,
+    Usage,
+    Shortcuts,
+    Subagents,
+    Skills,
+    Mcp,
+    McpTrust,
+    Rules,
+    Cert,
+}
+
+impl SettingsSection {
+    /// 全部分区（固定顺序：即面板中的区块顺序）。
+    pub(crate) const ALL: [SettingsSection; 15] = [
+        SettingsSection::Appearance,
+        SettingsSection::Providers,
+        SettingsSection::Fonts,
+        SettingsSection::Hooks,
+        SettingsSection::Capabilities,
+        SettingsSection::Automation,
+        SettingsSection::SubagentModels,
+        SettingsSection::Usage,
+        SettingsSection::Shortcuts,
+        SettingsSection::Subagents,
+        SettingsSection::Skills,
+        SettingsSection::Mcp,
+        SettingsSection::McpTrust,
+        SettingsSection::Rules,
+        SettingsSection::Cert,
+    ];
+
+    /// 分区区块标题的 i18n 键（高级面板标题、导航药丸与搜索匹配共用）。
+    pub(crate) fn heading_key(self) -> &'static str {
+        match self {
+            SettingsSection::Appearance => "gui.settings.appearance",
+            SettingsSection::Providers => "gui.settings.providers",
+            SettingsSection::Fonts => "gui.settings.fonts",
+            SettingsSection::Hooks => "gui.settings.hooks.title",
+            SettingsSection::Capabilities => "gui.settings.capabilities.title",
+            SettingsSection::Automation => "gui.settings.automation.title",
+            SettingsSection::SubagentModels => "gui.settings.subagent.title",
+            SettingsSection::Usage => "settings.panels.usage.title",
+            SettingsSection::Shortcuts => "settings.panels.shortcuts.title",
+            SettingsSection::Subagents => "settings.panels.subagents.title",
+            SettingsSection::Skills => "settings.panels.skills.title",
+            SettingsSection::Mcp => "settings.panels.mcp.title",
+            SettingsSection::McpTrust => "gui.settings.mcp.title",
+            SettingsSection::Rules => "settings.panels.rules.title",
+            SettingsSection::Cert => "settings.panels.cert.title",
+        }
+    }
+}
+
 /// 可拖拽调整宽度的分隔条目标（z.M.072）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ResizeTarget {
@@ -386,6 +449,10 @@ pub(crate) enum Message {
     TogglePanels,
     /// 重新读取面板数据（面板内刷新；不触库以外的副作用）。
     RefreshPanels,
+    /// 设置页二级导航选择分区（z.M.088；`None` = 全部）。
+    SettingsSectionPick(Option<SettingsSection>),
+    /// 设置搜索词（z.M.088；按分区标题大小写不敏感过滤）。
+    SettingsFilterChanged(String),
     /// 撤销一条本地审批规则（工具稳定名）。
     RevokeRule(String),
     // —— 侧栏（B2，FR-746）——
@@ -829,6 +896,10 @@ pub(crate) struct State {
     pub(crate) panels: PanelsSnapshot,
     /// 面板反馈行（撤销结果或错误）。
     pub(crate) panel_status: Option<String>,
+    /// 设置页二级导航选中分区（z.M.088；`None` = 全部）。
+    pub(crate) settings_section: Option<SettingsSection>,
+    /// 设置搜索词（z.M.088；空 = 不搜索，按导航选择分区）。
+    pub(crate) settings_filter: String,
     // —— ADR-091／FR-799 读面详情（有界，无定时器）——
     /// 事件视图选中行（按 `snapshot.events` 下标）；`None` = 未选择。
     pub(crate) event_selected: Option<usize>,
@@ -1038,6 +1109,8 @@ impl State {
             panels_open: false,
             panels: PanelsSnapshot::default(),
             panel_status: None,
+            settings_section: None,
+            settings_filter: String::new(),
             event_selected: None,
             event_detail: None,
             tls_status: None,

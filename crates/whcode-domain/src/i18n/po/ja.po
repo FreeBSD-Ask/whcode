@@ -1298,6 +1298,9 @@ msgstr "最近"
 msgid "gui.session.sort.title"
 msgstr "タイトル"
 
+msgid "gui.settings.all"
+msgstr "すべて"
+
 msgid "gui.settings.appearance"
 msgstr "外観"
 
@@ -1501,6 +1504,9 @@ msgstr "保存に失敗しました：{error}"
 
 msgid "gui.settings.saved"
 msgstr "保存しました"
+
+msgid "gui.settings.search"
+msgstr "設定を検索"
 
 msgid "gui.settings.subagent.act_default"
 msgstr "既定"
@@ -1880,6 +1886,9 @@ msgstr "操作に失敗しました（{label}）：{code} {message}"
 msgid "settings.action.running"
 msgstr "実行中：{label}"
 
+msgid "settings.appearance.font_hint"
+msgstr "UI フォントサイズ（12—20 px）。アイコンとレイアウトは文字に合わせて拡大縮小しません。"
+
 msgid "settings.approvals.empty"
 msgstr "ローカルルールはありません（正しい空：何も記憶していません）。"
 
@@ -2200,6 +2209,9 @@ msgstr "詳細パネル"
 
 msgid "settings.panels.usage.title"
 msgstr "使用量"
+
+msgid "settings.providers.empty"
+msgstr "プロバイダープロファイルが未設定です"
 
 msgid "settings.restart_banner"
 msgstr "受信側の証明書またはモードを変更しました。反映するには serve --web を再起動してください。"
@@ -2549,6 +2561,12 @@ msgstr "{message} を編集中：送信前に {seq} まで戻します"
 msgid "web.chat.edit_failed"
 msgstr "編集できません：{error}"
 
+msgid "web.chat.scroll_bottom"
+msgstr "最下部へ戻る"
+
+msgid "web.chat.side"
+msgstr "サイドチャット"
+
 msgid "web.checkpoints.degraded"
 msgstr "ロールバックは未実装です（明示的な制限）：参照と差分の要約のみ利用できます"
 
@@ -2621,6 +2639,18 @@ msgstr "検索"
 msgid "web.content.substring"
 msgstr "（部分一致）"
 
+msgid "web.context.cache"
+msgstr "キャッシュヒット"
+
+msgid "web.context.cache_read_failed"
+msgstr "読み取り失敗"
+
+msgid "web.context.cache_unreported"
+msgstr "未報告"
+
+msgid "web.context.composition"
+msgstr "構成"
+
 msgid "web.context.empty"
 msgstr "（正しい空状態：予算に収まる項目がありません）"
 
@@ -2630,11 +2660,17 @@ msgstr "セッションが選択されていません"
 msgid "web.context.summary"
 msgstr "予算 {consumed}/{budget} · ソース {sources} · 打ち切り {truncated}"
 
+msgid "web.context.truncated"
+msgstr "予算に合わせて切り詰め済み"
+
 msgid "web.context.usage"
 msgstr "使用量：{turns} ターン · {model_requests} リクエスト · {tool_calls} ツール呼び出し · {input_tokens}/{output_tokens} トークン · キャッシュ {cached_prompt_tokens}"
 
 msgid "web.context.usage_unavailable"
 msgstr "使用量は未読み込み"
+
+msgid "web.context.used"
+msgstr "コンテキスト"
 
 msgid "web.cursor"
 msgstr "カーソル {n}"
@@ -2737,6 +2773,15 @@ msgstr "モデル"
 
 msgid "web.models.profile"
 msgstr "プロファイル"
+
+msgid "web.permission_mode.back_ask"
+msgstr "ask に戻す"
+
+msgid "web.permission_mode.enable_yolo"
+msgstr "yolo を有効にする"
+
+msgid "web.permission_mode.failed"
+msgstr "権限モードの切り替えに失敗しました"
 
 msgid "web.projection.edited"
 msgstr "編集済み"
