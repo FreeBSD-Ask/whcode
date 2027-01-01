@@ -281,6 +281,11 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 | `53102976357` | build-release | `362ad8b7` | **success** | Windows amd64／ARM64、release-symbols 双架构、FreeBSD 交付 lane 全绿 |
 | `53108286149` | platform-verification | `9e057f89` | **success** | 全平台门禁、全量测试、measurements、supply-chain 与 FreeBSD 硬门禁全绿 |
 | `53114966128` | platform-verification | `92dfba66` | **success** | 回填提交的 docs-only 复核：`triage`、`docs-gates`、`supply-chain`（rustdoc 断链门禁）success，其余 job 按 triage 跳过 |
+| `53126767551` | platform-verification | `af23052f` | **success** | 补遗提交（含 `.cargo/config.toml` 与 `deny.toml` 注释）触发的全量路径复核：8 个活动 job 全绿 |
+
+补遗提交（`92dfba66` 起）之后的文档级提交若仅触发 docs-only 复核，不再逐条登记本表；
+本表以最新全量路径运行（当前为 `53126767551`）与最近一次 `build-release`（`53102976357`）
+作为现行结论锚点。
 
 四轮失败根因与修复（均为本地 Windows 默认 feature 组合未能覆盖的远端差异）：
 
