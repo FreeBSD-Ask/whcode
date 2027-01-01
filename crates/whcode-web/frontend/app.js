@@ -244,29 +244,40 @@ function ensureWorkspaceStatus() {
   return workspaceStatusPending;
 }
 
+/** 路径末尾分隔符裁剪（仅展示比较用）。 */
+function trimHoverPath(value) {
+  let text = String(value ?? "");
+  while (text.endsWith("/") || text.endsWith("\\")) {
+    text = text.slice(0, -1);
+  }
+  return text;
+}
+
+/** 会话展示路径：cwd 为相对路径时按工作区根拼接（z.M.134：worktree 会话显示完整目录）。 */
+function sessionHoverPath(session, workspaceRoot) {
+  const cwd = typeof session.cwd === "string" ? session.cwd.trim() : "";
+  const root = typeof workspaceRoot === "string" ? workspaceRoot.trim() : "";
+  if (!cwd) return root;
+  const absolute =
+    cwd.startsWith("/") ||
+    (cwd.length >= 3 && cwd[1] === ":" && (cwd[2] === "/" || cwd[2] === "\\"));
+  if (absolute || !root) return cwd;
+  return `${trimHoverPath(root)}/${cwd}`;
+}
+
 /** 悬浮卡片文本行：只展示任务上下文，不复制项目身份；无来源的字段不伪造。 */
-function sessionHoverLines(session, status) {
+function sessionHoverLines(session, status, workspaceRoot) {
   const title =
     session.title && String(session.title).trim() ? session.title : session.id;
   const lines = [title];
-  const cwd = typeof session.cwd === "string" ? session.cwd.trim() : "";
-  const root = status && typeof status.root === "string" ? status.root.trim() : "";
-  const path = cwd || root;
+  const path = sessionHoverPath(session, workspaceRoot);
   if (path) lines.push(`${t("gui.session.hover.path", "路径")} ${path}`);
   lines.push(
     `${t("gui.session.hover.recent", "最近活动")} ${relativeTimeLabel(session.last_active_at_ms)}`,
   );
-  // 分支与变更统计取工作区状态：仅当会话 cwd 缺省或等于工作区根时适用；
-  // worktree 会话（cwd 不同）不显示工作区分支／变更（未按 cwd 另查 Git，不伪造）。
-  const trimPath = (value) => {
-    let text = String(value ?? "");
-    while (text.endsWith("/") || text.endsWith("\\")) {
-      text = text.slice(0, -1);
-    }
-    return text;
-  };
-  const sameRoot = !cwd || !root || trimPath(cwd) === trimPath(root);
-  if (sameRoot && status && status.is_repository) {
+  // 分支与变更统计取 `status`（z.M.134：worktree 会话按 cwd 单独查询的只读快照）；
+  // 非 Git 或查询失败时静默隐藏分支行，不伪造。
+  if (status && status.is_repository) {
     lines.push(
       status.branch
         ? `${t("gui.session.hover.branch", "分支")} ${status.branch}`
@@ -301,10 +312,10 @@ function sessionHoverLines(session, status) {
   return lines;
 }
 
-function renderSessionHoverCard(session, status) {
+function renderSessionHoverCard(session, status, workspaceRoot) {
   if (!sessionHoverCard) return;
   sessionHoverCard.textContent = "";
-  sessionHoverLines(session, status).forEach((line, index) => {
+  sessionHoverLines(session, status, workspaceRoot).forEach((line, index) => {
     const row = document.createElement("div");
     row.className =
       index === 0 ? "session-hover-card__title" : "session-hover-card__line";
@@ -332,19 +343,61 @@ function positionSessionHoverCard(anchor) {
   sessionHoverCard.style.top = `${Math.round(top)}px`;
 }
 
+/** 会话 cwd 的只读 Git 快照（z.M.134）：每次悬停按需查询，失败返回 null，不轮询。 */
+function fetchSessionCwdStatus(cwd) {
+  return fetchJson(
+    `/api/workspace/status?path=${encodeURIComponent(cwd)}`,
+  ).catch(() => null);
+}
+
+/**
+ * 解析悬浮卡片状态（z.M.134）：cwd 缺省或等于工作区根时用工作区状态；否则按 cwd
+ * 单独查询只读快照。返回 `{ workspaceRoot, status }`。
+ */
+function resolveSessionHover(session) {
+  return ensureWorkspaceStatus().then((workspaceStatus) => {
+    const workspaceRoot =
+      workspaceStatus && typeof workspaceStatus.root === "string"
+        ? workspaceStatus.root.trim()
+        : "";
+    const cwd = typeof session.cwd === "string" ? session.cwd.trim() : "";
+    if (
+      !cwd ||
+      !workspaceRoot ||
+      trimHoverPath(cwd) === trimHoverPath(workspaceRoot)
+    ) {
+      return { workspaceRoot, status: workspaceStatus };
+    }
+    return fetchSessionCwdStatus(cwd).then((status) => ({
+      workspaceRoot,
+      status,
+    }));
+  });
+}
+
 function showSessionHoverCard(anchor, session) {
   if (!sessionHoverCard) return;
   sessionHoverSession = session.id;
-  renderSessionHoverCard(session, workspaceStatusCache);
+  const cachedRoot =
+    workspaceStatusCache && typeof workspaceStatusCache.root === "string"
+      ? workspaceStatusCache.root.trim()
+      : "";
+  const cwd = typeof session.cwd === "string" ? session.cwd.trim() : "";
+  const sameRoot =
+    !cwd || !cachedRoot || trimHoverPath(cwd) === trimHoverPath(cachedRoot);
+  renderSessionHoverCard(
+    session,
+    sameRoot ? workspaceStatusCache : null,
+    cachedRoot,
+  );
   positionSessionHoverCard(anchor);
-  ensureWorkspaceStatus().then((status) => {
+  resolveSessionHover(session).then(({ workspaceRoot, status }) => {
     if (
-      status &&
       sessionHoverSession === session.id &&
       sessionHoverCard &&
       !sessionHoverCard.hidden
     ) {
-      renderSessionHoverCard(session, status);
+      renderSessionHoverCard(session, status, workspaceRoot);
       positionSessionHoverCard(anchor);
     }
   });

@@ -621,6 +621,79 @@ fn workspace_git_routes_preview_and_reject_bad_input() {
     assert_eq!(audited, 0, "校验失败不得留下审计记录");
 }
 
+/// z.M.134／FR-813：`GET /api/workspace/status?path=` 按会话 cwd（工作区内）查询；
+/// 缺省查工作区根；越界、不存在目录一律 400（不猜测、不越权探测）。
+#[test]
+fn workspace_status_path_stays_within_workspace_root() {
+    let mut conn = migrated();
+    let actor = actor_with_all_capabilities("tester");
+    let call = |conn: &mut Connection, req: &HttpRequest, root: Option<&std::path::Path>| {
+        handle_request_with_llm(
+            conn,
+            false,
+            None,
+            &security::ALLOWED_ORIGINS,
+            req,
+            &actor,
+            None,
+            "zh-CN",
+            None,
+            None,
+            root,
+            None,
+        )
+    };
+    let response = call(
+        &mut conn,
+        &request(Method::Get, "/api/workspace/status", false),
+        None,
+    );
+    assert_eq!(response.status, 400, "未注入 workspace_root 必须显式拒绝");
+    let temp =
+        whcode_platform::testing::temp_dir_path("whcode-web-status-cwd").expect("创建临时目录");
+    std::fs::create_dir_all(temp.join(".whcode/worktrees/3f2a")).expect("建 worktree 目录");
+    let temp_checked = temp.display().to_string();
+    if temp_checked.contains("..") {
+        panic!("临时目录路径不得包含 ..");
+    }
+    let temp = std::path::PathBuf::from(temp_checked);
+
+    let response = call(
+        &mut conn,
+        &request(Method::Get, "/api/workspace/status", false),
+        Some(&temp),
+    );
+    assert_eq!(response.status, 200);
+    let root_body = json_of(&response);
+    assert_eq!(root_body["is_repository"], false, "非 Git 目录显式空态");
+
+    let response = call(
+        &mut conn,
+        &request(
+            Method::Get,
+            "/api/workspace/status?path=.whcode/worktrees/3f2a",
+            false,
+        ),
+        Some(&temp),
+    );
+    assert_eq!(response.status, 200, "工作区内 cwd 可查询");
+    let body = json_of(&response);
+    assert_eq!(body["is_repository"], false);
+    let root_text = body["root"].as_str().unwrap_or_default();
+    assert!(
+        root_text.ends_with("3f2a"),
+        "root 指向查询的 cwd 目录：{root_text}"
+    );
+
+    for bad in [
+        "/api/workspace/status?path=..",
+        "/api/workspace/status?path=missing-dir",
+    ] {
+        let response = call(&mut conn, &request(Method::Get, bad, false), Some(&temp));
+        assert_eq!(response.status, 400, "越界或不存在路径必须拒绝：{bad}");
+    }
+}
+
 /// T463／ADR-128：附件上传通道——未接线显式 400；接线后解码 base64 存入暂存；
 /// 非法 base64 400；会话不存在 404（不存给不存在的会话）。
 #[test]

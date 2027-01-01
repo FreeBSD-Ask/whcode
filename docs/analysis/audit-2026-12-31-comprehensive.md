@@ -120,6 +120,7 @@
 - 参照工装：`reference-baseline --check` rc=0（上游 commit 与 `82a618d4` 一致）；`--json` 产出七组 `unobserved` 元数据。
 - 后续批次（2026-12-31）：A31-19／A31-20 收口（`workspace_auth` 临时回退改为 `TEMP/whcode-workspace-auth`＋`clean` 兼容前缀 `workspace-auth`；凭据夹具 ACL 异常归因回填）与 z.M.087 markdown 扩展块（GUI／Web／TUI 有序列表、引用块、GFM 表格、删除线）；`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --skip extreme_scale`、`arch-check`、`ui-matrix check`、`counts --spec 004`、`traceability --spec 004`、`coherence --phase pre --spec 004`、`docs-style`、`eol`、`frontend-budget`、`whcode4_parity` 全绿。
 - 后续批次（2027-01-01）：z.M.088 GUI 侧收口（设置页二级导航 pills 与设置搜索输入，`settings_nav`／`settings_section_visible`，测试 `settings_sections_match_localized_headings`／`settings_section_visibility_follows_navigation_and_search`／`settings_navigation_updates_state_and_renders_panels`）；补齐 Web 文案缺失的 13 个 i18n 键并复用 2 个既有键（×16 套＋PO 同步）；`cargo fmt --all --check`、`cargo test -p whcode-gui -p whcode-domain`、`ui-matrix check`／`generate --apply`、`i18n-po --check` 通过。
+- 后续批次（2027-01-01）：z.M.134 Web 侧收口（worktree 会话 cwd 相对路径按工作区根拼接展示，悬停按 cwd 经 `GET /api/workspace/status?path=` 查询只读 Git 快照；`resolve_workspace_subdir` 校验工作区内目录，越界／不存在／非目录 400；测试 `resolve_workspace_subdir_accepts_inside_and_rejects_escape`／`workspace_status_path_stays_within_workspace_root`）；`cargo fmt --all --check`、`cargo test -p whcode-app -p whcode-web`、`ui-matrix check`／`generate --apply`、`frontend-budget` 通过。
 
 ### 7.2 远端 CI
 

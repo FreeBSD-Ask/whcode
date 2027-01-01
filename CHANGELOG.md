@@ -18,6 +18,13 @@
 
 ### 变更
 
+- **会话行悬浮详情 Web 侧 worktree 快照（z.M.134／FR-813，2027-01-01）**：会话 cwd 相对路径按
+  工作区根拼接展示；worktree 会话悬停时按 cwd 经 `GET /api/workspace/status?path=` 单独查询只读
+  Git 快照（每次悬停查询、不轮询、失败静默隐藏分支行）；新增应用层
+  `whcode_app::workspace::resolve_workspace_subdir` 校验候选为工作区内已存在目录（越界／不存在／
+  非目录一律 400）；测试 `resolve_workspace_subdir_accepts_inside_and_rejects_escape`／
+  `workspace_status_path_stays_within_workspace_root`；矩阵 z.M.134 锚点更新（GUI 仍缺
+  worktree cwd 独立查询与远程设备徽标）。
 - **Rust TOML 配置加固与构建基线（2027-01-01，ADR-149；用户逐项确认后“全部批准建议”）**：
   - 安全加固：`.cargo/config.toml` 为 x86_64／aarch64 gnullvm 目标加 `-C control-flow-guard=yes`
     ＋`-C link-arg=-Wl,/guard:cf`＋`-C force-frame-pointers=yes`（CFG 只加编译选项时实测不生成

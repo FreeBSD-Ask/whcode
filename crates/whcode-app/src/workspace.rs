@@ -9,7 +9,7 @@
 //! 暂存与提交写面（[`stage_paths`]／[`commit`]）经 `whcode-runtime` 受控子进程执行固定
 //! 脚本，路径与说明只走 stdin；两者都先审计后执行（审计失败即不执行）。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use duckdb::Connection;
@@ -222,6 +222,38 @@ pub fn query_status(workspace: &Path) -> Result<WorkspaceStatus, WhError> {
 
 /// 工作区状态查询超时（秒）。
 const STATUS_TIMEOUT_SECS: u64 = 10;
+
+/// 解析并校验工作区内的目录路径（z.M.134／FR-813：worktree 会话 cwd 的 Git 快照查询）。
+///
+/// 相对路径按 `workspace_root` 解析，空串返回工作区根本身；候选必须存在且为目录，
+/// 规范化后须位于工作区根之内（越界、`..` 越出、符号链接逃逸与不存在一律拒绝）。
+/// 判定经 [`whcode_platform::paths::is_within`]（规范化＋Windows 大小写不敏感）。
+///
+/// # Errors
+///
+/// 路径不存在、不是目录或位于工作区根之外时返回 [`WhError`]。
+pub fn resolve_workspace_subdir(workspace_root: &Path, raw: &str) -> Result<PathBuf, WhError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(workspace_root.to_path_buf());
+    }
+    let candidate = Path::new(trimmed);
+    let joined = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        workspace_root.join(candidate)
+    };
+    let canonical = joined
+        .canonicalize()
+        .map_err(|_| WhError::invalid_state("路径不存在或不可读"))?;
+    if !canonical.is_dir() {
+        return Err(WhError::invalid_state("路径必须是目录"));
+    }
+    if !whcode_platform::paths::is_within(&canonical, workspace_root) {
+        return Err(WhError::invalid_state("路径必须位于工作区内"));
+    }
+    Ok(canonical)
+}
 
 /// 暂存／取消暂存（T465／FR-835）：校验 → 审计 → 固定脚本执行。
 ///
@@ -840,6 +872,49 @@ u UU N... 100644 100644 100644 100644 a b c d conflict.rs
         assert_eq!(
             parse_porcelain_v2(&too_many).expect_err("条目超限").code,
             whcode_domain::ErrorCode::InvalidState
+        );
+    }
+
+    /// z.M.134／FR-813：会话 cwd 目录解析——工作区内相对／绝对路径可选，空串回落工作区根；
+    /// 越界（`..`、外部绝对路径）、不存在与文件路径一律拒绝。
+    #[test]
+    fn resolve_workspace_subdir_accepts_inside_and_rejects_escape() {
+        let root = whcode_platform::testing::temp_dir_path("whcode-ws-subdir").expect("临时目录");
+        std::fs::create_dir_all(root.join(".whcode/worktrees/3f2a")).expect("建 worktree 目录");
+        assert_eq!(
+            resolve_workspace_subdir(&root, "  ").expect("空串回落根"),
+            root,
+            "空白路径回落工作区根本身"
+        );
+        let cwd =
+            resolve_workspace_subdir(&root, ".whcode/worktrees/3f2a").expect("工作区内相对路径");
+        assert!(
+            cwd.ends_with("3f2a"),
+            "解析结果指向 worktree 目录：{}",
+            cwd.display()
+        );
+        let abs =
+            resolve_workspace_subdir(&root, &cwd.display().to_string()).expect("工作区内绝对路径");
+        assert_eq!(abs, cwd);
+        assert!(
+            resolve_workspace_subdir(&root, "..").is_err(),
+            "`..` 越界必须拒绝"
+        );
+        let outside =
+            whcode_platform::testing::temp_dir_path("whcode-ws-outside").expect("外部目录");
+        assert!(
+            resolve_workspace_subdir(&root, &outside.display().to_string()).is_err(),
+            "工作区外绝对路径必须拒绝"
+        );
+        assert!(
+            resolve_workspace_subdir(&root, "missing-dir").is_err(),
+            "不存在目录必须拒绝"
+        );
+        let file = root.join("file.txt");
+        std::fs::write(&file, "x").expect("写文件");
+        assert!(
+            resolve_workspace_subdir(&root, "file.txt").is_err(),
+            "文件不是目录必须拒绝"
         );
     }
 }

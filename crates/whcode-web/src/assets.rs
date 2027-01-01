@@ -834,6 +834,9 @@ mod tests {
         );
         for token in [
             "sessionHoverLines",
+            "sessionHoverPath",
+            "fetchSessionCwdStatus",
+            "/api/workspace/status?path=",
             "scheduleSessionHover",
             "hideSessionHoverCard",
             "pointerenter",

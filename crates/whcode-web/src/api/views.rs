@@ -334,12 +334,26 @@ pub(crate) fn handle_views(
         (Method::Get, "/api/workspace/status") => {
             // 工作区 Git 状态（T465／FR-835）：与 GUI 顶栏同一应用层查询（有界解析），
             // 非 Git 工作区返回 `is_repository=false` 的显式空态，不冒充零变更。
+            // z.M.134：可选 `path`（相对工作区根或工作区内绝对路径）用于 worktree 会话
+            // 悬浮卡片的按 cwd 只读快照；越出工作区根、非目录或不存在一律 400。
             let Some(workspace_root) = workspace_root else {
                 return error_response(&WhError::invalid_state(
                     "工作区状态需要工作区根路径（装配根未注入 workspace_root）",
                 ));
             };
-            match whcode_app::workspace::query_status(workspace_root) {
+            let target = match query_value("path")
+                .map(str::trim)
+                .filter(|raw| !raw.is_empty())
+            {
+                None => workspace_root.to_path_buf(),
+                Some(raw) => {
+                    match whcode_app::workspace::resolve_workspace_subdir(workspace_root, raw) {
+                        Ok(path) => path,
+                        Err(error) => return error_response(&error),
+                    }
+                }
+            };
+            match whcode_app::workspace::query_status(&target) {
                 Ok(status) => {
                     HttpResponse::json(200, &serde_json::to_value(&status).unwrap_or_default())
                 }
