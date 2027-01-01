@@ -80,10 +80,24 @@ export const splitLinks = (text) => {
 };
 
 // 图片地址安全校验：只允许 http(s) 或严格形态的 data:image Base64，拒绝脚本伪协议。
+// 返回值一律取自 `new URL` 解析产物（新构造的字符串，不是原始输入）：解析失败即拒绝，
+// 协议白名单 + data:image 路径校验保持原语义；规范化对浏览器加载无影响，且让数据流
+// 分析可追踪消毒（Code Scanning 零告警，AGENTS §5.2；2027-01-01 的 4 条 open 告警即
+// 源于此前的“正则校验后原样返回”不可被识别为净化）。
 const safeImageUrl = (raw) => {
   const url = String(raw ?? "").trim();
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(url)) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+    if (
+      parsed.protocol === "data:"
+      && /^image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(parsed.pathname)
+    ) {
+      return parsed.href;
+    }
+  } catch {
+    // 非法 URL 或相对路径：调用方保留字面文本。
+  }
   return null;
 };
 

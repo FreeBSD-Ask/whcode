@@ -173,13 +173,17 @@ fn verify_copy(
 /// 库不存在/未迁移、已有维护进行中、复制或副本校验失败、切换失败时返回
 /// [`WhError`]；校验与切换失败都不影响原库内容。
 pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
-    let _guard = MaintenanceGuard::acquire()?;
+    // 存在性检查先于互斥锁：缺失文件的 `NotFound` 不占用维护锁，也不与并发维护的
+    // `InvalidState` 产生报错顺序竞态（2027-01-01 flaky 复盘：并行测试持锁时本测试
+    // 以约三成概率撞锁）。stat 为只读，检查通过后文件再被外部删除由后续打开／复制
+    // 路径以 IoError 拒绝，并发安全面不变。
     if !db_path.exists() {
         return Err(WhError::new(
             ErrorCode::NotFound,
             format!("数据库文件不存在：{}", db_path.display()),
         ));
     }
+    let _guard = MaintenanceGuard::acquire()?;
 
     let tmp_path = PathBuf::from(format!("{}.compact-tmp", db_path.display()));
     let backup_path = PathBuf::from(format!("{}.compact-backup", db_path.display()));
@@ -408,6 +412,9 @@ mod tests {
         assert!(!PathBuf::from(format!("{}.compact-tmp", missing.display())).exists());
 
         let db = temp_db("locked");
+        // 占位库文件：存在性检查已先于互斥锁，此场景必须真实存在文件才能命中
+        // "并发维护" 的 InvalidState（缺失文件现在确定性地返回 NotFound）。
+        std::fs::write(&db, b"whcode-compact-guard-fixture").expect("写占位库文件");
         let _guard = MaintenanceGuard::acquire().expect("持锁");
         let err = compact_database(&db).expect_err("并发维护必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);

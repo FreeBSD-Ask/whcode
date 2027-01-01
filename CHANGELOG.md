@@ -89,6 +89,20 @@
 
 ### 修复
 
+- **Code Scanning 零告警收口：markdown.js 图片地址消毒重构（2027-01-01，AGENTS §5.2）**：
+  CodeQL 报出 4 条 open 告警（`js/xss` high ×2 与
+  `js/client-side-unvalidated-url-redirection` medium ×2，`markdown.js:491/500` 的
+  `img.src`）。实际数据流已经 `safeImageUrl` 白名单（http(s)／严格 `data:image`
+  Base64），但“正则校验后原样返回”不可被静态分析识别为净化。重构为 `new URL` 解析
+  产物返回（解析失败即拒绝，协议白名单与 data 路径校验语义不变），让消毒对数据流
+  分析可追踪；行为差异仅为 URL 规范化，图片加载语义不变。复检以推送后 CodeQL
+  分析与 `whcode-xtask code-scanning` 为准（ADR-037）。
+- **compact 缺失库与并发维护的报错竞态（2027-01-01）**：`compact_database` 原先先取
+  维护互斥锁、后做存在性检查，并行测试持锁时“缺失库”场景以约三成概率返回
+  `InvalidState` 而非 `NotFound`（`compact_rejects_missing_db_and_concurrent_maintenance`
+  间歇失败）。把只读存在性检查移到锁前：缺失文件确定性地返回 `NotFound` 且不占用
+  维护锁；检查通过后文件被外部删除仍由打开／复制路径以 IoError 拒绝，并发安全面
+  不变。“并发维护”场景的测试同步改为真实存在的占位库文件，断言保持确定性。
 - **ADR-149 远端 CI 加固修复（2027-01-01，`0c88c4e6`／`362ad8b7`／`9e057f89`）**：首轮至
   第三轮 Actions 暴露本地默认配置未覆盖的差异——引导构建的 `rust-lld` 不接受 clang 驱动
   参数 `-Wl,/guard:cf`（5 处引导步骤改用 `RUSTFLAGS` 仅保留编译期选项）；`warnings = deny`
