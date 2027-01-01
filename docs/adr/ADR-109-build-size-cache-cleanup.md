@@ -93,13 +93,19 @@
     原“不默认开启 LTO 或 `codegen-units = 1`”仅作 2026-12-01 的历史决策保留，不再执行。
   - 新增 `[profile.release-symbols]`（`inherits = "release"`、`debug = 2`、`strip = "none"`）
     供 CI 归档发布符号；dev 仍为 `debug = "line-tables-only"`，不设 dev 依赖预优化。
-  - 40 MiB release 体积预算与 60 GiB `target/` 阈值不变；LTO 后的 CI 时间、峰值内存与
-    release 体积须在本批回填证据，未取得前按 ADR-149 §8 标 `[待验证]`。
+  - 40 MiB release 体积预算与 60 GiB `target/` 阈值不变；LTO 后的 CI 时间与
+    release 体积已在 `build-release` `53102976357` 回填；CI 峰值内存未采样，
+    按 ADR-149 §8 第 4 条标 `[待验证]`。
   - 复审触发追加：`cargo build --locked --profile release-symbols -p whcode-bin --bin whcode`
     失败、CI Windows job 超时或内存不足、`target/release/whcode.exe` 超过 40 MiB。
   - **本地实测（2027-01-01）**：release 构建 332 秒，主程序 30,486,528 字节（约 29.07 MiB，
     满足 ≤ 40 MiB）；release-symbols 构建 485 秒，符号可执行文件 324,088,320 字节，
     `target/release-symbols` 约 2.4 GiB；CFG 函数表 debug 10033 项／release 7162 项。
-    CI 时间、内存与 artifact 归档结果待下一轮运行回填（ADR-037）。
+  - **远端实测（2027-01-01，`build-release` `53102976357`，提交 `362ad8b7`）**：
+    amd64 release package 11m32s，主程序 30,486,528 字节（本地与 CI 完全一致，≤ 40 MiB），
+    zip 34,572,100 字节；arm64 release package 9m04s，主程序 27,541,504 字节，
+    zip 32,613,173 字节；release-symbols amd64 11m45s（zip 72,147,784 字节）、
+    arm64 6m29s（zip 71,094,869 字节），两条符号 artifact 均已上传；
+    `package-freebsd-amd64-release` 39m42s success。CI 峰值内存未采样，标 `[待验证]`。
 - **2027-01-01（ADR-149 配套文档）**：`docs/guides/build-cache-policy.md` 的 profile 表已同步。
 

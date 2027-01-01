@@ -49,8 +49,10 @@
     清理 `let_underscore_drop`、`unreachable_pub`、`missing_debug_implementations`（凭据／令牌／
     会话类类型采用脱敏手写 `Debug`，不暴露秘密字段）、`unwrap_used` 与 rustdoc 反引号命中；
     本地 `fmt`、`clippy -D warnings`、`cargo doc -D warnings`、`cargo test`（跳过 `extreme_scale`）、
-    `cargo deny check`、`cargo audit --deny yanked` 与 `coherence pre` 等门禁已复跑；CI 结论以
-    下一轮 Actions 日志与 artifact 为准（ADR-037）。
+    `cargo deny check`、`cargo audit --deny yanked` 与 `coherence pre` 等门禁已复跑；远端
+    结论已由 `platform-verification` `53108286149`（success）与 `build-release` `53102976357`
+    （success）回填至 ADR-149 §10（ADR-037），amd64／arm64 的 CFG 函数表分别为 7160／7113
+    项，符号 artifact 双架构归档成功，amd64 主程序 30,486,528 字节（约 29.07 MiB）。
 
 - **设置页二级导航与搜索（z.M.088 GUI 侧，2027-01-01）**：GUI `panels_panel` 新增二级导航
   pills（全部＋15 分区）与设置搜索输入（`settings_nav`／`settings_section_visible`，按本地化
@@ -76,6 +78,13 @@
 
 ### 修复
 
+- **ADR-149 远端 CI 加固修复（2027-01-01，`0c88c4e6`／`362ad8b7`／`9e057f89`）**：首轮至
+  第三轮 Actions 暴露本地默认配置未覆盖的差异——引导构建的 `rust-lld` 不接受 clang 驱动
+  参数 `-Wl,/guard:cf`（5 处引导步骤改用 `RUSTFLAGS` 仅保留编译期选项）；`warnings = deny`
+  在 Linux／FreeBSD 下命中 `whcode-platform` 两处 Windows 专属项；xtask 在全 feature 组合
+  下有 33 处 `let_underscore_drop` 与 4 处死代码；FreeBSD VM 缺 `git` 使参照基线测试失败。
+  逐项修复后 `platform-verification` `53108286149` 与 `build-release` `53102976357` 全绿，
+  证据见 ADR-149 §10。
 - **供应链安全升级：zbus RUSTSEC-2026-0752（2027-01-01，ADR-148 §7）**：advisory 数据库收录
   2026-12-31 发布的 zbus 死锁漏洞（影响 5.19.2／6.11.0）；锁定 zbus 5.19.3 与 6.12.0
   （含 zbus_macros 5.19.3／6.12.0、zbus_utils 6.3.0），`cargo audit --deny yanked` 与

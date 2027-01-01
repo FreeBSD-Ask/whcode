@@ -16,8 +16,10 @@
 使用 `cargo build --locked --profile release-symbols -p whcode-bin --bin whcode` 归档保留；
 不得以“strip 后无法回溯”为由取消 strip 而不走 ADR。release 的显式默认值
 （`opt-level = 3`、`incremental = false`、`rpath = false`、`debug-assertions = false`、
-`panic = "unwind"`）与上述项共同由 ADR-149 固定；LTO 后的 CI 时间、峰值内存与体积证据
-未取得前标 `[待验证]`。
+`panic = "unwind"`）与上述项共同由 ADR-149 固定；LTO 后的 CI 时间与体积证据已在
+`build-release` `53102976357` 回填（amd64 主程序 30,486,528 字节、11m32s；arm64
+27,541,504 字节、9m04s；符号 artifact 双架构归档成功，详见 ADR-149 §10），CI 峰值
+内存未采样，标 `[待验证]`。
 
 ## 2. 构建目录与缓存
 

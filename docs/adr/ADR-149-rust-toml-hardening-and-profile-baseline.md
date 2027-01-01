@@ -160,7 +160,8 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 - 配置键与默认值以官方文档与本地 `rustc`／`cargo`／`rustfmt`／`clippy-driver` 输出为准，
   不采信二手摘要；
 - CFG 结论以 PE Load Config 与反汇编实测为准：单加编译选项不生成函数表，链接参数同加后
-  函数表出现且探针可运行；ARM64 仅验证链接器接受参数，运行结论标 `[待验证]`；
+  函数表出现且探针可运行；ARM64 由 `windows-11-arm` 原生 CI 的符号 artifact 与安装验证
+  取得函数表及运行证据（见 §10）；
 - `-C stack-protector` 的不可用性以 `rustc -C help` 与实测错误为准；
 - `format_code_in_doc_comments` 的稳定性以 rustfmt 1.12 源码 `create_config!` 稳定性标记为准；
 - lint 命中数由源码检索与编译诊断共同核对，未以抽样代替全量门禁。
@@ -178,11 +179,14 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 
 ## 8. 已知限制与失效条件（含复审触发，绑定命令与判定规则）
 
-1. **ARM64 CFG 运行证据未取得**：`windows-11-arm` 原生 CI 若在
+1. **ARM64 CFG 运行证据**：`build-release` 的 `package-arm64-release` 与
+   `package-arm64-release-symbols` 在 `windows-11-arm` 原生 runner 已通过（run
+   `53102976357`）；符号 artifact 的 PE Load Config 为 `GuardCFFunctionCount = 7113`、
+   `GuardFlags = 0x10500`（`CF_INSTRUMENTED | CF_FUNCTION_TABLE_PRESENT`），安装验证的
+   `--version`／`doctor --json`／`db stats --json` 与 TUI／Web 冒烟均通过。若后续
    `cargo build --profile release --target aarch64-pc-windows-gnullvm` 或
-   `cargo test --target aarch64-pc-windows-gnullvm` 中因 CFG 失败 → 立即移除 ARM64 目标段的
-   CFG rustflags，仅保留 amd64，并在本 ADR 追加修订记录；未取得运行证据前 ARM64 的 CFG 结论
-   标 `[待验证]`。
+   `cargo test --target aarch64-pc-windows-gnullvm` 因 CFG 失败 → 立即移除 ARM64 目标段的
+   CFG rustflags，仅保留 amd64，并在本 ADR 追加修订记录。
 2. **C 依赖栈保护可能破坏构建**：若 `cargo build --locked --workspace` 或
    `cargo test --locked --workspace` 在 `ring`／`aws-lc-sys` 等 C 依赖上失败且非仓库内可修 →
    复审 `[env]` 的 `CFLAGS_*`／`CXXFLAGS_*`，缩小目标或回退，并记录失败日志。
@@ -192,12 +196,15 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
    的修复版 zbus 5.19.3／6.12.0 发布仅 3—6 小时，被 7 天冷却期阻挡；按用户批准的安全优先口径
    以一次性环境变量 `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` 执行精确升级，配置文件窗口
    不变，记录见 ADR-148 §7 与下文 §9。
-4. **release 构建预算未测量**：`thin` LTO 与 `codegen-units = 1` 后的 CI 时间、峰值内存与
-   `target/release/whcode.exe` 体积未回填；若体积 > 40 MiB 或 CI 超时／内存不足 → 复审
-   profile（回退 `lto = false` 或 `codegen-units = 16`）并更新 ADR-109。
-5. **符号归档链路未验证**：`cargo build --locked --profile release-symbols -p whcode-bin --bin whcode`
-   产物若无法归档、体积超限或无法符号化回溯 → 复审归档格式（未剥离可执行文件或
-   `llvm-objcopy` 分离调试段）与 CI 步骤；不得以未经验证的归档声称可回溯。
+4. **release 构建预算**：`thin` LTO 与 `codegen-units = 1` 后的 CI 体积与时间已在
+   `build-release` run `53102976357` 回填（amd64 主程序 30,486,528 字节 ≈ 29.07 MiB，
+   11m32s；arm64 主程序 27,541,504 字节，9m04s；详见 §10）；CI 峰值内存未采样，标
+   `[待验证]`。若体积 > 40 MiB 或 CI 超时／内存不足 → 复审 profile（回退 `lto = false`
+   或 `codegen-units = 16`）并更新 ADR-109。
+5. **符号归档链路**：`cargo build --locked --profile release-symbols -p whcode-bin --bin whcode`
+   已在 amd64 与 arm64 两条 CI lane 归档成功（run `53102976357`，见 §10）；归档形式为
+   未剥离可执行文件 zip，不包含在发布包内。若后续产物无法归档、体积超限或无法符号化回溯 →
+   复审归档格式（或改为 `llvm-objcopy` 分离调试段）与 CI 步骤；不得以未经验证的归档声称可回溯。
 6. **严格 lint 的清理边界**：若 `cargo clippy --locked --workspace --all-targets -- -D warnings`、
    `cargo doc --locked --workspace --no-deps` 或 `cargo test --locked --workspace` 因新增 lint
    失败 → 逐项修复；确需豁免的公开项必须使用带 `reason` 的 `#[expect(..., reason = "...")]`，
@@ -242,7 +249,8 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
   用时 332 秒，`target/release/whcode.exe` 30,486,528 字节（约 29.07 MiB，≤ 40 MiB 预算）；
   `--profile release-symbols` 用时 485 秒，`target/release-symbols/whcode.exe` 324,088,320 字节
   （约 309.11 MiB），`target/release-symbols` 约 2.4 GiB；符号 artifact 仅由 CI 归档，不进入发布包。
-  CI 上 Windows 与 ARM64 的耗时、磁盘与 artifact 上传尚未回填，按 §8 标 `[待验证]`。
+  CI 上 Windows 与 ARM64 的耗时、体积与 artifact 上传已在 §10 回填；CI 峰值内存未采样，
+  按 §8 第 4 条标 `[待验证]`。
 - **清理范围**：`unreachable_pub` 将二进制／测试内部模块的 `pub` 收窄为 `pub(crate)`；
   `let_underscore_drop` 对清理调用改为绑定或块作用域（GUI 渲染冒烟用测试辅助 `discard`
   立即释放临时值并结束借用）；`missing_debug_implementations` 的手写 `Debug` 对
@@ -251,3 +259,53 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
   显式 `let-else`／缺失分支处理。`cargo-deny` 白名单含 70 个名称；`libloading` 测试 DLL 的
   bypass 使用 SHA-256，其余上游测试／文档脚本按 crate 路径 glob 放行，未放行任何 build.rs
   本体。
+
+## 10. GitHub Actions 远端验证与修复记录（2027-01-01）
+
+按 ADR-037，远端结论只取完成的运行号，被 `concurrency` 取消的运行不作证据。本批共四轮
+`platform-verification` 与两轮 `build-release`，最终结论如下：
+
+| 运行 | 类型 | 提交 | 结论 | 证据身份 |
+|---|---|---|---|---|
+| `53091186709` | platform-verification | `101b37ba` | failure | 首轮，Windows 引导链接失败，不作结论 |
+| `53091214050` | build-release | `101b37ba` | failure | 首轮，Windows 引导链接失败，不作结论 |
+| `53098979372` | platform-verification | `0c88c4e6` | failure | 第二轮，feature 门控 lint 与 FreeBSD 缺 git，不作结论 |
+| `53098983432` | build-release | `0c88c4e6` | failure | 第二轮，Web 冒烟编译命中 feature lint，不作结论 |
+| `53102970691` | platform-verification | `362ad8b7` | failure | 第三轮，仅 FreeBSD VM 缺 git 失败，不作结论 |
+| `53102976357` | build-release | `362ad8b7` | **success** | Windows amd64／ARM64、release-symbols 双架构、FreeBSD 交付 lane 全绿 |
+| `53108286149` | platform-verification | `9e057f89` | **success** | 全平台门禁、全量测试、measurements、supply-chain 与 FreeBSD 硬门禁全绿 |
+
+四轮失败根因与修复（均为本地 Windows 默认 feature 组合未能覆盖的远端差异）：
+
+1. `0c88c4e6`：CI 引导构建 `whcode-xtask` 用 rustup 自带 `rust-lld`（`lld -flavor gnu`），
+   不接受 clang 驱动语法 `-Wl,/guard:cf`，在 build script 链接阶段报 `unknown argument`。
+   5 处引导步骤改为 `RUSTFLAGS="-C control-flow-guard=yes -C force-frame-pointers=yes"`
+   覆盖，仅保留编译期选项；正式主体构建仍由 `.cargo/config.toml` 的完整 rustflags 经
+   llvm-mingw clang 生成 CFG 函数表。同批以 `#[cfg(not(unix))]`／
+   `#[cfg(target_os = "windows")]` 修复 `whcode-platform` 在 Linux／FreeBSD 下
+   `warnings = "deny"` 的两处命中（`create_private_file` 导入与 `HKCU_FONTS_KEY_FULL` 常量）。
+2. `362ad8b7`：`--features web-smoke`／`bench-measure`／`web-cdp`／`gui-probe`／`assets`
+   下 xtask 有 33 处 `let_underscore_drop` 与 4 处遗留死代码。将 33 处 `let _ = expr;`
+   改为语义等价的 `drop(expr);` 以保持立即释放，删除 3 个未使用 `unique` 变量与
+   `unique_suffix` 函数；本地以全 feature 组合 clippy 复核通过。
+3. `9e057f89`：FreeBSD VM 的 `prepare` 未安装 `git`，导致
+   `reference_baseline::tests::check_mode_detects_upstream_change` 的 `git init` 启动失败；
+   在 latest pkg 清单补 `git`（store 与 process-group 三门此前均为 GO）。
+
+远端产物实测（`build-release` `53102976357`，证据文件
+`artifacts/rust-toml-hardening-2027-01-01.txt` 第 7 节）：
+
+- CFG：amd64 `GuardCFFunctionCount = 7160`、arm64 `7113`，两者
+  `GuardFlags = 0x10500`（`CF_INSTRUMENTED | CF_FUNCTION_TABLE_PRESENT`），取自
+  `whcode-symbols-windows-amd64`（artifact `18386983135`）与
+  `whcode-symbols-windows-arm64`（artifact `18387301601`）的 PE Load Config。
+- 体积与时间：amd64 主程序 30,486,528 字节（≈29.07 MiB，≤ 40 MiB）、zip 34,572,100 字节、
+  `package-amd64-release` 11m32s；arm64 主程序 27,541,504 字节、zip 32,613,173 字节、
+  `package-arm64-release` 9m04s；符号 zip amd64 72,147,784 字节（11m45s）、arm64
+  71,094,869 字节（6m29s）；`package-freebsd-amd64-release` 39m42s success。
+- 运行验证：amd64／arm64 的 `install-verify-windows-*` 三条命令（`--version`、
+  `doctor --json`、`db stats --json`）与 TUI／Web 冒烟 JSON 全部通过；
+  `platform-verification` `53108286149` 的 `platform-freebsd`、`platform-windows`、
+  `platform-windows-arm64`、`supply-chain`、`measurements`、`contract-tests`、
+  `platform-openbsd`、`platform-dragonfly` 全部 success（`docs-gates` 按 triage 跳过）。
+- 仍未取得：CI 峰值内存未由发布 lane 采样，按 §8 第 4 条标 `[待验证]`。

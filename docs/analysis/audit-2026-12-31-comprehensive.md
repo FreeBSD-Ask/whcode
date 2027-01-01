@@ -123,4 +123,7 @@
 
 ### 7.2 远端 CI
 
-（推送后回填运行号与结论；以 GitHub Actions 日志与 Code Scanning 为准。）
+- 2027-01-01 回填（ADR-149 加固批次）：`platform-verification` `53108286149`（HEAD `9e057f89`）success，
+  `build-release` `53102976357`（HEAD `362ad8b7`）success；amd64／arm64 CFG 函数表 7160／7113 项，
+  符号 artifact 双架构归档成功，FreeBSD 硬门禁与交付 lane 均通过。逐轮失败与修复记录见
+  ADR-149 §10 与 `artifacts/rust-toml-hardening-2027-01-01.txt` §7（ADR-037）。
