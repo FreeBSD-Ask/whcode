@@ -7,7 +7,8 @@
   rustfmt 1.12 configuration；cargo-deny 0.22 checks 配置参考；cargo-audit 0.23 `audit.toml`
   示例；本机 `rustc 1.101.0 (4fe83d837 2026-12-22)` 与 llvm-mingw 20261215 实测
 - **适用标准**：ISO/IEC 25010:2023（安全性、可维护性）；RustSec Advisory Database；
-  SPDX 2.3；Cargo 官方配置参考
+  SPDX 3.0.1（标准基线 `docs/guides/standards-baseline.md` 登记的现行版本，2026-12-03 用户
+  指令采用；许可表达以 SPDX 表达式承载，版本无关）；Cargo 官方配置参考
 - **责任人**：构建与工具链负责人、安全（供应链）负责人、各 crate 维护者
 
 ## 1. 背景与真实矛盾
@@ -36,9 +37,8 @@
 1. **Windows CFG**：在 `[target.x86_64-pc-windows-gnullvm]` 与
    `[target.aarch64-pc-windows-gnullvm]` 的 `rustflags` 中加入
    `-C control-flow-guard=yes` 与 `-C link-arg=-Wl,/guard:cf`。链接参数为函数表所必需：
-   x86_64 探针在只加前者时 `GuardCFFunctionTable` 为 0，两者同加后函数表 592 项且可运行；
-   ARM64 已用 llvm-mingw 的 `aarch64-w64-mingw32-clang` 验证链接器接受该参数，Rust 代码生成与
-   运行由 ARM64 原生 CI 回填。
+   `x86_64` 探针在只加前者时 `GuardCFFunctionTable` 为 0，两者同加后函数表 592 项且可运行；
+   ARM64 的链接器参数接受、代码生成与原生运行均已由 `windows-11-arm` CI 回填（见 §10）。
 2. **帧指针**：上述两个目标同时加 `-C force-frame-pointers=yes`，改善回溯与采样；rustflags
    不区分 profile，dev 与 release 同时生效。
 3. **C 依赖栈保护**：在 `[env]` 为两个 gnullvm 目标设置 `CFLAGS_*` 与 `CXXFLAGS_*`
@@ -217,11 +217,16 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 9. **配置键稳定性**：`cargo metadata` 或 `cargo build --locked` 对 `.cargo/config.toml`／
    `Cargo.toml` 报未知键或弃用键 → 以当前锁定工具链 1.101.0 的官方文档核对并修订。
 10. **复审命令清单**：`cargo fmt --all --check`、`cargo clippy --locked --workspace --all-targets -- -D warnings`、
+    `cargo clippy --locked -p whcode-dev --bin whcode-xtask --features assets,web-smoke,web-cdp,bench-measure,gui-probe --all-targets -- -D warnings`、
+    `cargo clippy --locked -p whcode-runtime --lib --features runtime-js --offline -- -D warnings`、
     `cargo test --locked --workspace -- --skip extreme_scale`、
     `RUSTDOCFLAGS='-D warnings' cargo doc --locked --workspace --no-deps`、
     `cargo deny check`、`cargo audit --deny yanked`、`cargo build --locked --profile release-symbols -p whcode-bin --bin whcode`、
     `cargo run --locked --quiet -p whcode-dev --bin whcode-xtask -- coherence --phase pre`、
     `whcode-xtask adr-limits`、`whcode-xtask workflows`；任一失败即触发对应条款复审。
+    全 feature 组合两条命令为 §10 第三轮失败的闭环条件：CI 以 `--features web-smoke`／
+    `bench-measure`／`web-cdp`／`gui-probe`（及 `assets`）构建 xtask 与 runtime，本地默认
+    组合不覆盖（2027-01-01 实测 36 处命中，已修复并纳入清单）。
 11. **rustfmt 键的警告**：stable rustfmt 1.12 对显式 `unstable_features = false` 发出 nightly-only
     警告，故该键不写入 `rustfmt.toml`（默认即 false）；若上游改为静默接受，可显式写回并在本 ADR
     追加记录。
@@ -263,7 +268,8 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 ## 10. GitHub Actions 远端验证与修复记录（2027-01-01）
 
 按 ADR-037，远端结论只取完成的运行号，被 `concurrency` 取消的运行不作证据。本批共四轮
-`platform-verification` 与两轮 `build-release`，最终结论如下：
+`platform-verification` 与三轮 `build-release`，另有一次回填提交后的 docs-only 复核；
+最终结论如下：
 
 | 运行 | 类型 | 提交 | 结论 | 证据身份 |
 |---|---|---|---|---|
@@ -274,6 +280,7 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 | `53102970691` | platform-verification | `362ad8b7` | failure | 第三轮，仅 FreeBSD VM 缺 git 失败，不作结论 |
 | `53102976357` | build-release | `362ad8b7` | **success** | Windows amd64／ARM64、release-symbols 双架构、FreeBSD 交付 lane 全绿 |
 | `53108286149` | platform-verification | `9e057f89` | **success** | 全平台门禁、全量测试、measurements、supply-chain 与 FreeBSD 硬门禁全绿 |
+| `53114966128` | platform-verification | `92dfba66` | **success** | 回填提交的 docs-only 复核：`triage`、`docs-gates`、`supply-chain`（rustdoc 断链门禁）success，其余 job 按 triage 跳过 |
 
 四轮失败根因与修复（均为本地 Windows 默认 feature 组合未能覆盖的远端差异）：
 

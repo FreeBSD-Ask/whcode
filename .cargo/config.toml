@@ -70,7 +70,8 @@ rustflags = [
 
 [target.aarch64-pc-windows-gnullvm]
 linker = "aarch64-w64-mingw32-clang"
-# ARM64：链接器已实测接受 /guard:cf；Rust 代码生成与运行由 windows-11-arm 原生 CI 回填。
+# ARM64：链接器参数接受与原生运行证据均已在 windows-11-arm CI 取得（ADR-149 §10）：
+# 符号 artifact GuardCFFunctionCount = 7113，安装验证与冒烟通过。
 rustflags = [
     "-C",
     "control-flow-guard=yes",

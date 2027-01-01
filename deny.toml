@@ -42,6 +42,8 @@ deny = []
 # 构建期载荷扫描（ADR-149 §2.4）：白名单仅列允许携带构建脚本的 crate；
 # 可执行文件、解释型脚本与归档（含传递依赖与 workspace）一律扫描。
 # allow-build-scripts 为当前解析图内带 build.rs 的 crate 快照（按名称，不含版本）；
+# 枚举口径为 x86_64／aarch64 gnullvm 与 FreeBSD 三个交付目标的并集（--filter-platform），
+# 单平台图为 warning 不阻断（如 objc2 仅在部分 target 启用 build.rs，2027-01-01 实测）；
 # 依赖升级或新增构建脚本时门禁失败，须评审后更新本清单。
 # 注意：cargo-deny 的 build 扫描覆盖包内全部文件（含测试脚本、文档脚本与前端资产），
 # 下文的 bypass 只放行经核对的上游非构建期脚本/测试载荷，不放行任何 build.rs 自身。

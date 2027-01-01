@@ -52,7 +52,9 @@
     `cargo deny check`、`cargo audit --deny yanked` 与 `coherence pre` 等门禁已复跑；远端
     结论已由 `platform-verification` `53108286149`（success）与 `build-release` `53102976357`
     （success）回填至 ADR-149 §10（ADR-037），amd64／arm64 的 CFG 函数表分别为 7160／7113
-    项，符号 artifact 双架构归档成功，amd64 主程序 30,486,528 字节（约 29.07 MiB）。
+    项，符号 artifact 双架构归档成功，amd64 主程序 30,486,528 字节（约 29.07 MiB）；
+    补遗修订：适用标准对齐标准基线（SPDX 3.0.1）、§10 补登 docs-only 复核运行
+    `53114966128` 并修正 build-release 轮次计数、§8 复审命令清单纳入全 feature 组合 clippy。
 
 - **设置页二级导航与搜索（z.M.088 GUI 侧，2027-01-01）**：GUI `panels_panel` 新增二级导航
   pills（全部＋15 分区）与设置搜索输入（`settings_nav`／`settings_section_visible`，按本地化
