@@ -282,9 +282,12 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 | `53108286149` | platform-verification | `9e057f89` | **success** | 全平台门禁、全量测试、measurements、supply-chain 与 FreeBSD 硬门禁全绿 |
 | `53114966128` | platform-verification | `92dfba66` | **success** | 回填提交的 docs-only 复核：`triage`、`docs-gates`、`supply-chain`（rustdoc 断链门禁）success，其余 job 按 triage 跳过 |
 | `53126767551` | platform-verification | `af23052f` | **success** | 补遗提交（含 `.cargo/config.toml` 与 `deny.toml` 注释）触发的全量路径复核：8 个活动 job 全绿 |
+| `53160327247` | build-release | `0c9aa772` | **success** | 后续收口首轮（全 6 job 成功，粗分辨率峰值内存证据，§11.4） |
+| `53165441317` | build-release | `6cd93166` | **success**（证据作废） | 后续收口第二轮（构建全绿，但采样器陈旧进程条目缺陷致内存数据作废，§11.5） |
+| `53170814188` | build-release | `fe3e5fab` | **success** | 后续收口第三轮（全 6 job 成功，有效高分辨率峰值内存证据，§11.8） |
 
 补遗提交（`92dfba66` 起）之后的文档级提交若仅触发 docs-only 复核，不再逐条登记本表；
-本表以最新全量路径运行（当前为 `53126767551`）与最近一次 `build-release`（`53102976357`）
+本表以最新全量路径运行（当前为 `53126767551`）与最近一次 `build-release`（`53170814188`）
 作为现行结论锚点。
 
 四轮失败根因与修复（均为本地 Windows 默认 feature 组合未能覆盖的远端差异）：
@@ -378,6 +381,20 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
 - §8 第 4 条、§9 与 §10 中“CI 峰值内存未采样／`[待验证]`”的缺口已由 §11.4 与 §11.8 的有效 CI 证据补齐；“CI 峰值内存未由发布 lane 采样”不再成立，但样本分辨率以各轮 `effective_interval_ms` 为准，不作超出测量口径的峰值断言。
 - 复审阈值不变：若后续 release／release-symbols 构建体积 > 40 MiB、CI 超时、因内存不足失败，或有效间隔显著大于标称间隔（> 2 倍）导致峰值不可信，即按 §8 第 4 条复审 profile 或采样器并在本节追加记录。
 
-### 11.8 第三轮高分辨率 CI 证据（待触发并回填）
+### 11.8 第三轮有效 CI 峰值内存证据（run `53170814188`，HEAD `fe3e5fab`）
 
-第三轮以 `remove_dead_processes = true` 修复版重新执行 `build-release`，取得四组 Windows 峰值内存 JSON 后回填实测值、有效间隔与运行号；在回填前，§8 第 4 条以 §11.4 首轮有效证据为下限结论，第二轮作废数据不参与判定。
+以 `remove_dead_processes = true` 修复版重新执行 `build-release`，运行整体 `success`（全 6 个 job 成功，含 FreeBSD 交付 lane；`release` job 按 tag 规则跳过）。5 个 Windows job 含四份 `上传构建峰值内存证据` 步骤，四组报告均为 `measured: true`、`exit_code: 0`：
+
+| lane | profile | 进程树峰值 RSS | 单进程峰值（rustc.exe） | 进程数峰值 | 样本 | wall | 有效间隔 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| amd64 | release | 2796.5 MB | 973.7 MB | 140 | 2571 | 633.6 s | 246 ms |
+| arm64 | release | 2149.5 MB | 1348.0 MB | 12 | 1364 | 237.1 s | 174 ms |
+| amd64 | release-symbols | 3381.5 MB | 3110.8 MB | 11 | 2777 | 558.7 s | 201 ms |
+| arm64 | release-symbols | 3119.1 MB | 3107.4 MB | 15 | 2584 | 473.5 s | 183 ms |
+
+交叉校验与口径说明：
+
+- 有效间隔由首轮 709—1071 ms 降至 174—246 ms（约 4—5 倍分辨率提升），仍高于标称 100 ms，原因是 CI runner 上全量进程枚举与父子关系构建本身有开销；`effective_interval_ms` 已如实披露，不以标称值冒充实测速率。
+- 首轮因同样的陈旧条目问题对短命进程有轻度高估（进程树峰值 3458.6—7691.0 MB）；第三轮单进程峰值 973.7／3110.8 MB 与首轮 905.7／3063.2 MB 偏差分别为 7.5%／1.5%，进程树峰值 2149.5—3381.5 MB（2.10—3.30 GiB）与单进程峰值和进程数规模自洽，均远低于 GitHub Windows runner 的物理内存，未出现 OOM 或超时。
+- §11.7 的有效间隔警戒线（> 2 倍标称即 200 ms）在 amd64 release lane 命中（246 ms = 2.46×）；按该条款“导致峰值不可信”的限定条件，结合上述单进程峰值交叉校验与内存裕量，判定本次峰值**可信**，不触发 profile 复审。若后续有效间隔继续上升或峰值内部自洽性失效，即按 §8 第 4 条复审采样器与 profile。
+- 与第二轮作废数据的对照：第二轮进程数 1065—1172、进程树 32508.2—47087.2 MB 与 runner 物理内存矛盾，已由 §11.5 归因并修复；第三轮进程数 11—140、进程树 2149.5—3381.5 MB 回到合理区间，证明修复有效。

@@ -18,6 +18,21 @@
 
 ### 变更
 
+- **ADR-149 后续收口：CI 峰值内存取证与严格 lint／供应链复核（2027-01-02）**：新增
+  `whcode-xtask peak-memory`（`bench-measure` 特性，Rust／sysinfo 进程树 RSS 采样，7 个单测），
+  由 `build-release.yml` 包裹 Windows amd64／ARM64 的 release 与 release-symbols 四条构建 lane
+  并上传 JSON 证据；信号链纪律为 `measured=true` 且 `exit_code=0` 才算有效，零样本退出码 2、
+  子进程失败透传原退出码，报告同时披露标称间隔与实测 `effective_interval_ms`。三轮取证：
+  首轮 `53160327247`（全 6 job success）取得粗分辨率证据（有效间隔 709—1071 ms）；
+  第二轮 `53165441317` 因 `remove_dead_processes = false` 残留陈旧进程条目致峰值虚高
+  （32508—47087 MB／1065—1172 进程）而**判为作废**，根因与修复见 ADR-149 §11.5；
+  第三轮 `53170814188`（5 个 Windows job success）取得有效证据：进程树峰值
+  2149.5—3381.5 MB（2.10—3.30 GiB）、单进程峰值 973.7—3110.8 MB、有效间隔 174—246 ms，
+  单进程峰值与首轮偏差 ≤ 7.5%，不触发 profile 回退。复核结论：全仓 44 处
+  `#[allow]`／`#[expect]` 均带 `reason`、0 处豁免 ADR-149 新增 lint；`cargo deny check`
+  四项 ok，构建脚本白名单的单平台未命中属三平台并集预期，保持原状；§8 第 10 条复审命令清单
+  在本机全部通过（89 个测试目标、0 FAILED）。ADR-149 §11 与
+  `artifacts/rust-toml-hardening-2027-01-01.txt` §8 已回填完整证据。
 - **会话行悬浮详情 Web 侧 worktree 快照（z.M.134／FR-813，2027-01-01）**：会话 cwd 相对路径按
   工作区根拼接展示；worktree 会话悬停时按 cwd 经 `GET /api/workspace/status?path=` 单独查询只读
   Git 快照（每次悬停查询、不轮询、失败静默隐藏分支行）；新增应用层
