@@ -765,7 +765,9 @@ jobs:
             # freetype2；软件光栅 present→libX11。全部来自 ports／latest pkg。
             pkg_try=1
             while true; do
-              if pkg update -q && pkg install -y curl cmake ninja pkgconf \
+              # git：whcode-dev 的 reference_baseline 测试用 git init 构造上游夹具，
+              # FreeBSD VM 基础镜像默认不含 git（2027-01-01 run 53102970691 实测）。
+              if pkg update -q && pkg install -y git curl cmake ninja pkgconf \
                 libX11 libXcursor libXrandr libXi libxkbcommon \
                 fontconfig freetype2 wayland; then
                 break
