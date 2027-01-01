@@ -221,9 +221,11 @@ fn collect_tree_pids(parents: &[(u32, Option<u32>)], root: u32) -> Vec<sysinfo::
 /// 全量内存／CPU 查询在 Windows 上随进程数线性变慢（实测 452 进程时退化到约 1 s/帧）；
 /// 定向刷新将有效采样间隔拉回标称值，避免采样器自身成为构建负载。
 fn read_tree_sample(root_pid: u32, system: &mut sysinfo::System) -> Option<Sample> {
+    // remove_dead_processes=true：必须移除已退出进程的陈旧条目，否则其旧 parent
+    // 会把无关或已消亡进程挂入树内，造成进程数与 RSS 总和虚高（2027-01-02 实测发现）。
     system.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
-        false,
+        true,
         sysinfo::ProcessRefreshKind::nothing(),
     );
     let parents: Vec<(u32, Option<u32>)> = system
@@ -373,7 +375,7 @@ fn render_report(spec: &Spec, snapshot: &Snapshot) -> String {
     ));
     out.push_str(&format!(
         "  \"method\": \"{}\",\n",
-        json::escape("sysinfo 进程树 RSS 总和与单进程最大值；先枚举父子关系再定向刷新树内内存/CPU，按标称间隔轮询；effective_interval_ms 为实测平均间隔（wall_s/samples）；共享页不去重")
+        json::escape("sysinfo 进程树 RSS 总和与单进程最大值；每帧移除已退出进程并只定向刷新树内内存/CPU，按标称间隔轮询；effective_interval_ms 为实测平均间隔（wall_s/samples）；cpu_s 为最后一帧树内累计 CPU 总和而非全程累计；共享页不去重")
     ));
     out.push_str(&format!(
         "  \"decision_criterion\": \"{}\"\n",

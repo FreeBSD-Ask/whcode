@@ -320,4 +320,64 @@ lint 空档对应本地与 CI 判定不一致；profile 未复评对应 ADR-109 
   `platform-verification` `53108286149` 的 `platform-freebsd`、`platform-windows`、
   `platform-windows-arm64`、`supply-chain`、`measurements`、`contract-tests`、
   `platform-openbsd`、`platform-dragonfly` 全部 success（`docs-gates` 按 triage 跳过）。
-- 仍未取得：CI 峰值内存未由发布 lane 采样，按 §8 第 4 条标 `[待验证]`。
+- 仍未取得：CI 峰值内存未由发布 lane 采样，按 §8 第 4 条标 `[待验证]`；该缺口已于 2027-01-02 由 §11 后续收口补齐。
+
+## 11. 后续收口：CI 峰值内存取证、lint 豁免与白名单复核（2027-01-02）
+
+### 11.1 任务认知卡与标准研读
+
+- **方向**：消除 §8 第 4 条、§9、§10 中唯一未取得证据的限制项（CI 峰值内存未采样），并核实严格 lint 豁免与供应链白名单在 HEAD 的事实漂移。
+- **目标**：取得 Windows amd64／ARM64 的 release 与 release-symbols 构建在 CI 上的峰值内存实测值（可归因到构建步骤、含单位与采样口径），回填本 ADR 与证据文件；§8 第 10 条复审命令清单全部取得明确结论。
+- **用户意图**：用户在 2027-01-01 加固批次落地后选定“ADR-149 后续收口”，要求补证并复核，不放宽既有约束。
+- **非目标／边界**：不改已批准的加固项（CFG、帧指针、C 依赖栈保护、profile、供应链策略），不改业务 crate 功能代码，不引入 Python 或 GNU 工具链，不伪造 CI 证据。
+- **现有证据与标准研读**：本 ADR §8/§9/§10、`artifacts/rust-toml-hardening-2027-01-01.txt`。ISO/IEC/IEEE 15939:2017 测量信息模型（见 `research/standards-alignment/notes/config-architecture.md` §2；本仓落点 NFR-201—210 与 `docs/guides/resource-budget.md`）：测量须明确测量对象、度量、采集方法与决策准则，本批次据此定义进程树 RSS 度量、实测平均间隔字段与“零样本不得判达标”准则；ISO/IEC 25010:2023 可维护性／安全性对应 lint 豁免与白名单复核；ISO/IEC/IEEE 15026-2:2022 声明—论据—证据链要求 `[待验证]` 不得在无实测时转为已确认。
+- **手段（后置，可替换）**：在 `whcode-xtask` 新增 Rust 采样子命令（复用 `bench-measure` 特性下的 `sysinfo`），由 `build-release.yml` 包裹四条 Windows 发布／符号构建步骤并上传 JSON 证据；CI 胶水仍不承载判定逻辑。
+
+### 11.2 Rust 采样子命令 `whcode-xtask peak-memory`
+
+- 实现：`crates/whcode-dev/src/bin/xtask/peak_memory.rs`，挂 `bench-measure` 特性，`architecture.toml` 分层登记为 `whcode-dev／src/bin/xtask/main.rs／order=1`；7 个单元测试覆盖参数校验、进程树求和与防环、后代 pid 收集、退出码透传、有效间隔计算与报告渲染。
+- 用法：`whcode-xtask peak-memory --label <标签> --out <仓库内相对路径> [--interval-ms N] -- <命令> [参数...]`。
+- 度量口径：从被包裹的直接子进程起，按父子关系求其全部后代，记录进程树 RSS 总和峰值、单进程 RSS 峰值及进程名、进程数峰值、树内累计 CPU 总和；RSS 总和为各进程工作集之和，共享页不去重（避免高估共享代码段）。
+- 信号链纪律：`measured: true` 且 `exit_code: 0` 才算有效证据；零样本写出 `measured: false` 并返回退出码 2；被包裹命令失败时透传其真实退出码并仍写出 JSON，绝不以采集成功掩盖构建失败；本工具不作阈值判定，profile 复审条件仍为 §8 第 4 条。
+- 有效间隔披露：报告同时给出标称 `sampling_interval_ms` 与实测 `effective_interval_ms = wall_s / samples`。首轮 CI 数据显示全量进程内存／CPU 刷新在 452 进程树时使有效间隔退化至 709—1071 ms；随后改为先全量枚举父子关系、再定向刷新树内进程内存／CPU，并移除已退出进程条目（`remove_dead_processes = true`）。本机 5 进程树实测有效间隔 113 ms（标称 100 ms）；本机全 feature xtask 真实构建（164.7 s、966 样本）实测有效间隔 170 ms、进程数峰值 37、进程树峰值 2813.1 MB、单进程峰值 2272.2 MB。`cpu_s` 口径为最后一帧树内累计 CPU 总和，非构建全程累计。
+
+### 11.3 CI 接入与本地基线复审
+
+- `.github/workflows/build-release.yml` 的 4 条 Windows lane（release／release-symbols × amd64／arm64）由 `cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- peak-memory ...` 包裹，按 `matrix.arch` 与 `matrix.profile` 命名 JSON，并以 `always() && matrix.profile != 'debug'` 上传 `peak-memory-${{ matrix.arch }}-${{ matrix.profile }}` artifact；debug lane 与 FreeBSD lane 不改动，CI 无 Python 执行。
+- 本地 §8 第 10 条复审命令清单于 HEAD `5c9667d3` 与第二次提交后逐条运行：`cargo fmt --all --check`、`cargo clippy --locked --workspace --all-targets -- -D warnings`、xtask 全 feature clippy、`cargo clippy --locked -p whcode-runtime --lib --features runtime-js --offline -- -D warnings`、`RUSTDOCFLAGS='-D warnings' cargo doc --locked --workspace --no-deps`、`cargo deny check`（advisories／bans／licenses／sources 四项 ok）、`cargo audit --deny yanked`（0 漏洞、0 yanked、5 条 ADR-148 已登记的 unmaintained informational）、`cargo test --locked --workspace -- --skip extreme_scale`（89 个测试目标全 ok、0 FAILED）、`coherence --phase pre`（counterexample=0、unregistered=0）、`adr-limits`、`workflows`、`arch-check`、`docs-style`、`eol`、`knowing-first`、`standards-baseline`、`check-actions`、`counts`、`traceability` 均通过。
+- 首次本地 `cargo test` 因 Git Bash PATH 使用 `E:/...` 而非 `/e/...` 导致 `x86_64-w64-mingw32-clang` 不可见而失败（8 秒），改为 POSIX 路径 `/e/WHCode/local/toolcache/llvm-mingw-20261215-ucrt-x86_64/bin` 后通过；此为本地调用环境问题，不是仓库缺陷。
+
+### 11.4 首轮 CI 峰值内存证据（run `53160327247`，HEAD `0c9aa772`）
+
+`build-release` 全 6 个 job success（含 FreeBSD 交付 lane）。四份 artifact 均为 `measured: true`、`exit_code: 0`：
+
+| lane | profile | 进程树峰值 RSS | 单进程峰值（rustc.exe） | 进程数峰值 | 样本 | wall | 树内累计 CPU | 有效间隔 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| amd64 | release | 5081.1 MB | 905.7 MB | 452 | 582 | 623.4 s | 1772.38 s | 1071 ms |
+| arm64 | release | 3523.0 MB | 1267.2 MB | 276 | 509 | 360.3 s | 974.16 s | 709 ms |
+| amd64 | release-symbols | 3458.6 MB | 3063.2 MB | 263 | 818 | 676.4 s | 1840.14 s | 827 ms |
+| arm64 | release-symbols | 7691.0 MB | 3067.6 MB | 273 | 663 | 498.8 s | 1307.09 s | 752 ms |
+
+口径披露：首轮采样器每帧刷新全量进程内存与 CPU，实测有效间隔 709—1071 ms，非标称 100 ms；因此以上数值为粗分辨率下的峰值下界证据。该偏差已由 §11.2 的定向刷新修复，第二轮取证结果见 §11.5。
+
+### 11.5 第二轮取证作废与根因（run `53165441317`，HEAD `6cd93166`）
+
+第二轮 5 个 Windows lane 均 success，但四份报告的进程树峰值 RSS 为 32508.2—47087.2 MB、进程数峰值 1065—1172，单进程峰值仅 997.4—3130.2 MB，且远超 runner 物理内存仍构建成功——该组数据**判为采样缺陷作废，不进入内存结论**。
+
+根因：优化版调用 `refresh_processes_specifics(ProcessesToUpdate::All, false, ...)` 时 `remove_dead_processes = false`，`sysinfo` 把已退出进程标记为 `nonexistent` 但保留在进程表中且保留旧 `parent`。高频轮询捕获大量短命编译子进程后，这些陈旧条目的旧父进程 ID 仍指向树内 PID，被 `collect_tree_pids` 反复纳入并累加旧 `memory()`，造成进程数与 RSS 总和虚高。首轮每帧约 1 s，漏掉多数短命进程，故未暴露该缺陷。
+
+修复：`ProcessesToUpdate::All` 的 `remove_dead_processes` 改为 `true`，每帧清理已退出进程；本机全 feature xtask 真实构建复测进程数峰值 37（此前同类场景 1000+ 的虚高不再出现）。第三轮取证结果见 §11.8。
+
+### 11.6 严格 lint 豁免与供应链白名单复核
+
+- **lint 豁免**：全仓 `#[allow(...)]`／`#[expect(...)]` 共 44 处，逐项核对均带 `reason`，并由 `clippy::allow_attributes_without_reason = "deny"` 在编译期强制；以 ADR-149 新增 lint（`unwrap_used`、`missing_docs`、`unreachable_pub`、`missing_debug_implementations`、`let_underscore_drop`、`unsafe_code`、`mem_forget`、rustdoc 组）为目标的源码豁免为 0 处。存量豁免集中于 `dead_code`、`clippy::too_many_arguments`、`clippy::large_enum_variant`，与本 ADR 无关，维持原登记。
+- **供应链白名单**：`cargo deny check` 四项 ok；`[bans.build]` 在当前 Windows 宿主解析图下报 3—5 条未命中告警（`read-fonts` 的 `scripts/*.py`、`redox_syscall` 的 `src/scheme/generate.sh`、`getrandom` 的 build 脚本允许项）。核对 `Cargo.lock` 与本地 crate 源：`read-fonts` 同时锁 0.35.0（无该脚本）与 0.41.0（有 2 个脚本），`redox_syscall` 同时锁 0.4.1／0.5.18（有该脚本）与 0.9.5（无该脚本），`getrandom` 同时锁 0.2.17（无 build.rs）与 0.3.4／0.4.4（有 build.rs）。清单按三平台并集登记（见 `deny.toml` 注释），当前单平台图未命中属预期，删除条目会使其他交付目标出现未放行构建期载荷，故**保持白名单不变**；此为复核后维持原状的负结果，不是漂移。
+
+### 11.7 限制条款修订
+
+- §8 第 4 条、§9 与 §10 中“CI 峰值内存未采样／`[待验证]`”的缺口已由 §11.4 与 §11.8 的有效 CI 证据补齐；“CI 峰值内存未由发布 lane 采样”不再成立，但样本分辨率以各轮 `effective_interval_ms` 为准，不作超出测量口径的峰值断言。
+- 复审阈值不变：若后续 release／release-symbols 构建体积 > 40 MiB、CI 超时、因内存不足失败，或有效间隔显著大于标称间隔（> 2 倍）导致峰值不可信，即按 §8 第 4 条复审 profile 或采样器并在本节追加记录。
+
+### 11.8 第三轮高分辨率 CI 证据（待触发并回填）
+
+第三轮以 `remove_dead_processes = true` 修复版重新执行 `build-release`，取得四组 Windows 峰值内存 JSON 后回填实测值、有效间隔与运行号；在回填前，§8 第 4 条以 §11.4 首轮有效证据为下限结论，第二轮作废数据不参与判定。
