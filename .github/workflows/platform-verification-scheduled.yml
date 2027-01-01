@@ -453,6 +453,8 @@ jobs:
             export RUSTUP_TOOLCHAIN=1.101.0-x86_64-pc-windows-gnullvm
             export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
           fi
+          # rust-lld 不接受 -Wl,/guard:cf；保留编译期 CFG／帧指针（ADR-149 §8）。
+          export RUSTFLAGS="-C control-flow-guard=yes -C force-frame-pointers=yes"
           cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
 
       - name: 安装 LLVM 系列 Windows 工具链（llvm-mingw，按宿主架构，ADR-141）

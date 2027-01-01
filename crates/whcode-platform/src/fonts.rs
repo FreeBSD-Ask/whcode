@@ -15,6 +15,7 @@ use whcode_domain::{ErrorCode, WhError};
 pub const HKCU_FONTS_KEY: &str = r"Software\Microsoft\Windows NT\CurrentVersion\Fonts";
 
 /// 带根前缀的完整键路径（reg.exe 参数）。
+#[cfg(target_os = "windows")]
 const HKCU_FONTS_KEY_FULL: &str = concat!(
     "HKCU\\",
     r"Software\Microsoft\Windows NT\CurrentVersion\Fonts"
@@ -198,6 +199,7 @@ fn not_windows() -> WhError {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "windows")]
     #[test]
     fn hkcu_fonts_key_is_user_scope_current_version() {
         assert!(HKCU_FONTS_KEY.starts_with(r"Software\Microsoft\Windows NT"));

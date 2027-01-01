@@ -149,6 +149,10 @@ jobs:
             export RUSTUP_TOOLCHAIN=1.101.0-x86_64-pc-windows-gnullvm
             export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER=rust-lld
           fi
+          # rust-lld（lld -flavor gnu）不接受 clang 驱动语法 -Wl,/guard:cf；
+          # 引导构建只产出 xtask，保留编译期 CFG／帧指针，由后续主体构建用
+          # .cargo/config.toml 的完整 rustflags 生成 CFG 函数表（ADR-149 §8）。
+          export RUSTFLAGS="-C control-flow-guard=yes -C force-frame-pointers=yes"
           cargo build --locked --quiet -p whcode-dev --bin whcode-xtask
 
       # 与 cache 路径一致：把 llvm-mingw 工具链缓存放到 runner 临时目录并跨运行复用

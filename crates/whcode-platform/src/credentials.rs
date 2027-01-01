@@ -14,7 +14,9 @@ use std::path::Path;
 
 use whcode_domain::{ErrorCode, WhError};
 
-use crate::host::{create_private_dir, create_private_file};
+use crate::host::create_private_dir;
+#[cfg(not(unix))]
+use crate::host::create_private_file;
 
 /// 单个秘密值的字节上限（读取与写入都拒绝超限，防无界状态）。
 pub const MAX_SECRET_BYTES: usize = 64 * 1024;
