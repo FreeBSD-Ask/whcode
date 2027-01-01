@@ -19,7 +19,7 @@ use whcode_domain::WhError;
 
 /// 以出站信任做一次只握手校验的探针（零状态：信任材料由调用方逐次读取）。
 #[derive(Debug, Clone, Copy, Default)]
-pub struct LlmCertProbe;
+pub(crate) struct LlmCertProbe;
 
 impl CertProbe for LlmCertProbe {
     fn probe(

@@ -313,7 +313,7 @@ pub fn execute_with_cancel(
     // 最小环境（§10.2）：默认继承最小化集合而非完整父环境；随后凭据剥离对
     // 调用方显式变量二次过滤。两者都只记数/记名，不记值。
     let _ = apply_minimal_env(command);
-    let _ = strip_credentials(command);
+    drop(strip_credentials(command));
     // 进程组（FR-409）：平台差异集中在 whcode-platform——Unix 让子进程自成进程组，
     // 终止时可按组回收子孙进程；Windows 为空操作（子进程树由 taskkill /T 处理）。
     whcode_platform::process::configure_child_process_group(command);
@@ -330,7 +330,9 @@ pub fn execute_with_cancel(
     let (stderr, stderr_done) = match spawn_reader(child.stderr.take(), max_output, "stderr") {
         Ok(pair) => pair,
         Err(err) => {
-            let _ = terminate_tree_and_reap(&mut child);
+            {
+                let _reap = terminate_tree_and_reap(&mut child);
+            }
             return Err(err);
         }
     };
@@ -735,8 +737,12 @@ mod tests {
         }
         stdout.write_all(b"BULK-STDOUT-END\n").expect("写尾部标记");
         stderr.write_all(b"BULK-STDERR-END\n").expect("写尾部标记");
-        let _ = stdout.flush();
-        let _ = stderr.flush();
+        {
+            let _value = stdout.flush();
+        }
+        {
+            let _value = stderr.flush();
+        }
     }
 
     /// 回归（2026-12-20 安全审计）：输出超过管道缓冲时必须在退出前持续排空，

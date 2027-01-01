@@ -83,7 +83,7 @@ pub fn remember_rule(
             .insert(tool.to_string(), rule.as_str().to_string())
     })?;
     if let Err(err) = whcode_store::approval_rules::upsert_rule(conn, tool, rule, now_ms) {
-        let _ = store.update(|auth| match previous {
+        let _restored = store.update(|auth| match previous {
             Some(ref previous) => auth
                 .approval_rules
                 .insert(tool.to_string(), previous.clone()),
@@ -116,7 +116,8 @@ pub fn revoke_rule(
         Ok(removed) => Ok(removed || previous.is_some()),
         Err(err) => {
             if let Some(previous) = previous {
-                let _ = store.update(|auth| auth.approval_rules.insert(tool.to_string(), previous));
+                let _restored =
+                    store.update(|auth| auth.approval_rules.insert(tool.to_string(), previous));
             }
             Err(err)
         }

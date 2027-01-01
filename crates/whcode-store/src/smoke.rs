@@ -229,7 +229,7 @@ mod tests {
             "必须取得引擎版本实测值（V-001 依赖记录）"
         );
         assert!(report.db_bytes > 0, "CHECKPOINT 后文件应有大小");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -238,7 +238,7 @@ mod tests {
         run(&db).expect("首次冒烟应通过");
         let second = run(&db).expect("对已有库重复冒烟应通过（迁移幂等）");
         assert!(second.covers_all_steps());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
         // 主版本断言用于捕获“crate 2.0 + 旧版 DLL”错配：crate 与 DLL 不匹配时，
         // 运行期实测主版本不会是 2，本断言必须失败而不是静默通过。
         assert_eq!(parts[0], "2", "主版本应为 2：{}", report.duckdb_version);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

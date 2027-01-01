@@ -29,6 +29,21 @@ pub struct CertApiContext<'a> {
     pub listen: Option<(String, u16)>,
 }
 
+impl std::fmt::Debug for CertApiContext<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CertApiContext")
+            .field("has_probe", &true)
+            .field(
+                "restart_required",
+                &self
+                    .restart_required
+                    .load(std::sync::atomic::Ordering::Relaxed),
+            )
+            .field("listen", &self.listen)
+            .finish_non_exhaustive()
+    }
+}
+
 /// 证书设置面未接线时的统一错误（不以 404 掩盖已登记能力，ADR-032）。
 fn cert_not_wired() -> WhError {
     WhError::invalid_state(

@@ -650,14 +650,24 @@ mod tests {
                         match listener.accept() {
                             Ok((mut stream, _peer)) => {
                                 idle = false;
-                                let _ = stream.set_nonblocking(false);
-                                let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-                                let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+                                {
+                                    let _value = stream.set_nonblocking(false);
+                                }
+                                {
+                                    let _value =
+                                        stream.set_read_timeout(Some(Duration::from_secs(2)));
+                                }
+                                {
+                                    let _value =
+                                        stream.set_write_timeout(Some(Duration::from_secs(2)));
+                                }
                                 if let Ok(mut connection) =
                                     rustls::ServerConnection::new(Arc::clone(&config))
                                 {
                                     // 客户端校验失败会主动断开：此处错误属预期，不视为测试失败。
-                                    let _ = connection.complete_io(&mut stream);
+                                    {
+                                        let _value = connection.complete_io(&mut stream);
+                                    }
                                 }
                             }
                             Err(err) if err.kind() == ErrorKind::WouldBlock => {}
@@ -685,7 +695,9 @@ mod tests {
         fn drop(&mut self) {
             self.stop.store(true, Ordering::Relaxed);
             if let Some(handle) = self.handle.take() {
-                let _ = handle.join();
+                {
+                    let _value = handle.join();
+                }
             }
         }
     }

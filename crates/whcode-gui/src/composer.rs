@@ -516,7 +516,7 @@ pub(crate) fn chat_submit(state: &mut State) -> Task<Message> {
                 state.chat_last = Some("压缩中…".to_string());
                 let (tx, rx) = oneshot::channel();
                 std::thread::spawn(move || {
-                    let _ = tx.send(llm.compact(&session, &provider));
+                    let _sent = tx.send(llm.compact(&session, &provider));
                 });
                 return Task::stream(iced::futures::stream::once(async move {
                     match rx.await {
@@ -553,7 +553,7 @@ pub(crate) fn chat_submit(state: &mut State) -> Task<Message> {
                 state.chat_last = Some("创建副会话中…".to_string());
                 let (tx, rx) = oneshot::channel();
                 std::thread::spawn(move || {
-                    let _ = tx.send(llm.side_session(&session, &objective));
+                    let _sent = tx.send(llm.side_session(&session, &objective));
                 });
                 return Task::stream(iced::futures::stream::once(async move {
                     match rx.await {
@@ -675,11 +675,11 @@ pub(crate) fn chat_submit(state: &mut State) -> Task<Message> {
             // 有界通道 try_send（&mut self，故每次克隆 Sender 保持 Fn）；满即丢弃
             // （进度是有损信号；完成消息走 oneshot 保证送达）。
             let mut sender = progress_tx.clone();
-            let _ = sender.try_send(Message::ChatProgress(count, delta.to_string()));
+            let _sent = sender.try_send(Message::ChatProgress(count, delta.to_string()));
         };
         let observer = |signal: whcode_app::turn::TurnSignal| {
             let mut sender = signal_tx.clone();
-            let _ = sender.try_send(Message::ToolSignal(signal));
+            let _sent = sender.try_send(Message::ToolSignal(signal));
         };
         let result = llm.run_with_progress(
             &session,
@@ -694,7 +694,7 @@ pub(crate) fn chat_submit(state: &mut State) -> Task<Message> {
             Some(&observer),
             Some(approvals.as_ref() as &dyn whcode_app::approval::ApprovalAnswerer),
         );
-        let _ = done_tx.send(result);
+        let _sent = done_tx.send(result);
     });
     let done_stream = iced::futures::stream::once(async move {
         match done_rx.await {

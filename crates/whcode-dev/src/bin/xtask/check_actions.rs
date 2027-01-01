@@ -383,7 +383,7 @@ fn online_problems(pinned: &Pinned) -> Vec<String> {
     problems
 }
 
-pub fn gate_check_actions(root: &Path, online: bool, update: bool) -> Result<i32, String> {
+pub(crate) fn gate_check_actions(root: &Path, online: bool, update: bool) -> Result<i32, String> {
     if update {
         return update_mode(root);
     }
@@ -414,7 +414,7 @@ mod tests {
 
     fn temp_root(_name: &str) -> std::path::PathBuf {
         let root = whcode_dev::testing::temp_dir_path("whcode-actions").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join(".github/workflows")).expect("workflows");
         std::fs::create_dir_all(root.join(".github/scripts")).expect("scripts");
         std::fs::write(
@@ -436,7 +436,7 @@ mod tests {
         let (problems, checked_at) = check_offline(&root).expect("检查");
         assert!(problems.is_empty(), "{problems:?}");
         assert_eq!(checked_at, "2026-12-01");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -453,7 +453,7 @@ mod tests {
                 .iter()
                 .any(|problem| problem.contains("固定 commit SHA"))
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -466,7 +466,7 @@ mod tests {
         .expect("workflow");
         let (problems, _) = check_offline(&root).expect("检查");
         assert!(problems.iter().any(|problem| problem.contains("注释版本")));
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]

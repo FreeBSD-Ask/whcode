@@ -43,6 +43,7 @@ pub const TODO_STATUS_IN_PROGRESS: &str = "in_progress";
 pub const TODO_STATUS_COMPLETED: &str = "completed";
 
 /// 会话待办工具。
+#[derive(Debug)]
 pub struct TodoWrite;
 
 fn invalid(message: impl Into<String>) -> WhError {

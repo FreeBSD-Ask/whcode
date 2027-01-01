@@ -227,7 +227,7 @@ fn model_outside_declared_catalogue_is_rejected_before_any_request() {
     inside.model = Some("m-fast".to_string());
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &inside, 8).expect("目录内可用");
     assert_eq!(outcome.model, "m-fast", "实际请求使用的模型即所选目录项");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -275,7 +275,7 @@ fn provider_failure_records_attempt_without_polluting_history() {
         .expect("计数");
     assert_eq!(assistant_msgs, 0, "失败尝试不得进入模型历史");
     assert_eq!((started, finished), (1, 1), "边界仍须成对");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -348,7 +348,7 @@ fn single_round_without_tools_finishes_with_model_finished() {
         !dir.join(format!("turn-{id}.live")).exists(),
         "活跃 turn 标记必须随 turn 结束清理（RAII）"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn tool_call_executes_via_registry_and_returns_result() {
         )
         .expect("登记行");
     assert_eq!(exec_state, "completed");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// ADR-120：turn 内 `pre_tool`／`post_tool` 自动分派——已信任的 Hook 在工具调用前后运行并写
@@ -455,7 +455,7 @@ fn trusted_pre_and_post_tool_hooks_run_and_audit() {
         )
         .expect("审计计数");
     assert_eq!(count, 2, "pre_tool 与 post_tool 各写一条执行审计");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T463／FR-833／ADR-128：附件进请求——图片编码进 user 消息（事件只记数量与字节数，
@@ -513,7 +513,7 @@ fn attachments_reach_request_and_events_record_only_counts() {
         .expect("user 消息");
     assert!(content.contains("看图"));
     assert!(content.contains("页数不可读"));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T355／FR-790：跟踪器只提醒一次、输出变化即新指纹、条目有界。
@@ -629,7 +629,7 @@ fn repeated_identical_tool_calls_emit_one_reminder() {
             .any(|m| m.role == Role::System && m.content.contains("工具重复调用")),
         "第 4 次模型请求必须看到提醒"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// P1.9／FR-791：绑定工作区时模型可调用 `skill` 工具读技能正文（外部内容标注随文）。
@@ -684,7 +684,7 @@ description: 指南
         !tool_msg.contains("description:"),
         "frontmatter 不应进入正文：{tool_msg}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 fn todo_write_step(id: &str, arguments: &str) -> StubStep {
@@ -780,7 +780,7 @@ fn todo_write_persists_whole_table_snapshot_and_never_on_failure() {
     assert_eq!(view.items.len(), 2);
     assert!(view.items.iter().all(|item| item.status == "completed"));
     assert!(!view.truncated);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T285／FR-772：成功登记落 `DeliverablePresented`（含规范化路径与 `tool_call_id`）；
@@ -845,7 +845,7 @@ fn present_deliverables_records_facts_only_on_success() {
     assert_eq!(view.items.len(), 1);
     assert_eq!(view.items[0].path, "out/report.md");
     assert!(!view.truncated);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -879,7 +879,7 @@ fn unwired_workspace_fails_tools_structurally_and_continues() {
         .query_row("SELECT COUNT(*) FROM tool_executions", [], |row| row.get(0))
         .expect("登记");
     assert_eq!(registered, 0, "受理前拒绝不登记");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -903,7 +903,7 @@ fn iteration_limit_terminates_when_tools_keep_looping() {
     req.iterations_limit = Some(u32::MAX);
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 2).expect("完成");
     assert_eq!(outcome.termination_reason, "model_finished");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -927,7 +927,7 @@ fn cancellation_takes_effect_before_first_chunk() {
     let outcome = run_turn(&mut conn, &policy, &actor, &ctx, &req, 3).expect("取消终止");
     assert_eq!(outcome.termination_reason, "cancelled");
     assert_eq!(outcome.iterations, 0, "取消在首个 chunk 之前生效");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -961,7 +961,7 @@ fn table_pressure_with_small_request_observed_but_not_terminated() {
         )
         .expect("观察事件");
     assert!(observed >= 1, "表口径截断必须留观察事件");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// 工具调用步骤（助手正文可配大小）：工具执行失败回填 → 循环继续 → 请求增长。
@@ -1064,7 +1064,7 @@ fn request_growth_over_budget_folds_once_then_terminates() {
         )
         .expect("压缩指针");
     assert_eq!(pointer, 1, "compress_context 指针落表（既有表获得消费者）");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1093,7 +1093,7 @@ fn fold_keeps_turn_alive_across_subsequent_rounds() {
         "折叠后至少再执行两轮：{}",
         outcome.iterations
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1176,7 +1176,7 @@ fn budget_pressure_uses_model_summary_before_folding() {
         )
         .expect("消息计数");
     assert_eq!(summarized_messages, 1);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1217,7 +1217,7 @@ fn summary_failure_falls_back_to_structural_fold() {
         "失败码必须可查（不得静默吞掉）"
     );
     assert_eq!(context_state_count(&conn, &id, "structural_fold"), 1);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1252,7 +1252,7 @@ fn summary_over_budget_is_skipped_and_folded() {
         Some("summary_over_budget")
     );
     assert_eq!(context_state_count(&conn, &id, "structural_fold"), 1);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1291,7 +1291,7 @@ fn interrupted_compaction_is_visible_on_next_turn() {
         )
         .expect("观察事件");
     assert_eq!(observed, 1, "孤儿压缩必须在下一个 turn 显式可见");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1325,7 +1325,7 @@ fn active_turn_conflict_and_validation_errors() {
     let err = run_turn(&mut conn, &policy, &actor, &ctx, &request(&id, "hi"), 1)
         .expect_err("活跃冲突必须拒绝");
     assert!(err.message.contains("FR-723"), "{err}");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1346,7 +1346,7 @@ fn envelope_events_do_not_contain_prompt_text() {
         !serialized.contains(prompt),
         "FR-203：事件不得复制提示词正文"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 // ── 工具审批接线（T255／FR-744、ADR-064）────────────────────────────
@@ -1546,7 +1546,7 @@ fn write_tool_captures_preimage_only_on_success_and_restores() {
         std::fs::read_to_string(dir.join("notes.md")).expect("已恢复"),
         "v1"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T389／FR-797／ADR-088：第二轮请求必须注入第一轮历史（含工具链路成对）——
@@ -1614,7 +1614,7 @@ fn second_turn_seeds_history_with_tool_linkage() {
     assert!(has_assistant_call, "assistant 工具调用必须成对重载");
     assert!(has_tool_result, "tool 结果必须携带关联 ID 重载");
     assert!(has_user2, "新 prompt 必须在历史之后");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T287／FR-774：模型进入计划模式 → 落一条 `PlanModeChanged`（source=model）；
@@ -1670,7 +1670,7 @@ fn plan_mode_activation_records_state_and_injects_guidance_next_turn() {
         saw.load(std::sync::atomic::Ordering::SeqCst),
         "激活后下一 turn 必须注入计划引导段"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T287／FR-774：非交互装配（无审批应答面）下模型退出计划模式必须 fail-closed，
@@ -1719,7 +1719,7 @@ fn plan_mode_exit_without_answerer_fails_closed_and_keeps_state() {
         )
         .expect("tool 消息");
     assert!(tool_msg.contains("需要人工确认"), "{tool_msg}");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T287／FR-774：交互装配下退出计划模式走 `plan_mode_exit` 审批；批准后落状态事件。
@@ -1767,7 +1767,7 @@ fn plan_mode_exit_requires_approval_and_records_state_when_approved() {
     assert!(!active);
     assert_eq!(source, "model");
     assert_eq!(gate.pending_len(), 0, "判定后不得残留待审批");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1837,7 +1837,7 @@ fn plan_mode_exit_is_blocked_when_task_has_no_acceptance() {
         )
         .expect("统计 pre 报告");
     assert_eq!(runs, 1, "阻断同时必须留下可查的报告");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1879,7 +1879,7 @@ fn turn_finish_records_end_audit_for_active_task() {
         .expect("收口报告");
     assert_eq!(phase, "end");
     assert_eq!(verdict, "satisfied");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1936,7 +1936,7 @@ fn approval_deny_fails_tool_with_permission_denied_and_turn_continues() {
     let records = sink.records();
     assert_eq!(records.len(), 2, "approve 拒绝也须 asked+decided 成对");
     assert!(!records[1].detail.to_string().contains("src/lib.rs"));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1981,7 +1981,7 @@ fn approval_ask_without_answerer_is_unavailable_and_turn_continues() {
         )
         .expect("tool 消息");
     assert!(tool_msg.contains("无可用应答者"), "{tool_msg}");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -2034,7 +2034,7 @@ fn approval_ask_with_approve_executes_tool() {
         .expect("登记计数");
     assert_eq!(registered, 1, "批准后必须走完三步登记");
     assert_eq!(gate.pending_len(), 0, "判定后不得残留待审批");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -2076,7 +2076,7 @@ fn approval_default_policy_keeps_existing_tool_behavior() {
         .expect("tool 消息");
     assert!(tool_msg.contains("执行成功"), "{tool_msg}");
     assert!(sink.is_empty(), "allow 不产生审批审计噪声");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// 观察信号（T256／FR-743）：Started 在调用前、Finished 在后，字段与事件同源；
@@ -2176,7 +2176,7 @@ fn observer_receives_tool_signals_and_finished_event_carries_duration() {
         duration.is_some_and(|value| value >= 0),
         "ToolCallFinished 必须带 duration_ms：{duration:?}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 // ── Prompt Snapshot（z.A.005／FR-810）────────────────────────────────

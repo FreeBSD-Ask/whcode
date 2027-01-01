@@ -557,6 +557,7 @@ fn extract_usage(
 }
 
 /// OpenAI Chat Completions 及兼容端点（SenseNova/DeepSeek/Qwen/Moonshot/…、Azure）。
+#[derive(Debug)]
 pub struct OpenAi;
 
 impl WireProtocol for OpenAi {
@@ -727,6 +728,7 @@ impl WireProtocol for OpenAi {
 }
 
 /// Anthropic Messages API（SSE 类型化事件；）。
+#[derive(Debug)]
 pub struct Anthropic;
 
 impl WireProtocol for Anthropic {
@@ -897,6 +899,7 @@ impl WireProtocol for Anthropic {
 }
 
 /// Google Gemini（`alt=sse`；）。
+#[derive(Debug)]
 pub struct Gemini;
 
 impl WireProtocol for Gemini {
@@ -1065,6 +1068,7 @@ impl WireProtocol for Gemini {
 }
 
 /// Ollama 原生 `/api/chat`（NDJSON；）。
+#[derive(Debug)]
 pub struct Ollama;
 
 impl WireProtocol for Ollama {
@@ -1189,6 +1193,7 @@ impl WireProtocol for Ollama {
 }
 
 /// Cohere Chat v2（SSE 类型化事件；）。
+#[derive(Debug)]
 pub struct Cohere;
 
 impl WireProtocol for Cohere {
@@ -1673,12 +1678,12 @@ mod tests {
     #[test]
     fn anthropic_tool_use_fragments_accumulate_into_final_chunk() {
         let mut normalizer = crate::http::chunks::ChunkNormalizer::new();
-        let _ = normalizer.push(Anthropic.decode(&Frame {
+        let _value = normalizer.push(Anthropic.decode(&Frame {
             event_name: Some("content_block_start".to_string()),
             data: r#"{"index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"read_file"}}"#
                 .to_string(),
         }));
-        let _ = normalizer.push(
+        let _value = normalizer.push(
             Anthropic.decode(&Frame {
                 event_name: Some("content_block_delta".to_string()),
                 data:
@@ -1686,7 +1691,7 @@ mod tests {
                         .to_string(),
             }),
         );
-        let _ = normalizer.push(
+        let _value = normalizer.push(
             Anthropic.decode(&Frame {
                 event_name: Some("content_block_delta".to_string()),
                 data:
@@ -1923,7 +1928,9 @@ mod tests {
                 let usage = usage.expect("供应商用量");
                 assert!(!usage.cost_is_estimate);
                 assert_eq!((usage.prompt_tokens, usage.completion_tokens), (10, 5));
-                let _ = text;
+                {
+                    let _value = text;
+                }
             }
             other => panic!("应为 DeltaAndFinish：{other:?}"),
         }
@@ -2031,7 +2038,9 @@ mod tests {
                 assert_eq!(reason, "stop");
                 let usage = usage.expect("用量");
                 assert_eq!((usage.prompt_tokens, usage.completion_tokens), (9, 11));
-                let _ = text;
+                {
+                    let _value = text;
+                }
             }
             other => panic!("应为 DeltaAndFinish：{other:?}"),
         }

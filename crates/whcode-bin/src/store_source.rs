@@ -36,7 +36,7 @@ const CONTEXT_DISPLAY_BUDGET: usize = 4096;
 const SUMMARY_CHARS: usize = 96;
 
 /// 工作区只读视图数据源。
-pub struct StoreViewSource {
+pub(crate) struct StoreViewSource {
     conn: Arc<Mutex<Connection>>,
     policy: DefaultPolicy,
     actor: Actor,
@@ -48,7 +48,7 @@ pub struct StoreViewSource {
 impl StoreViewSource {
     /// 以已打开的工作区连接构造（连接与文本层由装配根持有）。
     #[must_use]
-    pub fn new(conn: Arc<Mutex<Connection>>, texts: I18n) -> Self {
+    pub(crate) fn new(conn: Arc<Mutex<Connection>>, texts: I18n) -> Self {
         Self {
             conn,
             policy: DefaultPolicy,
@@ -60,7 +60,7 @@ impl StoreViewSource {
 
     /// 追加工作区根（T258：技能库与 MCP 配置读取）。
     #[must_use]
-    pub fn with_workspace(mut self, workspace: impl Into<std::path::PathBuf>) -> Self {
+    pub(crate) fn with_workspace(mut self, workspace: impl Into<std::path::PathBuf>) -> Self {
         self.workspace = Some(workspace.into());
         self
     }
@@ -549,7 +549,7 @@ impl ViewSource for StoreViewSource {
 /// TUI/GUI 写命令执行器（T177/FR-623、ADR-056 Phase 2）：与视图数据源共享同一条
 /// 工作区连接（`Arc<Mutex>`——GUI 后台执行 turn 需跨线程，互斥保证单写路径；
 /// Check 98 口径——写者服务/单连接为唯一写路径），经 `whcode-app::commands` 门面执行。
-pub struct TuiCommandExecutor {
+pub(crate) struct TuiCommandExecutor {
     conn: Arc<Mutex<Connection>>,
     /// 工作区根（T392／FR-776）：前像恢复写回工作区文件——装配细节由执行器注入，
     /// 前端命令不携带路径（`SessionRestore.workspace` 在此统一覆写）。
@@ -558,7 +558,7 @@ pub struct TuiCommandExecutor {
 
 impl TuiCommandExecutor {
     #[must_use]
-    pub fn new(conn: Arc<Mutex<Connection>>) -> Self {
+    pub(crate) fn new(conn: Arc<Mutex<Connection>>) -> Self {
         Self {
             conn,
             workspace: None,
@@ -574,7 +574,7 @@ impl TuiCommandExecutor {
 
     /// 注入工作区根（前像恢复需要；未注入时恢复动作显式失败）。
     #[must_use]
-    pub fn with_workspace(mut self, workspace: std::path::PathBuf) -> Self {
+    pub(crate) fn with_workspace(mut self, workspace: std::path::PathBuf) -> Self {
         self.workspace = Some(workspace);
         self
     }
@@ -713,7 +713,7 @@ impl whcode_app::commands::CommandExecutor for TuiCommandExecutor {
             // 由 `dispatch_session_lifecycle` 承担（不中断/回滚命令结果）；无配置即空操作；
             // 线程名固定便于诊断，spawn 失败不影响命令结果。
             let conn = std::sync::Arc::clone(&self.conn);
-            let _ = std::thread::Builder::new()
+            let _value = std::thread::Builder::new()
                 .name("whcode-hook-lifecycle".to_string())
                 .spawn(move || {
                     let conn = conn.lock_or_recover();
@@ -853,14 +853,14 @@ fn summarize_payload(payload: &str) -> String {
 /// 后台 shell 任务只读来源（FR-814／T443）：复用 turn 同一条治理束与任务表。
 ///
 /// 只读：`task_list` 刷新状态并做有界尾读，不启动／停止任务。
-pub struct ShellBackgroundTasks {
+pub(crate) struct ShellBackgroundTasks {
     governance: Arc<whcode_tools::ShellGovernance>,
 }
 
 impl ShellBackgroundTasks {
     /// 由 shell 治理束构造（与 LLM 执行器同一实例，任务表因此同源）。
     #[must_use]
-    pub fn new(governance: Arc<whcode_tools::ShellGovernance>) -> Self {
+    pub(crate) fn new(governance: Arc<whcode_tools::ShellGovernance>) -> Self {
         Self { governance }
     }
 }
@@ -1255,7 +1255,7 @@ mod tests {
         use whcode_app::commands::CommandExecutor;
         let workspace =
             whcode_platform::testing::temp_dir_path("whcode-tui-hook").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
         std::fs::write(
             workspace.join(".whcode").join("hooks.json"),
@@ -1310,7 +1310,7 @@ mod tests {
             count, 1,
             "GUI／TUI 会话创建应触发 session_start 并写执行审计"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// z.J.043：GUI 侧生命周期 Hook 异步派发——`execute` 不等待慢 Hook（不阻塞调用线程），
@@ -1322,7 +1322,7 @@ mod tests {
         use whcode_app::commands::CommandExecutor;
         let workspace =
             whcode_platform::testing::temp_dir_path("whcode-tui-hook-async").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
         // 慢 Hook：约 2—3 秒（平台延时命令由 whcode-platform 提供，不在本 crate 写 cfg）。
         let slow = whcode_platform::process::sleep_command_text(3);
@@ -1380,7 +1380,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(50));
         };
         assert_eq!(count, 1, "异步派发的慢 Hook 最终必须写执行审计");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T447／ADR-122 §2.7：TUI 目标摘要追加验证徽标——无验证不加；started＝验证中；

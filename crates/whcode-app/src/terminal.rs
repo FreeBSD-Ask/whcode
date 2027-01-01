@@ -48,6 +48,12 @@ pub struct TerminalSender {
     wake: Arc<TerminalWake>,
 }
 
+impl std::fmt::Debug for TerminalSender {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TerminalSender").finish_non_exhaustive()
+    }
+}
+
 impl TerminalSender {
     /// 发送一批输出并唤醒订阅流；接收端关闭时返回 `false`（读线程据此退出）。
     #[must_use]
@@ -80,6 +86,14 @@ struct TerminalChannelState {
 pub struct TerminalChannel {
     id: u64,
     state: Arc<Mutex<TerminalChannelState>>,
+}
+
+impl std::fmt::Debug for TerminalChannel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TerminalChannel")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
 }
 
 impl TerminalChannel {

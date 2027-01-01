@@ -41,14 +41,14 @@ const SKIPPED_DIRS: &[&str] = &[
 ];
 
 /// 工作区文件索引：按需遍历（不建常驻缓存，避免随工作区增长占用内存）。
-pub struct WorkspaceFileIndex {
+pub(crate) struct WorkspaceFileIndex {
     root: PathBuf,
 }
 
 impl WorkspaceFileIndex {
     /// 以工作区根构造。
     #[must_use]
-    pub fn new(root: impl Into<PathBuf>) -> Self {
+    pub(crate) fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 
@@ -161,14 +161,14 @@ impl FileIndex for WorkspaceFileIndex {
 /// 后再校验仍以工作区根为前缀（符号链接逃逸同样被拒）；只读普通文件；最多读取
 /// `max_bytes`（≤ 硬上限），超限截断并按字符边界回退；含 NUL 或非 UTF-8 视为非文本，
 /// 显式报错。本类型只做 GUI trait 适配与系统打开。
-pub struct WorkspaceFilePreview {
+pub(crate) struct WorkspaceFilePreview {
     root: PathBuf,
 }
 
 impl WorkspaceFilePreview {
     /// 以工作区根构造。
     #[must_use]
-    pub fn new(root: impl Into<PathBuf>) -> Self {
+    pub(crate) fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 }
@@ -287,10 +287,10 @@ mod tests {
         assert!(shards.len() >= 8, "夹具分片不足：{}", shards.len());
 
         // 预热：串行与并行各跑一遍热缓存，样本测量阶段不吃冷启动。
-        let _ = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
+        let _value = run_bounded(shards.clone(), &ConcurrencyGate::new(1), |shard| {
             index.collect_subtree(&shard, 1)
         });
-        let _ = run_bounded(shards.clone(), io_gate(), |shard| {
+        let _value = run_bounded(shards.clone(), io_gate(), |shard| {
             index.collect_subtree(&shard, 1)
         });
 

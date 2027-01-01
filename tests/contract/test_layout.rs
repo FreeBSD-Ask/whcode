@@ -82,6 +82,8 @@ fn top_level_entries_follow_layout() {
         "Cargo.toml",
         "rust-toolchain.toml",
         "rustfmt.toml",
+        // Clippy 配置（ADR-149 §2.3：unwrap 测试豁免；restriction 组显式登记）。
+        "clippy.toml",
         // 标准开源流程文件（BSD-2-Clause；见 CONTRIBUTING.md）。
         "LICENSE",
         "README.md",

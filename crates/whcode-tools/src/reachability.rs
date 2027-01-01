@@ -775,6 +775,7 @@ pub fn deferred_call_parameters() -> Vec<ToolParameter> {
 ///
 /// 真正的搜索需要工具目录与发现状态，只能由 turn 循环分派；本实现是注册表占位，
 /// 直达工具层时显式失败（与 `verify_goal` 同一约定，不伪造结果）。
+#[derive(Debug)]
 pub struct ToolSearchControl;
 
 impl Tool for ToolSearchControl {
@@ -806,6 +807,7 @@ impl Tool for ToolSearchControl {
 ///
 /// 目标执行必须复用普通调度的权限、审批、Hook 与结果登记，因此由 turn 循环解包分派；
 /// 本实现是注册表占位，直达工具层时显式失败（不执行目标、不伪造成功）。
+#[derive(Debug)]
 pub struct DeferredToolCallControl;
 
 impl Tool for DeferredToolCallControl {

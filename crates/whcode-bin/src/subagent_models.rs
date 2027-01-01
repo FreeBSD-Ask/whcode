@@ -11,10 +11,10 @@ use whcode_app::subagent_model::{MAX_PERSIST_FILE_BYTES, PersistedBuiltinModels}
 use whcode_domain::WhError;
 
 /// 文件名（用户配置目录下）。
-pub const FILE_NAME: &str = "subagent-models.json";
+pub(crate) const FILE_NAME: &str = "subagent-models.json";
 
 /// 子代理模型设置存储（单一文件；装配根构造）。
-pub struct SubagentModelStore {
+pub(crate) struct SubagentModelStore {
     path: PathBuf,
 }
 
@@ -24,7 +24,7 @@ impl SubagentModelStore {
     /// # Errors
     ///
     /// 用户配置目录不可用时返回 [`WhError`]（装配缺口显式失败）。
-    pub fn for_user_config() -> Result<Self, WhError> {
+    pub(crate) fn for_user_config() -> Result<Self, WhError> {
         let dir = whcode_platform::paths::user_config_dir().ok_or_else(|| {
             WhError::invalid_state("用户配置目录不可用：无法定位子代理模型设置（FR-840）")
         })?;
@@ -36,13 +36,13 @@ impl SubagentModelStore {
     /// 显式路径（仅测试：生产一律走用户配置目录）。
     #[cfg(test)]
     #[must_use]
-    pub fn with_path(path: PathBuf) -> Self {
+    pub(crate) fn with_path(path: PathBuf) -> Self {
         Self { path }
     }
 
     /// 文件路径（诊断与错误消息）。
     #[must_use]
-    pub fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 
@@ -51,7 +51,7 @@ impl SubagentModelStore {
     /// # Errors
     ///
     /// 超限、JSON 解析失败或字段非法（`to_settings` 校验）时返回 [`WhError`]。
-    pub fn load(&self) -> Result<PersistedBuiltinModels, WhError> {
+    pub(crate) fn load(&self) -> Result<PersistedBuiltinModels, WhError> {
         let bytes = match std::fs::read(&self.path) {
             Ok(bytes) => bytes,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
@@ -84,7 +84,7 @@ impl SubagentModelStore {
     /// # Errors
     ///
     /// 校验失败、目录创建失败或写盘失败时返回 [`WhError`]。
-    pub fn save(&self, settings: &PersistedBuiltinModels) -> Result<(), WhError> {
+    pub(crate) fn save(&self, settings: &PersistedBuiltinModels) -> Result<(), WhError> {
         // 先走裁决设置校验（同一份规则），再生成落盘内容。
         let validated = settings.to_settings()?;
         let persisted = PersistedBuiltinModels::from_settings(&validated);
@@ -113,7 +113,7 @@ impl SubagentModelStore {
     /// # Errors
     ///
     /// 写入失败时返回 [`WhError`]。
-    pub fn reset(&self) -> Result<(), WhError> {
+    pub(crate) fn reset(&self) -> Result<(), WhError> {
         self.save(&PersistedBuiltinModels::empty())
     }
 
@@ -212,7 +212,7 @@ mod tests {
     #[test]
     fn missing_file_is_empty_defaults_and_reset_roundtrip() {
         let path = temp_path("missing");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
         let store = SubagentModelStore::with_path(path.clone());
         let loaded = store.load().expect("缺失即默认");
         assert_eq!(loaded, PersistedBuiltinModels::empty());
@@ -238,7 +238,7 @@ mod tests {
             PersistedBuiltinModels::empty(),
             "恢复默认＝全默认"
         );
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -247,18 +247,18 @@ mod tests {
         std::fs::write(&path, b"{ not json").expect("写坏文件");
         let store = SubagentModelStore::with_path(path.clone());
         assert!(store.load().is_err(), "损坏必须显式失败");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
     fn save_rejects_invalid_settings_before_touching_disk() {
         let path = temp_path("invalid");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
         let store = SubagentModelStore::with_path(path.clone());
         let mut bad = PersistedBuiltinModels::empty();
         bad.schema_version = PERSIST_SCHEMA_VERSION + 1;
         assert!(store.save(&bad).is_err(), "版本不符不落盘");
         assert!(!path.exists(), "校验失败不得创建文件");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 }

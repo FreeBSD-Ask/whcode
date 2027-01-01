@@ -86,4 +86,20 @@
   - §2.3 的 CI 缓存键“至少含 os、rustc、目标三元组、`Cargo.lock` 与 feature”在 ADR-147 中落为具体键格式
     与 `build-info --json` 单一事实源；继续**不缓存 `target/`**（ADR-082 §5 单键 >2 GB 撤回约束）。
   - §4 的“`cache prune --apply` 当前不区分 profile”限制保持登记；复审触发见 ADR-147 §5。
+- **2027-01-01（ADR-149，用户“全部批准建议”）**：
+  - §2.1 的 profile 体积策略由 ADR-149 更新：release 增加 `lto = "thin"`、
+    `codegen-units = 1`、`overflow-checks = true`、`trim-paths = "object"`，并显式写出
+    `opt-level = 3`、`incremental = false`、`rpath = false`、`debug-assertions = false`；
+    原“不默认开启 LTO 或 `codegen-units = 1`”仅作 2026-12-01 的历史决策保留，不再执行。
+  - 新增 `[profile.release-symbols]`（`inherits = "release"`、`debug = 2`、`strip = "none"`）
+    供 CI 归档发布符号；dev 仍为 `debug = "line-tables-only"`，不设 dev 依赖预优化。
+  - 40 MiB release 体积预算与 60 GiB `target/` 阈值不变；LTO 后的 CI 时间、峰值内存与
+    release 体积须在本批回填证据，未取得前按 ADR-149 §8 标 `[待验证]`。
+  - 复审触发追加：`cargo build --locked --profile release-symbols -p whcode-bin --bin whcode`
+    失败、CI Windows job 超时或内存不足、`target/release/whcode.exe` 超过 40 MiB。
+  - **本地实测（2027-01-01）**：release 构建 332 秒，主程序 30,486,528 字节（约 29.07 MiB，
+    满足 ≤ 40 MiB）；release-symbols 构建 485 秒，符号可执行文件 324,088,320 字节，
+    `target/release-symbols` 约 2.4 GiB；CFG 函数表 debug 10033 项／release 7162 项。
+    CI 时间、内存与 artifact 归档结果待下一轮运行回填（ADR-037）。
+- **2027-01-01（ADR-149 配套文档）**：`docs/guides/build-cache-policy.md` 的 profile 表已同步。
 

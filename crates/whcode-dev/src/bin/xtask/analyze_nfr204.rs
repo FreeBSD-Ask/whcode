@@ -583,7 +583,7 @@ impl Verdicts {
     }
 }
 
-pub fn gate_analyze_nfr204(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_analyze_nfr204(root: &Path, args: &[String]) -> Result<i32, String> {
     if args.len() != 1 {
         eprintln!("用法：whcode-xtask analyze-nfr204 <timeseries.jsonl>");
         return Ok(2);

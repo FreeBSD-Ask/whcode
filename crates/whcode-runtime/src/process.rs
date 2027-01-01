@@ -21,7 +21,7 @@ pub const REAP_GRACE: Duration = Duration::from_secs(2);
 pub fn terminate_tree_and_reap(child: &mut Child) -> Result<(), String> {
     let tree = whcode_platform::process::terminate_tree(child.id());
     if tree.is_err() {
-        let _ = child.kill();
+        let _kill = child.kill();
     }
     reap_bounded(child);
     tree.map_err(|err| format!("{err}"))

@@ -24,7 +24,7 @@ use std::path::PathBuf;
 /// 每个测试独占的临时目录（系统临时目录，不触碰仓库树）。
 fn temp_dir(_tag: &str) -> PathBuf {
     let dir = whcode_dev::testing::temp_dir_path("whcode-swl").expect("创建临时目录");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
 }

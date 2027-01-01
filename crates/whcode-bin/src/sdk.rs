@@ -32,19 +32,19 @@ use whcode_domain::{ErrorCode, WhError};
 use whcode_store::query::{Direction, EventCursor, events_page};
 
 /// 协议版本（D14：主版本兼容、minor 只增、破坏性升主版本）。
-pub const PROTOCOL_VERSION: &str = "1.0";
+pub(crate) const PROTOCOL_VERSION: &str = "1.0";
 /// 单帧字节上限（超限丢弃并回错误帧后继续）。
-pub const MAX_LINE_BYTES: usize = 64 * 1024;
+pub(crate) const MAX_LINE_BYTES: usize = 64 * 1024;
 /// `turn.run` 提示词字节上限。
-pub const MAX_PROMPT_BYTES: usize = 256 * 1024;
+pub(crate) const MAX_PROMPT_BYTES: usize = 256 * 1024;
 /// 事件泵轮询间隔（serve 广播泵同口径）。
-pub const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(100);
+pub(crate) const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(100);
 /// 事件泵单批条数上限（store `events_page` 的页大小口径）。
-pub const EVENT_BATCH_LIMIT: usize = 100;
+pub(crate) const EVENT_BATCH_LIMIT: usize = 100;
 /// 出站通道容量（慢消费者触发关闭序列的阈值）。
-pub const OUT_CHANNEL_CAPACITY: usize = 256;
+pub(crate) const OUT_CHANNEL_CAPACITY: usize = 256;
 /// 活跃槽上限（每连接）。
-pub const ACTIVE_TURN_LIMIT: usize = 1;
+pub(crate) const ACTIVE_TURN_LIMIT: usize = 1;
 
 // JSON-RPC 线上码（语义判定以 `data.code` 的 CUI 稳定码名为准，见契约 §5）。
 const RPC_INVALID_REQUEST: i64 = -32600;
@@ -60,18 +60,18 @@ const REWIND_KIND: &str = "SessionRewound";
 
 /// 客户端请求帧（v1 客户端不发送通知：无数字 id 的帧按坏帧处理）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdkRequest {
+pub(crate) struct SdkRequest {
     /// JSON-RPC id。
-    pub id: u64,
+    pub(crate) id: u64,
     /// 方法名。
-    pub method: String,
+    pub(crate) method: String,
     /// 参数对象（缺省空对象）。
-    pub params: Value,
+    pub(crate) params: Value,
 }
 
 /// 解析结果。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SdkIncoming {
+pub(crate) enum SdkIncoming {
     /// 合法请求。
     Request(SdkRequest),
     /// 坏帧（`id` 取得到则回带 id 的错误，否则 id 为 `None`）。
@@ -80,7 +80,7 @@ pub enum SdkIncoming {
 
 /// 解析一帧（行已去尾换行）。
 #[must_use]
-pub fn parse_frame(line: &str) -> SdkIncoming {
+pub(crate) fn parse_frame(line: &str) -> SdkIncoming {
     let value = match serde_json::from_str::<Value>(line) {
         Ok(value) => value,
         Err(err) => {
@@ -119,13 +119,13 @@ pub fn parse_frame(line: &str) -> SdkIncoming {
 
 /// 成功响应帧。
 #[must_use]
-pub fn encode_result(id: u64, result: &Value) -> String {
+pub(crate) fn encode_result(id: u64, result: &Value) -> String {
     json!({ "jsonrpc": "2.0", "id": id, "result": result }).to_string()
 }
 
 /// 错误响应帧（`data` 承载 CUI 信封四字段，契约 §5）。
 #[must_use]
-pub fn encode_error(id: Option<u64>, code: i64, message: &str, data: &Value) -> String {
+pub(crate) fn encode_error(id: Option<u64>, code: i64, message: &str, data: &Value) -> String {
     json!({
         "jsonrpc": "2.0",
         "id": id,
@@ -136,7 +136,7 @@ pub fn encode_error(id: Option<u64>, code: i64, message: &str, data: &Value) -> 
 
 /// 通知帧（无 id）。
 #[must_use]
-pub fn encode_notification(method: &str, params: &Value) -> String {
+pub(crate) fn encode_notification(method: &str, params: &Value) -> String {
     json!({ "jsonrpc": "2.0", "method": method, "params": params }).to_string()
 }
 
@@ -190,50 +190,50 @@ fn try_send_frame(
 
 /// 会话快照（世代＋游标起点）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdkSessionInfo {
+pub(crate) struct SdkSessionInfo {
     /// 世代＝`SessionRewound` 累计条数。
-    pub generation: u64,
+    pub(crate) generation: u64,
     /// 当前最大事件 seq。
-    pub max_seq: u64,
+    pub(crate) max_seq: u64,
 }
 
 /// 单条事件帧（载荷已按追踪级别脱敏——写入时处理）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdkEventFrame {
+pub(crate) struct SdkEventFrame {
     /// 工作区 seq。
-    pub seq: u64,
+    pub(crate) seq: u64,
     /// 事件类型稳定名。
-    pub kind: String,
+    pub(crate) kind: String,
     /// 载荷 JSON。
-    pub payload: Value,
+    pub(crate) payload: Value,
 }
 
 /// 增量批次（`next_seq` 为续读游标；`rewound_delta` 为本批 `SessionRewound` 条数）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdkEventBatch {
+pub(crate) struct SdkEventBatch {
     /// 本批事件帧（seq 升序）。
-    pub events: Vec<SdkEventFrame>,
+    pub(crate) events: Vec<SdkEventFrame>,
     /// 续读游标。
-    pub next_seq: u64,
+    pub(crate) next_seq: u64,
     /// 本批世代增量。
-    pub rewound_delta: u64,
+    pub(crate) rewound_delta: u64,
 }
 
 /// turn 执行结果（`status`＝`termination_reason` 稳定名透传）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SdkTurnResult {
+pub(crate) struct SdkTurnResult {
     /// 请求 ID。
-    pub request_id: String,
+    pub(crate) request_id: String,
     /// 终止原因稳定名。
-    pub status: String,
+    pub(crate) status: String,
     /// 末轮拼接正文。
-    pub text: String,
+    pub(crate) text: String,
     /// 失败信息（无失败为 `None`）。
-    pub error: Option<Value>,
+    pub(crate) error: Option<Value>,
 }
 
 /// SDK 对应用服务的注入面（生产实现 [`AppSdkGateway`]；测试用桩）。
-pub trait SdkGateway: Send + Sync {
+pub(crate) trait SdkGateway: Send + Sync {
     /// 创建会话，返回会话 ID。
     ///
     /// # Errors
@@ -285,17 +285,17 @@ pub trait SdkGateway: Send + Sync {
 // ── 生产网关（门面 + run_turn + llm::cancel）────────────────────────────
 
 /// 生产网关：门面建会话、`run_turn` 编排、`llm::cancel` 写取消标记。
-pub struct AppSdkGateway {
+pub(crate) struct AppSdkGateway {
     /// 装配根注入的工作区连接（单写者；SDK 不自开库）。
-    pub conn: Arc<Mutex<duckdb::Connection>>,
+    pub(crate) conn: Arc<Mutex<duckdb::Connection>>,
     /// LLM 装配（剖面注册表＋工厂＋取消目录）。
-    pub llm: Arc<crate::llm_provider::ServeLlm>,
+    pub(crate) llm: Arc<crate::llm_provider::ServeLlm>,
     /// 授权策略。
-    pub policy: Arc<DefaultPolicy>,
+    pub(crate) policy: Arc<DefaultPolicy>,
     /// 调用者身份。
-    pub actor: Actor,
+    pub(crate) actor: Actor,
     /// 工作区根（工具执行绑定）。
-    pub workspace: PathBuf,
+    pub(crate) workspace: PathBuf,
 }
 
 impl SdkGateway for AppSdkGateway {
@@ -466,7 +466,7 @@ fn sdk_request_id(session: &str, prompt: &str) -> String {
 
 /// 帧源：stdin 行读（EOF＝`None`；行尾换行剥离）。
 #[derive(Default)]
-pub struct StdioSource {
+pub(crate) struct StdioSource {
     buf: String,
 }
 
@@ -484,7 +484,7 @@ impl FrameSource for StdioSource {
 
 /// 帧汇：stdout 行写＋立即 flush（帧语义要求客户端即时可见）。
 #[derive(Default)]
-pub struct StdioSink;
+pub(crate) struct StdioSink;
 
 impl FrameSink for StdioSink {
     fn write_frame(&mut self, line: &str) -> bool {
@@ -505,13 +505,13 @@ impl FrameSink for StdioSink {
 // ── 服务端 ───────────────────────────────────────────────────────────────
 
 /// 入站帧源（测试注入内存通道；生产为 stdio 行读）。
-pub trait FrameSource: Send {
+pub(crate) trait FrameSource: Send {
     /// 下一行（`None`＝EOF）。
     fn next_line(&mut self) -> Option<String>;
 }
 
 /// 出站帧汇（返回 `false`＝写失败，服务端按连接关闭处理）。
-pub trait FrameSink: Send {
+pub(crate) trait FrameSink: Send {
     fn write_frame(&mut self, line: &str) -> bool;
 }
 
@@ -539,7 +539,7 @@ impl Drop for SlotGuard<'_> {
 /// # Errors
 ///
 /// 仅在内部线程 panic 时传播（fail-fast；业务失败以错误帧出站）。
-pub fn run_sdk_server(
+pub(crate) fn run_sdk_server(
     gateway: Arc<dyn SdkGateway>,
     capacity: usize,
     source: &mut dyn FrameSource,
@@ -667,13 +667,19 @@ pub fn run_sdk_server(
     // 优雅关闭：停泵/停工作线程 → join → 写线程在通道排空后退出。
     shutdown.store(true, Ordering::SeqCst);
     if let Some(handle) = pump.take() {
-        let _ = handle.join();
+        {
+            let _value = handle.join();
+        }
     }
     if let Some(handle) = worker.take() {
-        let _ = handle.join();
+        {
+            let _value = handle.join();
+        }
     }
     drop(tx);
-    let _ = writer.join();
+    {
+        let _value = writer.join();
+    }
     Ok(())
 }
 
@@ -1283,7 +1289,9 @@ mod tests {
     fn unknown_method_maps_to_method_not_found() {
         let (in_tx, out_rx, handle) = spawn_server(Arc::new(StubGateway::new()), 16);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(json!({ "jsonrpc": "2.0", "id": 2, "method": "nope" }).to_string())
             .expect("发送");
@@ -1299,7 +1307,9 @@ mod tests {
     fn create_open_and_run_flow() {
         let (in_tx, out_rx, handle) = spawn_server(Arc::new(StubGateway::new()), 16);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {} })
@@ -1329,14 +1339,18 @@ mod tests {
         let (gateway, _flag) = StubGateway::new().with_blocking_turn();
         let (in_tx, out_rx, handle) = spawn_server(Arc::new(gateway), 16);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {} })
                     .to_string(),
             )
             .expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 3, "method": "turn.run", "params": { "prompt": "a" } })
@@ -1388,7 +1402,9 @@ mod tests {
     fn cancel_without_active_turn_is_false() {
         let (in_tx, out_rx, handle) = spawn_server(Arc::new(StubGateway::new()), 16);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 2, "method": "turn.cancel", "params": {} })
@@ -1435,14 +1451,18 @@ mod tests {
         );
         let (in_tx, out_rx, handle) = spawn_server(gateway, 64);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {} })
                     .to_string(),
             )
             .expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 3, "method": "events.follow",
@@ -1482,7 +1502,9 @@ mod tests {
         let gateway = Arc::new(StubGateway::new());
         let (in_tx, out_rx, handle) = spawn_server(gateway, 16);
         in_tx.send(initialize_frame(1, "1.0")).expect("发送");
-        let _ = recv_frame(&out_rx);
+        {
+            let _value = recv_frame(&out_rx);
+        }
         in_tx
             .send(
                 json!({ "jsonrpc": "2.0", "id": 2, "method": "events.follow",

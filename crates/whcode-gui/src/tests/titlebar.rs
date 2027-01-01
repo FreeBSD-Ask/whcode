@@ -58,18 +58,18 @@ fn caption_menu_toggles_renders_and_runs_palette_effects() {
     let mut state = empty_state();
     assert!(!state.caption_menu_open, "默认关闭");
     state.caption_menu_open = true;
-    let _ = caption_menu_button(&state);
-    let _ = caption_menu_overlay(&state);
+    discard(caption_menu_button(&state));
+    discard(caption_menu_overlay(&state));
     // Esc 先关主菜单，不退出应用。
-    let _ = update(&mut state, Message::EscapeKey);
+    let _task = update(&mut state, Message::EscapeKey);
     assert!(!state.caption_menu_open, "Esc 关闭主菜单");
     // 条目执行：settings.open → 设置面板打开；菜单自动关闭。
     state.caption_menu_open = true;
-    let _ = update(&mut state, Message::CaptionMenuRun("settings.open"));
+    let _task = update(&mut state, Message::CaptionMenuRun("settings.open"));
     assert!(!state.caption_menu_open, "执行条目后菜单关闭");
     assert!(state.panels_open, "与命令面板同一 Effect：打开设置");
     // 未知条目不产生状态变化，也不重开菜单。
-    let _ = update(&mut state, Message::CaptionMenuRun("no.such"));
+    let _task = update(&mut state, Message::CaptionMenuRun("no.such"));
     assert!(!state.caption_menu_open);
     // 每个条目的文案键都能解析（不显示键名）。
     for group in CAPTION_MENU_GROUPS {
@@ -85,24 +85,24 @@ fn link_menu_opens_and_closes_with_links() {
     let source: Rc<dyn ViewSource> = Rc::new(whcode_app::view_source::EmptyViewSource);
     let mut state = State::new(source, I18n::default(), GuiTheme::EinkDay, None, None);
     assert!(state.link_menu.is_none(), "默认关闭");
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
     );
     assert_eq!(state.link_menu.as_ref().map(Vec::len), Some(1));
-    let _ = link_menu_overlay(&state);
-    let _ = view(&state);
-    let _ = update(&mut state, Message::LinkMenuClose);
+    discard(link_menu_overlay(&state));
+    discard(view(&state));
+    let _task = update(&mut state, Message::LinkMenuClose);
     assert!(state.link_menu.is_none(), "关闭可逆");
     // Esc 优先关闭菜单（不退应用）。
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::LinkMenuOpen(vec!["https://example.com".to_string()]),
     );
-    let _ = update(&mut state, Message::EscapeKey);
+    let _task = update(&mut state, Message::EscapeKey);
     assert!(state.link_menu.is_none(), "Esc 关闭菜单");
     // 空链接列表不打开菜单。
-    let _ = update(&mut state, Message::LinkMenuOpen(Vec::new()));
+    let _task = update(&mut state, Message::LinkMenuOpen(Vec::new()));
     assert!(state.link_menu.is_none(), "空链接不打开");
 }
 
@@ -114,12 +114,12 @@ fn window_maximized_updates_chrome_and_content_corner_radius() {
     let rounded = main_window::content_corner_radius(state.main_chrome);
     assert!(rounded > 0.0, "Windows 11 普通窗口保持既有外圆角");
 
-    let _ = update(&mut state, Message::WindowMaximized(true));
+    let _task = update(&mut state, Message::WindowMaximized(true));
     assert!(state.window_maximized);
     assert!(state.main_chrome.window_maximized);
     assert_eq!(main_window::content_corner_radius(state.main_chrome), 0.0);
 
-    let _ = update(&mut state, Message::WindowMaximized(false));
+    let _task = update(&mut state, Message::WindowMaximized(false));
     assert!(!state.window_maximized);
     assert_eq!(
         main_window::content_corner_radius(state.main_chrome),
@@ -134,21 +134,21 @@ fn undecorated_window_renders_resize_bands_and_draft_bar() {
     let mut state = empty_state();
     state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::Inline);
     assert!(state.main_chrome.shows_window_controls());
-    let _ = resize_bands();
-    let _ = draft_drag_bar(&state);
-    let _ = view(&state);
+    discard(resize_bands());
+    discard(draft_drag_bar(&state));
+    discard(view(&state));
 
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::WindowResizeStart(iced::window::Direction::NorthWest),
     );
-    let _ = update(&mut state, Message::WindowResizeEnd);
-    let _ = update(&mut state, Message::WindowSystemMenu);
+    let _task = update(&mut state, Message::WindowResizeEnd);
+    let _task = update(&mut state, Message::WindowSystemMenu);
     // 系统窗控风格不画自绘窗控与缩放带（顶栏仍渲染主菜单入口）。
     state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::System);
     assert!(!state.main_chrome.shows_window_controls());
-    let _ = draft_drag_bar(&state);
-    let _ = view(&state);
+    discard(draft_drag_bar(&state));
+    discard(view(&state));
 }
 
 /// z.M.122：自动化与插件市场主视图共用 48px 顶栏；无边框窗口下含帮助与内联窗控，
@@ -164,7 +164,7 @@ fn aux_main_view_header_has_help_controls_and_safe_leading_area() {
             main_window::AuxView::Automations,
             main_window::AuxView::Marketplace,
         ] {
-            let _ = crate::panels::main_view_header(&state, aux);
+            discard(crate::panels::main_view_header(&state, aux));
         }
     }
 }
@@ -174,7 +174,7 @@ fn aux_main_view_header_has_help_controls_and_safe_leading_area() {
 fn draft_state_uses_lightweight_top_bar() {
     let mut state = empty_state();
     state.draft_active = true;
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// z.M.074／ADR-146 D1—D3：主视图（对话页默认态）在无边框窗口下渲染自绘窗控三按钮与
@@ -206,12 +206,12 @@ fn main_view_renders_window_controls_and_drag_strip() {
         CAPTION_BUTTON_WIDTH * 4.0 + SPF_0_5 * 3.0,
         "主菜单与三枚窗控同列宽"
     );
-    let _ = window_drag_strip();
-    let _ = window_caption_bar(&state);
-    let _ = view(&state);
+    discard(window_drag_strip());
+    discard(window_caption_bar(&state));
+    discard(view(&state));
     // 系统窗控风格：同一视图仍可构建（不画自绘窗控与拖动带）。
     state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::System);
-    let _ = view(&state);
+    discard(view(&state));
 }
 
 /// z.M.074／ADR-146：turn 运行期窗口操作不被冻结门吞掉（拖动／缩放／窗控／系统菜单与
@@ -221,18 +221,18 @@ fn turn_running_keeps_window_actions_reachable() {
     let mut state = empty_state();
     state.main_chrome = main_window::Chrome::desktop(main_window::WindowControls::Inline);
     state.turn_running = true;
-    let _ = update(&mut state, Message::WindowDrag);
-    let _ = update(
+    let _task = update(&mut state, Message::WindowDrag);
+    let _task = update(
         &mut state,
         Message::WindowResizeStart(iced::window::Direction::NorthWest),
     );
-    let _ = update(&mut state, Message::WindowResizeEnd);
-    let _ = update(&mut state, Message::WindowSystemMenu);
-    let _ = update(&mut state, Message::WindowMinimize);
-    let _ = update(&mut state, Message::WindowToggleMaximize);
-    let _ = update(&mut state, Message::WindowControlsClose);
-    let _ = update(&mut state, Message::WindowClose(iced::window::Id::unique()));
-    let _ = update(&mut state, Message::WindowMaximized(true));
+    let _task = update(&mut state, Message::WindowResizeEnd);
+    let _task = update(&mut state, Message::WindowSystemMenu);
+    let _task = update(&mut state, Message::WindowMinimize);
+    let _task = update(&mut state, Message::WindowToggleMaximize);
+    let _task = update(&mut state, Message::WindowControlsClose);
+    let _task = update(&mut state, Message::WindowClose(iced::window::Id::unique()));
+    let _task = update(&mut state, Message::WindowMaximized(true));
     assert!(state.turn_running, "窗口操作不得解除运行态");
     assert!(state.window_maximized, "最大化状态照常回写");
 }

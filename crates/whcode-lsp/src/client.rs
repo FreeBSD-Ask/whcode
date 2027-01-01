@@ -222,7 +222,7 @@ impl Session {
     fn join(&mut self) {
         self.writer = None;
         if let Some(handle) = self.reader.take() {
-            let _ = handle.join();
+            let _joined = handle.join();
         }
     }
 }
@@ -239,6 +239,20 @@ pub struct LspClient {
     opened: HashSet<String>,
     cached_diagnostics: HashMap<String, Vec<DiagnosticSummary>>,
     closed: bool,
+}
+
+impl std::fmt::Debug for LspClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LspClient")
+            .field("server_id", &self.server_id)
+            .field("workspace", &self.workspace)
+            .field("timeout_ms", &self.timeout_ms)
+            .field("next_id", &self.next_id)
+            .field("opened", &self.opened)
+            .field("cached_diagnostics", &self.cached_diagnostics.len())
+            .field("closed", &self.closed)
+            .finish_non_exhaustive()
+    }
 }
 
 impl LspClient {
@@ -576,7 +590,7 @@ impl LspClient {
                 "id": id,
                 "error": {"code": -32601, "message": "WHCode LSP 客户端只支持四查询"}
             });
-            let _ = self.session.write(&reply);
+            let _reply = self.session.write(&reply);
             return;
         }
         if message.get("method").and_then(Value::as_str) == Some("textDocument/publishDiagnostics")
@@ -669,10 +683,10 @@ impl Drop for LspClient {
         // 规范化关闭：shutdown 请求 + exit 通知，再 kill 兜底；reader 线程必然 join。
         if self.child.is_some() && !self.closed {
             let id = self.next_id;
-            let _ = self
+            let _shutdown = self
                 .session
                 .write(&json!({"jsonrpc": "2.0", "id": id, "method": "shutdown"}));
-            let _ = self
+            let _exit = self
                 .session
                 .write(&json!({"jsonrpc": "2.0", "method": "exit"}));
         }
@@ -1072,7 +1086,9 @@ mod tests {
                         if server_writer.write_all(&frame).is_err() {
                             return methods;
                         }
-                        let _ = server_writer.flush();
+                        {
+                            let _value = server_writer.flush();
+                        }
                     }
                 }
             }
@@ -1188,7 +1204,7 @@ mod tests {
             methods.contains(&"textDocument/didOpen".to_string()),
             "查询前必须 didOpen：{methods:?}"
         );
-        let _ = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
+        let _cleanup = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
     }
 
     /// 服务器→客户端请求：回 -32601 而不是让服务器挂住；随后仍能正常收响应。
@@ -1240,8 +1256,10 @@ mod tests {
         let err = client.definition(&path, 0, 0).expect_err("缺能力必须报错");
         assert_eq!(err.code, ErrorCode::NotSupported);
         drop(client);
-        let _ = server.join();
-        let _ = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
+        {
+            let _value = server.join();
+        }
+        let _cleanup = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
     }
 
     /// 超时：服务器不答复 → `tool_timeout`（不是无限等）。
@@ -1255,6 +1273,8 @@ mod tests {
             .expect_err("必须超时");
         assert_eq!(err.code, ErrorCode::ToolTimeout);
         drop(client);
-        let _ = server.join();
+        {
+            let _value = server.join();
+        }
     }
 }

@@ -193,7 +193,7 @@ struct TempRequestFile {
 
 impl Drop for TempRequestFile {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+        let _cleanup = std::fs::remove_file(&self.path);
     }
 }
 

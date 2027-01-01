@@ -9,7 +9,7 @@ use ratatui::text::Span;
 
 /// 单行 markdown 结构（与 GUI `MdLineKind`／Web `projectMarkdown` 的 kind 同名）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MdLineKind {
+pub(crate) enum MdLineKind {
     /// 普通文本行（空行也产出空文本行，保持结构）。
     Text,
     /// 1—6 级标题。
@@ -30,7 +30,7 @@ pub enum MdLineKind {
 
 /// 行内段：行内码、普通文本或 http／https 链接。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MdSeg {
+pub(crate) struct MdSeg {
     /// 是否行内码（反引号配对）。
     pub mono: bool,
     /// 显示文本（链接段与 URL 相同）。
@@ -43,7 +43,7 @@ pub struct MdSeg {
 
 /// 单行投影结果。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MdLine {
+pub(crate) struct MdLine {
     /// 行类型。
     pub kind: MdLineKind,
     /// 行内段列表。
@@ -240,7 +240,7 @@ fn table_row_line(kind: MdLineKind, cells: &[&str], columns: usize) -> MdLine {
 
 /// 把对话正文投影为行列表（空行产出空 Text 行保结构；与 GUI `md_project` 同规则）。
 #[must_use]
-pub fn project(text: &str) -> Vec<MdLine> {
+pub(crate) fn project(text: &str) -> Vec<MdLine> {
     let source: Vec<&str> = text.lines().collect();
     let mut lines = Vec::new();
     let mut in_fence = false;
@@ -343,7 +343,7 @@ pub fn project(text: &str) -> Vec<MdLine> {
 /// 把一行 markdown 渲染为终端带样式段（base 为终端基础样式；标题加粗、代码变暗、
 /// 链接下划线、删除线用 CROSSED_OUT、列表加显式“• ”前缀、引用加“│ ”前缀）。
 #[must_use]
-pub fn render_spans(line: &MdLine, base: Style) -> Vec<Span<'static>> {
+pub(crate) fn render_spans(line: &MdLine, base: Style) -> Vec<Span<'static>> {
     let mut spans = Vec::new();
     if line.kind == MdLineKind::Bullet {
         spans.push(Span::styled("• ".to_string(), base));

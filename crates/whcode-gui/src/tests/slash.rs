@@ -79,15 +79,15 @@ fn slash_catalog_filters_commands_and_skills() {
     assert_eq!(slash_subagent_matches(&state, "").len(), 2);
 
     state.chat_input = "/go".to_string();
-    let _ = update(&mut state, Message::SlashPick("goal".to_string()));
+    let _task = update(&mut state, Message::SlashPick("goal".to_string()));
     assert_eq!(state.chat_input, "/goal ", "选择命令补全待执行");
     state.chat_input = "/code".to_string();
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SlashSkillPick("code-review".to_string()),
     );
     assert_eq!(state.chat_input, "$code-review ", "技能走 mention 语义");
     assert!(state.llm.is_none(), "候选选择不依赖模型");
     assert!(state.chat_last.is_none());
-    let _ = view(&state);
+    discard(view(&state));
 }

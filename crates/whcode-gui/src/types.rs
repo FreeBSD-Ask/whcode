@@ -118,6 +118,15 @@ pub struct GuiApprovals {
     pub(crate) tx: mpsc::Sender<Message>,
 }
 
+impl std::fmt::Debug for GuiApprovals {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GuiApprovals")
+            .field("inner", &self.inner)
+            .field("tx", &"mpsc::Sender<Message>")
+            .finish()
+    }
+}
+
 impl GuiApprovals {
     /// 待审批请求（界面渲染用；有界，最多 `MAX_PENDING_APPROVALS`）。
     #[must_use]
@@ -541,6 +550,7 @@ pub use whcode_app::terminal::{
 };
 
 /// 终端输出订阅流（ADR-114）：读线程唤醒后交付；关闭且排空后结束。
+#[derive(Debug)]
 pub struct TerminalStream {
     pub(crate) channel: TerminalChannel,
 }
@@ -633,6 +643,30 @@ pub struct RunOptions {
     pub share_source: Option<Rc<dyn ShareSource>>,
     /// 工作区 MCP 服务器信任来源（z.C.017／CWE-829；`None` = 未接入，设置区显式提示）。
     pub mcp_trust: Option<Rc<dyn McpTrustSource>>,
+}
+
+impl std::fmt::Debug for RunOptions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunOptions")
+            .field("theme", &self.theme)
+            .field("workspace", &self.workspace)
+            .field("workspace_root", &self.workspace_root)
+            .field("has_command_executor", &self.command_executor.is_some())
+            .field("has_llm_executor", &self.llm_executor.is_some())
+            .field("has_model_editor", &self.model_editor.is_some())
+            .field("has_file_index", &self.file_index.is_some())
+            .field("has_file_previewer", &self.file_previewer.is_some())
+            .field("has_workspace_tree", &self.workspace_tree.is_some())
+            .field("has_terminal_host", &self.terminal_host.is_some())
+            .field("has_background_tasks", &self.background_tasks.is_some())
+            .field("has_settings", &self.settings.is_some())
+            .field("has_fonts", &self.fonts.is_some())
+            .field("has_subagent_models", &self.subagent_models.is_some())
+            .field("shortcuts", &self.shortcuts.len())
+            .field("has_share_source", &self.share_source.is_some())
+            .field("has_mcp_trust", &self.mcp_trust.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 /// 会话分享预检与确认导出（T474／FR-844）：装配根实现，GUI 只展示与确认。

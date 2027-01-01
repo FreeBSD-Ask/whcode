@@ -60,10 +60,10 @@ use ratatui::layout::{Position, Size};
 use ratatui::style::{Color, Modifier};
 
 /// 影子屏的容量上界（格数）。终端报告更大尺寸时按上界夹住并只渲染可见部分。
-pub const MAX_CELLS: usize = 500_000;
+pub(crate) const MAX_CELLS: usize = 500_000;
 
 /// 字形宽度缓存的上界：超出后新字形不再实测，回落 ratatui 口径（防止用户数据撑爆内存）。
-pub const MAX_GLYPHS: usize = 1_024;
+pub(crate) const MAX_GLYPHS: usize = 1_024;
 
 /// 尺寸探测失败时的兜底（与 `lib.rs` 的 `DEFAULT_SIZE` 语义一致）。
 const FALLBACK_SIZE: Size = Size {
@@ -72,7 +72,7 @@ const FALLBACK_SIZE: Size = Size {
 };
 
 /// 按行重写后端：持有影子屏，脏行整行输出。
-pub struct RowBackend<W: Write> {
+pub(crate) struct RowBackend<W: Write> {
     writer: W,
     size: Size,
     /// 影子屏：最后一次写出的整屏内容（用于整行重写）。
@@ -87,7 +87,7 @@ pub struct RowBackend<W: Write> {
 
 impl<W: Write> RowBackend<W> {
     /// 以给定写入器创建后端；尺寸取自终端，探测失败时用 80×24。
-    pub fn new(writer: W) -> Self {
+    pub(crate) fn new(writer: W) -> Self {
         let (width, height) =
             terminal::size().unwrap_or((FALLBACK_SIZE.width, FALLBACK_SIZE.height));
         let mut backend = Self::with_size(writer, width, height);
@@ -97,7 +97,7 @@ impl<W: Write> RowBackend<W> {
 
     /// 以**固定尺寸**创建后端，不探测真实终端（测试与嵌入方使用）。
     #[must_use]
-    pub fn with_size(writer: W, width: u16, height: u16) -> Self {
+    pub(crate) fn with_size(writer: W, width: u16, height: u16) -> Self {
         Self::build(writer, clamp_size(width, height), false)
     }
 

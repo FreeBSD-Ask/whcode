@@ -294,7 +294,9 @@ mod tests {
     #[test]
     fn usage_only_frame_after_finish_keeps_provider_usage_and_real_reason() {
         let mut normalizer = ChunkNormalizer::new();
-        let _ = normalizer.push(delta("你好"));
+        {
+            let _value = normalizer.push(delta("你好"));
+        }
         // OpenAI 兼容：finish_reason 帧不带 usage，只有帧内无 choices 时才带 usage。
         assert_eq!(
             normalizer.push(DecodeOutcome::DeltaAndFinish {
@@ -332,8 +334,10 @@ mod tests {
     #[test]
     fn pending_finish_is_flushed_at_eof_with_supplier_reason() {
         let mut normalizer = ChunkNormalizer::new();
-        let _ = normalizer.push(delta("尾部"));
-        let _ = normalizer.push(DecodeOutcome::DeltaAndFinish {
+        {
+            let _value = normalizer.push(delta("尾部"));
+        }
+        let _value = normalizer.push(DecodeOutcome::DeltaAndFinish {
             text: "末帧".to_string(),
             reason: "end_turn".to_string(),
             usage: None,

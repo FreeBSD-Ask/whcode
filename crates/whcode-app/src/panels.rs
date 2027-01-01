@@ -680,12 +680,12 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let temp = std::path::PathBuf::from(temp_checked);
-        let _ = std::fs::remove_dir_all(&temp);
+        let _cleanup = std::fs::remove_dir_all(&temp);
         std::fs::create_dir_all(&temp).expect("建目录");
         let panel = mcp_panel(Some(&temp), &conn, Some("S-1")).expect("读取");
         assert!(!panel.configured);
         assert!(panel.servers.is_empty());
-        let _ = std::fs::remove_dir_all(&temp);
+        let _cleanup = std::fs::remove_dir_all(&temp);
     }
 
     #[test]
@@ -716,7 +716,7 @@ mod tests {
 
     fn temp_workspace(_tag: &str) -> std::path::PathBuf {
         let dir = whcode_platform::testing::temp_dir_path("whcode-panels").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建工作区");
         dir
     }
@@ -747,7 +747,7 @@ mod tests {
             "坏技能必须留诊断：{:?}",
             panel.warnings
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -779,7 +779,7 @@ mod tests {
         assert_eq!(panel.servers[1].status, McpStatus::Disabled);
         assert!(panel.servers[1].tools.is_empty());
         assert!(panel.error.is_none(), "无降级不得伪造诊断");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]

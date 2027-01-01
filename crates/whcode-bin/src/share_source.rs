@@ -15,7 +15,7 @@ use whcode_domain::WhError;
 use whcode_gui::ShareSource;
 
 /// 工作区内的分享来源。
-pub struct WorkspaceShareSource {
+pub(crate) struct WorkspaceShareSource {
     workspace: PathBuf,
     conn: Arc<Mutex<Connection>>,
 }
@@ -23,7 +23,7 @@ pub struct WorkspaceShareSource {
 impl WorkspaceShareSource {
     /// 构造来源（同一工作区连接，不新开连接）。
     #[must_use]
-    pub fn new(workspace: PathBuf, conn: Arc<Mutex<Connection>>) -> Self {
+    pub(crate) fn new(workspace: PathBuf, conn: Arc<Mutex<Connection>>) -> Self {
         Self { workspace, conn }
     }
 

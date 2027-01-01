@@ -30,7 +30,9 @@ use whcode_tools::{
 /// # Errors
 ///
 /// 配置文件非法（坏 JSON／超限／字段非法）时返回显式错误——不静默降级。
-pub fn build_executor(workspace: &Path) -> Result<Option<Arc<dyn LspQueryExecutor>>, WhError> {
+pub(crate) fn build_executor(
+    workspace: &Path,
+) -> Result<Option<Arc<dyn LspQueryExecutor>>, WhError> {
     let trusted = whcode_app::workspace_trust::is_trusted(
         workspace,
         whcode_app::workspace_trust::TrustKind::Lsp,
@@ -46,7 +48,7 @@ pub fn build_executor(workspace: &Path) -> Result<Option<Arc<dyn LspQueryExecuto
 /// # Errors
 ///
 /// 同 [`build_executor`]。
-pub fn build_executor_with(
+pub(crate) fn build_executor_with(
     workspace: &Path,
     trusted: bool,
 ) -> Result<Option<Arc<dyn LspQueryExecutor>>, WhError> {
@@ -168,7 +170,7 @@ fn location_view(location: &whcode_lsp::LspLocation) -> LocationView {
 
 /// `file://` URI → 本机显示路径（百分号解码＋平台归一）。
 #[must_use]
-pub fn path_from_uri(uri: &str) -> String {
+pub(crate) fn path_from_uri(uri: &str) -> String {
     let body = uri.strip_prefix("file://").unwrap_or(uri);
     whcode_platform::paths::display_path_from_uri(&percent_decode(body))
 }
@@ -238,7 +240,7 @@ mod tests {
         )
         .expect("写配置");
         assert!(build_executor_with(&dir, true).expect("合法配置").is_some());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// URI → 本机路径：解码空格与非 ASCII、去 `file://` 前缀。

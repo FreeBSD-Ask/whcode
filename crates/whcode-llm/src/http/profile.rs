@@ -1133,7 +1133,7 @@ mod tests {
                 "AuthInjection 的 Debug 不得输出密钥（检测到密钥值）"
             );
         }
-        let _ = std::fs::remove_file(path);
+        let _cleanup = std::fs::remove_file(path);
     }
 
     #[test]
@@ -1153,7 +1153,7 @@ mod tests {
             "错误消息不得回显密钥值：{}",
             err.message
         );
-        let _ = std::fs::remove_file(&crlf);
+        let _cleanup = std::fs::remove_file(&crlf);
 
         let ok_file = write_secret_file("ok.txt", "v");
         let err = AuthScheme::Header {
@@ -1172,7 +1172,7 @@ mod tests {
         .inject()
         .expect_err("非法查询参数名必须拒绝");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
-        let _ = std::fs::remove_file(&ok_file);
+        let _cleanup = std::fs::remove_file(&ok_file);
 
         let missing = unique_temp_path("missing.txt");
         let err = CredentialRef::File(missing.clone())
@@ -1192,7 +1192,7 @@ mod tests {
             .expect_err("空文件必须失败");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
         assert!(err.message.contains("为空"), "{err}");
-        let _ = std::fs::remove_file(&empty);
+        let _cleanup = std::fs::remove_file(&empty);
 
         let blank = write_secret_file("blank.txt", "  \r\n\t\n");
         let err = CredentialRef::File(blank.clone())
@@ -1200,7 +1200,7 @@ mod tests {
             .expect_err("只有空白的文件必须失败");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
         assert!(err.message.contains("为空"), "{err}");
-        let _ = std::fs::remove_file(&blank);
+        let _cleanup = std::fs::remove_file(&blank);
     }
 
     #[test]

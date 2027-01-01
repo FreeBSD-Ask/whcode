@@ -48,7 +48,7 @@ const WATCHDOG_POLL: Duration = Duration::from_millis(50);
 
 /// 取消标志（`Arc<AtomicBool>`；whcode-app 由 `whcode_llm::CancelToken::shared_flag`
 /// 桥接构造，跨线程共享给看门狗）。
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct CancelFlag {
     flag: Arc<AtomicBool>,
 }
@@ -200,6 +200,7 @@ impl Drop for Watchdog {
 ///
 /// 持有子进程 + stdin/stdout 管道 + 进程组/看门狗逻辑；stderr 丢弃（ADR-054
 /// §2.6，防日志管道填满阻塞服务器；诊断靠退出码与协议错误）。
+#[derive(Debug)]
 pub struct StdioTransport {
     child: Child,
     stdin: Option<ChildStdin>,
@@ -286,7 +287,7 @@ impl Transport for StdioTransport {
     fn abort_handle(&self) -> Arc<dyn Fn() + Send + Sync> {
         let pid = self.pid;
         Arc::new(move || {
-            let _ = whcode_platform::process::terminate_tree(pid);
+            let _terminated = whcode_platform::process::terminate_tree(pid);
         })
     }
 
@@ -327,9 +328,9 @@ impl Transport for StdioTransport {
             }
         }
         if self.pid != 0 {
-            let _ = whcode_platform::process::terminate_tree(self.pid);
+            let _terminated = whcode_platform::process::terminate_tree(self.pid);
         }
-        let _ = self.child.wait();
+        let _waited = self.child.wait();
     }
 
     fn pid(&self) -> u32 {
@@ -357,6 +358,18 @@ pub struct HttpTransport {
     /// OAuth 访问令牌（仅用于 `Authorization: Bearer` 头；绝不进入日志/错误消息）。
     bearer: Option<String>,
     cancel: Arc<AtomicBool>,
+}
+
+impl std::fmt::Debug for HttpTransport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HttpTransport")
+            .field("url", &self.url)
+            .field("has_session", &self.session_id.is_some())
+            .field("pending", &self.pending.len())
+            .field("protocol_version", &self.protocol_version)
+            .field("has_bearer", &self.bearer.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 /// DELETE 结束会话的超时（best-effort 清理不得悬挂——服务器无响应时快速放弃）。
@@ -542,7 +555,7 @@ impl Transport for HttpTransport {
                 .timeout_global(Some(HTTP_DELETE_TIMEOUT))
                 .build()
                 .new_agent();
-            let _ = agent
+            let _deleted = agent
                 .delete(&self.url)
                 .header("Mcp-Session-Id", &sid)
                 .call();
@@ -581,6 +594,22 @@ pub struct McpSession {
     resources: bool,
     /// 协商后的协议版本（initialize 前为客户端默认；initialize 后为服务器回显）。
     negotiated_version: String,
+}
+
+impl std::fmt::Debug for McpSession {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("McpSession")
+            .field("server_name", &self.server_name)
+            .field("transport", &"<dyn Transport>")
+            .field("next_id", &self.next_id)
+            .field("initialized", &self.initialized)
+            .field("broken", &self.broken)
+            .field("notifications_seen", &self.notifications_seen)
+            .field("has_instructions", &self.instructions.is_some())
+            .field("resources", &self.resources)
+            .field("negotiated_version", &self.negotiated_version)
+            .finish_non_exhaustive()
+    }
 }
 
 impl McpSession {
@@ -1162,7 +1191,9 @@ mod tests {
         fn drop(&mut self) {
             self.stop.store(true, Ordering::SeqCst);
             if let Some(handle) = self.handle.take() {
-                let _ = handle.join();
+                {
+                    let _value = handle.join();
+                }
             }
         }
     }
@@ -1188,8 +1219,12 @@ mod tests {
             while !stop_thread.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
-                        let _ = stream.set_nonblocking(false);
-                        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                        {
+                            let _value = stream.set_nonblocking(false);
+                        }
+                        {
+                            let _value = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                        }
                         let raw = read_http_request(&mut stream);
                         let (status, content_type, payload) = responder(&raw);
                         let reason = match status {
@@ -1203,8 +1238,12 @@ mod tests {
                              Content-Length: {}\r\nConnection: close\r\n\r\n{payload}",
                             payload.len()
                         );
-                        let _ = stream.write_all(response.as_bytes());
-                        let _ = stream.flush();
+                        {
+                            let _value = stream.write_all(response.as_bytes());
+                        }
+                        {
+                            let _value = stream.flush();
+                        }
                     }
                     Err(_) => std::thread::sleep(Duration::from_millis(5)),
                 }

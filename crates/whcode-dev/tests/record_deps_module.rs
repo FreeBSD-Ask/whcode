@@ -26,7 +26,7 @@ fn temp_dir(_tag: &str) -> std::path::PathBuf {
         .get_or_init(|| AtomicUsize::new(0))
         .fetch_add(1, Ordering::SeqCst);
     let dir = whcode_dev::testing::temp_dir_path("whcode-record-deps").expect("创建临时目录");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
 }

@@ -196,7 +196,7 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
     };
 
     // 2. 复制。
-    let _ = std::fs::remove_file(&tmp_path);
+    let _cleanup = std::fs::remove_file(&tmp_path);
     std::fs::copy(db_path, &tmp_path).map_err(|err| compact_err("复制数据库文件", err))?;
 
     // 3. 副本校验；失败则删除副本，原库不受影响。
@@ -205,17 +205,17 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
         let verification = verify_copy(&conn, expected_schema, &expected_rows);
         drop(conn);
         if let Err(err) = verification {
-            let _ = std::fs::remove_file(&tmp_path);
+            let _cleanup = std::fs::remove_file(&tmp_path);
             return Err(err);
         }
     }
 
     // 4. 原子切换：改名原库为备份 → 副本改名回原名；第二步失败恢复备份。
     //    此处的旧备份是上一次成功切换后的残留（原库仍在 db_path），可安全删除。
-    let _ = std::fs::remove_file(&backup_path);
+    let _cleanup = std::fs::remove_file(&backup_path);
     std::fs::rename(db_path, &backup_path).map_err(|err| compact_err("改名原库为备份", err))?;
     if let Err(err) = std::fs::rename(&tmp_path, db_path) {
-        let _ = std::fs::remove_file(&tmp_path);
+        let _cleanup = std::fs::remove_file(&tmp_path);
         return Err(match restore_backup(db_path, &backup_path) {
             Ok(()) => compact_err("切换副本，已恢复原库", err),
             Err(restore_err) => WhError::new(
@@ -230,8 +230,8 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
     }
     // 已 checkpoint 的旧 WAL 残留属于切换前状态，新库打开前必须移除；
     // 副本自身的 WAL（若关闭时未自清）同样不属于新库。
-    let _ = std::fs::remove_file(wal_path(db_path));
-    let _ = std::fs::remove_file(wal_path(&tmp_path));
+    let _cleanup_db_wal = std::fs::remove_file(wal_path(db_path));
+    let _cleanup_tmp_wal = std::fs::remove_file(wal_path(&tmp_path));
 
     // 5. 复验（**在删除唯一备份之前**）：复验失败即恢复原库。
     let after = match reopen_and_verify(db_path, expected_schema) {
@@ -251,7 +251,7 @@ pub fn compact_database(db_path: &Path) -> Result<CompactReport, WhError> {
         }
     };
     // 6. 复验通过后才删除备份（此前备份是唯一可恢复副本）。
-    let _ = std::fs::remove_file(&backup_path);
+    let _cleanup = std::fs::remove_file(&backup_path);
 
     Ok(CompactReport {
         before,
@@ -293,7 +293,7 @@ mod tests {
 
     fn seeded_file_db(tag: &str, event_count: i64) -> Connection {
         let db = temp_db(tag);
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
         let conn = Connection::open(&db).expect("打开测试库");
         apply_migrations(&conn).expect("迁移");
         for seq in 1..=event_count {
@@ -359,7 +359,7 @@ mod tests {
             !PathBuf::from(format!("{}.compact-backup", db.display())).exists(),
             "备份在成功后必须删除"
         );
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
     }
 
     #[test]
@@ -372,7 +372,7 @@ mod tests {
             drop(conn);
 
             let tampered = temp_db("verify-tampered");
-            let _ = std::fs::remove_file(&tampered);
+            let _cleanup = std::fs::remove_file(&tampered);
             std::fs::copy(&db, &tampered).expect("复制");
             let bad = Connection::open(&tampered).expect("打开副本");
             bad.execute("DROP INDEX idx_events_session_seq", [])
@@ -383,7 +383,7 @@ mod tests {
             drop(bad);
 
             let drifted = temp_db("verify-drift");
-            let _ = std::fs::remove_file(&drifted);
+            let _cleanup = std::fs::remove_file(&drifted);
             std::fs::copy(&db, &drifted).expect("复制");
             let bad = Connection::open(&drifted).expect("打开副本");
             bad.execute("DELETE FROM events WHERE seq > 10", [])
@@ -393,16 +393,16 @@ mod tests {
             assert!(err.to_string().contains("行数"), "{err}");
             drop(bad);
 
-            let _ = std::fs::remove_file(&db);
-            let _ = std::fs::remove_file(&tampered);
-            let _ = std::fs::remove_file(&drifted);
+            let _cleanup = std::fs::remove_file(&db);
+            let _cleanup = std::fs::remove_file(&tampered);
+            let _cleanup = std::fs::remove_file(&drifted);
         }
     }
 
     #[test]
     fn compact_rejects_missing_db_and_concurrent_maintenance() {
         let missing = temp_db("missing");
-        let _ = std::fs::remove_file(&missing);
+        let _cleanup = std::fs::remove_file(&missing);
         let err = compact_database(&missing).expect_err("不存在的库必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert!(!PathBuf::from(format!("{}.compact-tmp", missing.display())).exists());
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.to_string().contains("并发维护"));
         drop(_guard);
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
     }
 
     #[test]
@@ -423,14 +423,14 @@ mod tests {
         let report = capture_space(&conn, &db).expect("采集空间");
         assert!(report.file_size_bytes > 0);
         assert!(report.blocks_consistent());
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
     }
 
     /// FR-510：文件不存在时显式 NotFound，不得静默成功或留下临时/备份文件。
     #[test]
     fn compact_rejects_missing_database_file() {
         let db = temp_db("compact-missing");
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
         assert_eq!(
             compact_database(&db).expect_err("文件不存在必须拒绝").code,
             ErrorCode::NotFound

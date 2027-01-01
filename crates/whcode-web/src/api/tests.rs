@@ -315,7 +315,7 @@ fn parity_routes_fork_switch_events_show_restore() {
         panic!("临时目录路径不得包含 ..");
     }
     let temp = std::path::PathBuf::from(temp_checked);
-    let _ = std::fs::remove_dir_all(&temp);
+    let _cleanup = std::fs::remove_dir_all(&temp);
     std::fs::create_dir_all(&temp).expect("临时工作区");
     let response = handle_request_with_llm(
         &mut conn,
@@ -336,7 +336,7 @@ fn parity_routes_fork_switch_events_show_restore() {
         None,
     );
     assert_eq!(response.status, 404, "无前像必须 not_found");
-    let _ = std::fs::remove_dir_all(&temp);
+    let _cleanup = std::fs::remove_dir_all(&temp);
 }
 
 /// 计划模式路由（T287／FR-774／ADR-067）：从未切换＝关闭且 seq 为 null；
@@ -568,7 +568,7 @@ fn workspace_git_routes_preview_and_reject_bad_input() {
         panic!("临时目录路径不得包含 ..");
     }
     let temp = std::path::PathBuf::from(temp_checked);
-    let _ = std::fs::remove_dir_all(&temp);
+    let _cleanup = std::fs::remove_dir_all(&temp);
     std::fs::create_dir_all(&temp).expect("临时工作区");
 
     // 预览：200、dry_run=true、committed=false，不写审计、不执行 git。
@@ -1844,7 +1844,7 @@ fn share_export_rejects_wrong_confirmation_without_writing() {
     assert!(out.exists(), "父目录可创建且目标必须落盘");
     let text = std::fs::read_to_string(&out).expect("读分享包");
     assert!(!text.contains("S-SHARE"), "分享包不写会话标识");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T474／FR-844：`out` 缺失、绝对路径、`..` 越界一律拒绝且不写盘。
@@ -1915,7 +1915,7 @@ fn share_export_rejects_paths_outside_workspace() {
     .expect_err("未注入工作区根必须拒绝");
     assert_eq!(no_workspace.code, ErrorCode::InvalidState);
     assert!(!dir.join("share.json").exists());
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// T474／FR-844：撤销预检不删除；令牌不符拒绝；确认后删除；越界路径拒绝。
@@ -1941,7 +1941,7 @@ fn share_revoke_previews_then_deletes_only_confirmed_bundle() {
         .as_str()
         .expect("令牌")
         .to_string();
-    let _ = share_export_response(
+    let _value = share_export_response(
         &conn,
         &DefaultPolicy,
         &actor,
@@ -1988,7 +1988,7 @@ fn share_revoke_previews_then_deletes_only_confirmed_bundle() {
     .expect_err("越界路径必须拒绝");
     assert_eq!(outside.code, ErrorCode::InvalidState);
 
-    let _ = share_revoke_response(
+    let _value = share_revoke_response(
         &DefaultPolicy,
         &actor,
         Some(&dir),
@@ -1996,7 +1996,7 @@ fn share_revoke_previews_then_deletes_only_confirmed_bundle() {
     )
     .expect("确认撤销");
     assert!(!out.exists(), "确认后删除");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// 任务写命令（FR-609）：失败任务可重试（retry+1 → ready），也可中止（→ aborted）。
@@ -2200,7 +2200,7 @@ impl CertWorkspace {
             panic!("临时目录路径不得包含 ..");
         }
         let root = std::path::PathBuf::from(root_checked);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("创建测试工作区");
         Self { root }
     }
@@ -2212,7 +2212,7 @@ impl CertWorkspace {
 
 impl Drop for CertWorkspace {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
+        let _cleanup = std::fs::remove_dir_all(&self.root);
     }
 }
 

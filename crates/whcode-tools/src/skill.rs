@@ -93,6 +93,14 @@ pub struct SkillTool {
     catalog: Arc<dyn SkillCatalog>,
 }
 
+impl std::fmt::Debug for SkillTool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SkillTool")
+            .field("catalog", &"<dyn SkillCatalog>")
+            .finish()
+    }
+}
+
 impl SkillTool {
     /// 以注入的目录访问口构造。
     #[must_use]

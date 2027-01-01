@@ -288,7 +288,7 @@ fn render_list(values: impl Iterator<Item = String>) -> String {
     values.collect::<Vec<_>>().join("、")
 }
 
-pub fn gate_traceability(spec: &SpecContext, selftest: bool) -> Result<i32, String> {
+pub(crate) fn gate_traceability(spec: &SpecContext, selftest: bool) -> Result<i32, String> {
     if selftest {
         let cases = [
             (

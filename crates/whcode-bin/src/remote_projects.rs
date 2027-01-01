@@ -11,10 +11,10 @@ use whcode_app::remote::{MAX_PERSIST_FILE_BYTES, PersistedRemoteProjects};
 use whcode_domain::WhError;
 
 /// 文件名（用户配置目录下）。
-pub const FILE_NAME: &str = "remote-projects.json";
+pub(crate) const FILE_NAME: &str = "remote-projects.json";
 
 /// 远程项目注册表存储（单一文件；装配根构造）。
-pub struct RemoteProjectStore {
+pub(crate) struct RemoteProjectStore {
     path: PathBuf,
 }
 
@@ -24,7 +24,7 @@ impl RemoteProjectStore {
     /// # Errors
     ///
     /// 用户配置目录不可用时返回 [`WhError`]（装配缺口显式失败）。
-    pub fn for_user_config() -> Result<Self, WhError> {
+    pub(crate) fn for_user_config() -> Result<Self, WhError> {
         let dir = whcode_platform::paths::user_config_dir().ok_or_else(|| {
             WhError::invalid_state("用户配置目录不可用：无法定位远程项目注册表（FR-837）")
         })?;
@@ -36,13 +36,13 @@ impl RemoteProjectStore {
     /// 显式路径（仅测试：生产一律走用户配置目录）。
     #[cfg(test)]
     #[must_use]
-    pub fn with_path(path: PathBuf) -> Self {
+    pub(crate) fn with_path(path: PathBuf) -> Self {
         Self { path }
     }
 
     /// 文件路径（诊断与错误消息）。
     #[must_use]
-    pub fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.path
     }
 
@@ -51,7 +51,7 @@ impl RemoteProjectStore {
     /// # Errors
     ///
     /// 超限、JSON 解析失败或字段非法（`to_registry` 校验）时返回 [`WhError`]。
-    pub fn load(&self) -> Result<PersistedRemoteProjects, WhError> {
+    pub(crate) fn load(&self) -> Result<PersistedRemoteProjects, WhError> {
         let bytes = match std::fs::read(&self.path) {
             Ok(bytes) => bytes,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
@@ -91,7 +91,7 @@ impl RemoteProjectStore {
         dead_code,
         reason = "写入面由后续项目行批次接入；当前生产路径只有只读列举，save 仅测试往返使用"
     )]
-    pub fn save(&self, registry: &PersistedRemoteProjects) -> Result<(), WhError> {
+    pub(crate) fn save(&self, registry: &PersistedRemoteProjects) -> Result<(), WhError> {
         // 先走裁决校验（同一份规则），再生成落盘内容。
         let validated = registry.to_registry()?;
         let persisted = PersistedRemoteProjects::from_registry(&validated);
@@ -126,7 +126,7 @@ impl RemoteProjectStore {
         dead_code,
         reason = "恢复空注册表仅供测试与后续项目行批次使用；当前生产路径不调用"
     )]
-    pub fn reset(&self) -> Result<(), WhError> {
+    pub(crate) fn reset(&self) -> Result<(), WhError> {
         self.save(&PersistedRemoteProjects::empty())
     }
 }
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn missing_file_is_empty_and_reset_roundtrip() {
         let path = temp_path("missing");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
         let store = RemoteProjectStore::with_path(path.clone());
         assert_eq!(
             store.load().expect("缺失即空"),
@@ -190,7 +190,7 @@ mod tests {
             store.load().expect("读回"),
             PersistedRemoteProjects::empty()
         );
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -204,13 +204,13 @@ mod tests {
             err.message.contains("解析失败"),
             "损坏原因必须可诊断：{err}"
         );
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
     fn save_rejects_invalid_registry_before_touching_disk() {
         let path = temp_path("invalid");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
         let store = RemoteProjectStore::with_path(path.clone());
         let mut bad = PersistedRemoteProjects::empty();
         bad.schema_version = PERSIST_SCHEMA_VERSION + 1;
@@ -218,6 +218,6 @@ mod tests {
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState, "{err}");
         assert!(err.message.contains("版本不受支持"), "{err}");
         assert!(!path.exists(), "校验失败不得创建文件");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 }

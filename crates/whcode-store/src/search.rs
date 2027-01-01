@@ -220,16 +220,16 @@ pub fn search_messages_ranked(
     let needle_trimmed = needle.trim();
     if needle_trimmed.is_empty() || needle_trimmed.chars().count() > MAX_SEARCH_NEEDLE_CHARS {
         // 复用 search_messages 的校验与错误文案（单一出处）。
-        let _ = search_messages(conn, needle, limit)?;
+        let _validation = search_messages(conn, needle, limit)?;
     }
     if limit == 0 {
-        let _ = search_messages(conn, needle, limit)?;
+        let _validation = search_messages(conn, needle, limit)?;
     }
     if !fts_available(conn) {
         return Ok((search_messages(conn, needle, limit)?, false));
     }
     if rebuild_index {
-        let _ = ensure_fts_index(conn);
+        let _indexed = ensure_fts_index(conn);
     }
     if !fts_index_fresh(conn) {
         // 索引过期且调用方未授权维护：读路径不写库，如实回退。
@@ -506,7 +506,9 @@ mod tests {
             "read only needle",
             1_001,
         );
-        let _ = search_messages_ranked(&conn, "needle", 5, false).expect("检索");
+        {
+            let _value = search_messages_ranked(&conn, "needle", 5, false).expect("检索");
+        }
         let meta: i64 = conn
             .query_row("SELECT count(*) FROM fts_index_meta", [], |row| row.get(0))
             .expect("统计索引元数据");

@@ -266,7 +266,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("工作区");
         dir
     }
@@ -312,7 +312,7 @@ mod tests {
 
         let err = capture(&dir, "../escape").expect_err("逃逸");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -404,7 +404,7 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].skipped_reason.as_deref(), Some("too_large"));
         assert!(rows[0].content.is_none());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -418,7 +418,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::NotFound);
         let err = restore(&conn, &policy, &actor, "S-无", &dir, "TX-1").expect_err("会话不存在");
         assert_eq!(err.code, ErrorCode::NotFound);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -489,7 +489,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::PermissionDenied);
         let err = preview(&conn, &policy, &actor, "S-R", "TX-none").expect_err("无前像");
         assert_eq!(err.code, ErrorCode::NotFound);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 同一执行可再次恢复：恢复不是幂等操作，第二次调用不得因审计主键冲突被拒
@@ -529,6 +529,6 @@ mod tests {
             )
             .expect("审计计数");
         assert_eq!(audits, 2, "两次恢复各一条审计，互不覆盖");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

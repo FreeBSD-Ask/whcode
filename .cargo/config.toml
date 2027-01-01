@@ -20,6 +20,25 @@ DUCKDB_LIB_DIR = { value = "vendor/duckdb/2.0.1/x86_64-pc-windows-msvc", relativ
 # 其他平台与 BSD 交叉检查不受影响；机器上装有 NASM 时仍优先本地汇编。
 AWS_LC_SYS_PREBUILT_NASM = "1"
 
+# C 依赖栈保护（ADR-149 §2.1）：Rust 1.101 stable 无 -C stack-protector，只在 C/C++ 依赖侧
+# 加 -fstack-protector-strong；键名为 cc crate 的 target 前缀形式（连字符替换为下划线）。
+# 只影响源码编译的 C 依赖（如 ring、aws-lc），DuckDB 预编译载荷不受影响。
+CFLAGS_x86_64_pc_windows_gnullvm = "-fstack-protector-strong"
+CXXFLAGS_x86_64_pc_windows_gnullvm = "-fstack-protector-strong"
+CFLAGS_aarch64_pc_windows_gnullvm = "-fstack-protector-strong"
+CXXFLAGS_aarch64_pc_windows_gnullvm = "-fstack-protector-strong"
+
+# 取包与解析加固（ADR-149 §2.1）。
+[http]
+ssl-version = "tlsv1.2"
+check-revoke = true
+
+[registry]
+global-min-publish-age = "7 days"
+
+[resolver]
+incompatible-rust-versions = "fallback"
+
 # Windows 两条 lane 的工具链目标段（ADR-073／ADR-141）：
 #
 # - amd64 验收目标 `x86_64-pc-windows-gnullvm`：链接器取 llvm-mingw 驱动。为什么必须显式写：
@@ -38,6 +57,25 @@ AWS_LC_SYS_PREBUILT_NASM = "1"
 #   门禁 `whcode-xtask toolchain-llvm-only` 判定。
 [target.x86_64-pc-windows-gnullvm]
 linker = "x86_64-w64-mingw32-clang"
+# CFG 必须同时传 /guard:cf：只用 -C control-flow-guard=yes 时实测 GuardCFFunctionTable 为 0。
+# 帧指针便于回溯与采样；两项均为 LLVM 原生参数（ADR-149 §2.1）。
+rustflags = [
+    "-C",
+    "control-flow-guard=yes",
+    "-C",
+    "link-arg=-Wl,/guard:cf",
+    "-C",
+    "force-frame-pointers=yes",
+]
 
 [target.aarch64-pc-windows-gnullvm]
 linker = "aarch64-w64-mingw32-clang"
+# ARM64：链接器已实测接受 /guard:cf；Rust 代码生成与运行由 windows-11-arm 原生 CI 回填。
+rustflags = [
+    "-C",
+    "control-flow-guard=yes",
+    "-C",
+    "link-arg=-Wl,/guard:cf",
+    "-C",
+    "force-frame-pointers=yes",
+]

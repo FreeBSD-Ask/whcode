@@ -230,7 +230,7 @@ fn parse_args(args: &[String]) -> Result<(Option<String>, Option<String>), Strin
     Ok((exe, report))
 }
 
-pub fn gate_tui_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_tui_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
     let (exe_arg, report_arg) = parse_args(args)?;
     let exe = safe_path(
         exe_arg.as_deref().unwrap_or("target/release/whcode.exe"),

@@ -353,7 +353,7 @@ mod tests {
     #[test]
     fn lenient_canonicalize_resolves_existing_and_keeps_missing_tail() {
         let dir = crate::testing::temp_dir_path("whcode-paths").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("inner")).expect("建目录");
         assert_eq!(
             canonicalize_lenient(&dir.join("inner")),
@@ -372,7 +372,7 @@ mod tests {
             !is_within(&missing, &dir.join("inner").join("sibling")),
             "兄弟目录不得判为包含"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

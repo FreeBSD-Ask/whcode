@@ -37,7 +37,7 @@ struct LayerUse {
 ///
 /// 母版缺失、结构不符、base64／PNG 解码失败、产物写入失败或 `--check` 发现漂移时
 /// 返回错误文本；调用方以非零退出码结束。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut check = false;
     for arg in args {
         match arg.as_str() {

@@ -27,7 +27,7 @@ fn temp_db(_tag: &str) -> Connection {
     }
     let dir = std::path::PathBuf::from(dir_checked);
     // 上次运行被中断（进程被杀）时目录会遗留；Windows 会复用 PID，先清再建（夹具幂等）。
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     let conn = Connection::open(dir.join("switch.duckdb")).expect("打开库");
     apply_migrations(&conn).expect("迁移");
@@ -118,7 +118,7 @@ fn session_switch_is_bounded_and_cursor_pages_have_no_duplicates_or_gaps() {
     let cleanup = whcode_platform::testing::temp_dir_path("whcode-switch").expect("创建临时目录");
     let cleanup_str = cleanup.display().to_string();
     if !cleanup_str.contains("..") {
-        let _ = std::fs::remove_dir_all(cleanup_str).ok();
+        let _cleanup = std::fs::remove_dir_all(cleanup_str).ok();
     }
 }
 

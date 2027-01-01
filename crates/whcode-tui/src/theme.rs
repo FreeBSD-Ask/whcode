@@ -27,22 +27,22 @@ use serde::{Deserialize, Serialize};
 use whcode_domain::theme_tokens;
 
 /// 背景纯黑（OLED 关断像素）。
-pub const BLACK: &str = "#000000";
+pub(crate) const BLACK: &str = "#000000";
 
 /// 背景纯白（e-ink 日间）。
-pub const WHITE: &str = "#FFFFFF";
+pub(crate) const WHITE: &str = "#FFFFFF";
 
 /// AMOLED 夜间：纯黑背景 + `#E6E6E6` 前景。
-pub const AMOLED_NIGHT: (&str, &str) = (BLACK, "#E6E6E6");
+pub(crate) const AMOLED_NIGHT: (&str, &str) = (BLACK, "#E6E6E6");
 
 /// 墨水屏日间：纯白背景 + 黑字。
-pub const EINK_DAY: (&str, &str) = (WHITE, BLACK);
+pub(crate) const EINK_DAY: (&str, &str) = (WHITE, BLACK);
 
 /// 墨水屏夜间：纯黑背景 + 白字。
-pub const EINK_NIGHT: (&str, &str) = (BLACK, WHITE);
+pub(crate) const EINK_NIGHT: (&str, &str) = (BLACK, WHITE);
 
 /// 终端绿夜间：纯黑背景（OLED 兼容）+ 荧光绿字（CRT P1 风格）。
-pub const TERMINAL_GREEN: (&str, &str) = (BLACK, "#00FF00");
+pub(crate) const TERMINAL_GREEN: (&str, &str) = (BLACK, "#00FF00");
 
 /// 渲染主题（配置选择；序列化用稳定 kebab-case 名，与 [`Theme::as_str`] 一致）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -138,7 +138,7 @@ impl std::str::FromStr for Theme {
 
 /// 把 `#RRGGBB` 解析为 RGB 三元组；非法输入返回 `None`（帧路径不得 panic）。
 #[must_use]
-pub fn parse_rgb(hex: &str) -> Option<(u8, u8, u8)> {
+pub(crate) fn parse_rgb(hex: &str) -> Option<(u8, u8, u8)> {
     let digits = hex.strip_prefix('#')?;
     if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;

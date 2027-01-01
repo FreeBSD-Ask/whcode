@@ -242,7 +242,7 @@ struct TempInputFile {
 
 impl Drop for TempInputFile {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+        let _cleanup = std::fs::remove_file(&self.path);
     }
 }
 
@@ -807,7 +807,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let ws = std::path::PathBuf::from(ws_checked);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
         std::fs::create_dir_all(&ws).expect("建工作区夹具");
         let provider = GitBashProvider::default();
         let script = Script {
@@ -827,6 +827,6 @@ mod tests {
             .execute_in(&script, &missing)
             .expect_err("工作目录必须存在");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 }

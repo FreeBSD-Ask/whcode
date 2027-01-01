@@ -368,7 +368,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
         }
     };
     if let Err(err) = handle.write_all(&body).and_then(|()| handle.sync_all()) {
-        let _ = std::fs::remove_file(&tmp);
+        let _cleanup = std::fs::remove_file(&tmp);
         return Err(WhError::new(
             ErrorCode::IoError,
             format!("写入工作区信任清单失败 {}：{err}", tmp.display()),
@@ -386,7 +386,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
                 )
             })?;
             std::fs::rename(&tmp, store).map_err(|err| {
-                let _ = std::fs::remove_file(&tmp);
+                let _cleanup = std::fs::remove_file(&tmp);
                 WhError::new(
                     ErrorCode::IoError,
                     format!("落盘工作区信任清单失败 {}：{err}", store.display()),
@@ -394,7 +394,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
             })
         }
         Err(err) => {
-            let _ = std::fs::remove_file(&tmp);
+            let _cleanup = std::fs::remove_file(&tmp);
             Err(WhError::new(
                 ErrorCode::IoError,
                 format!("落盘工作区信任清单失败 {}：{err}", store.display()),
@@ -518,7 +518,7 @@ mod tests {
 
     fn temp_workspace(_name: &str) -> std::path::PathBuf {
         let dir = whcode_platform::testing::temp_dir_path("whcode-trust").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建工作区");
         dir
     }
@@ -526,7 +526,7 @@ mod tests {
     fn temp_store(_name: &str) -> std::path::PathBuf {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-trust-store").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建清单目录");
         dir.join("whcode-trust.json")
     }
@@ -566,8 +566,8 @@ mod tests {
             is_trusted_in(&store, &workspace, TrustKind::Profiles),
             "撤销一类不得影响其他类"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -583,8 +583,8 @@ mod tests {
         );
         trust_in(&store, &workspace, TrustKind::Profiles).expect("重新登记");
         assert!(is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -599,8 +599,8 @@ mod tests {
             "没有配置不得登记信任"
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Webhooks));
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -616,7 +616,7 @@ mod tests {
             "工作区内的清单不得给自己授权"
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -633,8 +633,8 @@ mod tests {
             ErrorCode::ParseError,
             "不得静默覆盖损坏清单"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -648,7 +648,7 @@ mod tests {
             untrust_in(&store, &workspace, TrustKind::Profiles).expect("删除后仍可撤销"),
             "旧条目应被移除，避免同路径复用后自动信任"
         );
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -672,8 +672,8 @@ mod tests {
                 .all(|(_, ok)| !*ok),
             "未登记的种类必须未信任"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -698,8 +698,8 @@ mod tests {
                 .code,
             ErrorCode::InvalidState
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -715,8 +715,8 @@ mod tests {
             !is_trusted_in(&store, &workspace, TrustKind::Profiles),
             "shell 信任不得连带其他种类"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -730,8 +730,8 @@ mod tests {
         let second = std::fs::read_to_string(&store).expect("读清单");
         assert_eq!(first, second, "内容未变的重复登记不得改写清单");
         assert_eq!(read_store(&store).expect("解析").entries.len(), 1);
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -746,7 +746,7 @@ mod tests {
             ErrorCode::IoError
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -758,7 +758,7 @@ mod tests {
             !untrust_in(&store, relative, TrustKind::Profiles).expect("无条目不算失败"),
             "清单里没有该键时返回 false"
         );
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -774,8 +774,8 @@ mod tests {
             ErrorCode::IoError
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -791,8 +791,8 @@ mod tests {
             ErrorCode::IoError
         );
         assert!(!is_trusted_in(&store, &workspace, TrustKind::Profiles));
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -808,8 +808,8 @@ mod tests {
                 .code,
             ErrorCode::ParseError
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -832,8 +832,8 @@ mod tests {
                 .code,
             ErrorCode::ParseError
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -866,8 +866,8 @@ mod tests {
                 .code,
             ErrorCode::InvalidState
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -883,8 +883,8 @@ mod tests {
             !is_trusted_in(&store, &workspace, TrustKind::Profiles),
             "空哈希不得视为已信任"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -906,8 +906,8 @@ mod tests {
             .code,
             ErrorCode::InvalidState
         );
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(store.parent().expect("清单目录"));
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(store.parent().expect("清单目录"));
     }
 
     #[test]
@@ -916,7 +916,7 @@ mod tests {
         write_profiles(&workspace, br#"{"profiles":[]}"#);
         let blocker = whcode_platform::testing::temp_file_path("whcode-trust-blocker", "")
             .expect("创建临时路径");
-        let _ = std::fs::remove_dir_all(&blocker);
+        let _cleanup = std::fs::remove_dir_all(&blocker);
         std::fs::write(&blocker, b"x").expect("占位文件");
         let store = blocker.join("whcode-trust.json");
         assert_eq!(
@@ -925,8 +925,8 @@ mod tests {
                 .code,
             ErrorCode::IoError
         );
-        let _ = std::fs::remove_file(&blocker);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_file(&blocker);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// 构造 `count` 条互不相同条目的清单 JSON（超限与满清单用例共用）。

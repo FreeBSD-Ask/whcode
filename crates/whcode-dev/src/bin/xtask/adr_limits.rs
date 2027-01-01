@@ -79,7 +79,7 @@ fn has_section(lines: &[&str]) -> bool {
     false
 }
 
-pub fn gate_adr_limits(root: &Path, verbose: bool) -> Result<i32, String> {
+pub(crate) fn gate_adr_limits(root: &Path, verbose: bool) -> Result<i32, String> {
     let adr_dir = root.join("docs/adr");
     if !adr_dir.is_dir() {
         return Err(format!("缺少 ADR 目录 {}", adr_dir.display()));

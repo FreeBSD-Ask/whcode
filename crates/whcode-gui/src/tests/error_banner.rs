@@ -8,7 +8,7 @@ fn chat_done_error_shows_dismissible_banner() {
     let mut state = interactive_state(true);
     state.turn_running = true;
     state.active_turn_session = Some("S-1".to_string());
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::ChatDone(Err(WhError::invalid_state("失败"))),
     );
@@ -21,7 +21,7 @@ fn chat_done_error_shows_dismissible_banner() {
             .is_some_and(|text| text.contains("失败")),
         "错误状态必须保留"
     );
-    let _ = update(&mut state, Message::ErrorBannerDismiss);
+    let _task = update(&mut state, Message::ErrorBannerDismiss);
     assert!(state.error_banner.is_none(), "关闭后横幅消失");
     assert!(
         state.dismissed_errors.is_dismissed(&banner),

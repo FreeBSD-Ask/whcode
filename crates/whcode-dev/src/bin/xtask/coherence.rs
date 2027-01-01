@@ -969,11 +969,10 @@ fn pred_meta_anchors(ctx: &mut Context, axioms: &[Axiom]) -> (bool, String) {
     for entry in axioms {
         let source = entry.source.clone();
         let ident = entry.id.clone();
-        if !source.contains(" :: ") {
+        let Some((name, needle)) = source.split_once(" :: ") else {
             failures.push(format!("{ident} source 缺锚点分隔符"));
             continue;
-        }
-        let (name, needle) = source.split_once(" :: ").unwrap();
+        };
         let path = ctx.root_path(name.trim());
         if !path.is_file() {
             failures.push(format!("{ident} 源文件不存在：{}", name.trim()));
@@ -1566,7 +1565,9 @@ fn pred_adr_numbering(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String) {
     }
     let mut numbers: Vec<u32> = mapping.keys().copied().collect();
     numbers.sort_unstable();
-    let max = *numbers.last().unwrap();
+    let Some(max) = numbers.last().copied() else {
+        return (false, "docs/adr 无编号 ADR".to_string());
+    };
     let missing: Vec<u32> = (1..=max)
         .filter(|value| !mapping.contains_key(value))
         .collect();
@@ -1805,11 +1806,10 @@ fn symbol_violations(
         if rule.namespace != "inference" && rule.namespace != "coherence" {
             failures.push(format!("{} namespace 非法：{}", rule.id, rule.namespace));
         }
-        if !rule.canonical_source.contains(" :: ") {
+        let Some((name, needle)) = rule.canonical_source.split_once(" :: ") else {
             failures.push(format!("{} canonical_source 缺锚点分隔符", rule.id));
             continue;
-        }
-        let (name, needle) = rule.canonical_source.split_once(" :: ").unwrap();
+        };
         let name = name.trim();
         match docs.get(name) {
             None => failures.push(format!("{} 规范源文档未载入：{name}", rule.id)),
@@ -1865,15 +1865,8 @@ fn pred_symbol_unambiguous(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, Strin
     }
     let mut seen_paths: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for rule in &symbols.rules {
-        if rule.canonical_source.contains(" :: ") {
-            seen_paths.insert(
-                rule.canonical_source
-                    .split_once(" :: ")
-                    .unwrap()
-                    .0
-                    .trim()
-                    .to_string(),
-            );
+        if let Some((name, _)) = rule.canonical_source.split_once(" :: ") {
+            seen_paths.insert(name.trim().to_string());
         }
     }
     for guard in &symbols.guards {
@@ -2280,7 +2273,7 @@ fn pred_evidence_indexed(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String)
     }
 }
 
-/// `run\s+`后随6+位数字的引用（对应 `RUN_INDEX = re.compile(r"run\s+`?\d{6,}")`）。
+/// `run\s+`后随6+位数字的引用（对应 ``RUN_INDEX = re.compile(r"run\s+`?\d{6,}")``）。
 struct RunIndexRe;
 
 impl RunIndexRe {
@@ -2444,7 +2437,7 @@ fn pred_polarity_declared(ctx: &mut Context, _axioms: &[Axiom]) -> (bool, String
 ///   --strict              mid/end 任一反例即退出 1；
 ///   --ledger-check        只校验反例台账字段；
 ///   --selftest            运行解析器自检。
-pub fn gate_coherence(spec: &SpecContext, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_coherence(spec: &SpecContext, args: &[String]) -> Result<i32, String> {
     let mut phase: Option<String> = None;
     let mut independent = false;
     let mut strict = false;
@@ -2612,8 +2605,8 @@ fn run_delegate_subcommand(ctx: &Context, subcmd: &str, args: &[String]) -> (boo
             Ok(Some(status)) => break status,
             Ok(None) => {
                 if std::time::Instant::now() > deadline {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    let _killed = child.kill();
+                    let _waited = child.wait();
                     return (
                         false,
                         format!("{subcmd} 超时（>{DELEGATE_TIMEOUT_SECONDS}s）"),
@@ -2628,11 +2621,11 @@ fn run_delegate_subcommand(ctx: &Context, subcmd: &str, args: &[String]) -> (boo
     let mut stderr = String::new();
     if let Some(mut out) = child.stdout.take() {
         use std::io::Read;
-        let _ = out.read_to_string(&mut stdout);
+        let _read = out.read_to_string(&mut stdout);
     }
     if let Some(mut err) = child.stderr.take() {
         use std::io::Read;
-        let _ = err.read_to_string(&mut stderr);
+        let _read = err.read_to_string(&mut stderr);
     }
     let code = status.code().unwrap_or(-1);
     let combined = format!("{stdout}{stderr}");
@@ -2846,7 +2839,10 @@ fn reverse_counts(ctx: &mut Context) -> J {
         ("checks", &declarations_checks),
     ];
     for (key, actual_val) in actual_pairs {
-        let values = decl_pairs.iter().find(|(k, _)| *k == key).unwrap().1;
+        let Some((_, values)) = decl_pairs.iter().find(|(k, _)| *k == key) else {
+            disagreements.push(format!("{key} 声明缺失"));
+            continue;
+        };
         if let Some(last) = values.last()
             && *last != actual_val
         {
@@ -3216,9 +3212,9 @@ fn run(spec: &SpecContext, phase: &str, independent: bool, strict: bool) -> Resu
         ),
     ]);
     if let Some(parent) = report_path.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        let _created = std::fs::create_dir_all(parent);
     }
-    let _ = std::fs::write(&report_path, format!("{}\n", report_json.render()));
+    let _written = std::fs::write(&report_path, format!("{}\n", report_json.render()));
 
     let dirty_label = if dirty { "True" } else { "False" };
     println!(

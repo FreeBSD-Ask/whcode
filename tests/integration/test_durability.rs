@@ -32,7 +32,7 @@ fn temp_dir(_tag: &str) -> PathBuf {
     }
     let dir = std::path::PathBuf::from(dir_checked);
     // 上次运行被中断（进程被杀）时目录会遗留；Windows 会复用 PID，先清再建（夹具幂等）。
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
 }
@@ -81,10 +81,12 @@ fn child_committed_survives_abort() {
     }
     // 非关键事件进入缓冲：abort 后允许丢失，不参与存活断言（确认边界）。
     for seq in (CONFIRMED_EVENTS + 1)..=(CONFIRMED_EVENTS + 5) {
-        let _ = service.submit(
-            event_record(seq, EventKind::StreamingChunk),
-            format!("{KEY_PREFIX}{seq}"),
-        );
+        {
+            let _value = service.submit(
+                event_record(seq, EventKind::StreamingChunk),
+                format!("{KEY_PREFIX}{seq}"),
+            );
+        }
     }
     eprintln!("子进程：{CONFIRMED_EVENTS} 个关键事件已确认，即将 abort");
     std::process::abort();
@@ -176,5 +178,5 @@ fn committed_transactions_survive_process_abort() {
     );
     service.shutdown().expect("关闭写者");
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }

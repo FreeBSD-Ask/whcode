@@ -29,20 +29,20 @@ use whcode_domain::approval::ApprovalRule;
 use whcode_domain::sync::MutexExt as _;
 
 /// 默认并发上限（run 级缺省值）。
-pub const MAX_IN_FLIGHT_DEFAULT: usize = 2;
+pub(crate) const MAX_IN_FLIGHT_DEFAULT: usize = 2;
 
 /// 并发上限的天花板（与全局有界执行器 `min(核数, 8)` 同口径）。
-pub const MAX_IN_FLIGHT_CEILING: usize = 8;
+pub(crate) const MAX_IN_FLIGHT_CEILING: usize = 8;
 
 /// 通知队列容量（有界；超出丢最旧）。
-pub const NOTIFICATION_CAP: usize = 32;
+pub(crate) const NOTIFICATION_CAP: usize = 32;
 
 /// 并发上限环境变量（装配期解析一次；非法值回落默认）。
-pub const MAX_IN_FLIGHT_ENV: &str = "WHCODE_SUBAGENT_MAX_IN_FLIGHT";
+pub(crate) const MAX_IN_FLIGHT_ENV: &str = "WHCODE_SUBAGENT_MAX_IN_FLIGHT";
 
 /// 解析并发上限：钳制到 `1..=MAX_IN_FLIGHT_CEILING`；空／非法回落默认（不静默接受越界值）。
 #[must_use]
-pub fn max_in_flight_from(raw: Option<&str>) -> usize {
+pub(crate) fn max_in_flight_from(raw: Option<&str>) -> usize {
     let Some(raw) = raw.map(str::trim).filter(|value| !value.is_empty()) else {
         return MAX_IN_FLIGHT_DEFAULT;
     };
@@ -54,14 +54,14 @@ pub fn max_in_flight_from(raw: Option<&str>) -> usize {
 
 /// 唤醒提示行（机器面向；含子代理 id、终态与子会话 id，供模型据 session 读回结果）。
 #[must_use]
-pub fn notification_line(subagent_id: &str, child_session: &str, state: &str) -> String {
+pub(crate) fn notification_line(subagent_id: &str, child_session: &str, state: &str) -> String {
     format!(
         "<task-notification> subagent {subagent_id} finished ({state}); child session: {child_session}. Read its result and continue."
     )
 }
 
 /// 子代理后台派发运行时（前端执行器共享；`Send + Sync`）。
-pub struct SubagentRuntime {
+pub(crate) struct SubagentRuntime {
     conn: Arc<Mutex<Connection>>,
     llm: Arc<crate::llm_provider::ServeLlm>,
     actor: Actor,
@@ -75,7 +75,7 @@ pub struct SubagentRuntime {
 impl SubagentRuntime {
     /// 装配（并发上限取自 [`MAX_IN_FLIGHT_ENV`]，越界钳制到 `1..=8`）。
     #[must_use]
-    pub fn new(
+    pub(crate) fn new(
         conn: Arc<Mutex<Connection>>,
         llm: Arc<crate::llm_provider::ServeLlm>,
         actor: Actor,
@@ -96,7 +96,7 @@ impl SubagentRuntime {
 
     /// 提交派生意图：有空槽即派发；槽位满的把该意图落为显式 `failed` 终态。
     /// 返回实际派发数（其余已按失败收口，不排队、不累积）。
-    pub fn submit(&self, spawns: Vec<SubagentSpawn>) -> usize {
+    pub(crate) fn submit(&self, spawns: Vec<SubagentSpawn>) -> usize {
         let mut dispatched = 0;
         for spawn in spawns {
             if self.try_acquire() {
@@ -111,7 +111,7 @@ impl SubagentRuntime {
     }
 
     /// 取走唤醒通知（有界队列；界面空闲时调用并自动继续一轮）。
-    pub fn take_notifications(&self) -> Vec<String> {
+    pub(crate) fn take_notifications(&self) -> Vec<String> {
         let mut queue = self.notifications.lock_or_recover();
         queue.drain(..).collect()
     }
@@ -133,7 +133,9 @@ impl SubagentRuntime {
             let mut index = 0;
             while index < workers.len() {
                 if workers[index].is_finished() {
-                    let _ = workers.swap_remove(index).join();
+                    {
+                        let _value = workers.swap_remove(index).join();
+                    }
                 } else {
                     index += 1;
                 }
@@ -143,13 +145,13 @@ impl SubagentRuntime {
 
     /// 当前在途子代理数（z.F.028 在途计数徽标与测试共用）。
     #[must_use]
-    pub fn in_flight(&self) -> usize {
+    pub(crate) fn in_flight(&self) -> usize {
         self.in_flight.load(Ordering::Acquire)
     }
 
     /// 并发上限（装配期由 `WHCODE_SUBAGENT_MAX_IN_FLIGHT` 解析并钳制；z.F.028 徽标用）。
     #[must_use]
-    pub fn max_in_flight(&self) -> usize {
+    pub(crate) fn max_in_flight(&self) -> usize {
         self.max_in_flight
     }
 

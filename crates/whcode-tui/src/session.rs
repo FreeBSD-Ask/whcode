@@ -116,6 +116,16 @@ pub struct TerminalGuard<'a, S: TerminalSession> {
     restore_succeeded: bool,
 }
 
+impl<S: TerminalSession> std::fmt::Debug for TerminalGuard<'_, S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TerminalGuard")
+            .field("entered", &self.entered)
+            .field("restore_attempted", &self.restore_attempted)
+            .field("restore_succeeded", &self.restore_succeeded)
+            .finish_non_exhaustive()
+    }
+}
+
 impl<'a, S: TerminalSession> TerminalGuard<'a, S> {
     /// 进入会话并返回守卫。`enter` 失败即返回 `Err`，此时会话未被进入，也无需恢复。
     pub fn enter(session: &'a mut S) -> Result<Self, WhError> {
@@ -174,7 +184,7 @@ impl<'a, S: TerminalSession> TerminalGuard<'a, S> {
 impl<S: TerminalSession> Drop for TerminalGuard<'_, S> {
     fn drop(&mut self) {
         // 恢复失败不得 panic：结果已由 restore_now 记入自身状态，可经查询接口获知。
-        let _ = self.restore_now();
+        let _restored = self.restore_now();
     }
 }
 

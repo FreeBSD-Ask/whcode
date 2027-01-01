@@ -751,7 +751,7 @@ mod tests {
         assert!(config.is_inert(), "零端点即零请求");
 
         let missing = workspace_with("missing", "");
-        let _ = std::fs::remove_file(missing.join(".whcode/webhooks.json"));
+        let _cleanup = std::fs::remove_file(missing.join(".whcode/webhooks.json"));
         assert!(load_config(&missing).expect("缺文件").is_inert());
 
         let cases = [
@@ -902,7 +902,7 @@ mod tests {
     fn config_read_failure_is_explicit() {
         let dir = workspace_with("io-error", "{}");
         let path = dir.join(CONFIG_RELATIVE_PATH);
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
         std::fs::create_dir_all(&path).expect("用目录占位");
         let err = load_config(&dir).expect_err("读取目录必须报错");
         assert_eq!(err.code, ErrorCode::IoError);

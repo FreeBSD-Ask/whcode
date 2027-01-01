@@ -94,7 +94,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let skill_dir = dir.join(".whcode/skills/read-guide");
         std::fs::create_dir_all(&skill_dir).expect("建技能目录");
         std::fs::write(
@@ -112,12 +112,12 @@ mod tests {
         let dir_checked = dir.display().to_string();
         assert!(!dir_checked.contains(".."));
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建空目录");
         let snapshot = capability_snapshot(&dir).expect("快照");
         assert!(snapshot.skills.is_empty());
         assert!(snapshot.hooks.is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -127,6 +127,6 @@ mod tests {
         assert_eq!(snapshot.skills.len(), 1);
         assert_eq!(snapshot.skills[0].name, "read-guide");
         assert_eq!(snapshot.skills[0].description, "读取文件的指南");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 }

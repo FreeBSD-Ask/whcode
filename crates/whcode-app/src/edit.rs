@@ -421,7 +421,7 @@ mod tests {
     fn apply_edit_resets_files_before_rewind() {
         let dir = whcode_platform::testing::temp_dir_path("whcode-edit-apply-test")
             .expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("临时工作区");
         let file = dir.join("a.txt");
         let mut conn = migrated();
@@ -470,7 +470,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&file).expect("读回"), "旧内容");
         assert!(keep.rewind.rewind_seq.is_some());
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         assert!(first >= 0);
     }
 
@@ -568,7 +568,7 @@ mod tests {
     fn apply_edit_without_tool_calls_only_rewinds() {
         let dir = whcode_platform::testing::temp_dir_path("whcode-edit-apply-empty")
             .expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let mut conn = migrated();
         create_session_with_id(&conn, "S-1", "编辑会话", "active", 1_000).expect("创建");
         let first = seed_turn(&mut conn, "req-1", "第一轮", "user");

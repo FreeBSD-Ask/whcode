@@ -107,7 +107,9 @@ mod tests {
     #[test]
     fn clear_removes_the_queue() {
         let registry = SteerRegistry::new();
-        let _ = registry.register("S-2");
+        {
+            let _value = registry.register("S-2");
+        }
         registry.clear("S-2");
         assert!(registry.handle("S-2").is_none(), "清理后不得再可取");
         // 幂等：重复清理是 no-op，不 panic。

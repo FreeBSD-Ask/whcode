@@ -285,7 +285,9 @@ pub(crate) fn reap(clients: &mut Vec<Client>, state: &mut BroadcastState) {
         }
         // 断开前尽力送出已交给 TLS 的字节（关闭帧不得被静默丢弃）；错误可忽略——
         // 连接本就要关闭，失败不影响其他客户端。
-        let _ = client.io.flush();
+        {
+            let _value = client.io.flush();
+        }
     }
     clients.retain(|client| !client.dead);
 }

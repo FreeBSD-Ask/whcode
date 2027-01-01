@@ -36,6 +36,7 @@ pub const PLAN_GUIDANCE: &str = "当前会话处于**计划模式**（用户可�
 pub const MAX_PLAN_GUIDANCE_CHARS: usize = 400;
 
 /// 计划模式工具。
+#[derive(Debug)]
 pub struct PlanMode;
 
 /// 解析并校验 `active` 参数（turn 的审批前置判定与事件落点共用同一口径）。

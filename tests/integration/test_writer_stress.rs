@@ -361,5 +361,5 @@ fn writer_service_stress_experiment() {
     .expect("写入压力证据");
     println!("证据已写入 {}", out.display());
 
-    let _ = fs::remove_dir_all(&workspace);
+    let _cleanup = fs::remove_dir_all(&workspace);
 }

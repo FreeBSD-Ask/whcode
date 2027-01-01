@@ -417,7 +417,7 @@ fn scenario_readers(
     let workspace =
         whcode_dev::testing::temp_dir_path("whcode-pressure-serve").expect("创建临时目录");
     if let Err(err) = seed_workspace(exe, seed_exe, &workspace, events) {
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert(
             "reason".to_string(),
@@ -428,7 +428,7 @@ fn scenario_readers(
     let port = match free_port() {
         Ok(port) => port,
         Err(err) => {
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             result.insert("measured".to_string(), Json::Bool(false));
             result.insert(
                 "reason".to_string(),
@@ -440,7 +440,7 @@ fn scenario_readers(
     let mut process = match spawn_serve(exe, &workspace, port) {
         Ok(child) => child,
         Err(err) => {
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             result.insert("measured".to_string(), Json::Bool(false));
             result.insert(
                 "reason".to_string(),
@@ -452,7 +452,7 @@ fn scenario_readers(
     if !wait_port(port, Duration::from_secs(20)) {
         let _ = process.kill();
         let _ = process.wait();
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert(
             "reason".to_string(),
@@ -467,7 +467,7 @@ fn scenario_readers(
         Err(err) => {
             let _ = process.kill();
             let _ = process.wait();
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             result.insert("measured".to_string(), Json::Bool(false));
             result.insert(
                 "reason".to_string(),
@@ -508,7 +508,7 @@ fn scenario_readers(
     let peak = sampler.peak();
     let _ = process.kill();
     let _ = process.wait();
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
 
     result.extend(summarize(&sampler.rss_mb));
     result.insert(
@@ -558,7 +558,7 @@ fn scenario_bench(exe: &Path, root: &Path, events: u64, repeat: u64) -> BTreeMap
         Json::String("bench_write".to_string()),
     );
     let out = root.join("local").join("memory-pressure-baseline.json");
-    let _ = std::fs::create_dir_all(out.parent().unwrap_or(root));
+    let _created = std::fs::create_dir_all(out.parent().unwrap_or(root));
     let mut process = match Command::new(exe)
         .args([
             "bench",
@@ -657,7 +657,7 @@ fn scenario_bench(exe: &Path, root: &Path, events: u64, repeat: u64) -> BTreeMap
 /// # Errors
 ///
 /// 参数非法或报告写盘失败时返回错误文本。
-pub fn gate_measure_memory_pressure(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_measure_memory_pressure(root: &Path, args: &[String]) -> Result<i32, String> {
     let options = match parse_options(root, args) {
         Ok(options) => options,
         Err(message) => {

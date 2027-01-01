@@ -152,7 +152,7 @@ pub fn checkpoint_view(
 ) -> Result<CheckpointView, WhError> {
     require(policy, actor, Capability::TaskRead)?;
     // 任务不存在按 not_found 失败（与 task_detail 同口径），不返回空清单。
-    let _ = load_task(conn, task_id)?;
+    let _task = load_task(conn, task_id)?;
     let rows = tasks::task_checkpoints(conn, task_id)?;
     let truncated = rows.len() >= tasks::MAX_DETAIL_CHECKPOINTS;
     let checkpoints = rows

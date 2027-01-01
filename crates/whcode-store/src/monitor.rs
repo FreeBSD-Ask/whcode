@@ -746,7 +746,7 @@ mod tests {
         use crate::writer::WriterConfig;
 
         let db = crate::test_util::dir("monitor-writer").join("monitor-writer.duckdb");
-        let _ = std::fs::remove_file(&db);
+        let _cleanup = std::fs::remove_file(&db);
         let conn = Connection::open(&db).expect("打开测试库");
         apply_migrations(&conn).expect("迁移");
 

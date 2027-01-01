@@ -21,14 +21,14 @@ use whcode_domain::{ErrorCode, WhError};
 use crate::config::Config;
 
 /// 工作区数据库文件名。
-pub const WORKSPACE_DB_FILE: &str = "whcode.duckdb";
+pub(crate) const WORKSPACE_DB_FILE: &str = "whcode.duckdb";
 
 /// 解析有效工作区：`--workspace DIR` 优先，否则配置工作区（`--config` 或 cwd）。
 ///
 /// # Errors
 ///
 /// `--workspace` 缺值返回 `parse_error`。
-pub fn resolve_workspace(args: &[String], config: &Config) -> Result<PathBuf, WhError> {
+pub(crate) fn resolve_workspace(args: &[String], config: &Config) -> Result<PathBuf, WhError> {
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         if arg == "--workspace" {
@@ -43,7 +43,7 @@ pub fn resolve_workspace(args: &[String], config: &Config) -> Result<PathBuf, Wh
 
 /// 工作区数据库路径（`<workspace>/whcode.duckdb`）。
 #[must_use]
-pub fn workspace_db_path(workspace: &Path) -> PathBuf {
+pub(crate) fn workspace_db_path(workspace: &Path) -> PathBuf {
     workspace.join(WORKSPACE_DB_FILE)
 }
 
@@ -52,7 +52,7 @@ pub fn workspace_db_path(workspace: &Path) -> PathBuf {
 /// # Errors
 ///
 /// 目录创建、打开（含跨进程锁冲突）或迁移失败时返回 [`WhError`]。
-pub fn open_workspace_db(workspace: &Path, config: &Config) -> Result<Connection, WhError> {
+pub(crate) fn open_workspace_db(workspace: &Path, config: &Config) -> Result<Connection, WhError> {
     let db_path = workspace_db_path(workspace);
     let temp_directory = whcode_platform::paths::workspace_temp_dir(workspace);
     fs::create_dir_all(&temp_directory)
@@ -180,7 +180,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
         let config = Config::for_workspace(dir.clone());
         let conn = open_workspace_db(&dir, &config).expect("打开工作区");
         let setting = |name: &str| -> String {
@@ -201,7 +201,7 @@ mod tests {
             "async_threads 必须与 threads 同预算收敛（ADR-042）"
         );
         drop(conn);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 打开工作区即执行恢复协议（FR-410）：上一次进程遗留的 running 记录必须变 `unknown`。
@@ -215,7 +215,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
         let config = Config::for_workspace(dir.clone());
         let conn = open_workspace_db(&dir, &config).expect("首次打开");
         whcode_store::record_intent(&conn, "X-1", "C-1", "hash").expect("登记意图");
@@ -232,7 +232,7 @@ mod tests {
             "打开工作区必须把中断遗留的执行标为 unknown（不重放副作用）"
         );
         drop(conn);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 迁移前自动备份（P3.4／FR-767／ADR-063）：旧库打开时先落一份备份，再完成迁移；
@@ -250,7 +250,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
         let config = Config::for_workspace(dir.clone());
 
         let conn = open_workspace_db(&dir, &config).expect("首次打开");
@@ -387,6 +387,6 @@ mod tests {
         drop(conn);
         let count = fs::read_dir(&backups).expect("备份目录").count();
         assert_eq!(count, 1, "同版本重开不得新增备份");
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 }

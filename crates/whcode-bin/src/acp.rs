@@ -25,22 +25,22 @@ use crate::llm_provider::ServeLlm;
 use crate::sdk::{FrameSink, FrameSource, MAX_LINE_BYTES, OUT_CHANNEL_CAPACITY};
 
 /// ACP v1 协议版本（整数＝主版本；只升有破坏性变更）。
-pub const PROTOCOL_VERSION: i64 = 1;
+pub(crate) const PROTOCOL_VERSION: i64 = 1;
 
 // JSON-RPC 2.0 标准错误码。
-pub const RPC_PARSE: i64 = -32700;
-pub const RPC_INVALID_REQUEST: i64 = -32600;
-pub const RPC_METHOD_NOT_FOUND: i64 = -32601;
-pub const RPC_INVALID_PARAMS: i64 = -32602;
-pub const RPC_INTERNAL: i64 = -32603;
+pub(crate) const RPC_PARSE: i64 = -32700;
+pub(crate) const RPC_INVALID_REQUEST: i64 = -32600;
+pub(crate) const RPC_METHOD_NOT_FOUND: i64 = -32601;
+pub(crate) const RPC_INVALID_PARAMS: i64 = -32602;
+pub(crate) const RPC_INTERNAL: i64 = -32603;
 /// 本仓服务端状态错误（JSON-RPC 服务器错误区；避开 ACP 已占用的 -32000）。
-pub const RPC_WHCODE_STATE: i64 = -32001;
+pub(crate) const RPC_WHCODE_STATE: i64 = -32001;
 
 // ── 协议层：帧解析与编码 ────────────────────────────────────────────────
 
 /// 一帧入站消息。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AcpIncoming {
+pub(crate) enum AcpIncoming {
     /// 请求（`id` 保原形：数字或字符串）。
     Request {
         /// 请求 ID。
@@ -68,7 +68,7 @@ pub enum AcpIncoming {
 
 /// 解析一帧 JSON-RPC 2.0（`jsonrpc` 必须为 `"2.0"`；`id` 接受数字或字符串）。
 #[must_use]
-pub fn parse_frame(line: &str) -> AcpIncoming {
+pub(crate) fn parse_frame(line: &str) -> AcpIncoming {
     let value: Value = match serde_json::from_str(line) {
         Ok(value) => value,
         Err(err) => {
@@ -116,26 +116,26 @@ pub fn parse_frame(line: &str) -> AcpIncoming {
 
 /// 成功响应帧。
 #[must_use]
-pub fn encode_result(id: &Value, result: &Value) -> String {
+pub(crate) fn encode_result(id: &Value, result: &Value) -> String {
     json!({"jsonrpc": "2.0", "id": id, "result": result}).to_string()
 }
 
 /// 错误响应帧。
 #[must_use]
-pub fn encode_error(id: Option<&Value>, code: i64, message: &str) -> String {
+pub(crate) fn encode_error(id: Option<&Value>, code: i64, message: &str) -> String {
     let id = id.cloned().unwrap_or(Value::Null);
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}).to_string()
 }
 
 /// 通知帧。
 #[must_use]
-pub fn encode_notification(method: &str, params: &Value) -> String {
+pub(crate) fn encode_notification(method: &str, params: &Value) -> String {
     json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string()
 }
 
 /// `initialize` 响应（能力最小集＋automation-only 显式声明）。
 #[must_use]
-pub fn initialize_result() -> Value {
+pub(crate) fn initialize_result() -> Value {
     json!({
         "protocolVersion": PROTOCOL_VERSION,
         "agentCapabilities": {
@@ -163,7 +163,7 @@ pub fn initialize_result() -> Value {
 ///
 /// `sessionId` 缺失、`prompt` 缺失或非数组、出现非 text 块、正文为空时返回
 /// （错误码, 消息）。
-pub fn prompt_text(params: &Value) -> Result<(String, String), (i64, String)> {
+pub(crate) fn prompt_text(params: &Value) -> Result<(String, String), (i64, String)> {
     let session_id = params
         .get("sessionId")
         .and_then(Value::as_str)
@@ -214,7 +214,7 @@ pub fn prompt_text(params: &Value) -> Result<(String, String), (i64, String)> {
 /// 终止原因 → ACP `stopReason`：只有 `cancelled` 直传，其余一律 `end_turn`；精确值
 /// 经 `result._meta` 透传（ADR-081 决策 4）。
 #[must_use]
-pub fn stop_reason(termination_reason: &str) -> &'static str {
+pub(crate) fn stop_reason(termination_reason: &str) -> &'static str {
     if termination_reason == "cancelled" {
         "cancelled"
     } else {
@@ -224,7 +224,7 @@ pub fn stop_reason(termination_reason: &str) -> &'static str {
 
 /// 工具名 → ACP `ToolKind`（近似映射；未知一律 `other`）。
 #[must_use]
-pub fn tool_kind(tool: &str) -> &'static str {
+pub(crate) fn tool_kind(tool: &str) -> &'static str {
     match tool {
         "read_file" => "read",
         "write_file" | "edit_file" | "apply_patch" => "edit",
@@ -238,7 +238,7 @@ pub fn tool_kind(tool: &str) -> &'static str {
 /// 工具执行状态 → ACP `ToolCallStatus`（v1 枚举经 schema 源码与 docs.rs v1.4.0 双源
 /// 确认：pending／in_progress／completed／failed）：`ok`→`completed`，其余→`failed`。
 #[must_use]
-pub fn tool_status(state: &str) -> &'static str {
+pub(crate) fn tool_status(state: &str) -> &'static str {
     if state == "ok" { "completed" } else { "failed" }
 }
 
@@ -248,7 +248,7 @@ pub fn tool_status(state: &str) -> &'static str {
 /// # Errors
 ///
 /// 配置非法或存储失败透传（运行期不得静默忽略配置错误）。
-pub fn automation_policy(
+pub(crate) fn automation_policy(
     conn: &Connection,
     approval: &crate::config::ApprovalConfig,
 ) -> Result<whcode_app::approval::ApprovalPolicy, WhError> {
@@ -264,17 +264,17 @@ pub fn automation_policy(
 
 /// 一次 turn 的结果（终止原因保留稳定名，供 `stop_reason` 与 `_meta` 使用）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AcpTurnOutcome {
+pub(crate) struct AcpTurnOutcome {
     /// 请求 ID。
-    pub request_id: String,
+    pub(crate) request_id: String,
     /// 终止原因稳定名。
-    pub termination_reason: String,
+    pub(crate) termination_reason: String,
     /// 末轮拼接正文。
-    pub text: String,
+    pub(crate) text: String,
 }
 
 /// ACP 网关（生产实现 [`AppAcpGateway`]；测试用桩）。
-pub trait AcpGateway: Send + Sync {
+pub(crate) trait AcpGateway: Send + Sync {
     /// 创建会话，返回会话 ID（即 ACP sessionId）。
     ///
     /// # Errors
@@ -308,15 +308,15 @@ pub trait AcpGateway: Send + Sync {
 }
 
 /// 生产网关：自动化审批口径的 turn 执行。
-pub struct AppAcpGateway {
+pub(crate) struct AppAcpGateway {
     /// 装配根持有的工作区连接（单写者；ACP 不自开库）。
-    pub conn: Arc<Mutex<Connection>>,
+    pub(crate) conn: Arc<Mutex<Connection>>,
     /// LLM 装配（剖面注册表＋工厂＋取消目录）。
-    pub llm: Arc<ServeLlm>,
+    pub(crate) llm: Arc<ServeLlm>,
     /// 顶层配置（审批规则表的装配口径来自这里）。
-    pub config: Config,
+    pub(crate) config: Config,
     /// 绑定的工作区根。
-    pub workspace: std::path::PathBuf,
+    pub(crate) workspace: std::path::PathBuf,
 }
 
 impl AcpGateway for AppAcpGateway {
@@ -457,7 +457,7 @@ fn acp_request_id(session: &str, prompt: &str) -> String {
 /// # Errors
 ///
 /// 写线程创建失败或写帧失败时返回 [`WhError`]（读侧 EOF 是正常结束）。
-pub fn run_acp_server(
+pub(crate) fn run_acp_server(
     gateway: Arc<dyn AcpGateway>,
     provider: Option<String>,
     source: &mut dyn FrameSource,
@@ -482,7 +482,7 @@ pub fn run_acp_server(
         .map_err(|err| WhError::internal(format!("ACP 写线程创建失败：{err}")))?;
 
     let send = |tx: &std::sync::mpsc::SyncSender<String>, frame: String| {
-        let _ = tx.send(frame);
+        let _value = tx.send(frame);
     };
 
     while let Some(line) = source.next_line() {
@@ -514,7 +514,9 @@ pub fn run_acp_server(
         }
     }
     drop(tx);
-    let _ = writer.join();
+    {
+        let _value = writer.join();
+    }
     Ok(())
 }
 
@@ -530,7 +532,9 @@ fn handle_notification(
         "session/cancel" | "$/cancel_request" => {
             let request_id = state.lock_or_recover().active.clone();
             if let Some(request_id) = request_id {
-                let _ = gateway.cancel_turn(&request_id);
+                {
+                    let _value = gateway.cancel_turn(&request_id);
+                }
             }
         }
         _ => {
@@ -552,10 +556,12 @@ fn handle_request(
     match method {
         "initialize" => {
             state.lock_or_recover().initialized = true;
-            let _ = tx.send(encode_result(id, &initialize_result()));
+            {
+                let _value = tx.send(encode_result(id, &initialize_result()));
+            }
         }
         _ if !state.lock_or_recover().initialized => {
-            let _ = tx.send(encode_error(
+            let _value = tx.send(encode_error(
                 Some(id),
                 RPC_INVALID_REQUEST,
                 "必须先 initialize（ACP initialization MUST）",
@@ -570,7 +576,7 @@ fn handle_request(
         // 客户端方法（fs/*、terminal/*、elicitation、session/load、
         // session/request_permission）由 Agent 调用而非实现；客户端发来即未知方法。
         _ => {
-            let _ = tx.send(encode_error(
+            let _value = tx.send(encode_error(
                 Some(id),
                 RPC_METHOD_NOT_FOUND,
                 &format!("未知方法 `{method}`（本端能力见 initialize 响应）"),
@@ -594,7 +600,7 @@ fn session_new(
             .zip(std::fs::canonicalize(bound).ok())
             .is_some_and(|(left, right)| left == right);
         if !same {
-            let _ = tx.send(encode_error(
+            let _value = tx.send(encode_error(
                 Some(id),
                 RPC_INVALID_PARAMS,
                 &format!(
@@ -610,7 +616,7 @@ fn session_new(
         .and_then(Value::as_array)
         .is_some_and(|servers| !servers.is_empty())
     {
-        let _ = tx.send(encode_error(
+        let _value = tx.send(encode_error(
             Some(id),
             RPC_INVALID_PARAMS,
             "不接受客户端注入的 mcpServers（提示注入面；用工作区 .whcode/mcp.json）",
@@ -619,10 +625,10 @@ fn session_new(
     }
     match gateway.create_session(Some("ACP 会话")) {
         Ok(session_id) => {
-            let _ = tx.send(encode_result(id, &json!({"sessionId": session_id})));
+            let _value = tx.send(encode_result(id, &json!({"sessionId": session_id})));
         }
         Err(err) => {
-            let _ = tx.send(encode_error(Some(id), RPC_INTERNAL, &err.message));
+            let _value = tx.send(encode_error(Some(id), RPC_INTERNAL, &err.message));
         }
     }
     let _ = state;
@@ -639,7 +645,9 @@ fn session_prompt(
     let (session_id, prompt) = match prompt_text(params) {
         Ok(pair) => pair,
         Err((code, message)) => {
-            let _ = tx.send(encode_error(Some(id), code, &message));
+            {
+                let _value = tx.send(encode_error(Some(id), code, &message));
+            }
             return;
         }
     };
@@ -647,7 +655,7 @@ fn session_prompt(
     {
         let guard = state.lock_or_recover();
         if guard.active.is_some() {
-            let _ = tx.send(encode_error(
+            let _value = tx.send(encode_error(
                 Some(id),
                 RPC_WHCODE_STATE,
                 "已有活跃 turn：等待其终态或先 session/cancel",
@@ -701,7 +709,9 @@ fn session_prompt(
             "session/update",
             &json!({"sessionId": session_observer, "update": update}),
         );
-        let _ = tx_observer.try_send(frame);
+        {
+            let _value = tx_observer.try_send(frame);
+        }
     };
     let join = std::thread::Builder::new()
         .name("acp-turn".to_string())
@@ -729,9 +739,11 @@ fn session_prompt(
                                 },
                             }),
                         );
-                        let _ = tx_worker.send(frame);
+                        {
+                            let _value = tx_worker.send(frame);
+                        }
                     }
-                    let _ = tx_worker.send(encode_result(
+                    let _value = tx_worker.send(encode_result(
                         &id_worker,
                         &json!({
                             "stopReason": stop_reason(&outcome.termination_reason),
@@ -743,14 +755,14 @@ fn session_prompt(
                     ));
                 }
                 Err(err) => {
-                    let _ =
+                    let _value =
                         tx_worker.send(encode_error(Some(&id_worker), RPC_INTERNAL, &err.message));
                 }
             }
         });
     if let Err(err) = join {
         state.lock_or_recover().active = None;
-        let _ = tx.send(encode_error(
+        let _value = tx.send(encode_error(
             Some(id),
             RPC_INTERNAL,
             &format!("turn 线程创建失败：{err}"),
@@ -991,7 +1003,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let workspace = std::path::PathBuf::from(workspace_checked);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).expect("临时工作区");
         let gateway: Arc<dyn AcpGateway> = Arc::new(StubGateway {
             workspace: workspace.clone(),
@@ -1040,7 +1052,7 @@ mod tests {
             frames[5]["result"]["_meta"]["whcode"]["termination_reason"],
             "model_finished"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// 端到端：cwd 不一致与 mcpServers 注入显式拒绝；非 text 内容块拒绝；
@@ -1055,7 +1067,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let workspace = std::path::PathBuf::from(workspace_checked);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         std::fs::create_dir_all(&workspace).expect("临时工作区");
         let gateway: Arc<dyn AcpGateway> = Arc::new(StubGateway {
             workspace: workspace.clone(),
@@ -1126,7 +1138,7 @@ mod tests {
             frames[6]["result"]["_meta"]["whcode"]["termination_reason"],
             "cancelled"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     // ── 自动化审批口径（ADR-081 决策 5）────────────────────────────────

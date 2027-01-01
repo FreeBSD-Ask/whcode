@@ -112,7 +112,7 @@ fn render_report_json(report: &CacheReport) -> String {
 fn report(root: &Path, json: bool) {
     let stats = collect_report(root);
     if json {
-        let _ = write!(std::io::stdout(), "{}", render_report_json(&stats));
+        let _written = write!(std::io::stdout(), "{}", render_report_json(&stats));
         return;
     }
     println!("target: {}（{} 字节）", human(stats.target), stats.target);
@@ -173,7 +173,7 @@ fn current_exe_in_target(root: &Path) -> Result<bool, String> {
 /// # Errors
 ///
 /// 未知动作／未知参数返回错误文本（上层按约定退出码 2 报告）；动作内部失败返回错误。
-pub fn gate_cache(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_cache(root: &Path, args: &[String]) -> Result<i32, String> {
     let action = args.first().map(String::as_str).unwrap_or_default();
     let mut apply = false;
     let mut json = false;
@@ -236,7 +236,7 @@ mod tests {
     fn temp_root(_tag: &str) -> std::path::PathBuf {
         let _id = SEQ.fetch_add(1, Ordering::SeqCst);
         let dir = whcode_dev::testing::temp_dir_path("whcode-cache").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("目录");
         dir
     }
@@ -255,7 +255,7 @@ mod tests {
         std::fs::write(root.join("a/x"), b"1234").expect("写");
         std::fs::write(root.join("a/b/y"), b"567").expect("写");
         assert_eq!(dir_size(&root), 7);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -273,13 +273,13 @@ mod tests {
         assert!(json.contains("\"incremental_bytes\": 32"));
         assert!(json.contains("\"duckdb_cache_bytes\": 16"));
         assert!(json.contains("\"toolchain_dirs\": ["));
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn unknown_flags_are_rejected() {
         let root = temp_root("flags");
         assert!(gate_cache(&root, &["report".to_string(), "--bogus".to_string()]).is_err());
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 }

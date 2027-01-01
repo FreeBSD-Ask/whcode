@@ -1,0 +1,13 @@
+# cargo-audit 配置（ADR-149 §2.4）。
+# CI 继续使用 `cargo audit --deny yanked`；本文件固化忽略列表与 informational 口径。
+# cargo-audit 0.23 的 [advisories] 只接受 ignore／informational_warnings／severity_threshold；
+# 不设置 [target] 过滤：保持全平台 advisory 可见，避免漏报非 Windows 路径的风险。
+
+[advisories]
+ignore = []
+informational_warnings = ["unmaintained"]
+severity_threshold = "low"
+
+[yanked]
+enabled = true
+update_index = true

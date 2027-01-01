@@ -37,11 +37,11 @@ use rustls::{ServerConfig, ServerConnection};
 use whcode_domain::{SERVER_CERT_MAX_BYTES, SERVER_KEY_MAX_BYTES, WhError};
 
 /// 单次从 socket 读入的密文字节上限（超过即断开，不静默截断）。
-pub const MAX_TLS_CIPHERTEXT: usize = 64 * 1024;
+pub(crate) const MAX_TLS_CIPHERTEXT: usize = 64 * 1024;
 /// 一次 `read_plain` 最多交付的明文字节上限。
-pub const MAX_TLS_PLAINTEXT: usize = 64 * 1024;
+pub(crate) const MAX_TLS_PLAINTEXT: usize = 64 * 1024;
 /// 出站明文暂存上限（rustls 明文发送缓冲满时的显式暂存；满即 `WouldBlock`）。
-pub const MAX_TLS_PENDING_OUT: usize = 256 * 1024;
+pub(crate) const MAX_TLS_PENDING_OUT: usize = 256 * 1024;
 /// 单次 socket 读取的密文块大小（读入后立即交给 rustls，不跨 tick 积压）。
 const TLS_READ_CHUNK: usize = 4096;
 /// 单次 `read_plain` 最多推进的“读密文→处理”轮数：保证每 tick 工作量有界。
@@ -59,7 +59,7 @@ const _: () = assert!(TLS_READ_CHUNK <= MAX_TLS_CIPHERTEXT);
 ///
 /// 证书链或私钥超限、含不允许的 PEM 块、私钥带口令、无证书块、或证书与私钥不匹配
 /// 时返回 [`WhError`]（`parse_error`）。
-pub fn server_config(cert_pem: &str, key_pem: &str) -> Result<Arc<ServerConfig>, WhError> {
+pub(crate) fn server_config(cert_pem: &str, key_pem: &str) -> Result<Arc<ServerConfig>, WhError> {
     let chain = parse_certificate_chain(cert_pem)?;
     let key = parse_private_key(key_pem)?;
     // 显式使用 aws-lc-rs 提供者：不依赖“进程默认提供者”的安装顺序，也避免
@@ -593,7 +593,9 @@ mod tests {
 
         let err = server_config("", &key_pem).expect_err("空证书链必须拒绝");
         assert!(err.message.contains("至少"), "{}", err.message);
-        let _ = other_key;
+        {
+            let _value = other_key;
+        }
     }
 
     /// 明文分支与 `TcpStream` 语义一致：空读 `WouldBlock`、读到字节、写返回字节数、EOF 为 0。

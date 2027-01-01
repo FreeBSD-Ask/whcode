@@ -331,7 +331,7 @@ fn write_file(path: &Path, file: &AuthFile) -> Result<(), WhError> {
         .map_err(|err| auth_err(&format!("刷新 {}", temp.display()), err))?;
     drop(handle);
     std::fs::rename(&temp, path).map_err(|err| {
-        let _ = std::fs::remove_file(&temp);
+        let _cleanup = std::fs::remove_file(&temp);
         auth_err(
             &format!("改名 {} → {}", temp.display(), path.display()),
             err,
@@ -408,7 +408,7 @@ mod tests {
     fn temp_store(_tag: &str) -> (WorkspaceAuthStore, PathBuf, PathBuf) {
         let root =
             whcode_platform::testing::temp_dir_path("whcode-auth-test").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         let workspace = root.join("ws");
         std::fs::create_dir_all(&workspace).expect("建工作区");
         // 显式清单路径（不经过默认路径推导）：两层目录便于测试“父目录不存在时自动创建”。
@@ -444,7 +444,8 @@ mod tests {
             reloaded.permission_modes.get("S-1").map(String::as_str),
             Some("yolo")
         );
-        let _ = std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
+        let _cleanup =
+            std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
     }
 
     #[test]
@@ -463,7 +464,8 @@ mod tests {
             store_b.load().expect("读 B").approval_rules.is_empty(),
             "工作区之间不得串扰"
         );
-        let _ = std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
+        let _cleanup =
+            std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
     }
 
     #[test]
@@ -479,7 +481,8 @@ mod tests {
         std::fs::write(&store_path, br#"{"version":99,"workspaces":{}}"#).expect("写版本");
         let err = store.load().expect_err("未知版本必须报错");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
+        let _cleanup =
+            std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
     }
 
     #[test]
@@ -499,7 +502,8 @@ mod tests {
             })
             .expect_err("非法模式必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
+        let _cleanup =
+            std::fs::remove_dir_all(store_path.parent().and_then(|p| p.parent()).expect("根"));
     }
 
     #[test]
@@ -533,7 +537,7 @@ mod tests {
     }
 
     fn remove_root(store_path: &Path) {
-        let _ = std::fs::remove_dir_all(
+        let _cleanup = std::fs::remove_dir_all(
             store_path
                 .parent()
                 .and_then(Path::parent)
@@ -565,7 +569,7 @@ mod tests {
 
         let root =
             whcode_platform::testing::temp_dir_path("whcode-auth-conn").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("建目录");
         let file = duckdb::Connection::open(root.join("whcode.duckdb")).expect("文件库");
         let store = WorkspaceAuthStore::for_connection(&file).expect("文件库句柄");
@@ -595,15 +599,17 @@ mod tests {
         assert!(store.has_any_grant(), "写入后必须报告已登记授权");
         drop(file);
         drop(memory);
-        let _ = std::fs::remove_file(&path);
-        let _ = std::fs::remove_dir(path.parent().unwrap_or(&root));
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_file(&path);
+        {
+            let _value = std::fs::remove_dir(path.parent().unwrap_or(&root));
+        }
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn at_rejects_missing_workspace_and_store_inside_it() {
         let root = whcode_platform::testing::temp_dir_path("whcode-auth-at").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("建目录");
         let missing = root.join("gone");
         assert_eq!(
@@ -620,7 +626,7 @@ mod tests {
                 .code,
             ErrorCode::InvalidState
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]

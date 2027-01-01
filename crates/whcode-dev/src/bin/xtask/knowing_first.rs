@@ -141,7 +141,7 @@ fn check_tasks(text: &str, prefix: &str) -> (usize, usize, Vec<String>) {
     (unchecked, annotated, failures)
 }
 
-pub fn gate_knowing_first(spec: &SpecContext) -> Result<i32, String> {
+pub(crate) fn gate_knowing_first(spec: &SpecContext) -> Result<i32, String> {
     let mut failures = Vec::new();
     for (relative, required) in TOUCHPOINTS {
         if !spec.primary() && relative == "specs/001-whcode-harness/tasks.md" {

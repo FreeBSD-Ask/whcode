@@ -1213,7 +1213,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("临时目录");
         let out = dir.join("export.json");
         let report =
@@ -1224,7 +1224,7 @@ mod tests {
             "导出不得携带审计表（EXCLUDED_TABLES）：{}",
             report.manifest.counts.len()
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     fn seed_session_tree(conn: &Connection, session_id: &str, last_active_ms: i64) {

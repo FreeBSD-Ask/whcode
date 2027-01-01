@@ -240,7 +240,7 @@ fn apply_one(conn: &Connection, version: u32, sql: &str) -> Result<(), WhError> 
             .execute_batch("COMMIT")
             .map_err(|err| store_err("提交迁移事务", err)),
         Err(err) => {
-            let _ = conn.execute_batch("ROLLBACK");
+            let _rollback = conn.execute_batch("ROLLBACK");
             Err(store_err(&format!("应用迁移 v{version}"), err))
         }
     }

@@ -16,14 +16,14 @@ use whcode_gui::{FileTreeEntry, FileTreeListing, WorkspaceTree};
 const MAX_PER_DIR: usize = 200;
 
 /// 工作区文件树：按需读取目录（不建常驻缓存）。
-pub struct WorkspaceTreeSource {
+pub(crate) struct WorkspaceTreeSource {
     root: PathBuf,
 }
 
 impl WorkspaceTreeSource {
     /// 以工作区根构造。
     #[must_use]
-    pub fn new(root: impl Into<PathBuf>) -> Self {
+    pub(crate) fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 
@@ -143,6 +143,6 @@ mod tests {
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
         let err = tree.entries("/abs").expect_err("绝对路径必须拒绝");
         assert_eq!(err.code, whcode_domain::ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(dir);
+        let _cleanup = std::fs::remove_dir_all(dir);
     }
 }

@@ -94,7 +94,9 @@ pub(crate) fn dispatch_automation_turn(
                     Err(_) => whcode_app::automation::RunOutcome::Failed,
                 }
             })();
-            let _ = done_tx.send((task_id, outcome));
+            {
+                let _value = done_tx.send((task_id, outcome));
+            }
         });
     match worker {
         Ok(handle) => Some(handle),
@@ -325,7 +327,9 @@ pub(crate) fn dispatch_subagent_turn(
                     outcome,
                 }
             })();
-            let _ = done_tx.send(completion);
+            {
+                let _value = done_tx.send(completion);
+            }
         });
     match worker {
         Ok(handle) => Some(handle),

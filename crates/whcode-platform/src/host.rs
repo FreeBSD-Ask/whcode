@@ -346,7 +346,7 @@ mod tests {
                 & 0o777;
             assert_eq!(mode, 0o600, "创建时权限必须已是 0600");
         }
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// 本机名：缺失或非空，且已 trim（不出现首尾空白）。
@@ -387,7 +387,7 @@ mod tests {
             assert_eq!(mode, 0o600, "私钥文件权限必须为 0600");
         }
 
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// 不存在的路径返回可操作错误（不 panic）；两个平台都不伪造成功。
@@ -407,8 +407,8 @@ mod tests {
     #[test]
     fn create_private_dir_is_idempotent() {
         let (_guard, dir) = temp_file("dir");
-        let _ = std::fs::remove_file(&dir);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_file(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         create_private_dir(&dir).expect("创建私有目录");
         create_private_dir(&dir).expect("已存在时收紧");
         #[cfg(unix)]
@@ -421,6 +421,6 @@ mod tests {
                 & 0o777;
             assert_eq!(mode, 0o700, "私有目录权限必须为 0700");
         }
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

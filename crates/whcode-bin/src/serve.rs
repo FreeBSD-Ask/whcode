@@ -120,18 +120,18 @@ const CLOSE_TRY_AGAIN_LATER: u16 = 1013;
 
 /// `serve` 命令参数。
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct ServeCli {
+pub(crate) struct ServeCli {
     /// `--web`：启动 Web 服务。
-    pub web: bool,
+    pub(crate) web: bool,
     /// `--ssh`：SSH 服务（M7 延后，未实现）。
-    pub ssh: bool,
+    pub(crate) ssh: bool,
     /// `--bind host:port`（默认 `whcode_web::bind::DEFAULT_BIND`；仅回环或 RFC1918）。
-    pub bind: Option<String>,
+    pub(crate) bind: Option<String>,
     /// `--token-file PATH`：认证 token 文件（局域网监听必填；token 只从文件读取）。
-    pub token_file: Option<PathBuf>,
+    pub(crate) token_file: Option<PathBuf>,
     /// `--tls <builtin|external|off>`：入站 TLS 档位按次覆盖工作区设置
     /// （ADR-040 决策 3；仅 `--web` 适用，不写回 `settings.json`）。
-    pub tls: Option<String>,
+    pub(crate) tls: Option<String>,
 }
 
 impl ServeCli {
@@ -140,7 +140,7 @@ impl ServeCli {
     /// # Errors
     ///
     /// 未知参数、缺值、`--web` 与 `--ssh` 同时给出或缺一时返回 [`WhError`]。
-    pub fn parse(args: &[String]) -> Result<Self, WhError> {
+    pub(crate) fn parse(args: &[String]) -> Result<Self, WhError> {
         let mut cli = Self::default();
         let mut iter = args.iter();
         while let Some(arg) = iter.next() {
@@ -156,11 +156,11 @@ impl ServeCli {
                 }
                 "--workspace" => {
                     // 值由 `workspace::resolve_workspace` 统一读取；此处仅校验缺值。
-                    let _ = next_value(&mut iter, "--workspace")?;
+                    next_value(&mut iter, "--workspace")?;
                 }
                 // `--config PATH` 由 `load_config` 统一处理；此处跳过其值。
                 "--config" => {
-                    let _ = next_value(&mut iter, "--config")?;
+                    next_value(&mut iter, "--config")?;
                 }
                 other => {
                     return Err(WhError::parse_error(format!(
@@ -200,7 +200,7 @@ fn next_value<'a>(
 }
 
 /// `serve` 命令入口。
-pub fn serve_command(args: &[String]) -> ExitCode {
+pub(crate) fn serve_command(args: &[String]) -> ExitCode {
     let cli = match ServeCli::parse(args) {
         Ok(cli) => cli,
         Err(err) => {

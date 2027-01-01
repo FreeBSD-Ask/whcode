@@ -657,7 +657,7 @@ mod tests {
 
     fn temp_root(_tag: &str) -> std::path::PathBuf {
         let root = whcode_platform::testing::temp_dir_path("whcode-media").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("创建临时根");
         root
     }
@@ -678,7 +678,7 @@ mod tests {
             read_attachment_bytes(&root, &outside, 16),
             Err(AttachmentError::PathOutsideWorkspace)
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -696,7 +696,7 @@ mod tests {
                 .len(),
             5
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -706,6 +706,6 @@ mod tests {
             read_attachment_bytes(&root, Path::new("nope.txt"), 16),
             Err(AttachmentError::ReadFailed)
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 }

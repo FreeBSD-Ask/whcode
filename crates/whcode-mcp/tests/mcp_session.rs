@@ -279,7 +279,7 @@ fn manager_projects_resource_tools_and_instructions() {
         let manager =
             whcode_mcp::McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
                 .expect("连接");
-        let _ = std::fs::remove_file(&trust_store);
+        let _cleanup = std::fs::remove_file(&trust_store);
         manager
     };
     assert!(
@@ -326,7 +326,7 @@ fn manager_projects_resource_tools_and_instructions() {
     assert!(!read.truncated);
 
     drop(manager);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -367,8 +367,8 @@ fn untrusted_workspace_never_spawns_servers() {
     assert_eq!(manager.connect_errors().len(), 1);
 
     drop(manager);
-    let _ = std::fs::remove_file(&trust_store);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_file(&trust_store);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// ADR-145：多服务器握手有界并行——四个各延迟 1000 ms 的服务器应在 3.5 s 内全部完成，
@@ -426,8 +426,8 @@ fn parallel_handshake_is_bounded_and_sorted() {
         "握手耗时 {elapsed:?} 超过并行上界（串行应 >4s）"
     );
     drop(manager);
-    let _ = std::fs::remove_file(&trust_store);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_file(&trust_store);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// ADR-145：跨轮目录缓存被管理器实际采用——预置缓存命中时跳过 tools/list，
@@ -497,6 +497,6 @@ fn manager_uses_shared_catalog_cache_and_version_key() {
         "命中后不调用 tools/list"
     );
     drop(manager);
-    let _ = std::fs::remove_file(&trust_store);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_file(&trust_store);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }

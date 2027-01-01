@@ -27,6 +27,7 @@ use crate::registry::{
 pub const SPAWN_SUBAGENT_TOOL: &str = "spawn_subagent";
 
 /// 模型触发后台子代理的工具（描述符；执行由 turn 循环与 serve 派发承接）。
+#[derive(Debug)]
 pub struct SpawnSubagent;
 
 impl SpawnSubagent {

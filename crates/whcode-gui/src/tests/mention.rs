@@ -28,7 +28,7 @@ fn session_mention_picker_filters_and_inserts_without_model_call() {
         session_mention_candidates(&state, "登"),
         [("重构登录".to_string(), "S-1".to_string())]
     );
-    let _ = update(
+    let _task = update(
         &mut state,
         Message::SessionMentionPick("重构登录".to_string()),
     );

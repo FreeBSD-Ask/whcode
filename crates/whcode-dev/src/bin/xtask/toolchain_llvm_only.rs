@@ -117,7 +117,7 @@ fn is_gnu_build_tool(line: &str) -> bool {
 
 /// 返回 `(行号, 行文本)` 形式的违规位置（行号从 1 开始）。
 #[must_use]
-pub fn scan_config_text(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn scan_config_text(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .filter(|(_, line)| is_msvc_target_config(line))
@@ -127,7 +127,7 @@ pub fn scan_config_text(text: &str) -> Vec<(usize, String)> {
 
 /// 返回 `(行号, 行文本)` 形式的工具链违规位置（行号从 1 开始）。
 #[must_use]
-pub fn scan_toolchain_text(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn scan_toolchain_text(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .filter(|(_, line)| is_msvc_toolchain_reference(line))
@@ -137,7 +137,7 @@ pub fn scan_toolchain_text(text: &str) -> Vec<(usize, String)> {
 
 /// 返回 `(行号, 行文本)` 形式的 GNU 构建工具违规位置（行号从 1 开始）。
 #[must_use]
-pub fn scan_gnu_text(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn scan_gnu_text(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .filter(|(_, line)| is_gnu_build_tool(line))
@@ -166,7 +166,7 @@ fn workflow_paths(root: &Path) -> Result<Vec<std::path::PathBuf>, String> {
 /// # Errors
 ///
 /// `.cargo/config.toml` 或工作流目录不可读或文件读取失败时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_toolchain_llvm_only(root: &Path) -> Result<i32, String> {
+pub(crate) fn gate_toolchain_llvm_only(root: &Path) -> Result<i32, String> {
     let mut code = 0;
 
     // 1. .cargo/config.toml 不得配置 msvc 目标。

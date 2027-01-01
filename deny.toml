@@ -25,17 +25,304 @@ yanked = "deny"
 # 复审触发：iced 或 cryoglyph 发布支持 lru>=0.18.2 的版本（或启用 wgpu 特性）时立即复核。
 # 评估与长期策略见 ADR-148。
 ignore = []
+# 忽略项治理（ADR-149 §2.4）：未命中的忽略项、过期的忽略项与已有补丁可用的忽略项均阻断。
+unused-ignored-advisory = "deny"
+ignore-expiry = "P90D"
+patched = "deny"
+# unmaintained／unsound 保持默认的 workspace 级别（ADR-148 的依赖替代评估继续生效）。
 
 [bans]
-multiple-versions = "allow"
+multiple-versions = "warn"
 wildcards = "deny"
 # 内部 crate 以 path 依赖、publish = false，按 Cargo 语义不需要版本号；
 # 该开关只放行“纯 path、无 registry 版本”的依赖，不放松对 registry 通配符的禁止。
 allow-wildcard-paths = true
 deny = []
 
+# 构建期载荷扫描（ADR-149 §2.4）：白名单仅列允许携带构建脚本的 crate；
+# 可执行文件、解释型脚本与归档（含传递依赖与 workspace）一律扫描。
+# allow-build-scripts 为当前解析图内带 build.rs 的 crate 快照（按名称，不含版本）；
+# 依赖升级或新增构建脚本时门禁失败，须评审后更新本清单。
+# 注意：cargo-deny 的 build 扫描覆盖包内全部文件（含测试脚本、文档脚本与前端资产），
+# 下文的 bypass 只放行经核对的上游非构建期脚本/测试载荷，不放行任何 build.rs 自身。
+[bans.build]
+allow-build-scripts = [
+    "ahash",
+    "android-activity",
+    "async-io",
+    "aws-lc-rs",
+    "aws-lc-sys",
+    "cpufeatures",
+    "crc32fast",
+    "crossbeam-utils",
+    "crunchy",
+    "curve25519-dalek",
+    "encoding_rs",
+    "filetime",
+    "getrandom",
+    "httparse",
+    "iana-time-zone-haiku",
+    "jni",
+    "jni-macros",
+    "jni-sys",
+    "libc",
+    "libduckdb-sys",
+    "libm",
+    "memoffset",
+    "nix",
+    "ntapi",
+    "num-traits",
+    "objc-sys",
+    "objc2",
+    "oid-registry",
+    "orbclient",
+    "parking_lot_core",
+    "proc-macro2",
+    "quote",
+    "ring",
+    "rustix",
+    "rustls",
+    "rustversion",
+    "serde",
+    "serde_core",
+    "serde_json",
+    "signal-hook",
+    "slotmap",
+    "smithay-client-toolkit",
+    "thiserror",
+    "tiny-keccak",
+    "tiny-xlib",
+    "wasm-bindgen",
+    "wasm-bindgen-shared",
+    "wayland-backend",
+    "wayland-client",
+    "wayland-sys",
+    "whcode-bin",
+    "whcode-store",
+    "winapi",
+    "winapi-i686-pc-windows-gnu",
+    "winapi-x86_64-pc-windows-gnu",
+    "windows_aarch64_gnullvm",
+    "windows_aarch64_msvc",
+    "windows_i686_gnu",
+    "windows_i686_gnullvm",
+    "windows_i686_msvc",
+    "windows_x86_64_gnu",
+    "windows_x86_64_gnullvm",
+    "windows_x86_64_msvc",
+    "winit",
+    "x11-dl",
+    "zerocopy",
+    "zmij",
+]
+executables = "deny"
+interpreted = "deny"
+enable-builtin-globs = true
+include-dependencies = true
+include-workspace = true
+include-archives = true
+
+# 上游包内测试/文档/代码生成脚本：非构建期执行，按路径 glob 放行（ADR-149 §2.4）。
+[[bans.build.bypass]]
+crate = "apple-native-keyring-store"
+allow-globs = ["tests/*.sh"]
+
+[[bans.build.bypass]]
+crate = "android-activity"
+allow-globs = ["android-games-sdk/*.sh"]
+
+[[bans.build.bypass]]
+crate = "aws-lc-rs"
+allow-globs = ["scripts/*.sh", "util/*.rs"]
+
+[[bans.build.bypass]]
+crate = "aws-lc-sys"
+allow-globs = ["aws-lc/**", "builder/**"]
+
+[[bans.build.bypass]]
+crate = "brotli-decompressor"
+allow-globs = ["src/bin/ipsum_gen.py"]
+
+[[bans.build.bypass]]
+crate = "cosmic-text"
+allow-globs = ["*.sh"]
+
+[[bans.build.bypass]]
+crate = "curve25519-dalek"
+allow-globs = ["tests/*.sh"]
+
+[[bans.build.bypass]]
+crate = "darling"
+allow-globs = ["compiletests.sh"]
+
+[[bans.build.bypass]]
+crate = "enum_dispatch"
+allow-globs = ["tests/build-no_std.sh"]
+
+[[bans.build.bypass]]
+crate = "fontconfig-parser"
+allow-globs = ["gen.sh", "test-conf/generate_json.sh"]
+
+[[bans.build.bypass]]
+crate = "glam"
+allow-globs = ["build_*.sh"]
+
+[[bans.build.bypass]]
+crate = "harfrust"
+allow-globs = ["scripts/*.py", "src/hb/*.rl"]
+
+[[bans.build.bypass]]
+crate = "iced"
+allow-globs = ["docs/release_summary.py"]
+
+[[bans.build.bypass]]
+crate = "js-sys"
+allow-globs = ["src/futures/task/worker.js"]
+
+[[bans.build.bypass]]
+crate = "keyring"
+allow-globs = ["examples/leak-test/*.bash"]
+
+[[bans.build.bypass]]
+crate = "kurbo"
+allow-globs = ["*.py"]
+
+[[bans.build.bypass]]
+crate = "libloading"
+allow = [
+    { path = "tests/nagisa32.dll", checksum = "5c69b2bd9c8a6ad04165c221075fc9fade1dd66ca697399ace528a5a62328e36" },
+    { path = "tests/nagisa64.dll", checksum = "e20b95e3036f3289421abd100760874d4f455afd33c3b5b64fec56b191f7d477" },
+]
+
+[[bans.build.bypass]]
+crate = "ndk-sys"
+allow-globs = ["generate_bindings.sh"]
+
+[[bans.build.bypass]]
+crate = "pkcs5"
+allow-globs = ["tests/examples/re-gen.sh"]
+
+[[bans.build.bypass]]
+crate = "read-fonts"
+allow-globs = ["scripts/*.py"]
+
+[[bans.build.bypass]]
+crate = "ring"
+allow-globs = ["crypto/**"]
+
+[[bans.build.bypass]]
+crate = "redox_syscall"
+allow-globs = ["src/scheme/generate.sh"]
+
+[[bans.build.bypass]]
+crate = "roxmltree"
+allow-globs = ["testing-tools/*.py"]
+
+[[bans.build.bypass]]
+crate = "signal-hook"
+allow-globs = ["ci-check.sh"]
+
+[[bans.build.bypass]]
+crate = "skrifa"
+allow-globs = ["scripts/*.py"]
+
+[[bans.build.bypass]]
+crate = "ssh-key"
+allow-globs = ["tests/examples/generate.sh"]
+
+[[bans.build.bypass]]
+crate = "winit"
+allow-globs = ["src/platform_impl/web/**"]
+
+# 官方 Windows 导入库与 MSVC/GNU/gnullvm 兼容层：仅 lib/ 下预编译导入库，
+# 随 windows_* / winapi-* 官方 crate 发布，按 glob 放行（ADR-149 §2.4）。
+[[bans.build.bypass]]
+crate = "winapi-i686-pc-windows-gnu"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "winapi-x86_64-pc-windows-gnu"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_aarch64_gnullvm"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_aarch64_msvc"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_i686_gnu"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_i686_gnullvm"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_i686_msvc"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_x86_64_gnu"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_x86_64_gnullvm"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "windows_x86_64_msvc"
+allow-globs = ["lib/*"]
+
+[[bans.build.bypass]]
+crate = "zerocopy"
+allow-globs = ["*.sh", "*.bat", "ci/**"]
+
+[[bans.build.bypass]]
+crate = "tracing"
+allow-globs = ["test-macros/bin/macro-results.sh"]
+
+[[bans.build.bypass]]
+crate = "unicode-normalization"
+allow-globs = ["scripts/unicode.py"]
+
+[[bans.build.bypass]]
+crate = "unicode-script"
+allow-globs = ["scripts/unicode.py"]
+
+[[bans.build.bypass]]
+crate = "untrusted"
+allow-globs = ["mk/*"]
+
+[[bans.build.bypass]]
+crate = "walkdir"
+allow-globs = ["compare/walk.py"]
+
+[[bans.build.bypass]]
+crate = "wasm-bindgen-macro"
+allow-globs = ["src/worker.js"]
+
+[[bans.build.bypass]]
+crate = "wayland-protocols-wlr"
+allow-globs = ["wlr-protocols/check.sh"]
+
+[[bans.build.bypass]]
+crate = "whcode-web"
+allow-globs = ["frontend/*.js"]
+
+[[bans.build.bypass]]
+crate = "xkbcommon-dl"
+allow-globs = ["update-docs.sh"]
+
 [licenses]
 # 宽松许可白名单（含本项目自身的 BSD-2-Clause）。
+# ADR-149 §2.4：dev 依赖纳入检查；未使用的 allow 项与例外、低于 95% 置信度的匹配均阻断。
+include-dev = true
+unused-allowed-license = "deny"
+unused-license-exception = "deny"
+confidence-threshold = 0.95
 allow = [
     "0BSD",
     "Apache-2.0",
@@ -66,5 +353,7 @@ allow = ["LGPL-2.1-or-later"]
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# git 依赖只允许精确 rev（当前 allow-git = []，无即时依赖；ADR-149 §2.4）。
+required-git-spec = "rev"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = []

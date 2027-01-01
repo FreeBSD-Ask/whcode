@@ -670,7 +670,7 @@ mod tests {
         let mut child = command.spawn().expect("配置进程组后启动");
         let pid = child.id();
         terminate_tree(pid).expect("首次终止必须成功");
-        let _ = child.wait();
+        let _waited = child.wait();
         assert!(
             wait_until_gone(pid, std::time::Duration::from_secs(10)),
             "首次终止后不得残留"
@@ -711,7 +711,7 @@ mod tests {
             "子进程 {pid} 启动后必须存在（阳性对照）"
         );
         terminate_tree(pid).expect("终止子进程树/组");
-        let _ = child.wait();
+        let _waited = child.wait();
         assert!(
             wait_until_gone(pid, std::time::Duration::from_secs(10)),
             "父进程 {pid} 终止后不应存在（残留）"
@@ -746,7 +746,7 @@ mod tests {
             "阳性对照失败：孙进程 {grandchild} 必须存在"
         );
         terminate_tree(group).expect("终止进程组");
-        let _ = child.wait();
+        let _waited = child.wait();
         assert!(
             wait_until_gone(group, std::time::Duration::from_secs(10)),
             "进程组组长 {group} 终止后不应存在（残留）"
@@ -858,8 +858,8 @@ mod tests {
             process_exists(pid).expect("查询子进程"),
             "子进程 {pid} 应存在"
         );
-        let _ = child.kill();
-        let _ = child.wait();
+        let _killed = child.kill();
+        let _waited = child.wait();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         let mut gone = false;
         while std::time::Instant::now() < deadline {

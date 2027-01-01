@@ -678,6 +678,7 @@ fn prepare_file(workspace: &Path, file: &FilePatch) -> Result<PreparedFile, WhEr
 /// 全有或全无覆盖**应用判定**：全部文件在内存中应用成功后依次 [`fs::write`]；若写盘
 /// 中途发生 IO 失败，此前的文件已经写入（跨文件原子写不在 std 能力内，错误信息显式
 /// 说明这一点，不冒充原子）。v1 不新建/删除文件、不改变文件权限、不处理二进制。
+#[derive(Debug)]
 pub struct ApplyPatch;
 
 impl Tool for ApplyPatch {
@@ -768,7 +769,7 @@ mod tests {
         assert_eq!(output.content, "applied 1 file(s): src/a.txt (+1 -1)");
         assert!(!output.truncated);
         assert_eq!(output.value, None, "写工具沿用纯文本输出");
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -799,7 +800,7 @@ mod tests {
             output.content,
             "applied 2 file(s): src/a.txt (+2 -1), src/b.txt (+1 -1)"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     /// 全有或全无：第二个文件上下文不匹配时，第一个文件也不得落盘。
@@ -829,7 +830,7 @@ mod tests {
             fs::read_to_string(ws.join("src/b.txt")).expect("读 b"),
             "beta\n"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -862,7 +863,7 @@ mod tests {
         )
         .expect_err("逃逸必须拒绝");
         assert_eq!(err.code, ErrorCode::ParseError, "{err}");
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -902,7 +903,7 @@ mod tests {
         let err = run(&ws, &oversized).expect_err("超限必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
         assert!(err.message.contains("上限"), "{err}");
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -918,7 +919,7 @@ mod tests {
             fs::read_to_string(ws.join("crlf.txt")).expect("读回"),
             "one\r\nTWO\r\nextra\r\nthree\r\n"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     /// 允许 hunk 前文已有改动造成行号漂移（±MAX_HUNK_DRIFT 内成功，超出即拒绝）。
@@ -954,7 +955,7 @@ mod tests {
             original,
             "拒绝时不得写入"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -1066,7 +1067,7 @@ mod tests {
             fs::read_to_string(ws.join("src/a.txt")).expect("读回"),
             "a\nx\nb\n"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     /// 原文件末行无换行符：其后追加内容必须补终止符，不能把两行粘成一行。
@@ -1083,7 +1084,7 @@ mod tests {
             fs::read_to_string(ws.join("src/a.txt")).expect("读回"),
             "a\nb\nc\n"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     /// 目标文件不存在：v1 不新建文件，必须显式失败且不产生新文件。
@@ -1097,6 +1098,6 @@ mod tests {
         .expect_err("不存在必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState, "{err}");
         assert!(!ws.join("src/new.txt").exists(), "拒绝时不得创建文件");
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 }

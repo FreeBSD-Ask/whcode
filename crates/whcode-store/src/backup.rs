@@ -145,13 +145,13 @@ pub fn backup_database(
     let copied = match copy_with_sha256(db_path, &partial) {
         Ok(copied) => copied,
         Err(err) => {
-            let _ = fs::remove_file(&partial);
+            let _cleanup = fs::remove_file(&partial);
             return Err(err);
         }
     };
     let (bytes, sha256) = copied;
     if bytes != metadata.len() {
-        let _ = fs::remove_file(&partial);
+        let _cleanup = fs::remove_file(&partial);
         return Err(WhError::new(
             ErrorCode::IoError,
             format!(
@@ -161,7 +161,7 @@ pub fn backup_database(
         ));
     }
     if let Err(err) = fs::rename(&partial, &destination) {
-        let _ = fs::remove_file(&partial);
+        let _cleanup = fs::remove_file(&partial);
         return Err(backup_err("提交备份文件", err));
     }
     prune_backups(backup_dir, MAX_BACKUPS)?;

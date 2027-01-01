@@ -1898,7 +1898,7 @@ fn atomic_write_inner(path: &Path, bytes: &[u8], private: bool) -> Result<(), Wh
         {
             // 删除陈旧临时文件后用 `create_new` 新建：预置同名符号链接会直接失败，
             // 不会把写入重定向到工作区外（2026-12-20 安全审计）。
-            let _ = std::fs::remove_file(&temp);
+            let _cleanup = std::fs::remove_file(&temp);
             let mut file = if private {
                 whcode_platform::create_private_file_new(&temp)?
             } else {
@@ -1931,7 +1931,7 @@ fn atomic_write_inner(path: &Path, bytes: &[u8], private: bool) -> Result<(), Wh
         })
     })();
     if result.is_err() {
-        let _ = std::fs::remove_file(&temp);
+        let _cleanup = std::fs::remove_file(&temp);
     }
     result
 }
@@ -2247,7 +2247,7 @@ mod tests {
                 panic!("测试工作区路径不得包含 ..");
             }
             let root = std::path::PathBuf::from(root_str);
-            let _ = std::fs::remove_dir_all(&root);
+            let _cleanup = std::fs::remove_dir_all(&root);
             std::fs::create_dir_all(&root).expect("创建测试工作区");
             Self { root }
         }
@@ -2259,7 +2259,7 @@ mod tests {
 
     impl Drop for TempWorkspace {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.root);
+            let _cleanup = std::fs::remove_dir_all(&self.root);
         }
     }
 

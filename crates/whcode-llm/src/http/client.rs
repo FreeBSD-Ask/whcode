@@ -1317,9 +1317,15 @@ mod tests {
                 while !flag.load(Ordering::Relaxed) && Instant::now() < deadline {
                     match listener.accept() {
                         Ok((mut stream, _peer)) => {
-                            let _ = stream.set_nonblocking(false);
-                            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-                            let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+                            {
+                                let _value = stream.set_nonblocking(false);
+                            }
+                            {
+                                let _value = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                            }
+                            {
+                                let _value = stream.set_write_timeout(Some(Duration::from_secs(5)));
+                            }
                             if let Some(raw) = read_request(&mut stream) {
                                 seen.lock()
                                     .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -1328,7 +1334,9 @@ mod tests {
                             let reply = replies.get(index).or_else(|| replies.last());
                             index = index.saturating_add(1);
                             if let Some(reply) = reply {
-                                let _ = write_reply(&mut stream, reply);
+                                {
+                                    let _value = write_reply(&mut stream, reply);
+                                }
                             }
                         }
                         Err(err) if err.kind() == ErrorKind::WouldBlock => {
@@ -1362,7 +1370,9 @@ mod tests {
         fn drop(&mut self) {
             self.stop.store(true, Ordering::Relaxed);
             if let Some(handle) = self.handle.take() {
-                let _ = handle.join();
+                {
+                    let _value = handle.join();
+                }
             }
         }
     }
@@ -1577,7 +1587,7 @@ mod tests {
             "鉴权头必须真正发出：{}",
             seen[0]
         );
-        let _ = std::fs::remove_file(path);
+        let _cleanup = std::fs::remove_file(path);
     }
 
     #[test]
@@ -1604,7 +1614,7 @@ mod tests {
             "查询参数必须进入请求目标：{}",
             seen[0]
         );
-        let _ = std::fs::remove_file(path);
+        let _cleanup = std::fs::remove_file(path);
     }
 
     #[test]
@@ -1873,7 +1883,7 @@ mod tests {
     fn transport_snapshot_reports_bounded_bytes_and_rtt() {
         let server = StubServer::start(vec![Reply::sse(OPENAI_SSE)]);
         let client = HttpClient::new(profile(&server.base_url())).expect("构造客户端");
-        let _ = chunks(
+        let _value = chunks(
             client
                 .execute(&request(), &CancelToken::default())
                 .expect("发起请求"),
@@ -1955,7 +1965,7 @@ mod tests {
 
         let mut selected = request();
         selected.model = "m-alt".to_string();
-        let _ = chunks(
+        let _value = chunks(
             client
                 .execute(&selected, &CancelToken::default())
                 .expect("发起请求"),
@@ -1992,7 +2002,7 @@ mod tests {
 
         let mut selected = request();
         selected.model = "m-alt".to_string();
-        let _ = chunks(
+        let _value = chunks(
             client
                 .execute(&selected, &CancelToken::default())
                 .expect("发起请求"),
@@ -2101,7 +2111,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("Authorization"), "{err}");
         assert!(!err.message.contains("fake-secret-value"), "{err}");
-        let _ = std::fs::remove_file(path);
+        let _cleanup = std::fs::remove_file(path);
     }
 
     #[test]

@@ -8,7 +8,7 @@
 //! （`rustup component add llvm-tools --toolchain 1.101.0-x86_64-pc-windows-gnullvm`
 //! 实测已装，2026-12-27 复核），因此本机复跑无需切换工具链；真正会失败的是**链接器**缺失——
 //! gnullvm 的链接器是 `x86_64-w64-mingw32-clang`（llvm-mingw），不在 PATH 时 rustc 报
-//! `linker \`x86_64-w64-mingw32-clang\` not found`。复跑前先执行
+//! ``linker `x86_64-w64-mingw32-clang` not found``。复跑前先执行
 //! `cargo run --locked -p whcode-dev --bin whcode-xtask -- setup-windows-llvm --print-env`
 //! 并导出其 `PATH`。CI 的 coverage-pilot job 自带工具链，不受此限。
 
@@ -181,7 +181,7 @@ fn write_json(path: &Path, totals: &BTreeMap<&'static str, (u64, u64)>) -> Resul
     std::fs::write(path, text).map_err(|err| format!("写入覆盖率 JSON 失败：{err}"))
 }
 
-pub fn gate_coverage(root: &Path, json_out: Option<&str>) -> Result<i32, String> {
+pub(crate) fn gate_coverage(root: &Path, json_out: Option<&str>) -> Result<i32, String> {
     let stdout = run_cov(root)?;
     let report = extract_json(&stdout)?;
     let totals = summarize(&report);

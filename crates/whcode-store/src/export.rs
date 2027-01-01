@@ -1090,7 +1090,7 @@ mod tests {
             .expect("审计行");
         assert_eq!(audit_rows, 1, "导出必须写 data_export 审计");
 
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -1178,7 +1178,7 @@ mod tests {
             .expect("子会话消息");
         assert_eq!(messages, 1, "边界轮尾随消息随导出往返");
 
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -1196,7 +1196,7 @@ mod tests {
             err.to_string().contains("V-106"),
             "错误须援引幂等语义：{err}"
         );
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -1228,7 +1228,7 @@ mod tests {
         let err = import_workspace(&mut target, &path, None)
             .expect_err("导出 schema 版本高于目标必须拒绝");
         assert!(err.to_string().contains("不兼容"));
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -1251,8 +1251,10 @@ mod tests {
         assert!(err.to_string().contains("哈希不符"));
 
         // 未提供预期哈希时文件可被解析——分块校验和仍会拦截内容漂移；本例已演示。
-        let _ = report;
-        let _ = std::fs::remove_file(&path);
+        {
+            let _value = report;
+        }
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -1275,8 +1277,8 @@ mod tests {
             );
         }
         assert_eq!(tables.len(), EXPORT_TABLES.len());
-        let _ = std::fs::remove_file(&path);
-        let _ = std::fs::remove_file(&path2);
+        let _cleanup = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path2);
     }
 
     #[test]
@@ -1288,7 +1290,7 @@ mod tests {
         let mut raw = Connection::open_in_memory().expect("内存库");
         let err = import_workspace(&mut raw, &path, None).expect_err("未迁移目标必须拒绝");
         assert!(err.to_string().contains("尚未迁移"));
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// 恢复的空库前置：三表任一有行即非空；未迁移库视为空（迁移错误由导入给出）。

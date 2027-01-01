@@ -427,7 +427,7 @@ mod tests {
         .expect_err("超限载荷必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("超过上限"), "{}", err.message);
-        let _ = std::fs::remove_file(&payload);
+        let _cleanup = std::fs::remove_file(&payload);
     }
 
     /// T395：install 哈希比对先于登记（FR-703）；哈希不一致拒绝。
@@ -478,7 +478,7 @@ mod tests {
         )
         .expect_err("js 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_file(&payload);
+        let _cleanup = std::fs::remove_file(&payload);
     }
 
     /// T395：无 RuntimeManage 能力同码拒绝；表为空时全部读为关闭（正确的空）。

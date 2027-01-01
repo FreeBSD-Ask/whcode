@@ -228,7 +228,7 @@ mod tests {
 
     impl Drop for TempWorkspace {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.path);
+            let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 

@@ -587,7 +587,7 @@ fn self_test() -> i32 {
 /// # Errors
 ///
 /// 参数非法或基线写盘失败时返回错误文本。
-pub fn gate_pr_bench_gate(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_pr_bench_gate(root: &Path, args: &[String]) -> Result<i32, String> {
     let options = match parse_options(root, args) {
         Ok(options) => options,
         Err(message) => {

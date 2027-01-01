@@ -91,6 +91,7 @@ pub fn manifest_entry(server: &str, tool: &McpTool) -> Option<Value> {
 }
 
 /// 已连接服务器（会话 + 工具集 + 调用参数快照）。
+#[derive(Debug)]
 pub struct ConnectedServer {
     /// stdio 会话。
     pub session: McpSession,
@@ -122,7 +123,7 @@ pub struct McpManifest {
 }
 
 /// 连接选项：取消令牌、跨轮目录缓存与 OAuth 令牌存储（ADR-145）。
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct McpConnectOptions {
     /// turn 取消令牌（透传到每个服务器握手）。
     pub cancel: Option<CancelFlag>,
@@ -133,7 +134,7 @@ pub struct McpConnectOptions {
 }
 
 /// per-turn MCP 连接管理器（`Drop` 级联回收全部会话）。
-#[derive(Default)]
+#[derive(Default, Debug)]
 pub struct McpManager {
     servers: BTreeMap<String, ConnectedServer>,
     connect_errors: Vec<(String, String)>,
@@ -740,10 +741,10 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::create_dir_all(&dir);
+        let _created = std::fs::create_dir_all(&dir);
         let manager = McpManager::connect_workspace(Some(&dir)).expect("无配置");
         assert!(manager.is_empty(), "无 .whcode/mcp.json=功能关闭");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -774,8 +775,8 @@ mod tests {
         assert_eq!(errors.len(), 1, "失败逐服务器记录");
         assert_eq!(errors[0].0, "dead");
         assert!(!errors[0].1.is_empty(), "失败原因可定位");
-        let _ = std::fs::remove_file(&trust_store);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_file(&trust_store);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 安全边界（2026-11-28）：未登记信任的工作区配置不启动任何命令，
@@ -784,7 +785,7 @@ mod tests {
     fn untrusted_workspace_mcp_config_is_not_executed() {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-mcp-untrusted").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");
         std::fs::write(
@@ -809,7 +810,7 @@ mod tests {
             "告示应给出信任命令：{}",
             errors[0].1
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-826：多服务器握手并行且失败隔离——两个失败服务器都必须进入 `connect_errors`，
@@ -817,7 +818,7 @@ mod tests {
     #[test]
     fn parallel_handshake_records_every_failure() {
         let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-par").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");
         std::fs::write(
@@ -831,7 +832,7 @@ mod tests {
         let trust_store =
             whcode_platform::testing::temp_file_path("whcode-mcp-par-store-", ".json")
                 .expect("创建临时路径");
-        let _ = std::fs::remove_file(&trust_store);
+        let _cleanup = std::fs::remove_file(&trust_store);
         crate::trust::trust_in(&trust_store, &dir).expect("登记信任");
         let manager = McpManager::connect_workspace_with_store(Some(&dir), Some(&trust_store))
             .expect("配置合法");
@@ -840,8 +841,8 @@ mod tests {
         assert_eq!(errors.len(), 2, "每个失败服务器都必须记录");
         let names: Vec<&str> = errors.iter().map(|(name, _)| name.as_str()).collect();
         assert!(names.contains(&"dead-a") && names.contains(&"dead-b"));
-        let _ = std::fs::remove_file(&trust_store);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_file(&trust_store);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 安全边界：未信任时先判信任，损坏配置不得进入解析（否则会以解析错误中止整轮）。
@@ -849,7 +850,7 @@ mod tests {
     fn untrusted_workspace_config_is_not_parsed() {
         let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-untrusted-bad")
             .expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let cfg_dir = dir.join(".whcode");
         std::fs::create_dir_all(&cfg_dir).expect("建目录");
         std::fs::write(cfg_dir.join("mcp.json"), b"{ not json").expect("写坏配置");
@@ -864,7 +865,7 @@ mod tests {
             "应返回未信任告示而非解析错误：{}",
             errors[0].1
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
     /// ADR-097：会话失效的服务器，其工具不再进入清单；`broken_servers()` 报出。
     #[test]

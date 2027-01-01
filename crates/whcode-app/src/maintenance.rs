@@ -322,7 +322,7 @@ mod tests {
         assert_eq!(report.inserted.get("events"), Some(&3));
         assert_eq!(count(&target, "sessions"), 1);
         assert_eq!(count(&target, "events"), 3);
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// 非空库即使 confirm=true 也必须拒绝，且零写入。
@@ -348,7 +348,7 @@ mod tests {
         );
         assert_eq!(count(&target, "sessions"), 1, "预置会话必须保留");
         assert_eq!(count(&target, "events"), 0, "拒绝后不得写入");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// confirm=false 一律拒绝（恢复无预览）；能力不足拒绝；两者均零写入。
@@ -376,7 +376,7 @@ mod tests {
             .expect_err("缺能力必须拒绝");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
         assert_eq!(count(&target, "sessions"), 0, "拒绝后不得写入");
-        let _ = std::fs::remove_file(&path);
+        let _cleanup = std::fs::remove_file(&path);
     }
 
     /// 坏文件与缺失文件按 import 实际行为拒绝：损坏 JSON 为 parse_error，
@@ -399,6 +399,6 @@ mod tests {
             .expect_err("缺失文件必须拒绝");
         assert_eq!(err.code, ErrorCode::IoError);
         assert_eq!(count(&target, "sessions"), 0, "读取失败不得写入");
-        let _ = std::fs::remove_file(&bad);
+        let _cleanup = std::fs::remove_file(&bad);
     }
 }

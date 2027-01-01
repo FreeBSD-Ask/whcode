@@ -29,9 +29,15 @@ impl Fixture {
             while !stop_thread.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
-                        let _ = stream.set_nonblocking(false);
-                        let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                        let _ = handle_request(&mut stream, addr);
+                        {
+                            let _value = stream.set_nonblocking(false);
+                        }
+                        {
+                            let _value = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                        }
+                        {
+                            let _value = handle_request(&mut stream, addr);
+                        }
                     }
                     Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(Duration::from_millis(10));
@@ -60,7 +66,9 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
+            {
+                let _value = handle.join();
+            }
         }
     }
 }
@@ -362,8 +370,8 @@ fn authorization_code_flow_stores_token_and_manager_connects() {
         .collect();
     assert!(names.contains(&"mcp__remote__oauth_tool"), "{names:?}");
     drop(manager);
-    let _ = std::fs::remove_file(&trust_store);
-    let _ = std::fs::remove_dir_all(&root);
+    let _cleanup = std::fs::remove_file(&trust_store);
+    let _cleanup = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -396,6 +404,6 @@ fn client_credentials_token_is_fetched_and_stored() {
     assert!(!format!("{:?}", server.oauth).contains("\"sec\""));
     let loaded = store.load(&server).expect("读取").expect("已保存");
     assert_eq!(loaded.access_token, "fixture-access");
-    let _ = std::fs::remove_file(&trust_store);
-    let _ = std::fs::remove_dir_all(&root);
+    let _cleanup = std::fs::remove_file(&trust_store);
+    let _cleanup = std::fs::remove_dir_all(&root);
 }

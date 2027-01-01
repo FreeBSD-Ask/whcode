@@ -77,6 +77,16 @@ pub struct FontEnv<'a> {
     pub terminal_settings: Vec<PathBuf>,
 }
 
+impl std::fmt::Debug for FontEnv<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FontEnv")
+            .field("registry", &"<dyn FontRegistry>")
+            .field("user_fonts_dir", &self.user_fonts_dir)
+            .field("terminal_settings", &self.terminal_settings)
+            .finish()
+    }
+}
+
 /// 单字体安装状态。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FontStatus {
@@ -547,7 +557,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = PathBuf::from(dir_str);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建临时目录");
         dir
     }
@@ -604,8 +614,8 @@ mod tests {
         assert!(flat_paths[0].starts_with(&flat));
         let (_, repo_paths) = resolve_sources(std::slice::from_ref(&repo)).expect("仓库布局");
         assert!(repo_paths[0].starts_with(repo.join("source").join("inter")));
-        let _ = std::fs::remove_dir_all(&flat);
-        let _ = std::fs::remove_dir_all(&repo);
+        let _cleanup = std::fs::remove_dir_all(&flat);
+        let _cleanup = std::fs::remove_dir_all(&repo);
     }
 
     #[test]
@@ -623,7 +633,7 @@ mod tests {
             "指引上游记录：{}",
             err.message
         );
-        let _ = std::fs::remove_dir_all(&empty);
+        let _cleanup = std::fs::remove_dir_all(&empty);
     }
 
     #[test]
@@ -639,8 +649,8 @@ mod tests {
         assert!(!env.user_fonts_dir.exists(), "dry-run 不建目录");
         assert!(registry.0.lock_or_recover().is_empty());
         assert_eq!(report.terminal_hint.len(), 2);
-        let _ = std::fs::remove_dir_all(&source);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&source);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -655,8 +665,8 @@ mod tests {
         let status = status(&env);
         assert!(status.fonts.iter().all(|font| font.complete));
         assert_eq!(status.terminal.settings_file, None, "无终端配置不视为错误");
-        let _ = std::fs::remove_dir_all(&source);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&source);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -670,8 +680,8 @@ mod tests {
         assert!(report.removed.iter().all(|item| item.unregistered));
         assert!(report.removed.iter().all(|item| item.file_deleted));
         assert!(status(&env).fonts.iter().all(|font| !font.complete));
-        let _ = std::fs::remove_dir_all(&source);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&source);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -682,7 +692,7 @@ mod tests {
         let report = uninstall(&env, false).expect("未安装时卸载为空操作");
         assert!(report.removed.iter().all(|item| !item.unregistered));
         assert!(report.removed.iter().all(|item| !item.file_deleted));
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -697,7 +707,7 @@ mod tests {
         assert!(report.removed[0].file_error.is_some());
         assert!(!report.removed[0].file_deleted);
         assert!(report.removed[1].file_deleted || !report.removed[1].unregistered);
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -742,7 +752,7 @@ mod tests {
             assert_eq!(report.terminal.builtin_in_use, expect_builtin);
             assert_eq!(report.terminal.note, None);
         }
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -762,7 +772,7 @@ mod tests {
             Some(broken.to_string_lossy().as_ref())
         );
         assert!(report.terminal.note.is_some(), "解析失败要有说明");
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -21,7 +21,7 @@ const REGISTERED: &[(&str, &str)] = &[];
 ///
 /// 处理 `run:` 前缀、引号与缩进块；注释行直接放过。
 #[must_use]
-pub fn executes_python(line: &str) -> bool {
+pub(crate) fn executes_python(line: &str) -> bool {
     let stripped = line.trim();
     if stripped.is_empty() || stripped.starts_with('#') || stripped.starts_with("//") {
         return false;
@@ -40,7 +40,7 @@ pub fn executes_python(line: &str) -> bool {
 
 /// 返回 `(行号, 行文本)` 形式的 Python 执行位置（行号从 1 开始）。
 #[must_use]
-pub fn scan_text(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn scan_text(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .filter(|(_, line)| executes_python(line))
@@ -53,7 +53,7 @@ pub fn scan_text(text: &str) -> Vec<(usize, String)> {
 /// 识别 `pkg`／`pkgin`／`pkg_add`／`apt-get`／`apk` 等安装命令中的 `python`／`python3`／
 /// `python3.x` 包；注释行放过。与 [`executes_python`] 分开，避免把“安装包名”误判成执行。
 #[must_use]
-pub fn installs_python(line: &str) -> bool {
+pub(crate) fn installs_python(line: &str) -> bool {
     let stripped = line.trim();
     if stripped.is_empty() || stripped.starts_with('#') || stripped.starts_with("//") {
         return false;
@@ -109,7 +109,7 @@ pub fn installs_python(line: &str) -> bool {
 
 /// 返回 `(行号, 行文本)` 形式的 Python 安装位置（行号从 1 开始）。
 #[must_use]
-pub fn scan_installs(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn scan_installs(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .filter(|(_, line)| installs_python(line))
@@ -134,7 +134,7 @@ fn workflow_paths(root: &Path) -> Result<Vec<std::path::PathBuf>, String> {
 /// # Errors
 ///
 /// 工作流目录不可读或文件读取失败时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
+pub(crate) fn gate_toolchain_no_python(root: &Path) -> Result<i32, String> {
     let mut hits: Vec<(String, Vec<(usize, String)>)> = Vec::new();
     let mut stale: Vec<&str> = Vec::new();
     let mut install_hits: Vec<(String, Vec<(usize, String)>)> = Vec::new();

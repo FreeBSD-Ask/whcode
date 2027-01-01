@@ -18,15 +18,15 @@ use whcode_domain::MAX_CLIENT_ID_LEN;
 use whcode_domain::WhError;
 
 /// 身份文件名（用户级配置目录下）。
-pub const CLIENT_ID_FILE: &str = "input-client-id";
+pub(crate) const CLIENT_ID_FILE: &str = "input-client-id";
 
 /// 读取上限：合法值最大 [`MAX_CLIENT_ID_LEN`]，再留少量余量容忍行尾空白；
 /// 超出即视为损坏，避免把异常大文件读进内存。
-pub const CLIENT_ID_FILE_MAX_BYTES: u64 = (MAX_CLIENT_ID_LEN + 8) as u64;
+pub(crate) const CLIENT_ID_FILE_MAX_BYTES: u64 = (MAX_CLIENT_ID_LEN + 8) as u64;
 
 /// 用户级配置目录下的身份存储。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UserConfigClientIdStorage {
+pub(crate) struct UserConfigClientIdStorage {
     path: PathBuf,
 }
 
@@ -36,7 +36,7 @@ impl UserConfigClientIdStorage {
     /// # Errors
     ///
     /// `WHCODE_CONFIG_DIR` 或平台默认目录都不可用时返回 `invalid_state`。
-    pub fn new() -> Result<Self, WhError> {
+    pub(crate) fn new() -> Result<Self, WhError> {
         let dir = whcode_platform::paths::user_config_dir()
             .ok_or_else(|| storage_error("配置目录不可用"))?;
         Ok(Self::at(dir))
@@ -44,7 +44,7 @@ impl UserConfigClientIdStorage {
 
     /// 在指定目录下构造（测试与显式覆盖用）。
     #[must_use]
-    pub fn at(dir: PathBuf) -> Self {
+    pub(crate) fn at(dir: PathBuf) -> Self {
         Self {
             path: dir.join(CLIENT_ID_FILE),
         }
@@ -53,7 +53,7 @@ impl UserConfigClientIdStorage {
     /// 文件路径（诊断与测试用；不进入日志正文）。
     #[cfg(test)]
     #[must_use]
-    pub fn path(&self) -> &std::path::Path {
+    pub(crate) fn path(&self) -> &std::path::Path {
         &self.path
     }
 }
@@ -91,7 +91,7 @@ impl ClientIdStorage for UserConfigClientIdStorage {
 ///
 /// `RandomState` 的种子来自操作系统熵池且对每个实例不同；用它派生字节不引入新依赖，
 /// 也不需要 `unsafe`。用途仅为对用户不可预测的安装标识，不用于密码学密钥。
-pub struct OsRandom;
+pub(crate) struct OsRandom;
 
 impl whcode_app::input_client::ClientIdRandom for OsRandom {
     fn fill(&self, out: &mut [u8]) {
@@ -116,7 +116,7 @@ impl whcode_app::input_client::ClientIdRandom for OsRandom {
 /// 也不引入常驻线程。目录不可用或读写失败时返回 `None`（匿名路径）——**不伪造**、
 /// 不用连接身份或地址代填；失败原因只在启动诊断里出现，不含任何值。
 #[must_use]
-pub fn local_client_id() -> Option<whcode_domain::InputClientId> {
+pub(crate) fn local_client_id() -> Option<whcode_domain::InputClientId> {
     static CELL: std::sync::OnceLock<Option<whcode_domain::InputClientId>> =
         std::sync::OnceLock::new();
     CELL.get_or_init(|| {
@@ -152,7 +152,7 @@ mod tests {
     fn temp_dir(_tag: &str) -> PathBuf {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-client-id").expect("创建临时目录");
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("临时目录");
         dir
     }
@@ -174,7 +174,7 @@ mod tests {
         assert!(!second.regenerated(), "必须复用");
         assert_eq!(second.client_id(), first.client_id());
 
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 超大文件不读内容，直接判为损坏并覆盖（有界读取）。
@@ -199,7 +199,7 @@ mod tests {
         let repaired = fs::read_to_string(storage.path()).expect("读文件");
         assert!(repaired.trim().len() <= MAX_CLIENT_ID_LEN, "覆盖后有界");
 
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 带行尾空白的合法值被裁剪后复用（不因格式细节换身份）。
@@ -213,7 +213,7 @@ mod tests {
         assert!(!outcome.regenerated(), "裁剪后合法必须复用");
         assert_eq!(outcome.client_id().as_str(), "web-1");
 
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// `OsRandom` 两次填充互不相同，且生成的标识合法。

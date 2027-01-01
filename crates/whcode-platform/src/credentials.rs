@@ -203,12 +203,12 @@ pub fn file_secret_write(path: &Path, secret: &str) -> Result<(), WhError> {
         let tmp = parent.join(format!(".{name}.{}.{stamp}.tmp", std::process::id()));
         let mut file = create_private_file_new(&tmp)?;
         if file.write_all(secret.as_bytes()).is_err() || file.sync_all().is_err() {
-            let _ = std::fs::remove_file(&tmp);
+            let _cleanup = std::fs::remove_file(&tmp);
             return Err(WhError::new(ErrorCode::IoError, "写入凭据回退临时文件失败"));
         }
         drop(file);
         if std::fs::rename(&tmp, path).is_err() {
-            let _ = std::fs::remove_file(&tmp);
+            let _cleanup = std::fs::remove_file(&tmp);
             return Err(WhError::new(ErrorCode::IoError, "替换凭据回退文件失败"));
         }
         Ok(())
@@ -287,7 +287,7 @@ mod tests {
         assert!(file_secret_write(&path, "").is_err(), "空值拒绝");
         let oversized = "x".repeat(MAX_SECRET_BYTES + 1);
         assert!(file_secret_write(&path, &oversized).is_err(), "超限拒绝");
-        let _ = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
+        let _cleanup = std::fs::remove_dir_all(path.parent().unwrap_or(Path::new(".")));
     }
 
     #[test]

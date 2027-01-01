@@ -125,6 +125,20 @@ pub struct RunOptions<'a> {
     pub terminal_host: Option<&'a dyn whcode_app::terminal::TerminalHost>,
 }
 
+impl std::fmt::Debug for RunOptions<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunOptions")
+            .field("theme", &self.theme)
+            .field("has_minimize_probe", &self.minimize_probe.is_some())
+            .field("has_command_executor", &self.command_executor.is_some())
+            .field("has_llm_executor", &self.llm_executor.is_some())
+            .field("has_chat_executor", &self.chat_executor.is_some())
+            .field("has_approval_bridge", &self.approval_bridge.is_some())
+            .field("has_terminal_host", &self.terminal_host.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
 /// LLM 执行器抽象（T167）：TUI 键位输入经装配根注入的真实编排（与 CUI/Web 同一
 /// `whcode_app::llm` 入口）；输出为呈现无关的结果摘要，正文不进入事件与日志。
 pub trait LlmExecutor {
@@ -876,8 +890,8 @@ fn print_startup_banner() {
         return;
     }
     // 打印失败（终端已关闭、管道断开）不阻止界面启动：字标是可选的标识，不是功能。
-    let _ = writeln!(out, "{}\n", whcode_domain::brand::ASCII_LOGO);
-    let _ = out.flush();
+    let _written = writeln!(out, "{}\n", whcode_domain::brand::ASCII_LOGO);
+    let _flushed = out.flush();
 }
 
 /// 启动 TUI 闭环：装配根注入数据源、主题与最小化探测。
@@ -2386,7 +2400,7 @@ impl<'a> LoopCore<'a> {
                     Ok(summary) => summary,
                     Err(err) => format!("压缩失败：{err}"),
                 };
-                let _ = tx.send(ChatMsg::Notice(text));
+                let _sent = tx.send(ChatMsg::Notice(text));
             });
             return;
         }
@@ -2413,7 +2427,7 @@ impl<'a> LoopCore<'a> {
                     Ok(child) => ChatMsg::SideCreated(child),
                     Err(err) => ChatMsg::Notice(format!("副会话创建失败：{err}")),
                 };
-                let _ = tx.send(message);
+                let _sent = tx.send(message);
             });
             return;
         }
@@ -2533,12 +2547,12 @@ impl<'a> LoopCore<'a> {
             let progress = |count: u64, delta: &str| {
                 // 有界通道 try_send（Fn 每次克隆 Sender）；满即丢——流式进度是有损
                 // 信号，最终正文由完成消息全量替换兜底（ADR-087 决策 2）。
-                let _ = delta_tx
+                let _sent = delta_tx
                     .clone()
                     .try_send(ChatMsg::Delta(count, delta.to_string()));
             };
             let observer = |signal: whcode_app::turn::TurnSignal| {
-                let _ = delta_tx.clone().try_send(ChatMsg::Signal(signal));
+                let _sent = delta_tx.clone().try_send(ChatMsg::Signal(signal));
             };
             let result = executor.run_streaming(
                 &session_id,
@@ -2551,7 +2565,7 @@ impl<'a> LoopCore<'a> {
                 Some(&observer),
             );
             // 完成消息阻塞送达（与 GUI Phase 2 的 oneshot 同语义）。
-            let _ = done_tx.send(result);
+            let _sent = done_tx.send(result);
         });
     }
 

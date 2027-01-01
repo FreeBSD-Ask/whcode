@@ -200,6 +200,12 @@ pub struct SshServer {
     shared: Arc<ServerShared>,
 }
 
+impl std::fmt::Debug for SshServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SshServer").finish_non_exhaustive()
+    }
+}
+
 impl SshServer {
     /// 装配服务端（主机密钥、授权清单、单写者执行器与审计均由调用方注入）。
     #[must_use]
@@ -271,6 +277,12 @@ pub struct SshAcceptor {
     shared: Arc<ServerShared>,
 }
 
+impl std::fmt::Debug for SshAcceptor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SshAcceptor").finish_non_exhaustive()
+    }
+}
+
 impl RusshServer for SshAcceptor {
     type Handler = SshSessionHandler;
 
@@ -301,6 +313,12 @@ impl RusshServer for SshAcceptor {
 pub struct SshSessionHandler {
     shared: Arc<ServerShared>,
     context: SessionContext,
+}
+
+impl std::fmt::Debug for SshSessionHandler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SshSessionHandler").finish_non_exhaustive()
+    }
 }
 
 impl SshSessionHandler {
@@ -687,7 +705,7 @@ pub fn serve_ssh_blocking(params: SshServeParams) -> Result<(), WhError> {
             tokio::spawn(async move {
                 let _permit = permit;
                 if let Ok(session) = russh::server::run_stream(config, stream, handler).await {
-                    let _ = session.await;
+                    let _ended = session.await;
                 }
             });
         }
@@ -704,6 +722,15 @@ pub struct SshServeParams {
     pub bind: String,
     /// 服务端配置（能力授予、策略、通道上限）。
     pub config: SshServerConfig,
+}
+
+impl std::fmt::Debug for SshServeParams {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SshServeParams")
+            .field("workspace_dir", &self.workspace_dir)
+            .field("bind", &self.bind)
+            .finish_non_exhaustive()
+    }
 }
 
 #[cfg(test)]
@@ -768,7 +795,7 @@ mod tests {
 
     impl Drop for TempWorkspace {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.path);
+            let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 
@@ -972,7 +999,7 @@ mod tests {
             .await
             .map_err(ClientError::Transport)?;
         if !auth.success() {
-            let _ = session
+            let _value = session
                 .disconnect(russh::Disconnect::ByApplication, "auth rejected", "")
                 .await;
             return Err(ClientError::AuthRejected);
@@ -1002,7 +1029,7 @@ mod tests {
             }
         }
         // 显式断开：服务端会话任务结束 → Handler Drop → 活跃连接归还（安全退出路径）。
-        let _ = session
+        let _value = session
             .disconnect(russh::Disconnect::ByApplication, "done", "")
             .await;
         Ok(output)
@@ -1068,7 +1095,7 @@ mod tests {
                 None => break,
             }
         }
-        let _ = session
+        let _value = session
             .disconnect(russh::Disconnect::ByApplication, "done", "")
             .await;
         Ok(output)
@@ -1159,7 +1186,9 @@ mod tests {
         );
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
         let audit = fixture.audit().snapshot();
         assert!(
             audit
@@ -1208,7 +1237,9 @@ mod tests {
         );
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
         let audit = fixture.audit().snapshot();
         assert!(
             audit
@@ -1251,7 +1282,9 @@ mod tests {
         );
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
         let audit = fixture.audit().snapshot();
         assert!(
             audit.iter().any(|e| e.action == "exec-denied"),
@@ -1291,7 +1324,9 @@ mod tests {
             output.stderr
         );
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
 
         // 显式授权（开关 + 名单）：放行到 SystemShell 判定，执行结构化为“M8 未实现”。
         // 名单写公钥指纹主体（ADR-125／F-03）；用户名不参与主体判定。
@@ -1331,7 +1366,9 @@ mod tests {
             output.stderr
         );
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
         let audit = granted.audit().snapshot();
         assert!(
             audit.iter().any(|e| e.action == "shell-granted"),
@@ -1368,7 +1405,9 @@ mod tests {
         assert_eq!(output.exit_code, Some(0), "stderr：{}", output.stderr);
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
         let audit = fixture.audit().snapshot();
         assert!(
             audit
@@ -1431,7 +1470,9 @@ mod tests {
         );
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
     }
 
     /// Check 96 的**服务端侧**回环验收（FR-607、ADR-011；ADR-013 延后口径不变）：
@@ -1678,7 +1719,9 @@ mod tests {
         }
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
 
         // 审计：3 条写（wrote = true），来自三个独立 ssh 会话。
         let audit = fixture.audit().snapshot();
@@ -1782,7 +1825,9 @@ mod tests {
         assert!(kept_manual, "不匹配时信任文件保持人工记录（不得自动改写）");
 
         running.handle().shutdown("测试结束".to_string());
-        let _ = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        {
+            let _value = tokio::time::timeout(Duration::from_secs(5), &mut running).await;
+        }
     }
 
     /// 回归（系统 OpenSSH 冒烟命中）：authorized_keys 行带注释、客户端上送不带注释，

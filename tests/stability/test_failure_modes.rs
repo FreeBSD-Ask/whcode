@@ -173,7 +173,7 @@ fn read_only_database_write_failure_is_structured_and_leaves_no_partial_state() 
     assert_eq!(count, 0, "写入失败不得留下半完成状态");
 
     drop(conn);
-    let _ = std::fs::remove_file(&path);
+    let _cleanup = std::fs::remove_file(&path);
 }
 
 /// 场景 4：磁盘空间不足——满盘错误单独分类且可重试（含 Windows `ERROR_DISK_FULL`）。
@@ -213,7 +213,7 @@ fn disk_full_is_classified_and_reported_without_silence() {
         }
     }
     drop(file);
-    let _ = std::fs::remove_file(&path);
+    let _cleanup = std::fs::remove_file(&path);
     let failure = failure.expect("已耗尽空间的卷上写入必须以错误结束");
     let err = WhError::io("真实满盘写入", &failure);
     assert!(err.message.contains("磁盘空间不足"), "{err}");

@@ -41,7 +41,7 @@ fn temp_dir(_tag: &str) -> PathBuf {
     }
     let dir = std::path::PathBuf::from(dir_checked);
     // 上次被中断时目录会遗留；Windows 复用 PID，先清再建（夹具幂等）。
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
 }
@@ -192,7 +192,7 @@ fn boundary_crash_keeps_committed_state_and_recovers_nothing() {
         report.is_empty(),
         "步骤边界崩溃不应产生不确定执行：{report:?}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -220,7 +220,7 @@ fn intent_crash_marks_unknown_before_any_side_effect() {
         0,
         "意图阶段不应产生副作用"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -262,7 +262,7 @@ fn side_effect_before_register_marks_unknown_and_is_not_replayed() {
     let again = recover_uncertain(&mut conn).expect("再恢复");
     assert!(again.is_empty(), "恢复必须幂等：{again:?}");
     assert_eq!(side_effect_lines(&marker), 1);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -278,5 +278,5 @@ fn registered_result_is_not_marked_unknown() {
     assert_eq!(row.output_ref.as_deref(), Some("out-1"));
     assert_eq!(row.side_effect_ref.as_deref(), Some("side-1"));
     assert!(row.finished_at_ms.is_some());
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }

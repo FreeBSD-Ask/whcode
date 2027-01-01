@@ -33,7 +33,7 @@ const PAGES: [(&str, &str); 2] = [("/", "index"), ("/chat.html", "chat")];
 /// # Errors
 ///
 /// serve 启动失败、Chrome 缺失、视口断言失败或报告写出失败时返回错误文本。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut exe = root.join("target/debug/whcode.exe");
     let mut out_dir = root.join("artifacts");
     let mut chrome: Option<String> = None;

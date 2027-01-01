@@ -62,7 +62,7 @@ fn render(locale: &str, entries: &BTreeMap<String, String>) -> String {
     output
 }
 
-pub fn gate_i18n_po(root: &Path, check: bool) -> Result<i32, String> {
+pub(crate) fn gate_i18n_po(root: &Path, check: bool) -> Result<i32, String> {
     let directory = root.join("crates/whcode-domain/src/i18n");
     let mut pending = Vec::new();
     for locale in LOCALES {

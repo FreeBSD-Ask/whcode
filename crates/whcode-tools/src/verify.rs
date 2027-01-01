@@ -25,6 +25,7 @@ use crate::registry::{SideEffectScope, Tool, ToolDescriptor, ToolOutput};
 pub const VERIFY_GOAL_TOOL: &str = "verify_goal";
 
 /// 模型触发目标验证的工具（描述符；执行由 turn 循环承接）。
+#[derive(Debug)]
 pub struct VerifyGoal;
 
 impl VerifyGoal {

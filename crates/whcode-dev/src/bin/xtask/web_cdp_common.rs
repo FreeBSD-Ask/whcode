@@ -13,7 +13,7 @@ use chromiumoxide::Page;
 use serde_json::Value;
 
 /// serve 子进程与其临时工作区；`Drop` 时终止并清理。
-pub struct ServeGuard {
+pub(crate) struct ServeGuard {
     child: Child,
     workspace: PathBuf,
     base: String,
@@ -25,7 +25,7 @@ impl ServeGuard {
     /// # Errors
     ///
     /// 临时工作区创建失败或进程启动失败时返回错误文本。
-    pub fn start(exe: &Path) -> Result<Self, String> {
+    pub(crate) fn start(exe: &Path) -> Result<Self, String> {
         let workspace = whcode_dev::testing::temp_dir_path("whcode-web-cdp").expect("创建临时目录");
         std::fs::create_dir_all(&workspace)
             .map_err(|err| format!("创建工作区 {} 失败：{err}", workspace.display()))?;
@@ -51,7 +51,7 @@ impl ServeGuard {
     }
 
     /// serve 根地址（`http://127.0.0.1:<port>`）。
-    pub fn base(&self) -> &str {
+    pub(crate) fn base(&self) -> &str {
         &self.base
     }
 
@@ -60,7 +60,7 @@ impl ServeGuard {
     /// # Errors
     ///
     /// 超过时限仍未就绪时返回错误文本。
-    pub fn wait_ready(&self, timeout: Duration) -> Result<(), String> {
+    pub(crate) fn wait_ready(&self, timeout: Duration) -> Result<(), String> {
         wait_http(&self.base, timeout)
     }
 }
@@ -69,7 +69,7 @@ impl Drop for ServeGuard {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
-        let _ = std::fs::remove_dir_all(&self.workspace);
+        let _cleanup = std::fs::remove_dir_all(&self.workspace);
     }
 }
 
@@ -78,7 +78,7 @@ impl Drop for ServeGuard {
 /// # Errors
 ///
 /// 配置构建或浏览器启动失败时返回错误文本。
-pub async fn launch_browser(
+pub(crate) async fn launch_browser(
     chrome: Option<&Path>,
 ) -> Result<(chromiumoxide::Browser, tokio::task::JoinHandle<()>), String> {
     use futures_util::StreamExt;
@@ -110,7 +110,7 @@ pub async fn launch_browser(
 /// # Errors
 ///
 /// 表达式执行失败或结果无法转换时返回错误文本。
-pub async fn eval(page: &Page, expression: &str) -> Result<Value, String> {
+pub(crate) async fn eval(page: &Page, expression: &str) -> Result<Value, String> {
     let raw = page
         .evaluate_expression(expression)
         .await
@@ -127,7 +127,7 @@ pub async fn eval(page: &Page, expression: &str) -> Result<Value, String> {
 /// # Errors
 ///
 /// 未知键名或 CDP 派发失败时返回错误文本。
-pub async fn press_key(page: &Page, key: &str) -> Result<(), String> {
+pub(crate) async fn press_key(page: &Page, key: &str) -> Result<(), String> {
     use chromiumoxide::cdp::browser_protocol::input::{
         DispatchKeyEventParams, DispatchKeyEventType,
     };
@@ -168,7 +168,7 @@ fn key_spec(key: &str) -> Result<(&'static str, i64), String> {
 /// # Errors
 ///
 /// 截图或写文件失败时返回错误文本。
-pub async fn save_screenshot(page: &Page, path: &Path) -> Result<(), String> {
+pub(crate) async fn save_screenshot(page: &Page, path: &Path) -> Result<(), String> {
     let params = chromiumoxide::page::ScreenshotParams::builder().build();
     let bytes = page
         .screenshot(params)
@@ -225,7 +225,7 @@ fn free_port() -> Result<u16, String> {
 }
 
 /// 毫秒时间戳，用于临时目录与报告文件名去重。
-pub fn unique_suffix() -> u128 {
+pub(crate) fn unique_suffix() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_millis())

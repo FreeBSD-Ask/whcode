@@ -52,8 +52,12 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        {
+            let _value = self.child.kill();
+        }
+        {
+            let _value = self.child.wait();
+        }
     }
 }
 

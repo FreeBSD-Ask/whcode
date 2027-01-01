@@ -21,29 +21,29 @@ use whcode_dev::util;
 
 /// llvm-mingw 版本（固定）：单一事实源在共享库 `whcode_dev::build_info::LLVM_MINGW_VERSION`
 /// （FR-853／ADR-147），此处重导出以保持既有模块路径与测试引用兼容。
-pub use whcode_dev::build_info::LLVM_MINGW_VERSION;
+pub(crate) use whcode_dev::build_info::LLVM_MINGW_VERSION;
 
 /// 宿主架构对应的 llvm-mingw 包、rustup 工具链与必需驱动（ADR-141 R3：ARM64 用原生宿主包）。
 ///
 /// 一个结构而不是一组散常量，避免“版本升了包名没升”“架构换了 SHA 没换”一类漂移；
 /// 两套值都在本文件内，门禁 `toolchain-llvm-only` 与单元测试直接比对。
-pub struct HostProfile {
+pub(crate) struct HostProfile {
     /// 归档文件名（UCRT 变体，宿主架构对应）。
-    pub archive: &'static str,
+    pub(crate) archive: &'static str,
     /// 官方 release 资产 SHA256（GitHub release API digest，2026-12-26 取得）。
-    pub sha256: &'static str,
+    pub(crate) sha256: &'static str,
     /// 官方 release 资产字节数（双因子之一）。
-    pub size: u64,
+    pub(crate) size: u64,
     /// 解包后的顶层目录名（归档内固定）。
-    pub extract_dir: &'static str,
+    pub(crate) extract_dir: &'static str,
     /// 必须存在的驱动（缺任一项即视为解包不完整）。
-    pub required_binaries: &'static [&'static str],
+    pub(crate) required_binaries: &'static [&'static str],
     /// 本架构宿主对应的 rustup 工具链名。
-    pub toolchain: &'static str,
+    pub(crate) toolchain: &'static str,
 }
 
 /// x86_64 宿主的 llvm-mingw 包与 rustup 工具链（Windows amd64 验收通道）。
-pub const X86_64_PROFILE: HostProfile = HostProfile {
+pub(crate) const X86_64_PROFILE: HostProfile = HostProfile {
     archive: "llvm-mingw-20261215-ucrt-x86_64.zip",
     sha256: "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797",
     size: 190_743_735,
@@ -56,7 +56,7 @@ pub const X86_64_PROFILE: HostProfile = HostProfile {
 };
 
 /// aarch64 宿主的 llvm-mingw 包与 rustup 工具链（Windows ARM64 交付通道，ADR-141 R3）。
-pub const AARCH64_PROFILE: HostProfile = HostProfile {
+pub(crate) const AARCH64_PROFILE: HostProfile = HostProfile {
     archive: "llvm-mingw-20261215-ucrt-aarch64.zip",
     sha256: "229e7ee3a76c1a8a1814691508bbd1671976262f7b63b9c260aeac3bad047bc6",
     size: 185_840_583,
@@ -70,7 +70,7 @@ pub const AARCH64_PROFILE: HostProfile = HostProfile {
 
 /// 宿主架构对应的 profile：aarch64 用 ARM64 原生包，其余按 x86_64 处理。
 #[must_use]
-pub fn host_profile() -> &'static HostProfile {
+pub(crate) fn host_profile() -> &'static HostProfile {
     if cfg!(target_arch = "aarch64") {
         &AARCH64_PROFILE
     } else {
@@ -79,11 +79,12 @@ pub fn host_profile() -> &'static HostProfile {
 }
 
 /// 上游下载地址模板（GitHub release；`{version}`／`{archive}` 由 `build_url` 替换）。
-pub const RELEASE_URL: &str =
+pub(crate) const RELEASE_URL: &str =
     "https://github.com/mstorsjo/llvm-mingw/releases/download/{version}/{archive}";
 
 /// 允许的下载 host（安全边界）：GitHub release、资产重定向域与加速代理。仅 https。
-pub const ALLOWED_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.com", "ghfast.top"];
+pub(crate) const ALLOWED_HOSTS: &[&str] =
+    &["github.com", "objects.githubusercontent.com", "ghfast.top"];
 
 /// 下载／解包子进程超时（对齐 curl `--max-time 600`）。
 const TIMEOUT: Duration = Duration::from_secs(600);
@@ -106,7 +107,7 @@ const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 /// 工具链名／目标三元组的字符白名单（镜像 Python `RUSTUP_NAME_RE` 的 `[A-Za-z0-9][A-Za-z0-9._-]*`
 /// 全匹配）：首字符为 ASCII 字母或数字，其余为字母／数字／`.`／`_`／`-`；拒绝前导 `-` 与分隔符。
 #[must_use]
-pub fn is_valid_rustup_name(name: &str) -> bool {
+pub(crate) fn is_valid_rustup_name(name: &str) -> bool {
     let mut chars = name.chars();
     match chars.next() {
         None => false,
@@ -123,7 +124,7 @@ pub fn is_valid_rustup_name(name: &str) -> bool {
 /// # Errors
 ///
 /// 命中任一不安全形态时返回错误文本（含成员名）。
-pub fn reject_unsafe_member(name: &str) -> Result<(), String> {
+pub(crate) fn reject_unsafe_member(name: &str) -> Result<(), String> {
     if name.starts_with('/') {
         return Err(format!("归档成员路径不安全（绝对路径），拒绝解包：{name}"));
     }
@@ -176,7 +177,7 @@ fn parse_url(url: &str) -> Result<UrlParts, String> {
 /// # Errors
 ///
 /// scheme 非 https 或 host 不在白名单时返回错误文本。
-pub fn check_host_allowed(url: &str) -> Result<(), String> {
+pub(crate) fn check_host_allowed(url: &str) -> Result<(), String> {
     let parts = parse_url(url)?;
     if parts.scheme == "https" && ALLOWED_HOSTS.contains(&parts.host.as_str()) {
         Ok(())
@@ -188,7 +189,7 @@ pub fn check_host_allowed(url: &str) -> Result<(), String> {
 /// 渲染 `--print-env` 的可复制 PowerShell 导出块（逐字对齐 Python `--print-env` 四行）。
 /// 仅含 `bin_dir` 与 `toolchain`，不写 Actions 环境文件、不含 target 行。
 #[must_use]
-pub fn render_print_env(bin_dir: &Path, toolchain: &str) -> String {
+pub(crate) fn render_print_env(bin_dir: &Path, toolchain: &str) -> String {
     let bin = bin_dir.to_string_lossy();
     format!(
         "\n# 复制到当前 shell（PowerShell）：\n$env:Path = \"{bin};$env:Path\"\n\
@@ -197,19 +198,19 @@ pub fn render_print_env(bin_dir: &Path, toolchain: &str) -> String {
 }
 
 /// 解析后的命令行选项。
-pub struct Options {
+pub(crate) struct Options {
     /// 只打印可复制的 PowerShell 导出命令，不改 Actions 环境文件。
-    pub print_env: bool,
+    pub(crate) print_env: bool,
     /// 要安装并钉住的 rustup 工具链（缺省取宿主架构 profile 的 `toolchain`）。
-    pub toolchain: String,
+    pub(crate) toolchain: String,
     /// 额外补装的 std 目标三元组（ARM64 交叉用）。
-    pub target: Option<String>,
+    pub(crate) target: Option<String>,
     /// GitHub 加速前缀（缺省取环境变量 `WHCODE_GH_MIRROR`）。
-    pub mirror: Option<String>,
+    pub(crate) mirror: Option<String>,
     /// 纯逻辑自检（安全闸／白名单／参数解析正负样本），不下载、不解包。
-    pub selftest: bool,
+    pub(crate) selftest: bool,
     /// 显式缓存目录覆盖（相对路径相对 `root` 解析；便于 parity 测试指向同一缓存）。
-    pub cache_dir: Option<String>,
+    pub(crate) cache_dir: Option<String>,
 }
 
 /// 解析 `args`（`setup-windows-llvm` 之后的参数），语义对齐 Python `argparse`。
@@ -217,7 +218,7 @@ pub struct Options {
 /// # Errors
 ///
 /// 未知参数、缺少取值等用法错误返回错误文本，由 `whcode-xtask` 顶层以退出码 2 处理。
-pub fn parse_args(args: &[String]) -> Result<Options, String> {
+pub(crate) fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut options = Options {
         print_env: false,
         toolchain: host_profile().toolchain.to_string(),
@@ -256,7 +257,7 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
 /// 解析缓存目录：`--cache-dir` 覆盖（相对路径相对 `root`）＞ `WHCODE_TOOLCACHE` 环境变量
 /// ＞ 仓库内默认 `local/toolcache`（ADR-147／ADR-118 修订；CI 显式导出 `WHCODE_TOOLCACHE`
 /// 指向 runner 临时目录，缓存路径不变）。公开以便单测覆盖 `--cache-dir` 覆盖分支。
-pub fn resolve_cache_dir(root: &Path, cache_dir: Option<&str>) -> PathBuf {
+pub(crate) fn resolve_cache_dir(root: &Path, cache_dir: Option<&str>) -> PathBuf {
     whcode_dev::build_info::resolve_toolcache_dir(root, cache_dir)
 }
 
@@ -337,7 +338,7 @@ fn download(url: &str, dest: &Path) -> Result<(), String> {
     }
     let size = fs::metadata(&tmp).map_or(0, |meta| meta.len());
     if size > MAX_ARCHIVE_BYTES {
-        let _ = fs::remove_file(&tmp);
+        let _cleanup = fs::remove_file(&tmp);
         return Err(format!(
             "{} 超过 {MAX_ARCHIVE_BYTES} 字节上限",
             tmp.display()
@@ -358,7 +359,7 @@ fn download(url: &str, dest: &Path) -> Result<(), String> {
 /// # Errors
 ///
 /// SHA256 或字节数任一不符时返回错误文本。
-pub fn verify_archive(
+pub(crate) fn verify_archive(
     profile: &HostProfile,
     actual_sha: &str,
     actual_size: u64,
@@ -482,7 +483,7 @@ fn install_toolchain_dir(
 }
 
 /// 拆分 `<版本>-<宿主三元组>`（如 `1.101.0-x86_64-pc-windows-gnullvm`）。
-pub fn parse_version_and_host(toolchain: &str) -> Option<(&str, &str)> {
+pub(crate) fn parse_version_and_host(toolchain: &str) -> Option<(&str, &str)> {
     let (version, host) = toolchain.split_once('-')?;
     let digits = version
         .split('.')
@@ -495,7 +496,7 @@ pub fn parse_version_and_host(toolchain: &str) -> Option<(&str, &str)> {
 }
 
 /// 从 `rustup toolchain list` 输出中取同宿主三元组的所有已安装工具链名。
-pub fn installed_names_with_host(list_stdout: &str, host: &str) -> Vec<String> {
+pub(crate) fn installed_names_with_host(list_stdout: &str, host: &str) -> Vec<String> {
     let suffix = format!("-{host}");
     let mut names = Vec::new();
     for line in list_stdout.lines() {
@@ -800,7 +801,7 @@ fn run_selftest() -> i32 {
 /// # Errors
 ///
 /// 用法错误（未知参数、缺少取值）返回错误文本，由 `whcode-xtask` 顶层以退出码 2 处理。
-pub fn gate_setup_windows_llvm(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_setup_windows_llvm(root: &Path, args: &[String]) -> Result<i32, String> {
     let options = parse_args(args)?;
     if options.selftest {
         return Ok(run_selftest());

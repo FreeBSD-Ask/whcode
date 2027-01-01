@@ -28,7 +28,7 @@ use whcode_domain::{ErrorCode, EventKind, EventRecord, PersistenceLevel, SCHEMA_
 use whcode_store::{EventWriter, WriterConfig};
 
 /// 每次重复运行中“单条关键事件提交延迟”的固定样本数。
-pub const LATENCY_SAMPLES_PER_RUN: usize = 200;
+pub(crate) const LATENCY_SAMPLES_PER_RUN: usize = 200;
 
 /// 吞吐阶段使用的批次行数上限（固定夹具参数，不是产品默认值）。
 const BATCH_ROWS: usize = 500;
@@ -55,11 +55,11 @@ const LATENCY_UNIT: &str = "microseconds";
 
 /// 运行参数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BaselineOptions {
+pub(crate) struct BaselineOptions {
     /// 每次重复运行写入的事件条数（吞吐阶段）。
-    pub events: usize,
+    pub(crate) events: usize,
     /// 重复运行的次数。
-    pub repeat: usize,
+    pub(crate) repeat: usize,
 }
 
 impl BaselineOptions {
@@ -68,7 +68,7 @@ impl BaselineOptions {
     /// # Errors
     ///
     /// 任一参数为 0 时返回 `parse_error`（不可重试：必须修正命令行）。
-    pub fn validated(events: usize, repeat: usize) -> Result<Self, WhError> {
+    pub(crate) fn validated(events: usize, repeat: usize) -> Result<Self, WhError> {
         if events == 0 {
             return Err(WhError::parse_error(
                 "--events 必须大于 0：没有样本无法计算吞吐与分位数",
@@ -85,182 +85,182 @@ impl BaselineOptions {
 
 /// 基线报告（顶层，`schema_version` 与既有 `doctor --json` 信封一致）。
 #[derive(Debug, Clone, Serialize)]
-pub struct BaselineReport {
+pub(crate) struct BaselineReport {
     /// 对外 JSON 信封版本（复用领域层的 `SCHEMA_VERSION`）。
-    pub schema_version: u32,
+    pub(crate) schema_version: u32,
     /// 命令名。
-    pub command: String,
+    pub(crate) command: String,
     /// 运行期实测的 DuckDB 引擎版本。
-    pub duckdb_engine_version: String,
+    pub(crate) duckdb_engine_version: String,
     /// 测量纪律字段块（V-006）。
-    pub measurement_discipline: Discipline,
+    pub(crate) measurement_discipline: Discipline,
     /// 每次重复运行的结果。
-    pub runs: Vec<RunResult>,
+    pub(crate) runs: Vec<RunResult>,
     /// 同一平台内的汇总（不跨平台合并）。
-    pub aggregate: Aggregate,
+    pub(crate) aggregate: Aggregate,
 }
 
 /// 测量纪律字段块（V-006、R-12、§5.2）。
 #[derive(Debug, Clone, Serialize)]
-pub struct Discipline {
+pub(crate) struct Discipline {
     /// 操作系统名称（`std::env::consts::OS`）。
-    pub os_name: String,
+    pub(crate) os_name: String,
     /// 操作系统版本；本进程不采集时写缺失标记，由编排脚本补齐。
-    pub os_version: String,
+    pub(crate) os_version: String,
     /// CPU 信息。
-    pub cpu: CpuInfo,
+    pub(crate) cpu: CpuInfo,
     /// 内存信息。
-    pub memory: MemoryInfo,
+    pub(crate) memory: MemoryInfo,
     /// 编译类型（debug / release，按 `debug_assertions` 判定）。
-    pub build_profile: String,
+    pub(crate) build_profile: String,
     /// Rust 工具链完整首行；本进程不采集时写缺失标记。
-    pub rust_toolchain: String,
+    pub(crate) rust_toolchain: String,
     /// `rustc -vV` 的 release 字段；本进程不采集时写缺失标记。
-    pub rustc_release: String,
+    pub(crate) rustc_release: String,
     /// `rustc -vV` 的 host 字段；本进程不采集时写缺失标记。
-    pub rustc_host: String,
+    pub(crate) rustc_host: String,
     /// 运行期实测的 DuckDB 引擎版本。
-    pub duckdb_engine_version: String,
+    pub(crate) duckdb_engine_version: String,
     /// 数据库参数（运行期取值）。
-    pub database_parameters: DatabaseParameters,
+    pub(crate) database_parameters: DatabaseParameters,
     /// 数据规模。
-    pub data_scale: DataScale,
+    pub(crate) data_scale: DataScale,
     /// 采样方法。
-    pub sampling: Sampling,
+    pub(crate) sampling: Sampling,
     /// 产出脚本路径；独立运行本命令时写缺失标记，由编排脚本覆盖。
-    pub script_path: String,
+    pub(crate) script_path: String,
     /// 生成时间（UTC，RFC 3339）。
-    pub generated_at_utc: String,
+    pub(crate) generated_at_utc: String,
     /// 报告口径说明。
-    pub notes: Vec<String>,
+    pub(crate) notes: Vec<String>,
 }
 
 /// CPU 信息。
 #[derive(Debug, Clone, Serialize)]
-pub struct CpuInfo {
+pub(crate) struct CpuInfo {
     /// CPU 型号；本进程不采集时写缺失标记。
-    pub model: String,
+    pub(crate) model: String,
     /// 物理核数；本进程不采集时写 `null` 并附缺失标记。
-    pub cores_physical: Option<u32>,
+    pub(crate) cores_physical: Option<u32>,
     /// 逻辑核数（`std::thread::available_parallelism`）。
-    pub cores_logical: usize,
+    pub(crate) cores_logical: usize,
     /// 取值来源说明。
-    pub evidence: String,
+    pub(crate) evidence: String,
 }
 
 /// 内存信息。
 #[derive(Debug, Clone, Serialize)]
-pub struct MemoryInfo {
+pub(crate) struct MemoryInfo {
     /// 总内存字节数；本进程不采集时为 `null`（不得猜测）。
-    pub total_bytes: Option<u64>,
+    pub(crate) total_bytes: Option<u64>,
     /// 取值来源说明或缺失标记。
-    pub evidence: String,
+    pub(crate) evidence: String,
 }
 
 /// 数据库参数（运行期取值）。
 #[derive(Debug, Clone, Serialize)]
-pub struct DatabaseParameters {
+pub(crate) struct DatabaseParameters {
     /// `memory_limit` 运行期取值。
-    pub memory_limit: String,
+    pub(crate) memory_limit: String,
     /// `threads` 运行期取值。
-    pub threads: String,
+    pub(crate) threads: String,
     /// 取值方式说明。
-    pub evidence: String,
+    pub(crate) evidence: String,
 }
 
 /// 数据规模。
 #[derive(Debug, Clone, Serialize)]
-pub struct DataScale {
+pub(crate) struct DataScale {
     /// 每次重复的吞吐阶段事件数。
-    pub events_per_run: usize,
+    pub(crate) events_per_run: usize,
     /// 每次重复的延迟样本数。
-    pub latency_samples_per_run: usize,
+    pub(crate) latency_samples_per_run: usize,
     /// 单条事件的固定 payload 字节数。
-    pub payload_bytes: usize,
+    pub(crate) payload_bytes: usize,
     /// 吞吐阶段事件类型。
-    pub event_kind_throughput: String,
+    pub(crate) event_kind_throughput: String,
     /// 延迟阶段事件类型（关键事件，逐条提交）。
-    pub event_kind_latency: String,
+    pub(crate) event_kind_latency: String,
     /// 持久化等级。
-    pub persistence_level: String,
+    pub(crate) persistence_level: String,
     /// 幂等键构造方式。
-    pub idempotency_keys: String,
+    pub(crate) idempotency_keys: String,
 }
 
 /// 采样方法。
 #[derive(Debug, Clone, Serialize)]
-pub struct Sampling {
+pub(crate) struct Sampling {
     /// 重复次数。
-    pub repeats: usize,
+    pub(crate) repeats: usize,
     /// 批次行数上限。
-    pub batch_rows: usize,
+    pub(crate) batch_rows: usize,
     /// 批次时间窗口（毫秒）。
-    pub batch_window_ms: u64,
+    pub(crate) batch_window_ms: u64,
     /// 吞吐计时口径。
-    pub throughput_method: String,
+    pub(crate) throughput_method: String,
     /// 延迟计时口径。
-    pub latency_method: String,
+    pub(crate) latency_method: String,
     /// 延迟单位。
-    pub latency_unit: String,
+    pub(crate) latency_unit: String,
     /// 分位数算法。
-    pub quantile_method: String,
+    pub(crate) quantile_method: String,
 }
 
 /// 单次重复运行结果。
 #[derive(Debug, Clone, Serialize)]
-pub struct RunResult {
+pub(crate) struct RunResult {
     /// 重复序号（从 0 开始）。
-    pub run: usize,
+    pub(crate) run: usize,
     /// 吞吐阶段写入的事件数。
-    pub events_written: usize,
+    pub(crate) events_written: usize,
     /// 延迟阶段的样本数。
-    pub latency_samples: usize,
+    pub(crate) latency_samples: usize,
     /// 收尾后数据库中实际事件行数（用于正确性核对）。
-    pub event_rows: i64,
+    pub(crate) event_rows: i64,
     /// 写入阶段墙钟毫秒。
-    pub write_wall_ms: f64,
+    pub(crate) write_wall_ms: f64,
     /// 吞吐（条/秒，含批次提交与末尾 flush）。
-    pub throughput_events_per_second: f64,
+    pub(crate) throughput_events_per_second: f64,
     /// 单条关键事件提交延迟分位数（微秒）。
-    pub latency_us: Quantiles,
+    pub(crate) latency_us: Quantiles,
     /// CHECKPOINT 后数据库文件字节数。
-    pub db_bytes: u64,
+    pub(crate) db_bytes: u64,
 }
 
 /// 分位数摘要（由实测样本计算）。
 #[derive(Debug, Clone, Serialize)]
-pub struct Quantiles {
+pub(crate) struct Quantiles {
     /// 第 50 百分位。
-    pub p50: f64,
+    pub(crate) p50: f64,
     /// 第 95 百分位。
-    pub p95: f64,
+    pub(crate) p95: f64,
     /// 第 99 百分位。
-    pub p99: f64,
+    pub(crate) p99: f64,
     /// 参与计算的样本数。
-    pub sample_count: usize,
+    pub(crate) sample_count: usize,
     /// 单位（`microseconds`）。
-    pub unit: String,
+    pub(crate) unit: String,
 }
 
 /// 同一平台内的汇总。
 #[derive(Debug, Clone, Serialize)]
-pub struct Aggregate {
+pub(crate) struct Aggregate {
     /// 重复次数。
-    pub runs: usize,
+    pub(crate) runs: usize,
     /// 合并全部重复样本后的延迟分位数。
-    pub latency_us: Quantiles,
+    pub(crate) latency_us: Quantiles,
     /// 各次吞吐的中位数（条/秒）。
-    pub throughput_events_per_second_median: f64,
+    pub(crate) throughput_events_per_second_median: f64,
     /// 各次吞吐的最小值（条/秒）。
-    pub throughput_events_per_second_min: f64,
+    pub(crate) throughput_events_per_second_min: f64,
     /// 各次吞吐的最大值（条/秒）。
-    pub throughput_events_per_second_max: f64,
+    pub(crate) throughput_events_per_second_max: f64,
     /// 全部重复写入的事件总数。
-    pub total_events_written: usize,
+    pub(crate) total_events_written: usize,
     /// 全部重复的延迟样本总数。
-    pub total_latency_samples: usize,
+    pub(crate) total_latency_samples: usize,
     /// 汇总口径说明。
-    pub note: String,
+    pub(crate) note: String,
 }
 
 /// 执行一次基线测量，返回报告（不落盘；落盘见 [`write_json`]）。
@@ -271,7 +271,7 @@ pub struct Aggregate {
 ///
 /// 临时目录不可建、数据库打开/配置/写入/查询失败或各次运行引擎版本不一致时返回
 /// [`WhError`]（不 panic）。
-pub fn measure(options: &BaselineOptions) -> Result<BaselineReport, WhError> {
+pub(crate) fn measure(options: &BaselineOptions) -> Result<BaselineReport, WhError> {
     let options = BaselineOptions::validated(options.events, options.repeat)?;
     let workspace = TempWorkspace::create()?;
     // ADR-093（ADR-042 A′ 路径）：基准夹具与产品装配同口径，DB 连接 threads/async_threads
@@ -502,7 +502,7 @@ pub fn measure(options: &BaselineOptions) -> Result<BaselineReport, WhError> {
 /// # Errors
 ///
 /// 序列化失败返回 `internal`；写文件失败返回 `io_error`（`--out` 目录必须已存在）。
-pub fn write_json(report: &BaselineReport, out: &Path) -> Result<(), WhError> {
+pub(crate) fn write_json(report: &BaselineReport, out: &Path) -> Result<(), WhError> {
     let json = serde_json::to_string_pretty(report)
         .map_err(|err| WhError::internal(format!("基准报告序列化失败：{err}")))?;
     fs::write(out, format!("{json}\n")).map_err(|err| {
@@ -547,7 +547,7 @@ impl TempWorkspace {
 
 impl Drop for TempWorkspace {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
+        let _cleanup = fs::remove_dir_all(&self.dir);
     }
 }
 

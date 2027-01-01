@@ -225,8 +225,8 @@ fn measure(root: &Path, target: &TargetSpec) -> ResultEntry {
     let mut system = match sysinfo::System::new() {
         Ok(system) => system,
         Err(err) => {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _killed = child.kill();
+            let _waited = child.wait();
             return ResultEntry {
                 target: target.label(),
                 measured: false,
@@ -270,8 +270,8 @@ fn measure(root: &Path, target: &TargetSpec) -> ResultEntry {
                 sample(&mut system);
             }
             Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _killed = child.kill();
+                let _waited = child.wait();
                 break std::process::ExitStatus::default();
             }
         }
@@ -448,7 +448,7 @@ fn render_report(results: &[ResultEntry]) -> String {
 /// # Errors
 ///
 /// 参数非法或报告写盘失败时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_measure_resources(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_measure_resources(root: &Path, args: &[String]) -> Result<i32, String> {
     let targets = match parse_targets(args) {
         Ok(targets) => targets,
         Err(message) => {

@@ -454,7 +454,7 @@ mod tests {
     fn temp_dir(_tag: &str) -> std::path::PathBuf {
         let path =
             whcode_platform::testing::temp_dir_path("whcode-feedback").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&path);
+        let _cleanup = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).expect("临时目录");
         path
     }
@@ -571,7 +571,7 @@ mod tests {
         let again = bundle.write(&out).expect_err("不覆盖");
         assert_eq!(again.code, ErrorCode::InvalidState);
         assert!(again.to_string().contains("不覆盖"));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -664,7 +664,7 @@ mod tests {
         assert!(text.contains("\"status\": \"unreported\""), "{text}");
         assert!(text.contains("\"reason\": \"task_not_open\""), "{text}");
         assert!(!text.contains("agent_model_display"), "未上报不写空模型名");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

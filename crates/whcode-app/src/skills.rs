@@ -265,6 +265,7 @@ pub fn references(content: &str) -> Vec<String> {
 }
 
 /// 工作区技能目录访问口（工具层 [`whcode_tools::SkillCatalog`] 的实现；扫描与解析只有一份）。
+#[derive(Debug)]
 pub struct WorkspaceSkillCatalog;
 
 fn relative_path(workspace: &Path, path: &Path) -> String {
@@ -666,7 +667,7 @@ mod tests {
         assert!(!report.lock_present);
         assert!(report.is_consistent());
         assert_eq!(report.unlocked_local, vec!["read-guide".to_string()]);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -686,7 +687,7 @@ mod tests {
         assert_eq!(report.entries.len(), 1);
         assert_eq!(report.entries[0].status, SkillLockStatus::Match);
         assert!(report.unlocked_local.is_empty());
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -700,7 +701,7 @@ mod tests {
         let report = verify_skill_lock(&ws).expect("校验");
         assert!(!report.is_consistent());
         assert_eq!(report.entries[0].status, SkillLockStatus::HashMismatch);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -722,7 +723,7 @@ mod tests {
         };
         assert_eq!(status_of("a"), SkillLockStatus::MissingLocal);
         assert_eq!(status_of("b"), SkillLockStatus::InvalidPath);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -738,7 +739,7 @@ mod tests {
             verify_skill_lock(&ws).expect_err("版本不符应失败").code,
             ErrorCode::InvalidState
         );
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     fn workspace() -> std::path::PathBuf {
@@ -752,7 +753,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         let skill_dir = dir.join(".whcode/skills/read-guide");
         std::fs::create_dir_all(&skill_dir).expect("建技能目录");
         std::fs::write(
@@ -772,7 +773,7 @@ mod tests {
         assert_eq!(entries[0].name, "read-guide");
         assert_eq!(entries[0].description, "读取文件的指南");
         assert!(warnings.is_empty(), "{warnings:?}");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -785,12 +786,12 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建空目录");
         let (entries, warnings) = scan_skills(&dir).expect("无技能目录 = 空列表");
         assert!(entries.is_empty());
         assert!(warnings.is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -802,7 +803,7 @@ mod tests {
         let (entries, warnings) = scan_skills(&ws).expect("扫描");
         assert_eq!(entries.len(), 1, "好技能仍收录");
         assert_eq!(warnings.len(), 1, "坏文件记 warning");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// z.H.033／FR-791：发现根含 `.zcode/skills` 与 `.agents/skills`（`.zcode` 优先于
@@ -811,7 +812,7 @@ mod tests {
     fn scan_discovers_zcode_and_agents_roots_with_zcode_priority() {
         let ws =
             whcode_platform::testing::temp_dir_path("whcode-skills-roots").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
         let z_dir = ws.join(".zcode/skills/dup");
         let a_dir = ws.join(".agents/skills/dup");
         let a_unique = ws.join(".agents/skills/only-agents");
@@ -843,7 +844,7 @@ mod tests {
         let dup = entries.iter().find(|e| e.name == "dup").expect("dup");
         assert_eq!(dup.description, "来自 zcode", ".zcode 优先于 .agents");
         assert_eq!(warnings.len(), 1, "后序同名条目跳过并记诊断：{warnings:?}");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -856,7 +857,7 @@ mod tests {
         let with_missing = "参见 [nope](ghost.md)";
         let missing = validate_references(&skill_dir, with_missing);
         assert_eq!(missing.len(), 1);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 目录访问口（P1.9／FR-791）：列表给相对路径，读取给正文与引用，未知名显式 `not_found`。
@@ -887,7 +888,7 @@ mod tests {
             .expect_err("未知名");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert!(err.message.contains("skill"), "{}", err.message);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 超过 1 MiB 的 SKILL.md 显式拒绝：技能是文档而不是数据文件。
@@ -910,7 +911,7 @@ description: 大文件
         let err = WorkspaceSkillCatalog.read(&ws, "big").expect_err("超限");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("上限"), "{}", err.message);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 引用解析：去重、跳过 URL 与锚点、拒绝点段（与可达性门禁同一份实现）。
@@ -1006,7 +1007,7 @@ let sample = \"[示例](fake.md)\";
             ErrorCode::InvalidState,
             "目录穿越目标名必须拒绝"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T449／FR-820：导入有界——文件数超限整体拒绝。
@@ -1030,7 +1031,7 @@ let sample = \"[示例](fake.md)\";
             ErrorCode::InvalidState,
             "文件数超限必须拒绝"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-841：常态缺失不记诊断；非目录根记一条根级诊断且结果为空。
@@ -1043,7 +1044,7 @@ let sample = \"[示例](fake.md)\";
 
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-skills-root").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
         // skills 是普通文件而非目录：根级失败必须可见，而不是静默空列表。
         std::fs::write(dir.join(".whcode/skills"), "not a dir").expect("写文件");
@@ -1051,17 +1052,17 @@ let sample = \"[示例](fake.md)\";
         assert!(entries.is_empty());
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(warnings[0].contains("技能根目录扫描失败"), "{warnings:?}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
 
         // 完全不存在的技能根：正确的空，不记诊断。
         let missing =
             whcode_platform::testing::temp_dir_path("whcode-skills-missing").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&missing);
+        let _cleanup = std::fs::remove_dir_all(&missing);
         std::fs::create_dir_all(&missing).expect("建目录");
         let (entries, warnings) = scan_skills(&missing).expect("扫描");
         assert!(entries.is_empty());
         assert!(warnings.is_empty(), "{warnings:?}");
-        let _ = std::fs::remove_dir_all(&missing);
+        let _cleanup = std::fs::remove_dir_all(&missing);
     }
 
     /// FR-841：诊断去重、保序、有界；普通文件条目被静默忽略。
@@ -1083,6 +1084,6 @@ let sample = \"[示例](fake.md)\";
         let (entries, warnings) = scan_skills(&ws).expect("扫描");
         assert_eq!(entries.len(), 1);
         assert!(warnings.is_empty(), "普通文件不是技能条目，不记诊断");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 }

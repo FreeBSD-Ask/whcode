@@ -265,7 +265,7 @@ mod tests {
     fn absent_config_means_not_configured() {
         let dir = workspace("absent");
         assert!(load(&dir).expect("读取").is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 合法配置解析出全部字段，超时缺省并对越界值夹取。
@@ -289,7 +289,7 @@ mod tests {
             servers[0].supports_extension(".RS"),
             "扩展名比较不区分大小写"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 坏 JSON／非法 id／非法扩展名／超限条数：全部显式失败。
@@ -328,7 +328,7 @@ mod tests {
         .expect("写配置");
         let err = load(&dir).expect_err("超限服务器数必须失败");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 扩展名映射与 `for_extension` 的选择顺序（首个命中）。

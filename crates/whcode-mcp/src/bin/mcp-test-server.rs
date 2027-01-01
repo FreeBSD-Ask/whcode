@@ -34,12 +34,16 @@ fn main() {
         };
         if mode == "spam" && method != "initialize" {
             // 先写外来消息：一条通知 + 一个错误 id 的响应，再走正常应答。
-            let _ = writeln!(
+            let _value = writeln!(
                 out,
                 r#"{{"jsonrpc":"2.0","method":"notifications/message","params":{{}}}}"#
             );
-            let _ = writeln!(out, r#"{{"jsonrpc":"2.0","id":99999,"result":{{}}}}"#);
-            let _ = out.flush();
+            {
+                let _value = writeln!(out, r#"{{"jsonrpc":"2.0","id":99999,"result":{{}}}}"#);
+            }
+            {
+                let _value = out.flush();
+            }
         }
         let response = match (mode.as_str(), method) {
             (_, "initialize") => {

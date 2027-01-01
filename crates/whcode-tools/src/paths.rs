@@ -139,7 +139,7 @@ mod tests {
     /// 唯一临时目录（真实文件系统；不依赖平台分支）。
     fn fixture(_tag: &str) -> std::path::PathBuf {
         let dir = whcode_platform::testing::temp_dir_path("whcode-paths").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("workspace")).expect("建工作区");
         std::fs::create_dir_all(dir.join("outside")).expect("建工作区外目录");
         std::fs::write(dir.join("workspace/inside.txt"), b"ok").expect("写工作区内文件");
@@ -164,6 +164,6 @@ mod tests {
         std::fs::write(dir.join("workspace-evil/x.txt"), b"x").expect("写相似目录文件");
         ensure_within_workspace(&workspace, &dir.join("workspace-evil/x.txt"))
             .expect_err("相似前缀目录必须拒绝");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

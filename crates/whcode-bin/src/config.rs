@@ -16,16 +16,16 @@ use whcode_platform::paths;
 use whcode_tui::Theme;
 
 /// DuckDB 缓冲管理器默认内存上限（MiB），§5.4。
-pub const DEFAULT_MEMORY_LIMIT_MB: u32 = 192;
+pub(crate) const DEFAULT_MEMORY_LIMIT_MB: u32 = 192;
 /// DuckDB 缓冲管理器候选最大内存上限（MiB），§5.4。
-pub const CANDIDATE_MAX_MEMORY_LIMIT_MB: u32 = 384;
+pub(crate) const CANDIDATE_MAX_MEMORY_LIMIT_MB: u32 = 384;
 /// 临时目录空间默认上限（MiB，2026-12-14 用户批准）：显式上限避免临时文件无界增长；
 /// 用户可在配置中改为其他值（`0` 表示不限）。
-pub const DEFAULT_MAX_TEMP_DIRECTORY_MB: u64 = 512;
+pub(crate) const DEFAULT_MAX_TEMP_DIRECTORY_MB: u64 = 512;
 
 /// `max_temp_directory_size_mb` 的 serde 默认值：缺省键与新建配置同口径。
 #[must_use]
-pub const fn default_max_temp_directory_mb() -> Option<u64> {
+pub(crate) const fn default_max_temp_directory_mb() -> Option<u64> {
     Some(DEFAULT_MAX_TEMP_DIRECTORY_MB)
 }
 
@@ -33,52 +33,52 @@ pub const fn default_max_temp_directory_mb() -> Option<u64> {
 /// 恒为 1，使 GUI 空闲线程由 28 收敛至 FR-712 的 ≤24。仅约束 DB 连接；
 /// `whcode-platform::thread_budget` 与 runtime worker 并发不变。用户可在配置中显式
 /// 覆盖 `db.threads`，常量只改默认值。
-pub const DB_CONNECTION_THREAD_BUDGET: u32 = 1;
+pub(crate) const DB_CONNECTION_THREAD_BUDGET: u32 = 1;
 
 /// UI 配置（FR-612）：主题经配置选择（`ui.theme`），可被环境变量 `WHCODE_UI_THEME` 覆盖。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct UiConfig {
+pub(crate) struct UiConfig {
     /// 渲染主题；默认 `whcode-night`（2026-11-06 用户批准切换，ADR-057/FR-739）。
     #[serde(default)]
-    pub theme: Theme,
+    pub(crate) theme: Theme,
     /// 界面语言（FR-625/615）；`None` 时走 `WHCODE_UI_LOCALE` → LANG/LC_ALL → zh-CN。
     #[serde(default)]
-    pub locale: Option<String>,
+    pub(crate) locale: Option<String>,
     /// 快捷键覆盖（T444／FR-815）：动作 id → 绑定串（如 `"palette.open": "primary+shift+p"`）。
     ///
     /// 默认值见 `whcode_gui::palette`；这里只存用户覆盖。非法动作、非法绑定或缺少
     /// Ctrl／Cmd／Alt 修饰键在加载期拒绝（配置错误由人修正，不静默回落）。
     #[serde(default)]
-    pub shortcuts: BTreeMap<String, String>,
+    pub(crate) shortcuts: BTreeMap<String, String>,
 }
 
 /// 数据库配置基线（§5.4）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DbConfig {
+pub(crate) struct DbConfig {
     /// `memory_limit`（MiB）。仅约束 DuckDB 缓冲管理器，**不**代表进程 RSS 上限。
-    pub memory_limit_mb: u32,
+    pub(crate) memory_limit_mb: u32,
     /// `memory_limit` 的候选上限（MiB），由用户配置决定是否使用。
-    pub max_memory_limit_mb: u32,
+    pub(crate) max_memory_limit_mb: u32,
     /// `threads`：默认 1（ADR-093／DB_CONNECTION_THREAD_BUDGET）；用户可显式覆盖。
-    pub threads: u32,
+    pub(crate) threads: u32,
     /// `temp_directory`：工作区专用临时目录，启动时须检查可写性与磁盘余量。
-    pub temp_directory: PathBuf,
+    pub(crate) temp_directory: PathBuf,
     /// `max_temp_directory_size`（MiB）：显式上限；超限须返回明确错误并保护一致性。
     /// 缺省为 [`DEFAULT_MAX_TEMP_DIRECTORY_MB`]；`0` 表示不限。
     #[serde(
         default = "default_max_temp_directory_mb",
         skip_serializing_if = "Option::is_none"
     )]
-    pub max_temp_directory_size_mb: Option<u64>,
+    pub(crate) max_temp_directory_size_mb: Option<u64>,
 }
 
 /// 追踪配置（FR-203、D-05）。
 ///
 /// 默认值由 [`TraceLevel`] 的 `#[default]` 变体提供（`redacted`），因此本结构可派生 `Default`。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct TraceConfig {
+pub(crate) struct TraceConfig {
     /// 默认追踪级别；默认 `redacted`。
-    pub default_level: TraceLevel,
+    pub(crate) default_level: TraceLevel,
 }
 
 /// 工具审批配置（T255／FR-744、ADR-064 决策 2）。
@@ -88,19 +88,19 @@ pub struct TraceConfig {
 /// `ask`／`deny` 只能由显式配置生效；破坏性工具的 `ask` 默认值只在启用交互应答面的
 /// 装配里叠加（Web 已启用，见 [`Self::to_policy_interactive`]；ADR-064 修订）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ApprovalConfig {
+pub(crate) struct ApprovalConfig {
     /// 只读工具的默认规则。
     #[serde(default = "ApprovalConfig::allow")]
-    pub default_read_only: ApprovalRule,
+    pub(crate) default_read_only: ApprovalRule,
     /// 工作区写工具的默认规则。
     #[serde(default = "ApprovalConfig::allow")]
-    pub default_workspace_write: ApprovalRule,
+    pub(crate) default_workspace_write: ApprovalRule,
     /// per-tool 覆盖（工具稳定名 → 规则）。
     #[serde(default)]
-    pub tools: BTreeMap<String, ApprovalRule>,
+    pub(crate) tools: BTreeMap<String, ApprovalRule>,
     /// 一次 `ask` 的等待预算（毫秒；上限 [`MAX_APPROVAL_WAIT_MS`]）。
     #[serde(default = "ApprovalConfig::default_wait_ms")]
-    pub wait_ms: u64,
+    pub(crate) wait_ms: u64,
 }
 
 impl Default for ApprovalConfig {
@@ -117,13 +117,13 @@ impl Default for ApprovalConfig {
 impl ApprovalConfig {
     /// 默认规则（`allow`）：接线前的行为就是默认值，默认值可见可改可撤销。
     #[must_use]
-    pub const fn allow() -> ApprovalRule {
+    pub(crate) const fn allow() -> ApprovalRule {
         ApprovalRule::Allow
     }
 
     /// 默认等待预算。
     #[must_use]
-    pub const fn default_wait_ms() -> u64 {
+    pub(crate) const fn default_wait_ms() -> u64 {
         DEFAULT_APPROVAL_WAIT_MS
     }
 
@@ -134,7 +134,7 @@ impl ApprovalConfig {
     /// - `wait_ms` 为 0 或超 [`MAX_APPROVAL_WAIT_MS`]：`parse_error`；
     /// - 工具名为空或超 [`MAX_APPROVAL_ID_LEN`]：`parse_error`；
     /// - 覆盖数量超 [`MAX_APPROVAL_TOOL_RULES`]：`parse_error`（有界）。
-    pub fn validate(&self) -> Result<(), WhError> {
+    pub(crate) fn validate(&self) -> Result<(), WhError> {
         if self.wait_ms == 0 || self.wait_ms > MAX_APPROVAL_WAIT_MS {
             return Err(WhError::parse_error(format!(
                 "审批等待预算非法（{} ms）：取值须在 1—{MAX_APPROVAL_WAIT_MS} ms 之间",
@@ -169,7 +169,7 @@ impl ApprovalConfig {
     /// # Errors
     ///
     /// 同 [`Self::validate`]。
-    pub fn to_policy(&self) -> Result<ApprovalPolicy, WhError> {
+    pub(crate) fn to_policy(&self) -> Result<ApprovalPolicy, WhError> {
         self.validate()?;
         let mut policy = ApprovalPolicy::new(self.default_read_only, self.default_workspace_write);
         for (tool, rule) in &self.tools {
@@ -187,7 +187,7 @@ impl ApprovalConfig {
     /// # Errors
     ///
     /// 同 [`Self::validate`]。
-    pub fn to_policy_interactive(&self) -> Result<ApprovalPolicy, WhError> {
+    pub(crate) fn to_policy_interactive(&self) -> Result<ApprovalPolicy, WhError> {
         self.validate()?;
         let mut policy = ApprovalPolicy::new(self.default_read_only, self.default_workspace_write)
             .with_builtin_destructive_ask();
@@ -200,28 +200,28 @@ impl ApprovalConfig {
 
 /// 顶层配置。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Config {
+pub(crate) struct Config {
     /// 工作区根路径（数据库、产物与运行时状态的持久化边界，ADR-001）。
-    pub workspace_path: PathBuf,
+    pub(crate) workspace_path: PathBuf,
     /// 数据库基线。
-    pub db: DbConfig,
+    pub(crate) db: DbConfig,
     /// 追踪基线。
-    pub trace: TraceConfig,
+    pub(crate) trace: TraceConfig,
     /// UI 基线（主题等，FR-612）。
     #[serde(default)]
-    pub ui: UiConfig,
+    pub(crate) ui: UiConfig,
     /// 检查点触发策略（FR-405：定时 / 按步骤 / 危险操作前的间隔与保留数）。
     #[serde(default)]
-    pub checkpoint: CheckpointPolicy,
+    pub(crate) checkpoint: CheckpointPolicy,
     /// 工具审批规则（FR-744／ADR-064；缺省全 `allow`，与接线前行为一致）。
     #[serde(default)]
-    pub approval: ApprovalConfig,
+    pub(crate) approval: ApprovalConfig,
 }
 
 impl Config {
     /// 按基线默认值构造某工作区的配置。
     #[must_use]
-    pub fn for_workspace(workspace_path: impl Into<PathBuf>) -> Self {
+    pub(crate) fn for_workspace(workspace_path: impl Into<PathBuf>) -> Self {
         let workspace_path = workspace_path.into();
         Self {
             db: DbConfig {
@@ -245,7 +245,7 @@ impl Config {
     ///
     /// JSON 解析失败或检查点策略越界时返回 `parse_error`（`retryable = false`）：配置错误
     /// 必须由人修正，自动重试没有意义且会掩盖问题。
-    pub fn from_json(json: &str) -> Result<Self, WhError> {
+    pub(crate) fn from_json(json: &str) -> Result<Self, WhError> {
         let config: Self = serde_json::from_str(json)
             .map_err(|err| WhError::parse_error(format!("配置解析失败：{err}")))?;
         // FR-405：策略边界在加载期校验，越界配置不得进入运行期。
@@ -275,7 +275,7 @@ impl Config {
     /// # Errors
     ///
     /// 目录不可写时返回 `io_error`（`retryable = true`，修复权限后重试有效）。
-    pub fn check_temp_directory(&self) -> Result<(), WhError> {
+    pub(crate) fn check_temp_directory(&self) -> Result<(), WhError> {
         // 此处只做可写性判定；目录创建由工作区初始化流程负责（T032/T047）。
         if !self.db.temp_directory.is_dir() {
             return Err(WhError::new(
@@ -288,7 +288,7 @@ impl Config {
 
     /// 生效主题：环境变量 `WHCODE_UI_THEME` 优先于配置值（ui-design §主题：可覆盖）。
     #[must_use]
-    pub fn effective_theme(&self) -> Theme {
+    pub(crate) fn effective_theme(&self) -> Theme {
         self.theme_from_override(std::env::var("WHCODE_UI_THEME").ok().as_deref())
     }
 
@@ -297,7 +297,7 @@ impl Config {
     /// 覆盖值非法时输出警告并回落配置值——环境变量笔误不得拒绝启动（错误可见、
     /// 可改、可撤销），但也不静默：警告写明合法取值与生效值。
     #[must_use]
-    pub fn theme_from_override(&self, override_value: Option<&str>) -> Theme {
+    pub(crate) fn theme_from_override(&self, override_value: Option<&str>) -> Theme {
         let Some(raw) = override_value else {
             return self.ui.theme;
         };
@@ -322,13 +322,13 @@ impl Config {
     /// `detect_locale` 链（LANG/LC_ALL → zh-CN）。Web 端 `?locale=` 与
     /// Accept-Language 在此默认值之上作为显式覆盖（api 层）。
     #[must_use]
-    pub fn effective_locale(&self) -> String {
+    pub(crate) fn effective_locale(&self) -> String {
         self.locale_from_override(std::env::var("WHCODE_UI_LOCALE").ok().as_deref())
     }
 
     /// [`Config::effective_locale`] 的纯函数形式（除 `detect_locale` 尾链外不触碰环境）。
     #[must_use]
-    pub fn locale_from_override(&self, override_value: Option<&str>) -> String {
+    pub(crate) fn locale_from_override(&self, override_value: Option<&str>) -> String {
         if let Some(raw) = override_value {
             let trimmed = raw.trim();
             if !trimmed.is_empty() {

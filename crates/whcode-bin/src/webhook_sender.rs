@@ -11,7 +11,7 @@ use std::time::Duration;
 use whcode_app::webhooks::{WebhookRequest, WebhookSendOutcome, WebhookSender};
 
 /// 出站 webhook 发送器：把 app 的请求映射到 `whcode_llm::http::webhook`。
-pub struct LlmWebhookSender;
+pub(crate) struct LlmWebhookSender;
 
 impl WebhookSender for LlmWebhookSender {
     fn send(&self, request: &WebhookRequest) -> WebhookSendOutcome {

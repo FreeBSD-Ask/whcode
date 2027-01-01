@@ -19,7 +19,7 @@ const PAGE_SIZE: usize = 100;
 const MAX_PAGES: usize = 10;
 
 /// 解析仓库坐标：`--repo` → `GITHUB_REPOSITORY` → `git remote get-url origin`。
-pub fn resolve_repo(root: &Path, explicit: Option<&str>) -> Result<String, String> {
+pub(crate) fn resolve_repo(root: &Path, explicit: Option<&str>) -> Result<String, String> {
     if let Some(repo) = explicit.map(str::trim).filter(|repo| !repo.is_empty()) {
         return validate_repo(repo);
     }
@@ -56,7 +56,7 @@ fn validate_repo(repo: &str) -> Result<String, String> {
 
 /// 从 GitHub URL 解析 `owner/repo`（https、ssh 与带 .git 后缀均支持）。
 #[must_use]
-pub fn parse_repo_from_url(url: &str) -> Option<String> {
+pub(crate) fn parse_repo_from_url(url: &str) -> Option<String> {
     let trimmed = url.trim().trim_end_matches(".git");
     let (_, tail) = trimmed.split_once("github.com").and_then(|(_, tail)| {
         let tail = tail.strip_prefix('/').or_else(|| tail.strip_prefix(':'))?;
@@ -72,17 +72,17 @@ pub fn parse_repo_from_url(url: &str) -> Option<String> {
 
 /// 一条 open 告警的最小展示字段（不含任何敏感值）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AlertSummary {
-    pub number: u64,
-    pub rule: String,
-    pub severity: String,
-    pub path: String,
-    pub line: u64,
+pub(crate) struct AlertSummary {
+    pub(crate) number: u64,
+    pub(crate) rule: String,
+    pub(crate) severity: String,
+    pub(crate) path: String,
+    pub(crate) line: u64,
 }
 
 /// 从 API JSON 数组提取告警摘要（缺字段用显式占位，不伪造）。
 #[must_use]
-pub fn summarize(alerts: &[Json]) -> Vec<AlertSummary> {
+pub(crate) fn summarize(alerts: &[Json]) -> Vec<AlertSummary> {
     alerts
         .iter()
         .map(|alert| {
@@ -157,7 +157,7 @@ fn fetch_open_alerts(repo: &str) -> Result<Vec<Json>, String> {
 /// # Errors
 ///
 /// 仓库坐标无法确定或输出格式化失败时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_code_scanning(root: &Path, repo_arg: Option<&str>) -> Result<i32, String> {
+pub(crate) fn gate_code_scanning(root: &Path, repo_arg: Option<&str>) -> Result<i32, String> {
     let repo = resolve_repo(root, repo_arg)?;
     let alerts = match fetch_open_alerts(&repo) {
         Ok(alerts) => alerts,

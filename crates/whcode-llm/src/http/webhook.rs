@@ -133,7 +133,7 @@ pub fn post(request: &WebhookRequest<'_>) -> WebhookOutcome {
             let status = response.status().as_u16();
             // 只读有界字节后丢弃：不解析正文，也不让它进入日志与事件。
             let mut sink = Vec::new();
-            let _ = response
+            let _drained = response
                 .into_body()
                 .into_reader()
                 .take(MAX_WEBHOOK_RESPONSE_BYTES as u64)
@@ -268,7 +268,9 @@ mod tests {
             let address = listener.local_addr().expect("端口地址");
             let handle = std::thread::spawn(move || {
                 let (mut stream, _) = listener.accept().expect("接受连接");
-                let _ = read_request(&mut stream);
+                {
+                    let _value = read_request(&mut stream);
+                }
                 let response =
                     format!("HTTP/1.1 {code} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 write_response(&mut stream, &response);

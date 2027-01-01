@@ -567,8 +567,8 @@ async fn execute(target: &SshTarget) -> ExecReport {
     }
 
     // 收尾（失败不影响判定结果，忽略错误）。
-    let _ = channel.close().await;
-    let _ = session.disconnect(Disconnect::ByApplication, "", "").await;
+    let _closed = channel.close().await;
+    let _disconnected = session.disconnect(Disconnect::ByApplication, "", "").await;
 
     let truncated = stdout.truncated || stderr.truncated;
     let truncation_note = if truncated {
@@ -763,7 +763,7 @@ mod tests {
 
     impl Drop for TestKey {
         fn drop(&mut self) {
-            let _ = std::fs::remove_file(&self.path);
+            let _cleanup = std::fs::remove_file(&self.path);
         }
     }
 
@@ -1686,7 +1686,7 @@ mod tests {
 
         // 临时信任文件清理（尽力而为，失败不影响断言结论）。
         for path in [&exec_trust, &timeout_trust, &disconnect_trust] {
-            let _ = std::fs::remove_file(path);
+            let _cleanup = std::fs::remove_file(path);
         }
     }
 
@@ -1740,7 +1740,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建真实 sshd 临时工作目录");
         let user_key = dir.join("id_ed25519");
         let host_key = dir.join("ssh_host_ed25519_key");
@@ -1806,7 +1806,7 @@ mod tests {
             config_level = "minimal";
             if let Err(err) = validate_config(&sshd, &config_path) {
                 println!("REAL_SSHD_SKIPPED: sshd 拒绝最小配置（{err}）");
-                let _ = std::fs::remove_dir_all(&dir);
+                let _cleanup = std::fs::remove_dir_all(&dir);
                 return;
             }
         }
@@ -1826,7 +1826,7 @@ mod tests {
             Ok(child) => child,
             Err(err) => {
                 println!("REAL_SSHD_SKIPPED: sshd 启动失败（{err}）");
-                let _ = std::fs::remove_dir_all(&dir);
+                let _cleanup = std::fs::remove_dir_all(&dir);
                 return;
             }
         };
@@ -1845,13 +1845,13 @@ mod tests {
                         "REAL_SSHD_SKIPPED: sshd 启动后立即退出（status={status}；\
                          权限或服务化环境限制）；日志：{log_tail}"
                     );
-                    let _ = std::fs::remove_dir_all(&dir);
+                    let _cleanup = std::fs::remove_dir_all(&dir);
                     return;
                 }
                 Ok(None) => {}
                 Err(err) => {
                     println!("REAL_SSHD_SKIPPED: sshd 状态查询失败（{err}）");
-                    let _ = std::fs::remove_dir_all(&dir);
+                    let _cleanup = std::fs::remove_dir_all(&dir);
                     return;
                 }
             }
@@ -1872,8 +1872,12 @@ mod tests {
         struct SshdGuard(std::process::Child);
         impl Drop for SshdGuard {
             fn drop(&mut self) {
-                let _ = self.0.kill();
-                let _ = self.0.wait();
+                {
+                    let _value = self.0.kill();
+                }
+                {
+                    let _value = self.0.wait();
+                }
             }
         }
         let _guard = SshdGuard(child);
@@ -1986,7 +1990,7 @@ mod tests {
             "REAL_SSHD_INTEROP: GO os={} config_level={config_level} sshd={sshd}",
             std::env::consts::OS
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 解析二进制绝对路径：POSIX 绝对候选仅在非 Windows 平台逐个 `is_file`

@@ -536,7 +536,7 @@ fn json_escape(text: &str) -> String {
     output
 }
 
-pub fn gate_counts(spec: &SpecContext, json: bool) -> Result<i32, String> {
+pub(crate) fn gate_counts(spec: &SpecContext, json: bool) -> Result<i32, String> {
     // FR 全集按 ledger.toml 的 `fr_source` 解析：004 复用 001 的 FR 编号，
     // 若用 004 自己的 spec.md 当全集会把 FR 计成 0（z.A.001 复盘，见 CE-005）。
     let spec_text = spec.fr_spec()?;

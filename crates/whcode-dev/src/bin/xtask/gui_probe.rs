@@ -41,7 +41,7 @@ const WHCODE_SURFACES: [(&str, [&str; 3]); 2] = [
 /// # Errors
 ///
 /// 参数错误、可执行文件缺失、报告写出失败时返回错误文本；主题或退出断言失败返回退出码 1。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut exe = root.join("target/release/whcode.exe");
     let mut out_dir = root.join("artifacts/gui-probe");
     let mut index = 0;
@@ -82,7 +82,7 @@ pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
         }
         entries.push(entry);
     }
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
 
     let report = json!({
         "format_version": 1,
@@ -137,7 +137,7 @@ fn probe_theme(
     let pid = child.id();
     let mut child = child;
     let Some(window) = wait_window(pid, Duration::from_secs(90)) else {
-        let _ = child.kill();
+        let _killed = child.kill();
         entry["error"] = json!("窗口未在 90 秒内就绪（尺寸 ≥400×300 且标题非空）");
         return entry;
     };
@@ -171,8 +171,8 @@ fn probe_theme(
     let quit_ok = press_q_and_wait(&mut child, Duration::from_secs(10));
     entry["quit_ok"] = json!(quit_ok);
     if !quit_ok {
-        let _ = child.kill();
-        let _ = child.wait();
+        let _killed = child.kill();
+        let _waited = child.wait();
     }
     entry
 }

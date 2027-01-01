@@ -1484,7 +1484,7 @@ mod sync_tests {
         assert_eq!(log.resync(Some(("ep-1", 10))), ResyncPlan::ResumeEmpty);
 
         for index in 0..3 {
-            let _ = log.apply(
+            let _value = log.apply(
                 vec![user("MSG-1", &format!("第 {index} 版"))],
                 false,
                 None,
@@ -1506,7 +1506,7 @@ mod sync_tests {
         // 超出保留窗：旧 base 只能快照。
         let mut log = base_log("ep-1");
         for index in 0..(MAX_PROJECTION_DELTAS + 2) {
-            let _ = log.apply(
+            let _value = log.apply(
                 vec![user("MSG-1", &format!("v{index}"))],
                 false,
                 None,

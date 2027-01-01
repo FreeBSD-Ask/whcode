@@ -37,7 +37,7 @@ use whcode_llm::http::profile::ProviderProfile;
 /// ADR-031 决策 3）。`trust` 为工作区出站信任材料（ADR-040）；`None` 时使用 `ureq`
 /// 默认信任根（仅测试与未初始化路径）。
 #[derive(Debug, Clone, Default)]
-pub struct LocalProviderFactory {
+pub(crate) struct LocalProviderFactory {
     trust: Option<TrustMaterial>,
 }
 
@@ -47,7 +47,7 @@ impl LocalProviderFactory {
     /// # Errors
     ///
     /// 证书库无法初始化或信任材料读失败时返回可操作错误（不静默回落到其他信任源）。
-    pub fn for_workspace(workspace: &Path) -> Result<Self, WhError> {
+    pub(crate) fn for_workspace(workspace: &Path) -> Result<Self, WhError> {
         let paths = CertPaths::for_workspace(workspace);
         ensure_outbound_initialized(&paths, now_ms())?;
         Ok(Self {
@@ -99,29 +99,29 @@ impl ProviderFactory for LocalProviderFactory {
 ///
 /// 注册表读取失败时保留可操作原因（`registry_error`），不把“未配置”伪装成
 /// “配置为空”——Web 请求会据此返回结构化错误。
-pub struct ServeLlm {
+pub(crate) struct ServeLlm {
     /// 剖面注册表；`None` 表示未配置或校验失败。
-    pub registry: Option<ProviderRegistry>,
+    pub(crate) registry: Option<ProviderRegistry>,
     /// 注册表不可用的原因（不含秘密）。
-    pub registry_error: Option<String>,
+    pub(crate) registry_error: Option<String>,
     /// 真实 Provider 工厂。
     ///
     /// 以 trait object 持有：生产装配恒为 [`LocalProviderFactory`]，测试可注入
     /// 桩工厂（ADR-058 §2.8.8 用例 7—11 需要确定性剧本）。工厂本身无状态、不建线程。
-    pub factory: Arc<dyn ProviderFactory + Send + Sync>,
+    pub(crate) factory: Arc<dyn ProviderFactory + Send + Sync>,
     /// 取消标记目录（`WHCODE_LLM_CANCEL_DIR` 或系统临时目录）。
-    pub cancel_dir: PathBuf,
+    pub(crate) cancel_dir: PathBuf,
     /// shell 工具治理束（T290／FR-777／ADR-070）：`None`＝未 opt-in 或 bash 不可用
     /// （FR-704 默认关闭）；注册还需审批闸门在场（turn 装配判定）。
-    pub shell: Option<Arc<whcode_tools::ShellGovernance>>,
+    pub(crate) shell: Option<Arc<whcode_tools::ShellGovernance>>,
     /// LSP 查询执行器（P5.3b／FR-783／ADR-078）：`None`＝未配置服务器
     /// （`.whcode/lsp.json` 缺失，FR-704 口径不注册四工具）；配置写错在构造期显式失败。
-    pub lsp: Option<Arc<dyn whcode_tools::LspQueryExecutor>>,
+    pub(crate) lsp: Option<Arc<dyn whcode_tools::LspQueryExecutor>>,
     /// 子代理派发能力（T448／ADR-111 §2.3）：只有 serve 循环会在 turn 边界消费并派发
     /// `subagent_spawns`；其余前端保持 `false`（不向模型暴露 `spawn_subagent`）。
-    pub subagents: bool,
+    pub(crate) subagents: bool,
     /// 跨 turn 共享的 MCP 工具目录缓存（ADR-145）。
-    pub mcp_cache: Arc<whcode_mcp::ToolCatalogCache>,
+    pub(crate) mcp_cache: Arc<whcode_mcp::ToolCatalogCache>,
 }
 
 impl ServeLlm {
@@ -130,7 +130,7 @@ impl ServeLlm {
     /// # Errors
     ///
     /// 出站证书库无法初始化或信任材料不可读时返回可操作错误。
-    pub fn from_env(workspace: &Path) -> Result<Self, WhError> {
+    pub(crate) fn from_env(workspace: &Path) -> Result<Self, WhError> {
         let (registry, registry_error) = match profiles_path_from_env() {
             Ok(path) => match ProviderRegistry::load(&path) {
                 Ok(registry) => validated_registry(registry, workspace),
@@ -187,14 +187,14 @@ impl ServeLlm {
 
     /// 启用子代理派发（仅 serve 循环调用：它消费并在 turn 边界派发 `subagent_spawns`）。
     #[must_use]
-    pub fn with_subagents(mut self) -> Self {
+    pub(crate) fn with_subagents(mut self) -> Self {
         self.subagents = true;
         self
     }
 
     /// 构造应用层上下文（借用本结构；每次请求即时构造，不长期持有）。
     #[must_use]
-    pub fn context(&self) -> LlmContext<'_> {
+    pub(crate) fn context(&self) -> LlmContext<'_> {
         LlmContext {
             registry: self.registry.as_ref(),
             registry_error: self.registry_error.as_deref(),
@@ -225,7 +225,7 @@ fn validated_registry(
 /// TUI 的 LLM 执行器（T167）：复用 [`ServeLlm`] 装配（剖面 + 工厂 + 取消目录），
 /// 经 `whcode_app::llm` 真实编排——与 CUI/Web 同一入口、同一权限与会话校验。
 /// 连接与 TUI 写命令执行器共享同一条工作区连接（Check 98 口径：单连接为唯一写路径）。
-pub struct TuiLlmExecutor {
+pub(crate) struct TuiLlmExecutor {
     llm: ServeLlm,
     conn: std::sync::Arc<std::sync::Mutex<duckdb::Connection>>,
     workspace: PathBuf,
@@ -246,7 +246,7 @@ impl TuiLlmExecutor {
     ///
     /// 出站证书库无法初始化或信任材料不可读时返回可操作错误（TUI 以
     /// `llm_executor: None` 降级，不阻断界面）。
-    pub fn from_env(
+    pub(crate) fn from_env(
         workspace: &Path,
         conn: std::sync::Arc<std::sync::Mutex<duckdb::Connection>>,
     ) -> Result<Self, WhError> {
@@ -272,26 +272,26 @@ impl TuiLlmExecutor {
 
     /// 取走子代理完成通知（TUI／GUI 事件循环空闲时调用；空＝无新完成）。
     #[must_use]
-    pub fn subagent_notifications(&self) -> Vec<String> {
+    pub(crate) fn subagent_notifications(&self) -> Vec<String> {
         self.runtime.take_notifications()
     }
 
     /// 四态审批桥（z.C.013／FR-745）：装配根取同一实例注入 TUI `RunOptions`，使
     /// 事件循环能读取 turn 线程投递的审批请求并渲染卡。
     #[must_use]
-    pub fn approval_bridge(&self) -> std::sync::Arc<whcode_tui::ApprovalBridge> {
+    pub(crate) fn approval_bridge(&self) -> std::sync::Arc<whcode_tui::ApprovalBridge> {
         std::sync::Arc::clone(&self.approvals)
     }
 
     /// shell 治理束（与 turn 同一实例；side pane 的后台任务视图据此共享任务表）。
     #[must_use]
-    pub fn shell_governance(&self) -> Option<Arc<whcode_tools::ShellGovernance>> {
+    pub(crate) fn shell_governance(&self) -> Option<Arc<whcode_tools::ShellGovernance>> {
         self.llm.shell.clone()
     }
 
     /// 注入审批配置（T256／FR-745）：GUI 的 turn 走交互口径（内置 `shell = ask`）。
     #[must_use]
-    pub fn with_approval(mut self, approval: crate::config::ApprovalConfig) -> Self {
+    pub(crate) fn with_approval(mut self, approval: crate::config::ApprovalConfig) -> Self {
         self.approval = approval;
         self
     }
@@ -404,7 +404,7 @@ impl whcode_tui::LlmExecutor for TuiLlmExecutor {
 impl TuiLlmExecutor {
     /// 剖面名清单（注册表顺序；未配置注册表时为空，GUI 对话视图显示空剖面并提示）。
     #[must_use]
-    pub fn profile_names(&self) -> Vec<String> {
+    pub(crate) fn profile_names(&self) -> Vec<String> {
         self.llm
             .registry
             .as_ref()
@@ -715,20 +715,20 @@ fn gui_executors_are_send_sync() {
 }
 
 /// 工作区默认模型配置文件（ADR-102：`WHCODE_LLM_PROFILES` 未设置时的回落）。
-pub const PROFILES_FILE: &str = "profiles.json";
+pub(crate) const PROFILES_FILE: &str = "profiles.json";
 
 /// 模型配置写面（ADR-102）：把表单草稿追加进 `profiles.json`。
 ///
 /// GUI 只经本类型碰文件（ADR-003）；写入前用加载器同一解析器校验，写临时文件再
 /// rename，避免半截 JSON 让下次启动读不到模型。
-pub struct StoreModelEditor {
+pub(crate) struct StoreModelEditor {
     path: std::path::PathBuf,
 }
 
 impl StoreModelEditor {
     /// 目标文件：`WHCODE_LLM_PROFILES` 指定的路径，否则工作区根的 `profiles.json`。
     #[must_use]
-    pub fn for_workspace(workspace: &std::path::Path) -> Self {
+    pub(crate) fn for_workspace(workspace: &std::path::Path) -> Self {
         let path = profiles_path_from_env().unwrap_or_else(|_| workspace.join(PROFILES_FILE));
         Self { path }
     }
@@ -868,7 +868,7 @@ mod model_editor_tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_str);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建目录");
         dir
     }
@@ -890,7 +890,7 @@ mod model_editor_tests {
         let _registry = ProviderRegistry::from_json(&raw).expect("写出的配置必须能被加载器接受");
         let err = editor.add(&draft("local-test")).expect_err("重名必须拒绝");
         assert!(err.message.contains("已存在"), "{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// ADR-102：空名／空端点／Ollama 免密钥等校验分支。
@@ -918,7 +918,7 @@ mod model_editor_tests {
             dir.join("profiles.json").display().to_string(),
             "Ollama 剖面也必须落盘到 profiles.json"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }
 

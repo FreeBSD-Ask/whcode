@@ -700,7 +700,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let path = std::path::PathBuf::from(path_checked);
-        let _ = std::fs::remove_dir_all(&path);
+        let _cleanup = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).expect("建临时目录");
         path
     }
@@ -764,7 +764,7 @@ mod tests {
         let err =
             export_session(&conn, &policy, &actor, "S-1", &out, 3_000).expect_err("已存在必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -798,7 +798,7 @@ mod tests {
         .expect_err("不存在的会话必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert!(!dir.join("missing.json").exists(), "失败不得留下半成品");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -815,7 +815,7 @@ mod tests {
             .expect("导出");
         assert_eq!(result.events, MAX_SHARE_EVENTS);
         assert!(result.truncated, "超出上限必须显式标记");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T451／FR-822：工具事件载荷里的嵌套凭据同样被脱敏；分享包不含敏感材料。
@@ -845,7 +845,7 @@ mod tests {
         assert!(!text.contains("sk-live-1"), "嵌套 api_key 不得出现");
         assert!(!text.contains("p@ss-1"), "嵌套 password 不得出现");
         assert!(text.contains("普通说明"), "普通正文保留");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -865,7 +865,7 @@ mod tests {
         )
         .expect_err("缺能力必须拒绝");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-844：降级按两类分组、文件类在前、全局最多 5 条，其余计 omitted。
@@ -932,7 +932,7 @@ mod tests {
         assert!(text.contains("\"kind\": \"unuploaded_file\""), "{text}");
         assert!(text.contains("\"kind\": \"simplified_display\""), "{text}");
         assert!(text.contains("\"omitted\": 0"), "{text}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-844：没有降级时摘要为空且不伪造条目。
@@ -951,7 +951,7 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(&out).expect("读文件")).expect("解析");
         assert_eq!(document["body"]["degraded"]["groups"], json!([]));
         assert_eq!(document["body"]["degraded"]["omitted"], 0);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// FR-844：预检给材料计数与确认令牌，材料变化即换令牌。
@@ -1027,7 +1027,7 @@ mod tests {
         assert_eq!(exported.events, 2);
         let text = std::fs::read_to_string(&out).expect("读文件");
         assert!(!text.contains("S-1"), "分享包不写会话标识");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T474：撤销须先预检取令牌；令牌不符不删除，匹配才删除。
@@ -1058,7 +1058,7 @@ mod tests {
 
         let missing = plan_revoke(&policy, &actor, &out).expect_err("已删除文件不可再预检");
         assert!(missing.to_string().contains("不存在"), "{missing}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T474：撤销入口只删除符合分享包格式与自校验和的文件，普通 JSON 显式拒绝。
@@ -1072,6 +1072,6 @@ mod tests {
         let rejected = plan_revoke(&policy, &actor, &plain).expect_err("非分享包必须拒绝");
         assert!(rejected.to_string().contains("拒绝删除"), "{rejected}");
         assert!(plain.exists(), "拒绝后不得删除");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

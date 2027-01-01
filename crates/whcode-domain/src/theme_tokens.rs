@@ -26,6 +26,7 @@
 //! token 时仅对 whcode 系生效。
 
 /// whcode 系主题的完整视觉 token（冻结值，见模块文档）。
+#[derive(Debug)]
 pub struct ThemeTokens {
     /// 稳定配置名（kebab-case，与 `ui.theme`／`data-theme` 一致）。
     pub name: &'static str,
@@ -65,6 +66,7 @@ pub struct ThemeTokens {
 
 /// 终端 8 色调色板（冻结自上游基线 zai 块 `--color-terminal-*`；bright 系未提取，
 /// 待 B1 有消费方时随复审补齐）。
+#[derive(Debug)]
 pub struct TerminalPalette {
     /// ANSI 黑（`--color-terminal-black`）。
     pub black: &'static str,
@@ -90,6 +92,7 @@ pub struct TerminalPalette {
 /// 值是基线原值（`color-mix(... transparent)` 已折算为等效 rgba）。
 /// 这些 token 是“界面看得懂”的基础：卡片/输入框/菜单/浮层/状态各有独立表面色，
 /// 不再靠背景或前景色反相表达层级。
+#[derive(Debug)]
 pub struct UiPalette {
     /// 交替区域背景（`--color-background-alt` 的实色折算）。
     pub background_alt: &'static str,

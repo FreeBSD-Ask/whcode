@@ -6,34 +6,34 @@
 use std::path::{Component, Path, PathBuf};
 
 /// 无 `--spec` 时的默认规格。
-pub const DEFAULT_SPEC: &str = "001-whcode-harness";
+pub(crate) const DEFAULT_SPEC: &str = "001-whcode-harness";
 
 /// 账本编号规则。001 用 `T001`／`Check 1`；004 用 `ZA-001`／`ZC-001`。
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct LedgerRules {
+pub(crate) struct LedgerRules {
     /// 任务条目前缀，例如 `T` 或 `ZA-`。
-    pub task_prefix: String,
+    pub(crate) task_prefix: String,
     /// Check 条目前缀，例如 `Check ` 或 `ZC-`。
-    pub check_prefix: String,
+    pub(crate) check_prefix: String,
     /// Check 编号补零宽度：001 为 0（`Check 1`），004 为 3（`ZC-001`）。
-    pub check_width: usize,
+    pub(crate) check_width: usize,
     /// 可选的任务计数声明模板，占位符 `{n}`／`{nnn}`。
-    pub task_declaration: Option<String>,
+    pub(crate) task_declaration: Option<String>,
     /// 可选的 Check 计数声明模板，占位符 `{n}`／`{nnn}`。
-    pub check_declaration: Option<String>,
+    pub(crate) check_declaration: Option<String>,
     /// 可选：FR 集合从哪个规格目录的 `spec.md` 读取（004 复用 001 的 FR 编号）。
     ///
     /// 缺席即“从本规格目录读”，与 001 及改造前行为一致。plan.md §3.3 明定 004 的
     /// FR 仍取 001；没有这个键时 `coherence`／`traceability` 会把 004 自己的
     /// spec.md（不逐条定义 FR-7xx）当作 FR 全集，源码里的正常引用因此被判成“幻影 FR”。
-    pub fr_source: Option<String>,
+    pub(crate) fr_source: Option<String>,
     /// 可选：本规格**实际承接**的 FR 编号闭集（逗号分隔，支持 `NNN-MMM` 区间）。
     ///
     /// 只对 FR 闭合类谓词生效（COH-A2-01：在档 FR 必须有本账本任务）。004 复用 001 的
     /// FR 编号但不承接全部 230 条；缺此声明时闭合谓词会用 001 全集要求 004 账本，
     /// 产生“FR-101 缺任务”这类设计性假红（2026-12-23 用户批准按子集判定）。
     /// 缺席即“承接来源规格的全部 FR”，与 001 行为一致。
-    pub fr_scope: Option<Vec<String>>,
+    pub(crate) fr_scope: Option<Vec<String>>,
 }
 
 impl Default for LedgerRules {
@@ -52,12 +52,12 @@ impl Default for LedgerRules {
 
 impl LedgerRules {
     /// 任务标签：`T001` 或 `ZA-001`。
-    pub fn task_label(&self, number: u32) -> String {
+    pub(crate) fn task_label(&self, number: u32) -> String {
         format!("{}{number:03}", self.task_prefix)
     }
 
     /// Check 标签：`Check 1` 或 `ZC-001`。
-    pub fn check_label(&self, number: u32) -> String {
+    pub(crate) fn check_label(&self, number: u32) -> String {
         format!(
             "{}{number:0width$}",
             self.check_prefix,
@@ -67,7 +67,7 @@ impl LedgerRules {
 }
 
 /// 渲染计数声明模板：先替换 `{nnn}`（三位补零），再替换 `{n}`。
-pub fn render_declaration(template: &str, count: usize) -> String {
+pub(crate) fn render_declaration(template: &str, count: usize) -> String {
     template
         .replace("{nnn}", &format!("{count:03}"))
         .replace("{n}", &count.to_string())
@@ -75,31 +75,31 @@ pub fn render_declaration(template: &str, count: usize) -> String {
 
 /// 一次门禁调用使用的规格上下文。
 #[derive(Clone, Debug)]
-pub struct SpecContext {
+pub(crate) struct SpecContext {
     /// 仓库根。
-    pub root: PathBuf,
+    pub(crate) root: PathBuf,
     /// 规格标识，例如 `004-zcode420-full-alignment`。
-    pub id: String,
+    pub(crate) id: String,
     /// 规格目录（`root/specs/<id>`）。
-    pub dir: PathBuf,
+    pub(crate) dir: PathBuf,
     /// 编号规则。
-    pub rules: LedgerRules,
+    pub(crate) rules: LedgerRules,
 }
 
 impl SpecContext {
     /// 是否为 001 主规格（主规格才校验 `software-engineering-process.md` 的计数声明）。
-    pub fn primary(&self) -> bool {
+    pub(crate) fn primary(&self) -> bool {
         self.id == DEFAULT_SPEC
     }
 
     /// 读取规格目录内的文件。
-    pub fn read(&self, name: &str) -> Result<String, String> {
+    pub(crate) fn read(&self, name: &str) -> Result<String, String> {
         let path = self.dir.join(name);
         std::fs::read_to_string(&path).map_err(|err| format!("{}: {err}", path.display()))
     }
 
     /// `spec.md`。
-    pub fn spec(&self) -> Result<String, String> {
+    pub(crate) fn spec(&self) -> Result<String, String> {
         self.read("spec.md")
     }
 
@@ -113,7 +113,7 @@ impl SpecContext {
     ///
     /// 目录不可解析、来源规格目录不存在或缺少 `spec.md` 时返回错误（不静默回退到本目录：
     /// 那会让 004 又回到“用自己的 spec 当 FR 全集”的错误判定）。
-    pub fn fr_spec(&self) -> Result<String, String> {
+    pub(crate) fn fr_spec(&self) -> Result<String, String> {
         let Some(source) = self.rules.fr_source.as_deref() else {
             return self.spec();
         };
@@ -125,12 +125,12 @@ impl SpecContext {
     }
 
     /// `tasks.md`。
-    pub fn tasks(&self) -> Result<String, String> {
+    pub(crate) fn tasks(&self) -> Result<String, String> {
         self.read("tasks.md")
     }
 
     /// `checklist.md`。
-    pub fn checklist(&self) -> Result<String, String> {
+    pub(crate) fn checklist(&self) -> Result<String, String> {
         self.read("checklist.md")
     }
 }
@@ -138,7 +138,10 @@ impl SpecContext {
 /// 从参数中取出 `--spec <值>`，其余参数原样保留。
 ///
 /// 单值：同一命令重复出现 `--spec` 即报错；需要多个规格时分别调用。
-pub fn parse_args(root: &Path, args: &[String]) -> Result<(Vec<String>, SpecContext), String> {
+pub(crate) fn parse_args(
+    root: &Path,
+    args: &[String],
+) -> Result<(Vec<String>, SpecContext), String> {
     let mut remaining = Vec::with_capacity(args.len());
     let mut value: Option<&str> = None;
     let mut index = 0;
@@ -162,7 +165,7 @@ pub fn parse_args(root: &Path, args: &[String]) -> Result<(Vec<String>, SpecCont
 }
 
 /// 把 `--spec` 取值解析为规格上下文。
-pub fn resolve(root: &Path, value: &str) -> Result<SpecContext, String> {
+pub(crate) fn resolve(root: &Path, value: &str) -> Result<SpecContext, String> {
     let value = value.trim();
     if value.is_empty() {
         return Err("--spec 取值不能为空".to_string());
@@ -239,7 +242,7 @@ pub fn resolve(root: &Path, value: &str) -> Result<SpecContext, String> {
 /// # Errors
 ///
 /// 文件不可读、键格式错误、重复键或未知键时返回错误。
-pub fn read_rules(dir: &Path) -> Result<LedgerRules, String> {
+pub(crate) fn read_rules(dir: &Path) -> Result<LedgerRules, String> {
     load_rules(dir)
 }
 

@@ -50,7 +50,7 @@ const RANGES: [(u32, u32); 12] = [
 ///
 /// 源字体缺失（返回退出码 2）、字体解析／子集化失败、写入失败或 `--check` 发现漂移时
 /// 返回错误文本。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut out_dir = root.join("crates/whcode-gui/assets/fonts");
     let mut check = false;
     let mut index = 0;

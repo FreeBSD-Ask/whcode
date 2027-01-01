@@ -57,19 +57,19 @@ const RUSTUP_TIMEOUT_SECS: u64 = 120;
 
 /// 一次 `cargo check` 的结果（字段顺序即 JSON 序列化顺序）。
 #[derive(Debug, Clone)]
-pub struct RunRecord {
-    pub command: String,
-    pub exit_code: i32,
-    pub elapsed_seconds: f64,
-    pub passed: bool,
-    pub failure_reason: Option<String>,
-    pub is_runtime_evidence: bool,
-    pub note: String,
+pub(crate) struct RunRecord {
+    pub(crate) command: String,
+    pub(crate) exit_code: i32,
+    pub(crate) elapsed_seconds: f64,
+    pub(crate) passed: bool,
+    pub(crate) failure_reason: Option<String>,
+    pub(crate) is_runtime_evidence: bool,
+    pub(crate) note: String,
 }
 
 /// 单个目标的检查形态：未安装（skipped）或已执行两条命令。
 #[derive(Debug, Clone)]
-pub enum TargetOutcome {
+pub(crate) enum TargetOutcome {
     Skipped { reason: String },
     Checked { subset: RunRecord, full: RunRecord },
 }
@@ -86,7 +86,7 @@ struct Capture {
 /// # Errors
 ///
 /// 输出目录越界、目录无法创建或报告无法写出时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_cross_check(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_cross_check(root: &Path, args: &[String]) -> Result<i32, String> {
     let raw = args.first().map_or("artifacts", String::as_str);
     // 输出目录先做越界限制再创建：与 Python `_safe_out_dir` ＋ `mkdir` 的顺序一致。
     let out_dir = safe_path(raw, root)?;
@@ -214,7 +214,7 @@ fn run_cargo(root: &Path, cargo: &Path, args: &[String]) -> RunRecord {
 /// 优先级顺序敏感——同一份输出可能同时命中多条模式，先命中者胜（find tool ＞ cc-rs ＞
 /// could not compile ＞ 通用 error）。命中文本先 `trim` 再截断到 300 个字符。
 #[must_use]
-pub fn first_failure_reason(output: &str, exit_code: i32) -> String {
+pub(crate) fn first_failure_reason(output: &str, exit_code: i32) -> String {
     let matched = match_find_tool(output)
         .or_else(|| match_cc_rs(output))
         .or_else(|| match_could_not_compile(output))
@@ -295,13 +295,13 @@ fn is_error_head(line: &str) -> bool {
 
 /// 按字符截断（Python 切片按字符计，不按字节）。
 #[must_use]
-pub fn truncate_chars(text: &str, limit: usize) -> String {
+pub(crate) fn truncate_chars(text: &str, limit: usize) -> String {
     text.chars().take(limit).collect()
 }
 
 /// 解析 `rustup target list --installed` 的 stdout：去空白、丢空行、按行成集合。
 #[must_use]
-pub fn parse_installed_targets(stdout: &str) -> BTreeSet<String> {
+pub(crate) fn parse_installed_targets(stdout: &str) -> BTreeSet<String> {
     stdout
         .lines()
         .map(str::trim)
@@ -328,7 +328,7 @@ fn installed_targets() -> BTreeSet<String> {
 
 /// 定位 cargo：`CARGO` 环境变量 → `~/.cargo/bin/cargo.exe` → `~/.cargo/bin/cargo` → PATH。
 #[must_use]
-pub fn cargo_path() -> Option<PathBuf> {
+pub(crate) fn cargo_path() -> Option<PathBuf> {
     let env_cargo = std::env::var_os("CARGO").map(PathBuf::from);
     let home_bin = home_dir().map(|home| home.join(".cargo").join("bin"));
     resolve_cargo(env_cargo, home_bin.as_deref(), find_in_path)
@@ -336,7 +336,7 @@ pub fn cargo_path() -> Option<PathBuf> {
 
 /// 纯函数形式的 cargo 选择逻辑（便于分支测试，不触碰真实环境）。
 #[must_use]
-pub fn resolve_cargo<F>(
+pub(crate) fn resolve_cargo<F>(
     env_cargo: Option<PathBuf>,
     home_cargo_bin: Option<&Path>,
     path_lookup: F,
@@ -454,15 +454,15 @@ fn execute(
             Ok(None) => {
                 if started.elapsed() >= timeout {
                     timed_out = true;
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    let _killed = child.kill();
+                    let _waited = child.wait();
                     break None;
                 }
                 std::thread::sleep(Duration::from_millis(25));
             }
             Err(err) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _killed = child.kill();
+                let _waited = child.wait();
                 wait_error = Some(format!("等待 {} 失败：{err}", exe.display()));
                 break None;
             }
@@ -494,7 +494,7 @@ where
 {
     std::thread::spawn(move || {
         let mut buffer = Vec::new();
-        let _ = reader.read_to_end(&mut buffer);
+        let _read = reader.read_to_end(&mut buffer);
         buffer
     })
 }
@@ -506,7 +506,7 @@ fn round_one_decimal(value: f64) -> f64 {
 
 /// 以 Python `str(float)`／`json.dumps` 同形输出浮点数：整数也带 `.0`。
 #[must_use]
-pub fn format_float(value: f64) -> String {
+pub(crate) fn format_float(value: f64) -> String {
     if value.is_finite() && value.fract() == 0.0 {
         format!("{value:.1}")
     } else {
@@ -525,7 +525,7 @@ fn utc_now() -> String {
 
 /// 把 Unix 秒格式化为 UTC 时间串（Hinnant 的 civil-from-days 算法）。
 #[must_use]
-pub fn format_utc(epoch_seconds: u64) -> String {
+pub(crate) fn format_utc(epoch_seconds: u64) -> String {
     let days = (epoch_seconds / 86_400) as i64;
     let remainder = epoch_seconds % 86_400;
     let hour = remainder / 3_600;
@@ -558,7 +558,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 /// 报告 JSON：与 Python `json.dumps(ensure_ascii=False, indent=2)` 同形
 /// （2 空格缩进、中文字符不转义、字段顺序固定、结尾换行）。
 #[must_use]
-pub fn render_report(generated_at_utc: &str, targets: &[(String, TargetOutcome)]) -> String {
+pub(crate) fn render_report(generated_at_utc: &str, targets: &[(String, TargetOutcome)]) -> String {
     let mut text = String::new();
     text.push_str("{\n");
     text.push_str("  \"schema_version\": 1,\n");

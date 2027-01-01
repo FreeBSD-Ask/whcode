@@ -363,7 +363,7 @@ fn fail(message: &str) -> Result<i32, String> {
     Ok(1)
 }
 
-pub fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String> {
     let (exe_arg, report_arg) = parse_args(args)?;
     let exe = safe_path(
         exe_arg.as_deref().unwrap_or("target/release/whcode.exe"),

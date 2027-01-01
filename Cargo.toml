@@ -63,31 +63,84 @@ ratatui = "0.30.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# 告警即错误（ADR-149 §2.3）：本地构建与 CI 的 -D warnings 一致。
+warnings = "deny"
+# 零 unsafe 的冗余防线（ADR-149 §2.3；NFR-215）。
+unsafe_op_in_unsafe_fn = "deny"
+missing_unsafe_on_extern = "deny"
+unsafe_attr_outside_unsafe = "deny"
+# 标识符与 cfg 卫生（ADR-149 §2.3）。
+non_ascii_idents = "deny"
+keyword_idents_2024 = "deny"
+unexpected_cfgs = "deny"
+# RAII 丢弃防线（ADR-149 §2.3）。
+let_underscore_drop = "deny"
+# API 文档、可见性与 Debug 严格度（ADR-149 §2.3）。
+missing_docs = "deny"
+unreachable_pub = "deny"
+missing_debug_implementations = "deny"
 
 [workspace.lints.clippy]
-dbg_macro = "warn"
-todo = "warn"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
 # 内存安全（NFR-215）：禁止以 mem::forget 主动泄漏；restriction 组需显式登记。
 mem_forget = "deny"
 # 抑制必须可解释（2026-12-20 安全审计）：任何 #[allow] 都要写 reason，
 # 防止“临时抑制”变成无声的长期豁免。restriction 组需显式登记。
-allow_attributes_without_reason = "warn"
+allow_attributes_without_reason = "deny"
+# 生产代码禁止 unwrap；测试豁免见根 clippy.toml（ADR-149 §2.3）。
+unwrap_used = "deny"
+# 零 unsafe 的冗余防线（ADR-149 §2.3）。
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
 
-# Cargo 1.100 内建 lint 系统（ADR-069）：未使用依赖告警。仅 warn 不 deny：
-# 该 lint 只在全 target 构建时可靠、不覆盖 dev-dependencies，防误报破坏门禁；
-# 复审条件登记于 ADR-069（连续两轮 CI 零告警后评估升 deny）。
+# rustdoc 工具表（ADR-149 §2.3）：本地 cargo doc 不依赖 RUSTDOCFLAGS 也严格。
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+bare_urls = "deny"
+invalid_html_tags = "deny"
+invalid_rust_codeblocks = "deny"
+invalid_codeblock_attributes = "deny"
+invalid_markdown_table = "deny"
+redundant_explicit_links = "deny"
+missing_crate_level_docs = "deny"
+unescaped_backticks = "deny"
+
+# Cargo 1.100 内建 lint 系统（ADR-069、ADR-149 §2.3）：未使用依赖、workspace 依赖、
+# lints 继承与未知 lint 名均阻断。
 [workspace.lints.cargo]
-unused_dependencies = "warn"
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+missing_lints_inheritance = "deny"
+unknown_lints = "deny"
 
-# 构建体积策略（ADR-109／任务书 v4 修订 TB-14／NFR-226）。
+# 构建体积策略（ADR-109／任务书 v4 修订 TB-14／NFR-226；ADR-149 §2.2）。
 # dev 只保留文件与行号（line-tables-only），去掉完整 DWARF，显著降低 target/debug；
 # 需要变量级调试时用 CARGO_PROFILE_DEV_DEBUG=2 临时覆盖。
 [profile.dev]
 debug = "line-tables-only"
 
-# release 去符号表，减小发布包；发布符号由 CI 归档保留，不在此处保留完整调试信息。
+# release：去符号、thin LTO、单 codegen unit、溢出检查与路径净化（ADR-149 §2.2）。
+# 体积预算 ≤ 40 MiB（ADR-109）；LTO 后的 CI 时间/内存与体积须回填证据。
 [profile.release]
+opt-level = 3
 strip = "symbols"
+debug-assertions = false
+overflow-checks = true
+lto = "thin"
+panic = "unwind"
+incremental = false
+codegen-units = 1
+rpath = false
+trim-paths = "object"
+
+# 发布符号归档专用 profile（ADR-149 §2.2）：不随发布包分发，仅 CI 构建并归档。
+[profile.release-symbols]
+inherits = "release"
+debug = 2
+strip = "none"
 
 # 2026-12-30 供应链修复：zbus 5.19.1→5.19.2、6.6.0→6.11.0 与 zvariant 5.15.1→5.15.2
 # （RUSTSEC-2026-0740／0741）；验证记录见 artifacts/supply-chain-verify-2026-12-30.txt。

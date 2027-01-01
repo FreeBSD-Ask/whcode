@@ -373,7 +373,7 @@ fn number_field(value: &Json, key: &str) -> String {
 /// # Errors
 ///
 /// 参数非法时返回错误文本。
-pub fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut bench_exe: Option<PathBuf> = None;
     let mut index = 0;
     while index < args.len() {
@@ -396,7 +396,7 @@ pub fn gate_run_baseline(root: &Path, args: &[String]) -> Result<i32, String> {
     std::fs::create_dir_all(&artifacts).map_err(|err| format!("创建 artifacts 失败：{err}"))?;
     let out_name = format!("baseline-{}.json", platform_tag());
     let out_file = artifacts.join(&out_name);
-    let _ = std::fs::remove_file(&out_file);
+    let _cleanup = std::fs::remove_file(&out_file);
 
     let Some(cargo) = locate_tool("cargo") else {
         eprintln!("{NO_EVIDENCE}：cargo 不在 PATH 与已知路径；无法执行基线测量>");

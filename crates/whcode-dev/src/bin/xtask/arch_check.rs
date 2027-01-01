@@ -729,7 +729,7 @@ fn visit(
 /// # Errors
 ///
 /// 策略文件缺失或不可解析时返回错误。
-pub fn gate_arch_check(root: &Path, verbose: bool) -> Result<i32, String> {
+pub(crate) fn gate_arch_check(root: &Path, verbose: bool) -> Result<i32, String> {
     let policy_path = root.join("architecture.toml");
     let policy_text = std::fs::read_to_string(&policy_path)
         .map_err(|err| format!("{}：{err}", policy_path.display()))?;
@@ -1032,7 +1032,7 @@ mod tests {
     #[test]
     fn gate_flags_undeclared_and_missing_crate() {
         let dir = whcode_dev::testing::temp_dir_path("whcode-arch-check").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
         std::fs::write(
@@ -1043,13 +1043,13 @@ mod tests {
         .expect("写策略");
         let code = gate_arch_check(&dir, false).expect("门禁");
         assert_eq!(code, 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn gate_flags_public_method_overflow_and_accepts_exception() {
         let dir = whcode_dev::testing::temp_dir_path("whcode-arch-methods").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
         std::fs::write(
@@ -1070,13 +1070,13 @@ mod tests {
         std::fs::write(dir.join("architecture.toml"), exempted).expect("写豁免策略");
         let code = gate_arch_check(&dir, false).expect("门禁");
         assert_eq!(code, 0, "豁免命中后通过");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn gate_flags_stale_exception() {
         let dir = whcode_dev::testing::temp_dir_path("whcode-arch-stale").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
         std::fs::write(dir.join("crates/alpha/src/lib.rs"), "pub fn a() {}\n").expect("写源码");
@@ -1090,7 +1090,7 @@ mod tests {
         .expect("写策略");
         let code = gate_arch_check(&dir, false).expect("门禁");
         assert_eq!(code, 1, "未命中的豁免判陈旧");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1111,7 +1111,7 @@ mod tests {
     #[test]
     fn gate_flags_per_file_public_method_overflow() {
         let dir = whcode_dev::testing::temp_dir_path("whcode-arch-perfile").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
         std::fs::write(
@@ -1125,13 +1125,13 @@ mod tests {
         std::fs::write(dir.join("architecture.toml"), base).expect("写策略");
         let code = gate_arch_check(&dir, false).expect("门禁");
         assert_eq!(code, 1, "每文件公开函数超限必须失败");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn gate_enforces_module_layers_and_completeness() {
         let dir = whcode_dev::testing::temp_dir_path("whcode-arch-layers").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("crates/alpha/src")).expect("建目录");
         std::fs::write(dir.join("crates/alpha/Cargo.toml"), "[dependencies]\n").expect("写清单");
         std::fs::write(dir.join("crates/alpha/src/lib.rs"), "mod a;\nmod b;\n").expect("写根");
@@ -1191,6 +1191,6 @@ mod tests {
             0,
             "cfg(test) 引用不计"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

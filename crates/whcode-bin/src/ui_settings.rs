@@ -17,13 +17,13 @@ use whcode_gui::{
 use whcode_platform::paths;
 
 /// 偏好文件读取上限（字节；正常文件远小于此）。
-pub const UI_SETTINGS_MAX_BYTES: u64 = 16 * 1024;
+pub(crate) const UI_SETTINGS_MAX_BYTES: u64 = 16 * 1024;
 
 /// prompt 历史文件读取上限（字节；30 条提示词远小于此）。
-pub const PROMPT_HISTORY_MAX_BYTES: u64 = 16 * 1024;
+pub(crate) const PROMPT_HISTORY_MAX_BYTES: u64 = 16 * 1024;
 
 /// prompt 历史条目上限（与 Web localStorage 同口径：有界 30 条）。
-pub const PROMPT_HISTORY_MAX_ENTRIES: usize = 30;
+pub(crate) const PROMPT_HISTORY_MAX_ENTRIES: usize = 30;
 
 /// 偏好文件版本（结构变化时递增；未知版本按解析错误拒绝）。
 const UI_SETTINGS_VERSION: u32 = 1;
@@ -40,7 +40,7 @@ fn history_err(context: &str, err: impl std::fmt::Display) -> WhError {
 }
 
 /// 工作区界面偏好存储。
-pub struct WorkspaceSettingsStore {
+pub(crate) struct WorkspaceSettingsStore {
     path: PathBuf,
     history_path: PathBuf,
 }
@@ -48,7 +48,7 @@ pub struct WorkspaceSettingsStore {
 impl WorkspaceSettingsStore {
     /// 以工作区根构造（文件位于配置目录）。
     #[must_use]
-    pub fn new(workspace_root: &Path) -> Self {
+    pub(crate) fn new(workspace_root: &Path) -> Self {
         let dir = paths::workspace_config_dir(workspace_root);
         Self {
             path: dir.join("ui.json"),
@@ -241,7 +241,7 @@ impl SettingsStore for WorkspaceSettingsStore {
 }
 
 /// 平台字体状态来源（只读查询；不触发安装/卸载副作用）。
-pub struct PlatformFontsSource;
+pub(crate) struct PlatformFontsSource;
 
 impl FontsSource for PlatformFontsSource {
     fn fonts(&self) -> Result<Vec<FontRow>, WhError> {
@@ -273,7 +273,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = PathBuf::from(checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建临时工作区");
         dir
     }
@@ -320,7 +320,7 @@ mod tests {
         let loaded = store.load().expect("读回");
         assert_eq!(loaded.theme, Some(GuiTheme::WhcodeNight));
         assert_eq!(loaded.font_scale, FONT_SCALE_DEFAULT, "恢复默认=100 可撤销");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T445：font_scale 缺失为 100、非整数与越界显式报错（不静默夹紧）。
@@ -360,7 +360,7 @@ mod tests {
                 .is_err()
         );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// z.M.072：面板宽度缺省为 None（按默认）、非整数与越界显式报错；
@@ -406,7 +406,7 @@ mod tests {
                 .is_err()
         );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T445：损坏、未知主题、未知版本与超限都显式报错（不静默回落）。
@@ -430,7 +430,7 @@ mod tests {
         std::fs::write(&path, oversized.as_bytes()).expect("写超限");
         assert!(store.load().is_err());
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// z.M.084：prompt 历史文件缺失为空、往返保真（读路径不去重）、
@@ -476,6 +476,6 @@ mod tests {
             "超过 30 条必须显式拒绝"
         );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

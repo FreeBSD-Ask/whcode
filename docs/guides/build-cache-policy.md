@@ -8,11 +8,16 @@
 | Profile | 设置 | 目的 |
 |---|---|---|
 | dev | `debug = "line-tables-only"` | 保留文件/行号，去掉完整 DWARF，降低 `target/debug` |
-| release | `strip = "symbols"` | 发布主程序去符号，减小分发包 |
-| 默认 | 不启用 LTO／`codegen-units = 1` | 构建时间成本未测量，先不加 |
+| release | `strip = "symbols"`、`lto = "thin"`、`codegen-units = 1`、`overflow-checks = true`、`trim-paths = "object"` | 去符号、跨 crate 优化、溢出显式失败、净化构建路径 |
+| release-symbols | `inherits = "release"`、`debug = 2`、`strip = "none"` | 仅用于 CI 归档发布符号，不随发布包分发 |
+| 默认 | 不设 dev 依赖预优化（`opt-level = 0`） | 控制首次编译时间与 `target/` 体积 |
 
 需要变量级调试时临时覆盖：`CARGO_PROFILE_DEV_DEBUG=2 cargo build`。发布符号由 CI
-归档保留；不得以“strip 后无法回溯”为由取消 strip 而不走 ADR。
+使用 `cargo build --locked --profile release-symbols -p whcode-bin --bin whcode` 归档保留；
+不得以“strip 后无法回溯”为由取消 strip 而不走 ADR。release 的显式默认值
+（`opt-level = 3`、`incremental = false`、`rpath = false`、`debug-assertions = false`、
+`panic = "unwind"`）与上述项共同由 ADR-149 固定；LTO 后的 CI 时间、峰值内存与体积证据
+未取得前标 `[待验证]`。
 
 ## 2. 构建目录与缓存
 
@@ -68,4 +73,6 @@ cargo run -p whcode-dev --bin whcode-xtask -- clean --scope all --apply --record
 2. `target/` > 60 GiB；
 3. `cache report` 失败或数值不可读；
 4. CI 缓存命中率持续低于 50%；
-5. Rust 工具链或 Cargo profile 语义变化。
+5. Rust 工具链或 Cargo profile 语义变化；
+6. `cargo build --locked --profile release-symbols -p whcode-bin --bin whcode` 失败或符号归档不可用；
+7. `thin` LTO 与 `codegen-units = 1` 后 CI 时间或内存超限，或 release 主程序超过 40 MiB。

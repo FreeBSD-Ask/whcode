@@ -166,7 +166,7 @@ fn check_strict(root: &Path) -> Vec<String> {
     problems
 }
 
-pub fn gate_standards_baseline(root: &Path, strict: bool) -> Result<i32, String> {
+pub(crate) fn gate_standards_baseline(root: &Path, strict: bool) -> Result<i32, String> {
     let path = root.join("docs/guides/standards-baseline.md");
     let text = std::fs::read_to_string(&path).map_err(|err| {
         format!(
@@ -240,6 +240,6 @@ mod tests {
         assert!(!problems.is_empty());
         std::fs::write(guides.join("x.md"), "IEEE 1016（停用）\n").expect("write");
         assert!(check_strict(&root).is_empty());
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 }

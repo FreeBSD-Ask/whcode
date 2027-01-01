@@ -375,5 +375,5 @@ fn query_plan_experiment() {
     println!("证据已写入 {}", out.display());
 
     drop(conn);
-    let _ = fs::remove_dir_all(&workspace);
+    let _cleanup = fs::remove_dir_all(&workspace);
 }

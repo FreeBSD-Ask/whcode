@@ -31,7 +31,7 @@ fn temp_dir(_tag: &str) -> PathBuf {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     dir
 }
@@ -135,7 +135,7 @@ fn baseline_fixture_reports_consistent_counts_and_quantiles() {
         "报告中的数据规模必须与固定夹具一致"
     );
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -184,5 +184,5 @@ fn duplicate_idempotency_key_does_not_add_rows() {
     assert_eq!(rows, 1, "同一幂等键重复提交不得增加行数（V-106）");
     drop(conn);
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }

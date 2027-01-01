@@ -160,6 +160,7 @@ fn diff_summary(old_text: &str, new_text: &str) -> String {
 // ---------- read_file ----------
 
 /// 读取工作区内文本文件（≤1 MiB，超限截断标记；FR-726）。
+#[derive(Debug)]
 pub struct ReadFile;
 
 impl Tool for ReadFile {
@@ -199,6 +200,7 @@ pub const WRITE_FILE_TOOL: &str = "write_file";
 pub const EDIT_FILE_TOOL: &str = "edit_file";
 
 /// 写工作区内文件（创建或覆盖；输出 diff 摘要，不回传全文；FR-726）。
+#[derive(Debug)]
 pub struct WriteFile;
 
 impl Tool for WriteFile {
@@ -257,6 +259,7 @@ impl Tool for WriteFile {
 // ---------- edit_file ----------
 
 /// 精确串替换（唯一性校验：出现次数不等于预期即拒绝；FR-726）。
+#[derive(Debug)]
 pub struct EditFile;
 
 impl Tool for EditFile {
@@ -338,6 +341,7 @@ impl Tool for EditFile {
 // ---------- list_dir ----------
 
 /// 列出工作区内目录条目（有界 500，按名排序；FR-726）。
+#[derive(Debug)]
 pub struct ListDir;
 
 impl Tool for ListDir {
@@ -392,6 +396,7 @@ impl Tool for ListDir {
 // ---------- glob ----------
 
 /// 有限 glob（`*`/`?`/`**`），有界遍历与结果上限；不引依赖（FR-726）。
+#[derive(Debug)]
 pub struct Glob;
 
 impl Tool for Glob {
@@ -796,6 +801,7 @@ fn segment_match(pattern: &str, text: &str) -> bool {
 // ---------- grep ----------
 
 /// 逐行字面子串搜索（结果有界；正则匹配待真实需求立项，见模块注释；FR-726）。
+#[derive(Debug)]
 pub struct Grep;
 
 impl Tool for Grep {
@@ -1116,7 +1122,7 @@ mod tests {
             ],
             "并行分片结果必须与串行一致且有序"
         );
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// z.M.064／ADR-106：同一夹具上串行路径与顶层分片并行的前后测量（本地复现证据）。
@@ -1165,9 +1171,13 @@ mod tests {
             let started = Instant::now();
             for _ in 0..REPEAT {
                 if serial {
-                    let _ = run_serial();
+                    {
+                        let _value = run_serial();
+                    }
                 } else {
-                    let _ = run_parallel();
+                    {
+                        let _value = run_parallel();
+                    }
                 }
             }
             started.elapsed()
@@ -1216,7 +1226,7 @@ mod tests {
             parallel <= serial.saturating_mul(4) + Duration::from_millis(250),
             "并行出现灾难性回归：serial={serial_ms:.2}ms parallel={parallel_ms:.2}ms"
         );
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 安全审计 2026-12-20：grep 读取前做符号链接逃逸检查，工作区外目标不得进入结果。
@@ -1227,7 +1237,7 @@ mod tests {
             .parent()
             .expect("父目录")
             .join(format!("whcode-tools-outside-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&outside);
+        let _cleanup = fs::remove_dir_all(&outside);
         fs::create_dir_all(&outside).expect("建外部目录");
         fs::write(outside.join("secret.txt"), "API_KEY=leak\n").expect("写外部文件");
         let mut lines = Vec::new();
@@ -1241,8 +1251,8 @@ mod tests {
         );
         assert!(lines.is_empty(), "工作区外文件不得被 grep 读取：{lines:?}");
         assert_eq!(state.skipped, 1, "被拒的读取必须计入跳过数");
-        let _ = fs::remove_dir_all(&outside);
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&outside);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     /// 组合装配（P5.3b）：十件默认 ＋ 可选 shell ＋ 四个 LSP 工具，互不冲突。
@@ -1293,7 +1303,7 @@ mod tests {
             .execute(&ws, &json_args(r#"{"path": "C:/Windows/hosts"}"#))
             .expect_err("绝对路径必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -1329,7 +1339,7 @@ mod tests {
             )
             .expect("唯一替换");
         assert!(output.content.contains("替换 1 处"));
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     /// 安全审计 2026-12-20：edit_file 不得回写截断文本或有损解码结果。
@@ -1367,7 +1377,7 @@ mod tests {
             bytes,
             "拒绝时不得改写字节"
         );
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -1395,7 +1405,7 @@ mod tests {
             .execute(&ws, &json_args(r#"{"pattern": "不存在的串"}"#))
             .expect("无命中");
         assert!(misses.content.is_empty());
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     #[test]
@@ -1571,7 +1581,7 @@ mod tests {
             assert!(!err.retryable, "{name} 超时不可重试");
             assert_eq!(err.code.as_str(), "tool_timeout");
         }
-        let _ = fs::remove_dir_all(&ws);
+        let _cleanup = fs::remove_dir_all(&ws);
     }
 
     fn json_args(raw: &str) -> Value {

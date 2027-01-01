@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 /// JSON 字符串转义（不含外层引号）：门禁写出的清单／报告与 Python
 /// `json.dumps(ensure_ascii=False)` 同形——ASCII 之外的字符原样保留，仅转义必需字符。
 #[must_use]
-pub fn escape(value: &str) -> String {
+pub(crate) fn escape(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     for character in value.chars() {
         match character {
@@ -27,7 +27,7 @@ pub fn escape(value: &str) -> String {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Json {
+pub(crate) enum Json {
     Null,
     Bool(bool),
     Number(String),
@@ -38,7 +38,7 @@ pub enum Json {
 
 impl Json {
     #[must_use]
-    pub fn get(&self, key: &str) -> Option<&Json> {
+    pub(crate) fn get(&self, key: &str) -> Option<&Json> {
         match self {
             Self::Object(map) => map.get(key),
             _ => None,
@@ -46,7 +46,7 @@ impl Json {
     }
 
     #[must_use]
-    pub fn as_str(&self) -> Option<&str> {
+    pub(crate) fn as_str(&self) -> Option<&str> {
         match self {
             Self::String(value) => Some(value),
             _ => None,
@@ -54,7 +54,7 @@ impl Json {
     }
 
     #[must_use]
-    pub fn as_object(&self) -> Option<&BTreeMap<String, Json>> {
+    pub(crate) fn as_object(&self) -> Option<&BTreeMap<String, Json>> {
         match self {
             Self::Object(map) => Some(map),
             _ => None,
@@ -62,7 +62,7 @@ impl Json {
     }
 
     #[must_use]
-    pub fn as_array(&self) -> Option<&[Json]> {
+    pub(crate) fn as_array(&self) -> Option<&[Json]> {
         match self {
             Self::Array(values) => Some(values),
             _ => None,
@@ -70,7 +70,7 @@ impl Json {
     }
 
     #[must_use]
-    pub fn as_u64(&self) -> Option<u64> {
+    pub(crate) fn as_u64(&self) -> Option<u64> {
         match self {
             Self::Number(value) => value.parse().ok(),
             _ => None,
@@ -271,7 +271,7 @@ impl<'a> Parser<'a> {
     }
 }
 
-pub fn parse(text: &str) -> Result<Json, String> {
+pub(crate) fn parse(text: &str) -> Result<Json, String> {
     let mut parser = Parser::new(text);
     let value = parser.parse_value()?;
     parser.skip_whitespace();
@@ -285,7 +285,7 @@ pub fn parse(text: &str) -> Result<Json, String> {
 /// `json.dumps(indent=2, ensure_ascii=False)` 同形；对象键按字典序输出——
 /// 本解析器的 `Object` 是 `BTreeMap`，键序在往返后会归一为字典序，值不变）。
 #[must_use]
-pub fn to_pretty(value: &Json) -> String {
+pub(crate) fn to_pretty(value: &Json) -> String {
     let mut out = String::new();
     write_value(value, 0, &mut out);
     out

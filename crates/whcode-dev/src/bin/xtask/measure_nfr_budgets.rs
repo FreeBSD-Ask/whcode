@@ -379,7 +379,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
             "reason".to_string(),
             Json::String(format!("场景异常：{err}")),
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         return result;
     }
     let port = match free_port() {
@@ -391,7 +391,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
                 "reason".to_string(),
                 Json::String(format!("场景异常：{err}")),
             );
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             return result;
         }
     };
@@ -404,7 +404,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
                 "reason".to_string(),
                 Json::String(format!("场景异常：{err}")),
             );
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             return result;
         }
     };
@@ -415,7 +415,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
             Err(err) => {
                 let _ = process.kill();
                 let _ = process.wait();
-                let _ = std::fs::remove_dir_all(&workspace);
+                let _cleanup = std::fs::remove_dir_all(&workspace);
                 result.insert("measured".to_string(), Json::Bool(false));
                 result.insert("passed".to_string(), Json::Bool(false));
                 result.insert(
@@ -436,7 +436,7 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
     };
     let _ = process.kill();
     let _ = process.wait();
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
     if sampled.is_empty() {
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert("passed".to_string(), Json::Bool(false));
@@ -494,7 +494,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
             "reason".to_string(),
             Json::String(format!("场景异常：{err}")),
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
         return result;
     }
     let port = match free_port() {
@@ -506,7 +506,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
                 "reason".to_string(),
                 Json::String(format!("场景异常：{err}")),
             );
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             return result;
         }
     };
@@ -519,7 +519,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
                 "reason".to_string(),
                 Json::String(format!("场景异常：{err}")),
             );
-            let _ = std::fs::remove_dir_all(&workspace);
+            let _cleanup = std::fs::remove_dir_all(&workspace);
             return result;
         }
     };
@@ -530,7 +530,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
             Err(err) => {
                 let _ = process.kill();
                 let _ = process.wait();
-                let _ = std::fs::remove_dir_all(&workspace);
+                let _cleanup = std::fs::remove_dir_all(&workspace);
                 result.insert("measured".to_string(), Json::Bool(false));
                 result.insert("passed".to_string(), Json::Bool(false));
                 result.insert(
@@ -552,7 +552,7 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
     }
     let _ = process.kill();
     let _ = process.wait();
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
     if sampled.is_empty() {
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert("passed".to_string(), Json::Bool(false));
@@ -703,15 +703,15 @@ fn measure_nfr205(root: &Path, exe: &Path) -> BTreeMap<String, Json> {
         // ConPTY 下 crossterm 的按键投递不稳定：先注入 q，未退出则终止进程。
         // CPU 预算判据只取空闲窗口；q 响应作信息项，不以终止冒充退出。
         if !exited {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _killed = child.kill();
+            let _waited = child.wait();
             exited = true;
         }
         let cpu_pct = (cpu_end - cpu_start) / 10.0 * 100.0;
         let rss = sampler.rss_mb.last().copied().unwrap_or(0.0);
         Ok((cpu_pct, rss, exited, quit_via_q))
     })();
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
     match outcome {
         Ok((cpu_pct, rss, exited, quit_via_q)) => {
             result.insert("measured".to_string(), Json::Bool(exited));
@@ -865,7 +865,7 @@ fn measure_nfr206() -> BTreeMap<String, Json> {
 /// # Errors
 ///
 /// 参数非法或报告写盘失败时返回错误文本。
-pub fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_measure_nfr_budgets(root: &Path, args: &[String]) -> Result<i32, String> {
     let options = match parse_options(root, args) {
         Ok(options) => options,
         Err(message) => {

@@ -535,7 +535,7 @@ fn main() {
     let (args, spec) = match ledger::parse_args(&root, &args) {
         Ok(value) => value,
         Err(message) => {
-            let _ = writeln!(std::io::stderr(), "{message}");
+            let _written = writeln!(std::io::stderr(), "{message}");
             std::process::exit(2);
         }
     };
@@ -685,7 +685,7 @@ fn main() {
     match result {
         Ok(code) => std::process::exit(code),
         Err(message) => {
-            let _ = writeln!(std::io::stderr(), "{message}");
+            let _written = writeln!(std::io::stderr(), "{message}");
             std::process::exit(2);
         }
     }

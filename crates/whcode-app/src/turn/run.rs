@@ -784,7 +784,7 @@ fn run_turn_inner(
                         if candidate_est > budget_tokens {
                             summary_skipped = Some("summary_over_budget");
                         } else {
-                            let _ = crate::context::compress_context(
+                            let _compressed = crate::context::compress_context(
                                 conn,
                                 policy,
                                 actor,
@@ -828,7 +828,7 @@ fn run_turn_inner(
             if !summary_applied {
                 match fold_messages_for_budget(&messages, budget_tokens) {
                     Some(report) => {
-                        let _ = crate::context::compress_context(
+                        let _compressed = crate::context::compress_context(
                             conn,
                             policy,
                             actor,
@@ -1269,7 +1269,7 @@ fn run_turn_inner(
                 cached_prompt_tokens: step_usage_value.cached_prompt_tokens,
                 ts_ms: i64::try_from(now_ms).unwrap_or(i64::MAX),
             };
-            let _ = whcode_store::save_anchor(conn, &anchor);
+            let _anchor_saved = whcode_store::save_anchor(conn, &anchor);
         }
 
         // ── 终止判定：无工具调用即完成（对齐 whcode turn-model-step）────────

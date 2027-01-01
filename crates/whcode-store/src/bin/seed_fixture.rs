@@ -251,7 +251,7 @@ mod tests {
             message.contains("数据库不存在") && message.contains("whcode db stats"),
             "消息须说明原因与下一步：{message}"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -299,7 +299,7 @@ mod tests {
             .expect("载荷类型");
         assert_eq!(non_object, 0);
         drop(conn);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -316,6 +316,6 @@ mod tests {
             .expect("事件计数");
         assert_eq!((sessions, events), (1, 0), "零行：仅会话，事件分支不执行");
         drop(conn);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 }

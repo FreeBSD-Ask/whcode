@@ -102,11 +102,11 @@ fn ssh_assembly_fails_closed_without_authorized_keys() {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("建临时工作区");
     let config = Config::for_workspace(&dir);
     let outcome = serve_ssh(&dir, &config, None);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     let err = outcome.expect_err("缺授权清单必须失败");
     assert!(
         err.message.contains("authorized_keys"),
@@ -284,7 +284,7 @@ fn index_page_renders_readonly_snapshot_server_side() {
 fn web_session_new_route_dispatches_trusted_session_start_hook() {
     let workspace =
         whcode_platform::testing::temp_dir_path("whcode-serve-hook").expect("创建临时目录");
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
     std::fs::create_dir_all(workspace.join(".whcode")).expect("建目录");
     std::fs::write(
         workspace.join(".whcode").join("hooks.json"),
@@ -340,7 +340,7 @@ fn web_session_new_route_dispatches_trusted_session_start_hook() {
         )
         .expect("查询审计");
     assert_eq!(count, 1, "web 会话创建应触发 session_start 并写执行审计");
-    let _ = std::fs::remove_dir_all(&workspace);
+    let _cleanup = std::fs::remove_dir_all(&workspace);
 }
 
 /// 认证边界（ADR-022）：启用认证时首页不注入业务数据（浏览器导航无法带 Bearer 头）。
@@ -440,7 +440,7 @@ fn settings_page_withholds_cert_status_when_auth_enabled() {
     let actor = actor_with_all_capabilities("tester");
     let dir = whcode_platform::testing::temp_dir_path("whcode-serve-settings-auth")
         .expect("创建临时目录");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("建临时工作区");
     let paths = CertPaths::for_workspace(&dir);
     whcode_app::cert::ensure_initialized(&paths, &["127.0.0.1".to_string()], 1_793_000_000_000)
@@ -466,7 +466,7 @@ fn settings_page_withholds_cert_status_when_auth_enabled() {
         &turn_slots(),
         None,
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     assert_eq!(reply.response.status, 200);
     let body = String::from_utf8_lossy(&reply.response.body).into_owned();
     assert!(body.contains("认证已启用"), "{body}");
@@ -586,7 +586,7 @@ fn cert_api_is_wired_through_serve_security() {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("建临时工作区");
     let paths = CertPaths::for_workspace(&dir);
     let sans = vec![
@@ -615,7 +615,7 @@ fn cert_api_is_wired_through_serve_security() {
         &turn_slots(),
         None,
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     assert_eq!(
         reply.response.status,
         200,
@@ -674,7 +674,7 @@ fn settings_page_is_served_with_readonly_summary() {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("建临时工作区");
     let paths = CertPaths::for_workspace(&dir);
     let sans = vec![
@@ -702,7 +702,7 @@ fn settings_page_is_served_with_readonly_summary() {
         &turn_slots(),
         None,
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     assert_eq!(wired.response.status, 200);
     let body = String::from_utf8_lossy(&wired.response.body);
     assert!(
@@ -860,7 +860,9 @@ fn llm_run_requires_auth_before_turn_intercept() {
         .as_mut()
         .and_then(|pending| pending.worker.take())
     {
-        let _ = worker.join();
+        {
+            let _value = worker.join();
+        }
     }
 }
 
@@ -1047,7 +1049,9 @@ impl Drop for TestServer {
         // 句柄被移交（如 TlsTestServer）时不在此停服，由接收方负责。
         if let Some(handle) = self.handle.take() {
             self.shutdown.store(true, Ordering::Relaxed);
-            let _ = handle.join();
+            {
+                let _value = handle.join();
+            }
         }
     }
 }
@@ -1070,7 +1074,7 @@ fn spawn_loop_server(tls: Option<Arc<rustls::ServerConfig>>) -> TestServer {
     let handle = std::thread::Builder::new()
         .name("serve-loop-test".into())
         .spawn(move || {
-            let _ = serve_loop(
+            let _value = serve_loop(
                 listener,
                 Arc::new(Mutex::new(server_conn)),
                 actor,
@@ -1213,10 +1217,14 @@ fn oversized_http_request_is_rejected_without_unbounded_buffer() {
     // 服务端在累积超过上限后会立即回 400 并关闭；写体可能因提前关闭而失败，
     // 这不是失败判据，响应才是。
     let body = vec![b'x'; body_len];
-    let _ = stream.write_all(&body);
+    {
+        let _value = stream.write_all(&body);
+    }
 
     let mut response = Vec::new();
-    let _ = stream.read_to_end(&mut response);
+    {
+        let _value = stream.read_to_end(&mut response);
+    }
     let text = String::from_utf8_lossy(&response);
     assert!(
         text.contains("400"),
@@ -1932,7 +1940,9 @@ fn invalid_client_hello_closes_connection_and_server_survives() {
         .expect("读超时");
     let mut garbage = vec![0x16u8, 0x03, 0x01, 0xFF, 0xFF];
     garbage.extend(std::iter::repeat_n(0xAAu8, 64 * 1024));
-    let _ = raw.write_all(&garbage);
+    {
+        let _value = raw.write_all(&garbage);
+    }
     assert!(
         wait_for_close(&mut raw, Duration::from_secs(10)),
         "非法握手必须关闭连接（不无限等待）"

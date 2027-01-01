@@ -16,14 +16,14 @@ use whcode_domain::{ErrorCode, WhError};
 use whcode_gui::{TerminalEvent, TerminalHost, TerminalSender, TerminalSession};
 
 /// 管道式终端宿主。
-pub struct PipeTerminalHost {
+pub(crate) struct PipeTerminalHost {
     root: PathBuf,
 }
 
 impl PipeTerminalHost {
     /// 以工作区根作为 shell 的初始目录。
     #[must_use]
-    pub fn new(root: impl Into<PathBuf>) -> Self {
+    pub(crate) fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 }
@@ -113,8 +113,12 @@ impl TerminalSession for PipeTerminalSession {
     }
 
     fn close(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        {
+            let _value = self.child.kill();
+        }
+        {
+            let _value = self.child.wait();
+        }
         self.stdin = None;
         self.output.close();
     }

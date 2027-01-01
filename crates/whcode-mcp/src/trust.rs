@@ -283,7 +283,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
         }
     };
     if let Err(err) = handle.write_all(&body).and_then(|()| handle.sync_all()) {
-        let _ = std::fs::remove_file(&tmp);
+        let _cleanup = std::fs::remove_file(&tmp);
         return Err(WhError::new(
             ErrorCode::IoError,
             format!("写入 MCP 信任清单失败 {}：{err}", tmp.display()),
@@ -301,7 +301,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
                 )
             })?;
             std::fs::rename(&tmp, store).map_err(|err| {
-                let _ = std::fs::remove_file(&tmp);
+                let _cleanup = std::fs::remove_file(&tmp);
                 WhError::new(
                     ErrorCode::IoError,
                     format!("落盘 MCP 信任清单失败 {}：{err}", store.display()),
@@ -309,7 +309,7 @@ fn write_store(store: &Path, file: &TrustFile) -> Result<(), WhError> {
             })
         }
         Err(err) => {
-            let _ = std::fs::remove_file(&tmp);
+            let _cleanup = std::fs::remove_file(&tmp);
             Err(WhError::new(
                 ErrorCode::IoError,
                 format!("落盘 MCP 信任清单失败 {}：{err}", store.display()),
@@ -431,7 +431,7 @@ mod tests {
     fn temp_workspace(_name: &str) -> std::path::PathBuf {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-mcp-trust").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建工作区");
         dir
     }
@@ -439,14 +439,14 @@ mod tests {
     fn temp_store(_name: &str) -> std::path::PathBuf {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-mcp-store").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建清单目录");
         dir.join("trust-store.json")
     }
 
     fn cleanup_store(store: &Path) {
         if let Some(parent) = store.parent() {
-            let _ = std::fs::remove_dir_all(parent);
+            let _cleanup = std::fs::remove_dir_all(parent);
         }
     }
 
@@ -468,7 +468,7 @@ mod tests {
         assert!(!is_trusted_in(&store, &workspace), "撤销后必须未信任");
         assert!(!untrust_in(&store, &workspace).expect("重复撤销不报错"));
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -494,7 +494,7 @@ mod tests {
             "工作区内的清单不得给自己授权"
         );
         assert!(!is_trusted_in(&store, &workspace));
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -510,7 +510,7 @@ mod tests {
         trust_in(&store, &workspace).expect("重新登记新内容");
         assert!(is_trusted_in(&store, &workspace), "重新登记后应信任");
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -525,7 +525,7 @@ mod tests {
             "不得静默覆盖损坏清单"
         );
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -536,7 +536,7 @@ mod tests {
         assert!(!is_trusted_in(&store, &missing));
         assert!(trust_in(&store, &missing).is_err(), "不存在的路径不得登记");
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -547,7 +547,7 @@ mod tests {
         assert!(err.message.contains("没有"), "指名缺配置：{err}");
         assert!(!is_trusted_in(&store, &workspace));
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -578,7 +578,7 @@ mod tests {
             "应记录配置哈希"
         );
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -605,6 +605,6 @@ mod tests {
             "超限清单不得继续写入"
         );
         cleanup_store(&store);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 }

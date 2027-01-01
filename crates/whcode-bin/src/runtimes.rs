@@ -7,11 +7,11 @@
 //! [`whcode_app::runtime_mgmt`]（唯一事实源——runtime 命令面与展示共用）；
 //! 本模块保留 re-export 与 doctor/TUI 的展示辅助（`summary`／探测口径）。
 
-pub use whcode_app::runtime_mgmt::inventory;
+pub(crate) use whcode_app::runtime_mgmt::inventory;
 
 /// 紧凑摘要（TUI 摘要行可读）：`js=restricted(不可用) · python=restricted(未探测)`。
 #[must_use]
-pub fn summary(probe: bool) -> String {
+pub(crate) fn summary(probe: bool) -> String {
     inventory(probe)
         .iter()
         .map(|entry| match entry.available {

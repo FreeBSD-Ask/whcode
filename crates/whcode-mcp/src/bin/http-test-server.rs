@@ -23,7 +23,9 @@ fn main() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1:0");
     let port = listener.local_addr().expect("local_addr").port();
     println!("URL=http://127.0.0.1:{port}/mcp");
-    let _ = std::io::stdout().flush();
+    {
+        let _value = std::io::stdout().flush();
+    }
 
     for stream in listener.incoming() {
         let mut stream = match stream {
@@ -31,8 +33,8 @@ fn main() {
             Err(_) => continue,
         };
         let mode = mode.clone();
-        let _ = std::thread::spawn(move || {
-            let _ = handle(&mode, &mut stream);
+        let _joined = std::thread::spawn(move || {
+            let _value = handle(&mode, &mut stream);
         });
     }
 }

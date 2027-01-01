@@ -1484,11 +1484,11 @@ jobs:
           path: |
             ~/.cargo/bin/cargo-deny
             ~/.cargo/bin/cargo-audit
-          key: supply-scan-${{ runner.os }}-cargo-deny-0.22.2-cargo-audit-0.23.0
+          key: supply-scan-${{ runner.os }}-cargo-deny-0.22.3-cargo-audit-0.23.0
 
-      - name: 安装 cargo-deny（固定版本 0.22.2；缓存未命中才编译）
+      - name: 安装 cargo-deny（固定版本 0.22.3；缓存未命中才编译）
         if: steps.scanner-cache.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-deny --version 0.22.2
+        run: cargo install --locked cargo-deny --version 0.22.3
 
       - name: 安装 cargo-audit（固定版本 0.23.0；全 lockfile 扫描器；缓存未命中才编译）
         if: steps.scanner-cache.outputs.cache-hit != 'true'

@@ -26,19 +26,19 @@ use whcode_runtime::providers::GitBashProvider;
 use whcode_tools::{ShellExecutor, ShellGovernance, ShellOutcome, ShellRequest};
 
 /// 配置文件路径（相对工作区根）。仅表示 opt-in，不再承载白名单。
-pub const CONFIG_PATH: &str = ".whcode/shell.json";
+pub(crate) const CONFIG_PATH: &str = ".whcode/shell.json";
 
 /// 用户级免审批白名单文件（用户配置目录下）。
-pub const USER_ALLOWLIST_FILE: &str = "shell-allowlist.json";
+pub(crate) const USER_ALLOWLIST_FILE: &str = "shell-allowlist.json";
 
 /// 用户级白名单的环境变量入口（逗号分隔；优先于文件）。
-pub const USER_ALLOWLIST_ENV: &str = "WHCODE_SHELL_ALLOWLIST";
+pub(crate) const USER_ALLOWLIST_ENV: &str = "WHCODE_SHELL_ALLOWLIST";
 
 /// 配置文件字节上限（与 `.whcode/mcp.json` 的有界口径一致；超限显式拒绝）。
-pub const MAX_CONFIG_BYTES: usize = 16 * 1024;
+pub(crate) const MAX_CONFIG_BYTES: usize = 16 * 1024;
 
 /// 单条白名单条目的字节上限（首词是单一名词，不是脚本）。
-pub const MAX_ALLOWED_COMMAND_BYTES: usize = 64;
+pub(crate) const MAX_ALLOWED_COMMAND_BYTES: usize = 64;
 
 /// 配置文件形态（反序列化载体）。
 #[derive(Debug, Deserialize)]
@@ -50,9 +50,9 @@ struct ShellConfigFile {
 
 /// 已校验的 shell 工具配置（工作区文件只作 opt-in 凭据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ShellConfig {
+pub(crate) struct ShellConfig {
     /// 旧版工作区白名单条数（>0 时装配期提示迁移；不参与判定）。
-    pub ignored_workspace_allowlist: usize,
+    pub(crate) ignored_workspace_allowlist: usize,
 }
 
 impl ShellConfig {
@@ -62,7 +62,7 @@ impl ShellConfig {
     ///
     /// 文件超限、JSON 非法、旧版白名单条目非法时返回结构化错误——显式 opt-in 写错
     /// 必须显式失败（条目本身不再生效，但仍做边界校验，不让坏配置静默通过）。
-    pub fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
+    pub(crate) fn load(workspace: &Path) -> Result<Option<Self>, WhError> {
         let path = workspace.join(CONFIG_PATH);
         // 有界读取（CWE-502 DoS 防御）：先查元数据，避免把超大文件整份读进内存；
         // 读取后仍保留长度复核。元数据读取失败沿用“未配置”口径（既有行为）。
@@ -100,7 +100,7 @@ impl ShellConfig {
 /// # Errors
 ///
 /// 条目超过上限、条目含空白／控制结构、文件超限或 JSON 损坏时返回结构化错误。
-pub fn user_allowlist() -> Result<Vec<String>, WhError> {
+pub(crate) fn user_allowlist() -> Result<Vec<String>, WhError> {
     let raw = std::env::var_os(USER_ALLOWLIST_ENV).and_then(|value| value.into_string().ok());
     let path = whcode_platform::paths::user_config_dir().map(|dir| dir.join(USER_ALLOWLIST_FILE));
     load_user_allowlist_from(raw.as_deref(), path.as_deref())
@@ -111,7 +111,7 @@ pub fn user_allowlist() -> Result<Vec<String>, WhError> {
 /// # Errors
 ///
 /// 同 [`user_allowlist`]。
-pub fn load_user_allowlist_from(
+pub(crate) fn load_user_allowlist_from(
     raw_env: Option<&str>,
     path: Option<&Path>,
 ) -> Result<Vec<String>, WhError> {
@@ -193,7 +193,7 @@ fn validate_allowlist(entries: &[String]) -> Result<(), WhError> {
 /// （cwd 固定工作区根，`workdir_policy = "workspace"`），检查点要素随结果透传；
 /// 后台任务由进程内有界任务表托管（FR-814／T443）。
 #[derive(Debug, Default, Clone)]
-pub struct GitBashShellExecutor {
+pub(crate) struct GitBashShellExecutor {
     provider: GitBashProvider,
     /// 共享后台任务表（克隆间同一份；最后一个持有者析构时全量回收）。
     tasks: Arc<BackgroundTasks>,
@@ -284,7 +284,9 @@ impl ShellExecutor for GitBashShellExecutor {
             .arg(&request.script)
             .current_dir(&request.workdir);
         let _ = whcode_runtime::worker::apply_minimal_env(&mut command);
-        let _ = whcode_runtime::worker::strip_credentials(&mut command);
+        {
+            let _value = whcode_runtime::worker::strip_credentials(&mut command);
+        }
         whcode_platform::process::configure_child_process_group(&mut command);
         whcode_platform::process::configure_child_window(&mut command);
         command
@@ -399,16 +401,16 @@ impl ShellExecutor for GitBashShellExecutor {
 }
 
 /// 后台任务上限（进程内全局）：与 I/O 并发上限同量级（设计档案 §3.3）。
-pub const MAX_BACKGROUND_TASKS: usize = 4;
+pub(crate) const MAX_BACKGROUND_TASKS: usize = 4;
 
 /// 终态条目保留上限（总数）：防止长会话里已结束任务无限累积。
-pub const MAX_RETAINED_TASKS: usize = 16;
+pub(crate) const MAX_RETAINED_TASKS: usize = 16;
 
 /// 每任务输出缓冲上限（字节）：超出丢弃最旧字节并标记截断（有界，不随输出增长）。
-pub const MAX_TASK_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
+pub(crate) const MAX_TASK_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
 
 /// 后台任务总时长上限（毫秒）：查询／停止时惰性判定，超限即杀树。
-pub const MAX_BACKGROUND_TASK_LIFETIME_MS: u64 = 60 * 60 * 1000;
+pub(crate) const MAX_BACKGROUND_TASK_LIFETIME_MS: u64 = 60 * 60 * 1000;
 
 /// 生命周期判定（z.B.008）：运行时长**严格大于**上限才算过期（保持既有语义）。
 ///
@@ -496,9 +498,13 @@ impl BackgroundTask {
             return;
         }
         if whcode_platform::process::terminate_tree(self.child.id()).is_err() {
-            let _ = self.child.kill();
+            {
+                let _value = self.child.kill();
+            }
         }
-        let _ = self.child.wait();
+        {
+            let _value = self.child.wait();
+        }
         self.finished_ms = Some(now_ms());
     }
 
@@ -594,7 +600,9 @@ fn join_readers_bounded(readers: Vec<std::thread::JoinHandle<()>>) {
     }
     for reader in pending {
         if reader.is_finished() {
-            let _ = reader.join();
+            {
+                let _value = reader.join();
+            }
         }
         // 未就绪的直接放弃句柄（分离），不阻塞调用方。
     }
@@ -625,7 +633,7 @@ fn spawn_reader(
 /// # Errors
 ///
 /// 配置文件存在但非法（坏 JSON／越界条目）时返回错误——不静默降级。
-pub fn build_governance(workspace: &Path) -> Result<Option<Arc<ShellGovernance>>, WhError> {
+pub(crate) fn build_governance(workspace: &Path) -> Result<Option<Arc<ShellGovernance>>, WhError> {
     build_governance_with(workspace, &GitBashProvider::default())
 }
 
@@ -634,7 +642,7 @@ pub fn build_governance(workspace: &Path) -> Result<Option<Arc<ShellGovernance>>
 /// # Errors
 ///
 /// 同 [`build_governance`]。
-pub fn build_governance_with(
+pub(crate) fn build_governance_with(
     workspace: &Path,
     provider: &GitBashProvider,
 ) -> Result<Option<Arc<ShellGovernance>>, WhError> {
@@ -690,7 +698,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建夹具");
         dir
     }
@@ -701,7 +709,7 @@ mod tests {
         let ws = workspace("absent");
         assert_eq!(ShellConfig::load(&ws).expect("读取"), None);
         assert!(build_governance(&ws).expect("构造").is_none());
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 工作区配置只作 opt-in：旧版 `allowed_commands` 记录条数供迁移提示，不生效。
@@ -715,7 +723,7 @@ mod tests {
         .expect("写配置");
         let config = ShellConfig::load(&ws).expect("读取").expect("已 opt-in");
         assert_eq!(config.ignored_workspace_allowlist, 3);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 用户级白名单：环境变量优先、逗号分隔；条目仍按 ADR-070 口径校验。
@@ -736,7 +744,7 @@ mod tests {
         );
         let dir = whcode_platform::testing::temp_dir_path("whcode-shell-allowlist")
             .expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建目录");
         let path = dir.join(USER_ALLOWLIST_FILE);
         std::fs::write(&path, r#"{"allowed_commands": ["git"]}"#).expect("写文件");
@@ -747,7 +755,7 @@ mod tests {
         std::fs::write(&path, b"{ not json }").expect("写坏文件");
         let err = load_user_allowlist_from(None, Some(&path)).expect_err("坏文件必须显式失败");
         assert_eq!(err.code, ErrorCode::ParseError, "{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// 坏 JSON／超限条目／含空白或控制结构的条目：显式失败（不静默降级）。
@@ -783,7 +791,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidState);
 
         for ws in [&ws_bad, &ws_many, &ws_compound] {
-            let _ = std::fs::remove_dir_all(ws);
+            let _cleanup = std::fs::remove_dir_all(ws);
         }
     }
 
@@ -829,7 +837,7 @@ mod tests {
         let provider = GitBashProvider::default();
         if !provider.is_available() {
             eprintln!("本机未定位到 Git Bash：适配器执行用例按前提不满足显式跳过（非静默）");
-            let _ = std::fs::remove_dir_all(&ws);
+            let _cleanup = std::fs::remove_dir_all(&ws);
             return;
         }
         let governance = {
@@ -860,7 +868,7 @@ mod tests {
         assert!(ws.join("marker.txt").exists(), "cwd 必须固定在工作区");
         assert_eq!(outcome.workdir_policy, "workspace");
         assert!(outcome.runtime_fingerprint.starts_with("gitbash/"));
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 后台任务：真实进程启动、增量输出可读、停止幂等且终态保持。
@@ -870,7 +878,7 @@ mod tests {
         std::fs::write(ws.join(CONFIG_PATH), "{}").expect("写配置");
         let Some(governance) = build_governance(&ws).expect("构造") else {
             eprintln!("本机未定位到 Git Bash：后台任务用例按前提不满足显式跳过（非静默）");
-            let _ = std::fs::remove_dir_all(&ws);
+            let _cleanup = std::fs::remove_dir_all(&ws);
             return;
         };
         assert!(
@@ -919,7 +927,7 @@ mod tests {
             !again.output_tail.contains("second"),
             "停止后仍有后续输出，说明进程未被终止：{again:?}"
         );
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 后台任务有界：在途满额后显式 `Backpressure`，未知 id 为 `not_found`。
@@ -929,7 +937,7 @@ mod tests {
         std::fs::write(ws.join(CONFIG_PATH), "{}").expect("写配置");
         let Some(governance) = build_governance(&ws).expect("构造") else {
             eprintln!("本机未定位到 Git Bash：后台任务用例按前提不满足显式跳过（非静默）");
-            let _ = std::fs::remove_dir_all(&ws);
+            let _cleanup = std::fs::remove_dir_all(&ws);
             return;
         };
         let mut ids = Vec::new();
@@ -979,7 +987,7 @@ mod tests {
         );
         // 治理束析构即回收全部在途任务（进程内任务表 Drop）。
         drop(governance);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// z.B.008／FR-814：输出缓冲有界（8 MiB），超限丢最旧并显式标记；tail 保留末尾字节。

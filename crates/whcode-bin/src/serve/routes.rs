@@ -672,7 +672,9 @@ pub(crate) fn turn_intercept(
             {
                 stash.remove(&stash_session, &attachment_ids);
             }
-            let _ = done_tx.send(outcome);
+            {
+                let _value = done_tx.send(outcome);
+            }
         });
     let Ok(worker) = worker else {
         active_turns.fetch_sub(1, Ordering::AcqRel);

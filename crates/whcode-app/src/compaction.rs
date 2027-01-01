@@ -413,7 +413,7 @@ pub fn compact_now(
                 )?,
                 &summary.text,
             ) {
-                let _ = crate::context::compress_context(
+                let _compressed = crate::context::compress_context(
                     conn,
                     policy,
                     actor,
@@ -447,7 +447,7 @@ pub fn compact_now(
             crate::turn::DEFAULT_TURN_BUDGET_TOKENS,
         ) {
             Some(report) => {
-                let _ = crate::context::compress_context(
+                let _compressed = crate::context::compress_context(
                     conn,
                     policy,
                     actor,

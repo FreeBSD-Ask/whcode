@@ -330,6 +330,19 @@ pub struct AuthorizationRequest {
     pub resource: String,
 }
 
+impl std::fmt::Debug for AuthorizationRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AuthorizationRequest")
+            .field("client_id", &self.client_id)
+            .field("redirect_uri", &self.redirect_uri)
+            .field("scope", &self.scope)
+            .field("state", &"<redacted>")
+            .field("code_challenge", &self.code_challenge)
+            .field("resource", &self.resource)
+            .finish()
+    }
+}
+
 /// 构造授权码流程的授权 URL（`response_type=code` + PKCE S256 + `resource`）。
 ///
 /// # Errors
@@ -528,6 +541,16 @@ struct CachedToken {
 pub struct TokenCache {
     inner: Mutex<BTreeMap<String, CachedToken>>,
     capacity: usize,
+}
+
+impl std::fmt::Debug for TokenCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let entries = self.inner.lock().map_or(0, |guard| guard.len());
+        f.debug_struct("TokenCache")
+            .field("entries", &entries)
+            .field("capacity", &self.capacity)
+            .finish()
+    }
 }
 
 impl Default for TokenCache {

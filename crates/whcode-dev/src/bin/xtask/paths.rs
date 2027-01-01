@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// 与 Python `pathlib` 的构造口径一致：`/` 归一为平台分隔符，门禁输出文案因此同形
 /// （Windows 上 `--dir D:/dist` 的提示行也写作 `D:\dist`）。
 #[must_use]
-pub fn native_separators(raw: &str) -> String {
+pub(crate) fn native_separators(raw: &str) -> String {
     if std::path::MAIN_SEPARATOR == '/' {
         raw.to_string()
     } else {
@@ -24,7 +24,7 @@ pub fn native_separators(raw: &str) -> String {
 /// # Errors
 ///
 /// 基准目录无法解析，或输入路径越出基准目录时返回错误文本。
-pub fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
+pub(crate) fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
     // 相对路径按基准目录拼接（与 Python `_safe_path` 的 `join(base, raw)` 同口径），
     // 报错文案仍用调用者传入的原样字符串。
     let candidate = if Path::new(raw).is_absolute() {
@@ -100,7 +100,7 @@ mod tests {
             .get_or_init(|| AtomicUsize::new(0))
             .fetch_add(1, Ordering::SeqCst);
         let dir = whcode_dev::testing::temp_dir_path("whcode-paths").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("创建临时目录");
         dir
     }

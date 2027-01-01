@@ -64,7 +64,7 @@ fn temp_db(_tag: &str) -> Connection {
     }
     let dir = std::path::PathBuf::from(dir_checked);
     // 上次运行被中断时目录会遗留；Windows 会复用 PID，先清再建（夹具幂等）。
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     let conn = Connection::open(dir.join("nfr.duckdb")).expect("打开库");
     apply_migrations(&conn).expect("迁移");
@@ -390,7 +390,7 @@ fn p72_turn_first_token_latency() {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("临时目录");
     let factory = StubFactory(StubProvider::with_script(vec![StubStep {
         chunks: (0..8).map(|index| format!("chunk-{index}")).collect(),
@@ -475,6 +475,6 @@ fn p72_turn_first_token_latency() {
         samples.push(micros as f64 / 1000.0);
     }
     print_percentiles("P7.2 turn 首 token", &mut samples);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     assert!(!samples.is_empty(), "必须取得样本");
 }

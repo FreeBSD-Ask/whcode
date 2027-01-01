@@ -71,7 +71,7 @@ fn check_workflow(relative: &str, text: &str) -> Vec<String> {
     problems
 }
 
-pub fn gate_workflows(root: &Path) -> Result<i32, String> {
+pub(crate) fn gate_workflows(root: &Path) -> Result<i32, String> {
     let directory = root.join(".github/workflows");
     let mut paths: Vec<_> = std::fs::read_dir(&directory)
         .map_err(|err| format!("读取 {} 失败：{err}", directory.display()))?

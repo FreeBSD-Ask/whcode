@@ -40,7 +40,7 @@ fn temp_db(_tag: &str) -> Connection {
     }
     let dir = std::path::PathBuf::from(dir_checked);
     // 上次运行被中断（进程被杀）时目录会遗留；Windows 会复用 PID，先清再建（夹具幂等）。
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("创建临时目录");
     let conn = Connection::open(dir.join("extreme.duckdb")).expect("打开库");
     apply_migrations(&conn).expect("迁移");
@@ -237,6 +237,6 @@ fn extreme_scale_pagination_aggregation_cleanup_and_switch() {
     let cleanup = whcode_platform::testing::temp_dir_path("whcode-extreme").expect("创建临时目录");
     let cleanup_str = cleanup.display().to_string();
     if !cleanup_str.contains("..") {
-        let _ = std::fs::remove_dir_all(cleanup_str).ok();
+        let _cleanup = std::fs::remove_dir_all(cleanup_str).ok();
     }
 }

@@ -302,7 +302,7 @@ impl Drop for CommandExecutor {
     fn drop(&mut self) {
         // 关闭队列 → 执行线程 blocking_recv 返回 None → 退出 → 连接释放（RAII）。
         self.tx.take();
-        let _ = self.join_handle();
+        let _joined = self.join_handle();
     }
 }
 
@@ -332,7 +332,7 @@ fn executor_loop(conn: Connection, mut rx: mpsc::Receiver<ExecRequest>, audit: A
                 .unwrap_or_default(),
         });
         // 调用方（channel/连接）可能已消失：回执失败只丢结果，不影响执行线程。
-        let _ = reply.send(outcome);
+        let _replied = reply.send(outcome);
     }
     // rx 关闭：连接在此析构（RAII 释放）。
 }

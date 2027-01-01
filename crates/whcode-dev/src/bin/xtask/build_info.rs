@@ -10,7 +10,7 @@ use std::io::Write;
 /// # Errors
 ///
 /// 未知参数时返回用法错误文本。
-pub fn gate_build_info(args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_build_info(args: &[String]) -> Result<i32, String> {
     let mut json = false;
     for arg in args {
         match arg.as_str() {
@@ -20,7 +20,7 @@ pub fn gate_build_info(args: &[String]) -> Result<i32, String> {
     }
     let info = whcode_dev::build_info::BuildInfo::collect();
     if json {
-        let _ = write!(std::io::stdout(), "{}", info.to_json());
+        let _written = write!(std::io::stdout(), "{}", info.to_json());
     } else {
         println!("duckdb_version: {}", info.duckdb_version);
         println!("llvm_mingw_version: {}", info.llvm_mingw_version);

@@ -15,23 +15,23 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// 一次子进程调用的结果。
-pub struct Outcome {
+pub(crate) struct Outcome {
     /// 正常退出码；被信号终止时为 `None`。
-    pub code: Option<i32>,
-    pub stdout: String,
+    pub(crate) code: Option<i32>,
+    pub(crate) stdout: String,
     /// 仅 `web-smoke`（会话种子失败诊断）读取，故随同一特性编译。不用条件属性改写 allow：
     /// 分层门禁把该属性名一律视为平台条件写法（NFR-101）。
     #[cfg(feature = "web-smoke")]
-    pub stderr: String,
+    pub(crate) stderr: String,
     /// 超时（未能在上限内退出）。
-    pub timed_out: bool,
+    pub(crate) timed_out: bool,
     /// 启动失败（可执行文件缺失、权限等）时的原因。
-    pub spawn_error: Option<String>,
+    pub(crate) spawn_error: Option<String>,
 }
 
 /// 启动 `exe` 运行 `args`，最多等待 `timeout`；超时即终止并回收。
 #[must_use]
-pub fn run(exe: &Path, args: &[String], timeout: Duration) -> Outcome {
+pub(crate) fn run(exe: &Path, args: &[String], timeout: Duration) -> Outcome {
     let mut child = match Command::new(exe)
         .args(args)
         .stdin(Stdio::null())
@@ -77,7 +77,9 @@ pub fn run(exe: &Path, args: &[String], timeout: Duration) -> Outcome {
         .and_then(|handle| handle.join().ok())
         .unwrap_or_default();
     #[cfg(not(feature = "web-smoke"))]
-    let _ = err_reader;
+    {
+        let _err_reader = err_reader;
+    }
     Outcome {
         code,
         stdout,
@@ -109,8 +111,8 @@ fn wait_with_timeout(child: &mut Child, timeout: Duration) -> Result<Option<i32>
 /// SIGKILL 等价终止并回收（`Child::kill` 在 Unix 下为 SIGKILL，在 Windows 下为
 /// `TerminateProcess`）；调用方须自行说明“可停止且无残留”这一口径（ADR-116 §2.4）。
 fn terminate(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
+    let _killed = child.kill();
+    let _waited = child.wait();
 }
 
 /// 持续读取一根管道直到 EOF：保留前 `MAX_STREAM` 字节，超出部分读后丢弃
@@ -140,14 +142,14 @@ const MAX_STREAM: u64 = 4 << 20;
 
 /// 长驻进程句柄（供 `web-smoke` 轮询 `serve` 并在结束时回收）。
 #[cfg(feature = "web-smoke")]
-pub struct Daemon {
+pub(crate) struct Daemon {
     child: Child,
 }
 
 #[cfg(feature = "web-smoke")]
 impl Daemon {
     /// 启动一个长驻子进程，stdout／stderr 各一根管道。
-    pub fn spawn(exe: &Path, args: &[String]) -> Result<Self, String> {
+    pub(crate) fn spawn(exe: &Path, args: &[String]) -> Result<Self, String> {
         let child = Command::new(exe)
             .args(args)
             .stdin(Stdio::null())
@@ -159,7 +161,7 @@ impl Daemon {
     }
 
     /// 非阻塞查询：已退出返回 `Some(code)`（信号终止为 `None`），仍在运行返回 `None`。
-    pub fn poll(&mut self) -> Option<Option<i32>> {
+    pub(crate) fn poll(&mut self) -> Option<Option<i32>> {
         match self.child.try_wait() {
             Ok(Some(status)) => Some(status.code()),
             Ok(None) => None,
@@ -168,7 +170,7 @@ impl Daemon {
     }
 
     /// 已退出时取回 stdout／stderr 文本；未退出返回空串。
-    pub fn drain(&mut self) -> (String, String) {
+    pub(crate) fn drain(&mut self) -> (String, String) {
         let mut stdout = String::new();
         let mut stderr = String::new();
         if let Some(handle) = self.child.stdout.as_mut() {
@@ -181,7 +183,7 @@ impl Daemon {
     }
 
     /// 终止并回收；返回“是否已退出”与可观测的退出形态。
-    pub fn stop(&mut self) -> (bool, String) {
+    pub(crate) fn stop(&mut self) -> (bool, String) {
         let was_running = self.poll().is_none();
         if was_running {
             terminate(&mut self.child);
@@ -198,7 +200,7 @@ fn exit_label(code: Option<i32>) -> String {
 
 /// 生成 `prefix-<pid>-<纳秒>` 形态的临时工作目录（不自动删除；按仓库 §7.2 由
 /// 清理工具回收 `whcode-*` 残留）。
-pub fn temp_dir(prefix: &str) -> PathBuf {
+pub(crate) fn temp_dir(prefix: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |duration| duration.as_nanos());
@@ -249,6 +251,6 @@ mod tests {
             "列表应超过管道容量（防测试空转）：{} 字节",
             listed.stdout.len()
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

@@ -177,3 +177,17 @@
   用户“升级到最新”的指令。选择升级。
 - **失效条件**：上游 1.101.1 或更高补丁／1.102.0 发布后本记录过时；复审触发为
   `rustup check` 报出锁定的 1.101.0 有更新的 stable。
+
+## 修订记录（2027-01-01，ADR-149：`unused_dependencies` 升 deny 与 lint 基线）
+
+- **触发**：用户对 Rust TOML 配置逐项询问后回复“全部批准建议”；ADR-149 §2.3 决策 15。
+- **决策**：`[workspace.lints.cargo] unused_dependencies` 由 `warn` 升为 `deny`，同时新增
+  `unused_workspace_dependencies`、`missing_lints_inheritance`、`unknown_lints` 为 `deny`；
+  `unused_dependencies` 的误报边界（不覆盖 dev-dependencies、仅在相应 target 选择下检查）
+  仍按本 ADR 决策 2 登记，出现跨 target 误报时以 `#[expect]` 之外的配置手段不可解决，
+  须复审本 ADR 并决定是否回退为 `warn`。
+- **证据**：以 `cargo clippy --locked --workspace --all-targets -- -D warnings` 与
+  `cargo build --locked --workspace` 的全量诊断为准；本地清理记录写入 CHANGELOG 与 CI 证据，
+  CI 结论以 Actions 日志为准（ADR-037）。
+- **失效条件**：Cargo 改变 `[lints.cargo]` 字段语义或移除该 lint；或全 target 构建出现
+  无法消除的误报且上游未修复。

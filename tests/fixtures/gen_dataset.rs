@@ -13,10 +13,10 @@ use whcode_domain::TaskStatus;
 use whcode_store::directory;
 
 /// 单批插入行数（有界内存；参数量 200×列数 在 DuckDB 参数上限内）。
-pub const ROWS_PER_BATCH: usize = 200;
+pub(crate) const ROWS_PER_BATCH: usize = 200;
 
 /// 固定阶段分布：`(阶段, 权重百分比)`，合计 100。
-pub const STAGE_WEIGHTS: [(&str, usize); 5] = [
+pub(crate) const STAGE_WEIGHTS: [(&str, usize); 5] = [
     ("plan", 20),
     ("spec", 10),
     ("implement", 40),
@@ -25,7 +25,7 @@ pub const STAGE_WEIGHTS: [(&str, usize); 5] = [
 ];
 
 /// 固定状态分布：`(状态, 权重百分比)`，合计 100；保证 done/blocked/active 非零。
-pub const STATUS_WEIGHTS: [(TaskStatus, usize); 5] = [
+pub(crate) const STATUS_WEIGHTS: [(TaskStatus, usize); 5] = [
     (TaskStatus::Completed, 30),
     (TaskStatus::Running, 10),
     (TaskStatus::Blocked, 10),
@@ -35,17 +35,17 @@ pub const STATUS_WEIGHTS: [(TaskStatus, usize); 5] = [
 
 /// 生成结果（含规模断言所需的分布）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DatasetReport {
+pub(crate) struct DatasetReport {
     /// 会话 ID。
-    pub session_id: String,
+    pub(crate) session_id: String,
     /// 事件行数。
-    pub events: usize,
+    pub(crate) events: usize,
     /// 任务行数。
-    pub tasks: usize,
+    pub(crate) tasks: usize,
     /// 实际阶段分布。
-    pub by_stage: BTreeMap<String, usize>,
+    pub(crate) by_stage: BTreeMap<String, usize>,
     /// 实际状态分布（稳定名 → 行数）。
-    pub by_status: BTreeMap<String, usize>,
+    pub(crate) by_status: BTreeMap<String, usize>,
 }
 
 /// 按权重返回第 `index` 个元素命中的桶下标（累积权重扫描）。
@@ -71,7 +71,7 @@ const STATUS_WEIGHT_VALUES: [usize; 5] = [30, 10, 10, 20, 30];
 /// # Panics
 ///
 /// 任何 SQL 失败时 panic（夹具失败即测试失败）。
-pub fn generate(
+pub(crate) fn generate(
     conn: &mut Connection,
     session_id: &str,
     events: usize,

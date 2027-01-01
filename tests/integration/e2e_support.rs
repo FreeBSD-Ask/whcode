@@ -24,7 +24,7 @@ use whcode_store::apply_migrations;
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 
 /// 新建唯一的临时目录（路径不含 `..`，防临时目录遍历注入；同 PID 复跑先清理）。
-pub fn temp_dir(_tag: &str) -> PathBuf {
+pub(crate) fn temp_dir(_tag: &str) -> PathBuf {
     let _seq = SEQ.fetch_add(1, Ordering::SeqCst);
     let dir = whcode_platform::testing::temp_dir_path("whcode-e2e").expect("创建临时目录");
     let checked = dir.display().to_string();
@@ -32,30 +32,30 @@ pub fn temp_dir(_tag: &str) -> PathBuf {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = PathBuf::from(checked);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("临时目录");
     dir
 }
 
 /// 临时文件库路径（位于独立临时目录内）。
-pub fn temp_db(tag: &str) -> PathBuf {
+pub(crate) fn temp_db(tag: &str) -> PathBuf {
     temp_dir(tag).join("whcode.duckdb")
 }
 
 /// 清理临时目录（调用方须先关闭库连接）。
-pub fn cleanup(dir: &Path) {
-    let _ = std::fs::remove_dir_all(dir);
+pub(crate) fn cleanup(dir: &Path) {
+    let _cleanup = std::fs::remove_dir_all(dir);
 }
 
 /// 迁移完成的内存库。
-pub fn migrated_memory() -> Connection {
+pub(crate) fn migrated_memory() -> Connection {
     let conn = Connection::open_in_memory().expect("内存库");
     apply_migrations(&conn).expect("迁移");
     conn
 }
 
 /// 测试剖面（不走网络；桩 Provider 拦截请求）。
-pub fn profile() -> ProviderProfile {
+pub(crate) fn profile() -> ProviderProfile {
     serde_json::from_str(
         r#"{"name":"p","protocol":"openai","base_url":"https://api.example.com",
             "model":"test-model","auth":{"type":"none"}}"#,
@@ -64,12 +64,12 @@ pub fn profile() -> ProviderProfile {
 }
 
 /// 含单一剖面 `p` 的注册表。
-pub fn registry() -> ProviderRegistry {
+pub(crate) fn registry() -> ProviderRegistry {
     ProviderRegistry::from_profiles(vec![profile()]).expect("注册表")
 }
 
 /// 固定剧本的 Provider 工厂（每次 create 返回同一剧本桩的克隆，共享步游标）。
-pub struct StubFactory(pub StubProvider);
+pub(crate) struct StubFactory(pub StubProvider);
 
 impl ProviderFactory for StubFactory {
     fn create(&self, _profile: &ProviderProfile) -> Result<Box<dyn whcode_llm::Provider>, WhError> {
@@ -78,7 +78,7 @@ impl ProviderFactory for StubFactory {
 }
 
 /// 组装 LlmContext（无 shell／LSP／子代理，取消目录指向测试临时目录）。
-pub fn context<'a>(
+pub(crate) fn context<'a>(
     registry: &'a ProviderRegistry,
     factory: &'a dyn ProviderFactory,
     dir: &'a Path,
@@ -96,7 +96,7 @@ pub fn context<'a>(
 }
 
 /// 新建一个测试会话并返回其 ID。
-pub fn session(conn: &mut Connection) -> String {
+pub(crate) fn session(conn: &mut Connection) -> String {
     new_session(
         conn,
         &DefaultPolicy,
@@ -113,7 +113,7 @@ pub fn session(conn: &mut Connection) -> String {
 }
 
 /// 构造默认 TurnRequest（provider 固定为 `p`；其余字段显式缺省）。
-pub fn request(session_id: &str, prompt: &str) -> TurnRequest {
+pub(crate) fn request(session_id: &str, prompt: &str) -> TurnRequest {
     TurnRequest {
         session_id: session_id.to_string(),
         provider: "p".to_string(),
@@ -135,7 +135,7 @@ pub fn request(session_id: &str, prompt: &str) -> TurnRequest {
 }
 
 /// 工具调用步：调用 `read_file` 读 `src/lib.rs`。
-pub fn tool_call_step() -> StubStep {
+pub(crate) fn tool_call_step() -> StubStep {
     StubStep {
         chunks: vec!["调用工具".to_string()],
         finish_reason: "tool_call".to_string(),
@@ -149,7 +149,7 @@ pub fn tool_call_step() -> StubStep {
 }
 
 /// 带 `src/lib.rs` 的临时工作区。
-pub fn workspace_with_file(tag: &str) -> PathBuf {
+pub(crate) fn workspace_with_file(tag: &str) -> PathBuf {
     let dir = temp_dir(tag);
     std::fs::create_dir_all(dir.join("src")).expect("子目录");
     std::fs::write(dir.join("src/lib.rs"), "pub fn hello() {}\n").expect("写文件");

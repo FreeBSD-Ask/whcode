@@ -60,7 +60,7 @@ fn human_styler(texts: &I18n) -> Styler {
 }
 
 /// `whcode <command>` 入口：解析 → 执行 → 输出（返回进程退出码）。
-pub fn dispatch(args: &[String]) -> ExitCode {
+pub(crate) fn dispatch(args: &[String]) -> ExitCode {
     exit_code(dispatch_code(args))
 }
 
@@ -3377,20 +3377,26 @@ impl whcode_app::approval::ApprovalAnswerer for CuiApprovals {
     ) -> Result<Option<whcode_domain::approval::ApprovalAnswer>, WhError> {
         use std::io::Write;
         let mut err = std::io::stderr();
-        let _ = writeln!(
+        let _value = writeln!(
             err,
             "\n[审批] 工具 {} 需要确认（执行 {}）",
             request.tool, request.exec_id
         );
         if let Some(reason) = &request.display_reason {
-            let _ = writeln!(err, "  理由：{reason}");
+            {
+                let _value = writeln!(err, "  理由：{reason}");
+            }
         }
-        let _ = writeln!(
+        let _value = writeln!(
             err,
             "  y=批准一次 / t=批准本回合 / a=批准并记住 / n=拒绝 / never=拒绝并记住 / 空行=不可用"
         );
-        let _ = write!(err, "> ");
-        let _ = err.flush();
+        {
+            let _value = write!(err, "> ");
+        }
+        {
+            let _value = err.flush();
+        }
         let mut line = String::new();
         match std::io::stdin().read_line(&mut line) {
             // EOF：无人作答（不隐式批准）。
@@ -4111,7 +4117,7 @@ mod tests {
         )
         .expect_err("不存在的 Hook 必须显式拒绝");
         assert_eq!(missing.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// FR-842／TB-19：`hook list` 对未绑定入口脚本的命令给出提示，已绑定相对脚本的条目不显示；
@@ -4142,7 +4148,7 @@ mod tests {
         let advice = texts.resolve("hook.script_unbound.advice");
         assert_eq!(list.1.matches(hint).count(), 1, "仅未绑定条目提示一次");
         assert_eq!(list.1.matches(advice).count(), 1, "仅未绑定条目给建议");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// ADR-120：`hook run <event>` 受限执行——未信任不执行（进 untrusted）、未知事件显式拒绝、
@@ -4200,7 +4206,7 @@ mod tests {
         assert_eq!(report.0["ran"][0], "notify", "已信任且匹配才执行");
         assert_eq!(report.0["untrusted"].as_array().map(Vec::len), Some(0));
 
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// ADR-120 §7：会话创建成功后自动触发 `session_start`——已信任且匹配的 Hook 经受限
@@ -4250,7 +4256,7 @@ mod tests {
             )
             .expect("查询审计");
         assert_eq!(count, 1, "session_start Hook 应写一条执行审计");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// ADR-120 §7：归档（`archived=true`）成功后自动触发 `session_end`——已信任 Hook 执行
@@ -4340,7 +4346,7 @@ mod tests {
             )
             .expect("查询审计");
         assert_eq!(after, 1, "归档应触发 session_end 并写一条执行审计");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// 定时任务只读列表（T450／FR-821）：插入 1 个任务后 `automation list` 报告该任务
@@ -4406,7 +4412,7 @@ mod tests {
             task["has_prompt"], true,
             "非空 prompt 应报告 has_prompt=true"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// 会话生命周期：new → list → rename → archive → delete（dry-run → yes）。
@@ -4523,7 +4529,7 @@ mod tests {
         assert_eq!(code, 0, "--json 成功退出码 0");
         let usage = dispatch_code(&args(&["--nonsense"]));
         assert_eq!(usage, 2, "未知参数 → 用法错误退出码 2");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T261／FR-752：`session share` 导出本地脱敏文件并回报 sha256；重复导出拒绝，
@@ -4605,7 +4611,7 @@ mod tests {
         let err = execute(&stale, &workspace, &whcode_domain::i18n::I18n::default())
             .expect_err("令牌不符必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T474／FR-844：`session share-revoke` 缺省只预检；令牌不符不删除，匹配才删除。
@@ -4706,7 +4712,7 @@ mod tests {
         )
         .expect("确认撤销");
         assert!(!out.exists(), "确认后删除");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T282／FR-769：CUI `session fork` 在 turn 结束边界分叉；缺省标题与半截 turn 拒绝。
@@ -4785,7 +4791,7 @@ mod tests {
         let err = execute(&mid, &workspace, &whcode_domain::i18n::I18n::default())
             .expect_err("turn 内边界必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// z.D.111／T466：CUI `session cwd` 设置与清除会话 cwd；越界路径拒绝（相对路径校验）。
@@ -4849,7 +4855,7 @@ mod tests {
         )
         .expect_err("越界 cwd 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// FR-615：CUI 人类可读输出随文本层切换；数据字段（ID/状态）不翻译。
@@ -4890,7 +4896,7 @@ mod tests {
         )
         .expect("任务列表");
         assert!(human.starts_with("会话 "), "中文摘要必须中文起头");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T390／events.show：CUI 正向接线——按事件 ID 出详情，redacted 级别秘密不出现；
@@ -4959,7 +4965,7 @@ mod tests {
         .expect_err("不存在必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert_eq!(error_exit_code(&err), 60);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T390／session.switch：CUI 有界加载切换（FR-102）——元数据＋概览＋尾部计数＋
@@ -5012,7 +5018,7 @@ mod tests {
         .expect_err("不存在必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert_eq!(error_exit_code(&err), 60);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// z.C.013／FR-745：CUI 四态审批的输入→应答映射（纯函数，覆盖四态与拒绝记住，
@@ -5063,7 +5069,7 @@ mod tests {
         .expect("规则列表必须可用");
         assert!(value["rules"].is_array(), "规则列表必须为数组：{value}");
         assert!(human.contains("规则"), "人类可读行：{human}");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// `llm run`／`llm cancel`（T167）：CUI 已接线，前置校验与取消语义可观测；
@@ -5195,7 +5201,7 @@ mod tests {
         .expect_err("未知父会话必须拒绝");
         assert_eq!(err.code, ErrorCode::NotFound);
 
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// FR-620 退出码语义（机制级）：`not_supported` 错误在 CUI 侧统一映射为 55。
@@ -5293,7 +5299,7 @@ mod tests {
         .expect_err("缺会话必须失败");
         assert_eq!(err.code, ErrorCode::NotFound);
         assert_eq!(error_exit_code(&err), 60);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// FR-620：不可用信封由登记表驱动（同源，不硬编码第二份清单）。
@@ -5387,7 +5393,7 @@ mod tests {
                 "描述不得为空"
             );
         }
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// `font status`（只读）走真实注册表查询：四份清单固定，信封含目录与终端检测。
@@ -5419,7 +5425,7 @@ mod tests {
             human.contains("Built-in fonts status"),
             "英文摘要必须含字体状态"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// `font install --dry-run` 无系统副作用，但会解析真实来源（仓库 assets）。
@@ -5447,7 +5453,7 @@ mod tests {
         assert_eq!(value["installed"].as_array().expect("计划项").len(), 4);
         assert!(human.contains("[dry-run"), "摘要必须标 dry-run");
         assert!(human.contains("Sarasa Mono SC"), "摘要必须含终端配置片段");
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T196：人类可读输出为对齐记录/表格；测试环境（stdout 非 TTY）不得含 ANSI 转义，
@@ -5515,8 +5521,8 @@ mod tests {
         .expect("空列表");
         assert_eq!(empty, texts.resolve("cui.empty"), "空列表必须显式提示");
 
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(&empty_workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&empty_workspace);
     }
 
     /// Check 292：`task show` 与 `spec status` 为对齐记录、空任务列表显式空态、
@@ -5595,7 +5601,7 @@ mod tests {
             "记录必须有状态标签"
         );
 
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// z.L.057：`task list` 人类可读摘要按阶段分组列出活跃任务（阶段顺序取 by_stage，
@@ -5682,7 +5688,7 @@ mod tests {
             lines[plan + 1].contains("T-1 计划任务 [running]"),
             "计划阶段任务：{human}"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// Check 348：CUI 事件列表对工具调用给结构化文本，并按同页开始事件配对工具名。

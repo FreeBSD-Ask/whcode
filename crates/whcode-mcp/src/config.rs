@@ -605,10 +605,10 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::create_dir_all(&dir);
+        let _created = std::fs::create_dir_all(&dir);
         let loaded = McpConfig::load(&dir).expect("缺文件=Ok(None)");
         assert!(loaded.is_none(), "无配置文件=功能关闭（正确的空）");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -625,7 +625,7 @@ mod tests {
         std::fs::write(cfg_dir.join("mcp.json"), b"{ not json }").expect("写坏配置");
         let err = McpConfig::load(&dir).expect_err("坏配置必须显式报错（错误的空）");
         assert_eq!(err.code, ErrorCode::ParseError);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -733,7 +733,7 @@ mod tests {
     fn oversized_config_is_rejected_before_parse() {
         let dir = whcode_platform::testing::temp_dir_path("whcode-mcp-config-oversize")
             .expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
         std::fs::write(
             dir.join(".whcode").join("mcp.json"),
@@ -742,7 +742,7 @@ mod tests {
         .expect("写超大配置");
         let err = McpConfig::load(&dir).expect_err("超大配置必须拒绝");
         assert!(err.message.contains("上限"), "指名上限：{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

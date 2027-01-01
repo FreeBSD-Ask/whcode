@@ -595,7 +595,7 @@ mod tests {
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .expect("行数");
-        let _ = events_export(
+        let _value = events_export(
             &conn,
             &policy,
             &actor,

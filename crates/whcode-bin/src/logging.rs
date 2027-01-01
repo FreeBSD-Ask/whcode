@@ -5,7 +5,7 @@
 //! 的编码纪律）与最小级别门限。
 
 /// 脱敏占位符。
-pub const REDACTED: &str = "[REDACTED]";
+pub(crate) const REDACTED: &str = "[REDACTED]";
 /// 令牌前缀（出现在自由文本中即按令牌处理）。
 const TOKEN_PREFIXES: [&str; 3] = ["Bearer ", "sk-", "ghp_"];
 
@@ -21,7 +21,7 @@ const SENSITIVE_KEYS: [&str; 6] = [
 
 /// 日志级别门限。严重程度：`Error < Warn < Info < Debug`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Level {
+pub(crate) enum Level {
     /// 错误。
     Error,
     /// 警告。
@@ -49,7 +49,7 @@ fn level_label(level: Level) -> &'static str {
 ///
 /// 值运行终止于空白、`,`、`}`、`;`、`&`、`"`、`'`。函数幂等：已脱敏文本再次输入不变。
 #[must_use]
-pub fn redact(input: &str) -> String {
+pub(crate) fn redact(input: &str) -> String {
     let once = redact_bearer_tokens(input);
     let mut out = once;
     for key in SENSITIVE_KEYS {
@@ -145,7 +145,7 @@ fn redact_key_values(input: &str, key: &str) -> String {
 
 /// 生成一行日志（级别门限 + 脱敏）。低于门限返回 `None`。
 #[must_use]
-pub fn format_log(threshold: Level, level: Level, message: &str) -> Option<String> {
+pub(crate) fn format_log(threshold: Level, level: Level, message: &str) -> Option<String> {
     if level <= threshold {
         Some(format!("[{}] {}", level_label(level), redact(message)))
     } else {
@@ -155,18 +155,18 @@ pub fn format_log(threshold: Level, level: Level, message: &str) -> Option<Strin
 
 /// 最小日志器：输出到 stderr，一律先经 [`redact`]。
 #[derive(Debug, Clone, Copy)]
-pub struct Logger {
+pub(crate) struct Logger {
     threshold: Level,
 }
 
 impl Logger {
     /// 按门限创建。
-    pub const fn new(threshold: Level) -> Self {
+    pub(crate) const fn new(threshold: Level) -> Self {
         Self { threshold }
     }
 
     /// 记录一条日志（先脱敏）。
-    pub fn log(&self, level: Level, message: &str) {
+    pub(crate) fn log(&self, level: Level, message: &str) {
         if let Some(line) = format_log(self.threshold, level, message) {
             eprintln!("{line}");
         }

@@ -91,6 +91,7 @@ type Gate = !;
 
 /// 有界写者服务。`Drop` 会关闭通道并等待写线程退出；需要错误详情时调用
 /// [`WriterService::shutdown`]。
+#[derive(Debug)]
 pub struct WriterService {
     tx: Option<SyncSender<WriteRequest>>,
     handle: Option<JoinHandle<Result<(), WhError>>>,
@@ -249,7 +250,7 @@ impl Drop for WriterService {
     fn drop(&mut self) {
         self.tx.take();
         if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
+            let _joined = handle.join();
         }
     }
 }
@@ -281,11 +282,11 @@ fn run(
                 }
                 queued.fetch_sub(1, Ordering::SeqCst);
                 let outcome = writer.submit_at(request.record, request.idempotency_key, now_ms());
-                let _ = request.reply.send(outcome);
+                let _replied = request.reply.send(outcome);
             }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 // 时间窗口到期：失败时保留批次，下一次请求或关闭时再重试。
-                let _ = writer.flush_if_due(now_ms());
+                let _flushed = writer.flush_if_due(now_ms());
             }
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 writer.flush()?;

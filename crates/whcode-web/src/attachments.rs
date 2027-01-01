@@ -40,6 +40,16 @@ pub struct AttachmentStash {
     next_id: u64,
 }
 
+impl std::fmt::Debug for AttachmentStash {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AttachmentStash")
+            .field("entries", &self.entries.len())
+            .field("total_bytes", &self.total_bytes)
+            .field("next_id", &self.next_id)
+            .finish_non_exhaustive()
+    }
+}
+
 impl AttachmentStash {
     /// 空暂存。
     #[must_use]
@@ -280,7 +290,9 @@ mod tests {
                 first = id;
             }
         }
-        let _ = stash.insert("S-1", "last.png", vec![1]).expect("可容纳");
+        {
+            let _value = stash.insert("S-1", "last.png", vec![1]).expect("可容纳");
+        }
         assert_eq!(stash.len(), STASH_MAX_ENTRIES);
         let err = stash
             .resolve("S-1", &[first])

@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// 端到端场景清单：`(场景名, [[test]] 目标名, 相对 tests/ 的文件路径, 说明)`。
-pub const SCENARIOS: &[(&str, &str, &str, &str)] = &[
+pub(crate) const SCENARIOS: &[(&str, &str, &str, &str)] = &[
     (
         "session-lifecycle",
         "e2e_session_lifecycle",
@@ -67,7 +67,7 @@ fn problems(root: &Path, manifest: &str) -> Vec<String> {
     out
 }
 
-pub fn gate_e2e_scenarios(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_e2e_scenarios(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut run = false;
     let mut scenario: Option<String> = None;
     let mut index = 0;

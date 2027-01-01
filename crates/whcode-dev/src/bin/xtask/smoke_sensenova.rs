@@ -166,7 +166,7 @@ fn render_record(record: &str) -> String {
 /// # Errors
 ///
 /// 参数或产物路径非法时返回错误文本。
-pub fn gate_smoke_sensenova(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_smoke_sensenova(root: &Path, args: &[String]) -> Result<i32, String> {
     let (artifact_arg, env_file_arg) = parse_args(args)?;
     let env_file = match env_file_arg {
         Some(raw) => within_root(&raw, root)?,
@@ -315,8 +315,8 @@ fn post_chat(url: &str, api_key: &str, payload: &str) -> Result<(u16, String, u1
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .output();
-    let _ = std::fs::remove_file(&config_file);
-    let _ = std::fs::remove_file(&body_file);
+    let _cleanup = std::fs::remove_file(&config_file);
+    let _cleanup = std::fs::remove_file(&body_file);
     let elapsed_ms = started.elapsed().as_millis();
     let output = output.map_err(|err| format!("curl 不可用：{err}"))?;
     let mut combined = String::new();
@@ -466,7 +466,7 @@ mod tests {
                 .any(|(key, value)| key == "SENSENOVA_API_KEY" && value == "abc")
         );
         assert!(values.iter().any(|(key, _)| key == "SENSENOVA_MODEL"));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

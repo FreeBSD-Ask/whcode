@@ -68,7 +68,7 @@ fn terminated_process_tree_leaves_no_residual_processes() {
     );
 
     terminate_tree(parent).expect("终止进程树");
-    let _ = child.wait();
+    let _waited = child.wait();
 
     assert!(
         wait_until_gone(parent, Duration::from_secs(10)).expect("父进程查询"),

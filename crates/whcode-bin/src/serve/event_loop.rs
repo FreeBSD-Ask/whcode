@@ -173,7 +173,9 @@ pub(crate) fn serve_loop(
             let mut index = 0;
             while index < automation_workers.len() {
                 if automation_workers[index].is_finished() {
-                    let _ = automation_workers.swap_remove(index).join();
+                    {
+                        let _value = automation_workers.swap_remove(index).join();
+                    }
                 } else {
                     index += 1;
                 }
@@ -229,7 +231,9 @@ pub(crate) fn serve_loop(
             let mut sub_index = 0;
             while sub_index < subagent_workers.len() {
                 if subagent_workers[sub_index].is_finished() {
-                    let _ = subagent_workers.swap_remove(sub_index).join();
+                    {
+                        let _value = subagent_workers.swap_remove(sub_index).join();
+                    }
                 } else {
                     sub_index += 1;
                 }
@@ -368,7 +372,9 @@ pub(crate) fn drain_turn_pending(
                 // 子代理派发意图送循环编排（ADR-111 §2.3）：父 turn 已结束、连接空闲，循环据
                 // active_turns 占槽派发到子会话。发送失败＝循环已退出（进程收尾），不重试。
                 for spawn in std::mem::take(&mut outcome.subagent_spawns) {
-                    let _ = subagent_spawn_tx.send(spawn);
+                    {
+                        let _value = subagent_spawn_tx.send(spawn);
+                    }
                 }
                 let value = serde_json::to_value(&outcome).unwrap_or_else(|err| {
                     serde_json::json!({
@@ -386,7 +392,9 @@ pub(crate) fn drain_turn_pending(
             // join 失败＝工作线程 panic：响应已按失败信封收敛，join 结果不传播
             // （毒锁由下个 tick 的 try_lock fail-fast 承担）。
             if let Some(worker) = worker.take() {
-                let _ = worker.join();
+                {
+                    let _value = worker.join();
+                }
             }
         }
         enter_writing(client, &Reply::plain(response), None);
@@ -562,7 +570,9 @@ pub(crate) fn drain_projection_resync(
                 .resync(request.base()),
         };
         // 无论回复形式，缓存与订阅者水位都推进到本次快照。
-        let _ = cache.update(snapshot.clone());
+        {
+            let _value = cache.update(snapshot.clone());
+        }
         let payload = projection_resync_payload(&request, &snapshot, &plan).to_string();
         match state.push_text(id, &payload) {
             Ok(true) => {
@@ -659,7 +669,7 @@ pub(crate) fn accept_ready(
                 {
                     if tls.is_none() {
                         let mut rejected = stream;
-                        let _ = rejected.write_all(
+                        let _value = rejected.write_all(
                             b"HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
                         );
                     }

@@ -32,7 +32,7 @@ mod tests {
     fn poisoned_lock_is_recovered() {
         let mutex = Arc::new(Mutex::new(7_u32));
         let poisoned = Arc::clone(&mutex);
-        let _ = std::thread::spawn(move || {
+        let _joined = std::thread::spawn(move || {
             let _guard = poisoned.lock().expect("首次加锁");
             panic!("测试：持锁 panic");
         })

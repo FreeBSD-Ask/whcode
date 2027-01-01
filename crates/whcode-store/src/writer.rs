@@ -215,6 +215,18 @@ pub struct EventWriter {
     first_pending_ms: Option<u64>,
 }
 
+impl std::fmt::Debug for EventWriter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EventWriter")
+            .field("config", &self.config)
+            .field("pending", &self.pending.len())
+            .field("known", &self.known.len())
+            .field("known_order", &self.known_order.len())
+            .field("first_pending_ms", &self.first_pending_ms)
+            .finish_non_exhaustive()
+    }
+}
+
 impl EventWriter {
     /// 在既有连接上建立写者（必要时创建 `m0_events` 原型表）。
     ///
@@ -573,7 +585,7 @@ mod tests {
         assert_eq!(outcome, WriteOutcome::Committed { seq: 1 });
         assert_eq!(writer.pending_len(), 0, "关键事件提交后不应留待写条目");
         assert_eq!(count_events(&writer), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -588,7 +600,7 @@ mod tests {
             .expect("重复提交");
         assert_eq!(second, WriteOutcome::Deduplicated { seq: 1 });
         assert_eq!(count_events(&writer), 1, "不得产生重复行（V-106）");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -616,7 +628,7 @@ mod tests {
         );
         assert_eq!(writer.flush().expect("刷新"), 1, "同键只应新增一行");
         assert_eq!(count_events(&writer), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -645,7 +657,7 @@ mod tests {
         );
         assert_eq!(writer.pending_len(), 1, "同键不得重复入队");
         assert_eq!(writer.flush().expect("刷新"), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -668,7 +680,7 @@ mod tests {
         assert_eq!(writer.flush_if_due(1_050).expect("到期刷新"), 1);
         assert_eq!(writer.pending_len(), 0);
         assert_eq!(count_events(&writer), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -700,7 +712,7 @@ mod tests {
         );
         assert_eq!(writer.pending_len(), 0);
         assert_eq!(count_events(&writer), 3);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -731,7 +743,7 @@ mod tests {
             WriteOutcome::Committed { seq: 3 }
         );
         assert_eq!(count_events(&writer), 3);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -758,7 +770,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::Backpressure);
         assert!(err.retryable);
         assert_eq!(writer.pending_len(), 2, "已接受条目不得被丢弃");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -792,7 +804,7 @@ mod tests {
             "失败后待写批次必须保留，不得静默丢失"
         );
         assert_eq!(writer.known_len(), 0, "失败不得写入幂等索引");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -805,7 +817,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert_eq!(writer.pending_len(), 0);
         assert_eq!(count_events(&writer), 0);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -816,21 +828,21 @@ mod tests {
             .submit(event(1, EventKind::ToolCallFinished), "")
             .expect_err("空幂等键必须被拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     #[should_panic(expected = "batch_rows 必须大于 0")]
     fn zero_batch_rows_is_rejected() {
         let (dir, db) = temp_db("zero-batch");
-        let _ = writer_at(
+        let _value = writer_at(
             &db,
             WriterConfig {
                 batch_rows: 0,
                 ..WriterConfig::default()
             },
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -875,7 +887,7 @@ mod tests {
             "跨分块写入的 seq 必须连续、无空洞、无重复"
         );
         assert_eq!(writer.pending_len(), 0, "成功后待写批次应清空");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -947,7 +959,7 @@ mod tests {
             "既有键到 seq 的映射不得被重写"
         );
         assert_eq!(second.known.get("k-2"), Some(&2), "内存索引应记录既有 seq");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1032,7 +1044,7 @@ mod tests {
             first_pairs,
             "重启后的去重不得改动键到 seq 的映射"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1088,7 +1100,7 @@ mod tests {
             None,
             "刷新后缓冲为空，年龄必须回到 None"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1149,6 +1161,6 @@ mod tests {
         );
         assert_eq!(writer.known.get("k-3"), Some(&3));
         assert_eq!(writer.known.get("k-4"), Some(&4));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 }

@@ -372,6 +372,21 @@ pub struct LlmContext<'a> {
     pub mcp_cache: Option<std::sync::Arc<whcode_mcp::ToolCatalogCache>>,
 }
 
+impl std::fmt::Debug for LlmContext<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LlmContext")
+            .field("has_registry", &self.registry.is_some())
+            .field("registry_error", &self.registry_error)
+            .field("factory", &"<dyn ProviderFactory>")
+            .field("cancel_dir", &self.cancel_dir)
+            .field("has_shell", &self.shell.is_some())
+            .field("has_lsp", &self.lsp.is_some())
+            .field("subagents", &self.subagents)
+            .field("has_mcp_cache", &self.mcp_cache.is_some())
+            .finish()
+    }
+}
+
 /// 环境变量 [`PROFILES_ENV`] 指向的剖面路径。
 ///
 /// # Errors
@@ -1084,8 +1099,10 @@ impl CancelMarker {
 impl Drop for CancelMarker {
     fn drop(&mut self) {
         // 尽力清理：失败不改变调用结果（残留标记只影响同名请求的下一次取消判定）。
-        let _ = std::fs::remove_file(marker_path(&self.dir, &self.request_id, LIVE_SUFFIX));
-        let _ = std::fs::remove_file(marker_path(&self.dir, &self.request_id, CANCEL_SUFFIX));
+        let _live_removed =
+            std::fs::remove_file(marker_path(&self.dir, &self.request_id, LIVE_SUFFIX));
+        let _cancel_removed =
+            std::fs::remove_file(marker_path(&self.dir, &self.request_id, CANCEL_SUFFIX));
     }
 }
 
@@ -1253,7 +1270,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("临时目录");
         dir
     }
@@ -1322,7 +1339,7 @@ mod tests {
         let err = ProviderRegistry::load(&path).expect_err("超限必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("上限"), "{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1366,7 +1383,7 @@ mod tests {
             .expect_err("未知剖面必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("p"), "错误必须列出已注册剖面：{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T452／FR-823：模型解析链显式——覆盖优先、目录非空时必须为成员、空目录保留自由
@@ -1450,7 +1467,7 @@ mod tests {
             !marker_path(&dir, &outcome.request_id, LIVE_SUFFIX).exists(),
             "活跃标记必须在调用结束后清理"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1486,7 +1503,7 @@ mod tests {
         assert_eq!(outcome.chunks.len(), MAX_STREAM_CHUNKS);
         assert!(outcome.text.len() <= MAX_OUTPUT_BYTES);
         assert!(!outcome.completed, "截断时不应伪造终结 chunk");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1512,7 +1529,7 @@ mod tests {
             .expect_err("待接线必须结构化失败");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("待接线"), "{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1548,7 +1565,7 @@ mod tests {
                 && !marker_path(&dir, "req-1", CANCEL_SUFFIX).exists(),
             "活跃与取消标记都必须随调用结束清理"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1578,7 +1595,7 @@ mod tests {
         assert_eq!(err.code, ErrorCode::InvalidState);
         let details = err.details.expect("details");
         assert_eq!(details["effective"], "before_next_chunk");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1616,7 +1633,7 @@ mod tests {
             !format!("{registry:?}").contains("sk-test-secret"),
             "Debug 不得含密钥"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// K 域 API Key 遮蔽（ZC-021）：模型目录只给声明选项，凭据值与端点不进目录输出。
@@ -1648,7 +1665,7 @@ mod tests {
         let rendered = format!("{catalogue:?}");
         assert!(!rendered.contains("sk-test-secret"), "目录不得含密钥");
         assert!(!rendered.contains("api.example.com"), "目录不得含端点");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1683,7 +1700,7 @@ mod tests {
         let cancel_err =
             cancel(&DefaultPolicy, &weak, &context, "req").expect_err("取消同样受权限约束");
         assert_eq!(cancel_err.code, ErrorCode::PermissionDenied);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T288／FR-775／ADR-068：对话尾按剪枝边界过滤，且回扫量有界。
@@ -1825,7 +1842,7 @@ mod tests {
                 && catalogue[0].models[1].thought_level_default.is_none(),
             "未声明档位不伪造默认"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// T469／FR-839：失效档位留空不补（不回退默认、不造值）；未请求时取已校验默认。
@@ -2058,7 +2075,7 @@ mod tests {
         let weak = Actor::new("weak", []);
         let err = model_catalogue(&DefaultPolicy, &weak, &context).expect_err("读目录需读能力");
         assert_eq!(err.code, ErrorCode::PermissionDenied);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// K 域 Coding Plan 与配额（本地部分）：无锚点显空、不伪造用量与配额数值。
@@ -2149,7 +2166,7 @@ mod tests {
         let err = ProviderRegistry::load(&path).expect_err("缺失文件必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("不可读"), "{err}");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -2192,7 +2209,7 @@ mod tests {
             .validate_credential_paths(&workspace)
             .expect("仓库外绝对路径应通过");
 
-        let _ = std::fs::remove_dir_all(&workspace);
-        let _ = std::fs::remove_dir_all(&outside);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&outside);
     }
 }

@@ -327,13 +327,11 @@ impl TokenStore {
             match whcode_platform::credentials::keyring_put(&target, "oauth", &raw) {
                 Ok(()) => {
                     if let Some(path) = self.file_path(&server.name) {
-                        let _ = whcode_platform::credentials::file_secret_delete(&path);
+                        let _removed = whcode_platform::credentials::file_secret_delete(&path);
                     }
                     return Ok(());
                 }
-                Err(err) if self.allow_file_fallback => {
-                    let _ = err;
-                }
+                Err(_err) if self.allow_file_fallback => {}
                 Err(err) => return Err(err),
             }
         }
@@ -364,9 +362,7 @@ impl TokenStore {
             match whcode_platform::credentials::keyring_delete(&target, "oauth") {
                 Ok(true) => removed = true,
                 Ok(false) => {}
-                Err(err) if self.allow_file_fallback => {
-                    let _ = err;
-                }
+                Err(_err) if self.allow_file_fallback => {}
                 Err(err) => return Err(err),
             }
         }
@@ -764,6 +760,17 @@ pub struct TokenExchange<'a> {
     pub timeout: Duration,
 }
 
+impl std::fmt::Debug for TokenExchange<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TokenExchange")
+            .field("token_endpoint", &self.token_endpoint)
+            .field("client_id", &self.client_id)
+            .field("client_secret", &self.client_secret.map(|_| "<redacted>"))
+            .field("timeout", &self.timeout)
+            .finish()
+    }
+}
+
 /// 授权码交换令牌。
 ///
 /// # Errors
@@ -848,6 +855,7 @@ pub fn fetch_client_credentials_token(
 }
 
 /// 待授权回调监听器：绑定 `127.0.0.1:0`，返回随机端口的 redirect URI。
+#[derive(Debug)]
 pub struct CallbackListener {
     listener: TcpListener,
     path: String,
@@ -901,8 +909,8 @@ impl CallbackListener {
         loop {
             match self.listener.accept() {
                 Ok((mut stream, _)) => {
-                    let _ = stream.set_nonblocking(false);
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _nonblocking = stream.set_nonblocking(false);
+                    let _read_timeout = stream.set_read_timeout(Some(Duration::from_secs(5)));
                     return handle_callback(&mut stream, &self.path, expected_state);
                 }
                 Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
@@ -963,8 +971,8 @@ fn respond_callback(stream: &mut TcpStream, status: u16, body: &str) {
         "HTTP/1.1 {status} {reason}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
-    let _ = stream.write_all(response.as_bytes());
-    let _ = stream.flush();
+    let _written = stream.write_all(response.as_bytes());
+    let _flushed = stream.flush();
 }
 
 fn handle_callback(
@@ -1435,7 +1443,7 @@ mod tests {
         );
         assert!(store.delete(&server).expect("删除"));
         assert!(store.load(&server).expect("读取").is_none());
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1450,7 +1458,10 @@ mod tests {
             .expect("端口");
         let bad = std::thread::spawn(move || {
             let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("连接");
-            let _ = stream.write_all(b"GET /cb?state=bad&code=c HTTP/1.1\r\nHost: x\r\n\r\n");
+            {
+                let _value =
+                    stream.write_all(b"GET /cb?state=bad&code=c HTTP/1.1\r\nHost: x\r\n\r\n");
+            }
         });
         let err = listener
             .wait_for_code("good", Duration::from_secs(2))
@@ -1468,7 +1479,10 @@ mod tests {
             .expect("端口");
         let good = std::thread::spawn(move || {
             let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("连接");
-            let _ = stream.write_all(b"GET /cb?state=good&code=abc HTTP/1.1\r\nHost: x\r\n\r\n");
+            {
+                let _value =
+                    stream.write_all(b"GET /cb?state=good&code=abc HTTP/1.1\r\nHost: x\r\n\r\n");
+            }
         });
         let code = listener
             .wait_for_code("good", Duration::from_secs(2))

@@ -170,7 +170,7 @@ fn turn_persists_monotonic_events_threaded_by_turn_id_and_rebuildable_messages()
         ],
         "messages 可重建对话（FR-722）"
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -231,7 +231,7 @@ fn tool_call_executes_and_returns_result_to_model() {
         )
         .expect("tool 消息");
     assert!(tool_msg.contains("fn itest()"), "工具结果以 role:tool 回填");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }
 
 /// FR-741：turn 落库的 messages 可经 `conversation_tail` 按时间正序重建对话尾部；
@@ -249,15 +249,17 @@ fn conversation_tail_rebuilds_history_and_rejects_unknown_session() {
         lsp: None,
         mcp_cache: None,
     };
-    let _ = run_turn(
-        &mut conn,
-        &DefaultPolicy,
-        &actor_with_all_capabilities("turn-itest"),
-        &context,
-        &request(&id, "历史重建提示词"),
-        11,
-    )
-    .expect("turn 完成");
+    {
+        let _value = run_turn(
+            &mut conn,
+            &DefaultPolicy,
+            &actor_with_all_capabilities("turn-itest"),
+            &context,
+            &request(&id, "历史重建提示词"),
+            11,
+        )
+        .expect("turn 完成");
+    }
 
     let entries = whcode_app::llm::conversation_tail(
         &conn,
@@ -297,5 +299,5 @@ fn conversation_tail_rebuilds_history_and_rejects_unknown_session() {
     )
     .expect_err("不存在的会话必须 not_found");
     assert_eq!(err.code, whcode_domain::ErrorCode::NotFound);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _cleanup = std::fs::remove_dir_all(&dir);
 }

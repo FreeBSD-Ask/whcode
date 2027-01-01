@@ -106,7 +106,7 @@ where
 {
     std::thread::spawn(move || {
         let mut buffer = Vec::new();
-        let _ = reader.read_to_end(&mut buffer);
+        let _read = reader.read_to_end(&mut buffer);
         buffer
     })
 }
@@ -144,7 +144,7 @@ fn first_line(text: &str) -> String {
 }
 
 /// 计算文件 SHA-256（十六进制）；文件不存在给缺失标记（Python `sha256_of` 口径）。
-pub fn sha256_of(path: &Path) -> String {
+pub(crate) fn sha256_of(path: &Path) -> String {
     let Ok(bytes) = std::fs::read(path) else {
         return format!("{NO_EVIDENCE}：文件不存在>");
     };
@@ -465,7 +465,7 @@ fn total_memory_bytes() -> String {
 /// 解析 `rust-toolchain.toml` 的 `channel`（对应 Python `pinned_channel`）。
 ///
 /// 只认顶格／缩进后以 `channel` 起始且用双引号的行；找不到给缺失标记。
-pub fn parse_pinned_channel(text: &str) -> String {
+pub(crate) fn parse_pinned_channel(text: &str) -> String {
     for line in text.lines() {
         if line.trim_start().starts_with("channel")
             && let Some(rest) = line.split_once('"')
@@ -489,7 +489,7 @@ fn pinned_channel(root: &Path) -> String {
 /// 提取 `.cargo/config.toml` 注入的 `DUCKDB_LIB_DIR` 行（对应 Python `cargo_config_env`）。
 ///
 /// 返回去掉首尾空白的完整行（含 `DUCKDB_LIB_DIR = { ... }`）；找不到给缺失标记。
-pub fn parse_cargo_config_env(text: &str) -> String {
+pub(crate) fn parse_cargo_config_env(text: &str) -> String {
     for line in text.lines() {
         if line.trim_start().starts_with("DUCKDB_LIB_DIR") {
             return line.trim().to_string();
@@ -602,7 +602,7 @@ fn find_windows_sdk() -> String {
 ///
 /// ADR-073：Windows 编译目标已是 gnullvm，但 DuckDB 官方只发 MSVC 载荷，故返回
 /// `*-windows-msvc` 用于在 vendor 目录挑出正确动态库。非 Windows 返回空串。
-pub fn host_triple() -> String {
+pub(crate) fn host_triple() -> String {
     if std::env::consts::OS != "windows" {
         return String::new();
     }
@@ -775,56 +775,56 @@ fn runtime_engine_version(root: &Path, cargo: Option<&Path>) -> String {
 }
 
 /// 探测完成、待渲染的全部证据快照（渲染层唯一输入，便于纯函数测试）。
-pub struct Snapshot {
+pub(crate) struct Snapshot {
     // [platform]
-    pub os_name: String,
-    pub os_release: String,
-    pub os_version: String,
-    pub machine: String,
-    pub host_triple: String,
-    pub detailed: String,
+    pub(crate) os_name: String,
+    pub(crate) os_release: String,
+    pub(crate) os_version: String,
+    pub(crate) machine: String,
+    pub(crate) host_triple: String,
+    pub(crate) detailed: String,
     // [toolchain]
-    pub pinned_channel: String,
-    pub rustc_first: String,
-    pub rustc_full: String,
-    pub cargo_line: String,
+    pub(crate) pinned_channel: String,
+    pub(crate) rustc_first: String,
+    pub(crate) rustc_full: String,
+    pub(crate) cargo_line: String,
     // [compiler]
-    pub llvm_mingw: String,
-    pub msvc_tools: String,
-    pub msvc_version: String,
-    pub windows_sdk: String,
-    pub clang: String,
+    pub(crate) llvm_mingw: String,
+    pub(crate) msvc_tools: String,
+    pub(crate) msvc_version: String,
+    pub(crate) windows_sdk: String,
+    pub(crate) clang: String,
     // [duckdb]
-    pub prebuilt_version: String,
-    pub engine_version_runtime: String,
-    pub payload_dir: String,
-    pub payload_sha256: String,
-    pub provenance: String,
+    pub(crate) prebuilt_version: String,
+    pub(crate) engine_version_runtime: String,
+    pub(crate) payload_dir: String,
+    pub(crate) payload_sha256: String,
+    pub(crate) provenance: String,
     // [measurement_discipline]
-    pub os_measure: String,
-    pub cpu: String,
-    pub logical_cores: String,
-    pub memory_bytes: String,
-    pub build_profile: String,
-    pub rustc_measure: String,
-    pub duckdb_engine_measure: String,
-    pub data_scale: String,
-    pub sampling_window: String,
+    pub(crate) os_measure: String,
+    pub(crate) cpu: String,
+    pub(crate) logical_cores: String,
+    pub(crate) memory_bytes: String,
+    pub(crate) build_profile: String,
+    pub(crate) rustc_measure: String,
+    pub(crate) duckdb_engine_measure: String,
+    pub(crate) data_scale: String,
+    pub(crate) sampling_window: String,
     // [environment]
-    pub ambient_duckdb_lib_dir: String,
-    pub cargo_config: String,
-    pub path_has_cargo: String,
+    pub(crate) ambient_duckdb_lib_dir: String,
+    pub(crate) cargo_config: String,
+    pub(crate) path_has_cargo: String,
     // [dependency_tree]
-    pub dependency_tree: String,
+    pub(crate) dependency_tree: String,
     /// 生成时刻的 UTC 时间戳（`%Y-%m-%dT%H:%M:%SZ`）。
-    pub generated_at_utc: String,
+    pub(crate) generated_at_utc: String,
 }
 
 /// 渲染证据快照为最终文本（对应 Python `main` 的 `lines` 拼接；LF、结尾换行）。
 ///
 /// 逐字段、逐顺序与 Python 版同形；`script` 字段沿用 Python 脚本路径以保 parity
 /// （是否改指本模块由主会话定，见任务说明）。
-pub fn render(snapshot: &Snapshot) -> String {
+pub(crate) fn render(snapshot: &Snapshot) -> String {
     let package = "duckdb crate（官方预编译动态库，MIT；见 docs/adr/ADR-DB-BUILD.md）";
     let db_memory_limit = "192（基线默认值，见 crates/whcode-bin/src/config.rs）";
     let db_threads = "min(4, 可用并行度)（基线默认值）";
@@ -906,7 +906,7 @@ fn utc_now() -> String {
 }
 
 /// 把 Unix 秒格式化为 UTC 时间串（不引入日期库）。
-pub fn format_utc(epoch_seconds: u64) -> String {
+pub(crate) fn format_utc(epoch_seconds: u64) -> String {
     let days = (epoch_seconds / 86_400) as i64;
     let remainder = epoch_seconds % 86_400;
     let hour = remainder / 3_600;
@@ -936,7 +936,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 /// # Errors
 ///
 /// 输出目录越界、目录无法创建或文件无法写出时返回错误文本（调用方以退出码 2 处理）。
-pub fn gate_record_deps(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_record_deps(root: &Path, args: &[String]) -> Result<i32, String> {
     let raw = args.first().map_or("artifacts", String::as_str);
     // 输出目录先做越界限制再创建：与 Python `_safe_out_dir` ＋ `mkdir` 的顺序一致。
     let out_dir = safe_path(raw, root)?;

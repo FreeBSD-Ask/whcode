@@ -211,6 +211,8 @@ mod tests {
     #[test]
     #[should_panic(expected = "容量必须大于 0")]
     fn zero_capacity_is_rejected() {
-        let _ = BoundedQueue::<u8>::new(0);
+        {
+            let _value = BoundedQueue::<u8>::new(0);
+        }
     }
 }

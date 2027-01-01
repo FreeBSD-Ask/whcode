@@ -84,6 +84,12 @@ pub struct ToolCatalogCache {
     clock: Box<dyn Fn() -> Instant + Send + Sync>,
 }
 
+impl std::fmt::Debug for ToolCatalogCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ToolCatalogCache").finish_non_exhaustive()
+    }
+}
+
 impl Default for ToolCatalogCache {
     fn default() -> Self {
         Self::new()
@@ -415,7 +421,9 @@ mod tests {
                 for index in 0..50 {
                     let key = format!("k{}", (thread + index) % 6);
                     let _ = cache.put(&key, vec![tool("t", "d")]);
-                    let _ = cache.get(&key);
+                    {
+                        let _value = cache.get(&key);
+                    }
                     if index % 7 == 0 {
                         cache.invalidate(&key);
                     }

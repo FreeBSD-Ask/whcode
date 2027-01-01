@@ -324,7 +324,7 @@ mod tests {
             panic!("临时目录路径不得包含 ..");
         }
         let dir = PathBuf::from(checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建临时工作区");
         dir
     }
@@ -371,7 +371,7 @@ mod tests {
             "白名单外扩展名必须报告原因：{}",
             err.message
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -382,7 +382,7 @@ mod tests {
         assert_eq!(outcome.kind, PreviewKind::Document);
         assert_eq!(outcome.content, None);
         assert_eq!(outcome.size_bytes, 3);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -394,7 +394,7 @@ mod tests {
         assert_eq!(outcome.kind, PreviewKind::Text);
         assert_eq!(outcome.content.as_deref().map(str::len), Some(64));
         assert!(outcome.truncated);
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// T473／FR-843：HTML 按文本源码预览（不渲染、不内嵌浏览器壳）。
@@ -405,7 +405,7 @@ mod tests {
         let outcome = preview_workspace_file(&workspace, "page.html", 1024).expect("HTML 预览");
         assert_eq!(outcome.kind, PreviewKind::Text, "HTML 不进入渲染路径");
         assert_eq!(outcome.content.as_deref(), Some("<h1>hi</h1>\n"));
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -427,7 +427,7 @@ mod tests {
             Some("aaa"),
             "截断不得留下半个 UTF-8 字符"
         );
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -459,7 +459,7 @@ mod tests {
                 "{what} 必须拒绝"
             );
         }
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     #[test]
@@ -482,7 +482,7 @@ mod tests {
                 "{what} 必须拒绝"
             );
         }
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 
     /// z.M.135／FR-812：外部链接只允许 http/https；拒绝分支不拉起系统程序。
@@ -509,6 +509,6 @@ mod tests {
             let err = open_workspace_root(path).expect_err(what);
             assert_eq!(err.code, ErrorCode::InvalidState, "{what} 必须拒绝");
         }
-        let _ = std::fs::remove_dir_all(&workspace);
+        let _cleanup = std::fs::remove_dir_all(&workspace);
     }
 }

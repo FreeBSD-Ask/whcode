@@ -114,7 +114,7 @@ pub fn load_or_create_host_key(workspace: &Path) -> Result<HostKey, WhError> {
     let tmp = dir.join(format!("{HOST_KEY_FILE_NAME}.tmp"));
     // 删除陈旧临时文件后 create_new ＋ Unix 0600：不留 umask 窗口，也不跟随
     // 预置的同名符号链接（2026-12-20 安全审计）。
-    let _ = std::fs::remove_file(&tmp);
+    let _cleanup = std::fs::remove_file(&tmp);
     let mut file = whcode_platform::create_private_file_new(&tmp)?;
     std::io::Write::write_all(&mut file, encoded.as_bytes()).map_err(|err| {
         WhError::new(
@@ -126,7 +126,7 @@ pub fn load_or_create_host_key(workspace: &Path) -> Result<HostKey, WhError> {
     // Windows 继承工作区 ACL（ADR-040 威胁模型）；Unix 上是对已有 0600 的幂等复核。
     whcode_platform::restrict_private_file(&tmp)?;
     std::fs::rename(&tmp, &path).map_err(|err| {
-        let _ = std::fs::remove_file(&tmp);
+        let _cleanup = std::fs::remove_file(&tmp);
         WhError::new(
             ErrorCode::IoError,
             format!("落盘主机密钥失败（{}）：{err}", path.display()),
@@ -237,7 +237,7 @@ mod tests {
 
     impl Drop for TempWorkspace {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.path);
+            let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 

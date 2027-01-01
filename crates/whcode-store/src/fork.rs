@@ -292,7 +292,7 @@ pub fn fork_session(
     }
     // Prompt Snapshot：父会话当前快照复制给子会话（与父当前 system 字节一致）；
     // 无快照时为 no-op（0 行）。
-    let _ = tx.execute(
+    let _inserted = tx.execute(
         "INSERT INTO session_prompt_snapshots (session_id, provider, model, system_json, updated_at)
          SELECT ?, provider, model, system_json, updated_at
          FROM session_prompt_snapshots WHERE session_id = ?",

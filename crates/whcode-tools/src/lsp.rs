@@ -153,6 +153,15 @@ pub struct LspTool {
     executor: Arc<dyn LspQueryExecutor>,
 }
 
+impl std::fmt::Debug for LspTool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LspTool")
+            .field("kind", &self.kind)
+            .field("executor", &"<dyn LspQueryExecutor>")
+            .finish()
+    }
+}
+
 impl LspTool {
     /// 由执行器构造（`whcode-app` 经 `registry_with_shell_and_lsp` 注册）。
     #[must_use]
@@ -487,7 +496,7 @@ mod tests {
         assert_eq!(requests[0].kind, LspQueryKind::Definition);
         assert!(requests[0].include_declaration, "引用默认包含声明");
         assert!(requests[0].path.ends_with("src/lib.rs"));
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 位置参数从 1 开始：`0` 必须显式拒绝（不静默当第 0 行）。
@@ -504,7 +513,7 @@ mod tests {
             .expect_err("行 0 必须拒绝");
         assert_eq!(err.code, ErrorCode::InvalidState);
         assert!(err.message.contains("从 1 开始"), "{}", err.message);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 空结果是正确的空：给出可操作说明，且不置截断。
@@ -535,7 +544,7 @@ mod tests {
             .execute(&ws, &json!({"path": "src/lib.rs"}))
             .expect("执行");
         assert!(output.content.contains("没有诊断"), "{}", output.content);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 截断标记必须出现在正文里（不只信 `truncated` 字段）。
@@ -563,7 +572,7 @@ mod tests {
             .expect("执行");
         assert!(output.truncated);
         assert!(output.content.contains("结果已截断"), "{}", output.content);
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 诊断渲染含严重级别、来源与诊断码；悬停原样返回。
@@ -622,7 +631,7 @@ mod tests {
             )
             .expect("执行");
         assert_eq!(output.content, "fn helper() -> ()");
-        let _ = std::fs::remove_dir_all(&ws);
+        let _cleanup = std::fs::remove_dir_all(&ws);
     }
 
     /// 描述符：只读副作用、四个稳定名、诊断无位置参数。

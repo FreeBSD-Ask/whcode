@@ -74,7 +74,7 @@ struct Capability {
     reason: String,
 }
 
-pub fn gate_ui_matrix(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_ui_matrix(root: &Path, args: &[String]) -> Result<i32, String> {
     match args.first().map(String::as_str).unwrap_or("check") {
         "check" => check(root).map(|()| 0),
         "migrate" => migrate(root, args.iter().any(|arg| arg == "--apply")).map(|()| 0),

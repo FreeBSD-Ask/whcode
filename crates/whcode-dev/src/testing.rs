@@ -20,9 +20,9 @@ impl Drop for ThreadCleanup {
     fn drop(&mut self) {
         for (path, is_dir) in self.items.drain(..) {
             if is_dir {
-                let _ = std::fs::remove_dir_all(&path);
+                let _cleanup = std::fs::remove_dir_all(&path);
             } else {
-                let _ = std::fs::remove_file(&path);
+                let _cleanup = std::fs::remove_file(&path);
             }
             for attempt in 1..=3u64 {
                 if std::fs::symlink_metadata(&path).is_err() {
@@ -30,9 +30,9 @@ impl Drop for ThreadCleanup {
                 }
                 std::thread::sleep(Duration::from_millis(20 * attempt));
                 if is_dir {
-                    let _ = std::fs::remove_dir_all(&path);
+                    let _cleanup = std::fs::remove_dir_all(&path);
                 } else {
-                    let _ = std::fs::remove_file(&path);
+                    let _cleanup = std::fs::remove_file(&path);
                 }
             }
         }
@@ -86,13 +86,13 @@ impl AsRef<std::ffi::OsStr> for TempDir {
 
 impl Drop for TempDir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
+        let _cleanup = std::fs::remove_dir_all(&self.path);
         for attempt in 1..=4u64 {
             if std::fs::symlink_metadata(&self.path).is_err() {
                 return;
             }
             std::thread::sleep(Duration::from_millis(25 * attempt));
-            let _ = std::fs::remove_dir_all(&self.path);
+            let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 }
@@ -132,13 +132,13 @@ impl AsRef<std::ffi::OsStr> for TempFile {
 
 impl Drop for TempFile {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+        let _cleanup = std::fs::remove_file(&self.path);
         for attempt in 1..=3u64 {
             if std::fs::symlink_metadata(&self.path).is_err() {
                 return;
             }
             std::thread::sleep(Duration::from_millis(20 * attempt));
-            let _ = std::fs::remove_file(&self.path);
+            let _cleanup = std::fs::remove_file(&self.path);
         }
     }
 }

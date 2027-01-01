@@ -246,6 +246,12 @@ pub struct StoreAuditSink<'a> {
     conn: &'a duckdb::Connection,
 }
 
+impl std::fmt::Debug for StoreAuditSink<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StoreAuditSink").finish_non_exhaustive()
+    }
+}
+
 impl<'a> StoreAuditSink<'a> {
     /// 以工作区连接构造；连接生命周期由调用方（装配根／turn 线程）持有。
     #[must_use]
@@ -263,6 +269,12 @@ impl AuditSink for StoreAuditSink<'_> {
 /// 生产规则写入器：把“记住规则”落到 `approval_rules` 表（T256／T257／FR-745）。
 pub struct StoreRuleWriter<'a> {
     conn: &'a duckdb::Connection,
+}
+
+impl std::fmt::Debug for StoreRuleWriter<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StoreRuleWriter").finish_non_exhaustive()
+    }
 }
 
 impl<'a> StoreRuleWriter<'a> {
@@ -283,7 +295,7 @@ impl ApprovalRuleWriter for StoreRuleWriter<'_> {
                 .insert(tool.to_string(), rule.as_str().to_string())
         })?;
         if let Err(err) = whcode_store::approval_rules::upsert_rule(self.conn, tool, rule, now_ms) {
-            let _ = store.update(|auth| match previous {
+            let _restored = store.update(|auth| match previous {
                 Some(ref previous) => auth
                     .approval_rules
                     .insert(tool.to_string(), previous.clone()),
@@ -304,6 +316,20 @@ pub struct InteractiveApprovals {
     state: std::sync::Mutex<InteractiveState>,
     ready: std::sync::Condvar,
     capacity: usize,
+}
+
+impl std::fmt::Debug for InteractiveApprovals {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (pending, answers) = self
+            .state
+            .lock()
+            .map_or((0, 0), |guard| (guard.pending.len(), guard.answers.len()));
+        f.debug_struct("InteractiveApprovals")
+            .field("capacity", &self.capacity)
+            .field("pending", &pending)
+            .field("answers", &answers)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Default)]
@@ -601,6 +627,21 @@ pub struct ApprovalGate<'a> {
     turn_allowed: BTreeSet<String>,
     /// yolo 权限模式（ADR-064 修订）：`ask` 规则自动批准，仍成对落审计；`deny` 不受影响。
     yolo: bool,
+}
+
+impl std::fmt::Debug for ApprovalGate<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApprovalGate")
+            .field("policy", &self.policy)
+            .field("store_backed", &self.store_backed)
+            .field("has_sink", &self.sink.is_some())
+            .field("has_answerer", &self.answerer.is_some())
+            .field("has_rule_writer", &self.rule_writer.is_some())
+            .field("wait_ms", &self.wait_ms)
+            .field("turn_allowed", &self.turn_allowed.len())
+            .field("yolo", &self.yolo)
+            .finish_non_exhaustive()
+    }
 }
 
 #[cfg(test)]

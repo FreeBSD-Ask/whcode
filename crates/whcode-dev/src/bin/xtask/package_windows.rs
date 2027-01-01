@@ -34,7 +34,7 @@ use whcode_dev::util;
 /// ADR-141 R2：`*`-msvc 不再是构建工具链目标，故不接受；DuckDB 的 msvc **载荷**标识
 /// 由 `payload_triple` 单独映射，与构建目标无关。
 #[must_use]
-pub fn supported_arch(target: &str) -> Option<&'static str> {
+pub(crate) fn supported_arch(target: &str) -> Option<&'static str> {
     Some(match target {
         "x86_64-pc-windows-gnullvm" => "amd64",
         "aarch64-pc-windows-gnullvm" => "arm64",
@@ -45,7 +45,7 @@ pub fn supported_arch(target: &str) -> Option<&'static str> {
 /// 编译目标 → DuckDB 官方载荷三元组（ADR-073：官方只发 MSVC 载荷，C ABI 兼容；
 /// ADR-141 R4 明示这是库载荷标识，不是工具链）。
 #[must_use]
-pub fn payload_triple(target: &str) -> &str {
+pub(crate) fn payload_triple(target: &str) -> &str {
     match target {
         "x86_64-pc-windows-gnullvm" => "x86_64-pc-windows-msvc",
         "aarch64-pc-windows-gnullvm" => "aarch64-pc-windows-msvc",
@@ -54,13 +54,13 @@ pub fn payload_triple(target: &str) -> &str {
 }
 
 /// amd64 验收目标（gnullvm；ADR-141 R2 淘汰 msvc 工具链通道后只剩一种）。
-pub const AMD64_TARGETS: [&str; 1] = ["x86_64-pc-windows-gnullvm"];
+pub(crate) const AMD64_TARGETS: [&str; 1] = ["x86_64-pc-windows-gnullvm"];
 
 /// 随包文档（仓库相对路径 → 包内文件名；兼容矩阵必须随包，Check 118）。
 ///
 /// 第三方许可（`THIRD-PARTY-LICENSES.md`）随包：发布包分发 `duckdb.dll`（MIT）等第三方组件，
 /// 许可要求随附版权声明与许可原文（SB-003，2026-12-29）。
-pub const DOC_FILES: [(&str, &str); 6] = [
+pub(crate) const DOC_FILES: [(&str, &str); 6] = [
     ("README.md", "README.md"),
     ("LICENSE", "LICENSE"),
     ("CHANGELOG.md", "CHANGELOG.md"),
@@ -73,7 +73,7 @@ pub const DOC_FILES: [(&str, &str); 6] = [
 ];
 
 /// 内置字体许可（可执行文件内嵌 OFL 子集，按许可随包附版权声明与许可原文）。
-pub const FONT_FILES: [(&str, &str); 5] = [
+pub(crate) const FONT_FILES: [(&str, &str); 5] = [
     ("assets/fonts/SOURCES.md", "assets/fonts/SOURCES.md"),
     (
         "assets/fonts/source/inter/LICENSE.txt",
@@ -102,32 +102,32 @@ const MAX_UNCOMPRESSED: u64 = 512 * 1024 * 1024;
 
 /// 包内条目清单（对应旧脚本的 entries 字典）。
 #[derive(Debug, Clone)]
-pub struct PackageEntry {
+pub(crate) struct PackageEntry {
     /// 包内路径。
-    pub file: String,
+    pub(crate) file: String,
     /// 原始字节数。
-    pub bytes: u64,
+    pub(crate) bytes: u64,
     /// SHA256（小写十六进制）。
-    pub sha256: String,
+    pub(crate) sha256: String,
     /// 仓库相对来源或生成说明。
-    pub origin: String,
+    pub(crate) origin: String,
 }
 
 /// 单条命令的执行结果（对应旧脚本的结果字典）。
 #[derive(Debug, Clone)]
-pub struct CommandResult {
+pub(crate) struct CommandResult {
     /// 实际执行的命令（含打包流程生成的内部路径）。
-    pub argv: Vec<String>,
+    pub(crate) argv: Vec<String>,
     /// 退出码；启动失败或超时为 -1。
-    pub exit_code: i32,
+    pub(crate) exit_code: i32,
     /// 耗时毫秒。
-    pub elapsed_ms: u128,
+    pub(crate) elapsed_ms: u128,
     /// stdout（UTF-8 有损解码，最多 [`MAX_CAPTURE`] 字节）。
-    pub stdout: String,
+    pub(crate) stdout: String,
     /// stderr（同上）。
-    pub stderr: String,
+    pub(crate) stderr: String,
     /// 可归因判定；未判定时保持 `未取得`。
-    pub assertion: String,
+    pub(crate) assertion: String,
 }
 
 /// 把 `raw` 限制在允许根内，并返回可执行的**绝对**路径。
@@ -139,7 +139,7 @@ pub struct CommandResult {
 /// # Errors
 ///
 /// 越界或基准目录无法解析时返回错误（不静默放行）。
-pub fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
+pub(crate) fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
     confined_path(raw, base)
 }
 
@@ -148,7 +148,7 @@ pub fn safe_path(raw: &str, base: &Path) -> Result<PathBuf, String> {
 /// # Errors
 ///
 /// 打开或读取失败时返回错误。
-pub fn sha256_file(path: &Path) -> Result<String, String> {
+pub(crate) fn sha256_file(path: &Path) -> Result<String, String> {
     let file =
         fs::File::open(path).map_err(|err| format!("读取 {} 失败：{err}", path.display()))?;
     util::sha256_reader(file).map_err(|err| format!("读取 {} 失败：{err}", path.display()))
@@ -160,7 +160,7 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
 /// # Errors
 ///
 /// 环境变量非整数或为负时返回错误。
-pub fn source_epoch(now_unix: i64) -> Result<i64, String> {
+pub(crate) fn source_epoch(now_unix: i64) -> Result<i64, String> {
     source_epoch_from(std::env::var("SOURCE_DATE_EPOCH").ok().as_deref(), now_unix)
 }
 
@@ -170,7 +170,7 @@ pub fn source_epoch(now_unix: i64) -> Result<i64, String> {
 /// # Errors
 ///
 /// 输入非整数或为负时返回错误。
-pub fn source_epoch_from(raw: Option<&str>, now_unix: i64) -> Result<i64, String> {
+pub(crate) fn source_epoch_from(raw: Option<&str>, now_unix: i64) -> Result<i64, String> {
     let Some(raw) = raw else {
         return Ok(now_unix);
     };
@@ -194,7 +194,7 @@ fn now_unix() -> i64 {
 
 /// `YYYY-MM-DDTHH:MM:SSZ`（UTC；与旧脚本 `time.strftime('%Y-%m-%dT%H:%M:%SZ')` 同形）。
 #[must_use]
-pub fn utc_stamp(epoch: i64) -> String {
+pub(crate) fn utc_stamp(epoch: i64) -> String {
     let days = epoch.div_euclid(86_400);
     let secs_of_day = epoch.rem_euclid(86_400);
     let (year, month, day) = civil_from_days(days);
@@ -242,7 +242,7 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 /// # Errors
 ///
 /// 写入失败时返回错误。
-pub fn write_deterministic_zip(
+pub(crate) fn write_deterministic_zip(
     zip_path: &Path,
     entries: &[(String, Vec<u8>)],
     epoch: i64,
@@ -347,7 +347,7 @@ fn crc32(data: &[u8]) -> u32 {
 /// # Errors
 ///
 /// Cargo.toml 读取失败或两处均无显式版本时返回错误。
-pub fn read_version(root: &Path) -> Result<String, String> {
+pub(crate) fn read_version(root: &Path) -> Result<String, String> {
     let crate_manifest = root.join("crates/whcode-bin/Cargo.toml");
     let crate_text = fs::read_to_string(&crate_manifest)
         .map_err(|err| format!("读取 {} 失败：{err}", crate_manifest.display()))?;
@@ -525,7 +525,7 @@ fn can_execute_locally(target: &str) -> bool {
 /// # Errors
 ///
 /// 版本解析、白名单文件缺失、二进制定位或写包失败时返回错误。
-pub fn build_package(
+pub(crate) fn build_package(
     root: &Path,
     out_dir: &Path,
     target: &str,
@@ -750,7 +750,7 @@ fn collect_files(base: &Path, dir: &Path, out: &mut Vec<(PathBuf, PathBuf)>) -> 
 /// # Errors
 ///
 /// 解包失败或临时目录无法创建时返回错误。
-pub fn verify_install(zip_path: &Path) -> Result<(usize, Vec<CommandResult>), String> {
+pub(crate) fn verify_install(zip_path: &Path) -> Result<(usize, Vec<CommandResult>), String> {
     let workspace_root =
         whcode_dev::testing::temp_dir_path("whcode-install-check").expect("创建临时目录");
     fs::create_dir_all(&workspace_root)
@@ -811,7 +811,7 @@ pub fn verify_install(zip_path: &Path) -> Result<(usize, Vec<CommandResult>), St
         let failures = assert_results(&mut results, &data_dir);
         Ok((failures, results))
     })();
-    let _ = fs::remove_dir_all(&workspace_root);
+    let _cleanup = fs::remove_dir_all(&workspace_root);
     outcome
 }
 
@@ -952,7 +952,7 @@ fn run_command(argv: &[String], cwd: &Path) -> CommandResult {
 fn spawn_reader(pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {
     std::thread::spawn(move || {
         let mut buffer = Vec::new();
-        let _ = pipe.take(MAX_CAPTURE).read_to_end(&mut buffer);
+        let _read = pipe.take(MAX_CAPTURE).read_to_end(&mut buffer);
         buffer
     })
 }
@@ -974,8 +974,8 @@ fn wait_with_timeout(child: &mut Child, timeout: Duration) -> (i32, bool) {
             Err(_) => return (-1, false),
         }
         if started.elapsed() >= timeout {
-            let _ = child.kill();
-            let _ = child.wait();
+            let _killed = child.kill();
+            let _waited = child.wait();
             return (-1, true);
         }
         std::thread::sleep(Duration::from_millis(25));
@@ -1211,7 +1211,7 @@ fn fail(message: &str) -> i32 {
 /// # Errors
 ///
 /// 参数非法或路径越界时返回错误文本（退出码 2）。
-pub fn gate_package_windows(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_package_windows(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut target_arg: Option<String> = None;
     let mut out_arg: Option<String> = None;
     let mut verify = false;
@@ -1397,7 +1397,7 @@ mod tests {
             fs::read(&first).expect("读"),
             fs::read(&second).expect("读")
         );
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1421,7 +1421,7 @@ mod tests {
         let out = dir.join("out");
         extract_zip(&bytes, &out).expect("解包");
         assert!(out.join("pkg/assets/fonts/SOURCES.md").is_file());
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1434,7 +1434,7 @@ mod tests {
         let out = dir.join("out");
         let error = extract_zip(&bytes, &out).expect_err("必须拒绝越界条目");
         assert!(error.contains("路径非法"), "{error}");
-        let _ = fs::remove_dir_all(&dir);
+        let _cleanup = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1462,7 +1462,7 @@ mod tests {
             .join("x.zip");
         let error = safe_path(&outside.display().to_string(), &base).expect_err("越界必须拒绝");
         assert!(error.contains("路径越界"), "{error}");
-        let _ = fs::remove_dir_all(&base);
+        let _cleanup = fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -1521,6 +1521,6 @@ mod tests {
         )
         .expect("写 crate 清单");
         assert_eq!(read_version(&root).expect("版本"), "1.2.3");
-        let _ = fs::remove_dir_all(&root);
+        let _cleanup = fs::remove_dir_all(&root);
     }
 }

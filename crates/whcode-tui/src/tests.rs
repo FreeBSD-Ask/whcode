@@ -254,7 +254,9 @@ fn approval_rules_list_and_revoke_keys() {
         ],
         &options,
     );
-    let _ = report;
+    {
+        let _value = report;
+    }
     let commands = executor.0.borrow();
     assert!(
         matches!(commands.first(), Some(FrontendCommand::ApprovalRulesList)),
@@ -1573,12 +1575,16 @@ fn frame_budget_is_measured_and_archived() {
 
     // 1) 帧路径（有界投影 + 绘制；与真实循环同路径）。
     for _ in 0..WARMUP {
-        let _ = draw_snapshot(&snapshot, 80, 24, crate::Theme::EinkDay);
+        {
+            let _value = draw_snapshot(&snapshot, 80, 24, crate::Theme::EinkDay);
+        }
     }
     let mut frame_samples: Vec<u128> = Vec::with_capacity(SAMPLES);
     for _ in 0..SAMPLES {
         let started = Instant::now();
-        let _ = draw_snapshot(&snapshot, 80, 24, crate::Theme::EinkDay);
+        {
+            let _value = draw_snapshot(&snapshot, 80, 24, crate::Theme::EinkDay);
+        }
         frame_samples.push(started.elapsed().as_micros());
     }
     frame_samples.sort_unstable();
@@ -2240,7 +2246,9 @@ fn terminal_panel_toggles_and_writes_lines() {
         ScriptStep::Input(UiEvent::Esc),
         ScriptStep::Input(UiEvent::Key('T')),
     ];
-    let _ = run_scripted_steps(&EmptyViewSource, &steps, &options);
+    {
+        let _value = run_scripted_steps(&EmptyViewSource, &steps, &options);
+    }
     assert_eq!(written.borrow().as_slice(), ["echo ok"]);
     assert!(closed.get(), "关闭面板必须回收会话");
 }

@@ -49,7 +49,7 @@ impl Checks {
 ///
 /// 参数错误、可执行文件或 Chrome 缺失、serve 未就绪时返回错误文本；断言失败写
 /// NO-GO 证据并返回退出码 1。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let mut exe = root.join("target/debug/whcode.exe");
     let mut out_dir = root.join("artifacts/web-ui-ci");
     let mut chrome: Option<String> = None;

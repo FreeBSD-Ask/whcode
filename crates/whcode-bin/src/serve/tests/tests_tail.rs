@@ -84,7 +84,7 @@ impl TempDir {
             panic!("临时目录路径不得包含 ..");
         }
         let path = std::path::PathBuf::from(path_checked);
-        let _ = std::fs::remove_dir_all(&path);
+        let _cleanup = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).expect("创建测试目录");
         Self { path }
     }
@@ -92,7 +92,7 @@ impl TempDir {
 
 impl Drop for TempDir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
+        let _cleanup = std::fs::remove_dir_all(&self.path);
     }
 }
 
@@ -316,7 +316,7 @@ fn spawn_loop_server_with(security: ServeSecurity) -> TestServer {
     let handle = std::thread::Builder::new()
         .name("serve-loop-test".into())
         .spawn(move || {
-            let _ = serve_loop(
+            let _value = serve_loop(
                 listener,
                 Arc::new(Mutex::new(server_conn)),
                 actor,
@@ -447,11 +447,11 @@ fn post_turn_until_accepted(addr: SocketAddr, body: &str, deadline: Instant) -> 
 fn clear_relay_markers(sessions: &[&str], request_ids: &[&str]) {
     let dir = whcode_app::llm::cancel_dir_from_env();
     for session in sessions {
-        let _ = std::fs::remove_file(dir.join(format!("turn-{session}.live")));
+        let _cleanup = std::fs::remove_file(dir.join(format!("turn-{session}.live")));
     }
     for request_id in request_ids {
-        let _ = std::fs::remove_file(dir.join(format!("{request_id}.live")));
-        let _ = std::fs::remove_file(dir.join(format!("{request_id}.cancel")));
+        let _cleanup = std::fs::remove_file(dir.join(format!("{request_id}.live")));
+        let _cleanup = std::fs::remove_file(dir.join(format!("{request_id}.cancel")));
     }
 }
 
@@ -1325,7 +1325,9 @@ fn turn_resources_return_to_baseline() {
         Ok(stats) => stats,
         Err(err) => {
             println!("用例 10 未取得（turn 期间采样失败）：{}", err.message);
-            let _ = pending.worker.map(std::thread::JoinHandle::join);
+            {
+                let _value = pending.worker.map(std::thread::JoinHandle::join);
+            }
             return;
         }
     };

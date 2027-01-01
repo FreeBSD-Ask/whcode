@@ -223,7 +223,7 @@ pub fn trust_persisted(
         return Err(err);
     }
     if let Err(err) = audit_hook_trust(conn, actor, hook_id, "trust", Some(&fingerprint), now_ms) {
-        let _ = store.update(|auth| auth.hook_trust.retain(|entry| entry.hook_id != id));
+        let _restored = store.update(|auth| auth.hook_trust.retain(|entry| entry.hook_id != id));
         registry.revoke(hook_id);
         return Err(err);
     }
@@ -651,9 +651,9 @@ pub fn run_hook_subprocess(
             Ok(Some(status)) => break status,
             Ok(None) => {
                 if start.elapsed() >= timeout {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    let _ = audit_hook_run(
+                    let _killed = child.kill();
+                    let _waited = child.wait();
+                    let _audited = audit_hook_run(
                         conn,
                         actor,
                         &hook.id,
@@ -1038,7 +1038,7 @@ mod tests {
         let dir_checked = dir.display().to_string();
         assert!(!dir_checked.contains(".."), "临时目录路径不得包含 ..");
         let dir = std::path::PathBuf::from(dir_checked);
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建目录");
         std::fs::write(
             dir.join(".whcode/hooks.json"),
@@ -1095,7 +1095,7 @@ mod tests {
             ErrorCode::ParseError,
             "超限必须在解析前拒绝"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     fn migrated() -> Connection {
@@ -1143,7 +1143,7 @@ mod tests {
     fn fingerprint_binds_entry_script_content() {
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-hook-script").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("scripts")).expect("建脚本目录");
         let script = dir.join("scripts/fmt.sh");
         std::fs::write(&script, "echo one\n").expect("写脚本");
@@ -1191,7 +1191,7 @@ mod tests {
             "{:?}",
             escaped.script_problem
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1416,7 +1416,7 @@ mod tests {
             .map_or(0, |d| d.as_nanos());
         let dir =
             whcode_platform::testing::temp_dir_path("whcode-hook-exec").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".whcode")).expect("建 .whcode");
         std::fs::write(
             dir.join(".whcode").join("hooks.json"),
@@ -1452,7 +1452,7 @@ mod tests {
         assert_eq!(report.ran, vec!["notify".to_string()], "已信任且匹配才执行");
         assert!(report.untrusted.is_empty());
 
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     /// ADR-120 §7：`dispatch_session_lifecycle` 失败隔离——配置缺失/损坏时降级为日志，
@@ -1468,14 +1468,14 @@ mod tests {
         // 无配置文件：空操作，不 panic、不写审计。
         let empty =
             whcode_platform::testing::temp_dir_path("whcode-hook-lc-empty").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&empty);
+        let _cleanup = std::fs::remove_dir_all(&empty);
         std::fs::create_dir_all(&empty).expect("建空工作区");
         dispatch_session_lifecycle(&empty, &conn, &actor, HookEvent::SessionStart);
 
         // 配置损坏（非法 JSON）：失败隔离，不 panic、不写审计。
         let bad =
             whcode_platform::testing::temp_dir_path("whcode-hook-lc-bad").expect("创建临时目录");
-        let _ = std::fs::remove_dir_all(&bad);
+        let _cleanup = std::fs::remove_dir_all(&bad);
         std::fs::create_dir_all(bad.join(".whcode")).expect("建 .whcode");
         std::fs::write(bad.join(".whcode").join("hooks.json"), "{ not valid json")
             .expect("写坏配置");
@@ -1490,7 +1490,7 @@ mod tests {
             .expect("查询审计");
         assert_eq!(audits, 0, "失败隔离不得产生执行审计");
 
-        let _ = std::fs::remove_dir_all(&empty);
-        let _ = std::fs::remove_dir_all(&bad);
+        let _cleanup = std::fs::remove_dir_all(&empty);
+        let _cleanup = std::fs::remove_dir_all(&bad);
     }
 }

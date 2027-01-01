@@ -21,7 +21,9 @@ pub const MAX_DIAGNOSTIC_CHARS: usize = 2048;
 /// 写入失败（例如 stderr 已关闭）不影响主流程。
 pub fn emit(scope: &str, message: &str) {
     let line = render_line(scope, message);
-    let _ = writeln!(std::io::stderr().lock(), "{line}");
+    // 绑定到带下划线的局部变量：显式表达“丢弃写入结果”，避免 `let _ =` 触发
+    // `let_underscore_drop`（ADR-149 §2.3）；写入失败仍静默忽略。
+    let _stderr_write = writeln!(std::io::stderr().lock(), "{line}");
 }
 
 /// 渲染单行诊断文本（`whcode[<scope>]: <message>`，超长按字符截断）。

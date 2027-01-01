@@ -128,7 +128,7 @@ mod tests {
             let path_checked = path.display().to_string();
             assert!(!path_checked.contains(".."), "临时目录路径不得包含 ..");
             let path = PathBuf::from(path_checked);
-            let _ = std::fs::remove_dir_all(&path);
+            let _cleanup = std::fs::remove_dir_all(&path);
             std::fs::create_dir_all(&path).expect("创建测试工作区");
             Self { path }
         }
@@ -141,7 +141,7 @@ mod tests {
 
     impl Drop for TempWorkspace {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.path);
+            let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 

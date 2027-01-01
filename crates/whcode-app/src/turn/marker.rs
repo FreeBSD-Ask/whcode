@@ -45,7 +45,7 @@ impl TurnMarker {
 
 impl Drop for TurnMarker {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(
+        let _cleanup = std::fs::remove_file(
             self.dir
                 .join(format!("turn-{}{TURN_LIVE_SUFFIX}", self.session)),
         );

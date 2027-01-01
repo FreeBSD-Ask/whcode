@@ -240,7 +240,7 @@ fn memory_limit_baseline_experiment() {
     .expect("写入实验证据");
     println!("证据已写入 {}", out.display());
 
-    let _ = fs::remove_dir_all(&workspace);
+    let _cleanup = fs::remove_dir_all(&workspace);
 }
 
 /// 大载荷实验（ADR-012 未决项②的大载荷覆盖；Check 134 证据）。
@@ -363,7 +363,7 @@ fn memory_limit_large_payload_experiment() {
     .expect("写入大载荷实验证据");
     println!("证据已写入 {}", out.display());
 
-    let _ = fs::remove_dir_all(&workspace);
+    let _cleanup = fs::remove_dir_all(&workspace);
 }
 
 /// 运行一组：配置上限、回读、用 `EventWriter` 写入、收尾统计。
@@ -684,7 +684,7 @@ fn temp_workspace() -> PathBuf {
         panic!("临时目录路径不得包含 ..");
     }
     let dir = std::path::PathBuf::from(dir_checked);
-    let _ = fs::remove_dir_all(&dir);
+    let _cleanup = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("创建实验临时目录");
     dir
 }
@@ -910,7 +910,9 @@ fn memory_limit_spill_path_experiment() {
     let wall_ms_a = started.elapsed().as_secs_f64() * 1_000.0;
     stop.store(true, Ordering::Relaxed);
     let watch_normal = peak_rx.recv().expect("轮询线程读数");
-    let _ = watcher.join();
+    {
+        let _value = watcher.join();
+    }
 
     // 行数必须与源表一致（溢写不改变结果——这是“溢写正确性”的可判定证据）。
     let (group_a_ok, group_a_error) = match query_a {
@@ -1128,5 +1130,5 @@ fn memory_limit_spill_path_experiment() {
     println!("证据已写入 {}", out.display());
 
     drop(conn);
-    let _ = fs::remove_dir_all(&workspace);
+    let _cleanup = fs::remove_dir_all(&workspace);
 }

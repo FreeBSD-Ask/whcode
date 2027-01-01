@@ -159,8 +159,7 @@ pub trait ShellExecutor: Send + Sync {
     /// # Errors
     ///
     /// 执行器不支持后台任务、并发上限已满（`backpressure`）或启动失败时返回错误。
-    fn spawn_background(&self, request: ShellRequest) -> Result<TaskSnapshot, WhError> {
-        let _ = request;
+    fn spawn_background(&self, _request: ShellRequest) -> Result<TaskSnapshot, WhError> {
         Err(background_unsupported())
     }
 
@@ -209,6 +208,15 @@ pub struct ShellGovernance {
     pub executor: Arc<dyn ShellExecutor>,
     /// 免审批白名单（首词精确匹配；默认空＝一切脚本每次询问）。
     pub allowed_commands: Vec<String>,
+}
+
+impl std::fmt::Debug for ShellGovernance {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ShellGovernance")
+            .field("executor", &"<dyn ShellExecutor>")
+            .field("allowed_commands", &self.allowed_commands)
+            .finish()
+    }
 }
 
 impl ShellGovernance {
@@ -293,6 +301,7 @@ fn single_command_first_word(script: &str) -> Option<&str> {
 }
 
 /// shell 工具（bash 脚本执行；治理束注入）。
+#[derive(Debug)]
 pub struct Shell {
     governance: Arc<ShellGovernance>,
 }
@@ -531,6 +540,7 @@ fn render_task_snapshot(snapshot: &TaskSnapshot) -> String {
 }
 
 /// 后台任务输出查询工具（FR-814／T443）：只读有界尾读。
+#[derive(Debug)]
 pub struct TaskOutput {
     governance: Arc<ShellGovernance>,
 }
@@ -594,6 +604,7 @@ impl Tool for TaskOutput {
 }
 
 /// 后台任务停止工具（FR-814／T443）：幂等，终态后返回终态快照。
+#[derive(Debug)]
 pub struct TaskStop {
     governance: Arc<ShellGovernance>,
 }

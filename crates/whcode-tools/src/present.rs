@@ -34,6 +34,7 @@ pub const MAX_DELIVERABLES_PER_CALL: usize = 4;
 pub const MAX_DELIVERABLE_PATH_CHARS: usize = 400;
 
 /// 交付物登记工具。
+#[derive(Debug)]
 pub struct PresentDeliverables;
 
 fn invalid(message: impl Into<String>) -> WhError {
@@ -171,7 +172,7 @@ mod tests {
                 panic!("临时目录路径不得包含 ..");
             }
             let root = std::path::PathBuf::from(root_str);
-            let _ = fs::remove_dir_all(&root);
+            let _cleanup = fs::remove_dir_all(&root);
             fs::create_dir_all(root.join("out")).expect("工作区");
             fs::write(root.join("out/report.md"), "报告\n").expect("文件");
             fs::write(root.join("out/data.json"), "{}\n").expect("文件");
@@ -181,7 +182,7 @@ mod tests {
 
     impl Drop for Sandbox {
         fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.root);
+            let _cleanup = fs::remove_dir_all(&self.root);
         }
     }
 

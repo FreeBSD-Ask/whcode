@@ -150,23 +150,23 @@ const VALID_SCOPES: &[&str] = &[
 
 /// 解析后的 CLI 参数。
 #[derive(Debug)]
-pub struct CleanArgs {
-    pub scope: String,
-    pub apply: bool,
-    pub record: bool,
-    pub verbose: bool,
-    pub json: bool,
-    pub ignore_active: bool,
-    pub cache_dir: Option<String>,
-    pub policy_file: Option<String>,
-    pub max_age_days: Option<u64>,
+pub(crate) struct CleanArgs {
+    pub(crate) scope: String,
+    pub(crate) apply: bool,
+    pub(crate) record: bool,
+    pub(crate) verbose: bool,
+    pub(crate) json: bool,
+    pub(crate) ignore_active: bool,
+    pub(crate) cache_dir: Option<String>,
+    pub(crate) policy_file: Option<String>,
+    pub(crate) max_age_days: Option<u64>,
 }
 
 /// 一个清理对象（`scope` 为分组名，`path` 为展示路径，`bytes` 为递归字节数）。
-pub struct Item {
-    pub scope: &'static str,
-    pub path: String,
-    pub bytes: u64,
+pub(crate) struct Item {
+    pub(crate) scope: &'static str,
+    pub(crate) path: String,
+    pub(crate) bytes: u64,
 }
 
 /// 删除失败条目（路径、错误文案、字节）。
@@ -178,11 +178,11 @@ type BlockedEntry = (String, String, u64, String);
 /// 策略文件覆盖项（`--policy-file`；每行 `keep <glob>`／`delete-local <glob>`／
 /// `delete-download <glob>`／`temp-prefix <前缀>`，`#` 注释与空行忽略）。
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct PolicyOverrides {
-    pub keep: Vec<String>,
-    pub delete_local: Vec<String>,
-    pub delete_download: Vec<String>,
-    pub temp_prefixes: Vec<String>,
+pub(crate) struct PolicyOverrides {
+    pub(crate) keep: Vec<String>,
+    pub(crate) delete_local: Vec<String>,
+    pub(crate) delete_download: Vec<String>,
+    pub(crate) temp_prefixes: Vec<String>,
 }
 
 /// 解析策略文件文本（纯函数，便于单测）。
@@ -190,7 +190,7 @@ pub struct PolicyOverrides {
 /// # Errors
 ///
 /// 行缺少模式值、模式值为空或指令未知时返回带行号的错误文本。
-pub fn parse_policy(text: &str) -> Result<PolicyOverrides, String> {
+pub(crate) fn parse_policy(text: &str) -> Result<PolicyOverrides, String> {
     let mut overrides = PolicyOverrides::default();
     for (index, raw) in text.lines().enumerate() {
         let line = raw.trim();
@@ -237,7 +237,7 @@ fn current_exe_path() -> Option<PathBuf> {
 /// # Errors
 ///
 /// 仅当参数解析后的子过程本身失败（如证据落盘写失败）返回错误文本；参数错误以退出码 2 表达。
-pub fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn gate_clean(root: &Path, args: &[String]) -> Result<i32, String> {
     let cfg = match parse_args(args) {
         Ok(cfg) => cfg,
         Err(message) => {
@@ -525,7 +525,7 @@ fn option_value(
 /// # Errors
 ///
 /// 未知参数、缺取值或非法 scope 取值时返回错误文本（上层据此以退出码 2 报告）。
-pub fn parse_args(args: &[String]) -> Result<CleanArgs, String> {
+pub(crate) fn parse_args(args: &[String]) -> Result<CleanArgs, String> {
     let mut cfg = CleanArgs {
         scope: String::from("all"),
         apply: false,
@@ -592,7 +592,7 @@ fn display_path(path: &Path) -> String {
 }
 
 /// 递归求和目录树下普通文件大小（符号链接不跟随目录、仅统计文件类链接的目标大小）。
-pub fn dir_size(path: &Path) -> u64 {
+pub(crate) fn dir_size(path: &Path) -> u64 {
     // 迭代栈代替递归，避免深层目录树（node_modules／target 多层缓存）触发栈溢出。
     let mut stack = vec![path.to_path_buf()];
     let mut total = 0_u64;
@@ -681,7 +681,10 @@ fn worktree_roots(root: &Path) -> Vec<PathBuf> {
 /// 采用子项级扫描：若运行中的可执行文件位于某 `target/` 内，逐层下钻到该文件所在位置，
 /// 其余子项照常列出待删；该可执行文件本身计入受保护跳过（返回计数），不进入删除集。
 /// 返回 `(待删项, 受保护跳过数)`。
-pub fn scan_target_with_protected(root: &Path, protected_exe: Option<&Path>) -> (Vec<Item>, u64) {
+pub(crate) fn scan_target_with_protected(
+    root: &Path,
+    protected_exe: Option<&Path>,
+) -> (Vec<Item>, u64) {
     let mut items = Vec::new();
     let mut protected = 0_u64;
     let exe_canonical = protected_exe.and_then(|path| std::fs::canonicalize(path).ok());
@@ -1033,7 +1036,7 @@ fn walk_cache(
 /// 默认 `local/toolcache`）、历史 `local/toolchain` 与系统 TEMP 的 `whcode-toolcache`。
 /// 仅返回实际存在的目录并去重。公开供 `cache report` 复用。
 #[must_use]
-pub fn toolchain_cache_dirs(root: &Path, cache_dir: Option<&str>) -> Vec<PathBuf> {
+pub(crate) fn toolchain_cache_dirs(root: &Path, cache_dir: Option<&str>) -> Vec<PathBuf> {
     let active = whcode_dev::build_info::resolve_toolcache_dir(root, cache_dir);
     let mut dirs = Vec::new();
     for candidate in [
@@ -1050,7 +1053,7 @@ pub fn toolchain_cache_dirs(root: &Path, cache_dir: Option<&str>) -> Vec<PathBuf
 
 /// 公开的展示路径转换（供 `cache report` 复用同一 Windows verbatim 前缀剥离口径）。
 #[must_use]
-pub fn display_path_public(path: &Path) -> String {
+pub(crate) fn display_path_public(path: &Path) -> String {
     display_path(path)
 }
 
@@ -1186,7 +1189,7 @@ fn do_remove(path: &Path) -> Result<(), String> {
             std::fs::remove_file(path).map_err(|err| err.to_string())
         }
     } else if path.is_dir() {
-        let _ = std::fs::remove_dir_all(path);
+        let _cleanup = std::fs::remove_dir_all(path);
         Ok(())
     } else if path.is_file() {
         std::fs::remove_file(path).map_err(|err| err.to_string())
@@ -1370,20 +1373,20 @@ fn glob_from(
 }
 
 /// `--record` 证据报告的全部字段（构造后交 `render_record` 渲染，避免过长参数列表）。
-pub struct RecordReport<'a> {
-    pub date: &'a str,
-    pub mode: &'a str,
-    pub scope: &'a str,
-    pub items: u64,
-    pub skipped_active: u64,
-    pub bytes_total: u64,
-    pub bytes_freed: u64,
-    pub failures: &'a [FailureEntry],
-    pub blocked: &'a [BlockedEntry],
+pub(crate) struct RecordReport<'a> {
+    pub(crate) date: &'a str,
+    pub(crate) mode: &'a str,
+    pub(crate) scope: &'a str,
+    pub(crate) items: u64,
+    pub(crate) skipped_active: u64,
+    pub(crate) bytes_total: u64,
+    pub(crate) bytes_freed: u64,
+    pub(crate) failures: &'a [FailureEntry],
+    pub(crate) blocked: &'a [BlockedEntry],
 }
 
 /// 证据 JSON：与 Python `json.dumps(ensure_ascii=False, indent=2)` 同形（2 空格缩进、字段顺序固定）。
-pub fn render_record(report: &RecordReport<'_>) -> String {
+pub(crate) fn render_record(report: &RecordReport<'_>) -> String {
     let mut text = String::new();
     text.push_str("{\n");
     text.push_str("  \"schema_version\": 1,\n");
@@ -1541,20 +1544,20 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 }
 
 /// `--json` 输出入参（结构封装，避免过长参数列表）。
-pub struct CleanJsonReport<'a> {
-    pub mode: &'a str,
-    pub scope: &'a str,
-    pub items: &'a [Item],
-    pub skipped_active: u64,
-    pub skipped_protected: u64,
-    pub failures: &'a [FailureEntry],
-    pub blocked: &'a [BlockedEntry],
-    pub bytes_total: u64,
-    pub bytes_freed: u64,
+pub(crate) struct CleanJsonReport<'a> {
+    pub(crate) mode: &'a str,
+    pub(crate) scope: &'a str,
+    pub(crate) items: &'a [Item],
+    pub(crate) skipped_active: u64,
+    pub(crate) skipped_protected: u64,
+    pub(crate) failures: &'a [FailureEntry],
+    pub(crate) blocked: &'a [BlockedEntry],
+    pub(crate) bytes_total: u64,
+    pub(crate) bytes_freed: u64,
 }
 
 /// `--json` 输出：清理结果结构化摘要（schema_version=1，字段固定）。
-pub fn render_clean_json(report: &CleanJsonReport<'_>) -> String {
+pub(crate) fn render_clean_json(report: &CleanJsonReport<'_>) -> String {
     let mode = report.mode;
     let scope = report.scope;
     let items = report.items;
@@ -1735,7 +1738,7 @@ mod tests {
         );
         assert!(names.contains(&"llvm-mingw-20261104-ucrt-x86_64".to_string()));
         assert!(names.contains(&"llvm-mingw-20261104-ucrt-x86_64.zip".to_string()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let _cleanup = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1763,7 +1766,7 @@ mod tests {
         );
         assert!(items.iter().any(|item| item.path.contains("deps")));
         assert!(items.iter().any(|item| item.path.contains("release")));
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1794,7 +1797,7 @@ mod tests {
             sample.exists(),
             "policy keep 必须优先于 policy delete-download"
         );
-        let _ = std::fs::remove_dir_all(&root);
+        let _cleanup = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -13,10 +13,10 @@ use crate::child;
 use crate::json::{self, Json};
 
 /// ADR-131 唯一 UI 设计权威基线 commit。
-pub const BASELINE_COMMIT: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
+pub(crate) const BASELINE_COMMIT: &str = "82a618d43999f50b22115cfba5d602ec2c6b9e8b";
 
 /// 任务书 v7 登记的七组 UI 表面。
-pub const SURFACE_GROUPS: [&str; 7] = [
+pub(crate) const SURFACE_GROUPS: [&str; 7] = [
     "workspace-shell",
     "conversation",
     "composer",
@@ -246,7 +246,7 @@ fn render_metadata(metadata: &Metadata) -> String {
 }
 
 /// 子命令入口：采集元数据并校验上游基线。退出码 0 表示基线一致，1 表示需重采，2 表示用法/环境错误。
-pub fn run(root: &Path, args: &[String]) -> Result<i32, String> {
+pub(crate) fn run(root: &Path, args: &[String]) -> Result<i32, String> {
     let opts = parse_args(args)?;
     let src = if opts.src.is_absolute() {
         opts.src.clone()

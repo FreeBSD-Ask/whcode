@@ -47,7 +47,7 @@ fn gzip_size(data: &[u8]) -> Result<usize, String> {
 
 /// 静态统计 DOM 起始标签（`<tag`；HTML 注释与 DOCTYPE 的 `<` 不计入）。
 #[must_use]
-pub fn dom_start_tags(html: &[u8]) -> usize {
+pub(crate) fn dom_start_tags(html: &[u8]) -> usize {
     let mut count = 0;
     let mut index = 0;
     while index < html.len() {
@@ -166,7 +166,7 @@ fn selftest() -> i32 {
 /// # Errors
 ///
 /// 前端目录缺失、文件读取或 gzip 失败时返回错误文本。
-pub fn gate_frontend_budget(root: &Path, run_selftest: bool) -> Result<i32, String> {
+pub(crate) fn gate_frontend_budget(root: &Path, run_selftest: bool) -> Result<i32, String> {
     if run_selftest {
         return Ok(selftest());
     }
