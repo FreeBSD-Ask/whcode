@@ -67,8 +67,8 @@ impl ServeGuard {
 
 impl Drop for ServeGuard {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        drop(self.child.kill());
+        drop(self.child.wait());
         let _cleanup = std::fs::remove_dir_all(&self.workspace);
     }
 }

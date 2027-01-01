@@ -155,8 +155,8 @@ async fn check_viewports(
             }
         }
     }
-    let _ = browser.close().await;
-    let _ = driver.await;
+    drop(browser.close().await);
+    drop(driver.await);
 
     Ok((
         json!({"viewports": VIEWPORTS.iter().map(|(_, _, n)| json!({"name": n})).collect::<Vec<_>>(), "results": entries}),

@@ -410,10 +410,6 @@ fn scenario_readers(
         "scenario".to_string(),
         Json::String("serve_concurrent_readers".to_string()),
     );
-    let unique = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or(0);
     let workspace =
         whcode_dev::testing::temp_dir_path("whcode-pressure-serve").expect("创建临时目录");
     if let Err(err) = seed_workspace(exe, seed_exe, &workspace, events) {
@@ -450,8 +446,8 @@ fn scenario_readers(
         }
     };
     if !wait_port(port, Duration::from_secs(20)) {
-        let _ = process.kill();
-        let _ = process.wait();
+        drop(process.kill());
+        drop(process.wait());
         let _cleanup = std::fs::remove_dir_all(&workspace);
         result.insert("measured".to_string(), Json::Bool(false));
         result.insert(
@@ -465,8 +461,8 @@ fn scenario_readers(
     let mut sampler = match Sampler::new(process.id()) {
         Ok(sampler) => sampler,
         Err(err) => {
-            let _ = process.kill();
-            let _ = process.wait();
+            drop(process.kill());
+            drop(process.wait());
             let _cleanup = std::fs::remove_dir_all(&workspace);
             result.insert("measured".to_string(), Json::Bool(false));
             result.insert(
@@ -503,11 +499,11 @@ fn scenario_readers(
         std::thread::sleep(POLL);
     }
     for handle in handles {
-        let _ = handle.join();
+        drop(handle.join());
     }
     let peak = sampler.peak();
-    let _ = process.kill();
-    let _ = process.wait();
+    drop(process.kill());
+    drop(process.wait());
     let _cleanup = std::fs::remove_dir_all(&workspace);
 
     result.extend(summarize(&sampler.rss_mb));
@@ -588,8 +584,8 @@ fn scenario_bench(exe: &Path, root: &Path, events: u64, repeat: u64) -> BTreeMap
     let mut sampler = match Sampler::new(process.id()) {
         Ok(sampler) => sampler,
         Err(err) => {
-            let _ = process.kill();
-            let _ = process.wait();
+            drop(process.kill());
+            drop(process.wait());
             result.insert("measured".to_string(), Json::Bool(false));
             result.insert(
                 "reason".to_string(),
@@ -606,7 +602,7 @@ fn scenario_bench(exe: &Path, root: &Path, events: u64, repeat: u64) -> BTreeMap
                 std::thread::sleep(POLL);
             }
             Err(_) => {
-                let _ = process.kill();
+                drop(process.kill());
                 break None;
             }
         }

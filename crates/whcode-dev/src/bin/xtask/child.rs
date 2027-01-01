@@ -174,10 +174,10 @@ impl Daemon {
         let mut stdout = String::new();
         let mut stderr = String::new();
         if let Some(handle) = self.child.stdout.as_mut() {
-            let _ = handle.read_to_string(&mut stdout);
+            drop(handle.read_to_string(&mut stdout));
         }
         if let Some(handle) = self.child.stderr.as_mut() {
-            let _ = handle.read_to_string(&mut stderr);
+            drop(handle.read_to_string(&mut stderr));
         }
         (stdout, stderr)
     }

@@ -367,10 +367,6 @@ fn spawn_serve(exe: &Path, workspace: &Path, port: u16) -> Result<Child, String>
 fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
     let mut result = BTreeMap::new();
     result.insert("nfr".to_string(), Json::String("NFR-201".to_string()));
-    let unique = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or(0);
     let workspace = whcode_dev::testing::temp_dir_path("whcode-nfr201").expect("创建临时目录");
     if let Err(err) = prepare_workspace(exe, &workspace) {
         result.insert("measured".to_string(), Json::Bool(false));
@@ -413,8 +409,8 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
         let mut sampler = match Sampler::new(process.id()) {
             Ok(sampler) => sampler,
             Err(err) => {
-                let _ = process.kill();
-                let _ = process.wait();
+                drop(process.kill());
+                drop(process.wait());
                 let _cleanup = std::fs::remove_dir_all(&workspace);
                 result.insert("measured".to_string(), Json::Bool(false));
                 result.insert("passed".to_string(), Json::Bool(false));
@@ -434,8 +430,8 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
     } else {
         Vec::new()
     };
-    let _ = process.kill();
-    let _ = process.wait();
+    drop(process.kill());
+    drop(process.wait());
     let _cleanup = std::fs::remove_dir_all(&workspace);
     if sampled.is_empty() {
         result.insert("measured".to_string(), Json::Bool(false));
@@ -482,10 +478,6 @@ fn measure_nfr201(exe: &Path) -> BTreeMap<String, Json> {
 fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
     let mut result = BTreeMap::new();
     result.insert("nfr".to_string(), Json::String("NFR-202".to_string()));
-    let unique = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or(0);
     let workspace = whcode_dev::testing::temp_dir_path("whcode-nfr202").expect("创建临时目录");
     if let Err(err) = seed_workspace(exe, seed_exe, &workspace, 100_000, 10_000) {
         result.insert("measured".to_string(), Json::Bool(false));
@@ -528,8 +520,8 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
         let mut sampler = match Sampler::new(process.id()) {
             Ok(sampler) => sampler,
             Err(err) => {
-                let _ = process.kill();
-                let _ = process.wait();
+                drop(process.kill());
+                drop(process.wait());
                 let _cleanup = std::fs::remove_dir_all(&workspace);
                 result.insert("measured".to_string(), Json::Bool(false));
                 result.insert("passed".to_string(), Json::Bool(false));
@@ -542,16 +534,19 @@ fn measure_nfr202(exe: &Path, seed_exe: &Path) -> BTreeMap<String, Json> {
         };
         let cursor = NFR202_CURSOR_START;
         for _ in 0..NFR202_ROUNDS {
-            let _ = http_get_json(port, "/api/sessions");
-            let _ = http_get_json(port, &format!("/api/events?session=S-BIG&after={cursor}"));
-            let _ = http_get_json(port, "/api/tasks");
+            drop(http_get_json(port, "/api/sessions"));
+            drop(http_get_json(
+                port,
+                &format!("/api/events?session=S-BIG&after={cursor}"),
+            ));
+            drop(http_get_json(port, "/api/tasks"));
             sampler.sample();
             std::thread::sleep(Duration::from_millis(100));
         }
         sampled = sampler.rss_mb;
     }
-    let _ = process.kill();
-    let _ = process.wait();
+    drop(process.kill());
+    drop(process.wait());
     let _cleanup = std::fs::remove_dir_all(&workspace);
     if sampled.is_empty() {
         result.insert("measured".to_string(), Json::Bool(false));
@@ -625,13 +620,6 @@ fn cpu_seconds(pid: u32) -> Option<f64> {
     system
         .process(target)
         .map(|process| process.accumulated_cpu_time() as f64 / 1000.0)
-}
-
-/// 毫秒时间戳，用于临时工作区与报告去重。
-fn unique_suffix() -> u128 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_millis())
 }
 
 /// NFR-205：真实控制台 TUI 空闲 10 s 的 CPU（PTY 路线，ADR-130）。

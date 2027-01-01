@@ -453,7 +453,7 @@ pub(crate) fn gate_web_smoke(root: &Path, args: &[String]) -> Result<i32, String
             cert.display()
         ));
     }
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
     let config = Arc::new(tls_config(&cert)?);
 
     let mut checks: Vec<CheckResult> = Vec::new();

@@ -174,8 +174,8 @@ async fn check(chrome: &str, base: &str, out_dir: &Path) -> Result<(Checks, u64,
     );
     checks.record("tablist 数量", tabs >= 6, format!("count={tabs}"));
     if tabs < 6 {
-        let _ = browser.close().await;
-        let _ = driver.await;
+        drop(browser.close().await);
+        drop(driver.await);
         return Ok((checks, tabs, Value::Null));
     }
     let last = tabs - 1;
@@ -279,8 +279,8 @@ async fn check(chrome: &str, base: &str, out_dir: &Path) -> Result<(Checks, u64,
     );
     web_cdp_common::save_screenshot(&page, &out_dir.join("tablist.png")).await?;
 
-    let _ = browser.close().await;
-    let _ = driver.await;
+    drop(browser.close().await);
+    drop(driver.await);
     Ok((checks, tabs, probe))
 }
 
