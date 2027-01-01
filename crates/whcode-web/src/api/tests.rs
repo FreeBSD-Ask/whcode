@@ -676,7 +676,39 @@ fn workspace_status_path_stays_within_workspace_root() {
         ),
         Some(&temp),
     );
-    assert_eq!(response.status, 200, "工作区内 cwd 可查询");
+    // 2027-01-01 FreeBSD 取证（run 53136812695 该请求 500）：分层打印应用层判定，
+    // 区分 resolve_workspace_subdir 与 query_status 的失败来源；断言消息带响应体。
+    let resolved = whcode_app::workspace::resolve_workspace_subdir(&temp, ".whcode/worktrees/3f2a");
+    match &resolved {
+        Ok(path) => eprintln!("diag resolve ok: {}", path.display()),
+        Err(err) => {
+            eprintln!(
+                "diag resolve err: code={} message={} retryable={}",
+                err.code.as_str(),
+                err.message,
+                err.retryable
+            );
+        }
+    }
+    if let Ok(path) = &resolved {
+        match whcode_app::workspace::query_status(path) {
+            Ok(status) => eprintln!("diag query ok: root={}", status.root),
+            Err(err) => {
+                eprintln!(
+                    "diag query err: code={} message={} retryable={}",
+                    err.code.as_str(),
+                    err.message,
+                    err.retryable
+                );
+            }
+        }
+    }
+    assert_eq!(
+        response.status,
+        200,
+        "工作区内 cwd 可查询（响应体：{}）",
+        json_of(&response)
+    );
     let body = json_of(&response);
     assert_eq!(body["is_repository"], false);
     let root_text = body["root"].as_str().unwrap_or_default();
