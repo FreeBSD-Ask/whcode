@@ -20,6 +20,7 @@
 //! `measure-memory-pressure`（并发读者与写入压力下的 serve RSS 记录，`bench-measure`）、
 //! `measure-nfr-budgets`（真实产品进程 NFR-201/202/205/206 冻结预算测量，`bench-measure`；
 //! nfr205 走 PTY、nfr206 走测试自采样，ADR-130）、
+//! `peak-memory`（构建进程树峰值内存采样，`bench-measure`，ADR-149 后续收口）、
 //! `smoke-sensenova`（真 API 单条请求冒烟，curl 路线 B、无凭据自跳过）、
 //! `pr-bench-gate`（PR 基准相对回归门禁，P7.2／ADR-075；`--self-test` 六探针）、
 //! `setup-windows-llvm`（llvm-mingw＋rustup gnullvm 安装，路线 B：curl＋系统 tar，ADR-118）、
@@ -59,6 +60,7 @@
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- run-baseline`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-memory-pressure [--events N] [--repeat N] [--readers N] [--rounds N] [--out 路径] [--skip-build] [--exe 路径] [--seed-exe 路径]`
 //! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- measure-nfr-budgets [--only nfr201,nfr202,nfr205,nfr206] [--skip-build] [--exe 路径] [--seed-exe 路径]`
+//! - `cargo run --features bench-measure -p whcode-dev --bin whcode-xtask -- peak-memory --label <标签> --out <路径> [--interval-ms N] -- <命令> [参数...]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- smoke-sensenova [--artifact 路径] [--env-file 路径]`
 //! - `cargo run -p whcode-dev --bin whcode-xtask -- pr-bench-gate [--rounds N] [--baseline 路径] [--write-baseline 路径] [--json 路径] [--tolerance N] [--slack-ms N] [--self-test]`
 //! - `cargo run --features assets -p whcode-dev --bin whcode-xtask -- brand-assets [--check]`
@@ -99,6 +101,8 @@ mod measure_nfr_budgets;
 mod measure_resources;
 mod package_windows;
 mod paths;
+#[cfg(feature = "bench-measure")]
+mod peak_memory;
 mod pr_bench_gate;
 mod record_deps;
 mod reference_baseline;
@@ -653,6 +657,12 @@ fn main() {
         Some("run-baseline") => {
             Err("run-baseline 需要 --features bench-measure（sysinfo，ADR-121）".to_string())
         }
+        #[cfg(feature = "bench-measure")]
+        Some("peak-memory") => peak_memory::gate_peak_memory(&root, &args[1..]),
+        #[cfg(not(feature = "bench-measure"))]
+        Some("peak-memory") => Err(
+            "peak-memory 需要 --features bench-measure（sysinfo，ADR-149 后续收口）".to_string(),
+        ),
         #[cfg(feature = "web-smoke")]
         Some("web-smoke") => web_smoke::gate_web_smoke(&root, &args[1..]),
         #[cfg(not(feature = "web-smoke"))]

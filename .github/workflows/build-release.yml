@@ -199,9 +199,16 @@ jobs:
           path: artifacts/deps-windows.txt
 
       # ---------------- release：发布构建 → 打包 → 校验 → 冒烟 ----------------
+      # ADR-149 后续收口：发布构建与符号构建由 Rust 采样器包裹，采集 CI 进程树
+      # 峰值内存证据（measured=true 且 exit_code=0 才算有效；零样本退出码 2，
+      # 子进程失败透传真实退出码，不掩盖构建失败）。
       - name: 发布构建（amd64，宿主构建）
         if: matrix.profile == 'release' && matrix.arch == 'amd64'
-        run: cargo build --release --locked -p whcode-bin
+        shell: bash
+        run: |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- \
+            peak-memory --label release-amd64 --out artifacts/peak-memory-release-amd64.json -- \
+            cargo build --release --locked -p whcode-bin
 
       # ARM64 的发布构建（ADR-141 R3）：宿主已是 aarch64-gnullvm 原生工具链，故为**宿主
       # 构建**，不传 `--target`——产物落 `target/release/`，与 `whcode-xtask package-windows`
@@ -210,9 +217,13 @@ jobs:
       # 绝对化，测试/运行期按错误 cwd 解析）。
       - name: 发布构建（arm64，gnullvm 原生宿主，ADR-141）
         if: matrix.profile == 'release' && matrix.arch == 'arm64'
+        shell: bash
         env:
           DUCKDB_LIB_DIR: ${{ github.workspace }}/vendor/duckdb/2.0.1/aarch64-pc-windows-msvc
-        run: cargo build --release --locked -p whcode-bin
+        run: |
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- \
+            peak-memory --label release-arm64 --out artifacts/peak-memory-release-arm64.json -- \
+            cargo build --release --locked -p whcode-bin
 
       # 发布符号归档（ADR-149 §2.2）：独立 profile（inherits = release、debug = 2、
       # strip = "none"），仅上传未剥离可执行文件作符号化材料，不进入发布包。
@@ -223,7 +234,10 @@ jobs:
           if [ "${{ matrix.arch }}" = "arm64" ]; then
             export DUCKDB_LIB_DIR="${{ github.workspace }}/vendor/duckdb/${DUCKDB_VERSION}/aarch64-pc-windows-msvc"
           fi
-          cargo build --locked --profile release-symbols -p whcode-bin --bin whcode
+          cargo run --locked --quiet --features bench-measure -p whcode-dev --bin whcode-xtask -- \
+            peak-memory --label release-symbols-${{ matrix.arch }} \
+            --out artifacts/peak-memory-release-symbols-${{ matrix.arch }}.json -- \
+            cargo build --locked --profile release-symbols -p whcode-bin --bin whcode
 
       # 解包到仓库外临时目录运行，避免仓库内 vendor/duckdb 与 target/ 污染 DLL 搜索路径。
       # --verify 仅在宿主架构与目标一致时由脚本放行：amd64 lane 宿主构建可验；
@@ -273,6 +287,14 @@ jobs:
           name: whcode-symbols-windows-${{ matrix.arch }}
           if-no-files-found: error
           path: target/release-symbols/whcode.exe
+
+      - name: 上传构建峰值内存证据（ADR-149 后续收口）
+        if: always() && matrix.profile != 'debug'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: peak-memory-${{ matrix.arch }}-${{ matrix.profile }}
+          if-no-files-found: warn
+          path: artifacts/peak-memory-*.json
 
       - name: 上传安装验证记录
         if: matrix.profile == 'release'

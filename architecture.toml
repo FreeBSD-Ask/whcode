@@ -253,7 +253,7 @@ mods = ["duckdb_fetch"]
 crate = "whcode-dev"
 root = "src/bin/xtask/main.rs"
 order = 1
-mods = ["adr_limits", "analyze_nfr204", "arch_check", "brand_assets", "build_info", "cache", "check_actions", "check_release", "child", "clean", "code_scanning", "coverage", "e2e_scenarios", "frontend_budget", "gui_probe", "i18n_po", "json", "ledger", "measure_memory_pressure", "measure_nfr_budgets", "measure_resources", "package_windows", "paths", "pr_bench_gate", "run_baseline", "smoke_sensenova", "standards_baseline", "subset_fonts", "toolchain_llvm_only", "toolchain_no_python", "tui_smoke", "web_a11y_check", "web_cdp_common", "web_mobile_check", "web_smoke", "workflows"]
+mods = ["adr_limits", "analyze_nfr204", "arch_check", "brand_assets", "build_info", "cache", "check_actions", "check_release", "child", "clean", "code_scanning", "coverage", "e2e_scenarios", "frontend_budget", "gui_probe", "i18n_po", "json", "ledger", "measure_memory_pressure", "measure_nfr_budgets", "measure_resources", "package_windows", "paths", "peak_memory", "pr_bench_gate", "run_baseline", "smoke_sensenova", "standards_baseline", "subset_fonts", "toolchain_llvm_only", "toolchain_no_python", "tui_smoke", "web_a11y_check", "web_cdp_common", "web_mobile_check", "web_smoke", "workflows"]
 
 [[layer]]
 crate = "whcode-dev"
