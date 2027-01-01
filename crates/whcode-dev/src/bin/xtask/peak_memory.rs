@@ -59,6 +59,7 @@ struct Snapshot {
     peak_process_name: String,
     peak_process_count: usize,
     cpu_s: f64,
+    effective_interval_ms: u64,
 }
 
 /// 解析参数：`--label <标签> --out <相对路径> [--interval-ms <N>] -- <命令> [参数...]`。
@@ -189,28 +190,81 @@ fn tree_sample(nodes: &[(u32, Option<u32>, u64, u64, &str)], root: u32) -> Optio
     })
 }
 
-/// 取当前系统全部进程的快照；失败返回空向量（调用方据此判零样本）。
-fn read_nodes(system: &mut sysinfo::System) -> Vec<(u32, Option<u32>, u64, u64, String)> {
+/// 按父子关系收集根进程的全部后代 pid（含防环）。
+fn collect_tree_pids(parents: &[(u32, Option<u32>)], root: u32) -> Vec<sysinfo::Pid> {
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for &(pid, parent) in parents {
+        if let Some(parent) = parent {
+            children.entry(parent).or_default().push(pid);
+        }
+    }
+    let mut visited = std::collections::HashSet::new();
+    visited.insert(root);
+    let mut queue = VecDeque::new();
+    queue.push_back(root);
+    let mut pids = vec![sysinfo::Pid::from_u32(root)];
+    while let Some(pid) = queue.pop_front() {
+        if let Some(list) = children.get(&pid) {
+            for &child in list {
+                if visited.insert(child) {
+                    pids.push(sysinfo::Pid::from_u32(child));
+                    queue.push_back(child);
+                }
+            }
+        }
+    }
+    pids
+}
+
+/// 采样根进程树：先枚举进程列表与父子关系，再只对树内进程刷新内存与 CPU。
+///
+/// 全量内存／CPU 查询在 Windows 上随进程数线性变慢（实测 452 进程时退化到约 1 s/帧）；
+/// 定向刷新将有效采样间隔拉回标称值，避免采样器自身成为构建负载。
+fn read_tree_sample(root_pid: u32, system: &mut sysinfo::System) -> Option<Sample> {
     system.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
+        false,
+        sysinfo::ProcessRefreshKind::nothing(),
+    );
+    let parents: Vec<(u32, Option<u32>)> = system
+        .processes()
+        .iter()
+        .map(|(pid, process)| (pid.as_u32(), process.parent().map(|p| p.as_u32())))
+        .collect();
+    let pids = collect_tree_pids(&parents, root_pid);
+    system.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::Some(&pids),
         false,
         sysinfo::ProcessRefreshKind::nothing()
             .with_memory()
             .with_cpu(),
     );
-    system
-        .processes()
+    let nodes: Vec<(u32, Option<u32>, u64, u64, String)> = pids
         .iter()
-        .map(|(pid, process)| {
+        .filter_map(|pid| system.process(*pid))
+        .map(|process| {
             (
-                pid.as_u32(),
+                process.pid().as_u32(),
                 process.parent().map(|p| p.as_u32()),
                 process.memory(),
                 process.accumulated_cpu_time(),
                 process.name().to_string_lossy().into_owned(),
             )
         })
-        .collect()
+        .collect();
+    let refs: Vec<(u32, Option<u32>, u64, u64, &str)> = nodes
+        .iter()
+        .map(|(pid, parent, rss, cpu, name)| (*pid, *parent, *rss, *cpu, name.as_str()))
+        .collect();
+    tree_sample(&refs, root_pid)
+}
+
+/// 实测平均采样间隔（毫秒）：wall_s / samples；零样本返回 0。
+fn effective_interval_ms(wall_s: f64, samples: u64) -> u64 {
+    if samples == 0 {
+        return 0;
+    }
+    ((wall_s * 1_000.0) / samples as f64).round() as u64
 }
 
 fn round1(value: f64) -> f64 {
@@ -289,6 +343,10 @@ fn render_report(spec: &Spec, snapshot: &Snapshot) -> String {
         spec.interval_ms
     ));
     out.push_str(&format!(
+        "  \"effective_interval_ms\": {},\n",
+        snapshot.effective_interval_ms
+    ));
+    out.push_str(&format!(
         "  \"peak_tree_rss_mb\": {},\n",
         json_number(snapshot.peak_tree_rss_mb, 1)
     ));
@@ -315,7 +373,7 @@ fn render_report(spec: &Spec, snapshot: &Snapshot) -> String {
     ));
     out.push_str(&format!(
         "  \"method\": \"{}\",\n",
-        json::escape("sysinfo 进程树 RSS 总和与单进程最大值，按固定间隔轮询；共享页不去重")
+        json::escape("sysinfo 进程树 RSS 总和与单进程最大值；先枚举父子关系再定向刷新树内内存/CPU，按标称间隔轮询；effective_interval_ms 为实测平均间隔（wall_s/samples）；共享页不去重")
     ));
     out.push_str(&format!(
         "  \"decision_criterion\": \"{}\"\n",
@@ -355,12 +413,7 @@ fn run(spec: &Spec, root: &Path) -> Result<Snapshot, String> {
     let mut last_sample: Option<Sample> = None;
 
     loop {
-        let nodes = read_nodes(&mut system);
-        let refs: Vec<(u32, Option<u32>, u64, u64, &str)> = nodes
-            .iter()
-            .map(|(pid, parent, rss, cpu, name)| (*pid, *parent, *rss, *cpu, name.as_str()))
-            .collect();
-        if let Some(sample) = tree_sample(&refs, root_pid) {
+        if let Some(sample) = read_tree_sample(root_pid, &mut system) {
             samples += 1;
             peak_tree = peak_tree.max(sample.tree_rss_bytes);
             if sample.process_rss_bytes >= peak_process {
@@ -374,16 +427,18 @@ fn run(spec: &Spec, root: &Path) -> Result<Snapshot, String> {
         match child.try_wait() {
             Ok(Some(status)) => {
                 let mib = 1024.0 * 1024.0;
+                let wall_s = round1(started.elapsed().as_secs_f64());
                 return Ok(Snapshot {
                     measured: samples > 0,
                     exit_code: status.code().unwrap_or(-1),
-                    wall_s: round1(started.elapsed().as_secs_f64()),
+                    wall_s,
                     samples,
                     peak_tree_rss_mb: round1(peak_tree as f64 / mib),
                     peak_process_rss_mb: round1(peak_process as f64 / mib),
                     peak_process_name,
                     peak_process_count,
                     cpu_s: round2(cpu_ms as f64 / 1000.0),
+                    effective_interval_ms: effective_interval_ms(wall_s, samples),
                 });
             }
             Ok(None) => std::thread::sleep(interval),
@@ -565,14 +620,40 @@ mod tests {
             peak_process_name: "rustc".to_string(),
             peak_process_count: 4,
             cpu_s: 20.15,
+            effective_interval_ms: 100,
         };
         let report = render_report(&spec, &snapshot);
         assert!(report.contains("\"schema_version\": 1"));
         assert!(report.contains("\"measured\": true"));
         assert!(report.contains("\"exit_code\": 0"));
+        assert!(report.contains("\"effective_interval_ms\": 100"));
         assert!(report.contains("\"peak_tree_rss_mb\": 1024.5"));
         assert!(report.contains("\"command\": \"cargo build\""));
         assert!(report.contains("decision_criterion"));
+    }
+
+    #[test]
+    fn effective_interval_discloses_actual_polling_rate() {
+        assert_eq!(effective_interval_ms(623.4, 582), 1071);
+        assert_eq!(effective_interval_ms(1.0, 10), 100);
+        assert_eq!(effective_interval_ms(0.0, 0), 0);
+    }
+
+    #[test]
+    fn collect_tree_pids_excludes_unrelated_and_breaks_cycles() {
+        let parents = [
+            (10, Some(1)),
+            (11, Some(10)),
+            (12, Some(11)),
+            (13, Some(12)),
+            (11, Some(13)),
+            (99, Some(1)),
+        ];
+        let pids: Vec<u32> = collect_tree_pids(&parents, 10)
+            .iter()
+            .map(|pid| pid.as_u32())
+            .collect();
+        assert_eq!(pids, vec![10, 11, 12, 13]);
     }
 
     #[test]
